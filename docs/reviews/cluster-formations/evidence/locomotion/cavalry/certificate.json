@@ -420,7 +420,7 @@
    "string": "4.7.2-stable (official)",
    "timestamp": 0
   },
-  "sha256": "cce6e64018e419dfa1551ce2d9543e89c6febeeced25e26017d8c346fcd3eae5",
+  "sha256": "f56ddb7bdca2d96d54d466927478a5ed91fd835820dbcb0509038e0d9ac97296",
   "uniform": 512
  },
  "config": {
@@ -505,8 +505,8 @@
   "assets/3D/units/royal/royal_royal_atlas_n.jpg.import": "8bb704bc00b6c90fa6c91368ac1fae5a33833b74ac370fcb43615f23a5bae6a8",
   "data/army/balance.csv": "bf53003122f9905360410abc2dd32796da8c8f2579f535561e946d9f818bc5fb",
   "data/army/unit_footprints.csv": "e23478a0e864546329a9e30912c703c0d22943e739e61cabdf3e14eb20102899",
-  "data/screens/map3d/army_art.csv": "7724a1de24775ea66dfcb08496320e1412b88707c9c18274b6ade8348750d957",
-  "data/screens/map3d/balance.csv": "d8108334a55a41058ff93c71d3ce313e4f5a197d6a6e57995195ffb4108203c9",
+  "data/screens/map3d/army_art.csv": "54ff9e789915af97acea2017ec64cf7f3eb66c5fd3d43190fac09965b8d8ebfc",
+  "data/screens/map3d/balance.csv": "250e64f17190023f23b1ebcb64821db8df4bf941a18e9762d6d7049ecb985e81",
   "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "15c037821266843aad83689dbaada61275b55ac5336c302df5b0440db6293cc8",
   "scenes/models/units/cavalry.tscn": "2f305657cfc9b84cb39acee9e73f974bf0e529a650a58571dd5f9d3e98a13046",
   "scenes/models/units/royal.tscn": "b9d7b89500a6778fa24aa0c53c2a016d229874e6a8fd2411284299c152a4c375",
@@ -526,11 +526,11 @@
    "MARCH"
   ],
   "contact_um": 32990,
-  "digest": "5252a604c51bb16956b9df815da828670634fbdc62a3ee43fc04c62d01e43bb5",
+  "digest": "90fce883c29768897743bd76345ba555da831caf0f5d53cf34d5b553b3f239df",
   "radius_m": 804,
   "turn_q": 400000
  },
- "payload_sha256": "5252a604c51bb16956b9df815da828670634fbdc62a3ee43fc04c62d01e43bb5",
+ "payload_sha256": "90fce883c29768897743bd76345ba555da831caf0f5d53cf34d5b553b3f239df",
  "report": {
   "bounds_um": {
    "contact": 32990,
