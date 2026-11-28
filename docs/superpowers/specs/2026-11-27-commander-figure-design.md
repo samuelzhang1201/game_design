@@ -73,7 +73,8 @@ The cloth is the model's second surface (`banner_cloth`, 288 triangles, two-side
 picture, hoist = the picture's left edge). It ships bare. `Map3DCommanderFigure.set_flag(figure, texture)`
 puts a realm's flag on it — `Map3DNationalFlag.texture_for(repo, realm_flags, kingdom_code)`, the table
 the Units layer already holds — on a copy of the scene's cloth material shared by every commander of that
-realm. A realm with no flag art keeps the bare linen. No realm tint mask: the banner tells the side.
+realm. A realm with no flag art keeps the bare linen. The model shipped with no realm tint mask (the banner
+told the side); the owner asked for one on 2026-11-28 ("The realm tint as built", below).
 
 The cloth's material lets light through (`backlight`, set in the scene): with none, a flag turned from the
 sun is black and a dark realm's charge is lost.
@@ -118,9 +119,9 @@ owner first, renews the SHA and runs `map3d`.
 5. **The walk-in** (built, R7 below): drawn while his block's figures walk to their battle points,
    coming in with them.
 
-Steps 1–3 are merged. Follow-ups, each its own step if the owner wants it: a realm tint on the
-commander's own tunic, a commander for split-off units, the Blender fixes to the cloth listed under
-the look review.
+Steps 1–3 are merged, the realm tint on his coat after them ("The realm tint as built"). Follow-ups, each
+its own step if the owner wants it: a commander for split-off units, the Blender fixes to the cloth listed
+under the look review.
 
 ## Rulings on the five questions (2026-11-28)
 
@@ -326,3 +327,62 @@ R7 in `Map3DCommanderRider` only.
   commander stands at his place at once while only the crown's unit is seen walking in (the staged
   battles show this). A place may sit up to `map3d_commander_ride_min` of his lengths off the exact
   one after a walk-in slower than his walk can play (step 3's rule for a slow drift).
+
+## The realm tint as built (2026-11-28)
+
+The owner, 2026-11-28, on the critics' finding that both sides' commanders wear the same red-brown coat:
+
+> 做阵营染色遮罩
+
+Built with the soldiers' own mechanism, nothing new (`scripts/map3d/guide/national_flags.md`, "Realm colours
+on the figures"): the shared `unit_realm_tint.gdshader` under `unit_realm_tint_commander.tres` (the `commander`
+entry of `assets/3D/units/realm_tint.tres`), the colour `Map3DUnitDress.tint_of` — so a commander's coat is
+his own soldiers' tunic colour, the crown's and a seen foe's alike. No pinned file, no engine file, no key,
+nothing saved; `commander.glb` is unchanged.
+
+- **The mask** (`commander_tunic_mask.png`, `tools/units3d/commander_arp/tunic_mask.py`): by the source's
+  parts, not by colour alone. The low body kept the Tripo face attribute `part`; the coat is one part (2) and
+  is set whole, less its gilt studs and edging. An HSV window over the whole body was not used: his riding
+  boots, the belt and the red baked under the mail's hems sit within a few degrees of the coat's hue. The
+  window is used only inside the collar, sleeve, bracer, cuff and shoulder-strap parts, for the coat's red
+  where it shows on them, taken loose and a texel wider (tight, it left a pink fringe where the red meets
+  the mail).
+- **What takes the colour**: the coat, the hat and the cuff bands (every red cloth he wears). Bracketed
+  against coat-and-cuffs only (a red hat on a blue coat) and against the horse's trapper as well.
+- **The overlay's `tunic_luminance` is the coat's median (0.012), not its mean (0.021)**: the shader draws a
+  texel of that luminance in exactly the realm's colour, and this coat's baked folds are deep. Bracketed
+  0.021 / 0.015 / 0.011 beside a foot soldier and a horseman of the same realm: on the mean his coat is a
+  shade darker than theirs, at the median it is the same dye. The gilt studs keep their brass (they are cut
+  from the mask), so a blue coat is not dotted with pale blue.
+- **Not a `material_overlay`**: that draws on every surface of the mesh, and the cloth's UVs span one whole
+  flag picture, so the mask would be painted across the banner. The overlay is the body surface's next pass,
+  on one copy of the scene's body material shared by every commander.
+- **The horse's trapper keeps its red** although the cavalry's own horses (the same horse, the cavalry's
+  mask) wear their realm's colour on it: the task was his coat. The critic ranked dyeing it above not, and
+  called the red trapper under a blue coat a defect (it is the largest and most saturated cloth on the
+  figure, and red is the raiders' dye). In the one mask it cannot be done well: the trapper's cloth is far
+  lighter than the coat (median 0.041 against 0.012), so under the coat's anchor it draws pale and flat. The
+  candidate shot for the owner gives it a second overlay pass with its own mask and anchor
+  (`tunic_mask.py … horse`, `review.gd --trapper`); it is not installed. The owner's to rule (the PR's open
+  questions).
+- **Review** (real windows; sheets and the critic's report outside the repo in the session notes folder,
+  `commander-tint-review/`): the mask over the atlas; `review.gd --tint`, four realms' commanders each beside
+  a foot soldier and a horseman of his realm from his right, his left and behind, and two close from both
+  quarters; the staged field battle (`snapshot_screen --battle-case field --battle-arm archers --battle-foe
+  foot`) before and after at 450 m, 900 m and the opening camera. Bracketed: the garments (coat and cuffs /
+  with the hat / with the trapper), the edge's softening (0 / 2 / 5 px: no visible difference, 2 kept), the
+  luminance, the studs dyed or brass. One independent critic pass: its fringe finding was fixed and
+  re-shot. Left open, each needing art or a ruling: the trapper; the hat's crown faces the sun and draws
+  a step lighter than the coat; a pale ring round each stud and a satin sheen on the coat's back, in
+  close-up only; a dark blotch baked into the coat's back that the maroon hid; the belt's leather is red.
+  At the opening camera the two commanders part by colour only just: the coat is a few pixels and both
+  horses still wear red.
+- **Bench** (`bench.tscn`, still camera, tint off against on by taking the one call out; another session's
+  headless Godot ran beside most rows, and many runs hung at start and were retried). Every commander
+  drawn: ultra 11.35 ms off / 11.57 on of 12.5 (the one pair with no other Godot running), high 11.49 /
+  11.50 of 12. With a fight on screen (`--battle-arm foot`): ultra 12.28 / 12.30 of 12.5, high 11.78 / 11.76
+  of 12, medium 8.53 on of 8.5, low 8.44 on of 8.5. The overlay is one more pass on one figure a unit: at
+  most 0.2 ms, inside the noise on every row. NOT inside budget that night, with the tint and without
+  it: low and medium with every commander drawn read 11.5 to 11.8 ms of 8.5 on their FAR row alone (medium
+  11.51 off / 11.65 on, low 11.81 off / 11.45 on; near and mid 8.0 to 8.6), where no figure is drawn at
+  all — not this change's, and not chased here.

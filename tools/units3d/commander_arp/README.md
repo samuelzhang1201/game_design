@@ -47,6 +47,30 @@ hoof lock, the atlas and the clip keying) changed where the commander differs:
   `animation/remove_immutable_tracks=false`; mesh compression off. The three atlas `.import` files are the
   cavalry's settings (Basis Universal).
 
+## Realm tint mask
+
+```
+/Applications/Blender.app/Contents/MacOS/Blender -b -y SOURCE.blend \
+  --python tools/units3d/commander_arp/tunic_mask.py -- ROOT [GARMENTS [SOFT_PX [OUT.png]]]
+```
+
+writes `ROOT/assets/3D/units/commander/commander_tunic_mask.png` (the atlas's 4096 x 2048, lossless, mipmapped)
+and prints the coverage and the overlay's `tunic_luminance` (0.012: the coat's MEDIAN linear luminance in the
+atlas, not the mean the other arms' masks print — its baked folds are deep, mean 0.021, and on the mean the
+coat drew darker than the same realm's soldiers; it goes into
+`scenes/map3d/materials/unit_realm_tint_commander.tres` through the editor). It reads the
+source's low body (its face attribute `part` survived the decimation: 71 of the Tripo parts) and the INSTALLED
+atlas, and changes neither the source nor `commander.glb`; re-run it after a re-export that moves the body's
+UVs or re-bakes its maps. White = the dyed cloth: the red coat (part 2) whole, less its gilt studs and edging
+(an HSV window); the hat (parts 7, 20), never the feather; the same red where it shows on the collar, sleeve,
+bracer, cuff and shoulder-strap parts (a loose HSV window, a texel wider). Each island is grown by the bake's
+margin without entering another part's texels and softened outward only. `GARMENTS` (`coat,cuffs,hat`, and
+`horse` for the trapper's red cloth by the cavalry's window) and `SOFT_PX` exist for a review bracket;
+`OUT.png` writes a candidate elsewhere. `horse` ALONE writes the trapper's own mask and prints its own
+luminance (0.041): under the coat's anchor the trapper draws pale and flat, so dyeing it needs a second
+overlay with that mask (`review.gd --trapper PNG,F` shoots it; not installed).
+`Map3DCommanderFigure.set_tint` wears it (`scripts/map3d/guide/national_flags.md`).
+
 ## Look check
 
 ```
@@ -55,11 +79,14 @@ Godot --path . --resolution 2560x1440 -s tools/units3d/commander_arp/review.gd -
 
 A real window (never `--headless`): each clip at four phases under four realms' flags, the installed
 cavalry beside the STANDBY row, and the standing figure side-on from both sides (the cloth's two faces),
-under the map's environment and sun.
+under the map's environment and sun. With `--tint [--mask PNG]` it shoots the realm tint instead: the
+commander in four realms' colours beside a foot soldier and a horseman of each realm, from his right, his
+left and behind, and two of them close from both quarters; `--mask` draws a candidate mask, `--lum` another
+`tunic_luminance` and `--trapper PNG,F` a second pass for the horse's trapper, for the shots only.
 
 ## Not made
 
-No pivot plan, no locomotion certificate, no realm tint mask. `MARCH_WALK`'s stride is not locked by the
+No pivot plan, no locomotion certificate. `MARCH_WALK`'s stride is not locked by the
 exporter: it is measured off the installed clip and kept in `balance.csv` `map3d_commander_walk_stride_m`
 (re-measure after a re-export; the size key `map3d_commander_size` too, which
 `tests/map3d/test_map3d_commander_rider.gd` checks against the model).

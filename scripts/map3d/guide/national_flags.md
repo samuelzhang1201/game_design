@@ -112,6 +112,9 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   (`Map3DNationalFlag.texture_for`, the Units node's `realm_flags`) on a copy of that material shared by
   the realm's commanders, and a realm with no flag art keeps the linen. The cloth's motion is baked
   into the clips.
+- **His coat is his realm's colour** (`Map3DCommanderFigure.set_tint`, called beside `set_flag`): the dye
+  his realm's soldiers wear (`Map3DUnitDress.tint_of`), so each side's commander matches his own men and
+  a foe's is not the crown's man under another banner. See "Realm colours on the figures" below.
 
 ## Realm colours on the figures
 
@@ -141,3 +144,15 @@ source's `part_id`), under `unit_realm_tint_militia.tres`; the archers' likewise
 `unit_realm_tint_archers.tres`. An overlay is painted only on a mesh drawn from
 its material's `albedo_atlas`, so a prop on its own texture keeps its colours; a prop
 in the figure's own atlas is left untinted by the mask (the archer's bow, quiver, arrow).
+
+The COMMANDER is not an arm, so `dress` never reaches him: `Map3DCommanderFigure.set_tint` dyes him with the
+same shader and the same colour (`tint_of`). His overlay is the table's `commander` entry
+(`unit_realm_tint_commander.tres`), worn as the NEXT PASS of a copy of the scene's body material that every
+commander shares, with the colour as the mesh's `realm_tint` instance parameter — never as a
+`material_overlay`, which would also draw on his banner's cloth, whose UVs span the whole mask. His
+`commander_tunic_mask.png` is baked by `tools/units3d/commander_arp/tunic_mask.py` from the source body's
+face attribute `part` and the installed atlas: the red coat whole (less its gilt studs and edging), the hat,
+and the same red cloth where it shows at his collar, shoulder straps and cuffs; black on the feather, mail,
+plate, leather, boots, skin, the staff and the whole horse (its trapper keeps the model's red). His overlay's `tunic_luminance` is the coat's MEDIAN luminance in the atlas
+(the tool prints it), not the mean: its baked folds are deep, and on the mean the coat drew darker than his
+soldiers' tunics. A realm with no palette colour (`MapPalette.FALLBACK`) leaves him in the model's own coat.
