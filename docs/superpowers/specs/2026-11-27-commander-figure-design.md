@@ -357,14 +357,12 @@ nothing saved; `commander.glb` is unchanged.
 - **Not a `material_overlay`**: that draws on every surface of the mesh, and the cloth's UVs span one whole
   flag picture, so the mask would be painted across the banner. The overlay is the body surface's next pass,
   on one copy of the scene's body material shared by every commander.
-- **The horse's trapper keeps its red** although the cavalry's own horses (the same horse, the cavalry's
-  mask) wear their realm's colour on it: the task was his coat. The critic ranked dyeing it above not, and
-  called the red trapper under a blue coat a defect (it is the largest and most saturated cloth on the
-  figure, and red is the raiders' dye). In the one mask it cannot be done well: the trapper's cloth is far
-  lighter than the coat (median 0.041 against 0.012), so under the coat's anchor it draws pale and flat. The
-  candidate shot for the owner gives it a second overlay pass with its own mask and anchor
-  (`tunic_mask.py … horse`, `review.gd --trapper`); it is not installed. The owner's to rule (the PR's open
-  questions).
+- **The horse's trapper kept its red in that step** although the cavalry's own horses (the same horse, the
+  cavalry's mask) wear their realm's colour on it: the task was his coat. The critic ranked dyeing it above
+  not, and called the red trapper under a blue coat a defect (it is the largest and most saturated cloth on
+  the figure, and red is the raiders' dye). In the one mask it cannot be done well: the trapper's cloth is
+  far lighter than the coat (median 0.041 against 0.012), so under the coat's anchor it draws pale and flat.
+  Put to the owner with a second-pass candidate; ruled the next day ("The trapper as built", below).
 - **Review** (real windows; sheets and the critic's report outside the repo in the session notes folder,
   `commander-tint-review/`): the mask over the atlas; `review.gd --tint`, four realms' commanders each beside
   a foot soldier and a horseman of his realm from his right, his left and behind, and two close from both
@@ -386,3 +384,40 @@ nothing saved; `commander.glb` is unchanged.
   it: low and medium with every commander drawn read 11.5 to 11.8 ms of 8.5 on their FAR row alone (medium
   11.51 off / 11.65 on, low 11.81 off / 11.45 on; near and mid 8.0 to 8.6), where no figure is drawn at
   all — not this change's, and not chased here.
+
+## The trapper as built (2026-11-29)
+
+The owner, 2026-11-29, to "dye the commander's horse trapper in the realm colour too?":
+
+> 染马衣
+
+- **A second pass, chained in the editor**: `unit_realm_tint_commander_trapper.tres`, the same shared shader
+  on the commander's atlas with `commander_trapper_mask.png`, is the `next_pass` of the coat's overlay. No
+  code names it and `Map3DCommanderRider` is untouched: `set_tint` puts the coat's overlay on the body
+  surface, and the mesh's one `realm_tint` instance colour reaches every pass. The banner's cloth still takes
+  none.
+- **The mask** is the tool's second output (`tunic_mask.py -- ROOT horse`): the trapper's red cloth by the
+  cavalry's own HSV window, inside the horse's atlas region and nowhere else, its holes of two texels or
+  less closed (the critic: studs and seams left as red specks on a blue trapper; the cavalry's mask has the
+  same holes and is not changed here). It covers the cloth the cavalry's mask covers there (mean coverage
+  0.126 against 0.126).
+- **Its anchor is the cavalry overlay's `tunic_luminance` (0.034), not the trapper's own median (0.041)**:
+  the horse's region of the two atlases is the same texel for texel, so on the same anchor the commander's
+  trapper is exactly the colour of the cavalry trappers beside him. Bracketed against 0.041, which draws it
+  a shade darker than theirs.
+- **Review** (real windows; sheets 20-28 and `critic_trapper_2026-11-29.md` in the session notes folder,
+  `commander-tint-review/`): the mask over the horse's atlas region beside the cavalry's; four realms abreast
+  from his right, his left and behind, before and after; the anchor bracket; close shots; the staged field
+  battle before and after at 450 m, 900 m and the opening camera (`--set …commander.tres:next_pass=null`
+  gives the before). One independent critic pass: after is better and no realm is worse; on 0.034 the
+  crown's trapper measures the cavalry's to a level (70,111,118 against 71,112,118). Its fixable finding,
+  the red specks, was fixed and re-shot. Left open: the trapper sits lighter than his coat (about 9 % on the
+  crown, 20 % on the raiders, where it reads salmon) because that is the cavalry's anchor — to be changed
+  for both together or not at all; the neighbour's ochre trapper merges with the tan saddle and gilt; at
+  the opening camera the change is not visible (about nine pixels).
+- **Bench** (`bench.tscn`, still camera, the trapper's pass off against on by swapping the overlay file; the
+  owner's Godot editor was open throughout, so not an idle GPU). A fight on screen (`--battle-arm foot`):
+  ultra 10.88 ms off / 10.88 on of 12.5, high 10.40 / 10.29 of 12, medium 6.50 / 6.47 of 8.5, low 5.88 / 5.84
+  of 8.5. Every commander drawn: ultra 10.62 / 10.76, high 10.52 / 10.56, medium 6.05 / 5.96, low 5.21 /
+  5.19. Every tier inside its budget; the pass is within the noise. (The low and medium far rows that read
+  over budget the night before, with the coat's tint and without it, read 2.8 to 4.5 ms here.)

@@ -17,7 +17,7 @@ extends SceneTree
 ## same), from his right, his left and behind (DIR/tint_right.png, tint_left.png, tint_behind.png), and two
 ## of them close from both quarters (tint_close_front.png, tint_close_back.png) for bleed and slivers.
 ## --mask draws another tunic mask and --lum another `tunic_luminance` for the shots only (a bracket's candidates);
-## --trapper adds a second overlay pass for the shots, the horse's trapper by its own mask and luminance.
+## --trapper draws another mask and `tunic_luminance` on the trapper's pass (the overlay's next pass).
 
 const CLIPS: Array[String] = ["MARCH", "MARCH_WALK", "STANDBY", "COMMAND"]
 const PHASES: Array[float] = [0.0, 0.25, 0.5, 0.75]
@@ -42,10 +42,9 @@ func _run() -> void:
 			overlay.set_shader_parameter("tunic_luminance", float(args[args.find("--lum") + 1]))
 		if args.has("--trapper"):
 			var pair: PackedStringArray = args[args.find("--trapper") + 1].split(",")
-			var horse := overlay.duplicate() as ShaderMaterial
+			var horse := overlay.next_pass as ShaderMaterial
 			horse.set_shader_parameter("tunic_mask", _texture(pair[0]))
 			horse.set_shader_parameter("tunic_luminance", float(pair[1]))
-			overlay.next_pass = horse
 		await _tint(world, cam, out, args[args.find("--mask") + 1] if args.has("--mask") else "")
 		quit()
 		return

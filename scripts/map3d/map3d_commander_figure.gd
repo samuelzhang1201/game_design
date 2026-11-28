@@ -55,8 +55,10 @@ static func body_surface(mesh: MeshInstance3D) -> int:
 ## Dyes the coat of `figure` in the colour his realm's soldiers wear (Map3DUnitDress.tint_of).
 ## The BODY surface takes a copy of the scene's material, shared by every commander, whose next
 ## pass is the tint overlay (GameArt.UNIT_REALM_TINT's `commander`: the model's tunic mask), and
-## the mesh the colour as `realm_tint`. Never a `material_overlay`: that draws on the cloth too,
-## whose UVs span the whole mask. A realm with no palette colour keeps the scene's own material.
+## the mesh the colour as `realm_tint`. That overlay's own next pass, set in its .tres, dyes the
+## horse's trapper by a second mask at the cavalry's anchor: the instance colour reaches every pass.
+## Never a `material_overlay`: that draws on the cloth too, whose UVs span the whole mask. A realm
+## with no palette colour keeps the scene's own material.
 static func set_tint(figure: Node, repo: DataRepository, kingdom_code: String) -> void:
 	var table := GameArt.table(GameArt.UNIT_REALM_TINT)
 	var overlay := table.of(TINT) as Material if table != null else null
