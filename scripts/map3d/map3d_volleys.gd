@@ -29,8 +29,10 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 ## `share` -1 when the figure looses nothing now. A unit fires when the ENGINE
 ## says it does (`BattleRanged.counts` `firing` > 0, worked out once a day): its
 ## standing figures are claimed (the `duel` meta, so the piece's action leaves
-## them be) and loop their ATTACK, each from its hashed phase; once it stops
-## firing, or a figure walks, the figure is handed back its piece's action.
+## them be) and loop their ATTACK, each from its hashed phase. A unit whose piece
+## is told to fight (ATTACK) while the engine has it not firing holds its aim
+## (GARRISON) instead, so a bow never looses without an arrow. Otherwise, or a
+## figure walking, the figure is handed back its piece's action.
 ## Arrows are drawn only within `near_m` of the camera.
 func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: bool) -> Array:
 	var out: Array = []
@@ -45,8 +47,11 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 		if share_at < 0.0:
 			continue
 		var battle := BattleSystem.battle_of(ctx.state(), code)
-		if battle.is_empty() or int(battle.get("rounds", 0)) <= 0 or not _fires(ctx, battle, code, day):
+		if battle.is_empty() or int(battle.get("rounds", 0)) <= 0:
 			continue
+		var fires := _fires(ctx, battle, code, day)
+		if not fires and String(piece.get("action", "")) != "ATTACK":
+			continue  # neither shooting nor told to fight: its piece's own action
 		var root: Node3D = piece["node"]
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= float(tune["near_m"]))
 		var targets := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position)
@@ -60,7 +65,8 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			var mine := _claimed.has(anim)
 			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.get("walking", false):
 				continue  # a body, a duellist, a figure walking in
-			var clip := Map3DUnits.clip_named(anim, "ATTACK")
+			# firing: loose; told to fight but the engine has it not firing: hold the aim (no empty release)
+			var clip := Map3DUnits.clip_named(anim, "ATTACK" if fires else "GARRISON")
 			if clip == "":
 				continue
 			held[anim] = true
@@ -68,11 +74,12 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 				_claimed[anim] = piece
 				anim.set_meta("duel", true)
 				Map3DClipChain.stop(anim)
+			if anim.current_animation != clip:
 				anim.play(clip, 0.2)
 				anim.seek(Map3DMarchLag.unit("%s|volley" % key) * anim.current_animation_length, true)
 			anim.speed_scale = 1.0 if running else 0.0
 			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": targets}
-			if near and anim.current_animation == clip:
+			if fires and near:
 				var fig: Node3D = child["node"]
 				var h := float(child["height_m"]) * fig.global_basis.get_scale().y
 				shot["share"] = anim.current_animation_position / maxf(anim.current_animation_length, 0.001)

@@ -54,7 +54,7 @@ feeds back.
   read once a game day, in a battle past its first round. Firing is what both sides see, so a foe's archers
   shoot too without revealing its order. Its standing figures (not walking in, not a duellist or a body) are
   claimed with the duels' `duel` meta, so the piece's action leaves them be, and loop ATTACK from a hashed phase;
-  once the unit stops firing, a figure is handed back its piece's action. Each figure's release is the frame its
+  a unit whose piece is told ATTACK (an own attacking side; any seen foe in a fought battle) while the engine has it NOT firing holds its aim (GARRISON), so no bow looses without an arrow; otherwise a figure is handed back its piece's action. Each figure's release is the frame its
   ATTACK position crosses the arm's measured `contact` ATTACK share (a wrap counts); the archers' is 0.8088, the
   key where the arrow bone `cc_arrow` drops to 0.001 (55 of 68).
 - **Target.** The nearest drawn, non-ghost piece of the other side of that battle (by the shooter piece's
