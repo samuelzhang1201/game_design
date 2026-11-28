@@ -239,6 +239,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 	rider._stood = []
 	Map3DCommanderFigure.set_flag(rider._figure,
 		Map3DNationalFlag.texture_for(repo, flags, String(reg.get("kingdom_code", ""))))
+	Map3DCommanderFigure.set_tint(rider._figure, repo, String(reg.get("kingdom_code", "")))
 
 
 ## The commander of `piece`, null when it has none (tests, the bench).

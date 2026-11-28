@@ -9,6 +9,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const GLB := "res://assets/3D/units/commander/commander.glb"
 const CLIPS: Array[String] = ["MARCH", "MARCH_WALK", "STANDBY", "COMMAND"]
 const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
+const MASK := "res://assets/3D/units/commander/commander_tunic_mask.png"
 
 
 func _figure() -> Node:
@@ -118,6 +119,32 @@ func test_the_cloth_takes_each_realms_flag_and_nothing_else_changes() -> void:
 	assert_null((bare as BaseMaterial3D).albedo_texture, "the scene's own cloth was never written to")
 	Map3DCommanderFigure.set_flag(a, null)
 	assert_eq(mesh_a.get_surface_override_material(1), bare, "no flag art: the bare cloth again")
+
+
+## The realm tint's mask (tools/units3d/commander_arp/tunic_mask.py): white on his dyed cloth (the coat,
+## the hat, the bands at his cuffs), black on the rest of the atlas. Who wears it: test_map3d_commander_tint.gd.
+func test_the_tunic_mask_is_his_dyed_cloth_and_nothing_of_the_horse_or_the_staff() -> void:
+	var mask := Image.load_from_file(ProjectSettings.globalize_path(MASK))
+	assert_not_null(mask, MASK)
+	if mask == null: return
+	mask.convert(Image.FORMAT_L8)
+	var mesh: MeshInstance3D = Map3DUnits.meshes(_figure())[0]
+	var atlas := (mesh.get_surface_override_material(0) as BaseMaterial3D).albedo_texture
+	assert_eq(mask.get_width() * atlas.get_height(), mask.get_height() * atlas.get_width(), "the atlas's own aspect: one UV space")
+	var w := mask.get_width()
+	var h := mask.get_height()
+	# the exporter's atlas: the body in the left square, the horse and the staff's two swatches in the right half
+	var right := mask.get_region(Rect2i(w / 2, 0, w / 2, h)).get_data()
+	assert_eq(right.count(0), right.size(), "black over the horse, its armour and trapper, the staff and the finial")
+	var body := mask.get_region(Rect2i(0, 0, w / 2, h)).get_data()
+	# his coat's and hat's own faces are 2.1 % of the body's square; with the cuffs' bands and the bake's
+	# margin round each island the mask sets 7.8 % of it whole (tunic_mask.py, coat + cuffs + hat). Without
+	# the hat it sets 5.7 %; the body's own faces alone, with no margin, are 8.8 %.
+	assert_between(float(body.count(255)) / body.size(), 0.07, 0.09, "the coat, the hat and the cuffs, no more and no less")
+	var cf := ConfigFile.new()
+	cf.load(MASK + ".import")
+	assert_eq(int(cf.get_value("params", "compress/mode", -1)), 0, "lossless, as every tunic mask")
+	assert_true(bool(cf.get_value("params", "mipmaps/generate", false)), "mipmapped: the overlay samples it at the map's distance")
 
 
 func test_the_commander_is_recorded_within_budget() -> void:
