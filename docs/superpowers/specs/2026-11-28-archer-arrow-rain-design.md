@@ -67,9 +67,14 @@ feeds back.
   figure heights (scaled by the shooter's figure height).
 - **Stuck.** At landing the arrow keeps its last direction, its point `map3d_volley_sink_h` into the ground,
   for `map3d_volley_stick_s`, then fades over `map3d_volley_fade_s` (instance alpha).
-- **HIT (step 2).** On landing, with share `map3d_volley_hit`, the target figure nearest the point within
-  `map3d_volley_hit_h` heights plays one of its arm's `duel` HIT clips once, then is handed back its action
-  (the duel driver's hold/hand-back), at most once per `map3d_volley_hit_cool_s`.
+- **HIT (step 2).** Each arrow decides at release (hashed, `map3d_volley_hit`) whether it strikes, and which
+  target figure: the nearest its landing point within `map3d_volley_hit_h` heights. At landing that figure plays
+  one of its arm's `duel` HIT clips once (hashed pick), claimed with the `duel` meta so its piece leaves it be,
+  then is handed back its piece's action, at most once per `map3d_volley_hit_cool_s`. A body, a duellist, or a
+  figure already struck or cooling is never taken; a figure walking in IS (its march pacing leaves a `duel`
+  figure be, so it jolts as it advances: in the staged field battle every foe is walking in when the first
+  arrows land). An archer this layer has shooting is struck in place and takes up its shooting after. Paused,
+  the HIT stands. An arm with no `duel` HIT clips (the cavalry) is never struck.
 
 ## Steps
 

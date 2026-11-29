@@ -9,18 +9,24 @@ extends RefCounted
 ## instance of the authored MultiMesh (`GameArt.ARROW_VOLLEY`; its mesh tip at
 ## the origin, the shaft along +Z, one figure height long). Run from
 ## Map3DDuelDriver.step in real seconds while the clock runs; paused, they stand.
+## A landed arrow, by the hashed share `map3d_volley_hit`, makes the target figure
+## nearest its point (within `map3d_volley_hit_h` heights) play one of its arm's
+## `duel` HIT clips once, at most once per `map3d_volley_hit_cool_s`; then it
+## is handed back. Losses still come only from the engine.
 
 var _was: Dictionary = {}  ## figure key -> its clip share last frame
 var _n: Dictionary = {}  ## figure key -> its releases so far (the landing hash)
 var _arrows: Array = []  ## {from, to, t, flight_s, apex, h, stuck_t}
 var _claimed: Dictionary = {}  ## AnimationPlayer -> its piece: figures this layer plays ATTACK on
+var _hits: Dictionary = {}  ## AnimationPlayer -> {left, piece}: figures playing an arrow's HIT
+var _cool: Dictionary = {}  ## AnimationPlayer -> seconds before it can be hit again
 var _firing: Dictionary = {}  ## "code|day" -> whether the engine has it firing that day
 var node: MultiMeshInstance3D  ## the drawn arrows; made by Map3DDuelDriver.step (none in a bare run)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
 	var out := {}
-	for key: String in ["near_m", "from_h", "speed_m", "min_s", "max_s", "apex", "scatter_h", "sink_h", "stick_s", "fade_s", "max", "per"]:
+	for key: String in ["near_m", "from_h", "speed_m", "min_s", "max_s", "apex", "scatter_h", "sink_h", "stick_s", "fade_s", "max", "per", "hit", "hit_h", "hit_cool_s"]:
 		out[key] = repo.bal("map3d_volley_" + key)
 	return out
 
@@ -54,7 +60,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			continue  # neither shooting nor told to fight: its piece's own action
 		var root: Node3D = piece["node"]
 		var near: bool = root.is_visible_in_tree() and (eye == null or (eye as Vector3).distance_to(root.global_position) <= float(tune["near_m"]))
-		var targets := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position)
+		var foe := _targets(pieces, battle["def"] if code in battle["att"] else battle["att"], root.global_position, ctx.repo.army_art)
 		for group: Dictionary in piece["groups"]:
 			var child: Dictionary = group["piece"]
 			var anims: Array = child["anims"]
@@ -63,6 +69,9 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 			var anim: AnimationPlayer = anims[0]
 			var key := "%s:%d" % [code, int(group["slot"])]
 			var mine := _claimed.has(anim)
+			if _hits.has(anim):
+				held[anim] = mine
+				continue  # struck: its HIT plays out first
 			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.get("walking", false):
 				continue  # a body, a duellist, a figure walking in
 			# firing: loose; told to fight but the engine has it not firing: hold the aim (no empty release)
@@ -78,7 +87,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 				anim.play(clip, 0.2)
 				anim.seek(Map3DMarchLag.unit("%s|volley" % key) * anim.current_animation_length, true)
 			anim.speed_scale = 1.0 if running else 0.0
-			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": targets}
+			var shot := {"key": key, "share": -1.0, "release": share_at, "targets": foe["at"], "figs": foe["figs"]}
 			if fires and near:
 				var fig: Node3D = child["node"]
 				var h := float(child["height_m"]) * fig.global_basis.get_scale().y
@@ -87,7 +96,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 				shot["from"] = fig.global_position + Vector3.UP * h * float(tune["from_h"])
 			out.append(shot)
 	for anim: Variant in _claimed.keys():
-		if not held.has(anim):
+		if not held.get(anim, false) and not _hits.has(anim):
 			_hand_back(anim, _claimed[anim])
 	return out
 
@@ -113,8 +122,9 @@ func _hand_back(anim: Variant, piece: Dictionary) -> void:
 	Map3DUnitRig.play([anim], action if action != "" else "GARRISON", 0.2)
 
 
-## Where the nearest drawn foe piece among `foes` to `at` has its figures now.
-static func _targets(pieces: Dictionary, foes: Array, at: Vector3) -> Array:
+## The nearest drawn foe piece among `foes` to `at`: {at: where its figures are drawn now,
+## figs: the same figures, {anim, piece, clips} (its arm's `duel` HIT clips)}.
+static func _targets(pieces: Dictionary, foes: Array, at: Vector3, arts: Dictionary) -> Dictionary:
 	var best := {}
 	var best_d := INF
 	for foe: String in foes:
@@ -125,14 +135,20 @@ static func _targets(pieces: Dictionary, foes: Array, at: Vector3) -> Array:
 		if d < best_d:
 			best_d = d
 			best = p
+	var out := {"at": [], "figs": []}
 	if best.is_empty():
-		return []
-	var out: Array = []
+		return out
+	var clips: Array = Map3DClipChain.of_column(arts.get(String(best.get("model", "")), {}), "duel").get("HIT", [])
 	for g: Dictionary in best["groups"]:
-		var fig: Variant = (g["piece"] as Dictionary).get("node")
-		if is_instance_valid(fig):
-			var at_xz := (fig as Node3D).global_position
-			out.append(Vector2(at_xz.x, at_xz.z))  # where it is drawn now (a walking-in foe too)
+		var child: Dictionary = g["piece"]
+		var fig: Variant = child.get("node")
+		if not is_instance_valid(fig):
+			continue
+		var at_xz := (fig as Node3D).global_position
+		out["at"].append(Vector2(at_xz.x, at_xz.z))  # where it is drawn now (a walking-in foe too)
+		var anims: Array = child.get("anims", [])
+		var ok: bool = not clips.is_empty() and not anims.is_empty()  # one walking in too: its pace leaves a `duel` figure be
+		out["figs"].append({"anim": anims[0] if ok else null, "piece": best, "clips": clips})
 	return out
 
 
@@ -157,8 +173,12 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float) -> void:
 ## One frame: release the arrows whose clip crossed its share, fly, stick, fade.
 ## `ground` (Callable Vector2 -> float) is the terrain height.
 func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Callable) -> void:
+	for anim: Variant in _hits.keys():
+		if is_instance_valid(anim):
+			(anim as AnimationPlayer).speed_scale = 1.0 if running else 0.0
 	if not running:
 		return
+	_tick_hits(delta, tune)
 	var seen: Dictionary = {}
 	for shot: Dictionary in shots:
 		var key := String(shot["key"])
@@ -179,7 +199,8 @@ func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Ca
 			var to := Vector3(land.x, float(ground.call(land)), land.y)
 			var dist := Vector2(from.x, from.z).distance_to(land)
 			_arrows.append({"from": from, "to": to, "t": 0.0, "flight_s": Map3DVolley.flight_s(dist, tune),
-				"apex": dist * float(tune["apex"]), "h": h, "stuck_t": -1.0})
+				"apex": dist * float(tune["apex"]), "h": h, "stuck_t": -1.0,
+				"hit": _hit_of(shot, land, h, "%s|%d" % [key, n * per + j], tune)})
 	for key: String in _was.keys():
 		if not seen.has(key):
 			_was.erase(key)  # a figure gone: its arrows fly on, its next clip starts afresh
@@ -187,6 +208,8 @@ func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Ca
 	for a: Dictionary in _arrows:
 		a["t"] = float(a["t"]) + delta
 		if float(a["t"]) >= float(a["flight_s"]):
+			if float(a["stuck_t"]) < 0.0 and a.get("hit") != null:
+				_strike(a["hit"], tune)
 			a["stuck_t"] = float(a["t"]) - float(a["flight_s"])
 		if float(a["stuck_t"]) < float(tune["stick_s"]) + float(tune["fade_s"]):
 			keep.append(a)
@@ -194,6 +217,63 @@ func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Ca
 
 
 func live() -> Array: return _arrows
+
+
+## The figure this arrow strikes on landing ({anim, piece, clips}), or null: by the hashed
+## share `hit`, the target figure nearest the landing point within `hit_h` heights.
+static func _hit_of(shot: Dictionary, land: Vector2, h: float, key: String, tune: Dictionary) -> Variant:
+	if Map3DMarchLag.unit(key + "|hit") >= float(tune["hit"]):
+		return null
+	var at: Array = shot["targets"]
+	var figs: Array = shot.get("figs", [])
+	var best: Variant = null
+	var best_d := h * float(tune["hit_h"])
+	for i: int in mini(at.size(), figs.size()):
+		var d := (at[i] as Vector2).distance_to(land)
+		if d <= best_d and figs[i]["anim"] != null:
+			best_d = d
+			best = figs[i]
+	if best != null:
+		best = (best as Dictionary).duplicate()
+		best["pick"] = Map3DMarchLag.unit(key + "|clip")
+	return best
+
+
+## A landed arrow's struck figure plays one HIT (not a body, a duellist, one already
+## struck or cooling); a figure this layer has shooting is taken back by `shots_of` after.
+func _strike(f: Dictionary, tune: Dictionary) -> void:
+	var anim: Variant = f["anim"]
+	if not is_instance_valid(anim) or _hits.has(anim) or _cool.has(anim):
+		return
+	var player := anim as AnimationPlayer
+	if player.has_meta("fallen") or (player.has_meta("duel") and not _claimed.has(player)):
+		return
+	var clips: Array = f["clips"]
+	var clip := Map3DUnits.clip_named(player, String(clips[mini(int(float(f["pick"]) * clips.size()), clips.size() - 1)]))
+	if clip == "":
+		return
+	player.set_meta("duel", true)
+	Map3DClipChain.stop(player)
+	player.play(clip, 0.1)
+	player.speed_scale = 1.0
+	_hits[player] = {"left": player.current_animation_length, "piece": f["piece"]}
+	_cool[player] = float(tune["hit_cool_s"])
+
+
+## Struck figures count down their HIT and their cooldown; done, one not shooting is handed back.
+func _tick_hits(delta: float, tune: Dictionary) -> void:
+	for anim: Variant in _cool.keys():
+		_cool[anim] = float(_cool[anim]) - delta
+		if float(_cool[anim]) <= 0.0 or not is_instance_valid(anim):
+			_cool.erase(anim)
+	for anim: Variant in _hits.keys():
+		var h: Dictionary = _hits[anim]
+		h["left"] = float(h["left"]) - delta
+		if float(h["left"]) > 0.0 and is_instance_valid(anim) and not (anim as AnimationPlayer).has_meta("fallen"):
+			continue
+		_hits.erase(anim)
+		if not _claimed.has(anim):
+			_hand_back(anim, h["piece"])
 
 
 ## The arrow's tip and its shaft's way at its age; stuck, its tip `sink_h` heights into the ground.
