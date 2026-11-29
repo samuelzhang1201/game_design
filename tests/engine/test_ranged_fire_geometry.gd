@@ -108,6 +108,8 @@ func test_friendly_disc_tangent_blocks_but_outside_or_behind_does_not() -> void:
 
 func test_own_front_rank_obstructs_rear_without_reserve_output() -> void:
 	var f := _fixture(300, 200, "double_rank")
+	assert_eq(_shots(f).firing, 200, "arrows arc over their own front rank")
+	_guns(f)
 	assert_eq(_shots(f), {"firing": 100, "melee": 0, "fit": 200})
 	assert_eq(BattleRanged.active_permille(_shots(f)), 500)
 	var strength := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
@@ -116,6 +118,11 @@ func test_own_front_rank_obstructs_rear_without_reserve_output() -> void:
 		if row.source == "contact:ranged": factor = row
 	assert_eq(factor.get("permille"), 500)
 	assert_string_contains(factor.get("reason", ""), "100 firing")
+
+## The shooter as a cannon crew: flat fire that friends block (arrows arc over them).
+func _guns(f: Dictionary) -> void:
+	f.state.army_roster[f.a].archers = "0"
+	f.state.army_roster[f.a].artillery = "1"
 
 func _block(f: Dictionary) -> void:
 	f.battle.att.append(f.friend)
@@ -136,13 +143,16 @@ func test_friendly_unit_blocks_actual_power_and_casualties() -> void:
 	var blocked := _fixture(300, 50)
 	_fixed_losses(blocked)
 	_block(blocked)
-	assert_eq(_shots(blocked).firing, 0)
+	assert_eq(_shots(blocked).firing, 50, "arrows arc over the friend")
+	_guns(blocked)
+	assert_eq(_shots(blocked).firing, 0, "a cannon's flat shot is blocked")
 	assert_eq(_power(blocked), 0)
 	assert_eq(BattleSystem.step_battle(blocked.repo, blocked.state, 9463).status, "complete")
 	assert_eq(Personnel.count(blocked.state, blocked.enemy, "dead"), 0)
 
 func test_partial_fire_reduces_actual_losses_once() -> void:
 	var f := _fixture(300, 200, "double_rank")
+	_guns(f)
 	_fixed_losses(f)
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "complete")
 	# 100 tier * 800 ranged * 500 firing / 1000^2 = 40; 200 people -> 8 dead.
@@ -287,6 +297,7 @@ func test_close_contact_uses_defensive_strength_and_actual_melee_losses() -> voi
 
 func test_blocked_fire_cannot_rout_an_enemy_through_morale_damage() -> void:
 	var f := _fixture(300, 50)
+	_guns(f)
 	_fixed_losses(f)
 	_block(f)
 	for tier: Dictionary in f.repo.battle_outcomes:
@@ -339,8 +350,9 @@ func test_mixed_equipment_scales_only_its_ranged_personnel_share() -> void:
 	f.state.army_roster[f.a].archers = "100"
 	f.state.army_roster[f.a].infantry = "100"
 	assert_eq(BattleRanged.share(f.repo, f.state, f.a), 500)
-	# Half of the ranged half fires:500 *500 /1000 =250. Remote melee contributes zero.
-	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 250)
+	# Both ranks' arrows arc over the front: the whole ranged half fires, 500 * 1000 / 1000 = 500.
+	# Remote melee contributes zero.
+	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 500)
 	f.battle.group_facing[f.a] = 180
 	assert_eq(_shots(f).firing, 0)
 	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 0)

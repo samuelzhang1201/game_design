@@ -77,6 +77,8 @@ func test_retreating_shooter_does_not_merge() -> void:
 
 func test_cross_battle_friendly_group_obstructs_fire() -> void:
 	var f := _fixture()
+	f.state.army_roster[f.p1].archers = "0"
+	f.state.army_roster[f.p1].artillery = "40"  # a cannon's flat shot; arrows arc over friends
 	BattleGroups.translate(f.repo, f.state, f.b, f.p2,
 		Vector2i(1150, 1020) - BattleSystem._at_m(f.repo, f.state, f.p2))
 	BattleGroups.refresh(f.repo, f.state, f.b)
