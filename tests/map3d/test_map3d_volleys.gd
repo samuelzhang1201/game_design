@@ -5,7 +5,8 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 
 var tune := {"near_m": 300.0, "from_h": 0.75, "speed_m": 50.0, "min_s": 1.0, "max_s": 3.0, "apex": 0.3,
-	"scatter_h": 1.0, "sink_h": 0.2, "stick_s": 4.0, "fade_s": 1.0, "max": 3, "rate": 2.0}
+	"scatter_h": 1.0, "sink_h": 0.2, "stick_s": 4.0, "fade_s": 1.0, "max": 3, "rate": 2.0,
+	"hit": 0.0, "hit_h": 1.0, "hit_cool_s": 2.0}
 var flat := func(_xz: Vector2) -> float: return 0.0
 
 
@@ -126,9 +127,9 @@ func test_balance_keys_exist() -> void:
 func _player() -> AnimationPlayer:
 	var anim := AnimationPlayer.new()
 	var lib := AnimationLibrary.new()
-	for clip: String in ["ATTACK", "GARRISON"]:
+	for clip: String in ["ATTACK", "GARRISON", "HIT"]:
 		var a := Animation.new()
-		a.length = 1.0
+		a.length = 0.5 if clip == "HIT" else 1.0
 		lib.add_animation(clip, a)
 	anim.add_animation_library("", lib)
 	add_child_autofree(anim)
@@ -157,3 +158,65 @@ func test_hand_back_leaves_a_body_lying() -> void:
 	v._hand_back(anim, v._claimed[anim])
 	assert_true(anim.has_meta("duel"), "a fallen figure stays the fall's")
 	assert_eq(anim.current_animation, "ATTACK")
+
+
+func _struck_shot(anim: AnimationPlayer) -> Dictionary:
+	var s := _shot(0.5)
+	s["figs"] = [{"anim": anim, "piece": {"action": "GARRISON"}, "clips": ["HIT"]}]
+	return s
+
+
+func _land(v: Map3DVolleys, s: Dictionary, t: Dictionary) -> void:
+	s["share"] = 0.5
+	v.run([s], 0.0, true, t, flat)
+	s["share"] = 0.7
+	v.run([s], 0.0, true, t, flat)
+	v.run([], float(v.live()[-1]["flight_s"]) + 0.01, true, t, flat)
+
+
+func test_a_landed_arrow_plays_hit_once_then_hands_back() -> void:
+	var v := Map3DVolleys.new()
+	var anim := _player()
+	anim.play("GARRISON")
+	var t := tune.duplicate()
+	t["hit"] = 1.0
+	_land(v, _struck_shot(anim), t)
+	assert_eq(anim.current_animation, "HIT", "struck on landing")
+	assert_true(anim.has_meta("duel"), "the piece's action leaves it be meanwhile")
+	v.run([], 0.6, true, t, flat)
+	assert_eq(anim.current_animation, "GARRISON", "its HIT done: back to its piece's action")
+	assert_false(anim.has_meta("duel"))
+	v._strike({"anim": anim, "piece": {"action": "GARRISON"}, "clips": ["HIT"], "pick": 0.0}, t)
+	assert_eq(anim.current_animation, "GARRISON", "cooling: not struck again within hit_cool_s")
+
+
+func test_hit_share_zero_strikes_nothing() -> void:
+	var v := Map3DVolleys.new()
+	var anim := _player()
+	anim.play("GARRISON")
+	_land(v, _struck_shot(anim), tune)
+	assert_eq(anim.current_animation, "GARRISON")
+
+
+func test_a_body_or_a_duellist_is_never_struck() -> void:
+	var t := tune.duplicate()
+	t["hit"] = 1.0
+	for meta: String in ["fallen", "duel"]:
+		var v := Map3DVolleys.new()
+		var anim := _player()
+		anim.play("GARRISON")
+		anim.set_meta(meta, true)
+		_land(v, _struck_shot(anim), t)
+		assert_eq(anim.current_animation, "GARRISON", meta)
+
+
+func test_a_paused_clock_holds_the_hit() -> void:
+	var v := Map3DVolleys.new()
+	var anim := _player()
+	anim.play("GARRISON")
+	var t := tune.duplicate()
+	t["hit"] = 1.0
+	_land(v, _struck_shot(anim), t)
+	v.run([], 5.0, false, t, flat)
+	assert_eq(anim.speed_scale, 0.0, "paused: the struck figure stands")
+	assert_eq(anim.current_animation, "HIT")
