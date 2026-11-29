@@ -323,10 +323,54 @@ R7 in `Map3DCommanderRider` only.
   `commander-step5-review/`): one independent critic pass on the first build; the route was changed
   for its first defect and re-shot. In the staged battle he reaches his place about a second after
   his men stand, riding on without a jump. No bench: no node or draw was added.
-- **Not built**: a seen foe whose block was not drawn before contact has no old rider, so its
-  commander stands at his place at once while only the crown's unit is seen walking in (the staged
-  battles show this). A place may sit up to `map3d_commander_ride_min` of his lengths off the exact
+- **Not built**: a place may sit up to `map3d_commander_ride_min` of his lengths off the exact
   one after a walk-in slower than his walk can play (step 3's rule for a slow drift).
+
+## The walk-in's two recorded items (2026-11-30)
+
+The owner's word on the list they stood in: 「全部修理」 (2026-11-30).
+
+- **「被看见的敌军指挥官不会走进来，直接站在位置上」 — nothing to build.** Measured in the staged
+  battle (`snapshot_screen --screen root --battle-case field --battle-arm archers_archers
+  --battle-foe foot --dev`, every frame, with each figure's place printed): the foe's FIGURES stand
+  on their saved points from the first frame and never move (`easing` false throughout) — the
+  staging puts the foe there in one step, so its old block was never seated and
+  `Map3DBattleGroups.starts_of` has nothing to walk from. Its commander standing with them is the
+  same rule, not a defect. Where a foe's block WAS drawn before contact its figures walk in and the
+  old block's rider hands his place over like the crown's (`test_map3d_commander_rider.gd` walks
+  both sides in, every frame). The pinned `map3d_battle_groups.gd` is untouched. Sheets
+  `01_FOE…`, `02_FOE…` in `commander-walkin-fixes-review/`.
+- **「走进来时，如果起点在队伍另一侧，他绕得很远」 — the long way is galloped.** In the staged
+  battle the archers stood facing the map's rest heading and form their line facing east, so their
+  commander starts on the new block's right and his place is beside its left end: about 475 m round
+  the rear while his men walk 50 to 160 m. At his walk's ride (38 m a second at that scale) he stood
+  about two seconds after their ten-second walk-in, and read as a rider lapping his company. Four
+  rides of the same moment were shot and put to one independent critic with `taste.md` (sheets
+  `03…` to `11…` there): A as it was; B his gallop paced to arrive as his men stand; C his gallop at
+  its full pace; D his walk played faster. The critic's order: B, C, D, A — C reads as a sprint and
+  then a loiter, D and A as a walk pose at a gallop's ground speed. Built, B (`Map3DCommanderWay.
+  hurry_speed`): a way of `map3d_commander_hurry_far` (3) of his lengths or more that his walk
+  cannot finish in time is ridden on `MARCH` at the way left over the seconds his men still walk,
+  held between `map3d_commander_hurry_pace` (0.6) and 1 × the gallop's own pace; under half of that
+  length he drops to the walk and walks no faster than brings him onto his place as they take
+  theirs. In the staged battle he stands two frames after his men (it was eighteen). The way itself
+  is unchanged — the cheapest clear way, never through the block, never across his own first rank's
+  front where the rear way exists — and so is the short hook from straight ahead of the first rank,
+  which is always walked. The pure geometry of his rides (`route`, `ride`, `hurry_speed`) now lives
+  in `Map3DCommanderWay`; `Map3DCommanderRider` stands him by it.
+- **Found while testing it, fixed with it: a jump on the long way.** The block's box was measured
+  off the drawn figures alone, so a rear rank walking BACK to its place could come over the lane he
+  rode behind it; inside the box there is no clear way and he was stood at his place at once (a
+  172 m jump in the far-side fixture at the walk). The box is now the drawn men together with where
+  they will stand, so the lane is clear of both from the first frame; only when his place or he lies
+  inside that is the old box used.
+- **Not built**: the critic still reads the long way as lapping, less so ("hurrying rather than
+  sliding"): he circles three sides of his company, five to six times his men's ground, and that is
+  the start and the way, which no pace mends. Shortening it means another PLACE for him when he
+  starts on the far side (the near end of his first rank), which R6 does not allow: a question for
+  the owner. The short hook back from straight ahead of the first rank to its left end remains. The
+  gallop is the cavalry's `MARCH` clip; there is no trot between his walk and it, so the gallop's
+  floor (0.6 of its own pace) is the slowest quick gait he has.
 
 ## The realm tint as built (2026-11-28)
 
