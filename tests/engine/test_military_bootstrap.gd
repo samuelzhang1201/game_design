@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Roster := preload("res://scripts/engine/military_roster.gd")
+const Commanders := preload("res://scripts/engine/military_commanders.gd")
 var repo: DataRepository
 var state: GameState
 var province: String
@@ -107,13 +108,21 @@ func test_every_real_unit_has_a_unique_eligible_commander_without_extra_heads() 
 	assert_false(_initialize().has("error"))
 	assert_eq(state.military_rosters.size(), state.army_roster.size())
 	var assigned: Dictionary = {}
+	var living := 0
+	var places := 0
 	for code: String in state.army_roster:
 		var person := String(state.military_rosters.get(code, {}).get("commander_id", ""))
 		if person != "":
 			assert_false(assigned.has(person), "no commander can occupy two military units")
+			assert_true(Commanders.eligible_for_unit(repo, state, code, person), code)
 			assigned[person] = true
 		assert_lte(Roster.living(state, code), int(repo.bal("army_living_cap_men")))
-	assert_eq(assigned.size(), ArmySplit.opening_sources(repo)["roster"].size())
+		living += Roster.living(state, code)
+		places += Roster.personnel_capacity(repo, state.army_roster[code])
+	# owner 2026-11-30: the split-off leaves are commanded too, by officers named among their own people
+	assert_eq(assigned.size(), state.army_roster.size(), "every opening unit has its commander")
+	assert_gt(state.army_roster.size(), ArmySplit.opening_sources(repo)["roster"].size(), "the opening has split-off leaves")
+	assert_eq(living, places, "no head was added for them")
 
 func test_invalid_origin_and_partial_initialization_are_atomic() -> void:
 	state.army_roster["u"] = _unit("u", "infantry", 100, [_source("unknown", "infantry", 100, 1)])
@@ -155,6 +164,28 @@ func test_opening_partitions_personnel_before_capped_mobilization() -> void:
 		assert_eq(living, [625, 625, 625, 625] if count == 2500 else [501, 500])
 		assert_eq(_counts("source_province", province), count)
 		assert_eq(officers, 1, "partition never invents officers or extra people")
+
+func test_opening_leaf_takes_the_second_officer_from_its_own_people() -> void:
+	state.world[_path(province, "rural_population")] = 10000
+	state.world[_path(province, "urban_population")] = 10000
+	var second := Commanders.pick(SuiteData.repo(), state, repo.resolve_realm("player_realm"), "infantry", {"char_captain_hale": true})
+	repo.commanders[second] = SuiteData.repo().commanders[second].duplicate(true)
+	state.army_roster = {"u": _unit("u", "infantry", 1001, [_source(province, "infantry", 1001, 1)])}
+	var capital: Dictionary = repo.burgs[repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg]
+	state.army_roster["u"].merge({"x": capital.x, "y": capital.y, "camp_town": "", "is_royal": "1"})
+	var result := _initialize()
+	assert_false(result.has("error"), str(result))
+	# 1,001 people halve to 501 and 500; each half has one officer among them, 1,001 in all
+	var officers: Array = []
+	for code: String in ["u", "u:living:v2:1"]:
+		officers.append(String(state.military_rosters[code].commander_id))
+		assert_true(Commanders.eligible_for_unit(repo, state, code, officers[-1]), code)
+	officers.sort()
+	var expected := ["char_captain_hale", second]
+	expected.sort()
+	assert_eq(officers, expected)
+	assert_eq([Roster.living(state, "u"), Roster.living(state, "u:living:v2:1")], [501, 500])
+	assert_eq(_counts("source_province", province), 1001)
 
 func test_opening_bad_provenance_refuses_without_reservations() -> void:
 	for parts: Array in [[_source(province, "infantry", 99, 1)], [_source(province, "infantry", 100, 2)]]:

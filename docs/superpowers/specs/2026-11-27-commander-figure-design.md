@@ -421,3 +421,34 @@ The owner, 2026-11-29, to "dye the commander's horse trapper in the realm colour
   of 8.5. Every commander drawn: ultra 10.62 / 10.76, high 10.52 / 10.56, medium 6.05 / 5.96, low 5.21 /
   5.19. Every tier inside its budget; the pass is within the noise. (The low and medium far rows that read
   over budget the night before, with the coat's tint and without it, read 2.8 to 4.5 ms here.)
+
+## Split-off units (2026-11-30)
+
+The item, in the owner's words: 「拆分出来的部队没有指挥官，所以不画」, on a list he ruled 「全部修理」.
+
+**What was true.** `MilitaryReorganization` splits a unit over `army_living_cap_men` into leaves; leaf zero
+kept the commander and every `:living:v2:` leaf was left vacant. In the opening campaign that was 84 of
+338 units (the crown's 13 of 55, all cavalry, 7,960 men). A vacant unit is not only undrawn: `ARMY_MARCH`
+refuses it ("needs an eligible commander before departure"), its courier lapses, and it never runs. The
+player's one way to fill it was a paid reinforcement that names a commander; no card showed the vacancy;
+another realm's leaves could never be filled. Every realm had free eligible officers for all its leaves
+(the crown 84), which is what `commanders.csv` was sized for.
+
+**The ruling.** Shown three ways — keep the rule and show the vacancy, let the engine appoint, or draw a
+figure with no commander behind it — the owner chose 「引擎自动任命」: at the split, at the opening and
+after, the engine appoints a free eligible commander to each new leaf, and leaves it empty only when none
+is left.
+
+**As built.** `MilitaryReorganization._appoint`, inside the split's own transaction, so the opening
+(`MilitaryBootstrap.initialize` partitions through it and repeats the appointments after mobilizing) and a
+saved game's migration share it. The officer is `MilitaryCommanders.pick` — the opening's own order: active
+pool before reserve, narrowest qualification first, `reserve_priority`, id — among people who hold no
+personnel place and no command. R4 holds: he is one of the leaf's own fit people NAMED (a noble's place
+before a commoner's), a one-man noble cohort carved from that cohort with its origin, so the unit's
+headcount and its province's reserved population do not change. A leaf with no fit person, or a realm with
+no free qualified officer, stays vacant. The figure needed no change: it draws whoever has a
+`commander_id`.
+
+**Not in this step.** A vacancy that remains (or a commander lost later) is still filled only by a paid
+reinforcement and is still not shown on the unit's card; a saved game already split before this rule keeps
+its vacant leaves.

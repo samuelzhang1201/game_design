@@ -49,6 +49,46 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 		return {"error": "Commander must be a fit, enlisted noble in this unit."}
 	return {"cohort_id": cohort_id}
 
+## The next free officer of `realm` qualified for `arm`: the active pool before the reserve, then
+## the narrowest qualification (broad officers stay for units lacking specialists), then
+## `reserve_priority`, then the id. `taken` holds the people already spoken for.
+static func pick(repo: DataRepository, state: GameState, realm: String, arm: String, taken: Dictionary) -> String:
+	var candidates: Array[String] = []
+	for id: String in repo.commanders:
+		if taken.has(id) or candidate_error(repo, state, id) != "":
+			continue
+		var definition: Dictionary = repo.commanders[id]
+		if repo.resolve_realm(String(definition["realm_slot"])) == realm \
+				and arm in String(definition["unit_kinds"]).split("|"):
+			candidates.append(id)
+	candidates.sort_custom(func(a: String, b: String) -> bool:
+		var ad: Dictionary = repo.commanders[a]
+		var bd: Dictionary = repo.commanders[b]
+		var ar := 1 if ad.get("pool_role", "active") == "reserve" else 0
+		var br := 1 if bd.get("pool_role", "active") == "reserve" else 0
+		if ar != br:
+			return ar < br
+		var ac := String(ad["unit_kinds"]).split("|").size()
+		var bc := String(bd["unit_kinds"]).split("|").size()
+		if ac != bc:
+			return ac < bc
+		var ap := int(ad.get("reserve_priority", 0))
+		var bp := int(bd.get("reserve_priority", 0))
+		return a < b if ap == bp else ap < bp)
+	return "" if candidates.is_empty() else candidates[0]
+
+## Everyone who holds or has held a personnel place, or a command: none of them is free to be
+## named again without a fresh paid enlistment.
+static func serving(state: GameState) -> Dictionary:
+	var out: Dictionary = {}
+	for cohort: Dictionary in state.military_cohorts.values():
+		if String(cohort.get("person_id", "")) != "":
+			out[String(cohort.person_id)] = true
+	for roster: Dictionary in state.military_rosters.values():
+		if String(roster.get("commander_id", "")) != "":
+			out[String(roster.commander_id)] = true
+	return out
+
 ## Recruitment and appointment share the same eligibility gate. In particular,
 ## the king must never enter a cohort that ordinary surrender can capture.
 static func candidate_error(repo: DataRepository, state: GameState, person: String) -> String:
