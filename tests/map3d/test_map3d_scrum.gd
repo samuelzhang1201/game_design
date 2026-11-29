@@ -19,6 +19,22 @@ func test_area_spans_both_fronts() -> void:
 	assert_almost_eq(absf((area["along"] as Vector2).dot(Vector2(1, 0))), 1.0, 1e-5, "along = across turned 90°")
 
 
+func test_an_area_too_small_for_its_figures_widens_along_the_front() -> void:
+	# 6 figures 3 apart need 6 x 3² = 54; 4 deep, so 54 / 4 = 13.5 along the front
+	var area := Map3DScrum.area(_row(-2.0), _row(2.0), Vector2(0, 1), 4.0, 3.0)
+	assert_almost_eq(float(area["half_len"]), 6.75, 1e-5, "long enough to hold every figure `space` apart")
+	assert_almost_eq(float(area["half_depth"]), 2.0, 1e-5, "its depth stands: the sides stay close")
+	var roomy := Map3DScrum.area(_row(-2.0), _row(2.0), Vector2(0, 1), 4.0, 1.0)
+	assert_almost_eq(float(roomy["half_len"]), 2.0, 1e-5, "6 x 1² = 6 fits in 4 x 4: the fronts' length stands")
+
+
+func test_a_one_point_front_still_holds_its_figures() -> void:
+	var a: Array[Vector2] = [Vector2(0, -2)]
+	var b: Array[Vector2] = [Vector2(0, 2)]
+	var area := Map3DScrum.area(a, b, Vector2(0, 1), 4.0, 3.0)
+	assert_almost_eq(float(area["half_len"]), 2.25, 1e-5, "no length along: 2 x 3² = 18 over 4 deep = 4.5")
+
+
 func test_an_area_with_no_facing_takes_the_sides_line() -> void:
 	var area := Map3DScrum.area(_row(-2.0), _row(2.0), Vector2.ZERO, 4.0)
 	assert_almost_eq(absf((area["across"] as Vector2).dot(Vector2(0, 1))), 1.0, 1e-5, "across from one side's mean to the other's")
