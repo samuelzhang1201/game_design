@@ -6,8 +6,7 @@ extends RefCounted
 ## drives both figures, so the strike and the reply meet; the duel's own clock
 ## stops with the game's and runs in real seconds at any speed. Each figure of a
 ## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
-## Map3DBattleGroups walks it to) — the saved point never moves. Every
-## step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
+## Map3DBattleGroups walks it to) — the saved point never moves. Every step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
 ## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop, the struck one is
 ## knocked back (`knock_offset`, Map3DImpact), a pooled burst shows (Map3DImpactBursts)
 ## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
