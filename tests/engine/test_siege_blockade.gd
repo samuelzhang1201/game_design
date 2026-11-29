@@ -24,9 +24,13 @@ func before_each() -> void:
 func _made_routes(town: String) -> void:
 	var b: Dictionary = repo.burgs[town]
 	var tp := Vector2(float(b["x"]), float(b["y"]))
+	# the trail comes in over dry land (a closing unit camps at its entry,
+	# never on the water: MapEconomy.is_dry), from the south unless that is sea
+	var entry_px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
+	var trail := Vector2(0, 400) if MapEconomy.is_dry(repo, tp + Vector2(0, entry_px)) else Vector2(0, -400)
 	repo.routes.clear()
 	for row: Array in [["zz_road", "roads", PackedVector2Array([tp, tp + Vector2(400, 0)])],
-			["zz_trail", "trails", PackedVector2Array([tp + Vector2(0, 400), tp])],
+			["zz_trail", "trails", PackedVector2Array([tp + trail, tp])],
 			["zz_sea", "searoutes", PackedVector2Array([tp, tp + Vector2(-400, 0)])]]:
 		repo.routes[row[0]] = {"route_code": row[0], "group": row[1], "from_burg": town, "to_burg": "",
 			"polyline": row[2]}

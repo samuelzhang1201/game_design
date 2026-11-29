@@ -184,7 +184,9 @@ func test_the_conduct_laws_add_their_marks_rounded_once() -> void:
 
 
 func test_pace_follows_truce_days() -> void:
-	repo = SuiteData.flat_ground(SuiteData.repo())
+	# flat, clear and open road: the march's days are the pace alone (the
+	# archers' road west out of Rothbridbu passes the units camped round Walbover)
+	repo = SuiteData.no_clearance(SuiteData.flat_ground(SuiteData.repo()))
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
