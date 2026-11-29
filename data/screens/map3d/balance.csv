@@ -228,7 +228,7 @@ map3d_volley_stick_s,4,"Arrow rain (view-only): a landed arrow stands in the gro
 map3d_volley_fade_s,1.5,"Arrow rain (view-only): then fades out over this many seconds"
 map3d_volley_max,400,"Arrow rain (view-only): at most this many arrows live (flying and stuck, one MultiMesh); a release past it draws none"
 map3d_volley_per,3,"Arrow rain (view-only): arrows an archer figure looses at each release, each to its own hashed landing among the foe (owner 2026-11-29: 改成一次射几支，更像雨)"
-map3d_volley_hit,0.5,"Arrow rain (view-only): the hashed share of landed arrows that make the target figure nearest their point play one of its arm's duel HIT clips (owner 2026-11-28: 敌人出现被击中的动作; first guess). Losses still come only from the engine"
+map3d_volley_hit,0.8,"Arrow rain (view-only): the hashed share of landed arrows that make the target figure nearest their point play one of its arm's duel HIT clips (owner 2026-11-28: 敌人出现被击中的动作; first guess). Losses still come only from the engine"
 map3d_volley_hit_h,1.5,"Arrow rain (view-only): a landed arrow strikes only a target figure within this many figure heights of its point"
 map3d_volley_hit_cool_s,3,"Arrow rain (view-only): a struck figure is not struck again for this many seconds (counted from its HIT's start)"
 map3d_commander_about_face,3,"The mounted commander's ride: every half turn on a way round his block, and the turn to his unit's facing at its end, counts this many of his own lengths of riding, so where two ways are near in length he takes the one with less turning and comes onto his place already facing the enemy (owner 2026-11-28: 跟着走进来; the critic of the walk-in: he rode past his place before the front rank, hooked back and turned about on the spot)"
