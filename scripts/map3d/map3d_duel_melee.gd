@@ -36,6 +36,14 @@ static func speed(anims: Array, scale: float) -> void:
 			anim.speed_scale = scale
 
 
+## Turn `tt`'s strike is told once, `swing_lead` turn-clock seconds before its
+## contact: {kind SWING, striker} onto `swings` (the whoosh before the blow).
+static func swing(tt: Dictionary, t: float, tune: Dictionary, swings: Array) -> void:
+	if not tt.get("swung", false) and t >= float(tt["contact_at"]) - float(tune.get("swing_lead", 0.0)):
+		tt["swung"] = true
+		swings.append({"kind": "SWING", "striker": tt["sf"]})
+
+
 ## The blow of turn `tt` meets, `over` seconds ago: told as an impact; near the
 ## camera the struck figure is knocked back and a burst shows at the meeting point.
 static func contact(p: Dictionary, tt: Dictionary, over: float, tune: Dictionary, impacts: Array,

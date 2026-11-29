@@ -15,6 +15,7 @@ const SILENT_DB := -80.0
 var _players: Dictionary = {}
 var _hits: Array = []  ## the duel blows' live one-shots (play_impacts)
 var _swings: Array = []  ## the strikes' live whooshes (play_swings)
+var swings: Array = []  ## the strikes told and not yet sounded (Map3DDuelMelee.swing), drained by play_swings
 
 
 ## The loudness, dB, of a march heard from `dist_m`; SILENT_DB past far.
@@ -115,10 +116,11 @@ func play_impacts(repo: DataRepository, camera: Camera3D, contacts: Array) -> vo
 	_hits = _ring(repo, camera, contacts, "struck", _hits, "map3d_impact", "ImpactSound")
 
 
-## Each frame: the strikes about to land (Map3DDuelDriver.take_swings) whoosh
-## from their striker, under their own cap and level (map3d_swing_voices / _db).
-func play_swings(repo: DataRepository, camera: Camera3D, swings: Array) -> void:
+## Each frame: the strikes about to land (`swings`, drained) whoosh from their
+## striker, under their own cap and level (map3d_swing_voices / _db).
+func play_swings(repo: DataRepository, camera: Camera3D) -> void:
 	_swings = _ring(repo, camera, swings, "striker", _swings, "map3d_swing", "SwingSound")
+	swings.clear()
 
 
 ## `events` sounded by kind on their `who` figure's node while fewer than
