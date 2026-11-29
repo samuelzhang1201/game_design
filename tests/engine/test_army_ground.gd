@@ -526,3 +526,20 @@ func test_no_land_unit_starts_on_the_water() -> void:
 			assert_true(MapEconomy.is_dry(repo, ArmySystem.metres_to_pack(repo, at)),
 				"%s's piece reaches the water at %s" % [code, ArmySystem.metres_to_pack(repo, at)])
 	assert_gt(checked, 20)
+
+
+func test_no_land_unit_starts_on_foreign_ground() -> void:
+	# A harbour's dry slots can cross a border (Rothbridbu's ran into farhold's
+	# Thetland): a camp by a town takes a slot in the town's own province first.
+	var state: GameState = SuiteData.campaign(repo, 42)
+	var checked := 0
+	for code: String in ArmySystem.roster(repo, state):
+		var reg := ArmySystem.regiment(repo, code, state)
+		if String(reg.get("is_naval", "0")) == "1":
+			continue
+		var p := ArmySystem.position_of(repo, state, reg)
+		var prov := MapManors.province_of(repo, MapEconomy.cell_at(repo, p), state)
+		checked += 1
+		assert_eq(MapOwnership.owner_of(repo, state, prov), String(reg["kingdom_code"]),
+			"%s starts in %s" % [code, prov])
+	assert_gt(checked, 20)

@@ -174,11 +174,24 @@ static func in_reach(repo: DataRepository, town: String, p_m: Vector2i) -> bool:
 ## column halted before a unit camps on the side it came from), the ring's own
 ## order breaking ties. `from_ring` > 0 starts the search at that ring whatever the arm.
 ## `max_radius_m` >= 0 bounds every candidate to that circle round the centre.
+## Round a town the slot lies in the town's own province while any ring has
+## one there (a harbour's dry slots can cross a border), else anywhere.
 static func free_slot(repo: DataRepository, centre_m: Vector2i, arm: String, taken: Dictionary,
 		town: String, any_terrain := false, near_m := NONE, from_ring := 0, max_radius_m := -1) -> Vector2i:
 	var radius := arm_radius(repo, arm)
 	if town == "" and is_free(repo, taken, centre_m, any_terrain, radius):
 		return centre_m
+	if town != "":
+		var home := String(repo.burgs[town].get("province_code", ""))
+		var own := _ring_slot(repo, centre_m, arm, taken, town, any_terrain, near_m, from_ring, max_radius_m, radius, home)
+		if own != NONE:
+			return own
+	return _ring_slot(repo, centre_m, arm, taken, town, any_terrain, near_m, from_ring, max_radius_m, radius, "")
+
+
+static func _ring_slot(repo: DataRepository, centre_m: Vector2i, arm: String, taken: Dictionary,
+		town: String, any_terrain: bool, near_m: Vector2i, from_ring: int, max_radius_m: int,
+		radius: int, province: String) -> Vector2i:
 	var spacing := int(repo.bal("army_slot_spacing_m"))
 	for k in range(from_ring if from_ring > 0 else first_ring(repo, arm, town), int(repo.bal("army_slot_max_rings")) + 1):
 		var best := NONE
@@ -188,6 +201,8 @@ static func free_slot(repo: DataRepository, centre_m: Vector2i, arm: String, tak
 			if max_radius_m >= 0 and MarchClearance.dist2(p, centre_m) > max_radius_m * max_radius_m:
 				continue
 			if town != "" and in_reach(repo, town, p):
+				continue
+			if province != "" and MapManors.province_of(repo, MapEconomy.cell_at(repo, ArmySystem.metres_to_pack(repo, p))) != province:
 				continue
 			if is_free(repo, taken, p, any_terrain, radius):
 				if near_m == NONE:
