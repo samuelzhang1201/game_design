@@ -17,14 +17,15 @@ static func contact_of(art: Dictionary) -> Dictionary:
 	return out
 
 
-## Whether an arm duels: its `duel` names HIT clips, and every STRIKE, BLOCK and
-## HIT clip it names is installed on `anim` with its `contact` share (DEATH is the
-## fall's, not the duel's). STRIKE and BLOCK are optional: an arm with no STRIKE
-## (the archers) only takes blows, one with no BLOCK takes every blow with a HIT.
+## Whether an arm duels: its `duel` names HIT or STRIKE clips, and every STRIKE,
+## BLOCK and HIT clip it names is installed on `anim` with its `contact` share
+## (DEATH is the fall's, not the duel's). An arm with no STRIKE (the archers) only
+## takes blows, one with no BLOCK takes every blow with a HIT, one with no HIT
+## (the cavalry) takes a blow with no reply clip: it holds its guard.
 static func duels(art: Dictionary, anim: AnimationPlayer) -> bool:
 	var kinds := Map3DClipChain.of_column(art, "duel")
 	var contact := contact_of(art)
-	if anim == null or not kinds.has("HIT"):
+	if anim == null or not (kinds.has("HIT") or kinds.has("STRIKE")):
 		return false
 	for kind: String in ["STRIKE", "BLOCK", "HIT"]:
 		for clip: String in kinds.get(kind, []):
@@ -36,6 +37,16 @@ static func duels(art: Dictionary, anim: AnimationPlayer) -> bool:
 ## Whether an arm strikes in a duel (its `duel` names STRIKE clips).
 static func strikes(art: Dictionary) -> bool:
 	return String(art.get("duel", "")).contains("STRIKE:")
+
+
+## How many reply variants a pair's turn hashes over: the most BLOCK or HIT clips
+## either figure names (a rider names none), at least 1.
+static func reply_count(figs: Array) -> int:
+	var n := 1
+	for f: Dictionary in figs:
+		var kinds := Map3DClipChain.of_column(f["art"], "duel")
+		n = maxi(n, maxi((kinds.get("BLOCK", []) as Array).size(), (kinds.get("HIT", []) as Array).size()))
+	return n
 
 
 ## Two that only take blows never pair: such pairs leave `wanted`, their figures `taken`.

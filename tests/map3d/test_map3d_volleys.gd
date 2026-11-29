@@ -27,6 +27,26 @@ func test_one_arrow_per_crossing() -> void:
 	assert_true(Vector2(a["to"].x, a["to"].z).distance_to(Vector2(100, 0)) <= 4.0 + 1e-4, "within scatter_h heights")
 
 
+func test_a_release_and_its_landing_are_told_for_sound() -> void:
+	var v := Map3DVolleys.new()
+	v.run([_shot(0.5)], 0.1, true, tune, flat)
+	assert_eq(v.sounds, [], "nothing loosed yet")
+	v.run([_shot(0.7)], 0.1, true, tune, flat)
+	assert_eq(v.sounds.size(), 1)
+	assert_eq(String(v.sounds[0]["kind"]), "SHOT")
+	assert_eq(v.sounds[0]["at"], Vector3(0, 3, 0), "at the bow")
+	v.sounds.clear()  # `step` drains them each frame
+	v.run([_shot(0.75)], 1.0, true, tune, flat)
+	assert_eq(v.sounds, [], "in flight")
+	v.run([_shot(0.8)], 2.0, true, tune, flat)  # flight_s <= max_s 3: it has landed
+	assert_eq(v.sounds.size(), 1)
+	assert_eq(String(v.sounds[0]["kind"]), "ARROW")
+	assert_eq(v.sounds[0]["at"], v.live()[0]["to"], "where it stands in the ground")
+	v.sounds.clear()
+	v.run([_shot(0.85)], 0.5, true, tune, flat)
+	assert_eq(v.sounds, [], "a landing sounds once")
+
+
 func test_first_sight_never_releases() -> void:
 	var v := Map3DVolleys.new()
 	v.run([_shot(0.7)], 0.1, true, tune, flat)

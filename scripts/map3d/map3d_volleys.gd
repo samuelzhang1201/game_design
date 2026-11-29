@@ -12,7 +12,8 @@ extends RefCounted
 ## A landed arrow, by the hashed share `map3d_volley_hit`, makes the target figure
 ## nearest its point (within `map3d_volley_hit_h` heights) play one of its arm's
 ## `duel` HIT clips once, at most once per `map3d_volley_hit_cool_s`; then it
-## is handed back. Losses still come only from the engine.
+## is handed back. Losses still come only from the engine. Each release and each
+## landing is told in `sounds` and heard at its point (Map3DUnitSound.play_points).
 
 var _was: Dictionary = {}  ## figure key -> its clip share last frame
 var _n: Dictionary = {}  ## figure key -> its releases so far (the landing hash)
@@ -21,6 +22,8 @@ var _claimed: Dictionary = {}  ## AnimationPlayer -> its piece: figures this lay
 var _hits: Dictionary = {}  ## AnimationPlayer -> {left, piece}: figures playing an arrow's HIT
 var _cool: Dictionary = {}  ## AnimationPlayer -> seconds before it can be hit again
 var _firing: Dictionary = {}  ## "code|day" -> whether the engine has it firing that day
+var sounds: Array = []  ## this frame's bow shots and arrow landings, [{kind SHOT|ARROW, at}] (drained by `step`)
+var sound := Map3DUnitSound.new()  ## their one-shots, sounded at their points from `step`
 var node: MultiMeshInstance3D  ## the drawn arrows; made by Map3DDuelDriver.step (none in a bare run)
 
 
@@ -168,6 +171,8 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float) -> void:
 	run(shots, delta, running, tune, ctx.height_at)
 	if is_instance_valid(node):
 		write(node.multimesh, tune)
+		sound.play_points(ctx.repo, ctx.camera, node, sounds)
+	sounds.clear()
 
 
 ## One frame: release the arrows whose clip crossed its share, fly, stick, fade.
@@ -196,6 +201,7 @@ func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Ca
 		var from: Vector3 = shot["from"]
 		var to := Vector3(land.x, float(ground.call(land)), land.y)
 		var dist := Vector2(from.x, from.z).distance_to(land)
+		sounds.append({"kind": "SHOT", "at": from})
 		_arrows.append({"from": from, "to": to, "t": 0.0, "flight_s": Map3DVolley.flight_s(dist, tune),
 			"apex": dist * float(tune["apex"]), "h": h, "stuck_t": -1.0,
 			"hit": _hit_of(shot, land, h, "%s|%d" % [key, n], tune)})
@@ -206,8 +212,10 @@ func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Ca
 	for a: Dictionary in _arrows:
 		a["t"] = float(a["t"]) + delta
 		if float(a["t"]) >= float(a["flight_s"]):
-			if float(a["stuck_t"]) < 0.0 and a.get("hit") != null:
-				_strike(a["hit"], tune)
+			if float(a["stuck_t"]) < 0.0:
+				sounds.append({"kind": "ARROW", "at": a["to"]})
+				if a.get("hit") != null:
+					_strike(a["hit"], tune)
 			a["stuck_t"] = float(a["t"]) - float(a["flight_s"])
 		if float(a["stuck_t"]) < float(tune["stick_s"]) + float(tune["fade_s"]):
 			keep.append(a)
