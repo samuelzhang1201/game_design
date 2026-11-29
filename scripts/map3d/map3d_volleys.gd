@@ -2,8 +2,8 @@ class_name Map3DVolleys
 extends RefCounted
 ## The arrow rain (spec 2026-11-28-archer-arrow-rain-design.md; view-only, no
 ## engine state written, no RNG draw): each archer figure of a unit the engine
-## has firing (BattleRanged) loops ATTACK and looses ONE arrow as that
-## clip crosses its release share (`army_art.csv` `contact` ATTACK), arcing to a
+## has firing (BattleRanged) loops ATTACK and looses `map3d_volley_per` arrows as
+## that clip crosses its release share (`army_art.csv` `contact` ATTACK), each arcing to a
 ## hashed point among the nearest foe piece's figures of its battle; it sticks
 ## in the ground `map3d_volley_stick_s`, then fades. Every live arrow is one
 ## instance of the authored MultiMesh (`GameArt.ARROW_VOLLEY`; its mesh tip at
@@ -20,7 +20,7 @@ var node: MultiMeshInstance3D  ## the drawn arrows; made by Map3DDuelDriver.step
 
 static func tune_of(repo: DataRepository) -> Dictionary:
 	var out := {}
-	for key: String in ["near_m", "from_h", "speed_m", "min_s", "max_s", "apex", "scatter_h", "sink_h", "stick_s", "fade_s", "max"]:
+	for key: String in ["near_m", "from_h", "speed_m", "min_s", "max_s", "apex", "scatter_h", "sink_h", "stick_s", "fade_s", "max", "per"]:
 		out[key] = repo.bal("map3d_volley_" + key)
 	return out
 
@@ -172,12 +172,14 @@ func run(shots: Array, delta: float, running: bool, tune: Dictionary, ground: Ca
 		var n := int(_n.get(key, 0))
 		_n[key] = n + 1
 		var h := float(shot["h"])
-		var land := Map3DVolley.landing(key, n, shot["targets"], h * float(tune["scatter_h"]))
-		var from: Vector3 = shot["from"]
-		var to := Vector3(land.x, float(ground.call(land)), land.y)
-		var dist := Vector2(from.x, from.z).distance_to(land)
-		_arrows.append({"from": from, "to": to, "t": 0.0, "flight_s": Map3DVolley.flight_s(dist, tune),
-			"apex": dist * float(tune["apex"]), "h": h, "stuck_t": -1.0})
+		var per := maxi(int(tune["per"]), 1)
+		for j: int in mini(per, int(tune["max"]) - _arrows.size()):  # `per` arrows a release, each its own hashed landing
+			var land := Map3DVolley.landing(key, n * per + j, shot["targets"], h * float(tune["scatter_h"]))
+			var from: Vector3 = shot["from"]
+			var to := Vector3(land.x, float(ground.call(land)), land.y)
+			var dist := Vector2(from.x, from.z).distance_to(land)
+			_arrows.append({"from": from, "to": to, "t": 0.0, "flight_s": Map3DVolley.flight_s(dist, tune),
+				"apex": dist * float(tune["apex"]), "h": h, "stuck_t": -1.0})
 	for key: String in _was.keys():
 		if not seen.has(key):
 			_was.erase(key)  # a figure gone: its arrows fly on, its next clip starts afresh

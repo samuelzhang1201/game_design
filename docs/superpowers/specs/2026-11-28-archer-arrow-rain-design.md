@@ -11,9 +11,10 @@ feeds back.
 
 ## Rulings
 
-- **Density: one arrow per figure per release** (owner: A). Each archer figure looses one arrow at its own
-  ATTACK clip's release instant; the figures' clips are already out of phase (`Map3DUnitRig.play` desync),
-  so the arrows leave in ragged waves. Not several arrows a release (more spectacle than the men drawn).
+- **Density: `map3d_volley_per` arrows per figure per release** (owner 2026-11-29: 改成一次射几支，更像雨, replacing
+  the first ruling A of one). Each archer figure looses them at its own ATTACK clip's release instant, each to
+  its own hashed landing; the figures' clips are out of phase, so the arrows leave in ragged waves. 3 chosen
+  by the critic over 1 (stray dashes, not rain) and 5 (a near-parallel band that hides the field).
 - The rest the owner approved as proposed (2026-11-28, 可以，开始做):
   - both sides' arrows are drawn; only near the camera (`map3d_volley_near_m`); nothing in the far symbol mode
     (a hidden piece shoots nothing);
@@ -81,5 +82,5 @@ feeds back.
 Settled in the real-window review (2026-11-28): the arrow at true proportion (0.455 of a figure, a 0.75 m arrow
 on a 1.65 m man) with a pale, not white, fletching reads at the 260 m zoom; the arc `map3d_volley_apex` 0.25 (the
 independent critic ranked it over 0.15, whose flat shots got lost among the figures; 0.35 left the frame).
-Open: with one ruling-A arrow per figure, a small staged battle (four archer figures) reads as single arrows, not
-rain; the density follows the drawn figures.
+Open: the arrows of one release leave together, so up close they can read as a small fan; a hashed launch stagger
+would loosen it if the owner wants.
