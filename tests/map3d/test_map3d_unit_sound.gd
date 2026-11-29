@@ -184,6 +184,37 @@ func test_a_swing_whooshes_on_its_striker_under_its_own_cap() -> void:
 	assert_eq(root.find_children("SwingSound", "AudioStreamPlayer3D", true, false).size(), 2, "map3d_swing_voices")
 
 
+## The arrow rain (owner 2026-11-29): a bow shot and an arrow's landing, each
+## at its own world point under the arrows' node, capped together.
+func test_volley_sounds_play_at_their_points() -> void:
+	var repo := _repo()
+	repo.balance["map3d_volley_shot_db"] = -2.0
+	repo.balance["map3d_volley_arrow_db"] = 1.0
+	repo.balance["map3d_volley_sound_voices"] = 3.0
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	var sound := Map3DUnitSound.new()
+	sound.play_points(repo, cam, root, [{"kind": "SHOT", "at": Vector3(0, 0, -500)},
+		{"kind": "ARROW", "at": Vector3(0, 0, -2000)}, {"kind": "ARROW", "at": Vector3(0, 0, -11001)},
+		{"kind": "SHOT", "at": Vector3(1, 0, 0)}, {"kind": "SHOT", "at": Vector3(2, 0, 0)}])
+	# siblings under one parent: the engine renames all but the first, so take them by class
+	var got := root.get_children().filter(func(n: Node) -> bool: return n is AudioStreamPlayer3D)
+	assert_eq(got.size(), 3, "the far one is silent, the 4th voice refused")
+	var table := GameArt.table(GameArt.VOLLEY_SOUNDS)
+	assert_not_null(table.of("SHOT"), "the table has a SHOT")
+	assert_ne(table.of("SHOT"), table.of("ARROW"))
+	var shot: AudioStreamPlayer3D = got[0]
+	var arrow: AudioStreamPlayer3D = got[1]
+	assert_eq(shot.stream, table.of("SHOT"))
+	assert_eq(shot.global_position, Vector3(0, 0, -500))
+	assert_almost_eq(shot.volume_db, -4.0 - 2.0, 0.001, "inside near: map3d_unit_sound_db + shot_db")
+	assert_eq(arrow.stream, table.of("ARROW"))
+	# 2000 m: gain -6 (as the march), + map3d_volley_arrow_db 1
+	assert_almost_eq(arrow.volume_db, -5.0, 0.001)
+
+
 func test_far_impacts_are_silent() -> void:
 	var repo := _impact_repo()
 	var root := Node3D.new()
