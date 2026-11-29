@@ -26,7 +26,7 @@ The pack itself stays git-ignored in `assets/audio/Sound FX Starter Pack Vol. 1/
 | march_gallop.wav | `Medieval/Horse Gallop Loop.wav` (owner 2026-10-14: 所有骑兵前进的音效换成Horse Gallop Loop.wav), whole — the pack's own seamless loop | mono 44.1 kHz, 12.1 s, -20 LUFS (+2.5 dB under a limiter, peak -1 dBFS) |
 | impact_clash_1.wav | `Medieval/Parry.wav` (owner 2026-11-22: 格挡用 Parry / Shield Block), the clang, faded out 0.9–1.2 s | mono 44.1 kHz, 1.2 s, leading silence trimmed, peak -3 dBFS |
 | impact_clash_2.wav | `Medieval/Shield Block.wav`, whole | mono 44.1 kHz, 0.38 s, peak -3 dBFS |
-| swing_whoosh.wav | `Medieval/Weapon Whoosh.wav` (owner 2026-11-29: 攻击的声音应用到游戏中), the swish, faded out 0.35–0.45 s | mono 44.1 kHz, 0.45 s, leading silence trimmed (the swish peaks 0.08 s in), peak -3 dBFS |
+| swing_whoosh.wav | `Medieval/Weapon Whoosh.wav` (owner 2026-11-29: 攻击的声音应用到游戏中), the swish alone: the pack's ringing tail (resonances at 1300 / 1800 / 2100 Hz, which several pitched voices turned into an electronic tone; owner 2026-11-30: 近战挥击的时候总有奇怪的电子音) notched out (three band-rejects, Q 4) and faded out 0.10–0.22 s | mono 44.1 kHz, 0.22 s, leading silence trimmed (the swish peaks 0.08 s in), peak -3 dBFS |
 | volley_shot.wav | `Medieval/Bow Shoot.wav` (owner 2026-11-29: 射箭和箭命中的声音也接进去), faded out 0.4–0.5 s | mono 44.1 kHz, 0.5 s, leading silence trimmed, peak -3 dBFS |
 | volley_arrow.wav | `Medieval/Arrow Hit.wav`, faded out 0.3–0.4 s | mono 44.1 kHz, 0.4 s, leading silence trimmed, peak -3 dBFS |
 | garrison_equip.wav | `Medieval/Equip.wav` (owner 2026-10-14: 转驻防的时候加入Equip.wav的音效), whole — two light clinks at 0.10 / 0.14 s, the clank at 0.25 s (balance `map3d_unit_settle_hit_s`), a rattle to 0.6 s | mono 44.1 kHz, 0.76 s, -20 LUFS |
