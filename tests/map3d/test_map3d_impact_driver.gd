@@ -119,6 +119,28 @@ func test_contact_emits_one_impact() -> void:
 	assert_eq(driver.take_impacts(), [], "taken impacts are drained")
 
 
+func test_the_strike_is_told_swing_lead_before_its_contact() -> void:
+	var a := [_fig("A", Vector2(0, 10))]
+	var b := [_fig("B", Vector2(0, -10))]
+	var tune := TUNE.duplicate()
+	tune["swing_lead"] = 0.125  # contact_at 0.5 - 0.125 = t 0.375, the 6th frame
+	var driver := Map3DDuelDriver.new()
+	for i in 5:
+		driver.run(_battle(a, b), DT, true, tune)
+		assert_eq(driver.take_swings(), [], "no swing yet (frame %d)" % i)
+	driver.run(_battle(a, b), DT, true, tune)
+	var swings := driver.take_swings()
+	assert_eq(swings.size(), 1)
+	assert_eq(String(swings[0]["kind"]), "SWING")
+	assert_eq(String(swings[0]["striker"]["key"]), "A:0", "the striker's, not the struck figure's")
+	assert_eq(driver.take_impacts(), [], "before the blow meets")
+	var more := 0
+	for i in 12:  # through the contact and the rest of the turn
+		driver.run(_battle(a, b), DT, true, tune)
+		more += driver.take_swings().size()
+	assert_eq(more, 0, "one swing per turn")
+
+
 func test_a_far_pair_keeps_only_the_hitstop() -> void:
 	var a := [_fig("A", Vector2(0, 10))]
 	var b := [_fig("B", Vector2(0, -10))]

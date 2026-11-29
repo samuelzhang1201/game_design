@@ -14,6 +14,7 @@ const SILENT_DB := -80.0
 ## code -> AudioStreamPlayer3D, a child of that piece's node (freed with it).
 var _players: Dictionary = {}
 var _hits: Array = []  ## the duel blows' live one-shots (play_impacts)
+var _swings: Array = []  ## the strikes' live whooshes (play_swings)
 
 
 ## The loudness, dB, of a march heard from `dist_m`; SILENT_DB past far.
@@ -111,16 +112,30 @@ static func impact(repo: DataRepository, camera: Camera3D, at_node: Node3D, stre
 ## Each frame: the duels' contacts (Map3DDuelDriver.take_impacts) sounded, each
 ## while fewer than map3d_impact_voices are still ringing (the cap stops a din).
 func play_impacts(repo: DataRepository, camera: Camera3D, contacts: Array) -> void:
-	_hits = _hits.filter(func(p: Variant) -> bool: return is_instance_valid(p))
-	for c: Dictionary in contacts:
-		var node: Variant = (c.get("struck", {}).get("child", {}) as Dictionary).get("node")  # the figure's group child
-		if is_instance_valid(node):
-			var player := impact(repo, camera, node, impact_sound_of(String(c.get("kind", ""))), _hits.size())
+	_hits = _ring(repo, camera, contacts, "struck", _hits, "map3d_impact", "ImpactSound")
+
+
+## Each frame: the strikes about to land (Map3DDuelDriver.take_swings) whoosh
+## from their striker, under their own cap and level (map3d_swing_voices / _db).
+func play_swings(repo: DataRepository, camera: Camera3D, swings: Array) -> void:
+	_swings = _ring(repo, camera, swings, "striker", _swings, "map3d_swing", "SwingSound")
+
+
+## `events` sounded by kind on their `who` figure's node while fewer than
+## `<key>_voices` of `live` still ring, at gain_db + `<key>_db`; the live list.
+static func _ring(repo: DataRepository, camera: Camera3D, events: Array, who: String, live: Array, key: String,
+		label: String) -> Array:
+	live = live.filter(func(p: Variant) -> bool: return is_instance_valid(p))
+	for e: Dictionary in events:
+		var node: Variant = (e.get(who, {}).get("child", {}) as Dictionary).get("node")  # the figure's group child
+		if is_instance_valid(node) and live.size() < int(repo.bal(key + "_voices")):
+			var player := _play(repo, camera, node, impact_sound_of(String(e.get("kind", ""))), repo.bal(key + "_db"), label)
 			if player != null:
-				_hits.append(player)
+				live.append(player)
+	return live
 
 
-## The one-shot a blow of `kind` (HIT | BLOCK) sounds, or null (GameArt.UNIT_IMPACT_SOUNDS:
+## The one-shot a blow of `kind` (HIT | BLOCK; SWING the strike's whoosh) sounds, or null (GameArt.UNIT_IMPACT_SOUNDS:
 ## each an AudioStreamRandomizer over its variants).
 static func impact_sound_of(kind: String) -> AudioStream:
 	var table := GameArt.table(GameArt.UNIT_IMPACT_SOUNDS)

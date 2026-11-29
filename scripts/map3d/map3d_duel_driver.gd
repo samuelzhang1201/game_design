@@ -20,6 +20,7 @@ var _losses: Dictionary = {}  ## code -> how many losses it has shown
 var _stepping: Array = []  ## released figures walking back to their saved point, handed back on arrival
 var _waiting: Dictionary = {}  ## key -> figure: front figures left unpaired, guarding toward a foe
 var _impacts: Array = []  ## this frame's contacts, [{kind, at, striker, struck}] (take_impacts)
+var _swings: Array = []  ## this frame's strikes about to land, [{kind SWING, striker}] (take_swings)
 var bursts: Map3DImpactBursts  ## the meeting-point bursts; made by `step` on first use (none in a bare run)
 var scrum := Map3DDuelScrum.new()  ## the mixed fight's areas and points (spec 2026-11-21 melee scrum)
 var sound := Map3DUnitSound.new()  ## the blows' clash and thud, sounded from `step`
@@ -30,6 +31,14 @@ var sound := Map3DUnitSound.new()  ## the blows' clash and thud, sounded from `s
 func take_impacts() -> Array:
 	var out := _impacts
 	_impacts = []
+	return out
+
+
+## The strikes whose blow is `swing_lead` seconds from its contact (the whoosh
+## before the clash), each {"kind": "SWING", "striker": figure}; drained.
+func take_swings() -> Array:
+	var out := _swings
+	_swings = []
 	return out
 
 
@@ -69,6 +78,7 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 	for code: String in run(gather(ctx, pieces), delta, ctx.clock_speed() > 0, tune):
 		if pieces.has(code):
 			place.call(code, pieces[code])
+	sound.play_swings(ctx.repo, ctx.camera, take_swings())
 	sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
 
 
@@ -81,6 +91,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
 	out["at_h"] = repo.bal("map3d_impact_at_h")
+	out["swing_lead"] = repo.bal("map3d_swing_lead_s")
 	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
@@ -160,6 +171,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 	var wanted: Dictionary = {}
 	var waiting: Dictionary = {}  ## key -> {f, foes}: this frame's front figures left unpaired
 	_impacts.clear()
+	_swings.clear()
 	for battle: Dictionary in battles:
 		if int(battle["rounds"]) <= 0 or not (battle["a"] + battle["b"]).any(func(f: Dictionary) -> bool: return Map3DDuel.strikes(f["art"])):
 			continue  # no one there strikes (archers against archers): they keep their blocks
@@ -425,7 +437,7 @@ static func _begin(p: Dictionary, key: String, tune: Dictionary) -> void:
 	p["turn"] = {"s": s["anim"], "d": d["anim"], "strike": strike, "reply": reply, "strike_at": timing["strike_at"],
 		"reply_at": timing["reply_at"], "contact_at": timing["contact_at"], "kind": kind,
 		"sf": s, "df": d, "end": timing["end"], "total": maxf(float(timing["end"]) + rest, 0.05),
-		"struck": false, "replied": false, "contacted": false, "guarded": false}
+		"struck": false, "replied": false, "contacted": false, "guarded": false, "swung": false}
 
 
 ## One frame of a pair's turn; the code of a piece whose figure the knock-back
@@ -450,6 +462,9 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 	while true:
 		var tt: Dictionary = p["turn"]
 		var t := float(p["t"])
+		if not tt["swung"] and t >= float(tt["contact_at"]) - float(tune.get("swing_lead", 0.0)):
+			tt["swung"] = true  # the weapon is heard cutting the air before it meets
+			_swings.append({"kind": "SWING", "striker": tt["sf"]})
 		if not tt["contacted"] and t >= float(tt["contact_at"]):
 			tt["contacted"] = true  # the blow meets: the hit-stop holds from here, the overshoot spent on it
 			var over := t - float(tt["contact_at"])
