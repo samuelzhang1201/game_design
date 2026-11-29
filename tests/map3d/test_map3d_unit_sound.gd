@@ -174,7 +174,8 @@ func test_volley_sounds_play_at_their_points() -> void:
 	sound.play_points(repo, cam, root, [{"kind": "SHOT", "at": Vector3(0, 0, -500)},
 		{"kind": "ARROW", "at": Vector3(0, 0, -2000)}, {"kind": "ARROW", "at": Vector3(0, 0, -11001)},
 		{"kind": "SHOT", "at": Vector3(1, 0, 0)}, {"kind": "SHOT", "at": Vector3(2, 0, 0)}])
-	var got := root.find_children("VolleySound", "AudioStreamPlayer3D", true, false)
+	# siblings under one parent: the engine renames all but the first, so take them by class
+	var got := root.get_children().filter(func(n: Node) -> bool: return n is AudioStreamPlayer3D)
 	assert_eq(got.size(), 3, "the far one is silent, the 4th voice refused")
 	var table := GameArt.table(GameArt.VOLLEY_SOUNDS)
 	assert_not_null(table.of("SHOT"), "the table has a SHOT")
