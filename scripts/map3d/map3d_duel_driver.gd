@@ -5,14 +5,13 @@ extends RefCounted
 ## figure leaves its chain (Map3DClipChain) for its pair's turns: one schedule
 ## drives both figures, so the strike and the reply meet; the duel's own clock
 ## stops with the game's and runs in real seconds at any speed. Each figure of a
-## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child,
-## which Map3DBattleGroups walks it to) — the saved point never moves. Every
-## step (in, back out once released, a tail man's up) walks its MARCH paced to
-## the ground it covers (`step_rate`), backwards when it backs away.
+## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
+## Map3DBattleGroups walks it to) — the saved point never moves. Every
+## step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
 ## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the
 ## turn's contact instant both figures hold a hit-stop, the struck one is
-## knocked back (`knock_offset`, Map3DImpact), a pooled burst shows
-## (Map3DImpactBursts) and the contact is told (`take_impacts`).
+## knocked back (`knock_offset`, Map3DImpact), a pooled burst shows (Map3DImpactBursts)
+## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
 
 var _pairs: Dictionary = {}  ## "code:slot|code:slot" -> {figs, t, n, turn}
 var _bodies: Array = []  ## the fallen: [{child, t, clip_s, key}] (Map3DFall; key: the duel slot it fell from)
@@ -163,8 +162,8 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 	var waiting: Dictionary = {}  ## key -> {f, foes}: this frame's front figures left unpaired
 	_impacts.clear()
 	for battle: Dictionary in battles:
-		if int(battle["rounds"]) <= 0:
-			continue
+		if int(battle["rounds"]) <= 0 or not (battle["a"] + battle["b"]).any(func(f: Dictionary) -> bool: return Map3DDuel.strikes(f["art"])):
+			continue  # no one there strikes (archers against archers): they keep their blocks
 		var figs: Dictionary = {}
 		var h := 0.0
 		for f: Dictionary in battle["a"] + battle["b"]:
@@ -187,12 +186,13 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			wanted["%s|%s" % [p["a"], p["b"]]] = [figs[p["a"]], figs[p["b"]]]
 			taken[p["a"]] = true
 			taken[p["b"]] = true
+		Map3DDuel.drop_strikeless(wanted, taken)
 		for side: String in ["a", "b"]:  # no one fights air: the front left over guards toward a foe
 			var foes: Array = battle["b" if side == "a" else "a"]
 			if foes.is_empty():
 				continue
 			for f: Dictionary in battle[side]:
-				if not taken.has(f["key"]):
+				if not taken.has(f["key"]) and Map3DDuel.strikes(f["art"]):  # one that only takes blows keeps its piece's action
 					waiting[f["key"]] = {"f": f, "foes": foes}
 	for key: String in _pairs.keys():
 		if not wanted.has(key):
@@ -408,21 +408,23 @@ static func _aim(figs: Array, tune: Dictionary) -> bool:
 ## Turn `n`'s clips and when each starts (Map3DDuel.turn / timing).
 static func _begin(p: Dictionary, key: String, tune: Dictionary) -> void:
 	var figs: Array = p["figs"]
-	var kinds := Map3DClipChain.of_column(figs[0]["art"], "duel")
-	var reply_n := maxi((kinds["BLOCK"] as Array).size(), (kinds["HIT"] as Array).size())
+	var kinds := Map3DClipChain.of_column(figs[0 if Map3DDuel.strikes(figs[0]["art"]) else 1]["art"], "duel")
+	var reply_n := maxi((kinds.get("BLOCK", []) as Array).size(), (kinds["HIT"] as Array).size())
 	var turn := Map3DDuel.turn(key, int(p["n"]), (kinds["STRIKE"] as Array).size(), reply_n,
 		float(tune["steal"]), float(tune["double"]), float(tune["hit"]))
-	var s: Dictionary = figs[0] if turn["striker"] == "a" else figs[1]
-	var d: Dictionary = figs[1] if turn["striker"] == "a" else figs[0]
+	var c := Map3DDuel.cast(figs, turn)
+	var s: Dictionary = c["s"]
+	var d: Dictionary = c["d"]
+	var kind := String(c["kind"])
 	var strikes: Array = Map3DClipChain.of_column(s["art"], "duel")["STRIKE"]
-	var replies: Array = Map3DClipChain.of_column(d["art"], "duel")[turn["reply"]]
+	var replies: Array = Map3DClipChain.of_column(d["art"], "duel")[kind]
 	var strike := String(strikes[int(turn["strike"]) % strikes.size()])
 	var reply := String(replies[int(turn["reply_variant"]) % replies.size()])
 	var timing := Map3DDuel.timing(_length(s["anim"], strike), float(Map3DDuel.contact_of(s["art"])[strike]),
 		_length(d["anim"], reply), float(Map3DDuel.contact_of(d["art"])[reply]))
 	var rest := lerpf(float(tune["rest_min"]), float(tune["rest_max"]), float(turn["rest_u"]))
 	p["turn"] = {"s": s["anim"], "d": d["anim"], "strike": strike, "reply": reply, "strike_at": timing["strike_at"],
-		"reply_at": timing["reply_at"], "contact_at": timing["contact_at"], "kind": turn["reply"],
+		"reply_at": timing["reply_at"], "contact_at": timing["contact_at"], "kind": kind,
 		"sf": s, "df": d, "end": timing["end"], "total": maxf(float(timing["end"]) + rest, 0.05),
 		"struck": false, "replied": false, "contacted": false, "guarded": false}
 

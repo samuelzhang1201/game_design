@@ -9,6 +9,15 @@ extends SceneTree
 ##
 ## Writes DIR/<CLIP>.png, banner_front.png, banner_back.png, banner_shade.png. --backlight brackets the cloth's
 ## backlight (light through the sheet, 0 off .. 1) for the shots only; the kept value is the scene's.
+##
+##   … review.gd -- --out DIR --tint [--mask PNG] [--lum F] [--trapper PNG,F]
+##
+## shoots the REALM TINT instead (Map3DCommanderFigure.set_tint): the commander in four realms' colours, each
+## beside a foot soldier and a horseman of that realm dressed by Map3DUnitDress (the dye must read as the
+## same), from his right, his left and behind (DIR/tint_right.png, tint_left.png, tint_behind.png), and two
+## of them close from both quarters (tint_close_front.png, tint_close_back.png) for bleed and slivers.
+## --mask draws another tunic mask and --lum another `tunic_luminance` for the shots only (a bracket's candidates);
+## --trapper draws another mask and `tunic_luminance` on the trapper's pass (the overlay's next pass).
 
 const CLIPS: Array[String] = ["MARCH", "MARCH_WALK", "STANDBY", "COMMAND"]
 const PHASES: Array[float] = [0.0, 0.25, 0.5, 0.75]
@@ -27,6 +36,18 @@ func _run() -> void:
 	var world := Node3D.new()
 	root.add_child(world)
 	var cam := _stage(world)
+	if args.has("--tint"):
+		var overlay := GameArt.table(GameArt.UNIT_REALM_TINT).of(Map3DCommanderFigure.TINT) as ShaderMaterial
+		if args.has("--lum"):
+			overlay.set_shader_parameter("tunic_luminance", float(args[args.find("--lum") + 1]))
+		if args.has("--trapper"):
+			var pair: PackedStringArray = args[args.find("--trapper") + 1].split(",")
+			var horse := overlay.next_pass as ShaderMaterial
+			horse.set_shader_parameter("tunic_mask", _texture(pair[0]))
+			horse.set_shader_parameter("tunic_luminance", float(pair[1]))
+		await _tint(world, cam, out, args[args.find("--mask") + 1] if args.has("--mask") else "")
+		quit()
+		return
 	var flags: Array = (load("res://assets/2D/flags/realms/national_flags.tres") as ArtTable).art.values()
 	var scene := load(Map3DCommanderFigure.SCENE) as PackedScene
 	var row := Node3D.new()
@@ -73,6 +94,64 @@ func _run() -> void:
 		cam.look_at(Vector3(0.0, 2.6, 0.0))
 		await _shoot("%s/banner_%s.png" % [out, shot[0]])
 	quit()
+
+
+## Four realms abreast: commander, foot soldier, horseman, each in his realm's dye.
+func _tint(world: Node3D, cam: Camera3D, out: String, mask: String) -> void:
+	var repo := DataRepository.load_all("res://data")
+	var flags := load("res://assets/2D/flags/realms/national_flags.tres") as ArtTable
+	var tints := GameArt.table(GameArt.UNIT_REALM_TINT)
+	var models := GameArt.table(GameArt.ARMY_MODELS)
+	if mask != "":
+		(tints.of(Map3DCommanderFigure.TINT) as ShaderMaterial).set_shader_parameter("tunic_mask", _texture(mask))
+	var groups: Array[Node3D] = []
+	var slots: Array[String] = ["player_realm", "raider_realm", "neighbor_realm", "empire_realm"]
+	for g in slots.size():
+		var realm := repo.resolve_realm(slots[g])
+		var group := Node3D.new()
+		group.position.x = (g - 1.5) * 7.0
+		world.add_child(group)
+		groups.append(group)
+		var he := (load(Map3DCommanderFigure.SCENE) as PackedScene).instantiate() as Node3D
+		group.add_child(he)
+		Map3DCommanderFigure.set_flag(he, Map3DNationalFlag.texture_for(repo, flags, realm))
+		Map3DCommanderFigure.set_tint(he, repo, realm)
+		var places := {"infantry": Vector3(-1.9, 0.0, 0.3), "cavalry": Vector3(2.3, 0.0, 0.0)}
+		for model: String in places:
+			var fig := (models.of(model) as PackedScene).instantiate() as Node3D
+			fig.position = places[model]
+			group.add_child(fig)
+			Map3DUnitDress.dress(repo, {"figs": [fig], "model": model}, realm, tints)
+	await process_frame
+	for group in groups:
+		for fig: Node3D in group.get_children():
+			_pose(fig, "STANDBY", 0.0)
+	for shot: Array in [["right", -90.0], ["left", 90.0], ["behind", 0.0]]:
+		for group in groups:
+			for fig: Node3D in group.get_children():
+				fig.rotation.y = deg_to_rad(float(shot[1]))  # the installed figures face -Z
+		cam.fov = 30.0
+		cam.position = Vector3(0.0, 4.6, 27.0)
+		cam.look_at(Vector3(0.0, 1.9, 0.0))
+		await _shoot("%s/tint_%s.png" % [out, shot[0]])
+	for i in groups.size():
+		groups[i].visible = i == 0 or i == 1
+		groups[i].position.x = (i - 0.5) * 3.4
+		for fig: Node3D in groups[i].get_children():
+			fig.visible = fig == groups[i].get_child(0)
+	for shot: Array in [["front", 140.0], ["back", -35.0]]:
+		for group in groups:
+			group.get_child(0).rotation.y = deg_to_rad(float(shot[1]))
+		cam.fov = 14.0
+		cam.position = Vector3(0.0, 3.4, 15.0)
+		cam.look_at(Vector3(0.0, 2.25, 0.0))
+		await _shoot("%s/tint_close_%s.png" % [out, shot[0]])
+
+
+func _texture(png: String) -> Texture2D:
+	var img := Image.load_from_file(png)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 func _pose(fig: Node3D, clip: String, phase: float) -> void:

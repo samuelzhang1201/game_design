@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ccdnleu383o6y"]
+
+[ext_resource type="Shader" uid="uid://cipw05pfwbhxt" path="res://scenes/map3d/materials/unit_realm_tint.gdshader" id="1_6x5dh"]
+[ext_resource type="Texture2D" uid="uid://ccskxtt7v6enr" path="res://assets/3D/units/commander/commander_commander_atlas.jpg" id="2_ervit"]
+[ext_resource type="Texture2D" uid="uid://c7rapxwg7s7gt" path="res://assets/3D/units/commander/commander_commander_atlas_mr.jpg" id="3_t5uvb"]
+[ext_resource type="Texture2D" uid="uid://bmdpb4k4vhxab" path="res://assets/3D/units/commander/commander_commander_atlas_n.jpg" id="4_45urv"]
+[ext_resource type="Texture2D" uid="uid://r01adkkwfta1" path="res://assets/3D/units/commander/commander_trapper_mask.png" id="5_k2jlg"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_6x5dh")
+shader_parameter/albedo_atlas = ExtResource("2_ervit")
+shader_parameter/mr_atlas = ExtResource("3_t5uvb")
+shader_parameter/normal_atlas = ExtResource("4_45urv")
+shader_parameter/tunic_mask = ExtResource("5_k2jlg")
+shader_parameter/tunic_luminance = 0.034
+shader_parameter/shade_max = 2.0
+shader_parameter/cloth_roughness = 0.85
