@@ -41,7 +41,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 			out.append(f["xz"])
 		return out
 	var area := Map3DScrum.area(stands.call(battle["a"]), stands.call(battle["b"]),
-		(battle["across"] as Vector2).orthogonal(), float(tune["depth_h"]) * h)
+		(battle["across"] as Vector2).orthogonal(), float(tune["depth_h"]) * h, float(tune["space_h"]) * h)
 	_areas[id] = area
 	var old: Dictionary = _pts.get(id, {})
 	var pts: Dictionary = {}

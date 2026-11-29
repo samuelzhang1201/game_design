@@ -9,8 +9,10 @@ extends RefCounted
 ## The area between sides `a` and `b` (world XZ points): `across` runs from one
 ## side to the other (none: the line between their means), `along` the front;
 ## it spans both sides' extent along the front and `depth` across, centred
-## between the two sides' means.
-static func area(a: Array[Vector2], b: Array[Vector2], across: Vector2, depth: float) -> Dictionary:
+## between the two sides' means; longer along the front when that cannot hold
+## every figure `space` apart (each needs `space`²: riders, long against their
+## height, were drawn into each other; a deeper area parted the sides again).
+static func area(a: Array[Vector2], b: Array[Vector2], across: Vector2, depth: float, space := 0.0) -> Dictionary:
 	var mean := func(pts: Array[Vector2]) -> Vector2:
 		var sum := Vector2.ZERO
 		for p: Vector2 in pts:
@@ -26,6 +28,8 @@ static func area(a: Array[Vector2], b: Array[Vector2], across: Vector2, depth: f
 	var half_len := 0.0
 	for p: Vector2 in a + b:
 		half_len = maxf(half_len, absf((p - centre).dot(along)))
+	if space > 0.0 and depth > 0.0:
+		half_len = maxf(half_len, (a.size() + b.size()) * space * space / depth / 2.0)
 	return {"centre": centre, "along": along, "across": ac, "half_len": half_len, "half_depth": depth / 2.0}
 
 
