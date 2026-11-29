@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArtTable" format=3]
+
+[ext_resource type="AudioStream" uid="uid://dxjf3ebilx2ph" path="res://assets/audio/units/volley_shot.wav" id="1_shot"]
+[ext_resource type="AudioStream" uid="uid://buehmuayau4x" path="res://assets/audio/units/volley_arrow.wav" id="2_arrow"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="3_table"]
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_shot"]
+random_pitch = 1.08
+random_volume_offset_db = 1.5
+streams_count = 1
+stream_0/stream = ExtResource("1_shot")
+
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_arrow"]
+random_pitch = 1.08
+random_volume_offset_db = 1.5
+streams_count = 1
+stream_0/stream = ExtResource("2_arrow")
+
+[resource]
+script = ExtResource("3_table")
+art = Dictionary[String, Resource]({
+"ARROW": SubResource("AudioStreamRandomizer_arrow"),
+"SHOT": SubResource("AudioStreamRandomizer_shot")
+})
