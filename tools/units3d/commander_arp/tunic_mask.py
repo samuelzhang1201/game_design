@@ -18,8 +18,11 @@ GARMENTS (comma-separated, default TINT) picks what takes the colour, for a revi
   shoulder straps, the collar's edge), by colour;
 - `hat`   the red hat (crown and brim), never the feather;
 - `horse` the red cloth of the horse's trapper, by the cavalry's own window (tools/units3d/cloth_mask.py).
-  Alone (`horse`), the mask is the trapper's only and the luminance printed is the trapper's median: it is far
-  lighter than the coat, so under the coat's anchor it draws pale and flat, and needs an overlay of its own.
+  ALONE (`-- ROOT horse`) it is the second installed mask, commander_trapper_mask.png (owner 2026-11-29: 染马衣),
+  worn by its own overlay (unit_realm_tint_commander_trapper.tres, the first overlay's next pass): the trapper
+  is far lighter than the coat (median 0.041 against 0.012), so under the coat's anchor it draws pale and flat.
+  That overlay's `tunic_luminance` is NOT the number printed here but the cavalry overlay's own (0.034): the
+  horse is the cavalry's horse texel for texel, and on the same anchor its trapper is the same dye.
 SOFT_PX (default SOFT_PX) is the radius the mask's edge is softened outward by; OUT.png writes the mask there
 instead of the game folder (a bracket's candidates).
 """
@@ -44,6 +47,7 @@ SOFT_PX = 2                              # the edge's softening, outward only
 RED = dict(hue=(330, 12), sat=0.30, val=(0.10, 1.0))      # loose: the coat's red baked onto the mail's rim is pink
 GILT = dict(hue=(8, 65), sat=0.30, val=(0.30, 1.0))
 TRAPPER = dict(hue=(330, 12), sat=0.40, val=(0.15, 1.0))   # cloth_mask.py's cavalry recipe: the same horse
+CLOSE_PX = 2                             # the trapper's holes this small are closed
 
 
 def window(rgb, hue, sat, val):
@@ -122,6 +126,10 @@ def tunic_mask(atlas, garments=TINT, soft_px=SOFT_PX):
     if "horse" in garments:
         x, y, n = HORSE
         cloth = _median3(window(atlas[y:y + n, x:x + n], **TRAPPER))
+        for _ in range(CLOSE_PX):            # close the cloth over its studs and seams: grow, then shrink back
+            cloth = _grow(cloth)
+        for _ in range(CLOSE_PX):
+            cloth = ~_grow(~cloth)
         out[y:y + n, x:x + n] = box(cloth.astype(np.float32), 1)
         if tuple(garments) == ("horse",):
             anchor[:] = False
@@ -135,7 +143,8 @@ def main(root, garments=TINT, soft_px=SOFT_PX, out=None):
     assert tuple(im.size) == ATLAS, im.size
     atlas = np.array(im.pixels[:], dtype=np.float32).reshape(ATLAS[1], ATLAS[0], 4)[..., :3]
     mask, anchor = tunic_mask(atlas, garments, soft_px)
-    Path(out or unit / "commander_tunic_mask.png").write_bytes(png_gray(mask))
+    name = "commander_trapper_mask.png" if tuple(garments) == ("horse",) else "commander_tunic_mask.png"
+    Path(out or unit / name).write_bytes(png_gray(mask))
     px = atlas[anchor]
     lin = np.where(px <= 0.04045, px / 12.92, ((px + 0.055) / 1.055) ** 2.4)
     print("COMMANDER_TUNIC_MASK garments %s coverage %.4f tunic_luminance %.3f" % (

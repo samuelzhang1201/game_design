@@ -70,6 +70,34 @@ func test_the_overlay_is_the_shared_tint_shader_on_his_own_atlas_and_mask() -> v
 	assert_gt(overlay.render_priority, 0, "after the body in the transparent pass too")
 
 
+## Owner 2026-11-29: 染马衣. The trapper is a second pass of the same shader with its own mask, chained in
+## the editor as the coat overlay's next pass, at the CAVALRY overlay's anchor: the horse is the cavalry's
+## horse, so on that anchor its trapper is the dye of the cavalry trappers beside him.
+func test_the_trapper_is_a_second_pass_at_the_cavalrys_anchor() -> void:
+	var coat := _overlay()
+	var trapper := coat.next_pass as ShaderMaterial
+	assert_not_null(trapper, "the coat's overlay passes on to the trapper's")
+	if trapper == null: return
+	assert_same(trapper.shader, coat.shader, "the same shader, so the mesh's one `realm_tint` colours both")
+	for key: String in ["albedo_atlas", "mr_atlas", "normal_atlas"]:
+		assert_same(trapper.get_shader_parameter(key), coat.get_shader_parameter(key), key)
+	assert_eq((trapper.get_shader_parameter("tunic_mask") as Texture2D).resource_path, DIR + "commander_trapper_mask.png")
+	var cavalry := GameArt.table(GameArt.UNIT_REALM_TINT).of("cavalry") as ShaderMaterial
+	assert_eq(float(trapper.get_shader_parameter("tunic_luminance")), float(cavalry.get_shader_parameter("tunic_luminance")),
+		"the cavalry's anchor: the same horse's cloth draws the same colour")
+	assert_gt(float(trapper.get_shader_parameter("tunic_luminance")), 2.0 * float(coat.get_shader_parameter("tunic_luminance")),
+		"far lighter cloth than the coat: under the coat's anchor it drew pale and flat")
+	assert_gt(trapper.render_priority, 0)
+	assert_null(trapper.next_pass, "two passes, no third")
+	# worn by the figure through the body's one shared material, and never by the cloth
+	var repo := SuiteData.repo()
+	var he := _commander()
+	Map3DCommanderFigure.set_tint(he, repo, repo.resolve_realm("player_realm"))
+	var body := _mesh(he).get_surface_override_material(0)
+	assert_same(body.next_pass.next_pass, trapper, "body, coat overlay, trapper overlay")
+	assert_null(_mesh(he).get_surface_override_material(1).next_pass, "the banner's cloth takes no pass")
+
+
 func test_each_realms_commander_wears_his_soldiers_dye_on_his_body_only() -> void:
 	var repo := SuiteData.repo()
 	var flags := load(FLAGS) as ArtTable

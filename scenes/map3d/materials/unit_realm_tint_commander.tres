@@ -1,6 +1,7 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://or4li50sgs2a"]
 
 [ext_resource type="Shader" uid="uid://cipw05pfwbhxt" path="res://scenes/map3d/materials/unit_realm_tint.gdshader" id="1_3nld3"]
+[ext_resource type="Material" uid="uid://ccdnleu383o6y" path="res://scenes/map3d/materials/unit_realm_tint_commander_trapper.tres" id="1_5vw0r"]
 [ext_resource type="Texture2D" uid="uid://ccskxtt7v6enr" path="res://assets/3D/units/commander/commander_commander_atlas.jpg" id="2_5vw0r"]
 [ext_resource type="Texture2D" uid="uid://c7rapxwg7s7gt" path="res://assets/3D/units/commander/commander_commander_atlas_mr.jpg" id="3_d5cnn"]
 [ext_resource type="Texture2D" uid="uid://bmdpb4k4vhxab" path="res://assets/3D/units/commander/commander_commander_atlas_n.jpg" id="4_0rvox"]
@@ -8,6 +9,7 @@
 
 [resource]
 render_priority = 1
+next_pass = ExtResource("1_5vw0r")
 shader = ExtResource("1_3nld3")
 shader_parameter/albedo_atlas = ExtResource("2_5vw0r")
 shader_parameter/mr_atlas = ExtResource("3_d5cnn")

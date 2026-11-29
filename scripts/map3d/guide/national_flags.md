@@ -112,9 +112,10 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   (`Map3DNationalFlag.texture_for`, the Units node's `realm_flags`) on a copy of that material shared by
   the realm's commanders, and a realm with no flag art keeps the linen. The cloth's motion is baked
   into the clips.
-- **His coat is his realm's colour** (`Map3DCommanderFigure.set_tint`, called beside `set_flag`): the dye
-  his realm's soldiers wear (`Map3DUnitDress.tint_of`), so each side's commander matches his own men and
-  a foe's is not the crown's man under another banner. See "Realm colours on the figures" below.
+- **His coat and his horse's trapper are his realm's colour** (`Map3DCommanderFigure.set_tint`, called
+  beside `set_flag`): the dye his realm's soldiers wear (`Map3DUnitDress.tint_of`), so each side's commander
+  matches his own men and a foe's is not the crown's man under another banner. See "Realm colours on the
+  figures" below.
 
 ## Realm colours on the figures
 
@@ -153,6 +154,13 @@ commander shares, with the colour as the mesh's `realm_tint` instance parameter 
 `commander_tunic_mask.png` is baked by `tools/units3d/commander_arp/tunic_mask.py` from the source body's
 face attribute `part` and the installed atlas: the red coat whole (less its gilt studs and edging), the hat,
 and the same red cloth where it shows at his collar, shoulder straps and cuffs; black on the feather, mail,
-plate, leather, boots, skin, the staff and the whole horse (its trapper keeps the model's red). His overlay's `tunic_luminance` is the coat's MEDIAN luminance in the atlas
-(the tool prints it), not the mean: its baked folds are deep, and on the mean the coat drew darker than his
-soldiers' tunics. A realm with no palette colour (`MapPalette.FALLBACK`) leaves him in the model's own coat.
+plate, leather, boots, skin, the staff and the whole horse. His overlay's `tunic_luminance` is the coat's
+MEDIAN luminance in the atlas (the tool prints it), not the mean: its baked folds are deep, and on the mean
+the coat drew darker than his soldiers' tunics. The horse's TRAPPER is a second pass: the coat overlay's own
+`next_pass`, set in its `.tres`, is `unit_realm_tint_commander_trapper.tres` — the same shader on
+`commander_trapper_mask.png` (`tunic_mask.py -- ROOT horse`: the red cloth by the cavalry's window, the
+horse's atlas region only), so the mesh's one `realm_tint` colours both and no code names it. Its
+`tunic_luminance` is the CAVALRY overlay's own value, not the trapper's median: the horse is the cavalry's
+horse texel for texel, and on the same anchor its trapper is the dye of the cavalry trappers beside him (in
+the coat's mask, under the coat's anchor, the far lighter trapper drew pale and flat). A realm with no
+palette colour (`MapPalette.FALLBACK`) leaves him in the model's own coat and trapper.

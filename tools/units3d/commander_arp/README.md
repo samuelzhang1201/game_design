@@ -66,10 +66,17 @@ UVs or re-bakes its maps. White = the dyed cloth: the red coat (part 2) whole, l
 bracer, cuff and shoulder-strap parts (a loose HSV window, a texel wider). Each island is grown by the bake's
 margin without entering another part's texels and softened outward only. `GARMENTS` (`coat,cuffs,hat`, and
 `horse` for the trapper's red cloth by the cavalry's window) and `SOFT_PX` exist for a review bracket;
-`OUT.png` writes a candidate elsewhere. `horse` ALONE writes the trapper's own mask and prints its own
-luminance (0.041): under the coat's anchor the trapper draws pale and flat, so dyeing it needs a second
-overlay with that mask (`review.gd --trapper PNG,F` shoots it; not installed).
-`Map3DCommanderFigure.set_tint` wears it (`scripts/map3d/guide/national_flags.md`).
+`OUT.png` writes a candidate elsewhere.
+
+`-- ROOT horse` (the trapper ALONE) writes the second installed mask, `commander_trapper_mask.png`: the red
+cloth of the horse's trapper by the cavalry's window, its holes of two texels or less closed (its studs and
+seams stayed red specks on a dyed cloth), in the horse's atlas region only (owner 2026-11-29: 染马衣). It is worn by its own overlay, `unit_realm_tint_commander_trapper.tres`, set in the editor as the
+`next_pass` of `unit_realm_tint_commander.tres`: under the coat's anchor the far lighter trapper drew pale
+and flat. That overlay's `tunic_luminance` is the CAVALRY overlay's value (0.034), not the 0.041 this run
+prints: the horse is the cavalry's horse texel for texel, and on the same anchor its trapper is the dye of
+the cavalry trappers beside him. Re-run both commands after a re-export; if the cavalry's anchor changes,
+change this one with it (`tests/map3d/test_map3d_commander_tint.gd` holds them equal).
+`Map3DCommanderFigure.set_tint` wears both (`scripts/map3d/guide/national_flags.md`).
 
 ## Look check
 
@@ -82,7 +89,7 @@ cavalry beside the STANDBY row, and the standing figure side-on from both sides 
 under the map's environment and sun. With `--tint [--mask PNG]` it shoots the realm tint instead: the
 commander in four realms' colours beside a foot soldier and a horseman of each realm, from his right, his
 left and behind, and two of them close from both quarters; `--mask` draws a candidate mask, `--lum` another
-`tunic_luminance` and `--trapper PNG,F` a second pass for the horse's trapper, for the shots only.
+`tunic_luminance` and `--trapper PNG,F` another trapper mask and anchor, for the shots only.
 
 ## Not made
 
