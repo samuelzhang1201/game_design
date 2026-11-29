@@ -5,7 +5,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 
 var tune := {"near_m": 300.0, "from_h": 0.75, "speed_m": 50.0, "min_s": 1.0, "max_s": 3.0, "apex": 0.3,
-	"scatter_h": 1.0, "sink_h": 0.2, "stick_s": 4.0, "fade_s": 1.0, "max": 3, "per": 1}
+	"scatter_h": 1.0, "sink_h": 0.2, "stick_s": 4.0, "fade_s": 1.0, "max": 3, "rate": 2.0}
 var flat := func(_xz: Vector2) -> float: return 0.0
 
 
@@ -24,24 +24,6 @@ func test_one_arrow_per_crossing() -> void:
 	var a: Dictionary = v.live()[0]
 	assert_almost_eq(float(a["flight_s"]), 2.0, 0.2, "about 100 m at 50 m/s")
 	assert_true(Vector2(a["to"].x, a["to"].z).distance_to(Vector2(100, 0)) <= 4.0 + 1e-4, "within scatter_h heights")
-
-
-func test_several_arrows_a_release_each_its_own_landing() -> void:
-	var v := Map3DVolleys.new()
-	var t := tune.duplicate()
-	t["per"] = 2
-	t["max"] = 5
-	var s := _shot(0.5)
-	s["targets"] = [Vector2(100, 0), Vector2(100, 10), Vector2(100, 20)]
-	for round: int in 3:
-		s["share"] = 0.5
-		v.run([s], 0.0, true, t, flat)
-		s["share"] = 0.7
-		v.run([s], 0.0, true, t, flat)
-		if round == 0:
-			assert_eq(v.live().size(), 2, "per 2: two arrows at one release")
-			assert_ne(v.live()[0]["to"], v.live()[1]["to"], "each lands on its own hashed point")
-	assert_eq(v.live().size(), 5, "the cap cuts the third release short")
 
 
 func test_first_sight_never_releases() -> void:
