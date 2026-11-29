@@ -159,6 +159,31 @@ func test_impacts_are_capped() -> void:
 	assert_eq(root.find_children("ImpactSound", "AudioStreamPlayer3D", true, false).size(), 6 + 1)
 
 
+## The strike's whoosh (owner 2026-11-29): told by Map3DDuelMelee.swing,
+## sounded on the STRIKER under its own cap, so it never takes a blow's voice.
+func test_a_swing_whooshes_on_its_striker_under_its_own_cap() -> void:
+	var repo := _impact_repo()
+	repo.balance["map3d_swing_db"] = -5.0
+	repo.balance["map3d_swing_voices"] = 2.0
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	var sound := Map3DUnitSound.new()
+	for b: Dictionary in _blows(root, "SWING", 3, 2000.0):
+		sound.swings.append({"kind": "SWING", "striker": b["struck"]})
+	var swings := sound.swings.duplicate()
+	sound.play_impacts(repo, cam, _blows(root, "HIT", 6, 500.0))  # the blows' cap is full
+	sound.play_swings(repo, cam)
+	assert_eq(sound.swings, [], "drained")
+	var first: AudioStreamPlayer3D = (swings[0]["striker"]["child"]["node"] as Node3D).get_node("SwingSound")
+	assert_not_null(Map3DUnitSound.impact_sound_of("SWING"), "the table has a SWING")
+	assert_eq(first.stream, Map3DUnitSound.impact_sound_of("SWING"))
+	# 2000 m: gain -6 (as the march), + map3d_swing_db -5
+	assert_almost_eq(first.volume_db, -11.0, 0.001)
+	assert_eq(root.find_children("SwingSound", "AudioStreamPlayer3D", true, false).size(), 2, "map3d_swing_voices")
+
+
 ## The arrow rain (owner 2026-11-29): a bow shot and an arrow's landing, each
 ## at its own world point under the arrows' node, capped together.
 func test_volley_sounds_play_at_their_points() -> void:
