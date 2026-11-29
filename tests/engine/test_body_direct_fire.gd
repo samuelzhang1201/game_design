@@ -293,3 +293,12 @@ func test_malformed_requests_error() -> void:
 	f.state.battles[0].groups[f.unit][0].x_m = 9007199254740993
 	assert_eq(_fire(f).status, "error", "raw overflow")
 	assert_eq(BattleRanged.counts_candidate(null, f.state, 8, f.unit, "", 0, _boundary(f.state)).status, "error")
+
+func test_holding_archers_return_fire_on_an_attacking_foe() -> void:
+	var f := _field()
+	for arm: String in f.repo.world_table("military", "unit_types"):
+		f.state.army_roster[f.enemy][arm] = "0"
+	f.state.army_roster[f.enemy].archers = "100"
+	assert_eq(_fire(f, f.enemy).firing, 100, "the holder returns fire on the attacker")
+	f.state.battles[0].actions.att = {"kind": "hold", "reason": "Hold"}
+	assert_eq(_fire(f, f.enemy).firing, 0, "two holders never shoot each other")

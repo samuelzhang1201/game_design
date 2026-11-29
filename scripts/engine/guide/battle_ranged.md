@@ -29,6 +29,14 @@ close reserves may still defend. Incoming context alone retains reachable rear-g
 melee exposure; withdrawing shooters retain zero firing and strength output.
 No fresh route, target, task or hidden-position cache is written by this helper.
 
+**Return fire** (owner 2026-11-29): a ranged-equipped unit that is not attacking
+(and not retreating) fires at any opposing unit of the SAME field whose own action
+is `attack`, foot, horse or shooters alike, with the same reach, cone, blocker,
+sight, law and withdrawal rules. Like close self-defence it is not narrowed by a
+received designated target or pursuit region; an uncommitted reserve stays silent.
+Two holders never shoot each other, and a foe attacking on another field draws no
+return fire, so cross-field probes and ranged merges still need an attacking shooter.
+
 At actual close group contact, a ranged-dominant unit's attack becomes local
 hold/defence; an already received retreat remains retreat. Front groups in
 contact contribute melee defence, with no ranged shots or reserve firing.
@@ -94,8 +102,9 @@ contact (`BodyBattleContact.exposure_candidate`, no law filter) with ANY hostile
 opponent of the unit's own field or the queried one suppresses fire, even where
 the law bars attacking that opponent; the melee pairs come from the lawful query,
 keep only queried, positive rows, and outside self-defence against an attacking
-(or close-defending) foe the designated target and local sight still restrict them; otherwise only an attacking ranged-equipped unit fires (a
-received retreat, an uncommitted reserve, capture or incapacity fire nothing).
+(or close-defending) foe the designated target and local sight still restrict them; otherwise an attacking ranged-equipped unit fires, and a holding one
+returns fire on the attacking foes of its own field only (a received retreat, an
+uncommitted reserve, capture or incapacity fire nothing).
 Each row shoots through `clear_shot`'s production geometry: reach and contact as
 surface gaps beyond both measured radii (`battle_ranged_reach_m` stays 400; with
 real 749–932 m bodies that is 101–400 m of open gap), the forward cone, every

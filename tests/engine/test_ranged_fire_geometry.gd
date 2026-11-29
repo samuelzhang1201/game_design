@@ -379,3 +379,30 @@ func test_remote_advance_does_not_make_two_contacting_holders_hurt_each_other() 
 	var held := SaveLoad.state_hash(twin)
 	assert_eq(BattleSystem.step_battle(f.repo, twin, 9463).status, "complete")
 	assert_eq(SaveLoad.state_hash(twin), held, "JSON retry of the remote-only round is inert")
+
+func _enemy_archers(f: Dictionary) -> void:
+	f.state.army_roster[f.enemy].infantry = "0"
+	f.state.army_roster[f.enemy].archers = str(ArmySystem.fit_count(f.repo, f.state, f.enemy))
+
+func test_holding_archers_return_fire_on_an_attacking_foe() -> void:
+	var f := _fixture(300, 100)
+	_enemy_archers(f)
+	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.enemy).kind, "hold")
+	assert_eq(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing, 100, "returns fire on the attacker")
+	f.battle.actions.att.kind = "hold"
+	assert_eq(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing, 0, "two holders never shoot each other")
+	f.battle.actions.att.kind = "attack"
+	f.battle.reserves = {f.enemy: true}
+	assert_eq(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing, 0, "an uncommitted reserve stays silent")
+	f.battle.erase("reserves")
+	f.battle.actions.def.kind = "retreat"
+	assert_eq(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing, 0, "a retreat does not return fire")
+
+func test_return_fire_casualties_hand_computed() -> void:
+	var f := _fixture(300, 50)
+	_enemy_archers(f)
+	_fixed_losses(f)
+	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "complete")
+	# Both: 100 tier * 800 ranged context * 1000 firing / 1000^2 = 80 permille of 50 = 4 dead.
+	assert_eq(Personnel.count(f.state, f.enemy, "dead"), 4)
+	assert_eq(Personnel.count(f.state, f.a, "dead"), 4, "the holder's return fire hurts the attacker")
