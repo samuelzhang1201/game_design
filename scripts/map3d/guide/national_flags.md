@@ -136,7 +136,12 @@ tunic equally light, told apart by hue. The cavalry and royal models
 have no cloth material in their Tripo atlases: their `<model>_tunic_mask.png` is
 baked by `tools/units3d/cloth_mask.py` (an HSV window per atlas on the dyed
 cloth; it prints the `tunic_luminance` for the arm's
-`unit_realm_tint_<model>.tres`). The axemen's hand-axe soldier is the infantry's body on its own atlas: its
+`unit_realm_tint_<model>.tres`). The CAVALRY's is anchored on its horse's trapper — the median of the
+mask inside the horse's atlas region (the recipe's `anchor`), not the whole mask's mean: the trapper is
+three fifths of its dyed cloth and the largest on the figure, and on the mean (the rider's darker cloth
+pulling it down) it drew a fifth lighter than the realm's coats and tunics, salmon on a red realm. The
+rider's own cloth, darker in the atlas, draws a shade deeper than the trapper. Its mask's holes of two
+texels or less are closed (`close`). The axemen's hand-axe soldier is the infantry's body on its own atlas: its
 `unit_realm_tint_axemen.tres` is the infantry's overlay reading the axe atlas, with the infantry's tunic mask
 (the body's region of the two atlases is the same). The militia's mask comes from its exporter
 (`tools/units3d/militia_arp/game_export.py`: the tunic's and skirt's faces by the
@@ -160,7 +165,8 @@ the coat drew darker than his soldiers' tunics. The horse's TRAPPER is a second 
 `next_pass`, set in its `.tres`, is `unit_realm_tint_commander_trapper.tres` — the same shader on
 `commander_trapper_mask.png` (`tunic_mask.py -- ROOT horse`: the red cloth by the cavalry's window, the
 horse's atlas region only), so the mesh's one `realm_tint` colours both and no code names it. Its
-`tunic_luminance` is the CAVALRY overlay's own value, not the trapper's median: the horse is the cavalry's
-horse texel for texel, and on the same anchor its trapper is the dye of the cavalry trappers beside him (in
-the coat's mask, under the coat's anchor, the far lighter trapper drew pale and flat). A realm with no
+`tunic_luminance` is held EQUAL to the cavalry overlay's (a test): the horse is the cavalry's horse texel
+for texel, so on one anchor his trapper is the dye of the cavalry trappers beside him — change the two
+together or neither. Both are the trapper cloth's median, which each tool prints (in the coat's mask, under
+the coat's anchor, the far lighter trapper drew pale and flat). A realm with no
 palette colour (`MapPalette.FALLBACK`) leaves him in the model's own coat and trapper.

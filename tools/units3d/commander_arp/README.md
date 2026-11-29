@@ -72,10 +72,11 @@ margin without entering another part's texels and softened outward only. `GARMEN
 cloth of the horse's trapper by the cavalry's window, its holes of two texels or less closed (its studs and
 seams stayed red specks on a dyed cloth), in the horse's atlas region only (owner 2026-11-29: 染马衣). It is worn by its own overlay, `unit_realm_tint_commander_trapper.tres`, set in the editor as the
 `next_pass` of `unit_realm_tint_commander.tres`: under the coat's anchor the far lighter trapper drew pale
-and flat. That overlay's `tunic_luminance` is the CAVALRY overlay's value (0.034), not the 0.041 this run
-prints: the horse is the cavalry's horse texel for texel, and on the same anchor its trapper is the dye of
-the cavalry trappers beside him. Re-run both commands after a re-export; if the cavalry's anchor changes,
-change this one with it (`tests/map3d/test_map3d_commander_tint.gd` holds them equal).
+and flat. That overlay's `tunic_luminance` is the 0.041 this run prints (the trapper cloth's median) and
+is held EQUAL to the cavalry overlay's, which `tools/units3d/cloth_mask.py` prints from the same cloth: the
+horse is the cavalry's horse texel for texel, and on one anchor its trapper is the dye of the cavalry
+trappers beside him. Re-run both commands after a re-export; change the two anchors together or neither
+(`tests/map3d/test_map3d_commander_tint.gd` holds them equal).
 `Map3DCommanderFigure.set_tint` wears both (`scripts/map3d/guide/national_flags.md`).
 
 ## Look check

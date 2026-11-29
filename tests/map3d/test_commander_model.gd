@@ -171,7 +171,7 @@ func test_the_trapper_mask_is_the_horses_red_cloth_as_the_cavalrys_mask_has_it()
 	# 10.8 % of the horse's square is set whole: the trapper's cloth, not the barding (the red is about an
 	# eighth of the horse's texels)
 	assert_between(float(cloth.count(255)) / cloth.size(), 0.09, 0.12, "the trapper's cloth, not the barding")
-	# the same cloth by the same window as the cavalry's mask: mean coverage 0.126 here, 0.126 there (their
+	# the same cloth by the same window as the cavalry's mask: mean coverage 0.126 here, 0.129 there (their
 	# edges are blurred wider, so the means are compared, not the whole-set texels)
 	assert_almost_eq(_coverage(mask.get_region(horse)), _coverage(cavalry.get_region(horse)), 0.01,
 		"as much of the horse as the cavalry's own mask dyes")
