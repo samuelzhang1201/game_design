@@ -31,8 +31,7 @@ const UNIT_SOUNDS := "res://assets/audio/units/unit_sounds.tres"
 ## step off the march (Map3DUnitSettle); an arm with none settles silent.
 const UNIT_SETTLE_SOUNDS := "res://assets/audio/units/settle_sounds.tres"
 ## The one-shot a duel blow sounds (Map3DUnitSound.play_impacts), by the reply's
-## kind: BLOCK a clash, HIT a thud; SWING the strike's whoosh before it
-## (play_swings); each an AudioStreamRandomizer over its variants.
+## kind: BLOCK a clash, HIT a thud; each an AudioStreamRandomizer over its variants.
 const UNIT_IMPACT_SOUNDS := "res://assets/audio/units/impact_sounds.tres"
 ## The one-shot burst at a duel blow's meeting point (Map3DImpactBursts), by
 ## the reply's kind: BLOCK sparks, HIT dust.
