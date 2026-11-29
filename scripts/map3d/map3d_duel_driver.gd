@@ -5,14 +5,12 @@ extends RefCounted
 ## figure leaves its chain (Map3DClipChain) for its pair's turns: one schedule
 ## drives both figures, so the strike and the reply meet; the duel's own clock
 ## stops with the game's and runs in real seconds at any speed. Each figure of a
-## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child,
-## which Map3DBattleGroups walks it to) — the saved point never moves. Every
-## step (in, back out once released, a tail man's up) walks its MARCH paced to
-## the ground it covers (`step_rate`), backwards when it backs away.
-## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the
-## turn's contact instant both figures hold a hit-stop, the struck one is
-## knocked back (`knock_offset`, Map3DImpact), a pooled burst shows
-## (Map3DImpactBursts) and the contact is told (`take_impacts`).
+## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
+## Map3DBattleGroups walks it to) — the saved point never moves. Every
+## step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
+## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop, the struck one is
+## knocked back (`knock_offset`, Map3DImpact), a pooled burst shows (Map3DImpactBursts)
+## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
 
 var _pairs: Dictionary = {}  ## "code:slot|code:slot" -> {figs, t, n, turn}
 var _bodies: Array = []  ## the fallen: [{child, t, clip_s, key}] (Map3DFall; key: the duel slot it fell from)
@@ -23,6 +21,7 @@ var _impacts: Array = []  ## this frame's contacts, [{kind, at, striker, struck}
 var bursts: Map3DImpactBursts  ## the meeting-point bursts; made by `step` on first use (none in a bare run)
 var scrum := Map3DDuelScrum.new()  ## the mixed fight's areas and points (spec 2026-11-21 melee scrum)
 var sound := Map3DUnitSound.new()  ## the blows' clash and thud, sounded from `step`
+var volleys := Map3DVolleys.new()  ## the archers' drawn arrows (spec 2026-11-28 arrow rain), flown from `step`
 
 
 ## The contacts of the last frame run, each {"kind": "HIT"|"BLOCK", "at": Vector3,
@@ -70,6 +69,7 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 		if pieces.has(code):
 			place.call(code, pieces[code])
 	sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
+	volleys.step(ctx, pieces, delta)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
