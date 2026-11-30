@@ -791,6 +791,31 @@ static func _close_front(repo: DataRepository, state: GameState, battle: Diction
 	return {"target": from}
 
 
+## How far an attacking ranged unit stands back of its line target `to` (it is at `from` now):
+## half of (`battle_ranged_reach_m` - `battle_line_gap_m`), cut so the best-placed pair of its
+## front rows and the foes' rows, lateral stagger included, stays within reach (both radii plus
+## reach) once moved; 0 when no pair can be reached at all. Each round to metres takes up to
+## sqrt(2) of the margin. Measured against the foes' rows where they stand now.
+static func standoff_back(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
+		from: Vector2i, to: Vector2i) -> float:
+	var half := maxf(0.0, float(repo.bal("battle_ranged_reach_m") - repo.bal("battle_line_gap_m")) / 2.0 - sqrt(2.0))
+	var axis := WarFront.facing_vector(int(battle.get("group_facing", {}).get(code, 0)))
+	var own := float(piece(repo, state, code).get("radius_m", 0))
+	var best := -INF
+	for row: Dictionary in battle.get("groups", {}).get(code, []):
+		if int(row.count) <= 0 or String(row.get("role", "front")) != "front": continue
+		var at := Vector2(int(row.x_m) - from.x + to.x, int(row.y_m) - from.y + to.y)
+		for foe: String in battle["def" if BattleRules.side_of(battle, code) == "att" else "att"]:
+			var reach := float(repo.bal("battle_ranged_reach_m")) + own + float(piece(repo, state, foe).get("radius_m", 0))
+			for other: Dictionary in battle.get("groups", {}).get(foe, []):
+				if int(other.count) <= 0: continue
+				var d := Vector2(int(other.x_m), int(other.y_m)) - at
+				var lateral := absf(d.cross(axis))
+				if d.dot(axis) <= 0.0 or lateral >= reach: continue
+				best = maxf(best, sqrt(reach * reach - lateral * lateral) - d.dot(axis) - sqrt(2.0))
+	return clampf(best, 0.0, half) if best > -INF else 0.0
+
+
 ## One deployment step, once per absolute day (`battle.deployed_day`): every
 ## unit but a withdrawing, captured, fitless or town-seated one steps its anchor
 ## toward its target by at most `battle_deploy_step_m` whole metres. The groups
@@ -829,8 +854,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 		var ranged_standoff: bool = action["kind"] == "attack" and not action.has("pursuit_target") \
 			and BattleRanged.share(repo, state, code) >= int(repo.bal("battle_context_arm_threshold_permille"))
 		if ranged_standoff:
-			# Target and offset each round to metres: reserve their combined half-diagonal error.
-			var back := maxf(0.0, float(repo.bal("battle_ranged_reach_m") - repo.bal("battle_line_gap_m")) / 2.0 - sqrt(2.0))
+			var back := standoff_back(repo, state, battle, code, from, to)
 			to -= Vector2i((WarFront.facing_vector(int(battle["group_facing"][code])) * back).round())
 		var forward := -_deployment_axis(repo, state, battle) if BattleRules.side_of(battle, code) == "att" else _deployment_axis(repo, state, battle)
 		var task := BattleTaskSystem.current(state, code)
@@ -976,10 +1000,10 @@ static func deployment_intent_candidate(repo: DataRepository, source: GameState,
 	var action := BattleSystem.unit_action(repo, source, battle, unit)
 	if action.kind == "attack" and not action.has("pursuit_target") \
 		and BattleRanged.share(repo, source, unit) >= int(repo.bal("battle_context_arm_threshold_permille")):
-		var back := maxf(0.0, float(repo.bal("battle_ranged_reach_m") - repo.bal("battle_line_gap_m")) / 2.0 - sqrt(2.0))
 		var facing: Variant = battle.get("group_facing", {}).get(unit)
 		if not BodyMotion._loco_integer(facing) or facing < 0 or facing >= 360:
 			return {"status": "error", "reason": "Missing candidate deployment facing", "error": "Missing candidate deployment facing", "unit": unit, "path_m": []}
+		var back := standoff_back(repo, source, battle, unit, Vector2i(int(here[0]), int(here[1])), Vector2i(int(target[0]), int(target[1])))
 		var face := deg_to_rad(float(facing))
 		target = [int(target[0]) - int(round(cos(face) * back)), int(target[1]) - int(round(sin(face) * back))]
 	else:

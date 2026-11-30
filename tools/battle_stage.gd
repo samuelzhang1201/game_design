@@ -67,8 +67,9 @@ static func stage(arm: String, foe_arm := "") -> String:
 						or ArmySystem.town_at(Game.data, ArmySystem.metres_to_pack(Game.data, spot)) != "" \
 						or Game.state.regiments.keys().any(func(o: String) -> bool: return o != code \
 							and not ArmySystem.is_naval(Game.data, Game.state, o) and Vector2(spot + d).distance_to(
-							Vector2(int(Game.state.regiments[o]["x_m"]), int(Game.state.regiments[o]["y_m"]))) < 6000.0):
-					continue  # no other unit of ours in the battle's reach
+							Vector2(int(Game.state.regiments[o]["x_m"]), int(Game.state.regiments[o]["y_m"]))) < 6000.0) \
+						or not _fits(code, spot, String(foes[0]), spot + d):
+					continue  # no other unit of ours in the battle's reach, and room for both lines
 				ArmyGround.leave(Game.data, Game.state, code)
 				own = Game.state.regiments[code]
 				for k: String in ["x_m", "dest_x_m"]:
@@ -86,6 +87,23 @@ static func stage(arm: String, foe_arm := "") -> String:
 	Game.advance_day()
 	print("battle staged: %s vs %s" % [ours[0], foes[0]])
 	return String(ours[0])
+
+
+## Whether the battle's rows can stand with `own` at `at` and `foe` at `foe_at`: the
+## engine's own layout rule (BattleGroups.refresh, which declines a contact with no open
+## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.
+static func _fits(own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
+	var probe := UnitBodies._copy(Game.state)
+	ArmyGround.leave(Game.data, probe, own)
+	for pair: Array in [[own, at], [foe, foe_at]]:
+		var e := BattleSystem._stored(probe, String(pair[0]))
+		e["x_m"] = pair[1].x
+		e["y_m"] = pair[1].y
+		e["dest_x_m"] = pair[1].x
+		e["dest_y_m"] = pair[1].y
+	BattleSystem._stored(probe, foe)["order"] = ArmySystem.ORDER_STANDBY
+	var battle := BattleSystem.contact_skeleton_candidate(Game.data, probe, own, foe)
+	return BattleGroups.refresh(Game.data, probe, battle, {})
 
 
 ## A crown town with no defenders invested by the main raid host, so it raises

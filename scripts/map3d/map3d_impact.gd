@@ -25,4 +25,4 @@ static func knock(since_contact: float, out_s: float, back_s: float) -> float:
 static func tune_of(repo: DataRepository) -> Dictionary:
 	return {"hitstop": repo.bal("map3d_melee_hitstop_s"), "knock_h": repo.bal("map3d_melee_knock_h"),
 		"knock_out": repo.bal("map3d_melee_knock_out_s"), "knock_back": repo.bal("map3d_melee_knock_back_s"),
-		"block_knock": repo.bal("map3d_melee_block_knock")}
+		"block_knock": repo.bal("map3d_melee_block_knock"), "swing_lead": repo.bal("map3d_swing_lead_s")}

@@ -49,6 +49,11 @@ func _put(f: Dictionary, code: String, slot: int, x: int, y: int, battle: int = 
 		entry.x_m = x
 		entry.y_m = y
 
+## A cannon crew in place of the bows: flat fire that friends block (arrows arc over them).
+func _guns(f: Dictionary, code: String) -> void:
+	f.state.army_roster[code].archers = "0"
+	f.state.army_roster[code].artillery = "1"
+
 func _boundary(state: GameState) -> Dictionary:
 	return {"version": 1, "kind": "safe", "abs_day": str(state.absolute_day()), "sequence": "0"}
 
@@ -100,6 +105,8 @@ func test_own_front_blocks_at_interior_tangency_and_one_metre_clears() -> void:
 	for row: Array in [[10020, 1], [10021, 101]]:
 		var f := _field(300, 101)
 		_put(f, f.unit, 1, 10170, row[0])
+		assert_eq(_fire(f).firing, 101, "arrows arc over row 1 at y %d" % row[0])
+		_guns(f, f.unit)
 		assert_eq(_fire(f).firing, row[1], "row 1 at y %d" % row[0])
 
 func test_negative_rules_retreat_reserve_designated_sight_protection_terrain() -> void:
@@ -191,6 +198,9 @@ func test_both_field_allies_block_and_both_field_terms_bind() -> void:
 	assert_eq(clear.firing, 100, "C's row 0 fires across the fronts")
 	_put(f, f.b, 0, 10170, 10020, 0)
 	BodyBattle._seal_private(f.repo, f.state)
+	assert_eq(_cross_fire(f).firing, 100, "arrows arc over B")
+	_guns(f, f.c)
+	BodyBattle._seal_private(f.repo, f.state)
 	assert_eq(_cross_fire(f).firing, 0, "B of the other field is a measured blocker")
 	var term := {"policy": "protect", "scope": "battle", "until_day": 0, "end_condition": "battle_end", "conditions": {}}
 	for field: int in [0, 1]:
@@ -202,6 +212,8 @@ func test_both_field_allies_block_and_both_field_terms_bind() -> void:
 
 func test_positive_cross_field_fire_merges_the_fields() -> void:
 	var f := _cross()
+	_guns(f, f.c)
+	BodyBattle._seal_private(f.repo, f.state)
 	var boundary := BodyBattleMotion._boundary(f.state)
 	var plan := BodyBattle.plan_candidate(f.repo, f.state, {"kind": "merge", "first_id": "8", "second_id": "9"}, boundary)
 	assert_eq(plan.status, "complete", plan.reason)

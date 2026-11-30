@@ -419,54 +419,54 @@ func test_his_ride_goes_round_the_left_flank_and_never_through_the_block() -> vo
 	# that is as far left as his place and as far ahead as he stands, (-13, -8), then down the flank
 	# (13 + 11 = 24 m; round the right flank and the rear is far longer).
 	var face := Vector2(0, -1)
-	var way := Map3DCommanderRider.route(Vector2(0, -8), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0)
+	var way := Map3DCommanderWay.route(Vector2(0, -8), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0)
 	assert_eq(way, PackedVector2Array([Vector2(-13, -8), Vector2(-13, 3)]))
 	# and back by the same corner
-	assert_eq(Map3DCommanderRider.route(Vector2(-13, 3), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(-13, 3), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0),
 		PackedVector2Array([Vector2(-13, -8), Vector2(0, -8)]))
 	# both ends outside the left file (a file lost beside him), or both ahead of the front: straight
-	assert_eq(Map3DCommanderRider.route(Vector2(-13, 3), Vector2(-11, 1), face, -10.0, 10.0, 5.0, -4.0), PackedVector2Array([Vector2(-11, 1)]))
-	assert_eq(Map3DCommanderRider.route(Vector2(4, -8), Vector2(0, -6), face, -10.0, 10.0, 5.0, -4.0), PackedVector2Array([Vector2(0, -6)]))
+	assert_eq(Map3DCommanderWay.route(Vector2(-13, 3), Vector2(-11, 1), face, -10.0, 10.0, 5.0, -4.0), PackedVector2Array([Vector2(-11, 1)]))
+	assert_eq(Map3DCommanderWay.route(Vector2(4, -8), Vector2(0, -6), face, -10.0, 10.0, 5.0, -4.0), PackedVector2Array([Vector2(0, -6)]))
 	# from behind the block (3, 20) to its left rear: along behind the rear rank to the corner as
 	# far left as his place and as far back as he stands, then up the flank
-	assert_eq(Map3DCommanderRider.route(Vector2(3, 20), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(3, 20), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0),
 		PackedVector2Array([Vector2(-13, 20), Vector2(-13, 3)]))
 	# from behind it to ahead of it he takes the shorter flank. From 3 right of the middle the
 	# right is 7 + 28 + 10 = 45 m against the left's 13 + 28 + 10 = 51
-	assert_eq(Map3DCommanderRider.route(Vector2(3, 20), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(3, 20), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0),
 		PackedVector2Array([Vector2(10, 20), Vector2(10, -8), Vector2(0, -8)]))
 	# from 3 left of the middle, the left: 7 + 28 + 10 = 45 against 51
-	assert_eq(Map3DCommanderRider.route(Vector2(-3, 20), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(-3, 20), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0),
 		PackedVector2Array([Vector2(-10, 20), Vector2(-10, -8), Vector2(0, -8)]))
 	# the corners keep a margin off the block (3 m): the same ride passes x = -13, not along the file
-	assert_eq(Map3DCommanderRider.route(Vector2(-3, 20), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0, 3.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(-3, 20), Vector2(0, -8), face, -10.0, 10.0, 5.0, -4.0, 3.0),
 		PackedVector2Array([Vector2(-13, 20), Vector2(-13, -8), Vector2(0, -8)]))
 	# on its right, level with it (15, 0), to the left rear: round the rear (4 + 28 + 1 = 33 m: the
 	# rear-right corner (15, 4), the rear-left (-13, 4)), not the front (5 + 28 + 8 = 41)
-	assert_eq(Map3DCommanderRider.route(Vector2(15, 0), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(15, 0), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0),
 		PackedVector2Array([Vector2(15, 4), Vector2(-13, 4), Vector2(-13, 3)]))
 	# from the block's right, level with it (15, 0), to beside the left end of its first rank (-13, -3):
 	# round the front is 5 + 28 + 2 = 35 m and ends riding back at his place; round the rear is
 	# 4 + 28 + 7 = 39 m and ends riding forward. A half turn counted 10 m: the front turns a quarter
 	# twice and then about (20 m: 55), the rear a quarter twice (10 m: 49): the rear
-	assert_eq(Map3DCommanderRider.route(Vector2(15, 0), Vector2(-13, -3), face, -10.0, 10.0, 5.0, -4.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(15, 0), Vector2(-13, -3), face, -10.0, 10.0, 5.0, -4.0),
 		PackedVector2Array([Vector2(15, -5), Vector2(-13, -5), Vector2(-13, -3)]), "the shorter way, uncounted")
-	assert_eq(Map3DCommanderRider.route(Vector2(15, 0), Vector2(-13, -3), face, -10.0, 10.0, 5.0, -4.0, 0.0, 0.0, 10.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(15, 0), Vector2(-13, -3), face, -10.0, 10.0, 5.0, -4.0, 0.0, 0.0, 10.0),
 		PackedVector2Array([Vector2(15, 4), Vector2(-13, 4), Vector2(-13, -3)]), "up from behind, facing the enemy as he arrives")
 	# the ranks' own margin (2 m) pushes those corners off the rear rank: z = 6, not 4
-	assert_eq(Map3DCommanderRider.route(Vector2(15, 0), Vector2(-13, -3), face, -10.0, 10.0, 5.0, -4.0, 0.0, 2.0, 10.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(15, 0), Vector2(-13, -3), face, -10.0, 10.0, 5.0, -4.0, 0.0, 2.0, 10.0),
 		PackedVector2Array([Vector2(15, 6), Vector2(-13, 6), Vector2(-13, -3)]))
 	# to the left rear from ahead of the front: a quarter turn and the about-face at his place
 	# (24 + 15 = 39) beats riding past the rear corner and back up (26 + 15 = 41): round the left flank
-	assert_eq(Map3DCommanderRider.route(Vector2(0, -8), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0, 0.0, 0.0, 10.0),
+	assert_eq(Map3DCommanderWay.route(Vector2(0, -8), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0, 0.0, 0.0, 10.0),
 		PackedVector2Array([Vector2(-13, -8), Vector2(-13, 3)]))
 	# from inside the block there is no way: stood there at once
-	assert_true(Map3DCommanderRider.route(Vector2(0, 0), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0).is_empty())
+	assert_true(Map3DCommanderWay.route(Vector2(0, 0), Vector2(-13, 3), face, -10.0, 10.0, 5.0, -4.0).is_empty())
 	# a diagonal facing (0.6, 0.8), right (-0.8, 0.6); files at -9 and 9 across, front 12 along, back 2.
 	# From 15 along, 0 across = (9, 12) to -11 across, 6 along = (8.8 + 3.6, -6.6 + 4.8) = (12.4, -1.8):
 	# the corner is -11 across, 15 along = (8.8 + 9, -6.6 + 12) = (17.8, 5.4)
 	face = Vector2(0.6, 0.8)
-	way = Map3DCommanderRider.route(Vector2(9, 12), Vector2(12.4, -1.8), face, -9.0, 9.0, 12.0, 2.0)
+	way = Map3DCommanderWay.route(Vector2(9, 12), Vector2(12.4, -1.8), face, -9.0, 9.0, 12.0, 2.0)
 	assert_eq(way.size(), 2)
 	assert_almost_eq(way[0].x, 17.8, 1e-4)
 	assert_almost_eq(way[0].y, 5.4, 1e-4)
@@ -484,34 +484,34 @@ func test_his_ride_goes_round_the_left_flank_and_never_through_the_block() -> vo
 
 func test_a_frame_of_his_ride_turns_into_his_way_and_rides_as_far_as_he_faces_it() -> void:
 	# turned -z (yaw 0) with his corner 10 m ahead: 3 m of it, no turn
-	var rode := Map3DCommanderRider.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(0, -10)]), 0.0, 3.0, 1.0)
+	var rode := Map3DCommanderWay.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(0, -10)]), 0.0, 3.0, 1.0)
 	assert_almost_eq((rode[0] as Vector2).y, -3.0, 1e-5)
 	assert_almost_eq(float(rode[1]), 0.0, 1e-5)
 	assert_eq((rode[2] as PackedVector2Array).size(), 1)
 	# the last stretch (his place within two radii, 2 x 4 / 0.5 = 16 m) is ridden straight onto it,
 	# only as far as he faces it. His place 10 m to the west (-x): its yaw is a quarter turn, +PI/2.
 	# He may turn 0.5 rad: still PI/2 - 0.5 off, he rides cos(PI/2 - 0.5) = sin 0.5 = 0.479426 of 4 m
-	rode = Map3DCommanderRider.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(-10, 0)]), 0.0, 4.0, 0.5)
+	rode = Map3DCommanderWay.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(-10, 0)]), 0.0, 4.0, 0.5)
 	assert_almost_eq(float(rode[1]), 0.5, 1e-5)
 	assert_almost_eq((rode[0] as Vector2).x, -1.917702, 1e-4)
 	assert_almost_eq((rode[0] as Vector2).y, 0.0, 1e-5)
 	# his corner dead behind him: he turns on the spot, and does not ride backwards
-	rode = Map3DCommanderRider.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(0, 10)]), 0.0, 4.0, 0.5)
+	rode = Map3DCommanderWay.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(0, 10)]), 0.0, 4.0, 0.5)
 	assert_eq(rode[0], Vector2.ZERO)
 	assert_almost_eq(absf(float(rode[1])), 0.5, 1e-5)
 	# a corner with another beyond it is an arc, not a halt: half a metre short of it with 3 m to
 	# ride he rides on the way he faces, 2.5 m past it, and it is passed (he is within his 3 m)
-	rode = Map3DCommanderRider.ride(Vector2(0, -9.5), 0.0, PackedVector2Array([Vector2(0, -10), Vector2(-5, -10)]), 0.0, 3.0, 1.0)
+	rode = Map3DCommanderWay.ride(Vector2(0, -9.5), 0.0, PackedVector2Array([Vector2(0, -10), Vector2(-5, -10)]), 0.0, 3.0, 1.0)
 	assert_eq(rode[0], Vector2(0, -12.5))
 	assert_eq(rode[2], PackedVector2Array([Vector2(-5, -10)]))
 	# far from his place (100 m to the west, more than two radii of 4 / 0.5 = 8 m) he rides where he
 	# faces while he turns: 0.5 rad round, 4 m along (-sin 0.5, -cos 0.5) = (-1.917702, -3.510330)
-	rode = Map3DCommanderRider.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(-100, 0)]), 0.0, 4.0, 0.5)
+	rode = Map3DCommanderWay.ride(Vector2.ZERO, 0.0, PackedVector2Array([Vector2(-100, 0)]), 0.0, 4.0, 0.5)
 	assert_almost_eq(float(rode[1]), 0.5, 1e-5)
 	assert_almost_eq((rode[0] as Vector2).x, -1.917702, 1e-4)
 	assert_almost_eq((rode[0] as Vector2).y, -3.510330, 1e-4)
 	# arrived: he turns to his facing, 0.25 rad of the 1 rad left
-	rode = Map3DCommanderRider.ride(Vector2(-5, -10), 1.0, PackedVector2Array([Vector2(-5, -10)]), 0.0, 3.0, 0.25)
+	rode = Map3DCommanderWay.ride(Vector2(-5, -10), 1.0, PackedVector2Array([Vector2(-5, -10)]), 0.0, 3.0, 0.25)
 	assert_eq(rode[0], Vector2(-5, -10))
 	assert_almost_eq(float(rode[1]), 0.75, 1e-5)
 	assert_true((rode[2] as PackedVector2Array).is_empty())
@@ -785,9 +785,15 @@ func _live(piece: Dictionary) -> Dictionary:
 ## The fixture's two units standing as ordinary blocks, their commanders ahead of them; then real
 ## contact, the foe's line `gap_m` further off, and the view refreshed: both blocks walk in to
 ## their battle points. Walked through, a tenth of a second a frame, with every check of the walk
-## made each frame for both sides. -> {repo, state, ctx, layer, own, foe}.
-func _walk_in(gap_m: float) -> Dictionary:
+## made each frame for both sides. With `right_m` each commander starts that far outside his new
+## block's RIGHT file (a unit that stood facing another way): the long way round to its left;
+## `bal` overrides balance keys. -> {repo, state, ctx, layer, own, foe, and per code: ran (frames
+## he galloped a long way), late (frames he was still riding after his men stood), took (frames
+## his men walked), rode (the metres he covered)}.
+func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
+	for key: String in bal:
+		repo.balance[key] = bal[key]
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var own := ""
@@ -826,6 +832,12 @@ func _walk_in(gap_m: float) -> Dictionary:
 		assert_eq(piece.get("layout", ""), "physical_groups")
 		assert_true(bool(piece.get("easing", false)), code + "'s figures walk in")
 		var rider := Map3DCommanderRider.of_piece(piece)
+		if right_m > 0.0:
+			var box := _live(piece)
+			var root: Node3D = piece["node"]
+			stood[code] = root.global_position + _flat(box["across"] * (float(box["right"]) + right_m)
+				+ box["face"] * 0.5 * (float(box["front"]) + float(box["rear"])))
+			rider._from = [Vector2((stood[code] as Vector3).x, (stood[code] as Vector3).z), 0.0]
 		rider.stand()
 		assert_true(rider.visible, code + " is drawn from the walk-in's first frame")
 		assert_almost_eq(Vector2(rider.global_position.x - (stood[code] as Vector3).x, rider.global_position.z - (stood[code] as Vector3).z).length(),
@@ -834,6 +846,9 @@ func _walk_in(gap_m: float) -> Dictionary:
 		last[code] = rider.global_position
 		rode[code] = 0.0
 	var walked := 0
+	var ran := {own: 0, foe: 0}
+	var late := {own: 0, foe: 0}
+	var took := {own: 0, foe: 0}
 	for i in 6000:
 		if [own, foe].all(func(code: String) -> bool:
 				return not bool(layer.built_piece(code).get("easing", false)) and not (riders[code] as Map3DCommanderRider).riding()):
@@ -848,7 +863,10 @@ func _walk_in(gap_m: float) -> Dictionary:
 			assert_true(rider.visible, "%s is drawn through the walk-in (frame %d)" % [code, i])
 			var k := rider.global_basis.get_scale().x
 			# no frame outruns his gait: the gallop where his unit's arm gallops in, else the walk
-			var gallop := rider._gallops and was_easing
+			var gallop := (rider._gallops and was_easing) or rider._gait == "MARCH"
+			ran[code] = int(ran[code]) + int(rider._hurry and rider._gait == "MARCH")
+			late[code] = int(late[code]) + int(rider.riding() and not bool(piece.get("easing", false)))
+			took[code] = int(took[code]) + int(was_easing)
 			var top := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_gallop_stride_m" if gallop
 				else "map3d_commander_walk_stride_m") / rider._clip_s("MARCH" if gallop else "MARCH_WALK") * k * 0.1
 			var step := Vector2(rider.global_position.x - (last[code] as Vector3).x, rider.global_position.z - (last[code] as Vector3).z).length()
@@ -870,7 +888,11 @@ func _walk_in(gap_m: float) -> Dictionary:
 		assert_gt(float(rode[code]), 0.0, code + " came in with his men")
 		assert_eq(int(layer.built_piece(code)["figures"]), (layer.built_piece(code)["groups"] as Array).size(), "no group is his")
 	assert_eq(SaveLoad.state_hash(state), frozen, "his walk-in changes nothing saved")
-	return {"repo": repo, "state": state, "ctx": ctx, "layer": layer, "own": own, "foe": foe}
+	return {"repo": repo, "state": state, "ctx": ctx, "layer": layer, "own": own, "foe": foe, "ran": ran, "late": late, "took": took, "rode": rode}
+
+
+func _flat(xz: Vector2) -> Vector3:
+	return Vector3(xz.x, 0.0, xz.y)
 
 
 func test_he_comes_in_with_his_block_to_the_wide_stand_offs_place() -> void:
@@ -937,6 +959,67 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	assert_false(rider.riding(), "a loaded save rides nobody in")
 	var block := _block(ctx, piece)
 	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rank"]), 0.01)
+
+
+func test_a_long_way_his_walk_cannot_finish_in_time_is_galloped_to_arrive_with_his_men() -> void:
+	# his walk rides 12 m a second, his gallop between 20 and 50; a long way is 150 m or more
+	var speed := func(way: float, left_s: float, hurrying := false) -> float:
+		return Map3DCommanderWay.hurry_speed(way, left_s, 12.0, 20.0, 50.0, 150.0, hurrying)
+	assert_eq(speed.call(100.0, 2.0), 12.0, "a short way is walked, however late he comes")
+	assert_eq(speed.call(400.0, 40.0), 12.0, "40 s at 12 m/s is 480 m: his walk is there in time")
+	assert_almost_eq(float(speed.call(400.0, 10.0)), 40.0, 1e-6, "400 m in 10 s: the gallop that arrives as his men stand")
+	assert_eq(speed.call(400.0, 4.0), 50.0, "100 m/s asked: never past his gallop's own pace")
+	assert_eq(speed.call(300.0, 20.0), 20.0, "240 m walked in 20 s falls short; 15 m/s asked: never a slower gallop than 20")
+	assert_eq(speed.call(400.0, 0.0), 12.0, "his men stand already: no gallop is begun")
+	# once he gallops he keeps it until the way left is under half of 150 m
+	assert_eq(speed.call(100.0, 10.0, true), 20.0, "10 m/s would do, but he does not fall back to the walk and start again")
+	assert_eq(speed.call(100.0, 0.0, true), 50.0, "his men stood before him: he comes on at his gallop")
+	# under 75 m he drops to the walk, and comes onto his place as his men take theirs
+	assert_eq(speed.call(74.0, 2.0, true), 12.0, "37 m/s asked: never past his walk")
+	assert_almost_eq(float(speed.call(74.0, 10.0, true)), 7.4, 1e-6, "74 m in 10 s: no sooner than his men stand")
+	assert_eq(speed.call(74.0, 0.0, true), 12.0, "his men stand: he walks on in")
+
+
+func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -> void:
+	# both commanders start 150 m outside their new blocks' right files, the block between them and
+	# the left end of its first rank; the foe's archers walk in, the crown's horse gallop in
+	var f := _walk_in(0.0, 150.0)
+	var repo: DataRepository = f["repo"]
+	var layer: Map3DLayerUnits = f["layer"]
+	var foot := String(f["foe"])
+	var horse := String(f["own"])
+	assert_false(Map3DCommanderRider.of_piece(layer.built_piece(foot))._gallops, "the fixture's foe walks in")
+	assert_true(Map3DCommanderRider.of_piece(layer.built_piece(horse))._gallops, "the fixture's own unit gallops in")
+	assert_gt(int(f["ran"][foot]), 0, "ahead of foot he gallops the long way")
+	for code: String in [foot, horse]:
+		var piece := layer.built_piece(code)
+		var rider := Map3DCommanderRider.of_piece(piece)
+		var block := _block(f["ctx"], piece)
+		var k := rider.global_basis.get_scale().x
+		var slack := repo.bal("map3d_commander_ride_min") * 2.0 * rider._half.y * k + 0.01
+		var at := _from_root(rider)
+		assert_almost_eq(at.dot(block["across"]), float(block["left"])
+			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, slack, code + " ended outside his left file")
+		assert_almost_eq(at.dot(block["face"]), float(block["rank"]), slack, code + " ended level with his first rank")
+		assert_eq(_clip(rider), "STANDBY")
+		assert_false(rider._hurry, code + " hurries no more once he stands")
+	# ahead of foot: at his walk's ride (map3d_commander_ride_pace x his stride a loop, at his scale)
+	# the way takes over a second longer than his men's walk; galloping, he stands within a second of them
+	var rider := Map3DCommanderRider.of_piece(layer.built_piece(foot))
+	var walk := repo.bal("map3d_commander_ride_pace") * repo.bal("map3d_commander_walk_stride_m") / rider._clip_s("MARCH_WALK") \
+		* rider.global_basis.get_scale().x
+	assert_gt(float(f["rode"][foot]) / walk, 0.1 * int(f["took"][foot]) + 1.0, "the fixture's way is too long for his walk")
+	assert_lt(int(f["late"][foot]), 10, "he stands within a second of his men")
+	# with no gallop (no way is long) he walks the same way and stands seconds after them: his way
+	# keeps clear of where his men will STAND, so no rank walking out to its place comes over him
+	# (every frame of _walk_in: no jump, never inside his block)
+	var slow := _walk_in(0.0, 150.0, {"map3d_commander_hurry_far": 1000000.0})
+	assert_eq(int(slow["ran"][foot]), 0)
+	for code: String in [foot, horse]:
+		assert_lt(int(f["late"][code]), int(slow["late"][code]), code + " stands sooner after his men for the gallop")
+	# the short hook from ahead of his first rank is still walked
+	var near := _walk_in(0.0)
+	assert_eq(int(near["ran"][foot]), 0, "a short way is walked")
 
 
 func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:

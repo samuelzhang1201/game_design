@@ -11,10 +11,8 @@ func test_new_campaign_initializes_real_personnel_before_deploying() -> void:
 	for code: String in state.army_roster:
 		assert_gt(MilitaryRoster.fit(state, code), 0, "a deployed unit cannot be a placeholder without personnel")
 		assert_lte(MilitaryRoster.assigned_living(state, code), int(repo.bal("army_living_cap_men")))
-		if not state.army_roster[code].has("organization_parent") or state.army_roster[code]["organization_parent"] == code:
-			assert_ne(String(state.military_rosters.get(code, {}).get("commander_id", "")), "")
-		else:
-			assert_eq(String(state.military_rosters[code].get("commander_id", "")), "", "no invented officer on a partition child")
+		# owner 2026-11-30: a split-off leaf is commanded too, by an officer named among its own people
+		assert_ne(String(state.military_rosters.get(code, {}).get("commander_id", "")), "", code)
 
 func test_missing_commander_pool_refuses_campaign_without_partial_armies() -> void:
 	var repo := SuiteData.repo()
@@ -61,7 +59,7 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		assert_eq(sizes, example[3])
 		assert_eq(equipment, int(example[1]))
 		assert_eq(provenance, equipment)
-		assert_eq(officers, 1)
+		assert_eq(officers, sizes.size(), "one officer a leaf, each among the people counted below")
 		assert_eq(royals, 0 if example[0] in ["fleet", "artillery"] else 1)
 		var occupied := 0
 		for cohort: Dictionary in state.military_cohorts.values(): occupied += int(cohort.initial)
