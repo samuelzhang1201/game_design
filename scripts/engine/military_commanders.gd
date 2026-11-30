@@ -55,7 +55,7 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 static func pick(repo: DataRepository, state: GameState, realm: String, arm: String, taken: Dictionary) -> String:
 	var candidates: Array[String] = []
 	for id: String in repo.commanders:
-		if taken.has(id) or candidate_error(repo, state, id) != "":
+		if taken.has(id):
 			continue
 		var definition: Dictionary = repo.commanders[id]
 		if repo.resolve_realm(String(definition["realm_slot"])) == realm \
@@ -75,7 +75,12 @@ static func pick(repo: DataRepository, state: GameState, realm: String, arm: Str
 		var ap := int(ad.get("reserve_priority", 0))
 		var bp := int(bd.get("reserve_priority", 0))
 		return a < b if ap == bp else ap < bp)
-	return "" if candidates.is_empty() else candidates[0]
+	# the first in that order who may serve: `candidate_error` walks the whole personnel ledger,
+	# so it is asked of the few at the head of the line, never of the whole pool
+	for id: String in candidates:
+		if candidate_error(repo, state, id) == "":
+			return id
+	return ""
 
 ## Everyone who holds or has held a personnel place, or a command: none of them is free to be
 ## named again without a fresh paid enlistment.
