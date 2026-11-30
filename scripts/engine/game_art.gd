@@ -39,6 +39,9 @@ const IMPACT_BURSTS := "res://assets/3D/effects/impact_bursts.tres"
 ## The drawn arrow rain (Map3DVolleys): one MultiMeshInstance3D, its arrow's tip
 ## at the origin and its shaft along +Z, one figure height to 1.
 const ARROW_VOLLEY := "res://scenes/map3d/effects/arrow_volley.tscn"
+## The arrow rain's one-shots (Map3DUnitSound.play_points), by kind: SHOT a
+## bow's release, ARROW an arrow's landing; each an AudioStreamRandomizer.
+const VOLLEY_SOUNDS := "res://assets/audio/units/volley_sounds.tres"
 ## The overlay each arm's map figure wears its realm's colour through
 ## (Map3DUnitDress), by army_piece key; an arm with none keeps its colours.
 const UNIT_REALM_TINT := "res://assets/3D/units/realm_tint.tres"

@@ -52,6 +52,10 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		var row := cohort.duplicate(true)
 		row.count = int(cohort.initial)
 		recruits.append(row)
+	# the officers the partition found for its split-off leaves (MilitaryReorganization._appoint)
+	for code: String in candidate.military_rosters:
+		var person := String(candidate.military_rosters[code].get("commander_id", ""))
+		if person != "": plan["appointments"][code] = person
 	candidate.military_cohorts.clear()
 	candidate.military_rosters.clear()
 	var result := Roster.mobilize(repo, candidate, INITIAL_EVENT, recruits, "Opening military service")
@@ -112,7 +116,7 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
 		if composition.has("error"):
 			return {"error": code + ": " + String(composition["error"])}
-		var person := _commander(repo, state, unit, assigned)
+		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), assigned)
 		if person.is_empty():
 			return {"error": "No eligible unassigned commander for " + code}
 		assigned[person] = true
@@ -175,34 +179,6 @@ static func _origins(repo: DataRepository, state: GameState, unit: Dictionary) -
 	for key: String in keys:
 		rows.append(totals[key])
 	return {"rows": rows}
-
-static func _commander(repo: DataRepository, state: GameState, unit: Dictionary, assigned: Dictionary) -> String:
-	var candidates: Array[String] = []
-	var arm := MapObjects.regiment_arm(repo, unit)
-	var realm := String(unit.get("kingdom_code", ""))
-	for id: String in repo.commanders:
-		if assigned.has(id) or Commanders.candidate_error(repo, state, id) != "":
-			continue
-		var definition: Dictionary = repo.commanders[id]
-		if repo.resolve_realm(String(definition["realm_slot"])) == realm \
-				and arm in String(definition["unit_kinds"]).split("|"):
-			candidates.append(id)
-	# Preserve officers with broad qualifications for units lacking specialists.
-	candidates.sort_custom(func(a: String, b: String) -> bool:
-		var ad: Dictionary = repo.commanders[a]
-		var bd: Dictionary = repo.commanders[b]
-		var ar := 1 if ad.get("pool_role", "active") == "reserve" else 0
-		var br := 1 if bd.get("pool_role", "active") == "reserve" else 0
-		if ar != br:
-			return ar < br
-		var ac := String(ad["unit_kinds"]).split("|").size()
-		var bc := String(bd["unit_kinds"]).split("|").size()
-		if ac != bc:
-			return ac < bc
-		var ap := int(ad.get("reserve_priority", 0))
-		var bp := int(bd.get("reserve_priority", 0))
-		return a < b if ap == bp else ap < bp)
-	return "" if candidates.is_empty() else candidates[0]
 
 static func _cohort(code: String, origin: Dictionary, identity: String, count: int, family: String) -> Dictionary:
 	return {"id": "initial:%s:%s:%s:%s" % [code, origin["source_province"], origin["source_population_field"], identity],
@@ -296,7 +272,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 		var fit := total - lost
 		var person := ""
 		if fit > 0:
-			person = _commander(repo, candidate, unit, assigned)
+			person = Commanders.pick(repo, candidate, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), assigned)
 			if person.is_empty():
 				return {"error": "No eligible commander for saved survivors: " + code}
 			assigned[person] = true

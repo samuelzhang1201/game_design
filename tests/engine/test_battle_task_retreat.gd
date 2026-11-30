@@ -269,13 +269,20 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 			f.unit = String(f.battle.att[0])
 			f.at = BattleSystem._at_m(f.repo, f.state, f.unit)
 		SuiteData.flat_ground(f.repo)
+		# it withdraws AWAY from the side it faces (a 3-4-5 step), never into its groups
+		var foe := String(f.battle.def[0]) if variant >= 2 else String(f.battle.att[0])
+		var off: Vector2i = f.at - BattleSystem._at_m(f.repo, f.state, foe)
+		var sx := -1 if off.x < 0 else 1
+		var sy := -1 if off.y < 0 else 1
+		var dx := 30 * sx
+		var dy := 40 * sy
 		var entry := BattleSystem._stored(f.state, f.unit)
 		entry["battle_retreat"] = true
 		entry["camp_state"] = {"phase": CampSystem.NONE}
 		entry.erase("departure")
 		entry["order"] = ArmySystem.ORDER_MARCH
-		entry["dest_x_m"] = f.at.x + 300
-		entry["dest_y_m"] = f.at.y + 400
+		entry["dest_x_m"] = f.at.x + 10 * dx
+		entry["dest_y_m"] = f.at.y + 10 * dy
 		entry.erase("route_m")
 		BattleGroups.refresh(f.repo, f.state, f.battle)
 		var rows: Array = f.battle.groups[f.unit].duplicate(true)
@@ -298,9 +305,9 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 			assert_eq(f.battle.groups[f.unit], after, "completed saved step cannot apply a second delta")
 		else:
 			ArmySystem.march_day(f.repo, f.state, 1, 0, true, [f.unit], {f.unit: 50})
-		assert_eq(BattleSystem._at_m(f.repo, f.state, f.unit), f.at + Vector2i(30, 40))
+		assert_eq(BattleSystem._at_m(f.repo, f.state, f.unit), f.at + Vector2i(dx, dy))
 		for i: int in rows.size():
-			assert_eq(int(f.battle.groups[f.unit][i].x_m), int(rows[i].x_m) + 30)
-			assert_eq(int(f.battle.groups[f.unit][i].y_m), int(rows[i].y_m) + 40)
+			assert_eq(int(f.battle.groups[f.unit][i].x_m), int(rows[i].x_m) + dx)
+			assert_eq(int(f.battle.groups[f.unit][i].y_m), int(rows[i].y_m) + dy)
 		BattleGroups.refresh(f.repo, f.state, f.battle)
-		assert_eq(f.battle.group_anchor_m[f.unit], [f.at.x + 30, f.at.y + 40])
+		assert_eq(f.battle.group_anchor_m[f.unit], [f.at.x + dx, f.at.y + dy])

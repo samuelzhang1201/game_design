@@ -32,6 +32,7 @@ var _route := PackedVector2Array()  ## the corners still ahead of him on a ride,
 var _moving := false  ## on a ride, or still turning to his facing at its end
 var _keeping := false  ## he covered a walk's ground last frame: he keeps with a place that moves
 var _gait := WALK  ## the clip he rides on this frame
+var _hurry := false  ## on a long way round while his men walk in, galloped and timed to them (Map3DCommanderWay.hurry_speed)
 var _pace := 0.0  ## that gait's own pace, model metres a second
 var _drawn := false  ## he stands somewhere: a new place is RIDDEN to, never appeared at
 var _sized: Array = []  ## the scales `_at` was measured in
@@ -123,90 +124,6 @@ static func side_m(half_wid: float, half_len: float, gap: float, k: float) -> fl
 	return (half_wid + 2.0 * half_len * gap) * k
 
 
-## The corners he rides through from `from` to `to` (the last is `to`), round his block and never
-## through it. In the frame of `face`: `left` / `right` are the outsides of its flank files,
-## `front` its first rank's front, `rear` its rear rank's back. A leg is clear when both its ends
-## are outside one flank, both ahead of the first rank, or both behind the rear rank; the way is
-## the SHORTEST of clear legs through the block's four corners (each as far out as the further-out
-## end, and `margin` clear of the flank files / `margin_y` of the ranks at least; the left wins a
-## tie), so from ahead of the first rank to the left rear it goes round the left flank. Every turn
-## on the way, and the turn to `face` at its end, counts `about` metres a half turn: where two ways
-## are near in length he takes the one with less turning, and comes onto his place already facing
-## the enemy rather than riding past it and back. EMPTY when there is none (he stands inside the
-## block): he is stood at `to` at once.
-static func route(from: Vector2, to: Vector2, face: Vector2, left: float, right: float, front: float, rear: float,
-		margin := 0.0, margin_y := 0.0, about := 0.0) -> PackedVector2Array:
-	var across := Vector2(-face.y, face.x)
-	var a := Vector2(from.dot(across), from.dot(face))
-	var b := Vector2(to.dot(across), to.dot(face))
-	var xl := minf(minf(a.x, b.x), left - margin)
-	var xr := maxf(maxf(a.x, b.x), right + margin)
-	var ahead := maxf(maxf(a.y, b.y), front + margin_y)
-	var behind := minf(minf(a.y, b.y), rear - margin_y)
-	var best: Array = [INF, []]
-	_ways([a, Vector2(xl, ahead), Vector2(xl, behind), Vector2(xr, ahead), Vector2(xr, behind), b], [0], 0.0, Vector2.ZERO,
-		[left, right, front, rear], about, best)
-	var legs := PackedVector2Array()
-	if float(best[0]) < INF:
-		for k: int in best[1]:
-			legs.append(to if k == 5 else across * (best[2] as Array)[k].x + face * (best[2] as Array)[k].y)
-	return legs
-
-
-## route's search: every way from the last point of `path` (indices into `at`: the start, the four
-## corners, the end) on to the end by clear legs, its `cost` so far the legs ridden plus `about` a
-## half turn; the cheapest is kept in `best` ([cost, the indices after the start, at]).
-static func _ways(at: Array, path: Array, cost: float, heading: Vector2, box: Array, about: float, best: Array) -> void:
-	var p: Vector2 = at[path[-1]]
-	for k: int in [5, 1, 2, 3, 4]:  # straight on first, then the left corners: they win a tie
-		var q: Vector2 = at[k]
-		if k in path or not ((p.x <= box[0] and q.x <= box[0]) or (p.x >= box[1] and q.x >= box[1])
-				or (p.y >= box[2] and q.y >= box[2]) or (p.y <= box[3] and q.y <= box[3])):
-			continue
-		var leg := q - p
-		var way := leg if leg.length() > 0.0001 else heading
-		var c := cost + leg.length() + (about * absf(heading.angle_to(way)) / PI if heading != Vector2.ZERO else 0.0)
-		if k == 5:
-			c += about * absf(way.angle_to(Vector2(0.0, 1.0))) / PI if way != Vector2.ZERO else 0.0
-			if c < float(best[0]) - 0.0001:
-				best[0] = c
-				best[1] = path.slice(1) + [5]
-				if best.size() < 3:
-					best.append(at)
-		elif c < float(best[0]):
-			_ways(at, path + [k], c, way, box, about, best)
-
-
-## One frame of his ride: from `at` turned `yaw` toward the next corner of `route`, `step` metres
-## of the route's frame and `turn` radians at most. He rides the way he FACES, turning as he goes,
-## so a corner is an arc (of `step` / `turn` metres' radius) and is passed once he is that near it;
-## on the last stretch (two of those radii) he rides straight onto his place, only as far as he
-## faces it; there he turns to `goal_yaw`. -> [at, yaw, the route left].
-static func ride(at: Vector2, yaw: float, route_left: PackedVector2Array, goal_yaw: float, step: float, turn: float) -> Array:
-	var left := route_left.duplicate()
-	while not left.is_empty() and at.distance_to(left[0]) <= 0.0001:
-		at = left[0]
-		left.remove_at(0)
-	if left.is_empty():
-		return [at, rotate_toward(yaw, goal_yaw, turn), left]
-	var way := left[0] - at
-	var want := Map3DUnits.facing_yaw(way)
-	var radius := step / turn if turn > 0.0 else 0.0
-	yaw = rotate_toward(yaw, want, turn)
-	if left.size() == 1 and way.length() <= maxf(step, 2.0 * radius):
-		var go := step * maxf(cos(angle_difference(yaw, want)), 0.0)
-		if go >= way.length():
-			at = left[0]
-			left.remove_at(0)
-		else:
-			at += way.normalized() * go
-	else:
-		at += Vector2(-sin(yaw), -cos(yaw)) * step  # the way a yaw faces (Map3DUnits.yaw_for)
-		if left.size() > 1 and at.distance_to(left[0]) <= maxf(step, radius):
-			left.remove_at(0)
-	return [at, yaw, left]
-
-
 ## His march clip's rate so his hooves keep his unit's ground: the men play `pace` times a clip
 ## of `arm_clip_s` that walks `arm_stride` model metres at scale `arm_k`; his loop of `clip_s`
 ## walks `stride` at `k`. 1 when a measure is missing.
@@ -286,6 +203,7 @@ func stand(delta := 0.0) -> void:
 		_drawn = false  # and shown again he stands where he belongs
 		_moving = false
 		_keeping = false
+		_hurry = false
 		_from = []
 		return
 	var battle: bool = _piece.get("layout", "") == BATTLE
@@ -303,6 +221,7 @@ func stand(delta := 0.0) -> void:
 		_drawn = false
 		_moving = false
 		_keeping = false
+		_hurry = false
 		_from = []  # not drawn in between: no ride from where the old piece's rider stood
 	else:
 		var k := Map3DUnits.scale_for(_repo, _repo.bal("map3d_fov_deg"), _ctx.view_size.y,
@@ -346,13 +265,14 @@ func _gait_m(gallop: bool) -> float:
 ## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle
 ## block's root is upright and unscaled at the unit's place): centred ahead of the first rank;
 ## in a stand-off with no room between the lines, beside the left end of his first rank; in a
-## `fight`, outside the left file behind the rear rank. Ridden to from where he stands (`ride`,
-## `route`), then planted on his own ground like every figure (Map3DUnitRig.plant).
+## `fight`, outside the left file behind the rear rank. Ridden to from where he stands
+## (Map3DCommanderWay), then planted on his own ground like every figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:
 	var face := Vector2(0.0, -1.0)
 	var points := PackedVector2Array()
 	var reaches := PackedFloat32Array()
 	var sides := PackedFloat32Array()
+	var stands := PackedVector2Array()  # a battle block: where each figure will stand
 	if battle:
 		face = WarFront.facing_vector(int(_piece.get("facing_deg", 0)))
 		var here := Vector2(root.global_position.x, root.global_position.z)
@@ -365,9 +285,9 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 			# its figures' own nodes say where they are (walking to new points he follows them); one
 			# gone into a duel or the mixed fight counts where it STANDS (its saved point, drawn in)
 			var anims: Array = group["piece"]["anims"]
-			points.append((Map3DBattleGroups.stand_xz(_ctx, _piece, group)
-				if fight and not anims.is_empty() and (anims[0] as AnimationPlayer).has_meta("duel")
-				else Vector2(node.global_position.x, node.global_position.z)) - here)
+			stands.append(Map3DBattleGroups.stand_xz(_ctx, _piece, group) - here)
+			points.append(stands[-1] if fight and not anims.is_empty() and (anims[0] as AnimationPlayer).has_meta("duel")
+				else Vector2(node.global_position.x, node.global_position.z) - here)
 			var reach: Vector2 = (group["piece"]["extent"] as Vector2) * node.global_basis.get_scale().x
 			reaches.append(reach.y)
 			sides.append(reach.x)
@@ -402,14 +322,24 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		# a new place: ridden to round the left flank. One nearer than `map3d_commander_ride_min` of
 		# his lengths does not move him, unless he is riding already (his block walking to new
 		# points: he keeps with it).
-		var back := INF  # the rear rank's back and the right file's outside: the ways round the block
-		var right := -INF
+		# the block's box (left, right, front, back): the outsides of its flank files, its first
+		# rank's front and its rear rank's back, as its men are drawn
+		var box: Array = [rear.dot(across), -INF, front.dot(face), INF]
 		for i in points.size():
-			back = minf(back, points[i].dot(face) - reaches[i])
-			right = maxf(right, points[i].dot(across) + sides[i])
+			box[1] = maxf(box[1], points[i].dot(across) + sides[i])
+			box[3] = minf(box[3], points[i].dot(face) - reaches[i])
+		# and with where they will STAND: a file or rank walking out to its place never comes over
+		# the lane he rides (overrun he would have no way, and jump)
+		var wide := box.duplicate()
+		for i in stands.size():
+			wide = [minf(wide[0], stands[i].dot(across) - sides[i]), maxf(wide[1], stands[i].dot(across) + sides[i]),
+				maxf(wide[2], stands[i].dot(face) + reaches[i]), minf(wide[3], stands[i].dot(face) - reaches[i])]
 		# clear of the flank files by his lane's gap, of the ranks by his own half length
-		_route = route(_at, goal, face, rear.dot(across), right, front.dot(face), back, side, 0.5 * length,
-			_repo.bal("map3d_commander_about_face") * length)
+		var way := func(b: Array) -> PackedVector2Array:
+			return Map3DCommanderWay.route(_at, goal, face, b[0], b[1], b[2], b[3], side, 0.5 * length, _repo.bal("map3d_commander_about_face") * length)
+		_route = way.call(wide)
+		if _route.is_empty():  # his place, or he, lies inside that: round the men as they are drawn
+			_route = way.call(box)
 		far = _route.is_empty()
 	if far:  # a first sight, or no clear way round: stood at his place at once
 		_at = goal
@@ -417,7 +347,27 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		_route = PackedVector2Array()
 		_drawn = true
 	var before := _at
-	var rode := ride(_at, _yaw, _route, goal_yaw, _repo.bal("map3d_commander_ride_pace") * _pace * k / root_k * delta, _turn * delta)
+	var speed := _repo.bal("map3d_commander_ride_pace") * _pace * k / root_k  # his gait's ride, this frame's metres a second
+	if battle and not fight and _gait == WALK:
+		# a long way round while his men walk in (owner 2026-11-30: 全部修理): at the walk he would lap
+		# them and stand after they do, so he gallops it and takes his place as they take theirs
+		var left_m := 0.0
+		var from := _at
+		for corner: Vector2 in _route:
+			left_m += from.distance_to(corner)
+			from = corner
+		_pace = _gait_m(true)
+		var run := _pace * k / root_k
+		var fast := Map3DCommanderWay.hurry_speed(left_m, _stand_in(), speed, run * _repo.bal("map3d_commander_hurry_pace"), run,
+			_repo.bal("map3d_commander_hurry_far") * length, _hurry)
+		_hurry = _hurry or fast > speed
+		if fast <= speed:  # his walk: all of a short way, the end of a long one
+			_pace = _gait_m(false)
+		if _hurry:
+			speed = fast
+	else:  # galloping in beside an arm that gallops: if they stand before him he comes on at the gallop
+		_hurry = battle and not fight and _gait != WALK
+	var rode := Map3DCommanderWay.ride(_at, _yaw, _route, goal_yaw, speed * delta, _turn * delta)
 	_at = rode[0]
 	_yaw = rode[1]
 	_route = rode[2]
@@ -425,6 +375,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	# catches up when it is far enough); still riding: that, corners ahead, or his turn to his facing
 	_keeping = before.distance_to(_at) > maxf(0.0001 * length, _repo.bal("map3d_unit_anim_min") * _pace * k / root_k * delta)
 	_moving = _keeping or not _route.is_empty() or absf(angle_difference(_yaw, goal_yaw)) > 0.001
+	_hurry = _hurry and _moving
 	transform = Transform3D(Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * k / root_k), Vector3(_at.x, 0.0, _at.y))
 	Map3DUnitRig.plant(_repo, _ctx.height_at, {"node": root, "height_m": _piece["height_m"], "figs": [self]})
 
@@ -457,6 +408,18 @@ func _room(root: Node3D, face: Vector2) -> float:
 				if along > front:
 					room = minf(room, along - front)
 	return room
+
+
+## The seconds until his battle block's figures stand on their points (0 once they do): the longest
+## walk still under way, on the walks' own clock (Map3DBattleGroups._walk).
+func _stand_in() -> float:
+	var left := 0.0
+	for group: Dictionary in _piece["groups"]:
+		var child: Dictionary = group["piece"]
+		var walk: Dictionary = child.get("walk", {})
+		if bool(child.get("walking", false)) and walk.has("s"):
+			left = maxf(left, float(walk["t0"]) + float(walk["s"]) - float(_piece.get("clock", 0.0)))
+	return left
 
 
 ## The length of his `clip`, seconds (0 with none).

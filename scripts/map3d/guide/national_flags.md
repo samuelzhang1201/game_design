@@ -65,7 +65,19 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   facing the way he rides, and is on it without a jump when they stand. His gait is the walk; where
   his unit's arm gallops in (`commander_gallops`) it is `MARCH`, the gallop, at its own measured
   stride — a walk cannot keep with galloping cavalry. With no old rider (first sight, a loaded save,
-  symbol mode) he stands at his place at once.
+  symbol mode) he stands at his place at once — as his men do: a block that was not drawn before
+  contact has no places to walk from either (`Map3DBattleGroups.starts_of`), so its figures stand on
+  their points from the first frame and he stands with them.
+- **A long way round is galloped** (`Map3DCommanderWay.hurry_speed`, `_stand_in`; owner 2026-11-30: 全部修理): while
+  his men walk in, a way of `map3d_commander_hurry_far` of his lengths or more that his walk's ride
+  would not finish before they stand (a unit that stood facing another way: he starts on the new
+  block's far side) is ridden on `MARCH`, paced so he takes his place as they take theirs — the way
+  left over the seconds until their longest walk ends, never slower than `map3d_commander_hurry_pace`
+  × the gallop's own pace nor faster than × 1. He keeps the gallop until the way left is under half
+  of `map3d_commander_hurry_far`, then walks the rest no faster than brings him onto his place as
+  they take theirs (arrived early, a place still coming in would turn him about on it); if his men
+  stand first (beside an arm that gallops in too) he comes on at the gallop. A shorter way — the hook from ahead of the first
+  rank to its left end — is always walked, and no gallop is begun once his men stand.
 - **In the fight** (`rounds > 0`, the crown's unit and a seen foe's alike, each in its own facing's
   frame, so a foe's is on HIS left seen facing the crown): at the unit's LEFT REAR — outside the left
   file by `map3d_commander_rear_gap` of his own lengths and half his width (`side_m`), and
@@ -73,7 +85,7 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   counts where it is DRAWN, except one a duel or the mixed fight has claimed (its player's `duel`
   meta), which counts where it STANDS (`Map3DBattleGroups.stand_xz`): men gone to fight do not move
   him, a block walking to new saved points does. The figures' steps (`easing`) do not hide him.
-- **He rides between his places** (`route`, `ride`; view-only, real seconds, so on a stopped clock too):
+- **He rides between his places** (`Map3DCommanderWay.route`, `ride`: the pure geometry of his rides; view-only, real seconds, so on a stopped clock too):
   a new place further than `map3d_commander_ride_min` of his lengths is ridden to at
   `map3d_commander_ride_pace` times his gait's own pace (a nearer one does not move him), round his
   block and never through it — a leg is clear when both its ends are outside one flank file, both
@@ -82,7 +94,10 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   files and half his length of the ranks at least; the left wins a tie), every half turn on it and the
   turn to his unit's facing at its end counted as `map3d_commander_about_face` of his lengths. So from
   ahead of the first rank to the left rear it is round the LEFT flank, and to a place beside his block
-  he comes up from behind, already facing the enemy, where that is not much the longer way. He rides the way he FACES, turning at the Units node's
+  he comes up from behind, already facing the enemy, where that is not much the longer way. The
+  block's box is its men as DRAWN together with where they will STAND (`Map3DBattleGroups.stand_xz`),
+  so a file or rank walking out to its place never comes over the lane he rides; only when his place
+  or he lies inside that box is the way taken round the drawn men alone. He rides the way he FACES, turning at the Units node's
   `turn_deg_per_s` as he goes, so a corner is an arc he passes, not a halt; the last stretch he rides
   straight onto his place, only as far as he faces it (a horse does not slide sideways). He plays his gait's clip at the
   ground he covers that frame (within `map3d_unit_anim_min` / `_max`), and at the end turns to his

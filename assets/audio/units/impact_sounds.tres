@@ -7,6 +7,7 @@
 [ext_resource type="AudioStream" uid="uid://10unw1oglnrj" path="res://assets/audio/units/impact_hit_5.wav" id="5_fi6yq"]
 [ext_resource type="AudioStream" uid="uid://lv6jir8veq3d" path="res://assets/audio/units/impact_clash_1.wav" id="6_s5ypt"]
 [ext_resource type="AudioStream" uid="uid://f27cqax37jxk" path="res://assets/audio/units/impact_clash_2.wav" id="7_mq04n"]
+[ext_resource type="AudioStream" uid="uid://2lis84go42l8" path="res://assets/audio/units/swing_whoosh.wav" id="9_swing"]
 [ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="8_7djpy"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_mdtb4"]
@@ -26,9 +27,16 @@ streams_count = 2
 stream_0/stream = ExtResource("6_s5ypt")
 stream_1/stream = ExtResource("7_mq04n")
 
+[sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_swing"]
+random_pitch = 1.08
+random_volume_offset_db = 1.5
+streams_count = 1
+stream_0/stream = ExtResource("9_swing")
+
 [resource]
 script = ExtResource("8_7djpy")
 art = Dictionary[String, Resource]({
 "BLOCK": SubResource("AudioStreamRandomizer_ub3x3"),
-"HIT": SubResource("AudioStreamRandomizer_mdtb4")
+"HIT": SubResource("AudioStreamRandomizer_mdtb4"),
+"SWING": SubResource("AudioStreamRandomizer_swing")
 })

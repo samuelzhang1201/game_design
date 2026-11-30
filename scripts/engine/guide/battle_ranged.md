@@ -9,14 +9,18 @@ is converted to a transient integer direction. Squared distances, dot and
 cross products decide reach, cone and obstruction; no projectile, rendering,
 wall-clock or random draw decides eligibility.
 
-Every positive-count friendly group, including the shooter's own front ranks,
-obstructs the open firing segment with its own installed footprint radius.
+**Arrows arc over friends** (owner 2026-11-29): a bow unit (`ranged` arms only)
+looses over its own lines, so no friendly group blocks it and its rear ranks fire
+too. Flat fire — any `machinery` crew in the unit (`BattleRanged.flat`, the
+cannon) — is blocked: every positive-count friendly group, including the
+shooter's own front ranks, obstructs the open firing segment with its own
+installed footprint radius. A trebuchet arm would need its own arcing flag.
 `clear_shot`’s point-only arithmetic adapter retains its explicitly configured
 blocker discs; production supplies the actual heterogeneous pieces.
 Tangency within the segment blocks; touching only an excluded endpoint does
 not. Only the shooter itself is excluded. Each eligible group counts once,
-regardless of how many enemy groups it can reach. Rear ranks receive no
-automatic reserve firing allowance.
+regardless of how many enemy groups it can reach. A flat-firing unit's rear ranks
+receive no automatic reserve firing allowance.
 
 Targets must be live opposing battle members, allowed by current received
 laws and bilateral agreements, and within the recipient's own local sight
@@ -74,9 +78,12 @@ context until production refreshes their groups; normal contact creation and
 daily preparation always supply the geometry.
 
 Daily deployment offsets an actively attacking ranged-dominant unit behind its
-ordinary line by half the positive difference between ranged reach and line gap.
-The offset reserves the combined half-diagonal error of the two whole-metre
-roundings, so opposing diagonal lines stay within reach too. Movement
+ordinary line (`BattleGroups.standoff_back`) by half the positive difference between
+ranged reach and line gap, cut so the best-placed pair of its front rows and the
+foes' rows stays within reach once moved: two lines whose rows stagger laterally
+(two front rows against three) are measured on the diagonal, not straight ahead.
+No reachable pair means no offset. The offset reserves the combined half-diagonal
+error of the two whole-metre roundings, so opposing diagonal lines stay within reach too. Movement
 still uses the ordinary daily budget and passability check. Received pursuit and
 actual close defence retain their existing deployment path.
 
@@ -107,9 +114,9 @@ returns fire on the attacking foes of its own field only (a received retreat, an
 uncommitted reserve, capture or incapacity fire nothing).
 Each row shoots through `clear_shot`'s production geometry: reach and contact as
 surface gaps beyond both measured radii (`battle_ranged_reach_m` stays 400; with
-real 749–932 m bodies that is 101–400 m of open gap), the forward cone, every
+real 749–932 m bodies that is 101–400 m of open gap), the forward cone, for flat fire every
 positive friendly row of both fields as a measured blocker with only the shooter
-row excluded, and an open terrain segment. The original designated-target, local
+row excluded (bows arc over them), and an open terrain segment. The original designated-target, local
 sight, pursuit-region, withdrawal and party rules apply per pair, with both
 fields' terms. Firing and melee are disjoint unions of row identities. The
 candidate merge uses positive firing in place of the old dependency; ordinary

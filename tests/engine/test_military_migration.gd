@@ -417,7 +417,7 @@ func test_main_handcomputed_large_split_preserves_capacity_and_nobles() -> void:
 		for cohort_id: String in s.military_rosters[id].cohort_ids:
 			var cohort: Dictionary = s.military_cohorts[cohort_id]
 			if cohort.get("person_id", "") != "": nobles += int(cohort.fit)
-		assert_eq(nobles, 1 if id == "saved" else 0, id)
+		assert_eq(nobles, 1, id + " has its one named officer, among its 634")
 	assert_eq(elements, [317, 317, 317, 317])
 	assert_eq(people, [634, 634, 634, 634])
 
@@ -521,7 +521,7 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 	for part: Dictionary in s.army_roster.saved.source_parts:
 		assert_false(part.has("origin_basis"), "recorded source provenance stays recorded")
 
-func test_main_new_campaign_retains_unique_source_commanders_without_inventing_child_officers() -> void:
+func test_main_new_campaign_gives_every_unit_a_unique_commander_among_its_own_people() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 71)
 	assert_eq(state.military_migration.get("organization_version", 0), 1)
@@ -533,11 +533,6 @@ func test_main_new_campaign_retains_unique_source_commanders_without_inventing_c
 		checked += 1
 		var roster: Dictionary = state.military_rosters.get(code, {})
 		var commander := String(roster.get("commander_id", ""))
-		if row.get("organization_parent", code) != code:
-			assert_eq(commander, "", code + " keeps its deliberate vacancy")
-			for id: String in roster.get("cohort_ids", []):
-				assert_eq(String(state.military_cohorts[id].get("person_id", "")), "", "no fabricated named personnel")
-			continue
 		assert_ne(commander, "", code)
 		assert_false(named.has(commander), code)
 		named[commander] = true

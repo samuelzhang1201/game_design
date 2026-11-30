@@ -16,6 +16,17 @@ static func share(repo: DataRepository, state: GameState, code: String) -> int:
 	return ranged * 1000 / total if total > 0 else 0
 
 
+## Whether a unit's shots fly flat, so its friends block them: any machinery crew (the cannon)
+## does; bows and crossbows (`ranged`) loose arcing volleys over their own lines (owner 2026-11-29).
+## ponytail: by arm type; a trebuchet arm (machinery that arcs) needs a per-arm flag when it lands.
+static func flat(repo: DataRepository, state: GameState, code: String) -> bool:
+	var row := ArmySystem.regiment(repo, code, state)
+	for arm: String in repo.world_table("military", "unit_types"):
+		if repo.world_table("military", "unit_types")[arm]["type"] == "machinery" and int(row.get(arm, 0)) > 0:
+			return true
+	return false
+
+
 static func point(row: Dictionary) -> Vector2i:
 	return Vector2i(int(row["x_m"]), int(row["y_m"]))
 
@@ -90,12 +101,12 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 	var sight := int(repo.bal("ai_sight_km" if ArmySystem.is_foe(state, code) else "player_sight_km") * 1000)
 	var axis := Vector2i((WarFront.facing_vector(int(battle.get("group_facing", {}).get(code, 0))) * 1000).round())
 	var friends: Array = []
-	for member: String in battle[side]:
+	for member: String in (battle[side] if flat(repo, state, code) else []):
 		for row: Dictionary in battle.get("groups", {}).get(member, []):
 			if int(row["count"]) > 0:
 				friends.append({"x_m": row.x_m, "y_m": row.y_m,
 					"radius_m": BattleGroups.piece(repo, state, member).get("radius_m", -1)})
-	if not opposing_battle.is_empty():
+	if not opposing_battle.is_empty() and flat(repo, state, code):
 		for member: String in opponents[friendly]:
 			for row: Dictionary in opponents.get("groups", {}).get(member, []):
 				if int(row["count"]) > 0:
@@ -296,7 +307,7 @@ static func counts_candidate(repo: DataRepository, source: GameState, battle_id:
 	var radius := int(BattleGroups.piece(repo, state, unit).get("radius_m", -1))
 	if radius <= 0: return _fire_failure(own_id, unit, "Fire requires the shooter's measured radius")
 	var friends: Array = []
-	var fields: Array = [[battle, side]] if other_id == own_id else [[battle, side], [opponents, friendly]]
+	var fields: Array = [] if not flat(repo, state, unit) else [[battle, side]] if other_id == own_id else [[battle, side], [opponents, friendly]]
 	for pair: Array in fields:
 		for member: String in pair[0][pair[1]]:
 			for row: Dictionary in pair[0].groups.get(member, []):

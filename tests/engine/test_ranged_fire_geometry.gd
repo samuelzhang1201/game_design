@@ -108,6 +108,8 @@ func test_friendly_disc_tangent_blocks_but_outside_or_behind_does_not() -> void:
 
 func test_own_front_rank_obstructs_rear_without_reserve_output() -> void:
 	var f := _fixture(300, 200, "double_rank")
+	assert_eq(_shots(f).firing, 200, "arrows arc over their own front rank")
+	_guns(f)
 	assert_eq(_shots(f), {"firing": 100, "melee": 0, "fit": 200})
 	assert_eq(BattleRanged.active_permille(_shots(f)), 500)
 	var strength := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
@@ -116,6 +118,11 @@ func test_own_front_rank_obstructs_rear_without_reserve_output() -> void:
 		if row.source == "contact:ranged": factor = row
 	assert_eq(factor.get("permille"), 500)
 	assert_string_contains(factor.get("reason", ""), "100 firing")
+
+## The shooter as a cannon crew: flat fire that friends block (arrows arc over them).
+func _guns(f: Dictionary) -> void:
+	f.state.army_roster[f.a].archers = "0"
+	f.state.army_roster[f.a].artillery = "1"
 
 func _block(f: Dictionary) -> void:
 	f.battle.att.append(f.friend)
@@ -136,13 +143,16 @@ func test_friendly_unit_blocks_actual_power_and_casualties() -> void:
 	var blocked := _fixture(300, 50)
 	_fixed_losses(blocked)
 	_block(blocked)
-	assert_eq(_shots(blocked).firing, 0)
+	assert_eq(_shots(blocked).firing, 50, "arrows arc over the friend")
+	_guns(blocked)
+	assert_eq(_shots(blocked).firing, 0, "a cannon's flat shot is blocked")
 	assert_eq(_power(blocked), 0)
 	assert_eq(BattleSystem.step_battle(blocked.repo, blocked.state, 9463).status, "complete")
 	assert_eq(Personnel.count(blocked.state, blocked.enemy, "dead"), 0)
 
 func test_partial_fire_reduces_actual_losses_once() -> void:
 	var f := _fixture(300, 200, "double_rank")
+	_guns(f)
 	_fixed_losses(f)
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "complete")
 	# 100 tier * 800 ranged * 500 firing / 1000^2 = 40; 200 people -> 8 dead.
@@ -287,6 +297,7 @@ func test_close_contact_uses_defensive_strength_and_actual_melee_losses() -> voi
 
 func test_blocked_fire_cannot_rout_an_enemy_through_morale_damage() -> void:
 	var f := _fixture(300, 50)
+	_guns(f)
 	_fixed_losses(f)
 	_block(f)
 	for tier: Dictionary in f.repo.battle_outcomes:
@@ -339,8 +350,9 @@ func test_mixed_equipment_scales_only_its_ranged_personnel_share() -> void:
 	f.state.army_roster[f.a].archers = "100"
 	f.state.army_roster[f.a].infantry = "100"
 	assert_eq(BattleRanged.share(f.repo, f.state, f.a), 500)
-	# Half of the ranged half fires:500 *500 /1000 =250. Remote melee contributes zero.
-	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 250)
+	# Both ranks' arrows arc over the front: the whole ranged half fires, 500 * 1000 / 1000 = 500.
+	# Remote melee contributes zero.
+	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 500)
 	f.battle.group_facing[f.a] = 180
 	assert_eq(_shots(f).firing, 0)
 	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 0)
@@ -406,3 +418,31 @@ func test_return_fire_casualties_hand_computed() -> void:
 	# Both: 100 tier * 800 ranged context * 1000 firing / 1000^2 = 80 permille of 50 = 4 dead.
 	assert_eq(Personnel.count(f.state, f.enemy, "dead"), 4)
 	assert_eq(Personnel.count(f.state, f.a, "dead"), 4, "the holder's return fire hurts the attacker")
+
+func test_standoff_keeps_the_staggered_nearest_row_pair_in_reach() -> void:
+	var f := _fixture()
+	f.battle.group_facing[f.a] = 0
+	f.battle.groups[f.a] = [{"slot": 0, "role": "front", "count": 100, "x_m": 1000, "y_m": 1000}]
+	var at := Vector2i(1000, 1000)
+	# reach 400 + radii 10 + 10 = 420; the old half-difference is (400 - 100) / 2 - sqrt2 = 148.586.
+	for row: Array in [[0, 148.586], [400, 6.648], [420, 0.0]]:
+		f.battle.groups[f.enemy] = [{"slot": 0, "role": "front", "count": 100, "x_m": 1120, "y_m": 1000 + int(row[0])}]
+		# Lateral 400: sqrt(420^2 - 400^2) = 128.062, minus forward 120 and sqrt2 = 6.648.
+		assert_almost_eq(BattleGroups.standoff_back(f.repo, f.state, f.battle, f.a, at, at), float(row[1]), 0.001,
+			"lateral stagger %d" % row[0])
+
+func test_staged_lines_with_staggered_rows_still_fire_after_deployment() -> void:
+	var f := _fixture(300, 50)
+	f.repo.unit_footprints = SuiteData.repo().unit_footprints.duplicate(true)
+	f.battle.group_facing[f.a] = 0
+	# Real bodies (archers 932, infantry 927): 2 front rows against 3, staggered by 977 m as staged.
+	f.battle.groups[f.a] = [{"slot": 0, "role": "front", "count": 25, "x_m": 1000, "y_m": 1977},
+		{"slot": 1, "role": "front", "count": 25, "x_m": 1000, "y_m": 23}]
+	f.battle.groups[f.enemy] = [{"slot": 0, "role": "front", "count": 25, "x_m": 2964, "y_m": 1000},
+		{"slot": 1, "role": "front", "count": 25, "x_m": 2964, "y_m": 2954}]
+	# reach 400 + 932 + 927 = 2259; sqrt(2259^2 - 977^2) = 2036.800, minus forward 1964 and sqrt2 = 71.385, not 148.6.
+	var back := BattleGroups.standoff_back(f.repo, f.state, f.battle, f.a, Vector2i(1000, 1000), Vector2i(1000, 1000))
+	assert_almost_eq(back, 71.385, 0.001)
+	# Moved back 71 m the diagonal surface gap is sqrt(2035^2 + 977^2) - 1859 = 398.4 <= 400; 149 m would be 470.
+	assert_true(BattleRanged.clear_shot(f.repo, Vector2i(929, 1977), Vector2i(2964, 1000), Vector2i(1000, 0), [], 932, 927))
+	assert_false(BattleRanged.clear_shot(f.repo, Vector2i(851, 1977), Vector2i(2964, 1000), Vector2i(1000, 0), [], 932, 927))

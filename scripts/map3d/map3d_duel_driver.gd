@@ -6,8 +6,7 @@ extends RefCounted
 ## drives both figures, so the strike and the reply meet; the duel's own clock
 ## stops with the game's and runs in real seconds at any speed. Each figure of a
 ## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
-## Map3DBattleGroups walks it to) — the saved point never moves. Every
-## step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
+## Map3DBattleGroups walks it to) — the saved point never moves. Every step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
 ## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop, the struck one is
 ## knocked back (`knock_offset`, Map3DImpact), a pooled burst shows (Map3DImpactBursts)
 ## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
@@ -68,7 +67,7 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 	for code: String in run(gather(ctx, pieces), delta, ctx.clock_speed() > 0, tune):
 		if pieces.has(code):
 			place.call(code, pieces[code])
-	sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
+	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
 	volleys.step(ctx, pieces, delta)
 
 
@@ -408,24 +407,23 @@ static func _aim(figs: Array, tune: Dictionary) -> bool:
 static func _begin(p: Dictionary, key: String, tune: Dictionary) -> void:
 	var figs: Array = p["figs"]
 	var kinds := Map3DClipChain.of_column(figs[0 if Map3DDuel.strikes(figs[0]["art"]) else 1]["art"], "duel")
-	var reply_n := maxi((kinds.get("BLOCK", []) as Array).size(), (kinds["HIT"] as Array).size())
-	var turn := Map3DDuel.turn(key, int(p["n"]), (kinds["STRIKE"] as Array).size(), reply_n,
+	var turn := Map3DDuel.turn(key, int(p["n"]), (kinds["STRIKE"] as Array).size(), Map3DDuel.reply_count(figs),
 		float(tune["steal"]), float(tune["double"]), float(tune["hit"]))
 	var c := Map3DDuel.cast(figs, turn)
 	var s: Dictionary = c["s"]
 	var d: Dictionary = c["d"]
 	var kind := String(c["kind"])
 	var strikes: Array = Map3DClipChain.of_column(s["art"], "duel")["STRIKE"]
-	var replies: Array = Map3DClipChain.of_column(d["art"], "duel")[kind]
+	var replies: Array = Map3DClipChain.of_column(d["art"], "duel").get(kind, [])
 	var strike := String(strikes[int(turn["strike"]) % strikes.size()])
-	var reply := String(replies[int(turn["reply_variant"]) % replies.size()])
+	var reply := "" if replies.is_empty() else String(replies[int(turn["reply_variant"]) % replies.size()])
 	var timing := Map3DDuel.timing(_length(s["anim"], strike), float(Map3DDuel.contact_of(s["art"])[strike]),
-		_length(d["anim"], reply), float(Map3DDuel.contact_of(d["art"])[reply]))
+		0.0 if reply == "" else _length(d["anim"], reply), 0.0 if reply == "" else float(Map3DDuel.contact_of(d["art"])[reply]))
 	var rest := lerpf(float(tune["rest_min"]), float(tune["rest_max"]), float(turn["rest_u"]))
 	p["turn"] = {"s": s["anim"], "d": d["anim"], "strike": strike, "reply": reply, "strike_at": timing["strike_at"],
 		"reply_at": timing["reply_at"], "contact_at": timing["contact_at"], "kind": kind,
 		"sf": s, "df": d, "end": timing["end"], "total": maxf(float(timing["end"]) + rest, 0.05),
-		"struck": false, "replied": false, "contacted": false, "guarded": false}
+		"struck": false, "replied": reply == "", "contacted": false, "guarded": false}  # no reply clip: it holds its guard
 
 
 ## One frame of a pair's turn; the code of a piece whose figure the knock-back
@@ -450,6 +448,7 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 	while true:
 		var tt: Dictionary = p["turn"]
 		var t := float(p["t"])
+		Map3DDuelMelee.swing(tt, t, tune, sound.swings)
 		if not tt["contacted"] and t >= float(tt["contact_at"]):
 			tt["contacted"] = true  # the blow meets: the hit-stop holds from here, the overshoot spent on it
 			var over := t - float(tt["contact_at"])

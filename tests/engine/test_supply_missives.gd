@@ -76,7 +76,13 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	var engine := TickEngine.new(repo)
 	var code := _land()
 	# out in the field, so no town tops it up before the warnings are read
-	var at := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)) + Vector2(40.0, 0.0)
+	# (on dry land: a land column never marches onto the sea, MapEconomy.is_dry)
+	var home := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code))
+	var at := home + Vector2(40.0, 0.0)
+	for d: Vector2 in [Vector2(-40.0, 0.0), Vector2(0.0, 40.0), Vector2(0.0, -40.0)]:
+		if MapEconomy.is_dry(repo, at):
+			break
+		at = home + d
 	ArmySystem.set_march(repo, s, code, at)   # it leaves its camp
 	var mm := ArmySystem.pack_to_metres(repo, at)
 	s.regiments[code]["x_m"] = mm.x

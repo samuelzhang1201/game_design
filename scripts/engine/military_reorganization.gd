@@ -3,6 +3,8 @@ extends RefCounted
 ## Saved living-cap migration is planned on one private, wholly disposable candidate.
 const Roster := preload("res://scripts/engine/military_roster.gd")
 const REASON := "Saved military units partitioned by assigned living personnel"
+const APPOINTED := "Appointed to the unit split off by the living-personnel cap"
+const Commanders := preload("res://scripts/engine/military_commanders.gd")
 const COUNTS := ["fit", "wounded", "captured_current", "dead", "released"]
 
 static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
@@ -251,6 +253,8 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 	if error != "": return error
 	for i: int in children.size():
 		state.army_roster[children[i]] = units[i]
+	error = _appoint(repo, state, children, cohort_mapping)
+	if error != "": return error
 	for field: String in ["regiments", "foes", "supply_lines"]:
 		var table: Dictionary = state.get(field)
 		if not table.has(code): continue
@@ -380,6 +384,51 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			state.military_rosters[children[i]].cohort_ids.append(fragment_id)
 			fragment_ids.append(fragment_id)
 		mapping[id] = fragment_ids
+	return ""
+
+## Each split-off leaf takes a free officer of its realm qualified for its arm (owner 2026-11-30;
+## `MilitaryCommanders.pick`). He is one of the leaf's own fit people named — a noble's place
+## before a commoner's, by cohort ID — so no head is added. No free officer, or no fit person,
+## leaves the leaf vacant.
+static func _appoint(repo: DataRepository, state: GameState, children: Array, mapping: Dictionary) -> String:
+	var taken := Commanders.serving(state)
+	for i: int in range(1, children.size()):
+		var child: String = children[i]
+		var unit: Dictionary = state.army_roster[child]
+		var roster: Dictionary = state.military_rosters[child]
+		var ids: Array = roster.cohort_ids.duplicate()
+		ids.sort()
+		var donor := ""
+		for identity: String in ["noble", "commoner"]:
+			for id: String in ids:
+				var cohort: Dictionary = state.military_cohorts[id]
+				if donor == "" and not cohort.has("person_id") and cohort.identity == identity \
+						and cohort.stage == "active" and int(cohort.fit) > 0:
+					donor = id
+		if donor == "": continue
+		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), taken)
+		if person == "": continue
+		var named_id := "living:v2:commander:" + child
+		if state.military_cohorts.has(named_id): return "Living cohort ID already exists: " + named_id
+		var source: Dictionary = state.military_cohorts[donor]
+		var named := source.duplicate(true)
+		for count: String in COUNTS: named[count] = 0
+		named.merge({"id": named_id, "identity": "noble", "person_id": person, "initial": 1, "fit": 1,
+			"family_name": (state.characters[person] as Character).family_name}, true)
+		source.fit = int(source.fit) - 1
+		source.initial = int(source.initial) - 1
+		state.military_cohorts[named_id] = named
+		roster.cohort_ids.append(named_id)
+		if int(source.initial) == 0:
+			# his was the fragment's only place: the named cohort stands for it
+			state.military_cohorts.erase(donor)
+			roster.cohort_ids.erase(donor)
+			for fragments: Array in mapping.values():
+				if donor in fragments: fragments[fragments.find(donor)] = named_id
+		taken[person] = true
+		var appointed := Commanders.assign(repo, state, child, person, APPOINTED)
+		if appointed.has("error"): return "%s: %s" % [child, appointed.error]
+		roster.erase("vacancy_reason")
 	return ""
 
 static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index: int) -> void:

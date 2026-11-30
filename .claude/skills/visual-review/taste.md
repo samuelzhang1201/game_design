@@ -83,6 +83,9 @@ existing one.
   clones.** A foot that glides reads as floating, at every clock speed; men
   in one file step out of time with each other — the variety comes from the
   men themselves (height, stride, phase), never from feet that slip.
+- **A melee is a crowd of separate bodies.** Every arm closes and fights, but no
+  figure passes through another: a fight short of room spreads wider along its
+  front, looser rather than packed (owner 2026-11-29).
 - **Sharp up close, clean from far, at any window size.**
 
 ## Light and atmosphere
