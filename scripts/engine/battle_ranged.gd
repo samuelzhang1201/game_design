@@ -126,10 +126,13 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 		for foe: String in opponents[other]:
 			if target != "" and target != foe:
 				continue
-			var self_defence: bool = in_melee and BattleSystem.unit_action(repo, state, opponents, foe)["kind"] == "attack"
-			if active_round and action["kind"] != "attack" and not self_defence:
+			var foe_attacks: bool = BattleSystem.unit_action(repo, state, opponents, foe)["kind"] == "attack"
+			var self_defence: bool = in_melee and foe_attacks
+			# Return fire: a holder shoots back at a same-field foe that attacks (owner 2026-11-29).
+			var returning: bool = not in_melee and foe_attacks and action["kind"] != "attack" and opposing_battle.is_empty()
+			if active_round and action["kind"] != "attack" and not self_defence and not returning:
 				continue # A remote attack cannot authorize this holding pair to hurt each other.
-			if not self_defence and (not inside or (designated != "" and designated != foe)):
+			if not self_defence and not returning and (not inside or (designated != "" and designated != foe)):
 				continue
 			if not BattleSystem._can_fight(repo, state, foe) or bool(BattleSystem._stored(state, foe).get("captured", false)):
 				continue
@@ -163,7 +166,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 					if row["role"] == "front" and BattleGroups.in_reach(repo, state, code, row, foe, enemy, close):
 						out["melee"] += int(row["count"])
 						engaged = true
-				elif action["kind"] == "attack" and share(repo, state, code) > 0 and clear_shot(repo, from, to, axis, [],
+				elif (action["kind"] == "attack" or returning) and share(repo, state, code) > 0 and clear_shot(repo, from, to, axis, [],
 						int(BattleGroups.piece(repo, state, code).get("radius_m", -1)),
 						int(BattleGroups.piece(repo, state, foe).get("radius_m", -1)), blockers):
 					out["firing"] += int(row["count"])
@@ -287,8 +290,13 @@ static func counts_candidate(repo: DataRepository, source: GameState, battle_id:
 		for count: int in rows.values(): result.melee += count
 		result.reason = "Close defence at physical contact: %d of %d; fire suppressed" % [result.melee, fit]
 		return result
-	if action.kind != "attack" or share(repo, state, unit) <= 0:
-		result.reason = "Only an attacking ranged-equipped unit fires (%s)" % action.kind
+	# Return fire: a holder shoots back only at an attacking foe of its own field (owner 2026-11-29).
+	var returning: bool = action.kind != "attack"
+	if returning and other_id == own_id and action.kind != "retreat":
+		foes = foes.filter(func(foe: String) -> bool:
+			return BattleSystem.unit_action(repo, state, opponents, foe).kind == "attack")
+	if share(repo, state, unit) <= 0 or (returning and (other_id != own_id or action.kind == "retreat" or foes.is_empty())):
+		result.reason = "Only a ranged-equipped unit that attacks, or holds against an attacking foe of its field, fires (%s)" % action.kind
 		return result
 	if battle.get("reserves", {}).has(unit) and String(action.get("task_id", "")) == "":
 		result.reason = "An uncommitted reserve does not fire"
@@ -308,7 +316,7 @@ static func counts_candidate(repo: DataRepository, source: GameState, battle_id:
 					if blocker_radius <= 0: return _fire_failure(own_id, unit, "Fire requires every blocker's measured radius")
 					friends.append({"unit": member, "slot": int(row.slot), "x_m": row.x_m, "y_m": row.y_m, "radius_m": blocker_radius})
 	var reasons: Array[String] = []
-	var region := String(action.get("pursuit_region", ""))
+	var region := "" if returning else String(action.get("pursuit_region", ""))
 	var pairs: Array = []
 	var firing := 0
 	for row: Dictionary in battle.groups[unit]:
@@ -320,7 +328,7 @@ static func counts_candidate(repo: DataRepository, source: GameState, battle_id:
 			continue
 		var fired := false
 		for foe: String in foes:
-			var why := _fire_barred(repo, state, battle, opponents, side, other, unit, foe, designated, sight, String(action.get("pursuit_target", "")))
+			var why := _fire_barred(repo, state, battle, opponents, side, other, unit, foe, "" if returning else designated, sight, String(action.get("pursuit_target", "")))
 			if not why.is_empty():
 				if not why in reasons: reasons.append(why)
 				continue
