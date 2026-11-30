@@ -445,10 +445,11 @@ The owner, 2026-11-29, to "dye the commander's horse trapper in the realm colour
   less closed (the critic: studs and seams left as red specks on a blue trapper; the cavalry's mask has the
   same holes and is not changed here). It covers the cloth the cavalry's mask covers there (mean coverage
   0.126 against 0.126).
-- **Its anchor is the cavalry overlay's `tunic_luminance` (0.034), not the trapper's own median (0.041)**:
-  the horse's region of the two atlases is the same texel for texel, so on the same anchor the commander's
-  trapper is exactly the colour of the cavalry trappers beside him. Bracketed against 0.041, which draws it
-  a shade darker than theirs.
+- **Its anchor is the cavalry overlay's `tunic_luminance`**, whatever that is: the horse's region of the two
+  atlases is the same texel for texel, so on one anchor the commander's trapper is exactly the colour of the
+  cavalry trappers beside him. In that step the cavalry's was 0.034 (its whole mask's mean) and the
+  trapper's own median, 0.041, was bracketed and not taken, because it drew his trapper a shade darker than
+  theirs; both moved to 0.041 together the next day ("The trappers' anchor", below).
 - **Review** (real windows; sheets 20-28 and `critic_trapper_2026-11-29.md` in the session notes folder,
   `commander-tint-review/`): the mask over the horse's atlas region beside the cavalry's; four realms abreast
   from his right, his left and behind, before and after; the anchor bracket; close shots; the staged field
@@ -496,3 +497,43 @@ no free qualified officer, stays vacant. The figure needed no change: it draws w
 **Not in this step.** A vacancy that remains (or a commander lost later) is still filled only by a paid
 reinforcement and is still not shown on the unit's card; a saved game already split before this rule keeps
 its vacant leaves.
+
+## The trappers' anchor (2026-11-30)
+
+The owner, 2026-11-30, on the open item "the trapper sits a shade lighter than his coat, salmon on the
+raiders; darkening it means changing the cavalry's too":
+
+> 全部修理
+
+- **Both anchors are the trapper cloth's median, 0.041**: `unit_realm_tint_cavalry.tres` and
+  `unit_realm_tint_commander_trapper.tres`, set through the editor and held equal by a test. The cavalry's
+  0.034 was the mean of its WHOLE mask — two fifths of it the rider's own darker cloth (mean 0.025) — so the
+  trapper, three fifths of the mask and the largest dyed cloth on the figure (median 0.041), drew
+  0.041 / 0.034 = 1.2 times the realm's colour. `tools/units3d/cloth_mask.py` now prints the cavalry's
+  anchor from its horse's atlas region (the recipe's `anchor` box), and `tunic_mask.py -- ROOT horse`
+  prints the same number for the commander's.
+- **Measured** on the four-realm sheet (median sRGB of each cloth, value in brackets): crown at 0.034 —
+  tunic 54,91,94 (0.37), coat 62,100,106 (0.42), commander's trapper 80,122,129 (0.51), cavalry trapper
+  76,117,124 (0.49); at 0.041 the two trappers are 71,112,117 (0.46) and 68,106,112 (0.44). Raiders at
+  0.034 — tunic 134,64,39 (0.53), coat 136,66,43 (0.53), commander's trapper 146,76,43 (0.57); at 0.041
+  140,71,39 (0.55). Bracketed against 0.048, where the raiders' trapper equals the coat (0.53) but the
+  cavalryman's own cloth and the trapper's shaded folds go dull; 0.041 kept as the cloth's own median, the
+  rule every other overlay follows.
+- **The rider's own cloth** on the cavalry model moved with the anchor: its median texel (0.0215) drew
+  0.63 of the realm's colour and draws 0.52 of it, a shade deeper than his trapper. One overlay cannot anchor both; the trapper is the
+  larger cloth and the one that reads at the play camera.
+- **The cavalry's mask had the commander's specks** (studs and seams left red on a dyed trapper): its recipe
+  takes the same two-texel closing (`close`). A re-run of the existing bake; the royal piece's mask is
+  byte-identical. The archers' stale recipe (an atlas that no longer exists; their mask comes from their
+  exporter) is removed from the tool.
+- **Review** (real windows; sheets 30-34 and `critic_anchor_2026-11-30.md` in the session notes folder,
+  `commander-tint-review/`): the three anchors on four realms abreast (foot soldier, commander, horseman of
+  each), the two realms' horsemen and commanders close, the crown's commander and the crown's cavalry on
+  the map (`--battle-arm archers` / `--battle-arm horse`, each anchor by `--set`), the mask's closing before
+  and after. One independent critic pass, nothing changed after it: 0.041 lands the trapper on the
+  commander's coat in all four realms (within 0.006 of display luma), the raiders' salmon is gone, 0.048
+  overshoots to brick-brown and reads black under trees, and the closing bled onto no plate, strap or gilt.
+  Left as they are: the commander's coat is itself a little lighter than the foot tunic (0.02 to 0.04), so
+  the trapper matches the coat, not the tunic; the cavalryman's own cloth is darker than his trapper from
+  behind; the larger rust studs and the piping at the plates' edges stay red; the map sheet of the crown's
+  commander was shot in three runs under different light and ranks nothing by itself.

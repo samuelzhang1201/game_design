@@ -21,8 +21,9 @@ GARMENTS (comma-separated, default TINT) picks what takes the colour, for a revi
   ALONE (`-- ROOT horse`) it is the second installed mask, commander_trapper_mask.png (owner 2026-11-29: 染马衣),
   worn by its own overlay (unit_realm_tint_commander_trapper.tres, the first overlay's next pass): the trapper
   is far lighter than the coat (median 0.041 against 0.012), so under the coat's anchor it draws pale and flat.
-  That overlay's `tunic_luminance` is NOT the number printed here but the cavalry overlay's own (0.034): the
-  horse is the cavalry's horse texel for texel, and on the same anchor its trapper is the same dye.
+  That overlay's `tunic_luminance` is the number printed here AND the cavalry overlay's own (cloth_mask.py
+  prints the same median for the cavalry's horse region): the horse is the cavalry's horse texel for texel,
+  and on one anchor its trapper is the cavalry trappers' dye. Change the two together or neither.
 SOFT_PX (default SOFT_PX) is the radius the mask's edge is softened outward by; OUT.png writes the mask there
 instead of the game folder (a bracket's candidates).
 """

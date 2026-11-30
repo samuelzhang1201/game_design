@@ -13,6 +13,6 @@ shader_parameter/albedo_atlas = ExtResource("2_ervit")
 shader_parameter/mr_atlas = ExtResource("3_t5uvb")
 shader_parameter/normal_atlas = ExtResource("4_45urv")
 shader_parameter/tunic_mask = ExtResource("5_k2jlg")
-shader_parameter/tunic_luminance = 0.034
+shader_parameter/tunic_luminance = 0.041
 shader_parameter/shade_max = 2.0
 shader_parameter/cloth_roughness = 0.85

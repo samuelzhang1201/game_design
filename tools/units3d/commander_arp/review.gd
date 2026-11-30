@@ -10,14 +10,16 @@ extends SceneTree
 ## Writes DIR/<CLIP>.png, banner_front.png, banner_back.png, banner_shade.png. --backlight brackets the cloth's
 ## backlight (light through the sheet, 0 off .. 1) for the shots only; the kept value is the scene's.
 ##
-##   … review.gd -- --out DIR --tint [--mask PNG] [--lum F] [--trapper PNG,F]
+##   … review.gd -- --out DIR --tint [--mask PNG] [--lum F] [--trapper PNG,F] [--cavalry-lum F]
 ##
 ## shoots the REALM TINT instead (Map3DCommanderFigure.set_tint): the commander in four realms' colours, each
 ## beside a foot soldier and a horseman of that realm dressed by Map3DUnitDress (the dye must read as the
 ## same), from his right, his left and behind (DIR/tint_right.png, tint_left.png, tint_behind.png), and two
 ## of them close from both quarters (tint_close_front.png, tint_close_back.png) for bleed and slivers.
 ## --mask draws another tunic mask and --lum another `tunic_luminance` for the shots only (a bracket's candidates);
-## --trapper draws another mask and `tunic_luminance` on the trapper's pass (the overlay's next pass).
+## --trapper draws another mask and `tunic_luminance` on the trapper's pass (the overlay's next pass), and
+## --cavalry-lum another `tunic_luminance` on the cavalry's own overlay (the two are kept equal: one horse).
+## The horsemen of the same two realms are shot close too (tint_close_cavalry_front.png, …_back.png).
 
 const CLIPS: Array[String] = ["MARCH", "MARCH_WALK", "STANDBY", "COMMAND"]
 const PHASES: Array[float] = [0.0, 0.25, 0.5, 0.75]
@@ -40,6 +42,9 @@ func _run() -> void:
 		var overlay := GameArt.table(GameArt.UNIT_REALM_TINT).of(Map3DCommanderFigure.TINT) as ShaderMaterial
 		if args.has("--lum"):
 			overlay.set_shader_parameter("tunic_luminance", float(args[args.find("--lum") + 1]))
+		if args.has("--cavalry-lum"):
+			(GameArt.table(GameArt.UNIT_REALM_TINT).of("cavalry") as ShaderMaterial).set_shader_parameter(
+				"tunic_luminance", float(args[args.find("--cavalry-lum") + 1]))
 		if args.has("--trapper"):
 			var pair: PackedStringArray = args[args.find("--trapper") + 1].split(",")
 			var horse := overlay.next_pass as ShaderMaterial
@@ -146,6 +151,14 @@ func _tint(world: Node3D, cam: Camera3D, out: String, mask: String) -> void:
 		cam.position = Vector3(0.0, 3.4, 15.0)
 		cam.look_at(Vector3(0.0, 2.25, 0.0))
 		await _shoot("%s/tint_close_%s.png" % [out, shot[0]])
+	for group in groups:  # the same two realms' horsemen, where the commanders stood
+		group.get_child(0).visible = false
+		group.get_child(2).visible = true
+		group.get_child(2).position = Vector3.ZERO
+	for shot: Array in [["front", 140.0], ["back", -35.0]]:
+		for group in groups:
+			group.get_child(2).rotation.y = deg_to_rad(float(shot[1]))
+		await _shoot("%s/tint_close_cavalry_%s.png" % [out, shot[0]])
 
 
 func _texture(png: String) -> Texture2D:

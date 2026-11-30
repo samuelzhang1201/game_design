@@ -72,7 +72,8 @@ func test_the_overlay_is_the_shared_tint_shader_on_his_own_atlas_and_mask() -> v
 
 ## Owner 2026-11-29: 染马衣. The trapper is a second pass of the same shader with its own mask, chained in
 ## the editor as the coat overlay's next pass, at the CAVALRY overlay's anchor: the horse is the cavalry's
-## horse, so on that anchor its trapper is the dye of the cavalry trappers beside him.
+## horse, so on that anchor its trapper is the dye of the cavalry trappers beside him. Owner 2026-11-30
+## (全部修理): that anchor is the trapper cloth's median, for both, so a realm's trappers are its coats' dye.
 func test_the_trapper_is_a_second_pass_at_the_cavalrys_anchor() -> void:
 	var coat := _overlay()
 	var trapper := coat.next_pass as ShaderMaterial
@@ -85,6 +86,11 @@ func test_the_trapper_is_a_second_pass_at_the_cavalrys_anchor() -> void:
 	var cavalry := GameArt.table(GameArt.UNIT_REALM_TINT).of("cavalry") as ShaderMaterial
 	assert_eq(float(trapper.get_shader_parameter("tunic_luminance")), float(cavalry.get_shader_parameter("tunic_luminance")),
 		"the cavalry's anchor: the same horse's cloth draws the same colour")
+	# the trapper cloth's median linear luminance in the atlas (cloth_mask.py prints it for the cavalry's
+	# horse region, tunic_mask.py -- ROOT horse for the commander's): a mid-trapper texel is the realm's
+	# colour, as a mid-coat and a mid-tunic texel are. On the whole cavalry mask's mean, 0.034, the trapper
+	# drew 0.041 / 0.034 = 1.2 times the realm's colour: lighter than the coats, salmon on a red realm.
+	assert_almost_eq(float(cavalry.get_shader_parameter("tunic_luminance")), 0.041, 0.0005)
 	assert_gt(float(trapper.get_shader_parameter("tunic_luminance")), 2.0 * float(coat.get_shader_parameter("tunic_luminance")),
 		"far lighter cloth than the coat: under the coat's anchor it drew pale and flat")
 	assert_gt(trapper.render_priority, 0)
