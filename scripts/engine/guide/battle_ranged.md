@@ -70,9 +70,12 @@ context until production refreshes their groups; normal contact creation and
 daily preparation always supply the geometry.
 
 Daily deployment offsets an actively attacking ranged-dominant unit behind its
-ordinary line by half the positive difference between ranged reach and line gap.
-The offset reserves the combined half-diagonal error of the two whole-metre
-roundings, so opposing diagonal lines stay within reach too. Movement
+ordinary line (`BattleGroups.standoff_back`) by half the positive difference between
+ranged reach and line gap, cut so the best-placed pair of its front rows and the
+foes' rows stays within reach once moved: two lines whose rows stagger laterally
+(two front rows against three) are measured on the diagonal, not straight ahead.
+No reachable pair means no offset. The offset reserves the combined half-diagonal
+error of the two whole-metre roundings, so opposing diagonal lines stay within reach too. Movement
 still uses the ordinary daily budget and passability check. Received pursuit and
 actual close defence retain their existing deployment path.
 
