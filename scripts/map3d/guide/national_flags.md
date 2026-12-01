@@ -83,8 +83,10 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   file by `map3d_commander_rear_gap` of his own lengths and half his width (`side_m`), and
   `map3d_commander_rear_back` of his lengths behind the rear rank's line (`left_rear_of`) — facing the enemy with his unit, on `COMMAND` at its own speed. A figure
   counts where it is DRAWN, except one a duel or the mixed fight has claimed (its player's `duel`
-  meta), which counts where it STANDS (`Map3DBattleGroups.stand_xz`): men gone to fight do not move
-  him, a block walking to new saved points does. The figures' steps (`easing`) do not hide him.
+  meta), which counts where it STANDS (`Map3DBattleGroups.stand_xz`) moved by the MEAN step of those
+  men (`fighting_step` of their `duel_offset`): a line gone into the mixed fight or a charge takes him
+  with it (never left behind an emptied line, owner 2026-12-01), while each man's blows, knocks and
+  the scrum's scatter do not move him; a block walking to new saved points does. The figures' steps (`easing`) do not hide him.
 - **He rides between his places** (`Map3DCommanderWay.route`, `ride`: the pure geometry of his rides; view-only, real seconds, so on a stopped clock too):
   a new place further than `map3d_commander_ride_min` of his lengths is ridden to at
   `map3d_commander_ride_pace` times his gait's own pace (a nearer one does not move him), round his
