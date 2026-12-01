@@ -185,3 +185,7 @@ for texel, so on one anchor his trapper is the dye of the cavalry trappers besid
 together or neither. Both are the trapper cloth's median, which each tool prints (in the coat's mask, under
 the coat's anchor, the far lighter trapper drew pale and flat). A realm with no
 palette colour (`MapPalette.FALLBACK`) leaves him in the model's own coat and trapper.
+
+## Figures drawn over houses and woods (`Map3DFigureFront`)
+
+A map figure is never hidden by a roof or a tree crown it stands among (owner 2026-12-01). `Map3DUnitDress.sync` (every unit piece, its commander and battle groups included) and `Map3DLayerCouriers` hand each figure to `Map3DFigureFront.apply`: every surface drawn by a StandardMaterial3D wears a cached copy of `scenes/map3d/materials/figure_front.tres` (the same glTF look in `figure_front.gdshader`, next passes kept), and every figure pass — the tint overlays in `unit_realm_tint.gdshader` too, a hair further — writes its depth pulled toward the camera by the project shader global `figure_pull` metres (`figure_front.gdshaderinc`). Anything closer than that in front of a figure loses; a hill further in front still hides it; figures keep their order. The sun's shadow pass keeps the rasterised depth (writing a plain depth there drops the shadow bias and the figure shades itself). `Map3DFigureFront.source_of` gives the scene's own material behind a copy (the tunic's atlas check reads it). The WAR ROOM and ghosts keep the scene's material.

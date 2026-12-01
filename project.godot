@@ -65,6 +65,13 @@ start_game={
 
 3d/physics_engine="Jolt Physics"
 
+[shader_globals]
+
+figure_pull={
+"type": "float",
+"value": 40.0
+}
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=3
