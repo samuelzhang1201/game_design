@@ -168,11 +168,11 @@ critic pass: nothing blocks the install. Changed after it: the cloth's backlight
 0.6 (0 and 0.3 leave a dark flag black from behind the sun, 0.6 makes a pale one glow; 0.45 kept). Left for
 the source file, each needing Blender work on the owner's approved motions:
 
-- `COMMAND`'s lowest sweep folds the cloth into a hard Z (the six-bone chain shears).
+- `COMMAND`'s lowest sweep folds the cloth into a hard Z (the six-bone chain shears). Fixed: "Motions rework" below.
 - At rest the cloth is a skewed sheet whose ripple is small.
 - The feather is white from his right and dark from his left.
 - The right fist sits beside the staff more than round it; the staff passes close to the horse's ears at
-  the sweep's lowest point; the finial reads cream, not brass.
+  the sweep's lowest point (fixed below: 414 mm clear at the closest); the finial reads cream, not brass.
 
 ## Step 2 as built (2026-11-28)
 
@@ -182,9 +182,9 @@ settled beyond the plan above:
 - **The first rank is the formation's foremost SLOT**, not its half `extent`: a block's ranks stand at
   z 0 and +1 pitch, so `extent.y` overshoots the front by a rank and the first real-window shot stood him
   two horse-lengths clear instead of one.
-- **`MARCH_WALK`'s stride is 1.359 m**, measured off the installed clip (the hind hooves' median planted
+- **`MARCH_WALK`'s stride was 1.359 m**, measured off the installed clip (the hind hooves' median planted
   speed, 1.4067 m/s, times the clip's 0.96667 s); the same measure reads `MARCH` at 2.4238 m against the
-  lock's 2.4224 m.
+  lock's 2.4224 m. The reworked walk measures 1.638 m ("Motions rework" below).
 - **His size key is 1.2382**: the cavalry's 1.075 times his 4.6419 m box (banner tip) over the cavalry's
   4.0300 m.
 - **The stand-off is drawn in this step, with a rule the owner has not ruled on.** At one horse-length
@@ -537,3 +537,25 @@ raiders; darkening it means changing the cavalry's too":
   the trapper matches the coat, not the tunic; the cavalryman's own cloth is darker than his trapper from
   behind; the larger rust studs and the piping at the plates' edges stay red; the map sheet of the crown's
   commander was shot in three runs under different light and ranks nothing by itself.
+
+## Motions rework (2026-12-01)
+
+Owner 2026-11-30 on the three motions left for the source file (指挥动作下马完全不动，旗面在最低点折成硬 Z 形，慢走步子短而抬膝高):
+「全部修理」; after the previews: 衣服的材质错误，太油光; 挥旗帜时大臂太的过高，角度扭曲怪异不自然; approved 「动作可以，导出进游戏」
+(2026-12-01). Source `cmd_rider_clips_v2.blend` (the first file kept); every step and gate is in the source folder's `README.md`.
+Mesh, UVs, base colour and normal atlases, skeleton (124 bones), `MARCH` and `STANDBY` are unchanged; the two tint masks stay valid.
+
+- **`COMMAND`**: the horse stands alive (breath, the weight carried to one hind and back, brace and surge under the sweeps, neck,
+  head, ears and tail answering the banner), every hoof planted, the loop closed on 160 frames. The rider's elbow stays low: the
+  staff is carried back on the shoulder and swept forward, turning in the fist through each sweep, the wrist straight. The cloth is
+  re-simulated with drag across the sheet and bend and turn limits: no fold sharper than 32 degrees between links. Staff to the
+  horse's head and ears: at least 414 mm. Known: at the lowest sweep (frame ~61) the staff's butt touches the holding arm's own
+  forearm by 4 mm, 11 cm behind the fist.
+- **`MARCH_WALK`**: a four-beat lateral walk, 32 frames, lower and longer (hoof lift ~73 mm), the rider's seat following, planted
+  slide ~0.5 mm a frame. `map3d_commander_walk_stride_m` is 1.638 m (hind hooves' median planted speed 1.5359 m/s x the clip's
+  1.06667 s; `MARCH` reads 2.4224 m by the same measure).
+- **Material**: the body's metallic-roughness map is corrected by material (metallic 0 on cloth, leather, skin and feather, roughness
+  in each material's band, steel and gilt as baked); only `commander_commander_atlas_mr.jpg` changes. The method went into the
+  `materials` and `texture-workflow` skills (`.claude/skills/materials/references/pbr-map-correction.md`).
+- **Review** (real windows: `review.gd` each changed clip at eight phases, before and after; the staged battle `--battle-case field
+  --battle-arm archers --battle-foe foot` before and after; sheets in the session notes folder, `commander-motions-review/`).
