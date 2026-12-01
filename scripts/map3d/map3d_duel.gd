@@ -39,26 +39,74 @@ static func scale_of(f: Dictionary) -> float:
 
 ## How far apart, drawn metres, `s` and `d` stand when `s` strikes `d` with
 ## `clip`: its blow's reach (the struck figure's centre on it), at least their
-## two half-widths (no body inside the other); a strike with no measured reach
-## (or a figure with no model height): `close_h` of the taller figure.
-static func spacing(s: Dictionary, d: Dictionary, clip: String, close_h: float) -> float:
+## `clearance` less `press_h` of the shorter figure (the boxes hold shields and
+## gear: bodies in a melee press together that far); a strike with no measured
+## reach (or a figure with no model height): `close_h` of the taller figure.
+static func spacing(s: Dictionary, d: Dictionary, clip: String, close_h: float, press_h := 0.0) -> float:
 	var reach: Variant = reach_of(s["art"]).get(clip)
 	var k := scale_of(s)
 	if reach == null or k <= 0.0:
 		return close_h * maxf(float(s["h"]), float(d["h"]))
-	var half_w := func(f: Dictionary) -> float:
-		return absf(((f["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2).x) * scale_of(f)
-	return maxf((reach as Vector2).length() * k, half_w.call(s) + half_w.call(d))
+	return maxf((reach as Vector2).length() * k, clearance(s, d) - press_h * minf(float(s["h"]), float(d["h"])))
 
 
-## Where a pair stands: the mean of its turns' `spacing`, every strike of each
-## figure that strikes against the other (the turn closes or opens from it).
-static func pair_spacing(a: Dictionary, b: Dictionary, close_h: float) -> float:
+## The least distance at which `a`'s and `b`'s drawn rest boxes (child `extent`
+## half side, half length) stand clear of each other, each facing the other
+## turned by its arm's `bearing` (riders flank to flank): separating axes along
+## the line between them, the smallest over each box's two axes.
+static func clearance(a: Dictionary, b: Dictionary) -> float:
+	var u := Vector2.RIGHT
+	var fa := u.rotated(-bearing(a.get("art", {})))
+	var fb := (-u).rotated(-bearing(b.get("art", {})))
+	var ea: Vector2 = ((a["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2) * scale_of(a)
+	var eb: Vector2 = ((b["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2) * scale_of(b)
+	var reach := func(e: Vector2, fwd: Vector2, n: Vector2) -> float:
+		return e.x * absf(n.dot(fwd.orthogonal())) + e.y * absf(n.dot(fwd))
+	var best := INF
+	for n: Vector2 in [fa, fa.orthogonal(), fb, fb.orthogonal()]:
+		var along := absf(n.dot(u))
+		if along > 0.001:
+			best = minf(best, (reach.call(ea, fa, n) + reach.call(eb, fb, n)) / along)
+	return best if best < INF else 0.0
+
+
+## Whether `s`'s blow `clip` reaches `d`: `s` facing `d` turned by its
+## bearing, `d` brought onto the blow at its `spacing` (Map3DDuelMelee.meet)
+## facing `s` turned by its own, the blow's tip lies inside `d`'s rest box —
+## a rider's low stab at a footman never reaches a rider flank to flank. An
+## unmeasured blow (or figure) counts as reaching.
+static func lands(s: Dictionary, d: Dictionary, clip: String, close_h: float, press_h := 0.0) -> bool:
+	var reach: Variant = reach_of(s["art"]).get(clip)
+	var kd := scale_of(d)
+	if reach == null or scale_of(s) <= 0.0 or kd <= 0.0:
+		return true
+	var f := Vector2(0.0, 1.0)  # s's forward; its right is f turned a quarter
+	var r := (reach as Vector2) * scale_of(s)
+	var tip := f.rotated(PI / 2.0) * r.x + f * r.y
+	var at := tip.normalized() * spacing(s, d, clip, close_h, press_h)
+	var fd := (-f.rotated(bearing(s["art"]))).rotated(-bearing(d.get("art", {})))
+	var box: Vector2 = ((d["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2) * kd
+	var rel := tip - at
+	return absf(rel.dot(fd.rotated(PI / 2.0))) <= box.x + 0.001 and absf(rel.dot(fd)) <= box.y + 0.001
+
+
+## The blows `s` throws at `d`: its STRIKE clips that `lands` (all, when none does).
+static func strikes_at(s: Dictionary, d: Dictionary, close_h: float, press_h := 0.0) -> Array:
+	var all: Array = Map3DClipChain.of_column(s["art"], "duel").get("STRIKE", [])
+	var reach := all.filter(func(clip: String) -> bool: return lands(s, d, clip, close_h, press_h))
+	return reach if not reach.is_empty() else all
+
+
+## Where a pair stands: the mean of its turns' `spacing`, every blow each
+## figure throws at the other (`strikes_at`) (the turn closes or opens from it).
+static func pair_spacing(a: Dictionary, b: Dictionary, close_h: float, press_h := 0.0) -> float:
 	var sum := 0.0
 	var n := 0
 	for sd: Array in [[a, b], [b, a]]:
-		for clip: String in Map3DClipChain.of_column(sd[0]["art"], "duel").get("STRIKE", []):
-			sum += spacing(sd[0], sd[1], clip, close_h)
+		if not strikes(sd[0]["art"]):
+			continue
+		for clip: String in strikes_at(sd[0], sd[1], close_h, press_h):
+			sum += spacing(sd[0], sd[1], clip, close_h, press_h)
 			n += 1
 	return sum / n if n > 0 else close_h * maxf(float(a["h"]), float(b["h"]))
 

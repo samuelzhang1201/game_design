@@ -71,7 +71,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 	var partner: Dictionary = {}
 	for row: Array in mine:
 		wanted[row[0]] = [figs[row[1]], figs[row[2]]]
-		var close := Map3DDuel.pair_spacing(figs[row[1]], figs[row[2]], float(tune["close_h"]))
+		var close := Map3DDuel.pair_spacing(figs[row[1]], figs[row[2]], float(tune["close_h"]), float(tune.get("press_h", 0.0)))
 		var mid: Vector2 = (pts[row[1]] + pts[row[2]]) / 2.0  # a pair meets halfway, at its blows' reach
 		var dir: Vector2 = (pts[row[2]] - pts[row[1]]).normalized()
 		pts[row[1]] = mid - dir * close / 2.0
