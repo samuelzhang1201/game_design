@@ -28,7 +28,7 @@ const _SOURCES: Dictionary = {
 	"res://scripts/map3d/map3d_units.gd":"e842566f033267ae5cbb8bf548bed2aefc88103a9234b344cdc1b3554e32fb4d",
 	"res://scripts/map3d/map3d_formation.gd":"32e2ec41417dac078eac796bea104cca5982963b578ae37c6e6859c5b9d1d720",
 	"res://scripts/map3d/map3d_geometry.gd":"64797a53505cff9bd849e9245107f9be9f73fbb78cc2d27ab9f58b71bfce9e4c",
-	"res://scripts/map3d/map3d_layer_units.gd":"f12ccd89fc21f8514ca9dd676baa7e417a57d18f4373238524aa95cdf4141ebc",
+	"res://scripts/map3d/map3d_layer_units.gd":"c4540f56ef8c567efd8a36219c89656aa257a51338306f2d5e626933d47f0b6a",
 	"res://scripts/map3d/map3d_unit_standard.gd":"ec4b2f5fcc15e9b962ec86fd4c39c3e0bef5bfed3d02224870ada8a41ff3c3df",
 	"res://scripts/map3d/map3d_national_flag.gd":"c9fd16bf11475c6ca628881ef3ca9a1eab389635007f19c673bd7f5b6becccb4",
 	"res://scripts/map3d/map3d_context.gd":"d7d45a27a77d7859a7df00b6d87980e106535c198b2828795d5f47837a5d3172"}

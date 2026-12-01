@@ -240,6 +240,8 @@ func stand(delta := 0.0) -> void:
 		if _moving:  # his gait, its hooves keeping the ground he covers this frame
 			_play(_gait, clampf(Vector2(global_position.x - was.x, global_position.z - was.z).length() / delta / (_pace * k),
 				_repo.bal("map3d_unit_anim_min"), _repo.bal("map3d_unit_anim_max")) if measured else _repo.bal("map3d_commander_ride_pace"))
+		elif Map3DUnitTurn.turning(_piece):  # his men step round where they stand: his horse walks round with them
+			_play(WALK, 1.0)
 		else:
 			var clip := clip_for(String(_piece.get("action", "")), String(_piece.get("layout", "")), _gallops, fight)
 			var pace_key: Array = _piece.get("pace_key", [])
