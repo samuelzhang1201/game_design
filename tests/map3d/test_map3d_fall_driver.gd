@@ -3,6 +3,8 @@ extends GutTest
 ## a lost group's fall is shown on a duellist, the removed figure walks up into
 ## its place, the body falls, holds and fades; a regroup frees as before.
 
+const SuiteData := preload("res://tests/suite_data.gd")
+
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 	"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.25;HIT:0.1"}
 const TUNE := {"steal": 0.0, "double": 0.0, "hit": 0.0, "rest_min": 0.2, "rest_max": 0.2, "open_max": 0.0,
@@ -179,3 +181,59 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 	piece["clock"] = 9.0
 	driver.run(battle, 0.05, true, TUNE)
 	assert_eq(float(walker["walk"]["t0"]), 7.0, "and sets off to arrive as it is gone")
+
+
+## Owner 2026-12-01 (游戏战斗中我没有看到士兵死亡的动画): a figure stands for 100 men, so
+## removed groups alone fell once in ~5 days; every whole `per` men lost owes a fall.
+func test_every_whole_share_of_men_lost_owes_a_fall() -> void:
+	var piece := {"groups": [{"count": 100}, {"count": 100}, {"count": 37}]}
+	# 237 -> 214: 23 lost, per 10 -> 2 falls owed, 3 men carried
+	assert_eq(Map3DBattleGroups.extra_falls(piece, {"rows": [{"count": 100}, {"count": 100}, {"count": 14}]}, 0, 10, true), 2)
+	assert_eq(piece["fall_men"], 3)
+	piece["groups"] = [{"count": 100}, {"count": 100}, {"count": 14}]
+	# 214 -> 197: 17 + 3 carried = 20 -> 2 owed, one of them the removed group
+	assert_eq(Map3DBattleGroups.extra_falls(piece, {"rows": [{"count": 100}, {"count": 97}]}, 1, 10, true), 1)
+	assert_eq(piece["fall_men"], 0)
+	piece["groups"] = [{"count": 100}, {"count": 97}]
+	assert_eq(Map3DBattleGroups.extra_falls(piece, {"rows": [{"count": 100}, {"count": 90}]}, 0, 10, false), 0,
+		"a rider with no DEATH would only blink out")
+	assert_eq(piece["fall_men"], 7, "the owed fall is spent all the same")
+
+
+func test_the_rear_figure_walks_up_to_a_falling_duellist() -> void:
+	var row := Map3DBattleGroups.rear_fall("A", [0, 1, 2, 3], [0, 1, 3], 0)
+	assert_eq(row["removed"], 2, "the rearmost out of the duel walks up")
+	assert_true(int(row["faller"]) in [0, 1, 3], "a duellist falls")
+	assert_eq(Map3DBattleGroups.rear_fall("A", [0, 1], [0, 1], 0)["removed"], 1, "all duel: the rearmost walks up")
+	assert_eq(Map3DBattleGroups.rear_fall("A", [0, 1], [], 0), {}, "no duellist: no fall")
+	assert_eq(Map3DBattleGroups.rear_fall("A", [1], [1], 0), {}, "the walker is the only duellist")
+
+
+## The extra fall in the real sync: a duellist's child is the body, the rear figure
+## walks up into its row, the rear row gets a new figure; the head count is the rows'.
+func test_sync_shows_a_fall_for_men_lost_with_no_group_removed() -> void:
+	var repo: DataRepository = SuiteData.repo()
+	repo.balance["map3d_fall_men"] = 10.0
+	var driver := Map3DDuelDriver.new()
+	var clips := ["GARRISON", "ATTACK", "SLASH", "BLOCK", "HIT", "DEATH"]
+	var duellist := _child(clips)
+	var rear := _child(clips)
+	var b := [{"key": "B:0", "code": "B", "slot": 0, "anim": add_child_autofree(_anim(clips)),
+		"child": {}, "xz": Vector2(0, -10), "h": 1.0, "art": ART, "piece": {}}]
+	var a := [{"key": "A:0", "code": "A", "slot": 0, "anim": duellist["anims"][0], "child": duellist,
+		"xz": Vector2(0, 10), "h": 1.0, "art": ART, "piece": {}}]
+	driver.run([{"id": 1, "rounds": 1, "across": Vector2(1, 0), "a": a, "b": b}], 0.05, true, TUNE)
+	repo.army_art["probe_arm"] = ART
+	var piece := {"model": "probe_arm", "node": add_child_autofree(Node3D.new()), "sample_key": ["groups", [], 0, "", 2, 100],
+		"groups": [{"slot": 0, "count": 100, "piece": duellist}, {"slot": 1, "count": 60, "piece": rear}]}
+	var sampled := {"key": ["groups", [], 0, "", 2, 100], "facing_deg": 0,
+		"rows": [{"slot": 0, "count": 100, "role": "front", "x_m": 0, "y_m": 0}, {"slot": 1, "count": 48, "role": "reserve", "x_m": 0, "y_m": 0}]}
+	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0].duplicate()
+	reg["regiment_code"] = "A"
+	Map3DBattleGroups.sync(repo, reg, piece, sampled, driver)
+	assert_eq((duellist["anims"][0] as AnimationPlayer).current_animation, "DEATH", "12 lost: the duellist falls")
+	assert_true(is_same(piece["groups"][0]["piece"], rear), "the rear figure stands for the duellist's row")
+	assert_true(rear.get("step_up", false), "and walks up into it")
+	assert_false(is_same(piece["groups"][1]["piece"], rear), "the rear row has a figure of its own")
+	assert_eq(piece["figures"], 2)
+	assert_eq(piece["fall_men"], 2)
