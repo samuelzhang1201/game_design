@@ -58,3 +58,27 @@ penetration 4695, hover 4690, slide 17240, seam 1 µm against contact 23217 / se
 envelope 431 m, 0 introduced skin flags: NUMERIC_PASS. (The first try, the walk's own contacts with
 a measured stride of 1.40, slid 289 mm: a mid-swing tap counted as planted, and the stride was 6 %
 under the soles' speed.)
+
+## Does not cover the gun crew (2026-12-01)
+
+The artillery now wears its own piece, `scenes/models/units/artillery.tscn` (one gunner and his gun on one
+skeleton, `tools/units3d/artillery_arp/README.md`). This certificate was NOT re-issued: it still certifies the
+infantry's scene, provider, stride (1.4838) and scale, and so no longer describes what the arm draws ("Any real
+gun model voids it", above). Owner's ruling 2026-12-01: wire the piece onto the map first; the gun crew's own
+turning, provider, footprint and certificate follow as their own step.
+
+What stands meanwhile:
+
+- The engine's policy for the arm (`data/army/unit_locomotion.csv`, `data/army/balance.csv`
+  `body_locomotion_artillery_*`: turn time, contact bound, radius) is unchanged, so no engine result moves.
+- The ordinary map paces MARCH by `army_art.csv` `stride_m` (0.9915, one wheel turn), never by this row. Its
+  standing turn (`Map3DUnitTurn.pivot`) asks this row's provider only for an arm whose figure has the PIVOT
+  clip; the gun crew has none, so its block turns at the Units node's `turn_deg_per_s`.
+- The opt-in candidate body path (`Map3DCandidateGait`, no ordinary caller) reads this row: it would pace a gun
+  by the infantry's stride and refuse an artillery pivot, the gun crew's GLB having no PIVOT_LEFT /
+  PIVOT_RIGHT.
+
+Why the infantry's solver cannot be re-run on the gun crew: the gunner stands 1.1 m from the piece's centre
+(2.19 m behind it on the MARCH), so a pivot in place walks him round an arc of several steps while the wheels
+counter-turn, where the solver steps a man's feet once under his own hips; and the MARCH envelope, 2.19 model m
+= 1130 simulation m at the arm's scale, exceeds the 875 m footprint radius this certificate is issued at.
