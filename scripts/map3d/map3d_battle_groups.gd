@@ -144,9 +144,7 @@ static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: flo
 		return {"xz": to_xz, "yaw": lerp_angle(way, to_yaw, (t - 1.0 + b) / b)}
 	return {"xz": from_xz.lerp(to_xz, (t - a) / (1.0 - a - b)), "yaw": way}
 
-
 const TURN_SHARE := 0.2  ## the share of a walk an about-turn (180°) in place takes; a smaller turn less
-
 ## The share of a walk a figure spends turning in place from `from_yaw` to `to_yaw`.
 static func turn_share(from_yaw: float, to_yaw: float) -> float:
 	return TURN_SHARE * absf(angle_difference(from_yaw, to_yaw)) / PI

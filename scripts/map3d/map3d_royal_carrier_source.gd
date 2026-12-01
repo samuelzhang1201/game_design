@@ -24,7 +24,7 @@ const _SOURCES: Dictionary = {
 	"res://scripts/engine/march_path.gd":"3110c00c673de522915a2379c7e7200185637a879203c8dfe9bda68a114a4d17",
 	"res://scripts/engine/unit_bodies.gd":"0354eae7a79f60f766b4f5d77ed9f504c24102ef8d9e2b938bf1857391c6b67c",
 	"res://scripts/engine/war_front.gd":"73c5fa064b95c84f4e5c5215bf120bd7ff7e496792179810ed59ba64d053a6dc",
-	"res://scripts/map3d/map3d_battle_groups.gd":"a33d237f95a7c5578046fa2acc12b12d194596ab3c6d884cffd33ce39871a255",
+	"res://scripts/map3d/map3d_battle_groups.gd":"9cfac48205be2282c453dd548c19d344c4ff8d127d27ce86bb317c9df8bcb142",
 	"res://scripts/map3d/map3d_units.gd":"e842566f033267ae5cbb8bf548bed2aefc88103a9234b344cdc1b3554e32fb4d",
 	"res://scripts/map3d/map3d_formation.gd":"32e2ec41417dac078eac796bea104cca5982963b578ae37c6e6859c5b9d1d720",
 	"res://scripts/map3d/map3d_geometry.gd":"64797a53505cff9bd849e9245107f9be9f73fbb78cc2d27ab9f58b71bfce9e4c",
