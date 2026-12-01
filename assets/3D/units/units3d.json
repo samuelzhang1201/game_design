@@ -444,5 +444,50 @@
    "rider": "ARP bind, right arm mirrored from the left, head parts rigid",
    "banner": "staff rigid on cc_weapon.r, cloth on flag_1..6"
   }
+ },
+ "artillery": {
+  "actions": {
+   "MARCH": [
+    0,
+    80
+   ],
+   "GARRISON": [
+    0,
+    180
+   ],
+   "STANDBY": [
+    0,
+    120
+   ],
+   "ATTACK": [
+    0,
+    124
+   ],
+   "ATTACK_2": [
+    0,
+    136
+   ],
+   "ATTACK_3": [
+    0,
+    158
+   ],
+   "HIT": [
+    0,
+    44
+   ],
+   "DEATH": [
+    0,
+    69
+   ]
+  },
+  "bones": 78,
+  "fps": 30,
+  "height_m": 1.765,
+  "kind": "gun crew",
+  "label": "Gun crew",
+  "source": "The owner's Tripo gunner on Auto-Rig Pro and the owner's Tripo bronze gun on a four-wheeled carriage, one piece on one skeleton (the gun's carriage, barrel, wheels and the linstock are bones of it; `muzzle` and `vent` the barrel's sockets): assets/3D/model_wip/blender_output/units/artillery/gun_04_low.blend (git-ignored), tools/units3d/artillery_arp/game_export.py. Clips built by that folder's clip engine (MARCH's trunk from the owner's Mixamo Pushing, DEATH his sword-and-shield death). Worn by no arm yet: army_models.tres still stands the infantry in for the artillery.",
+  "stride_m": 0.9915,
+  "tris": 24738,
+  "weights": "the gunner ARP skin limited to 4; every part of the gun rigid on one bone; the linstock rigid on its own bone"
  }
 }

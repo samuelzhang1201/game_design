@@ -1,0 +1,119 @@
+# The gun crew: one gunner and his gun
+
+`assets/3D/units/artillery/artillery.glb`, drawn by `scenes/models/units/artillery.tscn`: the owner's Tripo
+gunner (kettle hat, jerkin over a quilted tunic, a linstock in his right hand) and the owner's Tripo bronze gun
+on a four-wheeled carriage, as ONE piece on ONE skeleton.
+
+**Not wired.** No arm wears it: `army_models.tres` still stands the infantry in for the artillery, and
+`army_art.csv`'s `artillery` row, its pivot pair and its locomotion certificate are the infantry's. What the
+wiring needs is listed under "Left for the wiring".
+
+## Source (git-ignored)
+
+`assets/3D/model_wip/blender_output/units/artillery/gun_04_low.blend`: the gunner `Gunner_body` on the
+Auto-Rig Pro rig `rig`, the gun `Cannon` and the tools `Tools` (a linstock; a sponge-rammer that no clip shows)
+on the armature `cannon_rig`. Every gunner clip is an action on `rig` that names its gun action in
+`act["gun"]`. That folder's `README.md` holds every authoring step, gate and owner ruling; its `scripts/` the
+clip engine (`crew.py`, `clips.py`) and the game build's steps (`g1`..`g7`). The export reads the file and saves
+nothing into it. `gun_03_crew_hi.blend` beside it is the same file before the decimation (77k + 46k triangles),
+the meshes the maps were baked from.
+
+Decimated per Tripo part with decikit (`blender-decimate-quality`), headless, on a rig-free copy:
+
+| | before | after | notes |
+|---|---|---|---|
+| gunner | 77,177 | 16,163 | head 0.21, hands 0.24, the skirt 0.42 and trousers 0.30 (two layers that move over each other), big cloth 0.155; 22 studs under 2 cm dropped (in the maps) |
+| gun | 45,966 | 8,403 | barrel 0.19, wheels 0.22, carriage 0.13; every loose part rigid on one bone; 72 rivets under 3 cm dropped (in the maps) |
+| linstock | 172 | 172 | a proxy: staff, forked head, match; flat swatches in the atlas |
+
+After the collapse (the work folder's `g3_shade_audit.py`): face winding made consistent per piece and turned
+to agree with the high mesh, single fold-over faces turned; faces whose UVs straddled two islands given an
+island of their own; the trousers drawn in under the skirt (their seat came through it in MARCH's lean); sharp
+edges by dihedral, the high mesh's normals carried over, Weighted Normal. The UV layout is Tripo's own as the
+collapse left it (62 % of the square in 401 islands; a smart projection gave 13 % in 1,640) and every map is
+baked again INTO it from the high mesh: colour, metal-rough from the per-face material fix (cloth, leather and
+skin are not metal), tangent normals; a texel no ray reached takes its nearest baked neighbour's value.
+
+The gate (`audit_decimate`) and how its failures read. Gunner: shape p95 0.5 mm, worst 7.8 mm (the drawn-in
+trousers); slivers 3.1 % against the gate's 3.0 % (the jerkin's lacing and two straps are 94 of them, slivers by
+shape); "flipped 1.6 %" is layered cloth found under another part (0.2 % measured against each face's own part,
+and no hole with back faces culled); the part count's drop is the 22 studs. Gun: shape p95 1.2 mm, worst
+15 mm; its 67 fins are the source's (67 before); slivers 10.6 % because a cone's and a plank's faces run their
+length (shading from the high mesh's normals; no stripes in the matcap sheets); "flipped 4.5 %" is the barrel's
+double shell (no hole with back faces culled, six views); the part count's drop is the 72 rivets.
+
+## The piece
+
+- **Skeleton** `artillery_rig`, 78 bones: `base` (still, at the piece's origin, parent of everything), the
+  gunner's 68 deform bones (`head.x` named `head`, joints parented anatomically as the commander's rider), the
+  gun's `carriage` > `barrel`, `wheel_F.l/.r`, `wheel_B.l/.r`, and `linstock` (under `base`: it changes hands,
+  is stowed on the carriage in MARCH and falls in DEATH). **Sockets** `muzzle` and `vent`, non-deform bones
+  under `barrel`: the muzzle's +Y runs out of the bore, the vent's +Y up.
+- **Origin and facing**: the gun stands at the origin, muzzle toward the game's -Z; the gunner's station is
+  1.0 m to its left and 0.55 m behind.
+- **Mesh** `artillery`, 24,738 triangles, one surface `artillery_atlas` on a 4096 x 2048 atlas (gunner
+  2048 px, gun 1536 px, the linstock's swatches in a 512 px corner), metallic x `GAME_METAL` 0.45 as the other
+  figures. The scene draws it two-sided: the tunic's skirt and the gun's planks are open sheets.
+- **Rest** = STANDBY's first frame.
+
+## Clips (30 frames a second, keyed from 0)
+
+| Clip | Frames | Loop | What |
+|---|---|---|---|
+| MARCH | 80 | yes | he shoves the gun from behind the breech, in place; one wheel turn a cycle: `stride_m` 0.9915, feet down at 0.1625 (left) and 0.6625 (right) |
+| GARRISON | 180 | yes | at ease, the linstock grounded |
+| STANDBY | 120 | yes | at the ready beside the breech |
+| ATTACK | 124 | no | match to the vent, steps back, the shot, back to the ready |
+| ATTACK_2 | 136 | no | the wary one: a hand over his ear |
+| ATTACK_3 | 158 | no | the old hand: blows the match bright, peers after the shot |
+| HIT | 44 | no | struck, a step to catch himself |
+| DEATH | 69 | no | falls where he stands; the linstock drops |
+
+Every shot clip and HIT end in STANDBY's first pose with the gun back in battery, so they chain. The gun runs
+back 0.42 m at the shot and returns by itself (owner's ruling).
+
+**Events** of the shot clips, frame and share of the clip (the export's report carries them; the GLB does not):
+
+| Clip | match on vent | priming lit | match off | fire | flame out |
+|---|---|---|---|---|---|
+| ATTACK | 20 (0.1613) | 24 (0.1935) | 34 (0.2742) | 72 (0.5806) | 81 (0.6532) |
+| ATTACK_2 | 36 (0.2647) | 40 (0.2941) | 54 (0.3971) | 84 (0.6176) | 93 (0.6838) |
+| ATTACK_3 | 40 (0.2532) | 44 (0.2785) | 52 (0.3291) | 78 (0.4937) | 87 (0.5506) |
+
+No fire or smoke is in the file (owner's ruling: they are the engine's particles, born at the sockets on these
+events).
+
+## Install
+
+```
+/Applications/Blender.app/Contents/MacOS/Blender -b -y SOURCE.blend \
+  --python tools/units3d/artillery_arp/game_export.py -- ROOT [OUT.json]
+/Applications/Blender.app/Contents/MacOS/Blender -b -y SOURCE.blend \
+  --python tools/units3d/artillery_arp/check_glb.py -- ROOT/assets/3D/units/artillery/artillery.glb [OUT.json]
+```
+
+`game_export.py` writes `artillery.glb` and `artillery_artillery_atlas{,_mr,_n}.jpg` and prints the measured
+report. `check_glb.py` imports the GLB back beside its source: every clip there at the source's length, every
+bone within 2 mm of the source's (measured 0.02 mm), the skinned mesh no deeper under the ground than the
+source, each loop's last frame its first. It exits 1 on a failure.
+
+Then a Godot import; the `.import` files keep mesh compression off, 30 fps, `remove_immutable_tracks` OFF (the
+linstock stowed in MARCH is a constant key away from its rest: dropped, it would spring back into his hand),
+MARCH / GARRISON / STANDBY set to loop, the three textures Basis Universal. For a new checkout of the scene,
+`Godot --headless --path . -s res://tools/units3d/artillery_arp/make_scene.gd` (it writes ext_resources by path
+alone: put each uid back from its `.import`).
+
+`review.gd` (real window, never headless) shoots the installed scene under the map's environment and sun: four
+pieces abreast at four phases of each clip, the infantry beside the STANDBY row, two close shots.
+
+## Left for the wiring
+
+- `army_models.tres` `artillery` -> this scene (through the editor), `army_art.csv`'s row (`stride_m` and
+  `steps` above; `size`, `spacing` and `rank_depth` for a piece 2 m long with a man beside it; the shot clips
+  as `chains`; `contact` from the events' `fire` shares).
+- PIVOT_LEFT / PIVOT_RIGHT and the locomotion certificate: the artillery's are the stand-in infantry's
+  (`data/army/balance.csv` `body_locomotion_artillery_*`). A wheeled gun turned by one man is not the foot
+  soldier's pivot.
+- The shot's fire and smoke: particles at `muzzle` and `vent` on the events.
+- The realm tint: the tunic is Tripo part 11 with the sleeves' parts (the source body's `part` face attribute).
+- DEATH starts in the mocap's own stance, not STANDBY's; the linstock is a proxy.
