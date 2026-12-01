@@ -58,8 +58,9 @@ static func inside(p: Vector2, zone: Dictionary) -> Vector2:
 
 ## One separation pass over `points` (key -> XZ): every two closer than `space`
 ## are pushed apart equally along their line (two on one spot along +X), each
-## point's move at most `push_max`; keys taken in sorted order.
-static func separate(points: Dictionary, space: float, push_max: float) -> Dictionary:
+## point's move at most `push_max`; keys taken in sorted order. Two that are
+## `partner`s (key -> key) are never pushed: a pair stands at its blows' reach.
+static func separate(points: Dictionary, space: float, push_max: float, partner := {}) -> Dictionary:
 	var keys := points.keys()
 	keys.sort()
 	var move: Dictionary = {}
@@ -67,6 +68,8 @@ static func separate(points: Dictionary, space: float, push_max: float) -> Dicti
 		move[key] = Vector2.ZERO
 	for i in keys.size():
 		for j in range(i + 1, keys.size()):
+			if partner.get(keys[i], "") == keys[j]:
+				continue
 			var d: Vector2 = points[keys[j]] - points[keys[i]]
 			var gap := d.length()
 			if gap >= space:

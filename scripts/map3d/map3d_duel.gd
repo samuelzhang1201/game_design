@@ -17,6 +17,69 @@ static func contact_of(art: Dictionary) -> Dictionary:
 	return out
 
 
+## `art`'s `reach`: STRIKE clip -> where its blow strikes at its `contact` share,
+## model metres, Vector2(side, forward) (side + = the figure's right): what its
+## hands hold reaching farthest forward, measured off the installed clip
+## (tests/map3d/test_duel_reach.gd re-measures it).
+static func reach_of(art: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for part: String in String(art.get("reach", "")).split(";", false):
+		var kv := part.split(":", false)
+		var xy := kv[1].split(",", false) if kv.size() == 2 else PackedStringArray()
+		if xy.size() == 2:
+			out[kv[0].strip_edges()] = Vector2(float(xy[0]), float(xy[1]))
+	return out
+
+
+## A figure's model -> drawn scale (its drawn height over its model height), 0 unknown.
+static func scale_of(f: Dictionary) -> float:
+	var model_h := float((f["child"] as Dictionary).get("height_m", 0.0))
+	return float(f["h"]) / model_h if model_h > 0.0 else 0.0
+
+
+## How far apart, drawn metres, `s` and `d` stand when `s` strikes `d` with
+## `clip`: its blow's reach (the struck figure's centre on it), at least their
+## two half-widths (no body inside the other); a strike with no measured reach
+## (or a figure with no model height): `close_h` of the taller figure.
+static func spacing(s: Dictionary, d: Dictionary, clip: String, close_h: float) -> float:
+	var reach: Variant = reach_of(s["art"]).get(clip)
+	var k := scale_of(s)
+	if reach == null or k <= 0.0:
+		return close_h * maxf(float(s["h"]), float(d["h"]))
+	var half_w := func(f: Dictionary) -> float:
+		return absf(((f["child"] as Dictionary).get("extent", Vector2.ZERO) as Vector2).x) * scale_of(f)
+	return maxf((reach as Vector2).length() * k, half_w.call(s) + half_w.call(d))
+
+
+## Where a pair stands: the mean of its turns' `spacing`, every strike of each
+## figure that strikes against the other (the turn closes or opens from it).
+static func pair_spacing(a: Dictionary, b: Dictionary, close_h: float) -> float:
+	var sum := 0.0
+	var n := 0
+	for sd: Array in [[a, b], [b, a]]:
+		for clip: String in Map3DClipChain.of_column(sd[0]["art"], "duel").get("STRIKE", []):
+			sum += spacing(sd[0], sd[1], clip, close_h)
+			n += 1
+	return sum / n if n > 0 else close_h * maxf(float(a["h"]), float(b["h"]))
+
+
+## How far an arm turns off its foe (radians, + = the foe on its right): the
+## mean bearing of its blows' reach, so a rider who strikes to his right side
+## presents it and his spear meets the foe (0: none measured).
+static func bearing(art: Dictionary) -> float:
+	var sum := 0.0
+	var reach := reach_of(art)
+	for r: Vector2 in reach.values():
+		sum += atan2(r.x, r.y)
+	return sum / reach.size() if not reach.is_empty() else 0.0
+
+
+## The heading a figure faces to strike a foe lying `to_foe` from it: turned
+## off it by its arm's `bearing`, so its blows' forward reach points at the foe.
+static func strike_heading(to_foe: Vector2, art: Dictionary) -> Vector2:
+	return to_foe.rotated(-bearing(art))
+
+
 ## Whether an arm duels: its `duel` names HIT or STRIKE clips, and every STRIKE,
 ## BLOCK and HIT clip it names is installed on `anim` with its `contact` share
 ## (DEATH is the fall's, not the duel's). An arm with no STRIKE (the archers) only

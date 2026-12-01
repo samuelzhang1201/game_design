@@ -249,9 +249,8 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			placed[figs[0]["code"]] = true
 			placed[figs[1]["code"]] = true
 	for key: String in _pairs:
-		var knocked := _advance(_pairs[key], key, delta, running, tune)
-		if knocked != "":
-			placed[knocked] = true
+		for code: String in _advance(_pairs[key], key, delta, running, tune):
+			placed[code] = true
 	for f: Dictionary in _stepping.duplicate():
 		if not is_instance_valid(f["anim"]):
 			_stepping.erase(f)  # freed with its piece
@@ -378,19 +377,21 @@ static func _pace(f: Dictionary, delta: float, running: bool) -> bool:
 	return true
 
 
-## Each figure steps toward the other until `close_h` heights apart, at most `step_max_h`, and faces it.
+## Each figure steps toward the other until they stand at the pair's blows' reach
+## (Map3DDuel.pair_spacing), at most `step_max_h`, and faces it turned by its arm's bearing.
 static func _aim(figs: Array, tune: Dictionary) -> bool:
 	var d: Vector2 = (figs[1]["xz"] as Vector2) - (figs[0]["xz"] as Vector2)
 	var h := maxf(float(figs[0]["h"]), float(figs[1]["h"]))
 	var gap := d.length()
-	var step_h := clampf((gap - float(tune["close_h"]) * h) / 2.0, 0.0, float(tune["step_max_h"]) * h)
+	var step_h := clampf((gap - Map3DDuel.pair_spacing(figs[0], figs[1], float(tune["close_h"]))) / 2.0, 0.0,
+		float(tune["step_max_h"]) * h)
 	var dir := d / gap if gap > 0.0 else Vector2.ZERO
 	var changed := false
 	for i in 2:
 		var child: Dictionary = figs[i]["child"]
 		var side_sign := 1.0 if i == 0 else -1.0
 		var offset := dir * step_h * side_sign
-		var yaw := Map3DUnits.facing_yaw(d * side_sign, float(child.get("stand_deg", 0.0)))
+		var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(d * side_sign, figs[i]["art"]), float(child.get("stand_deg", 0.0)))
 		if not child.has("duel_offset") or not (child["duel_offset"] as Vector2).is_equal_approx(offset) \
 				or not is_equal_approx(float(child["duel_yaw"]), yaw):
 			child["duel_offset"] = offset
@@ -420,15 +421,15 @@ static func _begin(p: Dictionary, key: String, tune: Dictionary) -> void:
 	var timing := Map3DDuel.timing(_length(s["anim"], strike), float(Map3DDuel.contact_of(s["art"])[strike]),
 		0.0 if reply == "" else _length(d["anim"], reply), 0.0 if reply == "" else float(Map3DDuel.contact_of(d["art"])[reply]))
 	var rest := lerpf(float(tune["rest_min"]), float(tune["rest_max"]), float(turn["rest_u"]))
-	p["turn"] = {"s": s["anim"], "d": d["anim"], "strike": strike, "reply": reply, "strike_at": timing["strike_at"],
+	p["turn"] = {"spacing": Map3DDuel.spacing(s, d, strike, float(tune["close_h"])), "s": s["anim"], "d": d["anim"], "strike": strike, "reply": reply, "strike_at": timing["strike_at"],
 		"reply_at": timing["reply_at"], "contact_at": timing["contact_at"], "kind": kind,
 		"sf": s, "df": d, "end": timing["end"], "total": maxf(float(timing["end"]) + rest, 0.05),
 		"struck": false, "replied": reply == "", "contacted": false, "guarded": false}  # no reply clip: it holds its guard
 
 
-## One frame of a pair's turn; the code of a piece whose figure the knock-back
-## moved (to be placed again), else "".
-func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dictionary) -> String:
+## One frame of a pair's turn; the codes of the pieces whose figures the knock-back
+## or the turn's close-in moved (to be placed again).
+func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dictionary) -> Array:
 	var anims: Array = (p["figs"] as Array).map(func(f: Dictionary) -> AnimationPlayer: return f["anim"])
 	var hold := float(p.get("hold", 0.0))
 	var stepping := false
@@ -438,10 +439,10 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 		elif is_instance_valid(f["anim"]):
 			(f["anim"] as AnimationPlayer).speed_scale = 1.0 if running else 0.0
 	if not running:
-		return ""  # paused: the turn, the hold and the knock stand
-	var knocked := Map3DDuelMelee.knock(p, delta, tune)
+		return []  # paused: the turn, the hold and the knock stand
+	Map3DDuelMelee.knock(p, delta, tune)
 	if stepping:
-		return knocked  # still stepping in: the turn waits
+		return Map3DDuelMelee.lay(p, tune)  # still stepping in: the turn waits
 	var use := minf(hold, delta)  # a hit-stop's remainder first: the turn clock stands through it
 	hold -= use
 	p["t"] = float(p["t"]) + delta - use
@@ -475,7 +476,7 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 		_begin(p, key, tune)
 	p["hold"] = hold
 	Map3DDuelMelee.speed(anims, 0.0 if hold > 0.0 else 1.0)
-	return knocked if knocked != "" else String(p.get("impact", {}).get("code", ""))
+	return Map3DDuelMelee.lay(p, tune)
 
 
 static func _length(anim: AnimationPlayer, clip: String) -> float:

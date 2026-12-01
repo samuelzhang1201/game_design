@@ -3,8 +3,8 @@ extends RefCounted
 ## The mixed fight in the duel driver (spec 2026-11-21-infantry-melee-scrum-design.md;
 ## owner: 双方兵人应该在战场上混在一起): per battle ONE fighting area between the
 ## two opposed infantry sides (Map3DScrum.area), a point in it per figure
-## (hashed, then kept), the pairs met at `close_h` and pushed apart to
-## `space_h` one bounded pass a frame. A figure's `duel_offset` is its point
+## (hashed, then kept), each pair met at its blows' reach (Map3DDuel.pair_spacing)
+## and the rest pushed apart to `space_h` one bounded pass a frame (partners never). A figure's `duel_offset` is its point
 ## less its stand: the battle walk takes it there paced, the saved point never
 ## moves. View-only.
 
@@ -68,14 +68,17 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 		mine.append(["%s|%s" % [p["a"], p["b"]], p["a"], p["b"]])
 		taken[p["a"]] = true
 		taken[p["b"]] = true
-	var close := float(tune["close_h"]) * h
+	var partner: Dictionary = {}
 	for row: Array in mine:
 		wanted[row[0]] = [figs[row[1]], figs[row[2]]]
-		var mid: Vector2 = (pts[row[1]] + pts[row[2]]) / 2.0  # a pair meets halfway, `close` apart
+		var close := Map3DDuel.pair_spacing(figs[row[1]], figs[row[2]], float(tune["close_h"]))
+		var mid: Vector2 = (pts[row[1]] + pts[row[2]]) / 2.0  # a pair meets halfway, at its blows' reach
 		var dir: Vector2 = (pts[row[2]] - pts[row[1]]).normalized()
 		pts[row[1]] = mid - dir * close / 2.0
 		pts[row[2]] = mid + dir * close / 2.0
-	pts = Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h)
+		partner[row[1]] = row[2]
+		partner[row[2]] = row[1]
+	pts = Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h, partner)
 	for key: String in pts:
 		pts[key] = Map3DScrum.inside(pts[key], area)
 	_pts[id] = pts
@@ -89,7 +92,7 @@ func aim_pair(figs: Array, tune: Dictionary) -> bool:
 
 
 ## A scrum figure walks to its point and faces `foe` (its partner's point, or a
-## waiting figure's nearest foe); set only past `settle_h` of a move, and while
+## waiting figure's nearest foe), turned by its arm's `Map3DDuel.bearing`; set only past `settle_h` of a move, and while
 ## it walks only past `step_max_h`, so small pushes never restart its walk.
 ## A long way (past `step_max_h`) turns into it
 ## (`step_up`); a short one steps facing its foe. Whether it changed.
@@ -111,7 +114,7 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 			or child.get("walking", false) and was.distance_to(offset) <= step_max):
 		return false  # walking, a short push waits for its arrival: a restarted walk re-begins its turn (a glide)
 	child["duel_offset"] = offset
-	child["duel_yaw"] = Map3DUnits.facing_yaw(near - me, float(child.get("stand_deg", 0.0))) if near != Vector2.INF \
+	child["duel_yaw"] = Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.get("art", {})), float(child.get("stand_deg", 0.0))) if near != Vector2.INF \
 		else float(child.get("duel_yaw", 0.0))
 	child["scrum_far"] = true  # its way back to its slot is a walk too (Map3DDuelDriver._release)
 	var far := (Vector2.ZERO if was == Vector2.INF else was).distance_to(offset) > step_max

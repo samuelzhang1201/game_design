@@ -67,21 +67,74 @@ static func contact(p: Dictionary, tt: Dictionary, over: float, tune: Dictionary
 		bursts.burst(kind, at, h)
 
 
-## The knock-back's clock (real seconds since contact) and its offset on the
-## struck figure's child; the struck piece's code while it moved, else "".
-static func knock(p: Dictionary, delta: float, tune: Dictionary) -> String:
+## The knock-back's clock (real seconds since contact) and its offset (`off`)
+## for the struck figure's child, drawn by `lay`; done, the impact is dropped.
+static func knock(p: Dictionary, delta: float, tune: Dictionary) -> void:
 	var imp: Dictionary = p.get("impact", {})
 	if imp.is_empty():
-		return ""
+		return
 	imp["since"] = float(imp["since"]) + delta
 	var k := Map3DImpact.knock(float(imp["since"]), float(tune["knock_out"]), float(tune["knock_back"]))
-	var child: Dictionary = imp["child"]
 	if k <= 0.0 and float(imp["since"]) > 0.0:
-		child.erase("knock_offset")
-		p.erase("impact")
+		p.erase("impact")  # `lay` takes its offset off, placing its piece once more
 	else:
-		child["knock_offset"] = (imp["away"] as Vector2) * k
-	return String(imp["code"])
+		imp["off"] = (imp["away"] as Vector2) * k
+
+
+## How far into its close-in turn `tt` is at its clock `t`, 0..1: eased in from
+## the turn's start to its contact, held there, eased back out over `back_s`
+## (within what is left of the turn) — so the blow meets at its reach.
+static func closing(tt: Dictionary, t: float, back_s: float) -> float:
+	var at := float(tt["contact_at"])
+	if t <= at:
+		return smoothstep(0.0, at, t) if at > 0.0 else 1.0
+	var back := minf(back_s, float(tt["total"]) - at)
+	return 1.0 - smoothstep(0.0, back, t - at) if back > 0.0 else 0.0
+
+
+## Each figure of pair `p` drawn off its walk by its knock-back and the turn's
+## close-in (`meet`, eased by `closing`); `knock_offset` on its child, dropped
+## at zero; the codes of the pieces it moved (to be placed again).
+static func lay(p: Dictionary, tune: Dictionary) -> Array:
+	var tt: Dictionary = p.get("turn", {})
+	var shift := meet(tt, tune) * closing(tt, float(p.get("t", 0.0)), float(tune.get("knock_back", 0.0))) \
+		if tt.has("spacing") else Vector2.ZERO
+	var imp: Dictionary = p.get("impact", {})
+	var out: Array = []
+	for f: Dictionary in p["figs"]:
+		var child: Dictionary = f["child"]
+		var off := Vector2.ZERO
+		if not imp.is_empty() and is_same(imp["child"], child):
+			off += imp.get("off", Vector2.ZERO)
+		off += shift * (-1.0 if is_same(f["anim"], tt["s"]) else 1.0)
+		if off != Vector2.ZERO or child.has("knock_offset"):
+			out.append(String(f["code"]))
+		if off == Vector2.ZERO:
+			child.erase("knock_offset")
+		else:
+			child["knock_offset"] = off
+	return out
+
+
+## How far turn `tt`'s struck figure moves (its striker as far back) so the
+## blow meets it: the blow's measured reach (`Map3DDuel.reach_of`) turned by the
+## striker's facing, at the turn's `spacing`, less where the struck one stands
+## from it, half each, at most `step_max_h` heights; none for a blow with no reach.
+static func meet(tt: Dictionary, tune: Dictionary) -> Vector2:
+	var s: Dictionary = tt["sf"]
+	var reach: Variant = Map3DDuel.reach_of(s["art"]).get(tt["strike"])
+	if reach == null or not (s["child"] as Dictionary).has("duel_yaw"):
+		return Vector2.ZERO
+	var yaw := float(s["child"]["duel_yaw"])
+	var r := reach as Vector2
+	var at := (Vector2(cos(yaw), -sin(yaw)) * r.x + Vector2(-sin(yaw), -cos(yaw)) * r.y).normalized() * float(tt["spacing"])
+	var most := float(tune.get("step_max_h", 0.0)) * maxf(float(s["h"]), float(tt["df"]["h"]))
+	return ((at - (aimed(tt["df"]) - aimed(s))) / 2.0).limit_length(most)
+
+
+## Where a figure stands as aimed (its stand plus its step in), world XZ.
+static func aimed(f: Dictionary) -> Vector2:
+	return (f["xz"] as Vector2) + (f["child"] as Dictionary).get("duel_offset", Vector2.ZERO)
 
 
 ## Where a figure is drawn now (its group node), else its stand point at ground 0.
