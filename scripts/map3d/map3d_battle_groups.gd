@@ -121,9 +121,11 @@ static func starts_of(old: Dictionary) -> Array:
 
 
 ## A figure on its walk from where it stood to a new saved point, {xz, yaw} at
-## share `t` 0..1: it turns into its way over the first fifth and out to its
-## saved facing over the last; one already on its point, or on a duel's step
-## (`keep_facing`: it faces its foe in and out, Map3DDuelDriver), only turns.
+## share `t` 0..1: it turns IN PLACE into its way, walks there facing it, and
+## turns in place to its saved facing (owner 2026-12-01: 滑步平移 — a figure
+## that turned while it walked moved sideways in its guard). Each turn takes
+## `turn_share` of the walk, by its angle; one already on its point, or on a
+## duel's step (`keep_facing`: it faces its foe in and out, Map3DDuelDriver), only turns.
 static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: float, t: float, stand_deg := 0.0,
 		keep_facing := false) -> Dictionary:
 	if t >= 1.0:
@@ -134,8 +136,28 @@ static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: flo
 	if from_xz.is_equal_approx(to_xz):
 		return {"xz": to_xz, "yaw": lerp_angle(from_yaw, to_yaw, t)}
 	var way := Map3DUnits.facing_yaw(to_xz - from_xz, stand_deg)
-	return {"xz": from_xz.lerp(to_xz, t), "yaw": lerp_angle(from_yaw, way, t / 0.2) if t < 0.2
-		else (way if t < 0.8 else lerp_angle(way, to_yaw, (t - 0.8) / 0.2))}
+	var a := turn_share(from_yaw, way)
+	var b := turn_share(way, to_yaw)
+	if t < a:
+		return {"xz": from_xz, "yaw": lerp_angle(from_yaw, way, t / a)}
+	if t > 1.0 - b:
+		return {"xz": to_xz, "yaw": lerp_angle(way, to_yaw, (t - 1.0 + b) / b)}
+	return {"xz": from_xz.lerp(to_xz, (t - a) / (1.0 - a - b)), "yaw": way}
+
+
+const TURN_SHARE := 0.2  ## the share of a walk an about-turn (180°) in place takes; a smaller turn less
+
+## The share of a walk a figure spends turning in place from `from_yaw` to `to_yaw`.
+static func turn_share(from_yaw: float, to_yaw: float) -> float:
+	return TURN_SHARE * absf(angle_difference(from_yaw, to_yaw)) / PI
+
+
+## The share of a walk from `at` ({xz, yaw}) to `xz` facing `yaw` spent walking (eased).
+static func walk_share(at: Dictionary, xz: Vector2, yaw: float, stand_deg: float) -> float:
+	if (at["xz"] as Vector2).is_equal_approx(xz):
+		return 1.0
+	var way := Map3DUnits.facing_yaw(xz - (at["xz"] as Vector2), stand_deg)
+	return 1.0 - turn_share(float(at["yaw"]), way) - turn_share(way, yaw)
 
 
 ## The seconds a walk of `dist_m` world metres takes at the arm's own MARCH pace
@@ -208,7 +230,8 @@ static func _walk(repo: DataRepository, piece: Dictionary, child: Dictionary, xz
 				float(child.get("stride_m", 0.0)), float(walk["s"]))
 		else:  # its block's walk-in: `place` gives every walk begun with it the longest one's length
 			walk["need"] = walk_in_s([(at["xz"] as Vector2).distance_to(xz)], [float(at.get("delay", 0.0))], k,
-				float(child.get("clip_s", 0.0)), float(child.get("stride_m", 0.0)), 0.0)
+				float(child.get("clip_s", 0.0)), float(child.get("stride_m", 0.0)), 0.0) \
+				/ walk_share(at, xz, yaw, float(child["stand_deg"]))  # its turns in place take their share
 		child["walk"] = walk
 	var walk_s := float(walk.get("s", repo.bal("map3d_battle_walk_s")))
 	var wait := float(walk["from"].get("delay", 0.0))   # a lane sets off this share of the walk late
@@ -347,11 +370,11 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 			easing = easing or bool(child["walking"])
 			pace_walk(piece, child, k)
 		xz += child.get("knock_offset", Vector2.ZERO)  # a blow's knock-back (Map3DDuelDriver), drawn at once, never walked
-		var y := ctx.height_at(xz)
-		for offset: Vector2 in Map3DUnits.footprint(child["extent"], yaw, k, int(repo.bal("map3d_unit_seat_ring"))):
-			y = maxf(y, ctx.height_at(xz + offset))
-		y += float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
-		node.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
+		# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
+		# raised to the highest point under its footprint (owner 2026-12-01: 飘在地图上)
+		var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
+		var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
+		node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
 		child["ground"] = node.position
 		child["lift"] = y - ctx.height_at(xz)
 		Map3DUnitGlow.place(repo, ctx.height_at, child, selected, k)
@@ -389,6 +412,13 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 	piece["easing"] = easing
 	Map3DUnits.show_piece(piece, not (piece["groups"] as Array).is_empty())
 	return box
+
+## A figure's turn `yaw` tilted so its up is `normal`, as Euler YXZ: its global_rotation.y
+## stays `yaw` exactly (starts_of, evidence read it back as its facing).
+static func seat_basis(normal: Vector3, yaw: float) -> Basis:
+	var n := Basis(Vector3.UP, yaw).inverse() * normal.normalized()  # the up in its turned frame
+	return Basis.from_euler(Vector3(atan2(n.z, n.y), yaw, asin(clampf(-n.x, -1.0, 1.0))))
+
 
 ## A group's saved point in world XZ and its saved facing as a yaw; a duelling
 ## figure's step toward its opponent and its turn to face it (Map3DDuelDriver) on top.

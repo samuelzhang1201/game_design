@@ -2,10 +2,12 @@ class_name Map3DUnitSettle
 extends RefCounted
 ## The march's last step (owner 2026-10-14: 步兵行进结束后转驻防的时候，加入Equip.wav
 ## 的音效，注意节奏要和步伐相符): a piece that halts from MARCH into GARRISON keeps
-## walking at its pace until its lead figure's next FOOTFALL (army_art.csv
+## walking at its pace until its lead figure's very next FOOTFALL (army_art.csv
 ## `steps`, the MARCH clip's shares where a foot plants), and only then drops
-## into its guard; its arm's settle sound (GameArt.UNIT_SETTLE_SOUNDS) is started
-## `map3d_unit_settle_hit_s` early so the clank lands ON that footfall. An arm
+## into its guard (owner 2026-12-01: 立刻收步 — it has stopped, so those steps slide
+## on the spot); its arm's settle sound (GameArt.UNIT_SETTLE_SOUNDS) is started
+## `map3d_unit_settle_hit_s` early so the clank lands ON that footfall, or at once
+## when the footfall is nearer than that. An arm
 ## with no `steps` switches at once, as before. View-only: real seconds, no RNG,
 ## nothing reaches the engine.
 
@@ -54,10 +56,12 @@ func holds(repo: DataRepository, code: String, piece: Dictionary, action: String
 	if clip_s <= 0.0:
 		return false
 	var hit := repo.bal("map3d_unit_settle_hit_s")
-	var left := wait_s(lead.current_animation_position / clip_s, clip_s, lead.speed_scale, steps, hit)
+	# the very next footfall (owner 2026-12-01: 立刻收步): the piece has stopped, so every step
+	# walked meanwhile slides on the spot; the clank lands up to `hit` late rather than wait
+	var left := wait_s(lead.current_animation_position / clip_s, clip_s, lead.speed_scale, steps, 0.0)
 	if left == INF:
 		return false
-	_pending[code] = {"action": action, "left": left, "sound_in": left - hit}
+	_pending[code] = {"action": action, "left": left, "sound_in": maxf(left - hit, 0.0)}
 	piece["settling"] = true
 	return true
 

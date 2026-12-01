@@ -981,9 +981,10 @@ func test_a_long_way_his_walk_cannot_finish_in_time_is_galloped_to_arrive_with_h
 
 
 func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -> void:
-	# both commanders start 150 m outside their new blocks' right files, the block between them and
-	# the left end of its first rank; the foe's archers walk in, the crown's horse gallop in
-	var f := _walk_in(0.0, 150.0)
+	# both commanders start 170 m outside their new blocks' right files, the block between them and
+	# the left end of its first rank; the foe's archers walk in (their turns in place lengthen the
+	# walk-in, Map3DBattleGroups.walk_share), the crown's horse gallop in
+	var f := _walk_in(0.0, 170.0)
 	var repo: DataRepository = f["repo"]
 	var layer: Map3DLayerUnits = f["layer"]
 	var foot := String(f["foe"])
