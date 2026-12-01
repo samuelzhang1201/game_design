@@ -7,6 +7,7 @@ extends SceneTree
 ##
 ##   Godot --path . --resolution 2560x1440 -s tools/units3d/commander_arp/review.gd -- --out DIR [--backlight F]
 ##
+## --phase-shift F adds F to the four phases (0.125 gives the other four of eight).
 ## Writes DIR/<CLIP>.png, banner_front.png, banner_back.png, banner_shade.png. --backlight brackets the cloth's
 ## backlight (light through the sheet, 0 off .. 1) for the shots only; the kept value is the scene's.
 ##
@@ -79,7 +80,7 @@ func _run() -> void:
 	for c in CLIPS.size():
 		for i in figs.size():
 			Map3DCommanderFigure.set_flag(figs[i], flags[(c + i) % flags.size()] as Texture2D)
-			_pose(figs[i], CLIPS[c], PHASES[i])
+			_pose(figs[i], CLIPS[c], PHASES[i] + (float(args[args.find("--phase-shift") + 1]) if args.has("--phase-shift") else 0.0))
 		knight.visible = CLIPS[c] == "STANDBY"
 		if knight.visible:
 			_pose(knight, "STANDBY", 0.0)

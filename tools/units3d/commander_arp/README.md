@@ -6,8 +6,12 @@ that draw him on the map). Not an arm: he is in no `army_models.tres` / `army_ar
 
 ## Source (git-ignored)
 
-`assets/3D/model_wip/blender_output/units/commander/cmd_rider_clips.blend`: the Tripo parts commander
-(`Commander_body`, already at the game budget: 13,623 tris with its own baked maps) rigged with
+`assets/3D/model_wip/blender_output/units/commander/cmd_rider_clips_v2.blend` (the first file,
+`cmd_rider_clips.blend`, is kept as it was): the Tripo parts commander
+(`Commander_body`, already at the game budget: 13,623 tris with its own baked maps; its metallic-roughness
+map is `textures/Commander_body_mr_v2.png`, corrected by material: metallic 0 on every cloth, leather, skin
+and feather part, roughness in each material's band, the steel and gilt as baked — the method is
+`.claude/skills/materials/references/pbr-map-correction.md`) rigged with
 Auto-Rig Pro (`rig`), riding the heavy cavalry's armoured horse (`Horse_armored` on `horse_rig`), the
 banner (`Banner` armature + `Banner_mesh`) on his `cc_weapon.r` socket; each rider clip is an action on
 `rig` naming its horse action in `act["horse"]` and its banner action in `act["flag"]`. Every authoring
@@ -41,7 +45,8 @@ hoof lock, the atlas and the clip keying) changed where the commander differs:
   its budget; the horse is the cavalry's).
 - **Clips**, all looping, keyed from frame 0 and closed on their own period: `MARCH` (the run, 13
   frames; its hooves locked on 8 keys a frame and moved in at 240 fps as the cavalry's, stride 2.4224 m),
-  `MARCH_WALK` (29), `STANDBY` (80), `COMMAND` (160). The cloth's keys are baked: nothing is simulated at
+  `MARCH_WALK` (32: a four-beat walk, stride 1.638 m), `STANDBY` (80), `COMMAND` (160: the horse stands
+  alive under the banner's two sweeps, hooves planted). The cloth's keys are baked: nothing is simulated at
   run time.
 - **`commander.glb.import`**: the four clips loop; `animation/fps=240` (MARCH's dense keys);
   `animation/remove_immutable_tracks=false`; mesh compression off. The three atlas `.import` files are the
@@ -91,10 +96,12 @@ under the map's environment and sun. With `--tint [--mask PNG]` it shoots the re
 commander in four realms' colours beside a foot soldier and a horseman of each realm, from his right, his
 left and behind, and two of them close from both quarters; `--mask` draws a candidate mask, `--lum` another
 `tunic_luminance` and `--trapper PNG,F` another trapper mask and anchor, for the shots only.
+`--phase-shift 0.125` shoots the other four of eight phases.
 
 ## Not made
 
 No pivot plan, no locomotion certificate. `MARCH_WALK`'s stride is not locked by the
 exporter: it is measured off the installed clip and kept in `balance.csv` `map3d_commander_walk_stride_m`
-(re-measure after a re-export; the size key `map3d_commander_size` too, which
+(re-measure after a re-export with the source folder's `scripts/m6_stride.py` on the installed GLB: the
+hind hooves' median planted speed times the clip's length; the size key `map3d_commander_size` too, which
 `tests/map3d/test_map3d_commander_rider.gd` checks against the model).

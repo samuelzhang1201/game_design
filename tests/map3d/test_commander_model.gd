@@ -87,8 +87,8 @@ func test_all_four_clips_loop_and_move_the_cloth() -> void:
 		assert_eq(anim.loop_mode, Animation.LOOP_LINEAR, clip + " loops (set in the .import)")
 		var path := NodePath("%s:flag_3" % player.get_node(player.root_node).get_path_to(skeleton))
 		assert_gte(anim.find_track(path, Animation.TYPE_ROTATION_3D), 0, clip + " keys the cloth")
-	# 13 / 29 / 80 / 160 frames at 30 a second, each closed on its own period
-	for want: Array in [["MARCH", 13], ["MARCH_WALK", 29], ["STANDBY", 80], ["COMMAND", 160]]:
+	# 13 / 32 / 80 / 160 frames at 30 a second, each closed on its own period
+	for want: Array in [["MARCH", 13], ["MARCH_WALK", 32], ["STANDBY", 80], ["COMMAND", 160]]:
 		assert_almost_eq(player.get_animation(want[0]).length, want[1] / 30.0, 0.001, "%s is %d frames" % want)
 	# the run's hooves are locked on 8 keys a frame: the import bakes at 240 a second, as the cavalry's
 	assert_almost_eq(player.get_animation("MARCH").step, 1.0 / 240.0, 0.00001, "MARCH keeps its dense keys (animation/fps)")

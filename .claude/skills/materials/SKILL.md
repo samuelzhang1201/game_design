@@ -7,7 +7,7 @@ metadata:
   version: "1.0.0"
   domain: blender
   role: specialist
-  triggers: material, shader, PBR, procedural, metal, wood, fabric, glass, rust, moss, Principled BSDF
+  triggers: material, shader, PBR, procedural, metal, wood, fabric, glass, rust, moss, Principled BSDF, metallic, roughness, too glossy, oily, 太油光, 材质错误, Tripo PBR map
   related-skills: texture-workflow, uv-workflow, lighting, rendering
 ---
 
@@ -60,6 +60,25 @@ Instance variations: duplicate master, adjust parameters only.
 | Skin | 0.0 | 0.4–0.6 | Subsurface 0.1–0.3 |
 | Fabric | 0.0 | 0.7–0.9 | Sheen |
 
+## Generated PBR Maps (Tripo, scans, bought assets): correct them by material first
+
+A generated metallic-roughness map usually gives cloth, leather, skin and steel the same middling
+values (metallic about 0.45, roughness about 0.65). Dielectrics at half metallic look oily under any
+light (owner 2026-11-30: 衣服的材质错误，太油光), and no roughness or global scale repairs it.
+
+1. Check the wiring: data maps `Non-Color`; glTF packing G = roughness, B = metallic.
+2. Measure metallic and roughness per part (area weighted). Cloth, leather, skin, wood or feather above
+   about 0.1 metallic means the data is wrong.
+3. Classify the parts by what they are, rasterise the classes into UV space (grown into the bake
+   margin), set metallic 0 on every dielectric and put its roughness in that material's band from the
+   table above while keeping the map's own variation; leave real metal alone, including gilt studs and
+   steel fittings inside a cloth or leather part.
+4. Write a NEW map beside the old one; never touch base colour, normal map or UVs for this.
+5. Report the numbers per class before and after, and look at it before against after.
+
+Do this before a decimation bake and before an atlas is packed. Method, bands, checks and the worked
+example: `references/pbr-map-correction.md`.
+
 ## Procedural Material Patterns
 
 **Wear mask:** Noise → ColorRamp → Lerp between clean/worn
@@ -107,6 +126,7 @@ See stylized-style skill. Key differences:
 - Match PBR values to style skill direction
 - Limit material count per asset budget
 - Test materials in target lighting setup
+- Correct a generated metallic-roughness map by material before judging, baking or packing it
 
 ### MUST NOT DO
 - Unique material per object (unless hero)
@@ -114,6 +134,7 @@ See stylized-style skill. Key differences:
 - Skip vertex color masks for variation
 - Leave default material names
 - Finalize materials before UVs complete
+- Leave metallic above 0 on cloth, leather, skin, wood or feather, or fix an oily look by scaling the whole map
 
 ## Reference Guide
 
@@ -121,3 +142,4 @@ See stylized-style skill. Key differences:
 |-------|-----------|-----------|
 | Surface recipes | `references/surface-recipes.md` | Specific materials |
 | Procedural nodes | `references/procedural-patterns.md` | Wear, dirt, variation |
+| Generated map correction | `references/pbr-map-correction.md` | A Tripo / scanned / bought PBR map, a surface that reads oily or metallic when it is not |
