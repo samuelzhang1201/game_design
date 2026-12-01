@@ -1,6 +1,6 @@
 """Install build: the mounted commander with his realm's banner (docs/superpowers/specs/2026-11-27-commander-figure-design.md).
 
-Source (git-ignored, read only): assets/3D/model_wip/blender_output/units/commander/cmd_rider_clips.blend
+Source (git-ignored, read only): assets/3D/model_wip/blender_output/units/commander/cmd_rider_clips_v2.blend (v1 cmd_rider_clips.blend kept beside it)
 (the game-budget body `Commander_body` on ARP rig `rig`, the heavy cavalry's `Horse_armored` on ARP rig `horse_rig`,
 armature `Banner` + `Banner_mesh` bone-parented to the rider's `cc_weapon.r` socket; every rider clip an action on `rig`
 naming its horse action in act["horse"] and its banner action in act["flag"]). Headless, nothing saved:

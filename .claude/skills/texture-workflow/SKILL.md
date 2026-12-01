@@ -66,6 +66,11 @@ Naming: `T_[Asset]_[Map]` per `../references/naming-conventions.md`
 | Position | High | Optional (blending) |
 | Thickness | Subsurface meshes | Characters |
 
+**Metallic / roughness carried over from a generated source (Tripo, a scan, a bought asset):** correct the
+source map by material BEFORE the bake or the atlas, not after the look is judged: metallic 0 on every
+dielectric, roughness in the material's band (`materials` skill, `references/pbr-map-correction.md`).
+A bake copies an oily cloth exactly.
+
 ## Texture Atlas Strategy
 
 Modular kits share one atlas:
