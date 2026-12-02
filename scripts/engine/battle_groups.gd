@@ -820,16 +820,50 @@ static func standoff_back(repo: DataRepository, state: GameState, battle: Dictio
 ## unit but a withdrawing, captured, fitless or town-seated one steps its anchor
 ## toward its target by at most `battle_deploy_step_m` whole metres. The groups
 ## are refreshed by the caller.
+## The stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md §1) rules a
+## FIELD battle begun under it: one with the `standoff` flag, or not yet fought
+## (a battle already fighting with no flag is a save from before it).
+static func standoff_on(repo: DataRepository, battle: Dictionary) -> bool:
+	return int(repo.bal("battle_standoff_days")) > 0 and String(battle.get("town", "")) == "" \
+		and (battle.has("standoff") or int(battle.get("rounds", 0)) == 0)
+
+
+## "" when `code` may fight; else why it holds: still forming (no formed day),
+## or standing off until `battle_standoff_days` after the day it was formed.
+static func standing_off(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> String:
+	if not standoff_on(repo, battle): return ""
+	var formed: Dictionary = battle.get("formed_day", {})
+	if not formed.has(code): return "Forming: not yet on its line"
+	var from := int(formed[code]) + int(repo.bal("battle_standoff_days"))
+	if state.absolute_day() >= from: return ""
+	return "Standing off: formed on day %d, may fight from day %d" % [int(formed[code]), from]
+
+
 static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
 	var today := state.absolute_day()
 	if int(battle.get("deployed_day", -1)) == today or withdrawing(state, battle) or not (battle.get("pending_round", {}) as Dictionary).is_empty():
 		return
 	battle["deployed_day"] = today
+	var standoff := standoff_on(repo, battle)
+	if standoff: battle["standoff"] = true
 	var targets := deployment(repo, state, battle)
+	var before := {}
+	for code: String in targets: before[code] = BattleSystem._at_m(repo, state, code)
+	if not _deploy_steps(repo, state, battle, targets) or not standoff: return
+	# Formed: the first day a unit's anchor does not move — on its line, or stopped short of it.
+	var formed: Dictionary = battle.get("formed_day", {})
+	for code: String in targets:
+		if not formed.has(code) and BattleSystem._at_m(repo, state, code) == before[code]:
+			formed[code] = today
+	battle["formed_day"] = formed
+
+
+## False when the rows cannot be refreshed (nothing moved, so nothing is formed).
+static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictionary, targets: Dictionary) -> bool:
 	var step := int(repo.bal("battle_deploy_step_m"))
 	var grid := MarchPath.of_pack(repo)   # the land grid: no step into water or over a scarp
 	var charges := {}
-	if not refresh(repo, state, battle): return
+	if not refresh(repo, state, battle): return false
 	for code: String in targets:
 		var e := BattleSystem._stored(state, code)
 		if e.is_empty() or bool(e.get("captured", false)) or ArmySystem.fit_count(repo, state, code) <= 0 \
@@ -873,6 +907,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 	refresh(repo, state, battle)
 	for code: String in charges:
 		BattleCharge.move(repo, state, battle, code, String(charges[code]))
+	return true
 
 
 ## Candidate targets translate existing bodies only; no tactical slot materialization.

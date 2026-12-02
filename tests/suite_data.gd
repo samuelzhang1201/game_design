@@ -26,7 +26,16 @@ static func repo() -> DataRepository:
 	DataRepository.forget_derived()  # the last tests' copies' caches, else the run holds them all
 	var out := _copy(_pristine)
 	_install_grids(out)
+	out.balance["battle_standoff_days"] = 0   # the stand-off is off unless a test asks: with_standoff
 	return out
+
+
+## The battle stand-off on (spec 2026-12-03-battle-standoff-and-lanes-design.md):
+## 2 days, lines 300 m apart, the data's first draft. Returns `data`.
+static func with_standoff(data: DataRepository) -> DataRepository:
+	data.balance["battle_standoff_days"] = 2
+	data.balance["battle_standoff_gap_m"] = 300
+	return data
 
 
 ## The pack's two march grids (land and water-open) are read and their A*
