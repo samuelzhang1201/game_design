@@ -7,6 +7,8 @@ shader_type spatial;
 // (`tunic_luminance`, linear) — in the realm's hue, so a mid-tunic texel is
 // exactly `realm_tint`.
 render_mode blend_mix, depth_draw_never, cull_disabled;
+// Pulled toward the camera like the figure under it (a hair further, so it always passes).
+#include "res://scenes/map3d/materials/figure_front.gdshaderinc"
 
 uniform sampler2D albedo_atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D mr_atlas : hint_default_white, filter_linear_mipmap, repeat_disable;
@@ -27,4 +29,5 @@ void fragment() {
 	METALLIC = 0.0;
 	NORMAL_MAP = texture(normal_atlas, UV).rgb;
 	ALPHA = texture(tunic_mask, UV).r;
+	DEPTH = figure_front_depth(VERTEX, PROJECTION_MATRIX, FRAGCOORD.z, 0.01);
 }

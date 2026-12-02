@@ -196,7 +196,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		assert_eq(_clip(rider), "STANDBY", "standing still he stands by")
 		# the banner is his realm's
 		var mesh: MeshInstance3D = Map3DUnits.meshes(rider)[0]
-		var cloth := mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh)) as BaseMaterial3D
+		var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
 		assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, String(reg["kingdom_code"])))
 		assert_not_null(cloth.albedo_texture, "the crown's realm has flag art")
 		# marching: the walk ahead of foot, the gallop ahead of cavalry
@@ -266,7 +266,7 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	var realm := String(ArmySystem.regiment(repo, foe, state)["kingdom_code"])
 	assert_ne(realm, repo.resolve_realm("player_realm"))
 	var mesh: MeshInstance3D = Map3DUnits.meshes(rider)[0]
-	var cloth := mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh)) as BaseMaterial3D
+	var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
 	assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, realm), "under its own realm's banner")
 
 

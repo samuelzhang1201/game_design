@@ -274,6 +274,7 @@ func _piece_of(c: Dictionary) -> Dictionary:
 	var node := scene.instantiate() as Node3D
 	node.name = "Courier%d" % id
 	add_child(node)  # no owner: never saved into the authored scene
+	Map3DFigureFront.apply(node)  # drawn over houses and woods
 	var span := Map3DUnits.model_size(node)
 	var anims := Map3DUnits.find_anim(node)
 	var gallop := clip_or_fallback(anims, GALLOP)
