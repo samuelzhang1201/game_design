@@ -51,6 +51,10 @@ existing one.
   A two-handed strike keeps BOTH hands on the weapon from the wind-up to the
   recovery, and the arms stay easy through it: no forearm turned out, no palm
   flipped up, no arm pressed into the body.
+- **A fallen body lies slack and uneven.** Dead limbs are not posed: legs neither
+  splayed in a mirrored frog nor crossed through each other, arms lying loose with
+  the wrists straight, the weapon let go or lying flat. A rider and his horse go
+  down together and stay close, as one heap.
 - **A unit's soldiers are one kind.** A figure singled out by a prop posed onto
   the common model by code (a bolted-on standard and a rewired arm) reads worse
   than none; a distinct role needs its own model, made as carefully as the rest.

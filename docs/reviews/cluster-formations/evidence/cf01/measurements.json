@@ -86,7 +86,7 @@
 		"res://assets/3D/units/axemen/axemen_axemen_atlas_mr.jpg.import": "6c562853e71ae3b84e43210d42fb0ccc580734db83bf53706f82f486a509be89",
 		"res://assets/3D/units/axemen/axemen_axemen_atlas_n.jpg": "dc1149255706f7d488936c18f6b316a6f66339661dd3b3debba2f1e78ca334d5",
 		"res://assets/3D/units/axemen/axemen_axemen_atlas_n.jpg.import": "837d4a5606836554a50ce1003814c8512a9af5751208ca3e5cc9d6bc8c6ebca6",
-		"res://assets/3D/units/cavalry/cavalry.glb": "d23edc264552a542c988234f758263ab56cc995350410fbdf39c564d901e0f69",
+		"res://assets/3D/units/cavalry/cavalry.glb": "6be162f1044231e4f2a57866c0fccb1e8bc2665b49e1d1e58ae6ed191c64fb1a",
 		"res://assets/3D/units/cavalry/cavalry.glb.import": "d9e72ef2c7bee2763b7766d6a0995b71de5fb64bb7234344e567df9f95bb1532",
 		"res://assets/3D/units/cavalry/cavalry_cavalry_atlas.jpg": "0119d3b0e7bc66ef68877c7375ab405f9d9d2230722a89645fed2952ea719cf1",
 		"res://assets/3D/units/cavalry/cavalry_cavalry_atlas.jpg.import": "545fb109774e0763665ec1060737195152572361ac5749fa3bc2c525ae7f48ed",
@@ -118,7 +118,7 @@
 		"res://assets/3D/units/militia/militia_militia_atlas_mr.jpg.import": "155b54980e53b22180055c34ec452a0cd0a4750fa555665c45f3afcc62bab03a",
 		"res://assets/3D/units/militia/militia_militia_atlas_n.jpg": "f90fbe7fafe3336fe5069a9c7c7fbf8b0927cdfe7d19ffb53ee40d46adfec510",
 		"res://assets/3D/units/militia/militia_militia_atlas_n.jpg.import": "f0a245b8bd0626528fc065bb9b62548e11c1c72d5de44bf3bc9b8320febe8270",
-		"res://assets/3D/units/royal/royal.glb": "93c66032437fc27ec2688ae498759ea9942ac40e2d3c23102963ef71c9d9125a",
+		"res://assets/3D/units/royal/royal.glb": "49ddb6245e11fdca80d013095cb082c56571b16bb1fcfcbf1355d2d4010eb75e",
 		"res://assets/3D/units/royal/royal.glb.import": "07b6d67c710ecbcabb271b8ff2c17d411ad222e51eab946751b6bb73ce400c23",
 		"res://assets/3D/units/royal/royal_royal_atlas.jpg": "9702f92409b3ceedf6307eae1e0d8fc7eec75df20bd0c7278debadbde8c35b41",
 		"res://assets/3D/units/royal/royal_royal_atlas.jpg.import": "df40b260853ece689b3fcb7be5b1b8cfcd9f8c5ccb85f7d05ae9bc51746c1427",
@@ -126,8 +126,8 @@
 		"res://assets/3D/units/royal/royal_royal_atlas_mr.jpg.import": "ce415cba84687cbd3bf659d4dec769d6a054d6d9462172e3b45a0f0f8c5bed92",
 		"res://assets/3D/units/royal/royal_royal_atlas_n.jpg": "87dae2d5426bf52b5f4dd43676ce6a2bf92b9ff22e922e1ba98a8628caffe2ed",
 		"res://assets/3D/units/royal/royal_royal_atlas_n.jpg.import": "8bb704bc00b6c90fa6c91368ac1fae5a33833b74ac370fcb43615f23a5bae6a8",
-		"res://data/screens/map3d/army_art.csv": "7724a1de24775ea66dfcb08496320e1412b88707c9c18274b6ade8348750d957",
-		"res://data/screens/map3d/balance.csv": "d8108334a55a41058ff93c71d3ce313e4f5a197d6a6e57995195ffb4108203c9",
+		"res://data/screens/map3d/army_art.csv": "2b5b8174a94d2ec6756b5775b3a9c5a9d09a701206d0f86964b046574abb1759",
+		"res://data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
 		"res://data/world/maps.csv": "cd856ebde844cdac7b8f370c5a51b414eecbb091b3a48bcc12de9a23bd775443",
 		"res://scenes/map3d/worlds/beria.tscn": "8ff1e9c897b62a6ba8f6da86aa6000e5f572a9b744aea93e00f5bf12ae6fc38a",
 		"res://scenes/models/units/archers.tscn": "e6f4b6daaf6f3384b964c195a3ed3e7eb10eebb148a3608d6931acaae8b24f48",
@@ -617,13 +617,13 @@
 			"uncovered": "Between samples, blend shapes, runtime IK/settling, multi-player pose combinations and future clips; unclassified carried geometry retained."
 		},
 		"cavalry": {
-			"all_mesh_radius_m": 1181.4665959195,
+			"all_mesh_radius_m": 1492.35127924095,
 			"attack_only_vertices": 2020,
 			"body_radius_m": 799,
 			"deploy_min_depth_m": 3286,
 			"deploy_min_width_m": 8350,
-			"model_hash": "2a789ccbb9f9feeaf52f323677f7eae5f56b9297d1cb0a7b915612fbd7550100",
-			"radius_m": 798.712549912393,
+			"model_hash": "84f94b0578f1e6f3796b45838968b08bba11173099df43aff4043ac52920e15a",
+			"radius_m": 798.712455406359,
 			"rank_pitch_m": 1688,
 			"sampled_clips": [
 				{
@@ -641,6 +641,12 @@
 				{
 					"clip": "ATTACK_CLEAVE",
 					"length_s": 2.16666674613953,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "DEATH",
+					"length_s": 1.36666667461395,
 					"player": "AnimationPlayer",
 					"samples": 17
 				},
@@ -688,18 +694,18 @@
 				"fov_deg": 45.0,
 				"max_stature": 1.0,
 				"max_tilt_deg": 14.0,
-				"model_height": 4.02996253967285,
+				"model_height": 4.02996301651001,
 				"ref_m": 10973.6980107868,
 				"ref_px": 12.0,
-				"simulation_scale": 363.752535284879,
+				"simulation_scale": 363.752492244602,
 				"size": 1.075,
 				"stand_extent": [
-					0.490478157997131,
+					0.490477859973907,
 					1.22569763660431
 				],
 				"view_h_px": 1600.0,
 				"world_per_sim_m": 0.05,
-				"world_scale": 18.187626764244
+				"world_scale": 18.1876246122301
 			},
 			"slot_pitch_m": 1688,
 			"status": "ok",
@@ -1189,18 +1195,24 @@
 			"uncovered": "Between samples, blend shapes, runtime IK/settling, multi-player pose combinations and future clips; unclassified carried geometry retained."
 		},
 		"royal": {
-			"all_mesh_radius_m": 748.84902688076,
+			"all_mesh_radius_m": 886.785370032691,
 			"attack_only_vertices": 353,
 			"body_radius_m": 749,
 			"deploy_min_depth_m": 3086,
 			"deploy_min_width_m": 7850,
-			"model_hash": "57188b4f25b663f8189e89ab88288ca8c874cf9342b2a4a2b958797039591e30",
+			"model_hash": "9847004cfebc16a5b9628cd3b252434ebf081410857c4b34f2a397aba2eef981",
 			"radius_m": 748.84902688076,
 			"rank_pitch_m": 1588,
 			"sampled_clips": [
 				{
 					"clip": "ATTACK",
 					"length_s": 3.0,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "DEATH",
+					"length_s": 1.36666667461395,
 					"player": "AnimationPlayer",
 					"samples": 17
 				},

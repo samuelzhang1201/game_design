@@ -37,14 +37,15 @@ from mathutils.bvhtree import BVHTree
 
 # Game clip <- source rider clip (owner 2026-11-21 task; defaults recorded in the spec). MARCH is the run;
 # ATTACK is the rearing three-stab loop (in place: ATTACK / ATTACK_STAB gallop and would run on the spot);
-# PIVOT_LEFT / RIGHT are the source turns, fixtures the provider seeks and never plays. DEATH is not
-# shipped: no cavalry caller plays it (army_art.csv has no duel column for the arm), and its rider
-# thrown 2.3 m off the horse would widen the body envelope every footprint is measured from (cf01).
+# PIVOT_LEFT / RIGHT are the source turns, fixtures the provider seeks and never plays. DEATH (owner 2026-12-02:
+# rider and horse go down together) is the fall Map3DDuelDriver plays for a lost rider (army_art.csv duel DEATH):
+# the horse on its left side drawn in toward the origin, the rider rolled off over its back beside it, so the
+# whole fall stays inside the run's body envelope every footprint is measured from (cf01); played once.
 # ATTACK_CLEAVE (both hands, a leant cut down to the right) and ATTACK_ARC (one hand, a rising arc) are the two
 # in-place strikes (owner 2026-11-24/28), played ONCE from and back to GARRISON's guard: army_art.csv `chains`.
 GAME = {"MARCH": "MARCH", "STANDBY": "STANDBY", "GARRISON": "GARRISON", "DEFEND": "DEFEND",
         "ATTACK": "ATTACK_REAR_LOOP", "ATTACK_CLEAVE": "ATTACK_CLEAVE", "ATTACK_ARC": "ATTACK_ARC",
-        "PIVOT_LEFT": "PIVOT_LEFT", "PIVOT_RIGHT": "PIVOT_RIGHT"}
+        "PIVOT_LEFT": "PIVOT_LEFT", "PIVOT_RIGHT": "PIVOT_RIGHT", "DEATH": "DEATH"}
 LOOPS = {"MARCH", "STANDBY", "GARRISON", "DEFEND", "ATTACK"}
 REST = ("STANDBY", 1)
 SEAM_FRAMES = 6
