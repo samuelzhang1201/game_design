@@ -34,7 +34,7 @@ static func repo() -> DataRepository:
 ## 2 days, lines 300 m apart, the data's first draft. Returns `data`.
 static func with_standoff(data: DataRepository) -> DataRepository:
 	data.balance["battle_standoff_days"] = 2
-	data.balance["battle_standoff_gap_m"] = 300
+	data.balance["battle_standoff_gap_m"] = 400
 	return data
 
 

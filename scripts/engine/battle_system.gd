@@ -1070,10 +1070,11 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 	var kind := "melee"
 	var scale := 1000
 	var members: Array = battle[side] if unit == "" else [unit]
+	var foes := participants(repo, state, battle, other)   # a unit standing off is out of the round
 	if BattleOrders.kind(battle, side) == "retreat" or members.any(func(code: String) -> bool:
 		return bool(_stored(state, code).get("battle_retreat", false))):
 		var pursued := false
-		for code: String in battle[other]:
+		for code: String in foes:
 			var action := unit_action(repo, state, battle, code)
 			if action["kind"] != "attack" or not _can_fight(repo, state, code) \
 					or bool(_stored(state, code).get("captured", false)):
@@ -1094,11 +1095,11 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 		var total_power := 0
 		var exposed_power := 0
 		var all_bound := true
-		for code: String in battle[other]:
+		for code: String in foes:
 			var bound := members.all(func(member: String) -> bool:
 				return BattleRules._binds(battle, "safe_withdrawal", "protect", state.absolute_day(), [member], code))
 			all_bound = all_bound and bound
-			var power := side_power(repo, state, [code], Callable(), BattleOrders.kind(battle, other) == "attack", battle[side])
+			var power := side_power(repo, state, [code], Callable(), BattleOrders.kind(battle, other) == "attack", participants(repo, state, battle, side))
 			total_power += power
 			if not bound:
 				exposed_power += power
@@ -1112,7 +1113,7 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 		var ranged := 0
 		var mounted := 0
 		var heads := 0
-		for code: String in battle[other]:
+		for code: String in foes:
 			var row := ArmySystem.regiment(repo, code, state)
 			for arm: String in repo.world_table("military", "unit_types"):
 				var arm_row: Dictionary = repo.world_table("military", "unit_types")[arm]
@@ -1125,7 +1126,7 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 		var ranged_context := heads > 0 and ranged * 1000 >= heads * int(repo.bal("battle_context_arm_threshold_permille"))
 		# Use fit, impacting front personnel rather than nominal mounted equipment.
 		heads = 0
-		for code: String in battle[other]:
+		for code: String in foes:
 			heads += ArmySystem.fit_count(repo, state, code)
 			mounted += BattleCharge.impacting(repo, state, battle, code, unit)
 		var threshold := int(repo.bal("battle_context_arm_threshold_permille"))

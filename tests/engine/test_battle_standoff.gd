@@ -1,6 +1,6 @@
 extends GutTest
 ## Battle stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md §1):
-## battle_standoff_days 2, battle_standoff_gap_m 300 (SuiteData.with_standoff).
+## battle_standoff_days 2, battle_standoff_gap_m 400 (SuiteData.with_standoff).
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/engine/personnel_helpers.gd")
 
@@ -206,9 +206,9 @@ func test_standoff_lines_are_gap_apart() -> void:
 	var f := _fixture()
 	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
 	# Old lines (gap 100) stood at ±70 (test_battle_deployment_lines): each anchor is
-	# its front surface - 20 - 30... behind; the gap grows by 200, so ±170.
-	assert_eq(t[f.enemy], Vector2i(-170, 0))
-	assert_eq(t[f.a], Vector2i(170, 0))
+	# its front surface - 20 - 30... behind; the gap grows by 300, so ±220.
+	assert_eq(t[f.enemy], Vector2i(-220, 0))
+	assert_eq(t[f.a], Vector2i(220, 0))
 
 func test_legacy_battle_keeps_line_gap() -> void:
 	var f := _fixture()
@@ -219,8 +219,8 @@ func test_legacy_battle_keeps_line_gap() -> void:
 
 func _formed_on_lines(f: Dictionary) -> int:
 	for i in 4: _day(f)
-	assert_eq(_at(f, f.a), Vector2i(170, 0))
-	assert_eq(_at(f, f.enemy), Vector2i(-170, 0))
+	assert_eq(_at(f, f.a), Vector2i(220, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-220, 0))
 	return _formed(f, f.a)
 
 func test_attacker_closes_after_standoff_only() -> void:
@@ -230,10 +230,10 @@ func test_attacker_closes_after_standoff_only() -> void:
 	var d := _formed_on_lines(f)
 	while f.state.absolute_day() < d + 1:
 		_day(f)
-		assert_eq(_at(f, f.a), Vector2i(170, 0), "standing off: no closing")
+		assert_eq(_at(f, f.a), Vector2i(220, 0), "standing off: no closing")
 	_day(f)
-	assert_lt(_at(f, f.a).x, 170, "clear of its stand-off and attacking: it closes")
-	assert_eq(_at(f, f.enemy), Vector2i(-170, 0), "the holding side stays on its line")
+	assert_lt(_at(f, f.a).x, 220, "clear of its stand-off and attacking: it closes")
+	assert_eq(_at(f, f.enemy), Vector2i(-220, 0), "the holding side stays on its line")
 
 func test_holding_side_does_not_close() -> void:
 	var f := _fixture()
@@ -241,8 +241,8 @@ func test_holding_side_does_not_close() -> void:
 	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	_formed_on_lines(f)
 	for i in 4: _day(f)
-	assert_eq(_at(f, f.a), Vector2i(170, 0))
-	assert_eq(_at(f, f.enemy), Vector2i(-170, 0))
+	assert_eq(_at(f, f.a), Vector2i(220, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-220, 0))
 
 func test_newcomer_takes_the_line_end() -> void:
 	var f := _fixture()
@@ -251,7 +251,7 @@ func test_newcomer_takes_the_line_end() -> void:
 	f.battle["standoff"] = true
 	f.battle["deployment_axis_deg"] = 0   # as deploy_day froze it when the lines met
 	f.battle["formed_day"] = {f.a: 1, f.enemy: 1}
-	f.state.regiments[f.a]["x_m"] = 170
+	f.state.regiments[f.a]["x_m"] = 220
 	f.state.regiments[f.a]["y_m"] = 0
 	f.state.regiments[b]["x_m"] = 3000
 	f.state.regiments[b]["y_m"] = 3000   # comes in from +y
@@ -263,6 +263,75 @@ func test_newcomer_takes_the_line_end() -> void:
 	assert_eq(t[f.enemy], before[f.enemy])
 	assert_eq(t[b].x, t[f.a].x, "on its side's line")
 	assert_gt(t[b].y, t[f.a].y, "at the end nearer the way it came")
+
+func test_formed_units_keep_places_once_the_newcomer_forms() -> void:
+	var f := _fixture()
+	var b := String(f.codes[1])
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	_formed_on_lines(f)
+	var held := _at(f, f.a)
+	f.battle.att.append(b)
+	f.state.regiments[b]["x_m"] = 3000
+	f.state.regiments[b]["y_m"] = 3000
+	for i in 6: _day(f)
+	assert_gt(_formed(f, b), 0, "the newcomer formed")
+	assert_eq(_at(f, f.a), held, "a formed unit never shifts, before or after the newcomer forms")
+	assert_eq(BattleGroups.deployment(f.repo, f.state, f.battle)[f.a], held)
+	assert_gt(_at(f, b).y, held.y, "the newcomer keeps its line end")
+
+
+func test_withdrawing_battle_still_forms() -> void:
+	var f := _fixture(300)
+	f.state.foes[f.enemy]["disengaging"] = {"day": 1}
+	_day(f)
+	assert_true(BattleGroups.withdrawing(f.state, f.battle))
+	assert_eq(_formed(f, f.a), f.state.absolute_day(), "held in place by the withdrawal: formed where it stands")
+	assert_eq(_formed(f, f.enemy), f.state.absolute_day())
+
+
+func test_clear_attacker_does_not_close_on_a_foe_standing_off() -> void:
+	var f := _fixture()
+	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	_formed_on_lines(f)
+	f.battle.formed_day[f.a] = 0   # the attacker is clear
+	f.battle.formed_day[f.enemy] = f.state.absolute_day() + 1   # its only foe still stands off
+	_day(f)
+	assert_eq(_at(f, f.a), Vector2i(220, 0), "no closing on a unit out of the round")
+
+
+func _archer(f: Dictionary) -> String:
+	var all: Array = f.state.regiments.keys()
+	all.sort()
+	for code: String in all:
+		if BattleRanged.share(f.repo, f.state, code) >= int(f.repo.bal("battle_context_arm_threshold_permille")) \
+				and ArmySystem.fit_count(f.repo, f.state, code) > 0:
+			return code
+	return ""
+
+func test_ranged_fire_skips_units_standing_off() -> void:
+	var f := _fixture()
+	f.repo.balance["battle_standoff_gap_m"] = 250   # fronts in reach, out of contact
+	var archer := _archer(f)
+	if archer == "":
+		pending("no ranged regiment in the campaign")
+		return
+	f.state.regiments[archer]["x_m"] = 4000
+	f.state.regiments[archer]["y_m"] = 0
+	f.battle.att = [archer]
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	for i in 4: _day(f)
+	var today: int = f.state.absolute_day()
+	# the archer stands off; its foe is clear and attacks: no return fire
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "attack"}}
+	f.battle.formed_day = {archer: today, f.enemy: 0}
+	assert_eq(int(BattleRanged.counts(f.repo, f.state, f.battle, archer).firing), 0, "a unit standing off does not shoot")
+	# the archer is clear and attacks; its only foe stands off: no target
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	f.battle.formed_day = {archer: 0, f.enemy: today}
+	assert_eq(int(BattleRanged.counts(f.repo, f.state, f.battle, archer).firing), 0, "a unit standing off is not shot at")
+	f.battle.formed_day = {archer: 0, f.enemy: 0}
+	assert_gt(int(BattleRanged.counts(f.repo, f.state, f.battle, archer).firing), 0, "control: both clear, it fires")
 
 
 # --- merge ---
@@ -286,3 +355,49 @@ func test_merge_of_two_legacy_battles_adds_nothing() -> void:
 	BattleMerge._fold_standoff(survivor, {"att": ["b"], "def": ["f"], "rounds": 1}, {})
 	assert_false(survivor.has("standoff"))
 	assert_false(survivor.has("formed_day"))
+
+
+# --- a field battle day by day through BattleSystem.settle_day (groups, deployment, rounds) ---
+
+const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const Play := preload("res://tests/invasion_play.gd")
+
+func test_field_battle_forms_stands_off_closes_then_fights() -> void:
+	var repo := SuiteData.with_standoff(SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo())))
+	repo.balance["battle_group_size"] = 10000
+	for row: Dictionary in repo.unit_footprints.values():
+		row.radius_m = 1
+		row.pitch_m = 4
+	var state := Scenario.contact(repo, 10)
+	state.town_seat.clear()
+	var player := String(Play.land_regiments(repo, 400)[0])
+	var at := BattleSystem._at_m(repo, state, player)
+	for code: String in state.foes:
+		Play.place(repo, state, code, at + Vector2i(102, 0), ArmySystem.ORDER_STANDBY)
+	BattleSystem.detect_contacts(repo, state)
+	var battle: Dictionary = state.battles[0]
+	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
+	for entry: Dictionary in state.regiments.values() + state.foes.values():
+		entry["morale"] = 80
+		entry["supplies"] = 10000
+	var widest := 0
+	var first_round := -1
+	for i in 10:
+		var rng := state.rng.to_dict()
+		BattleSystem.settle_day(repo, state)
+		if state.battles.is_empty(): break
+		battle = state.battles[0]
+		if int(battle.rounds) > 0:
+			first_round = state.absolute_day()
+			break
+		assert_eq(state.rng.to_dict(), rng, "no round, no draw (day %d)" % state.absolute_day())
+		widest = maxi(widest, absi(BattleSystem._at_m(repo, state, String(battle.att[0])).x
+			- BattleSystem._at_m(repo, state, String(battle.def[0])).x))
+		ArmySystem.eat_day(repo, state)
+		state.day += 1
+	assert_true(battle.get("standoff", false))
+	assert_gt(widest, 400, "the lines stood the stand-off gap apart")
+	var formed := 0
+	for code: String in battle.formed_day: formed = maxi(formed, int(battle.formed_day[code]))
+	assert_gt(formed, 0)
+	assert_eq(first_round, formed + 2, "the first round comes on the day the stand-off ends, after closing")
