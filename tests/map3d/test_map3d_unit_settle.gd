@@ -99,3 +99,19 @@ func test_the_infantry_garrison_and_standby_loop_without_a_seam() -> void:
 				worst = maxf(worst, rad_to_deg(a.angle_to(b)))
 		assert_lt(worst, 0.5, "%s: first and last frames meet (tools/units3d/loop_seam.py)" % action)
 	root.free()
+
+
+func test_a_halt_drops_on_the_very_next_footfall() -> void:
+	# owner 2026-12-01 (立刻收步): the piece has stopped, so a step walked while held slides on
+	# the spot — at share 0.6 of a 2 s clip the next footfall (0.64) is 0.08 s off; the old 0.25 s
+	# lead waited to 0.90 (0.6 s of walking in place). The clank, nearer than its lead, starts at once.
+	var repo := SuiteData.repo()
+	repo.balance["map3d_unit_settle_hit_s"] = 0.25
+	var settle := Map3DUnitSettle.new()
+	var piece := _marching_piece(1.2)
+	assert_true(settle.holds(repo, "r", piece, Map3DLayerUnits.GARRISON))
+	assert_almost_eq(float(settle._pending["r"]["left"]), 0.08, 0.0001, "the very next footfall")
+	assert_eq(float(settle._pending["r"]["sound_in"]), 0.0, "the clank at once")
+	var far := _marching_piece(0.0)  # share 0: the footfall 0.14 is 0.28 s off, past the lead
+	assert_true(settle.holds(repo, "f", far, Map3DLayerUnits.GARRISON))
+	assert_almost_eq(float(settle._pending["f"]["sound_in"]), 0.03, 0.0001, "started its lead early")

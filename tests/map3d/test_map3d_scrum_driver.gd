@@ -178,7 +178,7 @@ func test_a_fall_in_the_scrum_lies_where_it_fought() -> void:
 	var body: Dictionary = previous[faller]
 	var fought: Vector2 = body["duel_offset"]
 	var walker: Dictionary = previous[removed]
-	var bodies := Map3DBattleGroups.fall_swap(previous, plan)
+	var bodies := Map3DFall.fall_swap(previous, plan)
 	assert_eq(bodies, [body])
 	a["groups"] = (a["groups"] as Array).filter(func(g: Dictionary) -> bool: return int(g["slot"]) != removed)
 	for g: Dictionary in a["groups"]:

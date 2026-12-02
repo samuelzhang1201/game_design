@@ -55,3 +55,36 @@ static func rear_fall(code: String, standing: Array, paired: Array, n: int) -> D
 	var row: Dictionary = plan(code + "|rear", [walker], paired.filter(func(slot: int) -> bool: return slot != walker),
 		standing, n)[0]
 	return {} if int(row["faller"]) == walker else row
+
+
+
+
+
+## plan's rows applied to `previous` (slot -> child): a faller's
+## child is taken out as the body and the removed slot's child stands for its
+## row instead (its walk then brings it there); one falling as itself is taken out.
+static func fall_swap(previous: Dictionary, rows: Array) -> Array:
+	var bodies: Array = []
+	for row: Dictionary in rows:
+		var removed := int(row["removed"])
+		var faller := int(row["faller"])
+		if not previous.has(removed):
+			continue
+		if faller != removed and previous.has(faller):
+			bodies.append(previous[faller])
+			previous[faller] = previous[removed]
+			(previous[faller] as Dictionary)["step_up"] = true  # its walk up turns into its way (Map3DDuelDriver._aim)
+		else:
+			bodies.append(previous[removed])
+		previous.erase(removed)
+	return bodies
+
+
+## Whether a new sample only LOST people: the same group size and version, fewer of them.
+static func is_loss(piece: Dictionary, sampled: Dictionary) -> bool:
+	var was: Array = piece.get("sample_key", [])
+	var now: Array = sampled.get("key", [])
+	if was.size() < 2 or now.size() < 2 or was.slice(-2) != now.slice(-2):
+		return false
+	var men := func(rows: Array) -> int: return rows.reduce(func(n: int, row: Dictionary) -> int: return n + int(row["count"]), 0)
+	return men.call(sampled.get("rows", [])) < men.call(piece.get("groups", []))

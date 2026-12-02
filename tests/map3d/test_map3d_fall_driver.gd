@@ -35,25 +35,25 @@ func _child(clips: Array) -> Dictionary:
 
 func test_a_loss_drops_a_duellist_and_the_tail_steps_up() -> void:
 	var c := {0: {"n": 0}, 1: {"n": 1}, 2: {"n": 2}, 5: {"n": 5}}
-	var bodies := Map3DBattleGroups.fall_swap(c, [{"removed": 5, "faller": 1}])
+	var bodies := Map3DFall.fall_swap(c, [{"removed": 5, "faller": 1}])
 	assert_eq(bodies, [{"n": 1}], "the duellist's figure is the body")
 	assert_eq(c, {0: {"n": 0}, 1: {"n": 5, "step_up": true}, 2: {"n": 2}}, "the tail's figure now stands for the duellist's row")
 
 
 func test_a_figure_with_no_duellist_falls_where_it_stands() -> void:
 	var c := {0: {"n": 0}, 5: {"n": 5}}
-	assert_eq(Map3DBattleGroups.fall_swap(c, [{"removed": 5, "faller": 5}]), [{"n": 5}])
+	assert_eq(Map3DFall.fall_swap(c, [{"removed": 5, "faller": 5}]), [{"n": 5}])
 	assert_eq(c, {0: {"n": 0}})
 
 
 func test_only_a_loss_falls() -> void:
 	var piece := {"sample_key": ["groups", [], 0, "", 2, 100], "groups": [{"count": 100}, {"count": 100}, {"count": 50}]}
-	assert_true(Map3DBattleGroups.is_loss(piece, {"key": ["groups", [], 0, "", 2, 100], "rows": [{"count": 100}, {"count": 100}]}))
-	assert_false(Map3DBattleGroups.is_loss(piece, {"key": ["groups", [], 0, "", 3, 100], "rows": [{"count": 100}]}),
+	assert_true(Map3DFall.is_loss(piece, {"key": ["groups", [], 0, "", 2, 100], "rows": [{"count": 100}, {"count": 100}]}))
+	assert_false(Map3DFall.is_loss(piece, {"key": ["groups", [], 0, "", 3, 100], "rows": [{"count": 100}]}),
 		"a regroup to a new version is no loss")
-	assert_false(Map3DBattleGroups.is_loss(piece, {"key": ["groups", [], 0, "", 2, 100], "rows": [{"count": 100}, {"count": 100}, {"count": 90}]}),
+	assert_false(Map3DFall.is_loss(piece, {"key": ["groups", [], 0, "", 2, 100], "rows": [{"count": 100}, {"count": 100}, {"count": 90}]}),
 		"reinforced: no loss")
-	assert_false(Map3DBattleGroups.is_loss({"groups": []}, {"key": ["groups", [], 0, "", 2, 100], "rows": []}), "a first sample")
+	assert_false(Map3DFall.is_loss({"groups": []}, {"key": ["groups", [], 0, "", 2, 100], "rows": []}), "a first sample")
 
 
 func test_the_faller_is_a_duellist() -> void:
@@ -151,7 +151,7 @@ func test_the_step_up_walker_turns_into_its_way() -> void:
 
 func test_the_swap_marks_the_walker() -> void:
 	var c := {1: {"n": 1}, 5: {"n": 5}}
-	Map3DBattleGroups.fall_swap(c, [{"removed": 5, "faller": 1}])
+	Map3DFall.fall_swap(c, [{"removed": 5, "faller": 1}])
 	assert_true(c[1].get("step_up", false))
 
 
