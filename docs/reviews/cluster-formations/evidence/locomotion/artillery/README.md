@@ -69,8 +69,10 @@ turning, provider, footprint and certificate follow as their own step.
 
 What stands meanwhile:
 
-- The engine's policy for the arm (`data/army/unit_locomotion.csv`, `data/army/balance.csv`
-  `body_locomotion_artillery_*`: turn time, contact bound, radius) is unchanged, so no engine result moves.
+- The engine's locomotion policy for the arm (`data/army/unit_locomotion.csv`, `data/army/balance.csv`
+  `body_locomotion_artillery_*`: turn time, contact bound, body radius) is unchanged. The arm's CLEARANCE
+  radius is another table and did move with the piece (`data/army/army_clearance.csv`, 1140 to 2200, owner
+  2026-12-02), so where a train may stand beside other units changed.
 - The ordinary map paces MARCH by `army_art.csv` `stride_m` (0.9915, one wheel turn), never by this row. Its
   standing turn (`Map3DUnitTurn.pivot`) asks this row's provider only for an arm whose figure has the PIVOT
   clip; the gun crew has none, so its block turns at the Units node's `turn_deg_per_s`.

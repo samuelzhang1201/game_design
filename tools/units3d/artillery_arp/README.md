@@ -120,8 +120,8 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
   z -1.00..2.19 m with the man behind the gun (x -0.57..0.57 m). Files stand 2.60 m apart (0.41 m clear at that
   widest step). Ranks stand 3.24 m apart: the deepest the block may be inside the arm's 2200 m clearance radius
   (`data/army/army_clearance.csv`, the widest the camp lattice holds; owner 2026-12-02), 0.8 m clear standing
-  and firing, but on the MARCH the muzzle behind is at the gunner's heels (0.06 m at stature 1; a taller figure
-  overlaps it).
+  and firing, but on the MARCH the muzzle behind is at the gunner's heels (0.06 m at stature 1 with every figure on its
+  slot; a taller figure, or the lag spring's trail of up to 0.18 m, overlaps it).
 - `chains` ATTACK:ATTACK;ATTACK_2;ATTACK_3 (`Map3DClipChain`): each gunner plays the shot clips by turns with a
   GARRISON pause between. `duel` DEATH:DEATH only: a lost crew plays DEATH and its gun fades with it, and with no
   STRIKE or HIT the guns are never gathered into the mixed fight (HIT ships unplayed). No `contact`: a `contact`
