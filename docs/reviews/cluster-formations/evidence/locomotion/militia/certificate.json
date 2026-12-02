@@ -359,7 +359,7 @@
    "string": "4.7.2-stable (official)",
    "timestamp": 0
   },
-  "sha256": "f3d31b9aafc1ea281a176c134671b3c9d95b2717800604cdb6b116383ea000ad",
+  "sha256": "db1524046d739e5def194684fd942392cd0cb62bf2a3df828795ae14c4fd9f6a",
   "uniform": 512
  },
  "config": {
@@ -426,9 +426,9 @@
   "assets/3D/units/militia/militia_pivot_plan.json": "88ac33db31c538247d9ee39715bc2c61c5708284566627dc6550fb8519dd189c",
   "data/army/balance.csv": "bf53003122f9905360410abc2dd32796da8c8f2579f535561e946d9f818bc5fb",
   "data/army/unit_footprints.csv": "e23478a0e864546329a9e30912c703c0d22943e739e61cabdf3e14eb20102899",
-  "data/screens/map3d/army_art.csv": "2b5b8174a94d2ec6756b5775b3a9c5a9d09a701206d0f86964b046574abb1759",
+  "data/screens/map3d/army_art.csv": "b5f320c585ff9a24f3d941f215cd204b31f6451e7883fd5b8dba4b44e0b91779",
   "data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
-  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "083fcc351e1f2546474253a522a84ba417429adc44ca0243ada4720324cd4802",
+  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "621cfa1fe376c9a4f778725c6f51b29897fa7295fa2326f401c06ff4a7f1f029",
   "scenes/models/units/militia.tscn": "35f1417d1c72eea009b6d37a21f7649f0b9aab20015695b16af099a8036c522f",
   "scripts/map3d/guide/infantry_pivot.md": "70568813b6872608baa5752eb0e42144d2066c1f334c825a46591a4f222f172a",
   "scripts/map3d/map3d_infantry_locomotion.gd": "ec3c26c6682d1685b15103db04f1a911237b4fc6e6bdf706422407361bfb79e3",
@@ -445,11 +445,11 @@
    "MARCH"
   ],
   "contact_um": 24202,
-  "digest": "886cc625189931e7dbdb62593e15e79815ca77c9bde2133ee5f16ace1c0cc51b",
+  "digest": "7b260e97fd69abacc162de37cc78fc70448f9b8796e907a11de2ea6e7757dc76",
   "radius_m": 927,
   "turn_q": 400000
  },
- "payload_sha256": "886cc625189931e7dbdb62593e15e79815ca77c9bde2133ee5f16ace1c0cc51b",
+ "payload_sha256": "7b260e97fd69abacc162de37cc78fc70448f9b8796e907a11de2ea6e7757dc76",
  "report": {
   "bounds_um": {
    "contact": 24202,

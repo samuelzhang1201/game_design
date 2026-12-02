@@ -822,7 +822,7 @@
    "string": "4.7.2-stable (official)",
    "timestamp": 0
   },
-  "sha256": "f0e458dea5336ac61338f9b9e7b11854e67eac125d59f4c5ccc3234484cd30a2",
+  "sha256": "68767a6ddc321f48c11efe2576eda5fc6bee962386cdc68583b781ca99d809b0",
   "uniform": 512
  },
  "config": {
@@ -900,9 +900,9 @@
   "assets/3D/units/royal/royal_royal_atlas_n.jpg.import": "8bb704bc00b6c90fa6c91368ac1fae5a33833b74ac370fcb43615f23a5bae6a8",
   "data/army/balance.csv": "bf53003122f9905360410abc2dd32796da8c8f2579f535561e946d9f818bc5fb",
   "data/army/unit_footprints.csv": "e23478a0e864546329a9e30912c703c0d22943e739e61cabdf3e14eb20102899",
-  "data/screens/map3d/army_art.csv": "2b5b8174a94d2ec6756b5775b3a9c5a9d09a701206d0f86964b046574abb1759",
+  "data/screens/map3d/army_art.csv": "b5f320c585ff9a24f3d941f215cd204b31f6451e7883fd5b8dba4b44e0b91779",
   "data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
-  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "083fcc351e1f2546474253a522a84ba417429adc44ca0243ada4720324cd4802",
+  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "621cfa1fe376c9a4f778725c6f51b29897fa7295fa2326f401c06ff4a7f1f029",
   "scenes/models/units/royal.tscn": "b9d7b89500a6778fa24aa0c53c2a016d229874e6a8fd2411284299c152a4c375",
   "scripts/map3d/map3d_cavalry_pivot.gd": "b210d21b965ff11830e290d81b526eb7e713b9ddf2c285467b9838e27a96197d",
   "scripts/map3d/map3d_cavalry_pivot_math.gd": "0c9ae12d36755d2d9b5928d6343c7a6c4bdb871aa62d7c6e0013c729d65911e1",
@@ -919,11 +919,11 @@
    "MARCH"
   ],
   "contact_um": 29338,
-  "digest": "6c45317af54650b0528889f17b95780b1e4d23926d9f7ea53b997e4430e7c03f",
+  "digest": "2dc8653cf13a46577e08ead6e3cf5ea9903e3b1823bed34921ce41c41b59e382",
   "radius_m": 749,
   "turn_q": 400000
  },
- "payload_sha256": "6c45317af54650b0528889f17b95780b1e4d23926d9f7ea53b997e4430e7c03f",
+ "payload_sha256": "2dc8653cf13a46577e08ead6e3cf5ea9903e3b1823bed34921ce41c41b59e382",
  "report": {
   "bounds_um": {
    "contact": 29338,

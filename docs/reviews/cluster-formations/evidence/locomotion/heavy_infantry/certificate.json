@@ -359,7 +359,7 @@
    "string": "4.7.2-stable (official)",
    "timestamp": 0
   },
-  "sha256": "0fe80b10764a564839b807e4e3d5c5766d06060eda3cb0131abef7659695d192",
+  "sha256": "8a4ba2e8ad6bf89a09a7d2c1cf07b1f58d3f842b7f79076d4b8f816e9b90a972",
   "uniform": 512
  },
  "config": {
@@ -426,9 +426,9 @@
   "assets/3D/units/infantry/infantry_pivot_plan.json": "2904deb6fa5db318e21a9a7a60232d91972ef4db4fbc623f09d8f6b665f75cb5",
   "data/army/balance.csv": "bf53003122f9905360410abc2dd32796da8c8f2579f535561e946d9f818bc5fb",
   "data/army/unit_footprints.csv": "e23478a0e864546329a9e30912c703c0d22943e739e61cabdf3e14eb20102899",
-  "data/screens/map3d/army_art.csv": "2b5b8174a94d2ec6756b5775b3a9c5a9d09a701206d0f86964b046574abb1759",
+  "data/screens/map3d/army_art.csv": "b5f320c585ff9a24f3d941f215cd204b31f6451e7883fd5b8dba4b44e0b91779",
   "data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
-  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "083fcc351e1f2546474253a522a84ba417429adc44ca0243ada4720324cd4802",
+  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "621cfa1fe376c9a4f778725c6f51b29897fa7295fa2326f401c06ff4a7f1f029",
   "scenes/models/units/heavy_infantry.tscn": "3efc8e2c93ee9c5b3ac833e09b61a174a3e2190637d9f5ad5219dba362d662a4",
   "scripts/map3d/guide/infantry_pivot.md": "70568813b6872608baa5752eb0e42144d2066c1f334c825a46591a4f222f172a",
   "scripts/map3d/map3d_heavy_infantry_locomotion.gd": "0ba8678c2b758a993bd0dfe3d983fd8a18f4e4c042bf936f2bc98c5219f1786f",
@@ -445,11 +445,11 @@
    "MARCH"
   ],
   "contact_um": 22699,
-  "digest": "60e2efd23f2223e96b42d7f252e64b26e99140dc88dee3952df7ba9bc544a598",
+  "digest": "bd018071b6604eecb9db886821906a3cfbe1a6558cf602c32b1afccfddb34abe",
   "radius_m": 927,
   "turn_q": 400000
  },
- "payload_sha256": "60e2efd23f2223e96b42d7f252e64b26e99140dc88dee3952df7ba9bc544a598",
+ "payload_sha256": "bd018071b6604eecb9db886821906a3cfbe1a6558cf602c32b1afccfddb34abe",
  "report": {
   "bounds_um": {
    "contact": 22699,

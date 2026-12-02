@@ -420,7 +420,7 @@
    "string": "4.7.2-stable (official)",
    "timestamp": 0
   },
-  "sha256": "6234fb0b37226cf040523bd10b3117bd182a5c71a558cf995068cee2ea55301e",
+  "sha256": "b0b6938d370a2445294417deb267c87c21acdb1bdf6f3339defbd79b38dc3cc9",
   "uniform": 512
  },
  "config": {
@@ -505,9 +505,9 @@
   "assets/3D/units/royal/royal_royal_atlas_n.jpg.import": "8bb704bc00b6c90fa6c91368ac1fae5a33833b74ac370fcb43615f23a5bae6a8",
   "data/army/balance.csv": "bf53003122f9905360410abc2dd32796da8c8f2579f535561e946d9f818bc5fb",
   "data/army/unit_footprints.csv": "e23478a0e864546329a9e30912c703c0d22943e739e61cabdf3e14eb20102899",
-  "data/screens/map3d/army_art.csv": "2b5b8174a94d2ec6756b5775b3a9c5a9d09a701206d0f86964b046574abb1759",
+  "data/screens/map3d/army_art.csv": "b5f320c585ff9a24f3d941f215cd204b31f6451e7883fd5b8dba4b44e0b91779",
   "data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
-  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "083fcc351e1f2546474253a522a84ba417429adc44ca0243ada4720324cd4802",
+  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "621cfa1fe376c9a4f778725c6f51b29897fa7295fa2326f401c06ff4a7f1f029",
   "scenes/models/units/cavalry.tscn": "2f305657cfc9b84cb39acee9e73f974bf0e529a650a58571dd5f9d3e98a13046",
   "scenes/models/units/royal.tscn": "b9d7b89500a6778fa24aa0c53c2a016d229874e6a8fd2411284299c152a4c375",
   "scripts/map3d/map3d_cavalry_locomotion.gd": "f903643b66d24f3ea2979c6c288c41d7f880b47597a50ad99c9bce8c3473d420",
@@ -526,11 +526,11 @@
    "MARCH"
   ],
   "contact_um": 32990,
-  "digest": "3f6e88ef25d32ed50f8f55ff34d4b0b25c88f985ac33e9b8d8a93ac4e8ebf427",
+  "digest": "2aad446c04c895c1c5cf247fc4f6c07b7f6914c6b6d96d5e1860e66e5cfce48e",
   "radius_m": 804,
   "turn_q": 400000
  },
- "payload_sha256": "3f6e88ef25d32ed50f8f55ff34d4b0b25c88f985ac33e9b8d8a93ac4e8ebf427",
+ "payload_sha256": "2aad446c04c895c1c5cf247fc4f6c07b7f6914c6b6d96d5e1860e66e5cfce48e",
  "report": {
   "bounds_um": {
    "contact": 32990,

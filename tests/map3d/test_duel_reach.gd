@@ -107,11 +107,11 @@ func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 	assert_almost_eq(Map3DDuel.spacing(s, d, "JAB", 1.0), 0.18, 1e-6, "0.4 x 0.4 = 0.16 < clearance 0.18")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "JAB", 1.0, 0.05), 0.16, 1e-6, "pressed 0.05 x the shorter 0.6 = 0.03: 0.15 < the reach 0.16")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "KICK", 1.0), 0.8, 1e-6, "unmeasured: close_h of the taller")
-	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0), 0.29, 1e-6, "d never strikes: the mean of s's 0.4 and 0.18")
+	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0), 0.18, 1e-6, "d never strikes: the least of s's 0.4 and 0.18")
 	# the tip stops 0.1 model metres short of d's centre (owner 2026-12-02: 枪穿胸口): 0.1 x d's 0.4 = 0.04
 	assert_almost_eq(Map3DDuel.spacing(s, d, "SLASH", 1.0, 0.0, 0.1), 0.44, 1e-6, "0.4 + 0.04")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "JAB", 1.0, 0.0, 0.1), 0.2, 1e-6, "0.16 + 0.04 = 0.2 > clearance 0.18")
-	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0, 0.0, 0.1), 0.32, 1e-6, "the mean of 0.44 and 0.2")
+	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0, 0.0, 0.1), 0.2, 1e-6, "the least of 0.44 and 0.2")
 	# two riders each turned 30 degrees (side 0.5, forward 0.866): flank to flank, their boxes
 	# (half side 1, half length 3) part across their long sides: (1 + 1) / sin 30 = 4
 	var rider := {"h": 1.0, "art": {"reach": "STAB:0.5,0.8660254"}, "child": {"height_m": 1.0, "extent": Vector2(1.0, 3.0)}}

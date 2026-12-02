@@ -1,8 +1,9 @@
 extends GutTest
 ## The gun crew as installed (tools/units3d/artillery_arp/): one gunner and his gun on ONE
-## skeleton, one mesh of one surface, eight clips, the barrel's two sockets. No arm wears it
-## yet, so nothing here goes through army_models.tres.
+## skeleton, one mesh of one surface, eight clips, the barrel's two sockets; and the artillery
+## arm's wearing of it (army_models.tres, the army_art.csv row measured off the installed file).
 
+const SuiteData := preload("res://tests/suite_data.gd")
 const SCENE := "res://scenes/models/units/artillery.tscn"
 const GLB := "res://assets/3D/units/artillery/artillery.glb"
 ## clip -> [frames, loops]: at 30 a second a clip of N frames is N / 30 s long
@@ -114,3 +115,121 @@ func test_the_built_units_record_names_what_is_installed() -> void:
 	assert_eq(int(row["tris"]), mesh.mesh.surface_get_array_index_len(0) / 3)
 	for clip: String in CLIPS:
 		assert_eq(int(row["actions"][clip][1]), int(CLIPS[clip][0]), clip + "'s last frame")
+
+
+## The arm wears the piece, the gunner at the infantry's own scale: Map3DUnits.scale_for is the
+## shared world height over the model's rest height times `size`, so size / rest height must agree
+## (0.669 / 1.7646 = 0.3791, the infantry's 0.62 / 1.6357 = 0.3790).
+func test_the_artillery_arm_wears_the_piece_at_the_infantrys_scale() -> void:
+	assert_eq(GameArt.path(GameArt.ARMY_MODELS, "artillery"), SCENE)
+	var repo := SuiteData.repo()
+	var foot: Node3D = (load(GameArt.path(GameArt.ARMY_MODELS, "infantry")) as PackedScene).instantiate()
+	add_child_autofree(foot)
+	var gun_k := float(repo.army_art["artillery"]["size"]) / Map3DUnits.model_size(_piece() as Node3D).y
+	var foot_k := float(repo.army_art["infantry"]["size"]) / Map3DUnits.model_size(foot).y
+	assert_almost_eq(gun_k / foot_k, 1.0, 0.002, "a gunner is drawn as tall as the foot soldier beside him")
+
+
+## MARCH turns the wheels once a cycle at an even rate, so the ground one loop covers is a wheel's
+## rim: 2 pi x the axle's height (0.1578 m) = 0.9915 m, the row's stride_m.
+func test_the_march_stride_is_one_turn_of_the_wheel() -> void:
+	var node := _piece()
+	var skeleton: Skeleton3D = node.find_child("Skeleton3D", true, false)
+	var art: Dictionary = SuiteData.repo().army_art["artillery"]
+	var to_piece := (node as Node3D).global_transform.affine_inverse() * skeleton.global_transform
+	for wheel: String in ["wheel_F.l", "wheel_F.r", "wheel_B.l", "wheel_B.r"]:
+		var axle := (to_piece * skeleton.get_bone_global_rest(skeleton.find_bone(wheel)).origin).y
+		assert_almost_eq(TAU * axle, float(art["stride_m"]), 0.001, wheel + " rolls the stride in one turn")
+	var anim := Map3DUnits.find_anim(node)
+	var bone := skeleton.find_bone("wheel_F.l")
+	anim.play("MARCH")
+	anim.seek(0.0, true)
+	var from := skeleton.get_bone_pose_rotation(bone)
+	anim.seek(anim.get_animation("MARCH").length / 8.0, true)
+	assert_almost_eq(rad_to_deg(from.angle_to(skeleton.get_bone_pose_rotation(bone))), 45.0, 0.1,
+		"an eighth of the loop is an eighth of a turn")
+	assert_eq(String(art["exact_pace"]), "1", "never held or jittered: the rim keeps the ground at any clock")
+	assert_eq(Map3DUnitSettle.steps_of(art), [0.1625, 0.6625], "the left and the right foot down (README)")
+
+
+## The shot is a chain of the three shot clips; the duel row names only the fall, so the guns are
+## never gathered into the mixed fight; no contact share (a contact ATTACK share looses the
+## archers' arrows, Map3DVolleys).
+func test_the_shot_is_chained_and_nothing_else_is_claimed() -> void:
+	var art: Dictionary = SuiteData.repo().army_art["artillery"]
+	var chain: Array = Map3DClipChain.of_art(art).get("ATTACK", [])
+	assert_eq(chain, ["ATTACK", "ATTACK_2", "ATTACK_3"])
+	var anim := Map3DUnits.find_anim(_piece())
+	for clip: String in chain:
+		assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, clip + " plays once, then the guard pause")
+	assert_eq(Map3DClipChain.of_column(art, "duel"), {"DEATH": ["DEATH"]}, "a lost crew falls")
+	assert_false(Map3DDuel.duels(art, anim), "with no STRIKE or HIT the guns never join the mixed fight")
+	assert_true(Map3DDuel.contact_of(art).is_empty(), "no contact share: no arrow leaves a gun")
+
+
+## Files and ranks are set from the piece's SKINNED box (the rest box only sizes a slot): no gun
+## or gunner reaches the next file at a shot's widest step, nor the next rank standing or firing,
+## at the tallest stature. Ranks are as deep as the 2200 m clearance radius allows (owner
+## 2026-12-02; test_map3d_unit_clearance.gd): on the MARCH the piece, 3.19 m with the man behind
+## his gun, fits its 3.24 m at stature 1 only, and a taller gunner's heels reach the muzzle behind.
+func test_files_and_ranks_clear_the_piece_in_every_stance() -> void:
+	var repo := SuiteData.repo()
+	var art: Dictionary = repo.army_art["artillery"]
+	var layer := Map3DLayerUnits.new()
+	var gap := layer.formation_gap
+	layer.free()
+	var built := Map3DFormation.piece(repo, load(SCENE), art, {"figures": 1, "slots": [Vector2.ZERO]}, gap)
+	(built["node"] as Node).free()
+	var pitch: Vector2 = built["pitch"]
+	# rest half extents 1.35359 x 0.999536 m, gap 1.6, spacing 0.6, rank_depth 1.69
+	assert_almost_eq(pitch.x, 2.0 * 1.35359 * 1.6 * 0.6, 0.005, "files 2.60 m apart")
+	assert_almost_eq(pitch.y, 2.0 * 0.999536 * 1.6 * 0.6 * 1.69, 0.005, "ranks 3.24 m apart")
+	var tallest := 1.0 + repo.bal("map3d_march_stature_spread")
+	var node := _piece()
+	var wide := 0.0
+	var deep := 0.0
+	for clip: String in ["STANDBY", "GARRISON", "ATTACK", "ATTACK_2", "ATTACK_3", "HIT"]:
+		var span := _span(node, clip)
+		wide = maxf(wide, span.x)
+		deep = maxf(deep, span.y)
+	assert_lt(wide * tallest, pitch.x, "abreast: %.2f m of gun and man in %.2f m" % [wide, pitch.x])
+	assert_lt(deep * tallest, pitch.y, "in file, standing or firing: %.2f m in %.2f m" % [deep, pitch.y])
+	var long := _span(node, "MARCH").y
+	assert_lt(long, pitch.y, "in file on the MARCH, at stature 1: %.2f m in %.2f m" % [long, pitch.y])
+
+
+## The piece's skinned width (x) and length (z) over `clip`, in its own metres: every fourth
+## vertex at 17 moments.
+func _span(node: Node, clip: String) -> Vector2:
+	var mesh: MeshInstance3D = Map3DUnits.meshes(node)[0]
+	var skeleton := mesh.get_node(mesh.skeleton) as Skeleton3D
+	var arrays := mesh.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	@warning_ignore("integer_division")
+	var per := bones.size() / verts.size()
+	var anim := Map3DUnits.find_anim(node)
+	var to_piece := (node as Node3D).global_transform.affine_inverse() * skeleton.global_transform
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	anim.play(clip)
+	for s in 17:
+		anim.seek(anim.get_animation(clip).length * 0.9999 * s / 16.0, true)
+		skeleton.force_update_all_bone_transforms()
+		var poses: Array[Transform3D] = []
+		for b in mesh.skin.get_bind_count():
+			var bone := mesh.skin.get_bind_bone(b)
+			if bone < 0:
+				bone = skeleton.find_bone(mesh.skin.get_bind_name(b))
+			poses.append(to_piece * skeleton.get_bone_global_pose(bone) * mesh.skin.get_bind_pose(b))
+		for i in range(0, verts.size(), 4):
+			var p := Vector3.ZERO
+			for j in per:
+				var w := weights[i * per + j]
+				if w > 0.0:
+					p += (poses[bones[i * per + j]] * verts[i]) * w
+			lo = lo.min(Vector2(p.x, p.z))
+			hi = hi.max(Vector2(p.x, p.z))
+	anim.stop()
+	return hi - lo

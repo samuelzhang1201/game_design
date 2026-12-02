@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://dhns8u5vx7c1o" path="res://scenes/models/units/infantry.tscn" id="1_33jbd"]
 [ext_resource type="PackedScene" uid="uid://0eb3lmxn52ny" path="res://scenes/models/units/archers.tscn" id="1_y4xoy"]
 [ext_resource type="PackedScene" uid="uid://baiytx1l41c33" path="res://scenes/models/units/cavalry.tscn" id="2_0vt4k"]
+[ext_resource type="PackedScene" uid="uid://do6rpl3relx6h" path="res://scenes/models/units/artillery.tscn" id="2_fqj1c"]
 [ext_resource type="PackedScene" uid="uid://cw4ttyg7e6c3r" path="res://scenes/models/units/royal.tscn" id="3_0vt4k"]
 [ext_resource type="PackedScene" uid="uid://d0sn5aj7twhiy" path="res://scenes/models/units/axemen.tscn" id="3_dk1fx"]
 [ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="3_y4xoy"]
@@ -13,7 +14,7 @@
 script = ExtResource("3_y4xoy")
 art = Dictionary[String, Resource]({
 "archers": ExtResource("1_y4xoy"),
-"artillery": ExtResource("1_33jbd"),
+"artillery": ExtResource("2_fqj1c"),
 "axemen": ExtResource("3_dk1fx"),
 "cavalry": ExtResource("2_0vt4k"),
 "heavy_infantry": ExtResource("4_qet1l"),

@@ -362,7 +362,7 @@
    "string": "4.7.2-stable (official)",
    "timestamp": 0
   },
-  "sha256": "536cbc6289f95c335b53f54bd398bd9408e95598a158e7fc46f59eb0dbf3a105",
+  "sha256": "21e40a0485b2098f0b52ec767c2597271fca7473ccf91d38e4feedeb577fd780",
   "uniform": 512
  },
  "config": {
@@ -429,9 +429,9 @@
   "assets/3D/units/infantry/infantry_pivot_plan.json": "2904deb6fa5db318e21a9a7a60232d91972ef4db4fbc623f09d8f6b665f75cb5",
   "data/army/balance.csv": "bf53003122f9905360410abc2dd32796da8c8f2579f535561e946d9f818bc5fb",
   "data/army/unit_footprints.csv": "e23478a0e864546329a9e30912c703c0d22943e739e61cabdf3e14eb20102899",
-  "data/screens/map3d/army_art.csv": "2b5b8174a94d2ec6756b5775b3a9c5a9d09a701206d0f86964b046574abb1759",
+  "data/screens/map3d/army_art.csv": "b5f320c585ff9a24f3d941f215cd204b31f6451e7883fd5b8dba4b44e0b91779",
   "data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
-  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "083fcc351e1f2546474253a522a84ba417429adc44ca0243ada4720324cd4802",
+  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "621cfa1fe376c9a4f778725c6f51b29897fa7295fa2326f401c06ff4a7f1f029",
   "scenes/models/units/archers.tscn": "e6f4b6daaf6f3384b964c195a3ed3e7eb10eebb148a3608d6931acaae8b24f48",
   "scripts/map3d/guide/infantry_pivot.md": "70568813b6872608baa5752eb0e42144d2066c1f334c825a46591a4f222f172a",
   "scripts/map3d/map3d_archer_locomotion.gd": "fc8de1cb4055e44d5f07a919ec5283609c594ac12071a53053bf04525048af0d",
@@ -448,11 +448,11 @@
    "MARCH"
   ],
   "contact_um": 23325,
-  "digest": "c55cb83b36ff4c1f1bbc587d0ae73061c9af46291e8cd15a0be67647bfe9ac6b",
+  "digest": "57693fdc69d50dc8a8cfc3d2283c4e284053ff97d49989d8533ecfc795c69359",
   "radius_m": 932,
   "turn_q": 400000
  },
- "payload_sha256": "c55cb83b36ff4c1f1bbc587d0ae73061c9af46291e8cd15a0be67647bfe9ac6b",
+ "payload_sha256": "57693fdc69d50dc8a8cfc3d2283c4e284053ff97d49989d8533ecfc795c69359",
  "report": {
   "bounds_um": {
    "contact": 23325,
