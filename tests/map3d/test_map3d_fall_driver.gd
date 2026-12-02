@@ -188,25 +188,25 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 func test_every_whole_share_of_men_lost_owes_a_fall() -> void:
 	var piece := {"groups": [{"count": 100}, {"count": 100}, {"count": 37}]}
 	# 237 -> 214: 23 lost, per 10 -> 2 falls owed, 3 men carried
-	assert_eq(Map3DBattleGroups.extra_falls(piece, {"rows": [{"count": 100}, {"count": 100}, {"count": 14}]}, 0, 10, true), 2)
+	assert_eq(Map3DFall.extra_falls(piece, {"rows": [{"count": 100}, {"count": 100}, {"count": 14}]}, 0, 10, true), 2)
 	assert_eq(piece["fall_men"], 3)
 	piece["groups"] = [{"count": 100}, {"count": 100}, {"count": 14}]
 	# 214 -> 197: 17 + 3 carried = 20 -> 2 owed, one of them the removed group
-	assert_eq(Map3DBattleGroups.extra_falls(piece, {"rows": [{"count": 100}, {"count": 97}]}, 1, 10, true), 1)
+	assert_eq(Map3DFall.extra_falls(piece, {"rows": [{"count": 100}, {"count": 97}]}, 1, 10, true), 1)
 	assert_eq(piece["fall_men"], 0)
 	piece["groups"] = [{"count": 100}, {"count": 97}]
-	assert_eq(Map3DBattleGroups.extra_falls(piece, {"rows": [{"count": 100}, {"count": 90}]}, 0, 10, false), 0,
+	assert_eq(Map3DFall.extra_falls(piece, {"rows": [{"count": 100}, {"count": 90}]}, 0, 10, false), 0,
 		"a rider with no DEATH would only blink out")
 	assert_eq(piece["fall_men"], 7, "the owed fall is spent all the same")
 
 
 func test_the_rear_figure_walks_up_to_a_falling_duellist() -> void:
-	var row := Map3DBattleGroups.rear_fall("A", [0, 1, 2, 3], [0, 1, 3], 0)
+	var row := Map3DFall.rear_fall("A", [0, 1, 2, 3], [0, 1, 3], 0)
 	assert_eq(row["removed"], 2, "the rearmost out of the duel walks up")
 	assert_true(int(row["faller"]) in [0, 1, 3], "a duellist falls")
-	assert_eq(Map3DBattleGroups.rear_fall("A", [0, 1], [0, 1], 0)["removed"], 1, "all duel: the rearmost walks up")
-	assert_eq(Map3DBattleGroups.rear_fall("A", [0, 1], [], 0), {}, "no duellist: no fall")
-	assert_eq(Map3DBattleGroups.rear_fall("A", [1], [1], 0), {}, "the walker is the only duellist")
+	assert_eq(Map3DFall.rear_fall("A", [0, 1], [0, 1], 0)["removed"], 1, "all duel: the rearmost walks up")
+	assert_eq(Map3DFall.rear_fall("A", [0, 1], [], 0), {}, "no duellist: no fall")
+	assert_eq(Map3DFall.rear_fall("A", [1], [1], 0), {}, "the walker is the only duellist")
 
 
 ## The extra fall in the real sync: a duellist's child is the body, the rear figure

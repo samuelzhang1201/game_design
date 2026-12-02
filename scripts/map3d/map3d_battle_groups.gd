@@ -243,9 +243,9 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 		var used: Array = removed.duplicate()
 		for row: Dictionary in plan: used.append(int(row["faller"]))
 		var paired: Array = duels.paired_slots(code)
-		for i: int in extra_falls(piece, sampled, removed.size(), int(repo.bal("map3d_fall_men")),
+		for i: int in Map3DFall.extra_falls(piece, sampled, removed.size(), int(repo.bal("map3d_fall_men")),
 				Map3DClipChain.of_column(art, "duel").has("DEATH")):
-			var row := rear_fall(code, kept.filter(func(slot: int) -> bool: return not slot in used), paired, int(piece.get("falls", 0)))
+			var row := Map3DFall.rear_fall(code, kept.filter(func(slot: int) -> bool: return not slot in used), paired, int(piece.get("falls", 0)))
 			if row.is_empty():
 				break
 			piece["falls"] = int(piece.get("falls", 0)) + 1
@@ -313,32 +313,6 @@ static func fall_swap(previous: Dictionary, plan: Array) -> Array:
 			bodies.append(previous[removed])
 		previous.erase(removed)
 	return bodies
-
-
-## How many falls a loss owes beyond its `removed` groups: its men are added
-## to the piece's `fall_men` and each whole `per` owes one. An arm with no
-## DEATH clip (`dies` false) owes none (its fallers would only blink out).
-static func extra_falls(piece: Dictionary, sampled: Dictionary, removed: int, per: int, dies: bool) -> int:
-	var men := func(rows: Array) -> int: return rows.reduce(func(n: int, row: Dictionary) -> int: return n + int(row["count"]), 0)
-	var lost: int = int(piece.get("fall_men", 0)) + men.call(piece.get("groups", [])) - men.call(sampled.get("rows", []))
-	per = maxi(per, 1)
-	piece["fall_men"] = lost % per
-	@warning_ignore("integer_division")
-	return maxi(0, lost / per - removed) if dies else 0
-
-
-## One fall shown on a duellist for men lost with no group removed: the rear
-## figure of `standing` (slots in row order; one out of the duel first) walks
-## up into a duellist's row, picked by Map3DFall.plan. {} when no duellist but
-## that walker stands.
-static func rear_fall(code: String, standing: Array, paired: Array, n: int) -> Dictionary:
-	var free: Array = standing.filter(func(slot: int) -> bool: return not slot in paired)
-	if standing.is_empty():
-		return {}
-	var walker := int((free if not free.is_empty() else standing).back())
-	var row: Dictionary = Map3DFall.plan(code + "|rear", [walker], paired.filter(func(slot: int) -> bool: return slot != walker),
-		standing, n)[0]
-	return {} if int(row["faller"]) == walker else row
 
 
 ## Whether a new sample only LOST people: the same group size and version, fewer of them.
