@@ -83,8 +83,10 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   file by `map3d_commander_rear_gap` of his own lengths and half his width (`side_m`), and
   `map3d_commander_rear_back` of his lengths behind the rear rank's line (`left_rear_of`) — facing the enemy with his unit, on `COMMAND` at its own speed. A figure
   counts where it is DRAWN, except one a duel or the mixed fight has claimed (its player's `duel`
-  meta), which counts where it STANDS (`Map3DBattleGroups.stand_xz`): men gone to fight do not move
-  him, a block walking to new saved points does. The figures' steps (`easing`) do not hide him.
+  meta), which counts where it STANDS (`Map3DBattleGroups.stand_xz`) moved by the MEAN step of those
+  men (`fighting_step` of their `duel_offset`): a line gone into the mixed fight or a charge takes him
+  with it (never left behind an emptied line, owner 2026-12-01), while each man's blows, knocks and
+  the scrum's scatter do not move him; a block walking to new saved points does. The figures' steps (`easing`) do not hide him.
 - **He rides between his places** (`Map3DCommanderWay.route`, `ride`: the pure geometry of his rides; view-only, real seconds, so on a stopped clock too):
   a new place further than `map3d_commander_ride_min` of his lengths is ridden to at
   `map3d_commander_ride_pace` times his gait's own pace (a nearer one does not move him), round his
@@ -185,3 +187,7 @@ for texel, so on one anchor his trapper is the dye of the cavalry trappers besid
 together or neither. Both are the trapper cloth's median, which each tool prints (in the coat's mask, under
 the coat's anchor, the far lighter trapper drew pale and flat). A realm with no
 palette colour (`MapPalette.FALLBACK`) leaves him in the model's own coat and trapper.
+
+## Figures drawn over houses and woods (`Map3DFigureFront`)
+
+A map figure is never hidden by a roof or a tree crown it stands among (owner 2026-12-01). `Map3DUnitDress.sync` (every unit piece, its commander and battle groups included) and `Map3DLayerCouriers` hand each figure to `Map3DFigureFront.apply`: every surface drawn by a StandardMaterial3D wears a cached copy of `scenes/map3d/materials/figure_front.tres` (the same glTF look in `figure_front.gdshader`, next passes kept), and every figure pass — the tint overlays in `unit_realm_tint.gdshader` too, a hair further — writes its depth pulled toward the camera by the project shader global `figure_pull` metres (`figure_front.gdshaderinc`). Anything closer than that in front of a figure loses; a hill further in front still hides it; figures keep their order. The sun's shadow pass keeps the rasterised depth (writing a plain depth there drops the shadow bias and the figure shades itself). `Map3DFigureFront.source_of` gives the scene's own material behind a copy (the tunic's atlas check reads it). The WAR ROOM and ghosts keep the scene's material.
