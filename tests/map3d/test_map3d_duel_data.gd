@@ -27,5 +27,5 @@ func test_the_infantry_row_names_the_new_infantrys_clips() -> void:
 	assert_eq(duel.get("HIT"), ["HIT", "HIT_2", "HIT_3"])
 	assert_eq(duel.get("DEATH"), ["DEATH", "DEATH_2"])
 	assert_eq(Map3DClipChain.of_column(repo.army_art["royal"], "duel"), {}, "the king never duels")
-	assert_eq(Map3DClipChain.of_column(repo.army_art["artillery"], "duel"), {"DEATH": ["DEATH", "DEATH_2"]},
-		"the gunners (the infantry soldier) never duel, but fall (owner 2026-12-01)")
+	assert_eq(Map3DClipChain.of_column(repo.army_art["artillery"], "duel"), {"DEATH": ["DEATH"]},
+		"the gun crews never duel, but fall (owner 2026-12-01)")

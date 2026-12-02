@@ -4,9 +4,9 @@
 gunner (kettle hat, jerkin over a quilted tunic, a linstock in his right hand) and the owner's Tripo bronze gun
 on a four-wheeled carriage, as ONE piece on ONE skeleton.
 
-**Not wired.** No arm wears it: `army_models.tres` still stands the infantry in for the artillery, and
-`army_art.csv`'s `artillery` row, its pivot pair and its locomotion certificate are the infantry's. What the
-wiring needs is listed under "Left for the wiring".
+**The artillery arm wears it** (`army_models.tres`, `army_art.csv`'s `artillery` row: "On the map" below). It
+has no pivot pair and no locomotion certificate of its own, no fire or smoke and no realm tint yet: "Still to
+do".
 
 ## Source (git-ignored)
 
@@ -106,14 +106,45 @@ alone: put each uid back from its `.import`).
 `review.gd` (real window, never headless) shoots the installed scene under the map's environment and sun: four
 pieces abreast at four phases of each clip, the infantry beside the STANDBY row, two close shots.
 
-## Left for the wiring
+## On the map
 
-- `army_models.tres` `artillery` -> this scene (through the editor), `army_art.csv`'s row (`stride_m` and
-  `steps` above; `size`, `spacing` and `rank_depth` for a piece 2 m long with a man beside it; the shot clips
-  as `chains`; `contact` from the events' `fire` shares).
-- PIVOT_LEFT / PIVOT_RIGHT and the locomotion certificate: the artillery's are the stand-in infantry's
-  (`data/army/balance.csv` `body_locomotion_artillery_*`). A wheeled gun turned by one man is not the foot
-  soldier's pivot.
-- The shot's fire and smoke: particles at `muzzle` and `vent` on the events.
+`army_art.csv`'s `artillery` row, every number measured off the installed file
+(`tests/map3d/test_artillery_model.gd` holds them):
+
+- `size` 0.669: the infantry's 0.62 x this rest box's 1.7646 m over the infantry's 1.6357 m, so the gunner is
+  drawn at the infantry's own scale (the gunner stands 1.77 m with his kettle hat).
+- `stride_m` 0.9915, `steps` 0.1625;0.6625, `exact_pace` 1: one loop of MARCH is one turn of the wheels, whose
+  axles stand 0.1578 m up (2 pi x 0.1578 = 0.9915); never held, so the rims keep the ground at any clock.
+- `spacing` 0.6 and `rank_depth` 1.69, from the piece's SKINNED box (the rest box, half extents 1.354 x 1.000 m,
+  only sizes a slot): standing it spans x -1.37..0.57 m, at a shot's widest step -1.62..0.57 m, on the MARCH
+  z -1.00..2.19 m with the man behind the gun (x -0.57..0.57 m). Files stand 2.60 m apart (0.41 m clear at that
+  widest step). Ranks stand 3.24 m apart: the deepest the block may be inside the arm's 2200 m clearance radius
+  (`data/army/army_clearance.csv`, the widest the camp lattice holds; owner 2026-12-02), 0.8 m clear standing
+  and firing, but on the MARCH the muzzle behind is at the gunner's heels (0.06 m at stature 1 with every figure on its
+  slot; a taller figure, or the lag spring's trail of up to 0.18 m, overlaps it).
+- `chains` ATTACK:ATTACK;ATTACK_2;ATTACK_3 (`Map3DClipChain`): each gunner plays the shot clips by turns with a
+  GARRISON pause between. `duel` DEATH:DEATH only: a lost crew plays DEATH and its gun fades with it, and with no
+  STRIKE or HIT the guns are never gathered into the mixed fight (HIT ships unplayed). No `contact`: a `contact`
+  ATTACK share is the archers' release and would loose arrows (`Map3DVolleys`).
+- Walking, it wheels with its road as every piece does. Standing, it has no PIVOT clip to step round with
+  (`Map3DUnitTurn.pivot`), so the block turns at the Units node's `turn_deg_per_s`.
+
+## Still to do
+
+- **Pivots and the locomotion certificate** (owner 2026-12-01: wire it first, the turning later). The installed
+  certificate (`docs/reviews/cluster-formations/evidence/locomotion/artillery/`, `unit_locomotion.csv`,
+  `data/army/balance.csv` `body_locomotion_artillery_*`) is still the stand-in infantry's and does not cover
+  this figure: the engine keeps its turn time and contact bound, a STANDING battery turns as a block where the
+  other arms step round (`Map3DUnitTurn`), and the opt-in candidate body path would pose a gun by the
+  infantry's stride and refuse its pivots (no PIVOT_LEFT / PIVOT_RIGHT in the file). The foot
+  soldier's solver cannot serve it: the gunner stands 1.1 m from the piece's centre (2.19 m behind it on the
+  MARCH), so a turn in place walks him round an arc while the wheels counter-turn, and the MARCH envelope
+  (2.19 m, 1130 simulation m at this scale) is wider than the arm's 875 m footprint radius
+  (`data/army/unit_footprints.csv`). It needs its own PIVOT clips, a provider, the footprint and then a
+  certificate.
+- The engine's bodies are still spaced for a foot soldier (that footprint), so in a battle a foe's figure can
+  stand in a gun.
+- The shot's fire and smoke: particles at `muzzle` and `vent` on the events above.
 - The realm tint: the tunic is Tripo part 11 with the sleeves' parts (the source body's `part` face attribute).
+  `realm_tint.tres`'s `artillery` row is still the infantry's overlay, which paints nothing on this atlas.
 - DEATH starts in the mocap's own stance, not STANDBY's; the linstock is a proxy.

@@ -166,7 +166,9 @@ source's `part_id`), under `unit_realm_tint_militia.tres`; the archers' likewise
 (`tools/units3d/archer_parts/game_export.py`: the gambeson's faces by the source's `part`), under
 `unit_realm_tint_archers.tres`. An overlay is painted only on a mesh drawn from
 its material's `albedo_atlas`, so a prop on its own texture keeps its colours; a prop
-in the figure's own atlas is left untinted by the mask (the archer's bow, quiver, arrow).
+in the figure's own atlas is left untinted by the mask (the archer's bow, quiver, arrow). The
+artillery's row is still the infantry's overlay: it paints nothing on the gun crew's atlas, so the gunners
+keep their own colours until their mask is baked.
 
 The COMMANDER is not an arm, so `dress` never reaches him: `Map3DCommanderFigure.set_tint` dyes him with the
 same shader and the same colour (`tint_of`). His overlay is the table's `commander` entry
