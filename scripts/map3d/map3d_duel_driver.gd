@@ -80,7 +80,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
 	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h"]: out[key] = repo.bal("map3d_melee_" + key)
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -377,21 +377,21 @@ static func _pace(f: Dictionary, delta: float, running: bool) -> bool:
 	return true
 
 
-## Each figure steps toward the other until they stand at the pair's blows' reach
-## (Map3DDuel.pair_spacing), at most `step_max_h`, and faces it turned by its arm's bearing.
+## The pair steps to its blows' reach (Map3DDuel.pair_spacing) along its `pair_axis`,
+## each at most `step_max_h`, each facing the other turned by its arm's bearing.
 static func _aim(figs: Array, tune: Dictionary) -> bool:
 	var d: Vector2 = (figs[1]["xz"] as Vector2) - (figs[0]["xz"] as Vector2)
 	var h := maxf(float(figs[0]["h"]), float(figs[1]["h"]))
-	var gap := d.length()
-	var step_h := clampf((gap - Map3DDuel.pair_spacing(figs[0], figs[1], float(tune["close_h"]), float(tune.get("press_h", 0.0)))) / 2.0, 0.0,
-		float(tune["step_max_h"]) * h)
-	var dir := d / gap if gap > 0.0 else Vector2.ZERO
+	var want := Map3DDuel.pair_axis(d, figs[0], figs[1]) * Map3DDuel.pair_spacing(figs[0], figs[1], float(tune["close_h"]),
+		float(tune.get("press_h", 0.0)), float(tune.get("skin_m", 0.0)))
+	var move := ((d - want) / 2.0).limit_length(float(tune["step_max_h"]) * h)
+	var rel := d - move * 2.0  # where b stands from a once both have stepped
 	var changed := false
 	for i in 2:
 		var child: Dictionary = figs[i]["child"]
 		var side_sign := 1.0 if i == 0 else -1.0
-		var offset := dir * step_h * side_sign
-		var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(d * side_sign, figs[i]["art"]), float(child.get("stand_deg", 0.0)))
+		var offset := move * side_sign
+		var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(rel * side_sign, figs[i]["art"]), float(child.get("stand_deg", 0.0)))
 		if not child.has("duel_offset") or not (child["duel_offset"] as Vector2).is_equal_approx(offset) \
 				or not is_equal_approx(float(child["duel_yaw"]), yaw):
 			child["duel_offset"] = offset
@@ -414,14 +414,14 @@ static func _begin(p: Dictionary, key: String, tune: Dictionary) -> void:
 	var s: Dictionary = c["s"]
 	var d: Dictionary = c["d"]
 	var kind := String(c["kind"])
-	var strikes: Array = Map3DDuel.strikes_at(s, d, float(tune["close_h"]), float(tune.get("press_h", 0.0)))
+	var strikes: Array = Map3DDuel.strikes_at(s, d, float(tune["close_h"]), float(tune.get("press_h", 0.0)), float(tune.get("skin_m", 0.0)))
 	var replies: Array = Map3DClipChain.of_column(d["art"], "duel").get(kind, [])
 	var strike := String(strikes[int(turn["strike"]) % strikes.size()])
 	var reply := "" if replies.is_empty() else String(replies[int(turn["reply_variant"]) % replies.size()])
 	var timing := Map3DDuel.timing(_length(s["anim"], strike), float(Map3DDuel.contact_of(s["art"])[strike]),
 		0.0 if reply == "" else _length(d["anim"], reply), 0.0 if reply == "" else float(Map3DDuel.contact_of(d["art"])[reply]))
 	var rest := lerpf(float(tune["rest_min"]), float(tune["rest_max"]), float(turn["rest_u"]))
-	p["turn"] = {"spacing": Map3DDuel.spacing(s, d, strike, float(tune["close_h"]), float(tune.get("press_h", 0.0))), "s": s["anim"], "d": d["anim"], "strike": strike, "reply": reply, "strike_at": timing["strike_at"],
+	p["turn"] = {"spacing": Map3DDuel.spacing(s, d, strike, float(tune["close_h"]), float(tune.get("press_h", 0.0)), float(tune.get("skin_m", 0.0))), "s": s["anim"], "d": d["anim"], "strike": strike, "reply": reply, "strike_at": timing["strike_at"],
 		"reply_at": timing["reply_at"], "contact_at": timing["contact_at"], "kind": kind,
 		"sf": s, "df": d, "end": timing["end"], "total": maxf(float(timing["end"]) + rest, 0.05),
 		"struck": false, "replied": reply == "", "contacted": false, "guarded": false}  # no reply clip: it holds its guard

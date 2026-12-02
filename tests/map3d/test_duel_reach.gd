@@ -13,7 +13,7 @@ const TUNE := {"steal": 0.15, "double": 0.15, "hit": 0.75, "rest_min": 0.3, "res
 	"reach_h": 30.0, "close_h": 1.0, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
 	"fall_hold": 2.0, "fall_fade": 1.5, "hitstop": 0.12, "knock_h": 0.35, "knock_out": 0.08, "knock_back": 0.45,
 	"block_knock": 0.4, "near_m": 1000.0, "at_h": 0.6,
-	"depth_h": 3.0, "space_h": 1.0, "press_h": 0.04, "push_h": 0.2, "settle_h": 0.1, "cross": 0.5, "spread_h": 2.0, "pair_h": 6.0}
+	"depth_h": 3.0, "space_h": 1.0, "press_h": 0.04, "skin_m": 0.12, "push_h": 0.2, "settle_h": 0.1, "cross": 0.5, "spread_h": 2.0, "pair_h": 6.0}
 const DT := 0.05
 
 var _body: Dictionary = {}  ## arm -> {height_m, extent}: the installed model's rest box, as Map3DBattleGroups measures it
@@ -108,6 +108,10 @@ func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 	assert_almost_eq(Map3DDuel.spacing(s, d, "JAB", 1.0, 0.05), 0.16, 1e-6, "pressed 0.05 x the shorter 0.6 = 0.03: 0.15 < the reach 0.16")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "KICK", 1.0), 0.8, 1e-6, "unmeasured: close_h of the taller")
 	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0), 0.29, 1e-6, "d never strikes: the mean of s's 0.4 and 0.18")
+	# the tip stops 0.1 model metres short of d's centre (owner 2026-12-02: 枪穿胸口): 0.1 x d's 0.4 = 0.04
+	assert_almost_eq(Map3DDuel.spacing(s, d, "SLASH", 1.0, 0.0, 0.1), 0.44, 1e-6, "0.4 + 0.04")
+	assert_almost_eq(Map3DDuel.spacing(s, d, "JAB", 1.0, 0.0, 0.1), 0.2, 1e-6, "0.16 + 0.04 = 0.2 > clearance 0.18")
+	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0, 0.0, 0.1), 0.32, 1e-6, "the mean of 0.44 and 0.2")
 	# two riders each turned 30 degrees (side 0.5, forward 0.866): flank to flank, their boxes
 	# (half side 1, half length 3) part across their long sides: (1 + 1) / sin 30 = 4
 	var rider := {"h": 1.0, "art": {"reach": "STAB:0.5,0.8660254"}, "child": {"height_m": 1.0, "extent": Vector2(1.0, 3.0)}}
@@ -121,6 +125,13 @@ func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 	var slash := Vector2(cos(yaw), -sin(yaw)) * 0.6 + Vector2(-sin(yaw), -cos(yaw)) * 0.8
 	assert_almost_eq(slash.x, 0.0, 1e-5, "the slash lands straight ahead of where the foe lies")
 	assert_almost_eq(slash.y, -1.0, 1e-5)
+	# a pair stands along the line it came in on turned by its mean bearing (30 and 0: 15 degrees),
+	# so two riders pass flank to flank, each facing back along that line
+	var axis := Map3DDuel.pair_axis(Vector2(0, -2), rider, {"art": {}})
+	assert_almost_eq(axis, Vector2(0, -1).rotated(PI / 12.0), Vector2(1e-6, 1e-6))
+	axis = Map3DDuel.pair_axis(Vector2(0, -2), rider, rider)
+	assert_almost_eq(Map3DUnits.facing_yaw(Map3DDuel.strike_heading(axis, rider["art"])), Map3DUnits.facing_yaw(Vector2(0, -1)), 1e-5,
+		"two riders: each faces straight down the line they came in on")
 
 
 func test_a_turn_closes_in_to_its_blow_then_back() -> void:
@@ -166,20 +177,23 @@ func test_every_blow_of_every_pairing_lands() -> void:
 	for sa: String in ARMS:
 		for da: String in ARMS:
 			var s := _fig(sa, "S", Vector2.ZERO)
-			var d := _fig(da, "D", Vector2(0, -Map3DDuel.pair_spacing(_fig(sa, "S", Vector2.ZERO), _fig(da, "D", Vector2.ZERO), 1.0, 0.04)))
+			var d := _fig(da, "D", Vector2(0, -Map3DDuel.pair_spacing(_fig(sa, "S", Vector2.ZERO), _fig(da, "D", Vector2.ZERO), 1.0, 0.04, 0.12)))
 			s["child"]["duel_yaw"] = Map3DUnits.facing_yaw(Map3DDuel.strike_heading(Vector2(0, -1), s["art"]))
 			var yaw_d := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(Vector2(0, 1), d["art"]))
 			if not Map3DDuel.strikes(s["art"]):
 				continue
-			var thrown := Map3DDuel.strikes_at(s, d, 1.0, 0.04)
+			var thrown := Map3DDuel.strikes_at(s, d, 1.0, 0.04, 0.12)
 			assert_eq(thrown.size(), Map3DClipChain.of_column(s["art"], "duel")["STRIKE"].size() - (1 if sa == "cavalry" and da == "cavalry" else 0),
 				"%s at %s: every blow but a rider's low stab at a rider" % [sa, da])
 			for clip: String in thrown:
-				var tt := {"sf": s, "df": d, "strike": clip, "spacing": Map3DDuel.spacing(s, d, clip, 1.0, 0.04)}
+				var tt := {"sf": s, "df": d, "strike": clip, "spacing": Map3DDuel.spacing(s, d, clip, 1.0, 0.04, 0.12)}
 				var shift := Map3DDuelMelee.meet(tt, TUNE)
 				assert_lt(shift.length(), maxf(float(s["h"]), float(d["h"])) - 0.001, "%s %s on %s: inside step_max_h" % [sa, clip, da])
 				var miss := _outside(d, (d["xz"] as Vector2) + shift, yaw_d, _tip(s, clip, -shift, float(s["child"]["duel_yaw"])))
 				assert_almost_eq(miss, 0.0, 0.001, "%s %s lands on %s" % [sa, clip, da])
+				var tip := _tip(s, clip, -shift, float(s["child"]["duel_yaw"]))
+				assert_gt(tip.distance_to((d["xz"] as Vector2) + shift), 0.12 * Map3DDuel.scale_of(d) - 0.001,
+					"%s %s on %s: the tip stops at the chest, never through to the centre" % [sa, clip, da])
 				var deep := _overlap(s, -shift, float(s["child"]["duel_yaw"]), d, (d["xz"] as Vector2) + shift, yaw_d)
 				assert_lt(deep, 0.1 * minf(float(s["h"]), float(d["h"])), "%s %s on %s: the bodies stay apart (%.3f)" % [sa, clip, da, deep])
 
@@ -208,3 +222,8 @@ func test_drawn_blows_land_in_the_running_fight() -> void:
 					assert_almost_eq(miss, 0.0, 0.001, "%s %s on %s (scrum %s)" % [pairing[0 if s["code"] == "A" else 1], clip, d["code"], scrum])
 					landed += 1
 			assert_gt(landed, 3, "%s against %s (scrum %s): blows were struck" % [pairing[0], pairing[1], scrum])
+			if pairing == ["cavalry", "cavalry"]:  # stood one behind the other along (0, -1): seen down it, one hid the other
+				var line: Vector2 = (b[0]["xz"] as Vector2) + b[0]["child"].get("duel_offset", Vector2.ZERO) \
+					- (a[0]["xz"] as Vector2) - a[0]["child"].get("duel_offset", Vector2.ZERO)
+				assert_gt(absf(Vector2(0, -1).angle_to(line)), deg_to_rad(20.0),
+					"riders (scrum %s) pass flank to flank, off the line they came in on" % scrum)
