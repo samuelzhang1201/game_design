@@ -4,12 +4,14 @@ extends RefCounted
 ## owner: 双方兵人应该在战场上混在一起): per battle ONE fighting area between the
 ## two opposed infantry sides (Map3DScrum.area), a point in it per figure
 ## (hashed, then kept), each pair met at its blows' reach (Map3DDuel.pair_spacing)
+## along its `pair_axis`
 ## and the rest pushed apart to `space_h` one bounded pass a frame (partners never). A figure's `duel_offset` is its point
 ## less its stand: the battle walk takes it there paced, the saved point never
 ## moves. View-only.
 
 var _pts: Dictionary = {}  ## battle id -> {figure key: its point in the area, world XZ}
 var _areas: Dictionary = {}  ## battle id -> Map3DScrum.area
+var _axes: Dictionary = {}  ## battle id -> {pair key: where b lay from a when they paired (Map3DDuel.pair_axis)}
 
 
 func targets(id: int) -> Dictionary: return _pts.get(id, {})
@@ -22,6 +24,7 @@ func keep(ids: Array) -> void:
 		if not id in ids:
 			_pts.erase(id)
 			_areas.erase(id)
+			_axes.erase(id)
 
 
 ## A scrum battle's pairs into `wanted` (key -> [fa, fb]) and `taken`: a pair of
@@ -34,6 +37,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 	if (battle["a"] as Array).is_empty() or (battle["b"] as Array).is_empty():
 		_pts.erase(id)
 		_areas.erase(id)
+		_axes.erase(id)
 		return
 	var stands := func(side: Array) -> Array[Vector2]:
 		var out: Array[Vector2] = []
@@ -69,19 +73,31 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 		taken[p["a"]] = true
 		taken[p["b"]] = true
 	var partner: Dictionary = {}
+	var was_axes: Dictionary = _axes.get(id, {})
+	var axes: Dictionary = {}
 	for row: Array in mine:
 		wanted[row[0]] = [figs[row[1]], figs[row[2]]]
-		var close := Map3DDuel.pair_spacing(figs[row[1]], figs[row[2]], float(tune["close_h"]), float(tune.get("press_h", 0.0)))
+		var close := Map3DDuel.pair_spacing(figs[row[1]], figs[row[2]], float(tune["close_h"]), float(tune.get("press_h", 0.0)),
+			float(tune.get("skin_m", 0.0)))
 		var mid: Vector2 = (pts[row[1]] + pts[row[2]]) / 2.0  # a pair meets halfway, at its blows' reach
-		var dir: Vector2 = (pts[row[2]] - pts[row[1]]).normalized()
+		axes[row[0]] = was_axes.get(row[0], pts[row[2]] - pts[row[1]])  # kept: turning the laid line again would spin it
+		var dir := Map3DDuel.pair_axis(axes[row[0]], figs[row[1]], figs[row[2]])
 		pts[row[1]] = mid - dir * close / 2.0
 		pts[row[2]] = mid + dir * close / 2.0
 		partner[row[1]] = row[2]
 		partner[row[2]] = row[1]
 	pts = Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h, partner)
 	for key: String in pts:
-		pts[key] = Map3DScrum.inside(pts[key], area)
+		if not partner.has(key):
+			pts[key] = Map3DScrum.inside(pts[key], area)
+	for row: Array in mine:  # a pair is held inside whole: clamping each point turned its line, and its figures faced the old one
+		var da: Vector2 = Map3DScrum.inside(pts[row[1]], area) - pts[row[1]]
+		var db: Vector2 = Map3DScrum.inside(pts[row[2]], area) - pts[row[2]]
+		var t := da if da.length_squared() >= db.length_squared() else db
+		pts[row[1]] += t
+		pts[row[2]] += t
 	_pts[id] = pts
+	_axes[id] = axes
 
 
 ## Both figures of a scrum pair aimed at each other; whether either changed.
