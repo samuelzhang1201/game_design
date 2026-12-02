@@ -99,18 +99,17 @@ static func strikes_at(s: Dictionary, d: Dictionary, close_h: float, press_h := 
 	return reach if not reach.is_empty() else all
 
 
-## Where a pair stands: the mean of its turns' `spacing`, every blow each
-## figure throws at the other (`strikes_at`) (the turn closes or opens from it).
+## Where a pair stands: the least of its turns' `spacing`, every blow each
+## figure throws at the other (`strikes_at`), so between blows it stands as
+## close as its shortest blow (a longer blow's turn opens out to its reach).
 static func pair_spacing(a: Dictionary, b: Dictionary, close_h: float, press_h := 0.0, skin_m := 0.0) -> float:
-	var sum := 0.0
-	var n := 0
+	var least := INF
 	for sd: Array in [[a, b], [b, a]]:
 		if not strikes(sd[0]["art"]):
 			continue
 		for clip: String in strikes_at(sd[0], sd[1], close_h, press_h, skin_m):
-			sum += spacing(sd[0], sd[1], clip, close_h, press_h, skin_m)
-			n += 1
-	return sum / n if n > 0 else close_h * maxf(float(a["h"]), float(b["h"]))
+			least = minf(least, spacing(sd[0], sd[1], clip, close_h, press_h, skin_m))
+	return least if least < INF else close_h * maxf(float(a["h"]), float(b["h"]))
 
 
 ## How far an arm turns off its foe (radians, + = the foe on its right): the

@@ -62,7 +62,7 @@ static func contact(p: Dictionary, tt: Dictionary, over: float, tune: Dictionary
 		return  # far out: the hit-stop alone
 	var away := (d["xz"] as Vector2) - (s["xz"] as Vector2)
 	p["impact"] = {"child": d["child"], "code": d["code"], "since": over,
-		"away": away.normalized() * float(tune.get("knock_h", 0.0)) * h * (float(tune.get("block_knock", 1.0)) if kind == "BLOCK" else 1.0)}
+		"away": away.normalized() * float(tune.get("knock_h", 0.0)) * float(d["h"]) * (float(tune.get("block_knock", 1.0)) if kind == "BLOCK" else 1.0)}
 	if bursts != null:
 		bursts.burst(kind, at, h)
 
