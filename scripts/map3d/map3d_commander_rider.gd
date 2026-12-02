@@ -118,6 +118,19 @@ static func first_rank_left_of(points: PackedVector2Array, sides: PackedFloat32A
 	return face * rank + across * left if not points.is_empty() else Vector2.ZERO
 
 
+## Where his block stands in the fight: the mean of `steps`, the steps (`duel_offset`) that send
+## each of his men claimed by a duel or the mixed fight out of its stand (ZERO for none). He keeps
+## the left rear of his block's STANDS moved by it, so he goes where his men fight — the mixed fight
+## or a charge takes them far from their stands, and he stayed behind an emptied line (owner
+## 2026-12-01: 指挥官会离得非常远，好像没有军队一样) — while each man's own blows, knocks and the
+## scrum's scatter (wider than his block) never move him.
+static func fighting_step(steps: Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for step: Vector2 in steps:
+		sum += step
+	return sum / steps.size() if not steps.is_empty() else Vector2.ZERO
+
+
 ## How far outside the left file his centre stands in a fight, world metres at his scale `k`:
 ## `gap` of his own lengths clear, then half his width (`half_wid`, `half_len`: model metres).
 static func side_m(half_wid: float, half_len: float, gap: float, k: float) -> float:
@@ -240,6 +253,8 @@ func stand(delta := 0.0) -> void:
 		if _moving:  # his gait, its hooves keeping the ground he covers this frame
 			_play(_gait, clampf(Vector2(global_position.x - was.x, global_position.z - was.z).length() / delta / (_pace * k),
 				_repo.bal("map3d_unit_anim_min"), _repo.bal("map3d_unit_anim_max")) if measured else _repo.bal("map3d_commander_ride_pace"))
+		elif Map3DUnitTurn.turning(_piece):  # his men step round where they stand: his horse walks round with them
+			_play(WALK, 1.0)
 		else:
 			var clip := clip_for(String(_piece.get("action", "")), String(_piece.get("layout", "")), _gallops, fight)
 			var pace_key: Array = _piece.get("pace_key", [])
@@ -280,13 +295,18 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 			_at -= here - _anchor
 			_route = PackedVector2Array()
 		_anchor = here
+		var claimed := func(group: Dictionary) -> bool:
+			var anims: Array = group["piece"]["anims"]
+			return fight and not anims.is_empty() and (anims[0] as AnimationPlayer).has_meta("duel")
+		var sent := fighting_step(_piece["groups"].filter(claimed).map(
+			func(group: Dictionary) -> Vector2: return (group["piece"] as Dictionary).get("duel_offset", Vector2.ZERO)))
 		for group: Dictionary in _piece["groups"]:
 			var node: Node3D = group["piece"]["node"]
 			# its figures' own nodes say where they are (walking to new points he follows them); one
 			# gone into a duel or the mixed fight counts where it STANDS (its saved point, drawn in)
-			var anims: Array = group["piece"]["anims"]
+			# moved by the men's mean step into the fight (fighting_step)
 			stands.append(Map3DBattleGroups.stand_xz(_ctx, _piece, group) - here)
-			points.append(stands[-1] if fight and not anims.is_empty() and (anims[0] as AnimationPlayer).has_meta("duel")
+			points.append(stands[-1] + sent if claimed.call(group)
 				else Vector2(node.global_position.x, node.global_position.z) - here)
 			var reach: Vector2 = (group["piece"]["extent"] as Vector2) * node.global_basis.get_scale().x
 			reaches.append(reach.y)

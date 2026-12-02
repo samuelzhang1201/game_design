@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://do6rpl3relx6h"]
+
+[ext_resource type="PackedScene" uid="uid://bqi8saunjmkqd" path="res://assets/3D/units/artillery/artillery.glb" id="1_glb"]
+[ext_resource type="Texture2D" uid="uid://dtmethmf3uak4" path="res://assets/3D/units/artillery/artillery_artillery_atlas.jpg" id="2_du1bm"]
+[ext_resource type="Texture2D" uid="uid://ji7cwdjd1h4x" path="res://assets/3D/units/artillery/artillery_artillery_atlas_mr.jpg" id="3_meub0"]
+[ext_resource type="Texture2D" uid="uid://bycd1855syhy" path="res://assets/3D/units/artillery/artillery_artillery_atlas_n.jpg" id="4_8i12o"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_htw85"]
+resource_name = "artillery_atlas"
+cull_mode = 2
+albedo_texture = ExtResource("2_du1bm")
+metallic = 1.0
+metallic_texture = ExtResource("3_meub0")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("3_meub0")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("4_8i12o")
+metadata/_gltf_primary_texture_coord = 0
+
+[node name="Artillery" unique_id=466701062 instance=ExtResource("1_glb")]
+editor_description = "ONE gun and its gunner (tools/units3d/artillery_arp/README.md): a single skinned mesh on artillery_rig, the gun's carriage, barrel, four wheels and the linstock bones of the same skeleton; `muzzle` and `vent` are the barrel's socket bones, where the shot's fire and smoke belong (not built yet). Clips MARCH, GARRISON, STANDBY (loops), ATTACK, ATTACK_2, ATTACK_3, HIT, DEATH. NOT WIRED: no arm wears it yet (army_models.tres still stands the infantry in for the artillery). The material is drawn two-sided (the tunic's skirt and the gun's planks are open sheets); material, shadow and look are edited HERE; the clips' loops are the .glb's import settings."
+
+[node name="artillery" parent="artillery_rig/Skeleton3D" parent_id_path=PackedInt32Array(1821039789) index="0" unique_id=670580021]
+surface_material_override/0 = SubResource("StandardMaterial3D_htw85")

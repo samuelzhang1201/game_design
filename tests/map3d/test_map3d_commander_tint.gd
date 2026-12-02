@@ -176,6 +176,6 @@ func test_on_the_map_a_seen_foes_commander_wears_the_foes_colour() -> void:
 	assert_eq(_dye(theirs), Map3DUnitDress.tint_of(repo, realm))
 	assert_ne(_dye(theirs), Map3DUnitDress.tint_of(repo, crown), "not the crown's: the sides part without reading the flag")
 	var mesh := _mesh(theirs)
-	var cloth := mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh)) as BaseMaterial3D
+	var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
 	assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, realm), "his banner is untouched")
 	assert_eq(SaveLoad.state_hash(state), frozen)

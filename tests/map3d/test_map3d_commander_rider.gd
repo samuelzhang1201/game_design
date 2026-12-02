@@ -196,7 +196,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		assert_eq(_clip(rider), "STANDBY", "standing still he stands by")
 		# the banner is his realm's
 		var mesh: MeshInstance3D = Map3DUnits.meshes(rider)[0]
-		var cloth := mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh)) as BaseMaterial3D
+		var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
 		assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, String(reg["kingdom_code"])))
 		assert_not_null(cloth.albedo_texture, "the crown's realm has flag art")
 		# marching: the walk ahead of foot, the gallop ahead of cavalry
@@ -266,7 +266,7 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	var realm := String(ArmySystem.regiment(repo, foe, state)["kingdom_code"])
 	assert_ne(realm, repo.resolve_realm("player_realm"))
 	var mesh: MeshInstance3D = Map3DUnits.meshes(rider)[0]
-	var cloth := mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh)) as BaseMaterial3D
+	var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
 	assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, realm), "under its own realm's banner")
 
 
@@ -679,6 +679,49 @@ func test_when_the_fight_begins_he_rides_round_the_left_flank_to_the_left_rear_a
 	var lead := rider._half.y * (1.0 + 2.0 * repo.bal("map3d_commander_gap")) * rider.global_basis.get_scale().x
 	assert_almost_eq(_from_root(rider).dot(own_block["face"]), _reach(piece, piece["node"], own_block["face"]) + lead, 0.01, "ahead of the first rank again")
 	assert_eq(_clip(rider), "STANDBY")
+
+
+func test_his_block_in_the_fight_is_moved_by_his_mens_mean_step() -> void:
+	# hand-computed: (10, 0), (−4, 6), (0, 30) -> (6, 36) / 3 = (2, 12)
+	assert_eq(Map3DCommanderRider.fighting_step([Vector2(10, 0), Vector2(-4, 6), Vector2(0, 30)]), Vector2(2, 12))
+	assert_eq(Map3DCommanderRider.fighting_step([]), Vector2.ZERO, "no man in the fight: his block's stands")
+
+
+func test_in_the_fight_he_goes_with_his_line_into_the_mixed_fight() -> void:
+	# owner 2026-12-01: 指挥官会离得非常远，好像没有军队一样 — his men sent into the fighting area
+	# between the lines left him behind their emptied stands
+	var f := _field(3000.0)
+	(f["state"] as GameState).battles[0]["rounds"] = 1
+	var layer := _layer(f["ctx"])
+	var piece := layer.built_piece(f["own"])
+	var rider := Map3DCommanderRider.of_piece(piece)
+	rider.stand(0.1)  # first seen in the fight: at the left rear of the stands
+	var home := _from_root(rider)
+	var face := WarFront.facing_vector(int(piece["facing_deg"]))
+	# every figure claimed by the mixed fight and sent 30 m ahead of its stand, and drawn there
+	for group: Dictionary in piece["groups"]:
+		(group["piece"]["anims"][0] as AnimationPlayer).set_meta("duel", true)
+		group["piece"]["duel_offset"] = face * 30.0
+		(group["piece"]["node"] as Node3D).global_position += Vector3(face.x, 0.0, face.y) * 30.0
+	rider.stand(0.1)
+	assert_true(rider.riding(), "he follows his men into the fight")
+	_ride_out(rider)
+	assert_almost_eq(_from_root(rider).distance_to(home + face * 30.0), 0.0, 0.01,
+		"at the left rear of where his men fight, 30 m on")
+	# a knock-back is drawn, never counted, and the scrum's scatter about the same place (half its
+	# men 60 m to either side) does not move him either: he stays
+	var across := Vector2(-face.y, face.x)
+	var groups: Array = piece["groups"]
+	for i in groups.size():
+		groups[i]["piece"]["knock_offset"] = face * 8.0
+		var scatter := 0.0 if i == groups.size() - 1 and groups.size() % 2 == 1 else (60.0 if i % 2 == 0 else -60.0)  # sums to 0
+		groups[i]["piece"]["duel_offset"] = face * 30.0 + across * scatter
+	assert_almost_eq(Map3DCommanderRider.fighting_step(groups.map(func(g: Dictionary) -> Vector2: return g["piece"]["duel_offset"])),
+		face * 30.0, Vector2.ONE * 1e-3)
+	rider.stand(0.1)
+	assert_false(rider.riding(), "a knock-back or the scrum's scatter does not move him")
+	for group: Dictionary in piece["groups"]:
+		(group["piece"]["anims"][0] as AnimationPlayer).remove_meta("duel")
 
 
 func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_its_duellists() -> void:

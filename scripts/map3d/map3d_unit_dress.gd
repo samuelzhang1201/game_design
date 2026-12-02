@@ -8,13 +8,16 @@ extends RefCounted
 ## not drawn from the overlay's `albedo_atlas` (a prop on its own texture) is left bare.
 
 
-## The tunics, and the unit's mounted commander under his realm's banner (Map3DCommanderRider).
+## The tunics, the unit's mounted commander under his realm's banner (Map3DCommanderRider), and
+## every figure drawn over the houses and woods it stands among (Map3DFigureFront).
 ## No SOLDIER carries a standard (owner 2026-11-23: every soldier of a unit alike); the standard's
 ## scene stays an argument because the royal-pinned Units layer still passes it.
 static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, realm_flags: ArtTable,
 		_national_standard: PackedScene) -> void:
 	dress(repo, piece, String(reg.get("kingdom_code", "")), GameArt.table(GameArt.UNIT_REALM_TINT))
 	Map3DCommanderRider.sync(repo, piece, reg, realm_flags)
+	if piece.get("node") is Node:
+		Map3DFigureFront.apply(piece["node"])  # drawn over houses and woods
 
 
 ## The realm's map colour as cloth: its hue at saturation `sat`, and the value whose linear
@@ -68,7 +71,7 @@ static func dress(repo: DataRepository, piece: Dictionary, kingdom_code: String,
 static func _on_atlas(m: MeshInstance3D, atlas: Texture2D) -> bool:
 	if atlas == null or m.mesh == null or m.mesh.get_surface_count() == 0:
 		return atlas == null
-	var own := m.get_active_material(0) as BaseMaterial3D
+	var own := Map3DFigureFront.source_of(m.get_active_material(0)) as BaseMaterial3D
 	return own == null or own.albedo_texture == atlas
 
 

@@ -27,6 +27,7 @@ func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
 	Game.restart()
 	Game.data = SuiteData.open_country(SuiteData.repo()) # Encounter controls use legal open formation ground.
 	Game.data.balance["map3d_default"] = 0.0
+	Game.data.balance["battle_encounter_pauses"] = 1  # these test the saved-pause machinery battle events still use
 	Game.state = BattleScenario.two_battles(Game.data, day) if two else BattleScenario.contact(Game.data, day)
 	Game.engine = TickEngine.new(Game.data)
 	var root := _root()
