@@ -263,3 +263,26 @@ func test_newcomer_takes_the_line_end() -> void:
 	assert_eq(t[f.enemy], before[f.enemy])
 	assert_eq(t[b].x, t[f.a].x, "on its side's line")
 	assert_gt(t[b].y, t[f.a].y, "at the end nearer the way it came")
+
+
+# --- merge ---
+
+func test_merge_unions_formed_day() -> void:
+	var survivor := {"att": ["a"], "def": ["e"], "rounds": 0, "standoff": true, "formed_day": {"a": 5}}
+	var gone := {"att": ["b"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"f": 7}}
+	BattleMerge._fold_standoff(survivor, gone, {})
+	assert_eq(survivor.formed_day, {"a": 5, "f": 7})
+	assert_true(survivor.standoff)
+
+func test_merge_into_a_fought_battle_keeps_it_fighting() -> void:
+	var survivor := {"att": ["a", "x"], "def": ["e"], "rounds": 2}
+	var gone := {"att": ["x"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"x": 9}}
+	BattleMerge._fold_standoff(survivor, gone, {"x": "att"})
+	assert_eq(survivor.formed_day, {"x": 9, "a": 0, "e": 0}, "the fought battle's units count as formed; the newcomer keeps its day")
+	assert_true(survivor.standoff)
+
+func test_merge_of_two_legacy_battles_adds_nothing() -> void:
+	var survivor := {"att": ["a"], "def": ["e"], "rounds": 2}
+	BattleMerge._fold_standoff(survivor, {"att": ["b"], "def": ["f"], "rounds": 1}, {})
+	assert_false(survivor.has("standoff"))
+	assert_false(survivor.has("formed_day"))

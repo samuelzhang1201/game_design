@@ -181,6 +181,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 		var side := BattleRules.side_of(survivor, String(cache.get("unit", "")))
 		if side != "":
 			cache["side"] = side
+	_fold_standoff(survivor, gone, moved)
 	survivor["start_day"] = mini(int(survivor.get("start_day", 0)), int(gone.get("start_day", 0)))
 	survivor["rounds"] = maxi(int(survivor.get("rounds", 0)), int(gone.get("rounds", 0)))
 	if survivor.has("last_resolved_day") or gone.has("last_resolved_day"):
@@ -202,6 +203,24 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 	var event := {"kind": "merge", "battle_id": sid, "absorbed": gid,
 		"reason": "Fronts touched: battle %d joined battle %d on the same field." % [gid, sid]}
 	return event
+
+
+## The stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md): formed days fold
+## as a union; a unit of a battle already fought before the stand-off (rounds > 0, no
+## flag) counts as formed on day 0, so the merge never stops it fighting.
+static func _fold_standoff(survivor: Dictionary, gone: Dictionary, moved: Dictionary) -> void:
+	if not survivor.has("standoff") and not gone.has("standoff"): return
+	var formed: Dictionary = survivor.get("formed_day", {})
+	for code: String in gone.get("formed_day", {}):
+		if not formed.has(code): formed[code] = int(gone.formed_day[code])
+	for pair: Array in [[survivor, true], [gone, false]]:
+		var battle: Dictionary = pair[0]
+		if battle.has("standoff") or int(battle.get("rounds", 0)) == 0: continue
+		for code: String in _units(battle):
+			if bool(pair[1]) and moved.has(code): continue   # it came from the other battle
+			if not formed.has(code): formed[code] = 0
+	survivor["formed_day"] = formed
+	survivor["standoff"] = true
 
 
 ## P4.4e4: a pending side warrant of the absorbed battle (or of one it had absorbed) now
