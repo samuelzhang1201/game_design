@@ -10,16 +10,36 @@ const Groups := preload("res://scripts/map3d/map3d_battle_groups.gd")
 func test_a_walk_starts_where_it_stood_and_ends_on_the_saved_point() -> void:
 	var from := Vector2(10, 20)
 	var to := Vector2(110, 20)
-	var first: Dictionary = Groups.eased(from, 1.0, to, 2.0, 0.0)
+	var way := Map3DUnits.facing_yaw(to - from)
+	var side := way + PI / 2.0  # a quarter turn at the end: 0.2 x 0.5 = 0.1 of the walk
+	var first: Dictionary = Groups.eased(from, way, to, side, 0.0)
 	assert_eq(first["xz"], from)
-	assert_almost_eq(float(first["yaw"]), 1.0, 0.0001)
-	var half: Dictionary = Groups.eased(from, 1.0, to, 2.0, 0.5)
-	assert_eq(half["xz"], Vector2(60, 20), "halfway there at half the time")
-	assert_almost_eq(float(half["yaw"]), Map3DUnits.facing_yaw(to - from), 0.0001, "it faces the way it walks")
-	var last: Dictionary = Groups.eased(from, 1.0, to, 2.0, 1.0)
+	assert_almost_eq(float(first["yaw"]), way, 0.0001)
+	var half: Dictionary = Groups.eased(from, way, to, side, 0.45)
+	assert_eq(half["xz"], Vector2(60, 20), "halfway along its 0.9 of walking")
+	assert_almost_eq(float(half["yaw"]), way, 0.0001, "it faces the way it walks")
+	var turning: Dictionary = Groups.eased(from, way, to, side, 0.95)
+	assert_eq(turning["xz"], to, "it turns on its point, never on the move")
+	assert_almost_eq(float(turning["yaw"]), way + PI / 4.0, 0.0001)
+	var last: Dictionary = Groups.eased(from, way, to, side, 1.0)
 	assert_eq(last["xz"], to)
-	assert_almost_eq(float(last["yaw"]), 2.0, 0.0001, "it ends on its saved facing")
+	assert_almost_eq(float(last["yaw"]), side, 0.0001, "it ends on its saved facing")
 	assert_eq(Groups.eased(to, 1.0, to, 2.0, 0.5)["xz"], to, "a group already on its point only turns")
+
+
+## Owner 2026-12-01 (滑步平移): a figure that turned while it walked moved sideways in its
+## guard. Now it moves only while facing its way: off its two ends, every frame's yaw is the way.
+func test_a_walking_figure_never_crabs() -> void:
+	var from := Vector2(0, 0)
+	var to := Vector2(30, 40)
+	var way := Map3DUnits.facing_yaw(to - from)
+	assert_almost_eq(Groups.walk_share({"xz": from, "yaw": way + PI}, to, way - PI / 2.0, 0.0), 0.7, 0.0001,
+		"an about-turn 0.2, a quarter turn 0.1")
+	for i in 101:
+		var at: Dictionary = Groups.eased(from, way + PI, to, way - PI / 2.0, i / 100.0)
+		var moved := not (at["xz"] as Vector2).is_equal_approx(from) and not (at["xz"] as Vector2).is_equal_approx(to)
+		if moved:
+			assert_almost_eq(float(at["yaw"]), way, 0.0001, "t %d: on the move it faces its way" % i)
 
 
 func test_lanes_pair_starts_and_targets_along_the_front_without_crossing() -> void:
@@ -196,3 +216,40 @@ func test_a_duellist_is_left_to_its_driver() -> void:
 		w[1]["at"] = {"xz": Vector2(0, 50 - 2.0 * i), "yaw": 0.0}
 		Groups.pace_walk(w[0], w[1], 10.0)
 	assert_almost_eq(anim.speed_scale, 0.7, 0.0001, "the duel driver paces its own steps")
+
+
+## Owner 2026-12-01 (飘在地图上): a battle figure was raised to the HIGHEST ground under its
+## footprint and stood upright, so on a hillside its feet hung over the ground by the slope
+## across its footprint. Now it sits as a marching piece does (Map3DUnits.seat_at): tilted with
+## its own ground, its origin at that ground plus the seat's clearance.
+func test_battle_figures_stand_on_a_hillside() -> void:
+	var repo := SuiteData.open_country(SuiteData.repo())
+	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
+	var foe := String(state.foes.keys()[0])
+	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
+	ctx.state_fn = func() -> GameState: return state
+	ctx.height_fn = func(xz: Vector2) -> float: return 0.12 * xz.x - 0.05 * xz.y  # a plane, grade 0.13
+	ctx.view_size = Vector2(2560, 1600)
+	ctx.camera = Camera3D.new()
+	add_child_autofree(ctx.camera)
+	var here := ctx.to_world(ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, foe, state)))
+	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
+	ctx.camera.look_at(Vector3(here.x, 0, here.y))
+	var layer := Map3DLayerUnits.new()
+	add_child_autofree(layer)
+	layer.bind(ctx)
+	layer.shown = true
+	layer.refresh()
+	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
+	layer.refresh()
+	var piece: Dictionary = layer.built_piece(foe)
+	assert_eq(piece.get("layout", ""), "physical_groups")
+	layer.step(60.0)  # the walk-in done
+	for group: Dictionary in piece["groups"]:
+		var child: Dictionary = group["piece"]
+		var node: Node3D = child["node"]
+		var k := node.global_transform.basis.get_scale().x
+		var clear := float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
+		var p := node.global_position
+		assert_almost_eq(p.y - ctx.height_at(Vector2(p.x, p.z)), clear, 0.01, "its feet on its own ground")
+		assert_gt(node.global_transform.basis.y.normalized().dot(Vector3.UP), cos(deg_to_rad(repo.bal("map3d_unit_tilt_max_deg") + 0.1)))
