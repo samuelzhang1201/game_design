@@ -134,8 +134,6 @@ func advance_day() -> Dictionary:
 			"works": state.manor_works.duplicate(true)}
 	var supported := state.day_resolution.is_empty() or DayResolution.incompatibility_reason(state.day_resolution) == ""
 	var result := engine.resolve_day(state)
-	while result["status"] == "blocked" and _continue_encounter():
-		result = engine.resolve_day(state)
 	if result["status"] != "complete":
 		if supported:
 			state.day_resolution["ui_day_start"] = notices
@@ -186,28 +184,22 @@ func pending_battle_decision() -> Dictionary:
 func resolve_battle_decision(token: String, choice: String) -> Dictionary:
 	if state == null or engine == null:
 		return {"status": "stale"}
+	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
+	var encounter := String(pending.get("kind", "")) == "encounter"
 	var result := engine.resolve_decision(state, token, choice)
 	if result["status"] == "accepted":
 		set_clock_speed(0)
 		day_progress = 0.0
 		_sync_battle_decision()
+		# Owner 2026-12-03 (对峙界面照常弹出，点击后不要暂停游戏): the face-off's
+		# notice stops the clock while it is up; its "continue" runs it on at the
+		# remembered speed. A battle event's choice still leaves it paused.
+		if encounter:
+			set_clock_speed(_resume_speed)
 		SignalHub.state_changed.emit()
 	return result
 
-## Owner 2026-12-01 (取消敌我双方对峙后的自动暂停): a face-off's encounter
-## notice offers only "continue", so Game gives that answer at once and the
-## day runs on — unless `battle_encounter_pauses` asks for the old pause.
-## Authored battle events (real choices) still wait for the player.
-func _continue_encounter() -> bool:
-	if state == null or engine == null or int(data.bal("battle_encounter_pauses")) != 0:
-		return false
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
-	if String(pending.get("kind", "")) != "encounter" or String(pending.get("selected", "")) != "":
-		return false
-	return engine.resolve_decision(state, String(pending["token"]), "continue")["status"] == "accepted"
-
 func _sync_battle_decision() -> void:
-	_continue_encounter()  # a save or compatibility tick left blocked on a face-off
 	var pending := pending_battle_decision()
 	hold_clock(not pending.is_empty(), "battle_decision")
 	SignalHub.battle_decision_changed.emit(pending)

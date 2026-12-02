@@ -27,7 +27,6 @@ func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
 	Game.restart()
 	Game.data = SuiteData.open_country(SuiteData.repo()) # Encounter controls use legal open formation ground.
 	Game.data.balance["map3d_default"] = 0.0
-	Game.data.balance["battle_encounter_pauses"] = 1  # these test the saved-pause machinery battle events still use
 	Game.state = BattleScenario.two_battles(Game.data, day) if two else BattleScenario.contact(Game.data, day)
 	Game.engine = TickEngine.new(Game.data)
 	var root := _root()
@@ -49,7 +48,7 @@ func _confirm_encounter() -> void:
 		return
 	var out: Dictionary = Game.call("resolve_battle_decision", String(pending["token"]), "continue")
 	assert_eq(out.get("status"), "accepted")
-	assert_eq(Game.clock_speed, 0, "a choice does not press Play")
+	assert_gt(Game.clock_speed, 0, "the face-off's continue runs the clock on (owner 2026-12-03)")
 
 func test_encounter_stops_catchup() -> void:
 	var root := _battle_root()
@@ -68,9 +67,6 @@ func test_encounter_stops_catchup() -> void:
 	assert_eq(root._clock_acc, 0.0)
 	if not Game.has_method("resolve_battle_decision"):
 		return
-	root._process(40.0)
-	assert_eq(Game.state.day, 10, "confirmation leaves the old transaction paused")
-	Game.toggle_clock()
 	root._process(0.0)
 	assert_eq(Game.state.day, 11, "resume the paid-for day immediately")
 	assert_true(Game.state.day_resolution.is_empty())
@@ -90,7 +86,6 @@ func test_encounter_preserves_selected_speed(speed = use_parameters([1, 2, 4])) 
 	_confirm_encounter()
 	if not Game.has_method("resolve_battle_decision"):
 		return
-	Game.toggle_clock()
 	assert_eq(Game.clock_speed, speed)
 	root._process(0.0)
 	assert_eq(Game.state.day, 11)
@@ -128,7 +123,6 @@ func test_encounter_load_restores_pending_decision() -> void:
 	assert_eq(Game.clock_speed, 0)
 	assert_not_null(Game.engine, "load can resume without an earlier campaign engine")
 	_confirm_encounter()
-	Game.toggle_clock()
 	assert_eq(Game.clock_speed, 4, "the interrupted save remembers the selected speed")
 
 func test_multiple_first_encounters_each_require_confirmation() -> void:
@@ -139,14 +133,12 @@ func test_multiple_first_encounters_each_require_confirmation() -> void:
 	_confirm_encounter()
 	if not Game.has_method("resolve_battle_decision"):
 		return
-	Game.toggle_clock()
 	root._process(0.0)
 	var second: String = Game.state.day_resolution["pending_decision"]["token"]
 	assert_ne(first, second)
 	assert_eq(Game.clock_speed, 0)
 	assert_eq(Game.state.day, 10)
 	_confirm_encounter()
-	Game.toggle_clock()
 	root._process(0.0)
 	assert_eq(Game.state.day, 11)
 	root._process(8.0)
@@ -164,7 +156,6 @@ func test_encounter_month_end_only_publishes_after_completion() -> void:
 	assert_eq(blocked.get("status"), "blocked")
 	assert_false(bool(blocked.get("ticked", false)), "no completed-day output while blocked")
 	_confirm_encounter()
-	Game.toggle_clock()
 	root._process(0.0)
 	assert_eq(Game.state.tick, 2)
 	assert_eq(Game.state.day, 1)
@@ -184,7 +175,7 @@ func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	before = SaveLoad.state_hash(Game.state)
 	assert_eq(Game.resolve_battle_decision(token, "continue")["status"], "duplicate")
 	assert_eq(SaveLoad.state_hash(Game.state), before)
-	assert_eq(Game.clock_speed, 0)
+	assert_eq(Game.clock_speed, 1, "a repeated choice changes nothing")
 
 func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	var root := _battle_root()
@@ -198,7 +189,6 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	Game.state.regiments[reinforcement] = Game.state.regiments[code].duplicate(true)
 	assert_true(BattleSystem.join(Game.data, Game.state, int(battle["id"]), reinforcement, "def"))
 	_confirm_encounter()
-	Game.toggle_clock()
 	root._process(0.0)
 	assert_eq(Game.clock_speed, 1)
 	assert_eq(Game.state.day, 11)
@@ -253,7 +243,6 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	var handler := func(line: String) -> void: got.append(line)
 	SignalHub.news_published.connect(handler)
 	_confirm_encounter()
-	Game.toggle_clock()
 	root._process(0.0)
 	assert_true(root.report_popup().visible, "the saved pre-contact spy report opens once the day completes")
 	assert_eq(Game.clock_speed, 0)
@@ -294,8 +283,7 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	panel.decision_selected.emit(String(pending["token"]), "continue")
 	assert_false(panel.visible)
 	assert_false(Game.holds_clock("battle_decision"))
-	assert_eq(Game.clock_speed, 0)
-	Game.toggle_clock()
+	assert_gt(Game.clock_speed, 0, "the click runs the clock on (owner 2026-12-03)")
 	root._process(0.0)
 	assert_eq(Game.state.day, 11, "the routed choice permits the already-paid day to finish")
 
