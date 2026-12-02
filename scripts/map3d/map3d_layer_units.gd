@@ -268,9 +268,10 @@ func step(delta: float) -> bool:
 		var now: Vector2 = _shown_xz[code]
 		var day := _day_of(code)
 		var want := Map3DUnits.along_day(day, ctx.day_share())
+		var walks := Map3DUnits.walking(day, ctx.day_share()) and ctx.clock_speed() > 0
 		if now != want:
 			_shown_xz[code] = want
-			_track[code] = Map3DUnits.track(_track.get(code, {}), now, want)
+			_track[code] = Map3DUnitTurn.track(repo, _pieces[code], _track.get(code, {}), now, want, day, ctx.day_share(), walks)
 			_place(code, _pieces[code])
 			moved = true
 		Map3DUnitRig.keep_pace(repo, _pieces[code], day, ctx.day_share(), ctx.clock_speed(), code, delta)
@@ -280,10 +281,8 @@ func step(delta: float) -> bool:
 		var facing := ArmySystem.facing_of(ctx.state(), code)
 		if facing != Vector2.ZERO:
 			_want_yaw[code] = Map3DUnits.facing_yaw(facing, _pieces[code].get("stand_deg", 0.0))
-		if node.visible and float(_yaw.get(code, 0.0)) != float(_want_yaw.get(code, 0.0)):
-			var rate := deg_to_rad(turn_deg_per_s) * delta
-			_yaw[code] = rotate_toward(float(_yaw.get(code, 0.0)),
-				float(_want_yaw.get(code, 0.0)), rate)
+		if node.visible and (float(_yaw.get(code, 0.0)) != float(_want_yaw.get(code, 0.0)) or Map3DUnitTurn.turning(_pieces[code])):
+			_yaw[code] = Map3DUnitTurn.turn(repo, _pieces[code], float(_yaw.get(code, 0.0)), float(_want_yaw.get(code, 0.0)), delta, deg_to_rad(turn_deg_per_s), walks)
 			_place(code, _pieces[code])  # re-seated: a long piece turned across a slope meets other ground
 	# Stage progress changes even when every soldier and the camera stand still.
 	for code: String in _pieces:
