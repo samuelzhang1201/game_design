@@ -13,6 +13,8 @@ func _fixture(apart_m := 4000) -> Dictionary:
 	state.town_seat.clear()
 	var codes := state.regiments.keys()
 	codes.sort()
+	# melee units: a ranged one keeps its own stand-off distance when it attacks
+	codes = codes.filter(func(c: String) -> bool: return BattleRanged.share(repo, state, c) == 0 and ArmySystem.fit_count(repo, state, c) > 0)
 	var a := String(codes[0])
 	var enemy := String(state.foes.keys()[0])
 	state.regiments[a]["x_m"] = apart_m
@@ -196,3 +198,68 @@ func test_standoff_hold_carries_reason() -> void:
 	assert_eq(action.kind, "hold")
 	assert_true(action.get("standoff", false))
 	assert_eq(action.reason, BattleGroups.standing_off(f.repo, f.state, f.battle, f.a))
+
+
+# --- stand-off lines, closing, newcomers (the deployment fixture: radius 20, pitch 80) ---
+
+func test_standoff_lines_are_gap_apart() -> void:
+	var f := _fixture()
+	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
+	# Old lines (gap 100) stood at ±70 (test_battle_deployment_lines): each anchor is
+	# its front surface - 20 - 30... behind; the gap grows by 200, so ±170.
+	assert_eq(t[f.enemy], Vector2i(-170, 0))
+	assert_eq(t[f.a], Vector2i(170, 0))
+
+func test_legacy_battle_keeps_line_gap() -> void:
+	var f := _fixture()
+	f.battle.rounds = 1
+	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
+	assert_eq(t[f.enemy], Vector2i(-70, 0))
+	assert_eq(t[f.a], Vector2i(70, 0))
+
+func _formed_on_lines(f: Dictionary) -> int:
+	for i in 4: _day(f)
+	assert_eq(_at(f, f.a), Vector2i(170, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-170, 0))
+	return _formed(f, f.a)
+
+func test_attacker_closes_after_standoff_only() -> void:
+	var f := _fixture()
+	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	var d := _formed_on_lines(f)
+	while f.state.absolute_day() < d + 1:
+		_day(f)
+		assert_eq(_at(f, f.a), Vector2i(170, 0), "standing off: no closing")
+	_day(f)
+	assert_lt(_at(f, f.a).x, 170, "clear of its stand-off and attacking: it closes")
+	assert_eq(_at(f, f.enemy), Vector2i(-170, 0), "the holding side stays on its line")
+
+func test_holding_side_does_not_close() -> void:
+	var f := _fixture()
+	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	_formed_on_lines(f)
+	for i in 4: _day(f)
+	assert_eq(_at(f, f.a), Vector2i(170, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-170, 0))
+
+func test_newcomer_takes_the_line_end() -> void:
+	var f := _fixture()
+	var b := String(f.codes[1])
+	f.battle.att = [f.a, b]
+	f.battle["standoff"] = true
+	f.battle["deployment_axis_deg"] = 0   # as deploy_day froze it when the lines met
+	f.battle["formed_day"] = {f.a: 1, f.enemy: 1}
+	f.state.regiments[f.a]["x_m"] = 170
+	f.state.regiments[f.a]["y_m"] = 0
+	f.state.regiments[b]["x_m"] = 3000
+	f.state.regiments[b]["y_m"] = 3000   # comes in from +y
+	var solo: Dictionary = f.battle.duplicate(true)
+	solo.att = [f.a]
+	var before: Dictionary = BattleGroups.deployment(f.repo, f.state, solo)
+	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
+	assert_eq(t[f.a], before[f.a], "a formed unit keeps its place")
+	assert_eq(t[f.enemy], before[f.enemy])
+	assert_eq(t[b].x, t[f.a].x, "on its side's line")
+	assert_gt(t[b].y, t[f.a].y, "at the end nearer the way it came")

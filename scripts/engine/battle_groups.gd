@@ -610,12 +610,19 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 	if axis == Vector2.ZERO: return {}
 	var across := Vector2(-axis.y, axis.x)
 	var place := Vector2(int(battle.place_x_m), int(battle.place_y_m))
-	var gap := float(repo.bal("battle_line_gap_m"))
+	var gap := float(repo.bal("battle_line_gap_m"))   # also the room between units abreast
+	var standoff := standoff_on(repo, battle)
+	# The stand-off lines stand battle_standoff_gap_m apart; attackers close once clear.
+	var line_gap := float(repo.bal("battle_standoff_gap_m")) if standoff else gap
+	var formed: Dictionary = battle.get("formed_day", {}) if standoff else {}
 	var out := {}
 	for side: String in BattleSystem.SIDES:
 		var forward := -axis if side == "att" else axis
 		var codes: Array = battle[side].duplicate()
 		codes.sort()
+		# Formed units hold their places; a newcomer takes an end of the line (below).
+		var fresh: Array = codes.filter(func(c: String) -> bool: return not formed.has(c))
+		if fresh.size() == codes.size(): fresh = []
 		var bounds := {}
 		var total := 0.0
 		var front := -INF
@@ -642,12 +649,13 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 				front = maxf(front, Vector2(point).dot(forward) + float(footprint.radius_m))
 			var width := high - low + 2.0 * float(footprint.radius_m)
 			bounds[code] = {"low": low - float(footprint.radius_m), "width": width}
-			total += width + gap
+			if not code in fresh: total += width + gap
 		if is_inf(front):
 			for code: String in codes: out[code] = BattleSystem._at_m(repo, state, code)
 			continue
 		var cursor := -(total - gap) / 2.0
-		var back := front + gap / 2.0
+		var low_end := cursor - gap
+		var back := front + line_gap / 2.0
 		# A fixed opponent cannot supply its nominal half of the deployment gap.
 		for enemy: String in battle["def" if side == "att" else "att"]:
 			if ArmyGround.seated_in(repo, state, enemy) == "" and not bool(BattleSystem._stored(state, enemy).get("captured", false)): continue
@@ -660,15 +668,25 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 						BattleSystem._at_m(repo, state, enemy), face, int(footprint.pitch_m)):
 					rows.append({"x_m": point.x, "y_m": point.y})
 			for row: Dictionary in rows:
-				back = maxf(back, front + float(footprint.radius_m) + gap -
+				back = maxf(back, front + float(footprint.radius_m) + line_gap -
 					(Vector2(int(row.x_m), int(row.y_m)) - place).dot(forward))
 		var centre := place - forward * back
-		for code: String in codes:
+		for code: String in codes.filter(func(c: String) -> bool: return not c in fresh) + fresh:
 			if float(bounds[code].width) == 0.0:
 				out[code] = BattleSystem._at_m(repo, state, code)
 				continue
-			out[code] = Vector2i((centre + across * (cursor - float(bounds[code].low))).round())
-			cursor += float(bounds[code].width) + gap
+			if code in fresh:
+				# The end nearer where it stands now (ties: the high end).
+				if (Vector2(BattleSystem._at_m(repo, state, code)) - place).dot(across) >= 0.0:
+					out[code] = Vector2i((centre + across * (cursor - float(bounds[code].low))).round())
+					cursor += float(bounds[code].width) + gap
+				else:
+					low_end -= float(bounds[code].width)
+					out[code] = Vector2i((centre + across * (low_end - float(bounds[code].low))).round())
+					low_end -= gap
+			else:
+				out[code] = Vector2i((centre + across * (cursor - float(bounds[code].low))).round())
+				cursor += float(bounds[code].width) + gap
 			if ArmyGround.seated_in(repo, state, code) != "" or bool(BattleSystem._stored(state, code).get("captured", false)):
 				out[code] = BattleSystem._at_m(repo, state, code)
 	return out
@@ -845,7 +863,12 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 		return
 	battle["deployed_day"] = today
 	var standoff := standoff_on(repo, battle)
-	if standoff: battle["standoff"] = true
+	if standoff and not battle.has("standoff"):
+		battle["standoff"] = true
+		# The lines face as they met: a later arrival never turns them (it takes a line end).
+		if not battle.has("deployment_axis_deg"):
+			var axis := _deployment_axis(repo, state, battle)
+			if axis != Vector2.ZERO: battle["deployment_axis_deg"] = WarFront.facing_deg(axis)
 	var targets := deployment(repo, state, battle)
 	var before := {}
 	for code: String in targets: before[code] = BattleSystem._at_m(repo, state, code)
@@ -893,6 +916,9 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 		var forward := -_deployment_axis(repo, state, battle) if BattleRules.side_of(battle, code) == "att" else _deployment_axis(repo, state, battle)
 		var task := BattleTaskSystem.current(state, code)
 		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task", "") == "advance" and action["kind"] == "attack")
+		# Under the stand-off only a unit clear of it and attacking closes (owner: 双方向前进入中间的战场).
+		if standoff_on(repo, battle) and (action["kind"] != "attack" or standing_off(repo, state, battle, code) != ""):
+			close_line = false
 		if close_line and not ranged_standoff and not action.has("pursuit_target") and not battle.get("reserves", {}).has(code) \
 				and Vector2(from - to).dot(forward) >= 0.0:
 			var approach := _close_front(repo, state, battle, code, from, int(step), targets)
@@ -1044,6 +1070,8 @@ static func deployment_intent_candidate(repo: DataRepository, source: GameState,
 	else:
 		var task := BattleTaskSystem.current(source, unit)
 		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task") == "advance" and action.kind == "attack")
+		if standoff_on(repo, battle) and (action.kind != "attack" or standing_off(repo, source, battle, unit) != ""):
+			close_line = false
 		var side_sign := -1 if side == "att" else 1
 		if close_line and not action.has("pursuit_target") and side_sign * (BodyMotion._difference(here[0], target[0]) * deployed.axis[0] + BodyMotion._difference(here[1], target[1]) * deployed.axis[1]) >= 0:
 			var approach := _body_close_front(repo, source, battle, unit, targets)
