@@ -354,7 +354,7 @@ func test_a_paused_step_stands_still() -> void:
 
 func test_a_waiting_figure_walking_up_into_a_fallen_row_duels_on() -> void:
 	# the engine trims a loss from the tail: the waiting flank man takes the fallen duellist's row
-	# (Map3DBattleGroups.fall_swap: his child now stands for A:0, walking up), and must duel there,
+	# (Map3DFall.fall_swap: his child now stands for A:0, walking up), and must duel there,
 	# never be released by his old key nor handed back to his chain on arrival
 	var a := [_fig("A", 0, Vector2(0, 10)), _fig("A", 1, Vector2(5, 10))]
 	var b := [_fig("B", 0, Vector2(0, -10))]

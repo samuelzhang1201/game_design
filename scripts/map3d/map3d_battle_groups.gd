@@ -250,15 +250,30 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 	var previous: Dictionary = {}
 	for group: Dictionary in piece["groups"]:
 		previous[group["slot"]] = group["piece"]
-	if duels != null and is_loss(piece, sampled):
+	if duels != null and Map3DFall.is_loss(piece, sampled):
 		var slots: Array = sampled["rows"].map(func(row: Dictionary) -> int: return int(row["slot"]))
 		var removed: Array = previous.keys().filter(func(slot: int) -> bool: return not slot in slots)
 		removed.sort()
-		if not removed.is_empty():
-			var code := String(reg["regiment_code"])
-			var art: Dictionary = repo.army_art.get(String(piece.get("model", "")), {})
-			for body: Dictionary in fall_swap(previous, duels.plan_falls(code, removed, slots.filter(func(slot: int) -> bool: return previous.has(slot)))):
-				duels.fall(body, art, Map3DDuelDriver.tune_of(repo))
+		var code := String(reg["regiment_code"])
+		var art: Dictionary = repo.army_art.get(String(piece.get("model", "")), {})
+		var kept: Array = slots.filter(func(slot: int) -> bool: return previous.has(slot))
+		var plan: Array = duels.plan_falls(code, removed, kept) if not removed.is_empty() else []
+		# A figure stands for a whole group, so a removed one is rare: every
+		# map3d_fall_men men lost owes a fall (extra_falls), the rest shown on a
+		# duellist whose row a rear figure walks up to fill (its row built anew).
+		var used: Array = removed.duplicate()
+		for row: Dictionary in plan: used.append(int(row["faller"]))
+		var paired: Array = duels.paired_slots(code)
+		for i: int in Map3DFall.extra_falls(piece, sampled, removed.size(), int(repo.bal("map3d_fall_men")),
+				Map3DClipChain.of_column(art, "duel").has("DEATH")):
+			var row := Map3DFall.rear_fall(code, kept.filter(func(slot: int) -> bool: return not slot in used), paired, int(piece.get("falls", 0)))
+			if row.is_empty():
+				break
+			piece["falls"] = int(piece.get("falls", 0)) + 1
+			plan.append(row)
+			used.append_array([row["removed"], row["faller"]])
+		for body: Dictionary in Map3DFall.fall_swap(previous, plan):
+			duels.fall(body, art, Map3DDuelDriver.tune_of(repo))
 	var groups: Array = []
 	var anims: Array = []
 	for row: Dictionary in sampled["rows"]:
@@ -300,35 +315,6 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 	piece["facing_deg"] = sampled.get("facing_deg", 0)
 	piece["sample_key"] = sampled["key"].duplicate(true) if sampled.has("key") else []
 	if not piece.has("action"): piece["action"] = ""
-
-## Map3DFall.plan's rows applied to `previous` (slot -> child): a faller's
-## child is taken out as the body and the removed slot's child stands for its
-## row instead (its walk then brings it there); one falling as itself is taken out.
-static func fall_swap(previous: Dictionary, plan: Array) -> Array:
-	var bodies: Array = []
-	for row: Dictionary in plan:
-		var removed := int(row["removed"])
-		var faller := int(row["faller"])
-		if not previous.has(removed):
-			continue
-		if faller != removed and previous.has(faller):
-			bodies.append(previous[faller])
-			previous[faller] = previous[removed]
-			(previous[faller] as Dictionary)["step_up"] = true  # its walk up turns into its way (Map3DDuelDriver._aim)
-		else:
-			bodies.append(previous[removed])
-		previous.erase(removed)
-	return bodies
-
-
-## Whether a new sample only LOST people: the same group size and version, fewer of them.
-static func is_loss(piece: Dictionary, sampled: Dictionary) -> bool:
-	var was: Array = piece.get("sample_key", [])
-	var now: Array = sampled.get("key", [])
-	if was.size() < 2 or now.size() < 2 or was.slice(-2) != now.slice(-2):
-		return false
-	var men := func(rows: Array) -> int: return rows.reduce(func(n: int, row: Dictionary) -> int: return n + int(row["count"]), 0)
-	return men.call(sampled.get("rows", [])) < men.call(piece.get("groups", []))
 
 
 static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> Rect2:

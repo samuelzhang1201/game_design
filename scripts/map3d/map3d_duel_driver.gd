@@ -91,7 +91,7 @@ func plan_falls(code: String, removed: Array, kept: Array) -> Array:
 	return Map3DFall.plan(code, removed, paired_slots(code), kept, n)
 
 
-## A body (a group child taken out by Map3DBattleGroups.fall_swap) plays one of
+## A body (a group child taken out by Map3DFall.fall_swap) plays one of
 ## its arm's DEATH clips, then holds, fades and is freed; no DEATH clip: freed now.
 ## The tail man walking up into its slot waits until it lies (`_wait_for_bodies`).
 func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
