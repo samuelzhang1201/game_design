@@ -1,9 +1,9 @@
 class_name Map3DCommanderRider
 extends Node3D
 ## A unit's mounted commander on the map (spec 2026-11-27-commander-figure-design): one rider
-## under his realm's banner, alone and centred ahead of his unit's first rank; while his unit
-## fights, at its left rear seen facing the enemy, commanding. He RIDES between the two places
-## round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
+## under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on
+## his unit's LEFT beside the left end of its first rank seen facing the enemy, forming, standing
+## off or commanding the fight. He RIDES between the two places round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
 ## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
 ## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
 ## the engine nor the save knows him. Never reaches for the Game autoload.
@@ -67,16 +67,6 @@ static func lead_m(half_len: float, gap: float, k: float) -> float:
 	return half_len * (1.0 + 2.0 * gap) * k
 
 
-## His lead in a stand-off, world metres: `share` of the clear ground between his first rank and
-## the nearest enemy figure (`room`), never past his ordinary `lead`, so the two sides' commanders
-## keep the middle of that ground between them; -1 when that would back his tail into his own rank
-## (`least`, his half length): lines that close leave him no place between them, and he stands
-## beside the left end of his first rank instead (first_rank_left_of).
-static func standoff_lead(lead: float, room: float, share: float, least: float) -> float:
-	var out := minf(room * share, lead)
-	return out if out >= least else -1.0
-
-
 ## A battle block's first rank: its front edge at the block's middle, as an offset from the
 ## points' origin. `points` are the figures' places, `reaches` how far each reaches ahead of its
 ## place, `face` the unit's facing (a unit vector), all in one flat frame.
@@ -106,8 +96,8 @@ static func left_rear_of(points: PackedVector2Array, sides: PackedFloat32Array, 
 
 
 ## The left end of a block's first rank seen facing `face`: the outside of its left file, level
-## with the foremost figures' own places, in left_rear_of's frame. Where he stands in a stand-off
-## whose lines leave him no place between them (owner 2026-11-28: 站第一排左端旁边).
+## with the foremost figures' own places, in left_rear_of's frame. Where he stands in every phase
+## of a battle (owner 2026-11-28: 站第一排左端旁边; 2026-12-03: 指挥官在各自军队左边指挥).
 static func first_rank_left_of(points: PackedVector2Array, sides: PackedFloat32Array, face: Vector2) -> Vector2:
 	var across := Vector2(-face.y, face.x)
 	var left := INF
@@ -116,19 +106,6 @@ static func first_rank_left_of(points: PackedVector2Array, sides: PackedFloat32A
 		left = minf(left, points[i].dot(across) - sides[i])
 		rank = maxf(rank, points[i].dot(face))
 	return face * rank + across * left if not points.is_empty() else Vector2.ZERO
-
-
-## Where his block stands in the fight: the mean of `steps`, the steps (`duel_offset`) that send
-## each of his men claimed by a duel or the mixed fight out of its stand (ZERO for none). He keeps
-## the left rear of his block's STANDS moved by it, so he goes where his men fight — the mixed fight
-## or a charge takes them far from their stands, and he stayed behind an emptied line (owner
-## 2026-12-01: 指挥官会离得非常远，好像没有军队一样) — while each man's own blows, knocks and the
-## scrum's scatter (wider than his block) never move him.
-static func fighting_step(steps: Array) -> Vector2:
-	var sum := Vector2.ZERO
-	for step: Vector2 in steps:
-		sum += step
-	return sum / steps.size() if not steps.is_empty() else Vector2.ZERO
 
 
 ## How far outside the left file his centre stands in a fight, world metres at his scale `k`:
@@ -221,7 +198,7 @@ func stand(delta := 0.0) -> void:
 		return
 	var battle: bool = _piece.get("layout", "") == BATTLE
 	var st := _ctx.state()
-	var fight := battle and st != null and int(BattleSystem.battle_of(st, _code).get("rounds", 0)) > 0
+	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, BattleSystem.battle_of(st, _code), _code) == "fight"
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
 		_state = st
 		_drawn = false
@@ -278,9 +255,12 @@ func _gait_m(gallop: bool) -> float:
 
 
 ## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle
-## block's root is upright and unscaled at the unit's place): centred ahead of the first rank;
-## in a stand-off with no room between the lines, beside the left end of his first rank; in a
-## `fight`, outside the left file behind the rear rank. Ridden to from where he stands
+## block's root is upright and unscaled at the unit's place): centred ahead of the first rank; in
+## a battle block (forming, standing off or in the `fight`), beside the left end of its first rank.
+## In the fight his men claimed by a duel or the mixed fight count where they STAND (their saved
+## points drawn in), so he moves only when the saved points move (the engine's closing), never
+## into the crowd. ponytail: the spec's fight place is the left edge of his unit's melee lane, level
+## with its rear (PR 3); until lanes exist that rear edge is this first rank. Ridden to from where he stands
 ## (Map3DCommanderWay), then planted on his own ground like every figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:
 	var face := Vector2(0.0, -1.0)
@@ -298,15 +278,12 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 		var claimed := func(group: Dictionary) -> bool:
 			var anims: Array = group["piece"]["anims"]
 			return fight and not anims.is_empty() and (anims[0] as AnimationPlayer).has_meta("duel")
-		var sent := fighting_step(_piece["groups"].filter(claimed).map(
-			func(group: Dictionary) -> Vector2: return (group["piece"] as Dictionary).get("duel_offset", Vector2.ZERO)))
 		for group: Dictionary in _piece["groups"]:
 			var node: Node3D = group["piece"]["node"]
 			# its figures' own nodes say where they are (walking to new points he follows them); one
 			# gone into a duel or the mixed fight counts where it STANDS (its saved point, drawn in)
-			# moved by the men's mean step into the fight (fighting_step)
 			stands.append(Map3DBattleGroups.stand_xz(_ctx, _piece, group) - here)
-			points.append(stands[-1] + sent if claimed.call(group)
+			points.append(stands[-1] if claimed.call(group)
 				else Vector2(node.global_position.x, node.global_position.z) - here)
 			var reach: Vector2 = (group["piece"]["extent"] as Vector2) * node.global_basis.get_scale().x
 			reaches.append(reach.y)
@@ -320,13 +297,8 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var front := front_of(points, reaches, face)
 	var rear := left_rear_of(points, sides, face)
 	var side := side_m(_half.x, _half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
-	var goal := rear - across * side - face * _repo.bal("map3d_commander_rear_back") * 2.0 * _half.y * k / root_k
-	if not fight:
-		var lead := lead_m(_half.y, _repo.bal("map3d_commander_gap"), k)
-		if battle:
-			lead = standoff_lead(lead, _room(root, face), _repo.bal("map3d_commander_standoff_share"), _half.y * k)
-		# lines too close for a place between them: beside the left end of his first rank
-		goal = front + face * lead / root_k if lead >= 0.0 else first_rank_left_of(points, sides, face) - across * side
+	var goal := first_rank_left_of(points, sides, face) - across * side if battle \
+		else front + face * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k) / root_k
 	var goal_yaw := Map3DUnits.facing_yaw(face)
 	if not _from.is_empty():  # handed over by the rider of the piece this one replaced
 		var stood := root.global_transform.affine_inverse() * Vector3(_from[0].x, root.global_position.y, _from[0].y)
@@ -398,36 +370,6 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	_hurry = _hurry and _moving
 	transform = Transform3D(Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * k / root_k), Vector3(_at.x, 0.0, _at.y))
 	Map3DUnitRig.plant(_repo, _ctx.height_at, {"node": root, "height_m": _piece["height_m"], "figs": [self]})
-
-
-## The clear ground between where his first rank will STAND and the nearest figure of the other
-## side of his unit's battle where IT will stand (the saved points drawn in:
-## Map3DBattleGroups.stand_xz), world metres; INF with none. Never the drawn figures: it is settled
-## from the first frame of a walk-in, so he takes one place and keeps it while the lines close.
-## ponytail: only battle blocks are measured; a foe of the battle drawn as an ordinary block (a
-## legacy save with no saved groups) gives no room. Measure its slots too if that case is ever seen.
-func _room(root: Node3D, face: Vector2) -> float:
-	var st := _ctx.state()
-	var fight: Dictionary = BattleSystem.battle_of(st, _code) if st != null else {}
-	var layer := root.get_parent() as Map3DLayerUnits
-	var here := Vector2(root.global_position.x, root.global_position.z)
-	var reach := func(group: Dictionary) -> float:
-		return (group["piece"]["extent"] as Vector2).y * (group["piece"]["node"] as Node3D).global_basis.get_scale().x
-	var front := -INF
-	for group: Dictionary in _piece["groups"]:
-		front = maxf(front, (Map3DBattleGroups.stand_xz(_ctx, _piece, group) - here).dot(face) + float(reach.call(group)))
-	var room := INF
-	for side: String in ["att", "def"]:
-		var codes: Array = fight.get(side, [])
-		if layer == null or _code in codes:
-			continue
-		for code: String in codes:
-			var theirs := layer.built_piece(code)
-			for group: Dictionary in theirs.get("groups", []):
-				var along := (Map3DBattleGroups.stand_xz(_ctx, theirs, group) - here).dot(face) - float(reach.call(group))
-				if along > front:
-					room = minf(room, along - front)
-	return room
 
 
 ## The seconds until his battle block's figures stand on their points (0 once they do): the longest
