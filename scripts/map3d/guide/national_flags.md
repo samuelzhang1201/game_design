@@ -51,19 +51,18 @@ stopped offscreen and freed with the piece, and needs no edit of the royal carri
   §2, owner 2026-12-03: 指挥官在各自军队左边指挥): his unit's phase is `BattlePresentation.unit_phase`
   (`forming` / `standoff` / `fight`, read with `_ctx.state()`; never the battle's `rounds`). Forming and
   standing off he stands BESIDE THE LEFT END OF HIS FIRST RANK (`first_rank_left_of`) in the frame of
-  the unit's saved `facing_deg`, on STANDBY; in the `fight` he rides down the left flank to the LEFT
-  END OF ITS REAR RANK (`left_rear_of`), on COMMAND at its own speed, so his banner's sweep falls over
-  his own line, never over the melee. Both outside the left file by `map3d_commander_rear_gap` of his
-  own lengths and half his width (`side_m`), facing the enemy — never between the lines, never in the
-  fight. The crown's unit and a seen foe's alike, so a foe's is on HIS left seen facing the crown.
-  A figure counts where it is DRAWN (a block walking to new points takes him with it), except one a
-  duel or the mixed fight has claimed (its player's `duel` meta), which counts where it STANDS
-  (`Map3DBattleGroups.stand_xz`): he moves when the saved points move (the engine's closing from the
-  stand-off line), never with the men's steps, blows, knocks or the scrum's scatter. Interim until the
-  per-unit melee lanes (PR 3): the spec's fight place is the left edge of his unit's lane level with its
-  rear edge; until lanes exist it is the saved block's left rear (builder's ruling 2026-12-03, after the
-  real-window review: level with the first rank his banner swept over the melee). A block whose battle
-  is gone stands him beside its first rank until the layer rebuilds it as an ordinary block.
+  the unit's saved `facing_deg`, on STANDBY; in the `fight` he rides round the left flank to BESIDE THE
+  LEFT EDGE OF HIS UNIT'S MELEE LANE, LEVEL WITH ITS REAR EDGE (`lane_left_rear` of `piece["melee_areas"]`,
+  the zones `Map3DDuelDriver.step` hangs on each striking unit's piece: guide/battle_duels.md), on
+  COMMAND at its own speed; a unit with no lane this frame (archers, no foe drawn) puts him at the left
+  end of its saved block's REAR rank (`left_rear_of`). Both outside the left edge by
+  `map3d_commander_rear_gap` of his own lengths and half his width (`side_m`), facing the enemy — never
+  between the lines, never in the fight. The crown's unit and a seen foe's alike, so a foe's is on HIS
+  left seen facing the crown. A figure counts where it is DRAWN (a block walking to new points takes him
+  with it), except one a duel or the mixed fight has claimed (its player's `duel` meta), which counts
+  where it STANDS (`Map3DBattleGroups.stand_xz`); the lane is built from those stands, so he moves when
+  the saved points move (the engine's closing from the stand-off line), never with the men's steps,
+  blows, knocks or the scrum's scatter. A block whose battle is gone stands him beside its first rank until the layer rebuilds it as an ordinary block.
 - **Walking in** (`piece["easing"]` before the first round): he is DRAWN and comes in with his men.
   The piece is new (a block gone into its battle), so the old block's rider hands him his place; his
   place is measured off the figures as they are DRAWN, so it moves in with them and he keeps with it,
