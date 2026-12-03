@@ -107,7 +107,6 @@ class SelectionTests(unittest.TestCase):
         for path in ['tools/units3d/cavalry_march_phase.py', 'tools/units3d/test_cavalry_march_phase.py',
                      'tools/imagegen/commander_portrait_pipeline.py', 'tools/data_index.py']:
             self.assertEqual(self.select(path)['categories'], [], path)
-        self.assertEqual(self.select('tools/units3d/royal_native_arithmetic/prove.py')['categories'], ['map3d'])
         self.assertEqual(set(self.select('tools/map3d/bake_houses.py')['categories']), {'engine-economy', 'map3d', 'ui'})
         self.assertEqual(set(self.select('tools/units3d/measure_unit_bodies.gd')['categories']),
                          set(selector.functional_categories()))

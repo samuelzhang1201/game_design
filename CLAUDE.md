@@ -21,6 +21,7 @@ This file holds only what holds EVERYWHERE. Each subsystem's rules live in a `CL
 
 ## Key documents
 
+- `docs/architecture/ARCHITECTURE_CHANGES.md` — the running log of the architecture cleanup: what structure was removed, what moved where, step by step. Read it before working in `scripts/engine/` or on the 3D map's unit pieces; where an older guide still names a class it lists as removed, the log wins.
 - `docs/design/PRD.md` — scope of the first playable build; the build order lives here (§6) — follow it.
 - `docs/design/COUNCIL_SYSTEM.md` — the council design; source of truth for mechanics and formulas.
 - `docs/design/MANOR_SYSTEM.md` — the manor system (manors, houses, purses, focus, buildings).
@@ -56,6 +57,7 @@ This file holds only what holds EVERYWHERE. Each subsystem's rules live in a `CL
 9. **Cost discipline.** Clicked suggestions bypass the LLM. Low-stakes minister lines use trait-tinted templates with no API call. The flagship model is only for rare confrontation/betrayal scenes.
 10. **The columns divide by kind.** The LEFT column is FACTS (the realm card, the hovered country, the host, the card of whatever is clicked on the map — a click replaces the left column, never the right), hidden until something is chosen and then lying over the map, which always runs to the screen's margin; the RIGHT slot is PEOPLE (the council column and the record of what was said). The talk itself is the **audience window** centred over the map; events and the opening narration stand in the same window. A map click never displaces the talk. The left column's width is fixed (`ScreenLayout.LEFT_WIDTH`): anything in it must wrap and scroll, never widen it. Precedence and `_refresh_left()`: `scripts/ui/CLAUDE.md`.
 11. **The economy is whole gold, rounded once, at the manor** (`ManorEconomy.line_of`). Provinces and the realm are sums; growth is an integer per-mille table; iteration order is fixed.
+12. **The engine stops at the regiment.** The simulation holds regiment-level state (whole-metre position, strength, formation, facing, the battle groups the rules fight with) and emits interaction metadata (contacts, charges, volleys, losses, retreats). Where each figure stands, how it walks and turns and meets the ground is the 3D map's, derived from that state, never saved and never fed back. There is no per-figure "body" model in the engine (`docs/architecture/ARCHITECTURE_CHANGES.md`).
 
 ## Rules that cut across every module
 

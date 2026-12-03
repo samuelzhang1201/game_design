@@ -3,7 +3,7 @@ extends RefCounted
 ## The cavalry's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-CAV-PROVIDER;
 ## owner rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
 ## the admitted MARCH phase, PLAN.march_phase). Candidate only, no ordinary caller; its interface is
-## the shared Map3DPivotProvider `solve`, so the body's yaw is BodyMotion's and the root never moves.
+## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's and the root never moves.
 ## The installed PIVOT clips are 180-degree source fixtures whose ends lie 0.26 m from any MARCH
 ## pose, so they are never played: the operation is solved by the royal horse's solver
 ## (Map3DRoyalPivot.sample: every hoof steps once per PLAN.step_deg through the seated STANDBY stand,

@@ -104,10 +104,10 @@ func test_militia_draws_the_militiaman_and_borrows_the_rest() -> void:
 		assert_eq(GameArt.path(table, "militia"), GameArt.path(table, "infantry"), table)
 
 
-func test_the_candidate_locomotion_path_admits_the_militia() -> void:
-	# The militiaman has his pivot pair and certificate (unit_locomotion.csv, body_locomotion_militia_*):
-	# the opt-in v2 march candidate admits the arm like every other land arm.
-	var policy := BodyMotion._loco_policy(repo, "militia")
+func test_the_militia_has_an_installed_locomotion_certificate() -> void:
+	# The militiaman has his pivot pair and certificate (unit_locomotion.csv), which the 3D map's
+	# Map3DLocomotionPolicy reads like every other land arm's.
+	var policy: Dictionary = repo.unit_footprints["militia"].get("locomotion_certificate", {})
 	assert_false(policy.is_empty())
 	assert_eq(int(policy.turn_q), 400000)
 	assert_eq(int(policy.contact_um), 24202, "ceil(0.60e6 / 24.7922): the militiaman's own scale")

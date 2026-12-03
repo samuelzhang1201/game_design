@@ -3,7 +3,7 @@ extends RefCounted
 ## The royal piece's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-ROY-PROVIDER;
 ## owner rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
 ## the admitted MARCH phase, PLAN.march_phase). Candidate only, no ordinary caller; its interface is
-## the shared Map3DPivotProvider `solve`, so the body's yaw is BodyMotion's (yaw0 - turn x phase)
+## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's (yaw0 - turn x phase)
 ## and the root is never moved. The installed PIVOT clips run STANDBY(0) -> STANDBY(0), 1.52 m from
 ## any MARCH pose (bake-only playback cannot join MARCH); this solves the whole operation instead:
 ## every hoof steps once per PLAN.step_deg of turn (at least twice), hoof i in the i-th quarter of

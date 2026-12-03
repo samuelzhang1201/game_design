@@ -4,9 +4,9 @@ extends RefCounted
 ## WALKING it faces its day's route across a stretch of road either side of where it is drawn
 ## (`walk_heading`), so at a corner it wheels round over the road it walks while its men keep
 ## marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped (`pivot`): each figure
-## is posed by its arm's certified turn -> pose provider (Map3DCandidateGait.policy, the
+## is posed by its arm's certified turn -> pose provider (Map3DLocomotionPolicy.policy, the
 ## Map3DPivotProvider solve) while the piece's yaw runs from its old way to its new one as the
-## provider's BodyMotion contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
+## provider's contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
 ## turn or a settling halt turns at the Units node's rate as before. View only; nothing is stored.
 
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
@@ -67,7 +67,7 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 	if not piece.has("turn"):
 		var d := angle_difference(yaw, want)
 		var degs := roundi(rad_to_deg(d))
-		var rule := Map3DCandidateGait.policy(repo, String(piece.get("model", "")))
+		var rule := Map3DLocomotionPolicy.policy(repo, String(piece.get("model", "")))
 		var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"  # a positive pack turn (clockwise) is RIGHT
 		var len_s := _clip_s(piece, clip)
 		if absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or rule.has("error") or len_s <= 0.0:
@@ -91,7 +91,7 @@ static func stop(piece: Dictionary) -> void:
 
 
 ## Every figure of `piece` at `phase` of its stepped turn: the arm's provider solved once per
-## (arm, clip, turn, phase step) on the first figure and set on each (Map3DCandidateGait.pose's way).
+## (arm, clip, turn, phase step) on the first figure and set on each.
 static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 	var steps := maxf(1.0, ceilf(float(turn["s"]) * POSES_PER_S))
 	var p := roundf(phase * steps) / steps
@@ -99,7 +99,7 @@ static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 	for anim: AnimationPlayer in piece["anims"]:
 		if anim.has_meta("duel"):
 			continue
-		var skeleton := Map3DCandidateGait._skeleton(anim)
+		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 		var name := Map3DUnits.clip_named(anim, String(turn["clip"]))
 		if skeleton == null or name.is_empty():
 			continue

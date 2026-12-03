@@ -85,7 +85,7 @@ func test_heavy_has_every_land_arm_row() -> void:
 	assert_eq(String(repo.war_order_words.get("arm_" + arm, "")), "heavy foot")
 	assert_eq(String(repo.cluster_arms[arm]["counts_as"]), "infantry")
 	assert_gt(WarFolio.kit_of(repo, arm).size(), 0, "war_equipment")
-	assert_false(BodyMotion._loco_policy(repo, arm).is_empty(), "an installed locomotion certificate")
+	assert_false((repo.unit_footprints.get(arm, {}).get("locomotion_certificate", {}) as Dictionary).is_empty(), "an installed locomotion certificate")
 
 
 func test_heavy_draws_its_own_soldier_and_borrows_the_rest() -> void:

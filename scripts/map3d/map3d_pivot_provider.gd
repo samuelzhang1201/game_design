@@ -9,11 +9,11 @@ extends RefCounted
 ##   const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 ##   static func pose(player, skeleton, request) -> void: Provider.apply(solve, player, skeleton, request)
 ## `request` is tools/units3d/certify_locomotion.py's {clip, time_s, phase, turn_udeg}; a positive turn
-## plays PIVOT_RIGHT and the world yaw is yaw0 - turn x phase (BodyMotion). MARCH, or a pivot with no
+## plays PIVOT_RIGHT and the world yaw is yaw0 - turn x phase (Map3DUnitTurn). MARCH, or a pivot with no
 ## turn, is the native seek. The consumer applies the same solve to a figure in place of seeking the
 ## pivot clip. `solve` may sample the arm's own clips through `seek` / `locals`; pose entries the
 ## skeleton lacks (a solver's rig root) are ignored, so a solver can never move the root: the body's
-## yaw and position stay BodyMotion's. A consumer keeps the figure's player stopped while it is posed.
+## yaw and position stay the caller's. A consumer keeps the figure's player stopped while it is posed.
 
 
 static func apply(solve: Callable, player: AnimationPlayer, skeleton: Skeleton3D, request: Dictionary) -> void:

@@ -19,7 +19,7 @@ func _piece(arm: String) -> Dictionary:
 
 
 func _locals(anim: AnimationPlayer) -> Array:
-	var skeleton := Map3DCandidateGait._skeleton(anim)
+	var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 	return range(skeleton.get_bone_count()).map(func(b: int) -> Transform3D: return skeleton.get_bone_pose(b))
 
 

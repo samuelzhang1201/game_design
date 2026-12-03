@@ -1220,7 +1220,7 @@ func _load(dir: String) -> bool:
 				unit_footprints[String(r.arm)] = row):
 		return false
 	# unit_locomotion.csv: each arm's installed locomotion certificate (LOCO-POLICY), read by
-	# BodyMotion._loco_policy and Map3DCandidateGait.policy as footprint.locomotion_certificate.
+	# Map3DLocomotionPolicy.policy (the 3D map) as footprint.locomotion_certificate.
 	var bad: Array[String] = []
 	var seen: Dictionary = {}
 	if not _load_if_present(table_path(dir, "unit_locomotion"), LOCOMOTION_COLUMNS,
