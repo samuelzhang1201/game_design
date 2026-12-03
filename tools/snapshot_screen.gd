@@ -1222,11 +1222,13 @@ func _process(_delta: float) -> void:
 			and _root.current_screen is MainMenu and (_root.current_screen as MainMenu).realm_pending():
 		_shot_frame += 1   # the title is still coming in (the black, the map, the entrance)
 	if _also.has(_frames):
+		_print_phases()
 		_save_shot(String(_also[_frames]))
 	if (_shot_on == "" and _frames == _shot_frame) or (_shot_at >= 0 and _frames == _shot_at):
 		if Game.state != null:
 			print("state at shot: day=%d clock=%d pending_event=%s couriers=%d" % [Game.state.absolute_day(),
 				Game.clock_speed, not Game.state.pending_event.is_empty(), Game.state.couriers.size()])
+			_print_phases()
 			if _supply_front and _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view"):
 				var mv: Map3DView = _root.current_screen.map3d_view()
 				for c: String in SupplyLines.drawn_broken(Game.state):
@@ -1347,6 +1349,13 @@ func _moment(what: String) -> void:
 	if _shot_on == what and _shot_at < 0:
 		_shot_at = _frames + _shot_delay
 		print("moment %s at frame %d (day %d)" % [what, _frames, Game.state.absolute_day()])
+
+
+## Each battle unit's phase (BattlePresentation.unit_phase), printed with a shot.
+func _print_phases() -> void:
+	for battle: Dictionary in Game.state.battles if Game.state != null else []:
+		print("day %d battle %d rounds=%d phases=%s" % [Game.state.absolute_day(), int(battle["id"]), int(battle.get("rounds", 0)),
+			(battle["att"] + battle["def"]).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(Game.data, Game.state, battle, c))])
 
 
 func _start_clock() -> void:
