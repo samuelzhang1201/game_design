@@ -36,7 +36,7 @@ func is_duelling(anim: AnimationPlayer) -> bool:
 
 
 func scrum_targets(id: int) -> Dictionary: return scrum.targets(id)  ## battle `id`'s figure key -> point (tests, bench)
-func scrum_lanes(id: int) -> Array: return scrum.lanes_of(id)  ## battle `id`'s pairings and their zones (Map3DScrum.lanes)
+func scrum_lanes(id: int) -> Array: return scrum.lanes_of(id)  ## battle `id`'s pairings and zones
 
 
 func pair_time(key: String) -> float:
@@ -67,14 +67,8 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 	for code: String in run(gather(ctx, pieces), delta, ctx.clock_speed() > 0, tune):
 		if pieces.has(code):
 			place.call(code, pieces[code])
-	var zones := scrum.unit_zones()
-	for code: String in pieces:  # each fighting unit's lane, where its commander stands (Map3DCommanderRider)
-		if zones.has(code):
-			pieces[code]["melee_areas"] = zones[code]
-		else:
-			(pieces[code] as Dictionary).erase("melee_areas")
 	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
-	volleys.step(ctx, pieces, delta)
+	volleys.step(ctx, pieces, delta); scrum.hang(pieces)  # each fighting unit's lane on its piece
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
@@ -124,9 +118,8 @@ func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 	_bodies.append({"child": child, "t": 0.0, "clip_s": anim.get_animation(clip).length, "key": key})
 
 
-## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order:
-## under the scrum (`map3d_melee_scrum`) both ranks, else the front. Only a unit in the FIGHT
-## (BattlePresentation.unit_phase; spec 2026-12-03 §3): one forming or standing off keeps its line.
+## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order: under the scrum
+## (`map3d_melee_scrum`) both ranks, else the front; only a unit in its `fight` phase (BattlePresentation.unit_phase).
 static func gather(ctx: Map3DContext, pieces: Dictionary) -> Array:
 	var by_id: Dictionary = {}
 	var scrum_on := ctx.repo.bal("map3d_melee_scrum") > 0.0

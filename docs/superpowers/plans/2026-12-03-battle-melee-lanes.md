@@ -30,6 +30,8 @@
 
 9. **Review staging.** A unit's battle rows are ~9.6 km wide (`unit_footprints.csv`) but `battle_contact_km` is 5, so a newcomer close enough to make contact always overlaps the battle's rows and `BattleSystem.join` declines it ("Occupied battle discs overlap"). The review stages the late reinforcement abreast (`BattleStage.reinforce`, `snapshot_screen --battle-reinforce F`) under `--bal battle_contact_km=11`. That the engine refuses a real reinforcement at the data's contact reach is a PR 1 follow-up, not fixed here.
 
+10. **Tuned numbers (real window, independent critic, 2026-12-04).** `map3d_melee_depth_h` 3 → 1.5 (bracketed 3 / 2 / 1.5: 1.5 the tightest readable band, 3 trailed riders back with no front); `map3d_melee_space_h` stays 1 (0.8 fused bodies, breaking "a melee is a crowd of separate bodies"); `map3d_melee_lane_margin_h` 0.5. A fight covers about its figures x space², so the depth only shapes it (shallower = longer); "tighter" needs a smaller space, which the bodies refuse.
+
 ## Review Focus
 
 - A reinforcement that has just finished its stand-off joins: the lanes are re-clipped; figures whose pairing changed take new points (no figure kept in a lane it no longer owns).

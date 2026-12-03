@@ -92,6 +92,8 @@ static func lanes(units: Dictionary, along: Vector2, margin: float, depth: float
 		var hi := maxf(s.x, f.y + w) if f.y <= s.x else f.x
 		out.append({"a": code if units[code]["side"] == "a" else best, "b": best if units[code]["side"] == "a" else code,
 			"loose": true, "lo": lo, "hi": hi})
+		paired[code] = true
+		paired[best] = true  # the foe it turned to fights it there: it never turns back on it too
 	out.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return "%s|%s" % [p["a"], p["b"]] < "%s|%s" % [q["a"], q["b"]])
 	for row: Dictionary in out:
 		row["keys"] = []

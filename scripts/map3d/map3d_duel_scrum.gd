@@ -32,6 +32,17 @@ func unit_zones() -> Dictionary:
 	return out
 
 
+## Hangs each striking unit's zones on its piece (`melee_areas`: its lane, where its commander
+## stands, Map3DCommanderRider); erased from every other piece.
+func hang(pieces: Dictionary) -> void:
+	var zones := unit_zones()
+	for code: String in pieces:
+		if zones.has(code):
+			pieces[code]["melee_areas"] = zones[code]
+		else:
+			(pieces[code] as Dictionary).erase("melee_areas")
+
+
 ## Forget the battles not in `battles` (over, or no scrum this frame).
 func keep(ids: Array) -> void:
 	for id: int in _pts.keys():
@@ -69,7 +80,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 			(units[code]["keys"] as Array).append(f["key"])
 			strikes[code] = strikes.get(code, false) or Map3DDuel.strikes(f["art"])
 			means[side] += (f["xz"] as Vector2) / float((battle[side] as Array).size())
-	var along: Vector2 = battle["across"]  # the attackers' front, whatever the units' order
+	var along: Vector2 = -(battle["across"] as Vector2)  # the attackers' front (the old one-area scrum's orientation)
 	if along == Vector2.ZERO:
 		along = (means["b"] - means["a"]).orthogonal()
 	if along == Vector2.ZERO:
