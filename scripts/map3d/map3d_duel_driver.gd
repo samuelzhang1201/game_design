@@ -36,7 +36,7 @@ func is_duelling(anim: AnimationPlayer) -> bool:
 
 
 func scrum_targets(id: int) -> Dictionary: return scrum.targets(id)  ## battle `id`'s figure key -> point (tests, bench)
-func scrum_area(id: int) -> Dictionary: return scrum.area_of(id)
+func scrum_lanes(id: int) -> Array: return scrum.lanes_of(id)  ## battle `id`'s pairings and their zones (Map3DScrum.lanes)
 
 
 func pair_time(key: String) -> float:
@@ -67,6 +67,12 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 	for code: String in run(gather(ctx, pieces), delta, ctx.clock_speed() > 0, tune):
 		if pieces.has(code):
 			place.call(code, pieces[code])
+	var zones := scrum.unit_zones()
+	for code: String in pieces:  # each fighting unit's lane, where its commander stands (Map3DCommanderRider)
+		if zones.has(code):
+			pieces[code]["melee_areas"] = zones[code]
+		else:
+			(pieces[code] as Dictionary).erase("melee_areas")
 	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
 	volleys.step(ctx, pieces, delta)
 
@@ -80,7 +86,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
 	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m"]: out[key] = repo.bal("map3d_melee_" + key)
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -119,7 +125,8 @@ func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 
 
 ## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order:
-## under the scrum (`map3d_melee_scrum`) both ranks, else the front.
+## under the scrum (`map3d_melee_scrum`) both ranks, else the front. Only a unit in the FIGHT
+## (BattlePresentation.unit_phase; spec 2026-12-03 §3): one forming or standing off keeps its line.
 static func gather(ctx: Map3DContext, pieces: Dictionary) -> Array:
 	var by_id: Dictionary = {}
 	var scrum_on := ctx.repo.bal("map3d_melee_scrum") > 0.0
@@ -128,7 +135,7 @@ static func gather(ctx: Map3DContext, pieces: Dictionary) -> Array:
 		if piece.get("layout", "") != "physical_groups" or code.begins_with(Sighting.GHOST_CODE):
 			continue
 		var battle := BattleSystem.battle_of(ctx.state(), code)
-		if battle.is_empty() or int(battle.get("rounds", 0)) <= 0:
+		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
 			continue
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
 		if not by_id.has(id):

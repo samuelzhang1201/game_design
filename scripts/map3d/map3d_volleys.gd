@@ -56,7 +56,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 		if share_at < 0.0:
 			continue
 		var battle := BattleSystem.battle_of(ctx.state(), code)
-		if battle.is_empty() or int(battle.get("rounds", 0)) <= 0:
+		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
 			continue
 		var fires := _fires(ctx, battle, code, day)
 		if not fires and String(piece.get("action", "")) != "ATTACK":

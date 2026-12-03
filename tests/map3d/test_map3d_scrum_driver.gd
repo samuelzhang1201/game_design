@@ -1,8 +1,9 @@
 extends GutTest
 ## The mixed fight in the duel driver (Map3DDuelDriver + Map3DDuelScrum; spec
 ## 2026-11-21-infantry-melee-scrum-design.md): both ranks of two opposed
-## infantry sides leave their blocks for ONE fighting area per battle, keep
-## their space, pair nearest across it.
+## infantry sides leave their blocks for the fighting zone of their unit
+## pairing (spec 2026-12-03-battle-standoff-and-lanes §3), keep their space,
+## pair nearest across it.
 
 const SuiteData = preload("res://tests/suite_data.gd")
 const ART := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
@@ -76,6 +77,14 @@ func _inside(p: Vector2, area: Dictionary, slack := 1e-4) -> bool:
 		and absf(d.dot(area["across"])) <= float(area["half_depth"]) + slack
 
 
+## The zone `key`'s figure was dealt to in battle 1 ({} none).
+func _zone(driver: Map3DDuelDriver, key: String) -> Dictionary:
+	for lane: Dictionary in driver.scrum_lanes(1):
+		if key in lane["keys"]:
+			return lane["zone"]
+	return {}
+
+
 func test_both_ranks_enter_the_area() -> void:
 	var a := _piece(10, 0, 0, -1)
 	var b := _piece(10, 0, 8, 1)
@@ -84,12 +93,12 @@ func test_both_ranks_enter_the_area() -> void:
 	driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
 	assert_eq(_claimed(a).size() + _claimed(b).size(), 20, "both ranks of both sides, every figure")
 	var targets := driver.scrum_targets(1)
-	var area := driver.scrum_area(1)
+	assert_eq(driver.scrum_lanes(1).size(), 1, "one pairing, one zone")
 	assert_eq(targets.size(), 20)
 	for piece: Dictionary in [a, b]:
 		for g: Dictionary in _claimed(piece):
 			var key := "%s:%d" % ["A" if piece == a else "B", int(g["slot"])]
-			assert_true(_inside(targets[key], area), key + " targets inside the area")
+			assert_true(_inside(targets[key], _zone(driver, key)), key + " targets inside the area")
 			var stand := Map3DBattleGroups.stand_xz(ctx, piece, g)
 			assert_almost_eq(((g["piece"]["duel_offset"] as Vector2) + stand).distance_to(targets[key]), 0.0, 1e-4,
 				key + " walks to its target, no step limit")
@@ -191,7 +200,7 @@ func test_a_fall_in_the_scrum_lies_where_it_fought() -> void:
 	assert_true(walker.get("step_up", false), "the replacement walks up turned into its way")
 	var key := "A:%d" % faller
 	var target: Vector2 = driver.scrum_targets(1)[key]
-	assert_true(_inside(target, driver.scrum_area(1)), "to a point in the area")
+	assert_true(_inside(target, _zone(driver, key)), "to a point in the area")
 	var group: Dictionary = (a["groups"] as Array).filter(func(g: Dictionary) -> bool: return int(g["slot"]) == faller)[0]
 	assert_almost_eq(((walker["duel_offset"] as Vector2) + Map3DBattleGroups.stand_xz(ctx, a, group)).distance_to(target),
 		0.0, float(tune["settle_h"]) * 2.0 * unit + 1e-4, "its offset takes it there from the faller's row")
@@ -213,8 +222,8 @@ func test_no_scrum_against_unseen_figures() -> void:
 		assert_false((g["piece"] as Dictionary).has("duel_offset"), "A:%d stands in its block" % int(g["slot"]))
 
 
-func test_one_area_per_battle_archers_stay_out() -> void:
-	# Review focus 5: several units a side with archers among them: one area, the archers never enter it
+func test_each_pairing_fights_in_its_own_zone_archers_stay_out() -> void:
+	# spec 2026-12-03 §3: units never fight in front of one another; archers own no lane
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 20, 0, -1), "A3": _piece(4, 40, 0, -1),
 		"AR": _piece(4, 60, 0, -1, "bowman")}
 	var def := {"B1": _piece(4, 0, 8, 1), "B2": _piece(4, 20, 8, 1)}
@@ -223,13 +232,43 @@ func test_one_area_per_battle_archers_stay_out() -> void:
 	assert_eq(battles.size(), 1, "one battle record, one gathering")
 	var driver := Map3DDuelDriver.new()
 	driver.run(battles, DT, true, tune)
+	var lanes := driver.scrum_lanes(1)
+	assert_eq(lanes.map(func(l: Dictionary) -> String: return "%s|%s" % [l["a"], l["b"]]), ["A1|B1", "A2|B2", "A3|B2"],
+		"one zone per opposed pairing; A3, facing no foe, turns to B2")
 	var targets := driver.scrum_targets(1)
-	assert_eq(targets.size(), 20, "every infantry figure, both sides, in the one area")
-	assert_false(targets.keys().any(func(k: String) -> bool: return k.begins_with("AR:")), "no archer in the area")
+	assert_eq(targets.size(), 20, "every infantry figure, both sides")
+	assert_false(targets.keys().any(func(k: String) -> bool: return k.begins_with("AR:")), "no archer in a zone")
 	assert_eq(_claimed(att["AR"]).size(), 0, "the archers keep their block")
-	var area := driver.scrum_area(1)
 	for key: String in targets:
-		assert_true(_inside(targets[key], area), key + " in the one area")
+		assert_true(_inside(targets[key], _zone(driver, key)), key + " in its own pairing's zone")
+	for i in lanes.size():  # no two zones overlap along the front
+		for j in range(i + 1, lanes.size()):
+			var zi: Dictionary = lanes[i]["zone"]
+			var zj: Dictionary = lanes[j]["zone"]
+			var gap := absf(((zi["centre"] as Vector2) - (zj["centre"] as Vector2)).dot(zi["along"]))
+			assert_gte(gap + 1e-3, float(zi["half_len"]) + float(zj["half_len"]), "%d and %d apart along the front" % [i, j])
+	for p: Dictionary in driver._pairs.values():
+		assert_eq(p["figs"][0]["zone"], p["figs"][1]["zone"], "a pair never forms across two zones")
+	var zones := driver.scrum.unit_zones()
+	assert_eq(zones.keys().size(), 5, "every striking unit has its lane")
+	assert_eq((zones["B2"] as Array).size(), 2, "B2 fights in two zones")
+	assert_false(zones.has("AR"))
+
+
+func test_a_unit_standing_off_keeps_its_line() -> void:
+	# spec 2026-12-03 §3: a unit standing off (engine) has no lane and stands on its line
+	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 20, 0, -1)}
+	var def := {"B1": _piece(4, 0, 8, 1), "B2": _piece(4, 20, 8, 1)}
+	var pieces := _fight(att, def)
+	var today := state.absolute_day()
+	state.battles[0]["standoff"] = true
+	state.battles[0]["formed_day"] = {"A1": today - 10, "B1": today - 10, "B2": today - 10, "A2": today}
+	var driver := Map3DDuelDriver.new()
+	driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
+	assert_eq(_claimed(att["A2"]).size(), 0, "the newcomer stands off in its block")
+	assert_false(driver.scrum_targets(1).keys().any(func(k: String) -> bool: return k.begins_with("A2:")))
+	assert_eq(driver.scrum_lanes(1).map(func(l: Dictionary) -> String: return "%s|%s" % [l["a"], l["b"]]), ["A1|B1", "A1|B2"],
+		"B2, its foe standing off, turns to A1")
 
 
 func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
@@ -268,22 +307,21 @@ func test_a_knocked_figure_left_waiting_stands_back_up() -> void:
 
 
 func test_a_wide_battle_fights_where_its_units_stand() -> void:
-	# final review: points spread over the whole front and pairs with no reach sent men tens of metres
-	# across a battle of several units a side; a point stays near its stand along the front, a pair within reach
+	# final review: points spread over the whole front sent men tens of metres across a battle of several
+	# units a side; a point stays near its stand along the front. A unit facing no foe turns to the nearest
+	# (spec 2026-12-03 §3, ruling 5): every unit the engine has fighting is seen fighting
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 80, 0, -1)}
 	var def := {"B1": _piece(4, 0, 8, 1)}
 	var pieces := _fight(att, def)
 	var driver := Map3DDuelDriver.new()
-	driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
-	assert_eq(driver.paired_slots("A2"), [], "a unit 40 heights off pairs with no one across the front")
-	var area := driver.scrum_area(1)
+	for i in 3:
+		driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
 	var h := 2.0 * unit
-	var reach := float(tune["pair_h"]) * h
-	for g: Dictionary in (att["A2"]["groups"] as Array).slice(1):
-		var along: float = ((driver.scrum_targets(1)["A2:%d" % int(g["slot"])] as Vector2)
-			- Map3DBattleGroups.stand_xz(ctx, att["A2"], g)).dot(area["along"])
-		assert_lte(absf(along), float(tune["spread_h"]) * h + float(tune["push_h"]) * h + 1e-4,
-			"A2:%d's point stays near its stand along the front" % int(g["slot"]))
-	for p: Dictionary in driver._pairs.values():
-		assert_lte((p["figs"][0]["xz"] as Vector2).distance_to(p["figs"][1]["xz"]), reach + float(tune["depth_h"]) * h,
-			"a pair forms within reach")
+	for g: Dictionary in att["A1"]["groups"]:
+		var key := "A1:%d" % int(g["slot"])
+		var along: float = ((driver.scrum_targets(1)[key] as Vector2) - Map3DBattleGroups.stand_xz(ctx, att["A1"], g)).dot(_zone(driver, key)["along"])
+		assert_lte(absf(along), float(tune["spread_h"]) * h + float(tune["push_h"]) * h * 3.0 + 1e-4,
+			"%s's point stays near its stand along the front" % key)
+	assert_false(driver.paired_slots("A2").is_empty(), "the unit 40 heights off turns to B1 and fights")
+	for key: String in driver.scrum_targets(1):
+		assert_true(_inside(driver.scrum_targets(1)[key], _zone(driver, key), 1e-3), key + " inside its zone")
