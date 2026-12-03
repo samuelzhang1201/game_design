@@ -93,7 +93,7 @@ static func stage(arm: String, foe_arm := "") -> String:
 ## engine's own layout rule (BattleGroups.refresh, which declines a contact with no open
 ## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.
 static func _fits(own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
-	var probe := UnitBodies._copy(Game.state)
+	var probe := GameState.from_dict(Game.state.to_dict(), false)
 	ArmyGround.leave(Game.data, probe, own)
 	for pair: Array in [[own, at], [foe, foe_at]]:
 		var e := BattleSystem._stored(probe, String(pair[0]))

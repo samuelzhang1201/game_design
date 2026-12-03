@@ -169,9 +169,7 @@ class SelectionTests(unittest.TestCase):
         jobs = chosen['matrix']['include']
         military = [job for job in jobs if job['category'] == 'engine-military']
         self.assertEqual([job['batch'] for job in military], [1, 2, 3, 4, 5, 6])
-        self.assertEqual(self.catalog['engine-body-day'], ['tests/engine/test_body_day_driver.gd', 'tests/engine/test_body_day_driver_days.gd', 'tests/engine/test_body_day_hosts.gd', 'tests/engine/test_body_day_losses.gd', 'tests/engine/test_body_day_recruits.gd'])
         files = []
-        body_batches = {}
         for job in military:
             selected = json.loads(subprocess.check_output([
                 'python3', 'tools/select_gut_tests.py', '--category', job['category'],
@@ -184,17 +182,10 @@ class SelectionTests(unittest.TestCase):
                 'python3', 'tools/select_gut_tests.py', '--category', job['category'],
                 '--batch', str(job['batch'])]))
             self.assertEqual(selected, repeated)
-            for name in ['marches', 'motion', 'placement']:
-                if f'tests/engine/test_body_{name}.gd' in batch:
-                    body_batches[name] = job['batch']
             files.extend(batch)
         self.assertEqual(sorted(files), self.catalog['engine-military'])
-        self.assertEqual(len(body_batches), 3)
-        self.assertEqual(len(set(body_batches.values())), 3)
         self.assertEqual(len(files), len(set(files)))
         manifest = json.loads(Path('tests/categories.json').read_text())['categories']
-        # Two body-day scripts on one runner ran to 23 of its 35 minutes: one script, one batch.
-        self.assertEqual(manifest['engine-body-day']['ci_batches'], len(self.catalog['engine-body-day']))
         for job in jobs:
             if job['category'] != 'engine-military':
                 count = manifest[job['category']].get('ci_batches', 1)

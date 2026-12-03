@@ -87,7 +87,7 @@ func test_leaves_and_rejoins_march_exactly_and_never_moves_the_root() -> void:
 				assert_eq(pose[name], _march[name], "%s %s %s" % [turn, phase, name])
 	# The horse's root bone (h_root.x) eases between the held MARCH pose and the stand seated from it:
 	# it never yaws or moves sideways, and its height and fore-aft stay between the two: the body's
-	# yaw and ground position stay BodyMotion's.
+	# yaw and ground position stay the caller's (Map3DUnitTurn).
 	for phase: float in [0.05, 0.2, 0.5, 0.95]:
 		var root: Transform3D = _pose(90000000, phase)["h_root.x"]
 		assert_almost_eq(root.basis.x, _march["h_root.x"].basis.x, Vector3.ONE * 1e-5, str(phase))

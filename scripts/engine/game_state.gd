@@ -612,7 +612,8 @@ static func _raw_battle_value(value: Variant) -> Variant:
 		var out: Array = []
 		for item: Variant in value: out.append(_raw_battle_value(item))
 		return out
-	return int(value) if value is float and BodyMotion._loco_integer(value) else value
+	return int(value) if value is float and is_finite(value) and value == floorf(value) \
+		and absf(value) <= 9007199254740991.0 else value
 
 ## `invalidate` false for a scratch copy of the live state (Game.review_drafts):
 ## the live border caches stay warm, since the copy changes no owner.
@@ -655,9 +656,6 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 		s.military_events = _decode_values(d.get("military_events", {}))
 	# V2 timelines are plain JSON: validation must see corrupt numbers/strings
 	# before legacy rounding or the value codec can make them valid again.
-	var raw_motion: Variant = (d.get("military_migration", {}) as Dictionary).get("body_motion")
-	if raw_motion is Dictionary and raw_motion.get("version") is String and raw_motion.version == "2":
-		s.military_migration.body_motion = BodyMotion._canonical(raw_motion)
 	if d.get("military_migration", {}).has("body_battle"):
 		s.military_migration.body_battle = _raw_battle_value(d.military_migration.body_battle)
 	if d.get("day_resolution", {}).has("body_battle"):

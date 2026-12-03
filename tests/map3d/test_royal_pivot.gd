@@ -92,7 +92,7 @@ func test_the_rekeyed_march_survives_the_import() -> void:
 
 func test_leaves_and_rejoins_march_exactly() -> void:
 	# The certifier's seams MARCH(7/16) -> pivot(0) and pivot(1) -> MARCH(7/16) are exact,
-	# and the root is never moved (the body's yaw stays BodyMotion's).
+	# and the root is never moved (the figure's yaw stays the caller's, Map3DUnitTurn).
 	for turn: int in [1, -1, 90000000, 180000000, -179999999]:
 		for phase: float in [0.0, 1.0]:
 			var pose: Dictionary = _pose(turn, phase)

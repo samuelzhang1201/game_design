@@ -29,9 +29,9 @@ army code borrowed its helpers. The whole layer is removed.
 
 | Step | What | Status |
 | --- | --- | --- |
-| 1 | Cut the 3D map off the body layer; delete the 3D candidate renderer and the royal proof chain | done, awaiting local test run |
-| 2 | Delete the engine body layer, its candidate functions and their tests | planned |
-| 3 | Delete the body fields from the save format and the body-only data tables / balance keys | planned |
+| 1 | Cut the 3D map off the body layer; delete the 3D candidate renderer and the royal proof chain | committed (branch `claude/arch-step1-map3d-off-body-layer`); GUT not run |
+| 2 | Delete the engine body layer, its candidate functions and their tests | done in the working tree; GUT not run |
+| 3 | Delete the body fields and markers from the save format, the day transaction and the tick guard; the body-only data tables and balance keys | planned |
 | 4 | Update the nested `CLAUDE.md` files and topic guides | planned |
 
 ---
@@ -120,3 +120,77 @@ body-layer removal, docs/architecture/ARCHITECTURE_CHANGES.md").
 
 The battle-group pieces and the standing turn are visual: they still need a
 `visual-review` pass in a local window (root `CLAUDE.md`, "Every visual change").
+
+---
+
+## Step 2 — the engine body layer is gone
+
+**Date:** 2026-12-03.
+**Behaviour change:** none in an ordinary campaign. Every removed entry point was an
+opt-in "candidate" path called only by tests and tools; no campaign day ran it.
+About 4,600 lines of engine code and 33 test scripts are removed.
+
+### Removed — whole files
+
+| File | Class | What it was |
+| --- | --- | --- |
+| `scripts/engine/unit_bodies.gd` | `UnitBodies` | per-regiment body rows, slots, anchors; the state-copy transaction helper |
+| `scripts/engine/body_motion.gd` | `BodyMotion` | body locomotion timelines (micro-degree yaw, fixed-point phases, route sampling) |
+| `scripts/engine/body_battle.gd` | `BodyBattle` | the body-battle day boundary |
+| `scripts/engine/body_battle_motion.gd` | `BodyBattleMotion` | body movement inside a battle |
+| `scripts/engine/body_battle_contact.gd` | `BodyBattleContact` | body-to-body contact and exposure queries |
+| `scripts/engine/body_battle_rounds.gd` | `BodyBattleRounds` | body-battle round factors |
+| `scripts/engine/body_round_reconcile.gd` | `BodyRoundReconcile` | reconciling a body round with personnel |
+| `scripts/engine/body_lifecycle.gd` | `BodyLifecycle` | creating and retiring bodies |
+| `scripts/engine/body_load.gd` | `BodyLoad` | loading body worlds |
+| `scripts/engine/body_day_driver.gd` | `BodyDayDriver` | the body-world day loop |
+| `scripts/engine/cluster_layout.gd` | `ClusterLayout` | cluster-formation planning queries (its only caller was its test) |
+
+### Removed — functions inside files that stay
+
+| File | Removed functions |
+| --- | --- |
+| `army_ground.gd` | `body_placement_candidate`, `plan_/commit_body_placement_candidate`, every `_placement_*`, `_commit_placement_v2`, `_finish_placement_v2` |
+| `army_split.gd` | `initialize_bodies_candidate` |
+| `army_system.gd` | every `_body_*`, `_plan_/_commit_body_march`, `plan_/commit_body_march_candidate`, `plan_/commit_locomotion_march_candidate`, `march_intent_candidate` |
+| `battle_charge.gd` | every `_candidate_*`, `_settle_candidate`, `intent_candidate` |
+| `battle_groups.gd` | `_body_close_front`, `_body_deployment`, `deployment_intent_candidate`, `melee_counts` |
+| `battle_ranged.gd` | `counts_candidate`, `_fire_barred`, `_fire_failure` |
+| `battle_strength.gd` | `exposure`, `loss_rate` |
+| `battle_system.gd` | `_candidate_hostile`, `_candidate_numerator`, `_retreat_candidate_error`, `_retreat_route_candidate`, `candidate_context`, `candidate_power`, `candidate_sources`, `candidate_union`, `retreat_intent_candidate` |
+| `battle_task_system.gd` | every `_flank_candidate_*`, `_settle_flank_candidate`, `flank_intent_candidate` |
+| `day_resolution.gd` | `_body_decimal`, `body_battle_incompatibility_reason`, `body_march_incompatibility_reason` |
+| `enemy_ai.gd` | `spawn_body_candidate` |
+| `tick_engine.gd` | `begin_/step_body_battle_candidate`, `begin_/step_body_march_candidate`, `begin_/step_locomotion_march_candidate`, `_begin_body_march_candidate` |
+
+**Kept on purpose:** `BattleSystem.contact_skeleton_candidate` — despite its name it is
+the ordinary battle constructor (`BattleSystem._start` calls it).
+
+### Changed
+
+| File | Change |
+| --- | --- |
+| `battle_task_system.gd` | `flank_route(repo, here, known)` loses its `body_offsets` parameter (only the removed flank candidate passed it) |
+| `game_state.gd` | `_raw_battle_value` checks for a whole float inline (was `BodyMotion._loco_integer`); `from_dict` no longer canonicalises a v2 `military_migration.body_motion` timeline. The rest of the body save handling goes in step 3 |
+| `tools/battle_stage.gd` | copies the state with `GameState.from_dict(state.to_dict(), false)` (was `UnitBodies._copy`) |
+| `tests/engine/test_battle_matchup.gd` | the body-battle-rounds half of the test is gone; renamed `test_resolved_battles_carry_the_matchup_factor` |
+| `tests/engine/test_day_resolution.gd` | drops `test_candidate_march_v2_has_distinct_closed_receipt_protocol` |
+| `tests/categories.json` | the explicit body tests leave `engine-military`; the `engine-body-day` category is gone |
+| `run_tests.sh` | `--fast` no longer names `engine-body-day` |
+| `tools/test_select_gut_tests.py` | drops the `engine-body-day` and body-batch assertions |
+| `tests/map3d/test_cavalry_locomotion.gd`, `test_royal_pivot.gd` | comments only |
+
+### Removed — tests
+
+`tests/engine/test_body_*.gd` (all 29), `test_unit_bodies.gd`, `test_military_body_load.gd`,
+`test_cluster_layout.gd`, `test_physical_damage.gd`.
+
+### Still present, removed in step 3
+
+These still name the body layer but compile and never fire in a campaign:
+`GameState.to_dict`/`from_dict` body keys (`body_version`, `body_battle`, `body_round*`,
+`body_groups`), `DayResolution.incompatibility_reason`'s `body_battle`/`body_march`
+refusals, `TickEngine.BODY_WORLD` and its guards, `SiegeBlockade._camp`'s `body_groups`
+check, `repo.cluster_formations` / `cluster_slots` / `cluster_arms`, and the `cluster_*` /
+`body_*` balance keys.
+
