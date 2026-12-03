@@ -12,7 +12,7 @@ extends SceneTree
 
 const SCENE := "res://scenes/models/units/artillery.tscn"
 const GLB := "res://assets/3D/units/artillery/artillery.glb"
-const NOTE := "ONE gun and its gunner (tools/units3d/artillery_arp/README.md): a single skinned mesh on artillery_rig, the gun's carriage, barrel, four wheels and the linstock bones of the same skeleton; `muzzle` and `vent` are the barrel's socket bones, where the shot's fire and smoke belong (not built yet). Clips MARCH, GARRISON, STANDBY (loops), ATTACK, ATTACK_2, ATTACK_3, HIT, DEATH. NOT WIRED: no arm wears it yet (army_models.tres still stands the infantry in for the artillery). The material is drawn two-sided (the tunic's skirt and the gun's planks are open sheets); material, shadow and look are edited HERE; the clips' loops are the .glb's import settings."
+const NOTE := "ONE gun and its gunner (tools/units3d/artillery_arp/README.md): a single skinned mesh on artillery_rig, the gun's carriage, barrel, four wheels and the linstock bones of the same skeleton; `muzzle` and `vent` are the barrel's socket bones, where the shot's fire and smoke belong (not built yet). Clips MARCH, GARRISON, STANDBY (loops), ATTACK, ATTACK_2, ATTACK_3, HIT, DEATH. The artillery arm's piece (army_models.tres, army_art.csv `artillery`). The material is drawn two-sided (the tunic's skirt and the gun's planks are open sheets); material, shadow and look are edited HERE; the clips' loops are the .glb's import settings."
 
 
 func _init() -> void:

@@ -610,13 +610,25 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 	if axis == Vector2.ZERO: return {}
 	var across := Vector2(-axis.y, axis.x)
 	var place := Vector2(int(battle.place_x_m), int(battle.place_y_m))
-	var gap := float(repo.bal("battle_line_gap_m"))
+	var gap := float(repo.bal("battle_line_gap_m"))   # also the room between units abreast
+	var standoff := standoff_on(repo, battle)
+	# The stand-off lines stand battle_standoff_gap_m apart; attackers close once clear.
+	var line_gap := float(repo.bal("battle_standoff_gap_m")) if standoff else gap
+	var formed: Dictionary = battle.get("formed_day", {}) if standoff else {}
+	var slots: Dictionary = battle.get("line_slot_m", {}) if standoff else {}
 	var out := {}
 	for side: String in BattleSystem.SIDES:
 		var forward := -axis if side == "att" else axis
 		var codes: Array = battle[side].duplicate()
 		codes.sort()
+		# Placed units hold their saved places (or, before any is saved, the formed ones are
+		# centred); every other unit takes an end of the line (below).
+		var slotted := codes.any(func(c: String) -> bool: return slots.has(c))
+		var fresh: Array = codes.filter(func(c: String) -> bool:
+			return not slots.has(c) if slotted else not formed.has(c))
+		if fresh.size() == codes.size(): fresh = []
 		var bounds := {}
+		var fronts := {}   # each unit's reach ahead of its anchor
 		var total := 0.0
 		var front := -INF
 		for code: String in codes:
@@ -639,15 +651,16 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 			for point: Vector2i in points:
 				low = minf(low, Vector2(point).dot(across))
 				high = maxf(high, Vector2(point).dot(across))
-				front = maxf(front, Vector2(point).dot(forward) + float(footprint.radius_m))
+				fronts[code] = maxf(float(fronts.get(code, -INF)), Vector2(point).dot(forward) + float(footprint.radius_m))
+				front = maxf(front, float(fronts[code]))
 			var width := high - low + 2.0 * float(footprint.radius_m)
 			bounds[code] = {"low": low - float(footprint.radius_m), "width": width}
-			total += width + gap
+			if not code in fresh and not slots.has(code): total += width + gap
 		if is_inf(front):
 			for code: String in codes: out[code] = BattleSystem._at_m(repo, state, code)
 			continue
 		var cursor := -(total - gap) / 2.0
-		var back := front + gap / 2.0
+		var back := front + line_gap / 2.0
 		# A fixed opponent cannot supply its nominal half of the deployment gap.
 		for enemy: String in battle["def" if side == "att" else "att"]:
 			if ArmyGround.seated_in(repo, state, enemy) == "" and not bool(BattleSystem._stored(state, enemy).get("captured", false)): continue
@@ -660,15 +673,42 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 						BattleSystem._at_m(repo, state, enemy), face, int(footprint.pitch_m)):
 					rows.append({"x_m": point.x, "y_m": point.y})
 			for row: Dictionary in rows:
-				back = maxf(back, front + float(footprint.radius_m) + gap -
+				back = maxf(back, front + float(footprint.radius_m) + line_gap -
 					(Vector2(int(row.x_m), int(row.y_m)) - place).dot(forward))
-		var centre := place - forward * back
-		for code: String in codes:
+		# Saved places: their front surface is the line a fresh unit dresses on.
+		var surface := INF
+		for code: String in slots:
+			if code in codes and fronts.has(code):
+				surface = minf(surface, float(slots[code][1]) - float(fronts[code]))
+		var high_edge := -INF   # the placed units' extent across the line
+		var low_edge := INF
+		for code: String in codes.filter(func(c: String) -> bool: return not c in fresh) + fresh:
 			if float(bounds[code].width) == 0.0:
 				out[code] = BattleSystem._at_m(repo, state, code)
 				continue
-			out[code] = Vector2i((centre + across * (cursor - float(bounds[code].low))).round())
-			cursor += float(bounds[code].width) + gap
+			var low := float(bounds[code].low)
+			var width := float(bounds[code].width)
+			var at: float   # the anchor's place across the line
+			var depth := back   # and behind the battle's place
+			if code in fresh:
+				if not is_inf(surface): depth = surface + float(fronts[code])
+				if is_inf(high_edge):
+					high_edge = -gap / 2.0
+					low_edge = gap / 2.0
+				# The end nearer where it stands now (ties: the high end).
+				if (Vector2(BattleSystem._at_m(repo, state, code)) - place).dot(across) >= 0.0:
+					at = high_edge + gap - low
+				else:
+					at = low_edge - gap - width - low
+			elif slots.has(code):
+				at = float(slots[code][0])
+				depth = float(slots[code][1])
+			else:
+				at = cursor - low
+				cursor += width + gap
+			out[code] = Vector2i((place - forward * depth + across * at).round())
+			high_edge = maxf(high_edge, at + low + width)
+			low_edge = minf(low_edge, at + low)
 			if ArmyGround.seated_in(repo, state, code) != "" or bool(BattleSystem._stored(state, code).get("captured", false)):
 				out[code] = BattleSystem._at_m(repo, state, code)
 	return out
@@ -752,7 +792,8 @@ static func _close_front(repo: DataRepository, state: GameState, battle: Diction
 	var own := piece(repo, state, code)
 	if not own.ok: return {"target": from}
 	var side := BattleRules.side_of(battle, code)
-	var enemies: Array = battle["def" if side == "att" else "att"].duplicate()
+	# Only a unit in the round is closed on: one standing off is out of it.
+	var enemies: Array = BattleSystem.participants(repo, state, battle, "def" if side == "att" else "att")
 	enemies.sort()
 	var best := INF
 	var row_from := {}
@@ -820,16 +861,78 @@ static func standoff_back(repo: DataRepository, state: GameState, battle: Dictio
 ## unit but a withdrawing, captured, fitless or town-seated one steps its anchor
 ## toward its target by at most `battle_deploy_step_m` whole metres. The groups
 ## are refreshed by the caller.
+## The stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md §1) rules a
+## FIELD battle begun under it: one with the `standoff` flag, or not yet fought
+## (a battle already fighting with no flag is a save from before it).
+static func standoff_on(repo: DataRepository, battle: Dictionary) -> bool:
+	return int(repo.bal("battle_standoff_days")) > 0 and String(battle.get("town", "")) == "" \
+		and (battle.has("standoff") or int(battle.get("rounds", 0)) == 0)
+
+
+## "" when `code` may fight; else why it holds: still forming (no formed day),
+## or standing off until `battle_standoff_days` after the day it was formed.
+static func standing_off(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> String:
+	if not standoff_on(repo, battle): return ""
+	var formed: Dictionary = battle.get("formed_day", {})
+	if not formed.has(code): return "Forming: not yet on its line"
+	var from := int(formed[code]) + int(repo.bal("battle_standoff_days"))
+	if state.absolute_day() >= from: return ""
+	return "Standing off: formed on day %d, may fight from day %d" % [int(formed[code]), from]
+
+
 static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
 	var today := state.absolute_day()
-	if int(battle.get("deployed_day", -1)) == today or withdrawing(state, battle) or not (battle.get("pending_round", {}) as Dictionary).is_empty():
+	if int(battle.get("deployed_day", -1)) == today:
+		return
+	var standoff := standoff_on(repo, battle)
+	if standoff and not battle.has("standoff"):
+		battle["standoff"] = true
+		# The lines face as they met: a later arrival never turns them (it takes a line end).
+		if not battle.has("deployment_axis_deg"):
+			var axis := _deployment_axis(repo, state, battle)
+			if axis != Vector2.ZERO: battle["deployment_axis_deg"] = WarFront.facing_deg(axis)
+	var formed: Dictionary = battle.get("formed_day", {})
+	if withdrawing(state, battle) or not (battle.get("pending_round", {}) as Dictionary).is_empty():
+		# No deployment step today: every unit is held where it stands, so it is formed there.
+		if standoff:
+			for side: String in BattleSystem.SIDES:
+				for code: String in battle[side]:
+					if not formed.has(code): formed[code] = today
+			battle["formed_day"] = formed
 		return
 	battle["deployed_day"] = today
 	var targets := deployment(repo, state, battle)
+	var before := {}
+	for code: String in targets: before[code] = BattleSystem._at_m(repo, state, code)
+	if not _deploy_steps(repo, state, battle, targets) or not standoff: return
+	# Formed: the first day a unit's anchor does not move — on its line, or stopped short of it.
+	for code: String in targets:
+		if not formed.has(code) and BattleSystem._at_m(repo, state, code) == before[code]:
+			formed[code] = today
+	battle["formed_day"] = formed
+	# A formed unit keeps its place: [across the line, behind the battle's place], whole
+	# metres, so a later unit forming never re-centres or re-depths it.
+	var axis := _deployment_axis(repo, state, battle)
+	if axis == Vector2.ZERO: return
+	var across := Vector2(-axis.y, axis.x)
+	var place := Vector2(int(battle.place_x_m), int(battle.place_y_m))
+	var slots: Dictionary = battle.get("line_slot_m", {})
+	var codes: Array = targets.keys()
+	codes.sort()
+	for code: String in codes:
+		if formed.has(code) and not slots.has(code):
+			var forward := -axis if BattleRules.side_of(battle, code) == "att" else axis
+			var offset := Vector2(targets[code]) - place
+			slots[code] = [int(roundf(offset.dot(across))), int(roundf(-offset.dot(forward)))]
+	battle["line_slot_m"] = slots
+
+
+## False when the rows cannot be refreshed (nothing moved, so nothing is formed).
+static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictionary, targets: Dictionary) -> bool:
 	var step := int(repo.bal("battle_deploy_step_m"))
 	var grid := MarchPath.of_pack(repo)   # the land grid: no step into water or over a scarp
 	var charges := {}
-	if not refresh(repo, state, battle): return
+	if not refresh(repo, state, battle): return false
 	for code: String in targets:
 		var e := BattleSystem._stored(state, code)
 		if e.is_empty() or bool(e.get("captured", false)) or ArmySystem.fit_count(repo, state, code) <= 0 \
@@ -850,7 +953,8 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 		var from := BattleSystem._at_m(repo, state, code)
 		var to: Vector2i = targets[code]
 		var action := BattleSystem.unit_action(repo, state, battle, code)
-		if engaged_counts(repo, state, battle, code).x > 0: continue
+		# An engaged unit holds its ground; one standing off draws back to its line.
+		if engaged_counts(repo, state, battle, code).x > 0 and standing_off(repo, state, battle, code) == "": continue
 		var ranged_standoff: bool = action["kind"] == "attack" and not action.has("pursuit_target") \
 			and BattleRanged.share(repo, state, code) >= int(repo.bal("battle_context_arm_threshold_permille"))
 		if ranged_standoff:
@@ -859,6 +963,9 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 		var forward := -_deployment_axis(repo, state, battle) if BattleRules.side_of(battle, code) == "att" else _deployment_axis(repo, state, battle)
 		var task := BattleTaskSystem.current(state, code)
 		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task", "") == "advance" and action["kind"] == "attack")
+		# Under the stand-off only a unit clear of it and attacking closes (owner: 双方向前进入中间的战场).
+		if standoff_on(repo, battle) and (action["kind"] != "attack" or standing_off(repo, state, battle, code) != ""):
+			close_line = false
 		if close_line and not ranged_standoff and not action.has("pursuit_target") and not battle.get("reserves", {}).has(code) \
 				and Vector2(from - to).dot(forward) >= 0.0:
 			var approach := _close_front(repo, state, battle, code, from, int(step), targets)
@@ -873,6 +980,7 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 	refresh(repo, state, battle)
 	for code: String in charges:
 		BattleCharge.move(repo, state, battle, code, String(charges[code]))
+	return true
 
 
 ## Candidate targets translate existing bodies only; no tactical slot materialization.
@@ -1009,6 +1117,8 @@ static func deployment_intent_candidate(repo: DataRepository, source: GameState,
 	else:
 		var task := BattleTaskSystem.current(source, unit)
 		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task") == "advance" and action.kind == "attack")
+		if standoff_on(repo, battle) and (action.kind != "attack" or standing_off(repo, source, battle, unit) != ""):
+			close_line = false
 		var side_sign := -1 if side == "att" else 1
 		if close_line and not action.has("pursuit_target") and side_sign * (BodyMotion._difference(here[0], target[0]) * deployed.axis[0] + BodyMotion._difference(here[1], target[1]) * deployed.axis[1]) >= 0:
 			var approach := _body_close_front(repo, source, battle, unit, targets)
