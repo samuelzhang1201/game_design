@@ -186,13 +186,13 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 
 ## A closing unit not yet at its entry camps on its point when the ground is
 ## free (ArmyGround.free_slot, as a host's columns spread round their target),
-## never while it fights a battle or carries bodies (body_groups); else it
+## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Dictionary, town: String) -> void:
 	if _holds(repo, state, code, entry, town) or not BattleSystem.battle_of(state, code).is_empty():
 		return
 	var e := BattleSystem._stored(state, code)
-	if e.is_empty() or e.has("body_groups"):
+	if e.is_empty():
 		return
 	var point := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	var arm := MapObjects.regiment_arm(repo, ArmySystem.regiment(repo, code, state))

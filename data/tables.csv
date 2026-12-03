@@ -125,9 +125,6 @@ screens/ledger,ledger_lenses
 screens/ledger,ledger_palette
 battle,prisoner_terms
 battle,parley_clauses
-battle,cluster_formations
-battle,cluster_slots
-battle,cluster_arms
 battle,formations
 battle,orders
 battle,behaviors

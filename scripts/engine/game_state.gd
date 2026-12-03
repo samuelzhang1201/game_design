@@ -592,28 +592,7 @@ func to_dict() -> Dictionary:
 		"grievance": _encode_values(grievance.duplicate(true)),
 		"conduct_marks": _encode_values(conduct_marks.duplicate(true)),
 	}
-	if day_resolution.has("body_battle"):
-		saved.day_resolution.body_battle = _raw_battle_value(day_resolution.body_battle)
-	for i: int in battles.size():
-		if not battles[i] is Dictionary: continue
-		for field: String in ["body_round", "pending_round", "body_round_plan"]:
-			if battles[i].has(field) and (field == "body_round" or battles[i].has("body_round") \
-				or (battles[i][field] is Dictionary and battles[i][field].has("body_round_receipt"))):
-				saved.battles[i][field] = _raw_battle_value(battles[i][field])
 	return saved
-
-## Candidate envelopes are plain JSON in both import branches; strings never use the legacy codec.
-static func _raw_battle_value(value: Variant) -> Variant:
-	if value is Dictionary:
-		var out := {}
-		for key: Variant in value: out[key] = _raw_battle_value(value[key])
-		return out
-	if value is Array:
-		var out: Array = []
-		for item: Variant in value: out.append(_raw_battle_value(item))
-		return out
-	return int(value) if value is float and is_finite(value) and value == floorf(value) \
-		and absf(value) <= 9007199254740991.0 else value
 
 ## `invalidate` false for a scratch copy of the live state (Game.review_drafts):
 ## the live border caches stay warm, since the copy changes no owner.
@@ -654,17 +633,12 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 		s.military_rosters = _decode_values(d.get("military_rosters", {}))
 		s.military_cohorts = _decode_values(d.get("military_cohorts", {}))
 		s.military_events = _decode_values(d.get("military_events", {}))
-	# V2 timelines are plain JSON: validation must see corrupt numbers/strings
-	# before legacy rounding or the value codec can make them valid again.
-	if d.get("military_migration", {}).has("body_battle"):
-		s.military_migration.body_battle = _raw_battle_value(d.military_migration.body_battle)
-	if d.get("day_resolution", {}).has("body_battle"):
-		s.day_resolution.body_battle = _raw_battle_value(d.day_resolution.body_battle)
-	# Normalize integral JSON markers, preserving corrupt raw values for candidate validation.
-	if (d.get("military_migration", {}) as Dictionary).has("body_version"):
-		var marker: Variant = _decode_values(d.military_migration.body_version)
-		s.military_migration.body_version = int(marker) if (marker is int or marker is float) \
-			and is_finite(float(marker)) and float(marker) == float(int(marker)) else marker
+	# The removed body layer's keys (docs/architecture/ARCHITECTURE_CHANGES.md, step 3) are
+	# dropped from a save that still carries them; no campaign ever wrote them.
+	for key: String in ["body_version", "body_motion", "body_battle"]:
+		s.military_migration.erase(key)
+	for key: String in ["body_battle", "body_march"]:
+		s.day_resolution.erase(key)
 	s.map_id = String(d.get("map_id", ""))
 	s.tick = int(_decode_values(d["tick"]))
 	s.day = clampi(int(_decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)
@@ -734,31 +708,18 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	s.siege_next_id = int(d.get("siege_next_id", 0))
 	s.occupations = _decode_values(d.get("occupations", {}))
 	s.battles = _decode_values(d.get("battles", []))
-	for i: int in s.battles.size():
-		var raw: Variant = d.battles[i]
-		if not raw is Dictionary: continue
-		for field: String in ["body_round", "pending_round", "body_round_plan"]:
-			if raw.has(field) and (field == "body_round" or raw.has("body_round") \
-				or (raw[field] is Dictionary and raw[field].has("body_round_receipt"))):
-				s.battles[i][field] = _raw_battle_value(raw[field])
-	# Opt-in body validation must see corrupt fit values before legacy rounding.
-	var body_schema := s.military_migration.has("body_version")
 	for units: Dictionary in [s.regiments, s.foes]:
 		for entry: Variant in units.values():
-			if entry is Dictionary and (entry.has("body_groups") or entry.has("body_reconciliation")):
-				body_schema = true
+			if entry is Dictionary:
+				entry.erase("body_groups")
+				entry.erase("body_reconciliation")
 	for battle: Variant in s.battles:
-		if battle is Dictionary and battle.has("body_version"): body_schema = true
-	if body_schema:
-		var raw_cohorts: Dictionary = _decode_values(d.get("military_cohorts", {}))
-		for id: Variant in raw_cohorts:
-			if raw_cohorts[id] is Dictionary and raw_cohorts[id].has("fit"):
-				var fit: Variant = raw_cohorts[id].fit
-				s.military_cohorts[id].fit = int(fit) if fit is float and is_finite(fit) \
-					and fit == float(int(fit)) else fit
+		if battle is Dictionary:
+			for key: String in ["body_version", "body_round", "body_round_plan"]:
+				battle.erase(key)
 	s.battle_aliases = _whole(d.get("battle_aliases", {}))   # older saves: none merged
 	s.battle_orders = _whole(d.get("battle_orders", {}))
-	s.unit_tasks = _raw_battle_value(d.get("unit_tasks", {})) if d.get("military_migration", {}).has("body_version") else _whole(d.get("unit_tasks", {}))
+	s.unit_tasks = _whole(d.get("unit_tasks", {}))
 	s.army_tasks = _whole(d.get("army_tasks", {}))
 	s.army_task_next_id = int(d.get("army_task_next_id", 0))
 	s.battle_events = _decode_values(d.get("battle_events", {}))

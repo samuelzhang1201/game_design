@@ -81,7 +81,6 @@ func test_militia_has_every_land_arm_row() -> void:
 	assert_true(repo.army_art.has(arm), "army_art")
 	assert_true(repo.army_split.any(func(r: Dictionary) -> bool: return String(r["arm"]) == arm), "army_split")
 	assert_eq(String(repo.war_order_words.get("arm_" + arm, "")), "militia")
-	assert_eq(String(repo.cluster_arms[arm]["counts_as"]), "infantry")
 	assert_eq(WarFolio.kit_of(repo, arm).size(), 4, "kettle hat, tunic, round shield, short sword")
 
 

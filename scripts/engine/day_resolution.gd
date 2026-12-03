@@ -45,8 +45,6 @@ static func begin(day: int, month_end: bool, absolute_day := -1,
 ## Refuse to resume a transaction whose saved execution protocol this build
 ## cannot interpret. Never silently run it with today's phase ordering.
 static func incompatibility_reason(tx: Dictionary) -> String:
-	if tx.has("body_battle"): return "Candidate body battle requires its explicit consumer"
-	if tx.has("body_march"): return "Candidate body march requires its explicit consumer"
 	return _protocol_error(tx)
 
 static func _protocol_error(tx: Dictionary) -> String:
