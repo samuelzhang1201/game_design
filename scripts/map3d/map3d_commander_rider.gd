@@ -2,8 +2,8 @@ class_name Map3DCommanderRider
 extends Node3D
 ## A unit's mounted commander on the map (spec 2026-11-27-commander-figure-design): one rider
 ## under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on
-## his unit's LEFT beside the left end of its first rank seen facing the enemy, forming, standing
-## off or commanding the fight. He RIDES between the two places round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
+## his unit's LEFT seen facing the enemy: beside the left end of its first rank forming and
+## standing off, of its rear rank commanding the fight. He RIDES between the two places round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
 ## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
 ## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
 ## the engine nor the save knows him. Never reaches for the Game autoload.
@@ -96,8 +96,8 @@ static func left_rear_of(points: PackedVector2Array, sides: PackedFloat32Array, 
 
 
 ## The left end of a block's first rank seen facing `face`: the outside of its left file, level
-## with the foremost figures' own places, in left_rear_of's frame. Where he stands in every phase
-## of a battle (owner 2026-11-28: 站第一排左端旁边; 2026-12-03: 指挥官在各自军队左边指挥).
+## with the foremost figures' own places, in left_rear_of's frame. Where he stands forming and standing off
+## in a battle (owner 2026-11-28: 站第一排左端旁边; 2026-12-03: 指挥官在各自军队左边指挥).
 static func first_rank_left_of(points: PackedVector2Array, sides: PackedFloat32Array, face: Vector2) -> Vector2:
 	var across := Vector2(-face.y, face.x)
 	var left := INF
@@ -256,11 +256,12 @@ func _gait_m(gallop: bool) -> float:
 
 ## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle
 ## block's root is upright and unscaled at the unit's place): centred ahead of the first rank; in
-## a battle block (forming, standing off or in the `fight`), beside the left end of its first rank.
-## In the fight his men claimed by a duel or the mixed fight count where they STAND (their saved
-## points drawn in), so he moves only when the saved points move (the engine's closing), never
-## into the crowd. ponytail: the spec's fight place is the left edge of his unit's melee lane, level
-## with its rear (PR 3); until lanes exist that rear edge is this first rank. Ridden to from where he stands
+## a battle block forming or standing off, beside the left end of its first rank; in the `fight`,
+## beside the left end of its rear rank (his banner's sweep then falls over his own line, never
+## over the melee). In the fight his men claimed by a duel or the mixed fight count where they
+## STAND (their saved points drawn in), so he moves only when the saved points move (the engine's
+## closing), never into the crowd. ponytail: the spec's fight place is the left edge of his unit's
+## melee lane, level with its rear (PR 3); until lanes exist it is his saved block's left rear. Ridden to from where he stands
 ## (Map3DCommanderWay), then planted on his own ground like every figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:
 	var face := Vector2(0.0, -1.0)
@@ -297,7 +298,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var front := front_of(points, reaches, face)
 	var rear := left_rear_of(points, sides, face)
 	var side := side_m(_half.x, _half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
-	var goal := first_rank_left_of(points, sides, face) - across * side if battle \
+	var goal := (rear if fight else first_rank_left_of(points, sides, face)) - across * side if battle \
 		else front + face * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k) / root_k
 	var goal_yaw := Map3DUnits.facing_yaw(face)
 	if not _from.is_empty():  # handed over by the rider of the piece this one replaced

@@ -574,7 +574,7 @@ func _ride_out(rider: Map3DCommanderRider) -> PackedVector2Array:
 	return trail
 
 
-func test_when_the_fight_begins_he_keeps_his_place_on_the_left_and_commands() -> void:
+func test_when_the_fight_begins_he_rides_down_his_left_flank_to_its_rear_and_commands() -> void:
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
@@ -596,13 +596,16 @@ func test_when_the_fight_begins_he_keeps_his_place_on_the_left_and_commands() ->
 		var face: Vector2 = block["face"]
 		var across: Vector2 = block["across"]
 		var k := rider.global_basis.get_scale().x
-		rider.stand(0.1)  # the fight is seen
+		rider.stand()  # the fight is seen: no time has passed, he has not moved
 		assert_true(rider.visible, code)
-		assert_false(rider.riding(), code + ": the fight's place is the stand-off's, beside his first rank's left end")
+		assert_true(rider.riding(), code + " sets off from his first rank's left end for its left rear")
+		assert_almost_eq(_from_root(rider).distance_to(starts[code]), 0.0, 1e-3, "he rides from where he stood, never jumps")
+		var trail := _ride_out(rider)
+		for p: Vector2 in trail:  # down the outside of his left file, never through his block
+			assert_lt(p.dot(across), float(block["left"]) - rider._half.x * k + 0.01, "%s at %s is in his own block" % [code, p])
 		var at := _from_root(rider)
-		assert_almost_eq(at.distance_to(starts[code]), 0.0, 1e-3)
 		assert_almost_eq(at.dot(across), float(block["left"]) - (rider._half.x + 2.0 * rider._half.y * gap) * k, 0.01, code + " is outside his left file")
-		assert_almost_eq(at.dot(face), float(block["rank"]), 0.01, code + " is level with his first rank")
+		assert_almost_eq(at.dot(face), float(block["rear"]), 0.01, code + " is level with his rear rank, his banner over his own line")
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(_clip(rider), "COMMAND")
@@ -648,8 +651,10 @@ func test_his_phase_is_his_units_own_not_the_battles() -> void:
 	assert_eq(_clip(own), "STANDBY")
 	assert_eq(_clip(foe), "COMMAND")
 	battle["report_events"].append({"kind": "round", "battle_id": int(battle["id"]), "att": [f["foe"]], "def": [f["own"]]})
-	own.stand(0.1)
-	assert_eq(_clip(own), "COMMAND", "a round with him in it")
+	own.stand()
+	assert_true(own.riding(), "a round with him in it: he rides to his fight place")
+	_ride_out(own)
+	assert_eq(_clip(own), "COMMAND")
 
 
 func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixed_fight() -> void:
@@ -1034,7 +1039,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	assert_false(rider.riding(), "a loaded save rides nobody")
 	assert_eq(_clip(rider), "COMMAND")
 	var block := _block(f["ctx"], layer.built_piece(f["own"]))
-	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rank"]), 0.01)
+	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rear"]), 0.01)
 	assert_lt(_from_root(rider).dot(block["across"]), float(block["left"]))
 	# a unit first seen mid-fight: the same
 	f = _field(3000.0)
@@ -1048,8 +1053,9 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 		assert_false(rider.riding(), code + " is stood at his place")
 		assert_eq(_clip(rider), "COMMAND")
 		block = _block(f["ctx"], layer.built_piece(code))
-		assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rank"]), 0.01)
-	# a close stand-off: he stands beside his first rank's left end, and stays there when the fight starts
+		assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rear"]), 0.01)
+	# a close stand-off: he stands beside his first rank's left end, and when the fight starts he
+	# rides down his unit's left flank to its left rear
 	f = _field(0.0)
 	layer = f["layer"]
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(f["own"]))
@@ -1058,9 +1064,14 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	block = _block(f["ctx"], layer.built_piece(f["own"]))
 	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rank"]), 0.01)
 	(f["state"] as GameState).battles[0]["rounds"] = 1
-	rider.stand(0.1)
-	assert_false(rider.riding(), "the fight's place is the stand-off's")
-	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rank"]), 0.01)
+	rider.stand()
+	assert_true(rider.riding(), "from the first rank's left end he rides to the left rear")
+	var lane := _from_root(rider).dot(block["across"])
+	var trail := _ride_out(rider)
+	for p: Vector2 in trail:
+		assert_lt(p.dot(block["across"]), float(block["left"]) - rider._half.x * rider.global_basis.get_scale().x, "outside his left file")
+	assert_almost_eq(trail[-1].dot(block["across"]), lane, 0.01, "the same lane he stood in")
+	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rear"]), 0.01)
 	assert_eq(_clip(rider), "COMMAND")
 	# a place handed over by the old block's rider is forgotten once he is hidden with his piece
 	# (the far zoom's symbols): shown again he stands where he belongs, with no ride from it

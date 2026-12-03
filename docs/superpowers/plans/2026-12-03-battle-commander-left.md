@@ -20,7 +20,7 @@
 ## Rulings (builder's, for the owner)
 
 1. **Fight test.** `fight` = clear of the stand-off AND the battle's journal has a `round` event listing the unit in `att`/`def`. A battle with `rounds > 0` and no round event in its journal (an older save, a path that journals none) counts every clear unit as fighting (the old `rounds > 0` view).
-2. **Interim fight anchor (no lanes yet).** In the fight he stands beside the left end of the first rank of his unit's SAVED block (its saved points drawn in, `stand_xz`) — where PR 3's lane rear edge will be (the lane runs ahead of the first rank). So stand-off and fight share one place, and he moves only when the saved points move (the engine's closing), never with the men's mean step (`fighting_step` and `map3d_commander_rear_back` go).
+2. **Interim fight anchor (no lanes yet).** In the fight he stands beside the left end of the REAR rank of his unit's SAVED block (its saved points drawn in, `stand_xz`), outside the left file by `map3d_commander_rear_gap`; forming and standing off, beside the left end of its first rank. He moves only when the saved points move (the engine's closing), never with the men's mean step (`fighting_step` and `map3d_commander_rear_back` go). Bracketed in the real window against "first rank in the fight too": there his COMMAND banner sweep lay over the melee and read as "commander in the fight" (independent critic); the rear rank keeps it over his own line and matches the owner's 2026-11-27 ruling (左边靠后).
 3. **Through the context.** The rider reads the phase as `BattlePresentation.unit_phase(_repo, _ctx.state(), battle, _code)`: no new `Map3DContext` method, because that file is pinned.
 4. **Scope.** The duel driver's and volleys' battle-level `rounds > 0` stay (per-unit fighting figures are PR 3's lanes).
 
@@ -65,9 +65,9 @@
 **Interfaces:**
 - Consumes: `BattlePresentation.unit_phase` (Task 1).
 
-- [ ] **Step 1: Rewrite the tests.** Stand-off (close and wide lines): `at.dot(across) == left - (half.x + 2·half.y·rear_gap)·k`, `at.dot(face) == rank` (first rank's line), facing the enemy, STANDBY. Fight start: no ride (same place), COMMAND. Men claimed by the mixed fight and sent 30 m ahead: he does not move. Saved block walking to new points: he keeps with it. Delete the `standoff_lead` and `fighting_step` unit tests.
+- [ ] **Step 1: Rewrite the tests.** Stand-off (close and wide lines): `at.dot(across) == left - (half.x + 2·half.y·rear_gap)·k`, `at.dot(face) == rank` (first rank's line), facing the enemy, STANDBY. Fight start: he rides down the outside of his left file to the left rear, COMMAND. Men claimed by the mixed fight and sent 30 m ahead: he does not move. Saved block walking to new points: he keeps with it. Delete the `standoff_lead` and `fighting_step` unit tests.
 - [ ] **Step 2: Run** `./run_tests.sh --test tests/map3d/test_map3d_commander_rider.gd` — FAIL.
-- [ ] **Step 3: Implement.** `fight := battle and phase == "fight"`; a claimed group counts at its stand (no mean step); battle goal = `first_rank_left_of(points, sides, face) - across * side`; non-battle goal = `front + face * lead` unchanged.
+- [ ] **Step 3: Implement.** `fight := battle and phase == "fight"`; a claimed group counts at its stand (no mean step); battle goal = (`left_rear_of` in the fight, else `first_rank_left_of`) `- across * side`; non-battle goal = `front + face * lead` unchanged.
 - [ ] **Step 4: Run** the test file — PASS; then `./run_tests.sh --category map3d` and the engine military category.
 - [ ] **Step 5: Visual review** (`.claude/skills/visual-review/`) of a field battle with 3+ units a side in forming, standoff and fight, real-window `tools/snapshot_screen.gd` shots (never `--headless`).
 - [ ] **Step 6: Commit and PR** (`prd_step: Step 7`, `player_outcome:`, `wired: true`).
