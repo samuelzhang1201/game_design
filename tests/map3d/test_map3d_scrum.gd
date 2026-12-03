@@ -54,12 +54,22 @@ func test_two_against_one_fight_in_two_zones_that_never_overlap() -> void:
 	assert_false(lanes[0]["loose"])
 
 
-func test_a_crowded_zone_deepens_and_never_widens() -> void:
-	# 4 figures 3 apart need 4 x 3² = 36 over its length 6: 6 deep
+func test_a_crowded_zone_widens_and_pushes_its_neighbour_along() -> void:
+	# 4 figures 3 apart need 4 x 3² = 36: 2 deep, 18 long; alone it grows from 6 to 18 about its centre
 	var units := {"A": _unit("a", "A", [0.0, 4.0], -2.0), "B": _unit("b", "B", [0.0, 4.0], 2.0)}
 	var lanes := Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true})
-	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 3.0, 1e-5, "its units' width")
-	assert_almost_eq(float(lanes[0]["zone"]["half_depth"]), 3.0, 1e-5)
+	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 9.0, 1e-5, "owner 2026-11-29: wider along its front")
+	assert_almost_eq(float(lanes[0]["zone"]["half_depth"]), 1.0, 1e-5, "never deeper")
+	# a neighbouring pairing at 8..12: both grow to 18 (-7..11 and 1..19), overlap 10, each moves 5 away
+	units["C"] = _unit("a", "C", [8.0, 12.0], -2.0)
+	units["D"] = _unit("b", "D", [8.0, 12.0], 2.0)
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true, "C": true, "D": true})
+	var z0: Dictionary = lanes[0]["zone"]
+	var z1: Dictionary = lanes[1]["zone"]
+	assert_almost_eq((z0["centre"] as Vector2).x, -3.0, 1e-5)
+	assert_almost_eq((z1["centre"] as Vector2).x, 15.0, 1e-5)
+	assert_almost_eq((z0["centre"] as Vector2).x + float(z0["half_len"]), (z1["centre"] as Vector2).x - float(z1["half_len"]), 1e-5,
+		"they meet, never overlap")
 
 
 func test_a_unit_facing_no_foe_turns_to_the_nearest() -> void:

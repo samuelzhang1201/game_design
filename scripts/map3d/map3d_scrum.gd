@@ -48,8 +48,10 @@ static func spans(units: Dictionary, along: Vector2, margin: float) -> Dictionar
 ## The battle's fighting zones, one per opposed unit PAIRING (spec 2026-12-03 §3): `units` is
 ## code -> {"side", "pts": Array[Vector2], "keys": Array} (a figure's key beside its stand),
 ## `strikes` code -> whether its arm strikes. Two opposed units whose spans overlap (one of them a
-## striker) share that overlap, `depth` deep, centred across the line midway between their means,
-## deeper (never longer) when it cannot hold its figures `space` apart. A striker whose span meets
+## striker) share that overlap, `depth` deep, centred across the line midway between their means;
+## one that cannot hold its figures `space` apart grows longer, never deeper (owner 2026-11-29: a
+## fight short of room spreads wider along its front), and zones that then overlap push each other
+## apart along the front, so no zone ever reaches into another. A striker whose span meets
 ## no foe's turns to the nearest foe unit along the front (ties: code): its zone runs from that
 ## foe's near edge to its own, at least its own width (`loose`: its figures spread along it all).
 ## A unit in several zones deals its figures, in order along the front, in runs sized by each
@@ -109,11 +111,26 @@ static func lanes(units: Dictionary, along: Vector2, margin: float, depth: float
 		for p: Vector2 in units[code]["pts"]:
 			sum += p.dot(across)
 		return sum / maxf((units[code]["pts"] as Array).size(), 1.0)
+	# short of room a zone grows longer, never deeper (owner 2026-11-29: a fight short of room spreads
+	# wider along its front); zones that then overlap push each other apart along the front, each by half
 	for row: Dictionary in out:
-		var length := float(row["hi"]) - float(row["lo"])
+		var need := (row["keys"] as Array).size() * space * space / depth if space > 0.0 and depth > 0.0 else 0.0
+		var grow := maxf(0.0, need - (float(row["hi"]) - float(row["lo"]))) / 2.0
+		row["lo"] = float(row["lo"]) - grow
+		row["hi"] = float(row["hi"]) + grow
+	var order := out.duplicate()
+	order.sort_custom(func(p: Dictionary, q: Dictionary) -> bool:
+		return float(p["lo"]) + float(p["hi"]) < float(q["lo"]) + float(q["hi"]))
+	for pass_i in order.size():  # ponytail: neighbour passes, enough for a battle's few zones
+		for i in order.size() - 1:
+			var over := float(order[i]["hi"]) - float(order[i + 1]["lo"])
+			if over > 0.0:
+				for k: String in ["lo", "hi"]:
+					order[i][k] = float(order[i][k]) - over / 2.0
+					order[i + 1][k] = float(order[i + 1][k]) + over / 2.0
+	for row: Dictionary in out:
 		var half_depth := depth / 2.0
-		if space > 0.0 and length > 0.0:
-			half_depth = maxf(half_depth, (row["keys"] as Array).size() * space * space / length / 2.0)
+		var length := float(row["hi"]) - float(row["lo"])
 		var centre: Vector2 = al * (float(row["lo"]) + float(row["hi"])) / 2.0 + across * (float(mean.call(row["a"])) + float(mean.call(row["b"]))) / 2.0
 		row["zone"] = zone(centre, al, length / 2.0, half_depth)
 		row.erase("lo")
