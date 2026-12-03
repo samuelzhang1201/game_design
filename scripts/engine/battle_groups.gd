@@ -835,8 +835,11 @@ static func _close_front(repo: DataRepository, state: GameState, battle: Diction
 ## How far an attacking ranged unit stands back of its line target `to` (it is at `from` now):
 ## half of (`battle_ranged_reach_m` - `battle_line_gap_m`), cut so the best-placed pair of its
 ## front rows and the foes' rows, lateral stagger included, stays within reach (both radii plus
-## reach) once moved; 0 when no pair can be reached at all. Each round to metres takes up to
-## sqrt(2) of the margin. Measured against the foes' rows where they stand now.
+## reach) once moved. NEGATIVE when no pair is in reach from the line (a stand-off line whose rows
+## stagger): it steps IN just far enough for that pair, never into contact (owner 2026-12-03:
+## 双方都是远程士兵战斗的时候，应该是隔了一段距离). 0 when no pair lies ahead within reach
+## across. Each round to metres takes up to sqrt(2) of the margin. Measured against the foes'
+## rows where they stand now.
 static func standoff_back(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
 		from: Vector2i, to: Vector2i) -> float:
 	var half := maxf(0.0, float(repo.bal("battle_ranged_reach_m") - repo.bal("battle_line_gap_m")) / 2.0 - sqrt(2.0))
@@ -854,7 +857,7 @@ static func standoff_back(repo: DataRepository, state: GameState, battle: Dictio
 				var lateral := absf(d.cross(axis))
 				if d.dot(axis) <= 0.0 or lateral >= reach: continue
 				best = maxf(best, sqrt(reach * reach - lateral * lateral) - d.dot(axis) - sqrt(2.0))
-	return clampf(best, 0.0, half) if best > -INF else 0.0
+	return minf(best, half) if best > -INF else 0.0
 
 
 ## One deployment step, once per absolute day (`battle.deployed_day`): every
