@@ -401,3 +401,32 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	for code: String in battle.formed_day: formed = maxi(formed, int(battle.formed_day[code]))
 	assert_gt(formed, 0)
 	assert_eq(first_round, formed + 2, "the first round comes on the day the stand-off ends, after closing")
+
+
+func test_attacking_archers_step_into_bow_range_and_never_close() -> void:
+	# owner 2026-12-03: 双方都是远程士兵战斗的时候，应该是隔了一段距离 — real bodies, so the
+	# stand-off lines' rows stagger and the nearest pair stands beyond the 400 m reach.
+	var f := _fixture(6000)
+	f.repo.unit_footprints = SuiteData.repo().unit_footprints.duplicate(true)
+	var archer := _archer(f)
+	if archer == "":
+		pending("no ranged regiment in the campaign")
+		return
+	f.state.regiments[archer]["x_m"] = 6000
+	f.state.regiments[archer]["y_m"] = 0
+	f.battle.att = [archer]
+	for arm: String in f.repo.world_table("military", "unit_types"):
+		f.state.army_roster[f.enemy][arm] = "0"
+	f.state.army_roster[f.enemy].archers = "500"   # archers against archers
+	Personnel.replace(f.repo, f.state, archer, 300)
+	Personnel.replace(f.repo, f.state, f.enemy, 500)
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	f.state.regiments[archer]["supplies"] = 100000
+	for i in 8: _day(f)
+	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, archer), "", "clear of the stand-off")
+	assert_gt(int(BattleRanged.counts(f.repo, f.state, f.battle, archer).firing), 0, "in bow range: it shoots")
+	assert_gt(int(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing), 0, "the holder shoots back")
+	assert_false(BattleRanged.touching(f.repo, f.battle, archer, f.state), "never closes to contact")
+	var held := _at(f, archer)
+	for i in 3: _day(f)
+	assert_eq(_at(f, archer), held, "in range it holds its place")
