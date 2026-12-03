@@ -55,8 +55,8 @@ static func plan_candidate(repo: DataRepository, source: GameState, battle_id: i
 	var powers := {"att": 0, "def": 0}
 	var costs: Array = []
 	for side: String in BattleSystem.SIDES:
-		var enemies: Array = field["def" if side == "att" else "att"]
-		for code: String in field[side]:
+		var enemies: Array = BattleSystem.participants(repo, probe, field, "def" if side == "att" else "att")
+		for code: String in BattleSystem.participants(repo, probe, field, side):
 			var attacking: bool = actions.get(code, {}).get("kind", "") == "attack"
 			# As production side_power: an uncommitted reserve's attack adds no power.
 			if attacking and field.get("reserves", {}).has(code) and String(actions[code].get("task_id", "")) == "": continue
@@ -101,7 +101,7 @@ static func plan_candidate(repo: DataRepository, source: GameState, battle_id: i
 	var round_no := int(battle.body_round.round)
 	var reason := "%s at %s, battle day %d; attacker %s, defender %s" % [String(tier.get("tier", "")).replace("_", " "),
 		BattleSystem.place_label(repo, source, battle), round_no, contexts.att.kind, contexts.def.kind]
-	var pending := {"day": source.absolute_day(), "round": round_no, "att": battle.att.duplicate(), "def": battle.def.duplicate(),
+	var pending := {"day": source.absolute_day(), "round": round_no, "att": BattleSystem.participants(repo, source, battle, "att"), "def": BattleSystem.participants(repo, source, battle, "def"),
 		"tier": tier, "att_power": int(powers.att), "def_power": int(powers.def), "odds": odds, "roll": roll, "eff": eff,
 		"contexts": contexts, "reason": reason, "costs": costs, "unit_actions": actions.duplicate(true),
 		"body_round_receipt": BodyMotion._hash(battle.body_round)}
