@@ -89,6 +89,59 @@ static func stage(arm: String, foe_arm := "") -> String:
 	return String(ours[0])
 
 
+## A LATE reinforcement for each side of `own`'s battle (spec 2026-12-03 §3 review): the nearest
+## land unit of each allegiance not in a battle (`arm` suffix first) stood ABREAST of its side's
+## first unit, one unit's width plus `battle_line_gap_m` along the front (a battle's rows refuse a
+## newcomer whose own rows overlap theirs: BattleGroups' occupied discs), on the first side whose
+## ground is open, at a stand. The engine's contact scan joins it on the next day IF it lies within
+## `battle_contact_km` of a foe: one unit's width (unit_footprints.csv, ~9.6 km) is more than the
+## data's 5 km, so a review run lifts it (`--bal battle_contact_km=15`). Returns the codes placed.
+static func reinforce(own: String, arm: String) -> Array:
+	var battle := BattleSystem.battle_of(Game.state, own)
+	if battle.is_empty():
+		push_error("reinforce: %s is in no battle" % own)
+		return []
+	var grid := MarchPath.of_pack(Game.data)
+	var placed: Array = []
+	var where := func(c: String) -> Vector2:
+		return Vector2(int(BattleSystem._stored(Game.state, c)["x_m"]), int(BattleSystem._stored(Game.state, c)["y_m"]))
+	for side: String in ["att", "def"]:
+		var mine := String(battle[side][0])
+		var at: Vector2 = where.call(mine)
+		var them: Vector2 = where.call(String(battle["def" if side == "att" else "att"][0]))
+		var hostile := ArmySystem.is_foe(Game.state, mine)
+		var pool: Array = (Game.state.foes if hostile else Game.state.regiments).keys().filter(func(c: String) -> bool:
+			return BattleSystem.battle_of(Game.state, c).is_empty() and not ArmySystem.is_naval(Game.data, Game.state, c))
+		pool.sort_custom(func(p: String, q: String) -> bool:
+			var pa := p.ends_with("_" + arm)
+			var qa := q.ends_with("_" + arm)
+			if pa != qa:
+				return pa
+			var dp := at.distance_to(where.call(p))
+			var dq := at.distance_to(where.call(q))
+			return dp < dq if dp != dq else p < q)
+		if pool.is_empty():
+			push_error("reinforce: no free unit for %s" % side)
+			continue
+		var code := String(pool[0])
+		var wide := float(Game.data.unit_footprints[String(BattleGroups.piece(Game.data, Game.state, code).get("piece", "infantry"))]["width_m"])
+		var step := (them - at).normalized().orthogonal() * (wide + Game.data.bal("battle_line_gap_m"))
+		var spot := Vector2i((at + step).round())
+		if grid.is_water(grid.cell_of(spot)):
+			spot = Vector2i((at - step).round())
+		if not hostile:
+			ArmyGround.leave(Game.data, Game.state, code)
+		var e := BattleSystem._stored(Game.state, code)
+		for k: String in ["x_m", "dest_x_m"]:
+			e[k] = spot.x
+		for k: String in ["y_m", "dest_y_m"]:
+			e[k] = spot.y
+		e["order"] = ArmySystem.ORDER_STANDBY
+		placed.append(code)
+	print("reinforcements placed (day %d): %s" % [Game.state.absolute_day(), placed])
+	return placed
+
+
 ## Whether the battle's rows can stand with `own` at `at` and `foe` at `foe_at`: the
 ## engine's own layout rule (BattleGroups.refresh, which declines a contact with no open
 ## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.

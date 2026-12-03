@@ -1,77 +1,138 @@
 class_name Map3DDuelScrum
 extends RefCounted
 ## The mixed fight in the duel driver (spec 2026-11-21-infantry-melee-scrum-design.md;
-## owner: 双方兵人应该在战场上混在一起): per battle ONE fighting area between the
-## two opposed infantry sides (Map3DScrum.area), a point in it per figure
-## (hashed, then kept), each pair met at its blows' reach (Map3DDuel.pair_spacing)
-## along its `pair_axis`
-## and the rest pushed apart to `space_h` one bounded pass a frame (partners never). A figure's `duel_offset` is its point
-## less its stand: the battle walk takes it there paced, the saved point never
-## moves. View-only.
+## owner: 双方兵人应该在战场上混在一起): per battle one fighting ZONE per opposed unit
+## pairing, each unit fighting in its own lane (Map3DScrum.lanes; spec
+## 2026-12-03-battle-standoff-and-lanes §3), a point in it per figure (hashed, then
+## kept while its zone is), each pair met at its blows' reach (Map3DDuel.pair_spacing)
+## along its `pair_axis` and the rest pushed apart to `space_h` one bounded pass a frame
+## (partners never). A figure's `duel_offset` is its point less its stand: the battle
+## walk takes it there paced, the saved point never moves. View-only.
 
-var _pts: Dictionary = {}  ## battle id -> {figure key: its point in the area, world XZ}
-var _areas: Dictionary = {}  ## battle id -> Map3DScrum.area
+var _pts: Dictionary = {}  ## battle id -> {figure key: its point in its zone, world XZ}
+var _lanes: Dictionary = {}  ## battle id -> Map3DScrum.lanes (world XZ)
+var _zone_of: Dictionary = {}  ## battle id -> {figure key: "a|b", the pairing its point was drawn in}
 var _axes: Dictionary = {}  ## battle id -> {pair key: where b lay from a when they paired (Map3DDuel.pair_axis)}
 
 
 func targets(id: int) -> Dictionary: return _pts.get(id, {})
-func area_of(id: int) -> Dictionary: return _areas.get(id, {})
+func lanes_of(id: int) -> Array: return _lanes.get(id, [])
+
+
+## Each striking unit's zones this frame, code -> [Map3DScrum.zone] over every battle (its lane:
+## the commander stands by it); an archer unit drawn into a striker's zone owns none.
+func unit_zones() -> Dictionary:
+	var out: Dictionary = {}
+	for id: int in _lanes:
+		for lane: Dictionary in _lanes[id]:
+			for code: String in lane.get("owners", []):
+				if not out.has(code):
+					out[code] = []
+				(out[code] as Array).append(lane["zone"])
+	return out
+
+
+## Hangs each striking unit's zones on its piece (`melee_areas`: its lane, where its commander
+## stands, Map3DCommanderRider); erased from every other piece.
+func hang(pieces: Dictionary) -> void:
+	var zones := unit_zones()
+	for code: String in pieces:
+		if zones.has(code):
+			pieces[code]["melee_areas"] = zones[code]
+		else:
+			(pieces[code] as Dictionary).erase("melee_areas")
 
 
 ## Forget the battles not in `battles` (over, or no scrum this frame).
 func keep(ids: Array) -> void:
 	for id: int in _pts.keys():
 		if not id in ids:
-			_pts.erase(id)
-			_areas.erase(id)
-			_axes.erase(id)
+			_forget(id)
+
+
+func _forget(id: int) -> void:
+	_pts.erase(id)
+	_lanes.erase(id)
+	_zone_of.erase(id)
+	_axes.erase(id)
 
 
 ## A scrum battle's pairs into `wanted` (key -> [fa, fb]) and `taken`: a pair of
-## `pairs` whose two figures still fight keeps on, the rest pair nearest across
-## the area; then every point is pulled to its pair and kept apart. A side with
-## no figure drawn: no scrum. Marks each figure `scrum` (its battle id).
+## `pairs` whose two figures still fight in one zone keeps on, the rest pair nearest
+## within their zone; then every point is pulled to its pair and kept apart, inside
+## its own zone. A side with no figure drawn: no scrum. Marks each figure dealt to a
+## zone `scrum` (its battle id) and `zone` (its pairing).
 func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dictionary, taken: Dictionary,
 		tune: Dictionary, h: float) -> void:
 	var id := int(battle["id"])
 	if (battle["a"] as Array).is_empty() or (battle["b"] as Array).is_empty():
-		_pts.erase(id)
-		_areas.erase(id)
-		_axes.erase(id)
+		_forget(id)
 		return
-	var stands := func(side: Array) -> Array[Vector2]:
-		var out: Array[Vector2] = []
-		for f: Dictionary in side:
-			out.append(f["xz"])
-		return out
-	var area := Map3DScrum.area(stands.call(battle["a"]), stands.call(battle["b"]),
-		(battle["across"] as Vector2).orthogonal(), float(tune["depth_h"]) * h, float(tune["space_h"]) * h)
-	_areas[id] = area
-	var old: Dictionary = _pts.get(id, {})
-	var pts: Dictionary = {}
-	for side: String in ["a", "b"]:  # each side's points lean to its own half of the area
-		var mean := Vector2.ZERO
-		for p: Vector2 in stands.call(battle[side]):
-			mean += p / float((battle[side] as Array).size())
+	var units: Dictionary = {}  # code -> {side, pts, keys}
+	var strikes: Dictionary = {}
+	var means := {"a": Vector2.ZERO, "b": Vector2.ZERO}
+	for side: String in ["a", "b"]:
 		for f: Dictionary in battle[side]:
-			pts[f["key"]] = old.get(f["key"], Map3DScrum.target(f["key"], area, mean, float(tune["cross"]), f["xz"],
-				float(tune["spread_h"]) * h))
+			var code := String(f["code"])
+			if not units.has(code):
+				units[code] = {"side": side, "pts": [], "keys": []}
+			(units[code]["pts"] as Array).append(f["xz"])
+			(units[code]["keys"] as Array).append(f["key"])
+			strikes[code] = strikes.get(code, false) or Map3DDuel.strikes(f["art"])
+			means[side] += (f["xz"] as Vector2) / float((battle[side] as Array).size())
+	var along: Vector2 = -(battle["across"] as Vector2)  # the attackers' front (the old one-area scrum's orientation)
+	if along == Vector2.ZERO:
+		along = (means["b"] - means["a"]).orthogonal()
+	if along == Vector2.ZERO:
+		along = Vector2.RIGHT
+	var lanes := Map3DScrum.lanes(units, along, float(tune.get("lane_margin_h", 0.0)) * h, float(tune["depth_h"]) * h,
+		float(tune["space_h"]) * h, strikes)
+	var old: Dictionary = _pts.get(id, {})
+	var was_zone: Dictionary = _zone_of.get(id, {})
+	var pts: Dictionary = {}
+	var zone_of: Dictionary = {}
+	var zones: Dictionary = {}  # "a|b" -> zone
+	var sides: Dictionary = {}  # "a|b" -> {"a": [fig], "b": [fig]}
+	for lane: Dictionary in lanes:
+		var zk := "%s|%s" % [lane["a"], lane["b"]]
+		var zone: Dictionary = lane["zone"]
+		zones[zk] = zone
+		sides[zk] = {"a": [], "b": []}
+		lane["owners"] = [lane["a"], lane["b"]].filter(func(c: String) -> bool: return strikes.get(c, false))
+		var mean := {}
+		for code: String in [lane["a"], lane["b"]]:
+			mean[code] = Vector2.ZERO
+			var mine := (lane["keys"] as Array).filter(func(k: String) -> bool: return figs[k]["code"] == code)
+			for k: String in mine:
+				mean[code] += (figs[k]["xz"] as Vector2) / float(mine.size())
+		for key: String in lane["keys"]:
+			var f: Dictionary = figs[key]
+			var loose: bool = lane["loose"]  # a turned lane: its men meet anywhere along it
+			pts[key] = old[key] if old.has(key) and was_zone.get(key, "") == zk else Map3DScrum.target(key, zone,
+				mean[f["code"]], float(tune["cross"]), zone["centre"] if loose else f["xz"],
+				float(zone["half_len"]) if loose else float(tune["spread_h"]) * h)
+			zone_of[key] = zk
 			f["scrum"] = id
+			f["zone"] = zk
+			(sides[zk][units[f["code"]]["side"]] as Array).append(f)
+	_lanes[id] = lanes
 	var mine: Array = []
 	for key: String in pairs:
 		var ka := String(pairs[key]["figs"][0]["key"])
 		var kb := String(pairs[key]["figs"][1]["key"])
-		if figs.has(ka) and figs.has(kb) and not taken.has(ka) and not taken.has(kb):
+		if figs.has(ka) and figs.has(kb) and not taken.has(ka) and not taken.has(kb) \
+				and zone_of.has(ka) and zone_of.get(ka) == zone_of.get(kb):
 			mine.append([key, ka, kb])
 			taken[ka] = true
 			taken[kb] = true
 	var free := func(side: Array) -> Array:
 		return side.filter(func(f: Dictionary) -> bool: return not taken.has(f["key"])).map(
 			func(f: Dictionary) -> Dictionary: return {"key": f["key"], "xz": pts[f["key"]]})
-	for p: Dictionary in Map3DScrum.pairs_nearest(free.call(battle["a"]), free.call(battle["b"]), float(tune["pair_h"]) * h):
-		mine.append(["%s|%s" % [p["a"], p["b"]], p["a"], p["b"]])
-		taken[p["a"]] = true
-		taken[p["b"]] = true
+	for zk: String in sides:
+		for p: Dictionary in Map3DScrum.pairs_nearest(free.call(sides[zk]["a"]), free.call(sides[zk]["b"]), float(tune["pair_h"]) * h):
+			mine.append(["%s|%s" % [p["a"], p["b"]], p["a"], p["b"]])
+			taken[p["a"]] = true
+			taken[p["b"]] = true
 	var partner: Dictionary = {}
 	var was_axes: Dictionary = _axes.get(id, {})
 	var axes: Dictionary = {}
@@ -89,14 +150,16 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 	pts = Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h, partner)
 	for key: String in pts:
 		if not partner.has(key):
-			pts[key] = Map3DScrum.inside(pts[key], area)
+			pts[key] = Map3DScrum.inside(pts[key], zones[zone_of[key]])
 	for row: Array in mine:  # a pair is held inside whole: clamping each point turned its line, and its figures faced the old one
-		var da: Vector2 = Map3DScrum.inside(pts[row[1]], area) - pts[row[1]]
-		var db: Vector2 = Map3DScrum.inside(pts[row[2]], area) - pts[row[2]]
+		var zone: Dictionary = zones[zone_of[row[1]]]
+		var da: Vector2 = Map3DScrum.inside(pts[row[1]], zone) - pts[row[1]]
+		var db: Vector2 = Map3DScrum.inside(pts[row[2]], zone) - pts[row[2]]
 		var t := da if da.length_squared() >= db.length_squared() else db
 		pts[row[1]] += t
 		pts[row[2]] += t
 	_pts[id] = pts
+	_zone_of[id] = zone_of
 	_axes[id] = axes
 
 
@@ -119,6 +182,8 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	var me: Vector2 = pts[f["key"]]
 	var near := Vector2.INF
 	for g: Dictionary in foes:
+		if g.get("zone", "") != f.get("zone", ""):
+			continue  # a foe of another pairing is not his to face
 		var at: Vector2 = pts.get(g["key"], g["xz"])
 		if near == Vector2.INF or me.distance_squared_to(at) < me.distance_squared_to(near):
 			near = at

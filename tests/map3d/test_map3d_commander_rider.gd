@@ -681,6 +681,42 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 		(group["piece"]["anims"][0] as AnimationPlayer).remove_meta("duel")
 
 
+func test_a_lanes_left_rear_is_its_left_edge_level_with_its_rear_edge() -> void:
+	# spec 2026-12-03 §2: beside the LEFT edge of his unit's melee lane, level with its rear edge
+	var zone := Map3DScrum.zone(Vector2.ZERO, Vector2(1, 0), 5.0, 2.0)
+	assert_eq(Map3DCommanderRider.lane_left_rear([zone], Vector2(0, -1), Vector2.ZERO), Vector2(-5, 2), "facing -z: left -x, rear +z")
+	assert_eq(Map3DCommanderRider.lane_left_rear([zone], Vector2(0, 1), Vector2.ZERO), Vector2(5, -2), "facing +z: left +x, rear -z")
+	var far := Map3DScrum.zone(Vector2(-20, -1), Vector2(1, 0), 5.0, 2.0)
+	assert_eq(Map3DCommanderRider.lane_left_rear([zone, far], Vector2(0, -1), Vector2(1, 1)), Vector2(-26, 1),
+		"of two zones their union, from the origin")
+	assert_eq(Map3DCommanderRider.lane_left_rear([], Vector2(0, -1), Vector2.ZERO), Vector2.ZERO)
+
+
+func test_in_the_fight_he_stands_beside_his_lanes_left_edge_level_with_its_rear() -> void:
+	var f := _field(3000.0)
+	var repo: DataRepository = f["repo"]
+	(f["state"] as GameState).battles[0]["rounds"] = 1
+	var layer := _layer(f["ctx"])
+	var piece := layer.built_piece(f["own"])
+	var rider := Map3DCommanderRider.of_piece(piece)
+	var face := WarFront.facing_vector(int(piece["facing_deg"]))
+	var across := Vector2(-face.y, face.x)
+	var root := piece["node"] as Node3D
+	var here := Vector2(root.global_position.x, root.global_position.z)
+	# his unit's lane: 40 m ahead of its place, 60 m wide, 10 m deep
+	piece["melee_areas"] = [Map3DScrum.zone(here + face * 40.0, across, 30.0, 5.0)]
+	for i in 400:
+		rider.stand(0.1)
+	assert_false(rider.riding())
+	var k := rider.global_basis.get_scale().x
+	var at := _from_root(rider)
+	var side := (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k
+	assert_almost_eq(at.dot(across), -30.0 - side, 0.01, "outside the lane's left edge")
+	assert_almost_eq(at.dot(face), 35.0, 0.01, "level with its rear edge")
+	assert_eq(_clip(rider), "COMMAND")
+	piece.erase("melee_areas")
+
+
 func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_its_duellists() -> void:
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]
