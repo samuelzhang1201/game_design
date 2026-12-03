@@ -6,7 +6,7 @@
 script = ExtResource("1_k4oyw")
 scene_path = "res://scenes/models/units/royal.tscn"
 source_hashes = Dictionary[String, String]({
-"res://assets/3D/units/royal/royal.glb": "93c66032437fc27ec2688ae498759ea9942ac40e2d3c23102963ef71c9d9125a",
+"res://assets/3D/units/royal/royal.glb": "49ddb6245e11fdca80d013095cb082c56571b16bb1fcfcbf1355d2d4010eb75e",
 "res://assets/3D/units/royal/royal.glb.import": "07b6d67c710ecbcabb271b8ff2c17d411ad222e51eab946751b6bb73ce400c23",
 "res://scenes/models/units/royal.tscn": "b9d7b89500a6778fa24aa0c53c2a016d229874e6a8fd2411284299c152a4c375",
 "res://tools/units3d/archer_arp/pivot_import.gd": "c1d3d6f09e6163fd0484c35ed86fc1caf108d63cf52bef36a4f11452b7d600b9"
@@ -584,4 +584,4 @@ observations = {
 support_intervals = Array[Dictionary]([])
 airborne_intervals = Array[Dictionary]([])
 contact_authority = "UNRESOLVED"
-calibration_sha256 = "395f83711a48b4ba55c79b2b32d92c15526876f7582aa3390919c97af00ade2d"
+calibration_sha256 = "9068cff0398c6187511a33e368c7bf30dcb9911e1be1f4ecf7ea7553664a50d7"
