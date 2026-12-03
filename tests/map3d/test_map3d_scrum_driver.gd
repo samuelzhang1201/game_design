@@ -260,6 +260,7 @@ func test_a_unit_standing_off_keeps_its_line() -> void:
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 20, 0, -1)}
 	var def := {"B1": _piece(4, 0, 8, 1), "B2": _piece(4, 20, 8, 1)}
 	var pieces := _fight(att, def)
+	SuiteData.with_standoff(repo)
 	var today := state.absolute_day()
 	state.battles[0]["standoff"] = true
 	state.battles[0]["formed_day"] = {"A1": today - 10, "B1": today - 10, "B2": today - 10, "A2": today}

@@ -3,7 +3,7 @@ extends Node3D
 ## A unit's mounted commander on the map (spec 2026-11-27-commander-figure-design): one rider
 ## under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on
 ## his unit's LEFT seen facing the enemy: beside the left end of its first rank forming and
-## standing off, of its rear rank commanding the fight. He RIDES between the two places round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
+## standing off, beside the left edge of its melee lane, level with its rear, commanding the fight. He RIDES between the two places round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
 ## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
 ## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
 ## the engine nor the save knows him. Never reaches for the Game autoload.
@@ -106,6 +106,23 @@ static func first_rank_left_of(points: PackedVector2Array, sides: PackedFloat32A
 		left = minf(left, points[i].dot(across) - sides[i])
 		rank = maxf(rank, points[i].dot(face))
 	return face * rank + across * left if not points.is_empty() else Vector2.ZERO
+
+
+## The left rear of his unit's melee lane seen facing `face` (spec 2026-12-03 §2–3): of the
+## union of its fighting `zones` (Map3DScrum.zone, world XZ) the outside of its left edge, level
+## with its rear edge (the edge on his own side), as an offset from `origin`. In left_rear_of's frame.
+static func lane_left_rear(zones: Array, face: Vector2, origin: Vector2) -> Vector2:
+	var across := Vector2(-face.y, face.x)  # the unit's right
+	var left := INF
+	var rear := INF
+	for z: Dictionary in zones:
+		var along: Vector2 = z["along"] * float(z["half_len"])
+		var deep: Vector2 = z["across"] * float(z["half_depth"])
+		for corner: Vector2 in [along + deep, along - deep, -along + deep, -along - deep]:
+			var p: Vector2 = (z["centre"] as Vector2) + corner - origin
+			left = minf(left, p.dot(across))
+			rear = minf(rear, p.dot(face))
+	return face * rear + across * left if not zones.is_empty() else Vector2.ZERO
 
 
 ## How far outside the left file his centre stands in a fight, world metres at his scale `k`:
@@ -257,11 +274,10 @@ func _gait_m(gallop: bool) -> float:
 ## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle
 ## block's root is upright and unscaled at the unit's place): centred ahead of the first rank; in
 ## a battle block forming or standing off, beside the left end of its first rank; in the `fight`,
-## beside the left end of its rear rank (his banner's sweep then falls over his own line, never
-## over the melee). In the fight his men claimed by a duel or the mixed fight count where they
-## STAND (their saved points drawn in), so he moves only when the saved points move (the engine's
-## closing), never into the crowd. ponytail: the spec's fight place is the left edge of his unit's
-## melee lane, level with its rear (PR 3); until lanes exist it is his saved block's left rear. Ridden to from where he stands
+## beside the LEFT edge of his unit's melee lane (`piece["melee_areas"]`, hung by Map3DDuelDriver),
+## level with its rear edge (spec 2026-12-03 §2); a unit with no lane (archers, no foe drawn),
+## beside the left end of its saved block's rear rank. The lane moves only when the saved points
+## move (the engine's closing), so he never follows his men into the crowd. Ridden to from where he stands
 ## (Map3DCommanderWay), then planted on his own ground like every figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:
 	var face := Vector2(0.0, -1.0)
@@ -298,7 +314,10 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var front := front_of(points, reaches, face)
 	var rear := left_rear_of(points, sides, face)
 	var side := side_m(_half.x, _half.y, _repo.bal("map3d_commander_rear_gap"), k) / root_k
-	var goal := (rear if fight else first_rank_left_of(points, sides, face)) - across * side if battle \
+	# in the fight beside his unit's lane (no lane this frame, an archer unit: his saved block's left rear)
+	var lane: Array = _piece.get("melee_areas", []) if fight else []
+	var fought := lane_left_rear(lane, face, Vector2(root.global_position.x, root.global_position.z)) if not lane.is_empty() else rear
+	var goal := (fought if fight else first_rank_left_of(points, sides, face)) - across * side if battle \
 		else front + face * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k) / root_k
 	var goal_yaw := Map3DUnits.facing_yaw(face)
 	if not _from.is_empty():  # handed over by the rider of the piece this one replaced
