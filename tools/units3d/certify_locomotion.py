@@ -66,12 +66,12 @@ import time
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-CLIPS = ['PIVOT_LEFT', 'PIVOT_RIGHT', 'MARCH']  # BodyMotion._loco_policy's list
+CLIPS = ['PIVOT_LEFT', 'PIVOT_RIGHT', 'MARCH']  # a certified turn's clips (as the removed BodyMotion's policy listed them)
 BOUND_WORLD_M = {'contact': 0.60, 'seam': 0.05}  # R-A
 SKIN_RATIO, SKIN_MIN_M = 4.0, 0.03  # R-B, unchanged thresholds
 STANCE_BAND_M = 0.0005  # the planting band's floor and its allowance over native MARCH (ruling 2026-11-11)
 TURN = 360_000_000
-LOCO_Q = 1_000_000  # BodyMotion.LOCOMOTION_Q
+LOCO_Q = 1_000_000  # the removed BodyMotion's LOCOMOTION_Q
 UNIFORM = 512
 LOOP_END = 1 - 1e-6  # last pose of a looping clip: seek(length) would wrap to phase 0
 
@@ -94,13 +94,13 @@ def bounds_um(k):
 
 
 def shortest(start, finish):
-    """BodyMotion._loco_turn: shortest signed turn, the 180 tie turns positive."""
+    """Shortest signed turn, the 180 tie turns positive."""
     turn = (finish - start + 180_000_000) % TURN - 180_000_000
     return 180_000_000 if turn == -180_000_000 else turn
 
 
 def duration_q(turn, turn_q):
-    """BodyMotion._loco_duration(|turn|, turn_q, TURN)."""
+    """The ceiling duration of |turn| at turn_q quanta per full turn."""
     return -(-abs(turn) * turn_q // TURN)
 
 

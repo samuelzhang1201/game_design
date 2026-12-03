@@ -30,9 +30,9 @@ army code borrowed its helpers. The whole layer is removed.
 | Step | What | Status |
 | --- | --- | --- |
 | 1 | Cut the 3D map off the body layer; delete the 3D candidate renderer and the royal proof chain | committed (branch `claude/arch-step1-map3d-off-body-layer`); GUT not run |
-| 2 | Delete the engine body layer, its candidate functions and their tests | done in the working tree; GUT not run |
-| 3 | Delete the body fields and markers from the save format, the day transaction and the tick guard; the body-only data tables and balance keys | planned |
-| 4 | Update the nested `CLAUDE.md` files and topic guides | planned |
+| 2 | Delete the engine body layer, its candidate functions and their tests | written to the working tree; import parses clean; GUT not run |
+| 3 | Delete the body fields and markers from the save format, the day transaction and the tick guard; the body-only data tables and balance keys | written to the working tree; GUT not run |
+| 4 | Update the nested `CLAUDE.md` files and topic guides; delete the bearer leftovers | written to the working tree; GUT not run |
 
 ---
 
@@ -193,4 +193,84 @@ These still name the body layer but compile and never fire in a campaign:
 refusals, `TickEngine.BODY_WORLD` and its guards, `SiegeBlockade._camp`'s `body_groups`
 check, `repo.cluster_formations` / `cluster_slots` / `cluster_arms`, and the `cluster_*` /
 `body_*` balance keys.
+
+---
+
+## Step 3 — no body field in the save, the day or the data
+
+**Date:** 2026-12-03.
+**Behaviour change:** none in an ordinary campaign. A save that still carries body keys
+(only the deleted candidate fixtures wrote them) now loads with those keys dropped and
+plays as an ordinary campaign, instead of being refused by the day loop.
+
+### Removed
+
+| Where | What |
+| --- | --- |
+| `GameState.to_dict` | the raw (codec-free) copy of `day_resolution.body_battle` and of a battle's `body_round` / `pending_round` / `body_round_plan` when a body round was present |
+| `GameState._raw_battle_value` | the whole function (only the body save paths used it) |
+| `GameState.from_dict` | the raw imports of `military_migration.body_battle`, `day_resolution.body_battle`, the `body_version` marker, the body-round battle fields, the "body schema" raw `fit` re-read of `military_cohorts`, and the raw `unit_tasks` import under `body_version`. `unit_tasks` is always read with `_whole` |
+| `DayResolution.incompatibility_reason` | the `body_battle` / `body_march` refusals |
+| `TickEngine` | `BODY_WORLD` and its guards in `resolve_decision`, `resolve_day`, `advance` |
+| `SiegeBlockade._camp` | the `body_groups` check |
+| `DataRepository` | `cluster_formations`, `cluster_slots`, `cluster_arms` and their loaders |
+| `data/battle/` | `cluster_formations.csv`, `cluster_slots.csv`, `cluster_arms.csv` (and their rows in `data/tables.csv`) |
+| `data/battle/balance.csv` | `cluster_motion_detour_attempts`, `cluster_motion_clearance_m` |
+| `data/army/balance.csv` | the sixteen `body_locomotion_<arm>_turn_q` / `_contact_um` rows (BodyMotion's policy check; the 3D map's policy reads `unit_footprints.locomotion_certificate`, which stays) |
+
+### Added
+
+`GameState.from_dict` drops, if present: `military_migration.body_version` / `body_motion` /
+`body_battle`; `day_resolution.body_battle` / `body_march`; a regiment's or foe's
+`body_groups` / `body_reconciliation`; a battle's `body_version` / `body_round` /
+`body_round_plan`. `SAVE_VERSION` is unchanged (7): no field an ordinary save carries moved.
+
+### Changed
+
+- `tests/engine/test_militia_arm.gd`, `test_heavy_infantry_arm.gd` — drop the `repo.cluster_arms` assertion.
+
+### Kept on purpose
+
+- `unit_body_gap_m` (army balance): despite the name it is the gap between battle-group
+  footprints that sets `unit_footprints.pitch_m` (`tools/units3d/measure_unit_bodies.gd`,
+  `test_battle_groups.gd`). Regiment-level geometry, not the body layer.
+- `pending_round` on a battle: the ordinary round's saved RNG draw, used by `BattleSystem`.
+- `data/army/unit_locomotion.csv` and the `locomotion_certificate` on `unit_footprints`:
+  read by `Map3DLocomotionPolicy` (step 1).
+
+### Known consequence
+
+`tools/units3d/certify_locomotion.py` hashes `data/army/balance.csv` into every
+certificate (`HASHED_DATA`). Dropping the `body_locomotion_*` rows changes that file, so the
+recorded input hashes in the existing certificates no longer match it. Nothing in the
+game checks those hashes at runtime; re-run the certifier when a certificate next needs
+re-issuing.
+
+---
+
+## Step 4 — guides follow the code
+
+**Date:** 2026-12-03.
+**Behaviour change:** none.
+
+### Removed
+
+| What | Note |
+| --- | --- |
+| `scripts/engine/guide/cluster_formations.md`, `body_marches.md`, `body_placement.md` | the body layer's topic guides; their index line in `scripts/engine/CLAUDE.md` and the `APIs:` pointer in `guide/regiments.md` go too |
+| every `## Candidate …` section of `guide/battle_groups.md` (7), `battle_charge.md`, `battle_deployment.md`, `battle_ranged.md`, `battle_merge.md` | they described the deleted candidate entry points |
+| `scripts/map3d/CLAUDE.md` — the "Candidate body paths" bullet | the 3D candidate renderer (step 1) |
+| `data/CLAUDE.md` — the `cluster_formations.csv` / `cluster_slots.csv` bullet and the `body_locomotion_*` rule | the tables and rows deleted in step 3 |
+| `scripts/map3d/map3d_unit_standard.gd` (`Map3DUnitStandard`), `scripts/map3d/map3d_standard_bearer.gd` (`Map3DStandardBearer`) | dead since the owner's 2026-11-23 ruling; kept only because the royal carrier's source gate pinned them. With the gate gone (step 1) nothing references them |
+
+### Changed
+
+- `scripts/engine/CLAUDE.md` — the opening line adds "nothing finer than the regiment (invariant 12)".
+- `guide/battle_and_ai.md`, `guide/siege.md`, `scripts/map3d/CLAUDE.md`, `scripts/map3d/guide/pivots.md`, `scripts/map3d/guide/national_flags.md` — single mentions of removed classes reworded (`Map3DCandidateGait.policy` → `Map3DLocomotionPolicy.policy`).
+- `tools/units3d/certify_locomotion.py` — comments no longer point at `BodyMotion` as the live reference; the arithmetic is unchanged.
+
+### Not touched
+
+Specs and plans under `docs/superpowers/` and reviews under `docs/reviews/` keep their
+history; where they name a removed class, this log is the current word.
 

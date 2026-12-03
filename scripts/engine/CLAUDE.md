@@ -1,6 +1,6 @@
 # Simulation (`scripts/engine/`)
 
-The root `CLAUDE.md`'s invariants rule here first: deterministic, `RefCounted`, no `Game`, no wall-clock, every number from `data/`, a reason on every state move. Tuning values are `balance.csv` keys named below; read the CSV for the value. Design: `docs/design/MANOR_SYSTEM.md`, `COUNCIL_SYSTEM.md`, `CHAPTER_0.md`; each feature's spec is under `docs/superpowers/specs/`. The WAR ROOM's pure pieces here (`WarSheets`, `WarDrafts`, `WarFolio`, `WarRoom`) are described in `scripts/war_room/CLAUDE.md`.
+The root `CLAUDE.md`'s invariants rule here first: deterministic, `RefCounted`, no `Game`, no wall-clock, every number from `data/`, a reason on every state move, nothing finer than the regiment (invariant 12). Tuning values are `balance.csv` keys named below; read the CSV for the value. Design: `docs/design/MANOR_SYSTEM.md`, `COUNCIL_SYSTEM.md`, `CHAPTER_0.md`; each feature's spec is under `docs/superpowers/specs/`. The WAR ROOM's pure pieces here (`WarSheets`, `WarDrafts`, `WarFolio`, `WarRoom`) are described in `scripts/war_room/CLAUDE.md`.
 
 ## Topic guides (read the one you need BEFORE editing its code)
 
@@ -10,7 +10,6 @@ Topic rules live in `guide/` and are not loaded automatically. Read the relevant
 - `guide/regiments.md` — regiments and their march (`ArmySystem`)
 - `guide/army_groups.md` — armies as selection groups (`ArmyGroups`)
 - `scripts/engine/guide/battle_deployment.md` — tactics (`BattleFormation`, `BattleRules`, `BattleTaskSystem`, `UnitGait`, `BattleOrders`, `BattleStrength`)
-- `guide/cluster_formations.md` — `UnitBodies`, `BodyMotion`.
 - `guide/battle_groups.md` — groups (`BattleGroups`, `MilitaryReorganization`).
 - `guide/battle_ranged.md` — direct fire (`BattleRanged`).
 - `guide/battle_charge.md` — actual mounted run-up, impact, disengagement and saved regrouping (`BattleCharge`, `BattleGroups`, `BattleSystem`)

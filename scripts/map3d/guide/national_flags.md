@@ -14,11 +14,9 @@ the same baked transform and terrain seat. Province ownership changes refresh
 textures on a paused clock. These are physical objects, never camera-facing marks.
 
 No map figure carries a standard: every soldier of a unit is drawn alike (owner
-ruling 2026-11-23). `Map3DUnitDress.sync` never
-calls `Map3DUnitStandard`; that class and `Map3DStandardBearer` stay only because
-the royal carrier's source gate pins `map3d_unit_standard.gd` (its test still
-proves a decorated figure rejects as `unproved_source_script`). Re-adding a unit
-standard needs a new owner ruling and a better carrier model.
+ruling 2026-11-23). The old bearer classes (`Map3DUnitStandard`,
+`Map3DStandardBearer`) are deleted (`docs/architecture/ARCHITECTURE_CHANGES.md`, step 4).
+Re-adding a unit standard needs a new owner ruling.
 
 ## The commander and his banner
 
@@ -27,7 +25,7 @@ ruling for the commander only and does not reopen the soldiers' standard above; 
 `2026-11-27-commander-figure-design.md`). `Map3DUnitDress.sync` — called by the Units layer for every
 ADMITTED regiment, never a ghost — hangs one `Map3DCommanderRider` named `Commander` on the piece's node
 (`Map3DCommanderRider.sync`), so he is shown, hidden (symbol mode, a hidden view; his clip stops),
-stopped offscreen and freed with the piece, and needs no edit of the royal carrier's pinned files.
+stopped offscreen and freed with the piece.
 
 - **Who has one** (`leads`): a unit whose `GameState.military_rosters[code].commander_id` is set — the
   crown's and a SEEN foe's alike, each under its own realm's flag. Never the royal piece (`is_royal`:
