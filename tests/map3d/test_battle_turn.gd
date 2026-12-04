@@ -34,6 +34,15 @@ func _locals(anim: AnimationPlayer) -> Array:
 	return range(skeleton.get_bone_count()).map(func(b: int) -> Transform3D: return skeleton.get_bone_pose(b))
 
 
+## The most any bone differs between two poses: metres moved plus radians turned.
+func _apart(a: Array, b: Array) -> float:
+	var worst := 0.0
+	for i in a.size():
+		worst = maxf(worst, (a[i] as Transform3D).origin.distance_to((b[i] as Transform3D).origin)
+			+ (a[i] as Transform3D).basis.get_rotation_quaternion().angle_to((b[i] as Transform3D).basis.get_rotation_quaternion()))
+	return worst
+
+
 ## A walk east with a quarter turn at each end: the about-turn share 0.2, so each turn 0.1.
 func test_eased_names_its_turns_in_place() -> void:
 	var from := Vector2.ZERO
@@ -75,13 +84,34 @@ func test_a_quarter_turn_is_posed_by_the_provider_and_ends_on_its_saved_facing()
 		assert_false(child.has("pivot"))
 
 
+## The turn over, a standing figure eases back into its guard and IS in it once the blend is done
+## (review 2026-12-05: it hung in the pivot's last pose).
+func test_a_standing_figure_is_back_in_its_guard_after_the_blend() -> void:
+	var f := _figure("infantry")
+	var anim: AnimationPlayer = f[2]
+	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.5)
+	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
+	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 1.0)
+	f[1]["walking"] = false
+	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
+	for frame in 15:
+		anim.advance(1.0 / 30.0)
+	var guard := _figure("infantry")
+	(guard[2] as AnimationPlayer).play(Map3DUnits.clip_named(anim, "GARRISON"))
+	(guard[2] as AnimationPlayer).seek(0.5, true)
+	assert_lt(_apart(_locals(anim), _locals(guard[2])), 0.01, "every bone is its guard's")
+
+
 ## A turn's angle is posed on the `map3d_battle_pivot_step_deg` grid (15): 52 deg right -> 45.
 func test_a_turn_is_posed_on_the_coarse_grid() -> void:
 	var f := _figure("infantry")
 	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, -deg_to_rad(52.0), 0.5)
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_eq(Map3DUnitTurn._solved.keys(), [["infantry", "PIVOT_RIGHT", 45000000, 0.5]])
-	# the same phase step a frame later costs nothing: the figure is not posed again
+	# eased in, the same phase step a frame later costs nothing: the figure is not posed again
+	f[0]["clock"] = 1.0
+	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
+	assert_false(f[1].has("ease"), "the ease into the turn is over")
 	var skeleton := Map3DCandidateGait._skeleton(f[2])
 	var marked := Transform3D(Basis.IDENTITY, Vector3(9, 9, 9))
 	skeleton.set_bone_pose(0, marked)
@@ -210,3 +240,24 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 		layer.step(float(child["walk"]["s"]))
 	assert_false(child.has("pivot"), "arrived, the step is over")
 	assert_ne((child["anims"][0] as AnimationPlayer).current_animation, "", "and its clip plays again")
+
+
+## The pivot starts from MARCH's hold, not the guard: the figure eases out of the pose it stood in
+## over `map3d_battle_pivot_blend_s` (0.15), so its first posed frame is still that pose.
+func test_a_figure_eases_out_of_its_guard_into_the_turn() -> void:
+	var f := _figure("infantry")
+	var anim: AnimationPlayer = f[2]
+	var standing := _locals(anim)
+	f[0]["clock"] = 2.0
+	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.0)
+	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
+	assert_eq(anim.current_animation, "", "posed")
+	assert_lt(_apart(_locals(anim), standing), 0.001, "the first frame of the turn is the pose it stood in")
+	f[0]["clock"] = 2.075
+	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
+	var half := _locals(anim)
+	assert_gt(_apart(half, standing), 0.05, "half way through the blend it has left it")
+	f[0]["clock"] = 2.15
+	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
+	assert_gt(_apart(_locals(anim), half), 0.05, "and at its end it is the pivot's own pose")
+	assert_false(f[1].has("ease"))

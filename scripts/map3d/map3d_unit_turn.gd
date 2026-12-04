@@ -141,16 +141,19 @@ static func grid_udeg(degs: int, step: int) -> int:
 ## arm with a provider and the PIVOT clip, it is posed at the turn's share by the cached solve
 ## for its turn on the `map3d_battle_pivot_step_deg` grid at one of `map3d_battle_pivot_steps`
 ## phases; at most `map3d_battle_pivot_solves` new solves are made a frame, and a figure whose
-## solve is owed keeps the pose it has (its yaw turns all the same). The turn over, it marches
-## off from the MARCH phase the pivot ends on, or takes its guard again. A duellist is its driver's.
+## solve is owed keeps the pose it has (its yaw turns all the same). It eases out of the clip it
+## stood in over `map3d_battle_pivot_blend_s` (the pivot starts from MARCH's hold, not its guard).
+## The turn over, it marches off from the MARCH phase the pivot ends on, or takes its guard again.
+## A duellist is its driver's.
 static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictionary) -> void:
 	var anim: AnimationPlayer = (child["anims"] as Array)[0]
 	var turn: Array = (child.get("at", {}) as Dictionary).get("turn", [])
 	var degs := 0 if turn.is_empty() else roundi(rad_to_deg(angle_difference(turn[0], turn[1])))
 	var rule := Map3DCandidateGait.policy(repo, String(piece.get("model", "")))
+	# its piece told to walk first (the layer's MARCH, played on every figure, would start a posed one)
 	if anim.has_meta("duel") or not piece.get("running", true) or rule.has("error") \
-			or absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")):
-		_release(child, anim, rule)
+			or absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or String(piece.get("action", "")) != "MARCH":
+		_release(child, anim, rule, repo.bal("map3d_battle_pivot_blend_s"))
 		return
 	var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"
 	var name := Map3DUnits.clip_named(anim, clip)
@@ -160,7 +163,7 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 	var steps := repo.bal("map3d_battle_pivot_steps")
 	var key := [String(piece["model"]), clip, grid_udeg(degs, int(repo.bal("map3d_battle_pivot_step_deg"))),
 		roundf(float(turn[2]) * steps) / steps]
-	if child.get("posed") == key and anim.current_animation.is_empty():
+	if child.get("posed") == key and anim.current_animation.is_empty() and not child.has("ease"):
 		return  # still on that phase step, its player not started since: nothing to set
 	if not _solved.has(key):
 		var frame := Engine.get_process_frames()
@@ -168,22 +171,34 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 		if _spent[1] >= int(repo.bal("map3d_battle_pivot_solves")):
 			return
 		_spent[1] += 1
-		child["pivot"] = name  # the solve itself seeks this figure's player
-	if _solve(key, rule.solve, anim, skeleton, name).ok:
+	var clock := float(piece.get("clock", 0.0))
+	if not child.has("pivot"):  # the pose it stands in, eased out of (the solve seeks this figure's player)
+		child["ease"] = [clock, range(skeleton.get_bone_count()).map(skeleton.get_bone_pose)]
 		child["pivot"] = name
-		child["posed"] = key
-		Provider.seek(anim, skeleton, name, float(key[3]) * anim.get_animation(name).length)
-		Provider.set_pose(skeleton, _solved[key].pose)
+	if not _solve(key, rule.solve, anim, skeleton, name).ok:
+		return
+	child["posed"] = key
+	Provider.seek(anim, skeleton, name, float(key[3]) * anim.get_animation(name).length)
+	Provider.set_pose(skeleton, _solved[key].pose)
+	if child.has("ease"):
+		var w := (clock - float(child["ease"][0])) / maxf(repo.bal("map3d_battle_pivot_blend_s"), 0.001)
+		if w >= 1.0:
+			child.erase("ease")
+		else:
+			var from: Array = child["ease"][1]
+			for bone in from.size():
+				skeleton.set_bone_pose(bone, (from[bone] as Transform3D).interpolate_with(skeleton.get_bone_pose(bone), w))
 
 
 ## A battle figure's stepped turn is over (or given up): walking, it marches off from the MARCH
 ## phase the pivot ends on; standing, it eases from the pivot's end into its guard.
-static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary) -> void:
+static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary, blend_s: float) -> void:
 	if not child.has("pivot"):
 		return
 	var pivot: String = child["pivot"]
 	child.erase("pivot")
 	child.erase("posed")
+	child.erase("ease")
 	if anim.has_meta("duel"):
 		return
 	var march := Map3DUnits.clip_named(anim, "MARCH")
@@ -193,7 +208,7 @@ static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary)
 		return
 	anim.play(pivot, 0.0)
 	anim.seek(anim.current_animation_length, true)
-	anim.play(Map3DUnits.clip_named(anim, "GARRISON"), 0.15)
+	anim.play(Map3DUnits.clip_named(anim, "GARRISON"), blend_s)
 
 
 static func _clip_s(piece: Dictionary, clip: String) -> float:
