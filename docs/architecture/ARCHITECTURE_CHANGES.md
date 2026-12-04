@@ -668,3 +668,8 @@ Behaviour taken from main as it is:
 Also fixed here: `tests/map3d/test_map3d_national_flags.gd` still tested the bearer
 classes deleted in step 4. Its two bearer tests (`test_one_bearer_for_whole_formation_and_physical_groups`,
 `test_all_installed_arm_models_support_the_standard_grip`) are removed.
+
+Also fixed after the first local run: `tests/map3d/test_locomotion_policy.gd` (step 1) set
+`march_stop_phases` to its sample `PHASE` (25/28) when checking the provider refusal, but
+the infantry certificate admits 8/420. The policy therefore refused on the phase before it
+reached the provider. The test now keeps the certificate's own stop phases.
