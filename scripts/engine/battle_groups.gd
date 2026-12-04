@@ -479,9 +479,26 @@ static func in_reach(repo: DataRepository, state: GameState, code: String, row: 
 	return grid == null or grid.clear(Vector2i(int(row.x_m), int(row.y_m)), Vector2i(int(other.x_m), int(other.y_m)))
 
 
+## Under it a coordinate or a radius is "plain": two such rows' squared distance and squared
+## reach stay inside 64 bits, so `placement` tests them without BattleGroupGeometry.pair's
+## checked arithmetic (the same answer; the checked path remains for anything larger).
+const PLAIN_M := 1 << 30
+
+
 ## Validate the complete proposed rows before publishing any slot or anchor.
 static func placement(repo: DataRepository, state: GameState, battle: Dictionary, include_other_fields := true) -> Dictionary:
-	var occupied: Array = []
+	# The battle's own rows, by column: every later row is tested against these alone (a row of
+	# another field never against another field's). `plain`: whole numbers under PLAIN_M, whose
+	# squares cannot overflow, so the overlap is BattleGroupGeometry.pair's test done in place.
+	var xs := PackedInt64Array()
+	var ys := PackedInt64Array()
+	var rs := PackedInt64Array()
+	var plains := PackedByteArray()
+	var points: Array = []
+	var owners: Array = []
+	var low := Vector2i(PLAIN_M, PLAIN_M)     # the plain own rows' discs' bounds: a row of another
+	var high := Vector2i(-PLAIN_M, -PLAIN_M)  # field outside them overlaps none of those rows
+	var all_plain := true
 	var overlap_error := {}
 	var grid := MarchPath.of_pack(repo)
 	var fields: Array = [battle]
@@ -500,21 +517,45 @@ static func placement(repo: DataRepository, state: GameState, battle: Dictionary
 			for value: Variant in field.groups[code]:
 				if not value is Dictionary: return {"ok": false, "error": "Invalid occupied row: " + code}
 				var row: Dictionary = value
-				var bounds := BattleGroupGeometry.envelope([row], int(footprint.radius_m))
-				if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
+				var radius := int(footprint.radius_m)
+				var plain := radius < PLAIN_M and _whole(row.get("x_m")) and _whole(row.get("y_m")) \
+					and absi(int(row.x_m)) < PLAIN_M and absi(int(row.y_m)) < PLAIN_M
+				if not plain:   # a plain row is a valid envelope: whole, and no sum can overflow
+					var bounds := BattleGroupGeometry.envelope([row], radius)
+					if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
 				if not _whole(row.get("count")) or int(row.count) <= 0:
 					return {"ok": false, "error": "Invalid occupied row count: " + code}
 				var point := [row.get("x_m"), row.get("y_m")]
 				var at := Vector2i(int(point[0]), int(point[1]))
-				if field == battle and grid != null and not grid.clear(at, at):
+				var own := field == battle
+				if own and grid != null and not grid.clear(at, at):
 					return {"ok": false, "error": "Occupied battle row is on blocked ground: " + code + " " + str(at)}
-				for prior: Dictionary in occupied:
-					if field != battle and not prior.proposed: continue
-					var pair := BattleGroupGeometry.pair(point, int(footprint.radius_m), prior.point, int(prior.radius), 0)
-					if not pair.ok: return {"ok": false, "error": String(pair.reason)}
-					if pair.overlap and overlap_error.is_empty():
-						overlap_error = {"ok": false, "overlap": true, "error": "Occupied battle discs overlap: " + code + " / " + String(prior.code)}
-				occupied.append({"point": point, "radius": footprint.radius_m, "code": code, "proposed": field == battle})
+				if own or not plain or not all_plain or (at.x + radius > low.x and at.x - radius < high.x
+						and at.y + radius > low.y and at.y - radius < high.y):
+					for i: int in xs.size():
+						var overlap: bool
+						if plain and plains[i] == 1:
+							var dx := at.x - xs[i]
+							var dy := at.y - ys[i]
+							var reach := radius + rs[i]
+							overlap = dx * dx + dy * dy < reach * reach
+						else:
+							var pair := BattleGroupGeometry.pair(point, radius, points[i], rs[i], 0)
+							if not pair.ok: return {"ok": false, "error": String(pair.reason)}
+							overlap = pair.overlap
+						if overlap and overlap_error.is_empty():
+							overlap_error = {"ok": false, "overlap": true, "error": "Occupied battle discs overlap: " + code + " / " + String(owners[i])}
+				if own:
+					xs.append(at.x)
+					ys.append(at.y)
+					rs.append(radius)
+					plains.append(1 if plain else 0)
+					points.append(point)
+					owners.append(code)
+					all_plain = all_plain and plain
+					if plain:
+						low = Vector2i(mini(low.x, at.x - radius), mini(low.y, at.y - radius))
+						high = Vector2i(maxi(high.x, at.x + radius), maxi(high.y, at.y + radius))
 	# A layout retry is safe only after every proposed row has passed ground/schema checks.
 	return {"ok": true} if overlap_error.is_empty() else overlap_error
 
