@@ -627,6 +627,44 @@ static func _detect(repo: DataRepository, state: GameState, events: Array) -> vo
 			touch.clear()
 			at.clear()
 			guards.clear()
+	_reinforce(repo, state, mine + theirs, reach, events)
+
+
+## A free unit within `reach` of a row of a live field battle that already holds its
+## allegiance joins that side. Its own clearance halts a column before the deployed
+## rows, beyond anchor reach of every foe, so the foe-pair scan alone never admits it.
+## A withdrawing unit, a homeward host and a seated garrison stay out.
+static func _reinforce(repo: DataRepository, state: GameState, codes: Array, reach: int, events: Array) -> void:
+	var boxes := {}   # battle index -> its rows' bounds grown by reach (inclusive): the cheap first test
+	for i: int in state.battles.size():
+		var b: Dictionary = state.battles[i]
+		if String(b.get("town", "")) != "" or (b.att as Array).is_empty() or (b.def as Array).is_empty(): continue
+		var box: Variant = null
+		for unit: String in b.get("groups", {}):
+			for row: Dictionary in b.groups[unit]:
+				var point := Rect2i(int(row.x_m), int(row.y_m), 1, 1)
+				box = point if box == null else (box as Rect2i).merge(point)
+		if box != null: boxes[i] = (box as Rect2i).grow(reach)
+	if boxes.is_empty(): return
+	var sorted := codes.duplicate()
+	sorted.sort()
+	for code: String in sorted:
+		var at := _at_m(repo, state, code)
+		var near_ids: Array = boxes.keys().filter(func(i: int) -> bool: return (boxes[i] as Rect2i).has_point(at))
+		if near_ids.is_empty(): continue
+		var e := _stored(state, code)
+		if not battle_of(state, code).is_empty() or bool(e.get("battle_retreat", false)) \
+				or e.has("disengaging") or homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
+			continue
+		for i: int in near_ids:
+			var b: Dictionary = state.battles[i]
+			var side := _side_for(state, b, code)
+			if side == "" or (b[side] as Array).is_empty(): continue
+			if (b.groups as Dictionary).values().any(func(rows: Array) -> bool:
+					return rows.any(func(row: Dictionary) -> bool:
+						return _within(at, Vector2i(int(row.x_m), int(row.y_m)), reach))):
+				_join_event(repo, state, b, code, events)
+				break
 
 
 static func _join_event(repo: DataRepository, state: GameState, b: Dictionary, code: String, events: Array) -> void:
