@@ -47,7 +47,7 @@ from mathutils.bvhtree import BVHTree
 # rider only slid), authored by melee_clips.py beside this file, each played ONCE from and back to GARRISON's guard,
 # the horse reacting under the rider: HIT (the frontal blow: the horse thrown up off its forehand, the rider rocked
 # back), HIT_2 (struck from the left), HIT_3 (struck from the right, the horse shying a step), BLOCK (the shaft
-# raised steep: the high parry), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust on
+# laid across his front: the crossing guard), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust on
 # the horse's lunge), ATTACK_CHOP (the tip raised high as the horse comes up off its forehand, struck down as it
 # comes down).  Appended after the first ten, so those keep their order.
 GAME = {"MARCH": "MARCH", "STANDBY": "STANDBY", "GARRISON": "GARRISON", "DEFEND": "DEFEND",

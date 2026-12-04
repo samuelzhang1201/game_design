@@ -66,19 +66,28 @@ import, then the pivot / certificate steps below.
   struck rider only slid; `melee_clips.py` beside this file authors them on the source, `-- HIT …` per clip, `-- MERGE`
   to bring parallel builds into `rider_clips.blend`): HIT (the frontal blow: the horse thrown up off its forehand —
   a third of the Rear's rise, the fore hooves 0.29 m off the ground — the rider rocked back, the lance tip kicked up),
-  HIT_2 (struck from the left: the trunk knocked over to the right, the horse's right fore braced out a step), HIT_3
-  (struck from the right: the horse shies its forehand a step to the left and steps back), BLOCK (the shaft raised
-  steep before the right shoulder), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust from
-  the guard's fist on the Head_But's lunge) and ATTACK_CHOP (ATTACK_ARC's keys the other way: the tip raised high as
-  the horse comes up a fifth of the Rear's rise, struck down as it comes down). Each is rider AND horse, from and back
+  HIT_2 (struck from the left: the horse driven sideways to its right, right fore then right hind stepped out under it,
+  the rider's trunk over to the right and the lance knocked down and out), HIT_3 (struck from the right: the horse
+  shies its forehand a step to the left and steps back), BLOCK (the crossing guard: the fist brought in before the
+  right breast, the shaft laid across the front with its tip up and over the horse's neck to the left, the rider
+  crouched in behind it), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust from the
+  guard's fist on the Head_But's lunge, the horse's tail taken a third of the way) and ATTACK_CHOP (ATTACK_ARC's keys
+  the other way: the tip raised high as the horse comes up three tenths of the Rear's rise, struck down as it comes
+  down, the forehand dipping as it lands). A horse off its forehand lifts the left fore higher and sets it down
+  later, never both alike. The three HITs part at a glance: tip up and horse up, tip down and horse sideways, horse
+  turned away. Each is rider AND horse, from and back
   to GARRISON's guard, played once. The rider has no shield: both BLOCKs are the lance's. The horse's legs are FK, so
   a horse action made by laying offsets over the Idle re-plants every hoof (`plant`: thigh and hinge turned until the
   fetlock is back, 0.2 mm). Rules the clips keep: the fist at or under the shoulder and the upper arm hanging (a
   couched thrust put the elbow over the shoulder); the lance in a fore-and-aft plane to the right of the body — gripped
   0.6 m above the butt, a flat sweep to the right brings the butt round into the rider, so there is none; a blow's
-  lean to the LEFT carries the lance in only half way (its butt meets the thigh). Gates per clip (the source's
-  `c8_check.py` / `c8c_stirrup_check.py`): stirrup pairs 0 / 0, hand targets within 16 mm, lance at least 47 mm from
-  the horse and 11 mm from the knight outside the fist, no bone step over 29 deg a frame.
+  lean to the LEFT carries the lance in only half way (its butt meets the thigh). A raised
+  lance is drawn back to the shoulder as the trunk goes back: left out in front, the arm reaches for it straight
+  and lifted. Gates per clip (the source's `c8_check.py` / `c8c_stirrup_check.py`, and the spear arm against the
+  owner-approved ATTACK_ARC and ATTACK_CLEAVE, whose upper arm is never less than 29 deg under level): stirrup pairs
+  0 / 0, hand targets within 16 mm, lance at least 47 mm from the horse and 6 mm from the knight outside the fist, no
+  bone step over 29 deg a frame, the upper arm at least 24 deg under level (a struck rider's flung arm; 26 in the
+  chop's cut, 30 elsewhere).
 - **MARCH contacts** (`LOCK`, `_lock`): in the source run the left hind never comes nearer the ground
   than 44 mm, the right hind 11 mm, and the fronts skate (the horse pipeline left the run's fronts
   unpinned). The run is resampled 8 keys a frame (each bone's local interpolated, as Godot would) and
