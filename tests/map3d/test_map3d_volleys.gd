@@ -6,7 +6,8 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 var tune := {"near_m": 300.0, "from_h": 0.75, "speed_m": 50.0, "min_s": 1.0, "max_s": 3.0, "apex": 0.3,
 	"scatter_h": 1.0, "sink_h": 0.2, "stick_s": 4.0, "fade_s": 1.0, "max": 3, "rate": 2.0,
-	"hit": 0.0, "hit_h": 1.0, "hit_cool_s": 2.0}
+	"hit": 0.0, "hit_h": 1.0, "hit_cool_s": 2.0, "body_h": 0.6, "body_sink_h": 0.25, "body_stick_s": 10.0,
+	"body_max": 2, "pierce_m": 60.0, "pierce_s": 0.3}
 var flat := func(_xz: Vector2) -> float: return 0.0
 
 
@@ -220,3 +221,115 @@ func test_a_paused_clock_holds_the_hit() -> void:
 	v.run([], 5.0, false, t, flat)
 	assert_eq(anim.speed_scale, 0.0, "paused: the struck figure stands")
 	assert_eq(anim.current_animation, "HIT")
+
+
+## Arrows in bodies (spec 2026-12-03-ranged-duel-at-range-design.md R3: 箭插在人身上+中箭倒下).
+
+## A figure at `at` 4 m tall: a node with a skeleton (root at its feet, a spine bone 2.4 m up, a hand
+## 2.5 m up and 1 m out) and an AnimationPlayer with HIT.
+func _figure(at: Vector3) -> Dictionary:
+	var node := Node3D.new()
+	var skel := Skeleton3D.new()
+	for bone: Array in [["root", Vector3.ZERO, -1], ["spine_02.x", Vector3(0, 2.4, 0), 0], ["hand.l", Vector3(1, 0.1, 0), 1]]:
+		var i := skel.add_bone(bone[0])
+		skel.set_bone_parent(i, bone[2])
+		skel.set_bone_rest(i, Transform3D(Basis(), bone[1]))
+		skel.set_bone_pose_position(i, bone[1])
+	node.add_child(skel)
+	var anim := _player()
+	anim.get_parent().remove_child(anim)
+	node.add_child(anim)
+	add_child_autofree(node)
+	node.global_position = at
+	anim.play("GARRISON")
+	return {"node": node, "skel": skel, "anim": anim}
+
+
+func _hit_shot(fig: Dictionary, key := "arc:0") -> Dictionary:
+	var s := _shot(0.5, key)
+	s["targets"] = [Vector2(fig["node"].global_position.x, fig["node"].global_position.z)]
+	s["figs"] = [{"anim": fig["anim"], "piece": {"action": "GARRISON"}, "clips": ["HIT"], "node": fig["node"], "h": 4.0}]
+	return s
+
+
+func test_a_hitting_arrow_flies_into_the_struck_figure_chest() -> void:
+	var v := Map3DVolleys.new()
+	var fig := _figure(Vector3(100, 0, 0))
+	var t := tune.duplicate()
+	t["hit"] = 1.0
+	_land(v, _hit_shot(fig), t)
+	var a: Dictionary = v.live()[0]
+	assert_eq(a["to"], Vector3(100, 2.4, 0), "body_h 0.6 of its 4 m, over its stand, not the ground")
+	assert_true(is_same(a["on"], fig["skel"]), "pinned to his skeleton")
+	assert_eq(int(a["bone"]), 1, "on the spine bone, not the nearer hand or the root")
+	var tip := Map3DVolleys.pose(a, t).origin
+	var way := Map3DVolley.heading(a["from"], a["to"], 1.0, float(a["apex"]))
+	assert_almost_eq(tip, Vector3(100, 2.4, 0) + way * 4.0 * 0.25, Vector3.ONE * 1e-3, "its tip body_sink_h heights into him")
+
+
+func test_an_arrow_in_a_man_moves_and_falls_with_him() -> void:
+	var v := Map3DVolleys.new()
+	var fig := _figure(Vector3(100, 0, 0))
+	var t := tune.duplicate()
+	t["hit"] = 1.0
+	_land(v, _hit_shot(fig), t)
+	var a: Dictionary = v.live()[0]
+	var before := Map3DVolleys.pose(a, t).origin
+	(fig["node"] as Node3D).global_position = Vector3(103, 0, 0)
+	assert_almost_eq(Map3DVolleys.pose(a, t).origin, before + Vector3(3, 0, 0), Vector3.ONE * 1e-3, "with his body")
+	(fig["skel"] as Skeleton3D).set_bone_pose_position(1, Vector3(0, 0.4, 0))  # he falls: the spine drops 2 m
+	assert_almost_eq(Map3DVolleys.pose(a, t).origin, before + Vector3(3, -2, 0), Vector3.ONE * 1e-3, "with his spine")
+
+
+func test_an_arrow_in_a_man_stays_body_stick_s_and_goes_with_him() -> void:
+	var v := Map3DVolleys.new()
+	var fig := _figure(Vector3(100, 0, 0))
+	var t := tune.duplicate()
+	t["hit"] = 1.0
+	_land(v, _hit_shot(fig), t)
+	var a: Dictionary = v.live()[0]
+	v.run([], 9.0, true, t, flat)
+	assert_eq(Map3DVolleys.alpha(a, t), 1.0, "past stick_s, within body_stick_s: still whole")
+	v.run([], 1.5, true, t, flat)
+	assert_almost_eq(Map3DVolleys.alpha(a, t), 0.5, 0.02, "then it fades like a ground arrow")
+	var w := Map3DVolleys.new()
+	var gone := _figure(Vector3(100, 0, 0))
+	_land(w, _hit_shot(gone), t)
+	(gone["node"] as Node3D).free()
+	w.run([], 0.1, true, t, flat)
+	assert_eq(w.live().size(), 0, "his figure freed: the arrow goes with it")
+
+
+func test_at_most_body_max_arrows_stand_in_one_man() -> void:
+	var v := Map3DVolleys.new()
+	var fig := _figure(Vector3(100, 0, 0))
+	var t := tune.duplicate()
+	t["hit"] = 1.0
+	t["max"] = 10
+	var first: Dictionary = {}
+	for k: String in ["a:0", "a:1", "a:2"]:
+		_land(v, _hit_shot(fig, k), t)
+		if first.is_empty():
+			first = v.live()[0]
+	assert_eq(v.live().size(), 2, "body_max 2")
+	assert_false(v.live().has(first), "the oldest dropped")
+
+
+func test_a_man_shot_down_is_struck_by_an_arrow_as_he_falls() -> void:
+	var v := Map3DVolleys.new()
+	var fig := _figure(Vector3(100, 0, 0))
+	var child := {"node": fig["node"], "anims": [fig["anim"]], "height_m": 4.0}
+	v.pierce(child)
+	v.run([], 0.0, true, tune, flat)
+	assert_eq(v.live().size(), 0, "not under fire: no arrow from nowhere")
+	v._under_fire[fig["node"]] = true
+	v.pierce(child)
+	v.run([], 0.0, true, tune, flat)
+	assert_eq(v.live().size(), 1)
+	var a: Dictionary = v.live()[0]
+	assert_eq(a["to"], Vector3(100, 2.4, 0), "into his chest")
+	assert_almost_eq(Vector2(a["from"].x, a["from"].z).distance_to(Vector2(100, 0)), 60.0, 1e-3, "from pierce_m before him")
+	assert_gt(a["from"].z, 0.0, "from the way he faces (+Z)")
+	assert_almost_eq(float(a["flight_s"]) - float(a["t"]), 0.3, 1e-4, "only its last pierce_s drawn")
+	v.run([], 0.31, true, tune, flat)
+	assert_true(is_same(a.get("on"), fig["skel"]), "landed: it stays in him")

@@ -45,15 +45,20 @@ static func extra_falls(piece: Dictionary, sampled: Dictionary, removed: int, pe
 
 ## One fall shown on a duellist for men lost with no group removed: the rear
 ## figure of `standing` (slots in row order; one out of the duel first) walks
-## up into a duellist's row, picked by Map3DFall.plan. {} when no duellist but
-## that walker stands.
+## up into a duellist's row, picked by Map3DFall.plan. With no duellist standing
+## (archers against archers: the men were shot, spec 2026-12-03-ranged-duel-at-range-design.md
+## R3 中箭倒下) a figure of the front half of the rest falls instead (Map3DVolleys.pierce
+## strikes him with an arrow). {} when the walker stands alone.
 static func rear_fall(code: String, standing: Array, paired: Array, n: int) -> Dictionary:
 	var free: Array = standing.filter(func(slot: int) -> bool: return not slot in paired)
 	if standing.is_empty():
 		return {}
 	var walker := int((free if not free.is_empty() else standing).back())
-	var row: Dictionary = plan(code + "|rear", [walker], paired.filter(func(slot: int) -> bool: return slot != walker),
-		standing, n)[0]
+	var rest: Array = standing.filter(func(slot: int) -> bool: return slot != walker)
+	var fallers: Array = paired.filter(func(slot: int) -> bool: return slot in rest)
+	if fallers.is_empty():
+		fallers = rest.slice(0, ceili(rest.size() / 2.0))
+	var row: Dictionary = plan(code + "|rear", [walker], fallers, standing, n)[0]
 	return {} if int(row["faller"]) == walker else row
 
 
@@ -61,7 +66,8 @@ static func rear_fall(code: String, standing: Array, paired: Array, n: int) -> D
 
 
 ## plan's rows applied to `previous` (slot -> child): a faller's
-## child is taken out as the body and the removed slot's child stands for its
+## child is taken out as the body (`walker` the child walking up, so one with no
+## duel pair can hold him back) and the removed slot's child stands for its
 ## row instead (its walk then brings it there); one falling as itself is taken out.
 static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 	var bodies: Array = []
@@ -72,6 +78,7 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 			continue
 		if faller != removed and previous.has(faller):
 			bodies.append(previous[faller])
+			(previous[faller] as Dictionary)["walker"] = previous[removed]
 			previous[faller] = previous[removed]
 			(previous[faller] as Dictionary)["step_up"] = true  # its walk up turns into its way (Map3DDuelDriver._aim)
 		else:

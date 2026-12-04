@@ -36,7 +36,7 @@ func _child(clips: Array) -> Dictionary:
 func test_a_loss_drops_a_duellist_and_the_tail_steps_up() -> void:
 	var c := {0: {"n": 0}, 1: {"n": 1}, 2: {"n": 2}, 5: {"n": 5}}
 	var bodies := Map3DFall.fall_swap(c, [{"removed": 5, "faller": 1}])
-	assert_eq(bodies, [{"n": 1}], "the duellist's figure is the body")
+	assert_eq(bodies, [{"n": 1, "walker": {"n": 5, "step_up": true}}], "the duellist's figure is the body, knowing who walks up")
 	assert_eq(c, {0: {"n": 0}, 1: {"n": 5, "step_up": true}, 2: {"n": 2}}, "the tail's figure now stands for the duellist's row")
 
 
@@ -205,8 +205,36 @@ func test_the_rear_figure_walks_up_to_a_falling_duellist() -> void:
 	assert_eq(row["removed"], 2, "the rearmost out of the duel walks up")
 	assert_true(int(row["faller"]) in [0, 1, 3], "a duellist falls")
 	assert_eq(Map3DFall.rear_fall("A", [0, 1], [0, 1], 0)["removed"], 1, "all duel: the rearmost walks up")
-	assert_eq(Map3DFall.rear_fall("A", [0, 1], [], 0), {}, "no duellist: no fall")
+	assert_eq(Map3DFall.rear_fall("A", [0, 1], [], 0), {"removed": 1, "faller": 0}, "no duellist: the front figure is shot down")
 	assert_eq(Map3DFall.rear_fall("A", [1], [1], 0), {}, "the walker is the only duellist")
+
+
+## No duellist stands (archers against archers, spec 2026-12-03 R3 中箭倒下): the loss is shown on a
+## figure of the front half shot down where he stands; the rearmost walks up into his row.
+func test_with_no_duellist_a_front_figure_is_shot_down() -> void:
+	for n: int in 6:
+		var row := Map3DFall.rear_fall("A", [0, 1, 2, 3, 4], [], n)
+		assert_eq(row["removed"], 4, "the rearmost walks up")
+		assert_true(int(row["faller"]) in [0, 1], "a front-half figure falls (of 0..3, the first two)")
+	assert_eq(Map3DFall.rear_fall("A", [3], [], 0), {}, "the walker alone: no fall")
+
+
+## The walker waits while a body shot down falls (no duel pair to hold him): his walk is held at its
+## start until the body's clip is done and it has nearly faded, as a duellist's walker waits.
+func test_the_walker_waits_for_a_body_shot_down() -> void:
+	var driver := Map3DDuelDriver.new()
+	var body := _child(["GARRISON", "DEATH"])
+	var walker := {"step_up": true, "walk": {"t0": 0.0, "s": 2.0}}
+	body["walker"] = walker
+	driver.fall(body, ART, TUNE)
+	driver.run([], 0.5, true, TUNE)
+	assert_almost_eq(float(walker["walk"]["t0"]), 0.5, 1e-4, "held: t0 kept up with the clock")
+	driver.run([], 1.0, false, TUNE)
+	assert_almost_eq(float(walker["walk"]["t0"]), 0.5, 1e-4, "paused: nothing moves")
+	driver.run([], 2.1, true, TUNE)  # body t 2.6 > max(clip 1, 1 + hold 2 + fade 1.5 - walk 2) = 2.5
+	var t0 := float(walker["walk"]["t0"])
+	driver.run([], 0.5, true, TUNE)
+	assert_eq(float(walker["walk"]["t0"]), t0, "the body lies: he walks up")
 
 
 ## The extra fall in the real sync: a duellist's child is the body, the rear figure

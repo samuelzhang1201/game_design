@@ -29,7 +29,7 @@ anchor (not committed).
 
 ## Design
 
-### Step 1 — engine: a ranged attacker steps INTO bow range (this PR)
+### Step 1 — engine: a ranged attacker steps INTO bow range (PR #464, merged)
 
 `standoff_back` may return a negative offset: when no row pair is in reach from the stand-off line,
 the attacking ranged unit steps forward exactly as far as its best-placed row pair needs to come into
@@ -42,7 +42,15 @@ Holding archers still never advance (they return fire once the attacker is in re
 archer units: deployment moves units one after another against the foes' rows where they stand now,
 so the second finds itself already in reach and stays.
 
-### Step 2 — view: arrows in bodies, men falling to arrows (next PR, needs rulings)
+### Step 2 — view: arrows in bodies, men falling to arrows (built 2026-12-05)
+
+As built (rules in `scripts/map3d/guide/battle_duels.md`, "Arrows in bodies and men shot down"): a
+hitting arrow flies at the struck figure's chest and is pinned to his nearest spine bone; a fall
+owed with no duellist lands on a front-half figure, who is struck by an arrow flying in as he falls
+when his unit is under fire; the rearmost waits until the body lies, then walks up. All view-only,
+hashed, no engine change and no pinned source touched.
+
+The design as written before building:
 
 - A hitting arrow (`map3d_volley_hit`) lands IN the struck figure (its tip at chest height on the
   figure, the arrow parented to it while it sticks) instead of the ground; the figure plays its HIT.

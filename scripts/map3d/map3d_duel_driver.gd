@@ -93,7 +93,8 @@ func plan_falls(code: String, removed: Array, kept: Array) -> Array:
 
 ## A body (a group child taken out by Map3DFall.fall_swap) plays one of
 ## its arm's DEATH clips, then holds, fades and is freed; no DEATH clip: freed now.
-## The tail man walking up into its slot waits until it lies (`_wait_for_bodies`).
+## The tail man walking up into its slot waits until it lies (`_wait_for_bodies`; one with no
+## duel pair, a man shot down, holds him itself in `_fade` and is struck by an arrow, Map3DVolleys.pierce).
 func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 	var anim: AnimationPlayer = (child["anims"] as Array)[0] if not (child["anims"] as Array).is_empty() else null
 	var deaths: Array = Map3DClipChain.of_column(art, "duel").get("DEATH", [])
@@ -115,7 +116,10 @@ func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 		for f: Dictionary in p["figs"]:
 			if is_same(f["child"], child):
 				key = String(f["key"])
-	_bodies.append({"child": child, "t": 0.0, "clip_s": anim.get_animation(clip).length, "key": key})
+	_bodies.append({"child": child, "t": 0.0, "clip_s": anim.get_animation(clip).length, "key": key,
+		"walker": child.get("walker", {}) if key == "" else {}})
+	if key == "":
+		volleys.pierce(child)
 
 
 ## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order: under the scrum
@@ -272,6 +276,11 @@ func _fade(delta: float, running: bool, tune: Dictionary) -> void:
 		if not running:
 			continue
 		body["t"] = float(body["t"]) + delta
+		var walker: Dictionary = body.get("walker", {})
+		if walker.get("step_up", false) and walker.has("walk"):  # no pair holds him: kept at his walk's start as the clock runs
+			var clip_s := float(body["clip_s"])
+			if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - float(walker["walk"].get("s", 0.0))):
+				walker["walk"]["t0"] = float(walker["walk"]["t0"]) + delta
 		var a := Map3DFall.alpha(float(body["t"]) - float(body["clip_s"]), float(tune["fall_hold"]), float(tune["fall_fade"]))
 		Map3DCourierRide.apply(child, a)
 		if a <= 0.0:
