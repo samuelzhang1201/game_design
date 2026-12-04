@@ -64,6 +64,9 @@ static func turning(piece: Dictionary) -> bool:
 ## radians a second. A turn under way runs to its end; a new `want` is turned to after it.
 static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: float, delta: float,
 		rate: float) -> float:
+	if not piece.get("running", true):  # off screen its players are stopped (Map3DUnits.show_piece): a seek poses nothing
+		stop(piece)
+		return rotate_toward(yaw, want, rate * delta)
 	if not piece.has("turn"):
 		var d := angle_difference(yaw, want)
 		var degs := roundi(rad_to_deg(d))
@@ -72,8 +75,9 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 		var len_s := _clip_s(piece, clip)
 		if absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or rule.has("error") or len_s <= 0.0:
 			return rotate_toward(yaw, want, rate * delta)
-		# the provider turns the body yaw0 - turn x phase; Godot's yaw turns the other way
-		piece["turn"] = {"from": yaw, "by": deg_to_rad(degs), "udeg": -degs * 1000000, "clip": clip,
+		# the provider turns the body yaw0 - turn x phase; Godot's yaw turns the other way. Its turns
+		# run (-180, 180]: a left turn that rounds to 180 is posed as 179 (the yaw still runs all of it)
+		piece["turn"] = {"from": yaw, "by": deg_to_rad(degs), "udeg": -mini(degs, 179) * 1000000, "clip": clip,
 			"t": 0.0, "s": minf(len_s, repo.bal("map3d_unit_pivot_max_s")), "solve": rule.solve}
 	var turn: Dictionary = piece["turn"]
 	turn["t"] = float(turn["t"]) + delta
@@ -106,12 +110,11 @@ static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 		if not _solved.has(key):
 			if _solved.size() > 256: _solved.clear()
 			_solved[key] = (turn["solve"] as Callable).call(anim, skeleton, name, int(turn["udeg"]), p)
+			if not _solved[key].ok:  # said once a solve, not once a figure a frame
+				push_error("pivot provider %s %s: %s" % [name, turn["udeg"], _solved[key].reason])
 		Provider.seek(anim, skeleton, name, p * anim.get_animation(name).length)
-		var result: Dictionary = _solved[key]
-		if result.ok:
-			Provider.set_pose(skeleton, result.pose)
-		else:
-			push_error("pivot provider %s %s: %s" % [name, turn["udeg"], result.reason])
+		if _solved[key].ok:
+			Provider.set_pose(skeleton, _solved[key].pose)
 
 
 static func _clip_s(piece: Dictionary, clip: String) -> float:

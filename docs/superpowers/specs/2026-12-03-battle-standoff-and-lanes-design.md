@@ -61,7 +61,7 @@ Today, with several units, the field is a salad: one scrum area per battle spans
 
 **The gate.** `BattleTaskSystem.combat_action` (after the retreat/rout precedence, which still wins — a unit may always retreat in the stand-off) returns `{"kind": "hold", "task_id": "", "standoff": true, "reason": "Standing off: formed on day D, may fight from day D+N"}` (or `"Forming: not yet on its line"` when no `formed_day`) while `today < formed_day + battle_standoff_days`. The hold is what text and the view read; it is NOT enough on its own (builder check): the round membership above keeps stand-off units out of the round, and CLOSING must be gated separately on the production path — `deploy_day`'s `close_line` ignores the action for a unit with no task (only the candidate path, `body_battle_motion.gd`, reads `combat_action`). Both paths close a unit only when it is a participant and attacking.
 
-**Formed on the line** (builder check: a newcomer's re-centred slot can land among friends who never move). A unit JOINING a battle that already has formed units on its side takes the free end of its side's stand-off line nearer the way it came in (not the code-sorted re-centred slot), so existing units never shift. A unit is formed the first day its anchor stands on its target, OR the first day its guarded deployment step is blocked for a whole day (formed where it stopped, the reason naming the block), so it can never stay "Forming" for good. `formed_day` is written by its own check at the end of each day's battle phase, not inside `deploy_day` (which skips every unit while a round is pending or a unit withdraws).
+**Formed on the line** (builder check: a newcomer's re-centred slot can land among friends who never move). A unit JOINING a battle that already has formed units on its side takes the free end of its side's stand-off line nearer the way it came in (not the code-sorted re-centred slot), so existing units never shift. **Admission (2026-12-04, PR #465 review):** real footprints make a battle's rows ~9.6 km wide, so a joiner's rows laid where it stands always overlapped them and `BattleGroups.refresh` declined it ("Occupied battle discs overlap"); and deployed rows widen march clearance, so a column marching in halted beyond `battle_contact_km` of every foe anchor and was never contacted. A joiner now takes its line-end target on admission (`refresh`), and a free unit within `battle_contact_km` of any row of a field battle holding its allegiance joins it (`BattleSystem._reinforce`). No balance value changed. A unit is formed the first day its anchor stands on its target, OR the first day its guarded deployment step is blocked for a whole day (formed where it stopped, the reason naming the block), so it can never stay "Forming" for good. `formed_day` is written by its own check at the end of each day's battle phase, not inside `deploy_day` (which skips every unit while a round is pending or a unit withdraws).
 
 **Which attack counts** (designer's call). The attack a side already carries — the doctrine's at contact, the player's received advance plan or saved `battle_plan` when it marched into a standing enemy, a delivered unit task — is held through the stand-off and fights when the stand-off ends. The stand-off is the window to CHANGE it (hold, retreat); no fresh order is needed.
 
@@ -119,3 +119,30 @@ Owner answers in review (2026-12-03): the stand-off gap is real in the engine (�
 3. Per-unit melee lanes.
 
 Each PR: its own targeted GUT categories, the engine one with hand-computed day counts; PRs 2 and 3 through `visual-review`.
+
+## Owner rulings of 2026-12-05 (after playing the build)
+
+Verbatim, items 5 and 6 of that day's debug list:
+
+> 5. 对峙时间太长了，请缩短
+>
+> 6. 对峙距离请在拉远一点，空出足够的战场空间，战斗开始后快速行进到战场双方战斗，不要擅自把战场扩大！混战战场就是双方对峙的中间那一块。双方的指挥官各占一角设置一个矩形，战斗场景如图所示。
+
+The sketch: `2026-12-05-battlefield-sketch.png` beside this file. Two armies as two parallel lines (each two ranks) far apart; the ground between them is the battlefield (战场); both sides advance straight into its middle and meet there; one commander stands outside the top-left corner behind the left army, the other outside the bottom-right corner behind the right army — each at his own army's left rear, so the two sit on opposite corners of the rectangle whose long sides are the two stand-off lines.
+
+These override the earlier rulings where they conflict: the fight no longer grows along the front when short of room (2026-11-29), and the commander no longer stands level with his first rank (§2 above).
+
+### Step A — a shorter, wider stand-off (data)
+
+- `battle_standoff_days` 2 → 1.
+- `battle_standoff_gap_m` 400 → 3000. The number is derived, not guessed (the arithmetic is the CSV row's note). Measured in a real window with the infantry block (`snapshot_screen --battle-case field` prints each line's drawn stands): one world metre is 20 engine metres and a foot figure stands 44 world m high; a block's front surface is 1899 engine m ahead of its anchor while its drawn first rank is far nearer it, so the drawn first ranks stand `gap / 20 + 92.6` world m apart — 112.6 m, 2.6 figure heights, at 400. The fight of two full blocks (20 figures a figure height apart) across one block's lane needs 4.5 heights of depth; with half a height clear before each line the lines must stand 5.5 heights (242 world m) apart, which is a gap of 2988, rounded to 3000.
+- Checked against the engine: a line stands 3399 m from the battle's place, inside one `battle_deploy_step_m` of where contact puts a unit, so forming still takes one step; the gap exceeds `battle_group_contact_m` + `battle_charge_runup_m`; it is wider than `battle_ranged_reach_m`, so an attacking ranged unit steps in to bow range from its line (`BattleGroups.standoff_back`, unchanged) and a holding one answers once the foe is in reach.
+- Not done here (a proposal): counting the stand-off in the day's `battle_substeps` would allow less than a day. It needs `formed_day` to become a (day, substep) pair in the save and the round gate to read it; 1 whole day ships first.
+
+### Step B — both sides advance into the middle, the fight stays in the rectangle
+
+Once a round can be fought, the units of BOTH sides that are clear of their stand-off step from their lines to the middle of the gap and fight there; the view walks them in at a charge pace, and a fighting zone never leaves the rectangle bounded by the two stand-off lines and the units' frontage: short of room it uses the depth of the gap, never more front.
+
+### Step C — commanders on opposite corners
+
+Each commander stands clear outside his own unit's left-rear corner on its stand-off line, through stand-off and fight alike.

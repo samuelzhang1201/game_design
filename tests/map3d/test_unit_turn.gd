@@ -69,3 +69,38 @@ func test_a_right_turn_plays_pivot_right_and_a_small_one_just_turns() -> void:
 	var none := {"model": "fleet", "anims": piece["anims"]}  # no locomotion policy: it turns at the rate
 	assert_almost_eq(Map3DUnitTurn.pivot(_repo, none, 0.0, PI / 2, 1.0, 0.5), 0.5, 1e-5)
 	assert_false(Map3DUnitTurn.turning(none))
+
+
+## Owner 2026-12-05 (the debugger's error flood): a left turn that rounds to 180 degrees is a
+## -180 degree pack turn, outside every provider's (-180, 180] domain; it is posed as 179.
+func test_an_about_turn_is_posed_by_the_provider() -> void:
+	for arm: String in ARMS:
+		var piece := _piece(arm)
+		var s := minf(Map3DUnitTurn._clip_s(piece, "PIVOT_LEFT"), _repo.bal("map3d_unit_pivot_max_s"))
+		var yaw := Map3DUnitTurn.pivot(_repo, piece, 0.0, deg_to_rad(179.8), s * 0.5, 0.0)
+		assert_almost_eq(yaw, deg_to_rad(90.0), 1e-4, "%s is half way round its whole-degree turn" % arm)
+		var udeg := int(piece["turn"]["udeg"])
+		assert_true(udeg > -180000000 and udeg <= 180000000, "%s: the turn is inside the provider's domain" % arm)
+		var solved: Array = Map3DUnitTurn._solved.keys().filter(func(k: Array) -> bool: return k[0] == arm and k[2] == udeg)
+		assert_false(solved.is_empty(), "%s solved its about-turn" % arm)
+		for key: Array in solved:
+			assert_true(Map3DUnitTurn._solved[key].ok, "%s about-turn at phase %s" % [arm, key[3]])
+
+
+## A piece off screen has its players stopped (Map3DUnits.show_piece): a seek poses nothing, the
+## provider would read a stale skeleton and fail. It turns at the plain rate and solves nothing.
+func test_a_piece_off_screen_turns_without_the_provider() -> void:
+	var piece := _piece("infantry")
+	Map3DUnits.show_piece(piece, true, false)
+	var before := Map3DUnitTurn._solved.size()
+	var yaw := Map3DUnitTurn.pivot(_repo, piece, 0.0, deg_to_rad(63.0), 1.0, deg_to_rad(10.0))
+	assert_almost_eq(yaw, deg_to_rad(10.0), 1e-5, "it turns at the plain rate")
+	assert_false(Map3DUnitTurn.turning(piece), "no stepped turn off screen")
+	assert_eq(Map3DUnitTurn._solved.size(), before, "nothing was solved")
+	# one stepping as it leaves the screen ends its step where it stands
+	Map3DUnits.show_piece(piece, true, true)
+	yaw = Map3DUnitTurn.pivot(_repo, piece, 0.0, PI / 2, 0.5, deg_to_rad(10.0))
+	assert_true(Map3DUnitTurn.turning(piece))
+	Map3DUnits.show_piece(piece, true, false)
+	Map3DUnitTurn.pivot(_repo, piece, yaw, PI / 2, 0.1, deg_to_rad(10.0))
+	assert_false(Map3DUnitTurn.turning(piece), "the step ends off screen")
