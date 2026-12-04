@@ -3,8 +3,9 @@ extends RefCounted
 ## no hand-written result): one hostile column put within contact range of an
 ## own unit, then the game day entry point. With `arm` (a code suffix, e.g.
 ## foot) it is a FIELD battle of that arm: the first own unit of it with open
-## dry ground 3 km off its camp leaves it for there, the first such foe 1 km
-## beyond. Shared by tools/snapshot_screen.gd (--battle-case / --battle-arm) and
+## dry ground off its camp leaves it for there, the first such foe 1 km beyond.
+## "Off its camp" is 3 km plus two for every km of `battle_standoff_gap_m`, so the
+## unit's stand-off line (it falls back on it) stands clear of its camp's town. Shared by tools/snapshot_screen.gd (--battle-case / --battle-arm) and
 ## tools/map3d/bench.gd (--battle-arm). Returns the own unit's code ("" none).
 ## `foe_arm` (default `arm`) picks the foe by its own code suffix: an arm the
 ## realms do not field (the axemen) fights the foe's foot.
@@ -39,7 +40,8 @@ static func raise(arm: String, suffix: String) -> String:
 	return code
 
 
-static func stage(arm: String, foe_arm := "") -> String:
+## `skip` passes over that many usable spots (--battle-skip N: other ground for a review shot).
+static func stage(arm: String, foe_arm := "", skip := 0) -> String:
 	if foe_arm == "":
 		foe_arm = arm
 	var ours: Array = []
@@ -58,10 +60,12 @@ static func stage(arm: String, foe_arm := "") -> String:
 	if arm != "":  # a field battle: the unit leaves its camp for open dry ground, the foe 1 km beyond
 		var grid := MarchPath.of_pack(Game.data)
 		var found := false
+		@warning_ignore("integer_division")
+		var off_km := 3 + int(Game.data.bal("battle_standoff_gap_m")) / 500
 		for code: String in ours:
 			var at := Vector2i(int(Game.state.regiments[code]["x_m"]), int(Game.state.regiments[code]["y_m"]))
 			for d: Vector2i in [Vector2i(1000, 0), Vector2i(-1000, 0), Vector2i(0, 1000), Vector2i(0, -1000)]:
-				var spot := at + d * 3
+				var spot := at + d * off_km
 				if found or not grid.clear(spot, spot + d) or grid.is_water(grid.cell_of(spot)) \
 						or grid.is_water(grid.cell_of(spot + d)) \
 						or ArmySystem.town_at(Game.data, ArmySystem.metres_to_pack(Game.data, spot)) != "" \
@@ -70,6 +74,9 @@ static func stage(arm: String, foe_arm := "") -> String:
 							Vector2(int(Game.state.regiments[o]["x_m"]), int(Game.state.regiments[o]["y_m"]))) < 6000.0) \
 						or not _fits(code, spot, String(foes[0]), spot + d):
 					continue  # no other unit of ours in the battle's reach, and room for both lines
+				skip -= 1
+				if skip >= 0:
+					continue
 				ArmyGround.leave(Game.data, Game.state, code)
 				own = Game.state.regiments[code]
 				for k: String in ["x_m", "dest_x_m"]:

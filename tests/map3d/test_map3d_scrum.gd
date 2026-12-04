@@ -54,22 +54,71 @@ func test_two_against_one_fight_in_two_zones_that_never_overlap() -> void:
 	assert_false(lanes[0]["loose"])
 
 
-func test_a_crowded_zone_widens_and_pushes_its_neighbour_along() -> void:
-	# 4 figures 3 apart need 4 x 3² = 36: 2 deep, 18 long; alone it grows from 6 to 18 about its centre
+func test_a_crowded_zone_deepens_into_the_ground_between_the_lines_and_never_widens() -> void:
+	# owner 2026-12-05: 不要擅自把战场扩大！混战战场就是双方对峙的中间那一块
+	# spans (-1, 5): 6 long. 4 figures 3 apart need 4 x 3² = 36, so 6 deep; the lines stand 4 apart,
+	# 0.5 clear before each leaves 3: the zone is 3 deep and still 6 long
 	var units := {"A": _unit("a", "A", [0.0, 4.0], -2.0), "B": _unit("b", "B", [0.0, 4.0], 2.0)}
-	var lanes := Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true})
-	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 9.0, 1e-5, "owner 2026-11-29: wider along its front")
-	assert_almost_eq(float(lanes[0]["zone"]["half_depth"]), 1.0, 1e-5, "never deeper")
-	# a neighbouring pairing at 8..12: both grow to 18 (-7..11 and 1..19), overlap 10, each moves 5 away
-	units["C"] = _unit("a", "C", [8.0, 12.0], -2.0)
-	units["D"] = _unit("b", "D", [8.0, 12.0], 2.0)
-	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true, "C": true, "D": true})
+	var lanes := Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true}, 0.5)
+	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 3.0, 1e-5, "never longer than the units' front")
+	assert_almost_eq(float(lanes[0]["zone"]["half_depth"]), 1.5, 1e-5, "as deep as the ground between the lines allows")
+	# with the lines 12 apart there is room for all 6
+	units = {"A": _unit("a", "A", [0.0, 4.0], -6.0), "B": _unit("b", "B", [0.0, 4.0], 6.0)}
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true}, 0.5)
+	assert_almost_eq(float(lanes[0]["zone"]["half_depth"]), 3.0, 1e-5, "no deeper than its figures need")
+	# never shallower than `depth`, however near the lines
+	units = {"A": _unit("a", "A", [0.0, 4.0], -0.5), "B": _unit("b", "B", [0.0, 4.0], 0.5)}
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true}, 0.5)
+	assert_almost_eq(float(lanes[0]["zone"]["half_depth"]), 1.0, 1e-5)
+	# a neighbouring pairing at 8..12 keeps its own front (7, 13): nothing is pushed along
+	units = {"A": _unit("a", "A", [0.0, 4.0], -2.0), "B": _unit("b", "B", [0.0, 4.0], 2.0),
+		"C": _unit("a", "C", [8.0, 12.0], -2.0), "D": _unit("b", "D", [8.0, 12.0], 2.0)}
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true, "C": true, "D": true}, 0.5)
+	assert_almost_eq((lanes[0]["zone"]["centre"] as Vector2).x, 2.0, 1e-5)
+	assert_almost_eq((lanes[1]["zone"]["centre"] as Vector2).x, 10.0, 1e-5)
+	assert_almost_eq(float(lanes[1]["zone"]["half_len"]), 3.0, 1e-5)
+
+
+func test_two_units_half_facing_each_other_fight_on_the_narrower_units_front() -> void:
+	# A's lane (-1, 5) and B's (4, 14) overlap over 4..5, a sliver; the narrower front is A's 6:
+	# 2.5 more each side of 4.5 gives 2..7, inside the two lanes (-1..14)
+	var units := {"A": _unit("a", "A", [0.0, 4.0], -2.0), "B": _unit("b", "B", [5.0, 13.0], 2.0)}
+	var lanes := Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 0.0, {"A": true, "B": true})
+	assert_almost_eq((lanes[0]["zone"]["centre"] as Vector2).x, 4.5, 1e-5)
+	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 3.0, 1e-5)
+	# the narrower front is B's now: B at 5..7 (lane 4..8, 4 wide), so 1.5 more each side of 4.5: 3..6
+	units["B"] = _unit("b", "B", [5.0, 7.0], 2.0)
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 0.0, {"A": true, "B": true})
+	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 2.0, 1e-5, "B's 4")
+	assert_almost_eq((lanes[0]["zone"]["centre"] as Vector2).x, 4.5, 1e-5)
+	# a neighbour's zone is never grown into: A1 (-1, 4.5) and A2 (4.5, 10) against B (3, 6) share
+	# 3..4.5 and 4.5..6; each would widen to B's 3 but stops at the other, and at its own outer room
+	units = {"A1": _unit("a", "A1", [0.0, 4.0], -2.0), "A2": _unit("a", "A2", [5.0, 9.0], -2.0), "B": _unit("b", "B", [4.0, 5.0], 2.0)}
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 0.0, {"A1": true, "A2": true, "B": true})
 	var z0: Dictionary = lanes[0]["zone"]
 	var z1: Dictionary = lanes[1]["zone"]
-	assert_almost_eq((z0["centre"] as Vector2).x, -3.0, 1e-5)
-	assert_almost_eq((z1["centre"] as Vector2).x, 15.0, 1e-5)
-	assert_almost_eq((z0["centre"] as Vector2).x + float(z0["half_len"]), (z1["centre"] as Vector2).x - float(z1["half_len"]), 1e-5,
-		"they meet, never overlap")
+	assert_almost_eq((z0["centre"] as Vector2).x + float(z0["half_len"]), 4.5, 1e-5, "stops at its neighbour")
+	assert_almost_eq((z0["centre"] as Vector2).x - float(z0["half_len"]), 2.25, 1e-5, "3 - 0.75")
+	assert_almost_eq((z1["centre"] as Vector2).x - float(z1["half_len"]), 4.5, 1e-5)
+	assert_almost_eq((z1["centre"] as Vector2).x + float(z1["half_len"]), 6.75, 1e-5)
+
+
+func test_the_battlefield_is_the_ground_between_the_stand_off_lines() -> void:
+	# the units have stepped up to y -1 / +1, but their LINES stand at -9 (two ranks, -9 and -11) and
+	# +5: the zone is centred in the open ground between the nearer ranks, (-9 + 5) / 2 = -2, and may
+	# use 14 - 2 x 0.5 = 13 of depth; 4 figures 3 apart over 6 need 6
+	var a := _unit("a", "A", [0.0, 4.0], -1.0)
+	a["line"] = [Vector2(0, -9), Vector2(4, -9), Vector2(0, -11), Vector2(4, -11)]
+	var b := _unit("b", "B", [0.0, 4.0], 1.0)
+	b["line"] = [Vector2(0, 5), Vector2(4, 5)]
+	var lanes := Map3DScrum.lanes({"A": a, "B": b}, Vector2(1, 0), 1.0, 2.0, 3.0, {"A": true, "B": true}, 0.5)
+	var z: Dictionary = lanes[0]["zone"]
+	assert_almost_eq((z["centre"] as Vector2).distance_to(Vector2(2, -2)), 0.0, 1e-5)
+	assert_almost_eq(float(z["half_depth"]), 3.0, 1e-5)
+	# side b below side a: the same ground
+	lanes = Map3DScrum.lanes({"A": b.merged({"side": "a"}, true), "B": a.merged({"side": "b"}, true)}, Vector2(1, 0), 1.0, 2.0, 3.0,
+		{"A": true, "B": true}, 0.5)
+	assert_almost_eq(((lanes[0]["zone"]["centre"]) as Vector2).distance_to(Vector2(2, -2)), 0.0, 1e-5)
 
 
 func test_a_unit_facing_no_foe_turns_to_the_nearest() -> void:
