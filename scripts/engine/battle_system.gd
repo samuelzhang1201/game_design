@@ -1489,9 +1489,9 @@ static func _fall_back(repo: DataRepository, state: GameState, code: String, b: 
 	var place := Vector2i(int(b["place_x_m"]), int(b["place_y_m"]))
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var here := _at_m(repo, state, code)
-	var best := ""
-	var best_d := -1
-	var best_m := Vector2i.ZERO
+	# Towns nearest first (ties: the town code), a way to each looked for only until one is found:
+	# searching a way to every town of the kingdom was most of a round with many units leaving.
+	var options: Array = []   # [squared distance, town, its place in metres]
 	for t: Variant in repo.burgs:
 		var town := String(t)
 		var bu: Dictionary = repo.burgs[town]
@@ -1505,19 +1505,24 @@ static func _fall_back(repo: DataRepository, state: GameState, code: String, b: 
 			var other := "def" if side == "att" else "att"
 			if (b[other] as Array).any(func(enemy: String) -> bool: return _within(m, _at_m(repo, state, enemy), reach)):
 				continue
-		var grid := MarchPath.of_pack(repo)
+		var dx := int(m.x) - int(here.x)
+		var dy := int(m.y) - int(here.y)
+		options.append([dx * dx + dy * dy, town, m])
+	options.sort_custom(func(p: Array, q: Array) -> bool:
+		return int(p[0]) < int(q[0]) if int(p[0]) != int(q[0]) else String(p[1]) < String(q[1]))
+	var best := ""
+	var best_m := Vector2i.ZERO
+	var grid := MarchPath.of_pack(repo)
+	for option: Array in options:
+		var m: Vector2i = option[2]
 		if grid != null and not grid.clear(here, m, [grid.cell_of(here), grid.cell_of(m)]):
 			var start := grid.nearest_open(grid.cell_of(here))
 			var goal := grid.nearest_open(grid.cell_of(m))
 			if start.x < 0 or goal.x < 0 or grid._cells(start, goal).is_empty():
 				continue
-		var dx := int(m.x) - int(here.x)
-		var dy := int(m.y) - int(here.y)
-		var d := dx * dx + dy * dy
-		if best_d < 0 or d < best_d or (d == best_d and town < best):
-			best = town
-			best_d = d
-			best_m = m
+		best = String(option[1])
+		best_m = m
+		break
 	if best == "":
 		e["withdrawal_reason"] = "No reachable safe destination: the army remains exposed in contact"
 		return false

@@ -311,3 +311,67 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 			assert_eq(int(f.battle.groups[f.unit][i].y_m), int(rows[i].y_m) + dy)
 		BattleGroups.refresh(f.repo, f.state, f.battle)
 		assert_eq(f.battle.group_anchor_m[f.unit], [f.at.x + dx, f.at.y + dy])
+
+
+## BattleSystem._fall_back's choice as first written: EVERY town the kingdom holds beyond the
+## battle's reach tested for a way through, the nearest of those kept (ties: the town code).
+func _fall_back_reference(repo: DataRepository, state: GameState, code: String, place: Vector2i) -> Variant:
+	var kingdom := String(ArmySystem.regiment(repo, code, state).get("kingdom_code", ""))
+	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
+	var here := BattleSystem._at_m(repo, state, code)
+	var grid := MarchPath.of_pack(repo)
+	var best := ""
+	var best_d := -1
+	var best_m: Variant = null
+	for town: String in repo.burgs:
+		var bu: Dictionary = repo.burgs[town]
+		if MapOwnership.owner_of(repo, state, String(bu.get("province_code", ""))) != kingdom:
+			continue
+		var m := ArmySystem.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
+		if BattleSystem._within(place, m, reach):
+			continue
+		if grid != null and not grid.clear(here, m, [grid.cell_of(here), grid.cell_of(m)]):
+			var start := grid.nearest_open(grid.cell_of(here))
+			var goal := grid.nearest_open(grid.cell_of(m))
+			if start.x < 0 or goal.x < 0 or grid._cells(start, goal).is_empty():
+				continue
+		var d := (m.x - here.x) * (m.x - here.x) + (m.y - here.y) * (m.y - here.y)
+		if best_d < 0 or d < best_d or (d == best_d and town < best):
+			best = town
+			best_d = d
+			best_m = m
+	return best_m
+
+
+## A column falling back takes the nearest town of its own it can reach: found by trying the
+## towns nearest first, never by searching a way to every town of the kingdom. Counted by the
+## ways the grid has had to find (MarchPath keeps each in `_found`), not by the clock.
+func test_fall_back_takes_the_nearest_reachable_town_without_searching_them_all() -> void:
+	var repo := SuiteData.repo()   # the pack's own ground: straight lines are often closed
+	var state := SuiteData.campaign(repo, 1)
+	var grid := MarchPath.of_pack(repo)
+	var units: Array = Play.land_regiments(repo, 0).slice(0, 6)
+	var foes: Array = state.foes.keys()
+	foes.sort()
+	units.append_array(foes.slice(0, 6))
+	var searched := 0   # ways found for the fall-backs themselves
+	var every := 0      # and the further ones a search of every town needs
+	var chosen := 0
+	for code: String in units:
+		var here := BattleSystem._at_m(repo, state, code)
+		var place := here + Vector2i(500, 0)
+		var probe := GameState.from_dict(state.to_dict(), false)
+		var before := grid._found.size()
+		var went := BattleSystem._fall_back(repo, probe, code, {"place_x_m": place.x, "place_y_m": place.y})
+		searched += grid._found.size() - before
+		before = grid._found.size()
+		var want: Variant = _fall_back_reference(repo, state, code, place)
+		every += grid._found.size() - before
+		assert_eq(went, want != null, "%s: a destination found or not" % code)
+		if want != null:
+			chosen += 1
+			var entry := BattleSystem._stored(probe, code)
+			assert_eq(Vector2i(int(entry.dest_x_m), int(entry.dest_y_m)), want, "%s falls back on the same town" % code)
+	assert_gt(chosen, 6, "the fixture's units have towns to fall back on")
+	assert_gt(every, 40, "the fixture's straight lines are closed often enough to price the search")
+	assert_lt(searched * 4, searched + every, "ways searched: %d for 12 fall-backs, %d more to search every town" % [searched, every])
