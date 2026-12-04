@@ -49,6 +49,8 @@ var _battle_raise := ""
 var _battle_foe := ""
 var _battle_frame := false
 var _battle_save := ""
+var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
+var _battle_own := ""
 var _group_evidence := ""
 var _frozen_options: Dictionary = {}
 var _frozen_file_hash := ""
@@ -400,6 +402,8 @@ func _ready() -> void:
 			_battle_raise = args[i + 1]
 		elif args[i] == "--battle-foe":
 			_battle_foe = args[i + 1]
+		elif args[i] == "--battle-reinforce":
+			_battle_reinforce = int(args[i + 1])
 		elif args[i] == "--screen":
 			_screen = args[i + 1]
 		elif args[i] == "--seed":
@@ -1009,12 +1013,14 @@ func _process(_delta: float) -> void:
 	_frames += 1
 	if _battle_case in ["encounter", "field", "militia", "militia_fight"] and _frames == 20 and _root != null:
 		_stage_battle_encounter()
+	if _frames == _battle_reinforce and _battle_own != "":
+		BattleStage.reinforce(_battle_own, _battle_arm)
 	if _battle_frame and _root.current_screen.has_method("map3d_view") and _root.current_screen.map3d_view()._ctx != null:
 		_battle_frame = false  # the world is loaded: frame the staged battle
 		frame_camera(_root.current_screen.map3d_view())
 		print("battle framed at frame %d: %s" % [_frames, _at3d])
-	if _battle_case == "field" and _frames >= 24 and not Game.pending_battle_decision().is_empty():
-		Game.resolve_battle_decision(String(Game.pending_battle_decision()["token"]), "continue")
+	if _battle_case == "field" and _frames >= 24 and not Game.pending_decision().is_empty():
+		Game.resolve_battle_decision(String(Game.pending_decision()["token"]), "continue")
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
 	if _root != null and _pause_menu and _frames == 20:
@@ -1222,11 +1228,13 @@ func _process(_delta: float) -> void:
 			and _root.current_screen is MainMenu and (_root.current_screen as MainMenu).realm_pending():
 		_shot_frame += 1   # the title is still coming in (the black, the map, the entrance)
 	if _also.has(_frames):
+		_print_phases()
 		_save_shot(String(_also[_frames]))
 	if (_shot_on == "" and _frames == _shot_frame) or (_shot_at >= 0 and _frames == _shot_at):
 		if Game.state != null:
 			print("state at shot: day=%d clock=%d pending_event=%s couriers=%d" % [Game.state.absolute_day(),
 				Game.clock_speed, not Game.state.pending_event.is_empty(), Game.state.couriers.size()])
+			_print_phases()
 			if _supply_front and _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view"):
 				var mv: Map3DView = _root.current_screen.map3d_view()
 				for c: String in SupplyLines.drawn_broken(Game.state):
@@ -1347,6 +1355,21 @@ func _moment(what: String) -> void:
 	if _shot_on == what and _shot_at < 0:
 		_shot_at = _frames + _shot_delay
 		print("moment %s at frame %d (day %d)" % [what, _frames, Game.state.absolute_day()])
+
+
+## Each battle unit's phase (BattlePresentation.unit_phase), printed with a shot.
+func _print_phases() -> void:
+	for battle: Dictionary in Game.state.battles if Game.state != null else []:
+		print("day %d battle %d rounds=%d phases=%s" % [Game.state.absolute_day(), int(battle["id"]), int(battle.get("rounds", 0)),
+			(battle["att"] + battle["def"]).map(func(c: String) -> String: return c + ":" + BattlePresentation.unit_phase(Game.data, Game.state, battle, c))])
+		var units := _root.current_screen.map3d_view().component("units") as Map3DLayerUnits \
+			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
+		if units == null:
+			continue
+		for lane: Dictionary in units._duels.scrum_lanes(int(battle["id"])):  # each pairing's zone, world metres
+			var z: Dictionary = lane["zone"]
+			print("  lane %s|%s%s centre=%s pack=%s len=%.1f depth=%.1f men=%d" % [lane["a"], lane["b"], " (turned)" if lane["loose"] else "",
+				(z["centre"] as Vector2).round(), units.ctx.to_pack(z["centre"]), 2.0 * float(z["half_len"]), 2.0 * float(z["half_depth"]), (lane["keys"] as Array).size()])
 
 
 func _start_clock() -> void:
@@ -2074,6 +2097,7 @@ func _stage_battle_encounter() -> void:
 		return
 	var militia := _battle_case in ["militia", "militia_fight"]  # the siege that raises a town militia, framed on it
 	var own := BattleStage.stage_militia(_battle_case == "militia_fight") if militia else BattleStage.stage(_battle_arm, _battle_foe)
+	_battle_own = own
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:

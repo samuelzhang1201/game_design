@@ -53,6 +53,13 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 	return action
 
 
+## `battle[side]` in order without the units still forming or standing off:
+## they neither deal nor take a round (spec 2026-12-03-battle-standoff-and-lanes-design.md).
+static func participants(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> Array:
+	return (battle[side] as Array).filter(func(code: String) -> bool:
+		return BattleGroups.standing_off(repo, state, battle, code) == "")
+
+
 static func attack_supply(repo: DataRepository, bite: int) -> int:
 	@warning_ignore("integer_division")
 	return (bite * int(repo.battle_orders["attack"]["extra_supply_permille"]) + 999) / 1000
@@ -823,6 +830,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			if _broken(repo, state, b[side]):
 				_mark_rout(repo, state, b, side)
 				break
+	var members := {"att": participants(repo, state, b, "att"), "def": participants(repo, state, b, "def")}
 	var costs: Array = []
 	for side: String in SIDES:
 		var kind := BattleOrders.kind(b, side)
@@ -836,7 +844,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			continue
 		var planned: Array = []
 		var sufficient := true
-		for code: String in b[side]:
+		for code: String in members[side]:
 			var action := BattleTaskSystem.combat_action(repo, state, b, code)
 			if action["task_id"] != "" or action["kind"] != "attack":
 				continue
@@ -857,11 +865,14 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 		for code: String in b[side]:
 			var action := unit_action(repo, state, b, code)
 			unit_actions[code] = action
+			if not code in members[side]: continue
 			engaging = engaging or action["kind"] == "attack"
 			if action["kind"] == "attack" and action["task_id"] != "":
 				var reg := Units.row(repo, code, state)
 				var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
 				costs.append({"code": code, "supplies": attack_supply(repo, bite), "reason": String(action["reason"])})
+	if (members.att as Array).is_empty() or (members.def as Array).is_empty():
+		engaging = false   # a side with no unit clear of its stand-off: no round, no draw
 	if not engaging and not b.has("pending_round"):
 		if not left.is_empty():
 			events.append({"kind": "withdrawal", "battle_id": int(b["id"]), "day": today,
@@ -870,8 +881,8 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 				"place_y_m": int(b["place_y_m"]), "left": left.duplicate(true)})
 		b["last_resolved_day"] = today
 		return {"ended": false}
-	var att: Array = b["att"]
-	var def: Array = b["def"]
+	var att: Array = members.att
+	var def: Array = members.def
 	var n := int(b["rounds"]) + 1
 	var stance := func(c: String) -> String: return stance_of(state, c)
 	var pending: Dictionary = b.get("pending_round", {})
@@ -889,15 +900,15 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			var key := "attacker_loss_permille" if side == "att" else "defender_loss_permille"
 			var base_loss := int(tier.get(key, 0))
 			var withdrawing := 0
-			for code: String in b[side]:
+			for code: String in members[side]:
 				if bool(Units.record(state, code).get("battle_retreat", false)):
 					withdrawing += 1
 			if b.has("groups") or withdrawing > 0 or BattleOrders.kind(b, side) == "retreat" \
-					or (b["def" if side == "att" else "att"] as Array).any(func(code: String) -> bool:
+					or (members["def" if side == "att" else "att"] as Array).any(func(code: String) -> bool:
 					return BattleCharge.impacting(repo, state, b, code) > 0 or BattleRanged.share(repo, state, code) > 0):
 				if not tier.has("unit_loss_permille"):
 					tier["unit_loss_permille"] = {}
-				for code: String in b[side]:
+				for code: String in members[side]:
 					var unit_context := combat_context(repo, state, b, side, code, true)
 					@warning_ignore("integer_division")
 					tier["unit_loss_permille"][code] = base_loss * int(unit_context["loss_permille"]) / 1000
@@ -1025,10 +1036,11 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 	var kind := "melee"
 	var scale := 1000
 	var members: Array = battle[side] if unit == "" else [unit]
+	var foes := participants(repo, state, battle, other)   # a unit standing off is out of the round
 	if BattleOrders.kind(battle, side) == "retreat" or members.any(func(code: String) -> bool:
 		return bool(Units.record(state, code).get("battle_retreat", false))):
 		var pursued := false
-		for code: String in battle[other]:
+		for code: String in foes:
 			var action := unit_action(repo, state, battle, code)
 			if action["kind"] != "attack" or not Units.can_fight(repo, state, code) \
 					or bool(Units.record(state, code).get("captured", false)):
@@ -1049,11 +1061,11 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 		var total_power := 0
 		var exposed_power := 0
 		var all_bound := true
-		for code: String in battle[other]:
+		for code: String in foes:
 			var bound := members.all(func(member: String) -> bool:
 				return BattleRules.binds(battle, "safe_withdrawal", "protect", state.absolute_day(), [member], code))
 			all_bound = all_bound and bound
-			var power := side_power(repo, state, [code], Callable(), BattleOrders.kind(battle, other) == "attack", battle[side])
+			var power := side_power(repo, state, [code], Callable(), BattleOrders.kind(battle, other) == "attack", participants(repo, state, battle, side))
 			total_power += power
 			if not bound:
 				exposed_power += power
@@ -1067,7 +1079,7 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 		var ranged := 0
 		var mounted := 0
 		var heads := 0
-		for code: String in battle[other]:
+		for code: String in foes:
 			var row := Units.row(repo, code, state)
 			for arm: String in repo.world_table("military", "unit_types"):
 				var arm_row: Dictionary = repo.world_table("military", "unit_types")[arm]
@@ -1080,7 +1092,7 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 		var ranged_context := heads > 0 and ranged * 1000 >= heads * int(repo.bal("battle_context_arm_threshold_permille"))
 		# Use fit, impacting front personnel rather than nominal mounted equipment.
 		heads = 0
-		for code: String in battle[other]:
+		for code: String in foes:
 			heads += ArmySystem.fit_count(repo, state, code)
 			mounted += BattleCharge.impacting(repo, state, battle, code, unit)
 		var threshold := int(repo.bal("battle_context_arm_threshold_permille"))
@@ -1203,7 +1215,10 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, rout: S
 		codes.sort()
 		var other := "def" if side == "att" else "att"
 		for code: String in codes:
-			var why := exit_why(repo, state, code, side, rout, odds if side == "att" else 1000 - odds)
+			# A unit still standing off was not in the round: its odds and rout are not its own.
+			var out_of_round := BattleGroups.standing_off(repo, state, b, code) != ""
+			var why := exit_why(repo, state, code, side, "none" if out_of_round else rout,
+				1000 if out_of_round else (odds if side == "att" else 1000 - odds))
 			if TownMilitia.town_of(state, code) != "" \
 					and (why != "" or unit_action(repo, state, b, code)["kind"] == "retreat"):
 				# a militia leaves no other way: it breaks up where it stands (player siege spec §5)

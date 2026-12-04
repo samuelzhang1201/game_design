@@ -82,7 +82,11 @@ ordinary line (`BattleGroups.standoff_back`) by half the positive difference bet
 ranged reach and line gap, cut so the best-placed pair of its front rows and the
 foes' rows stays within reach once moved: two lines whose rows stagger laterally
 (two front rows against three) are measured on the diagonal, not straight ahead.
-No reachable pair means no offset. The offset reserves the combined half-diagonal
+When no pair is in reach from its line (the stand-off lines stand `battle_standoff_gap_m`
+apart, surface to surface, equal to the reach, so any lateral stagger puts every pair out of
+reach) the offset is negative: the unit steps IN just far enough for its best-placed pair, so every
+pair ends at or beyond the reach edge and never in contact (owner 2026-12-03: 刚进射程就停, 永不主动近战;
+spec `2026-12-03-ranged-duel-at-range-design.md`). No pair ahead within reach across means no offset. The offset reserves the combined half-diagonal
 error of the two whole-metre roundings, so opposing diagonal lines stay within reach too. Movement
 still uses the ordinary daily budget and passability check. Received pursuit and
 actual close defence retain their existing deployment path.

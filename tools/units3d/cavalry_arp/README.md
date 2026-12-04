@@ -56,8 +56,11 @@ import, then the pivot / certificate steps below.
   right; one hand and a rising arc — each from and back to GARRISON's guard), PIVOT_LEFT / PIVOT_RIGHT ←
   the source turns (fixtures the pivot provider seeks, never plays). Keyed from frame 0; a loop whose
   last frame is not its first pose gets its first pose appended (MARCH: 13 frames, frame 14 = 1), else
-  the residual is spread over its last 6 frames. Not shipped: DEATH (no cavalry caller; the thrown
-  rider would widen the body envelope the footprints are measured from), KICK, HEAD_BUT, GRAZE,
+  the residual is spread over its last 6 frames. DEATH (owner 2026-12-02, played once by
+  `Map3DDuelDriver.fall`): the source's `c10_clips.py` DEATH on the horse action `Death_fall`
+  (`d1_death_fall.py`: the Death drawn in toward the origin) and `d2_death_arms.py` (the rider's arms
+  relaxed, the lance let go) - rider and horse go down together and the whole fall stays inside the
+  run's body envelope (cf01 tilt rule in the source: MARCH 2.197 m, DEATH 2.186). Not shipped: KICK, HEAD_BUT, GRAZE,
   RIDE_WALK / RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
 - **MARCH contacts** (`LOCK`, `_lock`): in the source run the left hind never comes nearer the ground
   than 44 mm, the right hind 11 mm, and the fronts skate (the horse pipeline left the run's fronts

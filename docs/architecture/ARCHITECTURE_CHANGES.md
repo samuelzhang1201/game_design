@@ -640,3 +640,31 @@ crown knows of a battle), and the engine uses it itself (`awaits_report`,
 `custody_observations`). It holds no art. Like the cards, it does write English for the
 player (`effect_text`, `"Cancel task"`). Moving the player-facing wording out of the
 engine is a larger, separate step.
+
+## Merge — `origin/main` (#459–#465) into the architecture branch
+
+**Date:** 2026-12-04. GUT not run.
+
+Main gained 25 commits since this branch started (`c30047b3`). They add the battle
+stand-off, the commander on the left, per-unit melee lanes and the mounted death clips.
+Their new code used the names this branch had removed, so it was adapted as it came in:
+
+| Main wrote | Merged as |
+| --- | --- |
+| `BattleSystem._can_fight` / `_stored` / `_at_m`, `ArmySystem.regiment` | `Units.can_fight` / `record` / `at_m` / `row` (step 10) |
+| `BattleSystem._attack_supply`, `_exit_why`, other promoted privates | their public names (step 10 table) |
+| `BattleMerge._fold_standoff` (new, called from a test) | `BattleMerge.fold_standoff` |
+| `Game.holds_clock`, `Game.pending_battle_decision()` (`snapshot_screen.gd`) | `Game.is_holding_clock`, `Game.pending_decision()` (step 5) |
+| edits to `body_battle_rounds.gd` and to the candidate functions of `battle_groups.gd` (`_body_deployment`, `deployment_intent_candidate`, `_body_close_front`, `melee_counts`) | dropped: those files and functions were deleted in step 2 |
+
+Behaviour taken from main as it is:
+- The face-off notice stops the clock again; its Continue runs the clock on at the
+  remembered speed (`Game.resolve_battle_decision`).
+- `battle_encounter_pauses` and `Game.__continue_encounter` are gone, and so are the
+  three tests that pinned the auto-continue.
+- The `ClockControls.toggle()` calls that tests made after a Continue are gone too,
+  because the clock already runs.
+
+Also fixed here: `tests/map3d/test_map3d_national_flags.gd` still tested the bearer
+classes deleted in step 4. Its two bearer tests (`test_one_bearer_for_whole_formation_and_physical_groups`,
+`test_all_installed_arm_models_support_the_standard_grip`) are removed.

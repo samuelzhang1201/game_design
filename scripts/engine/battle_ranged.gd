@@ -88,6 +88,8 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 	if side == "" or rows.is_empty() or not Units.can_fight(repo, state, code) \
 			or bool(Units.record(state, code).get("captured", false)):
 		return out
+	if BattleGroups.standing_off(repo, state, battle, code) != "":
+		return out   # out of the round: it neither shoots nor shoots back
 	var action := BattleSystem.unit_action(repo, state, battle, code)
 	var in_melee := touching(repo, battle, code, state)
 	if (action["kind"] == "retreat" and not (incoming_context and in_melee)) or (not in_melee and battle.get("reserves", {}).has(code) and action["task_id"] == ""):
@@ -134,7 +136,8 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 				continue # A remote attack cannot authorize this holding pair to hurt each other.
 			if not self_defence and not returning and (not inside or (designated != "" and designated != foe)):
 				continue
-			if not Units.can_fight(repo, state, foe) or bool(Units.record(state, foe).get("captured", false)):
+			if not Units.can_fight(repo, state, foe) or bool(Units.record(state, foe).get("captured", false)) \
+					or BattleGroups.standing_off(repo, state, opponents, foe) != "":
 				continue
 			var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, code, foe)
 			if not opposing_battle.is_empty():
@@ -191,7 +194,7 @@ static func incoming_permille(repo: DataRepository, state: GameState, battle: Di
 		return 1000
 	var total := 0
 	var active := 0
-	for code: String in battle["def" if side == "att" else "att"]:
+	for code: String in BattleSystem.participants(repo, state, battle, "def" if side == "att" else "att"):
 		var fit := ArmySystem.fit_count(repo, state, code)
 		var ranged := share(repo, state, code)
 		var actual := counts(repo, state, battle, code, target, {}, true, active_round)

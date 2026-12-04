@@ -359,7 +359,7 @@
    "string": "4.7.2-stable (official)",
    "timestamp": 0
   },
-  "sha256": "3e7e99013feb95452ad81af3d35e18a0bcdf2d4e3623d99489fa5601822d2dd4",
+  "sha256": "8a4ba2e8ad6bf89a09a7d2c1cf07b1f58d3f842b7f79076d4b8f816e9b90a972",
   "uniform": 512
  },
  "config": {
@@ -426,9 +426,9 @@
   "assets/3D/units/infantry/infantry_pivot_plan.json": "2904deb6fa5db318e21a9a7a60232d91972ef4db4fbc623f09d8f6b665f75cb5",
   "data/army/balance.csv": "bf53003122f9905360410abc2dd32796da8c8f2579f535561e946d9f818bc5fb",
   "data/army/unit_footprints.csv": "e23478a0e864546329a9e30912c703c0d22943e739e61cabdf3e14eb20102899",
-  "data/screens/map3d/army_art.csv": "54ff9e789915af97acea2017ec64cf7f3eb66c5fd3d43190fac09965b8d8ebfc",
-  "data/screens/map3d/balance.csv": "250e64f17190023f23b1ebcb64821db8df4bf941a18e9762d6d7049ecb985e81",
-  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "15c037821266843aad83689dbaada61275b55ac5336c302df5b0440db6293cc8",
+  "data/screens/map3d/army_art.csv": "b5f320c585ff9a24f3d941f215cd204b31f6451e7883fd5b8dba4b44e0b91779",
+  "data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
+  "docs/reviews/cluster-formations/evidence/cf01/measurements.json": "621cfa1fe376c9a4f778725c6f51b29897fa7295fa2326f401c06ff4a7f1f029",
   "scenes/models/units/heavy_infantry.tscn": "3efc8e2c93ee9c5b3ac833e09b61a174a3e2190637d9f5ad5219dba362d662a4",
   "scripts/map3d/guide/infantry_pivot.md": "70568813b6872608baa5752eb0e42144d2066c1f334c825a46591a4f222f172a",
   "scripts/map3d/map3d_heavy_infantry_locomotion.gd": "0ba8678c2b758a993bd0dfe3d983fd8a18f4e4c042bf936f2bc98c5219f1786f",
@@ -445,11 +445,11 @@
    "MARCH"
   ],
   "contact_um": 22699,
-  "digest": "db860bbebb9d99b251c8bc0099207ab22c3c7560110f244d72899626c387aaea",
+  "digest": "bd018071b6604eecb9db886821906a3cfbe1a6558cf602c32b1afccfddb34abe",
   "radius_m": 927,
   "turn_q": 400000
  },
- "payload_sha256": "db860bbebb9d99b251c8bc0099207ab22c3c7560110f244d72899626c387aaea",
+ "payload_sha256": "bd018071b6604eecb9db886821906a3cfbe1a6558cf602c32b1afccfddb34abe",
  "report": {
   "bounds_um": {
    "contact": 22699,

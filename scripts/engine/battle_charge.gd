@@ -42,6 +42,7 @@ static func target(repo: DataRepository, state: GameState, battle: Dictionary, c
 		if designated != "" and foe != designated:
 			continue
 		if not Units.can_fight(repo, state, foe) or bool(Units.record(state, foe).get("captured", false)) \
+				or BattleGroups.standing_off(repo, state, battle, foe) != "" \
 				or not "charge" in BattleRules.legal_actions(repo, state, int(battle["id"]), side, code, foe):
 			continue
 		var distance := Vector2(Units.at_m(repo, state, code) - Units.at_m(repo, state, foe)).length_squared()

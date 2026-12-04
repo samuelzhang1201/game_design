@@ -446,3 +446,23 @@ func test_staged_lines_with_staggered_rows_still_fire_after_deployment() -> void
 	# Moved back 71 m the diagonal surface gap is sqrt(2035^2 + 977^2) - 1859 = 398.4 <= 400; 149 m would be 470.
 	assert_true(BattleRanged.clear_shot(f.repo, Vector2i(929, 1977), Vector2i(2964, 1000), Vector2i(1000, 0), [], 932, 927))
 	assert_false(BattleRanged.clear_shot(f.repo, Vector2i(851, 1977), Vector2i(2964, 1000), Vector2i(1000, 0), [], 932, 927))
+
+func test_standoff_steps_in_when_the_staggered_lines_are_out_of_reach() -> void:
+	var f := _fixture(300, 50)
+	f.repo.unit_footprints = SuiteData.repo().unit_footprints.duplicate(true)
+	f.battle.group_facing[f.a] = 0
+	# The staged stand-off (owner 2026-12-03: 双方都是远程士兵…应该是隔了一段距离): surfaces
+	# battle_standoff_gap_m 400 apart, 2 front rows against 3 staggered 977 m across.
+	f.battle.groups[f.a] = [{"slot": 0, "role": "front", "count": 25, "x_m": 1000, "y_m": 1977},
+		{"slot": 1, "role": "front", "count": 25, "x_m": 1000, "y_m": 23}]
+	f.battle.groups[f.enemy] = [{"slot": 0, "role": "front", "count": 25, "x_m": 3259, "y_m": 1000},
+		{"slot": 1, "role": "front", "count": 25, "x_m": 3259, "y_m": 2954}]
+	# Nearest pair: sqrt(2259^2 + 977^2) - 1859 = 602 m beyond the bodies, out of reach 400.
+	assert_false(BattleRanged.clear_shot(f.repo, Vector2i(1000, 1977), Vector2i(3259, 1000), Vector2i(1000, 0), [], 932, 927))
+	# reach 400 + 932 + 927 = 2259; sqrt(2259^2 - 977^2) = 2036.800, minus forward 2259 and sqrt2 = -223.614: a step IN.
+	var back := BattleGroups.standoff_back(f.repo, f.state, f.battle, f.a, Vector2i(1000, 1000), Vector2i(1000, 1000))
+	assert_almost_eq(back, -223.614, 0.001)
+	# Stepped in 224 m: the diagonal surface gap is sqrt(2035^2 + 977^2) - 1859 = 398.4 <= 400, so it fires;
+	# the straight-ahead surfaces stand 2035 - 1859 = 176 m apart, beyond contact 100.
+	assert_true(BattleRanged.clear_shot(f.repo, Vector2i(1224, 1977), Vector2i(3259, 1000), Vector2i(1000, 0), [], 932, 927))
+	assert_gt(2035 - 1859, int(f.repo.bal("battle_group_contact_m")))

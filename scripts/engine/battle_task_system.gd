@@ -23,6 +23,9 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 		result["kind"] = "retreat"
 		result["reason"] = "Actual withdrawal or rout takes precedence over a unit task"
 		return result
+	var standing := BattleGroups.standing_off(repo, state, battle, unit)
+	if standing != "":
+		return {"kind": "hold", "task_id": "", "standoff": true, "reason": standing}
 	var record := current(state, unit)
 	if record.is_empty():
 		return result

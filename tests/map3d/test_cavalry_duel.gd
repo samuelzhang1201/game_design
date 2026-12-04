@@ -67,7 +67,9 @@ func test_the_installed_rider_strikes_with_his_three_blows() -> void:
 	var anim := Map3DUnits.find_anim(root)
 	var kinds := Map3DClipChain.of_column(art, "duel")
 	assert_eq(kinds.get("STRIKE"), RIDER_STRIKES, "the cavalry's three blows")
-	assert_false(kinds.has("HIT") or kinds.has("BLOCK") or kinds.has("DEATH"), "the knight has no reply or fall clip")
+	assert_false(kinds.has("HIT") or kinds.has("BLOCK"), "the knight has no reply clip")
+	assert_eq(kinds.get("DEATH"), ["DEATH"], "his fall (owner 2026-12-02)")
+	assert_true(anim.has_animation("DEATH"), "installed")
 	assert_true(Map3DDuel.strikes(art))
 	assert_true(Map3DDuel.duels(art, anim), "every STRIKE clip installed with its contact share")
 	for clip: String in RIDER_STRIKES:

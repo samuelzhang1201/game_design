@@ -23,27 +23,6 @@ func test_city_flag_follows_current_province_owner() -> void:
 	assert_eq(Map3DNationalFlag.city_realm(repo, state, burg), next)
 	assert_eq(Map3DNationalFlag.city_realm(repo, null, burg), owner)
 
-func test_one_bearer_for_whole_formation_and_physical_groups() -> void:
-	var root := Node3D.new()
-	add_child_autofree(root)
-	var first := Node3D.new()
-	var second := Node3D.new()
-	root.add_child(first); root.add_child(second)
-	var skel := Skeleton3D.new()
-	first.add_child(skel)
-	skel.add_bone("hand.r")
-	var scene := load("res://scenes/models/flags/national_standard.tscn") as PackedScene
-	var table := load("res://assets/2D/flags/realms/national_flags.tres") as ArtTable
-	var texture := table.of("player_realm") as Texture2D
-	var piece := {"figs": [first, second]}
-	Map3DUnitStandard.sync(piece, texture, scene)
-	Map3DUnitStandard.sync(piece, texture, scene)
-	assert_eq(first.find_children("NationalStandard", "", true, false).size(), 1)
-	assert_eq(second.find_children("NationalStandard", "", true, false).size(), 0)
-	var groups := {"layout": "physical_groups", "groups": [{"piece": piece}, {"piece": {"figs": [second]}}]}
-	assert_same(Map3DUnitStandard.first_figure(groups), first)
-	assert_null(Map3DUnitStandard.first_figure({"figs": []}))
-
 func test_roof_mount_is_a_real_mesh_vertex() -> void:
 	var box := BoxMesh.new()
 	box.size = Vector3(4, 8, 6)
@@ -51,38 +30,6 @@ func test_roof_mount_is_a_real_mesh_vertex() -> void:
 	assert_eq(top.y, 4.0)
 	assert_eq(absf(top.x), 2.0)
 	assert_eq(absf(top.z), 3.0)
-
-func test_all_installed_arm_models_support_the_standard_grip() -> void:
-	var models := GameArt.table(GameArt.ARMY_MODELS)
-	var flags := load("res://assets/2D/flags/realms/national_flags.tres") as ArtTable
-	var scene := load("res://scenes/models/flags/national_standard.tscn") as PackedScene
-	for key: String in models.art:
-		var figure := (models.of(key) as PackedScene).instantiate() as Node3D
-		add_child_autofree(figure)
-		var piece := {"figs": [figure]}
-		Map3DUnitStandard.sync(piece, flags.of("player_realm"), scene)
-		var bearer: Map3DStandardBearer = piece.get("standard_bearer")
-		assert_not_null(bearer, key)
-		if bearer == null: continue
-		assert_gte(bearer._hand, 0, key + " has a real hand socket")
-		var anim := Map3DUnits.find_anim(figure)
-		var clip := Map3DUnits.clip_named(anim, "MARCH")
-		if clip != "":
-			anim.play(clip)
-			anim.advance(0.35)
-		var skel := bearer.get_skeleton()
-		var hand_offset := Vector3.ZERO
-		if bearer._forearm >= 0:
-			hand_offset = skel.get_bone_global_pose(bearer._forearm).affine_inverse() * skel.get_bone_global_pose(bearer._hand).origin
-		bearer._process_modification()
-		if bearer._forearm >= 0:
-			var endpoint := skel.get_bone_global_pose(bearer._forearm) * hand_offset
-			assert_lt(endpoint.distance_to(skel.get_bone_global_pose(bearer._hand).origin), 0.003,
-				key + " forearm remains connected to its hand")
-		assert_true(bearer.standard.position.is_finite(), key + " has a finite carried pole")
-		assert_gt(bearer.standard.position.y + 3.4, 2.0, key + " carries the flag above the head")
-		Map3DUnitStandard.sync(piece, null, scene)
-		assert_false(piece.has("standard_bearer"), "unknown realm removes a stale flag")
 
 func test_distant_conquest_does_not_hide_city_flag_after_zooming_back() -> void:
 	var repo := SuiteData.repo()

@@ -61,6 +61,22 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 			"text": "%s — %s. %s" % [repo.event_titles.get(String(record.get("event_id", "")), "Battlefield report"), record["selected"], receipt.get("reason", "")]})
 	return out
 
+## A unit's place in its battle's sequence, for the view and any text: "forming" (walking to its
+## line), "standoff" (formed, out of the rounds: its stand-off days, or clear but no round has
+## taken it yet) or "fight" (a round fought with it in). A fought battle whose journal holds no
+## round (an older save) counts every clear unit as fighting. Spec 2026-12-03 battle stand-off §2.
+static func unit_phase(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> String:
+	if BattleGroups.standing_off(repo, state, battle, code) != "":
+		return "standoff" if battle.get("formed_day", {}).has(code) else "forming"
+	if int(battle.get("rounds", 0)) <= 0:
+		return "standoff"
+	var journaled := false
+	for event: Dictionary in battle.get("report_events", []):
+		if event.get("kind", "") != "round": continue
+		journaled = true
+		if code in event.get("att", []) or code in event.get("def", []): return "fight"
+	return "standoff" if journaled else "fight"
+
 ## Frozen battle totals and subsequent received transactions have separate histories.
 static func detailed_reports(state: GameState, realm: String) -> Array:
 	var reports := {}

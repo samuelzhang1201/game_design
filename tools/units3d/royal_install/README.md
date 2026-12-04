@@ -105,3 +105,24 @@ kept. `royal.glb.import` imports at `animation/fps` 120: at 30 Godot re-bakes MA
 before each key (it needs keys at least 5.12 ms apart). `royal_locomotion_source.tres` pins the new
 digests; its observations stay those of the delivered clip. Evidence:
 `docs/reviews/cluster-formations/evidence/locomotion/royal/march-reauthor/`.
+
+## DEATH (owner 2026-12-02: Blender 里做 DEATH; installed for now, the model is to be replaced)
+
+```bash
+Blender -b <blender_output>/units/royal/death_2026-12-02/royal_death.blend --python tools/units3d/royal_install/death_export.py -- DEATH.glb
+python3 tools/units3d/royal_install/death_transplant.py assets/3D/units/royal/royal.glb DEATH.glb
+Godot --headless --path . --import
+```
+
+`royal_death.blend` (git-ignored) is a copy of `knight_rig_anim_20k.blend` with the action DEATH made in the owner's
+Blender by that folder's `r1_death.py`: the horse is the ARP armoured horse's Death (the cavalry's horse, sampled by
+`r0_sample_horse.py`) retargeted bone for bone by world rotation from rest (the two horses' proportions agree within a few
+cm; the tail is left hanging on the pelvis, the ARP clip flings it up stiff), drawn in toward the origin while it falls and
+set on the ground; the king goes down with it from GARRISON's first pose and slumps over it, hips and legs kept on the
+saddle, the upper body falling to the ground, the sword in his hand rolled flat. He does not roll off as the cavalry's
+rider does: the delivery is one fused mesh whose saddle and saddle cloth are skinned with his hips and thighs, and a rider
+leaving the saddle tore it (`r1_death_rolloff_rejected.py`); his sword's grip is skinned to the hand and the blade
+together, so it is not let go either. The whole fall stays inside the royal's body envelope (cf01 tilt rule, sword
+excluded: MARCH 1.826 m, DEATH 1.761). `death_transplant.py` appends the clip alone (no original byte or table entry
+changes; every matched node's rest must equal the shipped one), so `royal_locomotion_source.tres`' source hashes and
+the royal certificate are re-issued after it (owner ruling 2026-12-02, for this clip only).
