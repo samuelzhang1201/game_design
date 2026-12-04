@@ -124,3 +124,5 @@ sight, pursuit-region, withdrawal and party rules apply per pair, with both
 fields' terms. Firing and melee are disjoint unions of row identities. The
 candidate merge uses positive firing in place of the old dependency; ordinary
 `counts` and `clear_shot` callers are unchanged.
+
+**Reach is asked unit by unit first.** `BattleRanged.touching` and `BattleSystem._separated` pair a unit's rows with an enemy unit's only when `BattleGroupGeometry.apart` cannot tell the two units' rows apart (their bounds, grown by the piece radii, more than the reach apart on an axis means no row pair is in reach); a new all-rows reach loop takes the same first test.

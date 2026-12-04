@@ -85,6 +85,17 @@ static func envelope(rows: Array, radius: int) -> Dictionary:
 	return out
 
 
+## True when two units' rows, each grown by its piece radius, stand more than `reach` apart on
+## an axis: no row of one is then in reach of any row of the other (`pair`'s inclusive reach).
+## False for empty or invalid rows, which are never told apart.
+static func apart(rows_a: Array, radius_a: int, rows_b: Array, radius_b: int, reach: int) -> bool:
+	var p := envelope(rows_a, radius_a)
+	if not p.ok: return false
+	var q := envelope(rows_b, radius_b)
+	return q.ok and (int(p.min_x_m) - int(q.max_x_m) > reach or int(q.min_x_m) - int(p.max_x_m) > reach
+		or int(p.min_y_m) - int(q.max_y_m) > reach or int(q.min_y_m) - int(p.max_y_m) > reach)
+
+
 ## Validate a straight rigid translation against a distance budget and stationary
 ## heterogeneous discs. No terrain, routing, anchor, rows or saved paths are changed.
 static func rigid_step(rows: Array, radius: int, delta: Array, max_step: int,
