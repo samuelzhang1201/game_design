@@ -570,6 +570,12 @@ static func _detect(repo: DataRepository, state: GameState, events: Array) -> vo
 	var invest: Dictionary = {}   # p -> the town it besieges while the flag is down
 	var storm: Dictionary = {}    # p -> the town it storms today
 	var guards: Dictionary = {}   # town -> its defenders (SiegeSystem.defenders_of)
+	# A refused contact (no room for a line, a full side) is not drawn up again while nothing
+	# it read has changed: the scan runs every tactical substep, and re-laying a crowd's
+	# candidate battles ten times a day was most of a day of many battles.
+	var refused: Dictionary = {}   # "p|f" -> what this scan's refusals read (_contact_sig)
+	var fields: Variant = null     # what every attempt reads of the battles (_fields_sig); null: not read yet
+	var read: Dictionary = {}      # code -> what an attempt reads of that unit (_unit_sig)
 	if crown_sieges:
 		for pc: Variant in mine:
 			invest[pc] = SiegeSystem.investing(repo, state, String(pc))
@@ -609,32 +615,51 @@ static func _detect(repo: DataRepository, state: GameState, events: Array) -> vo
 					continue
 			var bf := battle_of(state, f)
 			var bp := battle_of(state, p)
+			if not bf.is_empty() and not bp.is_empty():
+				continue    # both already fight: nothing moved, the reads stand
+			if fields == null:
+				fields = _fields_sig(repo, state)
+			var key := p + "|" + f
+			for code: String in [p, f]:
+				if not read.has(code):
+					read[code] = _unit_sig(repo, state, code)
+			var sig := hash([fields, town, stormed, read[p], read[f]])
+			if state.contact_refused.get(key) == sig:
+				refused[key] = sig
+				continue    # refused before, and nothing it read has changed since
 			var at_town := _battle_at(state, town) if town != "" else {}
+			var acted := false
 			if not at_town.is_empty() and bf.is_empty() and bp.is_empty():
 				# one battle a town: a town contact joins the assault already
 				# fought there (each side's cap holding); one left out waits
-				_join_event(repo, state, at_town, f, events)
-				_join_event(repo, state, at_town, p, events)
+				acted = _join_event(repo, state, at_town, f, events)
+				acted = _join_event(repo, state, at_town, p, events) or acted
 			elif bf.is_empty() and bp.is_empty():
-				_start(repo, state, p, f, town, events, stormed != "")
+				acted = _start(repo, state, p, f, town, events, stormed != "")
 			elif bf.is_empty():
-				_join_event(repo, state, bp, f, events)
-			elif bp.is_empty():
-				_join_event(repo, state, bf, p, events)
+				acted = _join_event(repo, state, bp, f, events)
 			else:
-				continue    # both already fight: nothing moved, the reads stand
+				acted = _join_event(repo, state, bf, p, events)
+			if not acted:
+				refused[key] = sig
+				continue    # a refusal moves nothing: the reads stand
+			fields = null
+			read.clear()
 			now.clear()
 			touch.clear()
 			at.clear()
 			guards.clear()
-	_reinforce(repo, state, mine + theirs, reach, events)
+	_reinforce(repo, state, mine + theirs, reach, events, refused)
+	state.contact_refused = refused
 
 
 ## A free unit within `reach` of a row of a live field battle that already holds its
 ## allegiance joins that side. Its own clearance halts a column before the deployed
 ## rows, beyond anchor reach of every foe, so the foe-pair scan alone never admits it.
-## A withdrawing unit, a homeward host and a seated garrison stay out.
-static func _reinforce(repo: DataRepository, state: GameState, codes: Array, reach: int, events: Array) -> void:
+## A withdrawing unit, a homeward host and a seated garrison stay out. A join refused is kept
+## in `refused` ("unit>battle id") and not drawn up again while nothing it read has changed.
+static func _reinforce(repo: DataRepository, state: GameState, codes: Array, reach: int, events: Array,
+		refused: Dictionary = {}) -> void:
 	var boxes := {}   # battle index -> its rows' bounds grown by reach (inclusive): the cheap first test
 	for i: int in state.battles.size():
 		var b: Dictionary = state.battles[i]
@@ -648,6 +673,7 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 	if boxes.is_empty(): return
 	var sorted := codes.duplicate()
 	sorted.sort()
+	var fields: Variant = null   # _fields_sig, read again after a join
 	for code: String in sorted:
 		var at := _at_m(repo, state, code)
 		var near_ids: Array = boxes.keys().filter(func(i: int) -> bool: return (boxes[i] as Rect2i).has_point(at))
@@ -663,14 +689,48 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 			if (b.groups as Dictionary).values().any(func(rows: Array) -> bool:
 					return rows.any(func(row: Dictionary) -> bool:
 						return _within(at, Vector2i(int(row.x_m), int(row.y_m)), reach))):
-				_join_event(repo, state, b, code, events)
+				if fields == null:
+					fields = _fields_sig(repo, state)
+				var key := "%s>%d" % [code, int(b["id"])]
+				var sig := hash([fields, _unit_sig(repo, state, code)])
+				if state.contact_refused.get(key) == sig:
+					refused[key] = sig
+				elif _join_event(repo, state, b, code, events):
+					fields = null
+				else:
+					refused[key] = sig
 				break
 
 
-static func _join_event(repo: DataRepository, state: GameState, b: Dictionary, code: String, events: Array) -> void:
+## What a start or a join reads of the battles, as one number: every battle whole, every unit
+## in one (`_unit_sig`), the day and whether it is being resolved, the balance and the ground.
+## ponytail: a 32-bit hash; a collision would hold one refused contact back until its next change.
+static func _fields_sig(repo: DataRepository, state: GameState) -> int:
+	var units: Array = []
+	for b: Dictionary in state.battles:
+		for side: String in SIDES:
+			for code: Variant in b[side]:
+				units.append(_unit_sig(repo, state, String(code)))
+	return hash([state.battles, units, state.absolute_day(), state.day_resolution.is_empty(), repo.balance,
+		MarchPath.of_pack(repo)])
+
+
+## What a start or a join reads of one unit: its saved entry (less the standoffs it was
+## told of, which a refusal itself writes), its roster row, fit people, tasks and seat.
+static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> int:
+	var entry := _stored(state, code).duplicate()
+	entry.erase("contact_declined")
+	return hash([code, entry, ArmySystem.regiment(repo, code, state), ArmySystem.fit_count(repo, state, code),
+		state.unit_tasks.get(code, {}), ArmyGround.seated_in(repo, state, code)])
+
+
+## Whether `code` joined `b`.
+static func _join_event(repo: DataRepository, state: GameState, b: Dictionary, code: String, events: Array) -> bool:
 	var side := _side_for(state, b, code)
-	if side != "" and join(repo, state, int(b["id"]), code, side):
-		events.append({"kind": "join", "battle_id": int(b["id"]), "code": code, "side": side})
+	if side == "" or not join(repo, state, int(b["id"]), code, side):
+		return false
+	events.append({"kind": "join", "battle_id": int(b["id"]), "code": code, "side": side})
+	return true
 
 
 static func _contact_doctrine(repo: DataRepository, state: GameState, b: Dictionary) -> void:
@@ -728,8 +788,9 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 ## assaults — unless the crown storms it (`crown_storms`, its siege record's
 ## assault); in the open the side that marched into a standing enemy attacks,
 ## else the foe. Fought where the defender stands (the town's point at a town).
+## Whether it began (false: declined).
 static func _start(repo: DataRepository, state: GameState, p: String, f: String, town: String,
-		events: Array, crown_storms := false) -> void:
+		events: Array, crown_storms := false) -> bool:
 	var b := contact_skeleton_candidate(repo, state, p, f, town, crown_storms)
 	var att: Array = b.att
 	var def: Array = b.def
@@ -737,7 +798,7 @@ static func _start(repo: DataRepository, state: GameState, p: String, f: String,
 	var why := {}
 	if not BattleGroups.refresh(repo, state, b, why):
 		_decline(state, p, f, b, String(why.reason), events)
-		return
+		return false
 	state.foe_next_id += 1
 	state.battles.append(b)
 	for entry_side: String in SIDES:
@@ -752,6 +813,7 @@ static func _start(repo: DataRepository, state: GameState, p: String, f: String,
 		_halt(state, f, _at_m(repo, state, p) if turn else Vector2i(-1, -1))
 	events.append({"kind": "start", "battle_id": int(b["id"]), "att": att.duplicate(), "def": def.duplicate(),
 		"town": town, "place_x_m": place.x, "place_y_m": place.y})
+	return true
 
 
 ## A contact no lawful deployment admits starts no battle and halts no one;
