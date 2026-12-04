@@ -1276,11 +1276,17 @@ static func may_withdraw(state: GameState, code: String) -> bool:
 static func _separated(repo: DataRepository, state: GameState, code: String, enemies: Array) -> bool:
 	var reach := int(repo.bal("battle_contact_km") * 1000)
 	var battle := battle_of(state, code)
+	var rows: Array = battle.get("groups", {}).get(code, [])
+	var own := BattleGroups.piece(repo, state, code)
 	for enemy: String in enemies:
 		if _within(_at_m(repo, state, code), _at_m(repo, state, enemy), reach):
 			return false
-		for row: Dictionary in battle.get("groups", {}).get(code, []):
-			for other: Dictionary in battle.get("groups", {}).get(enemy, []):
+		var others: Array = battle.get("groups", {}).get(enemy, [])
+		var theirs := BattleGroups.piece(repo, state, enemy)
+		if own.ok and theirs.ok and BattleGroupGeometry.apart(rows, int(own.radius_m), others, int(theirs.radius_m), reach):
+			continue    # every row of the two stands beyond the reach
+		for row: Dictionary in rows:
+			for other: Dictionary in others:
 				if BattleGroups.in_reach(repo, state, code, row, enemy, other, reach): return false
 	return true
 
