@@ -146,8 +146,10 @@ static func grid_udeg(degs: int, step: int) -> int:
 ## The turn over, it marches off from the MARCH phase the pivot ends on, or takes its guard again.
 ## A duellist is its driver's.
 static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictionary) -> void:
-	var anim: AnimationPlayer = (child["anims"] as Array)[0]
 	var turn: Array = (child.get("at", {}) as Dictionary).get("turn", [])
+	if turn.is_empty() and not child.has("pivot"):
+		return  # walking or standing: nothing to step, nothing to hand back
+	var anim: AnimationPlayer = (child["anims"] as Array)[0]
 	var degs := 0 if turn.is_empty() else roundi(rad_to_deg(angle_difference(turn[0], turn[1])))
 	var rule := Map3DCandidateGait.policy(repo, String(piece.get("model", "")))
 	# its piece told to walk first (the layer's MARCH, played on every figure, would start a posed one)

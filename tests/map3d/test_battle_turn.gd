@@ -131,6 +131,7 @@ func test_a_turn_is_posed_on_the_coarse_grid() -> void:
 func test_a_small_turn_and_an_arm_with_no_pivot_turn_plainly() -> void:
 	var f := _figure("infantry")
 	var anim: AnimationPlayer = f[2]
+	Map3DUnitTurn.step_figure(_repo, {}, {"anims": [anim], "at": {"xz": Vector2.ZERO, "yaw": 0.0}})  # no turn: its piece is never read
 	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, deg_to_rad(_repo.bal("map3d_unit_pivot_min_deg") - 5.0), 0.5)
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_true(Map3DUnitTurn._solved.is_empty(), "a small turn solves nothing")
@@ -243,7 +244,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 
 
 ## The pivot starts from MARCH's hold, not the guard: the figure eases out of the pose it stood in
-## over `map3d_battle_pivot_blend_s` (0.15), so its first posed frame is still that pose.
+## over `map3d_battle_pivot_blend_s` (0.3), so its first posed frame is still that pose.
 func test_a_figure_eases_out_of_its_guard_into_the_turn() -> void:
 	var f := _figure("infantry")
 	var anim: AnimationPlayer = f[2]
@@ -253,11 +254,11 @@ func test_a_figure_eases_out_of_its_guard_into_the_turn() -> void:
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_eq(anim.current_animation, "", "posed")
 	assert_lt(_apart(_locals(anim), standing), 0.001, "the first frame of the turn is the pose it stood in")
-	f[0]["clock"] = 2.075
+	f[0]["clock"] = 2.15
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	var half := _locals(anim)
 	assert_gt(_apart(half, standing), 0.05, "half way through the blend it has left it")
-	f[0]["clock"] = 2.15
+	f[0]["clock"] = 2.31
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
-	assert_gt(_apart(_locals(anim), half), 0.05, "and at its end it is the pivot's own pose")
+	assert_gt(_apart(_locals(anim), half), 0.05, "and past its end it is the pivot's own pose")
 	assert_false(f[1].has("ease"))
