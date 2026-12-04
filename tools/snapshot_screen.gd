@@ -47,6 +47,7 @@ var _battle_case := ""
 var _battle_arm := ""
 var _battle_raise := ""
 var _battle_foe := ""
+var _battle_skip := 0  ## --battle-skip N: the field battle stands on the N-th next usable ground (BattleStage.stage)
 var _battle_frame := false
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
@@ -402,6 +403,8 @@ func _ready() -> void:
 			_battle_raise = args[i + 1]
 		elif args[i] == "--battle-foe":
 			_battle_foe = args[i + 1]
+		elif args[i] == "--battle-skip":
+			_battle_skip = int(args[i + 1])
 		elif args[i] == "--battle-reinforce":
 			_battle_reinforce = int(args[i + 1])
 		elif args[i] == "--screen":
@@ -1366,10 +1369,47 @@ func _print_phases() -> void:
 			if _root != null and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 		if units == null:
 			continue
+		_print_lines(battle, units)
 		for lane: Dictionary in units._duels.scrum_lanes(int(battle["id"])):  # each pairing's zone, world metres
 			var z: Dictionary = lane["zone"]
 			print("  lane %s|%s%s centre=%s pack=%s len=%.1f depth=%.1f men=%d" % [lane["a"], lane["b"], " (turned)" if lane["loose"] else "",
 				(z["centre"] as Vector2).round(), units.ctx.to_pack(z["centre"]), 2.0 * float(z["half_len"]), 2.0 * float(z["half_depth"]), (lane["keys"] as Array).size()])
+
+
+## Each drawn unit's stands along the battle's axis (world metres from the battle's place, toward
+## the attackers) and the clear ground between the two sides' nearest ranks, in metres and in the
+## tallest figure's heights: the stand-off's room as the player sees it.
+func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
+	if not battle.has("deployment_axis_deg") or not battle.has("place_x_m"):
+		return
+	var place := units.ctx.to_world(ArmySystem.metres_to_pack(Game.data, Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))))
+	var axis := WarFront.facing_vector(int(battle["deployment_axis_deg"]))
+	var near := {"att": INF, "def": -INF}
+	var h := 0.0
+	for side: String in ["att", "def"]:
+		for code: String in battle[side]:
+			var piece: Dictionary = units._pieces.get(code, {})
+			var lo := INF
+			var hi := -INF
+			var across := Vector2(INF, -INF)
+			for group: Dictionary in piece.get("groups", []):
+				var at := (Map3DBattleGroups.stand_xz(units.ctx, piece, group) - place).dot(axis)
+				var side_at := (Map3DBattleGroups.stand_xz(units.ctx, piece, group) - place).dot(axis.orthogonal())
+				across = Vector2(minf(across.x, side_at), maxf(across.y, side_at))
+				lo = minf(lo, at)
+				hi = maxf(hi, at)
+				var child: Dictionary = group["piece"]
+				h = maxf(h, float(child.get("height_m", 0.0)) * (child["node"] as Node3D).global_basis.get_scale().y)
+			if lo == INF:
+				continue
+			var wide := across.y - across.x
+			if side == "att":
+				near["att"] = minf(near["att"], lo)
+			else:
+				near["def"] = maxf(near["def"], hi)
+			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide" % [code, side, lo, hi, wide])
+	if near["att"] != INF and near["def"] != -INF and h > 0.0:
+		print("  between the lines: %.1f m = %.2f figure heights (h %.1f m)" % [near["att"] - near["def"], (near["att"] - near["def"]) / h, h])
 
 
 func _start_clock() -> void:
@@ -2096,7 +2136,7 @@ func _stage_battle_encounter() -> void:
 	if _battle_raise != "" and BattleStage.raise(_battle_raise, _battle_arm) == "":
 		return
 	var militia := _battle_case in ["militia", "militia_fight"]  # the siege that raises a town militia, framed on it
-	var own := BattleStage.stage_militia(_battle_case == "militia_fight") if militia else BattleStage.stage(_battle_arm, _battle_foe)
+	var own := BattleStage.stage_militia(_battle_case == "militia_fight") if militia else BattleStage.stage(_battle_arm, _battle_foe, _battle_skip)
 	_battle_own = own
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on

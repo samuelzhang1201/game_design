@@ -19,6 +19,13 @@ func targets(id: int) -> Dictionary: return _pts.get(id, {})
 func lanes_of(id: int) -> Array: return _lanes.get(id, [])
 
 
+## Where `code`'s stands on its saved stand-off line lie from its stands now, world XZ
+## (BattleGroups.line_offset_m): the battlefield is the ground between the LINES.
+static func line_back(ctx: Map3DContext, battle: Dictionary, code: String) -> Vector2:
+	var off := BattleGroups.line_offset_m(ctx.repo, ctx.state(), battle, code)
+	return ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, off)) - ctx.to_world(Vector2.ZERO) if off != Vector2i.ZERO else Vector2.ZERO
+
+
 ## Each striking unit's zones this frame, code -> [Map3DScrum.zone] over every battle (its lane:
 ## the commander stands by it); an archer unit drawn into a striker's zone owns none.
 func unit_zones() -> Dictionary:
@@ -75,8 +82,9 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 		for f: Dictionary in battle[side]:
 			var code := String(f["code"])
 			if not units.has(code):
-				units[code] = {"side": side, "pts": [], "keys": []}
+				units[code] = {"side": side, "pts": [], "keys": [], "line": []}
 			(units[code]["pts"] as Array).append(f["xz"])
+			(units[code]["line"] as Array).append((f["xz"] as Vector2) + (f["piece"] as Dictionary).get("line_back", Vector2.ZERO))
 			(units[code]["keys"] as Array).append(f["key"])
 			strikes[code] = strikes.get(code, false) or Map3DDuel.strikes(f["art"])
 			means[side] += (f["xz"] as Vector2) / float((battle[side] as Array).size())
@@ -86,7 +94,7 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 	if along == Vector2.ZERO:
 		along = Vector2.RIGHT
 	var lanes := Map3DScrum.lanes(units, along, float(tune.get("lane_margin_h", 0.0)) * h, float(tune["depth_h"]) * h,
-		float(tune["space_h"]) * h, strikes)
+		float(tune["space_h"]) * h, strikes, float(tune.get("line_clear_h", 0.0)) * h)
 	var old: Dictionary = _pts.get(id, {})
 	var was_zone: Dictionary = _zone_of.get(id, {})
 	var pts: Dictionary = {}
@@ -191,6 +199,10 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	var offset: Vector2 = me - (f["xz"] as Vector2)
 	var was: Vector2 = child.get("duel_offset", Vector2.INF)
 	var step_max := float(tune["step_max_h"]) * float(f["h"])
+	if was == Vector2.INF:
+		child["pace"] = float(tune.get("charge_pace", 1.0))  # into the fight at the charge (owner 2026-12-05: 快速行进到战场)
+	else:
+		child.erase("pace")
 	if was != Vector2.INF and (was.distance_to(offset) <= float(tune["settle_h"]) * float(f["h"])
 			or child.get("walking", false) and was.distance_to(offset) <= step_max):
 		return false  # walking, a short push waits for its arrival: a restarted walk re-begins its turn (a glide)
