@@ -174,11 +174,11 @@ func test_provinces_that_touch_take_different_shades() -> void:
 	var shades := MapManors.province_shades(r, 5)
 	assert_ne(int(shades["p"]), int(shades["q"]), "touching, they differ")
 	var base := Color(0.5, 0.5, 0.5, 0.8)
-	assert_eq(MapManors.shade(base, 0, 0.1), base)
-	assert_almost_eq(MapManors.shade(base, 1, 0.1).r, 0.55, 0.001, "1: a step lighter")
-	assert_almost_eq(MapManors.shade(base, 2, 0.1).r, 0.45, 0.001, "2: a step darker")
-	assert_almost_eq(MapManors.shade(base, 3, 0.1).r, 0.6, 0.001, "3: two steps lighter")
-	assert_almost_eq(MapManors.shade(base, 2, 0.1).a, 0.8, 0.001, "alpha kept")
+	assert_eq(ManorPalette.shade(base, 0, 0.1), base)
+	assert_almost_eq(ManorPalette.shade(base, 1, 0.1).r, 0.55, 0.001, "1: a step lighter")
+	assert_almost_eq(ManorPalette.shade(base, 2, 0.1).r, 0.45, 0.001, "2: a step darker")
+	assert_almost_eq(ManorPalette.shade(base, 3, 0.1).r, 0.6, 0.001, "3: two steps lighter")
+	assert_almost_eq(ManorPalette.shade(base, 2, 0.1).a, 0.8, 0.001, "alpha kept")
 
 ## Character creation renames the royal house; the pack still binds the
 ## demesne to the old name, so those manors are the crown's under the new.

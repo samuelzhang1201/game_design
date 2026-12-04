@@ -39,6 +39,7 @@ army code borrowed its helpers. The whole layer is removed.
 | 8 | Each overlay carries its own switch rule | written to the working tree; GUT not run |
 | 9 | Settings to `GameSettings`; one door for the map tools | written to the working tree; GUT not run |
 | 10 | No cross-class private calls; unit lookups in `Units`; guard test | written to the working tree; GUT not run |
+| 11 | Art, colours, arms and terrain paint out of the engine into `scripts/common/`; engine cards carry keys, `CardArt` finds the art | written to the working tree; GUT not run |
 
 ---
 
@@ -563,3 +564,79 @@ comments) may not write `SomeClass._x` / `SomeClass.__x` outside SomeClass's own
 
 Calls on an INSTANCE are not checked: tests still call `root._switch_to(...)`,
 `rider._clip_s(...)` and similar on Node objects. Those go when each class is moved to `__`.
+
+## Step 11 — the engine makes no art and no colour
+
+**Date:** 2026-12-04. **Behaviour change:** none intended. GUT not run.
+
+The engine held the game's look: the art tables, the political and manor colours,
+the coats of arms and the painted terrain mesh, and three engine files put `res://`
+art paths into the cards they returned. All of it is presentation. It now lives in a
+new folder, `scripts/common/`, between the engine and the views. The engine never
+names a class there, and `test_engine_isolation.gd` now enforces that.
+
+### Moved from `scripts/engine/` to `scripts/common/`
+
+| Class | File | Notes |
+| --- | --- | --- |
+| `GameArt` | `game_art.gd` | unchanged |
+| `ArtTable` | `art_table.gd` | unchanged; the `.tres` tables find it by uid |
+| `MapPalette` | `map_palette.gd` | its cache now follows `DataRepository.derived_generation` |
+| `ManorPalette` | `manor_palette.gd` | same; also gains `shade` (was `MapManors.shade`) |
+| `HouseArms` | `house_arms.gd` | same; turns `arms_bindings` values into paths itself |
+
+The `.gd.uid` file of each moves with it, so scenes and `.tres` files that
+reference these scripts keep their uid.
+
+### `MapTerrain` split in two
+
+| Stays in `MapTerrain` (engine, geometry) | Moved to `TerrainPaint` (`scripts/common/terrain_paint.gd`, new) |
+| --- | --- |
+| `SEA_LEVEL`, `is_water`, `is_sea`, `cell_center`, `cell_radius` | `FALLBACK`, `light_dir`, `gradient_of`, `shade_of`, `palette_color`, `cell_color`, `vertex_cells`, `build`, `to_mesh`, `shared_mesh`, `invalidate` |
+
+Callers updated: `terrain_preview.gd`, `scale_bar.gd`, `map_lettering.gd`,
+`map3d_hud_needle.gd`, `map3d_layer_themes.gd`, `test_map_terrain.gd`.
+
+### Cards carry keys, not art paths
+
+| Card | Was | Now |
+| --- | --- | --- |
+| army card (`MapObjects.army_card`), ghost card (`Sighting`) | `painting` = army painting path | no `painting`; `piece` (already there) |
+| manor card (`MapObjects.manor_card`) | `painting` = `estate_painting(...)` | `estate` = `estate_key(...)` (`"<focus>_<tier>"`) |
+| courier card (`CourierCard.card`) | `painting` = `painting_for(repo, kind, weather)` | `courier_kind`, `foul_weather` (`CourierCard.foul_weather(repo, weather)`: the rule only) |
+| production rows (`MapObjects.production_rates`) | `texture`, `icon` paths | neither; `good` (already there) |
+
+New `scripts/ui/card_art.gd` (`CardArt`): `painting(card)`, `courier_painting(kind, foul)`,
+`good_icon(good)`, `good_mark(good)`. `map_detail_panel.gd` asks it. Removed:
+`CourierCard.painting_for`, `MapObjects.estate_painting`.
+
+### Caches: the engine no longer calls into the views
+
+`DataRepository.forget_derived` used to call `MapTerrain.invalidate`,
+`MapPalette.forget_colors`, `ManorPalette.forget` and `HouseArms.forget`. Now it only
+bumps `static var DataRepository.derived_generation`. Each class in `scripts/common/`
+compares the counter when its cache is read (`__sync`) and clears the cache if it moved.
+The public `forget` functions stay (tests call them).
+
+`DataRepository.arms_bindings` now keeps the CSV value as written (`res://…` or
+`<pack>/<key>`); `HouseArms.resolved_path` turns it into a path.
+
+### Tests
+
+- `test_engine_isolation.gd`: `scripts/common/` joins the forbidden folders.
+- `test_map_objects.gd`: the army card has `piece` and no `painting`.
+- `test_courier_card.gd`: tests `foul_weather` at the same five weathers.
+- `test_map_detail_panel.gd`: the manor painting comes from `CardArt.painting(card)`.
+- `test_map_manors.gd`: `ManorPalette.shade`.
+- New `tests/ui/test_card_art.gd`.
+- The tests of the moved classes stay in `tests/engine/` for now.
+
+Docs: new `scripts/common/CLAUDE.md`, listed in the root table and layout.
+
+### Not done here
+
+`BattlePresentation` stays in the engine. It is the fog-filtered read model (what the
+crown knows of a battle), and the engine uses it itself (`awaits_report`,
+`custody_observations`). It holds no art. Like the cards, it does write English for the
+player (`effect_text`, `"Cancel task"`). Moving the player-facing wording out of the
+engine is a larger, separate step.

@@ -11,6 +11,7 @@ This file holds only what holds EVERYWHERE. Each subsystem's rules live in a `CL
 | `scripts/engine/CLAUDE.md` | the simulation: manors and the economy, time, events and the prologue, regiments, couriers, weather, intel / missives / spies, governors, supply, industry and trade, the LEDGER's data model |
 | `scripts/map3d/CLAUDE.md` | the 3D map: build and loading, camera, picking, borders, roads, water, sky, weather visuals, woods, fields, houses, the regiment pieces, HUD, performance gates |
 | `scripts/ui/CLAUDE.md` | screens and HUD: the look-in-editor conversion, theme kinds, fonts, the war table, the council row, cards, bars, title and landing, menus, window-size rules |
+| `scripts/common/CLAUDE.md` | art tables, colours, arms and terrain paint the views share (the engine never names them) |
 | `scripts/war_room/CLAUDE.md` | the WAR ROOM plotting-room screen |
 | `scripts/ledger3d/CLAUDE.md` | the LEDGER galaxy view |
 | `tools/CLAUDE.md` | art and build pipelines: ComfyUI image generation (`assets/imagegen/`), installers, arms, portraits, house and unit models, bakes, `snapshot_screen`, benches |
@@ -80,7 +81,7 @@ This file holds only what holds EVERYWHERE. Each subsystem's rules live in a `CL
 RANDOM_EVENTS.md  # event pool, loaded at runtime — stays at the root
 game_story/       # opening narration and chapter documents, loaded at runtime (.gdignore)
 data/             # CSVs by scene folder + tables.csv index, the design source of truth (.gdignore); data/maps/<id>/ = pack tables
-scripts/          # engine/ llm/ ui/ map3d/ war_room/ ledger3d/ — one nested CLAUDE.md each (table above)
+scripts/          # engine/ common/ llm/ ui/ map3d/ war_room/ ledger3d/ — one nested CLAUDE.md each (table above)
 scenes/           # EVERY scene, by kind (screens/, hud/, panels/, models/, map3d/worlds/, tools/, …)
 tests/            # GUT, one folder per scripts/ folder, plus fixtures/
 tools/            # bakes, importers, snapshots, benches (Godot -s); every tool takes --map

@@ -168,17 +168,6 @@ static func province_shades(repo: DataRepository, levels: int) -> Dictionary:
 		c[key] = shades
 	return c[key]
 
-## A colour taken to a shade level: 0 as it is, then lighter and darker
-## by turns, each step `step` further from the colour toward white or
-## black — so 1 is a touch lighter, 2 a touch darker, 3 lighter still.
-static func shade(color: Color, level: int, step: float) -> Color:
-	if level <= 0:
-		return color
-	@warning_ignore("integer_division")  # 1 and 2 share a step, 3 and 4 the next
-	var amount := step * float((level + 1) / 2)
-	var toward := Color(1, 1, 1, color.a) if level % 2 == 1 else Color(0, 0, 0, color.a)
-	return color.lerp(toward, clampf(amount, 0.0, 0.9))
-
 # ---- ownership --------------------------------------------------------------
 
 ## The player's family: the crown. The player character's LIVE family name

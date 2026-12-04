@@ -481,7 +481,6 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 		"subtitle": "%s of %s" % ["Host" if String(g["kind"]) == KIND_HOST else "Regiment",
 			String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))],
 		"kingdom_code": kingdom, "initial": label.substr(0, 1), "piece": piece,
-		"painting": GameArt.path(GameArt.ARMY_PAINTINGS, piece) if piece != "" else "",
 		"stats": [{"key": "army_total", "text": men_text, "tooltip": "Headcount — %s (an estimate)" % men_text}],
 		"rates": [], "features": [], "production": [], "actions": [],
 		"fields": [["Under arms", men_text], ["Last known near", Intel.place_label(repo, state, at)],

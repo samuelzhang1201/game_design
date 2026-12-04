@@ -14,7 +14,7 @@ static func draw(ci: CanvasItem, bar: Dictionary, area: Vector2,
 		halo: Color = Color(0, 0, 0, 0)) -> void:
 	if bar.is_empty():
 		return
-	var color := MapTerrain.palette_color(Game.data, "scale_bar", MapTerrain.FALLBACK)
+	var color := TerrainPaint.palette_color(Game.data, "scale_bar", TerrainPaint.FALLBACK)
 	color.a = Game.data.bal("map_scale_bar_alpha")
 	if color.a <= 0.0:
 		return

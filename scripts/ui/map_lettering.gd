@@ -11,8 +11,8 @@ extends RefCounted
 ## realm names are set in dark serif capitals over the wash).
 static func ink(repo: DataRepository) -> Color:
 	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_ink_table"):
-		return MapTerrain.palette_color(repo, "map_label_ink_table", MapTerrain.FALLBACK)
-	var color := MapTerrain.palette_color(repo, "coast_line", MapTerrain.FALLBACK)
+		return TerrainPaint.palette_color(repo, "map_label_ink_table", TerrainPaint.FALLBACK)
+	var color := TerrainPaint.palette_color(repo, "coast_line", TerrainPaint.FALLBACK)
 	color.a = repo.bal("map_label_alpha")
 	return color
 
@@ -25,7 +25,7 @@ static func halo(repo: DataRepository) -> Color:
 	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_halo_table"):
 		# its alpha is the row's own (#rrggbbaa)
 		return Color(String(repo.terrain_palette["map_label_halo_table"]))
-	var color := MapTerrain.palette_color(repo, "map_label_halo", Color(0.94, 0.9, 0.82))
+	var color := TerrainPaint.palette_color(repo, "map_label_halo", Color(0.94, 0.9, 0.82))
 	color.a = repo.bal("map_label_halo_alpha")
 	return color
 

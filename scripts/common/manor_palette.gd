@@ -14,6 +14,16 @@ static var _edges: Dictionary = {}
 static func forget() -> void:
 	_edges.clear()
 
+## The DataRepository.derived_generation these caches were filled under.
+static var __generation: int = -1
+
+## Drop the caches when DataRepository.forget_derived has run since they were
+## filled (the engine bumps a counter and names no class out here).
+static func __sync() -> void:
+	if __generation != DataRepository.derived_generation:
+		__generation = DataRepository.derived_generation
+		forget()
+
 
 
 ## The province a cell lies in: an annexed manor's new province
@@ -79,12 +89,13 @@ static func _shaded(repo: DataRepository, state: GameState, cell_id: int, color:
 		return color
 	var level := int(MapManors.province_shades(repo, levels).get(
 		MapManors.province_of(repo, cell_id, state), 0))
-	return MapManors.shade(color, level, repo.bal("map_manor_shade_step"))
+	return shade(color, level, repo.bal("map_manor_shade_step"))
 
 
 ## Every edge of every land cell, once, as segment pairs in native
 ## coordinates. Geometry — gathered once per repository and kept.
 static func edges(repo: DataRepository) -> PackedVector2Array:
+	__sync()
 	var key := repo.get_instance_id()
 	if _edges.has(key):
 		return _edges[key]
@@ -108,3 +119,15 @@ static func edges(repo: DataRepository) -> PackedVector2Array:
 			out.append(repo.vertices[b] as Vector2)
 	_edges[key] = out
 	return out
+
+
+## A colour taken to a shade level: 0 as it is, then lighter and darker
+## by turns, each step `step` further from the colour toward white or
+## black — so 1 is a touch lighter, 2 a touch darker, 3 lighter still.
+static func shade(color: Color, level: int, step: float) -> Color:
+	if level <= 0:
+		return color
+	@warning_ignore("integer_division")  # 1 and 2 share a step, 3 and 4 the next
+	var amount := step * float((level + 1) / 2)
+	var toward := Color(1, 1, 1, color.a) if level % 2 == 1 else Color(0, 0, 0, color.a)
+	return color.lerp(toward, clampf(amount, 0.0, 0.9))

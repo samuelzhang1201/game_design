@@ -5,7 +5,7 @@ extends RefCounted
 ## data/screens/ui/political_palette.csv: a realm slot's kingdom takes the slot's
 ## colour, every other kingdom takes other_1, other_2, ... in state order,
 ## and the line colours (map3d_border, manor_line, ...) are named rows.
-## Engine-pure.
+## Pure presentation (scripts/common/): the engine never reads a colour.
 
 const FALLBACK := Color(0.6, 0.6, 0.6)
 
@@ -44,9 +44,20 @@ static func house_color(data: DataRepository, family: String) -> Color:
 static func forget_colors() -> void:
 	_color_cache.clear()
 
+## The DataRepository.derived_generation these caches were filled under.
+static var __generation: int = -1
+
+## Drop the caches when DataRepository.forget_derived has run since they were
+## filled (the engine bumps a counter and names no class out here).
+static func __sync() -> void:
+	if __generation != DataRepository.derived_generation:
+		__generation = DataRepository.derived_generation
+		forget_colors()
+
 ## The colour of a kingdom: its realm slot's colour when it is bound to one,
 ## else the next other_N in state order, else the pack's own colour.
 static func color_of(data: DataRepository, kingdom_code: String) -> Color:
+	__sync()
 	var key := "%d:%s" % [data.get_instance_id(), kingdom_code]
 	if _color_cache.has(key):
 		return _color_cache[key]

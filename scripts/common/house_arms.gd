@@ -36,6 +36,16 @@ static func forget() -> void:
 	_textures.clear()
 	_borrowed.clear()
 
+## The DataRepository.derived_generation these caches were filled under.
+static var __generation: int = -1
+
+## Drop the caches when DataRepository.forget_derived has run since they were
+## filled (the engine bumps a counter and names no class out here).
+static func __sync() -> void:
+	if __generation != DataRepository.derived_generation:
+		__generation = DataRepository.derived_generation
+		forget()
+
 ## An arms_bindings.csv value as a path: a res:// path as it is, or the
 ## shorthand <pack>/<key> for assets/2D/arms/<pack>/<key>.png.
 static func arms_path(value: String) -> String:
@@ -44,6 +54,7 @@ static func arms_path(value: String) -> String:
 	return "%s/%s.png" % [ARMS_ROOT, value.trim_suffix(".png")]
 
 static func _seat_table(repo: DataRepository) -> Dictionary:
+	__sync()
 	var id := repo.get_instance_id()
 	if _seats.has(id):
 		return _seats[id]
@@ -97,7 +108,7 @@ static func resolved_path(repo: DataRepository, key: String) -> String:
 	if key == "":
 		return ""
 	if repo.arms_bindings.has(key):
-		return String(repo.arms_bindings[key])
+		return arms_path(String(repo.arms_bindings[key]))
 	var own := path_of(repo, key)
 	if ResourceLoader.exists(own):
 		return own
@@ -153,6 +164,7 @@ static func pool(repo: DataRepository) -> Dictionary:
 	return out
 
 static func _borrow_table(repo: DataRepository) -> Dictionary:
+	__sync()
 	var id := "%d|%s" % [repo.get_instance_id(), repo.map_id]
 	if _borrowed.has(id):
 		return _borrowed[id]
@@ -205,6 +217,7 @@ static func _borrow_table(repo: DataRepository) -> Dictionary:
 	return table
 
 static func texture_of_key(repo: DataRepository, key: String) -> Texture2D:
+	__sync()
 	if key == "":
 		return null
 	var path := resolved_path(repo, key)

@@ -33,51 +33,51 @@ func test_cell_center_is_the_mean_of_its_vertices() -> void:
 ## Cell 1: (60 - 50) * (1, 0) / 1 = (10, 0). Cell 2: (50 - 60) * (-1, 0) = (10, 0).
 func test_gradient_points_uphill() -> void:
 	var r := _two_cells()
-	assert_eq(MapTerrain.gradient_of(r, r.cells[1]), Vector2(10, 0))
-	assert_eq(MapTerrain.gradient_of(r, r.cells[2]), Vector2(10, 0))
+	assert_eq(TerrainPaint.gradient_of(r, r.cells[1]), Vector2(10, 0))
+	assert_eq(TerrainPaint.gradient_of(r, r.cells[2]), Vector2(10, 0))
 
 ## shade = 1 - strength * dot(gradient, light): a slope rising toward the
 ## east faces a light in the west, so it brightens: 1 - 0.02 * ((10,0).(-1,0))
 ## = 1 + 0.2 = 1.2. With the light in the east the same slope darkens to 0.8.
 func test_slopes_facing_the_light_brighten_and_those_facing_away_darken() -> void:
 	var west := _two_cells(Vector2(-1, 0))
-	assert_almost_eq(MapTerrain.shade_of(west, west.cells[1]), 1.2, 0.0001)
+	assert_almost_eq(TerrainPaint.shade_of(west, west.cells[1]), 1.2, 0.0001)
 	var east := _two_cells(Vector2(1, 0))
-	assert_almost_eq(MapTerrain.shade_of(east, east.cells[1]), 0.8, 0.0001)
+	assert_almost_eq(TerrainPaint.shade_of(east, east.cells[1]), 0.8, 0.0001)
 
 func test_the_light_direction_is_normalised() -> void:
 	var r := _two_cells(Vector2(-3, 0))
-	assert_almost_eq(MapTerrain.light_dir(r).x, -1.0, 0.0001)
-	assert_almost_eq(MapTerrain.shade_of(r, r.cells[1]), 1.2, 0.0001,
+	assert_almost_eq(TerrainPaint.light_dir(r).x, -1.0, 0.0001)
+	assert_almost_eq(TerrainPaint.shade_of(r, r.cells[1]), 1.2, 0.0001,
 		"a longer light vector does not shade harder")
 
 ## strength 0.1 gives 1 + 1.0 = 2.0, clamped to map_relief_max 1.5; the
 ## light from the east gives 0.0, clamped to map_relief_min 0.5.
 func test_shade_clamps_to_the_relief_bounds() -> void:
 	var bright := _two_cells(Vector2(-1, 0), 0.1)
-	assert_almost_eq(MapTerrain.shade_of(bright, bright.cells[1]), 1.5, 0.0001)
+	assert_almost_eq(TerrainPaint.shade_of(bright, bright.cells[1]), 1.5, 0.0001)
 	var dark := _two_cells(Vector2(1, 0), 0.1)
-	assert_almost_eq(MapTerrain.shade_of(dark, dark.cells[1]), 0.5, 0.0001)
+	assert_almost_eq(TerrainPaint.shade_of(dark, dark.cells[1]), 0.5, 0.0001)
 
 ## A cell with no land neighbours is flat: shade 1, times the altitude term
 ## 1 + gain * (h - 20) / 80. At h 60 and gain 0.5 that is 1.25.
 func test_altitude_brightens_a_flat_cell() -> void:
 	var r := _two_cells(Vector2(-1, 0), 0.02, 0.5)
 	r.cells[2]["neighbor_ids"] = PackedInt32Array()
-	assert_eq(MapTerrain.gradient_of(r, r.cells[2]), Vector2.ZERO)
-	assert_almost_eq(MapTerrain.shade_of(r, r.cells[2]), 1.25, 0.0001)
+	assert_eq(TerrainPaint.gradient_of(r, r.cells[2]), Vector2.ZERO)
+	assert_almost_eq(TerrainPaint.shade_of(r, r.cells[2]), 1.25, 0.0001)
 
 ## Land colour = the palette tint for its biome times the shade. A flat
 ## cell with tint #808080 is exactly #808080.
 func test_land_colour_is_the_biome_tint_times_the_shade() -> void:
 	var r := _two_cells()
 	r.cells[1]["neighbor_ids"] = PackedInt32Array()
-	var c := MapTerrain.cell_color(r, r.cells[1])
+	var c := TerrainPaint.cell_color(r, r.cells[1])
 	assert_almost_eq(c.r, Color("#808080").r, 0.0001)
 	assert_almost_eq(c.g, Color("#808080").g, 0.0001)
 	assert_almost_eq(c.b, Color("#808080").b, 0.0001)
 	# With the west light the shade is 1.2, so every channel is 1.2x.
-	var lit := MapTerrain.cell_color(_two_cells(), _two_cells().cells[1])
+	var lit := TerrainPaint.cell_color(_two_cells(), _two_cells().cells[1])
 	assert_almost_eq(lit.r, Color("#808080").r * 1.2, 0.0001)
 
 ## A biome without a palette row falls back to the pack's own biome colour.
@@ -85,7 +85,7 @@ func test_unlisted_biome_falls_back_to_the_pack_colour() -> void:
 	var r := _two_cells()
 	r.cells[1]["neighbor_ids"] = PackedInt32Array()
 	r.terrain_palette.erase("biome_1")
-	var c := MapTerrain.cell_color(r, r.cells[1])
+	var c := TerrainPaint.cell_color(r, r.cells[1])
 	assert_almost_eq(c.r, 1.0, 0.0001)
 	assert_almost_eq(c.g, 0.0, 0.0001)
 
@@ -99,8 +99,8 @@ func test_water_colours() -> void:
 		"biome_id": 0, "water": "ocean", "neighbor_ids": PackedInt32Array()}
 	var lake := deep.duplicate()
 	lake["water"] = "lake"
-	assert_eq(MapTerrain.cell_color(r, deep), Color("#000000"))
-	assert_eq(MapTerrain.cell_color(r, lake), Color("#0000ff"))
+	assert_eq(TerrainPaint.cell_color(r, deep), Color("#000000"))
+	assert_eq(TerrainPaint.cell_color(r, lake), Color("#0000ff"))
 	assert_true(MapTerrain.is_water(lake))
 	assert_true(MapTerrain.is_sea(deep))
 	assert_false(MapTerrain.is_sea(lake))
@@ -133,12 +133,12 @@ func _shore() -> DataRepository:
 	return r
 
 func test_vertex_cells_lists_every_cell_touching_a_vertex() -> void:
-	var adj := MapTerrain.vertex_cells(_shore())
+	var adj := TerrainPaint.vertex_cells(_shore())
 	assert_eq(adj[0], [1, 2, 3])
 	assert_eq(adj[3], [2])
 
 func test_build_fans_each_cell_and_blends_ring_vertices_within_their_class() -> void:
-	var built := MapTerrain.build(_shore())
+	var built := TerrainPaint.build(_shore())
 	var verts: PackedVector2Array = built["vertices"]
 	var cols: PackedColorArray = built["colors"]
 	var idx: PackedInt32Array = built["indices"]
@@ -164,23 +164,23 @@ func test_build_fans_each_cell_and_blends_ring_vertices_within_their_class() -> 
 func test_lakes_stay_in_the_mesh_and_the_sea_leaves_it() -> void:
 	var r := _shore()
 	r.cells[3]["water"] = "lake"
-	var built := MapTerrain.build(r)
+	var built := TerrainPaint.build(r)
 	assert_eq((built["vertices"] as PackedVector2Array).size(), 12, "three cells fanned")
 	assert_eq((built["colors"] as PackedColorArray)[9], Color("#00ff00"), "the lake's own colour")
 	r.cells[3]["water"] = "ocean"
-	assert_eq((MapTerrain.build(r)["vertices"] as PackedVector2Array).size(), 8, "the sea is skipped")
+	assert_eq((TerrainPaint.build(r)["vertices"] as PackedVector2Array).size(), 8, "the sea is skipped")
 
 func test_to_mesh_builds_a_triangle_surface() -> void:
-	var mesh := MapTerrain.to_mesh(MapTerrain.build(_shore()))
+	var mesh := TerrainPaint.to_mesh(TerrainPaint.build(_shore()))
 	assert_not_null(mesh)
 	assert_eq(mesh.get_surface_count(), 1)
 	assert_eq(mesh.surface_get_primitive_type(0), Mesh.PRIMITIVE_TRIANGLES)
 
 func test_shared_mesh_is_built_once_per_repo() -> void:
 	var r := _shore()
-	var a := MapTerrain.shared_mesh(r)
-	assert_true(a == MapTerrain.shared_mesh(r), "the same repo gets the same mesh")
-	assert_false(a == MapTerrain.shared_mesh(_shore()), "another repo gets its own")
+	var a := TerrainPaint.shared_mesh(r)
+	assert_true(a == TerrainPaint.shared_mesh(r), "the same repo gets the same mesh")
+	assert_false(a == TerrainPaint.shared_mesh(_shore()), "another repo gets its own")
 
 ## The committed pack builds, in native coordinates. Azgaar's packed graph
 ## drops the deep ocean far from any coast, so the cells stop short of the
@@ -190,7 +190,7 @@ func test_shared_mesh_is_built_once_per_repo() -> void:
 func test_the_pack_builds_a_mesh_inside_the_canvas_that_covers_the_land() -> void:
 	var repo := SuiteData.repo()
 	assert_not_null(repo, DataRepository.last_error)
-	var built := MapTerrain.build(repo)
+	var built := TerrainPaint.build(repo)
 	var b := MapGeometry.bounds(built["vertices"])
 	var canvas := Rect2(Vector2.ZERO,
 		Vector2(float(repo.map_info["width"]), float(repo.map_info["height"])))
@@ -203,10 +203,10 @@ func test_the_pack_builds_a_mesh_inside_the_canvas_that_covers_the_land() -> voi
 		(built["vertices"] as PackedVector2Array).size())
 	# A repo that loads a pack again must rebuild its mesh: load_map clears
 	# the terrain tables and the cache with them.
-	var before := MapTerrain.shared_mesh(repo)
+	var before := TerrainPaint.shared_mesh(repo)
 	assert_not_null(before)
 	assert_true(repo.load_map(repo.map_id), DataRepository.last_error)
-	var after := MapTerrain.shared_mesh(repo)
+	var after := TerrainPaint.shared_mesh(repo)
 	assert_not_null(after)
 	assert_false(before == after, "the mesh was rebuilt after load_map")
 
@@ -215,6 +215,6 @@ func test_the_pack_builds_a_mesh_inside_the_canvas_that_covers_the_land() -> voi
 func test_blend_off_keeps_each_cell_flat() -> void:
 	var r := _shore()
 	r.balance["map_terrain_blend"] = 0.0
-	var cols: PackedColorArray = MapTerrain.build(r)["colors"]
+	var cols: PackedColorArray = TerrainPaint.build(r)["colors"]
 	assert_eq(cols[1], Color(1, 1, 1, 1), "A's ring vertex is A's own white")
 	assert_eq(cols[5], Color(0, 0, 0, 1), "B's ring vertex is B's own black")
