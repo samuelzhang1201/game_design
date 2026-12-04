@@ -898,7 +898,8 @@ static func standing_off(repo: DataRepository, state: GameState, battle: Diction
 
 ## The fight is joined in the MIDDLE of the stand-off's ground (owner 2026-12-05: 战斗开始后
 ## 快速行进到战场双方战斗; 混战战场就是双方对峙的中间那一块). `lines` is `deployment`'s
-## targets; once both sides have a unit in the round and one of them attacks hand to hand,
+## targets; once both sides have a unit in the round and one of them attacks hand to hand — and
+## from then on, a round once fought (no falling back to the lines in a lull or a pursuit) —
 ## every unit of both sides that is clear of its stand-off and free to close steps
 ## (`battle_standoff_gap_m` - `battle_group_contact_m`) / 2 whole metres forward of its line,
 ## so the fronts meet about the battle's place. A ranged unit keeps its own distance
@@ -911,7 +912,7 @@ static func meeting(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var axis := _deployment_axis(repo, state, battle)
 	if advance <= 0 or axis == Vector2.ZERO: return lines
 	var ranged := int(repo.bal("battle_context_arm_threshold_permille"))
-	var joined := false
+	var joined := int(battle.get("rounds", 0)) > 0
 	var free: Array = []
 	for side: String in BattleSystem.SIDES:
 		var clear: Array = BattleSystem.participants(repo, state, battle, side)

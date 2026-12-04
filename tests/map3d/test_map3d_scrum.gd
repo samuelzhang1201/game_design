@@ -79,6 +79,30 @@ func test_a_crowded_zone_deepens_into_the_ground_between_the_lines_and_never_wid
 	assert_almost_eq(float(lanes[1]["zone"]["half_len"]), 3.0, 1e-5)
 
 
+func test_two_units_half_facing_each_other_fight_on_the_narrower_units_front() -> void:
+	# A's lane (-1, 5) and B's (4, 14) overlap over 4..5, a sliver; the narrower front is A's 6:
+	# 2.5 more each side of 4.5 gives 2..7, inside the two lanes (-1..14)
+	var units := {"A": _unit("a", "A", [0.0, 4.0], -2.0), "B": _unit("b", "B", [5.0, 13.0], 2.0)}
+	var lanes := Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 0.0, {"A": true, "B": true})
+	assert_almost_eq((lanes[0]["zone"]["centre"] as Vector2).x, 4.5, 1e-5)
+	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 3.0, 1e-5)
+	# the narrower front is B's now: B at 5..7 (lane 4..8, 4 wide), so 1.5 more each side of 4.5: 3..6
+	units["B"] = _unit("b", "B", [5.0, 7.0], 2.0)
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 0.0, {"A": true, "B": true})
+	assert_almost_eq(float(lanes[0]["zone"]["half_len"]), 2.0, 1e-5, "B's 4")
+	assert_almost_eq((lanes[0]["zone"]["centre"] as Vector2).x, 4.5, 1e-5)
+	# a neighbour's zone is never grown into: A1 (-1, 4.5) and A2 (4.5, 10) against B (3, 6) share
+	# 3..4.5 and 4.5..6; each would widen to B's 3 but stops at the other, and at its own outer room
+	units = {"A1": _unit("a", "A1", [0.0, 4.0], -2.0), "A2": _unit("a", "A2", [5.0, 9.0], -2.0), "B": _unit("b", "B", [4.0, 5.0], 2.0)}
+	lanes = Map3DScrum.lanes(units, Vector2(1, 0), 1.0, 2.0, 0.0, {"A1": true, "A2": true, "B": true})
+	var z0: Dictionary = lanes[0]["zone"]
+	var z1: Dictionary = lanes[1]["zone"]
+	assert_almost_eq((z0["centre"] as Vector2).x + float(z0["half_len"]), 4.5, 1e-5, "stops at its neighbour")
+	assert_almost_eq((z0["centre"] as Vector2).x - float(z0["half_len"]), 2.25, 1e-5, "3 - 0.75")
+	assert_almost_eq((z1["centre"] as Vector2).x - float(z1["half_len"]), 4.5, 1e-5)
+	assert_almost_eq((z1["centre"] as Vector2).x + float(z1["half_len"]), 6.75, 1e-5)
+
+
 func test_the_battlefield_is_the_ground_between_the_stand_off_lines() -> void:
 	# the units have stepped up to y -1 / +1, but their LINES stand at -9 (two ranks, -9 and -11) and
 	# +5: the zone is centred in the open ground between the nearer ranks, (-9 + 5) / 2 = -2, and may

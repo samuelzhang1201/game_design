@@ -251,6 +251,13 @@ func test_both_sides_step_to_the_middle_once_the_fight_is_joined() -> void:
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(70, 0), "engaged: it holds the middle")
 	assert_eq(_at(f, f.enemy), Vector2i(-70, 0))
+	# a lull after a round was fought: nobody attacks, nobody falls back to its line
+	f.battle.rounds = 1
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	assert_true(BattleGroups.translate(f.repo, f.state, f.battle, f.a, Vector2i(330, 0)))   # out of contact, as after a broken-off exchange
+	assert_eq(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0)
+	_day(f)
+	assert_eq(_at(f, f.a), Vector2i(70, 0), "back to the middle, not to its line at 1520")
 
 func test_a_ranged_holder_keeps_its_line_and_is_closed_on() -> void:
 	var f := _fixture()

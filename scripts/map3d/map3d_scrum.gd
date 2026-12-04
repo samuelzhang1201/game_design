@@ -49,7 +49,8 @@ static func spans(units: Dictionary, along: Vector2, margin: float) -> Dictionar
 ## rulings): `units` is code -> {"side", "pts": Array[Vector2], "keys": Array} (a figure's key beside
 ## its stand; optional "line": its stands on its stand-off LINE, `pts` with none), `strikes` code ->
 ## whether its arm strikes. Two opposed units whose spans overlap (one of them a striker) share that
-## overlap along the front, centred in the middle of the open ground between their two lines. The
+## overlap along the front (a sliver of one widened to the narrower unit's front, inside the two
+## units' own lanes), centred in the middle of the open ground between their two lines. The
 ## battlefield is that ground and no more (owner 2026-12-05: 不要擅自把战场扩大！混战战场就是双方
 ## 对峙的中间那一块): a zone is `depth` deep, and one that cannot hold its figures `space` apart grows
 ## DEEPER, never longer, up to the ground between the lines less `clear` before each. A striker whose
@@ -97,6 +98,19 @@ static func lanes(units: Dictionary, along: Vector2, margin: float, depth: float
 		paired[code] = true
 		paired[best] = true  # the foe it turned to fights it there: it never turns back on it too
 	out.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return "%s|%s" % [p["a"], p["b"]] < "%s|%s" % [q["a"], q["b"]])
+	# two units that only half face each other: a sliver of overlap widens to the narrower unit's
+	# front about its middle, inside the two units' own lanes and clear of the zones beside it
+	var by_front := out.duplicate()
+	by_front.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return float(p["lo"]) + float(p["hi"]) < float(q["lo"]) + float(q["hi"]))
+	for i in by_front.size():
+		var row: Dictionary = by_front[i]
+		var sa: Vector2 = sp[row["a"]]
+		var sb: Vector2 = sp[row["b"]]
+		var grow := (minf(sa.y - sa.x, sb.y - sb.x) - (float(row["hi"]) - float(row["lo"]))) / 2.0
+		if row["loose"] or grow <= 0.0:
+			continue
+		row["lo"] = maxf(float(row["lo"]) - grow, maxf(minf(sa.x, sb.x), float(by_front[i - 1]["hi"]) if i > 0 else -INF))
+		row["hi"] = minf(float(row["hi"]) + grow, minf(maxf(sa.y, sb.y), float(by_front[i + 1]["lo"]) if i + 1 < by_front.size() else INF))
 	for row: Dictionary in out:
 		row["keys"] = []
 	for code: String in codes:  # each unit's figures dealt over its zones in order along the front
