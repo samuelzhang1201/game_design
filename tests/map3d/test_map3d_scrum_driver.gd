@@ -304,10 +304,14 @@ func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
 	var child: Dictionary = f["child"]
 	assert_eq(child["pace"], 1.6, "its first walk in")
 	assert_true(child.get("step_up", false))
-	# 8 m at a stride of 2 m a 1 s loop is 4 s; at the charge 8 / (2 x 1.6) = 2.5 s
+	# 8 m at a stride of 2 m a 1 s loop is a walk of 4 s; the charge covers it in 4 / 1.6 = 2.5 s
 	child["at"] = {"xz": Vector2.ZERO, "yaw": 0.0}
 	Map3DBattleGroups._walk(repo, {"clock": 0.0}, child, Vector2(0, 8), 0.0, 1.0)
+	assert_almost_eq(float(child["walk"]["s"]), 4.0, 1e-5, "the walk as it is given")
+	assert_false(scrum.aim(f, [foe], tune), "nothing to re-aim")
 	assert_almost_eq(float(child["walk"]["s"]), 2.5, 1e-5)
+	scrum.aim(f, [foe], tune)
+	assert_almost_eq(float(child["walk"]["s"]), 2.5, 1e-5, "quickened once")
 	scrum._pts[1]["A:1"] = Vector2(6, 8)
 	assert_true(scrum.aim(f, [foe], tune), "a long change re-aims it")
 	assert_false(child.has("pace"), "any later walk is at the march's own pace")

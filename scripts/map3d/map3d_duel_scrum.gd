@@ -196,6 +196,12 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 		if near == Vector2.INF or me.distance_squared_to(at) < me.distance_squared_to(near):
 			near = at
 	var child: Dictionary = f["child"]
+	var walk: Dictionary = child.get("walk", {})
+	if child.has("pace") and child.get("walking", false) and walk.has("s") and not walk.has("charged"):
+		# the walk it was given into the fight (Map3DBattleGroups._walk, at its MARCH's own pace) is a
+		# charge: the same ground in less time, its MARCH played that much faster by the ground it covers
+		walk["s"] = float(walk["s"]) / float(child["pace"])
+		walk["charged"] = true
 	var offset: Vector2 = me - (f["xz"] as Vector2)
 	var was: Vector2 = child.get("duel_offset", Vector2.INF)
 	var step_max := float(tune["step_max_h"]) * float(f["h"])
