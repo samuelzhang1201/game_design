@@ -570,9 +570,23 @@ static func motion(repo: DataRepository, state: GameState, battle: Dictionary, c
 	if rows.is_empty(): return true
 	var snapshot: Array = battle.get("group_anchor_m", {}).get(code, [from.x, from.y])
 	var shift := from - Vector2i(int(snapshot[0]), int(snapshot[1]))
+	# The rows' sweep (every row's start and end), grown by the piece radius: a plain row (PLAIN_M)
+	# whose disc lies wholly outside it cannot be struck, since rigid_step blocks only strictly
+	# inside the two radii, and is left out of the blockers. Anything not plain is handed over.
+	var radius := int(footprint.radius_m)
+	var plain := radius < PLAIN_M and absi(movement.x) < PLAIN_M and absi(movement.y) < PLAIN_M
+	var low_x := PLAIN_M * 4
+	var low_y := PLAIN_M * 4
+	var high_x := -PLAIN_M * 4
+	var high_y := -PLAIN_M * 4
 	for row: Dictionary in rows:
 		row.x_m = int(row.x_m) + shift.x
 		row.y_m = int(row.y_m) + shift.y
+		plain = plain and absi(int(row.x_m)) < PLAIN_M and absi(int(row.y_m)) < PLAIN_M
+		low_x = mini(low_x, int(row.x_m) + mini(movement.x, 0) - radius)
+		low_y = mini(low_y, int(row.y_m) + mini(movement.y, 0) - radius)
+		high_x = maxi(high_x, int(row.x_m) + maxi(movement.x, 0) + radius)
+		high_y = maxi(high_y, int(row.y_m) + maxi(movement.y, 0) + radius)
 	var blockers: Array = []
 	var fields: Array = [battle]
 	for other: Dictionary in state.battles:
@@ -582,7 +596,14 @@ static func motion(repo: DataRepository, state: GameState, battle: Dictionary, c
 			if other_code == code: continue
 			var other_piece := piece(repo, state, other_code)
 			if not other_piece.ok: return false
+			var reach := int(other_piece.radius_m)
 			for row: Dictionary in field.groups[other_code]:
+				if plain and reach < PLAIN_M and _whole(row.get("x_m")) and _whole(row.get("y_m")):
+					var x := int(row.x_m)
+					var y := int(row.y_m)
+					if absi(x) < PLAIN_M and absi(y) < PLAIN_M and (x + reach <= low_x or x - reach >= high_x
+							or y + reach <= low_y or y - reach >= high_y):
+						continue
 				blockers.append({"x_m": row.x_m, "y_m": row.y_m, "radius_m": other_piece.radius_m})
 	var check := BattleGroupGeometry.rigid_step(rows, int(footprint.radius_m),
 		[movement.x, movement.y], budget, blockers)
