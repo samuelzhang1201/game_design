@@ -1,6 +1,6 @@
 extends GutTest
 ## A unit's battle phase for the view (spec 2026-12-03-battle-standoff-and-lanes-design.md §2):
-## battle_standoff_days 2 (SuiteData.with_standoff), today = absolute day D.
+## battle_standoff_days 1 (SuiteData.with_standoff), today = absolute day D.
 const SuiteData := preload("res://tests/suite_data.gd")
 
 
@@ -23,10 +23,10 @@ func test_a_unit_walking_to_its_line_is_forming() -> void:
 
 func test_a_formed_unit_stands_off_for_its_days_then_fights_once_a_round_takes_it() -> void:
 	var d := _today()
-	# formed yesterday: clear from day D+1
+	# formed today: clear from day D+1
+	assert_eq(_phase({"standoff": true, "formed_day": {"u1": d}}), "standoff")
+	# formed yesterday: clear today, but no round fought yet
 	assert_eq(_phase({"standoff": true, "formed_day": {"u1": d - 1}}), "standoff")
-	# formed 2 days ago: clear today, but no round fought yet
-	assert_eq(_phase({"standoff": true, "formed_day": {"u1": d - 2}}), "standoff")
 	var round := {"kind": "round", "battle_id": 1, "att": ["u1"], "def": ["f1"]}
 	assert_eq(_phase({"standoff": true, "formed_day": {"u1": d - 2}, "rounds": 1, "report_events": [round]}), "fight")
 	assert_eq(_phase({"standoff": true, "formed_day": {"u1": d - 2, "f1": d - 2}, "rounds": 1, "report_events": [round]}, "f1"), "fight")
@@ -40,7 +40,7 @@ func test_a_reinforcement_clear_of_its_stand_off_waits_for_a_round_that_takes_it
 	events.append({"kind": "round", "battle_id": 1, "att": ["u1", "u3"], "def": ["f1"]})
 	assert_eq(_phase(battle, "u3"), "fight")
 	# still inside its own stand-off: never fighting, whatever the battle has done
-	battle["formed_day"]["u3"] = d - 1
+	battle["formed_day"]["u3"] = d
 	assert_eq(_phase(battle, "u3"), "standoff")
 
 

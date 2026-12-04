@@ -31,10 +31,10 @@ static func repo() -> DataRepository:
 
 
 ## The battle stand-off on (spec 2026-12-03-battle-standoff-and-lanes-design.md):
-## 2 days, lines 300 m apart, the data's first draft. Returns `data`.
+## 1 day, lines 3000 m apart, the data's values (owner 2026-12-05). Returns `data`.
 static func with_standoff(data: DataRepository) -> DataRepository:
-	data.balance["battle_standoff_days"] = 2
-	data.balance["battle_standoff_gap_m"] = 400
+	data.balance["battle_standoff_days"] = 1
+	data.balance["battle_standoff_gap_m"] = 3000
 	return data
 
 
