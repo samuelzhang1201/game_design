@@ -153,9 +153,22 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 			else {"ok": false, "overlap": _overlapping(repo, state, proposed), "error": ground}
 		if not admission.ok:
 			why.reason = String(admission.error)
-			if not bool(admission.get("overlap", false)) or battle.has("groups"): return false
+			if not bool(admission.get("overlap", false)): return false
 			seeded_anchors = deployment(repo, state, proposed)
-			if seeded_anchors.size() != anchors.size() or _relayout(repo, state, proposed, seeded_anchors) != "": return false
+			if seeded_anchors.size() != anchors.size(): return false
+			if battle.has("groups"):
+				# A joiner (no saved rows) takes its own deployment target — its side's
+				# line end once places are saved; every unit already on the field holds.
+				for code: String in seeded_anchors.keys():
+					if battle.groups.has(code): seeded_anchors.erase(code)
+				if seeded_anchors.is_empty(): return false
+				for code: String in seeded_anchors:
+					var shift: Vector2i = seeded_anchors[code] - anchors[code]
+					for row: Dictionary in proposed.groups[code]:
+						row.x_m = int(row.x_m) + shift.x
+						row.y_m = int(row.y_m) + shift.y
+					proposed.group_anchor_m[code] = [seeded_anchors[code].x, seeded_anchors[code].y]
+			elif _relayout(repo, state, proposed, seeded_anchors) != "": return false
 			ground = onto_ground(repo, state, proposed, fresh)
 			if ground != "":
 				why.reason = ground
