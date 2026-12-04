@@ -46,7 +46,7 @@ static func head_m(repo: DataRepository, node: Node3D, fallback: float) -> float
 			break
 	if bone < 0:
 		return fallback
-	var y := (_local_to(node, skel) * skel.get_bone_global_rest(bone)).origin.y
+	var y := (local_to(node, skel) * skel.get_bone_global_rest(bone)).origin.y
 	return clampf(y * (1.0 + repo.bal("map3d_unit_head_top")), 0.0001, fallback)
 
 
@@ -80,7 +80,7 @@ static func _skeleton(node: Node) -> Skeleton3D:
 
 
 ## `child`'s transform in `root`'s space off the tree (the local chain).
-static func _local_to(root: Node3D, child: Node3D) -> Transform3D:
+static func local_to(root: Node3D, child: Node3D) -> Transform3D:
 	var t := Transform3D.IDENTITY
 	var n: Node = child
 	while n != null and n != root:

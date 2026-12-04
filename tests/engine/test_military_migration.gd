@@ -607,22 +607,22 @@ func _main_v7_save() -> Dictionary:
 	for roster: Dictionary in saved.military_rosters.values():
 		roster.erase("commander_cohort_id")
 	for field: String in ["military_rosters", "military_cohorts", "military_events"]:
-		saved[field] = GameState._encode_values(saved[field])
+		saved[field] = GameState.encode_values(saved[field])
 	return saved
 
 func test_main_v7_import_preserves_identity_receipts_and_completed_organization() -> void:
 	var saved := _main_v7_save()
 	var cohort_id := ""
 	for id: String in saved.military_cohorts:
-		if int(GameState._decode_values(saved.military_cohorts[id].fit)) >= 10 and not saved.military_cohorts[id].has("person_id"):
+		if int(GameState.decode_values(saved.military_cohorts[id].fit)) >= 10 and not saved.military_cohorts[id].has("person_id"):
 			cohort_id = id
 			break
 	assert_ne(cohort_id, "")
 	var changes := [{"cohort_id": cohort_id, "from": "fit", "to": "dead", "count": 10}]
 	var receipt := {"kind": "transition", "payload": changes, "reason": "recorded battle loss", "tick": 1}
-	saved.military_events["saved-loss"] = GameState._encode_values(receipt)
+	saved.military_events["saved-loss"] = GameState.encode_values(receipt)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
-	var equipment: Dictionary = GameState._whole(state.army_roster)
+	var equipment: Dictionary = GameState.whole(state.army_roster)
 	var cohorts := state.military_cohorts.duplicate(true)
 	var treasury: float = state.metrics.treasury
 	var result := _migrate()
@@ -663,7 +663,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	state.town_seat.clear() # This saved field encounter has no seated garrison.
 	# Preserve the saved archer equipment and commander; start in clear firing range.
 	var player := String(preload("res://tests/invasion_play.gd").land_regiments(repo, 400)[0])
-	var origin := BattleSystem._at_m(repo, state, player)
+	var origin := Units.at_m(repo, state, player)
 	for code: String in state.foes:
 		var distance := int(BattleGroups.piece(repo, state, player).radius_m) + int(BattleGroups.piece(repo, state, code).radius_m) + int(repo.bal("battle_ranged_reach_m"))
 		preload("res://tests/invasion_play.gd").place(repo, state, code, origin + Vector2i(distance, 0), ArmySystem.ORDER_STANDBY)
@@ -683,7 +683,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	for roster: Dictionary in saved.military_rosters.values():
 		roster.erase("commander_cohort_id")
 	for field: String in ["military_rosters", "military_cohorts", "military_events"]:
-		saved[field] = GameState._encode_values(saved[field])
+		saved[field] = GameState.encode_values(saved[field])
 	var tx := DayResolution.begin(10, false, 10)
 	tx.protocol_version = 3
 	tx.substep_protocol_version = 3
@@ -692,7 +692,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
 	tx.substep_index = 6
 	tx.processed_battle_ids = [battle_id]
-	saved.day_resolution = GameState._encode_values(tx)
+	saved.day_resolution = GameState.encode_values(tx)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
 	var live := state.regiments.duplicate(true)
 	var foes := state.foes.duplicate(true)
@@ -735,7 +735,7 @@ func test_main_v7_malformed_receipt_refuses_before_publishing_any_candidate() ->
 	var saved := _main_v7_save()
 	var cohort_id := ""
 	for id: String in saved.military_cohorts:
-		if int(GameState._decode_values(saved.military_cohorts[id].fit)) > 0:
+		if int(GameState.decode_values(saved.military_cohorts[id].fit)) > 0:
 			cohort_id = id
 			break
 	assert_ne(cohort_id, "")
@@ -743,7 +743,7 @@ func test_main_v7_malformed_receipt_refuses_before_publishing_any_candidate() ->
 		{"cohort_id": cohort_id, "from": "fit", "to": "dead", "count": 1}], "reason": "saved loss"}
 	for request: Variant in [valid_request, []]:
 		var candidate: Dictionary = saved.duplicate(true)
-		candidate.military_events.bad = GameState._encode_values({"request": request, "result": 42})
+		candidate.military_events.bad = GameState.encode_values({"request": request, "result": 42})
 		state = GameState.from_dict(JSON.parse_string(JSON.stringify(candidate)))
 		var before := state.to_dict()
 		var before_hash := SaveLoad.state_hash(state)

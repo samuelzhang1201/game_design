@@ -8,14 +8,14 @@ const SCALE := 100000
 
 
 static func _is_fleet(repo: DataRepository, state: GameState, code: String) -> bool:
-	return String(ArmySystem.regiment(repo, code, state).get("is_naval", "0")) == "1"
+	return String(Units.row(repo, code, state).get("is_naval", "0")) == "1"
 
 
 ## How many of the three lines hold: morale and training under their marks, the
 ## days in hand at or under the supply mark. 0 for a unit that eats nothing.
 static func conditions(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Dictionary = state.regiments.get(code, {})
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if entry.is_empty() or reg.is_empty():
 		return 0
 	var use := ArmySystem.supply_use(repo, reg, state)

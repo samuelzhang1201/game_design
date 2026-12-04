@@ -52,7 +52,7 @@ func _place(c: String, province: String) -> void:
 	var m := ArmySystem.pack_to_metres(repo, at)
 	state.regiments[c]["x_m"] = m.x
 	state.regiments[c]["y_m"] = m.y
-	assert_eq(ArmySystem.province_of(repo, state, ArmySystem.regiment(repo, c, state)), province)
+	assert_eq(ArmySystem.province_of(repo, state, Units.row(repo, c, state)), province)
 
 
 func _men(c: String, n: int) -> void:
@@ -78,7 +78,7 @@ func _law(c: String, law: String, value: String) -> void:
 
 ## `days` whole days in hand (at least), with the given morale and training.
 func _put(c: String, days: int, morale: int, training: int) -> void:
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c, state), state)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
 	var s := 0
 	while ArmySystem.days_in_hand(s, use) < days:
 		s += 1
@@ -197,7 +197,7 @@ func test_fleet_and_foe_untouched() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(ArmySystem.regiment(repo, c, state).get("is_naval", "0")) == "1":
+		if String(Units.row(repo, c, state).get("is_naval", "0")) == "1":
 			fleet = c
 			break
 	if fleet != "":
@@ -245,7 +245,7 @@ func test_tick_settles_foraging_after_the_regiments_month() -> void:
 		_place(c, home)
 		_put(c, 30, 90, 90)
 	_men(a, 1000)
-	var reg := ArmySystem.regiment(repo, a, state)
+	var reg := Units.row(repo, a, state)
 	var use := ArmySystem.supply_use(repo, reg, state)
 	state.regiments[a]["supplies"] = ArmySystem.max_units(repo, use)   # stores full: supply score 1000
 	# morale already at its mark, so the month's drift leaves it there
@@ -279,7 +279,7 @@ func _two_foragers(first: String, second: String) -> void:
 	# needs 20 and 10: supplies = full - need (a month's use or the carry cap)
 	var needs := {first: 20, second: 10}
 	for c: String in [first, second]:
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c, state), state)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
 		var full := mini(ArmySystem.max_units(repo, use), use)
 		assert_gte(full, 20)
 		state.regiments[c]["supplies"] = full - int(needs[c])

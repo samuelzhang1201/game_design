@@ -256,7 +256,7 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 			found = town
 	if found == "":
 		return ""
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	return found if not reg.is_empty() and holds(repo, state, String(reg["kingdom_code"]), found) else ""
 
 
@@ -264,7 +264,7 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 ## by, `camp_town`), the seat's own town included; "" on the march, in the
 ## field, afloat, or round a town its kingdom no longer holds. What feeds it.
 static func camped_by(repo: DataRepository, state: GameState, code: String) -> String:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or ArmySystem.is_foe(state, code):
 		return ""
 	var town := String(reg.get("camp_town", ""))
@@ -295,7 +295,7 @@ static func garrison_town(repo: DataRepository, state: GameState, code: String) 
 		town = camped_by(repo, state, code)
 	if town != "" or order != ArmySystem.ORDER_GARRISON:
 		return town
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	town = ArmySystem.town_of(repo, reg, state)
 	return town if town != "" and holds(repo, state, String(reg.get("kingdom_code", "")), town) else ""
 
@@ -316,7 +316,7 @@ static func held_taken(repo: DataRepository, state: GameState, except_code: Stri
 	return taken
 
 
-static func _put(entry: Dictionary, p_m: Vector2i) -> void:
+static func put(entry: Dictionary, p_m: Vector2i) -> void:
 	entry["x_m"] = p_m.x
 	entry["y_m"] = p_m.y
 	entry["dest_x_m"] = p_m.x
@@ -337,7 +337,7 @@ static func _put(entry: Dictionary, p_m: Vector2i) -> void:
 ## halt point inside that circle; with none free there, in the field.
 static func settle(repo: DataRepository, state: GameState, code: String, near_m := NONE) -> void:
 	var entry: Dictionary = state.regiments.get(code, {})
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if entry.is_empty() or reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return
 	var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
@@ -360,7 +360,7 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 			if open_slot != NONE:
 				entry["camp_town"] = bound
 				LawSystem.on_settle(repo, state, code)
-				_put(entry, open_slot)
+				put(entry, open_slot)
 				return
 	entry["camp_town"] = town
 	# it takes the newer of its own laws and the camp's (laws spec §2.4)
@@ -371,13 +371,13 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 	if town != "" and seat_of(repo, state, town) == "" \
 			and (not clearance_on(repo) or is_clear(repo, taken, centre, unit_radius(repo, reg))):
 		state.town_seat[town] = code
-		_put(entry, centre)
+		put(entry, centre)
 		return
 	var slot := free_slot(repo, centre, arm, taken, town, false, near_m)
 	if slot == NONE:
 		slot = free_slot(repo, centre, arm, taken, town, true, near_m)
 	if slot != NONE:
-		_put(entry, slot)
+		put(entry, slot)
 
 
 ## A unit's march order has taken effect (ArmySystem.set_march): it leaves
@@ -423,7 +423,7 @@ static func refill(repo: DataRepository, state: GameState, town: String) -> Stri
 		return ""
 	state.town_seat[town] = pick
 	if state.regiments.has(pick):
-		_put(state.regiments[pick], town_point_m(repo, town))
+		put(state.regiments[pick], town_point_m(repo, town))
 	return pick
 
 
@@ -440,9 +440,9 @@ static func take_seat(repo: DataRepository, state: GameState, code: String) -> b
 	var entry: Dictionary = state.regiments[code]
 	var mine := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	state.town_seat[town] = code
-	_put(entry, town_point_m(repo, town))
+	put(entry, town_point_m(repo, town))
 	if held != "" and state.regiments.has(held):
-		_put(state.regiments[held], mine)
+		put(state.regiments[held], mine)
 		state.regiments[held]["camp_town"] = town
 	LawSystem.on_settle(repo, state, code)
 	return true
@@ -454,7 +454,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 	var towns := state.town_seat.keys()
 	towns.sort()
 	for town: String in towns:
-		var reg := ArmySystem.regiment(repo, String(state.town_seat[town]), state)
+		var reg := Units.row(repo, String(state.town_seat[town]), state)
 		if reg.is_empty() or not holds(repo, state, String(reg["kingdom_code"]), town):
 			state.town_seat.erase(town)
 

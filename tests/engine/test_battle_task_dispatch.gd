@@ -42,7 +42,7 @@ func test_remote_dispatch_charges_once_and_json_retry_is_inert() -> void:
 
 func test_local_receipt_is_unit_scoped_and_costs_only_filing() -> void:
 	var f := _fixture()
-	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, ArmySystem.regiment(f.repo, f.a, f.state)))
+	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	assert_true(KingSystem.can_command(f.repo, f.state, f.a))
@@ -85,7 +85,7 @@ func test_shared_courier_replaces_on_receipt_only_and_keeps_unit_b_untouched() -
 	assert_eq(int(f.state.metrics.treasury), 96, "two filing fees and one shared courier")
 	assert_eq(f.state.couriers.size(), 1)
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-	assert_eq(CourierSystem._deliver(f.repo, saved, saved.couriers[0]).type, "delivered")
+	assert_eq(CourierSystem.deliver(f.repo, saved, saved.couriers[0]).type, "delivered")
 	assert_eq(BattleTaskSystem.current(saved, f.a).request.id, "second")
 	assert_true(BattleTaskSystem.current(saved, f.b).is_empty())
 	assert_eq(saved.unit_tasks[f.a].orders.first.status, "replaced")
@@ -105,14 +105,14 @@ func test_receipt_rechecks_law_and_missing_unit_and_deadline_lapse_pending_task(
 		var courier: Dictionary = f.state.couriers[0]
 		if problem == "law":
 			f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
-			assert_eq(CourierSystem._deliver(f.repo, f.state, courier).type, "lapsed")
+			assert_eq(CourierSystem.deliver(f.repo, f.state, courier).type, "lapsed")
 		else:
 			if problem == "missing":
 				f.state.regiments.erase(f.a)
 			else:
 				courier.days = int(f.repo.bal("courier_max_days"))
 			var events: Array = []
-			CourierSystem._ride(f.repo, f.state, courier, f.state.absolute_day(), events)
+			CourierSystem.ride_one(f.repo, f.state, courier, f.state.absolute_day(), events)
 		assert_eq(f.state.unit_tasks[f.a].orders[problem].status, "invalid")
 		assert_true(BattleTaskSystem.current(f.state, f.a).is_empty())
 		assert_eq(int(f.state.metrics.treasury), 97, "spent fees are not refunded")
@@ -135,10 +135,10 @@ func test_delivery_rejects_changed_realm_or_wrong_courier_recipient() -> void:
 	var courier: Dictionary = f.state.couriers[0]
 	var wrong := courier.duplicate(true)
 	wrong.target = f.b
-	assert_eq(CourierSystem._deliver(f.repo, f.state, wrong).type, "lapsed")
+	assert_eq(CourierSystem.deliver(f.repo, f.state, wrong).type, "lapsed")
 	assert_eq(f.state.unit_tasks[f.a].orders.sent.status, "pending")
 	f.state.army_roster[f.a]["kingdom_code"] = f.repo.resolve_realm("raider_realm")
-	assert_eq(CourierSystem._deliver(f.repo, f.state, courier).type, "lapsed")
+	assert_eq(CourierSystem.deliver(f.repo, f.state, courier).type, "lapsed")
 	assert_eq(f.state.unit_tasks[f.a].orders.sent.status, "invalid")
 
 func test_non_text_request_ids_are_refused_without_mutation() -> void:
@@ -174,7 +174,7 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 	assert_eq(saved.to_dict(), pending_before)
 	var courier: Dictionary = saved.couriers[0].duplicate(true)
 	courier.orders = [{"action_code": "BATTLE_TASK", "unit_task_id": "cancel"}]
-	assert_eq(CourierSystem._deliver(f.repo, saved, courier).type, "delivered")
+	assert_eq(CourierSystem.deliver(f.repo, saved, courier).type, "delivered")
 	assert_true(BattleTaskSystem.current(saved, f.a).is_empty())
 	assert_eq(saved.unit_tasks[f.a].orders.active.status, "cancelled")
 	assert_ne(saved.unit_tasks[f.a].orders.active.reason, "")
@@ -188,7 +188,7 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 
 func test_local_cancellation_is_a_paid_barrier_and_future_task_can_arrive() -> void:
 	var f := _fixture()
-	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, ArmySystem.regiment(f.repo, f.a, f.state)))
+	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	var actions := ActionSystem.new(f.repo)
@@ -240,9 +240,9 @@ func test_cancellation_receipt_rechecks_control_and_lapses_with_courier() -> voi
 			"deadline": courier.days = int(f.repo.bal("courier_max_days"))
 		if problem in ["missing", "deadline"]:
 			var events: Array = []
-			CourierSystem._ride(f.repo, f.state, courier, f.state.absolute_day(), events)
+			CourierSystem.ride_one(f.repo, f.state, courier, f.state.absolute_day(), events)
 		else:
-			assert_eq(CourierSystem._deliver(f.repo, f.state, courier).type, "lapsed")
+			assert_eq(CourierSystem.deliver(f.repo, f.state, courier).type, "lapsed")
 		assert_eq(f.state.unit_tasks[f.a].orders[problem].status, "invalid")
 		assert_eq(int(f.state.metrics.treasury), 97)
 
@@ -255,7 +255,7 @@ func test_cancel_can_arrive_under_ceasefire_without_executing_old_attack() -> vo
 	assert_eq(actions.validate(_cancel(f, "stop"), f.state), "")
 	if actions.validate(_cancel(f, "stop"), f.state) != "": return
 	assert_true(actions.execute(_cancel(f, "stop"), f.state).ok)
-	assert_eq(CourierSystem._deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
+	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
 	assert_true(BattleTaskSystem.current(f.state, f.a).is_empty())
 	assert_eq(f.state.unit_tasks[f.a].orders.attack.status, "cancelled")
 

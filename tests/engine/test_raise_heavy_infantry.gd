@@ -52,7 +52,7 @@ func test_raise_a_heavy_regiment() -> void:
 		assert_eq(MilitaryRoster.fit(state, code), 0, "still assembling after day %d" % (day + 1))
 	assert_eq(engine.resolve_day(state).get("status"), "complete")
 	assert_eq(MilitaryRoster.fit(state, code), 300)
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	assert_eq(MapObjects.regiment_arm(repo, reg), "heavy_infantry")
 	assert_gt(int(float(reg.get("heavy_infantry", 0))), 0)
 
@@ -67,7 +67,7 @@ func test_old_save_without_heavy_infantry_loads() -> void:
 	var organization := MilitaryReorganization.reconcile(repo, loaded)
 	assert_ne(organization.get("status", "error"), "error", str(organization))
 	for code: String in loaded.army_roster:
-		var reg := ArmySystem.regiment(repo, code, loaded)
+		var reg := Units.row(repo, code, loaded)
 		assert_eq(int(float(reg.get("heavy_infantry", 0))), 0, code)
 		assert_ne(MapObjects.regiment_arm(repo, reg), "heavy_infantry", code)
 

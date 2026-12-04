@@ -59,7 +59,7 @@ func run() -> void:
 	var globals: Array[Dictionary] = []
 	for i: int in KEYS:
 		native.append(Shell.locals(player, sk, "MARCH", length * float(i) / float(KEYS), rest.bones))
-		globals.append(_Math._fk(rest.bones, native[i]))
+		globals.append(_Math.fk(rest.bones, native[i]))
 
 	# Stances and the clip's own stride.
 	var runs: Dictionary = {}
@@ -244,7 +244,7 @@ func run() -> void:
 					why = _solve_hoof(rest, trial, hoof, aim)
 					if why != "" or not stance:
 						break
-					var drop: float = Provider.lowest(_Math._fk(rest.bones, trial), hulls[hoof]) - float(seats.get(hoof, 0.0))
+					var drop: float = Provider.lowest(_Math.fk(rest.bones, trial), hulls[hoof]) - float(seats.get(hoof, 0.0))
 					if absf(drop) < 1e-6:
 						break
 					aim.origin.y -= drop
@@ -260,7 +260,7 @@ func run() -> void:
 				return
 		for hoof: String in Provider.HOOVES:
 			if runs[hoof].has(i):
-				residual = maxf(residual, absf(Provider.lowest(_Math._fk(rest.bones, locals), hulls[hoof]) - float(seats.get(hoof, 0.0))))
+				residual = maxf(residual, absf(Provider.lowest(_Math.fk(rest.bones, locals), hulls[hoof]) - float(seats.get(hoof, 0.0))))
 		keyed.append(locals)
 	report["stance_sole_residual_m"] = residual
 	report["swing_corrections_scaled"] = scaled
@@ -380,9 +380,9 @@ static func _lowest_rigid(globals: Dictionary, frame: Transform3D, hoof: String,
 
 static func _solve_hoof(rest: Dictionary, locals: Dictionary, hoof: String, target: Transform3D) -> String:
 	var chain: Dictionary = rest.chains[hoof]
-	var parent: String = _Math._bone(rest.bones, chain.bones[0]).parent
-	var globals: Dictionary = _Math._fk(rest.bones, locals)
-	var solved: Dictionary = _Math._solve(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
+	var parent: String = _Math.bone_named(rest.bones, chain.bones[0]).parent
+	var globals: Dictionary = _Math.fk(rest.bones, locals)
+	var solved: Dictionary = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 	if not solved.ok:
 		return solved.reason
 	for name: String in chain.bones:

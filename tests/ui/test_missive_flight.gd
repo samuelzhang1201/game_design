@@ -128,7 +128,7 @@ func _menu_btn(r: GameRoot, node_name: String) -> Button:
 ## restarts from the pause menu must not crash, and must leave nothing
 ## behind to reopen or misfire once Game.state is gone. Fix round 2: the
 ## restart hotkey (R) skipped _reset_reports() before — it now routes
-## through _on_menu_restart() like the pause menu's own button.
+## through restart_reign() like the pause menu's own button.
 func test_a_restart_mid_report_clears_the_queue_without_crashing() -> void:
 	var r: GameRoot = await _root()
 	var a := _spy_letter()
@@ -169,7 +169,7 @@ func test_a_restart_mid_report_clears_the_queue_without_crashing() -> void:
 ## genuinely stale, not just discarded.
 func test_a_load_mid_report_discards_a_stale_id_without_crashing() -> void:
 	var r: GameRoot = await _root()
-	Game.save_campaign()
+	Game.save_campaign(Game.save_path)
 	var a := _spy_letter()
 	var b := _spy_letter()
 	r.on_new_missives([a, b])
@@ -216,17 +216,17 @@ func test_no_days_bank_behind_a_waiting_report() -> void:
 	var a := _spy_letter()
 	var b := _spy_letter()
 	Game.set_clock_speed(1)
-	r._clock_acc = Game.data.bal("time_day_seconds") * 3.0
+	r.play_clock().set_banked(Game.data.bal("time_day_seconds") * 3.0)
 	r.on_new_missives([a, b])
 	assert_eq(Game.clock_speed, 0)
-	assert_eq(r._clock_acc, 0.0, "the stop zeroes the day's accumulator")
+	assert_eq(r.play_clock().banked(), 0.0, "the stop zeroes the day's accumulator")
 	var day0 := Game.state.absolute_day()
 	r.report_popup().seal_button().pressed.emit()   # a flies; b waits
 	assert_false(r.report_popup().visible)
 	Game.set_clock_speed(1)                          # play, mid-flight
 	r._process(Game.data.bal("time_day_seconds") * 20.0)   # a long frame
 	assert_eq(Game.state.absolute_day(), day0, "no day runs past a waiting report")
-	assert_eq(r._clock_acc, 0.0, "and no time banks behind it")
+	assert_eq(r.play_clock().banked(), 0.0, "and no time banks behind it")
 	await wait_until(func() -> bool: return r.report_popup().visible, 2.0)
 	assert_true(r.report_popup().visible, "b opens")
 	assert_eq(Game.clock_speed, 0, "and stops the clock again")

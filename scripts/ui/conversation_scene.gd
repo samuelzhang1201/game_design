@@ -386,7 +386,7 @@ func _say(speaker: String, text: String) -> void:
 	var escaped := text.replace("[", "[lb]")
 	var line := "[i]%s[/i]" % escaped if speaker == "" else \
 		"[color=#%s]%s:[/color] %s" % [
-			_speaker_color(speaker).to_html(false), speaker, escaped]
+			speaker_color(speaker).to_html(false), speaker, escaped]
 	_history.append({"speaker": speaker, "line": line, "n": _said,
 		"plain": escaped if speaker != "" else ""})
 	_said += 1
@@ -449,7 +449,7 @@ func _render_history() -> void:
 const SPEAKER_PALETTE := [Color("7fcf6e"), Color("ec6f5e"), Color("a383ee"),
 	Color("5aa2ec"), Color("e6a04a"), Color("4cc3b0"), Color("e07bb5")]
 
-static func _speaker_color(speaker: String) -> Color:
+static func speaker_color(speaker: String) -> Color:
 	if speaker == "You":
 		return UiPalette.GOLD
 	if speaker == "Herald" or speaker == "The Council":

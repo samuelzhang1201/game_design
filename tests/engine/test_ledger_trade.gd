@@ -317,10 +317,10 @@ func test_the_instances_are_listed() -> void:
 ## A snapshot reads the industry plan and the routes once (the memo).
 func test_the_plans_are_memoised_for_one_snapshot_only() -> void:
 	LedgerResolvers.begin_memo()
-	var a := LedgerResolvers._industry_plan(data, s)
-	var r := LedgerResolvers._routes(data, s)
-	assert_true(is_same(a, LedgerResolvers._industry_plan(data, s)))
-	assert_true(is_same(r, LedgerResolvers._routes(data, s)))
+	var a := LedgerResolvers.industry_plan(data, s)
+	var r := LedgerResolvers.routes(data, s)
+	assert_true(is_same(a, LedgerResolvers.industry_plan(data, s)))
+	assert_true(is_same(r, LedgerResolvers.routes(data, s)))
 	LedgerResolvers.end_memo()
 	assert_false(LedgerResolvers.memo_active())
 

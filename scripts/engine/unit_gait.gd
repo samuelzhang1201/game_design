@@ -148,7 +148,7 @@ static func pays_run(repo: DataRepository, state: GameState, code: String, entry
 		substeps: int) -> bool:
 	if String(entry.get("gait", {}).get("mode", "")) != "run":
 		return false
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return false
 	var base := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)

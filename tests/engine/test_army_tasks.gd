@@ -166,7 +166,7 @@ func test_task_preview_does_not_reveal_hidden_state() -> void:
 			foe = c
 			break
 	assert_ne(foe, "")
-	s2.foes[foe] = ArmySystem.starting_state(repo, ArmySystem.regiment(repo, foe))
+	s2.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
 	s2.foes[foe]["x_m"] = at.x
 	s2.foes[foe]["y_m"] = at.y
 	assert_eq(ArmyTasks.preview(repo, s2, realm, _task("search", at, 1500)), a, "a hidden foe changes nothing")

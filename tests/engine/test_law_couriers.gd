@@ -58,7 +58,7 @@ func _another_kingdom() -> String:
 ## A land unit sent marching to a land point beside it (it leaves its camp).
 func _march_one() -> String:
 	for code: String in _land_units():
-		var reg := ArmySystem.regiment(repo, code, s)
+		var reg := Units.row(repo, code, s)
 		if ArmySystem.base_pace_km(repo, reg) <= 0:
 			continue
 		var home: Vector2 = ArmySystem.position_of(repo, s, reg)
@@ -244,11 +244,11 @@ func test_no_recipients_is_refused() -> void:
 func test_the_headline_words_a_law_courier() -> void:
 	var c: Dictionary = LawSystem.decree(repo, s, "tax_rate", "7")[0]
 	for type: String in ["set_out", "delivered", "stale", "fuse", "lost"]:
-		var line := CourierSystem.headline(repo, CourierSystem._event(type, c))
+		var line := CourierSystem.headline(repo, CourierSystem.event_of(type, c))
 		assert_ne(line, "", type)
 		assert_string_contains(line, "Tax rate", type)
 		assert_false(line.contains("province:"), type + " names the place, not its key")
-	var leaving := CourierSystem._event("set_out", c)
+	var leaving := CourierSystem.event_of("set_out", c)
 	leaving["capital"] = 1
 	assert_string_contains(CourierSystem.headline(repo, leaving), "Tax rate")
 
@@ -267,8 +267,8 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	# a decree's courier files no receipt: the reach letter speaks for the
 	# decree (LawSystem.close_rides), delivered or set aside
 	s.missives = []
-	assert_eq(String(CourierSystem._deliver(repo, s, c)["type"]), "delivered")
-	assert_eq(String(CourierSystem._deliver(repo, s, c)["type"]), "stale")
+	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "delivered")
+	assert_eq(String(CourierSystem.deliver(repo, s, c)["type"]), "stale")
 	assert_true(s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt").is_empty(),
 		"no receipt for a decree's courier")
 	var u_sent := LawSystem.decree(repo, s, "plunder", "allow")
@@ -300,7 +300,7 @@ func test_law_couriers_round_trip_the_save() -> void:
 func test_a_law_courier_is_no_regiment_edge_in_the_ledger() -> void:
 	LawSystem.decree(repo, s, "tax_rate", "7")
 	for c: Dictionary in s.couriers:
-		var links := LedgerResolvers._couriers(repo, s, "courier:%d" % int(c["id"]), false)
+		var links := LedgerResolvers.couriers(repo, s, "courier:%d" % int(c["id"]), false)
 		assert_eq(links.size(), 0, "a courier to a province carries no orders to a regiment")
 
 

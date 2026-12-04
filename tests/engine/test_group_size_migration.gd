@@ -86,7 +86,7 @@ func test_load_and_resumed_day_boundary_regroup_even_after_living_v2() -> void:
 	var old_data: DataRepository = Game.data
 	var old_state: GameState = Game.state
 	Game.data = f.repo
-	assert_true(Game.load_campaign(path), Game.load_error)
+	assert_eq(Game.load_campaign(path), Game.Result.OK, Game.last_error_detail)
 	assert_eq(Game.state.battles[0].groups[f.code].size(), 3, "load retains the old day inputs")
 	assert_eq(Game.state.day_resolution, tx)
 	var resumed := GameState.from_dict(Game.state.to_dict(), false)
@@ -127,7 +127,7 @@ func test_living_partition_regroups_new_size_rows_created_during_a_legacy_day() 
 	state.military_cohorts[id].initial += 1001 - current
 	state.military_migration.living_cap_version = 1
 	var battle := {"id": 319, "att": [code], "def": [], "groups": {},
-		"place_x_m": BattleSystem._at_m(repo,state,code).x, "place_y_m": BattleSystem._at_m(repo,state,code).y}
+		"place_x_m": Units.at_m(repo,state,code).x, "place_y_m": Units.at_m(repo,state,code).y}
 	battle.erase("groups")
 	state.battles = [battle]
 	BattleGroups.refresh(repo, state, battle)
@@ -240,7 +240,7 @@ func test_frozen_legacy_flank_snapshot_keeps_saved_group_geometry() -> void:
 	f.state.day_resolution = DayResolution.begin(f.state.day, false, f.state.absolute_day())
 	var record := {"request": {"target_unit": f.code}}
 	var before := SaveLoad.state_hash(f.state)
-	BattleTaskSystem._snapshot_flank(f.repo, f.state, observer, record)
+	BattleTaskSystem.snapshot_flank(f.repo, f.state, observer, record)
 	assert_eq(record.flank.known.points_m.size(), 3, "101 fit still occupy three frozen50 groups")
 	assert_eq(int(record.flank.known.radius_m), 94, "Actual saved point10,20 lies ceil(sqrt(90^2+20^2))+1=94m from the anchor")
 	assert_eq(SaveLoad.state_hash(f.state), before, "observing cannot migrate the frozen state")
@@ -249,6 +249,6 @@ func test_frozen_legacy_flank_snapshot_keeps_saved_group_geometry() -> void:
 	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, "complete")
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())), false)
 	var migrated := {"request": {"target_unit": f.code}}
-	BattleTaskSystem._snapshot_flank(f.repo, restored, observer, migrated)
+	BattleTaskSystem.snapshot_flank(f.repo, restored, observer, migrated)
 	assert_eq(migrated.flank.known.points_m.size(), 2, "after the boundary and JSON load the target uses100 groups")
 	assert_eq(int(migrated.flank.known.radius_m), 94, "The retained first physical row still determines the observed envelope")

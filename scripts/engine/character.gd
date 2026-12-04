@@ -33,17 +33,17 @@ func change_attribute(name: String, delta: int, reason: String, tick: int) -> vo
 func to_dict() -> Dictionary:
 	# Route every numeric field through GameState's hex-encoding walkers so
 	# floats survive JSON serialization bit-exactly (Godot 4.7.1 JSON
-	# float round-trip has a verified ~1-ULP bug; see GameState._encode_values).
+	# float round-trip has a verified ~1-ULP bug; see GameState.encode_values).
 	return {
 		"id": id, "display_name": display_name, "seat": seat,
 		"category": category, "family_name": family_name, "kingdom": kingdom,
-		"attributes": GameState._encode_values(attributes.duplicate()),
-		"skills": GameState._encode_values(skills.duplicate()),
-		"ideology": GameState._encode_values(ideology.duplicate()),
+		"attributes": GameState.encode_values(attributes.duplicate()),
+		"skills": GameState.encode_values(skills.duplicate()),
+		"ideology": GameState.encode_values(ideology.duplicate()),
 		"traits": traits.duplicate(),
-		"opinion": GameState._encode_values(opinion),
-		"opinion_log": GameState._encode_values(opinion_log.duplicate(true)),
-		"attribute_log": GameState._encode_values(attribute_log.duplicate(true)),
+		"opinion": GameState.encode_values(opinion),
+		"opinion_log": GameState.encode_values(opinion_log.duplicate(true)),
+		"attribute_log": GameState.encode_values(attribute_log.duplicate(true)),
 		"flags": flags.duplicate(),
 	}
 
@@ -53,12 +53,12 @@ static func from_dict(d: Dictionary) -> Character:
 	c.category = String(d.get("category", ""))
 	c.family_name = String(d.get("family_name", ""))
 	c.kingdom = String(d.get("kingdom", ""))
-	c.attributes = GameState._decode_values(d["attributes"])
-	c.skills = GameState._decode_values(d["skills"])
-	c.ideology = GameState._decode_values(d["ideology"])
+	c.attributes = GameState.decode_values(d["attributes"])
+	c.skills = GameState.decode_values(d["skills"])
+	c.ideology = GameState.decode_values(d["ideology"])
 	c.traits = d["traits"].duplicate()
-	c.opinion = int(GameState._decode_values(d["opinion"]))
-	c.opinion_log = GameState._decode_values(d["opinion_log"])
-	c.attribute_log = GameState._decode_values(d.get("attribute_log", []))
+	c.opinion = int(GameState.decode_values(d["opinion"]))
+	c.opinion_log = GameState.decode_values(d["opinion_log"])
+	c.attribute_log = GameState.decode_values(d.get("attribute_log", []))
 	c.flags = d.get("flags", []).duplicate()
 	return c

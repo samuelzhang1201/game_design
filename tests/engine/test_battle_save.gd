@@ -43,10 +43,10 @@ func _floats_in(v: Variant, path: String, out: Array) -> void:
 			_floats_in(v[i], path + "[%d]" % i, out)
 
 
-## An encoded float is the string "f" + 16 hex digits (GameState._float_to_hex);
+## An encoded float is the string "f" + 16 hex digits (GameState.float_to_hex);
 ## none may appear among the encoded keys, since none was put in.
 func _encoded_floats_in(v: Variant, path: String, out: Array) -> void:
-	if v is String and GameState._is_encoded_float(v):
+	if v is String and GameState.is_encoded_float(v):
 		out.append(path)
 	elif v is Dictionary:
 		for k in v:
@@ -114,7 +114,7 @@ func _overlapping_geometry_save() -> GameState:
 	state.battles = [battle]
 	BattleFormation.ensure(battle)
 	for code: String in [own, enemy]:
-		var entry := BattleSystem._stored(state, code)
+		var entry := Units.record(state, code)
 		entry.x_m = 30000 if code == own else 34000
 		entry.y_m = 30000
 		var rows: Array = []

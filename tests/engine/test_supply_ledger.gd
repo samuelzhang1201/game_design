@@ -13,13 +13,13 @@ func before_each() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
 			code = String(c)
 			break
 	town = TownStores.realm_towns(repo, s)[0]
 
 func _flow() -> void:
-	s.supply_lines[code] = SupplyLines._new_record(town, 1200, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1200, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 
 func _run(link_id: String, id: String) -> Array:
@@ -35,7 +35,7 @@ func test_a_line_is_one_row_projecting_its_month() -> void:
 	_flow()
 	var rows := SupplySystem.plan(repo, s)
 	assert_eq(rows.size(), 1)
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, code), s)
 	@warning_ignore("integer_division")
 	assert_eq(int(rows[0]["need"]), use * 1200 / 1000)
 	@warning_ignore("integer_division")
@@ -52,7 +52,7 @@ func test_the_link_types_are_the_new_chain() -> void:
 	assert_false(live.has("supplies_in"))
 
 func test_the_regiment_card_names_the_supply_point() -> void:
-	s.supply_lines[code] = SupplyLines._new_record(town, 800, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 	var card := MapObjects.army_card(repo, code, s)
 	var stat: Dictionary = (card["stats"] as Array).filter(func(x: Dictionary) -> bool:
@@ -120,7 +120,7 @@ func test_the_supply_line_is_named_from_its_town() -> void:
 	_flow()
 	var label := LedgerResolvers.label_of(repo, s, "supply_line:" + code)
 	assert_true(label.contains(String(repo.burgs[town]["label"])), label)
-	assert_true(label.contains(String(ArmySystem.regiment(repo, code)["label"])), label)
+	assert_true(label.contains(String(Units.row(repo, code)["label"])), label)
 
 func test_the_town_card_shows_its_stores() -> void:
 	_flow()
@@ -177,7 +177,7 @@ func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 			out = String(c)
 			break
 	assert_ne(out, "")
-	var here := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, out, s))
+	var here := ArmySystem.position_of(repo, s, Units.row(repo, out, s))
 	ArmySystem.set_march(repo, s, out, here + Vector2(40.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, out), "", "on the march, in the open")
 	s.regiments[out]["m_bought"] = {fam: 50}

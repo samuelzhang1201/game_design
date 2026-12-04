@@ -66,7 +66,7 @@ func test_unequal_installed_fronts_reach_contact_without_overlapping() -> void:
 
 
 func _at(f: Dictionary, code: String) -> Vector2i:
-	return BattleSystem._at_m(f.repo, f.state, code)
+	return Units.at_m(f.repo, f.state, code)
 
 func test_targets_and_two_day_approach() -> void:
 	var f := _fixture()

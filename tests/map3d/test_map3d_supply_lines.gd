@@ -35,7 +35,7 @@ func before_each() -> void:
 	codes.sort()
 	_code = String(codes[0])
 	_town = String(TownStores.realm_towns(_repo, _s)[0])
-	_s.supply_lines[_code] = SupplyLines._new_record(_town, 1000, 1)
+	_s.supply_lines[_code] = SupplyLines.new_record(_town, 1000, 1)
 
 
 func _ctx() -> Map3DContext:
@@ -60,7 +60,7 @@ func test_a_flowing_line_runs_from_its_town_to_the_column() -> void:
 	var pts: PackedVector2Array = Map3DSupplyLines.lines_world(ctx)[0]
 	var b: Dictionary = _repo.burgs[_town]
 	assert_almost_eq(pts[0], ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), Vector2(0.01, 0.01))
-	var reg := ArmySystem.regiment(_repo, _code)
+	var reg := Units.row(_repo, _code)
 	assert_almost_eq(pts[pts.size() - 1], ctx.to_world(ArmySystem.position_of(_repo, _s, reg)),
 		Vector2(0.01, 0.01))
 
@@ -302,7 +302,7 @@ func test_the_line_has_no_kinks_at_the_road_joins() -> void:
 		var route := SupplyLines.road_between_px(_repo, String(towns[i]), Vector2(float(b["x"]), float(b["y"])))
 		if route.size() < 2:
 			continue
-		var w := Map3DSupplyLines._world(ctx, route)
+		var w := Map3DSupplyLines.world(ctx, route)
 		for k in range(1, w.size() - 1):
 			var u := w[k] - w[k - 1]
 			var v := w[k + 1] - w[k]

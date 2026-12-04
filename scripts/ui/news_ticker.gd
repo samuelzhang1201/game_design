@@ -80,11 +80,11 @@ func _dress_leather() -> void:
 ## BottomBar.slip_band), centred and ui_slip_width_px wide at most, just
 ## under the sheet's edge.
 func place_on_table(band: Rect2) -> void:
-	var w := minf(WarTable._num("ui_slip_width_px", 380.0), band.size.x)
-	var h := WarTable._num("ui_slip_height_px", 32.0)
+	var w := minf(WarTable.num("ui_slip_width_px", 380.0), band.size.x)
+	var h := WarTable.num("ui_slip_height_px", 32.0)
 	var origin := (get_parent() as Control).global_position if get_parent() is Control else Vector2.ZERO
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
-	position = Vector2(band.get_center().x - w * 0.5, band.position.y + WarTable._num("ui_slip_drop_px", 6.0)) - origin
+	position = Vector2(band.get_center().x - w * 0.5, band.position.y + WarTable.num("ui_slip_drop_px", 6.0)) - origin
 	size = Vector2(maxf(w, 0.0), h)
 
 ## One headline: dated, added to the crawl (oldest fall off past MAX_ITEMS)

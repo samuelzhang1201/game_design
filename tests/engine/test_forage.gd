@@ -55,9 +55,9 @@ func test_food_units_counts_only_food_tagged() -> void:
 
 func test_load_map_forgets_the_food_counts() -> void:
 	assert_eq(Forage.food_units(repo, prov), 9)
-	assert_false(Forage._cache.is_empty())
+	assert_false(Forage.cache.is_empty())
 	assert_true(repo.load_map(repo.map_id))
-	assert_true(Forage._cache.is_empty(), "a new pack's production is counted afresh")
+	assert_true(Forage.cache.is_empty(), "a new pack's production is counted afresh")
 
 
 func test_monthly_capacity_by_season() -> void:

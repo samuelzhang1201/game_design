@@ -712,7 +712,7 @@ func test_transition_changing_authored_lengths_reconstructs_native_endpoint() ->
 	assert_true(result.ok, result.reason)
 	if result.ok:
 		for name: String in f.pose:
-			assert_true(Pivot._near(result.pose[name], f.pose[name]), name)
+			assert_true(Pivot.near(result.pose[name], f.pose[name]), name)
 		var after: Dictionary = _globals(f.rest, result.pose)
 		assert_almost_eq(after.l2.origin.distance_to(after.l3.origin), 0.28, 0.00001)
 		assert_almost_eq(after.l0.origin.distance_to(after.l1.origin), 1.1, 0.00001)
@@ -881,7 +881,7 @@ func _assert_native_pose(f: Dictionary, result: Dictionary, reference: Dictionar
 	if not result.ok:
 		return
 	for name: String in reference:
-		assert_true(Pivot._near(result.pose[name], reference[name]), "native local: " + name)
+		assert_true(Pivot.near(result.pose[name], reference[name]), "native local: " + name)
 
 func test_transition_native_optimized_failure_and_all_skin_vertices_at_both_endpoints() -> void:
 	# Original native-helper-input sha256 e1bf40ccbe4dcd2d14c8e5ca44acf9b5fbba3accb8b28d80f01fb2e95fdca18d.
@@ -1012,8 +1012,8 @@ func test_transition_affine_sibling_geometry_followers_and_changing_native_local
 			for name: String in [leg.hip, leg.knee, leg.ankle, leg.toe]:
 				var gram_before: Basis = source[name].basis.transposed() * source[name].basis
 				var gram_after: Basis = after[name].basis.transposed() * after[name].basis
-				assert_true(Pivot._near(Transform3D(gram_before, Vector3.ZERO), Transform3D(gram_after, Vector3.ZERO)), "preserved affine stretch/shear " + name)
-		assert_true(Pivot._near(after.twist, after.l1 * source.l1.affine_inverse() * source.twist))
+				assert_true(Pivot.near(Transform3D(gram_before, Vector3.ZERO), Transform3D(gram_after, Vector3.ZERO)), "preserved affine stretch/shear " + name)
+		assert_true(Pivot.near(after.twist, after.l1 * source.l1.affine_inverse() * source.twist))
 		assert_eq(result.pose.body, f.pose.body)
 		assert_eq(result.pose.gear, f.pose.gear)
 		assert_eq(var_to_bytes(f), before)
@@ -1191,10 +1191,10 @@ func test_transition_stance_toe_stance_and_interval_boundary_preserve_physical_f
 				var frame: Transform3D = result.contacts[leg.hip].sole if kind == "stance" else result.contacts[leg.hip].toe
 				var expected: Vector3 = f.contacts.legs[leg.hip].intervals[0].point_from
 				assert_almost_eq(undo * frame.origin, expected, Vector3.ONE * 0.00001)
-				assert_true(Pivot._near(Transform3D((undo * frame).basis, Vector3.ZERO), Transform3D.IDENTITY))
+				assert_true(Pivot.near(Transform3D((undo * frame).basis, Vector3.ZERO), Transform3D.IDENTITY))
 			if phase > 0.399999 and phase <= 0.400001 and not previous.is_empty():
 				for name: String in result.pose:
-					assert_true(Pivot._near(result.pose[name], previous[name]), "interval C0 local " + name)
+					assert_true(Pivot.near(result.pose[name], previous[name]), "interval C0 local " + name)
 			previous = result.pose
 		f.contacts.legs.l0.intervals[1].point_from.x += 0.01
 		f.contacts.legs.l0.intervals[1].point_to.x += 0.01

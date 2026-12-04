@@ -28,12 +28,12 @@ func test_morale_drifts_toward_its_mark_and_stops_there() -> void:
 func test_a_fed_regiment_climbs_a_starving_one_sinks() -> void:
 	var codes: Array = []
 	for c in s.regiments.keys():
-		if String(ArmySystem.regiment(data, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
 			codes.append(String(c))
 	codes.sort()
 	var fed: String = codes[0]
 	var starving: String = codes[1]
-	var use := ArmySystem.supply_use(data, ArmySystem.regiment(data, fed))
+	var use := ArmySystem.supply_use(data, Units.row(data, fed))
 	s.regiments[fed]["supplies"] = use * 3
 	s.regiments[fed]["morale"] = 60
 	s.regiments[starving]["supplies"] = 0
@@ -52,7 +52,7 @@ func test_the_words_name_the_stores() -> void:
 func test_the_morale_row_names_the_stores() -> void:
 	var codes: Array = []
 	for c in s.regiments.keys():
-		if String(ArmySystem.regiment(data, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
 			codes.append(String(c))
 	codes.sort()
 	var code: String = codes[0]

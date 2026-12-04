@@ -132,7 +132,7 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	state.regiments[mine]["camp_state"] = {"phase": "packing", "build_progress": 1,
 		"pack_start_day": state.absolute_day(), "move_not_before_day": state.absolute_day() + 1}
 	var here := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
-		ArmySystem.regiment(repo, mine, state)))
+		Units.row(repo, mine, state)))
 	var home_px := ArmySystem.metres_to_pack(repo, here)
 	var foe_px := home_px + Vector2(0.2, 0.0)
 	var foe_m := ArmySystem.pack_to_metres(repo, foe_px)
@@ -216,6 +216,6 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	for row: Dictionary in menu._rows:
 		if String(row.get("action", "")) == "KING_FOLLOW":
 			follows += 1
-			var reg := ArmySystem.regiment(Game.data, row["params"]["regiment"], Game.state)
+			var reg := Units.row(Game.data, row["params"]["regiment"], Game.state)
 			assert_ne(String(reg.get("is_naval", "0")), "1", "mounted travel offers land rendezvous")
 	assert_gt(follows, 0)

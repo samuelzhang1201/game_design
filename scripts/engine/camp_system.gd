@@ -128,7 +128,7 @@ static func finish_day(repo: DataRepository, state: GameState, day: int) -> void
 				if phase == NONE:
 					camp["idle_days"] = 0
 				continue
-			if String(ArmySystem.regiment(repo, code, state).get("is_naval", "0")) == "1":
+			if String(Units.row(repo, code, state).get("is_naval", "0")) == "1":
 				continue
 			var in_battle := not BattleSystem.battle_of(state, code).is_empty()
 			var marching := String(entry.get("order", "")) == ArmySystem.ORDER_MARCH

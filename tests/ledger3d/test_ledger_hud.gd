@@ -309,13 +309,13 @@ func test_the_disc_grid_answers_as_the_scan() -> void:
 		var h := ("d%d" % i).hash()
 		var r := 2.0 + float(h & 7)
 		discs.append(Rect2(Vector2(float((h >> 4) & 1023), float((h >> 14) & 511)) - Vector2(r, r), Vector2(r, r) * 2.0))
-	var grid := LedgerHud._disc_grid(discs)
+	var grid := LedgerHud.disc_grid_of(discs)
 	for i in 300:
 		var h := ("b%d" % i).hash()
 		var box := Rect2(Vector2(float(h & 1023) - 60.0, float((h >> 10) & 511) - 10.0),
 			Vector2(40.0 + float((h >> 20) & 127), 18.0 + float((h >> 27) & 15)))
 		var own: Rect2 = discs[i % discs.size()]
-		assert_eq(LedgerHud._on_other_disc_in(box, discs, grid, own), LedgerHud._on_other_disc(box, discs, own),
+		assert_eq(LedgerHud.on_other_disc_in(box, discs, grid, own), LedgerHud.on_other_disc(box, discs, own),
 			"box %d" % i)
 
 
@@ -326,8 +326,8 @@ func test_the_name_grid_covers_as_the_scan() -> void:
 		var h := ("n%d" % i).hash()
 		var box := Rect2(Vector2(float(h & 1023), float((h >> 10) & 511)), Vector2(30.0 + float((h >> 20) & 127), 18.0))
 		names.append(box)
-		LedgerHud._grid_add(grid, box, i)
+		LedgerHud.grid_add(grid, box, i)
 	for i in 300:
 		var h := ("q%d" % i).hash()
 		var box := Rect2(Vector2(float(h & 1023) - 60.0, float((h >> 10) & 511) - 10.0), Vector2(90.0, 20.0))
-		assert_eq(LedgerHud._cover_in(box, names, grid), LedgerHud._cover(box, names), "box %d" % i)
+		assert_eq(LedgerHud.cover_in(box, names, grid), LedgerHud.covered_area(box, names), "box %d" % i)

@@ -11,7 +11,7 @@ func before_each() -> void:
 	repo.balance["recruitment_eligible_permille"] = 1000
 	state = GameState.new()
 	state.rng = Rng.new(42)
-	state.metrics = GameState.default_metrics(repo)
+	state.metrics = CampaignFactory.default_metrics(repo)
 	origins.assign(repo.provinces.keys().slice(0, 2))
 	var realms := [repo.resolve_realm("player_realm"), repo.resolve_realm("raider_realm")]
 	for i: int in 2:
@@ -151,5 +151,5 @@ func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 func test_defeated_foreign_column_cannot_fight_from_legacy_full_strength() -> void:
 	state.foes["b"]["host"] = "test_host"
 	assert_false(Roster.transfer_units(repo, state, "all-wounded", [{"unit_code": "b", "from": "fit", "to": "wounded", "count": 400}], "incapacitated").has("error"))
-	assert_false(BattleSystem._can_fight(repo, state, "b"))
+	assert_false(Units.can_fight(repo, state, "b"))
 	assert_eq(EnemyAi.live_regiments(repo, state, "test_host"), [])

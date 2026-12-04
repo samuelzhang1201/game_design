@@ -24,16 +24,16 @@ const GAP := 8.0
 ## spreads its papers apart so the table shows between them (balance
 ## ui_table_margin_px / ui_table_gap_px); leather keeps MARGIN / GAP.
 static func margin() -> float:
-	return WarTable._num("ui_table_margin_px", MARGIN) if UiPalette.war_table() else MARGIN
+	return WarTable.num("ui_table_margin_px", MARGIN) if UiPalette.war_table() else MARGIN
 
 static func gap() -> float:
-	return WarTable._num("ui_table_gap_px", GAP) if UiPalette.war_table() else GAP
+	return WarTable.num("ui_table_gap_px", GAP) if UiPalette.war_table() else GAP
 
 ## The gap between the map and the council column when it is open: the column
 ## is leather held up to the eye, not paper on the table, and the audience
 ## window needs the map's width (ui_table_right_gap_px).
 static func right_gap() -> float:
-	return WarTable._num("ui_table_right_gap_px", GAP) if UiPalette.war_table() else GAP
+	return WarTable.num("ui_table_right_gap_px", GAP) if UiPalette.war_table() else GAP
 const LEFT_WIDTH := 240.0
 ## The council and dialogue column. 300 left the talk a narrow strip once the
 ## transcript went back to a readable size (owner 2026-09-13).
@@ -73,7 +73,7 @@ static func apply(top: float, left: Control, map: Control, right_panels: Array,
 	if map != null:
 		# on THE WAR TABLE the bookmarks hang from under the map sheet: the
 		# sheet alone reaches down over their tops (ui_bookmark_tuck_px)
-		var tuck := WarTable._num("ui_bookmark_tuck_px", 8.0) if UiPalette.war_table() else 0.0
+		var tuck := WarTable.num("ui_bookmark_tuck_px", 8.0) if UiPalette.war_table() else 0.0
 		_place(map, Vector2(0, 0), Vector2(1, 1), middle_left, top, -right_inset, -(bottom - tuck))
 	for panel in right_panels:
 		if panel != null:
@@ -123,7 +123,7 @@ static func place_handle(handle: Control, top: float) -> void:
 		var h := handle.get_combined_minimum_size().y
 		handle.anchor_left = 1.0
 		handle.anchor_right = 1.0
-		var inset := (WarTable._num("ui_seal_inset_px", HANDLE_INSET) + WarTable._num("ui_sheet_margin_px", 13.0)) \
+		var inset := (WarTable.num("ui_seal_inset_px", HANDLE_INSET) + WarTable.num("ui_sheet_margin_px", 13.0)) \
 			if UiPalette.war_table() else HANDLE_INSET
 		handle.offset_right = -margin() - inset
 		handle.offset_left = handle.offset_right - w

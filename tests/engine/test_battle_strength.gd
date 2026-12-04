@@ -73,7 +73,7 @@ func _unit_fixture() -> Array:
 	codes.sort()
 	var code := ""
 	for candidate: String in codes:
-		if String(ArmySystem.regiment(repo, candidate, state).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, candidate, state).get("is_naval", "0")) != "1":
 			code = candidate
 			break
 	var row: Dictionary = state.army_roster[code]

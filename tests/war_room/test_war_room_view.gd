@@ -355,7 +355,7 @@ func _lay_with(n: int) -> bool:
 			codes.append(String(r["regiment_code"]))
 	if codes.size() < n:
 		return false
-	var base := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, codes[0], state))
+	var base := ArmySystem.position_of(repo, state, Units.row(repo, codes[0], state))
 	var k := WarSheets.px_per_unit(repo)   # pack px a km
 	for i in n:
 		var m := ArmySystem.pack_to_metres(repo, base + Vector2(7.0 * (i + 1), 4.0) * k)
@@ -1483,7 +1483,7 @@ func test_resting_on_a_piece_reads_the_piece_not_the_ground() -> void:
 func test_a_flowing_supply_line_is_laid_and_follows_its_piece() -> void:
 	var p := _first_land_piece_anywhere()
 	var code := String(p["code"])
-	state.supply_lines[code] = SupplyLines._new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
+	state.supply_lines[code] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
 	state.supply_lines[code]["state"] = SupplyLines.FLOWING
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)
@@ -1505,7 +1505,7 @@ func test_a_flowing_supply_line_is_laid_and_follows_its_piece() -> void:
 func test_a_broken_supply_line_is_laid_dark_dashed() -> void:
 	var p := _first_land_piece_anywhere()
 	var code := String(p["code"])
-	state.supply_lines[code] = SupplyLines._new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
+	state.supply_lines[code] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
 	state.supply_lines[code]["state"] = SupplyLines.FRONT
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)

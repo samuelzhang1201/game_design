@@ -3,7 +3,7 @@ extends RefCounted
 ## Momentum belongs to the unit's saved movement, never to a disposable group index.
 
 static func mounted_share(repo: DataRepository, state: GameState, code: String) -> int:
-	var row := ArmySystem.regiment(repo, code, state)
+	var row := Units.row(repo, code, state)
 	var total := 0
 	var mounted := 0
 	for arm: String in repo.world_table("military", "unit_types"):
@@ -17,13 +17,13 @@ static func mounted_share(repo: DataRepository, state: GameState, code: String) 
 
 
 static func target(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> String:
-	var entry := BattleSystem._stored(state, code)
-	if not BattleSystem._can_fight(repo, state, code) or bool(entry.get("captured", false)) \
+	var entry := Units.record(state, code)
+	if not Units.can_fight(repo, state, code) or bool(entry.get("captured", false)) \
 			or ArmyGround.seated_in(repo, state, code) != "":
 		return ""
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
-	if int(entry.get("supplies", 0)) < bite + BattleSystem._attack_supply(repo, bite):
+	if int(entry.get("supplies", 0)) < bite + BattleSystem.attack_supply(repo, bite):
 		return ""
 	var action := BattleSystem.unit_action(repo, state, battle, code)
 	if action["kind"] != "attack" or action.has("pursuit_target") \
@@ -41,10 +41,10 @@ static func target(repo: DataRepository, state: GameState, battle: Dictionary, c
 	for foe: String in foes:
 		if designated != "" and foe != designated:
 			continue
-		if not BattleSystem._can_fight(repo, state, foe) or bool(BattleSystem._stored(state, foe).get("captured", false)) \
+		if not Units.can_fight(repo, state, foe) or bool(Units.record(state, foe).get("captured", false)) \
 				or not "charge" in BattleRules.legal_actions(repo, state, int(battle["id"]), side, code, foe):
 			continue
-		var distance := Vector2(BattleSystem._at_m(repo, state, code) - BattleSystem._at_m(repo, state, foe)).length_squared()
+		var distance := Vector2(Units.at_m(repo, state, code) - Units.at_m(repo, state, foe)).length_squared()
 		if distance < best:
 			best = distance
 			chosen = foe
@@ -56,7 +56,7 @@ static func _point(row: Dictionary) -> Vector2:
 
 
 ## First contact along the actual forward corridor, including lateral group offsets.
-static func _approach(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe: String, axis: Vector2) -> float:
+static func first_contact_along(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe: String, axis: Vector2) -> float:
 	var own := BattleGroups.piece(repo, state, code)
 	var enemy := BattleGroups.piece(repo, state, foe)
 	if not own.ok or not enemy.ok: return INF
@@ -76,14 +76,14 @@ static func _approach(repo: DataRepository, state: GameState, battle: Dictionary
 	return distance
 
 
-static func _clear(repo: DataRepository, state: GameState, battle: Dictionary, code: String, movement: Vector2i) -> bool:
-	return BattleGroups.motion(repo, state, battle, code, BattleSystem._at_m(repo, state, code),
+static func corridor_clear(repo: DataRepository, state: GameState, battle: Dictionary, code: String, movement: Vector2i) -> bool:
+	return BattleGroups.motion(repo, state, battle, code, Units.at_m(repo, state, code),
 		movement, ceili(Vector2(movement).length()))
 
 
 static func move(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe: String) -> void:
-	var entry := BattleSystem._stored(state, code)
-	var from := BattleSystem._at_m(repo, state, code)
+	var entry := Units.record(state, code)
+	var from := Units.at_m(repo, state, code)
 	var today := state.absolute_day()
 	var charge: Dictionary = entry.get("charge", {}).duplicate(true)
 	if charge.is_empty() or charge.get("target", "") != foe \
@@ -93,14 +93,14 @@ static func move(repo: DataRepository, state: GameState, battle: Dictionary, cod
 			phase = "disengage"
 		charge = {"phase": phase, "target": foe, "origin_x_m": from.x, "origin_y_m": from.y,
 			"x_m": from.x, "y_m": from.y, "runup_m": 0, "impact_day": -1}
-	var axis := Vector2(BattleSystem._at_m(repo, state, foe) - from).normalized()
+	var axis := Vector2(Units.at_m(repo, state, foe) - from).normalized()
 	var heading := WarFront.facing_deg(axis)
 	if charge["phase"] == "approach" and int(charge.get("heading_deg", heading)) != heading:
 		charge["origin_x_m"] = from.x
 		charge["origin_y_m"] = from.y
 		charge["runup_m"] = 0
 	charge["heading_deg"] = heading
-	var approach := _approach(repo, state, battle, code, foe, axis)
+	var approach := first_contact_along(repo, state, battle, code, foe, axis)
 	var runup := int(repo.bal("battle_charge_runup_m"))
 	if charge["phase"] == "impact":
 		if int(charge["impact_day"]) == today:
@@ -137,7 +137,7 @@ static func move(repo: DataRepository, state: GameState, battle: Dictionary, cod
 			movement.x -= 1 if movement.x > 0 else -1
 		else:
 			movement.y -= 1 if movement.y > 0 else -1
-	if not _clear(repo, state, battle, code, movement):
+	if not corridor_clear(repo, state, battle, code, movement):
 		return
 	var to := from + movement
 	if not BattleGroups.translate(repo, state, battle, code, movement, budget): return
@@ -146,7 +146,7 @@ static func move(repo: DataRepository, state: GameState, battle: Dictionary, cod
 	charge["y_m"] = to.y
 	BattleGroups.refresh(repo, state, battle)
 	if charge["phase"] == "disengage":
-		if _approach(repo, state, battle, code, foe, -axis) >= float(runup):
+		if first_contact_along(repo, state, battle, code, foe, -axis) >= float(runup):
 			charge["phase"] = "regroup"
 		return
 	var origin := Vector2i(int(charge["origin_x_m"]), int(charge["origin_y_m"]))
@@ -158,7 +158,7 @@ static func move(repo: DataRepository, state: GameState, battle: Dictionary, cod
 
 ## Only the actually touching front people can supply this opponent's shock.
 static func impacting(repo: DataRepository, state: GameState, battle: Dictionary, code: String, foe := "") -> int:
-	var charge: Dictionary = BattleSystem._stored(state, code).get("charge", {})
+	var charge: Dictionary = Units.record(state, code).get("charge", {})
 	if charge.get("phase", "") != "impact" or int(charge.get("impact_day", -1)) != state.absolute_day() \
 			or target(repo, state, battle, code) != String(charge.get("target", "")):
 		return 0
@@ -172,7 +172,7 @@ static func impacting(repo: DataRepository, state: GameState, battle: Dictionary
 
 static func consume(state: GameState, codes: Array, day: int) -> void:
 	for code: String in codes:
-		var charge: Dictionary = BattleSystem._stored(state, code).get("charge", {})
+		var charge: Dictionary = Units.record(state, code).get("charge", {})
 		if charge.get("phase", "") == "impact" and int(charge.get("impact_day", -1)) == day:
 			charge["phase"] = "disengage"
 

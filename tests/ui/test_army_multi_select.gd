@@ -71,7 +71,7 @@ func _marchers() -> Array:
 
 
 func _is_land(code: String) -> bool:
-	return String(ArmySystem.regiment(Game.data, code, Game.state).get("is_naval", "0")) != "1"
+	return String(Units.row(Game.data, code, Game.state).get("is_naval", "0")) != "1"
 
 
 ## A point on screen whose pick is the unit `code` (a land unit's piece, a
@@ -188,7 +188,7 @@ func _touched(v: Map3DView, box: Rect2) -> Array:
 		if (v.unit_rects()[code] as Rect2).intersects(box) and not out.has(code):
 			out.append(code)
 	return out.filter(func(c: String) -> bool:
-		return String(ArmySystem.regiment(Game.data, c, Game.state).get("kingdom_code", "")) == _realm() \
+		return String(Units.row(Game.data, c, Game.state).get("kingdom_code", "")) == _realm() \
 			and _is_land(c))
 
 
@@ -365,7 +365,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	if fleet == "":
 		return
 	# the fleet toggled in where it lies (the box takes land units only, spec §5.6)
-	v.look_at_pack(ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, fleet, Game.state)), AT_M)
+	v.look_at_pack(ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, fleet, Game.state)), AT_M)
 	await wait_process_frames(2)
 	var fat := _point_of(v, fleet)
 	assert_true(fat.x >= 0.0, "the fleet is on screen")
@@ -405,7 +405,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 		if not CourierSystem.order_with(c, ["SUPPLY_POINT_SET"]).is_empty():
 			sets.append(String(c["target"]))
 	assert_eq(sets, [land], "only the land unit's courier rides")
-	var label := String(ArmySystem.regiment(Game.data, fleet, Game.state)["label"])
+	var label := String(Units.row(Game.data, fleet, Game.state)["label"])
 	assert_true(_news(SignalHub).has("%s is a fleet: it carries no supply train" % label),
 		"the fleet is refused aloud: %s" % str(_news(SignalHub)))
 

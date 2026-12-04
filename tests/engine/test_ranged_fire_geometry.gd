@@ -20,7 +20,7 @@ func _fixture(gap := 300, people := 100, formation := "line") -> Dictionary:
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code]["archers" if code == a else "infantry"] = str(people)
 		Personnel.replace(repo, state, code, people)
-		var e := BattleSystem._stored(state, code)
+		var e := Units.record(state, code)
 		e["x_m"] = 20000 if code == friend else 1000 + (gap if code == enemy else 0)
 		e["y_m"] = 1000
 		e["supplies"] = 100000
@@ -334,7 +334,7 @@ func test_diagonal_opposing_firing_lines_remain_in_reach_after_rounding() -> voi
 	f.state.army_roster[f.enemy].infantry = "0"
 	f.state.army_roster[f.enemy].archers = "50"
 	BattleGroups.translate(f.repo, f.state, f.battle, f.enemy,
-		Vector2i(1394, 1070) - BattleSystem._at_m(f.repo, f.state, f.enemy))
+		Vector2i(1394, 1070) - Units.at_m(f.repo, f.state, f.enemy))
 	f.battle.place_x_m = 1197
 	f.battle.place_y_m = 1035
 	f.battle.actions.def.kind = "attack"
@@ -386,7 +386,7 @@ func test_remote_advance_does_not_make_two_contacting_holders_hurt_each_other() 
 		assert_eq(ArmySystem.fit_count(f.repo, f.state, code), 100, "No reachable attacking pair: " + code)
 		assert_eq(Personnel.count(f.state, code, "dead"), 0)
 		assert_eq(Personnel.count(f.state, code, "wounded"), 0)
-		assert_eq(int(BattleSystem._stored(f.state, code).morale), 100)
+		assert_eq(int(Units.record(f.state, code).morale), 100)
 	var twin := GameState.from_dict(f.state.to_dict(), false)
 	var held := SaveLoad.state_hash(twin)
 	assert_eq(BattleSystem.step_battle(f.repo, twin, 9463).status, "complete")

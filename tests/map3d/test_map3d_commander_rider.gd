@@ -263,7 +263,7 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	layer = _layer(ctx)
 	var rider := Map3DCommanderRider.of_piece(layer.built_piece(foe))
 	assert_not_null(rider, "a seen enemy unit shows its commander")
-	var realm := String(ArmySystem.regiment(repo, foe, state)["kingdom_code"])
+	var realm := String(Units.row(repo, foe, state)["kingdom_code"])
 	assert_ne(realm, repo.resolve_realm("player_realm"))
 	var mesh: MeshInstance3D = Map3DUnits.meshes(rider)[0]
 	var cloth := Map3DFigureFront.source_of(mesh.get_surface_override_material(Map3DCommanderFigure.cloth_surface(mesh))) as BaseMaterial3D
@@ -538,7 +538,7 @@ func _field(gap_m: float) -> Dictionary:
 	state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + int(away.x)
 	state.foes[foe]["y_m"] = int(state.foes[foe]["y_m"]) + int(away.y)
 	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, own, state)))
+	var at := ctx.to_world(ArmySystem.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
 	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
 	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
@@ -845,7 +845,7 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
 			own = code
 	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, own, state)))
+	var at := ctx.to_world(ArmySystem.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
 	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
 	var layer := _layer(ctx)
@@ -984,7 +984,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	var state := Scenario.contact(repo2, 10)
 	var ctx := _ctx(repo2, state)
 	var own := String(f["own"])
-	var here := ctx.to_world(ArmySystem.position_of(repo2, state, ArmySystem.regiment(repo2, own, state)))
+	var here := ctx.to_world(ArmySystem.position_of(repo2, state, Units.row(repo2, own, state)))
 	ctx.camera.position = Vector3(here.x, 500.0, here.y + 500.0)
 	ctx.camera.look_at(Vector3(here.x, 0.0, here.y))
 	layer = _layer(ctx)

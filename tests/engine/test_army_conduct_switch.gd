@@ -29,7 +29,7 @@ func before_each() -> void:
 
 ## A unit with `days` whole days in hand, the given morale and training.
 func _put(c: String, days: int, morale: int, training: int) -> void:
-	var reg := ArmySystem.regiment(repo, c, state)
+	var reg := Units.row(repo, c, state)
 	var use := ArmySystem.supply_use(repo, reg, state)
 	var entry: Dictionary = state.regiments[c]
 	var s := 0
@@ -253,8 +253,8 @@ func _pair() -> String:
 
 func test_havoc_spreads_unless_forbidden() -> void:
 	var other := _pair()
-	var here := ArmySystem.province_of(repo, state, ArmySystem.regiment(repo, code, state))
-	assert_eq(ArmySystem.province_of(repo, state, ArmySystem.regiment(repo, other, state)), here)
+	var here := ArmySystem.province_of(repo, state, Units.row(repo, code, state))
+	assert_eq(ArmySystem.province_of(repo, state, Units.row(repo, other, state)), here)
 	_put(code, 2, 50, 50)
 	var ev := ArmyConduct.switch(repo, state, code, here, Forage.ENEMY)
 	assert_eq(_forage(code), "desperate")
@@ -278,7 +278,7 @@ func test_havoc_spreads_unless_forbidden() -> void:
 
 func test_follower_not_restarted() -> void:
 	var other := _pair()
-	var here := ArmySystem.province_of(repo, state, ArmySystem.regiment(repo, code, state))
+	var here := ArmySystem.province_of(repo, state, Units.row(repo, code, state))
 	state.regiments[other]["forage"] = "law"
 	_put(code, 2, 50, 50)
 	var ev := ArmyConduct.switch(repo, state, code, here, Forage.ENEMY)

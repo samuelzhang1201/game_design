@@ -213,7 +213,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	repo.world_table("military", "unit_types").cavalry.crew = "2"
 	row.cavalry = "599"
 	row.source_parts = [{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 599, "crew_per_element": 2}]
-	ArmySplit._put(repo, row, at)
+	ArmySplit.put(repo, row, at)
 	row.camp_town = town
 	state.regiments[original].x_m = at.x
 	state.regiments[original].y_m = at.y

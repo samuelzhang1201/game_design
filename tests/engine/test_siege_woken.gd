@@ -93,8 +93,8 @@ func test_standing_units_wake_as_the_towns_defenders() -> void:
 	assert_eq(SiegeSystem.defenders_of(repo, s, f.town), f.standing, "they defend the town")
 	assert_eq(rec["militia"], [], "a garrison raises no militia")
 	assert_eq(ArmyGround.seat_of(repo, s, f.town), f.seat, "the seat holder keeps its seat")
-	assert_ne(ArmySystem.works_of(repo, ArmySystem.regiment(repo, f.seat, s), s), "", "and fights from the works")
-	assert_eq(MilitaryBootstrap._integrity_error(repo, s), "", "the personnel model holds")
+	assert_ne(ArmySystem.works_of(repo, Units.row(repo, f.seat, s), s), "", "and fights from the works")
+	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 
 
 func test_the_woken_unit_returns_with_its_losses() -> void:
@@ -159,7 +159,7 @@ func test_an_old_saves_siege_wakes_none() -> void:
 		if SiegeSystem.holder_of(repo, s, t) == raider:
 			town = t
 	var before := _standing(s, town, raider)
-	var id := SiegeRecord._open(repo, s, town, repo.resolve_realm("player_realm"), false)
+	var id := SiegeRecord.open_siege(repo, s, town, repo.resolve_realm("player_realm"), false)
 	assert_eq(s.sieges[id]["woken"], [], "no woken units for a siege already running")
 	assert_eq(_standing(s, town, raider), before)
 
@@ -193,7 +193,7 @@ func test_the_enemy_weighs_an_empty_towns_militia() -> void:
 	repo = SuiteData.no_clearance(repo)
 	var town := _empty_crown_town(s)
 	var main := _arrive(s, EnemyAi.KIND_TOWN, town, Play.town_m(repo, town))
-	var found := (EnemyAi._gather(repo, s, main) as Array).filter(func(c: Dictionary) -> bool:
+	var found := (EnemyAi.gather(repo, s, main) as Array).filter(func(c: Dictionary) -> bool:
 		return String(c["kind"]) == EnemyAi.KIND_TOWN and String(c["id"]) == town)
 	assert_eq(found.size(), 1, "the town is a candidate")
 	assert_eq(int(found[0]["defence"]), TownMilitia.defend_power(repo, s, town), "its would-be militia")

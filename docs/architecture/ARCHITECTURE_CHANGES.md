@@ -33,6 +33,12 @@ army code borrowed its helpers. The whole layer is removed.
 | 2 | Delete the engine body layer, its candidate functions and their tests | written to the working tree; import parses clean; GUT not run |
 | 3 | Delete the body fields and markers from the save format, the day transaction and the tick guard; the body-only data tables and balance keys | written to the working tree; GUT not run |
 | 4 | Update the nested `CLAUDE.md` files and topic guides; delete the bearer leftovers | written to the working tree; GUT not run |
+| 5 | `Game` becomes the kernel | written to the working tree; GUT not run |
+| 6 | `GameRoot` launch and reign entry in one place | written to the working tree; GUT not run |
+| 7 | The play clock leaves `GameRoot._process` | written to the working tree; GUT not run |
+| 8 | Each overlay carries its own switch rule | written to the working tree; GUT not run |
+| 9 | Settings to `GameSettings`; one door for the map tools | written to the working tree; GUT not run |
+| 10 | No cross-class private calls; unit lookups in `Units`; guard test | written to the working tree; GUT not run |
 
 ---
 
@@ -274,3 +280,286 @@ re-issuing.
 Specs and plans under `docs/superpowers/` and reviews under `docs/reviews/` keep their
 history; where they name a removed class, this log is the current word.
 
+---
+
+## Step 5 — `Game` becomes the kernel
+
+**Date:** 2026-12-03. Started by the owner in `scripts/ui/game.gd`; finished here.
+**Behaviour change:** none intended, with one exception noted below. GUT not run.
+
+`Game` (the autoload, `scripts/ui/game.gd`) is the kernel: the one holder of
+`data` / `state` / `engine` and the one door into them from outside `scripts/engine/`.
+Its public functions are the interface (index at the top of the file). It returns codes
+and raw engine dictionaries; player wording and panel policy live in `scripts/ui/`.
+Members private to it are named with a double underscore (`__clock_speed`); the root
+`CLAUDE.md` makes that the project's convention.
+
+### Moved
+
+| From | To |
+| --- | --- |
+| `GameState.new_campaign`, `GameState.default_metrics`, `GameState.campaign_error` | `CampaignFactory.new_campaign`, `.default_metrics`, `.last_error` (`scripts/engine/campaign_factory.gd`). The owner's scratch copy `scripts/engine tools/tools.gd` is superseded and can be deleted |
+| `Game.load_error` (player wording) | `CampaignMessages.text(result)` (`scripts/ui/campaign_messages.gd`); the kernel keeps only `Game.last_error_detail`, the engine's reason |
+| `Game.toggle_clock` (Space) | `ClockControls.toggle()` (`scripts/ui/clock_controls.gd`) |
+| `Game.pending_battle_decision()` (presented) | `Game.pending_decision()` returns the raw engine dict; callers present it with `BattlePresentation.decision`. `battle_decision_changed` / `_requested` and `advance_day()["decision"]` carry the raw dict; `GameRoot._show_battle_decision` presents it |
+
+### Changed interface
+
+| Before | After |
+| --- | --- |
+| `start_campaign(seed) -> bool` | `-> Game.Result` (`OK` = 0: compare with `== Game.Result.OK`, never as a bool) |
+| `load_campaign(path = save_path) -> bool` | `load_campaign(path) -> Game.Result` (`NO_SAVE`, `OUTDATED`, `MAP_MISSING`, `PERSONNEL`, `ORGANIZATION`); the path is required |
+| `save_campaign(path = save_path)` | `save_campaign(path)`; callers pass `Game.save_path` |
+| `hold_clock(on, who)` | `hold_clock(who)` and `release_clock_holds(who) -> bool` (false while a decision keeps "battle_decision") |
+| `release_clock_holds()` | `release_clock_holds("", true)` |
+| `holds_clock(who)` | `is_holding_clock(who)` |
+| `clock_speed`, `clock_held`, `day_progress` (public vars) | read-only properties; writes go through `set_clock_speed(speed) -> bool` (false when refused), `set_day_progress(share)`, `set_resume_speed(speed)` |
+| `_resume_speed`, `_clock_holders` (read by tests) | `Game.resume_speed` (read-only) / `set_resume_speed`; tests no longer touch the holders |
+
+### Kept in the kernel
+
+- The save migrations after a load (`Intel.ensure_wealth_tiers`, `ArmySystem.ensure`,
+  `EnemyAi.ensure_deployments`, `TownStores.ensure`, `Hazards.ensure`, `LawSystem.ensure`,
+  `DevelopmentSystem.ensure`) — owner's choice.
+- The held-clock refusal (`set_clock_speed` will not start a held clock) and the pending
+  decision's hold: they guard the simulation's time, not a panel.
+
+### The one behaviour difference
+
+A load opens with the clock stopped and remembers the saved day's speed as the one
+Space resumes at, as before. The owner's draft started the clock at the saved speed on
+load; that is not kept (it also failed on saves without `ui_resume_speed`).
+
+### Also
+
+- `tests/engine/test_determinism.gd`, `test_group_size_migration.gd` called
+  `SaveLoad.__save_game` / `__load_game`, which do not exist (`SaveLoad` still has
+  `save_game` / `load_game`); put back to the existing names.
+- Callers updated: `GameRoot`, `MainMenu`, `TitleRealm`, the ledger, war room and
+  recruitment screens, `tools/battle_stage.gd`, `tools/map3d/bench.gd`,
+  `tools/map3d/king_camp_review.gd`, `tools/sim_invasion.gd`, and the tests that used the
+  old names.
+
+---
+
+## Step 6 — `GameRoot`'s launch and reign entry, in one place
+
+**Date:** 2026-12-03. **Behaviour change:** none intended (one ordering note below). GUT not run.
+
+`scripts/ui/game_root.gd` now opens with two sections, read in order:
+
+- **Boot** — `_ready` is three calls: `__prepare()` (worker-thread loads, window,
+  theme, SignalHub wiring, saved settings), `__show_title()` (the title replaces the
+  launch black), `__make_overlays()` (the overlays, one per frame when stepwise, then
+  `overlays_ready`). Nothing about a reign happens here.
+- **Entering a reign** — the four ways a reign starts or ends, each a public function,
+  sharing two helpers:
+
+| Before (private, scattered) | After (public, together) |
+| --- | --- |
+| `_on_start_requested` (title Start) | `begin_new_reign()` |
+| `_on_menu_load_from_title` + `_resume_loaded` (title Continue) | `continue_saved_reign()` |
+| `_on_menu_load` (pause menu Load) | `load_saved_reign()` |
+| `_on_menu_restart` (pause menu Restart, R) | `restart_reign()` |
+| `_beginning` (the flag, set and cleared by hand in two places) | `__entering` behind `__claim_entry()` (await; false when another entry holds it); read with `is_entering_reign()` |
+| the reset / badge / lay-the-court tails copied in each handler | `__reign_replaced(report)` and `__lay_reign(story)` |
+
+`_announce_waiting_matter` and `_land_on_table` moved into the section, unchanged.
+
+**Ordering note.** The pause menu's Load now ends in `__lay_reign`, which also calls
+`_land_on_table()`; outside the title's sweep `MainMenu.landing_frame` is null and
+`TableLanding.play` returns at once, so nothing is drawn.
+
+Tests updated: `test_war_table.gd`, `test_game_root.gd`, `test_load_wheel.gd`,
+`test_missive_flight.gd` (comment); `scripts/ui/CLAUDE.md` names the guard.
+
+---
+
+## Step 7 — the play clock leaves `GameRoot._process`
+
+**Date:** 2026-12-03. **Behaviour change:** none intended. GUT not run.
+
+`GameRoot._process` was ~100 lines: the guards, the courier set-out news, the
+seconds-to-days loop and every line of the day's news. It is now three lines:
+
+```gdscript
+func _process(delta: float) -> void:
+	_refresh_king_map()
+	if __time_may_run():
+		__clock.step(delta, __no_report_waiting, __on_day_ended)
+```
+
+| Was in `GameRoot` | Now |
+| --- | --- |
+| `_clock_acc` and the day loop (≤ 8 days a frame, a stopped day forgets the bank) | `PlayClock` (`scripts/ui/play_clock.gd`): `step(delta, may_run, on_day)`, `banked()`, `set_banked()`, `forget_banked()`; reached as `GameRoot.play_clock()` |
+| `_said_set_out`, `_said_state` and the "courier sets out" news | `PlayClock.__say_couriers_setting_out` |
+| the day's headlines (works done, arrivals, couriers, supply, idle buildings, hazards, raids) | `DayNews.lines(data, state, out)` (`scripts/ui/day_news.gd`), same order |
+| the guards at the top of `_process` | `__time_may_run()`; the per-day re-check is `__no_report_waiting()` |
+| the per-day tail (milestones, letters, the month's report, the seal's nudge) | `__on_day_ended(out)` |
+
+Every `_clock_acc = 0.0` became `__clock.forget_banked()`. Tests that read or set
+`_clock_acc` use `play_clock().banked()` / `set_banked()` (`test_game_root.gd`,
+`test_missive_flight.gd`, `test_game_battle_clock.gd`). Root `CLAUDE.md` names
+`PlayClock.step` in the Time rule.
+
+---
+
+## Step 8 — each overlay carries its own rule for a screen switch
+
+**Date:** 2026-12-03. **Behaviour change:** none intended. GUT not run.
+
+`GameRoot._settle_overlay` was a 15-branch `if o == _bottom_bar … elif o == _report_popup`
+chain, far from where each overlay is made. Now every overlay is made in the new
+**Overlays** section and registers its switch rule as it is made:
+
+| Was | Now |
+| --- | --- |
+| `load(path).instantiate()` + name + `visible = false` + `add_child` + `_settle_overlay` in each `_make_*` | `__new_overlay(path, name, hidden)` then `__place_overlay(o, rule)` |
+| the `if … elif` chain in `_settle_overlay` | `__on_switch[overlay] = rule`; `_settle_overlay` calls the rule, then raises |
+| the war room, report popup, battle panel and encounter branches | `__war_room_on_switch`, `__report_popup_on_switch`, `__battle_panel_on_switch`, `__battle_encounter_on_switch` (comments kept) |
+| the bar and ticker "shown off the title" branches | `__shown_off_title(o)` |
+| `_overlays_in_order`, `_raise_overlays`, `_settle_overlay` beside `_switch_to` | moved into the Overlays section |
+
+The overlays made on first use (recruitment, prisoners, battle reports, the character
+dossier) register their rule when they are first made. The encounter's rule reads
+`Game.pending_decision()` instead of `state.day_resolution["pending_decision"]` directly
+(the same test: not empty, not yet selected).
+
+---
+
+## Step 9 — settings out of `GameRoot`; one door for the tools over the map
+
+**Date:** 2026-12-03. **Behaviour change:** none intended. GUT not run.
+
+### Settings → `GameSettings` (`scripts/ui/game_settings.gd`)
+
+The values, `settings.cfg`, the menu rows and their words left `GameRoot`. `GameRoot`
+keeps only what a turned setting does to the running game (`__on_setting_changed`:
+the music's pause, the FPS counter, DEV MODE on the map and the LEDGER, the graphics
+tier on the 3D map and the war room).
+
+| Was (`GameRoot`) | Now |
+| --- | --- |
+| `static var settings_path` | `GameSettings.path` (`tests/pre_run.gd`, `map3d_view.gd`, `war_room_view.gd`, `war_room_screen.gd` updated) |
+| `_music_on`, `_dev_mode`, `_show_fps`, `_load_settings` | `GameSettings.load_saved(balance)`, `music_on()`, `dev_mode()`, `show_fps()` |
+| `set_music_on`, `set_dev_mode`, `set_show_fps`, `music_on`, `dev_mode`, `show_fps`, `frame_cap_setting`, `quality_setting`, `_cycle_quality`, `_cycle_frame_cap` | the same on `GameRoot.settings()` (`frame_cap()`, `quality()`, `cycle_quality()`, `cycle_frame_cap()`) |
+| `settings_buttons`, `_setting_buttons`, `_setting_label`, `_setting_action`, `_refresh_settings` | `GameSettings.buttons()`, `label(kind)`, `press(kind)`; rows relabel themselves on `changed` |
+| `_menu_button` | `GameSettings.menu_button` (also used by `quit_button`, which stays on `GameRoot`) |
+
+`tests/ui/test_game_root.gd` reaches the settings through `settings()`.
+
+### The tools over the map
+
+LEDGER, WAR ROOM, MISSIVE and LAWS each opened by repeating the same six lines (not on
+the title; out of the war room first if it must ask; close the other three and the info
+screen). Now `__tool_door(retry)` and `__step_aside_for(keep)` do that once;
+`toggle_ledger`, `toggle_missives`, `toggle_laws` and `toggle_war_room` keep only what is
+their own. The order in which the other tools close is now fixed (missive, laws, info,
+ledger, war room) instead of differing per toggle.
+
+## Step 10 — no class reaches into another class's privates
+
+**Date:** 2026-12-04. **Behaviour change:** none intended. GUT not run.
+
+Before this step about 130 members named `_x` were called or read from OUTSIDE their
+own class (`BattleSystem._stored(...)` from twenty files, `SaveLoad.__save_game` from tests,
+`_Math._solve` through a preload alias, …). The underscore said "private" while the code
+said "shared". Now every such member is either public or gone, and a test keeps it so.
+
+### One place to look a unit up: `Units` (`scripts/engine/units.gd`, new)
+
+Three classes each had their own way to find a unit by code. They are folded into one:
+
+| Was | Now |
+| --- | --- |
+| `ArmySystem.regiment(repo, code, state)` | `Units.row(repo, code, state)` — the roster row |
+| `BattleSystem._stored(state, code)` | `Units.record(state, code)` — the saved dict, foe or regiment, `{}` if none |
+| `ArmySystem.state_of(repo, state, code)` | `Units.record_or_start(repo, state, code)` — the regiment's record, started from its row if missing |
+| `BattleSystem._at_m(repo, state, code)` | `Units.at_m(repo, state, code)` |
+| `BattleSystem._can_fight(repo, state, code)` | `Units.can_fight(repo, state, code)` |
+| `BattleSystem._within(a, b, metres)` | `Units.within(a, b, metres)` |
+
+The old functions are deleted; every caller (scripts, tests, tools, guides) uses `Units`.
+
+### Every other cross-class private became public
+
+Mostly the leading `_` is simply dropped. Where the plain name was taken, too generic
+(`clear`, `find`, `open`, `merge`), or already meant something else in the class, it got a
+new name. Callers are updated everywhere, and so are the guides that named them.
+
+| Class | Renamed |
+| --- | --- |
+| `ArmyGround` | `_put`→`put` |
+| `ArmySplit` | `_make`→`make`, `_put`→`put` |
+| `ArmySystem` | `_ahead_blockers`→`ahead_blockers`, `_arm_base`→`arm_base`, `_clear_route`→`clear_route`, `_clearance`→`clearance`, `_hostile`→`hostile`, `_march_one`→`march_one`, `_path_of`→`path_of`, `_recover_month`→`recover_month`, `_resume_departure`→`resume_departure`, `_retire_saved_march`→`retire_saved_march`, `_spread_foe`→`spread_foe` |
+| `BattleCharge` | `_approach`→`first_contact_along`, `_clear`→`corridor_clear` |
+| `BattleMerge` | `_merge`→`fold_battles` |
+| `BattleOrders` | `_surrender`→`surrender` |
+| `BattleRules` | `_binds`→`binds` |
+| `BattleSystem` | `_attack_supply`→`attack_supply`, `_exit_why`→`exit_why`, `_exits`→`exits`, `_fall_back`→`fall_back`, `_fight`→`fight`, `_halt`→`halt`, `_separated`→`separated`, `_settle_defeated_holders`→`settle_defeated_holders`, `_settle_family_losses`→`settle_family_losses`, `_side_for`→`side_for`, `_start`→`start_battle`, `_start_retreat`→`start_retreat` |
+| `BattleTaskSystem` | `_aim`→`aim`, `_find`→`task_by_id`, `_snapshot_flank`→`snapshot_flank` |
+| `ConversationScene` | `_speaker_color`→`speaker_color` |
+| `CourierSystem` | `_advance`→`advance`, `_deliver`→`deliver`, `_deliver_one`→`deliver_one`, `_event`→`event_of`, `_reaim`→`reaim`, `_ride`→`ride_one` |
+| `EnemyAi` | `_gather`→`gather`, `_stands_halted`→`stands_halted` |
+| `Forage` | `_cache`→`cache` |
+| `GameState` | `_decode_values`→`decode_values`, `_encode_values`→`encode_values`, `_float_to_hex`→`float_to_hex`, `_hex_to_float`→`hex_to_float`, `_is_encoded_float`→`is_encoded_float`, `_whole`→`whole` |
+| `LawSystem` | `_has_camp`→`has_camp` |
+| `Ledger` | `_fact`→`fact`, `_governor`→`governor`, `_merge_into`→`merge_into` |
+| `LedgerCards` | `_factors_text`→`factors_text` |
+| `LedgerHud` | `_cover`→`covered_area`, `_cover_in`→`cover_in`, `_disc_grid`→`disc_grid_of`, `_grid_add`→`grid_add`, `_on_other_disc`→`on_other_disc`, `_on_other_disc_in`→`on_other_disc_in` |
+| `LedgerResolvers` | `_couriers`→`couriers`, `_garrisons`→`garrisons`, `_industry_plan`→`industry_plan`, `_instances_of_flow`→`instances_of_flow`, `_manor_subj`→`manor_subj`, `_manors_of_house`→`manors_of_house`, `_member`→`member`, `_province_now`→`province_now`, `_regiment_provinces`→`regiment_provinces`, `_relations`→`relations`, `_routes`→`routes`, `_workshop_plan`→`workshop_plan` |
+| `Map3DCavalryPivotMath` | `_affine`→`is_affine`, `_bone`→`bone_named`, `_close`→`is_close`, `_contact_at`→`contact_at`, `_finite`→`all_finite`, `_fk`→`fk`, `_solve`→`solve_chain`, `_zero`→`is_zero` |
+| `Map3DDeclutter` | `_first_clear`→`first_clear`, `_least_covered`→`least_covered` |
+| `Map3DInfantryLocomotion` | `_load`→`load_table` |
+| `Map3DInfantryPivot` | `_near`→`near` |
+| `Map3DPicker` | `_army_pick`→`army_pick`, `_nearest_piece`→`nearest_piece` |
+| `Map3DSupplyLines` | `_road_of`→`road_of`, `_to_piece`→`to_piece`, `_world`→`world` |
+| `Map3DUnitCamps` | `_box`→`authored_box` |
+| `Map3DUnitRig` | `_local_to`→`local_to` |
+| `Map3DUnitTurn` | `_clip_s`→`clip_s` |
+| `MapEconomy` | `_land_grid`→`land_grid` |
+| `MapObjects` | `_kingdom_lines`→`kingdom_lines`, `_landmark_where_line`→`landmark_where_line` |
+| `MapOwnership` | `_cache_owner_version`→`cache_owner_version` |
+| `MilitaryBootstrap` | `_integrity_error`→`integrity_error` |
+| `MilitaryPanel` | `_short`→`short` |
+| `MilitaryReorganization` | `_paths`→`collect_paths` |
+| `MilitaryRoster` | `_normalize_rows`→`normalize_rows` |
+| `PrisonerCommunications` | `_route`→`route` |
+| `PrisonerDisposition` | `_inspect`→`inspect`, `_normalize`→`normalize`, `_treasury`→`treasury`, `_valuation`→`valuation_of` |
+| `PrisonerSystem` | `_live_holder`→`live_holder` |
+| `RealmDashboard` | `_compact`→`compact` |
+| `RealmEconomy` | `_bucket_of`→`bucket_of`, `_codes`→`province_codes`, `_figure`→`figure`, `_range`→`province_range` |
+| `SiegeRecord` | `_open`→`open_siege` |
+| `SiegeSystem` | `_gains`→`occupation_gains`, `_kingdom_of`→`kingdom_of` |
+| `Sighting` | `_unit_entry`→`unit_entry` |
+| `SupplyLines` | `_burg_px`→`burg_px`, `_hostiles`→`hostiles`, `_new_record`→`new_record` |
+| `TownStores` | `_outside`→`nearest_unbesieged` |
+| `UiPalette` | `_art_cache`→`art_cache`, `_bal_or`→`bal_or` |
+| `WarSheetInk` | `_to_tex`→`to_tex`, `_touches`→`touches` |
+| `WarTable` | `_ink_node`→`ink_node`, `_num`→`num` |
+
+Also:
+- `SaveLoad.__save_game` / `__load_game` → `SaveLoad.save_game` / `load_game` in
+  `tools/snapshot_screen.gd` and eight tests (`test_military_reorganization_hooks`,
+  `test_game_campaign_validation`, `test_enemy_invasion`, `test_float_precision`,
+  `test_invasion_end_to_end`, `test_law_once_effects`, `test_siege`,
+  `test_map3d_battle_groups`). `SaveLoad` only has the public names, so these callers
+  did not parse.
+- `GameRoot.settings_path` in `tests/map3d/test_map3d_quality.gd` → `GameSettings.path`
+  (missed in step 9).
+- `tests/engine/test_suite_data.gd` read the cache `SuiteData._campaigns`; it now asks
+  `SuiteData.cached_campaign_count()`.
+
+String values that happen to equal an old name are NOT renamed: a merge event is still
+`{"kind": "merge"}`.
+
+### The guard
+
+`tests/engine/test_no_private_reach.gd` scans `scripts/`, `tests/` and `tools/`: code (not
+comments) may not write `SomeClass._x` / `SomeClass.__x` outside SomeClass's own file, or
+`_Alias._x` where `_Alias` is a `preload` of another script. Root `CLAUDE.md` states the rule.
+
+### Not covered yet
+
+Calls on an INSTANCE are not checked: tests still call `root._switch_to(...)`,
+`rider._clip_s(...)` and similar on Node objects. Those go when each class is moved to `__`.

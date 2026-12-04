@@ -45,7 +45,7 @@ func _foe_codes() -> Array:
 	var out: Array = []
 	for h: Dictionary in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
-			var reg := ArmySystem.regiment(repo, c)
+			var reg := Units.row(repo, c)
 			if String(reg.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, reg) >= 400:
 				out.append(c)
 	out.sort()
@@ -54,7 +54,7 @@ func _foe_codes() -> Array:
 
 ## The pair clearance of two units: the sum of their arms' radii.
 func _d(a: String, b: String) -> int:
-	return ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, a)) + ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, b))
+	return ArmyGround.unit_radius(repo, Units.row(repo, a)) + ArmyGround.unit_radius(repo, Units.row(repo, b))
 
 
 ## A campaign with only `keep` in the world: every other unit leaves the roster
@@ -74,7 +74,7 @@ func _alone(keep: Array) -> GameState:
 
 ## The origin the cases are laid out from: the first unit's opening ground.
 func _o() -> Vector2i:
-	var r := ArmySystem.regiment(repo, _mine()[0])
+	var r := Units.row(repo, _mine()[0])
 	return ArmySystem.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
 
 
@@ -90,7 +90,7 @@ func _stand(s: GameState, code: String, at: Vector2i) -> void:
 
 
 func _foe(s: GameState, code: String, at: Vector2i) -> void:
-	var st := ArmySystem.starting_state(repo, ArmySystem.regiment(repo, code))
+	var st := ArmySystem.starting_state(repo, Units.row(repo, code))
 	s.foes[code] = st
 	_stand(s, code, at)
 
@@ -334,7 +334,7 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 		pending("the pack has no standing raider unit outside its hosts")
 		return
 	var s := _alone([r, q])
-	var qp := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, q, s)))
+	var qp := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, q, s)))
 	var d := _d(r, q)
 	_stand(s, r, qp - Vector2i(20000, 0))
 	_march(s, r, qp + Vector2i(20000, 0))        # past it: it would be gone round were it not an enemy
@@ -388,12 +388,12 @@ func test_a_foe_standoff_survives_the_hosts_daily_reaim() -> void:
 	s.foes[f]["host"] = "h_test"
 	s.ai_hosts["h_test"] = {"mode": "ADVANCE", "target_kind": "town", "target_id": "", "think_day": 0,
 		"plunder": 0}
-	assert_true(EnemyAi._stands_halted(repo, s, f, s.foes[f], aim), "same aim, the blocker in front: it holds")
-	assert_false(EnemyAi._stands_halted(repo, s, f, s.foes[f], aim + Vector2i(500, 0)), "a new target releases it")
+	assert_true(EnemyAi.stands_halted(repo, s, f, s.foes[f], aim), "same aim, the blocker in front: it holds")
+	assert_false(EnemyAi.stands_halted(repo, s, f, s.foes[f], aim + Vector2i(500, 0)), "a new target releases it")
 	_stand(s, r, held + Vector2i(0, 10000))
-	assert_false(EnemyAi._stands_halted(repo, s, f, s.foes[f], aim), "a blocker moved sideways off the road releases it")
+	assert_false(EnemyAi.stands_halted(repo, s, f, s.foes[f], aim), "a blocker moved sideways off the road releases it")
 	s.regiments[r]["x_m"] = held.x + 200000
-	assert_false(EnemyAi._stands_halted(repo, s, f, s.foes[f], aim), "the blocker gone, it is released")
+	assert_false(EnemyAi.stands_halted(repo, s, f, s.foes[f], aim), "the blocker gone, it is released")
 	assert_eq(_at(s, f), held)
 
 
@@ -484,7 +484,7 @@ func test_a_village_is_touched_a_few_metres_past_clearance() -> void:
 	var f: String = _foe_codes()[0]
 	var s := _alone([f])
 	var at := ArmyGround.town_point_m(repo, village)
-	var limit := ArmyGround.max_radius(repo) + ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, f)) \
+	var limit := ArmyGround.max_radius(repo) + ArmyGround.unit_radius(repo, Units.row(repo, f)) \
 		+ int(repo.bal("army_clearance_touch_m"))
 	_foe(s, f, at + Vector2i(limit, 0))
 	assert_eq(BattleSystem.town_contact(repo, s, village, f), village, "within the radii + touch")
@@ -671,14 +671,14 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 		return
 	var cavalry: Array = []
 	for code: String in EnemyAi.host_units(repo, null, definition):
-		if MapObjects.regiment_arm(repo, ArmySystem.regiment(repo, code)) == "cavalry":
+		if MapObjects.regiment_arm(repo, Units.row(repo, code)) == "cavalry":
 			cavalry.append(code)
 	cavalry.sort()
 	assert_false(cavalry.is_empty())
 	if cavalry.is_empty():
 		return
 	var reach := int(repo.bal("army_spread_reach_m"))
-	var radius := ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, cavalry[0]))
+	var radius := ArmyGround.unit_radius(repo, Units.row(repo, cavalry[0]))
 	var pitch := radius * 2 + 1
 	@warning_ignore("integer_division")
 	var needed := reach / pitch + 2
@@ -757,7 +757,7 @@ func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 ## inner camp slot. Historical halt metadata alone grants no displacement.
 func test_spreading_accepts_actual_boundary_contact_but_not_a_remote_old_halt() -> void:
 	var codes: Array = _foe_codes().filter(func(c: String) -> bool:
-		return MapObjects.regiment_arm(repo, ArmySystem.regiment(repo, c)) == "infantry").slice(0, 3)
+		return MapObjects.regiment_arm(repo, Units.row(repo, c)) == "infantry").slice(0, 3)
 	assert_eq(codes.size(), 3)
 	var s := _alone(codes)
 	var o := _o()
@@ -769,7 +769,7 @@ func test_spreading_accepts_actual_boundary_contact_but_not_a_remote_old_halt() 
 	var e: Dictionary = s.foes[codes[2]]
 	e["halted_by"] = codes[1]
 	e["halt_aim_m"] = [o.x, o.y]
-	ArmySystem._spread_foe(repo, s, codes[2], e, o, ArmySystem.clearance_blockers(repo, s))
+	ArmySystem.spread_foe(repo, s, codes[2], e, o, ArmySystem.clearance_blockers(repo, s))
 	assert_ne(_at(s, codes[2]), touching)
 	assert_lte(_dist(_at(s, codes[2]), o), float(reach))
 	for other: String in codes.slice(0, 2):
@@ -778,5 +778,5 @@ func test_spreading_accepts_actual_boundary_contact_but_not_a_remote_old_halt() 
 	_stand(s, codes[2], far)
 	e["halted_by"] = codes[1]
 	e["halt_aim_m"] = [o.x, o.y]
-	ArmySystem._spread_foe(repo, s, codes[2], e, o, ArmySystem.clearance_blockers(repo, s))
+	ArmySystem.spread_foe(repo, s, codes[2], e, o, ArmySystem.clearance_blockers(repo, s))
 	assert_eq(_at(s, codes[2]), far, "a remote stale halt cannot teleport into camp")

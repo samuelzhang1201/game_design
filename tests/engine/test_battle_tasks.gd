@@ -267,5 +267,5 @@ func test_task_formation_uses_the_existing_local_and_courier_delivery_adapter() 
 		tasks.issue_task(f.repo, f.state, _order(f, "transport"))
 		var courier := {"id": 1, "target": f.a}
 		var order := {"action_code": "BATTLE_TASK", "unit_task_id": "transport"}
-		assert_eq(CourierSystem._deliver_one(f.repo, f.state, courier, order, local).type, "delivered")
+		assert_eq(CourierSystem.deliver_one(f.repo, f.state, courier, order, local).type, "delivered")
 		assert_false(f.battle.has("unit_formations"), "a delivered task reforms no unit")

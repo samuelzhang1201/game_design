@@ -2,7 +2,7 @@ class_name BattleMatchup
 extends RefCounted
 ## Matchups against the arms actually faced (spec 2026-11-18-axemen-arm-design, step 2).
 ##
-## An arm's base power (ArmySystem._arm_base) is the mean of ALL its data/army/army_matchups.csv
+## An arm's base power (ArmySystem.arm_base) is the mean of ALL its data/army/army_matchups.csv
 ## rows, whoever it fights. This factor puts the situation back: for each of a unit's arms, the
 ## people-weighted mean over the opposing units' arms of its row against that arm (the attack
 ## column when it attacks, defense when it defends; a pair with no row reads the column's mean),
@@ -16,10 +16,10 @@ static func factor(repo: DataRepository, state: GameState, code: String, enemies
 	var foes: Array = []
 	var fit: Array = []
 	for enemy: Variant in enemies:
-		foes.append(ArmySystem.regiment(repo, String(enemy), state))
+		foes.append(Units.row(repo, String(enemy), state))
 		fit.append(ArmySystem.fit_permille(repo, state, String(enemy)))
 	return {"source": "matchup:arms", "category": "formation_terrain",
-		"permille": permille(repo, ArmySystem.regiment(repo, code, state), foes, attacking, fit),
+		"permille": permille(repo, Units.row(repo, code, state), foes, attacking, fit),
 		"reason": "This unit's arms against the arms opposite (data/army/army_matchups.csv)"}
 
 

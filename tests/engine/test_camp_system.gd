@@ -261,7 +261,7 @@ func test_clearance_halt_does_not_resume_the_departure_order() -> void:
 	for arm: String in repo.army_speed:
 		repo.army_speed[arm] = 100
 	var foe := String(EnemyAi.host_units(repo, s, repo.raid_hosts[0])[0])
-	s.foes[foe] = ArmySystem.starting_state(repo, ArmySystem.regiment(repo, foe))
+	s.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
 	for other: String in s.regiments:
 		if other != code:
 			s.regiments[other]["x_m"] = -1000000

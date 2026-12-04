@@ -279,7 +279,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	foes.sort()
 	var foe := String(foes[0])
 	var e: Dictionary = Game.state.foes[foe]
-	Sighting.record(Game.state, "unit:" + foe, Sighting._unit_entry(Game.state, foe, "spy", 100))
+	Sighting.record(Game.state, "unit:" + foe, Sighting.unit_entry(Game.state, foe, "spy", 100))
 	var key := Sighting.GHOST_CODE + "unit:" + foe
 	v.look_at_pack(ArmySystem.metres_to_pack(Game.data, Vector2i(int(e["x_m"]), int(e["y_m"]))), 2500.0)
 	var units := v._units as Map3DLayerUnits
@@ -291,7 +291,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	assert_false(units.has_piece(key), "its ghost gone, the piece is let go")
 	assert_true(node.is_queued_for_deletion(), "freed, not merely hidden")
 	assert_false(units.shown_positions().has(key), "nothing kept about it")
-	Sighting.record(Game.state, "unit:" + foe, Sighting._unit_entry(Game.state, foe, "spy", 100))
+	Sighting.record(Game.state, "unit:" + foe, Sighting.unit_entry(Game.state, foe, "spy", 100))
 	units.refresh()
 	assert_true(units.has_piece(key), "back again, it is built anew")
 
@@ -429,7 +429,7 @@ func test_only_the_household_wears_the_crown() -> void:
 		else:
 			assert_ne(String(m["glyph"]), "crown", "%s wears no crown" % m["code"])
 	assert_eq(crowned.size(), 1, "one household")
-	assert_eq(String(ArmySystem.regiment(Game.data, String(crowned[0]), Game.state)["is_royal"]), "1")
+	assert_eq(String(Units.row(Game.data, String(crowned[0]), Game.state)["is_royal"]), "1")
 
 
 func test_the_seated_unit_stands_as_its_own_piece() -> void:

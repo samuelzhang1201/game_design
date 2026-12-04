@@ -17,7 +17,7 @@ func before_each() -> void:
 
 
 func _near(code: String) -> Vector2:
-	return ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, code)) + Vector2(15, 0)
+	return ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code)) + Vector2(15, 0)
 
 
 func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
@@ -111,7 +111,7 @@ func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var other := 30 if carry != 30 else 10
 	Game.plant_draft(code, "march", _near(code))
 	var plain := int(Game.review_drafts()["lines"][0]["gold"])
-	var wp := ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, code)) + Vector2(8, 4)
+	var wp := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code)) + Vector2(8, 4)
 	if MapEconomy.cell_at(Game.data, wp) < 0:
 		wp = _near(code)
 	Game.plant_draft(code, "march", _near(code), [wp], other)

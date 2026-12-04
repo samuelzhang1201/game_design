@@ -180,8 +180,8 @@ func test_a_strand_opens_its_links_card() -> void:
 	var codes: Array = Game.state.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(ArmySystem.regiment(Game.data, String(c)).get("is_naval", "0")) != "1":
-			Game.state.supply_lines[c] = SupplyLines._new_record(
+		if String(Units.row(Game.data, String(c)).get("is_naval", "0")) != "1":
+			Game.state.supply_lines[c] = SupplyLines.new_record(
 				TownStores.realm_towns(Game.data, Game.state)[0], 1000, 1)
 			Game.state.supply_lines[c]["state"] = SupplyLines.FLOWING
 			break

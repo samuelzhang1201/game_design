@@ -73,7 +73,7 @@ func _flowing_line(state: GameState) -> Array:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c in codes:
-		var reg := ArmySystem.regiment(repo, String(c))
+		var reg := Units.row(repo, String(c))
 		if String(reg.get("is_naval", "0")) == "1" or ArmyGround.seated_in(repo, state, String(c)) != "":
 			continue
 		var camp := String(state.regiments[c].get("camp_town", ""))
@@ -88,11 +88,11 @@ func _flowing_line(state: GameState) -> Array:
 			state.regiments[c]["camp_town"] = ""
 			var town := _eligible_town(state, String(c)) if ArmySystem.held_town_of(repo, reg, state) == "" else ""
 			if town != "":
-				state.supply_lines[String(c)] = SupplyLines._new_record(town, 1000, 1)
+				state.supply_lines[String(c)] = SupplyLines.new_record(town, 1000, 1)
 				state.supply_lines[String(c)]["state"] = SupplyLines.FLOWING
 				for o in codes:
 					if o != c:
-						var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, String(o)), state)
+						var use := ArmySystem.supply_use(repo, Units.row(repo, String(o)), state)
 						state.regiments[o]["supplies"] = ArmySystem.max_units(repo, use) + use
 				return [String(c), town]
 		var back := ArmySystem.pack_to_metres(repo, home)
@@ -155,7 +155,7 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	state.regiments[target]["supplies"] = 0
 	state.town_stock[town] = {"crown": 100000, "lord": 0, "house": 0}
 	TownStores.sync_metrics(repo, state)
-	var send := ArmySystem.day_bite(ArmySystem.supply_use(repo, ArmySystem.regiment(repo, target), state), 5)
+	var send := ArmySystem.day_bite(ArmySystem.supply_use(repo, Units.row(repo, target), state), 5)
 	SupplyLines.day_step(repo, state)
 	@warning_ignore("integer_division")
 	assert_eq(int(state.regiments[target]["supplies"]), send * (1000 - int(line["loss_permille"])) / 1000)
@@ -171,7 +171,7 @@ func test_a_fleet_pays_no_mark_toll() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		var reg := ArmySystem.regiment(repo, code)
+		var reg := Units.row(repo, code)
 		if String(reg.get("is_naval", "0")) != "1":
 			continue
 		var at := ArmySystem.position_of(repo, state, reg)

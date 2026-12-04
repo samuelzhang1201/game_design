@@ -18,7 +18,7 @@ func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
 			return String(c)
 	return ""
 
@@ -78,7 +78,7 @@ func test_carry_rides_to_the_regiment_and_sets_the_load() -> void:
 
 func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	var code := _land()
-	var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)))
+	var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
 	s.regiments[code]["x_m"] = pos.x
 	s.regiments[code]["y_m"] = pos.y
 	s.regiments[code]["camp_town"] = ""
@@ -98,7 +98,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for candidate: String in codes:
-		var reg := ArmySystem.regiment(repo, candidate, s)
+		var reg := Units.row(repo, candidate, s)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, reg))
@@ -197,7 +197,7 @@ func test_a_replacing_point_keeps_the_months_counters() -> void:
 
 func test_a_supply_courier_does_not_move_the_march_readers() -> void:
 	var code := _land()
-	var at := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code))
+	var at := ArmySystem.position_of(repo, s, Units.row(repo, code))
 	var dest := Vector2.ZERO
 	var towns: Array = SupplyLines.eligibility(repo, s, code).keys()
 	towns.sort()
@@ -220,7 +220,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var town := _eligible(code)
 	var c := _order_set(code, town, 1000)
 	var tl := String(repo.burgs[town]["label"])
-	var rl := String(ArmySystem.regiment(repo, code)["label"])
+	var rl := String(Units.row(repo, code)["label"])
 	assert_eq(CourierCard.title(repo, s, int(c["id"])), "Courier to " + tl)
 	var fields: Array = CourierCard.card(repo, s, int(c["id"]))["fields"]
 	assert_eq(String(fields[0][1]), "Supply orders for " + rl)

@@ -26,7 +26,7 @@ static func known_town(repo: DataRepository, state: GameState, burg: String) -> 
 
 ## The crown's own land unit with men under arms and not captured.
 static func _own_land_unit(repo: DataRepository, state: GameState, realm: String, code: String) -> bool:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
 		return false
 	return String(reg.get("kingdom_code", "")) == realm and String(reg.get("is_naval", "0")) != "1" \
@@ -208,7 +208,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 			"units": {}, "history": [], "revisions": {}, "requests": {}}
 		for code: String in codes:
 			var home := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
-				ArmySystem.regiment(repo, code, state)))
+				Units.row(repo, code, state)))
 			rec["return_target"][code] = {"x_m": home.x, "y_m": home.y}
 			rec["units"][code] = {"status": "pending", "received_revision": 0, "received_day": 0}
 		state.army_tasks[id] = rec
@@ -310,8 +310,8 @@ static func _stop_travel(state: GameState, code: String) -> bool:
 	if bool(entry.get("battle_retreat", false)) or entry.has("disengaging"):
 		return false
 	entry.erase("departure")
-	ArmySystem._clear_route(entry)
-	BattleSystem._halt(state, code)
+	ArmySystem.clear_route(entry)
+	BattleSystem.halt(state, code)
 	return true
 
 
@@ -387,7 +387,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 					phase = "failed"
 					reason = "no passable ground in the circle is reachable from the unit"
 				else:
-					BattleTaskSystem._aim(repo, state, code, entry, target)
+					BattleTaskSystem.aim(repo, state, code, entry, target)
 					reason = "travelling to reachable ground in the authorised circle"
 		else:
 			reason = String(u.get("reason", "search travel is waiting"))

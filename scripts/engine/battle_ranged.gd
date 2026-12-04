@@ -3,7 +3,7 @@ extends RefCounted
 ## Direct fire uses saved group positions; no projectile or camera decides a hit.
 
 static func share(repo: DataRepository, state: GameState, code: String) -> int:
-	var row := ArmySystem.regiment(repo, code, state)
+	var row := Units.row(repo, code, state)
 	var total := 0
 	var ranged := 0
 	for arm: String in repo.world_table("military", "unit_types"):
@@ -20,7 +20,7 @@ static func share(repo: DataRepository, state: GameState, code: String) -> int:
 ## does; bows and crossbows (`ranged`) loose arcing volleys over their own lines (owner 2026-11-29).
 ## ponytail: by arm type; a trebuchet arm (machinery that arcs) needs a per-arm flag when it lands.
 static func flat(repo: DataRepository, state: GameState, code: String) -> bool:
-	var row := ArmySystem.regiment(repo, code, state)
+	var row := Units.row(repo, code, state)
 	for arm: String in repo.world_table("military", "unit_types"):
 		if repo.world_table("military", "unit_types")[arm]["type"] == "machinery" and int(row.get(arm, 0)) > 0:
 			return true
@@ -85,8 +85,8 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 	for row: Dictionary in rows:
 		out["fit"] += int(row["count"])
 	var side := BattleRules.side_of(battle, code)
-	if side == "" or rows.is_empty() or not BattleSystem._can_fight(repo, state, code) \
-			or bool(BattleSystem._stored(state, code).get("captured", false)):
+	if side == "" or rows.is_empty() or not Units.can_fight(repo, state, code) \
+			or bool(Units.record(state, code).get("captured", false)):
 		return out
 	var action := BattleSystem.unit_action(repo, state, battle, code)
 	var in_melee := touching(repo, battle, code, state)
@@ -95,7 +95,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 	var task := BattleTaskSystem.current(state, code)
 	var designated := String(task.get("request", {}).get("target_unit", "")) if action["task_id"] != "" else ""
 	var opponents := battle if opposing_battle.is_empty() else opposing_battle.duplicate(true)
-	var friendly := side if opposing_battle.is_empty() else BattleSystem._side_for(state, opponents, code)
+	var friendly := side if opposing_battle.is_empty() else BattleSystem.side_for(state, opponents, code)
 	var other := "def" if friendly == "att" else "att"
 	var close := int(repo.bal("battle_group_contact_m"))
 	var sight := int(repo.bal("ai_sight_km" if ArmySystem.is_foe(state, code) else "player_sight_km") * 1000)
@@ -134,27 +134,27 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 				continue # A remote attack cannot authorize this holding pair to hurt each other.
 			if not self_defence and not returning and (not inside or (designated != "" and designated != foe)):
 				continue
-			if not BattleSystem._can_fight(repo, state, foe) or bool(BattleSystem._stored(state, foe).get("captured", false)):
+			if not Units.can_fight(repo, state, foe) or bool(Units.record(state, foe).get("captured", false)):
 				continue
 			var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, code, foe)
 			if not opposing_battle.is_empty():
 				# Source-scoped parties can bind a target now fighting on another field.
-				if BattleRules._binds(opponents, "ceasefire", "protect", state.absolute_day(), [code], foe):
+				if BattleRules.binds(opponents, "ceasefire", "protect", state.absolute_day(), [code], foe):
 					legal.erase("attack")
-				if BattleRules._binds(opponents, "safe_withdrawal", "protect", state.absolute_day(), [code], foe) \
-						or BattleRules._binds(opponents, "tactics", "restrained", state.absolute_day(), [code], foe):
+				if BattleRules.binds(opponents, "safe_withdrawal", "protect", state.absolute_day(), [code], foe) \
+						or BattleRules.binds(opponents, "tactics", "restrained", state.absolute_day(), [code], foe):
 					legal.erase("pursue")
 			if not "attack" in legal:
 				continue
-			var withdrawing := BattleOrders.kind(opponents, other) == "retreat" or bool(BattleSystem._stored(state, foe).get("battle_retreat", false))
+			var withdrawing := BattleOrders.kind(opponents, other) == "retreat" or bool(Units.record(state, foe).get("battle_retreat", false))
 			if not opposing_battle.is_empty():
 				withdrawing = BattleSystem.unit_action(repo, state, opponents, foe)["kind"] == "retreat"
 			# combat_context already suppresses the bound opponent's power share once.
-			var protected_share := incoming_context and BattleRules._binds(battle,
+			var protected_share := incoming_context and BattleRules.binds(battle,
 				"safe_withdrawal", "protect", state.absolute_day(), [foe], code)
 			if withdrawing and not "pursue" in legal and not protected_share:
 				continue
-			var visible := BattleSystem._at_m(repo, state, foe) - BattleSystem._at_m(repo, state, code)
+			var visible := Units.at_m(repo, state, foe) - Units.at_m(repo, state, code)
 			if visible.length_squared() > sight * sight:
 				continue
 			var engaged := false

@@ -14,7 +14,7 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		var reg := ArmySystem.regiment(repo, String(c), s)
+		var reg := Units.row(repo, String(c), s)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		# camped by a town of the realm (ArmyGround.camped_by, spec

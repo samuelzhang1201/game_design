@@ -43,95 +43,6 @@ var pending_event: Dictionary = {}
 
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 
-## Every metric a campaign starts with, in one place: new_campaign seeds a
-## fresh state from it and from_dict fills whatever an older save is missing,
-## so nothing that reads `state.metrics` can meet an absent key. Called
-## without a repository (from_dict has none at hand) every figure is 0 — the
-## honest default for the pools, and an older save carries the rest.
-static func default_metrics(data: DataRepository = null) -> Dictionary:
-	var b := func(key: String) -> float: return 0.0 if data == null else data.bal(key)
-	return {
-		# The CROWN's pools — the realm's treasury and stores (owner
-		# 2026-09-14: marked with the crown).
-		"treasury": b.call("start_treasury"),
-		"strategic": 0.0,
-		"grain": 0.0,  # the CIVIL pool (spec 2026-09-14 §5); the key stays for its readers
-		# The LORD's own purse — what the player's house holds as lord of its
-		# own provinces and may spend freely (owner 2026-09-14: marked with
-		# the family's arms). Its own manors pay into it; manors inside the
-		# realm are bought from it.
-		"lord_gold": 0.0,
-		"lord_strategic": 0.0,
-		"lord_civil": 0.0,
-		"tax_rate": b.call("start_tax_rate"),
-		"tariff_rate": b.call("start_tariff_rate"),
-		"tax_income": 0.0,
-		"admin_capacity": b.call("admin_base"),
-		"legitimacy": b.call("start_metric_default"),
-		"unrest": 0.0,
-		"army_quality": b.call("start_metric_default"),
-		"church_opinion": b.call("start_metric_default"),
-		"peasant_contentment": b.call("start_metric_default"),
-		"road_income_bonus": 0.0,
-		"grain_ration": 0.0,
-	}
-
-static var campaign_error := ""
-
-static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
-	campaign_error = ""
-	var split := ArmySplit.opening_sources(data)
-	if split.has("error"):
-		campaign_error = String(split["error"])
-		return null
-	var s := GameState.new()
-	s.map_id = data.map_id
-	s.king_state = KingSystem.initial_state(data)
-	s.rng = Rng.new(seed_value)
-	s.metrics = default_metrics(data)
-	s.characters = CharacterFactory.build_roster(data)
-	# One truth (owner ruling 2026-09-09): the pack's economy row seeds the
-	# player's treasury and rates over the balance defaults above — after the
-	# roster, because the chest is the crown's own provinces' (2026-09-13)
-	# and the crown is the player character's house.
-	WorldLedger.seed_metrics(data, s)
-	# The validated army as its units (spec 2026-10-07-army-split-and-ground §3).
-	s.army_roster = split["roster"]
-	s.town_seat = split["seats"]
-	var personnel := MilitaryBootstrap.initialize(data, s)
-	if personnel.has("error"):
-		campaign_error = String(personnel["error"])
-		return null
-	ArmySystem.ensure(data, s)
-	# The raid hosts stand at their assembly points until their day (spec
-	# 2026-10-07-enemy-ai-and-battle §2): foes, not regiments.
-	for host: Dictionary in data.raid_hosts:
-		EnemyAi.spawn(data, s, host)
-	# The pools as each town holds them (spec 2026-10-07-army-supply-lines §3.1).
-	TownStores.seed_from_pools(data, s)
-	# The laws start as the metrics and the pack's economy row left them.
-	LawSystem.seed(data, s)
-	DevelopmentSystem.seed(data, s)
-	for id in s.characters:
-		if s.characters[id].seat != "":
-			s.council[s.characters[id].seat] = id
-	# The prologue is a chain, not a pool: a chapter beat whose row names a
-	# start_tick is scheduled here, so a new reign opens on the first council
-	# rather than on whatever the random roll happens to pick
-	# (data/story/chapter_events.csv, game_story/chapter_0/chapter_0_events.md).
-	for row: Dictionary in data.chapter_events:
-		var start := String(row.get("start_tick", "")).strip_edges()
-		if start != "":
-			s.event_state["scheduled"].append(
-				{"event_id": String(row["event_id"]), "due_tick": int(start)})
-	s.relationships = RelationshipGraph.init_from_data(data)
-	s.knowledge = KnowledgeBase.init_from_data(data, s)
-	s.source_trust = SourceTrust.init_from_relationships(data, s)
-	# The pack's zones are the reign's opening hazards (spec 2026-10-07-war-room-p2 §2.2).
-	Hazards.seed_pack(data, s, 0)
-	# The reign opens with its provinces' wealth already settled (Ruling 15).
-	Intel.settle_wealth_tiers(data, s)
-	return s
 
 ## The day counted from the reign's first: what works in progress are
 ## measured against.
@@ -156,14 +67,14 @@ func year() -> int:
 ## precision"), which IS bit-exact (0/10000 mismatches on the same corpus).
 const _ENCODED_FLOAT_LEN := 17 # "f" + 16 hex nibbles of a float64
 
-static func _float_to_hex(v: float) -> String:
+static func float_to_hex(v: float) -> String:
 	return PackedFloat64Array([v]).to_byte_array().hex_encode()
 
-static func _hex_to_float(s: String) -> float:
+static func hex_to_float(s: String) -> float:
 	return s.hex_decode().decode_double(0)
 
 ## True iff s is "i" followed by the canonical rendering of a 64-bit int —
-## the shape _encode_values gives ints. The check is a str() round trip, so
+## the shape encode_values gives ints. The check is a str() round trip, so
 ## it rejects "i007", "i+5", "i1e3" and any game content string that merely
 ## starts with an i: only what the encoder wrote ever decodes back.
 static func _is_encoded_int(s: String) -> bool:
@@ -173,10 +84,10 @@ static func _is_encoded_int(s: String) -> bool:
 	return body.is_valid_int() and str(body.to_int()) == body
 
 ## True iff s is exactly "f" followed by 16 lowercase hex digits — the shape
-## produced by _encode_values below. Strict on purpose: game content strings
+## produced by encode_values below. Strict on purpose: game content strings
 ## (event ids, reasons, trait names) never accidentally match this 17-char
 ## shape, but the decoder checks anyway rather than assuming.
-static func _is_encoded_float(s: String) -> bool:
+static func is_encoded_float(s: String) -> bool:
 	if s.length() != _ENCODED_FLOAT_LEN or s.unicode_at(0) != 102: # 'f'
 		return false
 	for i in range(1, _ENCODED_FLOAT_LEN):
@@ -198,21 +109,21 @@ static func _is_encoded_float(s: String) -> bool:
 ## hex the encoder used to give it, loaded as a float. Attributes, skills and
 ## ideology are ints, so a loaded campaign disagreed in type with a fresh one
 ## everywhere but `opinion`, which from_dict happened to cast back.
-static func _encode_values(value):
+static func encode_values(value):
 	if value is Dictionary:
 		var out := {}
 		for k in value:
-			out[k] = _encode_values(value[k])
+			out[k] = encode_values(value[k])
 		return out
 	elif value is Array:
 		var out := []
 		for v in value:
-			out.append(_encode_values(v))
+			out.append(encode_values(v))
 		return out
 	elif typeof(value) == TYPE_INT:
 		return "i" + str(value)
 	elif typeof(value) == TYPE_FLOAT:
-		return "f" + _float_to_hex(value)
+		return "f" + float_to_hex(value)
 	return value
 
 ## A save written before skims were kept per flow (final review I1) holds
@@ -228,41 +139,41 @@ static func _migrate_skims(raw: Dictionary) -> Dictionary:
 			out[gid] = {"unknown": int(v)}
 	return out
 
-## Inverse of _encode_values: recursively decodes hex-encoded floats back to
+## Inverse of encode_values: recursively decodes hex-encoded floats back to
 ## float and encoded ints back to int, leaving everything else (plain
 ## strings, bools, already-nested structures) untouched. Saves written before
 ## version 4 carry ints in the float encoding; those still load, as floats —
 ## the same values this build produced before, so no migration is needed.
 ## A plain JSON value with every number made whole again (JSON reads them as
 ## floats); strings untouched.
-static func _whole(value):
+static func whole(value):
 	if value is Dictionary:
 		var out := {}
 		for k in value:
-			out[k] = _whole(value[k])
+			out[k] = whole(value[k])
 		return out
 	elif value is Array:
 		var out := []
 		for v in value:
-			out.append(_whole(v))
+			out.append(whole(v))
 		return out
 	elif typeof(value) == TYPE_FLOAT:
 		return int(round(value))
 	return value
 
-static func _decode_values(value):
+static func decode_values(value):
 	if value is Dictionary:
 		var out := {}
 		for k in value:
-			out[k] = _decode_values(value[k])
+			out[k] = decode_values(value[k])
 		return out
 	elif value is Array:
 		var out := []
 		for v in value:
-			out.append(_decode_values(v))
+			out.append(decode_values(v))
 		return out
-	elif value is String and _is_encoded_float(value):
-		return _hex_to_float(value.substr(1))
+	elif value is String and is_encoded_float(value):
+		return hex_to_float(value.substr(1))
 	elif value is String and _is_encoded_int(value):
 		return value.substr(1).to_int()
 	return value
@@ -343,7 +254,7 @@ var regiments: Dictionary = {}
 ## The raider realm's regiments in the field (spec 2026-10-07-enemy-ai-and-
 ## battle §2): regiment code -> a state of the same shape as `regiments`, kept
 ## APART so the player-only iterations (supply lines, the LEDGER, hazards, the
-## map) never see a foe. ArmySystem.state_of reads both.
+## map) never see a foe. Units.record_or_start reads both.
 var foes: Dictionary = {}
 ## The enemy hosts' minds (§2, EnemyAi): host code -> {mode, target_kind,
 ## target_id, think_day, plunder, siege_id (the record in `sieges` it is in)},
@@ -378,7 +289,7 @@ var battle_events: Dictionary = {}
 ## DefeatSystem): an Array of {town, host, day (absolute)}, one per loss; the
 ## key that makes a loss cost the crown once.
 var town_losses: Array = []
-## The towns the crown took (player siege spec §7, SiegeSystem._gains): an
+## The towns the crown took (player siege spec §7, SiegeSystem.occupation_gains): an
 ## Array of {town, day (absolute, the occupation's)}; the key that makes a
 ## capture pay the crown once per occupation.
 var town_takes: Array = []
@@ -504,53 +415,53 @@ func to_dict() -> Dictionary:
 		chars[id] = characters[id].to_dict()
 	var saved := {
 		"version": SAVE_VERSION, "map_id": map_id,
-		"tick": _encode_values(tick), "day": _encode_values(day), "rng": rng.to_dict(),
-		"metrics": _encode_values(metrics.duplicate()),
+		"tick": encode_values(tick), "day": encode_values(day), "rng": rng.to_dict(),
+		"metrics": encode_values(metrics.duplicate()),
 		"characters": chars, "council": council.duplicate(),
-		"relationships": _encode_values(relationships.duplicate(true)),
-		"knowledge": _encode_values(knowledge.duplicate(true)),
-		"source_trust": _encode_values(source_trust.duplicate(true)),
-		"claims": _encode_values(claims.duplicate(true)),
-		"agent_memory": _encode_values(agent_memory.duplicate(true)),
+		"relationships": encode_values(relationships.duplicate(true)),
+		"knowledge": encode_values(knowledge.duplicate(true)),
+		"source_trust": encode_values(source_trust.duplicate(true)),
+		"claims": encode_values(claims.duplicate(true)),
+		"agent_memory": encode_values(agent_memory.duplicate(true)),
 		"player_setup": player_setup.duplicate(true),
-		"king_state": _encode_values(king_state.duplicate(true)),
+		"king_state": encode_values(king_state.duplicate(true)),
 		"current_location": current_location,
-		"cooldowns": _encode_values(cooldowns.duplicate()),
-		"recent_outcomes": _encode_values(recent_outcomes.duplicate(true)),
-		"promises": _encode_values(promises.duplicate(true)),
-		"event_state": _encode_values(event_state.duplicate(true)),
-		"pending_event": _encode_values(pending_event.duplicate(true)),
+		"cooldowns": encode_values(cooldowns.duplicate()),
+		"recent_outcomes": encode_values(recent_outcomes.duplicate(true)),
+		"promises": encode_values(promises.duplicate(true)),
+		"event_state": encode_values(event_state.duplicate(true)),
+		"pending_event": encode_values(pending_event.duplicate(true)),
 		"province_owner": province_owner.duplicate(),
-		"territory_log": _encode_values(territory_log.duplicate(true)),
-		"world": _encode_values(world.duplicate()),
-		"world_log": _encode_values(world_log.duplicate(true)),
+		"territory_log": encode_values(territory_log.duplicate(true)),
+		"world": encode_values(world.duplicate()),
+		"world_log": encode_values(world_log.duplicate(true)),
 		"manor_owner": manor_owner.duplicate(),
 		"manor_province": manor_province.duplicate(),
 		"manor_buildings": manor_buildings.duplicate(true),
 		"manor_focus": manor_focus.duplicate(true),
-		"workshop_rate": _encode_values(workshop_rate.duplicate(true)),
+		"workshop_rate": encode_values(workshop_rate.duplicate(true)),
 		"idle_buildings": idle_buildings.duplicate(true),
 		"closed_routes": closed_routes.duplicate(),
 		"governors": governors.duplicate(true),
-		"skims": _encode_values(skims.duplicate(true)),
-		"caught": _encode_values(caught.duplicate(true)),
+		"skims": encode_values(skims.duplicate(true)),
+		"caught": encode_values(caught.duplicate(true)),
 		"records": records.duplicate(true),
-		"manor_works": _encode_values(manor_works.duplicate(true)),
-		"manor_log": _encode_values(manor_log.duplicate(true)),
-		"regiments": _encode_values(regiments.duplicate(true)),
-		"foes": _encode_values(foes.duplicate(true)),
-		"ai_hosts": _encode_values(ai_hosts.duplicate(true)),
-		"sieges": _encode_values(sieges.duplicate(true)),
+		"manor_works": encode_values(manor_works.duplicate(true)),
+		"manor_log": encode_values(manor_log.duplicate(true)),
+		"regiments": encode_values(regiments.duplicate(true)),
+		"foes": encode_values(foes.duplicate(true)),
+		"ai_hosts": encode_values(ai_hosts.duplicate(true)),
+		"sieges": encode_values(sieges.duplicate(true)),
 		"siege_next_id": siege_next_id,
-		"occupations": _encode_values(occupations.duplicate(true)),
-		"battles": _encode_values(battles.duplicate(true)),
+		"occupations": encode_values(occupations.duplicate(true)),
+		"battles": encode_values(battles.duplicate(true)),
 		"battle_aliases": battle_aliases.duplicate(true),
 		"battle_orders": battle_orders.duplicate(true),
 		"unit_tasks": unit_tasks.duplicate(true),
 		"army_tasks": army_tasks.duplicate(true),
 		"army_task_next_id": army_task_next_id,
-		"battle_events": _encode_values(battle_events.duplicate(true)),
-		"day_resolution": _encode_values(day_resolution.duplicate(true)),
+		"battle_events": encode_values(battle_events.duplicate(true)),
+		"day_resolution": encode_values(day_resolution.duplicate(true)),
 		"military_rosters": military_rosters.duplicate(true),
 		"military_cohorts": military_cohorts.duplicate(true),
 		"military_events": military_events.duplicate(true),
@@ -561,36 +472,36 @@ func to_dict() -> Dictionary:
 		"battle_records": battle_records.duplicate(true),
 		"recruitment_projects": recruitment_projects.duplicate(true),
 		"military_migration": military_migration.duplicate(true),
-		"town_losses": _encode_values(town_losses.duplicate(true)),
-		"town_takes": _encode_values(town_takes.duplicate(true)),
-		"sightings": _encode_values(sightings.duplicate(true)),
-		"scout_log": _encode_values(scout_log.duplicate(true)),
-		"foe_next_id": _encode_values(foe_next_id),
+		"town_losses": encode_values(town_losses.duplicate(true)),
+		"town_takes": encode_values(town_takes.duplicate(true)),
+		"sightings": encode_values(sightings.duplicate(true)),
+		"scout_log": encode_values(scout_log.duplicate(true)),
+		"foe_next_id": encode_values(foe_next_id),
 		"army_roster": army_roster.duplicate(true), "town_seat": town_seat.duplicate(true),
-		"couriers": _encode_values(couriers.duplicate(true)),
-		"war_drafts": _encode_values(war_drafts.duplicate(true)),
+		"couriers": encode_values(couriers.duplicate(true)),
+		"war_drafts": encode_values(war_drafts.duplicate(true)),
 		# whole numbers and the player's own words only: written plain, so a
-		# name shaped like the codec's "i5" stays a name (_whole reads it back)
+		# name shaped like the codec's "i5" stays a name (whole reads it back)
 		"war_plans": war_plans.duplicate(true),
 		"army_groups": army_groups.duplicate(true), "army_group_next_id": army_group_next_id,
 		"army_group_log": army_group_log.duplicate(true),
-		"next_courier_id": _encode_values(next_courier_id),
-		"missives": _encode_values(missives.duplicate(true)),
-		"next_missive_id": _encode_values(next_missive_id),
-		"missives_seen_id": _encode_values(missives_seen_id),
-		"wealth_tiers": _encode_values(wealth_tiers.duplicate()),
-		"town_stock": _encode_values(town_stock.duplicate(true)),
-		"supply_lines": _encode_values(supply_lines.duplicate(true)),
-		"hazards": _encode_values(hazards.duplicate(true)),
+		"next_courier_id": encode_values(next_courier_id),
+		"missives": encode_values(missives.duplicate(true)),
+		"next_missive_id": encode_values(next_missive_id),
+		"missives_seen_id": encode_values(missives_seen_id),
+		"wealth_tiers": encode_values(wealth_tiers.duplicate()),
+		"town_stock": encode_values(town_stock.duplicate(true)),
+		"supply_lines": encode_values(supply_lines.duplicate(true)),
+		"hazards": encode_values(hazards.duplicate(true)),
 		"hazards_seeded": hazards_seeded,
-		"law_decree": _encode_values(law_decree.duplicate(true)),
-		"development": _encode_values(development.duplicate(true)),
-		"development_log": _encode_values(development_log.duplicate(true)),
-		"law_in_force": _encode_values(law_in_force.duplicate(true)),
-		"law_cooldown": _encode_values(law_cooldown.duplicate(true)),
-		"forage_stripped": _encode_values(forage_stripped.duplicate(true)),
-		"grievance": _encode_values(grievance.duplicate(true)),
-		"conduct_marks": _encode_values(conduct_marks.duplicate(true)),
+		"law_decree": encode_values(law_decree.duplicate(true)),
+		"development": encode_values(development.duplicate(true)),
+		"development_log": encode_values(development_log.duplicate(true)),
+		"law_in_force": encode_values(law_in_force.duplicate(true)),
+		"law_cooldown": encode_values(law_cooldown.duplicate(true)),
+		"forage_stripped": encode_values(forage_stripped.duplicate(true)),
+		"grievance": encode_values(grievance.duplicate(true)),
+		"conduct_marks": encode_values(conduct_marks.duplicate(true)),
 	}
 	return saved
 
@@ -607,32 +518,32 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 		return null
 	var s := GameState.new()
 	s.loaded_save_version = int(d.get("version", 1))
-	s.day_resolution = _decode_values(d.get("day_resolution", {}))
-	s.military_rosters = _whole(d.get("military_rosters", {}))
-	s.military_cohorts = _whole(d.get("military_cohorts", {}))
-	s.military_events = _whole(d.get("military_events", {}))
-	s.prisoner_batches = _whole(d.get("prisoner_batches", {}))
-	s.prisoner_events = _whole(d.get("prisoner_events", {}))
-	s.prisoner_proposals = _whole(d.get("prisoner_proposals", {}))
-	s.unit_prize_gold = _whole(d.get("unit_prize_gold", {}))
-	s.battle_records = _whole(d.get("battle_records", {}))
-	s.recruitment_projects = _whole(d.get("recruitment_projects", {}))
-	s.military_migration = _whole(d.get("military_migration", {}))
+	s.day_resolution = decode_values(d.get("day_resolution", {}))
+	s.military_rosters = whole(d.get("military_rosters", {}))
+	s.military_cohorts = whole(d.get("military_cohorts", {}))
+	s.military_events = whole(d.get("military_events", {}))
+	s.prisoner_batches = whole(d.get("prisoner_batches", {}))
+	s.prisoner_events = whole(d.get("prisoner_events", {}))
+	s.prisoner_proposals = whole(d.get("prisoner_proposals", {}))
+	s.unit_prize_gold = whole(d.get("unit_prize_gold", {}))
+	s.battle_records = whole(d.get("battle_records", {}))
+	s.recruitment_projects = whole(d.get("recruitment_projects", {}))
+	s.military_migration = whole(d.get("military_migration", {}))
 	if s.military_migration.is_empty() and d.has("military_organization_version"):
-		s.military_rosters = _decode_values(d.get("military_rosters", {}))
-		s.military_cohorts = _decode_values(d.get("military_cohorts", {}))
-		s.military_events = _decode_values(d.get("military_events", {}))
+		s.military_rosters = decode_values(d.get("military_rosters", {}))
+		s.military_cohorts = decode_values(d.get("military_cohorts", {}))
+		s.military_events = decode_values(d.get("military_events", {}))
 		s.military_migration = {"import_main_v7": {
-			"organization_version": _decode_values(d.get("military_organization_version", 0)),
+			"organization_version": decode_values(d.get("military_organization_version", 0)),
 			"organization_pending": bool(d.get("military_migration_pending", false)),
-			"unit_mapping": _decode_values(d.get("military_unit_aliases", {})),
-			"conflicts": _decode_values(d.get("military_conflicts", []))}}
+			"unit_mapping": decode_values(d.get("military_unit_aliases", {})),
+			"conflicts": decode_values(d.get("military_conflicts", []))}}
 	if s.military_migration.has("import_main_v7"):
 		if d.has("military_migration"):
-			s.military_migration = _decode_values(d["military_migration"])
-		s.military_rosters = _decode_values(d.get("military_rosters", {}))
-		s.military_cohorts = _decode_values(d.get("military_cohorts", {}))
-		s.military_events = _decode_values(d.get("military_events", {}))
+			s.military_migration = decode_values(d["military_migration"])
+		s.military_rosters = decode_values(d.get("military_rosters", {}))
+		s.military_cohorts = decode_values(d.get("military_cohorts", {}))
+		s.military_events = decode_values(d.get("military_events", {}))
 	# The removed body layer's keys (docs/architecture/ARCHITECTURE_CHANGES.md, step 3) are
 	# dropped from a save that still carries them; no campaign ever wrote them.
 	for key: String in ["body_version", "body_motion", "body_battle"]:
@@ -640,46 +551,46 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	for key: String in ["body_battle", "body_march"]:
 		s.day_resolution.erase(key)
 	s.map_id = String(d.get("map_id", ""))
-	s.tick = int(_decode_values(d["tick"]))
-	s.day = clampi(int(_decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)
+	s.tick = int(decode_values(d["tick"]))
+	s.day = clampi(int(decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)
 	s.rng = Rng.from_dict(d["rng"])
-	s.metrics = _decode_values(d["metrics"])
+	s.metrics = decode_values(d["metrics"])
 	# A save written before a metric existed carries no key for it — the
 	# pools, strategic and civil, are the newest. The template fills them in,
 	# so no reader (the top bar's strip, the tick's settlement) has to guard.
-	for key: String in default_metrics().keys():
+	for key: String in CampaignFactory.default_metrics().keys():
 		if not s.metrics.has(key):
 			s.metrics[key] = 0.0
 	for id in d["characters"]:
 		s.characters[id] = Character.from_dict(d["characters"][id])
 	s.council = d["council"].duplicate()
-	s.relationships = _decode_values(d.get("relationships", []))
-	s.knowledge = _decode_values(d.get("knowledge", {}))
-	s.source_trust = _decode_values(d.get("source_trust", {}))
-	s.claims = _decode_values(d.get("claims", []))
-	s.agent_memory = _decode_values(d.get("agent_memory", {}))
+	s.relationships = decode_values(d.get("relationships", []))
+	s.knowledge = decode_values(d.get("knowledge", {}))
+	s.source_trust = decode_values(d.get("source_trust", {}))
+	s.claims = decode_values(d.get("claims", []))
+	s.agent_memory = decode_values(d.get("agent_memory", {}))
 	s.player_setup = d.get("player_setup", {}).duplicate(true)
 	# Saves before the king's physical journey carry no location; Game.load_campaign
 	# seeds that missing state from the saved world's bound capital.
-	s.king_state = _decode_values(d.get("king_state", {}))
+	s.king_state = decode_values(d.get("king_state", {}))
 	s.current_location = String(d.get("current_location", LocationSystem.DEFAULT_LOCATION))
-	var decoded_cooldowns = _decode_values(d["cooldowns"])
+	var decoded_cooldowns = decode_values(d["cooldowns"])
 	for k in decoded_cooldowns:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
-	s.recent_outcomes = _decode_values(d["recent_outcomes"])
-	s.promises = _decode_values(d["promises"])
-	s.event_state = _decode_values(d.get("event_state", {
+	s.recent_outcomes = decode_values(d["recent_outcomes"])
+	s.promises = decode_values(d["promises"])
+	s.event_state = decode_values(d.get("event_state", {
 		"cooldowns": {}, "once": [], "pity": 0, "scheduled": [],
 		"flags": [], "last_action_tick": {},
 	}))
-	s.pending_event = _decode_values(d.get("pending_event", {}))
+	s.pending_event = decode_values(d.get("pending_event", {}))
 	# Saves written before territory could move carry neither key; an empty
 	# override dict is exactly "everything still belongs to the pack".
 	s.province_owner = d.get("province_owner", {}).duplicate()
-	s.territory_log = _decode_values(d.get("territory_log", []))
+	s.territory_log = decode_values(d.get("territory_log", []))
 	# Saves from before the ledger carry neither key: nothing has moved.
-	s.world = _decode_values(d.get("world", {}))
-	s.world_log = _decode_values(d.get("world_log", []))
+	s.world = decode_values(d.get("world", {}))
+	s.world_log = decode_values(d.get("world_log", []))
 	# Saves from before the manor system carry none of these: nothing moved.
 	s.manor_owner = d.get("manor_owner", {}).duplicate()
 	s.manor_province = d.get("manor_province", {}).duplicate()
@@ -687,27 +598,27 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	s.manor_focus = d.get("manor_focus", {}).duplicate(true)
 	# Saves from before the war workshops carry no key: every workshop runs
 	# in full (WorkshopSystem.rate_of's own default).
-	s.workshop_rate = _decode_values(d.get("workshop_rate", {}))
+	s.workshop_rate = decode_values(d.get("workshop_rate", {}))
 	# Saves from before governors could be reassigned or skim carry none of
 	# these: every flow runs at its seat holder, honestly, with no record.
 	s.governors = d.get("governors", {}).duplicate(true)
-	s.skims = _migrate_skims(_decode_values(d.get("skims", {})))
-	s.caught = _decode_values(d.get("caught", {}))
+	s.skims = _migrate_skims(decode_values(d.get("skims", {})))
+	s.caught = decode_values(d.get("caught", {}))
 	s.records = d.get("records", {}).duplicate(true)
-	s.manor_works = _decode_values(d.get("manor_works", {}))
+	s.manor_works = decode_values(d.get("manor_works", {}))
 	# Saves from before buildings ate (M5) carry none: nothing stands idle.
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
 	# Saves from before the trade routes (M6) carry none: every route is open.
 	s.closed_routes = (d.get("closed_routes", []) as Array).duplicate()
-	s.manor_log = _decode_values(d.get("manor_log", []))
-	s.regiments = _decode_values(d.get("regiments", {}))
+	s.manor_log = decode_values(d.get("manor_log", []))
+	s.regiments = decode_values(d.get("regiments", {}))
 	# Saves from before the raiders carry none of these: no foe in the field.
-	s.foes = _decode_values(d.get("foes", {}))
-	s.ai_hosts = _decode_values(d.get("ai_hosts", {}))
-	s.sieges = _decode_values(d.get("sieges", {}))
+	s.foes = decode_values(d.get("foes", {}))
+	s.ai_hosts = decode_values(d.get("ai_hosts", {}))
+	s.sieges = decode_values(d.get("sieges", {}))
 	s.siege_next_id = int(d.get("siege_next_id", 0))
-	s.occupations = _decode_values(d.get("occupations", {}))
-	s.battles = _decode_values(d.get("battles", []))
+	s.occupations = decode_values(d.get("occupations", {}))
+	s.battles = decode_values(d.get("battles", []))
 	for units: Dictionary in [s.regiments, s.foes]:
 		for entry: Variant in units.values():
 			if entry is Dictionary:
@@ -717,65 +628,65 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 		if battle is Dictionary:
 			for key: String in ["body_version", "body_round", "body_round_plan"]:
 				battle.erase(key)
-	s.battle_aliases = _whole(d.get("battle_aliases", {}))   # older saves: none merged
-	s.battle_orders = _whole(d.get("battle_orders", {}))
-	s.unit_tasks = _whole(d.get("unit_tasks", {}))
-	s.army_tasks = _whole(d.get("army_tasks", {}))
+	s.battle_aliases = whole(d.get("battle_aliases", {}))   # older saves: none merged
+	s.battle_orders = whole(d.get("battle_orders", {}))
+	s.unit_tasks = whole(d.get("unit_tasks", {}))
+	s.army_tasks = whole(d.get("army_tasks", {}))
 	s.army_task_next_id = int(d.get("army_task_next_id", 0))
-	s.battle_events = _decode_values(d.get("battle_events", {}))
+	s.battle_events = decode_values(d.get("battle_events", {}))
 	# Saves from before defeat carry no losses.
-	s.town_losses = _decode_values(d.get("town_losses", []))
-	s.town_takes = _decode_values(d.get("town_takes", []))
+	s.town_losses = decode_values(d.get("town_losses", []))
+	s.town_takes = decode_values(d.get("town_takes", []))
 	# Saves from before the crown's sight carry no ghosts.
-	s.sightings = _decode_values(d.get("sightings", {}))
-	s.scout_log = _decode_values(d.get("scout_log", {}))
-	s.foe_next_id = int(_decode_values(d.get("foe_next_id", 0)))
+	s.sightings = decode_values(d.get("sightings", {}))
+	s.scout_log = decode_values(d.get("scout_log", {}))
+	s.foe_next_id = int(decode_values(d.get("foe_next_id", 0)))
 	# CSV fields remain strings; provenance counts are whole save facts.
-	s.army_roster = _decode_values(d.get("army_roster", {})) if s.military_migration.has("import_main_v7") else _whole(d.get("army_roster", {}))
+	s.army_roster = decode_values(d.get("army_roster", {})) if s.military_migration.has("import_main_v7") else whole(d.get("army_roster", {}))
 	s.town_seat = (d.get("town_seat", {}) as Dictionary).duplicate(true)
 	# Saves from before the couriers carry neither key: no one is on the road.
-	s.couriers = _decode_values(d.get("couriers", []))
+	s.couriers = decode_values(d.get("couriers", []))
 	# Saves from before a courier carried several orders (owner 2026-10-10)
 	# hold one `order`: it becomes his `orders` of one.
 	for c: Dictionary in s.couriers:
 		if c.has("order") and not c.has("orders"):
 			c["orders"] = [c["order"]]
 		c.erase("order")
-	s.war_drafts = _decode_values(d.get("war_drafts", {}))
+	s.war_drafts = decode_values(d.get("war_drafts", {}))
 	# Saves from before the plans carry none: an empty table.
-	s.war_plans = _whole(d.get("war_plans", WarPlans.empty()))
-	s.next_courier_id = int(_decode_values(d.get("next_courier_id", 0)))
+	s.war_plans = whole(d.get("war_plans", WarPlans.empty()))
+	s.next_courier_id = int(decode_values(d.get("next_courier_id", 0)))
 	# Saves from before the armies carry none: no groups (plain, like war_plans).
-	s.army_groups = _whole(d.get("army_groups", {}))
-	s.army_group_next_id = int(_whole(d.get("army_group_next_id", 0)))
-	s.army_group_log = _whole(d.get("army_group_log", []))
+	s.army_groups = whole(d.get("army_groups", {}))
+	s.army_group_next_id = int(whole(d.get("army_group_next_id", 0)))
+	s.army_group_log = whole(d.get("army_group_log", []))
 	# Saves from before the Missive board carry neither key: an empty board.
-	s.missives = _decode_values(d.get("missives", []))
-	s.next_missive_id = int(_decode_values(d.get("next_missive_id", 0)))
+	s.missives = decode_values(d.get("missives", []))
+	s.next_missive_id = int(decode_values(d.get("next_missive_id", 0)))
 	# Saves from before the seen mark: every letter they hold counts as seen.
-	s.missives_seen_id = int(_decode_values(d.get("missives_seen_id", s.next_missive_id)))
+	s.missives_seen_id = int(decode_values(d.get("missives_seen_id", s.next_missive_id)))
 	# Saves from before the tiers were state carry none: Game.load_campaign
 	# computes them once from the loaded state (Intel.ensure_wealth_tiers).
-	s.wealth_tiers = _decode_values(d.get("wealth_tiers", {}))
+	s.wealth_tiers = decode_values(d.get("wealth_tiers", {}))
 	# Saves from before the town stores carry none: TownStores.ensure seeds
 	# them from the pools on load (Game.load_campaign).
-	s.town_stock = _decode_values(d.get("town_stock", {}))
+	s.town_stock = decode_values(d.get("town_stock", {}))
 	# Saves from before the supply lines carry none.
-	s.supply_lines = _decode_values(d.get("supply_lines", {}))
+	s.supply_lines = decode_values(d.get("supply_lines", {}))
 	# Saves from before the hazards were state carry neither key: Game.load_campaign
 	# seeds them once at the save's own tick (Hazards.ensure).
-	s.hazards = _decode_values(d.get("hazards", {}))
+	s.hazards = decode_values(d.get("hazards", {}))
 	s.hazards_seeded = bool(d.get("hazards_seeded", false))
 	# Saves from before the laws carry none: Game.load_campaign seeds them from
 	# the metrics (LawSystem.ensure).
-	s.law_decree = _decode_values(d.get("law_decree", {}))
-	s.development = _decode_values(d.get("development", {}))
-	s.development_log = _decode_values(d.get("development_log", []))
-	s.law_in_force = _decode_values(d.get("law_in_force", {}))
-	s.law_cooldown = _decode_values(d.get("law_cooldown", {}))
-	s.forage_stripped = _decode_values(d.get("forage_stripped", {}))
-	s.grievance = _decode_values(d.get("grievance", {}))
-	s.conduct_marks = _decode_values(d.get("conduct_marks", {}))
+	s.law_decree = decode_values(d.get("law_decree", {}))
+	s.development = decode_values(d.get("development", {}))
+	s.development_log = decode_values(d.get("development_log", []))
+	s.law_in_force = decode_values(d.get("law_in_force", {}))
+	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
+	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
+	s.grievance = decode_values(d.get("grievance", {}))
+	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
 	if invalidate:
 		MapOwnership.invalidate()
 	return s

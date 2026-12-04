@@ -55,8 +55,8 @@ static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 ## E = F this is the original full-personnel chain; `melee` < 0 keeps that original path.
 static func unit(repo: DataRepository, state: GameState, code: String,
 		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0) -> Dictionary:
-	var reg := ArmySystem.regiment(repo, code, state)
-	var entry := ArmySystem.state_of(repo, state, code)
+	var reg := Units.row(repo, code, state)
+	var entry := Units.record_or_start(repo, state, code)
 	if reg.is_empty() or entry.is_empty():
 		return {"error": "Unknown battle unit: " + code}
 	var capacity := ArmySystem.personnel_capacity(repo, reg)
@@ -92,12 +92,12 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 				var ranged: bool = String(repo.world_table("military", "unit_types")[arm]["type"]) in ["ranged", "machinery"]
 				var eligible := melee + firing if ranged else melee
 				if eligible <= 0 or all_fit <= 0: continue
-				power = arm_power(count, eligible, fit, all_fit, capacity, ArmySystem._arm_base(repo, code, arm, state.tick), dev)[2]
+				power = arm_power(count, eligible, fit, all_fit, capacity, ArmySystem.arm_base(repo, code, arm, state.tick), dev)[2]
 			else:
 				@warning_ignore("integer_division")
 				var milli := count * fit * 1000 / capacity
 				@warning_ignore("integer_division")
-				milli = milli * ArmySystem._arm_base(repo, code, arm, state.tick) / 1000
+				milli = milli * ArmySystem.arm_base(repo, code, arm, state.tick) / 1000
 				@warning_ignore("integer_division")
 				power = (milli * dev + 999999) / 1000000
 			equipment += power

@@ -61,7 +61,7 @@ static func ensure_for(repo: DataRepository, state: GameState, host: String, lev
 		drop(state, host)
 	var id := of_town(state, town)
 	if id == "":
-		id = _open(repo, state, town, SiegeSystem._kingdom_of(repo, state, host), levy)
+		id = open_siege(repo, state, town, SiegeSystem.kingdom_of(repo, state, host), levy)
 	var rec: Dictionary = state.sieges[id]
 	var hosts: Array = rec["hosts"]
 	if not host in hosts:
@@ -113,7 +113,7 @@ static func open_units(repo: DataRepository, state: GameState, town: String, att
 		task_id: String) -> String:
 	var id := of_town(state, town)
 	if id == "":
-		id = _open(repo, state, town, attacker)
+		id = open_siege(repo, state, town, attacker)
 		state.sieges[id]["task_id"] = task_id
 	var rec: Dictionary = state.sieges[id]
 	if String(rec["attacker"]) != attacker:
@@ -147,7 +147,7 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 			var target_town := String(mind.get("target_id", ""))
 			if not cells.is_empty() and target_town != "" and not state.occupations.has(target_town):
 				var by := SiegeSystem.host_label(repo, h)
-				state.occupations[target_town] = {"town": target_town, "occupier": SiegeSystem._kingdom_of(repo, state, h),
+				state.occupations[target_town] = {"town": target_town, "occupier": SiegeSystem.kingdom_of(repo, state, h),
 					"from": repo.resolve_realm("player_realm"), "house": String(mind.get("occupied_house", "")),
 					"host": h, "by": by, "day": state.absolute_day(), "cells": cells.duplicate()}
 				occupied += 1
@@ -170,7 +170,7 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 		elif town != "":
 			var id := of_town(state, town)
 			if id == "":
-				id = _open(repo, state, town, SiegeSystem._kingdom_of(repo, state, h), false)
+				id = open_siege(repo, state, town, SiegeSystem.kingdom_of(repo, state, h), false)
 			mind["siege_id"] = id
 			minds += 1
 		for k: String in LEGACY:
@@ -186,7 +186,7 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 ## Opens `town`'s record for `attacker`; with `levy`, a foreign town's standing
 ## garrison wakes (TownMilitia.wake, the record's `woken`), then a town with no
 ## defenders raises its militia (TownMilitia.raise, the record's `militia`).
-static func _open(repo: DataRepository, state: GameState, town: String, attacker: String, levy := true) -> String:
+static func open_siege(repo: DataRepository, state: GameState, town: String, attacker: String, levy := true) -> String:
 	state.siege_next_id += 1
 	var id := "s%d" % state.siege_next_id
 	state.sieges[id] = {"town": town, "attacker": attacker, "defender": SiegeSystem.holder_of(repo, state, town),

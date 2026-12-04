@@ -13,8 +13,8 @@ func _fixture() -> Dictionary:
 		"actions": {"att": {"kind": "hold"}, "def": {"kind": "hold"}}}
 	state.battles = [battle]
 	for code: String in battle.att + battle.def:
-		BattleSystem._stored(state, code)["supplies"] = 100000
-		BattleSystem._stored(state, code)["morale"] = 100
+		Units.record(state, code)["supplies"] = 100000
+		Units.record(state, code)["morale"] = 100
 	return {"repo": repo, "state": state, "a": String(codes[0]), "b": String(codes[1]),
 		"enemy": enemy, "battle": battle}
 
@@ -62,7 +62,7 @@ func test_live_terms_and_charge_law_block_only_actual_actions() -> void:
 	_receive(f, "advance")
 	f.battle["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
 	var events: Array = []
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(f.battle.rounds, 0)
 	assert_eq(events, [])
 
@@ -72,7 +72,7 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	_receive(f, "advance")
 	var before_a := int(f.state.regiments[f.a].supplies)
 	var before_b := int(f.state.regiments[f.b].supplies)
-	var reg := ArmySystem.regiment(f.repo, f.a, f.state)
+	var reg := Units.row(f.repo, f.a, f.state)
 	var bite := ArmySystem.day_bite(ArmySystem.supply_use(f.repo, reg, f.state), f.state.day)
 	@warning_ignore("integer_division")
 	var extra := (bite * int(f.repo.battle_orders.attack.extra_supply_permille) + 999) / 1000
@@ -81,8 +81,8 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var events: Array = []
 	var replay_events: Array = []
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
-	BattleSystem._fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay_events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay_events)
 	assert_eq(f.battle.rounds, 1)
 	if events.is_empty(): return
 	assert_eq(events[0].att_power, expected)
@@ -91,7 +91,7 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	assert_eq(int(f.state.regiments[f.b].supplies), before_b)
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state), "whole JSON state including the terminal report")
 	var saved: Dictionary = f.state.to_dict()
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(f.state.to_dict(), saved)
 
 func test_empty_tasked_unit_falls_back_without_stopping_other_tasked_unit() -> void:
@@ -102,7 +102,7 @@ func test_empty_tasked_unit_falls_back_without_stopping_other_tasked_unit() -> v
 	_receive(f, "b")
 	f.state.regiments[f.a].supplies = 0
 	var events: Array = []
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(f.battle.rounds, 1)
 	assert_eq(events[0].costs.size(), 1)
 	if events.is_empty(): return
@@ -120,7 +120,7 @@ func test_task_morale_uses_existing_hold_reduction_once() -> void:
 		tier.defender_morale = -10
 		tier.rout = "none"
 	var events: Array = []
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(int(f.state.regiments[f.a].morale), 90, "attack: -10 * 1000 / 1000")
 	assert_eq(int(f.state.regiments[f.b].morale), 92, "hold: -10 * 800 / 1000")
 
@@ -137,19 +137,19 @@ func test_failed_personnel_commit_keeps_task_actions_draw_and_costs_through_json
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
 	var food := int(f.state.regiments[f.a].supplies)
 	var events: Array = []
-	assert_true(BattleSystem._fight(f.repo, f.state, f.battle, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_eq(int(f.state.regiments[f.a].supplies), food)
 	var draw: Dictionary = f.state.rng.to_dict()
 	var pending: Dictionary = f.battle.pending_round.duplicate(true)
-	assert_true(BattleSystem._fight(f.repo, f.state, f.battle, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_eq(f.state.rng.to_dict(), draw)
 	assert_eq(f.battle.pending_round, pending)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	f.state.military_cohorts[cohort].source_population_field = origin
 	restored.military_cohorts[cohort].source_population_field = origin
 	var replay: Array = []
-	BattleSystem._fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state), "whole JSON state including the terminal report")
 	assert_eq(f.state.rng.to_dict(), draw)
 	assert_eq(int(f.state.regiments[f.a].supplies), food - int(pending.costs[0].supplies))
@@ -200,7 +200,7 @@ func test_received_attack_uses_reserved_recipient_and_hold_excludes_its_attack_c
 	_receive(f, "defend")
 	f.battle.actions.att.kind = "attack"
 	var events: Array = []
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	events = events.filter(func(event: Dictionary) -> bool: return event.kind == "round")
 	assert_eq(events.size(), 1)
 	if events.is_empty(): return
@@ -266,10 +266,10 @@ func test_successful_task_attack_commits_reserve_after_failed_round_retry() -> v
 	var origin := String(f.state.military_cohorts[cohort].source_population_field)
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
 	var events: Array = []
-	assert_true(BattleSystem._fight(f.repo, f.state, f.battle, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_true(f.battle.reserves.has(f.a), "failed rounds do not commit reserves")
 	f.state.military_cohorts[cohort].source_population_field = origin
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_false(f.battle.reserves.has(f.a), "an actual attack commits this reserve")
 	_issue(f, "cancel", "cancel")
 	_receive(f, "cancel")
@@ -330,23 +330,23 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	var f := _fixture()
 	_issue(f, "pursue", "pursue")
 	_receive(f, "pursue")
-	var at := BattleSystem._at_m(f.repo, f.state, f.a)
+	var at := Units.at_m(f.repo, f.state, f.a)
 	preload("res://tests/invasion_play.gd").place(f.repo, f.state, f.enemy, at, ArmySystem.ORDER_STANDBY)
 	f.battle.actions.def.kind = "retreat"
-	var reg := ArmySystem.regiment(f.repo, f.a, f.state)
+	var reg := Units.row(f.repo, f.a, f.state)
 	var bite := ArmySystem.day_bite(ArmySystem.supply_use(f.repo, reg, f.state), f.state.day)
 	var food := int(f.state.regiments[f.a].supplies)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var events: Array = []
 	var replay: Array = []
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
-	BattleSystem._fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
 	events = events.filter(func(event: Dictionary) -> bool: return event.kind == "round")
 	assert_eq(events.size(), 1)
 	if events.is_empty(): return
 	assert_eq(events[0].contexts.def.kind, "pursuit")
 	assert_eq(events[0].costs.size(), 1)
-	assert_eq(int(f.state.regiments[f.a].supplies), food - BattleSystem._attack_supply(f.repo, bite))
+	assert_eq(int(f.state.regiments[f.a].supplies), food - BattleSystem.attack_supply(f.repo, bite))
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 
 func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_commit() -> void:
@@ -354,7 +354,7 @@ func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_co
 	f.state.regiments[f.a].stance = "hold" # Isolate frozen costs from autonomous low-odds retreat.
 	f.battle.att = [f.a]
 	f.battle.def = [f.enemy, f.b]
-	var at := BattleSystem._at_m(f.repo, f.state, f.a)
+	var at := Units.at_m(f.repo, f.state, f.a)
 	for code: String in f.battle.def:
 		preload("res://tests/invasion_play.gd").place(f.repo, f.state, code, at, ArmySystem.ORDER_STANDBY)
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "pursue-one", "unit": f.a,
@@ -370,7 +370,7 @@ func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_co
 	var origin := String(f.state.military_cohorts[cohort].source_population_field)
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
 	var events: Array = []
-	assert_true(BattleSystem._fight(f.repo, f.state, f.battle, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	var pending: Dictionary = f.battle.pending_round.duplicate(true)
 	assert_eq(int(pending.tier.unit_loss_permille[f.enemy]), 150, "100 * 1500 / 1000: designated pursued enemy")
 	assert_eq(int(pending.tier.unit_loss_permille[f.b]), 60, "100 * 600 / 1000: other withdrawal")
@@ -379,15 +379,15 @@ func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_co
 	var draw: Dictionary = f.state.rng.to_dict()
 	_issue(f, "cancel-frozen-pursuit", "cancel")
 	_receive(f, "cancel-frozen-pursuit")
-	assert_true(BattleSystem._fight(f.repo, f.state, f.battle, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_eq(f.battle.pending_round, pending)
 	assert_eq(int(f.state.regiments[f.a].supplies), food)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	f.state.military_cohorts[cohort].source_population_field = origin
 	restored.military_cohorts[cohort].source_population_field = origin
 	var replay: Array = []
-	BattleSystem._fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, 9443), replay)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 	assert_eq(f.state.rng.to_dict(), draw)
 	assert_eq(int(f.state.regiments[f.a].supplies), food - int(pending.costs[0].supplies))

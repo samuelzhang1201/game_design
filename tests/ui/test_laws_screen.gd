@@ -245,7 +245,7 @@ func test_the_screen_works_while_the_clock_runs() -> void:
 	assert_true(screen.visible)
 	assert_eq(Game.clock_speed, 1, "opening the laws stops nothing")
 	assert_eq(Game.clock_held, held, "and holds nothing")
-	assert_false(Game.holds_clock("laws"))
+	assert_false(Game.is_holding_clock("laws"))
 	var row := screen.row("tax_rate")
 	await _choose(r, row, _other_tax())
 	watch_signals(screen)

@@ -34,7 +34,7 @@ func before_each() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		var reg := ArmySystem.regiment(repo, String(c))
+		var reg := Units.row(repo, String(c))
 		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.seated_in(repo, s, String(c)) == "" \
 				and ArmySystem.supply_use(repo, reg, s) >= Calendar.DAYS_PER_TICK:
 			code = String(c)
@@ -44,7 +44,7 @@ func before_each() -> void:
 	var towns: Array = TownStores.realm_towns(repo, s)
 	towns.sort()
 	for t: String in towns:
-		var km := _px_km(SupplyLines._burg_px(repo, t).distance_to(rear))
+		var km := _px_km(SupplyLines.burg_px(repo, t).distance_to(rear))
 		if km >= 20.0 and km <= 80.0:
 			town = t
 			break
@@ -52,9 +52,9 @@ func before_each() -> void:
 	# every OTHER regiment carries more than it may take, so no refill touches the stores
 	for c in codes:
 		if String(c) != code:
-			var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, String(c)), s)
+			var use := ArmySystem.supply_use(repo, Units.row(repo, String(c)), s)
 			s.regiments[c]["supplies"] = ArmySystem.max_units(repo, use) + use
-	s.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 	s.regiments[code]["supplies"] = 0
 	s.day = 5
@@ -69,7 +69,7 @@ func _px_km(px: float) -> float:
 
 ## Stands the column on the ray from the rear to the town, `excess` km nearer the rear than the town.
 func _place(excess: float) -> void:
-	var t := SupplyLines._burg_px(repo, town)
+	var t := SupplyLines.burg_px(repo, town)
 	var d := t.distance_to(rear) - excess * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
 	var at := ArmySystem.pack_to_metres(repo, rear + (t - rear).normalized() * d)
 	s.regiments[code]["x_m"] = at.x
@@ -154,14 +154,14 @@ func test_the_home_town_refill_is_not_touched() -> void:
 	codes.sort()
 	for c in codes:
 		var held := SupplyLines.home_town(repo, s, String(c))
-		if held == "" or String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) == "1":
+		if held == "" or String(Units.row(repo, String(c)).get("is_naval", "0")) == "1":
 			continue
-		var at := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, String(c), s))
+		var at := ArmySystem.position_of(repo, s, Units.row(repo, String(c), s))
 		var ahead := ""
 		var towns: Array = TownStores.realm_towns(repo, s)
 		towns.sort()
 		for t: String in towns:
-			if _px_km(SupplyLines._burg_px(repo, t).distance_to(rear)) > _px_km(at.distance_to(rear)) + 6.0:
+			if _px_km(SupplyLines.burg_px(repo, t).distance_to(rear)) > _px_km(at.distance_to(rear)) + 6.0:
 				ahead = t
 				break
 		if ahead == "":
@@ -170,7 +170,7 @@ func test_the_home_town_refill_is_not_touched() -> void:
 		_stock(held, 100000)
 		if ahead != held:
 			_stock(ahead, 100000)
-		s.supply_lines[c] = SupplyLines._new_record(ahead, 1000, 1)
+		s.supply_lines[c] = SupplyLines.new_record(ahead, 1000, 1)
 		s.supply_lines[c]["state"] = SupplyLines.FLOWING
 		var ev := SupplyLines.day_step(repo, s)
 		assert_eq(String(s.supply_lines[c]["state"]), SupplyLines.FRONT)
@@ -216,7 +216,7 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 	_no_cut()
 	var ev := SupplyLines.day_step(repo, s)
 	var label := String(repo.burgs[town]["label"])
-	var reg := String(ArmySystem.regiment(repo, code, s)["label"])
+	var reg := String(Units.row(repo, code, s)["label"])
 	var broken := "Broken: %s lies ahead of the column, on the frontier side — choose a supply town behind it" % label
 	var stat: Dictionary = (MapObjects.army_card(repo, code, s)["stats"] as Array).filter(
 		func(x: Dictionary) -> bool: return String(x["key"]) == "army_supply_line")[0]

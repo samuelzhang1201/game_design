@@ -52,7 +52,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 			if String(l["from"]) == node_id and _governed_flow(repo, l) == gflow:
 				n += 1
 		lines[int(governs[gflow])] = "governs %s (%d) — %s" % [
-			String(repo.ledger_governance[gflow]["label"]), n, _factors_text(repo, state, gflow)]
+			String(repo.ledger_governance[gflow]["label"]), n, factors_text(repo, state, gflow)]
 	if kind == "character":
 		# his record (GameState.records): what the crown has caught him at
 		for rec in state.records.get(rest, []):
@@ -67,7 +67,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 	match kind:
 		"supply_line":
 			if not state.regiments.has(rest) \
-					or String(ArmySystem.regiment(repo, rest, state).get("is_naval", "0")) == "1":
+					or String(Units.row(repo, rest, state).get("is_naval", "0")) == "1":
 				return ""  # a fleet has no supply line
 			var line := SupplySystem.line_of(repo, state, rest)
 			if String(line["town"]) == "":
@@ -166,13 +166,13 @@ static func thread_entry(repo: DataRepository, state: GameState, link: Dictionar
 ## percentage, his skill, and his opinion when it holds him back — never
 ## whether he skims. "Runs it at 85% of what it could — skill 8".
 static func _factors_line(repo: DataRepository, state: GameState, flow: String) -> String:
-	var text := _factors_text(repo, state, flow)
+	var text := factors_text(repo, state, flow)
 	return text.substr(0, 1).to_upper() + text.substr(1)
 
 
 ## "runs it at 85% of what it could — skill 8"; an empty seat's flow "no one
 ## governs it: it runs at 60% of what it could" (final review M8).
-static func _factors_text(repo: DataRepository, state: GameState, flow: String) -> String:
+static func factors_text(repo: DataRepository, state: GameState, flow: String) -> String:
 	var f := Governance.factors(repo, state, flow)
 	@warning_ignore("integer_division")  # whole percent from per-mille
 	var pct := int(f["efficiency"]) / 10
@@ -210,7 +210,7 @@ static func subject_of(repo: DataRepository, state: GameState, node_id: String) 
 			var b: Dictionary = repo.burgs.get(rest, {})
 			return {} if b.is_empty() else MissiveLog.subject("burg", rest, -1, Vector2(float(b["x"]), float(b["y"])))
 		"regiment":
-			var reg := ArmySystem.regiment(repo, rest, state)
+			var reg := Units.row(repo, rest, state)
 			return {} if reg.is_empty() else MissiveLog.subject("regiment", rest, -1,
 				ArmySystem.position_of(repo, state, reg))
 	return {}

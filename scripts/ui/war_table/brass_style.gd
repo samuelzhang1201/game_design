@@ -18,7 +18,7 @@ static func make(p_lit: bool, p_hover: bool) -> BrassStyle:
 	s.brass = [UiPalette.table_color("brass_light", s.brass[0]),
 		UiPalette.table_color("brass_mid", s.brass[1]),
 		UiPalette.table_color("brass_dark", s.brass[2])]
-	s.shadow_alpha = WarTable._num("ui_table_shadow_alpha", 0.34)
+	s.shadow_alpha = WarTable.num("ui_table_shadow_alpha", 0.34)
 	s.set_content_margin_all(3.0)
 	return s
 

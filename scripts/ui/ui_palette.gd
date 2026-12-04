@@ -204,7 +204,7 @@ static func bar_bg() -> StyleBoxFlat:
 	style.set_corner_radius_all(3)
 	return style
 
-static var _art_cache: Dictionary = {}
+static var art_cache: Dictionary = {}
 
 ## The vellum panel plate (owner request 2026-09-12): library U-01 rendered
 ## through assets/imagegen and white-balanced onto the library's Cream Laid.
@@ -289,14 +289,14 @@ static func panel_style(border: Color, border_width: int = 2,
 	elif kind != "map":
 		# The map's own edge frames it: a hairline there stacked with the
 		# columns' into a run of parallel gold lines along the gutter.
-		framed.inner_rule = Color(BORDER_GOLD, _bal_or("ui_panel_inner_rule_alpha", 0.0))
-		framed.inner_inset = _bal_or("ui_panel_inner_rule_inset_px", 4.0)
+		framed.inner_rule = Color(BORDER_GOLD, bal_or("ui_panel_inner_rule_alpha", 0.0))
+		framed.inner_inset = bal_or("ui_panel_inner_rule_inset_px", 4.0)
 	return framed
 
 static func _wears_ornament(kind: String) -> bool:
 	if not panel_ornament_enabled():
 		return false
-	var scope := int(_bal_or("ui_panel_ornament", 1.0))
+	var scope := int(bal_or("ui_panel_ornament", 1.0))
 	match scope:
 		1:
 			return true
@@ -307,16 +307,16 @@ static func _wears_ornament(kind: String) -> bool:
 
 ## The card's material, every number balance ui_panel_*.
 static func _dress(style: VellumPanelStyle) -> void:
-	style.grain_alpha = _bal_or("ui_panel_grain_alpha", 0.0)
+	style.grain_alpha = bal_or("ui_panel_grain_alpha", 0.0)
 	if style.grain_alpha > 0.0:
 		var grain := panel_grain()
 		style.grain = grain[0]
 		style.grain_dark = grain[1]
-		style.grain_px = _bal_or("ui_panel_grain_px", 1.0)
-	style.shade_top = _bal_or("ui_panel_shade_top", 0.0)
-	style.shade_bottom = _bal_or("ui_panel_shade_bottom", 0.0)
+		style.grain_px = bal_or("ui_panel_grain_px", 1.0)
+	style.shade_top = bal_or("ui_panel_shade_top", 0.0)
+	style.shade_bottom = bal_or("ui_panel_shade_bottom", 0.0)
 
-static func _bal_or(key: String, fallback: float) -> float:
+static func bal_or(key: String, fallback: float) -> float:
 	if data() == null or not data().balance.has(key):
 		return fallback
 	return data().bal(key)
@@ -328,22 +328,22 @@ static func _bal_or(key: String, fallback: float) -> float:
 ## neither lifts it nor greys it (a grey noise laid over the dark leather
 ## greyed it toward slate). Procedural, so no art file; fixed seeds.
 static func panel_grain() -> Array[Texture2D]:
-	if _art_cache.has("panel_grain"):
-		return _art_cache["panel_grain"]
+	if art_cache.has("panel_grain"):
+		return art_cache["panel_grain"]
 	var size := 256
 	var mottle := FastNoiseLite.new()
 	mottle.seed = 1409
 	mottle.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	mottle.fractal_type = FastNoiseLite.FRACTAL_FBM
 	mottle.fractal_octaves = 4
-	mottle.frequency = _bal_or("ui_panel_grain_freq", 0.02)
+	mottle.frequency = bal_or("ui_panel_grain_freq", 0.02)
 	var tooth := FastNoiseLite.new()
 	tooth.seed = 2203
 	# Simplex, not cellular: cellular's distance field joined into a crack
 	# network and the card read as veined marble.
 	tooth.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	tooth.frequency = mottle.frequency * _bal_or("ui_panel_grain_tooth", 12.0)
-	var share := _bal_or("ui_panel_grain_mottle", 0.4)
+	tooth.frequency = mottle.frequency * bal_or("ui_panel_grain_tooth", 12.0)
+	var share := bal_or("ui_panel_grain_mottle", 0.4)
 	var a := mottle.get_seamless_image(size, size, false, false, 0.1, true)
 	var b := tooth.get_seamless_image(size, size, false, false, 0.1, true)
 	var light := Image.create(size, size, false, Image.FORMAT_LA8)
@@ -358,7 +358,7 @@ static func panel_grain() -> Array[Texture2D]:
 	for img: Image in [light, dark]:
 		img.generate_mipmaps()
 		out.append(ImageTexture.create_from_image(img))
-	_art_cache["panel_grain"] = out
+	art_cache["panel_grain"] = out
 	return out
 
 ## How far content must stand in from a framed panel's edges to clear the
@@ -553,10 +553,10 @@ static func chip_style(bg: Color = CHIP_BG, border: Color = EDGE) -> StyleBoxFla
 ## imported resources) with a raw-file fallback for art dropped in without an
 ## editor import yet and for headless runs. Cached; null when absent.
 static func load_art(path: String) -> Texture2D:
-	if _art_cache.has(path):
+	if art_cache.has(path):
 		_art_lru.erase(path)
 		_art_lru.append(path)
-		return _art_cache[path]
+		return art_cache[path]
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
 		tex = load(path) as Texture2D
@@ -564,7 +564,7 @@ static func load_art(path: String) -> Texture2D:
 		var img := Image.load_from_file(path)
 		if img != null:
 			tex = ImageTexture.create_from_image(img)
-	_art_cache[path] = tex
+	art_cache[path] = tex
 	_keep_art(path, tex)
 	return tex
 
@@ -584,12 +584,12 @@ static func _keep_art(path: String, tex: Texture2D) -> void:
 	_art_bytes[path] = bytes
 	_art_total += bytes
 	_art_lru.append(path)
-	var cap := int(_bal_or("ui_art_cache_mb", 160.0) * 1048576.0)
+	var cap := int(bal_or("ui_art_cache_mb", 160.0) * 1048576.0)
 	while _art_total > cap and _art_lru.size() > 1:
 		var old: String = _art_lru.pop_front()
 		_art_total -= int(_art_bytes.get(old, 0))
 		_art_bytes.erase(old)
-		_art_cache.erase(old)
+		art_cache.erase(old)
 
 ## The faces are RESOURCES (owner 2026-10-02, after 2026-09-28's data
 ## table): one FontVariation per role in assets/fonts/roles/<role>.tres —
@@ -618,13 +618,13 @@ static func font_row(role: String) -> Dictionary:
 ## The face for a role: its saved FontVariation.
 static func role_font(role: String) -> Font:
 	var key := "role:" + role
-	if _art_cache.has(key):
-		return _art_cache[key]
+	if art_cache.has(key):
+		return art_cache[key]
 	var path := ROLE_FONT_DIR + role + ".tres"
 	var font: Font = load(path) as Font if ResourceLoader.exists(path) else null
 	if font == null:
 		font = _load_font(String(_FALLBACK_FONTS.get(role, CONTENT_FONT_PATH)))
-	_art_cache[key] = font
+	art_cache[key] = font
 	return font
 
 ## A role's size multiplier (blackletter reads a size small).
@@ -681,8 +681,8 @@ static func display_font() -> Font:
 	return role_font("display")
 
 static func _load_font(path: String) -> Font:
-	if _art_cache.has(path):
-		return _art_cache[path]
+	if art_cache.has(path):
+		return art_cache[path]
 	var font: Font = null
 	if ResourceLoader.exists(path):
 		font = load(path) as Font
@@ -690,7 +690,7 @@ static func _load_font(path: String) -> Font:
 		var file_font := FontFile.new()
 		if file_font.load_dynamic_font(path) == OK:
 			font = file_font
-	_art_cache[path] = font
+	art_cache[path] = font
 	return font
 
 ## A chart colour by key (data/screens/ui/chart_palette.csv); cat_N falls back to the
@@ -754,15 +754,15 @@ static func style_header(label: Label, size: int, color: Color = GOLD) -> void:
 ## ui_section_rule_alpha, 0 draws no rule).
 static func style_section(label: Label, size: int, color: Color = TEXT_MUTED) -> void:
 	style_header(label, size, color)
-	var alpha := _bal_or("ui_section_rule_alpha", 0.0)
+	var alpha := bal_or("ui_section_rule_alpha", 0.0)
 	if alpha <= 0.0:
 		return
 	var rule := StyleBoxFlat.new()
 	rule.bg_color = Color(0, 0, 0, 0)
 	rule.border_color = Color(BORDER_GOLD, alpha)
 	rule.border_width_bottom = 1
-	rule.content_margin_bottom = _bal_or("ui_section_rule_gap_px", 3.0)
-	rule.content_margin_top = _bal_or("ui_section_rule_gap_px", 3.0)
+	rule.content_margin_bottom = bal_or("ui_section_rule_gap_px", 3.0)
+	rule.content_margin_top = bal_or("ui_section_rule_gap_px", 3.0)
 	label.add_theme_stylebox_override("normal", rule)
 
 ## A section header in a left-column card: on THE WAR TABLE the report's red

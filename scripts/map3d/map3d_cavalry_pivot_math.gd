@@ -6,7 +6,7 @@ extends RefCounted
 const EPS: float = 0.00001
 
 
-static func _finite(value: Variant, depth: int = 0) -> bool:
+static func all_finite(value: Variant, depth: int = 0) -> bool:
 	# The schema has at most four container edges; cycles are never valid input.
 	if depth > 4:
 		return false
@@ -18,15 +18,15 @@ static func _finite(value: Variant, depth: int = 0) -> bool:
 		TYPE_BASIS:
 			return value.x.is_finite() and value.y.is_finite() and value.z.is_finite()
 		TYPE_TRANSFORM3D:
-			return value.origin.is_finite() and _finite(value.basis, depth)
+			return value.origin.is_finite() and all_finite(value.basis, depth)
 		TYPE_ARRAY:
 			for item: Variant in value:
-				if not _finite(item, depth + 1):
+				if not all_finite(item, depth + 1):
 					return false
 			return true
 		TYPE_DICTIONARY:
 			for key: Variant in value:
-				if not key is String or not _finite(value[key], depth + 1):
+				if not key is String or not all_finite(value[key], depth + 1):
 					return false
 			return true
 		TYPE_INT, TYPE_STRING:
@@ -34,29 +34,29 @@ static func _finite(value: Variant, depth: int = 0) -> bool:
 	return false
 
 
-static func _affine(value: Variant) -> bool:
+static func is_affine(value: Variant) -> bool:
 	return value is Transform3D and is_finite(value.basis.determinant()) and value.basis.determinant() != 0.0
 
 
-static func _bone(bones: Array, name: String) -> Dictionary:
+static func bone_named(bones: Array, name: String) -> Dictionary:
 	for bone: Dictionary in bones:
 		if bone.name == name:
 			return bone
 	return {}
 
 
-static func _fk(bones: Array, locals: Dictionary) -> Dictionary:
+static func fk(bones: Array, locals: Dictionary) -> Dictionary:
 	var globals: Dictionary = {}
 	for bone: Dictionary in bones:
 		globals[bone.name] = locals[bone.name] if bone.parent == "" else globals[bone.parent] * locals[bone.name]
 	return globals
 
 
-static func _zero(value: Transform3D) -> bool:
+static func is_zero(value: Transform3D) -> bool:
 	return value.origin == Vector3.ZERO and value.basis.x == Vector3.ZERO and value.basis.y == Vector3.ZERO and value.basis.z == Vector3.ZERO
 
 
-static func _close(a: Transform3D, b: Transform3D) -> bool:
+static func is_close(a: Transform3D, b: Transform3D) -> bool:
 	return a.origin.distance_to(b.origin) <= EPS and _basis_error(a.basis, b.basis) <= EPS
 
 
@@ -83,14 +83,14 @@ static func _polar(a: Basis) -> Dictionary:
 	var source: Basis = a * parity
 	var rotation: Basis = source
 	for _i: int in 32:
-		if rotation.determinant() == 0.0 or not _finite(rotation):
+		if rotation.determinant() == 0.0 or not all_finite(rotation):
 			return {"ok": false}
 		var next: Basis = _scaled(_add(rotation, rotation.inverse().transposed()), 0.5)
 		if _basis_error(next, rotation) < 0.0000002:
 			rotation = next
 			break
 		rotation = next
-	if not _finite(rotation) or _basis_error(rotation.transposed() * rotation, Basis.IDENTITY) > EPS:
+	if not all_finite(rotation) or _basis_error(rotation.transposed() * rotation, Basis.IDENTITY) > EPS:
 		return {"ok": false}
 	return {"ok": true, "rotation": rotation, "stretch": rotation.transposed() * source, "parity": parity}
 
@@ -140,7 +140,7 @@ static func _polar_derivative(value: Transform3D, derivative: Transform3D) -> Di
 	return parts
 
 
-static func _contact_at(contact: Dictionary, phase: float, tie_axis: Vector3) -> Dictionary:
+static func contact_at(contact: Dictionary, phase: float, tie_axis: Vector3) -> Dictionary:
 	for segment: Dictionary in contact.segments:
 		if phase < segment.start or phase > segment.end:
 			continue
@@ -165,7 +165,7 @@ static func _contact_at(contact: Dictionary, phase: float, tie_axis: Vector3) ->
 		var basis: Basis = _exp(vector) * first.rotation * stretch * first.parity
 		var position: Vector3 = segment.from.origin * h00 + segment.from_derivative.origin * dt * h10 + segment.to.origin * h01 + segment.to_derivative.origin * dt * h11
 		var value: Transform3D = Transform3D(basis, position)
-		if not _finite(value) or not _affine(value):
+		if not all_finite(value) or not is_affine(value):
 			return {"ok": false, "reason": "contact_singular"}
 		return {"ok": true, "value": value}
 	return {"ok": false, "reason": "contact_partition"}
@@ -185,12 +185,12 @@ static func _limits(rest: Dictionary, chain: Dictionary, locals: Dictionary) -> 
 	for i: int in chain.bones.size():
 		var name: String = chain.bones[i]
 		var native_rotation: Dictionary = _polar(locals[name].basis)
-		var bind_rotation: Dictionary = _polar(_bone(rest.bones, name).bind.basis)
+		var bind_rotation: Dictionary = _polar(bone_named(rest.bones, name).bind.basis)
 		if not native_rotation.ok or not bind_rotation.ok or _rotation_vector(native_rotation.rotation * bind_rotation.rotation.transposed(), rest.turn_axis).length() > chain.rotation_limits[i] + EPS:
 			return false
 	var heads: Array[Vector3] = []
 	for i: int in chain.bones.size():
-		heads.append(globals[i] * _bone(rest.bones, chain.bones[i]).head)
+		heads.append(globals[i] * bone_named(rest.bones, chain.bones[i]).head)
 	for i: int in chain.bend_limits.size():
 		var a: Vector3 = heads[i + 1] - heads[i]
 		var b: Vector3 = heads[i + 2] - heads[i + 1]
@@ -207,8 +207,8 @@ static func _head_errors(rest: Dictionary, chain: Dictionary, native: Dictionary
 	var local_errors: Array[Vector3] = []
 	var world_errors: Array[Vector3] = []
 	for i: int in chain.bones.size():
-		var bone: Dictionary = _bone(rest.bones, chain.bones[i])
-		var anchor: Vector3 = native[bone.name] * bone.head if i == 0 else _bone(rest.bones, chain.bones[i - 1]).tail
+		var bone: Dictionary = bone_named(rest.bones, chain.bones[i])
+		var anchor: Vector3 = native[bone.name] * bone.head if i == 0 else bone_named(rest.bones, chain.bones[i - 1]).tail
 		local_errors.append(locals[bone.name] * bone.head - anchor)
 		var parent: Transform3D = frame if i == 0 else globals[i - 1]
 		world_errors.append(globals[i] * bone.head - parent * anchor)
@@ -247,11 +247,11 @@ static func _jacobian(rest: Dictionary, chain: Dictionary, locals: Dictionary, g
 	var columns: Array[PackedFloat64Array] = []
 	var bones: Array[Dictionary] = []
 	for name: String in chain.bones:
-		bones.append(_bone(rest.bones, name))
+		bones.append(bone_named(rest.bones, name))
 	var end: Transform3D = turn * globals[-1] * offset
 	for i: int in globals.size():
 		var parent: Transform3D = turn * (frame if i == 0 else globals[i - 1])
-		if not _finite(parent) or not _affine(parent):
+		if not all_finite(parent) or not is_affine(parent):
 			return []
 		var inverse: Basis = parent.basis.inverse()
 		for axis: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
@@ -314,7 +314,7 @@ static func _linear_solve(matrix: Array, right: Array) -> Array[float]:
 	return out
 
 
-static func _solve(rest: Dictionary, chain: Dictionary, native: Dictionary, target: Transform3D, frame: Transform3D, turn: Transform3D, offset: Transform3D) -> Dictionary:
+static func solve_chain(rest: Dictionary, chain: Dictionary, native: Dictionary, target: Transform3D, frame: Transform3D, turn: Transform3D, offset: Transform3D) -> Dictionary:
 	var locals: Dictionary = {}
 	var corrections: Dictionary = {}
 	for name: String in chain.bones:
@@ -328,10 +328,10 @@ static func _solve(rest: Dictionary, chain: Dictionary, native: Dictionary, targ
 	var attempts: int = 0
 	for iteration: int in 96:
 		var observed: Transform3D = turn * globals[-1] * offset
-		if not _finite(observed) or not _affine(observed):
+		if not all_finite(observed) or not is_affine(observed):
 			return {"ok": false, "reason": "contact_affine", "iterations": attempts}
 		var heads: Array[Vector3] = _head_errors(rest, chain, native, locals, globals, frame)
-		if _close(observed, target) and _heads_closed(heads):
+		if is_close(observed, target) and _heads_closed(heads):
 			return {"ok": true, "locals": locals, "iterations": iteration}
 		attempts = iteration + 1
 		var residual: Array[float] = _residual(observed, target, heads)
@@ -386,7 +386,7 @@ static func _solve(rest: Dictionary, chain: Dictionary, native: Dictionary, targ
 			var proposed: Array[Transform3D] = _chain_fk(chain.bones, candidate, frame)
 			var proposed_contact: Transform3D = turn * proposed[-1] * offset
 			var proposed_heads: Array[Vector3] = _head_errors(rest, chain, native, candidate, proposed, frame)
-			if _finite(proposed) and _finite(proposed_contact) and _affine(proposed_contact) and _norm_squared(_residual(proposed_contact, target, proposed_heads)) < score and _limits(rest, chain, candidate):
+			if all_finite(proposed) and all_finite(proposed_contact) and is_affine(proposed_contact) and _norm_squared(_residual(proposed_contact, target, proposed_heads)) < score and _limits(rest, chain, candidate):
 				locals = candidate
 				corrections = candidate_corrections
 				globals = proposed

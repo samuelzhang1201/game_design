@@ -30,7 +30,7 @@ func _fixture(gap := 300) -> Dictionary:
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code]["archers" if code == p1 else "infantry"] = "40"
 		Personnel.replace(repo, state, code, 40)
-		var stored := BattleSystem._stored(state, code)
+		var stored := Units.record(state, code)
 		stored["x_m"] = positions[code].x
 		stored["y_m"] = positions[code].y
 		stored["supplies"] = 100000
@@ -54,13 +54,13 @@ func test_prepare_day_merges_real_cross_battle_fire_without_moving_units() -> vo
 	var f := _fixture()
 	var positions := {}
 	for code: String in [f.p1, f.p2, f.f1, f.f2]:
-		positions[code] = BattleSystem._at_m(f.repo, f.state, code)
+		positions[code] = Units.at_m(f.repo, f.state, code)
 	var events := BattleSystem.prepare_day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	assert_true(events.any(func(e: Dictionary) -> bool: return e.kind == "merge"))
 	assert_eq(f.state.battle_aliases, {"2": 1})
 	for code: String in positions:
-		assert_eq(BattleSystem._at_m(f.repo, f.state, code), positions[code])
+		assert_eq(Units.at_m(f.repo, f.state, code), positions[code])
 
 func test_range_alone_and_non_ranged_units_do_not_merge() -> void:
 	var far := _fixture(401)
@@ -80,7 +80,7 @@ func test_cross_battle_friendly_group_obstructs_fire() -> void:
 	f.state.army_roster[f.p1].archers = "0"
 	f.state.army_roster[f.p1].artillery = "40"  # a cannon's flat shot; arrows arc over friends
 	BattleGroups.translate(f.repo, f.state, f.b, f.p2,
-		Vector2i(1150, 1020) - BattleSystem._at_m(f.repo, f.state, f.p2))
+		Vector2i(1150, 1020) - Units.at_m(f.repo, f.state, f.p2))
 	BattleGroups.refresh(f.repo, f.state, f.b)
 	assert_eq(BattleMerge.day(f.repo, f.state), [], "20 m tangency blocks the 300 m segment")
 

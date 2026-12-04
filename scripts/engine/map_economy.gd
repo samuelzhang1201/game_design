@@ -52,7 +52,7 @@ static func burg_cells(repo: DataRepository) -> Dictionary:
 
 ## The land cells bucketed by centre, so a point only tests a handful of
 ## polygons, not all of them. Cached: the pack's land cells never move.
-static func _land_grid(repo: DataRepository) -> Dictionary:
+static func land_grid(repo: DataRepository) -> Dictionary:
 	var key := repo.get_instance_id()
 	if _land_grid_cache.has(key):
 		return _land_grid_cache[key]
@@ -95,7 +95,7 @@ static func _land_grid(repo: DataRepository) -> Dictionary:
 ## on the shoreline can sit a hair outside every land polygon). -1 when no
 ## land cell is near.
 static func cell_at(repo: DataRepository, p: Vector2) -> int:
-	var lg := _land_grid(repo)
+	var lg := land_grid(repo)
 	var bucket: float = lg["bucket"]
 	var grid: Dictionary = lg["grid"]
 	var polys: Dictionary = lg["polys"]
@@ -118,7 +118,7 @@ static func cell_at(repo: DataRepository, p: Vector2) -> int:
 ## Navigation needs exact coastline containment; the economy's nearest-land
 ## fallback is deliberately unsuitable for a fleet in its coastal berth.
 static func contains_land(repo: DataRepository, p: Vector2) -> bool:
-	var lg := _land_grid(repo)
+	var lg := land_grid(repo)
 	var home := Vector2i((p / float(lg["bucket"])).floor())
 	for dy: int in range(-1, 2):
 		for dx: int in range(-1, 2):

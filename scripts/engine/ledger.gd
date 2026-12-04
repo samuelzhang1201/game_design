@@ -315,7 +315,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 			continue
 		var mid := "%s|%s|%s" % [l["type"], a, b]
 		if merged.has(mid):
-			_merge_into(merged[mid], l)
+			merge_into(merged[mid], l)
 		else:
 			var m: Dictionary = l.duplicate(true)
 			m["id"] = mid
@@ -453,7 +453,7 @@ const _LEVELS := ["full", "general", "basic"]
 ## When the incoming link is the strictly worse one, its SOURCE travels with
 ## its words (fix round 1, M5: provenance follows the words) — a tie keeps
 ## the accumulator's own source, as it always has.
-static func _merge_into(m: Dictionary, l: Dictionary) -> void:
+static func merge_into(m: Dictionary, l: Dictionary) -> void:
 	m["count"] = int(m["count"]) + 1
 	var ma: Dictionary = (m["accounts"] as Array)[0]
 	var la: Dictionary = (l["accounts"] as Array)[0] if not (l["accounts"] as Array).is_empty() else ma
@@ -564,7 +564,7 @@ static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> D
 	var to := "type:" + String(r["to_type"])
 	return {"id": "%s|%s|%s" % [r["link_id"], from, to], "type": String(r["link_id"]), "verb": String(r["verb"]),
 		"from": from, "to": to, "status": "planned", "flow": null, "accounts": [],
-		"governor": _governor(repo, state, r), "planned_note": String(r["planned_note"]), "sentiment": 0}
+		"governor": governor(repo, state, r), "planned_note": String(r["planned_note"]), "sentiment": 0}
 
 
 ## A live link as the crown believes it. A governed flow's reader hands its
@@ -578,7 +578,7 @@ static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: 
 			"level": "full"}]
 	return {"id": "%s|%s|%s" % [r["link_id"], t["from"], t["to"]], "type": String(r["link_id"]),
 		"verb": String(r["verb"]), "from": String(t["from"]), "to": String(t["to"]), "status": "live",
-		"flow": (accs[0] as Dictionary)["value"], "accounts": accs, "governor": _governor(repo, state, r),
+		"flow": (accs[0] as Dictionary)["value"], "accounts": accs, "governor": governor(repo, state, r),
 		"planned_note": "", "sentiment": int(t.get("sentiment", 0)), "vacant": bool(t.get("vacant", false))}
 
 
@@ -673,7 +673,7 @@ static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> D
 	if subj.is_empty():
 		return {"value": flow, "text": Intel.num(flow), "source": "own records",
 			"day": state.absolute_day(), "level": "full"}
-	var f := _fact(repo, state, subj, String(t["key"]), flow)
+	var f := fact(repo, state, subj, String(t["key"]), flow)
 	return {"value": (flow as Variant) if lvl == "full" else null, "text": String(f["text"]),
 		"source": String(f["source"]), "day": int(f["day"]), "level": lvl}
 
@@ -682,7 +682,7 @@ static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> D
 ## data/ledger/ledger_governance.csv — the workshops, the supply lines) the man who
 ## governs it NOW, given or not (Governance.governor_of); otherwise its
 ## seat's holder.
-static func _governor(repo: DataRepository, state: GameState, r: Dictionary) -> String:
+static func governor(repo: DataRepository, state: GameState, r: Dictionary) -> String:
 	# once per link row within one read (Task 11 fix round 1, F7: asked
 	# ~1,800 times opening three provinces, ~40 rows)
 	if LedgerResolvers.memo_active():
@@ -695,7 +695,7 @@ static func _governor(repo: DataRepository, state: GameState, r: Dictionary) -> 
 
 
 ## Intel.fact, remembered within one read per subject, key and figure (F7).
-static func _fact(repo: DataRepository, state: GameState, subj: Dictionary, key: String, flow: int) -> Dictionary:
+static func fact(repo: DataRepository, state: GameState, subj: Dictionary, key: String, flow: int) -> Dictionary:
 	if not LedgerResolvers.memo_active():
 		return Intel.fact(repo, state, subj, key, flow)
 	var probe := {"s": subj, "k": key, "f": flow}

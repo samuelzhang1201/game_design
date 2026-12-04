@@ -480,4 +480,4 @@ func test_the_crown_is_the_household() -> void:
 		if MapObjects.army_piece(data, r) == "royal":
 			crowned.append(String(r["regiment_code"]))
 	assert_eq(crowned.size(), 1)
-	assert_eq(String(ArmySystem.regiment(data, String(crowned[0]), s)["is_royal"]), "1")
+	assert_eq(String(Units.row(data, String(crowned[0]), s)["is_royal"]), "1")

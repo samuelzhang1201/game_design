@@ -11,7 +11,7 @@ func before_each() -> void:
 	old_data = Game.data
 	Game.data = SuiteData.repo()
 	Game.restart()
-	assert_true(Game.start_campaign())
+	assert_eq(Game.start_campaign(), Game.Result.OK)
 
 func after_each() -> void:
 	Game.restart()

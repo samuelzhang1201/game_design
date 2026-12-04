@@ -78,7 +78,7 @@ func test_closed_reserve_refuses_merge_before_aliases_or_records_publish() -> vo
 	var grid := MarchPath.build(f.repo, 1000, 3000, 10, cells)
 	MarchPath.use(f.repo, grid)
 	for code: String in [f.p1, f.f1, f.p2, f.f2]:
-		var at := BattleSystem._at_m(f.repo, f.state, code)
+		var at := Units.at_m(f.repo, f.state, code)
 		assert_true(grid.clear(at, at), "All anchors and the touching fronts remain dry")
 	var before := SaveLoad.state_hash(f.state)
 	assert_eq(BattleMerge.day(f.repo, f.state), [], "A closed reserve cannot publish a merge")

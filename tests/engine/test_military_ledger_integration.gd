@@ -92,7 +92,7 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 	var before: Dictionary = state.regiments[code].duplicate(true)
 	var courier := {"target": code, "id": 999}
 	var order := {"action_code": "ARMY_MARCH", "dest_x_m": 12345, "dest_y_m": 67890}
-	var result := CourierSystem._deliver_one(repo, state, courier, order)
+	var result := CourierSystem.deliver_one(repo, state, courier, order)
 	assert_eq(result.type, "lapsed")
 	assert_eq(state.regiments[code], before)
 
@@ -100,7 +100,7 @@ func test_invalid_crew_capacity_refuses_a_new_campaign() -> void:
 	var repo := SuiteData.repo()
 	repo.world_table("military", "unit_types").cavalry.crew = str(int(repo.bal("army_split_cap_men")) + 1)
 	ArmySplit.forget()
-	assert_null(GameState.new_campaign(repo, 42))
+	assert_null(CampaignFactory.new_campaign(repo, 42))
 
 func test_crew_power_uses_equipment_scaled_by_fit_people() -> void:
 	var repo := SuiteData.repo()

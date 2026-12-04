@@ -56,7 +56,7 @@ func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, {"action_code": "ARMY_GARRISON"})
 	var home := ArmySystem.pack_to_metres(repo, _capital_px())
 	assert_eq(Vector2i(int(c["x_m"]), int(c["y_m"])), home, "he sets out from the capital")
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)))
+	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
 	var last: Array = (c["path"] as Array).back()
 	assert_eq(Vector2i(int(last[0]), int(last[1])), at, "his road ends at the column")
 	assert_eq(int(c["id"]), 1)

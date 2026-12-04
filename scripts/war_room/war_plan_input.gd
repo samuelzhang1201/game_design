@@ -78,7 +78,7 @@ func why_of(side: String, key: String) -> String:
 
 ## True when the regiment `code` is a fleet (the room never marches one).
 func naval(code: String) -> bool:
-	return String(ArmySystem.regiment(_repo, code, _view.state()).get("is_naval", "0")) == "1"
+	return String(Units.row(_repo, code, _view.state()).get("is_naval", "0")) == "1"
 
 
 ## The laid sheet's own: drops from the selection every unit of ours not on

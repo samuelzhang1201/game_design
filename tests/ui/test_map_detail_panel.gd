@@ -148,7 +148,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 			code = String(r["regiment_code"])
 			break
 	var town := String(TownStores.realm_towns(Game.data, Game.state)[0])
-	var rec := SupplyLines._new_record(town, 1000, 1)
+	var rec := SupplyLines.new_record(town, 1000, 1)
 	rec["state"] = SupplyLines.FRONT
 	Game.state.supply_lines[code] = rec
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": code}})

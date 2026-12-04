@@ -233,14 +233,14 @@ func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town(
 	BattleSystem.prepare_day(repo, s)
 	assert_false(BattleSystem.battle_of(s, first).is_empty())
 	Play.place(repo, s, guard, at + Vector2i(-50000, 0), ArmySystem.ORDER_MARCH)
-	var before := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, first, s))
+	var before := ArmySystem.position_of(repo, s, Units.row(repo, first, s))
 	SiegeRecord.ensure_for(repo, s, host)["progress"] = 300
 	for day in 3:
 		ArmySystem.march_day(repo, s)
 		EnemyAi.step_day(repo, s)
 		SiegeSystem.settle_day(repo, s)
 		s.day += 1
-	assert_eq(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, first, s)), before)
+	assert_eq(ArmySystem.position_of(repo, s, Units.row(repo, first, s)), before)
 	assert_eq(s.ai_hosts[host]["mode"], "SIEGE")
 	assert_eq(int(SiegeSystem.record_of(s, host).get("progress", 0)), 300)
 	assert_true(s.manor_log.is_empty())
@@ -283,7 +283,7 @@ func test_tactical_arrivals_station_both_columns_and_invest_once_that_day() -> v
 	var tx := _arriving_day(6600)
 	var today := s.absolute_day()
 	var supplies := int(s.foes[first]["supplies"])
-	var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, ArmySystem.regiment(repo, first, s), s), s.day)
+	var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, Units.row(repo, first, s), s), s.day)
 	var out := Play.day(TickEngine.new(repo), s, true)
 	assert_eq(out["status"], "complete")
 	assert_eq(int(tx["substep_count"]), 10)

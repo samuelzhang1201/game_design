@@ -160,10 +160,10 @@ func test_state_of_reads_without_writing() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(_mine()[0]["regiment_code"])
 	s.regiments.erase(code)
-	var view := ArmySystem.state_of(repo, s, code)
+	var view := Units.record_or_start(repo, s, code)
 	assert_eq(int(view["training"]), 10, "the starting state stands in")
 	assert_false(s.regiments.has(code), "a read never seeds")
-	assert_true(ArmySystem.state_of(repo, s, _other_code()).is_empty())
+	assert_true(Units.record_or_start(repo, s, _other_code()).is_empty())
 	ArmySystem.ensure(repo, s)
 	assert_true(s.regiments.has(code), "ensure fills an old save in")
 

@@ -12,7 +12,7 @@ These topics' rules live in `guide/` beside this file, which Claude Code does NO
 ## Boundaries
 
 - Nothing here reads the `Game` autoload; `WarRoomScreen` (`scripts/ui/`) is the only piece that touches `Game`. Plain Godot meshes in the authored scene `scenes/war_room/war_room.tscn`, rendering into a SubViewport at window px × the tier's `render_scale` with the tier's MSAA (the folio figure too; `WarRoomScreen.set_tier`).
-- **The clock is HELD while the room is open**: opening stops it and `Game.hold_clock(true, "war_room")` holds it; every way out lets go and starts nothing. The Missive board opened OVER the room is not a way out.
+- **The clock is HELD while the room is open**: opening stops it and `Game.hold_clock("war_room")` holds it; every way out lets go and starts nothing. The Missive board opened OVER the room is not a way out.
 - **Presentation never reaches the engine.** The pure pieces live in `scripts/engine/`: `WarSheets`, `MapCoords`, `WarDrafts`, `WarFolio`, `WarRoom`.
 
 ## The room and camera

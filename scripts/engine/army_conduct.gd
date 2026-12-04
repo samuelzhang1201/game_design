@@ -26,7 +26,7 @@ static func lines(repo: DataRepository, state: GameState, code: String) -> Dicti
 
 
 static func _days_of(repo: DataRepository, state: GameState, code: String) -> int:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var entry: Dictionary = state.regiments.get(code, {})
 	return ArmySystem.days_in_hand(int(entry.get("supplies", 0)), ArmySystem.supply_use(repo, reg, state))
 
@@ -78,7 +78,7 @@ static func lay_hazard(repo: DataRepository, state: GameState, province: String)
 
 
 static func _label(repo: DataRepository, state: GameState, code: String) -> String:
-	return String(ArmySystem.regiment(repo, code, state).get("label", code))
+	return String(Units.row(repo, code, state).get("label", code))
 
 
 ## Apply `wants` to a unit on land of `kind` in `province`. Returns the events
@@ -128,7 +128,7 @@ static func _havoc(repo: DataRepository, state: GameState, starter: String, prov
 		var follower: Dictionary = state.regiments[c]
 		if String(follower.get("forage", "")) != "":
 			continue
-		var reg := ArmySystem.regiment(repo, c, state)
+		var reg := Units.row(repo, c, state)
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
 		if ArmySystem.province_of(repo, state, reg) != province:
@@ -158,7 +158,7 @@ static func take_day(repo: DataRepository, state: GameState, province: String, c
 		var entry: Dictionary = state.regiments.get(c, {})
 		if entry.is_empty():
 			continue
-		var reg := ArmySystem.regiment(repo, c, state)
+		var reg := Units.row(repo, c, state)
 		var cap := ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, state))
 		var have := int(entry.get("supplies", 0))
 		var got := maxi(0, mini(int(shares.get(c, 0)), cap - have))
@@ -251,7 +251,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 		if state.foes.has(c):
 			continue
 		var entry: Dictionary = state.regiments[c]
-		var reg := ArmySystem.regiment(repo, c, state)
+		var reg := Units.row(repo, c, state)
 		if entry.is_empty() or reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		if ArmySystem.fit_count(repo, state, c) <= 0:

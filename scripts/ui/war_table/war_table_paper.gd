@@ -44,7 +44,7 @@ func _queue_ink() -> void:
 func _ink_now() -> void:
 	_ink_pending = false
 	if _column != null:
-		WarTable._ink_node(_column)
+		WarTable.ink_node(_column)
 
 func _queue_fit() -> void:
 	if not _fit_pending:

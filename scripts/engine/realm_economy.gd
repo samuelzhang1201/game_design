@@ -31,9 +31,9 @@ static var _repo_id := 0
 static var _annex_sig := 0
 static var _cells := PackedInt32Array()      # i -> cell id
 static var _index: Dictionary = {}            # cell id -> i
-static var _codes := PackedStringArray()      # province index -> code
-static var _range: Dictionary = {}            # code -> [start, end)
-static var _bucket_of := PackedInt32Array()   # province index -> day bucket
+static var province_codes := PackedStringArray()      # province index -> code
+static var province_range: Dictionary = {}            # code -> [start, end)
+static var bucket_of := PackedInt32Array()   # province index -> day bucket
 static var _people := PackedInt32Array()      # i -> the manor's whole people
 static var _tax := PackedInt32Array()
 static var _strategic := PackedInt32Array()
@@ -53,9 +53,9 @@ static func forget() -> void:
 	_annex_sig = 0
 	_cells = PackedInt32Array()
 	_index = {}
-	_codes = PackedStringArray()
-	_range = {}
-	_bucket_of = PackedInt32Array()
+	province_codes = PackedStringArray()
+	province_range = {}
+	bucket_of = PackedInt32Array()
 	_people = PackedInt32Array()
 	_tax = PackedInt32Array()
 	_strategic = PackedInt32Array()
@@ -86,8 +86,8 @@ static func setup(repo: DataRepository, state: GameState = null) -> void:
 		for id: int in MapManors.manors_of_province(repo, code, state):
 			_index[id] = _cells.size()
 			_cells.append(id)
-		_range[code] = [start, _cells.size()]
-		_codes.append(code)
+		province_range[code] = [start, _cells.size()]
+		province_codes.append(code)
 	_people.resize(_cells.size())
 	_tax.resize(_cells.size())
 	_strategic.resize(_cells.size())
@@ -100,7 +100,7 @@ static func setup(repo: DataRepository, state: GameState = null) -> void:
 ## (1/DAYS_PER_TICK of the pack's manors). Pure pack data, fixed order.
 static func _assign_buckets() -> void:
 	var order: Array[int] = []
-	for pi in _codes.size():
+	for pi in province_codes.size():
 		order.append(pi)
 	# Heaviest first; ties by province index ascending, so the order is one
 	# order on every machine.
@@ -110,21 +110,21 @@ static func _assign_buckets() -> void:
 		return wa > wb if wa != wb else a < b)
 	var bucket_load := PackedInt32Array()
 	bucket_load.resize(Calendar.DAYS_PER_TICK)
-	_bucket_of = PackedInt32Array()
-	_bucket_of.resize(_codes.size())
+	bucket_of = PackedInt32Array()
+	bucket_of.resize(province_codes.size())
 	for pi: int in order:
 		var best := 0
 		for b in bucket_load.size():
 			if bucket_load[b] < bucket_load[best]:
 				best = b
-		_bucket_of[pi] = best
+		bucket_of[pi] = best
 		bucket_load[best] += _manor_count(pi)
 
 static func _manor_count(province_index: int) -> int:
-	var r: Array = _range[_codes[province_index]]
+	var r: Array = province_range[province_codes[province_index]]
 	return int(r[1]) - int(r[0])
 
-static func _figure(repo: DataRepository, state: GameState, path: String) -> int:
+static func figure(repo: DataRepository, state: GameState, path: String) -> int:
 	var v: Variant = WorldLedger.value_of(repo, state, path)
 	return int(roundf(float(v))) if v != null else 0
 
@@ -137,8 +137,8 @@ static func province_key(repo: DataRepository, state: GameState, code: String) -
 	var rates := ManorEconomy.rates_of(repo, state, code)
 	parts.append(str(rates.x))
 	parts.append(str(rates.y))
-	parts.append(str(_figure(repo, state, "economy.provinces.%s.rural_population" % code)))
-	parts.append(str(_figure(repo, state, "economy.provinces.%s.urban_population" % code)))
+	parts.append(str(figure(repo, state, "economy.provinces.%s.rural_population" % code)))
+	parts.append(str(figure(repo, state, "economy.provinces.%s.urban_population" % code)))
 	for id: int in MapManors.manors_of_province(repo, code, state):
 		var k := str(id)
 		if state.manor_owner.has(k):
@@ -155,7 +155,7 @@ static func province_key(repo: DataRepository, state: GameState, code: String) -
 static func recompute_province(repo: DataRepository, state: GameState, code: String) -> void:
 	setup(repo, state)
 	compute_count += 1
-	var r: Array = _range[code]
+	var r: Array = province_range[code]
 	var tax := 0
 	var strategic := 0
 	var civil := 0
@@ -178,7 +178,7 @@ static func recompute_province(repo: DataRepository, state: GameState, code: Str
 ## A province's month, current: recomputed when its key moved.
 static func province(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	setup(repo, state)
-	if not _range.has(code):
+	if not province_range.has(code):
 		return {"tax": 0, "strategic": 0, "civil": 0}
 	if String(_keys.get(code, "")) != province_key(repo, state, code):
 		recompute_province(repo, state, code)
@@ -199,11 +199,11 @@ static func line_of(repo: DataRepository, state: GameState, cell: int) -> Dictio
 ## Master) costs one key build, not one per row.
 static func lines_of_province(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	setup(repo, state)
-	if not _range.has(code):
+	if not province_range.has(code):
 		return {}
 	province(repo, state, code)
 	var out: Dictionary = {}
-	var r: Array = _range[code]
+	var r: Array = province_range[code]
 	for i in range(int(r[0]), int(r[1])):
 		out[_cells[i]] = {"people": _people[i], "tax": _tax[i], "strategic": _strategic[i],
 			"civil": _civil[i], "units": _units[i]}
@@ -220,7 +220,7 @@ static func lines_table(repo: DataRepository, state: GameState, cells: Array) ->
 	var by_province: Dictionary = {}
 	for cell: int in cells:
 		var code := MapManors.province_of(repo, cell, state)
-		if code == "" or not _range.has(code):
+		if code == "" or not province_range.has(code):
 			continue
 		if not by_province.has(code):
 			by_province[code] = []
@@ -276,7 +276,7 @@ static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 	var codes: Array = Array(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")))
 	codes.sort()
 	for code: String in codes:
-		if not _range.has(code):
+		if not province_range.has(code):
 			continue
 		var p := province(repo, state, code)
 		per[code] = p
@@ -310,10 +310,10 @@ static func step_day(repo: DataRepository, state: GameState) -> int:
 	setup(repo, state)
 	var n := 0
 	var bucket := (state.day - 1) % Calendar.DAYS_PER_TICK
-	for pi: int in _codes.size():
-		if _bucket_of[pi] != bucket:
+	for pi: int in province_codes.size():
+		if bucket_of[pi] != bucket:
 			continue
-		var code := _codes[pi]
+		var code := province_codes[pi]
 		if String(_keys.get(code, "")) != province_key(repo, state, code):
 			recompute_province(repo, state, code)
 			n += 1
@@ -323,8 +323,8 @@ static func step_day(repo: DataRepository, state: GameState) -> int:
 static func recompute_all(repo: DataRepository, state: GameState) -> Dictionary:
 	setup(repo, state)
 	var out: Dictionary = {}
-	for code: String in _codes:
-		var r: Array = _range[code]
+	for code: String in province_codes:
+		var r: Array = province_range[code]
 		var sum := {"tax": 0, "strategic": 0, "civil": 0}
 		var rates := ManorEconomy.rates_of(repo, state, code)
 		for i in range(int(r[0]), int(r[1])):
@@ -340,7 +340,7 @@ static func recompute_all(repo: DataRepository, state: GameState) -> Dictionary:
 static func check_full(repo: DataRepository, state: GameState) -> Array:
 	var fresh := recompute_all(repo, state)
 	var out: Array = []
-	for code: String in _codes:
+	for code: String in province_codes:
 		var cached := province(repo, state, code)
 		if cached != fresh[code]:
 			out.append({"province": code, "cached": cached, "fresh": fresh[code]})

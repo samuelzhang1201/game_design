@@ -94,7 +94,7 @@ static func requests_from(repo: DataRepository, state: GameState, code: String, 
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town,
 			"rate": int(draft.get("supply_rate", 1000)), "with_column": true}))
 	if String(draft.get("order", "")) == MARCH and draft.has("carry_days") \
-			and int(draft["carry_days"]) != ArmySystem.carry_of(repo, ArmySystem.state_of(repo, state, code)):
+			and int(draft["carry_days"]) != ArmySystem.carry_of(repo, Units.record_or_start(repo, state, code)):
 		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": int(draft["carry_days"])}))
 	out.append(request_from(repo, code, draft))
 	# a front's hold rides the same courier, taken where the march arrives

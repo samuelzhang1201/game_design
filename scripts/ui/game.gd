@@ -1,5 +1,21 @@
 extends Node
-## Autoload "Game": owns state and commands; notifications go through SignalHub.
+## Autoload "Game": the KERNEL. The one object that holds the running
+## campaign (data, state, engine) and the one door through which anything
+## outside scripts/engine/ changes it. Its public functions ARE the interface;
+## everything named with a leading double underscore is the kernel's own.
+## It decides no presentation: no player wording, no panel policy. Results
+## are codes (Result) and raw engine dictionaries; scripts/ui/ turns them
+## into words (CampaignMessages) and panels. Notifications go through SignalHub.
+##
+## Interface, by section:
+##   Campaign   start_campaign, load_campaign, save_campaign, restart
+##   Clock      clock_speed, resume_speed, clock_held, day_progress,
+##              set_clock_speed, set_resume_speed, set_day_progress,
+##              hold_clock, release_clock_holds, is_holding_clock
+##   Day        advance_day, next_tick, pending_decision,
+##              resolve_battle_decision, apply_event_choice, battle_view
+##   Orders     try_execute, form_army_group, disband_army_group, the war
+##              room's drafts and plans, move_to, missives, submit_free_text
 
 var data: DataRepository
 var state: GameState
@@ -7,11 +23,13 @@ var engine: TickEngine
 var current_report: TickReport
 var client: OpenAIClient
 var voicer: Voicer
-## Makes a new campaign from (data, seed): GameState.new_campaign unless the
-## test suite hands its cached copier here (tests/pre_run.gd, tests/suite_data.gd).
-var campaign_maker: Callable = GameState.new_campaign
-## Why the last load_campaign failed, in the player's words ("" after a good one).
-var load_error := ""
+## Makes a new campaign from (data, seed): CampaignFactory.new_campaign unless
+## the test suite hands its cached copier here (tests/pre_run.gd, tests/suite_data.gd).
+var campaign_maker: Callable = CampaignFactory.new_campaign
+## Where the pause menu's Save / Load Game keep the campaign. The suite's
+## pre-run hook points it into its own directory, so a test pressing Save
+## never overwrites the player's save or another running suite's file.
+var save_path := "user://save.json"
 
 func _ready() -> void:
 	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
@@ -20,92 +38,120 @@ func _ready() -> void:
 	data = DataRepository.load_all("res://data")
 	assert(data != null, "data load failed: " + DataRepository.last_error)
 
-func start_campaign(seed_value: int = 42) -> bool:
+
+# --- Campaign ---------------------------------------------------------------
+
+## What start_campaign / load_campaign return. OK is 0, so test the result
+## with `== Game.Result.OK`, never as a bool.
+enum Result { OK = 0, NO_SAVE = -1, MAP_MISSING = -2, PERSONNEL = -3, ORGANIZATION = -4,
+	OUTDATED = -5, CAMPAIGN_INVALID = -6 }
+
+## The engine's own reason behind the last non-OK Result ("" after an OK):
+## data for CampaignMessages, not player wording.
+var last_error_detail: String:
+	get: return __last_error_detail
+var __last_error_detail := ""
+
+## A new reign from `seed_value`. OK, or CAMPAIGN_INVALID with last_error_detail.
+func start_campaign(seed_value: int = 42) -> Result:
 	var candidate: GameState = campaign_maker.call(data, seed_value)
 	if candidate == null:
-		load_error = GameState.campaign_error
-		return false
-	_reset_llm()
+		__last_error_detail = CampaignFactory.last_error
+		return Result.CAMPAIGN_INVALID
+	__reset_llm()
 	state = candidate
-	release_clock_holds()  # the candidate cannot inherit the previous reign's pending decision
 	engine = TickEngine.new(data)
-	load_error = ""
-	return true
+	__last_error_detail = ""
+	release_clock_holds("", true)  # the new reign cannot inherit the previous one's holds
+	return Result.OK
+
+
+# --- Clock ------------------------------------------------------------------
 
 ## The clock (owner 2026-09-13): 0 is paused, 1 a day per time_day_seconds,
 ## 2 and 4 that many times faster. Only GameRoot's _process reads it, on
 ## the court; the simulation never sees a second.
-var clock_speed: int = 0
+var clock_speed: int:
+	get: return __clock_speed
+var __clock_speed: int = 0
+## The speed a stopped clock resumes at (the Space bar, ClockControls.toggle):
+## the last one that ran, 1 before any. Kept with a day the save interrupted.
+var resume_speed: int:
+	get: return __resume_speed
+var __resume_speed := 1
 ## The share of the current day already gone, 0..1 — GameRoot's clock writes
 ## it, the 3D map's sun reads it (owner 2026-09-27: the light turns with the day).
 ## Presentation only: the simulation never sees it.
-var day_progress := 0.0
-## Where the pause menu's Save / Load Game keep the campaign. The suite's
-## pre-run hook points it into its own directory, so a test pressing Save
-## never overwrites the player's save or another running suite's file.
-var save_path := "user://save.json"
+var day_progress: float:
+	get: return __day_progress
+var __day_progress := 0.0
+## Who holds the clock still ("ledger", "war_room", "recruitment",
+## "battle_decision", "simulation_error"): while anyone does, nothing starts it.
+var __clock_holders: Dictionary = {}
+## Whether anyone holds the clock still.
+var clock_held: bool:
+	get: return not __clock_holders.is_empty()
 
-func set_clock_speed(speed: int) -> void:
+## Sets the clock's speed. False when refused: a speed not in the table, or a
+## start while the clock is held (owner 2026-10-01: nothing starts a held clock).
+func set_clock_speed(speed: int) -> bool:
 	var allowed := [0, 1, int(data.bal("time_speed_fast")), int(data.bal("time_speed_faster"))]
 	if not speed in allowed:
-		return
+		return false
 	if speed > 0 and clock_held:
-		return  # held still: nothing starts it (the play buttons, Space)
+		return false
 	if speed > 0:
-		_resume_speed = speed
-	if clock_speed == speed:
-		return
-	clock_speed = speed
+		__resume_speed = speed
+	if __clock_speed == speed:
+		return true
+	__clock_speed = speed
 	SignalHub.clock_changed.emit(speed)
+	return true
 
-## The speed the Space bar resumes at: the last one that ran (1 before any).
-var _resume_speed := 1
+## The speed a stopped clock resumes at; a load restores the saved one.
+func set_resume_speed(speed: int) -> void:
+	if speed in [1, int(data.bal("time_speed_fast")), int(data.bal("time_speed_faster"))]:
+		__resume_speed = speed
 
-## Space in play (owner 2026-09-30: 空格键可以暂停或者继续游戏): a running
-## clock stops, a stopped one runs again at the speed it last ran.
-func toggle_clock() -> void:
-	set_clock_speed(0 if clock_speed > 0 else _resume_speed)
+func set_day_progress(share: float) -> void:
+	__day_progress = clampf(share, 0.0, 1.0)
 
+## Holds the clock still (stopping it) on behalf of `who`. Letting go starts
+## nothing; the player does (owner 2026-10-01).
+func hold_clock(who: String) -> void:
+	set_clock_speed(0)
+	__clock_holders[who] = true
+	__emit_held()
 
-## Whether the clock is held still: while the LEDGER is open (owner
-## 2026-10-01: entering the LEDGER stops the clock, which stays stopped while
-## it is open — the chart reflects the present) or the WAR ROOM (owner
-## 2026-10-02: 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出),
-## set_clock_speed refuses to start it, whoever asks.
-var clock_held := false
-## Who holds it ("ledger", "war_room"): each lets go of its own hold only, so
-## the clock runs again (when the player starts it) once NO holder is left.
-var _clock_holders: Dictionary = {}
+## Lets go of `who`'s hold. False when refused: "battle_decision" stays held
+## while a decision is pending. `force` lets go of every hold (a new reign, a
+## restart) except a pending decision's.
+func release_clock_holds(who: String, force := false) -> bool:
+	var deciding := not pending_decision().is_empty()
+	if force:
+		__clock_holders.clear()
+		if deciding:
+			__clock_holders["battle_decision"] = true
+			set_clock_speed(0)
+		__emit_held()
+		return true
+	if who == "battle_decision" and deciding:
+		return false
+	__clock_holders.erase(who)
+	__emit_held()
+	return true
 
-## Holds the clock still (stopping it) or lets it go — stopped: letting go
-## starts nothing, the player does (owner 2026-10-01). `who` names the holder.
-func hold_clock(on: bool, who := "ledger") -> void:
-	if on:
-		set_clock_speed(0)
-		_clock_holders[who] = true
-	else:
-		if who == "battle_decision" and not pending_battle_decision().is_empty():
-			return
-		_clock_holders.erase(who)
-	_set_held(not _clock_holders.is_empty())
+## Whether `who` holds the clock now.
+func is_holding_clock(who: String) -> bool:
+	return __clock_holders.has(who)
 
-## Every hold let go (a new reign, a restart): nothing is open any more.
-func release_clock_holds() -> void:
-	_clock_holders.clear()
-	if not pending_battle_decision().is_empty():
-		_clock_holders["battle_decision"] = true
-		set_clock_speed(0)
-	_set_held(not _clock_holders.is_empty())
+var __held_said := false
 
-## Whether `who` holds the clock now (tests, tools).
-func holds_clock(who: String) -> bool:
-	return _clock_holders.has(who)
-
-func _set_held(held: bool) -> void:
-	if clock_held == held:
+func __emit_held() -> void:
+	if __held_said == clock_held:
 		return
-	clock_held = held
-	SignalHub.clock_held_changed.emit(held)
+	__held_said = clock_held
+	SignalHub.clock_held_changed.emit(clock_held)
 
 
 ## Tools only (tools/map3d/bench.gd, through GameRoot): roll the day back
@@ -121,11 +167,14 @@ func hold_day_before_month_end(day_ceiling: int) -> bool:
 	return true
 
 
+# --- Day --------------------------------------------------------------------
+
 ## One day of the clock (owner 2026-09-13). Works step; when the day is the
 ## tick's last, the tick itself runs and its report goes out. Returns
-## {ticked, finished: [{cell, building}], arrived, couriers, supply (the
-## supply lines' events, TickEngine.day_supply)} and, on the tick, idled:
-## the buildings newly idle for want of inputs (M5).
+## {status, ticked, finished: [{cell, building}], arrived, couriers, supply
+## (the supply lines' events, TickEngine.day_supply), raids} and, on the
+## tick, idled: the buildings newly idle for want of inputs (M5). A day that
+## stops short returns its status, error and the raw pending `decision`.
 func advance_day() -> Dictionary:
 	var ended := state.absolute_day()
 	var notices: Dictionary = state.day_resolution.get("ui_day_start", {})
@@ -134,23 +183,23 @@ func advance_day() -> Dictionary:
 			"works": state.manor_works.duplicate(true)}
 	var supported := state.day_resolution.is_empty() or DayResolution.incompatibility_reason(state.day_resolution) == ""
 	var result := engine.resolve_day(state)
-	while result["status"] == "blocked" and _continue_encounter():
+	while result["status"] == "blocked" and __continue_encounter():
 		result = engine.resolve_day(state)
 	if result["status"] != "complete":
 		if supported:
 			state.day_resolution["ui_day_start"] = notices
-			state.day_resolution["ui_resume_speed"] = _resume_speed
-		day_progress = 0.0
+			state.day_resolution["ui_resume_speed"] = __resume_speed
+		__day_progress = 0.0
 		if result["status"] == "error":
-			hold_clock(true, "simulation_error")
+			hold_clock("simulation_error")
 			publish_news("The day's resolution stopped: " + String(result["error"]))
-		_sync_battle_decision()
+		__sync_battle_decision()
 		SignalHub.state_changed.emit()
 		return {"status": result["status"], "error": result.get("error", ""),
-			"decision": pending_battle_decision(), "ticked": false, "ended": ended,
+			"decision": pending_decision(), "ticked": false, "ended": ended,
 			"finished": [], "arrived": [], "couriers": [], "supply": [], "raids": []}
 	if bool(result["ticked"]):
-		_publish_tick(result["report"])
+		__publish_tick(result["report"])
 	SignalHub.state_changed.emit()
 	var journal: Dictionary = result["journal"]
 	return {"status": "complete", "ticked": result["ticked"], "finished": journal["works"],
@@ -163,25 +212,28 @@ func advance_day() -> Dictionary:
 func next_tick() -> TickReport:
 	var report := engine.advance(state)
 	if report == null:
-		_sync_battle_decision()
+		__sync_battle_decision()
 		SignalHub.state_changed.emit()
 		return null
-	_publish_tick(report)
+	__publish_tick(report)
 	SignalHub.state_changed.emit()
 	return report
 
-func _publish_tick(report: TickReport) -> void:
-	_prompts_this_tick = 0
+func __publish_tick(report: TickReport) -> void:
+	__prompts_this_tick = 0
 	current_report = report
 	SignalHub.report_ready.emit(current_report)
 
-func pending_battle_decision() -> Dictionary:
+## The battle decision the day waits on, as the engine holds it
+## ({token, kind, battle_id, ...}), or {} when none is open. The panels show
+## it through BattlePresentation.decision.
+func pending_decision() -> Dictionary:
 	if state == null:
 		return {}
 	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
 	if pending.is_empty() or String(pending.get("selected", "")) != "":
 		return {}
-	return BattlePresentation.decision(data, state, pending)
+	return pending
 
 func resolve_battle_decision(token: String, choice: String) -> Dictionary:
 	if state == null or engine == null:
@@ -189,8 +241,8 @@ func resolve_battle_decision(token: String, choice: String) -> Dictionary:
 	var result := engine.resolve_decision(state, token, choice)
 	if result["status"] == "accepted":
 		set_clock_speed(0)
-		day_progress = 0.0
-		_sync_battle_decision()
+		__day_progress = 0.0
+		__sync_battle_decision()
 		SignalHub.state_changed.emit()
 	return result
 
@@ -198,7 +250,7 @@ func resolve_battle_decision(token: String, choice: String) -> Dictionary:
 ## notice offers only "continue", so Game gives that answer at once and the
 ## day runs on — unless `battle_encounter_pauses` asks for the old pause.
 ## Authored battle events (real choices) still wait for the player.
-func _continue_encounter() -> bool:
+func __continue_encounter() -> bool:
 	if state == null or engine == null or int(data.bal("battle_encounter_pauses")) != 0:
 		return false
 	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
@@ -206,10 +258,15 @@ func _continue_encounter() -> bool:
 		return false
 	return engine.resolve_decision(state, String(pending["token"]), "continue")["status"] == "accepted"
 
-func _sync_battle_decision() -> void:
-	_continue_encounter()  # a save or compatibility tick left blocked on a face-off
-	var pending := pending_battle_decision()
-	hold_clock(not pending.is_empty(), "battle_decision")
+## A pending decision holds the clock; none lets go. The signals carry the
+## raw pending decision ({} when none).
+func __sync_battle_decision() -> void:
+	__continue_encounter()  # a save or compatibility tick left blocked on a face-off
+	var pending := pending_decision()
+	if pending.is_empty():
+		release_clock_holds("battle_decision")
+	else:
+		hold_clock("battle_decision")
 	SignalHub.battle_decision_changed.emit(pending)
 	if not pending.is_empty():
 		SignalHub.battle_decision_requested.emit(pending)
@@ -269,13 +326,13 @@ func plant_front(stroke_id: String, codes: Array) -> Dictionary:
 		return out
 	var positions := {}
 	for c: Variant in codes:
-		var reg := ArmySystem.regiment(data, String(c), state)
+		var reg := Units.row(data, String(c), state)
 		positions[String(c)] = Vector2(ArmySystem.pack_to_metres(data, ArmySystem.position_of(data, state, reg)))
 	for a: Dictionary in WarFront.assign(data, stroke, codes, positions):
 		var code := String(a["code"])
 		var px := ArmySystem.metres_to_pack(data, a["dest_m"])
 		var hold := {"stance": WarFront.HOLD_STANCE, "facing": int(a["facing_deg"])}
-		var here := ArmySystem.position_of(data, state, ArmySystem.regiment(data, code, state))
+		var here := ArmySystem.position_of(data, state, Units.row(data, code, state))
 		if here.distance_to(px) <= 1.0:
 			WarDrafts.plant(data, state, code, WarDrafts.GARRISON, px, [], -1, "", 0, hold, stroke_id)
 			out["planted"].append(code)
@@ -310,7 +367,7 @@ func discard_drafts() -> void:
 ## The WAR ROOM's plans (spec 2026-10-07-war-room-annotations-and-planning-
 ## pieces): the player's own paper. Game is their only writer; each write that
 ## lands says plans_changed.
-func _plans(done: Variant) -> Variant:
+func __plans(done: Variant) -> Variant:
 	if landed(done):
 		SignalHub.plans_changed.emit()
 	return done
@@ -322,40 +379,40 @@ static func landed(done: Variant) -> bool:
 
 
 func place_plan_piece(arm: String, heads: int, side: String, at: Vector2, facing_deg: int) -> String:
-	return _plans(WarPlans.place(data, state, arm, heads, side, at, facing_deg))
+	return __plans(WarPlans.place(data, state, arm, heads, side, at, facing_deg))
 
 
 func move_plan_piece(id: String, to: Vector2, facing_deg: int) -> bool:
-	return _plans(WarPlans.move_piece(data, state, id, to, facing_deg))
+	return __plans(WarPlans.move_piece(data, state, id, to, facing_deg))
 
 
 func edit_plan_piece(id: String, arm: String, heads: int, side: String) -> bool:
-	return _plans(WarPlans.edit_piece(data, state, id, arm, heads, side))
+	return __plans(WarPlans.edit_piece(data, state, id, arm, heads, side))
 
 
 func remove_plan(id: String) -> bool:
-	return _plans(WarPlans.remove(state, id))
+	return __plans(WarPlans.remove(state, id))
 
 
 func clear_plans(kind: String, rect: Rect2) -> int:
-	return _plans(WarPlans.clear(data, state, kind, rect))
+	return __plans(WarPlans.clear(data, state, kind, rect))
 
 
 func draw_plan(kind: String, colour: String, pts: PackedVector2Array, r_px: float, plan_name: String, dashed: bool,
 		flip := -1, of := "") -> String:
-	return _plans(WarPlans.draw(data, state, kind, colour, pts, r_px, plan_name, dashed, flip, of))
+	return __plans(WarPlans.draw(data, state, kind, colour, pts, r_px, plan_name, dashed, flip, of))
 
 
 func reshape_plan(id: String, pts: PackedVector2Array, r_px := -1.0) -> bool:
-	return _plans(WarPlans.reshape(data, state, id, pts, r_px))
+	return __plans(WarPlans.reshape(data, state, id, pts, r_px))
 
 
 func shift_plan(id: String, offset: Vector2) -> bool:
-	return _plans(WarPlans.shift(data, state, id, offset))
+	return __plans(WarPlans.shift(data, state, id, offset))
 
 
 func restyle_plan(id: String, changes: Dictionary) -> bool:
-	return _plans(WarPlans.restyle(data, state, id, changes))
+	return __plans(WarPlans.restyle(data, state, id, changes))
 
 
 ## The room's undo: a snapshot of war_plans put back.
@@ -385,7 +442,7 @@ func review_drafts() -> Dictionary:
 		for r: ActionRequest in reqs:   # the march, when a front's stance rides behind it
 			if r.action_code == "ARMY_MARCH":
 				req = r
-		var reg := ArmySystem.regiment(data, code, state)
+		var reg := Units.row(data, code, state)
 		# each order weighed after the one before it has spent; a draft of two
 		# runs on its own copy, kept only when both pass (nothing half-spent)
 		var trial := sim if reqs.size() == 1 else GameState.from_dict(sim.to_dict(), false)
@@ -461,14 +518,14 @@ func move_to(location_code: String) -> bool:
 ## The absolute day a headline published now is dated (NewsTicker): the day
 ## that just ENDED while GameRoot tells of its end (news_dated_to), else the
 ## day now running (owner 2026-10-06: 顶栏日期滞后一天).
-var _news_day := -1
+var __news_day := -1
 
 func news_dated_to(abs_day: int) -> void:
-	_news_day = abs_day
+	__news_day = abs_day
 
 func news_day() -> int:
-	if _news_day > 0:
-		return _news_day
+	if __news_day > 0:
+		return __news_day
 	return state.absolute_day() if state != null else 0
 
 func publish_news(text: String) -> void:
@@ -492,17 +549,18 @@ func mark_missives_seen(id := -1) -> void:
 	if MissiveLog.mark_seen(state, id):
 		SignalHub.missives_seen.emit()
 
-func save_campaign(path: String = "") -> bool:
-	path = save_path if path == "" else path
+## Writes the campaign to `path` (Game.save_path for the player's own save).
+func save_campaign(path: String) -> bool:
 	return SaveLoad.save_game(state, path)
 
-func load_campaign(path: String = "") -> bool:
-	path = save_path if path == "" else path
+## Reads the campaign at `path` and makes it the running one. OK, or the
+## Result that stopped it (last_error_detail says the engine's reason); a
+## refused load leaves the running campaign and the map pack as they were.
+func load_campaign(path: String) -> Result:
 	var loaded := SaveLoad.load_game(path)
 	if loaded == null:
-		load_error = "The army's organisation has changed since this realm was saved; begin a new reign." \
-			if SaveLoad.last_error == "outdated" else "No saved realm found."
-		return false
+		__last_error_detail = SaveLoad.last_error
+		return Result.OUTDATED if SaveLoad.last_error == "outdated" else Result.NO_SAVE
 	# The save names its world. Swap the pack in before the state goes live,
 	# and refuse rather than silently drop the player into a different map
 	# than the one they saved in. Pre-map_id saves ("") keep the default.
@@ -511,58 +569,57 @@ func load_campaign(path: String = "") -> bool:
 		if not data.load_map(loaded.map_id):
 			push_error("load_campaign: save needs map '%s' which is not installed"
 				% loaded.map_id)
-			load_error = "No saved realm found."
-			return false
+			__last_error_detail = loaded.map_id
+			return Result.MAP_MISSING
 	var personnel := MilitaryBootstrap.migrate(data, loaded)
 	if personnel.has("error"):
 		if data.map_id != previous_map:
 			data.load_map(previous_map)
-		load_error = "Cannot restore the army's personnel: " + String(personnel["error"])
-		return false
+		__last_error_detail = String(personnel["error"])
+		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
 	if organization.get("status", "error") == "error":
 		if data.map_id != previous_map:
 			data.load_map(previous_map)
-		load_error = "Cannot restore the army's organization: " + String(organization.get("error", "invalid organization"))
-		return false
+		__last_error_detail = String(organization.get("error", "invalid organization"))
+		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
-	load_error = ""
-	hold_clock(false, "simulation_error")
+	__last_error_detail = ""
 	state = loaded
 	engine = TickEngine.new(data)
 	current_report = null
-	var saved_speed := int(state.day_resolution.get("ui_resume_speed", _resume_speed))
-	if saved_speed in [1, int(data.bal("time_speed_fast")), int(data.bal("time_speed_faster"))]:
-		_resume_speed = saved_speed
+	# A loaded reign opens stopped; the speed its interrupted day kept is the
+	# one Space resumes at.
+	set_resume_speed(int(state.day_resolution.get("ui_resume_speed", __resume_speed)))
 	set_clock_speed(0)
-	day_progress = 0.0
-	release_clock_holds()
-	# A save from before the wealth tiers were state computes them once, from
-	# the state it loaded (Ruling 15).
-	Intel.ensure_wealth_tiers(data, state)
+	__day_progress = 0.0
+	release_clock_holds("", true)
+	# Older saves: what each system added since is computed once from the
+	# state that loaded.
+	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
 	ArmySystem.ensure(data, state)  # a save from before the carried load: its load and cap now
 	EnemyAi.ensure_deployments(data, state)  # restore actual siege deployment without replaying the day
 	TownStores.ensure(data, state)  # a save from before the town stores
 	Hazards.ensure(data, state)
 	LawSystem.ensure(data, state)  # a save from before the laws
 	DevelopmentSystem.ensure(data, state)  # a save from before the development axes
-	_sync_battle_decision()
+	__sync_battle_decision()
 	SignalHub.state_changed.emit()
-	return true
+	return Result.OK
 
 ## Restart flow (R12): return to MENU with a clean sim + LLM seam. Called by
 ## GameRoot's global R handler.
 func restart() -> void:
 	set_clock_speed(0)
 	state = null
-	release_clock_holds()
-	_reset_llm()
+	release_clock_holds("", true)
+	__reset_llm()
 	SignalHub.battle_decision_changed.emit({})
 	engine = null
 	current_report = null
-	_prompts_this_tick = 0
+	__prompts_this_tick = 0
 
-func _ensure_llm() -> void:
+func __ensure_llm() -> void:
 	if voicer != null:
 		return
 	client = OpenAIClient.new()
@@ -572,13 +629,13 @@ func _ensure_llm() -> void:
 
 ## Tears down any LLM seam (real OpenAIClient, or a test-injected fake — see
 ## use_client_for_tests) left over from a previous campaign, so a new
-## campaign starts with a clean _ensure_llm(). Without this, Game (an
+## campaign starts with a clean __ensure_llm(). Without this, Game (an
 ## autoload, so its state outlives any one test) could hold a Voicer wrapping
 ## a client Node a *previous* test already freed (e.g. via
 ## add_child_autofree), and the next call that touches the LLM seam
 ## (submit_free_text, an order) would connect a signal on a freed
 ## object.
-func _reset_llm() -> void:
+func __reset_llm() -> void:
 	if voicer != null:
 		voicer.queue_free()
 		voicer = null
@@ -590,7 +647,7 @@ func _reset_llm() -> void:
 ## UI callers should route through here rather than calling TemplateVoicer
 ## directly, so a configured key is actually used for mini/flagship events.
 func voice_event_scene(ev: Dictionary, cb: Callable) -> void:
-	_ensure_llm()
+	__ensure_llm()
 	voicer.voice_event(ev, state, data, cb)
 
 ## Test-only seam: swap in a fake client (same signal/method surface as
@@ -608,7 +665,7 @@ func use_client_for_tests(fake: Node) -> void:
 ## Game is an autoload, so it is never freed mid-run — but GUT can tear down
 ## the SceneTree between full test-suite runs, and any leftover client/voicer
 ## Nodes must go with it or GUT's ObjectDB leak check at exit fires. Mirrors
-## _reset_llm's teardown.
+## __reset_llm's teardown.
 func _exit_tree() -> void:
 	if voicer != null:
 		voicer.queue_free()
@@ -618,7 +675,7 @@ func _exit_tree() -> void:
 ## LLM parse calls per tick are capped (balance: prompt_calls_per_tick) so a
 ## player cannot burn unbounded API spend; over-cap orders are refused
 ## in-fiction without any API call. Clicked buttons remain free and unlimited.
-var _prompts_this_tick := 0
+var __prompts_this_tick := 0
 
 ## `speaker_hint`: the character the player is literally facing (the
 ## conversation stage passes its current beat's minister) — used to pick who
@@ -631,11 +688,11 @@ var _prompts_this_tick := 0
 ## Empty audience falls back to whoever is at the player's location.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
-	if _prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):
+	if __prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):
 		cb.call({"ok": false, "executed": [], "rejected": [],
 			"error": "the council will hear no more orders this month"})
 		return
-	_prompts_this_tick += 1
+	__prompts_this_tick += 1
 	var heard_by: Array = audience if not audience.is_empty() \
 		else LocationSystem.occupants(data, state, state.current_location)
 	for id in heard_by:
@@ -643,12 +700,12 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 			heard_by, state.current_location, state.tick)
 	if not heard_by.is_empty():
 		SignalHub.state_changed.emit()
-	_ensure_llm()
+	__ensure_llm()
 	# One call, two parts (spec 2026-09-09 §4): the engine picks who answers
 	# BEFORE the call so the model speaks in one persona; the reply's
 	# narrative is printed under that name and its impacts go through the
 	# ledger, the actions through ActionSystem, both via OrderPipeline.
-	var speaker := _order_speaker(text, speaker_hint, heard_by)
+	var speaker := __order_speaker(text, speaker_hint, heard_by)
 	voicer.order(text, speaker, current_report, state, data,
 		func(res: Dictionary):
 			if not res["ok"]:
@@ -661,21 +718,21 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
 				"world_rejected": out["world_rejected"]}
 			var narrative := String(res.get("narrative", ""))
-			if _addressed_absent(res["court_reaction"], heard_by):
+			if __addressed_absent(res["court_reaction"], heard_by):
 				# The player named someone who is NOT here (user ruling
 				# 2026-08-30: no conversations with the absent): a herald note
 				# replaces whatever voice the model used.
 				result["reply"] = {"speaker": "Herald", "speaker_id": "", "degraded": true,
 					"text": TemplateVoicer.line_for(data, "converse_no_one", [], state.tick)}
 			elif narrative != "":
-				var reply := {"speaker": _speaker_name(speaker), "speaker_id": speaker,
+				var reply := {"speaker": __speaker_name(speaker), "speaker_id": speaker,
 					"text": narrative, "degraded": false}
-				_remember_reply(reply, heard_by)
+				__remember_reply(reply, heard_by)
 				result["reply"] = reply
 			cb.call(result))
 
 ## True when the reply addressed real characters and none of them heard it.
-func _addressed_absent(court_reaction: Dictionary, heard_by: Array) -> bool:
+func __addressed_absent(court_reaction: Dictionary, heard_by: Array) -> bool:
 	var named := 0
 	for id in court_reaction.get("addressed", []):
 		if state.characters.has(String(id)) and String(id) != "you":
@@ -689,7 +746,7 @@ func _addressed_absent(court_reaction: Dictionary, heard_by: Array) -> bool:
 ## remembers what they themselves said (review finding 2026-09-01: memory
 ## recorded only the ruler's voice). Herald fallbacks (speaker_id "") are
 ## out-of-fiction notes and are not remembered.
-func _remember_reply(reply: Dictionary, heard_by: Array) -> void:
+func __remember_reply(reply: Dictionary, heard_by: Array) -> void:
 	var sid := String(reply.get("speaker_id", ""))
 	if sid == "" or not state.characters.has(sid):
 		return
@@ -699,7 +756,7 @@ func _remember_reply(reply: Dictionary, heard_by: Array) -> void:
 			state.tick)
 	SignalHub.state_changed.emit()
 
-func _speaker_name(id: String) -> String:
+func __speaker_name(id: String) -> String:
 	return (state.characters[id] as Character).display_name if state.characters.has(id) else "Herald"
 
 ## Who answers, chosen BEFORE the call so the model speaks in one persona:
@@ -708,7 +765,7 @@ func _speaker_name(id: String) -> String:
 ## text touches; else the Chancellor if present; else anyone present; else ""
 ## for the herald. Only someone at the player's location may answer
 ## (user ruling 2026-08-30: no conversations with the absent).
-func _order_speaker(text: String, hint: String, audience: Array) -> String:
+func __order_speaker(text: String, hint: String, audience: Array) -> String:
 	var present: Array = audience if not audience.is_empty() \
 		else LocationSystem.occupants(data, state, state.current_location)
 	if hint in present:
@@ -730,7 +787,7 @@ func _order_speaker(text: String, hint: String, audience: Array) -> String:
 		if holder == "" or not holder in present:
 			continue
 		for word in String(data.seats[seat].get("topics", "")).split("|", false):
-			if _mentions(lower, word):
+			if __mentions(lower, word):
 				return holder
 	var chancellor := String(state.council.get("chancellor", ""))
 	if chancellor in present:
@@ -738,16 +795,16 @@ func _order_speaker(text: String, hint: String, audience: Array) -> String:
 	return String(present[0]) if not present.is_empty() else ""
 
 ## Whole-word match, so "port" does not fire on "important".
-func _mentions(lower: String, word: String) -> bool:
+func __mentions(lower: String, word: String) -> bool:
 	var at := lower.find(word)
 	while at >= 0:
-		var before_ok := at == 0 or not _is_word_char(lower.unicode_at(at - 1))
+		var before_ok := at == 0 or not __is_word_char(lower.unicode_at(at - 1))
 		var end := at + word.length()
-		var after_ok := end >= lower.length() or not _is_word_char(lower.unicode_at(end))
+		var after_ok := end >= lower.length() or not __is_word_char(lower.unicode_at(end))
 		if before_ok and after_ok:
 			return true
 		at = lower.find(word, at + 1)
 	return false
 
-func _is_word_char(c: int) -> bool:
+func __is_word_char(c: int) -> bool:
 	return (c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 95

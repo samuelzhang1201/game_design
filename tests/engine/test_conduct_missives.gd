@@ -41,7 +41,7 @@ func _place_in_field(c: String, province: String) -> void:
 
 
 func _fed(c: String) -> void:
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c, state), state)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
 	state.regiments[c]["supplies"] = ArmySystem.max_units(repo, use)
 	state.regiments[c]["morale"] = 90
 	state.regiments[c]["training"] = 90
@@ -63,7 +63,7 @@ func test_letter_for_each_event_type() -> void:
 	assert_eq(String(m["title"]), "Marshal's report")
 	assert_eq(String(m["subject"]["code"]), c)
 	assert_eq((m["facts"] as Array).size(), 6)
-	var label := String(ArmySystem.regiment(repo, c, state)["label"])
+	var label := String(Units.row(repo, c, state)["label"])
 	var plabel := String(repo.provinces[prov]["label"])
 	var klabel := String(repo.kingdoms[kingdom]["label"])
 	assert_eq(String(m["facts"][0]["text"]), String(repo.conduct_words["forage_unlawful"]) % [label, plabel])

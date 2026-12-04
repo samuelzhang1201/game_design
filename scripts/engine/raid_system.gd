@@ -37,7 +37,7 @@ extends RefCounted
 const RAID := "RAID"
 const ADVANCE := "ADVANCE"
 const KIND := "Raided"
-## How a column leaves a battle beaten (BattleSystem._exit_why).
+## How a column leaves a battle beaten (BattleSystem.exit_why).
 const BEATEN := ["rout", "retreat", "broken"]
 
 
@@ -283,7 +283,7 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 	var room := 0
 	for c: String in live:
 		var e: Dictionary = state.foes[c]
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c, state), state)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
 		var free := maxi(0, ArmySystem.max_units(repo, use) - int(e["supplies"]))
 		rooms.append(free)
 		room += free

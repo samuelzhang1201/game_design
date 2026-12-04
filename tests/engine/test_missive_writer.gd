@@ -48,7 +48,7 @@ func test_a_delivery_files_one_credible_receipt_with_the_regiments_state() -> vo
 	assert_eq(String(m["kind"]), "receipt")
 	assert_eq(String(m["column"]), "truth", "the crown's own orders received: ground truth (owner 2026-10-10)")
 	assert_eq(String(m["subject"]["code"]), code)
-	var st := ArmySystem.state_of(repo, s, code)
+	var st := Units.record_or_start(repo, s, code)
 	assert_eq(int(_fact(m, "morale")["exact"]), int(st["morale"]))
 	assert_eq(int(_fact(m, "supplies")["exact"]), int(st["supplies"]))
 	assert_eq(String(_fact(m, "orders")["text"]), "Stand")
@@ -60,7 +60,7 @@ func test_a_stale_order_writes_a_receipt_that_says_so() -> void:
 	s.regiments[code]["order_id"] = 99
 	var c := {"id": 3, "target": code, "orders": [{"action_code": "ARMY_GARRISON"}], "x_m": 0, "y_m": 0}
 	s.couriers.append(c)
-	var ev := CourierSystem._deliver(repo, s, c)
+	var ev := CourierSystem.deliver(repo, s, c)
 	assert_eq(String(ev["type"]), "stale")
 	var m: Dictionary = s.missives.back()
 	assert_string_contains(String(_fact(m, "orders")["text"]), "set aside")

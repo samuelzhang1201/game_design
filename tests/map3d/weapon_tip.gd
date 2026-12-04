@@ -16,7 +16,7 @@ static func at(root: Node3D, anim: AnimationPlayer, clip: String, share: float) 
 	var skel: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0]
 	skel.force_update_all_bone_transforms()
 	var held_by := [skel.find_bone("cc_weapon.r"), skel.find_bone("cc_weapon.l")]
-	var to_root := Map3DUnitRig._local_to(root, skel)
+	var to_root := Map3DUnitRig.local_to(root, skel)
 	var tip := Vector3(0.0, 0.0, INF)
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if mi.skin == null:

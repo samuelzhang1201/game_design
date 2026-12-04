@@ -45,7 +45,7 @@ func test_host_hungry_reads_the_regiments() -> void:
 		s.regiments[c]["supplies"] = 0
 	assert_true(TriggerDsl.evaluate("host_hungry", s, data))
 	for c in s.regiments.keys():
-		var use := ArmySystem.supply_use(data, ArmySystem.regiment(data, String(c)), s)
+		var use := ArmySystem.supply_use(data, Units.row(data, String(c)), s)
 		s.regiments[c]["supplies"] = ArmySystem.max_units(data, use)
 	assert_false(TriggerDsl.evaluate("host_hungry", s, data))
 
@@ -57,11 +57,11 @@ func test_host_hungry_is_under_the_low_days() -> void:
 	codes.sort()
 	var land := ""
 	for c in codes:
-		var reg := ArmySystem.regiment(data, String(c))
+		var reg := Units.row(data, String(c))
 		s.regiments[c]["supplies"] = ArmySystem.max_units(data, ArmySystem.supply_use(data, reg, s))
 		if land == "" and String(reg.get("is_naval", "0")) != "1":
 			land = String(c)
-	var use := ArmySystem.supply_use(data, ArmySystem.regiment(data, land), s)
+	var use := ArmySystem.supply_use(data, Units.row(data, land), s)
 	var at_low := 0
 	while ArmySystem.days_in_hand(at_low, use) < low:
 		at_low += 1

@@ -246,7 +246,7 @@ func _validate_king_move(req: ActionRequest) -> String:
 
 func _validate_king_follow(req: ActionRequest, state: GameState) -> String:
 	var code := String(req.params.get("regiment", ""))
-	var reg := ArmySystem.regiment(data, code, state)
+	var reg := Units.row(data, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) \
 			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
 		return "The king can only follow a friendly regiment"
@@ -265,7 +265,7 @@ func _validate_king_safe_departure(req: ActionRequest, state: GameState) -> Stri
 
 func _validate_army(req: ActionRequest, state: GameState, check_purse := true) -> String:
 	var code := String(req.params.get("regiment", ""))
-	var reg := ArmySystem.regiment(data, code, state)
+	var reg := Units.row(data, code, state)
 	if reg.is_empty():
 		return "No such regiment: " + code
 	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
@@ -407,7 +407,7 @@ func _task_warrant(req: ActionRequest) -> Dictionary:
 func _task_replay(req: ActionRequest, state: GameState) -> Dictionary:
 	if not req.params.get("request_id", "") is String:
 		return {"error": "A unit task request id must be text."}
-	var record := BattleTaskSystem._find(state, String(req.params.get("request_id", "")))
+	var record := BattleTaskSystem.task_by_id(state, String(req.params.get("request_id", "")))
 	if record.is_empty():
 		return {}
 	if req.target != "" or not record.has("action_params") or record["action_params"] != req.params \
@@ -430,7 +430,7 @@ func _validate_task(req: ActionRequest, state: GameState, target_observed := tru
 	if why != "":
 		return why
 	var code := String(req.params["regiment"])
-	var reg := ArmySystem.regiment(data, code, state)
+	var reg := Units.row(data, code, state)
 	if ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm") \
 			or not CourierSystem.carries_orders(reg):
 		return "This field unit is not yours to command."
@@ -459,7 +459,7 @@ func _validate_battle_order(req: ActionRequest, state: GameState) -> String:
 	if req.target != "":
 		return "A battlefield warrant has no separate character target."
 	var code := String(req.params.get("regiment", ""))
-	var reg := ArmySystem.regiment(data, code, state)
+	var reg := Units.row(data, code, state)
 	if reg.is_empty() or not state.regiments.has(code) or ArmySystem.is_foe(state, code) or ArmySystem.realm_of(data, code, state) != data.resolve_realm("player_realm"):
 		return "This army is not yours to command."
 	if not CourierSystem.carries_orders(reg):
@@ -476,7 +476,7 @@ func _validate_battle_order(req: ActionRequest, state: GameState) -> String:
 
 func _validate_formation(req: ActionRequest, state: GameState) -> String:
 	var code := String(req.params.get("regiment", ""))
-	var reg := ArmySystem.regiment(data, code, state)
+	var reg := Units.row(data, code, state)
 	if reg.is_empty() or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
 			or String(reg.get("kingdom_code", "")) != data.resolve_realm("player_realm"):
 		return "This army is not yours to command."
@@ -490,7 +490,7 @@ func _validate_formation(req: ActionRequest, state: GameState) -> String:
 ## data/battle/battle_stances.csv.
 func _validate_stance(req: ActionRequest, state: GameState) -> String:
 	var code := String(req.params.get("regiment", ""))
-	var reg := ArmySystem.regiment(data, code, state)
+	var reg := Units.row(data, code, state)
 	if reg.is_empty():
 		return "No such regiment: " + code
 	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
@@ -525,7 +525,7 @@ static func waypoints_of(req: ActionRequest) -> Array:
 ## tables allow.
 func _validate_supply(req: ActionRequest, state: GameState) -> String:
 	var code := String(req.params.get("regiment", ""))
-	var reg := ArmySystem.regiment(data, code, state)
+	var reg := Units.row(data, code, state)
 	if reg.is_empty():
 		return "No such regiment: " + code
 	if ArmySystem.is_foe(state, code) or String(reg["kingdom_code"]) != data.resolve_realm("player_realm"):
@@ -780,7 +780,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Dic
 		result.status = PrisonerCommunications.projection(candidate, id).status
 	var effects: Array = [{"kind": "world", "path": "metrics.treasury", "delta": -fee, "reason": reason}]
 	effects.append_array(result.get("effects", []))
-	var outcome := GameState._whole({"action_code": req.action_code, "ok": true, "effects": effects,
+	var outcome := GameState.whole({"action_code": req.action_code, "ok": true, "effects": effects,
 		"notes": data.actions[req.action_code].label, "target": req.target, "params": req.params.duplicate(true),
 		"drift": [], "prisoner_result": result}) as Dictionary
 	if not candidate.prisoner_proposals[id].has("action_outcomes"):
@@ -1010,7 +1010,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				"reason": "%s taken from House %s by force" % [label, victim]})
 		"ARMY_MARCH":
 			var code := String(req.params["regiment"])
-			var reg := ArmySystem.regiment(data, code, state)
+			var reg := Units.row(data, code, state)
 			if state.war_drafts.erase(code):
 				effects.append({"metric": "war_draft", "delta": 0.0,
 					"reason": "%s's draft in the war room is set aside" % String(reg["label"])})
@@ -1033,7 +1033,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 						String(reg["label"]), days, "" if days == 1 else "s"]})
 		"ARMY_GARRISON":
 			var code := String(req.params["regiment"])
-			var reg := ArmySystem.regiment(data, code, state)
+			var reg := Units.row(data, code, state)
 			if state.war_drafts.erase(code):
 				effects.append({"metric": "war_draft", "delta": 0.0,
 					"reason": "%s's draft in the war room is set aside" % String(reg["label"])})
@@ -1107,7 +1107,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				var set_out: Dictionary = c["order_result"].get("set_out", {})
 				if not set_out.is_empty():
 					effects.append({"metric": "army", "delta": 0.0,
-						"reason": "%s's wagons leave %s and need %d days" % [String(ArmySystem.regiment(data, code, state)["label"]),
+						"reason": "%s's wagons leave %s and need %d days" % [String(Units.row(data, code, state)["label"]),
 							String(data.burgs[town]["label"]), int(set_out["days"])]})
 		"SUPPLY_POINT_CLEAR":
 			var code := String(req.params["regiment"])
@@ -1241,12 +1241,12 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		"notes": String(row["label"]), "target": req.target, "params": req.params.duplicate(),
 		"drift": drift}
 	if req.action_code in ["BATTLE_ORDER", "BATTLE_TASK", "BATTLE_TASK_CANCEL"] or req.action_code in ARMY_TASK_CODES:
-		outcome = GameState._whole(outcome)
+		outcome = GameState.whole(outcome)
 	state.recent_outcomes.append(outcome)
 	if req.action_code == "BATTLE_ORDER":
 		state.battle_orders[String(req.params["request_id"])]["action_outcome"] = outcome.duplicate(true)
 	if req.action_code in ["BATTLE_TASK", "BATTLE_TASK_CANCEL"]:
-		var record := BattleTaskSystem._find(state, String(req.params["request_id"]))
+		var record := BattleTaskSystem.task_by_id(state, String(req.params["request_id"]))
 		record["action_params"] = req.params.duplicate(true)
 		record["action_outcome"] = outcome.duplicate(true)
 	if req.action_code in ARMY_TASK_CODES:
@@ -1315,7 +1315,7 @@ func _apply(state: GameState, effects: Array, metric: String, delta: float, reas
 ## (owner 2026-10-10, CourierSystem.joinable): no second fee, and the army
 ## line says he carries it too.
 func _send_courier(state: GameState, effects: Array, code: String, order: Dictionary, what: String) -> Dictionary:
-	var label := String(ArmySystem.regiment(data, code, state)["label"])
+	var label := String(Units.row(data, code, state)["label"])
 	if KingSystem.can_command(data, state, code):
 		var delivered := CourierSystem.deliver_local(data, state, code, order)
 		effects.append({"metric": "army", "delta": 0.0,

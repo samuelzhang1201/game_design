@@ -245,10 +245,10 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 	var raw: String = scene.find_child("TextLabel", true, false).text
 	assert_string_contains(raw, "[color=#", "names carry bbcode colors")
 	assert_string_contains(scene.dialogue_text(), "Ser Brandt of Harrow: The border holds.")
-	var c1 := ConversationScene._speaker_color("Ser Brandt of Harrow")
-	assert_eq(c1, ConversationScene._speaker_color("Ser Brandt of Harrow"),
+	var c1 := ConversationScene.speaker_color("Ser Brandt of Harrow")
+	assert_eq(c1, ConversationScene.speaker_color("Ser Brandt of Harrow"),
 		"per-speaker color is stable")
-	assert_ne(ConversationScene._speaker_color("You"), c1)
+	assert_ne(ConversationScene.speaker_color("You"), c1)
 
 ## The MANORS tab (MANOR_SYSTEM.md §6) lights the manors view on the map —
 ## house colours and, since ECONOMY was folded into it (owner 2026-09-19),

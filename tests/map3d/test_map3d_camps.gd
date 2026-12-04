@@ -176,7 +176,7 @@ func test_installed_stage_assets_share_the_camp_scene_with_separated_facilities(
 		assert_not_null(node, label + " is independently staged and grounded")
 		if node == null:
 			continue
-		var box := node.transform * Map3DUnitCamps._box(node)
+		var box := node.transform * Map3DUnitCamps.authored_box(node)
 		assert_gt(box.size.length(), 0.0, label + " has real model geometry")
 		var polygon := Map3DHouseApron.corners({"at": Vector2.ZERO, "scale": 1.0, "yaw_deg": 0.0}, box, 0.0)
 		for other: Dictionary in footprints:

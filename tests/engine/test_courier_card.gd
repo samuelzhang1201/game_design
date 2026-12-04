@@ -41,7 +41,7 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	var code := _code()
 	var c := CourierSystem.dispatch(repo, s, "ordinary", code, {"action_code": "ARMY_GARRISON"})
 	var card := CourierCard.card(repo, s, int(c["id"]))
-	var label := String(ArmySystem.regiment(repo, code)["label"])
+	var label := String(Units.row(repo, code)["label"])
 	assert_eq(String(card["title"]), "Courier to " + label)
 	assert_eq(String(card["known"]), "courier")
 	assert_eq(_field(card, "Carrying"), "Orders to stand", "short: the title names the regiment")

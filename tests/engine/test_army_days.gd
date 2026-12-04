@@ -13,7 +13,7 @@ func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
 			return String(c)
 	return ""
 
@@ -49,7 +49,7 @@ func test_a_heavier_load_marches_slower() -> void:
 
 func test_a_new_regiment_starts_with_twenty_days_and_the_default_load() -> void:
 	var code := _land()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var st := ArmySystem.starting_state(repo, reg)
 	var use := ArmySystem.supply_use(repo, reg)
 	@warning_ignore("integer_division")  # rounded UP: it reads the 20 days it was given
@@ -58,7 +58,7 @@ func test_a_new_regiment_starts_with_twenty_days_and_the_default_load() -> void:
 
 func test_an_old_entry_gets_a_load_and_is_clamped_to_thirty_days() -> void:
 	var code := _land()
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, code), s)
 	s.regiments[code].erase("carry_days")
 	s.regiments[code]["supplies"] = use * 4      # four months, the old refill
 	ArmySystem.ensure(repo, s)
@@ -67,7 +67,7 @@ func test_an_old_entry_gets_a_load_and_is_clamped_to_thirty_days() -> void:
 
 func test_hunger_costs_morale_every_day_under_five_days() -> void:
 	var code := _land()
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, code), s)
 	s.regiments[code]["morale"] = 60
 	@warning_ignore("integer_division")
 	s.regiments[code]["supplies"] = use * 4 / 30          # 4 days: hungry
@@ -86,7 +86,7 @@ func test_hunger_costs_morale_every_day_under_five_days() -> void:
 func test_a_regiment_that_eats_nothing_never_starves() -> void:
 	var code := _land()
 	repo.balance["army_supply_per_head_permille"] = 0
-	assert_eq(ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code), s), 0)
+	assert_eq(ArmySystem.supply_use(repo, Units.row(repo, code), s), 0)
 	s.regiments[code]["morale"] = 60
 	s.regiments[code]["supplies"] = 0
 	ArmySystem.hunger_day(repo, s)

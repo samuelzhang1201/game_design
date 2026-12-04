@@ -14,7 +14,7 @@ func _land() -> String:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
 			return String(c)
 	return ""
 
@@ -51,7 +51,7 @@ func test_a_dry_town_names_the_depot_that_feeds_the_regiment() -> void:
 	var dry := String(towns[0])
 	var dep := TownStores.depot(repo, s)
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry, "depot": dep}])
-	var reg := String(ArmySystem.regiment(repo, code)["label"])
+	var reg := String(Units.row(repo, code)["label"])
 	assert_eq(String((m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from %s." % [
 		String(repo.burgs[dry]["label"]), reg, String(repo.burgs[dep]["label"])])
 
@@ -62,7 +62,7 @@ func test_a_dry_town_fed_by_the_realm_says_so() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry,
 		"depot": TownStores.depot(repo, s), "realm": true}])
 	assert_eq(String((m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from the realm's stores." % [
-		String(repo.burgs[dry]["label"]), String(ArmySystem.regiment(repo, code)["label"])])
+		String(repo.burgs[dry]["label"]), String(Units.row(repo, code)["label"])])
 
 func test_a_low_event_with_no_town_reads_whole() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [
@@ -77,7 +77,7 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	var code := _land()
 	# out in the field, so no town tops it up before the warnings are read
 	# (on dry land: a land column never marches onto the sea, MapEconomy.is_dry)
-	var home := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code))
+	var home := ArmySystem.position_of(repo, s, Units.row(repo, code))
 	var at := home + Vector2(40.0, 0.0)
 	for d: Vector2 in [Vector2(-40.0, 0.0), Vector2(0.0, 40.0), Vector2(0.0, -40.0)]:
 		if MapEconomy.is_dry(repo, at):
@@ -93,13 +93,13 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	# unit camped beyond its town's reach among them) runs low today
 	for c in s.regiments.keys():
 		if String(c) != code:
-			var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, String(c), s), s)
+			var use := ArmySystem.supply_use(repo, Units.row(repo, String(c), s), s)
 			s.regiments[c]["supplies"] = ArmySystem.max_units(repo, use) + use
 	var before := s.missives.size()
 	s.regiments[code]["supplies"] = 0     # it goes hungry today: one "empty" event
 	# the land under it yields no food, or it would forage and not be empty
 	# (spec 2026-10-10-foraging-and-desertion §3.3: warnings read after foraging)
-	ConductHelpers.set_food(repo, ArmySystem.province_of(repo, s, ArmySystem.regiment(repo, code, s)), 0)
+	ConductHelpers.set_food(repo, ArmySystem.province_of(repo, s, Units.row(repo, code, s)), 0)
 	engine.advance_day(s)
 	var supply: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and String(m["title"]) == "Supply dispatch")
 	assert_eq(supply.size(), 1)
@@ -114,7 +114,7 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
-	s.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["m_fee"] = 9
 	var rows := SupplyLines.settle_month(repo, s)
 	var row := _row(rows, code)
@@ -127,7 +127,7 @@ func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month()
 func test_the_row_adds_the_regiments_own_refill_purchases_and_keeps_the_remainders() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
-	s.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	var ln: Dictionary = s.supply_lines[code]
 	ln["m_buy"] = 4
 	ln["m_bought"] = {"h1": 3}
@@ -153,7 +153,7 @@ func test_a_regiment_without_a_line_still_has_a_row() -> void:
 func test_the_skim_is_banked_to_the_governor() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
-	s.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["m_skim"] = 100000
 	var rows := SupplyLines.settle_month(repo, s)
 	var row := _row(rows, code)
@@ -217,7 +217,7 @@ func test_a_line_cancelled_mid_month_still_reports_its_fee_and_banks_its_skim() 
 			far = b
 			break
 	assert_ne(far, "")
-	s.supply_lines[code] = SupplyLines._new_record(far, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(far, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 	s.supply_lines[code]["m_fee"] = 7
 	s.supply_lines[code]["m_skim"] = 100000
@@ -236,7 +236,7 @@ func test_the_skims_odd_units_carry_to_next_month() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	var upg := TownStores.units_per_gold(repo)
-	s.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["m_skim"] = upg * 3 + 1
 	var row := _row(SupplyLines.settle_month(repo, s), code)
 	assert_eq(int(row["skimmed"]), 3)
@@ -287,5 +287,5 @@ func test_the_cut_letter_says_where() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "cut", "regiment": code, "town": town,
 		"by": kingdom, "at": at}])
 	assert_eq(String((m["facts"] as Array)[0]["text"]), "The road from %s to %s is cut near %s by %s." % [
-		String(repo.burgs[town]["label"]), String(ArmySystem.regiment(repo, code)["label"]),
+		String(repo.burgs[town]["label"]), String(Units.row(repo, code)["label"]),
 		Intel.place_label(repo, s, at), String(repo.kingdoms[kingdom]["label"])])

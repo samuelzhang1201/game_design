@@ -15,23 +15,23 @@ func test_militia_base_is_its_matchup_mean() -> void:
 	# vs infantry (800+800)/2, archers (800+900)/2, cavalry (900+1000)/2, artillery (1000+800)/2,
 	# axemen (800+700)/2, heavy infantry (700+800)/2, militia (1000+1000)/2:
 	# (800 + 850 + 950 + 900 + 750 + 750 + 1000) / 7 = 6000 / 7 = 857 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "militia", 0), 857)
+	assert_eq(ArmySystem.arm_base(repo, "", "militia", 0), 857)
 
 
 func test_every_other_arm_counts_its_militia_row() -> void:
-	# Each arm's row against the militia joins its mean (ArmySystem._arm_base).
+	# Each arm's row against the militia joins its mean (ArmySystem.arm_base).
 	# infantry: (1000 + 950 + 1250 + 1000 + 900 + 900 + (1200+1100)/2) / 7 = 7150 / 7 = 1021 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "infantry", 0), 1021)
+	assert_eq(ArmySystem.arm_base(repo, "", "infantry", 0), 1021)
 	# archers: (1000 + 1000 + 750 + 950 + 1000 + 850 + (1300+900)/2) / 7 = 6650 / 7 = 950
-	assert_eq(ArmySystem._arm_base(repo, "", "archers", 0), 950)
+	assert_eq(ArmySystem.arm_base(repo, "", "archers", 0), 950)
 	# cavalry: (850 + 1250 + 1000 + 1200 + 1150 + 800 + (1300+1100)/2) / 7 = 7450 / 7 = 1064 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "cavalry", 0), 1064)
+	assert_eq(ArmySystem.arm_base(repo, "", "cavalry", 0), 1064)
 	# artillery: (900 + 850 + 700 + 1000 + 900 + 950 + (1100+700)/2) / 7 = 6200 / 7 = 885 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "artillery", 0), 885)
+	assert_eq(ArmySystem.arm_base(repo, "", "artillery", 0), 885)
 	# axemen: (1150 + 1000 + 800 + 1050 + 1000 + 1000 + (1300+1100)/2) / 7 = 7200 / 7 = 1028 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "axemen", 0), 1028)
+	assert_eq(ArmySystem.arm_base(repo, "", "axemen", 0), 1028)
 	# heavy infantry: (1150 + 1100 + 1200 + 950 + 1050 + 1000 + (1300+1300)/2) / 7 = 7750 / 7 = 1107 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "heavy_infantry", 0), 1107)
+	assert_eq(ArmySystem.arm_base(repo, "", "heavy_infantry", 0), 1107)
 
 
 func test_militia_is_weaker_than_infantry_in_the_open() -> void:

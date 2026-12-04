@@ -32,7 +32,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	var codes := participants.keys()
 	codes.sort()
 	for code: String in codes:
-		if not _live_holder(repo, state, code):
+		if not live_holder(repo, state, code):
 			return {"error": "A receiver must be a live land unit with fit personnel: " + code}
 	var battle := BattleSystem.battle_by_id(state, int(request["battle_id"]))
 	var receiver_side := ""
@@ -48,7 +48,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	for change: Dictionary in request["changes"]:
 		var cohort_id := String(change["cohort_id"])
 		var cohort: Dictionary = state.military_cohorts.get(cohort_id, {})
-		var unit := ArmySystem.regiment(repo, String(cohort.get("unit_code", "")), state)
+		var unit := Units.row(repo, String(cohort.get("unit_code", "")), state)
 		if participants.has(cohort.get("unit_code", "")):
 			return {"error": "A capture receiver cannot capture its own personnel."}
 		if cohort.get("stage", "") != "active" or unit.is_empty() \
@@ -132,7 +132,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 				"nobles": count if cohort["identity"] == "noble" else 0,
 				"named_ids": [person] if person != "" else [], "wounded_subset": wounded,
 				"initial_count": count, "capture_id": id, "battle_id": request["battle_id"], "round": request["round"],
-				"disposition": "held", "ransom_protected": BattleRules._binds(battle, "noble_ransom", "allow",
+				"disposition": "held", "ransom_protected": BattleRules.binds(battle, "noble_ransom", "allow",
 					state.absolute_day(), [code], String(cohort["unit_code"])),
 				"reason": request["reason"]}
 			left -= count
@@ -200,7 +200,7 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 		request["after"] = generation
 		return _record(state, event_id, request, {"status": "applied", "released": 0, "transferred": 0, "batch_ids": []})
 	for code: String in codes:
-		if code == holder or not _live_holder(repo, state, code):
+		if code == holder or not live_holder(repo, state, code):
 			return {"error": "A battlefield controller must be another fit live land unit."}
 	var changes: Array = []
 	var updated: Dictionary = {}
@@ -211,7 +211,7 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 		var batch: Dictionary = state.prisoner_batches[id].duplicate(true)
 		var rescued := codes.is_empty()
 		for code: String in codes:
-			if ArmySystem.regiment(repo, code, state).get("kingdom_code", "") == batch["origin_realm"]:
+			if Units.row(repo, code, state).get("kingdom_code", "") == batch["origin_realm"]:
 				rescued = true
 				break
 		var count := int(batch["commoners"]) + int(batch["nobles"])
@@ -320,8 +320,8 @@ static func settle_unguarded(repo: DataRepository, state: GameState) -> Dictiona
 			return result
 	return {"status": "applied"}
 
-static func _live_holder(repo: DataRepository, state: GameState, code: String) -> bool:
-	var unit := ArmySystem.regiment(repo, code, state)
+static func live_holder(repo: DataRepository, state: GameState, code: String) -> bool:
+	var unit := Units.row(repo, code, state)
 	return not unit.is_empty() and String(unit.get("is_naval", "0")) != "1" \
 		and (state.regiments.has(code) or state.foes.has(code)) and MilitaryRoster.fit(state, code) > 0
 
@@ -448,10 +448,10 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 		for id: String in sources:
 			if found.has(id) or int(sources[id]["count"]) != int(missing[id]):
 				return {"error": "Legacy capture has ambiguous surviving custody: " + id}
-			if not _live_holder(repo, state, holder):
+			if not live_holder(repo, state, holder):
 				return {"error": "Legacy capture holder is no longer a fit live land unit."}
 			var cohort: Dictionary = state.military_cohorts[id]
-			var unit := ArmySystem.regiment(repo, String(cohort.get("unit_code", "")), state)
+			var unit := Units.row(repo, String(cohort.get("unit_code", "")), state)
 			var person := String(cohort.get("person_id", ""))
 			var character: Character = state.characters.get(person) as Character
 			if unit.is_empty() or cohort.get("stage", "") != "active" \

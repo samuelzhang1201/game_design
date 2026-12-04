@@ -351,7 +351,7 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	@warning_ignore("integer_division")
 	var wet_step := step * rain / 1000
 	assert_eq(ArmySystem.march_days(repo, s, code, float(step * 5)), ceili(float(step * 5) / float(wet_step)))
-	var here := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code))
+	var here := ArmySystem.position_of(repo, s, Units.row(repo, code))
 	ArmySystem.set_march(repo, s, code, here + Vector2(37.0, 0.0))
 	var left := 37.0 * float(ArmySystem.metres_per_pack_px(repo))
 	assert_eq(ArmySystem.days_out(repo, s, code), ArmySystem.march_days(repo, s, code, left),

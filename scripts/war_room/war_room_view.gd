@@ -203,7 +203,7 @@ func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_f
 	var z0 := repo.bal("war_room_floor_z_min_m") + clear
 	_rig.room = Rect2(-half, z0, half * 2.0, repo.bal("war_room_floor_z_max_m") - clear - z0)
 	WarRoomLights.bind(repo, candles())
-	set_tier(Map3DQuality.resolve_here(GameRoot.settings_path))
+	set_tier(Map3DQuality.resolve_here(GameSettings.path))
 	var env: WorldEnvironment = %Env
 	env.environment.background_color = repo.war_palette["background"]
 	var tex := load(repo.relief_path) as Texture2D if not repo.relief_path.is_empty() else null
@@ -258,7 +258,7 @@ func drawn() -> Dictionary:
 ## Where a regiment's piece stands, pack px: the map's drawn spot, else the
 ## engine's believed one.
 func position_of(code: String) -> Vector2:
-	return WarRoom.believed_position(_repo, state(), ArmySystem.regiment(_repo, code, state()), drawn())
+	return WarRoom.believed_position(_repo, state(), Units.row(_repo, code, state()), drawn())
 
 
 ## The lettering face is handed in by the screen (UiPalette's body_italic

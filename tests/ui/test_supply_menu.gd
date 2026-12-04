@@ -183,7 +183,7 @@ func test_the_menu_greys_add_while_time_runs_and_says_why() -> void:
 func test_the_menu_greys_withdraw_while_time_runs() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(Game.data, Game.state)[0]
-	Game.state.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	Game.state.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	Game.state.supply_lines[code]["state"] = SupplyLines.FLOWING
 	Game.set_clock_speed(1)
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
@@ -248,7 +248,7 @@ func test_opening_another_regiments_menu_ends_the_pick() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(0)   # MARCH
 	assert_eq(_menu.aiming(), second)
-	var here := ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, second))
+	var here := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, second))
 	_map.ground_clicked.emit(here + Vector2(20.0, 0.0), Vector2(20, 20))
 	assert_eq(_menu.supply_town(), "", "the click was the march's, not a supply pick")
 	assert_ne(_menu.pending(), Vector2(-1, -1), "the confirm is asked")

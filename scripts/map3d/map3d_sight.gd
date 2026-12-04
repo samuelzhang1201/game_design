@@ -18,7 +18,7 @@ func regiments(repo: DataRepository, st: GameState, dev: bool) -> Array:
 		return ArmySystem.roster(repo, st).values()
 	var out := MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), st)
 	for c: String in seen(repo, st):
-		out.append(ArmySystem.regiment(repo, c, st))
+		out.append(Units.row(repo, c, st))
 	return out
 
 

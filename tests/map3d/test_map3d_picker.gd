@@ -210,7 +210,7 @@ func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
 	var units := v.get("_units") as Map3DLayerUnits
 	var me := Game.data.resolve_realm("player_realm")
 	var towns: Array = Game.state.town_seat.keys().filter(func(t: String) -> bool:
-		return String(ArmySystem.regiment(Game.data, String(Game.state.town_seat[t]), Game.state).get("kingdom_code", "")) == me)
+		return String(Units.row(Game.data, String(Game.state.town_seat[t]), Game.state).get("kingdom_code", "")) == me)
 	towns.sort()
 	var camped := 0
 	var clicked := 0
@@ -233,7 +233,7 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 	var clicked := 0
 	for code: String in rects:
 		var town := ArmyGround.camped_by(Game.data, Game.state, code)
-		if town == "" or String(ArmySystem.regiment(Game.data, code, Game.state).get("kingdom_code", "")) != me:
+		if town == "" or String(Units.row(Game.data, code, Game.state).get("kingdom_code", "")) != me:
 			continue
 		camped += 1
 		for mi: MeshInstance3D in Map3DUnits.meshes(units.built_piece(code)["node"]):

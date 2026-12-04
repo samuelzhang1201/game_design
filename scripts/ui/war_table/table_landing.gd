@@ -63,7 +63,7 @@ func _ready() -> void:
 	set_process(true)
 
 func _num(key: String, fallback: float) -> float:
-	return WarTable._num(key, fallback)
+	return WarTable.num(key, fallback)
 
 ## Everything on the table but the table itself starts unseen, and each piece
 ## comes from the side it lies on — the board from above, the report from the
@@ -204,7 +204,7 @@ func _draw() -> void:
 	var fading := alpha < 1.0  # down on the real sheet: only the print fades off it
 	# the shadow: farther, wider and fainter while it is held up, close and
 	# dark once down — many faint layers, never one hard band
-	var off := Vector2(WarTable._num("ui_table_shadow_dx", 6.0), WarTable._num("ui_table_shadow_dy", 10.0)) * (0.5 + 2.5 * lift)
+	var off := Vector2(WarTable.num("ui_table_shadow_dx", 6.0), WarTable.num("ui_table_shadow_dy", 10.0)) * (0.5 + 2.5 * lift)
 	var soft := 5.0 + 30.0 * lift
 	var layers := 0 if fading else 8
 	var core := alpha * (0.34 - 0.14 * lift) / 4.0

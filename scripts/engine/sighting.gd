@@ -34,7 +34,7 @@ static func sight_m(repo: DataRepository) -> int:
 
 ## A unit's men under arms: its pack headcount less its dead, never below 0.
 static func men_of(repo: DataRepository, state: GameState, code: String) -> int:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return 0
 	return ArmySystem.living_count(repo, state, code)
@@ -51,7 +51,7 @@ static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 	codes.sort()
 	for c: Variant in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("kingdom_code", "")) != realm or String(reg.get("is_naval", "0")) == "1":
 			continue
 		if men_of(repo, state, code) <= 0:
@@ -109,7 +109,7 @@ static func seen_foes(repo: DataRepository, state: GameState) -> Array:
 static func scout_shape(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	if state == null or not state.regiments.has(code):
 		return {}
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm") \
 			or String(reg.get("is_naval", "0")) == "1":
 		return {}
@@ -171,7 +171,7 @@ static func _land_units(repo: DataRepository, state: GameState) -> Array:
 	codes.sort()
 	for c: Variant in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("kingdom_code", "")) != realm or String(reg.get("is_naval", "0")) == "1":
 			continue
 		if men_of(repo, state, code) <= 0:
@@ -211,7 +211,7 @@ static func unit_at_m(repo: DataRepository, state: GameState, code: String) -> V
 	if state.foes.has(code):
 		var e: Dictionary = state.foes[code]
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
-	return ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state)))
+	return ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## The foe units in CONTACT — within battle_contact_km of a land unit of the
@@ -324,7 +324,7 @@ static func record(state: GameState, key: String, entry: Dictionary) -> void:
 
 
 ## A unit's ghost where it stands now, today.
-static func _unit_entry(state: GameState, code: String, source: String, men: int) -> Dictionary:
+static func unit_entry(state: GameState, code: String, source: String, men: int) -> Dictionary:
 	var e: Dictionary = state.foes[code]
 	return {"kind": KIND_UNIT, "code": code, "x_m": int(e["x_m"]), "y_m": int(e["y_m"]),
 		"day": state.absolute_day(), "source": source, "men": men}
@@ -344,7 +344,7 @@ static func update(repo: DataRepository, state: GameState) -> void:
 			"day": state.absolute_day(), "source": RUMOUR, "men": 0})
 	var q := int(repo.bal("player_sight_estimate_quality"))
 	for c: String in seen_foes(repo, state):
-		record(state, c, _unit_entry(state, c, SEEN, about(repo, men_of(repo, state, c), q, 0)))
+		record(state, c, unit_entry(state, c, SEEN, about(repo, men_of(repo, state, c), q, 0)))
 	forget(repo, state)
 
 
@@ -362,7 +362,7 @@ static func _host_has_unit_ghost(state: GameState, host: String) -> bool:
 ## (SpySystem.foe_codes_near) at its TRUE place now, with HIS estimate of its men.
 static func on_spy(repo: DataRepository, state: GameState, at: Vector2, q: int, bias: int) -> void:
 	for c: String in SpySystem.foe_codes_near(repo, state, at):
-		record(state, c, _unit_entry(state, c, SPY, about(repo, men_of(repo, state, c), q, bias)))
+		record(state, c, unit_entry(state, c, SPY, about(repo, men_of(repo, state, c), q, bias)))
 
 
 ## Whether a ghost is forgotten: older than ghost_keep_days, a unit no longer in
@@ -426,7 +426,7 @@ static func model_unit(state: GameState, g: Dictionary) -> String:
 static func label_of(repo: DataRepository, state: GameState, g: Dictionary) -> String:
 	if String(g["kind"]) == KIND_HOST:
 		return MissiveWriter.battle_words(repo, "sighting_host", {}, 0)
-	return String(ArmySystem.regiment(repo, String(g["code"]), state).get("label", g["code"]))
+	return String(Units.row(repo, String(g["code"]), state).get("label", g["code"]))
 
 
 ## The sighting line of a ghost (templates.csv sighting_*): "Seen today",
@@ -456,7 +456,7 @@ static func card_line(repo: DataRepository, state: GameState, code: String) -> S
 		return ""
 	if code in seen_foes(repo, state):
 		var q := int(repo.bal("player_sight_estimate_quality"))
-		return line_of(repo, state, _unit_entry(state, code, SEEN, about(repo, men_of(repo, state, code), q, 0)))
+		return line_of(repo, state, unit_entry(state, code, SEEN, about(repo, men_of(repo, state, code), q, 0)))
 	var g: Dictionary = state.sightings.get(code, {})
 	return "" if g.is_empty() or _gone(repo, state, g) else line_of(repo, state, g)
 
@@ -470,7 +470,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 	if g.is_empty():
 		return {}
 	var at := ArmySystem.metres_to_pack(repo, Vector2i(int(g["x_m"]), int(g["y_m"])))
-	var reg := ArmySystem.regiment(repo, model_unit(state, g), state)
+	var reg := Units.row(repo, model_unit(state, g), state)
 	var kingdom := String(reg.get("kingdom_code", repo.resolve_realm("raider_realm")))
 	var piece := MapObjects.army_piece(repo, reg) if not reg.is_empty() else ""
 	var label := label_of(repo, state, g)

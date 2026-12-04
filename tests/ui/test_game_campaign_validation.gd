@@ -20,12 +20,12 @@ func test_rejected_campaign_preserves_the_existing_reign() -> void:
 	Game.data = SuiteData.repo()
 	Game.state = SuiteData.campaign(Game.data, 42)
 	var previous: GameState = Game.state
-	Game.campaign_maker = GameState.new_campaign
+	Game.campaign_maker = CampaignFactory.new_campaign
 	Game.data.balance["army_living_cap_men"] = 0
 	ArmySplit.forget()
-	assert_eq(Game.call("start_campaign", 44), false)
+	assert_eq(Game.call("start_campaign", 44), Game.Result.CAMPAIGN_INVALID)
 	assert_same(Game.state, previous, "an invalid army configuration must not replace the current campaign")
-	assert_false(Game.load_error.is_empty(), "player can see why creation failed")
+	assert_false(Game.last_error_detail.is_empty(), "player can see why creation failed")
 
 func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() -> void:
 	Game.restart()
@@ -55,7 +55,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	var path := "user://battle_deployment_load_test.json"
 	assert_true(SaveLoad.save_game(state, path))
 	var loaded := Game.load_campaign(path)
-	assert_true(loaded, Game.load_error)
+	assert_eq(loaded, Game.Result.OK, Game.last_error_detail)
 	if not loaded:
 		return
 	assert_eq(Game.state.ai_hosts[host]["mode"], "DEPLOYING")
@@ -68,7 +68,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	assert_eq(Game.state.day, state.day)
 	assert_true(Game.save_campaign(path))
 	var normalized := SaveLoad.state_hash(Game.state)
-	assert_true(Game.load_campaign(path))
+	assert_eq(Game.load_campaign(path), Game.Result.OK)
 	assert_eq(SaveLoad.state_hash(Game.state), normalized, "migration applies once")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
@@ -98,7 +98,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	Game.engine = TickEngine.new(Game.data)
 	Game.data.battle_events.clear()
 	var player := String(preload("res://tests/invasion_play.gd").land_regiments(Game.data, 400)[0])
-	var at := BattleSystem._at_m(Game.data, Game.state, player)
+	var at := Units.at_m(Game.data, Game.state, player)
 	for code: String in Game.state.foes:
 		preload("res://tests/invasion_play.gd").place(Game.data, Game.state, code, at + Vector2i(140, 0), ArmySystem.ORDER_STANDBY)
 	BattleSystem.detect_contacts(Game.data, Game.state)
@@ -118,7 +118,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	Game.state.army_roster[attacker]["infantry"] = str(fit)
 	assert_true(BattleGroups.refresh(Game.data, Game.state, battle))
 	BattleGroups.deploy_day(Game.data, Game.state, battle)
-	var food := int(BattleSystem._stored(Game.state, attacker)["supplies"])
+	var food := int(Units.record(Game.state, attacker)["supplies"])
 	Game.state.day_resolution = DayResolution.begin(Game.state.absolute_day(), false)
 	Game.state.day_resolution["phase"] = "FIXED_TACTICAL_SUBSTEPS"
 	Game.state.day_resolution["phase_cursor"] = DayResolution.PHASES.find("FIXED_TACTICAL_SUBSTEPS")
@@ -134,7 +134,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_eq(Game.state.absolute_day(), day)
 	assert_eq(int(Game.state.day_resolution.get("battle_index", -1)), 0)
 	assert_eq(int(battle["rounds"]), 0)
-	assert_eq(int(BattleSystem._stored(Game.state, attacker)["supplies"]), food)
+	assert_eq(int(Units.record(Game.state, attacker)["supplies"]), food)
 	assert_false(String(out.get("error", "")).is_empty())
 
 func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> void:
@@ -151,7 +151,7 @@ func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> voi
 	old_save.army_roster[code]["source_parts"] = [{"province_code": "missing-origin", "arm": "infantry", "equipment_count": 1, "crew_per_element": 1}]
 	var path := "user://invalid_personnel_import.json"
 	assert_true(SaveLoad.save_game(old_save, path))
-	assert_false(Game.load_campaign(path))
+	assert_ne(Game.load_campaign(path), Game.Result.OK)
 	assert_same(Game.state, previous)
-	assert_false(Game.load_error.is_empty())
+	assert_false(Game.last_error_detail.is_empty())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

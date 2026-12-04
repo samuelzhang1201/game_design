@@ -39,7 +39,7 @@ const TRANSITIONS := {
 ## The caller pays and reserves equipment in the same synchronous order transaction.
 ## No mutation occurs on a refused enlistment, including a partially valid batch.
 static func mobilize(repo: DataRepository, state: GameState, event_id: String, recruits: Array, reason: String) -> Dictionary:
-	var normalized := _normalize_rows(recruits, ["id", "unit_code", "source_province", "source_population_field", "identity", "family_name", "stage", "person_id"])
+	var normalized := normalize_rows(recruits, ["id", "unit_code", "source_province", "source_population_field", "identity", "family_name", "stage", "person_id"])
 	if normalized.has("error"):
 		return normalized
 	recruits = normalized["rows"]
@@ -112,7 +112,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 ## Apply every cohort change and every originating population loss, or none.
 ## released and dead are terminal: re-enlistment creates a new paid cohort.
 static func transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: String) -> Dictionary:
-	var normalized := _normalize_rows(changes, ["cohort_id", "from", "to"])
+	var normalized := normalize_rows(changes, ["cohort_id", "from", "to"])
 	if normalized.has("error"):
 		return normalized
 	changes = normalized["rows"]
@@ -125,7 +125,7 @@ static func transition(repo: DataRepository, state: GameState, event_id: String,
 ## Combat, recovery and desertion submit whole-unit counts together. Resolve
 ## their original sources before any write, including both sides of a battle.
 static func transfer_units(repo: DataRepository, state: GameState, event_id: String, orders: Array, reason: String) -> Dictionary:
-	var normalized := _normalize_rows(orders, ["unit_code", "from", "to"])
+	var normalized := normalize_rows(orders, ["unit_code", "from", "to"])
 	if normalized.has("error"):
 		return normalized
 	orders = normalized["rows"]
@@ -328,7 +328,7 @@ static func _record(state: GameState, event_id: String, request: Dictionary, res
 	return result
 
 ## Keep only validated request fields; UI metadata never becomes save state.
-static func _normalize_rows(rows: Array, string_fields: Array[String]) -> Dictionary:
+static func normalize_rows(rows: Array, string_fields: Array[String]) -> Dictionary:
 	var normalized: Array = []
 	for raw: Variant in rows:
 		if not raw is Dictionary:

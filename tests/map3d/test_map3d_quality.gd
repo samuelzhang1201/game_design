@@ -16,9 +16,9 @@ func after_each() -> void:
 	if FileAccess.file_exists(_cfg):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_cfg))
 	# test_the_pause_menu_remembers_the_tier writes the REAL settings file
-	# (GameRoot.settings_path, not _cfg); restore it here so a failing assert
+	# (GameSettings.path, not _cfg); restore it here so a failing assert
 	# mid-test can't leave it pinned at a tier.
-	Map3DQuality.save_setting(GameRoot.settings_path, Map3DQuality.AUTO)
+	Map3DQuality.save_setting(GameSettings.path, Map3DQuality.AUTO)
 
 
 func test_every_tier_has_a_row() -> void:
@@ -190,7 +190,7 @@ func test_the_pause_menu_remembers_the_tier() -> void:
 	var before := r.quality_setting()
 	button.pressed.emit()
 	assert_eq(r.quality_setting(), Map3DQuality.next_setting(before))
-	assert_eq(Map3DQuality.setting(GameRoot.settings_path), r.quality_setting())
+	assert_eq(Map3DQuality.setting(GameSettings.path), r.quality_setting())
 	assert_string_contains(button.text, "Graphics")
 
 

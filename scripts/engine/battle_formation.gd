@@ -34,8 +34,8 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var place := Vector2i(int(battle["place_x_m"]), int(battle["place_y_m"]))
 	var members: Array = battle[side] if unit == "" else [unit]
 	for code: String in members:
-		var reg := ArmySystem.regiment(repo, code, state)
-		var entry := BattleSystem._stored(state, code)
+		var reg := Units.row(repo, code, state)
+		var entry := Units.record(state, code)
 		var terrain := ArmySystem.terrain_of(repo, reg, state)
 		if out["terrain"] == "" or terrain in narrow:
 			out["terrain"] = terrain
@@ -50,7 +50,7 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var reach := float(repo.bal("battle_group_contact_m"))
 	var frontal := cos(deg_to_rad(float(repo.bal("battle_flank_front_half_deg"))))
 	for code: String in battle[other]:
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		for member: String in members:
 			if bool(out["flanked"]):
 				break
@@ -81,8 +81,8 @@ static func refusal(repo: DataRepository, state: GameState, battle_id: int, side
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	if battle.is_empty() or not side in BattleSystem.SIDES or (battle[side] as Array).is_empty():
 		return "The army is no longer on this battlefield."
-	if unit != "" and (not unit in battle[side] or not BattleSystem._can_fight(repo, state, unit)
-			or bool(BattleSystem._stored(state, unit).get("captured", false))):
+	if unit != "" and (not unit in battle[side] or not Units.can_fight(repo, state, unit)
+			or bool(Units.record(state, unit).get("captured", false))):
 		return "The unit is no longer available on this battlefield."
 	return RETIRED
 

@@ -21,7 +21,7 @@ func _land() -> String:
 
 func test_a_regiments_reading_is_its_own_figures_and_days_in_hand() -> void:
 	var code := _land()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	ArmySystem.ensure(repo, state)
 	state.regiments[code]["supplies"] = 600
 	assert_false(People.move(repo, state, code, "fit", "wounded", 10, "slip_wounded").has("error"))
@@ -47,7 +47,7 @@ func test_supplies_are_a_figure_with_the_days_in_brackets() -> void:
 func test_one_regiments_slip_names_it_and_says_its_figures() -> void:
 	var code := _land()
 	var lines := WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, state, [code]))
-	assert_eq(String(lines[0]["text"]), String(ArmySystem.regiment(repo, code)["label"]))
+	assert_eq(String(lines[0]["text"]), String(Units.row(repo, code)["label"]))
 	assert_eq(String(lines[0]["kind"]), "title")
 	var texts: Array = lines.map(func(l: Dictionary) -> String: return String(l["text"]))
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with("Defend ")), str(texts))

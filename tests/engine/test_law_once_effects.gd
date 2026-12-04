@@ -8,7 +8,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 ## times the province's share of the realm's people.
 ##
 ## The old total is apportioned over the realm's provinces (sorted codes) by
-## their people (rural plus urban, `RealmEconomy._figure`), largest remainder,
+## their people (rural plus urban, `RealmEconomy.figure`), largest remainder,
 ## ties to the code that sorts first — in whole units for the whole pools
 ## (treasury, grain: root invariant 11) and tenths for the other channels — so
 ## delivered everywhere the provinces pay the old total EXACTLY, in any order.
@@ -45,8 +45,8 @@ func after_each() -> void:
 
 ## A province's people, by the pack's figures.
 func _people(code: String) -> int:
-	return RealmEconomy._figure(repo, s, "economy.provinces.%s.rural_population" % code) \
-		+ RealmEconomy._figure(repo, s, "economy.provinces.%s.urban_population" % code)
+	return RealmEconomy.figure(repo, s, "economy.provinces.%s.rural_population" % code) \
+		+ RealmEconomy.figure(repo, s, "economy.provinces.%s.urban_population" % code)
 
 
 ## The realm's provinces, sorted.

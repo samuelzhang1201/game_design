@@ -52,12 +52,12 @@ func test_confirmation_pays_once_and_reserves_assembling_people() -> void:
 
 func test_close_releases_only_its_own_hold() -> void:
 	var panel := _panel()
-	Game.hold_clock(true, "other_test")
-	assert_true(Game.holds_clock("recruitment"))
+	Game.hold_clock("other_test")
+	assert_true(Game.is_holding_clock("recruitment"))
 	panel.close()
-	assert_false(Game.holds_clock("recruitment"))
-	assert_true(Game.holds_clock("other_test"))
-	Game.hold_clock(false, "other_test")
+	assert_false(Game.is_holding_clock("recruitment"))
+	assert_true(Game.is_holding_clock("other_test"))
+	Game.release_clock_holds("other_test")
 
 func test_project_pause_reason_is_visible() -> void:
 	var panel := _panel()
@@ -95,7 +95,7 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 	host.refresh()
 	var found := false
 	for row: Dictionary in host.regiments_chart().rows:
-		if row["label"] == MilitaryPanel._short(String(Game.state.army_roster[code]["label"])):
+		if row["label"] == MilitaryPanel.short(String(Game.state.army_roster[code]["label"])):
 			found = true
 			assert_eq(int(row["value"]), int(request["total"]), "paid personnel include their wounded member")
 	assert_true(found)
@@ -110,7 +110,7 @@ func test_host_names_ships_separately_from_real_living_crews() -> void:
 		if MapObjects.regiment_arm(Game.data, unit) != "fleet":
 			continue
 		for row: Dictionary in host.regiments_chart().rows:
-			if row["label"] == MilitaryPanel._short(String(unit["label"])):
+			if row["label"] == MilitaryPanel.short(String(unit["label"])):
 				found = true
 				var people := ArmySystem.living_count(Game.data, Game.state, String(unit["regiment_code"]))
 				assert_eq(int(row["value"]), people)
@@ -129,9 +129,9 @@ func test_root_connects_both_hosts_and_keeps_the_modal_lazy() -> void:
 		root._switch_to(screen)
 		root.current_screen.military_panel().recruitment_requested.emit()
 		assert_true(root.recruitment_panel().visible)
-		assert_true(Game.holds_clock("recruitment"))
+		assert_true(Game.is_holding_clock("recruitment"))
 		root.recruitment_panel().close()
-		assert_false(Game.holds_clock("recruitment"))
+		assert_false(Game.is_holding_clock("recruitment"))
 
 func test_escape_closes_recruitment_before_pause_menu_and_scene_keeps_look() -> void:
 	Game.start_campaign(44)

@@ -15,7 +15,7 @@ func before_each() -> void:
 
 func test_the_speed_grows_with_the_townsfolk_and_is_capped() -> void:
 	var home := MapManors.home_province(data, s)
-	var urban := RealmEconomy._figure(data, s, "economy.provinces.%s.urban_population" % home)
+	var urban := RealmEconomy.figure(data, s, "economy.provinces.%s.urban_population" % home)
 	@warning_ignore("integer_division")
 	var bonus := mini(int(data.bal("artisan_speed_cap_permille")),
 		urban / int(data.bal("artisan_per_step")) * int(data.bal("artisan_step_permille")))

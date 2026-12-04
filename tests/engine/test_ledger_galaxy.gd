@@ -142,19 +142,19 @@ func test_the_house_index_gives_the_scans_manors() -> void:
 	LedgerResolvers.begin_memo()
 	for fam: String in [(s.characters["you"] as Character).family_name,
 			MapObjects.house_name_of(data, MapManors.home_province(data, s))]:
-		assert_eq(LedgerResolvers._manors_of_house(data, s, fam), MapManors.manors_of_house(data, s, fam), fam)
+		assert_eq(LedgerResolvers.manors_of_house(data, s, fam), MapManors.manors_of_house(data, s, fam), fam)
 	LedgerResolvers.end_memo()
 
 
 ## Fix round 1, M4: the regiment→province index built per memo answers the
-## same as the scan (LedgerResolvers._province_now) it replaces.
+## same as the scan (LedgerResolvers.province_now) it replaces.
 func test_the_regiment_province_index_matches_the_scan() -> void:
 	LedgerResolvers.begin_memo()
-	var idx := LedgerResolvers._regiment_provinces(data, s)
+	var idx := LedgerResolvers.regiment_provinces(data, s)
 	LedgerResolvers.end_memo()
 	for reg: Dictionary in MapObjects.regiments_of(data, data.resolve_realm("player_realm"), s):
 		var code := String(reg["regiment_code"])
-		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerResolvers._province_now(data, s, reg), code)
+		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerResolvers.province_now(data, s, reg), code)
 
 
 ## Fix round 1, M4: a manor's cached Intel subject, read within a memo,
@@ -163,9 +163,9 @@ func test_the_manor_subject_cache_matches_the_build() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell: int = MapManors.manors_of_province(data, home, s)[0]
 	LedgerResolvers.begin_memo()
-	var cached := LedgerResolvers._manor_subj(data, cell)
+	var cached := LedgerResolvers.manor_subj(data, cell)
 	LedgerResolvers.end_memo()
-	assert_eq(cached, LedgerResolvers._manor_subj(data, cell))
+	assert_eq(cached, LedgerResolvers.manor_subj(data, cell))
 
 
 ## Fix round 1, M4: Intel.level, cached within a memo, matches the same
@@ -173,7 +173,7 @@ func test_the_manor_subject_cache_matches_the_build() -> void:
 func test_the_intel_level_cache_matches_the_call() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell: int = MapManors.manors_of_province(data, home, s)[0]
-	var subj := LedgerResolvers._manor_subj(data, cell)
+	var subj := LedgerResolvers.manor_subj(data, cell)
 	LedgerResolvers.begin_memo()
 	var cached := LedgerResolvers.intel_level(data, s, subj)
 	LedgerResolvers.end_memo()
@@ -255,7 +255,7 @@ func _on_ci() -> bool:
 func test_the_read_memos_give_what_the_readers_give() -> void:
 	var truth := {}
 	for r: Dictionary in data.ledger_links:
-		truth[String(r["link_id"])] = Ledger._governor(data, s, r)
+		truth[String(r["link_id"])] = Ledger.governor(data, s, r)
 	var subj_a := {"kind": "province", "code": MapManors.home_province(data, s)}
 	var subj_b := {"kind": "regiment", "code": String(s.regiments.keys()[0])}
 	var lvl_a := Intel.level(data, s, subj_a)
@@ -263,12 +263,12 @@ func test_the_read_memos_give_what_the_readers_give() -> void:
 	var fact_a := Intel.fact(data, s, subj_a, "people", 1234)
 	LedgerResolvers.begin_memo()
 	for r: Dictionary in data.ledger_links:
-		assert_eq(Ledger._governor(data, s, r), truth[String(r["link_id"])], String(r["link_id"]))
-		assert_eq(Ledger._governor(data, s, r), truth[String(r["link_id"])], "remembered: " + String(r["link_id"]))
+		assert_eq(Ledger.governor(data, s, r), truth[String(r["link_id"])], String(r["link_id"]))
+		assert_eq(Ledger.governor(data, s, r), truth[String(r["link_id"])], "remembered: " + String(r["link_id"]))
 	for i in 2:
 		assert_eq(LedgerResolvers.intel_level(data, s, subj_a), lvl_a)
 		assert_eq(LedgerResolvers.intel_level(data, s, subj_b), lvl_b)
-		assert_eq(Ledger._fact(data, s, subj_a, "people", 1234), fact_a)
+		assert_eq(Ledger.fact(data, s, subj_a, "people", 1234), fact_a)
 	LedgerResolvers.memo_subject_put("probe", subj_a, "a")
 	assert_eq(LedgerResolvers.memo_subject("probe", subj_a), [true, "a"])
 	assert_eq(LedgerResolvers.memo_subject("probe", subj_b), [false, null], "another subject is not found")
@@ -284,7 +284,7 @@ func test_the_opened_galaxys_governors_are_the_readers() -> void:
 	for l: Dictionary in g["links"]:
 		if String(l["status"]) != "live":
 			continue
-		assert_eq(String(l["governor"]), Ledger._governor(data, s, Ledger.link_row(data, String(l["type"]))), String(l["id"]))
+		assert_eq(String(l["governor"]), Ledger.governor(data, s, Ledger.link_row(data, String(l["type"]))), String(l["id"]))
 		n += 1
 	assert_gt(n, 0)
 
@@ -296,20 +296,20 @@ func test_a_merge_takes_the_worse_accounts_words_and_source() -> void:
 	var full := {"value": 120, "text": "120", "source": "own records", "day": 10, "level": "full"}
 	var general := {"value": null, "text": "hundreds", "source": "common knowledge", "day": 7, "level": "general"}
 	var m := {"count": 1, "flow": 120, "accounts": [full.duplicate()]}
-	Ledger._merge_into(m, {"flow": null, "accounts": [general.duplicate()]})
+	Ledger.merge_into(m, {"flow": null, "accounts": [general.duplicate()]})
 	assert_eq(int(m["count"]), 2)
 	assert_null(m["flow"], "words and a figure make words")
 	assert_eq(m["accounts"], [{"value": null, "text": "hundreds", "source": "common knowledge", "day": 7,
 		"level": "general"}], "the worse account's words travel with its source")
 	var w := {"count": 1, "flow": null, "accounts": [general.duplicate()]}
-	Ledger._merge_into(w, {"flow": 120, "accounts": [full.duplicate()]})
+	Ledger.merge_into(w, {"flow": 120, "accounts": [full.duplicate()]})
 	assert_eq(w["accounts"], [{"value": null, "text": "hundreds", "source": "common knowledge", "day": 7,
 		"level": "general"}], "a better account adds nothing to the words")
 	var f := {"count": 1, "flow": 120, "accounts": [full.duplicate()]}
 	var other := full.duplicate()
 	other["source"] = "steward's report"
 	other["value"] = 30
-	Ledger._merge_into(f, {"flow": 30, "accounts": [other]})
+	Ledger.merge_into(f, {"flow": 30, "accounts": [other]})
 	assert_eq(int(f["flow"]), 150)
 	assert_eq(String(f["accounts"][0]["source"]), "own records", "a tie keeps the first source")
 
@@ -325,21 +325,21 @@ func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 	var expected := {}
 	for id: String in ids:
 		for kind: String in ["kin", "rival", "missing"]:
-			expected[id + "|" + kind] = LedgerResolvers._relations(s, id, false, kind)
-	var members := LedgerResolvers._member(s, "house:" + family)
+			expected[id + "|" + kind] = LedgerResolvers.relations(s, id, false, kind)
+	var members := LedgerResolvers.member(s, "house:" + family)
 	LedgerResolvers.begin_memo()
 	for id: String in ids:
 		for kind: String in ["kin", "rival", "missing"]:
-			assert_eq(LedgerResolvers._relations(s, id, false, kind), expected[id + "|" + kind])
-	assert_eq(LedgerResolvers._member(s, "house:" + family), members)
-	assert_eq(LedgerResolvers._relations(s, "", true, "kin").size(), 2)
+			assert_eq(LedgerResolvers.relations(s, id, false, kind), expected[id + "|" + kind])
+	assert_eq(LedgerResolvers.member(s, "house:" + family), members)
+	assert_eq(LedgerResolvers.relations(s, "", true, "kin").size(), 2)
 	LedgerResolvers.end_memo()
 	s.relationships.clear()
 	(s.characters["you"] as Character).family_name = ""
-	var remaining := LedgerResolvers._member(s, "house:" + family)
+	var remaining := LedgerResolvers.member(s, "house:" + family)
 	LedgerResolvers.begin_memo()
-	assert_eq(LedgerResolvers._relations(s, "character:you", false, "kin"), [])
-	assert_eq(LedgerResolvers._member(s, "house:" + family), remaining,
+	assert_eq(LedgerResolvers.relations(s, "character:you", false, "kin"), [])
+	assert_eq(LedgerResolvers.member(s, "house:" + family), remaining,
 		"the next read sees changed family membership")
 	LedgerResolvers.end_memo()
 
@@ -352,16 +352,16 @@ func test_garrison_memo_matches_scan_and_expires_between_reads() -> void:
 		ids.append("town:" + town)
 	var expected := {}
 	for id: String in ids:
-		expected[id] = LedgerResolvers._garrisons(data, s, id)
+		expected[id] = LedgerResolvers.garrisons(data, s, id)
 	LedgerResolvers.begin_memo()
 	for id: String in ids:
-		assert_eq(LedgerResolvers._garrisons(data, s, id), expected[id], id)
+		assert_eq(LedgerResolvers.garrisons(data, s, id), expected[id], id)
 	LedgerResolvers.end_memo()
 	s.town_seat.clear()
-	var empty := LedgerResolvers._garrisons(data, s, "")
+	var empty := LedgerResolvers.garrisons(data, s, "")
 	LedgerResolvers.begin_memo()
-	assert_eq(LedgerResolvers._garrisons(data, s, ""), empty,
+	assert_eq(LedgerResolvers.garrisons(data, s, ""), empty,
 		"the next read sees emptied town seats")
 	for code: String in s.regiments:
-		assert_eq(LedgerResolvers._garrisons(data, s, "regiment:" + code), [])
+		assert_eq(LedgerResolvers.garrisons(data, s, "regiment:" + code), [])
 	LedgerResolvers.end_memo()

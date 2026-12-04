@@ -130,7 +130,7 @@ func _crown_land_code(state: GameState) -> String:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		if String(ArmySystem.regiment(repo, code, state).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, code, state).get("is_naval", "0")) != "1":
 			return code
 	return ""
 
@@ -138,12 +138,12 @@ func _crown_land_code(state: GameState) -> String:
 ## The news of `code`'s own toll: a unit shares its cell with its camp-mates,
 ## who take their own.
 func _toll_of(state: GameState, code: String, news: Array) -> Array:
-	var nm := String(ArmySystem.regiment(repo, code, state)["label"])
+	var nm := String(Units.row(repo, code, state)["label"])
 	return news.filter(func(n: String) -> bool: return n.begins_with("The %s loses " % nm) and n.contains("Test Plague"))
 
 
 func _cell_of(state: GameState, code: String) -> int:
-	return MapEconomy.cell_at(repo, ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code)))
+	return MapEconomy.cell_at(repo, ArmySystem.position_of(repo, state, Units.row(repo, code)))
 
 
 func test_a_plague_wounds_a_regiment_standing_in_it_and_says_so() -> void:
@@ -186,7 +186,7 @@ func test_no_fit_men_no_toll_and_no_news() -> void:
 	assert_false(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code)).has("error"))
 	Hazards.add(state, "p", "Disease", "Test Plague", [_cell_of(state, code)], state.tick, -1, "test")
 	var news := Hazards.settle_regiments(repo, state)
-	assert_eq(ArmySystem.wounded_count(repo, state, code), ArmySystem.headcount(repo, ArmySystem.regiment(repo, code)))
+	assert_eq(ArmySystem.wounded_count(repo, state, code), ArmySystem.headcount(repo, Units.row(repo, code)))
 	assert_eq(_toll_of(state, code, news), [])
 
 
@@ -208,7 +208,7 @@ func test_a_flood_slows_the_march_through_it() -> void:
 		state.hazards.erase(id)
 	state.hazards_rev += 1
 	var code := _crown_land_code(state)
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var at := ArmySystem.position_of(repo, state, reg)
 	var dry := ArmySystem.ground_permille(repo, reg, at, state)
 	Hazards.add(state, "f", "Flood", "Test Flood", [MapEconomy.cell_at(repo, at)], state.tick, -1, "test")

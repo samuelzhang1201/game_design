@@ -99,9 +99,9 @@ func test_the_cached_day_record_follows_the_groups() -> void:
 	var s := _alone([q])
 	_stand(s, q, Vector2i(0, 0))
 	_deploy(s, q, [Vector2i(3000, 0)])
-	assert_eq(int(ArmySystem._ahead_blockers(repo, s)["r"][q]), 3025)
+	assert_eq(int(ArmySystem.ahead_blockers(repo, s)["r"][q]), 3025)
 	_deploy(s, q, [Vector2i(5000, 0)])
-	assert_eq(int(ArmySystem._ahead_blockers(repo, s)["r"][q]), 5025, "a changed layout is not served stale")
+	assert_eq(int(ArmySystem.ahead_blockers(repo, s)["r"][q]), 5025, "a changed layout is not served stale")
 
 
 func _passer_detours(deployed: bool) -> bool:
@@ -111,7 +111,7 @@ func _passer_detours(deployed: bool) -> bool:
 	var s := _alone([q, r])
 	for arm in repo.army_speed:
 		repo.army_speed[arm] = 3
-	var reg := ArmySystem.regiment(repo, r)
+	var reg := Units.row(repo, r)
 	var o := ArmySystem.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
 	_stand(s, q, o + Vector2i(10000, 3000))
 	_stand(s, r, o)

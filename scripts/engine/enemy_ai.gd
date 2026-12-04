@@ -57,7 +57,7 @@ static func spawn(repo: DataRepository, state: GameState, host: Dictionary) -> v
 	var taken := ArmyGround.new_taken(repo)
 	var first := true
 	for unit: String in host_units(repo, state, host):
-		var reg := ArmySystem.regiment(repo, unit, state)
+		var reg := Units.row(repo, unit, state)
 		var at := start
 		if ArmyGround.clearance_on(repo):
 			if not first:
@@ -221,7 +221,7 @@ static func arrival_substep(repo: DataRepository, state: GameState, march_entrie
 			occupation = _occupation_column(repo, state, code, target_point_m(repo, KIND_TOWN, town))
 		for c: String in live_regiments(repo, state, code):
 			if _station_at_town(repo, state, c, town, occupation) and march_entries.has(c):
-				ArmySystem._retire_saved_march(march_entries[c], state.foes[c])
+				ArmySystem.retire_saved_march(march_entries[c], state.foes[c])
 		if mode == MODE_DEPLOYING:
 			_update_deployment(repo, state, code, events)
 	return events
@@ -249,7 +249,7 @@ static func regiments_of(state: GameState, host_code: String) -> Array:
 static func live_regiments(repo: DataRepository, state: GameState, host_code: String) -> Array:
 	var out: Array = []
 	for c: String in regiments_of(state, host_code):
-		var reg := ArmySystem.regiment(repo, c, state)
+		var reg := Units.row(repo, c, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		if ArmySystem.fit_count(repo, state, c) > 0:
@@ -348,7 +348,7 @@ static func seen_by(repo: DataRepository, state: GameState, host_code: String) -
 	codes.sort()
 	for c: Variant in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		if ArmySystem.fit_count(repo, state, code) <= 0:
@@ -377,7 +377,7 @@ static func candidates(repo: DataRepository, state: GameState, host_code: String
 	var out: Array[Dictionary] = []
 	var anchor := anchor_of(repo, state, host_code)
 	var horizon := supply_reach_days(repo, state, host_code)
-	for c: Dictionary in _gather(repo, state, host_code):
+	for c: Dictionary in gather(repo, state, host_code):
 		c["distance_days"] = _days(repo, state, anchor, c, horizon + 1)
 		if int(c["distance_days"]) <= horizon:
 			out.append(c)
@@ -399,7 +399,7 @@ static func supply_reach_days(repo: DataRepository, state: GameState, host_code:
 static func _least_days(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> int:
 	var least := -1
 	for c: String in live_regiments(repo, state, host_code):
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c, state), state)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
 		var supplies := int(state.foes[c]["supplies"])
 		if after_meal:
 			supplies = maxi(0, supplies - ArmySystem.day_bite(use, state.day))
@@ -476,7 +476,7 @@ static func defenders_of(repo: DataRepository, state: GameState, kind: String, i
 	for c: Variant in codes:
 		var code := String(c)
 		if _within(_at_m(repo, state, code), at, reach) \
-				or (kind == KIND_TOWN and ArmySystem.town_of(repo, ArmySystem.regiment(repo, code, state), state) == id):
+				or (kind == KIND_TOWN and ArmySystem.town_of(repo, Units.row(repo, code, state), state) == id):
 			out.append(code)
 	return out
 
@@ -790,7 +790,7 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 ## A day's meal for every foe of the host (ArmySystem.eat_one).
 static func _eat(repo: DataRepository, state: GameState, host_code: String) -> void:
 	for c: String in regiments_of(state, host_code):
-		var reg := ArmySystem.regiment(repo, c, state)
+		var reg := Units.row(repo, c, state)
 		if not reg.is_empty():
 			ArmySystem.eat_one(repo, state, reg, state.foes[c])
 
@@ -834,7 +834,7 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 			continue
 		if int(e["x_m"]) == to.x and int(e["y_m"]) == to.y:
 			continue
-		if _stands_halted(repo, state, c, e, to):
+		if stands_halted(repo, state, c, e, to):
 			continue      # a standoff before the crown (or a slot round the target) holds while its aim does
 		# round ground it cannot climb, as the crown's columns go (MarchPath)
 		_aim_with_camp_gate(repo, state, c, e, to)
@@ -887,7 +887,7 @@ static func _occupation_column(repo: DataRepository, state: GameState, host: Str
 ## the onward road, or its friendly blocker beside the target camp.
 ## Such a column is not re-aimed (a new aim_entry would wipe
 ## its halt and facing); a changed target, or a blocker gone, releases it.
-static func _stands_halted(repo: DataRepository, state: GameState, code: String, e: Dictionary, to: Vector2i) -> bool:
+static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Dictionary, to: Vector2i) -> bool:
 	if not e.has("halted_by") or not e.has("halt_aim_m"):
 		return false
 	var aim: Array = e["halt_aim_m"]
@@ -902,10 +902,10 @@ static func _stands_halted(repo: DataRepository, state: GameState, code: String,
 	if not _within(here, Vector2i(int(be["x_m"]), int(be["y_m"])), reach):
 		return false
 	# A displaced enemy releases the march; friendly camps hold their target slot.
-	var theirs := String(ArmySystem.regiment(repo, b, state).get("kingdom_code", ""))
+	var theirs := String(Units.row(repo, b, state).get("kingdom_code", ""))
 	if theirs != repo.resolve_realm("raider_realm"):
-		var radius := ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, code, state)) \
-			+ ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, b, state))
+		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
+			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
 		return not MarchClearance.first_entry(here, [to],
 			[Vector2i(int(be["x_m"]), int(be["y_m"]))], [radius]).is_empty()
 	return _within(here, Vector2i(aim[0], aim[1]), reach)
@@ -916,7 +916,7 @@ static func _at_m(repo: DataRepository, state: GameState, code: String) -> Vecto
 	var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
 	if e.has("x_m"):
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
-	return ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state)))
+	return ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## True when two points are no more than `metres` apart (whole numbers).
@@ -927,7 +927,7 @@ static func _within(a: Vector2i, b: Vector2i, metres: int) -> bool:
 
 
 ## The candidates without their distances (distance_days -1), in id order.
-static func _gather(repo: DataRepository, state: GameState, host_code: String) -> Array[Dictionary]:
+static func gather(repo: DataRepository, state: GameState, host_code: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var anchor := anchor_of(repo, state, host_code)
 	if anchor == "":
@@ -967,7 +967,7 @@ static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dic
 		return 0
 	var to := target_point_m(repo, String(c["kind"]), String(c["id"]))
 	return ArmySystem.march_days_between(repo, state, anchor,
-		ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, anchor, state)), ArmySystem.metres_to_pack(repo, to),
+		ArmySystem.position_of(repo, state, Units.row(repo, anchor, state)), ArmySystem.metres_to_pack(repo, to),
 		-1, [], -1, max_days)
 
 
@@ -993,7 +993,7 @@ static func _better(sc: int, c: Dictionary, best_score: int, best: Dictionary) -
 ## stopping at the first that cannot reach the best found. The same pick as
 ## rank(candidates(...)), for a fraction of the walks.
 static func _choose(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
-	var cands := _gather(repo, state, host_code)
+	var cands := gather(repo, state, host_code)
 	var doctrine := doctrine_of(repo, host_code)
 	var taken := taken_by_others(repo, state, host_code)
 	var permille := int(repo.bal("ai_target_overlap_permille"))

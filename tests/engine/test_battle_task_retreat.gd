@@ -22,12 +22,12 @@ func _fixture() -> Dictionary:
 	var codes := Play.land_regiments(repo, 400)
 	codes.erase(unit)
 	var other := String(codes[0])
-	var at := BattleSystem._at_m(repo, state, unit)
+	var at := Units.at_m(repo, state, unit)
 	Play.place(repo, state, other, at + Vector2i(0, 1000), ArmySystem.ORDER_STANDBY)
 	battle.def.append(other)
 	battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	for code: String in battle.att + battle.def:
-		var entry := BattleSystem._stored(state, code)
+		var entry := Units.record(state, code)
 		entry.morale = 100
 		entry.supplies = 10000
 	var attacker := String(battle.att[0])
@@ -43,8 +43,8 @@ func _fixture() -> Dictionary:
 	# Face the compact fronts across the legal homeward route, so withdrawal
 	# travels away from both opponents and allies rather than through a friend.
 	var probe := GameState.from_dict(state.to_dict(), false)
-	assert_true(BattleSystem._fall_back(repo, probe, unit, probe.battles[0]))
-	var destination := BattleSystem._stored(probe, unit)
+	assert_true(BattleSystem.fall_back(repo, probe, unit, probe.battles[0]))
+	var destination := Units.record(probe, unit)
 	var away := Vector2(Vector2i(int(destination.dest_x_m), int(destination.dest_y_m)) - at).normalized()
 	var across := Vector2(-away.y, away.x)
 	var face := WarFront.facing_deg(away)
@@ -63,7 +63,7 @@ func _fixture() -> Dictionary:
 	battle.erase("deployment_axis_deg")
 	var placed := {}
 	for code: String in battle.att + battle.def:
-		placed[code] = BattleSystem._at_m(repo, state, code)
+		placed[code] = Units.at_m(repo, state, code)
 	assert_true(BattleGroups.refresh(repo, state, battle))
 	# Units deploy as one block (owner R-H); these loss fixtures deliberately bypass
 	# that deployment and keep hand-laid single-rank fronts at the placed anchors,
@@ -71,7 +71,7 @@ func _fixture() -> Dictionary:
 	for code: String in battle.att + battle.def:
 		var rows: Array = battle.groups[code]
 		var spot: Vector2i = placed[code]
-		var entry := BattleSystem._stored(state, code)
+		var entry := Units.record(state, code)
 		entry.x_m = spot.x
 		entry.y_m = spot.y
 		battle.group_anchor_m[code] = [spot.x, spot.y]
@@ -93,7 +93,7 @@ func _receive(f: Dictionary, id: String) -> void:
 
 func _fight(f: Dictionary) -> Dictionary:
 	var events: Array = []
-	return BattleSystem._fight(f.repo, f.state, f.battle, events)
+	return BattleSystem.fight(f.repo, f.state, f.battle, events)
 
 func test_receipt_starts_only_recipient_real_route_and_preserves_packing() -> void:
 	var f := _fixture()
@@ -110,15 +110,15 @@ func test_receipt_starts_only_recipient_real_route_and_preserves_packing() -> vo
 	assert_false(bool(f.state.regiments[f.other].get("battle_retreat", false)))
 	assert_eq(BattleOrders.kind(f.battle, "def"), "hold")
 	assert_true(f.unit in f.battle.def, "receipt cannot remove physical contact")
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.unit), f.at)
+	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at)
 	ArmySystem.march_day(f.repo, f.state)
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.unit), f.at)
+	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at)
 	f.state.day += 1
 	ArmySystem.march_day(f.repo, f.state)
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.unit), f.at, "a complete packing day")
+	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at, "a complete packing day")
 	f.state.day += 1
 	ArmySystem.march_day(f.repo, f.state)
-	assert_ne(BattleSystem._at_m(f.repo, f.state, f.unit), f.at)
+	assert_ne(Units.at_m(f.repo, f.state, f.unit), f.at)
 	_fight(f)
 	assert_false(f.unit in f.battle.def, "real separation removes only this unit")
 	assert_true(f.other in f.battle.def)
@@ -165,7 +165,7 @@ func test_unreachable_retreat_stays_exposed_without_cost_and_retries_after_json(
 	twin.day += 1
 	var events: Array = []
 	_fight(f)
-	BattleSystem._fight(f.repo, twin, twin.battles[0], events)
+	BattleSystem.fight(f.repo, twin, twin.battles[0], events)
 	assert_true(bool(f.state.regiments[f.unit].get("battle_retreat", false)))
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state))
 
@@ -207,7 +207,7 @@ func test_failed_round_and_json_retry_preserve_single_withdrawal_cost() -> void:
 	twin.military_cohorts[cohort].source_population_field = origin
 	var events: Array = []
 	_fight(f)
-	BattleSystem._fight(f.repo, twin, twin.battles[0], events)
+	BattleSystem.fight(f.repo, twin, twin.battles[0], events)
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state))
 	assert_eq((f.battle.get("withdrawal_costs", []) as Array).size(), 1)
 	var final_hash := SaveLoad.state_hash(f.state)
@@ -219,13 +219,13 @@ func test_frozen_round_waits_to_start_newly_received_retreat() -> void:
 	_issue(f, "withdraw")
 	f.battle.pending_round = {"unit_actions": {f.unit: {"kind": "hold", "task_id": "", "reason": "Frozen hold"}}}
 	_receive(f, "withdraw")
-	BattleSystem._exits(f.repo, f.state, f.battle, "none", 500)
+	BattleSystem.exits(f.repo, f.state, f.battle, "none", 500)
 	assert_false(bool(f.state.regiments[f.unit].get("battle_retreat", false)))
 	f.battle.pending_round = {"roll": 17}
-	BattleSystem._exits(f.repo, f.state, f.battle, "none", 500)
+	BattleSystem.exits(f.repo, f.state, f.battle, "none", 500)
 	assert_false(bool(f.state.regiments[f.unit].get("battle_retreat", false)), "legacy rounds also keep their actions")
 	f.battle.erase("pending_round")
-	BattleSystem._exits(f.repo, f.state, f.battle, "none", 500)
+	BattleSystem.exits(f.repo, f.state, f.battle, "none", 500)
 	assert_true(bool(f.state.regiments[f.unit].get("battle_retreat", false)))
 
 func test_cancellation_before_execution_and_live_incapacity_prevent_start() -> void:
@@ -267,16 +267,16 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 		var f := _fixture()
 		if variant >= 2:
 			f.unit = String(f.battle.att[0])
-			f.at = BattleSystem._at_m(f.repo, f.state, f.unit)
+			f.at = Units.at_m(f.repo, f.state, f.unit)
 		SuiteData.flat_ground(f.repo)
 		# it withdraws AWAY from the side it faces (a 3-4-5 step), never into its groups
 		var foe := String(f.battle.def[0]) if variant >= 2 else String(f.battle.att[0])
-		var off: Vector2i = f.at - BattleSystem._at_m(f.repo, f.state, foe)
+		var off: Vector2i = f.at - Units.at_m(f.repo, f.state, foe)
 		var sx := -1 if off.x < 0 else 1
 		var sy := -1 if off.y < 0 else 1
 		var dx := 30 * sx
 		var dy := 40 * sy
-		var entry := BattleSystem._stored(f.state, f.unit)
+		var entry := Units.record(f.state, f.unit)
 		entry["battle_retreat"] = true
 		entry["camp_state"] = {"phase": CampSystem.NONE}
 		entry.erase("departure")
@@ -305,7 +305,7 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 			assert_eq(f.battle.groups[f.unit], after, "completed saved step cannot apply a second delta")
 		else:
 			ArmySystem.march_day(f.repo, f.state, 1, 0, true, [f.unit], {f.unit: 50})
-		assert_eq(BattleSystem._at_m(f.repo, f.state, f.unit), f.at + Vector2i(dx, dy))
+		assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at + Vector2i(dx, dy))
 		for i: int in rows.size():
 			assert_eq(int(f.battle.groups[f.unit][i].x_m), int(rows[i].x_m) + dx)
 			assert_eq(int(f.battle.groups[f.unit][i].y_m), int(rows[i].y_m) + dy)

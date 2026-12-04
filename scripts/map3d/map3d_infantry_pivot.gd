@@ -77,7 +77,7 @@ static func sample_transition(rest: Dictionary, authored_pose: Dictionary,
 		if not solve_out.ok:
 			return solve_out
 		for name: String in ref_pose:
-			if not _near(solve_out.pose[name], ref_pose[name]):
+			if not near(solve_out.pose[name], ref_pose[name]):
 				return _failure("incompatible native endpoint: " + name)
 	var result: Dictionary = _solve(rest, authored_pose, operation, contacts, true)
 	if not result.ok:
@@ -85,7 +85,7 @@ static func sample_transition(rest: Dictionary, authored_pose: Dictionary,
 	if operation.phase == 0.0 or operation.phase == 1.0:
 		var ref_pose: Dictionary = transition.entry_pose if operation.phase == 0.0 else transition.exit_pose
 		for name: String in ref_pose:
-			if not _near(authored_pose[name], ref_pose[name]):
+			if not near(authored_pose[name], ref_pose[name]):
 				return _failure("current reference disagrees with native endpoint: " + name)
 	return result
 
@@ -196,8 +196,8 @@ static func _solve(rest: Dictionary, authored_pose: Dictionary, operation: Dicti
 		var upper: float = globals[leg.hip].origin.distance_to(globals[leg.knee].origin)
 		var lower: float = globals[leg.knee].origin.distance_to(globals[leg.ankle].origin)
 		var toe_length: float = geometry[leg.ankle].origin.distance_to(geometry[leg.toe].origin)
-		if (not native and (not _rigid(sole) or not _rigid(toe))) or not _near(sole, d.target_sole) \
-				or not _near(toe, d.target_toe) or not is_finite(sole_error) or not is_finite(toe_error) \
+		if (not native and (not _rigid(sole) or not _rigid(toe))) or not near(sole, d.target_sole) \
+				or not near(toe, d.target_toe) or not is_finite(sole_error) or not is_finite(toe_error) \
 				or absf(upper - d.upper_length) > EPS or absf(lower - d.lower_length) > EPS \
 				or absf(globals[leg.ankle].origin.distance_to(globals[leg.toe].origin) - toe_length) > EPS:
 			return _failure("contact reconstruction failed: " + leg.hip)
@@ -331,8 +331,8 @@ static func _validate(rest: Dictionary, pose: Dictionary, op: Dictionary, contac
 						or not _affine(targets.sole_target) or not _affine(targets.toe_target) \
 						or (not native and (not _rigid(targets.sole_target) or not _rigid(targets.toe_target))):
 					return "invalid endpoint contact targets"
-			if not previous.is_empty() and (not _near(previous.sole_target, first.sole_target) \
-					or not _near(previous.toe_target, first.toe_target)):
+			if not previous.is_empty() and (not near(previous.sole_target, first.sole_target) \
+					or not near(previous.toe_target, first.toe_target)):
 				return "discontinuous contact intervals"
 			end = item.t1
 			previous = last
@@ -409,7 +409,7 @@ static func _orient_native(authored: Transform3D, source_segment: Vector3, targe
 static func _rotation(value: Variant) -> bool:
 	return value is Basis and _rigid(Transform3D(value, Vector3.ZERO))
 
-static func _near(a: Transform3D, b: Transform3D) -> bool:
+static func near(a: Transform3D, b: Transform3D) -> bool:
 	return a.origin.distance_to(b.origin) <= EPS and a.basis.x.distance_to(b.basis.x) <= EPS \
 		and a.basis.y.distance_to(b.basis.y) <= EPS and a.basis.z.distance_to(b.basis.z) <= EPS
 

@@ -467,7 +467,7 @@ static func model_bounds(root: Node3D) -> AABB:
 	for mesh: MeshInstance3D in Map3DUnits.meshes(root):
 		if mesh.mesh == null:
 			continue
-		var transform := Map3DUnitRig._local_to(root, mesh)
+		var transform := Map3DUnitRig.local_to(root, mesh)
 		var box := mesh.mesh.get_aabb()
 		for i in 8:
 			var point := transform * box.get_endpoint(i)

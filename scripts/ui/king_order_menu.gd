@@ -54,7 +54,7 @@ func _open(at: Vector2) -> void:
 	_row("Observe", {"mode": "observe"})
 	_row("Issue regiment orders…", {"mode": "orders"}, Game.clock_speed > 0)
 	for code: String in Game.state.regiments:
-		var reg := ArmySystem.regiment(Game.data, code, Game.state)
+		var reg := Units.row(Game.data, code, Game.state)
 		if String(reg.get("is_naval", "0")) == "1": continue
 		var params := {"regiment": code}
 		if ActionSystem.new(Game.data).validate(ActionRequest.make("KING_FOLLOW", params), Game.state) == "":

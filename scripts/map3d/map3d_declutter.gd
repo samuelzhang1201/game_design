@@ -58,12 +58,12 @@ static func place(boxes: Array, hideable: Array, obstacles: Array, step: float, 
 			if zone.intersects(p):
 				near.append(p)
 		var ask := allowed.is_valid() and not (i < any_ground.size() and bool(any_ground[i]))
-		var at: Variant = _first_clear(b, near, offs, allowed if ask else Callable(), grid)
+		var at: Variant = first_clear(b, near, offs, allowed if ask else Callable(), grid)
 		if at == null:
 			if bool(hideable[i]):
 				out.append(null)
 				continue
-			at = _least_covered(b, near, offs, grid)
+			at = least_covered(b, near, offs, grid)
 		out.append(at)
 		placed.append(Rect2(b.position + (at as Vector2), b.size))
 	return out
@@ -74,7 +74,7 @@ static func place(boxes: Array, hideable: Array, obstacles: Array, step: float, 
 ## does — else the first clear one;
 ## null for none. Native image fills mark every blocked lattice cell; scanning
 ## those cells retains the original spiral order without repeating rect tests.
-static func _first_clear(b: Rect2, near: Array[Rect2], offs: Array, allowed: Callable,
+static func first_clear(b: Rect2, near: Array[Rect2], offs: Array, allowed: Callable,
 		grid: Dictionary = {}) -> Variant:
 	if offs.is_empty(): return null
 	if not near.any(func(p: Rect2) -> bool: return b.intersects(p)): return Vector2.ZERO
@@ -110,7 +110,7 @@ static func _first_clear(b: Rect2, near: Array[Rect2], offs: Array, allowed: Cal
 
 ## The offset of `offs` at which `b` is least covered by `near` (the first
 ## such): where a counter goes when no place within reach is clear.
-static func _least_covered(b: Rect2, near: Array[Rect2], offs: Array,
+static func least_covered(b: Rect2, near: Array[Rect2], offs: Array,
 		grid: Dictionary = {}) -> Vector2:
 	if offs.is_empty(): return Vector2.ZERO
 	var lattice := _grid_of(offs) if grid.is_empty() else grid

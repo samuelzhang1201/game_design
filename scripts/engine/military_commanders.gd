@@ -20,7 +20,7 @@ static func assign(repo: DataRepository, state: GameState, code: String, person:
 	return {"status": "appointed", "commander_id": person}
 
 static func _eligibility(repo: DataRepository, state: GameState, code: String, person: String) -> Dictionary:
-	var unit := ArmySystem.regiment(repo, code, state)
+	var unit := Units.row(repo, code, state)
 	var character: Character = state.characters.get(person) as Character
 	var definition: Dictionary = repo.commanders.get(person, {})
 	if unit.is_empty() or not state.military_rosters.has(code) or character == null:

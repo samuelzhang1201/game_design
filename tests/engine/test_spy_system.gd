@@ -151,7 +151,7 @@ func test_troops_near_count_men_under_arms() -> void:
 	var code: String = codes[0]
 	var e: Dictionary = s.foes[code]
 	var at := ArmySystem.metres_to_pack(repo, Vector2i(int(e["x_m"]), int(e["y_m"])))
-	var heads := ArmySystem.headcount(repo, ArmySystem.regiment(repo, code))
+	var heads := ArmySystem.headcount(repo, Units.row(repo, code))
 	assert_gt(heads, 300)
 	var t0: Dictionary = SpySystem.troops_near(repo, s, at)
 	var f0 := SpySystem.foes_near(repo, s, at)

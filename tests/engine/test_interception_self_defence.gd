@@ -26,7 +26,7 @@ func _fixture() -> Dictionary:
 	codes.sort()
 	var a := ""
 	for code: String in codes:
-		if MapObjects.regiment_arm(repo, ArmySystem.regiment(repo, code, state)) == "infantry":
+		if MapObjects.regiment_arm(repo, Units.row(repo, code, state)) == "infantry":
 			a = code
 			break
 	var enemies := state.foes.keys()
@@ -37,7 +37,7 @@ func _fixture() -> Dictionary:
 	for code: String in [a, target, interceptor]:
 		assert_false(Personnel.replace(repo, state, code, 50).has("error"))
 		Play.place(repo, state, code, BASE, ArmySystem.ORDER_STANDBY)
-		var entry := BattleSystem._stored(state, code)
+		var entry := Units.record(state, code)
 		entry["supplies"] = 100000
 		entry["morale"] = 100
 		entry["stance"] = "hold"
@@ -51,7 +51,7 @@ func _fixture() -> Dictionary:
 	BattleFormation.ensure(battle)
 	var raw := {"id": "flank", "unit": a, "battle_id": 9478, "task": "flank", "target_unit": target}
 	assert_eq(BattleTaskSystem.issue_task(repo, state, raw).get("status"), "pending")
-	assert_eq(CourierSystem._deliver_one(repo, state, {"target": a},
+	assert_eq(CourierSystem.deliver_one(repo, state, {"target": a},
 		{"action_code": "BATTLE_TASK", "unit_task_id": "flank"}).type, "delivered")
 	BattleGroups.refresh(repo, state, battle)
 	return {"repo": repo, "state": state, "a": a, "target": target, "interceptor": interceptor, "battle": battle}
@@ -61,7 +61,7 @@ func test_interceptor_holds_real_flank_then_clearing_resumes_original_approach()
 	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	var engine := TickEngine.new(f.repo)
 	assert_eq(Play.day(engine, f.state, true).status, "complete")
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.a), BASE, "50 m contact pauses the 50 m daily approach")
+	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE, "50 m contact pauses the 50 m daily approach")
 	var task := BattleTaskSystem.current(f.state, f.a)
 	assert_eq(task.request.target_unit, f.target)
 	assert_eq(task.status, "received")
@@ -71,10 +71,10 @@ func test_interceptor_holds_real_flank_then_clearing_resumes_original_approach()
 	for state: GameState in [f.state, restored]:
 		var b := BattleSystem.battle_by_id(state, 9478)
 		BattleGroups.translate(f.repo, state, b, f.interceptor,
-			Vector2i(BASE.x, BASE.y - 5000) - BattleSystem._at_m(f.repo, state, f.interceptor))
+			Vector2i(BASE.x, BASE.y - 5000) - Units.at_m(f.repo, state, f.interceptor))
 		BattleGroups.refresh(f.repo, state, b)
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
-		assert_eq(BattleSystem._at_m(f.repo, state, f.a), BASE + Vector2i(0, -50), "resume first known side leg; never aim at the interceptor")
+		assert_eq(Units.at_m(f.repo, state, f.a), BASE + Vector2i(0, -50), "resume first known side leg; never aim at the interceptor")
 		var resumed := BattleTaskSystem.current(state, f.a)
 		assert_eq(resumed.request.target_unit, f.target)
 		assert_false(resumed.get("obstruction", {}).get("active", true))
@@ -90,7 +90,7 @@ func test_new_battle_does_not_replace_flank_with_side_attack_or_deployment() -> 
 	assert_eq(action.task_id, "flank")
 	assert_false(action.has("pursuit_target"))
 	BattleGroups.deploy_day(f.repo, f.state, f.battle)
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.a), BASE)
+	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE)
 	assert_eq(BattleTaskSystem.current(f.state, f.a).request.target_unit, f.target)
 
 func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank() -> void:
@@ -99,7 +99,7 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 	f.state.unit_tasks[f.a].orders.flank.reason = "The finite search found nothing"
 	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	BattleGroups.deploy_day(f.repo, f.state, f.battle)
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.a), BASE)
+	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE)
 	f.state.battles.clear()
 	f.state.day += 1
 	BattleTaskSystem.track_day(f.repo, f.state)
@@ -123,7 +123,7 @@ func test_only_actual_contact_obstructs_and_withdrawing_interceptor_grants_no_pu
 	var f := _fixture()
 	for offset: int in [101, 100]:
 		BattleGroups.translate(f.repo, f.state, f.battle, f.interceptor,
-			BASE + Vector2i(0, -offset) - BattleSystem._at_m(f.repo, f.state, f.interceptor))
+			BASE + Vector2i(0, -offset) - Units.at_m(f.repo, f.state, f.interceptor))
 		BattleGroups.refresh(f.repo, f.state, f.battle)
 		var before: Dictionary = f.state.to_dict()
 		assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold" if offset == 100 else "attack")
@@ -147,7 +147,7 @@ func test_failed_personnel_round_freezes_self_defence_through_clearance_and_json
 	var origin := String(f.state.military_cohorts[cohort].source_population_field)
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
 	var events: Array = []
-	assert_true(BattleSystem._fight(f.repo, f.state, f.battle, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	var pending: Dictionary = f.battle.pending_round.duplicate(true)
 	var task := BattleTaskSystem.current(f.state, f.a)
 	var draw: Dictionary = f.state.rng.to_dict()
@@ -155,14 +155,14 @@ func test_failed_personnel_round_freezes_self_defence_through_clearance_and_json
 	assert_true(task.get("obstruction", {}).get("active", false))
 	f.state.foes[f.interceptor].y_m -= 5000
 	BattleGroups.refresh(f.repo, f.state, f.battle)
-	assert_true(BattleSystem._fight(f.repo, f.state, f.battle, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, f.battle, events).has("error"))
 	assert_eq(f.battle.pending_round, pending)
 	assert_eq(BattleTaskSystem.current(f.state, f.a), task)
 	assert_eq(f.state.rng.to_dict(), draw)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	for state: GameState in [f.state, restored]:
 		state.military_cohorts[cohort].source_population_field = origin
-		assert_false(BattleSystem._fight(f.repo, state, BattleSystem.battle_by_id(state, 9478), []).has("error"))
+		assert_false(BattleSystem.fight(f.repo, state, BattleSystem.battle_by_id(state, 9478), []).has("error"))
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
 	assert_eq(f.state.rng.to_dict(), draw)
 
@@ -185,14 +185,14 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 	var replay := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	for state: GameState in [f.state, replay]:
 		var before: Dictionary = state.unit_tasks.duplicate(true)
-		CourierSystem._deliver_one(f.repo, state, {"target": f.a}, {"action_code": "BATTLE_TASK", "unit_task_id": "flank"})
+		CourierSystem.deliver_one(f.repo, state, {"target": f.a}, {"action_code": "BATTLE_TASK", "unit_task_id": "flank"})
 		assert_eq(state.unit_tasks, before, "redelivery cannot clear the obstruction or replace the target")
 		var b := BattleSystem.battle_of(state, f.a)
 		var opponent := "att" if BattleRules.side_of(b, f.a) == "def" else "def"
 		b.actions[opponent] = {"kind": "retreat"}
 		Play.place(f.repo, state, f.interceptor, BASE + Vector2i(0, -10000), ArmySystem.ORDER_STANDBY)
 		assert_true(BattleGroups.follow_anchor(f.repo, state, b, f.interceptor), "The interceptor takes its rows away from contact")
-		BattleSystem._stored(state, f.interceptor)["battle_retreat"] = true
+		Units.record(state, f.interceptor)["battle_retreat"] = true
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
 		assert_true(BattleSystem.battle_of(state, f.a).is_empty(), "actual separation ends the interception")
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")

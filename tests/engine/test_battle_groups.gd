@@ -43,7 +43,7 @@ func test_production_rows_fit_installed_piece_discs() -> void:
 		Personnel.replace(f.repo, f.state, code, 1000)
 	BattleGroups.refresh(f.repo, f.state, f.battle)
 	var rows: Array = f.battle.groups[f.a]
-	var footprint := Geometry.footprint(f.repo, ArmySystem.regiment(f.repo, f.a, f.state))
+	var footprint := Geometry.footprint(f.repo, Units.row(f.repo, f.a, f.state))
 	assert_true(footprint.ok)
 	assert_eq(rows.size(), 10, "Every hundred fit people keeps its full-scale figure")
 	for i: int in rows.size():
@@ -99,7 +99,7 @@ func test_bent_march_synchronizes_rows_along_its_admitted_legs() -> void:
 			ArmySystem.march_day_saved(f.repo, f.state, 1, 0, {f.a: entry.duplicate(true)}, {f.a: 200})
 		else:
 			ArmySystem.march_day(f.repo, f.state, 1, 0, true, [f.a], {f.a: 200})
-		assert_eq(BattleSystem._at_m(f.repo, f.state, f.a), Vector2i(1100, 2100))
+		assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(1100, 2100))
 		assert_eq(f.battle.group_anchor_m[f.a], [1100, 2100])
 		assert_eq(f.battle.groups[f.a][0].x_m, 1100)
 		assert_eq(f.battle.groups[f.a][0].y_m, 2100)
@@ -135,15 +135,15 @@ func test_march_validates_the_complete_path_before_publishing_its_entry() -> voi
 	entry.dest_y_m = int(entry.y_m) + int(enemy.y_m) - int(own.y_m)
 	var before := SaveLoad.state_hash(f.state)
 	var travelled: Array = []
-	assert_false(ArmySystem._march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(),
+	assert_false(ArmySystem.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(),
 		{}, [], 1, 0, 10000, 10000, travelled))
 	assert_eq(SaveLoad.state_hash(f.state), before)
 	assert_eq(travelled, [], "Rejected motion cannot earn pursuit metres")
 	var origin := Vector2i(int(entry.x_m), int(entry.y_m))
 	entry.dest_x_m = origin.x - 100
 	entry.dest_y_m = origin.y
-	assert_true(ArmySystem._march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 100, 100))
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.a), origin - Vector2i(100, 0))
+	assert_true(ArmySystem.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 100, 100))
+	assert_eq(Units.at_m(f.repo, f.state, f.a), origin - Vector2i(100, 0))
 	assert_true(BattleGroups.follow_anchor(f.repo, f.state, f.battle, f.a))
 	assert_eq(f.battle.group_anchor_m[f.a], [entry.x_m, entry.y_m])
 
@@ -167,7 +167,7 @@ func test_installed_partial_rows_and_adjacent_friendly_unit_remain_disjoint() ->
 			for row: Dictionary in rows: total += int(row.count)
 			assert_eq(total, people)
 			if people == 0:
-				assert_eq(BattleGroups.deployment(f.repo, f.state, f.battle)[code], BattleSystem._at_m(f.repo, f.state, code))
+				assert_eq(BattleGroups.deployment(f.repo, f.state, f.battle)[code], Units.at_m(f.repo, f.state, code))
 
 func test_blocked_recovery_preserves_people_receipt_and_slots_until_admission() -> void:
 	var f := _fixture()
@@ -180,14 +180,14 @@ func test_blocked_recovery_preserves_people_receipt_and_slots_until_admission() 
 	for code: String in f.state.military_rosters: f.state.conduct_marks["recovery:" + code] = f.state.tick
 	f.state.conduct_marks.erase("recovery:" + f.a)
 	var frozen := SaveLoad.state_hash(f.state)
-	ArmySystem._recover_month(f.repo, f.state)
+	ArmySystem.recover_month(f.repo, f.state)
 	assert_eq(SaveLoad.state_hash(f.state), frozen, "A failed physical admission cannot publish recovery people or a consumed receipt")
 	assert_true(BattleGroups.translate(f.repo, f.state, f.battle, f.enemy, Vector2i(-1000, 0)))
-	ArmySystem._recover_month(f.repo, f.state)
+	ArmySystem.recover_month(f.repo, f.state)
 	assert_gt(ArmySystem.fit_count(f.repo, f.state, f.a), 100)
 	assert_eq(f.battle.groups[f.a].size(), 2)
 	var recovered := SaveLoad.state_hash(f.state)
-	ArmySystem._recover_month(f.repo, f.state)
+	ArmySystem.recover_month(f.repo, f.state)
 	assert_eq(SaveLoad.state_hash(f.state), recovered, "A successful physical recovery is paid and consumed once")
 
 func test_counts_table() -> void:
@@ -327,7 +327,7 @@ func test_translate_and_follow_anchor_apply_exactly_once() -> void:
 		{"count": 50, "role": "reserve", "x_m": 160, "y_m": 200}]}
 	BattleGroups.refresh(f.repo, f.state, f.battle)
 	BattleGroups.translate(f.repo, f.state, f.battle, f.a, Vector2i(30, 40))
-	assert_eq(BattleSystem._at_m(f.repo, f.state, f.a), Vector2i(230, 240))
+	assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(230, 240))
 	assert_eq(_points(f.battle.groups[f.a]), [Vector2i(230, 240), Vector2i(190, 240)])
 	assert_eq(f.battle.groups[f.a][0].path_m, [[240, 240]])
 	var before := JSON.stringify(f.state.to_dict())
@@ -588,7 +588,7 @@ func test_new_contact_on_a_closed_reserve_row_starts_the_battle() -> void:
 	_row_ground(f, Vector2i(10, 19)) # Default second rank at(1000,1920), behind a dry anchor.
 	var id := int(f.state.foe_next_id) + 1
 	var events: Array = []
-	BattleSystem._start(f.repo, f.state, f.a, f.enemy, "", events)
+	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
 	assert_eq(f.state.battles.size(), 1, "the contact on blocked deployment ground is fought")
 	assert_eq(events.map(func(e: Dictionary) -> String: return String(e.kind)), ["start"])
 	assert_eq(int(events[0].battle_id), id)
@@ -616,7 +616,7 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	var order := String(f.state.regiments[f.a].get("order", ""))
 	var next_id := int(f.state.foe_next_id)
 	var events: Array = []
-	BattleSystem._start(f.repo, f.state, f.a, f.enemy, "", events)
+	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
 	assert_eq(f.state.battles, [])
 	assert_eq(int(f.state.foe_next_id), next_id, "a declined contact consumes no battle id")
 	assert_eq(String(f.state.regiments[f.a].get("order", "")), order, "and halts no one")
@@ -627,12 +627,12 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
 	assert_string_contains(String(letter.facts[0].text), "could not draw up their lines")
 	var again: Array = []
-	BattleSystem._start(f.repo, f.state, f.a, f.enemy, "", again)
+	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
 	f.state.day += 1
-	BattleSystem._start(f.repo, f.state, f.a, f.enemy, "", again)
+	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
 	assert_eq(again, [], "the same standoff, later today or the next day, is not told again")
 	f.state.day += 2
-	BattleSystem._start(f.repo, f.state, f.a, f.enemy, "", again)
+	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
 	assert_eq(again.size(), 1, "after a day without contact it is a new standoff")
 	MarchPath.forget()
 
@@ -647,13 +647,13 @@ func test_recovery_moves_a_new_closed_rear_row_onto_open_ground() -> void:
 	for code: String in f.state.military_rosters: f.state.conduct_marks["recovery:" + code] = f.state.tick
 	f.state.conduct_marks.erase("recovery:" + f.a)
 	_row_ground(f, Vector2i(10, 19)) # Growth appends the first new reserve 80 m behind, at (1000,1920).
-	ArmySystem._recover_month(f.repo, f.state)
+	ArmySystem.recover_month(f.repo, f.state)
 	assert_gt(ArmySystem.fit_count(f.repo, f.state, f.a), 100)
 	assert_eq(f.battle.groups[f.a].size(), 2)
 	var rear: Dictionary = f.battle.groups[f.a][1]
 	assert_eq(Vector2i(int(rear.x_m), int(rear.y_m)), Vector2i(920, 1920), "one pitch across, as at a seed")
 	var recovered := SaveLoad.state_hash(f.state)
-	ArmySystem._recover_month(f.repo, f.state)
+	ArmySystem.recover_month(f.repo, f.state)
 	assert_eq(SaveLoad.state_hash(f.state), recovered)
 	MarchPath.forget()
 
@@ -679,13 +679,13 @@ func test_garrison_delivery_retains_admitted_battle_haltpoint_and_frozen_rows() 
 			assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
 			if frozen: f.battle.pending_round = {"roll": 17, "unit_actions": {}}
 			var before: Dictionary = f.battle.duplicate(true)
-			var at := BattleSystem._at_m(f.repo, f.state, f.a)
+			var at := Units.at_m(f.repo, f.state, f.a)
 			# The normal action creates its courier; ordinary delivery must keep the admitted point.
 			f.state.metrics.treasury = 10000
 			assert_true(ActionSystem.new(f.repo).execute(ActionRequest.make("ARMY_GARRISON", {"regiment": f.a}), f.state).ok)
 			assert_eq(f.state.couriers.size(), 1)
-			assert_eq(CourierSystem._deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
-			assert_eq(BattleSystem._at_m(f.repo, f.state, f.a), at)
+			assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
+			assert_eq(Units.at_m(f.repo, f.state, f.a), at)
 			assert_eq(f.battle, before, "Rows, paths, anchor snapshots and a pending plan remain unchanged")
 			assert_eq(entry.order, ArmySystem.ORDER_GARRISON)
 			assert_eq(Vector2i(int(entry.dest_x_m), int(entry.dest_y_m)), at)
@@ -737,7 +737,7 @@ func test_overlap_and_a_later_closed_rank_still_start_on_lawful_ground() -> void
 		var f := _overlap_and_late_ground(blocked)
 		f.state.battles.clear()
 		var events: Array = []
-		BattleSystem._start(f.repo, f.state, f.a, f.enemy, "", events)
+		BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
 		assert_eq(f.state.battles.size(), 1, "overlap repair then the ground shift admit a complete deployment")
 		assert_true(BattleGroups.placement(f.repo, f.state, f.state.battles[0]).ok, "no row on blocked ground or overlapping")
 		MarchPath.forget()
@@ -752,7 +752,7 @@ func test_overlap_cannot_hide_a_later_closed_rank_during_geometry_migration() ->
 		f.battle.group_size_men = 100
 		for code: String in [f.a, f.enemy]:
 			var rows: Array = []
-			var at := BattleSystem._at_m(f.repo, f.state, code)
+			var at := Units.at_m(f.repo, f.state, code)
 			for point: Vector2i in BattleGroups.layout(f.repo, 2, at, int(f.battle.group_facing[code]), 80):
 				rows.append({"slot": rows.size(), "count": 100,
 					"role": "front" if rows.is_empty() else "reserve", "x_m": point.x, "y_m": point.y})

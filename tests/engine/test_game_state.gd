@@ -12,7 +12,7 @@ func before_each() -> void:
 ## goods pools from months of the crown's own production (spec 2026-09-14
 ## §5), and the drift baselines still from balance.csv.
 func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
-	var s := GameState.new_campaign(data, 42)
+	var s := CampaignFactory.new_campaign(data, 42)
 	assert_eq(s.tick, 0)
 	var row: Dictionary = data.world_row("economy", "kingdoms", data.resolve_realm("player_realm"))
 	assert_false(row.is_empty(), "the pack has the player's economy row")
@@ -41,12 +41,12 @@ func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 func test_a_pack_without_an_economy_row_falls_back_to_balance() -> void:
 	var stripped := SuiteData.repo()
 	stripped.world_tables["economy"]["kingdoms"].clear()
-	var s := GameState.new_campaign(stripped, 42)
+	var s := CampaignFactory.new_campaign(stripped, 42)
 	assert_eq(s.metrics["treasury"], stripped.bal("start_treasury"))
 	assert_eq(s.metrics["tax_rate"], stripped.bal("start_tax_rate"))
 
 func test_seasons_and_years() -> void:
-	var s := GameState.new_campaign(data, 1)
+	var s := CampaignFactory.new_campaign(data, 1)
 	assert_eq(s.season(), "spring")
 	s.tick = 7
 	assert_eq(s.season(), "autumn")
@@ -60,7 +60,7 @@ func test_seasons_and_years() -> void:
 	assert_eq(s.year(), 2)
 
 func test_round_trip() -> void:
-	var s := GameState.new_campaign(data, 42)
+	var s := CampaignFactory.new_campaign(data, 42)
 	s.tick = 9
 	s.metrics["treasury"] = 123.5
 	s.cooldowns["LEVY_RAISE"] = 12
@@ -74,12 +74,12 @@ func test_round_trip() -> void:
 ## must not leave the top bar indexing a metric that is not there: from_dict
 ## fills every key of the campaign's template it is missing.
 func test_a_save_from_before_the_pools_loads_with_them_empty() -> void:
-	var s := GameState.new_campaign(data, 42)
+	var s := CampaignFactory.new_campaign(data, 42)
 	var d := s.to_dict()
 	d["metrics"].erase("strategic")
 	d["metrics"].erase("grain")
 	var s2 := GameState.from_dict(d)
 	assert_eq(s2.metrics["strategic"], 0.0)
 	assert_eq(s2.metrics["grain"], 0.0)
-	for key: String in GameState.default_metrics().keys():
+	for key: String in CampaignFactory.default_metrics().keys():
 		assert_true(s2.metrics.has(key), "the loaded metrics hold %s" % key)

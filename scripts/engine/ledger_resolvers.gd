@@ -90,7 +90,7 @@ static func _supply_plan(repo: DataRepository, state: GameState) -> Array:
 	return _memo["supply"]
 
 
-static func _workshop_plan(repo: DataRepository, state: GameState) -> Array:
+static func workshop_plan(repo: DataRepository, state: GameState) -> Array:
 	if not _memo_on:
 		return WorkshopSystem.plan(repo, state)
 	if not _memo.has("workshop"):
@@ -101,7 +101,7 @@ static func _workshop_plan(repo: DataRepository, state: GameState) -> Array:
 ## A house's manors (MapManors.manors_of_house), from ONE index of every
 ## manor by its holder built per memo — the scan per house cost ~136 ms a
 ## galaxy (spec 2026-09-30-ledger-galaxy-design §3). Outside a memo, the scan.
-static func _manors_of_house(repo: DataRepository, state: GameState, family: String) -> Array:
+static func manors_of_house(repo: DataRepository, state: GameState, family: String) -> Array:
 	if not _memo_on:
 		return MapManors.manors_of_house(repo, state, family)
 	if not _memo.has("house_manors"):
@@ -148,7 +148,7 @@ static func burg_province(repo: DataRepository, state: GameState, burg: String) 
 	return cache[burg]
 
 
-static func _industry_plan(repo: DataRepository, state: GameState) -> Array:
+static func industry_plan(repo: DataRepository, state: GameState) -> Array:
 	if not _memo_on:
 		return IndustrySystem.plan(repo, state)
 	if not _memo.has("industry"):
@@ -156,7 +156,7 @@ static func _industry_plan(repo: DataRepository, state: GameState) -> Array:
 	return _memo["industry"]
 
 
-static func _routes(repo: DataRepository, state: GameState) -> Array:
+static func routes(repo: DataRepository, state: GameState) -> Array:
 	if not _memo_on:
 		return MarketSystem.routes(repo, state)
 	if not _memo.has("routes"):
@@ -198,19 +198,19 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"holds":
 			return _holds(repo, state, id)
 		"member":
-			return _member(state, id)
+			return member(state, id)
 		"sits":
 			return _sits(state, id)
 		"based_in":
 			return _based_in(repo, state, id)
 		"carries":
-			return _couriers(repo, state, id, false)
+			return couriers(repo, state, id, false)
 		"spies_on":
-			return _couriers(repo, state, id, true)
+			return couriers(repo, state, id, true)
 		"describes":
 			return _describes(state, id, String(row["link_id"]), to_t)
 		"court_relations":
-			return _relations(state, id, all, String(row["link_id"]))
+			return relations(state, id, all, String(row["link_id"]))
 		"converts_in":
 			return _workshops(repo, state, id, true)
 		"converts_out":
@@ -224,7 +224,7 @@ static func run(row: Dictionary, repo: DataRepository, state: GameState, focus: 
 		"supplies_out":
 			return _supply(repo, state, id)
 		"garrisons":
-			return _garrisons(repo, state, id)
+			return garrisons(repo, state, id)
 		"governs":
 			return _governs(repo, state, id, to_t)
 		"skims":
@@ -287,7 +287,7 @@ static func static_node(repo: DataRepository, id: String) -> Dictionary:
 ## average afresh; a pure function of repo + cell, safe to cache for the
 ## length of one memo. The cached Dictionary is SHARED across every caller
 ## within that memo — callers must not mutate the returned `subj`.
-static func _manor_subj(repo: DataRepository, cell: int) -> Dictionary:
+static func manor_subj(repo: DataRepository, cell: int) -> Dictionary:
 	if not _memo_on:
 		return _manor_subj_raw(repo, cell)
 	var subjs: Dictionary = _memo.get("manor_subj", {})
@@ -336,13 +336,13 @@ static func _works(repo: DataRepository, state: GameState, id: String) -> Array:
 		var out: Array = []
 		for cell: int in MapManors.manors_of_province(repo, _rest(id), state):
 			var line := RealmEconomy.line_of(repo, state, cell)
-			out.append(_link(id, "manor:%d" % cell, int(line["people"]), "people", _manor_subj(repo, cell)))
+			out.append(_link(id, "manor:%d" % cell, int(line["people"]), "people", manor_subj(repo, cell)))
 		return out
 	if id.begins_with("manor:"):
 		var cell := int(_rest(id))
 		var line := RealmEconomy.line_of(repo, state, cell)
 		return [_link("peasants:" + MapManors.province_of(repo, cell, state), id,
-			int(line["people"]), "people", _manor_subj(repo, cell))]
+			int(line["people"]), "people", manor_subj(repo, cell))]
 	return []
 
 
@@ -352,11 +352,11 @@ static func _part_of(repo: DataRepository, state: GameState, id: String) -> Arra
 	if id.begins_with("manor:"):
 		var cell := int(_rest(id))
 		return [_link(id, "province:" + MapManors.province_of(repo, cell, state), -1, "count",
-			_manor_subj(repo, cell))]
+			manor_subj(repo, cell))]
 	if id.begins_with("province:"):
 		var out: Array = []
 		for cell: int in MapManors.manors_of_province(repo, _rest(id), state):
-			out.append(_link("manor:%d" % cell, id, -1, "count", _manor_subj(repo, cell)))
+			out.append(_link("manor:%d" % cell, id, -1, "count", manor_subj(repo, cell)))
 		return out
 	return []
 
@@ -373,7 +373,7 @@ static func _yields(repo: DataRepository, state: GameState, id: String, key: Str
 	if id.begins_with("manor:"):
 		var cell := int(_rest(id))
 		var line := RealmEconomy.line_of(repo, state, cell)
-		return [_link(id, "type:" + to_t, int(line[key]), fact, _manor_subj(repo, cell))]
+		return [_link(id, "type:" + to_t, int(line[key]), fact, manor_subj(repo, cell))]
 	return []
 
 
@@ -389,14 +389,14 @@ static func _stands_on(repo: DataRepository, state: GameState, id: String) -> Ar
 		var cell := int(_rest(id))
 		var out: Array = []
 		for code: String in state.manor_buildings.get(str(cell), []):
-			out.append(_link("building:%d:%s" % [cell, code], id, -1, "count", _manor_subj(repo, cell)))
+			out.append(_link("building:%d:%s" % [cell, code], id, -1, "count", manor_subj(repo, cell)))
 		return out
 	if id.begins_with("building:"):
 		var cell := int(_rest(id).get_slice(":", 0))
 		# a work still in hand stands on nothing yet (M5: the artisans raise it)
 		if not MapManors.has_building(state, cell, _rest(id).get_slice(":", 1)):
 			return []
-		return [_link(id, "manor:%d" % cell, -1, "count", _manor_subj(repo, cell))]
+		return [_link(id, "manor:%d" % cell, -1, "count", manor_subj(repo, cell))]
 	return []
 
 
@@ -405,18 +405,18 @@ static func _holds(repo: DataRepository, state: GameState, id: String) -> Array:
 		return [_type_link("house", "manor", _controlled_manors(repo, state).size(), "count")]
 	if id.begins_with("house:"):
 		var out: Array = []
-		for cell: int in _manors_of_house(repo, state, _rest(id)):
-			out.append(_link(id, "manor:%d" % cell, -1, "count", _manor_subj(repo, cell)))
+		for cell: int in manors_of_house(repo, state, _rest(id)):
+			out.append(_link(id, "manor:%d" % cell, -1, "count", manor_subj(repo, cell)))
 		return out
 	if id.begins_with("manor:"):
 		var cell := int(_rest(id))
 		var owner := String(MapManors.owner_of(repo, state, cell))
-		return [] if owner == "" else [_link("house:" + owner, id, -1, "count", _manor_subj(repo, cell))]
+		return [] if owner == "" else [_link("house:" + owner, id, -1, "count", manor_subj(repo, cell))]
 	return []
 
 
 ## House membership is indexed once per read, retaining sorted character ids.
-static func _member(state: GameState, id: String) -> Array:
+static func member(state: GameState, id: String) -> Array:
 	if id == "":
 		var n := 0
 		for cid: String in state.characters:
@@ -458,31 +458,31 @@ static func _sits(state: GameState, id: String) -> Array:
 
 ## The province a regiment has REACHED (ArmySystem.position_of), not the one
 ## the pack seeded it in.
-static func _province_now(repo: DataRepository, state: GameState, reg: Dictionary) -> String:
+static func province_now(repo: DataRepository, state: GameState, reg: Dictionary) -> String:
 	var at := ArmySystem.position_of(repo, state, reg)
 	return Intel.province_of(repo, state, MissiveLog.subject("point", "", -1, at))
 
 
-## Every regiment's province NOW (_province_now) plus its own row, from ONE
+## Every regiment's province NOW (province_now) plus its own row, from ONE
 ## pass — a galaxy asks `_based_in` once per province AND once per regiment,
 ## and each call scanned every regiment's position afresh (the costliest
 ## reader after `holds`'s house index, spec 2026-09-30-ledger-galaxy-design
 ## §3). Built once regardless of the memo (fix round 1, M2: no duplicated
 ## loop) and cached only while a memo is on, so `_based_in` never has to
 ## call `MapObjects.regiments_of` a second time to get at the regiment rows.
-static func _regiment_provinces(repo: DataRepository, state: GameState) -> Dictionary:
+static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictionary:
 	if _memo_on and _memo.has("regiment_provinces"):
 		return _memo["regiment_provinces"]
 	var idx := {}
 	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		idx[String(reg["regiment_code"])] = {"province": _province_now(repo, state, reg), "reg": reg}
+		idx[String(reg["regiment_code"])] = {"province": province_now(repo, state, reg), "reg": reg}
 	if _memo_on:
 		_memo["regiment_provinces"] = idx
 	return idx
 
 
 static func _based_in(repo: DataRepository, state: GameState, id: String) -> Array:
-	var here_of := _regiment_provinces(repo, state)
+	var here_of := regiment_provinces(repo, state)
 	if id == "":
 		return [_type_link("regiment", "province", here_of.size(), "count")]
 	var out: Array = []
@@ -505,7 +505,7 @@ static func _aim_province(repo: DataRepository, state: GameState, c: Dictionary)
 	return Intel.province_of(repo, state, MissiveLog.subject("point", "", -1, px))
 
 
-static func _couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array:
+static func couriers(repo: DataRepository, state: GameState, id: String, spy: bool) -> Array:
 	var mine: Array = []
 	for c: Dictionary in state.couriers:
 		# a decree riding to a province or a camp carries no orders to a regiment
@@ -552,7 +552,7 @@ static func _describes(state: GameState, id: String, link_id: String, to_t: Stri
 
 
 ## Adjacency retains stored edge order and expires with the snapshot memo.
-static func _relations(state: GameState, id: String, all: bool, rel_type: String) -> Array:
+static func relations(state: GameState, id: String, all: bool, rel_type: String) -> Array:
 	if id == "" and not all:
 		return []  # character to character: an instance tie only
 	var edges: Array = state.relationships
@@ -584,7 +584,7 @@ static func _relations(state: GameState, id: String, all: bool, rel_type: String
 # are the month's own; the crown's own depots, so every account is full.
 
 static func _workshops(repo: DataRepository, state: GameState, id: String, inward: bool) -> Array:
-	var rows := _workshop_plan(repo, state)
+	var rows := workshop_plan(repo, state)
 	var key := "take" if inward else "make"
 	if id == "":
 		var n := 0
@@ -649,11 +649,11 @@ static func _stocks(repo: DataRepository, state: GameState, id: String) -> Array
 		var town := String(TownStores.catchment(repo, state).get(cell, ""))
 		if town != "":
 			out.append(_link(id, "town:" + town, int(RealmEconomy.line_of(repo, state, cell)["strategic"]), "gold",
-				_manor_subj(repo, cell)))
+				manor_subj(repo, cell)))
 	elif id.begins_with("town:"):
 		for cell: int in _cells_of_town(repo, state).get(id.substr(5), []):
 			out.append(_link("manor:%d" % cell, id, int(RealmEconomy.line_of(repo, state, cell)["strategic"]), "gold",
-				_manor_subj(repo, cell)))
+				manor_subj(repo, cell)))
 	return out
 
 
@@ -763,7 +763,7 @@ static func _governor_source(repo: DataRepository, state: GameState, flow: Strin
 	return out
 
 
-static func _instances_of_flow(repo: DataRepository, state: GameState, flow: String) -> Array:
+static func instances_of_flow(repo: DataRepository, state: GameState, flow: String) -> Array:
 	var out: Array = []
 	match flow:
 		"workshop":
@@ -773,7 +773,7 @@ static func _instances_of_flow(repo: DataRepository, state: GameState, flow: Str
 			for row: Dictionary in _supply_plan(repo, state):
 				out.append("supply_line:" + String(row["code"]))
 		"trade_route":
-			for row: Dictionary in _routes(repo, state):
+			for row: Dictionary in routes(repo, state):
 				out.append("trade_route:" + String(row["kingdom"]))
 		"works":
 			# the building works are drawn on the artisans who do them
@@ -804,7 +804,7 @@ static func _governs(repo: DataRepository, state: GameState, id: String, to_t: S
 		return [_type_link("character", to_t, -1, "count")]
 	var who := "character:" + gid
 	var out: Array = []
-	for node: String in _instances_of_flow(repo, state, flow):
+	for node: String in instances_of_flow(repo, state, flow):
 		if id == node or id == who:
 			out.append(_link(who, node, -1, "count"))
 	return out
@@ -836,7 +836,7 @@ static func _skims(repo: DataRepository, state: GameState, id: String, to_t: Str
 
 ## The unit holding a town's seat garrisons that town (ArmyGround.seated_in;
 ## one camped round it, or halted in the open, does not).
-static func _garrisons(repo: DataRepository, state: GameState, id: String) -> Array:
+static func garrisons(repo: DataRepository, state: GameState, id: String) -> Array:
 	var seats := memo_bucket("garrison_towns") if _memo_on else {}
 	if seats.is_empty():
 		var codes: Array = state.regiments.keys()
@@ -917,7 +917,7 @@ static func _consumes(repo: DataRepository, state: GameState, id: String, to_t: 
 	var pool := _pool_of_type(to_t)
 	var by: Dictionary = {}  # building node id -> gold, in the plan's order
 	var total := 0
-	for row: Dictionary in _industry_plan(repo, state):
+	for row: Dictionary in industry_plan(repo, state):
 		if String(row["pool"]) != pool:
 			continue
 		var bid := "building:%d:%s" % [int(row["cell"]), String(row["code"])]
@@ -949,7 +949,7 @@ static func _trades(repo: DataRepository, state: GameState, id: String, to_t: St
 ## steward's word (the toll he collects, whole) and the treasury's own count
 ## (what reaches it, less his skim) — a venal steward splits the thread.
 static func _routes_to_gold(repo: DataRepository, state: GameState, id: String) -> Array:
-	var rows := _routes(repo, state)
+	var rows := routes(repo, state)
 	if id == "":
 		var said := 0
 		var paid := 0
@@ -992,13 +992,13 @@ static func props_of(repo: DataRepository, state: GameState, id: String) -> Arra
 	if not id.begins_with("regiment:"):
 		return []
 	var code := _rest(id)
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return []
 	var subj := MissiveLog.subject("regiment", code, -1, ArmySystem.position_of(repo, state, reg))
 	if Intel.level(repo, state, subj) != "full":
 		return []
-	var st := ArmySystem.state_of(repo, state, code)
+	var st := Units.record_or_start(repo, state, code)
 	if st.is_empty():
 		st = ArmySystem.starting_state(repo, reg)  # a foreign regiment, read as it would start
 	return [{"key": "supplies", "label": "Supplies", "value": ArmySystem.bars_of(repo, state, code).y, "max": 1000},
@@ -1067,7 +1067,7 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 				out.append({"id": "market:" + m, "strain": MarketSystem.market_value(repo, m, "civil")
 					+ MarketSystem.market_value(repo, m, "strategic")})
 		"trade_routes":
-			for r: Dictionary in _routes(repo, state):
+			for r: Dictionary in routes(repo, state):
 				out.append({"id": "trade_route:" + String(r["kingdom"]), "strain": int(r["value"])})
 		"static":
 			for n: Dictionary in repo.ledger_static_nodes:
@@ -1150,7 +1150,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			return "" if town == "" else "Market of " + String((repo.burgs.get(town, {}) as Dictionary).get(
 				"label", town))
 		"trade_route":
-			for r: Dictionary in _routes(repo, state):
+			for r: Dictionary in routes(repo, state):
 				if String(r["kingdom"]) == rest:
 					return "Trade with " + MarketSystem.label_of(repo, rest)
 			return ""
@@ -1162,12 +1162,12 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 		"seat":
 			return String((repo.seats.get(rest, {}) as Dictionary).get("label", ""))
 		"regiment":
-			return String(ArmySystem.regiment(repo, rest, state).get("label", ""))
+			return String(Units.row(repo, rest, state).get("label", ""))
 		"workshop":
 			return "War workshop at " + MapManors.label_of(repo, int(rest)) \
 				if rest.is_valid_int() and int(rest) in WorkshopSystem.cells(repo, state) else ""
 		"supply_line":
-			var reg := ArmySystem.regiment(repo, rest, state)
+			var reg := Units.row(repo, rest, state)
 			# one per ordered line: a land regiment of the crown's with a supply point
 			if reg.is_empty() or not state.supply_lines.has(rest) \
 					or String(reg.get("is_naval", "0")) == "1":

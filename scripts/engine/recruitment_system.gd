@@ -417,7 +417,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Str
 			var point := ArmyGround.free_slot(repo, centre, arm, taken, town)
 			if point == ArmyGround.NONE:
 				return "There is no legal camp space at the assembly town."
-			ArmyGround._put(state.regiments[target], point)
+			ArmyGround.put(state.regiments[target], point)
 			state.regiments[target]["camp_town"] = town
 			LawSystem.on_settle(repo, state, target)
 	project["status"] = "complete"

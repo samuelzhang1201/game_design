@@ -62,11 +62,11 @@ static func _helper(column: Control) -> WarTablePaper:
 		column.add_child(h, false, Node.INTERNAL_MODE_BACK)
 	return h
 
-static func _ink_node(n: Node) -> void:
+static func ink_node(n: Node) -> void:
 	if n is Control:
 		_ink_control(n as Control)
 	for c in n.get_children():
-		_ink_node(c)
+		ink_node(c)
 
 static func _ink_control(c: Control) -> void:
 	if not (c is Label or c is RichTextLabel or c is Tree or c is LinkButton):
@@ -115,7 +115,7 @@ static func paper_theme() -> Theme:
 	t.set_color("font_color", "TooltipLabel", UiPalette.TEXT_SOFT)
 	return t
 
-static func _num(key: String, fallback: float) -> float:
+static func num(key: String, fallback: float) -> float:
 	var repo := UiPalette.data()
 	if repo != null and repo.balance.has(key):
 		return repo.bal(key)

@@ -140,7 +140,7 @@ static func park_army(repo: DataRepository, s: GameState, away_from: Vector2i) -
 			far_d = d
 	var at := town_m(repo, far)
 	for c: String in s.regiments:
-		if String(ArmySystem.regiment(repo, c, s).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, c, s).get("is_naval", "0")) != "1":
 			place(repo, s, c, at, ArmySystem.ORDER_STANDBY)
 
 
@@ -170,7 +170,7 @@ static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i
 	if order != ArmySystem.ORDER_GARRISON:
 		return
 	var town := ArmySystem.town_at(repo, ArmySystem.metres_to_pack(repo, at))
-	var k := String(ArmySystem.regiment(repo, code, s).get("kingdom_code", ""))
+	var k := String(Units.row(repo, code, s).get("kingdom_code", ""))
 	if town != "" and ArmyGround.holds(repo, s, k, town) and ArmyGround.seat_of(repo, s, town) == "":
 		s.town_seat[town] = code
 		e["camp_town"] = town

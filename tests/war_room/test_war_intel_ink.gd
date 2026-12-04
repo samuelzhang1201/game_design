@@ -22,8 +22,8 @@ func _sheet_of_first_regiment() -> Dictionary:
 ## they are not baked into what we know.
 func test_supply_lines_are_not_inked_into_the_intel() -> void:
 	for c in state.regiments.keys():
-		if String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) != "1":
-			state.supply_lines[c] = SupplyLines._new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
+		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+			state.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
 			state.supply_lines[c]["state"] = SupplyLines.FLOWING
 	assert_false(WarIntelInk.strokes(repo, state, _sheet_of_first_regiment(), 1024).has("supply"))
 
@@ -82,7 +82,7 @@ func test_a_spy_ring_names_its_source() -> void:
 func test_a_known_hazard_is_hatched_and_named_and_an_unknown_is_not() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
-	var home := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, String(codes[0])))
+	var home := ArmySystem.position_of(repo, state, Units.row(repo, String(codes[0])))
 	var s: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, home)]
 	var r: Rect2 = s["rect"]
 	var cells: Array = []
@@ -106,7 +106,7 @@ func test_a_known_hazard_is_hatched_and_named_and_an_unknown_is_not() -> void:
 func test_a_hazards_name_sits_inside_one_of_its_cells_and_on_the_sheet() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
-	var home := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, String(codes[0])))
+	var home := ArmySystem.position_of(repo, state, Units.row(repo, String(codes[0])))
 	var s: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, home)]
 	var r: Rect2 = s["rect"]
 	# two land cells at opposite corners of the sheet: their mean lies between them, in neither

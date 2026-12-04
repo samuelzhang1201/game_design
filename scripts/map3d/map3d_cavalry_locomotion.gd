@@ -83,8 +83,8 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dicti
 		var op: Dictionary = {"start_heading": 0.0, "end_heading": fposmod(turn, 360.0), "turn_degrees": turn,
 			"duration": 1.0, "phase": 0.0, "entry_phase": float(profile.march_phase),
 			"exit_phase": float(profile.march_phase)}
-		var contacts: Dictionary = Horse.contacts_for(Limb._fk(bound.rest.bones, march),
-			Limb._fk(bound.rest.bones, bound.stand), bound.patches, turn, profile)
+		var contacts: Dictionary = Horse.contacts_for(Limb.fk(bound.rest.bones, march),
+			Limb.fk(bound.rest.bones, bound.stand), bound.patches, turn, profile)
 		turns[turn_udeg] = {"march": march, "rider": Horse.riders(bound.rest, String(profile.rider_root)),
 			"horse_w": horse_w, "rider_w": maxf(horse_w, float(profile.blend)), "op": op,
 			"kernel": Kernel.prepare(bound.rest, march, march, op, contacts)}

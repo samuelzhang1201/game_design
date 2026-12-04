@@ -34,7 +34,7 @@ func _walled(defenders: int) -> Dictionary:
 	assert_ne(town, "", "a walled raider town")
 	var code := ""
 	for c: String in Play.land_regiments(repo, 300):
-		if int(float(ArmySystem.regiment(repo, c).get("artillery", 0))) == 0:
+		if int(float(Units.row(repo, c).get("artillery", 0))) == 0:
 			code = c
 			break
 	assert_ne(code, "", "a crown unit with no guns")
@@ -200,14 +200,14 @@ func test_an_open_town_is_not_bombarded() -> void:
 func test_fit_guns() -> void:
 	var code := ""
 	for c: String in Play.land_regiments(repo, 1):
-		if int(float(ArmySystem.regiment(repo, c).get("artillery", 0))) > 0:
+		if int(float(Units.row(repo, c).get("artillery", 0))) > 0:
 			code = c
 			break
 	if code == "":
 		pass_test("no artillery unit on this pack")
 		return
 	var s := SuiteData.campaign(repo, 7)
-	var reg := ArmySystem.regiment(repo, code, s)
+	var reg := Units.row(repo, code, s)
 	var guns := int(float(reg["artillery"]))
 	assert_eq(SiegeTactics.fit_guns(repo, s, code), guns, "every gun crewed at full strength")
 	var cap := ArmySystem.personnel_capacity(repo, reg)
@@ -246,7 +246,7 @@ func test_the_works_factor_follows_the_walls() -> void:
 	var rec: Dictionary = s.sieges[f["id"]]
 	assert_true(_works_factor(s, def).is_empty(), "no battle at the town: no factor")
 	s.battles.append({"id": 9999, "att": [f["code"]], "def": [def], "town": f["town"]})
-	assert_ne(ArmySystem.works_of(repo, ArmySystem.regiment(repo, def, s), s), "", "the militia holds the seat")
+	assert_ne(ArmySystem.works_of(repo, Units.row(repo, def, s), s), "", "the militia holds the seat")
 	var whole := _works_factor(s, def)
 	assert_eq(int(whole.get("permille", -1)), 1000, "whole walls: the seat's works as they are")
 	assert_string_contains(String(whole["reason"]), "1000/1000")

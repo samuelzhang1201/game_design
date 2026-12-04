@@ -41,7 +41,7 @@ func test_the_page_carries_the_six_sections_in_order() -> void:
 
 
 func test_composition_counts_each_arm_and_the_figures() -> void:
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var rows := _rows("composition")
 	assert_eq(rows["Under arms"], WarRoom.group(ArmySystem.headcount(repo, reg)))
 	assert_eq(rows["Wounded"], "0", "a new campaign has none")
@@ -53,8 +53,8 @@ func test_composition_counts_each_arm_and_the_figures() -> void:
 
 
 func test_morale_names_its_mark_and_the_months_drift() -> void:
-	var st := ArmySystem.state_of(repo, state, code)
-	var reg := ArmySystem.regiment(repo, code)
+	var st := Units.record_or_start(repo, state, code)
+	var reg := Units.row(repo, code)
 	var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, state))
 	# the seat's unit heads for the garrison's mark (spec 2026-10-07-army-split-and-ground §4.1)
 	var mark := ArmySystem.morale_mark(repo, score, ArmyGround.seated_in(repo, state, code) != "")
@@ -65,7 +65,7 @@ func test_morale_names_its_mark_and_the_months_drift() -> void:
 
 
 func test_ground_gives_the_grid_reference() -> void:
-	var at := WarRoom.believed_position(repo, state, ArmySystem.regiment(repo, code))
+	var at := WarRoom.believed_position(repo, state, Units.row(repo, code))
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, at)]
 	assert_eq(_rows("ground")["Place"], WarSheets.grid_ref(repo, sheet, at))
 
@@ -76,7 +76,7 @@ func test_a_foreign_regiment_gets_only_its_headcount_word() -> void:
 	assert_eq(secs.size(), 1)
 	assert_eq(String(secs[0]["key"]), "composition")
 	assert_eq(String(secs[0]["rows"][0]["text"]),
-		Intel.magnitude(repo, ArmySystem.headcount(repo, ArmySystem.regiment(repo, foreign))))
+		Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign))))
 
 
 func test_drills_are_only_the_clips_the_model_has() -> void:
@@ -100,7 +100,7 @@ func test_a_defend_clip_gets_its_own_tab() -> void:
 func test_figures_follow_the_strength_tiers() -> void:
 	assert_eq(WarFolio.figures(repo, state, code), 9)
 	ArmySystem.ensure(repo, state)
-	var heads := ArmySystem.headcount(repo, ArmySystem.regiment(repo, code))
+	var heads := ArmySystem.headcount(repo, Units.row(repo, code))
 	@warning_ignore("integer_division")
 	assert_false(People.move(repo, state, code, "fit", "wounded", heads / 2, "half_wounded").has("error"))   # 500 fit per mille -> depleted
 	assert_eq(WarFolio.figures(repo, state, code), 6)
@@ -136,7 +136,7 @@ func test_supply_gives_stores_and_line() -> void:
 
 
 func test_march_under_orders_names_destination_and_arrival() -> void:
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var from := ArmySystem.position_of(repo, state, reg)
 	ArmySystem.set_march(repo, state, code, from + Vector2(30, 0))
 	var rows := _rows("march")
@@ -233,8 +233,8 @@ func test_a_piece_of_kit_two_arms_share_is_shown_once() -> void:
 
 
 func test_the_readiness_row_gives_its_four_parts_and_hides_training() -> void:
-	var st := ArmySystem.state_of(repo, state, code)
-	var reg := ArmySystem.regiment(repo, code)
+	var st := Units.record_or_start(repo, state, code)
+	var reg := Units.row(repo, code)
 	var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, state))
 	var rows := _rows("march")
 	@warning_ignore("integer_division")
@@ -258,7 +258,7 @@ func test_the_line_row_names_its_supply_point() -> void:
 	var refill := SupplyLines.refill_words(repo, state, code)
 	assert_eq(none, "no supply point" + ("" if refill == "" else "; " + refill))
 	var town: String = TownStores.realm_towns(repo, state)[0]
-	state.supply_lines[code] = SupplyLines._new_record(town, 1500, 1)
+	state.supply_lines[code] = SupplyLines.new_record(town, 1500, 1)
 	state.supply_lines[code]["state"] = SupplyLines.FLOWING
 	var line := String(_rows("supply")["Line"])
 	assert_true(line.begins_with("flowing from %s, 1.5×" % String(repo.burgs[town]["label"])), line)
@@ -266,7 +266,7 @@ func test_the_line_row_names_its_supply_point() -> void:
 
 
 func test_in_hand_reads_days_of_the_carry() -> void:
-	var st := ArmySystem.state_of(repo, state, code)
+	var st := Units.record_or_start(repo, state, code)
 	var text := String(_rows("supply")["In hand"])
 	assert_true(text.ends_with(" days of %d)" % ArmySystem.carry_of(repo, st)), text)
 
@@ -284,7 +284,7 @@ func test_the_supply_row_names_a_brigand_on_the_road() -> void:
 	towns.sort()
 	for t: String in towns:
 		if String(e[t]) == "" and SupplyLines.road_px(repo, state, code, t).size() >= 2:
-			state.supply_lines[code] = SupplyLines._new_record(t, 1000, 1)
+			state.supply_lines[code] = SupplyLines.new_record(t, 1000, 1)
 			state.supply_lines[code]["state"] = SupplyLines.FLOWING
 			break
 	var route := SupplySystem.route_px(repo, state, code)
@@ -333,7 +333,7 @@ func _brief_rows(c: String) -> Dictionary:
 ## The docked book's page (owner 2026-10-08): the regiment's name and the rows
 ## read at a glance, in order.
 func test_the_brief_names_the_regiment_and_carries_its_glance_rows_in_order() -> void:
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var b := WarFolio.brief(repo, state, code)
 	assert_eq(String(b["title"]), String(reg["label"]))
 	var labels: Array = (b["rows"] as Array).map(func(r: Dictionary) -> String: return String(r["label"]))
@@ -341,7 +341,7 @@ func test_the_brief_names_the_regiment_and_carries_its_glance_rows_in_order() ->
 
 
 func test_the_brief_counts_heads_by_arm_and_the_fit() -> void:
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var heads := ArmySystem.headcount(repo, reg)
 	var rows := _brief_rows(code)
 	assert_eq(rows["Under arms"], WarRoom.group(heads), "no wounded: the bare figure")
@@ -355,7 +355,7 @@ func test_the_brief_counts_heads_by_arm_and_the_fit() -> void:
 
 func test_the_brief_gives_morale_and_the_stores_days() -> void:
 	ArmySystem.ensure(repo, state)
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var use := ArmySystem.supply_use(repo, reg, state)
 	assert_gt(use, 0)
 	# a unit of the split army eats little: stores for about two months keep
@@ -372,7 +372,7 @@ func test_the_brief_gives_morale_and_the_stores_days() -> void:
 
 
 func test_the_briefs_order_names_a_march_with_its_end_and_days() -> void:
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	assert_eq(_brief_rows(code)["Order"], WarFolio.order_word(repo, ArmySystem.order_of(repo, state, code)))
 	ArmySystem.set_march(repo, state, code, ArmySystem.position_of(repo, state, reg) + Vector2(30, 0))
 	var dest := ArmySystem.destination_of(repo, state, code)
@@ -387,4 +387,4 @@ func test_a_foreign_regiments_brief_is_only_its_headcount_word() -> void:
 	var b := WarFolio.brief(repo, state, foreign)
 	assert_eq((b["rows"] as Array).size(), 1)
 	assert_eq(String(b["rows"][0]["text"]),
-		Intel.magnitude(repo, ArmySystem.headcount(repo, ArmySystem.regiment(repo, foreign))))
+		Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign))))

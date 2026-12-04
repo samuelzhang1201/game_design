@@ -147,14 +147,14 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 				for code_value: Variant in codes:
 					var code := String(code_value)
 					if BattleSystem.may_withdraw(state, code):
-						ArmySystem._resume_departure(data, state, code, table[code])
+						ArmySystem.resume_departure(data, state, code, table[code])
 					if String(table[code].get("order", "")) == ArmySystem.ORDER_MARCH:
 						moving.append(code)
 						var budget := ArmySystem.day_walk_budget(data, state, code)
 						var entry: Dictionary = table[code].duplicate(true)
 						var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(here,
-							ArmySystem._path_of(entry))))
+							ArmySystem.path_of(entry))))
 						budgets[code] = budget
 						march_entries[code] = entry
 			tx["march_entries"] = march_entries
@@ -534,7 +534,7 @@ func _route_battle_reports(state: GameState, fights: Array) -> void:
 			if event.kind == "battle_event":
 				report.event_tokens.append(event.token)
 		var at := Vector2i(int(place.get("place_x_m", 0)), int(place.get("place_y_m", 0)))
-		var local := BattleSystem._within(KingSystem.position(state), at, int(data.bal("king_command_radius_m")))
+		var local := Units.within(KingSystem.position(state), at, int(data.bal("king_command_radius_m")))
 		if local:
 			MissiveLog.add(data, state, MissiveLog.battle_payload(MissiveWriter.battle_report(data, state, grouped_events), report))
 			BattleEvents.receive_report(state, report)
@@ -713,7 +713,7 @@ func _settle_month(state: GameState) -> TickReport:
 ## crown's share of the rest, less the ministers' salaries and the court's
 ## ration; the harvest in autumn. Whole gold, from RealmEconomy's sums.
 func _settle_economy(state: GameState, r: TickReport) -> void:
-	# Every key is there: GameState.default_metrics is the one place a
+	# Every key is there: CampaignFactory.default_metrics is the one place a
 	# metric's presence is settled, for a fresh campaign and an old save alike.
 	var m := state.metrics
 	var p := RealmEconomy.purses(data, state)
@@ -763,8 +763,8 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 static func court_people(repo: DataRepository, state: GameState) -> int:
 	var people := 0
 	for code: String in MapManors.controlled_provinces(repo, state):
-		people += RealmEconomy._figure(repo, state, "economy.provinces.%s.rural_population" % code)
-		people += RealmEconomy._figure(repo, state, "economy.provinces.%s.urban_population" % code)
+		people += RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code)
+		people += RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
 	return people
 
 ## The province the court sits in, whose grain law rations its table: the

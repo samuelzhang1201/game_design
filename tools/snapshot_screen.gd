@@ -1260,7 +1260,7 @@ func _lay_supply_flow() -> void:
 		var at := ArmySystem.position_of(repo, Game.state, r)
 		ArmySystem.set_march(repo, Game.state, code, at + _supply_flow)
 		_supply_flow_code = code
-		var rec := SupplyLines._new_record(cap, 1000, 1)
+		var rec := SupplyLines.new_record(cap, 1000, 1)
 		rec["state"] = SupplyLines.FLOWING
 		Game.state.supply_lines[code] = rec
 		print("supply-flow: %s at %s marching to %s, fed from %s" % [code, at, at + _supply_flow, cap])
@@ -1283,7 +1283,7 @@ func _lay_supply_front() -> void:
 		for t: String in towns:
 			var b: Dictionary = repo.burgs[t]
 			if SupplyLines.is_ahead(repo, rear, at, Vector2(float(b["x"]), float(b["y"]))):
-				var rec := SupplyLines._new_record(t, 1000, 1)
+				var rec := SupplyLines.new_record(t, 1000, 1)
 				rec["state"] = SupplyLines.FLOWING
 				Game.state.supply_lines[code] = rec
 				var ev: Array = [] if _supply_front_before else SupplyLines.day_step(repo, Game.state)
@@ -1731,7 +1731,7 @@ func _seed_war_spread() -> void:
 		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(Game.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	var lead := _war_focus if _war_focus != "" else String(codes[0])
-	var at := ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, lead, Game.state))
+	var at := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, lead, Game.state))
 	var k := WarSheets.px_per_unit(Game.data)
 	var placed := 0
 	for c: String in codes:
@@ -1750,7 +1750,7 @@ func _seed_war_spread() -> void:
 	SignalHub.state_changed.emit()
 	if _war_sheet < 0 and not _war_spread_codes.is_empty():
 		_war_sheet = WarSheets.sheet_of(Game.data, ArmySystem.position_of(Game.data, Game.state,
-			ArmySystem.regiment(Game.data, String(_war_spread_codes[0]), Game.state)))
+			Units.row(Game.data, String(_war_spread_codes[0]), Game.state)))
 	print("war spread: ", _war_spread_codes)
 
 
@@ -1770,7 +1770,7 @@ func _seed_hold_line() -> void:
 		e["stance"] = _hold_stance
 		e["facing_deg"] = 90
 		e["hold_days"] = int(Game.data.bal("camp_after_days"))
-		mid += ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, c, Game.state))
+		mid += ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, c, Game.state))
 	if not _war_spread_codes.is_empty():
 		mid /= float(_war_spread_codes.size())
 		if _at3d.x < 0.0:
@@ -2077,7 +2077,7 @@ func _stage_battle_encounter() -> void:
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:
-		_at3d = ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, own, Game.state))
+		_at3d = ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, own, Game.state))
 		_battle_frame = true
 
 

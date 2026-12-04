@@ -42,7 +42,7 @@ func test_every_arm_steps_a_standing_turn() -> void:
 		var piece := _piece(arm)
 		var anim: AnimationPlayer = piece["anims"][0]
 		var standing := _locals(anim)
-		var s := minf(Map3DUnitTurn._clip_s(piece, "PIVOT_LEFT"), _repo.bal("map3d_unit_pivot_max_s"))
+		var s := minf(Map3DUnitTurn.clip_s(piece, "PIVOT_LEFT"), _repo.bal("map3d_unit_pivot_max_s"))
 		assert_gt(s, 0.0, "%s has a PIVOT clip" % arm)
 		# a quarter turn left (+90 deg yaw): half way through, half way round, and the figure is posed
 		var yaw := Map3DUnitTurn.pivot(_repo, piece, 0.0, PI / 2, s * 0.5, 0.0)

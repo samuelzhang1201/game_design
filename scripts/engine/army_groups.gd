@@ -9,7 +9,7 @@ extends RefCounted
 
 ## Whether `code` may stand in a group: a live land regiment of the player's realm.
 static func eligible(repo: DataRepository, state: GameState, code: String) -> bool:
-	var r := ArmySystem.regiment(repo, code, state)
+	var r := Units.row(repo, code, state)
 	return not r.is_empty() and state.regiments.has(code) \
 		and String(r.get("is_naval", "0")) != "1" \
 		and String(r.get("kingdom_code", "")) == repo.resolve_realm("player_realm") \
@@ -93,7 +93,7 @@ static func summary(repo: DataRepository, state: GameState, id: String) -> Dicti
 	var men := 0
 	var slowest := -1.0
 	for c: String in g["members"]:
-		labels.append(String(ArmySystem.regiment(repo, c, state).get("label", c)))
+		labels.append(String(Units.row(repo, c, state).get("label", c)))
 		men += ArmySystem.living_count(repo, state, c)
 		var km := ArmySystem.speed_km_per_day(repo, state, c)
 		slowest = km if slowest < 0.0 else minf(slowest, km)

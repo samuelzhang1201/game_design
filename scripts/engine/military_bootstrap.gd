@@ -13,7 +13,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 	if int(state.military_migration.get("version", 0)) == VERSION:
 		if state.military_rosters.is_empty() or state.military_cohorts.is_empty():
 			return {"error": "Military initialization marker has no personnel ledger."}
-		var integrity := _integrity_error(repo, state)
+		var integrity := integrity_error(repo, state)
 		if integrity != "":
 			return {"error": integrity}
 		return {"status": "unchanged"}
@@ -71,7 +71,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		state.set(field, candidate.get(field))
 	return {"status": "initialized", "units": state.military_rosters.size()}
 
-static func _integrity_error(repo: DataRepository, state: GameState) -> String:
+static func integrity_error(repo: DataRepository, state: GameState) -> String:
 	var pending := RecruitmentSystem.pending_new_units(repo, state)
 	if pending.has("error"): return String(pending.error)
 	for code: String in state.army_roster:
@@ -361,7 +361,7 @@ static func _migration_cohort(state: GameState, code: String, origin: Dictionary
 	state.military_rosters[code]["cohort_ids"].append(id)
 
 static func _migration_integrity_error(repo: DataRepository, state: GameState) -> String:
-	var integrity := _integrity_error(repo, state)
+	var integrity := integrity_error(repo, state)
 	if integrity != "":
 		return integrity
 	if state.military_cohorts.is_empty():
@@ -501,7 +501,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 		candidate.military_migration["organization_pending"] = false
 	_mark_living_pending(repo, candidate)
 	for field: String in ["army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"]:
-		candidate.set(field, GameState._whole(candidate.get(field)))
+		candidate.set(field, GameState.whole(candidate.get(field)))
 	for field: String in ["characters", "army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration", "battles"]:
 		state.set(field, candidate.get(field))
 	return {"status": "main_v7_imported", "organization_pending": candidate.military_migration["organization_pending"]}
@@ -528,7 +528,7 @@ static func _main_receipt(id: String, receipt: Variant) -> Dictionary:
 	var request := {"kind": kind, "reason": reason}
 	var result := {"status": "applied", "event_id": id}
 	if kind == "transition":
-		var normalized := Roster._normalize_rows(receipt.get("payload", []), ["cohort_id", "from", "to"])
+		var normalized := Roster.normalize_rows(receipt.get("payload", []), ["cohort_id", "from", "to"])
 		if normalized.has("error") or normalized.get("rows", []).is_empty():
 			return {"error": "Malformed historical personnel transition receipt: " + id}
 		request["changes"] = normalized["rows"]
@@ -543,7 +543,7 @@ static func _main_receipt(id: String, receipt: Variant) -> Dictionary:
 			if row.get("stage", "") == "mustering":
 				row["stage"] = "assembling"
 			recruits.append(row)
-		var normalized := Roster._normalize_rows(recruits, ["id", "unit_code", "source_province", "source_population_field", "identity", "family_name", "stage", "person_id"])
+		var normalized := Roster.normalize_rows(recruits, ["id", "unit_code", "source_province", "source_population_field", "identity", "family_name", "stage", "person_id"])
 		if normalized.has("error") or normalized.get("rows", []).is_empty():
 			return {"error": "Malformed historical personnel mobilization receipt: " + id}
 		request["recruits"] = normalized["rows"]

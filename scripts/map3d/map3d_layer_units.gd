@@ -158,7 +158,7 @@ func _roster() -> void:
 	# piece (a host's: its first column's) at full strength, see-through, standing still
 	for g: Dictionary in ctx.ghosts():
 		var key := Sighting.GHOST_CODE + String(g["key"])
-		if not _pieces.has(key) and not _build(key, ArmySystem.regiment(ctx.repo, Sighting.model_unit(
+		if not _pieces.has(key) and not _build(key, Units.row(ctx.repo, Sighting.model_unit(
 				ctx.state(), g), ctx.state()), Map3DFormation.tier_of(ctx.repo, 1000)).is_empty():
 			Map3DCourierRide.apply(_pieces[key], ghost_alpha)
 			play(key, STANDBY)
@@ -179,7 +179,7 @@ func _target_xz(reg: Dictionary) -> Vector2:
 ## SEATED on its footprint (Map3DUnits.seat; owner 2026-09-24: 斜面上兵人的一部分会被地图盖住).
 func _place(code: String, piece: Dictionary) -> void:
 	if piece.get("layout", "") == "physical_groups":
-		piece.merge({"gap": formation_gap, "centre": _target_xz(ArmySystem.regiment(ctx.repo, code, ctx.state()))}, true)  # the block's spacing (stand_xz)
+		piece.merge({"gap": formation_gap, "centre": _target_xz(Units.row(ctx.repo, code, ctx.state()))}, true)  # the block's spacing (stand_xz)
 		var piece_box := BattleGroupsView.place(ctx, piece, _shown_xz[code], figure_footprint_gap, _selected.has(code))
 		_rects.erase(code)
 		if piece_box.has_area(): _rects[code] = piece_box
@@ -318,7 +318,7 @@ func play(code: String, action: String) -> void:
 
 ## The piece for a regiment, built on first sight; {} for an arm with no model (a fleet).
 func _piece_of(code: String) -> Dictionary:
-	var reg := ArmySystem.regiment(ctx.repo, code, ctx.state())
+	var reg := Units.row(ctx.repo, code, ctx.state())
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return {}
 	var sampled: Dictionary = BattleGroupsView.sample(ctx, code)
@@ -381,7 +381,7 @@ func _day_of(code: String) -> Dictionary:
 	var st := ctx.state()
 	var key := [st.regiments.get(code, {}), st.absolute_day(), st.next_courier_id, st.couriers.size()] if st != null else []
 	if not _days.has(code) or _days[code]["key"] != key:
-		var here := _target_xz(ArmySystem.regiment(ctx.repo, code, ctx.state()))
+		var here := _target_xz(Units.row(ctx.repo, code, ctx.state()))
 		_days[code] = Map3DUnits.day_march(ctx.repo, st, code, ctx.meta, here, _shown_xz.get(code, here), ctx.day_share())
 		_days[code]["key"] = key.duplicate(true)
 	return _days[code]

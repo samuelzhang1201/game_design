@@ -18,7 +18,7 @@ static func _of(repo: DataRepository) -> Dictionary:
 	if not _cache.has(key):
 		if _cache.size() >= 4:
 			_cache.erase(_cache.keys()[0])
-		_cache[key] = _make(repo)
+		_cache[key] = make(repo)
 	return _cache[key]
 
 
@@ -76,10 +76,10 @@ static func element_shares(elements: int, crew: int, cap_men: int) -> Array:
 
 ## Unpartitioned sources are consumed once by the personnel bootstrap.
 static func opening_sources(repo: DataRepository) -> Dictionary:
-	return _make(repo, true)
+	return make(repo, true)
 
 
-static func _make(repo: DataRepository, unpartitioned := false) -> Dictionary:
+static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 	var cap := int(repo.bal("army_living_cap_men"))
 	var rows: Array = repo.world_table("military", "regiments").values()
 	var error := _configuration_error(repo, rows, cap, unpartitioned)
@@ -171,7 +171,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 		var amounts := halves(int(source.get(arm, 0)), element_cap)
 		if amounts.is_empty(): return {"error": "Equipment crew exceeds the preview personnel cap: " + arm}
 		var paths: Array[String] = []
-		MilitaryReorganization._paths(int(source.get(arm, 0)), element_cap, "", paths)
+		MilitaryReorganization.collect_paths(int(source.get(arm, 0)), element_cap, "", paths)
 		var parts: Array = source.source_parts.duplicate(true)
 		var part_index := 0
 		for i: int in amounts.size():
@@ -244,11 +244,11 @@ static func _place(repo: DataRepository, unit: Dictionary, centre: Vector2i, arm
 		if strict: return false
 		slot = centre
 	ArmyGround.take(taken, slot, ArmyGround.arm_radius(repo, arm))
-	_put(repo, unit, slot)
+	put(repo, unit, slot)
 	return true
 
 
-static func _put(repo: DataRepository, unit: Dictionary, p_m: Vector2i) -> void:
+static func put(repo: DataRepository, unit: Dictionary, p_m: Vector2i) -> void:
 	var px := ArmySystem.metres_to_pack(repo, p_m)
 	unit["x"] = "%.3f" % px.x
 	unit["y"] = "%.3f" % px.y
@@ -387,7 +387,7 @@ static func _seat(repo: DataRepository, roster: Dictionary) -> Dictionary:
 					pick = c
 		if pick != "":
 			seats[town] = pick
-			_put(repo, roster[pick], ArmyGround.town_point_m(repo, town))
+			put(repo, roster[pick], ArmyGround.town_point_m(repo, town))
 	return seats
 
 

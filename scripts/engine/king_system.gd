@@ -28,7 +28,7 @@ static func position(state: GameState) -> Vector2i:
 
 
 static func can_command(repo: DataRepository, state: GameState, code: String) -> bool:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
 		return false
 	var target := ArmySystem.pack_to_metres(repo,
@@ -61,7 +61,7 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 
 ## Travel to a field regiment, then follow its actual position each day.
 static func follow(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
 		return {"status": "error", "error": "The king can only follow a friendly regiment."}
 	var entry: Dictionary = state.regiments.get(code, {})
@@ -119,7 +119,7 @@ static func step_substep(repo: DataRepository, state: GameState, tx: Dictionary)
 static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 	var king := state.king_state
 	var follow_code := String(king.get("follow_code", ""))
-	var follow_reg := ArmySystem.regiment(repo, follow_code, state) if follow_code != "" else {}
+	var follow_reg := Units.row(repo, follow_code, state) if follow_code != "" else {}
 	if follow_code != "" and not follow_reg.is_empty() and state.army_roster.has(follow_code):
 		var target := ArmySystem.pack_to_metres(repo,
 			ArmySystem.position_of(repo, state, follow_reg))
@@ -172,7 +172,7 @@ static func present(repo: DataRepository, state: GameState, battle_id: int) -> b
 
 ## A battle's passive royal morale support; derived on read, never stored.
 static func morale_support(repo: DataRepository, state: GameState, code: String) -> int:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code):
 		return 0
 	var battle := BattleSystem.battle_of(state, code)

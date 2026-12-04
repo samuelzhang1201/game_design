@@ -247,7 +247,7 @@ func _spread(state: GameState, entries: Array) -> Dictionary:
 		var code := String(p["code"])
 		var half := _half(code, bool(p["naval"]))
 		var at := _seated(p["at"], half)
-		var reg := ArmySystem.regiment(_repo, code, state)
+		var reg := Units.row(_repo, code, state)
 		rows.append({"code": code, "half": half, "at": at,
 			"royal": String(reg.get("is_royal", "0")) == "1",
 			"men": MapObjects.regiment_personnel(_repo, reg)})
@@ -293,7 +293,7 @@ func _half(code: String, naval: bool) -> Vector2:
 ## The wooden piece a regiment stands as (GameArt.WAR_PIECES by its art key),
 ## or "" — a fleet, or an arm with no piece yet — for the base and figures.
 func _wood_scene(code: String) -> String:
-	var path := GameArt.path(GameArt.WAR_PIECES, MapObjects.army_piece(_repo, ArmySystem.regiment(_repo, code)))
+	var path := GameArt.path(GameArt.WAR_PIECES, MapObjects.army_piece(_repo, Units.row(_repo, code)))
 	return path if path != "" and ResourceLoader.exists(path) else ""
 
 
@@ -341,7 +341,7 @@ func _face(node: Node3D, code: String, heading: Vector2) -> void:
 		figures = node.get_node_or_null("Figures") as Node3D
 	if figures == null:
 		return
-	var art: Dictionary = _repo.army_art.get(MapObjects.army_piece(_repo, ArmySystem.regiment(_repo, code)), {})
+	var art: Dictionary = _repo.army_art.get(MapObjects.army_piece(_repo, Units.row(_repo, code)), {})
 	var at := Vector2(node.position.x, node.position.z)
 	figures.rotation.y = Map3DUnits.yaw_for(heading, at + Vector2(0.0, 1.0), at, float(art.get("stand_deg", "0")))
 
@@ -352,7 +352,7 @@ func _build(state: GameState, code: String, naval: bool) -> Node3D:
 	root.set_meta("code", code)
 	root.set_meta("naval", naval)
 	root.set_meta("half", _half(code, naval))
-	var reg := ArmySystem.regiment(_repo, code, state)
+	var reg := Units.row(_repo, code, state)
 	var side := _repo.bal("war_piece_base_mm") / 1000.0
 	var base_h := _repo.bal("war_piece_base_h_mm") / 1000.0
 	var wood := _wood_scene(code)

@@ -26,7 +26,7 @@ static func pose(player: AnimationPlayer, skeleton: Skeleton3D, request: Diction
 ## Solves one phase of a `turn_udeg` pivot on `clip` (the clip whose sign matches the turn).
 static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, turn_udeg: int,
 		phase: float) -> Dictionary:
-	return solve_plan(_load(), player, skeleton, clip, turn_udeg, phase)
+	return solve_plan(load_table(), player, skeleton, clip, turn_udeg, phase)
 
 
 ## `solve` on a given plan (`load_plan`).
@@ -124,7 +124,7 @@ static func _interval(a: float, z: float, kind: String, p0: Vector3, p1: Vector3
 		"toe_from": t0, "toe_to": t1}
 
 
-static func _load() -> Dictionary:
+static func load_table() -> Dictionary:
 	return load_plan(PLAN_PATH)
 
 

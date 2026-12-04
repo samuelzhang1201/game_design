@@ -773,7 +773,7 @@ static func work_speed_permille(repo: DataRepository, state: GameState, province
 	# own artisans:<p> node, which names nothing there either.
 	if not controlled_provinces(repo, state).has(province):
 		return 1000
-	var urban := RealmEconomy._figure(repo, state, "economy.provinces.%s.urban_population" % province)
+	var urban := RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % province)
 	@warning_ignore("integer_division")
 	var bonus := mini(int(repo.bal("artisan_speed_cap_permille")),
 		urban / maxi(int(repo.bal("artisan_per_step")), 1) * int(repo.bal("artisan_step_permille")))

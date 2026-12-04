@@ -19,7 +19,7 @@ func before_each() -> void:
 
 
 func _somewhere() -> Vector2:
-	return ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state)) + Vector2(20, 0)
+	return ArmySystem.position_of(repo, state, Units.row(repo, code, state)) + Vector2(20, 0)
 
 
 func test_a_draft_is_planted_in_whole_metres_and_replaces_the_last() -> void:
@@ -120,10 +120,10 @@ func test_the_place_check_ignores_the_purse() -> void:
 
 func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
 	MapOwnership.outline_of(repo, state, repo.resolve_realm("player_realm"))
-	var v := MapOwnership._cache_owner_version
+	var v := MapOwnership.cache_owner_version
 	assert_ne(v, -1, "the live cache is warm")
 	var copy := GameState.from_dict(state.to_dict(), false)
-	assert_eq(MapOwnership._cache_owner_version, v)
+	assert_eq(MapOwnership.cache_owner_version, v)
 	assert_eq(copy.tick, state.tick)
 
 
@@ -131,7 +131,7 @@ func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
 
 func test_a_march_draft_carries_its_supply_town_and_runs_it_first() -> void:
 	var town: String = TownStores.realm_towns(repo, state)[0]
-	var own := ArmySystem.carry_of(repo, ArmySystem.state_of(repo, state, code))
+	var own := ArmySystem.carry_of(repo, Units.record_or_start(repo, state, code))
 	var carry := 10 if own != 10 else 15
 	WarDrafts.plant(repo, state, code, "march", _somewhere(), [], carry, town, 1200)
 	var d := WarDrafts.of(state, code)

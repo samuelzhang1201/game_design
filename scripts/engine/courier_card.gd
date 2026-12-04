@@ -29,7 +29,7 @@ static func title(repo: DataRepository, state: GameState, id: int) -> String:
 	var to_town := String(CourierSystem.first_order(c).get("to_town", ""))
 	if to_town != "":
 		return "Courier to " + String((repo.burgs.get(to_town, {}) as Dictionary).get("label", to_town))
-	return "Courier to " + String(ArmySystem.regiment(repo, String(c["target"]), state).get("label", c["target"]))
+	return "Courier to " + String(Units.row(repo, String(c["target"]), state).get("label", c["target"]))
 
 
 ## What a courier carries, an order after another in the sequence they run
@@ -47,7 +47,7 @@ static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary
 		elif order == "SUPPLY_CARRY_SET":
 			said = "Orders to carry %d days" % int(o.get("days", 0))
 		elif order.begins_with("SUPPLY_"):
-			said = "Supply orders for " + String(ArmySystem.regiment(repo, String(c["target"]), state).get("label", c["target"]))
+			said = "Supply orders for " + String(Units.row(repo, String(c["target"]), state).get("label", c["target"]))
 		elif order == LawSystem.ACTION:
 			said = decree_words(repo, o)
 		out.append(said)

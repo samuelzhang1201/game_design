@@ -122,7 +122,7 @@ static func at_post(repo: DataRepository, state: GameState, code: String, town: 
 
 
 ## The defence the enemy reads in the militia `town` would raise (spec §5,
-## EnemyAi._gather): ArmySystem.power_of_arms "defend" of size's men (whole
+## EnemyAi.gather): ArmySystem.power_of_arms "defend" of size's men (whole
 ## crews as elements), at the start training and morale, on the town's ground
 ## behind its works at full strength (spec §14). 0 for no militia.
 static func defend_power(repo: DataRepository, state: GameState, town: String) -> int:
@@ -212,7 +212,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 			"equipment_count": elements, "crew_per_element": crew})
 	state.army_roster[code] = row
 	var entry := ArmySystem.starting_state(repo, row, state)
-	ArmyGround._put(entry, _stand(repo, state, code, town, String(row["organization_arm"])))
+	ArmyGround.put(entry, _stand(repo, state, code, town, String(row["organization_arm"])))
 	entry["camp_town"] = town
 	entry["militia_town"] = town
 	var crown := defender == repo.resolve_realm("player_realm")
@@ -243,7 +243,7 @@ static func _stand(repo: DataRepository, state: GameState, code: String, town: S
 
 
 ## A militia beaten in battle breaks up into its town instead of withdrawing
-## (it never marches; BattleSystem._start_retreat asks this first): its fit
+## (it never marches; BattleSystem.start_retreat asks this first): its fit
 ## and wounded are released at once (event "<code>:broke", reason "militia of
 ## <town> broke"), so the battle reads it broken and it leaves; its husk
 ## stands down with its siege (stand_down). Returns the men released.

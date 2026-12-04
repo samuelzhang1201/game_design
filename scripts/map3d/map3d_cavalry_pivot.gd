@@ -38,7 +38,7 @@ const _SEGMENT_KEYS: Array[String] = ["start", "end", "mode", "from", "to", "fro
 
 
 static func sample(rest: Variant, authored_pose: Variant, operation: Variant, contacts: Variant) -> Dictionary:
-	if not _Math._finite(rest) or not _Math._finite(authored_pose) or not _Math._finite(operation) or not _Math._finite(contacts):
+	if not _Math.all_finite(rest) or not _Math.all_finite(authored_pose) or not _Math.all_finite(operation) or not _Math.all_finite(contacts):
 		return _reject("nonfinite_or_raw_type")
 	if not _keys(rest, ["version", "turn_axis", "bones", "chains"]) or not _keys(authored_pose, ["locals", "entry", "exit"]) or not _keys(operation, _OP_KEYS) or not _keys(contacts, _HOOVES):
 		return _reject("schema")
@@ -67,7 +67,7 @@ static func sample(rest: Variant, authored_pose: Variant, operation: Variant, co
 ## returns {ok, diagnostics, ...} to hand to `sample_prepared`. The caller must not mutate any input
 ## afterwards (the prepared value keeps them by reference).
 static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Variant, contacts: Variant) -> Dictionary:
-	if not _Math._finite(rest) or not _Math._finite(entry) or not _Math._finite(exit) or not _Math._finite(operation) or not _Math._finite(contacts):
+	if not _Math.all_finite(rest) or not _Math.all_finite(entry) or not _Math.all_finite(exit) or not _Math.all_finite(operation) or not _Math.all_finite(contacts):
 		return _reject("nonfinite_or_raw_type")
 	if not _keys(rest, ["version", "turn_axis", "bones", "chains"]) or not _keys(operation, _OP_KEYS) or not _keys(contacts, _HOOVES):
 		return _reject("schema")
@@ -93,7 +93,7 @@ static func prepare(rest: Variant, entry: Variant, exit: Variant, operation: Var
 static func sample_prepared(prepared: Dictionary, locals: Variant, operation: Variant) -> Dictionary:
 	if not prepared.ok:
 		return _reject("unprepared")
-	if not _Math._finite(locals) or not _Math._finite(operation):
+	if not _Math.all_finite(locals) or not _Math.all_finite(operation):
 		return _reject("nonfinite_or_raw_type")
 	if not _keys(operation, _OP_KEYS):
 		return _reject("schema")
@@ -115,43 +115,43 @@ static func sample_prepared(prepared: Dictionary, locals: Variant, operation: Va
 ## Every hoof's contact valid and meeting the native entry and the turned native exit.
 static func _validate_contacts(rest: Dictionary, entry_pose: Dictionary, exit_pose: Dictionary, turn_degrees: float,
 		contacts: Dictionary) -> String:
-	var entry: Dictionary = _Math._fk(rest.bones, entry_pose)
-	var exit: Dictionary = _Math._fk(rest.bones, exit_pose)
+	var entry: Dictionary = _Math.fk(rest.bones, entry_pose)
+	var exit: Dictionary = _Math.fk(rest.bones, exit_pose)
 	var turn_end: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(turn_degrees)), Vector3.ZERO)
 	for hoof: String in _HOOVES:
 		var reason: String = _validate_contact(contacts[hoof])
 		if reason != "":
 			return hoof + ":" + reason
 		var segments: Array = contacts[hoof].segments
-		if not _Math._close(segments[0].from, entry[hoof] * contacts[hoof].offset) or not _Math._close(segments[-1].to, turn_end * exit[hoof] * contacts[hoof].offset):
+		if not _Math.is_close(segments[0].from, entry[hoof] * contacts[hoof].offset) or not _Math.is_close(segments[-1].to, turn_end * exit[hoof] * contacts[hoof].offset):
 			return hoof + ":incompatible_native_endpoint"
 	return ""
 
 
 static func _solve_all(rest: Dictionary, authored: Dictionary, operation: Dictionary, contacts: Dictionary) -> Dictionary:
 	var locals: Dictionary = authored.duplicate(true)
-	var globals: Dictionary = _Math._fk(rest.bones, locals)
+	var globals: Dictionary = _Math.fk(rest.bones, locals)
 	var turn: Transform3D = Transform3D(Basis(rest.turn_axis, deg_to_rad(operation.turn_degrees * operation.phase)), Vector3.ZERO)
 	var iterations: int = 0
 	for hoof: String in _HOOVES:
 		var contact: Dictionary = contacts[hoof]
-		var curve: Dictionary = _Math._contact_at(contact, operation.phase, rest.turn_axis)
+		var curve: Dictionary = _Math.contact_at(contact, operation.phase, rest.turn_axis)
 		if not curve.ok:
 			return _reject(hoof + ":" + curve.reason)
 		var chain: Dictionary = rest.chains[hoof]
-		var first: Dictionary = _Math._bone(rest.bones, chain.bones[0])
+		var first: Dictionary = _Math.bone_named(rest.bones, chain.bones[0])
 		var attachment: Vector3 = globals[first.name] * first.head
 		var parent: String = first.parent
-		var solved: Dictionary = _Math._solve(rest, chain, locals, curve.value, globals[parent], turn, contact.offset)
+		var solved: Dictionary = _Math.solve_chain(rest, chain, locals, curve.value, globals[parent], turn, contact.offset)
 		if not solved.ok:
 			return _reject(hoof + ":" + solved.reason, {"iterations": iterations + solved.iterations})
 		iterations += solved.iterations
 		for name: String in chain.bones:
 			locals[name] = solved.locals[name]
-		globals = _Math._fk(rest.bones, locals)
+		globals = _Math.fk(rest.bones, locals)
 		if (globals[first.name] * first.head).distance_to(attachment) > _Math.EPS:
 			return _reject(hoof + ":attachment_residual", {"iterations": iterations})
-		if not _Math._close(turn * globals[hoof] * contact.offset, curve.value):
+		if not _Math.is_close(turn * globals[hoof] * contact.offset, curve.value):
 			return _reject(hoof + ":contact_residual", {"iterations": iterations})
 	var reason: String = _validate_pose(rest, locals)
 	if reason != "":
@@ -190,7 +190,7 @@ static func _validate_rest(rest: Dictionary) -> String:
 	for bone: Variant in rest.bones:
 		if not _keys(bone, ["name", "parent", "bind", "bind_global", "head", "tail"]):
 			return "bone_schema"
-		if not bone.name is String or bone.name == "" or seen.has(bone.name) or not bone.parent is String or not _Math._affine(bone.bind) or not _Math._affine(bone.bind_global) or not bone.head is Vector3 or not bone.tail is Vector3 or bone.head == bone.tail:
+		if not bone.name is String or bone.name == "" or seen.has(bone.name) or not bone.parent is String or not _Math.is_affine(bone.bind) or not _Math.is_affine(bone.bind_global) or not bone.head is Vector3 or not bone.tail is Vector3 or bone.head == bone.tail:
 			return "bone_data"
 		if bone.parent == "":
 			roots += 1
@@ -202,12 +202,12 @@ static func _validate_rest(rest: Dictionary) -> String:
 	var bind_locals: Dictionary = {}
 	for bone: Dictionary in rest.bones:
 		bind_locals[bone.name] = bone.bind
-	var bind_globals: Dictionary = _Math._fk(rest.bones, bind_locals)
+	var bind_globals: Dictionary = _Math.fk(rest.bones, bind_locals)
 	for bone: Dictionary in rest.bones:
 		var global: Transform3D = bind_globals[bone.name]
-		if not _Math._finite(global) or not _Math._affine(global):
+		if not _Math.all_finite(global) or not _Math.is_affine(global):
 			return "bind_global_affine"
-		if not _Math._close(global, bone.bind_global):
+		if not _Math.is_close(global, bone.bind_global):
 			return "bind_global_mismatch"
 	for hoof: String in _HOOVES:
 		var chain: Variant = rest.chains[hoof]
@@ -265,17 +265,17 @@ static func _validate_pose(rest: Dictionary, pose: Variant) -> String:
 	if not pose is Dictionary or pose.size() != rest.bones.size():
 		return "pose_schema"
 	for bone: Dictionary in rest.bones:
-		if not pose.has(bone.name) or not _Math._affine(pose[bone.name]):
+		if not pose.has(bone.name) or not _Math.is_affine(pose[bone.name]):
 			return "pose_affine"
-	var globals: Dictionary = _Math._fk(rest.bones, pose)
+	var globals: Dictionary = _Math.fk(rest.bones, pose)
 	for global: Transform3D in globals.values():
-		if not _Math._finite(global) or not _Math._affine(global):
+		if not _Math.all_finite(global) or not _Math.is_affine(global):
 			return "pose_global_affine"
 	for hoof: String in _HOOVES:
 		var chain: Dictionary = rest.chains[hoof]
 		for i: int in range(1, chain.bones.size()):
-			var bone: Dictionary = _Math._bone(rest.bones, chain.bones[i])
-			var parent: Dictionary = _Math._bone(rest.bones, chain.bones[i - 1])
+			var bone: Dictionary = _Math.bone_named(rest.bones, chain.bones[i])
+			var parent: Dictionary = _Math.bone_named(rest.bones, chain.bones[i - 1])
 			var head: Vector3 = globals[bone.name] * bone.head
 			var tail: Vector3 = globals[parent.name] * parent.tail
 			if not head.is_finite() or not tail.is_finite() or (pose[bone.name] * bone.head).distance_to(parent.tail) > _Math.EPS or head.distance_to(tail) > _Math.EPS:
@@ -284,22 +284,22 @@ static func _validate_pose(rest: Dictionary, pose: Variant) -> String:
 
 
 static func _validate_contact(contact: Variant) -> String:
-	if not _keys(contact, ["offset", "segments"]) or not _Math._affine(contact.offset) or not contact.segments is Array or contact.segments.is_empty():
+	if not _keys(contact, ["offset", "segments"]) or not _Math.is_affine(contact.offset) or not contact.segments is Array or contact.segments.is_empty():
 		return "contact_schema"
 	var previous: Dictionary = {}
 	for segment: Variant in contact.segments:
 		if not _keys(segment, _SEGMENT_KEYS):
 			return "segment_schema"
-		if typeof(segment.start) != TYPE_FLOAT or typeof(segment.end) != TYPE_FLOAT or segment.start < 0.0 or segment.end > 1.0 or segment.start >= segment.end or not segment.mode is String or not segment.mode in ["stance", "swing"] or not _Math._affine(segment.from) or not _Math._affine(segment.to) or not segment.from_derivative is Transform3D or not segment.to_derivative is Transform3D:
+		if typeof(segment.start) != TYPE_FLOAT or typeof(segment.end) != TYPE_FLOAT or segment.start < 0.0 or segment.end > 1.0 or segment.start >= segment.end or not segment.mode is String or not segment.mode in ["stance", "swing"] or not _Math.is_affine(segment.from) or not _Math.is_affine(segment.to) or not segment.from_derivative is Transform3D or not segment.to_derivative is Transform3D:
 			return "segment_data"
 		if signf(segment.from.basis.determinant()) != signf(segment.to.basis.determinant()):
 			return "affine_parity_change"
 		if previous.is_empty():
 			if segment.start != 0.0:
 				return "contact_partition"
-		elif segment.start != previous.end or not _Math._close(segment.from, previous.to) or not _Math._close(segment.from_derivative, previous.to_derivative):
+		elif segment.start != previous.end or not _Math.is_close(segment.from, previous.to) or not _Math.is_close(segment.from_derivative, previous.to_derivative):
 			return "contact_C1_boundary"
-		if segment.mode == "stance" and (segment.from != segment.to or not _Math._zero(segment.from_derivative) or not _Math._zero(segment.to_derivative)):
+		if segment.mode == "stance" and (segment.from != segment.to or not _Math.is_zero(segment.from_derivative) or not _Math.is_zero(segment.to_derivative)):
 			return "stance_not_constant"
 		previous = segment
 	if previous.end != 1.0:

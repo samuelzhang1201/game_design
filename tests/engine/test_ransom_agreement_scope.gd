@@ -20,7 +20,7 @@ func _fixture(survivor: int) -> Dictionary:
 	var f2 := String(foes[1])
 	var at := {p1: Vector2i(0, 0), f1: Vector2i(0, 3000), p2: Vector2i(5000, 20000), f2: Vector2i(80, 0)}
 	for code: String in at:
-		var e := BattleSystem._stored(state, code)
+		var e := Units.record(state, code)
 		e.x_m = at[code].x
 		e.y_m = at[code].y
 		assert_false(Personnel.replace(repo, state, code, 40).has("error"))

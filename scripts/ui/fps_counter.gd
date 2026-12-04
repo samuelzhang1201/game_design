@@ -3,7 +3,7 @@ extends CanvasLayer
 ## The frame counter (owner 2026-09-30: 右上角帮我加上游戏实时FPS): the
 ## engine's own frames per second at the screen's top-right, in the top bar's
 ## free stretch left of MENU, over every screen and popup. GameRoot shows it
-## while the menus' FPS row is on (GameRoot.set_show_fps), whatever DEV MODE
+## while the menus' FPS row is on (GameSettings.set_show_fps), whatever DEV MODE
 ## says; it reads, never writes.
 ## screens/ui/balance.csv ui_fps_right_px (its right edge's inset from the window's),
 ## ui_fps_bar_px (the band it is centred in: the top bar's height),
@@ -44,4 +44,4 @@ func text() -> String:
 	return _label.text
 
 func _bal(key: String, fallback: float) -> float:
-	return UiPalette._bal_or(key, fallback)
+	return UiPalette.bal_or(key, fallback)

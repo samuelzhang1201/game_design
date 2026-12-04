@@ -174,7 +174,7 @@ func test_apply_round_hits_a_foe_in_its_own_state() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var foe := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
 	var heads := _heads(foe)
-	s.foes[foe] = ArmySystem.starting_state(repo, ArmySystem.regiment(repo, foe))
+	s.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe))
 	var tier := {"attacker_loss_permille": 0, "defender_loss_permille": 200, "wounded_share_permille": 600,
 		"attacker_morale": 0, "defender_morale": -20}
 	BattleSystem.apply_round(repo, s, [], [foe], tier, "broken at the ford", Callable(), "test:broken_at_the_ford")
@@ -204,11 +204,11 @@ func test_morale_stays_within_bounds() -> void:
 func test_a_foe_stands_where_its_own_state_says() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var foe := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	var st := ArmySystem.starting_state(repo, ArmySystem.regiment(repo, foe))
+	var st := ArmySystem.starting_state(repo, Units.row(repo, foe))
 	st["x_m"] = 12_000
 	st["y_m"] = 34_000
 	s.foes[foe] = st
-	var at := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, foe))
+	var at := ArmySystem.position_of(repo, s, Units.row(repo, foe))
 	assert_eq(ArmySystem.pack_to_metres(repo, at), Vector2i(12_000, 34_000))
 
 
@@ -219,8 +219,8 @@ func test_side_power_scales_by_height_against_the_mean_of_the_enemy() -> void:
 	var pair: Array = []
 	for a: String in codes:
 		for b: String in codes:
-			var delta := ArmySystem.elevation_of(repo, ArmySystem.regiment(repo, a), s) \
-				- ArmySystem.elevation_of(repo, ArmySystem.regiment(repo, b), s)
+			var delta := ArmySystem.elevation_of(repo, Units.row(repo, a), s) \
+				- ArmySystem.elevation_of(repo, Units.row(repo, b), s)
 			if absi(delta) >= 100 and pair.is_empty():
 				pair = [a, b, delta]
 	if pair.is_empty():
@@ -249,7 +249,7 @@ func test_a_tie_goes_to_the_earlier_code_whatever_order_the_side_is_listed_in() 
 	s.military_events.clear()
 	s.military_migration.clear()
 	for c: String in two:
-		var reg := ArmySystem.regiment(repo, c, s)
+		var reg := Units.row(repo, c, s)
 		for arm: String in repo.world_table("military", "unit_types"):
 			reg[arm] = 500 if arm == "infantry" else 0
 		assert_false(People.enlist(repo, s, c, 500, "tie:" + c).has("error"))

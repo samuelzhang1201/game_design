@@ -293,7 +293,7 @@ func _plant_front(id: String, codes: Array) -> void:
 	if n > 0:
 		Game.publish_news("The front of %d unit%s is pencilled in." % [n, "" if n == 1 else "s"])
 	for c: String in out["refused"]:
-		Game.publish_news("%s: %s" % [String(ArmySystem.regiment(Game.data, c, Game.state).get("label", c)), String(out["refused"][c])])
+		Game.publish_news("%s: %s" % [String(Units.row(Game.data, c, Game.state).get("label", c)), String(out["refused"][c])])
 
 
 ## A front's facing: toward the nearest of the other side's marks and pieces

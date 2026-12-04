@@ -61,14 +61,14 @@ func test_a_foe_takes_no_stance() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var actions := ActionSystem.new(repo)
 	var theirs := _foe_code()
-	var label := String(ArmySystem.regiment(repo, theirs)["label"])
+	var label := String(Units.row(repo, theirs)["label"])
 	assert_eq(actions.validate(_stance(theirs, "hold"), s), "%s is not yours to command" % label,
 		"another realm's regiment")
 	# the player's own code standing in the foes' table: only is_foe refuses it
 	var code := _mine()
 	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1}
 	assert_eq(actions.validate(_stance(code, "hold"), s),
-		"%s is not yours to command" % String(ArmySystem.regiment(repo, code)["label"]))
+		"%s is not yours to command" % String(Units.row(repo, code)["label"]))
 	assert_string_contains(actions.validate(_stance("no_such_regiment", "hold"), s), "No such regiment")
 
 
@@ -153,7 +153,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	# the rest of the army out of the way (its camp would join), the column back
 	Play.park_army(repo, s, at)
 	Play.place(repo, s, p, at, ArmySystem.ORDER_STANDBY)
-	var st := ArmySystem.starting_state(repo, ArmySystem.regiment(repo, f))
+	var st := ArmySystem.starting_state(repo, Units.row(repo, f))
 	st["x_m"] = at.x + 1000
 	st["y_m"] = at.y
 	st["dest_x_m"] = at.x + 1000

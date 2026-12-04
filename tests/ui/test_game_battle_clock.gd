@@ -24,8 +24,8 @@ func test_face_off_runs_on_without_pausing() -> void:
 	assert_eq(out.get("status", ""), "complete", "the face-off's lone 'continue' is given at once")
 	assert_eq(Game.state.day, 11)
 	assert_eq(Game.clock_speed, 4, "the clock keeps its speed")
-	assert_false(Game.holds_clock("battle_decision"))
-	assert_true(Game.pending_battle_decision().is_empty())
+	assert_false(Game.is_holding_clock("battle_decision"))
+	assert_true(Game.pending_decision().is_empty())
 	assert_eq(Game.state.battles.size(), 1, "the battle itself still begins")
 	assert_gt(int(Game.state.battles[0]["rounds"]), 0, "and is fought the same day")
 
@@ -45,15 +45,15 @@ func test_face_off_runs_on_through_game_root() -> void:
 
 func test_saved_face_off_continues_on_load() -> void:
 	Game.advance_day()  # blocked under the old pause
-	assert_true(Game.holds_clock("battle_decision"))
+	assert_true(Game.is_holding_clock("battle_decision"))
 	var path := "user://test_battle_clock_face_off.json"
 	assert_true(Game.save_campaign(path))
 	Game.restart()
 	Game.data.balance["battle_encounter_pauses"] = 0
 	Game.engine = TickEngine.new(Game.data)
-	assert_true(Game.load_campaign(path))
-	assert_false(Game.holds_clock("battle_decision"))
-	assert_true(Game.pending_battle_decision().is_empty())
+	assert_eq(Game.load_campaign(path), Game.Result.OK)
+	assert_false(Game.is_holding_clock("battle_decision"))
+	assert_true(Game.pending_decision().is_empty())
 	assert_eq(Game.advance_day()["status"], "complete", "the interrupted day finishes once")
 	assert_eq(Game.state.day, 11)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -64,9 +64,9 @@ func test_decision_holds_clock_without_finishing_day() -> void:
 	assert_eq(out.get("status", ""), "blocked")
 	assert_eq(Game.state.day, 10)
 	assert_eq(Game.clock_speed, 0)
-	assert_true(Game.holds_clock("battle_decision"))
-	Game.hold_clock(true, "war_room")
-	Game.hold_clock(false, "war_room")
+	assert_true(Game.is_holding_clock("battle_decision"))
+	Game.hold_clock("war_room")
+	Game.release_clock_holds("war_room")
 	Game.set_clock_speed(1)
 	assert_eq(Game.clock_speed, 0, "another window cannot unlock a battle decision")
 
@@ -78,9 +78,9 @@ func test_acknowledgement_leaves_manual_pause_and_original_speed() -> void:
 	var out := Game.advance_day()
 	Game.call("resolve_battle_decision", out["decision"]["token"], "continue")
 	assert_eq(Game.clock_speed, 0)
-	assert_false(Game.holds_clock("battle_decision"))
+	assert_false(Game.is_holding_clock("battle_decision"))
 	assert_eq(Game.state.day, 10, "selection itself consumes no day")
-	Game.toggle_clock()
+	ClockControls.toggle()
 	assert_eq(Game.clock_speed, 4)
 	assert_eq(Game.advance_day()["status"], "complete")
 	assert_eq(Game.state.day, 11)
@@ -105,7 +105,7 @@ func test_encounter_stops_catchup_and_resumes_without_a_second_day_fee() -> void
 	var button: Button = panel.find_child("Continue", true, false)
 	button.pressed.emit()
 	assert_eq(Game.clock_speed, 0)
-	Game.toggle_clock()
+	ClockControls.toggle()
 	root._process(0.0)
 	assert_eq(Game.state.day, 11, "resume completes the already-paid day boundary")
 	root._process(7.9)
@@ -122,7 +122,7 @@ func test_world_day_uses_the_selected_speed() -> void:
 	Game.state.foes.clear()
 	Game.data.balance["time_day_seconds"] = 8.0
 	for speed: int in [1, 2, 4]:
-		root.set("_clock_acc", 0.0)
+		root.play_clock().set_banked(0.0)
 		Game.set_clock_speed(speed)
 		var day := Game.state.day
 		var duration := 8.0 / speed
@@ -144,11 +144,11 @@ func test_loaded_encounter_restores_named_hold_and_notice() -> void:
 	Game.restart()
 	Game.engine = TickEngine.new(Game.data)
 	Game.set_clock_speed(4)
-	assert_true(Game.load_campaign(path))
-	assert_true(Game.holds_clock("battle_decision"))
+	assert_eq(Game.load_campaign(path), Game.Result.OK)
+	assert_true(Game.is_holding_clock("battle_decision"))
 	assert_eq(Game.clock_speed, 0)
 	assert_eq(Game.state.day_resolution["pending_decision"], saved_decision)
-	assert_eq(Game.pending_battle_decision(), out["decision"])
+	assert_eq(Game.pending_decision(), out["decision"])
 	assert_true(root.get_node("BattleEncounterPanel").visible)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
@@ -166,7 +166,7 @@ func test_duplicate_old_confirmation_does_not_hide_the_next_encounter() -> void:
 	assert_ne(second["decision"]["token"], first["decision"]["token"])
 	panel.decision_selected.emit(first["decision"]["token"], "continue")
 	assert_true(panel.visible, "a duplicate old response must leave the current decision usable")
-	assert_true(Game.holds_clock("battle_decision"))
+	assert_true(Game.is_holding_clock("battle_decision"))
 	assert_eq(Game.state.day_resolution["pending_decision"]["selected"], "")
 
 func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:

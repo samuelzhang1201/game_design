@@ -226,17 +226,17 @@ func test_abandoned_food_has_single_source_and_collection_conserves_it() -> void
 	source.supplies = 100
 	source.order = "march"
 	f.repo.balance.battle_retreat_supply_loss_permille = 250
-	var at := BattleSystem._at_m(f.repo, f.state, foe)
+	var at := Units.at_m(f.repo, f.state, foe)
 	f.state.regiments[f.code].x_m = at.x
 	f.state.regiments[f.code].y_m = at.y
-	assert_true(BattleSystem._start_retreat(f.repo, f.state, foe, f.battle))
+	assert_true(BattleSystem.start_retreat(f.repo, f.state, foe, f.battle))
 	assert_eq(int(source.supplies), 75)
 	var caches: Dictionary = f.battle.abandoned_supplies
 	var key := String(caches.keys()[0])
 	assert_eq(int(caches[key].amount), 25)
-	BattleSystem._start_retreat(f.repo, f.state, foe, f.battle)
+	BattleSystem.start_retreat(f.repo, f.state, foe, f.battle)
 	assert_eq(int(caches[key].amount), 25, "retreat replay creates no second cache")
-	var capacity := ArmySystem.max_units(f.repo, ArmySystem.supply_use(f.repo, ArmySystem.regiment(f.repo, f.code, f.state), f.state))
+	var capacity := ArmySystem.max_units(f.repo, ArmySystem.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state))
 	f.state.regiments[f.code].supplies = capacity - 20
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	assert_eq(event.food_source, key)
@@ -300,7 +300,7 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	assert_false(str(frozen).contains("CHANGED AFTER DISPATCH"))
 	var courier: Dictionary = state.couriers[0]
 	state.day = 12
-	CourierSystem._deliver(f.repo, state, courier)
+	CourierSystem.deliver(f.repo, state, courier)
 	assert_eq(state.king_state.battle_reports.size(), 1)
 	assert_eq(state.battle_events["test-report-430"].received_day, 12)
 	assert_eq(state.battle_events["test-report-431"].received_day, -1)

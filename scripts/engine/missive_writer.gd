@@ -10,10 +10,10 @@ extends RefCounted
 
 static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said: Array) -> Dictionary:
 	var code := String(c["target"])
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var label := String(reg.get("label", code))
 	var at := ArmySystem.position_of(repo, state, reg) if not reg.is_empty() else Vector2.ZERO
-	var st := ArmySystem.state_of(repo, state, code)
+	var st := Units.record_or_start(repo, state, code)
 	# a line an order: the first keyed `orders`, the next `orders_2`, …
 	var facts: Array = []
 	for t: String in said:
@@ -65,8 +65,8 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 	for code: String in MapManors.controlled_provinces(repo, state):
 		var p: Dictionary = RealmEconomy.province(repo, state, code)
 		var label := String(repo.provinces.get(code, {}).get("label", code))
-		var people := RealmEconomy._figure(repo, state, "economy.provinces.%s.rural_population" % code) \
-			+ RealmEconomy._figure(repo, state, "economy.provinces.%s.urban_population" % code)
+		var people := RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code) \
+			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
 		total += int(p["tax"])
 		facts.append(MissiveLog.exact("tax@" + code, "%s — tax" % label, int(p["tax"])))
 		facts.append(MissiveLog.exact("strategic@" + code, "%s — strategic goods" % label, int(p["strategic"])))
@@ -118,7 +118,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 	var facts: Array = []
 	for i in events.size():
 		var e: Dictionary = events[i]
-		var reg := String(ArmySystem.regiment(repo, String(e["regiment"]), state).get("label", e["regiment"]))
+		var reg := String(Units.row(repo, String(e["regiment"]), state).get("label", e["regiment"]))
 		var town := String((repo.burgs.get(String(e.get("town", "")), {}) as Dictionary).get("label", e.get("town", "")))
 		var text := ""
 		var fact := String(e["type"]).capitalize().replace("_", " ")
@@ -154,7 +154,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 				text = _SUPPLY_WORDS[String(e["type"])] % [town, reg]
 		facts.append(MissiveLog.words("supply_%d" % i, fact, text))
 	var first := String((events[0] as Dictionary)["regiment"])
-	var at := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, first, state))
+	var at := ArmySystem.position_of(repo, state, Units.row(repo, first, state))
 	return MissiveLog.make("supply", "truth", state.absolute_day(),
 		MissiveLog.subject("regiment", first, -1, at), "Supply dispatch", facts)
 
@@ -167,7 +167,7 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 	for i in events.size():
 		var e: Dictionary = events[i]
 		var type := String(e["type"])
-		var reg := String(ArmySystem.regiment(repo, String(e["regiment"]), state).get("label", e["regiment"]))
+		var reg := String(Units.row(repo, String(e["regiment"]), state).get("label", e["regiment"]))
 		var prov := String((repo.provinces.get(String(e.get("province", "")), {}) as Dictionary).get("label", e.get("province", "")))
 		var words := String(repo.conduct_words.get(type, type))
 		var text := ""
@@ -182,7 +182,7 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 				text = words % [reg]
 		facts.append(MissiveLog.words("conduct_%d" % i, type.capitalize().replace("_", " "), text))
 	var first := String((events[0] as Dictionary)["regiment"])
-	var at := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, first, state))
+	var at := ArmySystem.position_of(repo, state, Units.row(repo, first, state))
 	return MissiveLog.make("supply", "credible", state.absolute_day(),
 		MissiveLog.subject("regiment", first, -1, at), "Marshal's report", facts)
 
@@ -200,7 +200,7 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 	var buy := 0
 	var houses: Dictionary = {}
 	for r: Dictionary in rows:
-		var label := String(ArmySystem.regiment(repo, String(r["code"]), state).get("label", r["code"]))
+		var label := String(Units.row(repo, String(r["code"]), state).get("label", r["code"]))
 		var town := String((repo.burgs.get(String(r["town"]), {}) as Dictionary).get("label", ""))
 		var where := "no supply point" if town == "" else "%s · %.1f× · %d km" % [town, float(int(r["rate"])) / 1000.0, int(r["km"])]
 		@warning_ignore("integer_division")  # whole per cent of the permille
@@ -419,7 +419,7 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 			codes[String(row.get("code", ""))] = true
 		for code: String in codes:
 			if ArmySystem.realm_of(repo, code, state) != realm: continue
-			var unit := ArmySystem.state_of(repo, state, code)
+			var unit := Units.record_or_start(repo, state, code)
 			payload.unit_readings[code] = {"fit": MilitaryRoster.fit(state, code), "wounded": MilitaryRoster.living(state, code) - MilitaryRoster.fit(state, code),
 				"morale": int(unit.get("morale", 0)), "supplies": int(unit.get("supplies", 0)), "day": state.absolute_day()}
 		payload.custody = BattlePresentation.custody_observations(repo, state, realm, id)
@@ -486,7 +486,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 	for row: Dictionary in rows:
 		var foe := String(row["foe"])
 		var unit := String(row["unit"])
-		if ArmySystem.regiment(repo, foe, state).is_empty():
+		if Units.row(repo, foe, state).is_empty():
 			continue
 		var at := ArmySystem.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
 		if facts.is_empty():
@@ -510,14 +510,14 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 
 ## The label of the kingdom a unit serves (its own realm slot, not a fixed one).
 static func _realm_word(repo: DataRepository, code: String) -> String:
-	var k := String(ArmySystem.regiment(repo, code).get("kingdom_code", ""))
+	var k := String(Units.row(repo, code).get("kingdom_code", ""))
 	return String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))
 
 
 ## A unit's arm as a word: army_split.csv's label_word, lower case ("foot", "horse");
 ## the pooled train's "guns".
 static func _arm_word(repo: DataRepository, code: String) -> String:
-	var arm := MapObjects.regiment_arm(repo, ArmySystem.regiment(repo, code))
+	var arm := MapObjects.regiment_arm(repo, Units.row(repo, code))
 	for row: Dictionary in repo.army_split:
 		if String(row["arm"]) == arm:
 			return "guns" if bool(row["pooled"]) else String(row["label_word"]).to_lower()
@@ -665,7 +665,7 @@ static func _first_mine(state: GameState, e: Dictionary) -> String:
 
 
 static func _unit_label(repo: DataRepository, code: String) -> String:
-	return String(ArmySystem.regiment(repo, code).get("label", code))
+	return String(Units.row(repo, code).get("label", code))
 
 
 ## "A", "A and B", "A, B and C", in code order.

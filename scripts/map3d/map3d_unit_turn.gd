@@ -69,7 +69,7 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 		var degs := roundi(rad_to_deg(d))
 		var rule := Map3DLocomotionPolicy.policy(repo, String(piece.get("model", "")))
 		var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"  # a positive pack turn (clockwise) is RIGHT
-		var len_s := _clip_s(piece, clip)
+		var len_s := clip_s(piece, clip)
 		if absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or rule.has("error") or len_s <= 0.0:
 			return rotate_toward(yaw, want, rate * delta)
 		# the provider turns the body yaw0 - turn x phase; Godot's yaw turns the other way
@@ -114,7 +114,7 @@ static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 			push_error("pivot provider %s %s: %s" % [name, turn["udeg"], result.reason])
 
 
-static func _clip_s(piece: Dictionary, clip: String) -> float:
+static func clip_s(piece: Dictionary, clip: String) -> float:
 	var anims: Array = piece.get("anims", [])
 	if anims.is_empty():
 		return 0.0

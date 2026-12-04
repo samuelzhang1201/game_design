@@ -144,7 +144,7 @@ func test_folio_rows_only_when_set() -> void:
 
 
 func test_under_arms_excludes_the_deserted() -> void:
-	var heads := ArmySystem.headcount(repo, ArmySystem.regiment(repo, code, state))
+	var heads := ArmySystem.headcount(repo, Units.row(repo, code, state))
 	assert_false(Personnel.move(repo, state, code, "fit", "dead", 10).has("error"))
 	_desert(20)
 	var want := WarRoom.group(heads - 30)
@@ -232,7 +232,7 @@ func test_slip_with_a_unit_chosen() -> void:
 	row["infantry"] = "900"
 	repo.balance["army_supply_per_head_permille"] = 1000 # 900 × 1000‰ retains the old 9000 × 100‰ demand.
 	assert_false(Personnel.replace(repo, state, code, 900).has("error"))
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code, state), state)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, code, state), state)
 	assert_gt(Forage.need_of(repo, state, code), 100)
 	assert_eq(Forage.cut_permille(repo, state, code), 1000)
 	@warning_ignore("integer_division")
