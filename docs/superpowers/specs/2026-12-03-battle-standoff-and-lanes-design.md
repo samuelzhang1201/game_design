@@ -153,4 +153,6 @@ Found first (real window, the staged foot-against-foot field battle): the engine
 
 ### Step C — commanders on opposite corners
 
-Each commander stands clear outside his own unit's left-rear corner on its stand-off line, through stand-off and fight alike.
+Each mounted commander stands clear outside the LEFT-REAR corner of his own unit's block as it stands on its stand-off line — outside the left file by `map3d_commander_rear_gap` of his lengths, behind the rear rank by `map3d_commander_corner_back` — forming, standing off and fighting alike (`Map3DCommanderRider._place`). When the engine steps his unit up to the middle, his corner stays the line's (`Map3DDuelScrum.line_back`), so the two commanders keep opposite corners of the rectangle whose long sides are the two stand-off lines; he no longer rides anywhere when the fight begins, and plays COMMAND where he stood. This replaces §2's two places (level with the first rank in the stand-off, beside the melee lane in the fight); `first_rank_left_of`, `lane_left_rear` and the `melee_areas` hang are removed.
+
+Reading taken (a default the owner can overturn): "his own army's left rear" is each UNIT's, as the 2026-12-03 ruling put each commander on his own unit's left; with one unit a side that is exactly the sketch's two corners, and with several units a side each commander stands behind his own unit's left end, never between the lines.
