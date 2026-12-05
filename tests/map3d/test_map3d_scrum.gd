@@ -228,3 +228,76 @@ func test_targets_stay_near_their_stand_along_the_front() -> void:
 		var p := Map3DScrum.target("A:%d" % i, area, Vector2(20, -2), 1.0, Vector2(2, -2), 3.0)
 		assert_lte(absf(p.x - 2.0), 3.0 + 1e-4, "A:%d within the spread of its stand along the front" % i)
 		assert_true(_inside(p, area))
+
+
+## Map3DScrum.separate as first written: every two points compared.
+func _separate_reference(points: Dictionary, space: float, push_max: float, partner := {}) -> Dictionary:
+	var keys := points.keys()
+	keys.sort()
+	var move: Dictionary = {}
+	for key: String in keys:
+		move[key] = Vector2.ZERO
+	for i in keys.size():
+		for j in range(i + 1, keys.size()):
+			if partner.get(keys[i], "") == keys[j]:
+				continue
+			var d: Vector2 = points[keys[j]] - points[keys[i]]
+			var gap := d.length()
+			if gap >= space:
+				continue
+			var dir := d / gap if gap > 0.0 else Vector2.RIGHT
+			var half := (space - gap) / 2.0
+			move[keys[i]] -= dir * half
+			move[keys[j]] += dir * half
+	var out: Dictionary = {}
+	for key: String in keys:
+		out[key] = (points[key] as Vector2) + (move[key] as Vector2).limit_length(push_max)
+	return out
+
+
+## `count` points hashed over a `wide` x `deep` field (Map3DMarchLag.unit: the same every run),
+## every seventh on the spot of the one before it, every fifth the partner of the next.
+func _crowd(count: int, wide: float, deep: float) -> Dictionary:
+	var points: Dictionary = {}
+	var partner: Dictionary = {}
+	for i: int in count:
+		var key := "u%d:%d" % [i % 9, i]
+		points[key] = Vector2(Map3DMarchLag.unit(key + "|x") * wide - 400.0, Map3DMarchLag.unit(key + "|y") * deep + 1000.0)
+		if i % 7 == 6:
+			points[key] = points["u%d:%d" % [(i - 1) % 9, i - 1]]
+		if i % 5 == 4:
+			partner[key] = "u%d:%d" % [(i - 1) % 9, i - 1]
+			partner["u%d:%d" % [(i - 1) % 9, i - 1]] = key
+	return {"points": points, "partner": partner}
+
+
+## One pass a frame over every figure of a battle: only neighbours are compared (a grid of
+## cells a little over `space`), and the answer is the all-pairs one to the last bit.
+func test_separate_by_cells_answers_as_every_pair_does() -> void:
+	for layout: Array in [[60, 40.0, 12.0, 2.0, 0.5], [240, 300.0, 6.0, 2.0, 0.4], [240, 30.0, 30.0, 3.0, 10.0],
+			[5, 1.0, 1.0, 2.0, 0.3], [120, 5000.0, 5000.0, 2.0, 0.5], [90, 60.0, 4.0, 0.0, 0.5]]:
+		var crowd := _crowd(int(layout[0]), float(layout[1]), float(layout[2]))
+		for partner: Dictionary in [{}, crowd.partner]:
+			var got := Map3DScrum.separate(crowd.points, float(layout[3]), float(layout[4]), partner)
+			var want := _separate_reference(crowd.points, float(layout[3]), float(layout[4]), partner)
+			assert_eq(got.keys(), want.keys(), "the same keys in the same order, %s" % [layout])
+			assert_true(got == want, "the same points to the last bit, %s (partners %d)" % [layout, partner.size()])
+	var again := _crowd(240, 300.0, 6.0)
+	var moved := 0
+	var after := Map3DScrum.separate(again.points, 2.0, 0.4, again.partner)
+	for key: String in again.points:
+		moved += 1 if after[key] != again.points[key] else 0
+	assert_gt(moved, 60, "the fixture crowds: points are pushed")
+
+
+func test_separate_of_a_large_battle_costs_a_fraction_of_every_pair() -> void:
+	var crowd := _crowd(400, 500.0, 8.0)
+	var t0 := Time.get_ticks_usec()
+	for i: int in 5:
+		_separate_reference(crowd.points, 2.0, 0.4, crowd.partner)
+	var every := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	for i: int in 5:
+		Map3DScrum.separate(crowd.points, 2.0, 0.4, crowd.partner)
+	var now := Time.get_ticks_usec() - t0
+	assert_lt(now * 3, every, "5 passes over 400 figures %d us, every pair %d us" % [now, every])
