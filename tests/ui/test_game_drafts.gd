@@ -103,6 +103,14 @@ func test_every_writer_tells_the_screens() -> void:
 	assert_signal_emit_count(SignalHub, "state_changed", 4)
 
 
+func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
+	Game.plant_draft(codes[0], "march", _near(codes[0]))
+	Game.plant_draft(codes[1], "garrison", Vector2.ZERO)
+	watch_signals(SignalHub)
+	assert_eq((Game.deploy_drafts()["sent"] as Array).size(), 2)
+	assert_signal_emit_count(SignalHub, "state_changed", 1, "one seal, one change")
+
+
 ## Spec 2026-10-07-march-waypoints ruling 8: a march draft's new load rides as
 ## its own order before the march when sealed, and the line counts both.
 func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:

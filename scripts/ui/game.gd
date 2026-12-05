@@ -7,6 +7,13 @@ extends Node
 ## are codes (Result) and raw engine dictionaries; scripts/ui/ turns them
 ## into words (CampaignMessages) and panels. Notifications go through SignalHub.
 ##
+## Signals: every public function that writes the state says so ONCE, when
+## it is done: plans writes with plans_changed, a letter read or seen with
+## missive_read / missives_seen, every other write with state_changed (a
+## typed order twice at most: once for the words heard, once when the
+## model's answer has been applied). restart says battle_decision_changed
+## only: there is no state left to read.
+##
 ## Interface, by section:
 ##   Campaign   start_campaign, load_campaign, save_campaign, restart
 ##   Clock      clock_speed, resume_speed, clock_held, day_progress,
@@ -59,6 +66,7 @@ func start_campaign(seed_value: int = 42) -> Result:
 		__last_error_detail = CampaignFactory.last_error
 		return Result.CAMPAIGN_INVALID
 	__begin_reign(candidate)
+	SignalHub.state_changed.emit()
 	return Result.OK
 
 
@@ -177,6 +185,7 @@ func hold_day_before_month_end(day_ceiling: int) -> bool:
 	if state == null or state.day <= day_ceiling:
 		return false
 	state.day = 1
+	SignalHub.state_changed.emit()
 	return true
 
 
@@ -286,12 +295,17 @@ func apply_event_choice(choice_id: String) -> Dictionary:
 	return out
 
 func try_execute(req: ActionRequest) -> Dictionary:
+	var out := __execute(req)
+	if bool(out["ok"]):
+		SignalHub.state_changed.emit()
+	return out
+
+## One order validated and run, saying nothing: the callers say it once.
+func __execute(req: ActionRequest) -> Dictionary:
 	var err := engine.actions.validate(req, state)
 	if err != "":
 		return {"ok": false, "error": err, "outcome": null}
-	var outcome := engine.actions.execute(req, state)
-	SignalHub.state_changed.emit()
-	return {"ok": true, "error": "", "outcome": outcome}
+	return {"ok": true, "error": "", "outcome": engine.actions.execute(req, state)}
 
 
 ## Armies as selection groups (spec 2026-11-27-army-groups-design): the crown's
@@ -495,7 +509,7 @@ func deploy_drafts() -> Dictionary:
 			state.war_drafts.erase(code)
 			var out := {}
 			for r: ActionRequest in WarDrafts.requests_from(data, state, code, d):
-				out = try_execute(r)
+				out = __execute(r)
 				if not bool(out.get("ok", false)):
 					break
 			if bool(out.get("ok", false)):
@@ -706,7 +720,6 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 				return
 			var out := OrderPipeline.apply_order(data, state, engine, res["actions"],
 				res["world"], res["court_reaction"], "order")
-			SignalHub.state_changed.emit()
 			var result := {"ok": true, "executed": out["executed"], "rejected": out["rejected"],
 				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
 				"world_rejected": out["world_rejected"]}
@@ -722,6 +735,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 					"text": narrative, "degraded": false}
 				__remember_reply(reply, heard_by)
 				result["reply"] = reply
+			SignalHub.state_changed.emit()
 			cb.call(result))
 
 ## True when the reply addressed real characters and none of them heard it.
@@ -747,7 +761,6 @@ func __remember_reply(reply: Dictionary, heard_by: Array) -> void:
 		AgentMemory.remember(data, state, String(id), sid,
 			String(reply.get("text", "")), heard_by, state.current_location,
 			state.tick)
-	SignalHub.state_changed.emit()
 
 func __speaker_name(id: String) -> String:
 	return (state.characters[id] as Character).display_name if state.characters.has(id) else "Herald"
