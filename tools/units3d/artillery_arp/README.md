@@ -5,8 +5,8 @@ gunner (kettle hat, jerkin over a quilted tunic, a linstock in his right hand) a
 on a four-wheeled carriage, as ONE piece on ONE skeleton.
 
 **The artillery arm wears it** (`army_models.tres`, `army_art.csv`'s `artillery` row: "On the map" below). It
-has no pivot pair and no locomotion policy of its own, no fire or smoke and no realm tint yet: "Still to
-do".
+has its own pivot pair (below) but no locomotion policy of its own, no fire or smoke and no realm tint
+yet: "Still to do".
 
 ## Source (git-ignored)
 
@@ -68,6 +68,7 @@ double shell (no hole with back faces culled, six views); the part count's drop 
 | ATTACK_3 | 158 | no | the old hand: blows the match bright, peers after the shot |
 | HIT | 44 | no | struck, a step to catch himself |
 | DEATH | 69 | no | falls where he stands; the linstock drops |
+| PIVOT_RIGHT / PIVOT_LEFT | 120 | no | the turn in place: he heaves the breech round and steps; the wheels roll, left against right |
 
 Every shot clip and HIT end in STANDBY's first pose with the gun back in battery, so they chain. The gun runs
 back 0.42 m at the shot and returns by itself (owner's ruling).
@@ -82,6 +83,31 @@ back 0.42 m at the shot and returns by itself (owner's ruling).
 
 No fire or smoke is in the file (owner's ruling: they are the engine's particles, born at the sockets on these
 events).
+
+## The turn in place (`pivot_clips.py`)
+
+Owner 2026-12-05: 兵人的所有转向动作都表现的非常僵硬，直接模型旋转一个角度 — a standing battery span as a board, because the
+file had no pivot clips. `PIVOT_RIGHT` and `PIVOT_LEFT` are authored on the source by `pivot_clips.py` with the
+source's own clip engine (`-- RIGHT LEFT [--preview DIR] [--no-save]`; it saves `gun_04_low.blend`):
+
+- **Every arm's convention**: a quarter turn, in place in the model's frame; the map turns the piece at an even
+  rate while it plays, so what is planted turns the other way under the model.
+- **The gun** stands still in the model; its four wheels roll, the left pair against the right (the piece turns
+  about its origin, between the fore wheels: each wheel runs `x × angle / radius`, 254° for the quarter).
+- **The gunner** never leaves the breech: from MARCH's first pose he turns half toward the way the breech has to
+  go (58°), lays his weight on it — the rear hand on the round of its end, the fore hand along its top — and
+  walks it round in four steps a foot, then comes back square behind it into MARCH's first pose. One man cannot
+  go to the flank first: the piece is already turning on the clip's first frame.
+- **His feet ride the ground** (`turntable`): a foot down at frame a stands at Rz(turn(f) − turn(a)) of where it
+  landed, each landing laid upstream by half its stance's turn. Measured on the source: planted slide 1.7 mm a
+  frame, both feet end exactly on MARCH's first stance.
+- **Gates** (the source's `audit.py`): wrists bent at most 60° (MARCH 46°; a flat palm on the gun with him turned
+  folded them 85°, so each hand lies along its forearm, the wrist a hand's length off the metal), no limb turning
+  over 16° a frame, no point of him inside the gun (3 samples on 2 frames of PIVOT_LEFT).
+- **In the game** (`Map3DOwnPivot`, `scripts/map3d/guide/pivots.md`): the clip is scaled to the turn; a turn past
+  a quarter plays the body as authored and his feet slip. A figure off the piece's centre is carried round an
+  arc by the piece, as every arm's is.
+- Real-window frames: `tools/units3d/royal_install/pivot_frames.gd -- --arm artillery --turn UDEG --out DIR`.
 
 ## Install
 
@@ -131,16 +157,13 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
 
 ## Still to do
 
-- **Pivots and the locomotion policy** (owner 2026-12-01: wire it first, the turning later). The installed
+- **The locomotion policy** (owner 2026-12-01: wire it first, the turning later). The installed
   policy row (`data/army/unit_locomotion.csv`) is still the stand-in infantry's and does not cover
-  this figure: the engine keeps its turn time and contact bound, a STANDING battery turns as a block where the
-  other arms step round (`Map3DUnitTurn`), and the opt-in candidate body path would pose a gun by the
-  infantry's stride and refuse its pivots (no PIVOT_LEFT / PIVOT_RIGHT in the file). The foot
-  soldier's solver cannot serve it: the gunner stands 1.1 m from the piece's centre (2.19 m behind it on the
-  MARCH), so a turn in place walks him round an arc while the wheels counter-turn, and the MARCH envelope
-  (2.19 m, 1130 simulation m at this scale) is wider than the arm's 875 m footprint radius
-  (`data/army/unit_footprints.csv`). It needs its own PIVOT clips, a provider, the footprint and then its
-  policy row.
+  this figure: the engine keeps its turn time and contact bound, and the opt-in candidate body path would pose
+  a gun by the infantry's stride and the infantry's pivot plan. The view's turns do not go through it
+  (`army_art.csv` `pivot` `own`, "The turn in place" above). A policy of its own needs the footprint
+  first: the MARCH envelope (2.19 m, 1130 simulation m at this scale) is wider than the arm's 875 m footprint
+  radius (`data/army/unit_footprints.csv`).
 - The engine's bodies are still spaced for a foot soldier (that footprint), so in a battle a foe's figure can
   stand in a gun.
 - The shot's fire and smoke: particles at `muzzle` and `vent` on the events above.
