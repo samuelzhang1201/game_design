@@ -128,6 +128,8 @@ static func _copy(src: DataRepository) -> DataRepository:
 		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			names.append(p["name"])
 	for name in names:
+		if name.ends_with("_cache"):
+			continue   # memos start empty in every copy
 		var v: Variant = src.get(name)
 		if v is Dictionary or v is Array:
 			out.set(name, v.duplicate(true))

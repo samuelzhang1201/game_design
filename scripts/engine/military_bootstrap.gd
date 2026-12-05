@@ -38,6 +38,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		cohort.erase("count")
 		for status: String in ["wounded", "captured_current", "dead", "released"]: cohort[status] = 0
 		candidate.military_cohorts[cohort.id] = cohort
+		MilitaryIndex.added(candidate, String(cohort.id))
 		var code := String(cohort.unit_code)
 		if not candidate.military_rosters.has(code):
 			candidate.military_rosters[code] = {"commander_id": "", "cohort_ids": []}
@@ -58,6 +59,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		var person := String(candidate.military_rosters[code].get("commander_id", ""))
 		if person != "": plan["appointments"][code] = person
 	candidate.military_cohorts.clear()
+	MilitaryIndex.invalidate(candidate)
 	candidate.military_rosters.clear()
 	var result := Roster.mobilize(repo, candidate, INITIAL_EVENT, recruits, "Opening military service")
 	if result.has("error"):
@@ -354,6 +356,7 @@ static func _migration_cohort(state: GameState, code: String, origin: Dictionary
 	if person != "":
 		cohort["person_id"] = person
 	state.military_cohorts[id] = cohort
+	MilitaryIndex.added(state, id)
 	state.military_rosters[code]["cohort_ids"].append(id)
 
 static func _migration_integrity_error(repo: DataRepository, state: GameState) -> String:

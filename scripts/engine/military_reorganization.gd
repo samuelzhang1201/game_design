@@ -364,6 +364,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			var named := source.duplicate(true)
 			named.unit_code = children[recipient]
 			state.military_cohorts[id] = named
+			MilitaryIndex.added(state, id)
 			state.military_rosters[children[recipient]].cohort_ids.append(id)
 			mapping[id] = [id]
 			continue
@@ -381,6 +382,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			piece.id = fragment_id
 			piece.organization_reason = REASON
 			state.military_cohorts[fragment_id] = piece
+			MilitaryIndex.added(state, fragment_id)
 			state.military_rosters[children[i]].cohort_ids.append(fragment_id)
 			fragment_ids.append(fragment_id)
 		mapping[id] = fragment_ids
@@ -418,10 +420,12 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 		source.fit = int(source.fit) - 1
 		source.initial = int(source.initial) - 1
 		state.military_cohorts[named_id] = named
+		MilitaryIndex.added(state, named_id)
 		roster.cohort_ids.append(named_id)
 		if int(source.initial) == 0:
 			# his was the fragment's only place: the named cohort stands for it
 			state.military_cohorts.erase(donor)
+			MilitaryIndex.removed(state)
 			roster.cohort_ids.erase(donor)
 			for fragments: Array in mapping.values():
 				if donor in fragments: fragments[fragments.find(donor)] = named_id

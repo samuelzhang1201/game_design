@@ -53,10 +53,29 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 ## the narrowest qualification (broad officers stay for units lacking specialists), then
 ## `reserve_priority`, then the id. `taken` holds the people already spoken for.
 static func pick(repo: DataRepository, state: GameState, realm: String, arm: String, taken: Dictionary) -> String:
-	var candidates: Array[String] = []
-	for id: String in repo.commanders:
+	# the first in that order who may serve: `candidate_error` is asked of the few at the
+	# head of the line, never of the whole pool
+	for id: String in __order(repo, realm, arm):
 		if taken.has(id):
 			continue
+		if candidate_error(repo, state, id) == "":
+			return id
+	return ""
+
+## Every officer of `realm` qualified for `arm`, in pick's order. The order is total
+## (ties end on the id), so leaving the taken out afterwards keeps it.
+static func __order(repo: DataRepository, realm: String, arm: String) -> Array[String]:
+	var cache := repo.commander_order_cache
+	var bindings := hash(repo.realm_bindings)
+	if cache.is_empty() or not is_same(cache["commanders"], repo.commanders) \
+			or int(cache["size"]) != repo.commanders.size() or int(cache["bindings"]) != bindings:
+		cache = {"commanders": repo.commanders, "size": repo.commanders.size(), "bindings": bindings, "orders": {}}
+		repo.commander_order_cache = cache
+	var key := realm + "|" + arm
+	if cache["orders"].has(key):
+		return cache["orders"][key]
+	var candidates: Array[String] = []
+	for id: String in repo.commanders:
 		var definition: Dictionary = repo.commanders[id]
 		if repo.resolve_realm(String(definition["realm_slot"])) == realm \
 				and arm in String(definition["unit_kinds"]).split("|"):
@@ -75,12 +94,8 @@ static func pick(repo: DataRepository, state: GameState, realm: String, arm: Str
 		var ap := int(ad.get("reserve_priority", 0))
 		var bp := int(bd.get("reserve_priority", 0))
 		return a < b if ap == bp else ap < bp)
-	# the first in that order who may serve: `candidate_error` walks the whole personnel ledger,
-	# so it is asked of the few at the head of the line, never of the whole pool
-	for id: String in candidates:
-		if candidate_error(repo, state, id) == "":
-			return id
-	return ""
+	cache["orders"][key] = candidates
+	return candidates
 
 ## Everyone who holds or has held a personnel place, or a command: none of them is free to be
 ## named again without a fresh paid enlistment.
