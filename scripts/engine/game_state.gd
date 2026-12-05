@@ -401,6 +401,10 @@ var conduct_marks: Dictionary = {}
 
 ## An unfinished day, including its output journal and pending decision.
 var day_resolution: Dictionary = {}
+## The clock speed the player last chose (1, 2 or 4; 0 none yet), saved so a
+## loaded reign's Space resumes at it. Game writes it on save and reads it on
+## load; the engine never reads it.
+var resume_speed := 0
 
 const SAVE_VERSION := 7
 ## The oldest save this build loads (spec 2026-10-07-army-split-and-ground
@@ -462,6 +466,7 @@ func to_dict() -> Dictionary:
 		"army_task_next_id": army_task_next_id,
 		"battle_events": encode_values(battle_events.duplicate(true)),
 		"day_resolution": encode_values(day_resolution.duplicate(true)),
+		"resume_speed": resume_speed,
 		"military_rosters": military_rosters.duplicate(true),
 		"military_cohorts": military_cohorts.duplicate(true),
 		"military_events": military_events.duplicate(true),
@@ -550,6 +555,16 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 		s.military_migration.erase(key)
 	for key: String in ["body_battle", "body_march"]:
 		s.day_resolution.erase(key)
+	# A save from before step 12 kept two screen notes in the unfinished day:
+	# its start (now the journal's "start") and the chosen speed (now
+	# resume_speed).
+	s.resume_speed = int(decode_values(d.get("resume_speed", s.day_resolution.get("ui_resume_speed", 0))))
+	s.day_resolution.erase("ui_resume_speed")
+	var old_start: Variant = s.day_resolution.get("ui_day_start", null)
+	s.day_resolution.erase("ui_day_start")
+	if old_start is Dictionary and s.day_resolution.get("journal", null) is Dictionary \
+			and not (s.day_resolution["journal"] as Dictionary).has("start"):
+		s.day_resolution["journal"]["start"] = old_start
 	s.map_id = String(d.get("map_id", ""))
 	s.tick = int(decode_values(d["tick"]))
 	s.day = clampi(int(decode_values(d.get("day", 1))), 1, Calendar.DAYS_PER_TICK)

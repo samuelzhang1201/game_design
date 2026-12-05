@@ -457,6 +457,7 @@ func mark_missives_seen(id := -1) -> void:
 
 ## Writes the campaign to `path` (Game.save_path for the player's own save).
 func save_campaign(path: String) -> bool:
+	state.resume_speed = __resume_speed
 	return SaveLoad.save_game(state, path)
 
 ## Reads the campaign at `path` and makes it the running one. OK, or the
@@ -491,6 +492,9 @@ func load_campaign(path: String) -> Result:
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
 	__begin_reign(loaded)
+	# A loaded reign opens stopped; Space resumes at the speed it was saved at.
+	if state.resume_speed > 0:
+		set_resume_speed(state.resume_speed)
 	# Older saves: what each system added since is computed once from the
 	# state that loaded.
 	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
