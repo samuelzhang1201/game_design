@@ -553,11 +553,13 @@ var __prompts_this_tick := 0
 ## remember hearing it (AgentMemory); exactly one of them answers, so cost
 ## stays at one call per utterance however many people are listening.
 ## Empty audience falls back to whoever is at the player's location.
+## `cb` gets {ok, executed, rejected, error, refusal ("prompt_cap" when the
+## month's typed orders are spent), ledger, world_effects, world_rejected,
+## reply: {speaker_id, text, absent}}; CourtWords writes the words.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
 	if __prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):
-		cb.call({"ok": false, "executed": [], "rejected": [],
-			"error": "the council will hear no more orders this month"})
+		cb.call({"ok": false, "executed": [], "rejected": [], "error": "", "refusal": "prompt_cap"})
 		return
 	__prompts_this_tick += 1
 	var heard_by := CourtSpeech.listeners(data, state, audience)
@@ -581,17 +583,11 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 			var narrative := String(res.get("narrative", ""))
 			if CourtSpeech.addressed_absent(state, res["court_reaction"], heard_by):
 				# The player named someone who is NOT here (user ruling
-				# 2026-08-30: no conversations with the absent): a herald note
-				# replaces whatever voice the model used.
-				result["reply"] = {"speaker": "Herald", "speaker_id": "", "degraded": true,
-					"text": TemplateVoicer.line_for(data, "converse_no_one", [], state.tick)}
+				# 2026-08-30: no conversations with the absent): the herald's
+				# note replaces whatever voice the model used (CourtWords).
+				result["reply"] = {"speaker_id": "", "text": "", "absent": true}
 			elif narrative != "":
-				var reply := {"speaker": __speaker_name(speaker), "speaker_id": speaker,
-					"text": narrative, "degraded": false}
 				CourtSpeech.hear(data, state, speaker, narrative, heard_by)
-				result["reply"] = reply
+				result["reply"] = {"speaker_id": speaker, "text": narrative, "absent": false}
 			SignalHub.state_changed.emit()
 			cb.call(result))
-
-func __speaker_name(id: String) -> String:
-	return (state.characters[id] as Character).display_name if state.characters.has(id) else "Herald"

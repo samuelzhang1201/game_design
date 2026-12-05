@@ -1272,7 +1272,7 @@ func _on_free_text(text: String) -> void:
 		if aimed_at_open_event and _resolved_event:
 			return
 		if not res["ok"]:
-			_say("Herald", "The council doesn't follow. (%s)" % String(res["error"]))
+			_say("Herald", "The council doesn't follow. (%s)" % CourtWords.error_of(res))
 			return
 		# F1: a free-text reply that parses to EVENT_CHOICE and actually
 		# resolves the pending event must resolve it exactly as the button
@@ -1300,7 +1300,8 @@ func _on_free_text(text: String) -> void:
 		# role's in-character LLM reply (converse ride-along), spoken under
 		# their own name in the transcript.
 		if res.has("reply"):
-			_say(String(res["reply"]["speaker"]), String(res["reply"]["text"]))
+			var said := CourtWords.reply(Game.data, Game.state, res["reply"])
+			_say(String(said["speaker"]), String(said["text"]))
 		# The ledger lines beneath the narrative (spec 2026-09-09 §4.2).
 		var ledger: Array = res.get("ledger", [])
 		for line in ledger:
