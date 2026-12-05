@@ -29,7 +29,10 @@ import numpy as np
 from mathutils import Matrix
 
 NAME = "artillery"
-GAME = ("MARCH", "GARRISON", "STANDBY", "ATTACK", "ATTACK_2", "ATTACK_3", "HIT", "DEATH")   # game clip = source action
+# game clip = source action. PIVOT_RIGHT / PIVOT_LEFT (owner 2026-12-05: a standing battery span as a board) are the turn in
+# place, in the model's frame (the map turns the piece 90 degrees while one plays): pivot_clips.py beside this file.  After
+# the first eight, so those keep their order.
+GAME = ("MARCH", "GARRISON", "STANDBY", "ATTACK", "ATTACK_2", "ATTACK_3", "HIT", "DEATH", "PIVOT_RIGHT", "PIVOT_LEFT")
 LOOPS = {"MARCH", "GARRISON", "STANDBY"}
 REST = ("STANDBY", 0)
 SEAM_FRAMES = 6

@@ -64,7 +64,7 @@ func test_eased_names_its_turns_in_place() -> void:
 
 
 func test_a_quarter_turn_is_posed_by_the_provider_and_ends_on_its_saved_facing() -> void:
-	for arm: String in ["infantry", "cavalry"]:
+	for arm: String in ["infantry", "cavalry", "artillery"]:
 		await wait_process_frames(1)  # a new frame's budget
 		var f := _figure(arm)
 		var child: Dictionary = f[1]
@@ -128,7 +128,7 @@ func test_a_turn_is_posed_on_the_coarse_grid() -> void:
 	assert_eq(Map3DUnitTurn.grid_udeg(23, 15), -30000000)
 
 
-func test_a_small_turn_and_an_arm_with_no_pivot_turn_plainly() -> void:
+func test_a_small_turn_and_an_arm_with_no_provider_turn_plainly() -> void:
 	var f := _figure("infantry")
 	var anim: AnimationPlayer = f[2]
 	Map3DUnitTurn.step_figure(_repo, {}, {"anims": [anim], "at": {"xz": Vector2.ZERO, "yaw": 0.0}})  # no turn: its piece is never read
@@ -136,11 +136,12 @@ func test_a_small_turn_and_an_arm_with_no_pivot_turn_plainly() -> void:
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_true(Map3DUnitTurn._solved.is_empty(), "a small turn solves nothing")
 	assert_eq(anim.current_animation, Map3DUnits.clip_named(anim, "GARRISON"), "and keeps its clip")
-	var gun := _figure("artillery")
-	gun[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.5)
-	Map3DUnitTurn.step_figure(_repo, gun[0], gun[1])
-	assert_true(Map3DUnitTurn._solved.is_empty(), "the gun crew has no pivot: it turns plainly")
-	assert_ne((gun[2] as AnimationPlayer).current_animation, "", "and keeps its clip")
+	var fleet := _figure("infantry")
+	fleet[0]["model"] = "fleet"  # no locomotion policy
+	fleet[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.5)
+	Map3DUnitTurn.step_figure(_repo, fleet[0], fleet[1])
+	assert_true(Map3DUnitTurn._solved.is_empty(), "an arm with no provider turns plainly")
+	assert_ne((fleet[2] as AnimationPlayer).current_animation, "", "and keeps its clip")
 
 
 func test_a_figure_off_screen_or_in_a_duel_is_left_alone() -> void:
