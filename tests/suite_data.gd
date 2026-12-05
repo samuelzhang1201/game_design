@@ -12,8 +12,9 @@ extends RefCounted
 ## CONTENT (one recursive hash) and the seed, and keeps the last
 ## CAMPAIGN_CACHE_SIZE of them for the whole run: a campaign is built once
 ## (~2 s, most of it MilitaryBootstrap) and every later test of the same data
-## and seed copies it through the save format (~100 ms) — the same round trip
-## the determinism tests hold bit-exact — so a test that tuned its repository
+## and seed gets a copy (today rebuilt with `GameState.from_dict`, ~100 ms;
+## the cache stores the saved form only because GameState has no copy yet),
+## so a test that tuned its repository
 ## first gets a campaign of that repository, never one of the pristine data.
 ## Most builds are real variants (a test's own tuning or seed); the cache
 ## saves the ones several scripts share.

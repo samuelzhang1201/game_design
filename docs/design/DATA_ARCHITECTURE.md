@@ -102,7 +102,9 @@ erDiagram
 
 核心原则是 **overlay**：只存"和地图包不一样"的部分，并且每类变化配一本日志。
 
-| 字段 | 形状 | 含义 | 写入者 | 存档 |
+下表"存档形状"一列是 `to_dict` 写出的形状，不是内存里必须用的结构。内存里可以用类型化的类、索引或别的结构（`Character` 已经是类），只要 `to_dict` / `from_dict` 能逐位往返。热路径上的数据尤其不该为了贴近存档而留在嵌套字典里。
+
+| 字段 | 存档形状 | 含义 | 写入者 | 存档 |
 | --- | --- | --- | --- | --- |
 | `tick` / `day` | int | 月份（1 月 = 30 天）/ 月内第几天 | `TickEngine` | 是 |
 | `rng` | `Rng` | 唯一的种子化随机流 | 引擎 | 是 |
@@ -126,7 +128,7 @@ erDiagram
 
 ### 2.4 存档
 
-`SaveLoad.save_game` 把 `GameState.to_dict()` 整个写成**一个 JSON 文件**（不变量 7），当前 `SAVE_VERSION` 为 5。所有浮点数经 `_encode_values` 编码成 `"f" + 16 位十六进制`（float64 的原始位），保证读回来逐位相同、确定性不依赖 JSON 的浮点精度。部队位置用整数米，也是同一个理由。旧存档缺字段时，`from_dict` 回落到默认值（例如 `day` 读成 1，`wealth_tiers` 由 `Intel.ensure_wealth_tiers` 补算）。
+`SaveLoad.save_game` 把 `GameState.to_dict()` 整个写成**一个 JSON 文件**（不变量 7），当前 `SAVE_VERSION` 为 5。所有浮点数经 `_encode_values` 编码成 `"f" + 16 位十六进制`（float64 的原始位），保证读回来逐位相同、确定性不依赖 JSON 的浮点精度。部队位置用整数米，也是同一个理由。旧存档缺字段时，`from_dict` 回落到默认值（例如 `day` 读成 1，`wealth_tiers` 由 `Intel.ensure_wealth_tiers` 补算）。不变量 7 只规定这个落盘格式，不规定内存表示（见 §2.3）。
 
 ---
 
