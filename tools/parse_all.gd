@@ -11,7 +11,10 @@ extends SceneTree
 const ROOTS: Array[String] = ["res://scripts", "res://tests", "res://tools"]
 
 
-func _init() -> void:
+## _initialize, not _init: the autoloads (Game, SignalHub, ...) are only
+## registered as global names once the tree is set up, and a script naming one
+## does not compile before that.
+func _initialize() -> void:
 	var paths: Array[String] = []
 	for root: String in ROOTS:
 		__collect(root, paths)
