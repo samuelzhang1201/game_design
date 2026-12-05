@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="ArtTable" format=3 uid="uid://bw0lr47fvcpus"]
 
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="1_table"]
 [ext_resource type="AudioStream" uid="uid://cgeh65ketxtmo" path="res://assets/audio/units/march_armour.wav" id="2_armour"]
 [ext_resource type="AudioStream" uid="uid://c0a3qdbu7l236" path="res://assets/audio/units/march_gallop.wav" id="3_gallop"]
 

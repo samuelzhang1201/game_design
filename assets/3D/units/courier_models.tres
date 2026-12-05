@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://cg1tl0kqfsvyj" path="res://scenes/models/units/courier.tscn" id="1_yonvo"]
 [ext_resource type="PackedScene" uid="uid://baiytx1l41c33" path="res://scenes/models/units/cavalry.tscn" id="2_dmovn"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="3_ei111"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="3_ei111"]
 
 [resource]
 script = ExtResource("3_ei111")

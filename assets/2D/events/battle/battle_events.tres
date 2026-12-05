@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://assets/2D/events/battle/wounded.png" id="4_oy31j"]
 [ext_resource type="Texture2D" path="res://assets/2D/events/battle/supplies.png" id="5_qt7np"]
 [ext_resource type="Texture2D" path="res://assets/2D/events/battle/tunnel.png" id="6_1f2w2"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="7_s7fwf"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="7_s7fwf"]
 
 [resource]
 script = ExtResource("7_s7fwf")
