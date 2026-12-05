@@ -52,7 +52,7 @@ func test_no_class_calls_or_reads_another_class_private() -> void:
 			n += 1
 			for m in reach.search_all(_code_of(line)):
 				var cls := m.get_string(1)
-				var foreign := classes.has(cls) and own.get(path, "") != cls
+				var foreign: bool = classes.has(cls) and String(own.get(path, "")) != cls
 				if foreign or aliases.has(cls):
 					offences.append("%s:%d  %s.%s" % [path.trim_prefix("res://"), n, cls, m.get_string(2)])
 	assert_eq(offences, [], "make the member public, or keep the call inside its class")
