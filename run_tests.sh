@@ -41,6 +41,26 @@ if [ "$code" != "0" ] && [ "$code" != "134" ]; then
   exit "$code"
 fi
 
+# Every script must compile, not only the selected tests: GUT parses only what
+# it runs, so a narrow selection would pass over a parse error elsewhere that
+# CI's full matrix then meets (2026-12-05: four CI rounds, one error each).
+# tools/parse_all.gd loads every .gd under scripts/, tests/ and tools/.
+code=0
+python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . \
+  -s tools/parse_all.gd > "$TEST_OUTPUT" 2>&1 || code=$?
+if [ "$code" = 124 ]; then
+  cat "$TEST_OUTPUT"
+  KEEP_TEST_OUTPUT=1
+  echo "FATAL: Parse check deadline exceeded; output preserved at $TEST_OUTPUT" >&2
+  exit 124
+fi
+if [ "$code" != "0" ]; then
+  cat "$TEST_OUTPUT"
+  echo "FATAL: not every script compiles (tools/parse_all.gd, exit $code)"
+  exit 1
+fi
+grep "^parse_all:" "$TEST_OUTPUT" || true
+
 # Run tests. Redirect (not pipe) to a file so we can capture Godot/GUT's own
 # exit code: piping into `tee` under /bin/sh yields the pipeline's status,
 # which is tee's exit code, not Godot's — a red suite would exit 0.
