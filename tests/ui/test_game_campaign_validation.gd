@@ -56,7 +56,7 @@ func test_loading_legacy_siege_checks_actual_deployment_without_replaying_day() 
 	assert_true(SaveLoad.save_game(state, path))
 	var loaded := Game.load_campaign(path)
 	assert_eq(loaded, Game.Result.OK, Game.last_error_detail)
-	if not loaded:
+	if loaded != Game.Result.OK:
 		return
 	assert_eq(Game.state.ai_hosts[host]["mode"], "DEPLOYING")
 	assert_eq(int(SiegeSystem.record_of(Game.state, host).get("progress", 0)), 250)
