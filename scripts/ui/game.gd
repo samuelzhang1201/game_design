@@ -28,8 +28,8 @@ var data: DataRepository
 var state: GameState
 var engine: TickEngine
 var current_report: TickReport
-var client: OpenAIClient
-var voicer: Voicer
+## The LLM seam (scripts/llm/court_voice.gd): the client and the voicer.
+var __voice: CourtVoice
 ## Makes a new campaign from (data, seed): CampaignFactory.new_campaign unless
 ## the test suite hands its cached copier here (tests/pre_run.gd, tests/suite_data.gd).
 var campaign_maker: Callable = CampaignFactory.new_campaign
@@ -42,6 +42,9 @@ func _ready() -> void:
 	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
 		UserDirMigration.copy_missing(UserDirMigration.legacy_dir(), OS.get_user_data_dir(),
 			PackedStringArray(["save.json", "config.json", "settings.cfg"]))
+	__voice = CourtVoice.new()
+	__voice.name = "CourtVoice"
+	add_child(__voice)
 	data = DataRepository.load_all("res://data")
 	assert(data != null, "data load failed: " + DataRepository.last_error)
 
@@ -527,58 +530,20 @@ func restart() -> void:
 	__begin_reign(null)
 	SignalHub.battle_decision_changed.emit({})
 
-func __ensure_llm() -> void:
-	if voicer != null:
-		return
-	client = OpenAIClient.new()
-	add_child(client)
-	voicer = Voicer.new(client)
-	add_child(voicer)
-
-## Tears down any LLM seam (real OpenAIClient, or a test-injected fake — see
-## use_client_for_tests) left over from a previous campaign, so a new
-## campaign starts with a clean __ensure_llm(). Without this, Game (an
-## autoload, so its state outlives any one test) could hold a Voicer wrapping
-## a client Node a *previous* test already freed (e.g. via
-## add_child_autofree), and the next call that touches the LLM seam
-## (submit_free_text, an order) would connect a signal on a freed
-## object.
+## A fresh LLM seam for the reign (CourtVoice.reset).
 func __reset_llm() -> void:
-	if voicer != null:
-		voicer.queue_free()
-		voicer = null
-	if client != null:
-		client.queue_free()
-		client = null
+	if __voice != null:
+		__voice.reset()
 
 ## Voices a pending event's scene through the Voicer (see Voicer.voice_event).
 ## UI callers should route through here rather than calling TemplateVoicer
 ## directly, so a configured key is actually used for mini/flagship events.
 func voice_event_scene(ev: Dictionary, cb: Callable) -> void:
-	__ensure_llm()
-	voicer.voice_event(ev, state, data, cb)
+	__voice.voicer().voice_event(ev, state, data, cb)
 
-## Test-only seam: swap in a fake client (same signal/method surface as
-## OpenAIClient) so tests exercise Voicer's real parsing/validation path
-## without a network call. See tests/ui/test_court_screen.gd.
+## Test-only seam: a fake client for the voicer (CourtVoice.use_client).
 func use_client_for_tests(fake: Node) -> void:
-	if voicer != null:
-		voicer.queue_free()
-	if client != null:
-		client.queue_free()
-		client = null
-	voicer = Voicer.new(fake)
-	add_child(voicer)
-
-## Game is an autoload, so it is never freed mid-run — but GUT can tear down
-## the SceneTree between full test-suite runs, and any leftover client/voicer
-## Nodes must go with it or GUT's ObjectDB leak check at exit fires. Mirrors
-## __reset_llm's teardown.
-func _exit_tree() -> void:
-	if voicer != null:
-		voicer.queue_free()
-	if client != null:
-		client.queue_free()
+	__voice.use_client(fake)
 
 ## LLM parse calls per tick are capped (balance: prompt_calls_per_tick) so a
 ## player cannot burn unbounded API spend; over-cap orders are refused
@@ -604,13 +569,12 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	var heard_by := CourtSpeech.listeners(data, state, audience)
 	if CourtSpeech.hear(data, state, "you", text, heard_by):
 		SignalHub.state_changed.emit()
-	__ensure_llm()
 	# One call, two parts (spec 2026-09-09 §4): the engine picks who answers
 	# BEFORE the call so the model speaks in one persona; the reply's
 	# narrative is printed under that name and its impacts go through the
 	# ledger, the actions through ActionSystem, both via OrderPipeline.
 	var speaker := CourtSpeech.speaker_for(data, state, text, speaker_hint, heard_by)
-	voicer.order(text, speaker, current_report, state, data,
+	__voice.voicer().order(text, speaker, current_report, state, data,
 		func(res: Dictionary):
 			if not res["ok"]:
 				cb.call({"ok": false, "executed": [], "rejected": [], "error": res["error"]})
