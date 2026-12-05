@@ -43,9 +43,18 @@ from mathutils.bvhtree import BVHTree
 # whole fall stays inside the run's body envelope every footprint is measured from (cf01); played once.
 # ATTACK_CLEAVE (both hands, a leant cut down to the right) and ATTACK_ARC (one hand, a rising arc) are the two
 # in-place strikes (owner 2026-11-24/28), played ONCE from and back to GARRISON's guard: army_art.csv `chains`.
+# The melee's replies and two more strikes (owner 2026-12-05: the mounted melee was one motion over and over, a struck
+# rider only slid), authored by melee_clips.py beside this file, each played ONCE from and back to GARRISON's guard,
+# the horse reacting under the rider: HIT (the frontal blow: the horse thrown up off its forehand, the rider rocked
+# back), HIT_2 (struck from the left), HIT_3 (struck from the right, the horse shying a step), BLOCK (the shaft
+# laid across his front: the crossing guard), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust on
+# the horse's lunge), ATTACK_CHOP (the tip raised high as the horse comes up off its forehand, struck down as it
+# comes down).  Appended after the first ten, so those keep their order.
 GAME = {"MARCH": "MARCH", "STANDBY": "STANDBY", "GARRISON": "GARRISON", "DEFEND": "DEFEND",
         "ATTACK": "ATTACK_REAR_LOOP", "ATTACK_CLEAVE": "ATTACK_CLEAVE", "ATTACK_ARC": "ATTACK_ARC",
-        "PIVOT_LEFT": "PIVOT_LEFT", "PIVOT_RIGHT": "PIVOT_RIGHT", "DEATH": "DEATH"}
+        "PIVOT_LEFT": "PIVOT_LEFT", "PIVOT_RIGHT": "PIVOT_RIGHT", "DEATH": "DEATH",
+        "ATTACK_THRUST": "ATTACK_THRUST", "ATTACK_CHOP": "ATTACK_CHOP", "BLOCK": "BLOCK", "BLOCK_2": "BLOCK_2",
+        "HIT": "HIT", "HIT_2": "HIT_2", "HIT_3": "HIT_3"}
 LOOPS = {"MARCH", "STANDBY", "GARRISON", "DEFEND", "ATTACK"}
 REST = ("STANDBY", 1)
 SEAM_FRAMES = 6

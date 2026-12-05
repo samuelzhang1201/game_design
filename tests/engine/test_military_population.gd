@@ -154,3 +154,55 @@ func test_eligible_population_subtracts_service_and_promises_and_blocks_conflict
 	assert_eq(Population.available(repo, state, province, "rural_population"), 50, "1000 * 250 / 1000 - 180 - 20")
 	state.military_migration = {"recruitment_blocked": true, "conflicts": [province]}
 	assert_eq(Population.available(repo, state, province, "rural_population"), 0)
+
+
+## MilitaryPopulation.service_refusal as first written: the whole ledger's ids sorted for
+## every question, the person's first cohort (by id) with an active promise answering.
+func _service_refusal_reference(state: GameState, person: String) -> String:
+	if person.is_empty():
+		return ""
+	var ids := state.military_cohorts.keys()
+	ids.sort()
+	for id: String in ids:
+		var cohort: Dictionary = state.military_cohorts[id]
+		if String(cohort.get("person_id", "")) != person:
+			continue
+		for promise: Dictionary in cohort.get("civilian_promises", []):
+			if not MilitaryPopulation.promise_active(state, promise):
+				continue
+			var until_day := int(promise["until_day"])
+			var expiry := "indefinite" if until_day == 0 else "through absolute day %d, inclusive" % until_day
+			return "%s (%s)." % [String(promise["reason"]), expiry]
+	return ""
+
+
+## Asked of every marching unit's commander twice a tactical substep (UnitGait), and of every
+## commander in a battle each round: it must read the ledger in one pass, never sort it.
+func test_service_refusal_reads_the_ledger_in_one_pass_and_answers_the_same() -> void:
+	var ledger := GameState.new()
+	ledger.day = 12
+	var today := ledger.absolute_day()
+	# 3,000 cohorts written in an order unlike their ids'; `ser` holds four of them
+	for i: int in 3000:
+		ledger.military_cohorts["cohort_%05d" % ((i * 7919) % 3000)] = {"person_id": "other_%d" % (i % 40), "civilian_promises": []}
+	var promise := func(reason: String, count: int, until: int) -> Dictionary:
+		return {"reason": reason, "count": count, "until_day": until}
+	ledger.military_cohorts["cohort_02000"] = {"person_id": "ser", "civilian_promises": [promise.call("Late oath", 1, 0)]}
+	ledger.military_cohorts["cohort_00900"] = {"person_id": "ser", "civilian_promises": [
+		promise.call("Spent oath", 0, 0), promise.call("Lapsed oath", 1, today - 1), promise.call("Harvest oath", 1, today + 3)]}
+	ledger.military_cohorts["cohort_00100"] = {"person_id": "ser", "civilian_promises": [promise.call("Lapsed oath", 2, today - 5)]}
+	ledger.military_cohorts["cohort_01500"] = {"person_id": "ser", "civilian_promises": [promise.call("Open oath", 3, 0)]}
+	ledger.military_cohorts["cohort_00050"] = {"person_id": "dame", "civilian_promises": [promise.call("Open oath", 3, 0)]}
+	assert_eq(MilitaryPopulation.service_refusal(ledger, "ser"), "Harvest oath (through absolute day %d, inclusive)." % (today + 3),
+		"the first cohort by id that still holds a promise (cohort_00900), and its first live promise")
+	for person: String in ["ser", "dame", "other_3", "nobody", ""]:
+		assert_eq(MilitaryPopulation.service_refusal(ledger, person), _service_refusal_reference(ledger, person), person)
+	var t0 := Time.get_ticks_usec()
+	for i: int in 20:
+		_service_refusal_reference(ledger, "other_3")
+	var sorted_us := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	for i: int in 20:
+		MilitaryPopulation.service_refusal(ledger, "other_3")
+	var now := Time.get_ticks_usec() - t0
+	assert_lt(now * 5, sorted_us * 4, "20 questions %d us, sorting the ledger for each %d us" % [now, sorted_us])

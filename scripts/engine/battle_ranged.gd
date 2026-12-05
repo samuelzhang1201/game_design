@@ -36,9 +36,15 @@ static func touching(repo: DataRepository, battle: Dictionary, code: String, sta
 	if side == "":
 		return false
 	var reach := int(repo.bal("battle_group_contact_m"))
-	for row: Dictionary in battle.get("groups", {}).get(code, []):
-		for foe: String in battle["def" if side == "att" else "att"]:
-			for other: Dictionary in battle.get("groups", {}).get(foe, []):
+	var rows: Array = battle.get("groups", {}).get(code, [])
+	var own := BattleGroups.piece(repo, state, code)
+	for foe: String in battle["def" if side == "att" else "att"]:
+		var others: Array = battle.get("groups", {}).get(foe, [])
+		var theirs := BattleGroups.piece(repo, state, foe)
+		if own.ok and theirs.ok and BattleGroupGeometry.apart(rows, int(own.radius_m), others, int(theirs.radius_m), reach):
+			continue    # a unit far along the line: none of its rows is in reach of any of ours
+		for row: Dictionary in rows:
+			for other: Dictionary in others:
 				if int(row["count"]) > 0 and int(other["count"]) > 0 \
 						and BattleGroups.in_reach(repo, state, code, row, foe, other, reach):
 					return true

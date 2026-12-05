@@ -375,6 +375,9 @@ var hazards: Dictionary = {}
 var hazards_seeded := false
 ## Bumped by every change to `hazards` (Hazards' cell index); not saved.
 var hazards_rev := 0
+## The contacts the last scan refused (BattleSystem.detect): "crown unit|foe" -> what the
+## refusal read, so it is not drawn up again until that changes. A cache; not saved.
+var contact_refused: Dictionary = {}
 ## The laws (spec 2026-10-08-laws-tab-design §2.2, LawSystem). Values are
 ## Strings ("on", a choice's name, a range's digits).
 ## law_code -> {value, decree_id, day}: what the crown has decreed.

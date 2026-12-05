@@ -15,7 +15,7 @@ All Freesound files are CC0 1.0 (public domain) from freesound.org; no attributi
 | Loop | Cut from | How |
 |---|---|---|
 | impact_hit_1..5.wav | 868714..868718 (BenParamoreAudio), whole, in id order (owner 2026-11-22: A — Ovani 格挡 + CC0 命中) | mono 44.1 kHz, 0.08–0.10 s, leading silence trimmed (the attack at the first sample), peak -3 dBFS |
-| march_armour.wav | 770083 (Vrymaa), the WALK section 4–22 s (the run after 26 s is left out) | mono 44.1 kHz, 17 s, 1 s crossfade tail→head so it loops seamless, -20 LUFS |
+| march_armour.wav | 770083 (Vrymaa), the WALK section 4–22 s (the run after 26 s is left out) | mono 44.1 kHz, 17 s, 1 s crossfade tail→head so it loops seamless; the castle hall's echo then taken out (owner 2026-12-04: 有很大很明显回音，请抹去; picked the strongest of three) by `tools/audio/dereverb.py --t60 2.5 --floor-db -40`, run on the committed loop as a circle so it still loops seamless, at its own -22.5 LUFS under a -1 dBFS ceiling |
 
 ## Ovani Sound, *Sound FX Starter Pack Vol. 1* (bought by the owner; royalty-free licence, https://ovanisound.com/policies/terms-of-service)
 

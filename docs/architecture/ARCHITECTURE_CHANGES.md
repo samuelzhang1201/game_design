@@ -778,3 +778,39 @@ and `snapshot_screen` read it. `Game.publish_news` stays.
 - `Game` still has no `class_name`, so `test_no_private_reach.gd` cannot check calls to
   `Game.__*`. The static scan for this step found none.
 
+---
+
+## Merge — `origin/main` @ `bf6c4978` (#466–#484) into the architecture branch
+
+**Date:** 2026-12-05. GUT not run. A real merge (two parents); this branch wins
+where the two disagree on structure. 11 conflicted files; main's new code was
+written against the old names, so it was adapted as it came in:
+
+| Main wrote | Merged as |
+| --- | --- |
+| `BattleSystem._at_m` / `_stored` / `_within` / `_can_fight`, `ArmySystem.regiment` | `Units.at_m` / `record` / `within` / `can_fight` / `row` (step 10) |
+| `BattleSystem._start` (now returns whether the battle began) | `BattleSystem.start_battle`, same return |
+| `BattleSystem._side_for`, `_fall_back`, `_separated`; `BattleMerge._merge`, `_fold_standoff` | their step 10 public names |
+| `Map3DCandidateGait.policy` / `._skeleton` (battle turns, tests) | `Map3DLocomotionPolicy.policy` / `.skeleton` (step 1) |
+| the `candidate_bodies` branch in `Map3DBattleGroups.place` | dropped: the figure always walks and steps its turn |
+| edits to `map3d_royal_carrier_source.gd` (the carrier pin) | dropped: the file stays deleted (step 1) |
+| guide sections on candidate body contact, deployment, withdrawal, field union, direct fire | dropped (steps 2–4) |
+
+Main's new calls into other classes' privates were made public so the step 10 guard
+holds:
+
+| Class | Renamed |
+| --- | --- |
+| `UnitGait` | `_holds`→`holds`, `_commander_runs`→`commander_runs`, `_joins`→`joins`, `_key_point`→`key_point` |
+| `ArmySystem` | `_entry_of`→`entry_of` |
+| `BattleSystem` | `_detect`→`detect` |
+| `BattleGroups` | `_whole`→`whole` |
+| `MilitaryPopulation` | `_promise_active`→`promise_active` |
+| `Map3DUnitTurn` | `_solved`→`solved`, `_spent`→`spent` (static caches the tests clear) |
+| `Map3DDuel` | `_pair_spacing`→`pair_spacing_uncached` (`pair_spacing` is the cached one) |
+| `Map3DBattleGroups` | `_walk`→`walk_figure` |
+
+Everything else from main (the stand-off meeting in the middle, reinforcement joins,
+refused-contact memory, the gait's run reasons, the artillery and battle-figure
+pivots, the cavalry melee rework, the new art and audio) is taken as main wrote it.
+

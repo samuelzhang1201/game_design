@@ -47,15 +47,16 @@ stopped offscreen and freed with the piece.
   holding a front line.
 - **A battle block, every phase** (`physical_groups`; spec `2026-12-03-battle-standoff-and-lanes-design.md`
   §2, owner 2026-12-03: 指挥官在各自军队左边指挥): his unit's phase is `BattlePresentation.unit_phase`
-  (`forming` / `standoff` / `fight`, read with `_ctx.state()`; never the battle's `rounds`). Forming and
-  standing off he stands BESIDE THE LEFT END OF HIS FIRST RANK (`first_rank_left_of`) in the frame of
-  the unit's saved `facing_deg`, on STANDBY; in the `fight` he rides round the left flank to BESIDE THE
-  LEFT EDGE OF HIS UNIT'S MELEE LANE, LEVEL WITH ITS REAR EDGE (`lane_left_rear` of `piece["melee_areas"]`,
-  the zones `Map3DDuelDriver.step` hangs on each striking unit's piece: guide/battle_duels.md), on
-  COMMAND at its own speed; a unit with no lane this frame (archers, no foe drawn) puts him at the left
-  end of its saved block's REAR rank (`left_rear_of`). Both outside the left edge by
-  `map3d_commander_rear_gap` of his own lengths and half his width (`side_m`), facing the enemy — never
-  between the lines, never in the fight. The crown's unit and a seen foe's alike, so a foe's is on HIS
+  (`forming` / `standoff` / `fight`, read with `_ctx.state()`; never the battle's `rounds`). In every
+  phase he stands CLEAR OUTSIDE THE LEFT-REAR CORNER OF HIS BLOCK ON ITS STAND-OFF LINE (owner 2026-12-05:
+  双方的指挥官各占一角设置一个矩形, the sketch beside the spec): `left_rear_of` his men's places in the
+  frame of the unit's saved `facing_deg`, outside the left file by `map3d_commander_rear_gap` of his own
+  lengths and half his width (`side_m`), behind the rear rank by `map3d_commander_corner_back` of his
+  lengths, facing the enemy; on STANDBY forming and standing off, on COMMAND in the `fight`. Once the
+  engine has stepped his unit up to the middle to fight, the corner is still the LINE's: his men's
+  places moved back by `Map3DDuelScrum.line_back` (`BattleGroups.line_offset_m`), so he never rides
+  forward with them — never between the lines, never in the fight. Two opposed commanders therefore
+  stand on opposite corners of the battlefield. The crown's unit and a seen foe's alike, so a foe's is on HIS
   left seen facing the crown. A figure counts where it is DRAWN (a block walking to new points takes him
   with it), except one a duel or the mixed fight has claimed (its player's `duel` meta), which counts
   where it STANDS (`Map3DBattleGroups.stand_xz`); the lane is built from those stands, so he moves when

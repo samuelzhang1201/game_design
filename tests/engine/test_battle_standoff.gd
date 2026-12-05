@@ -1,6 +1,6 @@
 extends GutTest
 ## Battle stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md §1):
-## battle_standoff_days 2, battle_standoff_gap_m 400 (SuiteData.with_standoff).
+## battle_standoff_days 1, battle_standoff_gap_m 3000 (SuiteData.with_standoff; owner 2026-12-05).
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/engine/personnel_helpers.gd")
 
@@ -70,9 +70,7 @@ func test_standing_off_reasons() -> void:
 	var d: int = f.state.absolute_day()
 	f.battle["standoff"] = true
 	f.battle["formed_day"] = {f.a: d}
-	var why := "Standing off: formed on day %d, may fight from day %d" % [d, d + 2]
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), why)
-	f.state.day += 1
+	var why := "Standing off: formed on day %d, may fight from day %d" % [d, d + 1]
 	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), why)
 	f.state.day += 1
 	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
@@ -149,7 +147,7 @@ func test_new_battle_does_not_fight_on_contact_day() -> void:
 	assert_eq(f.state.rng.to_dict(), rng, "no combat roll")
 	assert_eq(f.state.military_cohorts, people, "no casualty")
 
-func test_first_round_comes_on_formed_day_plus_two() -> void:
+func test_first_round_comes_on_formed_day_plus_one() -> void:
 	var f := _round_fixture()
 	var d: int = f.state.absolute_day()
 	f.battle["standoff"] = true
@@ -158,10 +156,7 @@ func test_first_round_comes_on_formed_day_plus_two() -> void:
 	assert_eq(int(f.battle.rounds), 0, "day D: standing off")
 	f.state.day += 1
 	_fight(f)
-	assert_eq(int(f.battle.rounds), 0, "day D+1: standing off")
-	f.state.day += 1
-	_fight(f)
-	assert_eq(int(f.battle.rounds), 1, "day D+2: the first round")
+	assert_eq(int(f.battle.rounds), 1, "day D+1: the first round")
 
 func test_joining_unit_stands_off_while_others_fight() -> void:
 	var f := _round_fixture()
@@ -206,9 +201,9 @@ func test_standoff_lines_are_gap_apart() -> void:
 	var f := _fixture()
 	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
 	# Old lines (gap 100) stood at ±70 (test_battle_deployment_lines): each anchor is
-	# its front surface - 20 - 30... behind; the gap grows by 300, so ±220.
-	assert_eq(t[f.enemy], Vector2i(-220, 0))
-	assert_eq(t[f.a], Vector2i(220, 0))
+	# its front surface - 20 - 30... behind; the gap grows by 2900, half each side, so ±1520.
+	assert_eq(t[f.enemy], Vector2i(-1520, 0))
+	assert_eq(t[f.a], Vector2i(1520, 0))
 
 func test_legacy_battle_keeps_line_gap() -> void:
 	var f := _fixture()
@@ -217,23 +212,64 @@ func test_legacy_battle_keeps_line_gap() -> void:
 	assert_eq(t[f.enemy], Vector2i(-70, 0))
 	assert_eq(t[f.a], Vector2i(70, 0))
 
+## Day 1 both step onto their lines (4000 -> 1520 is 2480, inside battle_deploy_step_m 2500);
+## day 2 neither moves, so both are formed and stand off that one day.
 func _formed_on_lines(f: Dictionary) -> int:
-	for i in 4: _day(f)
-	assert_eq(_at(f, f.a), Vector2i(220, 0))
-	assert_eq(_at(f, f.enemy), Vector2i(-220, 0))
+	for i in 2: _day(f)
+	assert_eq(_at(f, f.a), Vector2i(1520, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-1520, 0))
+	assert_eq(_formed(f, f.a), f.state.absolute_day())
 	return _formed(f, f.a)
 
-func test_attacker_closes_after_standoff_only() -> void:
-	var f := _fixture()
+## Both units 100 fit men; the foe (the campaign's first is an archer unit) made foot when `melee`.
+func _hundreds(f: Dictionary, melee: bool) -> void:
+	if melee:
+		for arm: String in f.repo.world_table("military", "unit_types"):
+			f.state.army_roster[f.enemy][arm] = "0"
+		f.state.army_roster[f.enemy].infantry = "500"
 	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+
+func test_both_sides_step_to_the_middle_once_the_fight_is_joined() -> void:
+	# owner 2026-12-05: 战斗开始后快速行进到战场双方战斗; 混战战场就是双方对峙的中间那一块
+	var f := _fixture()
+	_hundreds(f, true)
+	assert_eq(BattleRanged.share(f.repo, f.state, f.enemy), 0, "foot against foot")
 	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
-	var d := _formed_on_lines(f)
-	while f.state.absolute_day() < d + 1:
-		_day(f)
-		assert_eq(_at(f, f.a), Vector2i(220, 0), "standing off: no closing")
+	var d := _formed_on_lines(f)   # day D, attacking all along: on its line, no closing
+	assert_ne(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
+	assert_eq(BattleGroups.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i.ZERO, "on its saved place")
 	_day(f)
-	assert_lt(_at(f, f.a).x, 220, "clear of its stand-off and attacking: it closes")
-	assert_eq(_at(f, f.enemy), Vector2i(-220, 0), "the holding side stays on its line")
+	assert_eq(f.state.absolute_day(), d + 1)
+	# clear and attacking: BOTH step (3000 - 100) / 2 = 1450 forward of their lines, 1520 -> 70,
+	# where a battle with no stand-off deploys (test_legacy_battle_keeps_line_gap): fronts in contact
+	assert_eq(_at(f, f.a), Vector2i(70, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-70, 0), "the holder steps up to meet it in the middle")
+	assert_gt(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0, "in contact the same day")
+	# the battlefield stays where the lines stood: each saved place lies 1450 behind its unit
+	assert_eq(BattleGroups.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i(1450, 0))
+	assert_eq(BattleGroups.line_offset_m(f.repo, f.state, f.battle, f.enemy), Vector2i(-1450, 0))
+	_day(f)
+	assert_eq(_at(f, f.a), Vector2i(70, 0), "engaged: it holds the middle")
+	assert_eq(_at(f, f.enemy), Vector2i(-70, 0))
+	# a lull after a round was fought: nobody attacks, nobody falls back to its line
+	f.battle.rounds = 1
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	assert_true(BattleGroups.translate(f.repo, f.state, f.battle, f.a, Vector2i(330, 0)))   # out of contact, as after a broken-off exchange
+	assert_eq(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0)
+	_day(f)
+	assert_eq(_at(f, f.a), Vector2i(70, 0), "back to the middle, not to its line at 1520")
+
+func test_a_ranged_holder_keeps_its_line_and_is_closed_on() -> void:
+	var f := _fixture()
+	_hundreds(f, false)
+	assert_eq(BattleRanged.share(f.repo, f.state, f.enemy), 1000, "foot against archers")
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	_formed_on_lines(f)
+	_day(f)
+	# the attacker steps 1450 to the middle (70), then closes on the archers' line with what is
+	# left of battle_deploy_step_m 2500: 1050 more, 70 - 1050
+	assert_eq(_at(f, f.a), Vector2i(-980, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-1520, 0), "archers never step up to a melee")
 
 func test_holding_side_does_not_close() -> void:
 	var f := _fixture()
@@ -241,8 +277,8 @@ func test_holding_side_does_not_close() -> void:
 	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
 	_formed_on_lines(f)
 	for i in 4: _day(f)
-	assert_eq(_at(f, f.a), Vector2i(220, 0))
-	assert_eq(_at(f, f.enemy), Vector2i(-220, 0))
+	assert_eq(_at(f, f.a), Vector2i(1520, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-1520, 0))
 
 func test_newcomer_takes_the_line_end() -> void:
 	var f := _fixture()
@@ -251,7 +287,7 @@ func test_newcomer_takes_the_line_end() -> void:
 	f.battle["standoff"] = true
 	f.battle["deployment_axis_deg"] = 0   # as deploy_day froze it when the lines met
 	f.battle["formed_day"] = {f.a: 1, f.enemy: 1}
-	f.state.regiments[f.a]["x_m"] = 220
+	f.state.regiments[f.a]["x_m"] = 1520
 	f.state.regiments[f.a]["y_m"] = 0
 	f.state.regiments[b]["x_m"] = 3000
 	f.state.regiments[b]["y_m"] = 3000   # comes in from +y
@@ -297,7 +333,7 @@ func test_clear_attacker_does_not_close_on_a_foe_standing_off() -> void:
 	f.battle.formed_day[f.a] = 0   # the attacker is clear
 	f.battle.formed_day[f.enemy] = f.state.absolute_day() + 1   # its only foe still stands off
 	_day(f)
-	assert_eq(_at(f, f.a), Vector2i(220, 0), "no closing on a unit out of the round")
+	assert_eq(_at(f, f.a), Vector2i(1520, 0), "no closing on a unit out of the round")
 
 
 func _archer(f: Dictionary) -> String:
@@ -396,11 +432,11 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 		ArmySystem.eat_day(repo, state)
 		state.day += 1
 	assert_true(battle.get("standoff", false))
-	assert_gt(widest, 400, "the lines stood the stand-off gap apart")
+	assert_gt(widest, 3000, "the lines stood the stand-off gap apart")
 	var formed := 0
 	for code: String in battle.formed_day: formed = maxi(formed, int(battle.formed_day[code]))
 	assert_gt(formed, 0)
-	assert_eq(first_round, formed + 2, "the first round comes on the day the stand-off ends, after closing")
+	assert_eq(first_round, formed + 1, "the first round comes on the day the stand-off ends")
 
 
 func test_attacking_archers_step_into_bow_range_and_never_close() -> void:

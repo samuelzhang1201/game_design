@@ -1,6 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/engine/personnel_helpers.gd")
+const Geometry := preload("res://scripts/engine/battle_group_geometry.gd")
 
 func _fixture(gap := 300, people := 100, formation := "line") -> Dictionary:
 	var repo := SuiteData.open_country(SuiteData.repo())
@@ -466,3 +467,97 @@ func test_standoff_steps_in_when_the_staggered_lines_are_out_of_reach() -> void:
 	# the straight-ahead surfaces stand 2035 - 1859 = 176 m apart, beyond contact 100.
 	assert_true(BattleRanged.clear_shot(f.repo, Vector2i(1224, 1977), Vector2i(3259, 1000), Vector2i(1000, 0), [], 932, 927))
 	assert_gt(2035 - 1859, int(f.repo.bal("battle_group_contact_m")))
+
+
+## One field battle of `wide` units a side (600 people = six rows each, radius 20 m, 2 km
+## abreast), the two lines `gap` metres apart.
+func _wide_field(wide: int, gap: int) -> Dictionary:
+	var repo := SuiteData.open_country(SuiteData.repo())
+	for row: Dictionary in repo.unit_footprints.values():
+		row.radius_m = 20
+		row.pitch_m = 80
+	var state := SuiteData.campaign(repo, 9445)
+	state.town_seat.clear()
+	var land := func(code: String) -> bool: return not ArmySystem.is_naval(repo, state, code)
+	var mine := state.regiments.keys().filter(land)
+	mine.sort()
+	var foes := state.foes.keys().filter(land)
+	foes.sort()
+	var battle := {"id": 1, "att": [], "def": [], "rounds": 1, "town": "", "place_x_m": 0, "place_y_m": 0, "actions": {}}
+	for i: int in wide:
+		for pair: Array in [[String(mine[i]), state.regiments, 0, "def"], [String(foes[i]), state.foes, gap, "att"]]:
+			pair[1][pair[0]]["x_m"] = i * 2000
+			pair[1][pair[0]]["y_m"] = pair[2]
+			Personnel.replace(repo, state, pair[0], 600)
+			battle[pair[3]].append(pair[0])
+	state.battles = [battle]
+	BattleFormation.ensure(battle)
+	assert_true(BattleGroups.refresh(repo, state, battle), "the field draws up")
+	return {"repo": repo, "state": state, "battle": battle}
+
+
+## BattleRanged.touching and BattleSystem.separated as first written: every row of the
+## unit against every row of every enemy through BattleGroups.in_reach.
+func _touching_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
+	var side := BattleRules.side_of(battle, code)
+	var reach := int(repo.bal("battle_group_contact_m"))
+	for row: Dictionary in battle.get("groups", {}).get(code, []):
+		for foe: String in battle["def" if side == "att" else "att"]:
+			for other: Dictionary in battle.get("groups", {}).get(foe, []):
+				if int(row["count"]) > 0 and int(other["count"]) > 0 \
+						and BattleGroups.in_reach(repo, state, code, row, foe, other, reach):
+					return true
+	return false
+
+
+func _separated_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String, enemies: Array) -> bool:
+	var reach := int(repo.bal("battle_contact_km") * 1000)
+	for enemy: String in enemies:
+		if Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, enemy), reach):
+			return false
+		for row: Dictionary in battle.get("groups", {}).get(code, []):
+			for other: Dictionary in battle.get("groups", {}).get(enemy, []):
+				if BattleGroups.in_reach(repo, state, code, row, enemy, other, reach): return false
+	return true
+
+
+## Hand-computed: radius 20 m each, reach 100 m. Bounds 101 m apart on an axis are apart;
+## 100 m apart (centres 140 m: 20 + 20 + 100) may still touch, as the reach is inclusive.
+func test_apart_is_a_gap_past_the_reach_on_an_axis() -> void:
+	var a := [{"x_m": 0, "y_m": 0}, {"x_m": -80, "y_m": 0}]
+	assert_true(Geometry.apart(a, 20, [{"x_m": 141, "y_m": 0}], 20, 100))
+	assert_false(Geometry.apart(a, 20, [{"x_m": 140, "y_m": 0}], 20, 100))
+	assert_true(Geometry.apart(a, 20, [{"x_m": 0, "y_m": -141}], 20, 100))
+	assert_false(Geometry.apart(a, 20, [{"x_m": -30, "y_m": 140}], 20, 100))
+	assert_true(Geometry.apart(a, 20, [{"x_m": -221, "y_m": 0}], 20, 100), "west of the western row")
+	assert_false(Geometry.apart(a, 20, [], 20, 100), "no rows: never told apart")
+	assert_false(Geometry.apart(a, 20, [{"x_m": 900.5, "y_m": 0}], 20, 100), "a bad row: never told apart")
+
+
+func test_touching_and_separated_answer_as_every_row_pair_does() -> void:
+	for gap: int in [60, 139, 140, 141, 400, 4000, 5039, 5041, 9000]:
+		var f := _wide_field(3, gap)
+		var battle: Dictionary = f.battle
+		for side: String in ["att", "def"]:
+			var enemies: Array = battle["def" if side == "att" else "att"]
+			for code: String in battle[side]:
+				assert_eq(BattleRanged.touching(f.repo, battle, code, f.state), _touching_reference(f.repo, f.state, battle, code),
+					"touching, lines %d m apart, %s" % [gap, code])
+				assert_eq(BattleSystem.separated(f.repo, f.state, code, enemies), _separated_reference(f.repo, f.state, battle, code, enemies),
+					"separated, lines %d m apart, %s" % [gap, code])
+
+
+## Asked of every unit every round: in a wide field most enemy units stand far along the
+## line, and must not be paired row by row with it.
+func test_touching_in_a_wide_field_costs_a_fraction_of_every_row_pair() -> void:
+	var f := _wide_field(8, 400)
+	var battle: Dictionary = f.battle
+	var t0 := Time.get_ticks_usec()
+	for code: String in battle.def:
+		_touching_reference(f.repo, f.state, battle, code)
+	var every := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	for code: String in battle.def:
+		BattleRanged.touching(f.repo, battle, code, f.state)
+	var now := Time.get_ticks_usec() - t0
+	assert_lt(now * 3, every, "8 units asked %d us, every row pair %d us" % [now, every])

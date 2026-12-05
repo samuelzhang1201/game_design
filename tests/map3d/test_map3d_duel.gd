@@ -146,3 +146,43 @@ func test_timing_names_the_contact() -> void:
 	assert_almost_eq(float(late["reply_at"]), 0.0, 0.0001)
 	assert_almost_eq(float(late["contact_at"]), 0.75, 0.0001)
 	assert_almost_eq(float(late["end"]), 1.2, 0.0001)
+
+
+## `pair_spacing` is asked for every pair of the mixed fight every frame, with the same answer:
+## it is worked out once per distinct pair of figures and read back after, and a figure that
+## changes in anything it reads (its row's cells, its height, its box) is worked out again.
+func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
+	var repo := SuiteData.repo()
+	var figure := func(model: String, h: float, model_h: float, box: Vector2) -> Dictionary:
+		return {"art": repo.army_art[model].duplicate(), "h": h, "child": {"height_m": model_h, "extent": box}}
+	var figs: Array = []
+	for model: String in ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]:
+		figs.append(figure.call(model, 2.0, 1.8, Vector2(0.3, 0.3)))
+		figs.append(figure.call(model, 2.3, 1.8, Vector2(0.5, 1.1)))
+	var asked := 0
+	for a: Dictionary in figs:
+		for b: Dictionary in figs:
+			for tune: Array in [[1.0, 0.04, 0.12], [1.5, 0.0, 0.0]]:
+				var fresh := Map3DDuel.pair_spacing_uncached(a, b, tune[0], tune[1], tune[2])
+				assert_eq(Map3DDuel.pair_spacing(a, b, tune[0], tune[1], tune[2]), fresh)
+				assert_eq(Map3DDuel.pair_spacing(a, b, tune[0], tune[1], tune[2]), fresh, "and the same asked again")
+				asked += 1
+	assert_eq(asked, 288)
+	var a: Dictionary = figs[0]
+	var b: Dictionary = figs[11]
+	var before := Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
+	a["art"]["reach"] = "ATTACK:0.0,3.0"
+	a["art"]["duel"] = "STRIKE:ATTACK|HIT:HIT"
+	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "a changed row is worked out again")
+	assert_ne(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), before)
+	a["h"] = 4.0
+	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "and a taller figure")
+	var t0 := Time.get_ticks_usec()
+	for i: int in 300:
+		Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12)
+	var fresh_us := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	for i: int in 300:
+		Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
+	var now := Time.get_ticks_usec() - t0
+	assert_lt(now * 3, fresh_us, "300 spacings read back %d us, worked out afresh %d us" % [now, fresh_us])

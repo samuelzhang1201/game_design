@@ -68,19 +68,18 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 		if pieces.has(code):
 			place.call(code, pieces[code])
 	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
-	volleys.step(ctx, pieces, delta); scrum.hang(pieces)  # each fighting unit's lane on its piece
+	volleys.step(ctx, pieces, delta)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
 	var out := {"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s")}
 	for key: String in ["steal", "double", "hit", "rest_min_s", "rest_max_s", "open_max_s", "reach_h", "close_h", "step_max_h"]:
 		out[key.trim_suffix("_s")] = repo.bal("map3d_duel_" + key)
-	out["fall_hold"] = repo.bal("map3d_fall_hold_s")
-	out["fall_fade"] = repo.bal("map3d_fall_fade_s")
+	out["fall_hold"] = repo.bal("map3d_fall_hold_s"); out["fall_fade"] = repo.bal("map3d_fall_fade_s")
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
 	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h"]: out[key] = repo.bal("map3d_melee_" + key)
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -131,6 +130,7 @@ static func gather(ctx: Map3DContext, pieces: Dictionary) -> Array:
 		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
 			continue
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
+		piece["line_back"] = Map3DDuelScrum.line_back(ctx, battle, code)  # its line, where the battlefield is drawn from
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "rounds": int(battle["rounds"]), "across": Vector2.ZERO, "across_code": "", "a": [], "b": [], "scrum": scrum_on}
 		if code in battle["att"] and (by_id[id]["across_code"] == "" or code < by_id[id]["across_code"]):

@@ -22,13 +22,14 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 	var again := true
 	while again:
 		again = false
+		var seen := {}   # this pass's reads (`mergeable`); a merge starts another pass
 		var ids: Array = state.battles.map(func(b: Dictionary) -> int: return int(b["id"]))
 		ids.sort()
 		for i: int in ids.size():
 			for j: int in range(i + 1, ids.size()):
 				var a := BattleSystem.battle_by_id(state, int(ids[i]))
 				var b := BattleSystem.battle_by_id(state, int(ids[j]))
-				if mergeable(repo, state, a, b):
+				if mergeable(repo, state, a, b, seen):
 					events.append(fold_battles(repo, state, a, b))
 					again = true
 					break
@@ -39,7 +40,9 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 
 ## True when `a` and `b` (a.id < b.id) may merge: neither mid-round, not two
 ## towns, every side occupied, and an actual contact between compatible allegiances.
-static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> bool:
+## `seen` keeps what a pass over many pairs reads of one battle (while no state changes):
+## whether its rows stand (battle id) and each unit's rows' bounds ("id:unit").
+static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary, seen: Dictionary = {}) -> bool:
 	if a.is_empty() or b.is_empty() or int(a["id"]) == int(b["id"]):
 		return false
 	if String(a.get("town", "")) != "" and String(b.get("town", "")) != "":
@@ -47,7 +50,10 @@ static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: 
 	for battle: Dictionary in [a, b]:
 		if not (battle.get("pending_round", {}) as Dictionary).is_empty():
 			return false
-		if not BattleGroups.placement(repo, state, battle).ok:
+		var id := int(battle["id"])
+		if not seen.has(id):
+			seen[id] = BattleGroups.placement(repo, state, battle).ok
+		if not seen[id]:
 			return false
 		for side: String in BattleSystem.SIDES:
 			if (battle[side] as Array).is_empty():
@@ -59,11 +65,31 @@ static func mergeable(repo: DataRepository, state: GameState, a: Dictionary, b: 
 		for ub: String in _units(b):
 			if ArmySystem.is_foe(state, ua) == ArmySystem.is_foe(state, ub):
 				continue
+			if _apart(_bounds(repo, state, a, ua, seen), _bounds(repo, state, b, ub, seen), reach):
+				continue    # no group of one within reach of any of the other
 			for ga: Dictionary in a.get("groups", {}).get(ua, []):
 				for gb: Dictionary in b.get("groups", {}).get(ub, []):
 					if BattleGroups.in_reach(repo, state, ua, ga, ub, gb, reach):
 						return true
 	return _ranged_contact(repo, state, a, b) or _ranged_contact(repo, state, b, a)
+
+
+## `code`'s rows in `battle`, as BattleGroupGeometry.envelope: their centres' world-axis
+## bounds grown by its piece radius; not ok for a bad piece or row (never told apart then).
+static func _bounds(repo: DataRepository, state: GameState, battle: Dictionary, code: String, seen: Dictionary) -> Dictionary:
+	var key := "%d:%s" % [int(battle["id"]), code]
+	if not seen.has(key):
+		var piece := BattleGroups.piece(repo, state, code)
+		seen[key] = BattleGroupGeometry.envelope(battle.get("groups", {}).get(code, []), int(piece.radius_m)) if piece.ok \
+			else {"ok": false}
+	return seen[key]
+
+
+## True when two units' bounds stand more than `reach` apart on an axis: every pair of their
+## groups is then farther than both radii and the reach (BattleGroups.in_reach refuses each).
+static func _apart(p: Dictionary, q: Dictionary, reach: int) -> bool:
+	return p.ok and q.ok and (int(p.min_x_m) - int(q.max_x_m) > reach or int(q.min_x_m) - int(p.max_x_m) > reach
+		or int(p.min_y_m) - int(q.max_y_m) > reach or int(q.min_y_m) - int(p.max_y_m) > reach)
 
 
 ## The allegiance union must preserve every pair's existing realm hostility.

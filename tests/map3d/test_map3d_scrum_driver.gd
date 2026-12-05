@@ -272,6 +272,51 @@ func test_a_unit_standing_off_keeps_its_line() -> void:
 		"B2, its foe standing off, turns to A1")
 
 
+func test_the_battlefield_is_drawn_between_the_units_lines() -> void:
+	# owner 2026-12-05: 混战战场就是双方对峙的中间那一块. A's front stands at 0 and B's at 8 (figures 2 tall),
+	# but A's saved LINE lies 6 behind it (BattleGroups.line_offset_m, hung as `line_back`): the open
+	# ground runs -6..8, so the zone is centred at 1, not at 4 midway between the units as they stand
+	var a := _piece(10, 0, 0, -1)
+	var b := _piece(10, 0, 8, 1)
+	var pieces := _fight({"A": a}, {"B": b})
+	tune.merge({"lane_margin_h": 1.0, "depth_h": 1.5, "space_h": 1.0, "line_clear_h": 0.5}, true)
+	var battles := Map3DDuelDriver.gather(ctx, pieces)
+	assert_eq(a["line_back"], Vector2.ZERO, "no saved place: the line is where it stands")
+	a["line_back"] = Vector2(0, -6) * unit
+	var driver := Map3DDuelDriver.new()
+	driver.run(battles, DT, true, tune)
+	var zone: Dictionary = driver.scrum_lanes(1)[0]["zone"]
+	assert_almost_eq((zone["centre"] as Vector2).y, 1.0 * unit, 1e-4)
+	# 20 figures a height (2) apart need 80; the front is 16 + a height's margin each side = 20
+	# long, so 4 deep (2 heights), inside the 14 - 2 x 1 of ground the lines leave
+	assert_almost_eq(float(zone["half_len"]), 10.0 * unit, 1e-4, "never longer than the units' front")
+	assert_almost_eq(float(zone["half_depth"]), 2.0 * unit, 1e-4)
+
+
+func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
+	# owner 2026-12-05: 战斗开始后快速行进到战场双方战斗
+	var f := {"key": "A:1", "xz": Vector2.ZERO, "h": 1.0, "scrum": 1, "child": {"stand_deg": 0.0, "clip_s": 1.0, "stride_m": 2.0}}
+	var foe := {"key": "B:1", "xz": Vector2(0, 9)}
+	var scrum := Map3DDuelScrum.new()
+	scrum._pts[1] = {"A:1": Vector2(0, 8), "B:1": Vector2(0, 9)}
+	tune["charge_pace"] = 1.6
+	assert_true(scrum.aim(f, [foe], tune))
+	var child: Dictionary = f["child"]
+	assert_eq(child["pace"], 1.6, "its first walk in")
+	assert_true(child.get("step_up", false))
+	# 8 m at a stride of 2 m a 1 s loop is a walk of 4 s; the charge covers it in 4 / 1.6 = 2.5 s
+	child["at"] = {"xz": Vector2.ZERO, "yaw": 0.0}
+	Map3DBattleGroups.walk_figure(repo, {"clock": 0.0}, child, Vector2(0, 8), 0.0, 1.0)
+	assert_almost_eq(float(child["walk"]["s"]), 4.0, 1e-5, "the walk as it is given")
+	assert_false(scrum.aim(f, [foe], tune), "nothing to re-aim")
+	assert_almost_eq(float(child["walk"]["s"]), 2.5, 1e-5)
+	scrum.aim(f, [foe], tune)
+	assert_almost_eq(float(child["walk"]["s"]), 2.5, 1e-5, "quickened once")
+	scrum._pts[1]["A:1"] = Vector2(6, 8)
+	assert_true(scrum.aim(f, [foe], tune), "a long change re-aims it")
+	assert_false(child.has("pace"), "any later walk is at the march's own pace")
+
+
 func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
 	# critic 2026-11-22: a walk restarted by every small push re-begins its turn into its way, so the
 	# figure moved sideways at a slow cadence (a glide); while it walks only a long change re-aims it

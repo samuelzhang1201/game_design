@@ -212,3 +212,59 @@ func test_merge_keeps_absorbed_rows() -> void:
 	assert_eq(int(f.b1.group_facing[f.p2]), 123)
 	assert_eq(int(BattleTaskSystem.current(f.state, f.p2).pursuit.route_m), 77)
 	assert_eq(f.state.regiments[f.p2].charge, charge)
+
+
+## `count` field battles 50 km apart, one crown unit against one foe each, 600 people a unit
+## (six groups): nothing of one stands anywhere near another.
+func _far_fields(count: int) -> Dictionary:
+	var repo := SuiteData.open_country(SuiteData.repo())
+	for row: Dictionary in repo.unit_footprints.values():
+		row.radius_m = 20
+		row.pitch_m = 80
+	var state := SuiteData.campaign(repo, 9447)
+	state.town_seat.clear()
+	var mine := state.regiments.keys()
+	mine.sort()
+	var foes := state.foes.keys()
+	foes.sort()
+	assert_gte(mini(mine.size(), foes.size()), count, "fixture needs %d units a side" % count)
+	state.battles = []
+	state.tick = 1
+	state.day = 7
+	for i: int in count:
+		var p := String(mine[i])
+		var f := String(foes[i])
+		for pair: Array in [[p, state.regiments, 0], [f, state.foes, 3000]]:
+			pair[1][pair[0]]["x_m"] = i * 50000
+			pair[1][pair[0]]["y_m"] = pair[2]
+			Personnel.replace(repo, state, pair[0], 600)
+		var b := {"id": i + 1, "att": [f], "def": [p], "rounds": 1, "start_day": 5, "town": "",
+			"place_x_m": i * 50000, "place_y_m": 0, "actions": {}}
+		state.battles.append(b)
+		BattleFormation.ensure(b)
+		BattleReport.enroll(state, b, f, "att")
+		BattleReport.enroll(state, b, p, "def")
+		assert_true(BattleGroups.refresh(repo, state, b), "battle %d draws up" % (i + 1))
+	return {"repo": repo, "state": state}
+
+
+## The merge pass looks at every pair of battles once a day: it must not validate both
+## battles' rows again for every pair, nor walk every row pair of two fields far apart.
+func test_a_pass_over_far_apart_battles_validates_each_once() -> void:
+	var f := _far_fields(8)
+	var repo: DataRepository = f.repo
+	var state: GameState = f.state
+	BattleMerge.day(repo, state)   # warm
+	var t0 := Time.get_ticks_usec()
+	for a: Dictionary in state.battles:
+		for b: Dictionary in state.battles:
+			if int(a.id) < int(b.id):
+				BattleGroups.placement(repo, state, a)
+				BattleGroups.placement(repo, state, b)
+	var per_pair := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	var events := BattleMerge.day(repo, state)
+	var pass_us := Time.get_ticks_usec() - t0
+	assert_eq(events, [], "nothing touches")
+	assert_eq(state.battles.size(), 8)
+	assert_lt(pass_us * 2, per_pair, "the pass %d us, both battles validated per pair %d us" % [pass_us, per_pair])

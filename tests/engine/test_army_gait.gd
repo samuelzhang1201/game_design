@@ -92,3 +92,76 @@ func test_base_ration_comes_first_and_stores_never_go_negative() -> void:
 	var hungry := {"supplies": 99}
 	assert_false(UnitGait.run_substep(repo, hungry, 100, 1, _substeps()))
 	assert_eq(int(hungry.supplies), 99)
+
+
+## UnitGait.refresh's choice as first written: the commander asked BEFORE any reason to run.
+func _refresh_reference(state: GameState, code: String, entry: Dictionary) -> void:
+	var gait: Dictionary = entry.get("gait", {})
+	if not gait.is_empty() and (String(gait.get("until", "")) == "town_clear" \
+			or not UnitGait.holds(repo, state, code, entry, gait)):
+		entry.erase("gait")
+		gait = {}
+	if not gait.is_empty() or String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
+			or ArmySystem.is_naval(repo, state, code) or not UnitGait.commander_runs(repo, state, code):
+		return
+	if int(entry.get("disengaging", 0)) == 1:
+		entry["gait"] = {"mode": "run", "reason": "withdrawal", "until": "march_end"}
+		return
+	if BattleTaskSystem.pursuing(repo, state, code):
+		entry["gait"] = {"mode": "run", "reason": "pursuit", "until": "task_end"}
+		return
+	for battle: Dictionary in state.battles:
+		if UnitGait.joins(repo, state, code, entry, battle):
+			entry["gait"] = {"mode": "run", "reason": "join_battle", "until": "battle_over", "battle_id": int(battle["id"])}
+			return
+	var town := UnitGait.key_point(repo, state, code, entry)
+	if town != "":
+		entry["gait"] = {"mode": "run", "reason": "key_point", "until": "town_clear", "town": town}
+
+
+## Every marching unit is asked twice a tactical substep, nearly always with no reason to run:
+## the reason is looked for first, and the commander (a walk of the whole personnel ledger)
+## asked only when there is one. Same gait chosen in every case.
+func test_refresh_asks_the_commander_only_with_a_reason_to_run() -> void:
+	var state := SuiteData.campaign(repo, 1)
+	var mine: Array = state.regiments.keys().filter(func(c: String) -> bool: return not ArmySystem.is_naval(repo, state, c))
+	mine.sort()
+	var foes: Array = state.foes.keys()
+	foes.sort()
+	var units: Array = mine.slice(0, 8) + foes.slice(0, 8)
+	var friend := String(mine[20])
+	var runs := 0
+	var cases := 0
+	for code: String in units:
+		var base: Dictionary = ArmySystem.entry_of(state, code)
+		var dest := Vector2i(int(base.x_m) + 9000, int(base.y_m))
+		state.battles = [{"id": 7, "att": [String(foes[20])], "def": [friend], "place_x_m": dest.x, "place_y_m": dest.y}]
+		for setup: Dictionary in [{}, {"order": ArmySystem.ORDER_MARCH}, {"order": ArmySystem.ORDER_MARCH, "disengaging": 1},
+				{"order": ArmySystem.ORDER_MARCH, "dest_x_m": dest.x, "dest_y_m": dest.y},
+				{"order": ArmySystem.ORDER_MARCH, "gait": {"mode": "run", "reason": "withdrawal", "until": "march_end"}},
+				{"order": ArmySystem.ORDER_MARCH, "disengaging": 1, "gait": {"mode": "run", "reason": "key_point", "until": "town_clear", "town": "x"}}]:
+			var old := base.duplicate(true)
+			old.merge(setup.duplicate(true), true)
+			var new := old.duplicate(true)
+			_refresh_reference(state, code, old)
+			UnitGait.refresh(repo, state, code, new)
+			assert_eq(new, old, "%s with %s" % [code, setup])
+			cases += 1
+			runs += 1 if new.has("gait") else 0
+	assert_eq(cases, 96)
+	assert_gt(runs, 10, "the fixture has commanders who run, with reasons to")
+	assert_lt(runs, cases, "and marches with none")
+	state.battles = []
+	# a plain march, no reason to run: far cheaper than asking the commander first
+	var plain: Dictionary = ArmySystem.entry_of(state, String(foes[0])).duplicate(true)
+	plain["order"] = ArmySystem.ORDER_MARCH
+	var t0 := Time.get_ticks_usec()
+	for i: int in 30:
+		_refresh_reference(state, String(foes[0]), plain)
+	var asked_first := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	for i: int in 30:
+		UnitGait.refresh(repo, state, String(foes[0]), plain)
+	var now := Time.get_ticks_usec() - t0
+	assert_false(plain.has("gait"))
+	assert_lt(now * 5, asked_first, "30 plain marches %d us, the commander asked first %d us" % [now, asked_first])

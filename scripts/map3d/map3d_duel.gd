@@ -103,6 +103,29 @@ static func strikes_at(s: Dictionary, d: Dictionary, close_h: float, press_h := 
 ## figure throws at the other (`strikes_at`), so between blows it stands as
 ## close as its shortest blow (a longer blow's turn opens out to its reach).
 static func pair_spacing(a: Dictionary, b: Dictionary, close_h: float, press_h := 0.0, skin_m := 0.0) -> float:
+	# Asked for every pair of the mixed fight every frame, and the same every frame: kept by
+	# everything it reads (each figure's duel and reach cells, drawn height, model height and
+	# rest box; the three tunings). Working it out afresh was most of that fight's cost.
+	var key := [_shape(a), _shape(b), close_h, press_h, skin_m]
+	if not _spacings.has(key):
+		if _spacings.size() >= 8192:
+			_spacings.clear()   # ponytail: a full wipe; statures make a key per pair, a long war many
+		_spacings[key] = pair_spacing_uncached(a, b, close_h, press_h, skin_m)
+	return _spacings[key]
+
+
+static var _spacings: Dictionary = {}  ## pair_spacing's answers by what it read
+
+
+## What `pair_spacing` reads of one figure.
+static func _shape(f: Dictionary) -> Array:
+	var art: Dictionary = f.get("art", {})
+	var child: Dictionary = f.get("child", {})
+	return [String(art.get("duel", "")), String(art.get("reach", "")), float(f["h"]),
+		float(child.get("height_m", 0.0)), child.get("extent", Vector2.ZERO)]
+
+
+static func pair_spacing_uncached(a: Dictionary, b: Dictionary, close_h: float, press_h: float, skin_m: float) -> float:
 	var least := INF
 	for sd: Array in [[a, b], [b, a]]:
 		if not strikes(sd[0]["art"]):
@@ -141,7 +164,7 @@ static func strike_heading(to_foe: Vector2, art: Dictionary) -> Vector2:
 ## BLOCK and HIT clip it names is installed on `anim` with its `contact` share
 ## (DEATH is the fall's, not the duel's). An arm with no STRIKE (the archers) only
 ## takes blows, one with no BLOCK takes every blow with a HIT, one with no HIT
-## (the cavalry) takes a blow with no reply clip: it holds its guard.
+## takes a blow with no reply clip: it holds its guard.
 static func duels(art: Dictionary, anim: AnimationPlayer) -> bool:
 	var kinds := Map3DClipChain.of_column(art, "duel")
 	var contact := contact_of(art)
@@ -160,7 +183,7 @@ static func strikes(art: Dictionary) -> bool:
 
 
 ## How many reply variants a pair's turn hashes over: the most BLOCK or HIT clips
-## either figure names (a rider names none), at least 1.
+## either figure names, at least 1.
 static func reply_count(figs: Array) -> int:
 	var n := 1
 	for f: Dictionary in figs:

@@ -1670,7 +1670,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 		codes.sort()
 		for value: Variant in codes:
 			var code := String(value)
-			var current := _entry_of(state, code)
+			var current := entry_of(state, code)
 			if current.is_empty():
 				_note_place(blockers, code, current)
 				continue
@@ -1819,7 +1819,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 	return arrived
 
 
-static func _entry_of(state: GameState, code: String) -> Dictionary:
+static func entry_of(state: GameState, code: String) -> Dictionary:
 	if state.regiments.has(code):
 		return state.regiments[code]
 	return state.foes.get(code, {})
