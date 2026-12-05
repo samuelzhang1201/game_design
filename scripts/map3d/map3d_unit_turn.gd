@@ -96,7 +96,7 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 
 
 ## The turn -> pose solve of `piece`'s arm: its installed policy's provider (`rule`), or — an arm
-## whose army_art.csv `pivot` is `own` (the artillery: its certificate is still the stand-in
+## whose army_art.csv `pivot` is `own` (the artillery: its policy row is still the stand-in
 ## infantry's and does not cover its gun crew) — its model's own PIVOT clips (Map3DOwnPivot).
 static func _provider(repo: DataRepository, piece: Dictionary, rule: Dictionary) -> Callable:
 	var own := String(repo.army_art.get(String(piece.get("model", "")), {}).get("pivot", "")) == "own"
