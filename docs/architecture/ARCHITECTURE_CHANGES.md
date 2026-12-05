@@ -969,3 +969,26 @@ time).
   neither change touches; it is the longest job and sets the PR's wall time.
 - `test_war_ground.test_a_reading_stays_inside_its_budget` (4 ms wall-clock
   budget) failed once on a loaded 2-core machine and passes alone.
+
+## State corpus: the gate for changing how GameState is held in memory
+
+Step 0 of the state-structure migration (#490). Invariant 7 fixes the save
+format, not the in-memory form (#489); every later step (`GameState.copy()`,
+`StateTx`, indexes, typed tables) must leave the save unchanged and reloads
+transparent. This adds the check they run against.
+
+- **`tests/state_corpus.gd`**: four states built deterministically from
+  scratch: `opening` (seed 42), `day20` (20 resolved days), `battle` (a field
+  battle under way, from `tests/fixtures/battle_scenario.gd`) and `paused_day`
+  (a day transaction stopped on an encounter decision, the setup of
+  `test_king_system`'s pause test). `through_save_text` reads a state back
+  through the save file's JSON text.
+- **`tests/engine/test_state_corpus.gd`** (engine-core, ~37 s): every corpus
+  state reads back bit-exact through `from_dict(to_dict())` and through the save
+  text; `opening` and `battle` run 3 days after a reload exactly as without one;
+  `paused_day` finishes its day after a reload exactly as without one.
+- **`tools/state_golden.gd`**: prints each corpus state's hash at day 0 and after
+  N days (`-- --days N`, default 10). For a refactor PR that must not change
+  behaviour: run it on the base and on the branch and compare. Not a CI check,
+  since any rule change moves the hashes. Two runs give identical output.
+- `tools/parse_all.gd.uid` is committed (left out of #487).
