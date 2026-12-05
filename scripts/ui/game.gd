@@ -58,12 +58,25 @@ func start_campaign(seed_value: int = 42) -> Result:
 	if candidate == null:
 		__last_error_detail = CampaignFactory.last_error
 		return Result.CAMPAIGN_INVALID
-	__reset_llm()
-	state = candidate
-	engine = TickEngine.new(data)
-	__last_error_detail = ""
-	release_clock_holds("", true)  # the new reign cannot inherit the previous one's holds
+	__begin_reign(candidate)
 	return Result.OK
+
+
+## Every way a reign begins or ends goes through here, so a new campaign, a
+## loaded one and a restart (`reign` null) start from the same clean kernel:
+## the clock stopped and unheld, the day's share at 0, no report, no news
+## date, no prompts spent, a fresh LLM seam. The caller has validated `reign`.
+func __begin_reign(reign: GameState) -> void:
+	__reset_llm()
+	state = reign
+	engine = TickEngine.new(data) if reign != null else null
+	current_report = null
+	__last_error_detail = ""
+	__prompts_this_tick = 0
+	__news_day = -1
+	__day_progress = 0.0
+	set_clock_speed(0)
+	release_clock_holds("", true)  # a reign never inherits the previous one's holds
 
 
 # --- Clock ------------------------------------------------------------------
@@ -576,16 +589,10 @@ func load_campaign(path: String) -> Result:
 		__last_error_detail = String(organization.get("error", "invalid organization"))
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
-	__last_error_detail = ""
-	state = loaded
-	engine = TickEngine.new(data)
-	current_report = null
+	__begin_reign(loaded)
 	# A loaded reign opens stopped; the speed its interrupted day kept is the
 	# one Space resumes at.
 	set_resume_speed(int(state.day_resolution.get("ui_resume_speed", __resume_speed)))
-	set_clock_speed(0)
-	__day_progress = 0.0
-	release_clock_holds("", true)
 	# Older saves: what each system added since is computed once from the
 	# state that loaded.
 	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
@@ -602,14 +609,8 @@ func load_campaign(path: String) -> Result:
 ## Restart flow (R12): return to MENU with a clean sim + LLM seam. Called by
 ## GameRoot's global R handler.
 func restart() -> void:
-	set_clock_speed(0)
-	state = null
-	release_clock_holds("", true)
-	__reset_llm()
+	__begin_reign(null)
 	SignalHub.battle_decision_changed.emit({})
-	engine = null
-	current_report = null
-	__prompts_this_tick = 0
 
 func __ensure_llm() -> void:
 	if voicer != null:
