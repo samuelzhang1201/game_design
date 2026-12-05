@@ -5,7 +5,8 @@ extends RefCounted
 ## (`walk_heading`), so at a corner it wheels round over the road it walks while its men keep
 ## marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped (`pivot`): each figure
 ## is posed by its arm's certified turn -> pose provider (Map3DCandidateGait.policy, the
-## Map3DPivotProvider solve) while the piece's yaw runs from its old way to its new one as the
+## Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
+## piece's yaw runs from its old way to its new one as the
 ## provider's BodyMotion contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
 ## turn or a settling halt turns at the Units node's rate as before. A BATTLE figure's turn in
 ## place (Map3DBattleGroups.eased) is stepped the same way, one figure at a time (`step_figure`),
@@ -84,7 +85,7 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 		# the provider turns the body yaw0 - turn x phase; Godot's yaw turns the other way. Its turns
 		# run (-180, 180]: a left turn that rounds to 180 is posed as 179 (the yaw still runs all of it)
 		piece["turn"] = {"from": yaw, "by": deg_to_rad(degs), "udeg": -mini(degs, 179) * 1000000, "clip": clip,
-			"t": 0.0, "s": minf(len_s, repo.bal("map3d_unit_pivot_max_s")), "solve": rule.solve}
+			"t": 0.0, "s": minf(len_s, repo.bal("map3d_unit_pivot_max_s")), "solve": _provider(repo, piece, rule)}
 	var turn: Dictionary = piece["turn"]
 	turn["t"] = float(turn["t"]) + delta
 	var phase := clampf(float(turn["t"]) / float(turn["s"]), 0.0, 1.0)
@@ -92,6 +93,14 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 	if phase >= 1.0:
 		stop(piece)
 	return float(turn["from"]) + float(turn["by"]) * phase
+
+
+## The turn -> pose solve of `piece`'s arm: its installed policy's provider (`rule`), or — an arm
+## whose army_art.csv `pivot` is `own` (the artillery: its certificate is still the stand-in
+## infantry's and does not cover its gun crew) — its model's own PIVOT clips (Map3DOwnPivot).
+static func _provider(repo: DataRepository, piece: Dictionary, rule: Dictionary) -> Callable:
+	var own := String(repo.army_art.get(String(piece.get("model", "")), {}).get("pivot", "")) == "own"
+	return Map3DOwnPivot.solve if own else rule.solve
 
 
 ## Ends a stepped turn where it stands: its figures replay the piece's clip (Map3DLayerUnits._sync_action).
@@ -177,7 +186,7 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 	if not child.has("pivot"):  # the pose it stands in, eased out of (the solve seeks this figure's player)
 		child["ease"] = [clock, range(skeleton.get_bone_count()).map(skeleton.get_bone_pose)]
 		child["pivot"] = name
-	if not _solve(key, rule.solve, anim, skeleton, name).ok:
+	if not _solve(key, _provider(repo, piece, rule), anim, skeleton, name).ok:
 		return
 	child["posed"] = key
 	Provider.seek(anim, skeleton, name, float(key[3]) * anim.get_animation(name).length)

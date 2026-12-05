@@ -3,7 +3,7 @@ extends GutTest
 ## corners, a standing one steps its turn through its arm's certified pivot provider.
 
 const SuiteData := preload("res://tests/suite_data.gd")
-const ARMS := ["infantry", "heavy_infantry", "axemen", "militia", "archers", "cavalry", "royal"]
+const ARMS := ["infantry", "heavy_infantry", "axemen", "militia", "archers", "cavalry", "royal", "artillery"]
 
 var _repo: DataRepository
 
@@ -104,3 +104,45 @@ func test_a_piece_off_screen_turns_without_the_provider() -> void:
 	Map3DUnits.show_piece(piece, true, false)
 	Map3DUnitTurn.pivot(_repo, piece, yaw, PI / 2, 0.1, deg_to_rad(10.0))
 	assert_false(Map3DUnitTurn.turning(piece), "the step ends off screen")
+
+
+## The gun crew turns by its model's own pivot clips (army_art.csv `pivot` `own`; its certificate is
+## the stand-in infantry's), scaled to the turn. Hand-computed: a wheel standing x m off the axis the
+## piece turns about, its axle r m up, rolls x * turn / r; the installed gun's fore wheels stand
+## 0.446 m out on 0.158 m, so the first half of a 90 degree turn (45 degrees) rolls each
+## 0.446 * 0.7854 / 0.158 = 2.22 rad, the same half of a 45 degree turn half of that, and the
+## left pair rolls against the right.
+func test_the_gun_crews_own_pivot_is_scaled_to_the_turn() -> void:
+	assert_eq(String(_repo.army_art["artillery"].get("pivot", "")), "own")
+	assert_eq(String(_repo.army_art["infantry"].get("pivot", "")), "", "every other arm keeps its certified provider")
+	var piece := _piece("artillery")
+	var anim: AnimationPlayer = piece["anims"][0]
+	var skeleton := Map3DCandidateGait._skeleton(anim)
+	var rest := func(bone: String) -> Transform3D: return skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+	var out := absf((rest.call("wheel_F.l") as Transform3D).origin.x)
+	var up := (rest.call("wheel_F.l") as Transform3D).origin.y
+	assert_almost_eq(out, 0.446, 0.002)
+	assert_almost_eq(up, 0.158, 0.002)
+	var first: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.0).pose
+	var rolled := func(pose: Dictionary, bone: String) -> float:
+		return (first[bone] as Transform3D).basis.get_rotation_quaternion().angle_to((pose[bone] as Transform3D).basis.get_rotation_quaternion())
+	var quarter: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 90000000, 0.5)
+	assert_true(quarter.ok)
+	assert_almost_eq(rolled.call(quarter.pose, "wheel_F.l"), out * (PI / 4) / up, 0.01, "half of a quarter turn: 2.22 rad")
+	assert_almost_eq(rolled.call(quarter.pose, "wheel_F.r"), out * (PI / 4) / up, 0.01, "the right wheel as far")
+	var apart := ((quarter.pose["wheel_F.l"] as Transform3D).basis.inverse() * (first["wheel_F.l"] as Transform3D).basis).get_rotation_quaternion().get_axis() \
+		.dot(((quarter.pose["wheel_F.r"] as Transform3D).basis.inverse() * (first["wheel_F.r"] as Transform3D).basis).get_rotation_quaternion().get_axis())
+	var same_side := (first["wheel_F.l"] as Transform3D).basis.y.dot((first["wheel_F.r"] as Transform3D).basis.y)
+	assert_lt(apart * same_side, 0.0, "the left pair rolls against the right")
+	var eighth: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 45000000, 0.5).pose
+	assert_almost_eq(rolled.call(eighth, "wheel_F.l"), out * (PI / 8) / up, 0.01, "half of an eighth turn: 1.11 rad")
+	# the gunner: half the turn, half the way from the clip's first pose (his hips' place)
+	var hips := "c_root_master.x" if skeleton.find_bone("c_root_master.x") >= 0 else "root.x"
+	var full := (quarter.pose[hips] as Transform3D).origin - (first[hips] as Transform3D).origin
+	var half := (eighth[hips] as Transform3D).origin - (first[hips] as Transform3D).origin
+	assert_gt(full.length(), 0.01, "he moves in the turn")
+	assert_almost_eq(half, full * 0.5, Vector3.ONE * 1e-4, "half as far in half the turn")
+	# an about-turn: the body as authored, the wheels twice round
+	var about: Dictionary = Map3DOwnPivot.solve(anim, skeleton, "PIVOT_RIGHT", 180000000, 0.25).pose
+	assert_almost_eq(rolled.call(about, "wheel_F.l"), out * (PI / 4) / up, 0.01, "a quarter of 180 degrees is 45 again")
+	assert_false(Map3DOwnPivot.solve(anim, skeleton, "PIVOT_NONE", 90000000, 0.5).ok, "no clip, no pose")
