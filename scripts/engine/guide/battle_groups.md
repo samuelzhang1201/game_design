@@ -286,3 +286,5 @@ is trunc(Σ(1000·M_t + R·J_t)/ΣF) over those sources (0 when none) and
 arm-by-arm crew numerator, then shock by earned impact, then melee, applies the
 exposure once and the target's authored event exposures in order;
 `BattleStrength.loss_rate` freezes trunc(tier loss · context / 1000).
+
+**`placement` is the hot validator** (every refresh, march leg, deploy step and merge pass): a row of another field is tested only against the battle's own rows, and only when its disc reaches into their bounds; two "plain" rows (whole coordinates and radii under `PLAIN_M`) are tested by the integer overlap in place, anything else by `BattleGroupGeometry.pair`. Its answer, errors and their order are `pair`'s — `test_battle_groups.gd` holds the first form as the reference.
