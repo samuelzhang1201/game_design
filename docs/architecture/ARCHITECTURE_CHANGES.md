@@ -40,6 +40,7 @@ army code borrowed its helpers. The whole layer is removed.
 | 9 | Settings to `GameSettings`; one door for the map tools | written to the working tree; GUT not run |
 | 10 | No cross-class private calls; unit lookups in `Units`; guard test | written to the working tree; GUT not run |
 | 11 | Art, colours, arms and terrain paint out of the engine into `scripts/common/`; engine cards carry keys, `CardArt` finds the art | written to the working tree; GUT not run |
+| 12 | The kernel (`Game`) keeps only kernel work: war-room and court logic to the engine, the LLM seam to `CourtVoice`, words to the screens, one reign reset, one signal per write | 13 commits, delivered as patches; GUT not run |
 
 ---
 
@@ -673,3 +674,107 @@ Also fixed after the first local run: `tests/map3d/test_locomotion_policy.gd` (s
 `march_stop_phases` to its sample `PHASE` (25/28) when checking the provider refusal, but
 the infantry certificate admits 8/420. The policy therefore refused on the phase before it
 reached the provider. The test now keeps the certificate's own stop phases.
+
+---
+
+## Step 12 — the kernel keeps only kernel work
+
+**Date:** 2026-12-05. GUT not run. Delivered as 13 commits (`git am`), one per
+change below, so each can be read or reverted alone.
+**Behaviour changes:** two small ones, marked below.
+
+`Game` (`scripts/ui/game.gd`) is the kernel: it holds `data`, `state` and `engine`,
+runs every write and emits the change signal. Before this step it also held war-room
+rules, the court's "who hears, who answers" logic, the OpenAI client, English text for
+the player and screen notes inside the save. Those are moved out. `Game` now only
+calls, emits and returns codes and ids.
+
+### 12.1 One reset for every reign (`bfbb6ebd`)
+
+`start_campaign`, `load_campaign` and `restart` each reset a different set of fields.
+All three now call `Game.__begin_reign(reign)`: LLM seam reset, engine rebuilt, report,
+error detail, prompt count and day share cleared, clock stopped, all holds released.
+`start_campaign` now emits `state_changed`. Test: `tests/ui/test_game_lifecycle.gd`.
+
+### 12.2 One signal per write (`a1c051f1`)
+
+Rule (in `game.gd`'s header): every public write emits ONE change signal when it is
+done. Plans → `plans_changed`; letters → `missive_read` / `missives_seen`; everything
+else → `state_changed`. `restart` emits only `battle_decision_changed`.
+`hold_day_before_month_end` now emits; `deploy_drafts` emits once for the whole seal
+(it emitted once per draft). Test: `test_a_seal_of_many_drafts_tells_the_screens_once`.
+
+### 12.3 Drafts and fronts are engine logic (`28eb84a9`)
+
+| Was in `Game` | Now |
+| --- | --- |
+| the body of `review_drafts` | `WarDrafts.review(repo, state, actions)` — raw lines `{code, order, dest_px, days, gold, refusal, supply_town, hold_facing}` and `total` |
+| the body of `deploy_drafts` | `WarDrafts.deploy(repo, state, actions)` → `{sent, refused}` |
+| the body of `plant_front` | `WarFront.plant(repo, state, actions, stroke_id, codes)` → `{planted, refused}` |
+| the line wording | `WarDeployScroll.line_words(line)` (ui) |
+
+`Game.review_drafts` / `deploy_drafts` / `plant_front` keep their names and only call
+and emit. Test: `tests/engine/test_war_drafts.gd` runs review and deploy headless.
+
+### 12.4 Who hears and who answers is engine logic (`2152436c`)
+
+New engine class `CourtSpeech` (`scripts/engine/court_speech.gd`): `listeners`,
+`speaker_for` (was `Game.__order_speaker`), `addressed_absent`, `hear` (was
+`__remember_reply`), `mentions`. Invariant 1 (the engine picks the speaker) now holds
+in code. Test: `tests/engine/test_court_speech.gd`.
+
+### 12.5 The LLM seam leaves `Game` (`f5e17d1e`)
+
+New `CourtVoice` (`scripts/llm/court_voice.gd`, a Node child of `Game`) owns the
+OpenAI client and the voicer: `voicer()`, `reset()`, `use_client(fake)`. `Game.client`,
+`Game.voicer`, `__ensure_llm` and `Game._exit_tree` are gone. Use
+`Game.use_client_for_tests(fake)` in tests, as before.
+
+### 12.6 The day's start is the engine's; the chosen speed is a save field (`fbd5f0dd`, `1497ed1d`)
+
+`Game.advance_day` used to write two screen notes into `state.day_resolution`:
+`ui_day_start` and `ui_resume_speed`.
+- `TickEngine.resolve_day` records `journal["start"] = {tick, day, missive_id, works}`
+  once, when a fresh day begins. `advance_day` returns it as `day_start` (was
+  `ui_day_start`). `GameRoot.__on_day_ended` reads `out["day_start"]`.
+- The chosen speed is `GameState.resume_speed` (int, 0 = none). `Game.save_campaign`
+  writes it; `load_campaign` reads it. **Behaviour change:** it is saved with every
+  campaign, not only mid-day, so any load resumes at the saved speed.
+- `GameState.from_dict` migrates older saves (`ui_resume_speed` → `resume_speed`,
+  `ui_day_start` → `journal["start"]`) and drops the old keys.
+- An engine error no longer makes `Game` write English: `Game` emits the new
+  `SignalHub.day_stopped(error)`; `GameRoot` puts the line on the news bar.
+
+### 12.7 Codes and ids from `Game`; words in the screens (`0953f640`)
+
+`Game.submit_free_text` returns:
+- `refusal: "prompt_cap"` (with `error: ""`) when the month's typed orders are spent;
+- `reply: {speaker_id, text, absent}` — no display name, no "Herald".
+
+New ui class `CourtWords`: `error_of(res)` and `reply(data, state, raw)` give the
+words. `court_screen` and `conversation_scene` use it. `Game.__speaker_name` is gone.
+Test: `tests/ui/test_court_words.gd`.
+
+### 12.8 The news date leaves `Game` (`6d80c5ca`)
+
+`Game.__news_day`, `news_dated_to` and `news_day` → new ui class `NewsDate`
+(`dated_to(day)`, `day()`). `GameRoot` dates a day's-end headline with it; `NewsTicker`
+and `snapshot_screen` read it. `Game.publish_news` stays.
+
+### Fixes in the same series
+
+- `e8d37fb5`: three tests still called `SaveLoad.__save_game` / `__load_game`
+  (step 10 renamed them); `snapshot_screen` treated `Game.load_campaign` as a bool and
+  read `Game.load_error` (step 5).
+- `8f21e3bc`: `snapshot_screen` set `_root._dev_mode` / `_show_fps` (step 9); it now
+  calls `GameSettings.override_unsaved`.
+- `006e49d0`: `test_game_campaign_validation` returned early on every successful load
+  (`if not loaded` with `Result.OK == 0`).
+
+### Not done here
+
+- `Game.try_execute` and `rejected[].error` still pass the validator's English reason
+  through. Turning `ActionSystem.validate` into a code is step 13.
+- `Game` still has no `class_name`, so `test_no_private_reach.gd` cannot check calls to
+  `Game.__*`. The static scan for this step found none.
+

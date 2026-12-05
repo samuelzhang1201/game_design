@@ -23,6 +23,10 @@ extends Node
 ##              resolve_battle_decision, apply_event_choice, battle_view
 ##   Orders     try_execute, form_army_group, disband_army_group, the war
 ##              room's drafts and plans, move_to, missives, submit_free_text
+##   News       publish_news (NewsDate dates a headline; an engine error in
+##              the day is SignalHub.day_stopped, worded by GameRoot)
+## Game returns codes and ids, never player wording: CourtWords and the
+## screens write the words.
 
 var data: DataRepository
 var state: GameState
