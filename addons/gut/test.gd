@@ -806,6 +806,15 @@ func compare_deep(v1, v2, max_differences=null):
 ##    assert_eq({'a':1}, {'a':1})
 ## [/codeblock]
 func assert_eq(got, expected, text=""):
+	# bkw local patch (docs/architecture/ARCHITECTURE_CHANGES.md, "Test fixtures"):
+	# GUT decides container equality with `==` (comparator.simple), but before
+	# that it stringifies both sides and runs a GDScript DiffTool DEEP walk for
+	# the summary, ~2.4 s for a GameState.to_dict(). Equal containers of one
+	# type pass here with the same verdict; everything else takes GUT's path,
+	# so a failure still prints its diff.
+	if(__equal_containers(got, expected)):
+		_pass(str("Equal by value.  ", text))
+		return
 
 	if(_do_datatypes_match__fail_if_not(got, expected, text)):
 		var disp = "[" + _str(got) + "] expected to equal [" + _str(expected) + "]:  " + text
@@ -843,6 +852,11 @@ func assert_eq(got, expected, text=""):
 ##    assert_ne('2', 2)
 ## [/codeblock]
 func assert_ne(got, not_expected, text=""):
+	# bkw local patch: see assert_eq. Unequal containers of one type pass here.
+	if(__same_container_type(got, not_expected) and got != not_expected):
+		_pass(str("Not equal by value.  ", text))
+		return
+
 	if(_do_datatypes_match__fail_if_not(got, not_expected, text)):
 		var disp = "[" + _str(got) + "] expected to not equal [" + _str(not_expected) + "]:  " + text
 		var result = null
@@ -2574,3 +2588,12 @@ func assert_setget(
 # This provides all the asserts and other testing features.  Test scripts are
 # run by the Gut class in gut.gd
 # ##############################################################################
+
+
+# bkw local patch: the fast path of assert_eq / assert_ne.
+func __same_container_type(a, b) -> bool:
+	return typeof(a) in [TYPE_ARRAY, TYPE_DICTIONARY] and typeof(a) == typeof(b)
+
+
+func __equal_containers(a, b) -> bool:
+	return __same_container_type(a, b) and a == b

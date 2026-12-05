@@ -897,3 +897,75 @@ After resolving, run `tools/parse_all.gd` (or any `./run_tests.sh`) before pushi
 Static greps miss instance calls (`root.quality_setting()`), property writes and
 type-inference errors; Godot's own parse does not.
 
+
+## Test fixtures: campaign cache keys, and a fast `assert_eq` for containers
+
+After #466 a PR costs about 100 runner minutes (sum of job times; it was ~280
+with the body layer). Measured on `main` @ `587df42` with timers in the suite
+(Godot 4.7 headless, 2 cores), half of engine-military (1764 s) and engine-core
+(856 s) was fixtures, not the engine's day:
+
+| Cost | engine-military | engine-core |
+| --- | --- | --- |
+| `SuiteData.campaign()` | 768 s (44%) | 399 s (47%) |
+| of which a new `CampaignFactory.new_campaign` (~2.2 s each) | ~575 s, ~260 builds | 313 s, 124 builds |
+| GUT `assert_eq` / `assert_ne` on a Dictionary or Array | 164 s (9%) | 58 s (7%) |
+| `TickEngine.resolve_day` | 178 s (10%) | 58 s (7%) |
+| `SuiteData.repo()` | 127 s (7%) | 74 s (9%) |
+
+### Findings
+
+- **Most campaign builds are real.** Logged on a 1-in-7 sample of
+  engine-military's scripts: 15 builds were 15 different (data, seed) pairs.
+  Tests tune their data (`open_country`, `no_clearance`, `with_standoff`, their
+  own balance values, footprints, weather) and seeds, and each variant is built
+  once. A longer-lived cache cannot remove these; only a cheaper build can. Most
+  of a build is `MilitaryBootstrap.initialize` (~1.6 s), which a real game runs
+  once.
+- **The cache key hashed a memo.** `content_hash` included
+  `DataRepository.schema_cache`, which `WorldLedger` fills as a test reads, so
+  the same data hashed differently once a test had read anything.
+- **GUT's `assert_eq` stringified and diffed every container, even equal ones.**
+  For a Dictionary it calls `_str()` on both sides (~113 ms each for a
+  `GameState.to_dict()`) and `comparator.simple`, which formats both again and
+  runs a GDScript `DiffTool` DEEP walk (~2.1 s) to build a summary. The verdict
+  itself is `v1 == v2` (~11 ms). 172 test lines compare `to_dict()` this way, many
+  in loops ("refusal is atomic" tests).
+
+### What changed
+
+- **`addons/gut/test.gd`** (local patch to GUT 9.4.0, marked `bkw local patch`):
+  `assert_eq` passes at once when both sides are the same container type and
+  `got == expected`; `assert_ne` passes at once when they are the same container
+  type and differ. Every other case, and every failure, takes GUT's own path, so
+  the verdicts are GUT's (`==`; `{"a": 1}` vs `{"a": 1.0}` still fails) and a
+  failure still prints its diff. Re-apply the patch if GUT is upgraded.
+- **`tests/suite_data.gd`**: `content_hash` leaves out `*_cache` properties. The
+  cache keeps the last `CAMPAIGN_CACHE_SIZE` (12) campaigns for the whole run,
+  least recently used evicted first (one entry is ~12 MB of save dictionary), so
+  a variant several scripts share is built once per process.
+- **`tests/pre_run.gd`**: no longer clears the cache after each script.
+- **`tests/engine/test_suite_data.gd`**: the test that the cache is released per
+  script becomes a test that it stays bounded and keeps the recently used one.
+
+Result on the same machine: engine-military 1747 s → 1601 s, engine-core
+856 s → 757 s (the second run shared the machine with other runs part of the
+time).
+
+### Not done here
+
+- **`MilitaryBootstrap.initialize`** is the largest remaining test cost (~1.6 s
+  of each of ~260 + 124 builds). It copies the whole state into a transaction
+  candidate (`to_dict` / `from_dict`), reconciles 1468 cohorts and writes a ledger
+  event per mobilization. An engine change, for its own step; it also shortens
+  a new game's start.
+- `BattleSystem.detect` scans every regiment against every foe in each of the
+  day's 10 substeps, even when nothing moved (~11.5 ms per substep on the opening
+  campaign); `ArmySystem.march_day_saved` costs ~4.4 ms per substep with no march.
+  Together ~6% of engine-military.
+- `SuiteData.repo()` deep-copies 154 tables (~110 ms; `deals`, `world_tables`,
+  `cells`, `manors` are most of it).
+- ui spends ~80% of its time building `game_root.tscn` and waiting frames, which
+  neither change touches; it is the longest job and sets the PR's wall time.
+- `test_war_ground.test_a_reading_stays_inside_its_budget` (4 ms wall-clock
+  budget) failed once on a loaded 2-core machine and passes alone.
