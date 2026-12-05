@@ -794,3 +794,232 @@ func test_forecast_of_a_refused_battle_step_stops_at_once() -> void:
 	var away := ArmySystem.metres_to_pack(f.repo, Vector2i(1000, 1000))
 	assert_lt(ArmySystem.march_days_between(f.repo, f.state, f.a, from, away), 20000,
 		"a step the battle admits still arrives")
+
+
+## One large field battle (`wide` units a side, 600 people = six rows each, 2 km abreast)
+## and `far` one-against-one battles 100 km apart beyond it.
+func _many_rows(wide: int, far: int) -> Dictionary:
+	var repo := SuiteData.open_country(SuiteData.repo())
+	for row: Dictionary in repo.unit_footprints.values():
+		row.radius_m = 20
+		row.pitch_m = 80
+	var state := SuiteData.campaign(repo, 9445)
+	state.town_seat.clear()
+	var land := func(code: String) -> bool: return not ArmySystem.is_naval(repo, state, code)
+	var mine := state.regiments.keys().filter(land)
+	mine.sort()
+	var foes := state.foes.keys().filter(land)
+	foes.sort()
+	assert_gte(mini(mine.size(), foes.size()), wide + far, "fixture needs %d land units a side" % (wide + far))
+	state.battles = []
+	var stand := func(code: String, table: Dictionary, at: Vector2i) -> void:
+		table[code]["x_m"] = at.x
+		table[code]["y_m"] = at.y
+		Personnel.replace(repo, state, code, 600)
+	var big := {"id": 1, "att": [], "def": [], "rounds": 1, "town": "", "place_x_m": 0, "place_y_m": 0, "actions": {}}
+	for i: int in wide:
+		stand.call(String(mine[i]), state.regiments, Vector2i(i * 2000, 0))
+		stand.call(String(foes[i]), state.foes, Vector2i(i * 2000, 3000))
+		big.def.append(String(mine[i]))
+		big.att.append(String(foes[i]))
+	state.battles.append(big)
+	for j: int in far:
+		var p := String(mine[wide + j])
+		var f := String(foes[wide + j])
+		stand.call(p, state.regiments, Vector2i((j + 1) * 100000, 500000))
+		stand.call(f, state.foes, Vector2i((j + 1) * 100000, 503000))
+		state.battles.append({"id": j + 2, "att": [f], "def": [p], "rounds": 1, "town": "",
+			"place_x_m": (j + 1) * 100000, "place_y_m": 500000, "actions": {}})
+	for b: Dictionary in state.battles:
+		BattleFormation.ensure(b)
+		assert_true(BattleGroups.refresh(repo, state, b), "battle %d draws up" % int(b.id))
+	return {"repo": repo, "state": state, "big": big}
+
+
+## BattleGroups.placement as first written: every row against every prior row through
+## BattleGroupGeometry.pair. The reference its faster form must answer like, word for word.
+func _placement_reference(repo: DataRepository, state: GameState, battle: Dictionary, include_other_fields := true) -> Dictionary:
+	var occupied: Array = []
+	var overlap_error := {}
+	var fields: Array = [battle]
+	if include_other_fields:
+		for other: Dictionary in state.battles:
+			if int(other.get("id", -1)) != int(battle.get("id", -1)):
+				fields.append(other)
+	for field: Dictionary in fields:
+		var codes: Array = field.get("groups", {}).keys()
+		codes.sort()
+		for code: String in codes:
+			var footprint := BattleGroups.piece(repo, state, code)
+			if not footprint.ok: return footprint
+			for row: Dictionary in field.groups[code]:
+				var bounds := Geometry.envelope([row], int(footprint.radius_m))
+				if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
+				if not BattleGroups._whole(row.get("count")) or int(row.count) <= 0:
+					return {"ok": false, "error": "Invalid occupied row count: " + code}
+				var point := [row.get("x_m"), row.get("y_m")]
+				for prior: Dictionary in occupied:
+					if field != battle and not prior.proposed: continue
+					var pair := Geometry.pair(point, int(footprint.radius_m), prior.point, int(prior.radius), 0)
+					if not pair.ok: return {"ok": false, "error": String(pair.reason)}
+					if pair.overlap and overlap_error.is_empty():
+						overlap_error = {"ok": false, "overlap": true, "error": "Occupied battle discs overlap: " + code + " / " + String(prior.code)}
+				occupied.append({"point": point, "radius": footprint.radius_m, "code": code, "proposed": field == battle})
+	return {"ok": true} if overlap_error.is_empty() else overlap_error
+
+
+func test_placement_answers_as_the_checked_pair_test_does() -> void:
+	var f := _many_rows(3, 2)
+	var repo: DataRepository = f.repo
+	var state: GameState = f.state
+	var big: Dictionary = f.big
+	var a := String(big.def[0])
+	var b := String(big.def[1])
+	var other: Dictionary = state.battles[1]
+	var theirs := String(other.def[0])
+	# each case: a change to the drawn rows, undone after the two answers are compared
+	var cases := {
+		"drawn up": func() -> void: pass,
+		"whole floats": func() -> void: big.groups[a][0].x_m = float(int(big.groups[a][0].x_m)),
+		"two own rows on one spot": func() -> void:
+			big.groups[b][2].x_m = big.groups[a][1].x_m
+			big.groups[b][2].y_m = big.groups[a][1].y_m,
+		"discs touching exactly (40 m apart, radius 20 each)": func() -> void:
+			big.groups[b][2].x_m = int(big.groups[a][1].x_m) + 40
+			big.groups[b][2].y_m = big.groups[a][1].y_m,
+		"one metre inside touching": func() -> void:
+			big.groups[b][2].x_m = int(big.groups[a][1].x_m) + 39
+			big.groups[b][2].y_m = big.groups[a][1].y_m,
+		"another field's row on an own row": func() -> void:
+			other.groups[theirs][0].x_m = big.groups[a][3].x_m
+			other.groups[theirs][0].y_m = big.groups[a][3].y_m,
+		"another field's row just inside the bounds, touching none": func() -> void:
+			other.groups[theirs][0].x_m = int(big.groups[a][0].x_m) + 30
+			other.groups[theirs][0].y_m = int(big.groups[a][0].y_m) + 30,
+		"a row past the plain range": func() -> void: big.groups[a][0].x_m = (1 << 30) + 5,
+		"another field's row past the plain range": func() -> void: other.groups[theirs][0].y_m = -(1 << 40),
+		"a row at the edge of 64 bits": func() -> void: big.groups[a][0].x_m = Geometry.INT_MAX - 3,
+		"a fractional row": func() -> void: big.groups[a][4].y_m = 12.5,
+		"an empty row": func() -> void: big.groups[b][0].count = 0,
+	}
+	for label: String in cases:
+		var kept := [big.groups.duplicate(true), other.groups.duplicate(true)]
+		(cases[label] as Callable).call()
+		for whole: bool in [true, false]:
+			assert_eq(BattleGroups.placement(repo, state, big, whole), _placement_reference(repo, state, big, whole),
+				"%s (other fields %s)" % [label, whole])
+		assert_eq(BattleGroups.placement(repo, state, other), _placement_reference(repo, state, other), label + ", asked of the other field")
+		big.groups = kept[0]
+		other.groups = kept[1]
+
+
+## Every refresh, march leg, deploy step and merge pass validates a battle's rows against the
+## whole field: with a large battle and others far off it must cost a fraction of pairing
+## every row with every prior row through the checked arithmetic.
+func test_placement_of_a_large_battle_costs_a_fraction_of_every_pair_checked() -> void:
+	var f := _many_rows(6, 6)
+	var repo: DataRepository = f.repo
+	var state: GameState = f.state
+	assert_true(BattleGroups.placement(repo, state, f.big).ok)
+	var t0 := Time.get_ticks_usec()
+	for i: int in 5:
+		_placement_reference(repo, state, f.big)
+	var checked := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	for i: int in 5:
+		BattleGroups.placement(repo, state, f.big)
+	var now := Time.get_ticks_usec() - t0
+	assert_lt(now * 3, checked, "5 placements %d us, every pair checked %d us" % [now, checked])
+
+
+## BattleGroups.motion as first written: every other row on every field handed to
+## BattleGroupGeometry.rigid_step as a blocker. The reference its faster form must answer like.
+func _motion_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
+		from: Vector2i, movement: Vector2i, budget: int) -> bool:
+	if not (battle.get("pending_round", {}) as Dictionary).is_empty(): return false
+	var footprint := BattleGroups.piece(repo, state, code)
+	if not footprint.ok: return false
+	var rows: Array = battle.get("groups", {}).get(code, []).duplicate(true)
+	if rows.is_empty(): return true
+	var snapshot: Array = battle.get("group_anchor_m", {}).get(code, [from.x, from.y])
+	var shift := from - Vector2i(int(snapshot[0]), int(snapshot[1]))
+	for row: Dictionary in rows:
+		row.x_m = int(row.x_m) + shift.x
+		row.y_m = int(row.y_m) + shift.y
+	var blockers: Array = []
+	var fields: Array = [battle]
+	for other: Dictionary in state.battles:
+		if int(other.get("id", -1)) != int(battle.get("id", -1)): fields.append(other)
+	for field: Dictionary in fields:
+		for other_code: String in field.get("groups", {}):
+			if other_code == code: continue
+			var other_piece := BattleGroups.piece(repo, state, other_code)
+			if not other_piece.ok: return false
+			for row: Dictionary in field.groups[other_code]:
+				blockers.append({"x_m": row.x_m, "y_m": row.y_m, "radius_m": other_piece.radius_m})
+	var check := Geometry.rigid_step(rows, int(footprint.radius_m), [movement.x, movement.y], budget, blockers)
+	return check.ok and check.allowed
+
+
+func test_motion_answers_as_every_row_blocking_does() -> void:
+	var f := _many_rows(3, 2)
+	var repo: DataRepository = f.repo
+	var state: GameState = f.state
+	var big: Dictionary = f.big
+	var a := String(big.def[0])
+	var b := String(big.def[1])
+	var other: Dictionary = state.battles[1]
+	var theirs := String(other.def[0])
+	var from := BattleSystem._at_m(repo, state, a)
+	var first: Dictionary = big.groups[a][0]
+	var at := Vector2i(int(first.x_m), int(first.y_m))
+	# a row of `who` put at `spot` (the moving unit's first row is at `at`), then the moves asked
+	var put := func(battle: Dictionary, who: String, spot: Vector2i) -> void:
+		battle.groups[who][0].x_m = spot.x
+		battle.groups[who][0].y_m = spot.y
+	var cases := {
+		"drawn up": func() -> void: pass,
+		"a comrade's row 100 m west on the path": func() -> void: put.call(big, b, at + Vector2i(-100, 0)),
+		"another field's row 100 m west on the path": func() -> void: put.call(other, theirs, at + Vector2i(-100, 0)),
+		"another field's row tangent to the path (40 m north of it)": func() -> void: put.call(other, theirs, at + Vector2i(-100, -40)),
+		"one metre inside the tangent": func() -> void: put.call(other, theirs, at + Vector2i(-100, -39)),
+		"touching the far end of the path": func() -> void: put.call(other, theirs, at + Vector2i(-240, 0)),
+		"one metre inside the far end": func() -> void: put.call(other, theirs, at + Vector2i(-239, 0)),
+		"a blocker past the plain range": func() -> void: put.call(other, theirs, Vector2i(1 << 30, 0) + Vector2i(7, 0)),
+		"a fractional blocker": func() -> void: other.groups[theirs][0].x_m = 0.5,
+	}
+	var asked := 0
+	for label: String in cases:
+		var kept := [big.groups.duplicate(true), other.groups.duplicate(true)]
+		(cases[label] as Callable).call()
+		for movement: Vector2i in [Vector2i(-200, 0), Vector2i(0, -200), Vector2i(200, 200), Vector2i.ZERO, Vector2i(-5000, 0)]:
+			for budget: int in [100, 8000]:
+				assert_eq(BattleGroups.motion(repo, state, big, a, from, movement, budget),
+					_motion_reference(repo, state, big, a, from, movement, budget), "%s, move %s, budget %d" % [label, movement, budget])
+				asked += 1
+		big.groups = kept[0]
+		other.groups = kept[1]
+	assert_eq(asked, 90)
+	assert_true(BattleGroups.motion(repo, state, big, a, from, Vector2i(-200, 0), 8000), "an open step west is allowed")
+	put.call(other, theirs, at + Vector2i(-100, 0))
+	assert_false(BattleGroups.motion(repo, state, big, a, from, Vector2i(-200, 0), 8000), "and refused with a row in its way")
+
+
+## Every march leg of a unit in a battle is checked against the field: with a large battle
+## and others far off it must cost a fraction of sweeping past every row on every field.
+func test_motion_in_a_large_field_costs_a_fraction_of_every_row_blocking() -> void:
+	var f := _many_rows(6, 6)
+	var repo: DataRepository = f.repo
+	var state: GameState = f.state
+	var code := String(f.big.def[0])
+	var from := BattleSystem._at_m(repo, state, code)
+	assert_true(BattleGroups.motion(repo, state, f.big, code, from, Vector2i(-200, 0), 8000))
+	var t0 := Time.get_ticks_usec()
+	for i: int in 10:
+		_motion_reference(repo, state, f.big, code, from, Vector2i(-200, 0), 8000)
+	var every := Time.get_ticks_usec() - t0
+	t0 = Time.get_ticks_usec()
+	for i: int in 10:
+		BattleGroups.motion(repo, state, f.big, code, from, Vector2i(-200, 0), 8000)
+	var now := Time.get_ticks_usec() - t0
+	assert_lt(now * 3, every, "10 legs %d us, every row blocking %d us" % [now, every])

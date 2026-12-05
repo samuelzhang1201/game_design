@@ -46,8 +46,7 @@ func _route(f: Dictionary, index: int, path: Array, facing: int = 0) -> void:
 func test_real_timeline_pivot_prefix_and_boundary_json_equality() -> void:
 	var f := _fixture()
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 1000000
-	f.repo.unit_footprints[piece].locomotion_certificate.turn_q = 1000000
+	f.repo.unit_footprints[piece].locomotion.turn_q = 1000000
 	for distance: int in [50, 51]:
 		_route(f, 0, [[50000, 50000], [50000, 50000 + distance]])
 		var planned := BodyBattleMotion.plan_candidate(f.repo, f.state, _boundary(f))

@@ -1,7 +1,6 @@
 class_name BodyRoundReconcile
 extends RefCounted
-## CF06 D-RECONCILE, kept out of unit_bodies.gd: that file's SHA-256 is a pinned premise of the
-## royal carrier proof (Map3DRoyalCarrierSource._SOURCES), so it is not edited for this step.
+## CF06 D-RECONCILE, kept out of unit_bodies.gd.
 
 ## CF06 D-RECONCILE: a frozen round's settled personnel losses reach its bodies. `proposed` is
 ## exactly {battle_id:int, round:int}; the source is the private settlement stage in which the
@@ -12,7 +11,7 @@ extends RefCounted
 ## canonical counts follow) with identity and position, and canonical counts; the rest retire and the slot counter's high water stays.
 ## Growth, unrelated staged changes or any invalid world reject. The round stays open.
 ## Only the CF06 settlement may call this, on the stage it produced itself after proving the
-## round's body_round.basis on its admitted pre-settlement world: "complete" certifies the
+## round's body_round.basis on its admitted pre-settlement world: "complete" vouches for the
 ## personnel part, never a standalone provenance of arbitrary staged state. A retry and an
 ## unrelated change that happens to offset the round's numbers look alike here; only that
 ## basis proof separates them.

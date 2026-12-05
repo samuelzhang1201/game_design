@@ -100,7 +100,7 @@ left and behind, and two of them close from both quarters; `--mask` draws a cand
 
 ## Not made
 
-No pivot plan, no locomotion certificate. `MARCH_WALK`'s stride is not locked by the
+No pivot plan, no locomotion policy. `MARCH_WALK`'s stride is not locked by the
 exporter: it is measured off the installed clip and kept in `balance.csv` `map3d_commander_walk_stride_m`
 (re-measure after a re-export with the source folder's `scripts/m6_stride.py` on the installed GLB: the
 hind hooves' median planted speed times the clip's length; the size key `map3d_commander_size` too, which

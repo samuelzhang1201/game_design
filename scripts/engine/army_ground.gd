@@ -862,7 +862,7 @@ static func _placement_metadata(repo: DataRepository, state: GameState, request:
 	LawSystem.on_settle(repo, state, code)
 	return _placement_result("complete", "Camp metadata applied at actual position")
 
-## Placement certifies actual circles; a saved command anchor is not another body.
+## Placement checks actual circles; a saved command anchor is not another body.
 static func _placement_terrain_error(repo: DataRepository, state: GameState, grid: MarchPath) -> String:
 	for code: String in state.regiments.keys() + state.foes.keys():
 		if UnitBodies._naval(state, code): continue

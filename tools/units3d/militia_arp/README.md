@@ -86,17 +86,17 @@ dips into the ground at the moment of impact (2 / 8 cm), as in the infantry's ow
 is a stiff panel more than cloth (critic 2026-11-27: right at the game's 60 to 150 m, box-like folds nearer).
 A raised town militia never marches; a regiment of the `militia` arm does, on the pivot pair below.
 
-## Pivots and the locomotion certificate (2026-11-26)
+## Pivots and the locomotion policy (2026-11-26)
 
 PIVOT_RIGHT / PIVOT_LEFT are appended to the installed GLB by the infantry's pipeline
 (`tools/units3d/soldier_arp/README.md`, "Pivot clips") with `pivot_native.gd … militia` and
 `pivot_mapping.py --arm militia` (`ARMS`: rig `mil_rig`, bounds 24202 / 2017 µm at k 24.7922, the infantry's
 phases: on a 420-phase scan this MARCH has the same events at 8, 181, 182 and 396 of 420), then
 `pivot.bake(bare GLB, solve, GLB, 4.0, rig="mil_rig")`. The `.import` names the pivot post-import script.
-A re-export (`game_export.py`) writes the bare nineteen-clip GLB again: re-run all of it and the certificates.
+A re-export (`game_export.py`) writes the bare nineteen-clip GLB again: re-run all of it.
 Plan `assets/3D/units/militia/militia_pivot_plan.json`, fixture `tests/fixtures/militia_pivot_mapping.json`
-(`test_pivot_mapping.py` re-audits and re-bakes it), provider `Map3DMilitiaLocomotion`, certificate
-`docs/reviews/cluster-formations/evidence/locomotion/militia/`. Audit: skin flags introduced 0, penetration
+(`test_pivot_mapping.py` re-audits and re-bakes it), provider `Map3DMilitiaLocomotion`, policy row
+`data/army/unit_locomotion.csv`. Audit: skin flags introduced 0, penetration
 1 µm, hover 278 µm, slide and seam 1 µm.
 
 The skirt in a pivot. Its keys are baked for MARCH's legs at each frame, and a pivot plays the body through
@@ -137,7 +137,7 @@ outward only and never onto another part's faces; the export reports its coverag
 the tint material's `tunic_luminance` (0.052). It returns the MARCH measure: `stride_m` 1.5042 (the
 lock's planted-sole speed, 0.045583 m a frame, over 33 frames), steps 0.2121; 0.9091.
 
-MARCH's ground contact (2026-11-26, found by the locomotion certifier). The body carries its parts as vertex
+MARCH's ground contact (2026-11-26). The body carries its parts as vertex
 groups (`p_shoes`, `p_wraps`, weight 1) beside the bones' groups, so the lock, which takes a foot's vertices by
 their heaviest group, saw 79 of the right shoe's vertices and not its heel: the planted right shoe sank to 21 mm
 under the ground, its toe scuffed 11 mm under it in the swing, and the stride came out 1.3597. The lock now

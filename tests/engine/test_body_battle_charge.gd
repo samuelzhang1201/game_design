@@ -4,7 +4,7 @@ func after_each() -> void:
 	MarchPath.forget()
 	RoadGraph.forget()
 
-# Keep the accepted measured circles; only the locomotion certificates are numerical fixtures.
+# Keep the accepted measured circles; only the locomotion policies are numerical fixtures.
 func _fixture(runup: int = 300) -> Dictionary:
 	var helper: GutTest = load("res://tests/engine/test_body_battle_deploy.gd").new()
 	var f: Dictionary = helper.call("_field")

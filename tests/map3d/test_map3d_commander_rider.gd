@@ -256,7 +256,7 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	assert_eq(cloth.albedo_texture, Map3DNationalFlag.texture_for(repo, layer.realm_flags, realm), "under its own realm's banner")
 
 
-func test_in_a_stand_off_he_stands_beside_the_left_end_of_his_first_rank() -> void:
+func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo())
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
@@ -270,9 +270,9 @@ func test_in_a_stand_off_he_stands_beside_the_left_end_of_his_first_rank() -> vo
 	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
 	assert_eq(int(state.battles[0].get("rounds", 0)), 0, "contact made, no round fought: the stand-off")
 	var layer := _layer(ctx)  # a view opened on the battle: its figures stand on their points, nobody walks in
-	# each stands beside the left end of his own first rank (owner 2026-11-28: 站第一排左端旁边;
-	# 2026-12-03: 指挥官在各自军队左边指挥), the lines close or wide apart:
-	# outside the left file by his gap and half his width, level with the first rank's own line
+	# each stands clear outside his own block's left-rear corner (owner 2026-12-03: 指挥官在各自军队
+	# 左边指挥; 2026-12-05: 双方的指挥官各占一角设置一个矩形), the lines close or wide apart:
+	# outside the left file by his gap and half his width, behind the rear rank by half his length
 	var ends := {}
 	for code: String in [own, foe]:
 		var piece := layer.built_piece(code)
@@ -286,7 +286,7 @@ func test_in_a_stand_off_he_stands_beside_the_left_end_of_his_first_rank() -> vo
 		var at := _from_root(rider)
 		assert_almost_eq(at.dot(block["across"]), float(block["left"])
 			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, 0.01, code + " is outside his left file")
-		assert_almost_eq(at.dot(block["face"]), float(block["rank"]), 0.01, code + " is level with his first rank")
+		assert_almost_eq(at.dot(block["face"]), _corner(block, rider), 0.01, code + " is behind his rear rank")
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(block["face"]), 1.0, 1e-4, code + " faces the enemy")
 		assert_eq(_clip(rider), "STANDBY")
@@ -327,7 +327,7 @@ func test_in_a_stand_off_he_stands_beside_the_left_end_of_his_first_rank() -> vo
 		var at := _from_root(rider)
 		assert_almost_eq(at.dot(block["across"]), float(block["left"])
 			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, 0.01, code + " is outside his left file")
-		assert_almost_eq(at.dot(face), float(block["rank"]), 0.01, code + " is level with his first rank, never between the lines")
+		assert_almost_eq(at.dot(face), _corner(block, rider), 0.01, code + " is behind his rear rank, never between the lines")
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size(), "no group is his")
@@ -349,22 +349,6 @@ func test_in_a_stand_off_he_stands_beside_the_left_end_of_his_first_rank() -> vo
 	var apart := (riders[own] as Node3D).global_position.distance_to((riders[foe] as Node3D).global_position)
 	assert_gt(apart, 2.0 * (riders[own] as Map3DCommanderRider)._half.y * (riders[own] as Node3D).global_basis.get_scale().x,
 		"the two commanders stand more than a horse's length apart")
-
-
-func test_a_first_ranks_left_end_is_outside_its_left_file_level_with_its_foremost_figures() -> void:
-	# facing -z (0, -1): the right is +x. Sides 1: the left file's outside is min(-2, 6, 2) - 1 = -3.
-	# Along the facing the places are 4, 4, 0: the first rank's line is 4, so (-3, -4).
-	var at := Map3DCommanderRider.first_rank_left_of(PackedVector2Array([Vector2(-2, -4), Vector2(6, -4), Vector2(2, 0)]),
-		PackedFloat32Array([1.0, 1.0, 1.0]), Vector2(0, -1))
-	assert_almost_eq(at.x, -3.0, 1e-5)
-	assert_almost_eq(at.y, -4.0, 1e-5)
-	# a diagonal facing (0.6, 0.8), right (-0.8, 0.6): across less the sides 1, 2, 0.5 is -9, 4, -1.5
-	# -> left -9; along 6, 8, 7 -> rank 8. 8 x (0.6, 0.8) - 9 x (-0.8, 0.6) = (4.8 + 7.2, 6.4 - 5.4) = (12, 1)
-	at = Map3DCommanderRider.first_rank_left_of(PackedVector2Array([Vector2(10, 0), Vector2(0, 10), Vector2(5, 5)]),
-		PackedFloat32Array([1.0, 2.0, 0.5]), Vector2(0.6, 0.8))
-	assert_almost_eq(at.x, 12.0, 1e-4)
-	assert_almost_eq(at.y, 1.0, 1e-4)
-	assert_eq(Map3DCommanderRider.first_rank_left_of(PackedVector2Array(), PackedFloat32Array(), Vector2(1, 0)), Vector2.ZERO)
 
 
 func test_a_blocks_left_rear_is_outside_its_left_file_level_with_its_rear_rank() -> void:
@@ -543,6 +527,12 @@ func _block(ctx: Map3DContext, piece: Dictionary) -> Dictionary:
 	return out
 
 
+## Where his centre stands along his block's facing: behind its rear rank's line by
+## `map3d_commander_corner_back` of his own lengths (owner 2026-12-05: outside the left-rear corner).
+func _corner(block: Dictionary, rider: Map3DCommanderRider) -> float:
+	return float(block["rear"]) - rider._repo.bal("map3d_commander_corner_back") * 2.0 * rider._half.y * rider.global_basis.get_scale().x
+
+
 ## Where a rider is drawn from his piece's root, flat world metres.
 func _from_root(rider: Node3D) -> Vector2:
 	var root := rider.get_parent() as Node3D
@@ -574,7 +564,7 @@ func _ride_out(rider: Map3DCommanderRider) -> PackedVector2Array:
 	return trail
 
 
-func test_when_the_fight_begins_he_rides_down_his_left_flank_to_its_rear_and_commands() -> void:
+func test_when_the_fight_begins_he_keeps_his_corner_and_commands() -> void:
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
@@ -596,16 +586,13 @@ func test_when_the_fight_begins_he_rides_down_his_left_flank_to_its_rear_and_com
 		var face: Vector2 = block["face"]
 		var across: Vector2 = block["across"]
 		var k := rider.global_basis.get_scale().x
-		rider.stand()  # the fight is seen: no time has passed, he has not moved
+		rider.stand()  # the fight is seen: his corner is his place in the stand-off and the fight alike
 		assert_true(rider.visible, code)
-		assert_true(rider.riding(), code + " sets off from his first rank's left end for its left rear")
-		assert_almost_eq(_from_root(rider).distance_to(starts[code]), 0.0, 1e-3, "he rides from where he stood, never jumps")
-		var trail := _ride_out(rider)
-		for p: Vector2 in trail:  # down the outside of his left file, never through his block
-			assert_lt(p.dot(across), float(block["left"]) - rider._half.x * k + 0.01, "%s at %s is in his own block" % [code, p])
+		assert_false(rider.riding(), code + " keeps his corner when the fight begins")
+		assert_almost_eq(_from_root(rider).distance_to(starts[code]), 0.0, 1e-3, "he has not moved")
 		var at := _from_root(rider)
 		assert_almost_eq(at.dot(across), float(block["left"]) - (rider._half.x + 2.0 * rider._half.y * gap) * k, 0.01, code + " is outside his left file")
-		assert_almost_eq(at.dot(face), float(block["rear"]), 0.01, code + " is level with his rear rank, his banner over his own line")
+		assert_almost_eq(at.dot(face), _corner(block, rider), 0.01, code + " is behind his rear rank")
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(_clip(rider), "COMMAND")
@@ -652,8 +639,7 @@ func test_his_phase_is_his_units_own_not_the_battles() -> void:
 	assert_eq(_clip(foe), "COMMAND")
 	battle["report_events"].append({"kind": "round", "battle_id": int(battle["id"]), "att": [f["foe"]], "def": [f["own"]]})
 	own.stand()
-	assert_true(own.riding(), "a round with him in it: he rides to his fight place")
-	_ride_out(own)
+	assert_false(own.riding(), "a round with him in it: he commands from the same corner")
 	assert_eq(_clip(own), "COMMAND")
 
 
@@ -681,40 +667,40 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 		(group["piece"]["anims"][0] as AnimationPlayer).remove_meta("duel")
 
 
-func test_a_lanes_left_rear_is_its_left_edge_level_with_its_rear_edge() -> void:
-	# spec 2026-12-03 §2: beside the LEFT edge of his unit's melee lane, level with its rear edge
-	var zone := Map3DScrum.zone(Vector2.ZERO, Vector2(1, 0), 5.0, 2.0)
-	assert_eq(Map3DCommanderRider.lane_left_rear([zone], Vector2(0, -1), Vector2.ZERO), Vector2(-5, 2), "facing -z: left -x, rear +z")
-	assert_eq(Map3DCommanderRider.lane_left_rear([zone], Vector2(0, 1), Vector2.ZERO), Vector2(5, -2), "facing +z: left +x, rear -z")
-	var far := Map3DScrum.zone(Vector2(-20, -1), Vector2(1, 0), 5.0, 2.0)
-	assert_eq(Map3DCommanderRider.lane_left_rear([zone, far], Vector2(0, -1), Vector2(1, 1)), Vector2(-26, 1),
-		"of two zones their union, from the origin")
-	assert_eq(Map3DCommanderRider.lane_left_rear([], Vector2(0, -1), Vector2.ZERO), Vector2.ZERO)
-
-
-func test_in_the_fight_he_stands_beside_his_lanes_left_edge_level_with_its_rear() -> void:
+func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() -> void:
+	# owner 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the engine steps his unit up to the middle
+	# to fight (BattleGroups.meeting); his corner is his block's on its stand-off LINE
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]
-	(f["state"] as GameState).battles[0]["rounds"] = 1
-	var layer := _layer(f["ctx"])
-	var piece := layer.built_piece(f["own"])
+	var state: GameState = f["state"]
+	var ctx: Map3DContext = f["ctx"]
+	var battle: Dictionary = state.battles[0]
+	battle["rounds"] = 1
+	var own := String(f["own"])
+	# his unit's saved place lies 1450 m straight behind where it stands now
+	var here := BattleSystem._at_m(repo, state, own)
+	var back_m := -Vector2i((WarFront.facing_vector(int(battle["group_facing"][own])) * 1450.0).round())
+	battle["standoff"] = true
+	battle["deployment_axis_deg"] = 0
+	battle["place_x_m"] = here.x + back_m.x
+	battle["place_y_m"] = here.y + back_m.y
+	battle["line_slot_m"] = {own: [0, 0]}
+	assert_eq(BattleGroups.line_offset_m(repo, state, battle, own), back_m)
+	var layer := _layer(ctx)
+	var piece := layer.built_piece(own)
 	var rider := Map3DCommanderRider.of_piece(piece)
-	var face := WarFront.facing_vector(int(piece["facing_deg"]))
-	var across := Vector2(-face.y, face.x)
-	var root := piece["node"] as Node3D
-	var here := Vector2(root.global_position.x, root.global_position.z)
-	# his unit's lane: 40 m ahead of its place, 60 m wide, 10 m deep
-	piece["melee_areas"] = [Map3DScrum.zone(here + face * 40.0, across, 30.0, 5.0)]
-	for i in 400:
-		rider.stand(0.1)
+	rider.stand(0.1)  # first seen in the fight: at his place at once
 	assert_false(rider.riding())
+	var block := _block(ctx, piece)
 	var k := rider.global_basis.get_scale().x
+	var back := ctx.to_world(ArmySystem.metres_to_pack(repo, back_m)) - ctx.to_world(Vector2.ZERO)
+	assert_almost_eq(back.length(), 1450.0 * back.length() / Vector2(back_m).length(), 1e-3)
 	var at := _from_root(rider)
-	var side := (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k
-	assert_almost_eq(at.dot(across), -30.0 - side, 0.01, "outside the lane's left edge")
-	assert_almost_eq(at.dot(face), 35.0, 0.01, "level with its rear edge")
+	assert_almost_eq(at.dot(block["face"]), _corner(block, rider) + back.dot(block["face"]), 0.01, "his line's rear corner, not his unit's")
+	assert_lt(back.dot(block["face"]), -10.0, "the line lies behind his unit")
+	assert_almost_eq(at.dot(block["across"]), float(block["left"]) + back.dot(block["across"])
+		- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, 0.01, "outside his left file")
 	assert_eq(_clip(rider), "COMMAND")
-	piece.erase("melee_areas")
 
 
 func test_in_the_fight_he_keeps_with_a_block_walking_to_new_points_and_not_with_its_duellists() -> void:
@@ -946,7 +932,7 @@ func test_he_comes_in_with_his_block_to_the_wide_stand_offs_place() -> void:
 		var slack := repo.bal("map3d_commander_ride_min") * 2.0 * rider._half.y * k + 0.01
 		assert_almost_eq(at.dot(block["across"]), float(block["left"])
 			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, slack, code + " ended outside his left file")
-		assert_almost_eq(at.dot(block["face"]), float(block["rank"]), slack, code + " ended level with his first rank")
+		assert_almost_eq(at.dot(block["face"]), _corner(block, rider), slack, code + " ended behind his rear rank")
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(block["face"]), 1.0, 1e-4, code + " faces the enemy")
 		assert_eq(_clip(rider), "STANDBY")
@@ -972,7 +958,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 		# beside the left end of his first rank (R6), within the quarter length a place may drift
 		assert_almost_eq(at.dot(block["across"]), float(block["left"])
 			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, slack, code + " ended outside his left file")
-		assert_almost_eq(at.dot(block["face"]), float(block["rank"]), slack, code + " ended level with his first rank")
+		assert_almost_eq(at.dot(block["face"]), _corner(block, rider), slack, code + " ended behind his rear rank")
 		assert_eq(_clip(rider), "STANDBY")
 	# the same contact under a loaded save: nobody walks in, and he stands at his place at once
 	var repo2 := SuiteData.open_country(SuiteData.repo())
@@ -996,7 +982,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	assert_true(rider.visible)
 	assert_false(rider.riding(), "a loaded save rides nobody in")
 	var block := _block(ctx, piece)
-	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rank"]), 0.01)
+	assert_almost_eq(_from_root(rider).dot(block["face"]), _corner(block, rider), 0.01)
 
 
 func test_a_long_way_his_walk_cannot_finish_in_time_is_galloped_to_arrive_with_his_men() -> void:
@@ -1039,7 +1025,7 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 		var at := _from_root(rider)
 		assert_almost_eq(at.dot(block["across"]), float(block["left"])
 			- (rider._half.x + 2.0 * rider._half.y * repo.bal("map3d_commander_rear_gap")) * k, slack, code + " ended outside his left file")
-		assert_almost_eq(at.dot(block["face"]), float(block["rank"]), slack, code + " ended level with his first rank")
+		assert_almost_eq(at.dot(block["face"]), _corner(block, rider), slack, code + " ended behind his rear rank")
 		assert_eq(_clip(rider), "STANDBY")
 		assert_false(rider._hurry, code + " hurries no more once he stands")
 	# ahead of foot: at his walk's ride (map3d_commander_ride_pace x his stride a loop, at his scale)
@@ -1075,7 +1061,7 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 	assert_false(rider.riding(), "a loaded save rides nobody")
 	assert_eq(_clip(rider), "COMMAND")
 	var block := _block(f["ctx"], layer.built_piece(f["own"]))
-	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rear"]), 0.01)
+	assert_almost_eq(_from_root(rider).dot(block["face"]), _corner(block, rider), 0.01)
 	assert_lt(_from_root(rider).dot(block["across"]), float(block["left"]))
 	# a unit first seen mid-fight: the same
 	f = _field(3000.0)
@@ -1089,25 +1075,20 @@ func test_no_ride_after_a_state_swap_or_from_nowhere() -> void:
 		assert_false(rider.riding(), code + " is stood at his place")
 		assert_eq(_clip(rider), "COMMAND")
 		block = _block(f["ctx"], layer.built_piece(code))
-		assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rear"]), 0.01)
-	# a close stand-off: he stands beside his first rank's left end, and when the fight starts he
-	# rides down his unit's left flank to its left rear
+		assert_almost_eq(_from_root(rider).dot(block["face"]), _corner(block, rider), 0.01)
+	# a close stand-off: he stands outside his block's left-rear corner, and keeps it when the fight starts
 	f = _field(0.0)
 	layer = f["layer"]
 	rider = Map3DCommanderRider.of_piece(layer.built_piece(f["own"]))
 	rider.stand(0.1)
 	assert_true(rider.visible)
 	block = _block(f["ctx"], layer.built_piece(f["own"]))
-	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rank"]), 0.01)
+	assert_almost_eq(_from_root(rider).dot(block["face"]), _corner(block, rider), 0.01)
 	(f["state"] as GameState).battles[0]["rounds"] = 1
+	var stood := _from_root(rider)
 	rider.stand()
-	assert_true(rider.riding(), "from the first rank's left end he rides to the left rear")
-	var lane := _from_root(rider).dot(block["across"])
-	var trail := _ride_out(rider)
-	for p: Vector2 in trail:
-		assert_lt(p.dot(block["across"]), float(block["left"]) - rider._half.x * rider.global_basis.get_scale().x, "outside his left file")
-	assert_almost_eq(trail[-1].dot(block["across"]), lane, 0.01, "the same lane he stood in")
-	assert_almost_eq(_from_root(rider).dot(block["face"]), float(block["rear"]), 0.01)
+	assert_false(rider.riding(), "the fight begins: he keeps his corner")
+	assert_almost_eq(_from_root(rider).distance_to(stood), 0.0, 1e-3)
 	assert_eq(_clip(rider), "COMMAND")
 	# a place handed over by the old block's rider is forgotten once he is hidden with his piece
 	# (the far zoom's symbols): shown again he stands where he belongs, with no ride from it

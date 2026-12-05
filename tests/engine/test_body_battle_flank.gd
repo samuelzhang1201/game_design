@@ -335,7 +335,7 @@ func test_pursuit_cannot_take_a_friendly_detour_outside_received_region() -> voi
 		var own: Dictionary = baseline.plan.motion.moves.filter(func(move: Dictionary) -> bool: return move.unit == f.code)[0]
 		assert_true(BodyMotion._loco_path(own).any(func(point: Array) -> bool: return point[1] != 50000), "fixture really takes a friendly side detour: " + str(own))
 	var result := BodyBattleMotion.plan_candidate(f.repo, f.state, BodyBattleMotion._boundary(f.state))
-	assert_eq(result.status, "error", "a desired in-region route cannot certify an out-of-region physical detour")
+	assert_eq(result.status, "error", "a desired in-region route cannot admit an out-of-region physical detour")
 	assert_eq(BodyMotion._hash(f.state.to_dict()), before)
 
 func test_actual_withdrawal_is_never_clipped_or_charged_to_offensive_pursuit() -> void:

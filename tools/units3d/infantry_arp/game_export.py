@@ -58,7 +58,7 @@ LOOPS = {"WALK", "IDLE", "STANDBY", "DEFEND"}
 IN_PLACE = {"ATTACK_VAR1", "ATTACK_2", "BLOCK", "BLOCK_2", "BLOCK_3"}
 # Foot locking (owner 2026-11-16: re-author MARCH's ground contacts, as the archers' and cavalry's
 # were): in the retargeted in-place walk a planted sole does not travel back at one speed (the
-# right toe slid 48 mm through its push-off), which the locomotion certifier fails. Each frame the
+# right toe slid 48 mm through its push-off, past the contact bound). Each frame the
 # deepest sole vertices of a foot in stance are made to travel straight back at the walk's own
 # median planted speed; the foot is moved by the accumulated difference (its orientation kept), the
 # thigh and shin follow by two-bone IK in their own bend plane, and the offset eases back to zero
@@ -73,7 +73,7 @@ LOCK = {"WALK": {"legs": [(s, "thigh_twist" + s, "thigh_stretch" + s, "leg_stret
 # INFANTRY_LOCK environment variable, a JSON object, overrides both for a bracketed trial).
 # `approach_frames`: the last swing frames before a touchdown already travel back with the ground,
 # still above it (the stance itself is not moved; the swing before them eases onto the first). The plate soldier's sole sinks 3 mm under the lock's ground (its boot is skinned
-# across the ankle), so it enters the certifier's planting band a sixth of a frame before its
+# across the ankle), so it enters the planting band a sixth of a frame before its
 # touchdown key, while the foot still closes on its landing place at 0.09 m a frame: 12.1 mm of
 # slide and a 11.6 mm margin, 23.7 against a bound of 22.7.
 # The militiaman's low shoe is skinned across the ankle: with its rigid points on the ground the

@@ -242,7 +242,7 @@ func _segment(start: float, end: float, first: Transform3D, last: Transform3D, m
 
 func _source_pivot_contacts(rest: Dictionary, native: Dictionary, angle: float) -> Dictionary:
 	# An explicit numerical support schedule on source anatomy, not a claim
-	# of an authored animation/skin certificate. Fore soles support through
+	# about authored animation or skin. Fore soles support through
 	# .6; hind hooves swing to a raised, reoriented midpoint before landing.
 	var globals: Dictionary = _globals(rest, native)
 	var out: Dictionary = {}

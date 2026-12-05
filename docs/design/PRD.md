@@ -89,7 +89,7 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 | Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery and spy models missing |
 | Balance, performance, export | §9, §12 | 4 | 20% | Balance questions unanswered; the game has never been exported (no `export_presets.cfg`) |
 
-**Cluster formations** (plan `2026-10-25-cluster-formations.md`) all stay behind candidate APIs; ordinary campaign play keeps the existing route. Merged: CF01, CF02, CF03, CF04a, CF04b, CF08. CF04c: render in draft #201, waiting on locomotion certificates for infantry, cavalry, archers and royal (drafts #221, #231, #236). CF05: 10 of 13 B-steps merged (B-WITHDRAW is #272, with its follow-up #277); B-MERGE, B-END and B-ROUND are unstarted. CF06: contracts only. CF07 and CF09–CF25, which include the eight formations the player would actually see, are unstarted.
+**Cluster formations** (plan `2026-10-25-cluster-formations.md`) all stay behind candidate APIs; ordinary campaign play keeps the existing route. Merged: CF01, CF02, CF03, CF04a, CF04b, CF08. CF04c: render in draft #201 (the locomotion certificate gate was removed 2026-12-05; each arm's policy is its `unit_locomotion.csv` row). CF05: 10 of 13 B-steps merged (B-WITHDRAW is #272, with its follow-up #277); B-MERGE, B-END and B-ROUND are unstarted. CF06: contracts only. CF07 and CF09–CF25, which include the eight formations the player would actually see, are unstarted.
 
 **Known military defects (2026-11-10).** #276 fixed two regressions from #248 that opt-in tests had caught and CI had not run: retreating columns that never left the field, and spoils lost on a quiet rout; #279 lets a withdrawing column go round an enemy on its road instead of halting for good. Still open on `main`: `BattleSystem._start` silently declines a battle when a deployment row lands on blocked ground, so contact beside water or scarps may never fight; and garrison deaths in the walled-town trial fell from 584 before #248 to 22, which needs a balance ruling. `simulation` and `gameplay` still run only on explicit request, and `main` itself runs no CI.
 
@@ -109,7 +109,7 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 - **CS-2.2** **Readable causality is a P0 requirement:** every opinion change stores a hover-inspectable reason string.
 - **CS-2.3** Parser `court_reaction` block: `tone` enum with clamped deltas (±3 max); `promises` logged with deadlines. Kept promises: large boost. **Broken promises: the single largest opinion penalty in the game.**
 
-*Status: built (`OpinionDrift`, `Character.change_opinion` with reasons, `ResponseValidator` tones, promises in `GameState.promises` — `promise_kept_opinion` 15 / `promise_broken_opinion` −25 in `data/balance.csv`).*
+*Status: built (`OpinionDrift`, `Character.change_opinion` with reasons, `ResponseValidator` tones, promises in `GameState.promises` — `promise_kept_opinion` 15 / `promise_broken_opinion` −25 in `data/council/balance.csv`).*
 
 ### Step 3 — Council debates
 
@@ -137,7 +137,7 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 
 Full design in `RANDOM_EVENTS.md`.
 
-- **EV-1** Data-driven pool (20 ambient events in `data/story/events.csv` + `data/story/event_choices.csv`). Per-tick roll on the seeded RNG: 35% base chance, max one event per tick, a pity timer that forces one after 3 quiet months (`event_base_chance` / `event_pity_ticks` in `data/balance.csv`; it was 6 half-month ticks), weight-sampled from the eligible set (triggers, cooldowns, `once` flags). Chapter-chain events (EC-1) take roll priority.
+- **EV-1** Data-driven pool (20 ambient events in `data/story/events.csv` + `data/story/event_choices.csv`). Per-tick roll on the seeded RNG: 35% base chance, max one event per tick, a pity timer that forces one after 3 quiet months (`event_base_chance` / `event_pity_ticks` in `data/story/balance.csv`; it was 6 half-month ticks), weight-sampled from the eligible set (triggers, cooldowns, `once` flags). Chapter-chain events (EC-1) take roll priority.
 - **EV-2** Choices are buttons bundling concrete engine effects; every choice carries an ideology signature so minister reactions flow through the opinion-drift math with reason strings.
 - **EV-3** Fairness rule: no single event may cripple a campaign; severe outcomes only arrive at the end of a visible, chosen-into chain. Trait-gated options are shown/hidden deterministically — never hidden dice.
 - **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.

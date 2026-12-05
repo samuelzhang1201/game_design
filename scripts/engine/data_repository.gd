@@ -89,7 +89,7 @@ var map3d_bake: Dictionary = {}
 ## data/screens/ui/graphics_quality.csv rows keyed by tier (low/medium/high/ultra): the
 ## 3D map's graphics tiers (Map3DQuality, spec 2026-09-20 §4).
 var graphics_quality: Dictionary = {}
-## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, chains, phase_map} —
+## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, chains, phase_map, pivot} —
 ## how a regiment's 3D piece stands and walks (MapObjects.army_piece); its
 ## model and its card's painting are GameArt's tables (owner 2026-10-02).
 var army_art: Dictionary = {}
@@ -1219,8 +1219,8 @@ func _load(dir: String) -> bool:
 					row[key] = int(r[key])
 				unit_footprints[String(r.arm)] = row):
 		return false
-	# unit_locomotion.csv: each arm's installed locomotion certificate (LOCO-POLICY), read by
-	# BodyMotion._loco_policy and Map3DCandidateGait.policy as footprint.locomotion_certificate.
+	# unit_locomotion.csv: each arm's locomotion policy (LOCO-POLICY), read by
+	# BodyMotion._loco_policy and Map3DCandidateGait.policy as footprint.locomotion.
 	var bad: Array[String] = []
 	var seen: Dictionary = {}
 	if not _load_if_present(table_path(dir, "unit_locomotion"), LOCOMOTION_COLUMNS,
@@ -1231,7 +1231,7 @@ func _load(dir: String) -> bool:
 					bad.append(arm)
 				else:
 					seen[arm] = true
-					unit_footprints[arm].locomotion_certificate = row):
+					unit_footprints[arm].locomotion = row):
 		return false
 	if not bad.is_empty():
 		DataRepository.last_error = "unit_locomotion.csv rows unknown, repeated or malformed: %s" % ", ".join(bad)
@@ -1658,10 +1658,10 @@ func _load_if_present(path: String, required_cols: Array, sink: Callable) -> boo
 		sink.call(r)
 	return true
 
-const LOCOMOTION_COLUMNS: Array[String] = ["arm", "digest", "turn_q", "contact_um", "radius_m", "clips",
+const LOCOMOTION_COLUMNS: Array[String] = ["arm", "turn_q", "contact_um", "radius_m", "clips",
 	"all_turns", "march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "provider"]
 
-## One unit_locomotion.csv row as the certificate Dictionary the engine and the consumer read:
+## One unit_locomotion.csv row as the policy Dictionary the engine and the consumer read:
 ## integers stay int, phase lists are `;`-separated floats, the provider becomes a res:// path.
 ## {} when a number or flag does not parse (a typo must not read as phase 0.0).
 static func _locomotion_row(r: Dictionary) -> Dictionary:
@@ -1675,7 +1675,7 @@ static func _locomotion_row(r: Dictionary) -> Dictionary:
 	if not ["true", "false"].has(String(r.all_turns)): return {}
 	var phases := func(text: String) -> Array:
 		return Array(text.split(";", false)).map(func(t: String) -> float: return t.to_float())
-	return {"digest": String(r.digest), "turn_q": int(r.turn_q), "contact_um": int(r.contact_um),
+	return {"turn_q": int(r.turn_q), "contact_um": int(r.contact_um),
 		"radius_m": int(r.radius_m), "clips": Array(String(r.clips).split(";", false)),
 		"all_turns": String(r.all_turns) == "true",
 		"march_stop_phases": phases.call(String(r.march_stop_phases)),

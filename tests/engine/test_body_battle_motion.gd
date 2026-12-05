@@ -27,11 +27,9 @@ func _world(own_fit: int = 1000) -> Dictionary:
 		entry.dest_y_m = entry.y_m
 		for key: String in ["route_m", "departure", "camp_state", "captured", "battle_retreat"]: entry.erase(key)
 		var piece := MapObjects.army_piece(f.repo, f.state.army_roster[code])
-		f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+		f.repo.unit_footprints[piece].locomotion = {
 			"turn_q": 400000, "contact_um": 100, "radius_m": int(f.repo.unit_footprints[piece].radius_m),
 			"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-		f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-		f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	f.state.battles = []
 	f.state.day_resolution = {}
 	f.engine = TickEngine.new(f.repo)

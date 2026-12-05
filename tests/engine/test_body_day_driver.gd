@@ -89,7 +89,7 @@ func test_admission_fails_closed_and_takes_the_load_seam() -> void:
 	ordinary.day_resolution = DayResolution.begin(ordinary.day, false, ordinary.absolute_day())
 	assert_eq(BodyDayDriver.admit(f.repo, ordinary).reason, "An ordinary frozen day cannot enter the body driver")
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	f.repo.unit_footprints[piece].erase("locomotion_certificate")
+	f.repo.unit_footprints[piece].erase("locomotion")
 	var day := BodyDayDriver.tactical_day(f.repo, f.state)
 	assert_eq([day.status, day.candidate], ["error", null])
 	assert_eq(BodyDayDriver.admit(f.repo, f.state).reason, "Unsupported locomotion policy or terrain")

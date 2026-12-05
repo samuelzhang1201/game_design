@@ -73,15 +73,6 @@ func test_every_grid_turn_solves_and_keeps_the_march_endpoints() -> void:
 		_solved_globals(clip, turn, 0.5)
 
 
-func test_a_march_request_is_the_native_seek() -> void:
-	Loco.pose(_player, _skeleton, {"clip": "MARCH", "phase": 0.3, "turn_udeg": null})
-	_skeleton.force_update_all_bone_transforms()
-	var posed: Array[Transform3D] = []
-	for bone: int in _skeleton.get_bone_count():
-		posed.append(_skeleton.get_bone_global_pose(bone))
-	assert_lt(_max_joint_m(posed, _clip_globals("MARCH", 0.3)), 1e-6)
-
-
 func test_a_small_turn_holds_the_body_above_the_legs() -> void:
 	# Near zero turn the clip's MARCH arm swing is scaled out: the head stays at its entry place.
 	var head := _skeleton.find_bone("head")

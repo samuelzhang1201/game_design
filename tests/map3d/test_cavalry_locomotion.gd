@@ -41,16 +41,11 @@ func _pose(turn: int, phase: float) -> Dictionary:
 	return out.pose
 
 
-func test_plan_admits_one_march_phase_matching_the_check_config() -> void:
+func test_plan_admits_one_march_phase() -> void:
 	var plan: Dictionary = Loco.plan()
 	assert_eq(plan.march_phase, 63.0 / 104.0, "MARCH key 63/104")
 	assert_eq(plan.rider_root, "Saddle")
 	assert_eq(plan.stand_clip, "MARCH", "the stand is the held MARCH pose, seated")
-	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-		"res://docs/reviews/cluster-formations/evidence/locomotion/cavalry/certificate.config.json"))
-	assert_eq(plan.patch_band_m, float(config.patch_band_m), "the certifier config's patch_band_m")
-	assert_eq(float(config.entry_phase), plan.march_phase, "the certifier enters MARCH where the pivot leaves it")
-	assert_eq(config.march_stop_phases, [plan.march_phase])
 
 
 func test_landmarks_connect_every_leg_chain_exactly() -> void:
@@ -105,8 +100,8 @@ func test_the_stand_is_seated_on_the_plane() -> void:
 		assert_almost_eq(Horse.lowest(seated, _patches[hoof]), 0.0, 1e-4, hoof)
 
 
-func test_every_certifier_grid_turn_solves_through_the_turn() -> void:
-	# tools/units3d/certify_locomotion.py turn_grid(): a failure would fall back to the seeked clip.
+func test_every_grid_turn_solves_through_the_turn() -> void:
+	# A failure would fall back to the seeked clip.
 	var turns: Array[int] = [1, -1, 2000000, -2000000, 45000000, -45000000, 90000000, -90000000,
 		135000000, -135000000, 179999999, -179999999, 180000000]
 	for turn: int in turns:
@@ -124,7 +119,7 @@ func test_a_clip_that_does_not_match_the_turn_is_refused() -> void:
 
 func test_the_per_turn_cache_gives_the_shared_solver_pose_bit_for_bit() -> void:
 	# LOCO-CAV-SOLVE-PERF: solve prepares each turn once; every phase must still be exactly
-	# Map3DRoyalPivot.sample on this binding (the certified pose), the endpoints included.
+	# Map3DRoyalPivot.sample on this binding (the shipped pose), the endpoints included.
 	for turn: int in [1, 45000000, -90000000, 180000000]:
 		for phase: float in [0.0, 0.07, 0.4375, 0.5, 0.93, 1.0]:
 			var expected: Dictionary = Horse.sample(_rest, phase, turn, _march, _stand, _patches, Loco.plan())

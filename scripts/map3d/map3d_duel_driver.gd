@@ -68,19 +68,18 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 		if pieces.has(code):
 			place.call(code, pieces[code])
 	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
-	volleys.step(ctx, pieces, delta); scrum.hang(pieces)  # each fighting unit's lane on its piece
+	volleys.step(ctx, pieces, delta)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:
 	var out := {"chain_lo": repo.bal("map3d_unit_chain_rest_min_s"), "chain_hi": repo.bal("map3d_unit_chain_rest_max_s")}
 	for key: String in ["steal", "double", "hit", "rest_min_s", "rest_max_s", "open_max_s", "reach_h", "close_h", "step_max_h"]:
 		out[key.trim_suffix("_s")] = repo.bal("map3d_duel_" + key)
-	out["fall_hold"] = repo.bal("map3d_fall_hold_s")
-	out["fall_fade"] = repo.bal("map3d_fall_fade_s")
+	out["fall_hold"] = repo.bal("map3d_fall_hold_s"); out["fall_fade"] = repo.bal("map3d_fall_fade_s")
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
 	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h"]: out[key] = repo.bal("map3d_melee_" + key)
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -92,9 +91,7 @@ func plan_falls(code: String, removed: Array, kept: Array) -> Array:
 
 
 ## A body (a group child taken out by Map3DFall.fall_swap) plays one of
-## its arm's DEATH clips, then holds, fades and is freed; no DEATH clip: freed now.
-## The tail man walking up into its slot waits until it lies (`_wait_for_bodies`; one with no
-## duel pair, a man shot down, holds him itself in `_fade` and is struck by an arrow, Map3DVolleys.pierce).
+## its arm's DEATH clips, then holds, fades and is freed (no DEATH clip: now); the man walking up waits (Map3DFall.age).
 func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 	var anim: AnimationPlayer = (child["anims"] as Array)[0] if not (child["anims"] as Array).is_empty() else null
 	var deaths: Array = Map3DClipChain.of_column(art, "duel").get("DEATH", [])
@@ -116,10 +113,8 @@ func fall(child: Dictionary, art: Dictionary, _tune: Dictionary) -> void:
 		for f: Dictionary in p["figs"]:
 			if is_same(f["child"], child):
 				key = String(f["key"])
-	_bodies.append({"child": child, "t": 0.0, "clip_s": anim.get_animation(clip).length, "key": key,
-		"walker": child.get("walker", {}) if key == "" else {}})
-	if key == "":
-		volleys.pierce(child)
+	_bodies.append({"child": child, "t": 0.0, "clip_s": anim.get_animation(clip).length, "key": key})
+	if key == "": volleys.pierce(child)  # no duel pair: a man shot down, struck by an arrow as he falls
 
 
 ## Each battle's figures that can duel, by side ("a" = its attacking side), in battle id order: under the scrum
@@ -135,6 +130,7 @@ static func gather(ctx: Map3DContext, pieces: Dictionary) -> Array:
 		if battle.is_empty() or BattlePresentation.unit_phase(ctx.repo, ctx.state(), battle, code) != "fight":
 			continue
 		var id := int(battle.get("id", 0))  # a hand-built battle may carry none
+		piece["line_back"] = Map3DDuelScrum.line_back(ctx, battle, code)  # its line, where the battlefield is drawn from
 		if not by_id.has(id):
 			by_id[id] = {"id": id, "rounds": int(battle["rounds"]), "across": Vector2.ZERO, "across_code": "", "a": [], "b": [], "scrum": scrum_on}
 		if code in battle["att"] and (by_id[id]["across_code"] == "" or code < by_id[id]["across_code"]):
@@ -275,12 +271,7 @@ func _fade(delta: float, running: bool, tune: Dictionary) -> void:
 		(child["anims"][0] as AnimationPlayer).speed_scale = 1.0 if running else 0.0
 		if not running:
 			continue
-		body["t"] = float(body["t"]) + delta
-		var walker: Dictionary = body.get("walker", {})
-		if walker.get("step_up", false) and walker.has("walk"):  # no pair holds him: kept at his walk's start as the clock runs
-			var clip_s := float(body["clip_s"])
-			if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - float(walker["walk"].get("s", 0.0))):
-				walker["walk"]["t0"] = float(walker["walk"]["t0"]) + delta
+		Map3DFall.age(body, delta, tune)  # its clock; one shot down holds back the man walking up
 		var a := Map3DFall.alpha(float(body["t"]) - float(body["clip_s"]), float(tune["fall_hold"]), float(tune["fall_fade"]))
 		Map3DCourierRide.apply(child, a)
 		if a <= 0.0:

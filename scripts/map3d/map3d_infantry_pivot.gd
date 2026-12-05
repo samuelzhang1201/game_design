@@ -1,6 +1,6 @@
 class_name Map3DInfantryPivot
 extends RefCounted
-## Detached two-leg contact reconstruction; never a motion or contact certificate.
+## Detached two-leg contact reconstruction; not a motion or contact policy.
 ## Locals are absolute parent-relative transforms, NOT Skeleton3D pose deltas.
 ## Model metres, Y-up. Entry-model anchors turn by inverse committed pack yaw.
 ## rest: {bones:[{name,parent,local}], legs:[{hip,knee,ankle,toe,pole,
@@ -47,7 +47,7 @@ extends RefCounted
 ## Uncontrolled authored locals (including upper body/gear) remain identical.
 ## No input mutation, scene/state lookup, clocks, accumulated phase, or body transform.
 
-const EPS: float = 0.00001 # Numerical validation, not the arm's certified contact policy.
+const EPS: float = 0.00001 # Numerical validation, not the arm's contact policy.
 const REV: int = 360000000
 const HALF: int = 180000000
 
@@ -55,7 +55,7 @@ static func sample(rest: Dictionary, authored_pose: Dictionary,
 		operation: Dictionary, contacts: Dictionary) -> Dictionary:
 	return _solve(rest, authored_pose, operation, contacts, false)
 
-## Native variable-geometry mode: res://scripts/map3d/guide/infantry_pivot.md.
+## Native variable-geometry mode.
 ## transition has exactly {entry_pose,exit_pose}, complete native absolute locals.
 ## Contact rotations are proper polar frames; actual affine stretch/shear is retained.
 static func sample_transition(rest: Dictionary, authored_pose: Dictionary,

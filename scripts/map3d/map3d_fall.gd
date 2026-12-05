@@ -87,6 +87,21 @@ static func fall_swap(previous: Dictionary, rows: Array) -> Array:
 	return bodies
 
 
+## A falling body's clock (`t`, seconds since its DEATH began) runs on by `delta`. One with no duel
+## pair (`key` ""; a man shot down, his `walker` stamped by fall_swap) holds back the man walking up
+## into its row, as Map3DDuelDriver._wait_for_bodies does for a duel: his walk's `t0` keeps up with
+## the clock until the body has lain its clip and nearly faded (its hold + fade, less his walk's
+## seconds), so he arrives as it is gone.
+static func age(body: Dictionary, delta: float, tune: Dictionary) -> void:
+	body["t"] = float(body["t"]) + delta
+	var walker: Dictionary = (body["child"] as Dictionary).get("walker", {}) if String(body.get("key", "")) == "" else {}
+	if not walker.get("step_up", false) or not walker.has("walk"):
+		return
+	var clip_s := float(body["clip_s"])
+	if float(body["t"]) < maxf(clip_s, clip_s + float(tune["fall_hold"]) + float(tune["fall_fade"]) - float(walker["walk"].get("s", 0.0))):
+		walker["walk"]["t0"] = float(walker["walk"]["t0"]) + delta
+
+
 ## Whether a new sample only LOST people: the same group size and version, fewer of them.
 static func is_loss(piece: Dictionary, sampled: Dictionary) -> bool:
 	var was: Array = piece.get("sample_key", [])

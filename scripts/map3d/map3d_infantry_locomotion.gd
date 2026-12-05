@@ -1,6 +1,6 @@
 class_name Map3DInfantryLocomotion
 extends RefCounted
-## The infantry's pivot for ANY committed turn (certifier provider; candidate only, no caller).
+## The infantry's pivot for ANY committed turn (candidate only).
 ## The installed PIVOT_LEFT/RIGHT clips are the coupled author mapping solved at -/+90 degrees.
 ## For another turn the same plan is expanded with that turn (held targets rotated by
 ## -turn x the swing's end, pivot_mapping.py `expand`) and Map3DInfantryPivot.sample_transition
@@ -16,11 +16,6 @@ const SWING_STEPS := 16
 const LIFT_M := 0.05
 
 static var _plans: Dictionary = {}  ## plan path -> the decoded plan
-
-
-## Certifier provider (tools/units3d/certify_locomotion.py), through the shared shell.
-static func pose(player: AnimationPlayer, skeleton: Skeleton3D, request: Dictionary) -> void:
-	Provider.apply(solve, player, skeleton, request)
 
 
 ## Solves one phase of a `turn_udeg` pivot on `clip` (the clip whose sign matches the turn).
