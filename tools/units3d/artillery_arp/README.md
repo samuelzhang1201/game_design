@@ -5,7 +5,7 @@ gunner (kettle hat, jerkin over a quilted tunic, a linstock in his right hand) a
 on a four-wheeled carriage, as ONE piece on ONE skeleton.
 
 **The artillery arm wears it** (`army_models.tres`, `army_art.csv`'s `artillery` row: "On the map" below). It
-has no pivot pair and no locomotion certificate of its own, no fire or smoke and no realm tint yet: "Still to
+has no pivot pair and no locomotion policy of its own, no fire or smoke and no realm tint yet: "Still to
 do".
 
 ## Source (git-ignored)
@@ -131,17 +131,16 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
 
 ## Still to do
 
-- **Pivots and the locomotion certificate** (owner 2026-12-01: wire it first, the turning later). The installed
-  certificate (`docs/reviews/cluster-formations/evidence/locomotion/artillery/`, `unit_locomotion.csv`,
-  `data/army/balance.csv` `body_locomotion_artillery_*`) is still the stand-in infantry's and does not cover
+- **Pivots and the locomotion policy** (owner 2026-12-01: wire it first, the turning later). The installed
+  policy row (`data/army/unit_locomotion.csv`) is still the stand-in infantry's and does not cover
   this figure: the engine keeps its turn time and contact bound, a STANDING battery turns as a block where the
   other arms step round (`Map3DUnitTurn`), and the opt-in candidate body path would pose a gun by the
   infantry's stride and refuse its pivots (no PIVOT_LEFT / PIVOT_RIGHT in the file). The foot
   soldier's solver cannot serve it: the gunner stands 1.1 m from the piece's centre (2.19 m behind it on the
   MARCH), so a turn in place walks him round an arc while the wheels counter-turn, and the MARCH envelope
   (2.19 m, 1130 simulation m at this scale) is wider than the arm's 875 m footprint radius
-  (`data/army/unit_footprints.csv`). It needs its own PIVOT clips, a provider, the footprint and then a
-  certificate.
+  (`data/army/unit_footprints.csv`). It needs its own PIVOT clips, a provider, the footprint and then its
+  policy row.
 - The engine's bodies are still spaced for a foot soldier (that footprint), so in a battle a foe's figure can
   stand in a gun.
 - The shot's fire and smoke: particles at `muzzle` and `vent` on the events above.

@@ -64,11 +64,9 @@ func _contact_world(fit: int) -> Dictionary:
 		for row: Dictionary in entry.body_groups:
 			row.path_m = [[row.x_m - 2, row.y_m], [row.x_m, row.y_m]]
 		var piece := MapObjects.army_piece(f.repo, f.state.army_roster[code])
-		f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+		f.repo.unit_footprints[piece].locomotion = {
 			"turn_q": 400000, "contact_um": 100, "radius_m": int(f.repo.unit_footprints[piece].radius_m),
 			"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-		f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-		f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	f.state.battles = []
 	var tx := DayResolution.begin(f.state.day, false, f.state.absolute_day())
 	tx.phase = "FIXED_TACTICAL_SUBSTEPS"

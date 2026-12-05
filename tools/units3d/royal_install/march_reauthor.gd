@@ -49,7 +49,7 @@ func run() -> void:
 	var rest: Dictionary = bound.rest
 	var patches: Dictionary = bound.patches
 	# A hoof's hull: every vertex carrying most of its weight on the hoof bone (wall and rim, not only
-	# the sole patch), what the certifier's penetration and planting read. It seats the hoof.
+	# the sole patch), what penetration and planting are measured on. It seats the hoof.
 	var hull_profile: Dictionary = Provider.plan().duplicate()
 	hull_profile.patch_share = HULL_SHARE
 	hull_profile.patch_band_m = 10.0
@@ -101,7 +101,7 @@ func run() -> void:
 		run_of = run_of.slice(0, deepest + 1)
 		# A hoof landing exactly at the pivots' admitted MARCH phase (Map3DRoyalPivot's march_phase,
 		# their entry and exit pose) keeps its native pose there and stands from the next key: the
-		# pivots were certified and reviewed from that pose, and the R-B skin rule measures against it.
+		# pivots were measured and reviewed from that pose, and the R-B skin rule measures against it.
 		if run_of[0] == entry_key:
 			run_of = run_of.slice(1)
 			if run_of.is_empty() or int(flats[hoof]) == 0:

@@ -1,6 +1,6 @@
 extends GutTest
 ## Map3DUnitTurn (owner 2026-12-01: 必须有转弯的动作): a walking piece wheels round its road's
-## corners, a standing one steps its turn through its arm's certified pivot provider.
+## corners, a standing one steps its turn through its arm's pivot provider.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const ARMS := ["infantry", "heavy_infantry", "axemen", "militia", "archers", "cavalry", "royal"]

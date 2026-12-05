@@ -4,7 +4,7 @@ extends RefCounted
 ## WALKING it faces its day's route across a stretch of road either side of where it is drawn
 ## (`walk_heading`), so at a corner it wheels round over the road it walks while its men keep
 ## marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped (`pivot`): each figure
-## is posed by its arm's certified turn -> pose provider (Map3DCandidateGait.policy, the
+## is posed by its arm's turn -> pose provider (Map3DCandidateGait.policy, the
 ## Map3DPivotProvider solve) while the piece's yaw runs from its old way to its new one as the
 ## provider's BodyMotion contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
 ## turn or a settling halt turns at the Units node's rate as before. A BATTLE figure's turn in

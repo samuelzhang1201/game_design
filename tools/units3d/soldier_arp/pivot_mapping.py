@@ -53,7 +53,7 @@ COUPLED = {'neutral': (NEUTRAL_PHASE, NEUTRAL_PHASE), 'foot': FOOT_PHASES, 'plan
            'last_step': LAST_STEP}
 # entry == exit of both shipped clips: the right sole flat (0.2 mm) and the left boot just lifted
 # (8 mm; the pack walk is a guarded shuffle, its thighs never nearer than 13.8 deg on this side),
-# the hold pose of the certificate's consumer requirement
+# the hold pose of the locomotion policy's consumer requirement
 CANONICAL_PHASE = 8 / 420
 # R-A: ceil(world bound / k * 1e6), k = 25.8437 world m per model m (cf01 measurements, size 0.62)
 CONTACT_UM = 23217

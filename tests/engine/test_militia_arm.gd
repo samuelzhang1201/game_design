@@ -105,7 +105,7 @@ func test_militia_draws_the_militiaman_and_borrows_the_rest() -> void:
 
 
 func test_the_candidate_locomotion_path_admits_the_militia() -> void:
-	# The militiaman has his pivot pair and certificate (unit_locomotion.csv, body_locomotion_militia_*):
+	# The militiaman has his pivot pair and policy row (unit_locomotion.csv):
 	# the opt-in v2 march candidate admits the arm like every other land arm.
 	var policy := BodyMotion._loco_policy(repo, "militia")
 	assert_false(policy.is_empty())

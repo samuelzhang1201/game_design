@@ -39,7 +39,6 @@
     {"patterns": ["scripts/ledger3d/*", "scenes/ledger3d/*", "tools/ledger/*"], "categories": ["engine-economy", "ledger3d", "ui"]},
     {"patterns": ["scripts/war_room/*", "scenes/war_room/*", "tools/war_room/*"], "categories": ["engine-military", "war_room", "ui"]},
     {"patterns": ["scripts/llm/*"], "categories": ["engine-core", "ui"]},
-    {"patterns": ["tools/units3d/royal_native_arithmetic/*"], "categories": ["map3d"]},
     {"patterns": ["tools/*.py"], "categories": []}
   ]
 }

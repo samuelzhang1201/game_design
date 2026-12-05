@@ -34,7 +34,7 @@ func test_deployment_provider_and_default_union_are_pure() -> void:
 	assert_eq(collected.status, "complete", collected.reason)
 	assert_eq(BodyMotion._hash(f.state.to_dict()), before)
 
-# Policy certificates here are isolated numerical inputs, never installed-art evidence.
+# Policy rows here are isolated numerical inputs, never installed-art evidence.
 func _field(own_fit: int = 100) -> Dictionary:
 	var helper: GutTest = load("res://tests/engine/test_body_battle_contact.gd").new()
 	var f: Dictionary = helper.call("_fixture", own_fit)
@@ -79,10 +79,8 @@ func _field(own_fit: int = 100) -> Dictionary:
 			row.y_m = point[1]
 			row.facing_deg = battle.group_facing[code]
 			row.path_m = []
-		f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64), "turn_q": 400000,
+		f.repo.unit_footprints[piece].locomotion = {"turn_q": 400000,
 			"contact_um": 100, "radius_m": radius, "clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-		f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-		f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 		tx.march_budgets[code] = 600000
 	f.repo.balance.battle_deploy_step_m = 600000
 	return f
@@ -170,7 +168,7 @@ func test_deployment_commit_direct_json_retry_and_whole_state_rollback() -> void
 			"anchor": state.battles[0].group_anchor_m[f.unit][0] += 1
 			"count": state.battles[0].groups[f.unit][0].count -= 1
 			"slot": state.battles[0].groups[f.unit][0].slot += 1
-			"policy": f.repo.balance.body_locomotion_infantry_turn_q += 1
+			"policy": f.repo.unit_footprints.infantry.locomotion.turn_q += 1
 			"radius": f.repo.unit_footprints.infantry.radius_m += 1
 			"terrain": f.grid.closed[0] = 1
 			"target": state.battles[0].place_x_m += 1
@@ -179,7 +177,7 @@ func test_deployment_commit_direct_json_retry_and_whole_state_rollback() -> void
 		assert_eq(failed.status, "error", key)
 		assert_null(failed.candidate)
 		assert_eq(BodyMotion._hash(state.to_dict()), before)
-		if key == "policy": f.repo.balance.body_locomotion_infantry_turn_q -= 1
+		if key == "policy": f.repo.unit_footprints.infantry.locomotion.turn_q -= 1
 		if key == "radius": f.repo.unit_footprints.infantry.radius_m -= 1
 		if key == "terrain": f.grid.closed[0] = 0
 
@@ -259,7 +257,7 @@ func test_provider_raw_controls_holds_and_terrain_rejection() -> void:
 			"missing": state.battles[0].groups.erase(f.unit)
 			"duplicate": state.battles[0].groups[f.unit].append(state.battles[0].groups[f.unit][0].duplicate(true))
 			"future": state.battles[0].body_version = 99
-			"policy": f.repo.unit_footprints.infantry.erase("locomotion_certificate")
+			"policy": f.repo.unit_footprints.infantry.erase("locomotion")
 		var before := BodyMotion._hash(state.to_dict())
 		var result := BattleGroups.deployment_intent_candidate(f.repo, state, 8, f.unit, 100)
 		assert_eq(result.status, "error", change)

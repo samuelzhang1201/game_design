@@ -4,31 +4,11 @@ extends RefCounted
 ## An arm script supplies
 ##   static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String,
 ##       turn_udeg: int, phase: float) -> Dictionary   # {ok, reason, pose: {bone name: local Transform3D}}
-## and its certifier entry is one line, through a PRELOAD (the certifier copies only res:// paths
-## it finds in the provider's files, never a bare class_name):
-##   const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
-##   static func pose(player, skeleton, request) -> void: Provider.apply(solve, player, skeleton, request)
-## `request` is tools/units3d/certify_locomotion.py's {clip, time_s, phase, turn_udeg}; a positive turn
-## plays PIVOT_RIGHT and the world yaw is yaw0 - turn x phase (BodyMotion). MARCH, or a pivot with no
-## turn, is the native seek. The consumer applies the same solve to a figure in place of seeking the
-## pivot clip. `solve` may sample the arm's own clips through `seek` / `locals`; pose entries the
-## skeleton lacks (a solver's rig root) are ignored, so a solver can never move the root: the body's
-## yaw and position stay BodyMotion's. A consumer keeps the figure's player stopped while it is posed.
-
-
-static func apply(solve: Callable, player: AnimationPlayer, skeleton: Skeleton3D, request: Dictionary) -> void:
-	var clip: String = request.clip
-	# The certifier's exact time when it sends one (its native twin seeks that same float).
-	var time_s: float = float(request.time_s) if request.get("time_s") != null \
-		else float(request.phase) * player.get_animation(clip).length
-	seek(player, skeleton, clip, time_s)
-	if not clip.begins_with("PIVOT_") or request.turn_udeg == null:
-		return
-	var result: Dictionary = solve.call(player, skeleton, clip, int(request.turn_udeg), float(request.phase))
-	if not result.ok:
-		push_error("pivot provider %s %s: %s" % [clip, request.turn_udeg, result.reason])
-		return
-	set_pose(skeleton, result.pose)
+## A positive turn plays PIVOT_RIGHT and the world yaw is yaw0 - turn x phase (BodyMotion). The
+## consumer (Map3DCandidateGait) seeks the pivot clip, then sets the solve's pose. `solve` may sample
+## the arm's own clips through `seek` / `locals`; pose entries the skeleton lacks (a solver's rig
+## root) are ignored, so a solver can never move the root: the body's yaw and position stay
+## BodyMotion's. A consumer keeps the figure's player stopped while it is posed.
 
 
 ## Plays `clip` at `time_s` and leaves the skeleton there (the player stopped, its state kept).

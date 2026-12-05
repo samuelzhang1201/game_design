@@ -1,12 +1,11 @@
 extends GutTest
-## Map3DPivotProvider: the arm-generic turn -> pose shell the certifier and consumer share.
+## Map3DPivotProvider: the arm-generic turn -> pose shell the consumer uses.
 
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 
 var _model: Node3D
 var _player: AnimationPlayer
 var _skeleton: Skeleton3D
-static var _calls: Array = []
 
 
 func before_all() -> void:
@@ -34,33 +33,13 @@ func _same(a: Array[Transform3D], b: Array[Transform3D]) -> bool:
 	return true
 
 
-static func _solve_lift(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, turn: int, phase: float) -> Dictionary:
-	_calls.append([clip, turn, phase])
-	var root := skeleton.get_bone_name(0)
-	var lifted := skeleton.get_bone_pose(0).translated(Vector3(0, 0.25, 0))
-	return {"ok": true, "reason": "", "pose": {root: lifted, "not_a_bone": Transform3D.IDENTITY}}
-
-
-func test_march_and_a_turnless_pivot_are_the_native_seek() -> void:
-	Provider.seek(_player, _skeleton, "MARCH", 0.3 * _player.get_animation("MARCH").length)
-	var native := _globals()
-	_calls.clear()
-	Provider.apply(_solve_lift, _player, _skeleton, {"clip": "MARCH", "phase": 0.3, "turn_udeg": 5})
-	assert_true(_same(_globals(), native), "MARCH is never solved")
-	Provider.seek(_player, _skeleton, "PIVOT_RIGHT", 0.4 * _player.get_animation("PIVOT_RIGHT").length)
-	native = _globals()
-	Provider.apply(_solve_lift, _player, _skeleton, {"clip": "PIVOT_RIGHT", "phase": 0.4, "turn_udeg": null})
-	assert_true(_same(_globals(), native), "a pivot with no turn is the native seek")
-	assert_eq(_calls, [])
-
-
-func test_a_pivot_applies_the_arms_solve() -> void:
-	_calls.clear()
+func test_set_pose_sets_known_bones_and_ignores_unknown_ones() -> void:
 	Provider.seek(_player, _skeleton, "PIVOT_LEFT", 0.5 * _player.get_animation("PIVOT_LEFT").length)
+	var root := _skeleton.get_bone_name(0)
 	var native_root := _skeleton.get_bone_pose(0).origin
-	Provider.apply(_solve_lift, _player, _skeleton, {"clip": "PIVOT_LEFT", "phase": 0.5, "turn_udeg": -45000000})
-	assert_eq(_calls, [["PIVOT_LEFT", -45000000, 0.5]])
-	assert_almost_eq(_skeleton.get_bone_pose(0).origin.y - native_root.y, 0.25, 1e-5, "the solved pose is set; unknown bones ignored")
+	Provider.set_pose(_skeleton, {root: _skeleton.get_bone_pose(0).translated(Vector3(0, 0.25, 0)),
+		"not_a_bone": Transform3D.IDENTITY})
+	assert_almost_eq(_skeleton.get_bone_pose(0).origin.y - native_root.y, 0.25, 1e-5, "the pose is set; unknown bones ignored")
 
 
 func test_locals_keep_a_missing_bones_own_local() -> void:
@@ -71,8 +50,8 @@ func test_locals_keep_a_missing_bones_own_local() -> void:
 	assert_true(out[_skeleton.get_bone_name(0)].is_equal_approx(_skeleton.get_bone_pose(0)))
 
 
-func test_seek_is_the_certifiers_native_path() -> void:
-	# certify_locomotion.py's native twin: play(name, 0.0), seek(t, true), force_update.
+func test_seek_is_the_native_play_seek_path() -> void:
+	# play(name, 0.0), seek(t, true), force_update.
 	var length := _player.get_animation("MARCH").length
 	for t: float in [0.0, 0.37 * length]:
 		_player.stop(true)

@@ -816,11 +816,9 @@ func _loco_fixture(counts: Array = [100]) -> Dictionary:
 	for code: String in f.codes:
 		var piece := MapObjects.army_piece(f.repo, f.state.army_roster[code])
 		var radius := int(f.repo.unit_footprints[piece].radius_m)
-		f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+		f.repo.unit_footprints[piece].locomotion = {
 			"turn_q": 400000, "contact_um": 100, "radius_m": radius,
 			"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-		f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-		f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	return f
 
 func _loco_begin(f: Dictionary, budget: int) -> GameState:
@@ -877,14 +875,14 @@ func test_locomotion_march_hand_l_and_atomic_json_retry() -> void:
 		assert_eq(committed.candidate.regiments[f.code].supplies, entry.supplies)
 		for change: String in ["supplies", "order", "policy", "grid"]:
 			var bad := UnitBodies._copy(loaded)
-			var old_turn: Variant = f.repo.balance.get("body_locomotion_" + MapObjects.army_piece(f.repo, f.state.army_roster[f.code]) + "_turn_q")
+			var old_turn: Variant = f.repo.unit_footprints[MapObjects.army_piece(f.repo, f.state.army_roster[f.code])].locomotion.turn_q
 			match change:
 				"supplies": bad.regiments[f.code].supplies -= 1
 				"order": bad.regiments[f.code].order_id += 1
-				"policy": f.repo.balance["body_locomotion_" + MapObjects.army_piece(f.repo, f.state.army_roster[f.code]) + "_turn_q"] += 1
+				"policy": f.repo.unit_footprints[MapObjects.army_piece(f.repo, f.state.army_roster[f.code])].locomotion.turn_q += 1
 				"grid": f.grid.closed[0] = 1
 			_loco_commit(f, bad, p, "error")
-			f.repo.balance["body_locomotion_" + MapObjects.army_piece(f.repo, f.state.army_roster[f.code]) + "_turn_q"] = old_turn
+			f.repo.unit_footprints[MapObjects.army_piece(f.repo, f.state.army_roster[f.code])].locomotion.turn_q = old_turn
 			f.grid.closed[0] = 0
 
 func test_locomotion_march_long_leg_lost_pivot_time_never_returns() -> void:
@@ -915,7 +913,7 @@ func test_locomotion_march_long_leg_lost_pivot_time_never_returns() -> void:
 func test_locomotion_march_unsupported_and_frozen_v1_not_converted() -> void:
 	if not _loco_api(): return
 	var f := _fixture([100])
-	for arm: String in f.repo.unit_footprints: f.repo.unit_footprints[arm].erase("locomotion_certificate")
+	for arm: String in f.repo.unit_footprints: f.repo.unit_footprints[arm].erase("locomotion")
 	var before: Dictionary = f.state.to_dict()
 	_assert_candidate_error(TickEngine.new(f.repo).call("begin_locomotion_march_candidate", f.state))
 	assert_eq(f.state.to_dict(), before, "no installed policy is an explicit unsupported result")
@@ -1157,7 +1155,7 @@ func test_locomotion_march_oblique_prefix_advances_anchor_with_bodies_and_json()
 			if result.candidate == null: return
 			state = _json(result.candidate)
 			var body: Dictionary = state.regiments[f.code].body_groups[0]
-			assert_eq([state.regiments[f.code].x_m, state.regiments[f.code].y_m], [body.x_m, body.y_m], "single body's certified rounded prefix is actual anchor progress")
+			assert_eq([state.regiments[f.code].x_m, state.regiments[f.code].y_m], [body.x_m, body.y_m], "single body's admitted rounded prefix is actual anchor progress")
 			assert_true(p.units[0].used_m > 0)
 			assert_eq(state.day_resolution.march_entries[f.code].route_m, [destination])
 			assert_eq(result.plan.arrivals, [])

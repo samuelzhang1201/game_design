@@ -11,7 +11,7 @@ extends RefCounted
 ## named chains. Only the binding is the cavalry's: its plan, and its bone landmarks taken from the
 ## installed skin itself (head at the bone's origin, tail at its leg child's bind origin), since the
 ## cavalry's source fixtures are not retained. Plan: assets/3D/units/cavalry/cavalry_pivot_plan.json.
-## Reads no clock or state and certifies nothing.
+## Reads no clock or state.
 
 const Horse = preload("res://scripts/map3d/map3d_royal_pivot.gd")
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
@@ -21,11 +21,6 @@ const PLAN_PATH: String = "res://assets/3D/units/cavalry/cavalry_pivot_plan.json
 
 static var _plan: Dictionary = {}
 static var _bound_by_id: Dictionary = {}  # skeleton instance id -> {ok, reason, rest, patches, stand, turns}
-
-
-## Certifier provider (tools/units3d/certify_locomotion.py), through the shared shell.
-static func pose(player: AnimationPlayer, skeleton: Skeleton3D, request: Dictionary) -> void:
-	Provider.apply(solve, player, skeleton, request)
 
 
 ## One phase of a `turn_udeg` pivot: {ok, reason, pose: {bone: local Transform3D}}. Exactly
@@ -72,8 +67,8 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dicti
 			turns.clear()
 		var profile: Dictionary = plan()
 		# MARCH keys only some channels (mostly rotations); the rest keep whatever the skeleton held.
-		# From the rest pose, seek the turn's pivot clip first (as Provider.apply does before every
-		# certified solve), so the cached MARCH pose never depends on the pose the figure showed before.
+		# From the rest pose, seek the turn's pivot clip first, so the cached MARCH pose never depends
+		# on the pose the figure showed before.
 		skeleton.reset_bone_poses()
 		Provider.seek(player, skeleton, "PIVOT_RIGHT" if turn_udeg > 0 else "PIVOT_LEFT", 0.0)
 		var march: Dictionary = Provider.locals(player, skeleton, "MARCH",
@@ -122,8 +117,7 @@ static func plan() -> Dictionary:
 
 
 ## {ok, reason, rest, patches, stand, turns}: the kernel rest, hoof patches and seated stand of this
-## figure, built once per skeleton (never evicted: fine for the certifier; the consumer keys it on
-## the shared skin and mesh, as for the royal piece).
+## figure, built once per skeleton (never evicted).
 static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 	var id: int = skeleton.get_instance_id()
 	if not _bound_by_id.has(id):

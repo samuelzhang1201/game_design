@@ -655,14 +655,12 @@ func test_hostile_animation_never_reopens_hidden_intent() -> void:
 	spy.call("_animate_candidate", ctx, f.code, piece, observed, 1.0, 0.3, Map3DBattleSignals.new())
 	assert_eq(spy.get("intent_reads"), 2, "DEV retains its explicit intent access")
 
-## v2 stop-pivot-move: an explicit test certificate, not installed arm support.
+## v2 stop-pivot-move: an explicit test policy, not installed arm support.
 func _loco_policy(f: Dictionary) -> void:
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+	f.repo.unit_footprints[piece].locomotion = {
 		"turn_q": 400000, "contact_um": 100, "radius_m": int(f.repo.unit_footprints[piece].radius_m),
 		"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-	f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-	f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 
 const O := 50000  ## v2 cases run at (O, O) + offset on an open test grid
 
@@ -732,7 +730,7 @@ func test_v2_stop_pivot_move_hand_computed_l() -> void:
 
 const STUB := "res://tests/fixtures/pivot_provider_stub.gd"
 const Stub := preload("res://tests/fixtures/pivot_provider_stub.gd")
-const PHASE := 25.0 / 28.0  ## an admitted MARCH phase, as the infantry certificate admits
+const PHASE := 25.0 / 28.0  ## an admitted MARCH phase, as the infantry policy admits
 
 func test_v2_pivot_needs_the_arms_clip_else_refuses_the_unit() -> void:
 	var f := _fixture()
@@ -760,11 +758,11 @@ func test_v2_pivot_needs_the_arms_clip_else_refuses_the_unit() -> void:
 	assert_false(layer.screen_rects().has(f.code))
 
 
-## The consumer's certified-gait fields on the fixture's test certificate (test values, not the
+## The consumer's gait fields on the fixture's test policy (test values, not the
 ## installed unit_locomotion.csv row), added after the commit.
 func _install_gait(f: Dictionary, stride_m: float, provider: String = STUB) -> void:
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	var cert: Dictionary = f.repo.unit_footprints[piece].locomotion_certificate
+	var cert: Dictionary = f.repo.unit_footprints[piece].locomotion
 	for key: String in ["march_stop_phases", "march_start_phases", "hold_phases"]: cert[key] = [PHASE]
 	cert.hold_clip = "MARCH"
 	cert.stride_m = stride_m
@@ -806,7 +804,7 @@ func test_every_installed_arm_has_a_consumer_gait() -> void:
 		var gait := Map3DCandidateGait.policy(repo, arm)
 		assert_false(gait.has("error"), "%s: %s" % [arm, gait.get("error", "")])
 
-func test_v2_without_certified_gait_refuses_the_unit() -> void:
+func test_v2_without_a_gait_policy_refuses_the_unit() -> void:
 	for case: Array in [["", "lacks march_stop_phases"], ["res://tests/fixtures/missing.gd", "no turn -> pose provider"]]:
 		var f := _archer_l(0.35)
 		if not case[0].is_empty(): _install_gait(f, 1.0, case[0])

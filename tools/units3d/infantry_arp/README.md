@@ -68,7 +68,7 @@ leaks into every clip); a static base needs a key on every frame.
 
 MARCH contact lock (`LOCK`, `_lock_feet`): in a retargeted in-place walk a planted sole does not
 travel back at one speed (the Standard Walk's right toe slid 48 mm through its push-off; the
-certifier's bound is 23.2 mm). A foot is planted while its lowest point is within 4 mm of its
+contact bound is 23.2 mm). A foot is planted while its lowest point is within 4 mm of its
 lowest in the clip AND its deepest sole points travel back at least half the walk's median planted
 speed; then those points are made to travel straight back at that speed (0.0450 m a frame on the
 pack walk), the foot moved by the accumulated difference (orientation kept), thigh and shin
@@ -77,8 +77,8 @@ following by two-bone IK in their own bend plane; the offset eases to zero throu
 the knee bent at least `min_knee_deg` 2°: clamping the knee straight left the foot off the shin
 and the leg on its singular pose, where the pivot helper's native endpoint check fails on float
 rounding. The pack walk is a guarded shuffle: its soles rock 5-8 mm off the ground mid-stance and
-the right boot taps down mid-swing, so a height test cut its stances into pieces and the certifier
-counted the tap as planted (289 mm slide). Its stances are therefore authored (`stance`: left
+the right boot taps down mid-swing, so a height test cut its stances into pieces and counted the
+tap as planted (289 mm slide). Its stances are therefore authored (`stance`: left
 0.20-0.86, right 0.90-0.35 of the loop), each planted sole is also set on the ground (z = 0), and
 the whole swing but its last `land_frames` 2 is lifted until it clears `clear_m` 12 mm (eased
 over 3 frames; largest 16 mm). The stride is then exactly the locked speed over the loop, which
@@ -142,14 +142,13 @@ files and the tunic mask in, and `pivot.bake(ROOT's <ARM>.glb, the fixture's can
 assets/3D/units/<ARM>/<ARM>.glb, 4.0)` re-appends the committed pair (every buffer view but the three
 images comes out as it was); then renew the arm's `glb_sha256` and `binary` in
 `tools/units3d/soldier_arp/test_pivot_mapping.py` (the export's SHA-256 and its binary chunk's length).
-The locomotion certificates and `cf01/measurements.json` bind the GLB's and the atlas's hashes, so
-any re-install ends with the re-measure (`cf01/export.gd.txt`) and a re-issue of every certificate,
-their digests written to `data/army/unit_locomotion.csv`.
+`cf01/measurements.json` binds the GLB's and the atlas's hashes, so any re-install ends with the
+re-measure (`cf01/export.gd.txt`).
 
 The new clips' loop modes are the `.glb.import` settings (STANDBY / DEFEND loop). Then the pivot
 pair is regenerated (below) and appended to the GLB.
 
-## Pivot clips and certificate
+## Pivot clips
 
 PIVOT_RIGHT / PIVOT_LEFT are the coupled author mapping of `tools/units3d/soldier_arp/`
 (`pivot_mapping.py`, its README "Pivot clips"), now read from the installed model, not the frozen
@@ -170,9 +169,7 @@ Bounds R-A at k 25.8437 world m per model m: contact 23217 µm, seam 1935 µm. A
 introduced 0, penetration 27 µm, hover / slide / seam 1 µm on both turns. Stop, start and hold
 are admitted at MARCH 8/420 only.
 
-Then `tools/units3d/certify_locomotion.py` re-issues the infantry and artillery certificates
-(`docs/reviews/cluster-formations/evidence/locomotion/{infantry,artillery}/`) and their rows in
-`data/army/unit_locomotion.csv`, `body_locomotion_*_contact_um` in `data/army/balance.csv`.
+The infantry and artillery policy rows are in `data/army/unit_locomotion.csv`.
 
 ## Another body on the same contract: the heavy infantry (installed 2026-11-20)
 
@@ -195,15 +192,13 @@ Its MARCH lock adds one thing (`ARM_LOCK`, `approach_frames` 1; `INFANTRY_LOCK` 
 JSON for a trial): the last swing frame before each touchdown is moved so the sole already travels
 back with the ground to its landing place, its height kept, and the swing before it eases onto
 that offset; the stance is not moved. This boot is skinned across the ankle, so its sole sinks
-3 mm under the lock's ground and enters the certifier's planting band a sixth of a frame before
+3 mm under the lock's ground and enters the planting band a sixth of a frame before
 the touchdown key, the foot still closing on its landing place at 0.09 m a frame: 12.1 mm of
 slide and an 11.6 mm margin against a 22.7 mm bound. With the approach the left foot's worst is
 5.2 + 11.8 mm (a pinned approach point 9 mm past the leg's reach is pulled back to it, in the
 air). Moving the whole stance back instead (integrating the lock from the approach frame) left
-the leg 16 mm short at the end of its stance; two approach frames 36 mm short. A quick reading of
-the certifier's MARCH slide without its full run: capture MARCH with `pivot_native.gd` (keys,
-quarter points and a 512 grid, `"baseline": true`) and feed each foot's vertices to
-`certify_locomotion.vertex_slide`.
+the leg 16 mm short at the end of its stance; two approach frames 36 mm short. To read MARCH's slide,
+capture MARCH with `pivot_native.gd` (keys, quarter points and a 512 grid, `"baseline": true`).
 
 Steps after the export:
 
@@ -219,7 +214,7 @@ Steps after the export:
    wearing the infantry scene's material with this arm's atlas) and its `army_models.tres` row; a
    script run drops the ext_resource UIDs, put them back and read `git diff`.
 4. Provider `scripts/map3d/map3d_heavy_infantry_locomotion.gd` (the infantry's solver on this
-   plan), then the certificate, `unit_locomotion.csv` and `balance.csv` rows as above.
+   plan), then its `unit_locomotion.csv` row as above.
 
 ## The axemen (installed 2026-11-23)
 

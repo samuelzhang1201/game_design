@@ -288,11 +288,9 @@ func test_day_queue_mirrors_processed_prefix_and_never_requeues_a_processed_unit
 
 func _seal(f: Dictionary) -> void:
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+	f.repo.unit_footprints[piece].locomotion = {
 		"turn_q": 400000, "contact_um": 100, "radius_m": f.repo.unit_footprints[piece].radius_m,
 		"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-	f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-	f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	var grid := MarchPath.new()
 	grid.cols = 2
 	grid.rows = 2
