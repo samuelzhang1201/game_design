@@ -50,7 +50,8 @@ static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 static func fulfill(repo: DataRepository, state: GameState, id: String) -> Dictionary:
 	var p: Dictionary = state.prisoner_proposals[id]
 	# Validate the entire candidate before issuing any command or postage.
-	var trial := GameState.from_dict(state.to_dict(), false)
+	# a what-if: never committed
+	var trial := StateTx.begin(state).work
 	var valid := PrisonerDisposition.settle(repo, trial, id)
 	if valid.has("error"):
 		return valid
@@ -88,7 +89,7 @@ static func fulfill(repo: DataRepository, state: GameState, id: String) -> Dicti
 		fulfillment.courier_ids.append(sent.id)
 	fulfillment.courier_ids.sort()
 	# Postage cannot borrow money reserved for the ransom.
-	trial = GameState.from_dict(state.to_dict(), false)
+	trial = StateTx.begin(state).work
 	valid = PrisonerDisposition.settle(repo, trial, id)
 	if valid.has("error"):
 		return valid

@@ -265,7 +265,8 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 	var offer := quote(repo, state, req)
 	if offer.has("error"):
 		return offer
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	var id := String(req["request_id"])
 	var code := String(offer["unit_code"])
 	var family := (state.characters[req["commander_id"]] as Character).family_name
@@ -291,7 +292,7 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 		"commander_id": req["commander_id"], "equipment": offer["equipment"], "build_days": offer["build_days"],
 		"worked_days": 0, "last_processed_day": state.absolute_day() - 1, "status": "assembling", "pause_reason": "",
 		"issued_day": state.absolute_day(), "quote": offer, "result": result}
-	_commit(state, candidate)
+	_commit(tx)
 	return result.duplicate(true)
 
 static func step_day(repo: DataRepository, state: GameState) -> Array:
@@ -302,7 +303,8 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var original: Dictionary = state.recruitment_projects[id]
 		if original["status"] == "complete" or int(original["last_processed_day"]) >= state.absolute_day():
 			continue
-		var candidate := GameState.from_dict(state.to_dict(), false)
+		var tx := StateTx.begin(state)
+		var candidate := tx.work
 		var project: Dictionary = candidate.recruitment_projects[id]
 		project["last_processed_day"] = state.absolute_day()
 		var refusal := _progress_refusal(repo, candidate, project)
@@ -312,7 +314,8 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 				refusal = _complete(repo, candidate, id)
 				if refusal != "":
 					# Failed completion must not publish partial units or activation.
-					candidate = GameState.from_dict(state.to_dict(), false)
+					tx = StateTx.begin(state)
+					candidate = tx.work
 					project = candidate.recruitment_projects[id]
 					project["last_processed_day"] = state.absolute_day()
 		if refusal != "":
@@ -321,7 +324,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		elif project["status"] != "complete":
 			project["status"] = "assembling"
 			project["pause_reason"] = ""
-		_commit(state, candidate)
+		_commit(tx)
 		events.append({"kind": "recruitment", "request_id": id, "status": project["status"],
 			"reason": project.get("completion_reason", project["pause_reason"]),
 			"composition": project.get("completion_composition", {}).duplicate(true)})
@@ -465,7 +468,6 @@ static func _nobles(state: GameState, code: String) -> int:
 			total += int(cohort["fit"]) + int(cohort["wounded"])
 	return total
 
-static func _commit(state: GameState, candidate: GameState) -> void:
-	for field: String in ["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "metrics", "world", "world_log", "army_roster", "regiments", "town_seat"]:
-		state.set(field, candidate.get(field))
-	LawSystem.commit_scopes(state, candidate)
+static func _commit(tx: StateTx) -> void:
+	tx.commit(["military_rosters", "military_cohorts", "military_events", "recruitment_projects", "metrics", "world", "world_log", "army_roster", "regiments", "town_seat"])
+	LawSystem.commit_scopes(tx.live, tx.work)

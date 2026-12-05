@@ -513,6 +513,35 @@ func to_dict() -> Dictionary:
 	}
 	return saved
 
+## An independent copy of this state, for a transaction (StateTx) or a
+## what-if run: changing either leaves the other as it was. Saved fields are
+## copied as they are held (no save round trip: invariant 7 fixes the save
+## format, not how state is copied); the caches that are not saved start empty
+## and every template metric is present, as in a loaded state.
+func copy() -> GameState:
+	var s := GameState.new()
+	for p: Dictionary in get_property_list():
+		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var name: String = p["name"]
+		var v: Variant = get(name)
+		if v is Dictionary or v is Array:
+			s.set(name, v.duplicate(true))
+		elif not v is Object:
+			s.set(name, v)
+	var people := {}
+	for id: Variant in characters:
+		people[id] = (characters[id] as Character).clone()
+	s.characters = people
+	s.rng = rng.clone() if rng != null else null
+	s.contact_refused = {}
+	s.hazards_rev = 0
+	# every metric the template names is present, as from_dict guarantees
+	for key: String in CampaignFactory.default_metrics().keys():
+		if not s.metrics.has(key):
+			s.metrics[key] = 0.0
+	return s
+
 ## `invalidate` false for a scratch copy of the live state (WarDrafts.review):
 ## the live border caches stay warm, since the copy changes no owner.
 static func from_dict(d: Dictionary, invalidate := true) -> GameState:

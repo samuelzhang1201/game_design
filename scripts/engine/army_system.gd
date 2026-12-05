@@ -231,15 +231,16 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 		if restored > 0:
 			var battle := BattleSystem.battle_of(state, code)
 			if not (battle.get("pending_round", {}) as Dictionary).is_empty(): continue
-			var candidate := state if battle.is_empty() else GameState.from_dict(state.to_dict(), false)
+			# in a battle the transfer and the battle's regrouping land together
+			var tx: StateTx = null if battle.is_empty() else StateTx.begin(state)
+			var candidate := state if tx == null else tx.work
 			var result := MilitaryRoster.transfer_units(repo, candidate, "recovery:%d:%s" % [state.tick, code],
 				[{"unit_code": code, "from": "wounded", "to": "fit", "count": restored}], "Monthly wound recovery: " + code)
 			if result.has("error"): continue
 			if not battle.is_empty():
 				var proposed := BattleSystem.battle_of(candidate, code)
 				if not BattleGroups.refresh(repo, candidate, proposed): continue
-				for field: String in ["military_cohorts", "military_rosters", "military_events"]:
-					state.set(field, candidate.get(field))
+				tx.commit(["military_cohorts", "military_rosters", "military_events"])
 				for side: String in BattleSystem.SIDES:
 					for member: String in proposed[side]:
 						var entry := Units.record(state, member)

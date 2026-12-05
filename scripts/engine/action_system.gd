@@ -759,7 +759,8 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Dic
 	if BattleOrders.available_gold(state) < fee:
 		failed["error"] = "The treasury cannot afford the prisoner clerk's fee."
 		return failed
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	var reason := String(data.order_costs[req.action_code].cost).split(":", true, 2)[2]
 	var paid := WorldLedger.apply(data, candidate, "metrics.treasury", -fee, reason, req.action_code)
 	if paid.has("error") or float(paid.get("delta", 0)) != -fee:
@@ -788,10 +789,9 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Dic
 	candidate.prisoner_proposals[id].action_outcomes[command] = {"request": req.to_dict().duplicate(true), "outcome": outcome.duplicate(true)}
 	if not commit:
 		return outcome
-	for field: String in ["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
-			"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships",
-			"couriers", "next_courier_id"]:
-		state.set(field, candidate.get(field))
+	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
+		"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships",
+		"couriers", "next_courier_id"])
 	for person: String in state.characters:
 		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion
 		(state.characters[person] as Character).opinion_log = (candidate.characters[person] as Character).opinion_log

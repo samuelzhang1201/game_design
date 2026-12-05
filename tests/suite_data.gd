@@ -12,16 +12,15 @@ extends RefCounted
 ## CONTENT (one recursive hash) and the seed, and keeps the last
 ## CAMPAIGN_CACHE_SIZE of them for the whole run: a campaign is built once
 ## (~2 s, most of it MilitaryBootstrap) and every later test of the same data
-## and seed copies it through the save format (~100 ms) — the same round trip
-## the determinism tests hold bit-exact — so a test that tuned its repository
-## first gets a campaign of that repository, never one of the pristine data.
+## and seed gets its own `GameState.copy()` (~25 ms), so a test that tuned its
+## repository first gets a campaign of that repository, never the pristine one.
 ## Most builds are real variants (a test's own tuning or seed); the cache
 ## saves the ones several scripts share.
 
 static var _pristine: DataRepository
-## Each entry is ~12 MB of save dictionary: 12 hold ~150 MB.
+## Each entry is one campaign state (~12 MB): 12 hold ~150 MB.
 const CAMPAIGN_CACHE_SIZE := 12
-static var _campaigns := {}   # key -> to_dict(), least recently used first
+static var _campaigns := {}   # key -> pristine GameState, least recently used first
 static var _grids := {}   # water_open -> the pristine pack's MarchPath (null: none)
 
 
@@ -91,16 +90,16 @@ static func no_clearance(data: DataRepository) -> DataRepository:
 
 static func campaign(data: DataRepository, seed_value: int) -> GameState:
 	var key := "%d:%d" % [content_hash(data), seed_value]
-	var snapshot: Dictionary
+	var snapshot: GameState
 	if _campaigns.has(key):
 		snapshot = _campaigns[key]
 		_campaigns.erase(key)   # re-inserted below: most recently used last
 	else:
-		snapshot = CampaignFactory.new_campaign(data, seed_value).to_dict()
+		snapshot = CampaignFactory.new_campaign(data, seed_value)
 		while _campaigns.size() >= CAMPAIGN_CACHE_SIZE:
 			_campaigns.erase(_campaigns.keys()[0])
 	_campaigns[key] = snapshot
-	return GameState.from_dict(snapshot)
+	return snapshot.copy()
 
 
 ## How many campaigns the cache holds (tests of the cache itself).
