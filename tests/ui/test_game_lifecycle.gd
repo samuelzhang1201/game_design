@@ -22,8 +22,6 @@ func _dirty_the_kernel() -> void:
 	Game.set_clock_speed(1)
 	Game.set_day_progress(0.6)
 	Game.hold_clock("war_room")
-	Game.news_dated_to(999)
-	assert_eq(Game.news_day(), 999)
 	assert_not_null(Game.current_report)
 
 
@@ -32,8 +30,6 @@ func _assert_clean(what: String) -> void:
 	assert_false(Game.clock_held, "%s: nobody holds it" % what)
 	assert_eq(Game.day_progress, 0.0, "%s: the day starts at its dawn" % what)
 	assert_null(Game.current_report, "%s: no report from the reign before" % what)
-	if Game.state != null:
-		assert_eq(Game.news_day(), Game.state.absolute_day(), "%s: news is dated by the running day" % what)
 
 
 func test_a_new_campaign_starts_clean_after_another() -> void:

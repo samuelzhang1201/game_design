@@ -694,7 +694,7 @@ func _ready() -> void:
 		Game.start_campaign(_seed)
 	# the news bar's lines, so a run shows what the player was told
 	SignalHub.news_published.connect(func(t: String) -> void:
-		print("news [%s]: %s" % [Calendar.date_of_day(Game.news_day()) if Game.state != null else "", t]))
+		print("news [%s]: %s" % [Calendar.date_of_day(NewsDate.day()) if Game.state != null else "", t]))
 	for key: String in _bal:
 		Game.data.balance[key] = _bal[key]
 	for key: String in _pal:

@@ -75,8 +75,8 @@ func start_campaign(seed_value: int = 42) -> Result:
 
 ## Every way a reign begins or ends goes through here, so a new campaign, a
 ## loaded one and a restart (`reign` null) start from the same clean kernel:
-## the clock stopped and unheld, the day's share at 0, no report, no news
-## date, no prompts spent, a fresh LLM seam. The caller has validated `reign`.
+## the clock stopped and unheld, the day's share at 0, no report, no
+## prompts spent, a fresh LLM seam. The caller has validated `reign`.
 func __begin_reign(reign: GameState) -> void:
 	__reset_llm()
 	state = reign
@@ -84,7 +84,6 @@ func __begin_reign(reign: GameState) -> void:
 	current_report = null
 	__last_error_detail = ""
 	__prompts_this_tick = 0
-	__news_day = -1
 	__day_progress = 0.0
 	set_clock_speed(0)
 	release_clock_holds("", true)  # a reign never inherits the previous one's holds
@@ -434,20 +433,7 @@ func move_to(location_code: String) -> bool:
 	return true
 
 ## Routes one headline to whatever is showing news (currently the bottom
-## ticker). Presentation-only: no sim state is touched.
-## The absolute day a headline published now is dated (NewsTicker): the day
-## that just ENDED while GameRoot tells of its end (news_dated_to), else the
-## day now running (owner 2026-10-06: 顶栏日期滞后一天).
-var __news_day := -1
-
-func news_dated_to(abs_day: int) -> void:
-	__news_day = abs_day
-
-func news_day() -> int:
-	if __news_day > 0:
-		return __news_day
-	return state.absolute_day() if state != null else 0
-
+## ticker). Presentation-only: no sim state is touched; NewsDate dates it.
 func publish_news(text: String) -> void:
 	if text.strip_edges() == "":
 		return
