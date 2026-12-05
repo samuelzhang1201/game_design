@@ -55,8 +55,8 @@ static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 ## E = F this is the original full-personnel chain; `melee` < 0 keeps that original path.
 static func unit(repo: DataRepository, state: GameState, code: String,
 		attacking: bool, extra_factors: Array[Dictionary] = [], melee := -1, firing := 0) -> Dictionary:
-	var reg := ArmySystem.regiment(repo, code, state)
-	var entry := ArmySystem.state_of(repo, state, code)
+	var reg := Units.row(repo, code, state)
+	var entry := Units.record_or_start(repo, state, code)
 	if reg.is_empty() or entry.is_empty():
 		return {"error": "Unknown battle unit: " + code}
 	var capacity := ArmySystem.personnel_capacity(repo, reg)
@@ -92,12 +92,12 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 				var ranged: bool = String(repo.world_table("military", "unit_types")[arm]["type"]) in ["ranged", "machinery"]
 				var eligible := melee + firing if ranged else melee
 				if eligible <= 0 or all_fit <= 0: continue
-				power = arm_power(count, eligible, fit, all_fit, capacity, ArmySystem._arm_base(repo, code, arm, state.tick), dev)[2]
+				power = arm_power(count, eligible, fit, all_fit, capacity, ArmySystem.arm_base(repo, code, arm, state.tick), dev)[2]
 			else:
 				@warning_ignore("integer_division")
 				var milli := count * fit * 1000 / capacity
 				@warning_ignore("integer_division")
-				milli = milli * ArmySystem._arm_base(repo, code, arm, state.tick) / 1000
+				milli = milli * ArmySystem.arm_base(repo, code, arm, state.tick) / 1000
 				@warning_ignore("integer_division")
 				power = (milli * dev + 999999) / 1000000
 			equipment += power
@@ -188,27 +188,3 @@ static func arm_power(n: int, e: int, h: int, fit: int, capacity: int, base: int
 	@warning_ignore("integer_division")
 	return [m0, m1, (m1 * maxi(0, dev) + 999999) / 1000000]
 
-
-## CF06 simultaneous incoming exposure of one target over its admitted lawful sources I(t):
-## trunc(sum(1000 * M_t + R * J_t) / sum(F)), each row `{fit, ranged_share, melee, firing}`.
-## Empty I(t) is 0, never 1000; R is the truncated `BattleRanged.share`, applied once.
-static func exposure(sources: Array) -> Dictionary:
-	var weighted := 0
-	var fit := 0
-	for raw: Variant in sources:
-		if not raw is Dictionary: return {"error": "Invalid exposure source"}
-		var row: Dictionary = raw
-		for key: String in ["fit", "ranged_share", "melee", "firing"]:
-			if not row.get(key) is int or int(row[key]) < 0: return {"error": "Exposure needs nonnegative integer " + key}
-		if int(row.ranged_share) > 1000 or int(row.melee) + int(row.firing) > int(row.fit) or int(row.fit) <= 0:
-			return {"error": "Exposure source counts disagree with its fit"}
-		weighted += 1000 * int(row.melee) + int(row.ranged_share) * int(row.firing)
-		fit += int(row.fit)
-	@warning_ignore("integer_division")
-	return {"exposure": weighted / fit if fit > 0 else 0}
-
-
-## The frozen per-unit loss rate: trunc(tier loss * target context / 1000).
-static func loss_rate(tier_loss_permille: int, context_permille: int) -> int:
-	@warning_ignore("integer_division")
-	return tier_loss_permille * context_permille / 1000

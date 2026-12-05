@@ -154,7 +154,7 @@ static func days_for(repo: DataRepository, kind: String, need: int) -> int:
 static func dispatch(repo: DataRepository, state: GameState, kind: String, code: String,
 		order: Dictionary) -> Dictionary:
 	return dispatch_to(repo, state, kind, code, order,
-		ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state)))
+		ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## A courier for regiment `code` whose road ends at `to_px` — the regiment
@@ -164,7 +164,7 @@ static func dispatch(repo: DataRepository, state: GameState, kind: String, code:
 static func dispatch_to(repo: DataRepository, state: GameState, kind: String, code: String,
 		order: Dictionary, to_px: Vector2) -> Dictionary:
 	if ArmySystem.is_foe(state, code):
-		return {}   # a foe is nobody's to command: ArmySystem.state_of reads it, the crown's couriers never ride to it
+		return {}   # a foe is nobody's to command: Units.record_or_start reads it, the crown's couriers never ride to it
 	var waiting := joinable(state, kind, code, order)
 	if not waiting.is_empty():
 		(waiting["orders"] as Array).append(order.duplicate(true))
@@ -236,7 +236,7 @@ static func deliver_local(repo: DataRepository, state: GameState, code: String,
 	var c := {"id": id, "target": code, "orders": [order], "local": true}
 	if action == "SUPPLY_POINT_SET":
 		SupplyLines.order_set(state, code, String(order["town"]), int(order["rate"]), id)
-	var result := _deliver_one(repo, state, c, order, true)
+	var result := deliver_one(repo, state, c, order, true)
 	if String(result.get("said", "")) != "":
 		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, c, [String(result["said"])]))
 	c["local_delivered"] = true
@@ -310,7 +310,7 @@ static func days_left(repo: DataRepository, state: GameState, c: Dictionary) -> 
 		return days
 	var from := ArmySystem.metres_to_pack(repo, Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])))
 	for next: Dictionary in c.get("recipient_queue", []):
-		var to := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, String(next["target"]), state))
+		var to := ArmySystem.position_of(repo, state, Units.row(repo, String(next["target"]), state))
 		days += days_for(repo, String(c["kind"]), need_along(repo, state,
 			ArmySystem.pack_to_metres(repo, from), path_between(repo, from, to), _ride_day_of(state) + days))
 		if String(next["target"]) == recipient:
@@ -332,7 +332,7 @@ static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2)
 ## the regiment — counted in day-ends, the day now running (or about to run)
 ## the first — the route and his first day's weather held. 0 for no regiment.
 static func eta_days(repo: DataRepository, state: GameState, kind: String, code: String) -> int:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return 0
 	var from := origin(repo, state)
@@ -360,7 +360,7 @@ static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to
 ## `carry` (days; -1 its own) — spec 2026-10-07-march-waypoints.
 static func arrival_days(repo: DataRepository, state: GameState, code: String, dest_px: Vector2,
 		from_px := Vector2(-1, -1), ride := -1, waypoints: Array = [], carry := -1) -> int:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.day_march_m(repo, state, code) <= 0:
 		return 0
 	if ride < 0:
@@ -406,7 +406,7 @@ static func ride_day(repo: DataRepository, state: GameState) -> Array:
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) < int(b["id"]))
 	var keep: Array = []
 	for c: Dictionary in list:
-		if _ride(repo, state, c, today, events):
+		if ride_one(repo, state, c, today, events):
 			keep.append(c)
 	state.couriers = keep
 	# a decree whose last courier is home files its reach letter (laws spec §3)
@@ -415,33 +415,33 @@ static func ride_day(repo: DataRepository, state: GameState) -> Array:
 
 
 ## One courier's day; false when he is done (delivered, lost, or out of time).
-static func _ride(repo: DataRepository, state: GameState, c: Dictionary, today: int, events: Array) -> bool:
+static func ride_one(repo: DataRepository, state: GameState, c: Dictionary, today: int, events: Array) -> bool:
 	if PrisonerCommunications.is_letter(c):
 		return PrisonerCommunications.ride(repo, state, c, today, events)
 	var code := String(c["target"])
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if not state.regiments.has(code) and orders_of(c).any(func(order: Dictionary) -> bool: return order.has("battle_order_id") or order.has("unit_task_id") or order.has("army_task_id")):
 		_invalidate_battle_orders(repo, state, c, "The target army is no longer under military control.")
-		events.append(_event("lost", c))
+		events.append(event_of("lost", c))
 		return _next_recipient(repo, state, c)
 	if _chases(c) and (reg.is_empty() or ArmySystem.is_foe(state, code)
-			or ArmySystem.state_of(repo, state, code).is_empty()):
+			or Units.record_or_start(repo, state, code).is_empty()):
 		_invalidate_battle_orders(repo, state, c, "The courier lost the target army.")
-		events.append(_event("lost", c))
+		events.append(event_of("lost", c))
 		return _next_recipient(repo, state, c)
 	c["days"] = int(c.get("days", 0)) + 1
 	if int(c["days"]) > int(repo.bal("courier_max_days")):
 		_invalidate_battle_orders(repo, state, c, "The battlefield courier exceeded the delivery deadline.")
-		events.append(_spy_placed(repo, state, c, _event("fuse", c)))
+		events.append(_spy_placed(repo, state, c, event_of("fuse", c)))
 		return false
 	if _is_king_report(c):
 		_reaim_king_report(repo, state, c)
 	elif not _fixed_point(c):
-		_reaim(repo, state, c, reg)
+		reaim(repo, state, c, reg)
 	@warning_ignore("return_value_discarded")  # the budget left matters only to the preview
-	_advance(repo, state, c, today, events)
+	advance(repo, state, c, today, events)
 	if (c["path"] as Array).is_empty():
-		events.append(SpySystem.observe(repo, state, c) if _is_spy(c) else _deliver(repo, state, c))
+		events.append(SpySystem.observe(repo, state, c) if _is_spy(c) else deliver(repo, state, c))
 		return _next_recipient(repo, state, c)
 	return true
 
@@ -455,7 +455,7 @@ static func _next_recipient(repo: DataRepository, state: GameState, c: Dictionar
 	var next: Dictionary = queue.pop_front()
 	c["target"] = String(next["target"])
 	c["orders"] = next["orders"].duplicate(true)
-	var reg := ArmySystem.regiment(repo, String(c["target"]), state)
+	var reg := Units.row(repo, String(c["target"]), state)
 	var to := ArmySystem.position_of(repo, state, reg)
 	var aim := ArmySystem.pack_to_metres(repo, to)
 	c["aim_x_m"] = aim.x
@@ -487,7 +487,7 @@ static func setting_out(repo: DataRepository, state: GameState, after: int) -> A
 	for c: Dictionary in list:
 		if int(c["id"]) <= after or int(c.get("days", 0)) > 0:
 			continue
-		var e := _event("set_out", c)
+		var e := event_of("set_out", c)
 		e["capital"] = 1 if _at_capital(repo, c) else 0
 		if _is_spy(c):
 			e["place"] = Intel.place_label(repo, state, ArmySystem.metres_to_pack(repo,
@@ -551,11 +551,11 @@ static func ride_ahead(repo: DataRepository, state: GameState, c: Dictionary) ->
 ## as the day starts.
 static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, before: Array) -> Dictionary:
 	var code := String(c["target"])
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	# a spy or a decree to a place rides for a point, not a regiment: nothing
 	# to lose, nothing to re-aim
 	if _chases(c) and (reg.is_empty() or ArmySystem.is_foe(state, code)
-			or ArmySystem.state_of(repo, state, code).is_empty()):
+			or Units.record_or_start(repo, state, code).is_empty()):
 		return {}
 	var copy: Dictionary = c.duplicate(true)
 	if PrisonerCommunications.is_letter(c):
@@ -564,11 +564,11 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 	elif _is_king_report(c):
 		_reaim_king_report(repo, state, copy)
 	elif not _fixed_point(c):
-		_reaim(repo, state, copy, reg)
+		reaim(repo, state, copy, reg)
 	before.append_array((copy["path"] as Array).duplicate(true))
 	var day := _ride_day_of(state)
 	var pace := day_pace(repo, state, copy, day)
-	var left := _advance(repo, state, copy, day, [])
+	var left := advance(repo, state, copy, day, [])
 	copy["ride_share"] = 1.0 - float(left) / float(pace) if pace > 0 else 1.0
 	return copy
 
@@ -620,7 +620,7 @@ static func day_pace(repo: DataRepository, state: GameState, c: Dictionary, toda
 ## One day's ride along `c`'s road, which it writes: his spot, his road, day_m.
 ## He rides day_pace, not his whole day_budget. Returns the pace left unridden
 ## (0 but for rounding: on his last day the pace is exactly what was left).
-static func _advance(repo: DataRepository, state: GameState, c: Dictionary, today: int, events: Array) -> int:
+static func advance(repo: DataRepository, state: GameState, c: Dictionary, today: int, events: Array) -> int:
 	var budget := day_pace(repo, state, c, today)
 	var here := Vector2i(int(c["x_m"]), int(c["y_m"]))
 	var start := here
@@ -657,7 +657,7 @@ static func _advance(repo: DataRepository, state: GameState, c: Dictionary, toda
 ## his off-road tail now runs to where it stands, round ground a horse cannot
 ## climb (a column is far slower than a courier, so the network route itself
 ## is not re-planned).
-static func _reaim(repo: DataRepository, state: GameState, c: Dictionary, reg: Dictionary) -> void:
+static func reaim(repo: DataRepository, state: GameState, c: Dictionary, reg: Dictionary) -> void:
 	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, reg))
 	if Vector2(at).distance_to(Vector2(int(c["aim_x_m"]), int(c["aim_y_m"]))) <= repo.bal("courier_reaim_m"):
 		return
@@ -694,7 +694,7 @@ static func _note_slow(repo: DataRepository, state: GameState, c: Dictionary, we
 	if int(c.get("slow_spell", -1)) == spell:
 		return
 	c["slow_spell"] = spell
-	events.append(_spy_placed(repo, state, c, _event("slow", c, weather)))
+	events.append(_spy_placed(repo, state, c, event_of("slow", c, weather)))
 
 
 ## A spy rides for no regiment: his event names the place he was sent to,
@@ -713,7 +713,7 @@ static func _spy_placed(repo: DataRepository, state: GameState, c: Dictionary, e
 ## (the supply dispatch tells of it). His event is "delivered" when any order
 ## was; a supply point that set its wagons rolling adds `supply` (SupplyLines'
 ## set_out events, the day's dispatch).
-static func _deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
+static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
 	if _is_king_report(c):
 		state.king_state["last_report"] = {"courier_id": int(c["id"]),
 			"battle_id": int(first_order(c).get("battle_id", -1)), "received_day": state.absolute_day()}
@@ -727,7 +727,7 @@ static func _deliver(repo: DataRepository, state: GameState, c: Dictionary) -> D
 			MissiveLog.subject("king", "you", -1, ArmySystem.metres_to_pack(repo, KingSystem.position(state))),
 			title, facts)
 		MissiveLog.add(repo, state, MissiveLog.battle_payload(report, report_data))
-		return _event("delivered", c)
+		return event_of("delivered", c)
 	# Town warrants are one physical arrival, with independent newest-order checks.
 	if c.has("delivery_targets") and String(first_order(c).get("to_town", "")) != "":
 		var deliveries: Array = []
@@ -736,10 +736,10 @@ static func _deliver(repo: DataRepository, state: GameState, c: Dictionary) -> D
 			var recipient := c.duplicate(true)
 			recipient.erase("delivery_targets")
 			recipient["target"] = target
-			var event := _deliver(repo, state, recipient)
+			var event := deliver(repo, state, recipient)
 			deliveries.append(event["type"])
 			rolled.append_array(event.get("supply", []))
-		var result := _event("delivered" if "delivered" in deliveries else "stale", c)
+		var result := event_of("delivered" if "delivered" in deliveries else "stale", c)
 		if not rolled.is_empty():
 			result["supply"] = rolled
 		return result
@@ -752,13 +752,13 @@ static func _deliver(repo: DataRepository, state: GameState, c: Dictionary) -> D
 	var orders := orders_of(c)
 	for sequence: int in orders.size():
 		var order: Dictionary = orders[sequence]
-		var r := _deliver_one(repo, state, c, order, false, sequence)
+		var r := deliver_one(repo, state, c, order, false, sequence)
 		types.append(String(r["type"]))
 		said.append(String(r.get("said", "")))
 		if r.has("set_out"):
 			rolling.append(r["set_out"])
 	var type := "delivered" if "delivered" in types else (String(types.back()) if not types.is_empty() else "stale")
-	var ev := _event(type, c)
+	var ev := event_of(type, c)
 	if not rolling.is_empty():
 		ev["supply"] = rolling
 	if String(first_order(c).get("to_town", "")) == "" and said.any(func(t: String) -> bool: return t != ""):
@@ -781,12 +781,12 @@ static func _invalidate_battle_orders(repo: DataRepository, state: GameState, c:
 		if order.has("battle_order_id"):
 			BattleOrders.invalidate(repo, state, String(order["battle_order_id"]), reason)
 
-static func _deliver_one(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, local := false, _sequence := 0) -> Dictionary:
+static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, local := false, _sequence := 0) -> Dictionary:
 	var code := String(c["target"])
 	var action := String(order.get("action_code", ""))
 	if action == "BATTLE_TASK":
 		var id := String(order.get("unit_task_id", ""))
-		var record := BattleTaskSystem._find(state, id)
+		var record := BattleTaskSystem.task_by_id(state, id)
 		if not record.is_empty() and record["request"]["unit"] != code:
 			return {"type": "lapsed", "said": "This unit task belongs to another recipient."}
 		var result := BattleTaskSystem.deliver_task(repo, state, id)
@@ -868,7 +868,7 @@ static func _at_capital(repo: DataRepository, c: Dictionary) -> bool:
 	return ArmySystem.pack_to_metres(repo, _burg_px(repo.burgs[cap])) == Vector2i(int(c["x_m"]), int(c["y_m"]))
 
 
-static func _event(type: String, c: Dictionary, weather: String = "") -> Dictionary:
+static func event_of(type: String, c: Dictionary, weather: String = "") -> Dictionary:
 	var order := first_order(c)
 	var e := {"type": type, "courier": int(c["id"]), "regiment": String(c["target"]), "weather": weather,
 		"town": String(order.get("to_town", ""))}
@@ -915,7 +915,7 @@ static func _town_label(repo: DataRepository, town: String) -> String:
 static func headline(repo: DataRepository, e: Dictionary) -> String:
 	if e.has("law"):
 		return _law_headline(repo, e)
-	var label := String(ArmySystem.regiment(repo, String(e.get("regiment", ""))).get("label", e.get("regiment", "")))
+	var label := String(Units.row(repo, String(e.get("regiment", ""))).get("label", e.get("regiment", "")))
 	match String(e.get("type", "")):
 		"set_out":
 			if String(e.get("place", "")) != "":

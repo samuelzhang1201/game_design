@@ -99,7 +99,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	var codes := _crown()
 	assert_gt(codes.size(), 1)
 	var code: String = codes[0]
-	var r := ArmySystem.regiment(Game.data, code, Game.state)
+	var r := Units.row(Game.data, code, Game.state)
 	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(Game.data, v._ctx.meta, Game.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.view_size.y))
 	Game.state.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
 	units.step(0.0)
@@ -128,7 +128,7 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	v.set_military(true)
 	var units := v._units as Map3DLayerUnits
 	var crown := _crown()
-	var r := ArmySystem.regiment(Game.data, crown[0], Game.state)
+	var r := Units.row(Game.data, crown[0], Game.state)
 	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), 2500.0)
 	for code: Variant in Game.state.foes:
 		(Game.state.foes[code] as Dictionary)["order"] = ArmySystem.ORDER_MARCH

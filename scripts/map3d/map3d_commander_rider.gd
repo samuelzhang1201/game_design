@@ -139,7 +139,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, flags
 		# a click picks him by his horse and body, not by the air round his banner (Map3DPicker.ray_depth)
 		var head := Map3DUnitRig.head_m(repo, rider._figure, rider._height)
 		for mi: MeshInstance3D in Map3DUnits.meshes(rider._figure):
-			mi.set_meta(PICK_TOP, (Map3DUnitRig._local_to(rider._figure, mi).affine_inverse() * Vector3(0.0, head, 0.0)).y)
+			mi.set_meta(PICK_TOP, (Map3DUnitRig.local_to(rider._figure, mi).affine_inverse() * Vector3(0.0, head, 0.0)).y)
 		rider.visible = false  # his piece is not seated yet: he stands, and is first seen, on the next frame
 		root.add_child(rider)  # no owner: never saved into the authored scene
 		# a piece REPLACED in this refresh (a block gone into its battle, or out of it) is freed as the
@@ -365,7 +365,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 
 
 ## The seconds until his battle block's figures stand on their points (0 once they do): the longest
-## walk still under way, on the walks' own clock (Map3DBattleGroups._walk).
+## walk still under way, on the walks' own clock (Map3DBattleGroups.walk_figure).
 func _stand_in() -> float:
 	var left := 0.0
 	for group: Dictionary in _piece["groups"]:

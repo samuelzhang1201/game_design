@@ -53,8 +53,8 @@ func test_landmarks_connect_every_leg_chain_exactly() -> void:
 	for hoof: String in Horse.HOOVES:
 		var chain: Array = _rest.chains[hoof].bones
 		for i: int in range(1, chain.size()):
-			var child: Dictionary = Math._bone(_rest.bones, chain[i])
-			var parent: Dictionary = Math._bone(_rest.bones, chain[i - 1])
+			var child: Dictionary = Math.bone_named(_rest.bones, chain[i])
+			var parent: Dictionary = Math.bone_named(_rest.bones, chain[i - 1])
 			assert_almost_eq((child.bind * child.head).distance_to(parent.tail), 0.0, 1e-5, chain[i])
 	for bone: Dictionary in _rest.bones:
 		assert_ne(bone.head, bone.tail, bone.name)
@@ -64,7 +64,7 @@ func test_landmarks_connect_every_leg_chain_exactly() -> void:
 ## two-hooves-down keys are 63-70 and 84-91; at 84-91 both hinds are 0.26-0.56 m up and flexed), and
 ## the left fore and right hind are up 131 / 124 mm, swinging: they step first and last.
 func test_two_hooves_stand_at_the_admitted_phase() -> void:
-	var march_g: Dictionary = Math._fk(_rest.bones, _march)
+	var march_g: Dictionary = Math.fk(_rest.bones, _march)
 	var down: Array = []
 	for hoof: String in Horse.HOOVES:
 		if Horse.lowest(march_g, _patches[hoof]) <= Loco.plan().support_m:
@@ -82,7 +82,7 @@ func test_leaves_and_rejoins_march_exactly_and_never_moves_the_root() -> void:
 				assert_eq(pose[name], _march[name], "%s %s %s" % [turn, phase, name])
 	# The horse's root bone (h_root.x) eases between the held MARCH pose and the stand seated from it:
 	# it never yaws or moves sideways, and its height and fore-aft stay between the two: the body's
-	# yaw and ground position stay BodyMotion's.
+	# yaw and ground position stay the caller's (Map3DUnitTurn).
 	for phase: float in [0.05, 0.2, 0.5, 0.95]:
 		var root: Transform3D = _pose(90000000, phase)["h_root.x"]
 		assert_almost_eq(root.basis.x, _march["h_root.x"].basis.x, Vector3.ONE * 1e-5, str(phase))
@@ -94,7 +94,7 @@ func test_leaves_and_rejoins_march_exactly_and_never_moves_the_root() -> void:
 
 
 func test_the_stand_is_seated_on_the_plane() -> void:
-	var seated: Dictionary = Math._fk(_rest.bones, _stand)
+	var seated: Dictionary = Math.fk(_rest.bones, _stand)
 	for hoof: String in Horse.HOOVES:
 		assert_gt(_patches[hoof].size(), 0, hoof)
 		assert_almost_eq(Horse.lowest(seated, _patches[hoof]), 0.0, 1e-4, hoof)

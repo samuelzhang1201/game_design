@@ -155,7 +155,7 @@ func box_codes(r: Rect2, add := false) -> Array:
 	for code: String in rects:
 		if (rects[code] as Rect2).intersects(r) and not codes.has(code):
 			codes.append(code)
-	codes = codes.filter(func(c: String) -> bool: return _mine(c) and String(ArmySystem.regiment(
+	codes = codes.filter(func(c: String) -> bool: return _mine(c) and String(Units.row(
 		ctx.repo, c, ctx.state()).get("is_naval", "0")) != "1")
 	codes.sort()
 	return codes
@@ -200,7 +200,7 @@ func select_armies(codes: Array) -> void:
 
 
 func _mine(code: String) -> bool:
-	return String(ArmySystem.regiment(ctx.repo, code, ctx.state()).get("kingdom_code", "")) \
+	return String(Units.row(ctx.repo, code, ctx.state()).get("kingdom_code", "")) \
 		== ctx.repo.resolve_realm("player_realm")
 
 

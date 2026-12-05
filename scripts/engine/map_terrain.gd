@@ -1,26 +1,12 @@
 class_name MapTerrain
 extends RefCounted
-## The terrain the game draws itself (spec 2026-09-11): the pack's Voronoi
-## cells (DataRepository.cells / vertices) fanned into one vertex-coloured
-## mesh. Land is its biome's palette tint times a relief shade computed from
-## the neighbours' heights; the sea is NOT here — SeaLayer draws it under
-## the land from the pack's distance field — and lakes are flat. Ring vertices blend the cells around them, but only within
-## their own class (land with land, water with water), so the shore stays a
-## crisp edge while everything inland is smooth. Pure functions over the
-## repository — no Nodes, no RNG — so GUT pins every formula headless.
+## The pack's Voronoi cells as ground: which cells are water, a cell's hub and
+## reach. Pure geometry over the repository. How the land is PAINTED (biome
+## tints, relief shade, the vertex-coloured mesh) is TerrainPaint, in
+## scripts/common/ — the engine reads no colour.
 
 ## Azgaar's convention: cells below this height are water.
 const SEA_LEVEL := 20.0
-const FALLBACK := Color(0.6, 0.6, 0.6)
-
-## Built meshes, one per repository instance (the pack does not change
-## while a repo lives, so the view and every panel share one mesh).
-static var _mesh_cache: Dictionary = {}
-
-## Forget every built mesh. DataRepository.load_map calls this: a repo that
-## swaps packs must not keep drawing the old world.
-static func invalidate() -> void:
-	_mesh_cache.clear()
 
 static func is_water(cell: Dictionary) -> bool:
 	return String(cell.get("water", "")) != ""
@@ -29,11 +15,6 @@ static func is_water(cell: Dictionary) -> bool:
 static func is_sea(cell: Dictionary) -> bool:
 	var kind := String(cell.get("water", ""))
 	return kind != "" and kind != "lake"
-
-## Toward the light, unit length (ZERO when balance gives no direction).
-static func light_dir(repo: DataRepository) -> Vector2:
-	var l := Vector2(repo.bal("map_light_x"), repo.bal("map_light_y"))
-	return l.normalized() if l.length_squared() > 0.0 else Vector2.ZERO
 
 ## The fan's hub: the mean of the cell's vertices (Voronoi cells are convex,
 ## so it lies inside).
@@ -58,147 +39,3 @@ static func cell_radius(repo: DataRepository, cell: Dictionary) -> float:
 	for id in ids:
 		sum += here.distance_to(repo.vertices[id] as Vector2)
 	return sum / float(ids.size())
-
-## The uphill vector: sum over LAND neighbours of (h_n - h_c) * unit(p_n - p_c),
-## divided by their count. Water neighbours are left out so a coast is not a
-## cliff on every shore. ZERO for a cell with no land neighbours.
-static func gradient_of(repo: DataRepository, cell: Dictionary) -> Vector2:
-	var here := cell_center(repo, cell)
-	var h := float(cell["height"])
-	var g := Vector2.ZERO
-	var n := 0
-	for id in (cell["neighbor_ids"] as PackedInt32Array):
-		var other: Dictionary = repo.cells.get(id, {})
-		if other.is_empty() or is_water(other):
-			continue
-		var dir := cell_center(repo, other) - here
-		if dir.length_squared() == 0.0:
-			continue
-		g += (float(other["height"]) - h) * dir.normalized()
-		n += 1
-	return g / float(n) if n > 0 else Vector2.ZERO
-
-## Relief times altitude: a slope whose downhill side faces the light is
-## lit (1 - strength * dot(uphill, light)), clamped to the balance bounds,
-## then brightened with height from sea level to the summit.
-static func shade_of(repo: DataRepository, cell: Dictionary) -> float:
-	var relief := clampf(
-		1.0 - repo.bal("map_relief_strength") * gradient_of(repo, cell).dot(light_dir(repo)),
-		repo.bal("map_relief_min"), repo.bal("map_relief_max"))
-	var altitude := 1.0 + repo.bal("map_altitude_gain") \
-		* (float(cell["height"]) - SEA_LEVEL) / (100.0 - SEA_LEVEL)
-	return relief * altitude
-
-## A terrain_palette colour, or `fallback` when the key is not authored.
-static func palette_color(repo: DataRepository, key: String, fallback: Color) -> Color:
-	var hex := String(repo.terrain_palette.get(MapPalette.table_key(repo, repo.terrain_palette, key), ""))
-	return Color(hex) if hex != "" else fallback
-
-static func _land_tint(repo: DataRepository, cell: Dictionary) -> Color:
-	var bid := int(cell["biome_id"])
-	var pack_hex := String((repo.biomes.get(bid, {}) as Dictionary).get("color", ""))
-	return palette_color(repo, "biome_%d" % bid, Color(pack_hex) if pack_hex != "" else FALLBACK)
-
-static func cell_color(repo: DataRepository, cell: Dictionary) -> Color:
-	var kind := String(cell.get("water", ""))
-	if kind == "lake":
-		return palette_color(repo, "lake", FALLBACK)
-	if kind != "":
-		# The sea is not in the mesh (build skips it): SeaLayer draws it as
-		# bands from the distance field. Its flat colour is only ever asked
-		# for by a caller that has no field.
-		return palette_color(repo, "sea_deep", FALLBACK)
-	var s := shade_of(repo, cell)
-	var tint := _land_tint(repo, cell)
-	return Color(tint.r * s, tint.g * s, tint.b * s, 1.0)
-
-static func _sorted_ids(repo: DataRepository) -> Array:
-	var ids: Array = repo.cells.keys()
-	ids.sort()
-	return ids
-
-## vertex_id -> the cells (ids, in cell order) whose polygon touches it.
-static func vertex_cells(repo: DataRepository) -> Dictionary:
-	var out: Dictionary = {}
-	for id in _sorted_ids(repo):
-		for v in ((repo.cells[id] as Dictionary)["vertex_ids"] as PackedInt32Array):
-			if not out.has(v):
-				out[v] = []
-			(out[v] as Array).append(id)
-	return out
-
-## The mean colour of the cells around a vertex that share `water` with the
-## fan being built; the fan's own colour when none does.
-static func _ring_color(touching: Array, colors: Dictionary, cells: Dictionary,
-		water: bool, own: Color) -> Color:
-	var sum := Color(0, 0, 0, 0)
-	var n := 0
-	for id in touching:
-		if is_water(cells[id]) != water:
-			continue
-		sum += colors[id] as Color
-		n += 1
-	return sum / float(n) if n > 0 else own
-
-## The mesh arrays in native map coordinates: per cell (in id order) one
-## centre vertex then one ring vertex per polygon vertex, and a triangle
-## (centre, ring[i], ring[i + 1]) per edge.
-## `tint` overrides how a cell is coloured (the HEIGHTS view passes a height
-## ramp); the blending, fanning and indexing are the same either way.
-static func build(repo: DataRepository, tint: Callable = Callable()) -> Dictionary:
-	var ids := _sorted_ids(repo)
-	var colors: Dictionary = {}
-	for id in ids:
-		colors[id] = tint.call(repo, repo.cells[id]) if tint.is_valid() else cell_color(repo, repo.cells[id])
-	var touching := vertex_cells(repo)
-	# map_terrain_blend 1: ring vertices average the cells around them, so
-	# tints flow across cell edges (a soft, painterly land). 0: every cell is
-	# one flat colour with a crisp edge (a mosaic of the pack's cells).
-	var blend := repo.bal("map_terrain_blend") != 0.0
-	var verts := PackedVector2Array()
-	var cols := PackedColorArray()
-	var idx := PackedInt32Array()
-	for id in ids:
-		var cell: Dictionary = repo.cells[id]
-		var ring: PackedInt32Array = cell["vertex_ids"]
-		if ring.size() < 3:
-			continue
-		# The SEA is not in the mesh (owner 2026-09-13): SeaLayer draws it
-		# under the land as bands from the distance field, and the land's
-		# own edge is the shore. Lakes stay: they are flat cells of the land.
-		if is_sea(cell):
-			continue
-		var water := is_water(cell)
-		var own: Color = colors[id]
-		var base := verts.size()
-		verts.append(cell_center(repo, cell))
-		cols.append(own)
-		for v in ring:
-			verts.append(repo.vertices[v] as Vector2)
-			cols.append(_ring_color(touching[v], colors, repo.cells, water, own) if blend else own)
-		var n := ring.size()
-		for i in n:
-			idx.append(base)
-			idx.append(base + 1 + i)
-			idx.append(base + 1 + (i + 1) % n)
-	return {"vertices": verts, "colors": cols, "indices": idx}
-
-static func to_mesh(built: Dictionary) -> ArrayMesh:
-	var arrays: Array = []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = built["vertices"]
-	arrays[Mesh.ARRAY_COLOR] = built["colors"]
-	arrays[Mesh.ARRAY_INDEX] = built["indices"]
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
-
-## The mesh for this repository, built on first use. null when the pack
-## carries no cells (an older pack): the view then stays hidden.
-static func shared_mesh(repo: DataRepository) -> ArrayMesh:
-	if repo.cells.is_empty():
-		return null
-	var key := repo.get_instance_id()
-	if not _mesh_cache.has(key):
-		_mesh_cache[key] = to_mesh(build(repo))
-	return _mesh_cache[key]

@@ -47,7 +47,7 @@ func before_each() -> void:
 	Play.park_army(repo, s, far)
 	var realm := repo.resolve_realm("player_realm")
 	for code: String in s.regiments.keys():
-		var reg := ArmySystem.regiment(repo, code, s)
+		var reg := Units.row(repo, code, s)
 		if String(reg.get("is_naval", "0")) == "1" or ArmySystem.personnel_capacity(repo, reg) < 400:
 			continue
 		var arm := MapObjects.regiment_arm(repo, reg)
@@ -57,7 +57,7 @@ func before_each() -> void:
 			foot = code
 	assert_ne(horse, "", "the pack has a cavalry unit of the crown's")
 	assert_ne(foot, "", "and an infantry one")
-	assert_eq(String(ArmySystem.regiment(repo, horse, s)["kingdom_code"]), realm)
+	assert_eq(String(Units.row(repo, horse, s)["kingdom_code"]), realm)
 	var codes: Array = s.foes.keys()
 	codes.sort()
 	foe = String(codes[0])
@@ -158,9 +158,9 @@ func test_a_scout_letter_once_an_episode() -> void:
 	assert_eq(String(ls[0]["column"]), "credible")
 	assert_eq(String(ls[0]["subject"]["kind"]), "point")
 	var text := String((ls[0]["facts"] as Array)[0]["text"])
-	var reg := ArmySystem.regiment(repo, foe)
+	var reg := Units.row(repo, foe)
 	assert_true(text.contains(String(reg["label"])), "the foe's unit: " + text)
-	assert_true(text.contains(String(ArmySystem.regiment(repo, horse)["label"])), "which of ours saw it")
+	assert_true(text.contains(String(Units.row(repo, horse)["label"])), "which of ours saw it")
 	assert_true(text.contains("standing"), "what it is doing")
 	assert_false(text.contains("{"), "no template slot left open: " + text)
 	var about := Sighting.about(repo, Sighting.men_of(repo, s, foe), 1000, 0)

@@ -23,8 +23,8 @@ func before_each() -> void:
 	# one, so the galaxy holds the chain it held under the monthly refill
 	# (spec 2026-10-07-army-supply-lines)
 	for c in s.regiments.keys():
-		if String(ArmySystem.regiment(repo, String(c), s).get("is_naval", "0")) != "1":
-			s.supply_lines[c] = SupplyLines._new_record(TownStores.realm_towns(repo, s)[0], 1000, 1)
+		if String(Units.row(repo, String(c), s).get("is_naval", "0")) != "1":
+			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, s)[0], 1000, 1)
 			s.supply_lines[c]["state"] = SupplyLines.FLOWING
 	view = (load("res://scenes/ledger/ledger_view.tscn") as PackedScene).instantiate()
 	add_child_autofree(view)

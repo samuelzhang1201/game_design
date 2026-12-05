@@ -256,7 +256,7 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 			found = town
 	if found == "":
 		return ""
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	return found if not reg.is_empty() and holds(repo, state, String(reg["kingdom_code"]), found) else ""
 
 
@@ -264,7 +264,7 @@ static func seated_in(repo: DataRepository, state: GameState, code: String) -> S
 ## by, `camp_town`), the seat's own town included; "" on the march, in the
 ## field, afloat, or round a town its kingdom no longer holds. What feeds it.
 static func camped_by(repo: DataRepository, state: GameState, code: String) -> String:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or ArmySystem.is_foe(state, code):
 		return ""
 	var town := String(reg.get("camp_town", ""))
@@ -295,7 +295,7 @@ static func garrison_town(repo: DataRepository, state: GameState, code: String) 
 		town = camped_by(repo, state, code)
 	if town != "" or order != ArmySystem.ORDER_GARRISON:
 		return town
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	town = ArmySystem.town_of(repo, reg, state)
 	return town if town != "" and holds(repo, state, String(reg.get("kingdom_code", "")), town) else ""
 
@@ -316,7 +316,7 @@ static func held_taken(repo: DataRepository, state: GameState, except_code: Stri
 	return taken
 
 
-static func _put(entry: Dictionary, p_m: Vector2i) -> void:
+static func put(entry: Dictionary, p_m: Vector2i) -> void:
 	entry["x_m"] = p_m.x
 	entry["y_m"] = p_m.y
 	entry["dest_x_m"] = p_m.x
@@ -337,7 +337,7 @@ static func _put(entry: Dictionary, p_m: Vector2i) -> void:
 ## halt point inside that circle; with none free there, in the field.
 static func settle(repo: DataRepository, state: GameState, code: String, near_m := NONE) -> void:
 	var entry: Dictionary = state.regiments.get(code, {})
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if entry.is_empty() or reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return
 	var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
@@ -360,7 +360,7 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 			if open_slot != NONE:
 				entry["camp_town"] = bound
 				LawSystem.on_settle(repo, state, code)
-				_put(entry, open_slot)
+				put(entry, open_slot)
 				return
 	entry["camp_town"] = town
 	# it takes the newer of its own laws and the camp's (laws spec §2.4)
@@ -371,13 +371,13 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 	if town != "" and seat_of(repo, state, town) == "" \
 			and (not clearance_on(repo) or is_clear(repo, taken, centre, unit_radius(repo, reg))):
 		state.town_seat[town] = code
-		_put(entry, centre)
+		put(entry, centre)
 		return
 	var slot := free_slot(repo, centre, arm, taken, town, false, near_m)
 	if slot == NONE:
 		slot = free_slot(repo, centre, arm, taken, town, true, near_m)
 	if slot != NONE:
-		_put(entry, slot)
+		put(entry, slot)
 
 
 ## A unit's march order has taken effect (ArmySystem.set_march): it leaves
@@ -423,7 +423,7 @@ static func refill(repo: DataRepository, state: GameState, town: String) -> Stri
 		return ""
 	state.town_seat[town] = pick
 	if state.regiments.has(pick):
-		_put(state.regiments[pick], town_point_m(repo, town))
+		put(state.regiments[pick], town_point_m(repo, town))
 	return pick
 
 
@@ -440,9 +440,9 @@ static func take_seat(repo: DataRepository, state: GameState, code: String) -> b
 	var entry: Dictionary = state.regiments[code]
 	var mine := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	state.town_seat[town] = code
-	_put(entry, town_point_m(repo, town))
+	put(entry, town_point_m(repo, town))
 	if held != "" and state.regiments.has(held):
-		_put(state.regiments[held], mine)
+		put(state.regiments[held], mine)
 		state.regiments[held]["camp_town"] = town
 	LawSystem.on_settle(repo, state, code)
 	return true
@@ -454,538 +454,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 	var towns := state.town_seat.keys()
 	towns.sort()
 	for town: String in towns:
-		var reg := ArmySystem.regiment(repo, String(state.town_seat[town]), state)
+		var reg := Units.row(repo, String(state.town_seat[town]), state)
 		if reg.is_empty() or not holds(repo, state, String(reg["kingdom_code"]), town):
 			state.town_seat.erase(town)
 
-
-## Isolated opt-in placement. No ordinary lifecycle entry dispatches here.
-static func _placement_result(status: String, reason: String, candidate: GameState = null, plan: Dictionary = {}) -> Dictionary:
-	return {"status": status, "reason": reason, "error": reason if status == "error" else "", "candidate": candidate, "plan": plan}
-
-static func _placement_request_ok(request: Dictionary) -> bool:
-	if not BodyMotion._keys(request, ["version", "operation_id", "sequence", "operation", "unit", "host", "previous_fit"]) \
-		or not UnitBodies._whole(request.version) or int(request.version) != 1 or not UnitBodies._placement_id_ok(request.operation_id) \
-		or not BodyMotion._decimal(request.sequence) or not request.operation is String or not request.unit is String or not request.host is String: return false
-	match request.operation:
-		"initialize", "legacy_missing", "reconcile": return request.unit == "" and request.host == "" and request.previous_fit == null
-		"recruit": return request.unit != "" and request.host == "" and BodyMotion._decimal(request.previous_fit)
-		"settle", "leave", "take_seat", "refill": return request.unit != "" and request.host == "" and request.previous_fit == null
-		"enemy_spawn": return request.unit == "" and request.host != "" and request.previous_fit == null
-	return false
-
-static func _placement_sequence_error(source: GameState, request: Dictionary, retry: bool = false) -> String:
-	if not source.military_migration.has("body_placement"):
-		return "" if request.sequence == "0" else "Placement must start at sequence 0"
-	var saved: Variant = source.military_migration.body_placement
-	if not UnitBodies._placement_control_ok(saved): return "Invalid saved placement control"
-	if request.sequence == saved.sequence:
-		if request.operation_id != saved.operation_id: return "Placement cursor belongs to another operation"
-		return "" if retry else "retry_requires_original_plan"
-	if int(saved.sequence) == 0x7fffffffffffffff: return "Placement sequence overflow"
-	if int(request.sequence) != int(saved.sequence) + 1: return "Stale or skipped placement sequence"
-	if request.operation_id == saved.operation_id: return "Placement operation ID already consumed"
-	return ""
-
-static func _placement_grid_ok(grid: MarchPath) -> bool:
-	return grid != null and grid.cols > 0 and grid.rows > 0 and grid.cell_m > 0 \
-		and grid.closed.size() == grid.cols * grid.rows and grid.water.size() == grid.closed.size() and not grid.water_open
-
-static func _placement_basis(repo: DataRepository, source: GameState, request: Dictionary, boundary: Dictionary) -> String:
-	var grid := MarchPath.of_pack(repo)
-	return BodyMotion._hash({"source": source.to_dict(), "request": request, "boundary": boundary,
-		"footprints": repo.unit_footprints, "balance": repo.balance, "hosts": repo.raid_hosts,
-		"burgs": repo.burgs, "realms": repo.kingdoms, "provinces": repo.provinces,
-		"unit_types": repo.world_table("military", "unit_types"), "laws": repo.laws, "law_effects": repo.law_effects,
-		"schema": repo.world_schema, "map_info": repo.map_info, "terrain_types": repo.army_terrain, "terrain_biomes": repo.army_terrain_biomes, "camp_blocked": repo.army_camp_blocked,
-		"town_reach": repo.army_town_reach, "terrain": {"cols": grid.cols, "rows": grid.rows,
-		"cell_m": grid.cell_m, "closed": Array(grid.closed), "water": Array(grid.water), "water_open": grid.water_open}})
-
-static func plan_body_placement_candidate(repo: DataRepository, source: GameState, request: Dictionary, boundary: Dictionary) -> Dictionary:
-	var result := _placement_stage(repo, source, request, boundary)
-	if result.status == "complete": result.candidate = null
-	return result
-
-static func body_placement_candidate(repo: DataRepository, source: GameState, request: Dictionary, boundary: Dictionary) -> Dictionary:
-	if UnitBodies._whole(boundary.get("version")) and int(boundary.version) == 2:
-		var staged := _placement_v2_stage(repo, source, request, boundary)
-		if staged.status != "complete": return staged
-		return _finish_placement_v2(repo, source, staged, boundary)
-	var planned := plan_body_placement_candidate(repo, source, request, boundary)
-	if planned.status != "complete": return planned
-	return commit_body_placement_candidate(repo, source, planned.plan, boundary)
-
-static func commit_body_placement_candidate(repo: DataRepository, source: GameState, proposed: Dictionary, boundary: Dictionary) -> Dictionary:
-	if repo == null or source == null: return _placement_result("error", "Missing placement source")
-	if not _placement_plan_ok(proposed) or not _placement_request_ok(proposed.request): return _placement_result("error", "Invalid closed placement plan")
-	if BodyMotion._hash(boundary) != BodyMotion._hash(proposed.boundary): return _placement_result("error", "Placement boundary mismatch")
-	var request: Dictionary = proposed.request
-	if UnitBodies._whole(boundary.get("version")) and int(boundary.version) == 2:
-		return _commit_placement_v2(repo, source, proposed, boundary)
-	var checked := UnitBodies.validate_placement_candidate(repo, source, boundary)
-	# Staged recruit counts are validated against their real previous partition below.
-	if checked.status == "error" and request.operation != "recruit": return _placement_result("error", checked.reason)
-	var sequence_error := _placement_sequence_error(source, request, true)
-	if not sequence_error.is_empty(): return _placement_result("error", sequence_error)
-	var receipt := BodyMotion._hash(proposed)
-	var saved: Dictionary = source.military_migration.get("body_placement", {})
-	if not saved.is_empty() and request.sequence == saved.sequence:
-		if checked.status != "complete": return _placement_result("error", "Retry requires a complete validated source")
-		if receipt != saved.receipt: return _placement_result("error", "Placement retry receipt mismatch")
-		var grid := MarchPath.of_pack(repo)
-		if not _placement_grid_ok(grid): return _placement_result("error", "Placement requires a valid land terrain grid")
-		var terrain_error := _placement_terrain_error(repo, source, grid)
-		if not terrain_error.is_empty(): return _placement_result("error", terrain_error)
-		return _placement_result("complete", "Exact placement already committed", UnitBodies._copy(source), proposed.duplicate(true))
-	var staged := _placement_stage(repo, source, request, boundary)
-	if staged.status != "complete": return staged
-	if BodyMotion._hash(staged.plan) != receipt: return _placement_result("error", "Stale or modified placement plan")
-	var candidate: GameState = staged.candidate
-	candidate.military_migration.body_placement = {"version": "1", "sequence": request.sequence,
-		"operation_id": request.operation_id, "receipt": receipt}
-	checked = UnitBodies.validate_placement_candidate(repo, candidate, boundary)
-	if checked.status != "complete": return _placement_result("error", checked.reason)
-	return _placement_result("complete", "Published detached complete placement transaction", candidate, staged.plan)
-
-static func _placement_plan_ok(plan: Dictionary) -> bool:
-	if not BodyMotion._keys(plan, ["version", "request", "boundary", "basis", "placements", "effects"]) \
-		or not UnitBodies._whole(plan.version) or int(plan.version) != 1 or not plan.request is Dictionary \
-		or not plan.boundary is Dictionary or not plan.basis is String or not BodyMotion._digest(plan.basis) \
-		or not plan.placements is Array or not plan.effects is Dictionary: return false
-	if not BodyMotion._keys(plan.effects, ["entries", "seats", "hosts"]): return false
-	for key: String in ["entries", "seats", "hosts"]:
-		if not plan.effects[key] is Dictionary: return false
-	for row: Variant in plan.placements:
-		if not row is Dictionary or not BodyMotion._keys(row, ["unit", "battle_id", "slot", "home_slot", "count", "role", "x_m", "y_m", "facing_deg", "path_m"]): return false
-		if not row.unit is String or row.unit.is_empty() or not BodyMotion._natural(row.battle_id) or not UnitBodies._row_error(row, 0, true).is_empty(): return false
-		if not row.path_m is Array or row.path_m != [[row.x_m, row.y_m]]: return false
-	return true
-
-static func _placement_stage(repo: DataRepository, source: GameState, request: Dictionary, boundary: Dictionary) -> Dictionary:
-	if UnitBodies._whole(boundary.get("version")) and int(boundary.version) == 2: return _placement_v2_stage(repo, source, request, boundary)
-	if repo == null or source == null: return _placement_result("error", "Missing placement source")
-	if not _placement_request_ok(request): return _placement_result("error", "Invalid raw placement request")
-	for code: Variant in source.army_roster:
-		if not code is String or not source.army_roster[code] is Dictionary: return _placement_result("error", "Invalid raw placement roster")
-		if not UnitBodies._naval(source, code):
-			var personnel_error := UnitBodies._placement_personnel_error(source, code)
-			if not personnel_error.is_empty(): return _placement_result("error", personnel_error)
-	if request.operation in ["recruit", "settle", "leave", "take_seat"] and (UnitBodies._entry(source, request.unit).is_empty() or UnitBodies._naval(source, request.unit)):
-		return _placement_result("error", "Unknown or non-land placement unit")
-	if request.operation == "refill" and not repo.burgs.has(request.unit): return _placement_result("error", "Unknown placement town")
-	if request.operation == "enemy_spawn" and EnemyAi._row_of(repo, request.host).is_empty(): return _placement_result("error", "Unknown placement host")
-	var sequence_error := _placement_sequence_error(source, request)
-	if not sequence_error.is_empty(): return _placement_result("error", sequence_error)
-	if request.operation == "enemy_spawn" and source.ai_hosts.has(request.host): return _placement_result("error", "Host already spawned")
-	var index := UnitBodies._owners(source)
-	if not index.error.is_empty(): return _placement_result("error", index.error)
-	for code: String in index.codes:
-		if UnitBodies._naval(source, code): continue
-		if not source.army_roster.has(code) or not source.military_rosters.get(code) is Dictionary or not source.military_rosters[code].get("cohort_ids") is Array:
-			return _placement_result("error", "Placement requires actual roster/personnel provenance: " + code)
-	var boundary_error := UnitBodies._placement_boundary_error(source, boundary)
-	if not boundary_error.is_empty(): return _placement_result("error", boundary_error)
-	var input := source
-	if request.operation == "recruit" and not UnitBodies._entry(source, request.unit).has("body_reconciliation"):
-		var reconciled := UnitBodies.reconcile_candidate(repo, source, request.unit, int(request.previous_fit))
-		if reconciled.status not in ["complete", "needs_placement"]: return _placement_result(reconciled.status, ("frozen_transaction: " if reconciled.status == "deferred" else "") + reconciled.reason)
-		input = reconciled.candidate
-	var validated := UnitBodies.validate_placement_candidate(repo, input, boundary)
-	if validated.status in ["error", "deferred"]:
-		return _placement_result(validated.status, ("frozen_transaction: " if validated.status == "deferred" else "") + validated.reason)
-	for code: String in index.codes:
-		if UnitBodies._entry(source, code).has("body_reconciliation") and request.operation != "recruit":
-			return _placement_result("deferred", "pending_personnel_boundary: explicit recruit transaction required")
-	if boundary.kind == "march_complete" and request.operation not in ["settle", "leave", "take_seat", "refill", "reconcile"]:
-		return _placement_result("deferred", "frozen_transaction: only metadata operations at completed MARCH")
-	if validated.status == "needs_placement" and request.operation not in ["initialize", "legacy_missing", "recruit", "enemy_spawn"]:
-		return _placement_result("deferred", "pending_personnel_boundary: incomplete bodies")
-	if request.operation == "enemy_spawn":
-		var host := EnemyAi._row_of(repo, request.host)
-		if host.is_empty(): return _placement_result("error", "Unknown placement host")
-		var units := EnemyAi.host_units(repo, source, host)
-		for missing: Dictionary in validated.placement_requests:
-			if missing.unit not in units: return _placement_result("deferred", "pending_personnel_boundary: non-host bodies incomplete")
-	if request.operation == "recruit":
-		for missing: Dictionary in validated.placement_requests:
-			if missing.unit != request.unit: return _placement_result("deferred", "pending_personnel_boundary: another unit needs placement")
-		var descriptor: Dictionary = UnitBodies._entry(input, request.unit).get("body_reconciliation", {})
-		if not descriptor.is_empty() and int(descriptor.basis_fit) != int(request.previous_fit): return _placement_result("error", "Recruit previous fit differs from staged descriptor")
-	var grid := MarchPath.of_pack(repo)
-	if not _placement_grid_ok(grid): return _placement_result("error", "Placement requires a valid land terrain grid")
-	var candidate: GameState = validated.candidate
-	if request.operation == "initialize":
-		var added := false
-		var codes: Array = source.army_roster.keys()
-		codes.sort()
-		for code: String in codes:
-			if UnitBodies._naval(source, code) or not UnitBodies._entry(source, code).is_empty(): continue
-			if not source.military_rosters.get(code) is Dictionary or not source.military_rosters[code].get("cohort_ids") is Array \
-				or not UnitBodies._fit_valid(source, code, int(repo.bal("battle_group_size")) * 10):
-				return _placement_result("error", "New entry requires staged roster/personnel provenance: " + code)
-			for id: Variant in source.military_rosters[code].cohort_ids:
-				var cohort: Dictionary = source.military_cohorts[id]
-				if cohort.get("unit_code") != code or not MilitaryRoster.cohort_error(repo, cohort).is_empty():
-					return _placement_result("error", "Invalid new entry personnel provenance: " + code)
-			var reg: Dictionary = source.army_roster[code]
-			for key: String in ["x", "y"]:
-				var value: Variant = reg.get(key)
-				if not (value is int or value is float or (value is String and value.is_valid_float())) or not is_finite(float(value)):
-					return _placement_result("error", "New entry requires a finite saved pack anchor")
-			candidate.regiments[code] = ArmySystem.starting_state(repo, reg, candidate)
-			added = true
-		if added:
-			candidate.military_migration.erase("body_version")
-			validated = UnitBodies.validate_placement_candidate(repo, candidate, boundary)
-			if validated.status not in ["complete", "needs_placement"]: return _placement_result(validated.status, validated.reason)
-			candidate = validated.candidate
-	if request.operation == "enemy_spawn":
-		var spawned := _placement_host(repo, candidate, request.host)
-		if spawned.status != "complete": return spawned
-		candidate = spawned.candidate
-		validated = UnitBodies.validate_placement_candidate(repo, candidate, boundary)
-		if validated.status not in ["complete", "needs_placement"]: return _placement_result(validated.status, validated.reason)
-		candidate = validated.candidate
-	var placed := _placement_fill(repo, candidate, validated.placement_requests, grid)
-	if placed.status != "complete": return placed
-	var metadata := _placement_metadata(repo, candidate, request)
-	if metadata.status != "complete": return metadata
-	var final := UnitBodies.validate_placement_candidate(repo, candidate, boundary)
-	if final.status != "complete": return _placement_result("error", final.reason)
-	candidate = final.candidate
-	var terrain_error := _placement_terrain_error(repo, candidate, grid)
-	if not terrain_error.is_empty(): return _placement_result("error", terrain_error)
-	var entries := {}
-	for code: String in candidate.regiments.keys() + candidate.foes.keys():
-		var entry := UnitBodies._entry(candidate, code)
-		if entry != UnitBodies._entry(source, code): entries[code] = entry.duplicate(true)
-	var plan := {"version": 1, "request": request.duplicate(true), "boundary": boundary.duplicate(true),
-		"basis": _placement_basis(repo, source, request, boundary), "placements": placed.plan.placements,
-		"effects": {"entries": entries, "seats": candidate.town_seat.duplicate(true), "hosts": candidate.ai_hosts.duplicate(true)}}
-	return _placement_result("complete", "Validated all bodies and lifecycle effects", candidate, plan)
-
-static func _placement_add(a: int, b: int) -> Array:
-	var sum: int = a + b
-	if (b > 0 and sum < a) or (b < 0 and sum > a): return []
-	return [sum]
-
-static func _placement_clear(point: Array, radius: int, taken: Array, grid: MarchPath) -> bool:
-	if not ArmySystem._body_path_terrain(grid, [point], radius).is_empty(): return false
-	for other: Dictionary in taken:
-		var dx: int = int(point[0]) - int(other.x)
-		var dy: int = int(point[1]) - int(other.y)
-		if (int(point[0]) >= int(other.x) and dx < 0) or (int(point[0]) < int(other.x) and dx >= 0): continue
-		if (int(point[1]) >= int(other.y) and dy < 0) or (int(point[1]) < int(other.y) and dy >= 0): continue
-		var limit: int = radius + int(other.radius)
-		if dx >= limit or dx <= -limit or dy >= limit or dy <= -limit: continue
-		if dx * dx + dy * dy < limit * limit: return false
-	return true
-
-static func _placement_fill(repo: DataRepository, candidate: GameState, requests: Array, grid: MarchPath) -> Dictionary:
-	var taken: Array = []
-	for code: String in candidate.regiments.keys() + candidate.foes.keys():
-		if UnitBodies._naval(candidate, code): continue
-		var config := UnitBodies._config(repo, candidate, code)
-		for row: Dictionary in UnitBodies.rows(repo, candidate, code):
-			taken.append({"x": row.x_m, "y": row.y_m, "radius": int(config.radius_m)})
-	var placements: Array = []
-	var spacing: Variant = repo.bal("army_slot_spacing_m")
-	var rings: Variant = repo.bal("army_slot_max_rings")
-	if not BodyMotion._natural(spacing) or int(spacing) <= 0 or not BodyMotion._natural(rings): return _placement_result("error", "Invalid placement lattice configuration")
-	# Existing lattice vectors are int32 local offsets, never world coordinates.
-	@warning_ignore("integer_division")
-	if int(rings) > 2147483647 or (int(rings) > 0 and int(spacing) > 2147483647 / int(rings)):
-		return _placement_result("error", "Placement lattice overflow")
-	var owners := UnitBodies._owners(candidate)
-	for missing: Dictionary in requests:
-		var code: String = missing.unit
-		var entry := UnitBodies._entry(candidate, code)
-		var battle: Dictionary = owners.owners.get(code, {})
-		var store: Array = entry.get("body_groups", []) if battle.is_empty() else battle.get("groups", {}).get(code, [])
-		var config := UnitBodies._config(repo, candidate, code)
-		var radius := int(config.radius_m)
-		var homes := UnitBodies.home_slots(repo, candidate, code)
-		var partition := BattleGroups.counts(MilitaryRoster.fit(candidate, code), int(repo.bal("battle_group_size")))
-		var next := int(entry.get("group_next_slot", 0))
-		var radians := deg_to_rad(float(missing.facing_deg))
-		for home: int in missing.missing_home_slots:
-			if next == 0x7fffffffffffffff: return _placement_result("error", "Placement slot overflow")
-			var local: Vector2i = homes[home]
-			var dx := roundi(float(local.x) * cos(radians) - float(local.y) * sin(radians))
-			var dy := roundi(float(local.x) * sin(radians) + float(local.y) * cos(radians))
-			var x := _placement_add(int(missing.anchor_m[0]), dx)
-			var y := _placement_add(int(missing.anchor_m[1]), dy)
-			if x.is_empty() or y.is_empty(): return _placement_result("error", "Placement home coordinate overflow")
-			var preferred := [x[0], y[0]]
-			var found: Array = preferred if _placement_clear(preferred, radius, taken, grid) else []
-			for k: int in range(1, int(rings) + 1):
-				if not found.is_empty(): break
-				for axial: Vector2i in ring(k):
-					var offset := slot_m(Vector2i.ZERO, axial, int(spacing))
-					x = _placement_add(int(preferred[0]), offset.x)
-					y = _placement_add(int(preferred[1]), offset.y)
-					if x.is_empty() or y.is_empty(): return _placement_result("error", "Placement lattice coordinate overflow")
-					var point := [x[0], y[0]]
-					if _placement_clear(point, radius, taken, grid):
-						found = point
-						break
-			if found.is_empty(): return _placement_result("deferred", "space_unavailable: " + code + " home " + str(home))
-			var row := {"slot": next, "home_slot": home, "count": partition[store.size()], "role": "front",
-				"x_m": found[0], "y_m": found[1], "facing_deg": int(missing.facing_deg), "path_m": [found.duplicate()]}
-			store.append(row)
-			taken.append({"x": found[0], "y": found[1], "radius": radius})
-			var wire := row.duplicate(true)
-			wire.unit = code
-			wire.battle_id = int(missing.battle_id)
-			placements.append(wire)
-			next += 1
-		entry.group_next_slot = next
-		entry.erase("body_reconciliation")
-		if battle.is_empty(): entry.body_groups = store
-		else:
-			if not battle.has("groups"): battle.groups = {}
-			battle.groups[code] = store
-			battle.body_version = 1
-			battle.group_size_version = 2
-			battle.group_size_men = int(repo.bal("battle_group_size"))
-	return _placement_result("complete", "Placed only missing rows", candidate, {"placements": placements})
-
-static func _placement_host(repo: DataRepository, candidate: GameState, host_code: String) -> Dictionary:
-	var host := EnemyAi._row_of(repo, host_code)
-	if host.is_empty(): return _placement_result("error", "Unknown placement host")
-	if candidate.ai_hosts.has(host_code): return _placement_result("error", "Host already spawned")
-	var units := EnemyAi.host_units(repo, candidate, host)
-	if units.is_empty(): return _placement_result("error", "Host has no actual roster units")
-	var start := ArmySystem.pack_to_metres(repo, Vector2(float(host.start_x), float(host.start_y)))
-	for code: String in units:
-		if not candidate.military_rosters.get(code) is Dictionary or not candidate.military_rosters[code].get("cohort_ids") is Array \
-			or not UnitBodies._fit_valid(candidate, code, int(repo.bal("battle_group_size")) * 10):
-			return _placement_result("error", "Host requires raw staged personnel: " + code)
-		if candidate.foes.has(code): return _placement_result("error", "Host unit already spawned")
-		var existing := UnitBodies._entry(candidate, code)
-		if existing.has("body_reconciliation"): return _placement_result("deferred", "pending_personnel_boundary: host unit")
-		var owner: Dictionary = UnitBodies._owners(candidate).owners.get(code, {})
-		var has_store: bool = existing.has("body_groups") or owner.get("groups", {}).has(code)
-		if has_store and (int(existing.x_m) != start.x or int(existing.y_m) != start.y):
-			return _placement_result("deferred", "requires_motion: host " + host_code + " assembly")
-		var st: Dictionary
-		if has_store:
-			st = existing.duplicate(true)
-		else:
-			var definition := ArmySystem.regiment(repo, code, candidate).duplicate(true)
-			var px := ArmySystem.metres_to_pack(repo, start)
-			definition.x = px.x
-			definition.y = px.y
-			st = existing.duplicate(true)
-			st.merge(ArmySystem.starting_state(repo, definition, candidate), true)
-			candidate.military_migration.erase("body_version")
-			st.x_m = start.x
-			st.y_m = start.y
-			st.dest_x_m = start.x
-			st.dest_y_m = start.y
-		st.order = ArmySystem.ORDER_STANDBY
-		st.camp_town = ""
-		st.host = host_code
-		candidate.regiments.erase(code)
-		candidate.foes[code] = st
-	for town: String in candidate.town_seat.keys():
-		if String(candidate.town_seat[town]) in units: candidate.town_seat.erase(town)
-	candidate.ai_hosts[host_code] = {"mode": EnemyAi.MODE_ASSEMBLE, "target_kind": "", "target_id": "", "think_day": 0, "plunder": 0}
-	return _placement_result("complete", "Staged actual host without moving survivors", candidate)
-
-static func _placement_at_town(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
-	var entry := UnitBodies._entry(state, code)
-	var point := town_point_m(repo, town)
-	return not entry.is_empty() and int(entry.x_m) == point.x and int(entry.y_m) == point.y
-
-static func _placement_refill(repo: DataRepository, state: GameState, town: String, require_motion: bool) -> Dictionary:
-	if not repo.burgs.has(town): return _placement_result("error", "Unknown placement town")
-	if seat_of(repo, state, town) != "": return _placement_result("complete", "Seat retained")
-	var codes := ArmySystem.roster(repo, state).keys()
-	codes.sort()
-	var pick := ""
-	for foot: bool in [true, false]:
-		var best := 0
-		for code: String in codes:
-			if camped_by(repo, state, code) != town: continue
-			if not require_motion and not _placement_at_town(repo, state, code, town): continue
-			var reg := ArmySystem.regiment(repo, code, state)
-			var n := int(float(reg.get("infantry", 0))) if foot else int(MapObjects.regiment_personnel(repo, reg))
-			if n > best:
-				best = n
-				pick = code
-		if pick != "": break
-	if pick != "":
-		if not _placement_at_town(repo, state, pick, town):
-			if require_motion: return _placement_result("deferred", "requires_motion: " + pick + " to town " + town)
-		else:
-			state.town_seat[town] = pick
-			LawSystem.on_settle(repo, state, pick)
-	return _placement_result("complete", "Seat metadata reconciled")
-
-static func _placement_metadata(repo: DataRepository, state: GameState, request: Dictionary) -> Dictionary:
-	var op: String = request.operation
-	if op in ["initialize", "legacy_missing", "recruit", "enemy_spawn"]: return _placement_result("complete", "No camp effect")
-	if op == "refill": return _placement_refill(repo, state, request.unit, true)
-	if op == "reconcile":
-		for town: String in state.town_seat.keys():
-			var seat_code := String(state.town_seat[town])
-			var seat_reg := ArmySystem.regiment(repo, seat_code, state)
-			if seat_reg.is_empty() or not holds(repo, state, String(seat_reg.kingdom_code), town) or not _placement_at_town(repo, state, seat_code, town): state.town_seat.erase(town)
-		var towns := repo.burgs.keys()
-		towns.sort()
-		for town: String in towns: _placement_refill(repo, state, town, false)
-		return _placement_result("complete", "Reconciled seats without movement")
-	var code: String = request.unit
-	var entry := UnitBodies._entry(state, code)
-	var reg := ArmySystem.regiment(repo, code, state)
-	if entry.is_empty() or reg.is_empty() or UnitBodies._naval(state, code) or ArmySystem.is_foe(state, code): return _placement_result("error", "Camp operation requires an actual land regiment")
-	if op == "leave":
-		LawSystem.on_leave(repo, state, code)
-		entry.camp_town = ""
-		for town: String in state.town_seat.keys():
-			if state.town_seat[town] == code: state.town_seat.erase(town)
-		return _placement_result("complete", "Left camp without moving bodies")
-	var town := camped_by(repo, state, code)
-	if op == "settle":
-		for field: String in ["x_m", "y_m"]:
-			if int(entry[field]) < -2147483648 or int(entry[field]) > 2147483647: return _placement_result("error", "Camp anchor exceeds terrain coordinate range")
-		var here := Vector2i(int(entry.x_m), int(entry.y_m))
-		town = ArmySystem.town_at(repo, ArmySystem.metres_to_pack(repo, here))
-	if town != "" and not holds(repo, state, String(reg.kingdom_code), town): town = ""
-	if op == "take_seat" and town == "": return _placement_result("error", "Unit has no eligible camp town")
-	if op == "take_seat" and not _placement_at_town(repo, state, code, town): return _placement_result("deferred", "requires_motion: " + code + " to town " + town)
-	entry.camp_town = town
-	if town != "" and _placement_at_town(repo, state, code, town):
-		var old := seat_of(repo, state, town)
-		if old == "" or old == code or op == "take_seat": state.town_seat[town] = code
-	LawSystem.on_settle(repo, state, code)
-	return _placement_result("complete", "Camp metadata applied at actual position")
-
-## Placement checks actual circles; a saved command anchor is not another body.
-static func _placement_terrain_error(repo: DataRepository, state: GameState, grid: MarchPath) -> String:
-	for code: String in state.regiments.keys() + state.foes.keys():
-		if UnitBodies._naval(state, code): continue
-		var radius := int(UnitBodies._config(repo, state, code).radius_m)
-		for row: Dictionary in UnitBodies.rows(repo, state, code):
-			var error := ArmySystem._body_path_terrain(grid, [[int(row.x_m), int(row.y_m)]], radius)
-			if not error.is_empty(): return error + ": " + code + " slot " + str(row.slot)
-	return ""
-
-## Root admission is strict; prefix replay never recursively admits a descendant.
-static func _placement_completion_candidate(repo: DataRepository, source: GameState, boundary: Dictionary) -> Dictionary:
-	if boundary.version != 2: return UnitBodies._failure("Completion proof requires v2 boundary")
-	var proof := UnitBodies._placement_proof(source.military_migration.body_placement.completion_json)
-	if proof.is_empty(): return UnitBodies._failure("Invalid canonical completion proof")
-	var rooted := UnitBodies._placement_origin(repo, source, proof.origin, boundary)
-	if rooted.status != "complete": return rooted
-	var origin: GameState = rooted.candidate
-	var checked := UnitBodies._placement_completed_march(repo, origin, boundary)
-	if checked.status != "complete": return UnitBodies._failure("Invalid original completion: " + checked.reason)
-	var current := origin
-	var prefix: Array = []
-	var ids := {}
-	if origin.military_migration.has("body_placement"): ids[origin.military_migration.body_placement.operation_id] = true
-	for plan: Dictionary in proof.plans:
-		if UnitBodies._placement_json(plan.boundary) != UnitBodies._placement_json(boundary) or ids.has(plan.request.operation_id):
-			return UnitBodies._failure("Mixed completion boundary or repeated operation ID")
-		var staged := _placement_v2_apply(repo, current, plan.request, boundary)
-		if staged.status != "complete" or UnitBodies._placement_json(staged.plan) != UnitBodies._placement_json(plan):
-			return UnitBodies._failure("Completion plan differs from legal metadata replay")
-		ids[plan.request.operation_id] = true
-		prefix.append(plan)
-		current = staged.candidate
-		_placement_v2_publish(current, plan, proof.origin, prefix)
-	if UnitBodies._placement_json(current.to_dict()) != UnitBodies._placement_json(source.to_dict()):
-		return UnitBodies._failure("Completion endpoint differs from whole replay")
-	return UnitBodies._result("complete", "Validated exact completion proof endpoint", UnitBodies._copy(source))
-
-static func _placement_v2_stage(repo: DataRepository, source: GameState, request: Dictionary, boundary: Dictionary) -> Dictionary:
-	if repo == null or source == null: return _placement_result("error", "Missing placement source")
-	if not _placement_request_ok(request): return _placement_result("error", "Invalid raw placement request")
-	var checked := UnitBodies.validate_placement_candidate(repo, source, boundary)
-	if checked.status != "complete": return _placement_result(checked.status, checked.reason)
-	return _placement_v2_stage_admitted(repo, source, request, boundary)
-
-## Reuses admission only within the same call, before any source mutation.
-static func _placement_v2_stage_admitted(repo: DataRepository, source: GameState, request: Dictionary, boundary: Dictionary) -> Dictionary:
-	var saved: Dictionary = source.military_migration.get("body_placement", {})
-	if saved.get("version") == "2":
-		var proof := UnitBodies._placement_proof(saved.completion_json)
-		if proof.origin.military_migration.get("body_placement", {}).get("operation_id") == request.operation_id:
-			return _placement_result("error", "Placement operation ID already consumed")
-		for plan: Dictionary in proof.plans:
-			if plan.request.operation_id == request.operation_id and plan.request.sequence != request.sequence:
-				return _placement_result("error", "Placement operation ID already consumed")
-	return _placement_v2_apply(repo, source, request, boundary)
-
-## Only called after root/proof admission, or with the preceding private replay prefix.
-static func _placement_v2_apply(repo: DataRepository, source: GameState, request: Dictionary, boundary: Dictionary) -> Dictionary:
-	var sequence_error := _placement_sequence_error(source, request)
-	if not sequence_error.is_empty(): return _placement_result("error", sequence_error)
-	if request.operation not in ["settle", "leave", "take_seat", "refill", "reconcile"]:
-		return _placement_result("deferred", "frozen_transaction: only metadata operations at completed MARCH")
-	if request.operation in ["settle", "leave", "take_seat"] and (UnitBodies._entry(source, request.unit).is_empty() or UnitBodies._naval(source, request.unit)):
-		return _placement_result("error", "Unknown or non-land placement unit")
-	var candidate := UnitBodies._copy(source)
-	var metadata := _placement_metadata(repo, candidate, request)
-	if metadata.status != "complete": return metadata
-	if not _placement_metadata_only(repo, source, candidate): return _placement_result("error", "Completion changed immutable state")
-	var checked := UnitBodies._migration(repo, candidate, "", 0, true)
-	if checked.status != "complete": return _placement_result("error", checked.reason)
-	var grid := MarchPath.of_pack(repo)
-	if not _placement_grid_ok(grid): return _placement_result("error", "Placement requires a valid land terrain grid")
-	var error := _placement_terrain_error(repo, candidate, grid)
-	if not error.is_empty(): return _placement_result("error", error)
-	var entries := {}
-	for code: String in candidate.regiments.keys() + candidate.foes.keys():
-		var entry := UnitBodies._entry(candidate, code)
-		if entry != UnitBodies._entry(source, code): entries[code] = entry.duplicate(true)
-	var plan := {"version": 1, "request": request.duplicate(true), "boundary": boundary.duplicate(true),
-		"basis": _placement_basis(repo, source, request, boundary), "placements": [],
-		"effects": {"entries": entries, "seats": candidate.town_seat.duplicate(true), "hosts": candidate.ai_hosts.duplicate(true)}}
-	return _placement_result("complete", "Validated completion metadata only", candidate, plan)
-
-static func _placement_metadata_only(_repo: DataRepository, source: GameState, candidate: GameState) -> bool:
-	var unchanged := UnitBodies._copy(candidate)
-	for code: String in source.regiments:
-		var old: Dictionary = source.regiments[code]
-		if old.has("camp_town"): unchanged.regiments[code].camp_town = old.camp_town
-		else: unchanged.regiments[code].erase("camp_town")
-	# LawSystem owns scope contents; the legal camp callbacks above derive them.
-	LawSystem.commit_scopes(unchanged, source)
-	unchanged.town_seat = source.town_seat.duplicate(true)
-	return UnitBodies._placement_json(unchanged.to_dict()) == UnitBodies._placement_json(source.to_dict())
-
-static func _placement_v2_publish(candidate: GameState, plan: Dictionary, origin: Dictionary, plans: Array) -> void:
-	# The plan hashes the prior prefix; this control is never inside its own hash.
-	candidate.military_migration.body_placement = {"version": "2", "sequence": plan.request.sequence,
-		"operation_id": plan.request.operation_id, "receipt": BodyMotion._hash(plan),
-		"completion_json": UnitBodies._placement_json({"version": 1, "origin": origin, "plans": plans})}
-
-static func _commit_placement_v2(repo: DataRepository, source: GameState, proposed: Dictionary, boundary: Dictionary) -> Dictionary:
-	var checked := UnitBodies.validate_placement_candidate(repo, source, boundary)
-	if checked.status != "complete": return _placement_result("error", checked.reason)
-	var error := _placement_sequence_error(source, proposed.request, true)
-	if not error.is_empty(): return _placement_result("error", error)
-	var saved: Dictionary = source.military_migration.get("body_placement", {})
-	if proposed.request.sequence == saved.get("sequence"):
-		var proof: Dictionary = UnitBodies._placement_proof(saved.completion_json) if saved.get("version") == "2" else {"origin": source.to_dict(), "plans": []}
-		if saved.get("version") != "2" or BodyMotion._hash(proposed) != saved.receipt \
-			or UnitBodies._placement_json(proposed) != UnitBodies._placement_json(proof.plans.back()):
-			return _placement_result("error", "Placement retry receipt/plan mismatch")
-		return _placement_result("complete", "Exact completion placement already committed", UnitBodies._copy(source), proposed.duplicate(true))
-	var staged := _placement_v2_stage_admitted(repo, source, proposed.request, boundary)
-	if staged.status != "complete": return staged
-	if UnitBodies._placement_json(staged.plan) != UnitBodies._placement_json(proposed): return _placement_result("error", "Stale or modified placement plan")
-	return _finish_placement_v2(repo, source, staged, boundary)
-
-static func _finish_placement_v2(repo: DataRepository, source: GameState, staged: Dictionary, boundary: Dictionary) -> Dictionary:
-	var saved: Dictionary = source.military_migration.get("body_placement", {})
-	var proof: Dictionary = UnitBodies._placement_proof(saved.completion_json) if saved.get("version") == "2" else {"origin": source.to_dict(), "plans": []}
-	var candidate: GameState = staged.candidate
-	proof.plans.append(staged.plan)
-	_placement_v2_publish(candidate, staged.plan, proof.origin, proof.plans)
-	var checked := UnitBodies.validate_placement_candidate(repo, candidate, boundary)
-	if checked.status != "complete": return _placement_result("error", checked.reason)
-	return _placement_result("complete", "Published detached completion proof", candidate, staged.plan)

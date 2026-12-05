@@ -1,14 +1,14 @@
 class_name Map3DPivotProvider
 extends RefCounted
-## The shared turn -> pose provider shell (every arm; candidate only, no ordinary caller).
+## The shared turn -> pose provider shell (every arm; Map3DUnitTurn poses figures through it).
 ## An arm script supplies
 ##   static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String,
 ##       turn_udeg: int, phase: float) -> Dictionary   # {ok, reason, pose: {bone name: local Transform3D}}
-## A positive turn plays PIVOT_RIGHT and the world yaw is yaw0 - turn x phase (BodyMotion). The
-## consumer (Map3DCandidateGait) seeks the pivot clip, then sets the solve's pose. `solve` may sample
+## A positive turn plays PIVOT_RIGHT and the world yaw is yaw0 - turn x phase (Map3DUnitTurn). The
+## consumer (Map3DUnitTurn) seeks the pivot clip, then sets the solve's pose. `solve` may sample
 ## the arm's own clips through `seek` / `locals`; pose entries the skeleton lacks (a solver's rig
-## root) are ignored, so a solver can never move the root: the body's yaw and position stay
-## BodyMotion's. A consumer keeps the figure's player stopped while it is posed.
+## root) are ignored, so a solver can never move the root: the figure's yaw and position stay
+## the caller's. A consumer keeps the figure's player stopped while it is posed.
 
 
 ## Plays `clip` at `time_s` and leaves the skeleton there (the player stopped, its state kept).

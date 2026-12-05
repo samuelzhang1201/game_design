@@ -75,8 +75,8 @@ func test_battle_odds_swap_symmetrically_with_the_ground() -> void:
 				continue
 			var ca := String(land[i]["regiment_code"])
 			var cb := String(land[j]["regiment_code"])
-			if ArmySystem.elevation_of(repo, ArmySystem.regiment(repo, ca, s), s) \
-					!= ArmySystem.elevation_of(repo, ArmySystem.regiment(repo, cb, s), s):
+			if ArmySystem.elevation_of(repo, Units.row(repo, ca, s), s) \
+					!= ArmySystem.elevation_of(repo, Units.row(repo, cb, s), s):
 				a = ca
 				b = cb
 				break
@@ -85,8 +85,8 @@ func test_battle_odds_swap_symmetrically_with_the_ground() -> void:
 	if a == "":
 		pending("the pack has no two land regiments at different elevations")
 		return
-	var ea := ArmySystem.elevation_of(repo, ArmySystem.regiment(repo, a, s), s)
-	var eb := ArmySystem.elevation_of(repo, ArmySystem.regiment(repo, b, s), s)
+	var ea := ArmySystem.elevation_of(repo, Units.row(repo, a, s), s)
+	var eb := ArmySystem.elevation_of(repo, Units.row(repo, b, s), s)
 	assert_ne(ea, eb, "the two stand at different heights")
 	var pa := ArmySystem.power(repo, s, a, "attack")
 	var pd := ArmySystem.power(repo, s, b, "defend")

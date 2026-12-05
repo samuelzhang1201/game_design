@@ -14,22 +14,22 @@ func test_heavy_base_is_its_matchup_mean() -> void:
 	# vs infantry (1100+1200)/2, archers (1000+1200)/2, cavalry (1100+1300)/2, artillery (1100+800)/2,
 	# axemen (1100+1000)/2, heavy (1000+1000)/2, militia (1300+1300)/2:
 	# (1150 + 1100 + 1200 + 950 + 1050 + 1000 + 1300) / 7 = 7750 / 7 = 1107 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "heavy_infantry", 0), 1107)
+	assert_eq(ArmySystem.arm_base(repo, "", "heavy_infantry", 0), 1107)
 
 
 func test_every_other_arm_counts_its_heavy_row() -> void:
-	# Each arm's row against heavy infantry joins its mean (ArmySystem._arm_base); the last term of each
+	# Each arm's row against heavy infantry joins its mean (ArmySystem.arm_base); the last term of each
 	# sum is its militia row (spec 2026-11-26-militia-arm-design).
 	# infantry: (1000 + 950 + 1250 + 1000 + 900 + (900+900)/2 + 1150) / 7 = 7150 / 7 = 1021 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "infantry", 0), 1021)
+	assert_eq(ArmySystem.arm_base(repo, "", "infantry", 0), 1021)
 	# archers: (1000 + 1000 + 750 + 950 + 1000 + (900+800)/2 + 1100) / 7 = 6650 / 7
-	assert_eq(ArmySystem._arm_base(repo, "", "archers", 0), 950)
+	assert_eq(ArmySystem.arm_base(repo, "", "archers", 0), 950)
 	# cavalry: (850 + 1250 + 1000 + 1200 + 1150 + (800+800)/2 + 1200) / 7 = 7450 / 7 = 1064 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "cavalry", 0), 1064)
+	assert_eq(ArmySystem.arm_base(repo, "", "cavalry", 0), 1064)
 	# artillery: (900 + 850 + 700 + 1000 + 900 + (1200+700)/2 + 900) / 7 = 6200 / 7 = 885 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "artillery", 0), 885)
+	assert_eq(ArmySystem.arm_base(repo, "", "artillery", 0), 885)
 	# axemen: (1150 + 1000 + 800 + 1050 + 1000 + (1100+900)/2 + 1200) / 7 = 7200 / 7 = 1028 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "axemen", 0), 1028)
+	assert_eq(ArmySystem.arm_base(repo, "", "axemen", 0), 1028)
 
 
 func test_heavy_is_poor_in_rough_ground() -> void:
@@ -83,9 +83,8 @@ func test_heavy_has_every_land_arm_row() -> void:
 	assert_true(repo.army_art.has(arm), "army_art")
 	assert_true(repo.army_split.any(func(r: Dictionary) -> bool: return String(r["arm"]) == arm), "army_split")
 	assert_eq(String(repo.war_order_words.get("arm_" + arm, "")), "heavy foot")
-	assert_eq(String(repo.cluster_arms[arm]["counts_as"]), "infantry")
 	assert_gt(WarFolio.kit_of(repo, arm).size(), 0, "war_equipment")
-	assert_false(BodyMotion._loco_policy(repo, arm).is_empty(), "an installed locomotion policy")
+	assert_false((repo.unit_footprints.get(arm, {}).get("locomotion", {}) as Dictionary).is_empty(), "a locomotion policy row")
 
 
 func test_heavy_draws_its_own_soldier_and_borrows_the_rest() -> void:

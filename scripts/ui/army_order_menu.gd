@@ -165,7 +165,7 @@ func _supply_row(key: String, id: int, why: String) -> void:
 
 ## The regiment's supply rows: offered only for a land regiment of the realm.
 func _add_supply_rows(code: String) -> void:
-	var reg := ArmySystem.regiment(Game.data, code, Game.state)
+	var reg := Units.row(Game.data, code, Game.state)
 	# supply orders are the map's: the war room's orders are drafts (owner ruling 2026-10-07)
 	if drafting or reg.is_empty() or String(reg.get("is_naval", "0")) == "1" \
 			or String(reg["kingdom_code"]) != Game.data.resolve_realm("player_realm"):
@@ -208,7 +208,7 @@ func _open_route(code: String, at: Vector2) -> void:
 ## panel opens beside `at` (the map's px) with the route's figures.
 func _open_confirm(at: Vector2) -> void:
 	var p := confirm_panel()
-	var carry := ArmySystem.carry_of(Game.data, ArmySystem.state_of(Game.data, Game.state, _aiming))
+	var carry := ArmySystem.carry_of(Game.data, Units.record_or_start(Game.data, Game.state, _aiming))
 	if drafting:
 		var d := WarDrafts.of(Game.state, _aiming)
 		carry = int(d.get("carry_days", carry))
@@ -236,7 +236,7 @@ func _open_confirm(at: Vector2) -> void:
 func _route_rect(origin: Vector2) -> Rect2:
 	if _map == null or not _map.has_method("screen_pos_of_px"):
 		return Rect2()
-	var pts: Array = [ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, _aiming, Game.state))]
+	var pts: Array = [ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, _aiming, Game.state))]
 	if _map.has_method("position_of"):
 		pts[0] = _map.call("position_of", _aiming)   # the WAR ROOM's believed place
 	pts.append_array(_waypoints)
@@ -272,7 +272,7 @@ func confirm_panel() -> MarchConfirmPanel:
 ## which carries no train, has no rows and says its days in the sub line.
 func _plan() -> Dictionary:
 	var code := _aiming
-	var reg := ArmySystem.regiment(Game.data, code, Game.state)
+	var reg := Units.row(Game.data, code, Game.state)
 	var naval := String(reg.get("is_naval", "0")) == "1"
 	var rows := [] if naval else MarchPlan.carry_rows(Game.data, Game.state, code, _pending, _waypoints)
 	var many := _marching()
@@ -317,7 +317,7 @@ func _add_waypoint_row() -> Dictionary:
 ## A fleet's orders take no courier yet (CourierSystem.carries_orders), so
 ## its COMMIT and Cancel march read the rows that promise none.
 func _row_key(key: String, code: String) -> String:
-	var reg := ArmySystem.regiment(Game.data, code, Game.state)
+	var reg := Units.row(Game.data, code, Game.state)
 	if not reg.is_empty() and not CourierSystem.carries_orders(reg) \
 			and Game.data.army_route_orders.has(key + "_fleet"):
 		return key + "_fleet"
@@ -359,7 +359,7 @@ func _refusal(action_code: String, code: String, params: Dictionary = {}) -> Str
 	var req := ActionRequest.make(action_code, params.merged({"regiment": code}, true))
 	if action_code == "ARMY_MARCH":
 		var here := ArmySystem.position_of(Game.data, Game.state,
-			ArmySystem.regiment(Game.data, code, Game.state))
+			Units.row(Game.data, code, Game.state))
 		req.params["x"] = here.x
 		req.params["y"] = here.y + 1.0   # anywhere but here, so "already there" is not the answer
 	# a draft costs nothing until sealed: in the war room only the place can refuse it
@@ -480,7 +480,7 @@ func _commit() -> void:
 		_set_aim("")
 		drafts_planting.emit(many)
 		for c: String in many:
-			var mine := ArmySystem.carry_of(Game.data, ArmySystem.state_of(Game.data, Game.state, c))
+			var mine := ArmySystem.carry_of(Game.data, Units.record_or_start(Game.data, Game.state, c))
 			var kept: Dictionary = _edit_hold.get(c, {})
 			Game.plant_draft(c, WarDrafts.MARCH, to, dests[c], carry if carry >= 0 and carry != mine else -1,
 				town if town != String(SupplyLines.line(Game.state, c).get("town", "")) else "", _rate_of(c),
@@ -539,7 +539,7 @@ func _march_reqs(c: String, to: Vector2, pairs: Array, carry: int, town := "") -
 		# the warrant rides with the march's courier to the column (owner 2026-10-10)
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": c, "town": town, "rate": _rate_of(c),
 			"with_column": true}))
-	if carry >= 0 and carry != ArmySystem.carry_of(Game.data, ArmySystem.state_of(Game.data, Game.state, c)):
+	if carry >= 0 and carry != ArmySystem.carry_of(Game.data, Units.record_or_start(Game.data, Game.state, c)):
 		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": c, "days": carry}))
 	out.append(ActionRequest.make("ARMY_MARCH", params))
 	return out
@@ -704,7 +704,7 @@ func _run(req: ActionRequest) -> void:
 	if Game.clock_speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
 			or req.action_code.begins_with("SUPPLY_")):
 		var code := String(req.params["regiment"])
-		if CourierSystem.carries_orders(ArmySystem.regiment(Game.data, code, Game.state)):
+		if CourierSystem.carries_orders(Units.row(Game.data, code, Game.state)):
 			Game.publish_news("A courier will ride for %s when time runs." % _name_of(code))
 			return
 		if req.action_code == "ARMY_MARCH":
@@ -747,7 +747,7 @@ func _set_aim(code: String) -> void:
 
 
 func _name_of(code: String) -> String:
-	return String(ArmySystem.regiment(Game.data, code, Game.state).get("label", code))
+	return String(Units.row(Game.data, code, Game.state).get("label", code))
 
 
 ## Escape gives an aimed order up — the player changed their mind and should
@@ -856,7 +856,7 @@ func _on_supply_ground(pack_px: Vector2, at: Vector2) -> void:
 func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 	clear()
 	var km := SupplyLines.road_km(Game.data, route)
-	var reg := ArmySystem.regiment(Game.data, _supply_for, Game.state)
+	var reg := Units.row(Game.data, _supply_for, Game.state)
 	var use := ArmySystem.supply_use(Game.data, reg, Game.state)
 	var row: Dictionary = Game.data.army_supply_orders.get("confirm", {"label": "{rate}× — {fee} gold a day", "hint": ""})
 	# the road's length and its robbers (marks and hazards), read once on the pick
@@ -961,7 +961,7 @@ func _place_why(code: String, to: Vector2, wps: Array) -> String:
 func _pos_of(code: String) -> Vector2:
 	if _map != null and _map.has_method("position_of"):
 		return _map.call("position_of", code)
-	return ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, code, Game.state))
+	return ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
 
 
 ## The units the pending march sends: a drawn group's ticked, unrefused ones;
@@ -1046,7 +1046,7 @@ func _open_supply() -> void:
 	var many := _marching()
 	_supply_ok = {}
 	var land := not many.is_empty() and many.all(func(c: String) -> bool:
-		var reg := ArmySystem.regiment(Game.data, c, Game.state)
+		var reg := Units.row(Game.data, c, Game.state)
 		return String(reg.get("is_naval", "0")) != "1" and String(reg["kingdom_code"]) == Game.data.resolve_realm("player_realm"))
 	if not land:
 		_panel.show_supply([], "", "")
@@ -1097,7 +1097,7 @@ var _rear_cache: Dictionary = {}
 ## The towns in the list's order for the lead's column where it stands
 ## (SupplyLines.rear_order; the roads measured once a place).
 func _rear_order(lead: String) -> Array:
-	var at := ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, lead, Game.state))
+	var at := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, lead, Game.state))
 	var key := [lead, at, _supply_ok.hash()]
 	if not _rear_cache.has(key):
 		if _rear_cache.size() > 32:

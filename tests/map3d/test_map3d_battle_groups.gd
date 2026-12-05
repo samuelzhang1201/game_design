@@ -192,7 +192,7 @@ func test_counts_are_one_saved_row_per_live_model() -> void:
 		var sample: Dictionary = helper.sample(ctx, code)
 		assert_eq(sample["mode"], "groups")
 		assert_eq(sample["rows"].size(), wants[i])
-		var piece: Dictionary = helper.build(repo, ArmySystem.regiment(repo, code, state), sample)
+		var piece: Dictionary = helper.build(repo, Units.row(repo, code, state), sample)
 		autofree(piece["node"])
 		assert_eq(piece["figures"], wants[i])
 	assert_eq(BattleGroups.counts(10000, 100).size(), 100, "pure count stress remains independent of legal unit size")
@@ -326,7 +326,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 	assert_true(layer.has_piece(code))
 	assert_eq(layer.drawn_count(), 1, "two group models remain one selectable unit")
 	assert_eq(layer.shown_positions()[code], Vector2.ZERO, "WAR ROOM receives the unit anchor")
-	assert_eq(piece["model"], MapObjects.army_piece(repo, ArmySystem.regiment(repo, code, state)), "sound still looks up the arm")
+	assert_eq(piece["model"], MapObjects.army_piece(repo, Units.row(repo, code, state)), "sound still looks up the arm")
 	assert_eq((piece["node"] as Node3D).basis.get_scale(), Vector3.ONE)
 	assert_true(piece.has("camp_scale"), "camp scale must retain the ordinary model reference scale")
 	assert_true(layer.has_method("group_geometry"))
@@ -432,7 +432,7 @@ func test_export_frozen_consumer_inputs() -> void:
 		if own_codes.size() < 2:
 			return
 		var code := String(own_codes[0])
-		var origin := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state))
+		var origin := ArmySystem.position_of(repo, state, Units.row(repo, code, state))
 		var focus := origin
 		var best := INF
 		for cell: Dictionary in repo.cells.values():
@@ -458,7 +458,7 @@ func test_export_frozen_consumer_inputs() -> void:
 		state.foes[foe]["x_m"] = anchor.x + 500
 		state.foes[foe]["y_m"] = anchor.y
 		var events: Array = []
-		BattleSystem._start(repo, state, code, foe, "", events)
+		BattleSystem.start_battle(repo, state, code, foe, "", events)
 		var battle := BattleSystem.battle_of(state, code)
 		if n == 51:
 			var second := String(own_codes[1])

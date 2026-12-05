@@ -3,7 +3,7 @@ extends RefCounted
 ## The cavalry's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-CAV-PROVIDER;
 ## owner rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
 ## the admitted MARCH phase, PLAN.march_phase). Candidate only, no ordinary caller; its interface is
-## the shared Map3DPivotProvider `solve`, so the body's yaw is BodyMotion's and the root never moves.
+## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's and the root never moves.
 ## The installed PIVOT clips are 180-degree source fixtures whose ends lie 0.26 m from any MARCH
 ## pose, so they are never played: the operation is solved by the royal horse's solver
 ## (Map3DRoyalPivot.sample: every hoof steps once per PLAN.step_deg through the seated STANDBY stand,
@@ -78,8 +78,8 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dicti
 		var op: Dictionary = {"start_heading": 0.0, "end_heading": fposmod(turn, 360.0), "turn_degrees": turn,
 			"duration": 1.0, "phase": 0.0, "entry_phase": float(profile.march_phase),
 			"exit_phase": float(profile.march_phase)}
-		var contacts: Dictionary = Horse.contacts_for(Limb._fk(bound.rest.bones, march),
-			Limb._fk(bound.rest.bones, bound.stand), bound.patches, turn, profile)
+		var contacts: Dictionary = Horse.contacts_for(Limb.fk(bound.rest.bones, march),
+			Limb.fk(bound.rest.bones, bound.stand), bound.patches, turn, profile)
 		turns[turn_udeg] = {"march": march, "rider": Horse.riders(bound.rest, String(profile.rider_root)),
 			"horse_w": horse_w, "rider_w": maxf(horse_w, float(profile.blend)), "op": op,
 			"kernel": Kernel.prepare(bound.rest, march, march, op, contacts)}

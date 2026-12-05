@@ -5,7 +5,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## JSON.parse_string(JSON.stringify(x, "", true, true)) mis-decodes a
 ## meaningful fraction of float64 values by exactly 1 ULP. GameState.to_dict()
 ## must route every numeric value through a hex-encoded byte-exact round trip
-## (GameState._float_to_hex / _hex_to_float) instead of relying on JSON's
+## (GameState.float_to_hex / _hex_to_float) instead of relying on JSON's
 ## own float formatting/parsing.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -16,7 +16,7 @@ func test_hex_round_trip_is_bit_exact_for_10k_random_doubles() -> void:
 	rng.seed = 99
 	for i in 10000:
 		var v := (rng.randf() - 0.5) * pow(10.0, rng.randi_range(-3, 6))
-		var back := GameState._hex_to_float(GameState._float_to_hex(v))
+		var back := GameState.hex_to_float(GameState.float_to_hex(v))
 		assert_eq(var_to_bytes(back), var_to_bytes(v), "bit mismatch at %d: %.17f" % [i, v])
 
 func test_save_load_bit_exact_for_adversarial_metric_values() -> void:

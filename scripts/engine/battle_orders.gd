@@ -27,10 +27,10 @@ static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -
 	if not repo.battle_orders.has(action):
 		return "Unknown battle order: " + action
 	var code := String(order.get("params", {}).get("regiment", ""))
-	if code == "" or not code in battle.get(side, []) or ArmySystem.state_of(repo, state, code).is_empty():
+	if code == "" or not code in battle.get(side, []) or Units.record_or_start(repo, state, code).is_empty():
 		return "The target army has left this battlefield."
 	for member: String in battle[side]:
-		var entry := ArmySystem.state_of(repo, state, member)
+		var entry := Units.record_or_start(repo, state, member)
 		if entry.is_empty() or bool(entry.get("captured", false)) or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
 			return "A target army is no longer able to receive this warrant."
 	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side):
@@ -115,7 +115,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 	var row: Dictionary = repo.battle_orders[action]
 	var result := {"day": state.absolute_day(), "effects": []}
 	if action == "surrender":
-		var capture := _surrender(repo, state, battle, side, id)
+		var capture := surrender(repo, state, battle, side, id)
 		if capture.has("error"):
 			return invalidate(repo, state, id, String(capture["error"]))
 		result["capture_handoff"] = capture
@@ -141,7 +141,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 		if KingSystem.present(repo, state, int(battle["id"])):
 			bonus += int(row["king_morale_bonus"])
 		for code: String in record["targets"]:
-			var entry := ArmySystem.state_of(repo, state, code)
+			var entry := Units.record_or_start(repo, state, code)
 			var before := int(entry.get("morale", 0))
 			entry["morale"] = clampi(before + bonus, 0, 100)
 			result["effects"].append({"metric": "morale", "regiment": code, "delta": int(entry["morale"]) - before,
@@ -175,22 +175,22 @@ static func _equipment(repo: DataRepository, reg: Dictionary) -> Dictionary:
 		equipment[arm] = int(reg.get(arm, 0))
 	return equipment
 
-static func _surrender(repo: DataRepository, state: GameState, battle: Dictionary, side: String, id: String) -> Dictionary:
+static func surrender(repo: DataRepository, state: GameState, battle: Dictionary, side: String, id: String) -> Dictionary:
 	var enemy := "def" if side == "att" else "att"
 	for receiver: String in battle[enemy]:
 		if LawSystem.received(repo, state, "quarter", receiver)["value"] == "give":
 			continue
 		for unit: String in battle[side]:
-			if not BattleRules._binds(battle, "surrender", "accept", state.absolute_day(), [receiver], unit):
+			if not BattleRules.binds(battle, "surrender", "accept", state.absolute_day(), [receiver], unit):
 				return {"accepted": false}
 	var changes: Array = []
 	var evidence: Array = []
 	var captors: Array = battle[enemy].filter(func(code: String) -> bool:
-		return MilitaryRoster.fit(state, code) > 0 and not bool(ArmySystem.state_of(repo, state, code).get("captured", false)))
+		return MilitaryRoster.fit(state, code) > 0 and not bool(Units.record_or_start(repo, state, code).get("captured", false)))
 	captors.sort_custom(func(a: String, b: String) -> bool:
-		var origin := BattleSystem._at_m(repo, state, String(battle[side][0]))
-		var da := origin.distance_squared_to(BattleSystem._at_m(repo, state, a))
-		var db := origin.distance_squared_to(BattleSystem._at_m(repo, state, b))
+		var origin := Units.at_m(repo, state, String(battle[side][0]))
+		var da := origin.distance_squared_to(Units.at_m(repo, state, a))
+		var db := origin.distance_squared_to(Units.at_m(repo, state, b))
 		return a < b if da == db else da < db)
 	if captors.is_empty():
 		return {"error": "No opposing army can accept surrender."}
@@ -208,7 +208,7 @@ static func _surrender(repo: DataRepository, state: GameState, battle: Dictionar
 				var count := int(cohort.get(from, 0))
 				if count > 0:
 					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current", "count": count})
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		evidence.append({"unit_code": code, "equipment": _equipment(repo, reg),
 			"cohort_ids": state.military_rosters.get(code, {}).get("cohort_ids", []).duplicate(),
 			"commander_id": String(state.military_rosters.get(code, {}).get("commander_id", "")),
@@ -244,7 +244,7 @@ static func _surrender(repo: DataRepository, state: GameState, battle: Dictionar
 	state.king_state = candidate.king_state
 	battle["personnel_entries"] = candidate_battle.get("personnel_entries", {}).duplicate(true)
 	for code: String in codes:
-		ArmySystem.state_of(repo, state, code)["captured"] = true
+		Units.record_or_start(repo, state, code)["captured"] = true
 		BattleReport.leave(state, battle, code)
 		battle[side].erase(code)
 	return {"accepted": true, "battle_id": int(battle["id"]), "captor_side": enemy,

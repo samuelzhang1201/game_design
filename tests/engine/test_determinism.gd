@@ -23,7 +23,7 @@ func _scripted_inputs() -> Dictionary:
 
 func _run_campaign(seed_value: int, reload_at: int = -1) -> String:
 	var engine := TickEngine.new(data)
-	var s := GameState.new_campaign(data, seed_value)
+	var s := CampaignFactory.new_campaign(data, seed_value)
 	var inputs := _scripted_inputs()
 	for i in 48:
 		engine.advance(s)

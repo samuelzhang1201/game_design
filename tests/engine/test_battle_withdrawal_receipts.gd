@@ -19,11 +19,11 @@ func _fixture() -> Dictionary:
 	var others := Play.land_regiments(repo, 400)
 	others.erase(unit)
 	var other := String(others[0])
-	var at := BattleSystem._at_m(repo, state, unit)
+	var at := Units.at_m(repo, state, unit)
 	Play.place(repo, state, other, at + Vector2i(0, 1000), ArmySystem.ORDER_STANDBY)
 	assert_true(BattleSystem.join(repo, state, int(battle.id), other, "def"))
 	battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
-	assert_true(BattleSystem._start_retreat(repo, state, unit, battle))
+	assert_true(BattleSystem.start_retreat(repo, state, unit, battle))
 	state.regiments[unit]["withdrawal_cause"] = "withdrawn"
 	return {"repo": repo, "state": state, "battle": battle, "unit": unit, "other": other, "at": at}
 
@@ -88,7 +88,7 @@ func test_last_departure_uses_the_existing_end_receipt_only() -> void:
 
 
 func _line_at(f: Dictionary, code: String, at: Vector2i) -> void:
-	var entry := BattleSystem._stored(f.state, code)
+	var entry := Units.record(f.state, code)
 	entry.x_m = at.x
 	entry.y_m = at.y
 	var rows: Array = f.battle.groups[code]
@@ -106,7 +106,7 @@ func test_contact_observer_rejects_separation_other_hosts_and_empty_opposition()
 	observer.repo = f.repo
 	var foe := String(f.battle.att[0])
 	f.state.foes[foe]["host"] = "receipt_main"
-	var at := BattleSystem._at_m(f.repo, f.state, foe)
+	var at := Units.at_m(f.repo, f.state, foe)
 	var reach := int(f.repo.bal("battle_contact_km") * 1000)
 	_line_at(f, foe, at)
 	var n := (f.battle.groups[foe] as Array).size()
@@ -197,7 +197,7 @@ func test_only_a_withdrawing_column_goes_round_an_enemy_on_its_road() -> void:
 	entry.dest_x_m = aim.x
 	entry.dest_y_m = aim.y
 	var verdict := func() -> String:
-		return String(ArmySystem._clearance(repo, state, column, entry, here, [aim], 40000.0, ArmySystem.clearance_blockers(repo, state)).kind)
+		return String(ArmySystem.clearance(repo, state, column, entry, here, [aim], 40000.0, ArmySystem.clearance_blockers(repo, state)).kind)
 	assert_eq(state.ai_hosts[host].mode, "ASSEMBLE", "a host not going home")
 	assert_eq(verdict.call(), "halt", "an ordinary march stands before the enemy")
 	entry.battle_retreat = true

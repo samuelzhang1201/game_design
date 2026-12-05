@@ -46,7 +46,7 @@ func _max_joint_m(a: Array[Transform3D], b: Array[Transform3D]) -> float:
 
 
 func test_contact_plan_partitions_the_pivot() -> void:
-	var legs := Loco.expand(Loco._load(), 45000000)
+	var legs := Loco.expand(Loco.load_table(), 45000000)
 	assert_eq(legs.size(), 2)
 	for hip: String in legs:
 		var intervals: Array = legs[hip].intervals

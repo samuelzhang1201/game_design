@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A foe is a column of the raider realm in the field (GameState.foes), and
-## ArmySystem.state_of now reads it: no army order and no courier may ever
+## Units.record_or_start now reads it: no army order and no courier may ever
 ## be aimed at one (spec 2026-10-07-enemy-ai-and-battle-design §2).
 
 var repo: DataRepository
@@ -15,7 +15,7 @@ func before_each() -> void:
 func _foe_state() -> Array:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	var home := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)))
+	var home := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
 	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": home.x, "y_m": home.y}
 	return [s, code]
 

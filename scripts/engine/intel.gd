@@ -33,7 +33,7 @@ static func level(repo: DataRepository, state: GameState, subj: Dictionary) -> S
 		return "full"
 	var realm := repo.resolve_realm("player_realm")
 	if String(subj.get("kind", "")) == "regiment":
-		var reg := ArmySystem.regiment(repo, String(subj["code"]), state)
+		var reg := Units.row(repo, String(subj["code"]), state)
 		return "full" if String(reg.get("kingdom_code", "")) == realm else "basic"
 	var prov := province_of(repo, state, subj)
 	if prov == "":
@@ -68,8 +68,8 @@ static func compute_wealth_tiers(repo: DataRepository, state: GameState) -> Dict
 	var codes := repo.provinces.keys()
 	codes.sort()
 	for c: String in codes:
-		var people := RealmEconomy._figure(repo, state, "economy.provinces.%s.rural_population" % c) \
-			+ RealmEconomy._figure(repo, state, "economy.provinces.%s.urban_population" % c)
+		var people := RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % c) \
+			+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % c)
 		if people <= 0:
 			continue
 		@warning_ignore("integer_division")  # gold per 1000 people, whole

@@ -80,7 +80,7 @@ static func fulfill(repo: DataRepository, state: GameState, id: String) -> Dicti
 	p.communications.received_reason = "Fulfillment commands are riding; await the returned receipt."
 	var effects: Array = []
 	for holder: String in remote:
-		var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, holder, state)))
+		var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, holder, state)))
 		var sent := _send(repo, state, holder, at, _letter(id, "fulfill"))
 		if sent.has("error"):
 			return sent
@@ -124,11 +124,11 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 		"x_m": from.x, "y_m": from.y, "target": target, "orders": [letter],
 		"path": [], "aim_x_m": at.x, "aim_y_m": at.y, "issued": state.absolute_day(),
 		"days": 0, "day_m": 0, "slow_spell": -1}
-	_route(repo, c, at)
+	route(repo, c, at)
 	state.couriers.append(c)
 	return {"id": c.id, "effects": [{"kind": "world", "path": "metrics.treasury", "delta": -fee, "reason": reason}]}
 
-static func _route(repo: DataRepository, c: Dictionary, at: Vector2i) -> void:
+static func route(repo: DataRepository, c: Dictionary, at: Vector2i) -> void:
 	c.aim_x_m = at.x
 	c.aim_y_m = at.y
 	c.path = CourierSystem.path_between(repo, ArmySystem.metres_to_pack(repo, Vector2i(c.x_m, c.y_m)),
@@ -140,13 +140,13 @@ static func prepare(repo: DataRepository, state: GameState, c: Dictionary) -> St
 	if phase in ["response", "offer_failure", "receipt"]:
 		var king := KingSystem.position(state)
 		if king != Vector2i(c.aim_x_m, c.aim_y_m):
-			_route(repo, c, king)
+			route(repo, c, king)
 	elif phase == "fulfill":
 		var holder := String(c.target)
-		if not PrisonerSystem._live_holder(repo, state, holder):
+		if not PrisonerSystem.live_holder(repo, state, holder):
 			return "The frozen prisoner holder is no longer available."
-		var reg := ArmySystem.regiment(repo, holder, state)
-		CourierSystem._reaim(repo, state, c, reg)
+		var reg := Units.row(repo, holder, state)
+		CourierSystem.reaim(repo, state, c, reg)
 	return ""
 
 static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: int, events: Array) -> bool:
@@ -155,7 +155,7 @@ static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: i
 	if int(c.days) > int(repo.bal("courier_max_days")):
 		failure = "The prisoner courier exceeded the delivery deadline."
 	if failure == "":
-		CourierSystem._advance(repo, state, c, today, events)
+		CourierSystem.advance(repo, state, c, today, events)
 		if not (c.path as Array).is_empty():
 			return true
 	if failure != "" and String(CourierSystem.first_order(c).phase) in ["response", "offer_failure", "receipt"]:
@@ -169,25 +169,25 @@ static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: i
 					p.communications.offers[order.realm].phase = "failed"
 				else:
 					p.communications.fulfillment.phase = "failed"
-		events.append(CourierSystem._event("fuse", c))
+		events.append(CourierSystem.event_of("fuse", c))
 		return false
 	var returning: Array = []
 	for order: Dictionary in CourierSystem.orders_of(c):
 		var reply := _arrive(repo, state, c, order, failure)
 		if not reply.is_empty():
 			returning.append(reply)
-	events.append(CourierSystem._event("delivered", c))
+	events.append(CourierSystem.event_of("delivered", c))
 	if returning.is_empty():
 		return false
 	c.orders = returning
 	c.target = "king"
 	c.days = 0
 	c.day_m = 0
-	_route(repo, c, KingSystem.position(state))
+	route(repo, c, KingSystem.position(state))
 	return true
 
 static func _decision(repo: DataRepository, state: GameState, p: Dictionary, realm: String) -> Dictionary:
-	var checked := PrisonerDisposition._inspect(repo, state, p.request)
+	var checked := PrisonerDisposition.inspect(repo, state, p.request)
 	if checked.has("error") or checked != p.frozen:
 		return {"accepted": false, "reason": String(checked.get("error", "The frozen custody or terms changed."))}
 	var capital := _capital(repo, state, realm)
@@ -195,7 +195,7 @@ static func _decision(repo: DataRepository, state: GameState, p: Dictionary, rea
 		return {"accepted": false, "reason": capital.error}
 	if p.request.kind == "ransom":
 		var payer := String(p.request.parties.payer)
-		var funds: Variant = WorldLedger.value_of(repo, state, PrisonerDisposition._treasury(repo, payer))
+		var funds: Variant = WorldLedger.value_of(repo, state, PrisonerDisposition.treasury(repo, payer))
 		if payer == repo.resolve_realm("player_realm"):
 			funds = BattleOrders.available_gold(state)
 		if int(p.request.money) > int(p.proposal_result.valuation.asking_gold) or funds == null or int(funds) < int(p.request.money):
@@ -255,7 +255,7 @@ static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order
 			if fulfillment.phase != "riding":
 				return {}
 			if failure == "":
-				var checked := PrisonerDisposition._inspect(repo, state, p.request)
+				var checked := PrisonerDisposition.inspect(repo, state, p.request)
 				if checked.has("error") or checked != p.frozen:
 					failure = String(checked.get("error", "The frozen custody or terms changed."))
 			if failure == "":

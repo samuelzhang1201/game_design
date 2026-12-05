@@ -69,9 +69,9 @@ func test_the_smallest_fleet_has_power_and_training_still_raises_it() -> void:
 	var codes := _naval_codes()
 	assert_gt(codes.size(), 0, "the player has a fleet")
 	var smallest: String = codes[0]
-	var smallest_heads := ArmySystem.headcount(repo, ArmySystem.regiment(repo, smallest))
+	var smallest_heads := ArmySystem.headcount(repo, Units.row(repo, smallest))
 	for code: String in codes:
-		var heads := ArmySystem.headcount(repo, ArmySystem.regiment(repo, code))
+		var heads := ArmySystem.headcount(repo, Units.row(repo, code))
 		if heads < smallest_heads:
 			smallest = code
 			smallest_heads = heads
@@ -128,7 +128,7 @@ func test_battle_odds_placeholder() -> void:
 func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var code: String = _land_codes()[0]
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var home_works := ArmySystem.works_of(repo, reg)
 	# a town of the realm with other works than the regiment's quarters
 	var target := ""
@@ -176,7 +176,7 @@ func _seat(s: GameState, code: String, town: String) -> void:
 func test_power_is_power_on_its_own_ground() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	for code: String in _land_codes():
-		var reg := ArmySystem.regiment(repo, code)
+		var reg := Units.row(repo, code)
 		for stance in ["defend", "attack"]:
 			assert_eq(ArmySystem.power(repo, s, code, stance),
 				ArmySystem.power_on(repo, s, code, stance, ArmySystem.terrain_of(repo, reg, s), ArmySystem.works_of(repo, reg, s)),
@@ -211,7 +211,7 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 	var code: String = _land_codes()[0]
 	# a regiment of exactly 1000 heads, whatever the pack gave it (the
 	# campaign's own roster row: the engine reads the state's)
-	var reg := ArmySystem.regiment(repo, code, s)
+	var reg := Units.row(repo, code, s)
 	for arm: String in repo.world_table("military", "unit_types"):
 		reg[arm] = 0
 	reg["infantry"] = 1000
@@ -231,7 +231,7 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 
 func test_a_fresh_regiment_has_no_dead_and_old_saves_default_to_none() -> void:
 	var code: String = _land_codes()[0]
-	assert_eq(int(ArmySystem.starting_state(repo, ArmySystem.regiment(repo, code))["dead"]), 0)
+	assert_eq(int(ArmySystem.starting_state(repo, Units.row(repo, code))["dead"]), 0)
 	var s := SuiteData.campaign(repo, 7)
 	s.regiments[code].erase("dead")
 	assert_eq(ArmySystem.fit_permille(repo, s, code), 1000)
@@ -272,7 +272,7 @@ func test_power_on_is_power_of_arms_with_the_regiments_own_state() -> void:
 	repo.noble_quality["noble"]["power_permille"] = repo.noble_quality["commoner"]["power_permille"]
 	var s := SuiteData.campaign(repo, 7)
 	for code: String in _land_codes():
-		var reg := ArmySystem.regiment(repo, code, s)
+		var reg := Units.row(repo, code, s)
 		var st: Dictionary = s.regiments[code]
 		var fit := ArmySystem.fit_count(repo, s, code)
 		assert_eq(ArmySystem.power_on(repo, s, code, "attack", "hills", "walls"),

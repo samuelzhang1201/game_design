@@ -32,7 +32,7 @@ func _hold(commoners: int = 50, nobles: int = 10, wounded: int = 20) -> void:
 		"commoners": commoners, "nobles": nobles, "wounded_subset": wounded, "disposition": "held"}})
 
 func test_food_weights_count_captive_wounds_once_and_follow_current_holder() -> void:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	assert_eq(ArmySystem.supply_use(repo, reg, state), 12)
 	_hold()
 	assert_eq(ArmySystem.supply_use(repo, reg, state), 20, "120 own + 80 captive weighted heads")
@@ -58,7 +58,7 @@ func test_guards_reduce_both_combat_reads_without_changing_personnel_or_wages() 
 func test_prisoner_load_slows_actual_step_speed_and_forecast() -> void:
 	var step := ArmySystem.day_step_m(repo, state, code)
 	var speed := ArmySystem.speed_km_per_day(repo, state, code)
-	var from := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state))
+	var from := ArmySystem.position_of(repo, state, Units.row(repo, code, state))
 	var to := from + ArmySystem.metres_to_pack(repo, Vector2i(300000, 0))
 	var days := ArmySystem.march_days_between(repo, state, code, from, to)
 	_hold(1000, 0, 0)
@@ -101,7 +101,7 @@ func test_own_and_captive_food_round_once_together() -> void:
 	state.military_cohorts["burden_noble"]["fit"] = 0
 	repo.balance["army_supply_per_head_permille"] = 500
 	_hold(1, 0, 1)
-	assert_eq(ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code, state), state), 1,
+	assert_eq(ArmySystem.supply_use(repo, Units.row(repo, code, state), state), 1,
 		"Two half-unit rations become one; dead personnel eat nothing")
 
 func test_null_state_previews_have_no_custody_burden() -> void:

@@ -163,7 +163,7 @@ func _later_holder_defeat(controller_realm: String) -> Dictionary:
 	BattleReport.enroll(state, later, "away", "def")
 	state.military_cohorts.home.dead = 600
 	state.military_cohorts.home.fit = 0
-	assert_false(BattleSystem._settle_defeated_holders(repo, state, later).has("error"))
+	assert_false(BattleSystem.settle_defeated_holders(repo, state, later).has("error"))
 	BattleReport.snapshot(repo, state, 54)
 	var payload := _terminal_payload(54)
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).batches[0].holder_code, "home", "Remote defeat remains unknown until delivery")

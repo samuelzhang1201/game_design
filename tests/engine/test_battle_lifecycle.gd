@@ -45,7 +45,7 @@ func _theirs() -> Array:
 	var out: Array = []
 	for h: Dictionary in repo.raid_hosts:
 		for c: String in EnemyAi.host_units(repo, null, h):
-			var reg := ArmySystem.regiment(repo, c)
+			var reg := Units.row(repo, c)
 			if String(reg.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, reg) >= 400:
 				out.append(c)
 	out.sort()
@@ -58,7 +58,7 @@ func _heads(code: String) -> int:
 
 ## The spot the tests fight on: the first unit's opening ground, in metres.
 func _spot(_s: GameState = null) -> Vector2i:
-	var r := ArmySystem.regiment(repo, _mine()[0])
+	var r := Units.row(repo, _mine()[0])
 	return ArmySystem.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
 
 
@@ -91,7 +91,7 @@ func _foe(s: GameState, code: String, at: Vector2i, host := "") -> Dictionary:
 	for arm: String in repo.world_table("military", "unit_types"):
 		s.army_roster[code][arm] = "0"
 	s.army_roster[code].infantry = str(ArmySystem.fit_count(repo, s, code))
-	var st := ArmySystem.starting_state(repo, ArmySystem.regiment(repo, code))
+	var st := ArmySystem.starting_state(repo, Units.row(repo, code))
 	st["x_m"] = at.x
 	st["y_m"] = at.y
 	st["dest_x_m"] = at.x
@@ -192,7 +192,7 @@ func test_town_contact_needs_a_garrison() -> void:
 	repo.balance["battle_contact_km"] = 0.0   # only the town can bring them together
 	var p: String = _mine()[0]
 	var f: String = _theirs()[0]
-	var town := String(ArmySystem.regiment(repo, p).get("camp_town", ""))
+	var town := String(Units.row(repo, p).get("camp_town", ""))
 	assert_ne(town, "", "the split camps the unit by a town of its own")
 	var b: Dictionary = repo.burgs[town]
 	var town_m := ArmySystem.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
@@ -239,14 +239,14 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	_one_tier(0, 0, 600, 0, 0)
 	var p: String = _mine()[0]
 	var f: String = _theirs()[0]
-	var town := String(ArmySystem.regiment(repo, p).get("camp_town", ""))
+	var town := String(Units.row(repo, p).get("camp_town", ""))
 	assert_ne(town, "", "the split camps the unit by a town of its own")
 	var town_m := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	_place(s, p, town_m)
 	s.regiments[p]["order"] = ArmySystem.ORDER_GARRISON
 	assert_eq(ArmyGround.garrison_town(repo, s, p), town, "the town's garrison")
 	s.town_seat[town] = p
-	var gate_distance := ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, p, s)) + ArmyGround.unit_radius(repo, ArmySystem.regiment(repo, f, s))
+	var gate_distance := ArmyGround.unit_radius(repo, Units.row(repo, p, s)) + ArmyGround.unit_radius(repo, Units.row(repo, f, s))
 	var besieger := _foe(s, f, town_m + Vector2i(gate_distance, 0), "raid_main")
 	besieger["order"] = ArmySystem.ORDER_GARRISON
 	assert_eq(BattleSystem.town_contact(repo, s, town, f), town, "the deployed column stands at the physical gate")
@@ -555,7 +555,7 @@ func test_march_away_mid_battle_removes_unit() -> void:
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles[0]["def"], [mine[0], mine[1]])
-	# a courier's march order lands (CourierSystem._deliver -> set_march)
+	# a courier's march order lands (CourierSystem.deliver -> set_march)
 	var away := ArmySystem.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0))
 	ArmySystem.set_march(repo, s, mine[0], away)
 	_next_day(s)

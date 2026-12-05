@@ -115,13 +115,13 @@ func prune(pieces: Dictionary) -> void:
 
 
 ## Full authored bounds in this node's frame, including nested GLB meshes.
-static func _box(node: Node3D) -> AABB:
+static func authored_box(node: Node3D) -> AABB:
 	var out := AABB()
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
 		out = (node as MeshInstance3D).mesh.get_aabb()
 	for child: Node in node.get_children():
 		if child is Node3D:
-			var b := (child as Node3D).transform * _box(child)
+			var b := (child as Node3D).transform * authored_box(child)
 			if b.size != Vector3.ZERO:
 				out = b if out.size == Vector3.ZERO else out.merge(b)
 	return out
@@ -138,7 +138,7 @@ func _layout(ctx: Map3DContext, root: Node3D) -> void:
 		var authored: Transform3D = node.get_meta("authored_transform", node.transform)
 		node.set_meta("authored_transform", authored)
 		node.transform = authored
-		var box := _box(node)
+		var box := authored_box(node)
 		var scale := node.global_basis.get_scale().x
 		var yaw := node.global_rotation.y
 		var original := node.scale

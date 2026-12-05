@@ -29,7 +29,7 @@ func _naval_code() -> String:
 
 func _land_point() -> Vector2:
 	var code := _land_code()
-	return ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code))
+	return ArmySystem.position_of(repo, state, Units.row(repo, code))
 
 
 func _sea_point() -> Vector2:
@@ -68,12 +68,12 @@ func test_a_chosen_regiment_reads_its_factors_against_open_plains() -> void:
 	# a town's works only for the unit on its seat, or one that would take an
 	# empty seat (spec 2026-10-07-army-split-and-ground §4.1, §4.3)
 	var seat := ArmyGround.seat_of(repo, state, town) if town != "" else ""
-	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == String(ArmySystem.regiment(repo, code)["kingdom_code"]) \
+	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == String(Units.row(repo, code)["kingdom_code"]) \
 		and (seat == "" or seat == code) else ""
 	var plains := ArmySystem.power_on(repo, state, code, "defend", "plains", "")
 	@warning_ignore("integer_division")
 	assert_eq(g["defend"], ArmySystem.power_on(repo, state, code, "defend", String(r["terrain"]), works) * 1000 / plains)
-	assert_eq(g["ground"], ArmySystem.ground_permille(repo, ArmySystem.regiment(repo, code), at))
+	assert_eq(g["ground"], ArmySystem.ground_permille(repo, Units.row(repo, code), at))
 	assert_eq(g["height"], ArmySystem.height_factor(repo, int(g["delta_m"])))
 	assert_gte(int(g["days"]), 1)
 
@@ -148,7 +148,7 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	state.regiments[through]["x_m"] = ArmySystem.pack_to_metres(repo, cap["at"]).x
 	state.regiments[through]["y_m"] = ArmySystem.pack_to_metres(repo, cap["at"]).y
 	var r := WarGround.reading(repo, state, cap["at"], "")
-	var label := String(ArmySystem.regiment(repo, seat, state)["label"])
+	var label := String(Units.row(repo, seat, state)["label"])
 	assert_eq(r["garrison"], [label], "one name: the seat's")
 	assert_eq(int(r["camped"]), n - 1, "the camp, less the column on the march")
 	var texts := WarGround.lines(repo, r).map(func(l: Dictionary) -> String: return String(l["text"]))
@@ -166,7 +166,7 @@ func test_only_the_seat_reads_the_towns_works() -> void:
 	var r := WarGround.reading(repo, state, at, "")
 	var works := String(r["works"])
 	var terrain := String(r["terrain"])
-	assert_eq(works, ArmySystem.works_of(repo, ArmySystem.regiment(repo, seat, state), state), "premise: the seat's works")
+	assert_eq(works, ArmySystem.works_of(repo, Units.row(repo, seat, state), state), "premise: the seat's works")
 	var factor := func(c: String, w: String) -> int:
 		@warning_ignore("integer_division")
 		return ArmySystem.power_on(repo, state, c, "defend", terrain, w) * 1000 \

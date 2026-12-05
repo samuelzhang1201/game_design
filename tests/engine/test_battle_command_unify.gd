@@ -47,7 +47,7 @@ func _fixture(a_skill := 5, b_skill := 7) -> Dictionary:
 	return {"repo": repo, "state": state, "p1": p1, "p2": p2, "a": a, "b": b_id, "b1": b1, "b2": b2}
 
 func _merge(f: Dictionary) -> Dictionary:
-	BattleMerge._merge(f.repo, f.state, f.b1, f.b2)   # the commander rule, not the contact test, is under test
+	BattleMerge.fold_battles(f.repo, f.state, f.b1, f.b2)   # the commander rule, not the contact test, is under test
 	assert_eq(f.state.battles.size(), 1)
 	return f.state.battles[0]
 

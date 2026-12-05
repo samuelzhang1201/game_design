@@ -110,7 +110,7 @@ static func pair_spacing(a: Dictionary, b: Dictionary, close_h: float, press_h :
 	if not _spacings.has(key):
 		if _spacings.size() >= 8192:
 			_spacings.clear()   # ponytail: a full wipe; statures make a key per pair, a long war many
-		_spacings[key] = _pair_spacing(a, b, close_h, press_h, skin_m)
+		_spacings[key] = pair_spacing_uncached(a, b, close_h, press_h, skin_m)
 	return _spacings[key]
 
 
@@ -125,7 +125,7 @@ static func _shape(f: Dictionary) -> Array:
 		float(child.get("height_m", 0.0)), child.get("extent", Vector2.ZERO)]
 
 
-static func _pair_spacing(a: Dictionary, b: Dictionary, close_h: float, press_h: float, skin_m: float) -> float:
+static func pair_spacing_uncached(a: Dictionary, b: Dictionary, close_h: float, press_h: float, skin_m: float) -> float:
 	var least := INF
 	for sd: Array in [[a, b], [b, a]]:
 		if not strikes(sd[0]["art"]):

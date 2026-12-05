@@ -77,7 +77,7 @@ func view() -> WarRoomView:
 ## left held for whatever comes next.
 func _exit_tree() -> void:
 	if visible:
-		Game.hold_clock(false, "war_room")
+		Game.release_clock_holds("war_room")
 
 
 func _read_drawn() -> Dictionary:
@@ -131,7 +131,7 @@ func open() -> void:
 		confirm.visibility_changed.connect(_make_way)
 		SignalHub.state_changed.connect(refresh)
 		(%Key as WarMarginKey).setup(Game.data, _view)
-		_folio.set_tier(Game.data, Map3DQuality.resolve_here(GameRoot.settings_path))
+		_folio.set_tier(Game.data, Map3DQuality.resolve_here(GameSettings.path))
 		_view.camera_moved.connect((%Key as WarMarginKey).queue_redraw)
 		(%Key as WarMarginKey).north_pressed.connect(_view.start_north)
 		var slip := %HoverSlip as WarHoverSlip
@@ -147,7 +147,7 @@ func open() -> void:
 		_plans.bind(self, _view, %GroundMenu, %PlanForm, %PlanName, %ToolRoll, slip, _orders)
 	# the clock stops and nothing starts it while the room is open (owner
 	# 2026-10-02: 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出)
-	Game.hold_clock(true, "war_room")
+	Game.hold_clock("war_room")
 	_drawn = _read_drawn()
 	visible = true
 	_view.set_active(true)
@@ -323,7 +323,7 @@ func _fill_margin() -> void:
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
-		var reg := ArmySystem.regiment(Game.data, String(p["code"]), Game.state)
+		var reg := Units.row(Game.data, String(p["code"]), Game.state)
 		b.text = "%s → %s" % [reg.get("label", p["code"]), series[to]["id"]]
 		# a slip of tight rows in the slip's ink (the WarMarginRow kind)
 		b.theme_type_variation = &"WarMarginRow"
@@ -432,7 +432,7 @@ func close(animate := true) -> void:
 	_view.set_active(false)
 	_view.clear_selection()   # a closed room's selection must never take Escape
 	# let go, but not restarted: the player starts the clock again (owner 2026-10-02)
-	Game.hold_clock(false, "war_room")
+	Game.release_clock_holds("war_room")
 	closed.emit()
 	if animate and get_parent() != null:
 		WarScrollReveal.play(get_parent(), rect, picture, false,

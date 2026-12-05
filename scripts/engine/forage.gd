@@ -15,22 +15,22 @@ const NONE := "none"
 const PROTECT_LAWS: Array[String] = ["protect_church", "protect_women"]
 
 ## repo instance id -> {province: food units}; tests build a repo per test.
-static var _cache: Dictionary = {}
+static var cache: Dictionary = {}
 
 
 ## Drop the cached food counts (a test that rewrites the production table).
 static func forget() -> void:
-	_cache.clear()
+	cache.clear()
 
 
 ## Food units a province's burgs produce a month, whole.
 static func food_units(repo: DataRepository, province: String) -> int:
 	var key := repo.get_instance_id()
-	if not _cache.has(key):
-		if _cache.size() >= 4:
-			_cache.erase(_cache.keys()[0])
-		_cache[key] = _count(repo)
-	return int((_cache[key] as Dictionary).get(province, 0))
+	if not cache.has(key):
+		if cache.size() >= 4:
+			cache.erase(cache.keys()[0])
+		cache[key] = _count(repo)
+	return int((cache[key] as Dictionary).get(province, 0))
 
 
 static func _count(repo: DataRepository) -> Dictionary:
@@ -110,7 +110,7 @@ static func cut_permille(repo: DataRepository, state: GameState, code: String) -
 ## bound by what it can carry, less its stores; never below 0.
 static func need_of(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Dictionary = state.regiments.get(code, {})
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var use := ArmySystem.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")  # whole supplies
 	var carried := ArmySystem.carry_of(repo, entry) * use / Calendar.DAYS_PER_TICK

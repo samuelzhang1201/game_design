@@ -674,8 +674,9 @@ func _ready() -> void:
 			_frozen_fail("missing/corrupt save")
 			return
 		_frozen_raw_hash = SaveLoad.state_hash(raw)
-		if not Game.load_campaign(_battle_save):
-			_frozen_fail(Game.load_error)
+		var loaded := Game.load_campaign(_battle_save)
+		if loaded != Game.Result.OK:
+			_frozen_fail("%s (%s)" % [CampaignMessages.text(loaded), Game.last_error_detail])
 			return
 		_frozen_loaded_hash = SaveLoad.state_hash(Game.state)
 		var source_ctx := Map3DContext.new(Game.data, {})
@@ -696,7 +697,7 @@ func _ready() -> void:
 		Game.start_campaign(_seed)
 	# the news bar's lines, so a run shows what the player was told
 	SignalHub.news_published.connect(func(t: String) -> void:
-		print("news [%s]: %s" % [Calendar.date_of_day(Game.news_day()) if Game.state != null else "", t]))
+		print("news [%s]: %s" % [Calendar.date_of_day(NewsDate.day()) if Game.state != null else "", t]))
 	for key: String in _bal:
 		Game.data.balance[key] = _bal[key]
 	for key: String in _pal:
@@ -757,10 +758,9 @@ func _ready() -> void:
 		# A shot is the game as a new player sees it: the player's own DEV MODE
 		# setting (settings.cfg, which would lift the fog and show every realm's
 		# regiments) is overridden in memory, never written; --dev asks for it.
-		_root._dev_mode = _dev
+		# The player's FPS row likewise: no counter in a shot.
+		_root.settings().override_unsaved(_dev, false)
 		Intel.dev_all = _dev
-		# the player's FPS row likewise: no counter in a shot
-		_root._show_fps = false
 		_root.fps_counter().visible = false
 	elif screen.has_method("enter_court"):
 		screen.call("enter_court", null)
@@ -1022,8 +1022,8 @@ func _process(_delta: float) -> void:
 		_battle_frame = false  # the world is loaded: frame the staged battle
 		frame_camera(_root.current_screen.map3d_view())
 		print("battle framed at frame %d: %s" % [_frames, _at3d])
-	if _battle_case == "field" and _frames >= 24 and not Game.pending_battle_decision().is_empty():
-		Game.resolve_battle_decision(String(Game.pending_battle_decision()["token"]), "continue")
+	if _battle_case == "field" and _frames >= 24 and not Game.pending_decision().is_empty():
+		Game.resolve_battle_decision(String(Game.pending_decision()["token"]), "continue")
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
 	if _root != null and _pause_menu and _frames == 20:
@@ -1057,7 +1057,7 @@ func _process(_delta: float) -> void:
 		else:
 			_real_click(seal, seal.mini_centres()[_council_click])
 	if _day_share >= 0.0:
-		Game.day_progress = _day_share
+		Game.set_day_progress(_day_share)
 	# GameRoot boots into the menu; step it into the court so the shot shows
 	# the gameplay chrome (top bar, bottom tabs, ticker) around a real screen.
 	if _root != null and _frames == 4 and not _title:
@@ -1271,7 +1271,7 @@ func _lay_supply_flow() -> void:
 		var at := ArmySystem.position_of(repo, Game.state, r)
 		ArmySystem.set_march(repo, Game.state, code, at + _supply_flow)
 		_supply_flow_code = code
-		var rec := SupplyLines._new_record(cap, 1000, 1)
+		var rec := SupplyLines.new_record(cap, 1000, 1)
 		rec["state"] = SupplyLines.FLOWING
 		Game.state.supply_lines[code] = rec
 		print("supply-flow: %s at %s marching to %s, fed from %s" % [code, at, at + _supply_flow, cap])
@@ -1294,7 +1294,7 @@ func _lay_supply_front() -> void:
 		for t: String in towns:
 			var b: Dictionary = repo.burgs[t]
 			if SupplyLines.is_ahead(repo, rear, at, Vector2(float(b["x"]), float(b["y"]))):
-				var rec := SupplyLines._new_record(t, 1000, 1)
+				var rec := SupplyLines.new_record(t, 1000, 1)
 				rec["state"] = SupplyLines.FLOWING
 				Game.state.supply_lines[code] = rec
 				var ev: Array = [] if _supply_front_before else SupplyLines.day_step(repo, Game.state)
@@ -1799,7 +1799,7 @@ func _seed_war_spread() -> void:
 		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(Game.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	var lead := _war_focus if _war_focus != "" else String(codes[0])
-	var at := ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, lead, Game.state))
+	var at := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, lead, Game.state))
 	var k := WarSheets.px_per_unit(Game.data)
 	var placed := 0
 	for c: String in codes:
@@ -1818,7 +1818,7 @@ func _seed_war_spread() -> void:
 	SignalHub.state_changed.emit()
 	if _war_sheet < 0 and not _war_spread_codes.is_empty():
 		_war_sheet = WarSheets.sheet_of(Game.data, ArmySystem.position_of(Game.data, Game.state,
-			ArmySystem.regiment(Game.data, String(_war_spread_codes[0]), Game.state)))
+			Units.row(Game.data, String(_war_spread_codes[0]), Game.state)))
 	print("war spread: ", _war_spread_codes)
 
 
@@ -1838,7 +1838,7 @@ func _seed_hold_line() -> void:
 		e["stance"] = _hold_stance
 		e["facing_deg"] = 90
 		e["hold_days"] = int(Game.data.bal("camp_after_days"))
-		mid += ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, c, Game.state))
+		mid += ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, c, Game.state))
 	if not _war_spread_codes.is_empty():
 		mid /= float(_war_spread_codes.size())
 		if _at3d.x < 0.0:
@@ -2152,7 +2152,7 @@ func _stage_battle_encounter() -> void:
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:
-		_at3d = ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, own, Game.state))
+		_at3d = ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, own, Game.state))
 		_battle_frame = true
 
 

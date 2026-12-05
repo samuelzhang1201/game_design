@@ -24,8 +24,8 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		var pts := PackedVector2Array([ArmySystem.metres_to_pack(repo, Vector2i(int(c["x_m"]), int(c["y_m"])))])
 		for p: Array in c.get("path", []):
 			pts.append(ArmySystem.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
-		if WarSheetInk._touches(r, pts):
-			(out["couriers"] as Array).append({"poly": WarSheetInk._to_tex(r, k, pts), "at": (pts[0] - r.position) * k,
+		if WarSheetInk.touches(r, pts):
+			(out["couriers"] as Array).append({"poly": WarSheetInk.to_tex(r, k, pts), "at": (pts[0] - r.position) * k,
 				"spy": String(c.get("kind", "")) == CourierSystem.SPY})
 	var day := state.absolute_day()
 	var codes: Array = repo.provinces.keys()

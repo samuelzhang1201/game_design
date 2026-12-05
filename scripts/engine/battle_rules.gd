@@ -86,7 +86,7 @@ static func _agreements(battle: Dictionary) -> Array:
 
 ## True when an agreement that sets `clause` to `policy` binds one of `members`. With a `target` the target
 ## must be a party on the agreement's other side; without one the object cannot be confirmed, so it applies.
-static func _binds(battle: Dictionary, clause: String, policy: String, today: int, members: Array, target: String) -> bool:
+static func binds(battle: Dictionary, clause: String, policy: String, today: int, members: Array, target: String) -> bool:
 	for parley: Dictionary in _agreements(battle):
 		if _policy({"parley": parley}, clause, today) != policy:
 			continue
@@ -129,13 +129,13 @@ static func legal_actions(repo: DataRepository, state: GameState, battle_id: int
 		if DevelopmentSystem.flag(repo, state, ArmySystem.realm_of(repo, code, state), "honour_bound"):
 			actions.erase("red_flag")
 	var today := state.absolute_day()
-	if _binds(battle, "surrender", "accept", today, members, target):
+	if binds(battle, "surrender", "accept", today, members, target):
 		actions.erase("red_flag")
-	if _binds(battle, "tactics", "restrained", today, members, target):
+	if binds(battle, "tactics", "restrained", today, members, target):
 		actions.erase("charge")
 		actions.erase("pursue")
-	var ceasefire := _binds(battle, "ceasefire", "protect", today, members, target)
-	if ceasefire or _binds(battle, "safe_withdrawal", "protect", today, members, target):
+	var ceasefire := binds(battle, "ceasefire", "protect", today, members, target)
+	if ceasefire or binds(battle, "safe_withdrawal", "protect", today, members, target):
 		actions.erase("pursue")
 		if ceasefire:
 			actions.erase("attack")

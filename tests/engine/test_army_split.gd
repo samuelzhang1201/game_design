@@ -240,10 +240,10 @@ func test_lists_put_the_crown_first_then_group_by_regiment() -> void:
 	codes.reverse()
 	var out := ArmySystem.ordered(repo, s, codes)
 	assert_eq(out.size(), codes.size())
-	assert_eq(String(ArmySystem.regiment(repo, String(out[0]), s)["is_royal"]), "1", "the household first")
+	assert_eq(String(Units.row(repo, String(out[0]), s)["is_royal"]), "1", "the household first")
 	var trains: Array = out.filter(func(c: String) -> bool:
-		return String(ArmySystem.regiment(repo, c, s)["parent_code"]) == "" \
-			and String(ArmySystem.regiment(repo, c, s)["is_naval"]) == "0")
+		return String(Units.row(repo, c, s)["parent_code"]) == "" \
+			and String(Units.row(repo, c, s)["is_naval"]) == "0")
 	if not trains.is_empty():
 		assert_eq(out[1], trains[0], "then the royal train")
 	# every regiment's units stand together (the household is one unit of its
@@ -251,9 +251,9 @@ func test_lists_put_the_crown_first_then_group_by_regiment() -> void:
 	var seen: Dictionary = {}
 	var last := ""
 	for c: String in out:
-		if String(ArmySystem.regiment(repo, c, s)["is_royal"]) == "1":
+		if String(Units.row(repo, c, s)["is_royal"]) == "1":
 			continue
-		var p := String(ArmySystem.regiment(repo, c, s)["parent_code"])
+		var p := String(Units.row(repo, c, s)["parent_code"])
 		if p != last and p != "":
 			assert_false(seen.has(p), "%s's units are split up" % p)
 			seen[p] = true
@@ -329,7 +329,7 @@ func test_split_counts_personnel_without_splitting_equipment() -> void:
 			[301, 2, 600, [151, 150]], [7, 8, 25, [2, 2, 3]]]:
 		var fixture := _crew_fixture(example[0], example[1], example[2])
 		var original := fixture.world_table("military", "regiments").duplicate(true)
-		var result := ArmySplit._make(fixture)
+		var result := ArmySplit.make(fixture)
 		var units: Dictionary = result["roster"]
 		var codes := units.keys()
 		codes.sort()
@@ -339,23 +339,23 @@ func test_split_counts_personnel_without_splitting_equipment() -> void:
 			assert_lte(MilitaryRoster.personnel_capacity(fixture, units[code]), int(example[2]))
 		assert_eq(quantities, example[3], "crew-aware even equipment shares")
 		assert_eq(fixture.world_table("military", "regiments"), original)
-		assert_eq(ArmySplit._make(fixture), result, "IDs and placement are reproducible")
+		assert_eq(ArmySplit.make(fixture), result, "IDs and placement are reproducible")
 
 
 func test_invalid_personnel_split_configuration_refuses_whole_roster() -> void:
 	for example: Array in [[10, 0, 600], [10, -1, 600], [10, 2, 0], [10, 2, -1], [10, 8, 7]]:
 		var fixture := _crew_fixture(example[0], example[1], example[2])
-		var result := ArmySplit._make(fixture)
+		var result := ArmySplit.make(fixture)
 		assert_true(result.has("error"), str(example))
 		assert_eq(result["roster"], {}, "no partial army on rejected construction")
 		assert_eq(result["seats"], {})
 	var missing := _crew_fixture(10, 2, 600)
 	missing.world_row("military", "unit_types", "cavalry").erase("crew")
-	assert_true(ArmySplit._make(missing).has("error"), "missing crew must not assume one person")
+	assert_true(ArmySplit.make(missing).has("error"), "missing crew must not assume one person")
 
 func test_campaign_rejects_an_invalid_split_instead_of_starting_without_armies() -> void:
 	var fixture := _crew_fixture(10, 2, 0)
-	assert_null(GameState.new_campaign(fixture, 42))
+	assert_null(CampaignFactory.new_campaign(fixture, 42))
 
 func test_fleet_and_pooled_train_still_require_valid_personnel_crews() -> void:
 	for arm: String in ["fleet", "artillery"]:
@@ -366,7 +366,7 @@ func test_fleet_and_pooled_train_still_require_valid_personnel_crews() -> void:
 			row[arm] = "1"
 			row["is_naval"] = "1" if arm == "fleet" else "0"
 			fixture.world_row("military", "unit_types", arm)["crew"] = crew
-			var result := ArmySplit._make(fixture)
+			var result := ArmySplit.make(fixture)
 			assert_true(result.has("error"), arm + ":" + crew)
 			assert_eq(result["roster"], {})
 			assert_eq(result["seats"], {})
@@ -396,7 +396,7 @@ func test_split_preserves_equipment_origins_before_pooling_the_royal_train() -> 
 	rows["source_a"] = first
 	rows["source_b"] = second
 	rows["source_c"] = fleet
-	var units: Dictionary = ArmySplit._make(fixture)["roster"]
+	var units: Dictionary = ArmySplit.make(fixture)["roster"]
 	assert_eq(units["source_a_horse"].get("source_parts", []), [
 		{"regiment_code": "source_a", "province_code": provinces[0], "arm": "cavalry", "equipment_count": 151, "crew_per_element": 2}])
 	assert_eq(units["source_a_horse:living:v2:1"].get("source_parts", []), [

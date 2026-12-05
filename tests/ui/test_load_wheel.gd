@@ -108,7 +108,7 @@ func _launch_with_a_save() -> GameRoot:
 	GameRoot.stepwise_overlays = true
 	Game.start_campaign(44)
 	Game.state.tick = SAVED_TICK
-	assert_true(Game.save_campaign(), "a save for Continue to read")
+	assert_true(Game.save_campaign(Game.save_path), "a save for Continue to read")
 	Game.restart()
 	_starts = 0
 	_loads = 0
@@ -130,7 +130,7 @@ func _on_state_changed() -> void:
 		_loads += 1
 
 func _settle(r: GameRoot) -> void:
-	await wait_until(func() -> bool: return r.overlays_are_ready() and not r._beginning, 15.0)
+	await wait_until(func() -> bool: return r.overlays_are_ready() and not r.is_entering_reign(), 15.0)
 	await wait_process_frames(6)
 
 func _restore_launch() -> void:
@@ -145,7 +145,7 @@ func test_continue_twice_loads_once() -> void:
 	assert_false(r.overlays_are_ready(), "the overlays are not made yet")
 	r.current_screen.load_requested.emit()
 	r.current_screen.load_requested.emit()
-	assert_true(r._beginning, "the first Continue holds the launch guard")
+	assert_true(r.is_entering_reign(), "the first Continue holds the launch guard")
 	await _settle(r)
 	_restore_launch()
 	assert_eq(_loads, 1, "one campaign load")
@@ -157,7 +157,7 @@ func test_start_then_continue_starts_once() -> void:
 	assert_false(r.overlays_are_ready(), "the overlays are not made yet")
 	r.current_screen.start_requested.emit()
 	r.current_screen.load_requested.emit()
-	assert_true(r._beginning, "Start holds the guard; the Continue was dropped")
+	assert_true(r.is_entering_reign(), "Start holds the guard; the Continue was dropped")
 	await _settle(r)
 	_restore_launch()
 	assert_eq(_starts, 1, "one start")
@@ -169,7 +169,7 @@ func test_continue_then_start_loads_once() -> void:
 	assert_false(r.overlays_are_ready(), "the overlays are not made yet")
 	r.current_screen.load_requested.emit()
 	r.current_screen.start_requested.emit()
-	assert_true(r._beginning, "Continue holds the guard; the Start was dropped")
+	assert_true(r.is_entering_reign(), "Continue holds the guard; the Start was dropped")
 	await _settle(r)
 	_restore_launch()
 	assert_eq(_loads, 1, "one campaign load")

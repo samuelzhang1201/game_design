@@ -23,7 +23,7 @@ func _init() -> void:
 		push_error("chapter0_numbers: cannot load pack %s: %s" % [map, DataRepository.last_error])
 		quit(1)
 		return
-	var state := GameState.new_campaign(repo, 44)
+	var state := CampaignFactory.new_campaign(repo, 44)
 	print("pack %s, seed 44, %s" % [map, Calendar.date_string(state.tick, state.day)])
 	print("")
 	print("CROWN metrics at start")

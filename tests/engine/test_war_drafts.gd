@@ -19,7 +19,7 @@ func before_each() -> void:
 
 
 func _somewhere() -> Vector2:
-	return ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state)) + Vector2(20, 0)
+	return ArmySystem.position_of(repo, state, Units.row(repo, code, state)) + Vector2(20, 0)
 
 
 func test_a_draft_is_planted_in_whole_metres_and_replaces_the_last() -> void:
@@ -120,10 +120,10 @@ func test_the_place_check_ignores_the_purse() -> void:
 
 func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
 	MapOwnership.outline_of(repo, state, repo.resolve_realm("player_realm"))
-	var v := MapOwnership._cache_owner_version
+	var v := MapOwnership.cache_owner_version
 	assert_ne(v, -1, "the live cache is warm")
 	var copy := GameState.from_dict(state.to_dict(), false)
-	assert_eq(MapOwnership._cache_owner_version, v)
+	assert_eq(MapOwnership.cache_owner_version, v)
 	assert_eq(copy.tick, state.tick)
 
 
@@ -131,7 +131,7 @@ func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
 
 func test_a_march_draft_carries_its_supply_town_and_runs_it_first() -> void:
 	var town: String = TownStores.realm_towns(repo, state)[0]
-	var own := ArmySystem.carry_of(repo, ArmySystem.state_of(repo, state, code))
+	var own := ArmySystem.carry_of(repo, Units.record_or_start(repo, state, code))
 	var carry := 10 if own != 10 else 15
 	WarDrafts.plant(repo, state, code, "march", _somewhere(), [], carry, town, 1200)
 	var d := WarDrafts.of(state, code)
@@ -161,3 +161,25 @@ func test_restore_puts_back_and_erases() -> void:
 	assert_eq(WarDrafts.of(state, "other"), given)
 	given["order"] = "march"
 	assert_eq(String(WarDrafts.of(state, "other")["order"]), "garrison", "it is a copy")
+
+
+## WarDrafts.review / deploy run headless on the engine alone (no Game).
+func test_review_is_raw_and_spends_nothing_then_deploy_sends_it() -> void:
+	var actions := TickEngine.new(repo).actions
+	WarDrafts.plant(repo, state, code, "march", _somewhere())
+	var chest: float = state.metrics["treasury"]
+	var r := WarDrafts.review(repo, state, actions)
+	var line: Dictionary = r["lines"][0]
+	assert_eq(String(line["code"]), code)
+	assert_eq(String(line["refusal"]), "")
+	assert_gt(int(line["gold"]), 0)
+	assert_eq(int(r["total"]), int(line["gold"]))
+	assert_almost_eq((line["dest_px"] as Vector2).distance_to(_somewhere()), 0.0, 1.0)
+	assert_eq(int(line["hold_facing"]), -1, "no front, no hold")
+	assert_eq(String(line["supply_town"]), "")
+	assert_eq(float(state.metrics["treasury"]), chest, "the review spends nothing")
+	var out := WarDrafts.deploy(repo, state, actions)
+	assert_eq(out["sent"], [code])
+	assert_false(WarDrafts.any(state), "a sent draft is struck")
+	assert_almost_eq(chest - float(state.metrics["treasury"]), float(line["gold"]), 1.0,
+		"the seal spends what the review measured")

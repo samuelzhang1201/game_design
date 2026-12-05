@@ -1,13 +1,14 @@
 extends GutTest
 ## The engine is the simulation and must run headless (CLAUDE.md invariant
 ## 3; data_architecture_requirements.md §6 and R-12): nothing under
-## scripts/engine/ may name a class declared under scripts/ui/ or
-## scripts/llm/, nor touch the Game autoload. This is the "sim/ must not
+## scripts/engine/ may name a class declared under scripts/ui/,
+## scripts/llm/ or scripts/common/ (the art, colours and terrain paint the
+## views share), nor touch the Game autoload. This is the "sim/ must not
 ## import presentation/ or llm/" rule as a test — a comment may mention
 ## them, code may not.
 
 const ENGINE_DIR := "res://scripts/engine"
-const FORBIDDEN_DIRS := ["res://scripts/ui", "res://scripts/llm"]
+const FORBIDDEN_DIRS := ["res://scripts/ui", "res://scripts/llm", "res://scripts/common"]
 
 static func _scripts_in(dir: String) -> PackedStringArray:
 	var out := PackedStringArray()

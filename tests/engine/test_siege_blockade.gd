@@ -129,7 +129,7 @@ func test_too_few_men_close_no_entry() -> void:
 	for e: String in ["zz_trail", "zz_sea", SiegeBlockade.COUNTRYSIDE]:
 		assert_eq(String(entries[e]["closed_by"]), "", e + " open")
 	assert_eq(SiegeBlockade.open_share(rec), 667, "1000 − 333")
-	var at := BattleSystem._at_m(repo, s, f["unit"])
+	var at := Units.at_m(repo, s, f["unit"])
 	var reach := int(repo.bal("siege_entry_reach_m"))
 	assert_true(MarchClearance.dist2(at, Vector2i(int(entries["zz_road"]["x_m"]), int(entries["zz_road"]["y_m"]))) \
 		<= reach * reach, "the unit camps at its entry")
@@ -210,7 +210,7 @@ func test_a_foreign_town_opens_with_its_stores_and_starves() -> void:
 	assert_false(defs.is_empty(), "the town has defenders")
 	var ration := 0
 	for c: String in defs:
-		ration += ArmySystem.day_bite(ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c, s), s), s.day)
+		ration += ArmySystem.day_bite(ArmySystem.supply_use(repo, Units.row(repo, c, s), s), s.day)
 	@warning_ignore("integer_division")
 	var civil := int(repo.burgs[town]["population"]) * int(repo.bal("siege_civil_need_permille")) / 1000
 	var need := ration + civil
@@ -321,7 +321,7 @@ func test_a_crown_towns_month_comes_in_by_its_open_share() -> void:
 	entries[SiegeBlockade.COUNTRYSIDE]["closed_by"] = c["first"]
 	var share := 1000 - int(entries[SiegeBlockade.COUNTRYSIDE]["inflow_share"])
 	assert_eq(SiegeBlockade.open_share(rec), share)
-	var outside := TownStores._outside(repo, s, town)
+	var outside := TownStores.nearest_unbesieged(repo, s, town)
 	assert_ne(outside, town, "another realm town takes what is kept out")
 	var inflow := TownStores.month_inflow(repo, s)
 	var row: Dictionary = inflow.get(town, {"lord": 0, "crown": 0, "house": 0})

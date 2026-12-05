@@ -3,7 +3,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 func test_new_campaign_initializes_real_personnel_before_deploying() -> void:
 	var repo := SuiteData.repo()
-	var state := GameState.new_campaign(repo, 42)
+	var state := CampaignFactory.new_campaign(repo, 42)
 	assert_not_null(state)
 	if state == null:
 		return
@@ -17,8 +17,8 @@ func test_new_campaign_initializes_real_personnel_before_deploying() -> void:
 func test_missing_commander_pool_refuses_campaign_without_partial_armies() -> void:
 	var repo := SuiteData.repo()
 	repo.commanders.clear()
-	assert_null(GameState.new_campaign(repo, 42))
-	assert_false(GameState.campaign_error.is_empty())
+	assert_null(CampaignFactory.new_campaign(repo, 42))
+	assert_false(CampaignFactory.last_error.is_empty())
 
 func _single_source(arm: String, equipment: int) -> DataRepository:
 	var repo := SuiteData.repo()
@@ -42,8 +42,8 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		["fleet", 25, 100, [625, 625, 625, 625]]]:
 		var repo := _single_source(example[0], example[1])
 		repo.world_row("military", "unit_types", example[0])["crew"] = str(example[2])
-		var state := GameState.new_campaign(repo, 42)
-		assert_not_null(state, GameState.campaign_error)
+		var state := CampaignFactory.new_campaign(repo, 42)
+		assert_not_null(state, CampaignFactory.last_error)
 		if state == null: continue
 		var sizes: Array = []
 		var equipment := 0
@@ -64,7 +64,7 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		var occupied := 0
 		for cohort: Dictionary in state.military_cohorts.values(): occupied += int(cohort.initial)
 		assert_eq(occupied, int(example[1]) * int(example[2]))
-		assert_eq(SaveLoad.state_hash(GameState.new_campaign(repo, 42)), SaveLoad.state_hash(state))
+		assert_eq(SaveLoad.state_hash(CampaignFactory.new_campaign(repo, 42)), SaveLoad.state_hash(state))
 		assert_eq(SaveLoad.state_hash(GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)), SaveLoad.state_hash(state))
 
 func test_opening_refuses_when_no_legal_camp_exists() -> void:
@@ -74,4 +74,4 @@ func test_opening_refuses_when_no_legal_camp_exists() -> void:
 	row.x = repo.burgs[town].x
 	row.y = repo.burgs[town].y
 	repo.balance.army_slot_max_rings = 0
-	assert_null(GameState.new_campaign(repo, 42), "no fallback onto illegal or occupied ground")
+	assert_null(CampaignFactory.new_campaign(repo, 42), "no fallback onto illegal or occupied ground")

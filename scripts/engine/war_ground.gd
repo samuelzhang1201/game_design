@@ -26,7 +26,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 		if town_holder == repo.resolve_realm("player_realm"):
 			var seat := ArmyGround.seat_of(repo, state, town)
 			if seat != "" and ArmyGround.seated_in(repo, state, seat) == town:
-				garrison.append(String(ArmySystem.regiment(repo, seat, state).get("label", seat)))
+				garrison.append(String(Units.row(repo, seat, state).get("label", seat)))
 			for r: Dictionary in MapObjects.regiments_of(repo, town_holder, state):
 				var c := String(r["regiment_code"])
 				if c != seat and ArmyGround.camped_by(repo, state, c) == town:
@@ -78,7 +78,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 
 
 static func _for_regiment(repo: DataRepository, state: GameState, at: Vector2, code: String, g: Dictionary) -> Dictionary:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var naval := String(reg.get("is_naval", "0")) == "1"
 	var out := {"code": code, "label": String(reg.get("label", code)), "ashore": naval and not bool(g["sea"]),
 		"afloat": not naval and bool(g["sea"])}   # ARMY_MARCH refuses the sea: no pace, no days
@@ -333,7 +333,7 @@ static func plan_reading(repo: DataRepository, state: GameState, piece: Dictiona
 	out["regiment"] = {}
 	if code == "" or bool(out["sea"]):
 		return out
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return out
 	var delta := ArmySystem.elevation_of(repo, reg, state) - int(out["metres"])

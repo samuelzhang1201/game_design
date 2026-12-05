@@ -55,7 +55,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 		# A displaced ink mark is clicked where it is drawn, even over sky or a town centre.
 		for i: int in range(armies.size() - 1, -1, -1):
 			var marker: Dictionary = armies[i]  # later ink is painted on top
-			if (marker["rect"] as Rect2).has_point(pos): return _army_pick(marker)
+			if (marker["rect"] as Rect2).has_point(pos): return army_pick(marker)
 	# Pieces round a town overlap on screen (the near one's box over the far
 	# one's figures, owner 2026-11-22): the piece whose FIGURES the click's ray
 	# meets first is the one drawn there, and takes the click over the town
@@ -97,21 +97,21 @@ func pick_at(pos: Vector2) -> Dictionary:
 	var piece := _soldier_at(view, rects, pos)  # in a scrum the soldier under the click names his unit
 	if piece != "":
 		return {"kind": "army", "code": piece}
-	piece = _nearest_piece(rects, pos, 0.0)
+	piece = nearest_piece(rects, pos, 0.0)
 	if piece != "" and (rects[piece] as Rect2).get_center().distance_to(pos) < town_d:
 		return {"kind": "army", "code": piece}
 	var reach := ctx.repo.bal("map_army_pick_px")
 	for i in range(armies.size() - 1, -1, -1):
 		var box := armies[i]["rect"] as Rect2
 		if box.has_point(pos) and box.get_center().distance_to(pos) < town_d:
-			return _army_pick(armies[i])
-	piece = _nearest_piece(rects, pos, reach)
+			return army_pick(armies[i])
+	piece = nearest_piece(rects, pos, reach)
 	if piece != "" and (rects[piece] as Rect2).get_center().distance_to(pos) < town_d:
 		return {"kind": "army", "code": piece}
 	for i in range(armies.size() - 1, -1, -1):
 		var d := (armies[i]["pos"] as Vector2).distance_to(pos)
 		if d <= reach and d < town_d:
-			return _army_pick(armies[i])
+			return army_pick(armies[i])
 	# A committed march's end ring opens its route (owner 2026-09-27).
 	for e: Dictionary in view.route_ends():
 		if (e["pos"] as Vector2).distance_to(pos) <= ctx.repo.bal("map_army_pick_px"):
@@ -185,7 +185,7 @@ static func _soldier_at(map_view: Map3DView, rects: Dictionary, pos: Vector2) ->
 	return figure_at(figures, pos)
 
 
-static func _nearest_piece(rects: Dictionary, pos: Vector2, reach: float) -> String:
+static func nearest_piece(rects: Dictionary, pos: Vector2, reach: float) -> String:
 	var best := ""
 	var best_d := INF
 	for code: String in rects:
@@ -236,7 +236,7 @@ static func ray_depth(piece: Dictionary, from: Vector3, dir: Vector3) -> float:
 
 
 ## What a counter names: its own unit, one a counter.
-static func _army_pick(m: Dictionary) -> Dictionary:
+static func army_pick(m: Dictionary) -> Dictionary:
 	return {"kind": "army", "code": String(m["code"])}
 
 
@@ -302,7 +302,7 @@ static func kingdom_of_pick(repo: DataRepository, state: GameState, picked: Dict
 		"king":
 			return repo.resolve_realm("player_realm")
 		"army":
-			var k := String(ArmySystem.regiment(repo, String(picked["code"]), state).get("kingdom_code", ""))
+			var k := String(Units.row(repo, String(picked["code"]), state).get("kingdom_code", ""))
 			return k if repo.kingdoms.has(k) else ""
 	if province == "":
 		return ""

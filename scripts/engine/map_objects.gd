@@ -98,7 +98,7 @@ static func label_of(repo: DataRepository, obj: Dictionary, state: GameState = n
 			if code.begins_with(Sighting.GHOST_CODE) and state != null:
 				var g: Dictionary = state.sightings.get(code.trim_prefix(Sighting.GHOST_CODE), {})
 				return "" if g.is_empty() else Sighting.label_of(repo, state, g)
-			return String(ArmySystem.regiment(repo, code, state).get("label", ""))
+			return String(Units.row(repo, code, state).get("label", ""))
 		"manor":
 			return MapManors.label_of(repo, int(obj.get("cell", -1)))
 		"landmark":
@@ -132,7 +132,7 @@ static func _label(table: Dictionary, code: String) -> String:
 ## holder's house wears the province's own name, no leading " — " when
 ## there is no province to name (an off-pack cell) but a holder still
 ## reads, and just the province when there is no holder at all.
-static func _landmark_where_line(where: String, holder: String) -> String:
+static func landmark_where_line(where: String, holder: String) -> String:
 	if holder == "":
 		return where
 	if where == "" or where == holder:
@@ -155,7 +155,7 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 	var pct := (ArmySystem.height_factor(repo, absi(edge)) - 1000) / 10
 	var out := PackedStringArray()
 	out.append("%d m · %s · %s" % [Elevation.metres_of_cell(repo, cell), String(tier["tier"]).capitalize(), biome])
-	out.append(_landmark_where_line(where, holder))
+	out.append(landmark_where_line(where, holder))
 	out.append("Garrison: supplies ×%.1f (%s)" % [mult, String(tier["tier"])])
 	if edge >= 0:
 		out.append("%d m above the land around — +%d%% in a fight against it" % [edge, pct])
@@ -164,7 +164,7 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 	return out
 
 ## The kingdom overview lines (the pre-2026-09-08 card, unchanged in content).
-static func _kingdom_lines(repo: DataRepository, row: Dictionary,
+static func kingdom_lines(repo: DataRepository, row: Dictionary,
 		state: GameState = null) -> Array[String]:
 	var code := String(row["kingdom_code"])
 	# Counted from who holds what NOW, not from the pack's starting map, so a
@@ -216,7 +216,7 @@ static func _describe_kingdom(repo: DataRepository, row: Dictionary,
 	if row.is_empty():
 		return {}
 	var label := String(row["label"])
-	return {"title": label, "lines": _kingdom_lines(repo, row, state),
+	return {"title": label, "lines": kingdom_lines(repo, row, state),
 		"ask": "What do we know of %s?" % label}
 
 static func house_of(repo: DataRepository, province_code: String) -> String:
@@ -509,7 +509,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var stats: Array = []
 	card["stats"] = stats
 	card["rates"] = []
-	card["painting"] = estate_painting(repo, state, cell)
+	card["estate"] = estate_key(repo, state, cell)
 	var wx := Weather.of(repo, state, province, state.absolute_day()) if state != null else Weather.CLEAR
 	stats.append(_stat("weather_" + wx, Weather.label_of(repo, wx), "Weather — " + Weather.describe_kind(repo, wx)))
 	stats.append(_stat("manor_owner", "The crown" if crowns else (house if house != "" else "no one"),
@@ -749,18 +749,18 @@ static func _short_num(v: float) -> String:
 		digits = digits.substr(0, digits.length() - 3) + "," + digits.substr(digits.length() - 3)
 	return ("-" if n < 0 else "") + digits
 
-## The painting of a manor's estate (library B-, owner 2026-09-14): the one
-## GameArt's estate table holds for the manor_estates.csv row its industry and
-## people choose. "" when there are no rows or the table holds none.
-static func estate_painting(repo: DataRepository, state: GameState, cell: int) -> String:
+## A manor's estate as "<focus>_<tier>": the manor_estates.csv row its
+## industry and people choose, "" when there are no rows. The card carries it;
+## CardArt (scripts/ui/) finds the painting (library B-, owner 2026-09-14).
+static func estate_key(repo: DataRepository, state: GameState, cell: int) -> String:
 	var row := estate_tier(repo, MapManors.focus_of(repo, state, cell),
 		float(MapManors.people_of(repo, state, cell)))
 	if row.is_empty():
 		return ""
-	return GameArt.path(GameArt.ESTATE_PAINTINGS, "%s_%s" % [row["focus_code"], row["tier"]])
+	return "%s_%s" % [row["focus_code"], row["tier"]]
 
 ## A manor's output a month, good by good, from its ManorEconomy line:
-## [{good, label, units, gold, pool, tag, texture}], most units first, ties
+## [{good, label, units, gold, pool, tag}], most units first, ties
 ## by code — every good its chief work, its buildings and its town make.
 static func production_rates(repo: DataRepository, line: Dictionary) -> Array:
 	var out: Array = []
@@ -773,8 +773,7 @@ static func production_rates(repo: DataRepository, line: Dictionary) -> Array:
 		out.append({"good": good, "units": n,
 			"label": String(repo.world_row("economy", "goods", good).get("label", good)),
 			"gold": n * int(ge["price_gold"]), "pool": String(ge["pool"]),
-			"tag": good_tag(repo, good), "texture": GameArt.path(GameArt.GOODS_MARKS, good),
-			"icon": GameArt.path(GameArt.GOODS_ICONS, good)})
+			"tag": good_tag(repo, good)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return String(a["good"]) < String(b["good"]) if int(a["units"]) == int(b["units"]) \
 			else int(a["units"]) > int(b["units"]))
@@ -959,7 +958,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	# a ghost's piece (spec 2026-10-10-player-sight-and-ghosts): what the crown knows
 	if code.begins_with(Sighting.GHOST_CODE):
 		return Sighting.ghost_card(repo, state, code.trim_prefix(Sighting.GHOST_CODE))
-	var r: Dictionary = ArmySystem.regiment(repo, code, state)
+	var r: Dictionary = Units.row(repo, code, state)
 	if r.is_empty():
 		return {}
 	var label := String(r["label"])
@@ -996,7 +995,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	# Only a viewer who knows the regiment "full" reads its state (a foe's
 	# state exists, and is the fog's to keep: the exact men, the morale, the
 	# stores and the rest stay behind the words).
-	var st := ArmySystem.state_of(repo, state, code) if state != null and reg_known == "full" else {}
+	var st := Units.record_or_start(repo, state, code) if state != null and reg_known == "full" else {}
 	# the dead and the deserted are no longer under arms (the pack's headcount
 	# is immutable; ArmySystem.fit_heads' own count of them)
 	var under := ArmySystem.living_count(repo, state, code)
@@ -1124,7 +1123,6 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		"kind": "army", "code": code, "title": label,
 		"subtitle": "%s of %s" % ["Fleet" if naval else "Regiment", _label(repo.kingdoms, kingdom)],
 		"kingdom_code": kingdom, "initial": label.substr(0, 1), "piece": piece,
-		"painting": GameArt.path(GameArt.ARMY_PAINTINGS, piece),
 		"stats": stats, "rates": [], "fields": fields, "features": [], "production": [],
 		"actions": [], "known": "army", "center": ArmySystem.position_of(repo, state, r),
 		"ask": "What is the state of the %s?" % label,

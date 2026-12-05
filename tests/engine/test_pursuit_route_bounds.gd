@@ -257,7 +257,7 @@ func test_legacy_march_and_preview_share_bounds_without_preview_mutation() -> vo
 	var f := _fixture([Vector2i(900,100)], {"max_route_m": 250})
 	var before := JSON.stringify(f.state.to_dict()).sha256_text()
 	var preview: Dictionary = f.state.regiments[f.code].duplicate(true)
-	ArmySystem._march_one(f.repo, f.state, f.code, preview, f.state.absolute_day(), {}, [], 1, 0, 800, 800)
+	ArmySystem.march_one(f.repo, f.state, f.code, preview, f.state.absolute_day(), {}, [], 1, 0, 800, 800)
 	assert_eq(int(preview.x_m), 350)
 	assert_eq(JSON.stringify(f.state.to_dict()).sha256_text(), before)
 	ArmySystem.march_day(f.repo, f.state, 1, 0, true, [f.code], {f.code: 800})

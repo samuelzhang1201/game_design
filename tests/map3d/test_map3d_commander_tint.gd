@@ -166,7 +166,7 @@ func test_on_the_map_a_seen_foes_commander_wears_the_foes_colour() -> void:
 	var frozen := SaveLoad.state_hash(state)
 	var layer := _layer(repo, state)
 	var foe := String(state.foes.keys()[0])
-	var realm := String(ArmySystem.regiment(repo, foe, state)["kingdom_code"])
+	var realm := String(Units.row(repo, foe, state)["kingdom_code"])
 	var crown := repo.resolve_realm("player_realm")
 	assert_ne(realm, crown)
 	var theirs := Map3DCommanderRider.of_piece(layer.built_piece(foe))

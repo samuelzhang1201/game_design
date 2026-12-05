@@ -18,7 +18,7 @@ static func cache_key(state: GameState, sheet: Variant) -> int:
 	return hash([sheet, state.province_owner.hash(), state.manor_province.hash()])
 
 
-static func _to_tex(r: Rect2, k: float, poly: PackedVector2Array) -> PackedVector2Array:
+static func to_tex(r: Rect2, k: float, poly: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(poly.size())
 	for i in poly.size():
@@ -26,7 +26,7 @@ static func _to_tex(r: Rect2, k: float, poly: PackedVector2Array) -> PackedVecto
 	return out
 
 
-static func _touches(r: Rect2, poly: PackedVector2Array) -> bool:
+static func touches(r: Rect2, poly: PackedVector2Array) -> bool:
 	for p in poly:
 		if r.has_point(p):
 			return true
@@ -53,8 +53,8 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		if group != "roads" and group != "trails":
 			continue
 		var poly: PackedVector2Array = row["polyline"]
-		if _touches(r, poly):
-			(out[group] as Array).append(_to_tex(r, k, poly))
+		if touches(r, poly):
+			(out[group] as Array).append(to_tex(r, k, poly))
 	var river_codes: Array = repo.rivers.keys()
 	river_codes.sort()
 	# a river widens from its source to its mouth by its discharge, and is named;
@@ -69,10 +69,10 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		var row: Dictionary = repo.rivers[code]
 		var poly: PackedVector2Array = courses[code] if courses.has(code) \
 			else MapGeometry.smooth_open(row["polyline"] as PackedVector2Array, steps)
-		if _touches(r, poly):
+		if touches(r, poly):
 			var mouth := minf(base_w * (1.0 + repo.bal("war_ink_river_discharge_k") * sqrt(maxf(float(row.get("discharge", "0")), 0.0))),
 				repo.bal("war_ink_river_max_px") * px_k)
-			var c := river_line(_to_tex(r, k, poly), tex_area, repo.bal("war_ink_river_step_px"))
+			var c := river_line(to_tex(r, k, poly), tex_area, repo.bal("war_ink_river_step_px"))
 			if (c["poly"] as PackedVector2Array).size() < 2:
 				continue
 			(out["rivers"] as Array).append({"poly": c["poly"], "t0": c["t0"], "t1": c["t1"], "w0": base_w,
@@ -86,23 +86,23 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	# road is drawn heavier, by tier
 	out["trade"] = []
 	for s: Dictionary in WarEconomy.trade_segments(repo, r.grow(r.size.x * 0.02)):
-		(out["trade"] as Array).append({"poly": _to_tex(r, k, s["poly"]), "tier": int(s["tier"]), "kind": String(s["kind"])})
+		(out["trade"] as Array).append({"poly": to_tex(r, k, s["poly"]), "tier": int(s["tier"]), "kind": String(s["kind"])})
 	for row: Dictionary in repo.coasts:
 		var poly: PackedVector2Array = row["polyline"]
-		if _touches(r, poly):
-			(out["coasts"] as Array).append(_to_tex(r, k, poly))
+		if touches(r, poly):
+			(out["coasts"] as Array).append(to_tex(r, k, poly))
 	var kingdoms: Array = repo.kingdoms.keys()
 	kingdoms.sort()
 	for kd: String in kingdoms:
 		var loops: Array = []
 		for loop: PackedVector2Array in MapOwnership.outline_of(repo, state, kd):
-			if _touches(r, loop):
-				loops.append(_to_tex(r, k, loop))
+			if touches(r, loop):
+				loops.append(to_tex(r, k, loop))
 		if not loops.is_empty():
 			(out["borders"] as Array).append({"kingdom": kd, "color": MapPalette.color_of(repo, kd), "loops": loops})
 		for seam: PackedVector2Array in MapOwnership.seams_of(repo, state, kd):
-			if _touches(r, seam):
-				(out["seams"] as Array).append(_to_tex(r, k, seam))
+			if touches(r, seam):
+				(out["seams"] as Array).append(to_tex(r, k, seam))
 	# a window keeps what reaches into it: a town's name runs a dozen letters
 	# past its ring, so a patch never cuts a name the sheet draws
 	var keep := r

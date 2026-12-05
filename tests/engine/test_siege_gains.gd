@@ -161,7 +161,7 @@ func test_town_takes_once_per_occupation() -> void:
 	assert_eq(s.town_takes, [{"town": town, "day": s.absolute_day()}], "the key")
 	var marshal: Character = s.characters[s.council["marshal"]]
 	var mo := marshal.opinion
-	assert_eq(SiegeSystem._gains(repo, s, town, repo.resolve_realm("raider_realm"), [String(f.unit)], 100),
+	assert_eq(SiegeSystem.occupation_gains(repo, s, town, repo.resolve_realm("raider_realm"), [String(f.unit)], 100),
 		{"opinion": [], "sack": 0}, "the same occupation pays once")
 	assert_eq(marshal.opinion, mo)
 	var back := GameState.from_dict(s.to_dict())

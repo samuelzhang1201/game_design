@@ -227,7 +227,7 @@ func test_last_holder_success_releases_both_sides_once_after_moving_target() -> 
 	CourierSystem.ride_ahead(repo, state, rider)
 	assert_eq(rider, before, "Moving-target preview is read-only")
 	# Keep the second rider's current position but take the direct final leg.
-	PrisonerCommunications._route(repo, rider, Vector2i(3000, 0))
+	PrisonerCommunications.route(repo, rider, Vector2i(3000, 0))
 	for i: int in 20:
 		if state.prisoner_proposals.release.communications.fulfillment.phase != "riding":
 			break

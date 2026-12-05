@@ -15,10 +15,10 @@ static func reading(repo: DataRepository, state: GameState, codes: Array) -> Arr
 	var out: Array = []
 	for c: Variant in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty():
 			continue
-		var st := ArmySystem.state_of(repo, state, code)
+		var st := Units.record_or_start(repo, state, code)
 		if st.is_empty():
 			st = ArmySystem.starting_state(repo, reg)
 		var heads := ArmySystem.living_count(repo, state, code)

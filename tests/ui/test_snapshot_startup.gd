@@ -66,7 +66,7 @@ func test_frozen_capture_checks_actual_nodes_and_unchanged_state() -> void:
 		{"count": 1, "role": "front", "x_m": 200, "y_m": 300}]}, "group_facing": {code: 90}}]
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
 	ctx.state_fn = func() -> GameState: return state
-	var piece := Map3DBattleGroups.build(repo, ArmySystem.regiment(repo, code, state), Map3DBattleGroups.sample(ctx, code))
+	var piece := Map3DBattleGroups.build(repo, Units.row(repo, code, state), Map3DBattleGroups.sample(ctx, code))
 	add_child_autofree(piece["node"])
 	Map3DBattleGroups.place(ctx, piece, Vector2.ZERO, 1.6, false)
 	var measured := {code: Map3DBattleGroups.evidence(piece)}

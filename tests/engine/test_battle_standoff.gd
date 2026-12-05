@@ -28,7 +28,7 @@ func _fixture(apart_m := 4000) -> Dictionary:
 	return {"repo": repo, "state": state, "a": a, "enemy": enemy, "battle": battle, "codes": codes}
 
 func _at(f: Dictionary, code: String) -> Vector2i:
-	return BattleSystem._at_m(f.repo, f.state, code)
+	return Units.at_m(f.repo, f.state, code)
 
 func _day(f: Dictionary) -> void:
 	f.state.day += 1
@@ -109,7 +109,7 @@ func test_formed_day_survives_json() -> void:
 	assert_eq(BattleGroups.standing_off(f.repo, back, battle, f.a), BattleGroups.standing_off(f.repo, f.state, f.battle, f.a))
 
 
-# --- the gate and the round's membership (no geometry: BattleSystem._fight on a bare battle) ---
+# --- the gate and the round's membership (no geometry: BattleSystem.fight on a bare battle) ---
 
 func _round_fixture() -> Dictionary:
 	var repo := SuiteData.with_standoff(SuiteData.repo())
@@ -123,14 +123,14 @@ func _round_fixture() -> Dictionary:
 		"actions": {"att": {"kind": "attack"}, "def": {"kind": "attack"}}}
 	state.battles = [battle]
 	for code: String in [codes[0], codes[1], enemy]:
-		BattleSystem._stored(state, code)["supplies"] = 100000
-		BattleSystem._stored(state, code)["morale"] = 100
+		Units.record(state, code)["supplies"] = 100000
+		Units.record(state, code)["morale"] = 100
 	return {"repo": repo, "state": state, "a": String(codes[0]), "b": String(codes[1]),
 		"enemy": enemy, "battle": battle}
 
 func _fight(f: Dictionary) -> Array:
 	var events: Array = []
-	BattleSystem._fight(f.repo, f.state, f.battle, events)
+	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	return events
 
 func _round_of(events: Array) -> Dictionary:
@@ -165,12 +165,12 @@ func test_joining_unit_stands_off_while_others_fight() -> void:
 	f.battle["standoff"] = true
 	f.battle["formed_day"] = {f.a: d - 5, f.enemy: d - 5, f.b: d}
 	var fit_b := ArmySystem.fit_count(f.repo, f.state, f.b)
-	var morale_b := int(BattleSystem._stored(f.state, f.b).morale)
+	var morale_b := int(Units.record(f.state, f.b).morale)
 	var round := _round_of(_fight(f))
 	assert_eq(int(f.battle.rounds), 1, "the formed units fight")
 	assert_eq(round.get("att", []), [f.a], "the newcomer is not in the round")
 	assert_eq(ArmySystem.fit_count(f.repo, f.state, f.b), fit_b, "it takes no loss")
-	assert_eq(int(BattleSystem._stored(f.state, f.b).morale), morale_b, "nor any morale")
+	assert_eq(int(Units.record(f.state, f.b).morale), morale_b, "nor any morale")
 
 func test_no_round_when_one_side_has_no_participant() -> void:
 	var f := _round_fixture()
@@ -375,20 +375,20 @@ func test_ranged_fire_skips_units_standing_off() -> void:
 func test_merge_unions_formed_day() -> void:
 	var survivor := {"att": ["a"], "def": ["e"], "rounds": 0, "standoff": true, "formed_day": {"a": 5}}
 	var gone := {"att": ["b"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"f": 7}}
-	BattleMerge._fold_standoff(survivor, gone, {})
+	BattleMerge.fold_standoff(survivor, gone, {})
 	assert_eq(survivor.formed_day, {"a": 5, "f": 7})
 	assert_true(survivor.standoff)
 
 func test_merge_into_a_fought_battle_keeps_it_fighting() -> void:
 	var survivor := {"att": ["a", "x"], "def": ["e"], "rounds": 2}
 	var gone := {"att": ["x"], "def": ["f"], "rounds": 0, "standoff": true, "formed_day": {"x": 9}}
-	BattleMerge._fold_standoff(survivor, gone, {"x": "att"})
+	BattleMerge.fold_standoff(survivor, gone, {"x": "att"})
 	assert_eq(survivor.formed_day, {"x": 9, "a": 0, "e": 0}, "the fought battle's units count as formed; the newcomer keeps its day")
 	assert_true(survivor.standoff)
 
 func test_merge_of_two_legacy_battles_adds_nothing() -> void:
 	var survivor := {"att": ["a"], "def": ["e"], "rounds": 2}
-	BattleMerge._fold_standoff(survivor, {"att": ["b"], "def": ["f"], "rounds": 1}, {})
+	BattleMerge.fold_standoff(survivor, {"att": ["b"], "def": ["f"], "rounds": 1}, {})
 	assert_false(survivor.has("standoff"))
 	assert_false(survivor.has("formed_day"))
 
@@ -407,7 +407,7 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	var state := Scenario.contact(repo, 10)
 	state.town_seat.clear()
 	var player := String(Play.land_regiments(repo, 400)[0])
-	var at := BattleSystem._at_m(repo, state, player)
+	var at := Units.at_m(repo, state, player)
 	for code: String in state.foes:
 		Play.place(repo, state, code, at + Vector2i(102, 0), ArmySystem.ORDER_STANDBY)
 	BattleSystem.detect_contacts(repo, state)
@@ -427,8 +427,8 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 			first_round = state.absolute_day()
 			break
 		assert_eq(state.rng.to_dict(), rng, "no round, no draw (day %d)" % state.absolute_day())
-		widest = maxi(widest, absi(BattleSystem._at_m(repo, state, String(battle.att[0])).x
-			- BattleSystem._at_m(repo, state, String(battle.def[0])).x))
+		widest = maxi(widest, absi(Units.at_m(repo, state, String(battle.att[0])).x
+			- Units.at_m(repo, state, String(battle.def[0])).x))
 		ArmySystem.eat_day(repo, state)
 		state.day += 1
 	assert_true(battle.get("standoff", false))

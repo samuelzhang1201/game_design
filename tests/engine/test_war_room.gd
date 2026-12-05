@@ -24,7 +24,7 @@ func _land_code() -> String:
 func _marching_code() -> String:
 	var code := _land_code()
 	ArmySystem.ensure(repo, state)
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	ArmySystem.set_march(repo, state, code, ArmySystem.position_of(repo, state, reg) + Vector2(40.0, 0.0))
 	return code
 
@@ -78,7 +78,7 @@ func test_the_pose_follows_the_order() -> void:
 func test_no_order_no_pennant_then_riding_then_received() -> void:
 	var code := _land_code()
 	assert_eq(WarRoom.pennant_of(repo, state, code), {})
-	var here := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code))
+	var here := ArmySystem.position_of(repo, state, Units.row(repo, code))
 	var to := here + Vector2(20.0, 0.0)
 	var dest_m := ArmySystem.pack_to_metres(repo, to)
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
@@ -95,7 +95,7 @@ func test_no_order_no_pennant_then_riding_then_received() -> void:
 
 func test_a_newer_garrison_courier_countermands_a_riding_march_and_a_received_one() -> void:
 	var code := _land_code()
-	var here := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code))
+	var here := ArmySystem.position_of(repo, state, Units.row(repo, code))
 	var to := here + Vector2(20.0, 0.0)
 	var dest_m := ArmySystem.pack_to_metres(repo, to)
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
@@ -114,7 +114,7 @@ func test_a_newer_garrison_courier_countermands_a_riding_march_and_a_received_on
 
 func test_a_march_older_than_a_delivered_order_plants_no_pennant() -> void:
 	var code := _land_code()
-	var here := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code))
+	var here := ArmySystem.position_of(repo, state, Units.row(repo, code))
 	var dest_m := ArmySystem.pack_to_metres(repo, here + Vector2(20.0, 0.0))
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest_m.x, "dest_y_m": dest_m.y})
@@ -130,8 +130,8 @@ func test_a_garrison_courier_alone_strikes_no_pennant() -> void:
 
 func test_the_tag_reads_heads_and_months_of_stores() -> void:
 	var code := _marching_code()   # no town's garrison: its own tag, not its camp's
-	var reg := ArmySystem.regiment(repo, code)
-	var st := ArmySystem.state_of(repo, state, code)
+	var reg := Units.row(repo, code)
+	var st := Units.record_or_start(repo, state, code)
 	var use := ArmySystem.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")
 	var months := int(st["supplies"]) / use
@@ -149,7 +149,7 @@ func test_grouping() -> void:
 
 func test_a_riding_pennant_carries_the_day_its_courier_left() -> void:
 	var code := _land_code()
-	var here := ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code))
+	var here := ArmySystem.position_of(repo, state, Units.row(repo, code))
 	var dest_m := ArmySystem.pack_to_metres(repo, here + Vector2(20.0, 0.0))
 	var c := CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest_m.x, "dest_y_m": dest_m.y})
@@ -185,7 +185,7 @@ func test_a_regiment_in_a_sheets_collar_is_on_that_sheet_and_off_no_other_twice(
 ## draws wins over the engine's; a regiment it does not name keeps the engine's.
 func test_a_drawn_spot_is_where_the_piece_stands() -> void:
 	var code := _marching_code()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var engine := ArmySystem.position_of(repo, state, reg)
 	var drawn := {code: engine + Vector2(3.0, 2.0)}
 	assert_eq(WarRoom.believed_position(repo, state, reg, drawn), engine + Vector2(3.0, 2.0))
@@ -199,7 +199,7 @@ func test_a_drawn_spot_is_where_the_piece_stands() -> void:
 ## A drawn spot on another sheet moves the piece to that sheet's side.
 func test_the_sheets_split_by_the_drawn_spot() -> void:
 	var code := _marching_code()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var home := WarSheets.sheet_of(repo, ArmySystem.position_of(repo, state, reg))
 	var far := Vector2.ZERO
 	for s: Dictionary in WarSheets.series(repo):
@@ -233,7 +233,7 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 		pieces[String(p["code"])] = p
 	for c: String in around:
 		assert_true(pieces.has(c), "%s has its own piece" % c)
-		var reg := ArmySystem.regiment(repo, c, state)
+		var reg := Units.row(repo, c, state)
 		assert_eq(pieces[c]["at"], WarRoom.believed_position(repo, state, reg), "%s where it stands" % c)
 		assert_false(WarRoom.tag_text(repo, state, c).contains("regiments"), "%s's tag is its own" % c)
 	assert_eq(pieces[seat]["at"], Vector2(float(b["x"]), float(b["y"])), "the seat on the town's point")

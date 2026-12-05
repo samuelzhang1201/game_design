@@ -71,10 +71,10 @@ func test_the_theme_styles_tooltips() -> void:
 	assert_true(theme.has_color("font_color", "TooltipLabel"))
 
 func test_compact_numbers() -> void:
-	assert_eq(RealmDashboard._compact(512.0), "512")
-	assert_eq(RealmDashboard._compact(4567.0), "4.6k")
-	assert_eq(RealmDashboard._compact(45678.0), "46k")
-	assert_eq(RealmDashboard._compact(1234567.0), "1.2M")
+	assert_eq(RealmDashboard.compact(512.0), "512")
+	assert_eq(RealmDashboard.compact(4567.0), "4.6k")
+	assert_eq(RealmDashboard.compact(45678.0), "46k")
+	assert_eq(RealmDashboard.compact(1234567.0), "1.2M")
 
 ## Icons, not words (owner 2026-09-13): every temper gauge, host bar and
 ## people slice carries its dimension key, the charts draw that key's art in
@@ -149,10 +149,10 @@ func test_host_counts_live_people_and_chart_preserves_equipment_weight() -> void
 	var unit: Dictionary = Game.data.world_row("military", "unit_types", "fleet")
 	for row: Dictionary in dashboard.host_chart().rows:
 		if String(row.dimension) == "fleet":
-			assert_eq(String(row.text), RealmDashboard._compact(expected))
+			assert_eq(String(row.text), RealmDashboard.compact(expected))
 			assert_almost_eq(float(row.value), float(expected) * float(unit.power) / float(unit.crew), 0.00001, "chart weight remains equipment-equivalent")
 	var total := 0
 	for regiment: Dictionary in MapObjects.regiments_of(Game.data, realm, Game.state):
 		var code := String(regiment.regiment_code)
 		total += ArmySystem.living_count(Game.data, Game.state, code)
-	assert_eq(dashboard.resource_text("army"), RealmDashboard._compact(total))
+	assert_eq(dashboard.resource_text("army"), RealmDashboard.compact(total))

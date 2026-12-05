@@ -18,10 +18,10 @@ static func counts(n: int, size: int) -> Array[int]:
 ## A saved version fixes its people-per-group contract; metadata cannot override it.
 static func saved_size(repo: DataRepository, battle: Dictionary) -> int:
 	var version: Variant = battle.get("group_size_version", 1)
-	if not _whole(version) or int(version) not in [1, 2]: return -1
+	if not whole(version) or int(version) not in [1, 2]: return -1
 	var expected := 50 if int(version) == 1 else int(repo.bal("battle_group_size"))
 	var size: Variant = battle.get("group_size_men", expected)
-	if expected <= 0 or not _whole(size) or int(size) != expected: return -1
+	if expected <= 0 or not whole(size) or int(size) != expected: return -1
 	return expected
 
 
@@ -66,7 +66,7 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var fresh := {}   # code -> {slot: true}: rows this call creates, the only ones the ground shift may move
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
-			anchors[code] = BattleSystem._at_m(repo, state, code)
+			anchors[code] = Units.at_m(repo, state, code)
 	for side: String in BattleSystem.SIDES:
 		var other: Array = battle["def" if side == "att" else "att"]
 		var mean := Vector2i.ZERO
@@ -80,7 +80,7 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 			if not other.is_empty():
 				@warning_ignore("integer_division")
 				face = WarFront.facing_deg(Vector2(mean / other.size() - anchor))
-			face = int(BattleSystem._stored(state, code).get("facing_deg", battle.get("group_facing", {}).get(code, face)))
+			face = int(Units.record(state, code).get("facing_deg", battle.get("group_facing", {}).get(code, face)))
 			var task := BattleTaskSystem.current(state, code)
 			var known: Dictionary = task.get("flank", {}).get("known", {})
 			if task.get("status", "") == "received" and task.get("request", {}).get("task", "") == "flank" \
@@ -107,7 +107,7 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 			var front := 0.0
 			for slot: Vector2 in slots:
 				front = minf(front, slot.y)
-			var entry := BattleSystem._stored(state, code)
+			var entry := Units.record(state, code)
 			var next := int(entry.get("group_next_slot", 0))
 			for row: Dictionary in old:
 				next = maxi(next, int(row.get("slot", -1)) + 1)
@@ -180,11 +180,11 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 		battle.geometry_version = 1
 	for code: String in seeded_anchors:
 		var at: Vector2i = seeded_anchors[code]
-		var entry := BattleSystem._stored(state, code)
+		var entry := Units.record(state, code)
 		entry.x_m = at.x
 		entry.y_m = at.y
 	for code: String in next_slots:
-		BattleSystem._stored(state, code)["group_next_slot"] = next_slots[code]
+		Units.record(state, code)["group_next_slot"] = next_slots[code]
 	if not battle.has("groups"):
 		battle["group_size_version"] = 2 if size == int(repo.bal("battle_group_size")) else 1
 		battle["group_size_men"] = size
@@ -218,7 +218,7 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 		return {"status": "error", "error": "Invalid saved battle groups or facing"}
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle.get(side, []):
-			if not battle.groups.get(code) is Array or not _whole(battle.get("group_facing", {}).get(code)):
+			if not battle.groups.get(code) is Array or not whole(battle.get("group_facing", {}).get(code)):
 				return {"status": "error", "error": "Missing saved groups or facing: " + code}
 			var face := int(battle.group_facing[code])
 			if face < 0 or face >= 360:
@@ -226,7 +226,7 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 			var rows: Array = battle.groups[code].duplicate(true)
 			var total := 0
 			var slots := {}
-			var entry := BattleSystem._stored(state, code)
+			var entry := Units.record(state, code)
 			var next := int(entry.get("group_next_slot", 0))
 			for i: int in rows.size():
 				if not rows[i] is Dictionary:
@@ -234,11 +234,11 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 				var row: Dictionary = rows[i]
 				if not row.has("slot"): row.slot = i
 				for field: String in ["count", "x_m", "y_m"]:
-					if not _whole(row.get(field)):
+					if not whole(row.get(field)):
 						return {"status": "error", "error": "Invalid saved group " + field + ": " + code}
 				if int(row.count) <= 0 or int(row.count) > int(battle.get("group_size_men", 50)) \
 						or row.get("role", "") not in ["front", "reserve"] \
-						or not _whole(row.get("slot", i)) or int(row.get("slot", i)) < 0:
+						or not whole(row.get("slot", i)) or int(row.get("slot", i)) < 0:
 					return {"status": "error", "error": "Invalid saved group count/role/slot: " + code}
 				row.slot = int(row.get("slot", i))
 				if slots.has(row.slot):
@@ -249,7 +249,7 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 					if not row.path_m is Array:
 						return {"status": "error", "error": "Invalid saved group path: " + code}
 					for point: Variant in row.path_m:
-						if not point is Array or point.size() != 2 or not _whole(point[0]) or not _whole(point[1]):
+						if not point is Array or point.size() != 2 or not whole(point[0]) or not whole(point[1]):
 							return {"status": "error", "error": "Invalid saved group path point: " + code}
 				total += int(row.count)
 			if total != ArmySystem.fit_count(repo, state, code):
@@ -278,19 +278,19 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 	battle.group_size_reason = "Saved fit groups regrouped at a safe transaction boundary"
 	return {"status": "complete"}
 
-static func _whole(value: Variant) -> bool:
+static func whole(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(float(value)) and float(value) == float(int(value))
 
 
 static func piece(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	var result := BattleGroupGeometry.footprint(repo, ArmySystem.regiment(repo, code, state))
+	var result := BattleGroupGeometry.footprint(repo, Units.row(repo, code, state))
 	if not result.ok: return {"ok": false, "error": String(result.reason)}
 	return result
 
 
 ## This runs only on MilitaryReorganization's detached safe-boundary candidate.
 static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
-	if not _whole(battle.get("geometry_version", 0)) or int(battle.get("geometry_version", 0)) not in [0, 1]:
+	if not whole(battle.get("geometry_version", 0)) or int(battle.get("geometry_version", 0)) not in [0, 1]:
 		return {"status": "error", "error": "Invalid saved geometry version"}
 	if int(battle.get("geometry_version", 0)) == 1: return {"status": "complete"}
 	if not state.day_resolution.is_empty(): return {"status": "deferred"}
@@ -300,7 +300,7 @@ static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dic
 	var anchors := {}
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
-			anchors[code] = BattleSystem._at_m(repo, state, code)
+			anchors[code] = Units.at_m(repo, state, code)
 	var axis := _deployment_axis(repo, state, proposed)
 	if axis == Vector2.ZERO: return {"status": "error", "error": "Invalid saved deployment axis"}
 	proposed.deployment_axis_deg = WarFront.facing_deg(axis)
@@ -323,7 +323,7 @@ static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dic
 	if not admission.ok: return {"status": "error", "error": admission.error}
 	for code: String in anchors:
 		var at: Vector2i = anchors[code]
-		var entry := BattleSystem._stored(state, code)
+		var entry := Units.record(state, code)
 		entry.x_m = at.x
 		entry.y_m = at.y
 		if entry.get("order", "") != ArmySystem.ORDER_MARCH:
@@ -437,7 +437,7 @@ static func _relayout(repo: DataRepository, state: GameState, battle: Dictionary
 			if not saved is Array: return "Invalid geometry row array: " + code
 			var rows: Array = saved
 			var face: Variant = battle.get("group_facing", {}).get(code)
-			if not _whole(face) or int(face) < 0 or int(face) >= 360: return "Invalid geometry facing: " + code
+			if not whole(face) or int(face) < 0 or int(face) >= 360: return "Invalid geometry facing: " + code
 			var positions := layout(repo, rows.size(), anchors[code], int(face), int(footprint.pitch_m))
 			var total := 0
 			var slots := {}
@@ -446,7 +446,7 @@ static func _relayout(repo: DataRepository, state: GameState, battle: Dictionary
 				var row: Dictionary = rows[i]
 				if not row.has("slot"): row.slot = i
 				for field: String in ["count", "slot", "x_m", "y_m"]:
-					if not _whole(row.get(field)): return "Invalid geometry row " + field + ": " + code
+					if not whole(row.get(field)): return "Invalid geometry row " + field + ": " + code
 				if int(row.count) <= 0 or int(row.count) > saved_size(repo, battle) or int(row.slot) < 0 or slots.has(int(row.slot)) \
 						or row.get("role", "") not in ["front", "reserve"]:
 					return "Invalid geometry count or repeated slot: " + code
@@ -457,7 +457,7 @@ static func _relayout(repo: DataRepository, state: GameState, battle: Dictionary
 				if row.has("path_m"):
 					if not row.path_m is Array: return "Invalid geometry row path: " + code
 					for point: Variant in row.path_m:
-						if not point is Array or point.size() != 2 or not _whole(point[0]) or not _whole(point[1]): return "Invalid geometry row path: " + code
+						if not point is Array or point.size() != 2 or not whole(point[0]) or not whole(point[1]): return "Invalid geometry row path: " + code
 						point[0] = int(point[0]) + delta.x
 						point[1] = int(point[1]) + delta.y
 				row.x_m = positions[i].x
@@ -518,12 +518,12 @@ static func placement(repo: DataRepository, state: GameState, battle: Dictionary
 				if not value is Dictionary: return {"ok": false, "error": "Invalid occupied row: " + code}
 				var row: Dictionary = value
 				var radius := int(footprint.radius_m)
-				var plain := radius < PLAIN_M and _whole(row.get("x_m")) and _whole(row.get("y_m")) \
+				var plain := radius < PLAIN_M and whole(row.get("x_m")) and whole(row.get("y_m")) \
 					and absi(int(row.x_m)) < PLAIN_M and absi(int(row.y_m)) < PLAIN_M
 				if not plain:   # a plain row is a valid envelope: whole, and no sum can overflow
 					var bounds := BattleGroupGeometry.envelope([row], radius)
 					if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
-				if not _whole(row.get("count")) or int(row.count) <= 0:
+				if not whole(row.get("count")) or int(row.count) <= 0:
 					return {"ok": false, "error": "Invalid occupied row count: " + code}
 				var point := [row.get("x_m"), row.get("y_m")]
 				var at := Vector2i(int(point[0]), int(point[1]))
@@ -598,7 +598,7 @@ static func motion(repo: DataRepository, state: GameState, battle: Dictionary, c
 			if not other_piece.ok: return false
 			var reach := int(other_piece.radius_m)
 			for row: Dictionary in field.groups[other_code]:
-				if plain and reach < PLAIN_M and _whole(row.get("x_m")) and _whole(row.get("y_m")):
+				if plain and reach < PLAIN_M and whole(row.get("x_m")) and whole(row.get("y_m")):
 					var x := int(row.x_m)
 					var y := int(row.y_m)
 					if absi(x) < PLAIN_M and absi(y) < PLAIN_M and (x + reach <= low_x or x - reach >= high_x
@@ -618,11 +618,11 @@ static func motion(repo: DataRepository, state: GameState, battle: Dictionary, c
 ## Commit an already validated rigid step; movement has one anchor writer.
 static func translate(repo: DataRepository, state: GameState, battle: Dictionary, code: String,
 		movement: Vector2i, budget := -1) -> bool:
-	var from := BattleSystem._at_m(repo, state, code)
+	var from := Units.at_m(repo, state, code)
 	if not motion(repo, state, battle, code, from, movement,
 			budget if budget >= 0 else ceili(Vector2(movement).length())): return false
-	var entry := BattleSystem._stored(state, code)
-	var at := BattleSystem._at_m(repo, state, code) + movement
+	var entry := Units.record(state, code)
+	var at := Units.at_m(repo, state, code) + movement
 	battle.get_or_add("group_anchor_m", {})[code] = [from.x, from.y]
 	entry["x_m"] = at.x
 	entry["y_m"] = at.y
@@ -634,7 +634,7 @@ static func translate(repo: DataRepository, state: GameState, battle: Dictionary
 static func follow_anchor(repo: DataRepository, state: GameState, battle: Dictionary, code: String, passed: Array = []) -> bool:
 	if not battle.get("groups", {}).has(code):
 		return true
-	var at := BattleSystem._at_m(repo, state, code)
+	var at := Units.at_m(repo, state, code)
 	if not battle.has("group_anchor_m"):
 		battle["group_anchor_m"] = {}
 	var pair: Array = battle["group_anchor_m"].get(code, [at.x, at.y])
@@ -664,13 +664,13 @@ static func follow_anchor(repo: DataRepository, state: GameState, battle: Dictio
 static func _deployment_axis(repo: DataRepository, state: GameState, battle: Dictionary) -> Vector2:
 	if battle.has("deployment_axis_deg"):
 		var saved: Variant = battle.deployment_axis_deg
-		if not _whole(saved) or int(saved) < 0 or int(saved) >= 360: return Vector2.ZERO
+		if not whole(saved) or int(saved) < 0 or int(saved) >= 360: return Vector2.ZERO
 		return WarFront.facing_vector(int(saved))
 	if battle.att.is_empty() or battle.def.is_empty(): return Vector2.RIGHT
 	var means := {}
 	for side: String in BattleSystem.SIDES:
 		var sum := Vector2i.ZERO
-		for code: String in battle[side]: sum += BattleSystem._at_m(repo, state, code)
+		for code: String in battle[side]: sum += Units.at_m(repo, state, code)
 		@warning_ignore("integer_division")
 		means[side] = sum / battle[side].size()
 	var delta := Vector2(means.att - means.def)
@@ -680,7 +680,7 @@ static func _deployment_axis(repo: DataRepository, state: GameState, battle: Dic
 static func deployment(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
 	var size := saved_size(repo, battle) if battle.has("groups") else int(repo.bal("battle_group_size"))
 	if size <= 0: return {}
-	if not _whole(battle.get("place_x_m")) or not _whole(battle.get("place_y_m")): return {}
+	if not whole(battle.get("place_x_m")) or not whole(battle.get("place_y_m")): return {}
 	var axis := _deployment_axis(repo, state, battle)
 	if axis == Vector2.ZERO: return {}
 	var across := Vector2(-axis.y, axis.x)
@@ -711,7 +711,7 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 			if not footprint.ok: return {}
 			var face := int(battle.get("group_facing", {}).get(code, WarFront.facing_deg(forward)))
 			var points: Array[Vector2i] = []
-			var anchor := BattleSystem._at_m(repo, state, code)
+			var anchor := Units.at_m(repo, state, code)
 			var rows: Array = battle.get("groups", {}).get(code, [])
 			for row: Dictionary in rows:
 				points.append(Vector2i(int(row.x_m), int(row.y_m)) - anchor)
@@ -732,20 +732,20 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 			bounds[code] = {"low": low - float(footprint.radius_m), "width": width}
 			if not code in fresh and not slots.has(code): total += width + gap
 		if is_inf(front):
-			for code: String in codes: out[code] = BattleSystem._at_m(repo, state, code)
+			for code: String in codes: out[code] = Units.at_m(repo, state, code)
 			continue
 		var cursor := -(total - gap) / 2.0
 		var back := front + line_gap / 2.0
 		# A fixed opponent cannot supply its nominal half of the deployment gap.
 		for enemy: String in battle["def" if side == "att" else "att"]:
-			if ArmyGround.seated_in(repo, state, enemy) == "" and not bool(BattleSystem._stored(state, enemy).get("captured", false)): continue
+			if ArmyGround.seated_in(repo, state, enemy) == "" and not bool(Units.record(state, enemy).get("captured", false)): continue
 			var footprint := piece(repo, state, enemy)
 			if not footprint.ok: return {}
 			var rows: Array = battle.get("groups", {}).get(enemy, []).duplicate(true)
 			if rows.is_empty() and ArmySystem.fit_count(repo, state, enemy) > 0:
 				var face := int(battle.get("group_facing", {}).get(enemy, WarFront.facing_deg(-forward)))
 				for point: Vector2i in layout(repo, counts(ArmySystem.fit_count(repo, state, enemy), size).size(),
-						BattleSystem._at_m(repo, state, enemy), face, int(footprint.pitch_m)):
+						Units.at_m(repo, state, enemy), face, int(footprint.pitch_m)):
 					rows.append({"x_m": point.x, "y_m": point.y})
 			for row: Dictionary in rows:
 				back = maxf(back, front + float(footprint.radius_m) + line_gap -
@@ -759,7 +759,7 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 		var low_edge := INF
 		for code: String in codes.filter(func(c: String) -> bool: return not c in fresh) + fresh:
 			if float(bounds[code].width) == 0.0:
-				out[code] = BattleSystem._at_m(repo, state, code)
+				out[code] = Units.at_m(repo, state, code)
 				continue
 			var low := float(bounds[code].low)
 			var width := float(bounds[code].width)
@@ -771,7 +771,7 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 					high_edge = -gap / 2.0
 					low_edge = gap / 2.0
 				# The end nearer where it stands now (ties: the high end).
-				if (Vector2(BattleSystem._at_m(repo, state, code)) - place).dot(across) >= 0.0:
+				if (Vector2(Units.at_m(repo, state, code)) - place).dot(across) >= 0.0:
 					at = high_edge + gap - low
 				else:
 					at = low_edge - gap - width - low
@@ -784,8 +784,8 @@ static func deployment(repo: DataRepository, state: GameState, battle: Dictionar
 			out[code] = Vector2i((place - forward * depth + across * at).round())
 			high_edge = maxf(high_edge, at + low + width)
 			low_edge = minf(low_edge, at + low)
-			if ArmyGround.seated_in(repo, state, code) != "" or bool(BattleSystem._stored(state, code).get("captured", false)):
-				out[code] = BattleSystem._at_m(repo, state, code)
+			if ArmyGround.seated_in(repo, state, code) != "" or bool(Units.record(state, code).get("captured", false)):
+				out[code] = Units.at_m(repo, state, code)
 	return out
 
 
@@ -853,7 +853,7 @@ static func withdrawing(state: GameState, battle: Dictionary) -> bool:
 		if BattleOrders.kind(battle, side) == "retreat":
 			return true
 		for code: String in battle[side]:
-			var e := BattleSystem._stored(state, code)
+			var e := Units.record(state, code)
 			if bool(e.get("battle_retreat", false)) or e.has("disengaging"):
 				return true
 	return false
@@ -878,7 +878,7 @@ static func _close_front(repo: DataRepository, state: GameState, battle: Diction
 		if row.role != "front" or int(row.count) <= 0: continue
 		for enemy: String in enemies:
 			# A moving, charging or flanking opponent retains its own approach.
-			if not targets.has(enemy) or BattleSystem._at_m(repo, state, enemy) != targets[enemy]: continue
+			if not targets.has(enemy) or Units.at_m(repo, state, enemy) != targets[enemy]: continue
 			var footprint := piece(repo, state, enemy)
 			if not footprint.ok: return {"target": from}
 			for other: Dictionary in battle.get("groups", {}).get(enemy, []):
@@ -988,7 +988,7 @@ static func meeting(repo: DataRepository, state: GameState, battle: Dictionary, 
 			if lines.has(code) and not battle.get("reserves", {}).has(code) \
 					and (task.is_empty() or (attacks and task.get("request", {}).get("task", "") == "advance")) \
 					and ArmyGround.seated_in(repo, state, code) == "" \
-					and not bool(BattleSystem._stored(state, code).get("captured", false)):
+					and not bool(Units.record(state, code).get("captured", false)):
 				free.append(code)
 	if not joined: return lines
 	var out := lines.duplicate()
@@ -1003,14 +1003,14 @@ static func meeting(repo: DataRepository, state: GameState, battle: Dictionary, 
 ## battlefield between the two LINES, wherever the fight has taken the units since.
 static func line_offset_m(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Vector2i:
 	var slot: Variant = battle.get("line_slot_m", {}).get(code)
-	if not slot is Array or (slot as Array).size() != 2 or not _whole(battle.get("place_x_m")) or not _whole(battle.get("place_y_m")):
+	if not slot is Array or (slot as Array).size() != 2 or not whole(battle.get("place_x_m")) or not whole(battle.get("place_y_m")):
 		return Vector2i.ZERO
 	var axis := _deployment_axis(repo, state, battle)
 	if axis == Vector2.ZERO: return Vector2i.ZERO
 	var forward := -axis if BattleRules.side_of(battle, code) == "att" else axis
 	var place := Vector2(int(battle.place_x_m), int(battle.place_y_m))
 	return Vector2i((place - forward * float(slot[1]) + Vector2(-axis.y, axis.x) * float(slot[0])).round()) \
-		- BattleSystem._at_m(repo, state, code)
+		- Units.at_m(repo, state, code)
 
 
 static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
@@ -1037,11 +1037,11 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 	var lines := deployment(repo, state, battle)
 	var targets := meeting(repo, state, battle, lines)
 	var before := {}
-	for code: String in targets: before[code] = BattleSystem._at_m(repo, state, code)
+	for code: String in targets: before[code] = Units.at_m(repo, state, code)
 	if not _deploy_steps(repo, state, battle, targets, lines) or not standoff: return
 	# Formed: the first day a unit's anchor does not move — on its line, or stopped short of it.
 	for code: String in targets:
-		if not formed.has(code) and BattleSystem._at_m(repo, state, code) == before[code]:
+		if not formed.has(code) and Units.at_m(repo, state, code) == before[code]:
 			formed[code] = today
 	battle["formed_day"] = formed
 	# A formed unit keeps its place: [across the line, behind the battle's place], whole
@@ -1075,14 +1075,14 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 		if targets[code] == lines.get(code, targets[code]) or ArmySystem.fit_count(repo, state, code) <= 0 \
 				or BattleCharge.target(repo, state, battle, code) != "" or engaged_counts(repo, state, battle, code).x > 0:
 			continue
-		var from := BattleSystem._at_m(repo, state, code)
+		var from := Units.at_m(repo, state, code)
 		var d := Vector2(targets[code] - from)
 		var moved: Vector2i = targets[code] if d.length() <= step else from + Vector2i(d.normalized() * step)
 		if (grid == null or grid.clear(from, moved, [grid.cell_of(from)])) and translate(repo, state, battle, code, moved - from, step):
 			left[code] = step - ceili(Vector2(moved - from).length())
 	if not left.is_empty() and not refresh(repo, state, battle): return false
 	for code: String in targets:
-		var e := BattleSystem._stored(state, code)
+		var e := Units.record(state, code)
 		if e.is_empty() or bool(e.get("captured", false)) or ArmySystem.fit_count(repo, state, code) <= 0 \
 				or ArmyGround.seated_in(repo, state, code) != "":
 			continue
@@ -1099,7 +1099,7 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 			charge["phase"] = "disengage"
 		if BattleTaskSystem.deploy_flank(repo, state, battle, code):
 			continue
-		var from := BattleSystem._at_m(repo, state, code)
+		var from := Units.at_m(repo, state, code)
 		var to: Vector2i = targets[code]
 		var action := BattleSystem.unit_action(repo, state, battle, code)
 		# An engaged unit holds its ground; one standing off draws back to its line.
@@ -1131,216 +1131,3 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 		BattleCharge.move(repo, state, battle, code, String(charges[code]))
 	return true
 
-
-## Candidate targets translate existing bodies only; no tactical slot materialization.
-## Scalar local projections retain whole world coordinates without Vector2i narrowing.
-static func _body_deployment(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
-	var place: Array = [battle.get("place_x_m"), battle.get("place_y_m")]
-	if not BodyMotion._loco_point(place): return {}
-	var angle: Variant = battle.get("deployment_axis_deg")
-	if not battle.has("deployment_axis_deg"):
-		var means := {}
-		for side: String in BattleSystem.SIDES:
-			var x := 0.0
-			var y := 0.0
-			if battle[side].is_empty(): return {}
-			for code: String in battle[side]:
-				var entry := UnitBodies._entry(state, code)
-				var dx := BodyMotion._difference(entry.x_m, place[0])
-				var dy := BodyMotion._difference(entry.y_m, place[1])
-				if absf(dx) > BodyMotion.LOCAL_LIMIT or absf(dy) > BodyMotion.LOCAL_LIMIT: return {}
-				x += dx
-				y += dy
-			means[side] = [x / battle[side].size(), y / battle[side].size()]
-		angle = rad_to_deg(atan2(means.att[1] - means.def[1], means.att[0] - means.def[0]))
-	elif not BodyMotion._loco_integer(angle) or angle < 0 or angle >= 360: return {}
-	var ax := cos(deg_to_rad(float(angle)))
-	var ay := sin(deg_to_rad(float(angle)))
-	var gap: Variant = repo.balance.get("battle_line_gap_m")
-	if not BodyMotion._loco_integer(gap) or gap < 0 or gap > BodyMotion.LOCAL_LIMIT: return {}
-	var out := {}
-	for side: String in BattleSystem.SIDES:
-		var side_sign := -1 if side == "att" else 1
-		var codes: Array = battle[side].duplicate()
-		codes.sort()
-		var bounds := {}
-		var total := 0.0
-		var front := -INF
-		for code: String in codes:
-			var entry := UnitBodies._entry(state, code)
-			var footprint := BattleGroupGeometry.footprint(repo, state.army_roster[code])
-			if not footprint.ok: return {}
-			var low := INF
-			var high := -INF
-			for row: Dictionary in battle.groups[code]:
-				var x := BodyMotion._difference(row.x_m, entry.x_m)
-				var y := BodyMotion._difference(row.y_m, entry.y_m)
-				if absf(x) > BodyMotion.LOCAL_LIMIT or absf(y) > BodyMotion.LOCAL_LIMIT: return {}
-				low = minf(low, -ay * x + ax * y)
-				high = maxf(high, -ay * x + ax * y)
-				front = maxf(front, side_sign * (ax * x + ay * y) + footprint.radius_m)
-			var width: float = high - low + 2.0 * footprint.radius_m if not is_inf(low) else 0.0
-			bounds[code] = {"low": low - footprint.radius_m if width > 0 else 0.0, "width": width}
-			total += width + gap
-		if is_inf(front):
-			for code: String in codes:
-				var entry := UnitBodies._entry(state, code)
-				out[code] = [int(entry.x_m), int(entry.y_m)]
-			continue
-		var back: float = front + gap / 2.0
-		for enemy: String in battle["def" if side == "att" else "att"]:
-			if ArmyGround.seated_in(repo, state, enemy) == "" and not bool(UnitBodies._entry(state, enemy).get("captured", false)): continue
-			var footprint := BattleGroupGeometry.footprint(repo, state.army_roster[enemy])
-			if not footprint.ok: return {}
-			for row: Dictionary in battle.groups[enemy]:
-				var x := BodyMotion._difference(row.x_m, place[0])
-				var y := BodyMotion._difference(row.y_m, place[1])
-				if absf(x) > BodyMotion.LOCAL_LIMIT or absf(y) > BodyMotion.LOCAL_LIMIT: return {}
-				back = maxf(back, front + footprint.radius_m + gap - side_sign * (ax * x + ay * y))
-		var cursor: float = -(total - gap) / 2.0
-		for code: String in codes:
-			var entry := UnitBodies._entry(state, code)
-			var lateral: float = cursor - bounds[code].low
-			var point: Array = [int(place[0]) + int(round(-side_sign * ax * back - ay * lateral)),
-				int(place[1]) + int(round(-side_sign * ay * back + ax * lateral))]
-			if not BodyMotion._loco_point(point): return {}
-			for axis: int in 2:
-				if absf(BodyMotion._difference(point[axis], entry.x_m if axis == 0 else entry.y_m)) > BodyMotion.LOCAL_LIMIT: return {}
-			out[code] = point if bounds[code].width > 0 else [int(entry.x_m), int(entry.y_m)]
-			cursor += bounds[code].width + gap
-			if ArmyGround.seated_in(repo, state, code) != "" or bool(entry.get("captured", false)):
-				out[code] = [int(entry.x_m), int(entry.y_m)]
-	return {"targets": out, "axis": [ax, ay]}
-
-static func deployment_intent_candidate(repo: DataRepository, source: GameState,
-		battle_id: int, unit: String, budget_m: int) -> Dictionary:
-	var result := {"status": "error", "reason": "Invalid deployment input", "error": "Invalid deployment input", "unit": unit, "path_m": []}
-	if repo == null or source == null or budget_m < 0 or budget_m > BodyMotion.LOCAL_LIMIT or source.day_resolution.is_empty(): return result
-	var control: Variant = source.day_resolution.get("body_battle")
-	if not control is Dictionary: return result
-	var boundary := {"version": 1, "kind": "battle", "abs_day": control.get("abs_day"), "substep": control.get("next_substep"), "sequence": control.get("sequence"), "stage": control.get("stage")}
-	var error := BodyBattleMotion._source_error(repo, source, boundary)
-	if not error.is_empty():
-		result.reason = error
-		result.error = error
-		return result
-	# Existing law queries infer historical parties; keep that metadata private.
-	source = UnitBodies._copy(source)
-	var battle := UnitBodies._battle(source, BodyBattleContact._canonical_id(source, battle_id))
-	var side := BattleRules.side_of(battle, unit)
-	if battle.is_empty() or side == "": return result
-	var entry := UnitBodies._entry(source, unit)
-	var here: Array = [int(entry.x_m), int(entry.y_m)]
-	result = {"status": "complete", "reason": "Holding deployment", "error": "", "unit": unit, "path_m": [here]}
-	if BodyBattleMotion._writer(repo, source, unit, battle) != "deployment":
-		result.reason = "A higher-priority writer owns this unit"
-		return result
-	if budget_m == 0 or bool(entry.get("captured", false)) or MilitaryRoster.fit(source, unit) <= 0 \
-		or ArmyGround.seated_in(repo, source, unit) != "" or not CampSystem.can_march_entry(entry, source.absolute_day()) \
-		or withdrawing(source, battle) or battle.get("reserves", {}).has(unit): return result
-	var enemies: Array = battle["def" if side == "att" else "att"].duplicate()
-	enemies.sort()
-	if enemies.is_empty():
-		result.reason = "No opposing battlefield members"
-		return result
-	var contact := BodyBattleContact.query_candidate(repo, source, int(battle.id), unit, enemies, boundary)
-	if contact.status != "complete":
-		return {"status": "error", "reason": contact.reason, "error": contact.reason, "unit": unit, "path_m": []}
-	if contact.engaged > 0:
-		result.reason = "Already in lawful physical contact"
-		return result
-	var deployed := _body_deployment(repo, source, battle)
-	var targets: Dictionary = deployed.get("targets", {})
-	if not targets.has(unit):
-		return {"status": "error", "reason": "Invalid candidate deployment geometry", "error": "Invalid candidate deployment geometry", "unit": unit, "path_m": []}
-	var target: Array = targets[unit]
-	var action := BattleSystem.unit_action(repo, source, battle, unit)
-	if action.kind == "attack" and not action.has("pursuit_target") \
-		and BattleRanged.share(repo, source, unit) >= int(repo.bal("battle_context_arm_threshold_permille")):
-		var facing: Variant = battle.get("group_facing", {}).get(unit)
-		if not BodyMotion._loco_integer(facing) or facing < 0 or facing >= 360:
-			return {"status": "error", "reason": "Missing candidate deployment facing", "error": "Missing candidate deployment facing", "unit": unit, "path_m": []}
-		var back := standoff_back(repo, source, battle, unit, Vector2i(int(here[0]), int(here[1])), Vector2i(int(target[0]), int(target[1])))
-		var face := deg_to_rad(float(facing))
-		target = [int(target[0]) - int(round(cos(face) * back)), int(target[1]) - int(round(sin(face) * back))]
-	else:
-		var task := BattleTaskSystem.current(source, unit)
-		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task") == "advance" and action.kind == "attack")
-		if standoff_on(repo, battle) and (action.kind != "attack" or standing_off(repo, source, battle, unit) != ""):
-			close_line = false
-		var side_sign := -1 if side == "att" else 1
-		if close_line and not action.has("pursuit_target") and side_sign * (BodyMotion._difference(here[0], target[0]) * deployed.axis[0] + BodyMotion._difference(here[1], target[1]) * deployed.axis[1]) >= 0:
-			var approach := _body_close_front(repo, source, battle, unit, targets)
-			if not approach.is_empty(): target = [int(here[0]) + int(approach[0]), int(here[1]) + int(approach[1])]
-	var path := BodyMotion._clip([here, target], budget_m)
-	var footprint := BattleGroupGeometry.footprint(repo, source.army_roster[unit])
-	for row: Dictionary in battle.groups[unit]:
-		var translated: Array = []
-		for point: Array in path: translated.append([int(row.x_m) + int(point[0]) - int(here[0]), int(row.y_m) + int(point[1]) - int(here[1])])
-		var terrain := ArmySystem._body_path_terrain(MarchPath.of_pack(repo), translated, int(footprint.radius_m))
-		if not terrain.is_empty():
-			result.reason = terrain
-			return result
-	result.path_m = path
-	result.reason = "Existing-body deployment toward its occupied line" if path.size() > 1 else "At deployment line"
-	return result
-
-static func _body_close_front(repo: DataRepository, source: GameState, battle: Dictionary,
-		unit: String, targets: Dictionary) -> Array:
-	var own := BattleGroupGeometry.footprint(repo, source.army_roster[unit])
-	var side := BattleRules.side_of(battle, unit)
-	var enemies: Array = battle["def" if side == "att" else "att"].duplicate()
-	enemies.sort()
-	var best := INF
-	var from: Array = []
-	var to: Array = []
-	var radius := 0
-	for row: Dictionary in battle.groups[unit]:
-		for enemy: String in enemies:
-			var entry := UnitBodies._entry(source, enemy)
-			if targets.get(enemy) != [int(entry.x_m), int(entry.y_m)] \
-				or BodyBattleMotion._writer(repo, source, enemy, battle) != "deployment" \
-				or not BodyBattleContact._barred(repo, source, battle, battle, side, unit, enemy).is_empty(): continue
-			var footprint := BattleGroupGeometry.footprint(repo, source.army_roster[enemy])
-			for other: Dictionary in battle.groups[enemy]:
-				var pair := BattleGroupGeometry.pair([row.x_m, row.y_m], int(own.radius_m),
-					[other.x_m, other.y_m], int(footprint.radius_m), int(repo.bal("battle_group_contact_m")))
-				if not pair.ok or pair.in_reach: continue
-				var gap: float = sqrt(float(pair.distance_sq)) - own.radius_m - footprint.radius_m - repo.bal("battle_group_contact_m")
-				if gap < best:
-					best = gap
-					from = [int(row.x_m), int(row.y_m)]
-					to = [int(other.x_m), int(other.y_m)]
-					radius = int(footprint.radius_m)
-	if from.is_empty(): return []
-	var x := BodyMotion._difference(to[0], from[0])
-	var y := BodyMotion._difference(to[1], from[1])
-	var distance := sqrt(x * x + y * y)
-	for rounding: Array in [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]]:
-		var delta: Array = [int(round(x * best / distance)) + rounding[0], int(round(y * best / distance)) + rounding[1]]
-		var point: Array = [int(from[0]) + int(delta[0]), int(from[1]) + int(delta[1])]
-		var pair := BattleGroupGeometry.pair(point, int(own.radius_m), to, radius, int(repo.bal("battle_group_contact_m")))
-		if pair.ok and not pair.overlap and pair.in_reach \
-			and ArmySystem._body_path_terrain(MarchPath.of_pack(repo), [point, to], 0).is_empty(): return delta
-	return []
-
-
-## CF06 candidate melee input: `{engaged, fit, reason}` adapted from the admitted lawful
-## physical query at the state's own boundary (its saved battle day, or the safe boundary
-## when no day is open). A rejection is never a legitimate zero: it returns -1 counts and
-## a "Rejected:" reason. No front/reserve fallback.
-static func melee_counts(repo: DataRepository, state: GameState, battle: Dictionary, unit: String, enemies: Array) -> Dictionary:
-	var rejected := {"engaged": -1, "fit": -1, "reason": "Rejected: candidate melee needs an admitted battle boundary"}
-	if repo == null or state == null or not BodyMotion._loco_integer(battle.get("id")): return rejected
-	var boundary: Dictionary
-	if state.day_resolution.get("body_battle") is Dictionary:
-		var raw := DayResolution.body_battle_incompatibility_reason(state.day_resolution)
-		if not raw.is_empty(): return {"engaged": -1, "fit": -1, "reason": "Rejected: " + raw}
-		boundary = BodyBattleMotion._boundary(state)
-	elif state.day_resolution.is_empty(): boundary = BodyBattle.safe_boundary(state)
-	else: return rejected
-	var sorted := enemies.duplicate()
-	sorted.sort()
-	var query := BodyBattleContact.query_candidate(repo, state, int(battle.id), unit, sorted, boundary)
-	if query.status != "complete": return {"engaged": -1, "fit": -1, "reason": "Rejected: " + String(query.reason)}
-	return {"engaged": int(query.engaged), "fit": int(query.fit), "reason": String(query.reason)}

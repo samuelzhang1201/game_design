@@ -362,7 +362,7 @@ func _on_free_text_submitted(text: String) -> void:
 		free_text.editable = true
 		free_text.clear()
 		if not res["ok"]:
-			_log("Herald", "The council cannot: " + String(res["error"]))
+			_log("Herald", "The council cannot: " + CourtWords.error_of(res))
 		else:
 			for outcome in res["executed"]:
 				if String(outcome["action_code"]) == "EVENT_CHOICE":
@@ -382,7 +382,8 @@ func _on_free_text_submitted(text: String) -> void:
 			# record shows sit together, so an overreaching narrative is
 			# visible as such.
 			if res.has("reply"):
-				_log(String(res["reply"]["speaker"]), String(res["reply"]["text"]))
+				var said := CourtWords.reply(Game.data, Game.state, res["reply"])
+				_log(String(said["speaker"]), String(said["text"]))
 			for line in res.get("ledger", []):
 				_log("Ledger", String(line)))
 

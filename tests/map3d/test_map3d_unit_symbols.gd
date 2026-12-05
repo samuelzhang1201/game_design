@@ -115,7 +115,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 	assert_eq(view.selected_armies().size(), 2, "one selection per actual unit, not per soldier")
 	for marker: Dictionary in view.army_markers():
 		assert_false(marker.has("text"), "no private strength metadata")
-		assert_eq(Map3DPicker._army_pick(marker)["code"], marker["code"])
+		assert_eq(Map3DPicker.army_pick(marker)["code"], marker["code"])
 		assert_eq(view.pick_at((marker["rect"] as Rect2).get_center()), {"kind": "army", "code": marker["code"]})
 	view.set_military(false)
 	assert_eq(view.army_markers(), [])
@@ -158,7 +158,7 @@ func test_shared_glyphs_and_declutter_keep_original_identity_without_strength_pr
 	var boxes: Dictionary = {}
 	for marker: Dictionary in markers: boxes[marker["code"]] = marker["rect"]
 	for marker: Dictionary in markers:
-		assert_eq(Map3DPicker._nearest_piece(boxes, (marker["rect"] as Rect2).get_center(), 0), marker["code"])
+		assert_eq(Map3DPicker.nearest_piece(boxes, (marker["rect"] as Rect2).get_center(), 0), marker["code"])
 	assert_ne((boxes["a"] as Rect2).get_center(), (boxes["b"] as Rect2).get_center())
 	var royal: Dictionary = markers.filter(func(m: Dictionary) -> bool: return m["code"] == "b")[0]
 	assert_true(royal.has("symbol_rect"), "the crown's drawn bounds belong to the unit hit rectangle")

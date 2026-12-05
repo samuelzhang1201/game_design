@@ -69,7 +69,7 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 	var code := String(reg["regiment_code"])
 	var km := ArmySystem.speed_km_per_day(Game.data, Game.state, code)
 	assert_gt(km, 0.0)
-	var st := ArmySystem.state_of(Game.data, Game.state, code)
+	var st := Units.record_or_start(Game.data, Game.state, code)
 	var expect := ArmySystem.pace_tenths(Game.data, ArmySystem.base_pace_km(Game.data, reg),
 		ArmySystem.supply_score(Game.data, int(st["supplies"]), ArmySystem.supply_use(Game.data, reg, Game.state)),
 		int(st["morale"]), int(st["training"]))

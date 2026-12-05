@@ -83,6 +83,6 @@ func test_received_law_and_delivery_revalidate_actual_condition() -> void:
 	assert_true(ActionSystem.new(f.repo).execute(_request(quote), f.state).ok)
 	var paid := int(f.state.metrics.treasury)
 	_remove_fit(f)
-	assert_eq(CourierSystem._deliver(f.repo, f.state, f.state.couriers[0]).type, "lapsed")
+	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "lapsed")
 	assert_eq(int(f.state.metrics.treasury), paid, "Delivery failure does not charge again")
 	assert_eq(BattleTaskSystem.current(f.state, f.a), {})

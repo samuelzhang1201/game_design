@@ -25,8 +25,8 @@ func before_each() -> void:
 	codes.sort()
 	var given := 0
 	for c in codes:
-		if given < 2 and String(ArmySystem.regiment(data, String(c)).get("is_naval", "0")) != "1":
-			s.supply_lines[c] = SupplyLines._new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
+		if given < 2 and String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
+			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
 			s.supply_lines[c]["state"] = SupplyLines.FLOWING
 			given += 1
 
@@ -316,9 +316,9 @@ func test_a_governors_card_has_one_line_per_flow() -> void:
 	# the steward governs the war workshops and (M6) the trade tolls too
 	assert_eq(gov.size(), 3, "one line per flow: " + str(gov))
 	assert_has(lines, "governs the trade tolls (%d) — %s" % [MarketSystem.routes(data, s).size(),
-		LedgerCards._factors_text(data, s, "trade_route")])
+		LedgerCards.factors_text(data, s, "trade_route")])
 	assert_has(lines, "governs the supply lines (%d) — %s" % [n,
-		LedgerCards._factors_text(data, s, "supply_line")])
+		LedgerCards.factors_text(data, s, "supply_line")])
 	assert_has(lines, "governs the war workshops (1) — runs it at 85% of what it could — skill 8")
 
 ## M6: the governs tie carries the flow's audit and give orders.
@@ -345,14 +345,14 @@ func test_an_empty_seat_draws_a_vacant_tie() -> void:
 
 ## I3: an unknown flow has no instances and no books, and says so.
 func test_an_unknown_flow_has_no_instances_and_no_books() -> void:
-	assert_eq(LedgerResolvers._instances_of_flow(data, s, "moat"), [])
+	assert_eq(LedgerResolvers.instances_of_flow(data, s, "moat"), [])
 	assert_eq(AuditWriter.facts(data, s, "moat"), [])
 
 ## M7: a fresh snapshot never reads a plan memoised before it began.
 func test_begin_memo_clears_a_stale_memo() -> void:
 	LedgerResolvers.begin_memo()
-	var stale := LedgerResolvers._workshop_plan(data, s)
+	var stale := LedgerResolvers.workshop_plan(data, s)
 	s.metrics["lord_civil"] = 5.0
 	LedgerResolvers.begin_memo()
-	assert_ne(LedgerResolvers._workshop_plan(data, s), stale, "begin threw the stale plan away")
+	assert_ne(LedgerResolvers.workshop_plan(data, s), stale, "begin threw the stale plan away")
 	LedgerResolvers.end_memo()

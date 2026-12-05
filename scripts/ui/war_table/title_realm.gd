@@ -44,7 +44,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if preview == null:
-		preview = GameState.new_campaign(Game.data, int(Game.data.bal("ui_title_seed")))
+		preview = CampaignFactory.new_campaign(Game.data, int(Game.data.bal("ui_title_seed")))
 	view = Map3DView.create(Game.data)
 	view.set_meta("state_fn", func() -> GameState: return preview)  # whose reign the map draws
 	_view_filter = view.mouse_filter

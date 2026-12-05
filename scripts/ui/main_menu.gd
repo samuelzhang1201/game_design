@@ -17,7 +17,7 @@ const PAGE_SHADER := preload("res://scripts/ui/shaders/menu_page.gdshader")
 const MENU_WIDTH := 440.0
 
 ## The settings rows and the Quit row, handed in by GameRoot before the menu
-## enters the tree (GameRoot.settings_buttons / quit_button); a menu made
+## enters the tree (GameRoot.settings().buttons() / quit_button); a menu made
 ## alone (a test, a tool) makes its own plain Quit.
 var settings: Array[Button] = []
 var quit: Button = null
@@ -184,10 +184,10 @@ func leave(done: Callable, to: GameState = null) -> bool:
 ## word; bottom right the place, like a painting's label. Every look is the
 ## scene's; this fills the words and wires the rows.
 func _fill_living_title() -> void:
-	_preview = GameState.new_campaign(Game.data, int(Game.data.bal("ui_title_seed")))
+	_preview = CampaignFactory.new_campaign(Game.data, int(Game.data.bal("ui_title_seed")))
 	if _preview == null:
 		_status = %Status
-		_status.text = GameState.campaign_error
+		_status.text = CampaignFactory.last_error
 		(%StartGame as Button).disabled = true
 		return
 	_realm_waiting = TitleRealm.available()

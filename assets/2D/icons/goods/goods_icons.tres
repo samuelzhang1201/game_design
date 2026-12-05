@@ -71,7 +71,7 @@
 [ext_resource type="Texture2D" uid="uid://by1q8cgxh5gko" path="res://assets/2D/icons/goods/coins.png" id="69_waq6s"]
 [ext_resource type="Texture2D" uid="uid://u2dmihb5b05v" path="res://assets/2D/icons/goods/vinegar.png" id="70_b8iej"]
 [ext_resource type="Texture2D" uid="uid://ca22l02ds6onp" path="res://assets/2D/icons/goods/perfume.png" id="71_trufc"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="72_s2ecw"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="72_s2ecw"]
 
 [resource]
 script = ExtResource("72_s2ecw")

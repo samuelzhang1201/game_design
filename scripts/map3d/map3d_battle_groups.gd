@@ -70,11 +70,10 @@ const FILE_OUT := 0.4  ## the last lane sets off this share of the walk after th
 static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, starts: Array = []) -> Dictionary:
 	var piece := {"node": Node3D.new(), "layout": "physical_groups", "groups": [], "anims": [],
 		"figures": 0, "height_m": 0.0, "extent": Vector2.ZERO, "half_w_m": 0.0,
-		"model": Map3DFormation.figure_of(repo, reg), "footprint": MapObjects.army_piece(repo, reg),
-		"candidate_bodies": sampled.get("mode", "") == "bodies"}
+		"model": Map3DFormation.figure_of(repo, reg), "footprint": MapObjects.army_piece(repo, reg)}
 	(piece["node"] as Node3D).top_level = true
 	sync(repo, reg, piece, sampled)
-	if not starts.is_empty() and not piece["candidate_bodies"]:
+	if not starts.is_empty():
 		piece["starts"] = starts   # paired to the groups at their first placing (lanes)
 	return piece
 
@@ -218,7 +217,7 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 ## 进入对峙的动画非常突兀); a duel's step from where it stands (in, out or up:
 ## `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
 ## own cadence (Map3DDuelDriver.step_rate). View-only; the saved point is never moved.
-static func _walk(repo: DataRepository, piece: Dictionary, child: Dictionary, xz: Vector2, yaw: float,
+static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictionary, xz: Vector2, yaw: float,
 		k := 0.0) -> Dictionary:
 	var to := {"xz": xz, "yaw": yaw}
 	var at: Dictionary = child.get("at", to)
@@ -326,7 +325,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 	var ref_piece := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 	piece["camp_scale"] = Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_piece,
 		piece["reference_height_m"], piece["reference_size"])
-	if piece.has("gap") and not piece.get("candidate_bodies", false):
+	if piece.has("gap"):
 		piece["close"] = close_of(ctx, piece, float(piece["gap"]))
 	var box := Rect2()
 	var has_box := false
@@ -349,13 +348,12 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		var saved := _target(ctx, piece, group)
 		var xz: Vector2 = saved["xz"]
 		var yaw: float = saved["yaw"]
-		if not piece.get("candidate_bodies", false):
-			var drawn := _walk(repo, piece, child, xz, yaw, k)
-			xz = drawn["xz"]
-			yaw = drawn["yaw"]
-			easing = easing or bool(child["walking"])
-			Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
-			pace_walk(piece, child, k)
+		var drawn := walk_figure(repo, piece, child, xz, yaw, k)
+		xz = drawn["xz"]
+		yaw = drawn["yaw"]
+		easing = easing or bool(child["walking"])
+		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
+		pace_walk(piece, child, k)
 		xz += child.get("knock_offset", Vector2.ZERO)  # a blow's knock-back (Map3DDuelDriver), drawn at once, never walked
 		# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
 		# raised to the highest point under its footprint (owner 2026-12-01: 飘在地图上)
@@ -410,9 +408,7 @@ static func seat_basis(normal: Vector3, yaw: float) -> Basis:
 ## A group's saved point in world XZ and its saved facing as a yaw; a duelling
 ## figure's step toward its opponent and its turn to face it (Map3DDuelDriver) on top.
 static func _target(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> Dictionary:
-	# A v2 sample carries the committed fractional yaw (pack microdegrees); else the saved facing.
-	var heading := Vector2.from_angle(deg_to_rad(float(group.yaw_udeg) / BodyMotion.LOCOMOTION_Q)) if group.has("yaw_udeg") \
-		else WarFront.facing_vector(int(group.get("facing_deg", piece["facing_deg"])))
+	var heading := WarFront.facing_vector(int(group.get("facing_deg", piece["facing_deg"])))
 	var child: Dictionary = group["piece"]
 	return {"xz": stand_xz(ctx, piece, group) + child.get("duel_offset", Vector2.ZERO),
 		"yaw": float(child.get("duel_yaw", Map3DUnits.facing_yaw(heading, child["stand_deg"])))}
@@ -420,8 +416,7 @@ static func _target(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> 
 
 ## A group's saved point in world XZ.
 static func saved_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> Vector2:
-	var pack_px := Vector2(group["x_m"], group["y_m"]) / float(ArmySystem.metres_per_pack_px(ctx.repo)) if piece.get("candidate_bodies", false) \
-		else ArmySystem.metres_to_pack(ctx.repo, Vector2i(group["x_m"], group["y_m"]))
+	var pack_px := ArmySystem.metres_to_pack(ctx.repo, Vector2i(group["x_m"], group["y_m"]))
 	return ctx.to_world(pack_px)
 
 
@@ -475,7 +470,7 @@ static func model_bounds(root: Node3D) -> AABB:
 	for mesh: MeshInstance3D in Map3DUnits.meshes(root):
 		if mesh.mesh == null:
 			continue
-		var transform := Map3DUnitRig._local_to(root, mesh)
+		var transform := Map3DUnitRig.local_to(root, mesh)
 		var box := mesh.mesh.get_aabb()
 		for i in 8:
 			var point := transform * box.get_endpoint(i)

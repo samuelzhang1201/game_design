@@ -68,7 +68,7 @@ func test_the_docked_page_reads_the_brief_and_follows_the_state() -> void:
 	for row: Dictionary in b["rows"]:
 		want[String(row["label"])] = String(row["text"])
 	assert_eq(panel.brief_rows(), want)
-	var st := ArmySystem.state_of(Game.data, Game.state, code).duplicate()
+	var st := Units.record_or_start(Game.data, Game.state, code).duplicate()
 	st["morale"] = int(st["morale"]) - 7
 	Game.state.regiments[code] = st
 	panel.refresh()
@@ -176,7 +176,7 @@ func test_a_long_label_keeps_its_fixed_width_and_is_present() -> void:
 
 func test_the_page_is_laid_again_when_the_state_moves_under_it() -> void:
 	panel.open_for(code)
-	var st := ArmySystem.state_of(Game.data, Game.state, code)
+	var st := Units.record_or_start(Game.data, Game.state, code)
 	var before := _row_text("Morale")
 	assert_ne(before, "")
 	Game.state.regiments[code] = st.duplicate()
@@ -251,7 +251,7 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 	var c := _own_code()
 	screen.view().select(c)
 	await wait_process_frames(1)
-	var st := ArmySystem.state_of(Game.data, Game.state, c).duplicate()
+	var st := Units.record_or_start(Game.data, Game.state, c).duplicate()
 	st["morale"] = int(st["morale"]) - 9
 	Game.state.regiments[c] = st
 	screen.refresh()
@@ -267,7 +267,7 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 func test_the_drill_tabs_are_the_arms_clips_and_the_current_order_plays() -> void:
 	panel.open_for(code)
 	var fig: WarInkFigure = panel.get_node("%Figure")
-	var arm := MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code))
+	var arm := MapObjects.regiment_arm(Game.data, Units.row(Game.data, code))
 	var clips := fig.show_arm(Game.data, arm)
 	var drills := WarFolio.drills_for(Game.data, arm, clips)
 	var tabs := panel.get_node("%Drills").get_children()
@@ -316,12 +316,12 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 	panel.open_for(code)
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	var before := fig.loads()
-	var st := ArmySystem.state_of(Game.data, Game.state, code).duplicate()
+	var st := Units.record_or_start(Game.data, Game.state, code).duplicate()
 	st["order"] = ArmySystem.ORDER_MARCH
 	Game.state.regiments[code] = st
 	panel.refresh()
 	assert_eq(fig.loads(), before)
-	var arm := MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code))
+	var arm := MapObjects.regiment_arm(Game.data, Units.row(Game.data, code))
 	var drills := WarFolio.drills_for(Game.data, arm, fig.clips())
 	var cur := WarFolio.current_drill(drills, ArmySystem.ORDER_MARCH)
 	assert_eq(fig.playing(), String(drills[cur]["clip_name"]))
@@ -420,7 +420,7 @@ func test_playing_a_clip_loops_a_copy_never_the_shared_animation() -> void:
 
 func test_take_apart_shows_only_when_the_arms_parts_exist() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code))
+	var arm := MapObjects.regiment_arm(Game.data, Units.row(Game.data, code))
 	var want := WarFolio.modelled(Game.data, arm) and ResourceLoader.exists(WarExplode.parts_path(arm))
 	assert_eq((panel.get_node("%TakeApart") as Button).visible, want)
 
@@ -444,7 +444,7 @@ func test_take_apart_is_hidden_for_an_unmodelled_arm() -> void:
 
 func test_take_apart_toggles_the_exploded_view() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code))
+	var arm := MapObjects.regiment_arm(Game.data, Units.row(Game.data, code))
 	var btn: Button = panel.get_node("%TakeApart")
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	panel._show_arm(arm)
@@ -459,7 +459,7 @@ func test_take_apart_toggles_the_exploded_view() -> void:
 
 func test_another_arm_puts_the_kit_back_together() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code))
+	var arm := MapObjects.regiment_arm(Game.data, Units.row(Game.data, code))
 	panel._show_arm(arm)
 	panel.toggle_take_apart(_stand_in())
 	panel._show_arm(arm)
@@ -495,7 +495,7 @@ func _parts_file(arm: String) -> String:
 
 func test_take_apart_shows_when_the_arms_parts_file_exists() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code))
+	var arm := MapObjects.regiment_arm(Game.data, Units.row(Game.data, code))
 	assert_true(WarFolio.modelled(Game.data, arm))
 	_parts_file(arm)
 	panel._show_arm(arm)
@@ -508,7 +508,7 @@ func test_take_apart_shows_when_the_arms_parts_file_exists() -> void:
 
 func test_a_second_press_kills_the_running_tween() -> void:
 	panel.open_for(code)
-	panel._show_arm(MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code)))
+	panel._show_arm(MapObjects.regiment_arm(Game.data, Units.row(Game.data, code)))
 	panel.toggle_take_apart(_stand_in())
 	var tween: Tween = panel._fly
 	assert_not_null(tween)
@@ -520,7 +520,7 @@ func test_a_second_press_kills_the_running_tween() -> void:
 
 func test_closing_puts_the_kit_back_together() -> void:
 	panel.open_for(code)
-	panel._show_arm(MapObjects.regiment_arm(Game.data, ArmySystem.regiment(Game.data, code)))
+	panel._show_arm(MapObjects.regiment_arm(Game.data, Units.row(Game.data, code)))
 	panel.toggle_take_apart(_stand_in())
 	panel.close()
 	assert_null((panel.get_node("%Figure") as WarInkFigure).parts_root())
@@ -532,7 +532,7 @@ func test_closing_puts_the_kit_back_together() -> void:
 ## runs the quoted BATTLE_TASK through Game and the page then reads it pending.
 func _on_battlefield() -> String:
 	var enemy := String(Game.state.foes.keys()[0])
-	var at := ArmySystem.pack_to_metres(Game.data, ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, code, Game.state)))
+	var at := ArmySystem.pack_to_metres(Game.data, ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state)))
 	Game.state.battles = [{"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y}]
 	Game.state.king_state.x_m = 100000000
 	Game.state.king_state.y_m = 100000000

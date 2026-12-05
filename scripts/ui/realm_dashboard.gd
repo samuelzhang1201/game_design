@@ -102,12 +102,12 @@ func refresh() -> void:
 	var pop := _people_of_crown()
 	_resource_values["treasury"].text = UiPalette.format_int(int(m["treasury"]))
 	_resource_values["grain"].text = UiPalette.format_int(int(m["grain"]))
-	_resource_values["population"].text = _compact(pop["urban"] + pop["rural"])
+	_resource_values["population"].text = compact(pop["urban"] + pop["rural"])
 	var host := _host_of()
 	var troops := 0.0
 	for u in host:
 		troops += float(host[u])
-	_resource_values["army"].text = _compact(troops)
+	_resource_values["army"].text = compact(troops)
 	# Temper: four 0-100 gauges in one hue; unrest reads red as it climbs.
 	var temper: Array = []
 	for key in TEMPER:
@@ -138,7 +138,7 @@ func refresh() -> void:
 		host_rows.append({"label": String((data.resource_icons.get(u, {}) as Dictionary).get("label", u)),
 			"dimension": u,
 			"value": strength, "color": UiPalette.chart_color("sequential"),
-			"text": _compact(float(host[u]))})
+			"text": compact(float(host[u]))})
 	_host.set_rows(host_rows, top)
 	_people_line.text = _people_sentence(pop)
 	var parts: Array[String] = []
@@ -153,7 +153,7 @@ func refresh() -> void:
 		var people := (float(v) if v != null else 0.0) + (float(w) if w != null else 0.0)
 		if people <= 0.0:
 			people = float(p.get("population", 0))
-		provs.append({"label": String(p["label"]), "value": people, "text": _compact(people)})
+		provs.append({"label": String(p["label"]), "value": people, "text": compact(people)})
 	provs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a["value"] > b["value"])
 	var shown: Array = []
 	var prov_top := 1.0
@@ -190,7 +190,7 @@ func _host_of() -> Dictionary:
 	return ArmySystem.personnel_by_arm(Game.data, Game.state, Game.data.resolve_realm("player_realm"))
 
 ## 1234567 -> "1.2M", 45678 -> "46k", 512 -> "512".
-static func _compact(v: float) -> String:
+static func compact(v: float) -> String:
 	if v >= 1000000.0:
 		return "%.1fM" % (v / 1000000.0)
 	if v >= 10000.0:

@@ -4,10 +4,10 @@ extends RefCounted
 ## WALKING it faces its day's route across a stretch of road either side of where it is drawn
 ## (`walk_heading`), so at a corner it wheels round over the road it walks while its men keep
 ## marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped (`pivot`): each figure
-## is posed by its arm's turn -> pose provider (Map3DCandidateGait.policy, the
+## is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy, the
 ## Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
 ## piece's yaw runs from its old way to its new one as the
-## provider's BodyMotion contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
+## provider's contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
 ## turn or a settling halt turns at the Units node's rate as before. A BATTLE figure's turn in
 ## place (Map3DBattleGroups.eased) is stepped the same way, one figure at a time (`step_figure`),
 ## on a coarse grid of turns and phases so figures share solves, a bounded number made a frame.
@@ -18,8 +18,8 @@ const POSES_PER_S := 30.0  ## a step's pose is solved at most this often a secon
 
 const SOLVED_MAX := 2048  ## cached solves; past it the cache starts again
 
-static var _solved: Dictionary = {}  ## [arm, clip, turn_udeg, phase] -> the provider's solve
-static var _spent: Array = [-1, 0]  ## [process frame, battle solves made in it] (step_figure's budget)
+static var solved: Dictionary = {}  ## [arm, clip, turn_udeg, phase] -> the provider's solve
+static var spent: Array = [-1, 0]  ## [process frame, battle solves made in it] (step_figure's budget)
 
 
 ## The way a WALKING piece faces at the day's `share`: its day's route (Map3DUnits.along_day) from
@@ -77,9 +77,9 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 	if not piece.has("turn"):
 		var d := angle_difference(yaw, want)
 		var degs := roundi(rad_to_deg(d))
-		var rule := Map3DCandidateGait.policy(repo, String(piece.get("model", "")))
+		var rule := Map3DLocomotionPolicy.policy(repo, String(piece.get("model", "")))
 		var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"  # a positive pack turn (clockwise) is RIGHT
-		var len_s := _clip_s(piece, clip)
+		var len_s := clip_s(piece, clip)
 		if absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or rule.has("error") or len_s <= 0.0:
 			return rotate_toward(yaw, want, rate * delta)
 		# the provider turns the body yaw0 - turn x phase; Godot's yaw turns the other way. Its turns
@@ -110,7 +110,7 @@ static func stop(piece: Dictionary) -> void:
 
 
 ## Every figure of `piece` at `phase` of its stepped turn: the arm's provider solved once per
-## (arm, clip, turn, phase step) on the first figure and set on each (Map3DCandidateGait.pose's way).
+## (arm, clip, turn, phase step) on the first figure and set on each.
 static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 	var steps := maxf(1.0, ceilf(float(turn["s"]) * POSES_PER_S))
 	var p := roundf(phase * steps) / steps
@@ -118,24 +118,24 @@ static func _pose(piece: Dictionary, turn: Dictionary, phase: float) -> void:
 	for anim: AnimationPlayer in piece["anims"]:
 		if anim.has_meta("duel"):
 			continue
-		var skeleton := Map3DCandidateGait._skeleton(anim)
+		var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 		var name := Map3DUnits.clip_named(anim, String(turn["clip"]))
 		if skeleton == null or name.is_empty():
 			continue
-		var solved := _solve(key, turn["solve"], anim, skeleton, name)
+		var made := _solve(key, turn["solve"], anim, skeleton, name)
 		Provider.seek(anim, skeleton, name, p * anim.get_animation(name).length)
-		if solved.ok:
-			Provider.set_pose(skeleton, solved.pose)
+		if made.ok:
+			Provider.set_pose(skeleton, made.pose)
 
 
 ## The cached solve of `key` ([arm, clip, turn_udeg, phase]), made on `anim` when it is new.
 static func _solve(key: Array, solve: Callable, anim: AnimationPlayer, skeleton: Skeleton3D, name: String) -> Dictionary:
-	if not _solved.has(key):
-		if _solved.size() >= SOLVED_MAX: _solved.clear()
-		_solved[key] = solve.call(anim, skeleton, name, int(key[2]), float(key[3]))
-		if not _solved[key].ok:  # said once a solve, not once a figure a frame
-			push_error("pivot provider %s %s: %s" % [name, key[2], _solved[key].reason])
-	return _solved[key]
+	if not solved.has(key):
+		if solved.size() >= SOLVED_MAX: solved.clear()
+		solved[key] = solve.call(anim, skeleton, name, int(key[2]), float(key[3]))
+		if not solved[key].ok:  # said once a solve, not once a figure a frame
+			push_error("pivot provider %s %s: %s" % [name, key[2], solved[key].reason])
+	return solved[key]
 
 
 ## A whole-degree yaw turn (+ = left) as the provider's pack turn on the `step`-degree grid,
@@ -160,7 +160,7 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 		return  # walking or standing: nothing to step, nothing to hand back
 	var anim: AnimationPlayer = (child["anims"] as Array)[0]
 	var degs := 0 if turn.is_empty() else roundi(rad_to_deg(angle_difference(turn[0], turn[1])))
-	var rule := Map3DCandidateGait.policy(repo, String(piece.get("model", "")))
+	var rule := Map3DLocomotionPolicy.policy(repo, String(piece.get("model", "")))
 	# its piece told to walk first (the layer's MARCH, played on every figure, would start a posed one)
 	if anim.has_meta("duel") or not piece.get("running", true) or rule.has("error") \
 			or absi(degs) < int(repo.bal("map3d_unit_pivot_min_deg")) or String(piece.get("action", "")) != "MARCH":
@@ -168,7 +168,7 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 		return
 	var clip := "PIVOT_RIGHT" if degs < 0 else "PIVOT_LEFT"
 	var name := Map3DUnits.clip_named(anim, clip)
-	var skeleton := Map3DCandidateGait._skeleton(anim)
+	var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 	if name.is_empty() or skeleton == null:
 		return
 	var steps := repo.bal("map3d_battle_pivot_steps")
@@ -176,12 +176,12 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 		roundf(float(turn[2]) * steps) / steps]
 	if child.get("posed") == key and anim.current_animation.is_empty() and not child.has("ease"):
 		return  # still on that phase step, its player not started since: nothing to set
-	if not _solved.has(key):
+	if not solved.has(key):
 		var frame := Engine.get_process_frames()
-		if _spent[0] != frame: _spent = [frame, 0]
-		if _spent[1] >= int(repo.bal("map3d_battle_pivot_solves")):
+		if spent[0] != frame: spent = [frame, 0]
+		if spent[1] >= int(repo.bal("map3d_battle_pivot_solves")):
 			return
-		_spent[1] += 1
+		spent[1] += 1
 	var clock := float(piece.get("clock", 0.0))
 	if not child.has("pivot"):  # the pose it stands in, eased out of (the solve seeks this figure's player)
 		child["ease"] = [clock, range(skeleton.get_bone_count()).map(skeleton.get_bone_pose)]
@@ -190,7 +190,7 @@ static func step_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 		return
 	child["posed"] = key
 	Provider.seek(anim, skeleton, name, float(key[3]) * anim.get_animation(name).length)
-	Provider.set_pose(skeleton, _solved[key].pose)
+	Provider.set_pose(skeleton, solved[key].pose)
 	if child.has("ease"):
 		var w := (clock - float(child["ease"][0])) / maxf(repo.bal("map3d_battle_pivot_blend_s"), 0.001)
 		if w >= 1.0:
@@ -222,7 +222,7 @@ static func _release(child: Dictionary, anim: AnimationPlayer, rule: Dictionary,
 	anim.play(Map3DUnits.clip_named(anim, "GARRISON"), blend_s)
 
 
-static func _clip_s(piece: Dictionary, clip: String) -> float:
+static func clip_s(piece: Dictionary, clip: String) -> float:
 	var anims: Array = piece.get("anims", [])
 	if anims.is_empty():
 		return 0.0

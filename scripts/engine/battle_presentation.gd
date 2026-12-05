@@ -16,7 +16,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 				side = candidate
 				var reading := known_unit(repo, state, code)
 				var commander := String(state.military_rosters.get(code, {}).get("commander_id", ""))
-				var unit := {"code": code, "label": String(ArmySystem.regiment(repo, code, state).get("label", code)),
+				var unit := {"code": code, "label": String(Units.row(repo, code, state).get("label", code)),
 					"known": not reading.is_empty(),
 					"commander": state.characters[commander].display_name if state.characters.has(commander) else "The field officers"}
 				if not reading.is_empty():
@@ -188,9 +188,9 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> D
 			out.tasks.append({"id": task, "label": String(repo.battle_behaviors[task]["label"])})
 		for enemy: String in battle["def" if side == "att" else "att"]:
 			# Remote battlefield membership names a target; only royal observation can filter its live condition.
-			if not local_unit(repo, state, enemy) or (BattleSystem._can_fight(repo, state, enemy) \
-					and not bool(BattleSystem._stored(state, enemy).get("captured", false))):
-				out.targets.append({"code": enemy, "label": String(ArmySystem.regiment(repo, enemy, state).get("label", enemy))})
+			if not local_unit(repo, state, enemy) or (Units.can_fight(repo, state, enemy) \
+					and not bool(Units.record(state, enemy).get("captured", false))):
+				out.targets.append({"code": enemy, "label": String(Units.row(repo, enemy, state).get("label", enemy))})
 		var ledger: Dictionary = state.unit_tasks.get(code, {})
 		var newest := -1
 		for id: String in ledger.get("orders", {}):
@@ -216,7 +216,7 @@ static func _task_row(repo: DataRepository, state: GameState, record: Dictionary
 	return {"id": String(request["id"]), "sequence": int(record["sequence"]), "status": String(record["status"]),
 		"reason": String(record.get("reason", "")),
 		"task": "Cancel task" if task == "cancel" else String(repo.battle_behaviors.get(task, {}).get("label", task)),
-		"target": "" if target == "" else String(ArmySystem.regiment(repo, target, state).get("label", target)),
+		"target": "" if target == "" else String(Units.row(repo, target, state).get("label", target)),
 		"formation": String(repo.battle_formations.get(String(request["formation"]), {}).get("label", ""))}
 
 ## The exact request and its validation using observable target condition:
@@ -279,7 +279,7 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 				var other := "def" if side == "att" else "att"
 				for code: String in own:
 					for target: String in battle.get(other, []):
-						if BattleRules._binds(battle, "herald_safety", "protect", state.absolute_day(), [code], target):
+						if BattleRules.binds(battle, "herald_safety", "protect", state.absolute_day(), [code], target):
 							herald = code
 							break
 					if herald != "": break
@@ -288,8 +288,8 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 	return out
 
 static func local_unit(repo: DataRepository, state: GameState, code: String) -> bool:
-	var unit := ArmySystem.state_of(repo, state, code)
-	return not unit.is_empty() and BattleSystem._within(KingSystem.position(state),
+	var unit := Units.record_or_start(repo, state, code)
+	return not unit.is_empty() and Units.within(KingSystem.position(state),
 		Vector2i(int(unit.get("x_m", 0)), int(unit.get("y_m", 0))), int(repo.bal("king_command_radius_m")))
 
 ## Copied observations travel with a report. Reading an own holder is not delivery.
@@ -313,7 +313,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"): continue
 			named.append({"id": person, "name": character.display_name if character != null else person})
-		out.append({"id": id, "holder_code": holder, "holder_label": String(ArmySystem.regiment(repo, holder, state).get("label", holder)) if holder != "" else "Released to civilian life",
+		out.append({"id": id, "holder_code": holder, "holder_label": String(Units.row(repo, holder, state).get("label", holder)) if holder != "" else "Released to civilian life",
 			"holder_realm": holder_realm, "holder_realm_label": repo.realm_label(holder_realm) if holder_realm != "" else "",
 			"captor_code": PrisonerSystem.captor_of(batch), "origin_realm": batch.get("origin_realm", ""),
 			"origin_label": repo.realm_label(String(batch.get("origin_realm", ""))),
@@ -363,7 +363,7 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		if not realm in row.get("frozen", {}).get("required_parties", []): continue
 		var visible := PrisonerCommunications.projection(state, id)
 		for payment: Dictionary in visible.result.get("payments", []):
-			payment["holder_label"] = String(ArmySystem.regiment(repo, String(payment.get("holder_code", "")), state).get("label", "The holding regiment"))
+			payment["holder_label"] = String(Units.row(repo, String(payment.get("holder_code", "")), state).get("label", "The holding regiment"))
 		proposals.append({"id": id, "kind": row.request.kind, "status": visible.status, "reason": visible.reason, "request": row.request.duplicate(true),
 			"required_parties": row.frozen.required_parties.duplicate(), "consents": visible.consents,
 			"result": visible.result, "valuation": row.get("proposal_result", {}).get("valuation", {}).duplicate(true)})
@@ -392,7 +392,7 @@ static func awaits_report(repo: DataRepository, state: GameState, code: String) 
 	return false
 
 static func known_unit(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	var entry := ArmySystem.state_of(repo, state, code)
+	var entry := Units.record_or_start(repo, state, code)
 	if not awaits_report(repo, state, code):
 		return {"fit": MilitaryRoster.fit(state, code), "wounded": MilitaryRoster.living(state, code) - MilitaryRoster.fit(state, code),
 			"morale": int(entry.get("morale", 0)), "supplies": int(entry.get("supplies", 0)), "day": state.absolute_day()}

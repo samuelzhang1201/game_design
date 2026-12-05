@@ -232,7 +232,7 @@ func _load_world() -> bool:
 	_ctx.clock_fn = func() -> int: return Game.clock_speed
 	_ctx.day_fn = func() -> float: return Game.day_progress
 	_ctx.window_scale_fn = _window_scale
-	_tier = Map3DQuality.resolve_here(GameRoot.settings_path) if _tier == "" else _tier
+	_tier = Map3DQuality.resolve_here(GameSettings.path) if _tier == "" else _tier
 	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
 	_world_slot.add_child(_world)
 	_rig.bind(_ctx)

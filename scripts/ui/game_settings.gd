@@ -1,0 +1,160 @@
+class_name GameSettings
+extends RefCounted
+## The player's settings — Music, Graphics, Frame rate, FPS, Dev mode — the
+## rows the title and the pause menu share (owner 2026-09-30: 游戏开始的UI和游戏
+## 内的menu功能要一致), remembered in `path` across sessions. This class keeps
+## the values, the file and the rows' words; what a setting changes in the
+## running game (the music, the counter, the map) is GameRoot's, on `changed`.
+
+## A setting turned: "music", "quality", "frame_cap", "fps" or "dev".
+signal changed(kind: String)
+
+## Where the settings are remembered. The suite's pre-run hook points it into
+## its own directory.
+static var path := "user://settings.cfg"
+
+const KINDS: Array[String] = ["music", "quality", "frame_cap", "fps", "dev"]
+const BUTTON_NAMES := {"music": "MusicToggle", "quality": "GraphicsQuality", "frame_cap": "FrameCap",
+	"fps": "FpsToggle", "dev": "DevMode"}
+
+var __balance: Dictionary
+var __music_on := true
+var __dev_mode := false
+var __show_fps := false
+## The rows made so far, {button, kind}: each is relabelled when its setting turns.
+var __rows: Array = []
+
+## Reads the remembered settings and applies the frame cap (a missing file
+## keeps the defaults).
+func load_saved(balance: Dictionary) -> void:
+	__balance = balance
+	FrameCap.apply(FrameCap.resolve(path, balance))
+	var cfg := ConfigFile.new()
+	if cfg.load(path) == OK:
+		__music_on = bool(cfg.get_value("audio", "music", true))
+		__dev_mode = bool(cfg.get_value("game", "dev_mode", false))
+		__show_fps = bool(cfg.get_value("graphics", "show_fps", false))
+
+func music_on() -> bool:
+	return __music_on
+
+## DEV MODE (owner 2026-09-27: "menu中新增一个dev模式，on/off"): the map shows
+## every realm's regiments.
+func dev_mode() -> bool:
+	return __dev_mode
+
+## The frame counter (owner 2026-10-10: 加一个FPS on/off的按钮在menu),
+## whatever DEV MODE says.
+func show_fps() -> bool:
+	return __show_fps
+
+## The 3D map's graphics tier (spec 2026-09-20 §4): "auto" (the GPU's
+## detection) or a graphics_quality.csv tier.
+func quality() -> String:
+	return Map3DQuality.setting(path)
+
+## The tier the 3D views wear now.
+func quality_here() -> String:
+	return Map3DQuality.resolve_here(path)
+
+## The frame-rate cap (FrameCap).
+func frame_cap() -> int:
+	return FrameCap.setting(path, __balance)
+
+func set_music_on(on: bool) -> void:
+	__music_on = on
+	__remember("audio", "music", on)
+	__turned("music")
+
+func set_dev_mode(on: bool) -> void:
+	__dev_mode = on
+	__remember("game", "dev_mode", on)
+	__turned("dev")
+
+func set_show_fps(on: bool) -> void:
+	__show_fps = on
+	__remember("graphics", "show_fps", on)
+	__turned("fps")
+
+## A tool's override for this run only, never written to settings.cfg
+## (tools/snapshot_screen.gd: a shot is the game as a new player sees it).
+func override_unsaved(dev_mode_on: bool, show_fps_on: bool) -> void:
+	__dev_mode = dev_mode_on
+	__show_fps = show_fps_on
+
+## The next graphics choice (auto, low .. ultra).
+func cycle_quality() -> void:
+	Map3DQuality.save_setting(path, Map3DQuality.next_setting(quality()))
+	__turned("quality")
+
+## The next frame-rate cap, applied at once.
+func cycle_frame_cap() -> void:
+	FrameCap.save_setting(path, FrameCap.next_setting(frame_cap(), __balance))
+	FrameCap.apply(FrameCap.resolve(path, __balance))
+	__turned("frame_cap")
+
+## A row's words.
+func label(kind: String) -> String:
+	match kind:
+		"music":
+			return "Music: On" if __music_on else "Music: Off"
+		"quality":
+			var s := quality()
+			return "Graphics: %s" % (s.capitalize() if s != Map3DQuality.AUTO else "Auto")
+		"frame_cap":
+			return FrameCap.label(frame_cap())
+		"fps":
+			return "FPS: On" if __show_fps else "FPS: Off"
+	return "Dev mode: On" if __dev_mode else "Dev mode: Off"
+
+## A row pressed: a switch turns, a choice moves to the next.
+func press(kind: String) -> void:
+	match kind:
+		"music":
+			set_music_on(not __music_on)
+		"quality":
+			cycle_quality()
+		"frame_cap":
+			cycle_frame_cap()
+		"fps":
+			set_show_fps(not __show_fps)
+		_:
+			set_dev_mode(not __dev_mode)
+
+## A fresh set of the rows for a menu (the pause menu, the title through
+## MainMenu.add_settings); every one is relabelled whenever its setting
+## turns, in whichever menu it stands.
+func buttons() -> Array[Button]:
+	var out: Array[Button] = []
+	for kind: String in KINDS:
+		var b := menu_button(label(kind), press.bind(kind))
+		b.name = BUTTON_NAMES[kind]
+		__rows.append({"button": b, "kind": kind})
+		out.append(b)
+	return out
+
+## A menu row in the game's command look.
+static func menu_button(text: String, handler: Callable) -> Button:
+	var btn := Button.new()
+	btn.name = text.replace(" ", "")
+	btn.text = text
+	btn.focus_mode = Control.FOCUS_NONE
+	UiPalette.command_button(btn)
+	btn.pressed.connect(handler)
+	return btn
+
+func __remember(section: String, key: String, value: Variant) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(path)  # a missing file is a fresh one
+	cfg.set_value(section, key, value)
+	cfg.save(path)
+
+func __turned(kind: String) -> void:
+	var live: Array = []
+	for e: Dictionary in __rows:
+		var b: Variant = e["button"]
+		if is_instance_valid(b):
+			(b as Button).text = label(String(e["kind"]))
+			live.append(e)
+	__rows = live
+	changed.emit(kind)

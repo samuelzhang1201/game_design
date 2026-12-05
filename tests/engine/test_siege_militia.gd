@@ -151,7 +151,7 @@ func test_empty_foreign_town_raises_militia() -> void:
 	assert_eq(_urban(s, f.prov), int(f.urban), "no population debit for the levy")
 	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held) + _total(f.want),
 		"the men reserved at the town's province")
-	assert_eq(MilitaryBootstrap._integrity_error(repo, s), "", "the personnel model holds")
+	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 
 
 func test_crown_town_militia_is_its_garrison() -> void:
@@ -224,7 +224,7 @@ func test_people_conserved_raise_dead_stand_down() -> void:
 	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held), "nobody still reserved")
 	assert_eq(String(s.military_events[code + ":stood_down"]["request"]["reason"]),
 		"militia of %s stood down" % String(repo.burgs[f.town]["label"]))
-	assert_eq(MilitaryBootstrap._integrity_error(repo, s), "", "the personnel model holds")
+	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 	assert_eq(TownMilitia.stand_down(repo, s), [], "once")
 
 
@@ -283,7 +283,7 @@ func test_militia_never_march() -> void:
 	var code := String((f.rec as Dictionary)["militia"][0])
 	var words := String(repo.task_words["militia"])
 	var actions := ActionSystem.new(repo)
-	var home: Vector2 = ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code, s))
+	var home: Vector2 = ArmySystem.position_of(repo, s, Units.row(repo, code, s))
 	for kind: String in ["ARMY_MARCH", "ARMY_SEAT"]:
 		var req := ActionRequest.new()
 		req.action_code = kind
@@ -306,12 +306,12 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	var fit := ArmySystem.fit_count(repo, s, code)
 	var battle := {"id": 999, "att": [foe], "def": [code], "town": "", "place_x_m": 0, "place_y_m": 0}
 	s.battles.append(battle)
-	assert_false(BattleSystem._start_retreat(repo, s, code, battle), "it withdraws nowhere")
+	assert_false(BattleSystem.start_retreat(repo, s, code, battle), "it withdraws nowhere")
 	assert_ne(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH, "and never marches")
 	assert_eq(ArmySystem.fit_count(repo, s, code), 0, "its men go home")
 	assert_gt(fit, 0)
 	assert_eq(String(s.military_events[code + ":broke"]["request"]["reason"]),
 		"militia of %s broke" % String(repo.burgs[f.town]["label"]))
-	assert_eq(BattleSystem._exit_why(repo, s, code, "def", "none", 0), "broken", "the battle reads it broken")
+	assert_eq(BattleSystem.exit_why(repo, s, code, "def", "none", 0), "broken", "the battle reads it broken")
 	assert_eq(TownMilitia.disperse(repo, s, code), 0, "once")
-	assert_eq(MilitaryBootstrap._integrity_error(repo, s), "", "the personnel model holds")
+	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")

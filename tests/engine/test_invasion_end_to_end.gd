@@ -174,7 +174,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 				if String(left["why"]) == "withdrawn" and String(s.foes.get(code, {}).get("host", "")) == main:
 					var enemy_side := "def" if left["side"] == "att" else "att"
 					seen["main_withdrawals"].append({"code": code, "day": today,
-						"separated": BattleSystem._separated(repo, s, code, e.get(enemy_side, []))})
+						"separated": BattleSystem.separated(repo, s, code, e.get(enemy_side, []))})
 			var k := String(e.get("kind", ""))
 			var participants: Array = (e.get("att", []) as Array) + (e.get("def", []) as Array)
 			var main_present := participants.any(func(c: String) -> bool:
@@ -215,11 +215,11 @@ func _main_in_contact(s: GameState, main: String) -> bool:
 	for battle: Dictionary in s.battles:
 		for side: String in BattleSystem.SIDES:
 			var opposition: Array = (battle["def" if side == "att" else "att"] as Array).filter(
-				func(c: String) -> bool: return BattleSystem._can_fight(repo, s, c))
+				func(c: String) -> bool: return Units.can_fight(repo, s, c))
 			for code: String in battle[side]:
 				if String(s.foes.get(code, {}).get("host", "")) == main \
-						and BattleSystem._can_fight(repo, s, code) \
-						and not BattleSystem._separated(repo, s, code, opposition):
+						and Units.can_fight(repo, s, code) \
+						and not BattleSystem.separated(repo, s, code, opposition):
 					return true
 	return false
 
@@ -373,7 +373,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	var garrison := _garrison("strong")
 	var starting_heads := 0
 	for code: String in garrison:
-		starting_heads += ArmySystem.headcount(repo, ArmySystem.regiment(repo, code))
+		starting_heads += ArmySystem.headcount(repo, Units.row(repo, code))
 	var engine := TickEngine.new(repo)
 	var s := Play.opened(repo, engine)
 	var seen := _run(engine, s, DAYS, garrison)

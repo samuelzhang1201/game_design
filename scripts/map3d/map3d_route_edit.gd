@@ -26,7 +26,7 @@ func bind(p_view: Map3DView, p_rig: Map3DCameraRig) -> void:
 static func control_points(v: Map3DView, c: Map3DContext, to := Vector2(-1, -1)) -> Array:
 	var code: String = v.aim_code
 	var st := c.state()
-	var from := ArmySystem.position_of(c.repo, st, ArmySystem.regiment(c.repo, code))
+	var from := ArmySystem.position_of(c.repo, st, Units.row(c.repo, code))
 	var shown: Dictionary = v.unit_positions()
 	if shown.has(code):
 		from = c.to_pack(shown[code])

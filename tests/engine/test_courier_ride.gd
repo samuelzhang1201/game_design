@@ -133,7 +133,7 @@ func test_bad_weather_slows_him_and_is_announced_once_a_spell() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
 	# He rides on land so the weather applies: from the regiment's own spot.
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)))
+	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
 	_skies("blizzard")
 	var c := _courier(s, 1, code, [[at.x + 900000, at.y, "road"]], {"action_code": "ARMY_GARRISON"})
 	c["x_m"] = at.x
@@ -151,7 +151,7 @@ func test_bad_weather_slows_him_and_is_announced_once_a_spell() -> void:
 func test_a_courier_catches_a_column_on_the_march() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var home: Vector2 = ArmySystem.position_of(repo, s, reg)
 	var far := home + Vector2(300.0, 0.0)
 	ArmySystem.set_march(repo, s, code, far)
@@ -199,7 +199,7 @@ func test_he_is_seen_to_leave_the_capital_once() -> void:
 	assert_eq(_types(ev), ["set_out"], "he sets out as his first day begins")
 	assert_eq(int(ev[0]["courier"]), int(c["id"]))
 	assert_eq(int(ev[0]["capital"]), 1, "dispatch put him on the capital's spot")
-	var label := String(ArmySystem.regiment(repo, code)["label"])
+	var label := String(Units.row(repo, code)["label"])
 	assert_eq(CourierSystem.headline(repo, ev[0]), "A courier leaves the capital for %s." % label)
 	assert_eq(CourierSystem.setting_out(repo, s, int(c["id"])), [], "said once")
 	assert_eq(c, s.couriers[0], "nothing written")
@@ -213,13 +213,13 @@ func test_a_courier_not_from_the_capital_just_rides() -> void:
 	_courier(s, 1, code, [[100000, 0, "road"]], {"action_code": "ARMY_GARRISON"})
 	var ev := CourierSystem.setting_out(repo, s, 0)
 	assert_eq(int(ev[0]["capital"]), 0)
-	var label := String(ArmySystem.regiment(repo, code)["label"])
+	var label := String(Units.row(repo, code)["label"])
 	assert_eq(CourierSystem.headline(repo, ev[0]), "A courier rides for %s." % label)
 
 
 func test_headlines() -> void:
 	var code := _marcher()
-	var label := String(ArmySystem.regiment(repo, code)["label"])
+	var label := String(Units.row(repo, code)["label"])
 	assert_eq(CourierSystem.headline(repo, {"type": "delivered", "regiment": code}), "Orders delivered to %s." % label)
 	assert_string_contains(CourierSystem.headline(repo, {"type": "slow", "regiment": code, "weather": "snow"}), "snow")
 	assert_string_contains(CourierSystem.headline(repo, {"type": "stale", "regiment": code}), "set aside")
@@ -269,7 +269,7 @@ func test_an_order_delivered_today_is_marched_on_from_tomorrow() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
 	ArmySystem.ensure(repo, s)
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)))
+	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
 	var dest := at + Vector2i(500000, 0)
 	var c := _courier(s, 1, code, [[at.x, at.y, "road"]],
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest.x, "dest_y_m": dest.y})
@@ -282,20 +282,20 @@ func test_an_order_delivered_today_is_marched_on_from_tomorrow() -> void:
 	CourierSystem.ride_day(repo, s)
 	assert_eq(s.couriers, [], "delivered at the day's end")
 	assert_eq(ArmySystem.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
-	assert_eq(ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code))), at,
+	assert_eq(ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code))), at,
 		"it has not moved yet")
 	var ahead := CourierSystem.day_ahead_of(repo, s, code)
 	assert_ne(ahead, at, "the next day it marches")
 	s.day += 1
 	ArmySystem.march_day(repo, s)
 	CourierSystem.ride_day(repo, s)
-	assert_eq(ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code))), ahead)
+	assert_eq(ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code))), ahead)
 
 
 func test_day_ahead_of_a_garrison_is_where_it_stands() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)))
+	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
 	assert_eq(CourierSystem.day_ahead_of(repo, s, code), at)
 
 
@@ -306,7 +306,7 @@ func test_the_shown_days_are_day_ends_through_the_tick_engine() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var engine := TickEngine.new(repo)
 	var code := _marcher()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var home: Vector2 = ArmySystem.position_of(repo, s, reg)
 	# far enough that the courier needs several days (a column marches ~10 km a day)
 	repo.balance["courier_base_km_per_day"] = 20.0
@@ -334,7 +334,7 @@ func test_a_redirect_delivered_on_a_march_day_keeps_the_old_walk_for_today() -> 
 	engine.advance(s)
 	repo.balance["army_clearance_on"] = 0.0
 	var code := _marcher()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var home := ArmySystem.position_of(repo, s, reg)
 	var old_dest := home + Vector2(500.0, 0.0)
 	ArmySystem.set_march(repo, s, code, old_dest)
@@ -377,7 +377,7 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		entry["morale"] = 100
 		entry["training"] = 100
 		entry["carry_days"] = 10
-		entry["supplies"] = ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code, s), s) * 6
+		entry["supplies"] = ArmySystem.supply_use(repo, Units.row(repo, code, s), s) * 6
 		var start := Vector2i(1000000, 1000000) # away from town settlement slots
 		entry["x_m"] = start.x
 		entry["y_m"] = start.y
@@ -412,7 +412,7 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 func test_the_arrival_day_is_the_ride_and_then_the_march() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var here := ArmySystem.position_of(repo, s, reg)
 	var dest := here + Vector2(40.0, 0.0)
 	var ride := CourierSystem.eta_days(repo, s, CourierSystem.ORDINARY, code)

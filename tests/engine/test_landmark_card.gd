@@ -30,13 +30,13 @@ func test_the_hover_text_starts_with_the_name() -> void:
 ## The where/holder line never doubles up a name it already carries, and
 ## never opens with a bare " — " when there is nothing to name before it.
 func test_the_where_line_collapses_a_shared_name() -> void:
-	assert_eq(MapObjects._landmark_where_line("Wickhampia", "Wickhampia"), "Wickhampia",
+	assert_eq(MapObjects.landmark_where_line("Wickhampia", "Wickhampia"), "Wickhampia",
 		"a house that wears the province's own name is not repeated")
-	assert_eq(MapObjects._landmark_where_line("", "House Ward"), "House Ward",
+	assert_eq(MapObjects.landmark_where_line("", "House Ward"), "House Ward",
 		"no province to name, but a holder still reads — no leading dash")
-	assert_eq(MapObjects._landmark_where_line("Harhamburgh", ""), "Harhamburgh",
+	assert_eq(MapObjects.landmark_where_line("Harhamburgh", ""), "Harhamburgh",
 		"no holder at all — just the province")
-	assert_eq(MapObjects._landmark_where_line("Harhamburgh", "House Ward"),
+	assert_eq(MapObjects.landmark_where_line("Harhamburgh", "House Ward"),
 		"Harhamburgh — House Ward", "the ordinary case is unchanged")
 
 ## Proved against the real pack too, wherever an unmoved manor's landmark

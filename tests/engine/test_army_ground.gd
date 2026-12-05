@@ -185,8 +185,8 @@ func test_the_seat_and_the_camp_at_the_start() -> void:
 func test_works_and_morale_go_to_the_seat_supply_to_the_camp() -> void:
 	var s := _state()
 	var cap := _capital(s)
-	var seat := ArmySystem.regiment(repo, String(cap["seat"]), s)
-	var camper := ArmySystem.regiment(repo, String((cap["camped"] as Array)[0]), s)
+	var seat := Units.row(repo, String(cap["seat"]), s)
+	var camper := Units.row(repo, String((cap["camped"] as Array)[0]), s)
 	assert_ne(ArmySystem.works_of(repo, seat, s), "")
 	assert_eq(ArmySystem.works_of(repo, camper, s), "", "a camp fights on the field's terrain")
 	assert_eq(SupplyLines.home_town(repo, s, String(camper["regiment_code"])), String(cap["town"]))
@@ -203,8 +203,8 @@ func test_marching_out_empties_the_seat_and_the_camp_stays_put() -> void:
 	var camped: Array = cap["camped"]
 	var before: Dictionary = {}
 	for c: String in camped:
-		before[c] = ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, c, s))
-	var here := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, old, s))
+		before[c] = ArmySystem.position_of(repo, s, Units.row(repo, c, s))
+	var here := ArmySystem.position_of(repo, s, Units.row(repo, old, s))
 	var way := _open_way(s, old)
 	assert_ne(way, Vector2.ZERO, "an open way out of the camp")
 	ArmySystem.set_march(repo, s, old, here + way * 5.0)
@@ -216,7 +216,7 @@ func test_marching_out_empties_the_seat_and_the_camp_stays_put() -> void:
 	assert_eq(ArmyGround.seat_of(repo, s, town), "", "nobody steps onto the empty seat")
 	for c: String in camped:
 		assert_eq(ArmyGround.camped_by(repo, s, c), town, "%s still camps by the town" % c)
-		assert_eq(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, c, s)), before[c], "%s stays on its camp" % c)
+		assert_eq(ArmySystem.position_of(repo, s, Units.row(repo, c, s)), before[c], "%s stays on its camp" % c)
 
 
 ## With the clearance rule off the seat stays empty too (leave refilled at once).
@@ -226,7 +226,7 @@ func test_with_clearance_off_marching_out_leaves_the_seat_empty() -> void:
 	var town := String(r.kingdoms[r.resolve_realm("player_realm")]["capital_burg"])
 	var old := ArmyGround.seat_of(r, s, town)
 	assert_ne(old, "", "the capital is seated at the start")
-	var here := ArmySystem.position_of(r, s, ArmySystem.regiment(r, old, s))
+	var here := ArmySystem.position_of(r, s, Units.row(r, old, s))
 	ArmySystem.set_march(r, s, old, here + Vector2(5.0, 0.0))
 	ArmyGround.reconcile(r, s)
 	assert_eq(ArmyGround.seat_of(r, s, town), "")
@@ -256,7 +256,7 @@ func _field_from(from: Vector2, dir := Vector2.RIGHT) -> Vector2:
 ## With `home`, the way back must be open too: marching from the field to `home`'s point it
 ## is camped by `home`, not halted in front of a camped unit outside the town's reach.
 func _open_way(s: GameState, code: String, home := "") -> Vector2:
-	var from := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code, s))
+	var from := ArmySystem.position_of(repo, s, Units.row(repo, code, s))
 	for dir: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 		var copy := GameState.from_dict(s.to_dict())
 		var to := _field_from(from, dir)
@@ -264,7 +264,7 @@ func _open_way(s: GameState, code: String, home := "") -> Vector2:
 		for i in 400:
 			if code in ArmySystem.march_day(repo, copy):
 				break
-		if ArmySystem.position_of(repo, copy, ArmySystem.regiment(repo, code, copy)).distance_to(to) >= 1.0:
+		if ArmySystem.position_of(repo, copy, Units.row(repo, code, copy)).distance_to(to) >= 1.0:
 			continue
 		if home != "":
 			ArmySystem.set_march(repo, copy, code, ArmySystem.metres_to_pack(repo, ArmyGround.town_point_m(repo, home)))
@@ -288,7 +288,7 @@ func test_first_come_first_in() -> void:
 		s.regiments[c]["camp_town"] = ""
 	var way := _open_way(s, a)
 	assert_ne(way, Vector2.ZERO, "an open way out of the camp")
-	var away := _field_from(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, a, s)), way)
+	var away := _field_from(ArmySystem.position_of(repo, s, Units.row(repo, a, s)), way)
 	_arrive(s, a, away)
 	assert_eq(ArmyGround.seat_of(repo, s, town), "")
 	var tp := ArmySystem.metres_to_pack(repo, ArmyGround.town_point_m(repo, town))
@@ -296,11 +296,11 @@ func test_first_come_first_in() -> void:
 	assert_eq(ArmyGround.seat_of(repo, s, town), a, "the first to arrive takes the empty seat")
 	var home := _open_way(s, b, town)
 	assert_ne(home, Vector2.ZERO, "an open way out and home")
-	_arrive(s, b, _field_from(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, b, s)), home))
+	_arrive(s, b, _field_from(ArmySystem.position_of(repo, s, Units.row(repo, b, s)), home))
 	_arrive(s, b, tp)
 	assert_eq(ArmyGround.seat_of(repo, s, town), a)
 	assert_eq(ArmyGround.camped_by(repo, s, b), town, "the later one camps round the town")
-	assert_ne(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, b, s)), tp)
+	assert_ne(ArmySystem.position_of(repo, s, Units.row(repo, b, s)), tp)
 
 
 func test_a_foreign_town_is_the_field() -> void:
@@ -323,12 +323,12 @@ func test_a_foreign_town_is_the_field() -> void:
 func test_a_unit_with_no_free_slot_stands_where_it_arrived() -> void:
 	var s := _state()
 	var code := String(_capital(s)["seat"])
-	var dest := _field_from(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code, s)) + Vector2(55.0, 0.0))
+	var dest := _field_from(ArmySystem.position_of(repo, s, Units.row(repo, code, s)) + Vector2(55.0, 0.0))
 	var saved: Variant = repo.balance["army_slot_max_rings"]
 	repo.balance["army_slot_max_rings"] = 0.0
 	# no ring past the centre: the field centre or nothing
 	_arrive(s, code, dest)
-	var at := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code, s))
+	var at := ArmySystem.position_of(repo, s, Units.row(repo, code, s))
 	repo.balance["army_slot_max_rings"] = saved
 	assert_eq(at.distance_to(dest) < 2.0, true, "it holds the ground it reached")
 
@@ -348,9 +348,9 @@ func test_a_town_among_blocked_ground_still_camps_its_arrivals() -> void:
 	var tp := ArmySystem.metres_to_pack(repo, ArmyGround.town_point_m(repo, town))
 	var home := _open_way(s, b, town)
 	assert_ne(home, Vector2.ZERO, "an open way out and home")
-	_arrive(s, b, _field_from(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, b, s)), home))
+	_arrive(s, b, _field_from(ArmySystem.position_of(repo, s, Units.row(repo, b, s)), home))
 	_arrive(s, b, tp)
-	var at := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, b, s))
+	var at := ArmySystem.position_of(repo, s, Units.row(repo, b, s))
 	repo.army_camp_blocked = saved
 	assert_eq(ArmyGround.camped_by(repo, s, b), town)
 	assert_ne(at, tp, "it camps on the blocked ground rather than stand on the seat")
@@ -363,7 +363,7 @@ func test_a_halt_in_a_towns_reach_camps_by_it() -> void:
 	var cap := _capital(s)
 	var town := String(cap["town"])
 	var b := String((cap["camped"] as Array)[0])
-	var here := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, b, s))
+	var here := ArmySystem.position_of(repo, s, Units.row(repo, b, s))
 	ArmySystem.set_march(repo, s, b, here + Vector2(80.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, b), "")
 	var tp := ArmyGround.town_point_m(repo, town)
@@ -371,7 +371,7 @@ func test_a_halt_in_a_towns_reach_camps_by_it() -> void:
 	s.regiments[b]["y_m"] = tp.y
 	ArmySystem.set_garrison(repo, s, b)
 	assert_eq(ArmyGround.camped_by(repo, s, b), town)
-	assert_ne(ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, b, s)),
+	assert_ne(ArmySystem.position_of(repo, s, Units.row(repo, b, s)),
 		ArmySystem.metres_to_pack(repo, tp), "the seat is held: it takes a camp")
 
 
@@ -391,10 +391,10 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	entry["camp_town"] = ""
 	# halted three pitches due east of the capital, bound for its point
 	var halt := tp + Vector2i(3 * pitch, 0)
-	ArmyGround._put(entry, halt)
+	ArmyGround.put(entry, halt)
 	entry["halted_by"] = String(cap["seat"])
 	entry["halt_aim_m"] = [tp.x, tp.y]
-	var arm := MapObjects.regiment_arm(repo, ArmySystem.regiment(repo, b, s))
+	var arm := MapObjects.regiment_arm(repo, Units.row(repo, b, s))
 	var expected := ArmyGround.free_slot(repo, tp, arm, ArmyGround.held_taken(repo, s, b), town, false, halt, 0, reach)
 	assert_ne(expected, ArmyGround.NONE, "a free slot inside the circle")
 	ArmyGround.settle(repo, s, b, halt)
@@ -403,12 +403,12 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	assert_lte(MarchClearance.dist2(expected, tp), reach * reach)
 	# past the circle: the field
 	var far := tp + Vector2i(reach + pitch, 0)
-	ArmyGround._put(entry, far)
+	ArmyGround.put(entry, far)
 	ArmyGround.settle(repo, s, b, far)
 	assert_ne(String(entry["camp_town"]), town, "beyond army_spread_reach_m it is not camped by the town")
 	# with no halt aim the old rule holds: the field
 	entry.erase("halt_aim_m")
-	ArmyGround._put(entry, halt)
+	ArmyGround.put(entry, halt)
 	ArmyGround.settle(repo, s, b, halt)
 	assert_ne(String(entry["camp_town"]), town, "with no halt aim it camps where it halted")
 
@@ -508,7 +508,7 @@ func test_no_land_unit_starts_on_the_water() -> void:
 	var state: GameState = SuiteData.campaign(repo, 42)
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
 		var p := ArmySystem.position_of(repo, state, reg)
@@ -534,7 +534,7 @@ func test_no_land_unit_starts_on_foreign_ground() -> void:
 	var state: GameState = SuiteData.campaign(repo, 42)
 	var checked := 0
 	for code: String in ArmySystem.roster(repo, state):
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
 		var p := ArmySystem.position_of(repo, state, reg)

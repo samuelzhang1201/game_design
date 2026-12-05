@@ -18,7 +18,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	# The regiments stand fully supplied, so the month's refill draws on no
 	# stock and the pools move only by what is settled here.
 	for rc: String in s.regiments:
-		s.regiments[rc]["supplies"] = ArmySystem.supply_use(data, ArmySystem.regiment(data, rc, s), s) * 6
+		s.regiments[rc]["supplies"] = ArmySystem.supply_use(data, Units.row(data, rc, s), s) * 6
 	# Two purses (owner 2026-09-14): the lord's own provinces in full, the
 	# crown's treasury its share of the rest (RealmEconomy.purses).
 	var p := RealmEconomy.purses(data, s)
@@ -295,7 +295,7 @@ func test_the_running_day_is_the_day_shown_and_ends_at_advance_day() -> void:
 		if ArmySystem.base_pace_km(data, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	var reg := ArmySystem.regiment(data, code)
+	var reg := Units.row(data, code)
 	engine.advance(s)   # the reign's opening
 	assert_eq([s.tick, s.day], [1, 1], "the reign opens on its first day, still to be played")
 	var home: Vector2 = ArmySystem.position_of(data, s, reg)
@@ -314,10 +314,10 @@ func test_the_month_reports_its_hazard_news() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(ArmySystem.regiment(data, c).get("is_naval", "0")) != "1":
+		if String(Units.row(data, c).get("is_naval", "0")) != "1":
 			code = c
 			break
-	var cell := MapEconomy.cell_at(data, ArmySystem.position_of(data, state, ArmySystem.regiment(data, code)))
+	var cell := MapEconomy.cell_at(data, ArmySystem.position_of(data, state, Units.row(data, code)))
 	Hazards.add(state, "p", "Disease", "Test Plague", [cell], state.tick, -1, "test")
 	engine.advance(state)
 	assert_true(engine.month_hazard_news.any(func(n: String) -> bool: return n.contains("Test Plague")))

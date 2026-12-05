@@ -23,7 +23,7 @@ static func restricted(state: GameState, province: String, field := "") -> int:
 		if field != "" and String(cohort["source_population_field"]) != field:
 			continue
 		for promise: Dictionary in cohort.get("civilian_promises", []):
-			if _promise_active(state, promise):
+			if promise_active(state, promise):
 				total += int(promise["count"])
 	return total
 
@@ -40,7 +40,7 @@ static func service_refusal(state: GameState, person: String) -> String:
 		if String(cohort.get("person_id", "")) != person or (first != "" and id > first):
 			continue
 		for promise: Dictionary in cohort.get("civilian_promises", []):
-			if not _promise_active(state, promise):
+			if not promise_active(state, promise):
 				continue
 			var until_day := int(promise["until_day"])
 			var expiry := "indefinite" if until_day == 0 else "through absolute day %d, inclusive" % until_day
@@ -49,7 +49,7 @@ static func service_refusal(state: GameState, person: String) -> String:
 			break
 	return refusal
 
-static func _promise_active(state: GameState, promise: Dictionary) -> bool:
+static func promise_active(state: GameState, promise: Dictionary) -> bool:
 	var until_day := int(promise["until_day"])
 	return int(promise["count"]) > 0 and (until_day == 0 or until_day >= state.absolute_day())
 

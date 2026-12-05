@@ -75,7 +75,7 @@ func prepare(scene_path: String) -> void:
 		repo.bal("elevation_m_per_unit") * (100.0 - repo.bal("elevation_sea_level")))
 	for i in 6:
 		mat.call("set_shader_param", "heat_c%d" % i,
-			look.heat_ramp[i] if i < look.heat_ramp.size() else MapTerrain.FALLBACK)
+			look.heat_ramp[i] if i < look.heat_ramp.size() else TerrainPaint.FALLBACK)
 	_apply_woods(scene_path)
 	Map3DGroundRelief.apply(_tint_mat, scene_path, look)
 	Map3DGroundEdge.apply(_tint_mat, look)

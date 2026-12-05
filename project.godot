@@ -32,6 +32,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/size/mode.debug=0
 
+[dotnet]
+
+project/assembly_name="Beyond the King-s Words"
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/gdai-mcp-plugin-godot/plugin.cfg", "res://addons/gut/plugin.cfg", "res://addons/terrain_3d/plugin.cfg")
@@ -65,17 +69,15 @@ start_game={
 
 3d/physics_engine="Jolt Physics"
 
+[rendering]
+
+textures/canvas_textures/default_texture_filter=3
+rendering_device/driver.windows="d3d12"
+textures/default_filters/anisotropic_filtering_level=4
+
 [shader_globals]
 
 figure_pull={
 "type": "float",
 "value": 40.0
 }
-
-[rendering]
-
-textures/canvas_textures/default_texture_filter=3
-rendering_device/driver.windows="d3d12"
-renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="mobile"
-textures/default_filters/anisotropic_filtering_level=4

@@ -265,7 +265,7 @@ func test_a_target_beyond_the_hosts_supplies_is_no_candidate() -> void:
 	var least := -1
 	for c: String in EnemyAi.live_regiments(repo, s, host):
 		var days := ArmySystem.days_in_hand(int(s.foes[c]["supplies"]),
-			ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c), s))
+			ArmySystem.supply_use(repo, Units.row(repo, c), s))
 		least = days if least < 0 else mini(least, days)
 	assert_eq(horizon, least - floor_days, "days in hand less the retreat floor and the margin")
 	repo.balance["ai_supply_margin_days"] = float(repo.bal("ai_supply_margin_days")) + 2.0
@@ -275,7 +275,7 @@ func test_a_target_beyond_the_hosts_supplies_is_no_candidate() -> void:
 		assert_lte(int(c["distance_days"]), horizon, "%s within the host's supplies" % c["id"])
 	# eight days in hand: only what lies within five days' march
 	for c: String in EnemyAi.regiments_of(s, host):
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c), s)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, c), s)
 		@warning_ignore("integer_division")
 		s.foes[c]["supplies"] = (use * 8 + 29) / 30
 	assert_eq(EnemyAi.supply_reach_days(repo, s, host), 8 - floor_days)
@@ -497,7 +497,7 @@ func test_retreat_on_low_morale_and_on_hunger() -> void:
 	assert_eq(ArmySystem.days_in_hand(22, 222), 2)
 	assert_eq(int(repo.bal("ai_retreat_supply_days")), 3)
 	var c0: String = live[0]
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c0), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, c0), s)
 	@warning_ignore("integer_division")
 	var three := (3 * use + 29) / 30          # the fewest units that last 3 days
 	assert_eq(ArmySystem.days_in_hand(three, use), 3)
@@ -509,7 +509,7 @@ func test_retreat_on_low_morale_and_on_hunger() -> void:
 	assert_string_contains(why, "suppl")
 	# step_day turns it about: RETREAT, every column marching for its start point
 	_place_host(s, host, _home(host) + Vector2i(30000, 0))
-	var use2 := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c0), s)
+	var use2 := ArmySystem.supply_use(repo, Units.row(repo, c0), s)
 	@warning_ignore("integer_division")
 	var bite := use2 * s.day / 30 - use2 * (s.day - 1) / 30
 	# The check anticipates the day-end meal: it will leave 2 days in hand
@@ -757,7 +757,7 @@ func test_a_rethinking_host_halts_but_remains_contactable_until_separated() -> v
 	var positions := {}
 	for c: String in EnemyAi.regiments_of(s, host):
 		positions[c] = Vector2i(int(s.foes[c]["x_m"]), int(s.foes[c]["y_m"]))
-		assert_true(BattleSystem._can_fight(repo, s, c), "dropping a target grants no contact immunity")
+		assert_true(Units.can_fight(repo, s, c), "dropping a target grants no contact immunity")
 	var fought := BattleSystem.settle_day(repo, s)
 	assert_true(fought.any(func(e: Dictionary) -> bool: return String(e["kind"]) == "start"),
 		"the halted columns remain exposed within physical contact range")
@@ -848,7 +848,7 @@ func test_reserve_follows_main_every_day() -> void:
 
 
 func test_a_halted_column_of_an_advancing_host_marches_on() -> void:
-	# a battle halts a column where it stands (BattleSystem._halt); once free,
+	# a battle halts a column where it stands (BattleSystem.halt); once free,
 	# its host sends it on for the target the next day
 	var host := _host("main")
 	var s := _field(_appear(host))
@@ -884,7 +884,7 @@ func test_a_host_in_the_field_eats_a_day_and_an_assembling_one_does_not() -> voi
 	EnemyAi.step_day(repo, s)
 	EnemyAi.eat_day(repo, s)
 	for c: String in EnemyAi.regiments_of(s, main):
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c), s)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, c), s)
 		# day d of the month eats use x d / 30 - use x (d - 1) / 30, whole units
 		@warning_ignore("integer_division")
 		var bite := use * s.day / 30 - use * (s.day - 1) / 30
@@ -897,7 +897,7 @@ func test_a_month_in_the_field_eats_exactly_the_months_use() -> void:
 	var main := _host("main")
 	var s := _field(_appear(main))
 	var c0: String = EnemyAi.regiments_of(s, main)[0]
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c0), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, c0), s)
 	s.foes[c0]["supplies"] = use * 5
 	repo.balance["ai_retreat_supply_days"] = 0.0   # keep it in the field for the month
 	for d in range(1, 31):
@@ -966,7 +966,7 @@ func test_think_withdraw_is_an_event() -> void:
 func test_the_march_walk_stops_at_the_cap() -> void:
 	var s := _field(_appear(_host("main")))
 	var c: String = EnemyAi.regiments_of(s, _host("main"))[0]
-	var from := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, c))
+	var from := ArmySystem.position_of(repo, s, Units.row(repo, c))
 	var to := from + Vector2(400.0, 0.0)
 	var days := ArmySystem.march_days_between(repo, s, c, from, to)
 	assert_gt(days, 3, "a long march")

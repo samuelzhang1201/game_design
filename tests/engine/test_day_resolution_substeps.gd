@@ -71,7 +71,7 @@ func _march_fixture(repo: DataRepository) -> Dictionary:
 	entry["morale"] = 100
 	entry["training"] = 100
 	entry["carry_days"] = 10
-	entry["supplies"] = ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code, state), state) * 6
+	entry["supplies"] = ArmySystem.supply_use(repo, Units.row(repo, code, state), state) * 6
 	var start := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	# Keep the pacing fixture away from town/garrison settlement slots.
 	start = Vector2i(1000000, 1000000)
@@ -247,7 +247,7 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 			break
 	var unrelated := ""
 	for code: String in state.regiments:
-		var regiment := ArmySystem.regiment(repo, code, state)
+		var regiment := Units.row(repo, code, state)
 		if code != first_march and not regiment.is_empty() \
 				and String(regiment.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, regiment) > 0:
 			unrelated = code
@@ -258,7 +258,7 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	ArmySystem.set_march_m(repo, state, unrelated, unrelated_start + Vector2i(100000, 0))
 	state.regiments[unrelated]["carry_days"] = 10
 	state.regiments[unrelated]["supplies"] = ArmySystem.supply_use(repo,
-		ArmySystem.regiment(repo, unrelated, state), state) * 6
+		Units.row(repo, unrelated, state), state) * 6
 	var unrelated_budget := ArmySystem.day_walk_budget(repo, state, unrelated)
 	var p_start := -1
 	for code: String in state.regiments:
@@ -388,13 +388,13 @@ func test_second_battle_does_not_replay_first() -> void:
 	var second_battle := BattleSystem.battle_by_id(state, second_id)
 	assert_eq(int(first_battle["rounds"]), 1, "the earlier battle already fought before the later encounter")
 	for code: String in first_battle["att"] + first_battle["def"]:
-		var entry := ArmySystem.state_of(repo, state, code)
+		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 90)
 		assert_eq(Personnel.count(state, code, "wounded"), 5)
 		assert_eq(Personnel.count(state, code, "dead"), 5)
 	assert_eq(int(second_battle["rounds"]), 0, "the pending battle has not fought")
 	for code: String in second_battle["att"] + second_battle["def"]:
-		var entry := ArmySystem.state_of(repo, state, code)
+		var entry := Units.record_or_start(repo, state, code)
 		assert_eq(ArmySystem.fit_count(repo, state, code), 100)
 	assert_eq(state.metrics["treasury"], 100.0)
 	var loaded := BattleScenario.roundtrip(state)
@@ -458,7 +458,7 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_next_day() ->
 	Play.place(repo, state, reinforcement, contact + Vector2i(200, 200), ArmySystem.ORDER_MARCH)
 	state.regiments[reinforcement]["carry_days"] = 10
 	state.regiments[reinforcement]["supplies"] = ArmySystem.supply_use(repo,
-		ArmySystem.regiment(repo, reinforcement, state), state) * 6
+		Units.row(repo, reinforcement, state), state) * 6
 	ArmySystem.set_march_m(repo, state, reinforcement, contact + Vector2i(40, 80))
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)

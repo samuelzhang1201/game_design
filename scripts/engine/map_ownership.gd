@@ -22,7 +22,7 @@ extends RefCounted
 ## but not something to redo every frame.
 static var _outline_cache: Dictionary = {}
 ## The state the cache was built against; a different one invalidates it.
-static var _cache_owner_version := -1
+static var cache_owner_version := -1
 ## Cached province seams per kingdom (seams_of), dropped with the outlines.
 static var _seam_cache: Dictionary = {}
 ## Cached junction pins per kingdom (outline_pins), dropped with the outlines.
@@ -76,7 +76,7 @@ static func invalidate() -> void:
 	_outline_cache.clear()
 	_seam_cache.clear()
 	_pin_cache.clear()
-	_cache_owner_version = -1
+	cache_owner_version = -1
 
 
 ## A kingdom's border as closed loops in native map coordinates — the merge
@@ -163,11 +163,11 @@ static func _refresh_caches(state: GameState) -> void:
 	# A manor annexed across the border reshapes two provinces without moving
 	# either (owner 2026-09-14), so it turns the version too.
 	var version := 0 if state == null else hash([state.province_owner.size(), state.manor_province.hash()])
-	if _cache_owner_version != version:
+	if cache_owner_version != version:
 		_outline_cache.clear()
 		_seam_cache.clear()
 		_pin_cache.clear()
-		_cache_owner_version = version
+		cache_owner_version = version
 
 
 ## Where a kingdom's name belongs: the area-weighted centre of the provinces

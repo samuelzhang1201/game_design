@@ -180,8 +180,8 @@ func _ready() -> void:
 		_battle = BattleStage.stage(args[bi + 1])
 		for i in 4:
 			await get_tree().process_frame
-		if not Game.pending_battle_decision().is_empty():
-			Game.resolve_battle_decision(String(Game.pending_battle_decision()["token"]), "continue")
+		if not Game.pending_decision().is_empty():
+			Game.resolve_battle_decision(String(Game.pending_decision()["token"]), "continue")
 		Game.set_clock_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
 	# --weather KIND[,KIND] lays that weather over the map (spec 2026-09-29-
 	# weather-visuals) so the rain and snow are priced where they fall
@@ -212,7 +212,7 @@ func _ready() -> void:
 	var worst := 0.0
 	for stop: Array in STOPS:
 		if _battle != "":
-			v.look_at_pack(ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, _battle, Game.state)),
+			v.look_at_pack(ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, _battle, Game.state)),
 				Game.data.bal(String(stop[1])))
 		elif _at.x >= 0.0:
 			v.look_at_pack(_at, Game.data.bal(String(stop[1])))

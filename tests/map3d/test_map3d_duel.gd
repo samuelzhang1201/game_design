@@ -163,7 +163,7 @@ func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
 	for a: Dictionary in figs:
 		for b: Dictionary in figs:
 			for tune: Array in [[1.0, 0.04, 0.12], [1.5, 0.0, 0.0]]:
-				var fresh := Map3DDuel._pair_spacing(a, b, tune[0], tune[1], tune[2])
+				var fresh := Map3DDuel.pair_spacing_uncached(a, b, tune[0], tune[1], tune[2])
 				assert_eq(Map3DDuel.pair_spacing(a, b, tune[0], tune[1], tune[2]), fresh)
 				assert_eq(Map3DDuel.pair_spacing(a, b, tune[0], tune[1], tune[2]), fresh, "and the same asked again")
 				asked += 1
@@ -173,13 +173,13 @@ func test_a_pairs_spacing_is_worked_out_once_and_read_the_same() -> void:
 	var before := Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12)
 	a["art"]["reach"] = "ATTACK:0.0,3.0"
 	a["art"]["duel"] = "STRIKE:ATTACK|HIT:HIT"
-	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel._pair_spacing(a, b, 1.0, 0.04, 0.12), "a changed row is worked out again")
+	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "a changed row is worked out again")
 	assert_ne(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), before)
 	a["h"] = 4.0
-	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel._pair_spacing(a, b, 1.0, 0.04, 0.12), "and a taller figure")
+	assert_eq(Map3DDuel.pair_spacing(a, b, 1.0, 0.04, 0.12), Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12), "and a taller figure")
 	var t0 := Time.get_ticks_usec()
 	for i: int in 300:
-		Map3DDuel._pair_spacing(a, b, 1.0, 0.04, 0.12)
+		Map3DDuel.pair_spacing_uncached(a, b, 1.0, 0.04, 0.12)
 	var fresh_us := Time.get_ticks_usec() - t0
 	t0 = Time.get_ticks_usec()
 	for i: int in 300:

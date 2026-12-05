@@ -130,18 +130,18 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 	assert_eq(actions.execute(req, saved), first)
 	var rider: Dictionary = f.state.couriers.back()
 	f.state.regiments[f.code]["order_id"] = int(rider.id) + 99
-	CourierSystem._deliver(f.repo, f.state, rider)
+	CourierSystem.deliver(f.repo, f.state, rider)
 	assert_eq(int(f.state.metrics.treasury), 91)
 	assert_eq(BattleOrders.available_gold(f.state), 91)
 	assert_eq(int(f.state.regiments[f.code].morale), 58)
-	CourierSystem._deliver(f.repo, f.state, rider)
+	CourierSystem.deliver(f.repo, f.state, rider)
 	assert_eq(int(f.state.regiments[f.code].morale), 58)
 	req.params.kind = "hold"
 	assert_false(actions.execute(req, f.state).ok)
 
 func test_local_king_and_same_courier_batch() -> void:
 	var f := _fixture()
-	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, ArmySystem.regiment(f.repo, f.code, f.state)))
+	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	f.battle.place_x_m = at.x
@@ -159,7 +159,7 @@ func test_local_king_and_same_courier_batch() -> void:
 		actions.execute(ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 			"kind": action, "request_id": action}), f.state)
 	assert_eq(f.state.couriers.size(), 1)
-	CourierSystem._deliver(f.repo, f.state, f.state.couriers[0])
+	CourierSystem.deliver(f.repo, f.state, f.state.couriers[0])
 	assert_eq(BattleOrders.kind(f.battle, "att"), "retreat")
 
 func test_other_spenders_cannot_use_reserved_gold() -> void:
@@ -208,7 +208,7 @@ func test_lost_and_expired_couriers_release_reservations() -> void:
 		else:
 			rider.days = int(f.repo.bal("courier_max_days"))
 		var events: Array = []
-		CourierSystem._ride(f.repo, f.state, rider, f.state.absolute_day(), events)
+		CourierSystem.ride_one(f.repo, f.state, rider, f.state.absolute_day(), events)
 		assert_eq(f.state.battle_orders.lost.status, "invalid")
 		assert_eq(int(f.state.metrics.treasury), 98)
 		assert_eq(BattleOrders.available_gold(f.state), 98)
@@ -223,7 +223,7 @@ func test_reward_scales_with_living_personnel_hand_values() -> void:
 func test_surrender_cost_is_personnel_without_a_local_filing_fee() -> void:
 	for accepts: bool in [true, false]:
 		var f := _fixture()
-		var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, ArmySystem.regiment(f.repo, f.code, f.state)))
+		var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def[0])
@@ -268,7 +268,7 @@ func test_captured_unit_cannot_receive_regular_orders_or_march() -> void:
 	entry["order"] = ArmySystem.ORDER_MARCH
 	entry["dest_x_m"] = at.x + 100000
 	entry["dest_y_m"] = at.y
-	assert_false(ArmySystem._march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()))
+	assert_false(ArmySystem.march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()))
 	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), at)
 
 func test_surrender_includes_an_army_with_only_wounded_survivors() -> void:
@@ -290,7 +290,7 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		assert_eq(BattleOrders.issue(f.repo, f.state, _order(f, "pending-reward", "inspire")).status, "pending")
 		f.state.metrics.treasury = 3.0
 		assert_eq(BattleOrders.available_gold(f.state), -4)
-		var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, ArmySystem.regiment(f.repo, f.code, f.state)))
+		var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def[0])

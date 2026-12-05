@@ -6,7 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://do6rpl3relx6h" path="res://scenes/models/units/artillery.tscn" id="2_fqj1c"]
 [ext_resource type="PackedScene" uid="uid://cw4ttyg7e6c3r" path="res://scenes/models/units/royal.tscn" id="3_0vt4k"]
 [ext_resource type="PackedScene" uid="uid://d0sn5aj7twhiy" path="res://scenes/models/units/axemen.tscn" id="3_dk1fx"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="3_y4xoy"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="3_y4xoy"]
 [ext_resource type="PackedScene" uid="uid://cpqlbrtq06nvf" path="res://scenes/models/units/heavy_infantry.tscn" id="4_qet1l"]
 [ext_resource type="PackedScene" uid="uid://worw628ru4km" path="res://scenes/models/units/militia.tscn" id="5_qet1l"]
 

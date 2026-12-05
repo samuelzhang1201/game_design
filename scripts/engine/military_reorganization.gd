@@ -77,7 +77,7 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		if living <= cap: continue
 		var targets := ArmySplit.halves(living, cap)
 		var paths: Array[String] = []
-		_paths(living, cap, "", paths)
+		collect_paths(living, cap, "", paths)
 		var children: Array = [code]
 		for i: int in range(1, targets.size()):
 			var child := code + ":living:v2:" + paths[i]
@@ -102,7 +102,7 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 			continue
 		var targets := ArmySplit.halves(living, cap)
 		var paths: Array[String] = []
-		_paths(living, cap, "", paths)
+		collect_paths(living, cap, "", paths)
 		var error := _split(repo, state, code, targets, paths, validation.parts, mapping, cohorts)
 		if error != "":
 			return {"status": "error", "error": error}
@@ -180,14 +180,14 @@ static func _in_battle(state: GameState, code: String) -> bool:
 			return true
 	return false
 
-static func _paths(living: int, cap: int, path: String, out: Array[String]) -> void:
+static func collect_paths(living: int, cap: int, path: String, out: Array[String]) -> void:
 	if living <= cap:
 		out.append(path)
 		return
 	@warning_ignore("integer_division")
 	var small := living / 2
-	_paths(living - small, cap, path + "0", out)
-	_paths(small, cap, path + "1", out)
+	collect_paths(living - small, cap, path + "0", out)
+	collect_paths(small, cap, path + "1", out)
 
 static func _split(repo: DataRepository, state: GameState, code: String, targets: Array[int],
 		paths: Array[String], parts: Array, mapping: Dictionary, cohort_mapping: Dictionary) -> String:
@@ -227,7 +227,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 				if point == ArmyGround.NONE:
 					return "No legal neighboring camp for " + String(children[i])
 				ArmyGround.take(taken, point, ArmyGround.arm_radius(repo, arm))
-			ArmySplit._put(repo, unit, point)
+			ArmySplit.put(repo, unit, point)
 			unit.camp_town = town if not battle else ""
 		units.append(unit)
 	for kind: String in repo.world_table("military", "unit_types"):
@@ -452,7 +452,7 @@ static func _battle(repo: DataRepository, state: GameState, battle: Dictionary, 
 	if fit != expected: return "Saved battle groups disagree with fit personnel: " + code
 	var row_index := 0
 	var consumed := 0
-	var next_slot := int(BattleSystem._stored(state, code).get("group_next_slot", 0))
+	var next_slot := int(Units.record(state, code).get("group_next_slot", 0))
 	for i: int in rows.size():
 		next_slot = maxi(next_slot, int(rows[i].get("slot", i)) + 1)
 	for child: String in children:
@@ -473,10 +473,10 @@ static func _battle(repo: DataRepository, state: GameState, battle: Dictionary, 
 				row_index += 1
 				consumed = 0
 		battle.get_or_add("groups", {})[child] = groups
-		var entry := BattleSystem._stored(state, child)
+		var entry := Units.record(state, child)
 		if not entry.is_empty(): entry.group_next_slot = next_slot
 		if not battle.get("group_anchor_m", {}).has(child):
-			var at := BattleSystem._at_m(repo, state, child)
+			var at := Units.at_m(repo, state, child)
 			battle.get_or_add("group_anchor_m", {})[child] = [at.x, at.y]
 		if child != code and not entry.is_empty():
 			entry.living_hold_battle = int(battle["id"])

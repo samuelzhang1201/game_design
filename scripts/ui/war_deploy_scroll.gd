@@ -109,12 +109,7 @@ func unroll() -> void:
 		var fig := Label.new()   # days and gold, right-aligned, never wrapped
 		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var days := int(l["days"])
-		lab.text = "%s → %s" % [l["label"], l["to"]] if String(l["order"]) == WarDrafts.MARCH \
-			else "%s halts where it stands" % l["label"]
-		if String(l.get("supply", "")) != "":
-			lab.text += ", supplied from %s" % String(l["supply"])   # its supply point rides with it (ruling 15)
-		if String(l.get("hold", "")) != "":
-			lab.text += " · then hold, facing %s" % String(l["hold"])   # a front's post (front-line §1)
+		lab.text = line_words(l)
 		if String(l["refusal"]) != "":
 			lab.text += "\n" + String(l["refusal"])   # no price: it cannot run
 			lab.theme_type_variation = &"DeployBad"
@@ -132,6 +127,20 @@ func unroll() -> void:
 	review.modulate.a = 1.0
 	(%Dim as Control).visible = true
 	review.visible = true
+
+
+## A review line's words (WarDrafts.review gives the raw line): who, where
+## to, its supply point (ruling 15) and a front's hold (front-line §1).
+static func line_words(l: Dictionary) -> String:
+	var who := String(Units.row(Game.data, String(l["code"]), Game.state).get("label", l["code"]))
+	var text := "%s → %s" % [who, Intel.place_label(Game.data, Game.state, l["dest_px"])] \
+		if String(l["order"]) == WarDrafts.MARCH else "%s halts where it stands" % who
+	var town := String(l.get("supply_town", ""))
+	if town != "":
+		text += ", supplied from %s" % String((Game.data.burgs.get(town, {}) as Dictionary).get("label", town))
+	if int(l.get("hold_facing", -1)) >= 0:
+		text += " · then hold, facing %s" % WarFront.compass_words(int(l["hold_facing"]))
+	return text
 
 
 ## Each line's words (its order, or its refusal), in code order.

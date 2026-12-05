@@ -110,7 +110,7 @@ func _withdrawal_fixture(survivor: int) -> Dictionary:
 	f.repo.balance["battle_strength_factor_max_permille"] = 1000
 	f.repo.army_matchups.clear()
 	for code: String in b.att + b.def:
-		BattleSystem._stored(f.state, code)["battle_retreat"] = true
+		Units.record(f.state, code)["battle_retreat"] = true
 	return f
 
 func _loss(f: Dictionary, unit: String) -> int:
@@ -150,7 +150,7 @@ func test_scoped_withdrawal_rates_freeze_and_replay_without_another_rng_draw() -
 	var f := _withdrawal_fixture(2)
 	var b: Dictionary = f.state.battles[0]
 	for code: String in b.att + b.def:
-		var e := BattleSystem._stored(f.state, code)
+		var e := Units.record(f.state, code)
 		e.morale = 100
 		e.supplies = 100000
 	for code: String in [f.f1, f.f2]:
@@ -165,25 +165,25 @@ func test_scoped_withdrawal_rates_freeze_and_replay_without_another_rng_draw() -
 	var origin := String(f.state.military_cohorts[cohort].source_population_field)
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
 	var events: Array = []
-	assert_true(BattleSystem._fight(f.repo, f.state, b, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
 	# Pursuit 1500 * unbound half = 750; base 100 *750/1000 =75.
 	assert_eq(int(b.pending_round.tier.unit_loss_permille[f.p1]), 75)
 	assert_eq(int(b.pending_round.tier.unit_loss_permille[f.p2]), 150)
 	var pending: Dictionary = b.pending_round.duplicate(true)
 	var rng: Dictionary = f.state.rng.to_dict()
-	assert_true(BattleSystem._fight(f.repo, f.state, b, events).has("error"))
+	assert_true(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
 	assert_eq(b.pending_round, pending)
 	assert_eq(f.state.rng.to_dict(), rng)
 	var twin := preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
 	f.state.military_cohorts[cohort].source_population_field = origin
 	twin.military_cohorts[cohort].source_population_field = origin
-	assert_false(BattleSystem._fight(f.repo, f.state, b, events).has("error"))
-	assert_false(BattleSystem._fight(f.repo, twin, twin.battles[0], events).has("error"))
+	assert_false(BattleSystem.fight(f.repo, f.state, b, events).has("error"))
+	assert_false(BattleSystem.fight(f.repo, twin, twin.battles[0], events).has("error"))
 	assert_eq(MilitaryRoster.fit(f.state, f.p1), 37, "40 - floor(40 *75/1000)")
 	assert_eq(MilitaryRoster.fit(f.state, f.p2), 34, "40 - floor(40 *150/1000)")
 	assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state))
 	var after := SaveLoad.state_hash(f.state)
-	BattleSystem._fight(f.repo, f.state, b, events)
+	BattleSystem.fight(f.repo, f.state, b, events)
 	assert_eq(SaveLoad.state_hash(f.state), after, "same-day replay is inert")
 
 func test_withdrawal_protection_uses_power_shares_and_zero_power_is_defined() -> void:

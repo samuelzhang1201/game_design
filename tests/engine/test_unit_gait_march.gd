@@ -90,7 +90,7 @@ func _join_fixture(martial: int, boldness: int) -> Dictionary:
 func test_fixture_numbers() -> void:
 	var f := _fixture(1000)
 	var repo: DataRepository = f.repo
-	var reg := ArmySystem.regiment(repo, f.code, f.state)
+	var reg := Units.row(repo, f.code, f.state)
 	assert_eq(ArmySystem.supply_use(repo, reg, f.state), 3000)
 	assert_eq(ArmySystem.day_bite(3000, 10), 100)
 	assert_eq(ArmySystem.day_walk_budget(repo, f.state, f.code), 767)

@@ -16,7 +16,7 @@ func before_each() -> void:
 func _land_codes() -> Array:
 	var out: Array = []
 	for c in state.regiments.keys():
-		if String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
 			out.append(String(c))
 	out.sort()
 	return out
@@ -24,7 +24,7 @@ func _land_codes() -> Array:
 
 func _supply_all(st: String) -> void:
 	for c: String in _land_codes():
-		state.supply_lines[c] = SupplyLines._new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
+		state.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
 		state.supply_lines[c]["state"] = st
 
 

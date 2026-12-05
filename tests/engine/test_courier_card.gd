@@ -41,7 +41,7 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	var code := _code()
 	var c := CourierSystem.dispatch(repo, s, "ordinary", code, {"action_code": "ARMY_GARRISON"})
 	var card := CourierCard.card(repo, s, int(c["id"]))
-	var label := String(ArmySystem.regiment(repo, code)["label"])
+	var label := String(Units.row(repo, code)["label"])
 	assert_eq(String(card["title"]), "Courier to " + label)
 	assert_eq(String(card["known"]), "courier")
 	assert_eq(_field(card, "Carrying"), "Orders to stand", "short: the title names the regiment")
@@ -94,16 +94,12 @@ func test_every_weather_icon_has_a_row() -> void:
 		assert_true(repo.resource_icons.has(String(repo.weather_kinds[kind]["icon"])), kind)
 
 
-func test_the_card_wears_its_kinds_painting_or_the_foul_weather_one() -> void:
-	var own := GameArt.path(GameArt.COURIER_PAINTINGS, "ordinary")
-	var foul := GameArt.path(GameArt.COURIER_PAINTINGS, "foul")
-	assert_ne(own, "")
-	assert_ne(foul, "")
-	assert_eq(CourierCard.painting_for(repo, "ordinary", "clear"), own)
-	assert_eq(CourierCard.painting_for(repo, "ordinary", "rain"), own, "850 is above the line")
-	assert_eq(CourierCard.painting_for(repo, "ordinary", "mud"), foul, "700 is at the line")
-	assert_eq(CourierCard.painting_for(repo, "ordinary", "blizzard"), foul)
-	assert_eq(CourierCard.painting_for(repo, "ordinary", "no_such_weather"), own)
+func test_the_weather_is_foul_at_or_under_the_line() -> void:
+	assert_false(CourierCard.foul_weather(repo, "clear"))
+	assert_false(CourierCard.foul_weather(repo, "rain"), "850 is above the line")
+	assert_true(CourierCard.foul_weather(repo, "mud"), "700 is at the line")
+	assert_true(CourierCard.foul_weather(repo, "blizzard"))
+	assert_false(CourierCard.foul_weather(repo, "no_such_weather"))
 
 
 ## Every kind of courier, and the foul-weather and delivered scenes, wears a

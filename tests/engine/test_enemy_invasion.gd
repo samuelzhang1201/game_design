@@ -156,7 +156,7 @@ func test_scout_report_names_a_credible_estimate() -> void:
 		var d := Vector2(float(e["x_m"]), float(e["y_m"])).distance_to(Vector2(float(first["x_m"]), float(first["y_m"])))
 		if d <= float(reach):
 			cols += 1
-			men += ArmySystem.headcount(repo, ArmySystem.regiment(repo, String(c))) - int(e.get("dead", 0))
+			men += ArmySystem.headcount(repo, Units.row(repo, String(c))) - int(e.get("dead", 0))
 	assert_gt(men, 0)
 	var r := SpySystem.report(repo, s, at, 999, 0)
 	assert_eq(String(r["column"]), "credible", "a good spy's report is credible")
@@ -201,7 +201,7 @@ func test_the_minds_run_once_a_day_through_the_tick() -> void:
 	_play_through(engine, s, appear)
 	assert_eq(String(s.ai_hosts[main]["mode"]), "WITHDRAW", "nothing worth taking: home")
 	var c0: String = EnemyAi.regiments_of(s, main)[0]
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c0), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, c0), s)
 	var before := int(s.foes[c0]["supplies"])
 	var last := Calendar.DAYS_PER_TICK + 2      # through the thirtieth day's tick
 	var eaten := 0

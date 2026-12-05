@@ -89,7 +89,7 @@ func test_a_foreign_burg_card_is_fogged() -> void:
 func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _foreign_regiment()
-	var r: Dictionary = ArmySystem.regiment(repo, code, s)
+	var r: Dictionary = Units.row(repo, code, s)
 	var total := int(MapObjects.regiment_size(repo, r))
 	var card := MapObjects.army_card(repo, code, s)
 	assert_false(_leaks(_texts(card), total), "headcount")
@@ -98,7 +98,7 @@ func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	var r: Dictionary = ArmySystem.regiment(repo, code, s)
+	var r: Dictionary = Units.row(repo, code, s)
 	var total := int(MapObjects.regiment_size(repo, r))
 	assert_true(s.foes.has(code), "a spawned foe")
 	assert_false(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").has("error"))
@@ -152,7 +152,7 @@ func test_a_foreign_kingdoms_population_is_a_word() -> void:
 	for k: String in repo.kingdoms:
 		if k == realm:
 			continue
-		var lines := "\n".join(MapObjects._kingdom_lines(repo, repo.kingdoms[k], s))
+		var lines := "\n".join(MapObjects.kingdom_lines(repo, repo.kingdoms[k], s))
 		var pop := int(float(repo.kingdoms[k].get("population", 0)))
 		assert_false(_leaks(lines, pop), k)
 		return
@@ -164,7 +164,7 @@ func test_our_own_kingdoms_population_is_grouped() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	var pop := int(float(repo.kingdoms[realm].get("population", 0)))
-	var lines := MapObjects._kingdom_lines(repo, repo.kingdoms[realm], s)
+	var lines := MapObjects.kingdom_lines(repo, repo.kingdoms[realm], s)
 	assert_has(lines, "Population: " + Intel.num(pop))
 
 

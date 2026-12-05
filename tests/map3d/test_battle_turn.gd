@@ -14,8 +14,8 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Map3DUnitTurn._solved.clear()
-	Map3DUnitTurn._spent = [-1, 0]
+	Map3DUnitTurn.solved.clear()
+	Map3DUnitTurn.spent = [-1, 0]
 
 
 ## One battle figure of `arm` standing its guard: [piece, child, anim].
@@ -30,7 +30,7 @@ func _figure(arm: String) -> Array:
 
 
 func _locals(anim: AnimationPlayer) -> Array:
-	var skeleton := Map3DCandidateGait._skeleton(anim)
+	var skeleton := Map3DLocomotionPolicy.skeleton(anim)
 	return range(skeleton.get_bone_count()).map(func(b: int) -> Transform3D: return skeleton.get_bone_pose(b))
 
 
@@ -73,7 +73,7 @@ func test_a_quarter_turn_is_posed_by_the_provider_and_ends_on_its_saved_facing()
 		child["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.5)
 		assert_almost_eq(float(child["at"]["yaw"]), PI / 4, 1e-5, "%s: the yaw runs as before" % arm)
 		Map3DUnitTurn.step_figure(_repo, f[0], child)
-		assert_true(Map3DUnitTurn._solved.has([arm, "PIVOT_LEFT", -90000000, 0.5]), "%s: solved on the grid" % arm)
+		assert_true(Map3DUnitTurn.solved.has([arm, "PIVOT_LEFT", -90000000, 0.5]), "%s: solved on the grid" % arm)
 		assert_ne(_locals(anim), standing, "%s is posed by its provider, not just turned" % arm)
 		assert_eq(anim.current_animation, "", "%s: its player stands while it is posed" % arm)
 		child["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 1.0)
@@ -107,12 +107,12 @@ func test_a_turn_is_posed_on_the_coarse_grid() -> void:
 	var f := _figure("infantry")
 	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, -deg_to_rad(52.0), 0.5)
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
-	assert_eq(Map3DUnitTurn._solved.keys(), [["infantry", "PIVOT_RIGHT", 45000000, 0.5]])
+	assert_eq(Map3DUnitTurn.solved.keys(), [["infantry", "PIVOT_RIGHT", 45000000, 0.5]])
 	# eased in, the same phase step a frame later costs nothing: the figure is not posed again
 	f[0]["clock"] = 1.0
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	assert_false(f[1].has("ease"), "the ease into the turn is over")
-	var skeleton := Map3DCandidateGait._skeleton(f[2])
+	var skeleton := Map3DLocomotionPolicy.skeleton(f[2])
 	var marked := Transform3D(Basis.IDENTITY, Vector3(9, 9, 9))
 	skeleton.set_bone_pose(0, marked)
 	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, -deg_to_rad(52.0), 0.51)
@@ -134,13 +134,13 @@ func test_a_small_turn_and_an_arm_with_no_provider_turn_plainly() -> void:
 	Map3DUnitTurn.step_figure(_repo, {}, {"anims": [anim], "at": {"xz": Vector2.ZERO, "yaw": 0.0}})  # no turn: its piece is never read
 	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, deg_to_rad(_repo.bal("map3d_unit_pivot_min_deg") - 5.0), 0.5)
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
-	assert_true(Map3DUnitTurn._solved.is_empty(), "a small turn solves nothing")
+	assert_true(Map3DUnitTurn.solved.is_empty(), "a small turn solves nothing")
 	assert_eq(anim.current_animation, Map3DUnits.clip_named(anim, "GARRISON"), "and keeps its clip")
 	var fleet := _figure("infantry")
 	fleet[0]["model"] = "fleet"  # no locomotion policy
 	fleet[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.5)
 	Map3DUnitTurn.step_figure(_repo, fleet[0], fleet[1])
-	assert_true(Map3DUnitTurn._solved.is_empty(), "an arm with no provider turns plainly")
+	assert_true(Map3DUnitTurn.solved.is_empty(), "an arm with no provider turns plainly")
 	assert_ne((fleet[2] as AnimationPlayer).current_animation, "", "and keeps its clip")
 
 
@@ -150,11 +150,11 @@ func test_a_figure_off_screen_or_in_a_duel_is_left_alone() -> void:
 	f[1]["at"] = Groups.eased(Vector2.ZERO, 0.0, Vector2.ZERO, PI / 2, 0.5)
 	f[0]["running"] = false
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
-	assert_true(Map3DUnitTurn._solved.is_empty(), "off screen nothing is solved")
+	assert_true(Map3DUnitTurn.solved.is_empty(), "off screen nothing is solved")
 	f[0]["running"] = true
 	anim.set_meta("duel", true)
 	Map3DUnitTurn.step_figure(_repo, f[0], f[1])
-	assert_true(Map3DUnitTurn._solved.is_empty(), "a duellist is its driver's")
+	assert_true(Map3DUnitTurn.solved.is_empty(), "a duellist is its driver's")
 	assert_ne(anim.current_animation, "", "its clip plays on")
 	# claimed while it was stepping: the step lets go without touching its clip
 	anim.remove_meta("duel")
@@ -178,16 +178,16 @@ func test_the_solves_a_frame_are_bounded() -> void:
 		figures.append(f)
 	for f: Array in figures:
 		Map3DUnitTurn.step_figure(_repo, f[0], f[1])
-	assert_eq(Map3DUnitTurn._solved.size(), budget, "one frame, the budget's solves")
+	assert_eq(Map3DUnitTurn.solved.size(), budget, "one frame, the budget's solves")
 	var last: AnimationPlayer = figures[5][2]
 	assert_ne(last.current_animation, "", "the one left owing keeps its clip")
 	for frame in 6:
 		await wait_process_frames(1)
-		var before := Map3DUnitTurn._solved.size()
+		var before := Map3DUnitTurn.solved.size()
 		for f: Array in figures:
 			Map3DUnitTurn.step_figure(_repo, f[0], f[1])
-		assert_lte(Map3DUnitTurn._solved.size() - before, budget, "frame %d stays inside the budget" % frame)
-	assert_eq(Map3DUnitTurn._solved.size(), 6, "every turn is solved in the end")
+		assert_lte(Map3DUnitTurn.solved.size() - before, budget, "frame %d stays inside the budget" % frame)
+	assert_eq(Map3DUnitTurn.solved.size(), 6, "every turn is solved in the end")
 	assert_eq(last.current_animation, "", "and the last figure is posed")
 	# the price of a new phase step once the cache is warm: no solve, a seek and a pose set
 	var t0 := Time.get_ticks_usec()
@@ -196,7 +196,7 @@ func test_the_solves_a_frame_are_bounded() -> void:
 			f[1].erase("posed")
 			Map3DUnitTurn.step_figure(_repo, f[0], f[1])
 	gut.p("warm stepped turn: %.3f ms a figure a phase step" % ((Time.get_ticks_usec() - t0) / 1000.0 / 120.0))
-	assert_eq(Map3DUnitTurn._solved.size(), 6, "a warm cache solves nothing")
+	assert_eq(Map3DUnitTurn.solved.size(), 6, "a warm cache solves nothing")
 
 
 ## Through the layer: a unit walking into its battle steps its figures' turns in place.
@@ -209,7 +209,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
-	var here := ctx.to_world(ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, foe, state)))
+	var here := ctx.to_world(ArmySystem.position_of(repo, state, Units.row(repo, foe, state)))
 	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
 	ctx.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()
@@ -221,7 +221,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	layer.refresh()
 	var piece: Dictionary = layer.built_piece(foe)
 	assert_eq(piece.get("layout", ""), "physical_groups")
-	assert_false(Map3DCandidateGait.policy(repo, String(piece["model"])).has("error"), "%s has a pivot provider" % piece["model"])
+	assert_false(Map3DLocomotionPolicy.policy(repo, String(piece["model"])).has("error"), "%s has a pivot provider" % piece["model"])
 	var child: Dictionary = piece["groups"][0]["piece"]
 	var to: Vector2 = child["walk"]["to"]["xz"]
 	assert_gt(to.distance_to(child["at"]["xz"]), 1.0, "it has a walk to make")

@@ -17,7 +17,7 @@ func before_each() -> void:
 
 
 func _near(code: String) -> Vector2:
-	return ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, code)) + Vector2(15, 0)
+	return ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code)) + Vector2(15, 0)
 
 
 func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
@@ -103,6 +103,14 @@ func test_every_writer_tells_the_screens() -> void:
 	assert_signal_emit_count(SignalHub, "state_changed", 4)
 
 
+func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
+	Game.plant_draft(codes[0], "march", _near(codes[0]))
+	Game.plant_draft(codes[1], "garrison", Vector2.ZERO)
+	watch_signals(SignalHub)
+	assert_eq((Game.deploy_drafts()["sent"] as Array).size(), 2)
+	assert_signal_emit_count(SignalHub, "state_changed", 1, "one seal, one change")
+
+
 ## Spec 2026-10-07-march-waypoints ruling 8: a march draft's new load rides as
 ## its own order before the march when sealed, and the line counts both.
 func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
@@ -111,7 +119,7 @@ func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var other := 30 if carry != 30 else 10
 	Game.plant_draft(code, "march", _near(code))
 	var plain := int(Game.review_drafts()["lines"][0]["gold"])
-	var wp := ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, code)) + Vector2(8, 4)
+	var wp := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code)) + Vector2(8, 4)
 	if MapEconomy.cell_at(Game.data, wp) < 0:
 		wp = _near(code)
 	Game.plant_draft(code, "march", _near(code), [wp], other)

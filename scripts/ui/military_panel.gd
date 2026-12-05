@@ -90,30 +90,30 @@ func refresh() -> void:
 	for i in units.size():
 		var u: String = units[i]
 		arm_rows.append({"label": _label(u), "value": counts[u], "dimension": u,
-			"color": UiPalette.chart_color("cat_%d" % (i + 1)), "text": "Unknown" if unknown_arms.has(u) else RealmDashboard._compact(counts[u])})
+			"color": UiPalette.chart_color("cat_%d" % (i + 1)), "text": "Unknown" if unknown_arms.has(u) else RealmDashboard.compact(counts[u])})
 	_arms.set_rows(arm_rows, top)
-	var total_text := "Unknown" if unknown > 0 else RealmDashboard._compact(total)
+	var total_text := "Unknown" if unknown > 0 else RealmDashboard.compact(total)
 	_summary.text = "%s under arms in %d units%s" % [total_text, _regiments_of(mine).size(),
 		"; latest received readings" if dated or unknown > 0 else ""]
 	var strength: Variant = WorldLedger.value_of(data, state, "military.kingdoms.%s.strength" % mine)
 	if dated or unknown > 0:
 		_summary.text += "; strength awaiting a report"
 	elif strength != null:
-		_summary.text += "; strength " + RealmDashboard._compact(float(strength))
+		_summary.text += "; strength " + RealmDashboard.compact(float(strength))
 	# Regiments: a bar for each, its size, and the arm it is mostly made of.
 	var reg_rows: Array = []
 	var reg_top := 1.0
 	var mine_codes: Array = _regiments_of(mine).map(
 		func(r: Dictionary) -> String: return String(r["regiment_code"]))
 	for code: String in ArmySystem.ordered(data, state, mine_codes):
-		var r := ArmySystem.regiment(data, code, state)
+		var r := Units.row(data, code, state)
 		var reading: Dictionary = readings[code]
 		var reg_size := 0 if reading.is_empty() else int(reading.fit) + int(reading.wounded)
 		var main_arm := MapObjects.regiment_arm(data, r)
 		reg_top = maxf(reg_top, reg_size)
-		reg_rows.append({"label": _short(String(r["label"])), "value": reg_size, "icon": _glyph(main_arm),
+		reg_rows.append({"label": short(String(r["label"])), "value": reg_size, "icon": _glyph(main_arm),
 			"color": UiPalette.chart_color("cat_%d" % (units.find(main_arm) + 1)),
-			"text": "Unknown; awaiting a report" if reading.is_empty() else RealmDashboard._compact(reg_size) + " people" + (" · observed day %d" % int(reading.day) if BattlePresentation.awaits_report(data, state, code) else _equipment_note(data, r, main_arm))})
+			"text": "Unknown; awaiting a report" if reading.is_empty() else RealmDashboard.compact(reg_size) + " people" + (" · observed day %d" % int(reading.day) if BattlePresentation.awaits_report(data, state, code) else _equipment_note(data, r, main_arm))})
 	_regiments.set_rows(reg_rows, reg_top)
 	# Neighbours: only what may be SAID of them (Intel) — their strength in
 	# common talk, and beneath it the newest spy sighting inside the kingdom
@@ -197,7 +197,7 @@ func _glyph(unit: String) -> String:
 	return String((Game.data.resource_icons.get(unit, {}) as Dictionary).get("icon", ""))
 
 ## "3rd (Stotreso) Regiment" -> "3rd Stotreso".
-static func _short(label: String) -> String:
+static func short(label: String) -> String:
 	return label.replace(" Regiment", "").replace("(", "").replace(")", "")
 
 ## Test seams.

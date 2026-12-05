@@ -223,7 +223,7 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 				"reinforcements":
 					matches = code in battle.get("event_reinforcements", []) and not code in battle.get("event_reinforcements_consumed", [])
 				"wounded":
-					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and String(entry.get("order", "")) == "march" and not ArmySystem._path_of(entry).is_empty()
+					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and String(entry.get("order", "")) == "march" and not ArmySystem.path_of(entry).is_empty()
 				"supplies":
 					matches = not _food_source(repo, state, battle, side, code).is_empty()
 				"tunnel":
@@ -265,9 +265,9 @@ static func _can_take_food(repo: DataRepository, state: GameState, battle: Dicti
 		return false
 	if not "pursue" in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side)):
 		return false
-	var at := BattleSystem._at_m(repo, state, String(event.unit))
+	var at := Units.at_m(repo, state, String(event.unit))
 	var place := Vector2i(int(cache.x_m), int(cache.y_m))
-	return BattleSystem._within(at, place, int(repo.bal("battle_event_capture_reach_m")))
+	return Units.within(at, place, int(repo.bal("battle_event_capture_reach_m")))
 
 
 static func _apply_special(repo: DataRepository, state: GameState, battle: Dictionary, event: Dictionary, row: Dictionary, effects: Array) -> void:
@@ -303,7 +303,7 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Dicti
 			var cache: Dictionary = battle.abandoned_supplies[event.food_source]
 			var taken := mini(int(cache.amount), int(row.amount))
 			if row.effect == "collect":
-				var reg := ArmySystem.regiment(repo, unit, state)
+				var reg := Units.row(repo, unit, state)
 				var capacity := ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, state))
 				taken = mini(taken, maxi(0, capacity - int(state.regiments[unit].supplies)))
 				state.regiments[unit].supplies = int(state.regiments[unit].supplies) + taken

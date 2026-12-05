@@ -73,7 +73,7 @@ func _pending_ends(c: Dictionary) -> Dictionary:
 	var order := CourierSystem.march_order(c)
 	if String(order.get("action_code", "")) != "ARMY_MARCH":
 		return {}
-	var reg := ArmySystem.regiment(ctx.repo, String(c["target"]), ctx.state())
+	var reg := Units.row(ctx.repo, String(c["target"]), ctx.state())
 	if reg.is_empty():
 		return {}
 	var from: Variant = _screen_of(ArmySystem.position_of(ctx.repo, ctx.state(), reg))

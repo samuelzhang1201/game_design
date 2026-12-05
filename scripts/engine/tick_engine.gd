@@ -6,9 +6,6 @@ var actions: ActionSystem
 var suggestions: SuggestionGenerator
 var events: EventSystem
 var last_month_report: TickReport
-## ACT-DRIVER: the ordinary day (`resolve_day`, `resolve_decision`, `advance`) refuses an admitted
-## body world (`body_version`); `BodyDayDriver` drives it. No ordinary campaign carries the marker.
-const BODY_WORLD := "An admitted body world is driven by BodyDayDriver"
 
 func _init(d: DataRepository) -> void:
 	data = d
@@ -29,8 +26,6 @@ func advance_day(state: GameState) -> Array:
 
 
 func resolve_decision(state: GameState, token: String, choice: String) -> Dictionary:
-	if state.military_migration.has("body_version"):
-		return {"status": "error", "error": BODY_WORLD}
 	if not state.day_resolution.is_empty():
 		var incompatibility := DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():
@@ -48,8 +43,11 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Dictio
 ## close_month retains advance()'s one-day-plus-month snapshot contract.
 ## Once begun, the saved transaction decides whether this day closes a month.
 func resolve_day(state: GameState, close_month := false) -> Dictionary:
-	if state.military_migration.has("body_version"):
-		return {"status": "error", "error": BODY_WORLD}
+	# Where a fresh day starts, before anything moves: kept in the day's own
+	# journal as "start", so the day's news (works crossing a milestone, the
+	# letters that came) is measured from it even across a pause and a save.
+	var start := {} if not state.day_resolution.is_empty() else {"tick": state.tick, "day": state.day,
+		"missive_id": state.next_missive_id, "works": state.manor_works.duplicate(true)}
 	if not state.day_resolution.is_empty():
 		var incompatibility := DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():
@@ -70,6 +68,8 @@ func resolve_day(state: GameState, close_month := false) -> Dictionary:
 			close_month or state.day >= Calendar.DAYS_PER_TICK, state.absolute_day(), int(data.bal("battle_substeps")))
 	var tx := state.day_resolution
 	var journal: Dictionary = tx["journal"]
+	if not start.is_empty():
+		journal["start"] = start
 	if not journal.has("missive_start"):
 		journal["missive_start"] = state.next_missive_id
 	last_month_report = null
@@ -154,14 +154,14 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 				for code_value: Variant in codes:
 					var code := String(code_value)
 					if BattleSystem.may_withdraw(state, code):
-						ArmySystem._resume_departure(data, state, code, table[code])
+						ArmySystem.resume_departure(data, state, code, table[code])
 					if String(table[code].get("order", "")) == ArmySystem.ORDER_MARCH:
 						moving.append(code)
 						var budget := ArmySystem.day_walk_budget(data, state, code)
 						var entry: Dictionary = table[code].duplicate(true)
 						var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(here,
-							ArmySystem._path_of(entry))))
+							ArmySystem.path_of(entry))))
 						budgets[code] = budget
 						march_entries[code] = entry
 			tx["march_entries"] = march_entries
@@ -541,7 +541,7 @@ func _route_battle_reports(state: GameState, fights: Array) -> void:
 			if event.kind == "battle_event":
 				report.event_tokens.append(event.token)
 		var at := Vector2i(int(place.get("place_x_m", 0)), int(place.get("place_y_m", 0)))
-		var local := BattleSystem._within(KingSystem.position(state), at, int(data.bal("king_command_radius_m")))
+		var local := Units.within(KingSystem.position(state), at, int(data.bal("king_command_radius_m")))
 		if local:
 			MissiveLog.add(data, state, MissiveLog.battle_payload(MissiveWriter.battle_report(data, state, grouped_events), report))
 			BattleEvents.receive_report(state, report)
@@ -610,8 +610,6 @@ func _newly_idle(state: GameState, was_idle: Dictionary) -> Array:
 
 
 func advance(state: GameState) -> TickReport:
-	if state.military_migration.has("body_version"):
-		return null
 	if state.tick == 0 and state.day_resolution.is_empty():
 		_restore_day(DayResolution.begin(state.absolute_day(), false)["journal"])
 		return _settle_month(state)
@@ -722,7 +720,7 @@ func _settle_month(state: GameState) -> TickReport:
 ## crown's share of the rest, less the ministers' salaries and the court's
 ## ration; the harvest in autumn. Whole gold, from RealmEconomy's sums.
 func _settle_economy(state: GameState, r: TickReport) -> void:
-	# Every key is there: GameState.default_metrics is the one place a
+	# Every key is there: CampaignFactory.default_metrics is the one place a
 	# metric's presence is settled, for a fresh campaign and an old save alike.
 	var m := state.metrics
 	var p := RealmEconomy.purses(data, state)
@@ -772,8 +770,8 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 static func court_people(repo: DataRepository, state: GameState) -> int:
 	var people := 0
 	for code: String in MapManors.controlled_provinces(repo, state):
-		people += RealmEconomy._figure(repo, state, "economy.provinces.%s.rural_population" % code)
-		people += RealmEconomy._figure(repo, state, "economy.provinces.%s.urban_population" % code)
+		people += RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code)
+		people += RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
 	return people
 
 ## The province the court sits in, whose grain law rations its table: the
@@ -843,76 +841,3 @@ func _set_metric(r: TickReport, m: Dictionary, metric: String, value: float, rea
 func _drift_toward(r: TickReport, m: Dictionary, metric: String, baseline: float, rate: float, reason: String) -> void:
 	var delta := clampf(baseline - m[metric], -rate, rate)
 	_apply(r, m, metric, delta, reason)
-
-## Opt-in candidate battle day (CF05). The production phase machine never dispatches here.
-func begin_body_battle_candidate(source: GameState) -> Dictionary:
-	return BodyBattle.begin_candidate(data, source)
-
-func step_body_battle_candidate(source: GameState) -> Dictionary:
-	return BodyBattle.step_candidate(data, source)
-
-## Opt-in march-only harness. The production phase machine never dispatches here.
-func begin_body_march_candidate(source: GameState) -> Dictionary:
-	return _begin_body_march_candidate(source, 1)
-
-func begin_locomotion_march_candidate(source: GameState) -> Dictionary:
-	return _begin_body_march_candidate(source, 2)
-
-func _begin_body_march_candidate(source: GameState, version: int) -> Dictionary:
-	if source == null: return ArmySystem._body_result("error", "Missing candidate source")
-	if not source.day_resolution.is_empty():
-		if source.day_resolution.has("body_march"):
-			var control: Variant = source.day_resolution.body_march
-			var saved_version := 2 if control is Dictionary and control.get("version") == "2" else 1
-			var source_err := ArmySystem._body_source_error(data, source, saved_version)
-			if not source_err.is_empty(): return ArmySystem._body_result("error", source_err)
-		return ArmySystem._body_result("deferred", "Resume the existing day through step")
-	if not source.military_migration.has("body_version"): return ArmySystem._body_result("error", "Explicit current body initialization required")
-	var validated := UnitBodies.migrate_candidate(data, source)
-	if validated.status != "complete": return ArmySystem._body_result("deferred" if validated.status == "deferred" else "error", validated.reason)
-	for code: String in source.regiments.keys() + source.foes.keys():
-		if UnitBodies._entry(source, code).has("body_reconciliation") or not ArmySystem._body_entry_ok(UnitBodies._entry(source, code)):
-			return ArmySystem._body_result("error", "Incomplete or invalid candidate march entry")
-	var terrain := ArmySystem._body_terrain_error(data, source, [])
-	if not terrain.is_empty(): return ArmySystem._body_result("error", terrain)
-	var candidate := UnitBodies._copy(source)
-	var count := int(data.bal("battle_substeps"))
-	if count <= 0: return ArmySystem._body_result("error", "Invalid march slice count")
-	var tx := DayResolution.begin(candidate.day, candidate.day >= Calendar.DAYS_PER_TICK, candidate.absolute_day(), count)
-	tx.phase = "FIXED_TACTICAL_SUBSTEPS"
-	tx.phase_cursor = DayResolution.PHASES.find(tx.phase)
-	tx.march_entries = {}
-	tx.march_budgets = {}
-	tx.marching_codes = []
-	for table: Dictionary in [candidate.regiments, candidate.foes]:
-		var codes: Array = table.keys()
-		codes.sort()
-		for code: String in codes:
-			var entry: Dictionary = table[code]
-			if BattleSystem.may_withdraw(candidate, code): ArmySystem._resume_departure(data, candidate, code, entry)
-			if entry.get("order") != ArmySystem.ORDER_MARCH: continue
-			var budget := ArmySystem.day_walk_budget(data, candidate, code)
-			var saved: Dictionary = entry.duplicate(true)
-			var here := Vector2i(int(saved.x_m), int(saved.y_m))
-			saved.finish_today = budget >= ceili(MarchRoute.length_from(here, ArmySystem._path_of(saved)))
-			saved.day_walked_m = 0
-			tx.march_entries[code] = saved
-			tx.march_budgets[code] = budget
-			tx.marching_codes.append(code)
-	tx.body_march = {"version": str(version), "abs_day": str(candidate.absolute_day()), "next_substep": "0", "substep_count": str(count), "last": {}}
-	candidate.day_resolution = tx
-	var error := ArmySystem._body_source_error(data, candidate, version)
-	if not error.is_empty(): return ArmySystem._body_result("error", error)
-	return ArmySystem._body_result("complete", "Began detached candidate march day", candidate)
-
-func step_body_march_candidate(source: GameState) -> Dictionary:
-	var planned := ArmySystem.plan_body_march_candidate(data, source)
-	if planned.status != "complete": return planned
-	if planned.plan.is_empty(): return ArmySystem._body_result("complete", planned.reason, UnitBodies._copy(source))
-	return ArmySystem.commit_body_march_candidate(data, source, planned.plan)
-
-func step_locomotion_march_candidate(source: GameState) -> Dictionary:
-	var planned := ArmySystem.plan_locomotion_march_candidate(data, source)
-	if planned.status != "complete": return planned
-	if planned.plan.is_empty(): return ArmySystem._body_result("complete", planned.reason, UnitBodies._copy(source))
-	return ArmySystem.commit_locomotion_march_candidate(data, source, planned.plan)

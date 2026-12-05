@@ -77,7 +77,7 @@ func _init() -> void:
 		return
 	for k: String in bal:
 		repo.balance[k] = bal[k]
-	var s := GameState.new_campaign(repo, seed_value)
+	var s := CampaignFactory.new_campaign(repo, seed_value)
 	var engine := TickEngine.new(repo)
 	engine.advance(s)  # the reign's opening tick (GameRoot's)
 	if s.ai_hosts.is_empty():

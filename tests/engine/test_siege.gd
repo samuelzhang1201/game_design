@@ -81,7 +81,7 @@ func _besiege(s: GameState, host: String, garrison: Array) -> String:
 ## The host's columns attack as infantry: a ranged column only defends at close contact.
 func _attack_on_foot(s: GameState, codes: Array) -> void:
 	for c: String in codes:
-		BattleSystem._stored(s, c)["battle_plan"] = "attack"
+		Units.record(s, c)["battle_plan"] = "attack"
 		for arm: String in repo.world_table("military", "unit_types"):
 			s.army_roster[c][arm] = "0"
 		s.army_roster[c].infantry = str(ArmySystem.fit_count(repo, s, c))
@@ -860,7 +860,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 	for k: String in ["crown", "lord", "house"]:
 		TownStores.take(s, town, k, 1000000)   # the town itself has nothing left to give
 	TownStores.sync_metrics(repo, s)
-	s.supply_lines[g] = SupplyLines._new_record(dep, 1000, 1)
+	s.supply_lines[g] = SupplyLines.new_record(dep, 1000, 1)
 	s.supply_lines[g]["state"] = SupplyLines.FLOWING
 	s.regiments[g]["supplies"] = 0
 	var rec := SiegeRecord.ensure_for(repo, s, main)
@@ -876,7 +876,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 		return String(e["type"]) == "cut" and String(e["regiment"]) == g)
 	assert_eq(cut.size(), 1, "the line is cut")
 	if cut.size() == 1:
-		var kingdom := String(ArmySystem.regiment(repo, EnemyAi.regiments_of(s, main)[0])["kingdom_code"])
+		var kingdom := String(Units.row(repo, EnemyAi.regiments_of(s, main)[0])["kingdom_code"])
 		assert_eq(String(cut[0]["by"]), kingdom, "by the besiegers' kingdom")
 		assert_eq(String(cut[0].get("host", "")), main, "the host that holds the road")
 	assert_eq(String(s.supply_lines[g]["state"]), SupplyLines.CUT)
@@ -916,8 +916,8 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 			continue
 		assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 		for code: String in battle["att"]:
-			assert_true(BattleSystem._can_fight(repo, s, code), "a homeward survivor is still contactable")
-			assert_false(BattleSystem._separated(repo, s, code, battle["def"]), "retained until actual separation")
+			assert_true(Units.can_fight(repo, s, code), "a homeward survivor is still contactable")
+			assert_false(BattleSystem.separated(repo, s, code, battle["def"]), "retained until actual separation")
 
 
 ## Lifting a siege requests withdrawal without erasing a running field contact.
@@ -949,7 +949,7 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 		return
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 	for code: String in battle["att"]:
-		assert_false(BattleSystem._separated(repo, s, code, battle["def"]), "no withdrawing survivor teleports out")
+		assert_false(BattleSystem.separated(repo, s, code, battle["def"]), "no withdrawing survivor teleports out")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, fight), "siege_lifted").size(), 1, "the siege is lifted")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_lifted").size(), 0, "the lift is reported once")
 	assert_gte(People.count(s, g, "dead"), dead, "lifting the siege does not roll back casualties")
@@ -1224,7 +1224,7 @@ func _host_census(state: GameState, garrison: Array) -> Dictionary:
 	for code: String in codes:
 		fit += MilitaryRoster.fit(state, code)
 		supplies += int(state.foes[code]["supplies"])
-		var unit := ArmySystem.regiment(repo, code, state)
+		var unit := Units.row(repo, code, state)
 		for arm: String in repo.world_table("military", "unit_types"):
 			equipment[arm] = int(equipment.get(arm, 0)) + int(unit.get(arm, 0))
 	var defenders := 0

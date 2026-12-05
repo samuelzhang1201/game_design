@@ -34,8 +34,8 @@ func test_past_its_cap_the_oldest_art_goes_and_the_asked_stays() -> void:
 	UiPalette.load_art(paths[1])
 	UiPalette.load_art(paths[0])  # asked again: the most recent now
 	UiPalette.load_art(paths[2])
-	assert_true(UiPalette._art_cache.has(paths[0]), "the one asked again is kept")
-	assert_true(UiPalette._art_cache.has(paths[2]), "and the newest")
-	assert_false(UiPalette._art_cache.has(paths[1]), "the least recently asked is let go")
+	assert_true(UiPalette.art_cache.has(paths[0]), "the one asked again is kept")
+	assert_true(UiPalette.art_cache.has(paths[2]), "and the newest")
+	assert_false(UiPalette.art_cache.has(paths[1]), "the least recently asked is let go")
 	assert_same(UiPalette.load_art(paths[0]), one, "a kept one is the same texture")
 	assert_not_null(UiPalette.load_art(paths[1]), "a let-go one loads again")

@@ -31,7 +31,7 @@ func _men(n: int) -> void:
 
 ## Morale and training as given; supplies for 30 days in hand (fed) or none.
 func _cond(morale: int, training: int, fed: bool) -> void:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var entry: Dictionary = state.regiments[code]
 	entry["morale"] = morale
 	entry["training"] = training
@@ -110,7 +110,7 @@ func test_no_fit_men() -> void:
 func test_fleet_untouched() -> void:
 	var fleet := ""
 	for c: String in state.regiments.keys():
-		if String(ArmySystem.regiment(repo, c, state).get("is_naval", "0")) == "1":
+		if String(Units.row(repo, c, state).get("is_naval", "0")) == "1":
 			fleet = c
 			break
 	if fleet == "":

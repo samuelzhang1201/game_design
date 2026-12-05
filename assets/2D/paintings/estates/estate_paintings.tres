@@ -36,7 +36,7 @@
 [ext_resource type="Texture2D" uid="uid://r6lv5cq8kh2i" path="res://assets/2D/paintings/estates/iron_1.png" id="34_pjfm2"]
 [ext_resource type="Texture2D" uid="uid://dhvuqhrv0hfdo" path="res://assets/2D/paintings/estates/iron_2.png" id="35_dbnip"]
 [ext_resource type="Texture2D" uid="uid://qh6yf01oltnt" path="res://assets/2D/paintings/estates/iron_3.png" id="36_u40wu"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="37_ewad7"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="37_ewad7"]
 
 [resource]
 script = ExtResource("37_ewad7")

@@ -25,7 +25,7 @@ func before_each() -> void:
 	# in the field: camped by no town (spec 2026-10-07-army-split-and-ground
 	# §4.1), so no town tops it up
 	for c in codes:
-		var reg := ArmySystem.regiment(repo, String(c))
+		var reg := Units.row(repo, String(c))
 		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.camped_by(repo, s, String(c)) == "":
 			code = String(c)
 			break
@@ -34,14 +34,14 @@ func before_each() -> void:
 	if town == "":   # no usable field line: place one on reachable open ground
 		_march_one_out(codes)
 	assert_ne(town, "", "a regiment in the field with a town in reach")
-	s.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 	# every OTHER regiment carries more than it may take (ruling R4), so no
 	# town refill draws on the stores or buys from a house today
 	for c in codes:
 		if String(c) == code:
 			continue
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, String(c)), s)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, String(c)), s)
 		s.regiments[c]["supplies"] = ArmySystem.max_units(repo, use) + use
 
 func after_each() -> void:
@@ -63,7 +63,7 @@ func _eligible_town() -> String:
 ## (a small unit's month spread over thirty days skips some).
 func _march_one_out(codes: Array) -> void:
 	for c in codes:
-		var reg := ArmySystem.regiment(repo, String(c))
+		var reg := Units.row(repo, String(c))
 		if String(reg.get("is_naval", "0")) == "1" or ArmyGround.seated_in(repo, s, String(c)) != "" \
 				or ArmySystem.supply_use(repo, reg, s) < Calendar.DAYS_PER_TICK:
 			continue
@@ -89,7 +89,7 @@ func _march_one_out(codes: Array) -> void:
 	code = ""
 
 func _use() -> int:
-	return ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code, s), s)
+	return ArmySystem.supply_use(repo, Units.row(repo, code, s), s)
 
 ## A town's stock set by hand, the two metrics synced to it so the day's
 ## reconcile has nothing to absorb (ruling R4).
@@ -116,7 +116,7 @@ func test_a_flowing_line_draws_from_its_town_and_delivers_less_the_road() -> voi
 
 func test_camp_reduces_real_delivery_loss_without_creating_food() -> void:
 	s.day = 5
-	var reg := ArmySystem.regiment(repo, code, s)
+	var reg := Units.row(repo, code, s)
 	var per_head := -1
 	for candidate in range(1, 2001):
 		repo.balance["army_supply_per_head_permille"] = float(candidate)
@@ -149,7 +149,7 @@ func test_camp_never_creates_stores_without_a_supply_line() -> void:
 	s.regiments[code]["camp_state"] = {"phase": CampSystem.CAMPED,
 		"site": {"x_m": at.x, "y_m": at.y}}
 	SupplyLines.day_step(repo, s)
-	ArmySystem.eat_one(repo, s, ArmySystem.regiment(repo, code, s), s.regiments[code])
+	ArmySystem.eat_one(repo, s, Units.row(repo, code, s), s.regiments[code])
 	assert_eq(int(s.regiments[code]["supplies"]), 0)
 
 func test_the_rate_scales_the_draw() -> void:
@@ -174,7 +174,7 @@ func test_crown_then_lord_then_the_house_is_bought() -> void:
 	repo.balance["army_supply_per_head_permille"] = int(repo.bal("army_supply_per_head_permille")) * 4
 	for other: String in s.regiments:
 		if other == code: continue
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, other, s), s)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, other, s), s)
 		s.regiments[other].supplies = ArmySystem.max_units(repo, use) + use
 	var send := ArmySystem.day_bite(_use(), 5)
 	assert_gt(send, 2)
@@ -281,7 +281,7 @@ func test_a_regiment_in_a_realm_town_is_topped_up_free() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		var reg := ArmySystem.regiment(repo, String(c))
+		var reg := Units.row(repo, String(c))
 		var held := SupplyLines.home_town(repo, s, String(c))
 		if held == "" or String(c) == code or String(reg.get("is_naval", "0")) == "1":
 			continue
@@ -303,7 +303,7 @@ func test_a_regiment_in_a_realm_town_is_topped_up_free() -> void:
 
 func test_a_line_follows_a_marching_column() -> void:
 	var before := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
-	var at := ArmySystem.position_of(repo, s, ArmySystem.regiment(repo, code)) + Vector2(60.0, 0.0)
+	var at := ArmySystem.position_of(repo, s, Units.row(repo, code)) + Vector2(60.0, 0.0)
 	var m := ArmySystem.pack_to_metres(repo, at)
 	s.regiments[code]["x_m"] = m.x
 	s.regiments[code]["y_m"] = m.y
@@ -338,7 +338,7 @@ func test_an_ordered_line_whose_courier_is_lost_says_the_orders_never_came() -> 
 	var m := MissiveWriter.supply_dispatch(repo, s, ev.filter(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "order_lost"))
 	assert_eq(String((m["facts"] as Array)[0]["text"]), "The supply orders for %s never reached %s." % [
-		String(ArmySystem.regiment(repo, code, s)["label"]), String(repo.burgs[town]["label"])])
+		String(Units.row(repo, code, s)["label"]), String(repo.burgs[town]["label"])])
 
 ## The ORDERED line's own courier lost while a newer point still rides: that
 ## point is the order now waited on.
@@ -473,7 +473,7 @@ func test_a_refill_that_buys_from_a_house_is_counted_on_the_regiment() -> void:
 	var codes: Array = s.regiments.keys()
 	codes.sort()
 	for c in codes:
-		var reg := ArmySystem.regiment(repo, String(c))
+		var reg := Units.row(repo, String(c))
 		var held := SupplyLines.home_town(repo, s, String(c))
 		if held == "" or String(c) == code or String(reg.get("is_naval", "0")) == "1":
 			continue
@@ -508,7 +508,7 @@ func _quartered_off_the_depot() -> String:
 	codes.sort()
 	for c in codes:
 		var held := SupplyLines.home_town(repo, s, String(c))
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, String(c), s), s)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, String(c), s), s)
 		if String(c) != code and held != "" and held != dep and use >= Calendar.DAYS_PER_TICK:
 			return String(c)
 	return ""
@@ -530,7 +530,7 @@ func test_a_regiment_whose_town_is_dry_is_fed_from_the_depot() -> void:
 	s.regiments[c]["supplies"] = 0
 	var gold := float(s.metrics["treasury"])
 	var ev := SupplyLines.day_step(repo, s)
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, c), s)
 	var bite := ArmySystem.day_bite(use, s.day)
 	@warning_ignore("integer_division")
 	var want := mini((use * ArmySystem.carry_of(repo, s.regiments[c]) + 29) / 30 + bite,
@@ -596,7 +596,7 @@ func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:
 	s.regiments[c]["supplies"] = 0
 	var gold := float(s.metrics["treasury"])
 	var ev := SupplyLines.day_step(repo, s)
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c), s)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, c), s)
 	var bite := ArmySystem.day_bite(use, s.day)
 	@warning_ignore("integer_division")
 	var want := mini((use * ArmySystem.carry_of(repo, s.regiments[c]) + 29) / 30 + bite,

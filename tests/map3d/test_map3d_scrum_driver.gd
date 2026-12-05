@@ -306,7 +306,7 @@ func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
 	assert_true(child.get("step_up", false))
 	# 8 m at a stride of 2 m a 1 s loop is a walk of 4 s; the charge covers it in 4 / 1.6 = 2.5 s
 	child["at"] = {"xz": Vector2.ZERO, "yaw": 0.0}
-	Map3DBattleGroups._walk(repo, {"clock": 0.0}, child, Vector2(0, 8), 0.0, 1.0)
+	Map3DBattleGroups.walk_figure(repo, {"clock": 0.0}, child, Vector2(0, 8), 0.0, 1.0)
 	assert_almost_eq(float(child["walk"]["s"]), 4.0, 1e-5, "the walk as it is given")
 	assert_false(scrum.aim(f, [foe], tune), "nothing to re-aim")
 	assert_almost_eq(float(child["walk"]["s"]), 2.5, 1e-5)

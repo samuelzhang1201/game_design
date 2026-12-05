@@ -5,7 +5,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## outcome tiers tile the whole eff range, every stance and host role has its
 ## row, every new balance key exists, the pack's raid hosts name real regiments
 ## of the raider realm, and a foe lives in GameState.foes — readable through
-## ArmySystem.state_of, never in the player's regiments.
+## Units.record_or_start, never in the player's regiments.
 
 var repo: DataRepository
 
@@ -75,7 +75,7 @@ func test_raid_hosts_name_real_regiments() -> void:
 			var units := EnemyAi.host_units(repo, null, {"regiments": [code]})
 			assert_false(units.is_empty(), "regiment " + code + " raises units")
 			for u: String in units:
-				var reg := ArmySystem.regiment(repo, u)
+				var reg := Units.row(repo, u)
 				assert_eq(String(reg.get("parent_code", "")), code, u + " is split from " + code)
 				assert_eq(String(reg.get("kingdom_code", "")), raiders, u + " is the raider realm's")
 	assert_eq(days, [15, 15, 18])
@@ -84,13 +84,13 @@ func test_state_of_reads_foes() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
 	s.foes.erase(code)   # the campaign spawns every host's regiments (EnemyAi.spawn)
-	assert_eq(ArmySystem.state_of(repo, s, code), {}, "not a foe yet, not the player's: nothing")
+	assert_eq(Units.record_or_start(repo, s, code), {}, "not a foe yet, not the player's: nothing")
 	assert_false(ArmySystem.is_foe(s, code))
 	var entry := {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 5, "y_m": 6}
 	s.foes[code] = entry
 	assert_true(ArmySystem.is_foe(s, code))
-	assert_eq(ArmySystem.state_of(repo, s, code), entry)
-	assert_eq(ArmySystem.state_of(repo, s, "no_such_regiment"), {})
+	assert_eq(Units.record_or_start(repo, s, code), entry)
+	assert_eq(Units.record_or_start(repo, s, "no_such_regiment"), {})
 
 func test_foes_never_in_player_iteration() -> void:
 	var s := SuiteData.campaign(repo, 11)

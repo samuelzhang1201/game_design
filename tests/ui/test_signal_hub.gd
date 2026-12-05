@@ -7,22 +7,17 @@ class ClockListener extends Node:
 
 var _speed: int
 var _resume: int
-var _held: bool
-var _holds: Dictionary
 
 func before_each() -> void:
-	_held = Game.clock_held
 	_speed = Game.clock_speed
-	_resume = Game._resume_speed
-	_holds = Game._clock_holders.duplicate()
-	Game.release_clock_holds()
+	_resume = Game.resume_speed
+	Game.release_clock_holds("", true)
 	Game.set_clock_speed(0)
 
 func after_each() -> void:
-	Game._clock_holders = _holds
-	Game.clock_held = _held
-	Game.clock_speed = _speed
-	Game._resume_speed = _resume
+	Game.release_clock_holds("", true)
+	Game.set_clock_speed(_speed)
+	Game.set_resume_speed(_resume)
 
 func _hub() -> Node:
 	var hub := get_node_or_null("/root/SignalHub")
@@ -51,10 +46,10 @@ func test_hold_blocks_play_until_released() -> void:
 		return
 	watch_signals(hub)
 	Game.set_clock_speed(1)
-	Game.hold_clock(true, "signal_hub_test")
+	Game.hold_clock("signal_hub_test")
 	Game.set_clock_speed(1)
 	assert_eq(Game.clock_speed, 0)
-	Game.hold_clock(false, "signal_hub_test")
+	Game.release_clock_holds("signal_hub_test")
 	assert_eq(Game.clock_speed, 0, "releasing a hold does not start play")
 	assert_signal_emit_count(hub, "clock_changed", 2)
 	assert_signal_emit_count(hub, "clock_held_changed", 2)

@@ -60,7 +60,7 @@ static func set_food(repo: DataRepository, province: String, units: int) -> void
 static func land_units(_repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for c: String in state.regiments.keys():
-		if String(ArmySystem.regiment(_repo, c, state).get("is_naval", "0")) != "1":
+		if String(Units.row(_repo, c, state).get("is_naval", "0")) != "1":
 			out.append(c)
 	out.sort()
 	return out

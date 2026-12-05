@@ -12,7 +12,7 @@ func _fixture() -> Dictionary:
 	codes.sort()
 	codes = codes.filter(func(c: String) -> bool:
 		return BattleRanged.share(repo, state, c) == 0 and ArmySystem.fit_count(repo, state, c) > 0 \
-			and BattleSystem._can_fight(repo, state, c))
+			and Units.can_fight(repo, state, c))
 	var a := String(codes[0])
 	var b := String(codes[1])
 	var enemy := String(state.foes.keys()[0])
@@ -27,7 +27,7 @@ func _fixture() -> Dictionary:
 			table[code]["y_m"] = row_y
 			table[code]["order"] = ArmySystem.ORDER_STANDBY
 	for code: String in [a, b, enemy]:
-		var e := BattleSystem._stored(state, code)
+		var e := Units.record(state, code)
 		e["order"] = ArmySystem.ORDER_STANDBY
 		e.erase("dest_x_m")
 		e.erase("dest_y_m")
@@ -55,7 +55,7 @@ func _day(f: Dictionary) -> void:
 	BattleGroups.deploy_day(f.repo, f.state, f.battle)
 
 func _at(f: Dictionary, code: String) -> Vector2i:
-	return BattleSystem._at_m(f.repo, f.state, code)
+	return Units.at_m(f.repo, f.state, code)
 
 func _formed(f: Dictionary, code: String) -> int:
 	return int(f.battle.get("formed_day", {}).get(code, -1))
@@ -137,7 +137,7 @@ func test_joined_state_survives_json() -> void:
 	var battle: Dictionary = back.battles[0]
 	assert_true(f.b in battle.att)
 	assert_eq(int(battle.formed_day[f.b]), _formed(f, f.b))
-	assert_eq(BattleSystem._at_m(f.repo, back, f.b), _at(f, f.b))
+	assert_eq(Units.at_m(f.repo, back, f.b), _at(f, f.b))
 	assert_eq(BattleGroups.standing_off(f.repo, back, battle, f.b), BattleGroups.standing_off(f.repo, f.state, f.battle, f.b))
 	assert_eq(battle.groups[f.b].size(), f.battle.groups[f.b].size())
 

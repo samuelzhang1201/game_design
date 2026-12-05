@@ -30,7 +30,7 @@ static func day(repo: DataRepository, state: GameState) -> Array:
 				var a := BattleSystem.battle_by_id(state, int(ids[i]))
 				var b := BattleSystem.battle_by_id(state, int(ids[j]))
 				if mergeable(repo, state, a, b, seen):
-					events.append(_merge(repo, state, a, b))
+					events.append(fold_battles(repo, state, a, b))
 					again = true
 					break
 			if again:
@@ -100,7 +100,7 @@ static func _compatible(repo: DataRepository, state: GameState, a: Dictionary, b
 		for ub: String in _units(b):
 			var ra := ArmySystem.realm_of(repo, ua, state)
 			var rb := ArmySystem.realm_of(repo, ub, state)
-			if ra == "" or rb == "" or ArmySystem._hostile(relations, ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
+			if ra == "" or rb == "" or ArmySystem.hostile(relations, ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
 				return false
 	return true
 
@@ -122,7 +122,7 @@ static func _units(battle: Dictionary) -> Array:
 
 
 ## Folds the later battle into the survivor (see the header) and returns the event.
-static func _merge(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> Dictionary:
+static func fold_battles(repo: DataRepository, state: GameState, a: Dictionary, b: Dictionary) -> Dictionary:
 	var survivor := survivor_of(a, b)
 	var gone := a if survivor == b else b
 	BattleRules.ensure_parties(survivor)   # P4.4e3: each agreement keeps its own parties
@@ -132,7 +132,7 @@ static func _merge(repo: DataRepository, state: GameState, a: Dictionary, b: Dic
 	var moved := {}   # absorbed unit -> the side it stood on there
 	for side: String in BattleSystem.SIDES:
 		for code: String in gone[side]:
-			var into := BattleSystem._side_for(state, survivor, code)
+			var into := BattleSystem.side_for(state, survivor, code)
 			if into != "" and not code in survivor[into]:
 				survivor[into].append(code)
 				moved[code] = side
@@ -154,7 +154,7 @@ static func side_map_of(state: GameState, survivor: Dictionary, gone: Dictionary
 	var side_map := {}
 	for side: String in BattleSystem.SIDES:
 		for code: String in gone[side]:
-			var into := BattleSystem._side_for(state, survivor, code)
+			var into := BattleSystem.side_for(state, survivor, code)
 			if into != "":
 				side_map[side] = into
 				break
@@ -207,7 +207,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 		var side := BattleRules.side_of(survivor, String(cache.get("unit", "")))
 		if side != "":
 			cache["side"] = side
-	_fold_standoff(survivor, gone, moved)
+	fold_standoff(survivor, gone, moved)
 	survivor["start_day"] = mini(int(survivor.get("start_day", 0)), int(gone.get("start_day", 0)))
 	survivor["rounds"] = maxi(int(survivor.get("rounds", 0)), int(gone.get("rounds", 0)))
 	if survivor.has("last_resolved_day") or gone.has("last_resolved_day"):
@@ -234,7 +234,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 ## The stand-off (spec 2026-12-03-battle-standoff-and-lanes-design.md): formed days fold
 ## as a union; a unit of a battle already fought before the stand-off (rounds > 0, no
 ## flag) counts as formed on day 0, so the merge never stops it fighting.
-static func _fold_standoff(survivor: Dictionary, gone: Dictionary, moved: Dictionary) -> void:
+static func fold_standoff(survivor: Dictionary, gone: Dictionary, moved: Dictionary) -> void:
 	if not survivor.has("standoff") and not gone.has("standoff"): return
 	var formed: Dictionary = survivor.get("formed_day", {})
 	for code: String in gone.get("formed_day", {}):

@@ -72,7 +72,7 @@ func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:
 			code = String(reg["regiment_code"])
 			break
 	assert_ne(code, "", "the player's realm has a regiment")
-	var heads := ArmySystem.headcount(repo, ArmySystem.regiment(repo, code))
+	var heads := ArmySystem.headcount(repo, Units.row(repo, code))
 	assert_eq(ArmySystem.fit_permille(repo, null, code), 1000, "editor preview uses equipment capacity")
 	assert_eq(ArmySystem.fit_permille(repo, GameState.new(), code), 0, "missing personnel cannot refill a real unit")
 	assert_eq(ArmySystem.fit_permille(repo, state, code), 1000, "campaign personnel start fit")
@@ -161,7 +161,7 @@ func test_a_battle_formation_never_changes_the_stance_layout() -> void:
 			break
 	assert_eq(places.size(), 2)
 	var codes: Array = state.regiments.keys().filter(func(code: String) -> bool:
-		return String(ArmySystem.regiment(data, code, state).get("is_naval", "0")) != "1")
+		return String(Units.row(data, code, state).get("is_naval", "0")) != "1")
 	codes.sort()
 	var terrains: Array = places.keys()
 	data.battle_formations.line.narrow_terrains = terrains[1]

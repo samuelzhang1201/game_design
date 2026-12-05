@@ -157,10 +157,6 @@ var battle_stances: Dictionary = {}
 var parley_clauses: Dictionary = {}
 var prisoner_terms: Dictionary = {}
 var battle_formations: Dictionary = {}
-var cluster_formations: Dictionary = {}
-var cluster_slots: Array[Dictionary] = []
-## arm -> {counts_as, word} (data/battle/cluster_arms.csv): the recipe/slot arm a unit fills.
-var cluster_arms: Dictionary = {}
 var battle_orders: Dictionary = {}
 var battle_behaviors: Dictionary = {}
 var battle_events: Dictionary = {}
@@ -432,9 +428,10 @@ var realm_bindings: Dictionary = {}
 ## hand-maintained like realm_bindings). Unbound provinces are held by a house
 ## named after their capital town — see MapObjects.house_of.
 var house_bindings: Dictionary = {}
-## arms key -> res:// path of the art it wears (maps/<id>/arms_bindings.csv,
-## optional, hand-maintained): pins a kingdom or a house to a chosen coat of
-## arms, from this pack or any other — HouseArms reads it before its own.
+## arms key -> the art it wears, as maps/<id>/arms_bindings.csv writes it (a
+## res:// path or the <pack>/<key> shorthand; optional, hand-maintained): pins
+## a kingdom or a house to a chosen coat of arms, from this pack or any other.
+## HouseArms (scripts/common/) turns the value into a path and reads it first.
 var arms_bindings: Dictionary = {}
 ## maps/<id>/political/manors.csv: cell_id (int) -> {manor_code, label,
 ## province_code, burg_code, culture_code} — one named manor per land cell,
@@ -1068,20 +1065,6 @@ func _load(dir: String) -> bool:
 		return false
 	battle_outcomes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["eff_min"]) < int(b["eff_min"]))
-	if not _load_if_present(table_path(dir, "cluster_formations"),
-			["formation", "label", "recipe", "behavior"],
-			func(r): cluster_formations[String(r["formation"])] = r.duplicate()):
-		return false
-	if not _load_if_present(table_path(dir, "cluster_slots"),
-			["formation", "arm", "role", "lateral", "depth", "priority"],
-			func(r): cluster_slots.append({"formation": String(r["formation"]),
-				"arm": String(r["arm"]), "role": String(r["role"]),
-				"lateral": int(r["lateral"]), "depth": int(r["depth"]),
-				"priority": int(r["priority"])})):
-		return false
-	if not _load_if_present(table_path(dir, "cluster_arms"), ["arm", "counts_as", "word"],
-			func(r): cluster_arms[String(r["arm"])] = {"counts_as": String(r["counts_as"]), "word": String(r["word"])}):
-		return false
 	if not _load_if_present(table_path(dir, "formations"),
 			["formation", "label", "frontage_m", "narrow_terrains", "narrow_width_m", "required_arms",
 			"min_morale", "min_training", "centre_required", "attack_permille", "defence_permille",
@@ -1220,7 +1203,7 @@ func _load(dir: String) -> bool:
 				unit_footprints[String(r.arm)] = row):
 		return false
 	# unit_locomotion.csv: each arm's locomotion policy (LOCO-POLICY), read by
-	# BodyMotion._loco_policy and Map3DCandidateGait.policy as footprint.locomotion.
+	# Map3DLocomotionPolicy.policy (the 3D map) as footprint.locomotion.
 	var bad: Array[String] = []
 	var seen: Dictionary = {}
 	if not _load_if_present(table_path(dir, "unit_locomotion"), LOCOMOTION_COLUMNS,
@@ -1436,7 +1419,7 @@ func load_map(id: String) -> bool:
 		return false
 	if not _load_if_present(dir + "/arms_bindings.csv", ["key", "arms"],
 			func(r: Dictionary) -> void:
-				arms_bindings[String(r["key"])] = HouseArms.arms_path(String(r["arms"]))):
+				arms_bindings[String(r["key"])] = String(r["arms"])):
 		return false
 	if not _load_if_present(dir + "/political/manors.csv",
 			["cell_id", "manor_code", "label", "province_code", "burg_code", "culture_code"],
@@ -1697,21 +1680,23 @@ func bal(key: String) -> float:
 	return balance[key]
 
 
+## Bumped by every forget_derived. Caches kept outside the engine (the
+## colours, arms and terrain paint in scripts/common/) compare it and drop
+## what they hold when it moved, so the engine never names them.
+static var derived_generation: int = 0
+
 ## Drop every static cache derived from a repository's tables (most keyed by
 ## the repository's instance): a pack swap must not draw the old world, and a
 ## run that makes many repositories (the suite's SuiteData.repo per test) must
 ## not keep every one's derived tables alive.
 static func forget_derived() -> void:
+	derived_generation += 1
 	MapOwnership.invalidate()
-	MapTerrain.invalidate()
 	MapManors.invalidate()
 	MapEconomy.forget()
 	RealmEconomy.forget()
 	ManorEconomy.forget()
 	MarketSystem.forget()
-	MapPalette.forget_colors()
-	ManorPalette.forget()
-	HouseArms.forget()
 	Elevation.forget()
 	Weather.forget()
 	RoadGraph.forget()

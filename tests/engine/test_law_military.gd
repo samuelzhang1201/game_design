@@ -93,7 +93,7 @@ func _a_camp() -> Dictionary:
 func _another_unit(town: String) -> String:
 	for code: String in _land_units():
 		if ArmyGround.camped_by(repo, s, code) != town \
-				and ArmySystem.base_pace_km(repo, ArmySystem.regiment(repo, code, s)) > 0:
+				and ArmySystem.base_pace_km(repo, Units.row(repo, code, s)) > 0:
 			return code
 	return ""
 
@@ -152,7 +152,7 @@ func test_a_unit_pays_the_mark_of_its_own_value() -> void:
 	assert_gt(step, 2, "a month's drift covers the law's 2")
 	var base := {}
 	for code: String in [a, b]:
-		var reg := ArmySystem.regiment(repo, code, s)
+		var reg := Units.row(repo, code, s)
 		var st: Dictionary = s.regiments[code]
 		var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, s))
 		base[code] = ArmySystem.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != "")
@@ -192,7 +192,7 @@ func test_pace_follows_truce_days() -> void:
 	Weather.forget()
 	s = SuiteData.campaign(repo, 42)
 	var code := _another_unit("")
-	var reg := ArmySystem.regiment(repo, code, s)
+	var reg := Units.row(repo, code, s)
 	s.regiments[code]["supplies"] = ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, s))
 	assert_eq(LawEffects.unit_pace_permille(repo, s, code), 1000, "truce days off: the pace untouched")
 	var off := ArmySystem.day_step_m(repo, s, code)
@@ -384,7 +384,7 @@ func test_leaving_a_camp_copies_what_it_read() -> void:
 	_put(s, LawSystem.TOWN_PREFIX + town, "truce_days", "on", 1)
 	_put(s, LawSystem.UNIT_PREFIX + c, "truce_days", "off", 3)
 	assert_eq(LawSystem.value(repo, s, "plunder", c), "allow", "in camp it reads the camp")
-	var reg := ArmySystem.regiment(repo, c, s)
+	var reg := Units.row(repo, c, s)
 	var home: Vector2 = ArmySystem.position_of(repo, s, reg)
 	ArmySystem.set_march(repo, s, c, home + Vector2(30.0, 0.0))
 	assert_eq(ArmySystem.order_of(repo, s, c), ArmySystem.ORDER_MARCH)
@@ -425,7 +425,7 @@ func test_reconcile_forgets_a_lost_province_and_a_campless_town() -> void:
 	var burgs: Array = repo.burgs.keys()
 	burgs.sort()
 	for b: String in burgs:
-		if ArmyGround.holds(repo, s, realm, b) and not LawSystem._has_camp(repo, s, b):
+		if ArmyGround.holds(repo, s, realm, b) and not LawSystem.has_camp(repo, s, b):
 			empty = b
 			break
 	assert_ne(empty, "", "a held town with no camp")
@@ -471,7 +471,7 @@ func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -
 	var burgs: Array = repo.burgs.keys()
 	burgs.sort()
 	for b: String in burgs:
-		if ArmyGround.holds(repo, s, realm, b) and not LawSystem._has_camp(repo, s, b):
+		if ArmyGround.holds(repo, s, realm, b) and not LawSystem.has_camp(repo, s, b):
 			empty = b
 			break
 	assert_ne(empty, "", "a held town with no camp of ours")

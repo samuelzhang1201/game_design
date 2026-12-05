@@ -35,7 +35,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	assert_eq(result.get("status"), "ok")
 	assert_eq(state.king_state.get("travel_state"), "rendezvous")
 	var army_position := ArmySystem.pack_to_metres(repo,
-		ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state)))
+		ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
 	assert_ne(KingSystem.position(state), army_position)
 	for i in 100:
 		state.day += 1
@@ -47,7 +47,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	state.day += 1
 	KingSystem.step_day(repo, state)
 	army_position = ArmySystem.pack_to_metres(repo,
-		ArmySystem.position_of(repo, state, ArmySystem.regiment(repo, code, state)))
+		ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
 	assert_eq(KingSystem.position(state), army_position)
 
 
@@ -145,7 +145,7 @@ func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 		"report": {"title": "Battle of the Ford", "facts": facts}})
 	assert_eq(courier["orders"][0]["report"]["facts"], facts)
 	var treasury := float(state.metrics["treasury"])
-	CourierSystem._deliver(repo, state, courier)
+	CourierSystem.deliver(repo, state, courier)
 	assert_eq(float(state.metrics["treasury"]), treasury, "report delivery has no automatic fee")
 	var letters := MissiveLog.column(state, "credible")
 	var received: Dictionary = letters.filter(func(m: Dictionary) -> bool:
@@ -167,7 +167,7 @@ func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause()
 	var host: Dictionary = repo.raid_hosts[0]
 	var mine := String(state.regiments.keys()[0])
 	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
-		ArmySystem.regiment(repo, mine, state)))
+		Units.row(repo, mine, state)))
 	var home_px := ArmySystem.metres_to_pack(repo, at)
 	var foe_px := Vector2(home_px.x + 0.2, home_px.y)
 	var foe_m := ArmySystem.pack_to_metres(repo, foe_px)
@@ -264,7 +264,7 @@ func test_passive_king_support_is_derived_and_disappears_when_out_of_range() -> 
 	var state := SuiteData.campaign(repo, 997)
 	var code := String(state.regiments.keys()[0])
 	var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
-		ArmySystem.regiment(repo, code, state)))
+		Units.row(repo, code, state)))
 	state.king_state = {"x_m": pos.x, "y_m": pos.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	state.battles = [{"id": 98, "att": [code], "def": [], "start_day": state.absolute_day(),

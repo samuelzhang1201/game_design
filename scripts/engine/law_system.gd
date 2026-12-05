@@ -128,7 +128,7 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Dict
 	if battle.is_empty():
 		battle = state.battle_records.get(str(battle_id), {})
 	var source := String(state.military_cohorts.get(batch.get("source_cohort", ""), {}).get("unit_code", ""))
-	if source != "" and BattleRules._binds(battle, "noble_ransom", "allow", state.absolute_day(),
+	if source != "" and BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(),
 			[String(batch.get("holder_code", ""))], source):
 		return ""
 	if String(received(repo, state, "ransom", String(batch.get("holder_code", "")))["value"]) != "ransom":
@@ -182,7 +182,7 @@ static func on_settle(repo: DataRepository, state: GameState, code: String) -> v
 ## own entry, so it marches on under the same laws.
 static func on_leave(repo: DataRepository, state: GameState, code: String) -> void:
 	var entry: Dictionary = state.regiments.get(code, {})
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var town := String(entry.get("camp_town", ""))
 	if town == "" or reg.is_empty() or not ArmyGround.holds(repo, state, String(reg["kingdom_code"]), town):
 		return
@@ -203,7 +203,7 @@ static func _camped_towns(repo: DataRepository, state: GameState) -> Dictionary:
 ## Whether `code` is a land unit of the realm: the only units a camp law
 ## binds (fleets, foes and other kingdoms' columns follow none).
 static func _realm_land(repo: DataRepository, state: GameState, code: String) -> bool:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	return not reg.is_empty() and not ArmySystem.is_foe(state, code) and String(reg.get("is_naval", "0")) != "1" \
 		and String(reg.get("kingdom_code", "")) == repo.resolve_realm("player_realm")
 
@@ -259,8 +259,8 @@ static func number(repo: DataRepository, state: GameState, law: String, scope_co
 ## A province's people: rural plus urban, the figures `TickEngine.court_people`
 ## sums. The weight of `weighted_number` and of the one-shots' shares.
 static func people_of(repo: DataRepository, state: GameState, code: String) -> int:
-	return RealmEconomy._figure(repo, state, "economy.provinces.%s.rural_population" % code) \
-		+ RealmEconomy._figure(repo, state, "economy.provinces.%s.urban_population" % code)
+	return RealmEconomy.figure(repo, state, "economy.provinces.%s.rural_population" % code) \
+		+ RealmEconomy.figure(repo, state, "economy.provinces.%s.urban_population" % code)
 
 ## The in-force numbers of the realm's provinces weighted by each province's
 ## people (rural plus urban, the figures `TickEngine.court_people` sums).
@@ -373,7 +373,7 @@ static func place_label(repo: DataRepository, state: GameState, target: String) 
 		var town := target.trim_prefix(TOWN_PREFIX)
 		return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	var code := target.trim_prefix(UNIT_PREFIX)
-	return String(ArmySystem.regiment(repo, code, state).get("label", code))
+	return String(Units.row(repo, code, state).get("label", code))
 
 
 ## A place courier's end point in pack px (where his road was set to end).
@@ -384,7 +384,7 @@ static func place_px(repo: DataRepository, target: String) -> Vector2:
 
 
 ## Whether a held town has a camp: a land unit of the realm camped by it.
-static func _has_camp(repo: DataRepository, state: GameState, town: String) -> bool:
+static func has_camp(repo: DataRepository, state: GameState, town: String) -> bool:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1" \
 				and ArmyGround.camped_by(repo, state, String(r["regiment_code"])) == town:
@@ -646,7 +646,7 @@ static func impose(repo: DataRepository, state: GameState, law: String, raw: Str
 	return {"law": law, "value": text, "was": was}
 
 
-## A law courier arrives (CourierSystem._deliver): his place's entry takes
+## A law courier arrives (CourierSystem.deliver): his place's entry takes
 ## the decree when it is newer than the entry's, or the same decree with a
 ## different value; else he is set aside ("stale"). A province the realm no
 ## longer holds, or a town with no camp now, is "lost": nothing is written.
@@ -655,13 +655,13 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 	var order := CourierSystem.first_order(c)   # a decree's courier carries it alone
 	var key := String(order["scope_key"])
 	var law := String(order["law"])
-	var ev := CourierSystem._event("delivered", c)
+	var ev := CourierSystem.event_of("delivered", c)
 	if key.begins_with(PROVINCE_PREFIX):
 		if MapOwnership.owner_of(repo, state, key.trim_prefix(PROVINCE_PREFIX)) != repo.resolve_realm("player_realm"):
 			ev["type"] = "lost"
 			return ev
 	elif key.begins_with(TOWN_PREFIX):
-		if not _has_camp(repo, state, key.trim_prefix(TOWN_PREFIX)):
+		if not has_camp(repo, state, key.trim_prefix(TOWN_PREFIX)):
 			ev["type"] = "lost"
 			return ev
 	var here: Dictionary = state.law_in_force.get(key, {})

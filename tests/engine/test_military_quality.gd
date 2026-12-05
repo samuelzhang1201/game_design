@@ -17,7 +17,7 @@ func before_each() -> void:
 	var codes := state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(ArmySystem.regiment(repo, c, state).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, c, state).get("is_naval", "0")) != "1":
 			code = c
 			break
 	var row: Dictionary = state.army_roster[code]
@@ -150,7 +150,7 @@ func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> 
 	var opening := SuiteData.campaign(repo, 19)
 	var start_days := int(repo.bal("army_start_supply_days"))
 	for unit: String in opening.regiments:
-		var reg := ArmySystem.regiment(repo, unit, opening)
+		var reg := Units.row(repo, unit, opening)
 		var use := ArmySystem.supply_use(repo, reg, opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
@@ -164,7 +164,7 @@ func test_foe_spawn_load_contains_its_live_identity_weighted_start_days() -> voi
 	var opening := SuiteData.campaign(repo, 19)
 	EnemyAi.spawn(repo, opening, host)
 	for unit: String in EnemyAi.host_units(repo, opening, host):
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, unit, opening), opening)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, unit, opening), opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
 		assert_eq(ArmySystem.days_in_hand(int(opening.foes[unit]["supplies"]), use), int(repo.bal("army_start_supply_days")), unit)

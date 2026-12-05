@@ -179,14 +179,14 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		dashes: Array = []) -> Array:
 	var kept: Array = []
 	var names: Array[Rect2] = []   # every box kept: never overlapped by an ordinary name
-	var name_grid := {}            # the same boxes by DISC_CELL_PX cell (only speed: _cover_in)
+	var name_grid := {}            # the same boxes by DISC_CELL_PX cell (only speed: cover_in)
 	var hard: Array[Rect2] = []    # the walls: never entered
 	var discs: Array[Rect2] = []   # the stars: never under another star's name
 	for w in walls:
 		hard.append(w)
 	for o in obstacles:
 		discs.append(o)
-	var disc_grid := _disc_grid(discs)
+	var disc_grid := disc_grid_of(discs)
 	for e: Dictionary in entries:
 		var px := float(e.get("px", font_px))
 		var entry_font := _font_of(e, font, title_font)
@@ -246,11 +246,11 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		var pick := -1
 		var least := INF
 		for k: int in order:
-			if _meets(boxes[k], hard) or _on_other_disc_in(boxes[k], discs, disc_grid, own):
+			if _meets(boxes[k], hard) or on_other_disc_in(boxes[k], discs, disc_grid, own):
 				continue
 			if bounds.has_area() and not bounds.encloses(boxes[k]):
 				continue  # never clipped by the view's edge (Task 11 fix round 3, S1d)
-			var cover := _cover_in(boxes[k], names, name_grid)
+			var cover := cover_in(boxes[k], names, name_grid)
 			if cover <= 0.0:
 				pick = k
 				break
@@ -272,7 +272,7 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		if pick < 0:
 			continue
 		names.append(boxes[pick])
-		_grid_add(name_grid, boxes[pick], names.size() - 1)
+		grid_add(name_grid, boxes[pick], names.size() - 1)
 		if bool(e.get("first", false)):
 			hard.append(boxes[pick])  # no other name touches the selected label
 		var put := e.duplicate()
@@ -344,15 +344,15 @@ static func _crossed(box: Rect2, dashes: Array) -> bool:
 ## The discs by the DISC_CELL_PX cells they touch: cell -> their indices
 ## (final wave I1d: every star open, every place against every disc cost
 ## ~12 ms a camera move).
-static func _disc_grid(discs: Array[Rect2]) -> Dictionary:
+static func disc_grid_of(discs: Array[Rect2]) -> Dictionary:
 	var grid := {}
 	for i in discs.size():
-		_grid_add(grid, discs[i], i)
+		grid_add(grid, discs[i], i)
 	return grid
 
 
 ## Files box `i` under every DISC_CELL_PX cell it touches.
-static func _grid_add(grid: Dictionary, box: Rect2, i: int) -> void:
+static func grid_add(grid: Dictionary, box: Rect2, i: int) -> void:
 	var lo := Vector2i((box.position / DISC_CELL_PX).floor())
 	var hi := Vector2i((box.end / DISC_CELL_PX).floor())
 	for y in range(lo.y, hi.y + 1):
@@ -364,9 +364,9 @@ static func _grid_add(grid: Dictionary, box: Rect2, i: int) -> void:
 				grid[key] = [i]
 
 
-## _cover through the grid: the kept names in the cells `box` touches, each
+## covered_area through the grid: the kept names in the cells `box` touches, each
 ## once, summed in the order they were kept — the scan's own sum.
-static func _cover_in(box: Rect2, others: Array[Rect2], grid: Dictionary) -> float:
+static func cover_in(box: Rect2, others: Array[Rect2], grid: Dictionary) -> float:
 	var lo := Vector2i((box.position / DISC_CELL_PX).floor())
 	var hi := Vector2i((box.end / DISC_CELL_PX).floor())
 	var near := {}
@@ -389,8 +389,8 @@ static func _cover_in(box: Rect2, others: Array[Rect2], grid: Dictionary) -> flo
 	return area
 
 
-## _on_other_disc through the grid: only the discs in the cells `box` touches.
-static func _on_other_disc_in(box: Rect2, discs: Array[Rect2], grid: Dictionary, own: Rect2) -> bool:
+## on_other_disc through the grid: only the discs in the cells `box` touches.
+static func on_other_disc_in(box: Rect2, discs: Array[Rect2], grid: Dictionary, own: Rect2) -> bool:
 	var lo := Vector2i((box.position / DISC_CELL_PX).floor())
 	var hi := Vector2i((box.end / DISC_CELL_PX).floor())
 	for y in range(lo.y, hi.y + 1):
@@ -406,7 +406,7 @@ static func _on_other_disc_in(box: Rect2, discs: Array[Rect2], grid: Dictionary,
 
 
 ## Whether `box` lies on any disc but the entry's own.
-static func _on_other_disc(box: Rect2, discs: Array[Rect2], own: Rect2) -> bool:
+static func on_other_disc(box: Rect2, discs: Array[Rect2], own: Rect2) -> bool:
 	for d in discs:
 		if d.intersects(box) and not d.is_equal_approx(own):
 			return true
@@ -414,7 +414,7 @@ static func _on_other_disc(box: Rect2, discs: Array[Rect2], own: Rect2) -> bool:
 
 
 ## The area of `box` the kept names cover.
-static func _cover(box: Rect2, others: Array[Rect2]) -> float:
+static func covered_area(box: Rect2, others: Array[Rect2]) -> float:
 	var area := 0.0
 	for o in others:
 		if o.intersects(box):

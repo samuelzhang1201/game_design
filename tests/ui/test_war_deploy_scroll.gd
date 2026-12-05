@@ -24,7 +24,7 @@ func before_each() -> void:
 
 func _draft(i: int) -> void:
 	Game.plant_draft(codes[i], "march", ArmySystem.position_of(Game.data, Game.state,
-		ArmySystem.regiment(Game.data, codes[i], Game.state)) + Vector2(12, 0))
+		Units.row(Game.data, codes[i], Game.state)) + Vector2(12, 0))
 
 
 func test_the_button_is_grey_without_drafts() -> void:
@@ -148,7 +148,7 @@ func test_cancelling_a_seal_puts_it_away_and_sends_nothing() -> void:
 ## column carrying both (owner 2026-10-10).
 func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> void:
 	var code := String(codes[0])
-	var here := ArmySystem.position_of(Game.data, Game.state, ArmySystem.regiment(Game.data, code, Game.state))
+	var here := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
 	var town := ""
 	var ok := SupplyLines.march_eligibility(Game.data, Game.state, code, here + Vector2(12, 0))
 	var towns: Array = ok.keys()
@@ -162,7 +162,8 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	var plain := int(Game.review_drafts()["lines"][0]["gold"])
 	Game.plant_draft(code, "march", here + Vector2(12, 0), [], -1, town, 1000)
 	var line: Dictionary = Game.review_drafts()["lines"][0]
-	assert_eq(String(line["supply"]), String(Game.data.burgs[town]["label"]))
+	assert_eq(String(line["supply_town"]), town)
+	assert_string_contains(WarDeployScroll.line_words(line), String(Game.data.burgs[town]["label"]))
 	assert_gt(int(line["gold"]), plain, "the supply point's own order is counted")
 	var couriers := Game.state.couriers.size()
 	Game.deploy_drafts()

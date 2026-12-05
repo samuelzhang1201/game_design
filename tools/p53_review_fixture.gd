@@ -161,7 +161,7 @@ func _stage_review() -> void:
 		"changes": [{"cohort_id": "p53-review-own", "from": "fit", "to": "captured_current", "count": 60}]}))
 	# The second enemy keeps its sixty captives; only the named commander's unit surrenders.
 	battle.def = [enemy_code]
-	var surrender := BattleOrders._surrender(Game.data, Game.state, battle, "def", "p53-review-surrender")
+	var surrender := BattleOrders.surrender(Game.data, Game.state, battle, "def", "p53-review-surrender")
 	_checked(surrender)
 	assert(surrender.get("accepted", false))
 	battle.def = [other]
@@ -178,14 +178,14 @@ func _stage_review() -> void:
 		if _review_person in Game.state.prisoner_batches[id].named_ids:
 			_review_batch = id
 	assert(_review_batch != "")
-	var price_request := PrisonerDisposition._normalize({"id":"p53-price-reference", "kind":"ransom", "money":1,
+	var price_request := PrisonerDisposition.normalize({"id":"p53-price-reference", "kind":"ransom", "money":1,
 		"batches":[{"batch_id":_review_batch,"count":1,"wounded_count":0,"named_ids":[_review_person]}],
 		"parties":{"proposer":Game.data.resolve_realm("player_realm"),"payer":_review_enemy},
 		"terms":{},"reason":"Review fixture: use existing named ransom reference"})
 	_checked(price_request)
-	var inspected := PrisonerDisposition._inspect(Game.data, Game.state, price_request)
+	var inspected := PrisonerDisposition.inspect(Game.data, Game.state, price_request)
 	_checked(inspected)
-	var valuation := PrisonerDisposition._valuation(Game.data, Game.state, price_request, inspected)
+	var valuation := PrisonerDisposition.valuation_of(Game.data, Game.state, price_request, inspected)
 	_checked(valuation)
 	_review_price = mini(50, int(valuation.affordable_gold))
 	assert(_review_price > 0 and _review_price <= int(valuation.asking_gold))

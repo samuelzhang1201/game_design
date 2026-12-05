@@ -182,7 +182,7 @@ func test_a_councillor_miniature_opens_an_audience() -> void:
 func test_the_first_event_waits_with_its_presenter() -> void:
 	var r := _root()
 	await wait_process_frames(2)
-	r._on_start_requested()
+	r.begin_new_reign()
 	await wait_process_frames(2)
 	assert_false(Game.state.pending_event.is_empty(), "the chapter's first event is pending")
 	var stage := r.current_screen as ConversationScene

@@ -7,7 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://cfi0ut3ixu3lc" path="res://assets/2D/flags/realms/brackmoor.png" id="5_6hxm2"]
 [ext_resource type="Texture2D" uid="uid://b3p4quad8f5ka" path="res://assets/2D/flags/realms/yorwald.png" id="6_y6038"]
 [ext_resource type="Texture2D" uid="uid://cwvb2ir77k0ju" path="res://assets/2D/flags/realms/valmoor.png" id="7_wyjfx"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="8_a8rka"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="8_a8rka"]
 
 [resource]
 script = ExtResource("8_a8rka")

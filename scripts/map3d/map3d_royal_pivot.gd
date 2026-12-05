@@ -3,7 +3,7 @@ extends RefCounted
 ## The royal piece's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-ROY-PROVIDER;
 ## owner rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
 ## the admitted MARCH phase, PLAN.march_phase). Candidate only, no ordinary caller; its interface is
-## the shared Map3DPivotProvider `solve`, so the body's yaw is BodyMotion's (yaw0 - turn x phase)
+## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's (yaw0 - turn x phase)
 ## and the root is never moved. The installed PIVOT clips run STANDBY(0) -> STANDBY(0), 1.52 m from
 ## any MARCH pose (bake-only playback cannot join MARCH); this solves the whole operation instead:
 ## every hoof steps once per PLAN.step_deg of turn (at least twice), hoof i in the i-th quarter of
@@ -77,8 +77,8 @@ static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dicti
 		var march: Dictionary = Provider.locals(player, skeleton, "MARCH",
 			float(profile.march_phase) * player.get_animation("MARCH").length, bound.rest.bones)
 		var op: Dictionary = _op(turn_udeg, 0.0, profile)
-		var contacts: Dictionary = contacts_for(_Math._fk(bound.rest.bones, march),
-			_Math._fk(bound.rest.bones, bound.stand), bound.patches, float(turn_udeg) / 1e6, profile)
+		var contacts: Dictionary = contacts_for(_Math.fk(bound.rest.bones, march),
+			_Math.fk(bound.rest.bones, bound.stand), bound.patches, float(turn_udeg) / 1e6, profile)
 		turns[turn_udeg] = {"march": march, "op": op, "kernel": _Pivot.prepare(bound.rest, march, march, op, contacts)}
 	return turns[turn_udeg]
 
@@ -89,7 +89,7 @@ static func sample(rest: Dictionary, phase: float, turn_udeg: int, march: Dictio
 		stand: Dictionary, hooves: Dictionary, profile: Dictionary) -> Dictionary:
 	if turn_udeg == 0 or phase < 0.0 or phase > 1.0:
 		return {"ok": false, "locals": {}, "diagnostics": {"reason": "request"}}
-	var contacts: Dictionary = contacts_for(_Math._fk(rest.bones, march), _Math._fk(rest.bones, stand), hooves,
+	var contacts: Dictionary = contacts_for(_Math.fk(rest.bones, march), _Math.fk(rest.bones, stand), hooves,
 		float(turn_udeg) / 1e6, profile)
 	var native: Dictionary = _blend(march, stand, riders(rest, String(profile.rider_root)), phase, turn_udeg,
 		profile)
@@ -198,13 +198,13 @@ static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> 
 	var bind_locals: Dictionary = {}
 	for bone: Dictionary in bones:
 		bind_locals[bone.name] = bone.bind
-	var globals: Dictionary = _Math._fk(bones, bind_locals)
+	var globals: Dictionary = _Math.fk(bones, bind_locals)
 	var chains: Dictionary = {}
 	for hoof: String in HOOVES:
 		var names: Array = []
 		for part: String in _CHAINS[hoof.get_slice(".", 0)]:
 			names.append(part + "." + hoof.get_slice(".", 1))
-		var parent: String = _Math._bone(bones, names[0]).parent
+		var parent: String = _Math.bone_named(bones, names[0]).parent
 		var normals: Array = []
 		var bends: Array = []
 		var limits: Array = []
@@ -276,16 +276,16 @@ static func seat(rest: Dictionary, stand: Dictionary, patch_map: Dictionary) -> 
 	var locals: Dictionary = stand.duplicate()
 	for hoof: String in HOOVES:
 		var chain: Dictionary = rest.chains[hoof]
-		var parent: String = _Math._bone(rest.bones, chain.bones[0]).parent
+		var parent: String = _Math.bone_named(rest.bones, chain.bones[0]).parent
 		if patch_map[hoof].is_empty():
 			return {}
 		for i: int in 3:  # the hoof moves rigidly; the cannon-weighted rim needs a second look
-			var globals: Dictionary = _Math._fk(rest.bones, locals)
+			var globals: Dictionary = _Math.fk(rest.bones, locals)
 			var drop: float = lowest(globals, patch_map[hoof])
 			if absf(drop) < 1e-6:
 				break
 			var target: Transform3D = Transform3D(Basis.IDENTITY, Vector3(0.0, -drop, 0.0)) * globals[hoof]
-			var solved: Dictionary = _Math._solve(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
+			var solved: Dictionary = _Math.solve_chain(rest, chain, locals, target, globals[parent], Transform3D.IDENTITY, Transform3D.IDENTITY)
 			if not solved.ok:
 				return {}
 			for name: String in chain.bones:

@@ -34,7 +34,7 @@ func _seed_hold_line() -> void:
 	var king_at := ArmySystem.pack_to_metres(Game.data, king_px)
 	Game.state.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": Game.state.absolute_day() - 1}
-	Game.day_progress = share
+	Game.set_day_progress(share)
 	view._units._days.clear()
 	view._units._shown_xz.clear()
 	view._units.refresh()
@@ -113,7 +113,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 
 func _process(delta: float) -> void:
 	if OS.get_cmdline_user_args().has("--p33-animate"):
-		Game.day_progress = clampf(float(_frames - 12) / 60.0, 0.0, 1.0)
+		Game.set_day_progress(clampf(float(_frames - 12) / 60.0, 0.0, 1.0))
 	super(delta)
 	if _frames == 10 and OS.get_cmdline_user_args().has("--p33-before"):
 		_root.current_screen.map3d_view().apply_snapshot({})

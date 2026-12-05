@@ -31,7 +31,7 @@ func _able_honest_governors() -> void:
 func _land_codes() -> Array:
 	var out: Array = []
 	for c in s.regiments.keys():
-		if String(ArmySystem.regiment(data, String(c)).get("is_naval", "0")) != "1":
+		if String(Units.row(data, String(c)).get("is_naval", "0")) != "1":
 			out.append(String(c))
 	out.sort()
 	return out
@@ -91,7 +91,7 @@ func test_line_of_reads_the_line() -> void:
 	assert_eq(String(SupplySystem.line_of(data, s, code)["town"]), "", "no line yet")
 	assert_eq(SupplySystem.route_px(data, s, code).size(), 0, "no line, no road")
 	var town: String = TownStores.realm_towns(data, s)[0]
-	s.supply_lines[code] = SupplyLines._new_record(town, 800, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
 	var line := SupplySystem.line_of(data, s, code)
 	assert_eq(String(line["town"]), town)
 	assert_eq(int(line["rate"]), 800)
@@ -153,7 +153,7 @@ func test_a_month_in_a_stocked_town_leaves_the_ranks_well_fed() -> void:
 	for d in Calendar.DAYS_PER_TICK - 1:
 		engine.advance_day(s)
 	engine.advance(s)
-	var use := ArmySystem.supply_use(data, ArmySystem.regiment(data, code), s)
+	var use := ArmySystem.supply_use(data, Units.row(data, code), s)
 	var score := ArmySystem.supply_score(data, int(s.regiments[code]["supplies"]), use)
 	assert_eq(score, 1000, "a full train after the month")
 	assert_eq(ArmySystem.morale_word(data, score), "well fed")
@@ -176,7 +176,7 @@ func _mountain_cell() -> int:
 
 func test_a_regiment_on_the_mountains_uses_more_than_at_home() -> void:
 	var code: String = _land_codes()[0]
-	var reg := ArmySystem.regiment(data, code)
+	var reg := Units.row(data, code)
 	var at_home := ArmySystem.supply_use(data, reg, s)
 	# A null-state preview has full commoner crews at the pack quarters;
 	# it deliberately has neither live noble demand nor the moving unit's ground.
@@ -213,7 +213,7 @@ func test_only_the_seat_earns_the_garrison_morale() -> void:
 		var c: String = pair[0]
 		_arrive_at_home(c, bool(pair[1]))
 		s.regiments[c]["morale"] = fed - 1
-		s.regiments[c]["supplies"] = ArmySystem.supply_use(data, ArmySystem.regiment(data, c), s) * 4
+		s.regiments[c]["supplies"] = ArmySystem.supply_use(data, Units.row(data, c), s) * 4
 	ArmySystem.settle_month(data, s)
 	assert_eq(int(s.regiments[standing]["morale"]), fed, "camped round the town: the fed mark")
 	assert_eq(int(s.regiments[holding]["morale"]), mini(fed + bonus, fed - 1 + drift),

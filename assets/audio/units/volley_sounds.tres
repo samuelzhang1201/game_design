@@ -2,7 +2,7 @@
 
 [ext_resource type="AudioStream" uid="uid://dxjf3ebilx2ph" path="res://assets/audio/units/volley_shot.wav" id="1_shot"]
 [ext_resource type="AudioStream" uid="uid://buehmuayau4x" path="res://assets/audio/units/volley_arrow.wav" id="2_arrow"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/engine/art_table.gd" id="3_table"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="3_table"]
 
 [sub_resource type="AudioStreamRandomizer" id="AudioStreamRandomizer_shot"]
 random_pitch = 1.08

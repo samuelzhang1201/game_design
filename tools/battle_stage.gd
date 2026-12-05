@@ -111,7 +111,7 @@ static func reinforce(own: String, arm: String) -> Array:
 	var grid := MarchPath.of_pack(Game.data)
 	var placed: Array = []
 	var where := func(c: String) -> Vector2:
-		return Vector2(int(BattleSystem._stored(Game.state, c)["x_m"]), int(BattleSystem._stored(Game.state, c)["y_m"]))
+		return Vector2(int(Units.record(Game.state, c)["x_m"]), int(Units.record(Game.state, c)["y_m"]))
 	for side: String in ["att", "def"]:
 		var mine := String(battle[side][0])
 		var at: Vector2 = where.call(mine)
@@ -138,7 +138,7 @@ static func reinforce(own: String, arm: String) -> Array:
 			spot = Vector2i((at - step).round())
 		if not hostile:
 			ArmyGround.leave(Game.data, Game.state, code)
-		var e := BattleSystem._stored(Game.state, code)
+		var e := Units.record(Game.state, code)
 		for k: String in ["x_m", "dest_x_m"]:
 			e[k] = spot.x
 		for k: String in ["y_m", "dest_y_m"]:
@@ -153,15 +153,15 @@ static func reinforce(own: String, arm: String) -> Array:
 ## engine's own layout rule (BattleGroups.refresh, which declines a contact with no open
 ## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.
 static func _fits(own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
-	var probe := UnitBodies._copy(Game.state)
+	var probe := GameState.from_dict(Game.state.to_dict(), false)
 	ArmyGround.leave(Game.data, probe, own)
 	for pair: Array in [[own, at], [foe, foe_at]]:
-		var e := BattleSystem._stored(probe, String(pair[0]))
+		var e := Units.record(probe, String(pair[0]))
 		e["x_m"] = pair[1].x
 		e["y_m"] = pair[1].y
 		e["dest_x_m"] = pair[1].x
 		e["dest_y_m"] = pair[1].y
-	BattleSystem._stored(probe, foe)["order"] = ArmySystem.ORDER_STANDBY
+	Units.record(probe, foe)["order"] = ArmySystem.ORDER_STANDBY
 	var battle := BattleSystem.contact_skeleton_candidate(Game.data, probe, own, foe)
 	return BattleGroups.refresh(Game.data, probe, battle, {})
 
@@ -208,8 +208,8 @@ static func stage_militia(fight := false) -> String:
 			if not BattleSystem.battle_of(s, code).is_empty():
 				break
 			Game.advance_day()
-			if not Game.pending_battle_decision().is_empty():
-				Game.resolve_battle_decision(String(Game.pending_battle_decision()["token"]), "continue")
+			if not Game.pending_decision().is_empty():
+				Game.resolve_battle_decision(String(Game.pending_decision()["token"]), "continue")
 		if fight:
 			print("militia battle on day %d: %s" % [s.absolute_day(), BattleSystem.battle_of(s, code).get("id", "none")])
 		return code

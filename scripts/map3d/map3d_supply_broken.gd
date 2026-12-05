@@ -80,7 +80,7 @@ func _refresh(st: GameState) -> bool:
 			continue
 		_sigs[code] = sig
 		changed = true
-		var road := Map3DSupplyLines._road_of(ctx, st, code)
+		var road := Map3DSupplyLines.road_of(ctx, st, code)
 		if road.size() >= 2:
 			_roads[code] = road
 		else:
@@ -102,7 +102,7 @@ func _lay() -> void:
 		var codes: Array = _roads.keys()
 		codes.sort()
 		for code: String in codes:
-			var road: PackedVector2Array = Map3DSupplyLines._to_piece(ctx, code, _roads[code], shown)
+			var road: PackedVector2Array = Map3DSupplyLines.to_piece(ctx, code, _roads[code], shown)
 			var m := marks(road, ctx.repo.bal("map3d_supply_broken_gap_m"), ctx.repo.bal("map3d_supply_broken_tick_m"))
 			if (m[0] as PackedVector2Array).size() >= 2:
 				dashes.append(m[0])

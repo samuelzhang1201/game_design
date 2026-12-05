@@ -29,7 +29,7 @@ static func title(repo: DataRepository, state: GameState, id: int) -> String:
 	var to_town := String(CourierSystem.first_order(c).get("to_town", ""))
 	if to_town != "":
 		return "Courier to " + String((repo.burgs.get(to_town, {}) as Dictionary).get("label", to_town))
-	return "Courier to " + String(ArmySystem.regiment(repo, String(c["target"]), state).get("label", c["target"]))
+	return "Courier to " + String(Units.row(repo, String(c["target"]), state).get("label", c["target"]))
 
 
 ## What a courier carries, an order after another in the sequence they run
@@ -47,7 +47,7 @@ static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary
 		elif order == "SUPPLY_CARRY_SET":
 			said = "Orders to carry %d days" % int(o.get("days", 0))
 		elif order.begins_with("SUPPLY_"):
-			said = "Supply orders for " + String(ArmySystem.regiment(repo, String(c["target"]), state).get("label", c["target"]))
+			said = "Supply orders for " + String(Units.row(repo, String(c["target"]), state).get("label", c["target"]))
 		elif order == LawSystem.ACTION:
 			said = decree_words(repo, o)
 		out.append(said)
@@ -77,17 +77,14 @@ static func weather_short(repo: DataRepository, kind: String) -> String:
 	return "%s ×%.2f" % [Weather.label_of(repo, kind), float(permille) / 1000.0]
 
 
-## The card's painting: the foul-weather one when the weather here slows a
-## rider to courier_paint_foul_permille or less and that art is installed,
-## else the kind's own (spec 2026-09-28-courier-art §4).
-static func painting_for(repo: DataRepository, kind: String, weather: String) -> String:
-	var own := GameArt.path(GameArt.COURIER_PAINTINGS, kind)
-	var foul := GameArt.path(GameArt.COURIER_PAINTINGS, "foul")
+## Whether the weather here is foul enough for the card's foul-weather
+## painting: it slows a rider to courier_paint_foul_permille or less (spec
+## 2026-09-28-courier-art §4). The card carries the flag; which painting that
+## is, and whether it is installed, is CardArt's (scripts/ui/).
+static func foul_weather(repo: DataRepository, weather: String) -> bool:
 	var row: Dictionary = repo.weather_kinds.get(weather, {})
-	if foul != "" and not row.is_empty() \
-			and int(row.get("speed_permille", 1000)) <= int(repo.bal("courier_paint_foul_permille")):
-		return foul
-	return own
+	return not row.is_empty() \
+		and int(row.get("speed_permille", 1000)) <= int(repo.bal("courier_paint_foul_permille"))
 
 
 static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
@@ -109,7 +106,7 @@ static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 			else "%s courier of %s" % [kind.capitalize(),
 			String((repo.kingdoms.get(realm, {}) as Dictionary).get("label", ""))],
 		"kingdom_code": realm, "initial": "C",
-		"painting": painting_for(repo, kind, wx),
+		"courier_kind": kind, "foul_weather": foul_weather(repo, wx),
 		"stats": [], "rates": [], "features": [], "production": [], "actions": [],
 		"fields": [
 			# short: the fixed left column wraps a long value line by line, and

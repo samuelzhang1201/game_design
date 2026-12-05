@@ -19,7 +19,7 @@ func before_each() -> void:
 	var codes := state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if String(ArmySystem.regiment(repo, c, state).get("is_naval", "0")) != "1":
+		if String(Units.row(repo, c, state).get("is_naval", "0")) != "1":
 			code = c
 			break
 	var row: Dictionary = state.army_roster[code]
@@ -119,7 +119,7 @@ func test_zero_recovery_still_consumes_this_month_for_an_idle_unit() -> void:
 
 func test_hazards_transfer_fit_people_once_and_preserve_legacy_counters() -> void:
 	state.hazards.clear()
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	var cell := MapEconomy.cell_at(repo, ArmySystem.position_of(repo, state, reg))
 	assert_gte(cell, 0)
 	repo.hazard_kinds["personnel_hazard"] = {"wounds_permille": 100, "morale": -5, "public": true}
@@ -180,10 +180,10 @@ func test_desertion_fraction_and_releases_are_consumed_once_per_day() -> void:
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_clearance_preview_stops_blocking_when_the_ledger_has_no_living_people() -> void:
-	assert_true((ArmySystem._ahead_blockers(repo, state)["codes"] as Array).has(code))
+	assert_true((ArmySystem.ahead_blockers(repo, state)["codes"] as Array).has(code))
 	_move("destroyed", "fit", "dead", 100)
 	assert_false((ArmySystem.clearance_blockers(repo, state)["codes"] as Array).has(code))
-	assert_false((ArmySystem._ahead_blockers(repo, state)["codes"] as Array).has(code), "same-day preview cache must observe ledger losses")
+	assert_false((ArmySystem.ahead_blockers(repo, state)["codes"] as Array).has(code), "same-day preview cache must observe ledger losses")
 
 func test_released_prisoners_do_not_count_as_desertion() -> void:
 	_move("taken", "fit", "captured_current", 10)

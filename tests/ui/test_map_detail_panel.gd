@@ -148,7 +148,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 			code = String(r["regiment_code"])
 			break
 	var town := String(TownStores.realm_towns(Game.data, Game.state)[0])
-	var rec := SupplyLines._new_record(town, 1000, 1)
+	var rec := SupplyLines.new_record(town, 1000, 1)
 	rec["state"] = SupplyLines.FRONT
 	Game.state.supply_lines[code] = rec
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": code}})
@@ -381,7 +381,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
 	await wait_process_frames(2)
 	var card := MapObjects.manor_card(Game.data, Game.state, cell)
-	var path := String(card["painting"])
+	var path := CardArt.painting(card)
 	assert_string_contains(path, "res://assets/2D/paintings/estates/", "every manor names its painting")
 	assert_eq(p.painting_box().visible, UiPalette.load_art(path) != null, "shown when the art is installed")
 	if p.painting_box().visible:

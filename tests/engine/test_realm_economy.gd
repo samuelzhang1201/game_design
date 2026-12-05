@@ -78,7 +78,7 @@ func test_the_day_buckets_spread_the_months_work() -> void:
 	for d in range(1, Calendar.DAYS_PER_TICK + 1):
 		s.day = d
 		total += RealmEconomy.step_day(data, s)
-	assert_eq(total, RealmEconomy._codes.size(), "thirty buckets covered every province once")
+	assert_eq(total, RealmEconomy.province_codes.size(), "thirty buckets covered every province once")
 	var n := RealmEconomy.compute_count
 	RealmEconomy.realm(data, s)
 	assert_eq(RealmEconomy.compute_count, n, "the month's end had nothing left to do")
@@ -89,11 +89,11 @@ func test_the_day_buckets_spread_the_months_work() -> void:
 	day_load.resize(Calendar.DAYS_PER_TICK)
 	day_load.fill(0)
 	var manors := 0
-	for pi in RealmEconomy._codes.size():
-		var r: Array = RealmEconomy._range[RealmEconomy._codes[pi]]
+	for pi in RealmEconomy.province_codes.size():
+		var r: Array = RealmEconomy.province_range[RealmEconomy.province_codes[pi]]
 		var count := int(r[1]) - int(r[0])
 		manors += count
-		day_load[RealmEconomy._bucket_of[pi]] += count
+		day_load[RealmEconomy.bucket_of[pi]] += count
 	var mean := float(manors) / float(Calendar.DAYS_PER_TICK)
 	var worst := 0
 	for v: int in day_load:

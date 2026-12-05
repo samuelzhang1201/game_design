@@ -180,7 +180,8 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 		else:
 			assert_eq(piece, MapObjects.regiment_arm(Game.data, r))
 		assert_true(Game.data.army_art.has(piece), "%s has art" % piece)
-		assert_eq(String(card["painting"]), GameArt.path(GameArt.ARMY_PAINTINGS, piece))
+		assert_eq(String(card["piece"]), piece, "the card names its piece; CardArt finds the painting")
+		assert_false(card.has("painting"), "no art path is made in the engine")
 		var keys: Dictionary = {}
 		for st: Dictionary in card["stats"]:
 			keys[String(st["key"])] = String(st["text"])
@@ -480,4 +481,4 @@ func test_the_crown_is_the_household() -> void:
 		if MapObjects.army_piece(data, r) == "royal":
 			crowned.append(String(r["regiment_code"]))
 	assert_eq(crowned.size(), 1)
-	assert_eq(String(ArmySystem.regiment(data, String(crowned[0]), s)["is_royal"]), "1")
+	assert_eq(String(Units.row(data, String(crowned[0]), s)["is_royal"]), "1")

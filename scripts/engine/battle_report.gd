@@ -101,7 +101,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	for batch: Dictionary in state.prisoner_batches.values():
 		if BattleSystem.canonical(state, int(batch.get("battle_id", -1))) == battle_id:
 			var captured := batch.duplicate(true)
-			captured["holder_label"] = String(ArmySystem.regiment(repo, String(batch.holder_code), state).get("label", batch.holder_code)) if repo != null else batch.holder_code
+			captured["holder_label"] = String(Units.row(repo, String(batch.holder_code), state).get("label", batch.holder_code)) if repo != null else batch.holder_code
 			captured["named"] = []
 			for person: String in batch.get("named_ids", []):
 				var character: Character = state.characters.get(person) as Character
@@ -113,7 +113,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	for unit: Dictionary in battle.get("unit_entries", {}).values():
 		var participant := unit.duplicate(true)
 		participant["realm"] = ArmySystem.realm_of(repo, unit.code, state) if repo != null else ""
-		participant["label"] = String(ArmySystem.regiment(repo, unit.code, state).get("label", unit.code)) if repo != null else unit.code
+		participant["label"] = String(Units.row(repo, unit.code, state).get("label", unit.code)) if repo != null else unit.code
 		var commander: Character = state.characters.get(unit.commander_id) as Character
 		participant["commander"] = commander.display_name if commander != null else "The field officers"
 		record.participants.append(participant)

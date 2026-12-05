@@ -2,7 +2,7 @@ extends RefCounted
 ## The suite's game data and campaigns, made once and handed out as copies.
 ##
 ## `DataRepository.load_all("res://data")` parses every table and the whole
-## map pack (~200 ms) and `GameState.new_campaign` seeds the roster, the
+## map pack (~200 ms) and `CampaignFactory.new_campaign` seeds the roster, the
 ## economy and the realm's wealth tiers (~200 ms); before 2026-10-02 most of
 ## ~1,000 tests paid both in before_each, about half the suite's time.
 ##
@@ -53,7 +53,7 @@ static func _install_grids(data: DataRepository) -> void:
 
 
 ## A new campaign of `data` on `seed_value`, exactly as
-## GameState.new_campaign(data, seed_value) would make it.
+## CampaignFactory.new_campaign(data, seed_value) would make it.
 ## Every ground at the base pace (data/army/army_ground_speed.csv all 1000), for
 ## a test of the march's own mechanics — readiness, weather, the even step —
 ## that must not depend on the road or the terrain the pack puts under it,
@@ -86,11 +86,15 @@ static func no_clearance(data: DataRepository) -> DataRepository:
 static func campaign(data: DataRepository, seed_value: int) -> GameState:
 	var key := "%d:%d" % [content_hash(data), seed_value]
 	if not _campaigns.has(key):
-		_campaigns[key] = GameState.new_campaign(data, seed_value).to_dict()
+		_campaigns[key] = CampaignFactory.new_campaign(data, seed_value).to_dict()
 	return GameState.from_dict(_campaigns[key])
 
 
 ## GUT retains finished test scripts; their campaign snapshots need not stay too.
+## How many campaigns the cache holds (tests of the cache itself).
+static func cached_campaign_count() -> int:
+	return _campaigns.size()
+
 static func clear_campaigns() -> void:
 	_campaigns.clear()
 

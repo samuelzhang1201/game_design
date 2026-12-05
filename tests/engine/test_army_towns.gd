@@ -165,7 +165,7 @@ func test_the_works_follow_the_regiment() -> void:
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	var reg := ArmySystem.regiment(repo, code, s)
+	var reg := Units.row(repo, code, s)
 	var put := func(at: Vector2) -> void:
 		# march in and arrive on the town's point: the seat is emptied first,
 		# so the arrival takes it
@@ -257,7 +257,7 @@ func test_a_halt_in_the_open_is_a_field_camp() -> void:
 			order = String((row as Dictionary).get("text", ""))
 	assert_eq(order, WarFolio.order_word(repo, "camp"), "the folio says it is encamped")
 	# the morale mark: no garrison bonus in a field camp
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var use := ArmySystem.supply_use(repo, reg, s)
 	var score := ArmySystem.supply_score(repo, int(s.regiments[code]["supplies"]), use)
 	assert_eq(ArmySystem.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != ""),
@@ -330,7 +330,7 @@ func test_a_column_on_a_road_marches_faster_than_one_off_it() -> void:
 	var on := ArmySystem.day_march_at(repo, s, code, p, day)
 	var wx := Weather.speed_permille(repo, Weather.at(repo, s, p, day))
 	@warning_ignore("integer_division")
-	assert_eq(on, maxi(1, step * wx / 1000 * ArmySystem.ground_permille(repo, ArmySystem.regiment(repo, code), p) / 1000),
+	assert_eq(on, maxi(1, step * wx / 1000 * ArmySystem.ground_permille(repo, Units.row(repo, code), p) / 1000),
 		"the day's metres: base x weather x ground")
 
 ## The arrival the ruler and the card promise is the day the column arrives,
@@ -343,7 +343,7 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 	SuiteData.no_clearance(repo)
 	var engine := TickEngine.new(repo)
 	var code := _player_land(s)
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var home := ArmySystem.position_of(repo, s, reg)
 	# a full train, so the stores stay above the low mark however the use moves with the ground
 	s.regiments[code]["supplies"] = ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, s))

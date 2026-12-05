@@ -327,7 +327,8 @@ func show_card(card: Dictionary) -> void:
 	else:
 		_fill_stats(stats)
 		_fill_rates(card.get("rates", []))
-	_show_painting(String(card.get("painting", "")))
+	var painting := CardArt.painting(card)
+	_show_painting(painting)
 	var known := String(card.get("known", "full"))
 	var basic := known in ["basic", "general"]
 	var facts: Array = _stat_fields(stats) if army else card.get("fields", []) if stats.is_empty() else []
@@ -357,7 +358,7 @@ func show_card(card: Dictionary) -> void:
 			_fill_boxes(card)
 		# A manor's painting is its picture (owner 2026-09-14); the map window
 		# is for cards without one.
-		if String(card.get("painting", "")) == "" or UiPalette.load_art(String(card["painting"])) == null:
+		if painting == "" or UiPalette.load_art(painting) == null:
 			_set_preview(card.get("center", Vector2.ZERO))
 		_fill_slots(card)
 	else:
@@ -1198,11 +1199,12 @@ func _fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_m
 		# The good's colour icon when it is installed (owner 2026-09-14: every
 		# icon on the card is game art); else the map's grey art in its
 		# category's colour.
-		var icon_path := String(r.get("icon", ""))
+		var icon_path := CardArt.good_icon(good)
 		var coloured: Texture2D = UiPalette.load_art(icon_path) if icon_path != "" else null
 		var tex: Texture2D = coloured
-		if tex == null and String(r.get("texture", "")) != "":
-			tex = UiPalette.load_art(String(r["texture"]))
+		var mark_path := CardArt.good_mark(good)
+		if tex == null and mark_path != "":
+			tex = UiPalette.load_art(mark_path)
 		if tex != null:
 			var pic := TextureRect.new()
 			pic.texture = tex

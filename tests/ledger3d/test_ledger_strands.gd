@@ -29,8 +29,8 @@ func before_each() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(ArmySystem.regiment(repo, String(c)).get("is_naval", "0")) != "1":
-			state.supply_lines[c] = SupplyLines._new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
+		if String(Units.row(repo, String(c)).get("is_naval", "0")) != "1":
+			state.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(repo, state)[0], 1000, 1)
 			state.supply_lines[c]["state"] = SupplyLines.FLOWING
 			break
 	code = String(SupplySystem.plan(repo, state)[0]["code"])

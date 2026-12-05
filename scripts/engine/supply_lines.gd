@@ -36,7 +36,7 @@ static func drawn_broken(state: GameState) -> Array:
 	return out
 
 
-static func _burg_px(repo: DataRepository, town: String) -> Vector2:
+static func burg_px(repo: DataRepository, town: String) -> Vector2:
 	var b: Dictionary = repo.burgs.get(town, {})
 	return Vector2(float(b.get("x", 0)), float(b.get("y", 0)))
 
@@ -44,7 +44,7 @@ static func _burg_px(repo: DataRepository, town: String) -> Vector2:
 ## The road from `town` to the regiment, pack px (the courier's road:
 ## CourierSystem.path_between), the town first and the column last.
 static func road_px(repo: DataRepository, state: GameState, code: String, town: String) -> PackedVector2Array:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return PackedVector2Array()
 	return road_between_px(repo, town, ArmySystem.position_of(repo, state, reg))
@@ -59,7 +59,7 @@ static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> 
 	var out := PackedVector2Array()
 	if not repo.burgs.has(town):
 		return out
-	var from := _burg_px(repo, town)
+	var from := burg_px(repo, town)
 	out.append(from)
 	for p: Array in CourierSystem.path_between(repo, from, to):
 		out.append(ArmySystem.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
@@ -80,7 +80,7 @@ static func road_km(repo: DataRepository, route: PackedVector2Array) -> int:
 ## that rate over the road's km, a day of thirty; `km` < 0 measures the road now.
 static func day_fee_milli(repo: DataRepository, state: GameState, code: String, town: String,
 		rate: int, km := -1) -> int:
-	var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code, state), state)
+	var use := ArmySystem.supply_use(repo, Units.row(repo, code, state), state)
 	var length := km if km >= 0 else road_km(repo, road_px(repo, state, code, town))
 	@warning_ignore("integer_division")
 	return use * rate / 1000 * length * int(repo.bal("supply_cart_milligold_per_unit_km")) / Calendar.DAYS_PER_TICK
@@ -134,14 +134,14 @@ static func march_eligibility(repo: DataRepository, state: GameState, code: Stri
 ## greyed (ruling 20), whichever way or whether it marches; the column is
 ## where the engine has it. Returns `why`, changed in place.
 static func mark_ahead(repo: DataRepository, state: GameState, code: String, why: Dictionary) -> Dictionary:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return why
 	var at := ArmySystem.position_of(repo, state, reg)
 	var rear := CourierSystem.origin(repo, state)
 	var hint := String((repo.army_supply_orders.get("pick_ahead", {}) as Dictionary).get("hint", "{town}: on the frontier side of the column"))
 	for town: String in why:
-		if String(why[town]) == "" and is_ahead(repo, rear, at, _burg_px(repo, town)):
+		if String(why[town]) == "" and is_ahead(repo, rear, at, burg_px(repo, town)):
 			why[town] = hint.format({"town": String(repo.burgs[town].get("label", town))})
 	return why
 
@@ -162,11 +162,11 @@ static func is_ahead(repo: DataRepository, rear: Vector2, at: Vector2, town: Vec
 ## (`broken`) flows again only within supply_ahead_km less
 ## supply_front_resume_km, so a column on the boundary does not flicker.
 static func front_of(repo: DataRepository, state: GameState, code: String, town: String, broken: bool) -> bool:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or not repo.burgs.has(town):
 		return false
 	return is_ahead(repo, CourierSystem.origin(repo, state), ArmySystem.position_of(repo, state, reg),
-		_burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
+		burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
 
 
 ## A row of data/army/army_supply_orders.csv, its `col` filled from `fields`
@@ -181,7 +181,7 @@ static func _town_label(repo: DataRepository, town: String) -> String:
 
 
 static func _reg_label(repo: DataRepository, state: GameState, code: String) -> String:
-	return String(ArmySystem.regiment(repo, code, state).get("label", code))
+	return String(Units.row(repo, code, state).get("label", code))
 
 
 ## The words of a line broken FRONT for the cards ("Broken: Walbover lies on
@@ -224,7 +224,7 @@ static func news(repo: DataRepository, state: GameState, events: Array) -> Array
 
 
 ## The supply-point warrants delivered in a day's courier events whose
-## wagons now set out (CourierSystem._deliver's `supply`), for the day's
+## wagons now set out (CourierSystem.deliver's `supply`), for the day's
 ## supply dispatch.
 static func set_out_events(courier_events: Array) -> Array:
 	var out: Array = []
@@ -269,12 +269,12 @@ static func rear_order(repo: DataRepository, state: GameState, code: String, why
 	var cap_px := CourierSystem.origin(repo, state)
 	for town: String in why:
 		km[town] = road_km(repo, road_px(repo, state, code, town))
-		to_capital[town] = _burg_px(repo, town).distance_to(cap_px)
+		to_capital[town] = burg_px(repo, town).distance_to(cap_px)
 	return rear_sorted(why, km, to_capital)
 
 
 ## The hostile regiments' positions (data/army/army_hostile_stances.csv), [[px, kingdom]].
-static func _hostiles(repo: DataRepository, state: GameState) -> Array:
+static func hostiles(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var realm := repo.resolve_realm("player_realm")
 	var rows: Array = ArmySystem.roster(repo, state).values()
@@ -315,7 +315,7 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 				var host := SiegeSystem.lead_of(repo, state, held)
 				var kingdom := ""
 				for c: String in EnemyAi.regiments_of(state, host):
-					kingdom = String(ArmySystem.regiment(repo, c, state).get("kingdom_code", ""))
+					kingdom = String(Units.row(repo, c, state).get("kingdom_code", ""))
 					break
 				return {"at": p, "by": kingdom if kingdom != "" else host, "host": host}
 	return {}
@@ -329,7 +329,7 @@ static func cut_point(repo: DataRepository, state: GameState, route: PackedVecto
 	if route.size() < 2:
 		return {}
 	var reach := float(repo.bal("supply_cut_reach_m")) / float(ArmySystem.metres_per_pack_px(repo))
-	for h: Array in _hostiles(repo, state):
+	for h: Array in hostiles(repo, state):
 		var p: Vector2 = h[0]
 		for i in range(1, route.size()):
 			var q := Geometry2D.get_closest_point_to_segment(p, route[i - 1], route[i])
@@ -338,7 +338,7 @@ static func cut_point(repo: DataRepository, state: GameState, route: PackedVecto
 	return {}
 
 
-static func _new_record(town: String, rate: int, order_id: int) -> Dictionary:
+static func new_record(town: String, rate: int, order_id: int) -> Dictionary:
 	return {"town": town, "rate": rate, "state": ORDERED, "order_id": order_id, "ready_day": 0,
 		"cut_x_m": -1, "cut_y_m": -1, "cut_by": "", "fee_milli": 0, "buy_milli": 0, "warned": "",
 		"arrive_milli": 0, "claim_milli": 0, "skim_milli": 0,
@@ -376,7 +376,7 @@ static func add_houses(into: Dictionary, bought: Dictionary) -> void:
 ## The record for a `pending` point replacing `old`: ORDERED, the month's
 ## counters of the line it follows carried over so the marshal's report keeps them.
 static func _renewed(old: Dictionary, pending: Dictionary) -> Dictionary:
-	var rec := _new_record(String(pending["town"]), int(pending["rate"]), int(pending["order_id"]))
+	var rec := new_record(String(pending["town"]), int(pending["rate"]), int(pending["order_id"]))
 	for k: String in ["m_drawn", "m_arrived", "m_claimed", "m_skim", "m_fee", "m_buy", "fee_milli", "buy_milli",
 			"arrive_milli", "claim_milli", "skim_milli"]:
 		rec[k] = int(old.get(k, 0))
@@ -389,12 +389,12 @@ static func _renewed(old: Dictionary, pending: Dictionary) -> Dictionary:
 static func order_set(state: GameState, code: String, town: String, rate: int, order_id: int) -> void:
 	var ln := line(state, code)
 	if ln.is_empty():
-		state.supply_lines[code] = _new_record(town, rate, order_id)
+		state.supply_lines[code] = new_record(town, rate, order_id)
 	else:
 		ln["pending"] = {"town": town, "rate": rate, "order_id": order_id}
 
 
-## A supply order delivered (CourierSystem._deliver: `order`, one of the
+## A supply order delivered (CourierSystem.deliver: `order`, one of the
 ## courier's orders, his first when none is given) — at its town, or with the
 ## column's own courier (owner 2026-10-10). An older order than the line's
 ## newest is set aside; a SET for the town a flowing or cut line already
@@ -405,7 +405,7 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary, order
 	if order.is_empty():
 		order = CourierSystem.first_order(c)
 	var id := int(c["id"])
-	var ev := CourierSystem._event("delivered", c)
+	var ev := CourierSystem.event_of("delivered", c)
 	match String(order["action_code"]):
 		"SUPPLY_CARRY_SET":
 			var entry: Dictionary = state.regiments.get(code, {})
@@ -701,7 +701,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 	codes.sort()
 	for c in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		var dry := _refill_in_town(repo, state, code, reg)
@@ -713,7 +713,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 	for c in lines:
 		var code := String(c)
 		var ln: Dictionary = state.supply_lines[code]
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or not state.regiments.has(code):
 			_retire(state, code)
 			continue
@@ -795,7 +795,7 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 	codes.sort()
 	for c in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		var entry: Dictionary = state.regiments[code]
@@ -816,7 +816,7 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 		var ln: Dictionary = state.supply_lines[code]
 		if String(ln["state"]) != FLOWING:
 			continue
-		var use := ArmySystem.supply_use(repo, ArmySystem.regiment(repo, code, state), state)
+		var use := ArmySystem.supply_use(repo, Units.row(repo, code, state), state)
 		@warning_ignore("integer_division")  # the month's whole units
 		draw[String(ln["town"])] = int(draw.get(String(ln["town"]), 0)) + use * int(ln["rate"]) / 1000
 	var towns: Array = draw.keys()
@@ -846,7 +846,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 	var codes: Array = ArmySystem.ordered(repo, state, state.regiments.keys())
 	for c in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		var entry: Dictionary = state.regiments[code]

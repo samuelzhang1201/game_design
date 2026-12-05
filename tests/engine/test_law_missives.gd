@@ -237,9 +237,9 @@ func test_an_event_over_a_riding_decree_is_said_once_a_day() -> void:
 	assert_eq(stale, sent.size(), "every riding courier is set aside")
 	assert_true(crowded, "some day brought more than one home")
 	# one courier alone is still said by name (headline)
-	var one := CourierSystem._event("stale", sent[0])
+	var one := CourierSystem.event_of("stale", sent[0])
 	assert_eq(CourierSystem.news(repo, [one]), [CourierSystem.headline(repo, one)])
 	# a batch of set-aside and lost couriers of one decree: one line
-	var lost := CourierSystem._event("fuse", sent[1])
+	var lost := CourierSystem.event_of("fuse", sent[1])
 	assert_eq(CourierSystem.news(repo, [one, lost]),
 		["2 couriers of the decree on %s were set aside or lost." % label])

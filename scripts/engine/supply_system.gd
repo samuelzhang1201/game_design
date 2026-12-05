@@ -87,7 +87,7 @@ static func _poly_distance(poly: PackedVector2Array, at: Vector2) -> float:
 ## hazards}; a fleet's road is no road they can rob (spec 2026-10-07-war-room-
 ## p2 §1.2). `route` is the line's road (SupplyLines.road_px).
 static func road_loss(repo: DataRepository, state: GameState, code: String, route: PackedVector2Array) -> Dictionary:
-	if String(ArmySystem.regiment(repo, code, state).get("is_naval", "0")) == "1":
+	if String(Units.row(repo, code, state).get("is_naval", "0")) == "1":
 		return {"permille": 0, "hazards": []}
 	var out := mark_loss(repo, route)
 	var through := hazard_loss(repo, state, route)
@@ -137,7 +137,7 @@ static func route_px(repo: DataRepository, state: GameState, code: String) -> Pa
 static func _land_codes(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for c in state.regiments.keys():
-		var reg := ArmySystem.regiment(repo, String(c), state)
+		var reg := Units.row(repo, String(c), state)
 		if not reg.is_empty() and String(reg.get("is_naval", "0")) != "1":
 			out.append(String(c))
 	out.sort()
@@ -158,7 +158,7 @@ static func plan(repo: DataRepository, state: GameState) -> Array:
 	codes.sort()
 	for c in codes:
 		var code := String(c)
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if reg.is_empty():
 			continue
 		var ln: Dictionary = state.supply_lines[code]
@@ -185,7 +185,7 @@ static func plan(repo: DataRepository, state: GameState) -> Array:
 static func any_hungry(repo: DataRepository, state: GameState) -> bool:
 	var low := int(repo.bal("army_supply_low_days"))
 	for code: String in _land_codes(repo, state):
-		var reg := ArmySystem.regiment(repo, code, state)
+		var reg := Units.row(repo, code, state)
 		if ArmySystem.days_in_hand(int(state.regiments[code]["supplies"]),
 				ArmySystem.supply_use(repo, reg, state)) < low:
 			return true

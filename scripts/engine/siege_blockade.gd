@@ -63,7 +63,7 @@ static func _along(repo: DataRepository, line: PackedVector2Array, town_px: Vect
 static func need(repo: DataRepository, state: GameState, town: String) -> int:
 	var total := 0
 	for c: String in SiegeSystem.defenders_of(repo, state, town):
-		total += ArmySystem.day_bite(ArmySystem.supply_use(repo, ArmySystem.regiment(repo, c, state), state), state.day)
+		total += ArmySystem.day_bite(ArmySystem.supply_use(repo, Units.row(repo, c, state), state), state.day)
 	@warning_ignore("integer_division")  # whole supply units
 	total += int((repo.burgs.get(town, {}) as Dictionary).get("population", 0)) * int(repo.bal("siege_civil_need_permille")) / 1000
 	return total
@@ -180,22 +180,22 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 	if String(entry["group"]) == COUNTRYSIDE:
 		return true
 	var reach := int(repo.bal("siege_entry_reach_m"))
-	return MarchClearance.dist2(BattleSystem._at_m(repo, state, code), Vector2i(int(entry["x_m"]), int(entry["y_m"]))) \
+	return MarchClearance.dist2(Units.at_m(repo, state, code), Vector2i(int(entry["x_m"]), int(entry["y_m"]))) \
 		<= reach * reach
 
 
 ## A closing unit not yet at its entry camps on its point when the ground is
 ## free (ArmyGround.free_slot, as a host's columns spread round their target),
-## never while it fights a battle or carries bodies (body_groups); else it
+## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Dictionary, town: String) -> void:
 	if _holds(repo, state, code, entry, town) or not BattleSystem.battle_of(state, code).is_empty():
 		return
-	var e := BattleSystem._stored(state, code)
-	if e.is_empty() or e.has("body_groups"):
+	var e := Units.record(state, code)
+	if e.is_empty():
 		return
 	var point := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-	var arm := MapObjects.regiment_arm(repo, ArmySystem.regiment(repo, code, state))
+	var arm := MapObjects.regiment_arm(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
 	var reach := int(repo.bal("siege_entry_reach_m"))
 	var at := Vector2i(int(e["x_m"]), int(e["y_m"]))
@@ -238,7 +238,7 @@ static func mean_morale(repo: DataRepository, state: GameState, town: String) ->
 	for c: String in SiegeSystem.defenders_of(repo, state, town):
 		var fit := ArmySystem.fit_count(repo, state, c)
 		men += fit
-		sum += fit * int(BattleSystem._stored(state, c).get("morale", 0))
+		sum += fit * int(Units.record(state, c).get("morale", 0))
 	@warning_ignore("integer_division")  # whole morale
 	return sum / men if men > 0 else 0
 

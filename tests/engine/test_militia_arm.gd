@@ -15,23 +15,23 @@ func test_militia_base_is_its_matchup_mean() -> void:
 	# vs infantry (800+800)/2, archers (800+900)/2, cavalry (900+1000)/2, artillery (1000+800)/2,
 	# axemen (800+700)/2, heavy infantry (700+800)/2, militia (1000+1000)/2:
 	# (800 + 850 + 950 + 900 + 750 + 750 + 1000) / 7 = 6000 / 7 = 857 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "militia", 0), 857)
+	assert_eq(ArmySystem.arm_base(repo, "", "militia", 0), 857)
 
 
 func test_every_other_arm_counts_its_militia_row() -> void:
-	# Each arm's row against the militia joins its mean (ArmySystem._arm_base).
+	# Each arm's row against the militia joins its mean (ArmySystem.arm_base).
 	# infantry: (1000 + 950 + 1250 + 1000 + 900 + 900 + (1200+1100)/2) / 7 = 7150 / 7 = 1021 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "infantry", 0), 1021)
+	assert_eq(ArmySystem.arm_base(repo, "", "infantry", 0), 1021)
 	# archers: (1000 + 1000 + 750 + 950 + 1000 + 850 + (1300+900)/2) / 7 = 6650 / 7 = 950
-	assert_eq(ArmySystem._arm_base(repo, "", "archers", 0), 950)
+	assert_eq(ArmySystem.arm_base(repo, "", "archers", 0), 950)
 	# cavalry: (850 + 1250 + 1000 + 1200 + 1150 + 800 + (1300+1100)/2) / 7 = 7450 / 7 = 1064 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "cavalry", 0), 1064)
+	assert_eq(ArmySystem.arm_base(repo, "", "cavalry", 0), 1064)
 	# artillery: (900 + 850 + 700 + 1000 + 900 + 950 + (1100+700)/2) / 7 = 6200 / 7 = 885 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "artillery", 0), 885)
+	assert_eq(ArmySystem.arm_base(repo, "", "artillery", 0), 885)
 	# axemen: (1150 + 1000 + 800 + 1050 + 1000 + 1000 + (1300+1100)/2) / 7 = 7200 / 7 = 1028 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "axemen", 0), 1028)
+	assert_eq(ArmySystem.arm_base(repo, "", "axemen", 0), 1028)
 	# heavy infantry: (1150 + 1100 + 1200 + 950 + 1050 + 1000 + (1300+1300)/2) / 7 = 7750 / 7 = 1107 (whole)
-	assert_eq(ArmySystem._arm_base(repo, "", "heavy_infantry", 0), 1107)
+	assert_eq(ArmySystem.arm_base(repo, "", "heavy_infantry", 0), 1107)
 
 
 func test_militia_is_weaker_than_infantry_in_the_open() -> void:
@@ -81,7 +81,6 @@ func test_militia_has_every_land_arm_row() -> void:
 	assert_true(repo.army_art.has(arm), "army_art")
 	assert_true(repo.army_split.any(func(r: Dictionary) -> bool: return String(r["arm"]) == arm), "army_split")
 	assert_eq(String(repo.war_order_words.get("arm_" + arm, "")), "militia")
-	assert_eq(String(repo.cluster_arms[arm]["counts_as"]), "infantry")
 	assert_eq(WarFolio.kit_of(repo, arm).size(), 4, "kettle hat, tunic, round shield, short sword")
 
 
@@ -104,10 +103,10 @@ func test_militia_draws_the_militiaman_and_borrows_the_rest() -> void:
 		assert_eq(GameArt.path(table, "militia"), GameArt.path(table, "infantry"), table)
 
 
-func test_the_candidate_locomotion_path_admits_the_militia() -> void:
-	# The militiaman has his pivot pair and policy row (unit_locomotion.csv):
-	# the opt-in v2 march candidate admits the arm like every other land arm.
-	var policy := BodyMotion._loco_policy(repo, "militia")
+func test_the_militia_has_a_locomotion_policy_row() -> void:
+	# The militiaman has his pivot pair and policy row (unit_locomotion.csv), which the 3D map's
+	# Map3DLocomotionPolicy reads like every other land arm's.
+	var policy: Dictionary = repo.unit_footprints["militia"].get("locomotion", {})
 	assert_false(policy.is_empty())
 	assert_eq(int(policy.turn_q), 400000)
 	assert_eq(int(policy.contact_um), 24202, "ceil(0.60e6 / 24.7922): the militiaman's own scale")

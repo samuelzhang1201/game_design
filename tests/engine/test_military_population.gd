@@ -168,7 +168,7 @@ func _service_refusal_reference(state: GameState, person: String) -> String:
 		if String(cohort.get("person_id", "")) != person:
 			continue
 		for promise: Dictionary in cohort.get("civilian_promises", []):
-			if not MilitaryPopulation._promise_active(state, promise):
+			if not MilitaryPopulation.promise_active(state, promise):
 				continue
 			var until_day := int(promise["until_day"])
 			var expiry := "indefinite" if until_day == 0 else "through absolute day %d, inclusive" % until_day

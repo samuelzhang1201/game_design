@@ -128,7 +128,7 @@ func slip_band() -> Rect2:
 			break
 	if left == null or right == null:
 		return Rect2(global_position, Vector2(size.x, BAR_HEIGHT))
-	var pad := WarTable._num("ui_slip_pad_px", 8.0)
+	var pad := WarTable.num("ui_slip_pad_px", 8.0)
 	var x0 := left.get_global_rect().end.x + pad
 	var x1 := right.get_global_rect().position.x - pad
 	return Rect2(Vector2(x0, global_position.y), Vector2(maxf(x1 - x0, 0.0), BAR_HEIGHT))

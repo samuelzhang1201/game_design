@@ -22,7 +22,7 @@ func before_each() -> void:
 	assert_ne(code, "", "a field unit has a reachable, unblocked rear supply town")
 	var town := _supply_town(code)
 	assert_ne(town, "")
-	s.supply_lines[code] = SupplyLines._new_record(town, 1000, 1)
+	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 
 func after_each() -> void:
@@ -50,7 +50,7 @@ func _first_land() -> String:
 		if _in_field(String(c)) and _supply_town(String(c)) != "":
 			return String(c)
 	for c in codes:
-		var reg := ArmySystem.regiment(data, String(c), s)
+		var reg := Units.row(data, String(c), s)
 		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.seated_in(data, s, String(c)) == "" \
 				and ArmySystem.supply_use(data, reg, s) >= Calendar.DAYS_PER_TICK:
 			var previous: Dictionary = s.regiments[c].duplicate(true)
@@ -71,7 +71,7 @@ func _supply_town(code: String) -> String:
 	return ""
 
 func _in_field(code: String) -> bool:
-	var reg := ArmySystem.regiment(data, code, s)
+	var reg := Units.row(data, code, s)
 	return String(reg.get("is_naval", "0")) != "1" and ArmyGround.camped_by(data, s, code) == ""
 
 ## A day of `code`'s line with its town well stocked: the line's month counters.

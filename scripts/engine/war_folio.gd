@@ -15,7 +15,7 @@ static func has_builder(key: String) -> bool:
 
 
 static func sections(repo: DataRepository, state: GameState, code: String) -> Array:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return []
 	if Intel.level(repo, state, {"kind": "regiment", "code": code}) != "full":
@@ -51,7 +51,7 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 ## the order and the pace. {title, rows: [{label, text}]}; gated by Intel like
 ## sections (a regiment not fully known gives only its headcount word).
 static func brief(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	var reg := ArmySystem.regiment(repo, code, state)
+	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return {"title": "", "rows": []}
 	var title := String(reg.get("label", code))
@@ -120,14 +120,14 @@ static func _label_of(repo: DataRepository, key: String) -> String:
 ## A regiment's state for the page: the stored one, else what it would start
 ## with (a foreign regiment under DEV MODE has none; ArmySystem.bars_of does the same).
 static func _state_of(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Dictionary:
-	var st := ArmySystem.state_of(repo, state, code)
+	var st := Units.record_or_start(repo, state, code)
 	return st if not st.is_empty() else ArmySystem.starting_state(repo, reg)
 
 
 ## The rows foraging and desertion add (spec 2026-10-10-foraging-and-desertion
 ## §4; words in data/army/conduct_words.csv): how the unit is living, and its deserters.
 static func conduct_rows(repo: DataRepository, state: GameState, code: String) -> Array:
-	var st := ArmySystem.state_of(repo, state, code)
+	var st := Units.record_or_start(repo, state, code)
 	var rows: Array = []
 	var forage := String(st.get("forage", ""))
 	if forage != "":
@@ -145,7 +145,7 @@ static func _row(label: String, text: String) -> Dictionary:
 
 
 static func arms_of(repo: DataRepository, code: String) -> Array:
-	var reg := ArmySystem.regiment(repo, code)
+	var reg := Units.row(repo, code)
 	var out: Array = []
 	for arm: String in repo.world_table("military", "unit_types"):
 		var n := int(float(reg.get(arm, 0)))

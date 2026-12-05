@@ -4,17 +4,17 @@ extends RefCounted
 ## fulfillment; only the latter moves money or releases civilian personnel.
 
 static func propose(repo: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
-	var request := _normalize(raw)
+	var request := normalize(raw)
 	if request.has("error"):
 		return request
 	var id := String(request.id)
 	if state.prisoner_proposals.has(id):
 		var old: Dictionary = state.prisoner_proposals[id]
 		return old.proposal_result.duplicate(true) if old.request == request else {"error": "Proposal ID already freezes different terms."}
-	var checked := _inspect(repo, state, request)
+	var checked := inspect(repo, state, request)
 	if checked.has("error"):
 		return checked
-	var valuation := _valuation(repo, state, request, checked)
+	var valuation := valuation_of(repo, state, request, checked)
 	if valuation.has("error"):
 		return valuation
 	var consents := {request.parties.proposer: true}
@@ -49,7 +49,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 	if proposal.status != "accepted":
 		return {"error": "Every required party must accept before fulfillment."}
 	var request: Dictionary = proposal.request
-	var checked := _inspect(repo, state, request)
+	var checked := inspect(repo, state, request)
 	if checked.has("error"):
 		return checked
 	if checked != proposal.frozen:
@@ -60,7 +60,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 	if request.kind == "ransom":
 		var payer := String(request.parties.payer)
 		var money := int(request.money)
-		var path := _treasury(repo, payer)
+		var path := treasury(repo, payer)
 		var funds: Variant = WorldLedger.value_of(repo, candidate, path)
 		if funds == null or float(funds) < money \
 				or (payer == repo.resolve_realm("player_realm") and BattleOrders.available_gold(candidate) < money):
@@ -81,7 +81,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 			@warning_ignore("integer_division")
 			var prize := int(gross[i]) * int(received.share) / 1000
 			var crown := int(gross[i]) - prize
-			var credit := _pay(repo, candidate, _treasury(repo, received.realm), crown, request.reason, id)
+			var credit := _pay(repo, candidate, treasury(repo, received.realm), crown, request.reason, id)
 			if credit.has("error"):
 				return credit
 			effects.append(credit)
@@ -155,7 +155,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 	return result.duplicate(true)
 
 ## The reference informs negotiation; a consensual price remains independent.
-static func _valuation(repo: DataRepository, state: GameState, request: Dictionary, checked: Dictionary) -> Dictionary:
+static func valuation_of(repo: DataRepository, state: GameState, request: Dictionary, checked: Dictionary) -> Dictionary:
 	if request.kind != "ransom":
 		return {}
 	var row: Dictionary = repo.prisoner_terms.ransom
@@ -173,13 +173,13 @@ static func _valuation(repo: DataRepository, state: GameState, request: Dictiona
 			wealth = int(person.attributes.get("wealth", wealth))
 		asking += int(selection.count) * (int(row.base_gold) + wealth * int(row.wealth_gold_per_point))
 	var payer := String(request.parties.payer)
-	var funds: Variant = WorldLedger.value_of(repo, state, _treasury(repo, payer))
+	var funds: Variant = WorldLedger.value_of(repo, state, treasury(repo, payer))
 	if funds == null:
 		return {"error": "The payer has no treasury account."}
 	var available := BattleOrders.available_gold(state) if payer == repo.resolve_realm("player_realm") else int(funds)
 	return {"asking_gold": asking, "affordable_gold": mini(asking, maxi(0, int(available)))}
 
-static func _treasury(repo: DataRepository, realm: String) -> String:
+static func treasury(repo: DataRepository, realm: String) -> String:
 	return "metrics.treasury" if realm == repo.resolve_realm("player_realm") else "economy.kingdoms.%s.treasury" % realm
 
 static func _pay(repo: DataRepository, state: GameState, path: String, amount: int, reason: String, id: String) -> Dictionary:
@@ -188,7 +188,7 @@ static func _pay(repo: DataRepository, state: GameState, path: String, amount: i
 		return {"error": "The complete transfer cannot fit its treasury account."}
 	return {"kind": "world", "path": line.path, "delta": amount, "reason": reason}
 
-static func _normalize(raw: Dictionary) -> Dictionary:
+static func normalize(raw: Dictionary) -> Dictionary:
 	for key: String in ["id", "kind", "reason"]:
 		if not raw.get(key) is String or String(raw[key]).strip_edges().is_empty():
 			return {"error": "A proposal needs an ID, kind and reason."}
@@ -228,7 +228,7 @@ static func _normalize(raw: Dictionary) -> Dictionary:
 static func _whole(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value) and value >= 0 and value == floor(value)
 
-static func _inspect(repo: DataRepository, state: GameState, request: Dictionary) -> Dictionary:
+static func inspect(repo: DataRepository, state: GameState, request: Dictionary) -> Dictionary:
 	if not repo.prisoner_terms.has(request.kind):
 		return {"error": "No prisoner terms are configured for this disposition."}
 	if request.terms.has("no_fighting_until_day") and int(request.terms.no_fighting_until_day) > 0 \
@@ -253,7 +253,7 @@ static func _inspect(repo: DataRepository, state: GameState, request: Dictionary
 		if source.is_empty() or int(source.get("captured_current", 0)) < count:
 			return {"error": "The captured source personnel are no longer available."}
 		var holder := String(batch.get("holder_code", ""))
-		if not PrisonerSystem._live_holder(repo, state, holder):
+		if not PrisonerSystem.live_holder(repo, state, holder):
 			return {"error": "The current holder cannot fulfill this agreement."}
 		var realm := ArmySystem.realm_of(repo, holder, state)
 		var origin := String(batch.get("origin_realm", ""))

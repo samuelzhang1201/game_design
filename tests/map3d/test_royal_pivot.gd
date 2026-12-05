@@ -46,7 +46,7 @@ func _pose(turn: int, phase: float) -> Dictionary:
 ## A hoof frame in the world the engine draws: the body yawed by turn x phase (positive = RIGHT).
 func _world(turn: int, phase: float, hoof: String) -> Transform3D:
 	var yaw: Transform3D = Transform3D(Basis(Provider.TURN_AXIS, deg_to_rad(float(turn) / 1e6) * phase), Vector3.ZERO)
-	return yaw * Math._fk(_rest.bones, _pose(turn, phase))[hoof]
+	return yaw * Math.fk(_rest.bones, _pose(turn, phase))[hoof]
 
 
 func test_plan_admits_one_march_phase() -> void:
@@ -88,7 +88,7 @@ func test_the_rekeyed_march_survives_the_import() -> void:
 
 func test_leaves_and_rejoins_march_exactly() -> void:
 	# The seams MARCH(7/16) -> pivot(0) and pivot(1) -> MARCH(7/16) are exact,
-	# and the root is never moved (the body's yaw stays BodyMotion's).
+	# and the root is never moved (the figure's yaw stays the caller's, Map3DUnitTurn).
 	for turn: int in [1, -1, 90000000, 180000000, -179999999]:
 		for phase: float in [0.0, 1.0]:
 			var pose: Dictionary = _pose(turn, phase)
@@ -104,8 +104,8 @@ func test_step_count_follows_the_turn() -> void:
 	# ceil(|turn| / 15 degrees), at least two (a first and a last step).
 	for pair: Array in [[1e-6, 2], [15.0, 2], [30.0, 2], [30.000001, 3], [90.0, 6], [-180.0, 12]]:
 		assert_eq(Provider.steps_for(pair[0], Provider.plan()), pair[1], str(pair))
-		var contacts: Dictionary = Provider.contacts_for(Math._fk(_rest.bones, _march),
-			Math._fk(_rest.bones, _stand), _patches, pair[0], Provider.plan())
+		var contacts: Dictionary = Provider.contacts_for(Math.fk(_rest.bones, _march),
+			Math.fk(_rest.bones, _stand), _patches, pair[0], Provider.plan())
 		var swings: int = 0
 		for segment: Dictionary in contacts["FrontHoof.L"].segments:
 			swings += 1 if segment.mode == "swing" else 0
@@ -113,7 +113,7 @@ func test_step_count_follows_the_turn() -> void:
 
 
 func test_three_hooves_are_down_at_the_admitted_phase() -> void:
-	var march_g: Dictionary = Math._fk(_rest.bones, _march)
+	var march_g: Dictionary = Math.fk(_rest.bones, _march)
 	var down: Array = []
 	for hoof: String in Provider.HOOVES:
 		if Provider.lowest(march_g, _patches[hoof]) <= Provider.plan().support_m:
@@ -126,11 +126,11 @@ func test_planted_hoof_holds_the_ground_while_the_body_turns() -> void:
 	# so the right hind (planted at 7/16) is fourth: it stands on its MARCH frame to 3/48.
 	var turn: int = 180000000
 	var hoof: String = "HindHoof.R"
-	var anchor: Vector3 = Math._fk(_rest.bones, _march)[hoof].origin
+	var anchor: Vector3 = Math.fk(_rest.bones, _march)[hoof].origin
 	for phase: float in [0.0, 0.02, 0.04, 0.06]:
 		assert_lt(_world(turn, phase, hoof).origin.distance_to(anchor), 1e-4, str(phase))
 	# It lands at 4/48 on the stand turned by 15 degrees and stands there until 7/48.
-	var stand_g: Dictionary = Math._fk(_rest.bones, _stand)
+	var stand_g: Dictionary = Math.fk(_rest.bones, _stand)
 	var landed: Vector3 = (Transform3D(Basis(Provider.TURN_AXIS, deg_to_rad(15.0)), Vector3.ZERO) * stand_g[hoof]).origin
 	for phase: float in [4.0 / 48.0, 5.0 / 48.0, 6.5 / 48.0]:
 		assert_lt(_world(turn, phase, hoof).origin.distance_to(landed), 1e-4, str(phase))
@@ -138,8 +138,8 @@ func test_planted_hoof_holds_the_ground_while_the_body_turns() -> void:
 
 func test_airborne_hoof_never_hangs() -> void:
 	# The left hind is up at 7/16: it swings from phase 0 and its last swing ends at phase 1.
-	var contacts: Dictionary = Provider.contacts_for(Math._fk(_rest.bones, _march),
-		Math._fk(_rest.bones, _stand), _patches, 90.0, Provider.plan())
+	var contacts: Dictionary = Provider.contacts_for(Math.fk(_rest.bones, _march),
+		Math.fk(_rest.bones, _stand), _patches, 90.0, Provider.plan())
 	var segments: Array = contacts["HindHoof.L"].segments
 	assert_eq(segments[0].mode, "swing")
 	assert_eq(segments[0].start, 0.0)
@@ -149,8 +149,8 @@ func test_airborne_hoof_never_hangs() -> void:
 
 func test_the_stand_is_seated_on_the_plane() -> void:
 	# STANDBY(0) stands 0-5 mm up; every seated hoof's lowest patch vertex is on y = 0.
-	var raw: Dictionary = Math._fk(_rest.bones, _native("STANDBY", 0.0))
-	var seated: Dictionary = Math._fk(_rest.bones, _stand)
+	var raw: Dictionary = Math.fk(_rest.bones, _native("STANDBY", 0.0))
+	var seated: Dictionary = Math.fk(_rest.bones, _stand)
 	var lifted: float = 0.0
 	for hoof: String in Provider.HOOVES:
 		assert_gt(_patches[hoof].size(), 0, hoof)
@@ -179,8 +179,8 @@ func test_every_grid_turn_solves_through_the_turn() -> void:
 
 func test_contact_schedules_partition_the_operation() -> void:
 	# Every step count: segments start at 0, end at exactly 1 and abut with no gap or overlap.
-	var march_g: Dictionary = Math._fk(_rest.bones, _march)
-	var stand_g: Dictionary = Math._fk(_rest.bones, _stand)
+	var march_g: Dictionary = Math.fk(_rest.bones, _march)
+	var stand_g: Dictionary = Math.fk(_rest.bones, _stand)
 	for steps: int in range(2, 13):
 		var contacts: Dictionary = Provider.contacts_for(march_g, stand_g, _patches, 15.0 * steps, Provider.plan())
 		for hoof: String in Provider.HOOVES:

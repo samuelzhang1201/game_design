@@ -49,18 +49,18 @@ func open() -> void:
 	%Nobles.value = 0
 	_filling = false
 	visible = true
-	Game.hold_clock(true, "recruitment")
+	Game.hold_clock("recruitment")
 	_selection_changed(0)
 
 func close() -> void:
 	if not visible:
 		return
 	visible = false
-	Game.hold_clock(false, "recruitment")
+	Game.release_clock_holds("recruitment")
 	closed.emit()
 
 func _exit_tree() -> void:
-	Game.hold_clock(false, "recruitment")
+	Game.release_clock_holds("recruitment")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):

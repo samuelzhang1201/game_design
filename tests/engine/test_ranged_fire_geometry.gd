@@ -21,7 +21,7 @@ func _fixture(gap := 300, people := 100, formation := "line") -> Dictionary:
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code]["archers" if code == a else "infantry"] = str(people)
 		Personnel.replace(repo, state, code, people)
-		var e := BattleSystem._stored(state, code)
+		var e := Units.record(state, code)
 		e["x_m"] = 20000 if code == friend else 1000 + (gap if code == enemy else 0)
 		e["y_m"] = 1000
 		e["supplies"] = 100000
@@ -335,7 +335,7 @@ func test_diagonal_opposing_firing_lines_remain_in_reach_after_rounding() -> voi
 	f.state.army_roster[f.enemy].infantry = "0"
 	f.state.army_roster[f.enemy].archers = "50"
 	BattleGroups.translate(f.repo, f.state, f.battle, f.enemy,
-		Vector2i(1394, 1070) - BattleSystem._at_m(f.repo, f.state, f.enemy))
+		Vector2i(1394, 1070) - Units.at_m(f.repo, f.state, f.enemy))
 	f.battle.place_x_m = 1197
 	f.battle.place_y_m = 1035
 	f.battle.actions.def.kind = "attack"
@@ -387,7 +387,7 @@ func test_remote_advance_does_not_make_two_contacting_holders_hurt_each_other() 
 		assert_eq(ArmySystem.fit_count(f.repo, f.state, code), 100, "No reachable attacking pair: " + code)
 		assert_eq(Personnel.count(f.state, code, "dead"), 0)
 		assert_eq(Personnel.count(f.state, code, "wounded"), 0)
-		assert_eq(int(BattleSystem._stored(f.state, code).morale), 100)
+		assert_eq(int(Units.record(f.state, code).morale), 100)
 	var twin := GameState.from_dict(f.state.to_dict(), false)
 	var held := SaveLoad.state_hash(twin)
 	assert_eq(BattleSystem.step_battle(f.repo, twin, 9463).status, "complete")
@@ -496,7 +496,7 @@ func _wide_field(wide: int, gap: int) -> Dictionary:
 	return {"repo": repo, "state": state, "battle": battle}
 
 
-## BattleRanged.touching and BattleSystem._separated as first written: every row of the
+## BattleRanged.touching and BattleSystem.separated as first written: every row of the
 ## unit against every row of every enemy through BattleGroups.in_reach.
 func _touching_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
 	var side := BattleRules.side_of(battle, code)
@@ -513,7 +513,7 @@ func _touching_reference(repo: DataRepository, state: GameState, battle: Diction
 func _separated_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String, enemies: Array) -> bool:
 	var reach := int(repo.bal("battle_contact_km") * 1000)
 	for enemy: String in enemies:
-		if BattleSystem._within(BattleSystem._at_m(repo, state, code), BattleSystem._at_m(repo, state, enemy), reach):
+		if Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, enemy), reach):
 			return false
 		for row: Dictionary in battle.get("groups", {}).get(code, []):
 			for other: Dictionary in battle.get("groups", {}).get(enemy, []):
@@ -543,7 +543,7 @@ func test_touching_and_separated_answer_as_every_row_pair_does() -> void:
 			for code: String in battle[side]:
 				assert_eq(BattleRanged.touching(f.repo, battle, code, f.state), _touching_reference(f.repo, f.state, battle, code),
 					"touching, lines %d m apart, %s" % [gap, code])
-				assert_eq(BattleSystem._separated(f.repo, f.state, code, enemies), _separated_reference(f.repo, f.state, battle, code, enemies),
+				assert_eq(BattleSystem.separated(f.repo, f.state, code, enemies), _separated_reference(f.repo, f.state, battle, code, enemies),
 					"separated, lines %d m apart, %s" % [gap, code])
 
 

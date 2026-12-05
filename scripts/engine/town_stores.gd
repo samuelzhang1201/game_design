@@ -302,7 +302,7 @@ static func deposit_month(repo: DataRepository, state: GameState) -> void:
 	for t: String in towns:
 		var row: Dictionary = inflow[t]
 		var share := _open_share(repo, state, t)
-		var outside := t if share >= 1000 else _outside(repo, state, t)
+		var outside := t if share >= 1000 else nearest_unbesieged(repo, state, t)
 		for pool: String in ["lord", "crown"]:
 			@warning_ignore("integer_division")  # whole gold in, the rest kept out
 			var got := int(row[pool]) * share / 1000
@@ -325,7 +325,7 @@ static func _open_share(repo: DataRepository, state: GameState, town: String) ->
 
 
 ## The nearest realm town to `town` that is not besieged; `town` with none.
-static func _outside(repo: DataRepository, state: GameState, town: String) -> String:
+static func nearest_unbesieged(repo: DataRepository, state: GameState, town: String) -> String:
 	for t: String in nearest_first(repo, state, town):
 		if not SiegeSystem.besieged(repo, state, t):
 			return t

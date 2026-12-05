@@ -1,0 +1,851 @@
+# Architecture changes
+
+The running log of the architecture cleanup that started on 2026-12-03. Every step
+records what structure was **removed**, what was **moved** and **where to**, which
+files changed, and what to run. Read this before working in `scripts/engine/` or on the
+3D map's unit pieces: when an older guide, spec or comment still names a class listed
+here as removed, this log wins.
+
+Owner of the decisions: the architecture lead (Tommy). Each step is one PR.
+
+## The boundary this cleanup enforces
+
+**The engine stops at the regiment.** The simulation (`scripts/engine/`) holds
+regiment-level state — position in whole metres, strength, formation, facing, the battle
+groups the rules fight with — and emits interaction metadata (who is in contact with whom,
+charges, volleys, losses, retreats). Everything finer is the 3D map's (`scripts/map3d/`):
+where each figure stands, how it walks and turns, how it meets the ground. The 3D side
+derives that detail from the regiment state and the metadata; it is never saved and never
+fed back into the engine.
+
+The **body layer** (cluster formations, steps CF01–CF06 and ACT-*) broke this rule: it
+modelled every regiment as rows of "bodies" with slots, anchors, micro-degree facings and
+locomotion timelines inside the engine, and a 3D proof chain (the royal "upright carrier")
+pinned the SHA-256 of five engine files to certify the king's horse placement. Production
+never ran it (no campaign carries `military_migration.body_version`), but the battle and
+army code borrowed its helpers. The whole layer is removed.
+
+## Status
+
+| Step | What | Status |
+| --- | --- | --- |
+| 1 | Cut the 3D map off the body layer; delete the 3D candidate renderer and the royal proof chain | committed (branch `claude/arch-step1-map3d-off-body-layer`); GUT not run |
+| 2 | Delete the engine body layer, its candidate functions and their tests | written to the working tree; import parses clean; GUT not run |
+| 3 | Delete the body fields and markers from the save format, the day transaction and the tick guard; the body-only data tables and balance keys | written to the working tree; GUT not run |
+| 4 | Update the nested `CLAUDE.md` files and topic guides; delete the bearer leftovers | written to the working tree; GUT not run |
+| 5 | `Game` becomes the kernel | written to the working tree; GUT not run |
+| 6 | `GameRoot` launch and reign entry in one place | written to the working tree; GUT not run |
+| 7 | The play clock leaves `GameRoot._process` | written to the working tree; GUT not run |
+| 8 | Each overlay carries its own switch rule | written to the working tree; GUT not run |
+| 9 | Settings to `GameSettings`; one door for the map tools | written to the working tree; GUT not run |
+| 10 | No cross-class private calls; unit lookups in `Units`; guard test | written to the working tree; GUT not run |
+| 11 | Art, colours, arms and terrain paint out of the engine into `scripts/common/`; engine cards carry keys, `CardArt` finds the art | written to the working tree; GUT not run |
+| 12 | The kernel (`Game`) keeps only kernel work: war-room and court logic to the engine, the LLM seam to `CourtVoice`, words to the screens, one reign reset, one signal per write | 13 commits, delivered as patches; GUT not run |
+
+---
+
+## Step 1 — the 3D map no longer reads the body layer
+
+**Date:** 2026-12-03.
+**Behaviour change:** none in an ordinary campaign. The 3D map's opt-in candidate mode
+(`Map3DLayerUnits.set_candidate_bodies`, called only by tests and a tool) is gone.
+
+### Moved
+
+| From | To | Notes |
+| --- | --- | --- |
+| `Map3DCandidateGait.policy`, `_policy`, `admitted_phase`, `KEYS` (`scripts/map3d/map3d_candidate_gait.gd`) | `Map3DLocomotionPolicy` (`scripts/map3d/map3d_locomotion_policy.gd`, new) | Same logic. The contact-bound check no longer calls `BodyMotion._loco_integer`; it checks a positive whole number itself. |
+| `Map3DCandidateGait._skeleton` | `Map3DLocomotionPolicy.skeleton` | Renamed (public). |
+| `Map3DCandidateBodies._geometry` (its non-candidate branch) | `Map3DLayerUnits.group_geometry` (inlined) | The developer capture of battle-group pieces. |
+| Policy tests in `tests/map3d/test_body_paths.gd` (`admitted_phase` hand cases, every arm has a policy, refusals) | `tests/map3d/test_locomotion_policy.gd` (new) | Now covers all eight arms in `unit_locomotion.csv`. |
+
+### Removed
+
+- `scripts/map3d/map3d_candidate_bodies.gd` (`Map3DCandidateBodies`): sampled and posed
+  body rows on the 3D map.
+- `scripts/map3d/map3d_candidate_gait.gd` (`Map3DCandidateGait`): the candidate figure's
+  gait; its production part moved to `Map3DLocomotionPolicy` (above).
+- `scripts/map3d/map3d_body_bridge.gd` (`Map3DBodyBridge`): the inactive ACT-PROJECTION
+  bridge.
+- From `Map3DLayerUnits`: `set_candidate_bodies()`, `_sync_candidate_action()`, the
+  `_candidate_bodies / _candidate_committed / _candidate_samples / _candidate_history /
+  _frame_dt` fields, and the candidate branches in `_roster_key`, `_place`, `step`,
+  `_piece_of`, `_sync_action`. A unit with no battle-group sample now falls back to its
+  formation piece directly (it used to ask `Map3DCandidateBodies.sample_candidate`, which
+  always answered "fallback" outside a body world).
+- From `Map3DBattleGroups`: the `candidate_bodies` piece flag and the `yaw_udeg`
+  fractional-facing branch in `_target` / `saved_xz` (only candidate samples carried it).
+- `tests/map3d/test_body_paths.gd`, `tools/map3d/body_paths_fixture.gd`.
+- **The royal "upright carrier" proof chain** — ten files that certified, with interval
+  arithmetic, that the royal regiment's mounted king model stays upright with its hooves
+  on the terrain while following a `BodyMotion` route. No production code called them.
+  Their `Map3DRoyalCarrierSource._SOURCES` table pinned the SHA-256 of nineteen source
+  files (five in the engine: `army_system.gd`, `body_motion.gd`, `unit_bodies.gd`,
+  `march_path.gd`, `war_front.gd`), so any edit to those files made the proof report
+  `UNAVAILABLE`. With the chain gone, **no source file is hash-pinned any more.**
+  - `scripts/map3d/map3d_royal_upright_carrier.gd` (`Map3DRoyalUprightCarrier`)
+  - `scripts/map3d/map3d_royal_boundary_input.gd` (`Map3DRoyalBoundaryInput`)
+  - `scripts/map3d/map3d_royal_carrier_pullback.gd` (`Map3DRoyalCarrierPullback`)
+  - `scripts/map3d/map3d_royal_carrier_source.gd` (`Map3DRoyalCarrierSource`)
+  - `scripts/map3d/map3d_royal_carrier_bounds.gd` (`Map3DRoyalCarrierBounds`)
+  - `scripts/map3d/map3d_royal_reference_phase.gd` (`Map3DRoyalReferencePhase`)
+  - `scripts/map3d/map3d_royal_native_jets.gd` (`Map3DRoyalNativeJets`)
+  - `scripts/map3d/map3d_royal_jet_input.gd` (`Map3DRoyalJetInput`)
+  - `scripts/map3d/map3d_royal_jet_math.gd` (`Map3DRoyalJetMath`)
+  - `scripts/map3d/map3d_royal_locomotion_source.gd` (`Map3DRoyalLocomotionSource`)
+  - `tools/units3d/royal_native_arithmetic/` (the native-arithmetic prover the chain relied on)
+  - their tests: `tests/map3d/test_royal_upright_carrier.gd`, `test_royal_boundary_input.gd`,
+    `test_royal_carrier_pullback.gd`, `test_royal_reference_phase.gd`,
+    `test_royal_native_jets.gd`, `test_royal_locomotion_source.gd`,
+    `test_royal_native_arithmetic.gd`
+
+  **Kept:** `Map3DRoyalPivot` (`map3d_royal_pivot.gd`), the royal figure's turn pose that
+  `Map3DCavalryLocomotion` uses, its `Map3DCavalryPivot` solver, and the asset
+  `assets/3D/units/royal/royal_locomotion_source.tres` (read by `Map3DRoyalPivot`).
+
+### Changed
+
+- `scripts/map3d/map3d_unit_turn.gd` — reads `Map3DLocomotionPolicy` instead of
+  `Map3DCandidateGait`.
+- `scripts/map3d/map3d_pivot_provider.gd`, `map3d_cavalry_locomotion.gd`,
+  `map3d_royal_pivot.gd` — comments only (they said the yaw was "BodyMotion's").
+- `scripts/engine/data_repository.gd` — comment only (who reads `locomotion_certificate`).
+- `tests/map3d/test_unit_turn.gd` — `Map3DLocomotionPolicy.skeleton`.
+- `tests/engine/test_heavy_infantry_arm.gd`, `tests/engine/test_militia_arm.gd` — read the
+  installed certificate from `repo.unit_footprints[arm].locomotion_certificate` instead of
+  `BodyMotion._loco_policy`.
+- `CLAUDE.md` — points here; invariant 12 (the boundary above).
+- `tests/categories.json` — the route for `tools/units3d/royal_native_arithmetic/*` is gone.
+- `tools/test_select_gut_tests.py` — drops the assertion on that route.
+
+`data/army/unit_locomotion.csv` and `unit_footprints.csv` stay: the 3D map's turning
+(`Map3DUnitTurn`) and the battle groups' geometry read them.
+
+
+The PR touches the map3d, engine (one comment), tests and harness paths: `check_pr_gate.py`
+allows two subsystems per PR, so its body needs a `scope_reason:` line ("one step of the
+body-layer removal, docs/architecture/ARCHITECTURE_CHANGES.md").
+
+The battle-group pieces and the standing turn are visual: they still need a
+`visual-review` pass in a local window (root `CLAUDE.md`, "Every visual change").
+
+---
+
+## Step 2 — the engine body layer is gone
+
+**Date:** 2026-12-03.
+**Behaviour change:** none in an ordinary campaign. Every removed entry point was an
+opt-in "candidate" path called only by tests and tools; no campaign day ran it.
+About 4,600 lines of engine code and 33 test scripts are removed.
+
+### Removed — whole files
+
+| File | Class | What it was |
+| --- | --- | --- |
+| `scripts/engine/unit_bodies.gd` | `UnitBodies` | per-regiment body rows, slots, anchors; the state-copy transaction helper |
+| `scripts/engine/body_motion.gd` | `BodyMotion` | body locomotion timelines (micro-degree yaw, fixed-point phases, route sampling) |
+| `scripts/engine/body_battle.gd` | `BodyBattle` | the body-battle day boundary |
+| `scripts/engine/body_battle_motion.gd` | `BodyBattleMotion` | body movement inside a battle |
+| `scripts/engine/body_battle_contact.gd` | `BodyBattleContact` | body-to-body contact and exposure queries |
+| `scripts/engine/body_battle_rounds.gd` | `BodyBattleRounds` | body-battle round factors |
+| `scripts/engine/body_round_reconcile.gd` | `BodyRoundReconcile` | reconciling a body round with personnel |
+| `scripts/engine/body_lifecycle.gd` | `BodyLifecycle` | creating and retiring bodies |
+| `scripts/engine/body_load.gd` | `BodyLoad` | loading body worlds |
+| `scripts/engine/body_day_driver.gd` | `BodyDayDriver` | the body-world day loop |
+| `scripts/engine/cluster_layout.gd` | `ClusterLayout` | cluster-formation planning queries (its only caller was its test) |
+
+### Removed — functions inside files that stay
+
+| File | Removed functions |
+| --- | --- |
+| `army_ground.gd` | `body_placement_candidate`, `plan_/commit_body_placement_candidate`, every `_placement_*`, `_commit_placement_v2`, `_finish_placement_v2` |
+| `army_split.gd` | `initialize_bodies_candidate` |
+| `army_system.gd` | every `_body_*`, `_plan_/_commit_body_march`, `plan_/commit_body_march_candidate`, `plan_/commit_locomotion_march_candidate`, `march_intent_candidate` |
+| `battle_charge.gd` | every `_candidate_*`, `_settle_candidate`, `intent_candidate` |
+| `battle_groups.gd` | `_body_close_front`, `_body_deployment`, `deployment_intent_candidate`, `melee_counts` |
+| `battle_ranged.gd` | `counts_candidate`, `_fire_barred`, `_fire_failure` |
+| `battle_strength.gd` | `exposure`, `loss_rate` |
+| `battle_system.gd` | `_candidate_hostile`, `_candidate_numerator`, `_retreat_candidate_error`, `_retreat_route_candidate`, `candidate_context`, `candidate_power`, `candidate_sources`, `candidate_union`, `retreat_intent_candidate` |
+| `battle_task_system.gd` | every `_flank_candidate_*`, `_settle_flank_candidate`, `flank_intent_candidate` |
+| `day_resolution.gd` | `_body_decimal`, `body_battle_incompatibility_reason`, `body_march_incompatibility_reason` |
+| `enemy_ai.gd` | `spawn_body_candidate` |
+| `tick_engine.gd` | `begin_/step_body_battle_candidate`, `begin_/step_body_march_candidate`, `begin_/step_locomotion_march_candidate`, `_begin_body_march_candidate` |
+
+**Kept on purpose:** `BattleSystem.contact_skeleton_candidate` — despite its name it is
+the ordinary battle constructor (`BattleSystem._start` calls it).
+
+### Changed
+
+| File | Change |
+| --- | --- |
+| `battle_task_system.gd` | `flank_route(repo, here, known)` loses its `body_offsets` parameter (only the removed flank candidate passed it) |
+| `game_state.gd` | `_raw_battle_value` checks for a whole float inline (was `BodyMotion._loco_integer`); `from_dict` no longer canonicalises a v2 `military_migration.body_motion` timeline. The rest of the body save handling goes in step 3 |
+| `tools/battle_stage.gd` | copies the state with `GameState.from_dict(state.to_dict(), false)` (was `UnitBodies._copy`) |
+| `tests/engine/test_battle_matchup.gd` | the body-battle-rounds half of the test is gone; renamed `test_resolved_battles_carry_the_matchup_factor` |
+| `tests/engine/test_day_resolution.gd` | drops `test_candidate_march_v2_has_distinct_closed_receipt_protocol` |
+| `tests/categories.json` | the explicit body tests leave `engine-military`; the `engine-body-day` category is gone |
+| `run_tests.sh` | `--fast` no longer names `engine-body-day` |
+| `tools/test_select_gut_tests.py` | drops the `engine-body-day` and body-batch assertions |
+| `tests/map3d/test_cavalry_locomotion.gd`, `test_royal_pivot.gd` | comments only |
+
+### Removed — tests
+
+`tests/engine/test_body_*.gd` (all 29), `test_unit_bodies.gd`, `test_military_body_load.gd`,
+`test_cluster_layout.gd`, `test_physical_damage.gd`.
+
+### Still present, removed in step 3
+
+These still name the body layer but compile and never fire in a campaign:
+`GameState.to_dict`/`from_dict` body keys (`body_version`, `body_battle`, `body_round*`,
+`body_groups`), `DayResolution.incompatibility_reason`'s `body_battle`/`body_march`
+refusals, `TickEngine.BODY_WORLD` and its guards, `SiegeBlockade._camp`'s `body_groups`
+check, `repo.cluster_formations` / `cluster_slots` / `cluster_arms`, and the `cluster_*` /
+`body_*` balance keys.
+
+---
+
+## Step 3 — no body field in the save, the day or the data
+
+**Date:** 2026-12-03.
+**Behaviour change:** none in an ordinary campaign. A save that still carries body keys
+(only the deleted candidate fixtures wrote them) now loads with those keys dropped and
+plays as an ordinary campaign, instead of being refused by the day loop.
+
+### Removed
+
+| Where | What |
+| --- | --- |
+| `GameState.to_dict` | the raw (codec-free) copy of `day_resolution.body_battle` and of a battle's `body_round` / `pending_round` / `body_round_plan` when a body round was present |
+| `GameState._raw_battle_value` | the whole function (only the body save paths used it) |
+| `GameState.from_dict` | the raw imports of `military_migration.body_battle`, `day_resolution.body_battle`, the `body_version` marker, the body-round battle fields, the "body schema" raw `fit` re-read of `military_cohorts`, and the raw `unit_tasks` import under `body_version`. `unit_tasks` is always read with `_whole` |
+| `DayResolution.incompatibility_reason` | the `body_battle` / `body_march` refusals |
+| `TickEngine` | `BODY_WORLD` and its guards in `resolve_decision`, `resolve_day`, `advance` |
+| `SiegeBlockade._camp` | the `body_groups` check |
+| `DataRepository` | `cluster_formations`, `cluster_slots`, `cluster_arms` and their loaders |
+| `data/battle/` | `cluster_formations.csv`, `cluster_slots.csv`, `cluster_arms.csv` (and their rows in `data/tables.csv`) |
+| `data/battle/balance.csv` | `cluster_motion_detour_attempts`, `cluster_motion_clearance_m` |
+| `data/army/balance.csv` | the sixteen `body_locomotion_<arm>_turn_q` / `_contact_um` rows (BodyMotion's policy check; the 3D map's policy reads `unit_footprints.locomotion_certificate`, which stays) |
+
+### Added
+
+`GameState.from_dict` drops, if present: `military_migration.body_version` / `body_motion` /
+`body_battle`; `day_resolution.body_battle` / `body_march`; a regiment's or foe's
+`body_groups` / `body_reconciliation`; a battle's `body_version` / `body_round` /
+`body_round_plan`. `SAVE_VERSION` is unchanged (7): no field an ordinary save carries moved.
+
+### Changed
+
+- `tests/engine/test_militia_arm.gd`, `test_heavy_infantry_arm.gd` — drop the `repo.cluster_arms` assertion.
+
+### Kept on purpose
+
+- `unit_body_gap_m` (army balance): despite the name it is the gap between battle-group
+  footprints that sets `unit_footprints.pitch_m` (`tools/units3d/measure_unit_bodies.gd`,
+  `test_battle_groups.gd`). Regiment-level geometry, not the body layer.
+- `pending_round` on a battle: the ordinary round's saved RNG draw, used by `BattleSystem`.
+- `data/army/unit_locomotion.csv` and the `locomotion_certificate` on `unit_footprints`:
+  read by `Map3DLocomotionPolicy` (step 1).
+
+### Known consequence
+
+`tools/units3d/certify_locomotion.py` hashes `data/army/balance.csv` into every
+certificate (`HASHED_DATA`). Dropping the `body_locomotion_*` rows changes that file, so the
+recorded input hashes in the existing certificates no longer match it. Nothing in the
+game checks those hashes at runtime; re-run the certifier when a certificate next needs
+re-issuing.
+
+---
+
+## Step 4 — guides follow the code
+
+**Date:** 2026-12-03.
+**Behaviour change:** none.
+
+### Removed
+
+| What | Note |
+| --- | --- |
+| `scripts/engine/guide/cluster_formations.md`, `body_marches.md`, `body_placement.md` | the body layer's topic guides; their index line in `scripts/engine/CLAUDE.md` and the `APIs:` pointer in `guide/regiments.md` go too |
+| every `## Candidate …` section of `guide/battle_groups.md` (7), `battle_charge.md`, `battle_deployment.md`, `battle_ranged.md`, `battle_merge.md` | they described the deleted candidate entry points |
+| `scripts/map3d/CLAUDE.md` — the "Candidate body paths" bullet | the 3D candidate renderer (step 1) |
+| `data/CLAUDE.md` — the `cluster_formations.csv` / `cluster_slots.csv` bullet and the `body_locomotion_*` rule | the tables and rows deleted in step 3 |
+| `scripts/map3d/map3d_unit_standard.gd` (`Map3DUnitStandard`), `scripts/map3d/map3d_standard_bearer.gd` (`Map3DStandardBearer`) | dead since the owner's 2026-11-23 ruling; kept only because the royal carrier's source gate pinned them. With the gate gone (step 1) nothing references them |
+
+### Changed
+
+- `scripts/engine/CLAUDE.md` — the opening line adds "nothing finer than the regiment (invariant 12)".
+- `guide/battle_and_ai.md`, `guide/siege.md`, `scripts/map3d/CLAUDE.md`, `scripts/map3d/guide/pivots.md`, `scripts/map3d/guide/national_flags.md` — single mentions of removed classes reworded (`Map3DCandidateGait.policy` → `Map3DLocomotionPolicy.policy`).
+- `tools/units3d/certify_locomotion.py` — comments no longer point at `BodyMotion` as the live reference; the arithmetic is unchanged.
+
+### Not touched
+
+Specs and plans under `docs/superpowers/` and reviews under `docs/reviews/` keep their
+history; where they name a removed class, this log is the current word.
+
+---
+
+## Step 5 — `Game` becomes the kernel
+
+**Date:** 2026-12-03. Started by the owner in `scripts/ui/game.gd`; finished here.
+**Behaviour change:** none intended, with one exception noted below. GUT not run.
+
+`Game` (the autoload, `scripts/ui/game.gd`) is the kernel: the one holder of
+`data` / `state` / `engine` and the one door into them from outside `scripts/engine/`.
+Its public functions are the interface (index at the top of the file). It returns codes
+and raw engine dictionaries; player wording and panel policy live in `scripts/ui/`.
+Members private to it are named with a double underscore (`__clock_speed`); the root
+`CLAUDE.md` makes that the project's convention.
+
+### Moved
+
+| From | To |
+| --- | --- |
+| `GameState.new_campaign`, `GameState.default_metrics`, `GameState.campaign_error` | `CampaignFactory.new_campaign`, `.default_metrics`, `.last_error` (`scripts/engine/campaign_factory.gd`). The owner's scratch copy `scripts/engine tools/tools.gd` is superseded and can be deleted |
+| `Game.load_error` (player wording) | `CampaignMessages.text(result)` (`scripts/ui/campaign_messages.gd`); the kernel keeps only `Game.last_error_detail`, the engine's reason |
+| `Game.toggle_clock` (Space) | `ClockControls.toggle()` (`scripts/ui/clock_controls.gd`) |
+| `Game.pending_battle_decision()` (presented) | `Game.pending_decision()` returns the raw engine dict; callers present it with `BattlePresentation.decision`. `battle_decision_changed` / `_requested` and `advance_day()["decision"]` carry the raw dict; `GameRoot._show_battle_decision` presents it |
+
+### Changed interface
+
+| Before | After |
+| --- | --- |
+| `start_campaign(seed) -> bool` | `-> Game.Result` (`OK` = 0: compare with `== Game.Result.OK`, never as a bool) |
+| `load_campaign(path = save_path) -> bool` | `load_campaign(path) -> Game.Result` (`NO_SAVE`, `OUTDATED`, `MAP_MISSING`, `PERSONNEL`, `ORGANIZATION`); the path is required |
+| `save_campaign(path = save_path)` | `save_campaign(path)`; callers pass `Game.save_path` |
+| `hold_clock(on, who)` | `hold_clock(who)` and `release_clock_holds(who) -> bool` (false while a decision keeps "battle_decision") |
+| `release_clock_holds()` | `release_clock_holds("", true)` |
+| `holds_clock(who)` | `is_holding_clock(who)` |
+| `clock_speed`, `clock_held`, `day_progress` (public vars) | read-only properties; writes go through `set_clock_speed(speed) -> bool` (false when refused), `set_day_progress(share)`, `set_resume_speed(speed)` |
+| `_resume_speed`, `_clock_holders` (read by tests) | `Game.resume_speed` (read-only) / `set_resume_speed`; tests no longer touch the holders |
+
+### Kept in the kernel
+
+- The save migrations after a load (`Intel.ensure_wealth_tiers`, `ArmySystem.ensure`,
+  `EnemyAi.ensure_deployments`, `TownStores.ensure`, `Hazards.ensure`, `LawSystem.ensure`,
+  `DevelopmentSystem.ensure`) — owner's choice.
+- The held-clock refusal (`set_clock_speed` will not start a held clock) and the pending
+  decision's hold: they guard the simulation's time, not a panel.
+
+### The one behaviour difference
+
+A load opens with the clock stopped and remembers the saved day's speed as the one
+Space resumes at, as before. The owner's draft started the clock at the saved speed on
+load; that is not kept (it also failed on saves without `ui_resume_speed`).
+
+### Also
+
+- `tests/engine/test_determinism.gd`, `test_group_size_migration.gd` called
+  `SaveLoad.__save_game` / `__load_game`, which do not exist (`SaveLoad` still has
+  `save_game` / `load_game`); put back to the existing names.
+- Callers updated: `GameRoot`, `MainMenu`, `TitleRealm`, the ledger, war room and
+  recruitment screens, `tools/battle_stage.gd`, `tools/map3d/bench.gd`,
+  `tools/map3d/king_camp_review.gd`, `tools/sim_invasion.gd`, and the tests that used the
+  old names.
+
+---
+
+## Step 6 — `GameRoot`'s launch and reign entry, in one place
+
+**Date:** 2026-12-03. **Behaviour change:** none intended (one ordering note below). GUT not run.
+
+`scripts/ui/game_root.gd` now opens with two sections, read in order:
+
+- **Boot** — `_ready` is three calls: `__prepare()` (worker-thread loads, window,
+  theme, SignalHub wiring, saved settings), `__show_title()` (the title replaces the
+  launch black), `__make_overlays()` (the overlays, one per frame when stepwise, then
+  `overlays_ready`). Nothing about a reign happens here.
+- **Entering a reign** — the four ways a reign starts or ends, each a public function,
+  sharing two helpers:
+
+| Before (private, scattered) | After (public, together) |
+| --- | --- |
+| `_on_start_requested` (title Start) | `begin_new_reign()` |
+| `_on_menu_load_from_title` + `_resume_loaded` (title Continue) | `continue_saved_reign()` |
+| `_on_menu_load` (pause menu Load) | `load_saved_reign()` |
+| `_on_menu_restart` (pause menu Restart, R) | `restart_reign()` |
+| `_beginning` (the flag, set and cleared by hand in two places) | `__entering` behind `__claim_entry()` (await; false when another entry holds it); read with `is_entering_reign()` |
+| the reset / badge / lay-the-court tails copied in each handler | `__reign_replaced(report)` and `__lay_reign(story)` |
+
+`_announce_waiting_matter` and `_land_on_table` moved into the section, unchanged.
+
+**Ordering note.** The pause menu's Load now ends in `__lay_reign`, which also calls
+`_land_on_table()`; outside the title's sweep `MainMenu.landing_frame` is null and
+`TableLanding.play` returns at once, so nothing is drawn.
+
+Tests updated: `test_war_table.gd`, `test_game_root.gd`, `test_load_wheel.gd`,
+`test_missive_flight.gd` (comment); `scripts/ui/CLAUDE.md` names the guard.
+
+---
+
+## Step 7 — the play clock leaves `GameRoot._process`
+
+**Date:** 2026-12-03. **Behaviour change:** none intended. GUT not run.
+
+`GameRoot._process` was ~100 lines: the guards, the courier set-out news, the
+seconds-to-days loop and every line of the day's news. It is now three lines:
+
+```gdscript
+func _process(delta: float) -> void:
+	_refresh_king_map()
+	if __time_may_run():
+		__clock.step(delta, __no_report_waiting, __on_day_ended)
+```
+
+| Was in `GameRoot` | Now |
+| --- | --- |
+| `_clock_acc` and the day loop (≤ 8 days a frame, a stopped day forgets the bank) | `PlayClock` (`scripts/ui/play_clock.gd`): `step(delta, may_run, on_day)`, `banked()`, `set_banked()`, `forget_banked()`; reached as `GameRoot.play_clock()` |
+| `_said_set_out`, `_said_state` and the "courier sets out" news | `PlayClock.__say_couriers_setting_out` |
+| the day's headlines (works done, arrivals, couriers, supply, idle buildings, hazards, raids) | `DayNews.lines(data, state, out)` (`scripts/ui/day_news.gd`), same order |
+| the guards at the top of `_process` | `__time_may_run()`; the per-day re-check is `__no_report_waiting()` |
+| the per-day tail (milestones, letters, the month's report, the seal's nudge) | `__on_day_ended(out)` |
+
+Every `_clock_acc = 0.0` became `__clock.forget_banked()`. Tests that read or set
+`_clock_acc` use `play_clock().banked()` / `set_banked()` (`test_game_root.gd`,
+`test_missive_flight.gd`, `test_game_battle_clock.gd`). Root `CLAUDE.md` names
+`PlayClock.step` in the Time rule.
+
+---
+
+## Step 8 — each overlay carries its own rule for a screen switch
+
+**Date:** 2026-12-03. **Behaviour change:** none intended. GUT not run.
+
+`GameRoot._settle_overlay` was a 15-branch `if o == _bottom_bar … elif o == _report_popup`
+chain, far from where each overlay is made. Now every overlay is made in the new
+**Overlays** section and registers its switch rule as it is made:
+
+| Was | Now |
+| --- | --- |
+| `load(path).instantiate()` + name + `visible = false` + `add_child` + `_settle_overlay` in each `_make_*` | `__new_overlay(path, name, hidden)` then `__place_overlay(o, rule)` |
+| the `if … elif` chain in `_settle_overlay` | `__on_switch[overlay] = rule`; `_settle_overlay` calls the rule, then raises |
+| the war room, report popup, battle panel and encounter branches | `__war_room_on_switch`, `__report_popup_on_switch`, `__battle_panel_on_switch`, `__battle_encounter_on_switch` (comments kept) |
+| the bar and ticker "shown off the title" branches | `__shown_off_title(o)` |
+| `_overlays_in_order`, `_raise_overlays`, `_settle_overlay` beside `_switch_to` | moved into the Overlays section |
+
+The overlays made on first use (recruitment, prisoners, battle reports, the character
+dossier) register their rule when they are first made. The encounter's rule reads
+`Game.pending_decision()` instead of `state.day_resolution["pending_decision"]` directly
+(the same test: not empty, not yet selected).
+
+---
+
+## Step 9 — settings out of `GameRoot`; one door for the tools over the map
+
+**Date:** 2026-12-03. **Behaviour change:** none intended. GUT not run.
+
+### Settings → `GameSettings` (`scripts/ui/game_settings.gd`)
+
+The values, `settings.cfg`, the menu rows and their words left `GameRoot`. `GameRoot`
+keeps only what a turned setting does to the running game (`__on_setting_changed`:
+the music's pause, the FPS counter, DEV MODE on the map and the LEDGER, the graphics
+tier on the 3D map and the war room).
+
+| Was (`GameRoot`) | Now |
+| --- | --- |
+| `static var settings_path` | `GameSettings.path` (`tests/pre_run.gd`, `map3d_view.gd`, `war_room_view.gd`, `war_room_screen.gd` updated) |
+| `_music_on`, `_dev_mode`, `_show_fps`, `_load_settings` | `GameSettings.load_saved(balance)`, `music_on()`, `dev_mode()`, `show_fps()` |
+| `set_music_on`, `set_dev_mode`, `set_show_fps`, `music_on`, `dev_mode`, `show_fps`, `frame_cap_setting`, `quality_setting`, `_cycle_quality`, `_cycle_frame_cap` | the same on `GameRoot.settings()` (`frame_cap()`, `quality()`, `cycle_quality()`, `cycle_frame_cap()`) |
+| `settings_buttons`, `_setting_buttons`, `_setting_label`, `_setting_action`, `_refresh_settings` | `GameSettings.buttons()`, `label(kind)`, `press(kind)`; rows relabel themselves on `changed` |
+| `_menu_button` | `GameSettings.menu_button` (also used by `quit_button`, which stays on `GameRoot`) |
+
+`tests/ui/test_game_root.gd` reaches the settings through `settings()`.
+
+### The tools over the map
+
+LEDGER, WAR ROOM, MISSIVE and LAWS each opened by repeating the same six lines (not on
+the title; out of the war room first if it must ask; close the other three and the info
+screen). Now `__tool_door(retry)` and `__step_aside_for(keep)` do that once;
+`toggle_ledger`, `toggle_missives`, `toggle_laws` and `toggle_war_room` keep only what is
+their own. The order in which the other tools close is now fixed (missive, laws, info,
+ledger, war room) instead of differing per toggle.
+
+## Step 10 — no class reaches into another class's privates
+
+**Date:** 2026-12-04. **Behaviour change:** none intended. GUT not run.
+
+Before this step about 130 members named `_x` were called or read from OUTSIDE their
+own class (`BattleSystem._stored(...)` from twenty files, `SaveLoad.__save_game` from tests,
+`_Math._solve` through a preload alias, …). The underscore said "private" while the code
+said "shared". Now every such member is either public or gone, and a test keeps it so.
+
+### One place to look a unit up: `Units` (`scripts/engine/units.gd`, new)
+
+Three classes each had their own way to find a unit by code. They are folded into one:
+
+| Was | Now |
+| --- | --- |
+| `ArmySystem.regiment(repo, code, state)` | `Units.row(repo, code, state)` — the roster row |
+| `BattleSystem._stored(state, code)` | `Units.record(state, code)` — the saved dict, foe or regiment, `{}` if none |
+| `ArmySystem.state_of(repo, state, code)` | `Units.record_or_start(repo, state, code)` — the regiment's record, started from its row if missing |
+| `BattleSystem._at_m(repo, state, code)` | `Units.at_m(repo, state, code)` |
+| `BattleSystem._can_fight(repo, state, code)` | `Units.can_fight(repo, state, code)` |
+| `BattleSystem._within(a, b, metres)` | `Units.within(a, b, metres)` |
+
+The old functions are deleted; every caller (scripts, tests, tools, guides) uses `Units`.
+
+### Every other cross-class private became public
+
+Mostly the leading `_` is simply dropped. Where the plain name was taken, too generic
+(`clear`, `find`, `open`, `merge`), or already meant something else in the class, it got a
+new name. Callers are updated everywhere, and so are the guides that named them.
+
+| Class | Renamed |
+| --- | --- |
+| `ArmyGround` | `_put`→`put` |
+| `ArmySplit` | `_make`→`make`, `_put`→`put` |
+| `ArmySystem` | `_ahead_blockers`→`ahead_blockers`, `_arm_base`→`arm_base`, `_clear_route`→`clear_route`, `_clearance`→`clearance`, `_hostile`→`hostile`, `_march_one`→`march_one`, `_path_of`→`path_of`, `_recover_month`→`recover_month`, `_resume_departure`→`resume_departure`, `_retire_saved_march`→`retire_saved_march`, `_spread_foe`→`spread_foe` |
+| `BattleCharge` | `_approach`→`first_contact_along`, `_clear`→`corridor_clear` |
+| `BattleMerge` | `_merge`→`fold_battles` |
+| `BattleOrders` | `_surrender`→`surrender` |
+| `BattleRules` | `_binds`→`binds` |
+| `BattleSystem` | `_attack_supply`→`attack_supply`, `_exit_why`→`exit_why`, `_exits`→`exits`, `_fall_back`→`fall_back`, `_fight`→`fight`, `_halt`→`halt`, `_separated`→`separated`, `_settle_defeated_holders`→`settle_defeated_holders`, `_settle_family_losses`→`settle_family_losses`, `_side_for`→`side_for`, `_start`→`start_battle`, `_start_retreat`→`start_retreat` |
+| `BattleTaskSystem` | `_aim`→`aim`, `_find`→`task_by_id`, `_snapshot_flank`→`snapshot_flank` |
+| `ConversationScene` | `_speaker_color`→`speaker_color` |
+| `CourierSystem` | `_advance`→`advance`, `_deliver`→`deliver`, `_deliver_one`→`deliver_one`, `_event`→`event_of`, `_reaim`→`reaim`, `_ride`→`ride_one` |
+| `EnemyAi` | `_gather`→`gather`, `_stands_halted`→`stands_halted` |
+| `Forage` | `_cache`→`cache` |
+| `GameState` | `_decode_values`→`decode_values`, `_encode_values`→`encode_values`, `_float_to_hex`→`float_to_hex`, `_hex_to_float`→`hex_to_float`, `_is_encoded_float`→`is_encoded_float`, `_whole`→`whole` |
+| `LawSystem` | `_has_camp`→`has_camp` |
+| `Ledger` | `_fact`→`fact`, `_governor`→`governor`, `_merge_into`→`merge_into` |
+| `LedgerCards` | `_factors_text`→`factors_text` |
+| `LedgerHud` | `_cover`→`covered_area`, `_cover_in`→`cover_in`, `_disc_grid`→`disc_grid_of`, `_grid_add`→`grid_add`, `_on_other_disc`→`on_other_disc`, `_on_other_disc_in`→`on_other_disc_in` |
+| `LedgerResolvers` | `_couriers`→`couriers`, `_garrisons`→`garrisons`, `_industry_plan`→`industry_plan`, `_instances_of_flow`→`instances_of_flow`, `_manor_subj`→`manor_subj`, `_manors_of_house`→`manors_of_house`, `_member`→`member`, `_province_now`→`province_now`, `_regiment_provinces`→`regiment_provinces`, `_relations`→`relations`, `_routes`→`routes`, `_workshop_plan`→`workshop_plan` |
+| `Map3DCavalryPivotMath` | `_affine`→`is_affine`, `_bone`→`bone_named`, `_close`→`is_close`, `_contact_at`→`contact_at`, `_finite`→`all_finite`, `_fk`→`fk`, `_solve`→`solve_chain`, `_zero`→`is_zero` |
+| `Map3DDeclutter` | `_first_clear`→`first_clear`, `_least_covered`→`least_covered` |
+| `Map3DInfantryLocomotion` | `_load`→`load_table` |
+| `Map3DInfantryPivot` | `_near`→`near` |
+| `Map3DPicker` | `_army_pick`→`army_pick`, `_nearest_piece`→`nearest_piece` |
+| `Map3DSupplyLines` | `_road_of`→`road_of`, `_to_piece`→`to_piece`, `_world`→`world` |
+| `Map3DUnitCamps` | `_box`→`authored_box` |
+| `Map3DUnitRig` | `_local_to`→`local_to` |
+| `Map3DUnitTurn` | `_clip_s`→`clip_s` |
+| `MapEconomy` | `_land_grid`→`land_grid` |
+| `MapObjects` | `_kingdom_lines`→`kingdom_lines`, `_landmark_where_line`→`landmark_where_line` |
+| `MapOwnership` | `_cache_owner_version`→`cache_owner_version` |
+| `MilitaryBootstrap` | `_integrity_error`→`integrity_error` |
+| `MilitaryPanel` | `_short`→`short` |
+| `MilitaryReorganization` | `_paths`→`collect_paths` |
+| `MilitaryRoster` | `_normalize_rows`→`normalize_rows` |
+| `PrisonerCommunications` | `_route`→`route` |
+| `PrisonerDisposition` | `_inspect`→`inspect`, `_normalize`→`normalize`, `_treasury`→`treasury`, `_valuation`→`valuation_of` |
+| `PrisonerSystem` | `_live_holder`→`live_holder` |
+| `RealmDashboard` | `_compact`→`compact` |
+| `RealmEconomy` | `_bucket_of`→`bucket_of`, `_codes`→`province_codes`, `_figure`→`figure`, `_range`→`province_range` |
+| `SiegeRecord` | `_open`→`open_siege` |
+| `SiegeSystem` | `_gains`→`occupation_gains`, `_kingdom_of`→`kingdom_of` |
+| `Sighting` | `_unit_entry`→`unit_entry` |
+| `SupplyLines` | `_burg_px`→`burg_px`, `_hostiles`→`hostiles`, `_new_record`→`new_record` |
+| `TownStores` | `_outside`→`nearest_unbesieged` |
+| `UiPalette` | `_art_cache`→`art_cache`, `_bal_or`→`bal_or` |
+| `WarSheetInk` | `_to_tex`→`to_tex`, `_touches`→`touches` |
+| `WarTable` | `_ink_node`→`ink_node`, `_num`→`num` |
+
+Also:
+- `SaveLoad.__save_game` / `__load_game` → `SaveLoad.save_game` / `load_game` in
+  `tools/snapshot_screen.gd` and eight tests (`test_military_reorganization_hooks`,
+  `test_game_campaign_validation`, `test_enemy_invasion`, `test_float_precision`,
+  `test_invasion_end_to_end`, `test_law_once_effects`, `test_siege`,
+  `test_map3d_battle_groups`). `SaveLoad` only has the public names, so these callers
+  did not parse.
+- `GameRoot.settings_path` in `tests/map3d/test_map3d_quality.gd` → `GameSettings.path`
+  (missed in step 9).
+- `tests/engine/test_suite_data.gd` read the cache `SuiteData._campaigns`; it now asks
+  `SuiteData.cached_campaign_count()`.
+
+String values that happen to equal an old name are NOT renamed: a merge event is still
+`{"kind": "merge"}`.
+
+### The guard
+
+`tests/engine/test_no_private_reach.gd` scans `scripts/`, `tests/` and `tools/`: code (not
+comments) may not write `SomeClass._x` / `SomeClass.__x` outside SomeClass's own file, or
+`_Alias._x` where `_Alias` is a `preload` of another script. Root `CLAUDE.md` states the rule.
+
+### Not covered yet
+
+Calls on an INSTANCE are not checked: tests still call `root._switch_to(...)`,
+`rider._clip_s(...)` and similar on Node objects. Those go when each class is moved to `__`.
+
+## Step 11 — the engine makes no art and no colour
+
+**Date:** 2026-12-04. **Behaviour change:** none intended. GUT not run.
+
+The engine held the game's look: the art tables, the political and manor colours,
+the coats of arms and the painted terrain mesh, and three engine files put `res://`
+art paths into the cards they returned. All of it is presentation. It now lives in a
+new folder, `scripts/common/`, between the engine and the views. The engine never
+names a class there, and `test_engine_isolation.gd` now enforces that.
+
+### Moved from `scripts/engine/` to `scripts/common/`
+
+| Class | File | Notes |
+| --- | --- | --- |
+| `GameArt` | `game_art.gd` | unchanged |
+| `ArtTable` | `art_table.gd` | unchanged; the `.tres` tables find it by uid |
+| `MapPalette` | `map_palette.gd` | its cache now follows `DataRepository.derived_generation` |
+| `ManorPalette` | `manor_palette.gd` | same; also gains `shade` (was `MapManors.shade`) |
+| `HouseArms` | `house_arms.gd` | same; turns `arms_bindings` values into paths itself |
+
+The `.gd.uid` file of each moves with it, so scenes and `.tres` files that
+reference these scripts keep their uid.
+
+### `MapTerrain` split in two
+
+| Stays in `MapTerrain` (engine, geometry) | Moved to `TerrainPaint` (`scripts/common/terrain_paint.gd`, new) |
+| --- | --- |
+| `SEA_LEVEL`, `is_water`, `is_sea`, `cell_center`, `cell_radius` | `FALLBACK`, `light_dir`, `gradient_of`, `shade_of`, `palette_color`, `cell_color`, `vertex_cells`, `build`, `to_mesh`, `shared_mesh`, `invalidate` |
+
+Callers updated: `terrain_preview.gd`, `scale_bar.gd`, `map_lettering.gd`,
+`map3d_hud_needle.gd`, `map3d_layer_themes.gd`, `test_map_terrain.gd`.
+
+### Cards carry keys, not art paths
+
+| Card | Was | Now |
+| --- | --- | --- |
+| army card (`MapObjects.army_card`), ghost card (`Sighting`) | `painting` = army painting path | no `painting`; `piece` (already there) |
+| manor card (`MapObjects.manor_card`) | `painting` = `estate_painting(...)` | `estate` = `estate_key(...)` (`"<focus>_<tier>"`) |
+| courier card (`CourierCard.card`) | `painting` = `painting_for(repo, kind, weather)` | `courier_kind`, `foul_weather` (`CourierCard.foul_weather(repo, weather)`: the rule only) |
+| production rows (`MapObjects.production_rates`) | `texture`, `icon` paths | neither; `good` (already there) |
+
+New `scripts/ui/card_art.gd` (`CardArt`): `painting(card)`, `courier_painting(kind, foul)`,
+`good_icon(good)`, `good_mark(good)`. `map_detail_panel.gd` asks it. Removed:
+`CourierCard.painting_for`, `MapObjects.estate_painting`.
+
+### Caches: the engine no longer calls into the views
+
+`DataRepository.forget_derived` used to call `MapTerrain.invalidate`,
+`MapPalette.forget_colors`, `ManorPalette.forget` and `HouseArms.forget`. Now it only
+bumps `static var DataRepository.derived_generation`. Each class in `scripts/common/`
+compares the counter when its cache is read (`__sync`) and clears the cache if it moved.
+The public `forget` functions stay (tests call them).
+
+`DataRepository.arms_bindings` now keeps the CSV value as written (`res://…` or
+`<pack>/<key>`); `HouseArms.resolved_path` turns it into a path.
+
+### Tests
+
+- `test_engine_isolation.gd`: `scripts/common/` joins the forbidden folders.
+- `test_map_objects.gd`: the army card has `piece` and no `painting`.
+- `test_courier_card.gd`: tests `foul_weather` at the same five weathers.
+- `test_map_detail_panel.gd`: the manor painting comes from `CardArt.painting(card)`.
+- `test_map_manors.gd`: `ManorPalette.shade`.
+- New `tests/ui/test_card_art.gd`.
+- The tests of the moved classes stay in `tests/engine/` for now.
+
+Docs: new `scripts/common/CLAUDE.md`, listed in the root table and layout.
+
+### Not done here
+
+`BattlePresentation` stays in the engine. It is the fog-filtered read model (what the
+crown knows of a battle), and the engine uses it itself (`awaits_report`,
+`custody_observations`). It holds no art. Like the cards, it does write English for the
+player (`effect_text`, `"Cancel task"`). Moving the player-facing wording out of the
+engine is a larger, separate step.
+
+## Merge — `origin/main` (#459–#465) into the architecture branch
+
+**Date:** 2026-12-04. GUT not run.
+
+Main gained 25 commits since this branch started (`c30047b3`). They add the battle
+stand-off, the commander on the left, per-unit melee lanes and the mounted death clips.
+Their new code used the names this branch had removed, so it was adapted as it came in:
+
+| Main wrote | Merged as |
+| --- | --- |
+| `BattleSystem._can_fight` / `_stored` / `_at_m`, `ArmySystem.regiment` | `Units.can_fight` / `record` / `at_m` / `row` (step 10) |
+| `BattleSystem._attack_supply`, `_exit_why`, other promoted privates | their public names (step 10 table) |
+| `BattleMerge._fold_standoff` (new, called from a test) | `BattleMerge.fold_standoff` |
+| `Game.holds_clock`, `Game.pending_battle_decision()` (`snapshot_screen.gd`) | `Game.is_holding_clock`, `Game.pending_decision()` (step 5) |
+| edits to `body_battle_rounds.gd` and to the candidate functions of `battle_groups.gd` (`_body_deployment`, `deployment_intent_candidate`, `_body_close_front`, `melee_counts`) | dropped: those files and functions were deleted in step 2 |
+
+Behaviour taken from main as it is:
+- The face-off notice stops the clock again; its Continue runs the clock on at the
+  remembered speed (`Game.resolve_battle_decision`).
+- `battle_encounter_pauses` and `Game.__continue_encounter` are gone, and so are the
+  three tests that pinned the auto-continue.
+- The `ClockControls.toggle()` calls that tests made after a Continue are gone too,
+  because the clock already runs.
+
+Also fixed here: `tests/map3d/test_map3d_national_flags.gd` still tested the bearer
+classes deleted in step 4. Its two bearer tests (`test_one_bearer_for_whole_formation_and_physical_groups`,
+`test_all_installed_arm_models_support_the_standard_grip`) are removed.
+
+Also fixed after the first local run: `tests/map3d/test_locomotion_policy.gd` (step 1) set
+`march_stop_phases` to its sample `PHASE` (25/28) when checking the provider refusal, but
+the infantry certificate admits 8/420. The policy therefore refused on the phase before it
+reached the provider. The test now keeps the certificate's own stop phases.
+
+---
+
+## Step 12 — the kernel keeps only kernel work
+
+**Date:** 2026-12-05. GUT not run. Delivered as 13 commits (`git am`), one per
+change below, so each can be read or reverted alone.
+**Behaviour changes:** two small ones, marked below.
+
+`Game` (`scripts/ui/game.gd`) is the kernel: it holds `data`, `state` and `engine`,
+runs every write and emits the change signal. Before this step it also held war-room
+rules, the court's "who hears, who answers" logic, the OpenAI client, English text for
+the player and screen notes inside the save. Those are moved out. `Game` now only
+calls, emits and returns codes and ids.
+
+### 12.1 One reset for every reign (`bfbb6ebd`)
+
+`start_campaign`, `load_campaign` and `restart` each reset a different set of fields.
+All three now call `Game.__begin_reign(reign)`: LLM seam reset, engine rebuilt, report,
+error detail, prompt count and day share cleared, clock stopped, all holds released.
+`start_campaign` now emits `state_changed`. Test: `tests/ui/test_game_lifecycle.gd`.
+
+### 12.2 One signal per write (`a1c051f1`)
+
+Rule (in `game.gd`'s header): every public write emits ONE change signal when it is
+done. Plans → `plans_changed`; letters → `missive_read` / `missives_seen`; everything
+else → `state_changed`. `restart` emits only `battle_decision_changed`.
+`hold_day_before_month_end` now emits; `deploy_drafts` emits once for the whole seal
+(it emitted once per draft). Test: `test_a_seal_of_many_drafts_tells_the_screens_once`.
+
+### 12.3 Drafts and fronts are engine logic (`28eb84a9`)
+
+| Was in `Game` | Now |
+| --- | --- |
+| the body of `review_drafts` | `WarDrafts.review(repo, state, actions)` — raw lines `{code, order, dest_px, days, gold, refusal, supply_town, hold_facing}` and `total` |
+| the body of `deploy_drafts` | `WarDrafts.deploy(repo, state, actions)` → `{sent, refused}` |
+| the body of `plant_front` | `WarFront.plant(repo, state, actions, stroke_id, codes)` → `{planted, refused}` |
+| the line wording | `WarDeployScroll.line_words(line)` (ui) |
+
+`Game.review_drafts` / `deploy_drafts` / `plant_front` keep their names and only call
+and emit. Test: `tests/engine/test_war_drafts.gd` runs review and deploy headless.
+
+### 12.4 Who hears and who answers is engine logic (`2152436c`)
+
+New engine class `CourtSpeech` (`scripts/engine/court_speech.gd`): `listeners`,
+`speaker_for` (was `Game.__order_speaker`), `addressed_absent`, `hear` (was
+`__remember_reply`), `mentions`. Invariant 1 (the engine picks the speaker) now holds
+in code. Test: `tests/engine/test_court_speech.gd`.
+
+### 12.5 The LLM seam leaves `Game` (`f5e17d1e`)
+
+New `CourtVoice` (`scripts/llm/court_voice.gd`, a Node child of `Game`) owns the
+OpenAI client and the voicer: `voicer()`, `reset()`, `use_client(fake)`. `Game.client`,
+`Game.voicer`, `__ensure_llm` and `Game._exit_tree` are gone. Use
+`Game.use_client_for_tests(fake)` in tests, as before.
+
+### 12.6 The day's start is the engine's; the chosen speed is a save field (`fbd5f0dd`, `1497ed1d`)
+
+`Game.advance_day` used to write two screen notes into `state.day_resolution`:
+`ui_day_start` and `ui_resume_speed`.
+- `TickEngine.resolve_day` records `journal["start"] = {tick, day, missive_id, works}`
+  once, when a fresh day begins. `advance_day` returns it as `day_start` (was
+  `ui_day_start`). `GameRoot.__on_day_ended` reads `out["day_start"]`.
+- The chosen speed is `GameState.resume_speed` (int, 0 = none). `Game.save_campaign`
+  writes it; `load_campaign` reads it. **Behaviour change:** it is saved with every
+  campaign, not only mid-day, so any load resumes at the saved speed.
+- `GameState.from_dict` migrates older saves (`ui_resume_speed` → `resume_speed`,
+  `ui_day_start` → `journal["start"]`) and drops the old keys.
+- An engine error no longer makes `Game` write English: `Game` emits the new
+  `SignalHub.day_stopped(error)`; `GameRoot` puts the line on the news bar.
+
+### 12.7 Codes and ids from `Game`; words in the screens (`0953f640`)
+
+`Game.submit_free_text` returns:
+- `refusal: "prompt_cap"` (with `error: ""`) when the month's typed orders are spent;
+- `reply: {speaker_id, text, absent}` — no display name, no "Herald".
+
+New ui class `CourtWords`: `error_of(res)` and `reply(data, state, raw)` give the
+words. `court_screen` and `conversation_scene` use it. `Game.__speaker_name` is gone.
+Test: `tests/ui/test_court_words.gd`.
+
+### 12.8 The news date leaves `Game` (`6d80c5ca`)
+
+`Game.__news_day`, `news_dated_to` and `news_day` → new ui class `NewsDate`
+(`dated_to(day)`, `day()`). `GameRoot` dates a day's-end headline with it; `NewsTicker`
+and `snapshot_screen` read it. `Game.publish_news` stays.
+
+### Fixes in the same series
+
+- `e8d37fb5`: three tests still called `SaveLoad.__save_game` / `__load_game`
+  (step 10 renamed them); `snapshot_screen` treated `Game.load_campaign` as a bool and
+  read `Game.load_error` (step 5).
+- `8f21e3bc`: `snapshot_screen` set `_root._dev_mode` / `_show_fps` (step 9); it now
+  calls `GameSettings.override_unsaved`.
+- `006e49d0`: `test_game_campaign_validation` returned early on every successful load
+  (`if not loaded` with `Result.OK == 0`).
+
+### Not done here
+
+- `Game.try_execute` and `rejected[].error` still pass the validator's English reason
+  through. Turning `ActionSystem.validate` into a code is step 13.
+- `Game` still has no `class_name`, so `test_no_private_reach.gd` cannot check calls to
+  `Game.__*`. The static scan for this step found none.
+
+---
+
+## Merge — `origin/main` @ `bf6c4978` (#466–#484) into the architecture branch
+
+**Date:** 2026-12-05. GUT not run. A real merge (two parents); this branch wins
+where the two disagree on structure. 11 conflicted files; main's new code was
+written against the old names, so it was adapted as it came in:
+
+| Main wrote | Merged as |
+| --- | --- |
+| `BattleSystem._at_m` / `_stored` / `_within` / `_can_fight`, `ArmySystem.regiment` | `Units.at_m` / `record` / `within` / `can_fight` / `row` (step 10) |
+| `BattleSystem._start` (now returns whether the battle began) | `BattleSystem.start_battle`, same return |
+| `BattleSystem._side_for`, `_fall_back`, `_separated`; `BattleMerge._merge`, `_fold_standoff` | their step 10 public names |
+| `Map3DCandidateGait.policy` / `._skeleton` (battle turns, tests) | `Map3DLocomotionPolicy.policy` / `.skeleton` (step 1) |
+| the `candidate_bodies` branch in `Map3DBattleGroups.place` | dropped: the figure always walks and steps its turn |
+| edits to `map3d_royal_carrier_source.gd` (the carrier pin) | dropped: the file stays deleted (step 1) |
+| guide sections on candidate body contact, deployment, withdrawal, field union, direct fire | dropped (steps 2–4) |
+
+Main's new calls into other classes' privates were made public so the step 10 guard
+holds:
+
+| Class | Renamed |
+| --- | --- |
+| `UnitGait` | `_holds`→`holds`, `_commander_runs`→`commander_runs`, `_joins`→`joins`, `_key_point`→`key_point` |
+| `ArmySystem` | `_entry_of`→`entry_of` |
+| `BattleSystem` | `_detect`→`detect` |
+| `BattleGroups` | `_whole`→`whole` |
+| `MilitaryPopulation` | `_promise_active`→`promise_active` |
+| `Map3DUnitTurn` | `_solved`→`solved`, `_spent`→`spent` (static caches the tests clear) |
+| `Map3DDuel` | `_pair_spacing`→`pair_spacing_uncached` (`pair_spacing` is the cached one) |
+| `Map3DBattleGroups` | `_walk`→`walk_figure` |
+
+Everything else from main (the stand-off meeting in the middle, reinforcement joins,
+refused-contact memory, the gait's run reasons, the artillery and battle-figure
+pivots, the cavalry melee rework, the new art and audio) is taken as main wrote it.
+
+---
+
+## Merge — `origin/main` @ `aeb811f1` (#485, #486) into the architecture branch
+
+**Date:** 2026-12-05. GUT not run. A real merge (two parents). Code: this branch wins.
+Documentation and certificates: **main wins** (Tommy's decision).
+
+Main made two owner-level cleanups, both kept:
+- **Context cleanup (#485).** Every nested `CLAUDE.md`, every `guide/*.md`, the
+  project skills and agents and `docs/superpowers/` specs and plans are deleted; the
+  root `CLAUDE.md` holds the game, its design documents and invariants, and
+  `docs/design/GAME_RULES.md` / `ART_DIRECTION.md` carry the rules. The rules this
+  log's steps wrote into nested guides are gone with them; **this log is now where
+  the structure is written down**. Our `scripts/common/CLAUDE.md` is deleted too.
+  The root `CLAUDE.md` is main's, plus a short **Code architecture** section: the
+  layers, "the engine stops at the regiment", `Game` as the kernel (one signal per
+  write, codes not words) and the `__` private rule.
+- **Certificates removed (#486, owner: 证书相关全部删掉).** No locomotion
+  certificates, royal proofs, SHA pins or `certify_locomotion.py`. Each arm's
+  locomotion policy is its `unit_locomotion.csv` row, loaded as
+  `unit_footprints[arm].locomotion` (was `locomotion_certificate`; the `digest`
+  column is gone). `Map3DLocomotionPolicy.policy` reads it; `Map3DPivotProvider.apply`
+  (the certifier's entry) is gone.
+
+Main's edits to the body layer (`body_motion.gd`, `unit_bodies.gd`,
+`body_round_reconcile.gd`, `map3d_candidate_gait.gd`, `map3d_candidate_bodies.gd`,
+`map3d_royal_locomotion_source.gd`, the `test_body_*` tests,
+`tools/map3d/body_paths_fixture.gd`) and the candidate placement / march code it
+re-added to `ArmyGround` and `ArmySystem` stay deleted (steps 1–4).
+`test_battle_groups.gd`'s two new `BattleSystem._at_m` calls read `Units.at_m`.
+
+`map3d_royal_locomotion_source.gd` comes back as main's 6-line `Map3DRoyalLocomotionSource`
+(only `@export var landmarks`): step 1 deleted the old proof-carrying script, but
+`Map3DRoyalPivot.bind` still loads `royal_locomotion_source.tres`, whose script it is.
+

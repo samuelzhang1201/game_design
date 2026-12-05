@@ -98,11 +98,11 @@ func test_base_ration_comes_first_and_stores_never_go_negative() -> void:
 func _refresh_reference(state: GameState, code: String, entry: Dictionary) -> void:
 	var gait: Dictionary = entry.get("gait", {})
 	if not gait.is_empty() and (String(gait.get("until", "")) == "town_clear" \
-			or not UnitGait._holds(repo, state, code, entry, gait)):
+			or not UnitGait.holds(repo, state, code, entry, gait)):
 		entry.erase("gait")
 		gait = {}
 	if not gait.is_empty() or String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
-			or ArmySystem.is_naval(repo, state, code) or not UnitGait._commander_runs(repo, state, code):
+			or ArmySystem.is_naval(repo, state, code) or not UnitGait.commander_runs(repo, state, code):
 		return
 	if int(entry.get("disengaging", 0)) == 1:
 		entry["gait"] = {"mode": "run", "reason": "withdrawal", "until": "march_end"}
@@ -111,10 +111,10 @@ func _refresh_reference(state: GameState, code: String, entry: Dictionary) -> vo
 		entry["gait"] = {"mode": "run", "reason": "pursuit", "until": "task_end"}
 		return
 	for battle: Dictionary in state.battles:
-		if UnitGait._joins(repo, state, code, entry, battle):
+		if UnitGait.joins(repo, state, code, entry, battle):
 			entry["gait"] = {"mode": "run", "reason": "join_battle", "until": "battle_over", "battle_id": int(battle["id"])}
 			return
-	var town := UnitGait._key_point(repo, state, code, entry)
+	var town := UnitGait.key_point(repo, state, code, entry)
 	if town != "":
 		entry["gait"] = {"mode": "run", "reason": "key_point", "until": "town_clear", "town": town}
 
@@ -133,7 +133,7 @@ func test_refresh_asks_the_commander_only_with_a_reason_to_run() -> void:
 	var runs := 0
 	var cases := 0
 	for code: String in units:
-		var base: Dictionary = ArmySystem._entry_of(state, code)
+		var base: Dictionary = ArmySystem.entry_of(state, code)
 		var dest := Vector2i(int(base.x_m) + 9000, int(base.y_m))
 		state.battles = [{"id": 7, "att": [String(foes[20])], "def": [friend], "place_x_m": dest.x, "place_y_m": dest.y}]
 		for setup: Dictionary in [{}, {"order": ArmySystem.ORDER_MARCH}, {"order": ArmySystem.ORDER_MARCH, "disengaging": 1},
@@ -153,7 +153,7 @@ func test_refresh_asks_the_commander_only_with_a_reason_to_run() -> void:
 	assert_lt(runs, cases, "and marches with none")
 	state.battles = []
 	# a plain march, no reason to run: far cheaper than asking the commander first
-	var plain: Dictionary = ArmySystem._entry_of(state, String(foes[0])).duplicate(true)
+	var plain: Dictionary = ArmySystem.entry_of(state, String(foes[0])).duplicate(true)
 	plain["order"] = ArmySystem.ORDER_MARCH
 	var t0 := Time.get_ticks_usec()
 	for i: int in 30:

@@ -65,7 +65,7 @@ func test_alias_reissue_keeps_pending_metres_and_stops_the_real_walk_after_json(
 		assert_eq(BattleTaskSystem.current(f.state, f.p2).request.id, "original")
 		assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.p2, 400))
 		f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
-		assert_eq(CourierSystem._deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
+		assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
 		var current := BattleTaskSystem.current(f.state, f.p2)
 		assert_eq(current.pursuit.route_m, 800)
 		assert_eq(current.pursuit.start_x_m, 5000)

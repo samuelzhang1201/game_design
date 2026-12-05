@@ -47,3 +47,7 @@ signal clock_changed(speed: int)
 signal clock_held_changed(held: bool)
 @warning_ignore("unused_signal")
 signal battle_decision_changed(decision: Dictionary)
+## The day's resolution stopped on an engine error (Game.advance_day holds
+## the clock as "simulation_error"); `error` is the engine's own reason.
+@warning_ignore("unused_signal")
+signal day_stopped(error: String)

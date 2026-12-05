@@ -386,7 +386,7 @@ func _say(speaker: String, text: String) -> void:
 	var escaped := text.replace("[", "[lb]")
 	var line := "[i]%s[/i]" % escaped if speaker == "" else \
 		"[color=#%s]%s:[/color] %s" % [
-			_speaker_color(speaker).to_html(false), speaker, escaped]
+			speaker_color(speaker).to_html(false), speaker, escaped]
 	_history.append({"speaker": speaker, "line": line, "n": _said,
 		"plain": escaped if speaker != "" else ""})
 	_said += 1
@@ -449,7 +449,7 @@ func _render_history() -> void:
 const SPEAKER_PALETTE := [Color("7fcf6e"), Color("ec6f5e"), Color("a383ee"),
 	Color("5aa2ec"), Color("e6a04a"), Color("4cc3b0"), Color("e07bb5")]
 
-static func _speaker_color(speaker: String) -> Color:
+static func speaker_color(speaker: String) -> Color:
 	if speaker == "You":
 		return UiPalette.GOLD
 	if speaker == "Herald" or speaker == "The Council":
@@ -1246,7 +1246,7 @@ func _on_free_text(text: String) -> void:
 	_free_text.editable = false
 	# The current beat's minister is who the player is facing — conversational
 	# text ("who are you") is answered by them unless the parse says the
-	# player addressed someone else (see Game._converse_speaker).
+	# player addressed someone else (see CourtSpeech.speaker_for).
 	var facing := ""
 	var beat := current_beat()
 	if String(beat.get("kind", "")) == "minister":
@@ -1272,7 +1272,7 @@ func _on_free_text(text: String) -> void:
 		if aimed_at_open_event and _resolved_event:
 			return
 		if not res["ok"]:
-			_say("Herald", "The council doesn't follow. (%s)" % String(res["error"]))
+			_say("Herald", "The council doesn't follow. (%s)" % CourtWords.error_of(res))
 			return
 		# F1: a free-text reply that parses to EVENT_CHOICE and actually
 		# resolves the pending event must resolve it exactly as the button
@@ -1300,7 +1300,8 @@ func _on_free_text(text: String) -> void:
 		# role's in-character LLM reply (converse ride-along), spoken under
 		# their own name in the transcript.
 		if res.has("reply"):
-			_say(String(res["reply"]["speaker"]), String(res["reply"]["text"]))
+			var said := CourtWords.reply(Game.data, Game.state, res["reply"])
+			_say(String(said["speaker"]), String(said["text"]))
 		# The ledger lines beneath the narrative (spec 2026-09-09 §4.2).
 		var ledger: Array = res.get("ledger", [])
 		for line in ledger:
