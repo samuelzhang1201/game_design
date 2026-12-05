@@ -466,8 +466,8 @@ func test_pending_new_unit_survives_real_save_load_and_migration() -> void:
 	assert_false(receipt.has("error"), str(receipt))
 	if receipt.has("error"): return
 	var path := "user://pending_new_living_cap.json"
-	assert_true(SaveLoad.__save_game(state, path))
-	state = SaveLoad.__load_game(path)
+	assert_true(SaveLoad.save_game(state, path))
+	state = SaveLoad.load_game(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var before := SaveLoad.state_hash(state)
 	var migrated := MilitaryBootstrap.migrate(repo, state)

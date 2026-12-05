@@ -115,8 +115,8 @@ func test_reload_with_pending_event_is_bit_identical() -> void:
 	es._fire("ev_a", s)
 	var s_hash_before_save := SaveLoad.state_hash(s)
 	var path := RunDir.dir("event_system").path_join("ev_test.json")
-	SaveLoad.__save_game(s, path)
-	var loaded := SaveLoad.__load_game(path)
+	SaveLoad.save_game(s, path)
+	var loaded := SaveLoad.load_game(path)
 
 	# (i) Hash is preserved through save/load
 	assert_eq(SaveLoad.state_hash(loaded), s_hash_before_save)

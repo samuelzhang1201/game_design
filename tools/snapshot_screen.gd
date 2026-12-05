@@ -671,8 +671,9 @@ func _ready() -> void:
 			_frozen_fail("missing/corrupt save")
 			return
 		_frozen_raw_hash = SaveLoad.state_hash(raw)
-		if not Game.load_campaign(_battle_save):
-			_frozen_fail(Game.load_error)
+		var loaded := Game.load_campaign(_battle_save)
+		if loaded != Game.Result.OK:
+			_frozen_fail("%s (%s)" % [CampaignMessages.text(loaded), Game.last_error_detail])
 			return
 		_frozen_loaded_hash = SaveLoad.state_hash(Game.state)
 		var source_ctx := Map3DContext.new(Game.data, {})
