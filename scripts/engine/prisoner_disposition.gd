@@ -54,7 +54,8 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 		return checked
 	if checked != proposal.frozen:
 		return {"error": "Custody or received terms changed; negotiate a new proposal."}
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	var effects: Array = []
 	var payments: Array = []
 	if request.kind == "ransom":
@@ -145,9 +146,8 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 		"reason": request.reason, "forgone_ransom": request.kind == "release"}
 	candidate.prisoner_proposals[id].status = "fulfilled"
 	candidate.prisoner_proposals[id]["result"] = result.duplicate(true)
-	for field: String in ["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
-			"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships"]:
-		state.set(field, candidate.get(field))
+	tx.commit(["prisoner_batches", "prisoner_events", "prisoner_proposals", "unit_prize_gold",
+		"military_cohorts", "military_rosters", "military_events", "metrics", "world", "world_log", "relationships"])
 	# Retain character object identity for callers holding references.
 	for person: String in person_ids:
 		(state.characters[person] as Character).opinion = (candidate.characters[person] as Character).opinion

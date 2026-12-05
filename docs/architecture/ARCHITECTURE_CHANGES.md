@@ -969,3 +969,92 @@ time).
   neither change touches; it is the longest job and sets the PR's wall time.
 - `test_war_ground.test_a_reading_stays_inside_its_budget` (4 ms wall-clock
   budget) failed once on a loaded 2-core machine and passes alone.
+
+## State corpus: the gate for changing how GameState is held in memory
+
+Step 0 of the state-structure migration (#490). Invariant 7 fixes the save
+format, not the in-memory form (#489); every later step (`GameState.copy()`,
+`StateTx`, indexes, typed tables) must leave the save unchanged and reloads
+transparent. This adds the check they run against.
+
+- **`tests/state_corpus.gd`**: four states built deterministically from
+  scratch: `opening` (seed 42), `day20` (20 resolved days), `battle` (a field
+  battle under way, from `tests/fixtures/battle_scenario.gd`) and `paused_day`
+  (a day transaction stopped on an encounter decision, the setup of
+  `test_king_system`'s pause test). `through_save_text` reads a state back
+  through the save file's JSON text.
+- **`tests/engine/test_state_corpus.gd`** (engine-core, ~37 s): every corpus
+  state reads back bit-exact through `from_dict(to_dict())` and through the save
+  text; `opening` and `battle` run 3 days after a reload exactly as without one;
+  `paused_day` finishes its day after a reload exactly as without one.
+- **`tools/state_golden.gd`**: prints each corpus state's hash at day 0 and after
+  N days (`-- --days N`, default 10). For a refactor PR that must not change
+  behaviour: run it on the base and on the branch and compare. Not a CI check,
+  since any rule change moves the hashes. Two runs give identical output.
+- `tools/parse_all.gd.uid` is committed (left out of #487).
+
+## StateTx and GameState.copy(): transactions without the save round trip
+
+Step 1 of the state-structure migration (#490: M1, and step 1 of M7).
+
+### Before
+
+Fifteen engine sites made a transaction or a what-if run by copying the whole
+state through the save format, `GameState.from_dict(state.to_dict(), false)`,
+~120 ms on the opening state; then each wrote some fields of the copy back in
+its own way (a `state.set` loop, plain assignments, a `_commit` helper).
+Invariant 7 fixes the save format, not how state is copied (#489).
+
+### What changed
+
+- **`GameState.copy()`**: an independent copy, field by field: containers
+  `duplicate(true)`, each `Character` through `Character.clone()`, the stream
+  through `Rng.clone()`. The caches that are not saved (`contact_refused`,
+  `hazards_rev`) start empty, as after a load.
+- **`StateTx`** (`scripts/engine/state_tx.gd`): `StateTx.begin(state)` gives
+  `tx.work`, a copy to change; `tx.commit(fields)` writes back the fields named
+  and no others; a transaction never committed changes nothing (a what-if run
+  just does not commit); a transaction may begin on another's `work`.
+- **The fifteen sites** (`action_system`, `army_system`, `battle_orders`,
+  `military_bootstrap` ×3, `military_reorganization`, `prisoner_communications`
+  ×2, `prisoner_disposition`, `recruitment_system` ×3, `war_drafts` ×2) use
+  `StateTx`. Each commits exactly the fields it wrote back before; writes that
+  were not a field (opinions copied per character, a battle merged,
+  `LawSystem.commit_scopes`) stay as they were, after the commit.
+- **Tests** (`tests/engine/test_state_tx.gd`): a copy saves exactly as its
+  original and holds, field by field, what the old round trip held (on the
+  state corpus); copies are independent; a copied stream draws the same
+  numbers; commit and nesting; no script under `scripts/` copies state through
+  the save format.
+
+### Check
+
+The round trip also normalised what it read back (`GameState.whole`,
+`decode_values`), so a copy could differ from it where live state holds a value
+the save would normalise. For one full run of engine-military, engine-core and
+ui, every `StateTx.begin` also built the old round-trip copy and compared them
+field by field: 1,542
+transactions (625, 243, 674). 1,422 matched exactly. The other 120, all in
+engine-military, differed in two ways, neither a behaviour change:
+
+- `metrics` with missing keys, in tests that build a `GameState` by hand: the
+  round trip filled every template metric with 0.0 (as `from_dict` does for an
+  old save), and one test relied on it. `copy()` now keeps the same guarantee
+  (every template metric present); with it, rerunning those files gave 326 of
+  326 matching transactions.
+- Arrays typed `Array[String]` (in `military_migration`, `prisoner_events`),
+  which the round trip rebuilt untyped. Values and the saved JSON are identical.
+
+`tools/state_golden.gd -- --days 10` gives the same hashes on the base and on
+this branch for all four corpus states.
+
+`SuiteData.campaign` now keeps the pristine `GameState` and hands out `copy()`.
+
+| On the opening state | Before | After |
+| --- | --- | --- |
+| One transaction's copy | 128 ms (`from_dict(to_dict())`) | 25 ms (`copy()`) |
+| `SuiteData.campaign` cache hit | 113 ms | 60 ms |
+| `CampaignFactory.new_campaign` | 1680 ms | 1644 ms (its cost is elsewhere: M2) |
+
+When typed tables arrive (M3/M4), they record undo entries in `StateTx` instead
+of being copied; callers do not change.

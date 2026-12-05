@@ -27,7 +27,8 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		return plan
 	# Mobilization and every appointment succeed on a private candidate first.
 	# No failed late appointment leaves an earlier origin reserved in live state.
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	# Build a disposable personnel plan, partition with the saved-unit allocator,
 	# then enlist only the capped leaves through the ordinary ledger boundary.
 	for raw: Dictionary in plan["recruits"]:
@@ -67,8 +68,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 			return result
 	candidate.military_migration.merge({"version": VERSION, "status": "initialized",
 		"origin_rule": "opening_province_recruitment_weights", "organization_version": 1, "event_id": INITIAL_EVENT}, true)
-	for field: String in ["army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"]:
-		state.set(field, candidate.get(field))
+	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"])
 	return {"status": "initialized", "units": state.military_rosters.size()}
 
 static func integrity_error(repo: DataRepository, state: GameState) -> String:
@@ -207,7 +207,8 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 		return {"error": "Cannot migrate a partial or unsupported military ledger."}
 	if state.army_roster.is_empty():
 		return {"error": "Personnel migration needs the saved army roster."}
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	var authored := CharacterFactory.build_roster(repo)
 	for id: String in repo.commanders:
 		if not candidate.characters.has(id) and authored.has(id):
@@ -326,12 +327,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 		"origin_estimates": origin_estimates, "organization_reason": "; ".join(origin_estimates),
 		"historical_identity_rule": "unrecorded_anonymous_losses_not_family_facts;surviving_fit_use_configured_noble_share",
 		"historical_population_rule": "not_replayed", "recruitment_blocked": not conflicts.is_empty(), "conflicts": conflicts}
-	state.characters = candidate.characters
-	state.army_roster = candidate.army_roster
-	state.military_rosters = candidate.military_rosters
-	state.military_cohorts = candidate.military_cohorts
-	state.military_events = candidate.military_events
-	state.military_migration = candidate.military_migration
+	tx.commit(["characters", "army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"])
 	return {"status": "personnel_migrated", "units": codes.size(), "organization_pending": true, "conflicts": conflicts}
 
 ## Completed historical organization does not establish the assigned-living cap.
@@ -429,7 +425,8 @@ static func _migration_conflicts(repo: DataRepository, state: GameState) -> Arra
 
 ## Main's version-seven ledger is translated privately, never re-enlisted or charged.
 static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionary:
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	var imported: Dictionary = candidate.military_migration["import_main_v7"]
 	if not ArmySplit.is_whole_count(imported.get("organization_version", -1)) \
 			or int(imported["organization_version"]) > 1:
@@ -502,8 +499,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 	_mark_living_pending(repo, candidate)
 	for field: String in ["army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"]:
 		candidate.set(field, GameState.whole(candidate.get(field)))
-	for field: String in ["characters", "army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration", "battles"]:
-		state.set(field, candidate.get(field))
+	tx.commit(["characters", "army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration", "battles"])
 	return {"status": "main_v7_imported", "organization_pending": candidate.military_migration["organization_pending"]}
 
 
