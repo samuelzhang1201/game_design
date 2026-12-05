@@ -755,10 +755,9 @@ func _ready() -> void:
 		# A shot is the game as a new player sees it: the player's own DEV MODE
 		# setting (settings.cfg, which would lift the fog and show every realm's
 		# regiments) is overridden in memory, never written; --dev asks for it.
-		_root._dev_mode = _dev
+		# The player's FPS row likewise: no counter in a shot.
+		_root.settings().override_unsaved(_dev, false)
 		Intel.dev_all = _dev
-		# the player's FPS row likewise: no counter in a shot
-		_root._show_fps = false
 		_root.fps_counter().visible = false
 	elif screen.has_method("enter_court"):
 		screen.call("enter_court", null)
