@@ -3,19 +3,25 @@ extends RefCounted
 ##
 ## `DataRepository.load_all("res://data")` parses every table and the whole
 ## map pack (~200 ms) and `CampaignFactory.new_campaign` seeds the roster, the
-## economy and the realm's wealth tiers (~200 ms); before 2026-10-02 most of
+## economy and the realm's wealth tiers (~2 s today); before 2026-10-02 most of
 ## ~1,000 tests paid both in before_each, about half the suite's time.
 ##
 ## `repo()` parses once per run and gives every caller its OWN deep copy
-## (~13 ms), so a test may change any table it likes without reaching another
+## (~110 ms: 154 tables), so a test may change any table it likes without reaching another
 ## test. `campaign(repo, seed)` keys a pristine campaign by the repository's
-## CONTENT (one recursive hash, ~3 ms) and the seed within each test script.
-## Copies go through the save format (~2 ms) — the same round trip the determinism
-## tests hold bit-exact — so a test that tuned its repository first gets a
-## campaign of that repository, never one of the pristine data.
+## CONTENT (one recursive hash) and the seed, and keeps the last
+## CAMPAIGN_CACHE_SIZE of them for the whole run: a campaign is built once
+## (~2 s, most of it MilitaryBootstrap) and every later test of the same data
+## and seed copies it through the save format (~100 ms) — the same round trip
+## the determinism tests hold bit-exact — so a test that tuned its repository
+## first gets a campaign of that repository, never one of the pristine data.
+## Most builds are real variants (a test's own tuning or seed); the cache
+## saves the ones several scripts share.
 
 static var _pristine: DataRepository
-static var _campaigns := {}
+## Each entry is ~12 MB of save dictionary: 12 hold ~150 MB.
+const CAMPAIGN_CACHE_SIZE := 12
+static var _campaigns := {}   # key -> to_dict(), least recently used first
 static var _grids := {}   # water_open -> the pristine pack's MarchPath (null: none)
 
 
@@ -85,12 +91,18 @@ static func no_clearance(data: DataRepository) -> DataRepository:
 
 static func campaign(data: DataRepository, seed_value: int) -> GameState:
 	var key := "%d:%d" % [content_hash(data), seed_value]
-	if not _campaigns.has(key):
-		_campaigns[key] = CampaignFactory.new_campaign(data, seed_value).to_dict()
-	return GameState.from_dict(_campaigns[key])
+	var snapshot: Dictionary
+	if _campaigns.has(key):
+		snapshot = _campaigns[key]
+		_campaigns.erase(key)   # re-inserted below: most recently used last
+	else:
+		snapshot = CampaignFactory.new_campaign(data, seed_value).to_dict()
+		while _campaigns.size() >= CAMPAIGN_CACHE_SIZE:
+			_campaigns.erase(_campaigns.keys()[0])
+	_campaigns[key] = snapshot
+	return GameState.from_dict(snapshot)
 
 
-## GUT retains finished test scripts; their campaign snapshots need not stay too.
 ## How many campaigns the cache holds (tests of the cache itself).
 static func cached_campaign_count() -> int:
 	return _campaigns.size()
@@ -99,11 +111,13 @@ static func clear_campaigns() -> void:
 	_campaigns.clear()
 
 
-## One hash over every table the repository holds.
+## One hash over every table the repository holds. Memos (`*_cache`, such as
+## WorldLedger's schema_cache) are left out: they fill as a test reads, so the
+## same data would hash differently after each test's first reads and never hit.
 static func content_hash(data: DataRepository) -> int:
 	var h := 0
 	for p: Dictionary in data.get_property_list():
-		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+		if p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE and not String(p["name"]).ends_with("_cache"):
 			h = hash([h, p["name"], data.get(p["name"])])
 	return h
 

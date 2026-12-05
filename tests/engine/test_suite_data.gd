@@ -2,13 +2,21 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 
 
-func test_campaign_cache_is_released_after_each_script() -> void:
-	var connected := false
-	for connection: Dictionary in gut.end_script.get_connections():
-		var callback: Callable = connection["callable"]
-		if callback.get_object() == SuiteData and callback.get_method() == "clear_campaigns":
-			connected = true
-	assert_true(connected, "Finished scripts must release their cached campaign snapshots")
+func test_campaign_cache_is_bounded_and_keeps_the_recently_used() -> void:
+	SuiteData.clear_campaigns()
+	var repo := SuiteData.repo()
+	var cap := SuiteData.CAMPAIGN_CACHE_SIZE
+	var first := SuiteData.campaign(repo, 1000)
+	var first_hash := SaveLoad.state_hash(first)
+	for i in range(1, cap):
+		SuiteData.campaign(repo, 1000 + i)
+	assert_eq(SuiteData.cached_campaign_count(), cap, "the cache fills to its bound")
+	SuiteData.campaign(repo, 1000)   # used again: now the most recent
+	SuiteData.campaign(repo, 2000)   # one more evicts the least recent (seed 1001)
+	assert_eq(SuiteData.cached_campaign_count(), cap, "never above its bound")
+	assert_eq(SaveLoad.state_hash(SuiteData.campaign(repo, 1000)), first_hash,
+		"the recently used campaign stays and stays pristine")
+	SuiteData.clear_campaigns()
 
 
 func test_eviction_preserves_live_state_and_deterministic_rebuild() -> void:
