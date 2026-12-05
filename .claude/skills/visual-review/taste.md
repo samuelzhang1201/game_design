@@ -88,8 +88,13 @@ existing one.
   in one file step out of time with each other — the variety comes from the
   men themselves (height, stride, phase), never from feet that slip.
 - **A melee is a crowd of separate bodies.** Every arm closes and fights, but no
-  figure passes through another: a fight short of room spreads wider along its
-  front, looser rather than packed (owner 2026-11-29).
+  figure passes through another: a fight short of room takes the depth of the
+  ground between the two lines, looser rather than packed, and never more front.
+- **A battle reads as a diagram you could sketch.** Two lines face each other
+  across open ground; the fight happens in the middle of that ground and
+  nowhere else, and each commander stands clear on his own corner of it.
+  Nothing in the fight may redraw the field: short of room it uses the ground
+  between the lines, never more front.
 - **Sharp up close, clean from far, at any window size.**
 
 ## Light and atmosphere
