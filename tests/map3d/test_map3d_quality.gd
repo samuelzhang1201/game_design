@@ -187,10 +187,10 @@ func test_the_pause_menu_remembers_the_tier() -> void:
 	await wait_process_frames(2)
 	var button := r.pause_menu().find_child("GraphicsQuality", true, false) as Button
 	assert_not_null(button)
-	var before := r.quality_setting()
+	var before := r.settings().quality()
 	button.pressed.emit()
-	assert_eq(r.quality_setting(), Map3DQuality.next_setting(before))
-	assert_eq(Map3DQuality.setting(GameSettings.path), r.quality_setting())
+	assert_eq(r.settings().quality(), Map3DQuality.next_setting(before))
+	assert_eq(Map3DQuality.setting(GameSettings.path), r.settings().quality())
 	assert_string_contains(button.text, "Graphics")
 
 

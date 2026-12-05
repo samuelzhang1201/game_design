@@ -598,7 +598,7 @@ static func motion(repo: DataRepository, state: GameState, battle: Dictionary, c
 			if not other_piece.ok: return false
 			var reach := int(other_piece.radius_m)
 			for row: Dictionary in field.groups[other_code]:
-				if plain and reach < PLAIN_M and _whole(row.get("x_m")) and _whole(row.get("y_m")):
+				if plain and reach < PLAIN_M and whole(row.get("x_m")) and whole(row.get("y_m")):
 					var x := int(row.x_m)
 					var y := int(row.y_m)
 					if absi(x) < PLAIN_M and absi(y) < PLAIN_M and (x + reach <= low_x or x - reach >= high_x

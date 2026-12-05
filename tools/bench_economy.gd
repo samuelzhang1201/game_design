@@ -11,7 +11,7 @@ extends SceneTree
 
 func _init() -> void:
 	var data := DataRepository.load_all("res://data")
-	var s := GameState.new_campaign(data, 42)
+	var s := CampaignFactory.new_campaign(data, 42)
 	var engine := TickEngine.new(data)
 	RealmEconomy.forget()
 	var t0 := Time.get_ticks_usec()
