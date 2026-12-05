@@ -1,6 +1,6 @@
 extends GutTest
 ## The gun crew as installed (tools/units3d/artillery_arp/): one gunner and his gun on ONE
-## skeleton, one mesh of one surface, eight clips, the barrel's two sockets; and the artillery
+## skeleton, one mesh of one surface, ten clips, the barrel's two sockets; and the artillery
 ## arm's wearing of it (army_models.tres, the army_art.csv row measured off the installed file).
 
 const SuiteData := preload("res://tests/suite_data.gd")
@@ -10,7 +10,7 @@ const GLB := "res://assets/3D/units/artillery/artillery.glb"
 const CLIPS := {
 	"MARCH": [80, true], "GARRISON": [180, true], "STANDBY": [120, true],
 	"ATTACK": [124, false], "ATTACK_2": [136, false], "ATTACK_3": [158, false],
-	"HIT": [44, false], "DEATH": [69, false],
+	"HIT": [44, false], "DEATH": [69, false], "PIVOT_RIGHT": [120, false], "PIVOT_LEFT": [120, false],
 }
 const MAX_TRIS := 25000
 
@@ -74,7 +74,7 @@ func test_one_skeleton_carries_the_man_the_gun_and_the_sockets() -> void:
 	assert_almost_eq(muzzle.x, 0.0, 0.01, "the gun stands on the piece's centre line")
 
 
-func test_the_eight_clips_are_there_at_their_lengths_and_loops() -> void:
+func test_the_ten_clips_are_there_at_their_lengths_and_loops() -> void:
 	var anim := Map3DUnits.find_anim(_piece())
 	assert_not_null(anim, "the piece has its AnimationPlayer")
 	for clip: String in CLIPS:

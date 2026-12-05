@@ -1,8 +1,9 @@
 extends SceneTree
 ## Real-window frames of a pivot (visual review of Map3DRoyalPivot, with --arm cavalry of
-## Map3DCavalryLocomotion, with --arm militia / archers of Map3DMilitiaLocomotion / Map3DArcherLocomotion; NEVER --headless).
+## Map3DCavalryLocomotion, with --arm militia / archers of Map3DMilitiaLocomotion / Map3DArcherLocomotion, with --arm artillery of
+## Map3DOwnPivot; NEVER --headless).
 ##   Godot --path . -s res://tools/units3d/royal_install/pivot_frames.gd -- --out DIR
-##       [--arm royal|cavalry|militia|archers] [--dist M] [--turn UDEG] [--frames N] [--mode provider|native] [--plan key=value ...] [--yaw DEG]
+##       [--arm royal|cavalry|militia|archers|artillery] [--dist M] [--turn UDEG] [--frames N] [--mode provider|native] [--plan key=value ...] [--yaw DEG]
 ## provider: the pivot posed by the arm's provider `solve`. native: the installed PIVOT clip seeked
 ## (the bake-only playback the provider replaces). Either way the node yaws as BodyMotion does
 ## (positive turn = RIGHT, decreasing yaw), on a plane at the seat (the seated plane), lit by
@@ -11,7 +12,8 @@ extends SceneTree
 const PROVIDERS: Dictionary = {"royal": "res://scripts/map3d/map3d_royal_pivot.gd",
 	"cavalry": "res://scripts/map3d/map3d_cavalry_locomotion.gd",
 	"militia": "res://scripts/map3d/map3d_militia_locomotion.gd",
-	"archers": "res://scripts/map3d/map3d_archer_locomotion.gd"}
+	"archers": "res://scripts/map3d/map3d_archer_locomotion.gd",
+	"artillery": "res://scripts/map3d/map3d_own_pivot.gd"}
 const Shell = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 
 
@@ -39,8 +41,10 @@ func run() -> void:
 		for pair: String in plan_args:
 			plan[pair.get_slice("=", 0)] = float(pair.get_slice("=", 1))
 		Provider._plan = plan
-	else:
+	elif Provider.get_script_constant_map().has("Infantry"):
 		plan = Provider.Infantry.load_plan(Provider.PLAN_PATH)
+	else:
+		plan = {"march_phase": 0.0}  # a model's own pivot clips (Map3DOwnPivot): they leave and rejoin MARCH's first pose
 	root.size = Vector2i(1200, 900)
 	var world := Node3D.new()
 	root.add_child(world)
