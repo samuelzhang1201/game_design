@@ -52,6 +52,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 - **Orders in battle** (each paid, delivered locally or by courier): attack, hold, flank, charge, pursue (optionally bounded by distance or provinces), retreat, or a unit task against a named target.
 - **Cavalry charge** earns its shock only after a real run-up to contact; a new charge needs a real disengagement and a day to regroup.
 - **Ranged fire**: bows arc over their own lines; cannon fire flat and are blocked by friends. Shooters fire only at targets in reach, in their forward cone and in their own sight; a shooter not attacking returns fire on attackers. In close contact, shooters defend.
+- **Archers against archers** fight at range: an attacking ranged unit steps forward only until it is in bow range and never closes to melee on its own. On the map, an arrow that hits sticks in the man it struck and stays with him, even as he falls; men lost to arrows fall struck, and the rear rank steps up into their places.
 - **Battlefield events**: authored decisions can arise during a battle (reserves, abandoned food, wounded withdrawal), offered to the king if present or decided by the unit's commander if not.
 - **Reports**: a battle the king watches is reported at once; a distant one is reported only when its courier reaches the king.
 
