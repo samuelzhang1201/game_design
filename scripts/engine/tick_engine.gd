@@ -43,6 +43,11 @@ func resolve_decision(state: GameState, token: String, choice: String) -> Dictio
 ## close_month retains advance()'s one-day-plus-month snapshot contract.
 ## Once begun, the saved transaction decides whether this day closes a month.
 func resolve_day(state: GameState, close_month := false) -> Dictionary:
+	# Where a fresh day starts, before anything moves: kept in the day's own
+	# journal as "start", so the day's news (works crossing a milestone, the
+	# letters that came) is measured from it even across a pause and a save.
+	var start := {} if not state.day_resolution.is_empty() else {"tick": state.tick, "day": state.day,
+		"missive_id": state.next_missive_id, "works": state.manor_works.duplicate(true)}
 	if not state.day_resolution.is_empty():
 		var incompatibility := DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():
@@ -63,6 +68,8 @@ func resolve_day(state: GameState, close_month := false) -> Dictionary:
 			close_month or state.day >= Calendar.DAYS_PER_TICK, state.absolute_day(), int(data.bal("battle_substeps")))
 	var tx := state.day_resolution
 	var journal: Dictionary = tx["journal"]
+	if not start.is_empty():
+		journal["start"] = start
 	if not journal.has("missive_start"):
 		journal["missive_start"] = state.next_missive_id
 	last_month_report = null
@@ -310,6 +317,8 @@ func _append_substep_battle_events(journal: Dictionary, battle_events: Array, su
 func _resolve_legacy_day(state: GameState, _close_month := false) -> Dictionary:
 	var tx := state.day_resolution
 	var journal: Dictionary = tx["journal"]
+	if not start.is_empty():
+		journal["start"] = start
 	if not journal.has("missive_start"):
 		journal["missive_start"] = state.next_missive_id
 	if tx["phase"] == "prepare":

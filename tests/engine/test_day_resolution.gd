@@ -195,3 +195,22 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 	assert_eq(TickEngine.new(repo).resolve_day(restored)["status"], "complete")
 	assert_eq(int(restored.regiments[code]["camp_state"]["pack_start_day"]), start_day)
 	assert_eq(int(restored.regiments[code]["camp_state"]["move_not_before_day"]), move_day)
+
+
+## The day's journal keeps where the day began (step 12: no longer the UI's
+## note in the save): taken once, before anything moves, and kept through a
+## pause and a save until the day completes.
+func test_the_journal_keeps_where_the_day_began_across_a_pause() -> void:
+	var s := Scenario.contact(repo, 10)
+	var engine := TickEngine.new(repo)
+	var missive := s.next_missive_id
+	var out := _resolve(engine, s)
+	assert_eq(out["status"], "blocked")
+	var start: Dictionary = out["journal"]["start"]
+	assert_eq(int(start["day"]), 10)
+	assert_eq(int(start["tick"]), s.tick)
+	assert_eq(int(start["missive_id"]), missive)
+	var reloaded := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+	assert_eq(int(reloaded.day_resolution["journal"]["start"]["day"]), 10, "the start rides the save with the day")
+	var again := _resolve(engine, s)
+	assert_eq(again["journal"]["start"], start, "a resumed day keeps its first start")

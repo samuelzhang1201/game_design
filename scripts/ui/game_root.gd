@@ -146,6 +146,7 @@ func __prepare() -> void:
 	SignalHub.menu_requested.connect(toggle_pause_menu)
 	SignalHub.clock_changed.connect(_on_clock_changed)
 	SignalHub.battle_decision_changed.connect(_on_battle_decision_changed)
+	SignalHub.day_stopped.connect(__on_day_stopped)
 	__settings.load_saved(Game.data.balance)
 	__settings.changed.connect(__on_setting_changed)
 	Intel.dev_all = __settings.dev_mode()
@@ -645,7 +646,7 @@ func __no_report_waiting() -> bool:
 ## the one begun), its new letters, and on the month's end the report and the
 ## waiting matter.
 func __on_day_ended(out: Dictionary) -> void:
-	var notices: Dictionary = out["ui_day_start"]
+	var notices: Dictionary = out["day_start"]
 	var before := works_progress(notices)
 	var missives_before := int(notices["missive_id"])
 	Game.news_dated_to(int(out["ended"]))
@@ -674,6 +675,11 @@ func __on_day_ended(out: Dictionary) -> void:
 				if seal != null:
 					seal.nudge()
 	Game.news_dated_to(-1)
+
+## The engine stopped the day on an error: the news bar says so (Game holds
+## the clock until the player restarts or loads).
+func __on_day_stopped(error: String) -> void:
+	Game.publish_news("The day's resolution stopped: " + error)
 
 func _on_clock_changed(speed: int) -> void:
 	if speed == 0:

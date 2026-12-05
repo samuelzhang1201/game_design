@@ -202,20 +202,14 @@ func hold_day_before_month_end(day_ceiling: int) -> bool:
 ## stops short returns its status, error and the raw pending `decision`.
 func advance_day() -> Dictionary:
 	var ended := state.absolute_day()
-	var notices: Dictionary = state.day_resolution.get("ui_day_start", {})
-	if notices.is_empty():
-		notices = {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
-			"works": state.manor_works.duplicate(true)}
-	var supported := state.day_resolution.is_empty() or DayResolution.incompatibility_reason(state.day_resolution) == ""
+	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
+		"works": state.manor_works.duplicate(true)}
 	var result := engine.resolve_day(state)
 	if result["status"] != "complete":
-		if supported:
-			state.day_resolution["ui_day_start"] = notices
-			state.day_resolution["ui_resume_speed"] = __resume_speed
 		__day_progress = 0.0
 		if result["status"] == "error":
 			hold_clock("simulation_error")
-			publish_news("The day's resolution stopped: " + String(result["error"]))
+			SignalHub.day_stopped.emit(String(result["error"]))
 		__sync_battle_decision()
 		SignalHub.state_changed.emit()
 		return {"status": result["status"], "error": result.get("error", ""),
@@ -225,9 +219,12 @@ func advance_day() -> Dictionary:
 		__publish_tick(result["report"])
 	SignalHub.state_changed.emit()
 	var journal: Dictionary = result["journal"]
+	# Where the day began (the engine's journal keeps it across a pause and a
+	# save); a day begun before the journal kept it reads from here.
+	var start: Dictionary = journal.get("start", now)
 	return {"status": "complete", "ticked": result["ticked"], "finished": journal["works"],
 		"arrived": journal["arrivals"], "couriers": journal["couriers"], "ended": result["ended"],
-		"missives_from": notices["missive_id"], "ui_day_start": notices,
+		"missives_from": int(start["missive_id"]), "day_start": start,
 		"supply": journal["supply"], "raids": journal["raids"],
 		"idled": engine.newly_idle if result["ticked"] else [],
 		"hazards": engine.month_hazard_news if result["ticked"] else []}
@@ -508,9 +505,6 @@ func load_campaign(path: String) -> Result:
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
 	__begin_reign(loaded)
-	# A loaded reign opens stopped; the speed its interrupted day kept is the
-	# one Space resumes at.
-	set_resume_speed(int(state.day_resolution.get("ui_resume_speed", __resume_speed)))
 	# Older saves: what each system added since is computed once from the
 	# state that loaded.
 	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
