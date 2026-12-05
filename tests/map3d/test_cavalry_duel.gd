@@ -1,9 +1,9 @@
 extends GutTest
-## The cavalry in the mixed fight (owner 2026-11-29: 无论是何种兵种，都应该接触混战):
-## its `duel` row names STRIKE clips only (the heavy knight has no hit, block or
-## fall clip), so it pairs and strikes, a blow it takes lands with no reply clip
-## (it holds its guard and is knocked back), two riders strike by turns, and a
-## lost rider is freed at once (Map3DDuel.duels).
+## The cavalry in the mixed fight (owner 2026-11-29: 无论是何种兵种，都应该接触混战;
+## 2026-12-05: 骑兵近身战斗…动作单一没有变化…被击中时就是模型僵硬的移动一下): its
+## `duel` row names five strikes, two parries and three hit reactions, all in the
+## installed model, so it pairs and strikes, a blow it takes is answered with a
+## BLOCK or a HIT clip (never the bare knock-back), and two riders strike by turns.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
@@ -13,7 +13,9 @@ const TUNE := {"steal": 0.0, "double": 0.0, "hit": 0.5, "rest_min": 0.2, "rest_m
 	"fall_hold": 2.0, "fall_fade": 1.5,
 	"hitstop": 0.0, "knock_h": 0.15, "knock_out": 0.12, "knock_back": 0.35, "block_knock": 0.4, "near_m": 1000.0}
 const DT := 0.05
-const RIDER_STRIKES := ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC"]
+const RIDER_STRIKES := ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC", "ATTACK_THRUST", "ATTACK_CHOP"]
+const RIDER_BLOCKS := ["BLOCK", "BLOCK_2"]
+const RIDER_HITS := ["HIT", "HIT_2", "HIT_3"]
 
 
 func _anim(clips: Array) -> AnimationPlayer:
@@ -34,7 +36,7 @@ func _fig(code: String, slot: int, xz: Vector2, art: Dictionary, clips: Array) -
 
 
 func _rider(code: String, slot: int, xz: Vector2) -> Dictionary:
-	return _fig(code, slot, xz, SuiteData.repo().army_art["cavalry"], ["GARRISON", "MARCH"] + RIDER_STRIKES)
+	return _fig(code, slot, xz, SuiteData.repo().army_art["cavalry"], ["GARRISON", "MARCH", "DEATH"] + RIDER_STRIKES + RIDER_BLOCKS + RIDER_HITS)
 
 
 func _foot(code: String, slot: int, xz: Vector2) -> Dictionary:
@@ -60,21 +62,28 @@ func _run(a: Array, b: Array, frames: int) -> Dictionary:
 	return {"driver": driver, "seen": seen, "impacts": impacts}
 
 
-func test_the_installed_rider_strikes_with_his_three_blows() -> void:
+func _replied(seen: Dictionary) -> bool:
+	return (RIDER_BLOCKS + RIDER_HITS).any(func(c: String) -> bool: return seen.has(c))
+
+
+func test_the_installed_rider_strikes_parries_and_takes_hits() -> void:
 	var art: Dictionary = SuiteData.repo().army_art["cavalry"]
 	var root := (load("res://assets/3D/units/cavalry/cavalry.glb") as PackedScene).instantiate()
 	add_child_autofree(root)
 	var anim := Map3DUnits.find_anim(root)
 	var kinds := Map3DClipChain.of_column(art, "duel")
-	assert_eq(kinds.get("STRIKE"), RIDER_STRIKES, "the cavalry's three blows")
-	assert_false(kinds.has("HIT") or kinds.has("BLOCK"), "the knight has no reply clip")
+	assert_eq(kinds.get("STRIKE"), RIDER_STRIKES, "the cavalry's five blows")
+	assert_eq(kinds.get("BLOCK"), RIDER_BLOCKS, "his two parries (he carries no shield: the lance's shaft)")
+	assert_eq(kinds.get("HIT"), RIDER_HITS, "struck from the front, the left and the right")
 	assert_eq(kinds.get("DEATH"), ["DEATH"], "his fall (owner 2026-12-02)")
 	assert_true(anim.has_animation("DEATH"), "installed")
 	assert_true(Map3DDuel.strikes(art))
-	assert_true(Map3DDuel.duels(art, anim), "every STRIKE clip installed with its contact share")
-	for clip: String in RIDER_STRIKES:
+	assert_true(Map3DDuel.duels(art, anim), "every STRIKE, BLOCK and HIT clip installed with its contact share")
+	for clip: String in RIDER_STRIKES + RIDER_BLOCKS + RIDER_HITS:
 		var share := float(Map3DDuel.contact_of(art).get(clip, -1.0))
 		assert_true(share > 0.0 and share < 1.0, "%s lands inside its clip" % clip)
+		assert_eq(anim.get_animation(clip).loop_mode, Animation.LOOP_NONE, "%s plays once" % clip)
+	assert_eq(Map3DClipChain.of_art(art).get("ATTACK"), RIDER_STRIKES, "a piece told ATTACK chains the same five")
 
 
 func test_rider_and_foot_strike_by_turns() -> void:
@@ -89,7 +98,8 @@ func test_rider_and_foot_strike_by_turns() -> void:
 	assert_true(foot.has("ATTACK") or foot.has("SLASH"), "the foot soldier strikes back")
 	assert_true(foot.has("HIT") or foot.has("BLOCK"), "and takes the rider's blows")
 	assert_true((out["impacts"] as Array).any(func(i: Dictionary) -> bool: return is_same(i["struck"], a[0])),
-		"a blow on the rider lands: he holds his guard and is knocked back")
+		"a blow on the rider lands")
+	assert_true(_replied(rider), "and he answers it with a parry or a hit reaction, not the bare knock-back")
 
 
 func test_two_riders_strike_by_turns() -> void:
@@ -99,6 +109,7 @@ func test_two_riders_strike_by_turns() -> void:
 	var both := ["K:0", "L:0"].all(func(k: String) -> bool:
 		return RIDER_STRIKES.any(func(c: String) -> bool: return (out["seen"][k] as Dictionary).has(c)))
 	assert_true(both, "each rider strikes in his turn")
+	assert_true(_replied(out["seen"]["K:0"]) and _replied(out["seen"]["L:0"]), "and each answers the other's blows")
 	assert_true((out["impacts"] as Array).size() >= 2, "every blow is told")
 
 

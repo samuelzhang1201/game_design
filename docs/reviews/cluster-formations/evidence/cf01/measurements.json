@@ -94,7 +94,7 @@
 		"res://assets/3D/units/axemen/axemen_axemen_atlas_mr.jpg.import": "6c562853e71ae3b84e43210d42fb0ccc580734db83bf53706f82f486a509be89",
 		"res://assets/3D/units/axemen/axemen_axemen_atlas_n.jpg": "dc1149255706f7d488936c18f6b316a6f66339661dd3b3debba2f1e78ca334d5",
 		"res://assets/3D/units/axemen/axemen_axemen_atlas_n.jpg.import": "837d4a5606836554a50ce1003814c8512a9af5751208ca3e5cc9d6bc8c6ebca6",
-		"res://assets/3D/units/cavalry/cavalry.glb": "6be162f1044231e4f2a57866c0fccb1e8bc2665b49e1d1e58ae6ed191c64fb1a",
+		"res://assets/3D/units/cavalry/cavalry.glb": "1fd247d95f42604935963d2d6405902b20dfe0fef7de6e71cc75376239bd0578",
 		"res://assets/3D/units/cavalry/cavalry.glb.import": "d9e72ef2c7bee2763b7766d6a0995b71de5fb64bb7234344e567df9f95bb1532",
 		"res://assets/3D/units/cavalry/cavalry_cavalry_atlas.jpg": "0119d3b0e7bc66ef68877c7375ab405f9d9d2230722a89645fed2952ea719cf1",
 		"res://assets/3D/units/cavalry/cavalry_cavalry_atlas.jpg.import": "545fb109774e0763665ec1060737195152572361ac5749fa3bc2c525ae7f48ed",
@@ -134,8 +134,8 @@
 		"res://assets/3D/units/royal/royal_royal_atlas_mr.jpg.import": "ce415cba84687cbd3bf659d4dec769d6a054d6d9462172e3b45a0f0f8c5bed92",
 		"res://assets/3D/units/royal/royal_royal_atlas_n.jpg": "87dae2d5426bf52b5f4dd43676ce6a2bf92b9ff22e922e1ba98a8628caffe2ed",
 		"res://assets/3D/units/royal/royal_royal_atlas_n.jpg.import": "8bb704bc00b6c90fa6c91368ac1fae5a33833b74ac370fcb43615f23a5bae6a8",
-		"res://data/screens/map3d/army_art.csv": "b5f320c585ff9a24f3d941f215cd204b31f6451e7883fd5b8dba4b44e0b91779",
-		"res://data/screens/map3d/balance.csv": "8b94f0ddee446a4fc49f4d8629efcb5eee4b8f1db9aeca4b5704e38d6a990696",
+		"res://data/screens/map3d/army_art.csv": "d5d4e6ee5aa397249b31c22bf196586239dad79063b91460654f4eb3a8e7856d",
+		"res://data/screens/map3d/balance.csv": "2cecee8a3b4af9ab1c7c8f2f0bf62367857aa7353668de272a93ae96acfb74df",
 		"res://data/world/maps.csv": "cd856ebde844cdac7b8f370c5a51b414eecbb091b3a48bcc12de9a23bd775443",
 		"res://scenes/map3d/worlds/beria.tscn": "8ff1e9c897b62a6ba8f6da86aa6000e5f572a9b744aea93e00f5bf12ae6fc38a",
 		"res://scenes/models/units/archers.tscn": "e6f4b6daaf6f3384b964c195a3ed3e7eb10eebb148a3608d6931acaae8b24f48",
@@ -553,7 +553,7 @@
 			"body_radius_m": 799,
 			"deploy_min_depth_m": 3286,
 			"deploy_min_width_m": 8350,
-			"model_hash": "84f94b0578f1e6f3796b45838968b08bba11173099df43aff4043ac52920e15a",
+			"model_hash": "6a9c68d9875b8eaa3708434933a60301b0df3536491dfdb9a7f8b9bfabfab2e4",
 			"radius_m": 798.712455406359,
 			"rank_pitch_m": 1688,
 			"sampled_clips": [
@@ -570,8 +570,32 @@
 					"samples": 17
 				},
 				{
+					"clip": "ATTACK_CHOP",
+					"length_s": 1.70000004768372,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
 					"clip": "ATTACK_CLEAVE",
 					"length_s": 2.16666674613953,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "ATTACK_THRUST",
+					"length_s": 1.29999995231628,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "BLOCK",
+					"length_s": 0.766666650772095,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "BLOCK_2",
+					"length_s": 0.699999988079071,
 					"player": "AnimationPlayer",
 					"samples": 17
 				},
@@ -590,6 +614,24 @@
 				{
 					"clip": "GARRISON",
 					"length_s": 2.63333344459534,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "HIT",
+					"length_s": 0.966666638851166,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "HIT_2",
+					"length_s": 1.03333330154419,
+					"player": "AnimationPlayer",
+					"samples": 17
+				},
+				{
+					"clip": "HIT_3",
+					"length_s": 1.16666662693024,
 					"player": "AnimationPlayer",
 					"samples": 17
 				},

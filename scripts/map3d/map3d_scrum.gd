@@ -197,24 +197,48 @@ static func inside(p: Vector2, zone: Dictionary) -> Vector2:
 static func separate(points: Dictionary, space: float, push_max: float, partner := {}) -> Dictionary:
 	var keys := points.keys()
 	keys.sort()
-	var move: Dictionary = {}
-	for key: String in keys:
-		move[key] = Vector2.ZERO
-	for i in keys.size():
-		for j in range(i + 1, keys.size()):
+	var n := keys.size()
+	var at := PackedVector2Array()
+	at.resize(n)
+	var move := PackedVector2Array()
+	move.resize(n)
+	# Only neighbours are compared: each point lies in a cell a little over `space` wide, and two
+	# points closer than `space` are in the same or touching cells. A point's neighbours are taken
+	# in key order, as every pair was, so the pushes sum to the same value bit for bit.
+	var cell := maxf(space, 0.0) * 1.001
+	var cells: Dictionary = {}   # Vector2i -> [index], ascending
+	var home: Array[Vector2i] = []
+	for i in n:
+		at[i] = points[keys[i]]
+		var c := Vector2i((at[i] / cell).floor()) if cell > 0.0 else Vector2i.ZERO
+		home.append(c)
+		if not cells.has(c):
+			cells[c] = []
+		(cells[c] as Array).append(i)
+	for i in n:
+		if cell <= 0.0:
+			break   # no room asked for: nobody is pushed
+		var near := PackedInt32Array()
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				for j: int in cells.get(home[i] + Vector2i(dx, dy), []):
+					if j > i:
+						near.append(j)
+		near.sort()
+		for j: int in near:
 			if partner.get(keys[i], "") == keys[j]:
 				continue
-			var d: Vector2 = points[keys[j]] - points[keys[i]]
+			var d := at[j] - at[i]
 			var gap := d.length()
 			if gap >= space:
 				continue
 			var dir := d / gap if gap > 0.0 else Vector2.RIGHT
 			var half := (space - gap) / 2.0
-			move[keys[i]] -= dir * half
-			move[keys[j]] += dir * half
+			move[i] -= dir * half
+			move[j] += dir * half
 	var out: Dictionary = {}
-	for key: String in keys:
-		out[key] = (points[key] as Vector2) + (move[key] as Vector2).limit_length(push_max)
+	for i in n:
+		out[keys[i]] = at[i] + move[i].limit_length(push_max)
 	return out
 
 

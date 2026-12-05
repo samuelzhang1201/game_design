@@ -62,6 +62,32 @@ import, then the pivot / certificate steps below.
   relaxed, the lance let go) - rider and horse go down together and the whole fall stays inside the
   run's body envelope (cf01 tilt rule in the source: MARCH 2.197 m, DEATH 2.186). Not shipped: KICK, HEAD_BUT, GRAZE,
   RIDE_WALK / RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
+- **The melee's replies and two more strikes** (owner 2026-12-05: the mounted melee was one motion over and over, and a
+  struck rider only slid; `melee_clips.py` beside this file authors them on the source, `-- HIT …` per clip, `-- MERGE`
+  to bring parallel builds into `rider_clips.blend`): HIT (the frontal blow: the horse thrown up off its forehand —
+  a third of the Rear's rise, the fore hooves 0.29 m off the ground — the rider rocked back, the lance tip kicked up),
+  HIT_2 (struck from the left: the horse driven sideways to its right, right fore then right hind stepped out under it,
+  the rider's trunk over to the right and the lance knocked down and out), HIT_3 (struck from the right: the horse
+  shies its forehand a step to the left and steps back), BLOCK (the crossing guard: the fist brought in before the
+  right breast, the shaft laid across the front with its tip up and over the horse's neck to the left, the rider
+  crouched in behind it), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust from the
+  guard's fist on the Head_But's lunge, the horse's tail taken a third of the way) and ATTACK_CHOP (ATTACK_ARC's keys
+  the other way: the tip raised high as the horse comes up three tenths of the Rear's rise, struck down as it comes
+  down, the forehand dipping as it lands). A horse off its forehand lifts the left fore higher and sets it down
+  later, never both alike. The three HITs part at a glance: tip up and horse up, tip down and horse sideways, horse
+  turned away. Each is rider AND horse, from and back
+  to GARRISON's guard, played once. The rider has no shield: both BLOCKs are the lance's. The horse's legs are FK, so
+  a horse action made by laying offsets over the Idle re-plants every hoof (`plant`: thigh and hinge turned until the
+  fetlock is back, 0.2 mm). Rules the clips keep: the fist at or under the shoulder and the upper arm hanging (a
+  couched thrust put the elbow over the shoulder); the lance in a fore-and-aft plane to the right of the body — gripped
+  0.6 m above the butt, a flat sweep to the right brings the butt round into the rider, so there is none; a blow's
+  lean to the LEFT carries the lance in only half way (its butt meets the thigh). A raised
+  lance is drawn back to the shoulder as the trunk goes back: left out in front, the arm reaches for it straight
+  and lifted. Gates per clip (the source's `c8_check.py` / `c8c_stirrup_check.py`, and the spear arm against the
+  owner-approved ATTACK_ARC and ATTACK_CLEAVE, whose upper arm is never less than 29 deg under level): stirrup pairs
+  0 / 0, hand targets within 16 mm, lance at least 47 mm from the horse and 6 mm from the knight outside the fist, no
+  bone step over 29 deg a frame, the upper arm at least 24 deg under level (a struck rider's flung arm; 26 in the
+  chop's cut, 30 elsewhere).
 - **MARCH contacts** (`LOCK`, `_lock`): in the source run the left hind never comes nearer the ground
   than 44 mm, the right hind 11 mm, and the fronts skate (the horse pipeline left the run's fronts
   unpinned). The run is resampled 8 keys a frame (each bone's local interpolated, as Godot would) and
@@ -73,8 +99,8 @@ import, then the pivot / certificate steps below.
   and no key leaves a hoof under the ground. The dense MARCH is exported alone at 240 fps and its
   channels moved into the shipped GLB (`_transplant`); `cavalry.glb.import` bakes at `animation/fps`
   240 so Godot keeps them. The stride is the locked speed over the loop's 104 keys.
-- **The melee chain** (`army_art.csv` `chains`, `Map3DClipChain`): ATTACK, ATTACK_CLEAVE and ATTACK_ARC by
-  turns, each ONCE, the guard between them — so all three are LOOP_NONE in the import (a looped clip never
+- **The melee chain** (`army_art.csv` `chains`, `Map3DClipChain`): ATTACK, ATTACK_CLEAVE, ATTACK_ARC, ATTACK_THRUST
+  and ATTACK_CHOP by turns, each ONCE, the guard between them — so all five are LOOP_NONE in the import (a looped clip never
   finishes and the chain would stand on it; `test_map3d_clip_chain.gd`). The cleave cants and slides the
   lance in the fist: `cc_weapon.r` is exported as a bone, so its keys ride along. Known wart (owner
   2026-11-28: keep all three): ATTACK is in the reverse grip, so the blend in and out of it turns the lance
