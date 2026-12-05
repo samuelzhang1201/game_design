@@ -65,7 +65,7 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	var repo := SuiteData.repo()
 	Game.data = repo
 	Game.state = SuiteData.campaign(repo, 997)
-	Game.clock_speed = 0
+	Game.set_clock_speed(0)
 	var before := Game.state.king_state.duplicate(true)
 	var view := Map3DView.new()
 	autofree(view)
@@ -80,11 +80,11 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	assert_false(view.aiming)
 	assert_true(menu._pending.is_empty())
 	menu._confirm(order, Vector2.ZERO)
-	Game.clock_speed = 1
+	Game.set_clock_speed(1)
 	menu._chosen(0)
 	assert_true(menu._pending.is_empty())
 	assert_eq(Game.state.king_state, before, "an expired plan cannot spend or move the king")
-	Game.clock_speed = 0
+	Game.set_clock_speed(0)
 
 class SnapshotView extends Map3DView:
 	var received: Dictionary = {}
@@ -101,7 +101,7 @@ class SnapshotScreen extends Control:
 func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	Game.data = SuiteData.repo()
 	Game.state = SuiteData.campaign(Game.data, 998)
-	Game.clock_speed = 0
+	Game.set_clock_speed(0)
 	var root := GameRoot.new()
 	autofree(root)
 	var screen := SnapshotScreen.new()
@@ -203,7 +203,7 @@ func test_saved_advance_stamp_stays_stationary_until_the_next_day() -> void:
 func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	Game.data = SuiteData.repo()
 	Game.state = SuiteData.campaign(Game.data, 999)
-	Game.clock_speed = 0
+	Game.set_clock_speed(0)
 	var view := Map3DView.new()
 	autofree(view)
 	var menu := QuietMenu.new()

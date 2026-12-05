@@ -78,3 +78,32 @@ func test_the_chosen_speed_rides_the_save() -> void:
 	assert_false(migrated.day_resolution.has("ui_day_start"))
 	assert_eq(int(migrated.day_resolution["journal"]["start"]["day"]), 3)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## Game's read-only properties (clock_speed, resume_speed, day_progress,
+## last_error_detail, clock_held) have no setter, so `Game.clock_speed = 1`
+## writes a dead backing field and changes nothing. Every write goes through
+## set_clock_speed / set_resume_speed / set_day_progress.
+func test_no_script_assigns_a_read_only_game_property() -> void:
+	var re := RegEx.create_from_string("\\bGame\\.(clock_speed|resume_speed|day_progress|last_error_detail|clock_held)\\s*[-+*/]?=[^=]")
+	var offences: Array = []
+	for root: String in ["res://scripts", "res://tests", "res://tools"]:
+		var stack: Array[String] = [root]
+		while not stack.is_empty():
+			var dir: String = stack.pop_back()
+			var d := DirAccess.open(dir)
+			if d == null:
+				continue
+			for sub in d.get_directories():
+				if not sub.begins_with("."):
+					stack.append(dir + "/" + sub)
+			for f in d.get_files():
+				if not f.ends_with(".gd"):
+					continue
+				var n := 0
+				for line in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
+					n += 1
+					var code := line.substr(0, line.find("#")) if line.find("#") >= 0 else line
+					if re.search(code) != null:
+						offences.append("%s/%s:%d" % [dir, f, n])
+	assert_eq(offences, [], "use Game.set_clock_speed / set_resume_speed / set_day_progress")
