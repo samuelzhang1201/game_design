@@ -55,7 +55,7 @@ static func sample(rest: Dictionary, authored_pose: Dictionary,
 		operation: Dictionary, contacts: Dictionary) -> Dictionary:
 	return _solve(rest, authored_pose, operation, contacts, false)
 
-## Native variable-geometry mode: res://scripts/map3d/guide/infantry_pivot.md.
+## Native variable-geometry mode.
 ## transition has exactly {entry_pose,exit_pose}, complete native absolute locals.
 ## Contact rotations are proper polar frames; actual affine stretch/shear is retained.
 static func sample_transition(rest: Dictionary, authored_pose: Dictionary,

@@ -1407,7 +1407,12 @@ func _print_lines(battle: Dictionary, units: Map3DLayerUnits) -> void:
 				near["att"] = minf(near["att"], lo)
 			else:
 				near["def"] = maxf(near["def"], hi)
-			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide" % [code, side, lo, hi, wide])
+			var rider := Map3DCommanderRider.of_piece(piece)
+			var back := Map3DDuelScrum.line_back(units.ctx, battle, code)
+			print("  line %s (%s) stands %.1f..%.1f m along the axis, %.1f m wide; its line %.1f m behind; commander %s" % [code, side, lo, hi, wide,
+				absf(back.dot(axis)), "none" if rider == null else "at %.1f along, %.1f across%s" % [
+				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis),
+				(Vector2(rider.global_position.x, rider.global_position.z) - place).dot(axis.orthogonal()), " (riding)" if rider.riding() else ""]])
 	if near["att"] != INF and near["def"] != -INF and h > 0.0:
 		print("  between the lines: %.1f m = %.2f figure heights (h %.1f m)" % [near["att"] - near["def"], (near["att"] - near["def"]) / h, h])
 
@@ -2138,6 +2143,12 @@ func _stage_battle_encounter() -> void:
 	var militia := _battle_case in ["militia", "militia_fight"]  # the siege that raises a town militia, framed on it
 	var own := BattleStage.stage_militia(_battle_case == "militia_fight") if militia else BattleStage.stage(_battle_arm, _battle_foe, _battle_skip)
 	_battle_own = own
+	# the staged unit was put on its ground, it did not march there: its piece is built anew, or its
+	# figures (and its commander with them) would walk in from its camp for the whole stand-off
+	var staged := _root.current_screen.map3d_view().component("units") as Map3DLayerUnits \
+		if own != "" and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
+	if staged != null:
+		staged._drop(own)
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:

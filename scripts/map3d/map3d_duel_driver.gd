@@ -68,7 +68,7 @@ func step(ctx: Map3DContext, pieces: Dictionary, delta: float, place: Callable) 
 		if pieces.has(code):
 			place.call(code, pieces[code])
 	sound.play_swings(ctx.repo, ctx.camera); sound.play_impacts(ctx.repo, ctx.camera, take_impacts())
-	volleys.step(ctx, pieces, delta); scrum.hang(pieces)  # each fighting unit's lane on its piece
+	volleys.step(ctx, pieces, delta)
 
 
 static func tune_of(repo: DataRepository) -> Dictionary:

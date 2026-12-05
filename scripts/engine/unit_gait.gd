@@ -46,23 +46,28 @@ static func refresh(repo: DataRepository, state: GameState, code: String, entry:
 		entry.erase("gait")
 		gait = {}
 	if not gait.is_empty() or String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
-			or ArmySystem.is_naval(repo, state, code) or not _commander_runs(repo, state, code):
+			or ArmySystem.is_naval(repo, state, code):
 		return
+	# The reason to run first, the commander second: whether he runs walks the whole personnel
+	# ledger (MilitaryCommanders.eligible_for_unit), and this is asked of every marching unit
+	# twice a tactical substep, nearly always with no reason to run at all.
+	var run := {}
 	if int(entry.get("disengaging", 0)) == 1:
-		entry["gait"] = {"mode": "run", "reason": "withdrawal", "until": "march_end"}
-		return
-	if BattleTaskSystem.pursuing(repo, state, code):
-		entry["gait"] = {"mode": "run", "reason": "pursuit", "until": "task_end"}
-		return
-	for battle: Dictionary in state.battles:
-		if _joins(repo, state, code, entry, battle):
-			entry["gait"] = {"mode": "run", "reason": "join_battle", "until": "battle_over",
-				"battle_id": int(battle["id"])}
-			return
-
-	var town := _key_point(repo, state, code, entry)
-	if town != "":
-		entry["gait"] = {"mode": "run", "reason": "key_point", "until": "town_clear", "town": town}
+		run = {"mode": "run", "reason": "withdrawal", "until": "march_end"}
+	elif BattleTaskSystem.pursuing(repo, state, code):
+		run = {"mode": "run", "reason": "pursuit", "until": "task_end"}
+	else:
+		for battle: Dictionary in state.battles:
+			if _joins(repo, state, code, entry, battle):
+				run = {"mode": "run", "reason": "join_battle", "until": "battle_over",
+					"battle_id": int(battle["id"])}
+				break
+		if run.is_empty():
+			var town := _key_point(repo, state, code, entry)
+			if town != "":
+				run = {"mode": "run", "reason": "key_point", "until": "town_clear", "town": town}
+	if not run.is_empty() and _commander_runs(repo, state, code):
+		entry["gait"] = run
 
 
 ## A received march into a known town contested by a current filed observation.

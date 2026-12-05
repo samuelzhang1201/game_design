@@ -26,8 +26,8 @@ static func line_back(ctx: Map3DContext, battle: Dictionary, code: String) -> Ve
 	return ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, off)) - ctx.to_world(Vector2.ZERO) if off != Vector2i.ZERO else Vector2.ZERO
 
 
-## Each striking unit's zones this frame, code -> [Map3DScrum.zone] over every battle (its lane:
-## the commander stands by it); an archer unit drawn into a striker's zone owns none.
+## Each striking unit's zones this frame, code -> [Map3DScrum.zone] over every battle (its lane);
+## an archer unit drawn into a striker's zone owns none.
 func unit_zones() -> Dictionary:
 	var out: Dictionary = {}
 	for id: int in _lanes:
@@ -37,17 +37,6 @@ func unit_zones() -> Dictionary:
 					out[code] = []
 				(out[code] as Array).append(lane["zone"])
 	return out
-
-
-## Hangs each striking unit's zones on its piece (`melee_areas`: its lane, where its commander
-## stands, Map3DCommanderRider); erased from every other piece.
-func hang(pieces: Dictionary) -> void:
-	var zones := unit_zones()
-	for code: String in pieces:
-		if zones.has(code):
-			pieces[code]["melee_areas"] = zones[code]
-		else:
-			(pieces[code] as Dictionary).erase("melee_areas")
 
 
 ## Forget the battles not in `battles` (over, or no scrum this frame).
