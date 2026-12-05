@@ -2,7 +2,7 @@ class_name WarDrafts
 extends RefCounted
 ## The WAR ROOM's drafts (owner 2026-10-02, spec 2026-10-02-war-room-v2 §3.1):
 ## an order pencilled on the table — no fee, no courier — until the council's
-## resolutions are sealed (Game.deploy_drafts). One per regiment, the newest
+## resolutions are sealed (WarDrafts.deploy). One per regiment, the newest
 ## replacing the last, in whole metres; saved (GameState.war_drafts). A real
 ## order given the regiment elsewhere sets its draft aside (ActionSystem).
 
@@ -114,7 +114,7 @@ static func request_of(repo: DataRepository, state: GameState, code: String) -> 
 	return request_from(repo, code, of(state, code))
 
 
-## The same, from a draft held in hand (Game.deploy_drafts strikes it first).
+## The same, from a draft held in hand (WarDrafts.deploy strikes it first).
 static func request_from(repo: DataRepository, code: String, draft: Dictionary) -> ActionRequest:
 	if String(draft.get("order", "")) == MARCH:
 		var to := dest_px(repo, draft)
@@ -126,3 +126,82 @@ static func request_from(repo: DataRepository, code: String, draft: Dictionary) 
 			params["waypoints"] = pairs
 		return ActionRequest.make("ARMY_MARCH", params)
 	return ActionRequest.make("ARMY_GARRISON", {"regiment": code})
+
+
+## The resolutions as they would be sealed now (spec 2026-10-02-war-room-v2
+## §3.3), in code order. Each line: {code, order, dest_px (a march's target,
+## else (-1, -1)), days, gold, refusal ("" when it would run), supply_town
+## (a burg code or ""), hold_facing (a front's facing in degrees, else -1)};
+## plus the total. The gold is MEASURED, not summed from tables: the orders
+## run on ONE quiet copy of the state, each line spending before the next is
+## weighed, so the review and the seal agree on a paused clock; a line
+## `actions` refuses (the chest included: the order and its courier) spends
+## nothing. The live state is not touched. No words: the war room writes them.
+static func review(repo: DataRepository, state: GameState, actions: ActionSystem) -> Dictionary:
+	var lines: Array = []
+	var total := 0
+	var sim := GameState.from_dict(state.to_dict(), false)
+	for code: String in codes(state):
+		var d := of(state, code)
+		# a march draft may carry a new load: its order runs first (spec
+		# 2026-10-07-march-waypoints ruling 8), the line its gold and the march's
+		var reqs := requests_from(repo, state, code, d)
+		var req: ActionRequest = reqs.back()
+		for r: ActionRequest in reqs:   # the march, when a front's stance rides behind it
+			if r.action_code == "ARMY_MARCH":
+				req = r
+		# each order weighed after the one before it has spent; a draft of two
+		# runs on its own copy, kept only when both pass (nothing half-spent)
+		var trial := sim if reqs.size() == 1 else GameState.from_dict(sim.to_dict(), false)
+		var chest := float(trial.metrics.get("treasury", 0.0))
+		var refusal := ""
+		trial.war_drafts.erase(code)
+		for r: ActionRequest in reqs:
+			refusal = actions.validate(r, trial)
+			if refusal != "":
+				break
+			actions.execute(r, trial)
+		var gold := 0
+		if refusal == "":
+			sim = trial
+			gold = int(round(chest - float(sim.metrics.get("treasury", 0.0))))
+			total += gold
+		var dest := Vector2(-1, -1)
+		var days := 0
+		if req.action_code == "ARMY_MARCH":
+			dest = dest_px(repo, d)
+			days = CourierSystem.arrival_days(repo, state, code, dest, Vector2(-1, -1), -1,
+				Array(waypoints_px(repo, d)), int(d.get("carry_days", -1)))   # ride + march
+		lines.append({"code": code, "order": String(d["order"]), "dest_px": dest, "days": days,
+			"gold": gold, "refusal": refusal, "supply_town": String(d.get("supply_town", "")),
+			"hold_facing": int((d["hold"] as Dictionary).get("facing", 0)) if d.has("hold") else -1})
+	return {"lines": lines, "total": total}
+
+
+## Seal and send (spec §3.3): every draft the review passes runs as its real
+## order through `actions`, in code order — a courier and a fee each; one the
+## review refuses, or whose order is refused on the live state, stays a draft
+## with its reason. A draft is struck BEFORE its order runs, so ActionSystem's
+## set-aside note never fires for its own deploy. {sent: [codes], refused: {code: why}}.
+static func deploy(repo: DataRepository, state: GameState, actions: ActionSystem) -> Dictionary:
+	var sent: Array = []
+	var refused: Dictionary = {}
+	for line: Dictionary in review(repo, state, actions)["lines"]:
+		var code := String(line["code"])
+		var d := of(state, code)
+		var why := String(line["refusal"])
+		if why == "":
+			state.war_drafts.erase(code)
+			for r: ActionRequest in requests_from(repo, state, code, d):
+				why = actions.validate(r, state)
+				if why != "":
+					break
+				actions.execute(r, state)
+			if why == "":
+				sent.append(code)
+				continue
+		d["refused"] = why
+		state.war_drafts[code] = d
+		refused[code] = why
+	return {"sent": sent, "refused": refused}
+

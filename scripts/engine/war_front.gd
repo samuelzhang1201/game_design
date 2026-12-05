@@ -121,3 +121,38 @@ static func compass_words(deg: int) -> String:
 	var points := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
 	var idx := int(round(float(bearing) / 45.0)) % 8
 	return "%s (%d°)" % [points[idx], bearing]
+
+
+## A blue front drawn for `codes` (spec 2026-10-11-war-room-front-line-design
+## §1): each regiment's post along the stroke `stroke_id` (assign, by its
+## place along the line) becomes its draft — a march to the post holding a
+## `hold` facing the teeth on arrival, or a halt with the hold where it
+## already stands (within 1 pack px). A march `actions` cannot place is
+## refused with its reason. {planted: [codes], refused: {code: why}}.
+static func plant(repo: DataRepository, state: GameState, actions: ActionSystem, stroke_id: String,
+		codes: Array) -> Dictionary:
+	var out := {"planted": [], "refused": {}}
+	var stroke: Dictionary = state.war_plans[WarPlans.STROKES].get(stroke_id, {})
+	if stroke.is_empty():
+		return out
+	var positions := {}
+	for c: Variant in codes:
+		var reg := Units.row(repo, String(c), state)
+		positions[String(c)] = Vector2(ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, reg)))
+	for a: Dictionary in assign(repo, stroke, codes, positions):
+		var code := String(a["code"])
+		var px := ArmySystem.metres_to_pack(repo, a["dest_m"])
+		var hold := {"stance": HOLD_STANCE, "facing": int(a["facing_deg"])}
+		var here := ArmySystem.position_of(repo, state, Units.row(repo, code, state))
+		if here.distance_to(px) <= 1.0:
+			WarDrafts.plant(repo, state, code, WarDrafts.GARRISON, px, [], -1, "", 0, hold, stroke_id)
+			out["planted"].append(code)
+			continue
+		var why := actions.validate_place(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": px.x, "y": px.y}), state)
+		if why != "":
+			out["refused"][code] = why
+			continue
+		WarDrafts.plant(repo, state, code, WarDrafts.MARCH, px, [], -1, "", 0, hold, stroke_id)
+		out["planted"].append(code)
+	return out
+

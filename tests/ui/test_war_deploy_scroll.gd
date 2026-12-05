@@ -162,7 +162,8 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	var plain := int(Game.review_drafts()["lines"][0]["gold"])
 	Game.plant_draft(code, "march", here + Vector2(12, 0), [], -1, town, 1000)
 	var line: Dictionary = Game.review_drafts()["lines"][0]
-	assert_eq(String(line["supply"]), String(Game.data.burgs[town]["label"]))
+	assert_eq(String(line["supply_town"]), town)
+	assert_string_contains(WarDeployScroll.line_words(line), String(Game.data.burgs[town]["label"]))
 	assert_gt(int(line["gold"]), plain, "the supply point's own order is counted")
 	var couriers := Game.state.couriers.size()
 	Game.deploy_drafts()

@@ -801,4 +801,5 @@ func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	assert_true(view.plan_input().tool.in_hand(), "the front stays in hand")
 	var lines: Array = Game.review_drafts()["lines"]
 	assert_eq(lines.size(), 1)
-	assert_ne(String(lines[0]["hold"]), "", "the resolutions say the hold")
+	assert_eq(int(lines[0]["hold_facing"]), int(d["hold"]["facing"]), "the resolutions carry the hold")
+	assert_string_contains(WarDeployScroll.line_words(lines[0]), "then hold, facing", "and the scroll says it")

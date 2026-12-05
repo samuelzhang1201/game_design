@@ -295,17 +295,12 @@ func apply_event_choice(choice_id: String) -> Dictionary:
 	return out
 
 func try_execute(req: ActionRequest) -> Dictionary:
-	var out := __execute(req)
-	if bool(out["ok"]):
-		SignalHub.state_changed.emit()
-	return out
-
-## One order validated and run, saying nothing: the callers say it once.
-func __execute(req: ActionRequest) -> Dictionary:
 	var err := engine.actions.validate(req, state)
 	if err != "":
 		return {"ok": false, "error": err, "outcome": null}
-	return {"ok": true, "error": "", "outcome": engine.actions.execute(req, state)}
+	var outcome := engine.actions.execute(req, state)
+	SignalHub.state_changed.emit()
+	return {"ok": true, "error": "", "outcome": outcome}
 
 
 ## Armies as selection groups (spec 2026-11-27-army-groups-design): the crown's
@@ -331,37 +326,12 @@ func plant_draft(code: String, order: String, dest_px: Vector2, waypoints: Array
 	SignalHub.state_changed.emit()
 
 
-## A blue front drawn for `codes` (spec 2026-10-11-war-room-front-line-design
-## §1): each regiment's post along the stroke `stroke_id` (WarFront.assign, by
-## its place along the line) becomes its draft — a march to the post holding
-## `hold` facing the teeth on arrival, or a halt with the hold where it
-## already stands (within 1 pack px). {planted: [codes], refused: {code: why}}.
+## A blue front drawn for `codes` (WarFront.plant): each regiment's post on
+## the stroke becomes its draft. {planted: [codes], refused: {code: why}}.
 func plant_front(stroke_id: String, codes: Array) -> Dictionary:
-	var out := {"planted": [], "refused": {}}
 	if state == null:
-		return out
-	var stroke: Dictionary = state.war_plans[WarPlans.STROKES].get(stroke_id, {})
-	if stroke.is_empty():
-		return out
-	var positions := {}
-	for c: Variant in codes:
-		var reg := Units.row(data, String(c), state)
-		positions[String(c)] = Vector2(ArmySystem.pack_to_metres(data, ArmySystem.position_of(data, state, reg)))
-	for a: Dictionary in WarFront.assign(data, stroke, codes, positions):
-		var code := String(a["code"])
-		var px := ArmySystem.metres_to_pack(data, a["dest_m"])
-		var hold := {"stance": WarFront.HOLD_STANCE, "facing": int(a["facing_deg"])}
-		var here := ArmySystem.position_of(data, state, Units.row(data, code, state))
-		if here.distance_to(px) <= 1.0:
-			WarDrafts.plant(data, state, code, WarDrafts.GARRISON, px, [], -1, "", 0, hold, stroke_id)
-			out["planted"].append(code)
-			continue
-		var why := engine.actions.validate_place(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": px.x, "y": px.y}), state)
-		if why != "":
-			out["refused"][code] = why
-			continue
-		WarDrafts.plant(data, state, code, WarDrafts.MARCH, px, [], -1, "", 0, hold, stroke_id)
-		out["planted"].append(code)
+		return {"planted": [], "refused": {}}
+	var out := WarFront.plant(data, state, engine.actions, stroke_id, codes)
 	if not out["planted"].is_empty():
 		SignalHub.state_changed.emit()
 	return out
@@ -440,87 +410,18 @@ func restore_plans(snapshot: Dictionary) -> void:
 	SignalHub.plans_changed.emit()
 
 
-## The resolutions as they would be sealed now (spec §3.3): each draft's
-## line — who, the order, where to, days, its gold — and why it would be
-## refused. The gold is MEASURED, not summed from tables: the orders run in
-## code order on ONE quiet copy of the state (the order's own cost, its
-## always-rows and its courier's fee, whatever they are), each line spending
-## before the next is weighed, so the review and the seal agree on a paused
-## clock; a line validate refuses (the chest included: _validate_army counts
-## the order and its courier) spends nothing.
+## The resolutions as they would be sealed now (WarDrafts.review): raw lines
+## and the measured total, the live state untouched.
 func review_drafts() -> Dictionary:
-	var lines: Array = []
-	var total := 0
-	var sim := GameState.from_dict(state.to_dict(), false)
-	for code: String in WarDrafts.codes(state):
-		var d := WarDrafts.of(state, code)
-		# a march draft may carry a new load: its order runs first (spec
-		# 2026-10-07-march-waypoints ruling 8), the line its gold and the march's
-		var reqs := WarDrafts.requests_from(data, state, code, d)
-		var req: ActionRequest = reqs.back()
-		for r: ActionRequest in reqs:   # the march, when a front's stance rides behind it
-			if r.action_code == "ARMY_MARCH":
-				req = r
-		var reg := Units.row(data, code, state)
-		# each order weighed after the one before it has spent; a draft of two
-		# runs on its own copy, kept only when both pass (nothing half-spent)
-		var trial := sim if reqs.size() == 1 else GameState.from_dict(sim.to_dict(), false)
-		var chest := float(trial.metrics.get("treasury", 0.0))
-		var refusal := ""
-		trial.war_drafts.erase(code)
-		for r: ActionRequest in reqs:
-			refusal = engine.actions.validate(r, trial)
-			if refusal != "":
-				break
-			engine.actions.execute(r, trial)
-		var gold := 0
-		if refusal == "":
-			sim = trial
-			gold = int(round(chest - float(sim.metrics.get("treasury", 0.0))))
-			total += gold
-		var to := "where it stands"
-		var days := 0
-		if req.action_code == "ARMY_MARCH":
-			var dest := WarDrafts.dest_px(data, d)
-			to = Intel.place_label(data, state, dest)
-			days = CourierSystem.arrival_days(data, state, code, dest, Vector2(-1, -1), -1,
-				Array(WarDrafts.waypoints_px(data, d)), int(d.get("carry_days", -1)))   # ride + march
-		var town := String(d.get("supply_town", ""))
-		lines.append({"code": code, "label": String(reg.get("label", code)), "order": String(d["order"]),
-			"to": to, "days": days, "gold": gold, "refusal": refusal,
-			"supply": String((data.burgs.get(town, {}) as Dictionary).get("label", town)) if town != "" else "",
-			"hold": WarFront.compass_words(int((d["hold"] as Dictionary).get("facing", 0))) if d.has("hold") else ""})
-	return {"lines": lines, "total": total}
+	return WarDrafts.review(data, state, engine.actions)
 
 
-## Seal and send (spec §3.3): every draft the review passes runs through
-## try_execute as its real order, in code order — a courier and a fee each;
-## one the review refuses stays a draft with its reason. A draft is struck
-## BEFORE its order runs, so ActionSystem's set-aside note never fires for its
-## own deploy.
+## Seal and send (WarDrafts.deploy): every draft the review passes runs as its
+## real order; one refused stays a draft with its reason.
 func deploy_drafts() -> Dictionary:
-	var sent: Array = []
-	var refused: Dictionary = {}
-	for line: Dictionary in review_drafts()["lines"]:
-		var code := String(line["code"])
-		var d := WarDrafts.of(state, code)
-		var why := String(line["refusal"])
-		if why == "":
-			state.war_drafts.erase(code)
-			var out := {}
-			for r: ActionRequest in WarDrafts.requests_from(data, state, code, d):
-				out = __execute(r)
-				if not bool(out.get("ok", false)):
-					break
-			if bool(out.get("ok", false)):
-				sent.append(code)
-				continue
-			why = String(out.get("error", ""))
-		d["refused"] = why
-		state.war_drafts[code] = d
-		refused[code] = why
+	var out := WarDrafts.deploy(data, state, engine.actions)
 	SignalHub.state_changed.emit()
-	return {"sent": sent, "refused": refused}
+	return out
 
 ## Free movement within the current region (user ruling 2026-08-30: no time
 ## cost). Returns false (and moves nothing) for an unknown or out-of-region

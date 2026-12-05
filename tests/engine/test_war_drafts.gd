@@ -161,3 +161,25 @@ func test_restore_puts_back_and_erases() -> void:
 	assert_eq(WarDrafts.of(state, "other"), given)
 	given["order"] = "march"
 	assert_eq(String(WarDrafts.of(state, "other")["order"]), "garrison", "it is a copy")
+
+
+## WarDrafts.review / deploy run headless on the engine alone (no Game).
+func test_review_is_raw_and_spends_nothing_then_deploy_sends_it() -> void:
+	var actions := TickEngine.new(repo).actions
+	WarDrafts.plant(repo, state, code, "march", _somewhere())
+	var chest: float = state.metrics["treasury"]
+	var r := WarDrafts.review(repo, state, actions)
+	var line: Dictionary = r["lines"][0]
+	assert_eq(String(line["code"]), code)
+	assert_eq(String(line["refusal"]), "")
+	assert_gt(int(line["gold"]), 0)
+	assert_eq(int(r["total"]), int(line["gold"]))
+	assert_almost_eq((line["dest_px"] as Vector2).distance_to(_somewhere()), 0.0, 1.0)
+	assert_eq(int(line["hold_facing"]), -1, "no front, no hold")
+	assert_eq(String(line["supply_town"]), "")
+	assert_eq(float(state.metrics["treasury"]), chest, "the review spends nothing")
+	var out := WarDrafts.deploy(repo, state, actions)
+	assert_eq(out["sent"], [code])
+	assert_false(WarDrafts.any(state), "a sent draft is struck")
+	assert_almost_eq(chest - float(state.metrics["treasury"]), float(line["gold"]), 1.0,
+		"the seal spends what the review measured")

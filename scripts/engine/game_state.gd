@@ -505,7 +505,7 @@ func to_dict() -> Dictionary:
 	}
 	return saved
 
-## `invalidate` false for a scratch copy of the live state (Game.review_drafts):
+## `invalidate` false for a scratch copy of the live state (WarDrafts.review):
 ## the live border caches stay warm, since the copy changes no owner.
 static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	# Pre-versioning saves carry no field and count as version 1. A newer
