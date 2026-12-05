@@ -1,8 +1,8 @@
 class_name Map3DLocomotionPolicy
 extends RefCounted
-## Each arm's installed locomotion certificate as the 3D map reads it
+## Each arm's locomotion policy row as the 3D map reads it
 ## (data/army/unit_locomotion.csv, loaded by DataRepository into
-## unit_footprints[arm].locomotion_certificate): the admitted MARCH phase, the stride,
+## unit_footprints[arm].locomotion): the admitted MARCH phase, the stride,
 ## the contact bound and the turn -> pose provider that Map3DUnitTurn steps a standing
 ## piece's turn through. Presentation only: nothing in the engine reads it.
 ## Moved here from Map3DCandidateGait when the body layer left the engine
@@ -10,12 +10,12 @@ extends RefCounted
 
 const KEYS: Array[String] = ["march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "contact_um", "provider"]
 
-static var _cache: Dictionary = {}  ## [arm, certificate hash] -> policy(); the certificate is read-only data
+static var _cache: Dictionary = {}  ## [arm, policy row hash] -> policy(); the row is read-only data
 
 
 ## The arm's policy: {phase, stride_m, contact_um, solve}, or {error}.
 static func policy(repo: DataRepository, arm: String) -> Dictionary:
-	var raw: Variant = repo.unit_footprints.get(arm, {}).get("locomotion_certificate")
+	var raw: Variant = repo.unit_footprints.get(arm, {}).get("locomotion")
 	if not raw is Dictionary: return {"error": "%s has no installed locomotion policy" % arm}
 	var key := [arm, raw.hash()]
 	if not _cache.has(key): _cache[key] = _policy(arm, raw)
@@ -58,7 +58,7 @@ static func skeleton(anim: AnimationPlayer) -> Skeleton3D:
 	return found[0] if not found.is_empty() else null
 
 
-## A whole number above zero (an int, or a float holding one), as the certificate's contact bound must be.
+## A whole number above zero (an int, or a float holding one), as the row's contact bound must be.
 static func _positive_whole(v: Variant) -> bool:
 	if v is int: return v > 0
 	if v is float: return is_finite(v) and v == floorf(v) and v > 0.0

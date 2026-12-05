@@ -103,8 +103,8 @@ class SelectionTests(unittest.TestCase):
             git('commit', '-qm', 'rename and delete')
             self.assertEqual(set(selector.changed_paths(base, tmp)), {'scripts/engine/old.gd', 'scripts/ui/renamed.gd', 'data.csv'})
 
-    def test_tool_python_runs_no_gut_unless_gut_executes_or_a_route_owns_it(self):
-        for path in ['tools/units3d/cavalry_march_phase.py', 'tools/units3d/test_cavalry_march_phase.py',
+    def test_tool_python_runs_no_gut_unless_a_route_owns_it(self):
+        for path in ['tools/units3d/cloth_mask.py', 'tools/units3d/soldier_arp/test_pivot_metrics.py',
                      'tools/imagegen/commander_portrait_pipeline.py', 'tools/data_index.py']:
             self.assertEqual(self.select(path)['categories'], [], path)
         self.assertEqual(set(self.select('tools/map3d/bake_houses.py')['categories']), {'engine-economy', 'map3d', 'ui'})

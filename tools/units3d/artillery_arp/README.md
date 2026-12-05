@@ -5,7 +5,7 @@ gunner (kettle hat, jerkin over a quilted tunic, a linstock in his right hand) a
 on a four-wheeled carriage, as ONE piece on ONE skeleton.
 
 **The artillery arm wears it** (`army_models.tres`, `army_art.csv`'s `artillery` row: "On the map" below). It
-has its own pivot pair (below) but no locomotion certificate of its own, no fire or smoke and no realm tint
+has its own pivot pair (below) but no locomotion policy of its own, no fire or smoke and no realm tint
 yet: "Still to do".
 
 ## Source (git-ignored)
@@ -157,12 +157,11 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
 
 ## Still to do
 
-- **The locomotion certificate** (owner 2026-12-01: wire it first, the turning later). The installed
-  certificate (`docs/reviews/cluster-formations/evidence/locomotion/artillery/`, `unit_locomotion.csv`,
-  `data/army/balance.csv` `body_locomotion_artillery_*`) is still the stand-in infantry's and does not cover
+- **The locomotion policy** (owner 2026-12-01: wire it first, the turning later). The installed
+  policy row (`data/army/unit_locomotion.csv`) is still the stand-in infantry's and does not cover
   this figure: the engine keeps its turn time and contact bound, and the opt-in candidate body path would pose
   a gun by the infantry's stride and the infantry's pivot plan. The view's turns do not go through it
-  (`army_art.csv` `pivot` `own`, "The turn in place" above). A certificate of its own needs the footprint
+  (`army_art.csv` `pivot` `own`, "The turn in place" above). A policy of its own needs the footprint
   first: the MARCH envelope (2.19 m, 1130 simulation m at this scale) is wider than the arm's 875 m footprint
   radius (`data/army/unit_footprints.csv`).
 - The engine's bodies are still spaced for a foot soldier (that footprint), so in a battle a foe's figure can

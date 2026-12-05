@@ -1,7 +1,7 @@
 class_name Map3DOwnPivot
 extends RefCounted
 ## The turn -> pose provider of an arm whose model carries its OWN pivot clips and no pivot plan
-## (`army_art.csv` `pivot` `own`: the artillery's gun crew, whose installed locomotion certificate
+## (`army_art.csv` `pivot` `own`: the artillery's gun crew, whose locomotion policy row
 ## is still the stand-in infantry's): the clip itself, scaled to the turn. A PIVOT clip is authored
 ## for a quarter turn, in place in the model's frame (planted feet ride the ground the map turns
 ## under the piece). At `phase` of a turn of T degrees every bone stands min(|T| / 90, 1) of the
@@ -9,7 +9,7 @@ extends RefCounted
 ## shorter steps — and a bone that ROLLS (its name begins `wheel`) turns as far as the ground under
 ## it has: the clip's own pose at `phase` x |T| / 90, a whole clip's roll added for each whole
 ## quarter past the first. A turn past a quarter plays the body as authored, so its planted feet
-## slip on the map: a view consumer's pose (Map3DUnitTurn), outside the certificates.
+## slip on the map: a view consumer's pose (Map3DUnitTurn), outside the locomotion policy.
 
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 const QUARTER_UDEG := 90000000.0

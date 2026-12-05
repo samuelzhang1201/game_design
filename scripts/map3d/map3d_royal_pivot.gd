@@ -16,7 +16,7 @@ extends RefCounted
 ## the seated plane (STANDBY itself stands 0-5 mm up). Legs are solved by Map3DCavalryPivot.sample
 ## against hoof frames planted in the ground (its START frame, turning with the body), so phase 0
 ## and 1 are MARCH(PLAN.march_phase) exactly. Plan: assets/3D/units/royal/royal_pivot_plan.json.
-## Reads no clock or state and certifies nothing.
+## Reads no clock or state.
 
 const _Pivot: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot.gd")
 const _Math: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
@@ -35,11 +35,6 @@ const _ZERO: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3
 static var _plan: Dictionary = {}
 static var _bound_by_id: Dictionary = {}  # skeleton instance id -> {rest, patches, stand, riders, turns}
 const CONTACT_CACHE: int = 64  # turns whose contact plans a figure keeps (cleared whole when full)
-
-
-## Certifier provider (tools/units3d/certify_locomotion.py), through the shared shell.
-static func pose(player: AnimationPlayer, skeleton: Skeleton3D, request: Dictionary) -> void:
-	Provider.apply(solve, player, skeleton, request)
 
 
 ## One phase of a `turn_udeg` pivot: {ok, reason, pose: {bone: local Transform3D}}.
@@ -68,8 +63,7 @@ static func solve(player: AnimationPlayer, skeleton: Skeleton3D, clip: String, t
 ## CONTACT_CACHE turns a figure): {march, op, kernel} (Map3DCavalryPivot.prepare of the turn's contact plan).
 ## The import drops the constant Saddle, Sword and Chest tracks from every clip but the PIVOTs, so a
 ## MARCH seek leaves those bones as the figure last showed them. From the rest pose, seek the turn's
-## pivot clip first (as Provider.apply does before every certified solve), so the cached MARCH pose
-## never depends on the pose the figure showed before.
+## pivot clip first, so the cached MARCH pose never depends on the pose the figure showed before.
 static func prepared(player: AnimationPlayer, skeleton: Skeleton3D, bound: Dictionary, turn_udeg: int) -> Dictionary:
 	var profile: Dictionary = plan()
 	if bound.riders.is_empty():
@@ -215,7 +209,7 @@ static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> 
 		var bends: Array = []
 		var limits: Array = []
 		for name: String in names:
-			limits.append(PI)  # no anatomical limit is claimed; the sampled certificate judges the result
+			limits.append(PI)  # no anatomical limit is claimed
 		for i: int in range(1, names.size() - 1):
 			bends.append(Vector2(-PI, PI))
 			var a: Vector3 = globals[names[i]].origin - globals[names[i - 1]].origin
@@ -226,8 +220,7 @@ static func rest_of(skeleton: Skeleton3D, skin: Skin, landmarks: Dictionary) -> 
 
 
 ## A hoof's patch: its body vertices (weight share over PLAN.patch_share on the hoof bone) within
-## PLAN.patch_band_m of their lowest at rest — the certifier's material patch, which its config's
-## patch_band_m must match — with their packed skin, bound to bone names.
+## PLAN.patch_band_m of their lowest at rest, with their packed skin, bound to bone names.
 static func patches(mesh: MeshInstance3D, profile: Dictionary) -> Dictionary:
 	var names: Array[String] = []
 	var binds: Array[Transform3D] = []
@@ -316,8 +309,7 @@ static func plan() -> Dictionary:
 
 
 ## {ok, reason, rest, patches, stand}: the kernel rest, hoof patches and seated stand of this
-## figure, built once per skeleton. The cache is never evicted and each figure scans its mesh:
-## fine for the certifier; the consumer (CF04c) must key it on the shared skin and mesh instead.
+## figure, built once per skeleton. The cache is never evicted and each figure scans its mesh.
 static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 	var id: int = skeleton.get_instance_id()
 	if not _bound_by_id.has(id):

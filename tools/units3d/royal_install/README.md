@@ -62,7 +62,7 @@ Godot --path . -s res://tools/units3d/royal_install/pivot_frames.gd -- --out DIR
 
 ## The re-keyed MARCH (LOCO-ROY-MARCH, owner ruling R-J 2026-11-13)
 
-The delivered gallop's planted hooves slid and its toes broke over into the ground (certifier:
+The delivered gallop's planted hooves slid and its toes broke over into the ground (measured:
 slide 339,795 µm, penetration 36,419 µm, against contact 29,338 µm). Its hoof chains, and nothing
 else, are re-keyed:
 
@@ -94,16 +94,14 @@ delivered MARCH at 64 intervals:
   takes no correction there. The R-B skin rule measures every pivot against that pose.
 * Only the 18 hoof-chain rotations change (`Map3DCavalryPivot`'s chain IK). In the GLB, the other
   bones, every origin and scale, and the other clips are the delivery's, byte for byte. The 120 fps import
-  re-samples every clip's playback, and the certifier's pivots, hold and skin checks read that
+  re-samples every clip's playback, and the pivots, hold and skin checks read that
   playback. Key 64 is key 0, which closes the hoof
   chains' 2.3 mm loop seam.
 
 `march_transplant.py` (test: `test_march_transplant.py`) first checks that Godot's bone locals are the
 GLB's own keys. It then appends the 18 channels and repoints their samplers; every original byte is
 kept. `royal.glb.import` imports at `animation/fps` 120: at 30 Godot re-bakes MARCH to the delivered
-17 keys, and at 240 the native-jets proof (`Map3DRoyalNativeJets`) cannot cover the 1e-5 s cut
-before each key (it needs keys at least 5.12 ms apart). `royal_locomotion_source.tres` pins the new
-digests; its observations stay those of the delivered clip. Evidence:
+17 keys. Evidence:
 `docs/reviews/cluster-formations/evidence/locomotion/royal/march-reauthor/`.
 
 ## DEATH (owner 2026-12-02: Blender 里做 DEATH; installed for now, the model is to be replaced)
@@ -124,5 +122,4 @@ rider does: the delivery is one fused mesh whose saddle and saddle cloth are ski
 leaving the saddle tore it (`r1_death_rolloff_rejected.py`); his sword's grip is skinned to the hand and the blade
 together, so it is not let go either. The whole fall stays inside the royal's body envelope (cf01 tilt rule, sword
 excluded: MARCH 1.826 m, DEATH 1.761). `death_transplant.py` appends the clip alone (no original byte or table entry
-changes; every matched node's rest must equal the shipped one), so `royal_locomotion_source.tres`' source hashes and
-the royal certificate are re-issued after it (owner ruling 2026-12-02, for this clip only).
+changes; every matched node's rest must equal the shipped one).

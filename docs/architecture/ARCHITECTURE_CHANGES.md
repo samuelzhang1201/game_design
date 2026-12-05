@@ -814,3 +814,38 @@ Everything else from main (the stand-off meeting in the middle, reinforcement jo
 refused-contact memory, the gait's run reasons, the artillery and battle-figure
 pivots, the cavalry melee rework, the new art and audio) is taken as main wrote it.
 
+---
+
+## Merge — `origin/main` @ `aeb811f1` (#485, #486) into the architecture branch
+
+**Date:** 2026-12-05. GUT not run. A real merge (two parents). Code: this branch wins.
+Documentation and certificates: **main wins** (Tommy's decision).
+
+Main made two owner-level cleanups, both kept:
+- **Context cleanup (#485).** Every nested `CLAUDE.md`, every `guide/*.md`, the
+  project skills and agents and `docs/superpowers/` specs and plans are deleted; the
+  root `CLAUDE.md` holds the game, its design documents and invariants, and
+  `docs/design/GAME_RULES.md` / `ART_DIRECTION.md` carry the rules. The rules this
+  log's steps wrote into nested guides are gone with them; **this log is now where
+  the structure is written down**. Our `scripts/common/CLAUDE.md` is deleted too.
+  The root `CLAUDE.md` is main's, plus a short **Code architecture** section: the
+  layers, "the engine stops at the regiment", `Game` as the kernel (one signal per
+  write, codes not words) and the `__` private rule.
+- **Certificates removed (#486, owner: 证书相关全部删掉).** No locomotion
+  certificates, royal proofs, SHA pins or `certify_locomotion.py`. Each arm's
+  locomotion policy is its `unit_locomotion.csv` row, loaded as
+  `unit_footprints[arm].locomotion` (was `locomotion_certificate`; the `digest`
+  column is gone). `Map3DLocomotionPolicy.policy` reads it; `Map3DPivotProvider.apply`
+  (the certifier's entry) is gone.
+
+Main's edits to the body layer (`body_motion.gd`, `unit_bodies.gd`,
+`body_round_reconcile.gd`, `map3d_candidate_gait.gd`, `map3d_candidate_bodies.gd`,
+`map3d_royal_locomotion_source.gd`, the `test_body_*` tests,
+`tools/map3d/body_paths_fixture.gd`) and the candidate placement / march code it
+re-added to `ArmyGround` and `ArmySystem` stay deleted (steps 1–4).
+`test_battle_groups.gd`'s two new `BattleSystem._at_m` calls read `Units.at_m`.
+
+`map3d_royal_locomotion_source.gd` comes back as main's 6-line `Map3DRoyalLocomotionSource`
+(only `@export var landmarks`): step 1 deleted the old proof-carrying script, but
+`Map3DRoyalPivot.bind` still loads `royal_locomotion_source.tres`, whose script it is.
+

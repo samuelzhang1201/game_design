@@ -12,7 +12,7 @@ extends RefCounted
 ## bind must match it, including twist/shear. Never regenerate it from a pose.
 ## Native full affine locals are distinct: authored_pose={locals,entry,exit},
 ## each an exact bone-name -> Transform3D dictionary. Native continuity and
-## source provenance are caller preconditions, not certificates this seam issues.
+## source provenance are caller preconditions this seam does not check.
 ## operation={start_heading,end_heading,turn_degrees,duration,phase,entry_phase,
 ## exit_phase}: floats; degrees [0,360), shortest turn (-180,180] (+180 tie),
 ## seconds >0, phase [0,1], native phases [0,1). No input is retimed or clamped.
@@ -26,7 +26,7 @@ extends RefCounted
 ## Output={ok,locals,diagnostics}; failure locals is empty, success copies EVERY
 ## local. Only the 18 listed limb/hoof bases may rotate; native local origins
 ## and stretch/shear remain unchanged. Other locals pass through exactly.
-## This numerical seam does not certify native-window art, skin/sole or envelopes.
+## This numerical seam does not judge native-window art, skin/sole or envelopes.
 
 const _Math: GDScript = preload("res://scripts/map3d/map3d_cavalry_pivot_math.gd")
 const _BEND_DOMAIN: Vector2 = Vector2(-PI, PI)

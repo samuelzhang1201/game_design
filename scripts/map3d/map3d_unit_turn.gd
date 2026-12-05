@@ -4,7 +4,7 @@ extends RefCounted
 ## WALKING it faces its day's route across a stretch of road either side of where it is drawn
 ## (`walk_heading`), so at a corner it wheels round over the road it walks while its men keep
 ## marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped (`pivot`): each figure
-## is posed by its arm's certified turn -> pose provider (Map3DLocomotionPolicy.policy, the
+## is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy, the
 ## Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
 ## piece's yaw runs from its old way to its new one as the
 ## provider's contract has it (yaw0 - turn x phase). An arm with no provider, a smaller
@@ -96,7 +96,7 @@ static func pivot(repo: DataRepository, piece: Dictionary, yaw: float, want: flo
 
 
 ## The turn -> pose solve of `piece`'s arm: its installed policy's provider (`rule`), or — an arm
-## whose army_art.csv `pivot` is `own` (the artillery: its certificate is still the stand-in
+## whose army_art.csv `pivot` is `own` (the artillery: its policy row is still the stand-in
 ## infantry's and does not cover its gun crew) — its model's own PIVOT clips (Map3DOwnPivot).
 static func _provider(repo: DataRepository, piece: Dictionary, rule: Dictionary) -> Callable:
 	var own := String(repo.army_art.get(String(piece.get("model", "")), {}).get("pivot", "")) == "own"
