@@ -1246,7 +1246,7 @@ func _on_free_text(text: String) -> void:
 	_free_text.editable = false
 	# The current beat's minister is who the player is facing — conversational
 	# text ("who are you") is answered by them unless the parse says the
-	# player addressed someone else (see Game._converse_speaker).
+	# player addressed someone else (see CourtSpeech.speaker_for).
 	var facing := ""
 	var beat := current_beat()
 	if String(beat.get("kind", "")) == "minister":

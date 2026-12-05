@@ -601,19 +601,15 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 			"error": "the council will hear no more orders this month"})
 		return
 	__prompts_this_tick += 1
-	var heard_by: Array = audience if not audience.is_empty() \
-		else LocationSystem.occupants(data, state, state.current_location)
-	for id in heard_by:
-		AgentMemory.remember(data, state, String(id), "you", text,
-			heard_by, state.current_location, state.tick)
-	if not heard_by.is_empty():
+	var heard_by := CourtSpeech.listeners(data, state, audience)
+	if CourtSpeech.hear(data, state, "you", text, heard_by):
 		SignalHub.state_changed.emit()
 	__ensure_llm()
 	# One call, two parts (spec 2026-09-09 §4): the engine picks who answers
 	# BEFORE the call so the model speaks in one persona; the reply's
 	# narrative is printed under that name and its impacts go through the
 	# ledger, the actions through ActionSystem, both via OrderPipeline.
-	var speaker := __order_speaker(text, speaker_hint, heard_by)
+	var speaker := CourtSpeech.speaker_for(data, state, text, speaker_hint, heard_by)
 	voicer.order(text, speaker, current_report, state, data,
 		func(res: Dictionary):
 			if not res["ok"]:
@@ -625,7 +621,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
 				"world_rejected": out["world_rejected"]}
 			var narrative := String(res.get("narrative", ""))
-			if __addressed_absent(res["court_reaction"], heard_by):
+			if CourtSpeech.addressed_absent(state, res["court_reaction"], heard_by):
 				# The player named someone who is NOT here (user ruling
 				# 2026-08-30: no conversations with the absent): a herald note
 				# replaces whatever voice the model used.
@@ -634,84 +630,10 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 			elif narrative != "":
 				var reply := {"speaker": __speaker_name(speaker), "speaker_id": speaker,
 					"text": narrative, "degraded": false}
-				__remember_reply(reply, heard_by)
+				CourtSpeech.hear(data, state, speaker, narrative, heard_by)
 				result["reply"] = reply
 			SignalHub.state_changed.emit()
 			cb.call(result))
 
-## True when the reply addressed real characters and none of them heard it.
-func __addressed_absent(court_reaction: Dictionary, heard_by: Array) -> bool:
-	var named := 0
-	for id in court_reaction.get("addressed", []):
-		if state.characters.has(String(id)) and String(id) != "you":
-			named += 1
-			if String(id) in heard_by:
-				return false
-	return named > 0
-
-## A conversational reply is itself words spoken aloud: everyone who heard
-## the question heard the answer — the speaker included, so a character
-## remembers what they themselves said (review finding 2026-09-01: memory
-## recorded only the ruler's voice). Herald fallbacks (speaker_id "") are
-## out-of-fiction notes and are not remembered.
-func __remember_reply(reply: Dictionary, heard_by: Array) -> void:
-	var sid := String(reply.get("speaker_id", ""))
-	if sid == "" or not state.characters.has(sid):
-		return
-	for id in heard_by:
-		AgentMemory.remember(data, state, String(id), sid,
-			String(reply.get("text", "")), heard_by, state.current_location,
-			state.tick)
-
 func __speaker_name(id: String) -> String:
 	return (state.characters[id] as Character).display_name if state.characters.has(id) else "Herald"
-
-## Who answers, chosen BEFORE the call so the model speaks in one persona:
-## the character the player faces; else someone present whose name or seat
-## the text mentions; else the present holder of the seat whose topics the
-## text touches; else the Chancellor if present; else anyone present; else ""
-## for the herald. Only someone at the player's location may answer
-## (user ruling 2026-08-30: no conversations with the absent).
-func __order_speaker(text: String, hint: String, audience: Array) -> String:
-	var present: Array = audience if not audience.is_empty() \
-		else LocationSystem.occupants(data, state, state.current_location)
-	if hint in present:
-		return hint
-	var lower := text.to_lower()
-	for id in present:
-		var c: Character = state.characters.get(String(id))
-		if c == null or String(id) == "you":
-			continue
-		for token in c.display_name.split(" ", false):
-			if token.length() > 3 and lower.contains(token.to_lower()):
-				return String(id)
-		if c.seat != "" and lower.contains(c.seat.to_lower()):
-			return String(id)
-	# A question in a seat's domain goes to that seat's holder when present
-	# ("how is my army?" -> the Marshal): council_seats.csv `topics`.
-	for seat: String in data.seats:
-		var holder := String(state.council.get(seat, ""))
-		if holder == "" or not holder in present:
-			continue
-		for word in String(data.seats[seat].get("topics", "")).split("|", false):
-			if __mentions(lower, word):
-				return holder
-	var chancellor := String(state.council.get("chancellor", ""))
-	if chancellor in present:
-		return chancellor
-	return String(present[0]) if not present.is_empty() else ""
-
-## Whole-word match, so "port" does not fire on "important".
-func __mentions(lower: String, word: String) -> bool:
-	var at := lower.find(word)
-	while at >= 0:
-		var before_ok := at == 0 or not __is_word_char(lower.unicode_at(at - 1))
-		var end := at + word.length()
-		var after_ok := end >= lower.length() or not __is_word_char(lower.unicode_at(end))
-		if before_ok and after_ok:
-			return true
-		at = lower.find(word, at + 1)
-	return false
-
-func __is_word_char(c: int) -> bool:
-	return (c >= 97 and c <= 122) or (c >= 48 and c <= 57) or c == 95
