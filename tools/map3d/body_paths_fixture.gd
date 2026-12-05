@@ -280,7 +280,7 @@ func _commit_v2(intents: Array) -> bool:
 		var piece := MapObjects.army_piece(_repo, _state.army_roster[intent.unit])
 		var body := {"unit": intent.unit, "slot": int(intent.slot), "start": [int(row.x_m), int(row.y_m)], "start_yaw_udeg": int(row.facing_deg) * BodyMotion.LOCOMOTION_Q,
 			"final_facing_deg": int(row.facing_deg), "budget_m": int(intent.budget_m)}
-		var turn_q := int(_repo.unit_footprints[piece].locomotion_certificate.turn_q)
+		var turn_q := int(_repo.unit_footprints[piece].locomotion.turn_q)
 		var low := 0
 		var high := mini(BodyMotion._length(intent.path_m), int(intent.budget_m))
 		var best: Array = [intent.path_m[0]]

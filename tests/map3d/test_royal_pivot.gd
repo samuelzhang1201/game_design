@@ -54,10 +54,6 @@ func test_plan_admits_one_march_phase() -> void:
 	assert_eq(plan.march_phase, 0.4375, "MARCH key 7/16")
 	assert_eq(plan.step_deg, 15.0)
 	assert_eq(plan.support_m, 0.003)
-	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-		"res://docs/reviews/cluster-formations/evidence/locomotion/royal/provider-check.config.json"))
-	assert_eq(plan.patch_band_m, float(config.patch_band_m), "the royal certifier config's patch_band_m")
-	assert_eq(float(config.entry_phase), plan.march_phase, "the certifier enters MARCH where the pivot leaves it")
 	assert_eq(plan.blend, 0.25)
 	assert_eq(plan.rider_root, "Saddle")
 
@@ -91,7 +87,7 @@ func test_the_rekeyed_march_survives_the_import() -> void:
 
 
 func test_leaves_and_rejoins_march_exactly() -> void:
-	# The certifier's seams MARCH(7/16) -> pivot(0) and pivot(1) -> MARCH(7/16) are exact,
+	# The seams MARCH(7/16) -> pivot(0) and pivot(1) -> MARCH(7/16) are exact,
 	# and the root is never moved (the body's yaw stays BodyMotion's).
 	for turn: int in [1, -1, 90000000, 180000000, -179999999]:
 		for phase: float in [0.0, 1.0]:
@@ -170,8 +166,8 @@ func test_bad_requests_return_no_pose() -> void:
 		assert_eq(out.locals, {})
 
 
-func test_every_certifier_grid_turn_solves_through_the_turn() -> void:
-	# tools/units3d/certify_locomotion.py turn_grid(): a failure would fall back to the seeked clip.
+func test_every_grid_turn_solves_through_the_turn() -> void:
+	# A failure would fall back to the seeked clip.
 	var turns: Array[int] = [1, -1, 2000000, -2000000, 45000000, -45000000, 90000000, -90000000,
 		135000000, -135000000, 179999999, -179999999, 180000000]
 	for turn: int in turns:
@@ -206,7 +202,7 @@ func test_the_cached_solve_is_the_uncached_sample_bit_for_bit() -> void:
 	# solve() keeps the MARCH pose, riders and contact plan per figure and turn; sample() derives them
 	# again. The MARCH pose is the one seeked from the rest pose after the turn's PIVOT clip (the
 	# import drops MARCH's constant Saddle, Sword and Chest tracks), whatever the figure showed before.
-	for turn: int in [37000000, -101000000, 3, -179999998]:  # off the certifier grid: cache misses
+	for turn: int in [37000000, -101000000, 3, -179999998]:  # off the turn grid: cache misses
 		var clip: String = "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT"
 		_sk.reset_bone_poses()
 		Shell.seek(_player, _sk, clip, 0.0)

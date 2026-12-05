@@ -572,7 +572,7 @@ static func _failure(reason: String) -> Dictionary:
 	result.error = reason
 	return result
 
-## CF05 admission never repairs rows, clears a frozen day or certifies future motion/round consumers.
+## CF05 admission never repairs rows, clears a frozen day or vouches for future motion/round consumers.
 static func validate_battle_candidate(repo: DataRepository, source: GameState, boundary: Dictionary) -> Dictionary:
 	if repo == null or source == null: return _failure("Battle validation requires data and source")
 	for code: Variant in source.army_roster:

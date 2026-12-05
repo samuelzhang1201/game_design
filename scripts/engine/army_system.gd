@@ -2362,7 +2362,7 @@ static func _body_source_error(repo: DataRepository, state: GameState, version: 
 		for code: String in state.regiments.keys() + state.foes.keys():
 			if is_naval(repo, state, code): continue
 			var piece := MapObjects.army_piece(repo, state.army_roster[code])
-			if BodyMotion._loco_policy(repo, piece).is_empty(): return "Unsupported locomotion policy/certificate: " + piece
+			if BodyMotion._loco_policy(repo, piece).is_empty(): return "Unsupported locomotion policy: " + piece
 	var seen := {}
 	for code: Variant in tx.marching_codes:
 		if not code is String or seen.has(code) or not tx.march_entries.has(code): return "Invalid frozen march membership"

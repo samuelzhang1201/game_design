@@ -22,7 +22,7 @@ horse action named in `act["horse"]`. Every authoring step, gate and owner rulin
 
 writes `cavalry.glb` and the three `cavalry_cavalry_atlas{,_mr,_n}.jpg` into
 `ROOT/assets/3D/units/cavalry/` and prints (or writes to OUT.json) the measured report. Then a Godot
-import, then the pivot / certificate steps below.
+import, then the pivot steps below.
 
 - **Skeleton** `cavalry_rig`, 120 bones: the knight's 70 deform bones plus `cc_weapon.r` under a bone
   `Saddle` (on the horse's `spine_02.x`), the horse's 48 deform bones. The pivot solver binds the legs
@@ -110,12 +110,11 @@ import, then the pivot / certificate steps below.
   constant over ATTACK: dropped, the lance would show the usual grip); the import script
   (`archer_arp/pivot_import.gd`) still re-keys the PIVOT pair exactly.
 
-## Pivots and certificate
+## Pivots
 
 The cavalry pivot is the royal solver bound to this rig (`Map3DCavalryLocomotion`, plan
 `assets/3D/units/cavalry/cavalry_pivot_plan.json`): it leaves, holds and rejoins MARCH at
 `march_phase` 63/104 (the left hind and right fore planted). Its stand is the held MARCH pose with every
 hoof seated (`stand_clip` MARCH): STANDBY's horse stands its left fore 22 cm ahead of the right, and
-from the run's body the solver could not set that hoof down. Then `tools/units3d/certify_locomotion.py`
-on `docs/reviews/cluster-formations/evidence/locomotion/cavalry/certificate.config.json`, and every
-other arm's certificate re-issued (they hash `army_art.csv` and the cf01 `measurements.json`).
+from the run's body the solver could not set that hoof down. The policy row is
+`data/army/unit_locomotion.csv`'s `cavalry`.

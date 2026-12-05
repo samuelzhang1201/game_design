@@ -43,12 +43,10 @@ func test_locomotion_integer_heading_bins() -> void:
 func _loco_fixture(points: Array = [[100, 100]]) -> Dictionary:
 	var f := _fixture(points)
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	# An explicit test certificate is not installed arm support or art acceptance.
-	f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+	# An explicit test policy is not installed arm support or art acceptance.
+	f.repo.unit_footprints[piece].locomotion = {
 		"turn_q": 400000, "contact_um": 100, "radius_m": 10,
 		"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-	f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-	f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	f.repo.balance.army_march_grid_px = 1
 	var slopes := PackedByteArray()
 	slopes.resize(10000)
@@ -247,11 +245,11 @@ func test_locomotion_closed_terrain_and_stale_input_retry() -> void:
 			"rng": changed.rng.randi_range(0, 100)
 			"owner": changed.army_roster[f.code].kingdom_code = "fixture:other"
 			"pose": changed.regiments[f.code].body_groups[0].x_m += 1
-			"policy": f.repo.unit_footprints[piece].locomotion_certificate.digest = "b".repeat(64)
+			"policy": f.repo.unit_footprints[piece].locomotion.turn_q += 1
 		before = changed.to_dict()
 		assert_eq(_api().call("commit_locomotion_candidate", f.repo, changed, p).status, "error", kind)
 		assert_eq(changed.to_dict(), before)
-		f.repo.unit_footprints[piece].locomotion_certificate.digest = "a".repeat(64)
+		if kind == "policy": f.repo.unit_footprints[piece].locomotion.turn_q -= 1
 
 func test_locomotion_unsupported_and_raw_schema_fail_closed() -> void:
 	if not _loco_ready(): return
@@ -263,26 +261,25 @@ func test_locomotion_unsupported_and_raw_schema_fail_closed() -> void:
 		assert_true(_loco_plan(f, [bad]).cursor.is_empty(), str(value))
 	assert_true(_loco_plan(f, [intent, intent]).cursor.is_empty())
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	var certificate: Dictionary = f.repo.unit_footprints[piece].locomotion_certificate.duplicate(true)
-	for field: String in ["digest", "radius_m", "turn_q", "clips", "all_turns", "contact_um"]:
-		var bad := certificate.duplicate(true)
+	var row: Dictionary = f.repo.unit_footprints[piece].locomotion.duplicate(true)
+	for field: String in ["radius_m", "turn_q", "clips", "all_turns", "contact_um"]:
+		var bad := row.duplicate(true)
 		match field:
-			"digest": bad.digest = "invalid"
 			"radius_m": bad.radius_m -= 1
 			"turn_q": bad.turn_q = BodyMotion.INT_MAX
 			"clips": bad.clips = ["MARCH"]
 			"all_turns": bad.all_turns = false
 			"contact_um": bad.contact_um = 0
-		f.repo.unit_footprints[piece].locomotion_certificate = bad
+		f.repo.unit_footprints[piece].locomotion = bad
 		assert_true(_loco_plan(f, [intent]).cursor.is_empty(), field)
-	f.repo.unit_footprints[piece].locomotion_certificate = certificate
+	f.repo.unit_footprints[piece].locomotion = row
 	for field: String in ["clips", "all_turns"]:
 		for value: Variant in [0.25, "true", null, [], {}]:
-			var bad := certificate.duplicate(true)
+			var bad := row.duplicate(true)
 			bad[field] = value
-			f.repo.unit_footprints[piece].locomotion_certificate = bad
+			f.repo.unit_footprints[piece].locomotion = bad
 			assert_true(_loco_plan(f, [intent]).cursor.is_empty(), field + " " + str(value))
-	f.repo.unit_footprints[piece].locomotion_certificate = certificate
+	f.repo.unit_footprints[piece].locomotion = row
 	var p := _loco_plan(f, [intent])
 	for field: String in ["version", "cursor", "policy_digest", "moves", "reasons"]:
 		var bad := p.duplicate(true)
@@ -423,9 +420,9 @@ func test_locomotion_json_control_both_loader_branches_and_forged_pivot() -> voi
 		bad.military_migration.body_motion.receipt = BodyMotion._hash(forged)
 		bad = _json(bad)
 		var before := bad.to_dict()
-		assert_eq(BodyMotion.commit_locomotion_candidate(f.repo, bad, forged).status, "error", "rehashing a forged pivot cannot bypass certified timing")
+		assert_eq(BodyMotion.commit_locomotion_candidate(f.repo, bad, forged).status, "error", "rehashing a forged pivot cannot bypass the planned timing")
 		var successor := BodyMotion.plan_locomotion_candidate(f.repo, bad, [], 70, 1)
-		assert_true(successor.cursor.is_empty(), "successor validates the saved certified timing and sweep")
+		assert_true(successor.cursor.is_empty(), "successor validates the saved planned timing and sweep")
 		if successor.has("version"):
 			assert_eq(BodyMotion.commit_locomotion_candidate(f.repo, bad, successor).status, "error", "successor cannot replace a forged old control")
 		assert_eq(bad.to_dict(), before)
@@ -996,42 +993,28 @@ func test_real_frozen_boundary_plan_commit_and_json_retry() -> void:
 	assert_eq(BodyMotion.commit(f.repo, restored, tamper, boundary).status, "error")
 	assert_eq(restored.to_dict(), after)
 
-const ARMS: Array[String] = ["infantry", "archers", "cavalry", "artillery", "royal"]
-
-## LOCO-POLICY: unit_locomotion.csv and the balance rows admit every arm, and the installed row is
-## exactly its certificate (engine block, consumer requirements, stride and provider).
-func test_installed_policies_are_the_certificates() -> void:
+## LOCO-POLICY: unit_locomotion.csv admits every land arm.
+func test_installed_policies_admit_every_arm() -> void:
 	var repo := SuiteData.repo()
-	for arm: String in ARMS:
-		var path := "res://docs/reviews/cluster-formations/evidence/locomotion/%s/certificate.json" % arm
-		var certificate: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-		assert_eq(certificate.status, "NUMERIC_PASS", arm)
+	for arm: String in ["infantry", "archers", "cavalry", "artillery", "royal", "axemen", "heavy_infantry", "militia"]:
 		var policy := BodyMotion._loco_policy(repo, arm)
-		assert_eq(policy, BodyMotion._canonical(certificate.locomotion_certificate), arm + " engine block")
-		var installed: Dictionary = repo.unit_footprints[arm].locomotion_certificate
-		for key: String in ["march_stop_phases", "march_start_phases", "hold_clip", "hold_phases"]:
-			assert_eq(installed[key], certificate.consumer_requirements[key], "%s %s" % [arm, key])
-		assert_eq(installed.stride_m, float(certificate.config.stride_m), arm + " stride")
-		assert_eq(installed.provider, "res://" + String(certificate.config.provider), arm + " provider")
-		assert_eq(int(repo.balance["body_locomotion_%s_turn_q" % arm]), int(certificate.locomotion_certificate.turn_q))
-		assert_eq(int(repo.balance["body_locomotion_%s_contact_um" % arm]), int(certificate.locomotion_certificate.contact_um))
+		assert_false(policy.is_empty(), arm)
+		assert_true(ResourceLoader.exists(repo.unit_footprints[arm].locomotion.provider), arm + " provider")
 
 ## The consumer's fields ride along without entering the engine's policy (or its plan hash);
-## any other extra key, or a balance row that disagrees, refuses the arm.
+## any other extra key refuses the arm.
 func test_policy_admits_consumer_fields_only() -> void:
 	var repo := SuiteData.repo()
-	var installed: Dictionary = repo.unit_footprints.infantry.locomotion_certificate
-	assert_eq(BodyMotion._loco_policy(repo, "infantry").keys().size(), 6)
+	var installed: Dictionary = repo.unit_footprints.infantry.locomotion
+	assert_eq(BodyMotion._loco_policy(repo, "infantry").keys().size(), 5)
 	assert_false(BodyMotion._loco_policy(repo, "infantry").has("stride_m"))
 	installed.extra = 1
 	assert_true(BodyMotion._loco_policy(repo, "infantry").is_empty(), "unknown key refuses")
 	installed.erase("extra")
-	repo.balance.body_locomotion_infantry_contact_um += 1
-	assert_true(BodyMotion._loco_policy(repo, "infantry").is_empty(), "balance row must equal the certificate")
 
 
 func test_locomotion_row_refuses_typos() -> void:
-	var good := {"arm": "archers", "digest": "d", "turn_q": "400000", "contact_um": "1", "radius_m": "2",
+	var good := {"arm": "archers", "turn_q": "400000", "contact_um": "1", "radius_m": "2",
 		"clips": "MARCH", "all_turns": "true", "march_stop_phases": "0.0", "march_start_phases": "0.0",
 		"hold_clip": "MARCH", "hold_phases": "0.0", "stride_m": "1.5", "provider": "p.gd"}
 	assert_eq(DataRepository._locomotion_row(good).provider, "res://p.gd")

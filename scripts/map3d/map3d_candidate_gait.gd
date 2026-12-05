@@ -1,26 +1,26 @@
 class_name Map3DCandidateGait
 extends RefCounted
 ## How a v2 candidate figure moves its feet (CF04c, candidate only): only what the arm's
-## installed locomotion policy certifies. MARCH starts, stops and holds at the policy's
+## locomotion policy (unit_locomotion.csv) admits. MARCH starts, stops and holds at the policy's
 ## admitted phase; a leg walks the nearest whole number of MARCH strides, its cadence set by
 ## the leg's time; a pivot's pose comes from the policy's turn ->
 ## pose provider (Map3DPivotProvider). Every pose is scrubbed from the committed operation
 ## time (MARCH held at speed 0 and sought, a pivot posed by the provider), so there is no
 ## crossfade and no frame-delta playback.
-## GARRISON/STANDBY are not admitted until certified. Anything missing refuses the unit.
+## GARRISON/STANDBY are not admitted. Anything missing refuses the unit.
 
 const Provider = preload("res://scripts/map3d/map3d_pivot_provider.gd")
 const KEYS: Array[String] = ["march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "contact_um", "provider"]
 
-static var _cache: Dictionary = {}  ## [arm, certificate hash] -> policy(); the certificate is read-only data
+static var _cache: Dictionary = {}  ## [arm, policy row hash] -> policy(); the row is read-only data
 static var _solved: Dictionary = {}  ## [arm, clip, turn, phase] -> the provider's solve (one per pose, shared by figures)
 
 
 ## The consumer's slice of the arm's installed policy: {phase, stride_m, contact_um, solve}, or {error}.
-## contact_um bounds the native clip (the certificate's); no leg's loop count is held to it.
+## contact_um bounds the native clip; no leg's loop count is held to it.
 ## The engine's BodyMotion._loco_policy must admit these fields too (LOCO-POLICY widens it).
 static func policy(repo: DataRepository, arm: String) -> Dictionary:
-	var raw: Variant = repo.unit_footprints.get(arm, {}).get("locomotion_certificate")
+	var raw: Variant = repo.unit_footprints.get(arm, {}).get("locomotion")
 	if not raw is Dictionary: return {"error": "%s has no installed locomotion policy" % arm}
 	var key := [arm, raw.hash()]
 	if not _cache.has(key): _cache[key] = _policy(arm, raw)
@@ -111,7 +111,7 @@ static func pose(ctx: Map3DContext, piece: Dictionary, child: Dictionary, row: D
 		if entering: Map3DClipChain.stop(anim)
 		anim.speed_scale = 0.0
 		if op.kind == "pivot":
-			# Provider.apply per figure, with the solve shared: every figure of a rig at one
+			# The solve is shared per figure: every figure of a rig at one
 			# (clip, turn, phase) gets the same pose, and a provider solve costs milliseconds.
 			var key := [String(piece.get("model", "")), name, int(op.turn_udeg), phase]
 			if not _solved.has(key):

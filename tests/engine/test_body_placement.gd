@@ -183,7 +183,7 @@ func test_plan_raw_stale_atomic_json() -> void:
 	f.grid.water[cell] = 0
 	f.repo.balance.army_march_grid_px = 0
 	var missing_grid := ArmyGround.commit_body_placement_candidate(f.repo, accepted, wire, _boundary(accepted))
-	assert_eq(missing_grid.status, "error", "retry cannot certify a missing terrain grid")
+	assert_eq(missing_grid.status, "error", "retry cannot accept a missing terrain grid")
 	assert_null(missing_grid.candidate)
 	f.repo.balance.army_march_grid_px = 1
 	MarchPath.use(f.repo, f.grid)
@@ -846,11 +846,9 @@ func test_v2_completed_metadata_preserves_receipts() -> void:
 	if initialized.candidate == null: return
 	f.state = initialized.candidate
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+	f.repo.unit_footprints[piece].locomotion = {
 		"turn_q": 400000, "contact_um": 100, "radius_m": int(f.repo.unit_footprints[piece].radius_m),
 		"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-	f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-	f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	var engine := TickEngine.new(f.repo)
 	var begun := engine.begin_locomotion_march_candidate(f.state)
 	assert_eq(begun.status, "complete", begun.reason)
@@ -903,11 +901,9 @@ func _completion_fixture(imported: bool = false, previous_sequence: String = "0"
 	f.state = initialized.candidate
 	f.state.military_migration.body_placement.sequence = previous_sequence
 	var piece := MapObjects.army_piece(f.repo, f.state.army_roster[f.code])
-	f.repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64), "turn_q": 400000,
+	f.repo.unit_footprints[piece].locomotion = {"turn_q": 400000,
 		"contact_um": 100, "radius_m": int(f.repo.unit_footprints[piece].radius_m),
 		"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-	f.repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-	f.repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	var town := ""
 	for code: String in f.repo.burgs:
 		if ArmyGround.holds(f.repo, f.state, f.state.army_roster[f.code].kingdom_code, code):
@@ -1004,7 +1000,7 @@ func test_completion_fixture_cache_matches_cold_march_and_is_detached() -> void:
 		first.state.military_rosters[first.code].cohort_ids.clear()
 		first.incomplete.day_resolution.clear()
 		first.boundary.clear()
-		first.repo.balance.body_locomotion_infantry_turn_q += 1
+		first.repo.unit_footprints.infantry.locomotion.turn_q += 1
 		first.grid.closed[0] = 1
 		actual.candidate.military_migration.body_placement.completion_json = "corrupt"
 		actual.plan.effects.entries.clear()
@@ -1207,13 +1203,13 @@ func test_v2_completion_proof_rejects_rehashed_effects_and_changed_basis() -> vo
 			"receipt": proof.plans[0].boundary.receipt = "b".repeat(64)
 			"day": proof.plans[0].boundary.abs_day = str(bad.absolute_day() + 1)
 			"law": f.repo.laws[f.law].scope = "province"
-			"policy": f.repo.balance.body_locomotion_infantry_turn_q += 1
+			"policy": f.repo.unit_footprints.infantry.locomotion.turn_q += 1
 			"terrain": f.grid.closed[0] = 1
 		_completion_set_proof(bad, proof)
 		bad.military_migration.body_placement.receipt = BodyMotion._hash(proof.plans[0])
 		_completion_reject(f, bad)
 		if field == "law": f.repo.laws[f.law].scope = "camp"
-		if field == "policy": f.repo.balance.body_locomotion_infantry_turn_q -= 1
+		if field == "policy": f.repo.unit_footprints.infantry.locomotion.turn_q -= 1
 		if field == "terrain": f.grid.closed[0] = 0
 
 func test_v2_completion_proof_rejects_tampered_origin_and_prefix() -> void:

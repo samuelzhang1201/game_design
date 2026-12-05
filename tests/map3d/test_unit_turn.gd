@@ -1,6 +1,6 @@
 extends GutTest
 ## Map3DUnitTurn (owner 2026-12-01: 必须有转弯的动作): a walking piece wheels round its road's
-## corners, a standing one steps its turn through its arm's certified pivot provider.
+## corners, a standing one steps its turn through its arm's pivot provider.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const ARMS := ["infantry", "heavy_infantry", "axemen", "militia", "archers", "cavalry", "royal", "artillery"]
@@ -106,7 +106,7 @@ func test_a_piece_off_screen_turns_without_the_provider() -> void:
 	assert_false(Map3DUnitTurn.turning(piece), "the step ends off screen")
 
 
-## The gun crew turns by its model's own pivot clips (army_art.csv `pivot` `own`; its certificate is
+## The gun crew turns by its model's own pivot clips (army_art.csv `pivot` `own`; its policy row is
 ## the stand-in infantry's), scaled to the turn. Hand-computed: a wheel standing x m off the axis the
 ## piece turns about, its axle r m up, rolls x * turn / r; the installed gun's fore wheels stand
 ## 0.446 m out on 0.158 m, so the first half of a 90 degree turn (45 degrees) rolls each
@@ -114,7 +114,7 @@ func test_a_piece_off_screen_turns_without_the_provider() -> void:
 ## left pair rolls against the right.
 func test_the_gun_crews_own_pivot_is_scaled_to_the_turn() -> void:
 	assert_eq(String(_repo.army_art["artillery"].get("pivot", "")), "own")
-	assert_eq(String(_repo.army_art["infantry"].get("pivot", "")), "", "every other arm keeps its certified provider")
+	assert_eq(String(_repo.army_art["infantry"].get("pivot", "")), "", "every other arm keeps its policy provider")
 	var piece := _piece("artillery")
 	var anim: AnimationPlayer = piece["anims"][0]
 	var skeleton := Map3DCandidateGait._skeleton(anim)

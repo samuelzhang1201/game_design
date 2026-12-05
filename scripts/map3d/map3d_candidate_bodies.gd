@@ -200,7 +200,7 @@ static func along_locomotion_candidate(sampled: Dictionary, time_q: int) -> Dict
 
 ## What the drawn figures cannot show honestly refuses the whole unit (no partial
 ## publication): a v1 leg off the saved facing would walk sideways on forward-only
-## clips, and a v2 row needs everything its arm's certified gait requires (Map3DCandidateGait).
+## clips, and a v2 row needs everything its arm's gait policy requires (Map3DCandidateGait).
 static func _candidate_render_error(ctx: Map3DContext, piece: Dictionary, sampled: Dictionary) -> String:
 	if piece["groups"].size() != sampled.rows.size(): return "Figures disagree with bodies"
 	for i: int in sampled.rows.size():
@@ -335,7 +335,7 @@ static func _animate_candidate(ctx: Map3DContext, code: String, piece: Dictionar
 		var row: Dictionary = sample.rows[i]
 		var speed := 0.0
 		if row.has("move"):
-			# v2: only the arm's certified gait, posed from the committed op time (no clip playback).
+			# v2: only the arm's gait policy, posed from the committed op time (no clip playback).
 			var op := _locomotion_op(row.move, _time_q(share))
 			moving = moving or op.kind == "move"
 			turning = turning or op.kind == "pivot"

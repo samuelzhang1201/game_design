@@ -15,7 +15,7 @@ func _small(repo: DataRepository) -> void:
 		row.pitch_m = 80
 		row.width_m = (int(row.files) - 1) * 80 + 2 * R
 		row.depth_m = (int(row.ranks) - 1) * 80 + 2 * R
-		if row.has("locomotion_certificate"): row.locomotion_certificate.radius_m = R
+		if row.has("locomotion"): row.locomotion.radius_m = R
 	repo.balance.battle_ranged_cone_permille = 250
 	assert_eq(int(repo.bal("battle_ranged_reach_m")), 400)
 	assert_eq(int(repo.bal("battle_group_contact_m")), 100)

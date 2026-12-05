@@ -60,11 +60,9 @@ func _fixture(layout: String = "touch", ranged: bool = false) -> Dictionary:
 	state.foe_next_id = 9
 	for code: String in army:
 		var piece := MapObjects.army_piece(repo, army[code])
-		repo.unit_footprints[piece].locomotion_certificate = {"digest": "a".repeat(64),
+		repo.unit_footprints[piece].locomotion = {
 			"turn_q": 400000, "contact_um": 100, "radius_m": int(repo.unit_footprints[piece].radius_m),
 			"clips": ["PIVOT_LEFT", "PIVOT_RIGHT", "MARCH"], "all_turns": true}
-		repo.balance["body_locomotion_" + piece + "_turn_q"] = 400000
-		repo.balance["body_locomotion_" + piece + "_contact_um"] = 100
 	state.battles = [_battle(repo, state, 8, a, b, rows), _battle(repo, state, 9, c, d, rows)]
 	var term := {"policy": "protect", "scope": "battle", "until_day": 0, "end_condition": "battle_end", "conditions": {}}
 	state.battles[0].parley.agreed = {"ceasefire": term}
