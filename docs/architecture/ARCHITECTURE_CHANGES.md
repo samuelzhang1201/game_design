@@ -1115,3 +1115,49 @@ as `main` for all four corpus states.
 
 Left for later: `MilitaryReorganization._split` (~290 ms of its own) and
 `MilitaryCommanders.serving` (a scan per `_appoint`, ~40 ms).
+
+## Contact scan: a quiet day without the town-by-town distance work
+
+Step 3 of the state-structure migration (#490: M5).
+
+### Before
+
+On the opening campaign a day with no march and no battle took ~300 ms, three
+quarters of it in the ten tactical substeps. Timed by function:
+
+- `BattleSystem.detect` (each substep, ~15 ms) asked `town_contact` for every
+  garrisoned town and every foe, 374 times a scan at ~22 µs: each call read the
+  foe's position again, the town's reach, the map scale and the largest
+  clearance radius, and for nearly every pair went on to the clearance branch
+  (the town's seat, two radii) before answering "no contact".
+- `ArmySystem.march_day_saved` (each substep, ~4.4 ms) built the clearance
+  blockers of every unit even when no column had a march to step.
+
+### What changed
+
+- **`BattleSystem.town_contact_at(repo, state, town, f, at, scan)`**: the body of
+  `town_contact` with the foe's position read once per scan (`detect` keeps it
+  per foe, dropped with its other reads when a contact is acted on) and the
+  reads that hold for a scan in `contact_scan(repo)`: the map scale, the
+  clearance switch, each town's reach, and `2 × ArmyGround.max_radius + the
+  touch`. Past that bound no seat and no arm can bring a foe within a town's
+  clearance limit (`r_seat + r_foe + touch`, both radii at most `max_radius`), so
+  it answers "" before reading the seat. `town_contact` keeps its signature and
+  calls it.
+- **`ArmySystem.march_day_saved`** returns at once when no column has a saved
+  march entry (the blockers it skips are read only inside the loop).
+- **Test** (`tests/engine/test_contact_scan.gd`): for every town and foe of two
+  corpus states (23,946 pairs), `town_contact_at` answers what the formula
+  without the bound answers; a foe placed 1 m to 1 km past a town's reach too.
+
+### Check
+
+`tools/state_golden.gd -- --days 30` gives the same hashes as `main` for all four
+corpus states (30 days takes the `battle` state through its battle and the
+opening one through raids). engine-military (1,575 tests) and engine-core (827)
+pass in full.
+
+| Opening campaign | Before | After |
+| --- | --- | --- |
+| `BattleSystem.detect`, one scan | ~15 ms | ~6 ms |
+| `TickEngine.resolve_day`, a quiet day (20-day average) | 304 ms | 205 ms |
