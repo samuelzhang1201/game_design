@@ -1,0 +1,101 @@
+# Game Rules
+
+How the game plays as built: the rules a player meets, at design level. Council mechanics are in `COUNCIL_SYSTEM.md`, manors and purses in `MANOR_SYSTEM.md`, the prologue in `CHAPTER_0.md`, the data in `DATA_ARCHITECTURE.md`. Every tuning value lives in `data/` (each folder's `balance.csv` and its tables); this document names the rule, never the number.
+
+## Time
+
+- The clock runs in days; a month is 30 days and settles at its end (economy, morale, recovery, development, hazards). Twelve months a year.
+- The clock runs continuously at a chosen speed; Space pauses. There is no End Turn, and giving an order never starts the clock.
+- A day ends in a fixed order: works, marches, couriers, the enemy's thinking, scouting, the day's movement in tactical steps, battles, sieges, raids, camps and sight, supply and meals, hunger and conduct, the economy, reports — then, on the 30th, the month's settlement.
+- An encounter can halt the day: the player acknowledges the contact before that battle's round is fought, then play resumes exactly where it stopped.
+
+## The king and his orders
+
+- The player is the king of the realm and the lord of ONE province (the house holding most of a province's manors controls it). The king has a position on the map and can travel or follow an army.
+- An order to a regiment within the king's command radius is received at once. Beyond it, a **courier** rides the fastest route (roads, trails, rivers; around scarps; across water at sea pace) and the order takes effect only when he reaches the column. Weather and terrain set his pace; he charges a fee. A newer order supersedes an older one still riding; several orders to one unit issued the same day ride together for one fee.
+- The arrival day shown for an order is one number: the ride plus the march.
+
+## Weather
+
+Each province has weather in spells, by season and terrain. It slows couriers and marches. It is deterministic from the campaign seed.
+
+## Laws
+
+- Laws (economic, political and military) are decreed by the crown and carried by couriers: one to each province, or for a camp law to each camp and field unit. A place follows the newest decree that has REACHED it; until then it follows the old value. The decreed value is what the realm shows; the value in force is what each place obeys.
+- A decree costs gold and any listed costs, plus a fee per courier, and starts a cooldown. Re-sending to places that were missed costs only the fees.
+- A law's effects are table rows: one-off payments when a province's value changes (shared by population), monthly effects per unit or per army, or flags other systems read (e.g. `plunder`, `quarter`, `ransom`, `desertion_penalty`).
+- An event can impose a law at once everywhere, without couriers.
+
+## Regiments and the march
+
+- The army is split at the start into units. One unit holds each held town's seat (its works and garrison morale); others camp round it (free supply). A unit that arrives somewhere settles automatically into a camp slot on dry ground.
+- A unit carries morale, supplies (days in hand), hidden training, and a roster of people: fit, wounded, captured, dead, released. Strength comes from equipment scaled by the fit crew; the drawn piece shows nine, six or three figures by strength.
+- **Pace** is the slowest arm's pace × readiness (supplies, morale, training) × carried load × weather × ground (roads are faster; height tiers slow). A march may carry waypoints. Slopes too steep and water are gone round on the shortest path.
+- **Camps**: a unit idle in the field builds a camp over days; a camp defends better and cuts loss on incoming supply. Leaving a camp takes one full packing day; a packing column can still be attacked.
+- **Clearance**: no two land units overlap. A column meeting a friendly unit goes round it or waits; two columns blocking each other for two days, one gives way. A column meeting an enemy, or blocked at its destination, halts and faces it.
+- **Stances**: each regiment has a battle stance (default steady), changed by order and courier.
+- **Armies** are named selection groups of regiments — bookkeeping only; each regiment keeps its own march, supply and battle.
+- **Area tasks**: units can be sent to search, raid, destroy or besiege inside a circle; a preview shows cost and couriers before issuing. Arrival is never evidence the area was searched.
+- **Recruitment**: raised in a held province from rural or urban people, assembled at a town over time, paid once; reinforcement fills spare gear first. Officers are real named nobles; one person commands one unit. Wages are paid monthly.
+
+## Supply, hunger and conduct
+
+- Supplies are eaten a day at a time. A unit's home garrison tops up from its town, then the capital, then the crown's stock in the nearest towns; supply lines run along roads and lose a share to distance, hazards and enemy action. The war workshop turns goods into army stores.
+- A hungry column slows. On **enemy land**, the `plunder` law permits foraging; without it a unit forages anyway when supplies, morale or training fall below a line (desperate). Foraging strips the province's food for months, causes incidents, grievance and a Raided hazard; `no_havoc`, `protect_church`, `protect_women` soften it.
+- On **home land**, low morale, training and supplies together cause **desertion**, scaled by the `desertion_penalty` law.
+
+## Battles
+
+- A battle starts when a crown land unit and a foreign land unit with fit men come into contact. Withdrawing or routed units stay contactable until they are actually apart. Battles that touch merge into one field; nearby friendly units can join as reinforcements.
+- **Field battles open with a stand-off**: the two sides form lines across open ground and face each other before fighting; the fight happens in the ground between the lines.
+- Each unit stands as one fixed block of figures. A daily round compares each side's strength: equipment, identity (nobles fight better), training, morale, discipline, supply, terrain and height (higher ground helps, capped), arm-against-arm matchups, and the chosen action. Losses are whole people, apportioned fairly.
+- **Orders in battle** (each paid, delivered locally or by courier): attack, hold, flank, charge, pursue (optionally bounded by distance or provinces), retreat, or a unit task against a named target.
+- **Cavalry charge** earns its shock only after a real run-up to contact; a new charge needs a real disengagement and a day to regroup.
+- **Ranged fire**: bows arc over their own lines; cannon fire flat and are blocked by friends. Shooters fire only at targets in reach, in their forward cone and in their own sight; a shooter not attacking returns fire on attackers. In close contact, shooters defend.
+- **Battlefield events**: authored decisions can arise during a battle (reserves, abandoned food, wounded withdrawal), offered to the king if present or decided by the unit's commander if not.
+- **Reports**: a battle the king watches is reported at once; a distant one is reported only when its courier reaches the king.
+
+## Prisoners and ransom
+
+- Defeated men can be captured. Captives eat from their holder's stores. Prisoners can be released, ransomed or exchanged by agreement between realms, carried by riders; a ransom moves real gold from the captive's realm, part to the captor unit and the rest to its crown. Released civilians may carry a promise not to fight.
+- Noble casualties move their families' opinions.
+
+## The enemy
+
+- The raider realm's hosts assemble, advance on a day, and choose targets: a defended town (deploy and besiege), an empty town (its militia rises to defend it), or an undefended manor (raid). After a capture a host holds the town. The enemy's thinking is deterministic (no dice), driven by doctrines.
+- **Sieges**: a town's garrison is the units on its seat and in its camp. A siege blockades the town, cuts its supply lines, starves it, and ends in assaults; a fallen town's manors pass to the occupier. It can be liberated.
+- **Raids** take from the target manor day by day, strip it, and leave a Raided hazard; a beaten raiding host pays spoils.
+- **A lost town** costs the crown treasury, contentment and the council's confidence, and triggers the war's story beat — once per loss. Losing never ends the campaign.
+
+## Sight, intelligence and the fog of knowledge
+
+- The map is always lit; only INFORMATION is fogged. Provinces the crown controls show exact figures; the rest of the realm shows words; abroad shows only holder, stance and wealth tier.
+- The crown sees enemy units within sight range of its own units and towns. What is no longer seen becomes a **ghost**: the last known position and estimate, aging until forgotten. Spies and rumours also place ghosts.
+- **Spies** ride to a point outside the crown's own provinces and file a report whose quality depends on the place; the newest report overrides the words with its estimate, tagged by source and date.
+- **Missives**: every letter (receipts, the steward's monthly report, spy and battle reports, decree letters, audits) lands on the missive board. The crown's own acts are truth; battle and spy reports may be wrong.
+- **Hazards** (plague, unrest, raided land …) are areas with effects on marches, supply, wounds and morale; abroad only public ones are known.
+
+## Economy (summary; detail in MANOR_SYSTEM.md)
+
+- Every land cell is a manor held by a house. Each manor works one chief good chosen by terrain (changeable), yields by people × land value, and pays whole-gold tax under the laws in force in its province. Provinces and the realm are sums.
+- Two purses: the crown's (a share of the realm) and the lord's (the controlled province). Land can be bought inside the realm or across the border where it touches. Buildings take time and slots and yield goods or effects; transforming buildings consume inputs or stand idle.
+- Governors run governed flows (workshops, supply lines, works, trade) and may skim; an audit can catch them.
+- Industry and trade: markets buy and sell; tariffs apply at towns.
+
+## Development axes
+
+- Every realm has two independent scores, **Renaissance** and **Chivalry**, moving monthly by the laws the crown has decreed (foreign realms step toward a target set by their ruler's hidden preference). Scores cross tiers with hysteresis; tiers grant arm strength, upkeep costs, flags and unlocks. Chivalry binds the realm to honour (it rejects ranged and gunpowder, keeps honour-bound battle, pays heavy cavalry upkeep).
+- Crossing a tier fires events (`ev_21`–`ev_30`). Ministers react to decrees by their own leanings.
+- An equipment system (people and gear modelled apart: weapons, uniforms, formations and tactics as attachments) is planned to read the tiers' unlocks.
+
+## Height and the land
+
+- Mountains are height, not a biome: hills, mountains and peaks are bands of height. Height favours the defender in battle and raises supply use.
+- Landmarks are named local peaks and hollows.
+
+## The screens
+
+- **The court** is a war table by daylight: the realm's map in 3D, the LEFT column for facts (the realm, the hovered country, whatever is clicked), the RIGHT for people (the council and the record of what was said), the talk in an **audience window** over the map. Events stand in the same window.
+- **The WAR ROOM** is a separate 3D operations room (ink, vellum, brass, wax): sheets of the front, pieces per regiment, a folio of orders and drafts, a blue front line that posts regiments, and the staff's plans.
+- **The LEDGER** draws the realm as a galaxy of things, links and actions (economy, war, court, intelligence). It shows belief, not truth, and holds the clock while open.
+- **The missive board** collects every letter, counted until seen.

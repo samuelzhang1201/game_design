@@ -1,11 +1,6 @@
-# The owner's taste
+# Art Direction
 
-High-level aesthetic principles distilled from the owner's rulings. Each is a
-judgement about what looks right and why — never how to build it. Numbers,
-keys, techniques and the history of a ruling live in the subsystem's
-`CLAUDE.md`, its guide, or the feature's spec. When a new ruling lands, add
-the principle it teaches here in one or two sentences, or sharpen an
-existing one.
+The owner's aesthetic principles, distilled from their rulings. Each is a judgement about what looks right and why, never how to build it. When a new ruling lands, add the principle it teaches here in one or two sentences, or sharpen an existing one.
 
 ## The world is one picture
 - **One medium.** Everything on the map belongs to the same photograph, lit by

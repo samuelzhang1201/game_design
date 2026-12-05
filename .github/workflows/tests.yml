@@ -45,11 +45,8 @@ jobs:
           import pathlib, re
           for name in ['AGENTS.md', 'CLAUDE.md']:
               assert len(pathlib.Path(name).read_text()) < 20000, name
-          for name in re.findall(r'`([a-z0-9_/]+/CLAUDE\.md)`', pathlib.Path('CLAUDE.md').read_text()):
-              guide = pathlib.Path(name).read_text()
-              assert len(guide) < 30000, name
-              for topic in re.findall(r'`([a-z0-9_/]+/guide/[a-z0-9_]+\.md)`', guide):
-                  assert len(pathlib.Path(topic).read_text()) < 30000, topic
+          for name in re.findall(r'`(docs/design/[A-Za-z0-9_]+\.md)`', pathlib.Path('CLAUDE.md').read_text()):
+              assert pathlib.Path(name).is_file(), name
           PY
       - name: Select content categories for this change
         id: scope
