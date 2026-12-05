@@ -48,6 +48,12 @@ fi
 code=0
 python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . \
   -s tools/parse_all.gd > "$TEST_OUTPUT" 2>&1 || code=$?
+if [ "$code" = 124 ]; then
+  cat "$TEST_OUTPUT"
+  KEEP_TEST_OUTPUT=1
+  echo "FATAL: Parse check deadline exceeded; output preserved at $TEST_OUTPUT" >&2
+  exit 124
+fi
 if [ "$code" != "0" ]; then
   cat "$TEST_OUTPUT"
   echo "FATAL: not every script compiles (tools/parse_all.gd, exit $code)"
