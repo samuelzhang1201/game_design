@@ -221,17 +221,55 @@ func _formed_on_lines(f: Dictionary) -> int:
 	assert_eq(_formed(f, f.a), f.state.absolute_day())
 	return _formed(f, f.a)
 
-func test_attacker_closes_after_standoff_only() -> void:
-	var f := _fixture()
+## Both units 100 fit men; the foe (the campaign's first is an archer unit) made foot when `melee`.
+func _hundreds(f: Dictionary, melee: bool) -> void:
+	if melee:
+		for arm: String in f.repo.world_table("military", "unit_types"):
+			f.state.army_roster[f.enemy][arm] = "0"
+		f.state.army_roster[f.enemy].infantry = "500"
 	for code: String in [f.a, f.enemy]: Personnel.replace(f.repo, f.state, code, 100)
+
+func test_both_sides_step_to_the_middle_once_the_fight_is_joined() -> void:
+	# owner 2026-12-05: 战斗开始后快速行进到战场双方战斗; 混战战场就是双方对峙的中间那一块
+	var f := _fixture()
+	_hundreds(f, true)
+	assert_eq(BattleRanged.share(f.repo, f.state, f.enemy), 0, "foot against foot")
 	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	var d := _formed_on_lines(f)   # day D, attacking all along: on its line, no closing
 	assert_ne(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
+	assert_eq(BattleGroups.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i.ZERO, "on its saved place")
 	_day(f)
 	assert_eq(f.state.absolute_day(), d + 1)
-	# clear of its stand-off and attacking: it closes a whole battle_deploy_step_m, 1520 - 2500
+	# clear and attacking: BOTH step (3000 - 100) / 2 = 1450 forward of their lines, 1520 -> 70,
+	# where a battle with no stand-off deploys (test_legacy_battle_keeps_line_gap): fronts in contact
+	assert_eq(_at(f, f.a), Vector2i(70, 0))
+	assert_eq(_at(f, f.enemy), Vector2i(-70, 0), "the holder steps up to meet it in the middle")
+	assert_gt(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0, "in contact the same day")
+	# the battlefield stays where the lines stood: each saved place lies 1450 behind its unit
+	assert_eq(BattleGroups.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i(1450, 0))
+	assert_eq(BattleGroups.line_offset_m(f.repo, f.state, f.battle, f.enemy), Vector2i(-1450, 0))
+	_day(f)
+	assert_eq(_at(f, f.a), Vector2i(70, 0), "engaged: it holds the middle")
+	assert_eq(_at(f, f.enemy), Vector2i(-70, 0))
+	# a lull after a round was fought: nobody attacks, nobody falls back to its line
+	f.battle.rounds = 1
+	f.battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
+	assert_true(BattleGroups.translate(f.repo, f.state, f.battle, f.a, Vector2i(330, 0)))   # out of contact, as after a broken-off exchange
+	assert_eq(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0)
+	_day(f)
+	assert_eq(_at(f, f.a), Vector2i(70, 0), "back to the middle, not to its line at 1520")
+
+func test_a_ranged_holder_keeps_its_line_and_is_closed_on() -> void:
+	var f := _fixture()
+	_hundreds(f, false)
+	assert_eq(BattleRanged.share(f.repo, f.state, f.enemy), 1000, "foot against archers")
+	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+	_formed_on_lines(f)
+	_day(f)
+	# the attacker steps 1450 to the middle (70), then closes on the archers' line with what is
+	# left of battle_deploy_step_m 2500: 1050 more, 70 - 1050
 	assert_eq(_at(f, f.a), Vector2i(-980, 0))
-	assert_eq(_at(f, f.enemy), Vector2i(-1520, 0), "the holding side stays on its line")
+	assert_eq(_at(f, f.enemy), Vector2i(-1520, 0), "archers never step up to a melee")
 
 func test_holding_side_does_not_close() -> void:
 	var f := _fixture()

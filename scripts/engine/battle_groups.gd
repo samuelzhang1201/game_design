@@ -479,9 +479,26 @@ static func in_reach(repo: DataRepository, state: GameState, code: String, row: 
 	return grid == null or grid.clear(Vector2i(int(row.x_m), int(row.y_m)), Vector2i(int(other.x_m), int(other.y_m)))
 
 
+## Under it a coordinate or a radius is "plain": two such rows' squared distance and squared
+## reach stay inside 64 bits, so `placement` tests them without BattleGroupGeometry.pair's
+## checked arithmetic (the same answer; the checked path remains for anything larger).
+const PLAIN_M := 1 << 30
+
+
 ## Validate the complete proposed rows before publishing any slot or anchor.
 static func placement(repo: DataRepository, state: GameState, battle: Dictionary, include_other_fields := true) -> Dictionary:
-	var occupied: Array = []
+	# The battle's own rows, by column: every later row is tested against these alone (a row of
+	# another field never against another field's). `plain`: whole numbers under PLAIN_M, whose
+	# squares cannot overflow, so the overlap is BattleGroupGeometry.pair's test done in place.
+	var xs := PackedInt64Array()
+	var ys := PackedInt64Array()
+	var rs := PackedInt64Array()
+	var plains := PackedByteArray()
+	var points: Array = []
+	var owners: Array = []
+	var low := Vector2i(PLAIN_M, PLAIN_M)     # the plain own rows' discs' bounds: a row of another
+	var high := Vector2i(-PLAIN_M, -PLAIN_M)  # field outside them overlaps none of those rows
+	var all_plain := true
 	var overlap_error := {}
 	var grid := MarchPath.of_pack(repo)
 	var fields: Array = [battle]
@@ -500,21 +517,45 @@ static func placement(repo: DataRepository, state: GameState, battle: Dictionary
 			for value: Variant in field.groups[code]:
 				if not value is Dictionary: return {"ok": false, "error": "Invalid occupied row: " + code}
 				var row: Dictionary = value
-				var bounds := BattleGroupGeometry.envelope([row], int(footprint.radius_m))
-				if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
+				var radius := int(footprint.radius_m)
+				var plain := radius < PLAIN_M and _whole(row.get("x_m")) and _whole(row.get("y_m")) \
+					and absi(int(row.x_m)) < PLAIN_M and absi(int(row.y_m)) < PLAIN_M
+				if not plain:   # a plain row is a valid envelope: whole, and no sum can overflow
+					var bounds := BattleGroupGeometry.envelope([row], radius)
+					if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
 				if not _whole(row.get("count")) or int(row.count) <= 0:
 					return {"ok": false, "error": "Invalid occupied row count: " + code}
 				var point := [row.get("x_m"), row.get("y_m")]
 				var at := Vector2i(int(point[0]), int(point[1]))
-				if field == battle and grid != null and not grid.clear(at, at):
+				var own := field == battle
+				if own and grid != null and not grid.clear(at, at):
 					return {"ok": false, "error": "Occupied battle row is on blocked ground: " + code + " " + str(at)}
-				for prior: Dictionary in occupied:
-					if field != battle and not prior.proposed: continue
-					var pair := BattleGroupGeometry.pair(point, int(footprint.radius_m), prior.point, int(prior.radius), 0)
-					if not pair.ok: return {"ok": false, "error": String(pair.reason)}
-					if pair.overlap and overlap_error.is_empty():
-						overlap_error = {"ok": false, "overlap": true, "error": "Occupied battle discs overlap: " + code + " / " + String(prior.code)}
-				occupied.append({"point": point, "radius": footprint.radius_m, "code": code, "proposed": field == battle})
+				if own or not plain or not all_plain or (at.x + radius > low.x and at.x - radius < high.x
+						and at.y + radius > low.y and at.y - radius < high.y):
+					for i: int in xs.size():
+						var overlap: bool
+						if plain and plains[i] == 1:
+							var dx := at.x - xs[i]
+							var dy := at.y - ys[i]
+							var reach := radius + rs[i]
+							overlap = dx * dx + dy * dy < reach * reach
+						else:
+							var pair := BattleGroupGeometry.pair(point, radius, points[i], rs[i], 0)
+							if not pair.ok: return {"ok": false, "error": String(pair.reason)}
+							overlap = pair.overlap
+						if overlap and overlap_error.is_empty():
+							overlap_error = {"ok": false, "overlap": true, "error": "Occupied battle discs overlap: " + code + " / " + String(owners[i])}
+				if own:
+					xs.append(at.x)
+					ys.append(at.y)
+					rs.append(radius)
+					plains.append(1 if plain else 0)
+					points.append(point)
+					owners.append(code)
+					all_plain = all_plain and plain
+					if plain:
+						low = Vector2i(mini(low.x, at.x - radius), mini(low.y, at.y - radius))
+						high = Vector2i(maxi(high.x, at.x + radius), maxi(high.y, at.y + radius))
 	# A layout retry is safe only after every proposed row has passed ground/schema checks.
 	return {"ok": true} if overlap_error.is_empty() else overlap_error
 
@@ -896,6 +937,61 @@ static func standing_off(repo: DataRepository, state: GameState, battle: Diction
 	return "Standing off: formed on day %d, may fight from day %d" % [int(formed[code]), from]
 
 
+## The fight is joined in the MIDDLE of the stand-off's ground (owner 2026-12-05: 战斗开始后
+## 快速行进到战场双方战斗; 混战战场就是双方对峙的中间那一块). `lines` is `deployment`'s
+## targets; once both sides have a unit in the round and one of them attacks hand to hand — and
+## from then on, a round once fought (no falling back to the lines in a lull or a pursuit) —
+## every unit of both sides that is clear of its stand-off and free to close steps
+## (`battle_standoff_gap_m` - `battle_group_contact_m`) / 2 whole metres forward of its line,
+## so the fronts meet about the battle's place. A ranged unit keeps its own distance
+## (standoff_back), a reserve and a unit under any task but an attacking advance keep their line,
+## a seated or captured one its place. Returns `lines` itself when nobody steps up.
+static func meeting(repo: DataRepository, state: GameState, battle: Dictionary, lines: Dictionary) -> Dictionary:
+	if not standoff_on(repo, battle): return lines
+	@warning_ignore("integer_division")
+	var advance := (int(repo.bal("battle_standoff_gap_m")) - int(repo.bal("battle_group_contact_m"))) / 2
+	var axis := _deployment_axis(repo, state, battle)
+	if advance <= 0 or axis == Vector2.ZERO: return lines
+	var ranged := int(repo.bal("battle_context_arm_threshold_permille"))
+	var joined := int(battle.get("rounds", 0)) > 0
+	var free: Array = []
+	for side: String in BattleSystem.SIDES:
+		var clear: Array = BattleSystem.participants(repo, state, battle, side)
+		if clear.is_empty(): return lines   # no round without a unit of each side in it
+		for code: String in clear:
+			if BattleRanged.share(repo, state, code) >= ranged: continue
+			var action := BattleSystem.unit_action(repo, state, battle, code)
+			var attacks: bool = action["kind"] == "attack" and not action.has("pursuit_target")
+			joined = joined or attacks
+			var task := BattleTaskSystem.current(state, code)
+			if lines.has(code) and not battle.get("reserves", {}).has(code) \
+					and (task.is_empty() or (attacks and task.get("request", {}).get("task", "") == "advance")) \
+					and ArmyGround.seated_in(repo, state, code) == "" \
+					and not bool(BattleSystem._stored(state, code).get("captured", false)):
+				free.append(code)
+	if not joined: return lines
+	var out := lines.duplicate()
+	for code: String in free:
+		var forward := -axis if BattleRules.side_of(battle, code) == "att" else axis
+		out[code] = Vector2i((Vector2(lines[code]) + forward * float(advance)).round())
+	return out
+
+
+## Where `code`'s saved place on its stand-off line lies from where it stands now, whole metres:
+## ZERO with no saved place (still forming, a town battle, an older save). The view draws the
+## battlefield between the two LINES, wherever the fight has taken the units since.
+static func line_offset_m(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Vector2i:
+	var slot: Variant = battle.get("line_slot_m", {}).get(code)
+	if not slot is Array or (slot as Array).size() != 2 or not _whole(battle.get("place_x_m")) or not _whole(battle.get("place_y_m")):
+		return Vector2i.ZERO
+	var axis := _deployment_axis(repo, state, battle)
+	if axis == Vector2.ZERO: return Vector2i.ZERO
+	var forward := -axis if BattleRules.side_of(battle, code) == "att" else axis
+	var place := Vector2(int(battle.place_x_m), int(battle.place_y_m))
+	return Vector2i((place - forward * float(slot[1]) + Vector2(-axis.y, axis.x) * float(slot[0])).round()) \
+		- BattleSystem._at_m(repo, state, code)
+
+
 static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionary) -> void:
 	var today := state.absolute_day()
 	if int(battle.get("deployed_day", -1)) == today:
@@ -917,10 +1013,11 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 			battle["formed_day"] = formed
 		return
 	battle["deployed_day"] = today
-	var targets := deployment(repo, state, battle)
+	var lines := deployment(repo, state, battle)
+	var targets := meeting(repo, state, battle, lines)
 	var before := {}
 	for code: String in targets: before[code] = BattleSystem._at_m(repo, state, code)
-	if not _deploy_steps(repo, state, battle, targets) or not standoff: return
+	if not _deploy_steps(repo, state, battle, targets, lines) or not standoff: return
 	# Formed: the first day a unit's anchor does not move — on its line, or stopped short of it.
 	for code: String in targets:
 		if not formed.has(code) and BattleSystem._at_m(repo, state, code) == before[code]:
@@ -938,22 +1035,37 @@ static func deploy_day(repo: DataRepository, state: GameState, battle: Dictionar
 	for code: String in codes:
 		if formed.has(code) and not slots.has(code):
 			var forward := -axis if BattleRules.side_of(battle, code) == "att" else axis
-			var offset := Vector2(targets[code]) - place
+			var offset := Vector2(lines[code]) - place
 			slots[code] = [int(roundf(offset.dot(across))), int(roundf(-offset.dot(forward)))]
 	battle["line_slot_m"] = slots
 
 
 ## False when the rows cannot be refreshed (nothing moved, so nothing is formed).
-static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictionary, targets: Dictionary) -> bool:
+## `lines` are the units' line targets where `targets` (BattleGroups.meeting) steps some up to
+## the middle: those step first, both sides, so a closing front finds its foe there the same day.
+static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictionary, targets: Dictionary,
+		lines: Dictionary = {}) -> bool:
 	var step := int(repo.bal("battle_deploy_step_m"))
 	var grid := MarchPath.of_pack(repo)   # the land grid: no step into water or over a scarp
 	var charges := {}
 	if not refresh(repo, state, battle): return false
+	var left := {}   # what a unit that stepped up has left of today's step
+	for code: String in targets:
+		if targets[code] == lines.get(code, targets[code]) or ArmySystem.fit_count(repo, state, code) <= 0 \
+				or BattleCharge.target(repo, state, battle, code) != "" or engaged_counts(repo, state, battle, code).x > 0:
+			continue
+		var from := BattleSystem._at_m(repo, state, code)
+		var d := Vector2(targets[code] - from)
+		var moved: Vector2i = targets[code] if d.length() <= step else from + Vector2i(d.normalized() * step)
+		if (grid == null or grid.clear(from, moved, [grid.cell_of(from)])) and translate(repo, state, battle, code, moved - from, step):
+			left[code] = step - ceili(Vector2(moved - from).length())
+	if not left.is_empty() and not refresh(repo, state, battle): return false
 	for code: String in targets:
 		var e := BattleSystem._stored(state, code)
 		if e.is_empty() or bool(e.get("captured", false)) or ArmySystem.fit_count(repo, state, code) <= 0 \
 				or ArmyGround.seated_in(repo, state, code) != "":
 			continue
+		var budget := int(left.get(code, step))
 		var foe := BattleCharge.target(repo, state, battle, code)
 		if foe != "":
 			charges[code] = foe
@@ -984,14 +1096,14 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 			close_line = false
 		if close_line and not ranged_standoff and not action.has("pursuit_target") and not battle.get("reserves", {}).has(code) \
 				and Vector2(from - to).dot(forward) >= 0.0:
-			var approach := _close_front(repo, state, battle, code, from, int(step), targets)
+			var approach := _close_front(repo, state, battle, code, from, budget, targets)
 			if approach.has("target"): to = approach.target
 		var d := Vector2(to - from)
-		var moved := to if d.length() <= step else from + Vector2i(d.normalized() * step)
+		var moved := to if d.length() <= budget else from + Vector2i(d.normalized() * budget)
 		# ponytail: a blocked straight step waits in place; a routed approach round water is later work
 		if grid != null and not grid.clear(from, moved, [grid.cell_of(from)]):
 			continue
-		translate(repo, state, battle, code, moved - from, int(step))
+		translate(repo, state, battle, code, moved - from, budget)
 
 	refresh(repo, state, battle)
 	for code: String in charges:

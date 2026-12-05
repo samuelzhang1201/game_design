@@ -126,6 +126,8 @@ static func starts_of(old: Dictionary) -> Array:
 ## that turned while it walked moved sideways in its guard). Each turn takes
 ## `turn_share` of the walk, by its angle; one already on its point, or on a
 ## duel's step (`keep_facing`: it faces its foe in and out, Map3DDuelDriver), only turns.
+## A turn in place is named, `turn` [from yaw, to yaw, its share done], so the figure STEPS it
+## (Map3DUnitTurn.step_figure; owner 2026-12-05: 直接模型旋转一个角度); a duel's step names none.
 static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: float, t: float, stand_deg := 0.0,
 		keep_facing := false) -> Dictionary:
 	if t >= 1.0:
@@ -134,14 +136,14 @@ static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: flo
 	if keep_facing:
 		return {"xz": from_xz.lerp(to_xz, t), "yaw": lerp_angle(from_yaw, to_yaw, t)}
 	if from_xz.is_equal_approx(to_xz):
-		return {"xz": to_xz, "yaw": lerp_angle(from_yaw, to_yaw, t)}
+		return {"xz": to_xz, "yaw": lerp_angle(from_yaw, to_yaw, t), "turn": [from_yaw, to_yaw, t]}
 	var way := Map3DUnits.facing_yaw(to_xz - from_xz, stand_deg)
 	var a := turn_share(from_yaw, way)
 	var b := turn_share(way, to_yaw)
 	if t < a:
-		return {"xz": from_xz, "yaw": lerp_angle(from_yaw, way, t / a)}
+		return {"xz": from_xz, "yaw": lerp_angle(from_yaw, way, t / a), "turn": [from_yaw, way, t / a]}
 	if t > 1.0 - b:
-		return {"xz": to_xz, "yaw": lerp_angle(way, to_yaw, (t - 1.0 + b) / b)}
+		return {"xz": to_xz, "yaw": lerp_angle(way, to_yaw, (t - 1.0 + b) / b), "turn": [way, to_yaw, (t - 1.0 + b) / b]}
 	return {"xz": from_xz.lerp(to_xz, (t - a) / (1.0 - a - b)), "yaw": way}
 
 const TURN_SHARE := 0.2  ## the share of a walk an about-turn (180°) in place takes; a smaller turn less
@@ -352,6 +354,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 			xz = drawn["xz"]
 			yaw = drawn["yaw"]
 			easing = easing or bool(child["walking"])
+			Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
 			pace_walk(piece, child, k)
 		xz += child.get("knock_offset", Vector2.ZERO)  # a blow's knock-back (Map3DDuelDriver), drawn at once, never walked
 		# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
