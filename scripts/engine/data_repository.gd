@@ -28,6 +28,10 @@ var world_schema: Array[Dictionary] = []
 ## schema and realm bindings are loaded once and never rewritten. Code
 ## that does rewrite `world_schema` after load must clear this.
 var schema_cache: Dictionary = {}
+## MilitaryCommanders.pick's order of officers per "realm|arm" (a pure function of
+## `commanders` and the realm bindings; sorting the pool on every pick was most of
+## a new campaign's officer appointments). Checked against both on every use.
+var commander_order_cache: Dictionary = {}
 ## data/realm/metric_polarity.csv: metric -> which direction is good for the crown
 ## (1, -1, or 0 for neutral rates). OrderCosts reads it to tell a cost from a gain.
 var metric_polarity: Dictionary = {}

@@ -102,6 +102,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 	for id: String in additions:
 		var cohort: Dictionary = additions[id]
 		state.military_cohorts[id] = cohort
+		MilitaryIndex.added(state, id)
 		var code := String(cohort["unit_code"])
 		if not state.military_rosters.has(code):
 			state.military_rosters[code] = {"commander_id": "", "cohort_ids": []}
@@ -241,6 +242,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 			return {"error": "Origin population conflicts with surviving reserved personnel at " + source}
 	for id: String in updated:
 		state.military_cohorts[id] = updated[id]
+		MilitaryIndex.added(state, id)
 	Commanders.clear_unfit(state, reason)
 	var lines: Array = []
 	for source: String in sources:

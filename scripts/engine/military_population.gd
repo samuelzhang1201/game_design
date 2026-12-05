@@ -30,14 +30,14 @@ static func restricted(state: GameState, province: String, field := "") -> int:
 static func service_refusal(state: GameState, person: String) -> String:
 	if person.is_empty():
 		return ""
-	# The person's first cohort by id that holds a live promise answers, found in ONE pass:
-	# sorting the whole ledger's ids for each question was most of a marching day (UnitGait
-	# asks it of every marching unit's commander twice a tactical substep).
+	# The person's first cohort by id that holds a live promise answers. UnitGait asks
+	# this of every marching unit's commander twice a tactical substep, so the person's
+	# cohorts come from MilitaryIndex, not from a scan of the whole ledger.
 	var first := ""
 	var refusal := ""
-	for id: String in state.military_cohorts:
+	for id: String in MilitaryIndex.cohorts_of(state, person):
 		var cohort: Dictionary = state.military_cohorts[id]
-		if String(cohort.get("person_id", "")) != person or (first != "" and id > first):
+		if first != "" and id > first:
 			continue
 		for promise: Dictionary in cohort.get("civilian_promises", []):
 			if not promise_active(state, promise):

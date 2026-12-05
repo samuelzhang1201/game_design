@@ -1058,3 +1058,60 @@ this branch for all four corpus states.
 
 When typed tables arrive (M3/M4), they record undo entries in `StateTx` instead
 of being copied; callers do not change.
+
+## Military indexes: a new campaign's officers without whole-ledger scans
+
+Step 2 of the state-structure migration (#490: M2).
+
+### Before
+
+`MilitaryBootstrap.initialize` took 1.66 s of a new campaign's ~1.7 s. Timed by
+function (opening campaign, seed 42):
+
+- `MilitaryPopulation.service_refusal`, asked by `MilitaryCommanders.candidate_error`
+  for every candidate officer, scanned all 1,468 cohorts for the person's own:
+  ~0.5 ms a call, 1,098 calls. `UnitGait` asks it of every marching unit's
+  commander twice a tactical substep, so the same scan ran in play.
+- `MilitaryCommanders.pick` collected and sorted the realm's officers (a
+  comparator that splits strings) on each of its 338 calls.
+
+### What changed
+
+- **`MilitaryIndex`** (`scripts/engine/military_index.gd`): person → cohort
+  ids, derived from `state.military_cohorts`, held in the unsaved
+  `GameState.military_index` (a copy starts without it). `cohorts_of(state,
+  person)` checks every id against the table before returning it. The index is
+  rebuilt when the table is another object or another size than it was built
+  from. The writers of cohort ids report each write: `added(state, id)` (a new
+  id, or an id given a new record) and `removed(state)` keep it current;
+  `invalidate(state)` drops it (`MilitaryRoster`, `MilitaryReorganization`,
+  `MilitaryBootstrap`, `TownMilitia`).
+- **`service_refusal`** reads the person's cohorts from the index. The answer
+  is the same: the first cohort by id with a live promise.
+- **`pick`** reads the realm's officers in order from
+  `DataRepository.commander_order_cache` ("realm|arm" → ids), rebuilt when
+  `commanders` is another object or size or the realm bindings change. The
+  order is total (ties end on the id), so leaving out the taken afterwards
+  keeps it. `SuiteData`'s repository copies start every `*_cache` empty.
+- **Tests** (`tests/engine/test_military_index.gd`): the index answers what a
+  scan answers on the state corpus; reported writes keep it current; a replaced
+  or resized table is read afresh; a copy starts without it; `pick` follows a
+  replaced officer table and the memo agrees with a fresh sort.
+
+### Check
+
+For one full run of engine-military and engine-core, every `cohorts_of`
+answer was also computed by a scan of the whole table and compared (a check
+not committed): 288,115 answers, all identical. Both suites pass, apart from
+the 4 ms wall-clock budget in `test_war_ground` once on a loaded 2-core machine
+(it passes on CI). `tools/state_golden.gd -- --days 10` gives the same hashes
+as `main` for all four corpus states.
+
+| Opening campaign | Before | After |
+| --- | --- | --- |
+| `MilitaryBootstrap.initialize` | 1,662 ms | 500 ms |
+| `CampaignFactory.new_campaign` | 1,676 ms | 702 ms |
+| index rebuilds in one `initialize` | (151 with invalidation only) | 3 |
+
+Left for later: `MilitaryReorganization._split` (~290 ms of its own) and
+`MilitaryCommanders.serving` (a scan per `_appoint`, ~40 ms).

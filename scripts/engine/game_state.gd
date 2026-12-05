@@ -378,6 +378,8 @@ var hazards_rev := 0
 ## The contacts the last scan refused (BattleSystem.detect): "crown unit|foe" -> what the
 ## refusal read, so it is not drawn up again until that changes. A cache; not saved.
 var contact_refused: Dictionary = {}
+## MilitaryIndex's person -> cohort ids, derived from military_cohorts. A cache; not saved.
+var military_index: Dictionary = {}
 ## The laws (spec 2026-10-08-laws-tab-design §2.2, LawSystem). Values are
 ## Strings ("on", a choice's name, a range's digits).
 ## law_code -> {value, decree_id, day}: what the crown has decreed.
@@ -524,6 +526,8 @@ func copy() -> GameState:
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name: String = p["name"]
+		if name in ["contact_refused", "military_index"]:   # caches, not copied
+			continue
 		var v: Variant = get(name)
 		if v is Dictionary or v is Array:
 			s.set(name, v.duplicate(true))
@@ -534,7 +538,6 @@ func copy() -> GameState:
 		people[id] = (characters[id] as Character).clone()
 	s.characters = people
 	s.rng = rng.clone() if rng != null else null
-	s.contact_refused = {}
 	s.hazards_rev = 0
 	# every metric the template names is present, as from_dict guarantees
 	for key: String in CampaignFactory.default_metrics().keys():
