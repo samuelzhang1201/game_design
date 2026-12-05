@@ -17,6 +17,9 @@ assert os.environ['CC_FORCE_OFFLINE'] == '1'
 mode = os.environ['FAKE_MODE']
 if '--import' in sys.argv:
     sys.exit(7 if mode == 'import-failure' else 0)
+if 'tools/parse_all.gd' in sys.argv:
+    print('FATAL: 1 of 2 scripts do not compile:' if mode == 'parse' else 'parse_all: 2 scripts compile')
+    sys.exit(1 if mode == 'parse' else 0)
 assert any(a.startswith('-gtest=res://tests/') for a in sys.argv)
 if mode == 'timeout': time.sleep(10)
 print('Scripts 0' if mode == 'count' else 'Scripts 1')
@@ -49,7 +52,8 @@ sys.exit(3 if mode == 'failure' else 0)
     def test_existing_failure_gates_survive_selection(self):
         for mode, message in [('ignored', 'GUT ignored'), ('runtime', 'SCRIPT ERROR outside'),
                               ('count', 'selected test scripts'), ('errors', 'Unexpected error count'),
-                              ('failure', 'GUT exited with code 3'), ('import-failure', 'import failed')]:
+                              ('failure', 'GUT exited with code 3'), ('import-failure', 'import failed'),
+                              ('parse', 'not every script compiles')]:
             with self.subTest(mode=mode):
                 result = self.run_runner(mode)
                 self.assertNotEqual(result.returncode, 0)

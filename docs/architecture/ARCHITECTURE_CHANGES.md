@@ -849,3 +849,51 @@ re-added to `ArmyGround` and `ArmySystem` stay deleted (steps 1–4).
 (only `@export var landmarks`): step 1 deleted the old proof-carrying script, but
 `Map3DRoyalPivot.bind` still loads `royal_locomotion_source.tres`, whose script it is.
 
+---
+
+## CI fixes after the #485/#486 merge, and a whole-project parse gate
+
+**Date:** 2026-12-05/06. PR #466 merged as `4c596d2c` after these fixes went green.
+
+### What failed, and why one at a time
+
+GUT stops compiling every script that depends on one that fails to parse. The
+first error (in `battle_groups.gd`, which `Game` depends on) failed every job, and
+each fix uncovered the next. Six errors in three kinds:
+
+| Kind | Error | Fix (commit) |
+| --- | --- | --- |
+| A merge left a caller on an old name | `battle_groups.gd:601`, from main's #479, called `_whole`; the first main merge had made it `whole` | `945a9216` |
+| A refactor missed a caller | `test_map3d_quality` called `GameRoot.quality_setting()` (step 9: `settings().quality()`) | `945a9216` |
+| | `tools/chapter0_numbers.gd`, `tools/bench_economy.gd` called `GameState.new_campaign` (step 5: `CampaignFactory`) | `945a9216` |
+| | `test_king_map_bridge` wrote `Game.clock_speed = 1`. `clock_speed` has only a getter (step 5), so the write landed in a dead backing field, the clock stayed stopped, and the test's order reached `try_execute` with no engine | `b003eaf0` |
+| A new test did not parse | `test_no_private_reach.gd`: `var foreign := … own.get(path, "") != cls` cannot be typed | `1a5d2fbd` |
+| | `test_card_art.gd` used `SuiteData` without the preload | `bec8dd95` |
+
+### Why the local runs passed
+
+`run_tests.sh` already fails on an ignored (unparsable) test script and on any
+SCRIPT ERROR. But it runs only the selected scripts (`--test`, `--category`, or
+the diff's categories), and GUT parses only what it runs. A parse error in a file
+outside the selection never showed locally; CI's full matrix met it. `tools/` is
+not under GUT at all.
+
+### Gates added
+
+- **`tools/parse_all.gd`** loads every `.gd` under `scripts/`, `tests/` and
+  `tools/` (folders with a `.gdignore` and scripts that extend an `Editor*` class
+  are skipped) and exits 1 listing each one that does not compile.
+  `run_tests.sh` runs it after the import and before GUT, on every run, local and
+  CI. Run it alone with `Godot --headless --path . -s tools/parse_all.gd`.
+- **`test_game_lifecycle.test_no_script_assigns_a_read_only_game_property`**: no
+  script assigns `Game.clock_speed`, `resume_speed`, `day_progress`,
+  `last_error_detail` or `clock_held`; use `set_clock_speed` /
+  `set_resume_speed` / `set_day_progress`.
+- `test_no_private_reach.gd` now actually runs (it had always been ignored).
+
+### For the next merge of `main`
+
+After resolving, run `tools/parse_all.gd` (or any `./run_tests.sh`) before pushing.
+Static greps miss instance calls (`root.quality_setting()`), property writes and
+type-inference errors; Godot's own parse does not.
+
