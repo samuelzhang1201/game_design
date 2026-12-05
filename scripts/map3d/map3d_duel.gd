@@ -141,7 +141,7 @@ static func strike_heading(to_foe: Vector2, art: Dictionary) -> Vector2:
 ## BLOCK and HIT clip it names is installed on `anim` with its `contact` share
 ## (DEATH is the fall's, not the duel's). An arm with no STRIKE (the archers) only
 ## takes blows, one with no BLOCK takes every blow with a HIT, one with no HIT
-## (the cavalry) takes a blow with no reply clip: it holds its guard.
+## takes a blow with no reply clip: it holds its guard.
 static func duels(art: Dictionary, anim: AnimationPlayer) -> bool:
 	var kinds := Map3DClipChain.of_column(art, "duel")
 	var contact := contact_of(art)
@@ -160,7 +160,7 @@ static func strikes(art: Dictionary) -> bool:
 
 
 ## How many reply variants a pair's turn hashes over: the most BLOCK or HIT clips
-## either figure names (a rider names none), at least 1.
+## either figure names, at least 1.
 static func reply_count(figs: Array) -> int:
 	var n := 1
 	for f: Dictionary in figs:

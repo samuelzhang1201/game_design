@@ -59,7 +59,7 @@ func test_the_riders_blows_meet_at_body_height() -> void:
 	add_child_autofree(root)
 	await wait_process_frames(1)
 	var anim := Map3DUnits.find_anim(root)
-	for clip: String in ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC"]:
+	for clip: String in Map3DClipChain.of_column(art, "duel")["STRIKE"]:
 		var up := Tip.at(root, anim, clip, float(Map3DDuel.contact_of(art)[clip])).y
 		assert_between(up, 0.5, 2.2, "%s meets at a body's height, not over the head" % clip)
 

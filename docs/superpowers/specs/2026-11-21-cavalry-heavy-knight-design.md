@@ -185,3 +185,32 @@ Owner 2026-11-24: 「1. 双手持矛，向前下方斜劈 2. 右手持矛，从�
   hashed inputs (`cavalry.glb`, its import, `army_art.csv`, the cf01 measurements).
 - Not in this step: `ATTACK_STAB` as a real charge with displacement in the melee; the rearing strike in
   the usual grip.
+
+## The melee's replies and two more strikes (2026-12-05)
+
+Owner 2026-12-05, after playing: 「步兵的近身战斗动画接触表现不错，但是骑兵近身战斗太拉胯了，动作单一没有变化，
+需要新增各种变化。被击中时就是模型僵硬的移动一下，完全不是被击中的动作，需要的话，请新增动作设计。」 The clips were
+designed and reviewed while the owner slept (「按照你的建议，你的建议要符合我的审美观，内涵和目标」): every choice below is a
+default awaiting the owner's look.
+
+- Seven clips ship in `cavalry.glb` after the first ten: `HIT` / `HIT_2` / `HIT_3` (struck from the front,
+  the left, the right), `BLOCK` / `BLOCK_2` (the lance's shaft across his front; beaten out low to the
+  right), `ATTACK_THRUST`, `ATTACK_CHOP`. Each is horse AND rider, once, from and back to GARRISON's
+  guard. Authoring: `tools/units3d/cavalry_arp/melee_clips.py` (README there).
+- The cavalry row names them (`army_art.csv` `chains`, `duel`, `contact`, `reach`); no duel code changed:
+  `Map3DDuel` already answers a blow with the BLOCK / HIT clips a row names.
+- Defaults taken: the knight carries no shield, so both parries are the lance's; the frontal hit throws the
+  horse up off its forehand (a third of the Rear's rise), the left hit drives it sideways with the lance
+  knocked DOWN, the right hit turns its forehand away — three silhouettes; the thrust is a low one from
+  the guard's fist (a couched lance put the elbow over the shoulder, which the owner has rejected) on the
+  horse's own Head_But lunge; the third strike is ATTACK_ARC's keys the other way with a slight rear.
+- Designed and dropped: a flat backhand sweep to the right (gripped 0.6 m above the butt, the butt end
+  comes round into the rider); `DEATH_2` (the 2026-12-02 fall is hand-fitted to the left-side fall; a
+  second one is its own piece of work).
+- Review: two independent critic passes on the strips. The first sent BLOCK (read as a salute, the arm
+  reaching out), HIT_2 (the horse did nothing) and ATTACK_CHOP (straight hovering forelegs, a straight
+  wind-up arm) back; the second found no pose a body cannot make and left notes: BLOCK's brace of trunk
+  and horse is small, the left-fore-higher asymmetry of the two half-rears barely shows, HIT_3 reads as a
+  weaker HIT from the side.
+- The first ten clips, the mesh and the atlases export byte-for-byte as before; the body radius is unchanged
+  (799 of 804). Every certificate is re-issued for the hashed inputs.
