@@ -217,7 +217,8 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 		return {"error": "There are no surviving personnel to surrender."}
 	var reason := "The opposing commander accepts surrender; all surviving fit and wounded personnel are captured."
 	# Surrender and custody of previously held people commit together.
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	var candidate_battle := BattleSystem.battle_by_id(candidate, int(battle["id"]))
 	for entry_side: String in BattleSystem.SIDES:
 		for member: String in battle[entry_side]:
@@ -236,12 +237,8 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	if KingSystem.present(repo, candidate, int(battle["id"])) and side == BattleRules.side_of(battle, String(codes[0])) \
 			and ArmySystem.realm_of(repo, String(codes[0]), state) == repo.resolve_realm("player_realm"):
 		king_departure = KingSystem.safe_departure(repo, candidate, int(battle["id"]))
-	state.military_cohorts = candidate.military_cohorts
-	state.military_rosters = candidate.military_rosters
-	state.military_events = candidate.military_events
-	state.prisoner_batches = candidate.prisoner_batches
-	state.prisoner_events = candidate.prisoner_events
-	state.king_state = candidate.king_state
+	tx.commit(["military_cohorts", "military_rosters", "military_events", "prisoner_batches",
+		"prisoner_events", "king_state"])
 	battle["personnel_entries"] = candidate_battle.get("personnel_entries", {}).duplicate(true)
 	for code: String in codes:
 		Units.record_or_start(repo, state, code)["captured"] = true

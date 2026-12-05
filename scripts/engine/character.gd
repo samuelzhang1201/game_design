@@ -47,6 +47,21 @@ func to_dict() -> Dictionary:
 		"flags": flags.duplicate(),
 	}
 
+## An independent copy: changing either leaves the other as it was.
+func clone() -> Character:
+	var c := Character.new()
+	c.id = id; c.display_name = display_name; c.seat = seat
+	c.category = category; c.family_name = family_name; c.kingdom = kingdom
+	c.attributes = attributes.duplicate(true)
+	c.skills = skills.duplicate(true)
+	c.ideology = ideology.duplicate(true)
+	c.traits = traits.duplicate(true)
+	c.opinion = opinion
+	c.opinion_log = opinion_log.duplicate(true)
+	c.attribute_log = attribute_log.duplicate(true)
+	c.flags = flags.duplicate(true)
+	return c
+
 static func from_dict(d: Dictionary) -> Character:
 	var c := Character.new()
 	c.id = d["id"]; c.display_name = d["display_name"]; c.seat = d["seat"]

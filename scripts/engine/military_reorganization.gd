@@ -22,7 +22,8 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		return {"status": "complete"}
 	if not state.day_resolution.is_empty():
 		return {"status": "deferred", "reason": "A day transaction is still running"}
-	var candidate := GameState.from_dict(state.to_dict(), false)
+	var tx := StateTx.begin(state)
+	var candidate := tx.work
 	var result := {"status": "complete"} if living_complete else _reconcile(repo, candidate)
 	if result.status == "error":
 		return result
@@ -34,10 +35,9 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		var geometry := BattleGroups.migrate_geometry(repo, candidate, battle)
 		if geometry.status == "error": return geometry
 		if geometry.status == "deferred": result.status = "deferred"
-	for field: String in ["army_roster", "military_rosters", "military_cohorts", "military_migration",
-			"regiments", "foes", "supply_lines", "recruitment_projects", "battles", "ai_hosts", "war_plans", "unit_prize_gold",
-			"army_groups", "army_group_log"]:
-		state.set(field, candidate.get(field))
+	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_migration",
+		"regiments", "foes", "supply_lines", "recruitment_projects", "battles", "ai_hosts", "war_plans", "unit_prize_gold",
+		"army_groups", "army_group_log"])
 	LawSystem.commit_scopes(state, candidate)
 	return result
 
