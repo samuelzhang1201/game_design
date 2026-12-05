@@ -317,8 +317,6 @@ func _append_substep_battle_events(journal: Dictionary, battle_events: Array, su
 func _resolve_legacy_day(state: GameState, _close_month := false) -> Dictionary:
 	var tx := state.day_resolution
 	var journal: Dictionary = tx["journal"]
-	if not start.is_empty():
-		journal["start"] = start
 	if not journal.has("missive_start"):
 		journal["missive_start"] = state.next_missive_id
 	if tx["phase"] == "prepare":
