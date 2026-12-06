@@ -406,14 +406,32 @@ static func siege_town_of(repo: DataRepository, state: GameState, code: String) 
 static func town_contact(repo: DataRepository, state: GameState, town: String, f: String) -> String:
 	if town == "":
 		return ""
+	return town_contact_at(repo, state, town, f, ArmySystem.position_of(repo, state, Units.row(repo, f, state)))
+
+
+## town_contact with the foe's pack position `at` already read, and the reads
+## that hold for a whole scan in `scan` (contact_scan): detect asks this of
+## every garrisoned town for every foe, each tactical substep.
+static func town_contact_at(repo: DataRepository, state: GameState, town: String, f: String, at: Vector2,
+		scan: Dictionary = {}) -> String:
+	if town == "":
+		return ""
+	if scan.is_empty():
+		scan = contact_scan(repo)
 	var b: Dictionary = repo.burgs[town]
-	var at := ArmySystem.position_of(repo, state, Units.row(repo, f, state))
+	var reach: Dictionary = scan["reach_px"]
+	if not reach.has(town):
+		reach[town] = ArmySystem.town_reach_px(repo, b)
 	var away := at.distance_to(Vector2(float(b["x"]), float(b["y"])))
-	if away <= ArmySystem.town_reach_px(repo, b):
+	if away <= float(reach[town]):
 		return town
 	# a column halted before the unit on a village's point stands the two arms'
 	# radii off it, outside the village's reach: it touches within a few metres of that
-	if ArmyGround.clearance_on(repo):
+	if bool(scan["clearance"]):
+		# beyond any two units' radii and the touch, no seat or arm can bring it
+		# within (both radii are at most max_radius): most pairs end here
+		if roundi(away * float(scan["metres_per_px"])) > int(scan["touch_bound_m"]):
+			return ""
 		var seat := Units.row(repo, ArmyGround.seat_of(repo, state, town), state)
 		var r_seat := ArmyGround.max_radius(repo) if seat.is_empty() else ArmyGround.unit_radius(repo, seat)
 		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
@@ -421,6 +439,14 @@ static func town_contact(repo: DataRepository, state: GameState, town: String, f
 		if roundi(away * float(ArmySystem.metres_per_pack_px(repo))) <= limit:
 			return town
 	return ""
+
+
+## What town_contact_at reads that holds for a whole scan.
+static func contact_scan(repo: DataRepository) -> Dictionary:
+	var clearance := ArmyGround.clearance_on(repo)
+	return {"clearance": clearance, "metres_per_px": ArmySystem.metres_per_pack_px(repo),
+		"touch_bound_m": 2 * ArmyGround.max_radius(repo) + int(repo.bal("army_clearance_touch_m")) if clearance else 0,
+		"reach_px": {}}
 
 
 ## The battle fought at `town` (the earliest id), {} when none.
@@ -527,6 +553,8 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 	# per pair was most of a quiet day.
 	var now: Dictionary = garrisons.duplicate()   # p -> the town it garrisons NOW
 	var touch: Dictionary = {}                    # "town|f" -> town_contact
+	var foe_px: Dictionary = {}                   # f -> where it stands, pack px (town_contact_at)
+	var scan := contact_scan(repo)                # town_contact_at's reads for the whole scan
 	var at: Dictionary = {}                       # code -> where it stands, metres
 	# the mirror (player siege spec §5): a crown besieger waits for its assault
 	# before the town's defenders, and storms them in the town battle once its
@@ -570,7 +598,9 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			if stormed == "" and town != "":
 				var key := town + "|" + f
 				if not touch.has(key):
-					touch[key] = town_contact(repo, state, town, f)
+					if not foe_px.has(f):
+						foe_px[f] = ArmySystem.position_of(repo, state, Units.row(repo, f, state))
+					touch[key] = town_contact_at(repo, state, town, f, foe_px[f], scan)
 				town = String(touch[key])
 			if town == "":
 				if not at.has(fc):
@@ -613,6 +643,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			read.clear()
 			now.clear()
 			touch.clear()
+			foe_px.clear()
 			at.clear()
 			guards.clear()
 	_reinforce(repo, state, mine + theirs, reach, events, refused)

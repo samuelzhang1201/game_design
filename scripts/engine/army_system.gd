@@ -1664,6 +1664,8 @@ static func day_walk_budget(repo: DataRepository, state: GameState, code: String
 static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor: int,
 		substep_index: int, saved_entries: Dictionary, daily_budgets: Dictionary) -> Array:
 	ensure(repo, state)
+	if saved_entries.is_empty():
+		return []   # no column marches today: the blockers would go unread (~4 ms a substep)
 	var arrived: Array = []
 	var blockers := clearance_blockers(repo, state)
 	for table: Dictionary in [state.regiments, state.foes]:
