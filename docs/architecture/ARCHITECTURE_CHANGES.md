@@ -1271,3 +1271,36 @@ the same as on `main`.
 - **A main-v7 import** keeps its raw roster records in
   `military_import_rosters`, typed with its cohorts in
   `MilitaryBootstrap._import_main_v7`.
+
+## StateTx journal: typed tables are undone, not copied
+
+Issue #490, step M7.2. `StateTx.begin` no longer copies the typed tables
+(`StateTx.JOURNALED`: `military_cohorts`, `military_rosters`). The work state
+shares them with the live state (`GameState.copy(share)`), and every write to
+them is journaled; the other fields are still copied as before.
+
+- **Table writes** go through `StateTx.put(table, key, value)`,
+  `StateTx.drop(table, key)`, `StateTx.clear(table)`. Each records the old
+  value in the innermost open transaction. `test_state_tx.gd` fails on a
+  direct `military_cohorts[...] =` / `.erase` / `.clear` anywhere but
+  `game_state.gd` and `state_tx.gd`.
+- **Roster writes** already go through UnitRoster's methods; each now calls
+  `StateTx.touch(self)` first, which keeps a clone of the roster once per
+  transaction. Cohorts need nothing more: a stored cohort is replaced, never
+  edited in place, so the table entry's old value is the whole undo.
+- **Ending a transaction.** `commit(fields)` writes back the copied fields
+  named (a shared table is already live) and hands the journal to the outer
+  transaction, if any, so an outer rollback still undoes an inner commit.
+  `rollback()` replays the journal backwards. A transaction dropped without
+  either (a refusal's early `return`) rolls back when it is freed. In a loop,
+  where a local is freed only when next reassigned, call `rollback()` before
+  `continue` (`ArmySystem` wound recovery, `RecruitmentSystem.step_day`).
+  `begin` reports an engine error if another transaction is still open on the
+  same state, the sign of a missing rollback.
+- **What-ifs** that never commit (war-room review, prisoner fulfilment trial)
+  take `StateTx.trial(state)`, an independent full copy.
+- **During a transaction** the live state's typed tables show the work's
+  writes. Code inside a transaction must read the work state, as before; the
+  journal makes the live state right again only when the transaction ends.
+- The person index (`MilitaryIndex`) is dropped on a rollback and on a commit
+  with journaled writes.

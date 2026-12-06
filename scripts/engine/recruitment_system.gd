@@ -313,6 +313,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 				refusal = _complete(repo, candidate, id)
 				if refusal != "":
 					# Failed completion must not publish partial units or activation.
+					tx.rollback()
 					tx = StateTx.begin(state)
 					candidate = tx.work
 					project = candidate.recruitment_projects[id]

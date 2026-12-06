@@ -9,6 +9,8 @@ extends RefCounted
 ## A roster is edited in place, so the table's hash (object ids) does not see
 ## an edit; every write method bumps `revision`, which the map views add to
 ## their cache keys. A change key only: never saved, never read by the simulation.
+## Every write method first tells an open StateTx (touch), which keeps the
+## roster as it was so a rollback can restore it.
 
 static var revision := 0
 
@@ -45,16 +47,19 @@ static func cohort_ids_of(state: GameState, code: String) -> Array:
 
 
 func add_cohort(id: String) -> void:
+	StateTx.touch(self)
 	cohort_ids.append(id)
 	revision += 1
 
 
 func remove_cohort(id: String) -> void:
+	StateTx.touch(self)
 	cohort_ids.erase(id)
 	revision += 1
 
 
 func set_cohorts(ids: Array) -> void:
+	StateTx.touch(self)
 	cohort_ids = ids.duplicate()
 	revision += 1
 
@@ -62,6 +67,7 @@ func set_cohorts(ids: Array) -> void:
 ## Record a change of command (MilitaryCommanders): an appointment entry, then
 ## the new commander and his cohort ("" and "" for a vacancy).
 func appoint(day: int, person: String, cohort_id: String, reason: String) -> void:
+	StateTx.touch(self)
 	appointments.append({"day": day, "from": commander_id, "to": person, "reason": reason})
 	__has_appointments = true
 	commander_id = person
@@ -72,12 +78,14 @@ func appoint(day: int, person: String, cohort_id: String, reason: String) -> voi
 
 ## The commander's cohort, set without an appointment (an opening plan, an import).
 func set_commander_cohort(cohort_id: String) -> void:
+	StateTx.touch(self)
 	commander_cohort_id = cohort_id
 	__has_commander_cohort = true
 	revision += 1
 
 
 func set_living_cap(men: int) -> void:
+	StateTx.touch(self)
 	living_cap_men = men
 	__has_cap = true
 	revision += 1
@@ -86,6 +94,7 @@ func set_living_cap(men: int) -> void:
 ## A split-off unit's fresh roster: no cohorts, no commander, an empty history,
 ## and why it waits ("" for none).
 func vacate(reason: String) -> void:
+	StateTx.touch(self)
 	cohort_ids = []
 	commander_id = ""
 	commander_cohort_id = ""
@@ -98,8 +107,27 @@ func vacate(reason: String) -> void:
 
 
 func clear_vacancy() -> void:
+	StateTx.touch(self)
 	vacancy_reason = ""
 	__has_vacancy = false
+	revision += 1
+
+
+## Take back every field of `snapshot` (a clone kept by StateTx.touch); the
+## roster stays the same object.
+func restore(snapshot: UnitRoster) -> void:
+	var r := snapshot.clone()
+	commander_id = r.commander_id
+	cohort_ids = r.cohort_ids
+	commander_cohort_id = r.commander_cohort_id
+	__has_commander_cohort = r.__has_commander_cohort
+	living_cap_men = r.living_cap_men
+	__has_cap = r.__has_cap
+	appointments = r.appointments
+	__has_appointments = r.__has_appointments
+	vacancy_reason = r.vacancy_reason
+	__has_vacancy = r.__has_vacancy
+	extra = r.extra
 	revision += 1
 
 

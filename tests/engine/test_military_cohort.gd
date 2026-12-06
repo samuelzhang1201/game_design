@@ -94,7 +94,7 @@ func test_no_one_edits_a_stored_cohort_in_place() -> void:
 func test_only_the_owners_write_cohorts() -> void:
 	var writes := RegEx.create_from_string(
 		"\\b([a-z_]+)\\.(" + FIELDS + ")\\s*(\\+|-)?=[^=]|\\b([a-z_]+)\\.(set_count|add_promise|clear_promises)\\(|\\b([a-z_]+)\\.extra\\[")
-	var table := RegEx.create_from_string("military_cohorts(\\[[^\\]]+\\])?\\s*=[^=]|military_cohorts(\\[[^\\]]+\\])?\\.(erase|clear|merge|assign)\\(")
+	var table := RegEx.create_from_string("military_cohorts(\\[[^\\]]+\\])?\\s*=[^=]|military_cohorts(\\[[^\\]]+\\])?\\.(erase|clear|merge|assign)\\(|StateTx\\.(put|drop|clear)\\([a-z_.]*military_cohorts")
 	var typed := RegEx.create_from_string("(?:var|for)\\s+([a-z_]+)\\s*:\\s*MilitaryCohort\\b|var\\s+([a-z_]+)\\s*:=\\s*MilitaryCohort\\.")
 	var found: Array[String] = []
 	for path: String in _scripts("res://scripts"):

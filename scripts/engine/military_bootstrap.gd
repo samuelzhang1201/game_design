@@ -38,11 +38,11 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		record.erase("count")
 		for status: String in ["wounded", "captured_current", "dead", "released"]: record[status] = 0
 		var cohort := MilitaryCohort.from_dict(record)
-		candidate.military_cohorts[cohort.id] = cohort
+		StateTx.put(candidate.military_cohorts, cohort.id, cohort)
 		MilitaryIndex.added(candidate, cohort.id)
 		var code := cohort.unit_code
 		if not candidate.military_rosters.has(code):
-			candidate.military_rosters[code] = UnitRoster.new()
+			StateTx.put(candidate.military_rosters, code, UnitRoster.new())
 		candidate.military_rosters[code].add_cohort(cohort.id)
 	for code: String in plan["appointments"]:
 		candidate.military_rosters[code].set_commander_cohort("initial:" + code + ":commander")
@@ -59,9 +59,9 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 	for code: String in candidate.military_rosters:
 		var person := candidate.military_rosters[code].commander_id
 		if person != "": plan["appointments"][code] = person
-	candidate.military_cohorts.clear()
+	StateTx.clear(candidate.military_cohorts)
 	MilitaryIndex.invalidate(candidate)
-	candidate.military_rosters.clear()
+	StateTx.clear(candidate.military_rosters)
 	var result := Roster.mobilize(repo, candidate, INITIAL_EVENT, recruits, "Opening military service")
 	if result.has("error"):
 		return result
@@ -280,7 +280,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 			if person.is_empty():
 				return {"error": "No eligible commander for saved survivors: " + code}
 			assigned[person] = true
-		candidate.military_rosters[code] = UnitRoster.new()
+		StateTx.put(candidate.military_rosters, code, UnitRoster.new())
 		var remaining: Array = []
 		var rows: Array = origins["rows"]
 		for origin: Dictionary in rows:
@@ -360,7 +360,7 @@ static func _migration_cohort(state: GameState, code: String, origin: Dictionary
 	if status != "fit":
 		cohort.extra["historical_identity"] = "unrecorded"
 	cohort.person_id = person
-	state.military_cohorts[id] = cohort
+	StateTx.put(state.military_cohorts, id, cohort)
 	MilitaryIndex.added(state, id)
 	state.military_rosters[code].add_cohort(id)
 

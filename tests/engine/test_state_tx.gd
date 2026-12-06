@@ -78,23 +78,62 @@ func test_the_caches_that_are_not_saved_start_empty() -> void:
 	assert_eq(c.hazards_rev, 0)
 
 
+func _military(s: GameState) -> String:
+	return JSON.stringify([GameState.cohorts_to_dict(s.military_cohorts),
+		GameState.rosters_to_dict(s.military_rosters)]).sha256_text()
+
+
+## Some writes to both journaled tables and a copied field, as a transaction makes them.
+func _write(work: GameState) -> void:
+	var ids: Array = work.military_cohorts.keys()
+	var c := work.military_cohorts[ids[0]].clone()
+	c.fit += 1
+	c.initial += 1
+	StateTx.put(work.military_cohorts, ids[0], c)
+	StateTx.drop(work.military_cohorts, ids[1])
+	StateTx.put(work.military_cohorts, "test:new", c.clone())
+	var code: String = work.military_rosters.keys()[0]
+	work.military_rosters[code].add_cohort("test:new")
+	work.military_rosters[code].appoint(1, "", "", "test")
+	work.metrics["treasury"] = 0.0
+
+
 func test_an_uncommitted_transaction_changes_nothing() -> void:
 	var s := Corpus.build("opening")
 	var before := SaveLoad.state_hash(s)
 	var tx := StateTx.begin(s)
-	tx.work.metrics["treasury"] = 0.0
-	tx.work.military_cohorts.clear()
+	_write(tx.work)
+	StateTx.clear(tx.work.military_cohorts)
+	tx.rollback()
 	assert_eq(SaveLoad.state_hash(s), before)
 
 
-func test_a_commit_writes_back_the_fields_named_and_no_others() -> void:
+func test_a_dropped_transaction_rolls_back_when_freed() -> void:
+	var s := Corpus.build("opening")
+	var before := SaveLoad.state_hash(s)
+	var trial := func() -> void:
+		var tx := StateTx.begin(s)
+		_write(tx.work)   # returns without a commit, like a refusal
+	trial.call()
+	assert_eq(SaveLoad.state_hash(s), before)
+
+
+func test_the_typed_tables_are_shared_not_copied() -> void:
 	var s := Corpus.build("opening")
 	var tx := StateTx.begin(s)
-	tx.work.metrics["treasury"] = 12345.0
-	tx.work.military_cohorts.clear()
-	tx.commit(["metrics"])
-	assert_eq(float(s.metrics["treasury"]), 12345.0)
-	assert_false(s.military_cohorts.is_empty(), "military_cohorts was not named")
+	for table: String in StateTx.JOURNALED:
+		assert_true(is_same(tx.work.get(table), s.get(table)), table)
+	tx.rollback()
+
+
+func test_a_commit_keeps_the_journaled_writes_and_the_fields_named() -> void:
+	var s := Corpus.build("opening")
+	var tx := StateTx.begin(s)
+	_write(tx.work)
+	var written := _military(tx.work)
+	tx.commit(["military_cohorts", "military_rosters"])
+	assert_eq(_military(s), written)
+	assert_ne(float(s.metrics["treasury"]), 0.0, "metrics was not named")
 
 
 func test_a_transaction_nests_on_another_s_work() -> void:
@@ -107,6 +146,59 @@ func test_a_transaction_nests_on_another_s_work() -> void:
 	assert_ne(float(s.metrics["treasury"]), 1.0, "and not the live state")
 	outer.commit(["metrics"])
 	assert_eq(float(s.metrics["treasury"]), 1.0)
+
+
+func test_an_outer_rollback_undoes_an_inner_commit() -> void:
+	var s := Corpus.build("opening")
+	var before := _military(s)
+	var outer := StateTx.begin(s)
+	var inner := StateTx.begin(outer.work)
+	_write(inner.work)
+	inner.commit(["military_cohorts", "military_rosters"])
+	outer.rollback()
+	assert_eq(_military(s), before)
+
+
+func test_an_inner_rollback_keeps_the_outer_writes() -> void:
+	var s := Corpus.build("opening")
+	var outer := StateTx.begin(s)
+	var code: String = s.military_rosters.keys()[0]
+	outer.work.military_rosters[code].add_cohort("outer")
+	var kept := _military(s)
+	var inner := StateTx.begin(outer.work)
+	_write(inner.work)
+	inner.rollback()
+	assert_eq(_military(s), kept)
+	outer.commit(["military_rosters"])
+	assert_true("outer" in s.military_rosters[code].cohort_ids)
+
+
+func test_a_rollback_refreshes_the_person_index() -> void:
+	var s := Corpus.build("opening")
+	var c: MilitaryCohort = s.military_cohorts.values()[0].clone()
+	c.id = "test:named"
+	c.person_id = "test:person"
+	MilitaryIndex.cohorts_of(s, "test:person")   # built
+	var tx := StateTx.begin(s)
+	StateTx.put(tx.work.military_cohorts, c.id, c)
+	MilitaryIndex.added(tx.work, c.id)
+	tx.rollback()
+	assert_eq(MilitaryIndex.cohorts_of(s, "test:person"), [])
+
+
+## Writes to a journaled table go through StateTx, so a rollback can undo them.
+func test_no_script_writes_a_journaled_table_directly() -> void:
+	var offenders: Array = []
+	var pattern := RegEx.create_from_string(
+		"(military_cohorts|military_rosters)(\\[[^\\]\\n]+\\])\\s*=[^=]|(military_cohorts|military_rosters)\\.(erase|clear|merge|assign)\\(")
+	for path: String in _scripts("res://scripts"):
+		if path.ends_with("/game_state.gd") or path.ends_with("/state_tx.gd"):
+			continue
+		var lines := FileAccess.get_file_as_string(path).split("\n")
+		for i: int in lines.size():
+			if pattern.search(lines[i]) != null:
+				offenders.append("%s:%d" % [path, i + 1])
+	assert_eq(offenders, [], "use StateTx.put / drop / clear")
 
 
 ## A transaction copies through GameState.copy, never through the save format.

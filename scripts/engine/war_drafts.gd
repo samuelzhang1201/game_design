@@ -140,7 +140,7 @@ static func request_from(repo: DataRepository, code: String, draft: Dictionary) 
 static func review(repo: DataRepository, state: GameState, actions: ActionSystem) -> Dictionary:
 	var lines: Array = []
 	var total := 0
-	var sim := StateTx.begin(state).work   # a what-if: never committed
+	var sim := StateTx.trial(state)   # a what-if: never committed
 	for code: String in codes(state):
 		var d := of(state, code)
 		# a march draft may carry a new load: its order runs first (spec
@@ -152,7 +152,7 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 				req = r
 		# each order weighed after the one before it has spent; a draft of two
 		# runs on its own copy, kept only when both pass (nothing half-spent)
-		var trial := sim if reqs.size() == 1 else StateTx.begin(sim).work
+		var trial := sim if reqs.size() == 1 else StateTx.trial(sim)
 		var chest := float(trial.metrics.get("treasury", 0.0))
 		var refusal := ""
 		trial.war_drafts.erase(code)

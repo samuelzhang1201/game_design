@@ -346,7 +346,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 		roster.set_cohorts([])
 		if child != code:
 			roster.vacate("Awaiting a qualified existing noble identity after reorganization")
-		state.military_rosters[child] = roster
+		StateTx.put(state.military_rosters, child, roster)
 	for id: String in ordered:
 		var source: MilitaryCohort = state.military_cohorts[id].clone()
 		var pieces: Array[MilitaryCohort] = []
@@ -360,7 +360,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			var recipient := int(named_recipients[id])
 			var named := source.clone()
 			named.unit_code = children[recipient]
-			state.military_cohorts[id] = named
+			StateTx.put(state.military_cohorts, id, named)
 			MilitaryIndex.added(state, id)
 			state.military_rosters[children[recipient]].add_cohort(id)
 			mapping[id] = [id]
@@ -378,7 +378,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			if i > 0 and state.military_cohorts.has(fragment_id): return "Living cohort ID already exists: " + fragment_id
 			piece.id = fragment_id
 			piece.extra["organization_reason"] = REASON
-			state.military_cohorts[fragment_id] = piece
+			StateTx.put(state.military_cohorts, fragment_id, piece)
 			MilitaryIndex.added(state, fragment_id)
 			state.military_rosters[children[i]].add_cohort(fragment_id)
 			fragment_ids.append(fragment_id)
@@ -420,14 +420,14 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 		named.family_name = (state.characters[person] as Character).family_name
 		source.fit -= 1
 		source.initial -= 1
-		state.military_cohorts[named_id] = named
+		StateTx.put(state.military_cohorts, named_id, named)
 		MilitaryIndex.added(state, named_id)
 		roster.add_cohort(named_id)
 		if source.initial > 0:
-			state.military_cohorts[donor] = source
+			StateTx.put(state.military_cohorts, donor, source)
 		else:
 			# his was the fragment's only place: the named cohort stands for it
-			state.military_cohorts.erase(donor)
+			StateTx.drop(state.military_cohorts, donor)
 			MilitaryIndex.removed(state)
 			roster.remove_cohort(donor)
 			for fragments: Array in mapping.values():
