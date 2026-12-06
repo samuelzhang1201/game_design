@@ -23,7 +23,7 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 	assert_eq(state.military_cohorts.common.released, 12)
 	assert_eq(state.military_cohorts.common.civilian_promises.size(), 1)
 	var initial := 0
-	for cohort: Dictionary in state.military_cohorts.values():
+	for cohort: MilitaryCohort in state.military_cohorts.values():
 		initial += int(cohort.initial)
 		if cohort.id != "common":
 			assert_eq(int(cohort.captured_current) + int(cohort.dead) + int(cohort.released), 0)
@@ -45,10 +45,10 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 func test_captives_do_not_consume_living_cap() -> void:
 	state.military_cohorts.common.wounded = 999
 	state.military_cohorts.common.initial -= 1
-	var cohorts := state.military_cohorts.duplicate(true)
+	var cohorts := GameState.cohorts_to_dict(state.military_cohorts)
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.army_roster.size(), 1)
-	assert_eq(state.military_cohorts, cohorts)
+	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), cohorts)
 
 func test_recursive_2500_and_2001_have_binary_path_ids() -> void:
 	for example: Array in [[2500, [625, 625, 625, 625], ["", "01", "10", "11"]], [2001, [501, 500, 1000], ["", "01", "1"]]]:
@@ -80,7 +80,7 @@ func test_id_and_cohort_collision_and_bad_origin_are_atomic() -> void:
 		before_each()
 		match kind:
 			"unit": state.army_roster[original + ":living:v2:1"] = state.army_roster[original].duplicate(true)
-			"cohort": state.military_cohorts["common:living:v2:1"] = state.military_cohorts.common.duplicate(true)
+			"cohort": state.military_cohorts["common:living:v2:1"] = state.military_cohorts.common.clone()
 			"origin": state.military_cohorts.common.source_province = "unknown"
 			"camp": repo.balance.army_slot_max_rings = 0
 			"cap": repo.balance.army_living_cap_men = 0
@@ -125,7 +125,7 @@ func test_two_small_units_are_not_consolidated_and_wounded_only_is_valid() -> vo
 	unit.regiment_code = "second"
 	state.army_roster.second = unit
 	state.military_rosters.second = {"commander_id": "", "cohort_ids": ["second"]}
-	var cohort: Dictionary = state.military_cohorts.common.duplicate(true)
+	var cohort := state.military_cohorts.common.clone()
 	cohort.id = "second"
 	cohort.unit_code = "second"
 	cohort.initial = 400
@@ -225,7 +225,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	state.military_cohorts.common.dead = 0
 	state.military_cohorts.common.released = 0
 	state.military_cohorts.common.initial = 1197
-	for cohort: Dictionary in state.military_cohorts.values(): cohort.source_province = origin
+	for cohort: MilitaryCohort in state.military_cohorts.values(): cohort.source_province = origin
 	state.metrics.treasury = 1_000_000
 	state.world[MilitaryPopulation.path(origin, "rural_population")] = 100_000
 	repo.balance.army_living_cap_men = 1800
@@ -285,15 +285,15 @@ func test_wounded_named_officer_and_named_captive_keep_single_original_id() -> v
 			_add("named-captive", 0, 0, 1, 0, 0, person, state.characters[person].family_name)
 			break
 	assert_true(state.military_cohorts.has("named-captive"))
-	var captive: Dictionary = state.military_cohorts["named-captive"].duplicate(true)
+	var captive: Dictionary = state.military_cohorts["named-captive"].to_dict()
 	assert_eq(_reconcile().status, "complete")
-	assert_eq(state.military_cohorts["named-captive"], captive)
+	assert_eq(state.military_cohorts["named-captive"].to_dict(), captive)
 	assert_eq(state.military_cohorts.officer.unit_code, original)
 	assert_eq(state.military_migration.living_cohort_mapping.officer, ["officer"])
 	assert_eq(state.military_migration.living_cohort_mapping["named-captive"], ["named-captive"])
 	var unique: Dictionary = {}
-	for cohort: Dictionary in state.military_cohorts.values():
-		if cohort.has("person_id"):
+	for cohort: MilitaryCohort in state.military_cohorts.values():
+		if cohort.has_person():
 			assert_false(unique.has(cohort.person_id))
 			unique[cohort.person_id] = true
 	assert_eq(unique.size(), 2)
@@ -321,8 +321,8 @@ func test_running_supply_debt_is_partitioned_once() -> void:
 func test_reenlisted_named_person_keeps_released_history() -> void:
 	var person: String = state.military_cohorts.officer.person_id
 	_add("released-officer", 0, 0, 0, 0, 1, person, state.characters[person].family_name)
-	var history: Dictionary = state.military_cohorts["released-officer"].duplicate(true)
+	var history: Dictionary = state.military_cohorts["released-officer"].to_dict()
 	assert_eq(_reconcile().status, "complete")
-	assert_eq(state.military_cohorts["released-officer"], history)
+	assert_eq(state.military_cohorts["released-officer"].to_dict(), history)
 	assert_eq(state.military_cohorts.officer.unit_code, original)
 	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))

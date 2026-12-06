@@ -16,11 +16,11 @@ func _fixture() -> Dictionary:
 		for identity: String in ["common", "noble"]:
 			var count := (540 if identity == "common" else 60) if unit == code else (90 if identity == "common" else 10)
 			var id := unit + ":" + identity
-			state.military_cohorts[id] = {"id": id, "unit_code": unit, "stage": "active",
+			state.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": unit, "stage": "active",
 				"source_province": state.army_roster[unit].province_code,
 				"source_population_field": "rural_population", "family_name": "",
 				"identity": "commoner" if identity == "common" else "noble", "initial": count,
-				"fit": count, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0}
+				"fit": count, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0})
 	var enemy := String(state.foes.keys()[0])
 	var battle := {"id": 5551, "att": [code], "def": [enemy], "rounds": 0,
 		"start_day": state.absolute_day(), "place_x_m": 0, "place_y_m": 0, "town": ""}
@@ -64,7 +64,7 @@ func test_600_and_700_unique_participants_and_wounded_captives() -> void:
 
 func test_surrender_captures_all_100_with_king_and_camp() -> void:
 	var f := _fixture()
-	var common: Dictionary = f.state.military_cohorts[String(f.code) + ":common"]
+	var common: MilitaryCohort = f.state.military_cohorts[String(f.code) + ":common"]
 	common.initial = 90
 	common.fit = 70
 	common.wounded = 20
@@ -114,7 +114,7 @@ func test_shared_meal_phase_charges_current_holder_once() -> void:
 func test_entry_baseline_excludes_previous_dead_and_captured() -> void:
 	var report: GDScript = load("res://scripts/engine/battle_report.gd")
 	var f := _fixture()
-	var cohort: Dictionary = f.state.military_cohorts[String(f.code) + ":common"]
+	var cohort: MilitaryCohort = f.state.military_cohorts[String(f.code) + ":common"]
 	cohort.initial = 120
 	cohort.fit = 100
 	cohort.dead = 10
@@ -165,7 +165,7 @@ func test_outside_recovery_then_battle_deaths_never_create_negative_survivors() 
 	var f := _fixture()
 	var id := String(f.code) + ":common"
 	var report: GDScript = load("res://scripts/engine/battle_report.gd")
-	var cohort: Dictionary = f.state.military_cohorts[id]
+	var cohort: MilitaryCohort = f.state.military_cohorts[id]
 	cohort.fit = 520
 	cohort.wounded = 20
 	report.enroll(f.state, f.battle, f.code, "att")

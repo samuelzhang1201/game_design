@@ -20,13 +20,13 @@ static func consume(repo: DataRepository, state: GameState, loss_id: String, cha
 	# family -> "cause|kind" -> heads
 	var tally: Dictionary = {}
 	for change: Dictionary in changes:
-		var cohort: Dictionary = state.military_cohorts.get(String(change.get("cohort_id", "")), {})
+		var cohort: MilitaryCohort = state.military_cohorts.get(String(change.get("cohort_id", "")))
 		var cause: String = CAUSES.get(String(change.get("to", "")), "")
 		var from := String(change.get("from", ""))
-		var family := String(cohort.get("family_name", ""))
-		if cohort.get("identity", "") != "noble" or cause == "" or family == "" or not from in ["fit", "wounded"]:
+		if cohort == null or cohort.identity != "noble" or cause == "" or cohort.family_name == "" or not from in ["fit", "wounded"]:
 			continue
-		var slot := cause + "_" + ("named" if String(cohort.get("person_id", "")) != "" else "cadre")
+		var family := cohort.family_name
+		var slot := cause + "_" + ("named" if cohort.person_id != "" else "cadre")
 		if not tally.has(family):
 			tally[family] = {}
 		tally[family][slot] = int(tally[family].get(slot, 0)) + int(change.get("count", 0))

@@ -62,7 +62,7 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 		assert_eq(officers, sizes.size(), "one officer a leaf, each among the people counted below")
 		assert_eq(royals, 0 if example[0] in ["fleet", "artillery"] else 1)
 		var occupied := 0
-		for cohort: Dictionary in state.military_cohorts.values(): occupied += int(cohort.initial)
+		for cohort: MilitaryCohort in state.military_cohorts.values(): occupied += int(cohort.initial)
 		assert_eq(occupied, int(example[1]) * int(example[2]))
 		assert_eq(SaveLoad.state_hash(CampaignFactory.new_campaign(repo, 42)), SaveLoad.state_hash(state))
 		assert_eq(SaveLoad.state_hash(GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)), SaveLoad.state_hash(state))

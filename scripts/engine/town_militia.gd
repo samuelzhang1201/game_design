@@ -262,12 +262,12 @@ static func _release(repo: DataRepository, state: GameState, code: String, event
 	var released := 0
 	var captives := 0
 	for cid: String in (state.military_rosters.get(code, {}) as Dictionary).get("cohort_ids", []):
-		var co: Dictionary = state.military_cohorts[cid]
-		captives += int(co["captured_current"])
+		var co: MilitaryCohort = state.military_cohorts[cid]
+		captives += co.captured_current
 		for st: String in ["fit", "wounded"]:
-			if int(co[st]) > 0:
-				changes.append({"cohort_id": cid, "from": st, "to": "released", "count": int(co[st])})
-				released += int(co[st])
+			if co.count_of(st) > 0:
+				changes.append({"cohort_id": cid, "from": st, "to": "released", "count": co.count_of(st)})
+				released += co.count_of(st)
 	if not changes.is_empty():
 		var out := MilitaryRoster.transition(repo, state, event, changes, reason)
 		if out.has("error"):

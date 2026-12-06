@@ -196,7 +196,7 @@ func test_counts_are_one_saved_row_per_live_model() -> void:
 		autofree(piece["node"])
 		assert_eq(piece["figures"], wants[i])
 	assert_eq(BattleGroups.counts(10000, 100).size(), 100, "pure count stress remains independent of legal unit size")
-	var origin: Dictionary = state.military_cohorts[state.military_rosters[code].cohort_ids[0]]
+	var origin: MilitaryCohort = state.military_cohorts[state.military_rosters[code].cohort_ids[0]]
 	var path := MilitaryPopulation.path(origin.source_province, origin.source_population_field)
 	state.world[path] = maxi(int(WorldLedger.value_of(repo, state, path)), MilitaryPopulation.occupied(state, origin.source_province, origin.source_population_field) + 20000)
 	var before := SaveLoad.state_hash(state)

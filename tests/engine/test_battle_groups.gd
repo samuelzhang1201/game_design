@@ -64,13 +64,13 @@ func test_withdrawal_waits_for_actual_rows_when_anchors_are_far_apart() -> void:
 	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok)
 	f.state.regiments[f.a].battle_retreat = true
 	f.battle.actions = {"att": {"kind": "retreat"}, "def": {"kind": "hold"}}
-	var people: Dictionary = f.state.military_cohorts.duplicate(true)
+	var people: Dictionary = GameState.cohorts_to_dict(f.state.military_cohorts)
 	var rng: Dictionary = f.state.rng.to_dict()
 	var out := BattleSystem.step_battle(f.repo, f.state, int(f.battle.id))
 	assert_eq(out.status, "complete")
 	assert_true(f.a in f.battle.att, "An anchor outside encounter range cannot leave its actual contacting rows behind")
 	assert_eq(f.state.battles.size(), 1)
-	assert_eq(f.state.military_cohorts, people)
+	assert_eq(GameState.cohorts_to_dict(f.state.military_cohorts), people)
 	assert_eq(f.state.rng.to_dict(), rng, "A quiet withdrawal creates no combat roll")
 
 

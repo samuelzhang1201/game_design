@@ -48,7 +48,7 @@ func test_partial_withdrawal_without_an_attack_has_one_public_receipt() -> void:
 	assert_eq(int(f.battle.rounds), 0, "no artificial combat round")
 	assert_eq(f.state.to_dict()["rng"], before["rng"], "no draw without an attack")
 	assert_eq(f.state.regiments[f.unit].supplies, supplies)
-	assert_eq(f.state.military_cohorts, before["military_cohorts"], "a quiet departure causes no casualties")
+	assert_eq(GameState.cohorts_to_dict(f.state.military_cohorts), before["military_cohorts"], "a quiet departure causes no casualties")
 	var events: Array = out.events
 	assert_eq(events.size(), 1, "a real departure cannot disappear on a quiet day")
 	if events.is_empty():

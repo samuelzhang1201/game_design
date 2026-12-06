@@ -17,10 +17,10 @@ func before_each() -> void:
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
 	state.military_rosters[code] = {"cohort_ids": ["burden_commoner", "burden_noble"]}
-	state.military_cohorts["burden_commoner"] = {"identity": "commoner", "unit_code": code,
-		"stage": "active", "fit": 90, "wounded": 0}
-	state.military_cohorts["burden_noble"] = {"identity": "noble", "unit_code": code,
-		"stage": "active", "fit": 10, "wounded": 0}
+	state.military_cohorts["burden_commoner"] = MilitaryCohort.from_dict({"identity": "commoner", "unit_code": code,
+		"stage": "active", "fit": 90, "wounded": 0})
+	state.military_cohorts["burden_noble"] = MilitaryCohort.from_dict({"identity": "noble", "unit_code": code,
+		"stage": "active", "fit": 10, "wounded": 0})
 	repo.balance["army_supply_per_head_permille"] = 100
 	repo.balance["prisoner_guard_permille"] = 100
 	repo.balance["prisoner_load_permille"] = 250
@@ -44,14 +44,14 @@ func test_food_weights_count_captive_wounds_once_and_follow_current_holder() -> 
 	assert_eq(PrisonerBurden.supply_milli(repo, state, "successor"), 80000)
 
 func test_guards_reduce_both_combat_reads_without_changing_personnel_or_wages() -> void:
-	var before := state.military_cohorts.duplicate(true)
+	var before := GameState.cohorts_to_dict(state.military_cohorts)
 	var wages := int(MilitaryQuality.profile(repo, state, code)["monthly_wages"])
 	var strength := int(BattleStrength.unit(repo, state, code, true)["power"])
 	var old_power := ArmySystem.power(repo, state, code, "attack")
 	_hold()
 	assert_lt(int(BattleStrength.unit(repo, state, code, true)["power"]), strength)
 	assert_lt(ArmySystem.power(repo, state, code, "attack"), old_power)
-	assert_eq(state.military_cohorts, before)
+	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), before)
 	assert_eq(ArmySystem.fit_count(repo, state, code), 100)
 	assert_eq(int(MilitaryQuality.profile(repo, state, code)["monthly_wages"]), wages)
 

@@ -122,7 +122,7 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 	assert_eq(int(state.battles[0]["rounds"]), 0)
 	assert_eq(state.day_resolution, before.day_resolution, "failed commit cannot advance the day cursor")
 	assert_eq(state.day, int(before.day))
-	assert_eq(state.military_cohorts, before.military_cohorts)
+	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), GameState.cohorts_to_dict(before.military_cohorts))
 	assert_eq(state.metrics, before.metrics)
 	assert_eq(state.world, before.world)
 	assert_true(state.battles[0].has("pending_round"), "the failed round retains its one saved RNG draw")

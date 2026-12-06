@@ -6,23 +6,23 @@ const FIELDS: Array[String] = ["rural_population", "urban_population"]
 
 static func occupied(state: GameState, province: String, field := "") -> int:
 	var total := 0
-	for cohort: Dictionary in state.military_cohorts.values():
-		if String(cohort["source_province"]) != province:
+	for cohort: MilitaryCohort in state.military_cohorts.values():
+		if cohort.source_province != province:
 			continue
-		if field != "" and String(cohort["source_population_field"]) != field:
+		if field != "" and cohort.source_population_field != field:
 			continue
-		total += int(cohort["fit"]) + int(cohort["wounded"]) + int(cohort["captured_current"])
+		total += cohort.held()
 	return total
 
 ## Promises reserve released civilians at their original population source.
 static func restricted(state: GameState, province: String, field := "") -> int:
 	var total := 0
-	for cohort: Dictionary in state.military_cohorts.values():
-		if String(cohort["source_province"]) != province:
+	for cohort: MilitaryCohort in state.military_cohorts.values():
+		if cohort.source_province != province:
 			continue
-		if field != "" and String(cohort["source_population_field"]) != field:
+		if field != "" and cohort.source_population_field != field:
 			continue
-		for promise: Dictionary in cohort.get("civilian_promises", []):
+		for promise: Dictionary in cohort.civilian_promises:
 			if promise_active(state, promise):
 				total += int(promise["count"])
 	return total
@@ -36,10 +36,10 @@ static func service_refusal(state: GameState, person: String) -> String:
 	var first := ""
 	var refusal := ""
 	for id: String in MilitaryIndex.cohorts_of(state, person):
-		var cohort: Dictionary = state.military_cohorts[id]
+		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if first != "" and id > first:
 			continue
-		for promise: Dictionary in cohort.get("civilian_promises", []):
+		for promise: Dictionary in cohort.civilian_promises:
 			if not promise_active(state, promise):
 				continue
 			var until_day := int(promise["until_day"])

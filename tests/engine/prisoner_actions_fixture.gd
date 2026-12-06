@@ -36,9 +36,9 @@ func _add_unit(code: String, realm: String, count: int, identity: String) -> voi
 	state.army_roster[code] = {"regiment_code": code, "kingdom_code": realm, "is_naval": "0"}
 	state.regiments[code] = {}
 	state.military_rosters[code] = {"commander_id": "", "cohort_ids": [code]}
-	state.military_cohorts[code] = {"id": code, "unit_code": code, "source_province": province,
+	state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "source_province": province,
 		"source_population_field": "rural_population", "stage": "active", "identity": identity,
-		"initial": count, "fit": count, "wounded": 0, "captured_current": 0, "dead": 0, "released": 0}
+		"initial": count, "fit": count, "wounded": 0, "captured_current": 0, "dead": 0, "released": 0})
 
 func _proposal(id := "ransom52", count := 10) -> Dictionary:
 	return {"id": id, "kind": "ransom", "batches": [{"batch_id": batch_id, "count": count, "wounded_count": 0}],

@@ -54,8 +54,8 @@ func _migrate() -> Dictionary:
 
 func _count(status: String, field := "", value := "") -> int:
 	var total := 0
-	for cohort: Dictionary in state.military_cohorts.values():
-		if field == "" or cohort.get(field, "") == value: total += int(cohort[status])
+	for cohort: MilitaryCohort in state.military_cohorts.values():
+		if field == "" or cohort.get(field) == value: total += int(cohort[status])
 	return total
 
 func test_saved_cavalry_losses_are_people_not_equipment_crews() -> void:
@@ -84,7 +84,7 @@ func test_no_fit_survivor_means_no_invented_living_commander() -> void:
 	assert_eq(_count("dead"), 380)
 	assert_eq(_count("initial"), 400)
 	assert_eq(state.military_rosters.get("old_unit", {}).get("commander_id", ""), "")
-	for cohort: Dictionary in state.military_cohorts.values(): assert_false(cohort.has("person_id"))
+	for cohort: MilitaryCohort in state.military_cohorts.values(): assert_false(cohort.has_person())
 
 func test_pending_transaction_and_legacy_ids_are_untouched() -> void:
 	_legacy()
@@ -415,8 +415,8 @@ func test_main_handcomputed_large_split_preserves_capacity_and_nobles() -> void:
 		people.append(MilitaryRoster.fit(s, id))
 		var nobles := 0
 		for cohort_id: String in s.military_rosters[id].cohort_ids:
-			var cohort: Dictionary = s.military_cohorts[cohort_id]
-			if cohort.get("person_id", "") != "": nobles += int(cohort.fit)
+			var cohort: MilitaryCohort = s.military_cohorts[cohort_id]
+			if cohort.person_id != "": nobles += int(cohort.fit)
 		assert_eq(nobles, 1, id + " has its one named officer, among its 634")
 	assert_eq(elements, [317, 317, 317, 317])
 	assert_eq(people, [634, 634, 634, 634])
@@ -538,8 +538,8 @@ func test_main_new_campaign_gives_every_unit_a_unique_commander_among_its_own_pe
 		named[commander] = true
 		var matches := 0
 		for id: String in roster.get("cohort_ids", []):
-			var cohort: Dictionary = state.military_cohorts[id]
-			if commander != "" and String(cohort.get("person_id", "")) == commander:
+			var cohort: MilitaryCohort = state.military_cohorts[id]
+			if commander != "" and cohort.person_id == commander:
 				matches += 1
 				assert_eq(cohort.identity, "noble")
 				assert_eq(cohort.initial, 1)
@@ -623,13 +623,13 @@ func test_main_v7_import_preserves_identity_receipts_and_completed_organization(
 	saved.military_events["saved-loss"] = GameState.encode_values(receipt)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
 	var equipment: Dictionary = GameState.whole(state.army_roster)
-	var cohorts := state.military_cohorts.duplicate(true)
+	var cohorts: Dictionary = GameState.whole(state.military_import_cohorts)   # pending: kept as saved
 	var treasury: float = state.metrics.treasury
 	var result := _migrate()
 	assert_false(result.has("error"), str(result))
 	if result.has("error"): return
 	assert_eq(state.army_roster, equipment)
-	assert_eq(state.military_cohorts, cohorts, "derive appointment reference without enlisting another officer")
+	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), cohorts, "derive appointment reference without enlisting another officer")
 	assert_false(state.military_migration.get("organization_pending", true))
 	assert_eq(state.military_migration.get("unit_mapping"), {"ancestor": ["old_unit"]})
 	assert_eq(state.metrics.treasury, treasury)
@@ -725,11 +725,11 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	assert_eq(int(state.foes[foe].supplies), food_before, "host-less contact fixture spends no enemy meal or replayed prior attack supply cost")
 	assert_eq(int(state.battles[0].rounds), 2, "the already processed saved round never replays")
 	assert_eq(state.day, 11)
-	var before_next: Dictionary = state.military_cohorts.duplicate(true)
+	var before_next: Dictionary = GameState.cohorts_to_dict(state.military_cohorts)
 	var next_day := engine.resolve_day(state)
 	assert_eq(next_day.status, "complete")
 	assert_eq(int(state.battles[0].rounds), 3, "the next legal day actually engages")
-	assert_ne(state.military_cohorts, before_next, "engagement applies its actual personnel losses")
+	assert_ne(GameState.cohorts_to_dict(state.military_cohorts), before_next, "engagement applies its actual personnel losses")
 
 func test_main_v7_malformed_receipt_refuses_before_publishing_any_candidate() -> void:
 	var saved := _main_v7_save()

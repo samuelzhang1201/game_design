@@ -15,7 +15,7 @@ func before_each() -> void:
 
 ## One commoner for an existing unit, from where one of its cohorts came.
 func _rows(id: String) -> Array:
-	var template: Dictionary = state.military_cohorts.values()[0]
+	var template: MilitaryCohort = state.military_cohorts.values()[0]
 	return [{"id": id, "unit_code": String(template["unit_code"]), "count": 1,
 		"source_province": String(template["source_province"]),
 		"source_population_field": String(template["source_population_field"]),

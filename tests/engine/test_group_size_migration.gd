@@ -119,7 +119,7 @@ func test_living_partition_regroups_new_size_rows_created_during_a_legacy_day() 
 	var current := MilitaryRoster.fit(state, code)
 	var id := String(state.military_rosters[code].cohort_ids[0])
 	for candidate: String in state.military_rosters[code].cohort_ids:
-		if not state.military_cohorts[candidate].has("person_id"):
+		if not state.military_cohorts[candidate].has_person():
 			id = candidate
 			break
 	# Import a historical oversized living ledger, not an oversized paid entry.

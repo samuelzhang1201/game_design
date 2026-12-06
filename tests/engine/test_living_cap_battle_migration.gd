@@ -79,7 +79,7 @@ func test_paid_assembling_reservations_partition_without_receipt_or_gear_replay(
 	var totals := [0, 0]
 	for i: int in children.size():
 		for id: String in state.military_rosters[children[i]].cohort_ids:
-			var cohort: Dictionary = state.military_cohorts[id]
+			var cohort: MilitaryCohort = state.military_cohorts[id]
 			totals[i] += int(cohort.fit) + int(cohort.wounded)
 	assert_eq(totals, [501, 500])
 	var project: Dictionary = state.recruitment_projects.paid
@@ -128,7 +128,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	state.army_roster.frozen = frozen_unit
 	state.military_rosters.frozen = {"commander_id": "", "cohort_ids": ["frozen"]}
 	state.regiments.frozen = state.regiments[original].duplicate(true)
-	var source: Dictionary = state.military_cohorts.common.duplicate(true)
+	var source := state.military_cohorts.common.clone()
 	source.id = "frozen"
 	source.unit_code = "frozen"
 	source.fit = 1001

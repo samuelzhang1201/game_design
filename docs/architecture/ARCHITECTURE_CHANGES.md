@@ -1203,3 +1203,42 @@ the same as on `main`, and so does every receipt's result; `military_events`
 shrinks by ~440 KB in each (opening: 551 KB → 111 KB of JSON). engine-military
 and engine-core pass. The golden hashes (`tools/state_golden.gd`) move once,
 since the saved receipts are what changed.
+
+## Typed cohorts: `MilitaryCohort` in place of a dictionary per cohort
+
+Issue #490, step M3 (first half; `UnitRoster` follows in its own PR).
+`state.military_cohorts` was id → Dictionary; it is now
+`Dictionary[String, MilitaryCohort]` (`scripts/engine/military_cohort.gd`).
+The save does not change: `to_dict()` writes each cohort as `to_dict()`, and
+the corpus' golden hashes (`tools/state_golden.gd`, 4 states, 20 days) are the
+same as on `main`.
+
+- **Fields.** Seven text fields, six whole counts, `person_id`,
+  `civilian_promises`, and `extra` for any other saved key (a migration's
+  `historical_identity`, a split's `organization_reason`). `person_id` and
+  `civilian_promises` are saved only when the record had them, as before:
+  `has_person()` answers what `has("person_id")` answered.
+- **Reading and writing.** Fields are read directly (`cohort.fit`, or
+  `count_of(status)` for a status named at run time). Only the owners write a
+  cohort or the table: `MilitaryRoster`, `MilitaryReorganization`,
+  `MilitaryBootstrap`, `PrisonerDisposition` (a release's promise),
+  `TownMilitia` (a stood-down militia's cohorts), and `GameState` (load, copy).
+  `tests/engine/test_military_cohort.gd` scans `scripts/` and fails on a write
+  anywhere else.
+- **Copies.** `GameState.copy()` clones every cohort, so a `StateTx` work copy
+  shares no cohort with the live state. `MilitaryRoster._apply_transition`
+  still edits clones and swaps them in after its preflight.
+- **A main-v7 import.** Its raw records wait in `military_import_cohorts`
+  (saved back under `military_cohorts` while `military_migration` has
+  `import_main_v7`) until `MilitaryBootstrap._import_main_v7` validates them
+  with `MilitaryRoster.record_error` and types them.
+- **Replaced, never edited in place.** The map views key their caches on
+  `military_cohorts.hash()`, which for a table of objects sees which objects
+  are stored, not what they hold. So an owner edits a `clone()` and stores it
+  (`activate`, `_appoint`'s donor, a release's promise; `_apply_transition`
+  already did). The guard test also fails on `military_cohorts[...].field =`
+  anywhere. Property setters that bump a revision were tried instead and
+  dropped: they made every clone 60% slower.
+- **Tests.** Fixtures build cohorts with `MilitaryCohort.from_dict({...})`.
+  A snapshot is `GameState.cohorts_to_dict(state.military_cohorts)`, since a
+  deep `duplicate` of a table of objects shares the objects.

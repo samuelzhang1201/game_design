@@ -69,9 +69,9 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 			equipment += int(project.equipment[kind])
 		if equipment <= 0: return {"status": "error", "error": "Saved new assembly has no paid equipment."}
 		for id: String in state.military_rosters[code].cohort_ids:
-			var cohort: Dictionary = state.military_cohorts[id]
+			var cohort: MilitaryCohort = state.military_cohorts[id]
 			var cohort_err := Roster.cohort_error(repo, cohort)
-			if cohort_err != "" or (cohort.has("person_id") and int(cohort.initial) != 1):
+			if cohort_err != "" or (cohort.has_person() and cohort.initial != 1):
 				return {"status": "error", "error": "Invalid reserved new personnel: " + id}
 		var living := Roster.assigned_living(state, code)
 		if living <= cap: continue
@@ -130,33 +130,33 @@ static func _validate(repo: DataRepository, state: GameState, code: String) -> D
 	var ids: Dictionary = {}
 	var people: Dictionary = {}
 	for id: String in state.military_rosters[code].get("cohort_ids", []):
-		var cohort: Dictionary = state.military_cohorts.get(id, {})
-		if ids.has(id) or cohort.get("id", "") != id or cohort.get("unit_code", "") != code \
-				or not repo.provinces.has(String(cohort.get("source_province", ""))) \
-				or not String(cohort.get("source_population_field", "")) in ["rural_population", "urban_population"] \
-				or not cohort.get("stage", "") in ["active", "assembling"]:
+		var cohort: MilitaryCohort = state.military_cohorts.get(id)
+		if ids.has(id) or cohort == null or cohort.id != id or cohort.unit_code != code \
+				or not repo.provinces.has(cohort.source_province) \
+				or not cohort.source_population_field in ["rural_population", "urban_population"] \
+				or not cohort.stage in ["active", "assembling"]:
 			return {"error": "Invalid saved personnel origin or reference: " + id}
 		ids[id] = true
 		var total := 0
 		for count: String in COUNTS:
-			if not ArmySplit.is_whole_count(cohort.get(count, -1)):
+			if cohort.count_of(count) < 0:
 				return {"error": "Invalid saved personnel count: " + id}
-			total += int(cohort[count])
-		if total != int(cohort.get("initial", -1)) or (cohort.has("person_id") and total != 1):
+			total += cohort.count_of(count)
+		if total != cohort.initial or (cohort.has_person() and total != 1):
 			return {"error": "Invalid saved personnel identity: " + id}
-		if cohort.has("person_id") and int(cohort.released) != 1:
-			var person := String(cohort.person_id)
+		if cohort.has_person() and cohort.released != 1:
+			var person := cohort.person_id
 			if people.has(person):
 				return {"error": "Duplicate saved named person: " + person}
 			people[person] = true
 		var promised := 0
-		for promise: Dictionary in cohort.get("civilian_promises", []):
+		for promise: Dictionary in cohort.civilian_promises:
 			if not ArmySplit.is_whole_count(promise.get("count", -1)):
 				return {"error": "Invalid saved civilian promise: " + id}
 			promised += int(promise.count)
-		if promised > int(cohort.released):
+		if promised > cohort.released:
 			return {"error": "Civilian promises exceed released personnel: " + id}
-		living += int(cohort.fit) + int(cohort.wounded)
+		living += cohort.fit + cohort.wounded
 		if cohort.stage == "assembling":
 			var owners := 0
 			for project: Dictionary in state.recruitment_projects.values():
@@ -307,21 +307,21 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 	for project: Dictionary in state.recruitment_projects.values():
 		if project.get("status", "") == "complete" or not bool(project.get("quote", {}).get("needs_commander", false)): continue
 		for id: String in ids:
-			if id in project.get("cohort_ids", []) and state.military_cohorts[id].has("person_id") and not id in ordered:
+			if id in project.get("cohort_ids", []) and state.military_cohorts[id].has_person() and not id in ordered:
 				ordered.append(id)
 	for id: String in ids:
-		if state.military_cohorts[id].has("person_id") and not id in ordered: ordered.append(id)
+		if state.military_cohorts[id].has_person() and not id in ordered: ordered.append(id)
 	for id: String in ids:
 		if not id in ordered: ordered.append(id)
 	var room := targets.duplicate()
 	var named_recipients: Dictionary = {}
 	var allocations: Dictionary = {}
 	for id: String in ordered:
-		var source: Dictionary = state.military_cohorts[id]
-		if not source.has("person_id"):
+		var source: MilitaryCohort = state.military_cohorts[id]
+		if not source.has_person():
 			allocations[id] = {}
 			continue
-		var living := int(source.fit) + int(source.wounded)
+		var living := source.fit + source.wounded
 		var recipient := 0
 		if living > 0:
 			while recipient < room.size() and int(room[recipient]) == 0: recipient += 1
@@ -332,7 +332,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 	for count: String in ["fit", "wounded"]:
 		for id: String in ordered:
 			if named_recipients.has(id): continue
-			var left := int(state.military_cohorts[id][count])
+			var left := state.military_cohorts[id].count_of(count)
 			var amounts: Array[int] = []
 			for i: int in room.size():
 				var take := mini(left, int(room[i]))
@@ -351,36 +351,36 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			roster.vacancy_reason = "Awaiting a qualified existing noble identity after reorganization"
 		state.military_rosters[child] = roster
 	for id: String in ordered:
-		var source: Dictionary = state.military_cohorts[id].duplicate(true)
-		var pieces: Array = []
+		var source: MilitaryCohort = state.military_cohorts[id].clone()
+		var pieces: Array[MilitaryCohort] = []
 		for i: int in children.size():
-			var piece := source.duplicate(true)
+			var piece := source.clone()
 			piece.unit_code = children[i]
-			for count: String in COUNTS: piece[count] = 0
-			if i > 0: piece.erase("civilian_promises")
+			for count: String in COUNTS: piece.set_count(count, 0)
+			if i > 0: piece.clear_promises()
 			pieces.append(piece)
-		if source.has("person_id"):
+		if source.has_person():
 			var recipient := int(named_recipients[id])
-			var named := source.duplicate(true)
+			var named := source.clone()
 			named.unit_code = children[recipient]
 			state.military_cohorts[id] = named
 			MilitaryIndex.added(state, id)
 			state.military_rosters[children[recipient]].cohort_ids.append(id)
 			mapping[id] = [id]
 			continue
-		for count: String in ["captured_current", "dead", "released"]: pieces[0][count] = int(source[count])
+		for count: String in ["captured_current", "dead", "released"]: pieces[0].set_count(count, source.count_of(count))
 		for count: String in ["fit", "wounded"]:
-			for i: int in children.size(): pieces[i][count] = int(allocations[id][count][i])
+			for i: int in children.size(): pieces[i].set_count(count, int(allocations[id][count][i]))
 		var fragment_ids: Array = []
 		for i: int in children.size():
-			var piece: Dictionary = pieces[i]
+			var piece: MilitaryCohort = pieces[i]
 			piece.initial = 0
-			for count: String in COUNTS: piece.initial += int(piece[count])
-			if i > 0 and int(piece.initial) == 0: continue
+			for count: String in COUNTS: piece.initial += piece.count_of(count)
+			if i > 0 and piece.initial == 0: continue
 			var fragment_id := id if i == 0 else id + ":living:v2:" + paths[i]
 			if i > 0 and state.military_cohorts.has(fragment_id): return "Living cohort ID already exists: " + fragment_id
 			piece.id = fragment_id
-			piece.organization_reason = REASON
+			piece.extra["organization_reason"] = REASON
 			state.military_cohorts[fragment_id] = piece
 			MilitaryIndex.added(state, fragment_id)
 			state.military_rosters[children[i]].cohort_ids.append(fragment_id)
@@ -403,26 +403,32 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 		var donor := ""
 		for identity: String in ["noble", "commoner"]:
 			for id: String in ids:
-				var cohort: Dictionary = state.military_cohorts[id]
-				if donor == "" and not cohort.has("person_id") and cohort.identity == identity \
-						and cohort.stage == "active" and int(cohort.fit) > 0:
+				var cohort: MilitaryCohort = state.military_cohorts[id]
+				if donor == "" and not cohort.has_person() and cohort.identity == identity \
+						and cohort.stage == "active" and cohort.fit > 0:
 					donor = id
 		if donor == "": continue
 		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), taken)
 		if person == "": continue
 		var named_id := "living:v2:commander:" + child
 		if state.military_cohorts.has(named_id): return "Living cohort ID already exists: " + named_id
-		var source: Dictionary = state.military_cohorts[donor]
-		var named := source.duplicate(true)
-		for count: String in COUNTS: named[count] = 0
-		named.merge({"id": named_id, "identity": "noble", "person_id": person, "initial": 1, "fit": 1,
-			"family_name": (state.characters[person] as Character).family_name}, true)
-		source.fit = int(source.fit) - 1
-		source.initial = int(source.initial) - 1
+		var source := state.military_cohorts[donor].clone()   # replaced, never edited in place
+		var named := source.clone()
+		for count: String in COUNTS: named.set_count(count, 0)
+		named.id = named_id
+		named.identity = "noble"
+		named.person_id = person
+		named.initial = 1
+		named.fit = 1
+		named.family_name = (state.characters[person] as Character).family_name
+		source.fit -= 1
+		source.initial -= 1
 		state.military_cohorts[named_id] = named
 		MilitaryIndex.added(state, named_id)
 		roster.cohort_ids.append(named_id)
-		if int(source.initial) == 0:
+		if source.initial > 0:
+			state.military_cohorts[donor] = source
+		else:
 			# his was the fragment's only place: the named cohort stands for it
 			state.military_cohorts.erase(donor)
 			MilitaryIndex.removed(state)

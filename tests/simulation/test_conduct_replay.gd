@@ -85,7 +85,7 @@ func test_twenty_four_months_twice_identical() -> void:
 			for d in range(Calendar.DAYS_PER_TICK - 1):
 				engine.advance_day(state)
 			engine.advance(state)
-			run_log.append(JSON.stringify([state.regiments, state.military_cohorts, state.forage_stripped, state.grievance, state.conduct_marks]))
+			run_log.append(JSON.stringify([state.regiments, GameState.cohorts_to_dict(state.military_cohorts), state.forage_stripped, state.grievance, state.conduct_marks]))
 			busy = busy or not state.forage_stripped.is_empty() or not state.conduct_marks.is_empty() \
 				or int(state.regiments[a].get("forage_days", 0)) > 0
 		runs.append(run_log)

@@ -199,13 +199,13 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	var codes: Array = battle[side].duplicate()
 	for code: String in codes:
 		for cohort_id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
-			var cohort: Dictionary = state.military_cohorts[cohort_id]
-			var person := String(cohort.get("person_id", ""))
+			var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
+			var person := cohort.person_id
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"):
 				return {"error": "The king cannot enter the prisoner roster."}
 			for from: String in ["fit", "wounded"]:
-				var count := int(cohort.get(from, 0))
+				var count := cohort.count_of(from)
 				if count > 0:
 					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current", "count": count})
 		var reg := Units.row(repo, code, state)

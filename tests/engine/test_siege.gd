@@ -1255,7 +1255,7 @@ func _legacy_crew_control() -> Dictionary:
 
 func _personnel_totals(state: GameState) -> Dictionary:
 	var counts := {"initial": 0, "fit": 0, "wounded": 0, "captured_current": 0, "dead": 0, "released": 0}
-	for cohort: Dictionary in state.military_cohorts.values():
+	for cohort: MilitaryCohort in state.military_cohorts.values():
 		for field: String in counts:
 			counts[field] += int(cohort[field])
 	return counts

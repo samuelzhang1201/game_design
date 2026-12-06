@@ -199,7 +199,7 @@ func test_the_month_is_deterministic() -> void:
 		a.tick += 1
 		b.tick += 1
 	assert_eq(a.regiments, b.regiments)
-	assert_eq(a.military_cohorts, b.military_cohorts)
+	assert_eq(GameState.cohorts_to_dict(a.military_cohorts), GameState.cohorts_to_dict(b.military_cohorts))
 
 
 func test_a_flood_slows_the_march_through_it() -> void:

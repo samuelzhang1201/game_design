@@ -127,7 +127,8 @@ static func prisoner_refusal(repo: DataRepository, state: GameState, batch: Dict
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	if battle.is_empty():
 		battle = state.battle_records.get(str(battle_id), {})
-	var source := String(state.military_cohorts.get(batch.get("source_cohort", ""), {}).get("unit_code", ""))
+	var cohort: MilitaryCohort = state.military_cohorts.get(String(batch.get("source_cohort", "")))
+	var source := cohort.unit_code if cohort != null else ""
 	if source != "" and BattleRules.binds(battle, "noble_ransom", "allow", state.absolute_day(),
 			[String(batch.get("holder_code", ""))], source):
 		return ""

@@ -16,8 +16,8 @@ extends RefCounted
 static func cohorts_of(state: GameState, person: String) -> Array:
 	var out: Array = []
 	for id: String in __by_person(state).get(person, []):
-		var cohort: Dictionary = state.military_cohorts.get(id, {})
-		if String(cohort.get("person_id", "")) == person:
+		var cohort: MilitaryCohort = state.military_cohorts.get(id)
+		if cohort != null and cohort.person_id == person:
 			out.append(id)
 	return out
 
@@ -39,7 +39,7 @@ static func added(state: GameState, id: String) -> void:
 		invalidate(state)
 		return
 	cache["size"] = size
-	var person := String(state.military_cohorts[id].get("person_id", ""))
+	var person := state.military_cohorts[id].person_id
 	if person != "":
 		if not cache["by_person"].has(person):
 			cache["by_person"][person] = []
@@ -64,7 +64,7 @@ static func __by_person(state: GameState) -> Dictionary:
 			or int(cache["size"]) != state.military_cohorts.size():
 		var by_person := {}
 		for id: String in state.military_cohorts:
-			var person := String(state.military_cohorts[id].get("person_id", ""))
+			var person := state.military_cohorts[id].person_id
 			if person == "":
 				continue
 			if not by_person.has(person):

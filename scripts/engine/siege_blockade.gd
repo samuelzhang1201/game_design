@@ -275,11 +275,11 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 	var changes: Array = []
 	for code: String in defs:
 		for cohort_id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
-			var cohort: Dictionary = state.military_cohorts[cohort_id]
+			var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
 			for from: String in ["fit", "wounded"]:
-				if int(cohort.get(from, 0)) > 0:
+				if cohort.count_of(from) > 0:
 					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current",
-						"count": int(cohort[from])})
+						"count": cohort.count_of(from)})
 	if changes.is_empty():
 		return {"error": "no one left to yield"}
 	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))

@@ -46,7 +46,7 @@ func _add(id: String, fit: int, wounded: int, captured := 0, dead := 0, released
 		"fit": fit, "wounded": wounded, "captured_current": captured, "dead": dead, "released": released,
 		"origin_reason": "Saved paid people"}
 	if person != "": cohort.person_id = person
-	state.military_cohorts[id] = cohort
+	state.military_cohorts[id] = MilitaryCohort.from_dict(cohort)
 	state.military_rosters[original].cohort_ids.append(id)
 
 func _reconcile() -> Dictionary:

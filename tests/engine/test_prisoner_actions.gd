@@ -47,7 +47,7 @@ func test_response_uses_player_authority_and_is_paid_once() -> void:
 	state.metrics.treasury = 10
 	# A foreign holder proposes a release requiring the recipient's promise.
 	state.army_roster.holder.kingdom_code = buyer
-	state.military_cohorts.source.origin_realm = seller
+	state.military_cohorts.source.extra["origin_realm"] = seller
 	state.prisoner_batches[batch_id].origin_realm = seller
 	var proposal := _release()
 	proposal.parties.proposer = buyer

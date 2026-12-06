@@ -40,7 +40,7 @@ func _assign(target: String, person: String) -> Dictionary:
 
 func test_named_commander_is_one_existing_noble_not_an_extra_person() -> void:
 	Roster.mobilize(repo, state, "raise", [_recruit("named", officer), _recruit("others", "", 9)], "raised nobles")
-	assert_eq(state.military_cohorts["named"].get("person_id", ""), officer)
+	assert_eq(state.military_cohorts["named"].person_id, officer)
 	if not _assignment_available(): return
 	var before := MilitaryPopulation.occupied(state, province)
 	assert_false(_assign(code, officer).has("error"))

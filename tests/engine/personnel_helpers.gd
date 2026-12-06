@@ -19,7 +19,7 @@ static func replace(repo: DataRepository, state: GameState, code: String, n: int
 				return released
 	if n == 0:
 		return {"status": "released"}
-	var origin: Dictionary = state.military_cohorts[state.military_rosters[code]["cohort_ids"][0]]
+	var origin: MilitaryCohort = state.military_cohorts[state.military_rosters[code]["cohort_ids"][0]]
 	var province := String(origin["source_province"])
 	var field := String(origin["source_population_field"])
 	var path := MilitaryPopulation.path(province, field)
