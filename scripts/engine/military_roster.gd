@@ -108,9 +108,9 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 		MilitaryIndex.added(state, id)
 		var code := cohort.unit_code
 		if not state.military_rosters.has(code):
-			state.military_rosters[code] = {"commander_id": "", "cohort_ids": []}
-		state.military_rosters[code]["cohort_ids"].append(id)
-		state.military_rosters[code]["living_cap_men"] = int(repo.bal("army_living_cap_men"))
+			state.military_rosters[code] = UnitRoster.new()
+		state.military_rosters[code].add_cohort(id)
+		state.military_rosters[code].set_living_cap(int(repo.bal("army_living_cap_men")))
 	return _record(state, event_id, request, {"status": "applied", "cohort_ids": additions.keys()})
 
 ## Apply every cohort change and every originating population loss, or none.
@@ -153,7 +153,7 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 	var codes := groups.keys()
 	codes.sort()
 	for code: String in codes:
-		var ids: Array = state.military_rosters[code].get("cohort_ids", []).duplicate()
+		var ids: Array = state.military_rosters[code].cohort_ids.duplicate()
 		ids.sort()
 		var seen: Dictionary = {}
 		for id: String in ids:
@@ -204,7 +204,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 			return {"error": "Invalid personnel transition."}
 		var original: MilitaryCohort = state.military_cohorts[id]
 		var code := original.unit_code
-		if original.id != id or not id in state.military_rosters.get(code, {}).get("cohort_ids", []):
+		if original.id != id or not id in UnitRoster.cohort_ids_of(state, code):
 			return {"error": "Original cohort has an inconsistent roster reference."}
 		var integrity := cohort_error(repo, original)
 		if not integrity.is_empty():
@@ -272,7 +272,7 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Str
 		seen[id] = true
 	for id: String in ids:
 		var code := state.military_cohorts[id].unit_code
-		var cap := int(repo.bal("army_living_cap_men")) if repo != null else int(state.military_rosters.get(code, {}).get("living_cap_men", 0))
+		var cap := int(repo.bal("army_living_cap_men")) if repo != null else (state.military_rosters[code].living_cap_men if state.military_rosters.has(code) else 0)
 		if cap <= 0 or assigned_living(state, code) > cap:
 			return {"error": "Activation requires reconciled assigned living personnel within its cap."}
 	for id: String in ids:
@@ -284,7 +284,7 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Str
 ## Active and paid assembling people share one reservation budget; custody does not.
 static func assigned_living(state: GameState, code: String) -> int:
 	var total := 0
-	for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+	for id: String in UnitRoster.cohort_ids_of(state, code):
 		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if cohort.stage in ["active", "assembling"]:
 			total += cohort.fit + cohort.wounded
@@ -307,7 +307,7 @@ static func fit(state: GameState, code: String) -> int:
 
 static func _count(state: GameState, code: String, include_wounded: bool) -> int:
 	var total := 0
-	for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+	for id: String in UnitRoster.cohort_ids_of(state, code):
 		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if cohort.stage != "active":
 			continue

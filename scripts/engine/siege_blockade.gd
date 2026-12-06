@@ -274,7 +274,7 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 	var captor := String(besiegers[0])
 	var changes: Array = []
 	for code: String in defs:
-		for cohort_id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+		for cohort_id: String in UnitRoster.cohort_ids_of(state, code):
 			var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
 			for from: String in ["fit", "wounded"]:
 				if cohort.count_of(from) > 0:

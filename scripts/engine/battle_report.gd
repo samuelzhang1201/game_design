@@ -5,7 +5,7 @@ extends RefCounted
 static func enroll(state: GameState, battle: Dictionary, code: String, side: String) -> void:
 	if not battle.has("personnel_entries"):
 		battle["personnel_entries"] = {}
-	for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+	for id: String in UnitRoster.cohort_ids_of(state, code):
 		if battle.personnel_entries.has(id):
 			var previous: Dictionary = battle.personnel_entries[id]
 			if previous.has("exit_counts"):
@@ -30,7 +30,7 @@ static func enroll(state: GameState, battle: Dictionary, code: String, side: Str
 		battle["unit_entries"] = {}
 	if not battle.unit_entries.has(code):
 		battle.unit_entries[code] = {"code": code, "side": side,
-			"commander_id": String(state.military_rosters.get(code, {}).get("commander_id", "")),
+			"commander_id": UnitRoster.commander_of(state, code),
 			"supplies": int(state.regiments.get(code, state.foes.get(code, {})).get("supplies", 0)),
 			"day": state.absolute_day()}
 	else:

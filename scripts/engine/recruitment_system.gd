@@ -95,8 +95,8 @@ static func pending_new_units(repo: DataRepository, state: GameState) -> Diction
 		for code: Variant in codes:
 			if not code is String or code == "" or units.has(code) or not state.military_rosters.has(code):
 				return {"error": "Saved new assembly has an invalid or multiply owned unit."}
-			var roster: Variant = state.military_rosters[code]
-			if not roster is Dictionary or not roster.get("cohort_ids", null) is Array or roster.cohort_ids.is_empty():
+			var roster: UnitRoster = state.military_rosters[code]
+			if roster.cohort_ids.is_empty():
 				return {"error": "Saved new assembly has no reserved people."}
 			for cohort_id: Variant in roster.cohort_ids:
 				if not cohort_id is String: return {"error": "Saved new assembly cohort IDs must be text."}
@@ -155,7 +155,7 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 			return {"error": "Reinforcements must match the unit's arm."}
 		living = MilitaryRoster.living(state, code)
 		existing_nobles = _nobles(state, code)
-		var current := String(state.military_rosters.get(code, {}).get("commander_id", ""))
+		var current := UnitRoster.commander_of(state, code)
 		needs_officer = current == ""
 		if not needs_officer and req["commander_id"] != current:
 			return {"error": "Reinforcement cannot replace the serving commander."}
@@ -250,7 +250,7 @@ static func available_commanders(repo: DataRepository, state: GameState, arm: St
 			if cohort.person_id != id or cohort.released == 1:
 				continue
 			if code == "" or cohort.unit_code != code or cohort.stage != "active" \
-					or cohort.fit != 1 or String(state.military_rosters.get(code, {}).get("commander_id", "")) != id:
+					or cohort.fit != 1 or UnitRoster.commander_of(state, code) != id:
 				available = false
 		if available:
 			out.append(id)
@@ -344,7 +344,7 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 		if cohort == null or cohort.stage != "assembling" or cohort.fit != cohort.initial:
 			return "The reserved personnel can no longer complete this assembly."
 	if req["mode"] == "reinforce":
-		if not bool(project["quote"]["needs_commander"]) and String(state.military_rosters.get(project["unit_code"], {}).get("commander_id", "")) != String(project["commander_id"]):
+		if not bool(project["quote"]["needs_commander"]) and UnitRoster.commander_of(state, project["unit_code"]) != String(project["commander_id"]):
 			return "The supervising commander is no longer fit or in command."
 		for code: String in project.get("unit_codes", [project["unit_code"]]):
 			if not state.army_roster.has(code) or not state.regiments.has(code) \
@@ -430,7 +430,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Str
 	var composition: Dictionary = {}
 	for target: String in codes:
 		var nobles := _nobles(state, target)
-		var commander := 1 if String(state.military_rosters[target].get("commander_id", "")) != "" else 0
+		var commander := 1 if state.military_rosters[target].commander_id != "" else 0
 		composition[target] = {"commoners": MilitaryRoster.living(state, target) - nobles,
 			"noble_troops": nobles - commander, "commander": commander}
 	project["completion_composition"] = composition
@@ -461,7 +461,7 @@ static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
 
 static func _nobles(state: GameState, code: String) -> int:
 	var total := 0
-	for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+	for id: String in UnitRoster.cohort_ids_of(state, code):
 		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if cohort.identity == "noble" and cohort.stage == "active":
 			total += cohort.fit + cohort.wounded

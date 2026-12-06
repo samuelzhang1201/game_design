@@ -129,7 +129,7 @@ static func _validate(repo: DataRepository, state: GameState, code: String) -> D
 	var living := 0
 	var ids: Dictionary = {}
 	var people: Dictionary = {}
-	for id: String in state.military_rosters[code].get("cohort_ids", []):
+	for id: String in state.military_rosters[code].cohort_ids:
 		var cohort: MilitaryCohort = state.military_cohorts.get(id)
 		if ids.has(id) or cohort == null or cohort.id != id or cohort.unit_code != code \
 				or not repo.provinces.has(cohort.source_province) \
@@ -297,11 +297,11 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 
 static func _personnel(state: GameState, code: String, children: Array, targets: Array[int],
 		paths: Array[String], mapping: Dictionary) -> String:
-	var old: Dictionary = state.military_rosters[code].duplicate(true)
+	var old := state.military_rosters[code].clone()
 	var ids: Array = old.cohort_ids.duplicate()
 	ids.sort()
 	var ordered: Array = []
-	var incumbent := String(old.get("commander_cohort_id", ""))
+	var incumbent := old.commander_cohort_id
 	if incumbent in ids: ordered.append(incumbent)
 	# Paid commanders complete against the original unit, like the incumbent.
 	for project: Dictionary in state.recruitment_projects.values():
@@ -342,13 +342,10 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			if left != 0: return "Saved living allocation exceeds its targets: " + id
 			allocations[id][count] = amounts
 	for child: String in children:
-		var roster := old.duplicate(true)
-		roster.cohort_ids = []
+		var roster := old.clone()
+		roster.set_cohorts([])
 		if child != code:
-			roster.commander_id = ""
-			roster.commander_cohort_id = ""
-			roster.appointments = []
-			roster.vacancy_reason = "Awaiting a qualified existing noble identity after reorganization"
+			roster.vacate("Awaiting a qualified existing noble identity after reorganization")
 		state.military_rosters[child] = roster
 	for id: String in ordered:
 		var source: MilitaryCohort = state.military_cohorts[id].clone()
@@ -365,7 +362,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			named.unit_code = children[recipient]
 			state.military_cohorts[id] = named
 			MilitaryIndex.added(state, id)
-			state.military_rosters[children[recipient]].cohort_ids.append(id)
+			state.military_rosters[children[recipient]].add_cohort(id)
 			mapping[id] = [id]
 			continue
 		for count: String in ["captured_current", "dead", "released"]: pieces[0].set_count(count, source.count_of(count))
@@ -383,7 +380,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 			piece.extra["organization_reason"] = REASON
 			state.military_cohorts[fragment_id] = piece
 			MilitaryIndex.added(state, fragment_id)
-			state.military_rosters[children[i]].cohort_ids.append(fragment_id)
+			state.military_rosters[children[i]].add_cohort(fragment_id)
 			fragment_ids.append(fragment_id)
 		mapping[id] = fragment_ids
 	return ""
@@ -397,7 +394,7 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 	for i: int in range(1, children.size()):
 		var child: String = children[i]
 		var unit: Dictionary = state.army_roster[child]
-		var roster: Dictionary = state.military_rosters[child]
+		var roster: UnitRoster = state.military_rosters[child]
 		var ids: Array = roster.cohort_ids.duplicate()
 		ids.sort()
 		var donor := ""
@@ -425,20 +422,20 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 		source.initial -= 1
 		state.military_cohorts[named_id] = named
 		MilitaryIndex.added(state, named_id)
-		roster.cohort_ids.append(named_id)
+		roster.add_cohort(named_id)
 		if source.initial > 0:
 			state.military_cohorts[donor] = source
 		else:
 			# his was the fragment's only place: the named cohort stands for it
 			state.military_cohorts.erase(donor)
 			MilitaryIndex.removed(state)
-			roster.cohort_ids.erase(donor)
+			roster.remove_cohort(donor)
 			for fragments: Array in mapping.values():
 				if donor in fragments: fragments[fragments.find(donor)] = named_id
 		taken[person] = true
 		var appointed := Commanders.assign(repo, state, child, person, APPOINTED)
 		if appointed.has("error"): return "%s: %s" % [child, appointed.error]
-		roster.erase("vacancy_reason")
+		roster.clear_vacancy()
 	return ""
 
 static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index: int) -> void:

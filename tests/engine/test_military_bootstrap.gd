@@ -63,7 +63,7 @@ func test_initial_cavalry_uses_personnel_and_weighted_population_origins() -> vo
 	assert_eq(_counts("source_population_field", "urban_population"), 20)
 	assert_eq(_counts("identity", "noble"), 9)
 	assert_eq(int(state.army_roster["u"]["cavalry"]), 90)
-	assert_eq(state.military_rosters.get("u", {}).get("commander_id", ""), "char_captain_hale")
+	assert_eq(UnitRoster.commander_of(state, "u"), "char_captain_hale")
 	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "rural_population"))), 1000)
 	assert_eq(int(WorldLedger.value_of(repo, state, _path(province, "urban_population"))), 500)
 
@@ -111,7 +111,7 @@ func test_every_real_unit_has_a_unique_eligible_commander_without_extra_heads() 
 	var living := 0
 	var places := 0
 	for code: String in state.army_roster:
-		var person := String(state.military_rosters.get(code, {}).get("commander_id", ""))
+		var person := UnitRoster.commander_of(state, code)
 		if person != "":
 			assert_false(assigned.has(person), "no commander can occupy two military units")
 			assert_true(Commanders.eligible_for_unit(repo, state, code, person), code)
@@ -129,7 +129,7 @@ func test_invalid_origin_and_partial_initialization_are_atomic() -> void:
 	var before := SaveLoad.state_hash(state)
 	assert_true(_initialize().has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
-	state.military_rosters["partial"] = {"cohort_ids": []}
+	state.military_rosters["partial"] = UnitRoster.from_dict({"cohort_ids": []})
 	before = SaveLoad.state_hash(state)
 	assert_true(_initialize().has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -160,7 +160,7 @@ func test_opening_partitions_personnel_before_capped_mobilization() -> void:
 		var officers := 0
 		for code: String in state.army_roster:
 			living.append(Roster.living(state, code))
-			if state.military_rosters[code].get("commander_id", "") != "": officers += 1
+			if state.military_rosters[code].commander_id != "": officers += 1
 		assert_eq(living, [625, 625, 625, 625] if count == 2500 else [501, 500])
 		assert_eq(_counts("source_province", province), count)
 		assert_eq(officers, 1, "partition never invents officers or extra people")

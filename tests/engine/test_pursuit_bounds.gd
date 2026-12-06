@@ -231,7 +231,7 @@ func test_outside_group_can_defend_against_an_interceptor_without_pursuing() -> 
 	var f := _group_fixture([1])
 	var interceptor := "region_interceptor"
 	f.state.foes[interceptor] = f.state.foes[f.enemy].duplicate(true)
-	f.state.military_rosters[interceptor] = f.state.military_rosters[f.enemy].duplicate(true)
+	f.state.military_rosters[interceptor] = f.state.military_rosters[f.enemy].clone()
 	f.battle.def.append(interceptor)
 	f.battle.actions.def.kind = "attack"
 	f.state.foes[f.enemy]["battle_retreat"] = true

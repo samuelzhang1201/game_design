@@ -82,7 +82,7 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	var code: String = codes[0]
-	var roster: Dictionary = state.military_rosters[code]
+	var roster: UnitRoster = state.military_rosters[code]
 	var person := String(roster.commander_id)
 	var named := ""
 	for id: String in roster.cohort_ids:
@@ -137,7 +137,7 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 		"guns": {"regiment_code": "guns", "kingdom_code": realm, "artillery": "2"}}
 	for entry: Array in [["mixed", 80, 54, 7, 5, 8, 6], ["ship", 100, 70, 10, 10, 5, 5], ["guns", 16, 10, 2, 1, 2, 1]]:
 		var code := String(entry[0])
-		state.military_rosters[code] = {"cohort_ids": [code]}
+		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [code]})
 		state.military_cohorts[code] = MilitaryCohort.from_dict({"unit_code": code, "initial": entry[1], "fit": entry[2], "wounded": entry[3], "captured_current": entry[4], "dead": entry[5], "released": entry[6], "stage": "active"})
 	var before := state.to_dict()
 	var counts: Dictionary = subject.personnel_by_arm(repo, state, realm)
@@ -156,10 +156,10 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 	var missing: Dictionary = subject.personnel_by_arm(repo, state, realm)
 	assert_eq(int(missing.get("infantry", 0)), 0, "missing personnel never refill from equipment")
 	assert_eq(int(missing.get("cavalry", 0)), 0)
-	state.military_rosters.mixed = {"cohort_ids": ["mixed"]}
+	state.military_rosters.mixed = UnitRoster.from_dict({"cohort_ids": ["mixed"]})
 	var foreign := repo.resolve_realm("raider_realm")
 	state.army_roster.foreign = {"regiment_code": "foreign", "kingdom_code": foreign, "infantry": "40", "cavalry": "20"}
-	state.military_rosters.foreign = {"cohort_ids": ["foreign"]}
+	state.military_rosters.foreign = UnitRoster.from_dict({"cohort_ids": ["foreign"]})
 	state.military_cohorts.foreign = state.military_cohorts.mixed.clone()
 	state.military_cohorts.foreign.unit_code = "foreign"
 	var theirs: Dictionary = subject.personnel_by_arm(repo, state, foreign)
@@ -188,7 +188,7 @@ func test_departure_eligibility_is_pure_and_casualty_removes_it() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	var code: String = codes[0]
-	var roster: Dictionary = state.military_rosters[code]
+	var roster: UnitRoster = state.military_rosters[code]
 	var officer: String = roster.commander_id
 	var saved := state.to_dict()
 	assert_true(MilitaryCommanders.eligible_for_unit(repo, state, code, officer))

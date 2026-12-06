@@ -33,7 +33,7 @@ func test_orders_reserve_and_execute_once() -> void:
 	assert_eq(int(restored.regiments[code]["morale"]), morale)
 
 func _thousand(state: GameState, code: String) -> void:
-	var roster: Dictionary = state.military_rosters[code]
+	var roster: UnitRoster = state.military_rosters[code]
 	var ids: Array = roster.cohort_ids
 	var first := String(ids[0])
 	for id: String in ids:

@@ -33,7 +33,7 @@ static func update_battle(repo: DataRepository, state: GameState, battle: Dictio
 	for side: String in ["att", "def"]:
 		var ids: Array[String] = []
 		for code: String in battle.get(side, []):
-			var person := String(state.military_rosters.get(code, {}).get("commander_id", ""))
+			var person := UnitRoster.commander_of(state, code)
 			if not person.is_empty() and MilitaryCommanders.eligible_for_unit(repo, state, code, person):
 				ids.append(person)
 		var nominee := String(battle.get("commander_nominees", {}).get(side, ""))
@@ -100,7 +100,7 @@ static func unify(repo: DataRepository, state: GameState, survivor: Dictionary, 
 
 static func _serves(repo: DataRepository, state: GameState, battle: Dictionary, side: String, person: String) -> bool:
 	for code: String in battle.get(side, []):
-		if String(state.military_rosters.get(code, {}).get("commander_id", "")) == person \
+		if UnitRoster.commander_of(state, code) == person \
 				and MilitaryCommanders.eligible_for_unit(repo, state, code, person):
 			return true
 	return false

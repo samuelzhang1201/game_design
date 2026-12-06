@@ -12,7 +12,7 @@ func _fixture() -> Dictionary:
 	for unit: String in [code, extra]:
 		for id: String in state.military_rosters[unit].cohort_ids:
 			state.military_cohorts.erase(id)
-		state.military_rosters[unit] = {"commander_id": "", "cohort_ids": [unit + ":common", unit + ":noble"]}
+		state.military_rosters[unit] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": [unit + ":common", unit + ":noble"]})
 		for identity: String in ["common", "noble"]:
 			var count := (540 if identity == "common" else 60) if unit == code else (90 if identity == "common" else 10)
 			var id := unit + ":" + identity

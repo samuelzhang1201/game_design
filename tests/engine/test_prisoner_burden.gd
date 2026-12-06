@@ -16,7 +16,7 @@ func before_each() -> void:
 			break
 	state.military_rosters.clear()
 	state.military_cohorts.clear()
-	state.military_rosters[code] = {"cohort_ids": ["burden_commoner", "burden_noble"]}
+	state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": ["burden_commoner", "burden_noble"]})
 	state.military_cohorts["burden_commoner"] = MilitaryCohort.from_dict({"identity": "commoner", "unit_code": code,
 		"stage": "active", "fit": 90, "wounded": 0})
 	state.military_cohorts["burden_noble"] = MilitaryCohort.from_dict({"identity": "noble", "unit_code": code,

@@ -18,6 +18,9 @@ func _fields(s: GameState) -> Dictionary:
 		if name == "military_cohorts":   # typed records: compared by what they hold
 			out[name] = var_to_bytes(GameState.cohorts_to_dict(s.military_cohorts))
 			continue
+		if name == "military_rosters":
+			out[name] = var_to_bytes(GameState.rosters_to_dict(s.military_rosters))
+			continue
 		out[name] = var_to_bytes(s.get(name))
 	var people := {}
 	for id: Variant in s.characters:

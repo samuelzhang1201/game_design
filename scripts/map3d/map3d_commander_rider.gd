@@ -47,8 +47,7 @@ var _anchor := Vector2.ZERO  ## where his battle block's root stood, world xz
 static func leads(reg: Dictionary, state: GameState) -> bool:
 	if state == null or String(reg.get("is_royal", "0")) == "1":
 		return false
-	var roster: Dictionary = state.military_rosters.get(String(reg.get("regiment_code", "")), {})
-	return String(roster.get("commander_id", "")) != ""
+	return UnitRoster.commander_of(state, String(reg.get("regiment_code", ""))) != ""
 
 
 ## The clip he plays for his unit's `action`: his march only while an ordinary piece marches

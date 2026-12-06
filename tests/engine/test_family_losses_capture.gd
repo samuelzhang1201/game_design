@@ -29,7 +29,7 @@ func before_each() -> void:
 func _add_unit(code: String, kingdom: String, count: int, identity: String) -> void:
 	state.army_roster[code] = {"regiment_code": code, "kingdom_code": kingdom, "is_naval": "0"}
 	state.regiments[code] = {}
-	state.military_rosters[code] = {"commander_id": "", "cohort_ids": [code]}
+	state.military_rosters[code] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": [code]})
 	state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "source_province": province,
 		"source_population_field": "rural_population", "stage": "active", "identity": identity,
 		"family_name": "Harrow" if identity == "noble" else "",

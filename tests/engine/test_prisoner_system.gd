@@ -17,7 +17,7 @@ func _fixture() -> Dictionary:
 		state.army_roster[code] = {"code": code, "kingdom_code": realm, "is_naval": "0"}
 		state.regiments[code] = {}
 		var id := code + "_cohort"
-		state.military_rosters[code] = {"cohort_ids": [id], "commander_id": ""}
+		state.military_rosters[code] = UnitRoster.from_dict({"cohort_ids": [id], "commander_id": ""})
 		state.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active", "identity": "commoner",
 			"source_province": province, "source_population_field": "rural_population", "initial": 10,
 			"fit": 8, "wounded": 2, "captured_current": 0, "dead": 0, "released": 0})

@@ -12,9 +12,9 @@ static func assign(repo: DataRepository, state: GameState, code: String, person:
 	var eligibility := _eligibility(repo, state, code, person)
 	if eligibility.has("error"):
 		return eligibility
-	var roster: Dictionary = state.military_rosters[code]
+	var roster: UnitRoster = state.military_rosters[code]
 	var cohort_id := String(eligibility["cohort_id"])
-	if roster.get("commander_id", "") == person and roster.get("commander_cohort_id", "") == cohort_id:
+	if roster.commander_id == person and roster.commander_cohort_id == cohort_id:
 		return {"status": "unchanged", "commander_id": person}
 	_record(state, roster, person, cohort_id, reason)
 	return {"status": "appointed", "commander_id": person}
@@ -34,11 +34,11 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 	if not MapObjects.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
 		return {"error": "This commander is not qualified for the unit's arm."}
 	for other: String in state.military_rosters:
-		if other != code and state.military_rosters[other].get("commander_id", "") == person:
+		if other != code and state.military_rosters[other].commander_id == person:
 			return {"error": "This person already commands another unit."}
-	var roster: Dictionary = state.military_rosters[code]
+	var roster: UnitRoster = state.military_rosters[code]
 	var cohort_id := ""
-	for id: String in roster.get("cohort_ids", []):
+	for id: String in roster.cohort_ids:
 		var cohort: MilitaryCohort = state.military_cohorts.get(id)
 		if cohort != null and cohort.person_id == person and cohort.unit_code == code \
 				and cohort.identity == "noble" and cohort.stage == "active" \
@@ -104,9 +104,9 @@ static func serving(state: GameState) -> Dictionary:
 	for cohort: MilitaryCohort in state.military_cohorts.values():
 		if cohort.person_id != "":
 			out[cohort.person_id] = true
-	for roster: Dictionary in state.military_rosters.values():
-		if String(roster.get("commander_id", "")) != "":
-			out[String(roster.commander_id)] = true
+	for roster: UnitRoster in state.military_rosters.values():
+		if roster.commander_id != "":
+			out[roster.commander_id] = true
 	return out
 
 ## Recruitment and appointment share the same eligibility gate. In particular,
@@ -130,18 +130,12 @@ static func clear_unfit(state: GameState, reason: String) -> void:
 	var codes := state.military_rosters.keys()
 	codes.sort()
 	for code: String in codes:
-		var roster: Dictionary = state.military_rosters[code]
-		var person := String(roster.get("commander_id", ""))
-		if person.is_empty():
+		var roster: UnitRoster = state.military_rosters[code]
+		if roster.commander_id.is_empty():
 			continue
-		var cohort: MilitaryCohort = state.military_cohorts.get(String(roster.get("commander_cohort_id", "")))
+		var cohort: MilitaryCohort = state.military_cohorts.get(roster.commander_cohort_id)
 		if cohort == null or cohort.fit != 1 or cohort.stage != "active":
 			_record(state, roster, "", "", reason)
 
-static func _record(state: GameState, roster: Dictionary, person: String, cohort_id: String, reason: String) -> void:
-	if not roster.has("appointments"):
-		roster["appointments"] = []
-	roster["appointments"].append({"day": state.absolute_day(),
-		"from": String(roster.get("commander_id", "")), "to": person, "reason": reason})
-	roster["commander_id"] = person
-	roster["commander_cohort_id"] = cohort_id
+static func _record(state: GameState, roster: UnitRoster, person: String, cohort_id: String, reason: String) -> void:
+	roster.appoint(state.absolute_day(), person, cohort_id, reason)

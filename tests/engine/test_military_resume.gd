@@ -14,7 +14,7 @@ func test_saved_second_encounter_resumes_then_upgrades_once() -> void:
 		if code in participants: continue
 		state.army_roster.erase(code)
 		state.regiments.erase(code)
-		for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []): state.military_cohorts.erase(id)
+		for id: String in UnitRoster.cohort_ids_of(state, code): state.military_cohorts.erase(id)
 		state.military_rosters.erase(code)
 	for town: String in state.town_seat.keys():
 		if not state.town_seat[town] in participants: state.town_seat.erase(town)

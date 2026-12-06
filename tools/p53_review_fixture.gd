@@ -122,7 +122,7 @@ func _stage_review() -> void:
 	assert(_review_origin != "", "Fixture needs a held origin with an eligible civilian pool")
 	var people := Game.state.characters.keys()
 	people.sort()
-	var commander := String(Game.state.military_rosters[enemy_code].get("commander_id", ""))
+	var commander := String(Game.state.military_rosters[enemy_code].commander_id)
 	if commander in people:
 		people.erase(commander)
 		people.push_front(commander)

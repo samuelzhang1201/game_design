@@ -44,7 +44,7 @@ func test_leaf_names_one_of_its_own_nobles_and_adds_no_head() -> void:
 	assert_eq(state.military_rosters[leaf].commander_id, spare)
 	var id := "living:v2:commander:" + leaf
 	assert_eq(state.military_rosters[leaf].commander_cohort_id, id)
-	assert_false(state.military_rosters[leaf].has("vacancy_reason"))
+	assert_eq(state.military_rosters[leaf].vacancy_reason, "")
 	var named: MilitaryCohort = state.military_cohorts[id]
 	assert_eq(named.person_id, spare)
 	assert_eq(named.unit_code, leaf)
@@ -82,7 +82,7 @@ func test_no_free_officer_leaves_the_leaf_vacant() -> void:
 	_pool([officer])
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.military_rosters[leaf].commander_id, "")
-	assert_true(state.military_rosters[leaf].has("vacancy_reason"))
+	assert_ne(state.military_rosters[leaf].vacancy_reason, "")
 	assert_false(state.military_cohorts.has("living:v2:commander:" + leaf))
 	assert_eq(int(state.military_cohorts["gentry:living:v2:1"].fit), 4)
 	assert_eq(_initial(), 1001)

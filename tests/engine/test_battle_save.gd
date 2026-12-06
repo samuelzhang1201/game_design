@@ -130,13 +130,13 @@ func test_geometry_only_old_save_migrates_once_without_people_or_cost_changes() 
 	var state := _overlapping_geometry_save()
 	var conserved := {}
 	for field: String in ["military_cohorts", "military_rosters", "army_roster", "metrics", "military_events"]:
-		conserved[field] = state.to_dict()[field] if field == "military_cohorts" else state.get(field).duplicate(true)
+		conserved[field] = state.to_dict()[field] if field in ["military_cohorts", "military_rosters"] else state.get(field).duplicate(true)
 	var rng := state.rng.to_dict()
 	assert_eq(MilitaryReorganization.reconcile(repo, state).status, "complete")
 	assert_eq(int(state.battles[0].get("geometry_version", 0)), 1)
 	assert_true(BattleGroups.placement(repo, state, state.battles[0]).ok)
 	for field: String in conserved:
-		assert_eq(state.to_dict()[field] if field == "military_cohorts" else state.get(field), conserved[field], field)
+		assert_eq(state.to_dict()[field] if field in ["military_cohorts", "military_rosters"] else state.get(field), conserved[field], field)
 	assert_eq(state.rng.to_dict(), rng)
 	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var frozen := SaveLoad.state_hash(loaded)

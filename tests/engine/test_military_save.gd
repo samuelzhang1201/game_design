@@ -18,7 +18,8 @@ func test_personnel_and_pending_recruitment_survive_json() -> void:
 	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(raw)))
 	assert_not_null(loaded)
 	for key: String in fields:
-		var held: Variant = GameState.cohorts_to_dict(loaded.military_cohorts) if key == "military_cohorts" else loaded.get(key)
+		var held: Variant = GameState.cohorts_to_dict(loaded.military_cohorts) if key == "military_cohorts" \
+			else GameState.rosters_to_dict(loaded.military_rosters) if key == "military_rosters" else loaded.get(key)
 		assert_eq(held, fields[key], key)
 		assert_eq(loaded.to_dict().get(key), fields[key], key + " serializes")
 

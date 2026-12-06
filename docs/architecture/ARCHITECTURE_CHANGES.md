@@ -1242,3 +1242,32 @@ same as on `main`.
 - **Tests.** Fixtures build cohorts with `MilitaryCohort.from_dict({...})`.
   A snapshot is `GameState.cohorts_to_dict(state.military_cohorts)`, since a
   deep `duplicate` of a table of objects shares the objects.
+
+## Typed rosters: `UnitRoster` in place of a dictionary per unit
+
+Issue #490, step M3 (second half, after "Typed cohorts").
+`state.military_rosters` is now `Dictionary[String, UnitRoster]`
+(`scripts/engine/unit_roster.gd`). The save does not change: each roster is
+written as `to_dict()`, and the corpus' golden hashes (4 states, 20 days) are
+the same as on `main`.
+
+- **Fields.** `commander_id`, `cohort_ids`, and the optional
+  `commander_cohort_id`, `living_cap_men`, `appointments`, `vacancy_reason`,
+  saved only when the record had them; `extra` for any other key.
+- **Reading.** Fields directly, or `UnitRoster.commander_of(state, code)` and
+  `UnitRoster.cohort_ids_of(state, code)` for a unit that may have no roster
+  (the 27 `military_rosters.get(code, {}).get(...)` reads).
+- **Writing.** Only through UnitRoster's methods: `add_cohort`,
+  `remove_cohort`, `set_cohorts`, `appoint` (MilitaryCommanders' change of
+  command, with its appointment entry), `set_commander_cohort`,
+  `set_living_cap`, `vacate`, `clear_vacancy`. Adding or dropping a roster in
+  the table: MilitaryRoster, MilitaryReorganization, MilitaryBootstrap,
+  TownMilitia, GameState. `tests/engine/test_unit_roster.gd` scans `scripts/`.
+- **Edited in place, unlike cohorts.** A roster gains a cohort per enlistment,
+  so replacing it on every write would copy its id list each time. Instead
+  every write method bumps `UnitRoster.revision`, and the map views add it to
+  their cache keys. Since writes go through methods, not property setters,
+  `clone()` pays nothing for it.
+- **A main-v7 import** keeps its raw roster records in
+  `military_import_rosters`, typed with its cohorts in
+  `MilitaryBootstrap._import_main_v7`.

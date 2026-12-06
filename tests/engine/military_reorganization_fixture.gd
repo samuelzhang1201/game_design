@@ -26,7 +26,7 @@ func before_each() -> void:
 	state.ai_hosts.clear()
 	state.town_seat.clear()
 	state.military_cohorts.clear()
-	state.military_rosters = {original: {"commander_id": officer, "commander_cohort_id": "officer", "cohort_ids": []}}
+	state.military_rosters = {original: UnitRoster.from_dict({"commander_id": officer, "commander_cohort_id": "officer", "cohort_ids": []})}
 	state.military_migration = {"version": 1, "organization_version": 1, "organization_pending": false,
 		"unit_mapping": {"historical": [original]}}
 	for arm: String in repo.world_table("military", "unit_types"):

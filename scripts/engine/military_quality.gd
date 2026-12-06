@@ -7,7 +7,7 @@ static func profile(repo: DataRepository, state: GameState, code: String) -> Dic
 	var fit := {"commoner": 0, "noble": 0}
 	var wounded := {"commoner": 0, "noble": 0}
 	if state != null:
-		for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+		for id: String in UnitRoster.cohort_ids_of(state, code):
 			var cohort: MilitaryCohort = state.military_cohorts.get(id)
 			if cohort == null or cohort.stage != "active" or cohort.unit_code != code or not fit.has(cohort.identity):
 				continue

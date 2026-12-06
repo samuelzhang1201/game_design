@@ -42,7 +42,7 @@ func test_a_commanded_unit_leads_and_the_kings_own_does_not() -> void:
 	var royal := 0
 	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := String(reg["regiment_code"])
-		var led := String(state.military_rosters.get(code, {}).get("commander_id", "")) != ""
+		var led := UnitRoster.commander_of(state, code) != ""
 		if String(reg.get("is_royal", "0")) == "1":
 			royal += 1
 			assert_true(led, "the fixture's royal unit has its commander in the engine")
@@ -138,7 +138,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 			assert_null(rider, "no commander figure on the king's own unit")
 			seen["royal"] = true
 			continue
-		if String(state.military_rosters.get(code, {}).get("commander_id", "")) == "":
+		if UnitRoster.commander_of(state, code) == "":
 			assert_null(rider, code + " has no commander: no figure")
 			seen["leaderless"] = true
 			continue
@@ -219,7 +219,7 @@ func test_a_unit_whose_commander_fell_is_seen_leaderless() -> void:
 			code = String(reg["regiment_code"])
 			break
 	assert_ne(code, "")
-	state.military_rosters[code]["commander_id"] = ""
+	state.military_rosters[code].appoint(state.absolute_day(), "", "", "test: the commander fell")
 	layer.refresh()
 	assert_null(Map3DCommanderRider.of_piece(layer.built_piece(code)), "no commander, no figure")
 	assert_eq((layer.built_piece(code)["node"] as Node3D).get_children().filter(

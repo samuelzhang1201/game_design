@@ -514,7 +514,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	assert_eq(SaveLoad.state_hash(state), frozen, "a frozen day never partitions its future units early")
 	state.day_resolution.clear()
 	var conflict := GameState.from_dict(state.to_dict(), false)
-	conflict.military_rosters[String(receipt.unit_code) + ":living:v2:01"] = {"commander_id": "", "cohort_ids": []}
+	conflict.military_rosters[String(receipt.unit_code) + ":living:v2:01"] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": []})
 	var conflict_hash := SaveLoad.state_hash(conflict)
 	var refused := MilitaryReorganization.reconcile(repo, conflict)
 	assert_true(refused.has("error"))
@@ -559,7 +559,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 			source_parts += int(part.equipment_count)
 		assert_eq(int(state.regiments.get(code, {}).get("supplies", -1)), 0)
 		assert_false(MapEconomy.contains_land(repo, ArmySystem.position_of(repo, state, state.army_roster[code])))
-		if state.military_rosters[code].get("commander_id", "") != "": officers += 1
+		if state.military_rosters[code].commander_id != "": officers += 1
 	assert_eq(people, 2500)
 	assert_eq(ships, 25)
 	assert_eq(equipment, [7, 6, 6, 6], "whole ships use larger-remainder priority; no fractional or invented vessel")

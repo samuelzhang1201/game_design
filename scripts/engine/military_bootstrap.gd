@@ -42,10 +42,10 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		MilitaryIndex.added(candidate, cohort.id)
 		var code := cohort.unit_code
 		if not candidate.military_rosters.has(code):
-			candidate.military_rosters[code] = {"commander_id": "", "cohort_ids": []}
-		candidate.military_rosters[code].cohort_ids.append(cohort.id)
+			candidate.military_rosters[code] = UnitRoster.new()
+		candidate.military_rosters[code].add_cohort(cohort.id)
 	for code: String in plan["appointments"]:
-		candidate.military_rosters[code].commander_cohort_id = "initial:" + code + ":commander"
+		candidate.military_rosters[code].set_commander_cohort("initial:" + code + ":commander")
 	var partition := MilitaryReorganization.reconcile(repo, candidate)
 	if partition.has("error") or partition.get("status") != "complete":
 		return partition
@@ -57,7 +57,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 		recruits.append(row)
 	# the officers the partition found for its split-off leaves (MilitaryReorganization._appoint)
 	for code: String in candidate.military_rosters:
-		var person := String(candidate.military_rosters[code].get("commander_id", ""))
+		var person := candidate.military_rosters[code].commander_id
 		if person != "": plan["appointments"][code] = person
 	candidate.military_cohorts.clear()
 	MilitaryIndex.invalidate(candidate)
@@ -84,7 +84,7 @@ static func integrity_error(repo: DataRepository, state: GameState) -> String:
 	for code: String in state.military_rosters:
 		if not state.army_roster.has(code) and not pending.units.has(code):
 			return "Personnel roster has no saved equipment unit: " + code
-		var ids: Array = state.military_rosters[code].get("cohort_ids", [])
+		var ids: Array = state.military_rosters[code].cohort_ids
 		if ids.is_empty():
 			return "Initialized unit has no personnel cohorts: " + code
 		for id: String in ids:
@@ -280,7 +280,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 			if person.is_empty():
 				return {"error": "No eligible commander for saved survivors: " + code}
 			assigned[person] = true
-		candidate.military_rosters[code] = {"commander_id": "", "cohort_ids": []}
+		candidate.military_rosters[code] = UnitRoster.new()
 		var remaining: Array = []
 		var rows: Array = origins["rows"]
 		for origin: Dictionary in rows:
@@ -335,9 +335,9 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 
 ## Completed historical organization does not establish the assigned-living cap.
 static func _mark_living_pending(repo: DataRepository, state: GameState) -> void:
-	for roster: Dictionary in state.military_rosters.values():
+	for roster: UnitRoster in state.military_rosters.values():
 		var assigned := 0
-		for id: String in roster.get("cohort_ids", []):
+		for id: String in roster.cohort_ids:
 			assigned += state.military_cohorts[id].fit + state.military_cohorts[id].wounded
 		if assigned > int(repo.bal("army_living_cap_men")):
 			state.military_migration.organization_pending = true
@@ -362,7 +362,7 @@ static func _migration_cohort(state: GameState, code: String, origin: Dictionary
 	cohort.person_id = person
 	state.military_cohorts[id] = cohort
 	MilitaryIndex.added(state, id)
-	state.military_rosters[code]["cohort_ids"].append(id)
+	state.military_rosters[code].add_cohort(id)
 
 static func _migration_integrity_error(repo: DataRepository, state: GameState) -> String:
 	var integrity := integrity_error(repo, state)
@@ -395,11 +395,11 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 				named[person] = true
 	var commanders: Dictionary = {}
 	for code: String in state.military_rosters:
-		var roster: Dictionary = state.military_rosters[code]
-		var person := String(roster.get("commander_id", ""))
+		var roster: UnitRoster = state.military_rosters[code]
+		var person := roster.commander_id
 		if person.is_empty():
 			continue
-		var cohort_id := String(roster.get("commander_cohort_id", ""))
+		var cohort_id := roster.commander_cohort_id
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		var unit: Dictionary = state.army_roster.get(code, {})
 		var character: Character = state.characters.get(person) as Character
@@ -440,7 +440,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 			or int(imported["organization_version"]) > 1:
 		return {"error": "Unsupported saved military organization version."}
 	var version := int(imported["organization_version"])
-	if candidate.military_import_cohorts.is_empty() and candidate.military_rosters.is_empty() and candidate.military_events.is_empty():
+	if candidate.military_import_cohorts.is_empty() and candidate.military_import_rosters.is_empty() and candidate.military_events.is_empty():
 		if version > 0:
 			return {"error": "Completed main military organization has no personnel ledger."}
 		candidate.military_migration = {}
@@ -459,19 +459,21 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 		candidate.military_cohorts = GameState.cohorts_from_dict(GameState.whole(candidate.military_import_cohorts))
 		candidate.military_import_cohorts = {}
 		MilitaryIndex.invalidate(candidate)
+		candidate.military_rosters = GameState.rosters_from_dict(GameState.whole(candidate.military_import_rosters))
+		candidate.military_import_rosters = {}
 		for code: String in candidate.military_rosters:
-			var roster: Dictionary = candidate.military_rosters[code]
-			var person := String(roster.get("commander_id", ""))
+			var roster: UnitRoster = candidate.military_rosters[code]
+			var person := roster.commander_id
 			if person.is_empty():
 				continue
 			var matches: Array = []
-			for id: String in roster.get("cohort_ids", []):
+			for id: String in roster.cohort_ids:
 				var cohort: MilitaryCohort = candidate.military_cohorts.get(id)
 				if cohort != null and cohort.person_id == person and cohort.fit == 1 and cohort.stage == "active":
 					matches.append(id)
 			if matches.size() != 1:
 				return {"error": "Saved commander needs one existing fit noble cohort: " + code}
-			roster["commander_cohort_id"] = matches[0]
+			roster.set_commander_cohort(matches[0])
 		for id: String in candidate.military_events:
 			var converted := _main_receipt(id, candidate.military_events[id])
 			if converted.has("error"):
@@ -509,9 +511,9 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 	if version == 1:
 		candidate.military_migration["organization_pending"] = false
 	_mark_living_pending(repo, candidate)
-	for field: String in ["army_roster", "military_rosters", "military_events", "military_migration"]:
+	for field: String in ["army_roster", "military_events", "military_migration"]:
 		candidate.set(field, GameState.whole(candidate.get(field)))
-	tx.commit(["characters", "army_roster", "military_rosters", "military_cohorts", "military_import_cohorts",
+	tx.commit(["characters", "army_roster", "military_rosters", "military_import_rosters", "military_cohorts", "military_import_cohorts",
 		"military_events", "military_migration", "battles"])
 	return {"status": "main_v7_imported", "organization_pending": candidate.military_migration["organization_pending"]}
 

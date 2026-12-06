@@ -312,7 +312,7 @@ func test_designated_pursuit_does_not_chase_another_withdrawing_enemy() -> void:
 	var f := _fixture()
 	var second := "pursuit_other"
 	f.state.foes[second] = f.state.foes[f.enemy].duplicate(true)
-	f.state.military_rosters[second] = f.state.military_rosters[f.enemy].duplicate(true)
+	f.state.military_rosters[second] = f.state.military_rosters[f.enemy].clone()
 	f.battle.def.append(second)
 	var sent := BattleTaskSystem.issue_task(f.repo, f.state, {"id": "target-pursue", "unit": f.a,
 		"battle_id": 9443, "task": "pursue", "target_unit": f.enemy})

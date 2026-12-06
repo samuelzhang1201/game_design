@@ -261,7 +261,7 @@ static func _release(repo: DataRepository, state: GameState, code: String, event
 	var changes: Array = []
 	var released := 0
 	var captives := 0
-	for cid: String in (state.military_rosters.get(code, {}) as Dictionary).get("cohort_ids", []):
+	for cid: String in UnitRoster.cohort_ids_of(state, code):
 		var co: MilitaryCohort = state.military_cohorts[cid]
 		captives += co.captured_current
 		for st: String in ["fit", "wounded"]:
@@ -305,7 +305,7 @@ static func stand_down(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
 	for code: String in codes:
 		var town := town_of(state, code)
-		var ids: Array = (state.military_rosters.get(code, {}) as Dictionary).get("cohort_ids", [])
+		var ids: Array = UnitRoster.cohort_ids_of(state, code)
 		var gone := _release(repo, state, code, code + ":stood_down", "militia of %s stood down" % _label(repo, town))
 		if gone.has("error"):
 			continue

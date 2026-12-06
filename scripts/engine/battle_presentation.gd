@@ -15,7 +15,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 					continue
 				side = candidate
 				var reading := known_unit(repo, state, code)
-				var commander := String(state.military_rosters.get(code, {}).get("commander_id", ""))
+				var commander := UnitRoster.commander_of(state, code)
 				var unit := {"code": code, "label": String(Units.row(repo, code, state).get("label", code)),
 					"known": not reading.is_empty(),
 					"commander": state.characters[commander].display_name if state.characters.has(commander) else "The field officers"}

@@ -60,7 +60,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 				or String(unit.get("kingdom_code", "")).is_empty() \
 				or cohort.count_of(String(change["from"])) < int(change["count"]):
 			return {"error": "Capture source is inactive, missing or insufficient: " + cohort_id}
-		if not cohort_id in state.military_rosters.get(cohort.unit_code, {}).get("cohort_ids", []):
+		if not cohort_id in UnitRoster.cohort_ids_of(state, cohort.unit_code):
 			return {"error": "Capture source is outside its military roster."}
 		if receiver_side != "" and not cohort.unit_code in battle.get("def" if receiver_side == "att" else "att", []):
 			return {"error": "Capture sources must belong to the opposing battlefield side."}
