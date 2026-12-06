@@ -561,7 +561,9 @@ func to_dict() -> Dictionary:
 ## copied as they are held (no save round trip: invariant 7 fixes the save
 ## format, not how state is copied); the caches that are not saved start empty
 ## and every template metric is present, as in a loaded state.
-func copy() -> GameState:
+## An independent copy. The tables named in `share` are not copied but shared
+## with this state (StateTx.begin: its journal undoes their writes).
+func copy(share: Array[String] = []) -> GameState:
 	var s := GameState.new()
 	for p: Dictionary in get_property_list():
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
@@ -578,10 +580,16 @@ func copy() -> GameState:
 	for id: Variant in characters:
 		people[id] = (characters[id] as Character).clone()
 	s.characters = people
-	for id: String in military_cohorts:
-		s.military_cohorts[id] = military_cohorts[id].clone()
-	for code: String in military_rosters:
-		s.military_rosters[code] = military_rosters[code].clone()
+	if "military_cohorts" in share:
+		s.military_cohorts = military_cohorts
+	else:
+		for id: String in military_cohorts:
+			s.military_cohorts[id] = military_cohorts[id].clone()
+	if "military_rosters" in share:
+		s.military_rosters = military_rosters
+	else:
+		for code: String in military_rosters:
+			s.military_rosters[code] = military_rosters[code].clone()
 	s.rng = rng.clone() if rng != null else null
 	s.hazards_rev = 0
 	# every metric the template names is present, as from_dict guarantees

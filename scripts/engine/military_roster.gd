@@ -104,11 +104,11 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 		if refusal != "": return {"error": refusal}
 	for id: String in additions:
 		var cohort: MilitaryCohort = additions[id]
-		state.military_cohorts[id] = cohort
+		StateTx.put(state.military_cohorts, id, cohort)
 		MilitaryIndex.added(state, id)
 		var code := cohort.unit_code
 		if not state.military_rosters.has(code):
-			state.military_rosters[code] = UnitRoster.new()
+			StateTx.put(state.military_rosters, code, UnitRoster.new())
 		state.military_rosters[code].add_cohort(id)
 		state.military_rosters[code].set_living_cap(int(repo.bal("army_living_cap_men")))
 	return _record(state, event_id, request, {"status": "applied", "cohort_ids": additions.keys()})
@@ -242,7 +242,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		if target < occupied_after:
 			return {"error": "Origin population conflicts with surviving reserved personnel at " + source}
 	for id: String in updated:
-		state.military_cohorts[id] = updated[id]
+		StateTx.put(state.military_cohorts, id, updated[id])
 		MilitaryIndex.added(state, id)
 	Commanders.clear_unfit(state, reason)
 	var lines: Array = []
@@ -278,7 +278,7 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Str
 	for id: String in ids:
 		var active := state.military_cohorts[id].clone()   # replaced, never edited in place
 		active.stage = "active"
-		state.military_cohorts[id] = active
+		StateTx.put(state.military_cohorts, id, active)
 	return _record(state, event_id, request, {"status": "active", "cohort_ids": ids.duplicate()})
 
 ## Active and paid assembling people share one reservation budget; custody does not.

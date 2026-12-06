@@ -313,9 +313,9 @@ static func stand_down(repo: DataRepository, state: GameState) -> Array:
 		var captives := int(gone["captives"])
 		if captives == 0:
 			for cid: String in ids:
-				state.military_cohorts.erase(cid)
+				StateTx.drop(state.military_cohorts, cid)
 				MilitaryIndex.removed(state)
-			state.military_rosters.erase(code)
+			StateTx.drop(state.military_rosters, code)
 			state.army_roster.erase(code)
 			state.regiments.erase(code)
 			state.foes.erase(code)

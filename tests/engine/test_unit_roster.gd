@@ -78,7 +78,7 @@ func test_unknown_units_read_as_empty() -> void:
 func test_rosters_are_written_only_through_their_methods() -> void:
 	var field := RegEx.create_from_string("\\b([a-z_]+)\\.(" + FIELDS + ")\\s*(\\+|-)?=[^=]|\\b([a-z_]+)\\.(cohort_ids|appointments|extra)(\\.(append|erase|clear|push_back|remove_at|insert|sort)\\(|\\[[^\\]]+\\]\\s*=[^=])")
 	var chained := RegEx.create_from_string("military_rosters(\\[[^\\]]+\\]|\\.[a-z_]+)\\.((" + FIELDS + ")\\s*(\\+|-)?=[^=]|(cohort_ids|appointments)\\.(append|erase|clear)\\()")
-	var table := RegEx.create_from_string("military_rosters(\\[[^\\]]+\\])?\\s*=[^=]|military_rosters\\.(erase|clear|merge|assign)\\(")
+	var table := RegEx.create_from_string("military_rosters(\\[[^\\]]+\\])?\\s*=[^=]|military_rosters\\.(erase|clear|merge|assign)\\(|StateTx\\.(put|drop|clear)\\([a-z_.]*military_rosters")
 	var typed := RegEx.create_from_string("(?:var|for)\\s+([a-z_]+)\\s*:\\s*UnitRoster\\b|var\\s+([a-z_]+)\\s*:=\\s*(?:UnitRoster\\.|[a-z_.]*military_rosters\\[[^\\]]+\\]\\.clone)")
 	var found: Array[String] = []
 	for path: String in _scripts("res://scripts"):

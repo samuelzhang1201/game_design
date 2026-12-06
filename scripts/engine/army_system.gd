@@ -236,10 +236,14 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 			var candidate := state if tx == null else tx.work
 			var result := MilitaryRoster.transfer_units(repo, candidate, "recovery:%d:%s" % [state.tick, code],
 				[{"unit_code": code, "from": "wounded", "to": "fit", "count": restored}], "Monthly wound recovery: " + code)
-			if result.has("error"): continue
+			if result.has("error"):
+				if tx != null: tx.rollback()   # in a loop: undo now, not when `tx` is next reassigned
+				continue
 			if not battle.is_empty():
 				var proposed := BattleSystem.battle_of(candidate, code)
-				if not BattleGroups.refresh(repo, candidate, proposed): continue
+				if not BattleGroups.refresh(repo, candidate, proposed):
+					tx.rollback()
+					continue
 				tx.commit(["military_cohorts", "military_rosters", "military_events"])
 				for side: String in BattleSystem.SIDES:
 					for member: String in proposed[side]:
