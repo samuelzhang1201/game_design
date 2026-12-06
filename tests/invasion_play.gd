@@ -64,7 +64,7 @@ static func land_regiments(repo: DataRepository, min_heads: int = 1) -> Array:
 	var state := SuiteData.campaign(repo, 42)
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1" and MilitaryRoster.living(state, String(r["regiment_code"])) >= min_heads \
-				and MilitaryCommanders.eligible_for_unit(repo, state, String(r["regiment_code"]), String(state.military_rosters.get(r["regiment_code"], {}).get("commander_id", ""))):
+				and MilitaryCommanders.eligible_for_unit(repo, state, String(r["regiment_code"]), UnitRoster.commander_of(state, r["regiment_code"])):
 			out.append(String(r["regiment_code"]))
 	out.sort()
 	return out

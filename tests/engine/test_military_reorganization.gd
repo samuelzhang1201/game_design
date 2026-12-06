@@ -124,7 +124,7 @@ func test_two_small_units_are_not_consolidated_and_wounded_only_is_valid() -> vo
 	var unit: Dictionary = state.army_roster[original].duplicate(true)
 	unit.regiment_code = "second"
 	state.army_roster.second = unit
-	state.military_rosters.second = {"commander_id": "", "cohort_ids": ["second"]}
+	state.military_rosters.second = UnitRoster.from_dict({"commander_id": "", "cohort_ids": ["second"]})
 	var cohort := state.military_cohorts.common.clone()
 	cohort.id = "second"
 	cohort.unit_code = "second"

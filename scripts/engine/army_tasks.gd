@@ -96,7 +96,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 		var code := String(c)
 		courier = courier or not KingSystem.can_command(repo, state, code)
 		units.append({"code": code,
-			"commander_id": String(state.military_rosters.get(code, {}).get("commander_id", "")),
+			"commander_id": UnitRoster.commander_of(state, code),
 			"eta_days": CourierSystem.arrival_days(repo, state, code, dest)})
 		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
 			var words := String(repo.task_words.get(lim[2], lim[2]))

@@ -94,7 +94,7 @@ func test_assignment_is_unique_and_respects_realm_and_unit_kind() -> void:
 	assert_false(_assign(code, officer).has("error"))
 	var other := "test_other_unit"
 	state.army_roster[other] = state.army_roster[code].duplicate(true)
-	state.military_rosters[other] = {"commander_id": "", "cohort_ids": []}
+	state.military_rosters[other] = UnitRoster.from_dict({"commander_id": "", "cohort_ids": []})
 	var before := SaveLoad.state_hash(state)
 	assert_true(_assign(other, officer).has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)

@@ -4,7 +4,7 @@ const Roster := preload("res://scripts/engine/military_roster.gd")
 
 static func count(state: GameState, code: String, status: String) -> int:
 	var total := 0
-	for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+	for id: String in UnitRoster.cohort_ids_of(state, code):
 		total += state.military_cohorts[id].count_of(status)
 	return total
 

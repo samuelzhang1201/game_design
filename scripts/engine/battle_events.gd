@@ -80,7 +80,7 @@ static func _offer_record(repo: DataRepository, state: GameState, battle_id: int
 		cursor += band
 	record["known_context"] = {"morale": int(state.regiments[record.unit].morale), "observations": state.sightings.duplicate(true)}
 	record["authority"] = "king" if KingSystem.present(repo, state, battle_id) else "commander"
-	record["commander_id"] = String(state.military_rosters.get(record.unit, {}).get("commander_id", ""))
+	record["commander_id"] = UnitRoster.commander_of(state, record.unit)
 	record["choices"] = []
 	for option: Dictionary in choices_for(repo, state, record):
 		if option.legal:
@@ -176,7 +176,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 
 ## Scores use the affected unit's real commander and own observable conditions only.
 static func commander_choice(repo: DataRepository, state: GameState, event: Dictionary) -> String:
-	var character: Character = state.characters.get(String(state.military_rosters.get(String(event.get("unit", "")), {}).get("commander_id", ""))) as Character
+	var character: Character = state.characters.get(UnitRoster.commander_of(state, String(event.get("unit", "")))) as Character
 	var best := ""
 	var best_score := -2147483648
 	var options := choices_for(repo, state, event)

@@ -83,7 +83,7 @@ func test_no_fit_survivor_means_no_invented_living_commander() -> void:
 	assert_eq(_count("fit"), 0)
 	assert_eq(_count("dead"), 380)
 	assert_eq(_count("initial"), 400)
-	assert_eq(state.military_rosters.get("old_unit", {}).get("commander_id", ""), "")
+	assert_eq(UnitRoster.commander_of(state, "old_unit"), "")
 	for cohort: MilitaryCohort in state.military_cohorts.values(): assert_false(cohort.has_person())
 
 func test_pending_transaction_and_legacy_ids_are_untouched() -> void:
@@ -110,7 +110,7 @@ func test_json_repeat_validates_without_reimporting_or_reappointing() -> void:
 
 func test_partial_or_invalid_saved_ledger_refuses_atomically() -> void:
 	_legacy()
-	state.military_rosters["partial"] = {"cohort_ids": []}
+	state.military_rosters["partial"] = UnitRoster.from_dict({"cohort_ids": []})
 	var before := SaveLoad.state_hash(state)
 	assert_true(_migrate().has("error"))
 	assert_eq(SaveLoad.state_hash(state), before)
@@ -272,7 +272,7 @@ func test_actual_legacy_equipment_roster_migrates_all_realms_without_reorganizin
 	var assigned: Dictionary = {}
 	for code: String in saved_ids:
 		assert_eq(Roster.fit(state, code), Roster.personnel_capacity(repo, saved_equipment[code]))
-		var person := String(state.military_rosters.get(code, {}).get("commander_id", ""))
+		var person := UnitRoster.commander_of(state, code)
 		assert_ne(person, "", code)
 		assert_false(assigned.has(person), "one officer per saved unit")
 		assigned[person] = true
@@ -531,13 +531,12 @@ func test_main_new_campaign_gives_every_unit_a_unique_commander_among_its_own_pe
 		var row: Dictionary = state.army_roster[code]
 		if String(row.kingdom_code) not in [repo.resolve_realm("player_realm"), repo.resolve_realm("raider_realm")]: continue
 		checked += 1
-		var roster: Dictionary = state.military_rosters.get(code, {})
-		var commander := String(roster.get("commander_id", ""))
+		var commander := UnitRoster.commander_of(state, code)
 		assert_ne(commander, "", code)
 		assert_false(named.has(commander), code)
 		named[commander] = true
 		var matches := 0
-		for id: String in roster.get("cohort_ids", []):
+		for id: String in UnitRoster.cohort_ids_of(state, code):
 			var cohort: MilitaryCohort = state.military_cohorts[id]
 			if commander != "" and cohort.person_id == commander:
 				matches += 1

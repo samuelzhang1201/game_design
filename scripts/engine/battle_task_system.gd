@@ -211,7 +211,7 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 			if Units.can_fight(repo, state, member) \
 					and not bool(Units.record(state, member).get("captured", false)) \
 					and MilitaryCommanders.eligible_for_unit(repo, state, member, issuer) \
-					and String(state.military_rosters.get(member, {}).get("commander_id", "")) == issuer:
+					and UnitRoster.commander_of(state, member) == issuer:
 				eligible = true
 		if not eligible:
 			return "The commanding general is no longer available on this battlefield."

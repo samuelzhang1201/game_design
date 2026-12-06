@@ -288,10 +288,10 @@ func test_absorbed_surrender_saves_atomic_failure_and_replays_once() -> void:
 	var twin := preload("res://tests/fixtures/battle_scenario.gd").roundtrip(f.state)
 	var original := String(f.state.military_cohorts[cohort].source_population_field)
 	f.state.military_cohorts[cohort].source_population_field = "invalid"
-	var rosters: Dictionary = f.state.military_rosters.duplicate(true)
+	var rosters: Dictionary = GameState.rosters_to_dict(f.state.military_rosters)
 	var cohorts: Dictionary = GameState.cohorts_to_dict(f.state.military_cohorts)
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "saved").status, "invalid")
-	assert_eq(f.state.military_rosters, rosters)
+	assert_eq(GameState.rosters_to_dict(f.state.military_rosters), rosters)
 	assert_eq(GameState.cohorts_to_dict(f.state.military_cohorts), cohorts)
 	assert_eq(f.state.prisoner_batches.size(), 0)
 	assert_true(f.p1 in b[BattleRules.side_of(b, f.p1)])

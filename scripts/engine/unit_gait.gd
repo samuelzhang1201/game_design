@@ -127,7 +127,7 @@ static func joins(repo: DataRepository, state: GameState, code: String, entry: D
 
 ## Choosing a slower gait never cancels the march or withholds a delivered task.
 static func commander_runs(repo: DataRepository, state: GameState, code: String) -> bool:
-	var person := String(state.military_rosters.get(code, {}).get("commander_id", ""))
+	var person := UnitRoster.commander_of(state, code)
 	if not MilitaryCommanders.eligible_for_unit(repo, state, code, person):
 		return false
 	var commander: Character = state.characters[person]

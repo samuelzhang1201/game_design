@@ -79,7 +79,7 @@ func _symbol_observations() -> Dictionary:
 	var key := [ctx.repo, ctx.dev, ctx.repo.bal("player_sight_km"), ctx.repo.bal("ghost_keep_days"), ctx.repo.army_scouting.hash(), st]
 	if st != null:
 		key.append_array([st.absolute_day(), st.regiments.hash(), st.foes.hash(), st.sightings.hash(),
-			st.army_roster.hash(), st.military_rosters.hash(), st.military_cohorts.hash(),
+			st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision, st.military_cohorts.hash(),
 			st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash()])
 	if key != _observations_key:
 		_observations = {"regiments": ctx.regiments(), "ghosts": ctx.ghosts()}

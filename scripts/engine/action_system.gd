@@ -294,7 +294,7 @@ func _validate_army(req: ActionRequest, state: GameState, check_purse := true) -
 	if req.action_code == "ARMY_GARRISON":
 		return ""
 	if state.military_rosters.has(code):
-		var commander := String(state.military_rosters.get(code, {}).get("commander_id", ""))
+		var commander := UnitRoster.commander_of(state, code)
 		if commander == "" or not MilitaryCommanders.eligible_for_unit(data, state, code, commander):
 			return "%s needs an eligible commander before departure" % String(reg["label"])
 	if ArmySystem.base_pace_km(data, reg) <= 0:

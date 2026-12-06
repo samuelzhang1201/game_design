@@ -58,7 +58,7 @@ func _walked(f: Dictionary, state: GameState = null) -> int:
 
 func _join_fixture(martial: int, boldness: int) -> Dictionary:
 	var f := _fixture(1000)
-	var roster: Dictionary = f.state.military_rosters[f.code]
+	var roster: UnitRoster = f.state.military_rosters[f.code]
 	var officer: MilitaryCohort = null
 	for id: String in roster["cohort_ids"]:
 		var cohort: MilitaryCohort = f.state.military_cohorts[id]

@@ -126,7 +126,7 @@ func test_unrelated_idle_units_migrate_while_a_frozen_round_waits() -> void:
 	var frozen_unit: Dictionary = state.army_roster[original].duplicate(true)
 	frozen_unit.regiment_code = "frozen"
 	state.army_roster.frozen = frozen_unit
-	state.military_rosters.frozen = {"commander_id": "", "cohort_ids": ["frozen"]}
+	state.military_rosters.frozen = UnitRoster.from_dict({"commander_id": "", "cohort_ids": ["frozen"]})
 	state.regiments.frozen = state.regiments[original].duplicate(true)
 	var source := state.military_cohorts.common.clone()
 	source.id = "frozen"

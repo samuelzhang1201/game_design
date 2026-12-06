@@ -12,7 +12,7 @@ func test_new_campaign_initializes_real_personnel_before_deploying() -> void:
 		assert_gt(MilitaryRoster.fit(state, code), 0, "a deployed unit cannot be a placeholder without personnel")
 		assert_lte(MilitaryRoster.assigned_living(state, code), int(repo.bal("army_living_cap_men")))
 		# owner 2026-11-30: a split-off leaf is commanded too, by an officer named among its own people
-		assert_ne(String(state.military_rosters.get(code, {}).get("commander_id", "")), "", code)
+		assert_ne(UnitRoster.commander_of(state, code), "", code)
 
 func test_missing_commander_pool_refuses_campaign_without_partial_armies() -> void:
 	var repo := SuiteData.repo()
@@ -54,7 +54,7 @@ func test_opening_all_arms_preserve_source_people_equipment_and_seed() -> void:
 			sizes.append(MilitaryRoster.living(state, code))
 			equipment += int(state.army_roster[code].get(example[0], 0))
 			for part: Dictionary in state.army_roster[code].source_parts: provenance += int(part.equipment_count)
-			if state.military_rosters[code].get("commander_id", "") != "": officers += 1
+			if state.military_rosters[code].commander_id != "": officers += 1
 			if state.army_roster[code].get("is_royal", "0") == "1": royals += 1
 		assert_eq(sizes, example[3])
 		assert_eq(equipment, int(example[1]))

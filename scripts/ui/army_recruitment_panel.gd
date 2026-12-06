@@ -96,7 +96,7 @@ func _selection_changed(_index: int) -> void:
 		_add(%Commander, "%s · %s" % [person.display_name, person.family_name], id)
 		if id == previous:
 			%Commander.select(%Commander.item_count - 1)
-	var serving := String(Game.state.military_rosters.get(code, {}).get("commander_id", ""))
+	var serving := UnitRoster.commander_of(Game.state, code)
 	%Commander.disabled = serving != ""
 	for i: int in %Commander.item_count:
 		if String(%Commander.get_item_metadata(i)) == serving:

@@ -210,7 +210,7 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, los
 		var entry := Units.record(state, code)
 		if entry.is_empty() or not state.military_rosters.has(code):
 			return {"error": "Battle participant has no active personnel record: " + code}
-		var ids: Array = state.military_rosters[code].get("cohort_ids", [])
+		var ids: Array = state.military_rosters[code].cohort_ids
 		if ids.is_empty():
 			return {"error": "Battle participant has no personnel cohorts: " + code}
 		for id: String in ids:

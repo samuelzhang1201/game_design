@@ -195,10 +195,10 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 	if captors.is_empty():
 		return {"error": "No opposing army can accept surrender."}
 	var captor := String(captors[0])
-	var commander := String(state.military_rosters.get(captor, {}).get("commander_id", ""))
+	var commander := UnitRoster.commander_of(state, captor)
 	var codes: Array = battle[side].duplicate()
 	for code: String in codes:
-		for cohort_id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
+		for cohort_id: String in UnitRoster.cohort_ids_of(state, code):
 			var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
 			var person := cohort.person_id
 			var character: Character = state.characters.get(person) as Character
@@ -210,8 +210,8 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current", "count": count})
 		var reg := Units.row(repo, code, state)
 		evidence.append({"unit_code": code, "equipment": _equipment(repo, reg),
-			"cohort_ids": state.military_rosters.get(code, {}).get("cohort_ids", []).duplicate(),
-			"commander_id": String(state.military_rosters.get(code, {}).get("commander_id", "")),
+			"cohort_ids": UnitRoster.cohort_ids_of(state, code).duplicate(),
+			"commander_id": UnitRoster.commander_of(state, code),
 			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
 	if changes.is_empty():
 		return {"error": "There are no surviving personnel to surrender."}
