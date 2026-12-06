@@ -511,7 +511,7 @@ static func _main_receipt(id: String, receipt: Variant) -> Dictionary:
 		return {"error": "Military receipt needs an event ID."}
 	if not receipt is Dictionary:
 		return {"error": "Military receipt must be a record: " + id}
-	if receipt.has("request") or receipt.has("result"):
+	if receipt.has("request") or receipt.has("request_digest") or receipt.has("result"):
 		var receipt_err := _receipt_error(receipt)
 		return {"error": receipt_err + ": " + id} if receipt_err != "" else receipt.duplicate(true)
 	if not receipt.get("kind", null) is String or not receipt.get("reason", null) is String:
@@ -557,6 +557,14 @@ static func _main_receipt(id: String, receipt: Variant) -> Dictionary:
 ## Validate saved replay data structurally, without replaying historical losses or
 ## requiring historical units to remain live. Every supported kind has a schema.
 static func _receipt_error(receipt: Dictionary) -> String:
+	if receipt.has("request_digest"):
+		# a mobilization saved since version 8 (MilitaryRoster.receipt): its digest and result
+		var result_d: Variant = receipt.get("result", null)
+		if not receipt["request_digest"] is String or String(receipt["request_digest"]).length() != 64 \
+				or not result_d is Dictionary or result_d.get("status") != "applied" \
+				or not _receipt_ids(result_d.get("cohort_ids"), false):
+			return "Invalid recruitment receipt digest"
+		return ""
 	if not receipt.get("request", null) is Dictionary or not receipt.get("result", null) is Dictionary:
 		return "Military receipt request and result must be records"
 	var request: Dictionary = receipt["request"]

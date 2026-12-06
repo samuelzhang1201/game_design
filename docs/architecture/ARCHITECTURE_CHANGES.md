@@ -1161,3 +1161,45 @@ pass in full.
 | --- | --- | --- |
 | `BattleSystem.detect`, one scan | ~15 ms | ~6 ms |
 | `TickEngine.resolve_day`, a quiet day (20-day average) | 304 ms | 205 ms |
+
+## Military receipts: a mobilization keeps its request's digest (save version 8)
+
+Step 6 of the state-structure migration (#490: M6). The one step that changes
+the save format.
+
+### Before
+
+`military_events` held 537 KB of the opening save's 2.4 MB, nearly all in one
+receipt: the opening mobilization (`military:initial`), whose request (428 KB)
+repeats every recruit row `military_cohorts` already holds. A mobilization's
+request is read by nothing but `MilitaryRoster._replay`, which checks that a
+repeated event id carries the same request. Other receipts are read for their
+content (`Desertion.total` reads transfer requests; militia and migration tests
+read reasons), so they stay as they are.
+
+### What changed
+
+- **`MilitaryRoster.receipt(request, result)`**: a mobilization's receipt is
+  `{"request_digest", "result"}`, the digest a sha256 of the request's canonical
+  JSON (`request_digest`, sorted keys); every other kind keeps
+  `{"request", "result"}`. `_record` writes through it.
+- **`MilitaryRoster._replay`** accepts both forms: a digest is compared with the
+  new request's digest, a full request as before.
+- **`GameState.SAVE_VERSION` 8**: `from_dict` converts a full mobilization
+  receipt to the digest form, except while a main-v7 import is pending
+  (`MilitaryBootstrap` reads those raw receipts). Older saves keep loading; a
+  version-8 save is refused by an older build, as every newer save is.
+- **Tests** (`tests/engine/test_military_receipts.gd`): the opening receipt is a
+  digest with its result; a repeated mobilization returns its result and enlists
+  nobody, a different one under the same id is refused; a version-7 receipt is
+  converted on load and still replays; other receipts keep their request.
+- **`MilitaryBootstrap._receipt_error`** (the main-v7 import's check) accepts a
+  receipt in the digest form, for an import fixture taken from a current save.
+
+### Check
+
+After 30 days from each corpus state, every field but `military_events` hashes
+the same as on `main`, and so does every receipt's result; `military_events`
+shrinks by ~440 KB in each (opening: 551 KB → 111 KB of JSON). engine-military
+and engine-core pass. The golden hashes (`tools/state_golden.gd`) move once,
+since the saved receipts are what changed.
