@@ -319,15 +319,33 @@ static func _replay(state: GameState, event_id: String, request: Dictionary, rea
 	if not state.military_events.has(event_id):
 		return {}
 	var previous: Variant = state.military_events[event_id]
-	if not previous is Dictionary or not previous.get("request", null) is Dictionary or not previous.get("result", null) is Dictionary:
+	if not previous is Dictionary or not previous.get("result", null) is Dictionary:
 		return {"error": "Saved personnel receipt is malformed."}
-	if previous["request"] != request:
+	if previous.has("request_digest"):
+		if String(previous["request_digest"]) != request_digest(request):
+			return {"error": "Personnel event ID was already used for a different request."}
+	elif not previous.get("request", null) is Dictionary:
+		return {"error": "Saved personnel receipt is malformed."}
+	elif previous["request"] != request:
 		return {"error": "Personnel event ID was already used for a different request."}
 	return (previous["result"] as Dictionary).duplicate(true)
 
 static func _record(state: GameState, event_id: String, request: Dictionary, result: Dictionary) -> Dictionary:
-	state.military_events[event_id] = {"request": request.duplicate(true), "result": result.duplicate(true)}
+	state.military_events[event_id] = receipt(request, result)
 	return result
+
+## The saved receipt of a personnel event: the request and its result. A
+## mobilization's request repeats every recruit row the cohorts already hold
+## (the opening one ~430 KB of a save) and nothing reads it but the replay
+## check, so its receipt keeps the request's digest instead (#490, M6).
+static func receipt(request: Dictionary, result: Dictionary) -> Dictionary:
+	if String(request.get("kind", "")) == "mobilize":
+		return {"request_digest": request_digest(request), "result": result.duplicate(true)}
+	return {"request": request.duplicate(true), "result": result.duplicate(true)}
+
+## sha256 of the request's canonical JSON (sorted keys), stable across builds.
+static func request_digest(request: Dictionary) -> String:
+	return JSON.stringify(request, "", true, true).sha256_text()
 
 ## Keep only validated request fields; UI metadata never becomes save state.
 static func normalize_rows(rows: Array, string_fields: Array[String]) -> Dictionary:

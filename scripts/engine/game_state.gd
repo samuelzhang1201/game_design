@@ -411,7 +411,9 @@ var day_resolution: Dictionary = {}
 ## load; the engine never reads it.
 var resume_speed := 0
 
-const SAVE_VERSION := 7
+## 8: a mobilization's receipt in military_events keeps its request's digest,
+## not the request (MilitaryRoster.receipt); from_dict converts older ones.
+const SAVE_VERSION := 8
 ## The oldest save this build loads (spec 2026-10-07-army-split-and-ground
 ## §2.3): a save from before the split names regiments that no longer exist.
 const MIN_SAVE_VERSION := 6
@@ -584,6 +586,15 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 		s.military_rosters = decode_values(d.get("military_rosters", {}))
 		s.military_cohorts = decode_values(d.get("military_cohorts", {}))
 		s.military_events = decode_values(d.get("military_events", {}))
+	# Before version 8 a mobilization's receipt kept its whole request; it keeps the
+	# digest now (MilitaryRoster.receipt). An unconverted main-v7 import keeps its
+	# raw receipts for MilitaryBootstrap to read.
+	if not s.military_migration.has("import_main_v7"):
+		for id: Variant in s.military_events:
+			var event: Variant = s.military_events[id]
+			if event is Dictionary and event.get("request", null) is Dictionary \
+					and String(event["request"].get("kind", "")) == "mobilize" and event.get("result", null) is Dictionary:
+				s.military_events[id] = MilitaryRoster.receipt(event["request"], event["result"])
 	# The removed body layer's keys (docs/architecture/ARCHITECTURE_CHANGES.md, step 3) are
 	# dropped from a save that still carries them; no campaign ever wrote them.
 	for key: String in ["body_version", "body_motion", "body_battle"]:
