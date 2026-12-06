@@ -1,7 +1,7 @@
 # 《王冠与议会》数据架构、Schema 与数据血缘
 
 > 现状文档，2026-10-01，以分支 `claude/lucid-cerf-1tx264` 的代码为准。
-> 目标需求见 [`data_architecture_requirements.md`](data_architecture_requirements.md)（2026-09-11 的需求与 §11 的落地对照）；
+> 引擎的调用接口见 [`ENGINE_INTERFACE.md`](../architecture/ENGINE_INTERFACE.md)，内部结构（状态字段、事务、一天的流程、子系统）见 [`ENGINE_INTERNALS.md`](../architecture/ENGINE_INTERNALS.md)；
 > 本文写的是**现在实际怎么存、怎么流、改一处会牵动哪里**。每个结论都标出了代码位置，代码变了以代码为准。
 
 ---
@@ -128,7 +128,7 @@ erDiagram
 
 ### 2.4 存档
 
-`SaveLoad.save_game` 把 `GameState.to_dict()` 整个写成**一个 JSON 文件**（不变量 7），当前 `SAVE_VERSION` 为 5。所有浮点数经 `_encode_values` 编码成 `"f" + 16 位十六进制`（float64 的原始位），保证读回来逐位相同、确定性不依赖 JSON 的浮点精度。部队位置用整数米，也是同一个理由。旧存档缺字段时，`from_dict` 回落到默认值（例如 `day` 读成 1，`wealth_tiers` 由 `Intel.ensure_wealth_tiers` 补算）。不变量 7 只规定这个落盘格式，不规定内存表示（见 §2.3）。
+`SaveLoad.save_game` 把 `GameState.to_dict()` 整个写成**一个 JSON 文件**（不变量 7），当前 `SAVE_VERSION` 为 8（见 `ENGINE_INTERNALS.md` §3.2）。所有浮点数经 `_encode_values` 编码成 `"f" + 16 位十六进制`（float64 的原始位），保证读回来逐位相同、确定性不依赖 JSON 的浮点精度。部队位置用整数米，也是同一个理由。旧存档缺字段时，`from_dict` 回落到默认值（例如 `day` 读成 1，`wealth_tiers` 由 `Intel.ensure_wealth_tiers` 补算）。不变量 7 只规定这个落盘格式，不规定内存表示（见 §2.3）。
 
 ---
 
@@ -373,25 +373,6 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 
 ---
 
-## 6. 代码位置索引
+## 6. 代码位置
 
-| 主题 | 文件 |
-| --- | --- |
-| 定义层加载 | `scripts/engine/data_repository.gd` |
-| 状态与存档 | `scripts/engine/game_state.gd`、`scripts/engine/save_load.gd` |
-| 日 / 月循环 | `scripts/engine/tick_engine.gd` |
-| 命令 | `scripts/engine/order_pipeline.gd`、`action_system.gd`、`order_costs.gd`、`world_ledger.gd` |
-| 庄园与经济 | `map_manors.gd`、`manor_economy.gd`、`realm_economy.gd`、`map_economy.gd`、`industry_system.gd`、`workshop_system.gd`、`market_system.gd` |
-| 军事与信使 | `army_system.gd`、`supply_system.gd`、`courier_system.gd`、`spy_system.gd`、`weather.gd` |
-| 治理与 LEDGER | `governance.gd`、`audit_writer.gd`、`ledger.gd`、`ledger_resolvers.gd` |
-| 认知 | `intel.gd`、`missive_log.gd`、`knowledge.gd`、`claims.gd` |
-| 领土 | `map_ownership.gd` |
-| 构建管线 | `tools/import_azgaar.gd`、`tools/bake_*.gd`、`tools/map3d/build_pack.sh`、`assets/imagegen/generate.py`、`assets/imagegen/install_map_art.py`、`tools/art_kit/` |
-
-## Military personnel ledger
-
-Equipment elements and personnel are separate: `unit_types.crew` converts capacity; ordinary `ArmySplit` land units respect the personnel cap. Military cohorts retain source province and urban/rural population field. `MilitaryRoster` owns atomic enlistment and status transitions; `MilitaryPopulation` derives reservation and available civilians. Recruitment projects and prisoner records reference cohorts rather than copying their people. Cohort partitions are fit, wounded, currently captive, dead and released civilians; their sum stays equal to the cohort's initial population.
-
-Province population includes living mobilized residents and captives. Enlistment reserves, death subtracts from the explicit origin through `WorldLedger`, release removes reservation without creating population. Kingdom urban/rural totals are derived from currently held provinces and reject direct writes. Historical kingdom overrides no longer shadow those totals. `LEVY_RAISE` trains the existing abstract force and pays gold/material costs; only actual recruitment creates personnel.
-
-`military_rosters`, `military_cohorts`, `military_events`, `recruitment_projects`, and `military_migration` are saved as plain integer JSON. Old saves receive empty fields at decode; repository-aware migration is responsible for populating them without re-seeding existing armies. Event tokens and request payloads survive save/load so retries cannot duplicate losses or reservations.
+引擎各子系统的文件和职责见 [`ENGINE_INTERNALS.md`](../architecture/ENGINE_INTERNALS.md) §7；军事人员账本（cohort、roster、事务）见同一文档 §4–§5。构建管线：`tools/import_azgaar.gd`、`tools/bake_*.gd`、`tools/map3d/build_pack.sh`、`assets/imagegen/generate.py`、`assets/imagegen/install_map_art.py`、`tools/art_kit/`。

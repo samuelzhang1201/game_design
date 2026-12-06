@@ -38,7 +38,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 ## Code architecture
 
-`docs/architecture/ARCHITECTURE_CHANGES.md` is the running log of the architecture cleanup (what was removed, what moved where, step by step); read it before changing structure.
+`docs/architecture/ENGINE_INTERFACE.md` is how code outside the engine calls it and how engine code changes the state; `docs/architecture/ENGINE_INTERNALS.md` is how the engine is built (state fields, transactions, the day, subsystems, guards). Read them before working on the engine. `docs/architecture/ARCHITECTURE_CHANGES.md` is the running log of the architecture cleanup (what was removed, what moved where, step by step); read it before changing structure.
 
 - **Layers.** `scripts/engine/` is the simulation: `RefCounted`, headless, it names no `scripts/ui/`, `scripts/llm/` or `scripts/common/` class and never touches `Game` (`test_engine_isolation.gd`). `scripts/common/` turns engine keys into art, colours, arms and terrain paint for the views. `scripts/llm/` is the model seam, reached only through `CourtVoice`. `scripts/map3d/` and `scripts/war_room/` never read `Game`.
 - **The engine stops at the regiment.** It holds regiment-level state and emits interaction metadata; where each figure stands, walks and turns is the 3D map's, derived and never saved. There is no per-figure body model in the engine.
@@ -63,5 +63,5 @@ tests/            # GUT, one folder per scripts/ folder
 tools/            # bakes, importers, snapshots, benches
 assets/           # art only
 docs/design/      # the design documents above
-docs/architecture/ # ARCHITECTURE_CHANGES.md, the structure log
+docs/architecture/ # ENGINE_INTERFACE.md, ENGINE_INTERNALS.md, ARCHITECTURE_CHANGES.md (the structure log)
 ```

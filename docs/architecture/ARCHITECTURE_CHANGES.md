@@ -1304,3 +1304,19 @@ them is journaled; the other fields are still copied as before.
   journal makes the live state right again only when the transaction ends.
 - The person index (`MilitaryIndex`) is dropped on a rollback and on a commit
   with journaled writes.
+
+## Engine documents: one interface, one internals
+
+Two current-state documents replace the scattered engine notes:
+`ENGINE_INTERFACE.md` (the `Game` kernel API, orders and action codes, the day's
+contract, the read queries, `StateTx`, the typed tables' write rules, saves,
+determinism) and `ENGINE_INTERNALS.md` (code shape, `DataRepository`, the `GameState`
+field groups, typed records and indexes, the four atomicity mechanisms, the day's phases
+and the month's settlement, a subsystem map, tests and guards, known debts).
+
+Removed as superseded: `docs/architecture/READ_SURFACE.md` (a 2026-12-03 regex
+inventory of what the views read, stale since steps 10–12) and
+`docs/design/data_architecture_requirements.md` (the 2026-09-11 requirements and their
+mapping to the code of that date). `DATA_ARCHITECTURE.md` keeps the data schema and
+lineage; its code index and its military-ledger note now point to the internals
+document. This log stays as the history of why the structure is as it is.
