@@ -68,8 +68,8 @@ func test_wounded_captives_and_recovery_use_mutually_exclusive_counts() -> void:
 	assert_eq(Roster.fit(state, "unit"), 35)
 	assert_eq(Roster.living(state, "unit"), 40)
 	assert_eq(Population.occupied(state, province, "rural_population"), 100)
-	assert_eq(int(state.military_cohorts.get("c", {}).get("captured_current", -1)), 60)
-	assert_eq(int(state.military_cohorts.get("c", {}).get("wounded", -1)), 5)
+	assert_eq(state.military_cohorts["c"].captured_current, 60)
+	assert_eq(state.military_cohorts["c"].wounded, 5)
 
 func test_duplicate_after_json_does_not_repeat_and_changed_request_is_refused() -> void:
 	Roster.mobilize(repo, state, "raise", [_recruit("c", 100)], "levy raised")
@@ -164,10 +164,10 @@ func _service_refusal_reference(state: GameState, person: String) -> String:
 	var ids := state.military_cohorts.keys()
 	ids.sort()
 	for id: String in ids:
-		var cohort: Dictionary = state.military_cohorts[id]
-		if String(cohort.get("person_id", "")) != person:
+		var cohort: MilitaryCohort = state.military_cohorts[id]
+		if cohort.person_id != person:
 			continue
-		for promise: Dictionary in cohort.get("civilian_promises", []):
+		for promise: Dictionary in cohort.civilian_promises:
 			if not MilitaryPopulation.promise_active(state, promise):
 				continue
 			var until_day := int(promise["until_day"])
@@ -184,15 +184,15 @@ func test_service_refusal_reads_the_ledger_in_one_pass_and_answers_the_same() ->
 	var today := ledger.absolute_day()
 	# 3,000 cohorts written in an order unlike their ids'; `ser` holds four of them
 	for i: int in 3000:
-		ledger.military_cohorts["cohort_%05d" % ((i * 7919) % 3000)] = {"person_id": "other_%d" % (i % 40), "civilian_promises": []}
+		ledger.military_cohorts["cohort_%05d" % ((i * 7919) % 3000)] = MilitaryCohort.from_dict({"person_id": "other_%d" % (i % 40), "civilian_promises": []})
 	var promise := func(reason: String, count: int, until: int) -> Dictionary:
 		return {"reason": reason, "count": count, "until_day": until}
-	ledger.military_cohorts["cohort_02000"] = {"person_id": "ser", "civilian_promises": [promise.call("Late oath", 1, 0)]}
-	ledger.military_cohorts["cohort_00900"] = {"person_id": "ser", "civilian_promises": [
-		promise.call("Spent oath", 0, 0), promise.call("Lapsed oath", 1, today - 1), promise.call("Harvest oath", 1, today + 3)]}
-	ledger.military_cohorts["cohort_00100"] = {"person_id": "ser", "civilian_promises": [promise.call("Lapsed oath", 2, today - 5)]}
-	ledger.military_cohorts["cohort_01500"] = {"person_id": "ser", "civilian_promises": [promise.call("Open oath", 3, 0)]}
-	ledger.military_cohorts["cohort_00050"] = {"person_id": "dame", "civilian_promises": [promise.call("Open oath", 3, 0)]}
+	ledger.military_cohorts["cohort_02000"] = MilitaryCohort.from_dict({"person_id": "ser", "civilian_promises": [promise.call("Late oath", 1, 0)]})
+	ledger.military_cohorts["cohort_00900"] = MilitaryCohort.from_dict({"person_id": "ser", "civilian_promises": [
+		promise.call("Spent oath", 0, 0), promise.call("Lapsed oath", 1, today - 1), promise.call("Harvest oath", 1, today + 3)]})
+	ledger.military_cohorts["cohort_00100"] = MilitaryCohort.from_dict({"person_id": "ser", "civilian_promises": [promise.call("Lapsed oath", 2, today - 5)]})
+	ledger.military_cohorts["cohort_01500"] = MilitaryCohort.from_dict({"person_id": "ser", "civilian_promises": [promise.call("Open oath", 3, 0)]})
+	ledger.military_cohorts["cohort_00050"] = MilitaryCohort.from_dict({"person_id": "dame", "civilian_promises": [promise.call("Open oath", 3, 0)]})
 	assert_eq(MilitaryPopulation.service_refusal(ledger, "ser"), "Harvest oath (through absolute day %d, inclusive)." % (today + 3),
 		"the first cohort by id that still holds a promise (cohort_00900), and its first live promise")
 	for person: String in ["ser", "dame", "other_3", "nobody", ""]:

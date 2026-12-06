@@ -46,9 +46,9 @@ func _initialize() -> Dictionary:
 
 func _counts(field: String, value: String) -> int:
 	var total := 0
-	for cohort: Dictionary in state.military_cohorts.values():
-		if cohort.get(field, "") == value:
-			total += int(cohort["initial"])
+	for cohort: MilitaryCohort in state.military_cohorts.values():
+		if cohort.get(field) == value:
+			total += int(cohort.initial)
 	return total
 
 func test_initial_cavalry_uses_personnel_and_weighted_population_origins() -> void:

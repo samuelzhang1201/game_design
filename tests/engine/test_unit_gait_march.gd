@@ -59,14 +59,14 @@ func _walked(f: Dictionary, state: GameState = null) -> int:
 func _join_fixture(martial: int, boldness: int) -> Dictionary:
 	var f := _fixture(1000)
 	var roster: Dictionary = f.state.military_rosters[f.code]
-	var officer: Dictionary = {}
+	var officer: MilitaryCohort = null
 	for id: String in roster["cohort_ids"]:
-		var cohort: Dictionary = f.state.military_cohorts[id]
-		if not String(cohort.get("person_id", "")).is_empty():
+		var cohort: MilitaryCohort = f.state.military_cohorts[id]
+		if not cohort.person_id.is_empty():
 			officer = cohort
 			break
-	assert_false(officer.is_empty(), "opening unit had a named officer before replacement")
-	var person := String(officer["person_id"])
+	assert_not_null(officer, "opening unit had a named officer before replacement")
+	var person := officer.person_id
 	assert_false(Personnel.move(f.repo, f.state, f.code, "fit", "released", 1).has("error"))
 	var raised := MilitaryRoster.mobilize(f.repo, f.state, "gait:officer", [{
 		"id": "gait:officer", "unit_code": f.code,

@@ -31,7 +31,7 @@ func _cohort(id: String, identity: String, family: String, person: String) -> vo
 		"captured_current": 0, "dead": 0, "stage": "active"}
 	if person != "":
 		c["person_id"] = person
-	state.military_cohorts[id] = c
+	state.military_cohorts[id] = MilitaryCohort.from_dict(c)
 
 func _loss(cohort: String, from := "fit", to := "dead", n := 1) -> Array:
 	return [{"cohort_id": cohort, "from": from, "to": to, "count": n}]

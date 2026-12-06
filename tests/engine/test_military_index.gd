@@ -9,7 +9,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 func _scan(state: GameState, person: String) -> Array:
 	var out: Array = []
 	for id: String in state.military_cohorts:
-		if String(state.military_cohorts[id].get("person_id", "")) == person:
+		if state.military_cohorts[id].person_id == person:
 			out.append(id)
 	out.sort()
 	return out
@@ -38,15 +38,15 @@ func test_writes_reported_to_the_index_keep_it_current() -> void:
 	var person := String(s.characters.keys()[0])
 	MilitaryIndex.cohorts_of(s, person)   # built
 	var some_id := String(s.military_cohorts.keys()[0])
-	var fresh: Dictionary = s.military_cohorts[some_id].duplicate(true)
-	fresh["id"] = "test:new"
-	fresh["person_id"] = person
+	var fresh := s.military_cohorts[some_id].clone()
+	fresh.id = "test:new"
+	fresh.person_id = person
 	s.military_cohorts["test:new"] = fresh
 	MilitaryIndex.added(s, "test:new")
 	assert_true("test:new" in MilitaryIndex.cohorts_of(s, person), "an added cohort is found")
-	var moved: Dictionary = s.military_cohorts["test:new"].duplicate(true)
+	var moved := s.military_cohorts["test:new"].clone()
 	var other := String(s.characters.keys()[1])
-	moved["person_id"] = other
+	moved.person_id = other
 	s.military_cohorts["test:new"] = moved
 	MilitaryIndex.added(s, "test:new")
 	assert_false("test:new" in MilitaryIndex.cohorts_of(s, person), "a rewritten cohort leaves its old person")

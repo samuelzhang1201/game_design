@@ -97,13 +97,13 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 	var evidence: Array = []
 	for selection: Dictionary in request.batches:
 		var original: Dictionary = checked.batches[selection.batch_id]
-		var cohort: Dictionary = candidate.military_cohorts[original.source_cohort]
+		var cohort: MilitaryCohort = candidate.military_cohorts[original.source_cohort]
 		if request.terms.has("no_fighting_until_day"):
-			if not cohort.has("civilian_promises"):
-				cohort["civilian_promises"] = []
-			cohort.civilian_promises.append({"count": int(selection.count), "until_day": int(request.terms.no_fighting_until_day),
+			cohort = cohort.clone()   # replaced, never edited in place
+			candidate.military_cohorts[original.source_cohort] = cohort
+			cohort.add_promise({"count": int(selection.count), "until_day": int(request.terms.no_fighting_until_day),
 				"reason": request.reason + ": agreed not to fight", "proposal_id": id})
-		var family := String(cohort.get("family_name", ""))
+		var family := cohort.family_name
 		if family != "":
 			if not families.has(family):
 				families[family] = {}
@@ -249,8 +249,8 @@ static func inspect(repo: DataRepository, state: GameState, request: Dictionary)
 		names.sort()
 		if names != selection.named_ids or (not names.is_empty() and (count != held or count != names.size())):
 			return {"error": "A named captive must be selected explicitly and exactly once."}
-		var source: Dictionary = state.military_cohorts.get(batch.get("source_cohort", ""), {})
-		if source.is_empty() or int(source.get("captured_current", 0)) < count:
+		var source: MilitaryCohort = state.military_cohorts.get(String(batch.get("source_cohort", "")))
+		if source == null or source.captured_current < count:
 			return {"error": "The captured source personnel are no longer available."}
 		var holder := String(batch.get("holder_code", ""))
 		if not PrisonerSystem.live_holder(repo, state, holder):

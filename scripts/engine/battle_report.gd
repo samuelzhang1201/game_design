@@ -11,21 +11,21 @@ static func enroll(state: GameState, battle: Dictionary, code: String, side: Str
 			if previous.has("exit_counts"):
 				var outside: Dictionary = previous.get("outside_delta", {})
 				for status: String in ["dead", "captured_current", "released"]:
-					outside[status] = int(previous.exit_counts[status]) - int(state.military_cohorts[id].get(status, 0))
+					outside[status] = int(previous.exit_counts[status]) - state.military_cohorts[id].count_of(status)
 				previous["outside_delta"] = outside
 				# Off-field losses stay survivors of their earlier visit; healing can change live status.
 				previous["away_survivors"] = maxi(0, int(previous.exit_counts.fit) + int(previous.exit_counts.wounded)
-					- int(state.military_cohorts[id].fit) - int(state.military_cohorts[id].wounded))
+					- state.military_cohorts[id].fit - state.military_cohorts[id].wounded)
 				previous.erase("exit_counts")
 			continue
-		var cohort: Dictionary = state.military_cohorts[id]
-		if cohort.get("stage", "") != "active":
+		var cohort: MilitaryCohort = state.military_cohorts[id]
+		if cohort.stage != "active":
 			continue
 		var counts := {}
 		for status: String in MilitaryRoster.PERSONNEL_STATES:
-			counts[status] = int(cohort.get(status, 0))
+			counts[status] = cohort.count_of(status)
 		battle.personnel_entries[id] = {"unit_code": code, "side": side, "counts": counts,
-			"identity": String(cohort.get("identity", "")), "person_id": String(cohort.get("person_id", ""))}
+			"identity": cohort.identity, "person_id": cohort.person_id}
 	if not battle.has("unit_entries"):
 		battle["unit_entries"] = {}
 	if not battle.unit_entries.has(code):
@@ -50,7 +50,7 @@ static func _counts(state: GameState, id: String, entry: Dictionary) -> Dictiona
 		return entry.exit_counts
 	var counts := {}
 	for status: String in MilitaryRoster.PERSONNEL_STATES:
-		counts[status] = int(state.military_cohorts[id].get(status, 0)) + int(entry.get("outside_delta", {}).get(status, 0))
+		counts[status] = state.military_cohorts[id].count_of(status) + int(entry.get("outside_delta", {}).get(status, 0))
 	counts["fit"] += int(entry.get("away_survivors", 0))
 	return counts
 

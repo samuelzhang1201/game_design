@@ -1101,7 +1101,8 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Dict
 	var receipt: Dictionary = state.military_events.get("battle:%d:round:%d:personnel" % [int(b["id"]), n], {})
 	var by_unit: Dictionary = {}
 	for change: Dictionary in receipt.get("result", {}).get("changes", []):
-		var code := String(state.military_cohorts.get(String(change["cohort_id"]), {}).get("unit_code", ""))
+		var cohort: MilitaryCohort = state.military_cohorts.get(String(change["cohort_id"]))
+		var code := cohort.unit_code if cohort != null else ""
 		if not by_unit.has(code):
 			by_unit[code] = []
 		by_unit[code].append(change)

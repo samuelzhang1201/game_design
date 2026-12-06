@@ -39,10 +39,10 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 	var roster: Dictionary = state.military_rosters[code]
 	var cohort_id := ""
 	for id: String in roster.get("cohort_ids", []):
-		var cohort: Dictionary = state.military_cohorts.get(id, {})
-		if cohort.get("person_id", "") == person and cohort.get("unit_code", "") == code \
-				and cohort.get("identity", "") == "noble" and cohort.get("stage", "") == "active" \
-				and int(cohort.get("initial", 0)) == 1 and int(cohort.get("fit", 0)) == 1:
+		var cohort: MilitaryCohort = state.military_cohorts.get(id)
+		if cohort != null and cohort.person_id == person and cohort.unit_code == code \
+				and cohort.identity == "noble" and cohort.stage == "active" \
+				and cohort.initial == 1 and cohort.fit == 1:
 			cohort_id = id
 			break
 	if cohort_id.is_empty():
@@ -101,9 +101,9 @@ static func __order(repo: DataRepository, realm: String, arm: String) -> Array[S
 ## named again without a fresh paid enlistment.
 static func serving(state: GameState) -> Dictionary:
 	var out: Dictionary = {}
-	for cohort: Dictionary in state.military_cohorts.values():
-		if String(cohort.get("person_id", "")) != "":
-			out[String(cohort.person_id)] = true
+	for cohort: MilitaryCohort in state.military_cohorts.values():
+		if cohort.person_id != "":
+			out[cohort.person_id] = true
 	for roster: Dictionary in state.military_rosters.values():
 		if String(roster.get("commander_id", "")) != "":
 			out[String(roster.commander_id)] = true
@@ -134,8 +134,8 @@ static func clear_unfit(state: GameState, reason: String) -> void:
 		var person := String(roster.get("commander_id", ""))
 		if person.is_empty():
 			continue
-		var cohort: Dictionary = state.military_cohorts.get(roster.get("commander_cohort_id", ""), {})
-		if int(cohort.get("fit", 0)) != 1 or cohort.get("stage", "") != "active":
+		var cohort: MilitaryCohort = state.military_cohorts.get(String(roster.get("commander_cohort_id", "")))
+		if cohort == null or cohort.fit != 1 or cohort.stage != "active":
 			_record(state, roster, "", "", reason)
 
 static func _record(state: GameState, roster: Dictionary, person: String, cohort_id: String, reason: String) -> void:

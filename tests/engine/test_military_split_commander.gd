@@ -30,7 +30,7 @@ func _pool(ids: Array) -> void:
 
 func _initial() -> int:
 	var total := 0
-	for cohort: Dictionary in state.military_cohorts.values():
+	for cohort: MilitaryCohort in state.military_cohorts.values():
 		total += int(cohort.initial)
 	return total
 
@@ -45,7 +45,7 @@ func test_leaf_names_one_of_its_own_nobles_and_adds_no_head() -> void:
 	var id := "living:v2:commander:" + leaf
 	assert_eq(state.military_rosters[leaf].commander_cohort_id, id)
 	assert_false(state.military_rosters[leaf].has("vacancy_reason"))
-	var named: Dictionary = state.military_cohorts[id]
+	var named: MilitaryCohort = state.military_cohorts[id]
 	assert_eq(named.person_id, spare)
 	assert_eq(named.unit_code, leaf)
 	assert_eq(named.identity, "noble")

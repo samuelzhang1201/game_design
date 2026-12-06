@@ -47,26 +47,28 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	var people: Dictionary = {}
 	for change: Dictionary in request["changes"]:
 		var cohort_id := String(change["cohort_id"])
-		var cohort: Dictionary = state.military_cohorts.get(cohort_id, {})
-		var unit := Units.row(repo, String(cohort.get("unit_code", "")), state)
-		if participants.has(cohort.get("unit_code", "")):
-			return {"error": "A capture receiver cannot capture its own personnel."}
-		if cohort.get("stage", "") != "active" or unit.is_empty() \
-				or not cohort.get("identity", "") in ["commoner", "noble"] \
-				or not repo.provinces.has(cohort.get("source_province", "")) \
-				or not cohort.get("source_population_field", "") in MilitaryPopulation.FIELDS \
-				or String(unit.get("kingdom_code", "")).is_empty() \
-				or int(cohort.get(change["from"], 0)) < int(change["count"]):
+		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
+		if cohort == null:
 			return {"error": "Capture source is inactive, missing or insufficient: " + cohort_id}
-		if not cohort_id in state.military_rosters.get(cohort.get("unit_code", ""), {}).get("cohort_ids", []):
+		var unit := Units.row(repo, cohort.unit_code, state)
+		if participants.has(cohort.unit_code):
+			return {"error": "A capture receiver cannot capture its own personnel."}
+		if cohort.stage != "active" or unit.is_empty() \
+				or not cohort.identity in ["commoner", "noble"] \
+				or not repo.provinces.has(cohort.source_province) \
+				or not cohort.source_population_field in MilitaryPopulation.FIELDS \
+				or String(unit.get("kingdom_code", "")).is_empty() \
+				or cohort.count_of(String(change["from"])) < int(change["count"]):
+			return {"error": "Capture source is inactive, missing or insufficient: " + cohort_id}
+		if not cohort_id in state.military_rosters.get(cohort.unit_code, {}).get("cohort_ids", []):
 			return {"error": "Capture source is outside its military roster."}
-		if receiver_side != "" and not cohort.get("unit_code", "") in battle.get("def" if receiver_side == "att" else "att", []):
+		if receiver_side != "" and not cohort.unit_code in battle.get("def" if receiver_side == "att" else "att", []):
 			return {"error": "Capture sources must belong to the opposing battlefield side."}
-		var person := String(cohort.get("person_id", ""))
+		var person := cohort.person_id
 		if person != "":
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or character == null or character.category == "player" \
-					or cohort.get("identity", "") != "noble" or int(cohort.get("initial", 0)) != 1:
+					or cohort.identity != "noble" or cohort.initial != 1:
 				return {"error": "The king cannot be captured; named captives need one noble place."}
 			if people.has(person):
 				return {"error": "A named captive cannot occur twice."}
@@ -110,11 +112,11 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	var cohort_ids := sources.keys()
 	cohort_ids.sort()
 	for cohort_id: String in cohort_ids:
-		var cohort: Dictionary = state.military_cohorts[cohort_id]
+		var cohort: MilitaryCohort = state.military_cohorts[cohort_id]
 		var source: Dictionary = sources[cohort_id]
 		var left := int(source["count"])
 		var wounds := int(source["wounded"])
-		var person := String(cohort.get("person_id", ""))
+		var person := cohort.person_id
 		for code: String in codes:
 			var count := 1 if assignments.get(cohort_id, "") == code else 0
 			if person.is_empty():
@@ -128,12 +130,12 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			var wounded := mini(wounds, count)
 			batches[batch_id] = {"id": batch_id, "source_cohort": cohort_id,
 				"origin_realm": source["origin_realm"], "holder_code": code, "captor_code": code,
-				"commoners": count if cohort["identity"] == "commoner" else 0,
-				"nobles": count if cohort["identity"] == "noble" else 0,
+				"commoners": count if cohort.identity == "commoner" else 0,
+				"nobles": count if cohort.identity == "noble" else 0,
 				"named_ids": [person] if person != "" else [], "wounded_subset": wounded,
 				"initial_count": count, "capture_id": id, "battle_id": request["battle_id"], "round": request["round"],
 				"disposition": "held", "ransom_protected": BattleRules.binds(battle, "noble_ransom", "allow",
-					state.absolute_day(), [code], String(cohort["unit_code"])),
+					state.absolute_day(), [code], cohort.unit_code),
 				"reason": request["reason"]}
 			left -= count
 			wounds -= wounded
@@ -194,7 +196,7 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 			if count <= 0 or not state.military_cohorts.has(source):
 				return {"error": "Held prisoner batch has no valid personnel source."}
 			source_totals[source] = int(source_totals.get(source, 0)) + count
-			if int(source_totals[source]) > int(state.military_cohorts[source].get("captured_current", 0)):
+			if int(source_totals[source]) > state.military_cohorts[source].captured_current:
 				return {"error": "Held prisoner batches exceed captured source personnel."}
 	if held.is_empty():
 		request["after"] = generation
@@ -394,7 +396,7 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 			held[source] = int(held.get(source, 0)) + int(batch.get("commoners", 0)) + int(batch.get("nobles", 0))
 	var missing: Dictionary = {}
 	for id: String in state.military_cohorts:
-		var count := int(state.military_cohorts[id].get("captured_current", 0))
+		var count := state.military_cohorts[id].captured_current
 		var accounted := int(held.get(id, 0))
 		if accounted > count:
 			return {"error": "Prisoner batches exceed current captured personnel: " + id}
@@ -450,22 +452,22 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 				return {"error": "Legacy capture has ambiguous surviving custody: " + id}
 			if not live_holder(repo, state, holder):
 				return {"error": "Legacy capture holder is no longer a fit live land unit."}
-			var cohort: Dictionary = state.military_cohorts[id]
-			var unit := Units.row(repo, String(cohort.get("unit_code", "")), state)
-			var person := String(cohort.get("person_id", ""))
+			var cohort: MilitaryCohort = state.military_cohorts[id]
+			var unit := Units.row(repo, cohort.unit_code, state)
+			var person := cohort.person_id
 			var character: Character = state.characters.get(person) as Character
-			if unit.is_empty() or cohort.get("stage", "") != "active" \
-					or not cohort.get("identity", "") in ["commoner", "noble"] \
+			if unit.is_empty() or cohort.stage != "active" \
+					or not cohort.identity in ["commoner", "noble"] \
 					or person == "you" or (person != "" and (character == null or character.category == "player" \
-					or cohort.get("identity", "") != "noble" or int(cohort.get("initial", 0)) != 1)):
+					or cohort.identity != "noble" or cohort.initial != 1)):
 				return {"error": "Legacy capture has invalid source provenance."}
 			var count := int(sources[id]["count"])
 			var batch_id := "prisoner:" + JSON.stringify([capture_id, id, holder])
 			if state.prisoner_batches.has(batch_id):
 				return {"error": "Legacy capture batch ID conflicts with existing custody."}
 			additions[batch_id] = {"id": batch_id, "source_cohort": id, "origin_realm": String(unit.get("kingdom_code", "")),
-				"holder_code": holder, "captor_code": holder, "commoners": count if cohort["identity"] == "commoner" else 0,
-				"nobles": count if cohort["identity"] == "noble" else 0, "named_ids": [person] if person != "" else [],
+				"holder_code": holder, "captor_code": holder, "commoners": count if cohort.identity == "commoner" else 0,
+				"nobles": count if cohort.identity == "noble" else 0, "named_ids": [person] if person != "" else [],
 				"wounded_subset": int(sources[id]["wounded"]), "initial_count": count, "capture_id": capture_id,
 				"battle_id": int(handoff.get("battle_id", 0)), "round": 0, "disposition": "held", "reason": reason}
 			found[id] = true

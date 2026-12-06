@@ -16,9 +16,9 @@ func before_each() -> void:
 		state.army_roster[code] = {"regiment_code": code, "label": code, "kingdom_code": player if code == "home" else enemy, "is_naval": "0"}
 		state.regiments[code] = {"x_m": 1000000, "y_m": 1000000, "supplies": 100}
 		state.military_rosters[code] = {"cohort_ids": [code], "commander_id": ""}
-		state.military_cohorts[code] = {"id": code, "unit_code": code, "identity": "commoner", "stage": "active",
+		state.military_cohorts[code] = MilitaryCohort.from_dict({"id": code, "unit_code": code, "identity": "commoner", "stage": "active",
 			"fit": 600, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0, "initial": 600,
-			"source_province": String(repo.provinces.keys()[0]), "source_population_field": "rural_population"}
+			"source_province": String(repo.provinces.keys()[0]), "source_population_field": "rural_population"})
 	state.foes["away"] = state.regiments["away"]
 	state.regiments.erase("away")
 	state.king_state = {"x_m": 0, "y_m": 0}

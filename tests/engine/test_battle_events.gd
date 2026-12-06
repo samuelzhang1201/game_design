@@ -204,9 +204,9 @@ func test_event_factor_hand_calculation_and_expiry() -> void:
 func test_wounded_delay_uses_real_march_gate() -> void:
 	var f := _fixture()
 	_only(f, "ev_34")
-	var cohort: Dictionary = f.state.military_cohorts[f.state.military_rosters[f.code].cohort_ids[0]]
-	cohort.fit = int(cohort.fit) - 1
-	cohort.wounded = int(cohort.wounded) + 1
+	var cohort: MilitaryCohort = f.state.military_cohorts[f.state.military_rosters[f.code].cohort_ids[0]]
+	cohort.fit -= 1
+	cohort.wounded += 1
 	f.battle.actions = {"att": {"kind": "retreat"}}
 	f.state.regiments[f.code].order = "march"
 	f.state.regiments[f.code].dest_x_m = 1000000

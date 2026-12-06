@@ -93,11 +93,11 @@ func test_json_and_retry_preserve_once_only_daily_receipt() -> void:
 	var before := JSON.stringify(loaded.to_dict())
 	assert_eq(BattleMerge.day(f.repo, loaded), [])
 	assert_eq(JSON.stringify(loaded.to_dict()).sha256_text(), before.sha256_text())
-	var personnel := JSON.stringify(loaded.military_cohorts).sha256_text()
+	var personnel := JSON.stringify(GameState.cohorts_to_dict(loaded.military_cohorts)).sha256_text()
 	var supplies := int(loaded.regiments[f.p1].supplies)
 	BattleSystem.step_battle(f.repo, loaded, 2)
 	assert_eq(int(loaded.battles[0].rounds), 3)
-	assert_eq(JSON.stringify(loaded.military_cohorts).sha256_text(), personnel)
+	assert_eq(JSON.stringify(GameState.cohorts_to_dict(loaded.military_cohorts)).sha256_text(), personnel)
 	assert_eq(int(loaded.regiments[f.p1].supplies), supplies)
 
 func test_incompatible_enemy_relations_do_not_merge() -> void:

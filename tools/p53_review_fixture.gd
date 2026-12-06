@@ -94,11 +94,11 @@ func _focus_review(agreement: bool) -> void:
 
 func _cohort(code: String, id: String, count: int, person := "") -> void:
 	Game.state.military_rosters[code].cohort_ids.append(id)
-	Game.state.military_cohorts[id] = {"id": id, "unit_code": code, "stage": "active",
+	Game.state.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active",
 		"source_province": _review_origin, "source_population_field": "rural_population",
 		"identity": "commoner" if person == "" else "noble", "person_id": person,
 		"family_name": "" if person == "" else Game.state.characters[person].family_name,
-		"initial": count, "fit": count, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0}
+		"initial": count, "fit": count, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0})
 
 func _stage_review() -> void:
 	var own: Array = Game.state.regiments.keys()

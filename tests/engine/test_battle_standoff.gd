@@ -141,11 +141,11 @@ func _round_of(events: Array) -> Dictionary:
 func test_new_battle_does_not_fight_on_contact_day() -> void:
 	var f := _round_fixture()
 	var rng: Dictionary = f.state.rng.to_dict()
-	var people: Dictionary = f.state.military_cohorts.duplicate(true)
+	var people: Dictionary = GameState.cohorts_to_dict(f.state.military_cohorts)
 	_fight(f)
 	assert_eq(int(f.battle.rounds), 0, "no unit is formed on the day of contact")
 	assert_eq(f.state.rng.to_dict(), rng, "no combat roll")
-	assert_eq(f.state.military_cohorts, people, "no casualty")
+	assert_eq(GameState.cohorts_to_dict(f.state.military_cohorts), people, "no casualty")
 
 func test_first_round_comes_on_formed_day_plus_one() -> void:
 	var f := _round_fixture()

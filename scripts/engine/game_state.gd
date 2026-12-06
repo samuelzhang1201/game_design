@@ -146,6 +146,20 @@ static func _migrate_skims(raw: Dictionary) -> Dictionary:
 ## the same values this build produced before, so no migration is needed.
 ## A plain JSON value with every number made whole again (JSON reads them as
 ## floats); strings untouched.
+static func cohorts_to_dict(cohorts: Dictionary[String, MilitaryCohort]) -> Dictionary:
+	var out := {}
+	for id: String in cohorts:
+		out[id] = cohorts[id].to_dict()
+	return out
+
+
+static func cohorts_from_dict(d: Dictionary) -> Dictionary[String, MilitaryCohort]:
+	var out: Dictionary[String, MilitaryCohort] = {}
+	for id: Variant in d:
+		out[String(id)] = MilitaryCohort.from_dict(d[id])
+	return out
+
+
 static func whole(value):
 	if value is Dictionary:
 		var out := {}
@@ -314,7 +328,12 @@ var foe_next_id := 0
 var army_roster: Dictionary = {}
 ## One personnel ledger: projects and prisoner batches reference these cohorts.
 var military_rosters: Dictionary = {}
-var military_cohorts: Dictionary = {}
+## id -> MilitaryCohort (#490, M3); saved as each cohort's to_dict().
+var military_cohorts: Dictionary[String, MilitaryCohort] = {}
+## A main-v7 import's cohort records as saved, kept raw until MilitaryBootstrap
+## validates and converts them; saved back under "military_cohorts" while the
+## import is pending (military_migration has "import_main_v7").
+var military_import_cohorts: Dictionary = {}
 var military_events: Dictionary = {}
 var prisoner_batches: Dictionary = {}
 var prisoner_events: Dictionary = {}
@@ -475,7 +494,8 @@ func to_dict() -> Dictionary:
 		"day_resolution": encode_values(day_resolution.duplicate(true)),
 		"resume_speed": resume_speed,
 		"military_rosters": military_rosters.duplicate(true),
-		"military_cohorts": military_cohorts.duplicate(true),
+		"military_cohorts": military_import_cohorts.duplicate(true) if military_migration.has("import_main_v7") \
+			else cohorts_to_dict(military_cohorts),
 		"military_events": military_events.duplicate(true),
 		"prisoner_batches": prisoner_batches.duplicate(true),
 		"prisoner_events": prisoner_events.duplicate(true),
@@ -528,7 +548,7 @@ func copy() -> GameState:
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name: String = p["name"]
-		if name in ["contact_refused", "military_index"]:   # caches, not copied
+		if name in ["contact_refused", "military_index", "military_cohorts"]:   # caches; cohorts cloned below
 			continue
 		var v: Variant = get(name)
 		if v is Dictionary or v is Array:
@@ -539,6 +559,8 @@ func copy() -> GameState:
 	for id: Variant in characters:
 		people[id] = (characters[id] as Character).clone()
 	s.characters = people
+	for id: String in military_cohorts:
+		s.military_cohorts[id] = military_cohorts[id].clone()
 	s.rng = rng.clone() if rng != null else null
 	s.hazards_rev = 0
 	# every metric the template names is present, as from_dict guarantees
@@ -562,7 +584,6 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	s.loaded_save_version = int(d.get("version", 1))
 	s.day_resolution = decode_values(d.get("day_resolution", {}))
 	s.military_rosters = whole(d.get("military_rosters", {}))
-	s.military_cohorts = whole(d.get("military_cohorts", {}))
 	s.military_events = whole(d.get("military_events", {}))
 	s.prisoner_batches = whole(d.get("prisoner_batches", {}))
 	s.prisoner_events = whole(d.get("prisoner_events", {}))
@@ -573,7 +594,6 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	s.military_migration = whole(d.get("military_migration", {}))
 	if s.military_migration.is_empty() and d.has("military_organization_version"):
 		s.military_rosters = decode_values(d.get("military_rosters", {}))
-		s.military_cohorts = decode_values(d.get("military_cohorts", {}))
 		s.military_events = decode_values(d.get("military_events", {}))
 		s.military_migration = {"import_main_v7": {
 			"organization_version": decode_values(d.get("military_organization_version", 0)),
@@ -584,8 +604,10 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 		if d.has("military_migration"):
 			s.military_migration = decode_values(d["military_migration"])
 		s.military_rosters = decode_values(d.get("military_rosters", {}))
-		s.military_cohorts = decode_values(d.get("military_cohorts", {}))
+		s.military_import_cohorts = decode_values(d.get("military_cohorts", {}))
 		s.military_events = decode_values(d.get("military_events", {}))
+	else:
+		s.military_cohorts = cohorts_from_dict(whole(d.get("military_cohorts", {})))
 	# Before version 8 a mobilization's receipt kept its whole request; it keeps the
 	# digest now (MilitaryRoster.receipt). An unconverted main-v7 import keeps its
 	# raw receipts for MilitaryBootstrap to read.

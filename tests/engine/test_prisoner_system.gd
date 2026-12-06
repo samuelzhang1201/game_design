@@ -18,9 +18,9 @@ func _fixture() -> Dictionary:
 		state.regiments[code] = {}
 		var id := code + "_cohort"
 		state.military_rosters[code] = {"cohort_ids": [id], "commander_id": ""}
-		state.military_cohorts[id] = {"id": id, "unit_code": code, "stage": "active", "identity": "commoner",
+		state.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active", "identity": "commoner",
 			"source_province": province, "source_population_field": "rural_population", "initial": 10,
-			"fit": 8, "wounded": 2, "captured_current": 0, "dead": 0, "released": 0}
+			"fit": 8, "wounded": 2, "captured_current": 0, "dead": 0, "released": 0})
 	return {"repo": repo, "state": state}
 
 func _request() -> Dictionary:
@@ -60,9 +60,10 @@ func test_named_captives_reserve_places_and_king_is_rejected() -> void:
 	person.id = "officer"
 	person.category = "noble"
 	s.characters.officer = person
-	s.military_cohorts.officer_cohort = s.military_cohorts.source_cohort.duplicate(true)
-	s.military_cohorts.officer_cohort.merge({"id": "officer_cohort", "initial": 1, "fit": 1, "wounded": 0,
+	var record := s.military_cohorts.source_cohort.to_dict()
+	record.merge({"id": "officer_cohort", "initial": 1, "fit": 1, "wounded": 0,
 		"person_id": "officer", "identity": "noble"}, true)
+	s.military_cohorts.officer_cohort = MilitaryCohort.from_dict(record)
 	s.military_rosters.source.cohort_ids.append("officer_cohort")
 	s.military_rosters.source.commander_id = "officer"
 	s.military_rosters.source.commander_cohort_id = "officer_cohort"
@@ -161,13 +162,13 @@ func test_legacy_capture_migrates_without_recapturing_and_replays() -> void:
 	var f := _fixture()
 	_legacy_capture(f)
 	var s: GameState = f.state
-	var cohort_before := s.military_cohorts.duplicate(true)
+	var cohort_before := GameState.cohorts_to_dict(s.military_cohorts)
 	var result := Prisoners.migrate_legacy(f.repo, s)
 	assert_eq(result.get("status", ""), "applied", str(result))
 	assert_eq(Prisoners.held_counts(s, "u_a"), {"commoners": 10, "nobles": 0, "wounded": 2, "total": 10})
-	assert_eq(s.military_cohorts, cohort_before)
+	assert_eq(GameState.cohorts_to_dict(s.military_cohorts), cohort_before)
 	assert_eq(Prisoners.migrate_legacy(f.repo, s).get("status", ""), "unchanged")
-	assert_eq(s.military_cohorts, cohort_before)
+	assert_eq(GameState.cohorts_to_dict(s.military_cohorts), cohort_before)
 
 func test_legacy_capture_without_unique_receipt_is_atomic_error() -> void:
 	for invalid: String in ["missing", "conflicting", "partial", "gone_holder"]:
@@ -259,9 +260,10 @@ func test_unpinned_named_people_use_stable_ids_and_remaining_slots() -> void:
 		person.category = "noble"
 		s.characters[name] = person
 		var id := name + "_cohort"
-		s.military_cohorts[id] = s.military_cohorts.source_cohort.duplicate(true)
-		s.military_cohorts[id].merge({"id": id, "initial": 1, "fit": 1, "wounded": 0,
+		var record := s.military_cohorts.source_cohort.to_dict()
+		record.merge({"id": id, "initial": 1, "fit": 1, "wounded": 0,
 			"person_id": name, "identity": "noble"}, true)
+		s.military_cohorts[id] = MilitaryCohort.from_dict(record)
 		s.military_rosters.source.cohort_ids.append(id)
 		request.changes.append({"cohort_id": id, "from": "fit", "to": "captured_current", "count": 1})
 	assert_false(Prisoners.capture(f.repo, s, request).has("error"))

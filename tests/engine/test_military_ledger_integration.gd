@@ -30,7 +30,7 @@ func test_split_caps_are_people_and_keep_equipment() -> void:
 func test_population_write_cannot_erase_people_still_in_service() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
-	var cohort: Dictionary = state.military_cohorts.values()[0]
+	var cohort: MilitaryCohort = state.military_cohorts.values()[0]
 	var p := String(cohort.source_province)
 	var field := String(cohort.source_population_field)
 	var path := "economy.provinces.%s.%s" % [p, field]
@@ -67,7 +67,7 @@ func test_battle_round_failure_leaves_both_sides_and_morale_unchanged() -> void:
 	var f: String = foes[0]
 	# A damaged old source cannot pay a defender death; attacker must not be charged first.
 	for id: String in state.military_rosters[f].cohort_ids:
-		var cohort: Dictionary = state.military_cohorts[id]
+		var cohort: MilitaryCohort = state.military_cohorts[id]
 		state.world["economy.provinces.%s.%s" % [cohort.source_province, cohort.source_population_field]] = 0
 	var before := state.to_dict()
 	var tier := {"attacker_loss_permille": 100, "defender_loss_permille": 100,
@@ -86,7 +86,7 @@ func test_delivered_march_waits_for_a_valid_commander() -> void:
 	var person := String(roster.commander_id)
 	var named := ""
 	for id: String in roster.cohort_ids:
-		if String(state.military_cohorts[id].get("person_id", "")) == person: named = id
+		if state.military_cohorts[id].person_id == person: named = id
 	assert_false(MilitaryRoster.transition(repo, state, "commander-hurt", [
 		{"cohort_id": named, "from": "fit", "to": "wounded", "count": 1}], "commander wounded").has("error"))
 	var before: Dictionary = state.regiments[code].duplicate(true)
@@ -138,7 +138,7 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 	for entry: Array in [["mixed", 80, 54, 7, 5, 8, 6], ["ship", 100, 70, 10, 10, 5, 5], ["guns", 16, 10, 2, 1, 2, 1]]:
 		var code := String(entry[0])
 		state.military_rosters[code] = {"cohort_ids": [code]}
-		state.military_cohorts[code] = {"unit_code": code, "initial": entry[1], "fit": entry[2], "wounded": entry[3], "captured_current": entry[4], "dead": entry[5], "released": entry[6], "stage": "active"}
+		state.military_cohorts[code] = MilitaryCohort.from_dict({"unit_code": code, "initial": entry[1], "fit": entry[2], "wounded": entry[3], "captured_current": entry[4], "dead": entry[5], "released": entry[6], "stage": "active"})
 	var before := state.to_dict()
 	var counts: Dictionary = subject.personnel_by_arm(repo, state, realm)
 	assert_eq(counts.infantry, 31, "61 active people apportioned40:40; stable first-arm remainder")
@@ -160,7 +160,7 @@ func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:
 	var foreign := repo.resolve_realm("raider_realm")
 	state.army_roster.foreign = {"regiment_code": "foreign", "kingdom_code": foreign, "infantry": "40", "cavalry": "20"}
 	state.military_rosters.foreign = {"cohort_ids": ["foreign"]}
-	state.military_cohorts.foreign = state.military_cohorts.mixed.duplicate(true)
+	state.military_cohorts.foreign = state.military_cohorts.mixed.clone()
 	state.military_cohorts.foreign.unit_code = "foreign"
 	var theirs: Dictionary = subject.personnel_by_arm(repo, state, foreign)
 	assert_eq(theirs.infantry, 31, "foreign roster-only unit reads its cohort losses")

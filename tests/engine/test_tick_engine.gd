@@ -30,13 +30,13 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	# including reserves. Sum milli-gold from the source cohorts and round
 	# once over the realm, independently of MilitaryQuality.profile.
 	var wage_milli := 0
-	for cohort: Dictionary in s.military_cohorts.values():
-		if String(cohort.get("stage", "")) != "active":
+	for cohort: MilitaryCohort in s.military_cohorts.values():
+		if cohort.stage != "active":
 			continue
-		if ArmySystem.realm_of(data, String(cohort["unit_code"]), s) != data.resolve_realm("player_realm"):
+		if ArmySystem.realm_of(data, String(cohort.unit_code), s) != data.resolve_realm("player_realm"):
 			continue
-		var living := int(cohort["fit"]) + int(cohort["wounded"])
-		wage_milli += living * int(data.noble_quality[String(cohort["identity"])]["wage_per_1000_per_month"])
+		var living := int(cohort.fit) + int(cohort.wounded)
+		wage_milli += living * int(data.noble_quality[String(cohort.identity)]["wage_per_1000_per_month"])
 	@warning_ignore("integer_division")
 	var military_wages := wage_milli / 1000
 	assert_gt(military_wages, 0, "active military personnel are paid separately from ministers")

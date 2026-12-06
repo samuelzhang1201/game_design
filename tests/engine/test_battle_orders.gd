@@ -41,8 +41,8 @@ func _thousand(state: GameState, code: String) -> void:
 			state.military_cohorts.erase(id)
 	roster.cohort_ids = [first]
 	roster.commander_id = ""
-	var cohort: Dictionary = state.military_cohorts[first]
-	cohort.erase("person_id")
+	var cohort: MilitaryCohort = state.military_cohorts[first]
+	cohort.person_id = ""
 	cohort.identity = "commoner"
 	cohort.initial = 1000
 	cohort.fit = 1000

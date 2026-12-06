@@ -185,10 +185,10 @@ func test_desertion_clamp_end_to_end() -> void:
 	assert_eq(ArmySystem.fit_count(repo, state, a), 0)
 	assert_eq(int(state.regiments[a]["desert_rem"]), 0)
 	var snap: Dictionary = (state.regiments[a] as Dictionary).duplicate(true)
-	var people_before: Dictionary = state.military_cohorts.duplicate(true)
+	var people_before: Dictionary = GameState.cohorts_to_dict(state.military_cohorts)
 	var ev := ArmyConduct.day_step(repo, state)
 	assert_eq(state.regiments[a], snap)
-	assert_eq(state.military_cohorts, people_before)
+	assert_eq(GameState.cohorts_to_dict(state.military_cohorts), people_before)
 	assert_false("deserting" in _types(ev))
 
 

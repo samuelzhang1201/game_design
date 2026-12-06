@@ -10,7 +10,7 @@ func _fixture() -> Dictionary:
 
 func _remove_fit(f: Dictionary) -> void:
 	for id: String in f.state.military_rosters[f.enemy].cohort_ids:
-		var cohort: Dictionary = f.state.military_cohorts[id]
+		var cohort: MilitaryCohort = f.state.military_cohorts[id]
 		cohort.wounded = int(cohort.wounded) + int(cohort.fit)
 		cohort.fit = 0
 

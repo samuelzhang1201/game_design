@@ -8,12 +8,11 @@ static func profile(repo: DataRepository, state: GameState, code: String) -> Dic
 	var wounded := {"commoner": 0, "noble": 0}
 	if state != null:
 		for id: String in state.military_rosters.get(code, {}).get("cohort_ids", []):
-			var cohort: Dictionary = state.military_cohorts.get(id, {})
-			var identity := String(cohort.get("identity", ""))
-			if cohort.get("stage", "") != "active" or cohort.get("unit_code", "") != code or not fit.has(identity):
+			var cohort: MilitaryCohort = state.military_cohorts.get(id)
+			if cohort == null or cohort.stage != "active" or cohort.unit_code != code or not fit.has(cohort.identity):
 				continue
-			fit[identity] += int(cohort.get("fit", 0))
-			wounded[identity] += int(cohort.get("wounded", 0))
+			fit[cohort.identity] += cohort.fit
+			wounded[cohort.identity] += cohort.wounded
 	return from_counts(repo, int(fit["commoner"]), int(fit["noble"]), int(wounded["commoner"]), int(wounded["noble"]))
 
 ## Pure recruitment preview and the same arithmetic used by live rosters.
