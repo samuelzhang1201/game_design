@@ -151,11 +151,7 @@ README). `scale_houses.py` scales a built mesh's vertices to the table's
 `census_house_meshes.py` reports holes and flipped faces (read-only).
 
 **No AI 3D for the houses** (owner 2026-09-24): Hunyuan3D was removed over its licence
-(it excludes the EU, the UK and South Korea) — the local model, its ComfyUI
-nodes and workflows, the reference meshes and every tool of that pipeline
-(`retopo_houses.py`, `decimate_houses.py`, `dilate_house_atlas.py`,
-`align_house_source.py`, `project_house_texture.py`, `restart_comfy.sh`) are
-gone. ComfyUI's job ends at the IMAGE: `gen_house_refs.py` renders the
+(it excludes the EU, the UK and South Korea), with its whole pipeline. ComfyUI's job ends at the IMAGE: `gen_house_refs.py` renders the
 photoreal reference pictures (`assets/imagegen/house_ref_prompts.csv`, on
 `generate.py`'s presets, into `assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref.png`; `cottage_a`'s is the
 owner's own and is never overwritten without `--force`) that the houses are

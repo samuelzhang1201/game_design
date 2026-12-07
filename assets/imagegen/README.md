@@ -66,7 +66,7 @@ first is edited, the others are references, e.g. a costume or a material) and
 follows the instruction and the row's canvas sets the size; without, the
 output keeps the first picture's aspect at about one megapixel (or takes
 `--canvas`) and lands in `out/edits/`. An edit's name is `<first picture>_<--tag or the instruction's first words>_<6-char hash of instruction + pictures>_<model>_s<seed>`, so edits never overwrite each other. Uses: a 3D structure view from the
-picked design (a unit figure's front / side / back T-pose sheet and its separate gear: `tools/guide/unit_reference_sheets.md`) (instead of keeping the design by words), a character's bust
+picked design (a unit figure's front / side / back T-pose sheet and its separate gear) (instead of keeping the design by words), a character's bust
 from its picked full figure, a local fix (a cloak's colour, a missing boot)
 without losing the pick, and variants of one piece of art. Download with
 `bash assets/imagegen/download_models.sh qwenedit` (~17 GB).
@@ -101,7 +101,7 @@ see `docs/art_team/README.md`.
 | `canvas.json` | The `[C-…]` canvas fragments (library §1.3 plus later ones: `C-ESTATE`, `C-ARMS`, `C-TOWN`, `C-TOWNFLAT`, `C-TILEWIDE`, `C-APPICON`, …). |
 | `STYLE_CORE.txt` / `NEGATIVE.txt` | Library appendix A / B: the v2 colour-pencil core for characters, event art, UI icons and the estate paintings. |
 | `STYLE_CORE_<x>.txt` + `NEGATIVE_<x>.txt` | Other style cores; `--style-file` picks one and its negative pairs by name (`--negative-file` overrides). Present: `map_sepia` (greyscale D- map symbols; natural pieces — trees, hills, fields, marsh — need `--negative-file NEGATIVE_map_sepia_natural.txt` or churches creep in), `satellite_flat` (the biome ground tiles), `town_satblend` (the aerial settlements), `arms_matte` (house and kingdom arms, owner's pick 2026-09-15), `app_icon` (X-01), `ui_vellum` (the U- panel plate). The other experiments were deleted 2026-09-18. |
-| `*_prompts.csv` | Entry sheets outside the library, used with `--prompts-file`: `arms_prompts.csv` (generated, below), `app_icon_prompts.csv`, `terrain_prompts_v2.csv` (satellite biome tiles), `town_prompts_sat.csv` (aerial S-02..S-06), `town_prompts_v3.csv` (S-07, the unwalled capital), `town_prompts.csv` (the earlier painted tiers). |
+| `*_prompts.csv` | Entry sheets outside the library, used with `--prompts-file`: `app_icon_prompts.csv`, `arms_prompts.csv`, `battle_event_prompts.csv`, `cavalry_v2_prompts.csv`, `courier_design_prompts.csv`, `courier_sheet_prompts.csv`, `ground_v2_prompts.csv`, `house_ref_prompts.csv`, `ledger_art_prompts.csv`, `palace_ref_prompts.csv`, `room_concept_prompts.csv`, `room_prop_prompts.csv`, `ship_ref_prompts.csv`, `table_prop_prompts.csv`, `terrain_aerial_prompts.csv`, `title_frame_prompts.csv`, `tree_crown_prompts.csv`, `war_piece_prompts.csv`, `war_room_ref_prompts.csv`, `war_tool_prompts.csv`. `arms_prompts.csv` is generated (see Arms). |
 | `arms_prompts.py` | Writes `arms_prompts.csv` + `arms_art.csv` from the pack's Azgaar `coa` (see Arms). |
 | `qwen_edit2511_template.json` | The edit graph (ComfyUI's `image_qwen_image_edit_2511` settings): up to three `LoadImage` slots, of which `generate.py` deletes the unused; an empty latent at the output size. |
 | `zimage_turbo_template.json` / `qwen2512_template.json` | API-format graphs for the two models (above). Each declares the slots the script fills in `_slots`. Node settings follow ComfyUI's own `image_z_image_turbo` / `image_qwen_image_2512` templates; the Qwen graph adds a `lora_strength` slot. |

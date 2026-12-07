@@ -54,7 +54,7 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 - **Point, don't copy.** Name the one place a rule lives; a copy drifts.
 - **A new convention needs its guard.** If a source scan or an equivalence test can check it (see `ENGINE_INTERNALS.md` §9), add it in the same PR.
 - **Not in the repo:** notes about one session, one machine or one tool (paths, credentials, which API a sandbox allows), and the owner's personal preferences. Those belong to the agent's own instructions or memory.
-- **Links are promises.** A Markdown link, or a document named in backticks, must point at a file that exists; a code or data file named in backticks may still be planned. `tools/check_doc_links.py` checks the rule and design documents.
+- **Links are promises.** A Markdown link, or a document named by its path in backticks, must point at a file that exists; a code or data file named in backticks may still be planned, and a file in a `model_wip/` work folder is local. `tools/check_doc_links.py` checks every tracked Markdown file but the history log.
 
 ## Before you push
 
@@ -79,7 +79,7 @@ scripts/          # engine/ common/ llm/ ui/ map3d/ war_room/ ledger3d/
 scenes/           # every scene, by kind
 tests/            # GUT, one folder per scripts/ folder
 tools/            # bakes, importers, snapshots, benches
-assets/           # art only
+assets/           # art only; */model_wip/ are local work folders (.blend, Tripo and Comfy output), never committed (.gitignore lists the exceptions)
 docs/design/      # the design documents above
 docs/architecture/ # ENGINE_INTERFACE.md, ENGINE_INTERNALS.md, ARCHITECTURE_CHANGES.md (the structure log)
 ```

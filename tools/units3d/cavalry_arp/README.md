@@ -3,7 +3,7 @@
 THE game cavalry: `assets/3D/units/cavalry/cavalry.glb`, drawn by `scenes/models/units/cavalry.tscn`
 (unchanged: its material override still lands on `cavalry_rig/Skeleton3D/cavalry` and reads the same
 atlas file names). It replaced the Tripo knight of `tools/units3d/cavalry_tripo/` + `cavalry_rig/`
-(owner 2026-11-21: 替换现有骑兵). Spec: `docs/superpowers/specs/2026-11-21-cavalry-heavy-knight-design.md`.
+(owner 2026-11-21: 替换现有骑兵). Spec: 2026-11-21-cavalry-heavy-knight-design (in git history).
 
 ## Source (git-ignored)
 

@@ -3,8 +3,8 @@
 The militiaman: `assets/3D/units/militia/militia.glb` (armature `mil_rig`, one skinned mesh
 `militia`, ONE two-sided material on the 2048 atlas `militia_militia_atlas{,_mr,_n}.jpg`; 17,437 tris, 100
 bones). Built for the raised town militia of the player siege
-(`docs/superpowers/specs/2026-11-18-player-siege-design.md`). It is the `militia` arm's piece (spec
-`2026-11-26-militia-arm-design.md`) and a figure: a raised militia's roster
+(2026-11-18-player-siege-design (in git history)). It is the `militia` arm's piece (spec
+2026-11-26-militia-arm-design (in git history)) and a figure: a raised militia's roster
 row names it as its `figure` (`TownMilitia.FIGURE`), and the 3D map draws that unit with
 `scenes/models/units/militia.tscn` (`army_models.tres` and `army_art.csv` row `militia`,
 `Map3DFormation.figure_of`) while its card, footprint and engine bodies stay its first arm's.
@@ -55,7 +55,7 @@ for the tunic:
   may brush the free lower skirt).
 
 Then the front-rank duel's BLOCK, BLOCK_2, BLOCK_3, BLOCK_4, HIT, HIT_2, HIT_3 (spec
-`docs/superpowers/specs/2026-11-26-militia-figure-wiring-design.md` step 1), in the source
+2026-11-26-militia-figure-wiring-design (in git history) step 1), in the source
 `militia_parts_12_duel.blend` (a copy of `_11_hem`; that folder's `PLAN_parts_rebuild.md`, script
 `scripts/p11_duel.py`): the infantry's actions transferred by `s12_transfer.py`, narrowed by `narrow_duel`
 (p9's 0.6 about the start's ankle midpoint, the pelvis moved with the narrowed feet so a fall would keep its

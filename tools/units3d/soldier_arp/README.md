@@ -108,4 +108,3 @@ The militiaman is another skeleton (`RIG` `mil_rig`) whose skirt holds the passi
 (`HELD`, `NUDGE`; `tools/units3d/militia_arp/README.md`); `pivot.bake` takes his `rig`.
 
 `test_pivot_mapping.py` re-audits the committed solve and re-bakes the installed GLB byte for byte, per arm.
-Evidence: `docs/reviews/cluster-formations/evidence/locomotion/infantry/pivot-clip-acceptance.json`.

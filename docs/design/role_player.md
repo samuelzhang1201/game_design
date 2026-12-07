@@ -278,7 +278,5 @@ id, looks and clothing from its `**外貌**` line), mapped by
 `assets/imagegen/cast_art.csv` and installed by `assets/imagegen/install_map_art.py
 cast` into `assets/2D/portraits/cast/<id>.png` (96 px chip, `[C-BUST]`) and
 `assets/2D/portraits/cast/full/<id>.png` (660 px figure, `[C-FULL]`). They keep their
-colour. Roles without art render as seat-coloured initial chips. (Superseded:
-deriving chips from provided full-body art with `tools/make_portrait_chips.gd`;
-the tool is still in the repo.) The audience window cuts the full figure head
+colour. Roles without art render as seat-coloured initial chips. The audience window cuts the full figure head
 to waist before the room's backdrop.

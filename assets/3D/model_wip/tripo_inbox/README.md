@@ -19,4 +19,4 @@ tripo_inbox/<category>/<object>/
 
 ## Processing
 
-In the owner's open Blender (via the MCP), with the pipeline for the kind of object — buildings `tools/map3d/tripo_houses/`, units `tools/units3d/*_tripo/`. The GLB stays here as the source; everything Blender makes from it (saves, test exports, review shots) goes to `assets/3D/model_wip/blender_output/<category>/<object>/`, and only the finished game files move to `assets/3D/<category>/<object>/` (`tools/CLAUDE.md`, the work folders).
+In the owner's open Blender (via the MCP), with the pipeline for the kind of object — buildings `tools/map3d/tripo_houses/`, units the arm's folder in `tools/units3d/` (its README lists them). The GLB stays here as the source; everything Blender makes from it (saves, test exports, review shots) goes to `assets/3D/model_wip/blender_output/<category>/<object>/`, and only the finished game files move to `assets/3D/<category>/<object>/` (the work folders: `CLAUDE.md`, Layout).

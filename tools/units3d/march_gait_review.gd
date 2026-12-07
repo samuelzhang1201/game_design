@@ -10,11 +10,11 @@ extends SceneTree
 ##   Godot --path . --resolution 1600x1000 -s tools/units3d/march_gait_review.gd -- \
 ##     --out DIR [--arm cavalry] [--variant map|stride|raw] [--stride 5.9] [--frames 12] [--forward -1]
 ## --variant map: the row's phase_map; stride: a constant stride (--stride, shipped
-## 5.9); raw: march-phase.json's atlas as proposed (airborne travel ~0).
+## 5.9); raw: cavalry_march_phase.json's atlas as proposed (airborne travel ~0).
 
-const ATLAS := "res://docs/reviews/cluster-formations/evidence/locomotion/cavalry/march-phase.json"
+const ATLAS := "res://tools/units3d/data/cavalry_march_phase.json"
 const HOOVES := ["FrontHoof.L", "FrontHoof.R", "HindHoof.L", "HindHoof.R"]
-# cavalry contract support intervals (march-phase.json source_support_constraints)
+# cavalry contract support intervals (cavalry_march_phase.json source_support_constraints)
 const SUPPORTS := {"FrontHoof.L": [0.27, 0.58], "FrontHoof.R": [0.45, 0.76],
 	"HindHoof.L": [0.0, 0.31], "HindHoof.R": [0.26, 0.57]}
 const DT := 1.0 / 240.0
