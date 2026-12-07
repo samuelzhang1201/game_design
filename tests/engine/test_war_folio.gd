@@ -25,7 +25,7 @@ func _rows(key: String) -> Dictionary:
 		if String(s["key"]) == key:
 			var out := {}
 			for row: Dictionary in s["rows"]:
-				out[String(row["label"])] = String(row["text"])
+				out[_said(row["label"])] = _said(row["text"])
 			return out
 	return {}
 
@@ -60,7 +60,7 @@ func test_morale_names_its_mark_and_the_months_drift() -> void:
 	var mark := ArmySystem.morale_mark(repo, score, ArmyGround.seated_in(repo, state, code) != "")
 	var rows := _rows("morale")
 	assert_eq(rows["Morale"], "%d / 100" % int(st["morale"]))
-	assert_eq(rows["Heading for (by today's stores)"], Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmySystem.morale_band(repo, score)}))
+	assert_eq(rows["Heading for (by today's stores)"], _said(Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmySystem.morale_band(repo, score)})))
 	assert_eq(rows["Drift"], "%d a month" % int(repo.bal("army_morale_drift_per_month")))
 
 
@@ -75,7 +75,7 @@ func test_a_foreign_regiment_gets_only_its_headcount_word() -> void:
 	var secs := WarFolio.sections(repo, state, foreign)
 	assert_eq(secs.size(), 1)
 	assert_eq(String(secs[0]["key"]), "composition")
-	assert_eq(String(secs[0]["rows"][0]["text"]),
+	assert_eq(_said(secs[0]["rows"][0]["text"]),
 		Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign))))
 
 
@@ -146,7 +146,7 @@ func test_march_under_orders_names_destination_and_arrival() -> void:
 	assert_true(rows.has("Arrives"))
 	assert_true(rows.has("Readiness weights"))
 	assert_false(rows["Readiness weights"].contains("(weights)"))
-	assert_eq(rows["Order"], Msg.make("army.order.march"), "a word, never the raw id")
+	assert_eq(rows["Order"], _said(Msg.make("army.order.march")), "a word, never the raw id")
 
 
 func test_garrison_adds_its_morale_row() -> void:
@@ -162,7 +162,7 @@ func test_garrison_adds_its_morale_row() -> void:
 	for sec: Dictionary in WarFolio.sections(repo, state, held):
 		var out := {}
 		for row: Dictionary in sec["rows"]:
-			out[String(row["label"])] = String(row["text"])
+			out[_said(row["label"])] = _said(row["text"])
 		if String(sec["key"]) == "morale":
 			morale = out
 		elif String(sec["key"]) == "supply":
@@ -185,7 +185,7 @@ func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
 				continue
 			for row: Dictionary in sec["rows"]:
 				if String(row["label"]) == "Line":
-					assert_string_contains(String(row["text"]), "%s tops it up" % String(repo.burgs[held]["label"]))
+					assert_string_contains(_said(row["text"]), "%s tops it up" % String(repo.burgs[held]["label"]))
 					return
 	fail_test("no standing regiment in a realm town, or no Line row")
 
@@ -318,7 +318,7 @@ func test_the_battle_stance_is_on_the_march_page() -> void:
 	var rows := {}
 	for s: Dictionary in WarFolio.sections(repo, state, foe):
 		for row: Dictionary in s["rows"]:
-			rows[String(row["label"])] = String(row["text"])
+			rows[_said(row["label"])] = _said(row["text"])
 	Intel.dev_all = false
 	assert_false(rows.has("Battle stance"), "not a foe's, even in dev mode")
 
@@ -326,7 +326,7 @@ func test_the_battle_stance_is_on_the_march_page() -> void:
 func _brief_rows(c: String) -> Dictionary:
 	var out := {}
 	for row: Dictionary in WarFolio.brief(repo, state, c)["rows"]:
-		out[String(row["label"])] = String(row["text"])
+		out[_said(row["label"])] = _said(row["text"])
 	return out
 
 
@@ -367,24 +367,29 @@ func test_the_brief_gives_morale_and_the_stores_days() -> void:
 	assert_lt(days, 999)
 	var rows := _brief_rows(code)
 	assert_eq(rows["Supplies"], "%s (≈ %d day%s)" % [WarRoom.group(supplies), days, "" if days == 1 else "s"])
-	assert_eq(rows["Morale"], Msg.make("army.folio.morale", {"morale": 61, "band": ArmySystem.morale_band(repo,
-		ArmySystem.supply_score(repo, supplies, use))}))
+	assert_eq(rows["Morale"], _said(Msg.make("army.folio.morale", {"morale": 61, "band": ArmySystem.morale_band(repo,
+		ArmySystem.supply_score(repo, supplies, use))})))
 
 
 func test_the_briefs_order_names_a_march_with_its_end_and_days() -> void:
 	var reg := Units.row(repo, code)
-	assert_eq(_brief_rows(code)["Order"], WarFolio.order_word(ArmySystem.order_of(repo, state, code)))
+	assert_eq(_brief_rows(code)["Order"], _said(WarFolio.order_word(ArmySystem.order_of(repo, state, code))))
 	ArmySystem.set_march(repo, state, code, ArmySystem.position_of(repo, state, reg) + Vector2(30, 0))
 	var dest := ArmySystem.destination_of(repo, state, code)
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, dest)]
 	var days := CourierSystem.days_to_arrival(repo, state, code)
-	assert_eq(_brief_rows(code)["Order"], Msg.make("army.folio.march_to", {"order": Msg.make("army.order.march"),
-		"n": days, "grid": WarSheets.grid_ref(repo, sheet, dest)}))
+	assert_eq(_brief_rows(code)["Order"], _said(Msg.make("army.folio.march_to", {"order": Msg.make("army.order.march"),
+		"n": days, "grid": WarSheets.grid_ref(repo, sheet, dest)})))
 
 
 func test_a_foreign_regiments_brief_is_only_its_headcount_word() -> void:
 	var foreign := _foreign()
 	var b := WarFolio.brief(repo, state, foreign)
 	assert_eq((b["rows"] as Array).size(), 1)
-	assert_eq(String(b["rows"][0]["text"]),
+	assert_eq(_said(b["rows"][0]["text"]),
 		Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign))))
+
+
+## A row's label or text as the folio shows it (a sentence or a message).
+func _said(x: Variant) -> String:
+	return Words.text(repo, state, x)
