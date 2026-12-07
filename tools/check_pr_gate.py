@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The PR gate, run by `harness-checks` (`python3 tools/check_pr_gate.py`). The rules are in cicd_procedure.md,
-"Branches and pull requests" and "What runs".
+"Issues, pull requests and commits" and "What runs".
 
 From FIRST_POLICY_PR on, every PR to main:
 - comes from a branch under a person's name, `<name>/<topic>`, never a tool's (`claude/`, `codex/`);
+- belongs to an issue that holds the whole plan, named in an `issue: #N` body line;
 - is one complete feature, so its body carries the `## Design`, `## Changes` and `## Breaking changes` sections;
 - declares `prd_step`, `player_outcome` and `wired` as standalone body lines (a declaration for the reader,
   not a quota: no count of unwired PRs gates anything, owner 2026-12-07);
@@ -77,9 +78,12 @@ def feature_problems(body, number):
     """A PR is one complete feature: its body is the feature's record, in these sections."""
     if number < FIRST_POLICY_PR:
         return []
-    return [f'PR body needs a "## {title}" section (write "None" under Breaking changes when nothing breaks)'
-            for title in REQUIRED_SECTIONS
-            if not re.search(r'^##[ \t]+' + re.escape(title) + r'[ \t]*$', body, re.M | re.I)]
+    problems = [f'PR body needs a "## {title}" section (write "None" under Breaking changes when nothing breaks)'
+                for title in REQUIRED_SECTIONS
+                if not re.search(r'^##[ \t]+' + re.escape(title) + r'[ \t]*$', body, re.M | re.I)]
+    if len(re.findall(r'^(?:- )?issue:[ \t]*#\d+[ \t\r]*$', body, re.M | re.I)) != 1:
+        problems.append('PR body needs exactly one "issue: #N" line naming the issue that holds the plan')
+    return problems
 
 
 def scope_problems(body, branch, number, files):
@@ -104,7 +108,7 @@ def check_pr():
     for problem in problems:
         print(problem)
     if problems:
-        print('See "Branches and pull requests" and the product gate in cicd_procedure.md.')
+        print('See "Issues, pull requests and commits" and the product gate in cicd_procedure.md.')
     return 1 if problems else 0
 
 

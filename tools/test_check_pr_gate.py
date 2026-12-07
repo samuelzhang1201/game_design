@@ -73,9 +73,11 @@ class PrGateTests(unittest.TestCase):
         self.assertEqual(gate.branch_problems('claude/x', n - 1), [], 'earlier PRs keep their rules')
     def test_from_the_policy_on_a_pr_body_is_the_features_record(self):
         n = gate.FIRST_POLICY_PR
-        whole = '## Design\nx\n\n## Changes\ny\n\n## Breaking changes\nNone\n'
+        whole = 'issue: #12\n\n## Design\nx\n\n## Changes\ny\n\n## Breaking changes\nNone\n'
         self.assertEqual(gate.feature_problems(whole, n), [])
-        self.assertEqual(len(gate.feature_problems('', n)), 3)
+        self.assertEqual(len(gate.feature_problems('', n)), 4)
+        self.assertIn('issue', ' '.join(gate.feature_problems(whole.replace('issue: #12', 'issue: soon'), n)))
+        self.assertIn('issue', ' '.join(gate.feature_problems(whole + 'issue: #13\n', n)))
         self.assertIn('Breaking changes', ' '.join(gate.feature_problems(whole.replace('## Breaking changes', 'Breaking changes'), n)))
         self.assertEqual(gate.feature_problems('', n - 1), [])
     def test_check_pr_command_reads_the_real_diff_and_fails_closed(self):

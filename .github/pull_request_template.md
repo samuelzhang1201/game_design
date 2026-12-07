@@ -1,5 +1,8 @@
-<!-- One PR = one complete feature, from a <name>/<topic> branch (cicd_procedure.md, "Branches and pull requests").
-     harness-checks fails a PR without the three sections or the product lines. -->
+<!-- One PR = one complete feature, from a <name>/<topic> branch; its issue holds the whole plan
+     (cicd_procedure.md, "Issues, pull requests and commits"). harness-checks fails a PR without the
+     issue line, the three sections or the product lines. -->
+
+issue: #
 
 ## Design
 

@@ -1,32 +1,54 @@
 # CI/CD Procedure 项目 CI/CD 流程说明
 
-A PR to `main` is one complete feature, from a branch under its author's name. It merges only after every required check on its current HEAD has passed.
+Work is planned in an issue, delivered as one PR per complete feature from a branch under its author's name, and recorded commit by commit. A PR merges only after every required check on its current HEAD has passed.
 
-一个合进 `main` 的 PR 是一个完整的功能，来自作者名下的分支；当前 HEAD 的全部必需检查通过后才合并。
+工作在 issue 里规划，每个完整功能一个 PR、来自作者名下的分支，过程逐个 commit 记录；PR 在当前 HEAD 的全部必需检查通过后才合并。
 
-## Branches and pull requests 分支与 PR
+## Issues, pull requests and commits 议题、PR 与 commit
 
-These rules hold for everyone who changes this repository, people and agents alike (owner 2026-12-08).
+These rules hold for everyone who changes this repository, people and agents alike (owner 2026-12-08). Three records describe work, at three heights:
+
+| Record | Height | What it is for |
+|---|---|---|
+| Issue | the whole plan | the most complete record: why, the plan, what will change, how to migrate. Another agent stuck on something looks here first, and most of the time this answers it |
+| PR | one feature | what one feature built and why, as it merges into `main` |
+| Commit | one change | frequent, close to real time: tells the other agents working now what just changed and why |
+
+### Issues
+
+- **Open an issue before the work starts**, for: a change that breaks other work in progress (an interface, a folder, a rule, CI); a structural change; a feature that will take more than one PR or more than one person; a decision other people's work will depend on. A feature that breaks nothing and fits in one PR still gets an issue, but a short one is enough.
+- **An issue holds the whole plan**: `## Goal` (why), `## Plan` (the design and the steps, with the PRs they will become), `## Changes` (what will change for whom), `## Migration` (how work in progress moves over; "None" when nothing breaks) and `## Status` (done, in progress, left, with links to the PRs).
+- **Keep it current.** When the plan changes, the issue changes first, then the code. An issue that describes the old plan misleads every agent that reads it.
+- **Close it when its last PR has merged**, not before.
+
+### Pull requests
 
 - **Your own branches.** Everyone works on branches under their own name: `<name>/<topic>`, such as `tommyz/kernel-queue`. An agent works under the name of the person it works for, never under a tool's name (`claude/`, `codex/`). How you organise work inside your own branches — feature branches, rebases, scratch commits — is up to you.
 - **One PR, one complete feature.** A PR to `main` delivers a whole feature: when it merges, the feature works, is tested, and the documents that state its rules are updated. It is not one step of a feature. A rename, a test, a doc fix or a follow-up belongs in the PR of the feature it serves. The one exception: the fix for a red `main` (a failed daily run) lands as its own PR at once.
-- **The PR body is the feature's record.** It has three sections: `## Design` (what was built, how it fits the architecture, and why it was built this way and not another), `## Changes` (what changed, by area) and `## Breaking changes` (what breaks for other work in progress, and how to migrate; "None" when nothing breaks). The product lines below follow them.
-- **Each commit says what it changed and why.** The subject line says what; the body says why, and what was considered and rejected. A reviewer reads the commits in order, so each one is a readable step of the feature. PRs merge with a merge commit, which keeps those commits on `main`.
+- **The PR body is the feature's record**: an `issue: #N` line naming the issue it belongs to, then `## Design` (what was built, how it fits the architecture, and why this way and not another), `## Changes` (what changed, by area) and `## Breaking changes` (what breaks for other work in progress, and how to migrate; "None" when nothing breaks). The product lines follow. The PR points to its issue for the wider plan instead of copying it.
 - **Scope.** In a clean architecture most features touch one or two subsystems. A PR that changes more folders under `scripts/` than `MAX_SUBSYSTEMS` says why in a `scope_reason:` line: a large feature, or a structural change across layers.
+- PRs merge with a merge commit, which keeps the feature's commits on `main`.
 
-`tools/check_pr_gate.py` checks the branch name, the three sections, the product lines and the scope line (below). It cannot check that a feature is complete, or that a commit message explains its change; those are for the reviewer.
+### Commits
 
-- **自己名下的分支。** 每个人都在自己名下的分支上工作：`<名字>/<主题>`，例如 `tommyz/kernel-queue`。agent 用它所服务的那个人的名字，不用工具名（`claude/`、`codex/`）。自己分支内部怎么组织（是否再开 feature branch、是否 rebase）由各人决定。
-- **一个 PR，一个完整功能。** 合进 `main` 时功能可用、有测试、相关规则文档已更新；不是某个功能的其中一步。重命名、补测试、修文档、后续修补都并入它所服务的那个功能的 PR。唯一例外：修复红掉的 `main`（每日运行失败）单独立刻提 PR。
-- **PR 正文是这个功能的记录。** 三节：`## Design`（做了什么、如何融入架构、为什么这样做而不是别的做法）、`## Changes`（按区域列出改动）、`## Breaking changes`（会影响别人在做的工作的地方及迁移方法；没有就写 None）。后面再跟产品字段。
-- **每个 commit 写清改了什么、为什么。** 标题写改了什么，正文写原因以及考虑过但没采用的方案。PR 以 merge commit 合并，这些 commit 会保留在 `main` 上。
-- **范围。** 架构清晰时，大多数功能只涉及一两个子系统。改动 `scripts/` 下超过 `MAX_SUBSYSTEMS` 个目录的 PR，要用 `scope_reason:` 一行说明原因（大功能，或跨层的结构性改动）。
+- **Commit and push often**: at every change another agent could need to know about, and always before you stop. Other agents read the recent commits to learn what changed while they worked.
+- **Each commit says what it changed and why.** The subject line says what; the body says why, and what was considered and rejected. Name the issue when the commit moves its plan on.
+- A commit message is not a work diary: it describes the change in the repository, not the session that made it.
+
+`tools/check_pr_gate.py` checks a PR's branch name, its `issue:` line, its three sections, the product lines and the scope line (below). It cannot check that an issue is current, that a feature is complete or that a commit explains itself; those are for the reviewer.
+
+中文摘要：
+
+- **三层记录。** issue 最完整、最宏观：为什么做、完整计划、会改什么、怎么迁移；别的 agent 遇到问题先查对应 issue，大多数时候查 issue 就能解决。PR 记录一个功能。commit 高频、接近实时，是 agent 之间同步"刚改了什么、为什么"的工具。
+- **什么时候开 issue：** 动手之前。会影响别人在做的工作的改动（接口、目录、规则、CI）、结构性改动、要分多个 PR 或多人完成的功能、别人要依赖的决定，都必须先开 issue。不影响别人、一个 PR 能完成的功能也要有 issue，写短一些即可。issue 包含 `## Goal`、`## Plan`、`## Changes`、`## Migration`、`## Status`；计划变了先改 issue 再改代码；最后一个 PR 合并后才关闭。
+- **PR：** 在自己名下的分支 `<名字>/<主题>` 上做（agent 用它所服务的人的名字，不用 `claude/`、`codex/`；分支内部怎么组织由各人决定）。一个 PR 是一个完整功能，不是其中一步；小修补并入它所服务的功能，唯一例外是修复红掉的 `main`。正文有 `issue: #N` 一行和 `## Design`、`## Changes`、`## Breaking changes` 三节，再跟产品字段。改动 `scripts/` 下超过两个子系统目录要写 `scope_reason:`。
+- **commit：** 经常提交并推送，停下之前一定推送。每个 commit 的标题写改了什么，正文写为什么、考虑过但没用的方案；推进了 issue 的计划时写上 issue 号。
 
 ## What runs 自动选择
 
-`.github/workflows/tests.yml` runs on PRs against `main`, on manual dispatch and daily on `main` (the `schedule` cron), without rerunning on merge. A PR's green only covers its selected categories on its own base, and a branch need not be up to date before merging, so the daily run is what checks all functional categories together on merged code. It excludes `simulation` and `gameplay`. GitHub emails a failed scheduled run to the account that last changed the cron; a red daily run means the merges since the last green one need investigating, and its fix lands as its own PR. `harness-checks` always validates hook behavior, selector behavior, runner failure gates, shell/config syntax and guide caps. `tools/check_pr_gate.py` (tests: `tools/test_check_pr_gate.py`) is the PR gate. On every PR numbered at or above `FIRST_POLICY_PR` it checks the branch name and the three sections ("Branches and pull requests" above), and requires the product fields as standalone PR body lines: `prd_step:` (a PRD step such as `Step 5`, `CS-5.1`, `AR-2`, `M3`, or `harness` for a PR changing only harness files), `player_outcome:` (what the player gets from this feature) and `wired:` (`true` only if merging this PR alone changes ordinary campaign play; candidate APIs, tools, proofs, measurements and contracts are `false`). Editing the body reruns the check. The fields are a declaration for the reader, not a quota: no count of unwired PRs gates a merge (owner 2026-12-07: a backlog limit pushes agents toward visible work at the cost of long-range work). A PR whose diff changes more than `MAX_SUBSYSTEMS` folders under `scripts/` (`kernel`, `ui`, `map3d` …; files directly in `scripts/` and other top-level folders do not count) fails until its body adds a standalone `scope_reason: <why>` line. Older `codex/` and `claude/` PRs keep the rules they were opened under (`FIRST_CHECKED_PR`, `FIRST_SCOPE_CHECKED_PR`). Pure guidance/harness changes start no Godot process.
+`.github/workflows/tests.yml` runs on PRs against `main`, on manual dispatch and daily on `main` (the `schedule` cron), without rerunning on merge. A PR's green only covers its selected categories on its own base, and a branch need not be up to date before merging, so the daily run is what checks all functional categories together on merged code. It excludes `simulation` and `gameplay`. GitHub emails a failed scheduled run to the account that last changed the cron; a red daily run means the merges since the last green one need investigating, and its fix lands as its own PR. `harness-checks` always validates hook behavior, selector behavior, runner failure gates, shell/config syntax and guide caps. `tools/check_pr_gate.py` (tests: `tools/test_check_pr_gate.py`) is the PR gate. On every PR numbered at or above `FIRST_POLICY_PR` it checks the branch name, the `issue:` line and the three sections ("Issues, pull requests and commits" above), and requires the product fields as standalone PR body lines: `prd_step:` (a PRD step such as `Step 5`, `CS-5.1`, `AR-2`, `M3`, or `harness` for a PR changing only harness files), `player_outcome:` (what the player gets from this feature) and `wired:` (`true` only if merging this PR alone changes ordinary campaign play; candidate APIs, tools, proofs, measurements and contracts are `false`). Editing the body reruns the check. The fields are a declaration for the reader, not a quota: no count of unwired PRs gates a merge (owner 2026-12-07: a backlog limit pushes agents toward visible work at the cost of long-range work). A PR whose diff changes more than `MAX_SUBSYSTEMS` folders under `scripts/` (`kernel`, `ui`, `map3d` …; files directly in `scripts/` and other top-level folders do not count) fails until its body adds a standalone `scope_reason: <why>` line. Older `codex/` and `claude/` PRs keep the rules they were opened under (`FIRST_CHECKED_PR`, `FIRST_SCOPE_CHECKED_PR`). Pure guidance/harness changes start no Godot process.
 
-工作流在面向 `main` 的 PR、手动触发和每天定时（`main` 上全部功能类别，不含长模拟和玩法情景）时运行。定时运行失败时，先排查上次绿灯以来的合并，修复走独立 PR。专用检查始终运行，并检查 PR 的分支名、三节正文和产品字段（`prd_step`、`player_outcome`、`wired`，用独立行声明）；这些字段只是声明，不限制未接入 PR 的数量；改动 `scripts/` 下超过两个子系统目录的 PR，须在正文加 `scope_reason:` 一行说明原因；仅文档或 harness 改动不启动 Godot。
+工作流在面向 `main` 的 PR、手动触发和每天定时（`main` 上全部功能类别，不含长模拟和玩法情景）时运行。定时运行失败时，先排查上次绿灯以来的合并，修复走独立 PR。专用检查始终运行，并检查 PR 的分支名、`issue:` 行、三节正文和产品字段（`prd_step`、`player_outcome`、`wired`，用独立行声明）；这些字段只是声明，不限制未接入 PR 的数量；改动 `scripts/` 下超过两个子系统目录的 PR，须在正文加 `scope_reason:` 一行说明原因；仅文档或 harness 改动不启动 Godot。
 
 `tools/select_gut_tests.py` compares the base commit with the checked-out tree, including deletions and both sides of renames. `tests/categories.json` is the ordered content manifest: expensive content overrides functional subsystem patterns. Functional suites retain single-formula, hand-computed, local save and short deterministic contracts even when they use balance tables or a campaign fixture. Mixed clearance/raid/siege scenario suites opt in as whole files because they also play extended campaign loops; their assertions remain intact. New long campaign/outcome sweeps belong in an opt-in category; new unclassified test directories fail closed.
 
