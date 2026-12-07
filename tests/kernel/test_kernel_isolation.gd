@@ -129,7 +129,7 @@ const OUTSIDE := ["res://scripts/ui", "res://scripts/llm", "res://scripts/common
 ## a kernel's state / data. (A write through a local variable is what the
 ## write seal catches at runtime; this scan catches the direct forms.)
 func test_nothing_outside_the_kernel_writes_its_state() -> void:
-	var reach := "\\b(Game|kernel)\\.(state|data)\\b"
+	var reach := "\\b(Game|session|kernel)\\.(state|data)\\b"
 	# the target of the assignment starts with the reach (not `local[Game.state.x] = …`)
 	var assign := "^\\s*" + reach + "[^=!<>\\n]*[^=!<>+\\-*/]=(?!=)|^\\s*" + reach + "[^\\n=]*(\\+=|-=|\\*=|/=)"
 	var mutate := reach + "[\\w\\[\\]\"'.()]*\\.(append|append_array|erase|clear|merge|push_back|push_front|pop_back|pop_front|remove_at|insert|sort|sort_custom|resize|fill|assign)\\("
@@ -141,16 +141,16 @@ func test_the_kernel_starts_no_thread() -> void:
 	assert_eq(_offences([ENGINE_DIR], "\\b(Thread|Mutex|Semaphore|WorkerThreadPool)\\b"), [],
 		"a thread primitive in scripts/kernel/")
 
-## Two places step the kernel: Game.pump and Game.run; in scripts/, only the
+## Two places step the kernel: Session.pump and Session.run; in scripts/, only the
 ## play clock calls Game.run. The fixture command is for tests and tools.
 func test_only_game_and_the_clock_step_the_kernel() -> void:
-	assert_eq(_offences(OUTSIDE, "\\.(post|step|drain_outbox)\\(", ["game.gd"]).filter(
+	assert_eq(_offences(OUTSIDE, "\\.(post|step|drain_outbox)\\(", ["session.gd"]).filter(
 		func(o: String) -> bool: return o.contains("kernel.")), [], "the kernel's queues used past Game")
-	assert_eq(_offences(OUTSIDE, "\\bGame\\.run\\(", ["play_clock.gd"]), [],
-		"Game.run in scripts/: use Game.send or Game.ask")
-	assert_eq(_offences(OUTSIDE, "\\bGame\\.fixture\\(|&\"fixture\"", ["game.gd"]), [],
+	assert_eq(_offences(OUTSIDE, "\\b(Game|session)\\.run\\(", ["play_clock.gd"]), [],
+		"run in scripts/: use session.send or session.ask")
+	assert_eq(_offences(OUTSIDE, "\\b(Game|session)\\.fixture\\(|&\"fixture\"", ["session.gd"]), [],
 		"the fixture command in scripts/")
 
-## Only the test suite pumps on every send.
+## Only the test suite pumps on every send (Session.pump_on_send).
 func test_scripts_never_pump_on_send() -> void:
-	assert_eq(_offences(OUTSIDE, "\\bpump_on_send\\s*=", ["game.gd"]), [], "pump_on_send set in scripts/")
+	assert_eq(_offences(OUTSIDE, "\\bpump_on_send\\s*=", ["session.gd"]), [], "pump_on_send set in scripts/")
