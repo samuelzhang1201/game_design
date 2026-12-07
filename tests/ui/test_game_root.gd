@@ -230,9 +230,10 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 		work["days"] = 10
 		work["done"] = 2900)
 	var spy: Dictionary = Game.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(Game.data, st, Vector2(500, 300)))
-	spy["x_m"] = spy["aim_x_m"]
-	spy["y_m"] = spy["aim_y_m"]
-	spy["path"] = []
+	Game.fixture(func(_st: GameState) -> void:   # spy is the state's own courier
+		spy["x_m"] = spy["aim_x_m"]
+		spy["y_m"] = spy["aim_y_m"]
+		spy["path"] = [])
 	Game.clock.set_speed(1)
 	root._process(8.0)
 	assert_false(root.report_popup().visible, "daily notices wait until completion")
@@ -447,7 +448,7 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	await wait_process_frames(2)
 	if not Game.state.pending_event.is_empty():
 		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
-	Game.engine.events._fire("ev_01", Game.state)
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	Game.menu_requested.emit()
 	_menu_btn(r, "SaveGame").pressed.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()

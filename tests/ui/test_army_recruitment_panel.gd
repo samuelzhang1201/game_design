@@ -82,7 +82,7 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 		return
 	panel.confirm()
 	for i: int in int(quote["build_days"]):
-		RecruitmentSystem.step_day(repo, Game.state)
+		Game.fixture(func(st: GameState) -> void: RecruitmentSystem.step_day(repo, st))
 		Game.fixture(func(s: GameState) -> void: s.day += 1)
 	var code := String(quote["unit_code"])
 	assert_true(Game.state.regiments.has(code), "paid assembly completed into a real unit")
@@ -186,9 +186,9 @@ func test_quote_shows_engine_monthly_wages_in_affordable_and_refused_states() ->
 
 func test_completed_assembly_displays_actual_survivors_instead_of_quoted_share() -> void:
 	var panel := _panel()
-	Game.state.recruitment_projects["after-losses"] = {"unit_code": "after-losses", "status": "complete",
+	Game.fixture(func(st: GameState) -> void: st.recruitment_projects["after-losses"] = {"unit_code": "after-losses", "status": "complete",
 		"worked_days": 2, "build_days": 2, "pause_reason": "",
-		"completion_composition": {"after-losses": {"commoners": 270, "noble_troops": 59, "commander": 1}}}
+		"completion_composition": {"after-losses": {"commoners": 270, "noble_troops": 59, "commander": 1}}})
 	panel.refresh_quote()
 	var text := (panel.get_node("%Projects") as Label).text
 	assert_string_contains(text, "Actual survivors: 330 people")

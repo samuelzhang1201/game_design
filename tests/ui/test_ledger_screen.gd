@@ -182,8 +182,8 @@ func test_a_strand_opens_its_links_card() -> void:
 	codes.sort()
 	for c in codes:
 		if String(Units.row(Game.data, String(c)).get("is_naval", "0")) != "1":
-			Game.state.supply_lines[c] = SupplyLines.new_record(
-				TownStores.realm_towns(Game.data, Game.state)[0], 1000, 1)
+			Game.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
+				TownStores.realm_towns(Game.data, Game.state)[0], 1000, 1))
 			Game.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)

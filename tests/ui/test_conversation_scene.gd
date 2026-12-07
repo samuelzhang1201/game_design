@@ -64,7 +64,7 @@ func test_event_beat_gates_continue_until_choice() -> void:
 	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
 		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
-	Game.engine.events._fire("ev_01", Game.state)
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
 		"speaker": "The Council", "event": Game.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
@@ -235,7 +235,7 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
 		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
-	Game.engine.events._fire("ev_01", Game.state)
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
 		"speaker": "The Council", "event": Game.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
@@ -346,8 +346,8 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 ## same narration parity the old council screen already had via _narrate_effects.
 func test_quick_reply_narrates_kept_promise_effect() -> void:
 	Game.run(&"start_campaign", [42])
-	Game.state.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
-		"made_tick": 0, "tick_due": 999, "status": "open"})
+	Game.fixture(func(st: GameState) -> void: st.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
+		"made_tick": 0, "tick_due": 999, "status": "open"}))
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
@@ -521,7 +521,7 @@ func test_an_event_uses_the_same_window() -> void:
 	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
 		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
-	Game.engine.events._fire("ev_01", Game.state)
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
 		"speaker": "The Council", "event": Game.state.pending_event.duplicate(true)}],
 		TickReport.new())

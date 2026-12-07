@@ -40,7 +40,7 @@ func test_event_chip_tracks_pending_event() -> void:
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_false(t.find_child("EventChip", true, false).visible)
-	Game.engine.events._fire("ev_01", Game.state)
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	t.refresh()
 	assert_eq(t.find_child("EventChip", true, false).visible, not UiPalette.war_table(),
 		"a pending event shows the chip — on the leather; the war table's seal bubble says it")

@@ -138,7 +138,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		if String(e["code"]) == _capital():
 			at = e["screen"]
 	for days in [0, 1]:
-		c["days"] = days
+		Game.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
 		layer.refresh()
 		var entry: Dictionary = v.courier_rects()[int(c["id"])]
 		assert_eq(bool(entry["waiting"]), days == 0)
