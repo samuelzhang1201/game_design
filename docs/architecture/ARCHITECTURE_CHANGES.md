@@ -1505,3 +1505,61 @@ as well, so old saves load as they are and `SAVE_VERSION` is unchanged.
 - No language but English; no language choice in the settings.
 - `tools/state_golden.gd -- --days 20`: see this PR's description (an outcome's `notes`
   and a law's reasons are now messages, so a run that writes them hashes differently).
+
+## The kernel: one folder, one class, two queues
+
+**Date:** 2026-12-07. Owner's rulings for this change:
+
+- The module that simulates every event and every calculation is the **kernel**. That
+  is its official name in code and in the documents.
+- It lives in one folder and is one class.
+- The UI talks to it through queues. Every write is a message with an id, put on the
+  inbound queue. When the kernel is stepped it takes the whole inbound queue at once,
+  runs it, and answers on the outbound queue with the same id.
+- Reads are synchronous. A field is read directly; a computed read goes through
+  `Kernel.query`. A read is not queued: it changes nothing, so a queue gives it none of
+  its guarantees and costs it a frame.
+- Nothing outside the kernel writes the kernel's state, by any route. This is strictly
+  forbidden, not discouraged.
+- `SignalHub` goes.
+
+### Design
+
+1. **Folder.** `scripts/engine/` becomes `scripts/kernel/`, and `tests/engine/`
+   becomes `tests/kernel/`. A new class `Kernel` (`scripts/kernel/kernel.gd`,
+   `RefCounted`) takes the simulation half of the old `Game` autoload: `data`, `state`,
+   the `TickEngine`, the month's report, campaign start / load / save / restart, the day,
+   orders, the war room's drafts and plans, letters.
+2. **Interface.** `post(kind, args) -> id` puts a command on the inbound queue.
+   `step()` runs the whole inbound queue in order. `drain_outbox()` hands over the
+   outbound queue and empties it. `query(kind, args)` is a synchronous read.
+   `revision` counts the steps that changed the state.
+3. **Ids.** An id is the kernel's own sequence number, 1, 2, 3 … It is unique within a
+   kernel and deterministic (invariant 2); a random UUID would bring a random source
+   for nothing. A reply is `{id, kind, reply}`; an event the kernel raises by itself
+   (a month closed, a decision now pending, a day stopped on an error, the war room's
+   plans changed, letters seen) is `{id: 0, kind, payload}`.
+4. **Time.** The kernel sees no seconds (invariant 2). The clock — speed, holds, the
+   banked seconds, the day's progress — stays on the UI side in `PlayClock`, which
+   advances time by posting `advance_day`. The clock is pacing for the player, not
+   simulation.
+5. **Who steps the kernel.** Two places, and no other: `Game` once a frame, and
+   `PlayClock` once per day it runs, because the next day may not run until the last
+   one's result is known (a spy's report that arrives stops the frame). A source scan
+   checks this.
+6. **`Game`.** The UI's end of the queues. It holds the kernel and the clock and routes
+   the outbound queue: a reply to the callback given with its command, an event to the
+   handlers registered for its kind, a new `revision` to the views that watch it. It
+   delivers only after a step has finished, so no handler runs while the kernel is
+   half-way through a change (the old synchronous signals could). Its `state` and
+   `data` are read-only forwards; the follow-up change that hands each view the kernel
+   removes them.
+7. **The model.** `scripts/llm/` is outside the kernel. `CourtVoice` makes the model
+   call and posts what came back as commands.
+8. **The write ban, checked twice.** A source scan rejects writes to kernel state
+   outside `scripts/kernel/`. At runtime, in debug builds and in the test suite, the
+   kernel hashes its state at the end of each step and checks the hash at the start of
+   the next one: any write in between, by any route, fails an assertion.
+9. **One thread.** Every caller of the kernel runs on the main thread. A worker thread
+   hands its result to the main thread before anything is posted. A source scan keeps
+   `Thread`, `Mutex` and `WorkerThreadPool` out of `scripts/kernel/`.
