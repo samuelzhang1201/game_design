@@ -1,12 +1,14 @@
-# Engine internals
+# Kernel internals
 
 How the simulation in `scripts/kernel/` is built: its data, its state, its day, its
-subsystems and the rules that keep it deterministic. For calling the engine from
-outside, read `ENGINE_INTERFACE.md`. For the data schema and lineage at design level,
+subsystems and the rules that keep it deterministic. For calling the kernel from
+outside, read `KERNEL_INTERFACE.md`. For the data schema and lineage at design level,
 read `docs/design/DATA_ARCHITECTURE.md`. For why the structure is as it is, step by
 step, read `ARCHITECTURE_CHANGES.md`.
 
-State of the code: `main` after #498 (2026-12-06). About 140 files, 44k lines.
+The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
+(`kernel.gd`), which holds the running campaign and is the only code that writes it
+(`KERNEL_INTERFACE.md` §2).
 
 ## 1. Shape of the code
 
@@ -21,8 +23,8 @@ State of the code: `main` after #498 (2026-12-06). About 140 files, 44k lines.
 - **Private is a double underscore.** `__name` is used only by its own class
   (`test_no_private_reach.gd`). A single underscore is older code and means "internal
   by convention".
-- **Headless.** Nothing in the engine touches a Node, a scene, `Game` or a view class
-  (`test_engine_isolation.gd`). Art, colours and terrain paint for engine keys live in
+- **Headless.** Nothing in the kernel touches a Node, a scene, `Game` or a view class
+  (`test_kernel_isolation.gd`). Art, colours and terrain paint for engine keys live in
   `scripts/common/`.
 - **The engine stops at the regiment.** It keeps regiment-level state (position in
   whole metres, order, counts). Where each figure stands is the 3D map's, derived and
@@ -231,7 +233,7 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 
 | Test | Fails when |
 |---|---|
-| `test_engine_isolation.gd` | the engine names a ui/llm/common class or `Game` |
+| `test_kernel_isolation.gd` | the engine names a ui/llm/common class or `Game` |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |
 | `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |

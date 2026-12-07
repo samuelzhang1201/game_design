@@ -1,6 +1,6 @@
 # Beyond the King's Words
 
-Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years through a council of ministers with real personalities, ideologies and grudges. The engine simulates the realm; the language model only gives the people their words. Godot 4 project. The campaign map is ONE 3D map (Terrain3D); there is no 2D map.
+Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years through a council of ministers with real personalities, ideologies and grudges. The kernel simulates the realm; the language model only gives the people their words. Godot 4 project. The campaign map is ONE 3D map (Terrain3D); there is no 2D map.
 
 ## Design documents (the source of truth)
 
@@ -23,8 +23,8 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 ## Design invariants (do not violate)
 
-1. **The engine decides; the LLM only writes dialogue.** Concern scans, advisor suggestions, opinion drift, faction power and escalation are deterministic engine code. A minister's suggestion is a real action with real parameters — always legal, always affordable; the model never invents actions. The model may propose **world deltas** only on paths listed in `data/realm/world_schema.csv`, each clamped to its cap, each with a reason, only on the player's own realm; the engine applies everything.
-2. **Determinism.** One seeded RNG stream owned by the engine; no wall-clock in the simulation. Identical save + identical inputs ⇒ identical state. Model output enters the engine only as validated action codes, clamped tone deltas (±3) and schema-listed world deltas.
+1. **The kernel decides; the LLM only writes dialogue.** Concern scans, advisor suggestions, opinion drift, faction power and escalation are deterministic kernel code. A minister's suggestion is a real action with real parameters — always legal, always affordable; the model never invents actions. The model may propose **world deltas** only on paths listed in `data/realm/world_schema.csv`, each clamped to its cap, each with a reason, only on the player's own realm; the kernel applies everything.
+2. **Determinism.** One seeded RNG stream owned by the kernel; no wall-clock in the simulation. Identical save + identical inputs ⇒ identical state. Model output enters the kernel only as validated action codes, clamped tone deltas (±3) and schema-listed world deltas.
 3. **The simulation is pure.** It runs headless, apart from the screens, so every rule can be tested; the screens observe it and change it only through orders.
 4. **Readable causality.** Every opinion change, and every move of land or manor, carries a reason at creation (`−8: revoked noble tax exemption (opposes, centralism)`).
 5. **Authored prose never names a kingdom.** Story text, facts, role names and templates say `{player_realm}` / `{raider_realm}` / `{neighbor_realm}` / `{empire_realm}`; the map pack binds the names.
@@ -39,21 +39,21 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 ## Code architecture
 
-`docs/architecture/ENGINE_INTERFACE.md` is how code outside the engine calls it and how engine code changes the state; `docs/architecture/ENGINE_INTERNALS.md` is how the engine is built (state fields, transactions, the day, subsystems, guards). Read them before working on the engine. `docs/architecture/ARCHITECTURE_CHANGES.md` is the running log of the architecture cleanup (what was removed, what moved where, step by step); read it before changing structure.
+The **kernel** is the module that simulates every event and every calculation: `scripts/kernel/`, entered through the class `Kernel`. `docs/architecture/KERNEL_INTERFACE.md` is how code outside the kernel calls it and how kernel code changes the state; `docs/architecture/KERNEL_INTERNALS.md` is how the kernel is built (state fields, transactions, the day, subsystems, guards). Read them before working on the kernel. `docs/architecture/ARCHITECTURE_CHANGES.md` is the running log of the architecture cleanup (what was removed, what moved where, step by step); read it before changing structure.
 
-- **Layers.** `scripts/kernel/` is the simulation: `RefCounted`, headless, it names no `scripts/ui/`, `scripts/llm/` or `scripts/common/` class and never touches `Game` (`test_engine_isolation.gd`). `scripts/common/` turns engine keys into art, colours, arms and terrain paint for the views. `scripts/llm/` is the model seam, reached only through `CourtVoice`. `scripts/war_room/` never reads `Game` (`test_war_room_isolation.gd`); in `scripts/map3d/` only `map3d_view.gd`, the screen's node, reads it and hands the rest a `Map3DContext` (`test_map3d_preview.gd`).
-- **The engine stops at the regiment.** It holds regiment-level state and emits interaction metadata; where each figure stands, walks and turns is the 3D map's, derived and never saved. There is no per-figure body model in the engine.
-- **`Game` is the kernel** (`scripts/ui/game.gd`): the one holder of `data` / `state` / `engine`. Every public write emits ONE change signal when done. It returns codes, ids and messages (`Msg`, `docs/design/I18N.md`), never player wording: the screens (`CampaignMessages`, `CourtWords`, `Words`, …) write the words.
+- **Layers.** `scripts/kernel/` is the simulation: `RefCounted`, headless, single-threaded, it names no `scripts/ui/`, `scripts/llm/` or `scripts/common/` class and never touches `Game` (`test_kernel_isolation.gd`). `scripts/common/` turns kernel keys into art, colours, arms and terrain paint for the views. `scripts/llm/` is the model seam, reached only through `CourtVoice`. `scripts/war_room/` never reads `Game` (`test_war_room_isolation.gd`); in `scripts/map3d/` only `map3d_view.gd`, the screen's node, reads it and hands the rest a `Map3DContext` (`test_map3d_preview.gd`).
+- **The kernel stops at the regiment.** It holds regiment-level state and emits interaction metadata; where each figure stands, walks and turns is the 3D map's, derived and never saved. There is no per-figure body model in the kernel.
+- **Only the kernel writes its state; writes are queued, reads are not.** A write is a command on the kernel's inbound queue, run when the kernel is stepped and answered on its outbound queue under the same id. Nothing outside `scripts/kernel/` writes the state by any route, tests and tools included (they use the `fixture` command); a source scan and the runtime write seal check it (`KERNEL_INTERFACE.md` §1, §2.5). `Game` (`scripts/ui/game.gd`) is the UI's end of the queues and holds the play clock. The kernel replies with codes, ids and messages (`Msg`, `docs/design/I18N.md`), never player wording: the screens (`CampaignMessages`, `CourtWords`, `Words`, …) write the words.
 - **Private is a double underscore**: `__name` is read or called only by its own class. A member another class needs is public (`tests/kernel/test_no_private_reach.gd`).
 
 ## Writing things down
 
 A convention nobody wrote down is a quirk: the next agent cannot know it, so it copies whatever it saw last. Every rule the code follows is written in exactly one place, and checked by a test where a test can check it.
 
-- **Where a rule goes.** Invariants and layers: this file. How the engine is called and changes state: `ENGINE_INTERFACE.md`. How it is built: `ENGINE_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
+- **Where a rule goes.** Invariants and layers: this file. How the kernel is called and changes state: `KERNEL_INTERFACE.md`. How it is built: `KERNEL_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
 - **Documents state the current rule.** When code changes a rule, the same PR changes its document. History goes to `ARCHITECTURE_CHANGES.md` and git, not into the rule documents. A superseded document is deleted, not left beside its successor.
 - **Point, don't copy.** Name the one place a rule lives; a copy drifts.
-- **A new convention needs its guard.** If a source scan or an equivalence test can check it (see `ENGINE_INTERNALS.md` §9), add it in the same PR.
+- **A new convention needs its guard.** If a source scan or an equivalence test can check it (see `KERNEL_INTERNALS.md` §9), add it in the same PR.
 - **Not in the repo:** notes about one session, one machine or one tool (paths, credentials, which API a sandbox allows), and the owner's personal preferences. Those belong to the agent's own instructions or memory.
 - **Links are promises.** A Markdown link, or a document named by its path in backticks, must point at a file that exists; a code or data file named in backticks may still be planned, and a file in a `model_wip/` work folder is local. `tools/check_doc_links.py` checks every tracked Markdown file but the history log.
 
@@ -61,7 +61,7 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 
 1. `Godot --headless --path . -s tools/parse_all.gd`: every script compiles.
 2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
-3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`ENGINE_INTERNALS.md` §9).
+3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`KERNEL_INTERNALS.md` §9).
 4. The PR body carries the standalone lines `cicd_procedure.md` requires: `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` when the gate asks. Never write the owner's approval of anything without his own words.
 
 ## Stack
@@ -76,11 +76,11 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 RANDOM_EVENTS.md  # event pool, loaded at runtime
 game_story/       # opening narration and chapter documents, loaded at runtime
 data/             # CSV tables by scene folder + tables.csv index; data/maps/<id>/ = map pack tables
-scripts/          # engine/ common/ llm/ ui/ map3d/ war_room/ ledger3d/
+scripts/          # kernel/ common/ llm/ ui/ map3d/ war_room/ ledger3d/
 scenes/           # every scene, by kind
 tests/            # GUT, one folder per scripts/ folder
 tools/            # bakes, importers, snapshots, benches
 assets/           # art only; */model_wip/ are local work folders (.blend, Tripo and Comfy output), never committed (.gitignore lists the exceptions)
 docs/design/      # the design documents above
-docs/architecture/ # ENGINE_INTERFACE.md, ENGINE_INTERNALS.md, ARCHITECTURE_CHANGES.md (the structure log)
+docs/architecture/ # KERNEL_INTERFACE.md, KERNEL_INTERNALS.md, ARCHITECTURE_CHANGES.md (the structure log)
 ```

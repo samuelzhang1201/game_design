@@ -1,0 +1,367 @@
+# Kernel interface
+
+How code outside `scripts/kernel/` uses the simulation, and the rules kernel code
+follows when it changes the state. Read this before calling the kernel from a screen,
+a tool or a test. For how the kernel is built inside, read `KERNEL_INTERNALS.md`.
+
+The **kernel** is the module that simulates every event and every calculation: the
+folder `scripts/kernel/`, entered through the class `Kernel`.
+
+## 1. Who may call what
+
+| Layer | Folder | May use | May not |
+|---|---|---|---|
+| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in `ui/`, `llm/`, `common/`; the `Game` autoload; threads (`test_kernel_isolation.gd`) |
+| The UI's end of the queues | `scripts/ui/game.gd` (autoload `Game`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
+| Model seam | `scripts/llm/` | the kernel's validators | the state directly; it is reached only through `CourtVoice` |
+| Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `Game.send` / `Game.ask` for every write | writing anything the kernel holds |
+| Art keys | `scripts/common/` | kernel keys | the state |
+
+Which view folders may not read `Game`, and the tests that check it: `CLAUDE.md`, "Layers".
+
+Three rules hold everywhere:
+
+- **Only the kernel writes the kernel's state.** Code outside `scripts/kernel/` never
+  changes `GameState` or anything inside it, by any route: not an assignment, not
+  `append` / `erase` / `clear` on a table, not a write through a local variable that
+  holds part of the state. There is no exception. A write is a command on the inbound
+  queue. A test or a tool arranges a fixture the same way, with the `fixture` command
+  (`Game.fixture(func(s: GameState) -> void: ...)`), which runs inside a step.
+  Two checks enforce this: a source scan (`test_kernel_isolation.gd`) and the write
+  seal (section 2.5).
+- **Writes are queued; reads are not.** A read changes nothing, so it is synchronous.
+- **The kernel decides; the model only words.** Model output enters the kernel only
+  as validated action codes, clamped tone deltas (±3) and world deltas on paths listed
+  in `data/realm/world_schema.csv` (CLAUDE.md invariants 1, 2).
+
+## 2. The kernel: `Kernel`
+
+`Kernel` (`scripts/kernel/kernel.gd`, `RefCounted`) holds `data: DataRepository`,
+`state: GameState`, `engine: TickEngine` (the day and month machinery) and
+`current_report: TickReport`. One kernel runs one campaign; a test may make its own
+with `Kernel.new(repo)`.
+
+### 2.1 The queues
+
+| Member | What it does |
+|---|---|
+| `post(kind, args := []) -> int` | puts a command on the inbound queue; returns its id |
+| `step()` | takes the **whole** inbound queue and runs it in the order posted; a command posted during the step waits for the next one |
+| `drain_outbox() -> Array[Dictionary]` | the outbound queue, emptied |
+| `query(kind, args := []) -> Variant` | a computed read, synchronous; returns values or copies, never a reference into the state |
+| `revision: int` | counts the commands that changed the state the views mirror (not the war room's plans) |
+| `has_pending() -> bool` | whether commands wait |
+
+An id is the kernel's own sequence number, 1, 2, 3 …: unique within one kernel and
+deterministic. A command's reply goes out as `{id, kind, reply}`. An event the kernel
+raises by itself goes out as `{id: 0, kind, payload}`, before the reply of the command
+that raised it.
+
+The kernel is single-threaded. Every caller runs on the main thread; a worker thread
+hands its result to the main thread before anything is posted.
+
+### 2.2 Commands
+
+The `kind` is the name; `args` the parameters in order. Replies:
+
+| Area | Command (args) | Reply |
+|---|---|---|
+| Campaign | `start_campaign(seed := 42)` | `Kernel.Result`: `OK`, or `CAMPAIGN_INVALID` with `last_error_detail` |
+| | `load_campaign(path)` | `Kernel.Result`: `OK`, `NO_SAVE`, `MAP_MISSING`, `PERSONNEL`, `ORGANIZATION`, `OUTDATED`, `CAMPAIGN_INVALID` |
+| | `save_campaign(path, resume_speed := 1)` | `bool`; writes `GameState.to_dict()` as one JSON file |
+| | `restart()` | — ; drops the reign |
+| Day | `advance_day()` | `{status, ticked, finished, arrived, couriers, supply, raids, ended, missives_from, day_start, idled, hazards}` |
+| | `next_tick()` | `TickReport`, or `null` when a decision blocks the month |
+| | `resolve_battle_decision(token, choice)` | `{status: "accepted" \| "duplicate" \| "stale" \| "invalid" \| "error", ..., encounter}` |
+| | `apply_event_choice(choice_id)` | the event's effects, `{}` when no such choice waits |
+| Orders | `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
+| | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
+| | `move_to(location_code)` | `bool` |
+| | `hear(speaker, text, heard_by)`, `apply_order(actions, world, court_reaction)` | a typed order's two halves (section 4.4) |
+| War room | `plant_draft`, `plant_front`, `strike_draft`, `discard_drafts`, `restore_drafts`, `deploy_drafts` | the pencilled orders |
+| | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
+| Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
+| Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
+| | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
+
+`Result.OK` is `0`: compare with `== Kernel.Result.OK`, never as a bool.
+`last_error_detail` is the kernel's reason, as data; `CampaignMessages` words it.
+
+### 2.3 Queries
+
+| Query (args) | Returns |
+|---|---|
+| `pending_decision()` | the decision the day waits on (`{token, kind, battle_id, choices, ...}`), `{}` when none |
+| `battle_view()` | `BattlePresentation.snapshot`: copied facts and delivered estimates, never battle truth |
+| `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
+
+Static reads (`Units.row`, `ArmySystem.position_of`, …) stay what they are: section 6.
+
+### 2.4 Events
+
+| Event | Payload | When |
+|---|---|---|
+| `reign_began` | `"new"`, `"loaded"` or `"ended"` | a campaign started, loaded, or was dropped |
+| `month_closed` | `TickReport` | a month closed |
+| `decision` | the pending decision, `{}` when none | the pending decision changed |
+| `day_stopped` | the kernel's error | an engine error stopped the day |
+| `plans_changed` | — | a war-room plans write landed |
+| `missives_seen` | — | letters went from unseen to seen |
+
+A view that mirrors the state redraws on a new `revision`, not on an event, and decides
+what changed itself with a cheap change key (section 6.3).
+
+### 2.5 The write seal
+
+In debug builds and in the test suite (`Kernel.check_writes`), the kernel hashes its
+state's save form at the end of every step and checks it at the start of the next. A
+write between two steps, by any route, fails an assertion that names the two steps.
+Release builds skip the check.
+
+## 3. The UI's end: `Game`
+
+`Game` holds the running `Kernel` (`Game.kernel`), the play clock (`Game.clock`,
+section 3.2) and the model seam. It changes no state.
+
+### 3.1 Sending and receiving
+
+| Member | Use |
+|---|---|
+| `send(kind, args := [], on_reply := Callable()) -> int` | post a command; `on_reply(reply)` runs after the step that runs it |
+| `await ask(kind, args := [])` | post a command and wait for its reply (the next frame at the latest). The caller is a coroutine from there on |
+| `run(kind, args := [])` | post, step at once and return the reply. Only for `PlayClock` (a day's result decides whether the next runs), tools and tests (`test_kernel_isolation.gd`) |
+| `pump()` | step the kernel if anything waits and deliver what came out; `Game._process` calls it once a frame |
+| `on(kind, handler)`, `off(kind, handler)` | a handler for an event kind (section 2.4), or for `&"revision"` (no argument). A handler whose object is freed is dropped |
+| `fixture(edit := Callable())` | tests and tools: the `fixture` command, run at once |
+| `state`, `data`, `engine`, `current_report`, `last_error_detail` | read-only forwards to the kernel |
+
+Delivery happens only in `pump`, after a step has finished: no handler runs while the
+kernel is half-way through a change. In a pump, the replies and events go out in the
+order the kernel produced them, then `revision` handlers once if it moved.
+
+Two places step the kernel: `Game.pump` and `Game.run`. In `scripts/`, only
+`play_clock.gd` calls `Game.run`; every other write is `send` or `ask`.
+
+### 3.2 The clock
+
+Time flows; there is no End Turn. The kernel never sees a second (invariant 2): the
+clock is the player's pacing and lives outside it, in `PlayClock` (`Game.clock`).
+`GameRoot._process` steps it; it runs each due day with `Game.run(&"advance_day")`.
+
+| Member | Meaning |
+|---|---|
+| `speed`, `set_speed(speed) -> bool` | 0 paused, 1, `time_speed_fast`, `time_speed_faster`; refused while held. A stop forgets the banked seconds |
+| `resume_speed`, `set_resume_speed(speed)` | the speed Space resumes at; saved with the campaign |
+| `day_progress`, `set_day_progress(share)` | share of the current day gone, 0..1; presentation only |
+| `hold(who)`, `release(who, force := false)`, `is_holding(who)`, `held` | named holds ("ledger", "war_room", "recruitment", "battle_decision", "simulation_error"); a held clock does not start |
+| `speed_changed(speed)`, `held_changed(held)` | its own signals |
+
+`Game` keeps the clock in step with the kernel: a `decision` event holds it
+("battle_decision") or lets go; `day_stopped` holds it ("simulation_error");
+`reign_began` stops and unholds it; an accepted `resolve_battle_decision` stops it,
+and a face-off's notice runs it on at the resume speed.
+
+### 3.3 Notifications between views
+
+`news_published(text)` (through `Game.publish_news`), `menu_requested`,
+`realm_card_requested` and `battle_view_requested(regiment)` are signals on `Game`.
+They are UI to UI and carry no kernel state.
+
+## 4. Orders
+
+### 4.1 `ActionRequest`
+
+```gdscript
+var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "dest_px": at, ...}, target)
+Game.send(&"try_execute", [req], func(result: Dictionary) -> void: ...)
+```
+
+`ActionSystem.validate(req, state) -> Dictionary` returns a message (`Msg`,
+`{key, params}`): `Msg.ok()` (key `""`) when the order is legal, else the refusal's key
+and its params. Test it with `Msg.is_ok(m)`; the screens word it with `Words.text`.
+`validate_place` is the same for a war-room pencil. Every field that carries the refusal
+on (`try_execute`'s `error`, `OrderPipeline`'s `rejected[].error`, `WarDrafts.review`'s
+`refusal`, a draft's `refused`, `WarFront.plant`'s `refused`, `MapObjects`' action
+`error`, `BattlePresentation`'s `reason`) carries the message. How messages, keys and
+translation tables work: `docs/design/I18N.md`.
+`ActionSystem.execute(req, state) -> Dictionary` returns the outcome
+(`{action_code, ok, ...}`). A clicked suggestion is a real `ActionRequest` with real
+parameters: always legal, always affordable, no model call.
+
+### 4.2 Action codes
+
+The codes `ActionSystem` handles, by area. Each has a row in
+`data/realm/order_costs.csv` (its cost, CLAUDE.md invariant 8); most also have an
+ideological signature in `data/realm/action_signatures.csv` (how each ideology in the
+council feels about it, which drives opinion drift).
+
+| Area | Codes |
+|---|---|
+| Army | `ARMY_MARCH`, `ARMY_GARRISON`, `ARMY_STANCE`, `ARMY_SEAT`, `ARMY_RECRUIT`, `ARMY_TASK`, `ARMY_TASK_CANCEL`, `LEVY_RAISE` |
+| Supply | `SUPPLY_POINT_SET`, `SUPPLY_POINT_CLEAR`, `SUPPLY_CARRY_SET`, `WORKSHOP_RATE` |
+| Battle | `BATTLE_ORDER`, `BATTLE_FORMATION`, `BATTLE_TASK`, `BATTLE_TASK_CANCEL` |
+| Prisoners | `PRISONER_PROPOSE`, `PRISONER_RESPOND`, `PRISONER_SETTLE` |
+| King | `KING_MOVE`, `KING_FOLLOW`, `KING_SAFE_DEPARTURE` |
+| Manors and economy | `MANOR_BUY`, `MANOR_SELL`, `MANOR_BUILD`, `MANOR_SEIZE`, `MANOR_FOCUS`, `MANOR_DEMOLISH`, `MANOR_RUSH`, `BUILD_ECONOMIC`, `GOODS_BUY`, `GOODS_SELL`, `TRADE_ROUTE_SET` |
+| Governance and law | `GOVERNOR_SET`, `LEDGER_AUDIT`, `LAW_SET` |
+| Court | `COUNCIL_CONSULT`, `CHARACTER_REWARD`, `CHARACTER_PUNISH`, `CHARACTER_CONFIDE` |
+| Spies | `SPY_SEND`, `SPY_MISSION` |
+| Events | `EVENT_CHOICE` (through `OrderPipeline`) |
+
+`order_costs.csv` also lists codes no system executes yet (`FACTION_*`,
+`COURT_MARRIAGE`, ...); `validate` refuses them.
+
+### 4.3 Paid retries are replays
+
+Orders that spend or reserve (recruitment, battle orders, battle and army tasks,
+prisoner actions) carry a request id. A repeated request returns the saved outcome
+and spends nothing; the same id with a different request is refused. The receipts
+live in the state (`military_events`, `battle_orders`, `unit_tasks`, `army_tasks`,
+`recruitment_projects`, `prisoner_events`).
+
+### 4.4 A typed order (the model)
+
+`Game.submit_free_text` → `CourtVoice` → `Voicer` makes **one** model call that returns a
+narrative and its impacts. The words the player typed reach the kernel first, as the
+`hear` command; the model's answer reaches it as `apply_order`. `ResponseValidator`
+keeps only legal action codes, clamped deltas and schema-listed world paths on the
+player's realm. Inside the kernel, `OrderPipeline.apply_order` executes the actions, applies the world deltas through `WorldLedger`, applies the
+court reaction, charges the generic cost if nothing else cost anything, and returns the
+ledger lines that actually applied. The screen prints the narrative and then those
+lines, so an overreaching narrative shows as such. Low-stakes minister lines use
+`TemplateVoicer` (no call). Without an API key the game runs offline.
+
+## 5. The day and the month
+
+`TickEngine.resolve_day(state)` runs one day as a saved, resumable transaction
+(`state.day_resolution`, `DayResolution.PHASES`). The phases, the tactical substeps
+and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
+
+- one call ends the current day, unless it blocks on a decision;
+- a blocked day is saved half-done; saving and loading in between is allowed, and the
+  day resumes at the same phase, substep and battle;
+- the thirtieth day's end closes the month (`TickReport`);
+- `resolve_decision(state, token, choice)` accepts a decision once; a stale or
+  repeated token changes nothing.
+
+## 6. Reading the state
+
+### 6.1 Rules
+
+- Read through a kernel query when one exists; it applies visibility, defaults and
+  canonical ids. Read a `GameState` field directly only for a change key or when no
+  query exists.
+- Never keep a reference to a state dictionary across a new `revision`; the kernel may
+  replace it.
+- The player sees only what reached the king. `Intel`, `Sighting` and
+  `BattlePresentation` decide that; a view never reads `foes` or `battles` to show the
+  enemy's truth.
+
+### 6.2 The common queries
+
+| Need | Call |
+|---|---|
+| A unit's roster row / its record | `Units.row(repo, code, state)`, `Units.record(state, code)`, `Units.record_or_start(repo, state, code)`, `Units.at_m(repo, state, code)`, `Units.can_fight(repo, state, code)` |
+| The player's or a realm's units | `MapObjects.regiments_of(repo, realm, state)`, `MapObjects.army_piece`, `MapObjects.regiment_arm`, `MapObjects.label_of` |
+| Positions | `ArmySystem.position_of`, `ArmySystem.metres_to_pack`, `ArmySystem.pack_to_metres`, `ArmySystem.metres_per_pack_px`, `ArmySystem.order_of`, `ArmySystem.curve_px` |
+| Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
+| Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
+| Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot` |
+| Land and towns | `MapManors.province_of`, `MapManors.owner_of`, `MapManors.label_of`, `MapManors.crown`, `MapOwnership.owner_of`, `MapTerrain.is_water`, `MapTerrain.cell_center` |
+| Supply | `SupplyLines.line`, `SupplyLines.road_between_px`, `SupplySystem` |
+| Letters | `MissiveLog.find`, `CourierCard.date_of` |
+| World ledger | `WorldLedger.value_of(repo, state, path)` |
+| Laws | `LawSystem.def`, `LawSystem.received` |
+| War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |
+| Costs | `OrderCosts.gold_of` |
+
+### 6.3 Change keys
+
+A new `revision` says only that something changed. A view rebuilds when its key changes:
+`[state, state.absolute_day(), state.regiments.hash(), ...]`. For the typed tables:
+
+- `military_cohorts.hash()` sees every change: a stored cohort is replaced, never
+  edited in place.
+- `military_rosters` objects are edited in place: add `UnitRoster.revision`, which every
+  roster write bumps.
+
+## 7. Changing the state from kernel code
+
+### 7.1 Every change has an owner and a reason
+
+- A table has owners; other systems call the owner's function. The owners of the
+  typed tables are enforced by source scans (section 7.3).
+- Every opinion change, land or manor move, world-ledger write and population change
+  carries a reason when it is made (invariant 4): `MapOwnership.set_owner(..., reason)`,
+  `WorldLedger.apply(repo, state, path, delta, reason, source)`,
+  `Character.change_opinion(delta, reason, tick)`.
+
+### 7.2 All-or-nothing: `StateTx`
+
+```gdscript
+var tx := StateTx.begin(state)
+var work := tx.work                 # change this, never `state`
+if refused:
+	return refusal                  # not committed: rolled back when `tx` is freed
+tx.commit(["military_cohorts", "military_rosters", "metrics"])
+```
+
+- `work` copies every field except the journaled tables (`StateTx.JOURNALED`:
+  `military_cohorts`, `military_rosters`), which it shares with the live state.
+- `commit(fields)` writes back the copied fields named. A journaled table is already
+  live.
+- `rollback()`, or freeing an uncommitted transaction, undoes every journaled write.
+  In a loop, call `tx.rollback()` before `continue`: a loop local is freed only when it
+  is next assigned. `begin` raises an engine error if another transaction is still open
+  on the same state.
+- A transaction may begin on another's `work`. Its commit hands the journal to the outer
+  transaction, which can still undo it.
+- A what-if that never commits takes `StateTx.trial(state)`, an independent copy.
+- Never copy a state through `from_dict(to_dict())` (`test_state_tx.gd` refuses it).
+
+### 7.3 The typed tables
+
+| Table | Element | Write rules |
+|---|---|---|
+| `military_cohorts` | `MilitaryCohort` | owners: `MilitaryRoster`, `MilitaryReorganization`, `MilitaryBootstrap`, `PrisonerDisposition`, `TownMilitia`, `GameState`. A stored cohort is replaced by an edited `clone()`, never edited in place. |
+| `military_rosters` | `UnitRoster` | only through its methods: `add_cohort`, `remove_cohort`, `set_cohorts`, `appoint`, `set_commander_cohort`, `set_living_cap`, `vacate`, `clear_vacancy` |
+
+Table entries are written only with `StateTx.put(table, key, value)`,
+`StateTx.drop(table, key)` and `StateTx.clear(table)`. Guards:
+`test_military_cohort.gd`, `test_unit_roster.gd`, `test_state_tx.gd`.
+
+Fields are read directly: `cohort.fit`, `cohort.count_of(status)`, `cohort.has_person()`,
+`roster.commander_id`. A typed record has no `get(key, default)`.
+
+### 7.4 Tests
+
+- Build typed records from dicts: `MilitaryCohort.from_dict({...})`,
+  `UnitRoster.from_dict({...})`.
+- Snapshot them by value: `GameState.cohorts_to_dict(state.military_cohorts)`,
+  `GameState.rosters_to_dict(state.military_rosters)`. A deep `duplicate()` of a table
+  of objects shares the objects.
+- A campaign for a test: `SuiteData.campaign(repo, seed)` returns a copy of a cached
+  campaign; `SuiteData.repo()` a copy of the loaded data.
+
+## 8. Saves
+
+| Call | Contract |
+|---|---|
+| `SaveLoad.save_game(state, path)` | `JSON.stringify(state.to_dict(), "\t", true, true)`: sorted keys, one file |
+| `SaveLoad.load_game(path)` | a `GameState` or `null`; `SaveLoad.last_error` is `"missing"`, `"corrupt"` or `"outdated"` |
+| `SaveLoad.state_hash(state)` | SHA-256 of the canonical JSON: the determinism check |
+| `GameState.to_dict()` / `GameState.from_dict(d, invalidate := true)` | the save format; `from_dict` returns `null` for a save newer than `SAVE_VERSION` |
+
+`SAVE_VERSION` is 8; `MIN_SAVE_VERSION` is 6. Floats are written as `"f"` + 16 hex
+digits (the float64 bits), so a value reads back bit-exact. In memory the state may use
+any structure, as long as `to_dict` / `from_dict` round-trip bit-exact (invariant 7).
+
+## 9. Determinism
+
+Identical save + identical inputs give an identical state (`SaveLoad.state_hash`).
+For a caller this means:
+
+- every random draw comes from `state.rng` (`Rng`), never from `randi()` or the clock;
+- iteration over a table that decides an outcome is sorted, or follows insertion order;
+- the simulation reads no wall-clock time and no presentation value (`day_progress`,
+  the camera, a frame count).

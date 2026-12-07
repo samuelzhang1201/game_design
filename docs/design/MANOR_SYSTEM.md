@@ -119,7 +119,7 @@ exist and — except a cross-border BUY (§5c) — lie in the player's realm; th
 crown must not already hold it / must hold it); execution in
 `ActionSystem.execute`; every effect carries a reason. The param is `manor`
 (code, label or cell id, `MapManors.find`). Clicked from the card they go
-`Game.try_execute` and never touch the model; typed, the model may name them
+the kernel's `try_execute` command and never touch the model; typed, the model may name them
 as actions and the same validation applies. Every manor order also pays its
 small `order_costs.csv` fee from the treasury (the notary, the surveyor, the
 reeve…); the prices below are charged by the order itself.
@@ -273,7 +273,7 @@ shown disabled with the reason.
 `Calendar.DAYS_PER_TICK`: a tick is a month) sits under the tick; the top
 bar's clock (`||`, `>`, `2x`, `4x` — `time_day_seconds`,
 `time_speed_fast/faster`) runs on the court and on the council stage (owner
-2026-09-14), in `GameRoot._process`, and calls `Game.advance_day`: works
+2026-09-14), in `GameRoot._process`, and calls the kernel's `advance_day` command: works
 step, `RealmEconomy.step_day` recomputes the day's bucket of provinces, and
 the thirtieth day's end runs the tick (`TickEngine.advance` resets the day).
 A tick that rolls an event stops the clock and opens the council; there is
@@ -347,7 +347,7 @@ metric lines in its drift, each as its own ledger line.
 `.get` defaults (old saves load), keys as strings in JSON and re-int'd on
 load, numeric leaves through `_encode_values`. They were additive, so
 `SAVE_VERSION` was not bumped for them. The save format as a whole is in
-`docs/architecture/ENGINE_INTERNALS.md` §3.2.
+`docs/architecture/KERNEL_INTERNALS.md` §3.2.
 
 ## 8. Data files touched
 

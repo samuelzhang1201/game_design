@@ -1563,3 +1563,48 @@ as well, so old saves load as they are and `SAVE_VERSION` is unchanged.
 9. **One thread.** Every caller of the kernel runs on the main thread. A worker thread
    hands its result to the main thread before anything is posted. A source scan keeps
    `Thread`, `Mutex` and `WorkerThreadPool` out of `scripts/kernel/`.
+
+### What moved
+
+| Before | After |
+|---|---|
+| `scripts/engine/`, `tests/engine/` | `scripts/kernel/`, `tests/kernel/` |
+| `ENGINE_INTERFACE.md`, `ENGINE_INTERNALS.md` | `KERNEL_INTERFACE.md`, `KERNEL_INTERNALS.md` |
+| `Game` (the kernel, `scripts/ui/game.gd`): `data`, `state`, `engine`, every write function | `Kernel` (`scripts/kernel/kernel.gd`); `Game` keeps read-only forwards and is the UI's end of the queues |
+| `Game.<write>(args)`, returning at once | `Game.send(&"<write>", [args], on_reply)` or `await Game.ask(&"<write>", [args])` in the game; `Game.run(&"<write>", [args])` in `PlayClock`, tools and tests |
+| `Game.pending_decision()`, `battle_view()`, `review_drafts()` | `Game.kernel.query(&"pending_decision")` … |
+| `Game.Result`, `Game.landed` | `Kernel.Result`, `Kernel.landed` |
+| `Game.clock_speed`, `set_clock_speed`, `resume_speed`, `day_progress`, `hold_clock`, `release_clock_holds`, `is_holding_clock`, `clock_held` | `Game.clock.speed`, `set_speed`, `resume_speed`, `day_progress`, `hold`, `release`, `is_holding`, `held` (`PlayClock`, which `GameRoot` no longer makes for itself) |
+| `SignalHub.state_changed` | `Game.on(&"revision", handler)` |
+| `SignalHub.report_ready`, `battle_decision_changed`, `day_stopped`, `plans_changed`, `missives_seen` | kernel events: `Game.on(&"month_closed" \| &"decision" \| &"day_stopped" \| &"plans_changed" \| &"missives_seen", handler)` |
+| `SignalHub.battle_decision_requested`, `missive_read` | removed: nothing listened |
+| `SignalHub.clock_changed`, `clock_held_changed` | `Game.clock.speed_changed`, `held_changed` |
+| `SignalHub.news_published`, `menu_requested`, `realm_card_requested`, `battle_view_requested` | the same signals on `Game` (UI to UI) |
+| the `SignalHub` autoload, `tests/ui/test_signal_hub.gd` | removed; `tests/kernel/test_kernel_queue.gd`, `tests/ui/test_game_queue.gd` |
+| a test writing `Game.state.x = …`, `Game.state = …`, `Game.data = …` | `Game.fixture(func(s: GameState) -> void: s.x = …)`, `Game.run(&"adopt_state", [state])`, `Game.use_data(repo)` |
+| `test_engine_isolation.gd` | `test_kernel_isolation.gd`, with the write scan, the thread scan and the stepping scan |
+
+### Breaking changes for anyone with work in progress
+
+- Every call of a `Game` write function. The mechanical part (`Game.x(a, b)` →
+  `Game.run(&"x", [a, b])` in tests and tools; the clock renames; `Game.Result`) was
+  done by a script over the whole tree, and the same script works on a branch.
+- A screen that used a write's return value now waits for it: `await Game.ask` or a
+  reply callback. Code after a `send` runs **before** the write.
+- A connection to `SignalHub` fails to parse: the autoload is gone.
+- A test that writes the state directly now fails at its next step (the seal).
+- In the test suite `Game.pump_on_send` is on (`tests/pre_run.gd`): each `send` runs at
+  once, so a screen's test reads the state right after a click. The game always waits
+  for the frame's pump; `test_game_queue.gd` covers that timing.
+
+### Known limits
+
+- The static write scan catches the direct forms only. A write through a local
+  variable that holds part of the state is caught at runtime by the seal, and only on
+  a path some test or debug session runs.
+- The seal hashes the whole save form twice per step in debug builds. It is off in
+  release builds.
+- `Game` still carries the four UI-to-UI signals, the clock and the model call. They
+  move to their owners when `Game` itself goes (each view handed the kernel).
+- The CI category names (`engine-core`, `engine-economy`, `engine-military`,
+  `engine-body-day`) are unchanged; renaming them changes what people type.
