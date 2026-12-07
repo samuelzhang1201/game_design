@@ -40,8 +40,8 @@ var _map: FakeMap
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
-	Game.set_clock_speed(0)
+	Game.run(&"start_campaign", [42])
+	Game.clock.set_speed(0)
 	_menu = ArmyOrderMenu.new()
 	add_child_autofree(_menu)
 	_map = FakeMap.new()
@@ -81,11 +81,11 @@ func _land_near(from: Vector2) -> Vector2:
 
 ## Days run until every courier has delivered (or the fuse has taken him).
 func _deliver_all() -> void:
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	for i in int(Game.data.bal("courier_max_days")) + 1:
 		if Game.state.couriers.is_empty():
 			return
-		Game.advance_day()
+		Game.run(&"advance_day")
 
 
 ## The ids of the rows after the march rows (separators left out).
@@ -191,17 +191,17 @@ func test_an_order_on_a_stopped_clock_does_not_start_it() -> void:
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
 	_map.ground_clicked.emit(there)
-	watch_signals(SignalHub)
+	watch_signals(Game)
 	_menu.shown_confirm().select_supply("")   # no supply point: the march's courier alone
 	_commit()
 	assert_eq(Game.state.couriers.size(), 1, "the order is given: a courier waits to ride")
 	assert_eq(ArmySystem.order_of(Game.data, Game.state, code), ArmySystem.ORDER_STANDBY, "the column waits for him")
-	assert_eq(Game.clock_speed, 0, "but time stays stopped")
-	assert_signal_emitted_with_parameters(SignalHub, "news_published",
+	assert_eq(Game.clock.speed, 0, "but time stays stopped")
+	assert_signal_emitted_with_parameters(Game, "news_published",
 		["A courier will ride for %s when time runs." % String(Units.row(Game.data, code, Game.state)["label"])])
 
 
@@ -245,7 +245,7 @@ func test_an_order_the_engine_would_refuse_is_greyed_out_with_its_reason() -> vo
 	# refuses on that before anything else — so the row must be offered dead,
 	# with the refusal as its tooltip, rather than live and then failing.
 	var code := _marcher()
-	Game.state.metrics["treasury"] = 0.0
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0.0)
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	for i in Game.data.army_orders.size():
 		assert_true(_menu.is_item_disabled(i), _menu.get_item_text(i) + " cannot be paid for")
@@ -340,12 +340,12 @@ func test_march_is_greyed_out_while_time_runs() -> void:
 	var march := Game.data.army_orders.find_custom(func(row: Dictionary) -> bool:
 		return String(row["action_code"]) == "ARMY_MARCH")
 	assert_gt(march, -1, "the menu has a MARCH row")
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
 	assert_true(_menu.is_item_disabled(march), "MARCH")
 	assert_eq(_menu.get_item_tooltip(march), String(Game.data.army_route_orders["paused_only"]["hint"]))
 	# a halt is the route menu's Cancel march, greyed too (test_the_route_menu_is_paused_only)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 
 
 func test_starting_the_clock_withdraws_an_aim() -> void:
@@ -353,11 +353,11 @@ func test_starting_the_clock_withdraws_an_aim() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
 	assert_eq(_menu.aiming(), code)
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	await wait_process_frames(2)
 	assert_eq(_menu.aiming(), "")
 	assert_false(_map.aiming)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 
 
 ## owner 2026-09-27: 行进路线commit后，再次点击终点可以edit路线或者cancel操作.
@@ -391,11 +391,11 @@ func test_the_route_menu_is_paused_only() -> void:
 	var code := _marcher()
 	var here := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
 	ArmySystem.set_march(Game.data, Game.state, code, here + Vector2(30.0, 0.0))
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_true(_menu.is_item_disabled(0))
 	assert_true(_menu.is_item_disabled(1))
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 
 
 func _fleet() -> String:
@@ -462,9 +462,9 @@ func test_aim_for_arms_a_march_on_a_paused_clock() -> void:
 
 
 func test_aim_for_refuses_while_time_runs_and_arms_nothing() -> void:
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	var why := _menu.aim_for(_marcher())
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	assert_eq(why, String(Game.data.army_route_orders["paused_only"]["hint"]))
 	assert_eq(_menu.aiming(), "")
 

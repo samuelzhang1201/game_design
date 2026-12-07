@@ -1,10 +1,42 @@
 class_name PlayClock
 extends RefCounted
-## The play clock (owner 2026-09-13): banks the frame's real seconds and runs
-## whole days through the kernel (Game.advance_day) — the one place the UI
-## advances time. GameRoot owns one and steps it each frame while time may
-## run; what a finished day means for the player (its news, its letters, the
-## month's report) is GameRoot's, handed in as `on_day`.
+## The play clock (owner 2026-09-13): the player's pacing, kept outside the
+## kernel because the simulation never sees a second (invariant 2). It holds
+## the speed, the holds, the day's progress and the banked real seconds, and
+## runs whole days by posting `advance_day` to the kernel (Game.run) — the
+## one place the UI advances time. Game owns one (`Game.clock`); GameRoot
+## steps it each frame while time may run; what a finished day means for the
+## player (its news, its letters, the month's report) is GameRoot's, handed
+## in as `on_day`.
+
+## The speed changed: 0 paused, 1, 2 or 4.
+signal speed_changed(speed: int)
+## The clock was held still, or let go.
+signal held_changed(held: bool)
+
+## 0 is paused, 1 a day per time_day_seconds, 2 and 4 that many times faster.
+var speed: int:
+	get: return __speed
+var __speed := 0
+## The speed a stopped clock resumes at (the Space bar, ClockControls.toggle):
+## the last one that ran, 1 before any. Kept with a day the save interrupted.
+var resume_speed: int:
+	get: return __resume_speed
+var __resume_speed := 1
+## The share of the current day already gone, 0..1 — the 3D map's sun reads
+## it (owner 2026-09-27: the light turns with the day). Presentation only.
+var day_progress: float:
+	get: return __day_progress
+var __day_progress := 0.0
+## Who holds the clock still ("ledger", "war_room", "recruitment",
+## "battle_decision", "simulation_error"): while anyone does, nothing starts it.
+var __holders: Dictionary = {}
+## Whether anyone holds the clock still.
+var held: bool:
+	get: return not __holders.is_empty()
+var __held_said := false
+## Whether a battle decision is pending (the kernel's `decision` event).
+var __deciding := false
 
 ## The real seconds banked toward the next day.
 var __banked := 0.0
@@ -32,22 +64,22 @@ func forget_banked() -> void:
 ## decision, an error) forgets the bank and ends the frame.
 func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 	__say_couriers_setting_out()
-	var per_day := maxf(Game.data.bal("time_day_seconds") / float(Game.clock_speed), 0.001)
+	var per_day := maxf(Game.data.bal("time_day_seconds") / float(__speed), 0.001)
 	if Game.state.day_resolution.is_empty():
 		__banked += delta
 	var steps := 0
 	while (__banked >= per_day or not Game.state.day_resolution.is_empty()) and steps < MAX_DAYS_PER_FRAME \
-			and Game.clock_speed > 0 and may_run.call():
+			and __speed > 0 and may_run.call():
 		if Game.state.day_resolution.is_empty():
 			__banked -= per_day
 		steps += 1
-		var out := Game.advance_day()
+		var out: Dictionary = Game.run(&"advance_day")
 		if out["status"] != "complete":
 			__banked = 0.0
-			Game.set_day_progress(0.0)
+			set_day_progress(0.0)
 			break
 		on_day.call(out)
-	Game.set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if Game.state.day_resolution.is_empty() else 0.0)
+	set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if Game.state.day_resolution.is_empty() else 0.0)
 
 ## A courier sets out as the clock starts the day he rides (owner 2026-10-02:
 ## 收到命令-》游戏开始信使出发), so the news says so now — not at the day's
@@ -62,3 +94,99 @@ func __say_couriers_setting_out() -> void:
 		Game.publish_news(line)
 	for e: Dictionary in leaving:
 		__said_set_out = maxi(__said_set_out, int(e["courier"]))
+
+
+# --- Speed and holds -----------------------------------------------------------
+
+func __allowed() -> Array:
+	return [1, int(Game.data.bal("time_speed_fast")), int(Game.data.bal("time_speed_faster"))]
+
+## Sets the speed. False when refused: a speed not in the table, or a start
+## while the clock is held (owner 2026-10-01: nothing starts a held clock).
+func set_speed(value: int) -> bool:
+	if value != 0 and not value in __allowed():
+		return false
+	if value > 0 and held:
+		return false
+	if value > 0:
+		__resume_speed = value
+	if __speed == value:
+		return true
+	__speed = value
+	if value == 0:
+		# A stop banks no time (final review M6).
+		forget_banked()
+		__day_progress = 0.0
+	speed_changed.emit(value)
+	return true
+
+## The speed a stopped clock resumes at; a load restores the saved one.
+func set_resume_speed(value: int) -> void:
+	if value in __allowed():
+		__resume_speed = value
+
+func set_day_progress(share: float) -> void:
+	__day_progress = clampf(share, 0.0, 1.0)
+
+## Holds the clock still (stopping it) on behalf of `who`. Letting go starts
+## nothing; the player does (owner 2026-10-01).
+func hold(who: String) -> void:
+	set_speed(0)
+	__holders[who] = true
+	__say_held()
+
+## Lets go of `who`'s hold. False when refused: "battle_decision" stays held
+## while a decision is pending. `force` lets go of every hold except a
+## pending decision's.
+func release(who: String, force := false) -> bool:
+	if force:
+		__holders.clear()
+		if __deciding:
+			__holders["battle_decision"] = true
+			set_speed(0)
+		__say_held()
+		return true
+	if who == "battle_decision" and __deciding:
+		return false
+	__holders.erase(who)
+	__say_held()
+	return true
+
+## Whether `who` holds the clock now.
+func is_holding(who: String) -> bool:
+	return __holders.has(who)
+
+## The kernel's `decision` event (through Game): a pending decision holds the
+## clock, none lets go; either way the bank and the day's share restart.
+func set_deciding(deciding: bool) -> void:
+	__deciding = deciding
+	forget_banked()
+	__day_progress = 0.0
+	if deciding:
+		hold("battle_decision")
+	else:
+		release("battle_decision")
+
+## A decision the player answered (Kernel `resolve_battle_decision`'s reply):
+## an accepted answer leaves the clock stopped; a face-off's notice runs it on
+## at the remembered speed (owner 2026-12-03: 对峙界面照常弹出，点击后不要暂停游戏).
+func decision_answered(reply: Dictionary) -> void:
+	if String(reply.get("status", "")) != "accepted":
+		return
+	__day_progress = 0.0
+	set_speed(0)
+	if bool(reply.get("encounter", false)):
+		set_speed(__resume_speed)
+
+## A new reign, a load or a restart: stopped, unheld, nothing banked.
+func reset() -> void:
+	__day_progress = 0.0
+	forget_banked()
+	set_speed(0)
+	release("", true)
+
+func __say_held() -> void:
+	if __held_said == held:
+		return
+	__held_said = held
+	held_changed.emit(held)

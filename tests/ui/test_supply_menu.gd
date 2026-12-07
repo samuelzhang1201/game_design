@@ -19,8 +19,8 @@ var _menu: ArmyOrderMenu
 var _map: FakeMap
 
 func before_each() -> void:
-	Game.start_campaign(42)
-	Game.set_clock_speed(0)
+	Game.run(&"start_campaign", [42])
+	Game.clock.set_speed(0)
 	_menu = ArmyOrderMenu.new()
 	add_child_autofree(_menu)
 	_map = FakeMap.new()
@@ -103,11 +103,11 @@ func test_a_greyed_town_says_why_and_keeps_picking() -> void:
 	for t: String in _map.supply_pick:
 		if String(_map.supply_pick[t]) != "":
 			var b: Dictionary = Game.data.burgs[t]
-			watch_signals(SignalHub)
+			watch_signals(Game)
 			_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
 			assert_eq(_menu.supply_town(), "")
 			assert_eq(_menu.supply_picking(), code)
-			assert_signal_emitted_with_parameters(SignalHub, "news_published", [String(_map.supply_pick[t])])
+			assert_signal_emitted_with_parameters(Game, "news_published", [String(_map.supply_pick[t])])
 			return
 	pending("every town is in reach on this pack")
 
@@ -158,11 +158,11 @@ func test_clicking_away_from_the_rates_gives_it_up() -> void:
 func test_starting_the_clock_withdraws_the_pick() -> void:
 	_map.army_menu_requested.emit(_land(), Vector2(10, 10))
 	_menu.id_pressed.emit(_row("add"))
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	await wait_process_frames(2)
 	assert_eq(_menu.supply_picking(), "")
 	assert_eq(_map.supply_pick, {})
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 
 ## Owner 2026-10-07 (item 7): the regiment's menu offers no load — it is
 ## asked on the march's confirm (test_army_order_menu).
@@ -172,20 +172,20 @@ func test_the_menu_offers_no_load_rows() -> void:
 		assert_false(_menu.get_item_text(i).begins_with("Carry"), _menu.get_item_text(i))
 
 func test_the_menu_greys_add_while_time_runs_and_says_why() -> void:
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	_map.army_menu_requested.emit(_land(), Vector2(10, 10))
 	var i := _menu.get_item_index(_row("add"))
 	assert_true(_menu.is_item_disabled(i))
 	assert_eq(_menu.get_item_tooltip(i), String(Game.data.army_route_orders["paused_only"]["hint"]))
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 
 ## Final review 9: Withdraw is a paused-clock order too.
 func test_the_menu_greys_withdraw_while_time_runs() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(Game.data, Game.state)[0]
-	Game.state.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
-	Game.state.supply_lines[code]["state"] = SupplyLines.FLOWING
-	Game.set_clock_speed(1)
+	Game.fixture(func(s: GameState) -> void: s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1))
+	Game.fixture(func(s: GameState) -> void: s.supply_lines[code]["state"] = SupplyLines.FLOWING)
+	Game.clock.set_speed(1)
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	var why := String(Game.data.army_route_orders["paused_only"]["hint"])
 	var ids: Array = [_row("withdraw")]
@@ -199,7 +199,7 @@ func test_the_menu_greys_withdraw_while_time_runs() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(_row("withdraw"))
 	assert_eq(Game.state.couriers.size(), riding, "nothing rides while time runs")
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	for id: int in ids:
 		assert_false(_menu.is_item_disabled(_menu.get_item_index(id)), "paused, row %d is offered" % id)

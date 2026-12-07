@@ -25,7 +25,7 @@ const BAKE_KEYS := ["house_built_share", "house_m2_each_capital", "house_m2_each
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func test_the_table_loads_and_every_row_is_well_formed() -> void:

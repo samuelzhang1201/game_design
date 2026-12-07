@@ -17,7 +17,7 @@ func _grid_texts(p: MapDetailPanel) -> Array[String]:
 	return out
 
 func test_a_town_gets_a_card() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
@@ -51,7 +51,7 @@ func test_a_town_gets_a_card() -> void:
 	assert_eq(p.rows().get_child_count(), 0, "no plain lines on a card")
 
 func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	# The crown's OWN province (not merely any province of the realm — the
@@ -85,7 +85,7 @@ func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
 ## The card's shield wears generated arms (owner 2026-09-15): a province its
 ## house's, a manor its holding house's, a town its province's house's.
 func test_a_card_wears_the_arms_of_its_house() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := MapOwnership.provinces_of(Game.data, Game.state, Game.data.resolve_realm("player_realm"))[0]
@@ -107,7 +107,7 @@ func test_a_card_wears_the_arms_of_its_house() -> void:
 ## Clicking a regiment opens its painted card (owner 2026-09-15): its arms as
 ## icons, the kingdom's arms on the shield, no town sums or map window.
 func test_a_regiment_opens_its_painted_card() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := Game.data.resolve_realm("player_realm")
@@ -138,7 +138,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 ## A broken supply line (owner 2026-10-11): the card's Line row is written in
 ## CardWarn, the paper's rubric red; a flowing line in the card's own ink.
 func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := Game.data.resolve_realm("player_realm")
@@ -150,7 +150,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	var town := String(TownStores.realm_towns(Game.data, Game.state)[0])
 	var rec := SupplyLines.new_record(town, 1000, 1)
 	rec["state"] = SupplyLines.FRONT
-	Game.state.supply_lines[code] = rec
+	Game.fixture(func(s: GameState) -> void: s.supply_lines[code] = rec)
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": code}})
 	await wait_process_frames(1)
 	var cell: Label = p.fields().find_child("Stat_army_supply_line", true, false)
@@ -166,7 +166,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 ## A courier's card flies his kingdom's arms, as his regiment's does (b0848aa;
 ## spec 2026-09-27-courier-core §2).
 func test_a_courier_flies_his_kingdoms_arms() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := Game.data.resolve_realm("player_realm")
@@ -185,7 +185,7 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(Game.data, mine))
 
 func test_other_objects_keep_their_lines() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var route: String = Game.data.routes.keys()[0]
@@ -203,12 +203,12 @@ func test_other_objects_keep_their_lines() -> void:
 ## for another house's manor, which runs the order through Game and redraws
 ## the card as the crown's, with SELL and BUILD buttons in its place.
 func test_a_manor_card_buys_the_manor_from_its_button() -> void:
-	Game.start_campaign(42)
-	Game.state.metrics["treasury"] = 100000.0
+	Game.run(&"start_campaign", [42])
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 100000.0)
 	# A manor the lord may buy (owner 2026-09-14): another house's, in a
 	# province bordering the crown's own, paid from the lord's purse.
-	Game.state.metrics["lord_gold"] = 100000.0
-	Game.state.metrics["lord_civil"] = 100000.0
+	Game.fixture(func(s: GameState) -> void: s.metrics["lord_gold"] = 100000.0)
+	Game.fixture(func(s: GameState) -> void: s.metrics["lord_civil"] = 100000.0)
 	var p := _panel()
 	await wait_process_frames(1)
 	var realm := Game.data.resolve_realm("player_realm")
@@ -256,8 +256,8 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 ## 2026-09-28) — the same treatment as every other card button, shown here
 ## on the simplest land card there is.
 func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
-	Game.start_campaign(42)
-	Game.state.metrics["treasury"] = 0.0
+	Game.run(&"start_campaign", [42])
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0.0)
 	var p := _panel()
 	await wait_process_frames(1)
 	# A town outside the crown's controlled provinces (those are refused before the purse is asked).
@@ -282,10 +282,10 @@ func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
 ## The slot row (owner 2026-09-13): one box per slot; a BUILD fills one with
 ## the work's icon and its days, and the cross beneath it pulls it down.
 func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
-	Game.start_campaign(42)
-	Game.state.metrics["treasury"] = 100000.0
-	Game.state.metrics["lord_gold"] = 100000.0
-	Game.state.metrics["lord_civil"] = 100000.0
+	Game.run(&"start_campaign", [42])
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 100000.0)
+	Game.fixture(func(s: GameState) -> void: s.metrics["lord_gold"] = 100000.0)
+	Game.fixture(func(s: GameState) -> void: s.metrics["lord_civil"] = 100000.0)
 	var p := _panel()
 	await wait_process_frames(1)
 	var cell := -1
@@ -368,7 +368,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 ## as icons with a short value and a full tooltip, and the output a month
 ## good by good — the same line the month's settlement reads.
 func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rates() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	p.size = Vector2(240, 600)
 	await wait_process_frames(1)
@@ -424,7 +424,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 ## the tag under it small and in its column's colour, and the label column
 ## only as wide as its words.
 func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	Intel.dev_all = false
 	var p := _panel()
 	p.size = Vector2(240, 600)
@@ -469,7 +469,7 @@ func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 ## the spy button sat below the card's scroll fold, behind BUY and five
 ## empty sections' separations.
 func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	Intel.dev_all = false
 	var p := _panel()
 	await wait_process_frames(1)
@@ -504,8 +504,8 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 ## column (ScreenLayout.LEFT_WIDTH) and was cut off. It now reads short,
 ## like the BUILD button beside it, with the whole line as its tooltip.
 func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() -> void:
-	Game.start_campaign(42)
-	Game.state.metrics["treasury"] = 100000.0
+	Game.run(&"start_campaign", [42])
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 100000.0)
 	var p := _panel()
 	await wait_process_frames(1)
 	var realm := Game.data.resolve_realm("player_realm")
@@ -557,7 +557,7 @@ func _point_report(centre: Vector2) -> void:
 ## between it and the column's own edge, so this is the real invariant, not
 ## an approximation of it.
 func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_column() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	Intel.dev_all = false
 	var realm := Game.data.resolve_realm("player_realm")
 	var p := _panel()
@@ -656,7 +656,7 @@ func test_the_longest_fogged_and_reported_fact_labels_never_widen_the_left_colum
 ## pack's LONGEST good, with a wide reported span under it, must still fit
 ## the fixed left column.
 func test_the_longest_chief_good_row_fits_the_left_column() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	Intel.dev_all = false
 	var realm := Game.data.resolve_realm("player_realm")
 	var longest := ""
@@ -692,7 +692,7 @@ func test_the_longest_chief_good_row_fits_the_left_column() -> void:
 ## An idle building (LEDGER M5: its inputs went unpaid) says so in its slot:
 ## the art dimmed, an "idle" word under it, and why in the tooltip.
 func test_an_idle_building_says_so_in_its_slot() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var cell := -1
@@ -707,7 +707,7 @@ func test_an_idle_building_says_so_in_its_slot() -> void:
 	var working: Control = p.slots_row().find_child("Slot_smithy", true, false)
 	assert_not_null(working)
 	assert_null(p.slots_row().find_child("Idle", true, false), "a working forge is not idle")
-	Game.state.idle_buildings[str(cell)] = ["smithy"]
+	Game.fixture(func(s: GameState) -> void: s.idle_buildings[str(cell)] = ["smithy"])
 	p.show_manor(cell)
 	await wait_process_frames(1)
 	var slot: Control = p.slots_row().find_child("Slot_smithy", true, false)
@@ -727,7 +727,7 @@ func test_an_idle_building_says_so_in_its_slot() -> void:
 ## stand under ruled headings, each label at the top of its row and as wide
 ## as the card's widest, the regiments one line each under a counted head.
 func test_a_province_card_reads_in_sections() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var p := _panel()
 	await wait_process_frames(1)
 	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]

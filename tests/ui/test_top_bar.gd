@@ -11,7 +11,7 @@ func _bar() -> TopBar:
 ## The crown's generated arms (owner 2026-09-15) mark the lord's purse and
 ## fly beside the date, where the family-flag glyph was.
 func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
 	var arms := HouseArms.texture_of_house(Game.data, Game.state, MapManors.crown(Game.state))
@@ -23,8 +23,8 @@ func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
 	assert_eq(bar.date_arms().visible, not UiPalette.war_table())
 
 func test_shows_tick_deltas_from_current_report() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_ne(t.delta_text("treasury"), "",
@@ -33,10 +33,10 @@ func test_shows_tick_deltas_from_current_report() -> void:
 		or t.delta_text("treasury").begins_with("-"))
 
 func test_event_chip_tracks_pending_event() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_false(t.find_child("EventChip", true, false).visible)
@@ -44,7 +44,7 @@ func test_event_chip_tracks_pending_event() -> void:
 	t.refresh()
 	assert_eq(t.find_child("EventChip", true, false).visible, not UiPalette.war_table(),
 		"a pending event shows the chip — on the leather; the war table's seal bubble says it")
-	Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+	Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	await wait_process_frames(1)
 	assert_false(t.find_child("EventChip", true, false).visible,
 		"resolving the event (state_changed) hides the chip again")
@@ -52,7 +52,7 @@ func test_event_chip_tracks_pending_event() -> void:
 ## Icons instead of words (user request 2026-09-09), each with a floating
 ## tooltip; the values keep their seams.
 func test_metrics_show_as_icons_with_tooltips() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var t := _bar()
 	await wait_process_frames(1)
 	for m in TopBar.ORDER + TopBar.LORD:
@@ -64,8 +64,8 @@ func test_metrics_show_as_icons_with_tooltips() -> void:
 ## The clock (owner 2026-09-13): pause, play, 2x and 4x beside the date; the
 ## lit one is Game's speed, and the date reads to the day.
 func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
-	Game.start_campaign(42)
-	Game.set_clock_speed(0)
+	Game.run(&"start_campaign", [42])
+	Game.clock.set_speed(0)
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_string_contains(t.find_child("DateLabel", true, false).text, "Year 1")
@@ -87,7 +87,7 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 	assert_not_null(t.clock_button(4))
 	assert_true(t.clock_button(0).button_pressed, "paused at the start")
 	t.clock_button(2).pressed.emit()
-	assert_eq(Game.clock_speed, 2)
+	assert_eq(Game.clock.speed, 2)
 	await wait_process_frames(1)
 	assert_true(t.clock_button(2).button_pressed)
 	assert_false(t.clock_button(0).button_pressed)
@@ -95,7 +95,7 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 	var other := _bar()
 	await wait_process_frames(1)
 	assert_true(other.clock_button(2).button_pressed)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	await wait_process_frames(1)
 	assert_true(other.clock_button(0).button_pressed)
 	assert_true(t.clock_button(0).button_pressed)
@@ -105,11 +105,11 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 ## month's report at once and leaves that read to the next frame, off the
 ## tick's own.
 func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
 	var before := RealmEconomy.compute_count
-	Game.next_tick()
+	Game.run(&"next_tick")
 	assert_eq(RealmEconomy.compute_count, before, "the tick's frame recomputes no province for the bar")
 	for m in ["treasury", "lord_gold"]:
 		assert_eq(bar.metric_text(m), UiPalette.format_int(int(Game.state.metrics[m])), "%s shows at once" % m)
@@ -124,7 +124,7 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 ## arms, each with what the month brings (RealmEconomy.purses). Nothing
 ## else is in the bar: the realm's temper moved to the country card.
 func test_the_bar_shows_the_crowns_pools_and_the_lords_purse() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
 	var p := RealmEconomy.purses(Game.data, Game.state)

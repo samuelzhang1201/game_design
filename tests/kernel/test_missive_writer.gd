@@ -66,7 +66,7 @@ func test_a_stale_order_writes_a_receipt_that_says_so() -> void:
 	assert_string_contains(String(_fact(m, "orders")["text"]), "set aside")
 
 
-## The reign's OPENING tick (tick 0, GameRoot's one call to Game.next_tick()
+## The reign's OPENING tick (tick 0, GameRoot's one call to Game.run(&"next_tick")
 ## right after start_campaign, before any day is played) settles no real
 ## month, so the very first engine.advance() files no report (fix round 1
 ## finding 3) — the "settled month" this test checks is the one after it.

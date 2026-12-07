@@ -13,7 +13,7 @@ var _dir := RunDir.dir("loader_fixture")
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	var root := Node3D.new()
 	root.set_meta("map3d_world", WORLD)

@@ -65,8 +65,8 @@ func _ready() -> void:
 		if item != null:
 			manor_activated.emit(int(item.get_metadata(0))))
 	_scope_text()
-	SignalHub.report_ready.connect(func(_r: TickReport) -> void: _settled_frame = Engine.get_process_frames())
-	SignalHub.state_changed.connect(func() -> void:
+	Game.on(&"month_closed", func(_r: TickReport) -> void: _settled_frame = Engine.get_process_frames())
+	Game.on(&"revision", func() -> void:
 		if visible:
 			refresh())
 
@@ -130,7 +130,7 @@ var _sig: Array = []
 var rebuilds := 0
 var _waiting := false
 var _read_now := false
-## The frame a month was settled on (SignalHub.report_ready): only then is a cold
+## The frame a month was settled on (the kernel's month_closed event): only then is a cold
 ## read left for the next frame.
 var _settled_frame := -1
 
@@ -156,7 +156,7 @@ func _rebuild() -> void:
 			cells.append_array(MapManors.manors_of_province(repo, province, Game.state))
 	cells.sort()
 	# Every row's month at once: one cached province read each, not a line
-	# per row (the table is refreshed on every state_changed, and the map
+	# per row (the table is refreshed on every new kernel revision, and the map
 	# scope is thousands of manors).
 	var lines := RealmEconomy.lines_table(repo, state, cells)
 	var houses: Dictionary = {}

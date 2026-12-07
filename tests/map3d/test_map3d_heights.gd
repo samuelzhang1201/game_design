@@ -16,7 +16,7 @@ func before_all() -> void:
 	root.free()
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 func _view() -> Map3DView:
 	var v := Map3DView.create(Game.data, _fixture)

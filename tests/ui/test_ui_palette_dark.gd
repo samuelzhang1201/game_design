@@ -34,7 +34,7 @@ func test_the_ornament_is_drawn_in_gold() -> void:
 		pass_test("ornament off in this build")
 
 func test_chart_track_is_dark() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	assert_lt(UiPalette.chart_color("track").get_luminance(), 0.2)
 
 ## One ornament per layer (owner 2026-09-28): under ui_panel_ornament 3 only a

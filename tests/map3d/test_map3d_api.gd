@@ -40,7 +40,7 @@ const SIGNALS := {"object_selected": 1, "province_selected": 1, "country_hovered
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)

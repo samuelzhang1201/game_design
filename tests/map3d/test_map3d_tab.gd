@@ -25,7 +25,7 @@ func after_each() -> void:
 
 
 func _court(has_scene: bool = true) -> GameRoot:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	r.force_map3d_scene(has_scene)

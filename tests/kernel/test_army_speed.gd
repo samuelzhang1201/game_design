@@ -63,7 +63,7 @@ func test_the_pace_in_tenths_of_a_km() -> void:
 
 
 func test_a_real_regiment_of_the_player_has_a_speed() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var mine := Game.data.resolve_realm("player_realm")
 	var reg: Dictionary = MapObjects.regiments_of(Game.data, mine, Game.state)[0]
 	var code := String(reg["regiment_code"])
@@ -80,20 +80,20 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 
 
 func test_hunger_and_low_morale_slow_the_march() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var mine := Game.data.resolve_realm("player_realm")
 	var code := String(MapObjects.regiments_of(Game.data, mine, Game.state)[0]["regiment_code"])
 	ArmySystem.ensure(Game.data, Game.state)
 	var before := ArmySystem.speed_km_per_day(Game.data, Game.state, code)
-	Game.state.regiments[code]["supplies"] = 0
-	Game.state.regiments[code]["morale"] = 10
+	Game.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
+	Game.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = 10)
 	assert_lt(ArmySystem.speed_km_per_day(Game.data, Game.state, code), before)
 
 
 ## Owner 2026-09-19: clicking a counter shows the regiment — its state and
 ## its march, not only its heads.
 func test_the_regiments_detail_card_carries_its_march() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var mine := Game.data.resolve_realm("player_realm")
 	var code := String(MapObjects.regiments_of(Game.data, mine, Game.state)[0]["regiment_code"])
 	var card := MapObjects.army_card(Game.data, code, Game.state)

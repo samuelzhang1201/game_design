@@ -62,7 +62,7 @@ func _ready() -> void:
 ## left held for whatever comes next.
 func _exit_tree() -> void:
 	if visible:
-		Game.release_clock_holds("ledger")
+		Game.clock.release("ledger")
 
 
 func view() -> LedgerView3D:
@@ -89,12 +89,12 @@ func open(detail: MapDetailPanel) -> void:
 		_view.bind(Game.data)
 		_build_lenses()
 		_search.custom_minimum_size.x = Game.data.bal("ledger_search_width_px")
-		SignalHub.state_changed.connect(refresh)
+		Game.on(&"revision", refresh)
 	if not _has_detail() or detail != _detail:
 		_card_mine = false  # a new screen's column holds nothing of the LEDGER's
 	_detail = detail
 	# the clock stops and nothing starts it while the LEDGER is open
-	Game.hold_clock("ledger")
+	Game.clock.hold("ledger")
 	visible = true
 	_dirty = false
 	_view.set_active(true)
@@ -114,7 +114,7 @@ func close() -> void:
 	_clear_card()
 	# let go, but not restarted: the player starts the clock again (owner
 	# 2026-10-01)
-	Game.release_clock_holds("ledger")
+	Game.clock.release("ledger")
 	closed.emit()
 
 
@@ -413,6 +413,6 @@ func _on_order(node_id: String, row: Dictionary) -> void:
 		close()
 		show_requested.emit(subj)
 		return
-	var res := Game.try_execute(ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id)))
+	var res: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
 	if not bool(res["ok"]):
 		_show_card({"title": Ledger.order_text(Game.data, row, node_id), "lines": [Words.text(Game.data, Game.state, res["error"])]})

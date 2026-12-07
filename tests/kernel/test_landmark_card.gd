@@ -4,7 +4,7 @@ extends GutTest
 ## for a garrison and a fight.
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 func test_the_lines_of_the_highest_landmark() -> void:
 	var m: Dictionary = Elevation.landmarks(Game.data)[0]

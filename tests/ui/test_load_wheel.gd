@@ -106,10 +106,10 @@ var _maker_before: Callable
 
 func _launch_with_a_save() -> GameRoot:
 	GameRoot.stepwise_overlays = true
-	Game.start_campaign(44)
-	Game.state.tick = SAVED_TICK
-	assert_true(Game.save_campaign(Game.save_path), "a save for Continue to read")
-	Game.restart()
+	Game.run(&"start_campaign", [44])
+	Game.fixture(func(s: GameState) -> void: s.tick = SAVED_TICK)
+	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]), "a save for Continue to read")
+	Game.run(&"restart")
 	_starts = 0
 	_loads = 0
 	_seen_loads.clear()
@@ -118,7 +118,7 @@ func _launch_with_a_save() -> GameRoot:
 	Game.campaign_maker = func(d: DataRepository, seed_value: int) -> GameState:
 		_starts += 1
 		return inner.call(d, seed_value)
-	SignalHub.state_changed.connect(_on_state_changed)
+	Game.on(&"revision", _on_state_changed)
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	return r
@@ -134,8 +134,7 @@ func _settle(r: GameRoot) -> void:
 	await wait_process_frames(6)
 
 func _restore_launch() -> void:
-	if SignalHub.state_changed.is_connected(_on_state_changed):
-		SignalHub.state_changed.disconnect(_on_state_changed)
+	Game.off(&"revision", _on_state_changed)
 	if _maker_before.is_valid():
 		Game.campaign_maker = _maker_before
 

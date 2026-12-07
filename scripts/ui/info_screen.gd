@@ -3,7 +3,7 @@ extends Control
 ## Centered table overlay for the bottom bar's RELIGION / FAMILIES tabs
 ## (REALM went 2026-10-02, owner; LAWS is its own screen, LawsScreen): a
 ## titled two-column table of engine truth (metrics and office holders),
-## refreshed live on state_changed while visible.
+## refreshed live on each new kernel revision while visible.
 ##
 ## MILITARY is no longer one of them (user request 2026-09-10): it is a map
 ## layer plus the host in the screen's left column, so it never dims the map.
@@ -18,7 +18,7 @@ func _ready() -> void:
 	_title = $Panel/Col/Title
 	_grid = $Panel/Col/Table
 	($Panel/Col/CloseButton as Button).pressed.connect(func() -> void: hide())
-	SignalHub.state_changed.connect(func() -> void:
+	Game.on(&"revision", func() -> void:
 		if visible and _current_tab != "":
 			_render())
 	hide()

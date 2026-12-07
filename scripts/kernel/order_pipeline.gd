@@ -5,7 +5,7 @@ extends RefCounted
 ## the court reaction, charge the generic cost when a pure-impact order cost
 ## nothing, and write the ledger lines the screens print beneath the
 ## narrative — so what the court SAID and what the record SHOWS sit together.
-## Engine-pure; the caller emits state_changed.
+## Kernel-pure; the Kernel command that calls it counts the change.
 
 static func apply_order(data: DataRepository, state: GameState, engine: TickEngine,
 		actions: Array, world: Array, court_reaction: Dictionary, source: String) -> Dictionary:

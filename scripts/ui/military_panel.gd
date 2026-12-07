@@ -50,7 +50,7 @@ func _ready() -> void:
 	_officers = $Officers
 	# The MILITARY table it replaced refreshed live while it was up; so does
 	# this, so a battle or a muster shows in the column as it happens.
-	SignalHub.state_changed.connect(func() -> void:
+	Game.on(&"revision", func() -> void:
 		if visible:
 			refresh())
 

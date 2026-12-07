@@ -29,7 +29,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	# Keep the historical model/animation fixtures near; explicit strategic cases still cross.
 	Game.data.balance["map3d_unit_symbol_enter_scale"] = 100.0
 	Game.data.balance["map3d_unit_symbol_leave_scale"] = 80.0
@@ -286,7 +286,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	units.refresh()
 	assert_true(units.has_piece(key), "the ghost stands as a piece")
 	var node: Node3D = units._pieces[key]["node"]
-	Game.state.sightings.clear()
+	Game.fixture(func(s: GameState) -> void: s.sightings.clear())
 	units.refresh()
 	assert_false(units.has_piece(key), "its ghost gone, the piece is let go")
 	assert_true(node.is_queued_for_deletion(), "freed, not merely hidden")
@@ -306,10 +306,10 @@ func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_stil
 	var code := String(r["regiment_code"])
 	_look_at_regiment(v, r, 2500.0)
 	var units := v._units as Map3DLayerUnits
-	Game.state.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
+	Game.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(String(units._pieces[code]["layout"]), Map3DFormation.BLOCK)
-	Game.state.regiments[code]["stance"] = "hold"
+	Game.fixture(func(s: GameState) -> void: s.regiments[code]["stance"] = "hold")
 	units.step(0.0)
 	assert_eq(String(units._pieces[code]["layout"]), Map3DFormation.LINE, "re-formed in line, no pan needed")
 

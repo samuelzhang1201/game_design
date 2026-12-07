@@ -26,7 +26,7 @@ func has_art() -> bool:
 func _process(delta: float) -> void:
 	if texture == null or Game.data == null:
 		return
-	var speed := Game.clock_speed
+	var speed := Game.clock.speed
 	if speed > 0:
 		angle = fposmod(angle + deg_to_rad(Game.data.bal("map_compass_turn_deg_per_s"))
 			* float(speed) * delta, TAU)

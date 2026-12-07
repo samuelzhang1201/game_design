@@ -139,7 +139,7 @@ func _ready() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(size)
 	get_window().size = size
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	# --bal key=value (repeatable) overrides one balance.csv number for the run
 	for i in args.size() - 1:
 		if args[i] == "--bal":
@@ -166,7 +166,7 @@ func _ready() -> void:
 			root._on_bottom_tab(args[li + 1].to_upper())
 		for i in 4:
 			await get_tree().process_frame
-	Game.set_clock_speed(4)
+	Game.clock.set_speed(4)
 	var v: Map3DView = root.current_screen.map3d_view()
 	if v == null or not v.is_loaded():
 		push_error("the 3D map is not built — see tools/map3d/README.md")
@@ -180,9 +180,9 @@ func _ready() -> void:
 		_battle = BattleStage.stage(args[bi + 1])
 		for i in 4:
 			await get_tree().process_frame
-		if not Game.pending_decision().is_empty():
-			Game.resolve_battle_decision(String(Game.pending_decision()["token"]), "continue")
-		Game.set_clock_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
+		if not Game.kernel.query(&"pending_decision").is_empty():
+			Game.run(&"resolve_battle_decision", [String(Game.pending_decision()["token"]), "continue"])
+		Game.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
 	# --weather KIND[,KIND] lays that weather over the map (spec 2026-09-29-
 	# weather-visuals) so the rain and snow are priced where they fall
 	var wi := args.find("--weather")

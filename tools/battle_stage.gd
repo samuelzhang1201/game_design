@@ -27,7 +27,7 @@ static func raise(arm: String, suffix: String) -> String:
 	var request := {"request_id": "raise_" + suffix, "mode": "new", "arm": arm, "total": 600,
 		"source_province": String(Game.data.burgs[towns[0]]["province_code"]), "source_population_field": "rural_population",
 		"assembly_town": towns[0], "noble_permille": 0, "commander_id": officers[0]}
-	var done := Game.try_execute(ActionRequest.make("ARMY_RECRUIT", request))
+	var done: Dictionary = Game.run(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request)])
 	if not bool(done.get("ok", false)):
 		push_error("raise %s: %s" % [arm, done.get("error", done)])
 		return ""
@@ -35,7 +35,7 @@ static func raise(arm: String, suffix: String) -> String:
 	for day: int in 10:
 		if MilitaryRoster.fit(Game.state, code) > 0:
 			break
-		Game.advance_day()
+		Game.run(&"advance_day")
 	print("raised %s: %s (%d fit)" % [arm, code, MilitaryRoster.fit(Game.state, code)])
 	return code
 
@@ -91,7 +91,7 @@ static func stage(arm: String, foe_arm := "", skip := 0) -> String:
 	foe["dest_x_m"] = foe["x_m"]
 	foe["dest_y_m"] = foe["y_m"]
 	foe["order"] = ArmySystem.ORDER_STANDBY
-	Game.advance_day()
+	Game.run(&"advance_day")
 	print("battle staged: %s vs %s" % [ours[0], foes[0]])
 	return String(ours[0])
 
@@ -207,9 +207,9 @@ static func stage_militia(fight := false) -> String:
 		for _day in (int(repo.bal("siege_assault_days")) + 3 if fight else 0):
 			if not BattleSystem.battle_of(s, code).is_empty():
 				break
-			Game.advance_day()
-			if not Game.pending_decision().is_empty():
-				Game.resolve_battle_decision(String(Game.pending_decision()["token"]), "continue")
+			Game.run(&"advance_day")
+			if not Game.kernel.query(&"pending_decision").is_empty():
+				Game.run(&"resolve_battle_decision", [String(Game.pending_decision()["token"]), "continue"])
 		if fight:
 			print("militia battle on day %d: %s" % [s.absolute_day(), BattleSystem.battle_of(s, code).get("id", "none")])
 		return code

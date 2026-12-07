@@ -18,29 +18,31 @@ func _seed_hold_line() -> void:
 	view._units.refresh()
 	view._units.camp_size_ratio = 0.3
 	var code := String(_war_spread_codes[0])
-	var entry: Dictionary = Game.state.regiments[code]
+	var entry: Dictionary = Game.state.regiments[code]   # read only: the fixture below writes
 	var origin := ArmySystem.metres_to_pack(Game.data, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
 	var at := _site(context, origin, case, view, code)
 	var metres := ArmySystem.pack_to_metres(Game.data, at)
-	entry["x_m"] = metres.x
-	entry["y_m"] = metres.y
-	entry["dest_x_m"] = metres.x
-	entry["dest_y_m"] = metres.y
-	entry["camp_town"] = ""
-	entry["camp_state"] = {"phase": phase, "idle_days": 3, "build_progress": 1000 if phase != "building" else 0,
-		"pack_start_day": Game.state.absolute_day(), "move_not_before_day": Game.state.absolute_day() + 1,
-		"last_updated_day": Game.state.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}}
 	var king_px := at + Vector2(-3, 0)
 	var king_at := ArmySystem.pack_to_metres(Game.data, king_px)
-	Game.state.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
-		"travel_state": "stationary", "last_advanced_day": Game.state.absolute_day() - 1}
-	Game.set_day_progress(share)
+	Game.fixture(func(st: GameState) -> void:
+		var e: Dictionary = st.regiments[code]
+		e["x_m"] = metres.x
+		e["y_m"] = metres.y
+		e["dest_x_m"] = metres.x
+		e["dest_y_m"] = metres.y
+		e["camp_town"] = ""
+		e["camp_state"] = {"phase": phase, "idle_days": 3, "build_progress": 1000 if phase != "building" else 0,
+			"pack_start_day": st.absolute_day(), "move_not_before_day": st.absolute_day() + 1,
+			"last_updated_day": st.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}}
+		st.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
+			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1})
+	Game.clock.set_day_progress(share)
 	view._units._days.clear()
 	view._units._shown_xz.clear()
 	view._units.refresh()
 	_root._refresh_king_map()
 	_at3d = at + Vector2(0, 5)
-	SignalHub.state_changed.emit()
+	Game.fixture()
 	print("p33 fixture case=%s phase=%s share=%.2f site=%s king=%s" % [case, phase, share, at, king_at])
 
 func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, code: String) -> Vector2:
@@ -113,7 +115,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 
 func _process(delta: float) -> void:
 	if OS.get_cmdline_user_args().has("--p33-animate"):
-		Game.set_day_progress(clampf(float(_frames - 12) / 60.0, 0.0, 1.0))
+		Game.clock.set_day_progress(clampf(float(_frames - 12) / 60.0, 0.0, 1.0))
 	super(delta)
 	if _frames == 10 and OS.get_cmdline_user_args().has("--p33-before"):
 		_root.current_screen.map3d_view().apply_snapshot({})

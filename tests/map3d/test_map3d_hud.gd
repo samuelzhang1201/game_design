@@ -33,7 +33,7 @@ const HUD_WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 
 
 func _hud_view() -> Map3DView:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.set_meta("map3d_world", HUD_WORLD)
 	var packed := PackedScene.new()

@@ -1,47 +1,75 @@
 extends Node
-## Autoload "Game": the KERNEL. The one object that holds the running
-## campaign (data, state, engine) and the one door through which anything
-## outside scripts/kernel/ changes it. Its public functions ARE the interface;
-## everything named with a leading double underscore is the kernel's own.
-## It decides no presentation: no player wording, no panel policy. Results
-## are codes (Result), messages (Msg: {key, params}) and raw engine
-## dictionaries; scripts/ui/ turns them into words (CampaignMessages,
-## CourtWords, Words) and panels. Notifications go through SignalHub.
+## Autoload "Game": the UI's end of the kernel's queues
+## (docs/architecture/KERNEL_INTERFACE.md §2). It holds the running `Kernel`,
+## the play clock and the model seam. It changes no state and decides no
+## presentation.
 ##
-## Signals: every public function that writes the state says so ONCE, when
-## it is done: plans writes with plans_changed, a letter read or seen with
-## missive_read / missives_seen, every other write with state_changed (a
-## typed order twice at most: once for the words heard, once when the
-## model's answer has been applied). restart says battle_decision_changed
-## only: there is no state left to read.
+## `send(kind, args, on_reply)` posts a command. `pump()` — once a frame, from
+## `_process` — steps the kernel and routes the outbound queue: each reply to
+## the callback sent with its command, each event to the handlers `on(kind,
+## …)` registered, and a new `kernel.revision` to the `on(&"revision", …)`
+## handlers. Nothing is delivered while the kernel is mid-step.
 ##
-## Interface, by section:
-##   Campaign   start_campaign, load_campaign, save_campaign, restart
-##   Clock      clock_speed, resume_speed, clock_held, day_progress,
-##              set_clock_speed, set_resume_speed, set_day_progress,
-##              hold_clock, release_clock_holds, is_holding_clock
-##   Day        advance_day, next_tick, pending_decision,
-##              resolve_battle_decision, apply_event_choice, battle_view
-##   Orders     try_execute, form_army_group, disband_army_group, the war
-##              room's drafts and plans, move_to, missives, submit_free_text
-##   News       publish_news (NewsDate dates a headline; an engine error in
-##              the day is SignalHub.day_stopped, worded by GameRoot)
-## Game returns codes, ids and messages, never player wording: CourtWords,
-## Words and the screens write the words.
+## `run(kind, args)` posts, pumps and returns the reply at once. It is for the
+## play clock (a day's result decides whether the next day runs), tools and
+## tests; a scan keeps every other scripts/ file on `send`
+## (tests/kernel/test_kernel_isolation.gd).
+##
+## The four UI-to-UI notifications below are not the kernel's. They sit here
+## until each view is handed its collaborators directly.
 
-var data: DataRepository
-var state: GameState
-var engine: TickEngine
-var current_report: TickReport
-## The LLM seam (scripts/llm/court_voice.gd): the client and the voicer.
-var __voice: CourtVoice
-## Makes a new campaign from (data, seed): CampaignFactory.new_campaign unless
-## the test suite hands its cached copier here (tests/pre_run.gd, tests/suite_data.gd).
-var campaign_maker: Callable = CampaignFactory.new_campaign
+## A headline for the news bar (NewsTicker, which GameRoot owns).
+signal news_published(text: String)
+## The TopBar's MENU button asks for the pause menu; GameRoot shows it.
+signal menu_requested
+## The TopBar's Crown asks for the realm's card in the facts column.
+signal realm_card_requested
+## An army's order menu asks for its regiment's battle view; GameRoot opens it.
+signal battle_view_requested(regiment: String)
+
+## The running kernel.
+var kernel: Kernel
+## The play clock: speed, holds, the day's progress (PlayClock).
+var clock := PlayClock.new()
 ## Where the pause menu's Save / Load Game keep the campaign. The suite's
-## pre-run hook points it into its own directory, so a test pressing Save
-## never overwrites the player's save or another running suite's file.
+## pre-run hook points it into its own directory.
 var save_path := "user://save.json"
+
+## Tests only (tests/pre_run.gd turns it on): every `send` pumps at once, so a
+## screen's test can read the state right after a click, as before the queues.
+## The game itself always pumps once a frame; tests of the queue's own timing
+## turn this off (tests/ui/test_game_queue.gd). scripts/ never sets it.
+var pump_on_send := false
+
+## Read-only forwards to the kernel, for the views (removed when each view is
+## handed the kernel). Writing through them is the write the kernel's seal
+## catches.
+var state: GameState:
+	get: return kernel.state if kernel != null else null
+var data: DataRepository:
+	get: return kernel.data if kernel != null else null
+var engine: TickEngine:
+	get: return kernel.engine if kernel != null else null
+var current_report: TickReport:
+	get: return kernel.current_report if kernel != null else null
+var last_error_detail: String:
+	get: return kernel.last_error_detail if kernel != null else ""
+## The test suite's campaign copier (tests/pre_run.gd) goes to the kernel.
+var campaign_maker: Callable:
+	get: return kernel.campaign_maker
+	set(value): kernel.campaign_maker = value
+
+## The model seam (scripts/llm/court_voice.gd).
+var __voice: CourtVoice
+## Reply callbacks by command id.
+var __on_reply: Dictionary = {}
+## Handlers by event kind (and &"revision").
+var __handlers: Dictionary = {}
+var __seen_revision := 0
+## LLM parse calls per month are capped (balance: prompt_calls_per_tick).
+var __prompts_this_tick := 0
+var __prompts_tick := -1
+
 
 func _ready() -> void:
 	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
@@ -50,485 +78,156 @@ func _ready() -> void:
 	__voice = CourtVoice.new()
 	__voice.name = "CourtVoice"
 	add_child(__voice)
-	data = DataRepository.load_all("res://data")
-	assert(data != null, "data load failed: " + DataRepository.last_error)
+	var repo := DataRepository.load_all("res://data")
+	assert(repo != null, "data load failed: " + DataRepository.last_error)
+	kernel = Kernel.new(repo)
+
+func _process(_delta: float) -> void:
+	pump()
 
 
-# --- Campaign ---------------------------------------------------------------
+# --- The queues ---------------------------------------------------------------
 
-## What start_campaign / load_campaign return. OK is 0, so test the result
-## with `== Game.Result.OK`, never as a bool.
-enum Result { OK = 0, NO_SAVE = -1, MAP_MISSING = -2, PERSONNEL = -3, ORGANIZATION = -4,
-	OUTDATED = -5, CAMPAIGN_INVALID = -6 }
+## Posts a command; `on_reply` gets its reply after the step that runs it,
+## unless its object has been freed by then.
+func send(kind: StringName, args: Array = [], on_reply := Callable()) -> int:
+	var id := kernel.post(kind, args)
+	if on_reply.is_valid():
+		__on_reply[id] = [on_reply, on_reply.get_object_id()]
+	if pump_on_send:
+		pump()
+	return id
 
-## The engine's own reason behind the last non-OK Result ("" after an OK):
-## data for CampaignMessages, not player wording.
-var last_error_detail: String:
-	get: return __last_error_detail
-var __last_error_detail := ""
+## Posts a command and waits for its reply: `var out: T = await Game.ask(kind,
+## args)`. The reply comes on the next frame: the step runs then.
+## The caller is a coroutine from here on: whatever it does after the await
+## runs a frame later, and only if its node still exists.
+func ask(kind: StringName, args: Array = []) -> Variant:
+	var box := {}
+	send(kind, args, func(reply: Variant) -> void: box["reply"] = reply)
+	while not box.has("reply"):
+		await get_tree().process_frame
+		if not box.has("reply"):
+			pump()   # this frame's pump may not have run yet: the reply is due now
+	return box["reply"]
 
-## A new reign from `seed_value`. OK, or CAMPAIGN_INVALID with last_error_detail.
-func start_campaign(seed_value: int = 42) -> Result:
-	var candidate: GameState = campaign_maker.call(data, seed_value)
-	if candidate == null:
-		__last_error_detail = CampaignFactory.last_error
-		return Result.CAMPAIGN_INVALID
-	__begin_reign(candidate)
-	SignalHub.state_changed.emit()
-	return Result.OK
+## Posts a command, pumps, and returns its reply. The play clock, tools and
+## tests only (see the header).
+func run(kind: StringName, args: Array = []) -> Variant:
+	var id := kernel.post(kind, args)
+	return pump().get(id)
 
+## Tests and tools only: a new kernel on `repo` (a test's tuned data), with
+## no reign; the campaign maker carries over. Replies still owed by the old
+## kernel are dropped.
+func use_data(repo: DataRepository) -> void:
+	var maker := kernel.campaign_maker
+	kernel = Kernel.new(repo)
+	kernel.campaign_maker = maker
+	__on_reply.clear()
+	__seen_revision = 0
 
-## Every way a reign begins or ends goes through here, so a new campaign, a
-## loaded one and a restart (`reign` null) start from the same clean kernel:
-## the clock stopped and unheld, the day's share at 0, no report, no
-## prompts spent, a fresh LLM seam. The caller has validated `reign`.
-func __begin_reign(reign: GameState) -> void:
-	__reset_llm()
-	state = reign
-	engine = TickEngine.new(data) if reign != null else null
-	current_report = null
-	__last_error_detail = ""
-	__prompts_this_tick = 0
-	__day_progress = 0.0
-	set_clock_speed(0)
-	release_clock_holds("", true)  # a reign never inherits the previous one's holds
+## Tests and tools only: runs `edit(state)` inside a kernel step (the
+## `fixture` command), so a test's arrangement is a kernel write like any
+## other. With no `edit`, the views just redraw.
+func fixture(edit := Callable()) -> void:
+	run(&"fixture", [edit])
 
-
-# --- Clock ------------------------------------------------------------------
-
-## The clock (owner 2026-09-13): 0 is paused, 1 a day per time_day_seconds,
-## 2 and 4 that many times faster. Only GameRoot's _process reads it, on
-## the court; the simulation never sees a second.
-var clock_speed: int:
-	get: return __clock_speed
-var __clock_speed: int = 0
-## The speed a stopped clock resumes at (the Space bar, ClockControls.toggle):
-## the last one that ran, 1 before any. Kept with a day the save interrupted.
-var resume_speed: int:
-	get: return __resume_speed
-var __resume_speed := 1
-## The share of the current day already gone, 0..1 — GameRoot's clock writes
-## it, the 3D map's sun reads it (owner 2026-09-27: the light turns with the day).
-## Presentation only: the simulation never sees it.
-var day_progress: float:
-	get: return __day_progress
-var __day_progress := 0.0
-## Who holds the clock still ("ledger", "war_room", "recruitment",
-## "battle_decision", "simulation_error"): while anyone does, nothing starts it.
-var __clock_holders: Dictionary = {}
-## Whether anyone holds the clock still.
-var clock_held: bool:
-	get: return not __clock_holders.is_empty()
-
-## Sets the clock's speed. False when refused: a speed not in the table, or a
-## start while the clock is held (owner 2026-10-01: nothing starts a held clock).
-func set_clock_speed(speed: int) -> bool:
-	var allowed := [0, 1, int(data.bal("time_speed_fast")), int(data.bal("time_speed_faster"))]
-	if not speed in allowed:
-		return false
-	if speed > 0 and clock_held:
-		return false
-	if speed > 0:
-		__resume_speed = speed
-	if __clock_speed == speed:
-		return true
-	__clock_speed = speed
-	SignalHub.clock_changed.emit(speed)
-	return true
-
-## The speed a stopped clock resumes at; a load restores the saved one.
-func set_resume_speed(speed: int) -> void:
-	if speed in [1, int(data.bal("time_speed_fast")), int(data.bal("time_speed_faster"))]:
-		__resume_speed = speed
-
-func set_day_progress(share: float) -> void:
-	__day_progress = clampf(share, 0.0, 1.0)
-
-## Holds the clock still (stopping it) on behalf of `who`. Letting go starts
-## nothing; the player does (owner 2026-10-01).
-func hold_clock(who: String) -> void:
-	set_clock_speed(0)
-	__clock_holders[who] = true
-	__emit_held()
-
-## Lets go of `who`'s hold. False when refused: "battle_decision" stays held
-## while a decision is pending. `force` lets go of every hold (a new reign, a
-## restart) except a pending decision's.
-func release_clock_holds(who: String, force := false) -> bool:
-	var deciding := not pending_decision().is_empty()
-	if force:
-		__clock_holders.clear()
-		if deciding:
-			__clock_holders["battle_decision"] = true
-			set_clock_speed(0)
-		__emit_held()
-		return true
-	if who == "battle_decision" and deciding:
-		return false
-	__clock_holders.erase(who)
-	__emit_held()
-	return true
-
-## Whether `who` holds the clock now.
-func is_holding_clock(who: String) -> bool:
-	return __clock_holders.has(who)
-
-var __held_said := false
-
-func __emit_held() -> void:
-	if __held_said == clock_held:
-		return
-	__held_said = clock_held
-	SignalHub.clock_held_changed.emit(clock_held)
-
-
-## Tools only (tools/map3d/bench.gd, through GameRoot): roll the day back
-## to 1 once it passes `day_ceiling`, so a timed run never reaches the
-## month's end — a completed month can roll a random event, which stops the
-## clock and swaps the screen mid-measurement. Returns whether it rolled
-## back. Lives here, not on GameRoot, because only Game writes the state
-## (final review, owner 2026-09-18).
-func hold_day_before_month_end(day_ceiling: int) -> bool:
-	if state == null or state.day <= day_ceiling:
-		return false
-	state.day = 1
-	SignalHub.state_changed.emit()
-	return true
-
-
-# --- Day --------------------------------------------------------------------
-
-## One day of the clock (owner 2026-09-13). Works step; when the day is the
-## tick's last, the tick itself runs and its report goes out. Returns
-## {status, ticked, finished: [{cell, building}], arrived, couriers, supply
-## (the supply lines' events, TickEngine.day_supply), raids} and, on the
-## tick, idled: the buildings newly idle for want of inputs (M5). A day that
-## stops short returns its status, error and the raw pending `decision`.
-func advance_day() -> Dictionary:
-	var ended := state.absolute_day()
-	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
-		"works": state.manor_works.duplicate(true)}
-	var result := engine.resolve_day(state)
-	if result["status"] != "complete":
-		__day_progress = 0.0
-		if result["status"] == "error":
-			hold_clock("simulation_error")
-			SignalHub.day_stopped.emit(String(result["error"]))
-		__sync_battle_decision()
-		SignalHub.state_changed.emit()
-		return {"status": result["status"], "error": result.get("error", ""),
-			"decision": pending_decision(), "ticked": false, "ended": ended,
-			"finished": [], "arrived": [], "couriers": [], "supply": [], "raids": []}
-	if bool(result["ticked"]):
-		__publish_tick(result["report"])
-	SignalHub.state_changed.emit()
-	var journal: Dictionary = result["journal"]
-	# Where the day began (the engine's journal keeps it across a pause and a
-	# save); a day begun before the journal kept it reads from here.
-	var start: Dictionary = journal.get("start", now)
-	return {"status": "complete", "ticked": result["ticked"], "finished": journal["works"],
-		"arrived": journal["arrivals"], "couriers": journal["couriers"], "ended": result["ended"],
-		"missives_from": int(start["missive_id"]), "day_start": start,
-		"supply": journal["supply"], "raids": journal["raids"],
-		"idled": engine.newly_idle if result["ticked"] else [],
-		"hazards": engine.month_hazard_news if result["ticked"] else []}
-
-func next_tick() -> TickReport:
-	var report := engine.advance(state)
-	if report == null:
-		__sync_battle_decision()
-		SignalHub.state_changed.emit()
-		return null
-	__publish_tick(report)
-	SignalHub.state_changed.emit()
-	return report
-
-func __publish_tick(report: TickReport) -> void:
-	__prompts_this_tick = 0
-	current_report = report
-	SignalHub.report_ready.emit(current_report)
-
-## The battle decision the day waits on, as the engine holds it
-## ({token, kind, battle_id, ...}), or {} when none is open. The panels show
-## it through BattlePresentation.decision.
-func pending_decision() -> Dictionary:
-	if state == null:
+## Steps the kernel if anything waits, then delivers what came out. Returns
+## the replies by id.
+func pump() -> Dictionary:
+	if kernel == null:
 		return {}
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
-	if pending.is_empty() or String(pending.get("selected", "")) != "":
-		return {}
-	return pending
+	if kernel.has_pending():
+		kernel.step()
+	var replies := {}
+	for m: Dictionary in kernel.drain_outbox():
+		var id := int(m["id"])
+		if id != 0:
+			replies[id] = m["reply"]
+			if m["kind"] == &"resolve_battle_decision":
+				clock.decision_answered(m["reply"])
+			var entry: Array = __on_reply.get(id, [])
+			__on_reply.erase(id)
+			# a reply whose caller was freed meanwhile goes nowhere
+			if not entry.is_empty() and __alive(entry):
+				(entry[0] as Callable).call(m["reply"])
+		else:
+			__event(m["kind"], m["payload"])
+	if kernel.revision != __seen_revision:
+		__seen_revision = kernel.revision
+		__deliver(&"revision", [])
+	return replies
 
-func resolve_battle_decision(token: String, choice: String) -> Dictionary:
-	if state == null or engine == null:
-		return {"status": "stale"}
-	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
-	var encounter := String(pending.get("kind", "")) == "encounter"
-	var result := engine.resolve_decision(state, token, choice)
-	if result["status"] == "accepted":
-		set_clock_speed(0)
-		__day_progress = 0.0
-		__sync_battle_decision()
-		# Owner 2026-12-03 (对峙界面照常弹出，点击后不要暂停游戏): the face-off's
-		# notice stops the clock while it is up; its "continue" runs it on at the
-		# remembered speed. A battle event's choice still leaves it paused.
-		if encounter:
-			set_clock_speed(__resume_speed)
-		SignalHub.state_changed.emit()
-	return result
+## Registers `handler` for an event kind, or &"revision". A handler whose
+## object is freed is dropped: it is kept with its object's instance id, which
+## is checked before each call (a freed lambda's Callable still reads valid).
+func on(kind: StringName, handler: Callable) -> void:
+	var list: Array = __handlers.get(kind, [])
+	for entry: Array in list:
+		if entry[0] == handler:
+			return
+	list.append([handler, handler.get_object_id()])
+	__handlers[kind] = list
 
-## A pending decision holds the clock; none lets go. The signals carry the
-## raw pending decision ({} when none).
-func __sync_battle_decision() -> void:
-	var pending := pending_decision()
-	if pending.is_empty():
-		release_clock_holds("battle_decision")
-	else:
-		hold_clock("battle_decision")
-	SignalHub.battle_decision_changed.emit(pending)
-	if not pending.is_empty():
-		SignalHub.battle_decision_requested.emit(pending)
+## Unregisters `handler`.
+func off(kind: StringName, handler: Callable) -> void:
+	var list: Array = __handlers.get(kind, [])
+	for i in range(list.size() - 1, -1, -1):
+		if list[i][0] == handler:
+			list.remove_at(i)
 
-func battle_view() -> Dictionary:
-	return BattlePresentation.snapshot(data, state, data.resolve_realm("player_realm"))
+## How many live handlers `kind` has (tests).
+func handler_count(kind: StringName) -> int:
+	return (__handlers.get(kind, []) as Array).filter(__alive).size()
 
-func apply_event_choice(choice_id: String) -> Dictionary:
-	var out := engine.events.apply_choice(choice_id, state)
-	if not out.is_empty():
-		SignalHub.state_changed.emit()
-	return out
+static func __alive(entry: Array) -> bool:
+	var oid: int = entry[1]
+	return (oid == 0 or is_instance_id_valid(oid)) and (entry[0] as Callable).is_valid()
 
-## One order: {ok, error, outcome}. `error` is ActionSystem.validate's
-## message (Msg; Msg.ok() when the order ran); Words writes its words.
-func try_execute(req: ActionRequest) -> Dictionary:
-	var err := engine.actions.validate(req, state)
-	if not Msg.is_ok(err):
-		return {"ok": false, "error": err, "outcome": null}
-	var outcome := engine.actions.execute(req, state)
-	SignalHub.state_changed.emit()
-	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
+func __deliver(kind: StringName, args: Array) -> void:
+	var list: Array = __handlers.get(kind, [])
+	for entry: Array in list.duplicate():
+		if __alive(entry):
+			(entry[0] as Callable).callv(args)
+		else:
+			list.erase(entry)
 
-
-## Armies as selection groups (spec 2026-11-27-army-groups-design): the crown's
-## bookkeeping of which regiments it commands together — not an order (no cost,
-## no courier). Game is their only writer. {ok, id} or {ok: false, error}.
-func form_army_group(codes: Array) -> Dictionary:
-	var out := ArmyGroups.form(data, state, codes, "formed by the crown")
-	if bool(out["ok"]):
-		SignalHub.state_changed.emit()
-	return out
-
-
-func disband_army_group(id: String) -> void:
-	if ArmyGroups.disband(data, state, id, "disbanded by the crown"):
-		SignalHub.state_changed.emit()
-
-
-## The WAR ROOM's drafts (spec 2026-10-02-war-room-v2 §3): pencilled, not
-## sent. Game is their only writer.
-func plant_draft(code: String, order: String, dest_px: Vector2, waypoints: Array = [], carry := -1,
-		supply_town := "", supply_rate := 0, hold: Dictionary = {}, front := "") -> void:
-	WarDrafts.plant(data, state, code, order, dest_px, waypoints, carry, supply_town, supply_rate, hold, front)
-	SignalHub.state_changed.emit()
+## The kernel's events. The clock's part comes first (a decision holds it, an
+## engine error holds it, a reign resets it), then the registered handlers.
+func __event(kind: StringName, payload: Variant) -> void:
+	match kind:
+		&"decision":
+			clock.set_deciding(not (payload as Dictionary).is_empty())
+		&"day_stopped":
+			clock.hold("simulation_error")
+		&"reign_began":
+			clock.reset()
+			__voice.reset()
+			__prompts_this_tick = 0
+			if state != null and String(payload) == "loaded" and state.resume_speed > 0:
+				# A loaded reign opens stopped; Space resumes at its saved speed.
+				clock.set_resume_speed(state.resume_speed)
+	__deliver(kind, [] if payload == null else [payload])
 
 
-## A blue front drawn for `codes` (WarFront.plant): each regiment's post on
-## the stroke becomes its draft. {planted: [codes], refused: {code: why}}.
-func plant_front(stroke_id: String, codes: Array) -> Dictionary:
-	if state == null:
-		return {"planted": [], "refused": {}}
-	var out := WarFront.plant(data, state, engine.actions, stroke_id, codes)
-	if not out["planted"].is_empty():
-		SignalHub.state_changed.emit()
-	return out
+# --- Campaign helpers -----------------------------------------------------------
 
+## Writes the campaign to `path` with the clock's resume speed; `on_reply`
+## gets whether it was written.
+func save_campaign(path: String, on_reply := Callable()) -> int:
+	return send(&"save_campaign", [path, clock.resume_speed], on_reply)
 
-func restore_drafts(drafts: Dictionary) -> void:
-	WarDrafts.restore(state, drafts)
-	SignalHub.state_changed.emit()
-
-
-func strike_draft(code: String) -> void:
-	if WarDrafts.strike(state, code):
-		SignalHub.state_changed.emit()
-
-
-func discard_drafts() -> void:
-	if WarDrafts.any(state):
-		state.war_drafts.clear()
-		SignalHub.state_changed.emit()
-
-
-## The WAR ROOM's plans (spec 2026-10-07-war-room-annotations-and-planning-
-## pieces): the player's own paper. Game is their only writer; each write that
-## lands says plans_changed.
-func __plans(done: Variant) -> Variant:
-	if landed(done):
-		SignalHub.plans_changed.emit()
-	return done
-
-
-## Whether a plans write landed: true, a new id, or a count above 0.
-static func landed(done: Variant) -> bool:
-	return (done is bool and done) or (done is String and done != "") or (done is int and done > 0)
-
-
-func place_plan_piece(arm: String, heads: int, side: String, at: Vector2, facing_deg: int) -> String:
-	return __plans(WarPlans.place(data, state, arm, heads, side, at, facing_deg))
-
-
-func move_plan_piece(id: String, to: Vector2, facing_deg: int) -> bool:
-	return __plans(WarPlans.move_piece(data, state, id, to, facing_deg))
-
-
-func edit_plan_piece(id: String, arm: String, heads: int, side: String) -> bool:
-	return __plans(WarPlans.edit_piece(data, state, id, arm, heads, side))
-
-
-func remove_plan(id: String) -> bool:
-	return __plans(WarPlans.remove(state, id))
-
-
-func clear_plans(kind: String, rect: Rect2) -> int:
-	return __plans(WarPlans.clear(data, state, kind, rect))
-
-
-func draw_plan(kind: String, colour: String, pts: PackedVector2Array, r_px: float, plan_name: String, dashed: bool,
-		flip := -1, of := "") -> String:
-	return __plans(WarPlans.draw(data, state, kind, colour, pts, r_px, plan_name, dashed, flip, of))
-
-
-func reshape_plan(id: String, pts: PackedVector2Array, r_px := -1.0) -> bool:
-	return __plans(WarPlans.reshape(data, state, id, pts, r_px))
-
-
-func shift_plan(id: String, offset: Vector2) -> bool:
-	return __plans(WarPlans.shift(data, state, id, offset))
-
-
-func restyle_plan(id: String, changes: Dictionary) -> bool:
-	return __plans(WarPlans.restyle(data, state, id, changes))
-
-
-## The room's undo: a snapshot of war_plans put back.
-func restore_plans(snapshot: Dictionary) -> void:
-	WarPlans.restore(state, snapshot)
-	SignalHub.plans_changed.emit()
-
-
-## The resolutions as they would be sealed now (WarDrafts.review): raw lines
-## and the measured total, the live state untouched.
-func review_drafts() -> Dictionary:
-	return WarDrafts.review(data, state, engine.actions)
-
-
-## Seal and send (WarDrafts.deploy): every draft the review passes runs as its
-## real order; one refused stays a draft with its reason.
-func deploy_drafts() -> Dictionary:
-	var out := WarDrafts.deploy(data, state, engine.actions)
-	SignalHub.state_changed.emit()
-	return out
-
-## Free movement within the current region (user ruling 2026-08-30: no time
-## cost). Returns false (and moves nothing) for an unknown or out-of-region
-## location. No tick advances.
-func move_to(location_code: String) -> bool:
-	if state == null or not LocationSystem.can_move(data, state, location_code):
-		return false
-	state.current_location = location_code
-	SignalHub.state_changed.emit()
-	return true
-
-## Routes one headline to whatever is showing news (currently the bottom
-## ticker). Presentation-only: no sim state is touched; NewsDate dates it.
+## Headlines are UI to UI: empty ones are dropped.
 func publish_news(text: String) -> void:
 	if text.strip_edges() == "":
 		return
-	SignalHub.news_published.emit(text)
+	news_published.emit(text)
 
-## Mark a letter read (the Missive board's select): state changes go
-## through Game, never a screen writing Game.state itself.
-func mark_missive_read(id: int) -> void:
-	if state == null:
-		return
-	MissiveLog.mark_read(state, id)
-	SignalHub.missive_read.emit(id)
 
-## Mark letters SEEN (owner 2026-10-10): all of them when a Missive board is
-## shown (or open as more land), one when a spy's report opens in its dialog.
-func mark_missives_seen(id := -1) -> void:
-	if state == null:
-		return
-	if MissiveLog.mark_seen(state, id):
-		SignalHub.missives_seen.emit()
+# --- The model ------------------------------------------------------------------
 
-## Writes the campaign to `path` (Game.save_path for the player's own save).
-func save_campaign(path: String) -> bool:
-	state.resume_speed = __resume_speed
-	return SaveLoad.save_game(state, path)
-
-## Reads the campaign at `path` and makes it the running one. OK, or the
-## Result that stopped it (last_error_detail says the engine's reason); a
-## refused load leaves the running campaign and the map pack as they were.
-func load_campaign(path: String) -> Result:
-	var loaded := SaveLoad.load_game(path)
-	if loaded == null:
-		__last_error_detail = SaveLoad.last_error
-		return Result.OUTDATED if SaveLoad.last_error == "outdated" else Result.NO_SAVE
-	# The save names its world. Swap the pack in before the state goes live,
-	# and refuse rather than silently drop the player into a different map
-	# than the one they saved in. Pre-map_id saves ("") keep the default.
-	var previous_map := data.map_id
-	if loaded.map_id != "" and loaded.map_id != data.map_id:
-		if not data.load_map(loaded.map_id):
-			push_error("load_campaign: save needs map '%s' which is not installed"
-				% loaded.map_id)
-			__last_error_detail = loaded.map_id
-			return Result.MAP_MISSING
-	var personnel := MilitaryBootstrap.migrate(data, loaded)
-	if personnel.has("error"):
-		if data.map_id != previous_map:
-			data.load_map(previous_map)
-		__last_error_detail = String(personnel["error"])
-		return Result.PERSONNEL
-	var organization := MilitaryReorganization.reconcile(data, loaded)
-	if organization.get("status", "error") == "error":
-		if data.map_id != previous_map:
-			data.load_map(previous_map)
-		__last_error_detail = String(organization.get("error", "invalid organization"))
-		return Result.ORGANIZATION
-	KingSystem.ensure(data, loaded)
-	__begin_reign(loaded)
-	# A loaded reign opens stopped; Space resumes at the speed it was saved at.
-	if state.resume_speed > 0:
-		set_resume_speed(state.resume_speed)
-	# Older saves: what each system added since is computed once from the
-	# state that loaded.
-	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
-	ArmySystem.ensure(data, state)  # a save from before the carried load: its load and cap now
-	EnemyAi.ensure_deployments(data, state)  # restore actual siege deployment without replaying the day
-	TownStores.ensure(data, state)  # a save from before the town stores
-	Hazards.ensure(data, state)
-	LawSystem.ensure(data, state)  # a save from before the laws
-	DevelopmentSystem.ensure(data, state)  # a save from before the development axes
-	__sync_battle_decision()
-	SignalHub.state_changed.emit()
-	return Result.OK
-
-## Restart flow (R12): return to MENU with a clean sim + LLM seam. Called by
-## GameRoot's global R handler.
-func restart() -> void:
-	__begin_reign(null)
-	SignalHub.battle_decision_changed.emit({})
-
-## A fresh LLM seam for the reign (CourtVoice.reset).
-func __reset_llm() -> void:
-	if __voice != null:
-		__voice.reset()
-
-## Voices a pending event's scene through the Voicer (see Voicer.voice_event).
-## UI callers should route through here rather than calling TemplateVoicer
-## directly, so a configured key is actually used for mini/flagship events.
+## Voices a pending event's scene through the Voicer (Voicer.voice_event).
 func voice_event_scene(ev: Dictionary, cb: Callable) -> void:
 	__voice.voicer().voice_event(ev, state, data, cb)
 
@@ -536,56 +235,42 @@ func voice_event_scene(ev: Dictionary, cb: Callable) -> void:
 func use_client_for_tests(fake: Node) -> void:
 	__voice.use_client(fake)
 
-## LLM parse calls per tick are capped (balance: prompt_calls_per_tick) so a
-## player cannot burn unbounded API spend; over-cap orders are refused
-## in-fiction without any API call. Clicked buttons remain free and unlimited.
-var __prompts_this_tick := 0
-
-## `speaker_hint`: the character the player is literally facing (the
-## conversation stage passes its current beat's minister) — used to pick who
-## answers conversational text; the court screen passes none and the
-## Chancellor, "your primary voice" (council_seats.csv), answers instead.
-## `audience`: everyone the words reach — the conversation screen's explicit
-## selection, or the whole room when nothing is selected. All of them
-## remember hearing it (AgentMemory); exactly one of them answers, so cost
-## stays at one call per utterance however many people are listening.
-## Empty audience falls back to whoever is at the player's location.
-## `cb` gets {ok, executed, rejected (each {request, error: a Msg}), error,
-## refusal ("prompt_cap" when the month's typed orders are spent), ledger,
-## world_effects, world_rejected, reply: {speaker_id, text, absent}};
-## CourtWords and Words write the words.
+## A typed order: ONE model call (invariant 8). The words heard and the
+## model's answer go to the kernel as commands (`hear`, `apply_order`).
+## `speaker_hint`: the character the player faces; `audience`: everyone the
+## words reach (empty: whoever is at the player's location). `cb` gets {ok,
+## executed, rejected, error, refusal ("prompt_cap" when the month's typed
+## orders are spent), ledger, world_effects, world_rejected, reply:
+## {speaker_id, text, absent}}; CourtWords and Words write the words.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
+	if __prompts_tick != state.tick:
+		__prompts_tick = state.tick
+		__prompts_this_tick = 0
 	if __prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):
 		cb.call({"ok": false, "executed": [], "rejected": [], "error": "", "refusal": "prompt_cap"})
 		return
 	__prompts_this_tick += 1
 	var heard_by := CourtSpeech.listeners(data, state, audience)
-	if CourtSpeech.hear(data, state, "you", text, heard_by):
-		SignalHub.state_changed.emit()
+	run(&"hear", ["you", text, heard_by])
 	# One call, two parts (spec 2026-09-09 §4): the engine picks who answers
-	# BEFORE the call so the model speaks in one persona; the reply's
-	# narrative is printed under that name and its impacts go through the
-	# ledger, the actions through ActionSystem, both via OrderPipeline.
+	# BEFORE the call so the model speaks in one persona.
 	var speaker := CourtSpeech.speaker_for(data, state, text, speaker_hint, heard_by)
 	__voice.voicer().order(text, speaker, current_report, state, data,
 		func(res: Dictionary):
 			if not res["ok"]:
 				cb.call({"ok": false, "executed": [], "rejected": [], "error": res["error"]})
 				return
-			var out := OrderPipeline.apply_order(data, state, engine, res["actions"],
-				res["world"], res["court_reaction"], "order")
+			var out: Dictionary = run(&"apply_order", [res["actions"], res["world"], res["court_reaction"]])
 			var result := {"ok": true, "executed": out["executed"], "rejected": out["rejected"],
 				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
 				"world_rejected": out["world_rejected"]}
 			var narrative := String(res.get("narrative", ""))
 			if CourtSpeech.addressed_absent(state, res["court_reaction"], heard_by):
 				# The player named someone who is NOT here (user ruling
-				# 2026-08-30: no conversations with the absent): the herald's
-				# note replaces whatever voice the model used (CourtWords).
+				# 2026-08-30): the herald's note replaces the model's voice.
 				result["reply"] = {"speaker_id": "", "text": "", "absent": true}
 			elif narrative != "":
-				CourtSpeech.hear(data, state, speaker, narrative, heard_by)
+				run(&"hear", [speaker, narrative, heard_by])
 				result["reply"] = {"speaker_id": speaker, "text": narrative, "absent": false}
-			SignalHub.state_changed.emit()
 			cb.call(result))

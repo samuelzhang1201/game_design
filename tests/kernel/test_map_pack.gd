@@ -133,7 +133,7 @@ func test_unknown_map_fails_loudly() -> void:
 ## The save names its world (SAVE_VERSION 2): reloading must restore the same
 ## map, not whichever one happens to be default.
 func test_save_carries_the_map_id() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	assert_eq(Game.state.map_id, Game.data.map_id, "a campaign records its map")
 	var round_tripped := GameState.from_dict(Game.state.to_dict())
 	assert_eq(round_tripped.map_id, Game.state.map_id, "and it survives the save")

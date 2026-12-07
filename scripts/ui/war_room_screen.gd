@@ -77,7 +77,7 @@ func view() -> WarRoomView:
 ## left held for whatever comes next.
 func _exit_tree() -> void:
 	if visible:
-		Game.release_clock_holds("war_room")
+		Game.clock.release("war_room")
 
 
 func _read_drawn() -> Dictionary:
@@ -121,7 +121,7 @@ func open() -> void:
 	if not _bound:
 		_bound = true
 		_view.bind(Game.data, func() -> GameState: return Game.state,
-			func() -> bool: return Game.clock_speed <= 0, func() -> Dictionary: return _drawn)
+			func() -> bool: return Game.clock.speed <= 0, func() -> Dictionary: return _drawn)
 		_view.set_font(UiPalette.role_font("body_italic"))
 		_build_board()
 		_orders.follow(_view)
@@ -129,7 +129,7 @@ func open() -> void:
 		var confirm := _orders.confirm_panel()
 		confirm.placed.connect(_make_way)
 		confirm.visibility_changed.connect(_make_way)
-		SignalHub.state_changed.connect(refresh)
+		Game.on(&"revision", refresh)
 		(%Key as WarMarginKey).setup(Game.data, _view)
 		_folio.set_tier(Game.data, Map3DQuality.resolve_here(GameSettings.path))
 		_view.camera_moved.connect((%Key as WarMarginKey).queue_redraw)
@@ -143,11 +143,11 @@ func open() -> void:
 		_view.plan_input().order_drawn.connect(_on_order_drawn)
 		_view.plan_input().refused.connect(Game.publish_news)
 		_view.set_caps_font(UiPalette.role_font("header"))
-		SignalHub.plans_changed.connect(_view.refresh_plans)
+		Game.on(&"plans_changed", _view.refresh_plans)
 		_plans.bind(self, _view, %GroundMenu, %PlanForm, %PlanName, %ToolRoll, slip, _orders)
 	# the clock stops and nothing starts it while the room is open (owner
 	# 2026-10-02: 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出)
-	Game.hold_clock("war_room")
+	Game.clock.hold("war_room")
 	_drawn = _read_drawn()
 	visible = true
 	_view.set_active(true)
@@ -168,7 +168,7 @@ func _show_board_chrome(on: bool) -> void:
 		_orders.withdraw_aim()
 		(%HoverSlip as WarHoverSlip).hide_slip()
 	if on:
-		Game.mark_missives_seen()   # the easel faced: its letters are seen
+		Game.send(&"mark_missives_seen")   # the easel faced: its letters are seen
 	%BackToTable.visible = on
 	_make_way()   # the margin slip makes way for the board (and for a docked book)
 	%KeySlip.visible = not on
@@ -380,7 +380,7 @@ func _on_leave(choice: String) -> void:
 	_leave_then = Callable()
 	match choice:
 		"discard":
-			Game.discard_drafts()
+			Game.send(&"discard_drafts")
 			close()
 		"keep":
 			close()
@@ -432,7 +432,7 @@ func close(animate := true) -> void:
 	_view.set_active(false)
 	_view.clear_selection()   # a closed room's selection must never take Escape
 	# let go, but not restarted: the player starts the clock again (owner 2026-10-02)
-	Game.release_clock_holds("war_room")
+	Game.clock.release("war_room")
 	closed.emit()
 	if animate and get_parent() != null:
 		WarScrollReveal.play(get_parent(), rect, picture, false,

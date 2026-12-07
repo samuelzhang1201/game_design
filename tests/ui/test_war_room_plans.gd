@@ -6,10 +6,10 @@ extends GutTest
 ## reads a supposed piece.
 
 func _room() -> WarRoomScreen:
-	Game.start_campaign(44)
-	Game.next_tick()
+	Game.run(&"start_campaign", [44])
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -76,9 +76,9 @@ func test_a_right_click_on_open_ground_places_a_supposed_piece_through_the_form(
 	var form := screen.get_node("%PlanForm") as WarPlanForm
 	assert_true(form.visible, "the Place form")
 	assert_gt((form.get_node("%Figures") as Node).get_child_count(), 0, "its figures read live")
-	watch_signals(SignalHub)
+	watch_signals(Game)
 	(form.get_node("%Place") as Button).pressed.emit()
-	assert_signal_emitted(SignalHub, "plans_changed")
+	assert_signal_emitted(Game, "plans_changed")
 	var pieces: Dictionary = Game.state.war_plans["pieces"]
 	assert_eq(pieces.size(), 1)
 	var p: Dictionary = pieces.values()[0]
@@ -119,7 +119,7 @@ func test_a_rows_slot_draws_a_front_in_that_sides_colour_facing_the_other_side()
 	var to := Vector2(view.size) * Vector2(0.6, fy)
 	# a blue mark below the line: the red front faces it
 	var below := view.pack_at(Vector2(view.size) * Vector2(0.45, fy) + Vector2(0, 30))
-	Game.draw_plan("phase", "blue", PackedVector2Array([below, below + Vector2(3, 0)]), 0.0, "Line I", false)
+	Game.run(&"draw_plan", ["phase", "blue", PackedVector2Array([below, below + Vector2(3, 0)]), 0.0, "Line I", false])
 	var target := view.camera_rig().target
 	_drag(view, from, to)
 	assert_eq(view.camera_rig().target, target, "drawing never pans")
@@ -173,7 +173,7 @@ func test_a_drag_carries_a_supposed_piece_and_delete_and_undo() -> void:
 	var screen := await _room()
 	var view := screen.view()
 	var at := _open_land(screen)
-	var id := Game.place_plan_piece("infantry", 1000, WarPlans.UNKNOWN, view.pack_at(at), 0)
+	var id: String = Game.run(&"place_plan_piece", ["infantry", 1000, WarPlans.UNKNOWN, view.pack_at(at), 0])
 	await wait_process_frames(2)
 	var spot: Vector2 = view.screen_pos_of_px(WarPlans.at_px(Game.data, Game.state.war_plans["pieces"][id]))
 	var to := spot + Vector2(60, 20)
@@ -200,7 +200,7 @@ func test_the_slip_reads_a_supposed_piece() -> void:
 	var screen := await _room()
 	var view := screen.view()
 	var at := _open_land(screen)
-	var id := Game.place_plan_piece("cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0)
+	var id: String = Game.run(&"place_plan_piece", ["cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0])
 	await wait_process_frames(2)
 	view.plan_hovered.emit(id, at)
 	var slip := screen.get_node("%HoverSlip") as WarHoverSlip
@@ -214,7 +214,7 @@ func test_the_scraper_removes_a_stroke() -> void:
 	var view := screen.view()
 	var a := view.pack_at(Vector2(view.size) * Vector2(0.3, 0.5))
 	var b := view.pack_at(Vector2(view.size) * Vector2(0.7, 0.5))
-	var id := Game.draw_plan("front", "red", PackedVector2Array([a, b]), 0.0, "", false)
+	var id: String = Game.run(&"draw_plan", ["front", "red", PackedVector2Array([a, b]), 0.0, "", false])
 	view.plan_input().pick_action("red", WarPlanInput.SCRAPE)
 	var on: Vector2 = view.screen_pos_of_px(a.lerp(b, 0.5))
 	_button(view, on, true)
@@ -228,7 +228,7 @@ func test_the_blue_scraper_leaves_a_red_mark() -> void:
 	var view := screen.view()
 	var a := view.pack_at(Vector2(view.size) * Vector2(0.3, 0.5))
 	var b := view.pack_at(Vector2(view.size) * Vector2(0.7, 0.5))
-	var id := Game.draw_plan("front", "red", PackedVector2Array([a, b]), 0.0, "", false)
+	var id: String = Game.run(&"draw_plan", ["front", "red", PackedVector2Array([a, b]), 0.0, "", false])
 	view.plan_input().pick_action("blue", WarPlanInput.SCRAPE)
 	var on: Vector2 = view.screen_pos_of_px(a.lerp(b, 0.5))
 	_button(view, on, true)
@@ -241,7 +241,7 @@ func test_a_red_arrow_is_drawn_for_a_selected_supposed_piece() -> void:
 	var screen := await _room()
 	var view := screen.view()
 	var at := _open_land(screen)
-	var id := Game.place_plan_piece("cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0)
+	var id: String = Game.run(&"place_plan_piece", ["cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0])
 	await wait_process_frames(2)
 	var roll := screen.get_node("%ToolRoll") as WarToolRoll
 	assert_ne(roll.slot("arrow", "red").why, "")
@@ -256,7 +256,7 @@ func test_a_red_arrow_is_drawn_for_a_selected_supposed_piece() -> void:
 		func(s: Dictionary) -> bool: return String(s["kind"]) == "arrow")
 	assert_eq(arrows.size(), 1)
 	assert_eq([String(arrows[0]["colour"]), String(arrows[0]["of"])], ["red", id])
-	Game.remove_plan(id)
+	Game.run(&"remove_plan", [id])
 	assert_true((Game.state.war_plans["strokes"] as Dictionary).is_empty(), "the piece's arrow went with it")
 
 
@@ -286,7 +286,7 @@ func test_the_facing_handle_flips_a_chosen_front() -> void:
 	var view := screen.view()
 	var a := view.pack_at(Vector2(view.size) * Vector2(0.3, 0.5))
 	var b := view.pack_at(Vector2(view.size) * Vector2(0.7, 0.5))
-	var id := Game.draw_plan("front", "red", PackedVector2Array([a, b]), 0.0, "", false, 0)
+	var id: String = Game.run(&"draw_plan", ["front", "red", PackedVector2Array([a, b]), 0.0, "", false, 0])
 	var on: Vector2 = view.screen_pos_of_px(a.lerp(b, 0.3))
 	_button(view, on, true)
 	_button(view, on, false)

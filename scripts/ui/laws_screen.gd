@@ -49,7 +49,7 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void:
 		if visible:
 			_refresh())
-	SignalHub.state_changed.connect(func() -> void: _dirty = true)
+	Game.on(&"revision", func() -> void: _dirty = true)
 	show_page(_page)
 
 
@@ -153,7 +153,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Give the order; a refusal is said in the news bar. A decree given is said
 ## once, by its couriers as they set out (CourierSystem.news), not here.
 func _decree(law: String, value: String) -> void:
-	var out := Game.try_execute(ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value}))
+	var out: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
 	if not bool(out.get("ok", false)):
 		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 	decreed.emit(out)

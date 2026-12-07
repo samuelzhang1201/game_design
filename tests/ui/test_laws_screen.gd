@@ -10,11 +10,11 @@ extends GutTest
 ## The court on a fresh reign (as test_war_room_screen.gd begins it), the
 ## opening event answered so nothing waits on the table.
 func _court() -> GameRoot:
-	Game.start_campaign(44)
-	Game.next_tick()
+	Game.run(&"start_campaign", [44])
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
-	Game.state.metrics["treasury"] = 5000.0
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 5000.0)
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -39,7 +39,7 @@ func after_each() -> void:
 	if _gut_layer != null:
 		_gut_layer.visible = true
 	if Game.state != null:
-		Game.set_clock_speed(0)
+		Game.clock.set_speed(0)
 
 
 ## A real left click: press and release at `at`, a frame apart.
@@ -163,8 +163,8 @@ func test_choosing_a_value_shows_the_cost_from_the_preview() -> void:
 	assert_false(row.decree_button().disabled, "Decree may be pressed")
 	assert_eq(row.effects_text(), "", "the tax law's rows in law_effects.csv: none")
 	# a chest that cannot pay: Decree greys and the row says why
-	Game.state.metrics["treasury"] = 0.0
-	SignalHub.state_changed.emit()
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0.0)
+	Game.fixture()
 	await wait_process_frames(2)
 	var refused := LawSystem.preview(Game.data, Game.state, "tax_rate", v)
 	assert_ne(refused["refusal"], Msg.ok())
@@ -202,7 +202,7 @@ func test_decree_sends_the_order_and_the_delivery_text_follows_the_days() -> voi
 	assert_string_contains(row.delivery_text(), "0 / %d %s" % [n, _word("provinces")])
 	assert_string_contains(row.decreed_text(), Words.value_word(v))
 	for i in int(p["max_days"]) + 2:
-		Game.advance_day()
+		Game.run(&"advance_day")
 		await wait_process_frames(1)
 		if int(LawSystem.delivery(Game.data, Game.state, "tax_rate")["reached"]) == n:
 			break
@@ -219,7 +219,7 @@ func test_a_decree_is_one_news_line_at_send() -> void:
 	var screen := await _open(r)
 	var said: Array = []
 	var hear := func(t: String) -> void: said.append(t)
-	SignalHub.news_published.connect(hear)
+	Game.news_published.connect(hear)
 	var row := screen.row("tax_rate")
 	var v := _other_tax()
 	await _choose(r, row, v)
@@ -227,10 +227,10 @@ func test_a_decree_is_one_news_line_at_send() -> void:
 	assert_gt(n, 0)
 	await _click_on(r, row.decree_button())
 	assert_eq(said, [], "nothing said on the press of a paused clock")
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	await wait_process_frames(2)
-	Game.set_clock_speed(0)
-	SignalHub.news_published.disconnect(hear)
+	Game.clock.set_speed(0)
+	Game.news_published.disconnect(hear)
 	var label := String(LawSystem.def(Game.data, "tax_rate")["label"])
 	var about := said.filter(func(t: String) -> bool: return t.to_lower().contains(label.to_lower()))
 	assert_eq(about, ["The decree on %s is sent: %d couriers." % [label, n]], "one line: %s" % [said])
@@ -238,20 +238,20 @@ func test_a_decree_is_one_news_line_at_send() -> void:
 
 func test_the_screen_works_while_the_clock_runs() -> void:
 	var r: GameRoot = await _court()
-	Game.set_clock_speed(1)
-	assert_eq(Game.clock_speed, 1)
-	var held := Game.clock_held
+	Game.clock.set_speed(1)
+	assert_eq(Game.clock.speed, 1)
+	var held := Game.clock.held
 	var screen := await _open(r)
 	assert_true(screen.visible)
-	assert_eq(Game.clock_speed, 1, "opening the laws stops nothing")
-	assert_eq(Game.clock_held, held, "and holds nothing")
-	assert_false(Game.is_holding_clock("laws"))
+	assert_eq(Game.clock.speed, 1, "opening the laws stops nothing")
+	assert_eq(Game.clock.held, held, "and holds nothing")
+	assert_false(Game.clock.is_holding("laws"))
 	var row := screen.row("tax_rate")
 	await _choose(r, row, _other_tax())
 	watch_signals(screen)
 	await _click_on(r, row.decree_button())
 	assert_signal_emit_count(screen, "decreed", 1, "an order is given on a running clock")
-	assert_eq(Game.clock_speed, 1)
+	assert_eq(Game.clock.speed, 1)
 
 
 func test_esc_closes_it_before_the_pause_menu() -> void:
@@ -277,9 +277,9 @@ func test_the_missing_places_list_names_each_with_days_left() -> void:
 		var o: Dictionary = CourierSystem.first_order(Game.state.couriers[i])
 		if String(o.get("law", "")) == "tax_rate":
 			gone_key = String(o["scope_key"])
-			Game.state.couriers.remove_at(i)
+			Game.fixture(func(s: GameState) -> void: s.couriers.remove_at(i))
 			break
-	SignalHub.state_changed.emit()
+	Game.fixture()
 	await wait_process_frames(2)
 	await _click_on(r, row.places_button())
 	assert_true(screen.detail().visible, "the list of places not yet told opens")
@@ -386,7 +386,7 @@ func test_a_same_day_change_of_owner_redraws_the_row() -> void:
 			lose = code
 			break
 	assert_true(MapOwnership.set_owner(Game.data, Game.state, lose, other, "test: the province falls"))
-	SignalHub.state_changed.emit()
+	Game.fixture()
 	await wait_process_frames(2)
 	assert_string_contains(row.delivery_text(), "0 / %d %s" % [n - 1, _word("provinces")],
 		"the lost province is no longer counted")
@@ -408,8 +408,8 @@ func test_the_chosen_value_is_forgotten_on_close_and_on_a_new_reign() -> void:
 	assert_eq(row.preview_text(), "")
 	assert_eq(row.decree_button().tooltip_text, _word("refusal_unchanged"))
 	await _choose(r, row, _other_tax())
-	Game.start_campaign(45)
-	SignalHub.state_changed.emit()
+	Game.run(&"start_campaign", [45])
+	Game.fixture()
 	await wait_process_frames(2)
 	assert_eq(String(row.choice().get_item_metadata(row.choice().selected)),
 		LawSystem.decreed(Game.data, Game.state, "tax_rate"), "a new reign: the new decree")
@@ -434,7 +434,7 @@ func test_a_place_gained_since_is_listed_as_not_sent() -> void:
 			gained = code
 			break
 	assert_true(MapOwnership.set_owner(Game.data, Game.state, gained, realm, "test: the province comes over"))
-	SignalHub.state_changed.emit()
+	Game.fixture()
 	await wait_process_frames(2)
 	assert_string_contains(row.delivery_text(), "1 %s" % _word("not_sent"))
 	await _click_on(r, row.places_button())
@@ -496,7 +496,7 @@ func test_places_shows_only_while_a_place_is_untold() -> void:
 	await wait_process_frames(2)
 	assert_true(row.places_button().visible, "couriers riding: the list has places")
 	for i in 60:
-		Game.advance_day()
+		Game.run(&"advance_day")
 		await wait_process_frames(1)
 		var dl := LawSystem.delivery(Game.data, Game.state, "tax_rate")
 		if int(dl["riding"]) == 0:

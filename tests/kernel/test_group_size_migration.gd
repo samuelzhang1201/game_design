@@ -85,8 +85,8 @@ func test_load_and_resumed_day_boundary_regroup_even_after_living_v2() -> void:
 	assert_true(SaveLoad.save_game(f.state, path))
 	var old_data: DataRepository = Game.data
 	var old_state: GameState = Game.state
-	Game.data = f.repo
-	assert_eq(Game.load_campaign(path), Game.Result.OK, Game.last_error_detail)
+	Game.use_data(f.repo)
+	assert_eq(Game.run(&"load_campaign", [path]), Kernel.Result.OK, Game.last_error_detail)
 	assert_eq(Game.state.battles[0].groups[f.code].size(), 3, "load retains the old day inputs")
 	assert_eq(Game.state.day_resolution, tx)
 	var resumed := GameState.from_dict(Game.state.to_dict(), false)
@@ -98,8 +98,8 @@ func test_load_and_resumed_day_boundary_regroup_even_after_living_v2() -> void:
 	var hash_after := SaveLoad.state_hash(resumed)
 	assert_eq(MilitaryReorganization.reconcile(f.repo, resumed).status, "complete")
 	assert_eq(SaveLoad.state_hash(resumed), hash_after)
-	Game.data = old_data
-	Game.state = old_state
+	Game.use_data(old_data)
+	Game.run(&"adopt_state", [old_state])
 
 func test_invalid_group_version_or_size_cannot_publish_a_candidate() -> void:
 	for pair: Array in [["group_size_version", 3], ["group_size_version", 2.5], ["group_size_men", 0], ["group_size_men", 1000]]:

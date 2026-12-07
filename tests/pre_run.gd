@@ -25,5 +25,8 @@ func run() -> void:
 	# the overlays are made in _ready, not a frame apiece (a test reads them at once)
 	GameRoot.stepwise_overlays = false
 	GameSettings.path = RunDir.dir("suite").path_join("test_settings.cfg")
+	# a screen's write runs at once, so a test reads the state right after a
+	# click (Game.pump_on_send; the queue's own timing: test_game_queue.gd)
+	Game.pump_on_send = true
 	# the pause menu's Save / Load Game, never the player's own save
 	Game.save_path = RunDir.dir("suite").path_join("save.json")

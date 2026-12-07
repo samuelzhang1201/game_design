@@ -9,7 +9,7 @@ func _root() -> GameRoot:
 	return r
 
 func _court() -> GameRoot:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -62,17 +62,17 @@ func test_a_quiet_day_leaves_the_table_alone() -> void:
 	# every realm town stocked, so no garrison's town runs dry and files a
 	# supply letter today (a letter is something the table watches)
 	for t: String in TownStores.realm_towns(Game.data, Game.state):
-		Game.state.town_stock[t] = {"crown": 100000, "lord": 0, "house": 0}
+		Game.fixture(func(s: GameState) -> void: s.town_stock[t] = {"crown": 100000, "lord": 0, "house": 0})
 	TownStores.sync_metrics(Game.data, Game.state)
 	r.bottom_bar().button("MANORS").pressed.emit()
 	await wait_process_frames(2)
 	var built := panel.rebuilds
-	Game.advance_day()
+	Game.run(&"advance_day")
 	await wait_process_frames(1)
 	assert_eq(panel.rebuilds, built, "a day that moved nothing it shows")
 	var cell := int(panel.rows()[0]["cell"])
-	Game.state.manor_focus[str(cell)] = {"code": "x", "tick": Game.state.tick}
-	SignalHub.state_changed.emit()
+	Game.fixture(func(s: GameState) -> void: s.manor_focus[str(cell)] = {"code": "x", "tick": Game.state.tick})
+	Game.fixture()
 	await wait_process_frames(1)
 	assert_eq(panel.rebuilds, built + 1, "a manor's work changed: rebuilt")
 

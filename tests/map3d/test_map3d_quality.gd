@@ -9,7 +9,7 @@ var _cfg := RunDir.dir("map3d_quality").path_join("settings.cfg")
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func after_each() -> void:
@@ -158,10 +158,10 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	var c := v.context()
 	var low := Map3DQuality.row(Game.data, "low")
 	assert_almost_eq(c.line_step(), Game.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	v._process(0.1)
 	assert_eq(v.cloud_count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (owner 2026-09-30)")
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	assert_false((v.get_node("Viewport/World/Clouds/Shadows") as Node3D).visible)
 	assert_false((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
 	v.set_quality("ultra")

@@ -25,7 +25,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func _view() -> Map3DView:
@@ -101,7 +101,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	var code: String = codes[0]
 	var r := Units.row(Game.data, code, Game.state)
 	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(Game.data, v._ctx.meta, Game.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.view_size.y))
-	Game.state.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
+	Game.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
 	var here := ArmySystem.pack_to_metres(Game.data, Vector2(float(r["x"]), float(r["y"])))
@@ -114,7 +114,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_null(fan.owner, "never saved")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("half_arc")), deg_to_rad(60.0), 0.0001)
 	assert_eq(float(fan.get_instance_shader_parameter("phase")), Map3DUnitScout.phase_of(code), "phase hashed from the code")
-	Game.state.regiments[code]["order"] = ArmySystem.ORDER_STANDBY
+	Game.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "it stops, the fan goes")
 	ArmySystem.set_march_m(Game.data, Game.state, code, here + Vector2i(40000, 0))

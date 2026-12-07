@@ -57,7 +57,7 @@ func _pop(at: Vector2) -> void:
 func _on_id(id: int) -> void:
 	if id != SEND or _target.x < 0.0:
 		return
-	var out := Game.try_execute(ActionRequest.make("SPY_SEND", {"x": _target.x, "y": _target.y}))
+	var out: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make("SPY_SEND", {"x": _target.x, "y": _target.y})])
 	if not bool(out.get("ok", false)):
 		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 		_target = Vector2(-1, -1)

@@ -5,8 +5,8 @@ extends GutTest
 ## The court on a fresh reign, as Start Game begins it but without the
 ## opening narration's screen, which no test here needs.
 func _court() -> GameRoot:
-	Game.start_campaign(44)   # the seed Start Game begins
-	Game.next_tick()
+	Game.run(&"start_campaign", [44])   # the seed Start Game begins
+	Game.run(&"next_tick")
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -116,9 +116,9 @@ func test_escape_clears_the_box_and_opens_no_menu() -> void:
 func test_a_space_in_the_box_is_typed_not_the_clock() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	var held := Game.clock_held
-	var speed := Game.clock_speed
+	var held := Game.clock.held
+	var speed := Game.clock.speed
 	await _type(screen, "a b")
 	assert_eq(screen.search_box().text, "a b", "the space reached the box")
-	assert_eq(Game.clock_speed, speed, "the clock did not toggle")
-	assert_eq(Game.clock_held, held)
+	assert_eq(Game.clock.speed, speed, "the clock did not toggle")
+	assert_eq(Game.clock.held, held)

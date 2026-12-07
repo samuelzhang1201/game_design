@@ -47,7 +47,7 @@ var _dashboard: RealmDashboard
 var _military_view := false
 var _manor_master: ManorMasterPanel
 var _manor_view := false
-## Whether the Crown has asked for the realm's card (SignalHub.realm_card_requested).
+## Whether the Crown has asked for the realm's card (Game.realm_card_requested).
 var _realm_view := false
 ## What the left column showed last, kept on it while it slides out.
 var _left_shown: Control
@@ -61,7 +61,7 @@ var _map3d_military := false
 ## the council column's leather. _ready fetches the nodes and wires signals;
 ## log lines and suggestion buttons are spawned at runtime below. Under
 ## balance ui_war_table 0 it puts the 2026-09-28 leather on instead
-## (_dress_leather). The TopBar instance wires itself to SignalHub's notifications.
+## (_dress_leather). The TopBar instance wires itself to Game's notifications.
 func _ready() -> void:
 	if UiPalette.war_table():
 		_handle = %CouncilHandle
@@ -108,7 +108,7 @@ func _ready() -> void:
 		_detail.show_card({})
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
-	SignalHub.realm_card_requested.connect(toggle_realm_card)
+	Game.realm_card_requested.connect(toggle_realm_card)
 	if UiPalette.war_table():
 		# the report writes in paper ink and is drawn only as tall as the
 		# realm's card (the compass is the map's own, at its top-left)
@@ -343,7 +343,7 @@ func _render_suggestions(report: TickReport) -> void:
 		_suggestion_buttons.append(b)
 
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
-	var result: Dictionary = Game.try_execute(sug["request"])
+	var result: Dictionary = await Game.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
 		_log("Herald", Words.text(Game.data, Game.state, result["error"]))
 		return

@@ -4,7 +4,7 @@ extends GutTest
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func _land_cells() -> Array:

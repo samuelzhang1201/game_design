@@ -16,7 +16,7 @@ var _rivers_json := _dir.path_join("rivers.json")
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -389,11 +389,11 @@ func test_clouds_come_with_play_and_go_with_pause() -> void:
 	var v := _view()
 	v.activate()
 	assert_true("Clouds" in v.layer_names())
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	v._process(0.1)
 	var deck := v.world().get_node("Clouds") as Map3DLayerClouds
 	assert_eq(v.cloud_count(), deck.max_clouds)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	v._process(deck.fade_s + 0.1)
 	assert_eq(v.cloud_count(), 0)
 
@@ -561,7 +561,7 @@ func test_a_conquest_redraws_the_borders() -> void:
 	MapOwnership.set_owner(Game.data, Game.state, province, player, "test: conquest")
 	v.refresh_borders()
 	assert_ne(v.line_mesh("Kingdoms"), before, "a new mesh for the new outline")
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func test_a_pinch_zooms_and_a_two_finger_drag_pans() -> void:

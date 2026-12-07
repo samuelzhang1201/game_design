@@ -88,7 +88,7 @@ func _foreign_province() -> String:
 	return ""
 
 func test_house_of_uses_the_binding_then_the_capital_town() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	assert_false(Game.data.house_bindings.is_empty(), "the pack binds houses to land")
 	var bound: String = Game.data.house_bindings.keys()[0]
 	assert_eq(MapObjects.house_of(Game.data, bound),
@@ -101,7 +101,7 @@ func test_house_of_uses_the_binding_then_the_capital_town() -> void:
 # --- info cards after Azgaar's burg editor (user request 2026-09-09) --------
 
 func test_burg_card_carries_the_towns_facts_and_goods() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var realm: Dictionary = Game.data.kingdoms[_player_realm()]
 	var code := String(realm["capital_burg"])
 	var card := MapObjects.burg_card(Game.data, Game.state, code)
@@ -123,7 +123,7 @@ func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 ## A town card offers a spy too (owner 2026-09-28), aimed at the town's own
 ## point — burg_card's SPY_SEND wiring, untested until fix round 1.
 func test_burg_card_offers_a_spy_at_its_point() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var realm: Dictionary = Game.data.kingdoms[_player_realm()]
 	var code := String(realm["capital_burg"])
 	var card := MapObjects.burg_card(Game.data, Game.state, code)
@@ -136,7 +136,7 @@ func test_burg_card_offers_a_spy_at_its_point() -> void:
 	assert_eq(Vector2(float(p["x"]), float(p["y"])), card["center"], "aimed at the town's own point")
 
 func test_province_card_is_full_at_home_and_basic_abroad() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var mine := MapObjects.province_card(Game.data, Game.state, _own_province())
 	assert_eq(String(mine["known"]), "full")
 	var labels: Array = []
@@ -151,7 +151,7 @@ func test_province_card_is_full_at_home_and_basic_abroad() -> void:
 	assert_true(theirs["production"].is_empty())
 
 func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var goods := Game.data.world_table("economy", "goods")
 	assert_eq(MapObjects.good_tag(Game.data, "grain"), "tag_food")
 	var tagged := 0

@@ -343,7 +343,7 @@ func _pop(at: Vector2) -> void:
 
 ## Why a route cannot be planned now, "" on a paused clock.
 func _paused_reason() -> String:
-	if Game.clock_speed <= 0:
+	if Game.clock.speed <= 0:
 		return ""
 	return String(Game.data.army_route_orders.get("paused_only", {}).get("hint", "Pause the clock first."))
 
@@ -374,7 +374,7 @@ func _refusal(action_code: String, code: String, params: Dictionary = {}) -> Str
 
 func _on_chosen(id: int) -> void:
 	if id == BATTLE:
-		SignalHub.battle_view_requested.emit(_code)
+		Game.battle_view_requested.emit(_code)
 		return
 	if id >= RATE_BASE and id < RATE_BASE + SupplyLines.RATES.size():
 		_send_supply(int(SupplyLines.RATES[id - RATE_BASE]))
@@ -402,7 +402,7 @@ func _on_chosen(id: int) -> void:
 		HALT:
 			if _code != "" and drafting:
 				drafts_planting.emit([_code])
-				Game.plant_draft(_code, WarDrafts.GARRISON, Vector2.ZERO)
+				Game.send(&"plant_draft", [_code, WarDrafts.GARRISON, Vector2.ZERO])
 				drafts_planted.emit([_code])
 				Game.publish_news("A halt for %s is pencilled in." % _name_of(_code))
 			elif _code != "":
@@ -410,7 +410,7 @@ func _on_chosen(id: int) -> void:
 			return
 		STRIKE:
 			if _code != "":
-				Game.strike_draft(_code)
+				Game.send(&"strike_draft", [_code])
 				Game.publish_news("%s's draft is struck out." % _name_of(_code))
 			return
 	if _code == "" or id < 0 or id >= Game.data.army_orders.size():
@@ -482,9 +482,9 @@ func _commit() -> void:
 		for c: String in many:
 			var mine := ArmySystem.carry_of(Game.data, Units.record_or_start(Game.data, Game.state, c))
 			var kept: Dictionary = _edit_hold.get(c, {})
-			Game.plant_draft(c, WarDrafts.MARCH, to, dests[c], carry if carry >= 0 and carry != mine else -1,
+			Game.send(&"plant_draft", [c, WarDrafts.MARCH, to, dests[c], carry if carry >= 0 and carry != mine else -1,
 				town if town != String(SupplyLines.line(Game.state, c).get("town", "")) else "", _rate_of(c),
-				kept.get("hold", {}), String(kept.get("front", "")))
+				kept.get("hold", {}), String(kept.get("front", ""))])
 		_edit_hold = {}
 		drafts_planted.emit(many)
 		Game.publish_news("%s's march is pencilled in." % _name_of(code) if many.size() <= 1 \
@@ -515,7 +515,7 @@ func _commit() -> void:
 	for reqs: Array in sends:
 		var ok := true
 		for req: ActionRequest in reqs.slice(0, reqs.size() - 1):
-			var out := Game.try_execute(req)   # the first sends the courier, the rest ride with him; the march's news follows
+			var out: Dictionary = await Game.ask(&"try_execute", [req])   # the first sends the courier, the rest ride with him; the march's news follows
 			if not bool(out.get("ok", false)):
 				Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 				ok = false
@@ -637,12 +637,12 @@ func _after_hide() -> void:
 
 ## The clock started: no route is planned while time runs.
 func _process(_delta: float) -> void:
-	if _supply_for != "" and Game.clock_speed > 0:
+	if _supply_for != "" and Game.clock.speed > 0:
 		if visible:
 			hide()
 		_end_supply_pick()
 		Game.publish_news("Time runs — the supply order is withdrawn.")
-	if _aiming != "" and Game.clock_speed > 0:
+	if _aiming != "" and Game.clock.speed > 0:
 		if visible:
 			hide()
 		_withdraw("Time runs — the march order is withdrawn.")
@@ -689,7 +689,7 @@ func _run_each(action_code: String, extra: Dictionary) -> void:
 ## Run an order and say what came of it in the news bar — a refusal has to be
 ## visible, or a greyed-out rule looks like a dead button.
 func _run(req: ActionRequest) -> void:
-	var out := Game.try_execute(req)
+	var out: Dictionary = await Game.ask(&"try_execute", [req])
 	if not bool(out.get("ok", false)):
 		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 		return
@@ -701,7 +701,7 @@ func _run(req: ActionRequest) -> void:
 			Game.publish_news(Words.text(Game.data, Game.state, e["reason"]))
 	# An order on a stopped clock waits for play (owner 2026-09-24) — and since
 	# 2026-09-27 it rides by courier, who waits in the capital with it.
-	if Game.clock_speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
+	if Game.clock.speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
 			or req.action_code.begins_with("SUPPLY_")):
 		var code := String(req.params["regiment"])
 		if CourierSystem.carries_orders(Units.row(Game.data, code, Game.state)):

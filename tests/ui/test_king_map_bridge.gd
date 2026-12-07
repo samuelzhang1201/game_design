@@ -9,8 +9,8 @@ func before_each() -> void:
 	_previous_data = Game.data
 
 func after_each() -> void:
-	Game.restart()
-	Game.data = _previous_data
+	Game.run(&"restart")
+	Game.use_data(_previous_data)
 
 func test_royal_popup_starts_closed_until_requested() -> void:
 	var menu := load("res://scenes/panels/king_order_menu.tscn").instantiate() as KingOrderMenu
@@ -63,9 +63,9 @@ class QuietMenu extends KingOrderMenu:
 
 func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	var repo := SuiteData.repo()
-	Game.data = repo
-	Game.state = SuiteData.campaign(repo, 997)
-	Game.set_clock_speed(0)
+	Game.use_data(repo)
+	Game.run(&"adopt_state", [SuiteData.campaign(repo, 997)])
+	Game.clock.set_speed(0)
 	var before := Game.state.king_state.duplicate(true)
 	var view := Map3DView.new()
 	autofree(view)
@@ -80,11 +80,11 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	assert_false(view.aiming)
 	assert_true(menu._pending.is_empty())
 	menu._confirm(order, Vector2.ZERO)
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	menu._chosen(0)
 	assert_true(menu._pending.is_empty())
 	assert_eq(Game.state.king_state, before, "an expired plan cannot spend or move the king")
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 
 class SnapshotView extends Map3DView:
 	var received: Dictionary = {}
@@ -99,9 +99,9 @@ class SnapshotScreen extends Control:
 		return view
 
 func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
-	Game.data = SuiteData.repo()
-	Game.state = SuiteData.campaign(Game.data, 998)
-	Game.set_clock_speed(0)
+	Game.use_data(SuiteData.repo())
+	Game.run(&"adopt_state", [SuiteData.campaign(Game.data, 998)])
+	Game.clock.set_speed(0)
 	var root := GameRoot.new()
 	autofree(root)
 	var screen := SnapshotScreen.new()
@@ -117,7 +117,7 @@ func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	root._process(0.0)
 	assert_eq(view.forwards, 1, "unchanged paused frames reuse the projection")
 	assert_eq(view.get_signal_connection_list("king_menu_requested").size(), 1)
-	Game.state.king_state["x_m"] += 4
+	Game.fixture(func(s: GameState) -> void: s.king_state["x_m"] += 4)
 	root._process(0.0)
 	assert_eq(view.forwards, 2)
 	assert_eq(view.received["king"]["x_m"], Game.state.king_state["x_m"])
@@ -201,9 +201,9 @@ func test_saved_advance_stamp_stays_stationary_until_the_next_day() -> void:
 	assert_ne(bridge.make(repo, state)["king_path"], [KingSystem.position(state)])
 
 func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
-	Game.data = SuiteData.repo()
-	Game.state = SuiteData.campaign(Game.data, 999)
-	Game.set_clock_speed(0)
+	Game.use_data(SuiteData.repo())
+	Game.run(&"adopt_state", [SuiteData.campaign(Game.data, 999)])
+	Game.clock.set_speed(0)
 	var view := Map3DView.new()
 	autofree(view)
 	var menu := QuietMenu.new()

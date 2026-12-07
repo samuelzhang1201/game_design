@@ -5,12 +5,12 @@ const ClearPiece := preload("res://tests/war_room/clear_piece.gd")
 ## The court on a fresh reign, as Start Game begins it but without the
 ## opening narration's screen, which no test here needs.
 func _court() -> GameRoot:
-	Game.start_campaign(44)   # the seed Start Game begins
-	Game.next_tick()
+	Game.run(&"start_campaign", [44])   # the seed Start Game begins
+	Game.run(&"next_tick")
 	# the opening event waits on the table and holds the clock (owner
 	# 2026-10-02): answer it, so these tests measure the room's own hold
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -109,7 +109,7 @@ func test_opening_the_room_withdraws_an_aim_armed_on_the_map() -> void:
 	var r: GameRoot = await _court()
 	var map_orders := r.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
 	var code := String(WarRoom.pieces(Game.data, Game.state)[0]["code"])
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	assert_eq(map_orders.aim_for(code), "", "the aim is armed on a paused clock")
 	assert_eq(map_orders.aiming(), code)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
@@ -165,11 +165,11 @@ func _roll(view: WarRoomView) -> void:
 ## clock first" never stands between a drawn arrow and its march.
 func test_the_clock_cannot_run_in_the_room_so_a_drawn_march_always_arms() -> void:
 	var r: GameRoot = await _court()
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	Game.set_clock_speed(1)
-	assert_eq(Game.clock_speed, 0, "nothing starts the clock in the room")
+	Game.clock.set_speed(1)
+	assert_eq(Game.clock.speed, 0, "nothing starts the clock in the room")
 	var screen := r.war_room_screen()
 	var p := _land_piece(screen)
 	var code := String(p["code"])
@@ -183,7 +183,7 @@ func test_a_committed_march_pencils_a_draft_pennant() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var p: Dictionary = {}
 	for q: Dictionary in WarRoom.on_sheet(Game.data, Game.state, screen.view().sheet_index()):
@@ -243,7 +243,7 @@ func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> vo
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var p := _land_piece(screen)
@@ -280,7 +280,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var codes: Array = []   # two land units on the laid sheet that may march
@@ -329,7 +329,7 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var codes: Array = []   # two land units on the laid sheet that may march
@@ -358,7 +358,7 @@ func test_a_drag_on_the_planned_line_bends_it_into_the_draft() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var p := _land_piece(screen)
@@ -392,13 +392,13 @@ func test_a_click_on_a_riding_pennant_offers_edit_and_a_pencilled_cancel() -> vo
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var p := _land_piece(screen)
 	var code := String(p["code"])
 	var to := _land_near(screen, p["drawn"])
-	assert_true(bool(Game.try_execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y}))["ok"]),
+	assert_true(bool(Game.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})])["ok"]),
 		"a march sent from the 3D map")
 	await wait_process_frames(2)
 	var hit: Dictionary = (view.get_node("%Pennants") as WarPennants).screen_hits(
@@ -422,7 +422,7 @@ func test_a_click_on_a_draft_pennant_offers_edit_and_strike() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var p := _land_piece(screen)
@@ -451,19 +451,19 @@ func test_an_order_on_the_map_sets_the_rooms_draft_aside_and_says_so() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var code := String(_land_piece(r.war_room_screen())["code"])
-	Game.plant_draft(code, "march", _land_near(r.war_room_screen(),
-		ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))))
+	Game.run(&"plant_draft", [code, "march", _land_near(r.war_room_screen(),
+		ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state)))])
 	r.war_room_screen().close(false)
 	await wait_process_frames(1)
 	var heard: Array = []
 	var listen := func(t: String) -> void: heard.append(t)
-	SignalHub.news_published.connect(listen)
+	Game.news_published.connect(listen)
 	var map_menu := r.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
 	assert_false(map_menu.drafting, "the 3D map's orders are sent at once")
 	map_menu._run(ActionRequest.make("ARMY_GARRISON", {"regiment": code}))
-	SignalHub.news_published.disconnect(listen)
+	Game.news_published.disconnect(listen)
 	assert_false(WarDrafts.any(Game.state))
 	assert_true(heard.any(func(t: String) -> bool: return t.contains("draft")), "the news says the draft is set aside")
 
@@ -472,7 +472,7 @@ func test_a_sheet_roll_gives_the_pending_march_up() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var p := _land_piece(screen)
@@ -538,8 +538,8 @@ func test_the_margin_keeps_its_buttons_while_the_list_stands_and_refills_on_reop
 			break
 	ArmySystem.ensure(Game.data, Game.state)
 	var m := ArmySystem.pack_to_metres(Game.data, (WarSheets.series(Game.data)[far]["rect"] as Rect2).get_center())
-	Game.state.regiments[mover]["x_m"] = m.x
-	Game.state.regiments[mover]["y_m"] = m.y
+	Game.fixture(func(s: GameState) -> void: s.regiments[mover]["x_m"] = m.x)
+	Game.fixture(func(s: GameState) -> void: s.regiments[mover]["y_m"] = m.y)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var texts: Array = box.get_children().filter(func(n: Node) -> bool: return n is Button) \
@@ -550,7 +550,7 @@ func test_the_margin_keeps_its_buttons_while_the_list_stands_and_refills_on_reop
 
 func test_closing_the_room_hands_the_column_its_place_back() -> void:
 	var r: GameRoot = await _court()
-	SignalHub.realm_card_requested.emit()   # the column is hidden until something is chosen
+	Game.realm_card_requested.emit()   # the column is hidden until something is chosen
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	r.war_room_screen().close()
@@ -668,8 +668,8 @@ func _room_with_a_draft() -> GameRoot:
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var code := String(_land_piece(r.war_room_screen())["code"])
-	Game.plant_draft(code, "march", ArmySystem.position_of(Game.data, Game.state,
-		Units.row(Game.data, code, Game.state)) + Vector2(10, 0))
+	Game.run(&"plant_draft", [code, "march", ArmySystem.position_of(Game.data, Game.state,
+		Units.row(Game.data, code, Game.state)) + Vector2(10, 0)])
 	return r
 
 
@@ -767,12 +767,12 @@ func test_no_drafts_no_question() -> void:
 
 func test_a_forced_switch_keeps_the_drafts_and_says_so() -> void:
 	var r: GameRoot = await _room_with_a_draft()
-	watch_signals(SignalHub)
+	watch_signals(Game)
 	r._switch_to(GameRoot.State.COURT)
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible)
 	assert_true(WarDrafts.any(Game.state), "an event's switch keeps the drafts")
-	assert_signal_emitted(SignalHub, "news_published")
+	assert_signal_emitted(Game, "news_published")
 
 
 func test_deploy_from_the_leave_prompt_seals_then_leaves_for_the_chosen_tab() -> void:
@@ -807,7 +807,7 @@ func test_the_rooms_scroll_greys_and_lights_with_the_drafts() -> void:
 	var scroll := r.war_room_screen().get_node("%Deploy") as WarDeployScroll
 	assert_true(scroll.button().disabled)
 	var code := String(_land_piece(r.war_room_screen())["code"])
-	Game.plant_draft(code, "garrison", Vector2.ZERO)
+	Game.run(&"plant_draft", [code, "garrison", Vector2.ZERO])
 	await wait_process_frames(1)
 	assert_false(scroll.button().disabled, "the room refreshes it on a state change")
 
@@ -863,7 +863,7 @@ func test_pencilling_into_the_sea_is_refused_at_once_but_an_empty_chest_is_not()
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var p := _land_piece(screen)
 	var code := String(p["code"])
@@ -877,7 +877,7 @@ func test_pencilling_into_the_sea_is_refused_at_once_but_an_empty_chest_is_not()
 	screen.view().ground_clicked.emit(sea, Vector2(100, 100))
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	assert_false(WarDrafts.any(Game.state), "no pennant in the sea")
-	Game.state.metrics["treasury"] = 0.0
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0.0)
 	screen.orders().aim_for(code)
 	screen.view().ground_clicked.emit(_land_near(screen, p["drawn"]), Vector2(100, 100))
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
@@ -901,34 +901,34 @@ func _space() -> void:
 func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_left() -> void:
 	var r: GameRoot = await _court()
 	var fast := int(Game.data.bal("time_speed_fast"))
-	Game.set_clock_speed(fast)
+	Game.clock.set_speed(fast)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(Game.clock_speed, 0, "the room stops the clock")
-	assert_true(Game.clock_held)
-	assert_true(Game.is_holding_clock("war_room"))
+	assert_eq(Game.clock.speed, 0, "the room stops the clock")
+	assert_true(Game.clock.held)
+	assert_true(Game.clock.is_holding("war_room"))
 	_space()
 	await wait_process_frames(2)
-	assert_eq(Game.clock_speed, 0, "Space does not start it in the room")
+	assert_eq(Game.clock.speed, 0, "Space does not start it in the room")
 	var bar: TopBar = r.current_screen.top_bar()
 	for speed: int in [1, fast, int(Game.data.bal("time_speed_faster"))]:
 		var b := bar.clock_button(speed)
 		assert_true(b.disabled, "the %d button is greyed" % speed)
 		b.pressed.emit()
-		assert_eq(Game.clock_speed, 0, "the %d button does not start it" % speed)
+		assert_eq(Game.clock.speed, 0, "the %d button does not start it" % speed)
 	var day := Game.state.absolute_day()
 	await wait_process_frames(10)
 	assert_eq(Game.state.absolute_day(), day, "no day passes in the room")
 	(r.war_room_screen().get_node("%Close") as Button).pressed.emit()
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible)
-	assert_eq(Game.clock_speed, 0, "leaving starts nothing")
-	assert_false(Game.clock_held, "but lets the clock go")
+	assert_eq(Game.clock.speed, 0, "leaving starts nothing")
+	assert_false(Game.clock.held, "but lets the clock go")
 	assert_false(bar.clock_button(1).disabled, "the play buttons are back")
 	_space()
 	await wait_process_frames(2)
-	assert_gt(Game.clock_speed, 0, "after leaving, Space starts it again")
-	Game.set_clock_speed(0)
+	assert_gt(Game.clock.speed, 0, "after leaving, Space starts it again")
+	Game.clock.set_speed(0)
 
 
 ## Every way out of the room lets go of its hold — once: the next holder (the
@@ -955,17 +955,17 @@ func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 		var r: GameRoot = await _court()
 		r.bottom_bar().button("WAR ROOM").pressed.emit()
 		await wait_process_frames(2)
-		assert_true(Game.is_holding_clock("war_room"), door + ": held on entering")
-		watch_signals(SignalHub)
+		assert_true(Game.clock.is_holding("war_room"), door + ": held on entering")
+		watch_signals(Game)
 		(doors[door] as Callable).call(r)
 		await wait_process_frames(2)
 		assert_false(r.war_room_screen().visible, door + " leaves the room")
-		assert_false(Game.is_holding_clock("war_room"), door + " lets the room's hold go")
-		assert_eq(Game.clock_held, r.ledger_screen().visible, door + ": held only while the LEDGER is open")
-		assert_eq(Game.clock_speed, 0, door + " starts nothing")
+		assert_false(Game.clock.is_holding("war_room"), door + " lets the room's hold go")
+		assert_eq(Game.clock.held, r.ledger_screen().visible, door + ": held only while the LEDGER is open")
+		assert_eq(Game.clock.speed, 0, door + " starts nothing")
 		if r.ledger_screen().visible:
 			r.ledger_screen().close()
-			assert_false(Game.clock_held, "the LEDGER opened from the room lets go on closing")
+			assert_false(Game.clock.held, "the LEDGER opened from the room lets go on closing")
 		r.queue_free()
 		await wait_process_frames(1)
 
@@ -980,12 +980,12 @@ func test_the_board_over_the_room_keeps_the_clock_held() -> void:
 	r.open_missive_over_war_room(id)
 	await wait_process_frames(1)
 	assert_true(r.war_room_screen().visible)
-	assert_true(Game.is_holding_clock("war_room"))
-	Game.set_clock_speed(1)
-	assert_eq(Game.clock_speed, 0)
+	assert_true(Game.clock.is_holding("war_room"))
+	Game.clock.set_speed(1)
+	assert_eq(Game.clock.speed, 0)
 	r.missive_screen().visible = false   # the board's own close: back to the room
 	await wait_process_frames(1)
-	assert_true(Game.is_holding_clock("war_room"), "still in the room")
+	assert_true(Game.clock.is_holding("war_room"), "still in the room")
 
 
 ## The leave prompt's every answer that leaves lets the hold go; Stay keeps it.
@@ -996,7 +996,7 @@ func test_the_leave_prompts_answers_let_the_clock_go_only_when_they_leave() -> v
 		await wait_process_frames(1)
 		_prompt(r).chosen.emit(choice)
 		await wait_process_frames(1)
-		assert_eq(Game.is_holding_clock("war_room"), choice == "stay", choice)
+		assert_eq(Game.clock.is_holding("war_room"), choice == "stay", choice)
 		r.queue_free()
 		await wait_process_frames(1)
 
@@ -1005,7 +1005,7 @@ func test_the_leave_prompts_answers_let_the_clock_go_only_when_they_leave() -> v
 ## couriers wait at the capital for play; the room stays open and held.
 func test_deploy_seals_and_sends_under_the_held_clock() -> void:
 	var r: GameRoot = await _room_with_a_draft()
-	assert_true(Game.clock_held)
+	assert_true(Game.clock.held)
 	var couriers := Game.state.couriers.size()
 	var scroll := r.war_room_screen().get_node("%Deploy") as WarDeployScroll
 	scroll.unroll()
@@ -1014,8 +1014,8 @@ func test_deploy_seals_and_sends_under_the_held_clock() -> void:
 	assert_false(WarDrafts.any(Game.state), "every draft ran as its order")
 	assert_gt(Game.state.couriers.size(), couriers, "its courier is dispatched")
 	assert_true(r.war_room_screen().visible, "the room stays open")
-	assert_true(Game.is_holding_clock("war_room"), "and held")
-	assert_eq(Game.clock_speed, 0)
+	assert_true(Game.clock.is_holding("war_room"), "and held")
+	assert_eq(Game.clock.speed, 0)
 
 
 ## Freed while open (the game quits, a test ends): the hold goes with it.
@@ -1023,10 +1023,10 @@ func test_a_room_freed_while_open_lets_the_clock_go() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	assert_true(Game.clock_held)
+	assert_true(Game.clock.held)
 	r.queue_free()
 	await wait_process_frames(1)
-	assert_false(Game.clock_held)
+	assert_false(Game.clock.held)
 
 
 ## Owner 2026-10-02: war room的军队单位位置一定要和大地图一致 — a piece stands

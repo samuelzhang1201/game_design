@@ -10,8 +10,8 @@ func _root() -> GameRoot:
 	return r
 
 func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	assert_false(r.news_ticker().visible, "no ticker on the title screen")
@@ -48,11 +48,11 @@ func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
 		"crawl speed is balance data, not a hardcoded constant")
 
 func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	# an unheard event holds the clock and speaks on the news (owner 2026-10-02)
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -64,13 +64,13 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	assert_has(ticker.items(), "Wolves were heard close to the north villages.")
 	assert_string_contains(ticker.crawl_label().text, "Wolves")
 	# It crawls only while time runs (owner 2026-09-14).
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var x0: float = ticker.crawl_label().position.x
 	await wait_process_frames(10)
 	assert_eq(ticker.crawl_label().position.x, x0, "paused: the line holds still")
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	await wait_process_frames(10)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	assert_lt(ticker.crawl_label().position.x, x0, "time runs: the line crawls leftward")
 	# Every headline is kept, dated, and the LOG opens the history.
 	assert_eq(String(ticker.history()[0]["text"]), "Wolves were heard close to the north villages.")
@@ -101,7 +101,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	Game.state.pending_event = {}
+	Game.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var cell := -1
 	for c: int in MapManors.manors_of_house(Game.data, Game.state, MapManors.crown(Game.state),
 			Game.data.resolve_realm("player_realm")):
@@ -111,17 +111,17 @@ func test_works_are_announced_at_their_milestones() -> void:
 	(Game.state.manor_works[str(cell)] as Array)[0]["days"] = 10
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
-	SignalHub.news_published.connect(handler)
+	Game.news_published.connect(handler)
 	Game.data.balance["time_day_seconds"] = 0.001
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
-		Game.state.pending_event = {}
+		Game.fixture(func(s: GameState) -> void: s.pending_event = {})
 		if not MapManors.is_building(Game.state, cell, "chapel"):
 			break
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	Game.data.balance["time_day_seconds"] = 1.0
-	SignalHub.news_published.disconnect(handler)
+	Game.news_published.disconnect(handler)
 	var joined := "\n".join(got)
 	assert_string_contains(joined, "is 30% done")
 	assert_string_contains(joined, "is 70% done")
@@ -137,7 +137,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	Game.state.pending_event = {}
+	Game.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var cell := -1
 	for c: int in MapManors.manors_of_house(Game.data, Game.state, MapManors.crown(Game.state),
 			Game.data.resolve_realm("player_realm")):
@@ -153,21 +153,21 @@ func test_a_newly_idle_building_is_announced() -> void:
 		need.append(int(inp["units"]))
 		inp["units"] = 1000000000
 	RealmEconomy.forget()
-	Game.state.day = Calendar.DAYS_PER_TICK
+	Game.fixture(func(s: GameState) -> void: s.day = Calendar.DAYS_PER_TICK)
 	var tick := Game.state.tick
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
-	SignalHub.news_published.connect(handler)
+	Game.news_published.connect(handler)
 	Game.data.balance["time_day_seconds"] = 0.001
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
-		Game.state.pending_event = {}
+		Game.fixture(func(s: GameState) -> void: s.pending_event = {})
 		if Game.state.tick > tick:
 			break
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	Game.data.balance["time_day_seconds"] = 1.0
-	SignalHub.news_published.disconnect(handler)
+	Game.news_published.disconnect(handler)
 	for i in need.size():
 		(Game.data.building_inputs["smithy"][i] as Dictionary)["units"] = int(need[i])
 	RealmEconomy.forget()

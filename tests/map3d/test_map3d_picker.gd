@@ -29,7 +29,7 @@ class NoGroundContext extends Map3DContext:
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -146,7 +146,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		entry["rect"] = Rect2(at - box.size * 0.5, box.size)
 		assert_eq(v.pick_at(at), {"kind": "burg", "code": _capital()} if days == 0 \
 			else {"kind": "courier", "id": int(c["id"])})
-	Game.state.couriers.clear()
+	Game.fixture(func(s: GameState) -> void: s.couriers.clear())
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

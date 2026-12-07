@@ -99,8 +99,8 @@ func test_report_panel_only_renders_delivered_rows() -> void:
 func test_read_only_dossier_keeps_character_identity_and_game_state() -> void:
 	var old_state: GameState = Game.state
 	var old_data: DataRepository = Game.data
-	Game.data = SuiteData.repo()
-	Game.state = SuiteData.campaign(Game.data, 91)
+	Game.use_data(SuiteData.repo())
+	Game.run(&"adopt_state", [SuiteData.campaign(Game.data, 91)])
 	var id: String = Game.state.characters.keys()[0]
 	var original: Character = Game.state.characters[id]
 	var before := JSON.stringify(Game.state.to_dict())
@@ -112,8 +112,8 @@ func test_read_only_dossier_keeps_character_identity_and_game_state() -> void:
 	assert_same(Game.state.characters[id], original)
 	assert_eq(JSON.stringify(Game.state.to_dict()), before, "Reading a captive's dossier cannot travel, speak or mutate the campaign")
 	assert_false(panel.get_node("%TalkRow").visible)
-	Game.state = old_state
-	Game.data = old_data
+	Game.run(&"adopt_state", [old_state])
+	Game.use_data(old_data)
 
 func test_host_exposes_both_editor_authored_entry_buttons() -> void:
 	var panel := MilitaryPanel.create()
@@ -160,38 +160,38 @@ func test_battle_panel_labels_missing_reading_unknown() -> void:
 func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	var old_data: DataRepository = Game.data
 	var old_state: GameState = Game.state
-	Game.data = SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo()))
-	Game.state = preload("res://tests/fixtures/battle_scenario.gd").contact(Game.data, 10)
+	Game.use_data(SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo())))
+	Game.run(&"adopt_state", [preload("res://tests/fixtures/battle_scenario.gd").contact(Game.data, 10)])
 	BattleSystem.detect_contacts(Game.data, Game.state)
-	Game.state.king_state = {"x_m": 10000000, "y_m": 10000000}
+	Game.fixture(func(s: GameState) -> void: s.king_state = {"x_m": 10000000, "y_m": 10000000})
 	var code := String(Game.state.battles[0].def[0])
 	var strength_path := "military.kingdoms.%s.strength" % Game.data.resolve_realm("player_realm")
 	Game.data.world_schema.append({"path":strength_path, "type":"int"})
 	Game.data.schema_cache.clear()
-	Game.state.world[strength_path] = 777
+	Game.fixture(func(s: GameState) -> void: s.world[strength_path] = 777)
 	var panel := MilitaryPanel.create()
 	add_child_autofree(panel)
 	panel.refresh()
 	assert_string_contains(panel.get_node("Summary").text.to_lower(), "unknown")
 	var unknown: Array = panel.regiments_chart().rows.filter(func(row: Dictionary) -> bool: return row.text.to_lower().contains("unknown"))
 	assert_eq(unknown.size(), 1)
-	Game.state.king_state.battle_reports = [{"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}}]
+	Game.fixture(func(s: GameState) -> void: s.king_state.battle_reports = [{"unit_readings": {code: {"fit": 321, "wounded": 12, "morale": 70, "supplies": 89, "day": 8}}}])
 	panel.refresh()
 	var arms: Array = panel.arms_chart().rows.duplicate(true)
 	var regs: Array = panel.regiments_chart().rows.duplicate(true)
 	var summary: String = panel.get_node("Summary").text
 	for cohort_id: String in Game.state.military_rosters[code].cohort_ids:
-		Game.state.military_cohorts[cohort_id].fit = 1
-		Game.state.military_cohorts[cohort_id].wounded = 0
-	Game.state.regiments[code].supplies = 1
+		Game.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].fit = 1)
+		Game.fixture(func(s: GameState) -> void: s.military_cohorts[cohort_id].wounded = 0)
+	Game.fixture(func(s: GameState) -> void: s.regiments[code].supplies = 1)
 	panel.refresh()
 	assert_eq(panel.arms_chart().rows, arms)
 	assert_eq(panel.regiments_chart().rows, regs)
 	assert_eq(panel.get_node("Summary").text, summary)
 	assert_string_contains(summary, "strength awaiting a report")
-	Game.state.battles.clear()
+	Game.fixture(func(s: GameState) -> void: s.battles.clear())
 	panel.refresh()
 	assert_string_contains(panel.get_node("Summary").text, "; strength ")
 	assert_false(panel.get_node("Summary").text.contains("awaiting a report"))
-	Game.data = old_data
-	Game.state = old_state
+	Game.use_data(old_data)
+	Game.run(&"adopt_state", [old_state])

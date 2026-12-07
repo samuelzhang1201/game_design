@@ -1,7 +1,7 @@
 extends GutTest
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 func test_known_character_gets_its_own_scene() -> void:
 	var p := CharacterPortrait.instantiate_for("char_marshal")

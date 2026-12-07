@@ -93,7 +93,7 @@ func _focus_review(agreement: bool) -> void:
 		scroll.scroll_vertical = 0
 
 func _cohort(code: String, id: String, count: int, person := "") -> void:
-	Game.state.military_rosters[code].cohort_ids.append(id)
+	Game.fixture(func(s: GameState) -> void: s.military_rosters[code].cohort_ids.append(id))
 	Game.state.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active",
 		"source_province": _review_origin, "source_population_field": "rural_population",
 		"identity": "commoner" if person == "" else "noble", "person_id": person,
@@ -135,8 +135,8 @@ func _stage_review() -> void:
 	assert(_review_person != "", "Review needs an original opposing officer, never a crowned head")
 	for code: String in [_review_own, enemy_code]:
 		for id: String in Game.state.military_rosters[code].cohort_ids:
-			Game.state.military_cohorts.erase(id)
-		Game.state.military_rosters[code].cohort_ids = []
+			Game.fixture(func(s: GameState) -> void: s.military_cohorts.erase(id))
+		Game.fixture(func(s: GameState) -> void: s.military_rosters[code].cohort_ids = [])
 	_cohort(_review_own, "p53-review-own", 600)
 	_cohort(enemy_code, "p53-review-common", 99)
 	_cohort(enemy_code, "p53-review-named", 1, _review_person)
@@ -145,12 +145,12 @@ func _stage_review() -> void:
 		var unit: Dictionary = Game.state.foes[code]
 		unit.x_m = int(at.x_m) + 100
 		unit.y_m = int(at.y_m)
-	Game.state.king_state.x_m = int(at.x_m)
-	Game.state.king_state.y_m = int(at.y_m)
+	Game.fixture(func(s: GameState) -> void: s.king_state.x_m = int(at.x_m))
+	Game.fixture(func(s: GameState) -> void: s.king_state.y_m = int(at.y_m))
 	var battle := {"id": 530053, "att": [_review_own], "def": [enemy_code, other],
 		"rounds": 2, "start_day": Game.state.absolute_day(), "place_x_m": int(at.x_m),
 		"place_y_m": int(at.y_m), "town": "", "parley": {"agreed": {"surrender": {"policy": "accept"}}}}
-	Game.state.battles.append(battle)
+	Game.fixture(func(s: GameState) -> void: s.battles.append(battle))
 	BattleReport.enroll(Game.state, battle, _review_own, "att")
 	BattleReport.enroll(Game.state, battle, enemy_code, "def")
 	_checked(MilitaryRoster.transition(Game.data, Game.state, "p53-review-losses", [

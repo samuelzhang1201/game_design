@@ -40,7 +40,7 @@ func _lines(path: String) -> int:
 ## pause menu's switch, handed to the context and the units layer); the march's
 ## COMMIT / CANCEL and route menu — a route_clicked signal, aim_dest, the
 ## aim_code setter's HUD refresh and a route_ends() forwarder; and the sun's
-## round, one line in _process reading Game.day_progress (the view is the one
+## round, one line in _process reading Game.clock.day_progress (the view is the one
 ## script under scripts/map3d allowed the autoload). The rule is the layer's
 ## (Map3DEnvironment.sun_angles), the menus are ArmyOrderMenu's.
 ##
@@ -51,7 +51,7 @@ func _lines(path: String) -> int:
 ## 561 since the dusk (2026-09-28): the FillLight's @onready, handed to
 ## Map3DEnvironment.sweep_sun, which does the work.
 ## 562 since the courier rides the day as it runs (owner 2026-09-28): one line
-## handing Game.day_progress to the context (day_fn); the layer does the work.
+## handing Game.clock.day_progress to the context (day_fn); the layer does the work.
 ##
 ## 568 since the spy's right-click on the ground (2026-09-28): a signal and its
 ## emit — SpyOrderMenu does the work.

@@ -16,7 +16,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func _letter(subj: Dictionary) -> int:

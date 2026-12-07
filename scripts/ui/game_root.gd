@@ -3,7 +3,7 @@ extends Control
 ## Flow state machine (spec §2). Owns exactly one screen scene at a time;
 ## screens signal upward, GameRoot decides what comes next. R restarts (R12).
 ## Also owns the pause menu (user ruling 2026-08-31): the TopBar's MENU
-## button (via SignalHub.menu_requested) or Esc opens Resume / Save / Load /
+## button (via Game.menu_requested) or Esc opens Resume / Save / Load /
 ## Restart / Quit to Desktop.
 ##
 ## Read in this order: Boot (the launch up to the title and the overlays),
@@ -116,7 +116,7 @@ const OVERLAY_SCENE_OF := {&"_make_ledger": "res://scenes/screens/ledger_screen.
 
 # --- Boot -------------------------------------------------------------------
 # The launch, in order: the heavy art starts loading on worker threads; the
-# window, theme, SignalHub wiring and saved settings are set; a frame later the
+# window, theme, Game wiring and saved settings are set; a frame later the
 # title shows (the launch black's wheel turns over the wait); then the
 # overlays are made one per frame. Nothing reign-related happens here: a reign
 # enters only through the next section.
@@ -143,10 +143,9 @@ func __prepare() -> void:
 	get_window().min_size = MIN_WINDOW_SIZE
 	# One game-wide Theme, inherited by every screen (see UiPalette).
 	theme = UiPalette.build_theme()
-	SignalHub.menu_requested.connect(toggle_pause_menu)
-	SignalHub.clock_changed.connect(_on_clock_changed)
-	SignalHub.battle_decision_changed.connect(_on_battle_decision_changed)
-	SignalHub.day_stopped.connect(__on_day_stopped)
+	Game.menu_requested.connect(toggle_pause_menu)
+	Game.on(&"decision", _on_battle_decision_changed)
+	Game.on(&"day_stopped", __on_day_stopped)
 	__settings.load_saved(Game.data.balance)
 	__settings.changed.connect(__on_setting_changed)
 	Intel.dev_all = __settings.dev_mode()
@@ -244,14 +243,17 @@ func begin_new_reign() -> void:
 	var claimed: bool = await __claim_entry()
 	if not claimed:
 		return
-	var started := Game.start_campaign(44)
-	if started != Game.Result.OK:
+	# The reign and its opening month go in one step: the month runs only on a
+	# reign that started (the kernel's next_tick does nothing without one).
+	var started := {}
+	Game.send(&"start_campaign", [44], func(r: Kernel.Result) -> void: started["result"] = r)
+	var opening: TickReport = await Game.ask(&"next_tick")   # the opening month
+	if started["result"] != Kernel.Result.OK:
 		__entering = false
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(started))
+			current_screen.show_load_failed(CampaignMessages.text(started["result"]))
 		return
-	__reign_replaced(null)
-	_pending_report = Game.next_tick()   # the opening month
+	__reign_replaced(opening)
 	await get_tree().process_frame
 	__entering = false
 	__lay_reign(OpeningNarration.beats(Game.data))
@@ -268,8 +270,8 @@ func continue_saved_reign() -> void:
 		return
 	__entering = false
 	var pack := Game.data.map_id
-	var loaded := Game.load_campaign(Game.save_path)
-	if loaded != Game.Result.OK:
+	var loaded: Kernel.Result = await Game.ask(&"load_campaign", [Game.save_path])
+	if loaded != Kernel.Result.OK:
 		if current_screen is MainMenu:
 			current_screen.show_load_failed(CampaignMessages.text(loaded))
 		return
@@ -283,8 +285,8 @@ func continue_saved_reign() -> void:
 ## suggestions returning next tick; a decision still pending waits on the
 ## table with its presenter (owner 2026-10-02).
 func load_saved_reign() -> void:
-	var loaded := Game.load_campaign(Game.save_path)
-	if loaded != Game.Result.OK:
+	var loaded: Kernel.Result = await Game.ask(&"load_campaign", [Game.save_path])
+	if loaded != Kernel.Result.OK:
 		_pause_status.text = CampaignMessages.text(loaded)
 		return
 	_pause_menu.visible = false
@@ -296,7 +298,7 @@ func restart_reign() -> void:
 	_reset_reports()
 	_pending_report = null
 	_pause_menu.visible = false
-	Game.restart()
+	Game.send(&"restart")
 	_switch_to(State.MENU)
 
 ## The news bar names who waits with the event on the table (owner
@@ -379,7 +381,7 @@ func _settle_overlay(o: Node, new_state: State) -> void:
 
 ## The battle panel stays over a switch while a decision is pending.
 func __battle_panel_on_switch(_s: State) -> void:
-	var pending: Dictionary = Game.battle_view()["decision"]
+	var pending: Dictionary = Game.kernel.query(&"battle_view")["decision"]
 	if pending.is_empty():
 		_battle_panel.hide()
 
@@ -387,8 +389,8 @@ func __battle_panel_on_switch(_s: State) -> void:
 ## (not the title) while a decision is still pending.
 func __battle_encounter_on_switch(new_state: State) -> void:
 	_battle_encounter.hide()
-	if new_state != State.MENU and not Game.pending_decision().is_empty():
-		_show_battle_decision(Game.pending_decision())
+	if new_state != State.MENU and not Game.kernel.query(&"pending_decision").is_empty():
+		_show_battle_decision(Game.kernel.query(&"pending_decision"))
 
 func _make_ledger() -> void:
 	_ledger_screen = __new_overlay("res://scenes/screens/ledger_screen.tscn", "LedgerScreen")
@@ -417,7 +419,7 @@ func _make_missive() -> void:
 	_missive_screen.show_requested.connect(_on_missive_show)
 	# the board shown marks every letter seen (owner 2026-10-10)
 	_missive_screen.visibility_changed.connect(_mark_seen_if_shown)
-	SignalHub.missives_seen.connect(refresh_missive_badge.bind(false))
+	Game.on(&"missives_seen", refresh_missive_badge.bind(false))
 	__place_overlay(_missive_screen, func(_s: State) -> void: _missive_screen.visible = false)
 
 func _make_laws() -> void:
@@ -469,8 +471,8 @@ func _finish_overlays() -> void:
 	__on_switch[_battle_panel] = __battle_panel_on_switch
 	_battle_panel.decision_selected.connect(_on_battle_decision_selected)
 	_battle_panel.order_requested.connect(_on_battle_order)
-	SignalHub.battle_view_requested.connect(_open_battle_for)
-	SignalHub.state_changed.connect(_refresh_battle_panel)
+	Game.battle_view_requested.connect(_open_battle_for)
+	Game.on(&"revision", _refresh_battle_panel)
 	_laws_screen.above = [_report_popup, _pause_menu]
 	_start_bgm()
 	_raise_overlays()
@@ -498,14 +500,14 @@ func _fit_battle_encounter() -> void:
 	_battle_encounter.center_on(map.get_global_rect())
 
 func _on_battle_deployment() -> void:
-	if not Game.pending_decision().is_empty():
+	if not Game.kernel.query(&"pending_decision").is_empty():
 		toggle_war_room()
 
 func _show_battle_decision(decision: Dictionary) -> void:
 	if state == State.MENU or _battle_encounter == null or Game.state == null:
 		return
 	decision = BattlePresentation.decision(Game.data, Game.state, decision)  # Game hands the raw pending decision
-	var view := Game.battle_view()
+	var view: Dictionary = Game.kernel.query(&"battle_view")
 	if String(decision.get("kind", "")) == "battle_event":
 		_battle_encounter.hide()
 		_battle_panel.show_view(view, int(decision["battle_id"]))
@@ -518,8 +520,8 @@ func _show_battle_decision(decision: Dictionary) -> void:
 	_raise_overlays()
 
 func _on_battle_decision_selected(token: String, choice: String) -> void:
-	var result := Game.resolve_battle_decision(token, choice)
-	var view := Game.battle_view()
+	var result: Dictionary = await Game.ask(&"resolve_battle_decision", [token, choice])
+	var view: Dictionary = Game.kernel.query(&"battle_view")
 	var pending: Dictionary = view["decision"]
 	if not pending.is_empty():
 		_show_battle_decision(pending)
@@ -529,7 +531,7 @@ func _on_battle_decision_selected(token: String, choice: String) -> void:
 		_battle_panel.hide()
 
 func _open_battle_for(code: String) -> void:
-	var view := Game.battle_view()
+	var view: Dictionary = Game.kernel.query(&"battle_view")
 	for battle: Dictionary in view["battles"]:
 		for unit: Dictionary in battle["units"]:
 			if unit["code"] == code:
@@ -541,11 +543,11 @@ func _refresh_battle_panel() -> void:
 	_battle_view_revision += 1
 	if Game.state != null:
 		if _prisoner_panel != null and _prisoner_panel.visible:
-			_prisoner_panel.show_view(Game.battle_view().get("prisoners", {}))
+			_prisoner_panel.show_view(Game.kernel.query(&"battle_view").get("prisoners", {}))
 		if _battle_report_panel != null and _battle_report_panel.visible:
-			_battle_report_panel.show_view(Game.battle_view())
+			_battle_report_panel.show_view(Game.kernel.query(&"battle_view"))
 	if _battle_panel != null and _battle_panel.visible and Game.state != null:
-		_battle_panel.show_view(Game.battle_view(), _battle_panel.battle_id())
+		_battle_panel.show_view(Game.kernel.query(&"battle_view"), _battle_panel.battle_id())
 
 func open_prisoners() -> void:
 	if _prisoner_panel == null:
@@ -554,7 +556,7 @@ func open_prisoners() -> void:
 		__on_switch[_prisoner_panel] = func(_s: State) -> void: _prisoner_panel.hide()
 		_prisoner_panel.action_requested.connect(_on_prisoner_action)
 		_prisoner_panel.character_selected.connect(_open_character_record)
-	_prisoner_panel.show_view(Game.battle_view().get("prisoners", {}))
+	_prisoner_panel.show_view(Game.kernel.query(&"battle_view").get("prisoners", {}))
 	_raise_overlays()
 
 func open_battle_reports() -> void:
@@ -562,7 +564,7 @@ func open_battle_reports() -> void:
 		_battle_report_panel = __new_overlay("res://scenes/panels/battle_report_panel.tscn")
 		add_child(_battle_report_panel)
 		__on_switch[_battle_report_panel] = func(_s: State) -> void: _battle_report_panel.hide()
-	_battle_report_panel.show_view(Game.battle_view())
+	_battle_report_panel.show_view(Game.kernel.query(&"battle_view"))
 	_raise_overlays()
 
 func _open_character_record(id: String) -> void:
@@ -574,17 +576,17 @@ func _open_character_record(id: String) -> void:
 	_raise_overlays()
 
 func _on_prisoner_action(code: String, params: Dictionary) -> void:
-	var result := Game.try_execute(ActionRequest.make(code, params))
-	_prisoner_panel.show_view(Game.battle_view().get("prisoners", {}))
+	var result: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make(code, params)])
+	_prisoner_panel.show_view(Game.kernel.query(&"battle_view").get("prisoners", {}))
 	_prisoner_panel.show_result(result)
 
 func _on_battle_order(code: String, id: int, kind: String) -> void:
 	var request_id := "battle-ui:%d:%d:%s" % [id, Game.state.next_courier_id + 1, kind]
-	var result := Game.try_execute(ActionRequest.make("BATTLE_ORDER", {"regiment": code, "battle_id": id, "kind": kind, "request_id": request_id}))
+	var result: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make("BATTLE_ORDER", {"regiment": code, "battle_id": id, "kind": kind, "request_id": request_id})])
 	_refresh_battle_panel()
 	_battle_panel.show_result(result)
 
-## The clock (owner 2026-09-13): at Game.clock_speed, a day passes every
+## The clock (owner 2026-09-13): at Game.clock.speed, a day passes every
 ## time_day_seconds / speed. Works finish, the thirtieth day runs the tick,
 ## and an event that the tick rolls waits as its presenter's matter by the
 ## seal while time runs on (owner 2026-10-02: 玩家不点开的话，游戏照样继续). Real time lives here
@@ -617,20 +619,18 @@ func _refresh_king_map() -> void:
 func _process(delta: float) -> void:
 	_refresh_king_map()
 	if __time_may_run():
-		__clock.step(delta, __no_report_waiting, __on_day_ended)
+		Game.clock.step(delta, __no_report_waiting, __on_day_ended)
 
-## The play clock (PlayClock): days run only through it.
-var __clock := PlayClock.new()
-
+## The play clock (Game.clock): days run only through it.
 func play_clock() -> PlayClock:
-	return __clock
+	return Game.clock
 
 ## Time runs on the court or the conversation, on a running clock, with the
 ## pause menu shut and no spy's report open or waiting (a sealed one may still
 ## be flying to the tab): no time banks behind it, or the days it held back
 ## would all run the frame after its Seal (final review M6).
 func __time_may_run() -> bool:
-	if not state in [State.COURT, State.CONVERSATION] or Game.state == null or Game.clock_speed <= 0:
+	if not state in [State.COURT, State.CONVERSATION] or Game.state == null or Game.clock.speed <= 0:
 		return false
 	if _pause_menu != null and _pause_menu.visible:
 		return false
@@ -681,20 +681,15 @@ func __on_day_ended(out: Dictionary) -> void:
 func __on_day_stopped(error: String) -> void:
 	Game.publish_news("The day's resolution stopped: " + error)
 
-func _on_clock_changed(speed: int) -> void:
-	if speed == 0:
-		__clock.forget_banked()
-		Game.set_day_progress(0.0)
-
+## The kernel's `decision` event: the clock has already stopped for it (Game
+## holds it, and a hold forgets the banked time); the encounter is redrawn.
 func _on_battle_decision_changed(_decision: Dictionary) -> void:
-	__clock.forget_banked()
-	Game.set_day_progress(0.0)
 	_refresh_battle_encounter()
 
 func _refresh_battle_encounter() -> void:
 	if _battle_encounter == null:
 		return
-	var decision := Game.pending_decision()
+	var decision: Dictionary = Game.kernel.query(&"pending_decision")
 	if state == State.MENU or decision.is_empty() \
 			or (_war_room_screen != null and _war_room_screen.visible):
 		_battle_encounter.hide()
@@ -1068,7 +1063,7 @@ func _active_top_bar_height() -> float:
 ## M4) and sees it — unless the board itself asked, having just redrawn.
 func refresh_missive_badge(and_board := true) -> void:
 	if Game.state != null and missive_board_shown():
-		Game.mark_missives_seen()   # its signal comes back here once, then finds nothing new
+		Game.send(&"mark_missives_seen")   # its signal comes back here once, then finds nothing new
 	if _bottom_bar != null and Game.state != null:
 		_bottom_bar.set_badge("MISSIVE", MissiveLog.unseen(Game.state))
 	if and_board and _missive_screen != null and _missive_screen.visible and Game.state != null:
@@ -1085,7 +1080,7 @@ func missive_board_shown() -> bool:
 
 func _mark_seen_if_shown() -> void:
 	if _missive_screen.is_visible_in_tree():
-		Game.mark_missives_seen()
+		Game.send(&"mark_missives_seen")
 
 ## A note on the WAR ROOM's easel (spec 2026-10-02-war-room-v2 §1.3): the
 ## Missive board opens on that letter OVER the room, which stays open, so
@@ -1133,8 +1128,8 @@ func on_new_missives(ids: Array) -> void:
 		if m.is_empty():
 			continue
 		if String(m["kind"]) == "spy":
-			Game.set_clock_speed(0)
-			__clock.forget_banked()  # a stop banks no time (final review M6)
+			Game.clock.set_speed(0)
+			Game.clock.forget_banked()  # a stop banks no time (final review M6)
 			_pending_reports.append(id)
 		else:
 			if String(m["kind"]) == "monthly":
@@ -1165,10 +1160,10 @@ func _next_report() -> void:
 				_report_popup.center_on(current_screen.map_panel().get_global_rect())
 			# Play may have been pressed while the last one flew to the tab
 			# (final review M6): a report always opens on a stopped clock.
-			Game.set_clock_speed(0)
-			__clock.forget_banked()
+			Game.clock.set_speed(0)
+			Game.clock.forget_banked()
 			_report_popup.open(m)
-			Game.mark_missives_seen(int(m["id"]))   # seen in its dialog (owner 2026-10-10)
+			Game.send(&"mark_missives_seen", [int(m["id"])])   # seen in its dialog (owner 2026-10-10)
 			return
 
 ## Seal (spec 2026-09-28 §2): the dialog shrinks into an envelope and flies to
@@ -1367,8 +1362,9 @@ func map3d_view() -> bool:
 ## state is Game's to write); the root forgets its own accumulated clock
 ## seconds with it.
 func hold_clock_before_month_end(day_ceiling: int) -> void:
-	if Game.hold_day_before_month_end(day_ceiling):
-		__clock.forget_banked()
+	Game.send(&"hold_day_before_month_end", [day_ceiling], func(rolled: bool) -> void:
+		if rolled:
+			Game.clock.forget_banked())
 
 func bottom_bar() -> BottomBar:
 	return _bottom_bar
