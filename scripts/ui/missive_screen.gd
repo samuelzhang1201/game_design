@@ -235,7 +235,7 @@ func _fill_desk() -> void:
 	for f: Dictionary in m["facts"]:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [String(f["label"]), Intel.text_of(f)]
+		l.text = "%s: %s" % [String(f["label"]), Words.text(Game.data, Game.state, Intel.text_of(f))]
 		l.theme_type_variation = &"MissiveFact"
 		%LetterFacts.add_child(l)
 

@@ -673,7 +673,7 @@ func _settle_month(state: GameState) -> TickReport:
 	# The camp laws' month (laws spec §4.2): each realm line scaled by the
 	# share of the host's men under its value.
 	for l: Dictionary in LawEffects.month_lines(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), String(l["reason"]))
+		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
 	# The development axes' month (spec 2026-10-12-development-axes §5): the
 	# laws' drift and the untended decay, one DEVELOPMENT outcome.
 	DevelopmentSystem.settle_month(data, state)
@@ -826,7 +826,8 @@ func _drift(state: GameState, r: TickReport) -> void:
 	if m["army_quality"] > data.bal("army_floor"):
 		_apply(r, m, "army_quality", -data.bal("army_decay"), "drills lapse")
 
-func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: String) -> void:
+## `reason` is a sentence, or a message (Msg) — a law's month line is one.
+func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: Variant) -> void:
 	if is_zero_approx(delta):
 		return
 	m[metric] = m[metric] + delta

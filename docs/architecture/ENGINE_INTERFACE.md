@@ -122,7 +122,7 @@ var result := Game.try_execute(req)
 
 `ActionSystem.validate(req, state) -> Dictionary` returns a message (`Msg`,
 `{key, params}`): `Msg.ok()` (key `""`) when the order is legal, else the refusal's key
-and its params. Test it with `Msg.is_ok(m)`; the screens word it with `OrderWords.text`.
+and its params. Test it with `Msg.is_ok(m)`; the screens word it with `Words.text`.
 `validate_place` is the same for a war-room pencil. Every field that carries the refusal
 on (`try_execute`'s `error`, `OrderPipeline`'s `rejected[].error`, `WarDrafts.review`'s
 `refusal`, a draft's `refused`, `WarFront.plant`'s `refused`, `MapObjects`' action

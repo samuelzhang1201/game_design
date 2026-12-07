@@ -2,14 +2,16 @@ class_name Msg
 extends RefCounted
 ## A message for the player, as data: {key, params} (docs/design/I18N.md).
 ## The engine and the kernel return messages; only scripts/ui/ turns one into
-## words, through the translation tables (OrderWords for order refusals).
+## words, through the translation tables (Words for order refusals).
 ##
 ## - key: a stable id, "order.refused.no_gold"; "" means "nothing to say"
 ##   (for a validator: the order is legal).
-## - params: raw values only — ids, whole numbers, bools, short codes. Never a
-##   float (a message may be saved, and saved state holds no floats) and
-##   never a finished name: the screen looks a name up from its id in the
-##   current language.
+## - params: raw values only — ids, whole numbers, bools, short codes, or a
+##   message nested whole (a law's phrase inside a reason), or an Array of
+##   those (a list the screen joins). Never a float (a
+##   message may be saved, and saved state holds no floats) and never a
+##   finished name: the screen looks a name up from its id in the current
+##   language.
 ##
 ## A plain Dictionary, not a class: it goes into the save and into the
 ## engine's outcome dictionaries as it is, and GameState.to_dict / from_dict
@@ -23,13 +25,24 @@ const LEGACY := "legacy.text"
 
 
 ## A message with `key` and `params`. Asserts that every param is a whole
-## number, a bool or a String (an id or a code).
+## number, a bool, a String (an id or a code), a message, or an Array of them.
 static func make(key: String, params: Dictionary = {}) -> Dictionary:
 	for k: Variant in params:
-		var v: Variant = params[k]
-		assert(v is int or v is bool or v is String or v is StringName,
-			"Msg %s: param %s must be an int, bool or id, not %s" % [key, str(k), type_string(typeof(v))])
+		assert(_plain(params[k]),
+			"Msg %s: param %s must be an int, bool, id, message or a list of them, not %s" % [
+				key, str(k), type_string(typeof(params[k]))])
 	return {"key": key, "params": params}
+
+
+static func _plain(v: Variant) -> bool:
+	if v is Array:
+		return (v as Array).all(func(x: Variant) -> bool: return _plain(x))
+	return v is int or v is bool or v is String or v is StringName or is_message(v)
+
+
+## Whether `v` is a message ({key, params}).
+static func is_message(v: Variant) -> bool:
+	return v is Dictionary and (v as Dictionary).has("key") and (v as Dictionary).has("params")
 
 
 ## Nothing to say: a legal order.

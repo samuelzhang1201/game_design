@@ -27,8 +27,8 @@ func _tier(t: int) -> void:
 	s.development[realm]["tier_chivalry"] = t
 
 
-func _word() -> String:
-	return String(repo.law_words["refusal_honour_bound"])
+func _word() -> Dictionary:
+	return Msg.make("law.refusal_honour_bound")
 
 
 func test_flag_off_below_tier() -> void:
@@ -40,24 +40,24 @@ func test_flag_off_below_tier() -> void:
 	assert_true(DevelopmentSystem.flag(repo, s, realm, "honour_bound"))
 	_tier(3)
 	assert_true(DevelopmentSystem.flag(repo, s, realm, "honour_bound"), "holds from tier 2 upward")
-	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.legacy(_word()))
+	assert_eq(actions.validate(_law("ransom", "execute"), s), _word())
 
 
 func test_executing_prisoners_refused_at_honour_bound() -> void:
 	_tier(1)
 	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.ok(), "tier 1 may")
 	_tier(2)
-	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.legacy(_word()))
+	assert_eq(actions.validate(_law("ransom", "execute"), s), _word())
 	assert_eq(LawSystem.refusal_of(repo, s, "ransom", "execute")["key"], "honour_bound")
-	assert_ne(_word(), "")
+	assert_ne(String(TranslationServer.translate("law.refusal_honour_bound")), "law.refusal_honour_bound")
 
 
 func test_quarter_refuse_refused_at_honour_bound() -> void:
 	_tier(1)
 	assert_eq(actions.validate(_law("quarter", "refuse"), s), Msg.ok())
 	_tier(2)
-	assert_eq(actions.validate(_law("quarter", "refuse"), s), Msg.legacy(_word()))
-	assert_eq(actions.validate(_law("quarter", "give"), s), Msg.legacy("Quarter is already give"), "the other option is not bound")
+	assert_eq(actions.validate(_law("quarter", "refuse"), s), _word())
+	assert_eq(actions.validate(_law("quarter", "give"), s), Msg.make("order.refused.law_unchanged", {"law_label": "quarter", "value": "give"}), "the other option is not bound")
 
 
 func test_other_laws_unaffected() -> void:
@@ -72,7 +72,7 @@ func test_resend_of_a_bound_decree_is_refused() -> void:
 	actions.execute(_law("ransom", "execute"), s)
 	assert_eq(LawSystem.decreed(repo, s, "ransom"), "execute")
 	_tier(2)
-	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.legacy(_word()))
+	assert_eq(actions.validate(_law("ransom", "execute"), s), _word())
 
 
 func test_bound_options_come_from_data() -> void:

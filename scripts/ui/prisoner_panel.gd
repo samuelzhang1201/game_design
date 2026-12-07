@@ -176,7 +176,7 @@ func _respond(accepted: bool) -> void:
 	action_requested.emit("PRISONER_RESPOND", {"proposal_id":_proposal_id(), "accepted":accepted})
 
 func show_result(result: Dictionary) -> void:
-	%Status.text = OrderWords.text(Game.data, Game.state,
+	%Status.text = Words.text(Game.data, Game.state,
 		result.get("reason", result.get("error", result.get("status", "Request recorded."))))
 
 static func _people(count: int) -> String:

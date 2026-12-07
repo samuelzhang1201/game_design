@@ -47,7 +47,7 @@ func setup(repo: DataRepository) -> void:
 		if i < _arms.size():
 			var arm_code := String(_arms[i])
 			b.set_meta("arm", arm_code)
-			b.text = WarGround.arm_word(repo, arm_code).capitalize()
+			b.text = Words.word("army.arm", arm_code).capitalize()
 			b.icon = ResourceIconSet.texture_of(arm_code)
 			if not b.toggled.is_connected(_on_arm):
 				b.toggled.connect(_on_arm)

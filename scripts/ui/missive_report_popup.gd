@@ -39,7 +39,7 @@ func open(m: Dictionary) -> void:
 	for f: Dictionary in m["facts"]:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [String(f["label"]), Intel.text_of(f)]
+		l.text = "%s: %s" % [String(f["label"]), Words.text(Game.data, Game.state, Intel.text_of(f))]
 		%ReportFacts.add_child(l)
 	var tex := GameArt.table(GameArt.COURIER_PAINTINGS).of("spy") as Texture2D
 	%Painting.texture = tex

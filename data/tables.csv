@@ -5,7 +5,6 @@ realm,laws
 realm,law_effects
 realm,development_axes
 realm,development_tier_effects
-realm,law_words
 realm,honour_bound_options
 realm,order_costs
 realm,metric_polarity
@@ -48,7 +47,7 @@ army,army_ground_speed
 army,army_height_supply
 army,army_hostile_stances
 army,army_matchups
-army,army_morale_words
+army,army_morale_bands
 army,army_orders
 army,army_route_orders
 army,army_scouting
@@ -56,17 +55,14 @@ army,army_speed
 army,army_split
 army,army_supply_orders
 army,task_kinds
-army,task_words
 army,army_terrain
 army,army_terrain_biomes
 army,army_town_defence
 army,army_town_reach
 army,army_training_grades
-army,conduct_words
 army,hazard_kinds
 army,war_mark_hazards
 army,war_plan_kinds
-army,war_order_words
 army,war_works
 battle,battle_outcomes
 battle,battle_stances

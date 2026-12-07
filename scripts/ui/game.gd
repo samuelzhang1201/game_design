@@ -6,7 +6,7 @@ extends Node
 ## It decides no presentation: no player wording, no panel policy. Results
 ## are codes (Result), messages (Msg: {key, params}) and raw engine
 ## dictionaries; scripts/ui/ turns them into words (CampaignMessages,
-## CourtWords, OrderWords) and panels. Notifications go through SignalHub.
+## CourtWords, Words) and panels. Notifications go through SignalHub.
 ##
 ## Signals: every public function that writes the state says so ONCE, when
 ## it is done: plans writes with plans_changed, a letter read or seen with
@@ -27,7 +27,7 @@ extends Node
 ##   News       publish_news (NewsDate dates a headline; an engine error in
 ##              the day is SignalHub.day_stopped, worded by GameRoot)
 ## Game returns codes, ids and messages, never player wording: CourtWords,
-## OrderWords and the screens write the words.
+## Words and the screens write the words.
 
 var data: DataRepository
 var state: GameState
@@ -299,7 +299,7 @@ func apply_event_choice(choice_id: String) -> Dictionary:
 	return out
 
 ## One order: {ok, error, outcome}. `error` is ActionSystem.validate's
-## message (Msg; Msg.ok() when the order ran); OrderWords writes its words.
+## message (Msg; Msg.ok() when the order ran); Words writes its words.
 func try_execute(req: ActionRequest) -> Dictionary:
 	var err := engine.actions.validate(req, state)
 	if not Msg.is_ok(err):
@@ -553,7 +553,7 @@ var __prompts_this_tick := 0
 ## `cb` gets {ok, executed, rejected (each {request, error: a Msg}), error,
 ## refusal ("prompt_cap" when the month's typed orders are spent), ledger,
 ## world_effects, world_rejected, reply: {speaker_id, text, absent}};
-## CourtWords and OrderWords write the words.
+## CourtWords and Words write the words.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
 	if __prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):

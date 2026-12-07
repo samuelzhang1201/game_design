@@ -87,7 +87,7 @@ func test_month_end_blocks_before_settlement() -> void:
 	assert_eq(s.tick, 2)
 	assert_eq(s.day, 1)
 	var report: TickReport = out["report"]
-	assert_eq(report.metric_deltas.filter(func(d: Dictionary) -> bool: return d["reason"] == "ministers' salaries").size(), 1)
+	assert_eq(report.metric_deltas.filter(func(d: Dictionary) -> bool: return d["reason"] is String and d["reason"] == "ministers' salaries").size(), 1)
 
 func test_completed_work_is_never_replayed_across_encounter_save() -> void:
 	var s := Scenario.contact(repo, 10)

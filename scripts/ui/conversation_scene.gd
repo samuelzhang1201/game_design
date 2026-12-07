@@ -1195,7 +1195,7 @@ func _tool_row(label_text: String, color: Color) -> Label:
 func _on_quick_reply(sug: Dictionary) -> void:
 	var result: Dictionary = Game.try_execute(sug["request"])
 	if not result["ok"]:
-		_say("Herald", OrderWords.text(Game.data, Game.state, result["error"]))
+		_say("Herald", Words.text(Game.data, Game.state, result["error"]))
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
@@ -1212,7 +1212,7 @@ func _promise_kept_suffix(effects: Array) -> String:
 	var suffix := ""
 	for e in effects:
 		if String(e.get("metric", "")) == "promise":
-			suffix += " " + String(e["reason"])
+			suffix += " " + Words.text(Game.data, Game.state, e["reason"])
 	return suffix
 
 func _on_event_choice(choice_id: String) -> void:
@@ -1305,7 +1305,7 @@ func _on_free_text(text: String) -> void:
 		# The ledger lines beneath the narrative (spec 2026-09-09 §4.2).
 		var ledger: Array = res.get("ledger", [])
 		for line in ledger:
-			_say("Ledger", String(line))
+			_say("Ledger", Words.text(Game.data, Game.state, line))
 		if not res.has("reply") and spoken == "" and ledger.is_empty():
 			_say("Herald", "So noted.")
 	, facing, addressed)

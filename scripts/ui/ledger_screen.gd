@@ -415,4 +415,4 @@ func _on_order(node_id: String, row: Dictionary) -> void:
 		return
 	var res := Game.try_execute(ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id)))
 	if not bool(res["ok"]):
-		_show_card({"title": Ledger.order_text(Game.data, row, node_id), "lines": [OrderWords.text(Game.data, Game.state, res["error"])]})
+		_show_card({"title": Ledger.order_text(Game.data, row, node_id), "lines": [Words.text(Game.data, Game.state, res["error"])]})

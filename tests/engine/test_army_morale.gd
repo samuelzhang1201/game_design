@@ -43,9 +43,9 @@ func test_a_fed_regiment_climbs_a_starving_one_sinks() -> void:
 	assert_eq(int(s.regiments[starving]["morale"]), 54, "empty stores: the mark is 20")
 
 func test_the_words_name_the_stores() -> void:
-	assert_eq(ArmySystem.morale_word(data, 1000), "well fed")
-	assert_eq(ArmySystem.morale_word(data, 500), "on short rations")
-	assert_eq(ArmySystem.morale_word(data, 0), "starving")
+	assert_eq(ArmySystem.morale_band(data, 1000), "well_fed")
+	assert_eq(ArmySystem.morale_band(data, 500), "short_rations")
+	assert_eq(ArmySystem.morale_band(data, 0), "starving")
 
 
 ## Minor6 (final review): the stores' word belongs to the MORALE row, once.
@@ -59,6 +59,6 @@ func test_the_morale_row_names_the_stores() -> void:
 	s.regiments[code]["supplies"] = 0
 	var tips := {}
 	for st: Dictionary in MapObjects.army_card(data, code, s)["stats"]:
-		tips[String(st["key"])] = String(st["tooltip"])
+		tips[String(st["key"])] = Words.text(data, s, st["tooltip"])   # the card's words
 	assert_string_contains(tips["army_morale"], "starving")
 	assert_false(tips["army_supply_line"].contains("starving"), "said once, on the morale row")

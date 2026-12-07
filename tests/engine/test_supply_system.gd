@@ -156,8 +156,8 @@ func test_a_month_in_a_stocked_town_leaves_the_ranks_well_fed() -> void:
 	var use := ArmySystem.supply_use(data, Units.row(data, code), s)
 	var score := ArmySystem.supply_score(data, int(s.regiments[code]["supplies"]), use)
 	assert_eq(score, 1000, "a full train after the month")
-	assert_eq(ArmySystem.morale_word(data, score), "well fed")
-	assert_string_contains(String(_card_stat(code, "army_morale")["tooltip"]), "well fed")
+	assert_eq(ArmySystem.morale_band(data, score), "well_fed")
+	assert_eq(_card_stat(code, "army_morale")["tooltip"]["params"]["band"], "well_fed")
 
 ## Supply use and the card's height row read the ground the regiment stands
 ## on NOW.

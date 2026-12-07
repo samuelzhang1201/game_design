@@ -139,7 +139,7 @@ func test_a_refused_preview_changes_nothing_and_pays_nothing() -> void:
 	assert_false(actions.execute(req, s)["ok"])
 	assert_eq(s.to_dict(), before)
 	var empty := _req("bad2", {"unit_codes": []})
-	assert_eq(actions.validate(empty, s), Msg.legacy(repo.task_words["no_units"]))
+	assert_eq(actions.validate(empty, s), Msg.make("order.refused.task_no_units"))
 
 
 func test_exact_retry_returns_the_saved_result_without_paying_twice() -> void:

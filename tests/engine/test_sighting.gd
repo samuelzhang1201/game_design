@@ -323,7 +323,7 @@ func test_a_seen_foes_card_has_the_line_and_never_its_exact_men() -> void:
 			sighted = String(f[1])
 	for st: Dictionary in card["stats"]:
 		words.append(String(st["text"]))
-		words.append(String(st["tooltip"]))
+		words.append(Words.text(repo, s, st["tooltip"]))
 	assert_eq(sighted, "Seen today — about %s men" % Intel.num(Sighting.about(repo, men, 1000, 0)))
 	assert_ne(men % 100, 0, "a figure the estimate cannot hit by chance")
 	for w: String in words:

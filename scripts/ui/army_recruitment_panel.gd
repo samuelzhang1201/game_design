@@ -169,7 +169,7 @@ func confirm() -> void:
 		recruited.emit(result)
 		close()
 	else:
-		%Refusal.text = OrderWords.text(Game.data, Game.state, result["error"])
+		%Refusal.text = Words.text(Game.data, Game.state, result["error"])
 		%Refusal.visible = true
 		%Confirm.disabled = true
 

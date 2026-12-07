@@ -43,7 +43,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 - **Layers.** `scripts/engine/` is the simulation: `RefCounted`, headless, it names no `scripts/ui/`, `scripts/llm/` or `scripts/common/` class and never touches `Game` (`test_engine_isolation.gd`). `scripts/common/` turns engine keys into art, colours, arms and terrain paint for the views. `scripts/llm/` is the model seam, reached only through `CourtVoice`. `scripts/war_room/` never reads `Game` (`test_war_room_isolation.gd`); in `scripts/map3d/` only `map3d_view.gd`, the screen's node, reads it and hands the rest a `Map3DContext` (`test_map3d_preview.gd`).
 - **The engine stops at the regiment.** It holds regiment-level state and emits interaction metadata; where each figure stands, walks and turns is the 3D map's, derived and never saved. There is no per-figure body model in the engine.
-- **`Game` is the kernel** (`scripts/ui/game.gd`): the one holder of `data` / `state` / `engine`. Every public write emits ONE change signal when done. It returns codes, ids and messages (`Msg`, `docs/design/I18N.md`), never player wording: the screens (`CampaignMessages`, `CourtWords`, `OrderWords`, …) write the words.
+- **`Game` is the kernel** (`scripts/ui/game.gd`): the one holder of `data` / `state` / `engine`. Every public write emits ONE change signal when done. It returns codes, ids and messages (`Msg`, `docs/design/I18N.md`), never player wording: the screens (`CampaignMessages`, `CourtWords`, `Words`, …) write the words.
 - **Private is a double underscore**: `__name` is read or called only by its own class. A member another class needs is public (`tests/engine/test_no_private_reach.gd`).
 
 ## Writing things down

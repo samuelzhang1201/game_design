@@ -55,7 +55,7 @@ func setup(law_id: String, titled: bool, gapped := false) -> void:
 	menu.get_popup().theme_type_variation = &"CardMenuPopup"
 	menu.clear()
 	for v: String in _values(d):
-		menu.add_item(LawSystem.value_label(repo, v))
+		menu.add_item(Words.value_word(v))
 		menu.set_item_metadata(menu.item_count - 1, v)
 
 
@@ -93,7 +93,7 @@ func refresh(places := "") -> void:
 	if _chosen == "":
 		_chosen = decreed
 	_select(_chosen)
-	%Decreed.text = LawSystem.value_label(repo, decreed)
+	%Decreed.text = Words.value_word(decreed)
 	var id := int((state.law_decree.get(_law, {}) as Dictionary).get("decree_id", 0))
 	var dkey := "%d|%d|%d|%d|%s" % [state.tick, state.day, state.couriers.size(), id, places]
 	if dkey != _delivery_key:
@@ -113,12 +113,13 @@ func refresh(places := "") -> void:
 	# reason it cannot be sent; the decreed value itself says nothing (the
 	# Decree button's tooltip says why it is greyed).
 	var differs := _chosen != decreed
-	var summary := LawEffects.summary(repo, _law, _chosen) if differs else ""
+	var parts: Array = LawEffects.summary(repo, _law, _chosen) if differs else []
+	var summary := " · ".join(Words.each(repo, state, parts))
 	%Effects.text = "%s: %s" % [_word("effects"), summary] if summary != "" else ""
-	var why := String(_preview["refusal"])
+	var refused := not Msg.is_ok(_preview["refusal"])
 	var unchanged := String(_preview.get("refusal_key", "")) == "unchanged"
-	%Preview.text = "" if unchanged else (refusal_words(_preview) if why != "" else _cost_words(_preview))
-	%Decree.disabled = why != ""
+	%Preview.text = "" if unchanged else (refusal_words(_preview) if refused else _cost_words(_preview))
+	%Decree.disabled = refused
 	%Decree.tooltip_text = refusal_words(_preview) if unchanged else ""
 	%Effects.visible = %Effects.text != ""
 	%Preview.visible = %Preview.text != ""
@@ -134,9 +135,9 @@ func _delivery_words(d: Dictionary) -> String:
 		if kinds.has(kind):
 			var k: Dictionary = kinds[kind]
 			parts.append("%d / %d %s" % [int(k["reached"]), int(k["total"]),
-				_word({"province": "provinces", "town": "camps", "unit": "units_in_the_field"}[kind])])
+				{"province": _word("provinces"), "town": _word("camps"), "unit": _word("units_in_the_field")}[kind]])
 	var text := (" %s " % _word("and")).join(parts) if not parts.is_empty() \
-		else "0 / 0 %s" % _word("provinces" if String(LawSystem.def(Game.data, _law)["scope"]) == "province" else "camps")
+		else "0 / 0 %s" % (_word("provinces") if String(LawSystem.def(Game.data, _law)["scope"]) == "province" else _word("camps"))
 	var riding := int(d["riding"])
 	if riding > 0:
 		var last := int(d["last_days"])
@@ -149,14 +150,16 @@ func _delivery_words(d: Dictionary) -> String:
 	return text
 
 
-## A preview's refusal in law_words.csv's words (`refusal_<key>`, a cooldown's
-## {n} {days} filled in); the engine's own sentence for a key with no words.
+## A preview's refusal in the screen's words (law.refusal_<key>, a
+## cooldown's days filled in); the refusal's own message for a key the screen
+## has no words for (invalid).
 static func refusal_words(p: Dictionary) -> String:
-	var key := "refusal_" + String(p.get("refusal_key", ""))
-	if not Game.data.law_words.has(key):
-		return String(p.get("refusal", ""))
-	var n := int(p.get("wait_days", 0))
-	return String(Game.data.law_words[key]).format({"n": n, "days": _word("day") if n == 1 else _word("days")})
+	var key := "law.refusal_" + String(p.get("refusal_key", ""))
+	if String(TranslationServer.translate(key)) == key:
+		return Words.text(Game.data, Game.state, p.get("refusal", ""))
+	# only the cooldown counts days (its plural form reads n)
+	var params := {"n": int(p.get("wait_days", 0))} if key == "law.refusal_cooldown" else {}
+	return Words.text(Game.data, Game.state, Msg.make(key, params))
 
 
 ## "20 couriers · 40 gold · order 5 gold · 9 days at most".
@@ -182,7 +185,7 @@ func _select(value: String) -> void:
 
 
 static func _word(key: String) -> String:
-	return String(Game.data.law_words.get(key, key))
+	return Words.word("law", key)
 
 
 ## Test seams.

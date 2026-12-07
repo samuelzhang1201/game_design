@@ -45,7 +45,7 @@ func show_lines(lines: Array, pointer: Vector2, bounds: Rect2, left := false) ->
 			_lines.add_child(sep)
 			continue
 		var label := Label.new()
-		label.text = String(l["text"])
+		label.text = Words.text(Game.data, Game.state, l["text"])
 		label.theme_type_variation = KINDS.get(String(l["kind"]), &"WarHoverLine")
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = _width

@@ -110,8 +110,8 @@ func unroll() -> void:
 		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var days := int(l["days"])
 		lab.text = line_words(l)
-		if OrderWords.refuses(l["refusal"]):
-			lab.text += "\n" + OrderWords.text(Game.data, Game.state, l["refusal"])   # no price: it cannot run
+		if Words.refuses(l["refusal"]):
+			lab.text += "\n" + Words.text(Game.data, Game.state, l["refusal"])   # no price: it cannot run
 			lab.theme_type_variation = &"DeployBad"
 		else:
 			fig.text = ("%d day%s · " % [days, "" if days == 1 else "s"] if days > 0 else "") \

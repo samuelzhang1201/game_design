@@ -68,7 +68,8 @@ static func span(key: String, label: String, lo: int, hi: int) -> Dictionary:
 	return {"key": key, "label": label, "lo": lo, "hi": hi}
 
 
-static func words(key: String, label: String, text: String) -> Dictionary:
+## A fact in words: `text` is a sentence, or a message (Msg) the screen words.
+static func words(key: String, label: String, text: Variant) -> Dictionary:
 	return {"key": key, "label": label, "text": text}
 
 

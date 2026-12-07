@@ -67,8 +67,8 @@ func test_a_decree_files_a_letter_with_its_courier_count() -> void:
 	var m: Dictionary = letters[0]
 	assert_eq(String(m["column"]), "truth", "the crown's own decree: ground truth (owner 2026-10-10)")
 	assert_eq(int(_fact(m, "couriers")["exact"]), sent.size(), "it counts the couriers")
-	assert_string_contains(String(_fact(m, "decree")["text"]), "Tax rate")
-	assert_string_contains(String(_fact(m, "decree")["text"]), "7")
+	assert_string_contains(Words.text(repo, s, _fact(m, "decree")["text"]), "Tax rate")
+	assert_string_contains(Words.text(repo, s, _fact(m, "decree")["text"]), "7")
 	var home := MapManors.home_province(repo, s)
 	assert_eq(String(m["subject"]["kind"]), "province")
 	assert_eq(String(m["subject"]["code"]), home, "about the realm's home province")

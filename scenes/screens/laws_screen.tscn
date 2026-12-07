@@ -65,7 +65,7 @@ theme_override_constants/separation = 8
 
 [node name="Economy" type="Button" parent="Frame/Col/Pages" unique_id=47828463]
 unique_name_in_owner = true
-editor_description = "A page of the laws; LawsScreen.show_page shows its rows. Its word is law_words.csv page_<page>."
+editor_description = "A page of the laws; LawsScreen.show_page shows its rows. Its word is locale law.page_<page>."
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"Command"
@@ -76,7 +76,7 @@ text = "Economy"
 
 [node name="Politics" type="Button" parent="Frame/Col/Pages" unique_id=1859496128]
 unique_name_in_owner = true
-editor_description = "A page of the laws; LawsScreen.show_page shows its rows. Its word is law_words.csv page_<page>."
+editor_description = "A page of the laws; LawsScreen.show_page shows its rows. Its word is locale law.page_<page>."
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"Command"
@@ -86,7 +86,7 @@ text = "Politics"
 
 [node name="Military" type="Button" parent="Frame/Col/Pages" unique_id=1977773633]
 unique_name_in_owner = true
-editor_description = "A page of the laws; LawsScreen.show_page shows its rows. Its word is law_words.csv page_<page>."
+editor_description = "A page of the laws; LawsScreen.show_page shows its rows. Its word is locale law.page_<page>."
 layout_mode = 2
 focus_mode = 0
 theme_type_variation = &"Command"

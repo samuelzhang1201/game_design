@@ -369,7 +369,7 @@ func _refusal(action_code: String, code: String, params: Dictionary = {}) -> Str
 	# been aimed at; everything else is a real reason to grey the row out.
 	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.off_map"]:
 		return ""
-	return OrderWords.text(Game.data, Game.state, err)
+	return Words.text(Game.data, Game.state, err)
 
 
 func _on_chosen(id: int) -> void:
@@ -470,8 +470,8 @@ func _commit() -> void:
 	if drafting:
 		# a draft costs nothing yet, but no seal could ever send one into the sea
 		var why := Game.engine.actions.validate_place(march, Game.state)
-		if OrderWords.refuses(why):
-			Game.publish_news(OrderWords.text(Game.data, Game.state, why))
+		if Words.refuses(why):
+			Game.publish_news(Words.text(Game.data, Game.state, why))
 			return
 		var many := _marching()
 		var dests := {}
@@ -498,7 +498,7 @@ func _commit() -> void:
 		var reqs := _march_reqs(c, to, pairs, carry, town)
 		var why := ""
 		for req: ActionRequest in reqs:
-			why = OrderWords.text(Game.data, Game.state, Game.engine.actions.validate(req, Game.state))
+			why = Words.text(Game.data, Game.state, Game.engine.actions.validate(req, Game.state))
 			if why != "":
 				break
 		if why == "":
@@ -517,7 +517,7 @@ func _commit() -> void:
 		for req: ActionRequest in reqs.slice(0, reqs.size() - 1):
 			var out := Game.try_execute(req)   # the first sends the courier, the rest ride with him; the march's news follows
 			if not bool(out.get("ok", false)):
-				Game.publish_news(OrderWords.text(Game.data, Game.state, out["error"]))
+				Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 				ok = false
 				break
 		if ok:
@@ -572,8 +572,8 @@ func _on_route_bent(route: PackedVector2Array) -> void:
 		pairs.append([w.x, w.y])
 	var why := Game.engine.actions.validate_place(ActionRequest.make("ARMY_MARCH",
 		{"regiment": _aiming, "x": _pending.x, "y": _pending.y, "waypoints": pairs}), Game.state)
-	if OrderWords.refuses(why):
-		Game.publish_news(OrderWords.text(Game.data, Game.state, why))
+	if Words.refuses(why):
+		Game.publish_news(Words.text(Game.data, Game.state, why))
 		_map_set("aim_waypoints", PackedVector2Array(_waypoints))
 		return
 	_waypoints = Array(route)
@@ -691,14 +691,14 @@ func _run_each(action_code: String, extra: Dictionary) -> void:
 func _run(req: ActionRequest) -> void:
 	var out := Game.try_execute(req)
 	if not bool(out.get("ok", false)):
-		Game.publish_news(OrderWords.text(Game.data, Game.state, out["error"]))
+		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 		return
 	# A draft the order set aside is said even on a stopped clock (spec
 	# 2026-10-02-war-room-v2 §3.1).
 	var said: Dictionary = out.get("outcome", {})
 	for e: Dictionary in said.get("effects", []):
 		if String(e.get("metric", "")) == "war_draft":
-			Game.publish_news(String(e["reason"]))
+			Game.publish_news(Words.text(Game.data, Game.state, e["reason"]))
 	# An order on a stopped clock waits for play (owner 2026-09-24) — and since
 	# 2026-09-27 it rides by courier, who waits in the capital with it.
 	if Game.clock_speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
@@ -713,7 +713,7 @@ func _run(req: ActionRequest) -> void:
 	var outcome: Dictionary = out.get("outcome", {})
 	for e: Dictionary in outcome.get("effects", []):
 		if String(e.get("metric", "")) == "army":
-			Game.publish_news(String(e["reason"]))
+			Game.publish_news(Words.text(Game.data, Game.state, e["reason"]))
 			return
 
 
@@ -954,7 +954,7 @@ func _place_why(code: String, to: Vector2, wps: Array) -> String:
 	var params := {"regiment": code, "x": to.x, "y": to.y}
 	if not wps.is_empty():
 		params["waypoints"] = wps.map(func(w: Vector2) -> Array: return [w.x, w.y])
-	return OrderWords.text(Game.data, Game.state,
+	return Words.text(Game.data, Game.state,
 		Game.engine.actions.validate_place(ActionRequest.make("ARMY_MARCH", params), Game.state))
 
 

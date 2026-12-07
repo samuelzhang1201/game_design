@@ -82,9 +82,9 @@ func show_country(kingdom_code: String) -> void:
 	_refresh_realm()
 	for child in _rows.get_children():
 		child.queue_free()
-	for line: String in entry["lines"]:
+	for line: Variant in entry["lines"]:
 		var l := Label.new()
-		l.text = line
+		l.text = Words.text(Game.data, Game.state, line)
 		l.theme_type_variation = &"CardText"
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rows.add_child(l)

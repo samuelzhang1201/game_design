@@ -230,7 +230,7 @@ func test_the_tick_takes_the_tolls() -> void:
 	var report := engine.advance(s)
 	var found := 0
 	for e: Dictionary in report.metric_deltas:
-		if String(e["reason"]).begins_with("tolls on the trade with "):
+		if str(e["reason"]).begins_with("tolls on the trade with "):
 			assert_eq(String(e["metric"]), "treasury")
 			found += int(float(e["delta"]))
 	assert_eq(found, tolls)

@@ -201,11 +201,11 @@ func _fill_brief() -> bool:
 		c.queue_free()
 	for row: Dictionary in b["rows"]:
 		var l := Label.new()
-		l.text = String(row["label"])
+		l.text = Words.text(Game.data, Game.state, row["label"])
 		l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		l.theme_type_variation = &"FolioLabel"
 		var v := Label.new()
-		v.text = String(row["text"])
+		v.text = Words.text(Game.data, Game.state, row["text"])
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.theme_type_variation = &"FolioValue"
@@ -279,7 +279,7 @@ func task_quote(cancel := false) -> Dictionary:
 
 func _quote_task() -> void:
 	var q := task_quote()
-	var why := OrderWords.text(Game.data, Game.state, q["reason"])
+	var why := Words.text(Game.data, Game.state, q["reason"])
 	(%SendTask as Button).disabled = why != ""
 	if why != "":
 		(%TaskQuote as Label).text = why
@@ -295,9 +295,9 @@ func _quote_task() -> void:
 ## written in the quote line, a sent task shows as pending once the page refreshes.
 func send_task(cancel: bool) -> void:
 	var q := task_quote(cancel)
-	var why := OrderWords.text(Game.data, Game.state, q["reason"])
+	var why := Words.text(Game.data, Game.state, q["reason"])
 	if why == "":
-		why = OrderWords.text(Game.data, Game.state,
+		why = Words.text(Game.data, Game.state,
 			Game.try_execute(ActionRequest.make(String(q["action_code"]), q["params"]))["error"])
 	if why != "":
 		(%TaskQuote as Label).text = why
@@ -344,7 +344,7 @@ static func _split(secs: Array, cols: int) -> Array:
 	for s: Dictionary in secs:
 		var w := 1.5
 		for row: Dictionary in s["rows"]:
-			w += 1.0 + float(String(row["text"]).length()) / 30.0
+			w += 1.0 + float(Words.text(Game.data, Game.state, row["text"]).length()) / 30.0
 		weights.append(w)
 		total += w
 	var out: Array = []
@@ -381,7 +381,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # a grid column takes only what its expanders ask for
 		line.add_theme_constant_override("separation", label_gap)
 		var l := Label.new()
-		l.text = String(row["label"])
+		l.text = Words.text(Game.data, Game.state, row["label"])
 		l.custom_minimum_size.x = label_w_px
 		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -389,7 +389,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.theme_type_variation = &"FolioLabel"
 		var v := Label.new()
-		v.text = String(row["text"])
+		v.text = Words.text(Game.data, Game.state, row["text"])
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		v.vertical_alignment = VERTICAL_ALIGNMENT_TOP

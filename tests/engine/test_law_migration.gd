@@ -124,7 +124,7 @@ func test_a_typed_order_for_an_unknown_law_is_rejected() -> void:
 	var out := OrderPipeline.apply_order(repo, s, engine, [_law("nope", "1")], [], {}, "order")
 	assert_eq(out["executed"].size(), 0)
 	assert_eq(out["rejected"].size(), 1)
-	assert_eq(out["rejected"][0]["error"], Msg.legacy("No such law: nope"))
+	assert_eq(out["rejected"][0]["error"], Msg.make("order.refused.law_unknown", {"law_id": "nope"}))
 
 
 func test_the_tariff_event_moves_the_law() -> void:
@@ -178,7 +178,7 @@ func test_an_event_law_change_prints_its_ledger_line() -> void:
 	var was := int(LawSystem.decreed(repo, s, "tariff_rate"))
 	engine.events._fire("ev_07", s)
 	var res := engine.events.apply_choice("tariff", s)
-	var line := OrderPipeline.describe_effects(res["effects"], s)
+	var line := String(OrderPipeline.describe_effects(res["effects"], s))   # an event's reasons are sentences
 	assert_string_contains(line, "Tariff rate %d → %d" % [was, was + 1])
 	assert_string_contains(line, String(res["label"]))
 
@@ -186,6 +186,6 @@ func test_an_event_law_change_prints_its_ledger_line() -> void:
 func test_a_typed_decree_prints_its_reason_not_a_zero() -> void:
 	var out := OrderPipeline.apply_order(repo, s, engine, [_law("tax_rate", "7")], [], {}, "order")
 	assert_eq(out["executed"].size(), 1)
-	var ledger := "\n".join(out["ledger"])
+	var ledger := "\n".join(Words.each(repo, s, out["ledger"]))
 	assert_string_contains(ledger, "Tax rate decreed 7: ")
 	assert_false(ledger.contains("law +0"), ledger)

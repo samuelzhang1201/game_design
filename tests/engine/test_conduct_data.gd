@@ -19,10 +19,11 @@ const KEYS: Array[String] = [
 ]
 
 ## Task 8's dispatch keys and the number of %s each text carries.
+## Each conduct message and the params its words fill (locale conduct.<key>).
 const WORDS: Dictionary = {
-	"forage_unlawful": 2, "forage_incident": 3, "forage_havoc": 1,
-	"stripped_bare": 1, "deserting": 1, "deserting_big": 1,
-	"hazard_label": 1,
+	"forage_unlawful": ["regiment", "province"], "forage_incident": ["regiment", "province", "kingdom"],
+	"forage_havoc": ["province"], "stripped_bare": ["province"], "deserting": ["regiment"],
+	"deserting_big": ["regiment"],
 }
 
 var repo: DataRepository
@@ -74,7 +75,10 @@ func test_effect_rows() -> void:
 		assert_eq(String(r["share"]), want)
 
 func test_every_conduct_word_has_its_placeholders() -> void:
-	for k in WORDS:
-		assert_true(repo.conduct_words.has(k), "conduct_words has " + k)
-		var text := String(repo.conduct_words.get(k, ""))
-		assert_eq(text.count("%s"), WORDS[k], k + " placeholders")
+	for k: String in WORDS:
+		var key := "conduct." + k
+		var text := String(TranslationServer.translate(key))
+		assert_ne(text, key, "the table words " + key)
+		for p: String in WORDS[k]:
+			assert_string_contains(text, "{%s}" % p, key)
+		assert_eq(text.count("{"), (WORDS[k] as Array).size(), key + " fills no other param")

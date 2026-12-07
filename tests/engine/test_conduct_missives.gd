@@ -63,17 +63,12 @@ func test_letter_for_each_event_type() -> void:
 	assert_eq(String(m["title"]), "Marshal's report")
 	assert_eq(String(m["subject"]["code"]), c)
 	assert_eq((m["facts"] as Array).size(), 6)
-	var label := String(Units.row(repo, c, state)["label"])
-	var plabel := String(repo.provinces[prov]["label"])
-	var klabel := String(repo.kingdoms[kingdom]["label"])
-	assert_eq(String(m["facts"][0]["text"]), String(repo.conduct_words["forage_unlawful"]) % [label, plabel])
-	assert_eq(String(m["facts"][1]["text"]), String(repo.conduct_words["forage_incident"]) % [label, plabel, klabel])
-	assert_eq(String(m["facts"][2]["text"]), String(repo.conduct_words["forage_havoc"]) % [plabel])
-	assert_eq(String(m["facts"][4]["text"]), String(repo.conduct_words["deserting"]) % [label])
-	for f: Dictionary in m["facts"]:
-		assert_false(String(f["text"]).contains("%"), "no unfilled placeholder")
-	assert_false(String(repo.conduct_words["deserting_big"]).contains("%d"))
-	assert_false(String(repo.conduct_words["deserting_big"]).contains("5"), "no number in the words")
+	assert_eq(m["facts"][0]["text"], Msg.make("conduct.forage_unlawful", {"regiment": c, "province": prov}))
+	assert_eq(m["facts"][1]["text"], Msg.make("conduct.forage_incident", {"regiment": c, "province": prov, "kingdom": kingdom}))
+	assert_eq(m["facts"][2]["text"], Msg.make("conduct.forage_havoc", {"province": prov}))
+	assert_eq(m["facts"][3]["text"], Msg.make("conduct.stripped_bare", {"province": prov}))
+	assert_eq(m["facts"][4]["text"], Msg.make("conduct.deserting", {"regiment": c}))
+	assert_eq(m["facts"][5]["text"], Msg.make("conduct.deserting_big", {"regiment": c}), "no number in the message")
 
 
 func test_stripped_bare_event_names_the_last_taker() -> void:

@@ -82,7 +82,7 @@ func test_heavy_has_every_land_arm_row() -> void:
 	assert_true(repo.unit_footprints.has(arm), "unit_footprints")
 	assert_true(repo.army_art.has(arm), "army_art")
 	assert_true(repo.army_split.any(func(r: Dictionary) -> bool: return String(r["arm"]) == arm), "army_split")
-	assert_eq(String(repo.war_order_words.get("arm_" + arm, "")), "heavy foot")
+	assert_eq(String(TranslationServer.translate("army.arm." + arm)), "heavy foot")
 	assert_gt(WarFolio.kit_of(repo, arm).size(), 0, "war_equipment")
 	assert_false((repo.unit_footprints.get(arm, {}).get("locomotion", {}) as Dictionary).is_empty(), "a locomotion policy row")
 

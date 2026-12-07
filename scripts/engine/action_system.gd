@@ -271,7 +271,7 @@ func _validate_army(req: ActionRequest, state: GameState, check_purse := true) -
 		return Msg.make("order.refused.not_yours", {"regiment": code})
 	# a town's militia never marches (player siege spec §5); a halt is no march
 	if req.action_code != "ARMY_GARRISON" and TownMilitia.town_of(state, code) != "":
-		return Msg.legacy(String(data.task_words["militia"]))
+		return Msg.make("order.refused.militia_stays")
 	# The order rides by courier (owner 2026-09-27): his fee is paid from the
 	# crown's chest ON TOP of the order's own always-charged cost (fix round 1:
 	# the two were checked independently against the same treasury, so an
@@ -338,7 +338,7 @@ const ARMY_TASK_CODES := ["ARMY_TASK", "ARMY_TASK_CANCEL"]
 
 func _army_task_replay(req: ActionRequest, state: GameState) -> Dictionary:
 	if not req.params.get("request_id", "") is String:
-		return {"error": Msg.legacy(String(data.task_words["bad_params"]))}
+		return {"error": Msg.make("order.refused.task_bad_params")}
 	var record := ArmyTasks.request_of(state, String(req.params.get("request_id", "")))
 	if record.is_empty():
 		return {}
@@ -351,7 +351,7 @@ func _army_task_replay(req: ActionRequest, state: GameState) -> Dictionary:
 ## The area order: the free preview decides (its words), then the chancery must
 ## afford filing plus a courier for every unit that needs a new one.
 func _validate_army_task(req: ActionRequest, state: GameState) -> Dictionary:
-	var bad := Msg.legacy(String(data.task_words["bad_params"]))
+	var bad := Msg.make("order.refused.task_bad_params")
 	if req.target != "" or not req.params.get("request_id", null) is String or String(req.params["request_id"]) == "":
 		return bad
 	var task_id := String(req.params.get("task_id", ""))
@@ -362,10 +362,10 @@ func _validate_army_task(req: ActionRequest, state: GameState) -> Dictionary:
 				return bad
 		var task := ArmyTasks.task_of(state, task_id)
 		if task.is_empty():
-			return Msg.legacy(String(data.task_words["no_task"]))
+			return Msg.make("order.refused.task_no_task")
 		codes = ArmyTasks.live_units(task)
 		if codes.is_empty():
-			return Msg.legacy(String(data.task_words["task_over"]))
+			return Msg.make("order.refused.task_task_over")
 	else:
 		for key: Variant in req.params:
 			if not key in ["request_id", "task_id", "kind", "unit_codes", "center_x_m", "center_y_m",
@@ -380,20 +380,20 @@ func _validate_army_task(req: ActionRequest, state: GameState) -> Dictionary:
 		raw["id"] = task_id
 		var shown := ArmyTasks.preview(data, state, data.resolve_realm("player_realm"), raw)
 		if not bool(shown["ok"]):
-			return Msg.legacy(String(shown["reason"]))
+			return shown["reason"]
 		codes = (raw["unit_codes"] as Array).duplicate()
 		if task_id != "":
 			var task := ArmyTasks.task_of(state, task_id)
 			var sorted := codes.duplicate()
 			sorted.sort()
 			if task.is_empty():
-				return Msg.legacy(String(data.task_words["no_task"]))
+				return Msg.make("order.refused.task_no_task")
 			if sorted != task["unit_codes"]:
-				return Msg.legacy(String(data.task_words["task_units"]))
+				return Msg.make("order.refused.task_task_units")
 			if ArmyTasks.live_units(task).is_empty():
-				return Msg.legacy(String(data.task_words["task_over"]))
+				return Msg.make("order.refused.task_task_over")
 	if BattleOrders.available_gold(state) < OrderCosts.gold_of(data, req.action_code) + ArmyTasks.courier_fees(data, state, codes):
-		return Msg.legacy(String(data.task_words["cannot_pay"]))
+		return Msg.make("order.refused.task_cannot_pay")
 	return Msg.ok()
 
 func _task_warrant(req: ActionRequest) -> Dictionary:
@@ -570,7 +570,7 @@ func _validate_law(req: ActionRequest, state: GameState) -> Dictionary:
 	# str(), not String(): a model may send a number or null for either
 	var law := str(req.params.get("law", ""))
 	var value := LawSystem.canonical(data, law, req.params.get("value", ""))
-	var why := Msg.legacy(LawSystem.refusal(data, state, law, value))
+	var why := LawSystem.refusal(data, state, law, value)
 	if not Msg.is_ok(why):
 		return why
 	var quote := LawSystem.preview(data, state, law, value)
@@ -1387,9 +1387,9 @@ func _decree(state: GameState, effects: Array, req: ActionRequest) -> Dictionary
 	var last := 0
 	for c: Dictionary in sent:
 		last = maxi(last, CourierSystem.days_left(data, state, c))
-	effects.append({"metric": "law", "delta": 0.0, "reason": "%s %s %s: %d courier%s, the last in about %d day%s" % [
-		label, "sent again as" if again else "decreed", LawSystem.value_label(data, value).to_lower(),
-		n, "" if n == 1 else "s", last, "" if last == 1 else "s"]})
+	effects.append({"metric": "law", "delta": 0.0, "reason": Msg.make(
+		"law.reason.sent_again" if again else "law.reason.decreed", {"law_label": law, "value_word_lower": value,
+			"n": n, "days": Msg.make("words.days", {"n": last})})})
 	if again:
 		return {"law": law, "resend": 1}
 	var out := {"law": law, "value": value}

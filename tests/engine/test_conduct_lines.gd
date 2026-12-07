@@ -4,7 +4,7 @@ const Personnel := preload("res://tests/engine/personnel_helpers.gd")
 const H := preload("res://tests/engine/conduct_helpers.gd")
 ## The lines of foraging and desertion (spec 2026-10-10-foraging-and-desertion
 ## §4): folio rows, the unit card, the hover slip, the kingdom card, the word
-## of a province, the bare list, and the guards on data/army/conduct_words.csv.
+## of a province, the bare list. The words are locale conduct.* (tests/ui/test_words.gd guards the table).
 ## High summer, day 1, a province of 100 food units: 100 x 30 supplies a month
 ## x 1000 per mille = 3000, 100 a day.
 
@@ -32,8 +32,14 @@ func before_each() -> void:
 	H.set_food(repo, home, 100)
 
 
-func _words(key: String) -> String:
-	return String(repo.conduct_words[key])
+## The message a conduct line carries (locale conduct.<key>).
+func _words(key: String) -> Dictionary:
+	return Msg.make("conduct." + key)
+
+
+## A row's label as a name to look up: a message's key, or the text.
+func _name(x: Variant) -> String:
+	return Msg.key_of(x) if x is Dictionary else String(x)
 
 
 func _supply_rows() -> Dictionary:
@@ -41,7 +47,7 @@ func _supply_rows() -> Dictionary:
 		if String(s["key"]) == "supply":
 			var out := {}
 			for row: Dictionary in s["rows"]:
-				out[String(row["label"])] = String(row["text"])
+				out[_name(row["label"])] = row["text"]
 			return out
 	return {}
 
@@ -49,7 +55,7 @@ func _supply_rows() -> Dictionary:
 func _brief_rows() -> Dictionary:
 	var out := {}
 	for row: Dictionary in WarFolio.brief(repo, state, code)["rows"]:
-		out[String(row["label"])] = String(row["text"])
+		out[_name(row["label"])] = row["text"]
 	return out
 
 
@@ -61,7 +67,7 @@ func _point_in(province: String) -> Vector2:
 
 func _slip(province: String, unit: String) -> Array:
 	var lines: Array = WarGround.lines(repo, WarGround.reading(repo, state, _point_in(province), unit))
-	return lines.map(func(l: Dictionary) -> String: return String(l["text"]))
+	return lines.map(func(l: Dictionary) -> Variant: return l["text"])
 
 
 # --- word_of
@@ -123,7 +129,7 @@ func test_the_intel_ink_names_a_stripped_province() -> void:
 	var ink := WarIntelInk.strokes(repo, state, sheet, 1024)
 	assert_gte((ink["stripped"] as Array).size(), 1)
 	var names: Array = (ink["stripped"] as Array).map(func(x: Dictionary) -> String: return String(x["text"]))
-	assert_has(names, _words("ink_stripped"))
+	assert_has(names, String(TranslationServer.translate("conduct.ink_stripped")))
 	state.forage_stripped.clear()
 	assert_eq((WarIntelInk.strokes(repo, state, sheet, 1024)["stripped"] as Array).size(), 0)
 
@@ -131,16 +137,16 @@ func test_the_intel_ink_names_a_stripped_province() -> void:
 # --- the folio and the card
 
 func test_folio_rows_only_when_set() -> void:
-	assert_false(_supply_rows().has(_words("row_foraging")))
-	assert_false(_supply_rows().has(_words("row_deserted")))
-	assert_false(_brief_rows().has(_words("row_foraging")))
+	assert_false(_supply_rows().has("conduct.row_foraging"))
+	assert_false(_supply_rows().has("conduct.row_deserted"))
+	assert_false(_brief_rows().has("conduct.row_foraging"))
 	state.regiments[code]["forage"] = "law"
 	_desert(12)
-	assert_eq(_supply_rows()[_words("row_foraging")], _words("state_law"))
-	assert_eq(_supply_rows()[_words("row_deserted")], "12")
-	assert_eq(_brief_rows()[_words("row_foraging")], _words("state_law"))
+	assert_eq(_supply_rows()["conduct.row_foraging"], _words("state_law"))
+	assert_eq(_supply_rows()["conduct.row_deserted"], "12")
+	assert_eq(_brief_rows()["conduct.row_foraging"], _words("state_law"))
 	state.regiments[code]["forage"] = "desperate"
-	assert_eq(_supply_rows()[_words("row_foraging")], _words("state_desperate"))
+	assert_eq(_supply_rows()["conduct.row_foraging"], _words("state_desperate"))
 
 
 func test_under_arms_excludes_the_deserted() -> void:
@@ -153,13 +159,13 @@ func test_under_arms_excludes_the_deserted() -> void:
 	for s: Dictionary in WarFolio.sections(repo, state, code):
 		if String(s["key"]) == "composition":
 			for row: Dictionary in s["rows"]:
-				comp[String(row["label"])] = String(row["text"])
+				comp[_name(row["label"])] = row["text"]
 	assert_eq(comp["Under arms"], want)
 	var card := MapObjects.army_card(repo, code, state)
 	var shown := ""
 	for f: Array in card["fields"]:
-		if String(f[0]) == "Under arms":
-			shown = String(f[1])
+		if _name(f[0]) == "Under arms":
+			shown = str(f[1])
 	assert_eq(shown, str(heads - 30))
 
 
@@ -171,9 +177,9 @@ func test_under_arms_never_below_nothing() -> void:
 
 func test_the_card_names_the_state_and_the_deserted() -> void:
 	var card := MapObjects.army_card(repo, code, state)
-	var labels: Array = card["fields"].map(func(f: Array) -> String: return String(f[0]))
-	assert_false(labels.has(_words("row_foraging")))
-	assert_false(labels.has(_words("row_deserted")))
+	var labels: Array = card["fields"].map(func(f: Array) -> String: return _name(f[0]))
+	assert_false(labels.has("conduct.row_foraging"))
+	assert_false(labels.has("conduct.row_deserted"))
 	state.regiments[code]["forage"] = "desperate"
 	_desert(7)
 	card = MapObjects.army_card(repo, code, state)
@@ -190,12 +196,12 @@ func _kingdom_lines(kingdom: String) -> Array:
 
 func test_kingdom_card_grievance_only_when_above_nothing() -> void:
 	var kingdom := MapOwnership.owner_of(repo, state, foreign)
-	var label := _words("row_grievance")
-	assert_false(_kingdom_lines(kingdom).any(func(l: String) -> bool: return l.begins_with(label)))
+	var is_grievance := func(l: Variant) -> bool: return Msg.key_of(l) == "conduct.grievance_line"
+	assert_false(_kingdom_lines(kingdom).any(is_grievance))
 	state.grievance[kingdom] = 0
-	assert_false(_kingdom_lines(kingdom).any(func(l: String) -> bool: return l.begins_with(label)))
+	assert_false(_kingdom_lines(kingdom).any(is_grievance))
 	state.grievance[kingdom] = 9
-	assert_has(_kingdom_lines(kingdom), label + ": 9")
+	assert_has(_kingdom_lines(kingdom), Msg.make("conduct.grievance_line", {"grievance": 9}))
 
 
 # --- the hover slip
@@ -203,21 +209,21 @@ func test_kingdom_card_grievance_only_when_above_nothing() -> void:
 func test_slip_in_enemy_land() -> void:
 	H.set_stance(repo, MapOwnership.owner_of(repo, state, foreign), "Enemy")
 	assert_eq(Forage.land_kind(repo, state, foreign), Forage.ENEMY)
-	assert_has(_slip(foreign, ""), _words("slip_forage") % ["rich", 100])
+	assert_has(_slip(foreign, ""), Msg.make("conduct.slip_forage", {"word": "rich", "day": 100}))
 	state.forage_stripped[foreign] = 500   # c = 1500, 50 a day, 500 per mille: fair
-	assert_has(_slip(foreign, ""), _words("slip_forage") % ["fair", 50])
+	assert_has(_slip(foreign, ""), Msg.make("conduct.slip_forage", {"word": "fair", "day": 50}))
 
 
 func test_slip_in_grey_land() -> void:
 	H.set_stance(repo, MapOwnership.owner_of(repo, state, foreign), "Neutral")
 	assert_eq(Forage.land_kind(repo, state, foreign), Forage.GREY)
-	assert_has(_slip(foreign, ""), _words("slip_forage") % ["rich", 100])
+	assert_has(_slip(foreign, ""), Msg.make("conduct.slip_forage", {"word": "rich", "day": 100}))
 
 
 func test_slip_at_home() -> void:
 	var lines := _slip(home, "")
 	assert_has(lines, _words("slip_home"))
-	assert_false(lines.any(func(l: String) -> bool: return l.begins_with("Forage")))
+	assert_false(lines.any(func(l: Variant) -> bool: return Msg.key_of(l) == "conduct.slip_forage"))
 
 
 func test_slip_with_a_unit_chosen() -> void:
@@ -237,34 +243,7 @@ func test_slip_with_a_unit_chosen() -> void:
 	assert_eq(Forage.cut_permille(repo, state, code), 1000)
 	@warning_ignore("integer_division")
 	var m := use / Calendar.DAYS_PER_TICK
-	assert_has(_slip(foreign, code), _words("slip_feeds") % [100, m])
-
-
-# --- the words
-
-func test_words_all_used() -> void:
-	var src := ""
-	for path: String in _scripts("res://scripts"):
-		src += FileAccess.get_file_as_string(path) + "\n"
-	for k: String in repo.conduct_words:
-		assert_true(src.contains('"%s"' % k), "conduct_words key %s is used in scripts/" % k)
-
-
-func test_words_name_no_kingdom() -> void:
-	for k: String in repo.conduct_words:
-		var text := String(repo.conduct_words[k]).to_lower()
-		for kingdom: Dictionary in repo.kingdoms.values():
-			assert_false(text.contains(String(kingdom["label"]).to_lower()), "%s names %s" % [k, kingdom["label"]])
-
-
-func _scripts(dir: String) -> Array:
-	var out: Array = []
-	for f: String in DirAccess.get_files_at(dir):
-		if f.ends_with(".gd"):
-			out.append(dir.path_join(f))
-	for d: String in DirAccess.get_directories_at(dir):
-		out.append_array(_scripts(dir.path_join(d)))
-	return out
+	assert_has(_slip(foreign, code), Msg.make("conduct.slip_feeds", {"got": 100, "use": m}))
 
 
 func _desert(n: int) -> void:

@@ -74,7 +74,7 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 		var days := mini(ArmySystem.days_in_hand(supplies, use), 999)
 		stores += " (≈ %d day%s)" % [days, "" if days == 1 else "s"]
 	var rows: Array = [_row("Under arms", under), _row("Arms", " · ".join(arms)),
-		_row("Morale", "%d / 100 — %s" % [int(st["morale"]), ArmySystem.morale_word(repo, score)]),
+		_row("Morale", Msg.make("army.folio.morale", {"morale": int(st["morale"]), "band": ArmySystem.morale_band(repo, score)})),
 		_row("Supplies", stores)]
 	rows.append_array(conduct_rows(repo, state, code))
 	if state.regiments.has(code):
@@ -94,14 +94,14 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	# the garrison is the seat's alone (spec 2026-10-07-army-split-and-ground §4.1)
 	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
 		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"
-	var said := order_word(repo, shown)
+	var said := order_word(shown)
 	if order == ArmySystem.ORDER_MARCH:
 		var dest := ArmySystem.destination_of(repo, state, code)
 		var si := WarSheets.sheet_of(repo, dest)
-		if si >= 0:
-			said += " to " + WarSheets.grid_ref(repo, WarSheets.series(repo)[si], dest)
 		var days := CourierSystem.days_to_arrival(repo, state, code)
-		said += ", in %d day%s" % [days, "" if days == 1 else "s"]
+		said = Msg.make("army.folio.march_to", {"order": said, "n": days,
+			"grid": WarSheets.grid_ref(repo, WarSheets.series(repo)[si], dest)}) if si >= 0 \
+			else Msg.make("army.folio.march", {"order": said, "n": days})
 	rows.append(_row("Order", said))
 	@warning_ignore("integer_division")
 	var readiness := ArmySystem.bars_of(repo, state, code).x / 10
@@ -125,22 +125,23 @@ static func _state_of(repo: DataRepository, state: GameState, code: String, reg:
 
 
 ## The rows foraging and desertion add (spec 2026-10-10-foraging-and-desertion
-## §4; words in data/army/conduct_words.csv): how the unit is living, and its deserters.
+## §4; labels and words are messages, conduct.*): how the unit is living, and its deserters.
 static func conduct_rows(repo: DataRepository, state: GameState, code: String) -> Array:
 	var st := Units.record_or_start(repo, state, code)
 	var rows: Array = []
 	var forage := String(st.get("forage", ""))
 	if forage != "":
-		var said := String(repo.conduct_words.get("state_law", "")) if forage == "law" \
-			else String(repo.conduct_words.get("state_desperate", ""))
-		rows.append(_row(String(repo.conduct_words.get("row_foraging", "")), said))
+		rows.append(_row(Msg.make("conduct.row_foraging"),
+			Msg.make("conduct.state_law") if forage == "law" else Msg.make("conduct.state_desperate")))
 	var deserted := Desertion.total(state, code)
 	if deserted > 0:
-		rows.append(_row(String(repo.conduct_words.get("row_deserted", "")), str(deserted)))
+		rows.append(_row(Msg.make("conduct.row_deserted"), str(deserted)))
 	return rows
 
 
-static func _row(label: String, text: String) -> Dictionary:
+## A folio row: its label and text, each a String or a message (Msg) the
+## screen words with Words.text.
+static func _row(label: Variant, text: Variant) -> Dictionary:
 	return {"label": label, "text": text}
 
 
@@ -234,7 +235,7 @@ static func _morale(repo: DataRepository, state: GameState, code: String, reg: D
 	var laws := LawEffects.unit_mark(repo, state, code)
 	var mark := clampi(ArmySystem.morale_mark(repo, score, garrison) + laws, 0, 100)
 	var rows: Array = [_row("Morale", "%d / 100" % int(st["morale"])),
-		_row("Heading for (by today's stores)", "%d — the ranks are %s" % [mark, ArmySystem.morale_word(repo, score)])]
+		_row("Heading for (by today's stores)", Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmySystem.morale_band(repo, score)}))]
 	if garrison:
 		rows.append(_row("In garrison", "+%d" % int(repo.bal("army_morale_garrison_bonus"))))
 	if laws != 0:
@@ -337,7 +338,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	var shown := order
 	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
 		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"
-	rows.append(_row("Order", order_word(repo, shown)))
+	rows.append(_row("Order", order_word(shown)))
 	var stance := BattleSystem.stance_words(repo, state, code)
 	if stance != "":
 		rows.append(_row("Battle stance", stance))
@@ -351,9 +352,10 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	return rows
 
 
-## The folio's word for a standing order (data/army/war_order_words.csv).
-static func order_word(repo: DataRepository, order: String) -> String:
-	return String(repo.war_order_words.get(order, order.capitalize()))
+## The folio's word for a standing order (ArmySystem.ORDER_*, or the
+## garrison's "camp" / "camped"): a message, worded army.order.<order>.
+static func order_word(order: String) -> Dictionary:
+	return Msg.make("army.order." + order)
 
 
 ## Whether an arm has a figure of its own to drill: some war_drills row lists

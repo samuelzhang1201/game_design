@@ -43,7 +43,7 @@ func test_drift_sums_law_rows_in_file_order() -> void:
 	assert_eq(int(lines[1]["delta"]), 2)
 	assert_eq(int(lines[2]["delta"]), -2)
 	for l: Dictionary in lines:
-		assert_ne(String(l["reason"]), "")
+		assert_false(Msg.is_ok(l["reason"]), "every line has a reason")
 
 
 func test_decay_never_overshoots_start() -> void:

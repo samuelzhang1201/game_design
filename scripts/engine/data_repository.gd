@@ -203,8 +203,6 @@ var army_scouting: Dictionary = {}
 ## data/army/task_kinds.csv (P6.1a, spec 2026-10-16 battle-system §13): kind ->
 ## {label, needs_target: bool, default_encounter, allowed_encounters: Array}.
 var task_kinds: Dictionary = {}
-## data/army/task_words.csv (P6.1b): key -> the words of an area-task refusal or law limit.
-var task_words: Dictionary = {}
 ## data/army/army_clearance.csv (R-A): arm -> the clearance radius in whole metres.
 var army_clearance: Dictionary = {}
 ## CF01 calibrated circles and fixed ten-home extents, in simulation metres.
@@ -217,10 +215,10 @@ var army_speed: Dictionary = {}
 ## data/army/army_height_supply.csv: [{tier, min_height, supply_permille}],
 ## highest min_height first (Elevation.tier_of reads the first it reaches).
 var army_height_supply: Array = []
-## data/army/army_morale_words.csv: [{min_score, word}], highest min_score first
-## (ArmySystem.morale_word reads the first it reaches; spec
-## 2026-09-30-ledger-supply-design §4).
-var army_morale_words: Array = []
+## data/army/army_morale_bands.csv: [{min_score, band}], highest min_score
+## first (ArmySystem.morale_band reads the first it reaches; spec
+## 2026-09-30-ledger-supply-design §4). A band's words: locale army.morale.<band>.
+var army_morale_bands: Array = []
 ## data/army/war_plan_kinds.csv: kind -> {label, tool_key, gesture, head, teeth,
 ## pen, name_default, cut} — the staff's stroke kinds (WAR ROOM plans, spec
 ## 2026-10-07-war-room-annotations-and-planning-pieces §2.1), in file order.
@@ -233,8 +231,6 @@ var war_drills: Array = []
 var war_equipment: Array = []
 ## data/screens/war_room/war_folio_sections.csv, file order: [{key, label}].
 var war_folio_sections: Array = []
-## data/army/war_order_words.csv: order key (ArmySystem.ORDER_*) -> the folio's word for it.
-var war_order_words: Dictionary = {}
 ## data/economy/workshop_rates.csv: [{rate_permille, word, ledger_label}], lowest
 ## rate first — the rates WORKSHOP_RATE accepts and how each is said
 ## (WorkshopSystem; spec 2026-09-30-ledger-supply-design §2).
@@ -261,14 +257,9 @@ var development_axes: Array = []
 ## data/realm/development_tier_effects.csv (spec §4): rows as read (axis, tier,
 ## channel, target, amount, timing, reason); `amount` as `LawEffects.amount_of`.
 var development_tier_effects: Array = []
-## data/realm/law_words.csv: key -> the laws screen's fixed words.
-var law_words: Dictionary = {}
 ## data/realm/honour_bound_options.csv: law_code -> [values] a realm at the
 ## `honour_bound` flag may not decree.
 var honour_bound_options: Dictionary = {}
-## data/army/conduct_words.csv: key -> the news / missive text of foraging and
-## desertion (`%s` placeholders filled at runtime; names no kingdom).
-var conduct_words: Dictionary = {}
 ## The LEDGER's ontology (spec 2026-09-30-ledger-ontology-design §7.1):
 ## rows as read, in file order.
 var ledger_lenses: Array = []
@@ -946,14 +937,8 @@ func _load(dir: String) -> bool:
 	if not _load_if_present(table_path(dir, "development_tier_effects"), ["axis", "tier", "channel", "target",
 			"amount", "timing", "reason"], func(r): development_tier_effects.append(r)):
 		return false
-	if not _load_if_present(table_path(dir, "law_words"), ["key", "text"],
-			func(r): law_words[String(r["key"])] = String(r["text"])):
-		return false
 	if not _load_if_present(table_path(dir, "honour_bound_options"), ["law_code", "value", "notes"],
 			func(r): honour_bound_options[String(r["law_code"])] = honour_bound_options.get(String(r["law_code"]), []) + [String(r["value"])]):
-		return false
-	if not _load_if_present(table_path(dir, "conduct_words"), ["key", "text"],
-			func(r): conduct_words[String(r["key"])] = String(r["text"])):
 		return false
 	if not _load_if_present(table_path(dir, "ledger_lenses"), ["lens", "label", "instance_type"],
 			func(r): ledger_lenses.append(r)):
@@ -1191,12 +1176,10 @@ func _load(dir: String) -> bool:
 				"needs_target": String(r["needs_target"]) == "1",
 				"default_encounter": String(r["default_encounter"]),
 				"allowed_encounters": String(r["allowed_encounters"]).split("|"),
-				# law:value:words key tokens joined by |: a received law at that value limits the kind
+				# law:value:limit tokens joined by |: a received law at that value limits the kind,
+				# worded locale order.limit.<limit>
 				"law_limits": Array(String(r.get("law_limits", "")).split("|", false)).map(
 					func(t: String) -> Array: return Array(t.split(":")))}):
-		return false
-	if not _load_if_present(table_path(dir, "task_words"), ["key", "text"],
-			func(r): task_words[String(r["key"])] = String(r["text"])):
 		return false
 	if not _load_if_present(table_path(dir, "unit_footprints"),
 			["arm", "radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"],
@@ -1246,19 +1229,16 @@ func _load(dir: String) -> bool:
 	if not _load_if_present(table_path(dir, "war_folio_sections"), ["key", "label"],
 			func(r): war_folio_sections.append({"key": String(r["key"]), "label": String(r["label"])})):
 		return false
-	if not _load_if_present(table_path(dir, "war_order_words"), ["key", "word"],
-			func(r): war_order_words[String(r["key"])] = String(r["word"])):
-		return false
 	if not _load_if_present(table_path(dir, "army_height_supply"), ["tier", "min_height", "supply_permille"],
 			func(r): army_height_supply.append({"tier": String(r["tier"]),
 				"min_height": int(r["min_height"]), "supply_permille": int(r["supply_permille"])})):
 		return false
 	army_height_supply.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a["min_height"]) > int(b["min_height"]))
-	if not _load_if_present(table_path(dir, "army_morale_words"), ["min_score", "word"],
-			func(r): army_morale_words.append({"min_score": int(r["min_score"]), "word": String(r["word"])})):
+	if not _load_if_present(table_path(dir, "army_morale_bands"), ["min_score", "band"],
+			func(r): army_morale_bands.append({"min_score": int(r["min_score"]), "band": String(r["band"])})):
 		return false
-	army_morale_words.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["min_score"]) > int(b["min_score"]))
+	army_morale_bands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["min_score"]) > int(b["min_score"]))
 	if not _load_if_present(table_path(dir, "workshop_rates"), ["rate_permille", "word", "ledger_label"],
 			func(r): workshop_rates.append({"rate_permille": int(r["rate_permille"]), "word": String(r["word"]),
 				"ledger_label": String(r["ledger_label"])})):

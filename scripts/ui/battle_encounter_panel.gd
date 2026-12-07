@@ -27,7 +27,7 @@ func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
 		for code: String in battle.get(side, []):
 			var brief := WarFolio.brief(repo, state, code)
 			var rows: Array = brief.get("rows", [])
-			var strength := String(rows[0]["text"]) if not rows.is_empty() else "Strength unknown"
+			var strength := Words.text(repo, state, rows[0]["text"]) if not rows.is_empty() else "Strength unknown"
 			var line := "%s — %s" % [String(brief.get("title", "Troops")), strength]
 			if state.regiments.has(code):
 				own.append(line)

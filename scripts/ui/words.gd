@@ -1,0 +1,180 @@
+class_name Words
+extends RefCounted
+## The player's words for a message (Msg; docs/design/I18N.md). The engine
+## and Game hand over {key, params}; this looks the key up in the current
+## language's table (locale/<lang>.po) and fills in the params, naming each
+## id from the data in that language. The one place authored text becomes
+## words: every screen, view and voice that shows a message calls it.
+##
+## A param's NAME says how it is shown:
+##   regiment, manor, building, focus, flow, kingdom, market, town, province,
+##     law — an id, shown as its name (a building's, a focus's and a law's in
+##     lower case, as they stand mid-sentence in English);
+##   pool — a goods pool code, shown through the table ("goods.pool.<code>");
+##   arm — an arm code, its word ("army.arm.<code>"); band — a supply band,
+##     its word ("army.morale.<band>");
+##   rate — a workshop rate, shown as its word; rates — "r1,r2,…", the words
+##     joined;
+##   law_label — a law's label as it stands; value_word — a law value's word
+##     (law.value_<v>, else the value capitalised); channel — a law effect
+##     channel's word (law.channel_<c>, else the code spaced); law_phrase —
+##     "<law>:<value>", a law at a value in words (Words.law_phrase);
+##   *_signed — a signed whole number, "+2", "−21" (a real minus sign);
+##   *_tenths — a signed figure in tenths, "+0.4" (a real minus sign);
+##     *_figure_tenths drops a whole figure's ".0" ("−2");
+##   a message — its own words, nested; a list — each worded, joined by
+##     words.sep (words.comma for a list named `items`);
+##   *_lower — the name without the suffix, in lower case;
+##   anything else — shown as it is (numbers, codes, raw ids such as code,
+##     building_id, focus_id, market_id).
+## A placeholder written with a capital first letter ({Flow}) gets the same
+## name with its first letter in upper case, for a sentence that opens with it.
+## A message with a param `n` reads its key's plural form for n (msgid_plural
+## in the table), when it has one.
+
+## The words for `m` in the current language; "" for a message that says
+## nothing. A String is a sentence an engine source still writes itself
+## (I18N.md, "Migration order"): it is shown as it is.
+static func text(data: DataRepository, state: GameState, m: Variant) -> String:
+	if not m is Dictionary:
+		return m if m is String else str(m)
+	var key := String((m as Dictionary).get("key", ""))
+	if key == "":
+		return ""
+	var params: Dictionary = (m as Dictionary).get("params", {})
+	var template := String(TranslationServer.translate_plural(key, key, int(params["n"]))) \
+		if params.has("n") else String(TranslationServer.translate(key))
+	return template.format(args(data, state, params))
+
+
+## The word for a code from a table of code words: `prefix`.`code`
+## ("army.arm", "infantry" → "foot").
+static func word(prefix: String, code: String) -> String:
+	return String(TranslationServer.translate(prefix + "." + code))
+
+
+## A law value's word (law.value_<v>: "On", "Protect"), else the value
+## capitalised.
+static func value_word(value: String) -> String:
+	return __or("law.value_" + value, value.capitalize())
+
+
+## A law at a value in words, for a reason line: law.phrase_<law>_<value>
+## when the table has one; else a toggle's label ("register prisoners",
+## "… off"), a choice's value and label ("allow plunder").
+static func law_phrase(data: DataRepository, law: String, value: String) -> String:
+	var own := "law.phrase_%s_%s" % [law, value]
+	if __has(own):
+		return String(TranslationServer.translate(own))
+	var d := LawSystem.def(data, law)
+	var p := {"law": String(d.get("label", law)).to_lower(), "value": value}
+	if String(d.get("kind", "")) == "toggle":
+		return String(TranslationServer.translate("law.phrase_toggle_on" if value == "on" else "law.phrase_toggle")).format(p)
+	return String(TranslationServer.translate("law.phrase_choice")).format(p)
+
+
+## The words for each of `ms`, in order.
+static func each(data: DataRepository, state: GameState, ms: Array) -> PackedStringArray:
+	var out := PackedStringArray()
+	for m: Variant in ms:
+		out.append(text(data, state, m))
+	return out
+
+
+## Whether `m` refuses (says something). Same as `not Msg.is_ok(m)`.
+static func refuses(m: Variant) -> bool:
+	return not Msg.is_ok(m)
+
+
+## The placeholder values for `params`: every param by its own name and by
+## its name with a capital first letter.
+static func args(data: DataRepository, state: GameState, params: Dictionary) -> Dictionary:
+	var out := {}
+	for k: Variant in params:
+		var name := String(k)
+		var shown := __shown(data, state, name, params[k])
+		out[name] = shown
+		out[name.left(1).to_upper() + name.substr(1)] = shown.left(1).to_upper() + shown.substr(1)
+	return out
+
+
+static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
+	if Msg.is_message(value):
+		return text(data, state, value)
+	if value is Array:
+		var sep := "words.comma" if name == "items" else "words.sep"
+		return String(TranslationServer.translate(sep)).join(
+			(value as Array).map(func(v: Variant) -> String: return __shown(data, state, "", v)))
+	if name.ends_with("_lower"):
+		return __shown(data, state, name.trim_suffix("_lower"), value).to_lower()
+	var id := str(value)
+	if name.ends_with("_signed"):
+		return ("+%d" % int(value)) if int(value) >= 0 else "−%d" % absi(int(value))
+	if name.ends_with("_figure_tenths"):
+		return __signed_tenths(int(value), true)
+	if name.ends_with("_tenths"):
+		return __signed_tenths(int(value), false)
+	match name:
+		"regiment":
+			return String(Units.row(data, id, state).get("label", id))
+		"manor":
+			return MapManors.label_of(data, int(value))
+		"building":
+			return String((data.manor_buildings.get(id, {}) as Dictionary).get("label", id)).to_lower()
+		"focus":
+			return String((data.manor_focus.get(id, {}) as Dictionary).get("label", id)).to_lower()
+		"flow":
+			return String((data.ledger_governance.get(id, {}) as Dictionary).get("label", id))
+		"kingdom":
+			return MarketSystem.label_of(data, id)
+		"market":
+			var burg := String((data.world_table("economy", "markets").get(id, {}) as Dictionary).get("center_burg", ""))
+			return String((data.burgs.get(burg, {}) as Dictionary).get("label", burg))
+		"town":
+			return String((data.burgs.get(id, {}) as Dictionary).get("label", id))
+		"province":
+			return String((data.provinces.get(id, {}) as Dictionary).get("label", id))
+		"law":
+			return String(LawSystem.def(data, id).get("label", id)).to_lower()
+		"arm":
+			return String(TranslationServer.translate("army.arm." + id))
+		"law_label":
+			return String(LawSystem.def(data, id).get("label", id))
+		"value_word":
+			return value_word(id)
+		"channel":
+			return __or("law.channel_" + id, id.replace("_", " "))
+		"law_phrase":
+			var at := id.find(":")
+			return law_phrase(data, id.left(at), id.substr(at + 1))
+		"band":
+			return String(TranslationServer.translate("army.morale." + id))
+		"pool":
+			return String(TranslationServer.translate("goods.pool." + id))
+		"rate":
+			return WorkshopSystem.rate_word(data, int(value))
+		"rates":
+			var words: Array = []
+			for r: String in id.split(",", false):
+				words.append(WorkshopSystem.rate_word(data, int(r)))
+			return ", ".join(words)
+	return id
+
+
+## A signed figure from tenths: "+0.4", "−2.0"; `drop_zero` gives a whole one
+## without ".0" ("−2"). The minus is a real minus sign.
+static func __signed_tenths(tenths: int, drop_zero: bool) -> String:
+	var sign := "+" if tenths >= 0 else "−"
+	var a := absi(tenths)
+	if drop_zero and a % 10 == 0:
+		return "%s%d" % [sign, a / 10]
+	return "%s%d.%d" % [sign, a / 10, a % 10]
+
+
+static func __has(key: String) -> bool:
+	return String(TranslationServer.translate(key)) != key
+
+
+## The table's words for `key`, or `fallback` when it has none.
+static func __or(key: String, fallback: String) -> String:
+	return String(TranslationServer.translate(key)) if __has(key) else fallback

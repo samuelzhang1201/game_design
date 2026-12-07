@@ -46,7 +46,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 	for report: Dictionary in state.king_state.get("battle_reports", []):
 		var lines: PackedStringArray = [String(report.get("title", "Battlefield report"))]
 		for fact: Dictionary in report.get("facts", []):
-			lines.append(String(fact.get("text", "")))
+			lines.append(String(fact.get("text", "")))   # battle reports' facts are sentences
 		out["reports"].append({"battle_id": int(report.get("battle_id", -1)),
 			"day": int(report.get("day", 0)), "received_day": int(report.get("received_day", 0)),
 			"text": "\n".join(lines)})

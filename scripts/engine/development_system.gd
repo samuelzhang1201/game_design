@@ -73,8 +73,9 @@ static func tier_for(repo: DataRepository, axis: String, score_value: int, confi
 ## Move a score by `delta` (clamped to 0..1000) for a reason. Returns the
 ## applied move {axis, realm, delta, reason, from_tier, to_tier}, {} when
 ## nothing moved. A tier change sets its crossing flag.
+## `reason` is a sentence, or a message (Msg) — a law's drift is one.
 static func move(repo: DataRepository, state: GameState, realm: String, axis: String,
-		delta: int, reason: String) -> Dictionary:
+		delta: int, reason: Variant) -> Dictionary:
 	DevelopmentSystem.seed(repo, state)
 	if not state.development.has(realm):
 		return {}
@@ -151,7 +152,7 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 		var held := LawSystem.decreed(repo, state, law)
 		var amount := LawEffects.amount_of(repo, String(row["amount"]))
 		var delta := 0
-		var reason := ""
+		var reason: Variant = ""   # a sentence, or a law phrase's message
 		if v == "" and String(d["kind"]) == "range":
 			var steps := int(held) - int(String(d["default"]))
 			delta = roundi(amount * float(steps))
@@ -159,7 +160,7 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 				String(d["label"]).to_lower(), held, steps, String(d["default"]), _signed(amount), String(row["reason"])]
 		elif v == held:
 			delta = roundi(amount)
-			reason = "%s: %s" % [LawEffects.phrase(repo, law, v), String(row["reason"])]
+			reason = Msg.make("law.reason.development", {"law_phrase": "%s:%s" % [law, v], "why": String(row["reason"])})
 		if delta != 0:
 			out.append({"delta": delta, "reason": reason})
 	return out
@@ -319,10 +320,10 @@ static func _apply_line(repo: DataRepository, state: GameState, realm: String, a
 		line: Dictionary, out: Array) -> void:
 	if line.is_empty():
 		return
-	var applied := DevelopmentSystem.move(repo, state, realm, axis, int(line["delta"]), String(line["reason"]))
+	var applied := DevelopmentSystem.move(repo, state, realm, axis, int(line["delta"]), line["reason"])
 	if not applied.is_empty():
 		out.append({"metric": axis, "axis": axis, "realm": realm,
-			"delta": int(applied["delta"]), "reason": String(line["reason"])})
+			"delta": int(applied["delta"]), "reason": line["reason"]})
 
 
 static func _file(repo: DataRepository, state: GameState, lines: Array) -> void:
@@ -330,9 +331,9 @@ static func _file(repo: DataRepository, state: GameState, lines: Array) -> void:
 		return
 	var effects: Array = []
 	for l: Dictionary in lines:
-		effects.append({"metric": String(l["axis"]), "delta": float(l["delta"]), "reason": String(l["reason"])})
+		effects.append({"metric": String(l["axis"]), "delta": float(l["delta"]), "reason": l["reason"]})
 	state.recent_outcomes.append({"action_code": OUTCOME, "ok": true, "effects": effects,
-		"notes": String(repo.law_words.get("development_moved", "")), "target": "", "params": {}, "drift": []})
+		"notes": Msg.make("law.development_moved"), "target": "", "params": {}, "drift": []})
 
 
 # --- tier effects (spec §4) ---------------------------------------------------

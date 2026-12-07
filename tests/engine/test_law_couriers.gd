@@ -235,10 +235,10 @@ func test_no_recipients_is_refused() -> void:
 			s.army_roster[code]["kingdom_code"] = other
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": "7"}), s),
-		Msg.legacy("No place to send it to"))
+		Msg.make("order.refused.law_no_recipient"))
 	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": "plunder", "value": "allow"}), s),
-		Msg.legacy("No place to send it to"))
-	assert_eq(String(LawSystem.preview(repo, s, "plunder", "allow")["refusal"]), "No place to send it to")
+		Msg.make("order.refused.law_no_recipient"))
+	assert_eq(LawSystem.preview(repo, s, "plunder", "allow")["refusal"], Msg.make("order.refused.law_no_recipient"))
 
 
 func test_the_headline_words_a_law_courier() -> void:
@@ -261,7 +261,7 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	var carrying := ""
 	for f: Array in card["fields"]:
 		if String(f[0]) == "Carrying":
-			carrying = String(f[1])
+			carrying = Words.text(repo, s, f[1])   # the card's words
 	assert_string_contains(carrying, "Decree: Tax rate")
 	assert_string_contains(carrying, "7")
 	# a decree's courier files no receipt: the reach letter speaks for the
