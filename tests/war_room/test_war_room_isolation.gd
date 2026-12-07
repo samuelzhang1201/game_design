@@ -1,5 +1,5 @@
 extends GutTest
-## scripts/war_room/ never reaches the Game autoload (spec §5), like map3d and ledger3d.
+## scripts/war_room/ never reaches the Game autoload (CLAUDE.md, "Layers").
 
 func test_no_war_room_script_names_game() -> void:
 	var dir := DirAccess.open("res://scripts/war_room")
