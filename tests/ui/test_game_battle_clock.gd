@@ -126,7 +126,7 @@ func test_duplicate_old_confirmation_does_not_hide_the_next_encounter() -> void:
 	assert_eq(Game.state.day_resolution["pending_decision"]["selected"], "")
 
 func test_local_battle_order_can_be_reissued_after_a_different_order() -> void:
-	BattleSystem.detect_contacts(Game.data, Game.state)
+	Game.fixture(func(st: GameState) -> void: BattleSystem.detect_contacts(Game.data, st))
 	var battle: Dictionary = Game.state.battles[0]
 	var code := String(battle["def"][0])
 	Game.fixture(func(s: GameState) -> void: s.king_state["x_m"] = Game.state.regiments[code]["x_m"])

@@ -681,7 +681,7 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	s.claims = decode_values(d.get("claims", []))
 	s.agent_memory = decode_values(d.get("agent_memory", {}))
 	s.player_setup = d.get("player_setup", {}).duplicate(true)
-	# Saves before the king's physical journey carry no location; Game.load_campaign
+	# Saves before the king's physical journey carry no location; the kernel's load_campaign
 	# seeds that missing state from the saved world's bound capital.
 	s.king_state = decode_values(d.get("king_state", {}))
 	s.current_location = String(d.get("current_location", LocationSystem.DEFAULT_LOCATION))
@@ -776,19 +776,19 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	s.next_missive_id = int(decode_values(d.get("next_missive_id", 0)))
 	# Saves from before the seen mark: every letter they hold counts as seen.
 	s.missives_seen_id = int(decode_values(d.get("missives_seen_id", s.next_missive_id)))
-	# Saves from before the tiers were state carry none: Game.load_campaign
+	# Saves from before the tiers were state carry none: the kernel's load_campaign
 	# computes them once from the loaded state (Intel.ensure_wealth_tiers).
 	s.wealth_tiers = decode_values(d.get("wealth_tiers", {}))
 	# Saves from before the town stores carry none: TownStores.ensure seeds
-	# them from the pools on load (Game.load_campaign).
+	# them from the pools on load (the kernel's load_campaign).
 	s.town_stock = decode_values(d.get("town_stock", {}))
 	# Saves from before the supply lines carry none.
 	s.supply_lines = decode_values(d.get("supply_lines", {}))
-	# Saves from before the hazards were state carry neither key: Game.load_campaign
+	# Saves from before the hazards were state carry neither key: the kernel's load_campaign
 	# seeds them once at the save's own tick (Hazards.ensure).
 	s.hazards = decode_values(d.get("hazards", {}))
 	s.hazards_seeded = bool(d.get("hazards_seeded", false))
-	# Saves from before the laws carry none: Game.load_campaign seeds them from
+	# Saves from before the laws carry none: the kernel's load_campaign seeds them from
 	# the metrics (LawSystem.ensure).
 	s.law_decree = decode_values(d.get("law_decree", {}))
 	s.development = decode_values(d.get("development", {}))

@@ -83,9 +83,9 @@ func test_the_chosen_speed_rides_the_save() -> void:
 ## Game's read-only properties (clock_speed, resume_speed, day_progress,
 ## last_error_detail, clock_held) have no setter, so `Game.clock.speed = 1`
 ## writes a dead backing field and changes nothing. Every write goes through
-## set_clock_speed / set_resume_speed / set_day_progress.
+## the kernel's commands or Game.clock's setters.
 func test_no_script_assigns_a_read_only_game_property() -> void:
-	var re := RegEx.create_from_string("\\bGame\\.(clock_speed|resume_speed|day_progress|last_error_detail|clock_held)\\s*[-+*/]?=[^=]")
+	var re := RegEx.create_from_string("\\bGame\\.(state|data|engine|current_report|last_error_detail)\\s*[-+*/]?=[^=]|\\bGame\\.clock\\.(speed|resume_speed|day_progress|held)\\s*[-+*/]?=[^=]")
 	var offences: Array = []
 	for root: String in ["res://scripts", "res://tests", "res://tools"]:
 		var stack: Array[String] = [root]
@@ -106,4 +106,4 @@ func test_no_script_assigns_a_read_only_game_property() -> void:
 					var code := line.substr(0, line.find("#")) if line.find("#") >= 0 else line
 					if re.search(code) != null:
 						offences.append("%s/%s:%d" % [dir, f, n])
-	assert_eq(offences, [], "use Game.set_clock_speed / set_resume_speed / set_day_progress")
+	assert_eq(offences, [], "use the kernel's commands, and Game.clock.set_speed / set_resume_speed / set_day_progress")

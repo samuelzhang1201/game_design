@@ -99,14 +99,16 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	Game.data.battle_events.clear()
 	var player := String(preload("res://tests/invasion_play.gd").land_regiments(Game.data, 400)[0])
 	var at := Units.at_m(Game.data, Game.state, player)
-	for code: String in Game.state.foes:
-		preload("res://tests/invasion_play.gd").place(Game.data, Game.state, code, at + Vector2i(140, 0), ArmySystem.ORDER_STANDBY)
-	BattleSystem.detect_contacts(Game.data, Game.state)
+	Game.fixture(func(st: GameState) -> void:
+		for code: String in st.foes:
+			preload("res://tests/invasion_play.gd").place(Game.data, st, code, at + Vector2i(140, 0), ArmySystem.ORDER_STANDBY))
+	Game.fixture(func(st: GameState) -> void: BattleSystem.detect_contacts(Game.data, st))
+	Game.fixture(func(st: GameState) -> void:
+		st.battles[0]["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
+		for entry: Dictionary in st.regiments.values() + st.foes.values():
+			entry["morale"] = 80
+			entry["supplies"] = 10000)
 	var battle: Dictionary = Game.state.battles[0]
-	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
-	for entry: Dictionary in Game.state.regiments.values() + Game.state.foes.values():
-		entry["morale"] = 80
-		entry["supplies"] = 10000
 	var defender := String(battle["def"][0])
 	var cohort := String(Game.state.military_rosters[defender]["cohort_ids"][0])
 	Game.fixture(func(s: GameState) -> void: s.military_cohorts[cohort]["source_population_field"] = "invalid")
@@ -116,7 +118,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	for arm: String in Game.data.world_table("military", "unit_types"):
 		Game.fixture(func(s: GameState) -> void: s.army_roster[attacker][arm] = "0")
 	Game.fixture(func(s: GameState) -> void: s.army_roster[attacker]["infantry"] = str(fit))
-	assert_true(BattleGroups.refresh(Game.data, Game.state, battle))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return BattleGroups.refresh(Game.data, st, battle)))
 	BattleGroups.deploy_day(Game.data, Game.state, battle)
 	var food := int(Units.record(Game.state, attacker)["supplies"])
 	Game.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(Game.state.absolute_day(), false))

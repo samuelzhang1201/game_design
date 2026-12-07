@@ -90,7 +90,7 @@ static func settle_wealth_tiers(repo: DataRepository, state: GameState) -> void:
 
 
 ## A save written before the tiers were state carries none: compute them
-## once, from the loaded state (Game.load_campaign).
+## once, from the loaded state (the kernel's load_campaign).
 static func ensure_wealth_tiers(repo: DataRepository, state: GameState) -> void:
 	if state != null and state.wealth_tiers.is_empty():
 		settle_wealth_tiers(repo, state)

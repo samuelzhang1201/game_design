@@ -4,13 +4,13 @@ extends Control
 ## opens it over the map; it does NOT hold the clock — a decree may be given
 ## while time runs. Three pages (economy, politics, military), a row a law
 ## (LawRow, scenes/panels/law_row.tscn), the military rows under their group
-## titles. Decree gives LAW_SET through Game.try_execute; Places opens the list
+## titles. Decree gives LAW_SET through the kernel's try_execute; Places opens the list
 ## of places not yet told, a lost one offered again (plan ruling R5). Esc
 ## closes it before the pause menu. The look is scenes/screens/laws_screen.tscn;
 ## the screen reads the state and computes nothing.
 
 signal closed
-## A decree was given (Decree or Send again): Game.try_execute's result.
+## A decree was given (Decree or Send again): the kernel's try_execute's result.
 signal decreed(result: Dictionary)
 
 const ROW := preload("res://scenes/panels/law_row.tscn")

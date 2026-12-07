@@ -302,7 +302,7 @@ static func seed(repo: DataRepository, state: GameState) -> void:
 				entry[law] = {"value": String(state.law_decree[law]["value"]), "decree_id": 0}
 		state.law_in_force[PROVINCE_PREFIX + code] = entry
 
-## Seed only a state that has no laws yet (Game.load_campaign: a save from
+## Seed only a state that has no laws yet (the kernel's load_campaign: a save from
 ## before the laws; its decreed values come from the metrics).
 static func ensure(repo: DataRepository, state: GameState) -> void:
 	if state.law_decree.is_empty():

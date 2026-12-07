@@ -83,7 +83,7 @@ func test_hunger_and_low_morale_slow_the_march() -> void:
 	Game.run(&"start_campaign", [42])
 	var mine := Game.data.resolve_realm("player_realm")
 	var code := String(MapObjects.regiments_of(Game.data, mine, Game.state)[0]["regiment_code"])
-	ArmySystem.ensure(Game.data, Game.state)
+	Game.fixture(func(st: GameState) -> void: ArmySystem.ensure(Game.data, st))
 	var before := ArmySystem.speed_km_per_day(Game.data, Game.state, code)
 	Game.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
 	Game.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = 10)

@@ -21,9 +21,9 @@ func _root() -> GameRoot:
 
 
 func _letter(column: String) -> int:
-	return MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", column, 3,
+	return Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", column, 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter",
-		[MissiveLog.span("people", "People", 2800, 3200)]))
+		[MissiveLog.span("people", "People", 2800, 3200)])))
 
 
 func _enter(r: GameRoot) -> void:
@@ -73,7 +73,7 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 	Game.run(&"start_campaign", [42])
 	# the real steward's report (five facts, unbreakable names like "Tax,
 	# all your provinces") is the letter board_art_v2_desk.png showed cut off.
-	var id := MissiveLog.add(Game.data, Game.state, MissiveWriter.monthly(Game.data, Game.state, 3))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveWriter.monthly(Game.data, st, 3)))
 	_letter("credible")
 	_letter("consult")
 	_letter("rumour")
@@ -102,8 +102,8 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 ## reach (a real-window shot showed the report running off the bottom).
 func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 	Game.run(&"start_campaign", [42])
-	var rows := SupplyLines.settle_month(Game.data, Game.state)
-	var id := MissiveLog.add(Game.data, Game.state, MissiveWriter.marshal_report(Game.data, Game.state, 3, rows))
+	var rows: Array = Game.fixture(func(st: GameState) -> Variant: return SupplyLines.settle_month(Game.data, st))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveWriter.marshal_report(Game.data, st, 3, rows)))
 	var r := _root()
 	await _enter(r)
 	get_tree().root.size = Vector2i(1280, 720)
@@ -226,7 +226,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	r.toggle_missives()
 	var ms := r.missive_screen()
 	ms.select(a)
-	MissiveLog.mark_read(Game.state, b)
+	Game.fixture(func(st: GameState) -> void: MissiveLog.mark_read(st, b))
 	ms.refresh()
 	var picked := ms.find_child("Note%d" % a, true, false) as Button
 	var other := ms.find_child("Note%d" % b, true, false) as Button
@@ -261,8 +261,8 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	await wait_process_frames(1)
 	var ms := r.missive_screen()
 	assert_true(ms.visible)
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("receipt", "credible", 3,
-		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("receipt", "credible", 3,
+		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", [])))
 	r.on_new_missives([id])
 	await wait_until(func() -> bool: return ms.find_child("Note%d" % id, true, false) != null, 2.0)
 	Game.data.balance["missive_fly_s"] = keep_fly
@@ -278,10 +278,8 @@ func test_reading_a_letter_goes_through_game() -> void:
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()
-	watch_signals(Game)
 	r.missive_screen().select(id)
-	assert_signal_emitted_with_parameters(Game, "missive_read", [id])
-	assert_true(bool(MissiveLog.find(Game.state, id)["read"]))
+	assert_true(bool(MissiveLog.find(Game.state, id)["read"]), "the kernel's mark_missive_read ran")
 
 
 ## Main's look of 2026-09-28, adopted on the rebase: the board and the spy's
@@ -334,10 +332,10 @@ func test_the_desk_and_the_notes_write_in_the_letters_ink() -> void:
 func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 	Game.run(&"start_campaign", [42])
 	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
-	var receipt := MissiveLog.add(Game.data, Game.state,
-		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", []))
-	var monthly := MissiveLog.add(Game.data, Game.state,
-		MissiveLog.make("monthly", "truth", 3, subj, "Steward's report", []))
+	var receipt: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st,
+		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
+	var monthly: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st,
+		MissiveLog.make("monthly", "truth", 3, subj, "Steward's report", [])))
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()
@@ -358,8 +356,8 @@ func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> void:
 	Game.run(&"start_campaign", [42])
 	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
-	var receipt := MissiveLog.add(Game.data, Game.state,
-		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", []))
+	var receipt: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st,
+		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()
@@ -379,9 +377,9 @@ func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> voi
 ## not a place — its button opens the LEDGER on a lens that draws the flow.
 func test_an_audit_letter_opens_the_ledger() -> void:
 	Game.run(&"start_campaign", [42])
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("audit", "credible", 3,
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("audit", "credible", 3,
 		MissiveLog.subject("ledger", "supply_line", -1, Vector2.ZERO), "Audit — The supply lines",
-		[MissiveLog.exact("total", "In all, this month", 5)]))
+		[MissiveLog.exact("total", "In all, this month", 5)])))
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()

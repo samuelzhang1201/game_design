@@ -25,7 +25,7 @@ func _opened(engine: TickEngine) -> GameState:
 	return s
 
 
-## One day, exactly as Game.advance_day plays it: the thirtieth is the tick.
+## One day, exactly as the kernel's advance_day plays it: the thirtieth is the tick.
 func _day(engine: TickEngine, s: GameState) -> void:
 	Play.day(engine, s, true)
 

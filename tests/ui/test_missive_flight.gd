@@ -36,9 +36,9 @@ func _flown(r: GameRoot) -> bool:
 
 
 func _spy_letter() -> int:
-	return MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
+	return Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Spy report — X",
-		[MissiveLog.span("people", "People", 2800, 3200)]))
+		[MissiveLog.span("people", "People", 2800, 3200)])))
 
 
 func test_an_envelope_lands_on_the_tab() -> void:
@@ -64,8 +64,8 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 	assert_true(bool(MissiveLog.find(Game.state, id).get("seen", false)),
 		"a report opened in its dialog is seen (owner 2026-10-10)")
 	var before := MissiveLog.unseen(Game.state)
-	var receipt := MissiveLog.add(Game.data, Game.state, MissiveLog.make("receipt", "truth", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Receipt", []))
+	var receipt: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("receipt", "truth", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Receipt", [])))
 	assert_gt(receipt, id)
 	r.report_popup().seal_button().pressed.emit()
 	await wait_until(func() -> bool: return _flown(r), 2.0)
@@ -112,8 +112,8 @@ func test_two_spy_reports_in_one_frame_open_in_turn() -> void:
 func test_a_receipt_flies_without_stopping_the_clock() -> void:
 	var r: GameRoot = await _root()
 	Game.clock.set_speed(1)
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("receipt", "credible", 3,
-		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("receipt", "credible", 3,
+		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", [])))
 	r.on_new_missives([id])
 	assert_eq(Game.clock.speed, 1)
 	assert_false(r.report_popup().visible)
@@ -240,7 +240,7 @@ func test_no_days_bank_behind_a_waiting_report() -> void:
 ## M2 (final review): the news bar says when the steward's report is in.
 func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var r: GameRoot = await _root()
-	var id := MissiveLog.add(Game.data, Game.state, MissiveWriter.monthly(Game.data, Game.state, 3))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveWriter.monthly(Game.data, st, 3)))
 	watch_signals(Game)
 	r.on_new_missives([id])
 	var title := String(MissiveLog.find(Game.state, id)["title"])

@@ -60,7 +60,7 @@ func forget_banked() -> void:
 
 ## One frame of play. `may_run` is asked again before every day (a day's news
 ## can open a report that must stop the next one); `on_day(out)` gets each
-## completed day's Game.advance_day result. A day that stops short (a
+## completed day's the kernel's advance_day result. A day that stops short (a
 ## decision, an error) forgets the bank and ends the frame.
 func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 	__say_couriers_setting_out()

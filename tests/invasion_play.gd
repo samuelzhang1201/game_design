@@ -1,7 +1,7 @@
 extends RefCounted
 ## The invasion played on the real day loop, for the tests that drive it
 ## (test_enemy_invasion, test_siege, test_invasion_end_to_end): a campaign
-## opened as GameRoot opens it, a day played as Game.advance_day plays it, the
+## opened as GameRoot opens it, a day played as the kernel's advance_day plays it, the
 ## pack's hosts and the player's regiments looked up by role and size, and
 ## the save's no-float walk. Nothing here names a map pack.
 
@@ -16,7 +16,7 @@ static func opened(repo: DataRepository, engine: TickEngine, seed_value: int = 1
 	return s
 
 
-## One day, exactly as Game.advance_day plays it: the thirtieth is the tick.
+## One day, exactly as the kernel's advance_day plays it: the thirtieth is the tick.
 static func day(engine: TickEngine, s: GameState, acknowledge_encounters := false) -> Dictionary:
 	var out := engine.resolve_day(s)
 	while out["status"] == "blocked" and acknowledge_encounters:

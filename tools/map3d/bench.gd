@@ -181,7 +181,7 @@ func _ready() -> void:
 		for i in 4:
 			await get_tree().process_frame
 		if not Game.kernel.query(&"pending_decision").is_empty():
-			Game.run(&"resolve_battle_decision", [String(Game.pending_decision()["token"]), "continue"])
+			Game.run(&"resolve_battle_decision", [String(Game.kernel.query(&"pending_decision")["token"]), "continue"])
 		Game.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
 	# --weather KIND[,KIND] lays that weather over the map (spec 2026-09-29-
 	# weather-visuals) so the rain and snow are priced where they fall
@@ -308,7 +308,7 @@ func _send_decree() -> void:
 			if v != was:
 				to = v
 				break
-	var sent := LawSystem.decree(Game.data, Game.state, _decree, to)
+	var sent: Array = Game.fixture(func(st: GameState) -> Variant: return LawSystem.decree(Game.data, st, _decree, to))
 	print("decree %s %s -> %s: %d couriers sent, %d on the road" % [_decree, was, to, sent.size(),
 		Game.state.couriers.size()])
 

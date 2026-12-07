@@ -11,7 +11,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 func run() -> void:
 	Game.data.balance["map3d_default"] = 0.0
-	# every Game.start_campaign copies a cached campaign of the same data
+	# every the kernel's start_campaign copies a cached campaign of the same data
 	Game.campaign_maker = SuiteData.campaign
 	# the suite runs at high, today's look (Ruling 7)
 	Map3DQuality.forced = "high"

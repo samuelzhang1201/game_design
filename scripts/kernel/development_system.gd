@@ -35,7 +35,7 @@ static func seed(repo: DataRepository, state: GameState) -> void:
 		state.development[realm] = entry
 
 
-## A save from before the axes (Game.load_campaign).
+## A save from before the axes (the kernel's load_campaign).
 static func ensure(repo: DataRepository, state: GameState) -> void:
 	DevelopmentSystem.seed(repo, state)
 

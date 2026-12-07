@@ -107,8 +107,8 @@ func test_works_are_announced_at_their_milestones() -> void:
 			Game.data.resolve_realm("player_realm")):
 		cell = c
 		break
-	assert_true(MapManors.start_work(Game.data, Game.state, cell, "chapel", "test"))
-	(Game.state.manor_works[str(cell)] as Array)[0]["days"] = 10
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.start_work(Game.data, st, cell, "chapel", "test")))
+	Game.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
 	Game.news_published.connect(handler)
@@ -144,7 +144,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 		if not (ManorEconomy.line_of(Game.data, Game.state, c, Game.state.tick)["units"] as Dictionary).has("iron"):
 			cell = c
 			break
-	assert_true(MapManors.build(Game.data, Game.state, cell, "smithy", "test: a forge"))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.build(Game.data, st, cell, "smithy", "test: a forge")))
 	# its iron needed past any purse, so it idles whatever the lord's pools
 	# hold (a negative pool no longer lasts the month: the day's supply step
 	# settles the pools into the towns every day)

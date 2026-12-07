@@ -77,8 +77,8 @@ func test_a_conquest_recolours_the_lut() -> void:
 	v.set_manor_theme("manors")
 	var id := _crown_cell()
 	var before := _texel(v, id)
-	MapOwnership.set_owner(Game.data, Game.state, ManorPalette.province(Game.data, Game.state, id),
-		Game.data.resolve_realm("raider_realm"), "test: a raid")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, ManorPalette.province(Game.data, st, id),
+		Game.data.resolve_realm("raider_realm"), "test: a raid"))
 	v.refresh_borders()
 	assert_false(_close(_texel(v, id), before), "the raiders' colour now")
 

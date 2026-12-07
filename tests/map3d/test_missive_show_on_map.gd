@@ -20,8 +20,8 @@ func before_each() -> void:
 
 
 func _letter(subj: Dictionary) -> int:
-	return MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3, subj,
-		"A letter", [MissiveLog.exact("people", "People", 100)]))
+	return Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3, subj,
+		"A letter", [MissiveLog.exact("people", "People", 100)])))
 
 
 func _court() -> GameRoot:

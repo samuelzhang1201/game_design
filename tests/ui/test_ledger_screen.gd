@@ -132,7 +132,7 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 
 func test_a_vanished_selection_takes_its_card() -> void:
 	var r: GameRoot = await _court()
-	MissiveLog.add(Game.data, Game.state, MissiveWriter.monthly(Game.data, Game.state, Game.state.tick))
+	Game.fixture(func(st: GameState) -> void: MissiveLog.add(Game.data, st, MissiveWriter.monthly(Game.data, st, st.tick)))
 	var rid := int((Game.state.missives[Game.state.missives.size() - 1] as Dictionary)["id"])
 	var screen := await _open(r)
 	screen.drill("report:%d" % rid)
@@ -169,9 +169,10 @@ func test_closing_keeps_a_card_the_ledger_did_not_put_there() -> void:
 func test_a_strand_opens_its_links_card() -> void:
 	var r: GameRoot = await _court()
 	var m: Character = Game.state.characters[String(Game.state.council["marshal"])]
-	m.traits = ["venal"]
-	m.skills["sk_admin"] = 16
-	m.opinion = 50
+	Game.fixture(func(_st: GameState) -> void:
+		m.traits = ["venal"]
+		m.skills["sk_admin"] = 16
+		m.opinion = 50)
 	Game.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
 	for c in Game.state.regiments.keys():
 		Game.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)

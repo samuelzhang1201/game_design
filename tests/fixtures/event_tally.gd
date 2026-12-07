@@ -9,12 +9,19 @@ var counts: Dictionary = {}
 var payloads: Dictionary = {}
 
 
+## Bound methods, not lambdas: a lambda would hold the tally and never let it
+## be freed.
 func watch(kind: StringName, with_payload := true) -> EventTally:
-	if with_payload:
-		Game.on(kind, func(payload: Variant) -> void: __add(kind, payload))
-	else:
-		Game.on(kind, func() -> void: __add(kind, null))
+	Game.on(kind, __with_payload.bind(kind) if with_payload else __without.bind(kind))
 	return self
+
+
+func __with_payload(payload: Variant, kind: StringName) -> void:
+	__add(kind, payload)
+
+
+func __without(kind: StringName) -> void:
+	__add(kind, null)
 
 
 func count(kind: StringName) -> int:

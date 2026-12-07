@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 		45: _review_shot("02-proposed")
 		50:
 			print("P53 FIXTURE ONLY: explicitly supplying foreign consent through PrisonerDisposition.respond")
-			_checked(PrisonerDisposition.respond(Game.data, Game.state, "p53-review-ransom", _review_enemy, true))
+			_checked(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.respond(Game.data, st, "p53-review-ransom", _review_enemy, true)))
 			_root.open_prisoners()
 		55: _focus_review(true)
 		60: _review_shot("03-consented")
@@ -141,27 +141,28 @@ func _stage_review() -> void:
 	_cohort(enemy_code, "p53-review-common", 99)
 	_cohort(enemy_code, "p53-review-named", 1, _review_person)
 	var at: Dictionary = Game.state.regiments[_review_own]
-	for code: String in [enemy_code, other]:
-		var unit: Dictionary = Game.state.foes[code]
-		unit.x_m = int(at.x_m) + 100
-		unit.y_m = int(at.y_m)
+	Game.fixture(func(st: GameState) -> void:
+		for code: String in [enemy_code, other]:
+			var unit: Dictionary = st.foes[code]
+			unit.x_m = int(at.x_m) + 100
+			unit.y_m = int(at.y_m))
 	Game.fixture(func(s: GameState) -> void: s.king_state.x_m = int(at.x_m))
 	Game.fixture(func(s: GameState) -> void: s.king_state.y_m = int(at.y_m))
 	var battle := {"id": 530053, "att": [_review_own], "def": [enemy_code, other],
 		"rounds": 2, "start_day": Game.state.absolute_day(), "place_x_m": int(at.x_m),
 		"place_y_m": int(at.y_m), "town": "", "parley": {"agreed": {"surrender": {"policy": "accept"}}}}
 	Game.fixture(func(s: GameState) -> void: s.battles.append(battle))
-	BattleReport.enroll(Game.state, battle, _review_own, "att")
-	BattleReport.enroll(Game.state, battle, enemy_code, "def")
-	_checked(MilitaryRoster.transition(Game.data, Game.state, "p53-review-losses", [
+	Game.fixture(func(st: GameState) -> void: BattleReport.enroll(st, battle, _review_own, "att"))
+	Game.fixture(func(st: GameState) -> void: BattleReport.enroll(st, battle, enemy_code, "def"))
+	_checked(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(Game.data, st, "p53-review-losses", [
 		{"cohort_id": "p53-review-own", "from": "fit", "to": "wounded", "count": 70},
-		{"cohort_id": "p53-review-own", "from": "fit", "to": "dead", "count": 40}], "Review fixture: authored battlefield losses"))
-	_checked(PrisonerSystem.capture(Game.data, Game.state, {"capture_id": "p53-review-intercepted", "battle_id": 530053,
+		{"cohort_id": "p53-review-own", "from": "fit", "to": "dead", "count": 40}], "Review fixture: authored battlefield losses")))
+	_checked(Game.fixture(func(st: GameState) -> Variant: return PrisonerSystem.capture(Game.data, st, {"capture_id": "p53-review-intercepted", "battle_id": 530053,
 		"participants": {other: 1}, "reason": "Review fixture: sixty intercepted survivors",
-		"changes": [{"cohort_id": "p53-review-own", "from": "fit", "to": "captured_current", "count": 60}]}))
+		"changes": [{"cohort_id": "p53-review-own", "from": "fit", "to": "captured_current", "count": 60}]})))
 	# The second enemy keeps its sixty captives; only the named commander's unit surrenders.
 	battle.def = [enemy_code]
-	var surrender := BattleOrders.surrender(Game.data, Game.state, battle, "def", "p53-review-surrender")
+	var surrender: Dictionary = Game.fixture(func(st: GameState) -> Variant: return BattleOrders.surrender(Game.data, st, battle, "def", "p53-review-surrender"))
 	_checked(surrender)
 	assert(surrender.get("accepted", false))
 	battle.def = [other]
@@ -173,7 +174,7 @@ func _stage_review() -> void:
 		"battle_id":530053,"why":"surrender","winner":"att","att":[_review_own],"def":[enemy_code],
 		"town":"","place_x_m":int(at.x_m),"place_y_m":int(at.y_m)}])
 	payload.merge({"battle_id":530053,"day":Game.state.absolute_day()})
-	BattleEvents.receive_report(Game.state, payload)
+	Game.fixture(func(st: GameState) -> void: BattleEvents.receive_report(st, payload))
 	for id: String in Game.state.prisoner_batches:
 		if _review_person in Game.state.prisoner_batches[id].named_ids:
 			_review_batch = id
@@ -196,18 +197,18 @@ func _stage_review() -> void:
 	print("P53 CHECK: surrendered named original %s; own accounting 600 = 430 fit + 70 wounded + 40 dead + 60 captured" % _review_person)
 
 func _propose_review() -> void:
-	_checked(PrisonerDisposition.propose(Game.data, Game.state, {"id":"p53-review-ransom", "kind":"ransom",
+	_checked(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.propose(Game.data, st, {"id":"p53-review-ransom", "kind":"ransom",
 		"batches":[{"batch_id":_review_batch,"count":1,"wounded_count":0,"named_ids":[_review_person]}],
 		"money":_review_price,"parties":{"proposer":Game.data.resolve_realm("player_realm"),"payer":_review_enemy},
-		"terms":{"no_fighting_until_day":Game.state.absolute_day()+30}, "reason":"Review fixture: agreed noble ransom and promise"}))
-	assert(PrisonerDisposition.settle(Game.data, Game.state, "p53-review-ransom").has("error"))
+		"terms":{"no_fighting_until_day":st.absolute_day()+30}, "reason":"Review fixture: agreed noble ransom and promise"})))
+	assert(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(Game.data, st, "p53-review-ransom")).has("error"))
 
 func _fulfill_review() -> void:
-	var result := PrisonerDisposition.settle(Game.data, Game.state, "p53-review-ransom")
+	var result: Dictionary = Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(Game.data, st, "p53-review-ransom"))
 	_checked(result)
 	assert(result.released == 1 and result.civilians[0].civilian)
 	var before := JSON.stringify(Game.state.to_dict())
-	assert(PrisonerDisposition.settle(Game.data, Game.state, "p53-review-ransom") == result)
+	assert(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(Game.data, st, "p53-review-ransom")) == result)
 	assert(JSON.stringify(Game.state.to_dict()) == before)
 	assert(JSON.stringify(BattleReport.snapshot(Game.data, Game.state, 530053)) == _review_history)
 	assert(int(WorldLedger.value_of(Game.data, Game.state, MilitaryPopulation.path(_review_origin, "rural_population"))) == _review_population)

@@ -187,7 +187,7 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	Game.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = Game.state.army_roster[code].duplicate(true))
 	Game.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
 	Game.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = Game.state.regiments[code].duplicate(true))
-	assert_true(BattleSystem.join(Game.data, Game.state, int(battle["id"]), reinforcement, "def"))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return BattleSystem.join(Game.data, st, int(battle["id"]), reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(Game.clock.speed, 1)
@@ -224,11 +224,12 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	var cells := MapManors.manors_of_house(Game.data, Game.state, MapManors.crown(Game.state),
 		Game.data.resolve_realm("player_realm"))
 	var cell := int(cells[0])
-	assert_true(MapManors.start_work(Game.data, Game.state, cell, "chapel", "test"))
-	var work: Dictionary = Game.state.manor_works[str(cell)][0]
-	work["days"] = 10
-	work["done"] = 2900
-	var spy := CourierSystem.dispatch_spy(Game.data, Game.state, Vector2(500, 300))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.start_work(Game.data, st, cell, "chapel", "test")))
+	Game.fixture(func(st: GameState) -> void:
+		var work: Dictionary = st.manor_works[str(cell)][0]
+		work["days"] = 10
+		work["done"] = 2900)
+	var spy: Dictionary = Game.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(Game.data, st, Vector2(500, 300)))
 	spy["x_m"] = spy["aim_x_m"]
 	spy["y_m"] = spy["aim_y_m"]
 	spy["path"] = []

@@ -536,7 +536,7 @@ func test_the_margin_keeps_its_buttons_while_the_list_stands_and_refills_on_reop
 		if WarSheets.sheet_of(Game.data, rect.get_center()) == i and i != sheet:
 			far = i
 			break
-	ArmySystem.ensure(Game.data, Game.state)
+	Game.fixture(func(st: GameState) -> void: ArmySystem.ensure(Game.data, st))
 	var m := ArmySystem.pack_to_metres(Game.data, (WarSheets.series(Game.data)[far]["rect"] as Rect2).get_center())
 	Game.fixture(func(s: GameState) -> void: s.regiments[mover]["x_m"] = m.x)
 	Game.fixture(func(s: GameState) -> void: s.regiments[mover]["y_m"] = m.y)
@@ -561,8 +561,8 @@ func test_closing_the_room_hands_the_column_its_place_back() -> void:
 
 func test_the_easel_shows_the_missive_board_and_a_note_opens_the_full_board_over_the_room() -> void:
 	var r: GameRoot = await _court()
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var screen := r.war_room_screen()
@@ -619,8 +619,8 @@ func test_escape_in_board_view_returns_to_the_table_not_the_pause_menu() -> void
 
 func test_a_click_on_the_easel_at_a_notes_place_opens_that_letter() -> void:
 	var r: GameRoot = await _court()
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var screen := r.war_room_screen()
@@ -643,8 +643,8 @@ func test_a_click_on_the_easel_at_a_notes_place_opens_that_letter() -> void:
 
 func test_show_on_map_from_the_board_over_the_room_leaves_the_room() -> void:
 	var r: GameRoot = await _court()
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	r.open_missive_over_war_room(id)
@@ -825,8 +825,8 @@ func test_quit_from_the_pause_menu_asks_in_plain_sight() -> void:
 
 func test_a_tab_with_the_board_over_the_room_asks_in_plain_sight() -> void:
 	var r: GameRoot = await _room_with_a_draft()
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.open_missive_over_war_room(id)
 	await wait_process_frames(1)
 	r.bottom_bar().button("LEDGER").pressed.emit()
@@ -935,8 +935,8 @@ func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_le
 ## LEDGER) keeps its own.
 func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 	var id_of := func() -> int:
-		return MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-			MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+		return Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+			MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	var doors := {
 		"the WAR ROOM tab again": func(r: GameRoot) -> void: r.bottom_bar().button("WAR ROOM").pressed.emit(),
 		"the close button": func(r: GameRoot) -> void: (r.war_room_screen().get_node("%Close") as Button).pressed.emit(),
@@ -975,8 +975,8 @@ func test_the_board_over_the_room_keeps_the_clock_held() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.open_missive_over_war_room(id)
 	await wait_process_frames(1)
 	assert_true(r.war_room_screen().visible)
@@ -1060,8 +1060,8 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 			break
 	assert_ne(code, "", "some sheet holds two of our regiments")
 	# on the march: a regiment quartered in a town stands as its garrison's piece
-	ArmySystem.ensure(Game.data, Game.state)
-	ArmySystem.set_march(Game.data, Game.state, code, engine + Vector2(40.0, 0.0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.ensure(Game.data, st))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march(Game.data, st, code, engine + Vector2(40.0, 0.0)))
 	var drawn := engine + Vector2(4.5, -1.25)   # mid-day: part of a day's march ahead
 	screen.drawn_source = func() -> Dictionary: return {code: drawn}
 	r.bottom_bar().button("WAR ROOM").pressed.emit()

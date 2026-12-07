@@ -130,8 +130,8 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		if CourierSystem.carries_orders(r):
 			code = String(r["regiment_code"])
 			break
-	var c := CourierSystem.dispatch(Game.data, Game.state, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"})
+	var c: Dictionary = Game.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(Game.data, st, CourierSystem.ORDINARY, code,
+		{"action_code": "ARMY_GARRISON"}))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO
 	for e: Dictionary in v.context().projected_settlements():

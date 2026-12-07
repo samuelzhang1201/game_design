@@ -168,7 +168,7 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	var mine := Game.data.resolve_realm("player_realm")
 	var raider := Game.data.resolve_realm("raider_realm")
 	var province: String = MapOwnership.provinces_of(Game.data, Game.state, raider)[0]
-	MapOwnership.set_owner(Game.data, Game.state, province, mine, "test: conquest")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, mine, "test: conquest"))
 	assert_true(borders.refresh(), "a conquest rebuilds")
 	var band := v.line_mesh("KingdomBand").surface_get_material(0) as ShaderMaterial
 	assert_eq(band.render_priority, Map3DPriority.KINGDOM_BAND)
@@ -184,7 +184,7 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	# Given back: before_all starts ONE campaign for the whole file, so a
 	# conquest left standing would run every later test on a map whose borders
 	# have moved (final review 2026-09-20).
-	MapOwnership.set_owner(Game.data, Game.state, province, raider, "test: conquest undone")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, raider, "test: conquest undone"))
 	assert_eq(MapOwnership.owner_of(Game.data, Game.state, province), raider)
 
 

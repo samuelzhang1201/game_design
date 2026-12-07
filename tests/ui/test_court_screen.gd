@@ -113,8 +113,8 @@ func test_the_country_card_follows_conquest() -> void:
 	for child in panel.rows().get_children():
 		before.append(child.text)
 	var held := MapOwnership.provinces_of(Game.data, Game.state, mine)
-	MapOwnership.set_owner(Game.data, Game.state, held[0],
-		Game.data.resolve_realm("raider_realm"), "test")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, held[0],
+		Game.data.resolve_realm("raider_realm"), "test"))
 	# No leave/re-enter: the card must notice the conquest on its own.
 	panel.show_country(mine)
 	var after: Array[String] = []

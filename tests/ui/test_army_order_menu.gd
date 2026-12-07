@@ -2,7 +2,7 @@ extends GutTest
 ## The regiment's right-click orders (owner 2026-09-22): the menu's rows are
 ## data, MARCH is AIMED — the menu only arms the map and the next click on
 ## the ground is the destination — and every order goes through
-## Game.try_execute, so it is validated and charged like any other.
+## the kernel's try_execute, so it is validated and charged like any other.
 
 ## A stand-in for the map: ArmyOrderMenu.follow connects by signal NAME, the
 ## same way MapDetailPanel.follow does, so a test needs no 3D view at all.
@@ -174,7 +174,7 @@ func test_a_row_chosen_the_way_PopupMenu_chooses_it_still_takes() -> void:
 	_menu.id_pressed.emit(0)   # ARMY_MARCH
 	assert_eq(_menu.aiming(), code, "MARCH chosen from a closing menu still aims")
 	var here := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
-	ArmySystem.set_march(Game.data, Game.state, code, here + Vector2(30.0, 0.0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march(Game.data, st, code, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.HALT)
@@ -364,7 +364,7 @@ func test_starting_the_clock_withdraws_an_aim() -> void:
 func test_the_end_ring_edits_or_halts_the_march() -> void:
 	var code := _marcher()
 	var here := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
-	ArmySystem.set_march(Game.data, Game.state, code, here + Vector2(30.0, 0.0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march(Game.data, st, code, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_eq(_menu.item_count, 2)
 	assert_eq(_menu.get_item_text(0), String(Game.data.army_route_orders["edit"]["label"]))
@@ -390,7 +390,7 @@ func test_the_commit_row_confirms_the_order_and_names_the_fee() -> void:
 func test_the_route_menu_is_paused_only() -> void:
 	var code := _marcher()
 	var here := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
-	ArmySystem.set_march(Game.data, Game.state, code, here + Vector2(30.0, 0.0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march(Game.data, st, code, here + Vector2(30.0, 0.0)))
 	Game.clock.set_speed(1)
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_true(_menu.is_item_disabled(0))
@@ -421,14 +421,14 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 	assert_false(commit.tooltip_text.contains("Fee"), "and no fee")
 	assert_eq(_menu.shown_confirm().shown_rows(), [], "a fleet carries no train: no loads")
 	_menu.shown_confirm().cancel_button().pressed.emit()
-	ArmySystem.set_march(Game.data, Game.state, fleet, here + Vector2(30.0, 0.0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march(Game.data, st, fleet, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(fleet, Vector2(10.0, 10.0))
 	var halt := _menu.get_item_index(ArmyOrderMenu.HALT)
 	assert_eq(_menu.get_item_tooltip(halt), String(Game.data.army_route_orders["halt_fleet"]["hint"]))
 	# a land regiment's rows still send a courier
 	var code := _marcher()
 	var there := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
-	ArmySystem.set_march(Game.data, Game.state, code, there + Vector2(30.0, 0.0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march(Game.data, st, code, there + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_string_contains(_menu.get_item_tooltip(_menu.get_item_index(ArmyOrderMenu.HALT)), "courier")
 

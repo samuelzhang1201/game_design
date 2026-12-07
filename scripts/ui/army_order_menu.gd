@@ -27,7 +27,7 @@ extends PopupMenu
 ## Cancel march are greyed out with data/army/army_route_orders.csv's reason, and
 ## an aim or a waiting confirm is withdrawn the moment the clock starts.
 ##
-## Every order goes through Game.try_execute, exactly as the manor card's
+## Every order goes through the kernel's try_execute, exactly as the manor card's
 ## buttons do — so ActionSystem validates it, OrderCosts charges it and the
 ## opinion signature applies. A map order is not a back door into the state.
 
@@ -61,7 +61,7 @@ const CONFIRM_SCENE := preload("res://scenes/panels/march_confirm_panel.tscn")
 ## The WAR ROOM's menu (owner 2026-10-02, spec 2026-10-02-war-room-v2 §3.1):
 ## every order given here is a DRAFT — COMMIT pencils a march, Cancel march
 ## pencils a halt, no courier and no fee until the council's resolutions are
-## sealed (Game.deploy_drafts) — and the route menu opens over a draft too,
+## sealed (the kernel's deploy_drafts) — and the route menu opens over a draft too,
 ## offering Edit route… and Strike the draft. The 3D map's menu leaves it off.
 var drafting := false
 

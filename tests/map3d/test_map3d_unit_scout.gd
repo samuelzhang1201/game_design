@@ -105,7 +105,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
 	var here := ArmySystem.pack_to_metres(Game.data, Vector2(float(r["x"]), float(r["y"])))
-	ArmySystem.set_march_m(Game.data, Game.state, code, here + Vector2i(40000, 0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(Game.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [code], "a marching one has its fan, and only it")
 	var fan := units.get_node_or_null(Map3DUnitScout.PREFIX + code.replace(":", "_")) as MeshInstance3D
@@ -117,7 +117,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	Game.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "it stops, the fan goes")
-	ArmySystem.set_march_m(Game.data, Game.state, code, here + Vector2i(40000, 0))
+	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(Game.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	units.set_shown(false)
 	assert_eq(units.scout_codes(), [], "a put-away view stands no fan")
@@ -130,8 +130,9 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	var crown := _crown()
 	var r := Units.row(Game.data, crown[0], Game.state)
 	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), 2500.0)
-	for code: Variant in Game.state.foes:
-		(Game.state.foes[code] as Dictionary)["order"] = ArmySystem.ORDER_MARCH
+	Game.fixture(func(st: GameState) -> void:
+		for code: Variant in st.foes:
+			(st.foes[code] as Dictionary)["order"] = ArmySystem.ORDER_MARCH)
 	units.step(0.0)
 	for code: String in units.scout_codes():
 		assert_false(Game.state.foes.has(code), "%s is a foe" % code)

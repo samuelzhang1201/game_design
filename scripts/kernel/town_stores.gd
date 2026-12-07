@@ -362,7 +362,7 @@ static func seed_from_pools(repo: DataRepository, state: GameState) -> void:
 	sync_metrics(repo, state)
 
 
-## Seed only a state that has no stores yet (Game.load_campaign: a save from
+## Seed only a state that has no stores yet (the kernel's load_campaign: a save from
 ## before the town stores).
 static func ensure(repo: DataRepository, state: GameState) -> void:
 	if state.town_stock.is_empty():

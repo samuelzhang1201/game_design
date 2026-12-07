@@ -63,7 +63,7 @@ func test_a_quiet_day_leaves_the_table_alone() -> void:
 	# supply letter today (a letter is something the table watches)
 	for t: String in TownStores.realm_towns(Game.data, Game.state):
 		Game.fixture(func(s: GameState) -> void: s.town_stock[t] = {"crown": 100000, "lord": 0, "house": 0})
-	TownStores.sync_metrics(Game.data, Game.state)
+	Game.fixture(func(st: GameState) -> void: TownStores.sync_metrics(Game.data, st))
 	r.bottom_bar().button("MANORS").pressed.emit()
 	await wait_process_frames(2)
 	var built := panel.rebuilds

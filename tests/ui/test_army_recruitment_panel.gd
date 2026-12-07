@@ -88,8 +88,8 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 	assert_true(Game.state.regiments.has(code), "paid assembly completed into a real unit")
 	var roster: UnitRoster = Game.state.military_rosters[code]
 	var cohort_id := String(roster["cohort_ids"][0])
-	assert_false(MilitaryRoster.transition(repo, Game.state, "ui-host:wound", [
-		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 1}], "a recruitment test injury").has("error"))
+	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(repo, st, "ui-host:wound", [
+		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 1}], "a recruitment test injury")).has("error"))
 	var host := MilitaryPanel.create()
 	add_child_autofree(host)
 	host.refresh()

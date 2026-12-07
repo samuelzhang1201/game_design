@@ -8,7 +8,7 @@ extends Control
 ## again (owner 2026-10-01: the chart reflects the present); it reads the galaxy (Ledger.galaxy) again
 ## after a state change while open (an order, DEV MODE — at most once a
 ## frame), fills the left column with a star's or a thread's card, and runs
-## an order through Game.try_execute. It clears only a card it put in the
+## an order through the kernel's try_execute. It clears only a card it put in the
 ## left column. Its search box finds a star — or an instance folded into a
 ## province's star — by its label (LedgerSearch).
 

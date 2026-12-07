@@ -1,5 +1,5 @@
 extends GutTest
-## Final review 11: an old save is migrated as it loads (Game.load_campaign
+## Final review 11: an old save is migrated as it loads (the kernel's load_campaign
 ## runs ArmySystem.ensure), not on the first day — its regiments read the
 ## carried load and no more than a train can carry the moment it is shown.
 
@@ -11,9 +11,10 @@ func test_an_old_save_reads_its_load_as_it_loads() -> void:
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	var entry: Dictionary = Game.state.regiments[code]
-	entry.erase("carry_days")   # as a save from before the carried load
-	entry["supplies"] = 1000000
+	Game.fixture(func(st: GameState) -> void:
+		var entry: Dictionary = st.regiments[code]
+		entry.erase("carry_days")   # as a save from before the carried load
+		entry["supplies"] = 1000000)
 	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]))
 	assert_eq(Game.run(&"load_campaign", [Game.save_path]), Kernel.Result.OK)
 	var back: Dictionary = Game.state.regiments[code]

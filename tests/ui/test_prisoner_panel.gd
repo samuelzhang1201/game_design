@@ -162,7 +162,7 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	var old_state: GameState = Game.state
 	Game.use_data(SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo())))
 	Game.run(&"adopt_state", [preload("res://tests/fixtures/battle_scenario.gd").contact(Game.data, 10)])
-	BattleSystem.detect_contacts(Game.data, Game.state)
+	Game.fixture(func(st: GameState) -> void: BattleSystem.detect_contacts(Game.data, st))
 	Game.fixture(func(s: GameState) -> void: s.king_state = {"x_m": 10000000, "y_m": 10000000})
 	var code := String(Game.state.battles[0].def[0])
 	var strength_path := "military.kingdoms.%s.strength" % Game.data.resolve_realm("player_realm")

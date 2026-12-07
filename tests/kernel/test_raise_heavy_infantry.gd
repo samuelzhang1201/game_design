@@ -61,7 +61,7 @@ func test_old_save_without_heavy_infantry_loads() -> void:
 	_strip(data)
 	var loaded := GameState.from_dict(data, false)
 	assert_gt(loaded.army_roster.size(), 0)
-	# The steps Game.load_campaign runs after parsing a save.
+	# The steps the kernel's load_campaign runs after parsing a save.
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
 	assert_false(personnel.has("error"), str(personnel))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)

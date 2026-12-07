@@ -1023,7 +1023,7 @@ func _process(_delta: float) -> void:
 		frame_camera(_root.current_screen.map3d_view())
 		print("battle framed at frame %d: %s" % [_frames, _at3d])
 	if _battle_case == "field" and _frames >= 24 and not Game.kernel.query(&"pending_decision").is_empty():
-		Game.run(&"resolve_battle_decision", [String(Game.pending_decision()["token"]), "continue"])
+		Game.run(&"resolve_battle_decision", [String(Game.kernel.query(&"pending_decision")["token"]), "continue"])
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
 	if _root != null and _pause_menu and _frames == 20:
@@ -1076,7 +1076,7 @@ func _process(_delta: float) -> void:
 		if _manor != "" and _root.current_screen.has_method("detail_panel"):
 			var cell := MapManors.find(Game.data, _manor) if _manor != "first" else int(MapManors.manors_of_house(
 				Game.data, Game.state, MapManors.crown(Game.state), Game.data.resolve_realm("player_realm"))[0])
-			if _idle != "" and cell >= 0 and MapManors.build(Game.data, Game.state, cell, _idle, "snapshot: an idle building"):
+			if _idle != "" and cell >= 0 and Game.fixture(func(st: GameState) -> Variant: return MapManors.build(Game.data, st, cell, _idle, "snapshot: an idle building")):
 				Game.fixture(func(s: GameState) -> void: s.idle_buildings[str(cell)] = [_idle])
 			if cell < 0:
 				push_error("no such manor: " + _manor)
@@ -1269,7 +1269,7 @@ func _lay_supply_flow() -> void:
 		if _supply_flow_piece != "" and MapObjects.army_piece(repo, r) != _supply_flow_piece:
 			continue
 		var at := ArmySystem.position_of(repo, Game.state, r)
-		ArmySystem.set_march(repo, Game.state, code, at + _supply_flow)
+		Game.fixture(func(st: GameState) -> void: ArmySystem.set_march(repo, st, code, at + _supply_flow))
 		_supply_flow_code = code
 		var rec := SupplyLines.new_record(cap, 1000, 1)
 		rec["state"] = SupplyLines.FLOWING
@@ -1793,7 +1793,7 @@ var _war_spread_codes: Array = []
 ## The harness's own setup (--war-spread N): N land regiments of the realm
 ## stood side by side in the field near the focus, a few km apart, on land.
 func _seed_war_spread() -> void:
-	ArmySystem.ensure(Game.data, Game.state)
+	Game.fixture(func(st: GameState) -> void: ArmySystem.ensure(Game.data, st))
 	var codes: Array = []
 	for r: Dictionary in MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state):
 		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(Game.data, r) > 0:
@@ -1859,9 +1859,9 @@ func _seed_war_hint() -> void:
 			break
 	var k := WarSheets.px_per_unit(Game.data)
 	var spot := at + Vector2(24.0, -5.0) * k if _war_focus_px.x < 0.0 else _war_focus_px
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", Game.state.absolute_day(),
-		MissiveLog.subject("point", "", -1, spot), "Spy report — " + Intel.place_label(Game.data, Game.state, spot),
-		[MissiveLog.span("troops_foreign", "Foreign men", 1800, 2600)]))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+		MissiveLog.subject("point", "", -1, spot), "Spy report — " + Intel.place_label(Game.data, st, spot),
+		[MissiveLog.span("troops_foreign", "Foreign men", 1800, 2600)])))
 	print("war hint: report %d at %s" % [id, spot])
 
 

@@ -558,7 +558,7 @@ func test_a_conquest_redraws_the_borders() -> void:
 	var player := Game.data.resolve_realm("player_realm")
 	var raider := Game.data.resolve_realm("raider_realm")
 	var province := String(MapOwnership.provinces_of(Game.data, Game.state, raider)[0])
-	MapOwnership.set_owner(Game.data, Game.state, province, player, "test: conquest")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, player, "test: conquest"))
 	v.refresh_borders()
 	assert_ne(v.line_mesh("Kingdoms"), before, "a new mesh for the new outline")
 	Game.run(&"start_campaign", [42])

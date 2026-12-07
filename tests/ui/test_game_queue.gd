@@ -42,8 +42,9 @@ func test_a_revision_handler_hears_once_per_pump() -> void:
 
 
 func test_a_freed_handler_is_dropped() -> void:
-	var tally := EventTally.new().watch(&"revision", false)
+	var node := Node.new()
+	Game.on(&"revision", node.get_child_count)
 	var before := Game.handler_count(&"revision")
-	tally = null
-	assert_eq(Game.handler_count(&"revision"), before - 1)
-	Game.fixture()
+	node.free()
+	assert_eq(Game.handler_count(&"revision"), before - 1, "its object is gone")
+	Game.fixture()   # and delivering skips it

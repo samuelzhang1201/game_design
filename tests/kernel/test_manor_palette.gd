@@ -37,8 +37,8 @@ func test_a_conquest_recolours_the_manor() -> void:
 			cell = id
 			break
 	var before := ManorPalette.house_color(Game.data, Game.state, cell)
-	MapOwnership.set_owner(Game.data, Game.state,
-		ManorPalette.province(Game.data, Game.state, cell), raider, "test: a raid")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st,
+		ManorPalette.province(Game.data, st, cell), raider, "test: a raid"))
 	assert_eq(ManorPalette.owner(Game.data, Game.state, cell), raider)
 	assert_ne(ManorPalette.house_color(Game.data, Game.state, cell), before,
 		"the crown's manor under the raiders reads foreign")

@@ -76,9 +76,9 @@ func test_a_right_click_on_open_ground_places_a_supposed_piece_through_the_form(
 	var form := screen.get_node("%PlanForm") as WarPlanForm
 	assert_true(form.visible, "the Place form")
 	assert_gt((form.get_node("%Figures") as Node).get_child_count(), 0, "its figures read live")
-	watch_signals(Game)
+	var tally := EventTally.new().watch(&"plans_changed", false)
 	(form.get_node("%Place") as Button).pressed.emit()
-	assert_signal_emitted(Game, "plans_changed")
+	assert_eq(tally.count(&"plans_changed"), 1)
 	var pieces: Dictionary = Game.state.war_plans["pieces"]
 	assert_eq(pieces.size(), 1)
 	var p: Dictionary = pieces.values()[0]
@@ -266,9 +266,9 @@ func test_an_intel_hint_is_selected_and_its_ants_march() -> void:
 	var view := screen.view()
 	var at := _open_land(screen)
 	var pk := view.pack_at(at)
-	MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", Game.state.absolute_day(),
+	Game.fixture(func(st: GameState) -> void: MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
 		MissiveLog.subject("point", "", -1, pk), "Spy report — here",
-		[MissiveLog.span("troops_foreign", "Foreign men", 600, 900)]))
+		[MissiveLog.span("troops_foreign", "Foreign men", 600, 900)])))
 	view.redraw_marks()
 	var hud := view.get_node("%Hud") as WarHud
 	assert_eq((hud.marks()["hints"] as Array).size(), 1, "the hint is drawn")

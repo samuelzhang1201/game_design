@@ -136,7 +136,7 @@ func test_host_counts_live_people_and_chart_preserves_equipment_weight() -> void
 	var changes := [
 		{"unit_code": fleet_code, "from": "fit", "to": "wounded", "count": 3}, {"unit_code": fleet_code, "from": "fit", "to": "dead", "count": 2},
 		{"unit_code": fleet_code, "from": "fit", "to": "captured_current", "count": 4}, {"unit_code": fleet_code, "from": "fit", "to": "released", "count": 5}]
-	assert_false(MilitaryRoster.transfer_units(Game.data, Game.state, "dashboard:casualties", changes, "dashboard casualty fixture").has("error"))
+	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(Game.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).has("error"))
 	Game.fixture()
 	var expected := fleet_people - 11
 	assert_eq(int(dashboard._host_of().fleet), expected, "wounded remain under arms; captives and terminal states do not")

@@ -5,8 +5,8 @@ extends GutTest
 
 func test_board_only_hides_the_desk_and_reports_a_note() -> void:
 	Game.run(&"start_campaign", [44])
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	var s: MissiveScreen = load("res://scenes/screens/missive_screen.tscn").instantiate()
 	add_child_autofree(s)
 	s.set_board_only(true)
@@ -25,8 +25,8 @@ func test_board_only_hides_the_desk_and_reports_a_note() -> void:
 
 func test_the_full_board_still_reads_a_note() -> void:
 	Game.run(&"start_campaign", [44])
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", 3,
-		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	var s: MissiveScreen = load("res://scenes/screens/missive_screen.tscn").instantiate()
 	add_child_autofree(s)
 	s.refresh()

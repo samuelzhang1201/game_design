@@ -385,7 +385,7 @@ func test_a_same_day_change_of_owner_redraws_the_row() -> void:
 		if code != home:
 			lose = code
 			break
-	assert_true(MapOwnership.set_owner(Game.data, Game.state, lose, other, "test: the province falls"))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapOwnership.set_owner(Game.data, st, lose, other, "test: the province falls")))
 	Game.fixture()
 	await wait_process_frames(2)
 	assert_string_contains(row.delivery_text(), "0 / %d %s" % [n - 1, _word("provinces")],
@@ -433,7 +433,7 @@ func test_a_place_gained_since_is_listed_as_not_sent() -> void:
 		if MapOwnership.owner_of(Game.data, Game.state, code) != realm:
 			gained = code
 			break
-	assert_true(MapOwnership.set_owner(Game.data, Game.state, gained, realm, "test: the province comes over"))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapOwnership.set_owner(Game.data, st, gained, realm, "test: the province comes over")))
 	Game.fixture()
 	await wait_process_frames(2)
 	assert_string_contains(row.delivery_text(), "1 %s" % _word("not_sent"))

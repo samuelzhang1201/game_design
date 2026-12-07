@@ -175,8 +175,8 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
-	var c := CourierSystem.dispatch(Game.data, Game.state, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"})
+	var c: Dictionary = Game.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(Game.data, st, CourierSystem.ORDINARY, code,
+		{"action_code": "ARMY_GARRISON"}))
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "courier", "id": int(c["id"])}})
 	await wait_process_frames(1)
 	assert_true(p.visible)
@@ -348,7 +348,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_null(p.slots_row().find_child("Slot_" + code, true, false))
 	assert_true(p.build_menu_codes().has(code), "offered again")
 	# A finished building fills its slot with its art, solid, not a ghost.
-	assert_true(MapManors.build(Game.data, Game.state, cell, code, "test: stood"))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.build(Game.data, st, cell, code, "test: stood")))
 	p.show_manor(cell)
 	await wait_process_frames(1)
 	var done: Control = p.slots_row().find_child("Slot_" + code, true, false)
@@ -439,7 +439,7 @@ func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 			cell = c
 			break
 	var at := MapTerrain.cell_center(Game.data, Game.data.cells[cell])
-	MissiveLog.add(Game.data, Game.state, SpySystem.report(Game.data, Game.state, at, 900, 0))
+	Game.fixture(func(st: GameState) -> void: MissiveLog.add(Game.data, st, SpySystem.report(Game.data, st, at, 900, 0)))
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
 	await wait_process_frames(2)
 	var row := p.fields().get_node_or_null("Field_People") as HBoxContainer
@@ -541,9 +541,9 @@ func test_the_buy_button_fits_the_column_and_keeps_its_full_text_as_a_tooltip() 
 ## tier-3 "point" match hits a manor, province or burg query alike (distance
 ## 0, same province).
 func _point_report(centre: Vector2) -> void:
-	MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", "credible", Game.state.absolute_day(),
+	Game.fixture(func(st: GameState) -> void: MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
 		MissiveLog.subject("point", "", -1, centre), "A spy report",
-		[MissiveLog.span("people", "People", 9600, 18800)]))
+		[MissiveLog.span("people", "People", 9600, 18800)])))
 
 
 ## Fix round 1 finding 2: the fogged/reported cards' fact LABELS
@@ -701,7 +701,7 @@ func test_an_idle_building_says_so_in_its_slot() -> void:
 		if not (ManorEconomy.line_of(Game.data, Game.state, c, Game.state.tick)["units"] as Dictionary).has("iron"):
 			cell = c
 			break
-	assert_true(MapManors.build(Game.data, Game.state, cell, "smithy", "test: a forge"))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.build(Game.data, st, cell, "smithy", "test: a forge")))
 	p.show_manor(cell)
 	await wait_process_frames(1)
 	var working: Control = p.slots_row().find_child("Slot_smithy", true, false)
