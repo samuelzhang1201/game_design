@@ -62,7 +62,7 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 1. `Godot --headless --path . -s tools/parse_all.gd`: every script compiles.
 2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
 3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`ENGINE_INTERNALS.md` §9).
-4. The PR body carries the standalone lines `cicd_procedure.md` requires: `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` when the gate asks. Never write the owner's approval of anything without his own words.
+4. Work has an issue that holds its plan and migration; a PR is one complete feature from a `<name>/<topic>` branch, with an `issue: #N` line, the `## Design`, `## Changes` and `## Breaking changes` sections and the standalone lines `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` when the gate asks; commit and push often, each commit saying what and why (`cicd_procedure.md`, "Issues, pull requests and commits"). Never write the owner's approval of anything without his own words.
 
 ## Stack
 

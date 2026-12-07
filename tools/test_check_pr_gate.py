@@ -52,7 +52,8 @@ class PrGateTests(unittest.TestCase):
             self.assertNotEqual(self.pr_problems('', branch=prefix + 'x'), [])
             self.assertEqual(self.pr_problems('', branch=prefix + 'x', number=gate.FIRST_CHECKED_PR[prefix] - 1), [])
             self.assertEqual(self.pr_problems(branch=prefix + 'x'), [])
-        self.assertEqual(self.pr_problems('', branch='feat/x', number=10**6), [])
+        self.assertEqual(self.pr_problems('', branch='feat/x', number=gate.FIRST_POLICY_PR - 1), [])
+        self.assertNotEqual(self.pr_problems('', branch='feat/x', number=gate.FIRST_POLICY_PR), [])
         self.assertEqual(self.pr_problems('', branch='claude/x', number=gate.FIRST_CHECKED_PR['codex/']), [])
     def test_a_claude_pr_spread_over_many_subsystems_needs_a_scope_reason(self):
         n, three = gate.FIRST_SCOPE_CHECKED_PR, ['scripts/engine/a.gd', 'scripts/ui/b.gd', 'scripts/map3d/c.gd', 'data/x.csv']
@@ -62,7 +63,23 @@ class PrGateTests(unittest.TestCase):
         self.assertNotEqual(gate.scope_problems('scope_reason:   \n', 'claude/x', n, three), [])
         self.assertEqual(gate.scope_problems('', 'claude/x', n - 1, three), [])
         self.assertEqual(gate.scope_problems('', 'codex/x', n, three), [])
+        self.assertNotEqual(gate.scope_problems('', 'tommyz/x', gate.FIRST_POLICY_PR, three), [], "every branch from the policy on")
         self.assertEqual(gate.scope_problems('', 'claude/x', n, ['scripts/a.gd', 'scripts/b.gd', 'scripts/c.gd']), [])
+    def test_from_the_policy_on_a_branch_is_under_a_persons_name(self):
+        n = gate.FIRST_POLICY_PR
+        self.assertEqual(gate.branch_problems('tommyz/kernel-queue', n), [])
+        for branch in ('claude/x', 'codex/x', 'main', 'kernel-queue', '/x', 'tommyz/'):
+            self.assertNotEqual(gate.branch_problems(branch, n), [], branch)
+        self.assertEqual(gate.branch_problems('claude/x', n - 1), [], 'earlier PRs keep their rules')
+    def test_from_the_policy_on_a_pr_body_is_the_features_record(self):
+        n = gate.FIRST_POLICY_PR
+        whole = 'issue: #12\n\n## Design\nx\n\n## Changes\ny\n\n## Breaking changes\nNone\n'
+        self.assertEqual(gate.feature_problems(whole, n), [])
+        self.assertEqual(len(gate.feature_problems('', n)), 4)
+        self.assertIn('issue', ' '.join(gate.feature_problems(whole.replace('issue: #12', 'issue: soon'), n)))
+        self.assertIn('issue', ' '.join(gate.feature_problems(whole + 'issue: #13\n', n)))
+        self.assertIn('Breaking changes', ' '.join(gate.feature_problems(whole.replace('## Breaking changes', 'Breaking changes'), n)))
+        self.assertEqual(gate.feature_problems('', n - 1), [])
     def test_check_pr_command_reads_the_real_diff_and_fails_closed(self):
         git = ['git', '-C', str(self.root), '-c', 'user.name=Test', '-c', 'user.email=test@example.com']
         subprocess.run(['git', 'init', '-q', str(self.root)], check=True)
