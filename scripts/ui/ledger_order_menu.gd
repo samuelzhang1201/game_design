@@ -5,6 +5,10 @@ extends PopupMenu
 ## hides BEFORE it emits id_pressed, so the node and rows are kept past the
 ## hide and replaced only by the next open.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal chosen(node_id: String, row: Dictionary)
 
 var _node := ""
@@ -23,7 +27,7 @@ func open_for(node_id: String, rows: Array, at: Vector2) -> void:
 	clear()
 	for i in rows.size():
 		var row: Dictionary = rows[i]
-		add_item(Ledger.order_text(Game.data, row, node_id), i)
+		add_item(Ledger.order_text(session.data, row, node_id), i)
 		var hint := String(row.get("hint", ""))
 		if hint != "":
 			set_item_tooltip(i, hint)

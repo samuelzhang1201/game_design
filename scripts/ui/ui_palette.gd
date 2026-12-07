@@ -60,20 +60,17 @@ const SKILL_SHORT := {
 }
 const SKILL_MAX := 20.0  # CharacterFactory clamps skills to 0..20
 
-## The game's tables, or null before the game has loaded them. In the EDITOR,
-## where the Game autoload is a placeholder, the look's own tables alone
-## (DataRepository.load_look), so the @tool look classes draw their scenes
-## there as the game draws them.
+## The look's own tables (DataRepository.load_look: palettes, fonts and the
+## ui_* balance values), loaded once. The look is the same for every session,
+## so it is read here and not from a session: static helpers have no node to
+## find one from, and the @tool look classes draw the same scenes in the
+## editor. A test that changes a look value changes it here.
 static func data() -> DataRepository:
-	if Engine.is_editor_hint():
-		if _editor_data == null:
-			_editor_data = DataRepository.load_look("res://data")
-		return _editor_data
-	if Game == null:
-		return null
-	return Game.data
+	if __look == null:
+		__look = DataRepository.load_look("res://data")
+	return __look
 
-static var _editor_data: DataRepository = null
+static var __look: DataRepository = null
 
 ## A gain, a rising opinion (chart_palette.csv positive; POSITIVE the fallback).
 static func good_color() -> Color:

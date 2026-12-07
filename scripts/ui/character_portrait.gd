@@ -24,6 +24,10 @@ extends Control
 ## conversation stage uses it instead of the 4x-scaled chip. The 48x48 chip
 ## above is still what council/court screens show.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 const PORTRAIT_SIZE := Vector2(96, 96)
 const SCENE_DIR := "res://scenes/characters/"
 const BASE_SCENE := SCENE_DIR + "character_portrait.tscn"
@@ -67,8 +71,8 @@ func _clear_generated() -> void:
 			child.queue_free()
 
 func _character() -> Character:
-	if Game.state != null and Game.state.characters.has(character_id):
-		return Game.state.characters[character_id]
+	if session.state != null and session.state.characters.has(character_id):
+		return session.state.characters[character_id]
 	return null
 
 func _seat_color() -> Color:

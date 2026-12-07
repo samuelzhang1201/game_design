@@ -1,6 +1,10 @@
 class_name PrisonerPanel
 extends Control
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal action_requested(code: String, params: Dictionary)
 signal character_selected(id: String)
 signal closed
@@ -176,7 +180,7 @@ func _respond(accepted: bool) -> void:
 	action_requested.emit("PRISONER_RESPOND", {"proposal_id":_proposal_id(), "accepted":accepted})
 
 func show_result(result: Dictionary) -> void:
-	%Status.text = Words.text(Game.data, Game.state,
+	%Status.text = Words.text(session.data, session.state,
 		result.get("reason", result.get("error", result.get("status", "Request recorded."))))
 
 static func _people(count: int) -> String:

@@ -12,7 +12,7 @@ folder `scripts/kernel/`, entered through the class `Kernel`.
 | Layer | Folder | May use | May not |
 |---|---|---|---|
 | Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in `ui/`, `llm/`, `common/`; the `Game` autoload; threads (`test_kernel_isolation.gd`) |
-| The UI's end of the queues | `scripts/ui/game.gd` (autoload `Game`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
+| The UI's end of the queues | `scripts/ui/session.gd` (autoload `Game`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
 | Model seam | `scripts/llm/` | the kernel's validators | the state directly; it is reached only through `CourtVoice` |
 | Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `Game.send` / `Game.ask` for every write | writing anything the kernel holds |
 | Art keys | `scripts/common/` | kernel keys | the state |

@@ -9,6 +9,10 @@ extends Control
 ## Instantiate via LocationView.instantiate_for(code) — it picks the
 ## location's own scene when one exists, else the base scene.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 const VIEW_SIZE := Vector2(256, 52)
 const SCENE_DIR := "res://scenes/locations/"
 const BASE_SCENE := SCENE_DIR + "base_location.tscn"
@@ -78,6 +82,6 @@ func refresh() -> void:
 	tooltip_text = String(row.get("notes", ""))
 
 func data_row() -> Dictionary:
-	if Game.data != null:
-		return LocationSystem.location(Game.data, location_code)
+	if session.data != null:
+		return LocationSystem.location(session.data, location_code)
 	return {}

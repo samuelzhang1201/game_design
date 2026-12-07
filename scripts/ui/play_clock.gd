@@ -3,11 +3,17 @@ extends RefCounted
 ## The play clock (owner 2026-09-13): the player's pacing, kept outside the
 ## kernel because the simulation never sees a second (invariant 2). It holds
 ## the speed, the holds, the day's progress and the banked real seconds, and
-## runs whole days by posting `advance_day` to the kernel (Game.run) — the
-## one place the UI advances time. Game owns one (`Game.clock`); GameRoot
+## runs whole days by posting `advance_day` to the kernel (Session.run) — the
+## one place the UI advances time. Each session owns one (`Session.clock`); GameRoot
 ## steps it each frame while time may run; what a finished day means for the
 ## player (its news, its letters, the month's report) is GameRoot's, handed
 ## in as `on_day`.
+
+## The session whose kernel this clock advances.
+var __session: Session
+
+func _init(session: Session) -> void:
+	__session = session
 
 ## The speed changed: 0 paused, 1, 2 or 4.
 signal speed_changed(speed: int)
@@ -64,34 +70,34 @@ func forget_banked() -> void:
 ## decision, an error) forgets the bank and ends the frame.
 func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 	__say_couriers_setting_out()
-	var per_day := maxf(Game.data.bal("time_day_seconds") / float(__speed), 0.001)
-	if Game.state.day_resolution.is_empty():
+	var per_day := maxf(__session.data.bal("time_day_seconds") / float(__speed), 0.001)
+	if __session.state.day_resolution.is_empty():
 		__banked += delta
 	var steps := 0
-	while (__banked >= per_day or not Game.state.day_resolution.is_empty()) and steps < MAX_DAYS_PER_FRAME \
+	while (__banked >= per_day or not __session.state.day_resolution.is_empty()) and steps < MAX_DAYS_PER_FRAME \
 			and __speed > 0 and may_run.call():
-		if Game.state.day_resolution.is_empty():
+		if __session.state.day_resolution.is_empty():
 			__banked -= per_day
 		steps += 1
-		var out: Dictionary = Game.run(&"advance_day")
+		var out: Dictionary = __session.run(&"advance_day")
 		if out["status"] != "complete":
 			__banked = 0.0
 			set_day_progress(0.0)
 			break
 		on_day.call(out)
-	set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if Game.state.day_resolution.is_empty() else 0.0)
+	set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if __session.state.day_resolution.is_empty() else 0.0)
 
 ## A courier sets out as the clock starts the day he rides (owner 2026-10-02:
 ## 收到命令-》游戏开始信使出发), so the news says so now — not at the day's
 ## end, when a one-day courier is already delivering. A decree's couriers are
 ## said as one line (CourierSystem.news); a new reign counts afresh.
 func __say_couriers_setting_out() -> void:
-	if __said_state != Game.state:
-		__said_state = Game.state
+	if __said_state != __session.state:
+		__said_state = __session.state
 		__said_set_out = 0
-	var leaving := CourierSystem.setting_out(Game.data, Game.state, __said_set_out)
-	for line: String in CourierSystem.news(Game.data, leaving):
-		Game.publish_news(line)
+	var leaving := CourierSystem.setting_out(__session.data, __session.state, __said_set_out)
+	for line: String in CourierSystem.news(__session.data, leaving):
+		__session.publish_news(line)
 	for e: Dictionary in leaving:
 		__said_set_out = maxi(__said_set_out, int(e["courier"]))
 
@@ -99,7 +105,7 @@ func __say_couriers_setting_out() -> void:
 # --- Speed and holds -----------------------------------------------------------
 
 func __allowed() -> Array:
-	return [1, int(Game.data.bal("time_speed_fast")), int(Game.data.bal("time_speed_faster"))]
+	return [1, int(__session.data.bal("time_speed_fast")), int(__session.data.bal("time_speed_faster"))]
 
 ## Sets the speed. False when refused: a speed not in the table, or a start
 ## while the clock is held (owner 2026-10-01: nothing starts a held clock).

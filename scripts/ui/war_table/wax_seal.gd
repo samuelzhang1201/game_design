@@ -17,6 +17,10 @@ extends Button
 ## for an audience with that councillor (councillor_chosen); a click on the
 ## seal itself enters the council (council_requested).
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 ## Its look is scenes/war_table/council_seal.tscn (owner 2026-10-02: the look
 ## lives in the editor); the seal's own drawing reads the exports below.
 
@@ -110,9 +114,9 @@ func _ready() -> void:
 		_bubble.pressed.connect(func() -> void:
 			if _bubble_for != "":
 				councillor_chosen.emit(_bubble_for))
-	if not Engine.is_editor_hint() and Game != null:
-		Game.on(&"month_closed", func(_r: TickReport) -> void: refresh())
-		Game.on(&"revision", refresh)
+	if not Engine.is_editor_hint() and session != null:
+		session.on(&"month_closed", func(_r: TickReport) -> void: refresh())
+		session.on(&"revision", refresh)
 	refresh()
 
 func _refit_if_ready() -> void:
@@ -124,24 +128,24 @@ func _refit_if_ready() -> void:
 func refresh() -> void:
 	_council = []
 	_waiting = []
-	if not Engine.is_editor_hint() and Game != null and Game.state != null:
-		for seat: String in Game.state.council:
-			var id := String(Game.state.council[seat])
-			if id != "" and Game.state.characters.has(id) and not id in _council:
+	if not Engine.is_editor_hint() and session != null and session.state != null:
+		for seat: String in session.state.council:
+			var id := String(session.state.council[seat])
+			if id != "" and session.state.characters.has(id) and not id in _council:
 				_council.append(id)
 		# an event waiting to be heard is its presenter's matter until answered
-		if not Game.state.pending_event.is_empty():
-			var p := ConversationBeats.event_presenter(Game.state, Game.data)
+		if not session.state.pending_event.is_empty():
+			var p := ConversationBeats.event_presenter(session.state, session.data)
 			if p != "":
 				_waiting.append(p)
-		var now := heard_tick == Game.state.tick
-		if Game.current_report != null and not (now and heard_all):
-			for id in ConversationBeats.waiting(Game.current_report, Game.state, Game.data):
+		var now := heard_tick == session.state.tick
+		if session.current_report != null and not (now and heard_all):
+			for id in ConversationBeats.waiting(session.current_report, session.state, session.data):
 				if not (now and id in heard_ids) and not id in _waiting:
 					_waiting.append(id)
 	var names: Array[String] = []
 	for id in _waiting:
-		names.append(Game.state.characters[id].display_name)
+		names.append(session.state.characters[id].display_name)
 	tooltip_text = "Enter the Council" + ("" if names.is_empty() else "\nWaiting to be heard: " + ", ".join(names))
 	_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "")
@@ -228,8 +232,8 @@ func _on_pressed() -> void:
 	if id != "":
 		councillor_chosen.emit(id)
 		return
-	if not Engine.is_editor_hint() and Game != null and Game.state != null:
-		hear(Game.state.tick, [], true)
+	if not Engine.is_editor_hint() and session != null and session.state != null:
+		hear(session.state.tick, [], true)
 	council_requested.emit()
 
 ## Test seams.
@@ -267,10 +271,10 @@ func councillor_at(at: Vector2) -> String:
 
 func _get_tooltip(at_position: Vector2) -> String:
 	var id := councillor_at(at_position)
-	if id == "" or Game == null or Game.state == null:
+	if id == "" or session == null or session.state == null:
 		return tooltip_text
-	var c: Character = Game.state.characters[id]
-	var seat := String(Game.data.seats.get(c.seat, {}).get("label", c.seat.capitalize()))
+	var c: Character = session.state.characters[id]
+	var seat := String(session.data.seats.get(c.seat, {}).get("label", c.seat.capitalize()))
 	var line := "%s — %s\nOpinion %s" % [c.display_name, seat, UiPalette.format_delta(c.opinion)]
 	if id in _waiting:
 		line += "\nHas a matter to put before you"

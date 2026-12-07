@@ -802,4 +802,4 @@ func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	var lines: Array = Game.kernel.query(&"review_drafts")["lines"]
 	assert_eq(lines.size(), 1)
 	assert_eq(int(lines[0]["hold_facing"]), int(d["hold"]["facing"]), "the resolutions carry the hold")
-	assert_string_contains(WarDeployScroll.line_words(lines[0]), "then hold, facing", "and the scroll says it")
+	assert_string_contains(WarDeployScroll.line_words(Game.data, Game.state, lines[0]), "then hold, facing", "and the scroll says it")

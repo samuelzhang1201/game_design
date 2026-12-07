@@ -10,8 +10,9 @@ static var __day := -1
 static func dated_to(abs_day: int) -> void:
 	__day = abs_day
 
-## The absolute day a headline published now is dated.
-static func day() -> int:
+## The absolute day a headline published now is dated: the pinned day, else
+## `state`'s (0 with no reign).
+static func day(state: GameState) -> int:
 	if __day > 0:
 		return __day
-	return Game.state.absolute_day() if Game.state != null else 0
+	return state.absolute_day() if state != null else 0

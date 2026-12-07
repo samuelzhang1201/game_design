@@ -13,6 +13,10 @@ extends VBoxContainer
 ## Content is MapObjects.describe's kingdom entry, so this renders exactly
 ## what the click-through card would, and follows live ownership.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 const SWATCH := 12.0
 ## The realm's temper shown on the player's own country's card.
 const REALM_METRICS := ["unrest", "legitimacy", "army_quality", "church_opinion"]
@@ -38,7 +42,7 @@ func _ready() -> void:
 	for key: String in REALM_METRICS:
 		_realm_values[key] = _realm_grid.get_node("Value_" + key)
 	_rows = $Rows
-	Game.on(&"revision", func() -> void:
+	session.on(&"revision", func() -> void:
 		if is_inside_tree() and visible:
 			_refresh_realm())
 
@@ -63,28 +67,28 @@ func follow(map: Control) -> void:
 ## Show the kingdom with this code, or clear when it is "" / unknown. Safe to
 ## call every mouse move: repeats on the same country are ignored.
 func show_country(kingdom_code: String) -> void:
-	var version := 0 if Game.state == null else Game.state.province_owner.size()
+	var version := 0 if session.state == null else session.state.province_owner.size()
 	if kingdom_code == _shown_code and version == _shown_version:
 		return
 	_shown_code = kingdom_code
 	_shown_version = version
-	var row: Dictionary = Game.data.kingdoms.get(kingdom_code, {})
+	var row: Dictionary = session.data.kingdoms.get(kingdom_code, {})
 	if row.is_empty():
 		_clear()
 		return
-	var entry := MapObjects.describe(Game.data,
-		{"kind": "kingdom", "state_id": int(row["state_id"])}, Game.state)
+	var entry := MapObjects.describe(session.data,
+		{"kind": "kingdom", "state_id": int(row["state_id"])}, session.state)
 	if entry.is_empty():
 		_clear()
 		return
 	_title.text = String(entry["title"])
-	_swatch.color = MapPalette.color_of(Game.data, kingdom_code)
+	_swatch.color = MapPalette.color_of(session.data, kingdom_code)
 	_refresh_realm()
 	for child in _rows.get_children():
 		child.queue_free()
 	for line: Variant in entry["lines"]:
 		var l := Label.new()
-		l.text = Words.text(Game.data, Game.state, line)
+		l.text = Words.text(session.data, session.state, line)
 		l.theme_type_variation = &"CardText"
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rows.add_child(l)
@@ -94,12 +98,12 @@ func show_country(kingdom_code: String) -> void:
 ## The temper grid: shown, and filled from the live metrics, only while the
 ## card is the player's own realm — a foreign court's mood is not known.
 func _refresh_realm() -> void:
-	var mine := Game.state != null and _shown_code == Game.data.resolve_realm("player_realm")
+	var mine := session.state != null and _shown_code == session.data.resolve_realm("player_realm")
 	_realm_grid.visible = mine
 	if not mine:
 		return
 	for key: String in _realm_values:
-		(_realm_values[key] as Label).text = str(int(Game.state.metrics.get(key, 0.0)))
+		(_realm_values[key] as Label).text = str(int(session.state.metrics.get(key, 0.0)))
 
 
 

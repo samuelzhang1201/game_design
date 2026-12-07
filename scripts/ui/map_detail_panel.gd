@@ -12,6 +12,10 @@ extends PanelContainer
 ## conversations), taking the column from whatever it normally shows until
 ## CLOSE. The column draws the frame, so the card itself has no border.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal ask_requested(text: String)
 signal closed
 ## A regiment's card's THE HOST button (owner 2026-09-27: the MILITARY tab is
@@ -206,7 +210,7 @@ func show_entry(entry: Dictionary) -> void:
 	_shown_province = ""
 	var obj: Dictionary = entry.get("obj", {})
 	if String(obj.get("kind", "")) == "burg":
-		show_card(MapObjects.burg_card(Game.data, Game.state, String(obj["code"])))
+		show_card(MapObjects.burg_card(session.data, session.state, String(obj["code"])))
 		return
 	if String(obj.get("kind", "")) == "manor":
 		show_manor(int(obj.get("cell", -1)))
@@ -214,17 +218,17 @@ func show_entry(entry: Dictionary) -> void:
 	if String(obj.get("kind", "")) == "army":
 		_army_entry = entry
 		_army_codes = obj.get("codes", [String(obj["code"])])
-		show_card(MapObjects.army_card(Game.data, String(obj["code"]), Game.state))
+		show_card(MapObjects.army_card(session.data, String(obj["code"]), session.state))
 		return
 	if String(obj.get("kind", "")) == "courier":
-		show_card(CourierCard.card(Game.data, Game.state, int(obj.get("id", -1))))
+		show_card(CourierCard.card(session.data, session.state, int(obj.get("id", -1))))
 		return
 	_clear()
 	_shield.visible = false
 	_title.text = String(entry.get("title", ""))
 	_subtitle.visible = false
 	for line in entry.get("lines", []):
-		_lines.add_child(_line(Words.text(Game.data, Game.state, line), &"CardText"))
+		_lines.add_child(_line(Words.text(session.data, session.state, line), &"CardText"))
 	_set_ask(String(entry.get("ask", "")))
 	_open_panel()
 
@@ -257,7 +261,7 @@ func show_list(title: String, entries: Array) -> void:
 ## The province card: full for the player's own land, basic abroad; "" hides.
 func show_province(province_code: String) -> void:
 	_shown_province = province_code
-	var card := MapObjects.province_card(Game.data, Game.state, province_code) \
+	var card := MapObjects.province_card(session.data, session.state, province_code) \
 		if province_code != "" else {}
 	if card.is_empty():
 		_shown_province = ""
@@ -270,7 +274,7 @@ func show_province(province_code: String) -> void:
 ## crown at once); -1 hides.
 func show_manor(cell: int) -> void:
 	_shown_manor = cell
-	var card := MapObjects.manor_card(Game.data, Game.state, cell) if cell >= 0 else {}
+	var card := MapObjects.manor_card(session.data, session.state, cell) if cell >= 0 else {}
 	if card.is_empty():
 		_shown_manor = -1
 		_close_panel()
@@ -279,16 +283,16 @@ func show_manor(cell: int) -> void:
 
 ## Whose arms a card wears (owner 2026-09-15): a manor its holding house's,
 ## a province its house's, a town the house of its province.
-static func house_of_card(card: Dictionary) -> String:
+static func house_of_card(data: DataRepository, state: GameState, card: Dictionary) -> String:
 	var code := String(card.get("code", ""))
 	match String(card.get("kind", "")):
 		"manor":
-			return MapManors.owner_of(Game.data, Game.state, int(card.get("cell", -1)))
+			return MapManors.owner_of(data, state, int(card.get("cell", -1)))
 		"province":
-			return MapObjects.house_name_of(Game.data, code)
+			return MapObjects.house_name_of(data, code)
 		"burg":
-			return MapObjects.house_name_of(Game.data,
-				String(Game.data.burgs.get(code, {}).get("province_code", "")))
+			return MapObjects.house_name_of(data,
+				String(data.burgs.get(code, {}).get("province_code", "")))
 	return ""
 
 ## Render a MapObjects card (burg_card / province_card / manor_card).
@@ -298,12 +302,12 @@ func show_card(card: Dictionary) -> void:
 		return
 	_clear()
 	_shield.visible = true
-	_shield.set_arms(MapPalette.color_of(Game.data, String(card.get("kingdom_code", ""))),
+	_shield.set_arms(MapPalette.color_of(session.data, String(card.get("kingdom_code", ""))),
 		String(card.get("initial", "")))
-	_shield.set_texture(HouseArms.texture_of_house(Game.data, Game.state, house_of_card(card)))
+	_shield.set_texture(HouseArms.texture_of_house(session.data, session.state, house_of_card(session.data, session.state, card)))
 	# a regiment, and the courier riding with its orders, fly the kingdom's arms
 	if String(card.get("kind", "")) in ["army", "courier"]:
-		_shield.set_texture(HouseArms.texture_of_kingdom(Game.data, String(card.get("kingdom_code", ""))))
+		_shield.set_texture(HouseArms.texture_of_kingdom(session.data, String(card.get("kingdom_code", ""))))
 	_title.text = String(card.get("title", ""))
 	_subtitle.text = String(card.get("subtitle", ""))
 	_subtitle.visible = _subtitle.text != ""
@@ -331,7 +335,7 @@ func show_card(card: Dictionary) -> void:
 	_show_painting(painting)
 	var known := String(card.get("known", "full"))
 	var basic := known in ["basic", "general"]
-	var facts: Array = _stat_fields(stats) if army else _worded_fields(card.get("fields", [])) if stats.is_empty() else []
+	var facts: Array = _stat_fields(stats) if army else _worded_fields(session.data, session.state, card.get("fields", [])) if stats.is_empty() else []
 	# a town's and a province's features, goods and purses are fields under
 	# their sections like the rest (AR-4: they sat loose below the card); the
 	# manor card keeps its own boxes
@@ -379,7 +383,7 @@ func _fill_boxes(card: Dictionary) -> void:
 	var production: Array = card.get("production", [])
 	if not production.is_empty():
 		_production.add_child(_line("Production", &"CardLabel"))
-		for i in mini(production.size(), int(Game.data.bal("province_card_max_goods"))):
+		for i in mini(production.size(), int(session.data.bal("province_card_max_goods"))):
 			var p: Dictionary = production[i]
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", 8)
@@ -394,7 +398,7 @@ func _fill_boxes(card: Dictionary) -> void:
 		cell.add_theme_constant_override("separation", 6)
 		cell.add_child(ResourceIcon.create(String(spec[0])))
 		var text := _line("%s %s" % [
-			String((Game.data.resource_icons.get(String(spec[0]), {}) as Dictionary).get("label", spec[1])),
+			String((session.data.resource_icons.get(String(spec[0]), {}) as Dictionary).get("label", spec[1])),
 			UiPalette.format_int(roundi(float(card.get(String(spec[1]), 0.0))))])
 		text.autowrap_mode = TextServer.AUTOWRAP_OFF
 		cell.add_child(text)
@@ -410,13 +414,13 @@ func _trade_fields(card: Dictionary) -> Array:
 		# named, not bare glyphs (critic 2026-11-27: never make the player hover)
 		var names: Array[String] = []
 		for key in features:
-			names.append(String((Game.data.resource_icons.get(String(key), {}) as Dictionary).get("label", key)))
+			names.append(String((session.data.resource_icons.get(String(key), {}) as Dictionary).get("label", key)))
 		out.append(["Features", ", ".join(names)])
 	var production: Array = card.get("production", [])
 	if not production.is_empty():
 		var goods := VBoxContainer.new()
 		goods.add_theme_constant_override("separation", 2)
-		for i in mini(production.size(), int(Game.data.bal("province_card_max_goods"))):
+		for i in mini(production.size(), int(session.data.bal("province_card_max_goods"))):
 			var p: Dictionary = production[i]
 			var row := HBoxContainer.new()
 			row.name = "Good_" + String(p["good"])
@@ -429,7 +433,7 @@ func _trade_fields(card: Dictionary) -> Array:
 			goods.add_child(row)
 		out.append(["Production", "", goods])
 	for spec in [["wealth", "wealth"], ["town_treasury", "treasury"]]:
-		out.append([String((Game.data.resource_icons.get(String(spec[0]), {}) as Dictionary).get("label", spec[1])),
+		out.append([String((session.data.resource_icons.get(String(spec[0]), {}) as Dictionary).get("label", spec[1])),
 			UiPalette.format_int(roundi(float(card.get(String(spec[1]), 0.0))))])
 	return out
 
@@ -451,7 +455,7 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 		button.focus_mode = Control.FOCUS_NONE
 		button.theme_type_variation = &"CardCommandSmall"
 		button.disabled = Words.refuses(a.get("error", ""))
-		button.tooltip_text = Words.text(Game.data, Game.state, a.get("error", ""))
+		button.tooltip_text = Words.text(session.data, session.state, a.get("error", ""))
 		if String(a["action_code"]) == "MANOR_BUY":
 			# The full label ("BUY — 1,234 gold from the crown's
 			# treasury") ran past two lines of the fixed 240 px column
@@ -492,7 +496,7 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 	var intel: Array = card.get("intel", [])
 	var placed := {}
 	var intel_done := false
-	for sec: Dictionary in Game.data.fact_card_sections:
+	for sec: Dictionary in session.data.fact_card_sections:
 		if not (sec["cards"] as Array).has(kind):
 			continue
 		if String(sec["section"]) == "intel":
@@ -547,12 +551,12 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 ## its resource_icons.csv row's.
 ## A card's fields with a message label or value worded (WarFolio's conduct
 ## rows are messages); a field's other entries kept.
-static func _worded_fields(fields: Array) -> Array:
+static func _worded_fields(data: DataRepository, state: GameState, fields: Array) -> Array:
 	var out: Array = []
 	for f: Array in fields:
 		var row := f.duplicate()
 		for i in mini(2, row.size()):
-			row[i] = Words.text(Game.data, Game.state, row[i])
+			row[i] = Words.text(data, state, row[i])
 		out.append(row)
 	return out
 
@@ -561,7 +565,7 @@ func _stat_fields(stats: Array) -> Array:
 	var out: Array = []
 	for st: Dictionary in stats:
 		var key := String(st["key"])
-		out.append([String(st.get("label", (Game.data.resource_icons.get(key, {}) as Dictionary).get("label", key))),
+		out.append([String(st.get("label", (session.data.resource_icons.get(key, {}) as Dictionary).get("label", key))),
 			String(st["text"]), st])
 	return out
 
@@ -575,7 +579,7 @@ func _fact_row(f: Array) -> HBoxContainer:
 		return _field_row(String(f[0]), f[2])
 	var st: Dictionary = f[2]
 	var key := String(st["key"])
-	var tip := Words.text(Game.data, Game.state, st["tooltip"])
+	var tip := Words.text(session.data, session.state, st["tooltip"])
 	# figures right-aligned in the manor card's face (critic 2026-11-27: the sibling cards are one set)
 	var value := _line(String(f[1]), &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardFigure")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -601,12 +605,12 @@ func _fill_army_group(card: Dictionary) -> void:
 	# the selection only belongs to the card the map just showed (a card shown otherwise has none)
 	var picked: Array = _army_codes if String((_army_entry.get("obj", {}) as Dictionary).get("code", "")) \
 		== String(card.get("code", "")) else []
-	var mine := picked.filter(func(c: String) -> bool: return ArmyGroups.eligible(Game.data, Game.state, c))
+	var mine := picked.filter(func(c: String) -> bool: return ArmyGroups.eligible(session.data, session.state, c))
 	var same := not group.is_empty() and mine.size() == (group["codes"] as Array).size() \
 		and mine.all(func(c: String) -> bool: return (group["codes"] as Array).has(c))
-	if mine.size() >= int(Game.data.bal("army_group_min_members")) and not same:
+	if mine.size() >= int(session.data.bal("army_group_min_members")) and not same:
 		_army_button("FormArmy", "Form army — %d regiments" % mine.size(), func() -> void:
-			var out: Dictionary = await Game.ask(&"form_army_group", [mine])
+			var out: Dictionary = await session.ask(&"form_army_group", [mine])
 			if not bool(out["ok"]):
 				_hint.text = String(out["error"])
 				_hint.visible = true
@@ -616,7 +620,7 @@ func _fill_army_group(card: Dictionary) -> void:
 		return
 	if same:
 		_title.text = String(group["name"])
-		_subtitle.text = "Army of %s" % String((Game.data.kingdoms.get(String(card.get("kingdom_code", "")), {})
+		_subtitle.text = "Army of %s" % String((session.data.kingdoms.get(String(card.get("kingdom_code", "")), {})
 			as Dictionary).get("label", ""))
 		_subtitle.visible = true
 	var head := _section_head({"section": "army_group", "label": "Regiments" if same else String(group["name"])})
@@ -640,7 +644,7 @@ func _fill_army_group(card: Dictionary) -> void:
 	_army_button("SelectArmy", "Select", func() -> void: armies_requested.emit(codes), row)
 	var id := String(group["id"])
 	_army_button("DisbandArmy", "Disband", func() -> void:
-		Game.send(&"disband_army_group", [id])
+		session.send(&"disband_army_group", [id])
 		_redraw_army(String(card["code"])), row)
 	if same:
 		# the stats below are the clicked regiment's: named, now the title is the army's
@@ -650,7 +654,7 @@ func _fill_army_group(card: Dictionary) -> void:
 
 func _army_gap() -> void:
 	var gap := Control.new()
-	gap.custom_minimum_size.y = float(Game.data.bal("ui_card_army_gap_px"))
+	gap.custom_minimum_size.y = float(session.data.bal("ui_card_army_gap_px"))
 	_fields.add_child(gap)
 
 
@@ -660,7 +664,7 @@ func _redraw_army(code: String) -> void:
 	if String((_army_entry.get("obj", {}) as Dictionary).get("code", "")) == code:
 		show_entry(_army_entry)
 	else:
-		show_card(MapObjects.army_card(Game.data, code, Game.state))
+		show_card(MapObjects.army_card(session.data, code, session.state))
 
 
 func _army_button(node_name: String, text: String, on_press: Callable, into: Control = null) -> void:
@@ -690,7 +694,7 @@ func _section_head(sec: Dictionary) -> Label:
 func _field_row(label: String, value: Control) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.name = "Field_" + label.validate_node_name()
-	row.add_theme_constant_override("separation", int(Game.data.bal("ui_card_field_gap_px")))
+	row.add_theme_constant_override("separation", int(session.data.bal("ui_card_field_gap_px")))
 	var l := _line(label, &"CardStatName")
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.size_flags_horizontal = Control.SIZE_FILL
@@ -716,7 +720,7 @@ func _fill_intel(intel: Array) -> void:
 			_fields.add_child(_field_row(String(row["label"]), value))
 			last_tag = ""
 			continue
-		var colour := MapPalette.named(Game.data, "intel_" + String(row["column"]))
+		var colour := MapPalette.named(session.data, "intel_" + String(row["column"]))
 		value.add_theme_color_override("font_color", colour)  # the report's column, data
 		if String(row["tag"]) == last_tag:
 			_fields.add_child(_field_row(String(row["label"]), value))
@@ -741,9 +745,9 @@ func _set_preview(center: Vector2) -> void:
 ## A card button's order: through Game, which validates and executes it
 ## and announces the state change; then the card is drawn again.
 func _give_order(request: ActionRequest) -> void:
-	var result: Dictionary = await Game.ask(&"try_execute", [request])
+	var result: Dictionary = await session.ask(&"try_execute", [request])
 	if not bool(result.get("ok", false)):
-		_hint.text = Words.text(Game.data, Game.state, result.get("error", ""))
+		_hint.text = Words.text(session.data, session.state, result.get("error", ""))
 		_hint.visible = _hint.text != ""
 		return
 	if request.action_code == "SPY_SEND":
@@ -753,7 +757,7 @@ func _give_order(request: ActionRequest) -> void:
 		var outcome: Dictionary = result.get("outcome", {})
 		for e: Dictionary in outcome.get("effects", []):
 			if String(e.get("metric", "")) == "intel":
-				Game.publish_news(Words.text(Game.data, Game.state, e["reason"]))
+				session.publish_news(Words.text(session.data, session.state, e["reason"]))
 		return
 	if _shown_manor >= 0:
 		show_manor(_shown_manor)
@@ -787,7 +791,7 @@ func _fill_slots(card: Dictionary) -> void:
 			var centre := CenterContainer.new()
 			centre.add_child(icon)
 			box.add_child(centre)
-			var row: Dictionary = Game.data.manor_buildings.get(code, {})
+			var row: Dictionary = session.data.manor_buildings.get(code, {})
 			var label := String(row.get("label", code))
 			if bool(entry["work"]):
 				# A work in progress is a GHOST of the building (owner
@@ -795,7 +799,7 @@ func _fill_slots(card: Dictionary) -> void:
 				# building's art faint inside it, until the days are up.
 				box.add_theme_stylebox_override("panel", SLOT_WORK_STYLE)
 				box.draw.connect(_draw_dashed_edge.bind(box))
-				icon.modulate.a = Game.data.bal("ui_slot_work_alpha")
+				icon.modulate.a = session.data.bal("ui_slot_work_alpha")
 				var days := Label.new()
 				days.name = "Days"
 				days.text = "%dd" % int(entry["days_left"])
@@ -811,7 +815,7 @@ func _fill_slots(card: Dictionary) -> void:
 				# art dimmed with the word under it, like a work's days, and
 				# why in the tooltip ("idle: no iron").
 				var why := String(card["idle"][code])
-				icon.modulate.a = Game.data.bal("ui_slot_idle_alpha")
+				icon.modulate.a = session.data.bal("ui_slot_idle_alpha")
 				var word := Label.new()
 				word.name = "Idle"
 				word.text = "idle"
@@ -833,7 +837,7 @@ func _fill_slots(card: Dictionary) -> void:
 				cross.focus_mode = Control.FOCUS_NONE
 				cross.theme_type_variation = &"CardCross"
 				cross.custom_minimum_size = Vector2(SLOT_PX, 0)
-				cross.tooltip_text = String(a["label"]) if not Words.refuses(a.get("error", "")) else Words.text(Game.data, Game.state, a["error"])
+				cross.tooltip_text = String(a["label"]) if not Words.refuses(a.get("error", "")) else Words.text(session.data, session.state, a["error"])
 				cross.disabled = Words.refuses(a.get("error", ""))
 				var request := ActionRequest.make("MANOR_DEMOLISH", (a["params"] as Dictionary).duplicate())
 				cross.pressed.connect(func() -> void: _give_order(request))
@@ -880,9 +884,9 @@ func _add_build_menu(builds: Array) -> void:
 		else:
 			menu.add_item(text, i)
 		menu.set_item_metadata(i, a)
-		var err := Words.text(Game.data, Game.state, a.get("error", ""))
+		var err := Words.text(session.data, session.state, a.get("error", ""))
 		menu.set_item_disabled(i, err != "")
-		menu.set_item_tooltip(i, err if err != "" else building_tooltip(code))
+		menu.set_item_tooltip(i, err if err != "" else building_tooltip(session.data, code))
 		if err == "" and first_ok < 0:
 			first_ok = i
 	var go := Button.new()
@@ -894,9 +898,9 @@ func _add_build_menu(builds: Array) -> void:
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sync := func(index: int) -> void:
 		var chosen: Dictionary = menu.get_item_metadata(index) if index >= 0 else {}
-		var err := Words.text(Game.data, Game.state, chosen.get("error", "")) if not chosen.is_empty() else "Nothing can be built here"
+		var err := Words.text(session.data, session.state, chosen.get("error", "")) if not chosen.is_empty() else "Nothing can be built here"
 		go.disabled = chosen.is_empty() or err != ""
-		go.tooltip_text = err if err != "" else building_tooltip(String((chosen["params"] as Dictionary)["building"]))
+		go.tooltip_text = err if err != "" else building_tooltip(session.data, String((chosen["params"] as Dictionary)["building"]))
 	menu.item_selected.connect(sync)
 	menu.select(first_ok if first_ok >= 0 else 0)
 	sync.call(menu.selected)
@@ -915,14 +919,14 @@ func _add_build_menu(builds: Array) -> void:
 
 ## What a building yields once it stands, for its menu entry and button:
 ## "Mill — +6 grain a month, tax +5%, output +15%, +2 civil goods a month".
-static func building_tooltip(code: String) -> String:
-	var row: Dictionary = Game.data.manor_buildings.get(code, {})
+static func building_tooltip(data: DataRepository, code: String) -> String:
+	var row: Dictionary = data.manor_buildings.get(code, {})
 	var parts: Array[String] = []
 	var units := int(float(row.get("produce_units", 0)))
 	var good := String(row.get("produce_good", ""))
 	if units > 0 and good != "":
 		parts.append("+%d %s a month" % [units,
-			String(Game.data.world_row("economy", "goods", good).get("label", good)).to_lower()])
+			String(data.world_row("economy", "goods", good).get("label", good)).to_lower()])
 	var pct := func(key: String) -> int: return roundi(float(row.get(key, 0)) * 100.0)
 	if pct.call("tax_bonus") != 0:
 		parts.append("tax %+d%%" % pct.call("tax_bonus"))
@@ -941,8 +945,8 @@ static func building_tooltip(code: String) -> String:
 	if float(row.get("unrest_per_tick", 0)) != 0.0:
 		parts.append("unrest %+.1f a month" % float(row.get("unrest_per_tick", 0)))
 	var needs: Array[String] = []
-	for p in MapManors.building_prereqs(Game.data, code):
-		needs.append(String((Game.data.manor_buildings.get(p, {}) as Dictionary).get("label", p)).to_lower())
+	for p in MapManors.building_prereqs(data, code):
+		needs.append(String((data.manor_buildings.get(p, {}) as Dictionary).get("label", p)).to_lower())
 	var text := "%s — %s" % [String(row.get("label", code)), ", ".join(parts) if not parts.is_empty() else "no yield"]
 	if not needs.is_empty():
 		text += " (needs %s)" % ", ".join(needs)
@@ -987,7 +991,7 @@ func _show_painting(path: String) -> void:
 func _process(_delta: float) -> void:
 	if _scroll_fade == null or _scroll == null:
 		return
-	var d := Game.data.bal("ui_card_scroll_fade_px")
+	var d := session.data.bal("ui_card_scroll_fade_px")
 	var bar := _scroll.get_v_scroll_bar()
 	var more := bar.visible and _scroll.scroll_vertical < int(bar.max_value - bar.page) - 1
 	_scroll_fade.visible = d > 0.0 and more and _scroll.is_visible_in_tree()
@@ -1003,7 +1007,7 @@ func _process(_delta: float) -> void:
 
 ## Four soft edges in the card's own colour, `ui_manor_painting_fade_px` deep.
 func _draw_painting_fade(on: Control) -> void:
-	var d := Game.data.bal("ui_manor_painting_fade_px")
+	var d := session.data.bal("ui_manor_painting_fade_px")
 	var r := Rect2(Vector2.ZERO, on.size)
 	if d <= 0.0:
 		# Framed like the audience window's portrait: a gilt hairline.
@@ -1035,16 +1039,16 @@ func _draw_painting_fade(on: Control) -> void:
 func _fit_painting() -> void:
 	if _painting_box == null:
 		return
-	var aspect := maxf(Game.data.bal("ui_manor_painting_aspect"), 0.5)
+	var aspect := maxf(session.data.bal("ui_manor_painting_aspect"), 0.5)
 	var w := _painting_box.size.x if _painting_box.size.x > 0.0 else size.x
-	var h := minf(w / aspect, size.y * Game.data.bal("ui_manor_painting_max_share"))
+	var h := minf(w / aspect, size.y * session.data.bal("ui_manor_painting_max_share"))
 	_painting_box.custom_minimum_size = Vector2(0.0, maxf(h, 72.0))
 	if _painting_source == null:
 		return
 	var tw := float(_painting_source.get_width())
 	var th := float(_painting_source.get_height())
 	var band := minf(th, tw / aspect)
-	var y0 := clampf(th * Game.data.bal("ui_manor_painting_focus_y") - band * 0.5, 0.0, th - band)
+	var y0 := clampf(th * session.data.bal("ui_manor_painting_focus_y") - band * 0.5, 0.0, th - band)
 	var atlas := _painting.texture as AtlasTexture
 	if atlas == null or atlas.atlas != _painting_source:
 		atlas = AtlasTexture.new()
@@ -1058,7 +1062,7 @@ func _fit_painting() -> void:
 func _fill_stats(stats: Array) -> void:
 	for st: Dictionary in stats:
 		var key := String(st["key"])
-		var tip := Words.text(Game.data, Game.state, st["tooltip"])
+		var tip := Words.text(session.data, session.state, st["tooltip"])
 		var icon := ResourceIcon.create(key)
 		icon.name = "StatIcon_" + key
 		icon.custom_minimum_size = Vector2(STAT_ICON_PX, STAT_ICON_PX)
@@ -1086,8 +1090,8 @@ func _fill_stats(stats: Array) -> void:
 ## balance asks for it (owner 2026-09-28, ui_manor_card_rows).
 func _as_rows(card: Dictionary) -> bool:
 	return String(card.get("kind", "")) == "manor" \
-		and Game.data.bal("ui_manor_card_rows") > 0.0 \
-		and not Game.data.manor_card_sections.is_empty()
+		and session.data.bal("ui_manor_card_rows") > 0.0 \
+		and not session.data.manor_card_sections.is_empty()
 
 
 ## The manor's facts as NAMED rows in the sections of
@@ -1099,7 +1103,7 @@ func _fill_stat_rows(stats: Array, rates: Array) -> void:
 	_stats.columns = 1
 	# Rows sit tighter than the icon grid did: more of the card above the fold.
 	_stats.add_theme_constant_override("v_separation", 1)
-	var sections: Array = Game.data.manor_card_sections
+	var sections: Array = session.data.manor_card_sections
 	var placed := {}
 	var by_section: Array = []
 	for sec: Dictionary in sections:
@@ -1149,7 +1153,7 @@ func _fill_stat_rows(stats: Array, rates: Array) -> void:
 ## heading that says it is a month's (`per_month`), the value drops its /mo.
 func _stat_row(st: Dictionary, per_month := false) -> HBoxContainer:
 	var key := String(st["key"])
-	var tip := Words.text(Game.data, Game.state, st["tooltip"])
+	var tip := Words.text(session.data, session.state, st["tooltip"])
 	var row := HBoxContainer.new()
 	row.name = "Row_" + key
 	# A one-column grid sizes its column to the widest child's MINIMUM: the
@@ -1162,15 +1166,15 @@ func _stat_row(st: Dictionary, per_month := false) -> HBoxContainer:
 	icon.ready.connect(func() -> void: icon.tooltip_text = tip, CONNECT_ONE_SHOT)
 	icon.tooltip_text = tip
 	# The art is optional here (ui_manor_row_icons): the name already says it.
-	icon.visible = Game.data.bal("ui_manor_row_icons") > 0.0
+	icon.visible = session.data.bal("ui_manor_row_icons") > 0.0
 	icon.custom_minimum_size = Vector2(STAT_ICON_PX - 2.0, STAT_ICON_PX - 2.0)
 	row.add_child(icon)
 	var name_l := Label.new()
-	name_l.text = String((Game.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+	name_l.text = String((session.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
 	if key.begins_with("weather_"):
 		name_l.text = "Weather"
 	name_l.theme_type_variation = &"CardStatName"
-	name_l.custom_minimum_size = Vector2(Game.data.bal("ui_manor_row_label_px"), 0)
+	name_l.custom_minimum_size = Vector2(session.data.bal("ui_manor_row_label_px"), 0)
 	name_l.mouse_filter = Control.MOUSE_FILTER_PASS
 	name_l.tooltip_text = tip
 	row.add_child(name_l)
@@ -1225,7 +1229,7 @@ func _fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_m
 			pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			pic.custom_minimum_size = Vector2(STAT_ICON_PX, STAT_ICON_PX) - (Vector2(2, 2) if per_month else Vector2.ZERO)
 			if coloured == null:
-				pic.modulate = ManorBadges.tag_color(Game.data, String(r.get("tag", "")))
+				pic.modulate = ManorBadges.tag_color(session.data, String(r.get("tag", "")))
 			pic.mouse_filter = Control.MOUSE_FILTER_PASS
 			pic.tooltip_text = tip
 			row.add_child(pic)

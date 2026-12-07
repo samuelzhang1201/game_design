@@ -5,8 +5,12 @@ extends Control
 ## where the realm's news crawls right to left. It moves only while TIME
 ## RUNS — pausing the clock stops the crawl where it is — and every headline
 ## is kept, dated, in a history the LOG button opens. Purely presentational:
-## it listens to Game.news_published and never touches sim state or the
+## it listens to session.news_published and never touches sim state or the
 ## campaign RNG. Crawl speed is balance data (news_ticker_speed).
+
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
 
 const STRIP_HEIGHT := 32.0
 const MAX_ITEMS := 12
@@ -40,11 +44,11 @@ func _ready() -> void:
 	_quiet = $Row/Crawl/Quiet
 	_history_panel = $History
 	_history_list = $History/Scroll/Entries
-	if Game.data != null:
-		_speed = Game.data.bal("news_ticker_speed")
+	if session.data != null:
+		_speed = session.data.bal("news_ticker_speed")
 	_log_button.toggled.connect(func(on: bool) -> void: show_history(on))
 	_clip.resized.connect(_centre_label)
-	Game.news_published.connect(add_item)
+	session.news_published.connect(add_item)
 	if not UiPalette.war_table():
 		_dress_leather()
 
@@ -55,7 +59,7 @@ func _dress_leather() -> void:
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = GLASS
 	glass.set_corner_radius_all(8)
-	var framed := Game.data != null and float(Game.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
+	var framed := session.data != null and float(session.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
 	if framed:
 		glass.border_color = Color(UiPalette.BORDER_GOLD, 0.35)
 		glass.set_border_width_all(1)
@@ -93,7 +97,7 @@ func place_on_table(band: Rect2) -> void:
 func add_item(text: String) -> void:
 	if text.strip_edges() == "":
 		return
-	var date := Calendar.date_of_day(NewsDate.day()) if Game.state != null else ""
+	var date := Calendar.date_of_day(NewsDate.day(session.state)) if session.state != null else ""
 	_items.append(text)
 	while _items.size() > MAX_ITEMS:
 		_items.pop_front()
@@ -118,7 +122,7 @@ func _centre_label() -> void:
 ## The crawl moves only while time runs (owner 2026-09-14): a paused clock
 ## holds the line where it is.
 func _process(delta: float) -> void:
-	if _label.text == "" or Game.clock.speed <= 0:
+	if _label.text == "" or session.clock.speed <= 0:
 		return
 	_label.position.x -= _speed * delta
 	if _label.position.x + _label.size.x < 0.0:

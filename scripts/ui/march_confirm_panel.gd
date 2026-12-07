@@ -14,6 +14,10 @@ extends PanelContainer
 ## its figures under it; ruling 13). ArmyOrderMenu owns it and fills it; it
 ## only says what was pressed.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal confirmed(carry_days: int)
 signal waypoint_added
 signal cancelled
@@ -234,7 +238,7 @@ func place_near(global_px: Vector2, route := Rect2(), map := Rect2(), blocked: A
 			Vector2(inner.position.x, inner.get_center().y - box.y * 0.5),
 			Vector2(inner.end.x - box.x, inner.get_center().y - box.y * 0.5)])
 	var keep := route.grow(gap * 2.0)
-	var route_weight := Game.data.bal("war_confirm_route_weight")
+	var route_weight := session.data.bal("war_confirm_route_weight")
 	var best := Vector2.ZERO
 	var best_cost := INF
 	for spot: Vector2 in spots:

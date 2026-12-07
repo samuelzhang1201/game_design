@@ -14,6 +14,10 @@ extends Control
 ## rest open the matching InfoScreen table). Replaces the TopBar's
 ## RELATIONS button.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal tab_selected(tab: String)
 
 const TABS := ["HEIGHTS", "MANORS",
@@ -76,9 +80,9 @@ func _dress_leather(row: HBoxContainer) -> void:
 	z_index = 0
 	_bar.add_theme_stylebox_override("panel", UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 4, "column"))
 	row.add_theme_constant_override("separation", 8)
-	var grouped := Game.data != null and float(Game.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
-	var show_placeholders := Game.data == null \
-		or float(Game.data.balance.get("ui_show_placeholder_tabs", 1.0)) > 0.0
+	var grouped := session.data != null and float(session.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
+	var show_placeholders := session.data == null \
+		or float(session.data.balance.get("ui_show_placeholder_tabs", 1.0)) > 0.0
 	for node_name in ["Rule", "Gap", "Gap2"]:
 		var n := row.get_node_or_null(node_name) as Control
 		if n == null:

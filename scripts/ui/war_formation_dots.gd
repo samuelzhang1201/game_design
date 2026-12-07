@@ -4,16 +4,20 @@ extends Control
 ## dot per figure of the regiment's strength tier (data/army/army_formations.csv),
 ## the front marked above the first rank.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 
 func _draw() -> void:
-	if not has_meta("figures") or Game.data == null:
+	if not has_meta("figures") or session.data == null:
 		return
 	var n := int(get_meta("figures"))
-	var gap := Game.data.bal("war_formation_dot_gap_px")
-	var radius := Game.data.bal("war_formation_dot_r_px")
-	var ink: Color = Game.data.war_palette["ink"]
-	var rubric: Color = Game.data.war_palette["rubric"]
-	for row: Dictionary in Game.data.army_formations:
+	var gap := session.data.bal("war_formation_dot_gap_px")
+	var radius := session.data.bal("war_formation_dot_r_px")
+	var ink: Color = session.data.war_palette["ink"]
+	var rubric: Color = session.data.war_palette["rubric"]
+	for row: Dictionary in session.data.army_formations:
 		if int(row["figures"]) != n:
 			continue
 		var top := INF
@@ -22,17 +26,17 @@ func _draw() -> void:
 			draw_circle(at, radius, ink)
 			top = minf(top, at.y)
 		var font := UiPalette.role_font("header")
-		var px := int(Game.data.bal("war_formation_label_px"))
+		var px := int(session.data.bal("war_formation_label_px"))
 		var word := "FRONT ▲"
 		var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string(font, Vector2((size.x - w) * 0.5, top - Game.data.bal("war_formation_label_gap_px")),
+		draw_string(font, Vector2((size.x - w) * 0.5, top - session.data.bal("war_formation_label_gap_px")),
 			word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, rubric)
 		return
 
 func deployment_slots() -> Array:
 	var n := int(get_meta("figures", 0))
-	if Game.data != null:
-		for row: Dictionary in Game.data.army_formations:
+	if session.data != null:
+		for row: Dictionary in session.data.army_formations:
 			if int(row["figures"]) == n:
 				return row["slots"]
 	return []

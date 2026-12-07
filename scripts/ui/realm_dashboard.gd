@@ -7,6 +7,10 @@ extends VBoxContainer
 ## Charts follow the dataviz rules: thin marks, text in text ink, categorical
 ## colours in fixed order from data/screens/ui/chart_palette.csv.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 const RESOURCES := ["treasury", "grain", "population", "army"]
 ## The army's drill joined the temper when the top bar gave up everything
 ## but the purses (owner 2026-09-14).
@@ -54,14 +58,14 @@ func _ready() -> void:
 	_sub = _body.get_node("Sub")
 	_sub.visible = table
 	_body.get_node("Rule").visible = not table
-	var named_figures: bool = Game.data != null and float(Game.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
+	var named_figures: bool = session.data != null and float(session.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
 	for key in RESOURCES:
 		_resource_values[key] = _body.get_node("Resources/Pair_%s/Value_%s" % [key, key])
 		var cap: Label = _body.get_node("Resources/Pair_%s/Name_%s" % [key, key])
 		# Each figure names itself under it (owner 2026-09-28, second
 		# critique); on the report in the paper's lower case
 		cap.visible = named_figures
-		var word := String((Game.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+		var word := String((session.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
 		cap.text = word.to_lower() if table else word
 	for head in ["TemperHead", "PeopleHead", "HostHead", "ProvincesHead"]:
 		var h: Label = _body.get_node(head)
@@ -80,20 +84,20 @@ func _ready() -> void:
 	_host.visible = not table
 	# The gauges name themselves (owner 2026-09-28) unless the balance keeps
 	# the 2026-09-13 icons-only card.
-	var named: bool = Game.data != null and float(Game.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
+	var named: bool = session.data != null and float(session.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
 	_temper.named = named
 	_host.named = named
 	(_people as PieChart).named = named
-	Game.on(&"revision", func() -> void:
+	session.on(&"revision", func() -> void:
 		if is_inside_tree():
 			refresh())
 	refresh()
 
 func refresh() -> void:
-	if Game.state == null:
+	if session.state == null:
 		return
-	var data := Game.data
-	var state := Game.state
+	var data := session.data
+	var state := session.state
 	var mine := data.resolve_realm("player_realm")
 	_title.text = String(data.kingdoms.get(mine, {}).get("label", "The realm"))
 	_sub.text = "The steward's account\n%s of year %d" % [
@@ -178,16 +182,16 @@ static func _people_sentence(pop: Dictionary) -> String:
 ## live through the ledger.
 func _people_of_crown() -> Dictionary:
 	var out := {"urban": 0.0, "rural": 0.0}
-	for province: String in MapManors.controlled_provinces(Game.data, Game.state):
+	for province: String in MapManors.controlled_provinces(session.data, session.state):
 		for key in ["urban", "rural"]:
-			var v: Variant = WorldLedger.value_of(Game.data, Game.state,
+			var v: Variant = WorldLedger.value_of(session.data, session.state,
 				"economy.provinces.%s.%s_population" % [province, key])
 			out[key] += float(v) if v != null else 0.0
 	return out
 
 ## The same live personnel counts as the full host panel, in unit_types order.
 func _host_of() -> Dictionary:
-	return ArmySystem.personnel_by_arm(Game.data, Game.state, Game.data.resolve_realm("player_realm"))
+	return ArmySystem.personnel_by_arm(session.data, session.state, session.data.resolve_realm("player_realm"))
 
 ## 1234567 -> "1.2M", 45678 -> "46k", 512 -> "512".
 static func compact(v: float) -> String:

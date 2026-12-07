@@ -5,7 +5,11 @@ extends PanelContainer
 ## box stepped by war_plan_heads_step and quick counts), the side (the foreign
 ## kingdoms and Unknown), and the would-be piece's two figure lines read live;
 ## Place / Cancel, Escape cancels. Its look is the scene's; it fills the
-## choices and says what was chosen — the screen writes it through Game.
+## choices and says what was chosen — the screen writes it through session.
+
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
 
 signal placed(arm: String, heads: int, side: String)
 signal cancelled

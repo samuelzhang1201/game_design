@@ -5,6 +5,10 @@ extends Control
 ## missive_seal_s, then rides a quadratic arc to `to` over missive_fly_s,
 ## turning missive_fly_turns times, and frees itself. The project's first Tween.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal landed
 
 const ENVELOPE_PX := Vector2(36, 26)
@@ -78,7 +82,7 @@ func _draw() -> void:
 	if tex != null:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), MapPalette.named(Game.data, "envelope_paper"))
+	draw_rect(Rect2(Vector2.ZERO, size), MapPalette.named(session.data, "envelope_paper"))
 	draw_polyline(PackedVector2Array([Vector2.ZERO, size * Vector2(0.5, 0.55), Vector2(size.x, 0)]),
-		MapPalette.named(Game.data, "envelope_ink"), 1.5)
-	draw_circle(size * Vector2(0.5, 0.55), minf(size.x, size.y) * 0.18, MapPalette.named(Game.data, "envelope_wax"))
+		MapPalette.named(session.data, "envelope_ink"), 1.5)
+	draw_circle(size * Vector2(0.5, 0.55), minf(size.x, size.y) * 0.18, MapPalette.named(session.data, "envelope_wax"))

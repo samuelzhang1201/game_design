@@ -9,6 +9,10 @@ extends Node2D
 ## art is not installed the layer draws nothing and the view keeps its
 ## vector rose. Purely a look: the angle is never game state.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 const ART_PATH := "res://assets/2D/ui/compass/compass.png"
 
 ## Asked every frame for the box to draw in (screen px of the view).
@@ -24,11 +28,11 @@ func has_art() -> bool:
 	return texture != null
 
 func _process(delta: float) -> void:
-	if texture == null or Game.data == null:
+	if texture == null or session.data == null:
 		return
-	var speed := Game.clock.speed
+	var speed := session.clock.speed
 	if speed > 0:
-		angle = fposmod(angle + deg_to_rad(Game.data.bal("map_compass_turn_deg_per_s"))
+		angle = fposmod(angle + deg_to_rad(session.data.bal("map_compass_turn_deg_per_s"))
 			* float(speed) * delta, TAU)
 		queue_redraw()
 
@@ -38,8 +42,8 @@ func _draw() -> void:
 	var r := box.call() as Rect2
 	if r.size.x <= 0.0:
 		return
-	var alpha := Game.data.bal(MapPalette.table_key(Game.data, Game.data.balance, "map_compass_alpha")) \
-		if Game.data != null else 1.0
+	var alpha := session.data.bal(MapPalette.table_key(session.data, session.data.balance, "map_compass_alpha")) \
+		if session.data != null else 1.0
 	draw_set_transform(r.get_center(), angle, Vector2.ONE)
 	draw_texture_rect(texture, Rect2(-r.size * 0.5, r.size), false, Color(1.0, 1.0, 1.0, alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -5,6 +5,10 @@ extends PanelContainer
 ## flipped to stay in the view. Its look is the scene's; it only fills lines
 ## and places itself. Never takes the mouse.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 const KINDS := {"title": &"WarHoverTitle", "sub": &"WarHoverSub", "line": &"WarHoverLine", "rubric": &"WarHoverRubric"}
 
 @onready var _lines: VBoxContainer = %Lines
@@ -45,7 +49,7 @@ func show_lines(lines: Array, pointer: Vector2, bounds: Rect2, left := false) ->
 			_lines.add_child(sep)
 			continue
 		var label := Label.new()
-		label.text = Words.text(Game.data, Game.state, l["text"])
+		label.text = Words.text(session.data, session.state, l["text"])
 		label.theme_type_variation = KINDS.get(String(l["kind"]), &"WarHoverLine")
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = _width

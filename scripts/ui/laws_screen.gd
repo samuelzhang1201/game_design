@@ -9,6 +9,10 @@ extends Control
 ## closes it before the pause menu. The look is scenes/screens/laws_screen.tscn;
 ## the screen reads the state and computes nothing.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal closed
 ## A decree was given (Decree or Send again): the kernel's try_execute's result.
 signal decreed(result: Dictionary)
@@ -49,14 +53,14 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void:
 		if visible:
 			_refresh())
-	Game.on(&"revision", func() -> void: _dirty = true)
+	session.on(&"revision", func() -> void: _dirty = true)
 	show_page(_page)
 
 
 ## A row a law, in each page's file order; a military row titled when it is
 ## the first of its group.
 func _build_rows() -> void:
-	var repo := Game.data
+	var repo := session.data
 	for pg: String in PAGES:
 		var last := ""
 		for law: String in LawSystem.codes_on(repo, pg):
@@ -92,7 +96,7 @@ func show_page(pg: String) -> void:
 	for p: String in PAGES:
 		page_button(p).set_pressed_no_signal(p == pg)
 	for rw: LawRow in _rows:
-		rw.visible = String(LawSystem.def(Game.data, rw.law())["tab"]) == pg
+		rw.visible = String(LawSystem.def(session.data, rw.law())["tab"]) == pg
 	_close_detail()
 	if visible:
 		_refresh()
@@ -108,10 +112,10 @@ func _process(_delta: float) -> void:
 ## and the open list of places.
 func _refresh() -> void:
 	_dirty = false
-	if Game.state == null:
+	if session.state == null:
 		return
-	if Game.state.get_instance_id() != _reign:
-		_reign = Game.state.get_instance_id()
+	if session.state.get_instance_id() != _reign:
+		_reign = session.state.get_instance_id()
 		for rw: LawRow in _rows:
 			rw.reset()
 	var places := _places_signature()
@@ -125,13 +129,13 @@ func _refresh() -> void:
 ## Who a decree would be sent to, cheaply: the realm's provinces and land
 ## units counted (an owner or a unit changing on a paused clock moves it).
 func _places_signature() -> String:
-	var repo := Game.data
+	var repo := session.data
 	var realm := repo.resolve_realm("player_realm")
 	var land := 0
-	for r: Dictionary in MapObjects.regiments_of(repo, realm, Game.state):
+	for r: Dictionary in MapObjects.regiments_of(repo, realm, session.state):
 		if String(r.get("is_naval", "0")) != "1":
 			land += 1
-	return "%d|%d" % [MapOwnership.provinces_of(repo, Game.state, realm).size(), land]
+	return "%d|%d" % [MapOwnership.provinces_of(repo, session.state, realm).size(), land]
 
 
 ## Esc closes the list of places, else the screen — before GameRoot's pause
@@ -153,15 +157,15 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Give the order; a refusal is said in the news bar. A decree given is said
 ## once, by its couriers as they set out (CourierSystem.news), not here.
 func _decree(law: String, value: String) -> void:
-	var out: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
+	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
 	if not bool(out.get("ok", false)):
-		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
+		session.publish_news(Words.text(session.data, session.state, out["error"]))
 	decreed.emit(out)
 
 
 func _show_places(law: String) -> void:
 	_detail_law = law
-	%DetailTitle.text = "%s — %s" % [_word("not_told"), String(LawSystem.def(Game.data, law)["label"])]
+	%DetailTitle.text = "%s — %s" % [_word("not_told"), String(LawSystem.def(session.data, law)["label"])]
 	_fill_detail()
 	%Detail.visible = true
 
@@ -171,7 +175,7 @@ func _show_places(law: String) -> void:
 func _fill_detail() -> void:
 	var lines: PackedStringArray = []
 	var any_lost := false
-	for u: Dictionary in LawSystem.untold(Game.data, Game.state, _detail_law):
+	for u: Dictionary in LawSystem.untold(session.data, session.state, _detail_law):
 		if bool(u["lost"]):
 			any_lost = true
 			lines.append("%s — %s" % [String(u["label"]), _word("lost" if bool(u["sent"]) else "not_sent")])
@@ -179,14 +183,14 @@ func _fill_detail() -> void:
 			var d := int(u["days"])
 			lines.append("%s — %d %s" % [String(u["label"]), d, _word("day") if d == 1 else _word("days")])
 	%DetailList.text = "\n".join(lines) if not lines.is_empty() else _word("all_told")
-	var again := LawSystem.preview(Game.data, Game.state, _detail_law,
-		LawSystem.decreed(Game.data, Game.state, _detail_law))
+	var again := LawSystem.preview(session.data, session.state, _detail_law,
+		LawSystem.decreed(session.data, session.state, _detail_law))
 	%SendAgain.disabled = not any_lost or not Msg.is_ok(again["refusal"])
 
 
 func _send_again() -> void:
 	if _detail_law != "":
-		_decree(_detail_law, LawSystem.decreed(Game.data, Game.state, _detail_law))
+		_decree(_detail_law, LawSystem.decreed(session.data, session.state, _detail_law))
 
 
 func _close_detail() -> void:

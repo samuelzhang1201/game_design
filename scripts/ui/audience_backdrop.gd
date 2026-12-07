@@ -8,6 +8,10 @@ extends Control
 ## corners. A location that names a painting in data/story/locations.csv `backdrop`
 ## gets the painting instead, cover-cropped, with the same vignette over it.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 ## Where the audience is held (data/story/locations.csv); "" draws the fallback tint.
 var location_code := "":
 	set(value):
@@ -38,9 +42,9 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 func _row() -> Dictionary:
-	if Game == null or Game.data == null or location_code == "":
+	if session == null or session.data == null or location_code == "":
 		return {}
-	return LocationSystem.location(Game.data, location_code)
+	return LocationSystem.location(session.data, location_code)
 
 ## The location's painting, or null while it has none (the usual case today).
 func painting() -> Texture2D:

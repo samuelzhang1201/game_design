@@ -16,6 +16,10 @@ extends Control
 ## talk in the right column (owner ruling 2026-09-10).
 ## Beats advance on Continue / reply / choice.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 signal finished
 ## A councillor's miniature by the seal was clicked while they bring an event
 ## (owner 2026-10-02): GameRoot opens it in an audience with them.
@@ -69,7 +73,7 @@ var _dossier_up := false
 var _military: MilitaryPanel
 ## Whether the MILITARY tab is lit (GameRoot owns the state; this follows).
 var _military_view := false
-## Whether the Crown has asked for the realm's card (Game.realm_card_requested).
+## Whether the Crown has asked for the realm's card (session.realm_card_requested).
 var _realm_view := false
 ## What the left column showed last, kept on it while it slides out.
 var _left_shown: Control
@@ -113,7 +117,7 @@ func _ready() -> void:
 		var seal := _handle as WaxSeal
 		seal.council_requested.connect(enter_council)
 		seal.councillor_chosen.connect(func(id: String) -> void:
-			if Game.state != null and id == ConversationBeats.event_presenter(Game.state, Game.data):
+			if session.state != null and id == ConversationBeats.event_presenter(session.state, session.data):
 				audience_requested.emit(id)
 			else:
 				seek(id))
@@ -151,7 +155,7 @@ func _ready() -> void:
 		_detail.show_card({})
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
-	Game.realm_card_requested.connect(toggle_realm_card)
+	session.realm_card_requested.connect(toggle_realm_card)
 	if UiPalette.war_table():
 		# the report writes in paper ink and is drawn only as tall as the
 		# realm's card (the compass is the map's own, at its top-left)
@@ -168,7 +172,7 @@ func _ready() -> void:
 	_speech_label = %SpeechLabel
 	_replies_box = %RepliesBox
 	_free_text = %FreeText
-	_free_text.max_length = int(Game.data.bal("prompt_max_chars"))
+	_free_text.max_length = int(session.data.bal("prompt_max_chars"))
 	_free_text.text_submitted.connect(_on_free_text)
 	_continue_btn = %ContinueButton
 	_continue_btn.pressed.connect(_on_continue)
@@ -176,7 +180,7 @@ func _ready() -> void:
 	%AudienceLayer.resized.connect(_fit_audience)
 	%AudienceLayer.visible = false
 	%AudienceLayer.visibility_changed.connect(_render_history)
-	Game.on(&"revision", func() -> void:
+	session.on(&"revision", func() -> void:
 		if is_inside_tree():
 			_refresh_location())
 	_refresh_location()
@@ -326,8 +330,8 @@ func _fit_audience() -> void:
 	if room.x <= 0.0 or room.y <= 0.0:
 		return
 	var tall := AUDIENCE_MAX.y
-	if _narrating and Game.data != null and Game.data.bal("ui_narration_window_h") > 0.0:
-		tall = Game.data.bal("ui_narration_window_h")
+	if _narrating and session.data != null and session.data.bal("ui_narration_window_h") > 0.0:
+		tall = session.data.bal("ui_narration_window_h")
 	%AudienceWindow.custom_minimum_size = Vector2(
 		minf(AUDIENCE_MAX.x, room.x), minf(tall, room.y))
 
@@ -368,13 +372,13 @@ func start(beats: Array, report: TickReport) -> void:
 	# A council the game opens by itself (the reign's first, the summary
 	# beats) hears its ministers as surely as one entered through the seal,
 	# so the seal stops marking them as waiting.
-	if Game.state != null:
+	if session.state != null:
 		var spoke: Array = []
 		for b: Dictionary in beats:
 			if String(b.get("kind", "")) == "minister":
 				spoke.append(String(b.get("portrait_id", "")))
 		if not spoke.is_empty():
-			WaxSeal.hear(Game.state.tick, spoke)
+			WaxSeal.hear(session.state.tick, spoke)
 	_advance()
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
@@ -406,8 +410,8 @@ func _render_history() -> void:
 		# (the exact bug class fixed 2026-08-30).
 		allowed = {"You": true, "Herald": true, "Ledger": true}
 		for id in _selected_ids:
-			if Game.state != null and Game.state.characters.has(id):
-				allowed[Game.state.characters[id].display_name] = true
+			if session.state != null and session.state.characters.has(id):
+				allowed[session.state.characters[id].display_name] = true
 	var shown: Array = []
 	var speech: Array = []
 	# The record holds what has PASSED (owner 2026-09-28, second critique: it
@@ -552,16 +556,16 @@ var _selected_ids: Array = []
 var _last_location := ""
 
 func _refresh_location() -> void:
-	if Game.state == null:
+	if session.state == null:
 		return
-	if Game.state.current_location != _last_location:
-		_last_location = Game.state.current_location
+	if session.state.current_location != _last_location:
+		_last_location = session.state.current_location
 		_selected_ids.clear()
 		# The cleared selection widens the transcript back to the whole room
 		# and restores the beat's reply options.
 		_render_history()
 		_update_reply_relevance()
-	%Backdrop.location_code = Game.state.current_location
+	%Backdrop.location_code = session.state.current_location
 	_refresh_banner()
 	# Same rename-then-free dance as _show_speaker: replacements arrive this
 	# frame while the outgoing nodes are still pending delete, and a name
@@ -569,18 +573,18 @@ func _refresh_location() -> void:
 	for child in %LocationSlot.get_children():
 		child.name = "OutgoingLocation"
 		child.queue_free()
-	%LocationSlot.add_child(LocationView.instantiate_for(Game.state.current_location))
+	%LocationSlot.add_child(LocationView.instantiate_for(session.state.current_location))
 	for child in %OccupantsRow.get_children():
 		child.name = "OutgoingOccupant" + str(child.get_index())
 		child.queue_free()
-	for id in LocationSystem.occupants(Game.data, Game.state, Game.state.current_location):
+	for id in LocationSystem.occupants(session.data, session.state, session.state.current_location):
 		var btn := Button.new()
 		btn.name = "Occupant_" + String(id)
 		# 40px keeps a full council on ONE row of the right column (owner
 		# ruling 2026-09-10).
 		btn.custom_minimum_size = Vector2(40, 40)
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.tooltip_text = Game.state.characters[id].display_name
+		btn.tooltip_text = session.state.characters[id].display_name
 		btn.toggle_mode = true
 		btn.button_pressed = String(id) in _selected_ids
 		btn.add_theme_stylebox_override("pressed",
@@ -606,16 +610,16 @@ func _refresh_banner() -> void:
 			# not a template key: templates.csv deliberately carries no
 			# event_<id> row — a scene and its title must not be able to
 			# drift from the document the game reads them out of.
-			text = String(Game.data.event_titles.get(String(b["event"]["event_id"]), ""))
+			text = String(session.data.event_titles.get(String(b["event"]["event_id"]), ""))
 			if text == "":
-				text = TemplateVoicer.line_for(Game.data,
-					String(b["event"]["title_key"]), [], Game.state.tick)
+				text = TemplateVoicer.line_for(session.data,
+					String(b["event"]["title_key"]), [], session.state.tick)
 		"narration":
 			text = ""
 		_:
-			if Game.state != null:
-				text = String(LocationSystem.location(Game.data,
-					Game.state.current_location).get("label", ""))
+			if session.state != null:
+				text = String(LocationSystem.location(session.data,
+					session.state.current_location).get("label", ""))
 	%AudienceTitle.text = text
 	%AudienceBanner.visible = text != ""
 
@@ -669,18 +673,18 @@ func _show_event_art(b: Dictionary) -> void:
 ## goes to them — an event they bring speaks to the whole room, and a narrowed
 ## transcript would hide its scene). False when they cannot be met.
 func seek(id: String, address := true) -> bool:
-	if Game.state == null or not Game.state.characters.has(id):
+	if session.state == null or not session.state.characters.has(id):
 		return false
 	# an event or the opening narration holds the stage until it is answered
 	if String(current_beat().get("kind", "")) in ["event", "narration"]:
 		return false
-	if not id in LocationSystem.occupants(Game.data, Game.state, Game.state.current_location):
+	if not id in LocationSystem.occupants(session.data, session.state, session.state.current_location):
 		var to := ""
-		for code: String in LocationSystem.reachable(Game.data, Game.state):
-			if id in LocationSystem.occupants(Game.data, Game.state, code):
+		for code: String in LocationSystem.reachable(session.data, session.state):
+			if id in LocationSystem.occupants(session.data, session.state, code):
 				to = code
 				break
-		if to == "" or not await Game.ask(&"move_to", [to]):
+		if to == "" or not await session.ask(&"move_to", [to]):
 			return false
 	_refresh_location()
 	if address:
@@ -696,7 +700,7 @@ func _toggle_target(id: String) -> void:
 		_selected_ids.append(id)
 	if not _selected_ids.is_empty():
 		var focus := String(_selected_ids[_selected_ids.size() - 1])
-		var c: Character = Game.state.characters[focus]
+		var c: Character = session.state.characters[focus]
 		_show_speaker({"portrait_id": focus, "speaker": c.display_name})
 		_name_label.text = c.display_name
 	else:
@@ -727,10 +731,10 @@ func _on_continue() -> void:
 ## room when nothing is selected. Filtered against who is actually here, so a
 ## stale id can never be addressed.
 func audience() -> Array:
-	if Game.state == null:
+	if session.state == null:
 		return []
 	var present := LocationSystem.occupants(
-		Game.data, Game.state, Game.state.current_location)
+		session.data, session.state, session.state.current_location)
 	if _selected_ids.is_empty():
 		return present
 	var out: Array = []
@@ -749,26 +753,26 @@ func _refresh_target_hint() -> void:
 		_free_text.placeholder_text = "Talk to everyone here..."
 	elif who.size() == 1:
 		_free_text.placeholder_text = "Talk to %s..." % \
-			Game.state.characters[who[0]].display_name
+			session.state.characters[who[0]].display_name
 	else:
 		_free_text.placeholder_text = "Talk to %d people..." % who.size()
 
 func _open_move_popup() -> void:
 	%EventPopup.visible = true
 	%PopupTitle.visible = true
-	%PopupTitle.text = "MOVE — " + String(Game.data.regions.get(
-		LocationSystem.region_of(Game.data, Game.state.current_location),
+	%PopupTitle.text = "MOVE — " + String(session.data.regions.get(
+		LocationSystem.region_of(session.data, session.state.current_location),
 		{}).get("label", ""))
 	%PopupText.text = "Movement within the region costs no time."
 	for child in %PopupChoices.get_children():
 		child.queue_free()
-	for code in LocationSystem.reachable(Game.data, Game.state):
-		var row := LocationSystem.location(Game.data, code)
-		var here: bool = String(code) == Game.state.current_location
+	for code in LocationSystem.reachable(session.data, session.state):
+		var row := LocationSystem.location(session.data, code)
+		var here: bool = String(code) == session.state.current_location
 		var btn := Button.new()
 		btn.name = "Move_" + String(code)
 		btn.text = "%s (%d here)%s" % [String(row["label"]),
-			LocationSystem.occupants(Game.data, Game.state, code).size(),
+			LocationSystem.occupants(session.data, session.state, code).size(),
 			"  — you are here" if here else ""]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
@@ -776,7 +780,7 @@ func _open_move_popup() -> void:
 		btn.pressed.connect(func() -> void:
 			# The address list is cleared by _refresh_location on the location
 			# change itself, so every route into move_to is covered.
-			Game.send(&"move_to", [String(code)])
+			session.send(&"move_to", [String(code)])
 			%EventPopup.visible = false
 			_say("", "You make your way to %s." % String(row["label"])))
 		%PopupChoices.add_child(btn)
@@ -796,10 +800,10 @@ func focused_id() -> String:
 ## True when the beat's speaker stands where the player stands. Non-character
 ## speakers (the round table, the herald) are location-free.
 func _speaker_present(portrait_id: String) -> bool:
-	if Game.state == null or not Game.state.characters.has(portrait_id):
+	if session.state == null or not session.state.characters.has(portrait_id):
 		return true
 	return portrait_id in LocationSystem.occupants(
-		Game.data, Game.state, Game.state.current_location)
+		session.data, session.state, session.state.current_location)
 
 func free_text_field() -> LineEdit:
 	return _free_text
@@ -949,7 +953,7 @@ func _advance() -> void:
 			_continue_btn.visible = false
 			# The authored scene (RANDOM_EVENTS.md, never the model) arrives
 			# through the voicer; the choices are the window's options.
-			Game.voice_event_scene(b["event"], func(res: Dictionary):
+			session.voice_event_scene(b["event"], func(res: Dictionary):
 				# F2 (final-review fix wave): choice buttons render immediately
 				# while this call is in flight. With real latency the player can
 				# resolve the event (via button or free text) before this
@@ -975,19 +979,19 @@ func _advance() -> void:
 			_continue_btn.visible = true
 			_say(String(b["speaker"]), String(b["text"]))
 			for sug in b["suggestions"]:
-				var label := TemplateVoicer.line_for(Game.data,
-					"reply_" + String(sug["pitch_key"]), [], Game.state.tick)
+				var label := TemplateVoicer.line_for(session.data,
+					"reply_" + String(sug["pitch_key"]), [], session.state.tick)
 				_add_reply(label, _on_quick_reply.bind(sug), _option_tooltip(sug))
 		"summary":
 			_continue_btn.visible = true
 			_say(String(b["speaker"]),
-				ConversationBeats.summary_text(_report, Game.state, Game.data))
+				ConversationBeats.summary_text(_report, session.state, session.data))
 	_reveal_replies_staggered()
 	# A selection surviving from the previous beat still gates whose reply
 	# options may show (user request 2026-08-31).
 	_update_reply_relevance()
 	# F1 (final-review fix wave): event beats must accept free text too - it's
-	# the only path back to EVENT_CHOICE via typed orders (Game.submit_free_text's
+	# the only path back to EVENT_CHOICE via typed orders (session.submit_free_text's
 	# EVENT_CHOICE branch was otherwise unreachable).
 	# User request 2026-08-31 ("the prompt input box disappeared"): the box
 	# stays available on EVERY beat where people can be spoken to — minister,
@@ -1009,9 +1013,9 @@ func _option_tooltip(sug: Dictionary) -> String:
 		lines.append(tradeoff)
 	var request = sug.get("request")
 	if request != null:
-		var gold := OrderCosts.gold_of(Game.data, String(request.action_code))
+		var gold := OrderCosts.gold_of(session.data, String(request.action_code))
 		if String(request.action_code) == LawSystem.ACTION:
-			var pv := LawSystem.preview(Game.data, Game.state, str(request.params.get("law", "")),
+			var pv := LawSystem.preview(session.data, session.state, str(request.params.get("law", "")),
 				str(request.params.get("value", "")))
 			gold = float(int(pv["gold"]) + int(pv["fee"]))
 		if gold > 0.0:
@@ -1124,11 +1128,11 @@ func _show_speaker(b: Dictionary) -> void:
 	_fill_portrait(%PortraitBox, portrait_id)
 	_fill_portrait(%BioArt, portrait_id, true)
 	var c: Character = null
-	if Game.state != null and Game.state.characters.has(portrait_id):
-		c = Game.state.characters[portrait_id]
+	if session.state != null and session.state.characters.has(portrait_id):
+		c = session.state.characters[portrait_id]
 	_show_dossier(c != null)
 	%MinisterName.text = c.display_name if c != null else String(b.get("speaker", ""))
-	var arms := HouseArms.texture_of_house(Game.data, Game.state, c.family_name) if c != null else null
+	var arms := HouseArms.texture_of_house(session.data, session.state, c.family_name) if c != null else null
 	_plate_arms.set_texture(arms)
 	_plate_arms.visible = arms != null
 	%MinisterTitle.visible = c != null
@@ -1139,12 +1143,12 @@ func _show_speaker(b: Dictionary) -> void:
 	for child in %ToolsList.get_children():
 		child.queue_free()
 	# TIES tab: who this person loves and hates, live from the graph.
-	%TiesText.text = RelationshipGraph.describe_for(Game.state, portrait_id) \
-		if c != null and Game.state != null else ""
+	%TiesText.text = RelationshipGraph.describe_for(session.state, portrait_id) \
+		if c != null and session.state != null else ""
 	if c == null:
 		return
-	%MinisterTitle.text = String(Game.data.seats[c.seat]["label"]) \
-		if Game.data.seats.has(c.seat) else String(c.seat).capitalize()
+	%MinisterTitle.text = String(session.data.seats[c.seat]["label"]) \
+		if session.data.seats.has(c.seat) else String(c.seat).capitalize()
 	%OpinionBar.value = c.opinion
 	var tone: Color = UiPalette.good_color() if c.opinion >= 0 else UiPalette.bad_color()
 	%OpinionBar.add_theme_stylebox_override("fill", UiPalette.bar_fill(tone))
@@ -1162,7 +1166,7 @@ func _show_speaker(b: Dictionary) -> void:
 		var badge := %SkillBadges.get_node("Skill_" + String(sk)) as Control
 		(badge.find_child("Value", true, false) as Label).text = str(value)
 	for t in c.traits:
-		var row: Dictionary = Game.data.traits.get(t, {})
+		var row: Dictionary = session.data.traits.get(t, {})
 		var chip := Label.new()
 		chip.text = String(row.get("label", t))
 		chip.tooltip_text = String(row.get("notes", ""))
@@ -1179,9 +1183,9 @@ func _show_speaker(b: Dictionary) -> void:
 	# SKILLS tab tools (user request 2026-08-31): the calls this courtier can
 	# be asked to make, by their human-readable labels — seat-bound kingdom
 	# operations in gold, person-to-person tools in teal (CharacterTools).
-	for entry in CharacterTools.kingdom_tools(Game.data, c):
+	for entry in CharacterTools.kingdom_tools(session.data, c):
 		%ToolsList.add_child(_tool_row(String(entry["label"]), UiPalette.TOOL_KINGDOM))
-	for entry in CharacterTools.personal_tools(Game.data, c):
+	for entry in CharacterTools.personal_tools(session.data, c):
 		%ToolsList.add_child(_tool_row(String(entry["label"]), UiPalette.TOOL_PERSONAL))
 
 func _tool_row(label_text: String, color: Color) -> Label:
@@ -1193,14 +1197,14 @@ func _tool_row(label_text: String, color: Color) -> Label:
 	return l
 
 func _on_quick_reply(sug: Dictionary) -> void:
-	var result: Dictionary = await Game.ask(&"try_execute", [sug["request"]])
+	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
-		_say("Herald", Words.text(Game.data, Game.state, result["error"]))
+		_say("Herald", Words.text(session.data, session.state, result["error"]))
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
-	_say("Herald", TemplateVoicer.line_for(Game.data,
-		"outcome_" + String(sug["request"].action_code), [], Game.state.tick) \
+	_say("Herald", TemplateVoicer.line_for(session.data,
+		"outcome_" + String(sug["request"].action_code), [], session.state.tick) \
 		+ _promise_kept_suffix(result["outcome"]["effects"]))
 
 ## Post-Task-5 review "also": a kept promise rides along as a pseudo-effect
@@ -1212,11 +1216,11 @@ func _promise_kept_suffix(effects: Array) -> String:
 	var suffix := ""
 	for e in effects:
 		if String(e.get("metric", "")) == "promise":
-			suffix += " " + Words.text(Game.data, Game.state, e["reason"])
+			suffix += " " + Words.text(session.data, session.state, e["reason"])
 	return suffix
 
 func _on_event_choice(choice_id: String) -> void:
-	var out: Dictionary = await Game.ask(&"apply_event_choice", [choice_id])
+	var out: Dictionary = await session.ask(&"apply_event_choice", [choice_id])
 	if out.is_empty():
 		return
 	_resolve_event(String(out["event_id"]), String(out["choice_id"]))
@@ -1237,8 +1241,8 @@ func _resolve_event(event_id: String, choice_id: String) -> void:
 	# can keep talking to the room before waving the council on.
 	%EventPopup.visible = false
 	%MoveButton.disabled = false
-	_say("Herald", TemplateVoicer.line_for(Game.data,
-		"event_%s_%s" % [event_id, choice_id], [], Game.state.tick))
+	_say("Herald", TemplateVoicer.line_for(session.data,
+		"event_%s_%s" % [event_id, choice_id], [], session.state.tick))
 
 func _on_free_text(text: String) -> void:
 	if text.strip_edges() == "":
@@ -1261,7 +1265,7 @@ func _on_free_text(text: String) -> void:
 	# can go stale (a button click resolving it while the parse flies).
 	var aimed_at_open_event := String(beat.get("kind", "")) == "event" \
 		and not _resolved_event
-	Game.submit_free_text(text, func(res: Dictionary):
+	session.submit_free_text(text, func(res: Dictionary):
 		_free_text.editable = true
 		_free_text.clear()
 		# Swallow ONLY the genuinely stale case above. The old blanket
@@ -1276,7 +1280,7 @@ func _on_free_text(text: String) -> void:
 			return
 		# F1: a free-text reply that parses to EVENT_CHOICE and actually
 		# resolves the pending event must resolve it exactly as the button
-		# path does (Game.submit_free_text already ran apply_event_choice -
+		# path does (session.submit_free_text already ran apply_event_choice -
 		# see game.gd's EVENT_CHOICE branch). A parse that rejects (no such
 		# choice awaits) or resolves to a normal action instead falls through
 		# to the existing spoken-outcome loop below, leaving the event
@@ -1291,8 +1295,8 @@ func _on_free_text(text: String) -> void:
 			# canned "leans in and speaks freely" outcome template.
 			if res.has("reply") and String(outcome["action_code"]) == "COUNCIL_CONSULT":
 				continue
-			spoken += TemplateVoicer.line_for(Game.data,
-				"outcome_" + String(outcome["action_code"]), [], Game.state.tick)
+			spoken += TemplateVoicer.line_for(session.data,
+				"outcome_" + String(outcome["action_code"]), [], session.state.tick)
 			spoken += _promise_kept_suffix(outcome["effects"]) + " "
 		if spoken != "":
 			_say("Herald", spoken)
@@ -1300,12 +1304,12 @@ func _on_free_text(text: String) -> void:
 		# role's in-character LLM reply (converse ride-along), spoken under
 		# their own name in the transcript.
 		if res.has("reply"):
-			var said := CourtWords.reply(Game.data, Game.state, res["reply"])
+			var said := CourtWords.reply(session.data, session.state, res["reply"])
 			_say(String(said["speaker"]), String(said["text"]))
 		# The ledger lines beneath the narrative (spec 2026-09-09 §4.2).
 		var ledger: Array = res.get("ledger", [])
 		for line in ledger:
-			_say("Ledger", Words.text(Game.data, Game.state, line))
+			_say("Ledger", Words.text(session.data, session.state, line))
 		if not res.has("reply") and spoken == "" and ledger.is_empty():
 			_say("Herald", "So noted.")
 	, facing, addressed)

@@ -676,7 +676,7 @@ func _ready() -> void:
 		_frozen_raw_hash = SaveLoad.state_hash(raw)
 		var loaded: Kernel.Result = Game.run(&"load_campaign", [_battle_save])
 		if loaded != Kernel.Result.OK:
-			_frozen_fail("%s (%s)" % [CampaignMessages.text(loaded), Game.last_error_detail])
+			_frozen_fail("%s (%s)" % [CampaignMessages.text(loaded, Game.last_error_detail), Game.last_error_detail])
 			return
 		_frozen_loaded_hash = SaveLoad.state_hash(Game.state)
 		var source_ctx := Map3DContext.new(Game.data, {})
@@ -697,7 +697,7 @@ func _ready() -> void:
 		Game.run(&"start_campaign", [_seed])
 	# the news bar's lines, so a run shows what the player was told
 	Game.news_published.connect(func(t: String) -> void:
-		print("news [%s]: %s" % [Calendar.date_of_day(NewsDate.day()) if Game.state != null else "", t]))
+		print("news [%s]: %s" % [Calendar.date_of_day(NewsDate.day(Game.state)) if Game.state != null else "", t]))
 	for key: String in _bal:
 		Game.data.balance[key] = _bal[key]
 	for key: String in _pal:

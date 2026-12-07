@@ -31,7 +31,8 @@ func before_all() -> void:
 ## review, owner 2026-09-18).
 func after_each() -> void:
 	if _table_was >= 0.0:
-		Game.data.balance["ui_war_table"] = _table_was
+		UiPalette.data().balance["ui_war_table"] = _table_was
+		Game.data.balance["ui_war_table"] = _table_was   # MapPalette reads the session's
 		_table_was = -1.0
 	if FileAccess.file_exists(_rivers_json):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_rivers_json))
@@ -42,7 +43,8 @@ func after_each() -> void:
 var _table_was := -1.0
 
 func _leather() -> void:
-	_table_was = Game.data.bal("ui_war_table")
+	_table_was = UiPalette.data().bal("ui_war_table")
+	UiPalette.data().balance["ui_war_table"] = 0.0
 	Game.data.balance["ui_war_table"] = 0.0
 
 func _view(path: String = _fixture) -> Map3DView:

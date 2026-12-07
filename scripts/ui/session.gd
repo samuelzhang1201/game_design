@@ -1,8 +1,14 @@
+class_name Session
 extends Node
-## Autoload "Game": the UI's end of the kernel's queues
-## (docs/architecture/KERNEL_INTERFACE.md §2). It holds the running `Kernel`,
-## the play clock and the model seam. It changes no state and decides no
+## A session: the UI's end of one running kernel's queues
+## (docs/architecture/KERNEL_INTERFACE.md §3). It holds the `Kernel`, the
+## play clock and the model seam. It changes no state and decides no
 ## presentation.
+##
+## A view finds its session in the scene tree: `Session.of(node)` walks up
+## to the nearest node that provides one (`Session.provide`). GameRoot
+## provides the game's session; a test or a tool provides its own. Nothing is
+## global: two sessions can run side by side.
 ##
 ## `send(kind, args, on_reply)` posts a command. `pump()` — once a frame, from
 ## `_process` — steps the kernel and routes the outbound queue: each reply to
@@ -15,8 +21,9 @@ extends Node
 ## tests; a scan keeps every other scripts/ file on `send`
 ## (tests/kernel/test_kernel_isolation.gd).
 ##
-## The four UI-to-UI notifications below are not the kernel's. They sit here
-## until each view is handed its collaborators directly.
+## The four UI-to-UI notifications below are not the kernel's.
+
+const PROVIDES := &"session"
 
 ## A headline for the news bar (NewsTicker, which GameRoot owns).
 signal news_published(text: String)
@@ -30,7 +37,7 @@ signal battle_view_requested(regiment: String)
 ## The running kernel.
 var kernel: Kernel
 ## The play clock: speed, holds, the day's progress (PlayClock).
-var clock := PlayClock.new()
+var clock: PlayClock
 ## Where the pause menu's Save / Load Game keep the campaign. The suite's
 ## pre-run hook points it into its own directory.
 var save_path := "user://save.json"
@@ -71,16 +78,35 @@ var __prompts_this_tick := 0
 var __prompts_tick := -1
 
 
-func _ready() -> void:
-	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
-		UserDirMigration.copy_missing(UserDirMigration.legacy_dir(), OS.get_user_data_dir(),
-			PackedStringArray(["save.json", "config.json", "settings.cfg"]))
+## A session on `repo` (the tables under data/ when null). Everything a view
+## may need exists once this returns, before the session enters the tree.
+func _init(repo: DataRepository = null) -> void:
+	clock = PlayClock.new(self)
 	__voice = CourtVoice.new()
 	__voice.name = "CourtVoice"
 	add_child(__voice)
-	var repo := DataRepository.load_all("res://data")
+	if repo == null:
+		repo = DataRepository.load_all("res://data")
 	assert(repo != null, "data load failed: " + DataRepository.last_error)
 	kernel = Kernel.new(repo)
+
+
+## Marks `node` as the provider of `session` for everything under it.
+static func provide(node: Node, session: Session) -> void:
+	node.set_meta(PROVIDES, session)
+
+## The session `node` belongs to: the nearest provider at or above it. During
+## the migration away from the `Game` autoload (#508), the autoload is the
+## fallback when no provider is found; the last step of B removes it.
+static func of(node: Node) -> Session:
+	var at := node
+	while at != null:
+		if at.has_meta(PROVIDES):
+			return at.get_meta(PROVIDES)
+		at = at.get_parent()
+	if node.is_inside_tree():
+		return node.get_tree().root.get_node_or_null(^"Game") as Session
+	return Engine.get_main_loop().root.get_node_or_null(^"Game") as Session if Engine.get_main_loop() is SceneTree else null
 
 func _process(_delta: float) -> void:
 	pump()
@@ -98,7 +124,7 @@ func send(kind: StringName, args: Array = [], on_reply := Callable()) -> int:
 		pump()
 	return id
 
-## Posts a command and waits for its reply: `var out: T = await Game.ask(kind,
+## Posts a command and waits for its reply: `var out: T = await session.ask(kind,
 ## args)`. The reply comes on the next frame: the step runs then.
 ## The caller is a coroutine from here on: whatever it does after the await
 ## runs a frame later, and only if its node still exists.

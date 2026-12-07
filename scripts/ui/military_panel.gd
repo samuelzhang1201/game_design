@@ -9,6 +9,10 @@ extends VBoxContainer
 ## the facts column) while the MILITARY layer is on, in place of the realm
 ## dashboard, with the regiments themselves drawn on the map beside it.
 
+## This view's session: the nearest provider above it (Session.of).
+var session: Session:
+	get: return Session.of(self)
+
 ## CLOSE (owner 2026-09-27: opened from a regiment's card now the tab is gone).
 signal closed
 signal recruitment_requested
@@ -50,15 +54,15 @@ func _ready() -> void:
 	_officers = $Officers
 	# The MILITARY table it replaced refreshed live while it was up; so does
 	# this, so a battle or a muster shows in the column as it happens.
-	Game.on(&"revision", func() -> void:
+	session.on(&"revision", func() -> void:
 		if visible:
 			refresh())
 
 func refresh() -> void:
-	if Game.state == null:
+	if session.state == null:
 		return
-	var data := Game.data
-	var state := Game.state
+	var data := session.data
+	var state := session.state
 	var mine := data.resolve_realm("player_realm")
 	# By arm: one bar per unit type, its glyph in front, categorical colours in
 	# the unit_types order.
@@ -152,7 +156,7 @@ func refresh() -> void:
 	_officers.text = "\n".join(lines)
 
 func _regiments_of(kingdom_code: String) -> Array:
-	return MapObjects.regiments_of(Game.data, kingdom_code, Game.state)
+	return MapObjects.regiments_of(session.data, kingdom_code, session.state)
 
 ## A plain text row for the neighbours block.
 func _row(text: String) -> Label:
@@ -187,14 +191,14 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	var subj: Dictionary = best["subject"]
 	var place := Intel.place_label(repo, state, Vector2(float(subj.get("x", 0)), float(subj.get("y", 0))))
 	var f: Dictionary = best["fact"]
-	var count := "No" if int(f.get("hi", -1)) == 0 else Words.text(Game.data, Game.state, Intel.text_of(f))
+	var count := "No" if int(f.get("hi", -1)) == 0 else Words.text(repo, state, Intel.text_of(f))
 	return "%s foreign troops seen near %s (spy · %s)" % [count, place, CourierCard.date_of(int(best["day"]))]
 
 func _label(unit: String) -> String:
-	return String((Game.data.resource_icons.get(unit, {}) as Dictionary).get("label", unit.capitalize()))
+	return String((session.data.resource_icons.get(unit, {}) as Dictionary).get("label", unit.capitalize()))
 
 func _glyph(unit: String) -> String:
-	return String((Game.data.resource_icons.get(unit, {}) as Dictionary).get("icon", ""))
+	return String((session.data.resource_icons.get(unit, {}) as Dictionary).get("icon", ""))
 
 ## "3rd (Stotreso) Regiment" -> "3rd Stotreso".
 static func short(label: String) -> String:
