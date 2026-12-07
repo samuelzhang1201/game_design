@@ -95,7 +95,7 @@ func refresh() -> void:
 func unroll() -> void:
 	if sealing() or Game.state == null or not WarDrafts.any(Game.state):
 		return
-	var r := Game.review_drafts()
+	var r: Dictionary = Game.kernel.query(&"review_drafts")
 	var lines: VBoxContainer = %Lines
 	for c in lines.get_children():
 		lines.remove_child(c)
@@ -231,7 +231,7 @@ func _send() -> void:
 	if _phase != "fly" or Game.state == null or Game.state != _sealing_state:
 		cancel()   # another reign took the table while the envelope flew: it sends nothing of its own
 		return
-	var result := Game.deploy_drafts()
+	var result: Dictionary = await Game.ask(&"deploy_drafts")
 	_phase = ""
 	_sealing_state = null
 	(%Seal as Button).disabled = false

@@ -86,7 +86,7 @@ const GONE := ["map3d_sun_", "map3d_env_", "map3d_fog_", "map3d_ambient_", "map3
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -235,7 +235,7 @@ func test_the_lines_draw_what_their_tres_say() -> void:
 
 
 func test_no_script_reads_a_key_that_went_to_the_editor() -> void:
-	for dir: String in ["res://scripts/map3d", "res://scripts/ui", "res://scripts/engine", "res://tools/map3d"]:
+	for dir: String in ["res://scripts/map3d", "res://scripts/ui", "res://scripts/kernel", "res://tools/map3d"]:
 		for f: String in DirAccess.get_files_at(dir):
 			if not f.ends_with(".gd"):
 				continue

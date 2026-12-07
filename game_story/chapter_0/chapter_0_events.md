@@ -205,7 +205,7 @@ Repression is checked before the ledger on purpose: burning the mills cannot be 
 
 ## Paths
 
-Walked exhaustively by `tests/engine/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **140,670 distinct paths**, every one of the 21 beats reached, every one of the four endings reached, no beat that leads nowhere and no beat that can have every choice gated off.
+Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **140,670 distinct paths**, every one of the 21 beats reached, every one of the four endings reached, no beat that leads nowhere and no beat that can have every choice gated off.
 
 ## What the chapter leaves behind
 

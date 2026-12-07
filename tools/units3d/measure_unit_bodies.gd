@@ -152,7 +152,7 @@ static func export_all(repo: DataRepository, out_path: String) -> Dictionary:
 	var hashes: Dictionary = {}
 	for path: String in [GameArt.ARMY_MODELS, world_path, "res://data/screens/map3d/army_art.csv",
 		"res://scripts/map3d/map3d_units.gd", "res://scripts/map3d/map3d_geometry.gd",
-		"res://scripts/map3d/map3d_formation.gd", "res://scripts/engine/army_system.gd",
+		"res://scripts/map3d/map3d_formation.gd", "res://scripts/kernel/army_system.gd",
 		"res://data/screens/map3d/balance.csv", "res://data/world/maps.csv", "res://tools/units3d/measure_unit_bodies.gd"]:
 		_hash_dependencies(path, hashes)
 	for arm: String in ["infantry", "archers", "cavalry", "artillery", "royal", "axemen", "heavy_infantry", "militia"]:

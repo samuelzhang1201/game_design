@@ -179,7 +179,7 @@ Designed but not built: a debate scene (one call, both sides), faction petition 
 ## Data tables
 
 The original relational sketch. **As built** there are no such tables at
-runtime: a character is a `Character` object (`scripts/engine/character.gd`)
+runtime: a character is a `Character` object (`scripts/kernel/character.gd`)
 built from `data/council/founding_council.csv` / `data/council/roles.csv` (attributes,
 skills, ideology and `policy_sensitivity`, traits, opinion with its reason
 log, seat, family, kingdom); appointments are `GameState.council`

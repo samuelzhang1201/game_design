@@ -12,7 +12,7 @@ extends GutTest
 ## (get_first_child/get_next), collecting every column's text and tooltip.
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	Intel.dev_all = false
 
 

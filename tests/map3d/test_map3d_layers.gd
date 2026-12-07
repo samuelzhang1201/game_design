@@ -15,7 +15,7 @@ var _rivers_json := _dir.path_join("rivers.json")
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -104,10 +104,10 @@ func test_the_clouds_are_their_own_layer_with_a_shadow_twin() -> void:
 	var deck := (clouds as MultiMeshInstance3D).material_override as ShaderMaterial
 	var shade := twin.material_override as ShaderMaterial
 	assert_ne(deck.shader, shade.shader, "two shader files (the Compatibility trap)")
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	(clouds as Map3DLayerClouds).step(0.1)
 	assert_eq((clouds as Map3DLayerClouds).count(), v.cloud_count())
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 
 
 func test_the_markers_are_their_own_layer() -> void:
@@ -168,7 +168,7 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	var mine := Game.data.resolve_realm("player_realm")
 	var raider := Game.data.resolve_realm("raider_realm")
 	var province: String = MapOwnership.provinces_of(Game.data, Game.state, raider)[0]
-	MapOwnership.set_owner(Game.data, Game.state, province, mine, "test: conquest")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, mine, "test: conquest"))
 	assert_true(borders.refresh(), "a conquest rebuilds")
 	var band := v.line_mesh("KingdomBand").surface_get_material(0) as ShaderMaterial
 	assert_eq(band.render_priority, Map3DPriority.KINGDOM_BAND)
@@ -184,7 +184,7 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	# Given back: before_all starts ONE campaign for the whole file, so a
 	# conquest left standing would run every later test on a map whose borders
 	# have moved (final review 2026-09-20).
-	MapOwnership.set_owner(Game.data, Game.state, province, raider, "test: conquest undone")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, raider, "test: conquest undone"))
 	assert_eq(MapOwnership.owner_of(Game.data, Game.state, province), raider)
 
 

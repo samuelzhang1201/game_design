@@ -1,0 +1,559 @@
+class_name Kernel
+extends RefCounted
+## The kernel (owner 2026-12-07): the one object that holds a running
+## campaign — `data`, `state`, the `TickEngine` — and the only code that
+## changes it. docs/architecture/KERNEL_INTERFACE.md is its interface.
+##
+## Writes are queued. `post(kind, args)` puts a command on the inbound
+## queue and returns its id. `step()` takes the whole inbound queue and runs
+## it in order; each command's reply goes on the outbound queue under the
+## same id, and so does every event the step raised (id 0). `drain_outbox()`
+## hands the outbound queue over and empties it.
+##
+## Reads are synchronous. `state` and `data` are read directly; a computed
+## read goes through `query(kind, args)`. Nothing outside this folder writes
+## what the kernel holds, by any route: between two steps the state is
+## sealed with a hash, and a write in between fails the next step (debug
+## builds and tests).
+##
+## The kernel sees no seconds and no threads: time advances only by the
+## `advance_day` / `next_tick` commands, and every caller is on the main
+## thread.
+
+## What start_campaign / load_campaign reply. OK is 0: test a reply with
+## `== Kernel.Result.OK`, never as a bool.
+enum Result { OK = 0, NO_SAVE = -1, MAP_MISSING = -2, PERSONNEL = -3, ORGANIZATION = -4,
+	OUTDATED = -5, CAMPAIGN_INVALID = -6 }
+
+## The static design data (the tables under data/ and the map pack).
+var data: DataRepository
+## The running campaign's state; null before a campaign and after a restart.
+var state: GameState
+## The day and month machinery of the running campaign; null with no state.
+var engine: TickEngine
+## The month's report, from the last month that closed.
+var current_report: TickReport
+## Makes a new campaign from (data, seed): CampaignFactory.new_campaign unless
+## the test suite hands its cached copier here (tests/pre_run.gd).
+var campaign_maker: Callable = CampaignFactory.new_campaign
+
+## The engine's own reason behind the last non-OK Result ("" after an OK):
+## data for CampaignMessages, not player wording.
+var last_error_detail: String:
+	get: return __last_error_detail
+var __last_error_detail := ""
+
+## Counts the steps that changed the state the views mirror. The war room's
+## plans are kept apart: a plans write raises the `plans_changed` event and
+## does not move `revision`, so a crayon stroke redraws nothing else (spec
+## 2026-10-07-war-room-annotations-and-planning-pieces §1.1).
+var revision: int:
+	get: return __revision
+var __revision := 0
+
+## Whether the write seal is checked: on in debug builds (the editor and the
+## test suite), off in release.
+static var check_writes := OS.is_debug_build()
+
+var __inbound: Array[Dictionary] = []
+var __outbound: Array[Dictionary] = []
+var __next_id := 1
+var __steps := 0
+var __commands: Dictionary = {}
+var __queries: Dictionary = {}
+## Set by a command that changed the state the views mirror.
+var __changed := false
+## The pending decision as last announced (the `decision` event).
+var __announced_decision: Dictionary = {}
+## The hash the state was sealed with at the end of the last step, and that
+## step's number; __sealed is false when nothing is sealed (no state).
+var __seal := 0
+var __sealed := false
+var __sealed_at := 0
+## The save form the seal was taken from, to name what an outside write changed.
+var __sealed_form: Dictionary = {}
+
+
+func _init(repo: DataRepository) -> void:
+	data = repo
+	__commands = {
+		&"start_campaign": __start_campaign, &"load_campaign": __load_campaign,
+		&"save_campaign": __save_campaign, &"restart": __restart,
+		&"advance_day": __advance_day, &"next_tick": __next_tick,
+		&"resolve_battle_decision": __resolve_battle_decision,
+		&"apply_event_choice": __apply_event_choice, &"try_execute": __try_execute,
+		&"form_army_group": __form_army_group, &"disband_army_group": __disband_army_group,
+		&"plant_draft": __plant_draft, &"plant_front": __plant_front,
+		&"restore_drafts": __restore_drafts, &"strike_draft": __strike_draft,
+		&"discard_drafts": __discard_drafts, &"deploy_drafts": __deploy_drafts,
+		&"place_plan_piece": __place_plan_piece, &"move_plan_piece": __move_plan_piece,
+		&"edit_plan_piece": __edit_plan_piece, &"remove_plan": __remove_plan,
+		&"clear_plans": __clear_plans, &"draw_plan": __draw_plan,
+		&"reshape_plan": __reshape_plan, &"shift_plan": __shift_plan,
+		&"restyle_plan": __restyle_plan, &"restore_plans": __restore_plans,
+		&"move_to": __move_to, &"mark_missive_read": __mark_missive_read,
+		&"mark_missives_seen": __mark_missives_seen, &"hear": __hear,
+		&"apply_order": __apply_order,
+		&"hold_day_before_month_end": __hold_day_before_month_end, &"fixture": __fixture,
+		&"adopt_state": __adopt_state,
+	}
+	__queries = {
+		&"pending_decision": __pending_decision, &"battle_view": __battle_view,
+		&"review_drafts": __review_drafts,
+	}
+
+
+# --- The queues ---------------------------------------------------------------
+
+## Puts one command on the inbound queue; returns its id (1, 2, 3 … within this
+## kernel). Nothing runs until the next step.
+func post(kind: StringName, args: Array = []) -> int:
+	assert(__commands.has(kind), "unknown kernel command: %s" % kind)
+	var id := __next_id
+	__next_id += 1
+	__inbound.append({"id": id, "kind": kind, "args": args})
+	return id
+
+## Runs every command queued so far, in the order posted. A command posted
+## while the step runs waits for the next step.
+func step() -> void:
+	__check_seal()
+	__steps += 1
+	var batch := __inbound
+	__inbound = []
+	for cmd: Dictionary in batch:
+		__changed = false
+		var reply: Variant = (__commands[cmd["kind"]] as Callable).callv(cmd["args"])
+		# A command's events go out before its reply, so whoever handles the
+		# reply already sees what the events changed (the clock's holds).
+		__announce_decision()
+		__outbound.append({"id": cmd["id"], "kind": cmd["kind"], "reply": reply})
+		if __changed:
+			__revision += 1
+	__seal_state()
+
+## The outbound queue, emptied: replies `{id, kind, reply}` in the order their
+## commands ran, and events `{id: 0, kind, payload}` where they were raised.
+func drain_outbox() -> Array[Dictionary]:
+	var out := __outbound
+	__outbound = []
+	return out
+
+## Whether commands wait for the next step.
+func has_pending() -> bool:
+	return not __inbound.is_empty()
+
+## A computed read: changes nothing, returns copies or values, never a
+## reference into the state.
+func query(kind: StringName, args: Array = []) -> Variant:
+	assert(__queries.has(kind), "unknown kernel query: %s" % kind)
+	return (__queries[kind] as Callable).callv(args)
+
+## The command kinds `post` accepts.
+func command_kinds() -> Array:
+	return __commands.keys()
+
+## The query kinds `query` accepts.
+func query_kinds() -> Array:
+	return __queries.keys()
+
+
+func __event(kind: StringName, payload: Variant = null) -> void:
+	__outbound.append({"id": 0, "kind": kind, "payload": payload})
+
+## The `decision` event: the pending decision changed ({} when none is left).
+func __announce_decision() -> void:
+	var pending := __pending_decision()
+	if pending.hash() == __announced_decision.hash():
+		return
+	__announced_decision = pending.duplicate(true)
+	__event(&"decision", pending.duplicate(true))
+
+
+# --- The write seal -------------------------------------------------------------
+
+## The state's fingerprint: its save form, hashed.
+func __fingerprint() -> int:
+	return hash(state.to_dict())
+
+func __seal_state() -> void:
+	__sealed = check_writes and state != null
+	if __sealed:
+		__sealed_form = state.to_dict()
+		__seal = hash(__sealed_form)
+		__sealed_at = __steps
+
+## The fields (and, for a table, its entries) an outside write changed.
+func __changed_fields() -> Array:
+	var now := state.to_dict()
+	var out: Array = []
+	for key: String in now:
+		if hash(now[key]) == hash(__sealed_form.get(key)):
+			continue
+		if now[key] is Dictionary and __sealed_form.get(key) is Dictionary:
+			var was: Dictionary = __sealed_form[key]
+			for sub in now[key]:
+				if hash(now[key][sub]) != hash(was.get(sub)):
+					out.append("%s.%s" % [key, sub])
+			for sub in was:
+				if not (now[key] as Dictionary).has(sub):
+					out.append("%s.%s (removed)" % [key, sub])
+		else:
+			out.append(key)
+	return out.slice(0, 8)
+
+## Whether the state differs from its seal (tests/kernel/test_kernel_queue.gd).
+func seal_broken() -> bool:
+	return __sealed and state != null and __fingerprint() != __seal
+
+func __check_seal() -> void:
+	if not __sealed or state == null:
+		return
+	if __fingerprint() == __seal:
+		return
+	var what := str(__changed_fields())
+	assert(false, ("kernel state written from outside the kernel between step %d and step %d: "
+		+ "only kernel commands may write it (KERNEL_INTERFACE.md §1); changed: %s") % [__sealed_at, __steps + 1, what])
+	push_error("kernel state written from outside the kernel after step %d; changed: %s" % [__sealed_at, what])
+	__seal_state()   # report each outside write once
+
+
+# --- Campaign -------------------------------------------------------------------
+
+## A new reign from `seed_value`. OK, or CAMPAIGN_INVALID with last_error_detail.
+func __start_campaign(seed_value: int = 42) -> Result:
+	var candidate: GameState = campaign_maker.call(data, seed_value)
+	if candidate == null:
+		__last_error_detail = CampaignFactory.last_error
+		return Result.CAMPAIGN_INVALID
+	__begin_reign(candidate, "new")
+	return Result.OK
+
+## Every way a reign begins or ends goes through here, so a new campaign, a
+## loaded one and a restart (`reign` null) start from the same clean kernel.
+## The caller has validated `reign`. The `reign_began` event says `how`:
+## "new", "loaded" or "ended".
+func __begin_reign(reign: GameState, how: String) -> void:
+	state = reign
+	engine = TickEngine.new(data) if reign != null else null
+	current_report = null
+	__last_error_detail = ""
+	__changed = true
+	__event(&"reign_began", how)
+
+## Writes the campaign to `path`, with the speed the clock resumes at.
+func __save_campaign(path: String, resume_speed: int = 1) -> bool:
+	state.resume_speed = resume_speed
+	__changed = true
+	return SaveLoad.save_game(state, path)
+
+## Reads the campaign at `path` and makes it the running one. OK, or the
+## Result that stopped it (last_error_detail says why); a refused load leaves
+## the running campaign and the map pack as they were.
+func __load_campaign(path: String) -> Result:
+	var loaded := SaveLoad.load_game(path)
+	if loaded == null:
+		__last_error_detail = SaveLoad.last_error
+		return Result.OUTDATED if SaveLoad.last_error == "outdated" else Result.NO_SAVE
+	# The save names its world. Swap the pack in before the state goes live,
+	# and refuse rather than silently drop the player into a different map
+	# than the one they saved in. Pre-map_id saves ("") keep the default.
+	var previous_map := data.map_id
+	if loaded.map_id != "" and loaded.map_id != data.map_id:
+		if not data.load_map(loaded.map_id):
+			push_error("load_campaign: save needs map '%s' which is not installed" % loaded.map_id)
+			__last_error_detail = loaded.map_id
+			return Result.MAP_MISSING
+	var personnel := MilitaryBootstrap.migrate(data, loaded)
+	if personnel.has("error"):
+		if data.map_id != previous_map:
+			data.load_map(previous_map)
+		__last_error_detail = String(personnel["error"])
+		return Result.PERSONNEL
+	var organization := MilitaryReorganization.reconcile(data, loaded)
+	if organization.get("status", "error") == "error":
+		if data.map_id != previous_map:
+			data.load_map(previous_map)
+		__last_error_detail = String(organization.get("error", "invalid organization"))
+		return Result.ORGANIZATION
+	KingSystem.ensure(data, loaded)
+	__begin_reign(loaded, "loaded")
+	# Older saves: what each system added since is computed once from the
+	# state that loaded.
+	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
+	ArmySystem.ensure(data, state)  # a save from before the carried load: its load and cap now
+	EnemyAi.ensure_deployments(data, state)  # restore actual siege deployment without replaying the day
+	TownStores.ensure(data, state)  # a save from before the town stores
+	Hazards.ensure(data, state)
+	LawSystem.ensure(data, state)  # a save from before the laws
+	DevelopmentSystem.ensure(data, state)  # a save from before the development axes
+	return Result.OK
+
+## Ends the reign: no state, no engine, no report.
+func __restart() -> void:
+	__begin_reign(null, "ended")
+
+
+# --- Day ------------------------------------------------------------------------
+
+## One day. Works step; when the day is the tick's last, the tick itself runs
+## and the `month_closed` event carries its report. Replies {status, ticked,
+## finished: [{cell, building}], arrived, couriers, supply, raids, ended,
+## missives_from, day_start, idled, hazards}. A day that stops short replies
+## its status, error and the raw pending `decision`; an engine error also
+## raises `day_stopped`.
+func __advance_day() -> Dictionary:
+	var ended := state.absolute_day()
+	var now := {"tick": state.tick, "day": state.day, "missive_id": state.next_missive_id,
+		"works": state.manor_works.duplicate(true)}
+	var result := engine.resolve_day(state)
+	__changed = true
+	if result["status"] != "complete":
+		if result["status"] == "error":
+			__event(&"day_stopped", String(result["error"]))
+		return {"status": result["status"], "error": result.get("error", ""),
+			"decision": __pending_decision(), "ticked": false, "ended": ended,
+			"finished": [], "arrived": [], "couriers": [], "supply": [], "raids": []}
+	if bool(result["ticked"]):
+		__close_month(result["report"])
+	var journal: Dictionary = result["journal"]
+	# Where the day began (the engine's journal keeps it across a pause and a
+	# save); a day begun before the journal kept it reads from here.
+	var start: Dictionary = journal.get("start", now)
+	return {"status": "complete", "ticked": result["ticked"], "finished": journal["works"],
+		"arrived": journal["arrivals"], "couriers": journal["couriers"], "ended": result["ended"],
+		"missives_from": int(start["missive_id"]), "day_start": start,
+		"supply": journal["supply"], "raids": journal["raids"],
+		"idled": engine.newly_idle if result["ticked"] else [],
+		"hazards": engine.month_hazard_news if result["ticked"] else []}
+
+## A whole month at once (tests, tools, the opening month): its report, or
+## null when a decision blocks it.
+func __next_tick() -> TickReport:
+	if engine == null:
+		return null
+	var report := engine.advance(state)
+	__changed = true
+	if report == null:
+		return null
+	__close_month(report)
+	return report
+
+func __close_month(report: TickReport) -> void:
+	current_report = report
+	__event(&"month_closed", report)
+
+## The battle decision the day waits on ({token, kind, battle_id, ...}), or {}
+## when none is open.
+func __pending_decision() -> Dictionary:
+	if state == null:
+		return {}
+	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
+	if pending.is_empty() or String(pending.get("selected", "")) != "":
+		return {}
+	return pending.duplicate(true)
+
+## The player's answer to the pending decision. Replies {status: "accepted" |
+## "duplicate" | "stale" | "invalid" | "error", ..., encounter: bool} —
+## `encounter` says it was a face-off's notice, which the clock treats apart.
+func __resolve_battle_decision(token: String, choice: String) -> Dictionary:
+	if state == null or engine == null:
+		return {"status": "stale", "encounter": false}
+	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
+	var encounter := String(pending.get("kind", "")) == "encounter"
+	var result := engine.resolve_decision(state, token, choice)
+	if result["status"] == "accepted":
+		__changed = true
+	result["encounter"] = encounter
+	return result
+
+func __battle_view() -> Dictionary:
+	return BattlePresentation.snapshot(data, state, data.resolve_realm("player_realm"))
+
+func __apply_event_choice(choice_id: String) -> Dictionary:
+	var out := engine.events.apply_choice(choice_id, state)
+	if not out.is_empty():
+		__changed = true
+	return out
+
+## Tools only (tools/map3d/bench.gd): roll the day back to 1 once it passes
+## `day_ceiling`, so a timed run never reaches the month's end. Replies
+## whether it rolled back.
+func __hold_day_before_month_end(day_ceiling: int) -> bool:
+	if state == null or state.day <= day_ceiling:
+		return false
+	state.day = 1
+	__changed = true
+	return true
+
+
+## Tests and tools only (a scan keeps scripts/ from posting it): `edit` gets
+## the state and arranges a fixture, inside a step like every other write.
+## With no `edit`, it only counts as a change (the views redraw). Replies
+## what `edit` returned.
+func __fixture(edit: Callable = Callable()) -> Variant:
+	__changed = true
+	return edit.call(state) if edit.is_valid() else null
+
+
+## Tests and tools only: begin a reign on a state built elsewhere (a
+## scenario fixture), with a fresh TickEngine, as a load would.
+func __adopt_state(reign: GameState) -> void:
+	__begin_reign(reign, "loaded" if reign != null else "ended")
+
+
+# --- Orders ---------------------------------------------------------------------
+
+## One order: {ok, error, outcome}. `error` is ActionSystem.validate's message
+## (Msg; Msg.ok() when the order ran).
+func __try_execute(req: ActionRequest) -> Dictionary:
+	var err := engine.actions.validate(req, state)
+	if not Msg.is_ok(err):
+		return {"ok": false, "error": err, "outcome": null}
+	var outcome := engine.actions.execute(req, state)
+	__changed = true
+	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
+
+## Armies as selection groups (spec 2026-11-27-army-groups-design): the
+## crown's bookkeeping, not an order. {ok, id} or {ok: false, error}.
+func __form_army_group(codes: Array) -> Dictionary:
+	var out := ArmyGroups.form(data, state, codes, "formed by the crown")
+	if bool(out["ok"]):
+		__changed = true
+	return out
+
+func __disband_army_group(id: String) -> bool:
+	var done := ArmyGroups.disband(data, state, id, "disbanded by the crown")
+	__changed = __changed or done
+	return done
+
+## Free movement within the current region (user ruling 2026-08-30: no time
+## cost). False (and nothing moves) for an unknown or out-of-region location.
+func __move_to(location_code: String) -> bool:
+	if state == null or not LocationSystem.can_move(data, state, location_code):
+		return false
+	state.current_location = location_code
+	__changed = true
+	return true
+
+## The words a speaker said, heard by `heard_by` (CourtSpeech.hear). Replies
+## whether anyone heard them.
+func __hear(speaker: String, text: String, heard_by: Array) -> bool:
+	var heard := CourtSpeech.hear(data, state, speaker, text, heard_by)
+	__changed = __changed or heard
+	return heard
+
+## A typed order's answer from the model (scripts/llm/ made the call and
+## validated nothing): the engine applies its actions, world deltas and court
+## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
+func __apply_order(actions: Array, world: Array, court_reaction: Dictionary) -> Dictionary:
+	var out := OrderPipeline.apply_order(data, state, engine, actions, world, court_reaction, "order")
+	__changed = true
+	return out
+
+
+# --- The war room's drafts and plans ---------------------------------------------
+
+## Pencilled, not sent (spec 2026-10-02-war-room-v2 §3).
+func __plant_draft(code: String, order: String, dest_px: Vector2, waypoints: Array = [], carry := -1,
+		supply_town := "", supply_rate := 0, hold: Dictionary = {}, front := "") -> void:
+	WarDrafts.plant(data, state, code, order, dest_px, waypoints, carry, supply_town, supply_rate, hold, front)
+	__changed = true
+
+## A blue front drawn for `codes` (WarFront.plant): {planted, refused}.
+func __plant_front(stroke_id: String, codes: Array) -> Dictionary:
+	if state == null:
+		return {"planted": [], "refused": {}}
+	var out := WarFront.plant(data, state, engine.actions, stroke_id, codes)
+	if not out["planted"].is_empty():
+		__changed = true
+	return out
+
+func __restore_drafts(drafts: Dictionary) -> void:
+	WarDrafts.restore(state, drafts)
+	__changed = true
+
+func __strike_draft(code: String) -> bool:
+	var done := WarDrafts.strike(state, code)
+	__changed = __changed or done
+	return done
+
+func __discard_drafts() -> void:
+	if WarDrafts.any(state):
+		state.war_drafts.clear()
+		__changed = true
+
+## The resolutions as they would be sealed now (WarDrafts.review): a what-if,
+## the live state untouched.
+func __review_drafts() -> Dictionary:
+	return WarDrafts.review(data, state, engine.actions)
+
+## Seal and send (WarDrafts.deploy).
+func __deploy_drafts() -> Dictionary:
+	var out := WarDrafts.deploy(data, state, engine.actions)
+	__changed = true
+	return out
+
+## A plans write that landed raises `plans_changed`; plans do not move
+## `revision`.
+func __plans(done: Variant) -> Variant:
+	if landed(done):
+		__event(&"plans_changed")
+	return done
+
+## Whether a plans write landed: true, a new id, or a count above 0.
+static func landed(done: Variant) -> bool:
+	return (done is bool and done) or (done is String and done != "") or (done is int and done > 0)
+
+func __place_plan_piece(arm: String, heads: int, side: String, at: Vector2, facing_deg: int) -> String:
+	return __plans(WarPlans.place(data, state, arm, heads, side, at, facing_deg))
+
+func __move_plan_piece(id: String, to: Vector2, facing_deg: int) -> bool:
+	return __plans(WarPlans.move_piece(data, state, id, to, facing_deg))
+
+func __edit_plan_piece(id: String, arm: String, heads: int, side: String) -> bool:
+	return __plans(WarPlans.edit_piece(data, state, id, arm, heads, side))
+
+func __remove_plan(id: String) -> bool:
+	return __plans(WarPlans.remove(state, id))
+
+func __clear_plans(kind: String, rect: Rect2) -> int:
+	return __plans(WarPlans.clear(data, state, kind, rect))
+
+func __draw_plan(kind: String, colour: String, pts: PackedVector2Array, r_px: float, plan_name: String,
+		dashed: bool, flip := -1, of := "") -> String:
+	return __plans(WarPlans.draw(data, state, kind, colour, pts, r_px, plan_name, dashed, flip, of))
+
+func __reshape_plan(id: String, pts: PackedVector2Array, r_px := -1.0) -> bool:
+	return __plans(WarPlans.reshape(data, state, id, pts, r_px))
+
+func __shift_plan(id: String, offset: Vector2) -> bool:
+	return __plans(WarPlans.shift(data, state, id, offset))
+
+func __restyle_plan(id: String, changes: Dictionary) -> bool:
+	return __plans(WarPlans.restyle(data, state, id, changes))
+
+## The room's undo: a snapshot of war_plans put back.
+func __restore_plans(snapshot: Dictionary) -> void:
+	WarPlans.restore(state, snapshot)
+	__event(&"plans_changed")
+
+
+# --- Letters --------------------------------------------------------------------
+
+func __mark_missive_read(id: int) -> void:
+	if state == null:
+		return
+	MissiveLog.mark_read(state, id)
+	__changed = true
+
+## Letters SEEN (owner 2026-10-10): all of them (`id` -1), or one. Raises
+## `missives_seen` when any was unseen.
+func __mark_missives_seen(id := -1) -> bool:
+	if state == null:
+		return false
+	if not MissiveLog.mark_seen(state, id):
+		return false
+	__changed = true
+	__event(&"missives_seen")
+	return true

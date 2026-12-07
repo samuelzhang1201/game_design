@@ -4,8 +4,8 @@ extends Control
 ## KingdomCard): the date and the clock left, the purses in the middle, MENU
 ## right, and a pending-event badge floating just below the bar's right end
 ## (outside the strip, so a visible badge never widens the bar past its
-## frame inset). Self-wiring: subscribes to SignalHub.state_changed /
-## report_ready, so screens just instance it.
+## frame inset). Self-wiring: handles Game's &"revision" and &"month_closed"
+## (the kernel's events), so screens just instance it.
 ##
 ## TWO PURSES (owner 2026-09-14), told apart at a glance: the crown's —
 ## the realm's treasury, strategic and civil goods — marked with a crown, and
@@ -58,24 +58,24 @@ func _ready() -> void:
 	for b: Button in %Clock.get_children():
 		var speed := int(String(b.name).trim_prefix("Clock_"))
 		_clock_buttons[speed] = b
-		b.pressed.connect(func() -> void: Game.set_clock_speed(speed))
-	%MenuButton.pressed.connect(func() -> void: SignalHub.menu_requested.emit())
+		b.pressed.connect(func() -> void: Game.clock.set_speed(speed))
+	%MenuButton.pressed.connect(func() -> void: Game.menu_requested.emit())
 	%Purses.get_node("CrownNameBox").gui_input.connect(_on_crown_input)
 	(_clock_buttons[1] as Button).tooltip_text = "Play: a day every %.1f s" % Game.data.bal("time_day_seconds")
 	if not UiPalette.war_table():
 		_dress_leather()
-	SignalHub.clock_changed.connect(func(_s: int) -> void: _refresh_clock())
-	SignalHub.clock_held_changed.connect(func(_h: bool) -> void: _refresh_clock())
+	Game.clock.speed_changed.connect(func(_s: int) -> void: _refresh_clock())
+	Game.clock.held_changed.connect(func(_h: bool) -> void: _refresh_clock())
 	_refresh_clock()
-	SignalHub.state_changed.connect(refresh)
-	SignalHub.report_ready.connect(func(_r: TickReport) -> void: refresh())
+	Game.on(&"revision", refresh)
+	Game.on(&"month_closed", func(_r: TickReport) -> void: refresh())
 	refresh()
 
 ## A click on the Crown's name opens or closes the realm's card.
 func _on_crown_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-		SignalHub.realm_card_requested.emit()
+		Game.realm_card_requested.emit()
 		accept_event()
 
 ## The leather chrome (balance ui_war_table 0): the 2026-09-28 bar — a leather
@@ -221,9 +221,9 @@ func _fill_monthly(deltas: Dictionary, settled: bool, per_month: String) -> void
 func _refresh_clock() -> void:
 	for speed: int in _clock_buttons:
 		var b := _clock_buttons[speed] as Button
-		b.set_pressed_no_signal(speed == Game.clock_speed)
+		b.set_pressed_no_signal(speed == Game.clock.speed)
 		# held still (the LEDGER is open, owner 2026-10-01): no play button starts it
-		b.disabled = speed > 0 and Game.clock_held
+		b.disabled = speed > 0 and Game.clock.held
 
 ## Test seam: the clock button for a speed (0 is pause).
 func clock_button(speed: int) -> Button:

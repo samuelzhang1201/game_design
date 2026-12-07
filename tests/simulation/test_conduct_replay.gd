@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-const H := preload("res://tests/engine/conduct_helpers.gd")
+const H := preload("res://tests/kernel/conduct_helpers.gd")
 ## Explicit opt-in: 24-month conduct replay, twice, with the same seed.
 
 var repo: DataRepository

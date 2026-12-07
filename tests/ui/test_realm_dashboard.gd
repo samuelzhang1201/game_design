@@ -8,7 +8,7 @@ func _dashboard() -> RealmDashboard:
 	return RealmDashboard.attach(col)
 
 func test_shows_the_realm_and_its_resources() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var d := _dashboard()
 	await wait_process_frames(1)
 	var mine := Game.data.resolve_realm("player_realm")
@@ -19,7 +19,7 @@ func test_shows_the_realm_and_its_resources() -> void:
 	assert_ne(d.resource_text("army"), "", "so is the host")
 
 func test_charts_carry_engine_truth() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var d := _dashboard()
 	await wait_process_frames(1)
 	assert_eq(d.temper_chart().rows.size(), RealmDashboard.TEMPER.size(), "four gauges")
@@ -45,15 +45,15 @@ func test_charts_carry_engine_truth() -> void:
 		assert_gte(float(provs[i]["value"]), float(provs[i + 1]["value"]), "largest first")
 
 func test_refreshes_on_state_change() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var d := _dashboard()
 	await wait_process_frames(1)
-	Game.state.metrics["treasury"] = 999.0
-	SignalHub.state_changed.emit()
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 999.0)
+	Game.fixture()
 	assert_eq(d.resource_text("treasury"), "999")
 
 func test_every_shown_resource_and_unit_has_an_icon_with_a_tooltip() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	for key in RealmDashboard.RESOURCES + RealmDashboard.TEMPER + TopBar.ORDER \
 			+ Game.data.world_table("military", "unit_types").keys():
 		var row: Dictionary = Game.data.resource_icons.get(String(key), {})
@@ -80,7 +80,7 @@ func test_compact_numbers() -> void:
 ## people slice carries its dimension key, the charts draw that key's art in
 ## place of the label, and the label comes back as the row's floating tooltip.
 func test_the_cards_dimensions_are_icons_with_tooltips() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var d := _dashboard()
 	await wait_process_frames(1)
 	for row: Dictionary in d.temper_chart().rows:
@@ -103,7 +103,7 @@ func test_the_cards_dimensions_are_icons_with_tooltips() -> void:
 ## Every dimension the interface shows has its art installed, and the icon
 ## draws it (a missing file would silently fall back to the glyph).
 func test_every_dimension_has_its_art() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	for key: String in ResourceIconSet.shared().textures:
 		assert_true(Game.data.resource_icons.has(key), "%s's art has a resource_icons.csv row" % key)
 		assert_not_null(ResourceIcon.texture_of(key), key)
@@ -113,14 +113,14 @@ func test_every_dimension_has_its_art() -> void:
 ## Every good the manor card can list has its colour icon installed
 ## (goods_icons.tres, owner 2026-09-14: every icon on the card is game art).
 func test_every_good_has_its_colour_icon() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var icons := GameArt.table(GameArt.GOODS_ICONS)
 	assert_false(icons.art.is_empty())
 	for good: String in Game.data.world_table("economy", "goods"):
 		assert_true(icons.of(good) is Texture2D, "%s's colour icon is installed" % good)
 
 func test_host_counts_live_people_and_chart_preserves_equipment_weight() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var dashboard := _dashboard()
 	await wait_process_frames(1)
 	var realm := Game.data.resolve_realm("player_realm")
@@ -136,8 +136,8 @@ func test_host_counts_live_people_and_chart_preserves_equipment_weight() -> void
 	var changes := [
 		{"unit_code": fleet_code, "from": "fit", "to": "wounded", "count": 3}, {"unit_code": fleet_code, "from": "fit", "to": "dead", "count": 2},
 		{"unit_code": fleet_code, "from": "fit", "to": "captured_current", "count": 4}, {"unit_code": fleet_code, "from": "fit", "to": "released", "count": 5}]
-	assert_false(MilitaryRoster.transfer_units(Game.data, Game.state, "dashboard:casualties", changes, "dashboard casualty fixture").has("error"))
-	SignalHub.state_changed.emit()
+	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transfer_units(Game.data, st, "dashboard:casualties", changes, "dashboard casualty fixture")).has("error"))
+	Game.fixture()
 	var expected := fleet_people - 11
 	assert_eq(int(dashboard._host_of().fleet), expected, "wounded remain under arms; captives and terminal states do not")
 	var panel := MilitaryPanel.create()

@@ -4,7 +4,7 @@ extends SceneTree
 ##   Godot --headless --path . -s tools/sim_invasion.gd [-- --map ID --seed N
 ##         --defence none|weak|strong --days N --walls --bal key=value ...]
 ## The campaign opens as GameRoot opens it and the clock runs as
-## Game.advance_day runs it (the thirtieth day is the tick). On the main host's
+## the kernel's advance_day runs it (the thirtieth day is the tick). On the main host's
 ## crossing day the player's defence is set on the town it has chosen:
 ##   none    nothing (every regiment where the pack quartered it);
 ##   weak    the units of the smallest land regiment are sent to it;

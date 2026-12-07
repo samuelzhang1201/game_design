@@ -16,7 +16,7 @@ var _ctx: Map3DContext
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var codes: Array = Game.data.burgs.keys()
 	codes.sort()
 	var a := String(codes[0])

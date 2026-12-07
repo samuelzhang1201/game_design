@@ -8,7 +8,7 @@ var code := ""
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	panel = load("res://scenes/war_room/war_folio.tscn").instantiate()
 	panel.size = Vector2(1000, 640)
 	add_child_autofree(panel)
@@ -70,7 +70,7 @@ func test_the_docked_page_reads_the_brief_and_follows_the_state() -> void:
 	assert_eq(panel.brief_rows(), want)
 	var st := Units.record_or_start(Game.data, Game.state, code).duplicate()
 	st["morale"] = int(st["morale"]) - 7
-	Game.state.regiments[code] = st
+	Game.fixture(func(s: GameState) -> void: s.regiments[code] = st)
 	panel.refresh()
 	assert_true(String(panel.brief_rows()["Morale"]).begins_with("%d / 100" % int(st["morale"])))
 
@@ -130,8 +130,8 @@ func test_the_close_cross_closes_it_and_it_opens_docked_again() -> void:
 ## The court on a fresh reign, as Start Game begins it but without the
 ## opening narration's screen, which no test here needs.
 func _court() -> GameRoot:
-	Game.start_campaign(44)   # the seed Start Game begins
-	Game.next_tick()
+	Game.run(&"start_campaign", [44])   # the seed Start Game begins
+	Game.run(&"next_tick")
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -179,8 +179,8 @@ func test_the_page_is_laid_again_when_the_state_moves_under_it() -> void:
 	var st := Units.record_or_start(Game.data, Game.state, code)
 	var before := _row_text("Morale")
 	assert_ne(before, "")
-	Game.state.regiments[code] = st.duplicate()
-	Game.state.regiments[code]["morale"] = int(st["morale"]) - 7
+	Game.fixture(func(s: GameState) -> void: s.regiments[code] = st.duplicate())
+	Game.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = int(st["morale"]) - 7)
 	panel.refresh()
 	assert_ne(_row_text("Morale"), before)
 	assert_true(_row_text("Morale").begins_with(str(int(st["morale"]) - 7)))
@@ -253,7 +253,7 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 	await wait_process_frames(1)
 	var st := Units.record_or_start(Game.data, Game.state, c).duplicate()
 	st["morale"] = int(st["morale"]) - 9
-	Game.state.regiments[c] = st
+	Game.fixture(func(s: GameState) -> void: s.regiments[c] = st)
 	screen.refresh()
 	await wait_process_frames(2)
 	var found := false
@@ -318,7 +318,7 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 	var before := fig.loads()
 	var st := Units.record_or_start(Game.data, Game.state, code).duplicate()
 	st["order"] = ArmySystem.ORDER_MARCH
-	Game.state.regiments[code] = st
+	Game.fixture(func(s: GameState) -> void: s.regiments[code] = st)
 	panel.refresh()
 	assert_eq(fig.loads(), before)
 	var arm := MapObjects.regiment_arm(Game.data, Units.row(Game.data, code))
@@ -533,10 +533,10 @@ func test_closing_puts_the_kit_back_together() -> void:
 func _on_battlefield() -> String:
 	var enemy := String(Game.state.foes.keys()[0])
 	var at := ArmySystem.pack_to_metres(Game.data, ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state)))
-	Game.state.battles = [{"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y}]
-	Game.state.king_state.x_m = 100000000
-	Game.state.king_state.y_m = 100000000
-	Game.state.metrics.treasury = 500
+	Game.fixture(func(s: GameState) -> void: s.battles = [{"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y}])
+	Game.fixture(func(s: GameState) -> void: s.king_state.x_m = 100000000)
+	Game.fixture(func(s: GameState) -> void: s.king_state.y_m = 100000000)
+	Game.fixture(func(s: GameState) -> void: s.metrics.treasury = 500)
 	return enemy
 
 
@@ -579,7 +579,7 @@ func test_send_task_runs_the_quote_and_the_page_reads_it_pending() -> void:
 
 func test_a_refused_task_names_its_reason_and_cannot_be_sent() -> void:
 	_on_battlefield()
-	Game.state.metrics.treasury = 0
+	Game.fixture(func(s: GameState) -> void: s.metrics.treasury = 0)
 	panel.open_for(code)
 	var refusal: Dictionary = panel.task_quote()["reason"]
 	assert_ne(refusal, Msg.ok())
@@ -593,7 +593,7 @@ func test_the_quote_follows_the_purse_without_a_new_task_view() -> void:
 	_on_battlefield()
 	panel.open_for(code)
 	assert_false((panel.get_node("%SendTask") as Button).disabled)
-	Game.state.metrics.treasury = 0
+	Game.fixture(func(s: GameState) -> void: s.metrics.treasury = 0)
 	panel.refresh()
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
 	assert_eq((panel.get_node("%TaskQuote") as Label).text, Words.text(Game.data, Game.state, panel.task_quote()["reason"]))

@@ -9,7 +9,7 @@ var _picker: Map3DPicker
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var dir := Game.data.map3d_dir()
 	var path := dir + "/bake/houses.csv"
 	if not FileAccess.file_exists(path):

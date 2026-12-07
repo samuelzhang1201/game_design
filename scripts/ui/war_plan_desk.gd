@@ -60,15 +60,16 @@ func bind(screen: Control, view: WarRoomView, menu: PopupMenu, form: WarPlanForm
 	_roll.action_picked.connect(_input.pick_action)
 	_input.tool_changed.connect(_show_tool)
 	_input.stroke_faced.connect(func(id: String, flip: int) -> void:
-		_write(func() -> Variant: return Game.restyle_plan(id, {"flip": flip})))
+		_write(&"restyle_plan", [id, {"flip": flip}]))
 	_input.drawn.connect(_on_drawn)
 	_input.piece_moved.connect(func(id: String, to: Vector2, facing: int) -> void:
-		if not _write(func() -> Variant: return Game.move_plan_piece(id, to, facing)):
-			_view.refresh_plans())   # refused (the sea): the piece goes back
+		_write(&"move_plan_piece", [id, to, facing], func(done: Variant) -> void:
+			if not done:
+				_view.refresh_plans()))   # refused (the sea): the piece goes back
 	_input.stroke_reshaped.connect(func(id: String, pts: PackedVector2Array, r: float) -> void:
-		_write(func() -> Variant: return Game.reshape_plan(id, pts, r)))
+		_write(&"reshape_plan", [id, pts, r]))
 	_input.stroke_shifted.connect(func(id: String, offset: Vector2) -> void:
-		_write(func() -> Variant: return Game.shift_plan(id, offset)))
+		_write(&"shift_plan", [id, offset]))
 	_input.scraped.connect(_remove)
 	_input.piece_requested.connect(_open_form)
 	_input.chosen.connect(_on_chosen)
@@ -78,16 +79,17 @@ func bind(screen: Control, view: WarRoomView, menu: PopupMenu, form: WarPlanForm
 	_show_tool()
 
 
-## A write to the plans through Game: the plans as they were are kept for undo
-## only when the write landed (Game.landed), so a refusal leaves no step.
-func _write(f: Callable) -> Variant:
+## A write to the plans, sent to the kernel: the plans as they were when it
+## was sent are kept for undo only when the write landed (Kernel.landed), so a
+## refusal leaves no step. `then` gets the reply.
+func _write(kind: StringName, args: Array, then := Callable()) -> void:
 	_input.tool.own(Game.state.get_instance_id())
 	var before: Dictionary = Game.state.war_plans.duplicate(true)
-	var done: Variant = f.call()
-	@warning_ignore("static_called_on_instance")
-	if Game.landed(done):
-		_input.tool.remember(before)
-	return done
+	Game.send(kind, args, func(done: Variant) -> void:
+		if Kernel.landed(done):
+			_input.tool.remember(before)
+		if then.is_valid():
+			then.call(done))
 
 
 ## A march or halt is about to be pencilled for these regiments: their drafts as
@@ -191,7 +193,7 @@ func _confirm(text: String, clear: String) -> void:
 func _on_row(id: int) -> void:
 	var f := _for
 	if id >= COLOUR:
-		_write(func() -> Variant: return Game.restyle_plan(String(f["id"]), {"colour": String(COLOURS.keys()[id - COLOUR])}))
+		_write(&"restyle_plan", [String(f["id"]), {"colour": String(COLOURS.keys()[id - COLOUR])}])
 		return
 	match id:
 		PLACE:
@@ -201,7 +203,7 @@ func _on_row(id: int) -> void:
 		CLEAR_STROKES:
 			_confirm("Clear %d drawings" % WarPlans.strokes_in(Game.data, Game.state, _view.sheet_rect()).size(), WarPlans.STROKES)
 		CONFIRM:
-			_write(func() -> Variant: return Game.clear_plans(String(f["clear"]), _view.sheet_rect()))
+			_write(&"clear_plans", [String(f["clear"]), _view.sheet_rect()])
 		EDIT:
 			var p: Dictionary = Game.state.war_plans[WarPlans.PIECES].get(String(f["id"]), {})
 			if not p.is_empty():
@@ -216,21 +218,22 @@ func _on_row(id: int) -> void:
 				int(Game.data.bal("war_plan_name_chars")))
 		DASHED:
 			var s: Dictionary = Game.state.war_plans[WarPlans.STROKES].get(String(f["id"]), {})
-			_write(func() -> Variant: return Game.restyle_plan(String(f["id"]), {"dashed": 0 if int(s.get("dashed", 0)) != 0 else 1}))
+			_write(&"restyle_plan", [String(f["id"]), {"dashed": 0 if int(s.get("dashed", 0)) != 0 else 1}])
 		FLIP:
 			var s: Dictionary = Game.state.war_plans[WarPlans.STROKES].get(String(f["id"]), {})
-			_write(func() -> Variant: return Game.restyle_plan(String(f["id"]), {"flip": 0 if int(s.get("flip", 0)) != 0 else 1}))
+			_write(&"restyle_plan", [String(f["id"]), {"flip": 0 if int(s.get("flip", 0)) != 0 else 1}])
 		FACE:
 			var s: Dictionary = Game.state.war_plans[WarPlans.STROKES].get(String(f["id"]), {})
 			if not s.is_empty():
-				_write(func() -> Variant: return Game.restyle_plan(String(f["id"]), {"flip": _facing(String(s["colour"]), WarPlans.points_px(Game.data, s), String(f["id"]))}))
+				_write(&"restyle_plan", [String(f["id"]), {"flip": _facing(String(s["colour"]), WarPlans.points_px(Game.data, s), String(f["id"]))}])
 
 
 # --- writes ------------------------------------------------------------------
 
 func _remove(id: String) -> void:
-	if _write(func() -> Variant: return Game.remove_plan(id)) and _input.chosen_id == id:
-		_input.choose("")
+	_write(&"remove_plan", [id], func(done: Variant) -> void:
+		if done and _input.chosen_id == id:
+			_input.choose(""))
 
 
 func _open_form(pack: Vector2, at: Vector2) -> void:
@@ -253,7 +256,7 @@ func _form_lines(arm: String, heads: int, side: String) -> Array:
 func _on_placed(arm: String, heads: int, side: String) -> void:
 	_last_side = side
 	if _form_edit != "":
-		_write(func() -> Variant: return Game.edit_plan_piece(_form_edit, arm, heads, side))
+		_write(&"edit_plan_piece", [_form_edit, arm, heads, side])
 		return
 	var facing := 0
 	var nearest := INF
@@ -262,14 +265,22 @@ func _on_placed(arm: String, heads: int, side: String) -> void:
 		if d < nearest:
 			nearest = d
 			facing = WarPlanPieces.facing_of((q["at"] as Vector2) - _form_at)   # it faces the nearest of ours
-	_write(func() -> Variant: return Game.place_plan_piece(arm, heads, side, _form_at, facing))
+	_write(&"place_plan_piece", [arm, heads, side, _form_at, facing])
 
 
 func _on_drawn(d: Dictionary) -> void:
 	var kind := String(d["kind"])
 	var name := WarPlans.next_name(Game.data, Game.state, kind)
 	var flip := _facing(String(d["colour"]), d["pts"]) if bool(Game.data.war_plan_kinds[kind]["teeth"]) else -1
-	var id: String = _write(func() -> Variant: return Game.draw_plan(kind, String(d["colour"]), d["pts"], float(d["r"]), name, false, flip, String(d.get("of", ""))))
+	var pts: PackedVector2Array = d["pts"]
+	_write(&"draw_plan", [kind, String(d["colour"]), pts, float(d["r"]), name, false, flip, String(d.get("of", ""))],
+		func(done: Variant) -> void: _on_stroke_drawn(String(done), d, kind, name))
+
+
+## The kernel's answer to a stroke: its id, or "" when refused.
+func _on_stroke_drawn(id: String, d: Dictionary, kind: String, name: String) -> void:
+	if not is_instance_valid(_view) or not _view.is_inside_tree():
+		return   # the room was put away before the kernel answered
 	if id == "":
 		Game.publish_news(WarPlans.stroke_refusal(Game.data, Game.state, kind, String(d["colour"]), d["pts"], float(d["r"]), name))
 		return
@@ -287,7 +298,10 @@ func _on_drawn(d: Dictionary) -> void:
 ## them and names each refusal.
 func _plant_front(id: String, codes: Array) -> void:
 	_on_drafts_planting(codes)
-	var out := Game.plant_front(id, codes)
+	Game.send(&"plant_front", [id, codes], func(out: Dictionary) -> void: _on_front_planted(codes, out))
+
+
+func _on_front_planted(codes: Array, out: Dictionary) -> void:
 	_on_drafts_planted(codes)
 	var n: int = (out["planted"] as Array).size()
 	if n > 0:
@@ -308,7 +322,7 @@ func _on_named(id: String, text: String) -> void:
 	var s: Dictionary = Game.state.war_plans[WarPlans.STROKES].get(id, {})
 	if s.is_empty() or String(s["name"]) == text:
 		return
-	_write(func() -> Variant: return Game.restyle_plan(id, {"name": text}))
+	_write(&"restyle_plan", [id, {"name": text}])
 
 
 # --- the slip ----------------------------------------------------------------
@@ -377,9 +391,9 @@ func key(event: InputEventKey) -> bool:
 		if back.has("stale"):
 			Game.publish_news("That march has since been sealed or changed — nothing to undo.")
 		elif back.has("plans"):
-			Game.restore_plans(back["plans"])
+			Game.send(&"restore_plans", [back["plans"]])
 		elif back.has("drafts"):
-			Game.restore_drafts(back["drafts"])
+			Game.send(&"restore_drafts", [back["drafts"]])
 		return true
 	if command:
 		return false

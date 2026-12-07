@@ -12,10 +12,10 @@ func _root() -> GameRoot:
 	return r
 
 func _court(r: GameRoot) -> CourtScreen:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	return r.current_screen as CourtScreen
@@ -111,11 +111,11 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	WaxSeal.heard_ids = []
 	# the opening months are calm: give two ministers a matter — the church
 	# and the army below their concern marks — and turn the month
-	Game.state.metrics["church_opinion"] = Game.data.bal("concern_church_low") - 5.0
-	Game.state.metrics["army_quality"] = Game.data.bal("concern_army_low") - 5.0
-	Game.next_tick()
+	Game.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = Game.data.bal("concern_church_low") - 5.0)
+	Game.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = Game.data.bal("concern_army_low") - 5.0)
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var waiting := ConversationBeats.waiting(Game.current_report, Game.state, Game.data)
 	gut.p("waiting at tick %d: %s" % [Game.state.tick, waiting])
 	assert_false(waiting.is_empty(), "some month brings a minister with a matter")
@@ -218,17 +218,17 @@ func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	var r := _root()
 	var court := _court(r)
 	await wait_process_frames(2)
-	Game.engine.events._fire("ev_10", Game.state)   # church: the Chaplain's to bring
+	Game.fixture(func(st: GameState) -> void: Game.engine.events._fire("ev_10", st))   # church: the Chaplain's to bring
 	assert_false(Game.state.pending_event.is_empty())
 	assert_eq(ConversationBeats.event_presenter(Game.state, Game.data),
 		String(Game.state.council["chaplain"]), "a church event is the Chaplain's")
 	var day := Game.state.absolute_day()
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	r._process(Game.data.bal("time_day_seconds") * 1.01)
-	assert_eq(Game.clock_speed, 1, "the clock runs on")
+	assert_eq(Game.clock.speed, 1, "the clock runs on")
 	assert_gt(Game.state.absolute_day(), day, "a day passed with the matter unheard")
 	assert_false(Game.state.pending_event.is_empty(), "the matter still waits")
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	assert_true(r.current_screen is CourtScreen, "the table stays")
 	var seal := court.council_handle() as WaxSeal
 	seal.refresh()

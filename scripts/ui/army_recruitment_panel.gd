@@ -10,7 +10,7 @@ var _serial := 0
 var _filling := false
 
 func _service() -> GDScript:
-	return load("res://scripts/engine/recruitment_system.gd")
+	return load("res://scripts/kernel/recruitment_system.gd")
 
 func _ready() -> void:
 	%Close.pressed.connect(close)
@@ -20,7 +20,7 @@ func _ready() -> void:
 	%Commander.item_selected.connect(func(_i: int) -> void: refresh_quote())
 	%People.value_changed.connect(func(_v: float) -> void: refresh_quote())
 	%Nobles.value_changed.connect(func(_v: float) -> void: refresh_quote())
-	SignalHub.state_changed.connect(func() -> void:
+	Game.on(&"revision", func() -> void:
 		if visible and not _filling:
 			refresh_quote())
 
@@ -49,18 +49,18 @@ func open() -> void:
 	%Nobles.value = 0
 	_filling = false
 	visible = true
-	Game.hold_clock("recruitment")
+	Game.clock.hold("recruitment")
 	_selection_changed(0)
 
 func close() -> void:
 	if not visible:
 		return
 	visible = false
-	Game.release_clock_holds("recruitment")
+	Game.clock.release("recruitment")
 	closed.emit()
 
 func _exit_tree() -> void:
-	Game.release_clock_holds("recruitment")
+	Game.clock.release("recruitment")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
@@ -163,7 +163,7 @@ func confirm() -> void:
 	refresh_quote()
 	if _quote.has("error"):
 		return
-	var result := Game.try_execute(ActionRequest.make("ARMY_RECRUIT", request()))
+	var result: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request())])
 	if bool(result.get("ok", false)):
 		Game.publish_news("Recruitment paid: %s gold. Personnel and equipment are assembling." % UiPalette.format_int(int(_quote["gold"])))
 		recruited.emit(result)

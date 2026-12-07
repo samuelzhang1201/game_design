@@ -29,8 +29,8 @@ func after_all() -> void:
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
-	Game.set_clock_speed(0)
+	Game.run(&"start_campaign", [42])
+	Game.clock.set_speed(0)
 
 
 func _capital_xy() -> Vector2:

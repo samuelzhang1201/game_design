@@ -36,7 +36,7 @@ sys.exit(3 if mode == 'failure' else 0)
                     target = runner_root / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(name, target)
-            return subprocess.run(['./run_tests.sh', *(args or ['--test', 'tests/engine/test_calendar.gd'])],
+            return subprocess.run(['./run_tests.sh', *(args or ['--test', 'tests/kernel/test_calendar.gd'])],
                 env={**os.environ, 'GODOT': str(fake), 'FAKE_MODE': mode,
                      'TEST_TIMEOUT_SECONDS': '1' if mode == 'timeout' else '10'},
                 cwd=runner_root, text=True, capture_output=True)
@@ -67,7 +67,7 @@ sys.exit(3 if mode == 'failure' else 0)
         Path(path).unlink()
 
     def test_unknown_option_and_missing_script_fail_before_import(self):
-        for args in [['--shrad=1/8'], ['--test', 'tests/engine/test_deleted.gd']]:
+        for args in [['--shrad=1/8'], ['--test', 'tests/kernel/test_deleted.gd']]:
             self.assertNotEqual(self.run_runner(args=args).returncode, 0)
 
 

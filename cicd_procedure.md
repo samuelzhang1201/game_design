@@ -86,7 +86,7 @@ Run affected checks on final inputs before committing; no routine full suite:
 ./run_tests.sh                         # diff against origin/main
 ./run_tests.sh --base HEAD             # uncommitted tracked changes
 ./run_tests.sh --category engine-military
-./run_tests.sh --test tests/engine/test_army_conduct_day.gd
+./run_tests.sh --test tests/kernel/test_army_conduct_day.gd
 ./run_tests.sh --base origin/main --include simulation
 ./run_tests.sh --category simulation   # explicit campaign replay request
 ./run_tests.sh --fast                  # functional engine + ledger3d

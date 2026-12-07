@@ -5,10 +5,10 @@ const ClearPiece := preload("res://tests/war_room/clear_piece.gd")
 ## down before the book closes.
 
 func _room() -> WarRoomScreen:
-	Game.start_campaign(44)
-	Game.next_tick()
+	Game.run(&"start_campaign", [44])
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -17,7 +17,7 @@ func _room() -> WarRoomScreen:
 	await wait_process_frames(2)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(3)
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	return r.war_room_screen()
 
 
@@ -90,7 +90,7 @@ func test_a_box_over_our_units_selects_them_after_red_work() -> void:
 	var view := screen.view()
 	var at := _open_land(screen)
 	assert_ne(at, Vector2(-1, -1))
-	var id := Game.place_plan_piece("cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0)
+	var id: String = Game.run(&"place_plan_piece", ["cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0])
 	await wait_process_frames(2)
 	_click(view, view.screen_pos_of_px(WarPlans.at_px(Game.data, Game.state.war_plans["pieces"][id])))
 	assert_eq(view.plan_input().sel_side, "red")
@@ -134,7 +134,7 @@ func test_a_supposed_piece_clicked_with_our_unit_chosen_stays_selected() -> void
 	var roll := screen.get_node("%ToolRoll") as WarToolRoll
 	var at := _open_land(screen)
 	assert_ne(at, Vector2(-1, -1))
-	var id := Game.place_plan_piece("cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0)
+	var id: String = Game.run(&"place_plan_piece", ["cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0])
 	await wait_process_frames(2)
 	var p := _land_piece(screen)
 	_click(view, p["press"])
@@ -297,7 +297,7 @@ func test_a_click_with_a_stick_on_a_supposed_piece_selects_it_red() -> void:
 	var screen := await _room()
 	var view := screen.view()
 	var at := _open_land(screen)
-	var id := Game.place_plan_piece("cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0)
+	var id: String = Game.run(&"place_plan_piece", ["cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0])
 	await wait_process_frames(2)
 	_pick_stick(screen, "red")
 	_click(view, view.screen_pos_of_px(WarPlans.at_px(Game.data, Game.state.war_plans["pieces"][id])))
@@ -321,7 +321,7 @@ func test_a_drag_from_an_unchosen_stroke_pans_and_a_click_chooses_it() -> void:
 	var view := screen.view()
 	var a := view.pack_at(Vector2(view.size) * Vector2(0.3, 0.5))
 	var b := view.pack_at(Vector2(view.size) * Vector2(0.7, 0.5))
-	var id := Game.draw_plan("phase", "red", PackedVector2Array([a, b]), 0.0, "Line", false)
+	var id: String = Game.run(&"draw_plan", ["phase", "red", PackedVector2Array([a, b]), 0.0, "Line", false])
 	await wait_process_frames(2)
 	var before := _stroke_pts(id)
 	var mid: Vector2 = view.screen_pos_of_px(a.lerp(b, 0.5))
@@ -362,8 +362,8 @@ func test_a_red_arrow_for_two_selected_pieces_draws_two() -> void:
 	var screen := await _room()
 	var view := screen.view()
 	var at := _open_land(screen)
-	var ida := Game.place_plan_piece("cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0)
-	var idb := Game.place_plan_piece("cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at + Vector2(0, 90)), 0)
+	var ida: String = Game.run(&"place_plan_piece", ["cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at), 0])
+	var idb: String = Game.run(&"place_plan_piece", ["cavalry", 2000, WarPlans.UNKNOWN, view.pack_at(at + Vector2(0, 90)), 0])
 	await wait_process_frames(2)
 	var spot_a: Vector2 = view.screen_pos_of_px(WarPlans.at_px(Game.data, Game.state.war_plans["pieces"][ida]))
 	var spot_b: Vector2 = view.screen_pos_of_px(WarPlans.at_px(Game.data, Game.state.war_plans["pieces"][idb]))
@@ -470,7 +470,7 @@ func test_undo_after_a_new_campaign_does_nothing() -> void:
 	var screen := await _room()
 	_draw_front(screen)
 	assert_eq((Game.state.war_plans["strokes"] as Dictionary).size(), 1)
-	Game.start_campaign(45)
+	Game.run(&"start_campaign", [45])
 	var before: Dictionary = Game.state.war_plans.duplicate(true)
 	_cmd_z(screen)
 	assert_eq(Game.state.war_plans, before, "the old game's step was not applied")
@@ -489,9 +489,9 @@ func test_a_refused_write_leaves_no_undo_step() -> void:
 func _news_since(f: Callable) -> Array:
 	var said: Array = []
 	var listen := func(t: String) -> void: said.append(t)
-	SignalHub.news_published.connect(listen)
+	Game.news_published.connect(listen)
 	f.call()
-	SignalHub.news_published.disconnect(listen)
+	Game.news_published.disconnect(listen)
 	return said
 
 
@@ -506,7 +506,7 @@ func test_undo_of_a_march_since_sealed_revives_nothing() -> void:
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(String(WarDrafts.of(Game.state, code).get("order", "")), "march", "M2 pencilled")
-	var out := Game.deploy_drafts()
+	var out: Dictionary = Game.run(&"deploy_drafts")
 	assert_true(code in out["sent"], "M2 went by courier")
 	var said := _news_since(func() -> void: _cmd_z(screen))
 	assert_true(WarDrafts.of(Game.state, code).is_empty(), "M1 is not pencilled again")
@@ -518,7 +518,7 @@ func test_undo_of_a_march_puts_the_earlier_draft_back() -> void:
 	var screen := await _room()
 	var p := _land_piece(screen)
 	var code := String(p["code"])
-	Game.plant_draft(code, WarDrafts.GARRISON, Vector2.ZERO)
+	Game.run(&"plant_draft", [code, WarDrafts.GARRISON, Vector2.ZERO])
 	var earlier: Dictionary = WarDrafts.of(Game.state, code).duplicate(true)
 	_blue_drag_from_piece(screen)
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
@@ -551,7 +551,7 @@ func test_a_shift_drag_from_an_unchosen_stroke_boxes_not_pans() -> void:
 	var view := screen.view()
 	var a := view.pack_at(Vector2(view.size) * Vector2(0.3, 0.5))
 	var b := view.pack_at(Vector2(view.size) * Vector2(0.7, 0.5))
-	var id := Game.draw_plan("phase", "red", PackedVector2Array([a, b]), 0.0, "Line", false)
+	var id: String = Game.run(&"draw_plan", ["phase", "red", PackedVector2Array([a, b]), 0.0, "Line", false])
 	await wait_process_frames(2)
 	var before := _stroke_pts(id)
 	var mid: Vector2 = view.screen_pos_of_px(a.lerp(b, 0.5))
@@ -799,7 +799,7 @@ func test_a_blue_front_with_our_piece_chosen_pencils_a_hold_draft() -> void:
 	assert_true(int(d["hold"]["facing"]) >= 0 and int(d["hold"]["facing"]) < 360)
 	assert_true(d.has("front"), "it names its front")
 	assert_true(view.plan_input().tool.in_hand(), "the front stays in hand")
-	var lines: Array = Game.review_drafts()["lines"]
+	var lines: Array = Game.kernel.query(&"review_drafts")["lines"]
 	assert_eq(lines.size(), 1)
 	assert_eq(int(lines[0]["hold_facing"]), int(d["hold"]["facing"]), "the resolutions carry the hold")
 	assert_string_contains(WarDeployScroll.line_words(lines[0]), "then hold, facing", "and the scroll says it")

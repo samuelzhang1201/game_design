@@ -10,8 +10,8 @@ func _root() -> GameRoot:
 	return r
 
 func _court() -> GameRoot:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -83,8 +83,8 @@ func test_the_column_follows_the_state_while_it_is_up() -> void:
 			cohort_id = id
 			break
 	assert_ne(cohort_id, "")
-	assert_false(MilitaryRoster.transition(Game.data, Game.state, "host:wounds", [
-		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 3}], "a bad winter").has("error"))
+	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(Game.data, st, "host:wounds", [
+		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 3}], "a bad winter")).has("error"))
 	r.set_army_view(true)
 	await wait_process_frames(2)
 	var panel: MilitaryPanel = r.current_screen.military_panel()
@@ -97,9 +97,9 @@ func test_the_column_follows_the_state_while_it_is_up() -> void:
 		if String(row.get("dimension", "")) == "infantry":
 			before = float(row["value"])
 	assert_eq(int(before), infantry, "the host includes its wounded people")
-	assert_false(MilitaryRoster.transition(Game.data, Game.state, "host:dead", [
-		{"cohort_id": cohort_id, "from": "fit", "to": "dead", "count": 5}], "a hard march").has("error"))
-	SignalHub.state_changed.emit()
+	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(Game.data, st, "host:dead", [
+		{"cohort_id": cohort_id, "from": "fit", "to": "dead", "count": 5}], "a hard march")).has("error"))
+	Game.fixture()
 	await wait_process_frames(2)
 	for row in panel.arms_chart().rows:
 		if String(row.get("dimension", "")) == "infantry":

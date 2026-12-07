@@ -5,13 +5,13 @@ extends GutTest
 ## comments which old test it migrates and what changed and why.
 
 func _report_after_resolving_pending_event() -> TickReport:
-	var report := Game.next_tick()
+	var report: TickReport = Game.run(&"next_tick")
 	# Seed 42's first tick can itself roll a pending event (ev_08). Resolved
 	# directly on state (no court event panel exists any more) so each test
 	# below starts from a clean, deterministic pending_event == {} baseline,
 	# same convention test_conversation_scene.gd already uses.
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	return report
 
 func _screen() -> CourtScreen:
@@ -26,7 +26,7 @@ func _screen() -> CourtScreen:
 ## checks) and R10 (no court event panel any more - the incidental pending
 ## event is resolved directly on state, not via a court event button).
 func test_screen_builds_suggestion_executes_and_labels_are_natural_language() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -47,7 +47,7 @@ func test_screen_builds_suggestion_executes_and_labels_are_natural_language() ->
 ## metrics live in the TopBar strip along the top edge; the lettered
 ## suggestion buttons live in the right advice panel.
 func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -64,7 +64,7 @@ func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
 ## New CourtScreen-specific coverage (R1/R7/R9): the TopBar must reflect
 ## state immediately after an executed order, not just at enter_court time.
 func test_top_bar_refreshes_after_suggestion_executes() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -84,7 +84,7 @@ func test_top_bar_refreshes_after_suggestion_executes() -> void:
 ## Hovering a country swaps the left column to its card and restores the
 ## council log on the way out (user request 2026-09-09).
 func test_hovering_a_country_swaps_the_left_column() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var panel := screen.country_panel()
@@ -103,7 +103,7 @@ func test_hovering_a_country_swaps_the_left_column() -> void:
 
 ## The card reports who holds the land now, not the pack's starting map.
 func test_the_country_card_follows_conquest() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var panel := screen.country_panel()
@@ -113,8 +113,8 @@ func test_the_country_card_follows_conquest() -> void:
 	for child in panel.rows().get_children():
 		before.append(child.text)
 	var held := MapOwnership.provinces_of(Game.data, Game.state, mine)
-	MapOwnership.set_owner(Game.data, Game.state, held[0],
-		Game.data.resolve_realm("raider_realm"), "test")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, held[0],
+		Game.data.resolve_realm("raider_realm"), "test"))
 	# No leave/re-enter: the card must notice the conquest on its own.
 	panel.show_country(mine)
 	var after: Array[String] = []
@@ -124,7 +124,7 @@ func test_the_country_card_follows_conquest() -> void:
 
 ## The detail column's Ask drops the question into the order box; nothing sends.
 func test_map_ask_fills_the_order_box_without_sending() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var map := screen.map3d_view()
@@ -145,7 +145,7 @@ func test_map_ask_fills_the_order_box_without_sending() -> void:
 ## Azgaar's burg editor); a foreign one shows only what is commonly known;
 ## water clears the column.
 func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(2)
 	# What the map sends for a click on a province (see above).
@@ -183,7 +183,7 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 ## The court's council column (record, order box, suggestions) is
 ## hidden until the player enters it (user ruling 2026-09-09).
 func test_council_column_opens_from_the_handle_and_leaves() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -206,7 +206,7 @@ func test_council_column_opens_from_the_handle_and_leaves() -> void:
 ## column is hidden, the map runs to the screen's margin under it, and the
 ## top bar's Crown opens and closes the realm's card.
 func test_the_column_is_hidden_until_something_is_chosen() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var column := screen.get_node("%LogPanel") as Control

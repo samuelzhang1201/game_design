@@ -10,7 +10,7 @@ var _houses: Dictionary = {}
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var f := FileAccess.open(_csv, FileAccess.WRITE)
 	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale")
 	f.store_line("alpha,0,100,200,10,chapel,1.0,1.5")

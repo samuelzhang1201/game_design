@@ -45,9 +45,9 @@ func test_continue_the_chronicle_lays_the_map_on_the_table() -> void:
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
-	assert_true(Game.save_campaign(Game.save_path))
-	SignalHub.menu_requested.emit()
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]))
+	Game.menu_requested.emit()
 	r.pause_menu().find_child("Restart", true, false).pressed.emit()
 	await wait_process_frames(2)
 	var img := Image.create(32, 18, false, Image.FORMAT_RGBA8)

@@ -29,7 +29,7 @@ class NoGroundContext extends Map3DContext:
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -130,15 +130,15 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		if CourierSystem.carries_orders(r):
 			code = String(r["regiment_code"])
 			break
-	var c := CourierSystem.dispatch(Game.data, Game.state, CourierSystem.ORDINARY, code,
-		{"action_code": "ARMY_GARRISON"})
+	var c: Dictionary = Game.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(Game.data, st, CourierSystem.ORDINARY, code,
+		{"action_code": "ARMY_GARRISON"}))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO
 	for e: Dictionary in v.context().projected_settlements():
 		if String(e["code"]) == _capital():
 			at = e["screen"]
 	for days in [0, 1]:
-		c["days"] = days
+		Game.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
 		layer.refresh()
 		var entry: Dictionary = v.courier_rects()[int(c["id"])]
 		assert_eq(bool(entry["waiting"]), days == 0)
@@ -146,7 +146,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		entry["rect"] = Rect2(at - box.size * 0.5, box.size)
 		assert_eq(v.pick_at(at), {"kind": "burg", "code": _capital()} if days == 0 \
 			else {"kind": "courier", "id": int(c["id"])})
-	Game.state.couriers.clear()
+	Game.fixture(func(s: GameState) -> void: s.couriers.clear())
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

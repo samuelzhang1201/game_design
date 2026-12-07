@@ -132,8 +132,8 @@ func hand_over() -> void:
 	remove_child(view)
 	view.remove_meta("state_fn")
 	ctx.state_fn = func() -> GameState: return Game.state
-	ctx.clock_fn = func() -> int: return Game.clock_speed
-	ctx.day_fn = func() -> float: return Game.day_progress
+	ctx.clock_fn = func() -> int: return Game.clock.speed
+	ctx.day_fn = func() -> float: return Game.clock.day_progress
 	view.get_node("Hud").visible = true
 	view.mouse_filter = _view_filter
 	handed = view

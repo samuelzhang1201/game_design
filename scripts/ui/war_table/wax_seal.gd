@@ -111,8 +111,8 @@ func _ready() -> void:
 			if _bubble_for != "":
 				councillor_chosen.emit(_bubble_for))
 	if not Engine.is_editor_hint() and Game != null:
-		SignalHub.report_ready.connect(func(_r: TickReport) -> void: refresh())
-		SignalHub.state_changed.connect(refresh)
+		Game.on(&"month_closed", func(_r: TickReport) -> void: refresh())
+		Game.on(&"revision", refresh)
 	refresh()
 
 func _refit_if_ready() -> void:

@@ -8,8 +8,8 @@ var _map: FakeMap
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
-	Game.set_clock_speed(0)
+	Game.run(&"start_campaign", [42])
+	Game.clock.set_speed(0)
 	_menu = SpyOrderMenu.new()
 	add_child_autofree(_menu)
 	_map = FakeMap.new()

@@ -46,7 +46,7 @@ var _preview: TerrainPreview
 var _lines: VBoxContainer
 ## The manor card's orders (MANOR_SYSTEM.md §3): one button per action the
 ## card offers, dim with ActionSystem's reason as its tooltip when it cannot
-## be given. A click runs the order through Game.try_execute — never the
+## be given. A click runs the order through the kernel's try_execute — never the
 ## model — and redraws the card from the new state.
 var _actions: VBoxContainer
 ## The manor card's face (owner 2026-09-14): its estate's painting pinned
@@ -606,7 +606,7 @@ func _fill_army_group(card: Dictionary) -> void:
 		and mine.all(func(c: String) -> bool: return (group["codes"] as Array).has(c))
 	if mine.size() >= int(Game.data.bal("army_group_min_members")) and not same:
 		_army_button("FormArmy", "Form army — %d regiments" % mine.size(), func() -> void:
-			var out := Game.form_army_group(mine)
+			var out: Dictionary = await Game.ask(&"form_army_group", [mine])
 			if not bool(out["ok"]):
 				_hint.text = String(out["error"])
 				_hint.visible = true
@@ -640,7 +640,7 @@ func _fill_army_group(card: Dictionary) -> void:
 	_army_button("SelectArmy", "Select", func() -> void: armies_requested.emit(codes), row)
 	var id := String(group["id"])
 	_army_button("DisbandArmy", "Disband", func() -> void:
-		Game.disband_army_group(id)
+		Game.send(&"disband_army_group", [id])
 		_redraw_army(String(card["code"])), row)
 	if same:
 		# the stats below are the clicked regiment's: named, now the title is the army's
@@ -741,7 +741,7 @@ func _set_preview(center: Vector2) -> void:
 ## A card button's order: through Game, which validates and executes it
 ## and announces the state change; then the card is drawn again.
 func _give_order(request: ActionRequest) -> void:
-	var result := Game.try_execute(request)
+	var result: Dictionary = await Game.ask(&"try_execute", [request])
 	if not bool(result.get("ok", false)):
 		_hint.text = Words.text(Game.data, Game.state, result.get("error", ""))
 		_hint.visible = _hint.text != ""

@@ -11,7 +11,7 @@ func _scene_with(beats: Array, report: TickReport) -> ConversationScene:
 	return c
 
 func test_one_portrait_per_beat_and_continue_advances() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var beats := [
 		{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt of Harrow",
 			"text": "The levies grow soft.", "suggestions": []},
@@ -41,10 +41,10 @@ func test_one_portrait_per_beat_and_continue_advances() -> void:
 	assert_true(_finished)
 
 func test_quick_reply_executes_suggestion_and_speaks_prose() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
@@ -60,11 +60,11 @@ func test_quick_reply_executes_suggestion_and_speaks_prose() -> void:
 	assert_string_contains(c.said_text(), "drill")  # outcome prose, not numbers
 
 func test_event_beat_gates_continue_until_choice() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
-	Game.engine.events._fire("ev_01", Game.state)
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
 		"speaker": "The Council", "event": Game.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
@@ -82,10 +82,10 @@ func test_event_beat_gates_continue_until_choice() -> void:
 ## to the minister who raised them — selecting people who do NOT include that
 ## minister hides the options; adding them back restores them.
 func test_selection_gates_the_beats_reply_options() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling.",
 		"source": "concern"}
@@ -109,7 +109,7 @@ func test_selection_gates_the_beats_reply_options() -> void:
 ## manufacture minister beats), and the box must still be there to talk to
 ## whoever is in the room.
 func test_prompt_box_available_on_summary_beat() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var beats := [{"kind": "summary", "portrait_id": "round_table",
 		"speaker": "The Council"}]
 	var c := _scene_with(beats, TickReport.new())
@@ -120,10 +120,10 @@ func test_prompt_box_available_on_summary_beat() -> void:
 ## User request 2026-08-31 (change 2): with a person singled out, the box
 ## shows only the conversation between them and the player.
 func test_transcript_narrows_to_the_selected_person() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var beats := [{"kind": "minister", "portrait_id": "char_chancellor",
 		"speaker": "Aldwin Reeve", "text": "The ledgers weigh heavy, my lord.",
 		"suggestions": []}]
@@ -150,7 +150,7 @@ func test_transcript_narrows_to_the_selected_person() -> void:
 ## courtier can be called on to use, human-readable, kingdom operations in
 ## gold and personal tools in teal.
 func test_skills_tab_lists_tools_with_kind_colors() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt of Harrow", "text": "My lord.", "suggestions": []}]
 	var c := _scene_with(beats, TickReport.new())
@@ -177,8 +177,8 @@ func test_skills_tab_lists_tools_with_kind_colors() -> void:
 ## nothing on the right until the player enters the council (the handle) or
 ## clicks a map element (the detail column); the two share the slot.
 func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
 		"speaker": "The Council"}], report)
 	await wait_process_frames(2)
@@ -231,11 +231,11 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 ## Same ruling, worst case: a long event text plus three choice buttons must
 ## scroll inside the fixed box rather than grow it over the portrait.
 func test_long_event_content_scrolls_inside_fixed_box() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
-	Game.engine.events._fire("ev_01", Game.state)
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
 		"speaker": "The Council", "event": Game.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
@@ -260,7 +260,7 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 ## The name plate wears the speaker's house arms (owner 2026-09-15); a
 ## person whose family holds no seat shows none.
 func test_the_name_plate_wears_the_speakers_house_arms() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt of Harrow",
 		"text": "The levies grow soft.", "suggestions": []}]
 	var c := _scene_with(beats, TickReport.new())
@@ -281,10 +281,10 @@ func test_the_name_plate_wears_the_speakers_house_arms() -> void:
 	assert_false(arms.visible, "no seat, no arms")
 
 func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
@@ -319,10 +319,10 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 ## old build-time-baked summary text would have said "No orders were given"
 ## right after the player just gave one.
 func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [
@@ -345,9 +345,9 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 ## reason string ("a promise kept: ...") must reach the spoken dialogue, the
 ## same narration parity the old council screen already had via _narrate_effects.
 func test_quick_reply_narrates_kept_promise_effect() -> void:
-	Game.start_campaign(42)
-	Game.state.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
-		"made_tick": 0, "tick_due": 999, "status": "open"})
+	Game.run(&"start_campaign", [42])
+	Game.fixture(func(st: GameState) -> void: st.promises.append({"character_id": "char_marshal", "promise_code": "LEVY_RAISE",
+		"made_tick": 0, "tick_due": 999, "status": "open"}))
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
@@ -364,7 +364,7 @@ func test_quick_reply_narrates_kept_promise_effect() -> void:
 ## The conversation stage's left column is the minister dossier; a hovered
 ## country borrows it and gives it straight back.
 func test_hovering_a_country_borrows_the_minister_column() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
 		"speaker": "The Council"}], TickReport.new())
 	await wait_process_frames(1)
@@ -381,8 +381,8 @@ func test_hovering_a_country_borrows_the_minister_column() -> void:
 ## The detail column's Ask pre-fills the talk box, brings the council up so
 ## it can be sent, and never sends by itself.
 func test_map_ask_fills_the_talk_box() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
 		"speaker": "The Council"}], report)
 	await wait_process_frames(2)
@@ -403,8 +403,8 @@ func test_map_ask_fills_the_talk_box() -> void:
 ## the Crown opens the realm's card, and the dossier stands only while a
 ## person speaks or is singled out (user ruling 2026-09-09).
 func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	var c := _scene_with([
 		{"kind": "summary", "portrait_id": "round_table", "speaker": "The Council"},
 		{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt",
@@ -412,7 +412,7 @@ func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
 	], report)
 	await wait_process_frames(2)
 	assert_false(c.dashboard().visible, "nothing chosen: the column is hidden")
-	SignalHub.realm_card_requested.emit()
+	Game.realm_card_requested.emit()
 	assert_true(c.dashboard().visible, "the Crown shows the realm")
 	assert_false(c.dossier_up())
 	c.continue_button().pressed.emit()
@@ -433,8 +433,8 @@ func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
 ## words, and a page takes the speech's space only while it is open — the
 ## options and the talk box are never pushed out of the window.
 func test_the_dossier_stands_in_the_audience_window() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt", "text": "hm", "suggestions": []}], report)
 	c.enter_council()
@@ -466,7 +466,7 @@ func test_the_dossier_stands_in_the_audience_window() -> void:
 ## Owner 2026-09-15 (CK3): the audience window stands centred over the map
 ## while a person holds the stage, their portrait and their words inside it.
 func test_the_audience_window_stands_over_the_map() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt", "text": "The levies grow soft.", "suggestions": []}],
 		TickReport.new())
@@ -485,7 +485,7 @@ func test_the_audience_window_stands_over_the_map() -> void:
 
 ## The window shows this beat's exchange; the record keeps every beat.
 func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var c := _scene_with([
 		{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt",
 			"text": "The levies grow soft.", "suggestions": []},
@@ -501,9 +501,9 @@ func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
 
 ## Invariant 4 where CK3 puts it: hover the opinion and read why.
 func test_opinion_tooltip_gives_the_reasons() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var m: Character = Game.state.characters["char_marshal"]
-	m.opinion_log.append({"delta": -8, "reason": "revoked the noble tax exemption"})
+	Game.fixture(func(_s: GameState) -> void: m.opinion_log.append({"delta": -8, "reason": "revoked the noble tax exemption"}))
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": m.display_name, "text": "hm", "suggestions": []}], TickReport.new())
 	await wait_process_frames(2)
@@ -517,11 +517,11 @@ func test_opinion_tooltip_gives_the_reasons() -> void:
 ## CK3's events and interactions share a frame: an event opens the same
 ## window, its choices are the window's options.
 func test_an_event_uses_the_same_window() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
-	Game.engine.events._fire("ev_01", Game.state)
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
 	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
 		"speaker": "The Council", "event": Game.state.pending_event.duplicate(true)}],
 		TickReport.new())
@@ -536,7 +536,7 @@ func test_an_event_uses_the_same_window() -> void:
 
 ## An option says what it trades before it is taken.
 func test_an_option_tells_its_tradeoff() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
@@ -548,7 +548,7 @@ func test_an_option_tells_its_tradeoff() -> void:
 ## law's own gold and one fee a courier (LawSystem.preview), not the order
 ## row's single gold piece.
 func test_a_law_option_quotes_the_whole_decree() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var now := int(LawSystem.decreed(Game.data, Game.state, "justice_severity"))
 	var req := ActionRequest.make("LAW_SET", {"law": "justice_severity", "value": str(now + 1)})
 	var pv := LawSystem.preview(Game.data, Game.state, "justice_severity", str(now + 1))
@@ -564,9 +564,9 @@ func test_a_law_option_quotes_the_whole_decree() -> void:
 ## A narration or council beat has no person, so no dossier — the talk takes
 ## the whole right column.
 func test_no_dossier_without_a_person() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
-		"speaker": "The Council"}], Game.next_tick())
+		"speaker": "The Council"}], Game.run(&"next_tick"))
 	c.enter_council()
 	await wait_process_frames(2)
 	assert_false(c.find_child("DossierHead", true, false).visible)

@@ -27,7 +27,7 @@ func follow(view: Map3DView, army: ArmyOrderMenu, spy: SpyOrderMenu) -> void:
 			if code != "": cancel(false))
 
 func _process(_delta: float) -> void:
-	if Game.clock_speed > 0 and (_mode != "" or String(_pending.get("action", "")) == "KING_MOVE"):
+	if Game.clock.speed > 0 and (_mode != "" or String(_pending.get("action", "")) == "KING_MOVE"):
 		cancel()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -50,9 +50,9 @@ func _open(at: Vector2) -> void:
 	clear()
 	_rows.clear()
 	_at = at
-	_row("Travel… · %d gold" % int(OrderCosts.gold_of(Game.data, "KING_MOVE")), {"mode": "move"}, Game.clock_speed > 0)
+	_row("Travel… · %d gold" % int(OrderCosts.gold_of(Game.data, "KING_MOVE")), {"mode": "move"}, Game.clock.speed > 0)
 	_row("Observe", {"mode": "observe"})
-	_row("Issue regiment orders…", {"mode": "orders"}, Game.clock_speed > 0)
+	_row("Issue regiment orders…", {"mode": "orders"}, Game.clock.speed > 0)
 	for code: String in Game.state.regiments:
 		var reg := Units.row(Game.data, code, Game.state)
 		if String(reg.get("is_naval", "0")) == "1": continue
@@ -79,12 +79,12 @@ func _chosen(id: int) -> void:
 	if id < 0 or id >= _rows.size(): return
 	var row: Dictionary = _rows[id]
 	if row.has("confirm"):
-		if String(_pending.get("action", "")) == "KING_MOVE" and Game.clock_speed > 0:
+		if String(_pending.get("action", "")) == "KING_MOVE" and Game.clock.speed > 0:
 			cancel()
 			return
 		var request: Dictionary = _pending.duplicate(true)
 		cancel()
-		var out := Game.try_execute(ActionRequest.make(String(request["action"]), request["params"]))
+		var out: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make(String(request["action"]), request["params"])])
 		if not bool(out.get("ok", false)): Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 	elif row.has("action"):
 		_confirm(row, _at)
@@ -95,12 +95,12 @@ func _chosen(id: int) -> void:
 		elif row_mode == "observe":
 			# Observation is presentation only; paid inspiration belongs to P4.
 			_map.call("observe_king")
-		elif Game.clock_speed == 0:
+		elif Game.clock.speed == 0:
 			_mode = row_mode
 			_map.aiming = true
 
 func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
-	if _mode == "" or Game.clock_speed > 0: return
+	if _mode == "" or Game.clock.speed > 0: return
 	var cur_mode := _mode
 	_mode = ""
 	_map.aiming = false

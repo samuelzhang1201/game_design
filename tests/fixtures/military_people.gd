@@ -1,6 +1,6 @@
 extends RefCounted
 ## Fixture mutations go through the same source-preserving personnel writer.
-const Roster := preload("res://scripts/engine/military_roster.gd")
+const Roster := preload("res://scripts/kernel/military_roster.gd")
 
 static func count(state: GameState, code: String, status: String) -> int:
 	var total := 0

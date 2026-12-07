@@ -137,7 +137,7 @@ func notes_in(col: String) -> int:
 
 func select(id: int) -> void:
 	_selected = id
-	Game.mark_missive_read(id)
+	Game.send(&"mark_missive_read", [id])
 	refresh()
 	var root := get_parent() as GameRoot
 	if root != null:

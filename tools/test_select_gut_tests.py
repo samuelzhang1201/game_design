@@ -37,7 +37,7 @@ class SelectionTests(unittest.TestCase):
     def test_map_art_and_ui_route_to_consumers(self):
         self.assertIn('map3d', self.select('assets/3D/units/knight/knight.glb')['categories'])
         self.assertIn('ui', self.select('scripts/ui/top_bar.gd')['categories'])
-        self.assertIn('engine-military', self.select('scripts/engine/army_conduct.gd')['categories'])
+        self.assertIn('engine-military', self.select('scripts/kernel/army_conduct.gd')['categories'])
 
     def test_unknown_runtime_and_shared_fixtures_are_conservative(self):
         for path in ['new_runtime/file.bin', 'scripts/new_mode.gd', 'project.godot']:
@@ -51,32 +51,32 @@ class SelectionTests(unittest.TestCase):
             path = self.catalog[category][0]
             self.assertEqual(self.select(path)['files'], [])
             self.assertIn(category, self.select(path, include=[category])['categories'])
-        self.assertNotIn('tests/engine/test_determinism.gd', self.select('scripts/engine/tick_engine.gd')['files'])
+        self.assertNotIn('tests/kernel/test_determinism.gd', self.select('scripts/kernel/tick_engine.gd')['files'])
 
     def test_campaign_scenarios_are_classified_by_content_not_engine_folder(self):
         for name in ['army_clearance', 'raid', 'siege', 'invasion_end_to_end', 'sighting_invasion']:
-            self.assertIn(f'tests/engine/test_{name}.gd', self.catalog['gameplay'])
+            self.assertIn(f'tests/kernel/test_{name}.gd', self.catalog['gameplay'])
 
     def test_year_long_garrison_campaign_requires_simulation_opt_in(self):
-        path = 'tests/engine/test_supply_garrisons.gd'
+        path = 'tests/kernel/test_supply_garrisons.gd'
         self.assertIn(path, self.catalog['simulation'])
-        self.assertNotIn(path, self.select('scripts/engine/supply_system.gd')['files'])
+        self.assertNotIn(path, self.select('scripts/kernel/supply_system.gd')['files'])
         self.assertIn(path, self.select('README.md', include=['simulation'])['files'])
 
     def test_model_runtime_still_selects_engine_and_ui_consumers(self):
         self.assertEqual(set(self.select('scripts/llm/openai_client.gd')['categories']), {'engine-core', 'ui'})
 
     def test_conduct_unit_neighbors_survive_extraction(self):
-        self.assertIn('tests/engine/test_army_conduct_day.gd', self.catalog['engine-military'])
+        self.assertIn('tests/kernel/test_army_conduct_day.gd', self.catalog['engine-military'])
         self.assertIn('tests/simulation/test_conduct_replay.gd', self.catalog['simulation'])
-        unit = Path('tests/engine/test_army_conduct_day.gd').read_text()
+        unit = Path('tests/kernel/test_army_conduct_day.gd').read_text()
         self.assertNotIn('func test_twenty_four_months_twice_identical', unit)
         self.assertEqual(unit.count('\nfunc test_'), 10)
 
     def test_deleted_test_still_selects_surviving_category(self):
-        chosen = self.select('tests/engine/test_army_deleted.gd')
-        self.assertIn('tests/engine/test_army_conduct_day.gd', chosen['files'])
-        self.assertNotIn('tests/engine/test_army_deleted.gd', chosen['files'])
+        chosen = self.select('tests/kernel/test_army_deleted.gd')
+        self.assertIn('tests/kernel/test_army_conduct_day.gd', chosen['files'])
+        self.assertNotIn('tests/kernel/test_army_deleted.gd', chosen['files'])
 
     def test_new_test_subsystem_fails_conservatively(self):
         self.assertEqual(set(self.select('tests/new_mode/test_unknown.gd')['categories']), set(selector.functional_categories()))
@@ -88,7 +88,7 @@ class SelectionTests(unittest.TestCase):
             git('init', '-q')
             git('config', 'user.email', 'test@example.com')
             git('config', 'user.name', 'test')
-            old = Path(tmp, 'scripts/engine/old.gd')
+            old = Path(tmp, 'scripts/kernel/old.gd')
             old.parent.mkdir(parents=True)
             old.write_text('same content\n' * 20)
             Path(tmp, 'data.csv').write_text('x\n')
@@ -101,7 +101,7 @@ class SelectionTests(unittest.TestCase):
             Path(tmp, 'data.csv').unlink()
             git('add', '-A')
             git('commit', '-qm', 'rename and delete')
-            self.assertEqual(set(selector.changed_paths(base, tmp)), {'scripts/engine/old.gd', 'scripts/ui/renamed.gd', 'data.csv'})
+            self.assertEqual(set(selector.changed_paths(base, tmp)), {'scripts/kernel/old.gd', 'scripts/ui/renamed.gd', 'data.csv'})
 
     def test_tool_python_runs_no_gut_unless_a_route_owns_it(self):
         for path in ['tools/units3d/cloth_mask.py', 'tools/units3d/soldier_arp/test_pivot_metrics.py',
@@ -127,7 +127,7 @@ class SelectionTests(unittest.TestCase):
             git('init', '-q')
             git('config', 'user.email', 'test@example.com')
             git('config', 'user.name', 'test')
-            source = Path(tmp, 'scripts/engine/comment.gd')
+            source = Path(tmp, 'scripts/kernel/comment.gd')
             source.parent.mkdir(parents=True)
             source.write_text('func run() -> void:\n\tpass\n')
             git('add', '.')
@@ -137,7 +137,7 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(selector.gut_relevant_paths('HEAD', tmp), [])
             source.write_text('func run() -> void:\n\tprint("changed")\n')
             self.assertFalse(selector.comment_only_diff('HEAD', tmp))
-            self.assertEqual(selector.gut_relevant_paths('HEAD', tmp), ['scripts/engine/comment.gd'])
+            self.assertEqual(selector.gut_relevant_paths('HEAD', tmp), ['scripts/kernel/comment.gd'])
 
     def test_only_explicit_request_lines_opt_in(self):
         self.assertEqual(selector.requested_categories('Please discuss simulation and gameplay.'), [])
@@ -148,7 +148,7 @@ class SelectionTests(unittest.TestCase):
         self.assertIn('simulation', chosen['categories'])
 
     def test_cli_rejects_unknown_categories_and_missing_tests(self):
-        for args in [['--category', 'typo'], ['--test', 'tests/engine/test_deleted.gd']]:
+        for args in [['--category', 'typo'], ['--test', 'tests/kernel/test_deleted.gd']]:
             result = subprocess.run(['python3', 'tools/select_gut_tests.py', *args], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
 
@@ -165,7 +165,7 @@ class SelectionTests(unittest.TestCase):
             self.assertIn('simulation', requested['categories'])
 
     def test_ci_military_batches_cover_every_script_once_round_robin(self):
-        chosen = self.select('scripts/engine/army_system.gd')
+        chosen = self.select('scripts/kernel/army_system.gd')
         jobs = chosen['matrix']['include']
         military = [job for job in jobs if job['category'] == 'engine-military']
         self.assertEqual([job['batch'] for job in military], [1, 2, 3, 4, 5, 6])
@@ -250,7 +250,7 @@ class SelectionTests(unittest.TestCase):
                      ['--category', 'engine-military', '--batch', '1', '--base', 'HEAD'],
                      ['--category', 'engine-military', '--batch', '1', '--include', 'ui'],
                      ['--category', 'engine-core', '--batch', '2'],
-                     ['--test', 'tests/engine/test_calendar.gd', '--batch', '1'],
+                     ['--test', 'tests/kernel/test_calendar.gd', '--batch', '1'],
                      ['--category', 'engine-military', '--category', 'ui', '--batch', '1']]:
             with self.subTest(args=args):
                 result = subprocess.run(['python3', 'tools/select_gut_tests.py', *args], capture_output=True)

@@ -203,10 +203,10 @@ func _root() -> GameRoot:
 	return r
 
 func _start(_r: GameRoot) -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 
 func test_prisoner_report_and_read_only_dossier_keep_their_scenes_look() -> void:
 	for name: String in ["prisoner_panel", "battle_report_panel", "character_dossier"]:

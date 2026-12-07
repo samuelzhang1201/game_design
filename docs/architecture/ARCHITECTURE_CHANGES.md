@@ -1505,3 +1505,106 @@ as well, so old saves load as they are and `SAVE_VERSION` is unchanged.
 - No language but English; no language choice in the settings.
 - `tools/state_golden.gd -- --days 20`: see this PR's description (an outcome's `notes`
   and a law's reasons are now messages, so a run that writes them hashes differently).
+
+## The kernel: one folder, one class, two queues
+
+**Date:** 2026-12-07. Owner's rulings for this change:
+
+- The module that simulates every event and every calculation is the **kernel**. That
+  is its official name in code and in the documents.
+- It lives in one folder and is one class.
+- The UI talks to it through queues. Every write is a message with an id, put on the
+  inbound queue. When the kernel is stepped it takes the whole inbound queue at once,
+  runs it, and answers on the outbound queue with the same id.
+- Reads are synchronous. A field is read directly; a computed read goes through
+  `Kernel.query`. A read is not queued: it changes nothing, so a queue gives it none of
+  its guarantees and costs it a frame.
+- Nothing outside the kernel writes the kernel's state, by any route. This is strictly
+  forbidden, not discouraged.
+- `SignalHub` goes.
+
+### Design
+
+1. **Folder.** `scripts/engine/` becomes `scripts/kernel/`, and `tests/engine/`
+   becomes `tests/kernel/`. A new class `Kernel` (`scripts/kernel/kernel.gd`,
+   `RefCounted`) takes the simulation half of the old `Game` autoload: `data`, `state`,
+   the `TickEngine`, the month's report, campaign start / load / save / restart, the day,
+   orders, the war room's drafts and plans, letters.
+2. **Interface.** `post(kind, args) -> id` puts a command on the inbound queue.
+   `step()` runs the whole inbound queue in order. `drain_outbox()` hands over the
+   outbound queue and empties it. `query(kind, args)` is a synchronous read.
+   `revision` counts the steps that changed the state.
+3. **Ids.** An id is the kernel's own sequence number, 1, 2, 3 … It is unique within a
+   kernel and deterministic (invariant 2); a random UUID would bring a random source
+   for nothing. A reply is `{id, kind, reply}`; an event the kernel raises by itself
+   (a month closed, a decision now pending, a day stopped on an error, the war room's
+   plans changed, letters seen) is `{id: 0, kind, payload}`.
+4. **Time.** The kernel sees no seconds (invariant 2). The clock — speed, holds, the
+   banked seconds, the day's progress — stays on the UI side in `PlayClock`, which
+   advances time by posting `advance_day`. The clock is pacing for the player, not
+   simulation.
+5. **Who steps the kernel.** Two places, and no other: `Game` once a frame, and
+   `PlayClock` once per day it runs, because the next day may not run until the last
+   one's result is known (a spy's report that arrives stops the frame). A source scan
+   checks this.
+6. **`Game`.** The UI's end of the queues. It holds the kernel and the clock and routes
+   the outbound queue: a reply to the callback given with its command, an event to the
+   handlers registered for its kind, a new `revision` to the views that watch it. It
+   delivers only after a step has finished, so no handler runs while the kernel is
+   half-way through a change (the old synchronous signals could). Its `state` and
+   `data` are read-only forwards; the follow-up change that hands each view the kernel
+   removes them.
+7. **The model.** `scripts/llm/` is outside the kernel. `CourtVoice` makes the model
+   call and posts what came back as commands.
+8. **The write ban, checked twice.** A source scan rejects writes to kernel state
+   outside `scripts/kernel/`. At runtime, in debug builds and in the test suite, the
+   kernel hashes its state at the end of each step and checks the hash at the start of
+   the next one: any write in between, by any route, fails an assertion.
+9. **One thread.** Every caller of the kernel runs on the main thread. A worker thread
+   hands its result to the main thread before anything is posted. A source scan keeps
+   `Thread`, `Mutex` and `WorkerThreadPool` out of `scripts/kernel/`.
+
+### What moved
+
+| Before | After |
+|---|---|
+| `scripts/engine/`, `tests/engine/` | `scripts/kernel/`, `tests/kernel/` |
+| `ENGINE_INTERFACE.md`, `ENGINE_INTERNALS.md` | `KERNEL_INTERFACE.md`, `KERNEL_INTERNALS.md` |
+| `Game` (the kernel, `scripts/ui/game.gd`): `data`, `state`, `engine`, every write function | `Kernel` (`scripts/kernel/kernel.gd`); `Game` keeps read-only forwards and is the UI's end of the queues |
+| `Game.<write>(args)`, returning at once | `Game.send(&"<write>", [args], on_reply)` or `await Game.ask(&"<write>", [args])` in the game; `Game.run(&"<write>", [args])` in `PlayClock`, tools and tests |
+| `Game.pending_decision()`, `battle_view()`, `review_drafts()` | `Game.kernel.query(&"pending_decision")` … |
+| `Game.Result`, `Game.landed` | `Kernel.Result`, `Kernel.landed` |
+| `Game.clock_speed`, `set_clock_speed`, `resume_speed`, `day_progress`, `hold_clock`, `release_clock_holds`, `is_holding_clock`, `clock_held` | `Game.clock.speed`, `set_speed`, `resume_speed`, `day_progress`, `hold`, `release`, `is_holding`, `held` (`PlayClock`, which `GameRoot` no longer makes for itself) |
+| `SignalHub.state_changed` | `Game.on(&"revision", handler)` |
+| `SignalHub.report_ready`, `battle_decision_changed`, `day_stopped`, `plans_changed`, `missives_seen` | kernel events: `Game.on(&"month_closed" \| &"decision" \| &"day_stopped" \| &"plans_changed" \| &"missives_seen", handler)` |
+| `SignalHub.battle_decision_requested`, `missive_read` | removed: nothing listened |
+| `SignalHub.clock_changed`, `clock_held_changed` | `Game.clock.speed_changed`, `held_changed` |
+| `SignalHub.news_published`, `menu_requested`, `realm_card_requested`, `battle_view_requested` | the same signals on `Game` (UI to UI) |
+| the `SignalHub` autoload, `tests/ui/test_signal_hub.gd` | removed; `tests/kernel/test_kernel_queue.gd`, `tests/ui/test_game_queue.gd` |
+| a test writing `Game.state.x = …`, `Game.state = …`, `Game.data = …` | `Game.fixture(func(s: GameState) -> void: s.x = …)`, `Game.run(&"adopt_state", [state])`, `Game.use_data(repo)` |
+| `test_engine_isolation.gd` | `test_kernel_isolation.gd`, with the write scan, the thread scan and the stepping scan |
+
+### Breaking changes for anyone with work in progress
+
+- Every call of a `Game` write function. The mechanical part (`Game.x(a, b)` →
+  `Game.run(&"x", [a, b])` in tests and tools; the clock renames; `Game.Result`) was
+  done by a script over the whole tree, and the same script works on a branch.
+- A screen that used a write's return value now waits for it: `await Game.ask` or a
+  reply callback. Code after a `send` runs **before** the write.
+- A connection to `SignalHub` fails to parse: the autoload is gone.
+- A test that writes the state directly now fails at its next step (the seal).
+- In the test suite `Game.pump_on_send` is on (`tests/pre_run.gd`): each `send` runs at
+  once, so a screen's test reads the state right after a click. The game always waits
+  for the frame's pump; `test_game_queue.gd` covers that timing.
+
+### Known limits
+
+- The static write scan catches the direct forms only. A write through a local
+  variable that holds part of the state is caught at runtime by the seal, and only on
+  a path some test or debug session runs.
+- The seal hashes the whole save form twice per step in debug builds. It is off in
+  release builds.
+- `Game` still carries the four UI-to-UI signals, the clock and the model call. They
+  move to their owners when `Game` itself goes (each view handed the kernel).
+- The CI category names (`engine-core`, `engine-economy`, `engine-military`,
+  `engine-body-day`) are unchanged; renaming them changes what people type.

@@ -39,10 +39,10 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 ## given a choice they cannot click (the bug the opening narration had in
 ## 2026-08-30, one layer up).
 func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	var scene := _stage()
-	var ev := EventSystem.new(Game.data)._fire("c0_02", Game.state)
+	var ev: Dictionary = Game.fixture(func(st: GameState) -> Variant: return EventSystem.new(Game.data)._fire("c0_02", st))
 	assert_eq((ev["choices"] as Array).size(), 4,
 		"C0-02 is the chapter's widest beat: three roads and the captain's offer")
 	scene.start([{"kind": "event", "portrait_id": "round_table",
@@ -65,8 +65,8 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	assert_lt(bottom, viewport_h, "the last option is on screen")
 
 func test_bottom_bar_tabs_and_info_tables() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	assert_false(r.bottom_bar().visible, "hidden on the title screen")
@@ -93,7 +93,7 @@ func test_bottom_bar_tabs_and_info_tables() -> void:
 ## realm, with the seats they hold and how they regard the king. Four columns,
 ## so the table widens for it — the name/value tabs are unaffected.
 func test_families_tab_lists_the_houses_of_the_realm() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -122,7 +122,7 @@ func test_families_tab_lists_the_houses_of_the_realm() -> void:
 
 ## Every row must have one cell per column, or the grid shears.
 func test_families_rows_are_complete() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -136,8 +136,8 @@ func test_families_rows_are_complete() -> void:
 	assert_gt(table.get_child_count() / 4.0, 1.0, "at least one house beyond the header")
 
 func test_location_panel_shows_occupants_and_moves_freely() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	var scene := _stage()
 	scene.start([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt", "text": "hm", "suggestions": []}], report)
@@ -171,10 +171,10 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	assert_eq(scene.focused_id(), "", "clicking again releases them")
 
 func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	var scene := _stage()
-	Game.state.current_location = "malvern_study"
+	Game.fixture(func(s: GameState) -> void: s.current_location = "malvern_study")
 	scene.start([
 		{"kind": "minister", "portrait_id": "char_marshal",
 			"speaker": "Ser Brandt", "text": "The levies!", "suggestions": []},
@@ -188,9 +188,9 @@ func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
 ## --- Talk-to-whom targeting (user request 2026-08-31) ---
 
 func _conversation_at(location: String) -> ConversationScene:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
-	Game.state.current_location = location
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
+	Game.fixture(func(s: GameState) -> void: s.current_location = location)
 	var scene := _stage()
 	scene.start([{"kind": "minister", "portrait_id": "char_chancellor",
 		"speaker": "Aldwin Reeve", "text": "My lord.", "suggestions": []}], report)
@@ -224,14 +224,14 @@ func test_moving_location_clears_the_selection() -> void:
 	scene.find_child("Occupant_char_marshal", true, false).pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(scene.selected_ids().size(), 1)
-	Game.move_to("mustering_field")
+	Game.run(&"move_to", ["mustering_field"])
 	await wait_process_frames(2)
 	assert_eq(scene.selected_ids().size(), 0,
 		"a selection cannot survive walking away from the people in it")
 
 func test_transcript_names_are_colored_per_speaker() -> void:
-	Game.start_campaign(42)
-	var report := Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	var report: TickReport = Game.run(&"next_tick")
 	var scene := _stage()
 	scene.start([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt of Harrow", "text": "The border holds.",
@@ -254,7 +254,7 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 ## house colours and, since ECONOMY was folded into it (owner 2026-09-19),
 ## the output badges — and is exclusive with HEIGHTS.
 func test_the_manors_tab_is_a_theme_exclusive_with_the_others() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)

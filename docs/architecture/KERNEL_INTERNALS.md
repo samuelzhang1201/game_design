@@ -1,0 +1,254 @@
+# Kernel internals
+
+How the simulation in `scripts/kernel/` is built: its data, its state, its day, its
+subsystems and the rules that keep it deterministic. For calling the kernel from
+outside, read `KERNEL_INTERFACE.md`. For the data schema and lineage at design level,
+read `docs/design/DATA_ARCHITECTURE.md`. For why the structure is as it is, step by
+step, read `ARCHITECTURE_CHANGES.md`.
+
+The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
+(`kernel.gd`), which holds the running campaign and is the only code that writes it
+(`KERNEL_INTERFACE.md` §2).
+
+## 1. Shape of the code
+
+- **Systems are static.** Almost every engine class is a `RefCounted` with
+  `static func`s that take `(repo: DataRepository, state: GameState, ...)`. They hold
+  no state of their own. Exceptions that are instances: `TickEngine` (holds the
+  `ActionSystem`, `SuggestionGenerator`, `EventSystem` and the last month's report),
+  `ActionSystem`, `EventSystem`, `SuggestionGenerator`, `StateTx`, and the records
+  `GameState`, `Character`, `MilitaryCohort`, `UnitRoster`, `Rng`, `ActionRequest`,
+  `TickReport`.
+- **One class per file**, `class_name` = the file name in PascalCase.
+- **Private is a double underscore.** `__name` is used only by its own class
+  (`test_no_private_reach.gd`). A single underscore is older code and means "internal
+  by convention".
+- **Headless.** Nothing in the kernel touches a Node, a scene, `Game` or a view class
+  (`test_kernel_isolation.gd`). Art, colours and terrain paint for engine keys live in
+  `scripts/common/`.
+- **The engine stops at the regiment.** It keeps regiment-level state (position in
+  whole metres, order, counts). Where each figure stands is the 3D map's, derived and
+  never saved.
+
+## 2. The data: `DataRepository`
+
+`DataRepository.load_all("res://data")` reads every definition table once at start:
+
+- `data/tables.csv` indexes the CSV tables by scene folder (`army`, `battle`,
+  `council`, `economy`, `intel`, `ledger`, `realm`, `screens`, `story`, `world`).
+  Each folder has a `balance.csv` of named numbers; read them with `repo.bal(key)`.
+- `data/maps/<id>/` is the map pack: provinces, burgs, kingdoms, manor cells, roads,
+  elevation, the starting border. Read through `repo.world_table(domain, area)`,
+  `repo.world_row(domain, area, code)`, and the named shortcuts (`repo.provinces`,
+  `repo.burgs`, `repo.kingdoms`, ...).
+- `repo.resolve_realm(slot)` binds `player_realm`, `raider_realm`, `neighbor_realm`,
+  `empire_realm` to the pack's kingdoms. Authored text never names a kingdom.
+- Design values live in `data/`, never in code (invariant 13).
+
+The repository is read-only during play. Its fields ending in `_cache` are memos
+(`commander_order_cache`, `schema_cache`, ...), filled on first use; tests skip them
+when hashing a repository.
+
+## 3. The state: `GameState`
+
+One object, about 95 fields. A new reign comes from `CampaignFactory.new_campaign(repo,
+seed)`; a save from `GameState.from_dict`. The principle is **overlay**: the state holds
+only what differs from the map pack, plus a log for each kind of change.
+
+### 3.1 Field groups
+
+| Group | Fields |
+|---|---|
+| Clock and randomness | `tick` (month), `day` (1..30), `rng`, `resume_speed`, `day_resolution` (the day in progress) |
+| Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `CampaignFactory.default_metrics`) |
+| People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
+| Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
+| Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |
+| World ledger | `world` + `world_log` (paths from `world_schema.csv`) |
+| Manors and economy | `manor_owner`, `manor_province`, `manor_buildings`, `manor_works`, `manor_focus`, `manor_log`, `workshop_rate`, `idle_buildings`, `closed_routes`, `wealth_tiers`, `town_stock` |
+| Governance | `governors`, `skims`, `caught`, `records` |
+| Laws and development | `law_decree`, `law_in_force`, `law_cooldown`, `development`, `development_log` |
+| Armies (records) | `army_roster` (every realm's units: what they are), `regiments` (the crown's records: where, order, stance, supplies), `foes` (the raiders' records), `ai_hosts`, `town_seat`, `army_groups` (+ id, log) |
+| Personnel | `military_cohorts`, `military_rosters`, `military_events`, `military_migration`, `recruitment_projects`, `prisoner_batches`, `prisoner_events`, `prisoner_proposals`, `unit_prize_gold` |
+| Battles and sieges | `battles`, `battle_aliases`, `battle_orders`, `battle_events`, `battle_records`, `unit_tasks`, `army_tasks` (+ id), `sieges` (+ id), `foe_next_id` |
+| Supply and conduct | `supply_lines`, `forage_stripped`, `grievance`, `conduct_marks`, `hazards`, `hazards_seeded` |
+| Knowledge of the enemy | `sightings`, `scout_log` |
+| Couriers and letters | `couriers` (+ id), `missives` (+ id), `missives_seen_id` |
+| War room | `war_drafts`, `war_plans` |
+| Not saved | `hazards_rev`, `contact_refused`, `military_index`, `loaded_save_version` |
+
+### 3.2 Save format
+
+`to_dict()` is the save (invariant 7): one JSON file, sorted keys, floats as `"f"` + 16
+hex digits. `SAVE_VERSION` is 8 (8 = a mobilization's receipt keeps its request's
+SHA-256, not the request). `from_dict` migrates older saves: missing fields get
+defaults, a main-v7 military ledger is kept raw in `military_import_cohorts` /
+`military_import_rosters` until `MilitaryBootstrap` validates and types it, and removed
+body-layer keys are dropped.
+
+In memory the structure is free, as long as `to_dict` / `from_dict` round-trip
+bit-exact. Two tables are typed (section 4); the rest are dictionaries and arrays.
+
+### 3.3 Copies
+
+`GameState.copy(share := [])` duplicates every container, clones every `Character`,
+`MilitaryCohort` and `UnitRoster`, and clones `rng`. Unsaved caches start empty. Fields
+named in `share` are not copied but shared; only `StateTx.begin` uses that.
+
+## 4. Typed records and indexes
+
+| Record | File | Held in | Notes |
+|---|---|---|---|
+| `Character` | `character.gd` | `characters` | attributes, skills, ideology, traits, opinion + `opinion_log` |
+| `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`; other keys in `extra`. Replaced, never edited in place. |
+| `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. Edited in place through its methods; each bumps `UnitRoster.revision` and calls `StateTx.touch`. |
+| `Rng` | `rng.gd` | `rng` | the one seeded stream |
+
+Derived indexes are never saved and are rebuilt when stale:
+
+- `MilitaryIndex` (`state.military_index`): person → cohort ids. Kept current by
+  `added` / `removed` after each write; rebuilt when the table object or its size
+  changes; dropped by `StateTx` on a rollback. `cohorts_of` re-checks each id, so it
+  never returns a cohort that no longer holds the person.
+- `MilitaryCommanders.__order`: a realm's officers in pick order, memoised in
+  `repo.commander_order_cache`.
+- `Hazards` cell index, keyed by `state.hazards_rev`.
+- `BattleSystem.contact_scan`: per-scan bounds and distances for contact detection.
+
+## 5. Transactions and receipts
+
+Four mechanisms keep changes atomic or once-only. Use the one that fits; do not add a
+fifth.
+
+1. **`StateTx`** (`state_tx.gd`): all-or-nothing for one operation. `work` copies the
+   dictionary fields and shares the journaled typed tables; writes to those are
+   journaled (`put`, `drop`, `clear`, `touch`) and undone on rollback. A transaction
+   dropped without a commit rolls back when freed. `StateTx.__open` lists the open
+   transactions by instance id (innermost last); a journaled write goes to the
+   innermost. Used by orders (`ActionSystem`, `BattleOrders`, `RecruitmentSystem`,
+   `PrisonerDisposition`), wound recovery in battle, reorganization and bootstrap.
+2. **The day transaction** (`day_resolution.gd`): the day is a saved cursor
+   (`phase_cursor`, `substep_index`, `battle_ids`, `battle_index`, `battle_step`,
+   `pending_decision`, `consumed_tokens`) and an output `journal`. A day that blocks
+   on a decision is saved half-done and resumes exactly there, across a save. Phase
+   names and order are part of the save protocol (`protocol_version` 4; 3 is still
+   read); `incompatibility_reason` refuses a cursor this build cannot interpret.
+3. **Receipts** (replay logs): an operation that spends or reserves saves its request
+   (or the request's digest) and result under an id. A repeat returns the result; a
+   different request under the same id is refused. `military_events`
+   (`MilitaryRoster._record` / `_replay`), `battle_orders`, `unit_tasks`,
+   `army_tasks`, `battle_events`, `prisoner_events`, `recruitment_projects`.
+4. **Reason logs**: `world_log`, `territory_log`, `manor_log`, `opinion_log`,
+   `development_log`, `army_group_log`. They record why, not how to undo.
+
+## 6. One day
+
+`TickEngine.resolve_day(state)`:
+
+1. Resume the saved day, or begin one (`DayResolution.begin`), after two custody checks
+   (`PrisonerSystem.migrate_legacy`, `settle_unguarded`).
+2. Run the phases in `DayResolution.PHASES` order, saving the cursor after each:
+
+| Phase | What runs |
+|---|---|
+| `WORKS` | `MapManors.advance_works` (manor construction) |
+| `MARCH_ORDERS_AND_ROUTE_SETUP` | `ArmySystem.ensure`, `BattleTaskSystem.track_day`, `ArmyTasks.step_day`; withdrawals resume; each marching unit's day budget and route entry are fixed for the day |
+| `COURIERS` | `CourierSystem.ride_day`: couriers move; a delivered order takes effect |
+| `AI_AND_SCOUT` | `EnemyAi.step_day`, `EnemyAi.think_day`, warnings as letters |
+| `SIGHTING_AND_INTEL_REFRESH` | `Sighting.scout_day` |
+| `FIXED_TACTICAL_SUBSTEPS` | `battle_substeps` substeps (default 10), each: `ArmySystem.march_day_saved` (a slice of the day's march), `ArmyGround.reconcile`, `LawSystem.reconcile`, `KingSystem.step_substep`, `EnemyAi.arrival_substep`, contact detection (`BattleSystem.prepare_day` on substep 0, then `discover_contacts`); a new encounter may block for the player; then every live battle steps once (`BattleSystem.step_battle`, after a possible battle event offer). Then `BattleSystem.finish_day`. |
+| `SIEGES` | `SiegeSystem.settle_day` |
+| `RAIDS` | `RaidSystem.settle_day` |
+| `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
+| `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmySystem.eat_day`, `EnemyAi.eat_day`, `ArmySystem.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
+| `DAILY_ECONOMY` | `RealmEconomy.step_day` |
+| `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
+| `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
+| `CALENDAR` | `day += 1`; on the 30th the month's close has already set `tick += 1`, `day = 1` |
+
+The month (`TickEngine._settle_month`) settles, in order: manor economy
+(`RealmEconomy`, `IndustrySystem`, `WorkshopSystem`, `MarketSystem`), wealth tiers,
+town stores, the monthly letter, army wages and recovery (`ArmySystem.settle_month`),
+conduct, law and development effects, supply lines, the marshal's report, hazards,
+relationship drift, due claims, opinion drift, and the concern scan
+(`ConcernScanner.scan`) that feeds the council's suggestions. Each metric change carries
+a reason in the `TickReport`.
+
+## 7. Subsystems
+
+Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
+`data_repository`, `battle_system`, `action_system`, `ledger_resolvers`,
+`battle_groups`, `map_objects`, `map_manors`, `enemy_ai`, `courier_system`.
+
+| Domain | Files | Responsibility |
+|---|---|---|
+| Kernel of the day | `tick_engine`, `day_resolution`, `tick_report`, `calendar` | the day and the month |
+| State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
+| Orders | `action_system`, `action_request`, `order_pipeline`, `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
+| Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses` | opinions, relationships, who knows what |
+| Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `location_system` | random events (`RANDOM_EVENTS.md`), locations |
+| Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` | who holds what; map math |
+| Manors and economy | `map_manors`, `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
+| Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers`, `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
+| Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
+| Armies | `army_system`, `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
+| Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
+| Battles | `battle_system`, `battle_groups`, `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
+| Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
+| Sieges and raids | `siege_system`, `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system` | sieges, raids, lost towns |
+| Enemy | `enemy_ai` | the raider hosts' minds |
+| Supply | `supply_lines`, `supply_system` | supply lines and helpers |
+| Intelligence | `intel`, `sighting`, `spy_system` | what the crown knows; ghosts; spies |
+| Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `weather` | couriers on roads, letters, weather |
+| War room | `war_room`, `war_drafts`, `war_plans`, `war_front`, `war_sheets`, `war_folio`, `war_ground`, `war_economy`, `war_marks`, `war_piece_slip` | the war room's drafts, plans and readings |
+
+## 8. Determinism
+
+- **One RNG.** `state.rng` is the only random source in the simulation. A draw is
+  part of the state; `Rng.clone()` copies the stream position.
+- **Order.** A loop whose order decides an outcome sorts its keys (`codes.sort()`) or
+  relies on dictionary insertion order, which the save keeps.
+- **Whole numbers.** Positions are whole metres; gold is whole and rounded once, at the
+  manor (invariant 11); personnel are whole people. `GameState.whole()` normalises
+  loaded numbers.
+- **No outside input.** No wall-clock, no frame time, no camera, no `day_progress`.
+- **The check.** `SaveLoad.state_hash(state)`: two runs from the same save and inputs
+  must hash the same. `tests/kernel/test_determinism.gd` and `tests/simulation/` run it
+  (the opt-in simulation category).
+
+## 9. Tests and gates
+
+- **Categories** (`tests/categories.json`): engine-core, engine-economy,
+  engine-military, map3d, ui, ledger3d, war_room run by default on a PR, selected by
+  the diff (`tools/select_gut_tests.py`, git-tracked files only); simulation and
+  gameplay are opt-in. Run with `./run_tests.sh` (`--test file`, `--category name`,
+  `--fast`).
+- **Fixtures.** `tests/suite_data.gd`: `SuiteData.repo()` (a copy of the loaded
+  data), `SuiteData.campaign(repo, seed)` (a copy of a cached new campaign, LRU of 12).
+- **State corpus.** `tests/state_corpus.gd` builds four states (`opening`, `day20`,
+  `battle`, `paused_day`). Any change to how the state is held must keep their saves
+  byte-identical: `test_state_corpus.gd`, and `tools/state_golden.gd -- --days N`
+  prints each state's hash before and after N days, to compare against `main`.
+- **Structure guards** (source scans and invariants):
+
+| Test | Fails when |
+|---|---|
+| `test_kernel_isolation.gd` | the engine names a ui/llm/common class or `Game` |
+| `test_no_private_reach.gd` | a class uses another class's `__member` |
+| `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |
+| `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |
+| `test_unit_roster.gd` | a roster field is written outside `UnitRoster`'s methods |
+| `test_military_index.gd` | the person index disagrees with a full scan |
+| `test_roster_guard.gd` | a script reads the pack's regiments table as the live army (use `ArmySystem.roster` / `Units`) |
+| `test_law_guard.gd` | a script reads a law other than through `LawSystem.value` |
+| `test_determinism.gd` (opt-in, simulation) | two identical runs hash differently |
+
+## 10. Known debts
+
+- `regiments`, `foes` and `battles` are still dictionaries (#490 M4, deferred). Their
+  records carry many optional keys; `battles` is nested and edited in place. Typing
+  them would need journaling through `StateTx` like the military tables.
+- `GameState.copy()` clones the typed tables one record at a time; test fixtures pay
+  for it (about 28 ms on the opening state).
+- The day's cost is mostly algorithmic (contact detection, marching, reorganization),
+  not dictionary access. Profile before changing data structures for speed.

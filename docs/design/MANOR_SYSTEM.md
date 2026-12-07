@@ -119,7 +119,7 @@ exist and — except a cross-border BUY (§5c) — lie in the player's realm; th
 crown must not already hold it / must hold it); execution in
 `ActionSystem.execute`; every effect carries a reason. The param is `manor`
 (code, label or cell id, `MapManors.find`). Clicked from the card they go
-`Game.try_execute` and never touch the model; typed, the model may name them
+the kernel's `try_execute` command and never touch the model; typed, the model may name them
 as actions and the same validation applies. Every manor order also pays its
 small `order_costs.csv` fee from the treasury (the notary, the surveyor, the
 reeve…); the prices below are charged by the order itself.
@@ -273,7 +273,7 @@ shown disabled with the reason.
 `Calendar.DAYS_PER_TICK`: a tick is a month) sits under the tick; the top
 bar's clock (`||`, `>`, `2x`, `4x` — `time_day_seconds`,
 `time_speed_fast/faster`) runs on the court and on the council stage (owner
-2026-09-14), in `GameRoot._process`, and calls `Game.advance_day`: works
+2026-09-14), in `GameRoot._process`, and calls the kernel's `advance_day` command: works
 step, `RealmEconomy.step_day` recomputes the day's bucket of provinces, and
 the thirtieth day's end runs the tick (`TickEngine.advance` resets the day).
 A tick that rolls an event stops the clock and opens the council; there is
@@ -347,7 +347,7 @@ metric lines in its drift, each as its own ledger line.
 `.get` defaults (old saves load), keys as strings in JSON and re-int'd on
 load, numeric leaves through `_encode_values`. They were additive, so
 `SAVE_VERSION` was not bumped for them. The save format as a whole is in
-`docs/architecture/ENGINE_INTERNALS.md` §3.2.
+`docs/architecture/KERNEL_INTERNALS.md` §3.2.
 
 ## 8. Data files touched
 
@@ -356,8 +356,8 @@ load, numeric leaves through `_encode_values`. They were additive, so
 | `assets/maps/<id>/world_cell_index.png` | generated (importer, `tools/bake_manors.gd`) |
 | `data/maps/<id>/political/manors.csv` | generated: one named manor per land cell (§1) |
 | `data/maps/<id>/manor_name_overrides.csv` | optional, hand-maintained, never written by the importer |
-| `scripts/engine/name_forge.gd`, `manor_names.gd` | the Markov name forge over the export's `nameBases`, and the manor table built with it |
-| `scripts/engine/map_manors.gd`, `manor_economy.gd`, `realm_economy.gd` | the manor rules; one manor's month; the provinces' and realm's sums and the purses |
+| `scripts/kernel/name_forge.gd`, `manor_names.gd` | the Markov name forge over the export's `nameBases`, and the manor table built with it |
+| `scripts/kernel/map_manors.gd`, `manor_economy.gd`, `realm_economy.gd` | the manor rules; one manor's month; the provinces' and realm's sums and the purses |
 | `data/world/maps.csv` | `cell_texture` column |
 | `data/economy/manor_buildings.csv` | the catalogue: 22 buildings, `tier`, `land`, `prereq`, `build_days`, yields |
 | `data/economy/manor_focus.csv` | the twelve chief goods (`biomes`, `coast`, `yield_per_1000`, `switch_cost_gold`, `transition_ticks`, `default_on`) |
@@ -369,7 +369,7 @@ load, numeric leaves through `_encode_values`. They were additive, so
 
 ## 9. Tests (written before the code, hand-computed values)
 
-As built: `tests/engine/test_map_manors.gd` (default owner, `set_owner`
+As built: `tests/kernel/test_map_manors.gd` (default owner, `set_owner`
 refusals and log, whole-people apportionment summing to the province, price,
 names, control, chief goods and the terrain default, slots, works and
 rushing), `test_manor_purchase.gd` (the `own` / `domestic` / `foreign`

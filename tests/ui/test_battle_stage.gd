@@ -9,13 +9,13 @@ var old_data: DataRepository
 
 func before_each() -> void:
 	old_data = Game.data
-	Game.data = SuiteData.repo()
-	Game.restart()
-	assert_eq(Game.start_campaign(), Game.Result.OK)
+	Game.use_data(SuiteData.repo())
+	Game.run(&"restart")
+	assert_eq(Game.run(&"start_campaign"), Kernel.Result.OK)
 
 func after_each() -> void:
-	Game.restart()
-	Game.data = old_data
+	Game.run(&"restart")
+	Game.use_data(old_data)
 
 func test_archer_field_battle_forms() -> void:
 	var own := BattleStage.stage("archers")

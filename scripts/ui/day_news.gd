@@ -1,7 +1,7 @@
 class_name DayNews
 extends RefCounted
 ## The news bar's lines for one completed day (owner 2026-09-14), from its
-## Game.advance_day result, in the order they are said: works completed, the
+## the kernel's advance_day result, in the order they are said: works completed, the
 ## columns that arrived (they march before the couriers ride, TickEngine),
 ## the couriers, the supply lines, buildings newly idle, the month's hazards,
 ## the raids. The works' milestones are GameRoot's (announce_milestones).

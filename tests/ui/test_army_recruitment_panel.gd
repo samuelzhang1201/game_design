@@ -1,9 +1,9 @@
 extends GutTest
 
 func _panel() -> Control:
-	Game.start_campaign(44)
-	Game.state.day_resolution.clear()
-	Game.state.metrics["treasury"] = 10000000
+	Game.run(&"start_campaign", [44])
+	Game.fixture(func(s: GameState) -> void: s.day_resolution.clear())
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 10000000)
 	var panel: Control = load("res://scenes/panels/army_recruitment_panel.tscn").instantiate()
 	add_child_autofree(panel)
 	panel.open()
@@ -27,7 +27,7 @@ func test_preview_is_read_only_and_commander_is_included() -> void:
 
 func test_insufficient_funds_disable_confirm() -> void:
 	var panel := _panel()
-	Game.state.metrics["treasury"] = 0
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0)
 	panel.refresh_quote()
 	assert_true((panel.get_node("%Confirm") as Button).disabled)
 	assert_string_contains(panel.quote_text(), "treasury")
@@ -52,16 +52,16 @@ func test_confirmation_pays_once_and_reserves_assembling_people() -> void:
 
 func test_close_releases_only_its_own_hold() -> void:
 	var panel := _panel()
-	Game.hold_clock("other_test")
-	assert_true(Game.is_holding_clock("recruitment"))
+	Game.clock.hold("other_test")
+	assert_true(Game.clock.is_holding("recruitment"))
 	panel.close()
-	assert_false(Game.is_holding_clock("recruitment"))
-	assert_true(Game.is_holding_clock("other_test"))
-	Game.release_clock_holds("other_test")
+	assert_false(Game.clock.is_holding("recruitment"))
+	assert_true(Game.clock.is_holding("other_test"))
+	Game.clock.release("other_test")
 
 func test_project_pause_reason_is_visible() -> void:
 	var panel := _panel()
-	Game.state.recruitment_projects["test"] = {"unit_code": "test", "status": "paused", "worked_days": 2, "build_days": 10, "pause_reason": "The town is lost."}
+	Game.fixture(func(s: GameState) -> void: s.recruitment_projects["test"] = {"unit_code": "test", "status": "paused", "worked_days": 2, "build_days": 10, "pause_reason": "The town is lost."})
 	panel.refresh_quote()
 	assert_string_contains((panel.get_node("%Projects") as Label).text, "The town is lost.")
 
@@ -82,14 +82,14 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 		return
 	panel.confirm()
 	for i: int in int(quote["build_days"]):
-		RecruitmentSystem.step_day(repo, Game.state)
-		Game.state.day += 1
+		Game.fixture(func(st: GameState) -> void: RecruitmentSystem.step_day(repo, st))
+		Game.fixture(func(s: GameState) -> void: s.day += 1)
 	var code := String(quote["unit_code"])
 	assert_true(Game.state.regiments.has(code), "paid assembly completed into a real unit")
 	var roster: UnitRoster = Game.state.military_rosters[code]
 	var cohort_id := String(roster["cohort_ids"][0])
-	assert_false(MilitaryRoster.transition(repo, Game.state, "ui-host:wound", [
-		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 1}], "a recruitment test injury").has("error"))
+	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(repo, st, "ui-host:wound", [
+		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 1}], "a recruitment test injury")).has("error"))
 	var host := MilitaryPanel.create()
 	add_child_autofree(host)
 	host.refresh()
@@ -120,7 +120,7 @@ func test_host_names_ships_separately_from_real_living_crews() -> void:
 	panel.close()
 
 func test_root_connects_both_hosts_and_keeps_the_modal_lazy() -> void:
-	Game.start_campaign(44)
+	Game.run(&"start_campaign", [44])
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
 	await wait_process_frames(2)
@@ -129,12 +129,12 @@ func test_root_connects_both_hosts_and_keeps_the_modal_lazy() -> void:
 		root._switch_to(screen)
 		root.current_screen.military_panel().recruitment_requested.emit()
 		assert_true(root.recruitment_panel().visible)
-		assert_true(Game.is_holding_clock("recruitment"))
+		assert_true(Game.clock.is_holding("recruitment"))
 		root.recruitment_panel().close()
-		assert_false(Game.is_holding_clock("recruitment"))
+		assert_false(Game.clock.is_holding("recruitment"))
 
 func test_escape_closes_recruitment_before_pause_menu_and_scene_keeps_look() -> void:
-	Game.start_campaign(44)
+	Game.run(&"start_campaign", [44])
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
 	await wait_process_frames(2)
@@ -163,12 +163,12 @@ func test_refusal_has_warning_theme_and_only_shows_when_refused() -> void:
 	assert_eq(warning.theme_type_variation, &"CardWarn")
 	assert_eq(warning.get_theme_font_size("font_size"), (panel.get_node("%Quote") as Label).get_theme_font_size("font_size"))
 	assert_false(warning.visible)
-	Game.state.metrics["treasury"] = 0
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0)
 	panel.refresh_quote()
 	assert_true(warning.visible)
 	assert_string_contains(warning.text, "treasury")
 	assert_string_contains(panel.quote_text(), warning.text)
-	Game.state.metrics["treasury"] = 10000000
+	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 10000000)
 	panel.refresh_quote()
 	assert_false(warning.visible)
 	assert_string_contains(panel.quote_text(), "2 / day")
@@ -177,7 +177,7 @@ func test_refusal_has_warning_theme_and_only_shows_when_refused() -> void:
 func test_quote_shows_engine_monthly_wages_in_affordable_and_refused_states() -> void:
 	var panel := _panel()
 	for gold: int in [10000000, 0]:
-		Game.state.metrics["treasury"] = gold
+		Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = gold)
 		panel.refresh_quote()
 		var quote: Dictionary = panel.offer()
 		assert_true(quote.has("quality"))
@@ -186,9 +186,9 @@ func test_quote_shows_engine_monthly_wages_in_affordable_and_refused_states() ->
 
 func test_completed_assembly_displays_actual_survivors_instead_of_quoted_share() -> void:
 	var panel := _panel()
-	Game.state.recruitment_projects["after-losses"] = {"unit_code": "after-losses", "status": "complete",
+	Game.fixture(func(st: GameState) -> void: st.recruitment_projects["after-losses"] = {"unit_code": "after-losses", "status": "complete",
 		"worked_days": 2, "build_days": 2, "pause_reason": "",
-		"completion_composition": {"after-losses": {"commoners": 270, "noble_troops": 59, "commander": 1}}}
+		"completion_composition": {"after-losses": {"commoners": 270, "noble_troops": 59, "commander": 1}}})
 	panel.refresh_quote()
 	var text := (panel.get_node("%Projects") as Label).text
 	assert_string_contains(text, "Actual survivors: 330 people")

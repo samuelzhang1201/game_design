@@ -1,5 +1,5 @@
 extends GutTest
-const Personnel := preload("res://tests/engine/personnel_helpers.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 const ClearPiece := preload("res://tests/war_room/clear_piece.gd")
 ## The pieces (spec 2026-10-01-war-room-design §3): a land regiment is one

@@ -102,7 +102,7 @@ func test_a_packs_bitmaps_are_data_and_are_never_recompressed() -> void:
 
 
 func test_a_views_materials_are_its_own_copies() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.set_meta("map3d_world", {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 		"pack_px": [2560, 929], "sea_y": 5.0})

@@ -3,25 +3,25 @@
     "simulation": {
       "opt_in": true,
       "reason": "Year-long campaigns and save/reload replays; request explicitly when campaign outcomes or determinism are the acceptance.",
-      "patterns": ["tests/simulation/test_*.gd", "tests/engine/test_determinism.gd", "tests/engine/test_supply_garrisons.gd"]
+      "patterns": ["tests/simulation/test_*.gd", "tests/kernel/test_determinism.gd", "tests/kernel/test_supply_garrisons.gd"]
     },
     "gameplay": {
       "opt_in": true,
       "reason": "Authored invasion, clearance, raiding and siege scenarios played through the real campaign day loop; mixed scenario suites retain all assertions under explicit opt-in.",
-      "patterns": ["tests/engine/test_invasion_end_to_end.gd", "tests/engine/test_sighting_invasion.gd", "tests/engine/test_army_clearance.gd", "tests/engine/test_raid.gd", "tests/engine/test_siege.gd"]
+      "patterns": ["tests/kernel/test_invasion_end_to_end.gd", "tests/kernel/test_sighting_invasion.gd", "tests/kernel/test_army_clearance.gd", "tests/kernel/test_raid.gd", "tests/kernel/test_siege.gd"]
     },
     "engine-military": {
       "ci_batches": 6,
       "reason": "Army, battle, movement, supply, conduct and field-order functional contracts, including formula and local save tests.",
-      "patterns": ["tests/engine/test_army_*.gd", "tests/engine/test_battle_*.gd", "tests/engine/test_camp_*.gd", "tests/engine/test_conduct_*.gd", "tests/engine/test_courier_*.gd", "tests/engine/test_march_*.gd", "tests/engine/test_military_*.gd", "tests/engine/test_prisoner_*.gd", "tests/engine/test_supply_*.gd", "tests/engine/test_war_*.gd", "tests/engine/test_enemy_*.gd", "tests/engine/test_foe_*.gd", "tests/engine/test_siege*.gd", "tests/engine/test_sighting*.gd", "tests/engine/test_raid*.gd", "tests/engine/test_forage.gd", "tests/engine/test_desertion.gd", "tests/engine/test_defeat.gd", "tests/engine/test_recruitment.gd", "tests/engine/test_scouting.gd", "tests/engine/test_roster_guard.gd"]
+      "patterns": ["tests/kernel/test_army_*.gd", "tests/kernel/test_battle_*.gd", "tests/kernel/test_camp_*.gd", "tests/kernel/test_conduct_*.gd", "tests/kernel/test_courier_*.gd", "tests/kernel/test_march_*.gd", "tests/kernel/test_military_*.gd", "tests/kernel/test_prisoner_*.gd", "tests/kernel/test_supply_*.gd", "tests/kernel/test_war_*.gd", "tests/kernel/test_enemy_*.gd", "tests/kernel/test_foe_*.gd", "tests/kernel/test_siege*.gd", "tests/kernel/test_sighting*.gd", "tests/kernel/test_raid*.gd", "tests/kernel/test_forage.gd", "tests/kernel/test_desertion.gd", "tests/kernel/test_defeat.gd", "tests/kernel/test_recruitment.gd", "tests/kernel/test_scouting.gd", "tests/kernel/test_roster_guard.gd"]
     },
     "engine-economy": {
       "reason": "Whole-gold formulas, settlement, manor ownership, industry, trade, law and ledger data contracts.",
-      "patterns": ["tests/engine/test_manor_*.gd", "tests/engine/test_map_*.gd", "tests/engine/test_law_*.gd", "tests/engine/test_ledger_*.gd", "tests/engine/test_workshop_*.gd", "tests/engine/test_town_*.gd", "tests/engine/test_*economy.gd", "tests/engine/test_artisans.gd", "tests/engine/test_industry.gd", "tests/engine/test_markets.gd", "tests/engine/test_govern*.gd", "tests/engine/test_population_*.gd"]
+      "patterns": ["tests/kernel/test_manor_*.gd", "tests/kernel/test_map_*.gd", "tests/kernel/test_law_*.gd", "tests/kernel/test_ledger_*.gd", "tests/kernel/test_workshop_*.gd", "tests/kernel/test_town_*.gd", "tests/kernel/test_*economy.gd", "tests/kernel/test_artisans.gd", "tests/kernel/test_industry.gd", "tests/kernel/test_markets.gd", "tests/kernel/test_govern*.gd", "tests/kernel/test_population_*.gd"]
     },
     "engine-core": {
       "reason": "Remaining functional engine/data/story contracts, local determinism and save-format assertions. Expensive content above overrides this fallback.",
-      "patterns": ["tests/engine/test_*.gd"]
+      "patterns": ["tests/kernel/test_*.gd"]
     },
     "map3d": {"reason": "Map rendering, asset and interaction contracts; sorted together to preserve hover/picker setup order.", "patterns": ["tests/map3d/test_*.gd"], "ci_batches": 3},
     "ui": {"reason": "Screen and Game bridge functional contracts.", "patterns": ["tests/ui/test_*.gd"]},

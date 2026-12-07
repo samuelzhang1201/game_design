@@ -13,7 +13,7 @@ var _meshes: Dictionary = {}
 
 
 func before_all() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	for type: String in Game.data.map3d_houses:
 		var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 		var scene: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null

@@ -23,7 +23,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func _view() -> Map3DView:
@@ -56,8 +56,8 @@ func test_a_province_names_its_holder_now_not_the_packs() -> void:
 	var pick := {"kind": "province", "code": province}
 	assert_eq(Map3DView.kingdom_of_pick(Game.data, Game.state, pick),
 		Game.data.resolve_realm("raider_realm"))
-	MapOwnership.set_owner(Game.data, Game.state, province,
-		Game.data.resolve_realm("player_realm"), "test: conquest")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province,
+		Game.data.resolve_realm("player_realm"), "test: conquest"))
 	assert_eq(Map3DView.kingdom_of_pick(Game.data, Game.state, pick),
 		Game.data.resolve_realm("player_realm"), "a conquest moves the hover with it")
 

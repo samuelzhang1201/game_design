@@ -297,8 +297,8 @@ func send_task(cancel: bool) -> void:
 	var q := task_quote(cancel)
 	var why := Words.text(Game.data, Game.state, q["reason"])
 	if why == "":
-		why = Words.text(Game.data, Game.state,
-			Game.try_execute(ActionRequest.make(String(q["action_code"]), q["params"]))["error"])
+		var out: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make(String(q["action_code"]), q["params"])])
+		why = Words.text(Game.data, Game.state, out["error"])
 	if why != "":
 		(%TaskQuote as Label).text = why
 

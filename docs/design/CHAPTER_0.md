@@ -29,7 +29,7 @@ Beyond the King's Words — Chapter 0 Design Doc
 | 16 行分支表 | `data/story/chapter_branches.csv` |
 | 51 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
 | 21 张插图的 prompt | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
-| 测试 | `tests/engine/test_chapter_zero.gd`（21 个用例） |
+| 测试 | `tests/kernel/test_chapter_zero.gd`（21 个用例） |
 
 **没有新的 ChapterRunner，也没有第二套事件格式。** 本作已经有一整套事件系统——`EventSystem` 取事件、`TriggerDsl` 判条件、`EventEffects` 执行效果、`StorySource` 读散文、会见窗显示、存档带着走。序章是**这套系统里的一条链**，不是它旁边的第二套东西。为此对引擎只加了三样小东西：
 
@@ -178,7 +178,7 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 | C0-11 | 秋收结算、四个数字怎么被读出来 |
 | C0-12 | 最后一个道德选择，没有标准答案 |
 
-链条空出来的月份（tick 4 的某些路线、以及每条路线之间）留给玩家在地图上**自己动手**：MANORS 层点开威克比和曼德福，用 `WORK` 按钮改主产、用 BUILD 菜单造磨坊和粮仓——这些订单不经过模型，直接走 `Game.try_execute`。
+链条空出来的月份（tick 4 的某些路线、以及每条路线之间）留给玩家在地图上**自己动手**：MANORS 层点开威克比和曼德福，用 `WORK` 按钮改主产、用 BUILD 菜单造磨坊和粮仓——这些订单不经过模型，直接走 the kernel's `try_execute` command。
 
 ---
 

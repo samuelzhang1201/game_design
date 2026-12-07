@@ -21,9 +21,9 @@ func _root() -> GameRoot:
 
 
 func _letter(column: String) -> int:
-	return MissiveLog.add(Game.data, Game.state, MissiveLog.make("spy", column, 3,
+	return Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", column, 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter",
-		[MissiveLog.span("people", "People", 2800, 3200)]))
+		[MissiveLog.span("people", "People", 2800, 3200)])))
 
 
 func _enter(r: GameRoot) -> void:
@@ -34,7 +34,7 @@ func _enter(r: GameRoot) -> void:
 
 
 func test_the_tab_opens_the_board_with_its_letters() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	_letter("credible")
 	_letter("rumour")
 	var r := _root()
@@ -52,7 +52,7 @@ func test_the_tab_opens_the_board_with_its_letters() -> void:
 ## shorter than the court screen's own two-line TopBar, so it covered the
 ## lower half of the purse row.
 func test_the_frame_sits_below_the_top_bar() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()
@@ -70,10 +70,10 @@ func test_the_frame_sits_below_the_top_bar() -> void:
 ## Frame's combined minimum width must still fit inside its own offsets —
 ## nothing may push it wider than the design viewport.
 func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	# the real steward's report (five facts, unbreakable names like "Tax,
 	# all your provinces") is the letter board_art_v2_desk.png showed cut off.
-	var id := MissiveLog.add(Game.data, Game.state, MissiveWriter.monthly(Game.data, Game.state, 3))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveWriter.monthly(Game.data, st, 3)))
 	_letter("credible")
 	_letter("consult")
 	_letter("rumour")
@@ -101,9 +101,9 @@ func test_the_frame_fits_inside_the_viewport_with_all_art_installed() -> void:
 ## its facts, so the frame stays inside the window and Show on map stays in
 ## reach (a real-window shot showed the report running off the bottom).
 func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
-	Game.start_campaign(42)
-	var rows := SupplyLines.settle_month(Game.data, Game.state)
-	var id := MissiveLog.add(Game.data, Game.state, MissiveWriter.marshal_report(Game.data, Game.state, 3, rows))
+	Game.run(&"start_campaign", [42])
+	var rows: Array = Game.fixture(func(st: GameState) -> Variant: return SupplyLines.settle_month(Game.data, st))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveWriter.marshal_report(Game.data, st, 3, rows)))
 	var r := _root()
 	await _enter(r)
 	get_tree().root.size = Vector2i(1280, 720)
@@ -130,7 +130,7 @@ func test_a_long_marshal_report_scrolls_inside_the_desk() -> void:
 ## different heights. Every plaque must read on ONE line, at both the
 ## default design size and the smallest supported window.
 func test_every_plaque_reads_on_one_line_and_all_are_the_same_height() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var r := _root()
 	await _enter(r)
 	for shape in [Vector2i(1280, 720), Vector2i(1512, 982)]:
@@ -161,7 +161,7 @@ func test_every_plaque_reads_on_one_line_and_all_are_the_same_height() -> void:
 ## sees them all (each note keeps its own unread gold edge until selected),
 ## and a letter landing while the board is open is seen at once.
 func test_showing_the_board_sees_the_letters_and_selecting_reads_one() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var id := _letter("credible")
 	var r := _root()
 	await _enter(r)
@@ -186,7 +186,7 @@ func test_showing_the_board_sees_the_letters_and_selecting_reads_one() -> void:
 
 
 func test_show_on_map_closes_the_board() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var id := _letter("credible")
 	var r := _root()
 	await _enter(r)
@@ -201,7 +201,7 @@ func test_show_on_map_closes_the_board() -> void:
 
 
 func test_a_capped_away_letter_empties_the_desk() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	Game.data.balance["missive_keep_per_column"] = 1.0
 	var id := _letter("credible")
 	var r := _root()
@@ -218,7 +218,7 @@ func test_a_capped_away_letter_empties_the_desk() -> void:
 ## Task 10's look check (2026-09-28): the letter on the desk looked like any
 ## other read note, and a note's date broke as "Spring 30, Year / 1".
 func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var a := _letter("credible")
 	var b := _letter("credible")
 	var r := _root()
@@ -226,7 +226,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	r.toggle_missives()
 	var ms := r.missive_screen()
 	ms.select(a)
-	MissiveLog.mark_read(Game.state, b)
+	Game.fixture(func(st: GameState) -> void: MissiveLog.mark_read(st, b))
 	ms.refresh()
 	var picked := ms.find_child("Note%d" % a, true, false) as Button
 	var other := ms.find_child("Note%d" % b, true, false) as Button
@@ -252,7 +252,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 ## M4 (final review): an open board takes a letter in as it lands — the
 ## clock can run with the board up, and it used to refresh only on showing.
 func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var keep_fly: Variant = Game.data.balance.get("missive_fly_s")
 	Game.data.balance["missive_fly_s"] = 0.05
 	var r := _root()
@@ -261,8 +261,8 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	await wait_process_frames(1)
 	var ms := r.missive_screen()
 	assert_true(ms.visible)
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("receipt", "credible", 3,
-		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", []))
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("receipt", "credible", 3,
+		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", [])))
 	r.on_new_missives([id])
 	await wait_until(func() -> bool: return ms.find_child("Note%d" % id, true, false) != null, 2.0)
 	Game.data.balance["missive_fly_s"] = keep_fly
@@ -273,15 +273,13 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 ## through Game (Game.mark_missive_read), never by the screen writing
 ## Game.state itself.
 func test_reading_a_letter_goes_through_game() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var id := _letter("credible")
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()
-	watch_signals(SignalHub)
 	r.missive_screen().select(id)
-	assert_signal_emitted_with_parameters(SignalHub, "missive_read", [id])
-	assert_true(bool(MissiveLog.find(Game.state, id)["read"]))
+	assert_true(bool(MissiveLog.find(Game.state, id)["read"]), "the kernel's mark_missive_read ran")
 
 
 ## Main's look of 2026-09-28, adopted on the rebase: the board and the spy's
@@ -289,7 +287,7 @@ func test_reading_a_letter_goes_through_game() -> void:
 ## art is installed it nine-slices over the plaque's rule; an empty column
 ## is simply empty (owner 2026-09-30).
 func test_the_board_and_the_report_wear_mains_window_look() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var ms: MissiveScreen = load("res://scenes/screens/missive_screen.tscn").instantiate()
 	var rp: MissiveReportPopup = load("res://scenes/panels/missive_report_popup.tscn").instantiate()
 	add_child_autofree(ms)
@@ -309,7 +307,7 @@ func test_the_board_and_the_report_wear_mains_window_look() -> void:
 ## MissiveFact and MissiveNote kinds. _fill_desk makes the fact labels every
 ## call, so a second fill must ink its fresh labels too.
 func test_the_desk_and_the_notes_write_in_the_letters_ink() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var id := _letter("credible")
 	var ms: MissiveScreen = load("res://scenes/screens/missive_screen.tscn").instantiate()
 	add_child_autofree(ms)
@@ -332,12 +330,12 @@ func test_the_desk_and_the_notes_write_in_the_letters_ink() -> void:
 
 
 func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
-	var receipt := MissiveLog.add(Game.data, Game.state,
-		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", []))
-	var monthly := MissiveLog.add(Game.data, Game.state,
-		MissiveLog.make("monthly", "truth", 3, subj, "Steward's report", []))
+	var receipt: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st,
+		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
+	var monthly: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st,
+		MissiveLog.make("monthly", "truth", 3, subj, "Steward's report", [])))
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()
@@ -356,10 +354,10 @@ func test_a_receipt_on_the_desk_wears_the_delivered_painting() -> void:
 ## courier's head off (card-look-report.md, desk_receipt.png). The box's
 ## height now follows its OWN width at ui_missive_desk_painting_aspect.
 func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 	var subj := MissiveLog.subject("point", "", -1, Vector2(500, 300))
-	var receipt := MissiveLog.add(Game.data, Game.state,
-		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", []))
+	var receipt: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st,
+		MissiveLog.make("receipt", "credible", 3, subj, "Receipt", [])))
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()
@@ -378,10 +376,10 @@ func test_the_desk_paintings_height_follows_its_width_at_the_aspect_key() -> voi
 ## Final review M1 (LEDGER M3): an audit letter is about the LEDGER's books,
 ## not a place — its button opens the LEDGER on a lens that draws the flow.
 func test_an_audit_letter_opens_the_ledger() -> void:
-	Game.start_campaign(42)
-	var id := MissiveLog.add(Game.data, Game.state, MissiveLog.make("audit", "credible", 3,
+	Game.run(&"start_campaign", [42])
+	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("audit", "credible", 3,
 		MissiveLog.subject("ledger", "supply_line", -1, Vector2.ZERO), "Audit — The supply lines",
-		[MissiveLog.exact("total", "In all, this month", 5)]))
+		[MissiveLog.exact("total", "In all, this month", 5)])))
 	var r := _root()
 	await _enter(r)
 	r.toggle_missives()

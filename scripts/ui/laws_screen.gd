@@ -4,13 +4,13 @@ extends Control
 ## opens it over the map; it does NOT hold the clock — a decree may be given
 ## while time runs. Three pages (economy, politics, military), a row a law
 ## (LawRow, scenes/panels/law_row.tscn), the military rows under their group
-## titles. Decree gives LAW_SET through Game.try_execute; Places opens the list
+## titles. Decree gives LAW_SET through the kernel's try_execute; Places opens the list
 ## of places not yet told, a lost one offered again (plan ruling R5). Esc
 ## closes it before the pause menu. The look is scenes/screens/laws_screen.tscn;
 ## the screen reads the state and computes nothing.
 
 signal closed
-## A decree was given (Decree or Send again): Game.try_execute's result.
+## A decree was given (Decree or Send again): the kernel's try_execute's result.
 signal decreed(result: Dictionary)
 
 const ROW := preload("res://scenes/panels/law_row.tscn")
@@ -49,7 +49,7 @@ func _ready() -> void:
 	visibility_changed.connect(func() -> void:
 		if visible:
 			_refresh())
-	SignalHub.state_changed.connect(func() -> void: _dirty = true)
+	Game.on(&"revision", func() -> void: _dirty = true)
 	show_page(_page)
 
 
@@ -153,7 +153,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Give the order; a refusal is said in the news bar. A decree given is said
 ## once, by its couriers as they set out (CourierSystem.news), not here.
 func _decree(law: String, value: String) -> void:
-	var out := Game.try_execute(ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value}))
+	var out: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
 	if not bool(out.get("ok", false)):
 		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 	decreed.emit(out)

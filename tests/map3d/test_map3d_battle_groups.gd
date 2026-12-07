@@ -120,7 +120,7 @@ func test_empty_legacy_and_invalid_groups() -> void:
 	var battle := {"place_x_m": 200, "place_y_m": 300, "att": [code], "def": []}
 	state.battles = [battle]
 	assert_eq(helper.sample(ctx, code)["mode"], "fallback")
-	var personnel := preload("res://tests/engine/personnel_helpers.gd")
+	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 	personnel.replace(repo, state, code, 0)
 	battle["groups"] = {code: []}
 	battle["group_facing"] = {code: 0}
@@ -180,7 +180,7 @@ func test_counts_are_one_saved_row_per_live_model() -> void:
 	var code := String(state.regiments.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.state_fn = func() -> GameState: return state
-	var personnel := preload("res://tests/engine/personnel_helpers.gd")
+	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 	var wants := [0, 1, 1, 2, 9, 10]
 	var ns := [0, 1, 100, 101, 900, 1000]
 	for i in ns.size():
@@ -261,7 +261,7 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	var personnel := preload("res://tests/engine/personnel_helpers.gd")
+	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 	personnel.replace(repo, state, code, 101)
 	var rows: Array = [
 		{"slot": 3, "count": 50, "role": "front", "x_m": 200, "y_m": 300},
@@ -302,7 +302,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	var personnel := preload("res://tests/engine/personnel_helpers.gd")
+	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 	personnel.replace(repo, state, code, 51)
 	state.battles = [{"place_x_m": 200, "place_y_m": 300, "att": [code], "def": [], "groups": {code: [
 		{"count": 50, "role": "front", "x_m": 0, "y_m": 0},
@@ -444,7 +444,7 @@ func test_export_frozen_consumer_inputs() -> void:
 				focus = candidate
 				best = distance
 		var anchor := ArmySystem.pack_to_metres(repo, focus)
-		var personnel := preload("res://tests/engine/personnel_helpers.gd")
+		var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 		personnel.replace(repo, state, code, n)
 		state.regiments[code]["x_m"] = anchor.x
 		state.regiments[code]["y_m"] = anchor.y
@@ -536,7 +536,7 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var foe := String(state.foes.keys()[0])
-	preload("res://tests/engine/personnel_helpers.gd").replace(repo, state, foe, 1)
+	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, foe, 1)
 	state.foes[foe]["x_m"] = -1000000
 	state.foes[foe]["y_m"] = -1000000
 	state.battles = [{"att": [foe], "def": [], "groups": {foe: [
@@ -619,7 +619,7 @@ func test_ghost_nodes_keep_last_known_geometry_after_hidden_mutation() -> void:
 	state.battles = [{"att": [foe], "def": [], "groups": {foe: [
 		{"slot": 99, "count": 1, "role": "front", "x_m": 9999, "y_m": 9999, "path_m": [[1, 2]]}]}, "group_facing": {foe: 180}}]
 	state.foes[foe]["x_m"] -= 30000
-	preload("res://tests/engine/personnel_helpers.gd").replace(repo, state, foe, 1)
+	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, foe, 1)
 	layer._roster()
 	layer._place(key, layer.built_piece(key))
 	assert_eq(layer.built_piece(key)["node"], node)
@@ -668,7 +668,7 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.ctx = ctx
-	var personnel := preload("res://tests/engine/personnel_helpers.gd")
+	var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 	var want := [0, 1, 1, 2, 9, 10]
 	var ns := [0, 1, 100, 101, 900, 1000]
 	for i: int in ns.size():
@@ -691,7 +691,7 @@ func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
 	var layer := Map3DLayerUnits.new()
 	add_child_autofree(layer)
 	layer.bind(ctx)
-	preload("res://tests/engine/personnel_helpers.gd").replace(repo, state, code, 0)
+	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 0)
 	state.battles = [{"att": [code], "def": [], "groups": {code: []}, "group_facing": {code: 0}}]
 	var piece := layer._piece_of(code)
 	layer._shown_xz[code] = Vector2.ZERO
@@ -715,7 +715,7 @@ func test_pending_legacy_rows_and_version_are_read_without_truncation() -> void:
 		row.pitch_m = 4
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	preload("res://tests/engine/personnel_helpers.gd").replace(repo, state, code, 1000)
+	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 1000)
 	state.regiments[code].x_m = 0
 	state.regiments[code].y_m = 0
 	var rows: Array = []
@@ -741,7 +741,7 @@ func test_completed_version_rejects_uncollapsed_partial_rows() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	preload("res://tests/engine/personnel_helpers.gd").replace(repo, state, code, 100)
+	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 100)
 	state.battles = [{"att": [code], "def": [], "groups": {code: [
 		{"slot": 0, "count": 50, "role": "front", "x_m": 0, "y_m": 0},
 		{"slot": 1, "count": 50, "role": "front", "x_m": 50, "y_m": 0}]},
@@ -799,7 +799,7 @@ func test_saved_size_cannot_override_the_current_people_per_figure() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
-	preload("res://tests/engine/personnel_helpers.gd").replace(repo, state, code, 1000)
+	preload("res://tests/kernel/personnel_helpers.gd").replace(repo, state, code, 1000)
 	state.battles = [{"att": [code], "def": [], "groups": {code: [{"count": 1000, "slot": 0,
 		"role": "front", "x_m": 0, "y_m": 0}]}, "group_facing": {code: 0},
 		"group_size_version": 2, "group_size_men": 1000}]

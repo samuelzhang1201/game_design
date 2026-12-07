@@ -69,7 +69,7 @@ var _dossier_up := false
 var _military: MilitaryPanel
 ## Whether the MILITARY tab is lit (GameRoot owns the state; this follows).
 var _military_view := false
-## Whether the Crown has asked for the realm's card (SignalHub.realm_card_requested).
+## Whether the Crown has asked for the realm's card (Game.realm_card_requested).
 var _realm_view := false
 ## What the left column showed last, kept on it while it slides out.
 var _left_shown: Control
@@ -151,7 +151,7 @@ func _ready() -> void:
 		_detail.show_card({})
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
-	SignalHub.realm_card_requested.connect(toggle_realm_card)
+	Game.realm_card_requested.connect(toggle_realm_card)
 	if UiPalette.war_table():
 		# the report writes in paper ink and is drawn only as tall as the
 		# realm's card (the compass is the map's own, at its top-left)
@@ -176,7 +176,7 @@ func _ready() -> void:
 	%AudienceLayer.resized.connect(_fit_audience)
 	%AudienceLayer.visible = false
 	%AudienceLayer.visibility_changed.connect(_render_history)
-	SignalHub.state_changed.connect(func() -> void:
+	Game.on(&"revision", func() -> void:
 		if is_inside_tree():
 			_refresh_location())
 	_refresh_location()
@@ -680,7 +680,7 @@ func seek(id: String, address := true) -> bool:
 			if id in LocationSystem.occupants(Game.data, Game.state, code):
 				to = code
 				break
-		if to == "" or not Game.move_to(to):
+		if to == "" or not await Game.ask(&"move_to", [to]):
 			return false
 	_refresh_location()
 	if address:
@@ -776,7 +776,7 @@ func _open_move_popup() -> void:
 		btn.pressed.connect(func() -> void:
 			# The address list is cleared by _refresh_location on the location
 			# change itself, so every route into move_to is covered.
-			Game.move_to(String(code))
+			Game.send(&"move_to", [String(code)])
 			%EventPopup.visible = false
 			_say("", "You make your way to %s." % String(row["label"])))
 		%PopupChoices.add_child(btn)
@@ -1193,7 +1193,7 @@ func _tool_row(label_text: String, color: Color) -> Label:
 	return l
 
 func _on_quick_reply(sug: Dictionary) -> void:
-	var result: Dictionary = Game.try_execute(sug["request"])
+	var result: Dictionary = await Game.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
 		_say("Herald", Words.text(Game.data, Game.state, result["error"]))
 		return
@@ -1216,7 +1216,7 @@ func _promise_kept_suffix(effects: Array) -> String:
 	return suffix
 
 func _on_event_choice(choice_id: String) -> void:
-	var out: Dictionary = Game.apply_event_choice(choice_id)
+	var out: Dictionary = await Game.ask(&"apply_event_choice", [choice_id])
 	if out.is_empty():
 		return
 	_resolve_event(String(out["event_id"]), String(out["choice_id"]))

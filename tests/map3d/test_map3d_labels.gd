@@ -25,7 +25,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.start_campaign(42)
+	Game.run(&"start_campaign", [42])
 
 
 func _view() -> Map3DView:
@@ -126,7 +126,7 @@ func test_a_conquest_moves_the_label() -> void:
 	var before := _entry(v, mine)
 	var raider := Game.data.resolve_realm("raider_realm")
 	for province: String in MapOwnership.provinces_of(Game.data, Game.state, raider):
-		MapOwnership.set_owner(Game.data, Game.state, province, mine, "test: conquest")
+		Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, mine, "test: conquest"))
 	var after := _entry(v, mine)
 	assert_false(before.is_empty() or after.is_empty())
 	assert_ne(after["pos"], before["pos"], "the anchor follows the land held")
@@ -181,7 +181,7 @@ func test_a_lost_capital_is_not_named() -> void:
 	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
 	var burg: Dictionary = Game.data.burgs[String(realm["capital_burg"])]
 	var province := String(burg["province_code"])
-	MapOwnership.set_owner(Game.data, Game.state, province, Game.data.resolve_realm("raider_realm"),
-		"test: the capital falls")
+	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, Game.data.resolve_realm("raider_realm"),
+		"test: the capital falls"))
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), 30000.0)
 	assert_true(_capital(v).is_empty(), "the realm no longer holds it")

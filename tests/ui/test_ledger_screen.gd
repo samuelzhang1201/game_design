@@ -4,12 +4,12 @@ extends GutTest
 
 ## The court on a fresh reign; no test here needs the opening narration.
 func _court() -> GameRoot:
-	Game.start_campaign(44)   # the seed Start Game begins
-	Game.next_tick()
+	Game.run(&"start_campaign", [44])   # the seed Start Game begins
+	Game.run(&"next_tick")
 	# the opening event waits on the table and holds the clock (owner
 	# 2026-10-02): answer it, so these tests measure the LEDGER's own hold
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -121,7 +121,7 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 	var before := screen._rebuilds
 	screen.refresh()
 	screen.refresh()
-	SignalHub.state_changed.emit()
+	Game.fixture()
 	assert_eq(screen._rebuilds, before, "nothing is drawn inside the calls")
 	# drained in _process: wait for a process frame, not a count of physics
 	# frames (several can run inside one slow process frame)
@@ -132,13 +132,13 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 
 func test_a_vanished_selection_takes_its_card() -> void:
 	var r: GameRoot = await _court()
-	MissiveLog.add(Game.data, Game.state, MissiveWriter.monthly(Game.data, Game.state, Game.state.tick))
+	Game.fixture(func(st: GameState) -> void: MissiveLog.add(Game.data, st, MissiveWriter.monthly(Game.data, st, st.tick)))
 	var rid := int((Game.state.missives[Game.state.missives.size() - 1] as Dictionary)["id"])
 	var screen := await _open(r)
 	screen.drill("report:%d" % rid)
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
 	assert_true(detail.has_content(), "the report's card")
-	Game.state.missives = Game.state.missives.filter(func(m: Dictionary) -> bool: return int(m["id"]) != rid)
+	Game.fixture(func(s: GameState) -> void: s.missives = Game.state.missives.filter(func(m: Dictionary) -> bool: return int(m["id"]) != rid))
 	var before := screen._rebuilds
 	screen.refresh()
 	# drained in _process: wait for a process frame, not a count of physics
@@ -169,21 +169,22 @@ func test_closing_keeps_a_card_the_ledger_did_not_put_there() -> void:
 func test_a_strand_opens_its_links_card() -> void:
 	var r: GameRoot = await _court()
 	var m: Character = Game.state.characters[String(Game.state.council["marshal"])]
-	m.traits = ["venal"]
-	m.skills["sk_admin"] = 16
-	m.opinion = 50
-	Game.state.metrics["strategic"] = 1000000.0
+	Game.fixture(func(_st: GameState) -> void:
+		m.traits = ["venal"]
+		m.skills["sk_admin"] = 16
+		m.opinion = 50)
+	Game.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
 	for c in Game.state.regiments.keys():
-		Game.state.regiments[c]["supplies"] = 0
+		Game.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
 	# the supply lines are the regiments' own now: the first land regiment
 	# runs one (spec 2026-10-07-army-supply-lines)
 	var codes: Array = Game.state.regiments.keys()
 	codes.sort()
 	for c in codes:
 		if String(Units.row(Game.data, String(c)).get("is_naval", "0")) != "1":
-			Game.state.supply_lines[c] = SupplyLines.new_record(
-				TownStores.realm_towns(Game.data, Game.state)[0], 1000, 1)
-			Game.state.supply_lines[c]["state"] = SupplyLines.FLOWING
+			Game.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
+				TownStores.realm_towns(Game.data, Game.state)[0], 1000, 1))
+			Game.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)
 	var link: Dictionary = (screen.snapshot()["links"] as Array).filter(func(l: Dictionary) -> bool:
@@ -212,33 +213,33 @@ func _space() -> void:
 func test_opening_the_ledger_stops_the_clock_until_the_player_starts_it() -> void:
 	var r: GameRoot = await _court()
 	var fast := int(Game.data.bal("time_speed_fast"))
-	Game.set_clock_speed(fast)
-	assert_eq(Game.clock_speed, fast)
+	Game.clock.set_speed(fast)
+	assert_eq(Game.clock.speed, fast)
 	var screen := await _open(r)
-	assert_eq(Game.clock_speed, 0, "the LEDGER stops the clock")
+	assert_eq(Game.clock.speed, 0, "the LEDGER stops the clock")
 	_space()
 	await wait_process_frames(1)
-	assert_eq(Game.clock_speed, 0, "Space does not start it while the LEDGER is open")
+	assert_eq(Game.clock.speed, 0, "Space does not start it while the LEDGER is open")
 	var bar: TopBar = r.current_screen.top_bar()
 	for speed: int in [1, fast, int(Game.data.bal("time_speed_faster"))]:
 		var b := bar.clock_button(speed)
 		assert_true(b.disabled, "the %d button is greyed" % speed)
 		b.pressed.emit()
-		assert_eq(Game.clock_speed, 0, "the %d button does not start it" % speed)
-	Game.set_clock_speed(1)
-	assert_eq(Game.clock_speed, 0, "nor does anyone else")
+		assert_eq(Game.clock.speed, 0, "the %d button does not start it" % speed)
+	Game.clock.set_speed(1)
+	assert_eq(Game.clock.speed, 0, "nor does anyone else")
 	screen.close()
-	assert_eq(Game.clock_speed, 0, "closing leaves it paused")
-	assert_false(Game.clock_held)
+	assert_eq(Game.clock.speed, 0, "closing leaves it paused")
+	assert_false(Game.clock.held)
 	assert_false(bar.clock_button(1).disabled, "the play buttons are back")
 	if Game.has_method("toggle_clock"):  # Space pauses and resumes play (main, 2026-09-30)
 		_space()
 		await wait_process_frames(1)
-		assert_gt(Game.clock_speed, 0, "after closing, Space starts it again")
+		assert_gt(Game.clock.speed, 0, "after closing, Space starts it again")
 	else:
 		bar.clock_button(1).pressed.emit()
-		assert_eq(Game.clock_speed, 1, "after closing, play starts it again")
-	Game.set_clock_speed(0)
+		assert_eq(Game.clock.speed, 1, "after closing, play starts it again")
+	Game.clock.set_speed(0)
 
 
 ## Final review minors: the crumb names the realm, the chosen cluster and

@@ -18,17 +18,17 @@ class EncounterPanelDouble extends BattleEncounterPanel:
 
 func after_each() -> void:
 	if _battle_original_data != null:
-		Game.restart()
-		Game.data = _battle_original_data
+		Game.run(&"restart")
+		Game.use_data(_battle_original_data)
 		_battle_original_data = null
 
 func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
 	_battle_original_data = Game.data
-	Game.restart()
-	Game.data = SuiteData.open_country(SuiteData.repo()) # Encounter controls use legal open formation ground.
+	Game.run(&"restart")
+	Game.use_data(SuiteData.open_country(SuiteData.repo())) # Encounter controls use legal open formation ground.
 	Game.data.balance["map3d_default"] = 0.0
-	Game.state = BattleScenario.two_battles(Game.data, day) if two else BattleScenario.contact(Game.data, day)
-	Game.engine = TickEngine.new(Game.data)
+	Game.run(&"adopt_state", [BattleScenario.two_battles(Game.data, day) if two else BattleScenario.contact(Game.data, day)])
+	Game.run(&"adopt_state", [Game.state])
 	var root := _root()
 	root.set_process(false)
 	if not real_panel:
@@ -39,24 +39,24 @@ func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
 	return root
 
 func _confirm_encounter() -> void:
-	assert_true(Game.has_method("resolve_battle_decision"), "Game owns encounter acknowledgements")
-	if not Game.has_method("resolve_battle_decision"):
+	assert_true(Game.kernel.command_kinds().has(&"resolve_battle_decision"), "Game owns encounter acknowledgements")
+	if not Game.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	var pending: Dictionary = Game.state.day_resolution.get("pending_decision", {})
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return
-	var out: Dictionary = Game.call("resolve_battle_decision", String(pending["token"]), "continue")
+	var out: Dictionary = Game.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
 	assert_eq(out.get("status"), "accepted")
-	assert_gt(Game.clock_speed, 0, "the face-off's continue runs the clock on (owner 2026-12-03)")
+	assert_gt(Game.clock.speed, 0, "the face-off's continue runs the clock on (owner 2026-12-03)")
 
 func test_encounter_stops_catchup() -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	root._process(40.0)
-	assert_eq(Game.clock_speed, 0, "stop at the first eight-second boundary")
+	assert_eq(Game.clock.speed, 0, "stop at the first eight-second boundary")
 	assert_eq(root.play_clock().banked(), 0.0, "discard the remaining four days")
-	assert_eq(Game.day_progress, 0.0)
+	assert_eq(Game.clock.day_progress, 0.0)
 	assert_eq(Game.state.day, 10)
 	assert_eq(Game.state.battles.size(), 1)
 	assert_eq(int(Game.state.battles[0]["rounds"]), 0)
@@ -65,7 +65,7 @@ func test_encounter_stops_catchup() -> void:
 			assert_eq(int(entry.get("dead", 0)) + int(entry.get("wounded", 0)), 0)
 	_confirm_encounter()
 	assert_eq(root.play_clock().banked(), 0.0)
-	if not Game.has_method("resolve_battle_decision"):
+	if not Game.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	root._process(0.0)
 	assert_eq(Game.state.day, 11, "resume the paid-for day immediately")
@@ -77,16 +77,16 @@ func test_encounter_stops_catchup() -> void:
 
 func test_encounter_preserves_selected_speed(speed = use_parameters([1, 2, 4])) -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(speed)
+	Game.clock.set_speed(speed)
 	var seconds := 8.0 / float(speed)
 	root._process(seconds - 0.1)
 	assert_true(Game.state.day_resolution.is_empty())
 	root._process(0.1)
-	assert_eq(Game.clock_speed, 0)
+	assert_eq(Game.clock.speed, 0)
 	_confirm_encounter()
-	if not Game.has_method("resolve_battle_decision"):
+	if not Game.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
-	assert_eq(Game.clock_speed, speed)
+	assert_eq(Game.clock.speed, speed)
 	root._process(0.0)
 	assert_eq(Game.state.day, 11)
 	root._process(seconds - 0.1)
@@ -96,47 +96,47 @@ func test_encounter_preserves_selected_speed(speed = use_parameters([1, 2, 4])) 
 
 func test_decision_lock_survives_other_windows() -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(4)
+	Game.clock.set_speed(4)
 	root._process(2.0)
-	assert_true(Game.is_holding_clock("battle_decision"))
+	assert_true(Game.clock.is_holding("battle_decision"))
 	for holder: String in ["ledger", "war_room"]:
-		Game.hold_clock(holder)
-		Game.release_clock_holds(holder)
+		Game.clock.hold(holder)
+		Game.clock.release(holder)
 		ClockControls.toggle()
-		assert_eq(Game.clock_speed, 0)
-	Game.release_clock_holds("", true)
-	assert_true(Game.is_holding_clock("battle_decision"), "view reset cannot dismiss a saved decision")
+		assert_eq(Game.clock.speed, 0)
+	Game.clock.release("", true)
+	assert_true(Game.clock.is_holding("battle_decision"), "view reset cannot dismiss a saved decision")
 	_confirm_encounter()
-	assert_false(Game.is_holding_clock("battle_decision"))
+	assert_false(Game.clock.is_holding("battle_decision"))
 
 func test_encounter_load_restores_pending_decision() -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(4)
+	Game.clock.set_speed(4)
 	root._process(2.0)
 	var pending: Dictionary = Game.state.day_resolution["pending_decision"].duplicate(true)
-	assert_true(Game.save_campaign(Game.save_path))
-	Game.restart()
-	Game.set_resume_speed(1)  # a fresh process has no in-memory speed preference
-	assert_eq(Game.load_campaign(Game.save_path), Game.Result.OK)
+	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]))
+	Game.run(&"restart")
+	Game.clock.set_resume_speed(1)  # a fresh process has no in-memory speed preference
+	assert_eq(Game.run(&"load_campaign", [Game.save_path]), Kernel.Result.OK)
 	assert_eq(Game.state.day_resolution["pending_decision"], pending)
-	assert_true(Game.is_holding_clock("battle_decision"))
-	assert_eq(Game.clock_speed, 0)
+	assert_true(Game.clock.is_holding("battle_decision"))
+	assert_eq(Game.clock.speed, 0)
 	assert_not_null(Game.engine, "load can resume without an earlier campaign engine")
 	_confirm_encounter()
-	assert_eq(Game.clock_speed, 4, "the interrupted save remembers the selected speed")
+	assert_eq(Game.clock.speed, 4, "the interrupted save remembers the selected speed")
 
 func test_multiple_first_encounters_each_require_confirmation() -> void:
 	var root := _battle_root(true)
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	root._process(40.0)
 	var first: String = Game.state.day_resolution["pending_decision"]["token"]
 	_confirm_encounter()
-	if not Game.has_method("resolve_battle_decision"):
+	if not Game.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	root._process(0.0)
 	var second: String = Game.state.day_resolution["pending_decision"]["token"]
 	assert_ne(first, second)
-	assert_eq(Game.clock_speed, 0)
+	assert_eq(Game.clock.speed, 0)
 	assert_eq(Game.state.day, 10)
 	_confirm_encounter()
 	root._process(0.0)
@@ -146,135 +146,137 @@ func test_multiple_first_encounters_each_require_confirmation() -> void:
 
 func test_encounter_month_end_only_publishes_after_completion() -> void:
 	var root := _battle_root(false, 30)
-	watch_signals(SignalHub)
-	Game.set_clock_speed(1)
+	var tally := EventTally.new().watch(&"month_closed")
+	Game.clock.set_speed(1)
 	root._process(40.0)
 	assert_eq(Game.state.tick, 1)
 	assert_eq(Game.state.day, 30)
-	assert_signal_not_emitted(SignalHub, "report_ready")
-	var blocked := Game.advance_day()
+	assert_eq(tally.count(&"month_closed"), 0)
+	var blocked: Dictionary = Game.run(&"advance_day")
 	assert_eq(blocked.get("status"), "blocked")
 	assert_false(bool(blocked.get("ticked", false)), "no completed-day output while blocked")
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(Game.state.tick, 2)
 	assert_eq(Game.state.day, 1)
-	assert_signal_emit_count(SignalHub, "report_ready", 1)
+	assert_eq(tally.count(&"month_closed"), 1)
 
 func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	root._process(8.0)
 	var token: String = Game.state.day_resolution["pending_decision"]["token"]
 	var before := SaveLoad.state_hash(Game.state)
-	assert_eq(Game.resolve_battle_decision("wrong", "continue")["status"], "stale")
-	assert_eq(Game.resolve_battle_decision(token, "wrong")["status"], "invalid")
+	assert_eq(Game.run(&"resolve_battle_decision", ["wrong", "continue"])["status"], "stale")
+	assert_eq(Game.run(&"resolve_battle_decision", [token, "wrong"])["status"], "invalid")
 	assert_eq(SaveLoad.state_hash(Game.state), before)
-	assert_true(Game.is_holding_clock("battle_decision"))
+	assert_true(Game.clock.is_holding("battle_decision"))
 	_confirm_encounter()
 	before = SaveLoad.state_hash(Game.state)
-	assert_eq(Game.resolve_battle_decision(token, "continue")["status"], "duplicate")
+	assert_eq(Game.run(&"resolve_battle_decision", [token, "continue"])["status"], "duplicate")
 	assert_eq(SaveLoad.state_hash(Game.state), before)
-	assert_eq(Game.clock_speed, 1, "a repeated choice changes nothing")
+	assert_eq(Game.clock.speed, 1, "a repeated choice changes nothing")
 
 func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	root._process(8.0)
 	var battle: Dictionary = Game.state.battles[0]
 	var code := String(battle["def"][0])
 	var reinforcement := code + "_fixture_reinforcement"
-	Game.state.army_roster[reinforcement] = Game.state.army_roster[code].duplicate(true)
-	Game.state.army_roster[reinforcement]["regiment_code"] = reinforcement
-	Game.state.regiments[reinforcement] = Game.state.regiments[code].duplicate(true)
-	assert_true(BattleSystem.join(Game.data, Game.state, int(battle["id"]), reinforcement, "def"))
+	Game.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = Game.state.army_roster[code].duplicate(true))
+	Game.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
+	Game.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = Game.state.regiments[code].duplicate(true))
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return BattleSystem.join(Game.data, st, int(battle["id"]), reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)
-	assert_eq(Game.clock_speed, 1)
+	assert_eq(Game.clock.speed, 1)
 	assert_eq(Game.state.day, 11)
-	assert_true(Game.pending_decision().is_empty())
+	assert_true(Game.kernel.query(&"pending_decision").is_empty())
 
 func test_manual_pause_discards_partial_day_time() -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	root._process(7.9)
 	ClockControls.toggle()
 	assert_eq(root.play_clock().banked(), 0.0)
 	ClockControls.toggle()
 	root._process(0.1)
 	assert_true(Game.state.day_resolution.is_empty())
-	assert_eq(Game.clock_speed, 1)
+	assert_eq(Game.clock.speed, 1)
 
 func test_compatibility_tick_resumes_day_without_publishing_empty_month() -> void:
 	var root := _battle_root()
 	var previous := TickReport.new()
 	previous.tick = 1
-	Game.current_report = previous
-	Game.set_clock_speed(1)
+	Game.kernel.current_report = previous
+	Game.clock.set_speed(1)
 	root._process(8.0)
 	_confirm_encounter()
-	watch_signals(SignalHub)
-	Game.next_tick()
+	var tally := EventTally.new().watch(&"month_closed")
+	Game.run(&"next_tick")
 	assert_eq(Game.state.day, 11)
 	assert_eq(Game.current_report, previous)
-	assert_signal_not_emitted(SignalHub, "report_ready")
+	assert_eq(tally.count(&"month_closed"), 0)
 
 func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	var root := _battle_root()
 	var cells := MapManors.manors_of_house(Game.data, Game.state, MapManors.crown(Game.state),
 		Game.data.resolve_realm("player_realm"))
 	var cell := int(cells[0])
-	assert_true(MapManors.start_work(Game.data, Game.state, cell, "chapel", "test"))
-	var work: Dictionary = Game.state.manor_works[str(cell)][0]
-	work["days"] = 10
-	work["done"] = 2900
-	var spy := CourierSystem.dispatch_spy(Game.data, Game.state, Vector2(500, 300))
-	spy["x_m"] = spy["aim_x_m"]
-	spy["y_m"] = spy["aim_y_m"]
-	spy["path"] = []
-	Game.set_clock_speed(1)
+	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.start_work(Game.data, st, cell, "chapel", "test")))
+	Game.fixture(func(st: GameState) -> void:
+		var work: Dictionary = st.manor_works[str(cell)][0]
+		work["days"] = 10
+		work["done"] = 2900)
+	var spy: Dictionary = Game.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(Game.data, st, Vector2(500, 300)))
+	Game.fixture(func(_st: GameState) -> void:   # spy is the state's own courier
+		spy["x_m"] = spy["aim_x_m"]
+		spy["y_m"] = spy["aim_y_m"]
+		spy["path"] = [])
+	Game.clock.set_speed(1)
 	root._process(8.0)
 	assert_false(root.report_popup().visible, "daily notices wait until completion")
 	assert_gt(Game.state.next_missive_id, 0, "the spy reported before encounter interruption")
 	assert_gt(MapManors.work_progress(Game.state, cell, "chapel"), 0.3)
-	assert_true(Game.save_campaign(Game.save_path))
+	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]))
 	root.load_saved_reign()
 	var got: Array[String] = []
 	var handler := func(line: String) -> void: got.append(line)
-	SignalHub.news_published.connect(handler)
+	Game.news_published.connect(handler)
 	_confirm_encounter()
 	root._process(0.0)
 	assert_true(root.report_popup().visible, "the saved pre-contact spy report opens once the day completes")
-	assert_eq(Game.clock_speed, 0)
+	assert_eq(Game.clock.speed, 0)
 	assert_eq(got.filter(func(line: String) -> bool: return "is 30% done" in line).size(), 1)
 	root._process(40.0)
 	assert_eq(got.filter(func(line: String) -> bool: return "is 30% done" in line).size(), 1)
-	SignalHub.news_published.disconnect(handler)
+	Game.news_published.disconnect(handler)
 
 func test_encounter_controller_routes_requests_and_restores_confirmation() -> void:
 	var root := _battle_root()
-	Game.set_clock_speed(4)
+	Game.clock.set_speed(4)
 	root._process(2.0)
 	var panel := root._battle_encounter as EncounterPanelDouble
-	var pending := BattlePresentation.decision(Game.data, Game.state, Game.pending_decision())
+	var pending := BattlePresentation.decision(Game.data, Game.state, Game.kernel.query(&"pending_decision"))
 	assert_true(panel.visible)
 	assert_eq(panel.shown_decision, pending)
 	assert_eq(panel.centered_rect, (root.current_screen.map_panel() as Control).get_global_rect())
 	assert_lt(panel.get_index(), root._pause_menu.get_index(), "pause menu remains reachable above the encounter")
 	panel.decision_selected.emit("stale", "continue")
 	assert_true(panel.visible, "an invalid request does not dismiss the encounter")
-	assert_eq(BattlePresentation.decision(Game.data, Game.state, Game.pending_decision()), pending)
+	assert_eq(BattlePresentation.decision(Game.data, Game.state, Game.kernel.query(&"pending_decision")), pending)
 	panel.deployment_requested.emit()
 	assert_true(root.war_room_screen().visible)
 	assert_false(panel.visible, "deployment is accessible while the decision remains pending")
-	assert_true(Game.is_holding_clock("battle_decision"))
-	assert_eq(BattlePresentation.decision(Game.data, Game.state, Game.pending_decision()), pending)
+	assert_true(Game.clock.is_holding("battle_decision"))
+	assert_eq(BattlePresentation.decision(Game.data, Game.state, Game.kernel.query(&"pending_decision")), pending)
 	root.war_room_screen().close(false)
 	assert_true(panel.visible, "closing deployment returns to the same confirmation")
 	assert_eq(panel.shown_decision, pending)
 	ClockControls.toggle()
-	assert_eq(Game.clock_speed, 0)
-	assert_true(Game.save_campaign(Game.save_path))
+	assert_eq(Game.clock.speed, 0)
+	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]))
 	root.restart_reign()
 	assert_false(panel.visible)
 	root.load_saved_reign()
@@ -282,8 +284,8 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	assert_eq(panel.shown_decision, pending)
 	panel.decision_selected.emit(String(pending["token"]), "continue")
 	assert_false(panel.visible)
-	assert_false(Game.is_holding_clock("battle_decision"))
-	assert_gt(Game.clock_speed, 0, "the click runs the clock on (owner 2026-12-03)")
+	assert_false(Game.clock.is_holding("battle_decision"))
+	assert_gt(Game.clock.speed, 0, "the click runs the clock on (owner 2026-12-03)")
 	root._process(0.0)
 	assert_eq(Game.state.day, 11, "the routed choice permits the already-paid day to finish")
 
@@ -293,7 +295,7 @@ func test_encounter_panel_is_request_only_and_restores_after_load() -> void:
 	if not ResourceLoader.exists(scene_path):
 		return
 	var root := _battle_root(false, 10, true)
-	Game.set_clock_speed(1)
+	Game.clock.set_speed(1)
 	root._process(8.0)
 	var panel: Control = root.find_child("BattleEncounterPanel", true, false)
 	assert_not_null(panel)
@@ -307,17 +309,17 @@ func test_encounter_panel_is_request_only_and_restores_after_load() -> void:
 	assert_eq((panel.get_node("Center") as Control).size, map_rect.size)
 	var standalone: Control = load(scene_path).instantiate()
 	add_child_autofree(standalone)
-	standalone.call("open", Game.data, Game.state, BattlePresentation.decision(Game.data, Game.state, Game.pending_decision()))
+	standalone.call("open", Game.data, Game.state, BattlePresentation.decision(Game.data, Game.state, Game.kernel.query(&"pending_decision")))
 	watch_signals(standalone)
 	var before := SaveLoad.state_hash(Game.state)
 	(standalone.find_child("Continue", true, false) as Button).pressed.emit()
 	assert_signal_emit_count(standalone, "decision_selected", 1)
 	assert_eq(SaveLoad.state_hash(Game.state), before, "panel only requests an acknowledgement")
-	assert_true(Game.save_campaign(Game.save_path))
+	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]))
 	root.restart_reign()
 	root.load_saved_reign()
 	assert_true(panel.visible, "loaded pending decision reopens the same window")
-	assert_true(Game.is_holding_clock("battle_decision"))
+	assert_true(Game.clock.is_holding("battle_decision"))
 
 func _root() -> GameRoot:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
@@ -398,15 +400,15 @@ func _menu_btn(r: GameRoot, node_name: String) -> Button:
 func test_pause_menu_opens_via_signal_and_restart_returns_to_menu() -> void:
 	var r := _root()
 	await wait_process_frames(2)
-	SignalHub.menu_requested.emit()
+	Game.menu_requested.emit()
 	assert_false(r.pause_menu().visible, "no pause menu on the main menu screen")
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	SignalHub.menu_requested.emit()
+	Game.menu_requested.emit()
 	assert_true(r.pause_menu().visible, "MENU button opens the pause menu in play")
 	_menu_btn(r, "Resume").pressed.emit()
 	assert_false(r.pause_menu().visible, "Resume closes it")
-	SignalHub.menu_requested.emit()
+	Game.menu_requested.emit()
 	_menu_btn(r, "Restart").pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.MENU)
@@ -420,16 +422,16 @@ func test_pause_menu_save_then_load_resumes_at_court() -> void:
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
 	var saved_tick: int = Game.state.tick
-	SignalHub.menu_requested.emit()
+	Game.menu_requested.emit()
 	_menu_btn(r, "SaveGame").pressed.emit()
 	_menu_btn(r, "Restart").pressed.emit()
 	await wait_process_frames(2)
 	assert_null(Game.state)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	SignalHub.menu_requested.emit()
+	Game.menu_requested.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.COURT, "a clean save resumes at court")
@@ -445,9 +447,9 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
 	if not Game.state.pending_event.is_empty():
-		Game.apply_event_choice(String(Game.state.pending_event["choices"][0]["choice_id"]))
-	Game.engine.events._fire("ev_01", Game.state)
-	SignalHub.menu_requested.emit()
+		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
+	Game.menu_requested.emit()
 	_menu_btn(r, "SaveGame").pressed.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
@@ -462,8 +464,8 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 ## The HEIGHTS tab (owner request 2026-09-12): the relief is a theme you ask
 ## for, so it starts off and the tab hands it to the screen's map.
 func test_heights_tab_toggles_the_maps_height_theme() -> void:
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -481,8 +483,8 @@ func test_heights_tab_toggles_the_maps_height_theme() -> void:
 func test_the_war_room_tab_opens_the_plotting_room() -> void:
 	assert_true("WAR ROOM" in BottomBar.TABS)
 	assert_false("WAR ROOM" in BottomBar.TOGGLES, "it opens a page, it is not a map toggle")
-	Game.start_campaign(42)
-	Game.next_tick()
+	Game.run(&"start_campaign", [42])
+	Game.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -507,24 +509,24 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	Game.data.balance["time_day_seconds"] = 0.001
 	# Tick 1 may have rolled an event; a pending event holds the clock, so
 	# clear it to watch the days.
-	Game.state.pending_event = {}
+	Game.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var before: int = Game.state.absolute_day()
 	r.current_screen.top_bar().clock_button(1).pressed.emit()
-	assert_eq(Game.clock_speed, 1)
+	assert_eq(Game.clock.speed, 1)
 	await wait_until(func() -> bool: return Game.state.absolute_day() > before, 2.0)
 	assert_gt(Game.state.absolute_day(), before, "days pass without Wave them on")
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	Game.state.pending_event = {}
+	Game.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var day_before: int = Game.state.absolute_day()
 	await wait_process_frames(5)
 	assert_eq(Game.state.absolute_day(), day_before, "paused: nothing moves")
-	Game.set_clock_speed(4)
+	Game.clock.set_speed(4)
 	await wait_until(func() -> bool: return Game.state.absolute_day() > day_before, 2.0)
 	assert_gt(Game.state.absolute_day(), day_before, "days pass on the court")
-	Game.set_clock_speed(0)
+	Game.clock.set_speed(0)
 	var frozen: int = Game.state.absolute_day()
 	await wait_process_frames(5)
 	assert_eq(Game.state.absolute_day(), frozen, "paused again")
@@ -539,12 +541,12 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 ## Final review (owner 2026-09-18): the bench's clock hold writes the state
 ## through Game, never from GameRoot.
 func test_game_holds_the_day_short_of_the_month_end() -> void:
-	Game.start_campaign(42)
-	Game.state.day = 20
-	assert_false(Game.hold_day_before_month_end(25), "under the ceiling: untouched")
+	Game.run(&"start_campaign", [42])
+	Game.fixture(func(s: GameState) -> void: s.day = 20)
+	assert_false(Game.run(&"hold_day_before_month_end", [25]), "under the ceiling: untouched")
 	assert_eq(Game.state.day, 20)
-	Game.state.day = 26
-	assert_true(Game.hold_day_before_month_end(25))
+	Game.fixture(func(s: GameState) -> void: s.day = 26)
+	assert_true(Game.run(&"hold_day_before_month_end", [25]))
 	assert_eq(Game.state.day, 1, "rolled back to the month's first day")
 
 ## Owner 2026-09-19: the menu switches the music off, and the choice is
@@ -621,21 +623,21 @@ func test_space_pauses_and_resumes_the_game() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	Game.set_clock_speed(int(Game.data.bal("time_speed_fast")))
+	Game.clock.set_speed(int(Game.data.bal("time_speed_fast")))
 	r._input(_space())
-	assert_eq(Game.clock_speed, 0, "Space pauses")
+	assert_eq(Game.clock.speed, 0, "Space pauses")
 	r._input(_space())
-	assert_eq(Game.clock_speed, int(Game.data.bal("time_speed_fast")), "and resumes at the speed it ran")
-	Game.set_clock_speed(0)
+	assert_eq(Game.clock.speed, int(Game.data.bal("time_speed_fast")), "and resumes at the speed it ran")
+	Game.clock.set_speed(0)
 	r.toggle_pause_menu()
 	r._input(_space())
-	assert_eq(Game.clock_speed, 0, "not under the pause menu")
+	assert_eq(Game.clock.speed, 0, "not under the pause menu")
 	r.toggle_pause_menu()
 	var box := LineEdit.new()
 	r.add_child(box)
 	box.grab_focus()
 	r._input(_space())
-	assert_eq(Game.clock_speed, 0, "a space typed in a text box is a space")
+	assert_eq(Game.clock.speed, 0, "a space typed in a text box is a space")
 	box.queue_free()
 
 ## Owner 2026-09-30 (游戏开始的UI和游戏内的menu功能要一致): the title screen and
