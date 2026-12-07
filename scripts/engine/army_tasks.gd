@@ -9,8 +9,9 @@ extends RefCounted
 ## The laws a kind's actions are limited by: kind -> [law, forbidding value, words key].
 
 
-static func _refuse(repo: DataRepository, key: String) -> Dictionary:
-	return {"ok": false, "reason": String(repo.task_words.get(key, key))}
+## A refusal: {ok: false, reason: the message `key`}.
+static func _refuse(_repo: DataRepository, key: String) -> Dictionary:
+	return {"ok": false, "reason": Msg.make(key)}
 
 
 ## A town the crown knows: a realm town, or one a filed report covers (the same
@@ -52,42 +53,42 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 	var kind := String(task.get("kind", ""))
 	var codes: Array = task.get("unit_codes", [])
 	if codes.is_empty():
-		return _refuse(repo, "no_units")
+		return _refuse(repo, "order.refused.task_no_units")
 	for c: Variant in codes:
 		if not _own_land_unit(repo, state, realm, String(c)):
-			return _refuse(repo, "bad_unit")
+			return _refuse(repo, "order.refused.task_bad_unit")
 		if TownMilitia.town_of(state, String(c)) != "":
-			return _refuse(repo, "militia")
+			return _refuse(repo, "order.refused.militia_stays")
 	if not repo.task_kinds.has(kind):
-		return _refuse(repo, "bad_kind")
+		return _refuse(repo, "order.refused.task_bad_kind")
 	var spec: Dictionary = repo.task_kinds[kind]
 	var radius := int(task.get("radius_m", 0))
 	if radius <= 0 or radius > int(repo.bal("task_max_radius_m")):
-		return _refuse(repo, "bad_radius")
+		return _refuse(repo, "order.refused.task_bad_radius")
 	var center := Vector2i(int(task.get("center_x_m", 0)), int(task.get("center_y_m", 0)))
 	var k := ArmySystem.metres_per_pack_px(repo)
 	# the map is half-open: the far edge itself is already off it
 	if center.x < 0 or center.y < 0 or center.x >= int(float(repo.map_info.get("width", "0"))) * k \
 			or center.y >= int(float(repo.map_info.get("height", "0"))) * k:
-		return _refuse(repo, "off_map")
+		return _refuse(repo, "order.refused.task_off_map")
 	var policy := String(task.get("encounter_policy", ""))
 	if policy == "":
 		policy = String(spec["default_encounter"])
 	elif not policy in (spec["allowed_encounters"] as Array):
-		return _refuse(repo, "bad_policy")
+		return _refuse(repo, "order.refused.task_bad_policy")
 	var target := String(task.get("known_target_id", ""))
 	var towns := known_towns_in(repo, state, center, radius)
 	if kind == "destroy" and target == "":
-		return _refuse(repo, "destroy_no_kind")
+		return _refuse(repo, "order.refused.task_destroy_no_kind")
 	if kind == "siege":
 		if towns.is_empty():
-			return _refuse(repo, "siege_no_town")
+			return _refuse(repo, "order.refused.task_siege_no_town")
 		if target == "" and towns.size() > 1:
-			return _refuse(repo, "siege_choose")
+			return _refuse(repo, "order.refused.task_siege_choose")
 		if target == "":
 			target = String(towns[0])
 		elif not target in towns:
-			return _refuse(repo, "siege_bad_target")
+			return _refuse(repo, "order.refused.task_siege_bad_target")
 	var dest := ArmySystem.metres_to_pack(repo, center)
 	var units: Array = []
 	var limits: Array = []
@@ -99,9 +100,9 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 			"commander_id": UnitRoster.commander_of(state, code),
 			"eta_days": CourierSystem.arrival_days(repo, state, code, dest)})
 		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
-			var words := String(repo.task_words.get(lim[2], lim[2]))
-			if String(LawSystem.received(repo, state, lim[0], code)["value"]) == lim[1] and not words in limits:
-				limits.append(words)
+			var limit := Msg.make("order.limit." + String(lim[2]))
+			if String(LawSystem.received(repo, state, lim[0], code)["value"]) == lim[1] and not limit in limits:
+				limits.append(limit)
 	var fees := courier_fees(repo, state, codes)
 	var gold := int(OrderCosts.gold_of(repo, "ARMY_TASK")) + fees
 	return {"ok": true, "kind": kind, "units": units, "towns": towns, "target": target,
@@ -189,11 +190,11 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 	if id != "":
 		rec = task_of(state, id)
 		if rec.is_empty():
-			return {"ok": false, "reason": String(repo.task_words["no_task"])}
+			return {"ok": false, "reason": Msg.make("order.refused.task_no_task")}
 		if (rec["unit_codes"] as Array) != codes:
-			return {"ok": false, "reason": String(repo.task_words["task_units"])}
+			return {"ok": false, "reason": Msg.make("order.refused.task_task_units")}
 		if live_units(rec).is_empty():
-			return {"ok": false, "reason": String(repo.task_words["task_over"])}
+			return {"ok": false, "reason": Msg.make("order.refused.task_task_over")}
 		for key: String in snap:
 			if key != "cancel":
 				rec[key] = snap[key]
@@ -222,10 +223,10 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 static func cancel(repo: DataRepository, state: GameState, id: String, request_id := "") -> Dictionary:
 	var task := task_of(state, id)
 	if task.is_empty():
-		return {"ok": false, "reason": String(repo.task_words["no_task"])}
+		return {"ok": false, "reason": Msg.make("order.refused.task_no_task")}
 	var live := live_units(task)
 	if live.is_empty():
-		return {"ok": false, "reason": String(repo.task_words["task_over"])}
+		return {"ok": false, "reason": Msg.make("order.refused.task_task_over")}
 	_revise(state, task, {"kind": task["kind"], "center_x_m": task["center_x_m"],
 		"center_y_m": task["center_y_m"], "radius_m": task["radius_m"], "known_target_id": task["known_target_id"],
 		"encounter_policy": task["encounter_policy"], "supply_floor": 0, "cancel": true,
@@ -241,7 +242,7 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	var task := task_of(state, id)
 	if task.is_empty() or not (task["units"] as Dictionary).has(unit) \
 			or not (task["revisions"] as Dictionary).has(str(revision)):
-		return {"status": "invalid", "reason": String(repo.task_words["no_task"])}
+		return {"status": "invalid", "reason": Msg.make("order.refused.task_no_task")}
 	var u: Dictionary = task["units"][unit]
 	if revision <= int(u["received_revision"]):
 		var why := "revision %d came after revision %d and is set aside" % [revision, int(u["received_revision"])]

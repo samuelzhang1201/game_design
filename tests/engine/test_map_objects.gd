@@ -250,7 +250,7 @@ func test_a_regiment_card_shows_its_state() -> void:
 	for st: Dictionary in card["stats"]:
 		order.append(String(st["key"]))
 		text[String(st["key"])] = String(st["text"])
-		assert_ne(String(st["tooltip"]), "", "%s explains itself" % st["key"])
+		assert_ne(Words.text(Game.data, s, st["tooltip"]), "", "%s explains itself" % st["key"])
 	for key in ["army_terrain", "army_height", "army_morale", "army_wounded", "army_supply", "army_training", "army_strength"]:
 		assert_true(text.has(key), key)
 	assert_true(text.has("army_height"))
@@ -267,7 +267,7 @@ func test_a_regiment_card_shows_its_state() -> void:
 	var supply_tip := ""
 	for st: Dictionary in card["stats"]:
 		if String(st["key"]) == "army_supply":
-			supply_tip = String(st["tooltip"])
+			supply_tip = Words.text(Game.data, s, st["tooltip"])
 	assert_string_contains(supply_tip, "it carries %d days" % ArmySystem.carry_of(Game.data, s.regiments[code]))
 	assert_eq(text["army_training"], ArmySystem.training_grade(Game.data, int(s.regiments[code]["training"])))
 	assert_true(text["army_strength"] in ["Strong", "Average", "Weak"])

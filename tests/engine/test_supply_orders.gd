@@ -232,7 +232,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	assert_eq(CourierSystem.headline(repo, d), "Supply orders for %s delivered at %s." % [rl, tl])
 	actions.execute(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 25}), s)
 	var carry: Dictionary = s.couriers[s.couriers.size() - 1]
-	assert_eq(String(CourierCard.card(repo, s, int(carry["id"]))["fields"][0][1]), "Orders to carry 25 days")
+	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, int(carry["id"]))["fields"][0][1]), "Orders to carry 25 days")
 
 ## Final review 3: a new rate from the town the line already draws on keeps
 ## the wagons rolling — only the rate (and the order) change, no fresh ride.

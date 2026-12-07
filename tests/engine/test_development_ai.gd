@@ -143,4 +143,4 @@ func test_foreign_lines_are_not_the_players_outcome() -> void:
 	assert_false(foreign.is_empty())
 	for o: Dictionary in s.recent_outcomes.slice(before):
 		for e: Dictionary in o["effects"]:
-			assert_ne(String(e["reason"]), String(foreign[0]["reason"]))
+			assert_ne(str(e["reason"]), str(foreign[0]["reason"]))

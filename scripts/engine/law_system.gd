@@ -344,12 +344,6 @@ static func allowed(repo: DataRepository, law: String, text: String) -> bool:
 	return (d["values"] as Array).has(text)
 
 
-## A value's word for the screen and the letters: law_words.csv's
-## `value_<value>` when it has one (On, Off), else the value capitalised.
-static func value_label(repo: DataRepository, text: String) -> String:
-	return String(repo.law_words.get("value_" + text, text.capitalize()))
-
-
 ## A province's decree point: its capital town, else its centre (pack px).
 static func province_px(repo: DataRepository, code: String) -> Vector2:
 	var row: Dictionary = repo.provinces.get(code, {})
@@ -467,42 +461,44 @@ static func is_resend(repo: DataRepository, state: GameState, law: String, val: 
 	return _resend(repo, state, law, canonical(repo, law, val))
 
 
-## Why a decree of `law` to `value` (a law's String) is refused; "" when it
-## may be sent. ActionSystem's LAW_SET validation (the model and the news bar
-## read these words).
-static func refusal(repo: DataRepository, state: GameState, law: String, val: String) -> String:
-	return String(refusal_of(repo, state, law, val)["text"])
+## Why a decree of `law` to `value` (a law's String) is refused, as a message
+## (Msg.ok() when it may be sent). ActionSystem's LAW_SET validation (the
+## model and the news bar read its words).
+static func refusal(repo: DataRepository, state: GameState, law: String, val: String) -> Dictionary:
+	return refusal_of(repo, state, law, val)["message"]
 
 
-## The refusal as {text: `refusal`'s words, key: unchanged | cooldown | gold |
-## no_recipient | invalid ("" when it may be sent), days: the cooldown's days
-## left (0 for any other)}. The laws screen words a key from law_words.csv
-## `refusal_<key>`; a cooldown's days count day-ends, the running day first,
-## as every day count shown (the law may change again on the month the
-## cooldown names, `law_cooldown`).
+## The refusal as {message: `refusal`'s message, key: unchanged | cooldown |
+## gold | no_recipient | honour_bound | invalid ("" when it may be sent), days:
+## the cooldown's days left (0 for any other)}. The laws screen words a key
+## as locale law.refusal_<key>; a cooldown's days count day-ends, the running
+## day first, as every day count shown (the law may change again on the month
+## the cooldown names, `law_cooldown`).
 static func refusal_of(repo: DataRepository, state: GameState, law: String, val: String) -> Dictionary:
 	val = canonical(repo, law, val)
 	var d := def(repo, law)
 	if d.is_empty():
-		return {"text": "No such law: " + law, "key": "invalid", "days": 0}
-	var label := String(d["label"])
+		return {"message": Msg.make("order.refused.law_unknown", {"law_id": law}), "key": "invalid", "days": 0}
 	if not allowed(repo, law, val):
-		return {"text": "%s is not a value of %s" % [val, label], "key": "invalid", "days": 0}
+		return {"message": Msg.make("order.refused.law_bad_value", {"value": val, "law_label": law}),
+			"key": "invalid", "days": 0}
 	if _honour_bound(repo, state, law, val):
-		return {"text": String(repo.law_words.get("refusal_honour_bound", "")), "key": "honour_bound", "days": 0}
+		return {"message": Msg.make("law.refusal_honour_bound"), "key": "honour_bound", "days": 0}
 	var resend := _resend(repo, state, law, val)
 	if decreed(repo, state, law) == val and not resend:
-		return {"text": "%s is already %s" % [label, val], "key": "unchanged", "days": 0}
+		return {"message": Msg.make("order.refused.law_unchanged", {"law_label": law, "value": val}),
+			"key": "unchanged", "days": 0}
 	var until := int(state.law_cooldown.get(law, 0))
 	if not resend and until > state.tick:
 		var days := (until - state.tick - 1) * Calendar.DAYS_PER_TICK + Calendar.DAYS_PER_TICK - state.day + 1
-		return {"text": "%s is on cooldown until tick %d" % [label, until], "key": "cooldown", "days": days}
+		return {"message": Msg.make("order.refused.law_cooldown", {"law_label": law, "tick": until}),
+			"key": "cooldown", "days": days}
 	var n := recipients(repo, state, law, resend).size()
 	if n == 0:
-		return {"text": "No place to send it to", "key": "no_recipient", "days": 0}
+		return {"message": Msg.make("order.refused.law_no_recipient"), "key": "no_recipient", "days": 0}
 	if float(state.metrics.get("treasury", 0.0)) < float(order_gold(repo, law, resend) + n * CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)):
-		return {"text": "The chancery cannot pay the couriers", "key": "gold", "days": 0}
-	return {"text": "", "key": "", "days": 0}
+		return {"message": Msg.make("order.refused.law_no_gold"), "key": "gold", "days": 0}
+	return {"message": Msg.ok(), "key": "", "days": 0}
 
 
 ## Whether the player's realm, at a tier carrying the `honour_bound` flag, may
@@ -515,14 +511,14 @@ static func _honour_bound(repo: DataRepository, state: GameState, law: String, v
 
 ## What a decree would cost and take, for the screen (§5): {couriers, fee
 ## (one ordinary fee a courier), gold (order_gold), max_days (the longest
-## ride), refusal (`refusal`'s words), refusal_key and wait_days
+## ride), refusal (`refusal`'s message), refusal_key and wait_days
 ## (`refusal_of`'s key and days)}. ActionSystem charges exactly gold + fee.
 ## An unchanged value (the decree's own, nothing missing — most rows of the
 ## screen) is refused before any ride is worked out: zeros, the same shape.
 static func preview(repo: DataRepository, state: GameState, law: String, val: String) -> Dictionary:
 	val = canonical(repo, law, val)
 	var no := refusal_of(repo, state, law, val)
-	var why := String(no["text"])
+	var why: Dictionary = no["message"]
 	if def(repo, law).is_empty() or not allowed(repo, law, val) or String(no["key"]) == "unchanged":
 		return {"couriers": 0, "fee": 0, "gold": 0, "max_days": 0, "refusal": why,
 			"refusal_key": String(no["key"]), "wait_days": 0}

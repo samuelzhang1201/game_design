@@ -1,0 +1,212 @@
+extends GutTest
+## Words turns a message (Msg: {key, params}) into the player's words
+## through the current language's table (docs/design/I18N.md). The engine
+## hands over keys and ids; the words, and the names of the ids, are chosen
+## here, at display time, in the language of the moment.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+const EN := "res://locale/en.po"
+
+var repo: DataRepository
+var state: GameState
+var zh: Translation
+
+
+func before_all() -> void:
+	repo = SuiteData.repo()
+	state = SuiteData.campaign(repo, 7)
+
+
+func after_each() -> void:
+	if zh != null:
+		TranslationServer.remove_translation(zh)
+		zh = null
+	TranslationServer.set_locale("en")
+
+
+func _mine() -> String:
+	for code: String in state.regiments:
+		return code
+	return ""
+
+
+func test_a_legal_order_says_nothing() -> void:
+	assert_eq(Words.text(repo, state, Msg.ok()), "")
+	assert_false(Words.refuses(Msg.ok()))
+	assert_true(Words.refuses(Msg.make("order.refused.off_map")))
+
+
+func test_a_key_is_looked_up_and_its_params_filled() -> void:
+	assert_eq(Words.text(repo, state, Msg.make("order.refused.no_gold", {"action": "LEVY_RAISE", "gold": 12})),
+		"Cannot afford LEVY_RAISE (needs 12 gold)")
+
+
+func test_an_id_is_named_when_it_is_shown() -> void:
+	var code := _mine()
+	var label := String(Units.row(repo, code, state)["label"])
+	assert_eq(Words.text(repo, state, Msg.make("order.refused.not_yours", {"regiment": code})),
+		label + " is not yours to command")
+	var cell: int = repo.manors.keys()[0]
+	assert_eq(Words.text(repo, state, Msg.make("order.refused.manor_outside_realm", {"manor": cell})),
+		MapManors.label_of(repo, cell) + " lies outside the realm")
+
+
+func test_a_capitalised_placeholder_opens_the_sentence() -> void:
+	assert_eq(Words.text(repo, state, Msg.make("order.refused.audit_no_books", {"flow": "works"})),
+		"The building works keeps no books to audit")
+
+
+func test_a_pool_code_is_worded_through_the_table() -> void:
+	assert_eq(Words.text(repo, state, Msg.make("order.refused.goods_stock_low", {"pool": "civil", "have": 5})),
+		"The civil stock holds only 5 gold of goods")
+
+
+## A source not moved to keys yet hands over English: shown as it is, whether
+## it comes wrapped (Msg.legacy) or bare (a String in an old save).
+func test_legacy_english_is_shown_as_it_is() -> void:
+	assert_eq(Words.text(repo, state, Msg.legacy("No place to send it to")), "No place to send it to")
+	assert_eq(Words.text(repo, state, "The chancery cannot pay"), "The chancery cannot pay")
+	assert_true(Words.refuses("The chancery cannot pay"))
+	assert_false(Words.refuses(""))
+
+
+## The point of the step: the same message reads in whatever language is
+## current, names included, with no change to the engine or the state.
+func test_the_same_message_reads_in_another_language() -> void:
+	zh = Translation.new()
+	zh.locale = "zh"
+	zh.add_message("order.refused.not_yours", "{regiment}不归你指挥")
+	TranslationServer.add_translation(zh)
+	TranslationServer.set_locale("zh")
+	var code := _mine()
+	var m := Msg.make("order.refused.not_yours", {"regiment": code})
+	assert_eq(Words.text(repo, state, m), String(Units.row(repo, code, state)["label"]) + "不归你指挥")
+	assert_eq(Words.text(repo, state, Msg.make("order.refused.off_map")), "That is off the map",
+		"a key the language lacks falls back to English")
+
+
+## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
+## under one is named by its code, which the data's completeness test below
+## checks, not by a literal.
+const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.",
+	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
+## The domains a key literal starts with.
+const DOMAINS := "(?:order|army|conduct|law|courier|court|words|war|goods|legacy)"
+
+
+func _table() -> Dictionary:
+	var table: Translation = load(EN)
+	var out := {}
+	for k: StringName in table.get_message_list():
+		out[String(k)] = String(table.get_message(k))
+	return out
+
+
+func _sources() -> String:
+	var src := ""
+	for path: String in _scripts("res://scripts"):
+		src += FileAccess.get_file_as_string(path) + "\n"
+	return src
+
+
+## Every key the code names is in the English table; every line of the table
+## is named by the code — by a literal, by a computed prefix, or (the laws
+## screen's words) by `_word("<w>")` for law.<w>.
+func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
+	var in_table := _table()
+	assert_false(in_table.is_empty(), EN + " loads")
+	var src := _sources()
+	var literal := {}
+	for m: RegExMatch in RegEx.create_from_string("\"(" + DOMAINS + "\\.[a-z0-9_.]*[a-z0-9_])\"").search_all(src):
+		literal[m.get_string(1)] = true
+	var words := {}
+	for m: RegExMatch in RegEx.create_from_string("_word\\(\"([a-z0-9_]+)\"\\)").search_all(src):
+		words["law." + m.get_string(1)] = true
+	for m: RegExMatch in RegEx.create_from_string("Words\\.word\\(\"([a-z_.]+)\", \"([a-z0-9_]+)\"\\)").search_all(src):
+		words[m.get_string(1) + "." + m.get_string(2)] = true
+	var missing: Array = literal.keys().filter(func(k: String) -> bool:
+		return not in_table.has(k) and not COMPUTED.any(func(p: String) -> bool: return k == p or k == p.trim_suffix(".")))
+	var unused: Array = in_table.keys().filter(func(k: String) -> bool:
+		return not literal.has(k) and not words.has(k) and not COMPUTED.any(func(p: String) -> bool: return k.begins_with(p)))
+	assert_eq(missing, [], "keys the code names that %s lacks" % EN)
+	assert_eq(unused, [], "lines of %s no code names: %s" % [EN, str(unused)])
+	assert_true(ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()).has(EN),
+		"the project loads the English table")
+
+
+## Every code a computed key is built from has its words.
+func test_every_code_word_is_in_the_table() -> void:
+	var want: Array = []
+	for o: String in [ArmySystem.ORDER_MARCH, ArmySystem.ORDER_GARRISON, ArmySystem.ORDER_STANDBY, "camp", "camped"]:
+		want.append("army.order." + o)
+	for arm: String in repo.world_table("military", "unit_types"):
+		want.append("army.arm." + arm)
+	for row: Dictionary in repo.army_morale_bands:
+		want.append("army.morale." + String(row["band"]))
+	for kind: String in repo.task_kinds:
+		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
+			want.append("order.limit." + String(lim[2]))
+	for tab: String in ["economy", "politics", "military"]:
+		want.append("law.page_" + tab)
+	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:
+		want.append("law.refusal_" + key)
+	var table := _table()
+	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
+
+
+## Invariant 5 holds for the tables too: no line names a kingdom.
+func test_no_line_names_a_kingdom() -> void:
+	var table := _table()
+	for k: String in table:
+		for kingdom: Dictionary in repo.kingdoms.values():
+			var name := String(kingdom["label"]).to_lower()
+			assert_false(name != "" and String(table[k]).to_lower().contains(name), "%s names %s" % [k, kingdom["label"]])
+
+
+## The laws screen's summary reads as it did when its words were a data table.
+func test_law_effect_summaries_read_as_before() -> void:
+	var said := func(law: String, value: String) -> String:
+		return " · ".join(Words.each(repo, state, LawEffects.summary(repo, law, value)))
+	assert_eq(said.call("plunder", "allow"),
+		"Morale +2 · Contentment −0.4/month · Church −0.2/month · Legitimacy −0.1/month · A standing order")
+	assert_eq(said.call("plunder", "forbid"), "")
+	assert_eq(said.call("register_prisoners", "on"),
+		"Treasury −2/month per 1,000 men · Legitimacy +0.1/month · A standing order")
+	assert_eq(said.call("truce_days", "on"), "Church +0.3/month · Pace −50‰ · Chivalry +1/month")
+	assert_eq(said.call("justice_severity", "4"), "Unrest −2 per point, once · Contentment −2 per point, once")
+
+
+## A law at a value: the table's own phrase, else one built from its label.
+func test_law_phrases_and_values() -> void:
+	assert_eq(Words.law_phrase(repo, "ransom", "ransom"), "ransom captives")
+	assert_eq(Words.value_word("on"), "On")
+	assert_eq(Words.value_word("restrained"), "No charge or pursuit")
+	assert_eq(Words.value_word("sometimes"), "Sometimes", "a value with no word is capitalised")
+	assert_eq(Words.text(repo, state, Msg.make("law.reason.decreed", {"law_label": "tax_rate", "value_word_lower": "on",
+		"n": 3, "days": Msg.make("words.days", {"n": 1})})), "Tax rate decreed on: 3 couriers, the last in about 1 day")
+
+
+## Figures in tenths, plurals and lists.
+func test_figures_plurals_and_lists() -> void:
+	var r := func(key: String, p: Dictionary) -> String: return Words.text(repo, state, Msg.make(key, p))
+	assert_eq(r.call("law.effect.monthly", {"channel": "peasant_contentment", "amount_figure_tenths": -4}), "Contentment −0.4/month")
+	assert_eq(r.call("law.effect.mark", {"channel": "morale_mark", "amount_figure_tenths": 20}), "Morale +2")
+	assert_eq(r.call("law.reason.flat", {"law_phrase": "ransom:ransom", "channel": "treasury", "amount_tenths": 20, "why": "fees"}),
+		"ransom captives: treasury +2.0 (fees)")
+	assert_eq(r.call("words.days", {"n": 1}), "1 day")
+	assert_eq(r.call("words.days", {"n": 4}), "4 days")
+	assert_eq(r.call("courier.carrying", {"orders": ["Orders to march", Msg.make("courier.decree", {"law_label": "tax_rate", "value_word": "on"})]}),
+		"Orders to march · Decree: Tax rate → On")
+
+
+static func _scripts(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var d := DirAccess.open(dir)
+	if d == null:
+		return out
+	for f: String in d.get_files():
+		if f.ends_with(".gd"):
+			out.append(dir + "/" + f)
+	for sub: String in d.get_directories():
+		out.append_array(_scripts(dir + "/" + sub))
+	return out

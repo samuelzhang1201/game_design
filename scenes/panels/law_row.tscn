@@ -18,7 +18,7 @@ mouse_filter = 2
 
 [node name="GroupTitle" type="Label" parent="." unique_id=1449097703]
 unique_name_in_owner = true
-editor_description = "Shown and worded by LawRow.setup: the group's title (law_words.csv group_<key>) over the first row of each military group."
+editor_description = "Shown and worded by LawRow.setup: the group's title (locale law.group_<key>) over the first row of each military group."
 visible = false
 layout_mode = 2
 theme_type_variation = &"HeaderLabel"

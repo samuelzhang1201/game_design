@@ -364,12 +364,13 @@ static func drift_morale(morale: int, mark: int, step: int) -> int:
 		return mini(morale + step, mark)
 	return maxi(morale - step, mark)
 
-## "well fed" / "on short rations" / "starving" — the word a supply score
-## reads as (data/army/army_morale_words.csv, highest min_score first).
-static func morale_word(repo: DataRepository, score: int) -> String:
-	for row: Dictionary in repo.army_morale_words:
+## well_fed / short_rations / starving — the band a supply score falls in
+## (data/army/army_morale_bands.csv, highest min_score first); a message
+## names it as a `band` param, worded army.morale.<band>.
+static func morale_band(repo: DataRepository, score: int) -> String:
+	for row: Dictionary in repo.army_morale_bands:
 		if score >= int(row["min_score"]):
-			return String(row["word"])
+			return String(row["band"])
 	return ""
 
 ## --- Terrain (spec §4) ---------------------------------------------------

@@ -99,7 +99,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 			fee = true
 	assert_true(fee, "the fee is a ledger line with its reason")
 	var card := CourierCard.card(repo, s, int(c["id"]))
-	assert_eq(String(card["fields"][0][1]), "Stance orders: " + String(repo.battle_stances["hold"]["label"]),
+	assert_eq(Words.text(repo, s, card["fields"][0][1]), "Stance orders: " + String(repo.battle_stances["hold"]["label"]),
 		"his card says what he carries")
 	assert_eq(String(s.regiments[code]["stance"]), "steady", "nothing changes until he arrives")
 	# a standing order is not a halt: the march's arrival day ignores him

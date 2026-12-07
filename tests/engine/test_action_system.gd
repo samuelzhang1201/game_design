@@ -24,8 +24,8 @@ func test_cooldown_enforced() -> void:
 	var req := ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": str(now + 1)})
 	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
-	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("LAW_SET",
-		{"law": "tax_rate", "value": str(now + 2)}), s)), "cooldown")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("LAW_SET",
+		{"law": "tax_rate", "value": str(now + 2)}), s)), "order.refused.law_cooldown")
 
 ## The tax is a law now: the decree moves the rate's mirror at once (spec
 ## 2026-10-08-laws-tab-design §2.5) and its law line says why.
@@ -38,7 +38,8 @@ func test_tax_adjust_moves_rate_with_reason() -> void:
 	for e in out["effects"]:
 		if String(e.get("metric", "")) == "law":
 			found = true
-			assert_string_contains(e["reason"], "Tax rate")
+			assert_eq(Msg.key_of(e["reason"]), "law.reason.decreed")
+			assert_eq(e["reason"]["params"]["law_label"], "tax_rate")
 	assert_true(found)
 
 func test_reward_changes_opinion_with_reason() -> void:
@@ -51,10 +52,10 @@ func test_reward_changes_opinion_with_reason() -> void:
 	assert_lt(s.metrics["treasury"], gold_before)
 
 func test_bad_params_rejected() -> void:
-	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": 99}), s)),
-		"not a value")
-	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "feast"}), s)),
-		"not a value")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": 99}), s)),
+		"order.refused.law_bad_value")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "feast"}), s)),
+		"order.refused.law_bad_value")
 	assert_eq(Msg.key_of(
 		sys.validate(ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, "char_nobody"), s)), "order.refused.no_target_character")
 

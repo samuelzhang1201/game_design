@@ -60,7 +60,7 @@ func test_morale_names_its_mark_and_the_months_drift() -> void:
 	var mark := ArmySystem.morale_mark(repo, score, ArmyGround.seated_in(repo, state, code) != "")
 	var rows := _rows("morale")
 	assert_eq(rows["Morale"], "%d / 100" % int(st["morale"]))
-	assert_eq(rows["Heading for (by today's stores)"], "%d — the ranks are %s" % [mark, ArmySystem.morale_word(repo, score)])
+	assert_eq(rows["Heading for (by today's stores)"], Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmySystem.morale_band(repo, score)}))
 	assert_eq(rows["Drift"], "%d a month" % int(repo.bal("army_morale_drift_per_month")))
 
 
@@ -146,7 +146,7 @@ func test_march_under_orders_names_destination_and_arrival() -> void:
 	assert_true(rows.has("Arrives"))
 	assert_true(rows.has("Readiness weights"))
 	assert_false(rows["Readiness weights"].contains("(weights)"))
-	assert_eq(rows["Order"], "On the march", "a word, never the raw id")
+	assert_eq(rows["Order"], Msg.make("army.order.march"), "a word, never the raw id")
 
 
 func test_garrison_adds_its_morale_row() -> void:
@@ -246,10 +246,10 @@ func test_the_readiness_row_gives_its_four_parts_and_hides_training() -> void:
 
 
 func test_every_order_has_a_word() -> void:
-	for order: String in [ArmySystem.ORDER_MARCH, ArmySystem.ORDER_GARRISON, ArmySystem.ORDER_STANDBY]:
-		assert_true(repo.war_order_words.has(order), order)
-	assert_eq(WarFolio.order_word(repo, ArmySystem.ORDER_GARRISON), "In garrison")
-	assert_eq(WarFolio.order_word(repo, ArmySystem.ORDER_STANDBY), "Standing by")
+	for order: String in [ArmySystem.ORDER_MARCH, ArmySystem.ORDER_GARRISON, ArmySystem.ORDER_STANDBY, "camp", "camped"]:
+		var key := "army.order." + order
+		assert_ne(String(TranslationServer.translate(key)), key, "the table words " + key)
+	assert_eq(WarFolio.order_word(ArmySystem.ORDER_GARRISON), Msg.make("army.order.garrison"))
 
 
 func test_the_line_row_names_its_supply_point() -> void:
@@ -367,19 +367,19 @@ func test_the_brief_gives_morale_and_the_stores_days() -> void:
 	assert_lt(days, 999)
 	var rows := _brief_rows(code)
 	assert_eq(rows["Supplies"], "%s (≈ %d day%s)" % [WarRoom.group(supplies), days, "" if days == 1 else "s"])
-	assert_eq(rows["Morale"], "61 / 100 — %s" % ArmySystem.morale_word(repo,
-		ArmySystem.supply_score(repo, supplies, use)))
+	assert_eq(rows["Morale"], Msg.make("army.folio.morale", {"morale": 61, "band": ArmySystem.morale_band(repo,
+		ArmySystem.supply_score(repo, supplies, use))}))
 
 
 func test_the_briefs_order_names_a_march_with_its_end_and_days() -> void:
 	var reg := Units.row(repo, code)
-	assert_eq(_brief_rows(code)["Order"], WarFolio.order_word(repo, ArmySystem.order_of(repo, state, code)))
+	assert_eq(_brief_rows(code)["Order"], WarFolio.order_word(ArmySystem.order_of(repo, state, code)))
 	ArmySystem.set_march(repo, state, code, ArmySystem.position_of(repo, state, reg) + Vector2(30, 0))
 	var dest := ArmySystem.destination_of(repo, state, code)
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, dest)]
 	var days := CourierSystem.days_to_arrival(repo, state, code)
-	assert_eq(_brief_rows(code)["Order"], "On the march to %s, in %d day%s" % [
-		WarSheets.grid_ref(repo, sheet, dest), days, "" if days == 1 else "s"])
+	assert_eq(_brief_rows(code)["Order"], Msg.make("army.folio.march_to", {"order": Msg.make("army.order.march"),
+		"n": days, "grid": WarSheets.grid_ref(repo, sheet, dest)}))
 
 
 func test_a_foreign_regiments_brief_is_only_its_headcount_word() -> void:

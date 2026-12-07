@@ -30,12 +30,13 @@ var _reign := 0
 var above: Array[Control] = []
 
 
-## Its nodes are the scene's: this wires them, puts in the words of
-## law_words.csv and instances a row a law.
+## Its nodes are the scene's: this wires them, puts in its words (locale
+## law.*) and instances a row a law.
 func _ready() -> void:
 	%Title.text = _word("title")
-	for head: Array in [["LawHead", "law"], ["DecreedHead", "decreed"], ["DeliveryHead", "delivered"]]:
-		(get_node("Frame/Col/Heads/" + String(head[0])) as Label).text = _word(String(head[1]))
+	for head: Array in [["LawHead", _word("law")], ["DecreedHead", _word("decreed")],
+			["DeliveryHead", _word("delivered")]]:
+		(get_node("Frame/Col/Heads/" + String(head[0])) as Label).text = String(head[1])
 	%Close.pressed.connect(close)
 	%DetailClose.pressed.connect(_close_detail)
 	%SendAgain.text = _word("send_again")
@@ -154,7 +155,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _decree(law: String, value: String) -> void:
 	var out := Game.try_execute(ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value}))
 	if not bool(out.get("ok", false)):
-		Game.publish_news(OrderWords.text(Game.data, Game.state, out["error"]))
+		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 	decreed.emit(out)
 
 
@@ -180,7 +181,7 @@ func _fill_detail() -> void:
 	%DetailList.text = "\n".join(lines) if not lines.is_empty() else _word("all_told")
 	var again := LawSystem.preview(Game.data, Game.state, _detail_law,
 		LawSystem.decreed(Game.data, Game.state, _detail_law))
-	%SendAgain.disabled = not any_lost or String(again["refusal"]) != ""
+	%SendAgain.disabled = not any_lost or not Msg.is_ok(again["refusal"])
 
 
 func _send_again() -> void:
@@ -194,7 +195,7 @@ func _close_detail() -> void:
 
 
 static func _word(key: String) -> String:
-	return String(Game.data.law_words.get(key, key))
+	return Words.word("law", key)
 
 
 ## Test seams.

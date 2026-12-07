@@ -159,20 +159,20 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 	return out
 
 
-## Foraging at the point (spec 2026-10-10-foraging-and-desertion §4; words in
-## data/army/conduct_words.csv): in enemy or grey land the word and the day's yield,
+## Foraging at the point (spec 2026-10-10-foraging-and-desertion §4; each line a
+## message, conduct.slip_*): in enemy or grey land the word and the day's yield,
 ## at home that it is not foraged. With a unit chosen, what it would be fed.
 static func _forage_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
 	var f: Dictionary = r.get("forage", {})
 	if f.is_empty():
 		return
 	if String(f["kind"]) == Forage.HOME:
-		_add(out, String(repo.conduct_words.get("slip_home", "")))
+		_add(out, Msg.make("conduct.slip_home"))
 		return
-	_add(out, String(repo.conduct_words.get("slip_forage", "")) % [String(f["word"]), int(f["day"])])
+	_add(out, Msg.make("conduct.slip_forage", {"word": String(f["word"]), "day": int(f["day"])}))
 	var feeds: Dictionary = (r.get("regiment", {}) as Dictionary).get("feeds", {})
 	if not feeds.is_empty():
-		_add(out, String(repo.conduct_words.get("slip_feeds", "")) % [int(feeds["got"]), int(feeds["use"])])
+		_add(out, Msg.make("conduct.slip_feeds", {"got": int(feeds["got"]), "use": int(feeds["use"])}))
 
 
 ## A known hazard at the point: its name, months left and what it does.
@@ -368,16 +368,11 @@ static func side_label(repo: DataRepository, side: String) -> String:
 	return String((repo.kingdoms.get(side, {}) as Dictionary).get("label", side))
 
 
-## The arm's short word on a tag and a title ("foot", "horse").
-static func arm_word(repo: DataRepository, arm: String) -> String:
-	return String(repo.war_order_words.get("arm_" + arm, arm))
-
-
 ## The slip's lines for a supposed piece.
 static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 	var p: Dictionary = r["plan"]
 	var out: Array = []
-	out.append({"text": "Supposed %s" % arm_word(repo, String(p["arm"])), "kind": "title"})
+	out.append({"text": Msg.make("war.plan.supposed", {"arm": String(p["arm"])}), "kind": "title"})
 	out.append({"text": side_label(repo, String(p["side"])), "kind": "sub"})
 	var types: Dictionary = repo.world_table("military", "unit_types")
 	var arm_label := String((types.get(String(p["arm"]), {}) as Dictionary).get("label", p["arm"])).to_lower()
@@ -413,5 +408,6 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 	return out
 
 
-static func _add(out: Array, text: String) -> void:
+## A slip line: a String, or a message (Msg) the slip words.
+static func _add(out: Array, text: Variant) -> void:
 	out.append({"text": text, "kind": "line"})

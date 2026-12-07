@@ -33,9 +33,10 @@ static func title(repo: DataRepository, state: GameState, id: int) -> String:
 
 
 ## What a courier carries, an order after another in the sequence they run
-## ("Supply orders for … · Orders to carry 10 days · Orders to march").
-static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary) -> String:
-	var out: PackedStringArray = []
+## ("Supply orders for … · Orders to carry 10 days · Orders to march"): a
+## message whose `orders` the screen words and joins.
+static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
+	var out: Array = []
 	for o: Dictionary in CourierSystem.orders_of(c):
 		var order := String(o.get("action_code", ""))
 		var said := "Orders to march" if order == "ARMY_MARCH" else "Orders to stand"
@@ -49,16 +50,16 @@ static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary
 		elif order.begins_with("SUPPLY_"):
 			said = "Supply orders for " + String(Units.row(repo, String(c["target"]), state).get("label", c["target"]))
 		elif order == LawSystem.ACTION:
-			said = decree_words(repo, o)
+			out.append(decree_words(o))
+			continue
 		out.append(said)
-	return " · ".join(out)
+	return Msg.make("courier.carrying", {"orders": out})
 
 
-## What a decree's courier carries: "Decree: <law> → <value>".
-static func decree_words(repo: DataRepository, order: Dictionary) -> String:
-	var law := String(order.get("law", ""))
-	return "Decree: %s → %s" % [String((repo.laws.get(law, {}) as Dictionary).get("label", law)),
-		LawSystem.value_label(repo, String(order.get("value", "")))]
+## What a decree's courier carries: "Decree: <law> → <value>", as a message.
+static func decree_words(order: Dictionary) -> Dictionary:
+	return Msg.make("courier.decree", {"law_label": String(order.get("law", "")),
+		"value_word": String(order.get("value", ""))})
 
 
 ## Calendar's date of an absolute day.

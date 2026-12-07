@@ -66,7 +66,7 @@ func test_the_docked_page_reads_the_brief_and_follows_the_state() -> void:
 	assert_eq((panel.get_node("%DockTitle") as Label).text, String(b["title"]))
 	var want := {}
 	for row: Dictionary in b["rows"]:
-		want[String(row["label"])] = String(row["text"])
+		want[Words.text(Game.data, Game.state, row["label"])] = Words.text(Game.data, Game.state, row["text"])
 	assert_eq(panel.brief_rows(), want)
 	var st := Units.record_or_start(Game.data, Game.state, code).duplicate()
 	st["morale"] = int(st["morale"]) - 7
@@ -583,7 +583,7 @@ func test_a_refused_task_names_its_reason_and_cannot_be_sent() -> void:
 	panel.open_for(code)
 	var refusal: Dictionary = panel.task_quote()["reason"]
 	assert_ne(refusal, Msg.ok())
-	var why := OrderWords.text(Game.data, Game.state, refusal)
+	var why := Words.text(Game.data, Game.state, refusal)
 	assert_ne(why, "")
 	assert_eq((panel.get_node("%TaskQuote") as Label).text, why, "ActionSystem.validate's own words")
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
@@ -596,4 +596,4 @@ func test_the_quote_follows_the_purse_without_a_new_task_view() -> void:
 	Game.state.metrics.treasury = 0
 	panel.refresh()
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
-	assert_eq((panel.get_node("%TaskQuote") as Label).text, OrderWords.text(Game.data, Game.state, panel.task_quote()["reason"]))
+	assert_eq((panel.get_node("%TaskQuote") as Label).text, Words.text(Game.data, Game.state, panel.task_quote()["reason"]))

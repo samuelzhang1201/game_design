@@ -345,7 +345,7 @@ func _render_suggestions(report: TickReport) -> void:
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var result: Dictionary = Game.try_execute(sug["request"])
 	if not result["ok"]:
-		_log("Herald", OrderWords.text(Game.data, Game.state, result["error"]))
+		_log("Herald", Words.text(Game.data, Game.state, result["error"]))
 		return
 	var line: String = TemplateVoicer.line_for(Game.data,
 		"outcome_" + String(sug["request"].action_code), [], Game.state.tick)
@@ -366,7 +366,7 @@ func _on_free_text_submitted(text: String) -> void:
 		else:
 			for outcome in res["executed"]:
 				if String(outcome["action_code"]) == "EVENT_CHOICE":
-					_log("Herald", String(outcome["notes"]))
+					_log("Herald", Words.text(Game.data, Game.state, outcome["notes"]))
 					continue
 				# The in-character reply IS the consult's voice — skip its
 				# canned outcome template.
@@ -376,7 +376,7 @@ func _on_free_text_submitted(text: String) -> void:
 					"outcome_" + String(outcome["action_code"]), [], Game.state.tick)
 				_log("Herald", line + _promise_kept_suffix(outcome["effects"]))
 			for rej in res["rejected"]:
-				_log("Herald", "The council cannot: " + OrderWords.text(Game.data, Game.state, rej["error"]))
+				_log("Herald", "The council cannot: " + Words.text(Game.data, Game.state, rej["error"]))
 			# The speaker's narrative, then the ledger lines that actually
 			# applied (spec 2026-09-09 §4.2): what the court said and what the
 			# record shows sit together, so an overreaching narrative is
@@ -385,7 +385,7 @@ func _on_free_text_submitted(text: String) -> void:
 				var said := CourtWords.reply(Game.data, Game.state, res["reply"])
 				_log(String(said["speaker"]), String(said["text"]))
 			for line in res.get("ledger", []):
-				_log("Ledger", String(line)))
+				_log("Ledger", Words.text(Game.data, Game.state, line)))
 
 ## Ask on a card pre-fills the order box and brings the council up so the
 ## player can send it.
@@ -405,7 +405,7 @@ func _promise_kept_suffix(effects: Array) -> String:
 	var suffix := ""
 	for e in effects:
 		if String(e.get("metric", "")) == "promise":
-			suffix += " " + String(e["reason"])
+			suffix += " " + Words.text(Game.data, Game.state, e["reason"])
 	return suffix
 
 ## Plain-Label log line, newest last, capped at LOG_CAP (R10: no portraits,

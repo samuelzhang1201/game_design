@@ -40,9 +40,9 @@ func _open_at(pack_px: Vector2, at: Vector2) -> void:
 	# The engine decides (ActionSystem.validate): a refused spy shows greyed, with its reason.
 	var why := ActionSystem.new(Game.data).validate(
 			ActionRequest.make("SPY_SEND", {"x": pack_px.x, "y": pack_px.y}), Game.state)
-	if OrderWords.refuses(why):
+	if Words.refuses(why):
 		set_item_disabled(0, true)
-		set_item_tooltip(0, OrderWords.text(Game.data, Game.state, why))
+		set_item_tooltip(0, Words.text(Game.data, Game.state, why))
 	_pop(at)
 
 
@@ -59,10 +59,10 @@ func _on_id(id: int) -> void:
 		return
 	var out := Game.try_execute(ActionRequest.make("SPY_SEND", {"x": _target.x, "y": _target.y}))
 	if not bool(out.get("ok", false)):
-		Game.publish_news(OrderWords.text(Game.data, Game.state, out["error"]))
+		Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 		_target = Vector2(-1, -1)
 		return
 	for e: Dictionary in (out.get("outcome", {}) as Dictionary).get("effects", []):
 		if String(e.get("metric", "")) == "intel":
-			Game.publish_news(String(e["reason"]))
+			Game.publish_news(Words.text(Game.data, Game.state, e["reason"]))
 	_target = Vector2(-1, -1)

@@ -16,8 +16,8 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 	var st := Units.record_or_start(repo, state, code)
 	# a line an order: the first keyed `orders`, the next `orders_2`, …
 	var facts: Array = []
-	for t: String in said:
-		if t != "":
+	for t: Variant in said:   # a sentence, or a message the letter's screen words
+		if not Msg.is_ok(t):
 			facts.append(MissiveLog.words("orders" if facts.is_empty() else "orders_%d" % (facts.size() + 1),
 				"Orders", t))
 	if not st.is_empty():
@@ -159,28 +159,34 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 		MissiveLog.subject("regiment", first, -1, at), "Supply dispatch", facts)
 
 
+## A conduct event's message key, by its type.
+const CONDUCT_KEYS := {"forage_unlawful": "conduct.forage_unlawful", "forage_incident": "conduct.forage_incident",
+	"forage_havoc": "conduct.forage_havoc", "stripped_bare": "conduct.stripped_bare",
+	"deserting": "conduct.deserting", "deserting_big": "conduct.deserting_big"}
+
+
 ## The marshal's report on foraging and desertion (spec
 ## 2026-10-10-foraging-and-desertion §4): ONE supply-kind letter for the day's
-## conduct events (each carries its regiment); words from data/army/conduct_words.csv.
+## conduct events (each carries its regiment); each fact a message (conduct.<type>).
 static func conduct_dispatch(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var facts: Array = []
 	for i in events.size():
 		var e: Dictionary = events[i]
 		var type := String(e["type"])
-		var reg := String(Units.row(repo, String(e["regiment"]), state).get("label", e["regiment"]))
-		var prov := String((repo.provinces.get(String(e.get("province", "")), {}) as Dictionary).get("label", e.get("province", "")))
-		var words := String(repo.conduct_words.get(type, type))
-		var text := ""
+		var reg := String(e["regiment"])
+		var prov := String(e.get("province", ""))
+		var params := {}
 		match type:
 			"forage_unlawful":
-				text = words % [reg, prov]
+				params = {"regiment": reg, "province": prov}
 			"forage_incident":
-				text = words % [reg, prov, String((repo.kingdoms.get(String(e.get("kingdom", "")), {}) as Dictionary).get("label", e.get("kingdom", "")))]
+				params = {"regiment": reg, "province": prov, "kingdom": String(e.get("kingdom", ""))}
 			"forage_havoc", "stripped_bare":
-				text = words % [prov]
+				params = {"province": prov}
 			_:
-				text = words % [reg]
-		facts.append(MissiveLog.words("conduct_%d" % i, type.capitalize().replace("_", " "), text))
+				params = {"regiment": reg}
+		facts.append(MissiveLog.words("conduct_%d" % i, type.capitalize().replace("_", " "),
+			Msg.make(CONDUCT_KEYS.get(type, "conduct.deserting"), params)))
 	var first := String((events[0] as Dictionary)["regiment"])
 	var at := ArmySystem.position_of(repo, state, Units.row(repo, first, state))
 	return MissiveLog.make("supply", "credible", state.absolute_day(),
@@ -237,8 +243,9 @@ static func _law_subject(repo: DataRepository, state: GameState) -> Dictionary:
 	return MissiveLog.subject("province", home, -1, LawSystem.province_px(repo, home))
 
 
-static func _law_said(repo: DataRepository, law: String, value: String) -> String:
-	return "%s: %s" % [String(LawSystem.def(repo, law).get("label", law)), LawSystem.value_label(repo, value)]
+## "<law>: <value>", as a message (the letter's screen words it).
+static func _law_said(_repo: DataRepository, law: String, value: String) -> Dictionary:
+	return Msg.make("law.said", {"law_label": law, "value_word": value})
 
 
 ## The chancery's letter as a decree is sealed: the law, its value and how

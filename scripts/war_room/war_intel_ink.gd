@@ -50,7 +50,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		var at := Vector2(float(row.get("center_x", 0)), float(row.get("center_y", 0)))
 		if r.has_point(at):
 			(out["stripped"] as Array).append({"at": (at - r.position) * k,
-				"text": String(repo.conduct_words.get("ink_stripped", ""))})
+				"text": Words.word("conduct", "ink_stripped")})
 	# the known hazards in play (spec 2026-10-07-war-room-p2 §2.4): hatched by kind, outlined, named
 	var gap := repo.bal("war_hazard_hatch_km") / WarMarks.km_per_px(repo) * k
 	for id: String in Hazards.active_ids(state):

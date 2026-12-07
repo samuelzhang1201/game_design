@@ -122,7 +122,7 @@ static func apply_lines(repo: DataRepository, state: GameState, lines: Array) ->
 			outcome = o
 	if outcome.is_empty():
 		outcome = {"action_code": OUTCOME, "ok": true, "effects": [],
-			"notes": String(repo.law_words.get("effects_paid", "")), "target": "", "params": {}, "drift": []}
+			"notes": Msg.make("law.effects_paid"), "target": "", "params": {}, "drift": []}
 		state.recent_outcomes.append(outcome)
 	(outcome["effects"] as Array).append_array(lines)
 
@@ -272,30 +272,11 @@ static func army_share_permille(repo: DataRepository, state: GameState, law: Str
 	return _share_of(_host(repo, state, law), value)
 
 
-## A law at a value in words, for a reason line: law_words' `phrase_<law>_<value>`
-## when it has one; else a toggle's label ("register prisoners", "… off"), a
-## choice's value and label ("allow plunder").
-static func phrase(repo: DataRepository, law: String, value: String) -> String:
-	var key := "phrase_%s_%s" % [law, value]
-	if repo.law_words.has(key):
-		return String(repo.law_words[key])
-	var d := LawSystem.def(repo, law)
-	var label := String(d.get("label", law)).to_lower()
-	if String(d.get("kind", "")) == "toggle":
-		return label if value == "on" else "%s %s" % [label, value]
-	return "%s %s" % [value, label]
-
-
-## A channel's word on the screen and in the lines (law_words `channel_<c>`).
-static func channel_word(repo: DataRepository, channel: String) -> String:
-	return String(repo.law_words.get("channel_" + channel, channel.replace("_", " ")))
-
-
-## A signed figure: whole pools and whole numbers as "+2", else "+0.4"; the
-## minus is a real minus sign.
-static func _signed(value: float, whole: bool) -> String:
-	var text := ("%+d" % roundi(value)) if whole else ("%+.1f" % value)
-	return text.replace("-", "−")
+## A law at a value, for a reason line: a message whose `law_phrase` param
+## ("<law>:<value>") the screen words (Words: locale law.phrase_<law>_<value>
+## when it has one, else from the law's label).
+static func phrase(law: String, value: String) -> Dictionary:
+	return Msg.make("law.phrase", {"law_phrase": "%s:%s" % [law, value]})
 
 
 ## The month's realm lines of the military laws (spec §4.2): for each monthly
@@ -323,8 +304,9 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 			var amt := amount_of(repo, String(row["amount"]))
 			if is_zero_approx(amt):
 				continue
-			out.append({"metric": ch, "delta": amt, "reason": "%s: %s %s (%s)" % [
-				phrase(repo, law, v), channel_word(repo, ch), _signed(amt, false), String(row["reason"])]})
+			out.append({"metric": ch, "delta": amt, "reason": Msg.make("law.reason.flat", {
+				"law_phrase": "%s:%s" % [law, v], "channel": ch, "amount_tenths": roundi(amt * 10.0),
+				"why": String(row["reason"])})})
 			continue
 		if String(row["share"]) != ARMY:
 			continue
@@ -347,25 +329,29 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 		if is_zero_approx(delta):
 			continue
 		var n := int((host["units"] as Dictionary).get(v, 0))
-		out.append({"metric": metric, "delta": delta, "reason": "%s: %s %s (%d %s, %d%% of the host)" % [
-			phrase(repo, law, v), channel_word(repo, metric), _signed(delta, whole), n,
-			"unit" if n == 1 else "units", _round_div(share, 10)]})
+		var why := {"law_phrase": "%s:%s" % [law, v], "channel": metric, "n": n, "share": _round_div(share, 10)}
+		if whole:
+			why["delta_signed"] = roundi(delta)
+		else:
+			why["delta_tenths"] = roundi(delta * 10.0)
+		out.append({"metric": metric, "delta": delta,
+			"reason": Msg.make("law.reason.army" if whole else "law.reason.army_tenths", why)})
 	return out
 
 
-## The screen's words for what `law` at `value` does, spelled from its
-## law_effects.csv rows in file order and joined by " · ", each part
-## capitalised: "Morale +2", "Contentment −0.4/month", "Treasury −2/month per
-## 1,000 men", "Pace −50‰", "Unrest −2 per point, once"; a row with no number
-## is its channel's word ("A standing order" for a flag). Whole figures lose
+## What `law` at `value` does, for the screen: one message a law_effects.csv
+## row, in file order (the screen joins them with " · "), each opening with its
+## channel's word: "Morale +2", "Contentment −0.4/month", "Treasury −2/month per
+## 1,000 men", "Pace −50‰", "Unrest −2 per point, once"; a row with no number is
+## its channel's word alone ("A standing order" for a flag). Whole figures lose
 ## their ".0", others keep tenths. A range law's rows with no value hold at
-## every value. "" when the value does nothing.
-static func summary(repo: DataRepository, law: String, value: String) -> String:
+## every value. [] when the value does nothing.
+static func summary(repo: DataRepository, law: String, value: String) -> Array:
 	var d := LawSystem.def(repo, law)
 	if d.is_empty():
-		return ""
+		return []
 	var is_range := String(d["kind"]) == "range"
-	var parts: PackedStringArray = []
+	var parts: Array = []
 	for row: Dictionary in repo.law_effects:
 		if String(row["law_code"]) != law:
 			continue
@@ -373,31 +359,20 @@ static func summary(repo: DataRepository, law: String, value: String) -> String:
 		if v != value and not (v == "" and is_range):
 			continue
 		var channel := String(row["channel"])
-		var word := channel_word(repo, channel)
 		var raw := String(row["amount"]).strip_edges()
-		var text := ""
 		if channel == CHANNEL_FLAG or raw == "":
-			text = word
+			parts.append(Msg.make("law.effect.word", {"channel": channel}))
+			continue
+		var p := {"channel": channel, "amount_figure_tenths": roundi(amount_of(repo, raw) * 10.0)}
+		if channel == CHANNEL_PACE:
+			parts.append(Msg.make("law.effect.pace", p))
+		elif channel == CHANNEL_MARK:
+			parts.append(Msg.make("law.effect.mark", p))
+		elif String(row["timing"]) == ONCE:
+			parts.append(Msg.make("law.effect.once_per_point" if v == "" and is_range else "law.effect.once", p))
+		elif channel in WHOLE_POOLS and String(row["share"]) == ARMY:
+			parts.append(Msg.make("law.effect.monthly_per_1000", p))
 		else:
-			var amount := amount_of(repo, raw)
-			if channel == CHANNEL_PACE:
-				text = "%s %s%s" % [word, _figure(amount), String(repo.law_words.get("per_mille", "‰"))]
-			elif channel == CHANNEL_MARK:
-				text = "%s %s" % [word, _figure(amount)]
-			elif String(row["timing"]) == ONCE:
-				text = "%s %s" % [word, _figure(amount)]
-				if v == "" and is_range:
-					text += " " + String(repo.law_words.get("per_point", "per point"))
-				text += ", " + String(repo.law_words.get("once", "once"))
-			else:
-				text = "%s %s%s" % [word, _figure(amount), String(repo.law_words.get("per_month", "/month"))]
-				if channel in WHOLE_POOLS and String(row["share"]) == ARMY:
-					text += " " + String(repo.law_words.get("per_1000_men", "per 1,000 men"))
-		parts.append(text.left(1).to_upper() + text.substr(1))
-	return " · ".join(parts)
+			parts.append(Msg.make("law.effect.monthly", p))
+	return parts
 
-
-## A signed figure for the screen: a whole one without ".0" ("−2"), any other
-## in tenths ("−0.4"); the minus a real minus sign.
-static func _figure(value: float) -> String:
-	return _signed(value, is_equal_approx(value, roundf(value)))

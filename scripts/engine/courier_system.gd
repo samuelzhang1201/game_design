@@ -237,8 +237,8 @@ static func deliver_local(repo: DataRepository, state: GameState, code: String,
 	if action == "SUPPLY_POINT_SET":
 		SupplyLines.order_set(state, code, String(order["town"]), int(order["rate"]), id)
 	var result := deliver_one(repo, state, c, order, true)
-	if String(result.get("said", "")) != "":
-		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, c, [String(result["said"])]))
+	if not Msg.is_ok(result.get("said", "")):
+		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, c, [result["said"]]))
 	c["local_delivered"] = true
 	c["order_result"] = result
 	return c
@@ -754,14 +754,14 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 		var order: Dictionary = orders[sequence]
 		var r := deliver_one(repo, state, c, order, false, sequence)
 		types.append(String(r["type"]))
-		said.append(String(r.get("said", "")))
+		said.append(r.get("said", ""))   # a sentence, or a message (an area task's lapse)
 		if r.has("set_out"):
 			rolling.append(r["set_out"])
 	var type := "delivered" if "delivered" in types else (String(types.back()) if not types.is_empty() else "stale")
 	var ev := event_of(type, c)
 	if not rolling.is_empty():
 		ev["supply"] = rolling
-	if String(first_order(c).get("to_town", "")) == "" and said.any(func(t: String) -> bool: return t != ""):
+	if String(first_order(c).get("to_town", "")) == "" and said.any(func(t: Variant) -> bool: return not Msg.is_ok(t)):
 		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, c, said))
 	return ev
 
@@ -795,7 +795,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		var got := ArmyTasks.receive(repo, state, String(order.get("army_task_id", "")), int(order.get("revision", 0)), code)
 		return {"type": "delivered" if got["status"] in ["received", "cancelled"] \
 			else ("stale" if got["status"] == "superseded" else "lapsed"),
-			"said": STALE_SAID if got["status"] == "superseded" else String(got["reason"])}
+			"said": STALE_SAID if got["status"] == "superseded" else got["reason"]}
 	if action == "BATTLE_ORDER":
 		var result := BattleOrders.deliver(repo, state, String(order.get("battle_order_id", "")))
 		return {"type": "delivered" if result["status"] == "delivered" else "lapsed", "said": String(result["reason"])}

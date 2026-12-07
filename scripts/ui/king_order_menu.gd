@@ -85,7 +85,7 @@ func _chosen(id: int) -> void:
 		var request: Dictionary = _pending.duplicate(true)
 		cancel()
 		var out := Game.try_execute(ActionRequest.make(String(request["action"]), request["params"]))
-		if not bool(out.get("ok", false)): Game.publish_news(OrderWords.text(Game.data, Game.state, out["error"]))
+		if not bool(out.get("ok", false)): Game.publish_news(Words.text(Game.data, Game.state, out["error"]))
 	elif row.has("action"):
 		_confirm(row, _at)
 	else:
@@ -120,8 +120,8 @@ func _confirm(row: Dictionary, at: Vector2) -> void:
 	_rows.clear()
 	var action := String(row["action"])
 	var why := ActionSystem.new(Game.data).validate(ActionRequest.make(action, row["params"]), Game.state)
-	_row("Confirm · %d gold" % int(OrderCosts.gold_of(Game.data, action)), {"confirm": true}, OrderWords.refuses(why))
-	if OrderWords.refuses(why): set_item_tooltip(0, OrderWords.text(Game.data, Game.state, why))
+	_row("Confirm · %d gold" % int(OrderCosts.gold_of(Game.data, action)), {"confirm": true}, Words.refuses(why))
+	if Words.refuses(why): set_item_tooltip(0, Words.text(Game.data, Game.state, why))
 	_row("Cancel", {"mode": "cancel"})
 	_pop(at)
 

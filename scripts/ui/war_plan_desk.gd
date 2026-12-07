@@ -247,7 +247,7 @@ func _form_lines(arm: String, heads: int, side: String) -> Array:
 		return []
 	var r := WarGround.plan_reading(Game.data, Game.state, {"arm": arm, "heads": heads, "side": side, "at": _form_at}, "")
 	var lines := WarGround.plan_lines(Game.data, r)
-	return lines.slice(3, lines.size() - 1).map(func(l: Dictionary) -> String: return String(l["text"]))
+	return lines.slice(3, lines.size() - 1).map(func(l: Dictionary) -> String: return Words.text(Game.data, Game.state, l["text"]))
 
 
 func _on_placed(arm: String, heads: int, side: String) -> void:
@@ -294,7 +294,7 @@ func _plant_front(id: String, codes: Array) -> void:
 		Game.publish_news("The front of %d unit%s is pencilled in." % [n, "" if n == 1 else "s"])
 	for c: String in out["refused"]:
 		Game.publish_news("%s: %s" % [String(Units.row(Game.data, c, Game.state).get("label", c)),
-			OrderWords.text(Game.data, Game.state, out["refused"][c])])
+			Words.text(Game.data, Game.state, out["refused"][c])])
 
 
 ## A front's facing: toward the nearest of the other side's marks and pieces

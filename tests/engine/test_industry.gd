@@ -182,7 +182,7 @@ func test_the_tick_buys_after_the_economy_and_idles_the_unpaid() -> void:
 	s.metrics["lord_strategic"] = 1000000.0
 	var r := tick.advance(s)
 	assert_false(MapManors.is_idle(s, cell, "smithy"), "paid: it works again")
-	var reasons: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return String(d["reason"]))
+	var reasons: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return str(d["reason"]))
 	var bought := reasons.find("the lord's workshops buy their inputs")
 	assert_ne(bought, -1, "the purchase is a ledger line")
 	assert_eq(float(r.metric_deltas[bought]["delta"]), -12.0, "an idle forge buys its whole 3 iron")

@@ -187,7 +187,7 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	var subj: Dictionary = best["subject"]
 	var place := Intel.place_label(repo, state, Vector2(float(subj.get("x", 0)), float(subj.get("y", 0))))
 	var f: Dictionary = best["fact"]
-	var count := "No" if int(f.get("hi", -1)) == 0 else Intel.text_of(f)
+	var count := "No" if int(f.get("hi", -1)) == 0 else Words.text(Game.data, Game.state, Intel.text_of(f))
 	return "%s foreign troops seen near %s (spy · %s)" % [count, place, CourierCard.date_of(int(best["day"]))]
 
 func _label(unit: String) -> String:

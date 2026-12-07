@@ -163,9 +163,10 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 		out.append("%d m below the land around — −%d%% fighting up out of it" % [-edge, pct])
 	return out
 
-## The kingdom overview lines (the pre-2026-09-08 card, unchanged in content).
+## The kingdom overview lines (the pre-2026-09-08 card, unchanged in content):
+## each a String or a message (Msg) the screen words.
 static func kingdom_lines(repo: DataRepository, row: Dictionary,
-		state: GameState = null) -> Array[String]:
+		state: GameState = null) -> Array:
 	var code := String(row["kingdom_code"])
 	# Counted from who holds what NOW, not from the pack's starting map, so a
 	# conquered province leaves one card and appears on the other's.
@@ -193,7 +194,7 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	var foreign := code != repo.resolve_realm("player_realm") and not Intel.dev_all
 	var pop_text := Intel.magnitude(repo, int(float(row.get("population", 0)))) if foreign \
 		else Intel.num(int(float(row.get("population", 0))))
-	var lines: Array[String] = [
+	var lines: Array = [
 		"Capital: %s" % _label(repo.burgs, String(row.get("capital_burg", ""))),
 		"Provinces: %d" % province_count,
 		"Towns: %d" % town_count,
@@ -206,7 +207,7 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 			lines.append("Wealth: %s" % Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, code)))
 	# the grievance the crown's foraging has stored there (spec 2026-10-10 §4)
 	if state != null and int(state.grievance.get(code, 0)) > 0:
-		lines.append("%s: %d" % [String(repo.conduct_words.get("row_grievance", "")), int(state.grievance[code])])
+		lines.append(Msg.make("conduct.grievance_line", {"grievance": int(state.grievance[code])}))
 	if not court.is_empty():
 		lines.append("Court: %s" % ", ".join(court))
 	return lines
@@ -695,7 +696,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 ## value for beside it, and the whole of it for the tooltip.
 ## A card's fact; `tone` "warn" asks the card for its warning ink (CardWarn).
 ## `label` names the row where the icon table's label does not fit this card.
-static func _stat(key: String, text: String, tooltip: String, tone := "", label := "") -> Dictionary:
+static func _stat(key: String, text: Variant, tooltip: Variant, tone := "", label := "") -> Dictionary:
 	var st := {"key": key, "text": text, "tooltip": tooltip}
 	if tone != "":
 		st["tone"] = tone
@@ -1074,10 +1075,10 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		if naval:
 			stats.append(_stat("army_morale", "%d of 100" % int(st["morale"]), "Morale — %d of 100" % int(st["morale"])))
 		else:
-			# the stores' word (data/army/army_morale_words.csv) is what morale is heading by
-			var word := ArmySystem.morale_word(repo, ArmySystem.supply_score(repo, int(st["supplies"]), use))
+			# the stores' band (data/army/army_morale_bands.csv) is what morale is heading by
+			var band := ArmySystem.morale_band(repo, ArmySystem.supply_score(repo, int(st["supplies"]), use))
 			stats.append(_stat("army_morale", "%d of 100" % int(st["morale"]),
-				"Morale — %d of 100; the ranks are %s" % [int(st["morale"]), word]))
+				Msg.make("army.card.morale_tip", {"morale": int(st["morale"]), "band": band})))
 		var back := ArmySystem.wound_recovery(repo, ArmySystem.wounded_count(repo, state, code))
 		if ArmySystem.wounded_count(repo, state, code) > 0:   # nothing to say while all are fit
 			stats.append(_stat("army_wounded", "%s a month" % grouped(back),
@@ -1085,16 +1086,17 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		var in_hand := mini(ArmySystem.days_in_hand(int(st["supplies"]), use), 999)
 		var carry := ArmySystem.carry_of(repo, st)
 		var held := grouped(int(st["supplies"]))
-		var living := ""
+		var living: Variant = ""
 		for row: Dictionary in WarFolio.conduct_rows(repo, state, code):
-			fields.append([String(row["label"]), String(row["text"])])
-			if String(row["text"]) != "" and living == "":
-				living = String(row["text"])
+			fields.append([row["label"], row["text"]])
+			if Msg.is_message(row["text"]) and Msg.is_ok(living):
+				living = row["text"]
 		# how long they last, in days; the store itself is the tooltip's (AR-4: no "(≈ 20 days)")
+		var supplies_tip := {"held": held, "in_hand": in_hand, "carry": carry, "low": int(repo.bal("army_supply_low_days"))}
+		if String(st.get("forage", "")) != "" and not Msg.is_ok(living):
+			supplies_tip["living"] = living
 		stats.append(_stat("army_supply", "%d day%s in hand" % [in_hand, "" if in_hand == 1 else "s"],
-			"Supplies — %s, about %d days in hand; it carries %d days; under %d days morale falls every day%s" % [
-				held, in_hand, carry, int(repo.bal("army_supply_low_days")),
-				"" if String(st.get("forage", "")) == "" else "; " + living]))
+			Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
 		var drill := ArmySystem.training_grade(repo, int(st["training"]))
 		stats.append(_stat("army_training", drill, "Training — %s" % drill))
 		var might := ArmySystem.strength_grade(repo, state, code)

@@ -184,7 +184,8 @@ static func _show(repo: DataRepository, key: String, v: Variant) -> String:
 ## A fact dictionary's own words: an exact number, a span as "≈ lo–hi", or
 ## its own text. Public — panels outside this file render a report's fact
 ## the same way `fact()` does.
-static func text_of(f: Dictionary) -> String:
+## A fact's value: a String, or the message of a words fact (the screen words it).
+static func text_of(f: Dictionary) -> Variant:
 	if f.has("exact"):
 		# an audit's fact carries the governor's word too (AuditWriter): the
 		# letter names it when the truth is not what he said
@@ -196,7 +197,7 @@ static func text_of(f: Dictionary) -> String:
 		if int(f["lo"]) == int(f["hi"]):
 			return "none" if int(f["lo"]) == 0 else "≈ " + num(int(f["lo"]))
 		return "≈ %s–%s" % [num(int(f["lo"])), num(int(f["hi"]))]
-	return String(f.get("text", "—"))
+	return f.get("text", "—")
 
 
 ## The newest report carrying `key` about `subj` (see `_latest`'s own
@@ -247,7 +248,7 @@ static func _latest(repo: DataRepository, state: GameState, subj: Dictionary, ke
 			continue
 		var f: Dictionary = {}
 		for x: Dictionary in m["facts"]:
-			if String(x["key"]) == key and String(x.get("text", "")) != UNCLEAR:
+			if String(x["key"]) == key and not (x.get("text") is String and String(x["text"]) == UNCLEAR):
 				f = x
 		if f.is_empty():
 			continue

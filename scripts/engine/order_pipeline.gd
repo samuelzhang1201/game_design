@@ -44,11 +44,12 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 	if executed.is_empty() and not world_effects.is_empty() \
 			and not OrderCosts.has_cost(data, state, world_effects, [], {}):
 		cost_effects = OrderCosts.charge(data, state, "generic_order", "")
-	var ledger: Array[String] = []
+	var ledger: Array = []   # each line a String, or a message (Msg) the screen words
 	for o in executed:
-		var line := describe_effects(o["effects"], state)
-		if line != "":
-			ledger.append("%s — %s" % [String(o["notes"]), line])
+		var line: Variant = describe_effects(o["effects"], state)
+		if not Msg.is_ok(line):
+			ledger.append(Msg.make("court.ledger_line", {"notes": o["notes"], "line": line}) \
+				if line is Dictionary or o["notes"] is Dictionary else "%s — %s" % [String(o["notes"]), line])
 	if not world_effects.is_empty():
 		ledger.append(describe_effects(world_effects, state))
 	if not cost_effects.is_empty():
@@ -64,9 +65,10 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 ## reason, whatever its kind, so the numbers and their causes read together.
 ## A law moved by an event reads "Tariff rate 3 → 4: <reason>"; a decree's
 ## own line (ActionSystem's "law" pseudo-metric) is its reason alone, which
-## already names the law and its value.
-static func describe_effects(effects: Array, state: GameState) -> String:
-	var parts: Array[String] = []
+## already names the law and its value. A String while every part is one; a
+## message joining the parts once a reason is a message (a decree's is).
+static func describe_effects(effects: Array, state: GameState) -> Variant:
+	var parts: Array = []
 	for e in effects:
 		var delta := float(e.get("delta", 0.0))
 		var what := ""
@@ -76,7 +78,7 @@ static func describe_effects(effects: Array, state: GameState) -> String:
 				if m == "promise":
 					continue
 				if m == "law":
-					parts.append(String(e.get("reason", "")))
+					parts.append(e.get("reason", ""))
 					continue
 				what = m.replace("_", " ")
 			"law":
@@ -98,9 +100,14 @@ static func describe_effects(effects: Array, state: GameState) -> String:
 			_:
 				continue
 		var num := ("%+d" % roundi(delta)) if delta == floorf(delta) else ("%+.1f" % delta)
-		var reason := String(e.get("reason", ""))
-		parts.append("%s %s%s" % [what, num, (": " + reason) if reason != "" else ""])
-	return ", ".join(parts)
+		var reason: Variant = e.get("reason", "")
+		if reason is Dictionary:
+			parts.append(Msg.make("court.effect_reason", {"what": what, "num": num, "reason": reason}))
+		else:
+			parts.append("%s %s%s" % [what, num, (": " + String(reason)) if String(reason) != "" else ""])
+	if parts.all(func(p: Variant) -> bool: return p is String):
+		return ", ".join(PackedStringArray(parts))
+	return Msg.make("court.effects", {"items": parts})
 
 ## "grain" for metrics.grain, "kingdoms rural population" for
 ## economy.kingdoms.<code>.rural_population, "you prestige" for attribute paths.

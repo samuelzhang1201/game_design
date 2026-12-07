@@ -102,7 +102,7 @@ func _other_tax() -> String:
 
 
 func _word(key: String) -> String:
-	return String(Game.data.law_words[key])
+	return Words.word("law", key)
 
 
 func test_the_laws_tab_opens_the_screen_and_not_the_info_table() -> void:
@@ -157,7 +157,7 @@ func test_choosing_a_value_shows_the_cost_from_the_preview() -> void:
 	var v := _other_tax()
 	await _choose(r, row, v)
 	var p := LawSystem.preview(Game.data, Game.state, "tax_rate", v)
-	assert_eq(String(p["refusal"]), "")
+	assert_eq(p["refusal"], Msg.ok())
 	assert_string_contains(row.preview_text(), "%d %s" % [int(p["couriers"]), _word("couriers")])
 	assert_string_contains(row.preview_text(), "%d %s" % [int(p["max_days"]), _word("days_at_most")])
 	assert_false(row.decree_button().disabled, "Decree may be pressed")
@@ -167,15 +167,15 @@ func test_choosing_a_value_shows_the_cost_from_the_preview() -> void:
 	SignalHub.state_changed.emit()
 	await wait_process_frames(2)
 	var refused := LawSystem.preview(Game.data, Game.state, "tax_rate", v)
-	assert_ne(String(refused["refusal"]), "")
+	assert_ne(refused["refusal"], Msg.ok())
 	assert_true(row.decree_button().disabled, "a refused choice greys Decree")
 	assert_eq(String(refused["refusal_key"]), "gold")
-	assert_eq(row.preview_text(), _word("refusal_gold"), "the row says why in law_words' words")
+	assert_eq(row.preview_text(), _word("refusal_gold"), "the row says why in the screen's words")
 	# a value that does something says so, spelled from law_effects.csv
 	await _click_on(r, screen.page_button("politics"))
 	var church := screen.row("church_policy")
 	await _choose(r, church, "endow")
-	var said := LawEffects.summary(Game.data, "church_policy", "endow")
+	var said := " · ".join(Words.each(Game.data, Game.state, LawEffects.summary(Game.data, "church_policy", "endow")))
 	assert_ne(said, "")
 	assert_eq(church.effects_text(), "%s: %s" % [_word("effects"), said])
 
@@ -200,7 +200,7 @@ func test_decree_sends_the_order_and_the_delivery_text_follows_the_days() -> voi
 	assert_eq(LawSystem.decreed(Game.data, Game.state, "tax_rate"), v)
 	await wait_process_frames(2)
 	assert_string_contains(row.delivery_text(), "0 / %d %s" % [n, _word("provinces")])
-	assert_string_contains(row.decreed_text(), LawSystem.value_label(Game.data, v))
+	assert_string_contains(row.decreed_text(), Words.value_word(v))
 	for i in int(p["max_days"]) + 2:
 		Game.advance_day()
 		await wait_process_frames(1)
@@ -323,7 +323,7 @@ func test_another_screen_puts_the_laws_away() -> void:
 	assert_true(r.missive_screen().visible)
 
 
-## A law just changed waits out its cooldown: the row says so in law_words'
+## A law just changed waits out its cooldown: the row says so in the screen's
 ## words, the wait in days, never the engine's ticks.
 func test_a_cooldown_refusal_names_days_not_ticks() -> void:
 	var r: GameRoot = await _court()
@@ -338,7 +338,7 @@ func test_a_cooldown_refusal_names_days_not_ticks() -> void:
 	assert_eq(String(p["refusal_key"]), "cooldown")
 	var n := int(p["wait_days"])
 	assert_gt(n, 0)
-	assert_eq(row.preview_text(), _word("refusal_cooldown").format({"n": n, "days": _word("day") if n == 1 else _word("days")}))
+	assert_eq(row.preview_text(), Words.text(Game.data, Game.state, Msg.make("law.refusal_cooldown", {"n": n})))
 	assert_string_contains(row.preview_text(), "%d %s" % [n, _word("days")])
 	assert_false(row.preview_text().contains("tick"), "no engine unit in the player's words")
 	assert_true(row.decree_button().disabled)
@@ -470,8 +470,8 @@ func test_a_differing_value_shows_its_effects() -> void:
 	var now := int(LawSystem.decreed(Game.data, Game.state, "justice_severity"))
 	var v := str(now + 1 if now < 5 else now - 1)
 	await _choose(r, row, v)
-	var said := LawEffects.summary(Game.data, "justice_severity", v)
-	assert_eq(said, "Unrest −2 per point, once · Contentment −2 per point, once")
+	var said := " · ".join(Words.each(Game.data, Game.state, LawEffects.summary(Game.data, "justice_severity", v)))
+	assert_eq(said, "Unrest −2 per point, once · Contentment −2 per point, once", "the old words, now from the table")
 	assert_eq(row.effects_text(), "%s: %s" % [_word("effects"), said])
 	assert_true((row.get_node("%Notes") as Control).visible)
 	assert_ne(row.preview_text(), "", "its cost beside it")

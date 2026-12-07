@@ -116,13 +116,18 @@ func _folio_morale(code: String) -> Dictionary:
 		if String(sec["key"]) == "morale":
 			var out := {}
 			for row: Dictionary in sec["rows"]:
-				out[String(row["label"])] = String(row["text"])
+				out[_said(row["label"])] = _said(row["text"])
 			return out
 	return {}
 
 
+## A reason or a row in the words the player reads (they are messages).
+func _said(x: Variant) -> String:
+	return Words.text(repo, s, x)
+
+
 func _lines_named(lines: Array, head: String) -> Array:
-	return lines.filter(func(l: Dictionary) -> bool: return String(l["reason"]).begins_with(head))
+	return lines.filter(func(l: Dictionary) -> bool: return _said(l["reason"]).begins_with(head))
 
 
 func _line_of(lines: Array, head: String, metric: String) -> Dictionary:
@@ -246,7 +251,7 @@ func test_a_realm_channel_is_scaled_by_the_share_of_men() -> void:
 	# -> -0.1; legitimacy -0.1 x 0.36 = -0.036 -> 0.0, no line
 	var content := _line_of(lines, "allow plunder", "peasant_contentment")
 	assert_almost_eq(float(content.get("delta", 0.0)), -0.1, EPS)
-	assert_eq(String(content.get("reason", "")), "allow plunder: contentment −0.1 (8 units, 36% of the host)")
+	assert_eq(_said(content.get("reason", "")), "allow plunder: contentment −0.1 (8 units, 36% of the host)")
 	assert_almost_eq(float(_line_of(lines, "allow plunder", "church_opinion").get("delta", 0.0)), -0.1, EPS)
 	assert_true(_line_of(lines, "allow plunder", "legitimacy").is_empty(), "a line rounding to zero is skipped")
 	assert_eq(_lines_named(lines, "forbid plunder"), [], "forbid has no rows")
@@ -260,7 +265,7 @@ func test_the_default_rows_pay_too() -> void:
 	assert_eq(lines.size(), _lines_named(lines, "give quarter").size() + _lines_named(lines, "ransom captives").size())
 	var give := _line_of(lines, "give quarter", "legitimacy")
 	assert_almost_eq(float(give.get("delta", 0.0)), 0.2, EPS, "quarter give: legitimacy +0.2 at full share")
-	assert_eq(String(give.get("reason", "")), "give quarter: legitimacy +0.2 (%d units, 100%% of the host)" % n)
+	assert_eq(_said(give.get("reason", "")), "give quarter: legitimacy +0.2 (%d units, 100%% of the host)" % n)
 	assert_almost_eq(float(_line_of(lines, "give quarter", "church_opinion").get("delta", 0.0)), 0.1, EPS)
 	assert_almost_eq(float(_line_of(lines, "ransom captives", "legitimacy").get("delta", 0.0)), 0.1, EPS,
 		"ransom: legitimacy +0.1 at full share")
@@ -282,7 +287,7 @@ func test_the_treasury_rows_are_whole_gold() -> void:
 	# -10.25 -> -10 (one rounding each, half away from zero)
 	var reg := _line_of(lines, "register prisoners", "treasury")
 	assert_eq(float(reg.get("delta", 0.0)), -21.0)
-	assert_eq(String(reg.get("reason", "")), "register prisoners: treasury −21 (%d units, 100%% of the host)" % units.size())
+	assert_eq(_said(reg.get("reason", "")), "register prisoners: treasury −21 (%d units, 100%% of the host)" % units.size())
 	assert_eq(float(_line_of(lines, "wear badges", "treasury").get("delta", 0.0)), -10.0)
 
 
@@ -520,12 +525,14 @@ func test_a_day_reconciles_the_laws() -> void:
 
 # --- the screen's words ------------------------------------------------------
 
+## The words themselves: tests/ui/test_words.gd (law effect summaries).
 func test_the_summary_spells_the_rows() -> void:
-	assert_eq(LawEffects.summary(repo, "plunder", "allow"),
-		"Morale +2 · Contentment −0.4/month · Church −0.2/month · Legitimacy −0.1/month · A standing order")
-	assert_eq(LawEffects.summary(repo, "plunder", "forbid"), "")
-	assert_eq(LawEffects.summary(repo, "register_prisoners", "on"),
-		"Treasury −2/month per 1,000 men · Legitimacy +0.1/month · A standing order")
-	assert_eq(LawEffects.summary(repo, "truce_days", "on"), "Church +0.3/month · Pace −50‰ · Chivalry +1/month")
-	assert_eq(LawEffects.summary(repo, "justice_severity", "4"),
-		"Unrest −2 per point, once · Contentment −2 per point, once")
+	var allow := LawEffects.summary(repo, "plunder", "allow")
+	assert_eq(allow[0], Msg.make("law.effect.mark", {"channel": "morale_mark", "amount_figure_tenths": 20}))
+	assert_eq(allow[1], Msg.make("law.effect.monthly", {"channel": "peasant_contentment", "amount_figure_tenths": -4}))
+	assert_eq(allow.back(), Msg.make("law.effect.word", {"channel": "flag"}))
+	assert_eq(LawEffects.summary(repo, "plunder", "forbid"), [])
+	assert_eq(LawEffects.summary(repo, "register_prisoners", "on")[0],
+		Msg.make("law.effect.monthly_per_1000", {"channel": "treasury", "amount_figure_tenths": -20}))
+	assert_eq(LawEffects.summary(repo, "justice_severity", "4")[0],
+		Msg.make("law.effect.once_per_point", {"channel": "unrest", "amount_figure_tenths": -20}))

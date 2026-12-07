@@ -1,0 +1,4 @@
+min_score,band,notes
+800,well_fed,supply score per mille at or above which the ranks eat well (spec 2026-09-30-ledger-supply-design §4); words: locale army.morale.<band>
+400,short_rations,
+0,starving,

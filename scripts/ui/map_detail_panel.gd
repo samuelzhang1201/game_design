@@ -224,7 +224,7 @@ func show_entry(entry: Dictionary) -> void:
 	_title.text = String(entry.get("title", ""))
 	_subtitle.visible = false
 	for line in entry.get("lines", []):
-		_lines.add_child(_line(String(line), &"CardText"))
+		_lines.add_child(_line(Words.text(Game.data, Game.state, line), &"CardText"))
 	_set_ask(String(entry.get("ask", "")))
 	_open_panel()
 
@@ -331,7 +331,7 @@ func show_card(card: Dictionary) -> void:
 	_show_painting(painting)
 	var known := String(card.get("known", "full"))
 	var basic := known in ["basic", "general"]
-	var facts: Array = _stat_fields(stats) if army else card.get("fields", []) if stats.is_empty() else []
+	var facts: Array = _stat_fields(stats) if army else _worded_fields(card.get("fields", [])) if stats.is_empty() else []
 	# a town's and a province's features, goods and purses are fields under
 	# their sections like the rest (AR-4: they sat loose below the card); the
 	# manor card keeps its own boxes
@@ -450,8 +450,8 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 		button.text = String(a["label"])
 		button.focus_mode = Control.FOCUS_NONE
 		button.theme_type_variation = &"CardCommandSmall"
-		button.disabled = OrderWords.refuses(a.get("error", ""))
-		button.tooltip_text = OrderWords.text(Game.data, Game.state, a.get("error", ""))
+		button.disabled = Words.refuses(a.get("error", ""))
+		button.tooltip_text = Words.text(Game.data, Game.state, a.get("error", ""))
 		if String(a["action_code"]) == "MANOR_BUY":
 			# The full label ("BUY — 1,234 gold from the crown's
 			# treasury") ran past two lines of the fixed 240 px column
@@ -545,6 +545,18 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 
 ## A card's stats as fields: [label, text, stat], the label the stat's own or
 ## its resource_icons.csv row's.
+## A card's fields with a message label or value worded (WarFolio's conduct
+## rows are messages); a field's other entries kept.
+static func _worded_fields(fields: Array) -> Array:
+	var out: Array = []
+	for f: Array in fields:
+		var row := f.duplicate()
+		for i in mini(2, row.size()):
+			row[i] = Words.text(Game.data, Game.state, row[i])
+		out.append(row)
+	return out
+
+
 func _stat_fields(stats: Array) -> Array:
 	var out: Array = []
 	for st: Dictionary in stats:
@@ -563,7 +575,7 @@ func _fact_row(f: Array) -> HBoxContainer:
 		return _field_row(String(f[0]), f[2])
 	var st: Dictionary = f[2]
 	var key := String(st["key"])
-	var tip := String(st["tooltip"])
+	var tip := Words.text(Game.data, Game.state, st["tooltip"])
 	# figures right-aligned in the manor card's face (critic 2026-11-27: the sibling cards are one set)
 	var value := _line(String(f[1]), &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardFigure")
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -731,7 +743,7 @@ func _set_preview(center: Vector2) -> void:
 func _give_order(request: ActionRequest) -> void:
 	var result := Game.try_execute(request)
 	if not bool(result.get("ok", false)):
-		_hint.text = OrderWords.text(Game.data, Game.state, result.get("error", ""))
+		_hint.text = Words.text(Game.data, Game.state, result.get("error", ""))
 		_hint.visible = _hint.text != ""
 		return
 	if request.action_code == "SPY_SEND":
@@ -741,7 +753,7 @@ func _give_order(request: ActionRequest) -> void:
 		var outcome: Dictionary = result.get("outcome", {})
 		for e: Dictionary in outcome.get("effects", []):
 			if String(e.get("metric", "")) == "intel":
-				Game.publish_news(String(e["reason"]))
+				Game.publish_news(Words.text(Game.data, Game.state, e["reason"]))
 		return
 	if _shown_manor >= 0:
 		show_manor(_shown_manor)
@@ -821,8 +833,8 @@ func _fill_slots(card: Dictionary) -> void:
 				cross.focus_mode = Control.FOCUS_NONE
 				cross.theme_type_variation = &"CardCross"
 				cross.custom_minimum_size = Vector2(SLOT_PX, 0)
-				cross.tooltip_text = String(a["label"]) if not OrderWords.refuses(a.get("error", "")) else OrderWords.text(Game.data, Game.state, a["error"])
-				cross.disabled = OrderWords.refuses(a.get("error", ""))
+				cross.tooltip_text = String(a["label"]) if not Words.refuses(a.get("error", "")) else Words.text(Game.data, Game.state, a["error"])
+				cross.disabled = Words.refuses(a.get("error", ""))
 				var request := ActionRequest.make("MANOR_DEMOLISH", (a["params"] as Dictionary).duplicate())
 				cross.pressed.connect(func() -> void: _give_order(request))
 				column.add_child(cross)
@@ -868,7 +880,7 @@ func _add_build_menu(builds: Array) -> void:
 		else:
 			menu.add_item(text, i)
 		menu.set_item_metadata(i, a)
-		var err := OrderWords.text(Game.data, Game.state, a.get("error", ""))
+		var err := Words.text(Game.data, Game.state, a.get("error", ""))
 		menu.set_item_disabled(i, err != "")
 		menu.set_item_tooltip(i, err if err != "" else building_tooltip(code))
 		if err == "" and first_ok < 0:
@@ -882,7 +894,7 @@ func _add_build_menu(builds: Array) -> void:
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sync := func(index: int) -> void:
 		var chosen: Dictionary = menu.get_item_metadata(index) if index >= 0 else {}
-		var err := OrderWords.text(Game.data, Game.state, chosen.get("error", "")) if not chosen.is_empty() else "Nothing can be built here"
+		var err := Words.text(Game.data, Game.state, chosen.get("error", "")) if not chosen.is_empty() else "Nothing can be built here"
 		go.disabled = chosen.is_empty() or err != ""
 		go.tooltip_text = err if err != "" else building_tooltip(String((chosen["params"] as Dictionary)["building"]))
 	menu.item_selected.connect(sync)
@@ -892,7 +904,7 @@ func _add_build_menu(builds: Array) -> void:
 		if menu.selected < 0:
 			return
 		var chosen: Dictionary = menu.get_item_metadata(menu.selected)
-		if not chosen.is_empty() and not OrderWords.refuses(chosen.get("error", "")):
+		if not chosen.is_empty() and not Words.refuses(chosen.get("error", "")):
 			_give_order(ActionRequest.make("MANOR_BUILD", (chosen["params"] as Dictionary).duplicate())))
 	row.add_child(menu)
 	row.add_child(go)
@@ -1046,7 +1058,7 @@ func _fit_painting() -> void:
 func _fill_stats(stats: Array) -> void:
 	for st: Dictionary in stats:
 		var key := String(st["key"])
-		var tip := String(st["tooltip"])
+		var tip := Words.text(Game.data, Game.state, st["tooltip"])
 		var icon := ResourceIcon.create(key)
 		icon.name = "StatIcon_" + key
 		icon.custom_minimum_size = Vector2(STAT_ICON_PX, STAT_ICON_PX)
@@ -1137,7 +1149,7 @@ func _fill_stat_rows(stats: Array, rates: Array) -> void:
 ## heading that says it is a month's (`per_month`), the value drops its /mo.
 func _stat_row(st: Dictionary, per_month := false) -> HBoxContainer:
 	var key := String(st["key"])
-	var tip := String(st["tooltip"])
+	var tip := Words.text(Game.data, Game.state, st["tooltip"])
 	var row := HBoxContainer.new()
 	row.name = "Row_" + key
 	# A one-column grid sizes its column to the widest child's MINIMUM: the

@@ -42,6 +42,7 @@ army code borrowed its helpers. The whole layer is removed.
 | 11 | Art, colours, arms and terrain paint out of the engine into `scripts/common/`; engine cards carry keys, `CardArt` finds the art | written to the working tree; GUT not run |
 | 12 | The kernel (`Game`) keeps only kernel work: war-room and court logic to the engine, the LLM seam to `CourtVoice`, words to the screens, one reign reset, one signal per write | 13 commits, delivered as patches; GUT not run |
 | 13 | `ActionSystem.validate` returns a message `{key, params}`; `OrderWords` words it through `locale/en.po` | one PR; see its section |
+| 14 | The five word tables of `data/` move into `locale/en.po`; what the engine built from them becomes events; `OrderWords` is `Words` | one PR on top of 13; see its section |
 
 ---
 
@@ -1436,3 +1437,71 @@ Callers changed: `Game.try_execute`; the engine's `OrderPipeline`, `SuggestionGe
 - No save version bump: the only saved field that changed type is a draft's
   `refused`, and its readers take the old String too. `tools/state_golden.gd -- --days 20`
   prints the same hashes on `main` (`c2d1a82`) and on this branch.
+
+## Step 14 — the word tables move into `locale/en.po`; what was built from them becomes events
+
+**Date:** 2026-12-07. Owner's rulings for this step: the five keyed word tables go into
+the translation file, not a second per-language data mechanism; and the save keeps
+standardized events, never sentences. `docs/design/I18N.md` (sections 1, 3, 5, 7, 9) is
+the rule; this is what moved.
+
+**Behaviour change:** none intended in English. The law-effect summaries, the folio's
+order and morale rows, the cooldown refusal and the conduct letters read as before
+(`tests/ui/test_words.gd`, `test_laws_screen.gd` render them). A forage hazard's label is
+built in code, as a raid hazard's already was (I18N.md §10, "A known exception").
+
+### Removed from `data/`
+
+| Table | Its words are now | Read by |
+|---|---|---|
+| `data/realm/law_words.csv` (79 rows) | `law.<key>` (the laws screen), `law.refusal_*`, `law.value_*`, `law.channel_*`, `law.phrase_*`, `law.group_*`, `law.page_*`; its fragments `once`, `per_month`, `per_point`, `per_mille`, `per_1000_men` became whole lines, `law.effect.*` | `Words` (`laws_screen`, `law_row`) |
+| `data/army/task_words.csv` (17) | `order.refused.task_*`, `order.refused.militia_stays`, `order.limit.law_plunder` | `ArmyTasks`, `ActionSystem` (keys) |
+| `data/army/conduct_words.csv` (16) | `conduct.*` (named params in place of `%s`) | `MissiveWriter`, `WarFolio`, `MapObjects`, `WarGround`, `WarIntelInk` |
+| `data/army/war_order_words.csv` (12) | `army.order.*`, `army.arm.*` | `WarFolio.order_word`, `Words.word("army.arm", …)` |
+| `data/army/army_morale_words.csv` | its thresholds stay as `data/army/army_morale_bands.csv` (`min_score, band`); its words are `army.morale.<band>` | `ArmySystem.morale_band` |
+
+`data/tables.csv` and `DataRepository` lose the four tables and rename the fifth;
+`DATA_ARCHITECTURE.md` points to I18N.md for keyed text.
+
+### Changed interface
+
+| Before | After |
+|---|---|
+| `OrderWords` (`scripts/ui/order_words.gd`) | `Words` (`scripts/ui/words.gd`): every message, not only refusals; `Words.each`, `Words.word(prefix, code)`, `Words.value_word`, `Words.law_phrase`; new param kinds (section 5 of I18N.md); a `n` param reads the plural form |
+| `Msg.make` params: int, bool, String | also a message (nested) and an Array of these; `Msg.is_message` |
+| `ArmySystem.morale_word(repo, score) -> String` | `morale_band(repo, score) -> String` (a band code) |
+| `WarFolio.order_word(repo, order) -> String` | `order_word(order) -> Dictionary` (a Msg) |
+| `WarGround.arm_word(repo, arm)` | removed: `Words.word("army.arm", arm)` in the views; an `arm` param in a message |
+| `LawEffects.phrase(repo, law, value) -> String`, `channel_word(...)` | `phrase(law, value) -> Dictionary`; `channel_word` removed (a `channel` param) |
+| `LawEffects.summary(...) -> String` (joined) | `-> Array` of messages; the screen joins them with " · " |
+| `LawSystem.refusal(...) -> String`, `refusal_of(...)["text"]` | `refusal(...) -> Dictionary` (a Msg); `refusal_of(...)["message"]`; `preview(...)["refusal"]` is a Msg |
+| `LawSystem.value_label(repo, v)` | removed: `Words.value_word(v)`; a `value_word` param |
+| `ArmyTasks.preview` / `issue` / `cancel` / `receive` → `reason: String`, `law_limits: [String]` | `reason` a Msg; `law_limits` an Array of Msg |
+| `CourierCard.carrying_words(...) -> String`, `decree_words(repo, order) -> String` | `-> Dictionary` (a Msg with an `orders` list); `decree_words(order) -> Dictionary` |
+| `MapObjects.kingdom_lines(...) -> Array[String]`, `_stat(.., tooltip: String)` | `-> Array` (Strings and messages); a stat's tooltip may be a Msg |
+| `WarFolio` rows `{label: String, text: String}` | each a String or a Msg |
+| `WarGround` slip lines `{text: String}` | `text` a String or a Msg |
+| `MissiveLog.words(key, label, text: String)`, `Intel.text_of(f) -> String` | `text: Variant`; `text_of -> Variant` (a words fact may hold a Msg) |
+| `DevelopmentSystem.move(.., reason: String)` | `reason: Variant` |
+| `OrderPipeline.describe_effects(...) -> String`; `apply_order(...)["ledger"]: Array[String]` | `-> Variant` (a String, or a Msg once a reason is one); `ledger: Array` |
+| the tick's `_apply(.., reason: String)` | `reason: Variant` |
+
+Saved fields that now hold events are listed in I18N.md §7; each reader takes a String
+as well, so old saves load as they are and `SAVE_VERSION` is unchanged.
+
+### How to migrate a caller
+
+| Code that did | Does now |
+|---|---|
+| `repo.law_words[key]` (and the other four tables) | `Words.word("law", key)` in a view; a message in the engine |
+| `String(x)` on a field listed above | `Words.text(data, state, x)` in a view; `Msg.is_ok(x)` to test it |
+| `"%s …" % word` in the engine | `Msg.make(key, params)`, the sentence moved to `en.po` |
+| a test on a moved word | the message (`assert_eq(x, Msg.make(...))`), or `Words.text` where the readable line is the point |
+
+### Not done here
+
+- The other sources still passed on as `legacy.text` (step 15) and the saved reasons
+  that never used a word table (steps 16–20).
+- No language but English; no language choice in the settings.
+- `tools/state_golden.gd -- --days 20`: see this PR's description (an outcome's `notes`
+  and a law's reasons are now messages, so a run that writes them hashes differently).

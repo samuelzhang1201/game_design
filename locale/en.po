@@ -8,14 +8,449 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "army.arm.archers"
+msgstr "bows"
+
+msgid "army.arm.artillery"
+msgstr "guns"
+
+msgid "army.arm.axemen"
+msgstr "axes"
+
+msgid "army.arm.cavalry"
+msgstr "horse"
+
+msgid "army.arm.fleet"
+msgstr "ships"
+
+msgid "army.arm.heavy_infantry"
+msgstr "heavy foot"
+
+#. a supposed piece's arm on its pencilled tag (spec 2026-10-07-war-room-annotations-and-planning-pieces §1.3); an `arm` param reads army.arm.<arm>
+msgid "army.arm.infantry"
+msgstr "foot"
+
+msgid "army.arm.militia"
+msgstr "militia"
+
+msgid "army.card.morale_tip"
+msgstr "Morale — {morale} of 100; the ranks are {band}"
+
+msgid "army.card.supplies_tip"
+msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} days; under {low} days morale falls every day"
+
+msgid "army.card.supplies_tip_living"
+msgstr "Supplies — {held}, about {in_hand} days in hand; it carries {carry} days; under {low} days morale falls every day; {living}"
+
+msgid "army.folio.heading_for"
+msgstr "{mark} — the ranks are {band}"
+
+msgid "army.folio.march"
+msgid_plural "army.folio.march"
+msgstr[0] "{order}, in {n} day"
+msgstr[1] "{order}, in {n} days"
+
+msgid "army.folio.march_to"
+msgid_plural "army.folio.march_to"
+msgstr[0] "{order} to {grid}, in {n} day"
+msgstr[1] "{order} to {grid}, in {n} days"
+
+msgid "army.folio.morale"
+msgstr "{morale} / 100 — {band}"
+
+msgid "army.morale.short_rations"
+msgstr "on short rations"
+
+msgid "army.morale.starving"
+msgstr "starving"
+
+#. a supply band (data/army/army_morale_bands.csv); a `band` param reads army.morale.<band>
+msgid "army.morale.well_fed"
+msgstr "well fed"
+
+#. a GARRISON order camped by no town its kingdom holds (spec 2026-10-07-army-split-and-ground §4.1): it stands in the field, with neither works nor the town's supply
+msgid "army.order.camp"
+msgstr "Encamped in the field"
+
+#. a GARRISON order camped round a held town off its seat (spec 2026-10-07-army-split-and-ground §4.1): fed by the town, but only the seat's unit is its garrison
+msgid "army.order.camped"
+msgstr "Camped by the town"
+
+msgid "army.order.garrison"
+msgstr "In garrison"
+
+#. how the folio names a regiment's standing order (ArmySystem.ORDER_*), never the raw id (WAR ROOM final review, spec §4)
+msgid "army.order.march"
+msgstr "On the march"
+
+msgid "army.order.standby"
+msgstr "Standing by"
+
+msgid "conduct.deserting"
+msgstr "Men slip away from {regiment} in the night."
+
+#. no number in the words: the letter's other facts carry it
+msgid "conduct.deserting_big"
+msgstr "{regiment} has lost a great part of its men to desertion."
+
+msgid "conduct.forage_havoc"
+msgstr "Havoc is cried at {province}: the host breaks loose."
+
+msgid "conduct.forage_incident"
+msgstr "{regiment} plundered {province}, in {kingdom}'s land, against the law. They will remember it."
+
+#. foraging and desertion (spec 2026-10-10-foraging-and-desertion): the marshal's report, the folio, the cards and the war room's slips; names no kingdom
+msgid "conduct.forage_unlawful"
+msgstr "{regiment} is out of bread and has taken to plunder in {province}."
+
+msgid "conduct.grievance_line"
+msgstr "Grievance: {grievance}"
+
+msgid "conduct.ink_stripped"
+msgstr "Stripped"
+
+msgid "conduct.row_deserted"
+msgstr "Deserted"
+
+msgid "conduct.row_foraging"
+msgstr "Foraging"
+
+msgid "conduct.slip_feeds"
+msgstr "would feed it {got} of {use} a day"
+
+msgid "conduct.slip_forage"
+msgstr "Forage: {word} ({day} a day)"
+
+msgid "conduct.slip_home"
+msgstr "Our own land — not foraged"
+
+msgid "conduct.state_desperate"
+msgstr "living off the land (desperate)"
+
+msgid "conduct.state_law"
+msgstr "living off the land (law)"
+
+msgid "conduct.stripped_bare"
+msgstr "{province} is stripped bare; no army can live off it now."
+
+msgid "courier.carrying"
+msgstr "{orders}"
+
+msgid "courier.decree"
+msgstr "Decree: {law_label} → {value_word}"
+
+msgid "court.effect_reason"
+msgstr "{what} {num}: {reason}"
+
+msgid "court.effects"
+msgstr "{items}"
+
+#. a typed order's ledger (OrderPipeline): the order's notes, then what it did
+msgid "court.ledger_line"
+msgstr "{notes} — {line}"
+
 msgid "goods.pool.civil"
 msgstr "civil"
 
 msgid "goods.pool.strategic"
 msgstr "strategic"
 
+msgid "law.all_told"
+msgstr "Every place has been told."
+
+msgid "law.and"
+msgstr "and"
+
+msgid "law.camps"
+msgstr "camps"
+
+msgid "law.channel_church_opinion"
+msgstr "church"
+
+msgid "law.channel_dev_chivalry"
+msgstr "Chivalry"
+
+msgid "law.channel_dev_renaissance"
+msgstr "Renaissance"
+
+msgid "law.channel_flag"
+msgstr "a standing order"
+
+msgid "law.channel_grain"
+msgstr "grain"
+
+msgid "law.channel_legitimacy"
+msgstr "legitimacy"
+
+#. a law effect channel's word (a `channel` param); a channel with none reads its code spaced
+msgid "law.channel_morale_mark"
+msgstr "morale"
+
+msgid "law.channel_pace"
+msgstr "pace"
+
+msgid "law.channel_peasant_contentment"
+msgstr "contentment"
+
+msgid "law.channel_treasury"
+msgstr "treasury"
+
+msgid "law.channel_unrest"
+msgstr "unrest"
+
+msgid "law.courier"
+msgstr "courier"
+
+msgid "law.couriers"
+msgstr "couriers"
+
+msgid "law.couriers_riding"
+msgstr "couriers riding"
+
+msgid "law.day"
+msgstr "day"
+
+msgid "law.days"
+msgstr "days"
+
+msgid "law.days_at_most"
+msgstr "days at most"
+
+msgid "law.decree"
+msgstr "Decree"
+
+msgid "law.decreed"
+msgstr "Decreed"
+
+msgid "law.delivered"
+msgstr "Delivered"
+
+msgid "law.development_moved"
+msgstr "The laws and the lack of tending moved the realm along its two roads."
+
+msgid "law.effect.mark"
+msgstr "{Channel} {amount_figure_tenths}"
+
+msgid "law.effect.monthly"
+msgstr "{Channel} {amount_figure_tenths}/month"
+
+msgid "law.effect.monthly_per_1000"
+msgstr "{Channel} {amount_figure_tenths}/month per 1,000 men"
+
+msgid "law.effect.once"
+msgstr "{Channel} {amount_figure_tenths}, once"
+
+msgid "law.effect.once_per_point"
+msgstr "{Channel} {amount_figure_tenths} per point, once"
+
+msgid "law.effect.pace"
+msgstr "{Channel} {amount_figure_tenths}‰"
+
+msgid "law.effect.word"
+msgstr "{Channel}"
+
+msgid "law.effects"
+msgstr "Effects"
+
+msgid "law.effects_paid"
+msgstr "the laws took hold where the couriers reached"
+
+msgid "law.gold"
+msgstr "gold"
+
+msgid "law.group_arms"
+msgstr "Arms"
+
+msgid "law.group_chivalry"
+msgstr "Chivalry"
+
+msgid "law.group_conduct"
+msgstr "Conduct in the field"
+
+msgid "law.group_discipline"
+msgstr "Discipline in camp"
+
+msgid "law.last_in"
+msgstr "the last in"
+
+msgid "law.law"
+msgstr "Law"
+
+msgid "law.lost"
+msgstr "lost"
+
+msgid "law.not_sent"
+msgstr "not sent"
+
+msgid "law.not_told"
+msgstr "Not yet told"
+
+msgid "law.order"
+msgstr "order"
+
+#. the laws screen's fixed words (scripts/ui/laws_screen.gd, law_row.gd)
+msgid "law.page_economy"
+msgstr "Economy"
+
+msgid "law.page_military"
+msgstr "Military"
+
+msgid "law.page_politics"
+msgstr "Politics"
+
+msgid "law.phrase"
+msgstr "{law_phrase}"
+
+msgid "law.phrase_arsenal_decree_bombards"
+msgstr "the arsenal decree for bombards"
+
+msgid "law.phrase_choice"
+msgstr "{value} {law}"
+
+msgid "law.phrase_desertion_penalty_fine"
+msgstr "deserters fined"
+
+msgid "law.phrase_desertion_penalty_hanging"
+msgstr "deserters hanged"
+
+msgid "law.phrase_desertion_penalty_lenient"
+msgstr "deserters pardoned"
+
+msgid "law.phrase_envoys_on"
+msgstr "heralds protected"
+
+msgid "law.phrase_guild_charter_granted"
+msgstr "the guild charter granted"
+
+msgid "law.phrase_heavy_levy_on"
+msgstr "the heavy levy called"
+
+msgid "law.phrase_knightly_orders_on"
+msgstr "knightly orders sworn"
+
+msgid "law.phrase_no_havoc_off"
+msgstr "Havoc allowed"
+
+msgid "law.phrase_no_havoc_on"
+msgstr "no unauthorised Havoc"
+
+msgid "law.phrase_patronage_court"
+msgstr "patronage of the court"
+
+msgid "law.phrase_patronage_scholars"
+msgstr "patronage of scholars"
+
+msgid "law.phrase_ransom_execute"
+msgstr "execute captives"
+
+#. a law at a value in a reason line (a `law_phrase` param); a pair with none is built from the law's label: law.phrase_toggle_on / law.phrase_toggle / law.phrase_choice
+msgid "law.phrase_ransom_ransom"
+msgstr "ransom captives"
+
+msgid "law.phrase_toggle"
+msgstr "{law} {value}"
+
+msgid "law.phrase_toggle_on"
+msgstr "{law}"
+
+msgid "law.phrase_tolerance_edict"
+msgstr "the edict of tolerance"
+
+msgid "law.phrase_tournaments_on"
+msgstr "the lists held"
+
+msgid "law.phrase_truce_days_on"
+msgstr "the truce of God kept"
+
+msgid "law.places"
+msgstr "Places"
+
+msgid "law.provinces"
+msgstr "provinces"
+
+msgid "law.reason.army"
+msgid_plural "law.reason.army"
+msgstr[0] "{law_phrase}: {channel} {delta_signed} ({n} unit, {share}% of the host)"
+msgstr[1] "{law_phrase}: {channel} {delta_signed} ({n} units, {share}% of the host)"
+
+msgid "law.reason.army_tenths"
+msgid_plural "law.reason.army_tenths"
+msgstr[0] "{law_phrase}: {channel} {delta_tenths} ({n} unit, {share}% of the host)"
+msgstr[1] "{law_phrase}: {channel} {delta_tenths} ({n} units, {share}% of the host)"
+
+msgid "law.reason.decreed"
+msgid_plural "law.reason.decreed"
+msgstr[0] "{law_label} decreed {value_word_lower}: {n} courier, the last in about {days}"
+msgstr[1] "{law_label} decreed {value_word_lower}: {n} couriers, the last in about {days}"
+
+msgid "law.reason.development"
+msgstr "{law_phrase}: {why}"
+
+msgid "law.reason.flat"
+msgstr "{law_phrase}: {channel} {amount_tenths} ({why})"
+
+msgid "law.reason.sent_again"
+msgid_plural "law.reason.sent_again"
+msgstr[0] "{law_label} sent again as {value_word_lower}: {n} courier, the last in about {days}"
+msgstr[1] "{law_label} sent again as {value_word_lower}: {n} couriers, the last in about {days}"
+
+msgid "law.refusal_cooldown"
+msgid_plural "law.refusal_cooldown"
+msgstr[0] "The chancery has only just changed this law: it may change again in {n} day."
+msgstr[1] "The chancery has only just changed this law: it may change again in {n} days."
+
+msgid "law.refusal_gold"
+msgstr "The chest cannot pay the couriers."
+
+msgid "law.refusal_honour_bound"
+msgstr "The knights will not hear of it: a lord sworn to honour does not slay the yielding or turn a beaten foe away."
+
+msgid "law.refusal_no_recipient"
+msgstr "There is no one to carry the decree."
+
+msgid "law.refusal_unchanged"
+msgstr "That is already the decreed law."
+
+msgid "law.said"
+msgstr "{law_label}: {value_word}"
+
+msgid "law.send_again"
+msgstr "Send again"
+
+msgid "law.title"
+msgstr "Laws"
+
+msgid "law.units_in_the_field"
+msgstr "units in the field"
+
+msgid "law.value_deny"
+msgstr "Deny"
+
+msgid "law.value_execute"
+msgstr "Execute"
+
+msgid "law.value_off"
+msgstr "Off"
+
+#. a law value's word (a `value_word` param); a value with none reads capitalised
+msgid "law.value_on"
+msgstr "On"
+
+msgid "law.value_protect"
+msgstr "Protect"
+
+msgid "law.value_restrained"
+msgstr "No charge or pursuit"
+
+msgid "law.value_unrestricted"
+msgstr "Unrestricted"
+
 msgid "legacy.text"
 msgstr "{text}"
+
+#. P6.1b law limit listed for a raid when the unit's received plunder law is forbid
+msgid "order.limit.law_plunder"
+msgstr "The plunder law in force forbids this unit to plunder."
 
 msgid "order.refused.already_governs"
 msgstr "He already governs {flow}"
@@ -143,6 +578,24 @@ msgstr "The king's route leaves the map"
 msgid "order.refused.king_route_too_long"
 msgstr "The king's route has too many waypoints"
 
+msgid "order.refused.law_bad_value"
+msgstr "{value} is not a value of {law_label}"
+
+msgid "order.refused.law_cooldown"
+msgstr "{law_label} is on cooldown until tick {tick}"
+
+msgid "order.refused.law_no_gold"
+msgstr "The chancery cannot pay the couriers"
+
+msgid "order.refused.law_no_recipient"
+msgstr "No place to send it to"
+
+msgid "order.refused.law_unchanged"
+msgstr "{law_label} is already {value}"
+
+msgid "order.refused.law_unknown"
+msgstr "No such law: {law_id}"
+
 msgid "order.refused.manor_already_crowns"
 msgstr "The crown already holds {manor}"
 
@@ -175,6 +628,10 @@ msgstr "{regiment} cannot march into the sea"
 
 msgid "order.refused.march_through_sea"
 msgstr "{regiment} cannot march through the sea"
+
+#. player siege spec §5: every movement order on a militia unit (TownMilitia) is refused — ARMY_MARCH, ARMY_SEAT, an area task
+msgid "order.refused.militia_stays"
+msgstr "A town's militia never leaves its walls."
 
 msgid "order.refused.needs_commander"
 msgstr "{regiment} needs an eligible commander before departure"
@@ -305,14 +762,74 @@ msgstr "The crown's own lands need no spy"
 msgid "order.refused.spy_too_far"
 msgstr "No spy could get there within {max_days} days (about {days})"
 
+#. P6.1b refusal: the kind is not in task_kinds.csv
+msgid "order.refused.task_bad_kind"
+msgstr "That is not a task the marshals know."
+
+#. P6.1c refusal: a malformed parameter
+msgid "order.refused.task_bad_params"
+msgstr "The task order is not in the form the marshals expect."
+
+#. P6.1b refusal: the policy is not in the kind's allowed_encounters
+msgid "order.refused.task_bad_policy"
+msgstr "This task cannot be given that rule of engagement."
+
+#. P6.1b refusal: radius at or below 0 or above balance task_max_radius_m
+msgid "order.refused.task_bad_radius"
+msgstr "The circle is too small or too wide for one task."
+
+#. P6.1b refusal: a fleet, a foe, a captured or empty unit, or an unknown code
+msgid "order.refused.task_bad_unit"
+msgstr "Only our own land units with men under arms can take an area task."
+
+#. P6.1c refusal: filing plus courier fees exceed the available gold
+msgid "order.refused.task_cannot_pay"
+msgstr "The chancery cannot pay for this task and its couriers."
+
+#. P6.1b refusal: destroy needs its object kind in known_target_id
+msgid "order.refused.task_destroy_no_kind"
+msgstr "Name what kind of object the task is to destroy."
+
 msgid "order.refused.task_has_no_target"
 msgstr "A unit task has no separate character target."
 
 msgid "order.refused.task_no_fee"
 msgstr "The chancery cannot pay for this unit task."
 
+#. P6.1c refusal: a revision or recall names a task that is not on file
+msgid "order.refused.task_no_task"
+msgstr "There is no such area task to change."
+
+#. P6.1b refusal: an area task needs units
+msgid "order.refused.task_no_units"
+msgstr "Choose at least one unit for the task."
+
+#. P6.1b refusal: centre outside the pack
+msgid "order.refused.task_off_map"
+msgstr "The circle's centre lies off the map."
+
 msgid "order.refused.task_request_id_not_text"
 msgstr "A unit task request id must be text."
+
+#. P6.1b refusal: the named target is not a known town in the circle
+msgid "order.refused.task_siege_bad_target"
+msgstr "That is not a known town within the circle."
+
+#. P6.1b refusal: one task is one town
+msgid "order.refused.task_siege_choose"
+msgstr "Several known towns lie within the circle; choose one to besiege."
+
+#. P6.1b refusal: a siege needs a KNOWN town in the circle
+msgid "order.refused.task_siege_no_town"
+msgstr "No town you know of lies within the circle."
+
+#. P6.1c refusal: nothing is left to revise or recall
+msgid "order.refused.task_task_over"
+msgstr "Every unit of this task has already been recalled."
+
+#. P6.1c refusal: a revision lists other units than the task's own
+msgid "order.refused.task_task_units"
+msgstr "A changed task keeps the units it was given."
 
 msgid "order.refused.task_unknown_param"
 msgstr "Unknown unit task parameter."
@@ -346,3 +863,18 @@ msgstr "That waypoint is off the map"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
+
+msgid "war.plan.supposed"
+msgstr "Supposed {arm}"
+
+msgid "words.comma"
+msgstr ", "
+
+msgid "words.days"
+msgid_plural "words.days"
+msgstr[0] "{n} day"
+msgstr[1] "{n} days"
+
+#. joins the items of a list param
+msgid "words.sep"
+msgstr " · "

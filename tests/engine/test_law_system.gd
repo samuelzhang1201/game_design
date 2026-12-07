@@ -21,9 +21,9 @@ func test_the_tables_load_all_laws_in_three_pages() -> void:
 	assert_eq(LawSystem.codes_on(repo, "economy").size(), 5)
 	assert_eq(LawSystem.codes_on(repo, "politics").size(), 3)
 	assert_eq(LawSystem.codes_on(repo, "economy"), ["tax_rate", "tariff_rate", "grain_ration", "patronage", "guild_charter"], "file order")
-	assert_true(repo.law_words.has("page_military"))
+	assert_ne(Words.word("law", "page_military"), "law.page_military")
 
-## A military law's `group` is a key whose title is law_words' `group_<key>`
+## A military law's `group` is a key whose title is locale law.group_<key>
 ## (the laws screen prints it); the other pages' laws have none. A group's
 ## laws stand together in file order, so each title is printed once.
 func test_each_military_group_is_a_key_titled_in_the_words() -> void:
@@ -34,7 +34,7 @@ func test_each_military_group_is_a_key_titled_in_the_words() -> void:
 		if String(repo.laws[law]["tab"]) != "military":
 			assert_eq(group, "", law + " is on a page without groups")
 			continue
-		assert_true(repo.law_words.has("group_" + group), "%s's group %s has a title" % [law, group])
+		assert_ne(Words.word("law", "group_" + group), "law.group_" + group, "%s's group %s has a title" % [law, group])
 		if group != last:
 			assert_false(group in seen, group + " stands together")
 			seen.append(group)
