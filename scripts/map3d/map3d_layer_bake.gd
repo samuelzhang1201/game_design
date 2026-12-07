@@ -22,7 +22,7 @@ const GEOMETRY_SOURCES := ["res://scripts/map3d/map3d_layer_rivers.gd",
 	"res://scripts/map3d/map3d_layer_roads.gd", "res://scripts/map3d/map3d_rivers.gd",
 	"res://scripts/map3d/map3d_bridges.gd", "res://scripts/map3d/map3d_borders.gd",
 	"res://scripts/map3d/map3d_geometry.gd", "res://scripts/map3d/map3d_context.gd",
-	"res://scripts/engine/map_geometry.gd"]
+	"res://scripts/kernel/map_geometry.gd"]
 ## The md5 of GEOMETRY_SOURCES' text, concatenated in list order.
 const GEOMETRY_MD5 := "470ae51e5d426251e717342becb2ef0a"
 const LAYERS := ["rivers", "roads", "trails", "bridges"]

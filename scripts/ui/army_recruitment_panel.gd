@@ -10,7 +10,7 @@ var _serial := 0
 var _filling := false
 
 func _service() -> GDScript:
-	return load("res://scripts/engine/recruitment_system.gd")
+	return load("res://scripts/kernel/recruitment_system.gd")
 
 func _ready() -> void:
 	%Close.pressed.connect(close)

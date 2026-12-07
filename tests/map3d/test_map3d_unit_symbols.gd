@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
-const Personnel := preload("res://tests/engine/personnel_helpers.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const Play := preload("res://tests/invasion_play.gd")
 var _fixture := RunDir.dir("unit_symbols").path_join("world.tscn")
 

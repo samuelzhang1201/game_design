@@ -1,6 +1,6 @@
 # Engine internals
 
-How the simulation in `scripts/engine/` is built: its data, its state, its day, its
+How the simulation in `scripts/kernel/` is built: its data, its state, its day, its
 subsystems and the rules that keep it deterministic. For calling the engine from
 outside, read `ENGINE_INTERFACE.md`. For the data schema and lineage at design level,
 read `docs/design/DATA_ARCHITECTURE.md`. For why the structure is as it is, step by
@@ -211,7 +211,7 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
   loaded numbers.
 - **No outside input.** No wall-clock, no frame time, no camera, no `day_progress`.
 - **The check.** `SaveLoad.state_hash(state)`: two runs from the same save and inputs
-  must hash the same. `tests/engine/test_determinism.gd` and `tests/simulation/` run it
+  must hash the same. `tests/kernel/test_determinism.gd` and `tests/simulation/` run it
   (the opt-in simulation category).
 
 ## 9. Tests and gates

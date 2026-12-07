@@ -82,7 +82,7 @@ func lens() -> String:
 func open(detail: MapDetailPanel) -> void:
 	if not _bound:
 		_bound = true
-		# The shipped ontology validates (tests/engine/test_ledger_schema.gd);
+		# The shipped ontology validates (tests/kernel/test_ledger_schema.gd);
 		# a hand edit that breaks it says so once, here, not as a silent gap.
 		for err: String in Ledger.validate(Game.data):
 			push_error("LEDGER data: " + err)

@@ -4,7 +4,7 @@ extends RefCounted
 ## an army's `piece`, a manor's `estate` ("<focus>_<tier>"), a courier's
 ## `courier_kind` and `foul_weather`, a production row's `good` — and this
 ## finds the painting or icon in GameArt's tables (docs/architecture/
-## ARCHITECTURE_CHANGES.md step 11: no art path is made in scripts/engine/).
+## ARCHITECTURE_CHANGES.md step 11: no art path is made in scripts/kernel/).
 
 
 ## The card's painting path, or "" when it has none or none is installed.

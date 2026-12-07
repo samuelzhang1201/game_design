@@ -29,7 +29,7 @@ Beyond the King's Words — Chapter 0 Design Doc
 | 16 行分支表 | `data/story/chapter_branches.csv` |
 | 51 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
 | 21 张插图的 prompt | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
-| 测试 | `tests/engine/test_chapter_zero.gd`（21 个用例） |
+| 测试 | `tests/kernel/test_chapter_zero.gd`（21 个用例） |
 
 **没有新的 ChapterRunner，也没有第二套事件格式。** 本作已经有一整套事件系统——`EventSystem` 取事件、`TriggerDsl` 判条件、`EventEffects` 执行效果、`StorySource` 读散文、会见窗显示、存档带着走。序章是**这套系统里的一条链**，不是它旁边的第二套东西。为此对引擎只加了三样小东西：
 

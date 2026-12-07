@@ -1,6 +1,6 @@
 # Engine interface
 
-How code outside `scripts/engine/` uses the simulation, and the rules engine code
+How code outside `scripts/kernel/` uses the simulation, and the rules engine code
 follows when it changes the state. Read this before calling the engine from a screen,
 a tool or a test. For how the engine is built inside, read `ENGINE_INTERNALS.md`.
 
@@ -10,7 +10,7 @@ State of the code: `main` after #498 (2026-12-06).
 
 | Layer | Folder | May use | May not |
 |---|---|---|---|
-| Engine | `scripts/engine/` | itself, `DataRepository`, `GameState` | anything in `ui/`, `llm/`, `common/`; the `Game` autoload (`test_engine_isolation.gd`) |
+| Engine | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in `ui/`, `llm/`, `common/`; the `Game` autoload (`test_engine_isolation.gd`) |
 | Kernel | `scripts/ui/game.gd` (autoload `Game`) | the engine | player wording (it returns codes and ids) |
 | Model seam | `scripts/llm/` | the engine's validators | the state directly; it is reached only through `CourtVoice` |
 | Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | engine **reads** (static queries, state fields); `Game` for every write | writing a `GameState` field |

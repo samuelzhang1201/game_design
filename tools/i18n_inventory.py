@@ -1,6 +1,6 @@
 """The player text the engine still writes itself (docs/design/I18N.md, "Inventory").
 
-Scans scripts/engine/*.gd for string literals that read as English for the
+Scans scripts/kernel/*.gd for string literals that read as English for the
 player (two or more words) and sorts each by kind, from where it stands:
 
   validator  inside a String-returning function named *valid*/*refus*/*why*/
@@ -115,7 +115,7 @@ def main() -> None:
         for kind, path, n, text in rows:
             print(f"{kind:9} {path}:{n}  {text}")
         return
-    print(f"{len(rows)} literals in scripts/engine/")
+    print(f"{len(rows)} literals in scripts/kernel/")
     for kind in KINDS:
         print(f"  {kind:9} {sum(1 for r in rows if r[0] == kind)}")
     per = {}

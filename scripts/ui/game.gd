@@ -1,7 +1,7 @@
 extends Node
 ## Autoload "Game": the KERNEL. The one object that holds the running
 ## campaign (data, state, engine) and the one door through which anything
-## outside scripts/engine/ changes it. Its public functions ARE the interface;
+## outside scripts/kernel/ changes it. Its public functions ARE the interface;
 ## everything named with a leading double underscore is the kernel's own.
 ## It decides no presentation: no player wording, no panel policy. Results
 ## are codes (Result), messages (Msg: {key, params}) and raw engine
