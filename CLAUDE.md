@@ -61,7 +61,7 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 1. `Godot --headless --path . -s tools/parse_all.gd`: every script compiles.
 2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
 3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`ENGINE_INTERNALS.md` §9).
-4. The PR body carries the standalone lines `cicd_procedure.md` requires: `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` / `owner_approval:` when the gate asks. `owner_approval:` quotes the owner's own words; never write it without them.
+4. The PR body carries the standalone lines `cicd_procedure.md` requires: `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` when the gate asks. Never write the owner's approval of anything without his own words.
 
 ## Stack
 
