@@ -156,7 +156,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	var cell: Label = p.fields().find_child("Stat_army_supply_line", true, false)
 	assert_not_null(cell)
 	assert_eq(cell.theme_type_variation, &"CardWarn")
-	rec["state"] = SupplyLines.FLOWING
+	Game.fixture(func(_s: GameState) -> void: rec["state"] = SupplyLines.FLOWING)   # rec is the state's own line
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": code}})
 	await wait_process_frames(1)
 	cell = p.fields().find_child("Stat_army_supply_line", true, false)

@@ -209,8 +209,9 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	var menu := QuietMenu.new()
 	autofree(menu)
 	menu._map = view
-	for entry: Dictionary in Game.state.regiments.values():
-		entry["camp_town"] = ""
+	Game.fixture(func(st: GameState) -> void:
+		for entry: Dictionary in st.regiments.values():
+			entry["camp_town"] = "")
 	menu._open(Vector2.ZERO)
 	var follows := 0
 	for row: Dictionary in menu._rows:

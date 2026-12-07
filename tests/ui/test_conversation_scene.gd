@@ -503,7 +503,7 @@ func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
 func test_opinion_tooltip_gives_the_reasons() -> void:
 	Game.run(&"start_campaign", [42])
 	var m: Character = Game.state.characters["char_marshal"]
-	m.opinion_log.append({"delta": -8, "reason": "revoked the noble tax exemption"})
+	Game.fixture(func(_s: GameState) -> void: m.opinion_log.append({"delta": -8, "reason": "revoked the noble tax exemption"}))
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": m.display_name, "text": "hm", "suggestions": []}], TickReport.new())
 	await wait_process_frames(2)
