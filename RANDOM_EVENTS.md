@@ -139,7 +139,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 
 ## Development pool (10)
 
-Threshold events for the development axes (`docs/superpowers/specs/2026-10-12-development-axes-design.md` §7): each fires off the crossing flag `DevelopmentSystem.move` raises, once per campaign, and is authored prose like the rest. A foreign crossing is named by the neighbour's SLOT (`dev_foreign_neighbor_realm_<axis>_up_1`).
+Threshold events for the development axes (development-axes spec 2026-10-12 §7, removed in b2e83ec; see git history): each fires off the crossing flag `DevelopmentSystem.move` raises, once per campaign, and is authored prose like the rest. A foreign crossing is named by the neighbour's SLOT (`dev_foreign_neighbor_realm_<axis>_up_1`).
 
 ### EV-21 · A Bombard at the Arsenal — `realm · template · once`
 **Trigger:** Renaissance tier 1 reached. weight 50. **Scene:** The master smith at the arsenal has cast a bombard, a great bronze throat that took three tries and a ruined furnace to pour. He asks you to come and see it fired. The Marshal is already there, walking round it twice; the Steward has brought a ledger and is not looking at the gun at all.

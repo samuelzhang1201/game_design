@@ -1320,3 +1320,20 @@ inventory of what the views read, stale since steps 10–12) and
 mapping to the code of that date). `DATA_ARCHITECTURE.md` keeps the data schema and
 lineage; its code index and its military-ledger note now point to the internals
 document. This log stays as the history of why the structure is as it is.
+
+## Writing things down: rules, links, and a dead status audit
+
+`CLAUDE.md` gains two sections. "Writing things down" says where each kind of rule
+lives, that documents state the current rule (history goes here and to git), that a
+new convention comes with its guard, and what never goes into the repo (notes about
+one session, machine or tool; the owner's personal preferences). "Before you push"
+lists the checks: `parse_all.gd`, the touched suites, the golden-hash comparison for
+state changes, and the PR body lines from `cicd_procedure.md`, which is now linked.
+
+`tools/check_doc_links.py` (run by `harness-checks`) fails on a Markdown link, or a
+document named in backticks, that points at no file, in the rule and design documents
+(not in this log, which names removed files on purpose). Seven citations of the specs
+removed in b2e83ec (in `RANDOM_EVENTS.md` outside any `**Scene:**`, `PRD.md`,
+`MANOR_SYSTEM.md`, `war_events.md`) now name the spec and point to git history.
+`docs/design/FEATURE_STATUS.md`, a 2026-11-10 audit of those removed specs, is
+deleted; `PRD.md` §6 says where it went.
