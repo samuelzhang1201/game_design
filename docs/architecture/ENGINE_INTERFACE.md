@@ -16,8 +16,7 @@ State of the code: `main` after #498 (2026-12-06).
 | Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | engine **reads** (static queries, state fields); `Game` for every write | writing a `GameState` field |
 | Art keys | `scripts/common/` | engine keys | the state |
 
-`scripts/map3d/` and `scripts/war_room/` do not read `Game`; their owner passes them the
-state and the repository.
+Which view folders may not read `Game`, and the tests that check it: `CLAUDE.md`, "Layers".
 
 Two rules hold everywhere:
 
