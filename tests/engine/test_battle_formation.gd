@@ -54,7 +54,7 @@ func test_every_formation_order_is_refused_without_mutation() -> void:
 	var actions := ActionSystem.new(f.repo)
 	for formation: String in f.repo.battle_formations:
 		var req := ActionRequest.make("BATTLE_FORMATION", {"regiment": f.a, "battle_id": 981, "formation": formation})
-		assert_eq(actions.validate(req, f.state), BattleFormation.RETIRED, formation)
+		assert_eq(actions.validate(req, f.state), Msg.legacy(BattleFormation.RETIRED), formation)
 		assert_eq(BattleFormation.refusal(f.repo, f.state, 981, "att", formation, f.a), BattleFormation.RETIRED)
 	assert_eq(SaveLoad.state_hash(f.state), before)
 	assert_ne(BattleFormation.refusal(f.repo, f.state, 12345, "att", "line"), BattleFormation.RETIRED,

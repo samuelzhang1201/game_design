@@ -4,8 +4,9 @@ extends Node
 ## outside scripts/engine/ changes it. Its public functions ARE the interface;
 ## everything named with a leading double underscore is the kernel's own.
 ## It decides no presentation: no player wording, no panel policy. Results
-## are codes (Result) and raw engine dictionaries; scripts/ui/ turns them
-## into words (CampaignMessages) and panels. Notifications go through SignalHub.
+## are codes (Result), messages (Msg: {key, params}) and raw engine
+## dictionaries; scripts/ui/ turns them into words (CampaignMessages,
+## CourtWords, OrderWords) and panels. Notifications go through SignalHub.
 ##
 ## Signals: every public function that writes the state says so ONCE, when
 ## it is done: plans writes with plans_changed, a letter read or seen with
@@ -25,8 +26,8 @@ extends Node
 ##              room's drafts and plans, move_to, missives, submit_free_text
 ##   News       publish_news (NewsDate dates a headline; an engine error in
 ##              the day is SignalHub.day_stopped, worded by GameRoot)
-## Game returns codes and ids, never player wording: CourtWords and the
-## screens write the words.
+## Game returns codes, ids and messages, never player wording: CourtWords,
+## OrderWords and the screens write the words.
 
 var data: DataRepository
 var state: GameState
@@ -297,13 +298,15 @@ func apply_event_choice(choice_id: String) -> Dictionary:
 		SignalHub.state_changed.emit()
 	return out
 
+## One order: {ok, error, outcome}. `error` is ActionSystem.validate's
+## message (Msg; Msg.ok() when the order ran); OrderWords writes its words.
 func try_execute(req: ActionRequest) -> Dictionary:
 	var err := engine.actions.validate(req, state)
-	if err != "":
+	if not Msg.is_ok(err):
 		return {"ok": false, "error": err, "outcome": null}
 	var outcome := engine.actions.execute(req, state)
 	SignalHub.state_changed.emit()
-	return {"ok": true, "error": "", "outcome": outcome}
+	return {"ok": true, "error": Msg.ok(), "outcome": outcome}
 
 
 ## Armies as selection groups (spec 2026-11-27-army-groups-design): the crown's
@@ -547,9 +550,10 @@ var __prompts_this_tick := 0
 ## remember hearing it (AgentMemory); exactly one of them answers, so cost
 ## stays at one call per utterance however many people are listening.
 ## Empty audience falls back to whoever is at the player's location.
-## `cb` gets {ok, executed, rejected, error, refusal ("prompt_cap" when the
-## month's typed orders are spent), ledger, world_effects, world_rejected,
-## reply: {speaker_id, text, absent}}; CourtWords writes the words.
+## `cb` gets {ok, executed, rejected (each {request, error: a Msg}), error,
+## refusal ("prompt_cap" when the month's typed orders are spent), ledger,
+## world_effects, world_rejected, reply: {speaker_id, text, absent}};
+## CourtWords and OrderWords write the words.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
 	if __prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):

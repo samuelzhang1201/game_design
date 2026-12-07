@@ -88,7 +88,7 @@ func test_presentation_reads_stored_ids_canonically() -> void:
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	var quote := BattlePresentation.task_quote(f.repo, f.state, f.p2, "defend")
-	assert_eq(quote.reason, "")
+	assert_eq(quote.reason, Msg.ok())
 	assert_true(ActionSystem.new(f.repo).execute(ActionRequest.make(quote.action_code, quote.params), f.state).ok)
 	assert_eq(BattlePresentation.task_view(f.repo, f.state, f.p2).current.task, "Steady defence")
 	BattleMerge.day(f.repo, f.state)

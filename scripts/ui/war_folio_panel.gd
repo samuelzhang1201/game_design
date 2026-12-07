@@ -279,7 +279,7 @@ func task_quote(cancel := false) -> Dictionary:
 
 func _quote_task() -> void:
 	var q := task_quote()
-	var why := String(q["reason"])
+	var why := OrderWords.text(Game.data, Game.state, q["reason"])
 	(%SendTask as Button).disabled = why != ""
 	if why != "":
 		(%TaskQuote as Label).text = why
@@ -295,9 +295,10 @@ func _quote_task() -> void:
 ## written in the quote line, a sent task shows as pending once the page refreshes.
 func send_task(cancel: bool) -> void:
 	var q := task_quote(cancel)
-	var why := String(q["reason"])
+	var why := OrderWords.text(Game.data, Game.state, q["reason"])
 	if why == "":
-		why = String(Game.try_execute(ActionRequest.make(String(q["action_code"]), q["params"])).get("error", ""))
+		why = OrderWords.text(Game.data, Game.state,
+			Game.try_execute(ActionRequest.make(String(q["action_code"]), q["params"]))["error"])
 	if why != "":
 		(%TaskQuote as Label).text = why
 

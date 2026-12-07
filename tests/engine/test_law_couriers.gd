@@ -235,9 +235,9 @@ func test_no_recipients_is_refused() -> void:
 			s.army_roster[code]["kingdom_code"] = other
 	var actions := ActionSystem.new(repo)
 	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": "7"}), s),
-		"No place to send it to")
+		Msg.legacy("No place to send it to"))
 	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": "plunder", "value": "allow"}), s),
-		"No place to send it to")
+		Msg.legacy("No place to send it to"))
 	assert_eq(String(LawSystem.preview(repo, s, "plunder", "allow")["refusal"]), "No place to send it to")
 
 

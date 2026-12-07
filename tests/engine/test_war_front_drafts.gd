@@ -69,7 +69,7 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 	assert_true(bool(reqs[1].params["on_arrival"]))
 	var actions := ActionSystem.new(repo)
 	for r: ActionRequest in reqs:
-		assert_eq(actions.validate(r, s), "", r.action_code + " is legal")
+		assert_eq(actions.validate(r, s), Msg.ok(), r.action_code + " is legal")
 		actions.execute(r, s)
 	assert_eq(s.couriers.size(), 1, "the hold rides the march's courier")
 	var orders: Array = s.couriers[0]["orders"]
@@ -90,7 +90,7 @@ func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> v
 	s.metrics["treasury"] = 1000.0
 	var actions := ActionSystem.new(repo)
 	for req: ActionRequest in WarDrafts.requests_from(repo, s, code, _front_draft(s, code, 20.0)):
-		assert_eq(actions.validate(req, s), "")
+		assert_eq(actions.validate(req, s), Msg.ok())
 		actions.execute(req, s)
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "evade"}), s)
 	actions.execute(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "hold",
@@ -196,9 +196,9 @@ func test_a_facing_must_be_a_whole_degree_and_it_all_saves() -> void:
 	var code := _mine()
 	var actions := ActionSystem.new(repo)
 	for bad: int in [360, -1]:
-		assert_string_contains(actions.validate(ActionRequest.make("ARMY_STANCE",
-			{"regiment": code, "stance": "hold", "facing": bad}), s), "No such facing")
-	assert_eq(actions.validate(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "hold", "facing": 359}), s), "")
+		assert_eq(Msg.key_of(actions.validate(ActionRequest.make("ARMY_STANCE",
+			{"regiment": code, "stance": "hold", "facing": bad}), s)), "order.refused.bad_facing")
+	assert_eq(actions.validate(ActionRequest.make("ARMY_STANCE", {"regiment": code, "stance": "hold", "facing": 359}), s), Msg.ok())
 	s.regiments[code]["facing_deg"] = 90
 	s.regiments[code]["hold_after"] = {"stance": "hold", "facing": 90, "id": 3}
 	_front_draft(s, code, 20.0)

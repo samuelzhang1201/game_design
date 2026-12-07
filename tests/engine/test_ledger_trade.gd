@@ -125,33 +125,32 @@ func test_the_steward_governs_every_route() -> void:
 func test_closing_and_reopening_a_route() -> void:
 	var k := String(_first_route()["kingdom"])
 	var close := ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 0})
-	assert_eq(sys.validate(close, s), "")
+	assert_eq(sys.validate(close, s), Msg.ok())
 	sys.execute(close, s)
 	assert_true(k in s.closed_routes)
-	assert_ne(sys.validate(close, s), "", "already closed")
+	assert_ne(sys.validate(close, s), Msg.ok(), "already closed")
 	sys.execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 1}), s)
 	assert_false(k in s.closed_routes)
 
 func test_a_route_that_is_not_there_or_a_bad_flag_is_refused() -> void:
 	var k := String(_first_route()["kingdom"])
-	assert_ne(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": "atlantis", "open": 0}), s), "")
-	assert_ne(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 2}), s), "")
-	assert_string_contains(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 1}), s),
-		"already open")
+	assert_ne(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": "atlantis", "open": 0}), s), Msg.ok())
+	assert_ne(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 2}), s), Msg.ok())
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 1}), s)),
+		"order.refused.trade_already_open")
 	# Final fix wave, I2b: a missing or unknown kingdom is refused on its
 	# own, with player wording — never "no trade route to " with nothing
 	# after it (an empty label reads as a hole in the sentence).
-	var missing := sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"open": 0}), s)
-	assert_ne(missing, "")
-	assert_false(missing.contains(" to "), missing)
-	var unknown := sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": "atlantis", "open": 0}), s)
-	assert_false(unknown.contains(" to "), unknown)
+	assert_eq(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"open": 0}), s),
+		Msg.make("order.refused.no_kingdom"))
+	assert_eq(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": "atlantis", "open": 0}), s),
+		Msg.make("order.refused.unknown_kingdom", {"kingdom": "atlantis"}))
 	# open must be exactly 0/1 or "0"/"1" (final fix wave, I2b): int("abc")
 	# is silently 0 in GDScript, which must never read as a real CLOSE
 	# order — a string "0"/"1" is still accepted, since that is how a
 	# player-typed or LLM-proposed order can arrive.
-	assert_ne(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": "abc"}), s), "")
-	assert_eq(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": "0"}), s), "",
+	assert_ne(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": "abc"}), s), Msg.ok())
+	assert_eq(sys.validate(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": "0"}), s), Msg.ok(),
 		"a string \"0\" is still a real close order")
 
 func test_closing_a_route_angers_the_guildmaster_with_a_reason() -> void:
@@ -228,7 +227,7 @@ func test_a_market_offers_buying_and_not_selling_there() -> void:
 	assert_eq(rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "GOODS_SELL").size(), 0,
 		"selling at a market never beats the factor: not offered (Task 3 review ruling)")
 	var req := ActionRequest.make("GOODS_BUY", Ledger.params_of(buy[0], "market:" + m))
-	assert_eq(sys.validate(req, s), "", "the int market id from the LEDGER is accepted")
+	assert_eq(sys.validate(req, s), Msg.ok(), "the int market id from the LEDGER is accepted")
 
 func test_a_forge_eats_on_the_ledger() -> void:
 	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
@@ -296,8 +295,8 @@ func test_the_works_keep_no_books_to_audit() -> void:
 	var st := String(s.council["steward"])
 	sys.execute(ActionRequest.make("GOVERNOR_SET", {"flow": "works", "character": st}), s)
 	assert_eq(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "works"}), s),
-		"The building works keeps no books to audit")
-	assert_eq(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s), "")
+		Msg.make("order.refused.audit_no_books", {"flow": "works"}))
+	assert_eq(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "trade_route"}), s), Msg.ok())
 	assert_true(bool(data.ledger_governance["trade_route"]["books"]))
 	assert_false(bool(data.ledger_governance["works"]["books"]))
 

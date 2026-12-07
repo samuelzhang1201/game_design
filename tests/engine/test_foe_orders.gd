@@ -36,11 +36,10 @@ func test_orders_aimed_at_a_foe_are_refused() -> void:
 	var stand := ActionRequest.make("ARMY_GARRISON", {"regiment": code})
 	var supply := ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code})
 	for req: ActionRequest in [march, stand, supply]:
-		assert_eq(actions.validate(req, s).find("not yours to command"), -1,
+		assert_ne(Msg.key_of(actions.validate(req, s)), "order.refused.not_yours",
 			"as the player's own, %s is not refused as a foe" % req.action_code)
 	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1}
-	var label := String(mine["label"])
-	var refusal := "%s is not yours to command" % label
+	var refusal := Msg.make("order.refused.not_yours", {"regiment": code})
 	assert_eq(actions.validate(march, s), refusal, "no march for a foe")
 	assert_eq(actions.validate(stand, s), refusal, "no halt for a foe")
 	assert_eq(actions.validate_place(march, s), refusal, "not even a war-room pencil")

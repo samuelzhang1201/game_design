@@ -149,7 +149,7 @@ static func plant(repo: DataRepository, state: GameState, actions: ActionSystem,
 			out["planted"].append(code)
 			continue
 		var why := actions.validate_place(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": px.x, "y": px.y}), state)
-		if why != "":
+		if not Msg.is_ok(why):
 			out["refused"][code] = why
 			continue
 		WarDrafts.plant(repo, state, code, WarDrafts.MARCH, px, [], -1, "", 0, hold, stroke_id)

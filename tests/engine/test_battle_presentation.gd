@@ -60,7 +60,7 @@ func test_orders_explain_reservation_cooldown_and_law() -> void:
 	var orders: Array = view["battles"][0]["orders"]
 	assert_eq(orders.size(), 5)
 	var inspire: Dictionary = orders.filter(func(o: Dictionary) -> bool: return o["id"] == "inspire")[0]
-	assert_string_contains(String(inspire["reason"]), "cooldown")
+	assert_string_contains(Msg.legacy_text(inspire["reason"]), "cooldown")
 	assert_eq(inspire["cooldown_days"], 3)
 	assert_true(inspire.has("courier_gold"))
 	assert_true(inspire.has("effects_text"))

@@ -55,21 +55,21 @@ func test_waypoints_are_checked_as_the_end_is() -> void:
 	var code := String(r["regiment_code"])
 	var rt := _route(s, r)
 	assert_true(rt["wp"].x >= 0.0 and rt["to"].x >= 0.0, "land about the regiment")
-	assert_eq(actions.validate(_march(code, rt["to"], [rt["wp"]]), s), "")
-	assert_eq(actions.validate(_march(code, rt["to"], [Vector2(-5, 3)]), s), "That waypoint is off the map")
+	assert_eq(actions.validate(_march(code, rt["to"], [rt["wp"]]), s), Msg.ok())
+	assert_eq(actions.validate(_march(code, rt["to"], [Vector2(-5, 3)]), s), Msg.make("order.refused.waypoint_off_map"))
 	var sea := _probe(ArmySystem.position_of(repo, s, r), Vector2(1, 0), true)
 	for d: Vector2 in [Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		if sea.x < 0.0:
 			sea = _probe(ArmySystem.position_of(repo, s, r), d, true)
 	if sea.x >= 0.0:
 		assert_eq(actions.validate(_march(code, rt["to"], [sea]), s),
-			"%s cannot march through the sea" % String(r["label"]))
+			Msg.make("order.refused.march_through_sea", {"regiment": code}))
 	var many: Array = []
 	for i in int(repo.bal("army_march_waypoints_max")) + 1:
 		many.append(rt["wp"])
 	assert_eq(actions.validate(_march(code, rt["to"], many), s),
-		"A march takes at most %d waypoints" % int(repo.bal("army_march_waypoints_max")))
-	assert_eq(actions.validate_place(_march(code, rt["to"], [Vector2(-5, 3)]), s), "That waypoint is off the map",
+		Msg.make("order.refused.too_many_waypoints", {"max": int(repo.bal("army_march_waypoints_max"))}))
+	assert_eq(actions.validate_place(_march(code, rt["to"], [Vector2(-5, 3)]), s), Msg.make("order.refused.waypoint_off_map"),
 		"a draft is refused for a place no seal could send it to")
 
 

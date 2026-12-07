@@ -318,7 +318,7 @@ func _order_point() -> void:
 	s.metrics["treasury"] = 1000.0
 	var req := ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 1000})
 	var actions := ActionSystem.new(repo)
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 
 func test_an_ordered_line_waits_while_its_courier_rides() -> void:
@@ -347,7 +347,7 @@ func test_a_pending_point_still_riding_is_waited_on_when_the_first_is_lost() -> 
 	var first := int(s.couriers[0]["id"])
 	var req := ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 800})
 	var actions := ActionSystem.new(repo)
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 	var second := int((SupplyLines.line(s, code)["pending"] as Dictionary)["order_id"])
 	s.couriers = s.couriers.filter(func(c: Dictionary) -> bool: return int(c["id"]) != first)
@@ -365,7 +365,7 @@ func test_a_lost_clear_leaves_the_set_awaited() -> void:
 	var set_id := int(s.couriers[0]["id"])
 	var req := ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code})
 	var actions := ActionSystem.new(repo)
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 	var clear_id := int(SupplyLines.line(s, code)["order_id"])
 	assert_ne(clear_id, set_id)
@@ -379,7 +379,7 @@ func test_a_pending_point_whose_courier_is_lost_is_dropped() -> void:
 	s.metrics["treasury"] = 1000.0
 	var req := ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 800})
 	var actions := ActionSystem.new(repo)
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 	assert_true(SupplyLines.line(s, code).has("pending"))
 	SupplyLines.day_step(repo, s)

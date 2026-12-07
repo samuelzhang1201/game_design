@@ -39,14 +39,14 @@ func _other_tax() -> String:
 
 
 func test_law_set_is_refused_for_an_unknown_law_value_or_unchanged_value() -> void:
-	assert_eq(actions.validate(_law("nope", "1"), s), "No such law: nope")
-	assert_eq(actions.validate(_law("tax_rate", "11"), s), "11 is not a value of Tax rate")
-	assert_eq(actions.validate(_law("plunder", "sometimes"), s), "sometimes is not a value of Plunder")
+	assert_eq(actions.validate(_law("nope", "1"), s), Msg.legacy("No such law: nope"))
+	assert_eq(actions.validate(_law("tax_rate", "11"), s), Msg.legacy("11 is not a value of Tax rate"))
+	assert_eq(actions.validate(_law("plunder", "sometimes"), s), Msg.legacy("sometimes is not a value of Plunder"))
 	var now := LawSystem.decreed(repo, s, "tax_rate")
-	assert_eq(actions.validate(_law("tax_rate", now), s), "Tax rate is already " + now)
-	assert_eq(actions.validate(_law("plunder", "forbid"), s), "Plunder is already forbid")
-	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), "", "a new value is legal")
-	assert_eq(actions.validate(_law("tax_rate", int(_other_tax())), s), "", "a whole number is read as its digits")
+	assert_eq(actions.validate(_law("tax_rate", now), s), Msg.legacy("Tax rate is already " + now))
+	assert_eq(actions.validate(_law("plunder", "forbid"), s), Msg.legacy("Plunder is already forbid"))
+	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), Msg.ok(), "a new value is legal")
+	assert_eq(actions.validate(_law("tax_rate", int(_other_tax())), s), Msg.ok(), "a whole number is read as its digits")
 
 
 func test_cooldown_is_per_law() -> void:
@@ -54,28 +54,28 @@ func test_cooldown_is_per_law() -> void:
 	actions.execute(_law("tax_rate", _other_tax()), s)
 	var back := str(int(_other_tax()) + 1) if int(_other_tax()) < 10 else str(int(_other_tax()) - 1)
 	assert_eq(actions.validate(_law("tax_rate", back), s),
-		"Tax rate is on cooldown until tick %d" % (t0 + 2))
+		Msg.legacy("Tax rate is on cooldown until tick %d" % (t0 + 2)))
 	s.tick = t0 + 1
-	assert_ne(actions.validate(_law("tax_rate", back), s), "", "still cooling a tick later")
+	assert_ne(actions.validate(_law("tax_rate", back), s), Msg.ok(), "still cooling a tick later")
 	var tariff := int(LawSystem.decreed(repo, s, "tariff_rate"))
-	assert_eq(actions.validate(_law("tariff_rate", str(tariff + 1 if tariff < 10 else tariff - 1)), s), "",
+	assert_eq(actions.validate(_law("tariff_rate", str(tariff + 1 if tariff < 10 else tariff - 1)), s), Msg.ok(),
 		"another law is free to change")
 	s.tick = t0 + 2
-	assert_eq(actions.validate(_law("tax_rate", back), s), "", "two ticks on, the tax may change again")
+	assert_eq(actions.validate(_law("tax_rate", back), s), Msg.ok(), "two ticks on, the tax may change again")
 
 
 func test_an_unchanged_value_is_allowed_while_places_are_missing() -> void:
 	var value := _other_tax()
 	actions.execute(_law("tax_rate", value), s)
 	var id := int(s.law_decree["tax_rate"]["decree_id"])
-	assert_eq(actions.validate(_law("tax_rate", value), s), "Tax rate is already " + value,
+	assert_eq(actions.validate(_law("tax_rate", value), s), Msg.legacy("Tax rate is already " + value),
 		"every courier still rides: nothing is missing")
 	# one province's courier is lost on the road
 	var gone: Dictionary = s.couriers[0]
 	s.couriers.remove_at(0)
 	var missing: Array = LawSystem.delivery(repo, s, "tax_rate")["missing"]
 	assert_eq(missing, [String(CourierSystem.first_order(gone)["scope_key"])])
-	assert_eq(actions.validate(_law("tax_rate", value), s), "", "the same decree may ride again")
+	assert_eq(actions.validate(_law("tax_rate", value), s), Msg.ok(), "the same decree may ride again")
 	var before := s.couriers.size()
 	actions.execute(_law("tax_rate", value), s)
 	assert_eq(s.couriers.size(), before + 1, "exactly one courier, to the missing place")
@@ -133,9 +133,9 @@ func test_an_unchanged_laws_preview_rides_nothing() -> void:
 func test_the_chest_must_pay_every_courier() -> void:
 	var preview := LawSystem.preview(repo, s, "tax_rate", _other_tax())
 	s.metrics["treasury"] = float(int(preview["gold"]) + int(preview["fee"]) - 1)
-	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), "The chancery cannot pay the couriers")
+	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), Msg.legacy("The chancery cannot pay the couriers"))
 	s.metrics["treasury"] = float(int(preview["gold"]) + int(preview["fee"]))
-	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), "")
+	assert_eq(actions.validate(_law("tax_rate", _other_tax()), s), Msg.ok())
 
 
 func test_a_decree_mirrors_its_metric_at_once() -> void:
@@ -178,7 +178,7 @@ func test_every_executed_law_set_leaves_a_cost() -> void:
 					value = v
 					break
 		var req := _law(law, value)
-		assert_eq(actions.validate(req, c), "", law)
+		assert_eq(actions.validate(req, c), Msg.ok(), law)
 		var before := OrderCosts.snapshot_opinions(c)
 		var out := actions.execute(req, c)
 		assert_true(OrderCosts.has_cost(repo, c, out["effects"], out["drift"], before), law + " left a cost")
@@ -205,10 +205,10 @@ func test_a_raised_tax_drifts_as_the_old_order_did() -> void:
 ## as for a range law (whose rows name a direction).
 func _resend_moves_no_opinion(law: String, value: String) -> void:
 	s.tick += 10
-	assert_eq(actions.validate(_law(law, value), s), "", law + " decreed")
+	assert_eq(actions.validate(_law(law, value), s), Msg.ok(), law + " decreed")
 	actions.execute(_law(law, value), s)
 	s.couriers.remove_at(0)
-	assert_eq(actions.validate(_law(law, value), s), "", law + " may ride again")
+	assert_eq(actions.validate(_law(law, value), s), Msg.ok(), law + " may ride again")
 	var before := OrderCosts.snapshot_opinions(s)
 	var preview := LawSystem.preview(repo, s, law, value)
 	var gold := float(s.metrics["treasury"])
@@ -229,30 +229,30 @@ func test_a_resend_of_a_range_law_drifts_no_one() -> void:
 
 
 func test_a_wrong_typed_law_param_is_refused_not_a_crash() -> void:
-	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": 5, "value": null}), s), "No such law: 5")
-	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": null, "value": 3}), s), "No such law: <null>")
-	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"value": "on"}), s), "No such law: ")
-	assert_eq(actions.validate(_law("tax_rate", null), s), "<null> is not a value of Tax rate")
-	assert_eq(actions.validate(_law("plunder", ["allow"]), s), "[\"allow\"] is not a value of Plunder")
+	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": 5, "value": null}), s), Msg.legacy("No such law: 5"))
+	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"law": null, "value": 3}), s), Msg.legacy("No such law: <null>"))
+	assert_eq(actions.validate(ActionRequest.make("LAW_SET", {"value": "on"}), s), Msg.legacy("No such law: "))
+	assert_eq(actions.validate(_law("tax_rate", null), s), Msg.legacy("<null> is not a value of Tax rate"))
+	assert_eq(actions.validate(_law("plunder", ["allow"]), s), Msg.legacy("[\"allow\"] is not a value of Plunder"))
 	var out := OrderPipeline.apply_order(repo, s, TickEngine.new(repo),
 		[ActionRequest.make("LAW_SET", {"law": 5, "value": null})], [],
 		{"addressed": [], "tone": "neutral", "promises": []}, "order")
 	assert_eq(out["executed"].size(), 0)
 	assert_eq(out["rejected"].size(), 1)
-	assert_eq(String(out["rejected"][0]["error"]), "No such law: 5")
+	assert_eq(out["rejected"][0]["error"], Msg.legacy("No such law: 5"))
 
 
 func test_a_range_value_is_stored_in_plain_digits() -> void:
 	var now := int(LawSystem.decreed(repo, s, "tax_rate"))
 	var to := now + 1 if now < 9 else now - 1
 	var padded := "0%d" % to
-	assert_eq(actions.validate(_law("tax_rate", padded), s), "")
+	assert_eq(actions.validate(_law("tax_rate", padded), s), Msg.ok())
 	actions.execute(_law("tax_rate", padded), s)
 	assert_eq(String(s.law_decree["tax_rate"]["value"]), str(to), "stored as its digits")
 	assert_eq(String(CourierSystem.first_order(s.couriers[0])["value"]), str(to), "and carried so")
-	assert_eq(actions.validate(_law("tax_rate", str(to)), s), "Tax rate is already %d" % to,
+	assert_eq(actions.validate(_law("tax_rate", str(to)), s), Msg.legacy("Tax rate is already %d" % to),
 		"the plain digits are the same value")
-	assert_eq(actions.validate(_law("tax_rate", "+%d" % to), s), "Tax rate is already %d" % to)
+	assert_eq(actions.validate(_law("tax_rate", "+%d" % to), s), Msg.legacy("Tax rate is already %d" % to))
 	assert_eq(LawSystem.decree(repo, s, "justice_severity", "04").size() > 0, true)
 	assert_eq(String(s.law_decree["justice_severity"]["value"]), "4")
 

@@ -154,7 +154,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _decree(law: String, value: String) -> void:
 	var out := Game.try_execute(ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value}))
 	if not bool(out.get("ok", false)):
-		Game.publish_news(String(out.get("error", "")))
+		Game.publish_news(OrderWords.text(Game.data, Game.state, out["error"]))
 	decreed.emit(out)
 
 

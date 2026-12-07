@@ -32,7 +32,7 @@ func test_suggestions_valid_and_bounded() -> void:
 	var sugs := gen.generate(s, concerns)
 	assert_between(sugs.size(), 2, 3)
 	for sug in sugs:
-		assert_eq(sys.validate(sug["request"], s), "", sug["request"].action_code + " must validate")
+		assert_eq(sys.validate(sug["request"], s), Msg.ok(), sug["request"].action_code + " must validate")
 		assert_ne(sug["tradeoff"], "")
 
 func test_quiet_tick_still_offers_something() -> void:

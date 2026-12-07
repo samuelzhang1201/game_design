@@ -58,7 +58,7 @@ func test_issue_pays_once_local_unit_receives_far_unit_waits_for_its_courier() -
 	assert_true(KingSystem.can_command(repo, s, a))
 	assert_false(KingSystem.can_command(repo, s, b))
 	var req := _req("r1")
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	var out := actions.execute(req, s)
 	assert_true(out["ok"], str(out))
 	assert_eq(int(s.metrics["treasury"]), 100 - 1 - 2, "one filing gold plus one courier fee (only B rides)")
@@ -80,7 +80,7 @@ func test_reissue_gives_revision_two_and_a_late_revision_one_is_superseded() -> 
 	actions.execute(_req("r1"), s)
 	var id := String(s.army_tasks.keys()[0])
 	var again := _req("r2", {"task_id": id, "radius_m": 4000})
-	assert_eq(actions.validate(again, s), "")
+	assert_eq(actions.validate(again, s), Msg.ok())
 	assert_true(actions.execute(again, s)["ok"])
 	assert_eq(s.army_tasks.size(), 1, "same task, next revision")
 	assert_eq(s.army_tasks[id]["revision"], 2)
@@ -113,7 +113,7 @@ func test_cancel_is_a_revision_delivered_like_any_other() -> void:
 	var id := String(s.army_tasks.keys()[0])
 	_ride_all()
 	var cancel := ActionRequest.make("ARMY_TASK_CANCEL", {"request_id": "c1", "task_id": id})
-	assert_eq(actions.validate(cancel, s), "")
+	assert_eq(actions.validate(cancel, s), Msg.ok())
 	var before := int(s.metrics["treasury"])
 	assert_true(actions.execute(cancel, s)["ok"])
 	assert_eq(before - int(s.metrics["treasury"]), 1 + 2, "filing plus B's courier")
@@ -134,12 +134,12 @@ func test_a_refused_preview_changes_nothing_and_pays_nothing() -> void:
 		pending("no fleet in this pack")
 		return
 	var req := _req("bad", {"unit_codes": [fleet]})
-	assert_ne(actions.validate(req, s), "")
+	assert_ne(actions.validate(req, s), Msg.ok())
 	var before := s.to_dict()
 	assert_false(actions.execute(req, s)["ok"])
 	assert_eq(s.to_dict(), before)
 	var empty := _req("bad2", {"unit_codes": []})
-	assert_eq(actions.validate(empty, s), repo.task_words["no_units"])
+	assert_eq(actions.validate(empty, s), Msg.legacy(repo.task_words["no_units"]))
 
 
 func test_exact_retry_returns_the_saved_result_without_paying_twice() -> void:

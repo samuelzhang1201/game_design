@@ -41,7 +41,7 @@ func rebuild(state: GameState, force := false) -> void:
 		var pen := WarRoom.pennant_of(_repo, state, code)
 		var draft := WarDrafts.of(state, code)
 		var order := String(draft.get("order", ""))
-		var why := String(draft.get("refused", ""))
+		var why := OrderWords.text(_repo, state, draft.get("refused", ""))
 		if not pen.is_empty() and rect.has_point(pen["at"]):
 			var status := String(pen["status"])
 			if order == WarDrafts.GARRISON:

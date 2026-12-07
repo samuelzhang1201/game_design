@@ -39,7 +39,7 @@ func test_raise_a_heavy_regiment() -> void:
 	state.battles.clear()
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_RECRUIT", request)
-	assert_eq(actions.validate(req, state), "")
+	assert_eq(actions.validate(req, state), Msg.ok())
 	var quote: Dictionary = RecruitmentSystem.quote(repo, state, request)
 	assert_false(quote.has("error"), str(quote))
 	assert_eq(int(quote.get("build_days", 0)), 8, "plate takes eight days")

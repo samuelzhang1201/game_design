@@ -22,8 +22,8 @@ func test_remote_dispatch_charges_once_and_json_retry_is_inert() -> void:
 	var f := _fixture()
 	var actions := ActionSystem.new(f.repo)
 	var req := _request(f, "paid")
-	assert_eq(actions.validate(req, f.state), "")
-	if actions.validate(req, f.state) != "": return
+	assert_eq(actions.validate(req, f.state), Msg.ok())
+	if not Msg.is_ok(actions.validate(req, f.state)): return
 	var out := actions.execute(req, f.state)
 	assert_true(out.ok)
 	if not out.ok: return
@@ -47,8 +47,8 @@ func test_local_receipt_is_unit_scoped_and_costs_only_filing() -> void:
 	f.state.king_state.y_m = at.y
 	assert_true(KingSystem.can_command(f.repo, f.state, f.a))
 	var actions := ActionSystem.new(f.repo)
-	assert_eq(actions.validate(_request(f, "local"), f.state), "")
-	if actions.validate(_request(f, "local"), f.state) != "": return
+	assert_eq(actions.validate(_request(f, "local"), f.state), Msg.ok())
+	if not Msg.is_ok(actions.validate(_request(f, "local"), f.state)): return
 	var out := actions.execute(_request(f, "local"), f.state)
 	assert_true(out.ok)
 	if not out.ok: return
@@ -66,18 +66,18 @@ func test_invalid_authority_scope_and_unaffordable_requests_are_atomic() -> void
 		var req := _request(f, "bad")
 		req.params.merge(patch, true)
 		var before: Dictionary = f.state.to_dict()
-		assert_ne(actions.validate(req, f.state), "")
+		assert_ne(actions.validate(req, f.state), Msg.ok())
 		assert_eq(f.state.to_dict(), before)
 	f.state.metrics.treasury = 2
 	var before: Dictionary = f.state.to_dict()
-	assert_ne(actions.validate(_request(f, "poor"), f.state), "")
+	assert_ne(actions.validate(_request(f, "poor"), f.state), Msg.ok())
 	assert_eq(f.state.to_dict(), before)
 
 func test_shared_courier_replaces_on_receipt_only_and_keeps_unit_b_untouched() -> void:
 	var f := _fixture()
 	var actions := ActionSystem.new(f.repo)
-	assert_eq(actions.validate(_request(f, "first"), f.state), "")
-	if actions.validate(_request(f, "first"), f.state) != "": return
+	assert_eq(actions.validate(_request(f, "first"), f.state), Msg.ok())
+	if not Msg.is_ok(actions.validate(_request(f, "first"), f.state)): return
 	var first := actions.execute(_request(f, "first"), f.state)
 	assert_true(first.ok)
 	if not first.ok: return
@@ -97,8 +97,8 @@ func test_receipt_rechecks_law_and_missing_unit_and_deadline_lapse_pending_task(
 	for problem: String in ["law", "missing", "deadline"]:
 		var f := _fixture()
 		var actions := ActionSystem.new(f.repo)
-		assert_eq(actions.validate(_request(f, problem), f.state), "")
-		if actions.validate(_request(f, problem), f.state) != "": continue
+		assert_eq(actions.validate(_request(f, problem), f.state), Msg.ok())
+		if not Msg.is_ok(actions.validate(_request(f, problem), f.state)): continue
 		var out := actions.execute(_request(f, problem), f.state)
 		assert_true(out.ok)
 		if not out.ok: continue
@@ -122,11 +122,11 @@ func test_reserved_gold_and_foreign_realm_cannot_fund_or_receive_task() -> void:
 	var actions := ActionSystem.new(f.repo)
 	f.state.metrics.treasury = 3
 	f.state.battle_orders["promise"] = {"status": "pending", "reserved_gold": 1}
-	assert_ne(actions.validate(_request(f, "reserved"), f.state), "")
+	assert_ne(actions.validate(_request(f, "reserved"), f.state), Msg.ok())
 	f.state.battle_orders.clear()
 	f.state.metrics.treasury = 100
 	f.state.army_roster[f.a]["kingdom_code"] = f.repo.resolve_realm("raider_realm")
-	assert_ne(actions.validate(_request(f, "foreign"), f.state), "")
+	assert_ne(actions.validate(_request(f, "foreign"), f.state), Msg.ok())
 
 func test_delivery_rejects_changed_realm_or_wrong_courier_recipient() -> void:
 	var f := _fixture()
@@ -148,7 +148,7 @@ func test_non_text_request_ids_are_refused_without_mutation() -> void:
 		var req := _request(f, "malformed")
 		req.params.request_id = id
 		var before: Dictionary = f.state.to_dict()
-		assert_ne(actions.validate(req, f.state), "")
+		assert_ne(actions.validate(req, f.state), Msg.ok())
 		assert_false(actions.execute(req, f.state).ok)
 		assert_eq(f.state.to_dict(), before)
 
@@ -162,8 +162,8 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 	BattleTaskSystem.deliver_task(f.repo, f.state, "active")
 	assert_true(actions.execute(_request(f, "late", "defend"), f.state).ok)
 	var req := _cancel(f, "cancel")
-	assert_eq(actions.validate(req, f.state), "")
-	if actions.validate(req, f.state) != "": return
+	assert_eq(actions.validate(req, f.state), Msg.ok())
+	if not Msg.is_ok(actions.validate(req, f.state)): return
 	var out := actions.execute(req, f.state)
 	assert_true(out.ok)
 	assert_eq(BattleTaskSystem.current(f.state, f.a).request.id, "active")
@@ -192,8 +192,8 @@ func test_local_cancellation_is_a_paid_barrier_and_future_task_can_arrive() -> v
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	var actions := ActionSystem.new(f.repo)
-	assert_eq(actions.validate(_cancel(f, "empty"), f.state), "")
-	if actions.validate(_cancel(f, "empty"), f.state) != "": return
+	assert_eq(actions.validate(_cancel(f, "empty"), f.state), Msg.ok())
+	if not Msg.is_ok(actions.validate(_cancel(f, "empty"), f.state)): return
 	assert_true(actions.execute(_cancel(f, "empty"), f.state).ok)
 	assert_eq(int(f.state.metrics.treasury), 99)
 	assert_eq(f.state.couriers.size(), 0)
@@ -229,8 +229,8 @@ func test_cancellation_receipt_rechecks_control_and_lapses_with_courier() -> voi
 	for problem: String in ["foreign", "missing", "battle", "deadline"]:
 		var f := _fixture()
 		var actions := ActionSystem.new(f.repo)
-		assert_eq(actions.validate(_cancel(f, problem), f.state), "")
-		if actions.validate(_cancel(f, problem), f.state) != "": continue
+		assert_eq(actions.validate(_cancel(f, problem), f.state), Msg.ok())
+		if not Msg.is_ok(actions.validate(_cancel(f, problem), f.state)): continue
 		assert_true(actions.execute(_cancel(f, problem), f.state).ok)
 		var courier: Dictionary = f.state.couriers[0]
 		match problem:
@@ -252,8 +252,8 @@ func test_cancel_can_arrive_under_ceasefire_without_executing_old_attack() -> vo
 	assert_true(actions.execute(_request(f, "attack"), f.state).ok)
 	BattleTaskSystem.deliver_task(f.repo, f.state, "attack")
 	f.state.battles[0]["parley"] = {"agreed": {"ceasefire": {"policy": "protect"}}}
-	assert_eq(actions.validate(_cancel(f, "stop"), f.state), "")
-	if actions.validate(_cancel(f, "stop"), f.state) != "": return
+	assert_eq(actions.validate(_cancel(f, "stop"), f.state), Msg.ok())
+	if not Msg.is_ok(actions.validate(_cancel(f, "stop"), f.state)): return
 	assert_true(actions.execute(_cancel(f, "stop"), f.state).ok)
 	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "delivered")
 	assert_true(BattleTaskSystem.current(f.state, f.a).is_empty())
@@ -302,6 +302,6 @@ func test_a_task_with_any_formation_is_refused_without_mutation() -> void:
 	var before: Dictionary = f.state.to_dict()
 	for formation: String in f.repo.battle_formations:
 		var req := _with_formation(f, "shaped:" + formation, formation)
-		assert_eq(actions.validate(req, f.state), BattleFormation.RETIRED, "formations are retired (owner R-H)")
+		assert_eq(actions.validate(req, f.state), Msg.legacy(BattleFormation.RETIRED), "formations are retired (owner R-H)")
 		assert_false(actions.execute(req, f.state).ok)
 	assert_eq(f.state.to_dict(), before, "no fee, courier or deployment")

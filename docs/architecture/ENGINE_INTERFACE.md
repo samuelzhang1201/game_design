@@ -82,7 +82,7 @@ Time flows; there is no End Turn. The simulation never sees a second: only
 
 | Call | Returns |
 |---|---|
-| `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute` |
+| `try_execute(req: ActionRequest)` | `{ok, error, outcome}`; `validate` first, then `execute`; `error` is `validate`'s message (`Msg.ok()` when it ran) |
 | `submit_free_text(text, cb, speaker_hint := "", ...)` | a typed order: one model call, see section 3.4 |
 | `form_army_group(codes)`, `disband_army_group(id)` | selection groups; bookkeeping, not orders |
 | `plant_draft`, `plant_front`, `strike_draft`, `discard_drafts`, `restore_drafts`, `review_drafts`, `deploy_drafts` | the war room's pencilled orders; `review_drafts` is a what-if and spends nothing |
@@ -121,7 +121,14 @@ var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "dest_px": at, ..
 var result := Game.try_execute(req)
 ```
 
-`ActionSystem.validate(req, state) -> String` returns `""` or the refusal.
+`ActionSystem.validate(req, state) -> Dictionary` returns a message (`Msg`,
+`{key, params}`): `Msg.ok()` (key `""`) when the order is legal, else the refusal's key
+and its params. Test it with `Msg.is_ok(m)`; the screens word it with `OrderWords.text`.
+`validate_place` is the same for a war-room pencil. Every field that carries the refusal
+on (`try_execute`'s `error`, `OrderPipeline`'s `rejected[].error`, `WarDrafts.review`'s
+`refusal`, a draft's `refused`, `WarFront.plant`'s `refused`, `MapObjects`' action
+`error`, `BattlePresentation`'s `reason`) carries the message. How messages, keys and
+translation tables work: `docs/design/I18N.md`.
 `ActionSystem.execute(req, state) -> Dictionary` returns the outcome
 (`{action_code, ok, ...}`). A clicked suggestion is a real `ActionRequest` with real
 parameters: always legal, always affordable, no model call.

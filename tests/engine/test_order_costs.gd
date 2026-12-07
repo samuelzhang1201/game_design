@@ -110,13 +110,13 @@ func test_every_handled_action_leaves_a_cost() -> void:
 	for req in cases:
 		var s := SuiteData.campaign(data, 42)
 		var before := OrderCosts.snapshot_opinions(s)
-		assert_eq(sys.validate(req, s), "", req.action_code + " is legal on a fresh campaign")
+		assert_eq(sys.validate(req, s), Msg.ok(), req.action_code + " is legal on a fresh campaign")
 		var out := sys.execute(req, s)
 		assert_true(OrderCosts.has_cost(data, s, out["effects"], out["drift"], before),
 			"%s left a cost" % req.action_code)
 
 func test_affordability_counts_the_cost_rows_gold() -> void:
 	state.metrics["treasury"] = 20.0
-	assert_string_contains(
-		sys.validate(ActionRequest.make("RECRUIT_COURTIER", {}, "char_bard_corvin"), state),
-		"afford")
+	assert_eq(Msg.key_of(
+		sys.validate(ActionRequest.make("RECRUIT_COURTIER", {}, "char_bard_corvin"), state)),
+		"order.refused.no_gold")

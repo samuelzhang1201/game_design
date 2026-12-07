@@ -30,7 +30,7 @@ func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
 	var want := 0
 	for l: Dictionary in r["lines"]:
 		assert_gt(int(l["gold"]), 0)
-		assert_eq(String(l["refusal"]), "")
+		assert_eq(l["refusal"], Msg.ok())
 		want += int(l["gold"])
 	assert_eq(int(r["total"]), want)
 
@@ -75,14 +75,14 @@ func test_what_the_chest_cannot_pay_stays_a_draft_with_its_reason() -> void:
 	var one := int(Game.review_drafts()["lines"][0]["gold"])
 	Game.state.metrics["treasury"] = float(one)   # enough for the first only
 	var r := Game.review_drafts()
-	assert_eq(String(r["lines"][0]["refusal"]), "")
-	assert_ne(String(r["lines"][1]["refusal"]), "", "the review says so before the seal")
+	assert_eq(r["lines"][0]["refusal"], Msg.ok())
+	assert_ne(r["lines"][1]["refusal"], Msg.ok(), "the review says so before the seal")
 	assert_eq(int(r["total"]), one, "a refused line spends nothing")
 	var out := Game.deploy_drafts()
 	assert_eq(out["sent"], [codes[0]])
 	assert_true((out["refused"] as Dictionary).has(codes[1]))
 	assert_eq(WarDrafts.codes(Game.state), [codes[1]])
-	assert_ne(String(WarDrafts.of(Game.state, codes[1])["refused"]), "")
+	assert_ne(WarDrafts.of(Game.state, codes[1])["refused"], Msg.ok())
 
 
 func test_discard_and_strike() -> void:
@@ -124,7 +124,7 @@ func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 		wp = _near(code)
 	Game.plant_draft(code, "march", _near(code), [wp], other)
 	var line: Dictionary = Game.review_drafts()["lines"][0]
-	assert_eq(String(line["refusal"]), "")
+	assert_eq(line["refusal"], Msg.ok())
 	assert_gt(int(line["gold"]), plain, "the load's own order is counted too")
 	var riders := Game.state.couriers.size()
 	var out := Game.deploy_drafts()

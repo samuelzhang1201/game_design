@@ -15,7 +15,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 		if req.action_code == "EVENT_CHOICE":
 			var ev_out := engine.events.apply_choice(String(req.params.get("choice_id", "")), state)
 			if ev_out.is_empty():
-				rejected.append({"request": req, "error": "no such choice awaits"})
+				rejected.append({"request": req, "error": Msg.make("order.refused.no_choice_awaits")})
 			else:
 				executed.append({"action_code": "EVENT_CHOICE", "ok": true,
 					"effects": ev_out["effects"], "notes": String(ev_out["label"]),
@@ -23,7 +23,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 					"choice_id": String(ev_out["choice_id"])})
 			continue
 		var err := engine.actions.validate(req, state)
-		if err != "":
+		if not Msg.is_ok(err):
 			rejected.append({"request": req, "error": err})
 		else:
 			executed.append(engine.actions.execute(req, state))

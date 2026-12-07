@@ -561,7 +561,7 @@ func test_send_task_runs_the_quote_and_the_page_reads_it_pending() -> void:
 	target.select(1)
 	target.item_selected.emit(1)
 	var quote := panel.task_quote()
-	assert_eq(String(quote["reason"]), "")
+	assert_eq(quote["reason"], Msg.ok())
 	assert_eq(quote["params"]["target_unit"], enemy)
 	assert_string_contains((panel.get_node("%TaskQuote") as Label).text, "%d gold filing + %d gold courier" % [int(quote["filing_gold"]), int(quote["courier_gold"])])
 	var before := int(Game.state.metrics.treasury)
@@ -581,7 +581,9 @@ func test_a_refused_task_names_its_reason_and_cannot_be_sent() -> void:
 	_on_battlefield()
 	Game.state.metrics.treasury = 0
 	panel.open_for(code)
-	var why := String(panel.task_quote()["reason"])
+	var refusal: Dictionary = panel.task_quote()["reason"]
+	assert_ne(refusal, Msg.ok())
+	var why := OrderWords.text(Game.data, Game.state, refusal)
 	assert_ne(why, "")
 	assert_eq((panel.get_node("%TaskQuote") as Label).text, why, "ActionSystem.validate's own words")
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
@@ -594,4 +596,4 @@ func test_the_quote_follows_the_purse_without_a_new_task_view() -> void:
 	Game.state.metrics.treasury = 0
 	panel.refresh()
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
-	assert_eq((panel.get_node("%TaskQuote") as Label).text, String(panel.task_quote()["reason"]))
+	assert_eq((panel.get_node("%TaskQuote") as Label).text, OrderWords.text(Game.data, Game.state, panel.task_quote()["reason"]))

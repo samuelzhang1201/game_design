@@ -24,7 +24,7 @@ static func min_burg_pop_for_scale(repo: DataRepository, view_scale: float) -> i
 ## reads its answer).
 static func _spy_send_action(repo: DataRepository, state: GameState, centre: Vector2) -> Dictionary:
 	var spec := {"action_code": "SPY_SEND", "label": "Send a spy",
-		"params": {"x": centre.x, "y": centre.y}, "error": ""}
+		"params": {"x": centre.x, "y": centre.y}, "error": Msg.ok()}
 	if state != null:
 		spec["error"] = ActionSystem.new(repo).validate(
 			ActionRequest.make("SPY_SEND", spec["params"] as Dictionary), state)

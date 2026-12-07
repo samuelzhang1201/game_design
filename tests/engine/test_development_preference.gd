@@ -93,7 +93,7 @@ func test_law_set_orders_carry_the_opinion_in_drift() -> void:
 	s.metrics["treasury"] = 5000.0
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("LAW_SET", {"law": "patronage", "value": "scholars"})
-	if actions.validate(req, s) != "":
+	if not Msg.is_ok(actions.validate(req, s)):
 		pending("patronage cannot be decreed in this fixture")
 		return
 	var out := actions.execute(req, s)

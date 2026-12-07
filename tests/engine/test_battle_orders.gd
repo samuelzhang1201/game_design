@@ -118,7 +118,7 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 	var actions := ActionSystem.new(f.repo)
 	var req := ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 		"kind": "inspire", "request_id": "paid"})
-	assert_eq(actions.validate(req, f.state), "")
+	assert_eq(actions.validate(req, f.state), Msg.ok())
 	var first := actions.execute(req, f.state)
 	assert_true(first.ok)
 	assert_eq(int(f.state.metrics.treasury), 98)
@@ -167,7 +167,7 @@ func test_other_spenders_cannot_use_reserved_gold() -> void:
 	f.state.metrics.treasury = 10.0
 	BattleOrders.issue(f.repo, f.state, _order(f, "reserved", "inspire"))
 	var actions := ActionSystem.new(f.repo)
-	assert_ne(actions.validate(ActionRequest.make("GOODS_BUY", {"pool": "strategic", "gold": 4}), f.state), "")
+	assert_ne(actions.validate(ActionRequest.make("GOODS_BUY", {"pool": "strategic", "gold": 4}), f.state), Msg.ok())
 
 func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> void:
 	var f := _fixture()
@@ -264,7 +264,7 @@ func test_captured_unit_cannot_receive_regular_orders_or_march() -> void:
 	var entry: Dictionary = f.state.regiments[f.code]
 	var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	var request := ActionRequest.make("ARMY_GARRISON", {"regiment": f.code})
-	assert_ne(ActionSystem.new(f.repo).validate(request, f.state), "")
+	assert_ne(ActionSystem.new(f.repo).validate(request, f.state), Msg.ok())
 	entry["order"] = ArmySystem.ORDER_MARCH
 	entry["dest_x_m"] = at.x + 100000
 	entry["dest_y_m"] = at.y
@@ -301,12 +301,12 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		for kind: String in ["hold", "inspire"]:
 			var paid := ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 				"kind": kind, "request_id": "blocked-" + kind})
-			assert_ne(actions.validate(paid, f.state), "")
+			assert_ne(actions.validate(paid, f.state), Msg.ok())
 			assert_false(actions.execute(paid, f.state).ok)
-		assert_ne(actions.validate(ActionRequest.make("GOODS_BUY", {"pool": "strategic", "gold": 1}), f.state), "")
+		assert_ne(actions.validate(ActionRequest.make("GOODS_BUY", {"pool": "strategic", "gold": 1}), f.state), Msg.ok())
 		var request := ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 			"kind": "surrender", "request_id": "free-underfunded"})
-		assert_eq(actions.validate(request, f.state), "")
+		assert_eq(actions.validate(request, f.state), Msg.ok())
 		assert_true(actions.execute(request, f.state).ok)
 		assert_eq(int(f.state.metrics.treasury), 3)
 		assert_eq(f.state.couriers.size(), 0)

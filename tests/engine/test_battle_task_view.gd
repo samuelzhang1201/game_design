@@ -42,7 +42,7 @@ func test_view_lists_tasks_and_opponents_but_no_formations() -> void:
 func test_remote_quote_is_what_executing_it_spends_and_status_turns_received() -> void:
 	var f := _fixture()
 	var quote := BattlePresentation.task_quote(f.repo, f.state, f.a, "flank", f.enemy)
-	assert_eq(quote.reason, "")
+	assert_eq(quote.reason, Msg.ok())
 	assert_eq([quote.filing_gold, quote.courier_gold, quote.local], [1, 2, false])
 	assert_true(_send(f, quote).ok)
 	assert_eq(int(f.state.metrics.treasury), 100 - 1 - 2, "the quote is the real spend")
@@ -73,7 +73,7 @@ func test_local_quote_costs_filing_only_and_cancel_quotes_its_own_action() -> vo
 	var cancel := BattlePresentation.task_quote(f.repo, f.state, f.a, "cancel")
 	assert_eq(cancel.action_code, "BATTLE_TASK_CANCEL")
 	assert_false(cancel.params.has("task"))
-	assert_eq(cancel.reason, "")
+	assert_eq(cancel.reason, Msg.ok())
 	assert_true(_send(f, cancel).ok)
 	assert_eq(BattlePresentation.task_view(f.repo, f.state, f.a).current, {})
 	assert_eq(int(f.state.metrics.treasury), 98)
@@ -87,7 +87,7 @@ func test_quote_reason_is_action_system_validate_for_every_formation() -> void:
 		assert_eq(quote.reason, actions.validate(ActionRequest.make("BATTLE_TASK", quote.params), f.state))
 	f.state.metrics.treasury = 2
 	assert_eq(BattlePresentation.task_quote(f.repo, f.state, f.a, "defend").reason,
-		"The chancery cannot pay for this unit task.")
+		Msg.make("order.refused.task_no_fee"))
 
 func test_lapsed_task_shows_its_reason() -> void:
 	var f := _fixture()

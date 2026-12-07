@@ -41,7 +41,7 @@ func test_set_rides_to_the_town_and_opens_the_line_on_delivery() -> void:
 	var code := _land()
 	var town := _eligible(code)
 	var req := ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 1200})
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1)
 	var c: Dictionary = s.couriers[0]
@@ -58,15 +58,15 @@ func test_set_rides_to_the_town_and_opens_the_line_on_delivery() -> void:
 func test_refusals() -> void:
 	var code := _land()
 	assert_ne(actions.validate(ActionRequest.make("SUPPLY_POINT_SET",
-		{"regiment": code, "town": _eligible(code), "rate": 900}), s), "", "a rate not in the table")
-	assert_ne(actions.validate(ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code}), s), "",
+		{"regiment": code, "town": _eligible(code), "rate": 900}), s), Msg.ok(), "a rate not in the table")
+	assert_ne(actions.validate(ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code}), s), Msg.ok(),
 		"no line to withdraw")
-	assert_ne(actions.validate(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 12}), s), "",
+	assert_ne(actions.validate(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 12}), s), Msg.ok(),
 		"12 days is not a load")
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		if String(r.get("is_naval", "0")) == "1":
 			assert_ne(actions.validate(ActionRequest.make("SUPPLY_CARRY_SET",
-				{"regiment": String(r["regiment_code"]), "days": 20}), s), "", "a fleet carries no train")
+				{"regiment": String(r["regiment_code"]), "days": 20}), s), Msg.ok(), "a fleet carries no train")
 			break
 
 func test_carry_rides_to_the_regiment_and_sets_the_load() -> void:
@@ -85,7 +85,7 @@ func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	s.king_state["x_m"] = pos.x
 	s.king_state["y_m"] = pos.y
 	var req := ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 30})
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	var before := float(s.metrics["treasury"])
 	actions.execute(req, s)
 	assert_eq(ArmySystem.carry_of(repo, s.regiments[code]), 30)
@@ -117,7 +117,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 	assert_ne(town, "", "an eligible town lies behind the column")
 	var req := ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town,
 		"rate": 1000, "with_column": true})
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	var before := float(s.metrics["treasury"])
 	actions.execute(req, s)
 	assert_true(s.couriers.is_empty())

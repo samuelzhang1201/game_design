@@ -51,11 +51,11 @@ func test_a_bordering_province_is_bought_from_the_lords_purse() -> void:
 	var price := MapManors.price_of(data, s, cell)
 	s.metrics["treasury"] = 1000000.0
 	s.metrics["lord_gold"] = price - 1.0
-	assert_string_contains(sys.validate(req, s), "Your own purse cannot afford",
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.manor_purse_short",
 		"a full treasury does not buy land inside the realm")
 	s.metrics["lord_gold"] = price + 100.0
 	var treasury: float = s.metrics["treasury"]
-	assert_eq(sys.validate(req, s), "")
+	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
 	assert_true(MapManors.is_crowns(data, s, cell), "the crown holds it")
 	assert_almost_eq(s.metrics["lord_gold"], 100.0, 0.001, "the lord's purse paid the price")
@@ -69,7 +69,7 @@ func test_your_own_province_is_bought_from_the_lords_purse_too() -> void:
 		return
 	var price := MapManors.price_of(data, s, cell)
 	s.metrics["lord_gold"] = price
-	assert_eq(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s), "")
+	assert_eq(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s), Msg.ok())
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
 	assert_almost_eq(s.metrics["lord_gold"], 0.0, 0.001)
 
@@ -80,7 +80,7 @@ func test_a_province_that_borders_none_of_yours_is_refused() -> void:
 		return
 	s.metrics["lord_gold"] = 1000000.0
 	s.metrics["treasury"] = 1000000.0
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s),
+	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)),
 		"does not border your own")
 
 func test_a_foreign_manor_off_the_border_is_refused() -> void:
@@ -88,7 +88,7 @@ func test_a_foreign_manor_off_the_border_is_refused() -> void:
 	assert_gt(cell, -1, "most of the world does not touch the realm")
 	s.metrics["lord_gold"] = 1000000.0
 	s.metrics["treasury"] = 1000000.0
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s),
+	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)),
 		"does not touch the realm's border")
 
 func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor() -> void:
@@ -115,11 +115,11 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 	var req := ActionRequest.make("MANOR_BUY", {"manor": cell})
 	s.metrics["lord_gold"] = 1000000.0
 	s.metrics["treasury"] = price - 1.0
-	assert_string_contains(sys.validate(req, s), "treasury cannot afford",
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.manor_treasury_short",
 		"the lord's purse does not buy land abroad")
 	s.metrics["treasury"] = price + 1000.0
 	var outline_before := MapOwnership.outline_of(data, s, _realm()).duplicate(true)
-	assert_eq(sys.validate(req, s), "")
+	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
 	assert_almost_eq(s.metrics["treasury"], 1000.0 - 2.0, 0.001, "the price and the notary's fee")
 	assert_almost_eq(s.metrics["lord_gold"], 1000000.0, 0.001, "the lord's purse is untouched")
@@ -139,7 +139,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 	assert_true(annexed, "the move is logged with its province")
 	assert_eq(RealmEconomy.check_full(data, s), [], "the economy's cache agrees with a fresh count")
 	if MapManors.is_crowns(data, s, cell):
-		assert_string_contains(sys.validate(req, s), "already holds", "bought once")
+		assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.manor_already_crowns", "bought once")
 	else:
 		pass_test("held by another house of the realm")
 

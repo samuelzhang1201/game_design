@@ -162,8 +162,8 @@ func test_reserved_officer_cannot_enlist_twice() -> void:
 func test_action_order_replay_has_no_second_cost_drift_or_history() -> void:
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_RECRUIT", request)
-	assert_eq(actions.validate(req, state), "")
-	if actions.validate(req, state) != "": return
+	assert_eq(actions.validate(req, state), Msg.ok())
+	if not Msg.is_ok(actions.validate(req, state)): return
 	var result := actions.execute(req, state)
 	assert_true(result.get("ok", false), str(result))
 	assert_eq(int(state.metrics["treasury"]), 560)
@@ -287,7 +287,7 @@ func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements
 			break
 	assert_true(afloat, "new fleets must occupy an actual sea polygon, not the economic nearest-land fallback")
 	var move := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": here.x + 2.0, "y": here.y})
-	assert_eq(ActionSystem.new(repo).validate_place(move, state), "", "a fleet can sail in the water beside its port")
+	assert_eq(ActionSystem.new(repo).validate_place(move, state), Msg.ok(), "a fleet can sail in the water beside its port")
 	var reinforcement := _reinforcement(code, 100)
 	assert_false(system.recruit(repo, state, reinforcement).has("error"))
 	state.day += 1

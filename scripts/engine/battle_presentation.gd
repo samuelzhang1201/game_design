@@ -226,7 +226,7 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 		target := "", formation := "") -> Dictionary:
 	var view := task_view(repo, state, code)
 	if view.is_empty():
-		return {"reason": "The unit is not on a battlefield.", "params": {}, "action_code": ""}
+		return {"reason": Msg.legacy("The unit is not on a battlefield."), "params": {}, "action_code": ""}
 	var id := int(view["battle_id"])
 	var params := {"request_id": "task-ui:%d:%s:%d" % [id, code, int(state.unit_tasks.get(code, {}).get("issued_sequence", 0)) + 1],
 		"regiment": code, "battle_id": id}

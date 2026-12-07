@@ -205,10 +205,10 @@ func test_the_order_refuses_a_town_ahead_where_the_column_stands_when_run() -> v
 	var req := ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town, "rate": 1000})
 	_place(3.5)
 	assert_eq(String(SupplyLines.eligibility(repo, s, code)[town]), "", "within the wagons' reach")
-	assert_eq(actions.validate(req, s), "", "behind the column: allowed")
+	assert_eq(actions.validate(req, s), Msg.ok(), "behind the column: allowed")
 	_place(6.0)
 	assert_eq(String(SupplyLines.eligibility(repo, s, code)[town]), "", "within the wagons' reach")
-	assert_eq(actions.validate(req, s), "%s: on the frontier side of the column" % String(repo.burgs[town]["label"]))
+	assert_eq(actions.validate(req, s), Msg.legacy("%s: on the frontier side of the column" % String(repo.burgs[town]["label"])))
 
 
 func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:

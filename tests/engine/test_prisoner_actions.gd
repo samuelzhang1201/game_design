@@ -5,7 +5,7 @@ func test_action_release_charges_once_and_replays_after_json() -> void:
 	var proposal := _release()
 	var request := ActionRequest.make("PRISONER_PROPOSE", proposal)
 	var before := state.to_dict()
-	assert_eq(ActionSystem.new(repo).validate(request, state), "")
+	assert_eq(ActionSystem.new(repo).validate(request, state), Msg.ok())
 	assert_eq(state.to_dict(), before)
 	var offered := _act("PRISONER_PROPOSE", proposal)
 	assert_true(offered.get("ok", false), str(offered))

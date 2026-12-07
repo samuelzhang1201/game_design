@@ -11,21 +11,21 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 
 func test_unknown_action_rejected() -> void:
-	assert_string_contains(sys.validate(ActionRequest.make("FLY_TO_MOON"), s), "Unknown")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("FLY_TO_MOON"), s)), "order.refused.unknown_action")
 
 func test_unaffordable_rejected() -> void:
 	s.metrics["treasury"] = 5.0
-	assert_string_contains(sys.validate(ActionRequest.make("LEVY_RAISE"), s), "afford")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("LEVY_RAISE"), s)), "order.refused.no_gold")
 
 ## A law's cooldown is its own (LawSystem): a second, different decree of
 ## the tax rate right after the first is refused for it.
 func test_cooldown_enforced() -> void:
 	var now := int(LawSystem.decreed(data, s, "tax_rate"))
 	var req := ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": str(now + 1)})
-	assert_eq(sys.validate(req, s), "")
+	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
-	assert_string_contains(sys.validate(ActionRequest.make("LAW_SET",
-		{"law": "tax_rate", "value": str(now + 2)}), s), "cooldown")
+	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("LAW_SET",
+		{"law": "tax_rate", "value": str(now + 2)}), s)), "cooldown")
 
 ## The tax is a law now: the decree moves the rate's mirror at once (spec
 ## 2026-10-08-laws-tab-design §2.5) and its law line says why.
@@ -51,12 +51,12 @@ func test_reward_changes_opinion_with_reason() -> void:
 	assert_lt(s.metrics["treasury"], gold_before)
 
 func test_bad_params_rejected() -> void:
-	assert_string_contains(sys.validate(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": 99}), s),
+	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("LAW_SET", {"law": "tax_rate", "value": 99}), s)),
 		"not a value")
-	assert_string_contains(sys.validate(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "feast"}), s),
+	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("LAW_SET", {"law": "grain_ration", "value": "feast"}), s)),
 		"not a value")
-	assert_string_contains(
-		sys.validate(ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, "char_nobody"), s), "target")
+	assert_eq(Msg.key_of(
+		sys.validate(ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, "char_nobody"), s)), "order.refused.no_target_character")
 
 ## The tithe is the church law's value now: the drift is the old tithe's
 ## (-6 for Odo), and the law's own cost op (laws.csv cost_ops, charged on
@@ -102,16 +102,16 @@ func test_the_pack_gives_the_crown_a_demesne_and_others_to_buy() -> void:
 	assert_gt(_foreign_manor(), -1, "other houses hold manors in the realm")
 
 func test_buying_a_manor_needs_a_real_one_in_the_realm_and_the_gold() -> void:
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": "nowhere"}), s),
-		"No such manor")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": "nowhere"}), s)),
+		"order.refused.no_manor")
 	var own := _crown_manor()
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": own}), s),
-		"already holds")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": own}), s)),
+		"order.refused.manor_already_crowns")
 	var cell := _foreign_manor()
 	var price := MapManors.price_of(data, s, cell)
 	s.metrics["lord_gold"] = price - 1.0
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s),
-		"afford")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)),
+		"order.refused.manor_purse_short")
 	# Abroad, off the border: a manor of another kingdom touching nothing of the realm.
 	var realm := data.resolve_realm("player_realm")
 	s.metrics["treasury"] = 100000.0
@@ -122,7 +122,7 @@ func test_buying_a_manor_needs_a_real_one_in_the_realm_and_the_gold() -> void:
 			continue
 		for abroad: int in MapManors.manors_of_province(data, province):
 			if String(MapManors.purchase_kind(data, s, abroad)["kind"]) == "":
-				assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": abroad}), s),
+				assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": abroad}), s)),
 					"does not touch the realm's border")
 				found = true
 				break
@@ -143,7 +143,7 @@ func test_buying_moves_the_manor_pays_the_house_and_warms_it() -> void:
 			opinions[id] = (s.characters[id] as Character).opinion
 	# By label, in any case: the way a typed order names it.
 	var req := ActionRequest.make("MANOR_BUY", {"manor": MapManors.label_of(data, cell).to_upper()})
-	assert_eq(sys.validate(req, s), "")
+	assert_eq(sys.validate(req, s), Msg.ok())
 	var out := sys.execute(req, s)
 	assert_true(MapManors.is_crowns(data, s, cell), "the crown holds it now")
 	assert_almost_eq(s.metrics["lord_gold"], before - price, 0.001, "the lord's purse pays the price")
@@ -160,10 +160,10 @@ func test_buying_moves_the_manor_pays_the_house_and_warms_it() -> void:
 
 func test_selling_and_building_need_a_crown_manor() -> void:
 	var cell := _foreign_manor()
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_SELL", {"manor": cell}), s),
-		"does not hold")
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s),
-		"does not hold")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_SELL", {"manor": cell}), s)),
+		"order.refused.manor_not_crowns")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s)),
+		"order.refused.manor_not_crowns")
 	s.metrics["lord_gold"] = MapManors.price_of(data, s, cell) + 1000.0
 	s.metrics["lord_civil"] = 100000.0
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)
@@ -173,12 +173,12 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 		if not MapManors.is_crowns(data, s, other):
 			MapManors.set_owner(data, s, other, MapManors.crown(s), "test: taken")
 	# Build a mill: its cost and the surveyor's fee leave the chest.
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "moon_tower"}), s),
-		"No such building")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "moon_tower"}), s)),
+		"order.refused.no_building")
 	var before: float = s.metrics["treasury"]
 	var grain_before: float = s.metrics["lord_civil"]
 	var build := ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"})
-	assert_eq(sys.validate(build, s), "")
+	assert_eq(sys.validate(build, s), Msg.ok())
 	sys.execute(build, s)
 	# Begun, not standing (2026-09-13): the mill takes its build_days.
 	assert_eq(MapManors.buildings_of(s, cell), [])
@@ -187,15 +187,15 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 	# surveyor's fee leaves the crown's chest.
 	assert_almost_eq(s.metrics["treasury"], before - 1.0, 0.001)
 	assert_almost_eq(s.metrics["lord_civil"], grain_before - float(data.manor_buildings["mill"]["civil_cost"]), 0.001)
-	assert_string_contains(sys.validate(build, s), "already being built")
+	assert_eq(Msg.key_of(sys.validate(build, s)), "order.refused.building_underway")
 	s.tick += int(ceili(float(data.manor_buildings["mill"]["build_days"]) / float(Calendar.DAYS_PER_TICK))) + 1
 	assert_eq(MapManors.advance_works(data, s), [{"cell": cell, "building": "mill"}])
 	assert_eq(MapManors.buildings_of(s, cell), ["mill"])
-	assert_string_contains(sys.validate(build, s), "already has")
+	assert_eq(Msg.key_of(sys.validate(build, s)), "order.refused.building_exists")
 	# Sell it back: the house takes it, the crown gets the sell-back price
 	# less the notary's fee.
 	var sell := ActionRequest.make("MANOR_SELL", {"manor": cell})
-	assert_eq(sys.validate(sell, s), "")
+	assert_eq(sys.validate(sell, s), Msg.ok())
 	before = s.metrics["treasury"]
 	var purse: float = s.metrics["lord_gold"]
 	var price := MapManors.sell_price_of(data, s, cell)
@@ -208,9 +208,9 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 func test_seizing_is_gated_and_costs_legitimacy_unrest_and_the_houses_regard() -> void:
 	var cell := _foreign_manor()
 	var req := ActionRequest.make("MANOR_SEIZE", {"manor": cell})
-	assert_string_contains(sys.validate(req, s), "not permitted", "off by default")
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.seize_disabled", "off by default")
 	data.balance["manor_seize_enabled"] = 1.0
-	assert_eq(sys.validate(req, s), "")
+	assert_eq(sys.validate(req, s), Msg.ok())
 	var victim := MapManors.owner_of(data, s, cell)
 	var legitimacy: float = s.metrics["legitimacy"]
 	var unrest: float = s.metrics["unrest"]
@@ -228,7 +228,7 @@ func test_seizing_is_gated_and_costs_legitimacy_unrest_and_the_houses_regard() -
 		assert_eq((s.characters[id] as Character).opinion,
 			clampi(int(opinions[id]) - int(data.bal("manor_seize_outrage")), -100, 100))
 	assert_string_contains(String(s.manor_log[0]["reason"]), "seized by force")
-	assert_string_contains(sys.validate(req, s), "cooldown")
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.cooldown")
 	data.balance["manor_seize_enabled"] = 0.0
 
 ## Building needs the province, not just the manor (owner 2026-09-13): a
@@ -243,14 +243,14 @@ func test_building_needs_a_province_the_crown_controls() -> void:
 	if MapManors.crown_controls(data, s, province):
 		pass_test("a one-manor province: buying it took it")
 		return
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s),
-		"does not control")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s)),
+		"order.refused.manor_province_uncontrolled")
 	# Take the province manor by manor; then the mill may rise.
 	for other: int in MapManors.manors_of_province(data, province):
 		if not MapManors.is_crowns(data, s, other):
 			MapManors.set_owner(data, s, other, MapManors.crown(s), "test: taken")
 	assert_true(MapManors.crown_controls(data, s, province))
-	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s), "")
+	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s), Msg.ok())
 
 ## The chief good (owner 2026-09-13): a crown manor in a province the crown
 ## controls may be turned to any good its land allows, for the focus's
@@ -263,17 +263,17 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 	assert_gt(allowed.size(), 1, "the capital's land allows a choice")
 	var working := MapManors.focus_of(data, s, cell)
 	assert_eq(working, MapManors.default_focus(data, cell), "the default follows the terrain")
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_FOCUS", {"manor": cell, "focus": working}), s),
-		"already works")
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_FOCUS", {"manor": cell, "focus": "moon_dust"}), s),
-		"No such focus")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_FOCUS", {"manor": cell, "focus": working}), s)),
+		"order.refused.focus_already")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_FOCUS", {"manor": cell, "focus": "moon_dust"}), s)),
+		"order.refused.no_focus")
 	var target := String(allowed[1])
 	var req := ActionRequest.make("MANOR_FOCUS", {"manor": cell, "focus": target})
 	s.metrics["lord_gold"] = 0.0
-	assert_string_contains(sys.validate(req, s), "afford")
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.focus_purse_short")
 	s.metrics["lord_gold"] = 1000.0
 	var chest: float = s.metrics["treasury"]
-	assert_eq(sys.validate(req, s), "")
+	assert_eq(sys.validate(req, s), Msg.ok())
 	var out := sys.execute(req, s)
 	assert_true(out["ok"])
 	assert_eq(MapManors.focus_of(data, s, cell), target)
@@ -283,7 +283,7 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 	assert_almost_eq(s.metrics["treasury"], chest - 1.0, 0.001, "the reeve's fee (order_costs.csv)")
 	assert_eq(int(s.manor_focus[str(cell)]["since"]), s.tick)
 	assert_string_contains(String(s.manor_log[0]["reason"]), "turned from")
-	assert_string_contains(sys.validate(req, s), "already works")
+	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.focus_already")
 	# Elsewhere in the realm the crown holds nothing it controls.
 	var foreign := _foreign_manor()
 	s.metrics["lord_gold"] = 100000.0
@@ -291,8 +291,8 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 	if not MapManors.crown_controls(data, s, MapManors.province_of(data, foreign)):
 		var f_allowed := MapManors.focuses_for(data, foreign)
 		if f_allowed.size() > 1:
-			assert_string_contains(sys.validate(ActionRequest.make("MANOR_FOCUS",
-				{"manor": foreign, "focus": String(f_allowed[1])}), s), "does not control")
+			assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_FOCUS",
+				{"manor": foreign, "focus": String(f_allowed[1])}), s)), "order.refused.manor_province_uncontrolled")
 
 ## Room and demolition (owner 2026-09-13): a manor takes manor_slots_base
 ## works, no more; a building or a work can be pulled down for
@@ -315,16 +315,16 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 		var built := sys.execute(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[i]}), s)
 		assert_true(built["ok"])
 	assert_eq(MapManors.free_slots(data, s, cell), 0)
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[slots]}), s),
-		"no room")
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[slots]}), s),
-		"There is no")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[slots]}), s)),
+		"order.refused.manor_no_room")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[slots]}), s)),
+		"order.refused.no_building_there")
 	# A build is paid for in civil goods, so its timber and stone come back
 	# to the stores — never to the chest (2026-09-14).
 	var before: float = s.metrics["treasury"]
 	var stores: float = s.metrics["lord_civil"]
 	var stop := ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[0]})
-	assert_eq(sys.validate(stop, s), "")
+	assert_eq(sys.validate(stop, s), Msg.ok())
 	var out := sys.execute(stop, s)
 	assert_true(out["ok"])
 	var refund := roundf(float(data.manor_buildings[codes[0]]["civil_cost"])
@@ -339,7 +339,7 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	assert_string_contains(said, "the timber and stone of the")
 	assert_false(MapManors.is_building(s, cell, codes[0]))
 	assert_eq(MapManors.free_slots(data, s, cell), 1)
-	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[slots]}), s), "")
+	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[slots]}), s), Msg.ok())
 	# A standing building comes down the same way.
 	assert_true(MapManors.build(data, s, cell, codes[0], "test: stood"))
 	assert_eq(MapManors.free_slots(data, s, cell), 0)
@@ -368,11 +368,11 @@ func test_buying_goods_costs_the_spread_and_selling_pays_under_it() -> void:
 func test_goods_orders_are_validated() -> void:
 	s.metrics["treasury"] = 10.0
 	s.metrics["grain"] = 5.0
-	assert_string_contains(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "wine", "gold": 10}), s), "pool")
-	assert_string_contains(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 0}), s), "gold")
-	assert_string_contains(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 100}), s), "afford")
-	assert_string_contains(sys.validate(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 100}), s), "only 5")
-	assert_eq(sys.validate(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 5}), s), "")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "wine", "gold": 10}), s)), "order.refused.bad_pool")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 0}), s)), "order.refused.bad_gold_amount")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 100}), s)), "order.refused.goods_no_gold")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 100}), s)), "order.refused.goods_stock_low")
+	assert_eq(sys.validate(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": 5}), s), Msg.ok())
 
 ## MANOR_BUILD pays civil goods, not gold (spec §5); MANOR_RUSH pays gold a day.
 func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
@@ -385,7 +385,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	s.metrics["grain"] = 100000.0
 	s.metrics["treasury"] = 1000.0
 	s.metrics["lord_gold"] = 1000.0
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "palisade"}), s), "civil goods")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "palisade"}), s)), "order.refused.building_no_civil")
 	s.metrics["lord_civil"] = float(civil + 10)
 	var t := int(s.metrics["treasury"])
 	assert_true(sys.execute(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "palisade"}), s)["ok"])
@@ -400,7 +400,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	assert_eq(MapManors.work_days_left(data, s, cell, "palisade"), left - 5)
 	assert_eq(int(s.metrics["lord_gold"]), purse - 5 * per_day, "the lord pays the masons")
 	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_RUSH")))
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "chapel", "days": 1}), s), "no work")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "chapel", "days": 1}), s)), "order.refused.rush_no_work")
 
 ## The levy marches on strategic goods (spec §5): its cost row charges them.
 func test_raising_levies_spends_strategic_goods() -> void:
@@ -422,7 +422,7 @@ func test_a_levy_on_an_empty_strategic_stock_is_refused() -> void:
 	s.metrics["treasury"] = 1000.0
 	s.metrics["strategic"] = 10.0
 	var why := sys.validate(ActionRequest.make("LEVY_RAISE"), s)
-	assert_string_contains(why, "strategic goods")
+	assert_eq(why, Msg.make("order.refused.no_goods", {"action": "LEVY_RAISE", "need": 20, "pool": "strategic", "have": 10}))
 	assert_eq(float(s.metrics["strategic"]), 10.0, "a refused order charges nothing")
 
 func test_metric_cost_of_reads_the_rows_pool_charge() -> void:
@@ -445,15 +445,15 @@ func test_buildings_need_their_land_and_their_prerequisites() -> void:
 			break
 	if inland >= 0:
 		assert_string_contains(MapManors.building_blocked(data, s, inland, "fishing_quay"), "the coast")
-		assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUILD",
-			{"manor": inland, "building": "fishing_quay"}), s), "the coast", "the order refuses it too")
+		assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUILD",
+			{"manor": inland, "building": "fishing_quay"}), s)), "the coast", "the order refuses it too")
 	# A market needs a manor house standing.
 	assert_string_contains(MapManors.building_blocked(data, s, cell, "market"), "needs a manor house standing first")
-	assert_string_contains(sys.validate(ActionRequest.make("MANOR_BUILD",
-		{"manor": cell, "building": "market"}), s), "standing first")
+	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUILD",
+		{"manor": cell, "building": "market"}), s)), "standing first")
 	assert_true(MapManors.build(data, s, cell, "manor_house", "test: stood"))
 	assert_eq(MapManors.building_blocked(data, s, cell, "market"), "", "with the hall up, the market may rise")
-	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "market"}), s), "")
+	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "market"}), s), Msg.ok())
 	# The land's words read right, and every token kind is understood.
 	assert_true(MapManors.land_allows(data, s, cell, "any"))
 	assert_true(MapManors.land_allows(data, s, cell, "focus:" + MapManors.focus_of(data, s, cell)))

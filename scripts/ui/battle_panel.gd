@@ -49,7 +49,7 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 			button.text = "%s — %d gold" % [row["label"], int(row.get("gold", 0))]
 			var detail: Label = get_node("%%ChoiceDetails%d" % (index + 1))
 			detail.text = String(row.get("effects_text", ""))
-			var why := String(row.get("reason", ""))
+			var why := OrderWords.text(Game.data, Game.state, row.get("reason", ""))
 			button.disabled = why != "" or not bool(row.get("legal", true))
 			if why != "": detail.text += "\n" + why
 	else:
@@ -81,7 +81,7 @@ func _summary(battle: Dictionary) -> String:
 
 func _order_selected(index: int) -> void:
 	var row: Dictionary = %Order.get_item_metadata(index)
-	var why := String(row.get("reason", ""))
+	var why := OrderWords.text(Game.data, Game.state, row.get("reason", ""))
 	%Send.disabled = why != ""
 	%OrderDetails.text = "%s\n%d gold courier; %d gold warrant; %d gold reserved. %s" % [row.get("effects_text", ""), int(row.get("courier_gold", 0)), int(row.get("filing_gold", 0)), int(row.get("reserved_gold", 0)), "Executed here." if bool(row.get("local", false)) else "Takes effect when the courier arrives."]
 	if int(row.get("cooldown_days", 0)) > 0: %OrderDetails.text += "\nCooldown: %d days." % int(row["cooldown_days"])
@@ -89,7 +89,7 @@ func _order_selected(index: int) -> void:
 
 func _choose(index: int) -> void:
 	var options: Array = _decision.get("options", [])
-	if index < options.size() and bool(options[index].get("legal", true)) and String(options[index].get("reason", "")) == "":
+	if index < options.size() and bool(options[index].get("legal", true)) and not OrderWords.refuses(options[index].get("reason", "")):
 		decision_selected.emit(String(_decision["token"]), String(options[index]["id"]))
 
 func _send() -> void:
@@ -98,7 +98,7 @@ func _send() -> void:
 	order_requested.emit(String(row["regiment"]), _battle_id, String(row["id"]))
 
 func show_result(result: Dictionary) -> void:
-	%Status.text = String(result.get("reason", result.get("error", "Order issued.")))
+	%Status.text = OrderWords.text(Game.data, Game.state, result.get("reason", result.get("error", "Order issued.")))
 
 func battle_id() -> int:
 	return _battle_id
