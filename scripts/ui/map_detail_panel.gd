@@ -450,8 +450,8 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 		button.text = String(a["label"])
 		button.focus_mode = Control.FOCUS_NONE
 		button.theme_type_variation = &"CardCommandSmall"
-		button.disabled = String(a.get("error", "")) != ""
-		button.tooltip_text = String(a.get("error", ""))
+		button.disabled = OrderWords.refuses(a.get("error", ""))
+		button.tooltip_text = OrderWords.text(Game.data, Game.state, a.get("error", ""))
 		if String(a["action_code"]) == "MANOR_BUY":
 			# The full label ("BUY — 1,234 gold from the crown's
 			# treasury") ran past two lines of the fixed 240 px column
@@ -731,7 +731,7 @@ func _set_preview(center: Vector2) -> void:
 func _give_order(request: ActionRequest) -> void:
 	var result := Game.try_execute(request)
 	if not bool(result.get("ok", false)):
-		_hint.text = String(result.get("error", ""))
+		_hint.text = OrderWords.text(Game.data, Game.state, result.get("error", ""))
 		_hint.visible = _hint.text != ""
 		return
 	if request.action_code == "SPY_SEND":
@@ -821,8 +821,8 @@ func _fill_slots(card: Dictionary) -> void:
 				cross.focus_mode = Control.FOCUS_NONE
 				cross.theme_type_variation = &"CardCross"
 				cross.custom_minimum_size = Vector2(SLOT_PX, 0)
-				cross.tooltip_text = String(a["label"]) if String(a.get("error", "")) == "" else String(a["error"])
-				cross.disabled = String(a.get("error", "")) != ""
+				cross.tooltip_text = String(a["label"]) if not OrderWords.refuses(a.get("error", "")) else OrderWords.text(Game.data, Game.state, a["error"])
+				cross.disabled = OrderWords.refuses(a.get("error", ""))
 				var request := ActionRequest.make("MANOR_DEMOLISH", (a["params"] as Dictionary).duplicate())
 				cross.pressed.connect(func() -> void: _give_order(request))
 				column.add_child(cross)
@@ -868,7 +868,7 @@ func _add_build_menu(builds: Array) -> void:
 		else:
 			menu.add_item(text, i)
 		menu.set_item_metadata(i, a)
-		var err := String(a.get("error", ""))
+		var err := OrderWords.text(Game.data, Game.state, a.get("error", ""))
 		menu.set_item_disabled(i, err != "")
 		menu.set_item_tooltip(i, err if err != "" else building_tooltip(code))
 		if err == "" and first_ok < 0:
@@ -882,7 +882,7 @@ func _add_build_menu(builds: Array) -> void:
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sync := func(index: int) -> void:
 		var chosen: Dictionary = menu.get_item_metadata(index) if index >= 0 else {}
-		var err := String(chosen.get("error", "")) if not chosen.is_empty() else "Nothing can be built here"
+		var err := OrderWords.text(Game.data, Game.state, chosen.get("error", "")) if not chosen.is_empty() else "Nothing can be built here"
 		go.disabled = chosen.is_empty() or err != ""
 		go.tooltip_text = err if err != "" else building_tooltip(String((chosen["params"] as Dictionary)["building"]))
 	menu.item_selected.connect(sync)
@@ -892,7 +892,7 @@ func _add_build_menu(builds: Array) -> void:
 		if menu.selected < 0:
 			return
 		var chosen: Dictionary = menu.get_item_metadata(menu.selected)
-		if not chosen.is_empty() and String(chosen.get("error", "")) == "":
+		if not chosen.is_empty() and not OrderWords.refuses(chosen.get("error", "")):
 			_give_order(ActionRequest.make("MANOR_BUILD", (chosen["params"] as Dictionary).duplicate())))
 	row.add_child(menu)
 	row.add_child(go)

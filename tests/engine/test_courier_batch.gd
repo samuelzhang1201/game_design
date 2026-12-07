@@ -86,7 +86,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	var before := float(s.metrics["treasury"])
 	var own_costs := 0.0
 	for req: ActionRequest in _march_batch(code, town, dest):
-		assert_eq(actions.validate(req, s), "", req.action_code)
+		assert_eq(actions.validate(req, s), Msg.ok(), req.action_code)
 		assert_true(bool(actions.execute(req, s).get("ok", false)), req.action_code)
 		own_costs += OrderCosts.gold_of(repo, req.action_code)
 	assert_eq(s.couriers.size(), 1, "one courier carries all three")

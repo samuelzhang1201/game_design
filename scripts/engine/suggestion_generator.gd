@@ -19,13 +19,13 @@ func generate(state: GameState, concerns: Array) -> Array:
 		for cand in _candidates_for(concern, state):
 			if out.size() >= 3:
 				break
-			if actions.validate(cand["request"], state) == "" and not _duplicate(out, cand):
+			if Msg.is_ok(actions.validate(cand["request"], state)) and not _duplicate(out, cand):
 				cand["source"] = "concern"
 				out.append(cand)
 	for cand in _standing_menu(state):
 		if out.size() >= 3:
 			break
-		if out.size() < 2 and actions.validate(cand["request"], state) == "" and not _duplicate(out, cand):
+		if out.size() < 2 and Msg.is_ok(actions.validate(cand["request"], state)) and not _duplicate(out, cand):
 			cand["source"] = "standing"
 			out.append(cand)
 	return out

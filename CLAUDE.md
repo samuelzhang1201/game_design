@@ -11,6 +11,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 - `docs/design/CHAPTER_0.md` + `game_story/chapter_0/` — the prologue, which is the tutorial.
 - `docs/design/ART_DIRECTION.md` — the owner's aesthetic principles; add each new art ruling there.
 - `docs/design/DATA_ARCHITECTURE.md` — the data layers and the schema of `data/` and `GameState`.
+- `docs/design/I18N.md` — player text and languages: messages `{key, params}`, the translation files, what the save keeps.
 - `docs/design/how_to_play.md`, `role_*.md` — the player's guide and the character roles.
 - `RANDOM_EVENTS.md` (repo root) — the random-event pool, **loaded at runtime**: the game shows each `### EV-NN` entry's `**Scene:**` prose verbatim, so keep those headings and labels intact. The "Your event seeds" section at the top is the owner's inbox: expand each seed into a fully specified event (trigger, weight, choices with signatures, chain) in the pool below. **No event is ever model-written.**
 
@@ -42,7 +43,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 - **Layers.** `scripts/engine/` is the simulation: `RefCounted`, headless, it names no `scripts/ui/`, `scripts/llm/` or `scripts/common/` class and never touches `Game` (`test_engine_isolation.gd`). `scripts/common/` turns engine keys into art, colours, arms and terrain paint for the views. `scripts/llm/` is the model seam, reached only through `CourtVoice`. `scripts/map3d/` and `scripts/war_room/` never read `Game`.
 - **The engine stops at the regiment.** It holds regiment-level state and emits interaction metadata; where each figure stands, walks and turns is the 3D map's, derived and never saved. There is no per-figure body model in the engine.
-- **`Game` is the kernel** (`scripts/ui/game.gd`): the one holder of `data` / `state` / `engine`. Every public write emits ONE change signal when done. It returns codes and ids, never player wording: the screens (`CampaignMessages`, `CourtWords`, …) write the words.
+- **`Game` is the kernel** (`scripts/ui/game.gd`): the one holder of `data` / `state` / `engine`. Every public write emits ONE change signal when done. It returns codes, ids and messages (`Msg`, `docs/design/I18N.md`), never player wording: the screens (`CampaignMessages`, `CourtWords`, `OrderWords`, …) write the words.
 - **Private is a double underscore**: `__name` is read or called only by its own class. A member another class needs is public (`tests/engine/test_no_private_reach.gd`).
 
 ## Writing things down

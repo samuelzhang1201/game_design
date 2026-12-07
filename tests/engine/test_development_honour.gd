@@ -40,31 +40,31 @@ func test_flag_off_below_tier() -> void:
 	assert_true(DevelopmentSystem.flag(repo, s, realm, "honour_bound"))
 	_tier(3)
 	assert_true(DevelopmentSystem.flag(repo, s, realm, "honour_bound"), "holds from tier 2 upward")
-	assert_eq(actions.validate(_law("ransom", "execute"), s), _word())
+	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.legacy(_word()))
 
 
 func test_executing_prisoners_refused_at_honour_bound() -> void:
 	_tier(1)
-	assert_eq(actions.validate(_law("ransom", "execute"), s), "", "tier 1 may")
+	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.ok(), "tier 1 may")
 	_tier(2)
-	assert_eq(actions.validate(_law("ransom", "execute"), s), _word())
+	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.legacy(_word()))
 	assert_eq(LawSystem.refusal_of(repo, s, "ransom", "execute")["key"], "honour_bound")
 	assert_ne(_word(), "")
 
 
 func test_quarter_refuse_refused_at_honour_bound() -> void:
 	_tier(1)
-	assert_eq(actions.validate(_law("quarter", "refuse"), s), "")
+	assert_eq(actions.validate(_law("quarter", "refuse"), s), Msg.ok())
 	_tier(2)
-	assert_eq(actions.validate(_law("quarter", "refuse"), s), _word())
-	assert_eq(actions.validate(_law("quarter", "give"), s), "Quarter is already give", "the other option is not bound")
+	assert_eq(actions.validate(_law("quarter", "refuse"), s), Msg.legacy(_word()))
+	assert_eq(actions.validate(_law("quarter", "give"), s), Msg.legacy("Quarter is already give"), "the other option is not bound")
 
 
 func test_other_laws_unaffected() -> void:
 	_tier(2)
 	var now := int(LawSystem.decreed(repo, s, "tax_rate"))
-	assert_eq(actions.validate(_law("tax_rate", str(now + 1 if now < 10 else now - 1)), s), "")
-	assert_eq(actions.validate(_law("tolerance", "edict"), s), "")
+	assert_eq(actions.validate(_law("tax_rate", str(now + 1 if now < 10 else now - 1)), s), Msg.ok())
+	assert_eq(actions.validate(_law("tolerance", "edict"), s), Msg.ok())
 
 
 func test_resend_of_a_bound_decree_is_refused() -> void:
@@ -72,7 +72,7 @@ func test_resend_of_a_bound_decree_is_refused() -> void:
 	actions.execute(_law("ransom", "execute"), s)
 	assert_eq(LawSystem.decreed(repo, s, "ransom"), "execute")
 	_tier(2)
-	assert_eq(actions.validate(_law("ransom", "execute"), s), _word())
+	assert_eq(actions.validate(_law("ransom", "execute"), s), Msg.legacy(_word()))
 
 
 func test_bound_options_come_from_data() -> void:

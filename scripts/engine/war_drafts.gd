@@ -22,7 +22,7 @@ static func plant(repo: DataRepository, state: GameState, code: String, order: S
 		hold: Dictionary = {}, front := "") -> void:
 	var m := ArmySystem.pack_to_metres(repo, target_px) if order == MARCH else Vector2i.ZERO
 	var d := {"order": order, "dest_x_m": m.x, "dest_y_m": m.y,
-		"tick": state.tick, "day": state.day, "refused": ""}
+		"tick": state.tick, "day": state.day, "refused": Msg.ok()}
 	if not hold.is_empty():
 		d["hold"] = {"stance": String(hold.get("stance", WarFront.HOLD_STANCE)), "facing": int(hold.get("facing", 0))}
 	if front != "":
@@ -130,7 +130,7 @@ static func request_from(repo: DataRepository, code: String, draft: Dictionary) 
 
 ## The resolutions as they would be sealed now (spec 2026-10-02-war-room-v2
 ## §3.3), in code order. Each line: {code, order, dest_px (a march's target,
-## else (-1, -1)), days, gold, refusal ("" when it would run), supply_town
+## else (-1, -1)), days, gold, refusal (a Msg; Msg.ok() when it would run), supply_town
 ## (a burg code or ""), hold_facing (a front's facing in degrees, else -1)};
 ## plus the total. The gold is MEASURED, not summed from tables: the orders
 ## run on ONE quiet copy of the state, each line spending before the next is
@@ -154,15 +154,15 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 		# runs on its own copy, kept only when both pass (nothing half-spent)
 		var trial := sim if reqs.size() == 1 else StateTx.trial(sim)
 		var chest := float(trial.metrics.get("treasury", 0.0))
-		var refusal := ""
+		var refusal := Msg.ok()
 		trial.war_drafts.erase(code)
 		for r: ActionRequest in reqs:
 			refusal = actions.validate(r, trial)
-			if refusal != "":
+			if not Msg.is_ok(refusal):
 				break
 			actions.execute(r, trial)
 		var gold := 0
-		if refusal == "":
+		if Msg.is_ok(refusal):
 			sim = trial
 			gold = int(round(chest - float(sim.metrics.get("treasury", 0.0))))
 			total += gold
@@ -182,22 +182,23 @@ static func review(repo: DataRepository, state: GameState, actions: ActionSystem
 ## order through `actions`, in code order — a courier and a fee each; one the
 ## review refuses, or whose order is refused on the live state, stays a draft
 ## with its reason. A draft is struck BEFORE its order runs, so ActionSystem's
-## set-aside note never fires for its own deploy. {sent: [codes], refused: {code: why}}.
+## set-aside note never fires for its own deploy. {sent: [codes], refused: {code: why}};
+## each why, and the draft's `refused`, is a Msg (Msg.ok() while it may run).
 static func deploy(repo: DataRepository, state: GameState, actions: ActionSystem) -> Dictionary:
 	var sent: Array = []
 	var refused: Dictionary = {}
 	for line: Dictionary in review(repo, state, actions)["lines"]:
 		var code := String(line["code"])
 		var d := of(state, code)
-		var why := String(line["refusal"])
-		if why == "":
+		var why: Dictionary = line["refusal"]
+		if Msg.is_ok(why):
 			state.war_drafts.erase(code)
 			for r: ActionRequest in requests_from(repo, state, code, d):
 				why = actions.validate(r, state)
-				if why != "":
+				if not Msg.is_ok(why):
 					break
 				actions.execute(r, state)
-			if why == "":
+			if Msg.is_ok(why):
 				sent.append(code)
 				continue
 		d["refused"] = why

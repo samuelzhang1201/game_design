@@ -202,7 +202,7 @@ func test_send_ride_arrive_file() -> void:
 	var actions := ActionSystem.new(repo)
 	var f := _foreign_manor(s)
 	var req := ActionRequest.make("SPY_SEND", {"x": _at(f).x, "y": _at(f).y})
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	var before: float = s.metrics["treasury"]
 	actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1)
@@ -225,7 +225,7 @@ func test_a_thin_chest_cannot_send_a_spy() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
 	s.metrics["treasury"] = float(CourierSystem.fee_gold(repo, CourierSystem.SPY)) - 0.5
-	assert_ne(ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": _at(f).x, "y": _at(f).y}), s), "")
+	assert_ne(ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": _at(f).x, "y": _at(f).y}), s), Msg.ok())
 
 
 ## M16 (final review): observe's own draws — the quality roll, then the
@@ -299,10 +299,11 @@ func test_a_spy_is_refused_beyond_the_fuse() -> void:
 	var f := _foreign_manor(s)
 	var req := ActionRequest.make("SPY_SEND", {"x": _at(f).x, "y": _at(f).y})
 	var actions := ActionSystem.new(repo)
-	assert_eq(actions.validate(req, s), "", "within reach")
+	assert_eq(actions.validate(req, s), Msg.ok(), "within reach")
 	repo.balance["courier_max_days"] = 0.0
 	var why := actions.validate(req, s)
-	assert_string_contains(why, "days")
+	assert_eq(Msg.key_of(why), "order.refused.spy_too_far")
+	assert_eq(why["params"]["max_days"], 0)
 
 
 ## Rebase onto main (2026-09-28): the map draws a courier riding his NEXT day
@@ -338,7 +339,7 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 
 ## Owner 2026-10-12 (item 14, R1): the crown's CONTROLLED provinces need no spy
 ## (their facts are exact); every other point may be sent to.
-func _validate_at(s: GameState, at: Vector2) -> String:
+func _validate_at(s: GameState, at: Vector2) -> Dictionary:
 	return ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": at.x, "y": at.y}), s)
 
 
@@ -367,7 +368,7 @@ func test_a_controlled_province_is_refused_with_the_reason() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var home := _at(_home_plain(s))
 	assert_true(SpySystem.is_controlled(repo, s, home))
-	assert_eq(_validate_at(s, home), "The crown's own lands need no spy")
+	assert_eq(_validate_at(s, home), Msg.make("order.refused.spy_own_lands"))
 
 
 func test_an_uncontrolled_province_of_the_realm_is_allowed() -> void:
@@ -376,7 +377,7 @@ func test_an_uncontrolled_province_of_the_realm_is_allowed() -> void:
 	assert_gt(id, -1, "the fixture found a province the crown lost")
 	var at := _at(id)
 	assert_false(SpySystem.is_controlled(repo, s, at))
-	assert_eq(_validate_at(s, at), "")
+	assert_eq(_validate_at(s, at), Msg.ok())
 	assert_eq(SpySystem.quality(repo, s, at, 600), 600 + int(repo.spy_difficulty["foreign"]), "rolled as foreign ground")
 
 
@@ -384,7 +385,7 @@ func test_a_foreign_province_is_allowed() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var far := _at(_foreign_manor(s))
 	assert_false(SpySystem.is_controlled(repo, s, far))
-	assert_eq(_validate_at(s, far), "")
+	assert_eq(_validate_at(s, far), Msg.ok())
 
 
 func test_wildlands_are_allowed() -> void:
@@ -401,15 +402,15 @@ func test_wildlands_are_allowed() -> void:
 		return
 	var at := _at(found)
 	assert_false(SpySystem.is_controlled(repo, s, at))
-	assert_ne(_validate_at(s, at), "The crown's own lands need no spy")
+	assert_ne(_validate_at(s, at), Msg.make("order.refused.spy_own_lands"))
 
 
 func test_off_the_map_says_off_the_map_first() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	assert_eq(_validate_at(s, Vector2(-5, -5)), "That is off the map")
+	assert_eq(_validate_at(s, Vector2(-5, -5)), Msg.make("order.refused.off_map"))
 
 
 func test_the_key_at_zero_lifts_the_refusal() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	repo.balance["spy_refuse_controlled"] = 0.0
-	assert_eq(_validate_at(s, _at(_home_plain(s))), "")
+	assert_eq(_validate_at(s, _at(_home_plain(s))), Msg.ok())

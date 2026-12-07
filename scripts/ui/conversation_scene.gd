@@ -1195,7 +1195,7 @@ func _tool_row(label_text: String, color: Color) -> Label:
 func _on_quick_reply(sug: Dictionary) -> void:
 	var result: Dictionary = Game.try_execute(sug["request"])
 	if not result["ok"]:
-		_say("Herald", String(result["error"]))
+		_say("Herald", OrderWords.text(Game.data, Game.state, result["error"]))
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()

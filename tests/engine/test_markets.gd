@@ -319,11 +319,10 @@ func test_an_unaffordable_buy_at_a_market_does_not_blame_the_factors_cut() -> vo
 	s.metrics["treasury"] = float(OrderCosts.gold_of(data, "GOODS_BUY"))
 	var at_market := sys.validate(ActionRequest.make("GOODS_BUY",
 		{"pool": "civil", "gold": 100, "market": int(id)}), s)
-	assert_string_contains(at_market, "afford")
-	assert_false(at_market.contains("factor's cut"), at_market)
-	assert_string_contains(at_market, "market", "still says where")
+	assert_eq(Msg.key_of(at_market), "order.refused.goods_no_gold_market", "not the factor's cut")
+	assert_eq(String(at_market["params"]["market"]), id, "still says where")
 	var plain := sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 100}), s)
-	assert_string_contains(plain, "factor's cut", "the plain trade really is the factor's")
+	assert_eq(Msg.key_of(plain), "order.refused.goods_no_gold", "the plain trade really is the factor's")
 
 func test_selling_at_a_realm_market_pays_its_basket_less_the_spread() -> void:
 	var id := String(MarketSystem.realm_markets(data, s)[0])
@@ -357,9 +356,9 @@ func test_a_market_outside_the_realm_is_refused() -> void:
 			foreign = id
 			break
 	assert_ne(foreign, "")
-	assert_string_contains(sys.validate(ActionRequest.make("GOODS_BUY",
-		{"pool": "civil", "gold": 10, "market": foreign}), s), "market")
-	assert_string_contains(sys.validate(ActionRequest.make("GOODS_BUY",
-		{"pool": "civil", "gold": 10, "market": "no such"}), s), "market")
-	assert_eq(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 10}), s), "",
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("GOODS_BUY",
+		{"pool": "civil", "gold": 10, "market": foreign}), s)), "order.refused.no_realm_market")
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("GOODS_BUY",
+		{"pool": "civil", "gold": 10, "market": "no such"}), s)), "order.refused.no_realm_market")
+	assert_eq(sys.validate(ActionRequest.make("GOODS_BUY", {"pool": "civil", "gold": 10}), s), Msg.ok(),
 		"without a market the flat trade stays")

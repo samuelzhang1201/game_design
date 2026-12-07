@@ -677,8 +677,8 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	for t: String in towns:
 		var burg: Dictionary = Game.data.burgs[t]
 		var at := Vector2(float(burg["x"]), float(burg["y"]))
-		if String(now[t]) == "" and at.distance_to(rear) > here.distance_to(rear) + tol * 2.0 and Game.engine.actions.validate_place(
-				ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": at.x, "y": at.y}), Game.state) == "":
+		if String(now[t]) == "" and at.distance_to(rear) > here.distance_to(rear) + tol * 2.0 and Msg.is_ok(Game.engine.actions.validate_place(
+				ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": at.x, "y": at.y}), Game.state)):
 			ahead = t
 			break
 	if ahead == "":

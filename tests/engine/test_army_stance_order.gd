@@ -52,24 +52,22 @@ func test_a_stance_must_be_a_row_of_the_table() -> void:
 	var actions := ActionSystem.new(repo)
 	var code := _mine()
 	for stance: String in repo.battle_stances:
-		assert_eq(actions.validate(_stance(code, stance), s), "", stance + " is a stance")
-	assert_string_contains(actions.validate(_stance(code, "berserk"), s), "No such stance")
-	assert_string_contains(actions.validate(_stance(code, ""), s), "No such stance")
+		assert_eq(actions.validate(_stance(code, stance), s), Msg.ok(), stance + " is a stance")
+	assert_eq(Msg.key_of(actions.validate(_stance(code, "berserk"), s)), "order.refused.no_stance")
+	assert_eq(Msg.key_of(actions.validate(_stance(code, ""), s)), "order.refused.no_stance")
 
 
 func test_a_foe_takes_no_stance() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var actions := ActionSystem.new(repo)
 	var theirs := _foe_code()
-	var label := String(Units.row(repo, theirs)["label"])
-	assert_eq(actions.validate(_stance(theirs, "hold"), s), "%s is not yours to command" % label,
+	assert_eq(actions.validate(_stance(theirs, "hold"), s), Msg.make("order.refused.not_yours", {"regiment": theirs}),
 		"another realm's regiment")
 	# the player's own code standing in the foes' table: only is_foe refuses it
 	var code := _mine()
 	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1}
-	assert_eq(actions.validate(_stance(code, "hold"), s),
-		"%s is not yours to command" % String(Units.row(repo, code)["label"]))
-	assert_string_contains(actions.validate(_stance("no_such_regiment", "hold"), s), "No such regiment")
+	assert_eq(actions.validate(_stance(code, "hold"), s), Msg.make("order.refused.not_yours", {"regiment": code}))
+	assert_eq(Msg.key_of(actions.validate(_stance("no_such_regiment", "hold"), s)), "order.refused.no_regiment")
 
 
 func test_the_chest_must_pay_the_courier() -> void:
@@ -78,9 +76,9 @@ func test_the_chest_must_pay_the_courier() -> void:
 	var req := _stance(_mine(), "hold")
 	var needs := OrderCosts.gold_of(repo, "ARMY_STANCE") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	s.metrics["treasury"] = needs - 0.5
-	assert_string_contains(actions.validate(req, s), "courier")
+	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.courier_fee")
 	s.metrics["treasury"] = needs
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 
 
 func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:

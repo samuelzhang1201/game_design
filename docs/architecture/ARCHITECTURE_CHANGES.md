@@ -41,6 +41,7 @@ army code borrowed its helpers. The whole layer is removed.
 | 10 | No cross-class private calls; unit lookups in `Units`; guard test | written to the working tree; GUT not run |
 | 11 | Art, colours, arms and terrain paint out of the engine into `scripts/common/`; engine cards carry keys, `CardArt` finds the art | written to the working tree; GUT not run |
 | 12 | The kernel (`Game`) keeps only kernel work: war-room and court logic to the engine, the LLM seam to `CourtVoice`, words to the screens, one reign reset, one signal per write | 13 commits, delivered as patches; GUT not run |
+| 13 | `ActionSystem.validate` returns a message `{key, params}`; `OrderWords` words it through `locale/en.po` | one PR; see its section |
 
 ---
 
@@ -1360,3 +1361,78 @@ committed) is in `CLAUDE.md`'s Layout, where `.gitignore` now points.
 `tools/check_doc_links.py` now covers every tracked Markdown file but this log and
 `addons/`; any document named by its path in backticks counts, unless it sits in a
 `model_wip/` work folder; links inside code spans and fences are ignored.
+
+## Step 13 — `ActionSystem.validate` returns a message, not English
+
+**Date:** 2026-12-07. The first step of `docs/design/I18N.md` (its section 9 lists the
+rest). **Behaviour change:** none intended in English, with one wording fix: MANOR_RUSH's
+"There is no work left on a {building} at {manor}" printed the building's raw id and now
+prints its label, as every other manor refusal does.
+
+Before: `validate` returned a sentence (`""` = legal), and `Game.try_execute`,
+`OrderPipeline`, `WarDrafts`, `WarFront`, `MapObjects` and `BattlePresentation` handed
+that sentence on to the screens. Now it returns a message and every one of them hands the
+message on; only `scripts/ui/` turns it into words.
+
+### Added
+
+| What | Where |
+|---|---|
+| `Msg`: `make`, `ok`, `legacy`, `is_ok`, `key_of`, `legacy_text`, `LEGACY` | `scripts/engine/msg.gd` |
+| `OrderWords.text(data, state, m)`, `refuses(m)`, `args(...)` | `scripts/ui/order_words.gd` |
+| the English table: 110 `order.refused.*` keys, `legacy.text`, `goods.pool.*` | `locale/en.po`; `project.godot` → `internationalization/locale/translations`, fallback `en` |
+| the rule | `docs/design/I18N.md`; the inventory of the English left is its section 10 |
+| a progress meter for the inventory | `tools/i18n_inventory.py` |
+| guards | `tests/engine/test_message_guard.gd` (no `tr()` / `TranslationServer` in the engine; no string literal returned by a validator), `tests/ui/test_order_words.gd` (the table holds exactly the keys the code names; a second language) |
+
+### Changed interface
+
+| Before | After |
+|---|---|
+| `ActionSystem.validate(req, state) -> String`, `""` = legal | `-> Dictionary` (a `Msg`); `Msg.ok()` = legal |
+| `ActionSystem.validate_place(...) -> String` | `-> Dictionary` |
+| the private validators `_validate_*`, `_place_refusal(reg, at, off_map_text, into_sea_format)` | `-> Dictionary`; `_place_refusal` takes the two refusal keys |
+| replays' `{"error": "<sentence>"}` (`_task_replay`, `_army_task_replay`, `_battle_replay`, `_prisoner_action`) | `{"error": Msg}` |
+| `execute`'s early `{"ok": false, "error": "<sentence>"}` | `"error"` is a `Msg` |
+| `Game.try_execute` → `{ok, error: String, outcome}` | `error` is the `Msg` (`Msg.ok()` when it ran) |
+| `OrderPipeline.apply_order` → `rejected[].error: String` | a `Msg` (the event-choice refusal is `order.refused.no_choice_awaits`) |
+| `WarDrafts.review` lines' `refusal`, `deploy`'s `refused[code]`, a draft's `refused` | a `Msg`; a new draft starts with `Msg.ok()`; a String from an older save still reads (`Msg.is_ok`, `OrderWords.text`) |
+| `WarFront.plant` → `refused[code]: String` | a `Msg` |
+| `MapObjects` action specs' `error` (manor actions, demolish, spy) | a `Msg` |
+| `BattlePresentation` order options' and `task_quote`'s `reason` | a `Msg` (its own "not on a battlefield" is `Msg.legacy`) |
+
+Sentences from other sources that `validate` passes on — `LawSystem.refusal`,
+`BattleTaskSystem.refusal_of`, `BattleFormation.refusal`, `BattleOrders.preview`,
+`RecruitmentSystem.quote` / `replay`, `MapManors.building_blocked` / `purchase_kind`,
+`SupplyLines.mark_ahead`, `ArmyTasks.preview`, `PrisonerCommunications`, and
+`data.task_words` — are wrapped as `Msg.legacy(text)` (key `legacy.text`). Step 14 moves
+them to keys.
+
+### How to migrate a caller
+
+| Code that did | Does now |
+|---|---|
+| `validate(...) == ""` / `!= ""` | `Msg.is_ok(validate(...))` / `not Msg.is_ok(...)` |
+| show the refusal | `OrderWords.text(Game.data, Game.state, m)` (in `scripts/ui/` or a view; never in the engine) |
+| grey a button | `OrderWords.refuses(m)` |
+| branch on a refusal (`err.contains("into the sea")`) | `Msg.key_of(m) == "order.refused.march_into_sea"` |
+| a test: `assert_eq(validate(...), "")` | `assert_eq(validate(...), Msg.ok())` |
+| a test: `assert_string_contains(validate(...), "afford")` | `assert_eq(Msg.key_of(validate(...)), "order.refused.no_gold")`, or the whole message with its params |
+| a test on a source not moved yet | `assert_eq(m, Msg.legacy("<the sentence>"))` or `assert_string_contains(Msg.legacy_text(m), ...)` |
+
+Callers changed: `Game.try_execute`; the engine's `OrderPipeline`, `SuggestionGenerator`,
+`WarDrafts`, `WarFront`, `MapObjects`, `BattlePresentation`; the screens
+`army_order_menu`, `king_order_menu`, `spy_order_menu`, `map_detail_panel`,
+`laws_screen`, `army_recruitment_panel`, `conversation_scene`, `court_screen`,
+`war_folio_panel`, `ledger_screen`, `prisoner_panel`, `battle_panel`,
+`war_deploy_scroll`, `war_plan_desk`; the war room's `war_pennants`; 49 test files.
+`tools/` had no caller that read the refusal as a String.
+
+### Not done here
+
+- Every other String-returning validator, the saved reasons and logs, missives and the
+  presentation builders' own labels: `I18N.md` sections 9 and 10.
+- No language but English, and no language choice in the settings.
+- No save version bump: the only saved field that changed type is a draft's
+  `refused`, and its readers take the old String too. `tools/state_golden.gd -- --days 20`
+  prints the same hashes on `main` (`c2d1a82`) and on this branch.

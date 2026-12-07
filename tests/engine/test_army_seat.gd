@@ -44,16 +44,16 @@ func _seat_req(code: String) -> ActionRequest:
 func test_a_camped_unit_may_take_the_seat() -> void:
 	var x := _setup()
 	assert_ne(String(x["camper"]), "", "the capital has a camp")
-	assert_eq(ActionSystem.new(repo).validate(_seat_req(String(x["camper"])), x["s"]), "")
+	assert_eq(ActionSystem.new(repo).validate(_seat_req(String(x["camper"])), x["s"]), Msg.ok())
 
 
 func test_the_seated_unit_and_a_field_unit_are_refused() -> void:
 	var x := _setup()
 	var actions := ActionSystem.new(repo)
-	assert_ne(actions.validate(_seat_req(String(x["seat"])), x["s"]), "")
+	assert_ne(actions.validate(_seat_req(String(x["seat"])), x["s"]), Msg.ok())
 	var s: GameState = x["s"]
 	s.regiments[String(x["camper"])]["camp_town"] = ""
-	assert_ne(actions.validate(_seat_req(String(x["camper"])), s), "")
+	assert_ne(actions.validate(_seat_req(String(x["camper"])), s), Msg.ok())
 
 
 func test_the_courier_swaps_the_two() -> void:

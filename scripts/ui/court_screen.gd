@@ -345,7 +345,7 @@ func _render_suggestions(report: TickReport) -> void:
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var result: Dictionary = Game.try_execute(sug["request"])
 	if not result["ok"]:
-		_log("Herald", result["error"])
+		_log("Herald", OrderWords.text(Game.data, Game.state, result["error"]))
 		return
 	var line: String = TemplateVoicer.line_for(Game.data,
 		"outcome_" + String(sug["request"].action_code), [], Game.state.tick)
@@ -376,7 +376,7 @@ func _on_free_text_submitted(text: String) -> void:
 					"outcome_" + String(outcome["action_code"]), [], Game.state.tick)
 				_log("Herald", line + _promise_kept_suffix(outcome["effects"]))
 			for rej in res["rejected"]:
-				_log("Herald", "The council cannot: " + String(rej["error"]))
+				_log("Herald", "The council cannot: " + OrderWords.text(Game.data, Game.state, rej["error"]))
 			# The speaker's narrative, then the ledger lines that actually
 			# applied (spec 2026-09-09 §4.2): what the court said and what the
 			# record shows sit together, so an overreaching narrative is

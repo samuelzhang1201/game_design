@@ -27,7 +27,7 @@ func _run_campaign(seed_value: int, reload_at: int = -1) -> String:
 	var inputs := _scripted_inputs()
 	for i in 48:
 		engine.advance(s)
-		if inputs.has(s.tick) and engine.actions.validate(inputs[s.tick], s) == "":
+		if inputs.has(s.tick) and Msg.is_ok(engine.actions.validate(inputs[s.tick], s)):
 			engine.actions.execute(inputs[s.tick], s)
 		if s.tick == reload_at:
 			var path := RunDir.dir("determinism").path_join("det_test.json")

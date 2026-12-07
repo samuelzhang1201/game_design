@@ -193,7 +193,7 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 			continue
 		var at := Vector2(float(b["x"]), float(b["y"]))
 		var req := ActionRequest.make("SPY_SEND", {"x": at.x, "y": at.y})
-		if actions.validate(req, s) != "":
+		if not Msg.is_ok(actions.validate(req, s)):
 			continue
 		var before := MapObjects.burg_card(repo, s, code)
 		var row0: Dictionary = (before["intel"] as Array).filter(

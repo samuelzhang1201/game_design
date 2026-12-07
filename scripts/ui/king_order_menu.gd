@@ -57,7 +57,7 @@ func _open(at: Vector2) -> void:
 		var reg := Units.row(Game.data, code, Game.state)
 		if String(reg.get("is_naval", "0")) == "1": continue
 		var params := {"regiment": code}
-		if ActionSystem.new(Game.data).validate(ActionRequest.make("KING_FOLLOW", params), Game.state) == "":
+		if Msg.is_ok(ActionSystem.new(Game.data).validate(ActionRequest.make("KING_FOLLOW", params), Game.state)):
 			_row("Follow %s · %d gold" % [reg.get("label", code), int(OrderCosts.gold_of(Game.data, "KING_FOLLOW"))], {"action": "KING_FOLLOW", "params": params})
 	if String(Game.state.king_state.get("follow_code", "")) != "":
 		var here := KingSystem.position(Game.state)
@@ -85,7 +85,7 @@ func _chosen(id: int) -> void:
 		var request: Dictionary = _pending.duplicate(true)
 		cancel()
 		var out := Game.try_execute(ActionRequest.make(String(request["action"]), request["params"]))
-		if not bool(out.get("ok", false)): Game.publish_news(String(out.get("error", "The royal order was refused.")))
+		if not bool(out.get("ok", false)): Game.publish_news(OrderWords.text(Game.data, Game.state, out["error"]))
 	elif row.has("action"):
 		_confirm(row, _at)
 	else:
@@ -120,8 +120,8 @@ func _confirm(row: Dictionary, at: Vector2) -> void:
 	_rows.clear()
 	var action := String(row["action"])
 	var why := ActionSystem.new(Game.data).validate(ActionRequest.make(action, row["params"]), Game.state)
-	_row("Confirm · %d gold" % int(OrderCosts.gold_of(Game.data, action)), {"confirm": true}, why != "")
-	if why != "": set_item_tooltip(0, why)
+	_row("Confirm · %d gold" % int(OrderCosts.gold_of(Game.data, action)), {"confirm": true}, OrderWords.refuses(why))
+	if OrderWords.refuses(why): set_item_tooltip(0, OrderWords.text(Game.data, Game.state, why))
 	_row("Cancel", {"mode": "cancel"})
 	_pop(at)
 

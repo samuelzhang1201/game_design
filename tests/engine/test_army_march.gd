@@ -261,17 +261,17 @@ func test_the_orders_validate_against_the_regiment_and_the_ground() -> void:
 	var bad := ActionRequest.new()
 	bad.action_code = "ARMY_MARCH"
 	bad.params = {"regiment": "no_such_regiment", "x": home.x, "y": home.y + 5.0}
-	assert_string_contains(actions.validate(bad, s), "No such regiment")
+	assert_eq(Msg.key_of(actions.validate(bad, s)), "order.refused.no_regiment")
 
 	var off := ActionRequest.new()
 	off.action_code = "ARMY_MARCH"
 	off.params = {"regiment": code, "x": -20.0, "y": 5.0}
-	assert_string_contains(actions.validate(off, s), "off the map")
+	assert_eq(Msg.key_of(actions.validate(off, s)), "order.refused.off_map")
 
 	var here := ActionRequest.new()
 	here.action_code = "ARMY_MARCH"
 	here.params = {"regiment": code, "x": home.x, "y": home.y}
-	assert_string_contains(actions.validate(here, s), "already there")
+	assert_eq(Msg.key_of(actions.validate(here, s)), "order.refused.already_there")
 
 	var theirs := ActionRequest.new()
 	theirs.action_code = "ARMY_GARRISON"
@@ -279,7 +279,7 @@ func test_the_orders_validate_against_the_regiment_and_the_ground() -> void:
 		if String(other["kingdom_code"]) != repo.resolve_realm("player_realm"):
 			theirs.params = {"regiment": String(other["regiment_code"])}
 			break
-	assert_string_contains(actions.validate(theirs, s), "not yours to command")
+	assert_eq(Msg.key_of(actions.validate(theirs, s)), "order.refused.not_yours")
 
 
 func test_marching_into_the_sea_is_refused() -> void:
@@ -293,7 +293,7 @@ func test_marching_into_the_sea_is_refused() -> void:
 	var req := ActionRequest.new()
 	req.action_code = "ARMY_MARCH"
 	req.params = {"regiment": code, "x": wet.x, "y": wet.y}
-	assert_string_contains(actions.validate(req, s), "cannot march into the sea")
+	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.march_into_sea")
 
 
 func test_the_order_runs_and_charges_its_cost() -> void:
@@ -313,7 +313,7 @@ func test_the_order_runs_and_charges_its_cost() -> void:
 	var req := ActionRequest.new()
 	req.action_code = "ARMY_MARCH"
 	req.params = {"regiment": code, "x": dest.x, "y": dest.y}
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	var before: float = s.metrics["treasury"]
 	actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1, "the order rides by courier (2026-09-27)")

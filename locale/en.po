@@ -1,0 +1,348 @@
+# English: the player's words for every message key (docs/design/I18N.md).
+# One file per language; each holds the same msgids. A msgid is a key, never
+# English: the English wording is this file's msgstr like any other language.
+# {name} is a param, filled in by the ui (OrderWords); see I18N.md for how each is shown.
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "goods.pool.civil"
+msgstr "civil"
+
+msgid "goods.pool.strategic"
+msgstr "strategic"
+
+msgid "legacy.text"
+msgstr "{text}"
+
+msgid "order.refused.already_governs"
+msgstr "He already governs {flow}"
+
+msgid "order.refused.already_there"
+msgstr "{regiment} is already there"
+
+msgid "order.refused.army_not_yours"
+msgstr "This army is not yours to command."
+
+msgid "order.refused.audit_no_books"
+msgstr "{Flow} keeps no books to audit"
+
+msgid "order.refused.audit_no_governor"
+msgstr "No one governs {flow}: there are no books to audit"
+
+msgid "order.refused.bad_carry_days"
+msgstr "A train carries 10, 15, 20, 25 or 30 days"
+
+msgid "order.refused.bad_facing"
+msgstr "No such facing: {facing}"
+
+msgid "order.refused.bad_gold_amount"
+msgstr "gold must be a whole number above zero"
+
+msgid "order.refused.bad_open"
+msgstr "open must be 0 or 1"
+
+msgid "order.refused.bad_pool"
+msgstr "pool must be strategic|civil"
+
+msgid "order.refused.bad_project"
+msgstr "project must be granary|road"
+
+msgid "order.refused.bad_reward_mode"
+msgstr "mode must be gold (slice 1)"
+
+msgid "order.refused.bad_rush_days"
+msgstr "days must be a whole number above zero"
+
+msgid "order.refused.bad_supply_rate"
+msgstr "The wagons run at 0.8×, 1× or 1.2×"
+
+msgid "order.refused.bad_workshop_rate"
+msgstr "A war workshop runs {rates}"
+
+msgid "order.refused.building_exists"
+msgstr "{manor} already has a {building}"
+
+msgid "order.refused.building_no_civil"
+msgstr "Not enough of your own civil goods for a {building} at {manor} ({need} needed)"
+
+msgid "order.refused.building_underway"
+msgstr "A {building} is already being built at {manor}"
+
+msgid "order.refused.cooldown"
+msgstr "{action} is on cooldown until tick {tick}"
+
+msgid "order.refused.courier_fee"
+msgstr "The chancery cannot pay a courier to ride for {regiment}"
+
+msgid "order.refused.decree_reserved_rewards"
+msgstr "The treasury cannot spend the reserved battlefield rewards on this decree."
+
+msgid "order.refused.field_unit_not_yours"
+msgstr "This field unit is not yours to command."
+
+msgid "order.refused.fleet_inland"
+msgstr "{regiment} is a fleet and cannot be sent inland"
+
+msgid "order.refused.fleet_no_stance"
+msgstr "{regiment} is a fleet: it takes no battle stance"
+
+msgid "order.refused.fleet_no_supply"
+msgstr "{regiment} is a fleet: it carries no supply train"
+
+msgid "order.refused.fleet_no_warrant"
+msgstr "A fleet cannot receive a field battle warrant."
+
+msgid "order.refused.focus_already"
+msgstr "{manor} already works {focus}"
+
+msgid "order.refused.focus_not_allowed"
+msgstr "{manor} cannot work {focus} on its land"
+
+msgid "order.refused.focus_purse_short"
+msgstr "Your own purse cannot afford to turn {manor} to {focus} ({gold} gold)"
+
+msgid "order.refused.goods_no_gold"
+msgstr "Cannot afford {gold} gold of {pool} goods ({price} with the factor's cut)"
+
+msgid "order.refused.goods_no_gold_market"
+msgstr "Cannot afford {gold} gold of {pool} goods at the market of {market} ({price} gold)"
+
+msgid "order.refused.goods_stock_low"
+msgstr "The {pool} stock holds only {have} gold of goods"
+
+msgid "order.refused.governor_not_councillor"
+msgstr "Only a councillor can govern {flow}"
+
+msgid "order.refused.king_coord_not_whole"
+msgstr "{field} must be a whole metre coordinate"
+
+msgid "order.refused.king_follow_no_troops"
+msgstr "A regiment without troops cannot be followed"
+
+msgid "order.refused.king_follow_not_friendly"
+msgstr "The king can only follow a friendly regiment"
+
+msgid "order.refused.king_follow_not_in_field"
+msgstr "The king can only follow a regiment in the field"
+
+msgid "order.refused.king_needs_coords"
+msgstr "KING_MOVE needs whole metre x_m and y_m coordinates"
+
+msgid "order.refused.king_not_at_battle"
+msgstr "The king is not present at that battle"
+
+msgid "order.refused.king_route_not_whole"
+msgstr "King route points must be whole metre coordinates"
+
+msgid "order.refused.king_route_off_map"
+msgstr "The king's route leaves the map"
+
+msgid "order.refused.king_route_too_long"
+msgstr "The king's route has too many waypoints"
+
+msgid "order.refused.manor_already_crowns"
+msgstr "The crown already holds {manor}"
+
+msgid "order.refused.manor_no_buyer"
+msgstr "No house to sell {manor} to"
+
+msgid "order.refused.manor_no_room"
+msgstr "{manor} has no room: {used} of {slots} slots taken"
+
+msgid "order.refused.manor_not_crowns"
+msgstr "The crown does not hold {manor}"
+
+msgid "order.refused.manor_not_the_crowns"
+msgstr "{manor} is not the crown's"
+
+msgid "order.refused.manor_outside_realm"
+msgstr "{manor} lies outside the realm"
+
+msgid "order.refused.manor_province_uncontrolled"
+msgstr "{manor} lies in a province the crown does not control"
+
+msgid "order.refused.manor_purse_short"
+msgstr "Your own purse cannot afford {manor} (House {house} asks {price} gold)"
+
+msgid "order.refused.manor_treasury_short"
+msgstr "The crown's treasury cannot afford {manor} (House {house} asks {price} gold)"
+
+msgid "order.refused.march_into_sea"
+msgstr "{regiment} cannot march into the sea"
+
+msgid "order.refused.march_through_sea"
+msgstr "{regiment} cannot march through the sea"
+
+msgid "order.refused.needs_commander"
+msgstr "{regiment} needs an eligible commander before departure"
+
+msgid "order.refused.no_building"
+msgstr "No such building: {building_id}"
+
+msgid "order.refused.no_building_there"
+msgstr "There is no {building} at {manor}"
+
+msgid "order.refused.no_choice_awaits"
+msgstr "no such choice awaits"
+
+msgid "order.refused.no_flow"
+msgstr "No such flow: {flow}"
+
+msgid "order.refused.no_focus"
+msgstr "No such focus: {focus_id}"
+
+msgid "order.refused.no_gold"
+msgstr "Cannot afford {action} (needs {gold} gold)"
+
+msgid "order.refused.no_goods"
+msgstr "Cannot afford {action} (needs {need} {pool} goods, the stores hold {have})"
+
+msgid "order.refused.no_kingdom"
+msgstr "No such kingdom"
+
+msgid "order.refused.no_manor"
+msgstr "No such manor: {name}"
+
+msgid "order.refused.no_realm_market"
+msgstr "No market of the realm is market {market_id}"
+
+msgid "order.refused.no_regiment"
+msgstr "No such regiment: {code}"
+
+msgid "order.refused.no_stance"
+msgstr "No such stance: {stance}"
+
+msgid "order.refused.no_supply_point"
+msgstr "{regiment} has no supply point"
+
+msgid "order.refused.no_target_character"
+msgstr "No such target character for {action}"
+
+msgid "order.refused.no_trade_route"
+msgstr "The realm has no trade route to {kingdom}"
+
+msgid "order.refused.no_troops"
+msgstr "{regiment} has no one under arms to march"
+
+msgid "order.refused.no_workshop"
+msgstr "{manor} has no war workshop"
+
+msgid "order.refused.not_realm_town"
+msgstr "That is no town of the realm"
+
+msgid "order.refused.not_yours"
+msgstr "{regiment} is not yours to command"
+
+msgid "order.refused.off_map"
+msgstr "That is off the map"
+
+msgid "order.refused.prisoner_fee_failed"
+msgstr "The complete prisoner clerk's fee could not be paid."
+
+msgid "order.refused.prisoner_needs_acceptance"
+msgstr "A prisoner response needs a boolean acceptance."
+
+msgid "order.refused.prisoner_needs_id"
+msgstr "Prisoner commands need a proposal ID and no character target."
+
+msgid "order.refused.prisoner_no_fee"
+msgstr "The treasury cannot afford the prisoner clerk's fee."
+
+msgid "order.refused.prisoner_not_party"
+msgstr "The player's realm is not a party to this proposal."
+
+msgid "order.refused.prisoner_not_proposer"
+msgstr "Only the player's realm can propose its prisoner disposition."
+
+msgid "order.refused.prisoner_request_reused"
+msgstr "This proposal command already freezes a different request."
+
+msgid "order.refused.recruit_has_no_target"
+msgstr "Recruitment has no separate target character."
+
+msgid "order.refused.recruit_reserved_rewards"
+msgstr "The recruitment price would spend reserved battlefield rewards."
+
+msgid "order.refused.regiment_surrendered"
+msgstr "This regiment has surrendered and is no longer yours to command."
+
+msgid "order.refused.request_id_reused_area_task"
+msgstr "This request id already names another area task order."
+
+msgid "order.refused.request_id_reused_unit_task"
+msgstr "This request id already names another unit task."
+
+msgid "order.refused.request_id_reused_warrant"
+msgstr "This request id already names another battlefield warrant."
+
+msgid "order.refused.rush_no_work"
+msgstr "There is no work left on a {building} at {manor}"
+
+msgid "order.refused.rush_purse_short"
+msgstr "Your own purse cannot afford to hurry {manor} by {days} days ({price} gold)"
+
+msgid "order.refused.seat_already_held"
+msgstr "{regiment} already holds {town}"
+
+msgid "order.refused.seat_no_town"
+msgstr "{regiment} has no town to enter"
+
+msgid "order.refused.seat_not_camped"
+msgstr "{regiment} does not camp by a town of the realm"
+
+msgid "order.refused.seize_disabled"
+msgstr "Seizing manors is not permitted"
+
+msgid "order.refused.spy_no_fee"
+msgstr "The chancery cannot pay a spy to ride"
+
+msgid "order.refused.spy_own_lands"
+msgstr "The crown's own lands need no spy"
+
+msgid "order.refused.spy_too_far"
+msgstr "No spy could get there within {max_days} days (about {days})"
+
+msgid "order.refused.task_has_no_target"
+msgstr "A unit task has no separate character target."
+
+msgid "order.refused.task_no_fee"
+msgstr "The chancery cannot pay for this unit task."
+
+msgid "order.refused.task_request_id_not_text"
+msgstr "A unit task request id must be text."
+
+msgid "order.refused.task_unknown_param"
+msgstr "Unknown unit task parameter."
+
+msgid "order.refused.task_use_cancel"
+msgstr "Use BATTLE_TASK_CANCEL to cancel a unit task."
+
+msgid "order.refused.too_many_waypoints"
+msgstr "A march takes at most {max} waypoints"
+
+msgid "order.refused.trade_already_closed"
+msgstr "The trade with {kingdom} is already closed"
+
+msgid "order.refused.trade_already_open"
+msgstr "The trade with {kingdom} is already open"
+
+msgid "order.refused.unknown_action"
+msgstr "Unknown action: {action}"
+
+msgid "order.refused.unknown_kingdom"
+msgstr "No such kingdom: {kingdom}"
+
+msgid "order.refused.warrant_has_no_target"
+msgstr "A battlefield warrant has no separate character target."
+
+msgid "order.refused.warrant_no_gold"
+msgstr "The treasury cannot pay this warrant and reserve its battlefield reward."
+
+msgid "order.refused.waypoint_off_map"
+msgstr "That waypoint is off the map"
+
+msgid "order.refused.workshop_rate_already"
+msgstr "The war workshop at {manor} already runs {rate}"

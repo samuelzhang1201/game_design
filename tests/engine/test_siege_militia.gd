@@ -288,7 +288,7 @@ func test_militia_never_march() -> void:
 		var req := ActionRequest.new()
 		req.action_code = kind
 		req.params = {"regiment": code, "x": home.x + 40.0, "y": home.y}
-		assert_eq(actions.validate(req, s), words, kind + " refused")
+		assert_eq(actions.validate(req, s), Msg.legacy(words), kind + " refused")
 	var at := Play.town_m(repo, f.town)
 	var shown := ArmyTasks.preview(repo, s, repo.resolve_realm("player_realm"), {"kind": "search",
 		"unit_codes": [code], "center_x_m": at.x, "center_y_m": at.y, "radius_m": 5000})

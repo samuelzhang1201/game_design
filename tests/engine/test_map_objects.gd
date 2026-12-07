@@ -329,12 +329,12 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 		# (owner 2026-09-14).
 		if String(a["action_code"]) == "MANOR_BUILD" and not MapManors.building_prereqs(real,
 				String((a["params"] as Dictionary)["building"])).is_empty():
-			assert_string_contains(String(a["error"]), "standing first", String(a["label"]))
+			assert_string_contains(Msg.legacy_text(a["error"]), "standing first", String(a["label"]))
 		elif String(a["action_code"]) == "SPY_SEND":
 			# Owner 2026-10-12: no spy rides to the crown's controlled lands.
-			assert_eq(String(a["error"]), "The crown's own lands need no spy")
+			assert_eq(a["error"], Msg.make("order.refused.spy_own_lands"))
 		elif String(a["action_code"]) != "MANOR_SELL":
-			assert_eq(String(a["error"]), "", "%s can be given: %s" % [a["label"], a["error"]])
+			assert_eq(a["error"], Msg.ok(), "%s can be given: %s" % [a["label"], a["error"]])
 	assert_has(codes, "MANOR_SELL")
 	assert_has(codes, "MANOR_BUILD")
 	assert_does_not_have(codes, "MANOR_BUY")
@@ -358,7 +358,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	assert_eq(int(begun["works"][0]["days_left"]), int(float(real.manor_buildings["mill"]["build_days"])))
 	assert_eq((begun["slot_actions"] as Array).size(), 1)
 	assert_eq(String(begun["slot_actions"][0]["action_code"]), "MANOR_DEMOLISH")
-	assert_eq(String(begun["slot_actions"][0]["error"]), "")
+	assert_eq(begun["slot_actions"][0]["error"], Msg.ok())
 	var begun_fields: Dictionary = {}
 	for f in begun["fields"]:
 		begun_fields[String(f[0])] = String(f[1])
@@ -391,12 +391,12 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	# Poor: the button stays but carries its reason.
 	state.metrics["treasury"] = 0.0
 	var poor := MapObjects.manor_card(real, state, theirs)
-	assert_string_contains(String(poor["actions"][0]["error"]), "afford")
+	assert_eq(Msg.key_of(poor["actions"][0]["error"]), "order.refused.no_gold")
 	# A spy the treasury cannot afford is disabled too (fix round 1,
 	# owner 2026-09-28): SPY_SEND's "error" is ActionSystem's own answer,
 	# exactly like every other card action, not a fixed "".
 	assert_eq(String((poor["actions"][1] as Dictionary)["action_code"]), "SPY_SEND")
-	assert_string_contains(String((poor["actions"][1] as Dictionary)["error"]), "afford")
+	assert_eq(Msg.key_of((poor["actions"][1] as Dictionary)["error"]), "order.refused.no_gold")
 	# Abroad: basic, no orders.
 	var abroad := _manor_where(state, false, false)
 	var far := MapObjects.manor_card(real, state, abroad)
@@ -435,7 +435,7 @@ func test_the_manor_card_prices_a_build_in_civil_goods_and_offers_to_hurry_it() 
 	assert_eq(String(hurry["params"]["building"]), "mill")
 	assert_eq(int(hurry["params"]["days"]), per_click, "one press buys manor_rush_days_per_click days")
 	assert_eq(String(hurry["label"]), "HURRY MILL — %dg" % (per_click * int(real.bal("build_rush_gold_per_day"))))
-	assert_eq(String(hurry["error"]), "", "the order can be given: " + String(hurry["error"]))
+	assert_eq(hurry["error"], Msg.ok(), "the order can be given: " + str(hurry["error"]))
 	# The order it carries is the one that runs.
 	var before := MapManors.work_days_left(real, state, own, "mill")
 	var outcome := ActionSystem.new(real).execute(

@@ -58,7 +58,9 @@ func test_a_line_the_chest_cannot_pay_reads_its_reason() -> void:
 	Game.state.metrics["treasury"] = float(Game.review_drafts()["lines"][0]["gold"])
 	scroll.unroll()
 	var last := scroll.line_labels()[1] as Label
-	var why := String(Game.review_drafts()["lines"][1]["refusal"])
+	var refusal: Dictionary = Game.review_drafts()["lines"][1]["refusal"]
+	assert_ne(refusal, Msg.ok())
+	var why := OrderWords.text(Game.data, Game.state, refusal)
 	assert_ne(why, "")
 	assert_string_contains(last.text, why, "the line reads the reason it would be refused")
 	assert_false(last.text.contains(" 0 gold"), "and no price for an order that cannot run")

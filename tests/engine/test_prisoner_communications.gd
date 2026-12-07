@@ -45,7 +45,7 @@ func test_production_offer_needs_return_delivery_before_consent() -> void:
 	var proposal := _proposal()
 	var before := state.to_dict()
 	var req := ActionRequest.make("PRISONER_PROPOSE", proposal)
-	assert_eq(ActionSystem.new(repo).validate(req, state), "")
+	assert_eq(ActionSystem.new(repo).validate(req, state), Msg.ok())
 	assert_eq(state.to_dict(), before)
 	var offered := _act("PRISONER_PROPOSE", proposal)
 	assert_true(offered.get("ok", false), str(offered))

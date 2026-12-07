@@ -72,7 +72,7 @@ func test_a_real_order_sets_the_draft_aside_and_says_so() -> void:
 	WarDrafts.plant(repo, state, code, "march", _somewhere())
 	var actions := ActionSystem.new(repo)
 	var req := ActionRequest.make("ARMY_GARRISON", {"regiment": code})
-	assert_eq(actions.validate(req, state), "")
+	assert_eq(actions.validate(req, state), Msg.ok())
 	var out := actions.execute(req, state)
 	assert_false(WarDrafts.any(state))
 	var said := (out["effects"] as Array).filter(func(e: Dictionary) -> bool: return String(e.get("metric", "")) == "war_draft")
@@ -107,15 +107,15 @@ func test_the_place_check_ignores_the_purse() -> void:
 	var actions := ActionSystem.new(repo)
 	state.metrics["treasury"] = 0.0
 	var ok := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": _somewhere().x, "y": _somewhere().y})
-	assert_ne(actions.validate(ok, state), "", "the chest is empty")
-	assert_eq(actions.validate_place(ok, state), "", "but the place is fine")
+	assert_ne(actions.validate(ok, state), Msg.ok(), "the chest is empty")
+	assert_eq(actions.validate_place(ok, state), Msg.ok(), "but the place is fine")
 	var sea := Vector2(-1, -1)
 	for x: int in range(0, 2560, 7):
 		if MapEconomy.cell_at(repo, Vector2(x, 5)) < 0:
 			sea = Vector2(x, 5)
 			break
 	var wet := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": sea.x, "y": sea.y})
-	assert_string_contains(actions.validate_place(wet, state), "sea")
+	assert_eq(Msg.key_of(actions.validate_place(wet, state)), "order.refused.march_into_sea")
 
 
 func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
@@ -171,7 +171,7 @@ func test_review_is_raw_and_spends_nothing_then_deploy_sends_it() -> void:
 	var r := WarDrafts.review(repo, state, actions)
 	var line: Dictionary = r["lines"][0]
 	assert_eq(String(line["code"]), code)
-	assert_eq(String(line["refusal"]), "")
+	assert_eq(line["refusal"], Msg.ok())
 	assert_gt(int(line["gold"]), 0)
 	assert_eq(int(r["total"]), int(line["gold"]))
 	assert_almost_eq((line["dest_px"] as Vector2).distance_to(_somewhere()), 0.0, 1.0)

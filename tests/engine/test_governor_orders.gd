@@ -41,7 +41,7 @@ func test_giving_a_flow_to_another_councillor() -> void:
 	var was := _steward()
 	var was_opinion := was.opinion
 	var req := ActionRequest.make("GOVERNOR_SET", {"flow": "workshop", "character": other})
-	assert_eq(sys.validate(req, s), "")
+	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
 	assert_eq(Governance.governor_of(data, s, "workshop"), other)
 	assert_eq(was.opinion, was_opinion + int(data.bal("gov_passed_over_opinion")))
@@ -49,11 +49,11 @@ func test_giving_a_flow_to_another_councillor() -> void:
 
 func test_giving_it_refusals() -> void:
 	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop",
-		"character": String(s.council["steward"])}), s), "", "he already holds it")
+		"character": String(s.council["steward"])}), s), Msg.ok(), "he already holds it")
 	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop",
-		"character": "you"}), s), "", "only a councillor")
+		"character": "you"}), s), Msg.ok(), "only a councillor")
 	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "moat",
-		"character": String(s.council["chancellor"])}), s), "", "no such flow")
+		"character": String(s.council["chancellor"])}), s), Msg.ok(), "no such flow")
 
 func test_an_audit_catches_a_skimmer() -> void:
 	var st := _steward()
@@ -89,7 +89,7 @@ func test_an_audit_of_an_honest_man_finds_nothing() -> void:
 
 func test_no_governor_no_audit() -> void:
 	s.council.erase("steward")
-	assert_ne(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s), "")
+	assert_ne(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s), Msg.ok())
 
 func test_an_audit_letter_is_no_estimate_of_a_place() -> void:
 	var home := MapManors.home_province(data, s)
@@ -180,8 +180,8 @@ func test_an_audit_catches_every_skimmer_of_the_flow() -> void:
 ## M3: a governor id missing from the characters is refused.
 func test_a_missing_character_cannot_govern_or_be_audited() -> void:
 	s.council["chancellor"] = "ghost"
-	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop", "character": "ghost"}), s), "",
+	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop", "character": "ghost"}), s), Msg.ok(),
 		"a seat naming no living character")
 	s.council["steward"] = "ghost"
 	assert_eq(Governance.governor_of(data, s, "workshop"), "", "no one governs through a ghost")
-	assert_ne(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s), "")
+	assert_ne(sys.validate(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s), Msg.ok())

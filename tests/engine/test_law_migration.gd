@@ -116,7 +116,7 @@ func test_a_suggestion_is_a_law_set() -> void:
 		assert_eq(req.action_code, "LAW_SET")
 		assert_eq(String(req.params["law"]), "justice_severity")
 		assert_eq(String(req.params["value"]), str(now + 1))
-		assert_eq(engine.actions.validate(req, s), "")
+		assert_eq(engine.actions.validate(req, s), Msg.ok())
 	assert_true(found, "unrest raises the harsher-courts suggestion beside easing the tax")
 
 
@@ -124,7 +124,7 @@ func test_a_typed_order_for_an_unknown_law_is_rejected() -> void:
 	var out := OrderPipeline.apply_order(repo, s, engine, [_law("nope", "1")], [], {}, "order")
 	assert_eq(out["executed"].size(), 0)
 	assert_eq(out["rejected"].size(), 1)
-	assert_eq(String(out["rejected"][0]["error"]), "No such law: nope")
+	assert_eq(out["rejected"][0]["error"], Msg.legacy("No such law: nope"))
 
 
 func test_the_tariff_event_moves_the_law() -> void:

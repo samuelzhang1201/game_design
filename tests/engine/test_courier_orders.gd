@@ -48,7 +48,7 @@ func test_the_order_rides_and_the_regiment_waits() -> void:
 	var home: Vector2 = ArmySystem.position_of(repo, s, r)
 	var before: float = s.metrics["treasury"]
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y})
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	var out: Dictionary = actions.execute(req, s)
 	assert_eq(s.couriers.size(), 1, "one courier rides")
 	assert_eq(ArmySystem.order_of(repo, s, code), ArmySystem.ORDER_STANDBY, "the column waits for him")
@@ -86,7 +86,7 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	var dest_m := ArmySystem.pack_to_metres(repo, dest)
 	var treasury := float(s.metrics["treasury"])
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y})
-	assert_eq(actions.validate(req, s), "")
+	assert_eq(actions.validate(req, s), Msg.ok())
 	var expected_days := ArmySystem.march_days_between(repo, s, code, ArmySystem.position_of(repo, s, r),
 		dest, s.absolute_day())
 	assert_eq(CourierSystem.arrival_days(repo, s, code, dest), expected_days,
@@ -133,9 +133,9 @@ func test_the_garrison_window_is_the_fee_and_the_orders_own_cost() -> void:
 	var req := ActionRequest.make("ARMY_GARRISON", {"regiment": String(_marcher()["regiment_code"])})
 	var needs := OrderCosts.gold_of(repo, "ARMY_GARRISON") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	s.metrics["treasury"] = needs - 0.5
-	assert_string_contains(actions.validate(req, s), "courier", "half a gold under the window")
+	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.courier_fee", "half a gold under the window")
 	s.metrics["treasury"] = needs
-	assert_eq(actions.validate(req, s), "", "exactly at the window")
+	assert_eq(actions.validate(req, s), Msg.ok(), "exactly at the window")
 
 
 func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
@@ -147,9 +147,9 @@ func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": String(r["regiment_code"]), "x": dest.x, "y": dest.y})
 	var needs := OrderCosts.gold_of(repo, "ARMY_MARCH") + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY))
 	s.metrics["treasury"] = needs - 0.5
-	assert_string_contains(actions.validate(req, s), "courier", "half a gold under the window")
+	assert_eq(Msg.key_of(actions.validate(req, s)), "order.refused.courier_fee", "half a gold under the window")
 	s.metrics["treasury"] = needs
-	assert_eq(actions.validate(req, s), "", "exactly at the window")
+	assert_eq(actions.validate(req, s), Msg.ok(), "exactly at the window")
 
 
 func test_a_fleets_orders_apply_at_once() -> void:
