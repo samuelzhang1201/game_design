@@ -1,18 +1,21 @@
-## One small change
+<!-- One PR = one complete feature, from a <name>/<topic> branch (cicd_procedure.md, "Branches and pull requests").
+     harness-checks fails a PR without the three sections or the product lines. -->
 
-Problem → resulting behavior:
+## Design
 
-Owned files / boundaries:
+What was built, how it fits the architecture, and why it was built this way rather than another.
 
-Acceptance (one independently verifiable result):
+## Changes
+
+What changed, by area (kernel, ui, map3d, data, docs, tests …).
+
+## Breaking changes
+
+What breaks for other work in progress, and how to migrate. "None" when nothing breaks.
 
 ## Verification on the current HEAD
 
-Commands / test categories and results:
-
-Independent review (a read-only subagent or /code-review) and remaining risks:
-
-## Product gate (standalone lines; `harness-checks` fails a `claude/` PR without them)
+Commands / test categories and results; remaining risks.
 
 prd_step:
 player_outcome:
@@ -20,4 +23,4 @@ wired:
 
 <!-- prd_step: a PRD step (Step 5, CS-5.1, AR-2, M3 ...) or harness for a PR that changes only harness files.
      wired: true only if merging this PR alone changes ordinary campaign play; tools, proofs and contracts are false.
-     A sixth unwired PR in a row also needs a line "owner_approval: <the owner's words naming #N>". -->
+     scope_reason: <why> — only when the PR changes more than two folders under scripts/. -->
