@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""The product gate on PR bodies, run by `harness-checks` (`python3 tools/check_pr_gate.py`).
+"""The PR gate, run by `harness-checks` (`python3 tools/check_pr_gate.py`). The rules are in cicd_procedure.md,
+"Branches and pull requests" and "What runs".
 
-A `codex/` or `claude/` PR declares `prd_step`, `player_outcome` and `wired` as standalone body lines, so a
-reader sees what the PR does for the player. They are a declaration, not a quota: no count of unwired PRs
-gates anything (owner 2026-12-07). See the product gate in cicd_procedure.md. A `claude/` PR that changes more than `MAX_SUBSYSTEMS` folders under
-`scripts/` also needs a `scope_reason:` line (one step, one PR).
-The environment supplies PR_BODY, PR_BRANCH, PR_NUMBER, BASE_SHA."""
+From FIRST_POLICY_PR on, every PR to main:
+- comes from a branch under a person's name, `<name>/<topic>`, never a tool's (`claude/`, `codex/`);
+- is one complete feature, so its body carries the `## Design`, `## Changes` and `## Breaking changes` sections;
+- declares `prd_step`, `player_outcome` and `wired` as standalone body lines (a declaration for the reader,
+  not a quota: no count of unwired PRs gates anything, owner 2026-12-07);
+- says why in a `scope_reason:` line when it changes more than `MAX_SUBSYSTEMS` folders under `scripts/`.
+Earlier `codex/` and `claude/` PRs finish under the rules they were opened with (FIRST_CHECKED_PR,
+FIRST_SCOPE_CHECKED_PR). The environment supplies PR_BODY, PR_BRANCH, PR_NUMBER, BASE_SHA."""
 import os
 import re
 import subprocess
@@ -23,6 +27,10 @@ HARNESS_PATHS = ('.gitignore', '.superpowers/session-handovers', '.claude/agents
 FIRST_CHECKED_PR = {'codex/': 279, 'claude/': 294}
 MAX_SUBSYSTEMS = 2
 FIRST_SCOPE_CHECKED_PR = 306
+# The first PR held to the branch and feature rules below (owner 2026-12-08): every branch, every author.
+FIRST_POLICY_PR = 507
+TOOL_PREFIXES = ('claude/', 'codex/')
+REQUIRED_SECTIONS = ('Design', 'Changes', 'Breaking changes')
 
 
 def is_harness_file(name):
@@ -32,7 +40,7 @@ def is_harness_file(name):
 def pr_body_problems(body, branch, number, files):
     """A Codex or Claude Code PR declares what it does for the MVP, so CI covers work that never went through dispatch."""
     first = next((n for prefix, n in FIRST_CHECKED_PR.items() if branch.startswith(prefix)), None)
-    if first is None or number < first:
+    if number < FIRST_POLICY_PR and (first is None or number < first):
         return []
     fields, problems = {}, []
     for name in DECLARED_PRODUCT_FIELDS:
@@ -53,15 +61,36 @@ def pr_body_problems(body, branch, number, files):
     return problems
 
 
+def branch_problems(branch, number):
+    """A PR comes from a branch under a person's name, `<name>/<topic>`; an agent uses the name of the person it works for."""
+    if number < FIRST_POLICY_PR:
+        return []
+    name, slash, topic = branch.partition('/')
+    if not slash or not name or not topic:
+        return [f'branch "{branch}" is not <name>/<topic>: work on a branch under your own name']
+    if branch.startswith(TOOL_PREFIXES):
+        return [f'branch "{branch}" is under a tool\'s name: an agent works under the name of the person it works for']
+    return []
+
+
+def feature_problems(body, number):
+    """A PR is one complete feature: its body is the feature's record, in these sections."""
+    if number < FIRST_POLICY_PR:
+        return []
+    return [f'PR body needs a "## {title}" section (write "None" under Breaking changes when nothing breaks)'
+            for title in REQUIRED_SECTIONS
+            if not re.search(r'^##[ \t]+' + re.escape(title) + r'[ \t]*$', body, re.M | re.I)]
+
+
 def scope_problems(body, branch, number, files):
-    """A `claude/` PR touching more than MAX_SUBSYSTEMS `scripts/<name>/` folders says why in a `scope_reason:` line."""
-    if not branch.startswith('claude/') or number < FIRST_SCOPE_CHECKED_PR:
+    """A PR touching more than MAX_SUBSYSTEMS `scripts/<name>/` folders says why in a `scope_reason:` line."""
+    if number < FIRST_POLICY_PR and (not branch.startswith('claude/') or number < FIRST_SCOPE_CHECKED_PR):
         return []
     subsystems = sorted({name.split('/')[1] for name in files if name.startswith('scripts/') and name.count('/') >= 2})
     if len(subsystems) <= MAX_SUBSYSTEMS or re.search(r'^(?:- )?scope_reason:[ \t]*\S', body, re.M):
         return []
     return [f'this PR changes {len(subsystems)} subsystems under scripts/ ({", ".join(subsystems)}; limit {MAX_SUBSYSTEMS}). '
-            'Split it into one PR per step, or add a "scope_reason: <why this is one step>" body line.']
+            'Most features need one or two; say why this one needs more in a "scope_reason: <why>" body line.']
 
 
 def check_pr():
@@ -70,11 +99,12 @@ def check_pr():
                           capture_output=True, text=True, check=True).stdout
     body, branch, number = os.environ.get('PR_BODY', ''), os.environ['PR_BRANCH'], int(os.environ['PR_NUMBER'])
     files = [name for name in diff.split('\0') if name]
-    problems = pr_body_problems(body, branch, number, files) + scope_problems(body, branch, number, files)
+    problems = (branch_problems(branch, number) + feature_problems(body, number)
+                + pr_body_problems(body, branch, number, files) + scope_problems(body, branch, number, files))
     for problem in problems:
         print(problem)
     if problems:
-        print('Declare the product fields as standalone PR body lines; see the product gate in cicd_procedure.md.')
+        print('See "Branches and pull requests" and the product gate in cicd_procedure.md.')
     return 1 if problems else 0
 
 
