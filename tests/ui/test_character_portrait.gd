@@ -15,8 +15,8 @@ func test_unknown_character_falls_back_to_base_scene() -> void:
 	assert_string_contains(p.scene_file_path, "character_portrait.tscn")
 
 func test_minister_portrait_has_badge_and_tooltip() -> void:
-	Game.state.characters["char_chaplain"].change_opinion(-6,
-		"tithed the church (opposes, orthodoxy)", 1)
+	Game.fixture(func(st: GameState) -> void: st.characters["char_chaplain"].change_opinion(-6,
+		"tithed the church (opposes, orthodoxy)", 1))
 	var p := CharacterPortrait.instantiate_for("char_chaplain")
 	add_child_autofree(p)
 	await wait_process_frames(2)
