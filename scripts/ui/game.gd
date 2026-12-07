@@ -129,9 +129,9 @@ func use_data(repo: DataRepository) -> void:
 
 ## Tests and tools only: runs `edit(state)` inside a kernel step (the
 ## `fixture` command), so a test's arrangement is a kernel write like any
-## other. With no `edit`, the views just redraw.
-func fixture(edit := Callable()) -> void:
-	run(&"fixture", [edit])
+## other. With no `edit`, the views just redraw. Returns what `edit` returned.
+func fixture(edit := Callable()) -> Variant:
+	return run(&"fixture", [edit])
 
 ## Steps the kernel if anything waits, then delivers what came out. Returns
 ## the replies by id.

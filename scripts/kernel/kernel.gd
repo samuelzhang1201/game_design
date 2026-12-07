@@ -70,6 +70,8 @@ var __announced_decision: Dictionary = {}
 var __seal := 0
 var __sealed := false
 var __sealed_at := 0
+## The save form the seal was taken from, to name what an outside write changed.
+var __sealed_form: Dictionary = {}
 
 
 func _init(repo: DataRepository) -> void:
@@ -177,8 +179,28 @@ func __fingerprint() -> int:
 func __seal_state() -> void:
 	__sealed = check_writes and state != null
 	if __sealed:
-		__seal = __fingerprint()
+		__sealed_form = state.to_dict()
+		__seal = hash(__sealed_form)
 		__sealed_at = __steps
+
+## The fields (and, for a table, its entries) an outside write changed.
+func __changed_fields() -> Array:
+	var now := state.to_dict()
+	var out: Array = []
+	for key: String in now:
+		if hash(now[key]) == hash(__sealed_form.get(key)):
+			continue
+		if now[key] is Dictionary and __sealed_form.get(key) is Dictionary:
+			var was: Dictionary = __sealed_form[key]
+			for sub in now[key]:
+				if hash(now[key][sub]) != hash(was.get(sub)):
+					out.append("%s.%s" % [key, sub])
+			for sub in was:
+				if not (now[key] as Dictionary).has(sub):
+					out.append("%s.%s (removed)" % [key, sub])
+		else:
+			out.append(key)
+	return out.slice(0, 8)
 
 ## Whether the state differs from its seal (tests/kernel/test_kernel_queue.gd).
 func seal_broken() -> bool:
@@ -187,11 +209,13 @@ func seal_broken() -> bool:
 func __check_seal() -> void:
 	if not __sealed or state == null:
 		return
-	var now := __fingerprint()
-	assert(now == __seal, ("kernel state written from outside the kernel between step %d and "
-		+ "step %d: only kernel commands may write it (KERNEL_INTERFACE.md §1)") % [__sealed_at, __steps + 1])
-	if now != __seal:
-		push_error("kernel state written from outside the kernel after step %d" % __sealed_at)
+	if __fingerprint() == __seal:
+		return
+	var what := str(__changed_fields())
+	assert(false, ("kernel state written from outside the kernel between step %d and step %d: "
+		+ "only kernel commands may write it (KERNEL_INTERFACE.md §1); changed: %s") % [__sealed_at, __steps + 1, what])
+	push_error("kernel state written from outside the kernel after step %d; changed: %s" % [__sealed_at, what])
+	__seal_state()   # report each outside write once
 
 
 # --- Campaign -------------------------------------------------------------------
@@ -365,11 +389,11 @@ func __hold_day_before_month_end(day_ceiling: int) -> bool:
 
 ## Tests and tools only (a scan keeps scripts/ from posting it): `edit` gets
 ## the state and arranges a fixture, inside a step like every other write.
-## With no `edit`, it only counts as a change (the views redraw).
-func __fixture(edit: Callable = Callable()) -> void:
-	if edit.is_valid():
-		edit.call(state)
+## With no `edit`, it only counts as a change (the views redraw). Replies
+## what `edit` returned.
+func __fixture(edit: Callable = Callable()) -> Variant:
 	__changed = true
+	return edit.call(state) if edit.is_valid() else null
 
 
 ## Tests and tools only: begin a reign on a state built elsewhere (a
