@@ -45,6 +45,24 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 - **`Game` is the kernel** (`scripts/ui/game.gd`): the one holder of `data` / `state` / `engine`. Every public write emits ONE change signal when done. It returns codes and ids, never player wording: the screens (`CampaignMessages`, `CourtWords`, …) write the words.
 - **Private is a double underscore**: `__name` is read or called only by its own class. A member another class needs is public (`tests/engine/test_no_private_reach.gd`).
 
+## Writing things down
+
+A convention nobody wrote down is a quirk: the next agent cannot know it, so it copies whatever it saw last. Every rule the code follows is written in exactly one place, and checked by a test where a test can check it.
+
+- **Where a rule goes.** Invariants and layers: this file. How the engine is called and changes state: `ENGINE_INTERFACE.md`. How it is built: `ENGINE_INTERNALS.md`. Data schema and lineage: `DATA_ARCHITECTURE.md`. Game rules: `docs/design/`. CI and the PR gate: `cicd_procedure.md`. Why the structure changed: one section in `ARCHITECTURE_CHANGES.md` per structural PR.
+- **Documents state the current rule.** When code changes a rule, the same PR changes its document. History goes to `ARCHITECTURE_CHANGES.md` and git, not into the rule documents. A superseded document is deleted, not left beside its successor.
+- **Point, don't copy.** Name the one place a rule lives; a copy drifts.
+- **A new convention needs its guard.** If a source scan or an equivalence test can check it (see `ENGINE_INTERNALS.md` §9), add it in the same PR.
+- **Not in the repo:** notes about one session, one machine or one tool (paths, credentials, which API a sandbox allows), and the owner's personal preferences. Those belong to the agent's own instructions or memory.
+- **Links are promises.** A Markdown link, or a document named in backticks, must point at a file that exists; a code or data file named in backticks may still be planned. `tools/check_doc_links.py` checks the rule and design documents.
+
+## Before you push
+
+1. `Godot --headless --path . -s tools/parse_all.gd`: every script compiles.
+2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
+3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`ENGINE_INTERNALS.md` §9).
+4. The PR body carries the standalone lines `cicd_procedure.md` requires: `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` / `owner_approval:` when the gate asks. `owner_approval:` quotes the owner's own words; never write it without them.
+
 ## Stack
 
 - Godot 4.7, GDScript with type hints everywhere; Forward+ renderer. GUT for tests. OpenAI API by raw HTTP; model IDs and prices in one config table (PRD §8). The API key lives in a git-ignored `.env` / `user://config.json`; without it the game runs offline.
