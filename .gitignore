@@ -7,7 +7,7 @@ assets/imagegen/out/
 
 # macOS archive junk from unzipped asset packs
 assets/__MACOSX/
-# The work folders (tools/CLAUDE.md): art is developed only in assets/3D/model_wip/,
+# The work folders (CLAUDE.md, Layout): art is developed only in assets/3D/model_wip/,
 # assets/2D/model_wip/ and assets/maps/model_wip/ — Comfy references, Tripo exports,
 # .blend work files, CC0 downloads. A work folder is local, never committed, except its
 # .gdignore (Godot must not import a work file), the terrain's aerial pictures (the

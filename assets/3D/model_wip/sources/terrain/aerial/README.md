@@ -69,7 +69,7 @@ Packed with:
 ## The high ground (spec 2026-10-13-map-art-phase2, B)
 
 Owner-approved 2026-10-13 ("同意 A/B/C"), Z-Image on the Windows desktop
-(`map_art_phase2_prompts.csv`, `STYLE_CORE_aerial_ground.txt`):
+(style core `STYLE_CORE_aerial_ground.txt`; its prompt sheet is no longer kept):
 
 | file | prompt | seed | layer |
 |---|---|---|---|
@@ -83,8 +83,8 @@ Owner-approved 2026-10-13 ("同意 A/B/C"), Z-Image on the Windows desktop
 
 ## The frontal rock face (owner-approved 2026-10-13, "批准")
 
-`p3_rock_face.png` is R-01 (seed 954159498, Z-Image, `rock_face_prompts.csv` /
-`STYLE_CORE_rock_face.txt`): a weathered sandstone face photographed straight on,
+`p3_rock_face.png` is R-01 (seed 954159498, Z-Image; its prompt sheet and
+style core are no longer kept): a weathered sandstone face photographed straight on,
 blocky and fractured with no strata. It is the CLIFF layer:
 Terrain3D projects the steep faces vertically (projection_threshold 0.87), where the
 top-down crag read as pale vertical streaks.

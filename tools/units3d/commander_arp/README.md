@@ -1,7 +1,7 @@
 # Commander: the mounted commander with his realm's banner
 
 `assets/3D/units/commander/commander.glb`, drawn by `scenes/models/units/commander.tscn`. Spec:
-`docs/superpowers/specs/2026-11-27-commander-figure-design.md` (the owner's placement rulings, the steps
+2026-11-27-commander-figure-design (in git history) (the owner's placement rulings, the steps
 that draw him on the map). Not an arm: he is in no `army_models.tres` / `army_art.csv` row.
 
 ## Source (git-ignored)
@@ -10,8 +10,7 @@ that draw him on the map). Not an arm: he is in no `army_models.tres` / `army_ar
 `cmd_rider_clips.blend`, is kept as it was): the Tripo parts commander
 (`Commander_body`, already at the game budget: 13,623 tris with its own baked maps; its metallic-roughness
 map is `textures/Commander_body_mr_v2.png`, corrected by material: metallic 0 on every cloth, leather, skin
-and feather part, roughness in each material's band, the steel and gilt as baked — the method is
-`.claude/skills/materials/references/pbr-map-correction.md`) rigged with
+and feather part, roughness in each material's band, the steel and gilt as baked) rigged with
 Auto-Rig Pro (`rig`), riding the heavy cavalry's armoured horse (`Horse_armored` on `horse_rig`), the
 banner (`Banner` armature + `Banner_mesh`) on his `cc_weapon.r` socket; each rider clip is an action on
 `rig` naming its horse action in `act["horse"]` and its banner action in `act["flag"]`. Every authoring
@@ -82,7 +81,7 @@ is held EQUAL to the cavalry overlay's, which `tools/units3d/cloth_mask.py` prin
 horse is the cavalry's horse texel for texel, and on one anchor its trapper is the dye of the cavalry
 trappers beside him. Re-run both commands after a re-export; change the two anchors together or neither
 (`tests/map3d/test_map3d_commander_tint.gd` holds them equal).
-`Map3DCommanderFigure.set_tint` wears both (`scripts/map3d/guide/national_flags.md`).
+`Map3DCommanderFigure.set_tint` wears both.
 
 ## Look check
 

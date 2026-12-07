@@ -1337,3 +1337,26 @@ removed in b2e83ec (in `RANDOM_EVENTS.md` outside any `**Scene:**`, `PRD.md`,
 `MANOR_SYSTEM.md`, `war_events.md`) now name the spec and point to git history.
 `docs/design/FEATURE_STATUS.md`, a 2026-11-10 audit of those removed specs, is
 deleted; `PRD.md` §6 says where it went.
+
+## Documentation cleanup: review history removed, dead pointers fixed
+
+`docs/reviews/` (361 files, 244 MB: battle-system and cluster-formation reviews,
+contracts and their evidence) is deleted; git history keeps it. The one file a tool
+read, the cavalry MARCH phase atlas, moved to
+`tools/units3d/data/cavalry_march_phase.json` (`march_gait_review.gd`,
+`map3d_march_phase.gd`'s comment). This replaces the Step 4 note that reviews keep
+their history in the tree.
+
+The rest of the tracked Markdown no longer points at removed files: citations of the
+removed specs name the spec "(in git history)"; pointers to the removed guides,
+`.claude/` skills, review evidence and deleted tools are dropped. `MANOR_SYSTEM.md`
+loses its 2D-era lines (settlement growth, `MarkMesh`, the world-map test) and its
+build-order history; `tools/units3d/README.md` is rewritten as an index of which folder
+builds each arm's piece, the shared helpers, the Blender traps, and the older
+pipelines that current ones still import; `tools/units3d/infantry_knight/`, which
+nothing used, is deleted. The work-folder rule (`*/model_wip/` is local, never
+committed) is in `CLAUDE.md`'s Layout, where `.gitignore` now points.
+
+`tools/check_doc_links.py` now covers every tracked Markdown file but this log and
+`addons/`; any document named by its path in backticks counts, unless it sits in a
+`model_wip/` work folder; links inside code spans and fences are ignored.

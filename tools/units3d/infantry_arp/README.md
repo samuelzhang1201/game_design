@@ -2,8 +2,8 @@
 
 THE game infantry (and the artillery's stand-in): `assets/3D/units/infantry/infantry.glb`, drawn by
 `scenes/models/units/infantry.tscn`. It replaced the ARP knight (`tools/units3d/soldier_arp/`, spec
-`docs/superpowers/specs/2026-10-19-infantry-arp-knight-design.md`). Spec of this one:
-`docs/superpowers/specs/2026-11-16-infantry-arp-shortsword-design.md`.
+2026-10-19-infantry-arp-knight-design (in git history)). Spec of this one:
+2026-11-16-infantry-arp-shortsword-design (in git history).
 
 ## Source (git-ignored)
 
@@ -41,7 +41,7 @@ leaks into every clip); a static base needs a key on every frame.
   frame and each loop stalled), and WALK's ground contacts re-authored (`LOCK`, owner 2026-11-16,
   below),
   ATTACK, SLASH, ATTACK_VAR1, ATTACK_2, SLASH_2, SLASH_3; ATTACK_VAR1's and ATTACK_2's lunges
-  taken out (in place); then the front-rank duel's clips (`scripts/map3d/guide/battle_duels.md`),
+  taken out (in place); then the front-rank duel's clips,
   appended after the first ten: BLOCK, BLOCK_2, BLOCK_3, BLOCK_4 (the first three's 0.20 / 0.22 /
   0.27 m steps taken out: a duellist blends back to guard in 0.15 s), HIT, HIT_2, HIT_3, DEATH,
   DEATH_2 (their fall kept: 1.13 / 0.92 m back). Their `contact` shares in `army_art.csv` are
@@ -142,8 +142,6 @@ files and the tunic mask in, and `pivot.bake(ROOT's <ARM>.glb, the fixture's can
 assets/3D/units/<ARM>/<ARM>.glb, 4.0)` re-appends the committed pair (every buffer view but the three
 images comes out as it was); then renew the arm's `glb_sha256` and `binary` in
 `tools/units3d/soldier_arp/test_pivot_mapping.py` (the export's SHA-256 and its binary chunk's length).
-`cf01/measurements.json` binds the GLB's and the atlas's hashes, so any re-install ends with the
-re-measure (`cf01/export.gd.txt`).
 
 The new clips' loop modes are the `.glb.import` settings (STANDBY / DEFEND loop). Then the pivot
 pair is regenerated (below) and appended to the GLB.
@@ -181,7 +179,7 @@ With no ARM the infantry's files come out byte for byte as before. A source with
 `textures/body_class.npy` has no authored material classes: the class polish (mail, body lift) is
 skipped, the rest (shield wood, thumb, MARCH lock, loops, in-place strikes) applies.
 
-The heavy infantry (`heavy_infantry`, spec `2026-11-20-heavy-infantry-arm-design.md`) is the owner's
+The heavy infantry (`heavy_infantry`, spec 2026-11-20-heavy-infantry-arm-design (in git history)) is the owner's
 Tripo plate soldier, `assets/3D/model_wip/blender_output/heavy_infantry_parts/hip_shortsword_shield.blend`
 (README there: 79 parts joined, decimated per part 53,269 → 11,410 tris, maps baked from the high
 mesh, the infantry's 30 clips retargeted): 14,709 tris with the gear, 70 bones, rest height
@@ -218,7 +216,7 @@ Steps after the export:
 
 ## The axemen (installed 2026-11-23)
 
-The axemen's hand-axe soldier (`axemen`, spec `2026-11-18-axemen-arm-design.md` step 4) is this
+The axemen's hand-axe soldier (`axemen`, spec 2026-11-18-axemen-arm-design (in git history) step 4) is this
 infantry with the owner's hand axe in place of the sword: `assets/3D/model_wip/blender_output/infantry/infantry_handaxe_shield.blend`
 (README there: the axe grip a third up the haft in the walk and the holds, the authored chop as
 ATTACK, the batch-2 clips with the axe grip). It keeps the contract and the authored body classes,

@@ -2,7 +2,7 @@
 
 The mounted courier the 3D map draws for every `ordinary` and `secret` courier
 (`assets/3D/units/courier_models.tres`): the owner's design C4 (`assets/3D/model_wip/comfy-out/units/courier/references/designs/zimage_C4_s2.png`,
-spec `docs/superpowers/specs/2026-09-28-courier-art-design.md` §2) — a herald on a white dapple
+spec 2026-09-28-courier-art-design (in git history) §2) — a herald on a white dapple
 horse, blue tabard with gold shoulder pieces, grey hat and feather, dispatch case, and a pennon on a
 staff — as the owner modelled it in **Tripo 3D** from that pick.
 

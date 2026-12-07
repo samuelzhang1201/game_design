@@ -311,14 +311,13 @@ metric lines in its drift, each as its own ledger line.
 
 ## 6. Map and views
 
-- **Click**: `MapObjects.object_at` has a `manor` kind. It is picked when
-  the MANORS layer or the ECONOMY layer is on (both show manors), through
-  `world_cell_index.png`; elsewhere a land click keeps meaning the
+- **Click**: the 3D map's picker reads the manor under the cursor from
+  `world_cell_index.png` (`Map3DPicker.cell_at`). A manor is picked when
+  the MANORS layer or the ECONOMY layer is on (both show manors); elsewhere a land click keeps meaning the
   province/kingdom, so the political map does not change behaviour. In those
   layers a badge still opens the burg, and a bare manor opens the manor card
   in the LEFT column (columns divide by kind). Hover names the manor in the
-  tooltip; only a clicked manor is ringed. The 3D MAP tab (owner 2026-09-18)
-  picks provinces and settlements, not manors.
+  tooltip; only a clicked manor is ringed.
 - **MANORS layer** (the "Manor Master" view): a theme beside PROVINCES /
   HEIGHTS / ECONOMY, on its own bottom-bar toggle, mutually exclusive like
   the others. It draws the manor mesh coloured **by holding house**: the
@@ -327,19 +326,12 @@ metric lines in its drift, each as its own ledger line.
   (`MapPalette.house_color`, `map_manor_house_sat` / `_val`), pale outside
   the player's realm (`map_manor_foreign_pale`), neighbouring provinces told
   apart by shade levels (`map_manor_shade_*`); cell edges ruled as in
-  ECONOMY; no realm tint on symbols (thematic rule). The town drawings wear
-  their manor's colour (`map_manor_mark_alpha`), and every manor without a
-  town wears ONE **estate** drawing by its industry and size
-  (`data/economy/manor_estates.csv`, library `D-43`..`D-78`, `MapObjects.estate_tier`
-  / `manor_estates`, one `MarkMesh` thinned by zoom through
-  `estate_lod_ranks`; balance `map_manor_estate_*`) — see CLAUDE.md.
-- **Settlements grow with their manor** (owner 2026-09-15):
-  `MapObjects.settlement_look` promotes a town's drawing by
-  `data/settlement_growth.csv` — its manor's live people past a row's
-  `min_people` (village → town, town → city), or a row's building standing on
-  the manor (a palisade or castle draws a town walled). Promotion only.
+  ECONOMY; no realm tint on symbols (thematic rule). Every manor without a
+  town has an **estate** look by its industry and size
+  (`data/economy/manor_estates.csv`, library `D-43`..`D-78`,
+  `MapObjects.estate_tier`).
 - **Manor Master panel** (`ManorMasterPanel`) in the LEFT column while the
-  layer is on (the way ECONOMY puts `EconomyPanel` there): a sortable `Tree`
+  layer is on: a sortable `Tree`
   of manors — columns Manor, House (with its arms), Value; province, people,
   tax and buildings in the row's tooltip — defaulting to the crown's realm,
   with a scope toggle for the whole map and a house filter, capped at
@@ -354,8 +346,8 @@ metric lines in its drift, each as its own ledger line.
 `manor_works`, `manor_focus` and `manor_log` in `to_dict` / `from_dict` with
 `.get` defaults (old saves load), keys as strings in JSON and re-int'd on
 load, numeric leaves through `_encode_values`. They were additive, so
-`SAVE_VERSION` (5 as of 2026-09-18) was not bumped for them. The regiments'
-state (`GameState.regiments`, 2026-09-17) is saved the same way.
+`SAVE_VERSION` was not bumped for them. The save format as a whole is in
+`docs/architecture/ENGINE_INTERNALS.md` §3.2.
 
 ## 8. Data files touched
 
@@ -370,7 +362,6 @@ state (`GameState.regiments`, 2026-09-17) is saved the same way.
 | `data/economy/manor_buildings.csv` | the catalogue: 22 buildings, `tier`, `land`, `prereq`, `build_days`, yields |
 | `data/economy/manor_focus.csv` | the twelve chief goods (`biomes`, `coast`, `yield_per_1000`, `switch_cost_gold`, `transition_ticks`, `default_on`) |
 | `data/economy/manor_estates.csv` | the estate drawing and painting per industry × size |
-| `data/settlement_growth.csv` | a settlement's drawing promoted by its manor's people or buildings |
 | `data/economy/balance.csv`, `data/realm/balance.csv` | `manor_tax_per_1000`, `tax_rate_base`, `tariff_per_sales_tax`, `crown_share_permille`, `manor_price_per_1000`, `manor_price_per_unit`, `manor_price_building_ratio`, `manor_price_land_swing`, `manor_markup_max`, `manor_sell_ratio`, `manor_trade_goodwill`, `manor_trade_wealth`, `manor_defence_base`, `manor_seize_enabled`, `manor_seize_legitimacy`, `manor_seize_unrest`, `manor_seize_outrage`, `manor_master_max_rows`, `manor_slots_base`, `manor_slots_burg_bonus`, `manor_demolish_refund`, `build_rush_gold_per_day`, `manor_rush_days_per_click`, `manor_focus_high_height`, `manor_focus_peak_height`, `economy_check_full`, the clock's `time_*`, and the views' `map_manor_*` |
 | `data/council/policy_actions_court_additions.csv`, `order_costs.csv`, `action_signatures.csv` | seven orders: BUY, SELL, BUILD, SEIZE, FOCUS, DEMOLISH, RUSH |
 | `data/screens/ui/political_palette.csv` | `manor_pale`, `manor_rich`, `manor_line`, `manor_mark` (the ECONOMY view's `manor_badge` / `manor_label_*`); house hues come from `balance.csv` (`map_manor_house_*`), not palette rows |
@@ -389,33 +380,9 @@ prerequisite refusals, SEIZE gated by the flag),
 `test_map_index.gd` / `test_map_pack.gd` (the cell index at canvas size),
 `test_game_state.gd` (round-trip, old-save load), `test_tick_engine.gd`
 (the settlement reaches the two purses with reasons),
-`tests/ui/test_world_map_view.gd` and `test_manor_master_panel.gd` (a click
-in the MANORS layer selects a manor, the political view selects the
-province, the master lists and selects).
+`tests/ui/test_fog_panels.gd` (the Manor Master lists and selects).
 
-## 10. Build order
-
-Done: every step below landed (2026-09-13..14); step 4's manor rents were
-then replaced by the one integer economy (`ManorEconomy` / `RealmEconomy`,
-spec 2026-09-14).
-
-1. Cell index (importer + bake tool + `maps.csv` + tests), and the names:
-   `NameForge` (tests: deterministic for a seed, unique across a bank, only
-   letters the bank uses, length inside the bank's min/max), `manors.csv`
-   baked for beria, the overrides file, and the `manor_code` / label lookup.
-2. `MapManors` engine class: province, name, owner, population, rent, price;
-   `GameState` fields + save; tests.
-3. Orders: data rows, `ActionSystem` validate/execute, tests.
-4. `TickEngine` manor rents (superseded by the month's settlement, §5c).
-5. Card: `MapObjects.manor_card`, `object_at` manor kind, `MapDetailPanel`
-   buildings + action buttons, province card's manors field.
-6. MANORS layer: mesh colouring by house, palette, bottom-bar toggle, hover.
-7. Manor Master panel.
-8. CLAUDE.md, snapshots, full suite.
-
-Each step lands as its own commit; the suite stays green between steps.
-
-## 11. Out of scope (named so they are not forgotten)
+## 10. Out of scope (named so they are not forgotten)
 
 Still not built: seizure resolution (needs combat; the regiments have state
 since 2026-09-17 but nothing rolls), house treasuries and AI houses trading

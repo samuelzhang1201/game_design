@@ -101,8 +101,7 @@ delivered MARCH at 64 intervals:
 `march_transplant.py` (test: `test_march_transplant.py`) first checks that Godot's bone locals are the
 GLB's own keys. It then appends the 18 channels and repoints their samplers; every original byte is
 kept. `royal.glb.import` imports at `animation/fps` 120: at 30 Godot re-bakes MARCH to the delivered
-17 keys. Evidence:
-`docs/reviews/cluster-formations/evidence/locomotion/royal/march-reauthor/`.
+17 keys.
 
 ## DEATH (owner 2026-12-02: Blender 里做 DEATH; installed for now, the model is to be replaced)
 

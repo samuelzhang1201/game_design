@@ -4176,7 +4176,7 @@ background, no numerals, no text [C-ICON]
 
 ### 6.8 地图标记（兴趣点，2026-09-11 新增）
 
-> 地图包里的标记类型比 6.5/6.6 多（Azgaar 的 markers：encounters、brigands、pirates、statues、necropolises、caves、volcanoes、waterfalls、circuses、jousts、fairs…）。具体类型到图标的映射在 `data/marker_art.csv`。
+> 地图包里的标记类型比 6.5/6.6 多（Azgaar 的 markers：encounters、brigands、pirates、statues、necropolises、caves、volcanoes、waterfalls、circuses、jousts、fairs…）。类型到图标的映射表随 2D 地图删除了。
 >
 > **没有怪物、地牢和冒险小队**（owner 裁定 2026-09-12：这是中世纪写实硬核战略）。Azgaar 默认会生成 `hill-monsters` / `sea-monsters` / `lake-monsters` / `dungeons` / `party`，全部不收——`data/world/marker_types.csv` 列出这个世界承认的类型，导入器丢掉其余的，**所以重新导出地图也带不回来**（2026-09-12 重跑导入器验证：只有 markers.csv 变了，少 8 行，其余表逐字节不变）。同理删掉了 §6.9 的 `D-22 海怪`，`D-16` 从「童话城堡」改成一座真实石堡，`I-43` 从「插着骷髅的匪巢」改成一座普通的匪徒营地。
 
@@ -4306,7 +4306,7 @@ background, no numerals, no text [C-ICON]
 | `D-25` | 高脚屋 | `a stilt hut drawn as a map symbol, a small thatched shack raised on timber legs above the shallows with a plank walkway and a beached dugout canoe below` |
 | `D-26` | 海面波纹记号 | `a small group of cartographic wave marks, three short shallow open curves like flattened birds scattered at different angles, the standard filler mark of an old sea chart, extremely simple` |
 
-**聚落五档**（2026-09-12 补）：第一批试图证明 `I-01`~`I-05` 的主体压不住立体感——那五条是当年为 `[C-ICON]` 的俯视 3/4 角写的，本身就在描述一个立体沙盘，换画幅也改不掉。所以这里按平侧立面另写五条，`data/settlement_art.csv` 的五档对应到这里，不再复用 `I-`。
+**聚落五档**（2026-09-12 补）：第一批试图证明 `I-01`~`I-05` 的主体压不住立体感——那五条是当年为 `[C-ICON]` 的俯视 3/4 角写的，本身就在描述一个立体沙盘，换画幅也改不掉。所以这里按平侧立面另写五条，（当年 `settlement_art` 表的五档对应到这里，该表已随 2D 地图删除）不再复用 `I-`。
 
 | ID | 对象 | Prompt 主体 |
 |---|---|---|
@@ -4365,7 +4365,7 @@ background, no numerals, no text [C-ICON]
 
 > **产业庄园 `D-43`~`D-78`**（owner 2026-09-14）：庄园图例按 **产业 × 规模** 分——十二种主业（`data/economy/manor_focus.csv`）各三档（小/中/大，人口三分位），一张里画齐主宅和该产业的作业场（粮田带风车、牧场带牛羊、林场带锯坑、渔村带码头、盐田带盐池、矿场带炉与坑道……）。地图上所有庄园图例**同一尺寸、居中**（owner：不再有大有小），人口升档或主业改换，图例随之换张。取代了 `D-32`~`D-41` 的十档纯粮田版。
 
-> **3D 试验 `D-42`**（owner 2026-09-13）：同一个首都主体配五套 3D 风格核 `STYLE_CORE_3d_lowpoly / 3d_painted / 3d_diorama / 3d_watercolour / 3d_toon`（负面词 `NEGATIVE_3d.txt`，画幅 `[C-ICON]`），owner 从中挑一种作为聚落 3D 化的方向。
+> **3D 试验 `D-42`**（owner 2026-09-13）：同一个首都主体配五套 3D 风格核 `STYLE_CORE_3d_lowpoly / 3d_painted / 3d_diorama / 3d_watercolour / 3d_toon`（画幅 `[C-ICON]`；负面词文件已不在仓库），owner 从中挑一种作为聚落 3D 化的方向。
 >
 > **庄园十档 `D-32`~`D-41`**（owner 2026-09-13）：MANORS 视图里每座没有城镇的庄园按人口挂一张——主宅与农田画在一起，从一间茅屋一块条田到带护城河的大宅与整片田地。拼零件（房子、田块各自散布）被 owner 否掉：凌乱且不合理。用地图符号风格核和 `[C-MAPMARK]`，条田作为前景的平铺矩形一起画进符号里。
 
@@ -4509,7 +4509,7 @@ background, no numerals, no text [C-ICON]
 | `B-41` | 军队彩绘·舰队 | `a small fleet of medieval cogs with square sails and blue pennants sailing out of a harbour on a calm sea, shown as one painted scene on its own stretch of coast` |
 | `B-42` | 军队彩绘·王军 | `the king's own guard on parade: a mounted commander in a blue surcoat beneath a large royal banner, ranks of spearmen behind him before a castle gate, shown as one painted scene in its own countryside` |
 
-> **信使彩绘**（owner 2026-09-28，spec `2026-09-28-courier-art-design.md` §4）：信使卡顶部（B-43..45，按种类）与恶劣天气（B-46）、看板回执阅读台（B-47）的彩绘。v2 彩铅核，`[C-COURIER]` 画幅（`generate.py --canvas C-COURIER`），骑手的衣着取自 owner 选定的设计稿 C4（传令旗手）/ S2（行商驮马），与地图上的 3D 模型一致；Z-Image 与 Qwen 各出图对比（owner 2026-09-28，不用 klein），`install_map_art.py courier_paintings` 按 `assets/imagegen/courier_paint_art.csv` 装进 `assets/2D/paintings/couriers/<key>.png`。
+> **信使彩绘**（owner 2026-09-28，spec 2026-09-28-courier-art-design (in git history) §4）：信使卡顶部（B-43..45，按种类）与恶劣天气（B-46）、看板回执阅读台（B-47）的彩绘。v2 彩铅核，`[C-COURIER]` 画幅（`generate.py --canvas C-COURIER`），骑手的衣着取自 owner 选定的设计稿 C4（传令旗手）/ S2（行商驮马），与地图上的 3D 模型一致；Z-Image 与 Qwen 各出图对比（owner 2026-09-28，不用 klein），`install_map_art.py courier_paintings` 按 `assets/imagegen/courier_paint_art.csv` 装进 `assets/2D/paintings/couriers/<key>.png`。
 
 | ID | 主题 | Prompt 主体 |
 |---|---|---|
@@ -5282,7 +5282,7 @@ evening light as the first candles are lit [C-EVENT]
 
 ### 9.1 密函板 · Missive board（spec `2026-09-28-missive-board-and-spies` §3，2026-09-28 新增，**只有 prompt，未生成**）
 
-> **用途**：MISSIVE 标签打开的信件板（`MissiveScreen`：四列便笺 + 右侧阅读台）、间谍回报封成的蜡封信封（`EnvelopeFlight`）。一个条目对应 `data/missive_art.csv` 的一个 `key`；装图只需填那张表的 `texture` 列，不改代码。**在装图之前**，`UiPalette` 的平面深色样式和 `political_palette` 的 `envelope_*` 色代替它们（2026-09-28 实拍验证：深色主题下可读）。
+> **用途**：MISSIVE 标签打开的信件板（`MissiveScreen`：四列便笺 + 右侧阅读台）、间谍回报封成的蜡封信封（`EnvelopeFlight`）。现在的信件板直接加载 `assets/2D/ui/missive_board/` 下的图（`MissiveScreen`）。**在装图之前**，`UiPalette` 的平面深色样式和 `political_palette` 的 `envelope_*` 色代替它们（2026-09-28 实拍验证：深色主题下可读）。
 >
 > **风格核**：**v2 彩色核**（§1.1 `STYLE_CORE.txt` + `NEGATIVE.txt`），不是 `STYLE_CORE_ui_vellum.txt`——这些是有材质的实物（木框、软木、羊皮纸、蜡），和 §9 表头"独立物件用 v2 核"那一类同理。要九宫格拉伸的几件（`U-20` 框、`U-22` 便笺、`U-23` 信纸、`U-26` 铭牌）主体里写死直边和空白中心，**不许**出现毛边词。
 >
@@ -5393,7 +5393,7 @@ evening light as the first candles are lit [C-EVENT]
 | 地图底图 `[C-MAP]` | — | 不交付 | — | 地图由引擎从 `cells.csv` 画矢量网格，不用图片底图 |
 | 地形贴图 `[C-TILE]` | 1024×1024 | 暂不交付 | PNG | 地图目前是平涂 biome 色；将来做纹理层时再按 512 无缝出 |
 | 聚落贴图 `I-01`～`I-05` | 1024×1024 | **256 / 224 / 200 / 168 / 136**（大都会→农庄） | PNG 带 alpha | 按档位缩小，让小聚落在地图上更小；`post.py --tier icon --size N` |
-| 兴趣点图标 `I-22`～`I-46` | 1024×1024 | **64×64** | PNG 带 alpha | 地图上按 16 屏幕像素固定大小绘制（`map_marker_px`），映射在 `data/marker_art.csv` |
+| 兴趣点图标 `I-22`～`I-46` | 1024×1024 | **64×64** | PNG 带 alpha | 地图上按 16 屏幕像素固定大小绘制（`map_marker_px`），映射表随 2D 地图删除 |
 | 其他图标 `I-`（经济、宗教、防御） | 1024×1024 | 64×64 | PNG 带 alpha | 卡片和面板用；需要更大时再出 128 |
 | 战术符号 `W-` | 1024×1024 | 64×64 | PNG 带 alpha | 中性色，引擎按势力染色 |
 | UI 件 `U-` | 1024×1024 | 按件，设计尺寸 ×2 | PNG 带 alpha | 9-slice；现有 UI 是深色底 + 金色像素字，U- 系列是否采用另议 |

@@ -104,7 +104,7 @@ source's own clip engine (`-- RIGHT LEFT [--preview DIR] [--no-save]`; it saves 
 - **Gates** (the source's `audit.py`): wrists bent at most 60° (MARCH 46°; a flat palm on the gun with him turned
   folded them 85°, so each hand lies along its forearm, the wrist a hand's length off the metal), no limb turning
   over 16° a frame, no point of him inside the gun (3 samples on 2 frames of PIVOT_LEFT).
-- **In the game** (`Map3DOwnPivot`, `scripts/map3d/guide/pivots.md`): the clip is scaled to the turn; a turn past
+- **In the game** (`Map3DOwnPivot`): the clip is scaled to the turn; a turn past
   a quarter plays the body as authored and his feet slip. A figure off the piece's centre is carried round an
   arc by the piece, as every arm's is.
 - Real-window frames: `tools/units3d/royal_install/pivot_frames.gd -- --arm artillery --turn UDEG --out DIR`.
