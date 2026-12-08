@@ -92,8 +92,9 @@ bit-exact. Two tables are typed (section 4); the rest are dictionaries and array
 ### 3.3 Copies
 
 `GameState.copy(share := [])` duplicates every container, clones every `Character`,
-`MilitaryCohort` and `UnitRoster`, and clones `rng`. Unsaved caches start empty. Fields
-named in `share` are not copied but shared; only `StateTx.begin` uses that.
+`MilitaryCohort` and `UnitRoster`, and clones `rng`. Unsaved caches start empty, the
+`StateCache` included. Fields named in `share` are not copied but shared; only
+`StateTx.begin` uses that, for the journaled tables and for `cache`.
 
 ## 4. Typed records and indexes
 
@@ -101,7 +102,7 @@ named in `share` are not copied but shared; only `StateTx.begin` uses that.
 |---|---|---|---|
 | `Character` | `character.gd` | `characters` | attributes, skills, ideology, traits, opinion + `opinion_log` |
 | `MilitaryCohort` | `military_cohort.gd` | `military_cohorts` | people enlisted together: one origin (province + rural/urban field), one identity, one unit. Counts `fit + wounded + captured_current + dead + released == initial`. Optional saved keys tracked: `person_id` (`has_person()`), `civilian_promises`; other keys in `extra`. Replaced, never edited in place. |
-| `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. Edited in place through its methods; each bumps `UnitRoster.revision` and calls `StateTx.touch`. |
+| `UnitRoster` | `unit_roster.gd` | `military_rosters` | a unit's cohort ids, commander, commander's cohort, living cap, appointment history, vacancy reason. Edited in place through its methods; each bumps the roster's `revision` (`UnitRoster.revision_of(rosters)` is a table's change key) and calls `StateTx.touch`. |
 | `Rng` | `rng.gd` | `rng` | the one seeded stream |
 
 Derived indexes are never saved and are rebuilt when stale:
@@ -112,8 +113,32 @@ Derived indexes are never saved and are rebuilt when stale:
   never returns a cohort that no longer holds the person.
 - `MilitaryCommanders.__order`: a realm's officers in pick order, memoised in
   `repo.commander_order_cache`.
-- `Hazards` cell index, keyed by `state.hazards_rev`.
+- `Hazards` cell index, keyed by the state object and `state.hazards_rev`.
 - `BattleSystem.contact_scan`: per-scan bounds and distances for contact detection.
+
+### 4.1 State caches and static state
+
+What a subsystem derives from a state and keeps between reads lives on that state:
+`state.cache`, a `StateCache` of named buckets (`StateCache.of(state, &"owner")`, a
+throwaway bucket when there is no state). Never saved, never read as truth. A copy's
+starts empty; `StateTx.begin` shares the live state's with `work`, so a command reads
+warm caches and keeps what it built; a rollback or a dropped transaction empties it,
+since what was built from `work` may describe a state that never happened. Each
+owner keys its bucket by everything the answer reads, so no write has to drop it.
+The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinces, a
+house's manors, a province's people, controlled provinces), `TownStores`
+(catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
+`Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
+`ArmySystem` (unit info, clearance blockers).
+
+A `static var` is process-wide, so it never holds what depends on a campaign's
+state. It may hold data derived only from the repository or the map pack and keyed
+by it, loaded assets and memos of pure functions, process switches and test seams,
+instrumentation, a static loader's last error, or the scope of one call
+(`StateTx.__open`, `LedgerResolvers._memo`). `tests/kernel/test_static_state.gd`
+lists every one under `scripts/` with its reason; a new one fails until listed. Its
+`SESSION_DEBT` list holds the screen state still kept process-wide, which #513 moves
+to the session.
 
 ## 5. Transactions and receipts
 
@@ -240,6 +265,7 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 |---|---|
 | `test_kernel_isolation.gd` | the kernel names a ui/llm/common class (the session among them) |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
+| `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `test_session_lookup.gd` | code names the old `Game` autoload; a script under `scripts/` other than `GameRoot` and `Session` makes or provides a session; code reads a kernel member through the session (`session.state`); a getter calls `Session.of`, or a view's `session` is not set in `_enter_tree` |
 | `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` | a script under `scripts/war_room/`, `scripts/ledger3d/` or the map3d layers (all but `map3d_view.gd`) reaches the session, directly or through any class its code names (`SessionTest.session_route`; `Map3DView` is not followed) |
 | `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |

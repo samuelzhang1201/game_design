@@ -7,12 +7,22 @@ extends RefCounted
 ## MilitaryRoster, MilitaryCommanders, MilitaryReorganization, MilitaryBootstrap.
 ##
 ## A roster is edited in place, so the table's hash (object ids) does not see
-## an edit; every write method bumps `revision`, which the map views add to
-## their cache keys. A change key only: never saved, never read by the simulation.
+## an edit; every write method (and a restore) bumps the roster's `revision`,
+## and the map views add revision_of(a state's rosters) to their cache keys.
+## A change key only: never saved, never read by the simulation.
 ## Every write method first tells an open StateTx (touch), which keeps the
 ## roster as it was so a rollback can restore it.
 
-static var revision := 0
+var revision := 0
+
+
+## One change key for a table of rosters: moves when any of them is edited,
+## added or removed.
+static func revision_of(rosters: Dictionary) -> int:
+	var h := rosters.size()
+	for code: Variant in rosters:
+		h = hash([h, code, (rosters[code] as UnitRoster).revision])
+	return h
 
 var commander_id := ""
 var cohort_ids: Array = []
@@ -197,4 +207,5 @@ func clone() -> UnitRoster:
 	r.__has_vacancy = __has_vacancy
 	if not extra.is_empty():
 		r.extra = extra.duplicate(true)
+	r.revision = revision
 	return r

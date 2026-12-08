@@ -16,7 +16,6 @@ func before_each() -> void:
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
 	_able_honest_governors()
-	RealmEconomy.forget()
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
@@ -32,7 +31,6 @@ func before_each() -> void:
 
 func after_each() -> void:
 	Intel.dev_all = false
-	RealmEconomy.forget()
 
 ## An able, honest governor: efficiency 1000, no skim — so the M1/M2
 ## figures stay the plain arithmetic they were written against (M3 Task 2).

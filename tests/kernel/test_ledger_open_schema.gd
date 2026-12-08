@@ -12,11 +12,6 @@ var s: GameState
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
-
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 
 func _add_shrines() -> void:

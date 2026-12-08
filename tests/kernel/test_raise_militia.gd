@@ -59,7 +59,7 @@ func test_raise_a_militia_regiment() -> void:
 func test_old_save_without_the_militia_arm_loads() -> void:
 	var data: Dictionary = JSON.parse_string(JSON.stringify(state.to_dict()))
 	_strip(data)
-	var loaded := GameState.from_dict(data, false)
+	var loaded := GameState.from_dict(data)
 	assert_gt(loaded.army_roster.size(), 0)
 	# The steps the kernel's load_campaign runs after parsing a save.
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)

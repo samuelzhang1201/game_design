@@ -17,12 +17,10 @@ var s: GameState
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
 
 
 func after_each() -> void:
 	Intel.dev_all = false
-	RealmEconomy.forget()
 
 
 func _nodes(g: Dictionary) -> Dictionary:

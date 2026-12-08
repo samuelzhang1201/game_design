@@ -10,10 +10,6 @@ var s: GameState
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func test_a_province_is_the_sum_of_its_manors_lines() -> void:
 	var codes: Array = Array(MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm")))
@@ -78,7 +74,8 @@ func test_the_day_buckets_spread_the_months_work() -> void:
 	for d in range(1, Calendar.DAYS_PER_TICK + 1):
 		s.day = d
 		total += RealmEconomy.step_day(data, s)
-	assert_eq(total, RealmEconomy.province_codes.size(), "thirty buckets covered every province once")
+	var lay := RealmEconomy.layout(data, s)
+	assert_eq(total, lay.province_codes.size(), "thirty buckets covered every province once")
 	var n := RealmEconomy.compute_count
 	RealmEconomy.realm(data, s)
 	assert_eq(RealmEconomy.compute_count, n, "the month's end had nothing left to do")
@@ -89,11 +86,11 @@ func test_the_day_buckets_spread_the_months_work() -> void:
 	day_load.resize(Calendar.DAYS_PER_TICK)
 	day_load.fill(0)
 	var manors := 0
-	for pi in RealmEconomy.province_codes.size():
-		var r: Array = RealmEconomy.province_range[RealmEconomy.province_codes[pi]]
+	for pi in lay.province_codes.size():
+		var r: Array = lay.province_range[lay.province_codes[pi]]
 		var count := int(r[1]) - int(r[0])
 		manors += count
-		day_load[RealmEconomy.bucket_of[pi]] += count
+		day_load[lay.bucket_of[pi]] += count
 	var mean := float(manors) / float(Calendar.DAYS_PER_TICK)
 	var worst := 0
 	for v: int in day_load:

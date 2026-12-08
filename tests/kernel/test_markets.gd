@@ -14,11 +14,9 @@ func before_each() -> void:
 	sys = ActionSystem.new(data)
 	realm = data.resolve_realm("player_realm")
 	_able_honest_steward()
-	RealmEconomy.forget()
 	MarketSystem.forget()
 
 func after_each() -> void:
-	RealmEconomy.forget()
 	MarketSystem.forget()
 
 ## An able, honest steward: efficiency 1000, no skim — so a toll is the
@@ -253,7 +251,7 @@ func test_closed_routes_survive_a_save() -> void:
 
 func test_routes_are_deterministic() -> void:
 	var a := MarketSystem.routes(data, s)
-	MarketSystem.forget()
+	s.cache.drop(&"market_system")   # recomputed, not read back
 	assert_eq(MarketSystem.routes(data, s), a)
 
 

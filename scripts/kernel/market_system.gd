@@ -10,20 +10,17 @@ extends RefCounted
 ## tolled (Task 3 review ruling — counting a town's sales made losing the
 ## home province RAISE the crown's tolls). Pure; no RNG.
 
-## The routes' per-kingdom sums ({kingdom: {value (float), deals}}), cached
-## against the ownership signature: 10,815 deals are walked only when a
-## province or an annexed manor has moved, never once per LEDGER snapshot.
-static var _sums: Dictionary = {}
-static var _sums_key := ""
+## The routes' per-kingdom sums ({kingdom: {value (float), deals}}) are
+## cached on the state (StateCache, bucket &"market_system") against the
+## ownership signature: 10,815 deals are walked only when a province or an
+## annexed manor has moved, never once per LEDGER snapshot.
 ## market id -> [market_goods rows], per pack.
 static var _goods_by_market: Dictionary = {}
 static var _goods_key := ""
 
 
-## Drop every cache (a pack swap: DataRepository.load_map).
+## Drop the per-pack goods table (a pack swap: DataRepository.load_map).
 static func forget() -> void:
-	_sums.clear()
-	_sums_key = ""
 	_goods_by_market.clear()
 	_goods_key = ""
 
@@ -154,8 +151,9 @@ static func _route_sums(repo: DataRepository, state: GameState) -> Dictionary:
 	var realm := repo.resolve_realm("player_realm")
 	var key := "%d:%s:%d:%s:%d:%d" % [repo.get_instance_id(), repo.map_id, repo.deals.size(), realm,
 		state.province_owner.hash(), state.manor_province.hash()]
-	if key == _sums_key:
-		return _sums
+	var cache := StateCache.of(state, &"market_system")
+	if cache.get("key", "") == key:
+		return cache["sums"]
 	var kingdom_of: Dictionary = {}
 	var by: Dictionary = {}
 	for d: Dictionary in repo.deals:
@@ -172,8 +170,8 @@ static func _route_sums(repo: DataRepository, state: GameState) -> Dictionary:
 		var row: Dictionary = by[buyer]
 		row["value"] = float(row["value"]) + float(d["units"]) * float(d["price"])
 		row["deals"] = int(row["deals"]) + 1
-	_sums = by
-	_sums_key = key
+	cache["sums"] = by
+	cache["key"] = key
 	return by
 
 

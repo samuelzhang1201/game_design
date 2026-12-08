@@ -193,7 +193,7 @@ func _stage_review() -> void:
 	print("P53 OFFICER CHECK: %s category=%s crowned_head=false; offer=%d gold <= existing asking=%d gold" % [_review_person, _review_character.category, _review_price, int(valuation.asking_gold)])
 	_review_population = int(WorldLedger.value_of(session.kernel.data, session.kernel.state, MilitaryPopulation.path(_review_origin, "rural_population")))
 	_review_available = MilitaryPopulation.available(session.kernel.data, session.kernel.state, _review_origin, "rural_population")
-	_review_preproposal = GameState.from_dict(session.kernel.state.to_dict(), false)
+	_review_preproposal = GameState.from_dict(session.kernel.state.to_dict())
 	print("P53 CHECK: surrendered named original %s; own accounting 600 = 430 fit + 70 wounded + 40 dead + 60 captured" % _review_person)
 
 func _propose_review() -> void:
@@ -219,7 +219,7 @@ func _fulfill_review() -> void:
 
 func _check_recruitment_after_promise() -> void:
 	# A copied-state expiry check preserves the live screenshot's date and dossier.
-	var candidate := GameState.from_dict(session.kernel.state.to_dict(), false)
+	var candidate := GameState.from_dict(session.kernel.state.to_dict())
 	candidate.tick = maxi(candidate.tick, 1) + 2
 	assert(MilitaryPopulation.available(session.kernel.data, candidate, _review_origin, "rural_population") == _review_available + 1)
 	var towns := session.kernel.data.burgs.keys()
@@ -244,7 +244,7 @@ func _check_recruitment_after_promise() -> void:
 
 func _check_production_lifecycle() -> void:
 	# Isolated state and temporarily shortened fixture geography; all letters ride.
-	var candidate := GameState.from_dict(_review_preproposal.to_dict(), false)
+	var candidate := GameState.from_dict(_review_preproposal.to_dict())
 	var routes: Dictionary = session.kernel.data.routes
 	var rivers: Dictionary = session.kernel.data.rivers
 	var capital := String(session.kernel.data.kingdoms[_review_enemy].capital_burg)

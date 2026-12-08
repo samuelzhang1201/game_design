@@ -99,7 +99,7 @@ func test_monthly_recovery_includes_undeployed_units_and_is_once_after_json() ->
 	assert_false(state.regiments.has(idle))
 	assert_false(state.foes.has(idle))
 	var before := SaveLoad.state_hash(state)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	ArmySystem.settle_month(repo, state)
 	assert_eq(SaveLoad.state_hash(state), before)
 	state.tick += 1
@@ -132,7 +132,7 @@ func test_hazards_transfer_fit_people_once_and_preserve_legacy_counters() -> voi
 	assert_eq(int(state.regiments[code]["morale"]), 55)
 	assert_eq(int(state.regiments[code]["wounded"]), 777, "legacy personnel counters are not written")
 	var before := SaveLoad.state_hash(state)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_true(Hazards.settle_regiments(repo, state).is_empty())
 	assert_eq(SaveLoad.state_hash(state), before)
 
@@ -166,7 +166,7 @@ func test_desertion_fraction_and_releases_are_consumed_once_per_day() -> void:
 	var before := SaveLoad.state_hash(state)
 	assert_eq(Desertion.daily_loss(repo, state, code), 0)
 	assert_eq(SaveLoad.state_hash(state), before, "zero-loss retries must not accumulate the fraction again")
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	for d in [2, 3]:
 		state.day = d
 		assert_eq(Desertion.daily_loss(repo, state, code), 0)
@@ -197,7 +197,7 @@ func test_released_prisoners_do_not_count_as_desertion() -> void:
 		repo.balance["desert_mult_" + law] = 1000
 	assert_eq(Desertion.daily_loss(repo, state, code), 9)
 	assert_eq(Desertion.total(state, code), 9)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(Desertion.total(state, code), 9)
 
 func test_positive_fractional_monthly_food_keeps_the_minimum_resource_unit() -> void:

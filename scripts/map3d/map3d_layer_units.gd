@@ -137,7 +137,7 @@ func _roster_key() -> Array:
 	var st := ctx.state()
 	# Native hashes detect same-day edits without repeating public admission once per unit per frame.
 	return [st, st.absolute_day(), st.regiments.hash(), st.foes.hash(), st.sightings.hash(),
-		st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision, st.military_cohorts.hash(), st.battles.hash(),
+		st.army_roster.hash(), st.military_rosters.hash(), UnitRoster.revision_of(st.military_rosters), st.military_cohorts.hash(), st.battles.hash(),
 		st.province_owner.hash(), st.manor_owner.hash(), st.ai_hosts.hash(), ctx.repo.bal("battle_group_size"), ctx.dev] \
 		if st != null else [null, ctx.dev]
 

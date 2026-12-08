@@ -119,11 +119,15 @@ func test_the_place_check_ignores_the_purse() -> void:
 
 
 func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
-	MapOwnership.outline_of(repo, state, repo.resolve_realm("player_realm"))
-	var v := MapOwnership.cache_owner_version
-	assert_ne(v, -1, "the live cache is warm")
-	var copy := GameState.from_dict(state.to_dict(), false)
-	assert_eq(MapOwnership.cache_owner_version, v)
+	var realm := repo.resolve_realm("player_realm")
+	MapOwnership.outline_of(repo, state, realm)
+	var live: Dictionary = state.cache.bucket(&"map_ownership")
+	assert_true((live["outline"] as Dictionary).has(realm), "the live cache is warm")
+	var copy := GameState.from_dict(state.to_dict())
+	MapOwnership.outline_of(repo, copy, realm)
+	assert_false(is_same(copy.cache, state.cache), "a copy keeps its own cache")
+	assert_true(is_same(state.cache.bucket(&"map_ownership"), live), "the live one is untouched")
+	assert_true((live["outline"] as Dictionary).has(realm))
 	assert_eq(copy.tick, state.tick)
 
 

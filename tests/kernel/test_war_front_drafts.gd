@@ -202,7 +202,7 @@ func test_a_facing_must_be_a_whole_degree_and_it_all_saves() -> void:
 	s.regiments[code]["facing_deg"] = 90
 	s.regiments[code]["hold_after"] = {"stance": "hold", "facing": 90, "id": 3}
 	_front_draft(s, code, 20.0)
-	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())), false)
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(typeof(back.regiments[code]["facing_deg"]), TYPE_INT)
 	assert_eq(back.regiments[code]["hold_after"], {"stance": "hold", "facing": 90, "id": 3})
 	assert_eq(typeof(back.regiments[code]["hold_after"]["id"]), TYPE_INT)

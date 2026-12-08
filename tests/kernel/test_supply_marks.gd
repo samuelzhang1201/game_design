@@ -130,7 +130,6 @@ func test_every_line_names_its_hazards_and_no_line_has_none() -> void:
 
 
 func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> void:
-	RealmEconomy.forget()
 	var state := SuiteData.campaign(repo, 42)
 	var fed := _flowing_line(state)
 	assert_false(fed.is_empty(), "a regiment in the field with a town in reach")
@@ -163,7 +162,6 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	assert_eq(int(state.supply_lines[target]["arrive_milli"]), send * (1000 - int(line["loss_permille"])) % 1000)
 	assert_true(int(line["loss_permille"]) > SupplySystem.loss_of(repo, int(line["length_km"])),
 		"the brigands' share is on top of the road's")
-	RealmEconomy.forget()
 
 
 func test_a_fleet_pays_no_mark_toll() -> void:

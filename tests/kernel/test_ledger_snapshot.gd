@@ -10,11 +10,9 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
 
 func after_each() -> void:
 	Intel.dev_all = false
-	RealmEconomy.forget()
 
 func _ids(snap: Dictionary) -> Array:
 	return snap["nodes"].map(func(n: Dictionary) -> String: return String(n["id"]))

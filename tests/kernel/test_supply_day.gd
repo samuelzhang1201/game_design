@@ -11,7 +11,6 @@ var town := ""
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
-	RealmEconomy.forget()
 	code = ""   # GUT keeps one instance for the script's tests
 	town = ""
 	# an able, honest marshal: efficiency 1000, no skim, so the arithmetic is plain
@@ -43,9 +42,6 @@ func before_each() -> void:
 			continue
 		var use := ArmySystem.supply_use(repo, Units.row(repo, String(c)), s)
 		s.regiments[c]["supplies"] = ArmySystem.max_units(repo, use) + use
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func _eligible_town() -> String:
 	var e := SupplyLines.mark_ahead(repo, s, code, SupplyLines.eligibility(repo, s, code))

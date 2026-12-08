@@ -162,7 +162,7 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 ## kernel's own layout rule (BattleGroups.refresh, which declines a contact with no open
 ## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.
 static func _fits(session: Session, own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
-	var probe := GameState.from_dict(session.kernel.state.to_dict(), false)
+	var probe := GameState.from_dict(session.kernel.state.to_dict())
 	ArmyGround.leave(session.kernel.data, probe, own)
 	for pair: Array in [[own, at], [foe, foe_at]]:
 		var e := Units.record(probe, String(pair[0]))

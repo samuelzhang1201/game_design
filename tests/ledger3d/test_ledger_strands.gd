@@ -15,7 +15,6 @@ var code := ""
 func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
-	RealmEconomy.forget()
 	state.metrics["strategic"] = 1000000.0
 	for c in state.regiments.keys():
 		state.regiments[c]["supplies"] = 0
@@ -39,10 +38,6 @@ func before_each() -> void:
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)  # set its own size, not the parent's
 	view.size = Vector2(1000, 600)
 	view.bind(repo)
-
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 
 func _strands(g: Dictionary) -> Array:

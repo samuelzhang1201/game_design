@@ -131,7 +131,7 @@ func test_exchange_is_bilateral_atomic_and_saved_replay_is_inert() -> void:
 	proposal.parties.payer = ""
 	proposal.batches.append({"batch_id": reverse, "count": 10, "wounded_count": 0})
 	_accepted(system, proposal)
-	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	state.prisoner_batches[reverse].holder_code = "holder"
 	var before := state.to_dict()
 	assert_true(system.settle(repo, state, "exchange").has("error"))
@@ -143,7 +143,7 @@ func test_exchange_is_bilateral_atomic_and_saved_replay_is_inert() -> void:
 	assert_eq(state.military_cohorts.reverse.captured_current, 0)
 	assert_eq(state.military_cohorts.reverse.released, 10)
 	assert_eq(int(state.metrics.treasury), 0)
-	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	before = restored.to_dict()
 	assert_eq(system.settle(repo, restored, "exchange"), result)
 	assert_eq(restored.to_dict(), before)
@@ -236,14 +236,14 @@ func test_save_fulfills_same_proposal_and_old_saves_default_new_accounts() -> vo
 	var system := _system()
 	if system == null: return
 	_accepted(system, _proposal())
-	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var first: Dictionary = system.settle(repo, state, "ransom52")
 	assert_eq(system.settle(repo, restored, "ransom52"), first)
 	assert_eq(restored.to_dict(), state.to_dict())
 	var save := state.to_dict()
 	save.erase("unit_prize_gold")
 	save.erase("prisoner_proposals")
-	restored = GameState.from_dict(save, false)
+	restored = GameState.from_dict(save)
 	assert_eq(restored.get("unit_prize_gold"), {})
 	assert_eq(restored.get("prisoner_proposals"), {})
 

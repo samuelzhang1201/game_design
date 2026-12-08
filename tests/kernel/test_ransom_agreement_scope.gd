@@ -98,7 +98,7 @@ func test_expiry_is_inclusive_and_capture_freezes_protection_through_json_and_re
 		assert_eq(f.state.prisoner_batches[batch.id].holder_code, f.p2)
 		assert_false(f.state.prisoner_batches[expired.id].ransom_protected, "transferring custody cannot create protection")
 		f.state.battles.clear()
-		f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())), false)
+		f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 		var before: Dictionary = f.state.to_dict()
 		assert_eq(PrisonerSystem.capture(f.repo, f.state, request).batch_ids, [batch.id])
 		assert_eq(f.state.to_dict(), before, "saved receipt replays without another personnel move")
@@ -133,7 +133,7 @@ func test_frozen_original_pair_can_negotiate_and_settle_after_battle_removal() -
 	var unrelated := _capture(f, f.p2, f.f1, "unrelated")
 	f.state.battles.clear()
 	f.state.day += 1
-	f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())), false)
+	f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var payer := String(batch.origin_realm)
 	f.state.world["economy.kingdoms.%s.treasury" % payer] = 500
 	var proposal := {"id": "scope_ransom", "kind": "ransom", "batches": [{"batch_id": batch.id, "count": 1}],
@@ -152,7 +152,7 @@ func test_frozen_original_pair_can_negotiate_and_settle_after_battle_removal() -
 	assert_eq(result.get("released"), 1, str(result))
 	assert_eq(f.state.prisoner_batches[batch.id].disposition, "released")
 	assert_eq(f.state.prisoner_batches[unrelated.id].disposition, "held")
-	f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())), false)
+	f.state = GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	before = f.state.to_dict()
 	assert_eq(PrisonerDisposition.settle(f.repo, f.state, proposal.id), result)
 	assert_eq(f.state.to_dict(), before)

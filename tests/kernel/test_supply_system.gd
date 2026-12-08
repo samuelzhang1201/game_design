@@ -13,10 +13,6 @@ func before_each() -> void:
 	data = SuiteData.open_country(SuiteData.repo())
 	s = SuiteData.campaign(data, 42)
 	_able_honest_governors()
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 ## An able, honest governor: efficiency 1000, no skim — so the figures stay
 ## the plain arithmetic they were written against (M3 Task 2).

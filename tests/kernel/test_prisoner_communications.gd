@@ -166,7 +166,7 @@ func test_last_holder_gate_is_atomic_and_failed_custody_keeps_fees() -> void:
 func test_save_retry_replays_riding_response_and_receipt_identically() -> void:
 	var offered := _act("PRISONER_PROPOSE", _proposal())
 	_day()
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var before := state.to_dict()
 	assert_eq(_act("PRISONER_PROPOSE", _proposal()), offered)
 	assert_eq(state.to_dict(), before)
@@ -177,7 +177,7 @@ func test_save_retry_replays_riding_response_and_receipt_identically() -> void:
 	var saved := state.to_dict()
 	_day()
 	var completed := state.to_dict()
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
 	_day()
 	assert_eq(state.to_dict(), completed)
 

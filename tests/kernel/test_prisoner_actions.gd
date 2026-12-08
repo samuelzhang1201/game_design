@@ -14,7 +14,7 @@ func test_action_release_charges_once_and_replays_after_json() -> void:
 	assert_true(settled.get("ok", false), str(settled))
 	assert_eq(int(state.metrics.treasury), 8)
 	assert_eq(state.recent_outcomes.size(), 2)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	before = state.to_dict()
 	assert_eq(_act("PRISONER_PROPOSE", proposal), offered)
 	assert_eq(_act("PRISONER_SETTLE", {"proposal_id": proposal.id}), settled)
@@ -58,7 +58,7 @@ func test_response_uses_player_authority_and_is_paid_once() -> void:
 	var response := _act("PRISONER_RESPOND", params)
 	assert_true(response.get("ok", false), str(response))
 	assert_eq(int(state.metrics.treasury), 9)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var before := state.to_dict()
 	assert_eq(_act("PRISONER_RESPOND", params), response)
 	params.accepted = false

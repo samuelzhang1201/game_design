@@ -43,7 +43,7 @@ func test_a_copy_holds_what_the_old_save_round_trip_held() -> void:
 	for name: String in Corpus.NAMES:
 		var s := Corpus.build(name)
 		var by_copy := _fields(s.copy())
-		var by_round_trip := _fields(GameState.from_dict(s.to_dict(), false))
+		var by_round_trip := _fields(GameState.from_dict(s.to_dict()))
 		for field: String in by_round_trip:
 			assert_true(by_copy[field] == by_round_trip[field], "%s: %s" % [name, field])
 

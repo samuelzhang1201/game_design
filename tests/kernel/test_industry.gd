@@ -15,12 +15,8 @@ var cell := -1
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
 	cell = _home_manor(func(c: int) -> bool:
 		return not (ManorEconomy.line_of(data, s, c, s.tick)["units"] as Dictionary).has("iron"))
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 ## The first manor of the home province (cell order) that `ok` accepts.
 func _home_manor(ok: Callable, skip: int = -1) -> int:
@@ -93,7 +89,6 @@ func test_unfed_it_idles_and_eats_and_makes_nothing() -> void:
 	s.metrics["lord_strategic"] = 0.0
 	assert_eq(IndustrySystem.settle_month(data, s), [])
 	assert_true(MapManors.is_idle(s, cell, "smithy"))
-	RealmEconomy.forget()
 	var line := ManorEconomy.line_of(data, s, cell, s.tick)
 	assert_eq(int((line["units"] as Dictionary).get("tools", 0)), 0, "an idle forge makes nothing")
 	assert_false((line["fed"] as Dictionary).has("smithy"), "and eats nothing")
@@ -265,7 +260,7 @@ func _iron_need(units: int) -> void:
 	for inp: Dictionary in data.building_inputs["smithy"]:
 		if String(inp["good"]) == "iron":
 			inp["units"] = units
-	RealmEconomy.forget()
+	s.cache.drop(&"realm_economy")   # the data changed under the state's cached lines
 
 func test_the_tick_names_a_newly_idle_building_once() -> void:
 	_smithy()

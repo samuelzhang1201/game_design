@@ -152,7 +152,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 	for inp: Dictionary in session.kernel.data.building_inputs["smithy"]:
 		need.append(int(inp["units"]))
 		inp["units"] = 1000000000
-	RealmEconomy.forget()
+	session.kernel.state.cache.drop(&"realm_economy")   # the data changed under the cached lines
 	session.fixture(func(s: GameState) -> void: s.day = Calendar.DAYS_PER_TICK)
 	var tick := session.kernel.state.tick
 	var got: Array = []
@@ -170,6 +170,6 @@ func test_a_newly_idle_building_is_announced() -> void:
 	session.news_published.disconnect(handler)
 	for i in need.size():
 		(session.kernel.data.building_inputs["smithy"][i] as Dictionary)["units"] = int(need[i])
-	RealmEconomy.forget()
+	session.kernel.state.cache.drop(&"realm_economy")
 	var joined := "\n".join(got)
 	assert_string_contains(joined, "The smithy at %s stands idle: no iron." % MapManors.label_of(session.kernel.data, cell))

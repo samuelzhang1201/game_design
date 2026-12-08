@@ -11,10 +11,6 @@ func before_each() -> void:
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
 	_able_honest_governors()
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 ## An able, honest governor: efficiency 1000, no skim — so the M1/M2
 ## figures stay the plain arithmetic they were written against (M3 Task 2).
@@ -114,7 +110,6 @@ func test_the_tick_runs_the_workshops() -> void:
 		st.metrics["strategic"] = 100000.0
 	var eng := TickEngine.new(data)
 	eng.advance(s)
-	RealmEconomy.forget()
 	eng.advance(twin)
 	assert_eq(int(s.metrics["lord_strategic"]) - int(twin.metrics["lord_strategic"]), _made(_take(1000)))
 	assert_eq(int(s.metrics["lord_civil"]) - int(twin.metrics["lord_civil"]), -_take(1000))

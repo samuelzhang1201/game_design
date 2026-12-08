@@ -22,7 +22,6 @@ func before_each() -> void:
 	repo.balance["supply_ahead_km"] = 5.0
 	repo.balance["supply_front_resume_km"] = 1.0
 	s = SuiteData.campaign(repo, 42)
-	RealmEconomy.forget()
 	code = ""
 	town = ""
 	var m: Character = s.characters[String(s.council["marshal"])]
@@ -60,9 +59,6 @@ func before_each() -> void:
 	s.day = 5
 	s.metrics["treasury"] = 100000.0
 	_stock(town, 100000)
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func _px_km(px: float) -> float:
 	return px * float(ArmySystem.metres_per_pack_px(repo)) / 1000.0

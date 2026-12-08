@@ -115,11 +115,11 @@ func test_the_harvest_is_civil_goods_in_autumn() -> void:
 	assert_gt(int(s.metrics["lord_civil"]), before, "the harvest fills the lord's own stores")
 
 func test_the_day_step_warms_a_bucket() -> void:
-	var s := SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
+	var s := SuiteData.campaign(data, 42)   # its own cache, cold
+	var before := RealmEconomy.compute_count
 	engine.advance_day(s)
-	assert_gt(RealmEconomy.compute_count, 0, "a day computes its bucket")
-	assert_lt(RealmEconomy.compute_count, 20, "not the realm")
+	assert_gt(RealmEconomy.compute_count - before, 0, "a day computes its bucket")
+	assert_lt(RealmEconomy.compute_count - before, 20, "not the realm")
 
 func test_the_pools_start_with_months_of_the_crowns_own_production() -> void:
 	var s := SuiteData.campaign(data, 42)

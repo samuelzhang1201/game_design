@@ -13,14 +13,13 @@ extends RefCounted
 const POOLS := ["crown", "lord", "house"]
 const METRIC := {"crown": "strategic", "lord": "lord_strategic"}
 
-static var _catch_cache: Dictionary = {}
-static var _near_cache: Dictionary = {}
-
-
-## Drop the per-repo catchments (DataRepository.forget_derived).
-static func forget() -> void:
-	_catch_cache.clear()
-	_near_cache.clear()
+## The catchments and nearest-town rankings are cached on the state
+## (StateCache, bucket &"town_stores"), keyed by what moves them.
+static func _cache(state: GameState, name: String) -> Dictionary:
+	var bucket := StateCache.of(state, &"town_stores")
+	if not bucket.has(name):
+		bucket[name] = {}
+	return bucket[name]
 
 
 static func units_per_gold(repo: DataRepository) -> int:
@@ -81,11 +80,12 @@ static func _nearest(repo: DataRepository, at: Vector2, towns: Array) -> String:
 ## §3.2 step 4, owner 2026-10-07 option A). Cached on who holds what.
 static func nearest_first(repo: DataRepository, state: GameState, burg: String) -> Array:
 	var key := hash([repo.get_instance_id(), state.province_owner.hash()])
-	if not _near_cache.has(key):
-		if _near_cache.size() > 16:
-			_near_cache.clear()
-		_near_cache[key] = {}
-	var by_town: Dictionary = _near_cache[key]
+	var near := _cache(state, "near")
+	if not near.has(key):
+		if near.size() > 16:
+			near.clear()
+		near[key] = {}
+	var by_town: Dictionary = near[key]
 	if by_town.has(burg):
 		return by_town[burg]
 	var at := _burg_px(repo.burgs.get(burg, {}))
@@ -105,10 +105,11 @@ static func nearest_first(repo: DataRepository, state: GameState, burg: String) 
 ## realm town anywhere. Cached on what moves it.
 static func catchment(repo: DataRepository, state: GameState) -> Dictionary:
 	var key := hash([repo.get_instance_id(), state.manor_province.hash(), state.province_owner.hash()])
-	if _catch_cache.has(key):
-		return _catch_cache[key]
-	if _catch_cache.size() > 16:
-		_catch_cache.clear()
+	var caught := _cache(state, "catchment")
+	if caught.has(key):
+		return caught[key]
+	if caught.size() > 16:
+		caught.clear()
 	var towns := realm_towns(repo, state)
 	var by_prov: Dictionary = {}
 	for code: String in towns:
@@ -125,7 +126,7 @@ static func catchment(repo: DataRepository, state: GameState) -> Dictionary:
 			continue
 		for cell: int in MapManors.manors_of_province(repo, prov, state):
 			out[cell] = _nearest(repo, MapTerrain.cell_center(repo, repo.cells[cell]), pool)
-	_catch_cache[key] = out
+	caught[key] = out
 	return out
 
 

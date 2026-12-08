@@ -8,10 +8,6 @@ var s: GameState
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func test_the_inflow_sums_to_the_purses() -> void:
 	var p := RealmEconomy.purses(repo, s)

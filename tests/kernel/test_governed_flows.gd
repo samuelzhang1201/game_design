@@ -12,7 +12,6 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
@@ -24,9 +23,6 @@ func before_each() -> void:
 	assert_ne(town, "")
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func _govern(seat: String, skill: String, value: int, traits: Array) -> Character:
 	var c: Character = s.characters[String(s.council[seat])]

@@ -36,7 +36,7 @@ func test_v1_complete_splits_living_not_equipment_and_anchors_history() -> void:
 	assert_eq(state.metrics, metrics)
 	assert_eq(state.rng.to_dict(), rng_state)
 	var hash_before := SaveLoad.state_hash(state)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(SaveLoad.state_hash(state), hash_before)
 	assert_false(MilitaryBootstrap.migrate(repo, state).has("error"))
@@ -175,7 +175,7 @@ func test_completed_frozen_day_migrates_at_its_first_empty_boundary() -> void:
 	state.day_resolution = DayResolution.begin(state.day, false, state.absolute_day())
 	state.day_resolution.phase_cursor = DayResolution.PHASES.size() - 1
 	state.day_resolution.phase = "COMPLETE"
-	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var rng_before := state.rng.to_dict()
 	for candidate: GameState in [state, restored]:
 		assert_eq(MilitaryReorganization.reconcile(repo, candidate).status, "deferred")
@@ -245,7 +245,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	var children := _children()
 	assert_eq(children.size(), 2)
 	if children.size() != 2: return
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	RecruitmentSystem.step_day(repo, state)
 	state.day += 1
 	RecruitmentSystem.step_day(repo, state)

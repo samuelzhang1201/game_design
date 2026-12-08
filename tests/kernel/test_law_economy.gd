@@ -16,10 +16,6 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
 	realm = data.resolve_realm("player_realm")
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 ## The realm's provinces that have manors, by code.
 func _held() -> Array:

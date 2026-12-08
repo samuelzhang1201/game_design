@@ -1674,10 +1674,8 @@ static var derived_generation: int = 0
 ## not keep every one's derived tables alive.
 static func forget_derived() -> void:
 	derived_generation += 1
-	MapOwnership.invalidate()
 	MapManors.invalidate()
 	MapEconomy.forget()
-	RealmEconomy.forget()
 	ManorEconomy.forget()
 	MarketSystem.forget()
 	Elevation.forget()
@@ -1689,7 +1687,6 @@ static func forget_derived() -> void:
 	LawEffects.forget()
 	WarSheets.forget()
 	WarEconomy.forget()
-	TownStores.forget()
 	MapObjects.forget()
 	EnemyAi.forget()
 	Forage.forget()

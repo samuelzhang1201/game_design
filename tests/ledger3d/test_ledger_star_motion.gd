@@ -15,11 +15,6 @@ var view: LedgerView3D
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
-	RealmEconomy.forget()
-
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 
 func _view() -> LedgerView3D:

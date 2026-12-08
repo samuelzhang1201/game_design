@@ -12,7 +12,6 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
 	sys = ActionSystem.new(data)
-	RealmEconomy.forget()
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
@@ -29,9 +28,6 @@ func before_each() -> void:
 			s.supply_lines[c] = SupplyLines.new_record(TownStores.realm_towns(data, s)[0], 1000, 1)
 			s.supply_lines[c]["state"] = SupplyLines.FLOWING
 			given += 1
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func _link(snap: Dictionary, type: String) -> Dictionary:
 	for l: Dictionary in snap["links"]:

@@ -11,10 +11,6 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	assert_not_null(data, DataRepository.last_error)
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func _row(link_id: String) -> Dictionary:
 	for r: Dictionary in data.ledger_links:

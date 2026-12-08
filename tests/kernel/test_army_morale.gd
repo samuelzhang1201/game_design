@@ -8,10 +8,6 @@ var s: GameState
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func test_the_mark_rises_with_the_stores() -> void:
 	assert_eq(ArmySystem.morale_mark(data, 0, false), 20)

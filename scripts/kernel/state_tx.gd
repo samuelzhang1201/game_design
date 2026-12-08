@@ -11,7 +11,8 @@ extends RefCounted
 ## `work` copies the live state's dictionary fields (GameState.copy). The typed
 ## tables in JOURNALED are not copied: `work` shares them with the live state,
 ## and every write to them is journaled here (put, drop, clear for the tables;
-## UnitRoster's methods call touch before changing a roster). `commit` writes
+## UnitRoster's methods call touch before changing a roster). `work` also shares
+## the live state's StateCache; an undo empties it. `commit` writes
 ## back the copied fields named; a shared table is already written. A
 ## transaction that ends without a commit (rollback(), or simply dropped: the
 ## journal is undone when the transaction is freed) leaves the live state as it
@@ -49,7 +50,9 @@ static func begin(state: GameState) -> StateTx:
 	var tx := StateTx.new()
 	tx.__id = tx.get_instance_id()
 	tx.live = state
-	tx.work = state.copy(JOURNALED)
+	var share: Array[String] = JOURNALED.duplicate()
+	share.append("cache")   # warm reads; emptied on a rollback (__undo)
+	tx.work = state.copy(share)
 	__open.append(tx.__id)
 	return tx
 
@@ -111,6 +114,9 @@ static func __undo(journal: Array, live_state: GameState, work_state: GameState,
 	if not journal.is_empty():
 		MilitaryIndex.invalidate(live_state)
 		MilitaryIndex.invalidate(work_state)
+	# The cache was shared with `work`: what was built from it may describe a
+	# state that never happened, journaled or not (a copied field changed).
+	live_state.cache.clear()
 
 
 ## Store `value` under `key` in a journaled table.

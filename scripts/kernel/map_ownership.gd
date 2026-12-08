@@ -17,16 +17,11 @@ extends RefCounted
 ##
 ## Kernel-pure: no Nodes, no RNG, no wall clock.
 
-## Cached kingdom outlines, keyed by kingdom_code. Rebuilt on demand and
-## dropped whenever ownership changes — merging ~29 province loops is cheap
-## but not something to redo every frame.
-static var _outline_cache: Dictionary = {}
-## The state the cache was built against; a different one invalidates it.
-static var cache_owner_version := -1
-## Cached province seams per kingdom (seams_of), dropped with the outlines.
-static var _seam_cache: Dictionary = {}
-## Cached junction pins per kingdom (outline_pins), dropped with the outlines.
-static var _pin_cache: Dictionary = {}
+## The kingdom outlines, seams and pins are cached on the state
+## (StateCache, bucket &"map_ownership"): merging ~29 province loops is cheap
+## but not something to redo every frame. The bucket is keyed by everything a
+## border depends on (the repository, who holds each province, which province
+## each manor lies in), so a transfer or an annexation needs no call to drop it.
 
 
 ## The kingdom holding `province_code` right now: the campaign's override if
@@ -66,17 +61,7 @@ static func set_owner(data: DataRepository, state: GameState,
 		"tick": state.tick, "province": province_code,
 		"from": before, "to": kingdom_code, "reason": reason,
 	})
-	invalidate()
 	return true
-
-
-## Drop the outline cache. Called on every transfer; also public so a pack
-## swap or a load can clear outlines built for the previous world.
-static func invalidate() -> void:
-	_outline_cache.clear()
-	_seam_cache.clear()
-	_pin_cache.clear()
-	cache_owner_version = -1
 
 
 ## A kingdom's border as closed loops in native map coordinates — the merge
@@ -85,15 +70,15 @@ static func invalidate() -> void:
 ## pack still draws.
 static func outline_of(data: DataRepository, state: GameState,
 		kingdom_code: String) -> Array:
-	_refresh_caches(state)
-	if _outline_cache.has(kingdom_code):
-		return _outline_cache[kingdom_code]
+	var cache: Dictionary = _caches(data, state)["outline"]
+	if cache.has(kingdom_code):
+		return cache[kingdom_code]
 	var loops: Array = []
 	if data.province_borders.is_empty():
 		loops = data.borders.get(kingdom_code, [])
 	else:
 		loops = _merge_loops(_held_loops(data, state, kingdom_code))
-	_outline_cache[kingdom_code] = loops
+	cache[kingdom_code] = loops
 	return loops
 
 
@@ -104,15 +89,15 @@ static func outline_of(data: DataRepository, state: GameState,
 ## seams vanish from its old owner and it draws none against new neighbours
 ## until it shares an owner with them. Cached beside the outlines.
 static func seams_of(data: DataRepository, state: GameState, kingdom_code: String) -> Array:
-	_refresh_caches(state)
-	if _seam_cache.has(kingdom_code):
-		return _seam_cache[kingdom_code]
+	var cache: Dictionary = _caches(data, state)["seam"]
+	if cache.has(kingdom_code):
+		return cache[kingdom_code]
 	var counted := _count_edges(_held_loops(data, state, kingdom_code))
 	var out: Array = []
 	for e in counted["order"]:
 		if int(counted["count"][e]) == 2:
 			out.append(PackedVector2Array([counted["point"][e[0]], counted["point"][e[1]]]))
-	_seam_cache[kingdom_code] = out
+	cache[kingdom_code] = out
 	return out
 
 
@@ -121,9 +106,9 @@ static func seams_of(data: DataRepository, state: GameState, kingdom_code: Strin
 ## reaching the coast, or a third realm). Pinning these makes both kingdoms
 ## that share an edge smooth it the same way (MapGeometry.smooth_closed_through).
 static func outline_pins(data: DataRepository, state: GameState, kingdom_code: String) -> Array:
-	_refresh_caches(state)
-	if _pin_cache.has(kingdom_code):
-		return _pin_cache[kingdom_code]
+	var cache: Dictionary = _caches(data, state)["pin"]
+	if cache.has(kingdom_code):
+		return cache[kingdom_code]
 	var owners := {}  # _key(point) -> {kingdom: true}
 	for code: String in data.kingdoms:
 		for loop: PackedVector2Array in outline_of(data, state, code):
@@ -145,7 +130,7 @@ static func outline_pins(data: DataRepository, state: GameState, kingdom_code: S
 			var edge_out := _shared(here, after)
 			pins[i] = 1 if here.size() >= 3 or edge_in != edge_out else 0
 		out.append(pins)
-	_pin_cache[kingdom_code] = out
+	cache[kingdom_code] = out
 	return out
 
 
@@ -159,15 +144,20 @@ static func _shared(a: Dictionary, b: Dictionary) -> Array:
 	return out
 
 
-static func _refresh_caches(state: GameState) -> void:
-	# A manor annexed across the border reshapes two provinces without moving
-	# either (owner 2026-09-14), so it turns the version too.
-	var version := 0 if state == null else hash([state.province_owner.size(), state.manor_province.hash()])
-	if cache_owner_version != version:
-		_outline_cache.clear()
-		_seam_cache.clear()
-		_pin_cache.clear()
-		cache_owner_version = version
+## The state's outline, seam and pin caches, emptied when what a border
+## depends on moved: the repository, who holds each province, and (a manor
+## annexed across the border reshapes two provinces without moving either,
+## owner 2026-09-14) which province each manor lies in. No state: none kept.
+static func _caches(data: DataRepository, state: GameState) -> Dictionary:
+	var c := StateCache.of(state, &"map_ownership")
+	var version := hash([data.get_instance_id(), 0 if state == null else state.province_owner.hash(),
+		0 if state == null else state.manor_province.hash()])
+	if c.get("version", null) != version:
+		c["version"] = version
+		c["outline"] = {}
+		c["seam"] = {}
+		c["pin"] = {}
+	return c
 
 
 ## Where a kingdom's name belongs: the area-weighted centre of the provinces
