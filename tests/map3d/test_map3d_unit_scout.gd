@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The scouting fan on the 3D map (spec 2026-10-14-unit-clearance-and-scouting-
 ## design (d)): a marching crown land unit with men draws a faint sector on the
 ## ground ahead of its piece (Map3DUnitScout), at the radius the engine sweeps
@@ -25,11 +25,11 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -38,8 +38,8 @@ func _view() -> Map3DView:
 
 func _crown() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(Game.data, r) > 0:
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(session.kernel.data, r) > 0:
 			out.append(String(r["regiment_code"]))
 	return out
 
@@ -99,13 +99,13 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	var codes := _crown()
 	assert_gt(codes.size(), 1)
 	var code: String = codes[0]
-	var r := Units.row(Game.data, code, Game.state)
-	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(Game.data, v._ctx.meta, Game.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.view_size.y))
-	Game.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
+	var r := Units.row(session.kernel.data, code, session.kernel.state)
+	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), Map3DGeometry.distance_for_bar(session.kernel.data, v._ctx.meta, session.kernel.data.bal("map3d_unit_symbol_leave_scale") * 0.5, v._ctx.view_size.y))
+	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
-	var here := ArmySystem.pack_to_metres(Game.data, Vector2(float(r["x"]), float(r["y"])))
-	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(Game.data, st, code, here + Vector2i(40000, 0)))
+	var here := ArmySystem.pack_to_metres(session.kernel.data, Vector2(float(r["x"]), float(r["y"])))
+	session.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [code], "a marching one has its fan, and only it")
 	var fan := units.get_node_or_null(Map3DUnitScout.PREFIX + code.replace(":", "_")) as MeshInstance3D
@@ -114,10 +114,10 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	assert_null(fan.owner, "never saved")
 	assert_almost_eq(float(fan.get_instance_shader_parameter("half_arc")), deg_to_rad(60.0), 0.0001)
 	assert_eq(float(fan.get_instance_shader_parameter("phase")), Map3DUnitScout.phase_of(code), "phase hashed from the code")
-	Game.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
+	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "it stops, the fan goes")
-	Game.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(Game.data, st, code, here + Vector2i(40000, 0)))
+	session.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	units.set_shown(false)
 	assert_eq(units.scout_codes(), [], "a put-away view stands no fan")
@@ -128,15 +128,15 @@ func test_a_seen_foe_gets_no_fan() -> void:
 	v.set_military(true)
 	var units := v._units as Map3DLayerUnits
 	var crown := _crown()
-	var r := Units.row(Game.data, crown[0], Game.state)
+	var r := Units.row(session.kernel.data, crown[0], session.kernel.state)
 	v.look_at_pack(Vector2(float(r["x"]), float(r["y"])), 2500.0)
-	Game.fixture(func(st: GameState) -> void:
+	session.fixture(func(st: GameState) -> void:
 		for code: Variant in st.foes:
 			(st.foes[code] as Dictionary)["order"] = ArmySystem.ORDER_MARCH)
 	units.step(0.0)
 	for code: String in units.scout_codes():
-		assert_false(Game.state.foes.has(code), "%s is a foe" % code)
-	assert_eq(Sighting.scout_shape(Game.data, Game.state, String(Game.state.foes.keys()[0]) if not Game.state.foes.is_empty() else "x"), {})
+		assert_false(session.kernel.state.foes.has(code), "%s is a foe" % code)
+	assert_eq(Sighting.scout_shape(session.kernel.data, session.kernel.state, String(session.kernel.state.foes.keys()[0]) if not session.kernel.state.foes.is_empty() else "x"), {})
 
 
 func test_the_fan_is_redraped_only_past_a_move_or_a_turn() -> void:

@@ -10,46 +10,47 @@ extends RefCounted
 ## `foe_arm` (default `arm`) picks the foe by its own code suffix: an arm the
 ## realms do not field (the axemen) fights the foe's foot.
 ## stage_militia is the siege that raises a town militia (--battle-case militia).
+## Each helper runs on the `session` it is given (the tool's own, or a test's).
 
 
 ## Raises a unit of `arm` through the recruitment panel's own order (ARMY_RECRUIT)
 ## at the crown's first town, from its rural folk, and plays the days until it
 ## stands. Its code ends in `_<suffix>` so `stage` finds it. Returns it ("" none).
-static func raise(arm: String, suffix: String) -> String:
-	var realm := Game.data.resolve_realm("player_realm")
-	var towns := Game.data.burgs.keys().filter(func(t: String) -> bool:
-		return String(Game.data.burgs[t]["kingdom_code"]) == realm and ArmyGround.holds(Game.data, Game.state, realm, t))
+static func raise(session: Session, arm: String, suffix: String) -> String:
+	var realm := session.kernel.data.resolve_realm("player_realm")
+	var towns := session.kernel.data.burgs.keys().filter(func(t: String) -> bool:
+		return String(session.kernel.data.burgs[t]["kingdom_code"]) == realm and ArmyGround.holds(session.kernel.data, session.kernel.state, realm, t))
 	towns.sort()
-	var officers := RecruitmentSystem.available_commanders(Game.data, Game.state, arm)
+	var officers := RecruitmentSystem.available_commanders(session.kernel.data, session.kernel.state, arm)
 	if towns.is_empty() or officers.is_empty():
 		push_error("raise %s: no held town or no commander" % arm)
 		return ""
 	var request := {"request_id": "raise_" + suffix, "mode": "new", "arm": arm, "total": 600,
-		"source_province": String(Game.data.burgs[towns[0]]["province_code"]), "source_population_field": "rural_population",
+		"source_province": String(session.kernel.data.burgs[towns[0]]["province_code"]), "source_population_field": "rural_population",
 		"assembly_town": towns[0], "noble_permille": 0, "commander_id": officers[0]}
-	var done: Dictionary = Game.run(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request)])
+	var done: Dictionary = session.run(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request)])
 	if not bool(done.get("ok", false)):
 		push_error("raise %s: %s" % [arm, done.get("error", done)])
 		return ""
 	var code := "recruited:raise_" + suffix
 	for day: int in 10:
-		if MilitaryRoster.fit(Game.state, code) > 0:
+		if MilitaryRoster.fit(session.kernel.state, code) > 0:
 			break
-		Game.run(&"advance_day")
-	print("raised %s: %s (%d fit)" % [arm, code, MilitaryRoster.fit(Game.state, code)])
+		session.run(&"advance_day")
+	print("raised %s: %s (%d fit)" % [arm, code, MilitaryRoster.fit(session.kernel.state, code)])
 	return code
 
 
 ## `skip` passes over that many usable spots (--battle-skip N: other ground for a review shot).
-static func stage(arm: String, foe_arm := "", skip := 0) -> String:
+static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> String:
 	if foe_arm == "":
 		foe_arm = arm
 	var ours: Array = []
-	for code: String in Game.state.regiments:
-		if not ArmySystem.is_naval(Game.data, Game.state, code) and (arm == "" or code.ends_with("_" + arm)):
+	for code: String in session.kernel.state.regiments:
+		if not ArmySystem.is_naval(session.kernel.data, session.kernel.state, code) and (arm == "" or code.ends_with("_" + arm)):
 			ours.append(code)
 	ours.sort()
-	var foes := Game.state.foes.keys().filter(func(c: String) -> bool: return foe_arm == "" or c.ends_with("_" + foe_arm))
+	var foes := session.kernel.state.foes.keys().filter(func(c: String) -> bool: return foe_arm == "" or c.ends_with("_" + foe_arm))
 	foes.sort()
 	if ours.is_empty() or foes.is_empty():
 		push_error("battle encounter showcase needs two real armies")
@@ -58,20 +59,20 @@ static func stage(arm: String, foe_arm := "", skip := 0) -> String:
 	var ground := Vector2i.ZERO
 	var found := false
 	if arm != "":  # a field battle: the unit leaves its camp for open dry ground, the foe 1 km beyond
-		var grid := MarchPath.of_pack(Game.data)
+		var grid := MarchPath.of_pack(session.kernel.data)
 		@warning_ignore("integer_division")
-		var off_km := 3 + int(Game.data.bal("battle_standoff_gap_m")) / 500
+		var off_km := 3 + int(session.kernel.data.bal("battle_standoff_gap_m")) / 500
 		for code: String in ours:
-			var at := Vector2i(int(Game.state.regiments[code]["x_m"]), int(Game.state.regiments[code]["y_m"]))
+			var at := Vector2i(int(session.kernel.state.regiments[code]["x_m"]), int(session.kernel.state.regiments[code]["y_m"]))
 			for d: Vector2i in [Vector2i(1000, 0), Vector2i(-1000, 0), Vector2i(0, 1000), Vector2i(0, -1000)]:
 				var spot := at + d * off_km
 				if found or not grid.clear(spot, spot + d) or grid.is_water(grid.cell_of(spot)) \
 						or grid.is_water(grid.cell_of(spot + d)) \
-						or ArmySystem.town_at(Game.data, ArmySystem.metres_to_pack(Game.data, spot)) != "" \
-						or Game.state.regiments.keys().any(func(o: String) -> bool: return o != code \
-							and not ArmySystem.is_naval(Game.data, Game.state, o) and Vector2(spot + d).distance_to(
-							Vector2(int(Game.state.regiments[o]["x_m"]), int(Game.state.regiments[o]["y_m"]))) < 6000.0) \
-						or not _fits(code, spot, String(foes[0]), spot + d):
+						or ArmySystem.town_at(session.kernel.data, ArmySystem.metres_to_pack(session.kernel.data, spot)) != "" \
+						or session.kernel.state.regiments.keys().any(func(o: String) -> bool: return o != code \
+							and not ArmySystem.is_naval(session.kernel.data, session.kernel.state, o) and Vector2(spot + d).distance_to(
+							Vector2(int(session.kernel.state.regiments[o]["x_m"]), int(session.kernel.state.regiments[o]["y_m"]))) < 6000.0) \
+						or not _fits(session, code, spot, String(foes[0]), spot + d):
 					continue  # no other unit of ours in the battle's reach, and room for both lines
 				skip -= 1
 				if skip >= 0:
@@ -83,10 +84,10 @@ static func stage(arm: String, foe_arm := "", skip := 0) -> String:
 	# the staging is a kernel write like any other (KERNEL_INTERFACE.md §1)
 	var unit := String(ours[0])
 	var foe_code := String(foes[0])
-	Game.fixture(func(st: GameState) -> void:
+	session.fixture(func(st: GameState) -> void:
 		var mine: Dictionary = st.regiments[unit]
 		if found:
-			ArmyGround.leave(Game.data, st, unit)
+			ArmyGround.leave(session.kernel.data, st, unit)
 			mine = st.regiments[unit]
 			for k: String in ["x_m", "dest_x_m"]:
 				mine[k] = ground.x
@@ -98,7 +99,7 @@ static func stage(arm: String, foe_arm := "", skip := 0) -> String:
 		theirs["dest_x_m"] = theirs["x_m"]
 		theirs["dest_y_m"] = theirs["y_m"]
 		theirs["order"] = ArmySystem.ORDER_STANDBY)
-	Game.run(&"advance_day")
+	session.run(&"advance_day")
 	print("battle staged: %s vs %s" % [ours[0], foes[0]])
 	return String(ours[0])
 
@@ -110,22 +111,22 @@ static func stage(arm: String, foe_arm := "", skip := 0) -> String:
 ## ground is open, at a stand. The engine's contact scan joins it on the next day IF it lies within
 ## `battle_contact_km` of a foe: one unit's width (unit_footprints.csv, ~9.6 km) is more than the
 ## data's 5 km, so a review run lifts it (`--bal battle_contact_km=15`). Returns the codes placed.
-static func reinforce(own: String, arm: String) -> Array:
-	var battle := BattleSystem.battle_of(Game.state, own)
+static func reinforce(session: Session, own: String, arm: String) -> Array:
+	var battle := BattleSystem.battle_of(session.kernel.state, own)
 	if battle.is_empty():
 		push_error("reinforce: %s is in no battle" % own)
 		return []
-	var grid := MarchPath.of_pack(Game.data)
+	var grid := MarchPath.of_pack(session.kernel.data)
 	var placed: Array = []
 	var where := func(c: String) -> Vector2:
-		return Vector2(int(Units.record(Game.state, c)["x_m"]), int(Units.record(Game.state, c)["y_m"]))
+		return Vector2(int(Units.record(session.kernel.state, c)["x_m"]), int(Units.record(session.kernel.state, c)["y_m"]))
 	for side: String in ["att", "def"]:
 		var mine := String(battle[side][0])
 		var at: Vector2 = where.call(mine)
 		var them: Vector2 = where.call(String(battle["def" if side == "att" else "att"][0]))
-		var hostile := ArmySystem.is_foe(Game.state, mine)
-		var pool: Array = (Game.state.foes if hostile else Game.state.regiments).keys().filter(func(c: String) -> bool:
-			return BattleSystem.battle_of(Game.state, c).is_empty() and not ArmySystem.is_naval(Game.data, Game.state, c))
+		var hostile := ArmySystem.is_foe(session.kernel.state, mine)
+		var pool: Array = (session.kernel.state.foes if hostile else session.kernel.state.regiments).keys().filter(func(c: String) -> bool:
+			return BattleSystem.battle_of(session.kernel.state, c).is_empty() and not ArmySystem.is_naval(session.kernel.data, session.kernel.state, c))
 		pool.sort_custom(func(p: String, q: String) -> bool:
 			var pa := p.ends_with("_" + arm)
 			var qa := q.ends_with("_" + arm)
@@ -138,14 +139,14 @@ static func reinforce(own: String, arm: String) -> Array:
 			push_error("reinforce: no free unit for %s" % side)
 			continue
 		var code := String(pool[0])
-		var wide := float(Game.data.unit_footprints[String(BattleGroups.piece(Game.data, Game.state, code).get("piece", "infantry"))]["width_m"])
-		var step := (them - at).normalized().orthogonal() * (wide + Game.data.bal("battle_line_gap_m"))
+		var wide := float(session.kernel.data.unit_footprints[String(BattleGroups.piece(session.kernel.data, session.kernel.state, code).get("piece", "infantry"))]["width_m"])
+		var step := (them - at).normalized().orthogonal() * (wide + session.kernel.data.bal("battle_line_gap_m"))
 		var spot := Vector2i((at + step).round())
 		if grid.is_water(grid.cell_of(spot)):
 			spot = Vector2i((at - step).round())
-		Game.fixture(func(st: GameState) -> void:
+		session.fixture(func(st: GameState) -> void:
 			if not hostile:
-				ArmyGround.leave(Game.data, st, code)
+				ArmyGround.leave(session.kernel.data, st, code)
 			var e := Units.record(st, code)
 			for k: String in ["x_m", "dest_x_m"]:
 				e[k] = spot.x
@@ -153,16 +154,16 @@ static func reinforce(own: String, arm: String) -> Array:
 				e[k] = spot.y
 			e["order"] = ArmySystem.ORDER_STANDBY)
 		placed.append(code)
-	print("reinforcements placed (day %d): %s" % [Game.state.absolute_day(), placed])
+	print("reinforcements placed (day %d): %s" % [session.kernel.state.absolute_day(), placed])
 	return placed
 
 
 ## Whether the battle's rows can stand with `own` at `at` and `foe` at `foe_at`: the
 ## engine's own layout rule (BattleGroups.refresh, which declines a contact with no open
 ## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.
-static func _fits(own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
-	var probe := GameState.from_dict(Game.state.to_dict(), false)
-	ArmyGround.leave(Game.data, probe, own)
+static func _fits(session: Session, own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
+	var probe := GameState.from_dict(session.kernel.state.to_dict(), false)
+	ArmyGround.leave(session.kernel.data, probe, own)
 	for pair: Array in [[own, at], [foe, foe_at]]:
 		var e := Units.record(probe, String(pair[0]))
 		e["x_m"] = pair[1].x
@@ -170,20 +171,20 @@ static func _fits(own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> b
 		e["dest_x_m"] = pair[1].x
 		e["dest_y_m"] = pair[1].y
 	Units.record(probe, foe)["order"] = ArmySystem.ORDER_STANDBY
-	var battle := BattleSystem.contact_skeleton_candidate(Game.data, probe, own, foe)
-	return BattleGroups.refresh(Game.data, probe, battle, {})
+	var battle := BattleSystem.contact_skeleton_candidate(session.kernel.data, probe, own, foe)
+	return BattleGroups.refresh(session.kernel.data, probe, battle, {})
 
 
 ## A crown town with no defenders invested by the main raid host, so it raises
 ## its militia (SiegeRecord.ensure_for -> TownMilitia.raise): the host's columns
 ## stood at the first such town (code order, never the capital) and its mind
 ## set on the siege. With `fight` the days then run through the game's day
-## entry point (each encounter notice acknowledged through Game) until the
+## entry point (each encounter notice acknowledged through the session) until the
 ## siege's assault is fought and the militia stands in its battle. Returns the
 ## militia's code ("" none).
-static func stage_militia(fight := false) -> String:
-	var repo: DataRepository = Game.data
-	var s: GameState = Game.state
+static func stage_militia(session: Session, fight := false) -> String:
+	var repo: DataRepository = session.kernel.data
+	var s: GameState = session.kernel.state
 	var main := ""
 	for h: Dictionary in repo.raid_hosts:
 		if main == "" and String(h["role"]) == "main":
@@ -196,7 +197,7 @@ static func stage_militia(fight := false) -> String:
 				or not SiegeSystem.defenders_of(repo, s, town).is_empty() or not s.ai_hosts.has(main):
 			continue
 		var at := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
-		var militia: Array = Game.fixture(func(st: GameState) -> Variant:
+		var militia: Array = session.fixture(func(st: GameState) -> Variant:
 			for c: String in EnemyAi.regiments_of(st, main):
 				var e: Dictionary = st.foes[c]
 				for k: String in ["x_m", "dest_x_m"]:
@@ -216,9 +217,9 @@ static func stage_militia(fight := false) -> String:
 		for _day in (int(repo.bal("siege_assault_days")) + 3 if fight else 0):
 			if not BattleSystem.battle_of(s, code).is_empty():
 				break
-			Game.run(&"advance_day")
-			if not Game.kernel.query(&"pending_decision").is_empty():
-				Game.run(&"resolve_battle_decision", [String(Game.kernel.query(&"pending_decision")["token"]), "continue"])
+			session.run(&"advance_day")
+			if not session.kernel.query(&"pending_decision").is_empty():
+				session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
 		if fight:
 			print("militia battle on day %d: %s" % [s.absolute_day(), BattleSystem.battle_of(s, code).get("id", "none")])
 		return code

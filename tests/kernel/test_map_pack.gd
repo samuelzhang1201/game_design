@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Map packs (data/world/maps.csv + data/maps/<id>/). Authored content names realm
 ## SLOTS, never the kingdom codes a particular Azgaar export generated, so a
@@ -133,10 +133,10 @@ func test_unknown_map_fails_loudly() -> void:
 ## The save names its world (SAVE_VERSION 2): reloading must restore the same
 ## map, not whichever one happens to be default.
 func test_save_carries_the_map_id() -> void:
-	Game.run(&"start_campaign", [42])
-	assert_eq(Game.state.map_id, Game.data.map_id, "a campaign records its map")
-	var round_tripped := GameState.from_dict(Game.state.to_dict())
-	assert_eq(round_tripped.map_id, Game.state.map_id, "and it survives the save")
+	session.run(&"start_campaign", [42])
+	assert_eq(session.kernel.state.map_id, session.kernel.data.map_id, "a campaign records its map")
+	var round_tripped := GameState.from_dict(session.kernel.state.to_dict())
+	assert_eq(round_tripped.map_id, session.kernel.state.map_id, "and it survives the save")
 
 ## The manor system (MANOR_SYSTEM.md §1): the pack names every land cell
 ## once, codes and labels are unique, a burg's cell carries the burg's name,

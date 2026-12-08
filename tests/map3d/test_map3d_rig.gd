@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Map3DCameraRig and Map3DInput (spec 2026-09-20 §1): the pose lives in the
 ## context and the rig moves it; the input says which events the view takes.
 
@@ -9,7 +9,7 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -20,7 +20,7 @@ func before_all() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -34,7 +34,7 @@ func test_the_camera_hangs_from_the_rig() -> void:
 	assert_eq(rig.camera(), v.camera())
 	assert_eq(String(v.camera().name), "RigCamera")
 	assert_true(v.camera().current)
-	assert_almost_eq(v.camera().fov, Game.data.bal("map3d_fov_deg"), 0.001)
+	assert_almost_eq(v.camera().fov, session.kernel.data.bal("map3d_fov_deg"), 0.001)
 
 
 func test_the_rig_pans_zooms_and_turns_through_the_context() -> void:
@@ -50,7 +50,7 @@ func test_the_rig_pans_zooms_and_turns_through_the_context() -> void:
 	assert_almost_eq(c.distance, 5000.0, 0.01)
 	var yaw0 := c.yaw
 	rig.turn_by(10.0)
-	assert_almost_eq(c.yaw, yaw0 - 10.0 * Game.data.bal("map3d_rotate_deg_per_px"), 0.0001)
+	assert_almost_eq(c.yaw, yaw0 - 10.0 * session.kernel.data.bal("map3d_rotate_deg_per_px"), 0.0001)
 	assert_eq(v.target(), c.target)
 	assert_eq(v.distance(), c.distance)
 	assert_eq(v.yaw(), c.yaw)
@@ -85,7 +85,7 @@ func test_the_north_ease_runs_on_step() -> void:
 	var rig := v.component("rig") as Map3DCameraRig
 	rig.turn_by(100.0)
 	rig.start_north()
-	rig.step(Game.data.bal("map3d_compass_reset_s") + 0.01)
+	rig.step(session.kernel.data.bal("map3d_compass_reset_s") + 0.01)
 	assert_eq(v.context().yaw, 0.0)
 
 
@@ -121,21 +121,21 @@ func after_all() -> void:
 ## 2026-09-20: "设置zoom out标尺最多150km"; the 1-2-5 ladder makes that 100 km).
 func _bar_reading(v: Map3DView) -> float:
 	var bar := Map3DHud.scale_bar_for(v.metres_per_pixel() * v.map_units_per_metre(),
-		Game.data.bal("map_scale_bar_max_px"), v.map_unit())
+		session.kernel.data.bal("map_scale_bar_max_px"), v.map_unit())
 	return float(bar.get("distance", 0.0))
 
 func test_zooming_out_stops_before_the_scale_bar_passes_its_cap() -> void:
-	var cap := Game.data.bal("map3d_zoom_max_scale")
+	var cap := session.kernel.data.bal("map3d_zoom_max_scale")
 	for view_h: float in [450.0, 600.0]:
 		var v := _view()
 		v.size = Vector2(800, view_h)
 		v._fit_viewport()
 		# Ask for far more than the ceiling: the rig takes what it may.
-		v.look_at_home(Game.data.bal("map3d_zoom_max_m") * 10.0)
+		v.look_at_home(session.kernel.data.bal("map3d_zoom_max_m") * 10.0)
 		var rig := v.world().get_node("CameraRig") as Map3DCameraRig
 		assert_almost_eq(v.distance(), rig.max_distance(), 1.0,
 			"the far stop is the rig's own ceiling at %d px" % int(view_h))
-		assert_lte(v.distance(), Game.data.bal("map3d_zoom_max_m"),
+		assert_lte(v.distance(), session.kernel.data.bal("map3d_zoom_max_m"),
 			"never past the balance ceiling")
 		assert_lte(_bar_reading(v), cap, "the bar reads at or under its cap at %d px" % int(view_h))
 		assert_gt(_bar_reading(v), 0.0, "the bar still reads something")

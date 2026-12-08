@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## TopBar (UI_example chrome, supersedes the KingdomCard): date + the six
 ## metrics with this tick's deltas + a pending-event chip. Ports the old
 ## kingdom-card coverage (values mode, changes mode) onto the strip.
@@ -11,10 +11,10 @@ func _bar() -> TopBar:
 ## The crown's generated arms (owner 2026-09-15) mark the lord's purse and
 ## fly beside the date, where the family-flag glyph was.
 func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
-	var arms := HouseArms.texture_of_house(Game.data, Game.state, MapManors.crown(Game.state))
+	var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state))
 	assert_not_null(arms, "the crown has arms")
 	assert_same(bar.lord_crest().texture, arms)
 	assert_same(bar.date_arms().texture, arms)
@@ -23,8 +23,8 @@ func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
 	assert_eq(bar.date_arms().visible, not UiPalette.war_table())
 
 func test_shows_tick_deltas_from_current_report() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_ne(t.delta_text("treasury"), "",
@@ -33,18 +33,18 @@ func test_shows_tick_deltas_from_current_report() -> void:
 		or t.delta_text("treasury").begins_with("-"))
 
 func test_event_chip_tracks_pending_event() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_false(t.find_child("EventChip", true, false).visible)
-	Game.fixture(func(st: GameState) -> Variant: return Game.engine.events._fire("ev_01", st))
+	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	t.refresh()
 	assert_eq(t.find_child("EventChip", true, false).visible, not UiPalette.war_table(),
 		"a pending event shows the chip — on the leather; the war table's seal bubble says it")
-	Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	await wait_process_frames(1)
 	assert_false(t.find_child("EventChip", true, false).visible,
 		"resolving the event (state_changed) hides the chip again")
@@ -52,7 +52,7 @@ func test_event_chip_tracks_pending_event() -> void:
 ## Icons instead of words (user request 2026-09-09), each with a floating
 ## tooltip; the values keep their seams.
 func test_metrics_show_as_icons_with_tooltips() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var t := _bar()
 	await wait_process_frames(1)
 	for m in TopBar.ORDER + TopBar.LORD:
@@ -62,10 +62,10 @@ func test_metrics_show_as_icons_with_tooltips() -> void:
 	assert_eq(t.icon_for("treasury").glyph(), "coin")
 
 ## The clock (owner 2026-09-13): pause, play, 2x and 4x beside the date; the
-## lit one is Game's speed, and the date reads to the day.
+## lit one is the session's clock speed, and the date reads to the day.
 func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.clock.set_speed(0)
+	session.run(&"start_campaign", [42])
+	session.clock.set_speed(0)
 	var t := _bar()
 	await wait_process_frames(1)
 	assert_string_contains(t.find_child("DateLabel", true, false).text, "Year 1")
@@ -74,20 +74,20 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 		# the season and year written beside it
 		var dial: BrassDial = t.find_child("DateDial", true, false)
 		assert_not_null(dial, "the date is a brass dial")
-		assert_eq(dial.day, Game.state.day)
-		assert_eq(dial.tooltip_text, Calendar.date_string(Game.state.tick, Game.state.day))
+		assert_eq(dial.day, session.kernel.state.day)
+		assert_eq(dial.tooltip_text, Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
 		assert_string_contains(t.find_child("DateLabel", true, false).text,
-			Calendar.season_name(Game.state.tick))
+			Calendar.season_name(session.kernel.state.tick))
 	else:
 		assert_eq(t.find_child("DateLabel", true, false).text,
-			Calendar.date_string(Game.state.tick, Game.state.day))
+			Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
 	assert_not_null(t.clock_button(0))
 	assert_not_null(t.clock_button(1))
 	assert_not_null(t.clock_button(2))
 	assert_not_null(t.clock_button(4))
 	assert_true(t.clock_button(0).button_pressed, "paused at the start")
 	t.clock_button(2).pressed.emit()
-	assert_eq(Game.clock.speed, 2)
+	assert_eq(session.clock.speed, 2)
 	await wait_process_frames(1)
 	assert_true(t.clock_button(2).button_pressed)
 	assert_false(t.clock_button(0).button_pressed)
@@ -95,7 +95,7 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 	var other := _bar()
 	await wait_process_frames(1)
 	assert_true(other.clock_button(2).button_pressed)
-	Game.clock.set_speed(0)
+	session.clock.set_speed(0)
 	await wait_process_frames(1)
 	assert_true(other.clock_button(0).button_pressed)
 	assert_true(t.clock_button(0).button_pressed)
@@ -105,16 +105,16 @@ func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 ## month's report at once and leaves that read to the next frame, off the
 ## tick's own.
 func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
 	var before := RealmEconomy.compute_count
-	Game.run(&"next_tick")
+	session.run(&"next_tick")
 	assert_eq(RealmEconomy.compute_count, before, "the tick's frame recomputes no province for the bar")
 	for m in ["treasury", "lord_gold"]:
-		assert_eq(bar.metric_text(m), UiPalette.format_int(int(Game.state.metrics[m])), "%s shows at once" % m)
+		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), "%s shows at once" % m)
 	await wait_process_frames(2)
-	var p := RealmEconomy.purses(Game.data, Game.state)
+	var p := RealmEconomy.purses(session.kernel.data, session.kernel.state)
 	assert_eq(bar.monthly_text("treasury"), "+%d" % int(p["realm_share"]["tax"]), "and the month's figures follow")
 	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
 
@@ -124,18 +124,18 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 ## arms, each with what the month brings (RealmEconomy.purses). Nothing
 ## else is in the bar: the realm's temper moved to the country card.
 func test_the_bar_shows_the_crowns_pools_and_the_lords_purse() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
-	var p := RealmEconomy.purses(Game.data, Game.state)
+	var p := RealmEconomy.purses(session.kernel.data, session.kernel.state)
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
-		assert_eq(bar.metric_text(m), UiPalette.format_int(int(Game.state.metrics[m])), m)
+		assert_eq(bar.metric_text(m), UiPalette.format_int(int(session.kernel.state.metrics[m])), m)
 	assert_eq(bar.monthly_text("treasury"), "+%d" % int(p["realm_share"]["tax"]))
 	assert_eq(bar.monthly_text("strategic"), "+%d" % int(p["realm_share"]["strategic"]))
 	assert_eq(bar.monthly_text("grain"), "+%d" % int(p["realm_share"]["civil"]))
 	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
 	assert_eq(bar.monthly_text("lord_civil"), "+%d" % int(p["lord"]["civil"]))
-	assert_gt(int(Game.state.metrics["lord_gold"]), 0, "the lord starts with what his towns hold")
+	assert_gt(int(session.kernel.state.metrics["lord_gold"]), 0, "the lord starts with what his towns hold")
 	assert_not_null(bar.crown_mark(), "a crown marks the realm's pools")
 	assert_not_null(bar.lord_crest(), "the house's arms mark the lord's purse")
 	assert_ne(bar.crown_mark().tooltip_text, bar.lord_crest().tooltip_text, "and each says whose it is")

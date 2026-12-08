@@ -1,11 +1,11 @@
-extends GutTest
+extends SessionTest
 ## The Missive board as the WAR ROOM hangs it on its easel (spec
 ## 2026-10-02-war-room-v2 §1.3): the board alone, and a note's press is
 ## reported, not read.
 
 func test_board_only_hides_the_desk_and_reports_a_note() -> void:
-	Game.run(&"start_campaign", [44])
-	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+	session.run(&"start_campaign", [44])
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	var s: MissiveScreen = load("res://scenes/screens/missive_screen.tscn").instantiate()
 	add_child_autofree(s)
@@ -24,8 +24,8 @@ func test_board_only_hides_the_desk_and_reports_a_note() -> void:
 
 
 func test_the_full_board_still_reads_a_note() -> void:
-	Game.run(&"start_campaign", [44])
-	var id: int = Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3,
+	session.run(&"start_campaign", [44])
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	var s: MissiveScreen = load("res://scenes/screens/missive_screen.tscn").instantiate()
 	add_child_autofree(s)

@@ -1,8 +1,15 @@
+class_name Session
 extends Node
-## Autoload "Game": the UI's end of the kernel's queues
-## (docs/architecture/KERNEL_INTERFACE.md §2). It holds the running `Kernel`,
-## the play clock and the model seam. It changes no state and decides no
+## A session: the UI's end of one running kernel's queues
+## (docs/architecture/KERNEL_INTERFACE.md §3). It holds the `Kernel`, the
+## play clock and the model seam. It changes no state and decides no
 ## presentation.
+##
+## A view finds its session in the scene tree: `Session.of(node)` walks up
+## to the nearest node that provides one (`Session.provide`). GameRoot
+## provides the game's session; a test (tests/session_test.gd) or a tool
+## (`make_on`) provides its own. Nothing is global: two sessions can run side
+## by side.
 ##
 ## `send(kind, args, on_reply)` posts a command. `pump()` — once a frame, from
 ## `_process` — steps the kernel and routes the outbound queue: each reply to
@@ -15,8 +22,9 @@ extends Node
 ## tests; a scan keeps every other scripts/ file on `send`
 ## (tests/kernel/test_kernel_isolation.gd).
 ##
-## The four UI-to-UI notifications below are not the kernel's. They sit here
-## until each view is handed its collaborators directly.
+## The four UI-to-UI notifications below are not the kernel's.
+
+const PROVIDES := &"session"
 
 ## A headline for the news bar (NewsTicker, which GameRoot owns).
 signal news_published(text: String)
@@ -30,34 +38,17 @@ signal battle_view_requested(regiment: String)
 ## The running kernel.
 var kernel: Kernel
 ## The play clock: speed, holds, the day's progress (PlayClock).
-var clock := PlayClock.new()
-## Where the pause menu's Save / Load Game keep the campaign. The suite's
-## pre-run hook points it into its own directory.
+var clock: PlayClock
+## Where the pause menu's Save / Load Game keep the campaign. A test's
+## session points it into the run's own directory (tests/session_test.gd).
 var save_path := "user://save.json"
 
-## Tests only (tests/pre_run.gd turns it on): every `send` pumps at once, so a
-## screen's test can read the state right after a click, as before the queues.
+## Tests only (a test's session turns it on: tests/session_test.gd): every
+## `send` pumps at once, so a screen's test can read the state right after a
+## click, as before the queues.
 ## The game itself always pumps once a frame; tests of the queue's own timing
 ## turn this off (tests/ui/test_game_queue.gd). scripts/ never sets it.
 var pump_on_send := false
-
-## Read-only forwards to the kernel, for the views (removed when each view is
-## handed the kernel). Writing through them is the write the kernel's seal
-## catches.
-var state: GameState:
-	get: return kernel.state if kernel != null else null
-var data: DataRepository:
-	get: return kernel.data if kernel != null else null
-var engine: TickEngine:
-	get: return kernel.engine if kernel != null else null
-var current_report: TickReport:
-	get: return kernel.current_report if kernel != null else null
-var last_error_detail: String:
-	get: return kernel.last_error_detail if kernel != null else ""
-## The test suite's campaign copier (tests/pre_run.gd) goes to the kernel.
-var campaign_maker: Callable:
-	get: return kernel.campaign_maker
-	set(value): kernel.campaign_maker = value
 
 ## The model seam (scripts/llm/court_voice.gd).
 var __voice: CourtVoice
@@ -71,16 +62,42 @@ var __prompts_this_tick := 0
 var __prompts_tick := -1
 
 
-func _ready() -> void:
-	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
-		UserDirMigration.copy_missing(UserDirMigration.legacy_dir(), OS.get_user_data_dir(),
-			PackedStringArray(["save.json", "config.json", "settings.cfg"]))
+## A session on `repo` (the tables under data/ when null). Everything a view
+## may need exists once this returns, before the session enters the tree.
+func _init(repo: DataRepository = null) -> void:
+	clock = PlayClock.new(self)
 	__voice = CourtVoice.new()
 	__voice.name = "CourtVoice"
 	add_child(__voice)
-	var repo := DataRepository.load_all("res://data")
+	if repo == null:
+		repo = DataRepository.load_all("res://data")
 	assert(repo != null, "data load failed: " + DataRepository.last_error)
 	kernel = Kernel.new(repo)
+
+
+## Marks `node` as the provider of `session` for everything under it.
+static func provide(node: Node, session: Session) -> void:
+	node.set_meta(PROVIDES, session)
+
+## A new session on `repo`, made a child of `node` and provided on it: how a
+## tool's root node gets the session its views find.
+static func make_on(node: Node, repo: DataRepository = null) -> Session:
+	var s := Session.new(repo)
+	s.name = "Session"
+	node.add_child(s)
+	provide(node, s)
+	return s
+
+## The session `node` belongs to: the nearest provider at or above it, or
+## null when there is none. There is no global session to fall back on: a view
+## outside every provider's subtree has no session.
+static func of(node: Node) -> Session:
+	var at := node
+	while at != null:
+		if at.has_meta(PROVIDES):
+			return at.get_meta(PROVIDES)
+		at = at.get_parent()
+	return null
 
 func _process(_delta: float) -> void:
 	pump()
@@ -98,7 +115,7 @@ func send(kind: StringName, args: Array = [], on_reply := Callable()) -> int:
 		pump()
 	return id
 
-## Posts a command and waits for its reply: `var out: T = await Game.ask(kind,
+## Posts a command and waits for its reply: `var out: T = await session.ask(kind,
 ## args)`. The reply comes on the next frame: the step runs then.
 ## The caller is a coroutine from here on: whatever it does after the await
 ## runs a frame later, and only if its node still exists.
@@ -205,9 +222,9 @@ func __event(kind: StringName, payload: Variant) -> void:
 			clock.reset()
 			__voice.reset()
 			__prompts_this_tick = 0
-			if state != null and String(payload) == "loaded" and state.resume_speed > 0:
+			if kernel.state != null and String(payload) == "loaded" and kernel.state.resume_speed > 0:
 				# A loaded reign opens stopped; Space resumes at its saved speed.
-				clock.set_resume_speed(state.resume_speed)
+				clock.set_resume_speed(kernel.state.resume_speed)
 	__deliver(kind, [] if payload == null else [payload])
 
 
@@ -229,7 +246,7 @@ func publish_news(text: String) -> void:
 
 ## Voices a pending event's scene through the Voicer (Voicer.voice_event).
 func voice_event_scene(ev: Dictionary, cb: Callable) -> void:
-	__voice.voicer().voice_event(ev, state, data, cb)
+	__voice.voicer().voice_event(ev, kernel.state, kernel.data, cb)
 
 ## Test-only seam: a fake client for the voicer (CourtVoice.use_client).
 func use_client_for_tests(fake: Node) -> void:
@@ -244,19 +261,19 @@ func use_client_for_tests(fake: Node) -> void:
 ## {speaker_id, text, absent}}; CourtWords and Words write the words.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
-	if __prompts_tick != state.tick:
-		__prompts_tick = state.tick
+	if __prompts_tick != kernel.state.tick:
+		__prompts_tick = kernel.state.tick
 		__prompts_this_tick = 0
-	if __prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):
+	if __prompts_this_tick >= int(kernel.data.bal("prompt_calls_per_tick")):
 		cb.call({"ok": false, "executed": [], "rejected": [], "error": "", "refusal": "prompt_cap"})
 		return
 	__prompts_this_tick += 1
-	var heard_by := CourtSpeech.listeners(data, state, audience)
+	var heard_by := CourtSpeech.listeners(kernel.data, kernel.state, audience)
 	run(&"hear", ["you", text, heard_by])
 	# One call, two parts (spec 2026-09-09 §4): the engine picks who answers
 	# BEFORE the call so the model speaks in one persona.
-	var speaker := CourtSpeech.speaker_for(data, state, text, speaker_hint, heard_by)
-	__voice.voicer().order(text, speaker, current_report, state, data,
+	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
+	__voice.voicer().order(text, speaker, kernel.current_report, kernel.state, kernel.data,
 		func(res: Dictionary):
 			if not res["ok"]:
 				cb.call({"ok": false, "executed": [], "rejected": [], "error": res["error"]})
@@ -266,7 +283,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
 				"world_rejected": out["world_rejected"]}
 			var narrative := String(res.get("narrative", ""))
-			if CourtSpeech.addressed_absent(state, res["court_reaction"], heard_by):
+			if CourtSpeech.addressed_absent(kernel.state, res["court_reaction"], heard_by):
 				# The player named someone who is NOT here (user ruling
 				# 2026-08-30): the herald's note replaces the model's voice.
 				result["reply"] = {"speaker_id": "", "text": "", "absent": true}

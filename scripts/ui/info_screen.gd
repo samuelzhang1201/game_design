@@ -8,9 +8,17 @@ extends Control
 ## MILITARY is no longer one of them (user request 2026-09-10): it is a map
 ## layer plus the host in the screen's left column, so it never dims the map.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 var _title: Label
 var _grid: GridContainer
 var _current_tab := ""
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## Its look is scenes/screens/info_screen.tscn (owner 2026-10-02: the look lives in
 ## the editor); its rows wear the theme's InfoHead / InfoLabel kinds.
@@ -18,7 +26,7 @@ func _ready() -> void:
 	_title = $Panel/Col/Title
 	_grid = $Panel/Col/Table
 	($Panel/Col/CloseButton as Button).pressed.connect(func() -> void: hide())
-	Game.on(&"revision", func() -> void:
+	session.on(&"revision", func() -> void:
 		if visible and _current_tab != "":
 			_render())
 	hide()
@@ -29,7 +37,7 @@ func show_tab(tab: String) -> void:
 	show()
 
 func _render() -> void:
-	if Game.state == null:
+	if session.kernel.state == null:
 		return
 	_title.text = _current_tab
 	_grid.visible = true
@@ -63,12 +71,12 @@ func _headers_for(tab: String) -> Array:
 	return []
 
 func _seat_holder(seat: String) -> Character:
-	var id := String(Game.state.council.get(seat, ""))
-	return Game.state.characters.get(id)
+	var id := String(session.kernel.state.council.get(seat, ""))
+	return session.kernel.state.characters.get(id)
 
 ## Table content per tab — all engine truth, nothing invented.
 func _rows_for(tab: String) -> Array:
-	var m: Dictionary = Game.state.metrics
+	var m: Dictionary = session.kernel.state.metrics
 	match tab:
 		"FAMILIES":
 			return _family_rows()
@@ -78,7 +86,7 @@ func _rows_for(tab: String) -> Array:
 			if chaplain != null:
 				rows2.append(["Chaplain", "%s (piety %d)" %
 					[chaplain.display_name, int(chaplain.attributes["piety"])]])
-			var cassian: Character = Game.state.characters.get("char_prophet_cassian")
+			var cassian: Character = session.kernel.state.characters.get("char_prophet_cassian")
 			if cassian != null:
 				rows2.append(["Street preacher", "%s (%d)" %
 					[cassian.display_name, cassian.opinion]])
@@ -94,10 +102,10 @@ func _rows_for(tab: String) -> Array:
 ## opinion of himself, so his own house shows "—" unless a relative is at
 ## court. Seats come from the live council, not from the roster's ambitions.
 func _family_rows() -> Array:
-	var realm := Game.data.resolve_realm("player_realm")
+	var realm := session.kernel.data.resolve_realm("player_realm")
 	var houses: Dictionary = {}
-	for id: String in Game.state.characters:
-		var c: Character = Game.state.characters[id]
+	for id: String in session.kernel.state.characters:
+		var c: Character = session.kernel.state.characters[id]
 		if c.kingdom != realm or c.family_name == "":
 			continue
 		if not houses.has(c.family_name):
@@ -107,8 +115,8 @@ func _family_rows() -> Array:
 		if id != "you":
 			h["opinion"] = int(h["opinion"]) + c.opinion
 			h["rated"] = int(h["rated"]) + 1
-		for seat: String in Game.state.council:
-			if String(Game.state.council[seat]) == id:
+		for seat: String in session.kernel.state.council:
+			if String(session.kernel.state.council[seat]) == id:
 				(h["seats"] as Array).append(seat.capitalize())
 		if id == "you":
 			(h["seats"] as Array).append("Crown")

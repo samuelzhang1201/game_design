@@ -1,12 +1,20 @@
 class_name BattlePanel
 extends Control
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 signal decision_selected(token: String, choice: String)
 signal order_requested(regiment: String, battle_id: int, kind: String)
 signal closed
 var _view: Dictionary = {}
 var _battle_id := -1
 var _decision: Dictionary = {}
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func _ready() -> void:
 	%Close.pressed.connect(func() -> void: hide(); closed.emit())
@@ -49,7 +57,7 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 			button.text = "%s — %d gold" % [row["label"], int(row.get("gold", 0))]
 			var detail: Label = get_node("%%ChoiceDetails%d" % (index + 1))
 			detail.text = String(row.get("effects_text", ""))
-			var why := Words.text(Game.data, Game.state, row.get("reason", ""))
+			var why := Words.text(session.kernel.data, session.kernel.state, row.get("reason", ""))
 			button.disabled = why != "" or not bool(row.get("legal", true))
 			if why != "": detail.text += "\n" + why
 	else:
@@ -81,7 +89,7 @@ func _summary(battle: Dictionary) -> String:
 
 func _order_selected(index: int) -> void:
 	var row: Dictionary = %Order.get_item_metadata(index)
-	var why := Words.text(Game.data, Game.state, row.get("reason", ""))
+	var why := Words.text(session.kernel.data, session.kernel.state, row.get("reason", ""))
 	%Send.disabled = why != ""
 	%OrderDetails.text = "%s\n%d gold courier; %d gold warrant; %d gold reserved. %s" % [row.get("effects_text", ""), int(row.get("courier_gold", 0)), int(row.get("filing_gold", 0)), int(row.get("reserved_gold", 0)), "Executed here." if bool(row.get("local", false)) else "Takes effect when the courier arrives."]
 	if int(row.get("cooldown_days", 0)) > 0: %OrderDetails.text += "\nCooldown: %d days." % int(row["cooldown_days"])
@@ -98,7 +106,7 @@ func _send() -> void:
 	order_requested.emit(String(row["regiment"]), _battle_id, String(row["id"]))
 
 func show_result(result: Dictionary) -> void:
-	%Status.text = Words.text(Game.data, Game.state, result.get("reason", result.get("error", "Order issued.")))
+	%Status.text = Words.text(session.kernel.data, session.kernel.state, result.get("reason", result.get("error", "Order issued.")))
 
 func battle_id() -> int:
 	return _battle_id

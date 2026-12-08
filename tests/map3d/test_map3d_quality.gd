@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Graphics tiers for ordinary machines (spec 2026-09-20 §4):
 ## data/screens/ui/graphics_quality.csv read by Map3DQuality — pure: the row, the GPU
 ## detection, the saved setting.
@@ -9,7 +9,7 @@ var _cfg := RunDir.dir("map3d_quality").path_join("settings.cfg")
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func after_each() -> void:
@@ -23,14 +23,14 @@ func after_each() -> void:
 
 func test_every_tier_has_a_row() -> void:
 	for tier: String in Map3DQuality.TIERS:
-		assert_true(Game.data.graphics_quality.has(tier), tier)
-	assert_eq(Map3DQuality.row(Game.data, "nonsense"), Map3DQuality.row(Game.data, "high"))
+		assert_true(session.kernel.data.graphics_quality.has(tier), tier)
+	assert_eq(Map3DQuality.row(session.kernel.data, "nonsense"), Map3DQuality.row(session.kernel.data, "high"))
 
 
 ## high is today's look: every multiplier 1 (balance.csv's own steps at the
 ## window's resolution), the clouds and shadows balance.csv's, the HUD unthrottled.
 func test_high_is_todays_look() -> void:
-	var r := Map3DQuality.row(Game.data, "high")
+	var r := Map3DQuality.row(session.kernel.data, "high")
 	for col: String in ["render_scale", "line_step_mul", "road_step_mul", "river_step_mul"]:
 		assert_eq(Map3DQuality.num(r, col), 1.0, col)
 	var world := (load(Map3DEnvironment.WORLD_SCENE) as PackedScene).instantiate()
@@ -43,9 +43,9 @@ func test_high_is_todays_look() -> void:
 ## A cheaper tier never draws a line, road or river in FINER steps than a dearer one.
 func test_the_cheaper_tiers_take_longer_steps() -> void:
 	for col: String in ["line_step_mul", "road_step_mul", "river_step_mul"]:
-		var low := Map3DQuality.num(Map3DQuality.row(Game.data, "low"), col)
-		var med := Map3DQuality.num(Map3DQuality.row(Game.data, "medium"), col)
-		var high := Map3DQuality.num(Map3DQuality.row(Game.data, "high"), col)
+		var low := Map3DQuality.num(Map3DQuality.row(session.kernel.data, "low"), col)
+		var med := Map3DQuality.num(Map3DQuality.row(session.kernel.data, "medium"), col)
+		var high := Map3DQuality.num(Map3DQuality.row(session.kernel.data, "high"), col)
 		assert_gte(low, med, col + ": low over medium")
 		assert_gte(med, high, col + ": medium over high")
 
@@ -103,7 +103,7 @@ func _q_view() -> Map3DView:
 	packed.pack(root)
 	ResourceSaver.save(packed, _q_fixture)
 	root.free()
-	var v := Map3DView.create(Game.data, _q_fixture)
+	var v := Map3DView.create(session.kernel.data, _q_fixture)
 	# the authored scene fills its parent; pin the size these pixel counts assume
 	v.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	v.size = Vector2(800, 450)
@@ -145,8 +145,8 @@ func test_picks_round_trip_at_any_render_scale() -> void:
 			if checked >= 8:
 				break
 		assert_gt(checked, 0)
-		var capital := String(Game.data.kingdoms[Game.data.resolve_realm("player_realm")]["capital_burg"])
-		var burg: Dictionary = Game.data.burgs[capital]
+		var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+		var burg: Dictionary = session.kernel.data.burgs[capital]
 		v.set_military(false)  # the fleet lies at the capital; this is the town's pick
 		v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
 		assert_eq(v.pick_at(v.size * 0.5), {"kind": "burg", "code": capital}, tier)
@@ -156,12 +156,12 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	var v := _q_view()
 	v.set_quality("low")
 	var c := v.context()
-	var low := Map3DQuality.row(Game.data, "low")
-	assert_almost_eq(c.line_step(), Game.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
-	Game.clock.set_speed(1)
+	var low := Map3DQuality.row(session.kernel.data, "low")
+	assert_almost_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
+	session.clock.set_speed(1)
 	v._process(0.1)
 	assert_eq(v.cloud_count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (owner 2026-09-30)")
-	Game.clock.set_speed(0)
+	session.clock.set_speed(0)
 	assert_false((v.get_node("Viewport/World/Clouds/Shadows") as Node3D).visible)
 	assert_false((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
 	v.set_quality("ultra")
@@ -199,14 +199,14 @@ func test_the_pause_menu_remembers_the_tier() -> void:
 ## sky's own switch off, no tier turns it on.
 func test_a_tier_only_takes_effects_away() -> void:
 	var sky := _sky(true)
-	Map3DEnvironment.apply_effects_quality(sky, Map3DQuality.row(Game.data, "low"))
+	Map3DEnvironment.apply_effects_quality(sky, Map3DQuality.row(session.kernel.data, "low"))
 	assert_false(sky.environment.ssao_enabled, "low: no SSAO")
 	assert_false(sky.environment.ssil_enabled)
 	assert_true(sky.environment.fog_enabled, "the haze stays on every tier")
-	Map3DEnvironment.apply_effects_quality(sky, Map3DQuality.row(Game.data, "high"))
+	Map3DEnvironment.apply_effects_quality(sky, Map3DQuality.row(session.kernel.data, "high"))
 	assert_true(sky.environment.ssao_enabled)
 	var off := _sky(false)
-	Map3DEnvironment.apply_effects_quality(off, Map3DQuality.row(Game.data, "ultra"))
+	Map3DEnvironment.apply_effects_quality(off, Map3DQuality.row(session.kernel.data, "ultra"))
 	assert_false(off.environment.ssao_enabled, "the sky's own switch off wins over every tier")
 	sky.free()
 	off.free()
@@ -227,17 +227,17 @@ func test_the_finishing_effects_are_spent_up_close() -> void:
 	var vp := SubViewport.new()
 	var sky := _sky(true)
 	var env := sky.environment
-	var high := Map3DQuality.row(Game.data, "high")
-	var edge := Game.data.bal("map3d_close_effects_m")
-	Map3DCloseEffects.apply(Game.data, vp, sky, high, edge * 0.5)
+	var high := Map3DQuality.row(session.kernel.data, "high")
+	var edge := session.kernel.data.bal("map3d_close_effects_m")
+	Map3DCloseEffects.apply(session.kernel.data, vp, sky, high, edge * 0.5)
 	assert_eq(vp.msaa_3d, Viewport.MSAA_4X, "up close: MSAA 4x")
 	assert_eq(vp.screen_space_aa, Viewport.SCREEN_SPACE_AA_DISABLED)
 	assert_true(env.ssao_enabled)
-	Map3DCloseEffects.apply(Game.data, vp, sky, high, edge * 2.0)
+	Map3DCloseEffects.apply(session.kernel.data, vp, sky, high, edge * 2.0)
 	assert_eq(vp.msaa_3d, Viewport.MSAA_DISABLED, "far out: no MSAA")
 	assert_eq(vp.screen_space_aa, Viewport.SCREEN_SPACE_AA_SMAA, "but SMAA")
 	assert_false(env.ssao_enabled, "and no SSAO")
-	Map3DCloseEffects.apply(Game.data, vp, sky, Map3DQuality.row(Game.data, "ultra"), edge * 2.0)
+	Map3DCloseEffects.apply(session.kernel.data, vp, sky, Map3DQuality.row(session.kernel.data, "ultra"), edge * 2.0)
 	assert_eq(vp.msaa_3d, Viewport.MSAA_DISABLED, "ultra spends its MSAA up close too")
 	assert_eq(vp.screen_space_aa, Viewport.SCREEN_SPACE_AA_SMAA, "with SMAA far out")
 	assert_false(env.ssao_enabled, "and no SSAO")
@@ -265,6 +265,6 @@ func test_the_view_holds_its_pixels_under_the_tiers_cap() -> void:
 	assert_almost_eq(Map3DQuality.px_scale({"render_scale": "1.0", "max_px_scale": ""}, 2.3625), 2.3625,
 		0.0001, "no cap: the whole window")
 	for tier: String in ["low", "medium", "high", "ultra"]:
-		assert_gt(Map3DQuality.num(Map3DQuality.row(Game.data, tier), "max_px_scale", 0.0), 0.0, tier + " is capped")
-	assert_gte(Map3DQuality.num(Map3DQuality.row(Game.data, "ultra"), "max_px_scale", 0.0),
-		Map3DQuality.num(Map3DQuality.row(Game.data, "high"), "max_px_scale", 0.0), "ultra draws no fewer pixels than high")
+		assert_gt(Map3DQuality.num(Map3DQuality.row(session.kernel.data, tier), "max_px_scale", 0.0), 0.0, tier + " is capped")
+	assert_gte(Map3DQuality.num(Map3DQuality.row(session.kernel.data, "ultra"), "max_px_scale", 0.0),
+		Map3DQuality.num(Map3DQuality.row(session.kernel.data, "high"), "max_px_scale", 0.0), "ultra draws no fewer pixels than high")

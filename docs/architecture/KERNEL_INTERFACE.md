@@ -11,13 +11,13 @@ folder `scripts/kernel/`, entered through the class `Kernel`.
 
 | Layer | Folder | May use | May not |
 |---|---|---|---|
-| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in `ui/`, `llm/`, `common/`; the `Game` autoload; threads (`test_kernel_isolation.gd`) |
-| The UI's end of the queues | `scripts/ui/game.gd` (autoload `Game`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
+| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in `ui/`, `llm/`, `common/`, the session among them; threads (`test_kernel_isolation.gd`) |
+| The UI's end of the queues | `Session` (`scripts/ui/session.gd`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
 | Model seam | `scripts/llm/` | the kernel's validators | the state directly; it is reached only through `CourtVoice` |
-| Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `Game.send` / `Game.ask` for every write | writing anything the kernel holds |
+| Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `session.send` / `session.ask` for every write | writing anything the kernel holds |
 | Art keys | `scripts/common/` | kernel keys | the state |
 
-Which view folders may not read `Game`, and the tests that check it: `CLAUDE.md`, "Layers".
+Which view folders may not reach the session, and the tests that check it: `CLAUDE.md`, "Layers".
 
 Three rules hold everywhere:
 
@@ -26,7 +26,7 @@ Three rules hold everywhere:
   `append` / `erase` / `clear` on a table, not a write through a local variable that
   holds part of the state. There is no exception. A write is a command on the inbound
   queue. A test or a tool arranges a fixture the same way, with the `fixture` command
-  (`Game.fixture(func(s: GameState) -> void: ...)`), which runs inside a step.
+  (`session.fixture(func(s: GameState) -> void: ...)`), which runs inside a step.
   Two checks enforce this: a source scan (`test_kernel_isolation.gd`) and the write
   seal (section 2.5).
 - **Writes are queued; reads are not.** A read changes nothing, so it is synchronous.
@@ -118,10 +118,33 @@ state's save form at the end of every step and checks it at the start of the nex
 write between two steps, by any route, fails an assertion that names the two steps.
 Release builds skip the check.
 
-## 3. The UI's end: `Game`
+## 3. The UI's end: `Session`
 
-`Game` holds the running `Kernel` (`Game.kernel`), the play clock (`Game.clock`,
-section 3.2) and the model seam. It changes no state.
+A `Session` (`scripts/ui/session.gd`) holds one running `Kernel` (`session.kernel`), the
+play clock (`session.clock`, section 3.2) and the model seam. It changes no state.
+
+There is no global session. A view finds its own in the scene tree:
+
+- `Session.provide(node, s)` makes `node` the provider of `s` for everything under it.
+- `Session.of(node)` walks up from `node` to the nearest provider and returns its
+  session, or null when there is none.
+- A view looks it up once, as it enters the tree: `var session: Session`, set by
+  `session = Session.of(self)` in `_enter_tree`. A lookup walks the tree, so nothing
+  calls `Session.of` per read (no getter). A node used before it enters the tree is
+  handed its session by whoever makes it (`view.session = session`).
+- `GameRoot` uses a session provided above it if there is one; otherwise it makes its
+  own in `_enter_tree`, before its children enter. Either way it provides it.
+- A tool's root node makes one with `Session.make_on(self)`: a child, provided on it.
+- A test file extends `SessionTest` (`tests/session_test.gd`): the test node provides
+  the file's own session, made with the suite's settings when the test enters the tree.
+  A node a test never adds to the tree has no provider above it: the test provides on
+  it directly.
+- A static helper has no node to ask: it takes the session, or the `data` and `state`
+  it reads, as arguments.
+
+In `scripts/`, only `GameRoot` and `Session` make or provide a session; two sessions
+can run side by side, each on its own kernel (`tests/ui/test_session_lookup.gd`, which
+also checks that nothing names the old `Game` autoload).
 
 ### 3.1 Sending and receiving
 
@@ -130,23 +153,23 @@ section 3.2) and the model seam. It changes no state.
 | `send(kind, args := [], on_reply := Callable()) -> int` | post a command; `on_reply(reply)` runs after the step that runs it |
 | `await ask(kind, args := [])` | post a command and wait for its reply (the next frame at the latest). The caller is a coroutine from there on |
 | `run(kind, args := [])` | post, step at once and return the reply. Only for `PlayClock` (a day's result decides whether the next runs), tools and tests (`test_kernel_isolation.gd`) |
-| `pump()` | step the kernel if anything waits and deliver what came out; `Game._process` calls it once a frame |
+| `pump()` | step the kernel if anything waits and deliver what came out; `Session._process` calls it once a frame |
 | `on(kind, handler)`, `off(kind, handler)` | a handler for an event kind (section 2.4), or for `&"revision"` (no argument). A handler whose object is freed is dropped |
 | `fixture(edit := Callable())` | tests and tools: the `fixture` command, run at once |
-| `state`, `data`, `engine`, `current_report`, `last_error_detail` | read-only forwards to the kernel |
+| `kernel` | the running `Kernel`: a view reads the state through it (`session.kernel.state`, `session.kernel.data`, section 6); the session keeps no forwards |
 
 Delivery happens only in `pump`, after a step has finished: no handler runs while the
 kernel is half-way through a change. In a pump, the replies and events go out in the
 order the kernel produced them, then `revision` handlers once if it moved.
 
-Two places step the kernel: `Game.pump` and `Game.run`. In `scripts/`, only
-`play_clock.gd` calls `Game.run`; every other write is `send` or `ask`.
+Two places step the kernel: `Session.pump` and `Session.run`. In `scripts/`, only
+`play_clock.gd` calls `run`; every other write is `send` or `ask`.
 
 ### 3.2 The clock
 
 Time flows; there is no End Turn. The kernel never sees a second (invariant 2): the
-clock is the player's pacing and lives outside it, in `PlayClock` (`Game.clock`).
-`GameRoot._process` steps it; it runs each due day with `Game.run(&"advance_day")`.
+clock is the player's pacing and lives outside it, in `PlayClock` (`session.clock`).
+`GameRoot._process` steps it; it runs each due day with `session.run(&"advance_day")`.
 
 | Member | Meaning |
 |---|---|
@@ -156,15 +179,15 @@ clock is the player's pacing and lives outside it, in `PlayClock` (`Game.clock`)
 | `hold(who)`, `release(who, force := false)`, `is_holding(who)`, `held` | named holds ("ledger", "war_room", "recruitment", "battle_decision", "simulation_error"); a held clock does not start |
 | `speed_changed(speed)`, `held_changed(held)` | its own signals |
 
-`Game` keeps the clock in step with the kernel: a `decision` event holds it
+The session keeps the clock in step with the kernel: a `decision` event holds it
 ("battle_decision") or lets go; `day_stopped` holds it ("simulation_error");
 `reign_began` stops and unholds it; an accepted `resolve_battle_decision` stops it,
 and a face-off's notice runs it on at the resume speed.
 
 ### 3.3 Notifications between views
 
-`news_published(text)` (through `Game.publish_news`), `menu_requested`,
-`realm_card_requested` and `battle_view_requested(regiment)` are signals on `Game`.
+`news_published(text)` (through `session.publish_news`), `menu_requested`,
+`realm_card_requested` and `battle_view_requested(regiment)` are signals on the session.
 They are UI to UI and carry no kernel state.
 
 ## 4. Orders
@@ -173,7 +196,7 @@ They are UI to UI and carry no kernel state.
 
 ```gdscript
 var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "dest_px": at, ...}, target)
-Game.send(&"try_execute", [req], func(result: Dictionary) -> void: ...)
+session.send(&"try_execute", [req], func(result: Dictionary) -> void: ...)
 ```
 
 `ActionSystem.validate(req, state) -> Dictionary` returns a message (`Msg`,
@@ -221,7 +244,7 @@ live in the state (`military_events`, `battle_orders`, `unit_tasks`, `army_tasks
 
 ### 4.4 A typed order (the model)
 
-`Game.submit_free_text` → `CourtVoice` → `Voicer` makes **one** model call that returns a
+`Session.submit_free_text` → `CourtVoice` → `Voicer` makes **one** model call that returns a
 narrative and its impacts. The words the player typed reach the kernel first, as the
 `hear` command; the model's answer reaches it as `apply_order`. `ResponseValidator`
 keeps only legal action codes, clamped deltas and schema-listed world paths on the
@@ -340,8 +363,11 @@ Fields are read directly: `cohort.fit`, `cohort.count_of(status)`, `cohort.has_p
 - Snapshot them by value: `GameState.cohorts_to_dict(state.military_cohorts)`,
   `GameState.rosters_to_dict(state.military_rosters)`. A deep `duplicate()` of a table
   of objects shares the objects.
+- A test that runs the kernel or puts a view in the tree extends `SessionTest` and uses
+  its `session` (section 3).
 - A campaign for a test: `SuiteData.campaign(repo, seed)` returns a copy of a cached
-  campaign; `SuiteData.repo()` a copy of the loaded data.
+  campaign; `SuiteData.repo()` a copy of the loaded data with the battle stand-off off,
+  `SuiteData.loaded()` one exactly as loaded.
 
 ## 8. Saves
 

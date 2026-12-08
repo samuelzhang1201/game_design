@@ -27,7 +27,7 @@ func _lines(path: String) -> int:
 ## click say WHERE it landed instead of picking, right_click(), and one more
 ## parameter on attach() that hands the view to ArmyOrderMenu. Every one of
 ## those is a forwarder or a signal — the orders themselves are ArmyOrderMenu's,
-## because nothing under scripts/map3d may reach the Game autoload.
+## because nothing under scripts/map3d may reach the session.
 ##
 ## In both cases the camera_moved refresh is NOT here: the layer self-connects
 ## inside its own bind(), the same idiom Map3DHud.bind() uses, so the
@@ -40,8 +40,8 @@ func _lines(path: String) -> int:
 ## pause menu's switch, handed to the context and the units layer); the march's
 ## COMMIT / CANCEL and route menu — a route_clicked signal, aim_dest, the
 ## aim_code setter's HUD refresh and a route_ends() forwarder; and the sun's
-## round, one line in _process reading Game.clock.day_progress (the view is the one
-## script under scripts/map3d allowed the autoload). The rule is the layer's
+## round, one line in _process reading the session's clock.day_progress (the view is the
+## one script under scripts/map3d allowed the session). The rule is the layer's
 ## (Map3DEnvironment.sun_angles), the menus are ArmyOrderMenu's.
 ##
 ## 560 since the couriers (2026-09-27): the Couriers layer's @onready, its
@@ -51,7 +51,7 @@ func _lines(path: String) -> int:
 ## 561 since the dusk (2026-09-28): the FillLight's @onready, handed to
 ## Map3DEnvironment.sweep_sun, which does the work.
 ## 562 since the courier rides the day as it runs (owner 2026-09-28): one line
-## handing Game.clock.day_progress to the context (day_fn); the layer does the work.
+## handing the session's clock.day_progress to the context (day_fn); the layer does the work.
 ##
 ## 568 since the spy's right-click on the ground (2026-09-28): a signal and its
 ## emit — SpyOrderMenu does the work.

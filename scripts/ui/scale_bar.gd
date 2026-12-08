@@ -3,30 +3,31 @@ extends RefCounted
 ## The scale bar both maps draw in their bottom-right corner (library M-14):
 ## alternating filled and open segments under a bracketing line, the
 ## distance right-aligned above it, in terrain_palette scale_bar ink.
-## `bar` is {width_px, text}; `area` the drawing's size in its own px.
+## `data` gives its ink and sizes, `bar` is {width_px, text}; `area` the
+## drawing's size in its own px.
 ##
 ## `halo` (fix round 1, owner 2026-09-18): with alpha > 0, every stroke is
 ## laid first 2 px wider in this colour and the label gets a matching
 ## draw_string_outline, so the bar reads over bright ground (snow, sea) the
 ## way the 2D map never needed to. The 2D map passes nothing, so it stays
 ## pixel-identical to before this fix.
-static func draw(ci: CanvasItem, bar: Dictionary, area: Vector2,
+static func draw(ci: CanvasItem, data: DataRepository, bar: Dictionary, area: Vector2,
 		halo: Color = Color(0, 0, 0, 0)) -> void:
 	if bar.is_empty():
 		return
-	var color := TerrainPaint.palette_color(Game.data, "scale_bar", TerrainPaint.FALLBACK)
-	color.a = Game.data.bal("map_scale_bar_alpha")
+	var color := TerrainPaint.palette_color(data, "scale_bar", TerrainPaint.FALLBACK)
+	color.a = data.bal("map_scale_bar_alpha")
 	if color.a <= 0.0:
 		return
 	var glow := halo if halo.a > 0.0 else Color(0, 0, 0, 0)
 	var w: float = bar["width_px"]
-	var h := Game.data.bal("map_scale_bar_height_px")
-	var margin := Game.data.bal("map_scale_bar_margin_px")
+	var h := data.bal("map_scale_bar_height_px")
+	var margin := data.bal("map_scale_bar_margin_px")
 	var right := area.x - margin
 	var bottom := area.y - margin
 	var left := right - w
 	var top := bottom - h
-	var divisions := maxi(int(Game.data.bal("map_scale_bar_divisions")), 1)
+	var divisions := maxi(int(data.bal("map_scale_bar_divisions")), 1)
 	var step := w / float(divisions)
 	for i in divisions:
 		if i % 2 == 0:
@@ -44,7 +45,7 @@ static func draw(ci: CanvasItem, bar: Dictionary, area: Vector2,
 	var font := UiPalette.display_font()
 	if font == null:
 		return
-	var font_px := int(Game.data.bal("map_scale_bar_font_px"))
+	var font_px := int(data.bal("map_scale_bar_font_px"))
 	var text := String(bar["text"])
 	var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
 	var pos := Vector2(right - text_w, brow - 6.0)

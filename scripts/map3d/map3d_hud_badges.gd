@@ -46,7 +46,7 @@ func _cut() -> Array:
 		var m: Dictionary = all[id]
 		var cell: int = int(m["cell"])
 		# The fog (Intel, spec 2026-09-28 §1): a badge is a true output figure,
-		# so it wears only on land the crown controls. No Game here — Intel
+		# so it wears only on land the crown controls. No session here — Intel
 		# and ctx.state() are engine-side.
 		if Intel.level(ctx.repo, ctx.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":
 			continue

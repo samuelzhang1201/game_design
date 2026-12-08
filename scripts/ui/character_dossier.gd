@@ -10,9 +10,9 @@ func _ready() -> void:
 	%DossierClose.pressed.connect(hide)
 
 func show_character(id: String) -> void:
-	if Game.state == null or not Game.state.characters.has(id): return
+	if session.kernel.state == null or not session.kernel.state.characters.has(id): return
 	inspected_id = id
-	_show_speaker({"portrait_id":id, "speaker":Game.state.characters[id].display_name})
-	%AudienceTitle.text = "Character record — " + Game.state.characters[id].display_name
+	_show_speaker({"portrait_id":id, "speaker":session.kernel.state.characters[id].display_name})
+	%AudienceTitle.text = "Character record — " + session.kernel.state.characters[id].display_name
 	if _tab_index != 0: _select_tab(0)
 	show()

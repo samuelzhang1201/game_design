@@ -4,7 +4,15 @@ extends Control
 ## map, the spy's painting (sub-project D; hidden until installed) and his
 ## report; Seal closes it and hands its rect to the envelope flight.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 signal sealed(from: Rect2)
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## The dialog's look is scenes/panels/missive_report_popup.tscn (the letter's
@@ -39,7 +47,7 @@ func open(m: Dictionary) -> void:
 	for f: Dictionary in m["facts"]:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [String(f["label"]), Words.text(Game.data, Game.state, Intel.text_of(f))]
+		l.text = "%s: %s" % [String(f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
 		%ReportFacts.add_child(l)
 	var tex := GameArt.table(GameArt.COURIER_PAINTINGS).of("spy") as Texture2D
 	%Painting.texture = tex

@@ -11,7 +11,7 @@ extends Node3D
 ## behind the head a puff fades out (fade_behind). A piece is one world size at
 ## every zoom (Map3DUnits.height_m), so every size here is a share of it; far
 ## out the dust trails a regiment's flat counter the same. Presentation
-## only: nothing is saved or read by the engine. Never the Game autoload. All
+## only: nothing is saved or read by the engine. Never the session. All
 ## puffs are ONE MultiMesh of camera-facing quads, `max_puffs` at most.
 
 const MATERIAL := preload("res://scenes/map3d/materials/march_dust.tres")

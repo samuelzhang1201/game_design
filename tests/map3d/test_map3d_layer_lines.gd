@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Map3DLayerLines (spec 2026-09-20 §1): every see-through ribbon of the 3D
 ## map — roads, trails, manor edges, seams, the kingdom band/halo/ink, the
 ## hover and the selection — lives under one Lines node, one MeshInstance3D
@@ -9,14 +9,14 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func _lines() -> Map3DLayerLines:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(800, 450)
 	add_child_autofree(vp)
-	var ctx := Map3DContext.new(Game.data, WORLD)
+	var ctx := Map3DContext.new(session.kernel.data, WORLD)
 	ctx.viewport = vp
 	var lines := Map3DLayerLines.new()
 	lines.name = "Lines"
@@ -90,7 +90,7 @@ func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 	var lines := _lines()
 	var borders := Map3DLayerBorders.new()
 	borders.bind(lines.ctx, lines)
-	var mine := Game.data.resolve_realm("player_realm")
+	var mine := session.kernel.data.resolve_realm("player_realm")
 	var reads := [0]
 	lines.ctx.height_fn = func(_xz: Vector2) -> float:
 		reads[0] += 1
@@ -113,20 +113,20 @@ func test_revisited_hover_reuses_geometry_but_rescales_its_material() -> void:
 
 func test_ownership_change_invalidates_cached_hover_geometry() -> void:
 	var lines := _lines()
-	lines.ctx.state_fn = func() -> GameState: return Game.state
+	lines.ctx.state_fn = func() -> GameState: return session.kernel.state
 	var borders := Map3DLayerBorders.new()
 	borders.bind(lines.ctx, lines)
 	borders.refresh()
-	var mine := Game.data.resolve_realm("player_realm")
-	var raider := Game.data.resolve_realm("raider_realm")
-	var province: String = MapOwnership.provinces_of(Game.data, Game.state, raider)[0]
+	var mine := session.kernel.data.resolve_realm("player_realm")
+	var raider := session.kernel.data.resolve_realm("raider_realm")
+	var province: String = MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0]
 	borders.draw_hover(mine)
 	var first := lines.line_mesh("Hover")
-	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, mine, "test: hover conquest"))
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: hover conquest"))
 	assert_true(borders.refresh())
 	assert_not_same(lines.line_mesh("Hover"), first, "a conquest regenerates the active hover")
 	var expected := Map3DBorders.ribbon_arrays(Map3DBorders.kingdom_lines(
-		Game.data, Game.state, WORLD, mine, lines.ctx.line_step()), lines.ctx.height_at)
+		session.kernel.data, session.kernel.state, WORLD, mine, lines.ctx.line_step()), lines.ctx.height_at)
 	assert_eq(lines.line_mesh("Hover").surface_get_array_len(0),
 		(expected[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, raider, "test: hover conquest undone"))
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: hover conquest undone"))

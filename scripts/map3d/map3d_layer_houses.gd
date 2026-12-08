@@ -7,7 +7,7 @@ extends Node3D
 ## once per camera pose, never per frame.
 ##
 ## The bake placed every house (tools/map3d/bake_houses.py); this only
-## instances them, from Map3DContext alone — never the Game autoload.
+## instances them, from Map3DContext alone — never the session.
 ##
 ## Each type is a SCENE, scenes/models/buildings/<type>.tscn (GameArt's
 ## HOUSE_MODELS; owner 2026-10-04: 每个房屋的模型为什么不是一个场景), which

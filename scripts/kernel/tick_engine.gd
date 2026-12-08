@@ -16,7 +16,7 @@ func _init(d: DataRepository) -> void:
 ## One day (owner 2026-09-13: the smallest unit of time): the day now
 ## running (`state.day`) ENDS, and the next one begins. The thirtieth day's
 ## end is a tick. This compatibility adapter leaves an unstarted thirtieth
-## day for advance(); production Game uses resolve_day for every boundary.
+## day for advance(); the game itself uses resolve_day for every boundary.
 ## Returns the works finished today, [{cell, building}], or [] when blocked.
 func advance_day(state: GameState) -> Array:
 	if state.day >= Calendar.DAYS_PER_TICK and state.day_resolution.is_empty():
@@ -556,7 +556,7 @@ func _route_battle_reports(state: GameState, fights: Array) -> void:
 
 
 ## The regiments that reached their destination in the last advance_day, in
-## code order — read by Game for the news bar and by nothing else.
+## code order — read by the session for the news bar and by nothing else.
 var day_arrivals: Array = []
 
 ## The couriers' events of the last day (CourierSystem.ride_day), for the news bar.
@@ -589,7 +589,7 @@ var day_ai: Array = []
 
 ## The buildings the last advance() left idle that were working the month
 ## before (M5), [{cell, building, missing}] in cell then code order — read
-## by Game for the news bar, ONCE per spell idle; never in the TickReport.
+## by the session for the news bar, ONCE per spell idle; never in the TickReport.
 var newly_idle: Array = []
 
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.

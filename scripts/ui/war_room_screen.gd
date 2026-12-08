@@ -3,12 +3,16 @@ extends Control
 ## The WAR ROOM screen (owner 2026-10-01, spec 2026-10-01-war-room-design §1):
 ## laid exactly over the map panel (GameRoot fits it) like the LEDGER, so the
 ## left column keeps FACTS and the right column the council (invariant 10).
-## The only WAR ROOM piece that touches Game: it binds the view, redraws it
+## The only WAR ROOM piece that touches the session: it binds the view, redraws it
 ## after a state change (at most once a frame), opens a chosen regiment's
 ## folio docked in its upper-left, and runs orders through the map's own
 ## ArmyOrderMenu — an order is a blue arrow drawn for the selected regiments
 ## (spec 2026-10-08-war-room-draw-orders): the stroke is fitted into a route
 ## (WarOrderSketch) and the march's confirm opens with it.
+
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal closed
 
@@ -32,6 +36,10 @@ var _plans := WarPlanDesk.new()
 @onready var _view: WarRoomView = %View
 @onready var _orders: ArmyOrderMenu = %Orders
 @onready var _folio: WarFolioPanel = %Folio
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:
@@ -77,7 +85,7 @@ func view() -> WarRoomView:
 ## left held for whatever comes next.
 func _exit_tree() -> void:
 	if visible:
-		Game.clock.release("war_room")
+		session.clock.release("war_room")
 
 
 func _read_drawn() -> Dictionary:
@@ -120,8 +128,8 @@ func orders() -> ArmyOrderMenu:
 func open() -> void:
 	if not _bound:
 		_bound = true
-		_view.bind(Game.data, func() -> GameState: return Game.state,
-			func() -> bool: return Game.clock.speed <= 0, func() -> Dictionary: return _drawn)
+		_view.bind(session.kernel.data, func() -> GameState: return session.kernel.state,
+			func() -> bool: return session.clock.speed <= 0, func() -> Dictionary: return _drawn)
 		_view.set_font(UiPalette.role_font("body_italic"))
 		_build_board()
 		_orders.follow(_view)
@@ -129,25 +137,25 @@ func open() -> void:
 		var confirm := _orders.confirm_panel()
 		confirm.placed.connect(_make_way)
 		confirm.visibility_changed.connect(_make_way)
-		Game.on(&"revision", refresh)
-		(%Key as WarMarginKey).setup(Game.data, _view)
-		_folio.set_tier(Game.data, Map3DQuality.resolve_here(GameSettings.path))
+		session.on(&"revision", refresh)
+		(%Key as WarMarginKey).setup(session.kernel.data, _view)
+		_folio.set_tier(session.kernel.data, Map3DQuality.resolve_here(GameSettings.path))
 		_view.camera_moved.connect((%Key as WarMarginKey).queue_redraw)
 		(%Key as WarMarginKey).north_pressed.connect(_view.start_north)
 		var slip := %HoverSlip as WarHoverSlip
-		slip.setup(Game.data)
+		slip.setup(session.kernel.data)
 		_view.ground_hovered.connect(_on_ground_hovered)
 		_view.piece_hovered.connect(_on_piece_hovered)
 		_view.order_aimed.connect(_on_order_aimed)
 		_view.hover_cleared.connect(slip.hide_slip)
 		_view.plan_input().order_drawn.connect(_on_order_drawn)
-		_view.plan_input().refused.connect(Game.publish_news)
+		_view.plan_input().refused.connect(session.publish_news)
 		_view.set_caps_font(UiPalette.role_font("header"))
-		Game.on(&"plans_changed", _view.refresh_plans)
+		session.on(&"plans_changed", _view.refresh_plans)
 		_plans.bind(self, _view, %GroundMenu, %PlanForm, %PlanName, %ToolRoll, slip, _orders)
 	# the clock stops and nothing starts it while the room is open (owner
 	# 2026-10-02: 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出)
-	Game.clock.hold("war_room")
+	session.clock.hold("war_room")
 	_drawn = _read_drawn()
 	visible = true
 	_view.set_active(true)
@@ -168,7 +176,7 @@ func _show_board_chrome(on: bool) -> void:
 		_orders.withdraw_aim()
 		(%HoverSlip as WarHoverSlip).hide_slip()
 	if on:
-		Game.send(&"mark_missives_seen")   # the easel faced: its letters are seen
+		session.send(&"mark_missives_seen")   # the easel faced: its letters are seen
 	%BackToTable.visible = on
 	_make_way()   # the margin slip makes way for the board (and for a docked book)
 	%KeySlip.visible = not on
@@ -191,10 +199,10 @@ func board_screen() -> MissiveScreen:
 func _build_board() -> void:
 	_board_vp = SubViewport.new()
 	_board_vp.name = "BoardViewport"
-	var w := int(Game.data.bal("war_board_px"))
+	var w := int(session.kernel.data.bal("war_board_px"))
 	_board_vp.size = Vector2i(w, int(round(float(w) * 0.8 / 1.2)))
 	# laid out at war_board_layout_px, drawn at war_board_px: larger type, still sharp
-	var lw := int(Game.data.bal("war_board_layout_px"))
+	var lw := int(session.kernel.data.bal("war_board_layout_px"))
 	_board_vp.size_2d_override = Vector2i(lw, int(round(float(lw) * 0.8 / 1.2)))
 	_board_vp.size_2d_override_stretch = true
 	_board_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -263,9 +271,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _home_sheet() -> int:
-	var home := MapManors.home_province(Game.data, Game.state)
-	var row: Dictionary = Game.data.provinces.get(home, {})
-	return maxi(0, WarSheets.sheet_of(Game.data, Vector2(
+	var home := MapManors.home_province(session.kernel.data, session.kernel.state)
+	var row: Dictionary = session.kernel.data.provinces.get(home, {})
+	return maxi(0, WarSheets.sheet_of(session.kernel.data, Vector2(
 		float(row.get("center_x", 0)), float(row.get("center_y", 0)))))
 
 
@@ -274,11 +282,11 @@ func set_tier(tier: String) -> void:
 	if not _bound:
 		return   # bind reads the tier itself
 	_view.set_tier(tier)
-	_folio.set_tier(Game.data, tier)
+	_folio.set_tier(session.kernel.data, tier)
 
 
 func lay_sheet(index: int) -> void:
-	var series: Array = WarSheets.series(Game.data)
+	var series: Array = WarSheets.series(session.kernel.data)
 	if index < 0 or index >= series.size():
 		return
 	_view.lay_sheet(index)
@@ -287,7 +295,7 @@ func lay_sheet(index: int) -> void:
 ## A sheet was laid (at once, or at the roll-up's midpoint): its title, and
 ## the margin of the regiments standing on the others.
 func _on_laid(index: int) -> void:
-	var s: Dictionary = _view.laid_sheet() if not _view.laid_sheet().is_empty() else WarSheets.series(Game.data)[index]
+	var s: Dictionary = _view.laid_sheet() if not _view.laid_sheet().is_empty() else WarSheets.series(session.kernel.data)[index]
 	%Title.text = "Sheet %s · %s" % [s["id"], s["name"]] if String(s["name"]) != "" else "Sheet %s" % s["id"]
 	_fill_margin()
 	%Key.queue_redraw()   # a new sheet, a new scale
@@ -305,9 +313,9 @@ func _dress_leather() -> void:
 ## One flat button per regiment off this sheet ("label → numeral") that lays
 ## its sheet; an empty sheet says so (spec §6).
 func _fill_margin() -> void:
-	var series := WarSheets.series(Game.data)
+	var series := WarSheets.series(session.kernel.data)
 	var sheet := _view.sheet_key()
-	var split := WarRoom.partition(Game.data, Game.state, _view.laid_sheet(), _drawn)
+	var split := WarRoom.partition(session.kernel.data, session.kernel.state, _view.laid_sheet(), _drawn)
 	var off: Array = split["off"]
 	var sig: Array = [sheet, off.map(func(p: Dictionary) -> String: return "%s@%d" % [p["code"], int(p["sheet"])]),
 		(split["on"] as Array).is_empty()]
@@ -323,7 +331,7 @@ func _fill_margin() -> void:
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
-		var reg := Units.row(Game.data, String(p["code"]), Game.state)
+		var reg := Units.row(session.kernel.data, String(p["code"]), session.kernel.state)
 		b.text = "%s → %s" % [reg.get("label", p["code"]), series[to]["id"]]
 		# a slip of tight rows in the slip's ink (the WarMarginRow kind)
 		b.theme_type_variation = &"WarMarginRow"
@@ -334,7 +342,7 @@ func _fill_margin() -> void:
 	# grows down over the sheet's corner and its pieces
 	var rows := box.get_child_count()
 	var scroll: ScrollContainer = %MarginScroll
-	var cap := int(Game.data.bal("war_margin_rows"))
+	var cap := int(session.kernel.data.bal("war_margin_rows"))
 	var row_h := (box.get_child(0) as Control).get_combined_minimum_size().y if rows > 0 else 0.0
 	var height := row_h * float(mini(rows, cap))
 	if bool(sig[2]):
@@ -380,7 +388,7 @@ func _on_leave(choice: String) -> void:
 	_leave_then = Callable()
 	match choice:
 		"discard":
-			Game.send(&"discard_drafts")
+			session.send(&"discard_drafts")
 			close()
 		"keep":
 			close()
@@ -432,11 +440,11 @@ func close(animate := true) -> void:
 	_view.set_active(false)
 	_view.clear_selection()   # a closed room's selection must never take Escape
 	# let go, but not restarted: the player starts the clock again (owner 2026-10-02)
-	Game.clock.release("war_room")
+	session.clock.release("war_room")
 	closed.emit()
 	if animate and get_parent() != null:
 		WarScrollReveal.play(get_parent(), rect, picture, false,
-			Game.data.bal("war_unroll_s"), Game.data.bal("war_unroll_roller_px"))
+			session.kernel.data.bal("war_unroll_s"), session.kernel.data.bal("war_unroll_roller_px"))
 
 
 func refresh() -> void:
@@ -462,22 +470,22 @@ func _process(_delta: float) -> void:
 ## The pointer rested on the table: read the ground for the chosen regiment
 ## (spec 2026-10-07-war-room-scale-hover §4).
 func _on_ground_hovered(pack_px: Vector2, screen_px: Vector2) -> void:
-	var r := WarGround.reading(Game.data, Game.state, pack_px, _view.selected_army())
-	_show_slip(WarGround.lines(Game.data, r), screen_px)
+	var r := WarGround.reading(session.kernel.data, session.kernel.state, pack_px, _view.selected_army())
+	_show_slip(WarGround.lines(session.kernel.data, r), screen_px)
 
 
 ## The pointer rested on a piece: the one unit it stands for (one piece a
 ## unit, spec 2026-10-07-army-split-and-ground §5.4), its combat figures
 ## (WarPieceSlip).
 func _on_piece_hovered(code: String, screen_px: Vector2) -> void:
-	_show_slip(WarPieceSlip.lines(Game.data, WarPieceSlip.reading(Game.data, Game.state, [code])), screen_px)
+	_show_slip(WarPieceSlip.lines(session.kernel.data, WarPieceSlip.reading(session.kernel.data, session.kernel.state, [code])), screen_px)
 
 
 ## An order arrow being drawn: read its tip for the selection's first
 ## regiment, with the days there.
 func _on_order_aimed(code: String, pack_px: Vector2, screen_px: Vector2) -> void:
-	var r := WarGround.reading(Game.data, Game.state, pack_px, code)
-	var lines := WarGround.lines(Game.data, r)
+	var r := WarGround.reading(session.kernel.data, session.kernel.state, pack_px, code)
+	var lines := WarGround.lines(session.kernel.data, r)
 	lines.append_array(_plans.contact_lines(code, pack_px))   # a supposed host within reach of the tip
 	_show_slip(lines, screen_px, true)
 
@@ -525,15 +533,15 @@ func _make_way() -> void:
 ## regiment joining it where it stands nearest, and the march's confirm opened
 ## with every regiment's route — or the news says why not.
 func _on_order_drawn(codes: Array, samples: PackedVector2Array, tol: float) -> void:
-	var path := WarOrderSketch.fit(Game.data, samples, tol)
+	var path := WarOrderSketch.fit(session.kernel.data, samples, tol)
 	if path.size() < 2:
-		Game.publish_news("Draw the march's route a little longer.")
+		session.publish_news("Draw the march's route a little longer.")
 		return
 	var routes := {}
 	for c: Variant in codes:
 		var code := String(c)
-		routes[code] = WarOrderSketch.route_for(Game.data, _view.position_of(code), path)
+		routes[code] = WarOrderSketch.route_for(session.kernel.data, _view.position_of(code), path)
 	var tip: Variant = _view.screen_pos_of_px(path[path.size() - 1])
 	var why := _orders.plan_group(codes, routes, path[path.size() - 1], tip if tip != null else Vector2.ZERO)
 	if why != "":
-		Game.publish_news(why)
+		session.publish_news(why)

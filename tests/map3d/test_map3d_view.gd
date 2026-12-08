@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Map3DView: the 3D MAP tab's view. It loads the built Terrain3D scene only
 ## when first shown, frames the player's capital, places a marker per
 ## settlement from live data, and turns rendering off while hidden. The real
@@ -16,7 +16,7 @@ var _rivers_json := _dir.path_join("rivers.json")
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -31,7 +31,8 @@ func before_all() -> void:
 ## review, owner 2026-09-18).
 func after_each() -> void:
 	if _table_was >= 0.0:
-		Game.data.balance["ui_war_table"] = _table_was
+		UiPalette.data().balance["ui_war_table"] = _table_was
+		session.kernel.data.balance["ui_war_table"] = _table_was   # MapPalette reads the session's
 		_table_was = -1.0
 	if FileAccess.file_exists(_rivers_json):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(_rivers_json))
@@ -42,25 +43,26 @@ func after_each() -> void:
 var _table_was := -1.0
 
 func _leather() -> void:
-	_table_was = Game.data.bal("ui_war_table")
-	Game.data.balance["ui_war_table"] = 0.0
+	_table_was = UiPalette.data().bal("ui_war_table")
+	UiPalette.data().balance["ui_war_table"] = 0.0
+	session.kernel.data.balance["ui_war_table"] = 0.0
 
 func _view(path: String = _fixture) -> Map3DView:
-	var v := Map3DView.create(Game.data, path)
+	var v := Map3DView.create(session.kernel.data, path)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	return v
 
 
 func _capital_xz() -> Vector2:
-	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
-	var burg: Dictionary = Game.data.burgs[String(realm["capital_burg"])]
+	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var burg: Dictionary = session.kernel.data.burgs[String(realm["capital_burg"])]
 	return Map3DGeometry.pack_to_world(WORLD, Vector2(float(burg["x"]), float(burg["y"])))
 
 
 func test_the_default_path_is_the_packs_built_scene() -> void:
-	assert_eq(Map3DView.scene_path_for(Game.data.map_id),
-		"res://scenes/map3d/worlds/%s.tscn" % Game.data.map_id)
+	assert_eq(Map3DView.scene_path_for(session.kernel.data.map_id),
+		"res://scenes/map3d/worlds/%s.tscn" % session.kernel.data.map_id)
 
 
 func test_nothing_loads_until_the_view_is_first_shown() -> void:
@@ -84,17 +86,17 @@ func test_an_unbuilt_map_says_how_to_build_it() -> void:
 func test_it_opens_on_the_players_home_province() -> void:
 	var v := _view()
 	v.activate()
-	var capital := String(Game.data.kingdoms[Game.data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 	var home := {}
-	for code: String in Game.data.provinces:
-		if String(Game.data.provinces[code].get("capital_burg", "")) == capital:
-			home = Game.data.provinces[code]
+	for code: String in session.kernel.data.provinces:
+		if String(session.kernel.data.provinces[code].get("capital_burg", "")) == capital:
+			home = session.kernel.data.provinces[code]
 	var xz := Map3DGeometry.pack_to_world(WORLD, Vector2(float(home["center_x"]), float(home["center_y"])))
 	assert_almost_eq(v.target().x, xz.x, 0.01)
 	assert_almost_eq(v.target().y, xz.y, 0.01)
 	# by the scale bar (owner 2026-09-27): its full run spans map3d_zoom_start_scale
-	assert_almost_eq(v.distance(), Map3DGeometry.distance_for_bar(Game.data, v.context().meta,
-		Game.data.bal("map3d_zoom_start_scale"), v.context().view_size.y), 0.01)
+	assert_almost_eq(v.distance(), Map3DGeometry.distance_for_bar(session.kernel.data, v.context().meta,
+		session.kernel.data.bal("map3d_zoom_start_scale"), v.context().view_size.y), 0.01)
 	assert_true(v.camera().current, "the rig's camera is the viewport's")
 	assert_false(v.notice().visible)
 
@@ -103,9 +105,9 @@ func test_every_settlement_gets_a_marker_by_group() -> void:
 	var v := _view()
 	v.activate()
 	var expected := {}
-	for code: String in Game.data.burgs:
-		var g := String(Game.data.burgs[code].get("group", ""))
-		if Game.data.map3d_settlements.has(g):
+	for code: String in session.kernel.data.burgs:
+		var g := String(session.kernel.data.burgs[code].get("group", ""))
+		if session.kernel.data.map3d_settlements.has(g):
 			expected[g] = int(expected.get(g, 0)) + 1
 	var got := v.marker_counts()
 	assert_eq(got, expected)
@@ -117,7 +119,7 @@ func test_rings_take_their_size_from_the_table() -> void:
 	v.activate()
 	var mmi := v.world().get_node("Markers/Capital") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-	var spec: Dictionary = Game.data.map3d_settlements["capital"]
+	var spec: Dictionary = session.kernel.data.map3d_settlements["capital"]
 	assert_almost_eq(float(mat.get_shader_parameter("ring_px")), float(spec["ring_px"]), 0.001,
 		"design px at the headless render scale of 1")
 	assert_almost_eq(float(mat.get_shader_parameter("line_px")), float(spec["line_px"]), 0.001)
@@ -125,7 +127,7 @@ func test_rings_take_their_size_from_the_table() -> void:
 	assert_almost_eq(float(mat.get_shader_parameter("inner_px")), float(spec["inner_px"]), 0.001)
 	var ctx := v.context()
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")),
-		Map3DGeometry.settlement_dot_min_view_m(Game.data, ctx.meta, ctx.view_size.y), 0.001,
+		Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.view_size.y), 0.001,
 		"the dot hides below this distance")
 
 
@@ -136,7 +138,7 @@ func test_the_selection_ring_never_hides_by_distance() -> void:
 	var v := _view()
 	v.activate()
 	var markers := v.world().get_node("Markers") as Map3DLayerSettlements
-	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
+	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
 	markers.show_selected(String(realm["capital_burg"]))
 	var mmi := v.world().get_node("Markers/Selected") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
@@ -146,8 +148,8 @@ func test_the_selection_ring_never_hides_by_distance() -> void:
 func test_a_clicked_settlement_wears_the_gold_ring_until_cleared() -> void:
 	var v := _view()
 	v.activate()
-	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
-	var burg: Dictionary = Game.data.burgs[String(realm["capital_burg"])]
+	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
+	var burg: Dictionary = session.kernel.data.burgs[String(realm["capital_burg"])]
 	v.set_military(false)  # the fleet lies at the capital; this is the town's click
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
 	_click(v, v.size * 0.5)
@@ -171,8 +173,8 @@ func test_the_selection_ring_falls_back_to_dot_px_for_every_group() -> void:
 	var k := markers.selected_ring_scale
 	for group: String in ["capital", "village"]:
 		var code := ""
-		for c: String in Game.data.burgs:
-			if String(Game.data.burgs[c].get("group", "")) == group:
+		for c: String in session.kernel.data.burgs:
+			if String(session.kernel.data.burgs[c].get("group", "")) == group:
 				code = c
 				break
 		assert_ne(code, "", "the pack has a " + group)
@@ -180,7 +182,7 @@ func test_the_selection_ring_falls_back_to_dot_px_for_every_group() -> void:
 		assert_true(markers.selected_visible(), group + "'s ring shows")
 		var mmi := v.world().get_node("Markers/Selected") as MultiMeshInstance3D
 		var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-		var spec: Dictionary = Game.data.map3d_settlements[group]
+		var spec: Dictionary = session.kernel.data.map3d_settlements[group]
 		var want_ring := float(spec["dot_px"]) * 2.0 * k
 		assert_almost_eq(float(mat.get_shader_parameter("ring_px")), want_ring, 0.01,
 			group + "'s selection ring outer diameter, design px at render scale 1")
@@ -193,7 +195,7 @@ func test_a_far_village_carries_its_max_view_m_from_the_table() -> void:
 	v.activate()
 	var mmi := v.world().get_node("Markers/Village") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
-	var spec: Dictionary = Game.data.map3d_settlements["village"]
+	var spec: Dictionary = session.kernel.data.map3d_settlements["village"]
 	assert_almost_eq(float(mat.get_shader_parameter("max_view_m")), float(spec["max_view_m"]), 0.001)
 	assert_almost_eq(float(mat.get_shader_parameter("fade_start")), Map3DLayerSettlements.fade_start(),
 		0.001, "the shader and pick_at read one fade start")
@@ -214,13 +216,13 @@ func test_a_far_village_carries_its_max_view_m_from_the_table() -> void:
 ## threshold against the ceiling at all, which is exactly how a 40 km
 ## threshold shipped against a 33 km ceiling unnoticed).
 func test_every_tier_has_a_nonempty_draw_window() -> void:
-	var ceiling := Map3DGeometry.zoom_ceiling_m(Game.data.bal("map3d_zoom_max_m"),
-		Game.data.bal("map3d_zoom_max_scale"), Map3DGeometry.map_units_per_metre(Game.data.map_info, WORLD),
-		Game.data.bal("map_scale_bar_max_px"), Game.data.bal("map3d_fov_deg"), 450.0)
-	var min_m := Map3DGeometry.settlement_dot_min_view_m(Game.data, WORLD, 450.0)
+	var ceiling := Map3DGeometry.zoom_ceiling_m(session.kernel.data.bal("map3d_zoom_max_m"),
+		session.kernel.data.bal("map3d_zoom_max_scale"), Map3DGeometry.map_units_per_metre(session.kernel.data.map_info, WORLD),
+		session.kernel.data.bal("map_scale_bar_max_px"), session.kernel.data.bal("map3d_fov_deg"), 450.0)
+	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, WORLD, 450.0)
 	var fade_start: float = Map3DLayerSettlements.fade_start()
-	for group: String in Game.data.map3d_settlements:
-		var spec: Dictionary = Game.data.map3d_settlements[group]
+	for group: String in session.kernel.data.map3d_settlements:
+		var spec: Dictionary = session.kernel.data.map3d_settlements[group]
 		var max_m := float(spec["max_view_m"])
 		assert_gt(minf(max_m * fade_start, ceiling), min_m,
 			group + "'s draw window (max_view_m x the ring's fade_start, capped at the "
@@ -247,13 +249,13 @@ func test_the_tier_materials_carry_the_computed_threshold_inside_the_reachable_r
 		v.size = Vector2(800, h)
 		v.activate()
 		var ctx := v.context()
-		var expected := Map3DGeometry.settlement_dot_min_view_m(Game.data, ctx.meta, ctx.view_size.y)
+		var expected := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.view_size.y)
 		var rig := v.component("rig") as Map3DCameraRig
 		assert_lt(expected, rig.max_distance(),
 			"view height %d: the computed threshold must sit below the reachable ceiling" % h)
-		assert_gt(expected, Game.data.bal("map3d_zoom_min_m"),
+		assert_gt(expected, session.kernel.data.bal("map3d_zoom_min_m"),
 			"view height %d: the computed threshold must sit above the closest zoom" % h)
-		for group: String in Game.data.map3d_settlements:
+		for group: String in session.kernel.data.map3d_settlements:
 			var mmi := v.world().get_node("Markers/%s" % group.capitalize()) as MultiMeshInstance3D
 			var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 			assert_almost_eq(float(mat.get_shader_parameter("min_view_m")), expected, 0.001,
@@ -309,10 +311,10 @@ func test_the_wheel_zooms_within_the_clamp() -> void:
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	wheel.pressed = true
 	v._gui_input(wheel)
-	assert_almost_eq(v.distance(), d0 / Game.data.bal("map3d_zoom_factor"), 0.01, "a notch in")
+	assert_almost_eq(v.distance(), d0 / session.kernel.data.bal("map3d_zoom_factor"), 0.01, "a notch in")
 	for i in 200:
 		v._gui_input(wheel)
-	assert_almost_eq(v.distance(), Game.data.bal("map3d_zoom_min_m"), 0.01, "clamped")
+	assert_almost_eq(v.distance(), session.kernel.data.bal("map3d_zoom_min_m"), 0.01, "clamped")
 
 
 func test_a_right_drag_pans_and_a_middle_drag_turns() -> void:
@@ -324,7 +326,7 @@ func test_a_right_drag_pans_and_a_middle_drag_turns() -> void:
 	assert_lt(v.target().x, t0.x, "the ground follows the mouse right, the target goes left")
 	assert_eq(v.yaw(), yaw0, "a right drag never turns")
 	_drag(v, MOUSE_BUTTON_MIDDLE, Vector2(40, 0))
-	assert_almost_eq(v.yaw(), yaw0 - 40.0 * Game.data.bal("map3d_rotate_deg_per_px"), 0.001)
+	assert_almost_eq(v.yaw(), yaw0 - 40.0 * session.kernel.data.bal("map3d_rotate_deg_per_px"), 0.001)
 
 
 func test_a_left_drag_never_pans() -> void:
@@ -389,11 +391,11 @@ func test_clouds_come_with_play_and_go_with_pause() -> void:
 	var v := _view()
 	v.activate()
 	assert_true("Clouds" in v.layer_names())
-	Game.clock.set_speed(1)
+	session.clock.set_speed(1)
 	v._process(0.1)
 	var deck := v.world().get_node("Clouds") as Map3DLayerClouds
 	assert_eq(v.cloud_count(), deck.max_clouds)
-	Game.clock.set_speed(0)
+	session.clock.set_speed(0)
 	v._process(deck.fade_s + 0.1)
 	assert_eq(v.cloud_count(), 0)
 
@@ -418,9 +420,9 @@ func _drag(v: Map3DView, button: MouseButton, by: Vector2) -> void:
 func test_a_click_on_a_settlement_opens_its_card() -> void:
 	var v := _view()
 	v.activate()
-	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
+	var realm: Dictionary = session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]
 	var code := String(realm["capital_burg"])
-	var burg: Dictionary = Game.data.burgs[code]
+	var burg: Dictionary = session.kernel.data.burgs[code]
 	v.set_military(false)  # the fleet lies at the capital; this is the town's click
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
 	watch_signals(v)
@@ -434,7 +436,7 @@ func test_a_click_on_open_land_names_its_province() -> void:
 	var v := _view()
 	v.activate()
 	var spot := _open_land()
-	v.look_at_pack(spot["px"], Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(spot["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	watch_signals(v)
 	_click(v, v.size * 0.5)
 	assert_signal_emitted_with_parameters(v, "province_selected", [spot["province"]])
@@ -448,7 +450,7 @@ func test_a_click_on_open_land_names_its_province() -> void:
 func test_a_thinned_village_is_not_picked_at_a_far_zoom() -> void:
 	var v := _view()
 	v.activate()
-	var far := Game.data.bal("map3d_zoom_max_m")
+	var far := session.kernel.data.bal("map3d_zoom_max_m")
 	var village := _lone_village(far)
 	assert_false(village.is_empty(), "the pack has a village away from shown rings")
 	v.look_at_pack(village["px"], far)
@@ -456,29 +458,29 @@ func test_a_thinned_village_is_not_picked_at_a_far_zoom() -> void:
 	assert_eq(String(picked.get("kind", "")), "province", "the hidden ring is skipped")
 	assert_eq(String(picked.get("code", "")), village["province"])
 	# The same village is picked up close, where its ring shows.
-	v.look_at_pack(village["px"], Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(village["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	assert_eq(v.pick_at(v.size * 0.5), {"kind": "burg", "code": village["code"]})
 
 
 ## A village with a province under it, whose tier ring is hidden at `at_m`
 ## and with no burg of a tier still shown at `at_m` within 150 pack px.
 func _lone_village(at_m: float) -> Dictionary:
-	var img := (load(Game.data.province_texture_path) as Texture2D).get_image()
+	var img := (load(session.kernel.data.province_texture_path) as Texture2D).get_image()
 	var fade := Map3DLayerSettlements.fade_start()
-	var codes: Array = Game.data.burgs.keys()
+	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		var b: Dictionary = Game.data.burgs[code]
+		var b: Dictionary = session.kernel.data.burgs[code]
 		if String(b.get("group", "")) != "village":
 			continue
 		var px := Vector2(float(b["x"]), float(b["y"]))
 		var pid := MapIndex.id_at(img, Vector2i(px.floor()))
-		var prov := String(Game.data.province_by_id(pid).get("province_code", ""))
+		var prov := String(session.kernel.data.province_by_id(pid).get("province_code", ""))
 		if prov == "":
 			continue
 		var clear := true
-		for o: Dictionary in Game.data.burgs.values():
-			var spec: Dictionary = Game.data.map3d_settlements.get(String(o.get("group", "")), {})
+		for o: Dictionary in session.kernel.data.burgs.values():
+			var spec: Dictionary = session.kernel.data.map3d_settlements.get(String(o.get("group", "")), {})
 			if spec.is_empty() or float(spec["max_view_m"]) * fade <= at_m:
 				continue
 			if Vector2(float(o["x"]), float(o["y"])).distance_to(px) < 150.0:
@@ -502,7 +504,7 @@ func test_closing_the_card_clears_the_selection() -> void:
 	var v := _view()
 	v.activate()
 	var spot := _open_land()
-	v.look_at_pack(spot["px"], Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(spot["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	_click(v, v.size * 0.5)
 	watch_signals(v)
 	v.clear_selection()
@@ -515,9 +517,9 @@ func test_borders_and_seams_are_laid_from_the_live_outlines() -> void:
 	var v := _view()
 	v.activate()
 	var rings: Array = []
-	for code: String in Game.data.kingdoms:
-		rings.append_array(Map3DBorders.kingdom_lines(Game.data, Game.state, WORLD, code,
-			Game.data.bal("map3d_line_step_m")))
+	for code: String in session.kernel.data.kingdoms:
+		rings.append_array(Map3DBorders.kingdom_lines(session.kernel.data, session.kernel.state, WORLD, code,
+			session.kernel.data.bal("map3d_line_step_m")))
 	var expected: PackedVector3Array = Map3DBorders.ribbon_arrays(rings,
 		func(_xz: Vector2) -> float: return 5.0)[Mesh.ARRAY_VERTEX]
 	var kingdoms := v.line_mesh("Kingdoms")
@@ -542,8 +544,8 @@ func test_the_kingdom_border_is_band_halo_and_ink() -> void:
 	assert_eq(band.surface_get_array_len(0), v.line_mesh("Kingdoms").surface_get_array_len(0),
 		"the band follows every ring the ink does")
 	var cols: PackedColorArray = band.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	var player := Game.data.resolve_realm("player_realm")
-	assert_true(cols.has(MapPalette.color_of(Game.data, player)), "the player's realm wears its colour")
+	var player := session.kernel.data.resolve_realm("player_realm")
+	assert_true(cols.has(MapPalette.color_of(session.kernel.data, player)), "the player's realm wears its colour")
 	var halo := v.line_mesh("KingdomHalo").surface_get_material(0) as ShaderMaterial
 	var ink := v.line_mesh("Kingdoms").surface_get_material(0) as ShaderMaterial
 	assert_lt(mat.render_priority, Map3DView.PRIORITY_SEAMS, "the band under the seams")
@@ -555,13 +557,13 @@ func test_a_conquest_redraws_the_borders() -> void:
 	var v := _view()
 	v.activate()
 	var before := v.line_mesh("Kingdoms")
-	var player := Game.data.resolve_realm("player_realm")
-	var raider := Game.data.resolve_realm("raider_realm")
-	var province := String(MapOwnership.provinces_of(Game.data, Game.state, raider)[0])
-	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, player, "test: conquest"))
+	var player := session.kernel.data.resolve_realm("player_realm")
+	var raider := session.kernel.data.resolve_realm("raider_realm")
+	var province := String(MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0])
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, player, "test: conquest"))
 	v.refresh_borders()
 	assert_ne(v.line_mesh("Kingdoms"), before, "a new mesh for the new outline")
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func test_a_pinch_zooms_and_a_two_finger_drag_pans() -> void:
@@ -623,15 +625,15 @@ func _click(v: Map3DView, at: Vector2) -> void:
 
 ## A land pixel of some province with no settlement within 60 px of it.
 func _open_land() -> Dictionary:
-	var img := (load(Game.data.province_texture_path) as Texture2D).get_image()
+	var img := (load(session.kernel.data.province_texture_path) as Texture2D).get_image()
 	for y in range(40, img.get_height() - 40, 25):
 		for x in range(40, img.get_width() - 40, 25):
 			var pid := MapIndex.id_at(img, Vector2i(x, y))
-			var code := String(Game.data.province_by_id(pid).get("province_code", ""))
+			var code := String(session.kernel.data.province_by_id(pid).get("province_code", ""))
 			if code == "":
 				continue
 			var clear := true
-			for b: Dictionary in Game.data.burgs.values():
+			for b: Dictionary in session.kernel.data.burgs.values():
 				if Vector2(float(b["x"]), float(b["y"])).distance_to(Vector2(x, y)) < 60.0:
 					clear = false
 					break
@@ -646,9 +648,9 @@ func test_the_hud_is_over_the_view_and_the_compass_turns_it_north() -> void:
 	var hud := v.get_node("Hud") as Map3DHud
 	assert_not_null(hud)
 	# owner 2026-10-07: on the war table it sits inside the map's top-left, 1.2x the table's 104 px
-	var m := Game.data.bal("map_compass_margin_px")
-	assert_eq(hud.compass_rect(), Rect2(Vector2(m, m), Vector2.ONE * Game.data.bal("map_compass_size_px_table")))
-	assert_eq(Game.data.bal("map_compass_size_px_table"), 125.0)
+	var m := session.kernel.data.bal("map_compass_margin_px")
+	assert_eq(hud.compass_rect(), Rect2(Vector2(m, m), Vector2.ONE * session.kernel.data.bal("map_compass_size_px_table")))
+	assert_eq(session.kernel.data.bal("map_compass_size_px_table"), 125.0)
 	_drag(v, MOUSE_BUTTON_MIDDLE, Vector2(80, 0))
 	assert_ne(v.yaw(), 0.0)
 	var press := InputEventMouseButton.new()
@@ -656,7 +658,7 @@ func test_the_hud_is_over_the_view_and_the_compass_turns_it_north() -> void:
 	press.pressed = true
 	press.position = hud.compass_rect().get_center()
 	v._gui_input(press)
-	v._process(Game.data.bal("map3d_compass_reset_s") + 0.01)
+	v._process(session.kernel.data.bal("map3d_compass_reset_s") + 0.01)
 	assert_almost_eq(v.yaw(), 0.0, 0.001)
 
 
@@ -665,7 +667,7 @@ func test_the_leather_map_keeps_its_own_compass_size() -> void:
 	var v := _view()
 	v.activate()
 	var hud := v.get_node("Hud") as Map3DHud
-	assert_eq(hud.compass_rect().size.x, Game.data.bal("map_compass_size_px"))
+	assert_eq(hud.compass_rect().size.x, session.kernel.data.bal("map_compass_size_px"))
 
 
 func test_a_compass_press_that_moves_does_not_pan_or_select() -> void:
@@ -752,8 +754,8 @@ func test_the_3d_map_reads_distances_in_the_packs_measure() -> void:
 	var a := Vector2(1000, 400)
 	var b := Vector2(1030, 440)
 	var world := Map3DGeometry.pack_to_world(WORLD, a).distance_to(Map3DGeometry.pack_to_world(WORLD, b))
-	var scale := float(Game.data.map_info["distance_scale"])
-	var unit := String(Game.data.map_info["distance_unit"])
+	var scale := float(session.kernel.data.map_info["distance_scale"])
+	var unit := String(session.kernel.data.map_info["distance_unit"])
 	assert_eq(MapRuler.reading(world * v.map_units_per_metre(), v.map_unit()),
 		MapRuler.reading(a.distance_to(b) * scale, unit),
 		"50 px on the sheet is %s on both maps" % MapRuler.reading(50.0 * scale, unit))

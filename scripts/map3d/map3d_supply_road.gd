@@ -7,8 +7,7 @@ extends RefCounted
 ## being laid again: the BODY, the road up to a cut laid at most every
 ## map3d_supply_follow_s, and the short TAIL from the cut to the piece
 ## (split), its UV.x carried on from the body's arc so the flow runs on
-## unbroken (tail_arrays). Pure but for the static road index. Never the Game
-## autoload.
+## unbroken (tail_arrays). Pure but for the static road index. Never the session.
 
 ## The drawn roads' segments by grid cell (on_roads), keyed per repo
 ## instance and map: built once and never refreshed, so it assumes

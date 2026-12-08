@@ -1,9 +1,9 @@
 class_name CourtVoice
 extends Node
 ## The kernel's LLM seam: the OpenAIClient and the Voicer wrapped around it,
-## made on first use and torn down with each reign. Game owns one as its
+## made on first use and torn down with each reign. The session owns one as its
 ## child and asks it for the voicer; nothing else holds the client.
-## Kept out of Game so the kernel holds the campaign, not network Nodes.
+## Kept out of the kernel so it holds the campaign, not network Nodes.
 
 var __client: Node
 var __voicer: Voicer
@@ -21,8 +21,8 @@ func voicer() -> Voicer:
 
 
 ## Tears down whatever seam the last reign left, real or fake, so the next
-## call makes a clean one. Without this, Game (an autoload that outlives any
-## one test) could keep a Voicer wrapping a client a previous test freed, and
+## call makes a clean one. Without this, a session that outlives one reign (a
+## test file's, shared by its tests) could keep a Voicer wrapping a client a previous test freed, and
 ## the next order would connect a signal on a freed object.
 func reset() -> void:
 	if __voicer != null:

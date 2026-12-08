@@ -6,6 +6,10 @@ extends Control
 ## it; Show on map hands the subject to GameRoot. Columns are the letters' own
 ## — nothing is dragged.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 signal show_requested(subject: Dictionary)
 ## A note's press on the WAR ROOM's easel (board-only mode, spec
 ## 2026-10-02-war-room-v2 §1.3): the room opens the letter on the full board;
@@ -55,6 +59,10 @@ var _board_only := false
 	"truth": %TruthNotes, "credible": %CredibleNotes, "consult": %ConsultNotes, "rumour": %RumourNotes}
 
 
+func _enter_tree() -> void:
+	session = Session.of(self)
+
+
 ## The board's look is scenes/screens/missive_screen.tscn (owner 2026-10-02: the look
 ## lives in the editor): the carved frame over the wood (frame.tres, its fill
 ## board_wood.tres), the plaques, the desk's parchment casting its shadow
@@ -85,7 +93,7 @@ static func _shadow(sz: int, offset: Vector2) -> StyleBoxFlat:
 ## width / ui_missive_desk_painting_aspect = height, so a wider desk column
 ## still shows the whole rider, not a taller crop of the same slice.
 func _fit_desk_painting() -> void:
-	var aspect := Game.data.bal("ui_missive_desk_painting_aspect")
+	var aspect := session.kernel.data.bal("ui_missive_desk_painting_aspect")
 	if aspect <= 0.0:
 		return
 	var h: float = %DeskPainting.size.x / aspect
@@ -119,25 +127,25 @@ func set_top_inset(top_bar_bottom: float) -> void:
 
 
 func refresh() -> void:
-	if MissiveLog.find(Game.state, _selected).is_empty():
+	if MissiveLog.find(session.kernel.state, _selected).is_empty():
 		_selected = -1
 	for col: String in _columns:
 		var box: VBoxContainer = _columns[col]
 		for c in box.get_children():
 			box.remove_child(c)  # gone now, not at the frame's end
 			c.queue_free()
-		for m: Dictionary in MissiveLog.column(Game.state, col):
+		for m: Dictionary in MissiveLog.column(session.kernel.state, col):
 			box.add_child(_note(m))
 	_fill_desk()
 
 
 func notes_in(col: String) -> int:
-	return MissiveLog.column(Game.state, col).size()
+	return MissiveLog.column(session.kernel.state, col).size()
 
 
 func select(id: int) -> void:
 	_selected = id
-	Game.send(&"mark_missive_read", [id])
+	session.send(&"mark_missive_read", [id])
 	refresh()
 	var root := get_parent() as GameRoot
 	if root != null:
@@ -214,7 +222,7 @@ func _fill_desk() -> void:
 	for c in %LetterFacts.get_children():
 		%LetterFacts.remove_child(c)
 		c.queue_free()
-	var m := MissiveLog.find(Game.state, _selected)
+	var m := MissiveLog.find(session.kernel.state, _selected)
 	%ShowOnMap.visible = not m.is_empty()
 	if m.is_empty():
 		%LetterTitle.text = "Choose a letter"
@@ -235,13 +243,13 @@ func _fill_desk() -> void:
 	for f: Dictionary in m["facts"]:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [String(f["label"]), Words.text(Game.data, Game.state, Intel.text_of(f))]
+		l.text = "%s: %s" % [String(f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
 		l.theme_type_variation = &"MissiveFact"
 		%LetterFacts.add_child(l)
 
 
 func _show_on_map() -> void:
-	var m := MissiveLog.find(Game.state, _selected)
+	var m := MissiveLog.find(session.kernel.state, _selected)
 	if m.is_empty():
 		return
 	visible = false

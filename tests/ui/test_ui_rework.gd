@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The 2026-08-30 UI change batch: menu buttons (character creation went
 ## 2026-09-30),
 ## opening narration popup, centered event popup, dossier tabs, bottom tab
@@ -26,12 +26,12 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 	assert_not_null(menu.row("LoadGame"))
 	assert_not_null(menu.row("Quit"))
 	# The realm and the ruler are not customised (owner 2026-09-30): Start
-	# Game begins the reign at once, with no character creation.
+	# The session begins the reign at once, with no character creation.
 	assert_null(menu.find_child("SetupPanel", true, false))
 	menu.row("StartGame").pressed.emit()
 	await wait_process_frames(2)
 	assert_false(r.current_screen is MainMenu, "the reign began")
-	assert_eq(Game.state.characters["you"].display_name, "King Aldric Valorin")
+	assert_eq(session.kernel.state.characters["you"].display_name, "King Aldric Valorin")
 
 ## The widest the audience window can get: a chapter beat with four choices
 ## AND an illustration band over it. The whole thing — the window and the
@@ -39,10 +39,10 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 ## given a choice they cannot click (the bug the opening narration had in
 ## 2026-08-30, one layer up).
 func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
 	var scene := _stage()
-	var ev: Dictionary = Game.fixture(func(st: GameState) -> Variant: return EventSystem.new(Game.data)._fire("c0_02", st))
+	var ev: Dictionary = session.fixture(func(st: GameState) -> Variant: return EventSystem.new(session.kernel.data)._fire("c0_02", st))
 	assert_eq((ev["choices"] as Array).size(), 4,
 		"C0-02 is the chapter's widest beat: three roads and the captain's offer")
 	scene.start([{"kind": "event", "portrait_id": "round_table",
@@ -65,8 +65,8 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	assert_lt(bottom, viewport_h, "the last option is on screen")
 
 func test_bottom_bar_tabs_and_info_tables() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	assert_false(r.bottom_bar().visible, "hidden on the title screen")
@@ -93,7 +93,7 @@ func test_bottom_bar_tabs_and_info_tables() -> void:
 ## realm, with the seats they hold and how they regard the king. Four columns,
 ## so the table widens for it — the name/value tabs are unaffected.
 func test_families_tab_lists_the_houses_of_the_realm() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -111,18 +111,18 @@ func test_families_tab_lists_the_houses_of_the_realm() -> void:
 	for header in ["House", "Members", "Seats", "Standing"]:
 		assert_has(cells, header, "the table is headed")
 	# The king's own house is in the realm, so it must be listed.
-	var king: Character = Game.state.characters["you"]
+	var king: Character = session.kernel.state.characters["you"]
 	assert_has(cells, king.family_name, "the royal house is listed")
 	assert_has(cells, "Crown", "and the king holds the crown")
 	# A foreign house must not be: this is the realm's own nobility.
-	var petra: Character = Game.state.characters.get("char_envoy_petra")
+	var petra: Character = session.kernel.state.characters.get("char_envoy_petra")
 	if petra != null and petra.family_name != "":
 		assert_does_not_have(cells, petra.family_name,
 			"a foreign envoy's house is not one of the realm's")
 
 ## Every row must have one cell per column, or the grid shears.
 func test_families_rows_are_complete() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -136,8 +136,8 @@ func test_families_rows_are_complete() -> void:
 	assert_gt(table.get_child_count() / 4.0, 1.0, "at least one house beyond the header")
 
 func test_location_panel_shows_occupants_and_moves_freely() -> void:
-	Game.run(&"start_campaign", [42])
-	var report: TickReport = Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
 	var scene := _stage()
 	scene.start([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt", "text": "hm", "suggestions": []}], report)
@@ -148,15 +148,15 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	var occupants: Control = scene.find_child("OccupantsRow", true, false)
 	assert_eq(occupants.get_child_count(), 5, "five ministers present")
 	# MOVE lists every location in the region; moving costs no tick.
-	var tick_before: int = Game.state.tick
+	var tick_before: int = session.kernel.state.tick
 	scene.find_child("MoveButton", true, false).pressed.emit()
 	await wait_process_frames(1)
 	var field: Button = scene.find_child("Move_mustering_field", true, false)
 	assert_not_null(field, "the region's locations are listed")
 	field.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(Game.state.current_location, "mustering_field")
-	assert_eq(Game.state.tick, tick_before, "no time cost")
+	assert_eq(session.kernel.state.current_location, "mustering_field")
+	assert_eq(session.kernel.state.tick, tick_before, "no time cost")
 	assert_eq(scene.find_child("OccupantsRow", true, false).get_child_count(), 1,
 		"Nora alone on the field")
 	# Clicking an occupant singles them out (the old "visit" flow became the
@@ -171,10 +171,10 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	assert_eq(scene.focused_id(), "", "clicking again releases them")
 
 func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
-	Game.run(&"start_campaign", [42])
-	var report: TickReport = Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
 	var scene := _stage()
-	Game.fixture(func(s: GameState) -> void: s.current_location = "malvern_study")
+	session.fixture(func(s: GameState) -> void: s.current_location = "malvern_study")
 	scene.start([
 		{"kind": "minister", "portrait_id": "char_marshal",
 			"speaker": "Ser Brandt", "text": "The levies!", "suggestions": []},
@@ -188,9 +188,9 @@ func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
 ## --- Talk-to-whom targeting (user request 2026-08-31) ---
 
 func _conversation_at(location: String) -> ConversationScene:
-	Game.run(&"start_campaign", [42])
-	var report: TickReport = Game.run(&"next_tick")
-	Game.fixture(func(s: GameState) -> void: s.current_location = location)
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
+	session.fixture(func(s: GameState) -> void: s.current_location = location)
 	var scene := _stage()
 	scene.start([{"kind": "minister", "portrait_id": "char_chancellor",
 		"speaker": "Aldwin Reeve", "text": "My lord.", "suggestions": []}], report)
@@ -224,14 +224,14 @@ func test_moving_location_clears_the_selection() -> void:
 	scene.find_child("Occupant_char_marshal", true, false).pressed.emit()
 	await wait_process_frames(1)
 	assert_eq(scene.selected_ids().size(), 1)
-	Game.run(&"move_to", ["mustering_field"])
+	session.run(&"move_to", ["mustering_field"])
 	await wait_process_frames(2)
 	assert_eq(scene.selected_ids().size(), 0,
 		"a selection cannot survive walking away from the people in it")
 
 func test_transcript_names_are_colored_per_speaker() -> void:
-	Game.run(&"start_campaign", [42])
-	var report: TickReport = Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
 	var scene := _stage()
 	scene.start([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": "Ser Brandt of Harrow", "text": "The border holds.",
@@ -254,7 +254,7 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 ## house colours and, since ECONOMY was folded into it (owner 2026-09-19),
 ## the output badges — and is exclusive with HEIGHTS.
 func test_the_manors_tab_is_a_theme_exclusive_with_the_others() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)

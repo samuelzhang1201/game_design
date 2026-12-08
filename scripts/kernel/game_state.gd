@@ -444,7 +444,7 @@ var conduct_marks: Dictionary = {}
 ## An unfinished day, including its output journal and pending decision.
 var day_resolution: Dictionary = {}
 ## The clock speed the player last chose (1, 2 or 4; 0 none yet), saved so a
-## loaded reign's Space resumes at it. Game writes it on save and reads it on
+## loaded reign's Space resumes at it. The session writes it on save and reads it on
 ## load; the engine never reads it.
 var resume_speed := 0
 

@@ -5,10 +5,18 @@ extends PopupMenu
 ## hides BEFORE it emits id_pressed, so the node and rows are kept past the
 ## hide and replaced only by the next open.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 signal chosen(node_id: String, row: Dictionary)
 
 var _node := ""
 var _rows: Array = []
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:
@@ -23,7 +31,7 @@ func open_for(node_id: String, rows: Array, at: Vector2) -> void:
 	clear()
 	for i in rows.size():
 		var row: Dictionary = rows[i]
-		add_item(Ledger.order_text(Game.data, row, node_id), i)
+		add_item(Ledger.order_text(session.kernel.data, row, node_id), i)
 		var hint := String(row.get("hint", ""))
 		if hint != "":
 			set_item_tooltip(i, hint)

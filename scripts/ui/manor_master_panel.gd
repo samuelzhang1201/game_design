@@ -10,6 +10,10 @@ extends VBoxContainer
 ## centres the map on the manor and rings it; activating (double click or
 ## Enter) opens its card. All engine truth, read live.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 signal manor_chosen(cell: int)
 signal manor_activated(cell: int)
 
@@ -29,6 +33,10 @@ var _sort_column := 2
 var _sort_descending := true
 var _rows: Array = []
 var _left_out := 0
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 static func attach(column: BoxContainer) -> ManorMasterPanel:
 	var p: ManorMasterPanel = create()
@@ -65,8 +73,8 @@ func _ready() -> void:
 		if item != null:
 			manor_activated.emit(int(item.get_metadata(0))))
 	_scope_text()
-	Game.on(&"month_closed", func(_r: TickReport) -> void: _settled_frame = Engine.get_process_frames())
-	Game.on(&"revision", func() -> void:
+	session.on(&"month_closed", func(_r: TickReport) -> void: _settled_frame = Engine.get_process_frames())
+	session.on(&"revision", func() -> void:
 		if visible:
 			refresh())
 
@@ -108,14 +116,14 @@ func sort_by(column: int) -> void:
 ## scope, filter and sort. Right after a month's settlement every line is
 ## cold; that read waits for the next frame, off the tick's own.
 func refresh() -> void:
-	if Game.state == null or Game.data == null:
+	if session.kernel.state == null or session.kernel.data == null:
 		return
-	var sig := [Game.state.get_instance_id(), RealmEconomy.realm_signature(Game.state),
-		Game.state.next_missive_id, Intel.dev_all, _all, _house_filter, _sort_column, _sort_descending]
+	var sig := [session.kernel.state.get_instance_id(), RealmEconomy.realm_signature(session.kernel.state),
+		session.kernel.state.next_missive_id, Intel.dev_all, _all, _house_filter, _sort_column, _sort_descending]
 	if sig == _sig:
 		return
 	if not _read_now and is_inside_tree() and Engine.get_process_frames() == _settled_frame \
-			and not RealmEconomy.is_warm(Game.data, Game.state):
+			and not RealmEconomy.is_warm(session.kernel.data, session.kernel.state):
 		if not _waiting:
 			_waiting = true
 			get_tree().process_frame.connect(_refresh_later, CONNECT_ONE_SHOT)
@@ -144,8 +152,8 @@ func _refresh_later() -> void:
 
 
 func _rebuild() -> void:
-	var repo := Game.data
-	var state := Game.state
+	var repo := session.kernel.data
+	var state := session.kernel.state
 	var realm := repo.resolve_realm("player_realm")
 	var crown := MapManors.crown(state)
 	var cells: Array = []
@@ -153,7 +161,7 @@ func _rebuild() -> void:
 		cells = repo.manors.keys()
 	else:
 		for province: String in MapOwnership.provinces_of(repo, state, realm):
-			cells.append_array(MapManors.manors_of_province(repo, province, Game.state))
+			cells.append_array(MapManors.manors_of_province(repo, province, session.kernel.state))
 	cells.sort()
 	# Every row's month at once: one cached province read each, not a line
 	# per row (the table is refreshed on every new kernel revision, and the map
@@ -196,7 +204,7 @@ func _rebuild() -> void:
 		# task closes.
 		table_rows.append({"cell": cell, "label": MapManors.label_of(repo, cell),
 			"house": "The crown" if crowns else house, "family": house,
-			"province": String(repo.provinces.get(MapManors.province_of(repo, cell, Game.state), {}).get("label", "")),
+			"province": String(repo.provinces.get(MapManors.province_of(repo, cell, session.kernel.state), {}).get("label", "")),
 			"people_text": people_text, "rent": rent_shown,
 			"value": value_shown, "full": full,
 			"buildings": MapManors.buildings_of(state, cell).size(),
@@ -267,7 +275,7 @@ func _fill_tree() -> void:
 		item.set_text(0, String(r["label"]).trim_suffix(" Manor"))
 		item.set_text(1, "Crown" if String(r["house"]) == "The crown" else String(r["house"]))
 		# The holding house's arms before its name (owner 2026-09-15).
-		var arms := HouseArms.texture_of_house(Game.data, Game.state, String(r["family"]))
+		var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, String(r["family"]))
 		if arms != null:
 			item.set_icon(1, arms)
 			item.set_icon_max_width(1, ARMS_PX)

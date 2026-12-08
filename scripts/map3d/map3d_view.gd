@@ -119,7 +119,7 @@ static func create(repo: DataRepository, scene_path: String = "") -> Map3DView:
 ## Attach a reusable map and forward card, country, order and hover signals.
 static func attach(panel: Control, detail: MapDetailPanel = null, country: CountryPanel = null,
 		on_hover: Callable = Callable(), orders: ArmyOrderMenu = null, given: Map3DView = null) -> Map3DView:
-	var view := given if given != null else Map3DView.create(Game.data)  # given: the title's, already loaded
+	var view := given if given != null else Map3DView.create(Session.of(panel).kernel.data)  # given: the title's, already loaded
 	panel.add_child(view)
 	view.visible = false
 	if detail != null:
@@ -228,9 +228,10 @@ func _load_world() -> bool:
 	_ctx = Map3DContext.new(_repo, _meta, _world)
 	_ctx.viewport = _viewport
 	_ctx.view_size = size
-	_ctx.state_fn = get_meta("state_fn") if has_meta("state_fn") else func() -> GameState: return Game.state  # meta: the title's preview reign
-	_ctx.clock_fn = func() -> int: return Game.clock.speed
-	_ctx.day_fn = func() -> float: return Game.clock.day_progress
+	var session := Session.of(self)  # once: the view is in the tree when its world loads
+	_ctx.state_fn = get_meta("state_fn") if has_meta("state_fn") else func() -> GameState: return session.kernel.state  # meta: the title's preview reign
+	_ctx.clock_fn = func() -> int: return session.clock.speed
+	_ctx.day_fn = func() -> float: return session.clock.day_progress
 	_ctx.window_scale_fn = _window_scale
 	_tier = Map3DQuality.resolve_here(GameSettings.path) if _tier == "" else _tier
 	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
@@ -411,7 +412,7 @@ func _process(delta: float) -> void:
 		_dust.step()  # behind them, the dust they raise
 		if _couriers.step(delta): _hud.refresh()  # the couriers' roads and counters follow them
 		_supply.step(delta)  # the flowing lines, to the pieces as drawn
-		_sun.sweep(Game.clock.day_progress)  # a round a game day, the north half dusk
+		_sun.sweep(_ctx.day_share())  # a round a game day, the north half dusk
 	_picker.step()
 	if not _hovered:
 		return
@@ -623,8 +624,7 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 		_units.apply_battle_snapshot(_battle_snapshot)
 
 
-func king_rect() -> Rect2:
-	return _king.screen_rect() if _king != null else Rect2()
+func king_rect() -> Rect2: return _king.screen_rect() if _king != null else Rect2()
 
 func select_king(on: bool) -> void:
 	if _king != null:

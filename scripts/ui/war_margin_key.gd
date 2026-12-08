@@ -102,7 +102,7 @@ func _draw() -> void:
 	_draw_rose(Vector2(rose * 0.5, rose * 0.5), rose * 0.5, ink)
 	# the shared bar draws in the bottom-right of `area`, map_scale_bar_margin_px in
 	var inset := _repo.bal("map_scale_bar_margin_px")
-	ScaleBar.draw(self, bar(), Vector2(size.x + inset, rose + inset - _repo.bal("war_key_gap_px")))
+	ScaleBar.draw(self, _repo, bar(), Vector2(size.x + inset, rose + inset - _repo.bal("war_key_gap_px")))
 	var top := rose + _repo.bal("war_key_gap_px")
 	var row_h := _repo.bal("war_key_row_px")
 	var cols := maxi(1, int(_repo.bal("war_key_columns")))

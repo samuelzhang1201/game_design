@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The 3D map's look as editor-visible assets (spec 2026-09-20 §2): each
 ## material a .tres of its shader, with committed 512 px preview textures for
 ## a checkout without the git-ignored full-resolution ones. Since 2026-10-02
@@ -83,8 +83,8 @@ const DATA_BITMAPS := ["index_texture", "province_texture", "biome_texture", "se
 
 
 func test_a_packs_bitmaps_are_data_and_are_never_recompressed() -> void:
-	for id: String in Game.data.maps:
-		var row: Dictionary = Game.data.maps[id]
+	for id: String in session.kernel.data.maps:
+		var row: Dictionary = session.kernel.data.maps[id]
 		var paths: Array = []
 		for col: String in DATA_BITMAPS:
 			if String(row.get(col, "")) != "":
@@ -102,7 +102,7 @@ func test_a_packs_bitmaps_are_data_and_are_never_recompressed() -> void:
 
 
 func test_a_views_materials_are_its_own_copies() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.set_meta("map3d_world", {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 		"pack_px": [2560, 929], "sea_y": 5.0})
@@ -111,8 +111,8 @@ func test_a_views_materials_are_its_own_copies() -> void:
 	var path := RunDir.dir("map3d_look_assets").path_join("test_map3d_look_world.tscn")
 	ResourceSaver.save(packed, path)
 	root.free()
-	var a := Map3DView.create(Game.data, path)
-	var b := Map3DView.create(Game.data, path)
+	var a := Map3DView.create(session.kernel.data, path)
+	var b := Map3DView.create(session.kernel.data, path)
 	for v: Map3DView in [a, b]:
 		v.size = Vector2(800, 450)
 		add_child_autofree(v)

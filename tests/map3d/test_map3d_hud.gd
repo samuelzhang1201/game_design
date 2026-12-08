@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Map3DHud: the 3D map's scale bar and compass. Hand-computed values.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -33,14 +33,14 @@ const HUD_WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 
 
 func _hud_view() -> Map3DView:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.set_meta("map3d_world", HUD_WORLD)
 	var packed := PackedScene.new()
 	packed.pack(root)
 	ResourceSaver.save(packed, _hud_fixture)
 	root.free()
-	var v := Map3DView.create(Game.data, _hud_fixture)
+	var v := Map3DView.create(session.kernel.data, _hud_fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()

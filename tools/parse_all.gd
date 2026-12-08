@@ -11,7 +11,7 @@ extends SceneTree
 const ROOTS: Array[String] = ["res://scripts", "res://tests", "res://tools"]
 
 
-## _initialize, not _init: the autoloads (Game, ...) are only
+## _initialize, not _init: the autoloads are only
 ## registered as global names once the tree is set up, and a script naming one
 ## does not compile before that.
 func _initialize() -> void:

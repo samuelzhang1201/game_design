@@ -6,7 +6,7 @@ extends Node3D
 ## clouds drift and the rain slants down (`direction`). It runs only while the
 ## game's clock does, like the clouds and the falling rain, at real time (a 4x
 ## clock does not make a gale). Presentation only: nothing here is read by the
-## engine. Takes everything from Map3DContext — never the Game autoload.
+## engine. Takes everything from Map3DContext — never the session.
 ##
 ## Its look is edited on this node (owner 2026-10-02): the ground's wind stage
 ## is spliced into the shader Terrain3D generates, so it has no material of

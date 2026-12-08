@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A regiment's march in km a day (owner 2026-09-19: "每个兵种都要有自己的速度，
 ## 多少km每天，速度需要有一套计算公式，取决于兵种，物资，士气，训练四方面按一定权重").
@@ -63,47 +63,47 @@ func test_the_pace_in_tenths_of_a_km() -> void:
 
 
 func test_a_real_regiment_of_the_player_has_a_speed() -> void:
-	Game.run(&"start_campaign", [42])
-	var mine := Game.data.resolve_realm("player_realm")
-	var reg: Dictionary = MapObjects.regiments_of(Game.data, mine, Game.state)[0]
+	session.run(&"start_campaign", [42])
+	var mine := session.kernel.data.resolve_realm("player_realm")
+	var reg: Dictionary = MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var code := String(reg["regiment_code"])
-	var km := ArmySystem.speed_km_per_day(Game.data, Game.state, code)
+	var km := ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	assert_gt(km, 0.0)
-	var st := Units.record_or_start(Game.data, Game.state, code)
-	var expect := ArmySystem.pace_tenths(Game.data, ArmySystem.base_pace_km(Game.data, reg),
-		ArmySystem.supply_score(Game.data, int(st["supplies"]), ArmySystem.supply_use(Game.data, reg, Game.state)),
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code)
+	var expect := ArmySystem.pace_tenths(session.kernel.data, ArmySystem.base_pace_km(session.kernel.data, reg),
+		ArmySystem.supply_score(session.kernel.data, int(st["supplies"]), ArmySystem.supply_use(session.kernel.data, reg, session.kernel.state)),
 		int(st["morale"]), int(st["training"]))
 	# on the ground it stands on (spec 2026-10-06 §6)
-	var ground := ArmySystem.ground_permille(Game.data, reg, ArmySystem.position_of(Game.data, Game.state, reg))
-	var carried := ArmySystem.load_permille(Game.data, ArmySystem.carry_of(Game.data, st))
+	var ground := ArmySystem.ground_permille(session.kernel.data, reg, ArmySystem.position_of(session.kernel.data, session.kernel.state, reg))
+	var carried := ArmySystem.load_permille(session.kernel.data, ArmySystem.carry_of(session.kernel.data, st))
 	assert_almost_eq(km, expect / 10.0 * float(carried) / 1000.0 * float(ground) / 1000.0, 0.0001)
 
 
 func test_hunger_and_low_morale_slow_the_march() -> void:
-	Game.run(&"start_campaign", [42])
-	var mine := Game.data.resolve_realm("player_realm")
-	var code := String(MapObjects.regiments_of(Game.data, mine, Game.state)[0]["regiment_code"])
-	Game.fixture(func(st: GameState) -> void: ArmySystem.ensure(Game.data, st))
-	var before := ArmySystem.speed_km_per_day(Game.data, Game.state, code)
-	Game.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
-	Game.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = 10)
-	assert_lt(ArmySystem.speed_km_per_day(Game.data, Game.state, code), before)
+	session.run(&"start_campaign", [42])
+	var mine := session.kernel.data.resolve_realm("player_realm")
+	var code := String(MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
+	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
+	var before := ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code)
+	session.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
+	session.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = 10)
+	assert_lt(ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code), before)
 
 
 ## Owner 2026-09-19: clicking a counter shows the regiment — its state and
 ## its march, not only its heads.
 func test_the_regiments_detail_card_carries_its_march() -> void:
-	Game.run(&"start_campaign", [42])
-	var mine := Game.data.resolve_realm("player_realm")
-	var code := String(MapObjects.regiments_of(Game.data, mine, Game.state)[0]["regiment_code"])
-	var card := MapObjects.army_card(Game.data, code, Game.state)
+	session.run(&"start_campaign", [42])
+	var mine := session.kernel.data.resolve_realm("player_realm")
+	var code := String(MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
+	var card := MapObjects.army_card(session.kernel.data, code, session.kernel.state)
 	var march: Dictionary = {}
 	for s: Dictionary in card["stats"]:
 		if String(s["key"]) == "army_march":
 			march = s
 	assert_false(march.is_empty(), "the card's icons include the march")
-	assert_eq(String(march["text"]), "%d km a day" % roundi(ArmySystem.speed_km_per_day(Game.data, Game.state, code)))
-	assert_true(Game.data.resource_icons.has("army_march"), "with its icon row")
+	assert_eq(String(march["text"]), "%d km a day" % roundi(ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
+	assert_true(session.kernel.data.resource_icons.has("army_march"), "with its icon row")
 
 
 ## The map's two bars (owner 2026-09-27): red the readiness, yellow the supply.

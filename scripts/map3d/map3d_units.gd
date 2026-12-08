@@ -6,7 +6,7 @@ extends RefCounted
 ## tall the model it was built from actually is.
 ##
 ## Nothing here touches a camera pose or the scene tree, so every rule can be
-## checked without a 3D view. Never reaches for the Game autoload.
+## checked without a 3D view. Never reaches for the session.
 
 
 ## One view-only decision, shared by models, symbols, picking and the legend.

@@ -1,10 +1,10 @@
-extends GutTest
+extends SessionTest
 ## Map3DLayerWind (owner 2026-09-30): the wind's clock runs only while the
 ## game's clock does, like the clouds and the falling rain.
 
 
 func _layer(speed: Array) -> Map3DLayerWind:
-	var ctx := Map3DContext.new(Game.data, {})
+	var ctx := Map3DContext.new(session.kernel.data, {})
 	ctx.clock_fn = func() -> int: return speed[0]
 	var wind := Map3DLayerWind.new()
 	add_child_autofree(wind)

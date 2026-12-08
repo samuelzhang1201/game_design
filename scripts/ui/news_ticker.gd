@@ -5,8 +5,12 @@ extends Control
 ## where the realm's news crawls right to left. It moves only while TIME
 ## RUNS — pausing the clock stops the crawl where it is — and every headline
 ## is kept, dated, in a history the LOG button opens. Purely presentational:
-## it listens to Game.news_published and never touches sim state or the
+## it listens to session.news_published and never touches sim state or the
 ## campaign RNG. Crawl speed is balance data (news_ticker_speed).
+
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const STRIP_HEIGHT := 32.0
 const MAX_ITEMS := 12
@@ -28,6 +32,10 @@ var _history_panel: PanelContainer
 var _history_list: VBoxContainer
 var _quiet: Label
 
+func _enter_tree() -> void:
+	session = Session.of(self)
+
+
 ## The slip is the scene's (owner 2026-10-02: the look lives in the editor —
 ## scenes/hud/news_ticker.tscn: the paper slip news_slip.tres, the rubric LOG, the
 ## crawl and the quiet line in the paper's ink, the log window
@@ -40,11 +48,11 @@ func _ready() -> void:
 	_quiet = $Row/Crawl/Quiet
 	_history_panel = $History
 	_history_list = $History/Scroll/Entries
-	if Game.data != null:
-		_speed = Game.data.bal("news_ticker_speed")
+	if session.kernel.data != null:
+		_speed = session.kernel.data.bal("news_ticker_speed")
 	_log_button.toggled.connect(func(on: bool) -> void: show_history(on))
 	_clip.resized.connect(_centre_label)
-	Game.news_published.connect(add_item)
+	session.news_published.connect(add_item)
 	if not UiPalette.war_table():
 		_dress_leather()
 
@@ -55,7 +63,7 @@ func _dress_leather() -> void:
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = GLASS
 	glass.set_corner_radius_all(8)
-	var framed := Game.data != null and float(Game.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
+	var framed := session.kernel.data != null and float(session.kernel.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
 	if framed:
 		glass.border_color = Color(UiPalette.BORDER_GOLD, 0.35)
 		glass.set_border_width_all(1)
@@ -93,7 +101,7 @@ func place_on_table(band: Rect2) -> void:
 func add_item(text: String) -> void:
 	if text.strip_edges() == "":
 		return
-	var date := Calendar.date_of_day(NewsDate.day()) if Game.state != null else ""
+	var date := Calendar.date_of_day(NewsDate.day(session.kernel.state)) if session.kernel.state != null else ""
 	_items.append(text)
 	while _items.size() > MAX_ITEMS:
 		_items.pop_front()
@@ -118,7 +126,7 @@ func _centre_label() -> void:
 ## The crawl moves only while time runs (owner 2026-09-14): a paused clock
 ## holds the line where it is.
 func _process(delta: float) -> void:
-	if _label.text == "" or Game.clock.speed <= 0:
+	if _label.text == "" or session.clock.speed <= 0:
 		return
 	_label.position.x -= _speed * delta
 	if _label.position.x + _label.size.x < 0.0:

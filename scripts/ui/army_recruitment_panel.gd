@@ -1,6 +1,10 @@
 class_name ArmyRecruitmentPanel
 extends Control
 ## The scene owns the form; the engine owns every qualification and quote.
+
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 signal closed
 signal recruited(result: Dictionary)
 var above: Array[Control] = []
@@ -8,6 +12,10 @@ var _quote: Dictionary = {}
 var _request_id := ""
 var _serial := 0
 var _filling := false
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func _service() -> GDScript:
 	return load("res://scripts/kernel/recruitment_system.gd")
@@ -20,7 +28,7 @@ func _ready() -> void:
 	%Commander.item_selected.connect(func(_i: int) -> void: refresh_quote())
 	%People.value_changed.connect(func(_v: float) -> void: refresh_quote())
 	%Nobles.value_changed.connect(func(_v: float) -> void: refresh_quote())
-	Game.on(&"revision", func() -> void:
+	session.on(&"revision", func() -> void:
 		if visible and not _filling:
 			refresh_quote())
 
@@ -33,34 +41,34 @@ func open() -> void:
 	%Origin.clear()
 	_add(%Origin, "Rural people", "rural_population")
 	_add(%Origin, "Urban people", "urban_population")
-	var realm := Game.data.resolve_realm("player_realm")
-	var towns: Array = Game.data.burgs.keys()
+	var realm := session.kernel.data.resolve_realm("player_realm")
+	var towns: Array = session.kernel.data.burgs.keys()
 	towns.sort()
 	for code: String in towns:
-		if ArmyGround.holds(Game.data, Game.state, realm, code):
-			_add(%Town, String(Game.data.burgs[code]["label"]), code)
+		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
+			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
 	_add(%Target, "Raise a new unit", "")
-	for row: Dictionary in MapObjects.regiments_of(Game.data, realm, Game.state):
+	for row: Dictionary in MapObjects.regiments_of(session.kernel.data, realm, session.kernel.state):
 		_add(%Target, "Reinforce · " + String(row["label"]), String(row["regiment_code"]))
-	for arm: String in Game.data.recruitment:
-		_add(%Arm, String(Game.data.world_table("military", "unit_types")[arm]["label"]), arm)
-	%People.value = Game.data.bal("army_split_cap_men")
-	%Nobles.max_value = Game.data.bal("army_noble_cap_permille")
+	for arm: String in session.kernel.data.recruitment:
+		_add(%Arm, String(session.kernel.data.world_table("military", "unit_types")[arm]["label"]), arm)
+	%People.value = session.kernel.data.bal("army_split_cap_men")
+	%Nobles.max_value = session.kernel.data.bal("army_noble_cap_permille")
 	%Nobles.value = 0
 	_filling = false
 	visible = true
-	Game.clock.hold("recruitment")
+	session.clock.hold("recruitment")
 	_selection_changed(0)
 
 func close() -> void:
 	if not visible:
 		return
 	visible = false
-	Game.clock.release("recruitment")
+	session.clock.release("recruitment")
 	closed.emit()
 
 func _exit_tree() -> void:
-	Game.clock.release("recruitment")
+	session.clock.release("recruitment")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
@@ -72,8 +80,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _next_id() -> String:
 	var id := ""
-	while id == "" or Game.state.recruitment_projects.has(id) or Game.state.army_roster.has("recruited:" + id):
-		id = "ui:%d:%d:%d" % [Game.state.absolute_day(), Game.state.recruitment_projects.size(), _serial]
+	while id == "" or session.kernel.state.recruitment_projects.has(id) or session.kernel.state.army_roster.has("recruited:" + id):
+		id = "ui:%d:%d:%d" % [session.kernel.state.absolute_day(), session.kernel.state.recruitment_projects.size(), _serial]
 		_serial += 1
 	return id
 
@@ -84,19 +92,19 @@ func _selection_changed(_index: int) -> void:
 	var code := _chosen(%Target)
 	%Arm.disabled = code != ""
 	if code != "":
-		var arm := MapObjects.regiment_arm(Game.data, Game.state.army_roster[code])
+		var arm := MapObjects.regiment_arm(session.kernel.data, session.kernel.state.army_roster[code])
 		for i: int in %Arm.item_count:
 			if String(%Arm.get_item_metadata(i)) == arm:
 				%Arm.select(i)
 	var previous := _chosen(%Commander)
 	%Commander.clear()
-	var ids: Array = _service().available_commanders(Game.data, Game.state, _chosen(%Arm), code)
+	var ids: Array = _service().available_commanders(session.kernel.data, session.kernel.state, _chosen(%Arm), code)
 	for id: String in ids:
-		var person: Character = Game.state.characters[id]
+		var person: Character = session.kernel.state.characters[id]
 		_add(%Commander, "%s · %s" % [person.display_name, person.family_name], id)
 		if id == previous:
 			%Commander.select(%Commander.item_count - 1)
-	var serving := UnitRoster.commander_of(Game.state, code)
+	var serving := UnitRoster.commander_of(session.kernel.state, code)
 	%Commander.disabled = serving != ""
 	for i: int in %Commander.item_count:
 		if String(%Commander.get_item_metadata(i)) == serving:
@@ -115,14 +123,14 @@ func request() -> Dictionary:
 	var town := _chosen(%Town)
 	return {"request_id": _request_id, "mode": "new" if _chosen(%Target) == "" else "reinforce",
 		"unit_code": _chosen(%Target), "arm": _chosen(%Arm), "assembly_town": town,
-		"source_province": String(Game.data.burgs.get(town, {}).get("province_code", "")),
+		"source_province": String(session.kernel.data.burgs.get(town, {}).get("province_code", "")),
 		"source_population_field": _chosen(%Origin), "total": int(%People.value),
 		"noble_permille": int(%Nobles.value), "commander_id": _chosen(%Commander)}
 
 func refresh_quote() -> void:
-	if _filling or Game.state == null:
+	if _filling or session.kernel.state == null:
 		return
-	_quote = _service().quote(Game.data, Game.state, request())
+	_quote = _service().quote(session.kernel.data, session.kernel.state, request())
 	%Share.text = "Requested noble share: %s%% · commander included in the final share" % str(%Nobles.value / 10.0)
 	%Confirm.disabled = _quote.has("error")
 	%Refusal.visible = _quote.has("error")
@@ -144,7 +152,7 @@ func refresh_quote() -> void:
 		if request()["mode"] == "reinforce":
 			%Quote.text += "\nFinal unit: %d commoners · %d noble troops · %d commander" % [int(final["commoners"]), int(final["noble_troops"]), int(final["commander"])]
 	var lines: Array[String] = []
-	for project: Dictionary in Game.state.recruitment_projects.values():
+	for project: Dictionary in session.kernel.state.recruitment_projects.values():
 		lines.append("%s · %s · %d / %d days%s" % [_project_name(project), String(project["status"]), int(project["worked_days"]), int(project["build_days"]), "\n" + String(project["pause_reason"]) if String(project.get("pause_reason", "")) != "" else ""])
 		if project.has("completion_composition"):
 			var people := 0
@@ -163,13 +171,13 @@ func confirm() -> void:
 	refresh_quote()
 	if _quote.has("error"):
 		return
-	var result: Dictionary = await Game.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request())])
+	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request())])
 	if bool(result.get("ok", false)):
-		Game.publish_news("Recruitment paid: %s gold. Personnel and equipment are assembling." % UiPalette.format_int(int(_quote["gold"])))
+		session.publish_news("Recruitment paid: %s gold. Personnel and equipment are assembling." % UiPalette.format_int(int(_quote["gold"])))
 		recruited.emit(result)
 		close()
 	else:
-		%Refusal.text = Words.text(Game.data, Game.state, result["error"])
+		%Refusal.text = Words.text(session.kernel.data, session.kernel.state, result["error"])
 		%Refusal.visible = true
 		%Confirm.disabled = true
 
@@ -182,9 +190,9 @@ func quote_text() -> String:
 
 func _project_name(project: Dictionary) -> String:
 	var code := String(project["unit_code"])
-	if Game.state.army_roster.has(code):
-		return String(Game.state.army_roster[code]["label"])
+	if session.kernel.state.army_roster.has(code):
+		return String(session.kernel.state.army_roster[code]["label"])
 	var req: Dictionary = project.get("request", {})
-	var town: Dictionary = Game.data.burgs.get(req.get("assembly_town", ""), {})
-	var arm: Dictionary = Game.data.world_table("military", "unit_types").get(req.get("arm", ""), {})
+	var town: Dictionary = session.kernel.data.burgs.get(req.get("assembly_town", ""), {})
+	var arm: Dictionary = session.kernel.data.world_table("military", "unit_types").get(req.get("arm", ""), {})
 	return "%s · %s" % [String(town.get("label", "Assembly")), String(arm.get("label", "new unit"))]

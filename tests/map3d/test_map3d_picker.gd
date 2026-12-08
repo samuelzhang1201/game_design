@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Map3DPicker and Map3DSelection (spec 2026-09-20 §1): the pick and the hover
 ## are one script, the selection another; the view re-emits their signals
 ## under its own names, so the screens change nothing.
@@ -29,7 +29,7 @@ class NoGroundContext extends Map3DContext:
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -40,7 +40,7 @@ func before_all() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -48,7 +48,7 @@ func _view() -> Map3DView:
 
 
 func _capital() -> String:
-	return String(Game.data.kingdoms[Game.data.resolve_realm("player_realm")]["capital_burg"])
+	return String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 
 
 func test_the_picker_picks_what_the_view_picks() -> void:
@@ -62,8 +62,8 @@ func test_the_picker_picks_what_the_view_picks() -> void:
 	assert_eq(picker.pick_at(at), v.pick_at(at))
 	assert_eq(picker.pick_at(at), {"kind": "burg", "code": _capital()}, "the capital sits mid-view")
 	var pick := {"kind": "burg", "code": _capital()}
-	assert_eq(Map3DPicker.kingdom_of_pick(Game.data, Game.state, pick),
-		Map3DView.kingdom_of_pick(Game.data, Game.state, pick))
+	assert_eq(Map3DPicker.kingdom_of_pick(session.kernel.data, session.kernel.state, pick),
+		Map3DView.kingdom_of_pick(session.kernel.data, session.kernel.state, pick))
 
 
 func test_the_selection_speaks_through_the_views_signals() -> void:
@@ -71,7 +71,7 @@ func test_the_selection_speaks_through_the_views_signals() -> void:
 	var sel := v.component("selection") as Map3DSelection
 	assert_not_null(sel)
 	watch_signals(v)
-	var province := String(Game.data.burgs[_capital()]["province_code"])
+	var province := String(session.kernel.data.burgs[_capital()]["province_code"])
 	sel.select({"kind": "province", "code": province})
 	assert_signal_emitted_with_parameters(v, "province_selected", [province])
 	assert_eq(v.selected_province(), province)
@@ -100,17 +100,17 @@ func test_the_hover_signals_through_the_view() -> void:
 func test_a_town_is_still_clickable_with_no_dot_shown_in_the_no_dot_gap() -> void:
 	var v := _view()
 	var code := ""
-	for c: String in Game.data.burgs:
-		if String(Game.data.burgs[c].get("group", "")) == "town":
+	for c: String in session.kernel.data.burgs:
+		if String(session.kernel.data.burgs[c].get("group", "")) == "town":
 			code = c
 			break
 	assert_ne(code, "", "the pack has a town")
-	var burg: Dictionary = Game.data.burgs[code]
-	var house_m: float = Game.data.bal("map3d_house_view_m")
+	var burg: Dictionary = session.kernel.data.burgs[code]
+	var house_m: float = session.kernel.data.bal("map3d_house_view_m")
 	var ctx := v.context()
-	var min_m := Map3DGeometry.settlement_dot_min_view_m(Game.data, ctx.meta, ctx.view_size.y)
+	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, ctx.meta, ctx.view_size.y)
 	assert_gt(min_m, house_m, "the fixture's no-dot gap must be non-empty")
-	var ring_m := float(Game.data.map3d_settlements[String(burg["group"])]["max_view_m"]) * Map3DLayerSettlements.fade_start()
+	var ring_m := float(session.kernel.data.map3d_settlements[String(burg["group"])]["max_view_m"]) * Map3DLayerSettlements.fade_start()
 	var far_m := minf(min_m, ring_m)
 	assert_gt(far_m, house_m, "the invisible-dot probe remains inside the town's pickable range")
 	var probe := (house_m + far_m) * 0.5
@@ -126,11 +126,11 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 	var v := _view()
 	v.set_military(false)  # this comparison is courier versus town; symbol picking has its own test
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state):
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if CourierSystem.carries_orders(r):
 			code = String(r["regiment_code"])
 			break
-	var c: Dictionary = Game.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(Game.data, st, CourierSystem.ORDINARY, code,
+	var c: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_GARRISON"}))
 	var layer := v.get_node("Viewport/World/Couriers") as Map3DLayerCouriers
 	var at := Vector2.ZERO
@@ -138,7 +138,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		if String(e["code"]) == _capital():
 			at = e["screen"]
 	for days in [0, 1]:
-		Game.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
+		session.fixture(func(_st: GameState) -> void: c["days"] = days)   # c is the state's own courier
 		layer.refresh()
 		var entry: Dictionary = v.courier_rects()[int(c["id"])]
 		assert_eq(bool(entry["waiting"]), days == 0)
@@ -146,7 +146,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 		entry["rect"] = Rect2(at - box.size * 0.5, box.size)
 		assert_eq(v.pick_at(at), {"kind": "burg", "code": _capital()} if days == 0 \
 			else {"kind": "courier", "id": int(c["id"])})
-	Game.fixture(func(s: GameState) -> void: s.couriers.clear())
+	session.fixture(func(s: GameState) -> void: s.couriers.clear())
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.
@@ -181,7 +181,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	picker.view = counted
 	assert_eq(picker.pick_at(at), {"kind": "army", "code": "top"}, "later ink covers earlier ink")
 	assert_eq(counted.marker_calls, 1, "overlap resolution reads geometry only once")
-	var sky := NoGroundContext.new(Game.data, WORLD)
+	var sky := NoGroundContext.new(session.kernel.data, WORLD)
 	assert_null(sky.ground_at(at))
 	sky.ground_calls = 0
 	picker.ctx = sky
@@ -201,22 +201,22 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 ## point. A click on one of its figures picks it whenever no other regiment's
 ## figure stands nearer the camera on that ray, never the town under it.
 func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(1600, 900)
 	add_child_autofree(v)
 	v.activate()
 	var cam := v.context().camera
 	var sc := v.context().viewport_px_scale()
 	var units := v.get("_units") as Map3DLayerUnits
-	var me := Game.data.resolve_realm("player_realm")
-	var towns: Array = Game.state.town_seat.keys().filter(func(t: String) -> bool:
-		return String(Units.row(Game.data, String(Game.state.town_seat[t]), Game.state).get("kingdom_code", "")) == me)
+	var me := session.kernel.data.resolve_realm("player_realm")
+	var towns: Array = session.kernel.state.town_seat.keys().filter(func(t: String) -> bool:
+		return String(Units.row(session.kernel.data, String(session.kernel.state.town_seat[t]), session.kernel.state).get("kingdom_code", "")) == me)
 	towns.sort()
 	var camped := 0
 	var clicked := 0
 	for dist: float in [3000.0, 8000.0]:
 		for town: String in towns:
-			var b: Dictionary = Game.data.burgs[town]
+			var b: Dictionary = session.kernel.data.burgs[town]
 			v.look_at_pack(Vector2(float(b["x"]), float(b["y"])), dist)
 			await wait_process_frames(3)
 			var tally := _click_figures(v, me, cam, sc, units)
@@ -232,8 +232,8 @@ func _click_figures(v: Map3DView, me: String, cam: Camera3D, sc: float, units: M
 	var camped := 0
 	var clicked := 0
 	for code: String in rects:
-		var town := ArmyGround.camped_by(Game.data, Game.state, code)
-		if town == "" or String(Units.row(Game.data, code, Game.state).get("kingdom_code", "")) != me:
+		var town := ArmyGround.camped_by(session.kernel.data, session.kernel.state, code)
+		if town == "" or String(Units.row(session.kernel.data, code, session.kernel.state).get("kingdom_code", "")) != me:
 			continue
 		camped += 1
 		for mi: MeshInstance3D in Map3DUnits.meshes(units.built_piece(code)["node"]):

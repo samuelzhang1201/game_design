@@ -8,7 +8,7 @@ extends Node3D
 ## A war-room DRAFT (spec 2026-10-02-war-room-v2 §3.1, WarDrafts) is a pale
 ## pennant of its own, `<code>_draft`, its slip "draft" (war_draft_alpha); a
 ## pencilled halt turns the real pennant's slip to "halt pencilled".
-## Never reaches the Game autoload.
+## Never reaches the session.
 
 ## A pennant's slip by status (the dated ones take the day their courier left).
 const SLIPS := {"riding": "courier riding · %s", "countermanded": "countermand riding · %s",

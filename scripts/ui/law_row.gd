@@ -13,6 +13,10 @@ extends VBoxContainer
 ## chest, and the screen's signature of who would be sent to: the realm's
 ## provinces and land units); the delivery likewise.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 ## Decree pressed: the screen gives the order.
 signal decree_pressed(law: String, value: String)
 ## Places pressed: the screen opens the list of places not yet told.
@@ -26,6 +30,10 @@ var _preview_key := ""
 var _preview: Dictionary = {}
 var _delivery_key := ""
 var _delivery: Dictionary = {}
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## Its nodes are the scene's; Decree and Places speak through the signals.
@@ -42,7 +50,7 @@ func _ready() -> void:
 ## cannot be authored; MapDetailPanel's build menu does the same).
 func setup(law_id: String, titled: bool, gapped := false) -> void:
 	_law = law_id
-	var repo := Game.data
+	var repo := session.kernel.data
 	var d := LawSystem.def(repo, law_id)
 	%Label.text = String(d["label"])
 	var group := String(d.get("group", ""))
@@ -85,8 +93,8 @@ func reset() -> void:
 ## `places` is the screen's signature of the realm's recipients (provinces and
 ## land units held now), so a same-day change of either is read again.
 func refresh(places := "") -> void:
-	var repo := Game.data
-	var state := Game.state
+	var repo := session.kernel.data
+	var state := session.kernel.state
 	if state == null or _law == "":
 		return
 	var decreed := LawSystem.decreed(repo, state, _law)
@@ -118,9 +126,9 @@ func refresh(places := "") -> void:
 	%Effects.text = "%s: %s" % [_word("effects"), summary] if summary != "" else ""
 	var refused := not Msg.is_ok(_preview["refusal"])
 	var unchanged := String(_preview.get("refusal_key", "")) == "unchanged"
-	%Preview.text = "" if unchanged else (refusal_words(_preview) if refused else _cost_words(_preview))
+	%Preview.text = "" if unchanged else (refusal_words(session.kernel.data, session.kernel.state, _preview) if refused else _cost_words(_preview))
 	%Decree.disabled = refused
-	%Decree.tooltip_text = refusal_words(_preview) if unchanged else ""
+	%Decree.tooltip_text = refusal_words(session.kernel.data, session.kernel.state, _preview) if unchanged else ""
 	%Effects.visible = %Effects.text != ""
 	%Preview.visible = %Preview.text != ""
 	%Notes.visible = %Effects.visible or %Preview.visible
@@ -137,7 +145,7 @@ func _delivery_words(d: Dictionary) -> String:
 			parts.append("%d / %d %s" % [int(k["reached"]), int(k["total"]),
 				{"province": _word("provinces"), "town": _word("camps"), "unit": _word("units_in_the_field")}[kind]])
 	var text := (" %s " % _word("and")).join(parts) if not parts.is_empty() \
-		else "0 / 0 %s" % (_word("provinces") if String(LawSystem.def(Game.data, _law)["scope"]) == "province" else _word("camps"))
+		else "0 / 0 %s" % (_word("provinces") if String(LawSystem.def(session.kernel.data, _law)["scope"]) == "province" else _word("camps"))
 	var riding := int(d["riding"])
 	if riding > 0:
 		var last := int(d["last_days"])
@@ -153,13 +161,13 @@ func _delivery_words(d: Dictionary) -> String:
 ## A preview's refusal in the screen's words (law.refusal_<key>, a
 ## cooldown's days filled in); the refusal's own message for a key the screen
 ## has no words for (invalid).
-static func refusal_words(p: Dictionary) -> String:
+static func refusal_words(data: DataRepository, state: GameState, p: Dictionary) -> String:
 	var key := "law.refusal_" + String(p.get("refusal_key", ""))
 	if String(TranslationServer.translate(key)) == key:
-		return Words.text(Game.data, Game.state, p.get("refusal", ""))
+		return Words.text(data, state, p.get("refusal", ""))
 	# only the cooldown counts days (its plural form reads n)
 	var params := {"n": int(p.get("wait_days", 0))} if key == "law.refusal_cooldown" else {}
-	return Words.text(Game.data, Game.state, Msg.make(key, params))
+	return Words.text(data, state, Msg.make(key, params))
 
 
 ## "20 couriers · 40 gold · order 5 gold · 9 days at most".

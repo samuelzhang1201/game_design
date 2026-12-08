@@ -3,7 +3,7 @@ class_name Map3DPreview
 extends RefCounted
 ## What an EDITOR preview needs (spec 2026-09-20 §2, owner: "clicking a node
 ## in the editor shows the real picture"): a repository loaded straight from
-## data/ — never the Game autoload, which does not exist in the editor — the
+## data/ — never the session, which does not exist in the editor — the
 ## built world's metadata, a blank GameState, and the high tier's row. Every
 ## layer of scenes/map3d/map3d_world.tscn is @tool with a `preview` switch
 ## that builds it as the game would, its children with NO owner (never saved).

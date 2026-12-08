@@ -1,5 +1,5 @@
-extends GutTest
-## Game's drafts (spec 2026-10-02-war-room-v2 §3): planted, reviewed, sealed —
+extends SessionTest
+## The session's drafts (spec 2026-10-02-war-room-v2 §3): planted, reviewed, sealed —
 ## each draft runs as the real order, in code order; what the chest cannot pay
 ## stays a draft with its reason.
 
@@ -7,23 +7,23 @@ var codes: Array = []
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [44])
+	session.run(&"start_campaign", [44])
 	codes.clear()
-	for r: Dictionary in MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(Game.data, r) > 0:
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(session.kernel.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	codes.sort()
 	assert_gte(codes.size(), 2, "draft tests need two march-capable land regiments")
 
 
 func _near(code: String) -> Vector2:
-	return ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code)) + Vector2(15, 0)
+	return ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code)) + Vector2(15, 0)
 
 
 func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	Game.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
-	var r: Dictionary = Game.kernel.query(&"review_drafts")
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	var r: Dictionary = session.kernel.query(&"review_drafts")
 	assert_eq((r["lines"] as Array).size(), 2)
 	assert_eq(String(r["lines"][0]["code"]), codes[0], "in code order")
 	assert_gt(int(r["lines"][0]["days"]), 0, "a march reads its days")
@@ -36,78 +36,78 @@ func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
 
 
 func test_the_review_spends_nothing() -> void:
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	var chest: float = Game.state.metrics["treasury"]
-	var riders := Game.state.couriers.size()
-	Game.kernel.query(&"review_drafts")
-	assert_eq(Game.state.metrics["treasury"], chest)
-	assert_eq(Game.state.couriers.size(), riders)
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	var chest: float = session.kernel.state.metrics["treasury"]
+	var riders := session.kernel.state.couriers.size()
+	session.kernel.query(&"review_drafts")
+	assert_eq(session.kernel.state.metrics["treasury"], chest)
+	assert_eq(session.kernel.state.couriers.size(), riders)
 
 
 func test_deploy_runs_every_draft_once_as_its_real_order() -> void:
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	Game.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
-	var total := int(Game.kernel.query(&"review_drafts")["total"])
-	var chest: float = Game.state.metrics["treasury"]
-	var riders := Game.state.couriers.size()
-	var out: Dictionary = Game.run(&"deploy_drafts")
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	var total := int(session.kernel.query(&"review_drafts")["total"])
+	var chest: float = session.kernel.state.metrics["treasury"]
+	var riders := session.kernel.state.couriers.size()
+	var out: Dictionary = session.run(&"deploy_drafts")
 	assert_eq(out["sent"], [codes[0], codes[1]])
-	assert_eq(Game.state.couriers.size(), riders + 2, "a courier each")
-	assert_almost_eq(chest - float(Game.state.metrics["treasury"]), float(total), 0.5, "the seal costs what the review said")
-	assert_false(WarDrafts.any(Game.state))
-	assert_eq(Game.run(&"deploy_drafts")["sent"], [], "nothing runs twice")
+	assert_eq(session.kernel.state.couriers.size(), riders + 2, "a courier each")
+	assert_almost_eq(chest - float(session.kernel.state.metrics["treasury"]), float(total), 0.5, "the seal costs what the review said")
+	assert_false(WarDrafts.any(session.kernel.state))
+	assert_eq(session.run(&"deploy_drafts")["sent"], [], "nothing runs twice")
 
 
 func test_a_deployed_draft_does_not_say_it_was_set_aside() -> void:
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
 	var heard: Array = []
 	var listen := func(t: String) -> void: heard.append(t)
-	Game.news_published.connect(listen)
-	Game.run(&"deploy_drafts")
-	Game.news_published.disconnect(listen)
-	var effects: Array = Game.state.recent_outcomes.back()["effects"]
+	session.news_published.connect(listen)
+	session.run(&"deploy_drafts")
+	session.news_published.disconnect(listen)
+	var effects: Array = session.kernel.state.recent_outcomes.back()["effects"]
 	assert_true(effects.all(func(e: Dictionary) -> bool: return String(e.get("metric", "")) != "war_draft"))
 
 
 func test_what_the_chest_cannot_pay_stays_a_draft_with_its_reason() -> void:
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	Game.run(&"plant_draft", [codes[1], "march", _near(codes[1])])
-	var one := int(Game.kernel.query(&"review_drafts")["lines"][0]["gold"])
-	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = float(one))   # enough for the first only
-	var r: Dictionary = Game.kernel.query(&"review_drafts")
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[1], "march", _near(codes[1])])
+	var one := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
+	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = float(one))   # enough for the first only
+	var r: Dictionary = session.kernel.query(&"review_drafts")
 	assert_eq(r["lines"][0]["refusal"], Msg.ok())
 	assert_ne(r["lines"][1]["refusal"], Msg.ok(), "the review says so before the seal")
 	assert_eq(int(r["total"]), one, "a refused line spends nothing")
-	var out: Dictionary = Game.run(&"deploy_drafts")
+	var out: Dictionary = session.run(&"deploy_drafts")
 	assert_eq(out["sent"], [codes[0]])
 	assert_true((out["refused"] as Dictionary).has(codes[1]))
-	assert_eq(WarDrafts.codes(Game.state), [codes[1]])
-	assert_ne(WarDrafts.of(Game.state, codes[1])["refused"], Msg.ok())
+	assert_eq(WarDrafts.codes(session.kernel.state), [codes[1]])
+	assert_ne(WarDrafts.of(session.kernel.state, codes[1])["refused"], Msg.ok())
 
 
 func test_discard_and_strike() -> void:
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	Game.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
-	Game.run(&"strike_draft", [codes[0]])
-	assert_eq(WarDrafts.codes(Game.state), [codes[1]])
-	Game.run(&"discard_drafts")
-	assert_false(WarDrafts.any(Game.state))
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	session.run(&"strike_draft", [codes[0]])
+	assert_eq(WarDrafts.codes(session.kernel.state), [codes[1]])
+	session.run(&"discard_drafts")
+	assert_false(WarDrafts.any(session.kernel.state))
 
 
 func test_every_writer_tells_the_screens() -> void:
-	var tally := EventTally.new().watch(&"revision", false)
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	Game.run(&"strike_draft", [codes[0]])
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	Game.run(&"discard_drafts")
+	var tally := EventTally.new(session).watch(&"revision", false)
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"strike_draft", [codes[0]])
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"discard_drafts")
 	assert_eq(tally.count(&"revision"), 4)
 
 
 func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
-	Game.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
-	Game.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
-	var tally := EventTally.new().watch(&"revision", false)
-	var sealed: Dictionary = Game.run(&"deploy_drafts")
+	session.run(&"plant_draft", [codes[0], "march", _near(codes[0])])
+	session.run(&"plant_draft", [codes[1], "garrison", Vector2.ZERO])
+	var tally := EventTally.new(session).watch(&"revision", false)
+	var sealed: Dictionary = session.run(&"deploy_drafts")
 	assert_eq((sealed["sent"] as Array).size(), 2)
 	assert_eq(tally.count(&"revision"), 1, "one seal, one change")
 
@@ -116,23 +116,23 @@ func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
 ## its own order before the march when sealed, and the line counts both.
 func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var code := String(codes[0])
-	var carry := ArmySystem.carry_of(Game.data, Game.state.regiments[code])
+	var carry := ArmySystem.carry_of(session.kernel.data, session.kernel.state.regiments[code])
 	var other := 30 if carry != 30 else 10
-	Game.run(&"plant_draft", [code, "march", _near(code)])
-	var plain := int(Game.kernel.query(&"review_drafts")["lines"][0]["gold"])
-	var wp := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code)) + Vector2(8, 4)
-	if MapEconomy.cell_at(Game.data, wp) < 0:
+	session.run(&"plant_draft", [code, "march", _near(code)])
+	var plain := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
+	var wp := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code)) + Vector2(8, 4)
+	if MapEconomy.cell_at(session.kernel.data, wp) < 0:
 		wp = _near(code)
-	Game.run(&"plant_draft", [code, "march", _near(code), [wp], other])
-	var line: Dictionary = Game.kernel.query(&"review_drafts")["lines"][0]
+	session.run(&"plant_draft", [code, "march", _near(code), [wp], other])
+	var line: Dictionary = session.kernel.query(&"review_drafts")["lines"][0]
 	assert_eq(line["refusal"], Msg.ok())
 	assert_gt(int(line["gold"]), plain, "the load's own order is counted too")
-	var riders := Game.state.couriers.size()
-	var out: Dictionary = Game.run(&"deploy_drafts")
+	var riders := session.kernel.state.couriers.size()
+	var out: Dictionary = session.run(&"deploy_drafts")
 	assert_eq(out["sent"], [code])
-	assert_eq(Game.state.couriers.size(), riders + 1, "one courier carries the load and the march (owner 2026-10-10)")
-	var kinds: Array = CourierSystem.orders_of(Game.state.couriers.back()).map(
+	assert_eq(session.kernel.state.couriers.size(), riders + 1, "one courier carries the load and the march (owner 2026-10-10)")
+	var kinds: Array = CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
 		func(o: Dictionary) -> String: return String(o["action_code"]))
 	assert_eq(kinds, ["SUPPLY_CARRY_SET", "ARMY_MARCH"], "the load first")
-	assert_eq((CourierSystem.march_order(Game.state.couriers.back())["waypoints_m"] as Array).size(), 1,
+	assert_eq((CourierSystem.march_order(session.kernel.state.couriers.back())["waypoints_m"] as Array).size(), 1,
 		"the march keeps its route")

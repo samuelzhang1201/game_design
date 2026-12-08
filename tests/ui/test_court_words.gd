@@ -1,6 +1,6 @@
 extends GutTest
 ## CourtWords names the speaker and writes the herald's lines for the raw
-## answer Game.submit_free_text gives (step 12: no wording in the kernel).
+## answer Session.submit_free_text gives (step 12: no wording in the kernel).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 

@@ -4,7 +4,7 @@ extends Node3D
 ## Admitted regiments: one animated GLB per configured fit group (at most ten).
 ## Each figure has its own AnimationPlayer; the view hides them in symbol mode.
 ## Fixed miniature world size, facing, seating and hit boxes belong to Map3DUnits.
-## Uses Map3DContext; only the view may read the Game autoload (a test scans).
+## Uses Map3DContext; only the view may read the session (a test scans).
 
 @export var preview := false: set = set_preview  ## the regiments from the pack alone
 

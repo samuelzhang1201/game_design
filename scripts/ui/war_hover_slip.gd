@@ -5,11 +5,19 @@ extends PanelContainer
 ## flipped to stay in the view. Its look is the scene's; it only fills lines
 ## and places itself. Never takes the mouse.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 const KINDS := {"title": &"WarHoverTitle", "sub": &"WarHoverSub", "line": &"WarHoverLine", "rubric": &"WarHoverRubric"}
 
 @onready var _lines: VBoxContainer = %Lines
 var _width := 340.0
 var _gap := 18.0
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func setup(repo: DataRepository) -> void:
@@ -45,7 +53,7 @@ func show_lines(lines: Array, pointer: Vector2, bounds: Rect2, left := false) ->
 			_lines.add_child(sep)
 			continue
 		var label := Label.new()
-		label.text = Words.text(Game.data, Game.state, l["text"])
+		label.text = Words.text(session.kernel.data, session.kernel.state, l["text"])
 		label.theme_type_variation = KINDS.get(String(l["kind"]), &"WarHoverLine")
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.custom_minimum_size.x = _width

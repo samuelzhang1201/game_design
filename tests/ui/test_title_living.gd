@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## THE LIVING REALM (owner 2026-10-01, title plan A; the hero look 2026-10-11):
 ## on the war table the title's words stand over the live map (the bare table
 ## when, as here headless, no world can be shown) — the name and the ways in
@@ -32,11 +32,11 @@ func test_the_title_is_the_living_realm_layout() -> void:
 func test_continue_without_a_save_stays_on_the_title() -> void:
 	var r := _root()
 	await wait_process_frames(2)
-	var path := Game.save_path
-	Game.save_path = "user://no_such_realm.json"
+	var path := session.save_path
+	session.save_path = "user://no_such_realm.json"
 	r.current_screen.row("LoadGame").pressed.emit()
 	await wait_process_frames(2)
-	Game.save_path = path
+	session.save_path = path
 	assert_true(r.current_screen is MainMenu, "nothing to continue: the title stays")
 
 func test_continue_the_chronicle_lays_the_map_on_the_table() -> void:
@@ -44,10 +44,10 @@ func test_continue_the_chronicle_lays_the_map_on_the_table() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
-	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]))
-	Game.menu_requested.emit()
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
+	session.menu_requested.emit()
 	r.pause_menu().find_child("Restart", true, false).pressed.emit()
 	await wait_process_frames(2)
 	var img := Image.create(32, 18, false, Image.FORMAT_RGBA8)

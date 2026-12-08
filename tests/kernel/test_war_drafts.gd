@@ -163,7 +163,7 @@ func test_restore_puts_back_and_erases() -> void:
 	assert_eq(String(WarDrafts.of(state, "other")["order"]), "garrison", "it is a copy")
 
 
-## WarDrafts.review / deploy run headless on the engine alone (no Game).
+## WarDrafts.review / deploy run headless on the kernel alone (no session).
 func test_review_is_raw_and_spends_nothing_then_deploy_sends_it() -> void:
 	var actions := TickEngine.new(repo).actions
 	WarDrafts.plant(repo, state, code, "march", _somewhere())

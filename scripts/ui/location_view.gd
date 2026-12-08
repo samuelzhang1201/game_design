@@ -9,6 +9,10 @@ extends Control
 ## Instantiate via LocationView.instantiate_for(code) — it picks the
 ## location's own scene when one exists, else the base scene.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 const VIEW_SIZE := Vector2(256, 52)
 const SCENE_DIR := "res://scenes/locations/"
 const BASE_SCENE := SCENE_DIR + "base_location.tscn"
@@ -30,6 +34,10 @@ const KIND_FALLBACK := Color("2d251d")
 ## The height this view actually got — the design height, or the slot's when
 ## the slot is smaller. The generated banner sizes its label to it.
 var _band := VIEW_SIZE.y
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 static func instantiate_for(code: String) -> LocationView:
 	var path := SCENE_DIR + code + ".tscn"
@@ -78,6 +86,6 @@ func refresh() -> void:
 	tooltip_text = String(row.get("notes", ""))
 
 func data_row() -> Dictionary:
-	if Game.data != null:
-		return LocationSystem.location(Game.data, location_code)
+	if session.kernel.data != null:
+		return LocationSystem.location(session.kernel.data, location_code)
 	return {}

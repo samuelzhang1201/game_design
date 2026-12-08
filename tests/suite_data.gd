@@ -28,14 +28,22 @@ static var _campaigns := {}   # key -> pristine GameState, least recently used f
 static var _grids := {}   # water_open -> the pristine pack's MarchPath (null: none)
 
 
-## A deep copy of the game's data, parsed once per run.
+## A deep copy of the game's data, parsed once per run, with the battle
+## stand-off off (with_standoff turns it on).
 static func repo() -> DataRepository:
+	var out := loaded()
+	out.balance["battle_standoff_days"] = 0   # the stand-off is off unless a test asks: with_standoff
+	return out
+
+
+## A deep copy of the game's data exactly as the game loads it: what a test
+## file's session starts on (tests/session_test.gd).
+static func loaded() -> DataRepository:
 	if _pristine == null:
 		_pristine = DataRepository.load_all("res://data")
 	DataRepository.forget_derived()  # the last tests' copies' caches, else the run holds them all
 	var out := _copy(_pristine)
 	_install_grids(out)
-	out.balance["battle_standoff_days"] = 0   # the stand-off is off unless a test asks: with_standoff
 	return out
 
 

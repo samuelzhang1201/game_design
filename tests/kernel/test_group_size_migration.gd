@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 
@@ -83,13 +83,13 @@ func test_load_and_resumed_day_boundary_regroup_even_after_living_v2() -> void:
 	f.state.day_resolution = tx
 	var path: String = preload("res://tests/run_dir.gd").dir("group_size_migration").path_join("boundary.json")
 	assert_true(SaveLoad.save_game(f.state, path))
-	var old_data: DataRepository = Game.data
-	var old_state: GameState = Game.state
-	Game.use_data(f.repo)
-	assert_eq(Game.run(&"load_campaign", [path]), Kernel.Result.OK, Game.last_error_detail)
-	assert_eq(Game.state.battles[0].groups[f.code].size(), 3, "load retains the old day inputs")
-	assert_eq(Game.state.day_resolution, tx)
-	var resumed := GameState.from_dict(Game.state.to_dict(), false)
+	var old_data: DataRepository = session.kernel.data
+	var old_state: GameState = session.kernel.state
+	session.use_data(f.repo)
+	assert_eq(session.run(&"load_campaign", [path]), Kernel.Result.OK, session.kernel.last_error_detail)
+	assert_eq(session.kernel.state.battles[0].groups[f.code].size(), 3, "load retains the old day inputs")
+	assert_eq(session.kernel.state.day_resolution, tx)
+	var resumed := GameState.from_dict(session.kernel.state.to_dict(), false)
 	var uninterrupted := GameState.from_dict(f.state.to_dict(), false)
 	assert_eq(TickEngine.new(f.repo).resolve_day(resumed).status, "complete")
 	assert_eq(TickEngine.new(f.repo).resolve_day(uninterrupted).status, "complete")
@@ -98,8 +98,8 @@ func test_load_and_resumed_day_boundary_regroup_even_after_living_v2() -> void:
 	var hash_after := SaveLoad.state_hash(resumed)
 	assert_eq(MilitaryReorganization.reconcile(f.repo, resumed).status, "complete")
 	assert_eq(SaveLoad.state_hash(resumed), hash_after)
-	Game.use_data(old_data)
-	Game.run(&"adopt_state", [old_state])
+	session.use_data(old_data)
+	session.run(&"adopt_state", [old_state])
 
 func test_invalid_group_version_or_size_cannot_publish_a_candidate() -> void:
 	for pair: Array in [["group_size_version", 3], ["group_size_version", 2.5], ["group_size_men", 0], ["group_size_men", 1000]]:

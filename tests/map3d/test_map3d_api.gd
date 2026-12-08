@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The 3D map refactor's safety net (spec 2026-09-20 §5 step 0): every name,
 ## argument count and signal of Map3DView that the screens, GameRoot, tools
 ## and tests use — pinned BEFORE the view is split, and run after every task
@@ -40,7 +40,7 @@ const SIGNALS := {"object_selected": 1, "province_selected": 1, "country_hovered
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -59,7 +59,7 @@ func _script_methods() -> Dictionary:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -77,7 +77,7 @@ func test_every_method_keeps_its_name_and_shape() -> void:
 
 
 func test_the_signals_are_kept() -> void:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	add_child_autofree(v)
 	for key: String in SIGNALS:
 		assert_true(v.has_signal(key), key)

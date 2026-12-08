@@ -17,6 +17,10 @@ extends Control
 ## map click never displaces the council, and _refresh_left decides which
 ## of the four holds the left column.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 ## A councillor's miniature by the seal was clicked (owner 2026-10-02): GameRoot
 ## takes the player to the conversation stage for an audience with them.
 signal audience_requested(id: String)
@@ -47,7 +51,7 @@ var _dashboard: RealmDashboard
 var _military_view := false
 var _manor_master: ManorMasterPanel
 var _manor_view := false
-## Whether the Crown has asked for the realm's card (Game.realm_card_requested).
+## Whether the Crown has asked for the realm's card (session.realm_card_requested).
 var _realm_view := false
 ## What the left column showed last, kept on it while it slides out.
 var _left_shown: Control
@@ -55,13 +59,17 @@ var _map3d: Map3DView
 var _map3d_theme := ""
 var _map3d_military := false
 
+func _enter_tree() -> void:
+	session = Session.of(self)
+
+
 ## The screen's look lives in scenes/screens/court.tscn and is edited in the editor
 ## (owner 2026-10-02): THE WAR TABLE's oak (%Table), the map's vellum sheet,
 ## the steward's report, the council's wax seal,
 ## the council column's leather. _ready fetches the nodes and wires signals;
 ## log lines and suggestion buttons are spawned at runtime below. Under
 ## balance ui_war_table 0 it puts the 2026-09-28 leather on instead
-## (_dress_leather). The TopBar instance wires itself to Game's notifications.
+## (_dress_leather). The TopBar instance wires itself to the session's notifications.
 func _ready() -> void:
 	if UiPalette.war_table():
 		_handle = %CouncilHandle
@@ -85,7 +93,7 @@ func _ready() -> void:
 	# opens the card, which then takes the column until it closes.
 	_manor_master = ManorMasterPanel.attach(%LogPanel.get_node("LVBox"))
 	_manor_master.manor_chosen.connect(func(cell: int) -> void:
-		_map3d.look_at_pack(MapTerrain.cell_center(Game.data, Game.data.cells[cell])))
+		_map3d.look_at_pack(MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell])))
 	_manor_master.manor_activated.connect(func(cell: int) -> void:
 		_detail.show_manor(cell)
 		_map3d.select_object({"kind": "manor", "cell": cell}))
@@ -108,7 +116,7 @@ func _ready() -> void:
 		_detail.show_card({})
 		set_military_view(true))
 	_military.closed.connect(func() -> void: set_military_view(false))
-	Game.realm_card_requested.connect(toggle_realm_card)
+	session.realm_card_requested.connect(toggle_realm_card)
 	if UiPalette.war_table():
 		# the report writes in paper ink and is drawn only as tall as the
 		# realm's card (the compass is the map's own, at its top-left)
@@ -118,7 +126,7 @@ func _ready() -> void:
 	log_box = %LogBox
 	suggestions_box = %SuggestionsBox
 	free_text = %FreeText
-	free_text.max_length = int(Game.data.bal("prompt_max_chars"))
+	free_text.max_length = int(session.kernel.data.bal("prompt_max_chars"))
 	free_text.text_submitted.connect(_on_free_text_submitted)
 	_map_right = %MapPanel.offset_right
 	_set_right("")
@@ -323,9 +331,9 @@ func _render_suggestions(report: TickReport) -> void:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		# Mock-style lettered response ("A. Raise the levies"), left-aligned.
-		b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(Game.data,
+		b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
 			"pitch_" + String(sug["pitch_key"]), [],
-			Game.state.tick, {"tradeoff": ""}).strip_edges()]
+			session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.tooltip_text = String(sug["tradeoff"])
@@ -343,12 +351,12 @@ func _render_suggestions(report: TickReport) -> void:
 		_suggestion_buttons.append(b)
 
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
-	var result: Dictionary = await Game.ask(&"try_execute", [sug["request"]])
+	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
-		_log("Herald", Words.text(Game.data, Game.state, result["error"]))
+		_log("Herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
 		return
-	var line: String = TemplateVoicer.line_for(Game.data,
-		"outcome_" + String(sug["request"].action_code), [], Game.state.tick)
+	var line: String = TemplateVoicer.line_for(session.kernel.data,
+		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)
 	_log("Herald", line + _promise_kept_suffix(result["outcome"]["effects"]))
 	btn.disabled = true  # only this button - the rest are still valid orders
 
@@ -357,7 +365,7 @@ func _on_free_text_submitted(text: String) -> void:
 		return
 	free_text.editable = false
 	_log("You", text)
-	Game.submit_free_text(text, func(res: Dictionary):
+	session.submit_free_text(text, func(res: Dictionary):
 		# The order box always re-enables once the order is answered.
 		free_text.editable = true
 		free_text.clear()
@@ -366,26 +374,26 @@ func _on_free_text_submitted(text: String) -> void:
 		else:
 			for outcome in res["executed"]:
 				if String(outcome["action_code"]) == "EVENT_CHOICE":
-					_log("Herald", Words.text(Game.data, Game.state, outcome["notes"]))
+					_log("Herald", Words.text(session.kernel.data, session.kernel.state, outcome["notes"]))
 					continue
 				# The in-character reply IS the consult's voice — skip its
 				# canned outcome template.
 				if res.has("reply") and String(outcome["action_code"]) == "COUNCIL_CONSULT":
 					continue
-				var line: String = TemplateVoicer.line_for(Game.data,
-					"outcome_" + String(outcome["action_code"]), [], Game.state.tick)
+				var line: String = TemplateVoicer.line_for(session.kernel.data,
+					"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
 				_log("Herald", line + _promise_kept_suffix(outcome["effects"]))
 			for rej in res["rejected"]:
-				_log("Herald", "The council cannot: " + Words.text(Game.data, Game.state, rej["error"]))
+				_log("Herald", "The council cannot: " + Words.text(session.kernel.data, session.kernel.state, rej["error"]))
 			# The speaker's narrative, then the ledger lines that actually
 			# applied (spec 2026-09-09 §4.2): what the court said and what the
 			# record shows sit together, so an overreaching narrative is
 			# visible as such.
 			if res.has("reply"):
-				var said := CourtWords.reply(Game.data, Game.state, res["reply"])
+				var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
 				_log(String(said["speaker"]), String(said["text"]))
 			for line in res.get("ledger", []):
-				_log("Ledger", Words.text(Game.data, Game.state, line)))
+				_log("Ledger", Words.text(session.kernel.data, session.kernel.state, line)))
 
 ## Ask on a card pre-fills the order box and brings the council up so the
 ## player can send it.
@@ -405,7 +413,7 @@ func _promise_kept_suffix(effects: Array) -> String:
 	var suffix := ""
 	for e in effects:
 		if String(e.get("metric", "")) == "promise":
-			suffix += " " + Words.text(Game.data, Game.state, e["reason"])
+			suffix += " " + Words.text(session.kernel.data, session.kernel.state, e["reason"])
 	return suffix
 
 ## Plain-Label log line, newest last, capped at LOG_CAP (R10: no portraits,

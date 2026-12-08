@@ -22,7 +22,7 @@ extends Control
 ## HEIGHTS' landmarks and legend, MANORS' badges, MILITARY's counters, the
 ## wheel's backdrop, the scale bar, the MARCH aim's ruler, the wheel
 ## (CompassLayer) and last its needle. Every piece reads the context the view
-## binds — never the Game autoload — and draws nothing until bound.
+## binds — never the session — and draws nothing until bound.
 const PIECES := ["Labels", "Landmarks", "HeatLegend", "ManorBars", "Badges", "Armies",
 	"Couriers", "Backdrop", "ScaleBar", "Ruler"]
 
@@ -108,6 +108,9 @@ static func _make_piece(piece_name: String) -> Map3DHudPiece:
 func bind(p_ctx: Map3DContext, p_view: Map3DView) -> void:
 	ctx = p_ctx
 	view = p_view
+	if _compass != null:  # it turns with this map's clock: none in a preview
+		_compass.data = ctx.repo
+		_compass.speed_fn = ctx.clock_speed
 	for c: Node in get_children():
 		if c is Map3DHudPiece:
 			(c as Map3DHudPiece).bind(ctx, view)

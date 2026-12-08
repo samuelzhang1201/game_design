@@ -2,7 +2,7 @@ class_name Map3DHudPiece
 extends Control
 ## One job of the 3D map's HUD (spec 2026-09-20 §1): a full-rect,
 ## mouse-transparent layer drawn from the context the view hands down —
-## never from the Game autoload. It draws nothing until bound.
+## never from the session. It draws nothing until bound.
 
 var ctx: Map3DContext
 var view: Map3DView

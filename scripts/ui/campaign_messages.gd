@@ -1,11 +1,10 @@
 class_name CampaignMessages
 extends RefCounted
 ## The player's words for the kernel's campaign Results (Kernel.Result): the
-## kernel returns codes and the engine's reason (Game.last_error_detail);
-## what the menus and the pause screen print is decided here.
+## kernel returns codes and its reason (Kernel.last_error_detail, passed in
+## as `detail`); what the menus and the pause screen print is decided here.
 
-static func text(result: int) -> String:
-	var detail := Game.last_error_detail
+static func text(result: int, detail: String) -> String:
 	if result == Kernel.Result.OK:
 		return ""
 	if result == Kernel.Result.OUTDATED:

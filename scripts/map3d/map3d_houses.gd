@@ -8,7 +8,7 @@ extends RefCounted
 ## its live population — so this only decides WHICH settlements are near
 ## enough to build at all, and drops whole settlements, farthest first, to
 ## stay inside the instance budget.
-## Never reaches for the Game autoload — tests/map3d/test_map3d_preview.gd
+## Never reaches for the session — tests/map3d/test_map3d_preview.gd
 ## scans this directory for it.
 
 const COLUMNS := ["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"]

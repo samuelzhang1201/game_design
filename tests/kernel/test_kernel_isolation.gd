@@ -3,7 +3,7 @@ extends GutTest
 ## 3; docs/architecture/KERNEL_INTERNALS.md §1): nothing under
 ## scripts/kernel/ may name a class declared under scripts/ui/,
 ## scripts/llm/ or scripts/common/ (the art, colours and terrain paint the
-## views share), nor touch the Game autoload. This is the "sim/ must not
+## views share), the session (scripts/ui/session.gd) among them. This is the "sim/ must not
 ## import presentation/ or llm/" rule as a test — a comment may mention
 ## them, code may not.
 
@@ -45,7 +45,7 @@ func test_the_engine_names_no_ui_or_llm_class_and_no_autoload() -> void:
 	var names := _class_names(FORBIDDEN_DIRS)
 	assert_gt(names.size(), 10, "the ui and llm folders declare classes")
 	var alternation := "|".join(names)
-	var re := RegEx.create_from_string("\\b(%s)\\b|\\bGame\\." % alternation)
+	var re := RegEx.create_from_string("\\b(%s)\\b" % alternation)
 	var offences: Array = []
 	var engine := _scripts_in(ENGINE_DIR)
 	assert_gt(engine.size(), 20, "the engine folder is populated")
@@ -59,19 +59,19 @@ func test_the_engine_names_no_ui_or_llm_class_and_no_autoload() -> void:
 			var m := re.search(code)
 			if m != null:
 				offences.append("%s:%d  %s" % [path.get_file(), n, m.get_string(0)])
-	assert_eq(offences, [], "engine code reaching into ui/llm or the Game autoload")
+	assert_eq(offences, [], "engine code reaching into ui/llm")
 
 
 ## The war's classes (spec 2026-10-07-enemy-ai-and-battle §1, §7) by name:
 ## each is a script the scan above reads (top level of scripts/kernel, which
 ## it does not recurse), RefCounted, and names no ui/llm class, no
-## scripts/ui or scripts/llm path and not the Game autoload, even in a string.
+## scripts/ui or scripts/llm path, even in a string.
 const WAR_CLASSES := ["BattleSystem", "EnemyAi", "SiegeSystem", "RaidSystem", "DefeatSystem"]
 
 func test_the_war_classes_are_engine_pure() -> void:
 	var scanned := _scripts_in(ENGINE_DIR)
 	var names := _class_names(FORBIDDEN_DIRS)
-	var re := RegEx.create_from_string("\\b(%s)\\b|\\bGame\\.|scripts/ui|scripts/llm" % "|".join(names))
+	var re := RegEx.create_from_string("\\b(%s)\\b|scripts/ui|scripts/llm" % "|".join(names))
 	var decl := RegEx.create_from_string("^class_name\\s+([A-Za-z_][A-Za-z0-9_]*)")
 	var found := {}
 	var offences: Array = []
@@ -125,12 +125,12 @@ const OUTSIDE := ["res://scripts/ui", "res://scripts/llm", "res://scripts/common
 	"res://scripts/map3d", "res://scripts/war_room", "res://scripts/ledger3d"]
 
 ## Nothing outside the kernel writes what the kernel holds: no assignment to,
-## and no mutating call on, anything reached through Game.state / Game.data or
+## and no mutating call on, anything reached through session.kernel.state / session.kernel.data or
 ## a kernel's state / data. (A write through a local variable is what the
 ## write seal catches at runtime; this scan catches the direct forms.)
 func test_nothing_outside_the_kernel_writes_its_state() -> void:
-	var reach := "\\b(Game|kernel)\\.(state|data)\\b"
-	# the target of the assignment starts with the reach (not `local[Game.state.x] = …`)
+	var reach := "\\b(session|kernel)\\.(state|data)\\b"
+	# the target of the assignment starts with the reach (not `local[session.kernel.state.x] = …`)
 	var assign := "^\\s*" + reach + "[^=!<>\\n]*[^=!<>+\\-*/]=(?!=)|^\\s*" + reach + "[^\\n=]*(\\+=|-=|\\*=|/=)"
 	var mutate := reach + "[\\w\\[\\]\"'.()]*\\.(append|append_array|erase|clear|merge|push_back|push_front|pop_back|pop_front|remove_at|insert|sort|sort_custom|resize|fill|assign)\\("
 	assert_eq(_offences(OUTSIDE, assign), [], "a direct write to kernel state outside scripts/kernel/")
@@ -141,16 +141,16 @@ func test_the_kernel_starts_no_thread() -> void:
 	assert_eq(_offences([ENGINE_DIR], "\\b(Thread|Mutex|Semaphore|WorkerThreadPool)\\b"), [],
 		"a thread primitive in scripts/kernel/")
 
-## Two places step the kernel: Game.pump and Game.run; in scripts/, only the
-## play clock calls Game.run. The fixture command is for tests and tools.
+## Two places step the kernel: Session.pump and Session.run; in scripts/, only the
+## play clock calls session.run. The fixture command is for tests and tools.
 func test_only_game_and_the_clock_step_the_kernel() -> void:
-	assert_eq(_offences(OUTSIDE, "\\.(post|step|drain_outbox)\\(", ["game.gd"]).filter(
-		func(o: String) -> bool: return o.contains("kernel.")), [], "the kernel's queues used past Game")
-	assert_eq(_offences(OUTSIDE, "\\bGame\\.run\\(", ["play_clock.gd"]), [],
-		"Game.run in scripts/: use Game.send or Game.ask")
-	assert_eq(_offences(OUTSIDE, "\\bGame\\.fixture\\(|&\"fixture\"", ["game.gd"]), [],
+	assert_eq(_offences(OUTSIDE, "\\.(post|step|drain_outbox)\\(", ["session.gd"]).filter(
+		func(o: String) -> bool: return o.contains("kernel.")), [], "the kernel's queues used past the session")
+	assert_eq(_offences(OUTSIDE, "\\bsession\\.run\\(", ["play_clock.gd"]), [],
+		"run in scripts/: use session.send or session.ask")
+	assert_eq(_offences(OUTSIDE, "\\bsession\\.fixture\\(|&\"fixture\"", ["session.gd"]), [],
 		"the fixture command in scripts/")
 
-## Only the test suite pumps on every send.
+## Only the test suite pumps on every send (Session.pump_on_send).
 func test_scripts_never_pump_on_send() -> void:
-	assert_eq(_offences(OUTSIDE, "\\bpump_on_send\\s*=", ["game.gd"]), [], "pump_on_send set in scripts/")
+	assert_eq(_offences(OUTSIDE, "\\bpump_on_send\\s*=", ["session.gd"]), [], "pump_on_send set in scripts/")

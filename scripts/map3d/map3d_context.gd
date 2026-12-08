@@ -2,7 +2,7 @@ class_name Map3DContext
 extends RefCounted
 ## What every piece of the 3D map shares (spec 2026-09-20 §1): the data, the
 ## built world's metadata, the camera and its pose, the terrain, the live
-## state and the scales — so a layer never reaches for the Game autoload or
+## state and the scales — so a layer never reaches for the session or
 ## for the view. Map3DView makes one at load; an editor preview (Task 22)
 ## makes one from the pack alone.
 

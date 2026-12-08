@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The world cache (spec 2026-09-20 §3): a screen switch frees the view but
 ## not its 44 MB world; the next view re-parents it. At most one world, lent
 ## to one view at a time (Ruling 13).
@@ -12,7 +12,7 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	for path: String in [_fixture, _other]:
 		var root := Node3D.new()
 		root.set_meta("map3d_world", WORLD)
@@ -48,7 +48,7 @@ func after_all() -> void:
 
 
 func _view(path: String = _fixture) -> Map3DView:
-	var v := Map3DView.create(Game.data, path)
+	var v := Map3DView.create(session.kernel.data, path)
 	v.size = Vector2(800, 450)
 	add_child(v)
 	v.activate()

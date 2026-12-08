@@ -12,8 +12,7 @@ extends Node3D
 ## Past map3d_lod_trees_m of camera distance the whole wood is HIDDEN
 ## (owner 2026-10-10: 镜头抬高到很高，不需要渲染树木 — LOD like other games),
 ## shown again under it by map3d_lod_margin_m. Built ONCE at load: no
-## per-pose rebuild. Takes everything from Map3DContext — never the Game
-## autoload.
+## per-pose rebuild. Takes everything from Map3DContext — never the session.
 ## The crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
 const CROWN_ATLAS := "res://assets/3D/vegetation/crowns/crowns_atlas.png"
 const ROW := 6

@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 		45: _review_shot("02-proposed")
 		50:
 			print("P53 FIXTURE ONLY: explicitly supplying foreign consent through PrisonerDisposition.respond")
-			_checked(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.respond(Game.data, st, "p53-review-ransom", _review_enemy, true)))
+			_checked(session.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.respond(session.kernel.data, st, "p53-review-ransom", _review_enemy, true)))
 			_root.open_prisoners()
 		55: _focus_review(true)
 		60: _review_shot("03-consented")
@@ -55,10 +55,10 @@ func _process(delta: float) -> void:
 		94: _review_variant(_root._battle_report_panel, false)
 		95:
 			_root._battle_report_panel.hide()
-			var before := JSON.stringify(Game.state.to_dict())
+			var before := JSON.stringify(session.kernel.state.to_dict())
 			_root._open_character_record(_review_person)
-			assert(Game.state.characters[_review_person] == _review_character)
-			assert(JSON.stringify(Game.state.to_dict()) == before)
+			assert(session.kernel.state.characters[_review_person] == _review_character)
+			assert(JSON.stringify(session.kernel.state.to_dict()) == before)
 		105: _review_shot("06-original-dossier")
 		110:
 			_check_recruitment_after_promise()
@@ -93,180 +93,180 @@ func _focus_review(agreement: bool) -> void:
 		scroll.scroll_vertical = 0
 
 func _cohort(code: String, id: String, count: int, person := "") -> void:
-	Game.fixture(func(s: GameState) -> void: s.military_rosters[code].cohort_ids.append(id))
-	Game.fixture(func(st: GameState) -> void: st.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active",
+	session.fixture(func(s: GameState) -> void: s.military_rosters[code].cohort_ids.append(id))
+	session.fixture(func(st: GameState) -> void: st.military_cohorts[id] = MilitaryCohort.from_dict({"id": id, "unit_code": code, "stage": "active",
 		"source_province": _review_origin, "source_population_field": "rural_population",
 		"identity": "commoner" if person == "" else "noble", "person_id": person,
-		"family_name": "" if person == "" else Game.state.characters[person].family_name,
+		"family_name": "" if person == "" else session.kernel.state.characters[person].family_name,
 		"initial": count, "fit": count, "wounded": 0, "dead": 0, "captured_current": 0, "released": 0}))
 
 func _stage_review() -> void:
-	var own: Array = Game.state.regiments.keys()
+	var own: Array = session.kernel.state.regiments.keys()
 	own.sort()
-	own = own.filter(func(code: String) -> bool: return not ArmySystem.is_naval(Game.data, Game.state, code))
-	var foes: Array = Game.state.foes.keys()
+	own = own.filter(func(code: String) -> bool: return not ArmySystem.is_naval(session.kernel.data, session.kernel.state, code))
+	var foes: Array = session.kernel.state.foes.keys()
 	foes.sort()
-	foes = foes.filter(func(code: String) -> bool: return not ArmySystem.is_naval(Game.data, Game.state, code))
+	foes = foes.filter(func(code: String) -> bool: return not ArmySystem.is_naval(session.kernel.data, session.kernel.state, code))
 	assert(not own.is_empty() and foes.size() >= 2, "Review fixture needs one own and two opposing land units")
 	_review_own = String(own[0])
 	var enemy_code := String(foes[0])
 	var other := String(foes[1])
-	_review_enemy = ArmySystem.realm_of(Game.data, enemy_code, Game.state)
-	var towns := Game.data.burgs.keys()
+	_review_enemy = ArmySystem.realm_of(session.kernel.data, enemy_code, session.kernel.state)
+	var towns := session.kernel.data.burgs.keys()
 	towns.sort()
 	for code: String in towns:
-		var province := String(Game.data.burgs[code].province_code)
-		if ArmyGround.holds(Game.data, Game.state, Game.data.resolve_realm("player_realm"), code) and MilitaryPopulation.available(Game.data, Game.state, province, "rural_population") > 2000:
+		var province := String(session.kernel.data.burgs[code].province_code)
+		if ArmyGround.holds(session.kernel.data, session.kernel.state, session.kernel.data.resolve_realm("player_realm"), code) and MilitaryPopulation.available(session.kernel.data, session.kernel.state, province, "rural_population") > 2000:
 			_review_origin = province
 			break
 	assert(_review_origin != "", "Fixture needs a held origin with an eligible civilian pool")
-	var people := Game.state.characters.keys()
+	var people := session.kernel.state.characters.keys()
 	people.sort()
-	var commander := String(Game.state.military_rosters[enemy_code].commander_id)
+	var commander := String(session.kernel.state.military_rosters[enemy_code].commander_id)
 	if commander in people:
 		people.erase(commander)
 		people.push_front(commander)
 	for id: String in people:
-		var person: Character = Game.state.characters[id]
+		var person: Character = session.kernel.state.characters[id]
 		if person.kingdom == _review_enemy and person.category == "officer" and not person.traits.has("crowned_head"):
 			_review_person = id
 			_review_character = person
 			break
 	assert(_review_person != "", "Review needs an original opposing officer, never a crowned head")
 	for code: String in [_review_own, enemy_code]:
-		for id: String in Game.state.military_rosters[code].cohort_ids:
-			Game.fixture(func(s: GameState) -> void: s.military_cohorts.erase(id))
-		Game.fixture(func(s: GameState) -> void: s.military_rosters[code].cohort_ids = [])
+		for id: String in session.kernel.state.military_rosters[code].cohort_ids:
+			session.fixture(func(s: GameState) -> void: s.military_cohorts.erase(id))
+		session.fixture(func(s: GameState) -> void: s.military_rosters[code].cohort_ids = [])
 	_cohort(_review_own, "p53-review-own", 600)
 	_cohort(enemy_code, "p53-review-common", 99)
 	_cohort(enemy_code, "p53-review-named", 1, _review_person)
-	var at: Dictionary = Game.state.regiments[_review_own]
-	Game.fixture(func(st: GameState) -> void:
+	var at: Dictionary = session.kernel.state.regiments[_review_own]
+	session.fixture(func(st: GameState) -> void:
 		for code: String in [enemy_code, other]:
 			var unit: Dictionary = st.foes[code]
 			unit.x_m = int(at.x_m) + 100
 			unit.y_m = int(at.y_m))
-	Game.fixture(func(s: GameState) -> void: s.king_state.x_m = int(at.x_m))
-	Game.fixture(func(s: GameState) -> void: s.king_state.y_m = int(at.y_m))
+	session.fixture(func(s: GameState) -> void: s.king_state.x_m = int(at.x_m))
+	session.fixture(func(s: GameState) -> void: s.king_state.y_m = int(at.y_m))
 	var battle := {"id": 530053, "att": [_review_own], "def": [enemy_code, other],
-		"rounds": 2, "start_day": Game.state.absolute_day(), "place_x_m": int(at.x_m),
+		"rounds": 2, "start_day": session.kernel.state.absolute_day(), "place_x_m": int(at.x_m),
 		"place_y_m": int(at.y_m), "town": "", "parley": {"agreed": {"surrender": {"policy": "accept"}}}}
-	Game.fixture(func(s: GameState) -> void: s.battles.append(battle))
-	Game.fixture(func(st: GameState) -> void: BattleReport.enroll(st, battle, _review_own, "att"))
-	Game.fixture(func(st: GameState) -> void: BattleReport.enroll(st, battle, enemy_code, "def"))
-	_checked(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(Game.data, st, "p53-review-losses", [
+	session.fixture(func(s: GameState) -> void: s.battles.append(battle))
+	session.fixture(func(st: GameState) -> void: BattleReport.enroll(st, battle, _review_own, "att"))
+	session.fixture(func(st: GameState) -> void: BattleReport.enroll(st, battle, enemy_code, "def"))
+	_checked(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "p53-review-losses", [
 		{"cohort_id": "p53-review-own", "from": "fit", "to": "wounded", "count": 70},
 		{"cohort_id": "p53-review-own", "from": "fit", "to": "dead", "count": 40}], "Review fixture: authored battlefield losses")))
-	_checked(Game.fixture(func(st: GameState) -> Variant: return PrisonerSystem.capture(Game.data, st, {"capture_id": "p53-review-intercepted", "battle_id": 530053,
+	_checked(session.fixture(func(st: GameState) -> Variant: return PrisonerSystem.capture(session.kernel.data, st, {"capture_id": "p53-review-intercepted", "battle_id": 530053,
 		"participants": {other: 1}, "reason": "Review fixture: sixty intercepted survivors",
 		"changes": [{"cohort_id": "p53-review-own", "from": "fit", "to": "captured_current", "count": 60}]})))
 	# The second enemy keeps its sixty captives; only the named commander's unit surrenders.
 	battle.def = [enemy_code]
-	var surrender: Dictionary = Game.fixture(func(st: GameState) -> Variant: return BattleOrders.surrender(Game.data, st, battle, "def", "p53-review-surrender"))
+	var surrender: Dictionary = session.fixture(func(st: GameState) -> Variant: return BattleOrders.surrender(session.kernel.data, st, battle, "def", "p53-review-surrender"))
 	_checked(surrender)
 	assert(surrender.get("accepted", false))
 	battle.def = [other]
 	battle["report_outcome"] = {"result": "surrender", "reason": "Review fixture: accepted surrender"}
-	var record := BattleReport.snapshot(Game.data, Game.state, 530053)
+	var record := BattleReport.snapshot(session.kernel.data, session.kernel.state, 530053)
 	assert(record.personnel.att == {"participants":600,"fit":430,"wounded":70,"dead":40,"captured":60,"released":0})
 	_review_history = JSON.stringify(record)
-	var payload := MissiveWriter.king_report_payload(Game.data, Game.state, [{"kind":"end", "rounds":2,
+	var payload := MissiveWriter.king_report_payload(session.kernel.data, session.kernel.state, [{"kind":"end", "rounds":2,
 		"battle_id":530053,"why":"surrender","winner":"att","att":[_review_own],"def":[enemy_code],
 		"town":"","place_x_m":int(at.x_m),"place_y_m":int(at.y_m)}])
-	payload.merge({"battle_id":530053,"day":Game.state.absolute_day()})
-	Game.fixture(func(st: GameState) -> void: BattleEvents.receive_report(st, payload))
-	for id: String in Game.state.prisoner_batches:
-		if _review_person in Game.state.prisoner_batches[id].named_ids:
+	payload.merge({"battle_id":530053,"day":session.kernel.state.absolute_day()})
+	session.fixture(func(st: GameState) -> void: BattleEvents.receive_report(st, payload))
+	for id: String in session.kernel.state.prisoner_batches:
+		if _review_person in session.kernel.state.prisoner_batches[id].named_ids:
 			_review_batch = id
 	assert(_review_batch != "")
 	var price_request := PrisonerDisposition.normalize({"id":"p53-price-reference", "kind":"ransom", "money":1,
 		"batches":[{"batch_id":_review_batch,"count":1,"wounded_count":0,"named_ids":[_review_person]}],
-		"parties":{"proposer":Game.data.resolve_realm("player_realm"),"payer":_review_enemy},
+		"parties":{"proposer":session.kernel.data.resolve_realm("player_realm"),"payer":_review_enemy},
 		"terms":{},"reason":"Review fixture: use existing named ransom reference"})
 	_checked(price_request)
-	var inspected := PrisonerDisposition.inspect(Game.data, Game.state, price_request)
+	var inspected := PrisonerDisposition.inspect(session.kernel.data, session.kernel.state, price_request)
 	_checked(inspected)
-	var valuation := PrisonerDisposition.valuation_of(Game.data, Game.state, price_request, inspected)
+	var valuation := PrisonerDisposition.valuation_of(session.kernel.data, session.kernel.state, price_request, inspected)
 	_checked(valuation)
 	_review_price = mini(50, int(valuation.affordable_gold))
 	assert(_review_price > 0 and _review_price <= int(valuation.asking_gold))
 	print("P53 OFFICER CHECK: %s category=%s crowned_head=false; offer=%d gold <= existing asking=%d gold" % [_review_person, _review_character.category, _review_price, int(valuation.asking_gold)])
-	_review_population = int(WorldLedger.value_of(Game.data, Game.state, MilitaryPopulation.path(_review_origin, "rural_population")))
-	_review_available = MilitaryPopulation.available(Game.data, Game.state, _review_origin, "rural_population")
-	_review_preproposal = GameState.from_dict(Game.state.to_dict(), false)
+	_review_population = int(WorldLedger.value_of(session.kernel.data, session.kernel.state, MilitaryPopulation.path(_review_origin, "rural_population")))
+	_review_available = MilitaryPopulation.available(session.kernel.data, session.kernel.state, _review_origin, "rural_population")
+	_review_preproposal = GameState.from_dict(session.kernel.state.to_dict(), false)
 	print("P53 CHECK: surrendered named original %s; own accounting 600 = 430 fit + 70 wounded + 40 dead + 60 captured" % _review_person)
 
 func _propose_review() -> void:
-	_checked(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.propose(Game.data, st, {"id":"p53-review-ransom", "kind":"ransom",
+	_checked(session.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.propose(session.kernel.data, st, {"id":"p53-review-ransom", "kind":"ransom",
 		"batches":[{"batch_id":_review_batch,"count":1,"wounded_count":0,"named_ids":[_review_person]}],
-		"money":_review_price,"parties":{"proposer":Game.data.resolve_realm("player_realm"),"payer":_review_enemy},
+		"money":_review_price,"parties":{"proposer":session.kernel.data.resolve_realm("player_realm"),"payer":_review_enemy},
 		"terms":{"no_fighting_until_day":st.absolute_day()+30}, "reason":"Review fixture: agreed noble ransom and promise"})))
-	assert(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(Game.data, st, "p53-review-ransom")).has("error"))
+	assert(session.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(session.kernel.data, st, "p53-review-ransom")).has("error"))
 
 func _fulfill_review() -> void:
-	var result: Dictionary = Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(Game.data, st, "p53-review-ransom"))
+	var result: Dictionary = session.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(session.kernel.data, st, "p53-review-ransom"))
 	_checked(result)
 	assert(result.released == 1 and result.civilians[0].civilian)
-	var before := JSON.stringify(Game.state.to_dict())
-	assert(Game.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(Game.data, st, "p53-review-ransom")) == result)
-	assert(JSON.stringify(Game.state.to_dict()) == before)
-	assert(JSON.stringify(BattleReport.snapshot(Game.data, Game.state, 530053)) == _review_history)
-	assert(int(WorldLedger.value_of(Game.data, Game.state, MilitaryPopulation.path(_review_origin, "rural_population"))) == _review_population)
-	assert(Game.state.military_cohorts["p53-review-named"].released == 1)
-	assert(MilitaryPopulation.available(Game.data, Game.state, _review_origin, "rural_population") == _review_available, "Civilian promise delays recruitment eligibility")
-	assert(Game.state.characters[_review_person] == _review_character)
+	var before := JSON.stringify(session.kernel.state.to_dict())
+	assert(session.fixture(func(st: GameState) -> Variant: return PrisonerDisposition.settle(session.kernel.data, st, "p53-review-ransom")) == result)
+	assert(JSON.stringify(session.kernel.state.to_dict()) == before)
+	assert(JSON.stringify(BattleReport.snapshot(session.kernel.data, session.kernel.state, 530053)) == _review_history)
+	assert(int(WorldLedger.value_of(session.kernel.data, session.kernel.state, MilitaryPopulation.path(_review_origin, "rural_population"))) == _review_population)
+	assert(session.kernel.state.military_cohorts["p53-review-named"].released == 1)
+	assert(MilitaryPopulation.available(session.kernel.data, session.kernel.state, _review_origin, "rural_population") == _review_available, "Civilian promise delays recruitment eligibility")
+	assert(session.kernel.state.characters[_review_person] == _review_character)
 	print("P53 CHECK: fulfilled once; original person preserved; civilian released+1, promise delays recruitment; population unchanged; historical 600 frozen")
 
 func _check_recruitment_after_promise() -> void:
 	# A copied-state expiry check preserves the live screenshot's date and dossier.
-	var candidate := GameState.from_dict(Game.state.to_dict(), false)
+	var candidate := GameState.from_dict(session.kernel.state.to_dict(), false)
 	candidate.tick = maxi(candidate.tick, 1) + 2
-	assert(MilitaryPopulation.available(Game.data, candidate, _review_origin, "rural_population") == _review_available + 1)
-	var towns := Game.data.burgs.keys()
+	assert(MilitaryPopulation.available(session.kernel.data, candidate, _review_origin, "rural_population") == _review_available + 1)
+	var towns := session.kernel.data.burgs.keys()
 	towns.sort()
 	var town := ""
 	for code: String in towns:
-		if String(Game.data.burgs[code].province_code) == _review_origin and ArmyGround.holds(Game.data, candidate, Game.data.resolve_realm("player_realm"), code):
+		if String(session.kernel.data.burgs[code].province_code) == _review_origin and ArmyGround.holds(session.kernel.data, candidate, session.kernel.data.resolve_realm("player_realm"), code):
 			town = code
 			break
 	assert(town != "", "Released civilian source needs a held assembly town")
-	var officers := RecruitmentSystem.available_commanders(Game.data, candidate, "infantry")
+	var officers := RecruitmentSystem.available_commanders(session.kernel.data, candidate, "infantry")
 	assert(not officers.is_empty(), "Fixture needs an eligible original infantry commander")
-	var before := MilitaryPopulation.available(Game.data, candidate, _review_origin, "rural_population")
-	var recruits := ceili(1000.0 / Game.data.bal("army_noble_cap_permille"))
-	var result := RecruitmentSystem.recruit(Game.data, candidate, {"request_id":"p53-review-recruit", "mode":"new", "arm":"infantry",
+	var before := MilitaryPopulation.available(session.kernel.data, candidate, _review_origin, "rural_population")
+	var recruits := ceili(1000.0 / session.kernel.data.bal("army_noble_cap_permille"))
+	var result := RecruitmentSystem.recruit(session.kernel.data, candidate, {"request_id":"p53-review-recruit", "mode":"new", "arm":"infantry",
 		"total":recruits,"source_province":_review_origin,"source_population_field":"rural_population","assembly_town":town,
 		"noble_permille":0,"commander_id":officers[0]})
 	_checked(result)
 	assert(result.status == "assembling")
-	assert(MilitaryPopulation.available(Game.data, candidate, _review_origin, "rural_population") == before - recruits)
+	assert(MilitaryPopulation.available(session.kernel.data, candidate, _review_origin, "rural_population") == before - recruits)
 	print("P53 CHECK: copied-state promise expiry restores one eligible civilian; paid RecruitmentSystem project reserves %d from the civilian pool; live state unchanged" % recruits)
 
 func _check_production_lifecycle() -> void:
 	# Isolated state and temporarily shortened fixture geography; all letters ride.
 	var candidate := GameState.from_dict(_review_preproposal.to_dict(), false)
-	var routes: Dictionary = Game.data.routes
-	var rivers: Dictionary = Game.data.rivers
-	var capital := String(Game.data.kingdoms[_review_enemy].capital_burg)
-	var town: Dictionary = Game.data.burgs[capital]
+	var routes: Dictionary = session.kernel.data.routes
+	var rivers: Dictionary = session.kernel.data.rivers
+	var capital := String(session.kernel.data.kingdoms[_review_enemy].capital_burg)
+	var town: Dictionary = session.kernel.data.burgs[capital]
 	var old_x: Variant = town.x
 	var old_y: Variant = town.y
-	var radius: Variant = Game.data.balance.king_command_radius_m
-	Game.data.routes = {}
-	Game.data.rivers = {}
-	Game.data.balance.king_command_radius_m = 1
+	var radius: Variant = session.kernel.data.balance.king_command_radius_m
+	session.kernel.data.routes = {}
+	session.kernel.data.rivers = {}
+	session.kernel.data.balance.king_command_radius_m = 1
 	RoadGraph.forget()
 	var holder: Dictionary = candidate.regiments[_review_own]
 	candidate.king_state.x_m = int(holder.x_m) + 10000
 	candidate.king_state.y_m = int(holder.y_m)
-	var near_capital := ArmySystem.metres_to_pack(Game.data, KingSystem.position(candidate) + Vector2i(1000, 0))
+	var near_capital := ArmySystem.metres_to_pack(session.kernel.data, KingSystem.position(candidate) + Vector2i(1000, 0))
 	town.x = near_capital.x
 	town.y = near_capital.y
 	var request := {"id":"p53-production-ransom", "kind":"ransom", "money":_review_price,
 		"batches":[{"batch_id":_review_batch,"count":1,"wounded_count":0,"named_ids":[_review_person]}],
-		"parties":{"proposer":Game.data.resolve_realm("player_realm"),"payer":_review_enemy},
+		"parties":{"proposer":session.kernel.data.resolve_realm("player_realm"),"payer":_review_enemy},
 		"terms":{},"reason":"Production demonstration: lawful noble ransom"}
-	var actions := ActionSystem.new(Game.data)
+	var actions := ActionSystem.new(session.kernel.data)
 	var issued := actions.execute(ActionRequest.make("PRISONER_PROPOSE", request), candidate)
 	assert(issued.get("ok", false), str(issued))
 	assert(not candidate.couriers.is_empty())
@@ -285,10 +285,10 @@ func _check_production_lifecycle() -> void:
 	var before := JSON.stringify(candidate.to_dict())
 	assert(actions.execute(settle_request, candidate) == sent)
 	assert(JSON.stringify(candidate.to_dict()) == before)
-	assert(JSON.stringify(BattleReport.snapshot(Game.data, candidate, 530053)) == _review_history)
-	Game.data.routes = routes
-	Game.data.rivers = rivers
-	Game.data.balance.king_command_radius_m = radius
+	assert(JSON.stringify(BattleReport.snapshot(session.kernel.data, candidate, 530053)) == _review_history)
+	session.kernel.data.routes = routes
+	session.kernel.data.rivers = rivers
+	session.kernel.data.balance.king_command_radius_m = radius
 	town.x = old_x
 	town.y = old_y
 	RoadGraph.forget()
@@ -296,7 +296,7 @@ func _check_production_lifecycle() -> void:
 
 func _ride_review_until(state: GameState, id: String, status: String) -> int:
 	for i: int in 120:
-		CourierSystem.ride_day(Game.data, state)
+		CourierSystem.ride_day(session.kernel.data, state)
 		state.day += 1
 		if state.day > Calendar.DAYS_PER_TICK:
 			state.day = 1

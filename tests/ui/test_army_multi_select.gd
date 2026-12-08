@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Several units selected at once on the 3D map (spec 2026-10-07-army-split-and-ground
 ## §5.6; spec 2026-11-27-map3d-rts-drag-bindings: a left drag boxes, Shift adds,
 ## a right drag pans), and the
@@ -31,12 +31,12 @@ func after_all() -> void:
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.clock.set_speed(0)
+	session.run(&"start_campaign", [42])
+	session.clock.set_speed(0)
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -52,26 +52,26 @@ func _menu_on(v: Map3DView) -> ArmyOrderMenu:
 
 
 func _realm() -> String:
-	return Game.data.resolve_realm("player_realm")
+	return session.kernel.data.resolve_realm("player_realm")
 
 
 func _capital_xy() -> Vector2:
-	var b: Dictionary = Game.data.burgs[String(Game.data.kingdoms[_realm()]["capital_burg"])]
+	var b: Dictionary = session.kernel.data.burgs[String(session.kernel.data.kingdoms[_realm()]["capital_burg"])]
 	return Vector2(float(b["x"]), float(b["y"]))
 
 
 ## The realm's land units that take a courier and can march.
 func _marchers() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(Game.data, _realm(), Game.state):
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, _realm(), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and CourierSystem.carries_orders(r) \
-				and ArmySystem.base_pace_km(Game.data, r) > 0:
+				and ArmySystem.base_pace_km(session.kernel.data, r) > 0:
 			out.append(String(r["regiment_code"]))
 	return out
 
 
 func _is_land(code: String) -> bool:
-	return String(Units.row(Game.data, code, Game.state).get("is_naval", "0")) != "1"
+	return String(Units.row(session.kernel.data, code, session.kernel.state).get("is_naval", "0")) != "1"
 
 
 ## A point on screen whose pick is the unit `code` (a land unit's piece, a
@@ -147,7 +147,7 @@ func _screen_of(v: Map3DView, pack_px: Vector2) -> Vector2:
 func _land_near(from: Vector2) -> Vector2:
 	for i in range(2, 60):
 		var probe := from + Vector2(float(i), 0.0)
-		if MapEconomy.cell_at(Game.data, probe) >= 0:
+		if MapEconomy.cell_at(session.kernel.data, probe) >= 0:
 			return probe
 	return Vector2.ZERO
 
@@ -188,7 +188,7 @@ func _touched(v: Map3DView, box: Rect2) -> Array:
 		if (v.unit_rects()[code] as Rect2).intersects(box) and not out.has(code):
 			out.append(code)
 	return out.filter(func(c: String) -> bool:
-		return String(Units.row(Game.data, c, Game.state).get("kingdom_code", "")) == _realm() \
+		return String(Units.row(session.kernel.data, c, session.kernel.state).get("kingdom_code", "")) == _realm() \
 			and _is_land(c))
 
 
@@ -312,8 +312,8 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	assert_true(menu.visible, "the unit's orders are open")
 	assert_eq(menu.selected_codes(), [a, b], "the orders go to the selection")
 	var march := -1
-	for i in Game.data.army_orders.size():
-		if String(Game.data.army_orders[i]["action_code"]) == "ARMY_MARCH":
+	for i in session.kernel.data.army_orders.size():
+		if String(session.kernel.data.army_orders[i]["action_code"]) == "ARMY_MARCH":
 			march = i
 	_choose(menu, march)
 	assert_eq(menu.aiming(), a)
@@ -322,7 +322,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	assert_true(Rect2(Vector2.ZERO, v.size).has_point(at), "the destination is on screen")
 	_click(v, at)
 	assert_true(menu.pending().x >= 0.0, "the confirm is asked")
-	var before: float = Game.state.metrics["treasury"]
+	var before: float = session.kernel.state.metrics["treasury"]
 	var panel := menu.shown_confirm()
 	assert_not_null(panel, "the confirm panel stands")
 	if panel == null:
@@ -331,7 +331,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	panel.select_supply("")   # the march alone is charged here (the default supply town is its own order)
 	panel.confirm_button().pressed.emit()
 	var marches: Array = []
-	for c: Dictionary in Game.state.couriers:
+	for c: Dictionary in session.kernel.state.couriers:
 		if String(CourierSystem.march_order(c).get("action_code", "")) == "ARMY_MARCH":
 			marches.append(c)
 	assert_eq(marches.size(), 2, "one courier per unit")
@@ -343,15 +343,15 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	if marches.size() == 2:
 		assert_eq(int(CourierSystem.march_order(marches[0])["dest_x_m"]), int(CourierSystem.march_order(marches[1])["dest_x_m"]), "the same point")
 		assert_eq(int(CourierSystem.march_order(marches[0])["dest_y_m"]), int(CourierSystem.march_order(marches[1])["dest_y_m"]), "the same point")
-	var one := OrderCosts.gold_of(Game.data, "ARMY_MARCH") \
-		+ float(CourierSystem.fee_gold(Game.data, CourierSystem.ORDINARY))
+	var one := OrderCosts.gold_of(session.kernel.data, "ARMY_MARCH") \
+		+ float(CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY))
 	assert_gt(one, 0.0)
-	assert_almost_eq(before - float(Game.state.metrics["treasury"]), 2.0 * one, 0.001,
+	assert_almost_eq(before - float(session.kernel.state.metrics["treasury"]), 2.0 * one, 0.001,
 		"each order charged on its own")
 
 
 func _fleet() -> String:
-	for r: Dictionary in MapObjects.regiments_of(Game.data, _realm(), Game.state):
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, _realm(), session.kernel.state):
 		if String(r.get("is_naval", "0")) == "1":
 			return String(r["regiment_code"])
 	return ""
@@ -365,7 +365,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	if fleet == "":
 		return
 	# the fleet toggled in where it lies (the box takes land units only, spec §5.6)
-	v.look_at_pack(ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, fleet, Game.state)), AT_M)
+	v.look_at_pack(ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state)), AT_M)
 	await wait_process_frames(2)
 	var fat := _point_of(v, fleet)
 	assert_true(fat.x >= 0.0, "the fleet is on screen")
@@ -392,22 +392,22 @@ func test_mixed_selection_sends_what_it_can() -> void:
 			town = t
 			break
 	assert_ne(town, "", "a lit town")
-	var b: Dictionary = Game.data.burgs[town]
+	var b: Dictionary = session.kernel.data.burgs[town]
 	var town_xy := Vector2(float(b["x"]), float(b["y"]))
 	v.look_at_pack(town_xy, AT_M)
 	await wait_process_frames(2)
 	_click(v, _screen_of(v, town_xy))
 	assert_eq(menu.supply_town(), town, "the town's rate is asked")
-	watch_signals(Game)
+	watch_signals(session)
 	_choose(menu, ArmyOrderMenu.RATE_BASE + 1)
 	var sets: Array = []
-	for c: Dictionary in Game.state.couriers:
+	for c: Dictionary in session.kernel.state.couriers:
 		if not CourierSystem.order_with(c, ["SUPPLY_POINT_SET"]).is_empty():
 			sets.append(String(c["target"]))
 	assert_eq(sets, [land], "only the land unit's courier rides")
-	var label := String(Units.row(Game.data, fleet, Game.state)["label"])
-	assert_true(_news(Game).has("%s is a fleet: it carries no supply train" % label),
-		"the fleet is refused aloud: %s" % str(_news(Game)))
+	var label := String(Units.row(session.kernel.data, fleet, session.kernel.state)["label"])
+	assert_true(_news(session).has("%s is a fleet: it carries no supply train" % label),
+		"the fleet is refused aloud: %s" % str(_news(session)))
 
 
 ## A screen point on land a box of `half` px round touches no unit, with what a

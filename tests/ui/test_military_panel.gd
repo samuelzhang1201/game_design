@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The host (user requests 2026-09-09 / 2026-09-10): by arm with icons and
 ## bars, every regiment, and the neighbours' reported strength — in the LEFT
 ## column. Since 2026-09-27 (owner) there is no MILITARY tab: the regiments are
@@ -10,8 +10,8 @@ func _root() -> GameRoot:
 	return r
 
 func _court() -> GameRoot:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -24,8 +24,8 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 	var screen: CourtScreen = r.current_screen
 	assert_false(screen.military_panel().visible, "nothing chosen: the column is hidden")
 	assert_false(screen.dashboard().visible)
-	var mine := Game.data.resolve_realm("player_realm")
-	var first: Dictionary = MapObjects.regiments_of(Game.data, mine, Game.state)[0]
+	var mine := session.kernel.data.resolve_realm("player_realm")
+	var first: Dictionary = MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var detail: MapDetailPanel = screen.find_child("DetailPanel", true, false)
 	detail.show_entry({"title": "x", "obj": {"kind": "army", "code": String(first["regiment_code"])}})
 	await wait_process_frames(1)
@@ -40,13 +40,13 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 	assert_lt(panel.get_global_rect().end.x,
 		(screen.find_child("MapPanel", true, false) as Control).get_global_rect().get_center().x,
 		"the left column (lying over the map), not the right slot")
-	var units: Array = Game.data.world_table("military", "unit_types").keys()
+	var units: Array = session.kernel.data.world_table("military", "unit_types").keys()
 	assert_eq(panel.arms_chart().rows.size(), units.size(), "one bar per arm")
 	for row in panel.arms_chart().rows:
 		assert_ne(String(row.get("dimension", "")), "", "each arm carries its dimension (its art)")
-	var regiments := MapObjects.regiments_of(Game.data, mine, Game.state).size()
+	var regiments := MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state).size()
 	assert_eq(panel.regiments_chart().rows.size(), regiments, "every regiment of the realm")
-	var neighbours := String(Game.data.kingdoms[mine]["neighbor_codes"]).split("|", false).size()
+	var neighbours := String(session.kernel.data.kingdoms[mine]["neighbor_codes"]).split("|", false).size()
 	# Neighbours' strength is fogged (Intel, 2026-09-28): a text row each, not
 	# a bar, so the seam is a box of rows rather than a chart's data.
 	assert_eq(panel.neighbours_chart().get_child_count(), neighbours + 1, "each neighbour and the realm itself")
@@ -73,33 +73,33 @@ func test_the_regiments_are_on_every_screens_map() -> void:
 func test_the_column_follows_the_state_while_it_is_up() -> void:
 	var r: GameRoot = await _court()
 	var code := ""
-	for row: Dictionary in MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state):
-		if MapObjects.regiment_arm(Game.data, row) == "infantry":
+	for row: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if MapObjects.regiment_arm(session.kernel.data, row) == "infantry":
 			code = String(row["regiment_code"])
 			break
 	var cohort_id := ""
-	for id: String in Game.state.military_rosters[code]["cohort_ids"]:
-		if int(Game.state.military_cohorts[id]["fit"]) >= 8:
+	for id: String in session.kernel.state.military_rosters[code]["cohort_ids"]:
+		if int(session.kernel.state.military_cohorts[id]["fit"]) >= 8:
 			cohort_id = id
 			break
 	assert_ne(cohort_id, "")
-	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(Game.data, st, "host:wounds", [
+	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "host:wounds", [
 		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 3}], "a bad winter")).has("error"))
 	r.set_army_view(true)
 	await wait_process_frames(2)
 	var panel: MilitaryPanel = r.current_screen.military_panel()
 	var infantry := 0
-	for row: Dictionary in MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state):
-		if MapObjects.regiment_arm(Game.data, row) == "infantry":
-			infantry += ArmySystem.living_count(Game.data, Game.state, String(row["regiment_code"]))
+	for row: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if MapObjects.regiment_arm(session.kernel.data, row) == "infantry":
+			infantry += ArmySystem.living_count(session.kernel.data, session.kernel.state, String(row["regiment_code"]))
 	var before := -1.0
 	for row in panel.arms_chart().rows:
 		if String(row.get("dimension", "")) == "infantry":
 			before = float(row["value"])
 	assert_eq(int(before), infantry, "the host includes its wounded people")
-	assert_false(Game.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(Game.data, st, "host:dead", [
+	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(session.kernel.data, st, "host:dead", [
 		{"cohort_id": cohort_id, "from": "fit", "to": "dead", "count": 5}], "a hard march")).has("error"))
-	Game.fixture()
+	session.fixture()
 	await wait_process_frames(2)
 	for row in panel.arms_chart().rows:
 		if String(row.get("dimension", "")) == "infantry":

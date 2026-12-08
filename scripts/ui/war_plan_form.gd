@@ -5,7 +5,11 @@ extends PanelContainer
 ## box stepped by war_plan_heads_step and quick counts), the side (the foreign
 ## kingdoms and Unknown), and the would-be piece's two figure lines read live;
 ## Place / Cancel, Escape cancels. Its look is the scene's; it fills the
-## choices and says what was chosen — the screen writes it through Game.
+## choices and says what was chosen — the screen writes it through session.
+
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal placed(arm: String, heads: int, side: String)
 signal cancelled
@@ -24,6 +28,10 @@ var _sides: Array = []
 @onready var _figures: VBoxContainer = %Figures
 @onready var _place: Button = %Place
 @onready var _cancel: Button = %Cancel
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

@@ -98,7 +98,7 @@ func _draw_aim() -> void:
 	if days > 0:
 		text += " · %d day%s" % [days, "" if days == 1 else "s"]
 	var ink := MapPalette.color_of(repo, String(reg.get("kingdom_code", "")))
-	MapRuler.draw(self, path[0], path[path.size() - 1], ticks, text, 1.0, ink, true, path)
+	MapRuler.draw(self, repo, path[0], path[path.size() - 1], ticks, text, 1.0, ink, true, path)
 	var r := repo.bal("map3d_route_handle_px")
 	for w: Vector2 in wps:
 		var at: Variant = on_ground(ctx.to_world(w))

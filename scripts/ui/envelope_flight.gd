@@ -5,6 +5,10 @@ extends Control
 ## missive_seal_s, then rides a quadratic arc to `to` over missive_fly_s,
 ## turning missive_fly_turns times, and frees itself. The project's first Tween.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 signal landed
 
 const ENVELOPE_PX := Vector2(36, 26)
@@ -19,6 +23,10 @@ const FREE_DELAY_S := 0.1
 var _from: Vector2
 var _to: Vector2
 var _lift: Vector2
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 static func fly(host: Control, from: Rect2, to: Rect2, big: bool, repo: DataRepository) -> EnvelopeFlight:
@@ -78,7 +86,7 @@ func _draw() -> void:
 	if tex != null:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), MapPalette.named(Game.data, "envelope_paper"))
+	draw_rect(Rect2(Vector2.ZERO, size), MapPalette.named(session.kernel.data, "envelope_paper"))
 	draw_polyline(PackedVector2Array([Vector2.ZERO, size * Vector2(0.5, 0.55), Vector2(size.x, 0)]),
-		MapPalette.named(Game.data, "envelope_ink"), 1.5)
-	draw_circle(size * Vector2(0.5, 0.55), minf(size.x, size.y) * 0.18, MapPalette.named(Game.data, "envelope_wax"))
+		MapPalette.named(session.kernel.data, "envelope_ink"), 1.5)
+	draw_circle(size * Vector2(0.5, 0.55), minf(size.x, size.y) * 0.18, MapPalette.named(session.kernel.data, "envelope_wax"))

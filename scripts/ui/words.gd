@@ -1,7 +1,7 @@
 class_name Words
 extends RefCounted
 ## The player's words for a message (Msg; docs/design/I18N.md). The engine
-## and Game hand over {key, params}; this looks the key up in the current
+## and the session hand over {key, params}; this looks the key up in the current
 ## language's table (locale/<lang>.po) and fills in the params, naming each
 ## id from the data in that language. The one place authored text becomes
 ## words: every screen, view and voice that shows a message calls it.

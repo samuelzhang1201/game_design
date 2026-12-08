@@ -6,7 +6,7 @@ extends Node3D
 ## as the day ends (owner 2026-10-02), out of and home into the palace's door
 ## (Map3DCourierPalace). Map3DUnits sizes him: gallops while the clock runs, idles
 ## paused or not set out, a counter past the counter scale, and fades out where
-## he delivered (Map3DCourierRide). Model: courier_art.csv. Never the Game autoload.
+## he delivered (Map3DCourierRide). Model: courier_art.csv. Never the session.
 
 const GALLOP := "GALLOP"
 const IDLE := "IDLE"

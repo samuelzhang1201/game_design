@@ -5,11 +5,15 @@ extends Control
 ## 部队; spec 2026-10-02-war-room-v2 §3.3). A rolled scroll in the room's
 ## bottom-right corner, grey with nothing pencilled. Unrolled, it lists the
 ## drafts — regiment → where, days, gold, and why a line would be refused
-## (Game.review_drafts) — with the total. Seal and send drips the wax,
+## (session.review_drafts) — with the total. Seal and send drips the wax,
 ## presses the crown's own arms into it, rolls the scroll and flies it off
 ## (EnvelopeFlight); then every draft runs ONCE as its real order
-## (Game.deploy_drafts). Not yet rolls it away and keeps the drafts. It works
+## (session.deploy_drafts). Not yet rolls it away and keeps the drafts. It works
 ## on a running clock too: only planning a march needs the clock stopped.
+
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal sealed(result: Dictionary)
 signal withdrawn
@@ -44,6 +48,10 @@ var _flight: EnvelopeFlight = null
 @export var wax_px := 32.0
 @export var wax_y_px := 78.0
 @export var arms_ink := 0.45
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:
@@ -84,7 +92,7 @@ func sealing() -> bool:
 
 
 func refresh() -> void:
-	button().disabled = Game.state == null or not WarDrafts.any(Game.state) or sealing()
+	button().disabled = session.kernel.state == null or not WarDrafts.any(session.kernel.state) or sealing()
 	button().tooltip_text = "Resolutions of the Council" if not button().disabled \
 		else "Nothing is pencilled on the table"
 	button().queue_redraw()
@@ -93,9 +101,9 @@ func refresh() -> void:
 ## Unroll the resolutions: a line a draft, a refused one in the bad ink with
 ## its reason, the total under them.
 func unroll() -> void:
-	if sealing() or Game.state == null or not WarDrafts.any(Game.state):
+	if sealing() or session.kernel.state == null or not WarDrafts.any(session.kernel.state):
 		return
-	var r: Dictionary = Game.kernel.query(&"review_drafts")
+	var r: Dictionary = session.kernel.query(&"review_drafts")
 	var lines: VBoxContainer = %Lines
 	for c in lines.get_children():
 		lines.remove_child(c)
@@ -109,9 +117,9 @@ func unroll() -> void:
 		var fig := Label.new()   # days and gold, right-aligned, never wrapped
 		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var days := int(l["days"])
-		lab.text = line_words(l)
+		lab.text = line_words(session.kernel.data, session.kernel.state, l)
 		if Words.refuses(l["refusal"]):
-			lab.text += "\n" + Words.text(Game.data, Game.state, l["refusal"])   # no price: it cannot run
+			lab.text += "\n" + Words.text(session.kernel.data, session.kernel.state, l["refusal"])   # no price: it cannot run
 			lab.theme_type_variation = &"DeployBad"
 		else:
 			fig.text = ("%d day%s · " % [days, "" if days == 1 else "s"] if days > 0 else "") \
@@ -131,13 +139,13 @@ func unroll() -> void:
 
 ## A review line's words (WarDrafts.review gives the raw line): who, where
 ## to, its supply point (ruling 15) and a front's hold (front-line §1).
-static func line_words(l: Dictionary) -> String:
-	var who := String(Units.row(Game.data, String(l["code"]), Game.state).get("label", l["code"]))
-	var text := "%s → %s" % [who, Intel.place_label(Game.data, Game.state, l["dest_px"])] \
+static func line_words(data: DataRepository, state: GameState, l: Dictionary) -> String:
+	var who := String(Units.row(data, String(l["code"]), state).get("label", l["code"]))
+	var text := "%s → %s" % [who, Intel.place_label(data, state, l["dest_px"])] \
 		if String(l["order"]) == WarDrafts.MARCH else "%s halts where it stands" % who
 	var town := String(l.get("supply_town", ""))
 	if town != "":
-		text += ", supplied from %s" % String((Game.data.burgs.get(town, {}) as Dictionary).get("label", town))
+		text += ", supplied from %s" % String((data.burgs.get(town, {}) as Dictionary).get("label", town))
 	if int(l.get("hold_facing", -1)) >= 0:
 		text += " · then hold, facing %s" % WarFront.compass_words(int(l["hold_facing"]))
 	return text
@@ -167,8 +175,8 @@ func seal() -> void:
 		return
 	_phase = "wax"
 	_t = 0.0
-	_sealing_state = Game.state
-	_seal_tex = HouseArms.texture_of_house(Game.data, Game.state, MapManors.crown(Game.state))
+	_sealing_state = session.kernel.state
+	_seal_tex = HouseArms.texture_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state))
 	(%Seal as Button).disabled = true
 	(%NotYet as Button).disabled = true
 	refresh()
@@ -196,12 +204,12 @@ func _process(delta: float) -> void:
 	if _phase == "" or _phase == "fly":
 		return
 	_t += delta
-	var need := Game.data.bal("war_deploy_%s_s" % _phase)
+	var need := session.kernel.data.bal("war_deploy_%s_s" % _phase)
 	var k := clampf(_t / maxf(need, 0.001), 0.0, 1.0)
 	var review: Control = %Review
 	if _phase == "roll":
 		review.pivot_offset = review.size * 0.5
-		review.scale = Vector2(1.0, lerpf(1.0, Game.data.bal("war_deploy_rolled_share"), k))
+		review.scale = Vector2(1.0, lerpf(1.0, session.kernel.data.bal("war_deploy_rolled_share"), k))
 	(%SealLayer as Control).queue_redraw()
 	if k < 1.0:
 		return
@@ -222,16 +230,16 @@ func _fly() -> void:
 		review.size * review.scale)
 	var to := Rect2(Vector2(get_global_rect().end.x + 80.0, from.position.y), from.size * 0.2)
 	_put_away()
-	_flight = EnvelopeFlight.fly(self, from, to, true, Game.data)
+	_flight = EnvelopeFlight.fly(self, from, to, true, session.kernel.data)
 	_flight.landed.connect(_send)
 
 
 func _send() -> void:
 	_flight = null
-	if _phase != "fly" or Game.state == null or Game.state != _sealing_state:
+	if _phase != "fly" or session.kernel.state == null or session.kernel.state != _sealing_state:
 		cancel()   # another reign took the table while the envelope flew: it sends nothing of its own
 		return
-	var result: Dictionary = await Game.ask(&"deploy_drafts")
+	var result: Dictionary = await session.ask(&"deploy_drafts")
 	_phase = ""
 	_sealing_state = null
 	(%Seal as Button).disabled = false
@@ -242,7 +250,7 @@ func _send() -> void:
 	var news := "The council's resolutions are sealed: %d courier%s ride%s." % [n, "" if n == 1 else "s", "s" if n == 1 else ""]
 	if held > 0:
 		news += " %d order%s could not be sent and stay%s pencilled." % [held, "" if held == 1 else "s", "s" if held == 1 else ""]
-	Game.publish_news(news)
+	session.publish_news(news)
 	sealed.emit(result)
 
 
@@ -327,7 +335,7 @@ func _draw_seal() -> void:
 	if _phase == "" or _phase == "fly":
 		return
 	var layer: Control = %SealLayer
-	var need := Game.data.bal("war_deploy_%s_s" % _phase)
+	var need := session.kernel.data.bal("war_deploy_%s_s" % _phase)
 	var k := clampf(_t / maxf(need, 0.001), 0.0, 1.0) if _phase != "roll" else 1.0
 	var at := Vector2(layer.size.x * 0.5, layer.size.y - wax_y_px)
 	var r := wax_px * (k if _phase == "wax" else 1.0)

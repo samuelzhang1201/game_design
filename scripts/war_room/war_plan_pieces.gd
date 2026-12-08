@@ -8,7 +8,7 @@ extends WarPieces
 ## in its side's colour (Unknown: plan_unknown), its paper tag in PENCIL. The
 ## crown's pieces' seat, picking and tags are WarPieces'; a supposed piece is
 ## never pushed — it stands where the player set it, and a drag carries it
-## (`follow`). Never reaches the Game autoload.
+## (`follow`). Never reaches the session.
 
 var _plan_sig: Dictionary = {}   # id -> [arm, side]
 

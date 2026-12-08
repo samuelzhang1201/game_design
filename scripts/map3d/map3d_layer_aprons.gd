@@ -17,7 +17,7 @@ extends Node3D
 ## a copy of each with only its lift (CSV px scaled to the SubViewport), the
 ## camera's px_per_dist, the render priority (Map3DPriority.APRONS, under the
 ## roads) and the houses' weather set; a kind with no material is not drawn
-## (one warning). Never reaches for the Game autoload.
+## (one warning). Never reaches for the session.
 
 ## The village apron's look (a kind's material is the export `<kind>_material`).
 @export var dirt_material: Material

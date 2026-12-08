@@ -10,6 +10,10 @@ extends Control
 ## tooltip (owner 2026-09-13: icons, not words, on the realm card), and the
 ## bar starts right after the art.
 
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
+
 const ROW_H := 22.0
 ## Widened 68 -> 92 with the label 14 -> 13 px for Cinzel Decorative
 ## (2026-09-13), which runs far wider than EB Garamond did and cut
@@ -37,6 +41,10 @@ var max_value := 1.0
 ## as the steward's tally marks — one per balance ui_tally_per_mark points,
 ## gated in fives — between its name and its figure, in place of the bar.
 var tally := false
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func _init() -> void:
 	# Hover must reach the chart for the row tooltips, and pass on to the
@@ -136,8 +144,8 @@ func _draw_tally_row(font: Font, r: Dictionary, y: float, x0: float, x1: float) 
 	draw_string(font, Vector2(x0, mid + 5.0), String(r.get("label", "")),
 		HORIZONTAL_ALIGNMENT_LEFT, x1 - x0, 15, UiPalette.ink("soft"))
 	var per := 10.0
-	if Game != null and Game.data != null and Game.data.balance.has("ui_tally_per_mark"):
-		per = maxf(Game.data.bal("ui_tally_per_mark"), 1.0)
+	if session != null and session.kernel.data != null and session.kernel.data.balance.has("ui_tally_per_mark"):
+		per = maxf(session.kernel.data.bal("ui_tally_per_mark"), 1.0)
 	var marks := tally_marks(float(r.get("value", 0.0)), per)
 	var ink := r.get("color", UiPalette.ink("soft")) as Color
 	var step := 3.4

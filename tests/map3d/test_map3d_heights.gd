@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## HEIGHTS on the 3D map (owner 2026-09-19, spec 2026-09-19-map3d-heights).
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -16,10 +16,10 @@ func before_all() -> void:
 	root.free()
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -41,16 +41,16 @@ func test_heights_is_a_theme_of_its_own() -> void:
 ## A manor's pixel (a land cell in a province) with no settlement and no
 ## landmark within 60 pack px, and the manor it lies in.
 func _open_land() -> Dictionary:
-	var img := (load(Game.data.cell_texture_path) as Texture2D).get_image()
+	var img := (load(session.kernel.data.cell_texture_path) as Texture2D).get_image()
 	var near: Array = []
-	for b: Dictionary in Game.data.burgs.values():
+	for b: Dictionary in session.kernel.data.burgs.values():
 		near.append(Vector2(float(b["x"]), float(b["y"])))
-	for m: Dictionary in Elevation.landmarks(Game.data):
+	for m: Dictionary in Elevation.landmarks(session.kernel.data):
 		near.append(m["pos"])
 	for y in range(40, img.get_height() - 40, 25):
 		for x in range(40, img.get_width() - 40, 25):
 			var id := MapIndex.id_at(img, Vector2i(x, y))
-			if not Game.data.manors.has(id) or MapManors.province_of(Game.data, id) == "":
+			if not session.kernel.data.manors.has(id) or MapManors.province_of(session.kernel.data, id) == "":
 				continue
 			var clear := true
 			for q: Vector2 in near:
@@ -99,19 +99,19 @@ func test_under_heights_land_still_means_its_province() -> void:
 	var v := _view()
 	var spot := _open_land()
 	assert_false(spot.is_empty(), "the pack has open land")
-	v.look_at_pack(spot["px"], Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(spot["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	v.set_manor_theme("manors")
 	assert_eq(v.pick_at(v.size * 0.5), {"kind": "manor", "cell": int(spot["cell"])})
 	v.set_manor_theme("heights")
 	var picked := v.pick_at(v.size * 0.5)
 	assert_eq(String(picked.get("kind", "")), "province", "manors are picked only under MANORS")
 	assert_eq(String(picked.get("code", "")),
-		MapManors.province_of(Game.data, int(spot["cell"]), Game.state))
+		MapManors.province_of(session.kernel.data, int(spot["cell"]), session.kernel.state))
 
 func test_leaving_manors_forgets_the_selected_manor() -> void:
 	var v := _view()
 	var spot := _open_land()
-	v.look_at_pack(spot["px"], Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(spot["px"], session.kernel.data.bal("map3d_zoom_min_m"))
 	v.set_manor_theme("manors")
 	_click(v, v.size * 0.5)
 	assert_not_null(v.line_mesh("Selection"), "the manor is outlined in gold")
@@ -129,12 +129,12 @@ func test_no_marks_off_heights() -> void:
 func test_far_out_only_the_big_ones_show() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
-	var top: Dictionary = Elevation.landmarks(Game.data)[0]
+	var top: Dictionary = Elevation.landmarks(session.kernel.data)[0]
 	_frame_on(v, top, (v.get_node("Hud/Landmarks") as Map3DHudLandmarks).lod_far_view_m * 1.5)
 	var marks := v.landmark_marks()
 	assert_gt(marks.size(), 0)
 	for mk: Dictionary in marks:
-		assert_eq(int(Elevation.landmark_at(Game.data, int(mk["cell"]))["lod"]), 0)
+		assert_eq(int(Elevation.landmark_at(session.kernel.data, int(mk["cell"]))["lod"]), 0)
 	await wait_process_frames(3)  # and the HUD draws the marks and the legend without error
 	assert_gt(v.landmark_marks().size(), 0)
 
@@ -142,19 +142,19 @@ func test_close_in_smaller_ones_join() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
 	var small: Dictionary = {}
-	for m: Dictionary in Elevation.landmarks(Game.data):
+	for m: Dictionary in Elevation.landmarks(session.kernel.data):
 		if int(m["lod"]) == 2:
 			small = m
 			break
 	assert_false(small.is_empty(), "the pack has near-only landmarks")
-	_frame_on(v, small, Game.data.bal("map3d_zoom_min_m") * 2.0)
+	_frame_on(v, small, session.kernel.data.bal("map3d_zoom_min_m") * 2.0)
 	var cells: Array = v.landmark_marks().map(func(mk: Dictionary) -> int: return int(mk["cell"]))
 	assert_true(int(small["cell"]) in cells)
 
 func test_marks_never_overlap() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
-	_frame_on(v, Elevation.landmarks(Game.data)[0], 40000.0)
+	_frame_on(v, Elevation.landmarks(session.kernel.data)[0], 40000.0)
 	var marks := v.landmark_marks()
 	assert_gt(marks.size(), 1)
 	for i in marks.size():
@@ -168,7 +168,7 @@ func test_marks_lie_wholly_in_the_view() -> void:
 	v.set_manor_theme("heights")
 	var frame := Rect2(Vector2.ZERO, v.size)
 	var seen := 0
-	for m: Dictionary in Elevation.landmarks(Game.data).slice(0, 12):
+	for m: Dictionary in Elevation.landmarks(session.kernel.data).slice(0, 12):
 		for dist: float in [6000.0, 20000.0, 40000.0]:
 			_frame_on(v, m, dist)
 			for mk: Dictionary in v.landmark_marks():
@@ -179,7 +179,7 @@ func test_marks_lie_wholly_in_the_view() -> void:
 func test_hovering_a_mark_shows_its_tooltip_and_a_click_opens_its_card() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
-	var top: Dictionary = Elevation.landmarks(Game.data)[0]
+	var top: Dictionary = Elevation.landmarks(session.kernel.data)[0]
 	_frame_on(v, top, 20000.0)
 	var mk: Dictionary = {}
 	for m: Dictionary in v.landmark_marks():
@@ -196,7 +196,7 @@ func test_hovering_a_mark_shows_its_tooltip_and_a_click_opens_its_card() -> void
 	assert_signal_emitted(v, "object_selected")
 	var entry: Dictionary = get_signal_parameters(v, "object_selected")[0]
 	assert_eq(String(entry["title"]), String(top["name"]))
-	assert_eq(Array(entry["lines"]), Array(MapObjects.landmark_lines(Game.data, Game.state, int(top["cell"]))))
+	assert_eq(Array(entry["lines"]), Array(MapObjects.landmark_lines(session.kernel.data, session.kernel.state, int(top["cell"]))))
 
 func test_the_legend_names_the_tier_lines_under_heights() -> void:
 	var v := _view()
@@ -204,17 +204,17 @@ func test_the_legend_names_the_tier_lines_under_heights() -> void:
 	assert_eq(v.heat_legend_rect(), Rect2())
 	v.set_manor_theme("heights")
 	var box := v.heat_legend_rect()
-	var m := Game.data.bal("map_compass_margin_px")
+	var m := session.kernel.data.bal("map_compass_margin_px")
 	var legend := v.get_node("Hud/HeatLegend") as Map3DHudHeatLegend
 	var h := legend.ramp_h_px
 	assert_eq(box, Rect2(Vector2(m, v.size.y - m - h), Vector2(legend.ramp_w_px, h)),
 		"bottom-left, inside the compass margin")
 	# every supply tier above the sea line (plains is below it), bottom up, named
 	# with its metres at their share of the ramp (0..the land's whole height)
-	var top_m := Game.data.bal("elevation_m_per_unit") * (100.0 - Game.data.bal("elevation_sea_level"))
+	var top_m := session.kernel.data.bal("elevation_m_per_unit") * (100.0 - session.kernel.data.bal("elevation_sea_level"))
 	var want: Array = []
-	for r: Dictionary in Game.data.army_height_supply:
-		var metres := Elevation.metres_of_height(Game.data, float(r["min_height"]))
+	for r: Dictionary in session.kernel.data.army_height_supply:
+		var metres := Elevation.metres_of_height(session.kernel.data, float(r["min_height"]))
 		if metres > 0:
 			want.push_front([String(r["tier"]).capitalize(), metres])
 	var ticks := v.heat_legend_ticks()
@@ -243,7 +243,7 @@ func test_marks_keep_off_the_legend() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
 	var box := v.heat_legend_rect()
-	var top: Dictionary = Elevation.landmarks(Game.data)[0]
+	var top: Dictionary = Elevation.landmarks(session.kernel.data)[0]
 	_frame_on(v, top, 20000.0)
 	# Pan until the top landmark's ground point sits in the legend's box.
 	var xz := Map3DGeometry.pack_to_world(v._meta, top["pos"])
@@ -261,10 +261,10 @@ func test_marks_keep_off_the_legend() -> void:
 func test_marks_are_cut_once_per_pose() -> void:
 	var v := _view()
 	v.set_manor_theme("heights")
-	_frame_on(v, Elevation.landmarks(Game.data)[0], 20000.0)
+	_frame_on(v, Elevation.landmarks(session.kernel.data)[0], 20000.0)
 	var a := v.landmark_marks()
 	assert_true(is_same(a, v.landmark_marks()), "the same pose, the same cut")
-	_frame_on(v, Elevation.landmarks(Game.data)[0], 40000.0)
+	_frame_on(v, Elevation.landmarks(session.kernel.data)[0], 40000.0)
 	assert_false(is_same(a, v.landmark_marks()), "a new pose, a new cut")
 	v.set_military(true)
 	var b := v.landmark_marks()

@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The council's resolutions (spec 2026-10-02-war-room-v2 §3.3): the scroll
 ## lists the drafts with their costs, the seal sends them once.
 
@@ -7,10 +7,10 @@ var codes: Array = []
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [44])
+	session.run(&"start_campaign", [44])
 	codes.clear()
-	for r: Dictionary in MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(Game.data, r) > 0:
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(session.kernel.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	codes.sort()
 	var host := Control.new()
@@ -23,8 +23,8 @@ func before_each() -> void:
 
 
 func _draft(i: int) -> void:
-	Game.run(&"plant_draft", [codes[i], "march", ArmySystem.position_of(Game.data, Game.state,
-		Units.row(Game.data, codes[i], Game.state)) + Vector2(12, 0)])
+	session.run(&"plant_draft", [codes[i], "march", ArmySystem.position_of(session.kernel.data, session.kernel.state,
+		Units.row(session.kernel.data, codes[i], session.kernel.state)) + Vector2(12, 0)])
 
 
 func test_the_button_is_grey_without_drafts() -> void:
@@ -49,18 +49,18 @@ func test_unrolled_it_lists_each_draft_and_the_total() -> void:
 	await wait_process_frames(1)
 	assert_true(scroll.review_open())
 	assert_eq(scroll.line_labels().size(), 2)
-	assert_string_contains(scroll.total_text(), WarRoom.group(int(Game.kernel.query(&"review_drafts")["total"])))
+	assert_string_contains(scroll.total_text(), WarRoom.group(int(session.kernel.query(&"review_drafts")["total"])))
 
 
 func test_a_line_the_chest_cannot_pay_reads_its_reason() -> void:
 	_draft(0)
 	_draft(1)
-	Game.fixture(func(s: GameState) -> void: s.metrics["treasury"] = float(Game.kernel.query(&"review_drafts")["lines"][0]["gold"]))
+	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = float(session.kernel.query(&"review_drafts")["lines"][0]["gold"]))
 	scroll.unroll()
 	var last := scroll.line_labels()[1] as Label
-	var refusal: Dictionary = Game.kernel.query(&"review_drafts")["lines"][1]["refusal"]
+	var refusal: Dictionary = session.kernel.query(&"review_drafts")["lines"][1]["refusal"]
 	assert_ne(refusal, Msg.ok())
-	var why := Words.text(Game.data, Game.state, refusal)
+	var why := Words.text(session.kernel.data, session.kernel.state, refusal)
 	assert_ne(why, "")
 	assert_string_contains(last.text, why, "the line reads the reason it would be refused")
 	assert_false(last.text.contains(" 0 gold"), "and no price for an order that cannot run")
@@ -71,7 +71,7 @@ func test_the_seal_sends_once_however_often_it_is_pressed() -> void:
 	_draft(0)
 	scroll.unroll()
 	watch_signals(scroll)
-	var riders := Game.state.couriers.size()
+	var riders := session.kernel.state.couriers.size()
 	scroll.seal()
 	scroll.seal()   # pressed again while the wax is still warm
 	assert_true(scroll.sealing())
@@ -79,8 +79,8 @@ func test_the_seal_sends_once_however_often_it_is_pressed() -> void:
 	await wait_for_signal(scroll.sealed, 8.0)
 	await wait_process_frames(2)
 	assert_signal_emit_count(scroll, "sealed", 1)
-	assert_eq(Game.state.couriers.size(), riders + 1)
-	assert_false(WarDrafts.any(Game.state))
+	assert_eq(session.kernel.state.couriers.size(), riders + 1)
+	assert_false(WarDrafts.any(session.kernel.state))
 	assert_false(scroll.sealing())
 	assert_true(scroll.button().disabled, "nothing left to seal")
 
@@ -92,17 +92,17 @@ func test_not_yet_rolls_it_away_and_keeps_the_drafts() -> void:
 	scroll.withdraw()
 	assert_false(scroll.review_open())
 	assert_signal_emitted(scroll, "withdrawn")
-	assert_true(WarDrafts.any(Game.state))
+	assert_true(WarDrafts.any(session.kernel.state))
 
 
 func test_deploy_works_on_a_running_clock() -> void:
 	_draft(0)
-	Game.clock.set_speed(1)
+	session.clock.set_speed(1)
 	scroll.refresh()
 	assert_false(scroll.button().disabled)
 	scroll.unroll()
 	assert_true(scroll.review_open())
-	Game.clock.set_speed(0)
+	session.clock.set_speed(0)
 
 
 func test_the_crowns_arms_are_read_when_sealing_not_when_built() -> void:
@@ -118,15 +118,15 @@ func test_a_seal_in_flight_never_sends_another_reigns_drafts() -> void:
 	scroll.unroll()
 	watch_signals(scroll)
 	scroll.seal()
-	Game.run(&"start_campaign", [45])   # a load or restart under the flying envelope
+	session.run(&"start_campaign", [45])   # a load or restart under the flying envelope
 	var other := String(codes[0])
-	Game.run(&"plant_draft", [other, "garrison", Vector2.ZERO])
-	var riders := Game.state.couriers.size()
-	await wait_seconds(Game.data.bal("war_deploy_wax_s") + Game.data.bal("war_deploy_press_s")
-		+ Game.data.bal("war_deploy_roll_s") + Game.data.bal("missive_seal_s") + Game.data.bal("missive_fly_s") + 0.6)
+	session.run(&"plant_draft", [other, "garrison", Vector2.ZERO])
+	var riders := session.kernel.state.couriers.size()
+	await wait_seconds(session.kernel.data.bal("war_deploy_wax_s") + session.kernel.data.bal("war_deploy_press_s")
+		+ session.kernel.data.bal("war_deploy_roll_s") + session.kernel.data.bal("missive_seal_s") + session.kernel.data.bal("missive_fly_s") + 0.6)
 	assert_signal_not_emitted(scroll, "sealed")
-	assert_eq(Game.state.couriers.size(), riders, "nothing rode for the new reign")
-	assert_true(WarDrafts.any(Game.state), "its drafts untouched")
+	assert_eq(session.kernel.state.couriers.size(), riders, "nothing rode for the new reign")
+	assert_true(WarDrafts.any(session.kernel.state), "its drafts untouched")
 	assert_false(scroll.sealing())
 
 
@@ -138,10 +138,10 @@ func test_cancelling_a_seal_puts_it_away_and_sends_nothing() -> void:
 	scroll.cancel()
 	assert_false(scroll.sealing())
 	assert_false(scroll.review_open())
-	await wait_seconds(Game.data.bal("war_deploy_wax_s") + Game.data.bal("war_deploy_press_s")
-		+ Game.data.bal("war_deploy_roll_s") + Game.data.bal("missive_seal_s") + Game.data.bal("missive_fly_s") + 0.6)
+	await wait_seconds(session.kernel.data.bal("war_deploy_wax_s") + session.kernel.data.bal("war_deploy_press_s")
+		+ session.kernel.data.bal("war_deploy_roll_s") + session.kernel.data.bal("missive_seal_s") + session.kernel.data.bal("missive_fly_s") + 0.6)
 	assert_signal_not_emitted(scroll, "sealed")
-	assert_true(WarDrafts.any(Game.state))
+	assert_true(WarDrafts.any(session.kernel.state))
 
 
 ## A march drafted with a supply town (spec 2026-10-08-war-room-draw-orders
@@ -150,9 +150,9 @@ func test_cancelling_a_seal_puts_it_away_and_sends_nothing() -> void:
 ## column carrying both (owner 2026-10-10).
 func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> void:
 	var code := String(codes[0])
-	var here := ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, code, Game.state))
+	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var town := ""
-	var ok := SupplyLines.march_eligibility(Game.data, Game.state, code, here + Vector2(12, 0))
+	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, code, here + Vector2(12, 0))
 	var towns: Array = ok.keys()
 	towns.sort()
 	for t: String in towns:
@@ -161,16 +161,16 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 			break
 	assert_ne(town, "", "some town supplies a march next door")
 	_draft(0)
-	var plain := int(Game.kernel.query(&"review_drafts")["lines"][0]["gold"])
-	Game.run(&"plant_draft", [code, "march", here + Vector2(12, 0), [], -1, town, 1000])
-	var line: Dictionary = Game.kernel.query(&"review_drafts")["lines"][0]
+	var plain := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
+	session.run(&"plant_draft", [code, "march", here + Vector2(12, 0), [], -1, town, 1000])
+	var line: Dictionary = session.kernel.query(&"review_drafts")["lines"][0]
 	assert_eq(String(line["supply_town"]), town)
-	assert_string_contains(WarDeployScroll.line_words(line), String(Game.data.burgs[town]["label"]))
+	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), String(session.kernel.data.burgs[town]["label"]))
 	assert_gt(int(line["gold"]), plain, "the supply point's own order is counted")
-	var couriers := Game.state.couriers.size()
-	Game.run(&"deploy_drafts")
-	assert_eq(Game.state.couriers.size(), couriers + 1, "one courier to the column carries both")
-	assert_eq(CourierSystem.orders_of(Game.state.couriers.back()).map(
+	var couriers := session.kernel.state.couriers.size()
+	session.run(&"deploy_drafts")
+	assert_eq(session.kernel.state.couriers.size(), couriers + 1, "one courier to the column carries both")
+	assert_eq(CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
 		func(o: Dictionary) -> String: return String(o["action_code"])), ["SUPPLY_POINT_SET", "ARMY_MARCH"])
-	assert_eq(String(SupplyLines.line(Game.state, code).get("town", "")), town, "the line waits ORDERED for its town")
+	assert_eq(String(SupplyLines.line(session.kernel.state, code).get("town", "")), town, "the line waits ORDERED for its town")
 	scroll.refresh()

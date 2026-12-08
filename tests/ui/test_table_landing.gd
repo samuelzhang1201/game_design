@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## THE MAP LAID ON THE TABLE (owner 2026-10-01): Take the Throne lifts the
 ## title's last frame like a sheet and lays it where the map sheet lies, and
 ## the table's pieces come to it one by one instead of appearing at once.
@@ -10,12 +10,12 @@ var _saved := {}
 
 func before_each() -> void:
 	for k: String in KEYS:
-		_saved[k] = Game.data.balance.get(k)
-		Game.data.balance[k] = 0.02  # the whole landing in a few frames
+		_saved[k] = session.kernel.data.balance.get(k)
+		session.kernel.data.balance[k] = 0.02  # the whole landing in a few frames
 
 func after_each() -> void:
 	for k: String in KEYS:
-		Game.data.balance[k] = _saved[k]
+		session.kernel.data.balance[k] = _saved[k]
 
 func _frame() -> Texture2D:
 	var img := Image.create(32, 18, false, Image.FORMAT_RGBA8)

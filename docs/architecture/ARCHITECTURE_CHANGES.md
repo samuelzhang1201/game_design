@@ -1608,3 +1608,83 @@ as well, so old saves load as they are and `SAVE_VERSION` is unchanged.
   move to their owners when `Game` itself goes (each view handed the kernel).
 - The CI category names (`engine-core`, `engine-economy`, `engine-military`,
   `engine-body-day`) are unchanged; renaming them changes what people type.
+
+## No `Game` autoload: each view finds its session in the tree
+
+**Date:** 2026-12-08. Part B of #508 (PR #510). The owner chose how a view finds its
+session: tree lookup (option 1 in #508), not explicit injection.
+
+### Design
+
+1. **`Session`.** The `Game` autoload's script becomes the class `Session`
+   (`scripts/ui/session.gd`): the UI's end of one kernel's queues, the play clock and
+   the model seam. It is an ordinary class: nothing about a session is global, and two
+   can run side by side.
+2. **Tree lookup.** `Session.provide(node, s)` marks a provider; `Session.of(node)`
+   walks up to the nearest one, or returns null. The views are mostly instanced from
+   scenes, so explicit injection would mean a `setup()` call at every creation site;
+   the tree already says which root a view belongs to. The cost is one rule: a view
+   stands under a provider. A view looks its session up once, in `_enter_tree`, into
+   a plain field: B1 had used a getter that walked the tree on every read (B5).
+3. **Who provides.** `GameRoot` uses a session provided above it, else makes its own in
+   `_enter_tree`, before its children enter. A tool's root node makes one with
+   `Session.make_on(self)`. A test file extends `SessionTest` (`tests/session_test.gd`):
+   the test node provides the file's own session, made with the suite's settings when
+   the test enters the tree (not on first read: a view looks for its provider as it
+   enters the tree, so a test that adds a `GameRoot` before it reads `session` must
+   already provide one). The session node stands under the root, because GUT warns
+   about children a test leaves behind, and is freed when the test leaves the tree.
+4. **Static helpers** have no node to ask: they take the session, or the `data` and
+   `state` they read, as arguments. `UiPalette` reads its own look tables
+   (`UiPalette.data()`): the look is the same for every session.
+5. **Guards.** `tests/ui/test_session_lookup.gd`: the lookup, two sessions side by side,
+   no code naming the `Game` autoload, and in `scripts/` only `GameRoot` and `Session`
+   make or provide a session. The layer scans of `scripts/war_room/`,
+   `scripts/ledger3d/` and the map3d layers look for the session instead of the
+   string `Game.`, and transitively: through every class a script names
+   (`SessionTest.session_route`). A per-file scan had missed three ui drawing classes
+   the layers call (B6).
+
+### What moved
+
+| Before | After |
+|---|---|
+| the `Game` autoload (`project.godot`) | removed; `Session` (`scripts/ui/session.gd`) |
+| `Game.x` in a view | `session.x`: `var session: Session`, set in `_enter_tree` (`Session.of(self)`); `Map3DView` looks it up once when its world loads |
+| `Game.data` / `Game.state` in a static helper (`MapDetailPanel.house_of_card`, `LawRow.refusal_words`, `CampaignMessages.text`, `NewsDate.day`, `ClockControls.toggle`, …) | the helper takes `data` / `state` |
+| `UiPalette` reading `Game.data` | `UiPalette.data()`, its own look tables (`DataRepository.load_look`) |
+| the user folder migration in `Game._ready` | `GameRoot._ready` |
+| `tests/pre_run.gd` setting `Game.data.balance["map3d_default"]`, `campaign_maker`, `pump_on_send`, `save_path` | `SessionTest.make_session()`; `pre_run.gd` keeps the settings that are not a session's |
+| a test `extends GutTest` using `Game.` | `extends SessionTest`, using `session.` |
+| `EventTally.new()` | `EventTally.new(session)` |
+| `BattleStage.raise / stage / reinforce / stage_militia(…)` (`tools/battle_stage.gd`) | the same, with the session first |
+| a tool reading `Game.` | `session = Session.make_on(self)` in `_ready` |
+| `SuiteData.repo()` | `SuiteData.loaded()` (the data as loaded) plus the stand-off off; `repo()` unchanged |
+| `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` scanning for `Game.` | scanning for the session, through every class a script names |
+| `CompassLayer` reading `Game.clock.speed` and `Game.data` | handed `data` and a `speed_fn` by `Map3DHud.bind` (`ctx.repo`, `ctx.clock_speed`): a preview's compass no longer turns with the game's clock |
+| `MapRuler.draw(ci, a, b, …)`, `ScaleBar.draw(ci, bar, area, …)` reading `Game.data` | `MapRuler.draw(ci, data, a, b, …)`, `ScaleBar.draw(ci, data, bar, area, …)` |
+| `session.state`, `data`, `engine`, `current_report`, `last_error_detail`, `campaign_maker`: read-only forwards to the kernel | removed (owner 2026-12-08); `session.kernel.state`, `session.kernel.data`, … (scripted, ~3,500 references) |
+
+### Breaking changes for anyone with work in progress
+
+- `Game` no longer exists: a script naming it does not parse. In a view, `Game.` →
+  `session.` (`var session: Session`, set in `_enter_tree` with `Session.of(self)`);
+  a node used before it enters the tree is handed it; in a static helper, take the
+  data, the state or the session as an argument.
+- A session has no `state`, `data`, `engine`, `current_report`, `last_error_detail`
+  or `campaign_maker` of its own: read them on its kernel (`session.kernel.state`).
+  A typed `Session` does not make the parser reject the old form, so search for it.
+- A test that runs the kernel or puts a view in the tree extends `SessionTest`, not
+  `GutTest`. A view it never adds to the tree has no provider: `Session.provide(view,
+  session)` (see `tests/ui/test_king_map_bridge.gd`).
+- The tests of one file share one session, as all files shared the autoload; a file no
+  longer sees what another file left in the kernel.
+- A tool makes its own session (`Session.make_on(self)`) before any view enters.
+- `MapRuler.draw` and `ScaleBar.draw` take the data as their second argument; a
+  `CompassLayer` is handed `data` and `speed_fn` by its owner.
+
+### Known limits
+
+- The four UI-to-UI signals, the clock and the model call stay on `Session`.
+- A view outside every provider's subtree gets null from `Session.of`; nothing checks
+  that statically, only the tests that put each view in the tree.
