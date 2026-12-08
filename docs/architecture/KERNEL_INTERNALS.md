@@ -224,17 +224,24 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
   gameplay are opt-in. Run with `./run_tests.sh` (`--test file`, `--category name`,
   `--fast`).
 - **Fixtures.** `tests/suite_data.gd`: `SuiteData.repo()` (a copy of the loaded
-  data), `SuiteData.campaign(repo, seed)` (a copy of a cached new campaign, LRU of 12).
+  data, the battle stand-off off), `SuiteData.loaded()` (a copy exactly as loaded),
+  `SuiteData.campaign(repo, seed)` (a copy of a cached new campaign, LRU of 12). A test
+  that runs the kernel or puts a view in the tree extends `SessionTest`
+  (`tests/session_test.gd`, `KERNEL_INTERFACE.md` §3).
 - **State corpus.** `tests/state_corpus.gd` builds four states (`opening`, `day20`,
   `battle`, `paused_day`). Any change to how the state is held must keep their saves
   byte-identical: `test_state_corpus.gd`, and `tools/state_golden.gd -- --days N`
   prints each state's hash before and after N days, to compare against `main`.
-- **Structure guards** (source scans and invariants):
+- **Structure guards** (source scans and invariants). `tools/parse_all.gd` does not
+  reject a read of a member a typed object lacks (seen 2026-12-08 on a `Session`), so
+  a removed or renamed member needs a scan of its old form, not only a parse:
 
 | Test | Fails when |
 |---|---|
 | `test_kernel_isolation.gd` | the engine names a ui/llm/common class (the session among them) |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
+| `test_session_lookup.gd` | code names the old `Game` autoload; a script under `scripts/` other than `GameRoot` and `Session` makes or provides a session; code reads a kernel member through the session (`session.state`) |
+| `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` | a script under `scripts/war_room/`, `scripts/ledger3d/` or the map3d layers (all but `map3d_view.gd`) names the session |
 | `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |
 | `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |
 | `test_unit_roster.gd` | a roster field is written outside `UnitRoster`'s methods |
