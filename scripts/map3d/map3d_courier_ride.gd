@@ -5,7 +5,7 @@ extends RefCounted
 ## delivers (owner 2026-09-30: 信使送到信息后要立即淡化消失) — as the day ends,
 ## since he rides evenly to its end (owner 2026-10-02). Pure but for `apply`,
 ## `ghost` and `fade_ghosts`, which only set his meshes' transparency, pause
-## his clip and free a faded piece. Never the Game autoload.
+## his clip and free a faded piece. Never the session.
 
 
 ## 1 before he delivered (`elapsed` < 0), falling to 0 over `fade_s` real seconds.

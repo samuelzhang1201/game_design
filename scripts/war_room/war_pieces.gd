@@ -11,7 +11,7 @@ extends Node3D
 ## Each wears a paper tag. Each stands where the 3D map draws it
 ## (WarRoomView.drawn, else WarRoom.believed_position; owner 2026-10-02); when
 ## that moves, the plotter's rake pushes it there over war_plot_push_s. Never
-## reaches the Game autoload.
+## reaches the session.
 
 
 var _repo: DataRepository

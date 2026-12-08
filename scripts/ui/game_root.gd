@@ -116,7 +116,7 @@ const OVERLAY_SCENE_OF := {&"_make_ledger": "res://scenes/screens/ledger_screen.
 
 # --- Boot -------------------------------------------------------------------
 # The launch, in order: the heavy art starts loading on worker threads; the
-# window, theme, Game wiring and saved settings are set; a frame later the
+# window, theme, session wiring and saved settings are set; a frame later the
 # title shows (the launch black's wheel turns over the wait); then the
 # overlays are made one per frame. Nothing reign-related happens here: a reign
 # enters only through the next section.
@@ -523,7 +523,7 @@ func _on_battle_deployment() -> void:
 func _show_battle_decision(decision: Dictionary) -> void:
 	if state == State.MENU or _battle_encounter == null or session.state == null:
 		return
-	decision = BattlePresentation.decision(session.data, session.state, decision)  # Game hands the raw pending decision
+	decision = BattlePresentation.decision(session.data, session.state, decision)  # the session hands the raw pending decision
 	var view: Dictionary = session.kernel.query(&"battle_view")
 	if String(decision.get("kind", "")) == "battle_event":
 		_battle_encounter.hide()
@@ -693,12 +693,12 @@ func __on_day_ended(out: Dictionary) -> void:
 					seal.nudge()
 	NewsDate.dated_to(-1)
 
-## The engine stopped the day on an error: the news bar says so (Game holds
+## The engine stopped the day on an error: the news bar says so (the session holds
 ## the clock until the player restarts or loads).
 func __on_day_stopped(error: String) -> void:
 	session.publish_news("The day's resolution stopped: " + error)
 
-## The kernel's `decision` event: the clock has already stopped for it (Game
+## The kernel's `decision` event: the clock has already stopped for it (the session
 ## holds it, and a hold forgets the banked time); the encounter is redrawn.
 func _on_battle_decision_changed(_decision: Dictionary) -> void:
 	_refresh_battle_encounter()
@@ -1374,9 +1374,9 @@ func map3d_view() -> bool:
 ## Tools only: keep the clock short of the month's end (tools/map3d/bench.gd
 ## runs the clock for real per-frame cost, but a completed month can roll a
 ## random event mid-bench, which stops the clock and swaps the screen to the
-## council — freeing whatever the caller is timing). Game rolls the day back
+## council — freeing whatever the caller is timing). The kernel rolls the day back
 ## to 1 once it passes `day_ceiling` (session.hold_day_before_month_end — the
-## state is Game's to write); the root forgets its own accumulated clock
+## state is the kernel's to write); the root forgets its own accumulated clock
 ## seconds with it.
 func hold_clock_before_month_end(day_ceiling: int) -> void:
 	session.send(&"hold_day_before_month_end", [day_ceiling], func(rolled: bool) -> void:

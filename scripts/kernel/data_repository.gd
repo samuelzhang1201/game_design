@@ -640,8 +640,7 @@ static func load_balance(dir: String) -> Dictionary:
 	return out
 
 ## Only what the interface's LOOK reads — balance, the palettes, the font
-## roles' sizes, the resource icons' words — for the editor, where the Game
-## autoload is a placeholder and the @tool look classes (the war table's
+## roles' sizes, the resource icons' words — for the editor, where the session is a placeholder and the @tool look classes (the war table's
 ## paper, brass and seal, the icons) still draw their scenes. Null on failure.
 static func load_look(dir: String) -> DataRepository:
 	var repo := DataRepository.new()

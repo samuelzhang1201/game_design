@@ -121,18 +121,18 @@ func test_an_editor_save_puts_every_preview_back() -> void:
 
 
 ## Ruling (spec 2026-09-20 §1): Map3DContext is what every piece shares, and no
-## script under the view reaches for the Game autoload — that is what lets the
-## same layer draw in the editor, where Game does not exist. Map3DView itself is
+## script under the view reaches for the session — that is what lets the
+## same layer draw in the editor, where there is none. Map3DView itself is
 ## the ONE exception: it is the screen's node and hands the context down.
 ## Widened from the layer scripts alone in the final review of 2026-09-20.
-func test_no_script_under_the_view_reads_game() -> void:
+func test_no_script_under_the_view_reaches_the_session() -> void:
 	var checked := 0
 	for f: String in DirAccess.get_files_at("res://scripts/map3d"):
 		if not f.ends_with(".gd") or f == "map3d_view.gd":
 			continue
 		checked += 1
-		assert_false(FileAccess.get_file_as_string("res://scripts/map3d/" + f).contains("Game."),
-			f + " must take what it needs from Map3DContext, never from the Game autoload")
+		assert_false(SessionTest.reaches_session("res://scripts/map3d/" + f),
+			f + " must take what it needs from Map3DContext, never from the session")
 	assert_gt(checked, 30, "every script under the view was scanned")
 
 

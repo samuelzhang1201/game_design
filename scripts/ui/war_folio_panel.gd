@@ -295,7 +295,7 @@ func _quote_task() -> void:
 		else (". Rides with the courier already waiting." if int(q["courier_gold"]) == 0 else ". Takes effect when the courier arrives."))
 
 
-## Send the picked task (or cancel the unit's task) through Game; a refusal is
+## Send the picked task (or cancel the unit's task) through the session; a refusal is
 ## written in the quote line, a sent task shows as pending once the page refreshes.
 func send_task(cancel: bool) -> void:
 	var q := task_quote(cancel)

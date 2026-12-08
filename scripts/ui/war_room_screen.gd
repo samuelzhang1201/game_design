@@ -3,7 +3,7 @@ extends Control
 ## The WAR ROOM screen (owner 2026-10-01, spec 2026-10-01-war-room-design §1):
 ## laid exactly over the map panel (GameRoot fits it) like the LEDGER, so the
 ## left column keeps FACTS and the right column the council (invariant 10).
-## The only WAR ROOM piece that touches Game: it binds the view, redraws it
+## The only WAR ROOM piece that touches the session: it binds the view, redraws it
 ## after a state change (at most once a frame), opens a chosen regiment's
 ## folio docked in its upper-left, and runs orders through the map's own
 ## ArmyOrderMenu — an order is a blue arrow drawn for the selected regiments

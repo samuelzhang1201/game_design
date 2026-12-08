@@ -2,7 +2,7 @@ class_name WarInkFigure
 extends Control
 ## The folio's moving ink figure (spec 2026-10-01-war-room-design §4): the
 ## regiment's arm as its own .glb under the ink shaders, looping a drill's
-## clip in its own SubViewport on the left page. Never reaches the Game autoload.
+## clip in its own SubViewport on the left page. Never reaches the session.
 
 const INK := preload("res://scenes/war_room/materials/ink_drawing.tres")
 

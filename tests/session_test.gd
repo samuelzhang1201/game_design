@@ -56,3 +56,18 @@ static func make_session() -> Session:
 	s.pump_on_send = true
 	s.save_path = RunDir.dir("suite").path_join("save.json")
 	return s
+
+
+## Whether the script at `path` names the session in code (comments cut):
+## `Session`, or a `session` member or variable. The layers that must not
+## reach it scan with this (CLAUDE.md, "Layers").
+static func reaches_session(path: String) -> bool:
+	var re := RegEx.create_from_string("\\b(Session|session)\\b")
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		if line.strip_edges().begins_with("#"):
+			continue
+		var hash_at := line.find("#")
+		var code := line if hash_at < 0 else line.substr(0, hash_at)
+		if re.search(code) != null:
+			return true
+	return false

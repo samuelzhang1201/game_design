@@ -162,7 +162,7 @@ func release(who: String, force := false) -> bool:
 func is_holding(who: String) -> bool:
 	return __holders.has(who)
 
-## The kernel's `decision` event (through Game): a pending decision holds the
+## The kernel's `decision` event (through the session): a pending decision holds the
 ## clock, none lets go; either way the bank and the day's share restart.
 func set_deciding(deciding: bool) -> void:
 	__deciding = deciding

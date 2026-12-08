@@ -3,7 +3,7 @@ extends RefCounted
 ## The date a headline carries (owner 2026-10-06: 顶栏日期滞后一天): what a
 ## day's END brings is dated the day that ended while GameRoot tells of it
 ## (dated_to(day) ... dated_to(-1)); anything else is dated the day running.
-## A screen concern: the kernel (Game) holds none of it.
+## A screen concern: the kernel holds none of it.
 
 static var __day := -1
 

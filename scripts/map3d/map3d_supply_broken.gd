@@ -10,8 +10,7 @@ extends RefCounted
 ## flowing line; a CUT line stays undrawn (SupplyLines.drawn_broken). Looks:
 ## lines/supply_broken.tres (the dashes), lines/supply_break.tres (the tick),
 ## lines/supply_broken_halo.tres (the halo). Driven by Map3DSupplyLines (its
-## step and redraw). Never the Game
-## autoload.
+## step and redraw). Never the session.
 
 var ctx: Map3DContext
 var lines: Map3DLayerLines

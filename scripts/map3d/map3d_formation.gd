@@ -5,7 +5,7 @@ extends RefCounted
 ## headcount tiers of 2026-09-27). The tiers and their slots are
 ## data/army/army_formations.csv; the maths is pure and the one scene-tree
 ## function, build(), only instances and places figures. Never reaches for
-## the Game autoload.
+## the session.
 
 
 ## The formation row for a regiment at `fit_permille` strength

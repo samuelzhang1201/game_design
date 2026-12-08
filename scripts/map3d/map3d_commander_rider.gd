@@ -7,7 +7,7 @@ extends Node3D
 ## 一角), so two opposed commanders stand on opposite corners of the battlefield. He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
 ## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
 ## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
-## the engine nor the save knows him. Never reaches for the Game autoload.
+## the engine nor the save knows him. Never reaches for the session.
 
 const NAME := "Commander"
 const WALK := "MARCH_WALK"  ## the march ahead of foot; MARCH is the gallop

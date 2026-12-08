@@ -7,7 +7,7 @@ extends RefCounted
 ## merges them per settlement and draws them in its authored materials. Every
 ## number is in data/screens/map3d/map3d_aprons.csv; which kind a settlement gets
 ## is `map3d_settlements.apron`, which types wear one `map3d_houses.apron`.
-## Never reaches for the Game autoload.
+## Never reaches for the session.
 
 
 ## The apron kind of a burg group ("dirt" / "brick"), "" when the group has none.

@@ -7,8 +7,9 @@ extends Node
 ##
 ## A view finds its session in the scene tree: `Session.of(node)` walks up
 ## to the nearest node that provides one (`Session.provide`). GameRoot
-## provides the game's session; a test or a tool provides its own. Nothing is
-## global: two sessions can run side by side.
+## provides the game's session; a test (tests/session_test.gd) or a tool
+## (`make_on`) provides its own. Nothing is global: two sessions can run side
+## by side.
 ##
 ## `send(kind, args, on_reply)` posts a command. `pump()` — once a frame, from
 ## `_process` — steps the kernel and routes the outbound queue: each reply to
@@ -105,18 +106,16 @@ static func make_on(node: Node, repo: DataRepository = null) -> Session:
 	provide(node, s)
 	return s
 
-## The session `node` belongs to: the nearest provider at or above it. During
-## the migration away from the `Game` autoload (#508), the autoload is the
-## fallback when no provider is found; the last step of B removes it.
+## The session `node` belongs to: the nearest provider at or above it, or
+## null when there is none. There is no global session to fall back on: a view
+## outside every provider's subtree has no session.
 static func of(node: Node) -> Session:
 	var at := node
 	while at != null:
 		if at.has_meta(PROVIDES):
 			return at.get_meta(PROVIDES)
 		at = at.get_parent()
-	if node.is_inside_tree():
-		return node.get_tree().root.get_node_or_null(^"Game") as Session
-	return Engine.get_main_loop().root.get_node_or_null(^"Game") as Session if Engine.get_main_loop() is SceneTree else null
+	return null
 
 func _process(_delta: float) -> void:
 	pump()

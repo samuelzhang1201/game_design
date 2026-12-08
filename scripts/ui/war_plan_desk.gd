@@ -4,7 +4,7 @@ extends RefCounted
 ## and-planning-pieces §1.5, §2.4): the right-click menus (open ground, a
 ## supposed piece, a stroke), the Place form, the name box, the tool roll, the
 ## keys (Esc, 1-4 on the side in hand, Tab the other side, Delete, undo) and
-## the slip of a supposed piece — and every write, through Game (the view's
+## the slip of a supposed piece — and every write, through the session (the view's
 ## WarPlanInput only says what was done). A front is drawn facing the other
 ## side's nearest mark or piece (spec 2026-10-08-war-room-draw-orders ruling
 ## 12). WarRoomScreen owns one.

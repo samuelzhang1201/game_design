@@ -23,7 +23,7 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 - **Private is a double underscore.** `__name` is used only by its own class
   (`test_no_private_reach.gd`). A single underscore is older code and means "internal
   by convention".
-- **Headless.** Nothing in the kernel touches a Node, a scene, `Game` or a view class
+- **Headless.** Nothing in the kernel touches a Node, a scene, the session or a view class
   (`test_kernel_isolation.gd`). Art, colours and terrain paint for engine keys live in
   `scripts/common/`.
 - **The engine stops at the regiment.** It keeps regiment-level state (position in
@@ -233,7 +233,7 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 
 | Test | Fails when |
 |---|---|
-| `test_kernel_isolation.gd` | the engine names a ui/llm/common class or `Game` |
+| `test_kernel_isolation.gd` | the engine names a ui/llm/common class (the session among them) |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |
 | `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |

@@ -742,7 +742,7 @@ func _set_preview(center: Vector2) -> void:
 	_preview.show_place(center)
 
 
-## A card button's order: through Game, which validates and executes it
+## A card button's order: through the session to the kernel, which validates and executes it
 ## and announces the state change; then the card is drawn again.
 func _give_order(request: ActionRequest) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [request])

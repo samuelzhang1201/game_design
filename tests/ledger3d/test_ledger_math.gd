@@ -1,8 +1,8 @@
 # tests/ledger3d/test_ledger_math.gd
-extends SessionTest
+extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The LEDGER view's pure maths (spec 2026-09-30 §7.3), and the rule that
-## nothing under scripts/ledger3d reads the Game autoload.
+## nothing under scripts/ledger3d reaches the session.
 
 var data: DataRepository
 
@@ -62,13 +62,13 @@ func test_panning_moves_the_target_across_the_screen() -> void:
 	o.pan(Vector2(10, 0), 0.5)
 	assert_almost_eq(o.target.x, -5.0, 1e-4)
 
-func test_no_script_under_the_ledger_view_reads_game() -> void:
+func test_no_script_under_the_ledger_view_reaches_the_session() -> void:
 	var dir := DirAccess.open("res://scripts/ledger3d")
 	var n := 0
 	for f in dir.get_files():
 		if f.ends_with(".gd"):
 			n += 1
-			assert_false(FileAccess.get_file_as_string("res://scripts/ledger3d/" + f).contains("Game."), f)
+			assert_false(SessionTest.reaches_session("res://scripts/ledger3d/" + f), f)
 	assert_gt(n, 2)
 
 func _disc(r: float, y: float) -> Array:

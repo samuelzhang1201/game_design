@@ -11,7 +11,7 @@ extends RefCounted
 ## supply_pick, burg -> "" lit or the reason it is greyed), a ring round each
 ## realm town at its reach — the ground a click names it by (ArmySystem.town_at)
 ## — and the chosen town's road dashed (supply_preview, pack px). Looks:
-## scenes/map3d/materials/lines/supply_*.tres. Never the Game autoload.
+## scenes/map3d/materials/lines/supply_*.tres. Never the session.
 
 var ctx: Map3DContext
 var lines: Map3DLayerLines

@@ -6,7 +6,7 @@ extends RefCounted
 ## arm, a headcount, a side) and the staff's STROKES (axis arrows, front lines,
 ## phase lines, objectives). Saved whole in `GameState.war_plans`, whole metres
 ## of the pack's measure; no engine rule reads them (WarGround's read-only
-## reading of a supposed piece aside). Written only through Game. Every write
+## reading of a supposed piece aside). Written only through the kernel's commands. Every write
 ## raises `rev`, the key the room's caches turn on.
 
 const UNKNOWN := "unknown"

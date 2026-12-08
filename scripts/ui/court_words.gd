@@ -1,6 +1,6 @@
 class_name CourtWords
 extends RefCounted
-## The words for what Game.submit_free_text returns. Game gives the raw
+## The words for what Session.submit_free_text returns. The session gives the raw
 ## answer ({speaker_id, text, absent}) and, for a refusal it makes itself, a
 ## code; this names the speaker and writes the herald's lines.
 

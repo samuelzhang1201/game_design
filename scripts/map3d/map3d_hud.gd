@@ -22,7 +22,7 @@ extends Control
 ## HEIGHTS' landmarks and legend, MANORS' badges, MILITARY's counters, the
 ## wheel's backdrop, the scale bar, the MARCH aim's ruler, the wheel
 ## (CompassLayer) and last its needle. Every piece reads the context the view
-## binds — never the Game autoload — and draws nothing until bound.
+## binds — never the session — and draws nothing until bound.
 const PIECES := ["Labels", "Landmarks", "HeatLegend", "ManorBars", "Badges", "Armies",
 	"Couriers", "Backdrop", "ScaleBar", "Ruler"]
 

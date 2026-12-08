@@ -1,6 +1,6 @@
 extends SessionTest
 ## Map3DHouses: which baked houses are shown, and where (spec 2026-09-20 §3,
-## redesign owner 2026-09-20). Pure — no world, no terrain, no Game beyond
+## redesign owner 2026-09-20). Pure — no world, no terrain, no session beyond
 ## the data repository.
 
 const RunDir := preload("res://tests/run_dir.gd")

@@ -4,7 +4,7 @@ extends Control
 ## KingdomCard): the date and the clock left, the purses in the middle, MENU
 ## right, and a pending-event badge floating just below the bar's right end
 ## (outside the strip, so a visible badge never widens the bar past its
-## frame inset). Self-wiring: handles Game's &"revision" and &"month_closed"
+## frame inset). Self-wiring: handles the session's &"revision" and &"month_closed"
 ## (the kernel's events), so screens just instance it.
 ##
 ## TWO PURSES (owner 2026-09-14), told apart at a glance: the crown's —

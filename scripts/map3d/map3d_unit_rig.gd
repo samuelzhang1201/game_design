@@ -3,7 +3,7 @@ extends RefCounted
 ## What a 3D piece's own rig and its day's march say about how it MOVES and
 ## where its chip hangs — the gait's playback rate and the head the headcount
 ## chip hangs over (owner 2026-09-30). Pure, like Map3DUnits, whose sibling it
-## is; never reaches for the Game autoload.
+## is; never reaches for the session.
 
 
 ## A looped gait's playback rate so its feet keep pace with the ground: world

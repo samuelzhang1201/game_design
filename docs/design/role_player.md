@@ -208,7 +208,7 @@ Street (Cassian, Corvin), The Mustering Field (Nora).
   after Crusader Kings III): the person's portrait, name plate, seat,
   opinion with its reasons, traits and skill badges on the left; the speech,
   the BIO / SKILLS / TIES pages, the options and the talk box on the right.
-- **Movement within a region costs no time** (`Game.move_to`, no day passes);
+- **Movement within a region costs no time** (the `move_to` command, no day passes);
   travel between regions is post-MVP and will cost time. The current
   location rides the save.
 

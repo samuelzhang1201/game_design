@@ -3,7 +3,7 @@ extends Control
 ## The LEDGER screen (spec 2026-09-30-ledger-ontology-design §6.1): laid
 ## exactly over the map panel (GameRoot fits it), so the left column keeps
 ## FACTS and the right column keeps the council (invariant 10). The only
-## LEDGER piece that touches Game: opening it STOPS the clock and holds it
+## LEDGER piece that touches the session: opening it STOPS the clock and holds it
 ## still while it is open, and it stays stopped until the player starts it
 ## again (owner 2026-10-01: the chart reflects the present); it reads the galaxy (Ledger.galaxy) again
 ## after a state change while open (an order, DEV MODE — at most once a

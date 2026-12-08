@@ -13,7 +13,7 @@ extends RefCounted
 ## BLUE CRAYON ARROW — drafted or sealed, never a dashed line (WarOrderArrows;
 ## none for a regiment whose march the confirm is drawing), the waypoints'
 ## rings and the towns that may supply the march.
-## Never reaches the Game autoload.
+## Never reaches the session.
 
 var _bend := -1                   # the planned route's waypoint in hand, -1 none
 var _press_at := Vector2.ZERO
