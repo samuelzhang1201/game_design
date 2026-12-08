@@ -37,7 +37,7 @@ static func ticks(length_units: float, step: float) -> PackedFloat32Array:
 	return out
 
 
-## The ruler on `ci` in its own px: `a` the anchor, `b` the other end, `tick_pts`
+## The ruler on `ci` in its own px, its ink and sizes from `data`: `a` the anchor, `b` the other end, `tick_pts`
 ## the ticks' screen points along it, `text` the reading. `px` scales every
 ## balance px value (1 for a Control drawn in design px). `ink_over` (alpha
 ## > 0) replaces the ink, and `arrow` ends the rule at `b` in an arrowhead
@@ -45,10 +45,9 @@ static func ticks(length_units: float, step: float) -> PackedFloat32Array:
 ## measurement的标尺类似，但是颜色是玩家国家颜色). `path` (a..b, at least two
 ## points) lays the rule along it instead of the straight line — the aim's,
 ## draped on the ground the column will walk (owner 2026-09-30: 瞄准测距尺也改成贴地).
-static func draw(ci: CanvasItem, a: Vector2, b: Vector2, tick_pts: PackedVector2Array,
+static func draw(ci: CanvasItem, data: DataRepository, a: Vector2, b: Vector2, tick_pts: PackedVector2Array,
 		text: String, px: float = 1.0, ink_over := Color(0, 0, 0, 0), arrow := false,
 		path := PackedVector2Array()) -> void:
-	var data := Session.of(ci as Node).kernel.data
 	var ink := ink_over if ink_over.a > 0.0 else MapPalette.named(data, "ruler_ink")
 	var halo := MapPalette.named(data, "ruler_halo")
 	halo.a = data.bal("map_ruler_halo_alpha")

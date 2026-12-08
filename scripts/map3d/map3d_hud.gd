@@ -108,6 +108,9 @@ static func _make_piece(piece_name: String) -> Map3DHudPiece:
 func bind(p_ctx: Map3DContext, p_view: Map3DView) -> void:
 	ctx = p_ctx
 	view = p_view
+	if _compass != null:  # it turns with this map's clock: none in a preview
+		_compass.data = ctx.repo
+		_compass.speed_fn = ctx.clock_speed
 	for c: Node in get_children():
 		if c is Map3DHudPiece:
 			(c as Map3DHudPiece).bind(ctx, view)

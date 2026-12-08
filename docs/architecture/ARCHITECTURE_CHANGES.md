@@ -1640,8 +1640,10 @@ session: tree lookup (option 1 in #508), not explicit injection.
 5. **Guards.** `tests/ui/test_session_lookup.gd`: the lookup, two sessions side by side,
    no code naming the `Game` autoload, and in `scripts/` only `GameRoot` and `Session`
    make or provide a session. The layer scans of `scripts/war_room/`,
-   `scripts/ledger3d/` and the map3d layers look for the session
-   (`SessionTest.reaches_session`) instead of the string `Game.`.
+   `scripts/ledger3d/` and the map3d layers look for the session instead of the
+   string `Game.`, and transitively: through every class a script names
+   (`SessionTest.session_route`). A per-file scan had missed three ui drawing classes
+   the layers call (B6).
 
 ### What moved
 
@@ -1658,7 +1660,9 @@ session: tree lookup (option 1 in #508), not explicit injection.
 | `BattleStage.raise / stage / reinforce / stage_militia(…)` (`tools/battle_stage.gd`) | the same, with the session first |
 | a tool reading `Game.` | `session = Session.make_on(self)` in `_ready` |
 | `SuiteData.repo()` | `SuiteData.loaded()` (the data as loaded) plus the stand-off off; `repo()` unchanged |
-| `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` scanning for `Game.` | scanning for the session |
+| `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` scanning for `Game.` | scanning for the session, through every class a script names |
+| `CompassLayer` reading `Game.clock.speed` and `Game.data` | handed `data` and a `speed_fn` by `Map3DHud.bind` (`ctx.repo`, `ctx.clock_speed`): a preview's compass no longer turns with the game's clock |
+| `MapRuler.draw(ci, a, b, …)`, `ScaleBar.draw(ci, bar, area, …)` reading `Game.data` | `MapRuler.draw(ci, data, a, b, …)`, `ScaleBar.draw(ci, data, bar, area, …)` |
 | `session.state`, `data`, `engine`, `current_report`, `last_error_detail`, `campaign_maker`: read-only forwards to the kernel | removed (owner 2026-12-08); `session.kernel.state`, `session.kernel.data`, … (scripted, ~3,500 references) |
 
 ### Breaking changes for anyone with work in progress
@@ -1676,6 +1680,8 @@ session: tree lookup (option 1 in #508), not explicit injection.
 - The tests of one file share one session, as all files shared the autoload; a file no
   longer sees what another file left in the kernel.
 - A tool makes its own session (`Session.make_on(self)`) before any view enters.
+- `MapRuler.draw` and `ScaleBar.draw` take the data as their second argument; a
+  `CompassLayer` is handed `data` and `speed_fn` by its owner.
 
 ### Known limits
 

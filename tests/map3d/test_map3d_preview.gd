@@ -131,8 +131,8 @@ func test_no_script_under_the_view_reaches_the_session() -> void:
 		if not f.ends_with(".gd") or f == "map3d_view.gd":
 			continue
 		checked += 1
-		assert_false(SessionTest.reaches_session("res://scripts/map3d/" + f),
-			f + " must take what it needs from Map3DContext, never from the session")
+		assert_eq(SessionTest.session_route("res://scripts/map3d/" + f), PackedStringArray(),
+			f + " must take what it needs from Map3DContext, never from the session, not even through another class")
 	assert_gt(checked, 30, "every script under the view was scanned")
 
 

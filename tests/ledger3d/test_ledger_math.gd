@@ -68,7 +68,7 @@ func test_no_script_under_the_ledger_view_reaches_the_session() -> void:
 	for f in dir.get_files():
 		if f.ends_with(".gd"):
 			n += 1
-			assert_false(SessionTest.reaches_session("res://scripts/ledger3d/" + f), f)
+			assert_eq(SessionTest.session_route("res://scripts/ledger3d/" + f), PackedStringArray(), f)
 	assert_gt(n, 2)
 
 func _disc(r: float, y: float) -> Array:

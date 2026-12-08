@@ -9,9 +9,12 @@ extends Node2D
 ## art is not installed the layer draws nothing and the view keeps its
 ## vector rose. Purely a look: the angle is never game state.
 
-## This view's session: the nearest provider above it, found once as the view
-## enters the tree (Session.of). A node used before it enters is handed it.
-var session: Session
+## The data it reads its turn rate and alpha from, and the clock speed it turns
+## at (0 holds it still): handed by its owner (Map3DHud.bind), so the compass
+## draws in a preview or a test with no session above it and turns with the
+## clock it is given, not with whichever session is in the tree.
+var data: DataRepository
+var speed_fn: Callable = func() -> int: return 0
 
 const ART_PATH := "res://assets/2D/ui/compass/compass.png"
 
@@ -19,10 +22,6 @@ const ART_PATH := "res://assets/2D/ui/compass/compass.png"
 var box: Callable = func() -> Rect2: return Rect2()
 var texture: Texture2D = null
 var angle := 0.0
-
-func _enter_tree() -> void:
-	session = Session.of(self)
-
 
 func setup() -> void:
 	texture = UiPalette.load_art(ART_PATH)
@@ -32,11 +31,11 @@ func has_art() -> bool:
 	return texture != null
 
 func _process(delta: float) -> void:
-	if texture == null or session.kernel.data == null:
+	if texture == null or data == null:
 		return
-	var speed := session.clock.speed
+	var speed := int(speed_fn.call())
 	if speed > 0:
-		angle = fposmod(angle + deg_to_rad(session.kernel.data.bal("map_compass_turn_deg_per_s"))
+		angle = fposmod(angle + deg_to_rad(data.bal("map_compass_turn_deg_per_s"))
 			* float(speed) * delta, TAU)
 		queue_redraw()
 
@@ -46,8 +45,8 @@ func _draw() -> void:
 	var r := box.call() as Rect2
 	if r.size.x <= 0.0:
 		return
-	var alpha := session.kernel.data.bal(MapPalette.table_key(session.kernel.data, session.kernel.data.balance, "map_compass_alpha")) \
-		if session.kernel.data != null else 1.0
+	var alpha := data.bal(MapPalette.table_key(data, data.balance, "map_compass_alpha")) \
+		if data != null else 1.0
 	draw_set_transform(r.get_center(), angle, Vector2.ONE)
 	draw_texture_rect(texture, Rect2(-r.size * 0.5, r.size), false, Color(1.0, 1.0, 1.0, alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

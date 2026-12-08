@@ -3,18 +3,18 @@ extends RefCounted
 ## The scale bar both maps draw in their bottom-right corner (library M-14):
 ## alternating filled and open segments under a bracketing line, the
 ## distance right-aligned above it, in terrain_palette scale_bar ink.
-## `bar` is {width_px, text}; `area` the drawing's size in its own px.
+## `data` gives its ink and sizes, `bar` is {width_px, text}; `area` the
+## drawing's size in its own px.
 ##
 ## `halo` (fix round 1, owner 2026-09-18): with alpha > 0, every stroke is
 ## laid first 2 px wider in this colour and the label gets a matching
 ## draw_string_outline, so the bar reads over bright ground (snow, sea) the
 ## way the 2D map never needed to. The 2D map passes nothing, so it stays
 ## pixel-identical to before this fix.
-static func draw(ci: CanvasItem, bar: Dictionary, area: Vector2,
+static func draw(ci: CanvasItem, data: DataRepository, bar: Dictionary, area: Vector2,
 		halo: Color = Color(0, 0, 0, 0)) -> void:
 	if bar.is_empty():
 		return
-	var data := Session.of(ci as Node).kernel.data  # once a draw: a lookup walks the tree
 	var color := TerrainPaint.palette_color(data, "scale_bar", TerrainPaint.FALLBACK)
 	color.a = data.bal("map_scale_bar_alpha")
 	if color.a <= 0.0:

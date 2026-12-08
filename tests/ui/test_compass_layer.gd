@@ -8,6 +8,8 @@ extends SessionTest
 func test_the_compass_art_turns_only_while_time_runs() -> void:
 	session.run(&"start_campaign", [42])
 	var layer := CompassLayer.new()
+	layer.data = session.kernel.data
+	layer.speed_fn = func() -> int: return session.clock.speed  # Map3DHud hands it the map's clock
 	add_child_autofree(layer)
 	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
 	img.fill(Color.WHITE)

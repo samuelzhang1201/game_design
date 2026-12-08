@@ -241,7 +241,7 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 | `test_kernel_isolation.gd` | the engine names a ui/llm/common class (the session among them) |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_session_lookup.gd` | code names the old `Game` autoload; a script under `scripts/` other than `GameRoot` and `Session` makes or provides a session; code reads a kernel member through the session (`session.state`); a getter calls `Session.of`, or a view's `session` is not set in `_enter_tree` |
-| `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` | a script under `scripts/war_room/`, `scripts/ledger3d/` or the map3d layers (all but `map3d_view.gd`) names the session |
+| `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` | a script under `scripts/war_room/`, `scripts/ledger3d/` or the map3d layers (all but `map3d_view.gd`) reaches the session, directly or through any class its code names (`SessionTest.session_route`; `Map3DView` is not followed) |
 | `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |
 | `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |
 | `test_unit_roster.gd` | a roster field is written outside `UnitRoster`'s methods |

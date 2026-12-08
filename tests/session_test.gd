@@ -58,16 +58,94 @@ static func make_session() -> Session:
 	return s
 
 
-## Whether the script at `path` names the session in code (comments cut):
-## `Session`, or a `session` member or variable. The layers that must not
-## reach it scan with this (CLAUDE.md, "Layers").
-static func reaches_session(path: String) -> bool:
-	var re := RegEx.create_from_string("\\b(Session|session)\\b")
+## The route by which the script at `path` reaches the session, through the
+## classes its code names, transitively: [its path, a class, ..., the class
+## that names `Session` or a `session`]. Empty when it never does. Comments
+## are cut; Map3DView is not followed, since it is the one map3d class that
+## reads the session and hands the rest a Map3DContext (CLAUDE.md, "Layers").
+## The layers that must not reach it scan with this.
+static func session_route(path: String) -> PackedStringArray:
+	if __graph.is_empty():
+		__build_graph()
+	var start: Array = __graph_names_in(__code_of(path))
+	if __names_session(__code_of(path)):
+		return PackedStringArray([path])
+	var came: Dictionary = {}
+	var queue: Array = []
+	for n: String in start:
+		if n != "Map3DView" and not came.has(n):
+			came[n] = ""
+			queue.append(n)
+	while not queue.is_empty():
+		var n: String = queue.pop_front()
+		if n == "Session" or __graph[n]["direct"]:
+			var route := PackedStringArray([n])
+			while String(came[route[0]]) != "":
+				route.insert(0, came[route[0]])
+			route.insert(0, path)
+			return route
+		for d: String in __graph[n]["deps"]:
+			if d != "Map3DView" and not came.has(d):
+				came[d] = n
+				queue.append(d)
+	return PackedStringArray()
+
+
+# class_name -> {path, deps (the classes its code names), direct (it names the session)}
+static var __graph: Dictionary = {}
+static var __class_re: RegEx
+
+
+static func __build_graph() -> void:
+	var paths := __scripts_under("res://scripts")
+	var name_re := RegEx.create_from_string("(?m)^class_name\\s+(\\w+)")
+	for p in paths:
+		var m := name_re.search(FileAccess.get_file_as_string(p))
+		if m != null:
+			__graph[m.get_string(1)] = {"path": p}
+	var names: Array = __graph.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
+	__class_re = RegEx.create_from_string("\\b(%s)\\b" % "|".join(names))
+	for n: String in __graph:
+		var code := __code_of(__graph[n]["path"])
+		var deps: Array = __graph_names_in(code)
+		deps.erase(n)
+		__graph[n]["deps"] = deps
+		__graph[n]["direct"] = n != "Session" and __names_session(code)
+
+
+static func __graph_names_in(code: String) -> Array:
+	var out: Array = []
+	for m in __class_re.search_all(code):
+		var n := m.get_string(1)
+		if not out.has(n):
+			out.append(n)
+	return out
+
+
+static func __names_session(code: String) -> bool:
+	return RegEx.create_from_string("\\b(Session|session)\\b").search(code) != null
+
+
+## The script's code with its comments cut.
+static func __code_of(path: String) -> String:
+	var out := PackedStringArray()
 	for line in FileAccess.get_file_as_string(path).split("\n"):
 		if line.strip_edges().begins_with("#"):
 			continue
 		var hash_at := line.find("#")
-		var code := line if hash_at < 0 else line.substr(0, hash_at)
-		if re.search(code) != null:
-			return true
-	return false
+		out.append(line if hash_at < 0 else line.substr(0, hash_at))
+	return "\n".join(out)
+
+
+static func __scripts_under(dir: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var d := DirAccess.open(dir)
+	if d == null:
+		return out
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			out.append(dir + "/" + f)
+	for sub in d.get_directories():
+		out.append_array(__scripts_under(dir + "/" + sub))
+	return out
