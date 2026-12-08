@@ -9,9 +9,9 @@ extends Node2D
 ## art is not installed the layer draws nothing and the view keeps its
 ## vector rose. Purely a look: the angle is never game state.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const ART_PATH := "res://assets/2D/ui/compass/compass.png"
 
@@ -19,6 +19,10 @@ const ART_PATH := "res://assets/2D/ui/compass/compass.png"
 var box: Callable = func() -> Rect2: return Rect2()
 var texture: Texture2D = null
 var angle := 0.0
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func setup() -> void:
 	texture = UiPalette.load_art(ART_PATH)

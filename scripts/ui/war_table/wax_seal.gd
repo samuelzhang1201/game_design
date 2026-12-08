@@ -17,9 +17,9 @@ extends Button
 ## for an audience with that councillor (councillor_chosen); a click on the
 ## seal itself enters the council (council_requested).
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 ## Its look is scenes/war_table/council_seal.tscn (owner 2026-10-02: the look
 ## lives in the editor); the seal's own drawing reads the exports below.
@@ -83,6 +83,10 @@ var _waiting: Array[String] = []
 static var heard_tick := -1
 static var heard_ids: Array[String] = []
 static var heard_all := false
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## `ids` heard this tick (an audience, a council that opened itself); with
 ## `all`, every minister of the tick's report.

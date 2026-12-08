@@ -24,9 +24,9 @@ extends Control
 ## conversation stage uses it instead of the 4x-scaled chip. The 48x48 chip
 ## above is still what council/court screens show.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const PORTRAIT_SIZE := Vector2(96, 96)
 const SCENE_DIR := "res://scenes/characters/"
@@ -45,6 +45,10 @@ const DEFAULT_SEAT_COLOR := Color("555555")
 
 @export var character_id: String = ""
 @export var show_badge: bool = true
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 static func instantiate_for(id: String, with_badge: bool = true) -> CharacterPortrait:
 	var path := SCENE_DIR + id + ".tscn"

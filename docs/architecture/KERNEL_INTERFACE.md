@@ -128,6 +128,10 @@ There is no global session. A view finds its own in the scene tree:
 - `Session.provide(node, s)` makes `node` the provider of `s` for everything under it.
 - `Session.of(node)` walks up from `node` to the nearest provider and returns its
   session, or null when there is none.
+- A view looks it up once, as it enters the tree: `var session: Session`, set by
+  `session = Session.of(self)` in `_enter_tree`. A lookup walks the tree, so nothing
+  calls `Session.of` per read (no getter). A node used before it enters the tree is
+  handed its session by whoever makes it (`view.session = session`).
 - `GameRoot` uses a session provided above it if there is one; otherwise it makes its
   own in `_enter_tree`, before its children enter. Either way it provides it.
 - A tool's root node makes one with `Session.make_on(self)`: a child, provided on it.

@@ -14,9 +14,9 @@ extends PanelContainer
 ## its figures under it; ruling 13). ArmyOrderMenu owns it and fills it; it
 ## only says what was pressed.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal confirmed(carry_days: int)
 signal waypoint_added
@@ -44,6 +44,10 @@ var _carry := -1
 
 
 var _towns: Array = []   # the supply list's towns, in its order ("" the first row: no new point)
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

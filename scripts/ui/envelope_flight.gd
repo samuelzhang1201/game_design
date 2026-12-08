@@ -5,9 +5,9 @@ extends Control
 ## missive_seal_s, then rides a quadratic arc to `to` over missive_fly_s,
 ## turning missive_fly_turns times, and frees itself. The project's first Tween.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal landed
 
@@ -23,6 +23,10 @@ const FREE_DELAY_S := 0.1
 var _from: Vector2
 var _to: Vector2
 var _lift: Vector2
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 static func fly(host: Control, from: Rect2, to: Rect2, big: bool, repo: DataRepository) -> EnvelopeFlight:

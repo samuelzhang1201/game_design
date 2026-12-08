@@ -8,13 +8,17 @@ extends Control
 ## MILITARY is no longer one of them (user request 2026-09-10): it is a map
 ## layer plus the host in the screen's left column, so it never dims the map.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 var _title: Label
 var _grid: GridContainer
 var _current_tab := ""
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## Its look is scenes/screens/info_screen.tscn (owner 2026-10-02: the look lives in
 ## the editor); its rows wear the theme's InfoHead / InfoLabel kinds.

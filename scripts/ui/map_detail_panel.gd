@@ -12,9 +12,9 @@ extends PanelContainer
 ## conversations), taking the column from whatever it normally shows until
 ## CLOSE. The column draws the frame, so the card itself has no border.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal ask_requested(text: String)
 signal closed
@@ -99,6 +99,10 @@ var _army_codes: Array = []
 ## Whether a card is open (distinct from `visible`, which the left column
 ## sets: a hovered country never closes the card, it only covers it).
 var _open := false
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## The card's frame is scenes/panels/map_detail_panel.tscn (owner 2026-10-02: the

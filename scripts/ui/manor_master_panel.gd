@@ -10,9 +10,9 @@ extends VBoxContainer
 ## centres the map on the manor and rings it; activating (double click or
 ## Enter) opens its card. All engine truth, read live.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal manor_chosen(cell: int)
 signal manor_activated(cell: int)
@@ -33,6 +33,10 @@ var _sort_column := 2
 var _sort_descending := true
 var _rows: Array = []
 var _left_out := 0
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 static func attach(column: BoxContainer) -> ManorMasterPanel:
 	var p: ManorMasterPanel = create()

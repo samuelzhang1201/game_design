@@ -12,9 +12,9 @@ extends Control
 ## left column. Its search box finds a star — or an instance folded into a
 ## province's star — by its label (LedgerSearch).
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal show_requested(subject: Dictionary)
 signal closed
@@ -38,6 +38,10 @@ var _search_pick := 0           # the listed match Enter picks
 @onready var _search: LineEdit = %Search
 @onready var _search_list: PanelContainer = %SearchList
 @onready var _search_rows: VBoxContainer = %SearchRows
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

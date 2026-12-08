@@ -8,9 +8,9 @@ extends Control
 ## corners. A location that names a painting in data/story/locations.csv `backdrop`
 ## gets the painting instead, cover-cropped, with the same vignette over it.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 ## Where the audience is held (data/story/locations.csv); "" draws the fallback tint.
 var location_code := "":
@@ -23,6 +23,10 @@ var location_code := "":
 ## steps). Built once, stretched over the rect.
 static var _vignette: GradientTexture2D
 static var _glow: GradientTexture2D
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 static func _radial(stops: PackedFloat32Array, colors: PackedColorArray, reach: float) -> GradientTexture2D:
 	var g := Gradient.new()

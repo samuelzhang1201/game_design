@@ -6,9 +6,9 @@ extends Control
 ## it; Show on map hands the subject to GameRoot. Columns are the letters' own
 ## — nothing is dragged.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal show_requested(subject: Dictionary)
 ## A note's press on the WAR ROOM's easel (board-only mode, spec
@@ -57,6 +57,10 @@ var _board_only := false
 
 @onready var _columns: Dictionary = {
 	"truth": %TruthNotes, "credible": %CredibleNotes, "consult": %ConsultNotes, "rumour": %RumourNotes}
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## The board's look is scenes/screens/missive_screen.tscn (owner 2026-10-02: the look

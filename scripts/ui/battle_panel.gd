@@ -1,9 +1,9 @@
 class_name BattlePanel
 extends Control
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal decision_selected(token: String, choice: String)
 signal order_requested(regiment: String, battle_id: int, kind: String)
@@ -11,6 +11,10 @@ signal closed
 var _view: Dictionary = {}
 var _battle_id := -1
 var _decision: Dictionary = {}
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func _ready() -> void:
 	%Close.pressed.connect(func() -> void: hide(); closed.emit())

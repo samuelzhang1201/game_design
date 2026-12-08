@@ -2,9 +2,9 @@ class_name KingOrderMenu
 extends PopupMenu
 ## Dynamic royal orders; the scene owns the popup's permanent appearance.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 var _map: Map3DView
 var _army: ArmyOrderMenu
@@ -13,6 +13,10 @@ var _rows: Array[Dictionary] = []
 var _mode := ""
 var _pending: Dictionary = {}
 var _at := Vector2.ZERO
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func _ready() -> void:
 	hide()  # An exclusive popup must not capture input before a royal-menu request.

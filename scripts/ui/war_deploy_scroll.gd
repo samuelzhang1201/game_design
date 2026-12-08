@@ -11,9 +11,9 @@ extends Control
 ## (session.deploy_drafts). Not yet rolls it away and keeps the drafts. It works
 ## on a running clock too: only planning a march needs the clock stopped.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal sealed(result: Dictionary)
 signal withdrawn
@@ -48,6 +48,10 @@ var _flight: EnvelopeFlight = null
 @export var wax_px := 32.0
 @export var wax_y_px := 78.0
 @export var arms_ink := 0.45
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

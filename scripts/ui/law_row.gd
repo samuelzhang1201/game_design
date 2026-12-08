@@ -13,9 +13,9 @@ extends VBoxContainer
 ## chest, and the screen's signature of who would be sent to: the realm's
 ## provinces and land units); the delivery likewise.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 ## Decree pressed: the screen gives the order.
 signal decree_pressed(law: String, value: String)
@@ -30,6 +30,10 @@ var _preview_key := ""
 var _preview: Dictionary = {}
 var _delivery_key := ""
 var _delivery: Dictionary = {}
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## Its nodes are the scene's; Decree and Places speak through the signals.

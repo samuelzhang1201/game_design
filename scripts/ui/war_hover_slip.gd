@@ -5,15 +5,19 @@ extends PanelContainer
 ## flipped to stay in the view. Its look is the scene's; it only fills lines
 ## and places itself. Never takes the mouse.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const KINDS := {"title": &"WarHoverTitle", "sub": &"WarHoverSub", "line": &"WarHoverLine", "rubric": &"WarHoverRubric"}
 
 @onready var _lines: VBoxContainer = %Lines
 var _width := 340.0
 var _gap := 18.0
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func setup(repo: DataRepository) -> void:

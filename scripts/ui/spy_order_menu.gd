@@ -4,15 +4,19 @@ extends PopupMenu
 ## open ground offers one row — the fee and the estimated days — and runs
 ## SPY_SEND there. Lives in court.tscn / conversation.tscn as %SpyOrders.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const SEND := 0
 
 var _map: Node = null
 var _army: ArmyOrderMenu = null
 var _target := Vector2(-1, -1)
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

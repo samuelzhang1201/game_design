@@ -13,9 +13,9 @@ extends VBoxContainer
 ## Content is MapObjects.describe's kingdom entry, so this renders exactly
 ## what the click-through card would, and follows live ownership.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const SWATCH := 12.0
 ## The realm's temper shown on the player's own country's card.
@@ -31,6 +31,10 @@ var _shown_code := ""
 ## demo key flips the province under the cursor, so the card would otherwise
 ## still be reading the counts from before the conquest it just triggered.
 var _shown_version := -1
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## The card is scenes/panels/country_panel.tscn (owner 2026-10-02: the look lives in

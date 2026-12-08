@@ -16,9 +16,9 @@ extends Control
 ## talk in the right column (owner ruling 2026-09-10).
 ## Beats advance on Continue / reply / choice.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal finished
 ## A councillor's miniature by the seal was clicked while they bring an event
@@ -101,6 +101,10 @@ var _narrating := false
 ## rather than showing the whole figure small; these are shares of its height.
 const PORTRAIT_TOP := 0.03
 const PORTRAIT_HEIGHT := 0.56
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## The screen's look lives in scenes/screens/conversation.tscn and is edited in the
 ## editor (owner 2026-10-02): THE WAR TABLE's oak, sheet, report and seal

@@ -1624,7 +1624,8 @@ session: tree lookup (option 1 in #508), not explicit injection.
    walks up to the nearest one, or returns null. The views are mostly instanced from
    scenes, so explicit injection would mean a `setup()` call at every creation site;
    the tree already says which root a view belongs to. The cost is one rule: a view
-   stands under a provider.
+   stands under a provider. A view looks its session up once, in `_enter_tree`, into
+   a plain field: B1 had used a getter that walked the tree on every read (B5).
 3. **Who provides.** `GameRoot` uses a session provided above it, else makes its own in
    `_enter_tree`, before its children enter. A tool's root node makes one with
    `Session.make_on(self)`. A test file extends `SessionTest` (`tests/session_test.gd`):
@@ -1647,7 +1648,7 @@ session: tree lookup (option 1 in #508), not explicit injection.
 | Before | After |
 |---|---|
 | the `Game` autoload (`project.godot`) | removed; `Session` (`scripts/ui/session.gd`) |
-| `Game.x` in a view | `session.x`: a `session` property (`Session.of(self)`); `Map3DView` calls `Session.of(self)` where it reads it |
+| `Game.x` in a view | `session.x`: `var session: Session`, set in `_enter_tree` (`Session.of(self)`); `Map3DView` looks it up once when its world loads |
 | `Game.data` / `Game.state` in a static helper (`MapDetailPanel.house_of_card`, `LawRow.refusal_words`, `CampaignMessages.text`, `NewsDate.day`, `ClockControls.toggle`, …) | the helper takes `data` / `state` |
 | `UiPalette` reading `Game.data` | `UiPalette.data()`, its own look tables (`DataRepository.load_look`) |
 | the user folder migration in `Game._ready` | `GameRoot._ready` |
@@ -1663,7 +1664,8 @@ session: tree lookup (option 1 in #508), not explicit injection.
 ### Breaking changes for anyone with work in progress
 
 - `Game` no longer exists: a script naming it does not parse. In a view, `Game.` →
-  `session.` (a `session` property: `Session.of(self)`); in a static helper, take the
+  `session.` (`var session: Session`, set in `_enter_tree` with `Session.of(self)`);
+  a node used before it enters the tree is handed it; in a static helper, take the
   data, the state or the session as an argument.
 - A session has no `state`, `data`, `engine`, `current_report`, `last_error_detail`
   or `campaign_maker` of its own: read them on its kernel (`session.kernel.state`).

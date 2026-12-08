@@ -14,9 +14,9 @@ extends Control
 ## rest open the matching InfoScreen table). Replaces the TopBar's
 ## RELATIONS button.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal tab_selected(tab: String)
 
@@ -51,6 +51,10 @@ var _bar: PanelContainer
 ## THE WAR TABLE: emitted with the free band between the two bookmark groups
 ## (global rect) whenever the row lays out, so the news slip can lie in it.
 signal slip_moved(rect: Rect2)
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## The strip is the scene's (owner 2026-10-02: the look lives in the editor —
 ## scenes/hud/bottom_bar.tscn): every tab a silk bookmark of

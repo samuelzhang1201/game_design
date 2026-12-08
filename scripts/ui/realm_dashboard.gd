@@ -7,9 +7,9 @@ extends VBoxContainer
 ## Charts follow the dataviz rules: thin marks, text in text ink, categorical
 ## colours in fixed order from data/screens/ui/chart_palette.csv.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const RESOURCES := ["treasury", "grain", "population", "army"]
 ## The army's drill joined the temper when the top bar gave up everything
@@ -35,6 +35,10 @@ var _body: VBoxContainer
 ## Emitted when what is written on the card grows or shrinks (the war table
 ## sizes the report's paper to it).
 signal content_resized
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## The card is scenes/panels/realm_dashboard.tscn (owner 2026-10-02: the look lives
 ## in the editor): its lines name Dash* theme kinds, which the report's paper

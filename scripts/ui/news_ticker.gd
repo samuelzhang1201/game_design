@@ -8,9 +8,9 @@ extends Control
 ## it listens to session.news_published and never touches sim state or the
 ## campaign RNG. Crawl speed is balance data (news_ticker_speed).
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 const STRIP_HEIGHT := 32.0
 const MAX_ITEMS := 12
@@ -31,6 +31,10 @@ var _log_button: Button
 var _history_panel: PanelContainer
 var _history_list: VBoxContainer
 var _quiet: Label
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## The slip is the scene's (owner 2026-10-02: the look lives in the editor —
 ## scenes/hud/news_ticker.tscn: the paper slip news_slip.tres, the rubric LOG, the

@@ -9,9 +9,9 @@ extends VBoxContainer
 ## the facts column) while the MILITARY layer is on, in place of the realm
 ## dashboard, with the regiments themselves drawn on the map beside it.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 ## CLOSE (owner 2026-09-27: opened from a regiment's card now the tab is gone).
 signal closed
@@ -28,6 +28,10 @@ var _regiments: BarChart
 ## number).
 var _neighbours: VBoxContainer
 var _officers: Label
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## Put the panel in a screen's left column, hidden until the tab lights it.
 static func attach(column: BoxContainer) -> MilitaryPanel:

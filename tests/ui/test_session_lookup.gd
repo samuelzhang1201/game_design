@@ -91,6 +91,24 @@ func test_only_game_root_makes_a_session_in_scripts() -> void:
 
 
 
+
+## A view finds its session once, as it enters the tree: `var session: Session`
+## set by `session = Session.of(self)` in `_enter_tree` (#508's design). No
+## getter calls Session.of: a lookup walks the tree, and a getter would walk it
+## on every read.
+func test_a_view_finds_its_session_once_as_it_enters_the_tree() -> void:
+	var getter := RegEx.create_from_string("get:\\s*return\\s+Session\\.of\\(")
+	var field := RegEx.create_from_string("(?m)^var session: Session\\s*$")
+	var cached := RegEx.create_from_string("(?m)^func _enter_tree\\(\\) -> void:\\n(\\t.*\\n)*?\\tsession = Session\\.of\\(self\\)")
+	var offences: Array = []
+	for path in _scripts_under("res://scripts"):
+		var src := FileAccess.get_file_as_string(path)
+		if getter.search(src) != null:
+			offences.append("%s: a getter calls Session.of" % path.trim_prefix("res://"))
+		if field.search(src) != null and cached.search(src) == null and not path.ends_with("game_root.gd"):
+			offences.append("%s: `session` is not set in _enter_tree" % path.trim_prefix("res://"))
+	assert_eq(offences, [], "a view that does not find its session once, as it enters the tree")
+
 ## A session keeps no forwards to its kernel's members: a view reads
 ## `session.kernel.state`, not `session.state` (owner 2026-12-08). The parser
 ## does not reject the old form on a typed Session, so a scan does.

@@ -4,11 +4,15 @@ extends Control
 ## map, the spy's painting (sub-project D; hidden until installed) and his
 ## report; Seal closes it and hands its rect to the envelope flight.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal sealed(from: Rect2)
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## The dialog's look is scenes/panels/missive_report_popup.tscn (the letter's

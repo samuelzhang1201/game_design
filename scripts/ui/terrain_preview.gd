@@ -4,13 +4,17 @@ extends Control
 ## `span` native px cover the rect (cover fit, like the old atlas) and
 ## centred on the place. Reads session.kernel.data only.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 var mesh: ArrayMesh
 var span: Vector2 = MapDetailPanel.PREVIEW_SPAN
 var _center := Vector2.ZERO
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func _init() -> void:
 	# a scene's properties are set before its script: fill only defaults

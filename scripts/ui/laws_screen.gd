@@ -9,9 +9,9 @@ extends Control
 ## closes it before the pause menu. The look is scenes/screens/laws_screen.tscn;
 ## the screen reads the state and computes nothing.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal closed
 ## A decree was given (Decree or Send again): the kernel's try_execute's result.
@@ -32,6 +32,10 @@ var _reign := 0
 ## What stands above the screen (GameRoot's pause menu and spy report): while
 ## one shows, Esc is its, not the screen's.
 var above: Array[Control] = []
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 ## Its nodes are the scene's: this wires them, puts in its words (locale

@@ -2,9 +2,9 @@ class_name ArmyRecruitmentPanel
 extends Control
 ## The scene owns the form; the engine owns every qualification and quote.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 signal closed
 signal recruited(result: Dictionary)
 var above: Array[Control] = []
@@ -12,6 +12,10 @@ var _quote: Dictionary = {}
 var _request_id := ""
 var _serial := 0
 var _filling := false
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 func _service() -> GDScript:
 	return load("res://scripts/kernel/recruitment_system.gd")

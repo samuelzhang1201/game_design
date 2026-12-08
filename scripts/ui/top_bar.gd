@@ -20,9 +20,9 @@ extends Control
 ## buttons centred in the strip; and the strip's content keeps off the
 ## frame's ornament (UiPalette.clear_ornament).
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 ## The crown's pools, in order.
 const ORDER := ["treasury", "strategic", "grain"]
@@ -46,6 +46,10 @@ var _cells: Dictionary = {}
 var _monthly: Dictionary = {}
 ## speed -> its clock button (0 pause, 1 play, 2x, 4x).
 var _clock_buttons: Dictionary = {}
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## The bar is laid out in scenes/hud/top_bar.tscn (owner 2026-10-02: the look is
 ## edited in the editor) — the brass dial, the four studs, the tally board

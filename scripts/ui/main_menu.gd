@@ -9,9 +9,9 @@ extends Control
 ## the ruler are not customised (owner 2026-09-30; the character-creation
 ## panel of 2026-09-15 is gone).
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal start_requested
 signal load_requested
@@ -54,6 +54,10 @@ var _music: Button
 ## The title's last frame, kept as the reign begins for TableLanding (GameRoot
 ## takes it once, after the switch).
 static var landing_frame: Texture2D
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## The living title is the scene's (owner 2026-10-02: the look lives in the
 ## editor — scenes/screens/main_menu.tscn); _ready fills its words and wires it. The

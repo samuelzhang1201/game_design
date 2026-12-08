@@ -31,9 +31,9 @@ extends PopupMenu
 ## buttons do — so ActionSystem validates it, OrderCosts charges it and the
 ## opinion signature applies. A map order is not a back door into the state.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 ## The regiment waiting for a destination click, "" when none is. The map
 ## reads this to stop a left click also opening the card of whatever it
@@ -104,6 +104,10 @@ var _group_off: Dictionary = {}
 var _supply_choice := ""
 var _supply_set := false   # the player chose the supply town (the list or a lit town): kept on a re-open
 var _supply_ok: Dictionary = {}
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

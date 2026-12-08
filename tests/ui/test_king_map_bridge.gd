@@ -71,9 +71,10 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	autofree(view)
 	var menu := QuietMenu.new()
 	autofree(menu)
-	# neither enters the tree, so neither has a provider above it
+	# neither enters the tree: the view finds no provider above it, and the
+	# menu never runs _enter_tree, so it is handed its session
 	Session.provide(view, session)
-	Session.provide(menu, session)
+	menu.session = session
 	menu._map = view
 	var here := KingSystem.position(session.kernel.state)
 	var order := {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}}
@@ -214,9 +215,10 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	autofree(view)
 	var menu := QuietMenu.new()
 	autofree(menu)
-	# neither enters the tree, so neither has a provider above it
+	# neither enters the tree: the view finds no provider above it, and the
+	# menu never runs _enter_tree, so it is handed its session
 	Session.provide(view, session)
-	Session.provide(menu, session)
+	menu.session = session
 	menu._map = view
 	session.fixture(func(st: GameState) -> void:
 		for entry: Dictionary in st.regiments.values():

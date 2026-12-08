@@ -14,9 +14,9 @@ enum { PLACE = 1, CLEAR_PIECES, CLEAR_STROKES, EDIT, REMOVE, NAME, DASHED, FLIP,
 const COLOURS := {"blue": "Ours (woad blue)", "red": "Theirs (minium red)"}
 
 var _screen: Control
-## The room's session (Session.of its screen).
+## The room's session: its screen's.
 var session: Session:
-	get: return Session.of(_screen)
+	get: return _screen.session
 var _view: WarRoomView
 var _menu: PopupMenu
 var _form: WarPlanForm

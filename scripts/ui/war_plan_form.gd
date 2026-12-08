@@ -7,9 +7,9 @@ extends PanelContainer
 ## Place / Cancel, Escape cancels. Its look is the scene's; it fills the
 ## choices and says what was chosen — the screen writes it through session.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal placed(arm: String, heads: int, side: String)
 signal cancelled
@@ -28,6 +28,10 @@ var _sides: Array = []
 @onready var _figures: VBoxContainer = %Figures
 @onready var _place: Button = %Place
 @onready var _cancel: Button = %Cancel
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

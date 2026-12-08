@@ -11,9 +11,9 @@ extends Control
 ## Every number is screens/ui/balance.csv ui_title_*; with no built world it is not made
 ## (TitleRealm.available) and the menu keeps its painted page.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal swept
 ## The map is built and showing (its load ran a step a frame).
@@ -36,6 +36,10 @@ var _centre := Vector2.ZERO   # where the camera looks; the sweep carries it hom
 var _sweep_home := Vector2.ZERO  # the sweep's start and end centres
 var _sweep_to := Vector2.ZERO
 var _open := false
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## Whether the title can show the realm: the war table on, the 3D map on and
 ## the pack's world built.

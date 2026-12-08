@@ -228,9 +228,10 @@ func _load_world() -> bool:
 	_ctx = Map3DContext.new(_repo, _meta, _world)
 	_ctx.viewport = _viewport
 	_ctx.view_size = size
-	_ctx.state_fn = get_meta("state_fn") if has_meta("state_fn") else func() -> GameState: return Session.of(self).kernel.state  # meta: the title's preview reign
-	_ctx.clock_fn = func() -> int: return Session.of(self).clock.speed
-	_ctx.day_fn = func() -> float: return Session.of(self).clock.day_progress
+	var session := Session.of(self)  # once: the view is in the tree when its world loads
+	_ctx.state_fn = get_meta("state_fn") if has_meta("state_fn") else func() -> GameState: return session.kernel.state  # meta: the title's preview reign
+	_ctx.clock_fn = func() -> int: return session.clock.speed
+	_ctx.day_fn = func() -> float: return session.clock.day_progress
 	_ctx.window_scale_fn = _window_scale
 	_tier = Map3DQuality.resolve_here(GameSettings.path) if _tier == "" else _tier
 	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps
@@ -411,7 +412,7 @@ func _process(delta: float) -> void:
 		_dust.step()  # behind them, the dust they raise
 		if _couriers.step(delta): _hud.refresh()  # the couriers' roads and counters follow them
 		_supply.step(delta)  # the flowing lines, to the pieces as drawn
-		_sun.sweep(Session.of(self).clock.day_progress)  # a round a game day, the north half dusk
+		_sun.sweep(_ctx.day_share())  # a round a game day, the north half dusk
 	_picker.step()
 	if not _hovered:
 		return

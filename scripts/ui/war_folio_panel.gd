@@ -16,9 +16,9 @@ extends Control
 ## %FigSlot). × or Escape closes it; another piece swaps it. While it is open
 ## the screen asks it to refresh as the clock runs, so the page never goes stale.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal closed
 ## The book was laid in its corner or held up (WarFolioPanel._place): the
@@ -53,6 +53,10 @@ var _fly: Tween
 var _full := false
 var _brief: Dictionary = {}   # the docked page last laid
 var _task_view: Dictionary = {}   # BattlePresentation.task_view last laid in %TaskOrders
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:

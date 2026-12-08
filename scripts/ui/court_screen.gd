@@ -17,9 +17,9 @@ extends Control
 ## map click never displaces the council, and _refresh_left decides which
 ## of the four holds the left column.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 ## A councillor's miniature by the seal was clicked (owner 2026-10-02): GameRoot
 ## takes the player to the conversation stage for an audience with them.
@@ -58,6 +58,10 @@ var _left_shown: Control
 var _map3d: Map3DView
 var _map3d_theme := ""
 var _map3d_military := false
+
+func _enter_tree() -> void:
+	session = Session.of(self)
+
 
 ## The screen's look lives in scenes/screens/court.tscn and is edited in the editor
 ## (owner 2026-10-02): THE WAR TABLE's oak (%Table), the map's vellum sheet,

@@ -157,7 +157,8 @@ static func _place(c: Control, anchor_min: Vector2, anchor_max: Vector2,
 ## `done` runs once it is out and hidden (at once with no slide). A slide
 ## the other way is turned round where it is.
 static func slide_column(column: Control, open: bool, done := Callable()) -> void:
-	var secs := Session.of(column).kernel.data.bal("ui_column_slide_seconds")
+	var data := Session.of(column).kernel.data  # once a slide: a lookup walks the tree
+	var secs := data.bal("ui_column_slide_seconds")
 	var tw: Tween = column.get_meta("slide_tween") if column.has_meta("slide_tween") else null
 	var sliding := tw != null and tw.is_valid()
 	if sliding and bool(column.get_meta("slide_open")) == open:
@@ -176,7 +177,7 @@ static func slide_column(column: Control, open: bool, done := Callable()) -> voi
 		if done.is_valid():
 			done.call()
 		return
-	var away := -(column.size.x + Session.of(column).kernel.data.bal("ui_column_slide_clear_px"))
+	var away := -(column.size.x + data.bal("ui_column_slide_clear_px"))
 	if open and not column.visible:
 		column.position.x = away
 		column.visible = true

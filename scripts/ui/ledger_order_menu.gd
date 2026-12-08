@@ -5,14 +5,18 @@ extends PopupMenu
 ## hides BEFORE it emits id_pressed, so the node and rows are kept past the
 ## hide and replaced only by the next open.
 
-## This view's session: the nearest provider above it (Session.of).
-var session: Session:
-	get: return Session.of(self)
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). A node used before it enters is handed it.
+var session: Session
 
 signal chosen(node_id: String, row: Dictionary)
 
 var _node := ""
 var _rows: Array = []
+
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 
 func _ready() -> void:
