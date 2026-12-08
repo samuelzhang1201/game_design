@@ -108,6 +108,13 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 	session.run(&"start_campaign", [42])
 	var bar := _bar()
 	await wait_process_frames(2)
+	# A month's days compute every province in buckets (RealmEconomy.step_day);
+	# next_tick jumps straight to the settlement, so warm them here as the days
+	# would have, or the settlement's own reads (Intel's wealth tiers, every
+	# province) count against the bar.
+	var st := session.kernel.state
+	for code: String in RealmEconomy.layout(session.kernel.data, st).province_codes:
+		RealmEconomy.province(session.kernel.data, st, code)
 	var before := RealmEconomy.compute_count
 	session.run(&"next_tick")
 	assert_eq(RealmEconomy.compute_count, before, "the tick's frame recomputes no province for the bar")
