@@ -209,7 +209,7 @@ func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
 	# the second day is paced after day 29's bite is eaten; the march is even
 	# (owner 2026-10-06): what is left over the whole days it takes
 	var step2 := float(ArmySystem.day_step_m(repo, s, code))
-	# what is left in the whole metres the engine stores (the float day1 can
+	# what is left in the whole metres the kernel stores (the float day1 can
 	# tip an exact quotient over a whole day)
 	var left2 := float(int(s.regiments[code]["dest_x_m"]) - int(s.regiments[code]["x_m"]))
 	var even2 := ceilf(left2 / ceilf(left2 / step2))

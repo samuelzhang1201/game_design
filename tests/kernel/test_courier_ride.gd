@@ -299,7 +299,7 @@ func test_day_ahead_of_a_garrison_is_where_it_stands() -> void:
 	assert_eq(CourierSystem.day_ahead_of(repo, s, code), at)
 
 
-## Owner 2026-10-02, through the engine's own day (TickEngine.advance_day): an
+## Owner 2026-10-02, through the kernel's own day (TickEngine.advance_day): an
 ## order given on day d whose courier is shown "N days" is delivered as the
 ## Nth day ends — not before — and the column marches from the next day.
 func test_the_shown_days_are_day_ends_through_the_tick_engine() -> void:

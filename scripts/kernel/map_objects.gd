@@ -20,7 +20,7 @@ static func min_burg_pop_for_scale(repo: DataRepository, view_scale: float) -> i
 ## Every land card — manor, province or burg — offers a spy to that point
 ## (owner 2026-09-28; fix round 1: its "error" is ActionSystem's own
 ## validation, exactly like the card's other actions, so a spy the treasury
-## cannot afford shows disabled too — the engine still decides, this only
+## cannot afford shows disabled too — the kernel still decides, this only
 ## reads its answer).
 static func _spy_send_action(repo: DataRepository, state: GameState, centre: Vector2) -> Dictionary:
 	var spec := {"action_code": "SPY_SEND", "label": "Send a spy",

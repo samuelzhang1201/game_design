@@ -33,7 +33,7 @@ static func clip_or_fallback(anim: AnimationPlayer, action: String) -> String:
 ## (edited on the node, owner 2026-10-02).
 @export var counter_px := 16.0
 ## The real seconds he takes to fade out once he delivers (owner 2026-09-30:
-## 信使送到信息后要立即淡化消失) — as the day ends, when the engine lets him go.
+## 信使送到信息后要立即淡化消失) — as the day ends, when the kernel lets him go.
 @export var fade_s := 0.6
 ## His GALLOP's playback rate, held within these: a slow road still reads as
 ## a gallop, and past the ceiling the rider slides.
@@ -47,7 +47,7 @@ var _pieces: Dictionary = {}
 var _shown_xz: Dictionary = {}
 var _rects: Dictionary = {}
 var _scenes: Dictionary = {}
-## id -> {key, from, ahead, rest, length, share}: today's ride, remade when the engine moves him or the day turns.
+## id -> {key, from, ahead, rest, length, share}: today's ride, remade when the kernel moves him or the day turns.
 var _rides: Dictionary = {}
 ## id -> the road still ahead of the drawn rider, in world XZ.
 var _left: Dictionary = {}
@@ -181,7 +181,7 @@ func _world_of_m(m: Vector2i) -> Vector2:
 	return ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, m))
 
 
-func _target_xz(c: Dictionary) -> Vector2:  # where the engine has him
+func _target_xz(c: Dictionary) -> Vector2:  # where the kernel has him
 	return _world_of_m(Vector2i(int(c["x_m"]), int(c["y_m"])))
 
 

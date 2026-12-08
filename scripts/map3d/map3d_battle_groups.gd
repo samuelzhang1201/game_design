@@ -435,7 +435,7 @@ static func stand_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) ->
 	return piece["centre"] + across * from.dot(across) * piece["close"].x + face * from.dot(face) * piece["close"].y
 
 
-## The share of the engine's body pitch at which `piece`'s figures stand, across
+## The share of the kernel's body pitch at which `piece`'s figures stand, across
 ## and back: the ordinary block's pitch (Map3DFormation.piece `pitch` x `gap`,
 ## the layer's formation_gap, at the piece's scale) over the arm's
 ## unit_footprints.csv pitch_m in world metres; ONE for an arm with no footprint.

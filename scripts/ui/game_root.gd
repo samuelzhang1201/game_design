@@ -607,7 +607,7 @@ func _on_battle_order(code: String, id: int, kind: String) -> void:
 ## time_day_seconds / speed. Works finish, the thirtieth day runs the tick,
 ## and an event that the tick rolls waits as its presenter's matter by the
 ## seal while time runs on (owner 2026-10-02: 玩家不点开的话，游戏照样继续). Real time lives here
-## and nowhere lower: the engine only ever sees advance_day.
+## and nowhere lower: the kernel only ever sees advance_day.
 ## PLAY IS THE ONLY SWITCH (owner 2026-09-14): the clock runs on the council
 ## stage as well as the court, so nobody has to wave the ministers on before
 ## time will move.
@@ -685,7 +685,7 @@ func __on_day_ended(out: Dictionary) -> void:
 			# presenter's miniature is marked and the bubble rises under it;
 			# a click on them brings it on. Time runs on — an unheard matter
 			# never stops the clock (owner the same day: 玩家不点开的话，
-			# 游戏照样继续); the engine holds it, and any chapter beat behind
+			# 游戏照样继续); the kernel holds it, and any chapter beat behind
 			# it, until it is heard.
 			if current_screen != null and current_screen.has_method("council_handle"):
 				var seal := current_screen.council_handle() as WaxSeal
@@ -693,7 +693,7 @@ func __on_day_ended(out: Dictionary) -> void:
 					seal.nudge()
 	NewsDate.dated_to(-1)
 
-## The engine stopped the day on an error: the news bar says so (the session holds
+## The kernel stopped the day on an error: the news bar says so (the session holds
 ## the clock until the player restarts or loads).
 func __on_day_stopped(error: String) -> void:
 	session.publish_news("The day's resolution stopped: " + error)

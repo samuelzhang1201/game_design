@@ -139,7 +139,7 @@ static func stock_of(state: GameState, burg: String) -> Dictionary:
 
 
 ## How many days a town's stores last at `monthly_draw` units a month (the
-## engine's `holds`; whole days).
+## kernel's `holds`; whole days).
 static func days_of_stock(state: GameState, burg: String, monthly_draw: int) -> int:
 	var st := stock_of(state, burg)
 	@warning_ignore("integer_division")

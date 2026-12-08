@@ -1,7 +1,7 @@
 class_name Map3DVolleys
 extends RefCounted
 ## The arrow rain (spec 2026-11-28-archer-arrow-rain-design.md; view-only, no
-## engine state written, no RNG draw): each archer figure of a unit the engine
+## kernel state written, no RNG draw): each archer figure of a unit the kernel
 ## has firing (BattleRanged) loops ATTACK, sped up `map3d_volley_rate` times, and looses
 ## ONE arrow as that clip crosses its release share (`army_art.csv` `contact` ATTACK), arcing to a
 ## hashed point among the nearest foe piece's figures of its battle; it sticks
@@ -16,7 +16,7 @@ extends RefCounted
 ## stays IN him, pinned to his nearest spine bone so it moves and falls with him, `body_stick_s`
 ## (at most `body_max` in one man); a man shot down (`pierce`: a fall owed with no duellist while
 ## his unit is under fire, Map3DFall.rear_fall) is struck by one as he falls (spec
-## 2026-12-03-ranged-duel-at-range-design.md R3). Losses still come only from the engine. Each release and each
+## 2026-12-03-ranged-duel-at-range-design.md R3). Losses still come only from the kernel. Each release and each
 ## landing is told in `sounds` and heard at its point (Map3DUnitSound.play_points).
 
 var _was: Dictionary = {}  ## figure key -> its clip share last frame
@@ -25,7 +25,7 @@ var _arrows: Array = []  ## {from, to, t, flight_s, apex, h, stuck_t}
 var _claimed: Dictionary = {}  ## AnimationPlayer -> its piece: figures this layer plays ATTACK on
 var _hits: Dictionary = {}  ## AnimationPlayer -> {left, piece}: figures playing an arrow's HIT
 var _cool: Dictionary = {}  ## AnimationPlayer -> seconds before it can be hit again
-var _firing: Dictionary = {}  ## "code|day" -> whether the engine has it firing that day
+var _firing: Dictionary = {}  ## "code|day" -> whether the kernel has it firing that day
 var _under_fire: Dictionary = {}  ## figure node -> true: the foes' figures some unit shot at last frame
 var _pierce: Array = []  ## group children shot down, each struck by an arrow on the next `run`
 var sounds: Array = []  ## this frame's bow shots and arrow landings, [{kind SHOT|ARROW, at}] (drained by `step`)
@@ -42,11 +42,11 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 
 
 ## This frame's archer figures: [{key, share, release, from, h, targets}];
-## `share` -1 when the figure looses nothing now. A unit fires when the ENGINE
+## `share` -1 when the figure looses nothing now. A unit fires when the KERNEL
 ## says it does (`BattleRanged.counts` `firing` > 0, worked out once a day): its
 ## standing figures are claimed (the `duel` meta, so the piece's action leaves
 ## them be) and loop their ATTACK, each from its hashed phase. A unit whose piece
-## is told to fight (ATTACK) while the engine has it not firing holds its aim
+## is told to fight (ATTACK) while the kernel has it not firing holds its aim
 ## (GARRISON) instead, so a bow never looses without an arrow. Otherwise, or a
 ## figure walking, the figure is handed back its piece's action.
 ## Arrows are drawn only within `near_m` of the camera.
@@ -88,7 +88,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 				continue  # struck: its HIT plays out first
 			if anim.has_meta("fallen") or (anim.has_meta("duel") and not mine) or child.get("walking", false):
 				continue  # a body, a duellist, a figure walking in
-			# firing: loose; told to fight but the engine has it not firing: hold the aim (no empty release)
+			# firing: loose; told to fight but the kernel has it not firing: hold the aim (no empty release)
 			var clip := Map3DUnits.clip_named(anim, "ATTACK" if fires else "GARRISON")
 			if clip == "":
 				continue
@@ -115,7 +115,7 @@ func shots_of(ctx: Map3DContext, pieces: Dictionary, tune: Dictionary, running: 
 	return out
 
 
-## Whether `code` fires today, by the engine's own count (cached for the day).
+## Whether `code` fires today, by the kernel's own count (cached for the day).
 func _fires(ctx: Map3DContext, battle: Dictionary, code: String, day: int) -> bool:
 	var k := "%s|%d" % [code, day]
 	if not _firing.has(k):

@@ -26,7 +26,7 @@ static func apply(piece: Dictionary, a: float) -> void:
 
 ## Whether courier `id`, gone from the state, fades where he delivered — his
 ## last ride (`ride`) ended on the column and his `piece` is drawn — noting it
-## in `ghosts` (id -> real seconds fading, from `faded`): the engine lets him go
+## in `ghosts` (id -> real seconds fading, from `faded`): the kernel lets him go
 ## as the day ends (owner 2026-10-02), his piece stays to fade out there.
 static func ghost(ghosts: Dictionary, id: int, ride: Dictionary, piece: Dictionary, faded: float) -> bool:
 	if ghosts.has(id):

@@ -45,7 +45,7 @@ func _open_at(pack_px: Vector2, at: Vector2) -> void:
 	var days := CourierSystem.spy_eta_days(session.kernel.data, session.kernel.state, pack_px)
 	add_item("Send a spy here — ≈%d day%s · %d gold" % [days, "" if days == 1 else "s", fee], SEND)
 	set_item_tooltip(0, Intel.place_label(session.kernel.data, session.kernel.state, pack_px))
-	# The engine decides (ActionSystem.validate): a refused spy shows greyed, with its reason.
+	# The kernel decides (ActionSystem.validate): a refused spy shows greyed, with its reason.
 	var why := ActionSystem.new(session.kernel.data).validate(
 			ActionRequest.make("SPY_SEND", {"x": pack_px.x, "y": pack_px.y}), session.kernel.state)
 	if Words.refuses(why):

@@ -28,7 +28,7 @@ const HOOVES: Array[String] = ["FrontHoof.L", "HindHoof.L", "FrontHoof.R", "Hind
 const _CHAINS: Dictionary = {
 	"FrontHoof": ["FrontScapula", "FrontUpperArm", "FrontForearm", "FrontCannon", "FrontHoof"],
 	"HindHoof": ["HindThigh", "HindShin", "HindCannon", "HindHoof"]}
-# Skeleton-space axis whose positive turn is the engine's positive (RIGHT, decreasing) yaw.
+# Skeleton-space axis whose positive turn is the kernel's positive (RIGHT, decreasing) yaw.
 const TURN_AXIS: Vector3 = Vector3(0.0, -1.0, 0.0)
 const _ZERO: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 

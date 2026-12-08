@@ -1,5 +1,5 @@
 extends GutTest
-## The engine is the simulation and must run headless (CLAUDE.md invariant
+## The kernel is the simulation and must run headless (CLAUDE.md invariant
 ## 3; docs/architecture/KERNEL_INTERNALS.md §1): nothing under
 ## scripts/kernel/ may name a class declared under scripts/ui/,
 ## scripts/llm/ or scripts/common/ (the art, colours and terrain paint the

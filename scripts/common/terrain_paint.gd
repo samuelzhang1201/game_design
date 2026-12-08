@@ -9,7 +9,7 @@ extends RefCounted
 ## (land with land, water with water), so the shore stays a crisp edge while
 ## everything inland is smooth. Pure functions over the repository — no
 ## Nodes, no RNG — so GUT pins every formula headless. Presentation
-## (scripts/common/): moved out of MapTerrain so the engine reads no colour.
+## (scripts/common/): moved out of MapTerrain so the kernel reads no colour.
 
 const FALLBACK := Color(0.6, 0.6, 0.6)
 

@@ -5,7 +5,7 @@ extends StyleBox
 ## vellum sheet, the steward's report, the news slip, the seal's tag. The
 ## paper's texture is laid on a DECKLED outline (its edge wanders in by up to
 ## `deckle_px`, point by point, from a fixed `seed` — presentation only, never
-## the engine's stream), optionally drawn `tilt_deg` off square about its
+## the kernel's stream), optionally drawn `tilt_deg` off square about its
 ## centre (the paper turns; the panel's content does not), over a soft shadow
 ## thrown down and to the right by the table's one light. `rules` draws that
 ## many ink rules round the content (the sheet's frame round the map); `pin`

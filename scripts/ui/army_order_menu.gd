@@ -1,7 +1,7 @@
 class_name ArmyOrderMenu
 extends PopupMenu
 ## A regiment's movement and supply orders. Automatic behaviour has no menu
-## button; the engine derives it from conditions and delivered royal orders.
+## button; the kernel derives it from conditions and delivered royal orders.
 ## The movement rows live in data/army/army_orders.csv, in display order.
 ##
 ## MARCH is AIMED, not issued by the menu: choosing it arms the map, the next
@@ -130,7 +130,7 @@ func follow(map: Node) -> void:
 	popup_hide.connect(func() -> void: _after_hide.call_deferred())
 
 
-## Open over the regiment `code`. Each row is offered only when the engine
+## Open over the regiment `code`. Each row is offered only when the kernel
 ## would actually take it: the menu never shows an order that ActionSystem
 ## is about to refuse.
 func _open_for(code: String, at: Vector2) -> void:
@@ -356,7 +356,7 @@ func _paused_reason() -> String:
 	return String(session.kernel.data.army_route_orders.get("paused_only", {}).get("hint", "Pause the clock first."))
 
 
-## Why the engine would refuse this order, "" when it would take it. MARCH is
+## Why the kernel would refuse this order, "" when it would take it. MARCH is
 ## asked about a destination it has not been given yet, so it is asked
 ## without one — the questions that do not need a destination (is it mine,
 ## has it anyone under arms, can the chest pay) are the ones worth asking

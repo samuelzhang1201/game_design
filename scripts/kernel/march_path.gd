@@ -12,13 +12,13 @@ extends RefCounted
 ## the ground's pace is the march's own, day by day, never the choice): A*
 ## eight ways over the open cells, then the cells pulled taut into a few
 ## straight legs by line of sight. Every cost and estimate is a whole number,
-## so the engine's float search adds them exactly: the same grid and ends give
+## so the kernel's float search adds them exactly: the same grid and ends give
 ## the same road on every machine. Cached per pack (forgotten by load_map); a
 ## grid's A* is built the first time a road is needed.
 
 const WATER := 255
 ## A step's cost: straight, and diagonal (7 / 5 ~ the root of two). Whole
-## and small, so the engine's float A* adds them exactly (far below 2^24).
+## and small, so the kernel's float A* adds them exactly (far below 2^24).
 const STEP := 5
 const DIAGONAL := 7
 

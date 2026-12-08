@@ -45,7 +45,7 @@ sys.exit(3 if mode == 'failure' else 0)
         self.assertEqual(self.run_runner().returncode, 0)
 
     def test_no_selection_starts_no_godot(self):
-        result = self.run_runner('import-failure', ['--category', 'engine-core'], empty_catalog=True)
+        result = self.run_runner('import-failure', ['--category', 'kernel-core'], empty_catalog=True)
         self.assertEqual(result.returncode, 0)
         self.assertIn('Godot not started', result.stdout)
 

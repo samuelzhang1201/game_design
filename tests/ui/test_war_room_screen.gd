@@ -217,7 +217,7 @@ func _real_press(view: WarRoomView, at: Vector2, pressed: bool) -> void:
 ## A land piece of the sheet a click on its own drawn point takes up, with
 ## that point as `press` and the pack point it stands on as `drawn`
 ## (tests/war_room/clear_piece.gd: the camp's spread moves pieces off their
-## engine points, whatever army_slot_spacing_m is).
+## kernel points, whatever army_slot_spacing_m is).
 func _land_piece(screen: WarRoomScreen) -> Dictionary:
 	return ClearPiece.find(screen.view(), session.kernel.data, session.kernel.state)
 
@@ -1030,7 +1030,7 @@ func test_a_room_freed_while_open_lets_the_clock_go() -> void:
 
 
 ## Owner 2026-10-02: war room的军队单位位置一定要和大地图一致 — a piece stands
-## where the 3D map DRAWS its regiment (mid-day ahead of the engine's spot),
+## where the 3D map DRAWS its regiment (mid-day ahead of the kernel's spot),
 ## and the margin sorts by that place too.
 func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	var r: GameRoot = await _court()
@@ -1078,7 +1078,7 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 		var c := String(reg["regiment_code"])
 		if c != code and at.has(c):
 			other = c
-			# every unit at its own engine spot (the seat's is its town's point),
+			# every unit at its own kernel spot (the seat's is its town's point),
 			# or stepped aside on the table from a neighbour sharing it (spec
 			# 2026-10-07-army-split-and-ground §5.4: war_spread_max_m at most)
 			var want := ArmySystem.position_of(session.kernel.data, session.kernel.state, reg)

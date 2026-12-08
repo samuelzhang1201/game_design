@@ -1,6 +1,6 @@
 extends SessionTest
 ## The left column's default content (user ruling 2026-09-09): the realm at a
-## glance — icons with tooltips, and bars and a pie of engine truth.
+## glance — icons with tooltips, and bars and a pie of kernel truth.
 
 func _dashboard() -> RealmDashboard:
 	var col := VBoxContainer.new()

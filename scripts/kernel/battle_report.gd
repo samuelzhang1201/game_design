@@ -82,7 +82,7 @@ static func tally(state: GameState, battle: Dictionary, identity := "") -> Dicti
 		counts.released += maxi(0, int(cohort.released) - int(baseline.released) - released_captives)
 	return out
 
-## Private engine truth. Delivery/presentation never reads this storage directly.
+## Private kernel truth. Delivery/presentation never reads this storage directly.
 static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
 	var key := str(battle_id)
 	if state.battle_records.has(key):
@@ -172,7 +172,7 @@ static func note(battle: Dictionary, events: Array) -> void:
 		if int(event.get("battle_id", -1)) == int(battle["id"]) and not event in battle.report_events:
 			battle.report_events.append(event.duplicate(true))
 
-## Only this filtered copy may leave engine truth in a report courier.
+## Only this filtered copy may leave kernel truth in a report courier.
 static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -> Dictionary:
 	var out := {}
 	for key: String in ["battle_id", "place", "start_day", "end_day", "duration_days", "rounds", "outcome"]:

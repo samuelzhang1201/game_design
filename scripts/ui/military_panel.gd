@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The MILITARY tab (user request 2026-09-09): the realm's host by arm with
 ## an icon per type and a bar for its size, every regiment with the arm it
 ## is mostly made of, and the neighbours' strength as far as it is commonly
-## known. Engine truth through the ledger and the pack; refreshed on show.
+## known. Kernel truth through the ledger and the pack; refreshed on show.
 ##
 ## It lives in the LEFT column (owner ruling 2026-09-10: the left column is
 ## the facts column) while the MILITARY layer is on, in place of the realm

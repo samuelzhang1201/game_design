@@ -17,7 +17,7 @@ var ctx: Map3DContext
 var lines: Map3DLayerLines
 ## The view, read for supply_pick / supply_preview.
 var view: Object
-## The drawn pieces (shown_positions); null draws the lines to the engine's spot.
+## The drawn pieces (shown_positions); null draws the lines to the kernel's spot.
 var units: Map3DLayerUnits
 ## How many times the flowing lines were laid (a test seam).
 var draws := 0
@@ -110,7 +110,7 @@ static func lines_world(p_ctx: Map3DContext, shown: Dictionary = {}) -> Array:
 
 
 ## `road` to where its regiment's piece is drawn — only within the distance a
-## drawn piece may stand from the engine's spot (Map3DUnits.snap_m), so a
+## drawn piece may stand from the kernel's spot (Map3DUnits.snap_m), so a
 ## piece no longer walking (quartered, gone) leaves the road as it was.
 static func to_piece(p_ctx: Map3DContext, code: String, road: PackedVector2Array, shown: Dictionary) -> PackedVector2Array:
 	if not shown.has(code) or road.is_empty():

@@ -1,7 +1,7 @@
 class_name Msg
 extends RefCounted
 ## A message for the player, as data: {key, params} (docs/design/I18N.md).
-## The engine and the kernel return messages; only scripts/ui/ turns one into
+## The kernel and the kernel return messages; only scripts/ui/ turns one into
 ## words, through the translation tables (Words for order refusals).
 ##
 ## - key: a stable id, "order.refused.no_gold"; "" means "nothing to say"
@@ -14,10 +14,10 @@ extends RefCounted
 ##   language.
 ##
 ## A plain Dictionary, not a class: it goes into the save and into the
-## engine's outcome dictionaries as it is, and GameState.to_dict / from_dict
+## kernel's outcome dictionaries as it is, and GameState.to_dict / from_dict
 ## round-trip it with no code of their own.
 
-## The key of a sentence the engine still writes in English: a validator
+## The key of a sentence the kernel still writes in English: a validator
 ## outside ActionSystem not yet moved to keys, or a label read from a data
 ## CSV. The screen shows params.text as it is. It goes away as each source
 ## moves to keys (I18N.md, "Migration order").

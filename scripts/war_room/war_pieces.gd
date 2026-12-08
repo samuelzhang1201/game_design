@@ -238,7 +238,7 @@ func _seat_y(xz: Vector2, half: Vector2) -> float:
 ## town stand plinth to plinth at the table's scale) are spread by
 ## Map3DDeclutter over their footprints so no two overlap (spec
 ## 2026-10-07-army-split-and-ground §5.4) — the table's display only, the
-## engine's positions untouched. The household first, then by men, then by
+## kernel's positions untouched. The household first, then by men, then by
 ## code; the first never moves, the rest step out war_spread_step_m at a time
 ## up to war_spread_max_m, and each is seated again where it lands.
 func _spread(state: GameState, entries: Array) -> Dictionary:

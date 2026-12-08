@@ -16,7 +16,7 @@ extends SceneTree
 ## --bal overrides a balance.csv key for the run. Each day prints the hosts
 ## (mode, target, lead column in km and its distance to the target), the day's
 ## battles (start, end, winner), the siege, the raids' take and the crown's
-## treasury and contentment moves; a summary closes the run. Engine calls
+## treasury and contentment moves; a summary closes the run. Kernel calls
 ## only, no 3D, no clock: safe headless.
 
 const SIDE := {"att": "attacker", "def": "defender", "": "none"}

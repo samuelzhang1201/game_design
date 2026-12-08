@@ -10,17 +10,17 @@
       "reason": "Authored invasion, clearance, raiding and siege scenarios played through the real campaign day loop; mixed scenario suites retain all assertions under explicit opt-in.",
       "patterns": ["tests/kernel/test_invasion_end_to_end.gd", "tests/kernel/test_sighting_invasion.gd", "tests/kernel/test_army_clearance.gd", "tests/kernel/test_raid.gd", "tests/kernel/test_siege.gd"]
     },
-    "engine-military": {
+    "kernel-military": {
       "ci_batches": 6,
       "reason": "Army, battle, movement, supply, conduct and field-order functional contracts, including formula and local save tests.",
       "patterns": ["tests/kernel/test_army_*.gd", "tests/kernel/test_battle_*.gd", "tests/kernel/test_camp_*.gd", "tests/kernel/test_conduct_*.gd", "tests/kernel/test_courier_*.gd", "tests/kernel/test_march_*.gd", "tests/kernel/test_military_*.gd", "tests/kernel/test_prisoner_*.gd", "tests/kernel/test_supply_*.gd", "tests/kernel/test_war_*.gd", "tests/kernel/test_enemy_*.gd", "tests/kernel/test_foe_*.gd", "tests/kernel/test_siege*.gd", "tests/kernel/test_sighting*.gd", "tests/kernel/test_raid*.gd", "tests/kernel/test_forage.gd", "tests/kernel/test_desertion.gd", "tests/kernel/test_defeat.gd", "tests/kernel/test_recruitment.gd", "tests/kernel/test_scouting.gd", "tests/kernel/test_roster_guard.gd"]
     },
-    "engine-economy": {
+    "kernel-economy": {
       "reason": "Whole-gold formulas, settlement, manor ownership, industry, trade, law and ledger data contracts.",
       "patterns": ["tests/kernel/test_manor_*.gd", "tests/kernel/test_map_*.gd", "tests/kernel/test_law_*.gd", "tests/kernel/test_ledger_*.gd", "tests/kernel/test_workshop_*.gd", "tests/kernel/test_town_*.gd", "tests/kernel/test_*economy.gd", "tests/kernel/test_artisans.gd", "tests/kernel/test_industry.gd", "tests/kernel/test_markets.gd", "tests/kernel/test_govern*.gd", "tests/kernel/test_population_*.gd"]
     },
-    "engine-core": {
-      "reason": "Remaining functional engine/data/story contracts, local determinism and save-format assertions. Expensive content above overrides this fallback.",
+    "kernel-core": {
+      "reason": "Remaining functional kernel/data/story contracts, local determinism and save-format assertions. Expensive content above overrides this fallback.",
       "patterns": ["tests/kernel/test_*.gd"]
     },
     "map3d": {"reason": "Map rendering, asset and interaction contracts; sorted together to preserve hover/picker setup order.", "patterns": ["tests/map3d/test_*.gd"], "ci_batches": 3},
@@ -30,10 +30,10 @@
   },
   "routes": [
     {"patterns": ["scripts/ui/*", "scenes/screens/*", "scenes/hud/*", "scenes/panels/*"], "categories": ["ui", "map3d", "ledger3d", "war_room"]},
-    {"patterns": ["scripts/map3d/*", "scenes/map3d/*", "tools/map3d/*"], "categories": ["engine-economy", "map3d", "ui"]},
-    {"patterns": ["scripts/ledger3d/*", "scenes/ledger3d/*", "tools/ledger/*"], "categories": ["engine-economy", "ledger3d", "ui"]},
-    {"patterns": ["scripts/war_room/*", "scenes/war_room/*", "tools/war_room/*"], "categories": ["engine-military", "war_room", "ui"]},
-    {"patterns": ["scripts/llm/*"], "categories": ["engine-core", "ui"]},
+    {"patterns": ["scripts/map3d/*", "scenes/map3d/*", "tools/map3d/*"], "categories": ["kernel-economy", "map3d", "ui"]},
+    {"patterns": ["scripts/ledger3d/*", "scenes/ledger3d/*", "tools/ledger/*"], "categories": ["kernel-economy", "ledger3d", "ui"]},
+    {"patterns": ["scripts/war_room/*", "scenes/war_room/*", "tools/war_room/*"], "categories": ["kernel-military", "war_room", "ui"]},
+    {"patterns": ["scripts/llm/*"], "categories": ["kernel-core", "ui"]},
     {"patterns": ["tools/*.py"], "categories": []}
   ]
 }

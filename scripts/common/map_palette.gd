@@ -5,7 +5,7 @@ extends RefCounted
 ## data/screens/ui/political_palette.csv: a realm slot's kingdom takes the slot's
 ## colour, every other kingdom takes other_1, other_2, ... in state order,
 ## and the line colours (map3d_border, manor_line, ...) are named rows.
-## Pure presentation (scripts/common/): the engine never reads a colour.
+## Pure presentation (scripts/common/): the kernel never reads a colour.
 
 const FALLBACK := Color(0.6, 0.6, 0.6)
 
@@ -48,7 +48,7 @@ static func forget_colors() -> void:
 static var __generation: int = -1
 
 ## Drop the caches when DataRepository.forget_derived has run since they were
-## filled (the engine bumps a counter and names no class out here).
+## filled (the kernel bumps a counter and names no class out here).
 static func __sync() -> void:
 	if __generation != DataRepository.derived_generation:
 		__generation = DataRepository.derived_generation

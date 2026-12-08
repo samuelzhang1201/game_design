@@ -1,6 +1,6 @@
 extends GutTest
-## CardArt finds a card's art from the keys the engine's card carries (step 11:
-## the engine makes no art path).
+## CardArt finds a card's art from the keys the kernel's card carries (step 11:
+## the kernel makes no art path).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 

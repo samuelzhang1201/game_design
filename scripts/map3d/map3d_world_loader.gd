@@ -219,7 +219,7 @@ static func own_terrain_material(world: Node3D) -> void:
 ## ground through Map3DGeometry.ground_hit), and Terrain3D 1.0.2 keeps its
 ## collision body across a tree exit, so a kept world re-parented into a new
 ## view freed that body after the old view's physics space had died and
-## crashed the engine (found 2026-09-20). Terrain3D 1.0.2 ignores the mode
+## crashed the kernel (found 2026-09-20). Terrain3D 1.0.2 ignores the mode
 ## off the tree (it reads 1 again), so it is set as each terrain first enters
 ## one; once off it stays off across every later exit and entry.
 static func no_collision(world: Node3D) -> void:

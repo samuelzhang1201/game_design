@@ -1,20 +1,20 @@
 # 《王冠与议会》数据架构、Schema 与数据血缘
 
 > 现状文档，2026-10-01，以分支 `claude/lucid-cerf-1tx264` 的代码为准。
-> 引擎的调用接口见 [`KERNEL_INTERFACE.md`](../architecture/KERNEL_INTERFACE.md)，内部结构（状态字段、事务、一天的流程、子系统）见 [`KERNEL_INTERNALS.md`](../architecture/KERNEL_INTERNALS.md)；
+> 内核的调用接口见 [`KERNEL_INTERFACE.md`](../architecture/KERNEL_INTERFACE.md)，内部结构（状态字段、事务、一天的流程、子系统）见 [`KERNEL_INTERNALS.md`](../architecture/KERNEL_INTERNALS.md)；
 > 本文写的是**现在实际怎么存、怎么流、改一处会牵动哪里**。每个结论都标出了代码位置，代码变了以代码为准。
 
 ---
 
 ## 0. 一页看懂
 
-游戏的数据分五层：上游原料经过**构建**变成定义层，定义层在运行时和**状态层**一起被引擎读取，算出**派生层**，最后呈现到界面和存档。
+游戏的数据分五层：上游原料经过**构建**变成定义层，定义层在运行时和**状态层**一起被内核读取，算出**派生层**，最后呈现到界面和存档。
 
 ```mermaid
 flowchart TB
   L0["L0 上游原料（不进游戏）<br/>Azgaar 地图 JSON · 美术提示词库 · Z-Image / Qwen 出图 · Tripo 模型 · owner 裁决"]
   L1["L1 定义层（静态，git 管理）<br/>data/*.csv 85 张 · 地图包 data/maps/{id}/ 32 张 · 数据位图 · 故事文本 · 美术资源 · 3D 世界（构建产物）"]
-  ENG(["引擎<br/>TickEngine · ActionSystem · WorldLedger"])
+  ENG(["内核<br/>TickEngine · ActionSystem · WorldLedger"])
   L2["L2 状态层<br/>GameState：只存变过的部分 + 每类变化一本日志"]
   L3["L3 派生层（可随时重算）<br/>RealmEconomy 缓存 · Intel 认知 · Ledger.galaxy 星图 · 3D 地图图层"]
   L4["L4 输出<br/>卡片 · 地图 · 新闻条 · 信件 · TickReport 月报 · 存档 JSON"]
@@ -40,7 +40,7 @@ flowchart TB
 | L0 上游原料 | Azgaar 地图 JSON、提示词库、生成的原图、Tripo 原始模型、owner 的裁决 | `assets/maps/model_wip/<id>/*Full*.json`、`docs/references/`、`assets/3D/model_wip/`、`assets/2D/model_wip/`、`assets/maps/model_wip/`（git 忽略） | 人和外部工具 | 重新导入或重新安装 |
 | L1 定义层 | 规则和内容：所有数值、表、地图包、故事文本、美术 | `data/`、`data/maps/<id>/`、`assets/`、`RANDOM_EVENTS.md`、`game_story/` | 人、导入器、安装脚本、构建脚本 | 多数只要重启游戏；3D 外观相关的要重建世界（§6） |
 | L2 状态层 | 一局游戏此刻的样子 | `GameState`（`scripts/kernel/game_state.gd`）、`Character` | 只有内核（`Kernel` 经 `ActionSystem` / `TickEngine` / `WorldLedger`） | 新字段要进 `to_dict` / `from_dict` |
-| L3 派生层 | 由 L1 + L2 算出来、可丢弃的结果 | `RealmEconomy` 缓存、`Intel`、`Ledger.galaxy`、`MapOwnership` 的边界线、3D 图层 | 引擎和视图 | 不用管，输入变了自动重算 |
+| L3 派生层 | 由 L1 + L2 算出来、可丢弃的结果 | `RealmEconomy` 缓存、`Intel`、`Ledger.galaxy`、`MapOwnership` 的边界线、3D 图层 | 内核和视图 | 不用管，输入变了自动重算 |
 | L4 输出 | 玩家看到的和存下来的 | 界面、3D 地图、新闻条、信件、存档 JSON、`TickReport` | 界面层（只读状态） | — |
 
 ---
@@ -109,7 +109,7 @@ erDiagram
 | 字段 | 存档形状 | 含义 | 写入者 | 存档 |
 | --- | --- | --- | --- | --- |
 | `tick` / `day` | int | 月份（1 月 = 30 天）/ 月内第几天 | `TickEngine` | 是 |
-| `rng` | `Rng` | 唯一的种子化随机流 | 引擎 | 是 |
+| `rng` | `Rng` | 唯一的种子化随机流 | 内核 | 是 |
 | `metrics` | metric → float | 王室三池（`treasury` / `strategic` / `grain`=民用）、领主三池（`lord_gold` / `lord_strategic` / `lord_civil`）、税率、关税、正统、动乱、军队素质、教会、民心等。全部键由 `default_metrics` 一处定义 | `TickEngine._apply`（每笔带理由）、`ActionSystem` | 是 |
 | `characters` / `council` | id → `Character` / seat → id | 人物：属性、技能、意识形态、特质、好感 + `opinion_log`、`attribute_log`、`flags` | `CharacterFactory`、`OpinionDrift`、动作 | 是 |
 | `relationships`、`knowledge`、`source_trust`、`claims`、`agent_memory` | 数组 / 字典 | 人际关系、谁知道什么事实、对消息来源的信任、待核实的说法、每个人记得听过什么 | `RelationshipGraph`、`KnowledgeBase`、`ClaimLedger`、`AgentMemory` | 是 |
@@ -377,4 +377,4 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 
 ## 6. 代码位置
 
-引擎各子系统的文件和职责见 [`KERNEL_INTERNALS.md`](../architecture/KERNEL_INTERNALS.md) §7；军事人员账本（cohort、roster、事务）见同一文档 §4–§5。构建管线：`tools/import_azgaar.gd`、`tools/bake_*.gd`、`tools/map3d/build_pack.sh`、`assets/imagegen/generate.py`、`assets/imagegen/install_map_art.py`、`tools/art_kit/`。
+内核各子系统的文件和职责见 [`KERNEL_INTERNALS.md`](../architecture/KERNEL_INTERNALS.md) §7；军事人员账本（cohort、roster、事务）见同一文档 §4–§5。构建管线：`tools/import_azgaar.gd`、`tools/bake_*.gd`、`tools/map3d/build_pack.sh`、`assets/imagegen/generate.py`、`assets/imagegen/install_map_art.py`、`tools/art_kit/`。

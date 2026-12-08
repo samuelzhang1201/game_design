@@ -111,7 +111,7 @@ func _assert_apart(pieces: WarPieces) -> void:
 
 ## Two units standing within a plinth of each other are spread on the table
 ## so their plinths stand clear (spec 2026-10-07-army-split-and-ground §5.4);
-## the engine's positions are untouched.
+## the kernel's positions are untouched.
 func test_two_units_within_a_plinth_stand_apart() -> void:
 	var codes: Array = []
 	for p: Dictionary in WarRoom.on_sheet(repo, state, _home_sheet()):

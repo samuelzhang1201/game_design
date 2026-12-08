@@ -132,7 +132,7 @@ static func walking(day: Dictionary, share: float) -> bool:
 
 
 ## A piece's day's march for along_day, reckoned at the day's `share`: from where it is `drawn`
-## (or `here`, past the snap) to where the engine's next day leaves it, by its route's corners.
+## (or `here`, past the snap) to where the kernel's next day leaves it, by its route's corners.
 static func day_march(repo: DataRepository, state: GameState, code: String, meta: Dictionary,
 		here: Vector2, drawn: Vector2, share: float) -> Dictionary:
 	if state == null:
@@ -153,7 +153,7 @@ static func day_world_m(repo: DataRepository, state: GameState, code: String,
 		* float(meta.get("m_per_px", 50.0)) / float(ArmySystem.metres_per_pack_px(repo))
 
 
-## How far from the engine's spot a drawn piece may stand when its day turns
+## How far from the kernel's spot a drawn piece may stand when its day turns
 ## before it jumps there: map3d_unit_snap_days days' march.
 static func snap_m(repo: DataRepository, state: GameState, code: String, meta: Dictionary) -> float:
 	return day_world_m(repo, state, code, meta) * repo.bal("map3d_unit_snap_days")

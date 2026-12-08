@@ -2,7 +2,7 @@ class_name InfoScreen
 extends Control
 ## Centered table overlay for the bottom bar's RELIGION / FAMILIES tabs
 ## (REALM went 2026-10-02, owner; LAWS is its own screen, LawsScreen): a
-## titled two-column table of engine truth (metrics and office holders),
+## titled two-column table of kernel truth (metrics and office holders),
 ## refreshed live on each new kernel revision while visible.
 ##
 ## MILITARY is no longer one of them (user request 2026-09-10): it is a map
@@ -74,7 +74,7 @@ func _seat_holder(seat: String) -> Character:
 	var id := String(session.kernel.state.council.get(seat, ""))
 	return session.kernel.state.characters.get(id)
 
-## Table content per tab — all engine truth, nothing invented.
+## Table content per tab — all kernel truth, nothing invented.
 func _rows_for(tab: String) -> Array:
 	var m: Dictionary = session.kernel.state.metrics
 	match tab:

@@ -1,10 +1,10 @@
 extends GutTest
 ## The data folders (spec 2026-10-11-data-folders-by-scene): data/tables.csv
-## and the disk agree, a balance key lives in one file, the engine reads no
+## and the disk agree, a balance key lives in one file, the kernel reads no
 ## screen's key, and no code names a table by a path the index does not give.
 
 const DATA := "res://data"
-## Keys under screens/ that the engine's own look helpers (map and manor
+## Keys under screens/ that the kernel's own look helpers (map and manor
 ## palettes, the economy view's relief and light, the province card) read.
 const ENGINE_LOOK_KEYS := [
 	"map_altitude_gain", "map_light_x", "map_light_y", "map_lod_town_pop",

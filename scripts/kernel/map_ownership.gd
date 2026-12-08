@@ -15,7 +15,7 @@ extends RefCounted
 ## and means a pack swap re-reads starting ownership rather than inheriting
 ## the last map's.
 ##
-## Engine-pure: no Nodes, no RNG, no wall clock.
+## Kernel-pure: no Nodes, no RNG, no wall clock.
 
 ## Cached kingdom outlines, keyed by kingdom_code. Rebuilt on demand and
 ## dropped whenever ownership changes — merging ~29 province loops is cheap
@@ -50,7 +50,7 @@ static func provinces_of(data: DataRepository, state: GameState,
 
 
 ## Move one province to a new kingdom. Carries a reason, like every other
-## state change in the engine — a border that moved without one is a border
+## state change in the kernel — a border that moved without one is a border
 ## nobody can explain later. Returns false when nothing changed.
 static func set_owner(data: DataRepository, state: GameState,
 		province_code: String, kingdom_code: String, reason: String) -> bool:

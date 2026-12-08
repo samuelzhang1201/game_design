@@ -1,6 +1,6 @@
 class_name Words
 extends RefCounted
-## The player's words for a message (Msg; docs/design/I18N.md). The engine
+## The player's words for a message (Msg; docs/design/I18N.md). The kernel
 ## and the session hand over {key, params}; this looks the key up in the current
 ## language's table (locale/<lang>.po) and fills in the params, naming each
 ## id from the data in that language. The one place authored text becomes
@@ -33,7 +33,7 @@ extends RefCounted
 ## in the table), when it has one.
 
 ## The words for `m` in the current language; "" for a message that says
-## nothing. A String is a sentence an engine source still writes itself
+## nothing. A String is a sentence a kernel source still writes itself
 ## (I18N.md, "Migration order"): it is shown as it is.
 static func text(data: DataRepository, state: GameState, m: Variant) -> String:
 	if not m is Dictionary:

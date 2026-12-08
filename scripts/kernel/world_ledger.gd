@@ -9,7 +9,7 @@ extends RefCounted
 ##
 ## The pack ships starting values; GameState.world holds only what has moved
 ## (the province_owner pattern), and an aliased row (the player's treasury)
-## has no copy at all — it reads and writes the metric. Engine-pure.
+## has no copy at all — it reads and writes the metric. Kernel-pure.
 
 const Population := preload("res://scripts/kernel/military_population.gd")
 

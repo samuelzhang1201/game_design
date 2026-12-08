@@ -15,7 +15,7 @@ func before_each() -> void:
 	data = SuiteData.repo()
 
 ## The chain's own beats (`c0_*`). The chapter table also holds the beats the
-## ENGINE fires off the war (`war_*`, game_story/chapter_0/war_events.md,
+## KERNEL fires off the war (`war_*`, game_story/chapter_0/war_events.md,
 ## DefeatSystem): fixed prose under the same content rules (the loops over
 ## data.chapter_events / chapter_event_choices below and test_defeat.gd), but
 ## outside the chain, so not reachable from the opener nor on its paths.
@@ -232,7 +232,7 @@ func test_every_beat_is_reachable_from_the_opener() -> void:
 	for id: String in _ids():
 		assert_true(seen.has(id), id + " is unreachable from the first council")
 
-## A beat may gate its choices, but never all of them at once: the engine
+## A beat may gate its choices, but never all of them at once: the kernel
 ## SKIPS an event whose every choice is gated off (EventSystem._fire), which
 ## would silently swallow a chapter beat. Either a beat has an unconditional
 ## choice, or two of its choices are exact complements (`X` and `!X`).
@@ -351,7 +351,7 @@ func test_both_sides_of_every_fork_are_reachable() -> void:
 
 func test_the_chain_keeps_the_seasons_it_says_it_keeps() -> void:
 	# Walk the chain the way the game does: fire what is due, take the first
-	# offered choice, let the engine schedule the next. No RNG is consulted
+	# offered choice, let the kernel schedule the next. No RNG is consulted
 	# on this path, so the walk is the same every run. It reaches an ending,
 	# and keeps the document's own timetable on the way: the first council in
 	# spring, the bond set in summer, the year counted at the harvest.

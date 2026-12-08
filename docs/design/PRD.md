@@ -14,7 +14,7 @@ A text-first, LLM-narrated grand strategy game. You rule a kingdom over a ~60-ye
 
 The campaign is told in **chapters**: authored story arcs that open, escalate, and resolve on top of the simulation. The MVP is **Chapter 1 complete** — not a systems demo. A player should be able to sit down, play the opening of a reign from coronation to the resolution of its three founding crises (~2–3 game years, ≈2–3 real hours), see every play method the game offers, see finished art everywhere art belongs, and reach an authored chapter close that makes them want Chapter 2.
 
-The core architectural bet is unchanged: **the deterministic engine decides everything; the LLM only writes the dialogue.** Suggestions, opinion changes, faction escalation, raid outcomes, and chapter-arc resolution are all engine math. Chapters are authored content and trigger rules on top of that math — never model improvisation.
+The core architectural bet is unchanged: **the deterministic kernel decides everything; the LLM only writes the dialogue.** Suggestions, opinion changes, faction escalation, raid outcomes, and chapter-arc resolution are all kernel math. Chapters are authored content and trigger rules on top of that math — never model improvisation.
 
 ## 2. Goals / Non-goals
 
@@ -44,19 +44,19 @@ The core architectural bet is unchanged: **the deterministic engine decides ever
 
 ```
 the clock runs (play / 2x / 4x); each day
-  → [ENGINE] building works advance; the month's economy is computed a bucket a day
+  → [KERNEL] building works advance; the month's economy is computed a bucket a day
 the thirtieth day ends the month = the tick
-  → [ENGINE] settlement: manor lines summed into provinces and the realm, paid into the crown's and the lord's purses
-  → [ENGINE] regiments' month, metric drift, relationship drift, claims and promises falling due
-  → [ENGINE] concern scan: which metrics crossed a threshold in whose domain
-  → [ENGINE] chapter-arc tracker: arc stage transitions, chapter-close check   (not yet built)
-  → [ENGINE] event roll: seeded RNG may fire one event (chapter-chain events take priority);
+  → [KERNEL] settlement: manor lines summed into provinces and the realm, paid into the crown's and the lord's purses
+  → [KERNEL] regiments' month, metric drift, relationship drift, claims and promises falling due
+  → [KERNEL] concern scan: which metrics crossed a threshold in whose domain
+  → [KERNEL] chapter-arc tracker: arc stage transitions, chapter-close check   (not yet built)
+  → [KERNEL] event roll: seeded RNG may fire one event (chapter-chain events take priority);
              an event stops the clock and opens the council
-  → [ENGINE] advisor heuristics generate concrete suggested actions (real action_codes, always legal & affordable)
+  → [KERNEL] advisor heuristics generate concrete suggested actions (real action_codes, always legal & affordable)
   → [LLM, batched] ministers voice concerns and pitch suggestions (templates when low-stakes or offline)
   → PLAYER responds — click a suggestion or a manor order on a map card (zero LLM cost), or type freely
   → [LLM] ONE call: free text → {narrative, impacts: {actions, world, court_reaction}}
-  → [ENGINE] execute + court reaction pass (opinion math, promises logged);
+  → [KERNEL] execute + court reaction pass (opinion math, promises logged);
              the narrative and the ledger lines that actually applied print together
 ```
 
@@ -65,9 +65,9 @@ the thirtieth day ends the month = the tick
 - **BG-1 Tick engine.** Advances game state one tick at a time; a tick is a month (12 ticks/year, 30 days each); the clock steps `GameState.day` through the kernel's `advance_day` command and the month's end runs the tick; season/year/day display. *Built (`TickEngine`, `Calendar`).*
 - **BG-2 Kingdom state.** The metrics the council data references: treasury/gold, admin capacity, tax income, legitimacy, unrest, grain stores, army quality, church opinion, peasant contentment. Simple drift/production formulas — just enough signal for advisor concern scans to fire. *Built, and grown past the "just enough" bar: gold and goods now come from the **manor economy** (`ManorEconomy` / `RealmEconomy`, `docs/design/MANOR_SYSTEM.md`, spec spec 2026-09-14-economy-and-staging-design (removed in b2e83ec; see git history)) — whole gold rounded once at the manor, settled monthly into **two purses**: the crown's (`treasury`, `strategic`, `grain` = civil goods) and the lord's (`lord_gold`, `lord_strategic`, `lord_civil`) for the provinces the player's house controls.*
 - **BG-3 Action system.** Data-driven action taxonomy: `action_code`, params, admin cost, gold cost formula, cooldown, effect handler (pattern per `policy_actions_court_additions.csv`). Ships the 13 court actions plus the domain actions the founding five advise on (at minimum: the tax, grain, tariff, church and justice settings, `LEVY_RAISE`, `BUILD_ECONOMIC`, `SPY_MISSION`). Full taxonomy is open design work (§11). *Status: the three domain actions (`data/realm/policy_actions_domain.csv`) execute, and the tax, tariff, grain, church and justice settings are laws decreed by `LAW_SET` (`data/realm/laws.csv`, spec `2026-10-08-laws-tab-design.md`); of the court actions `COUNCIL_CONSULT` and `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE` execute, while `COUNCIL_DEBATE_RULE`, `RECRUIT_COURTIER`, `CHARACTER_INVESTIGATE`, `FACTION_NEGOTIATE` / `_SPLIT`, `COURT_MARRIAGE`, `GUARD_ADJUST` and `SEAT_UNLOCK` are data rows with no handler yet. Added since: the manor orders `MANOR_BUY` / `_SELL` / `_BUILD` / `_DEMOLISH` / `_FOCUS` / `_RUSH` / `_SEIZE` and `GOODS_BUY` / `_SELL`, run from the map cards without the model. Every order carries a cost from `data/realm/order_costs.csv`. The Renaissance and Chivalry development axes (spec `2026-10-12-development-axes-design.md`) drift with the laws decreed and bound two mercy options at Chivalry tier 2.*
-- **BG-4 Parse → execute → narrate.** Free-text input parsed by LLM in one call into `{narrative, impacts: {actions, world, court_reaction}}` against a strict schema; the engine validates every action, clamps every world delta to `data/realm/world_schema.csv`, and rejects anything else — the model can never invent an action the engine can't do or move a field the schema does not list. The narrative and the ledger of what applied print together (owner ruling 2026-09-09). *Built (`Voicer.order`, `ResponseValidator`, `OrderPipeline`).*
+- **BG-4 Parse → execute → narrate.** Free-text input parsed by LLM in one call into `{narrative, impacts: {actions, world, court_reaction}}` against a strict schema; the kernel validates every action, clamps every world delta to `data/realm/world_schema.csv`, and rejects anything else — the model can never invent an action the kernel can't do or move a field the schema does not list. The narrative and the ledger of what applied print together (owner ruling 2026-09-09). *Built (`Voicer.order`, `ResponseValidator`, `OrderPipeline`).*
 - **BG-5 Save/load.** Entire game state — including chapter-arc state — serializes to one JSON save. All in-memory objects; no database. *Built (`SaveLoad`; chapter-arc state waits on Step 6).*
-- **BG-6 Determinism.** Single seeded RNG owned by the engine; identical save + identical inputs ⇒ identical state. LLM output never mutates state except through validated action codes and clamped enums. *Built (`Rng`); real time lives only in `GameRoot._process`, never below `Game`.*
+- **BG-6 Determinism.** Single seeded RNG owned by the kernel; identical save + identical inputs ⇒ identical state. LLM output never mutates state except through validated action codes and clamped enums. *Built (`Rng`); real time lives only in `GameRoot._process`, never below `Game`.*
 
 ## 6. Requirements — Council System, events, and build order
 
@@ -80,7 +80,7 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
-| Council politics | Steps 3–5 | 13 | 5% | No debates, courtier recruitment or faction engine; only the relationship graph |
+| Council politics | Steps 3–5 | 13 | 5% | No debates, courtier recruitment or faction system; only the relationship graph |
 | Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (21 beats) is built; Acts II–III, the arc tracker, stages 4–6 and the chapter close are not (spec `2026-10-05-prologue-three-acts-design.md`, approved, not built) |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; two known play defects open (below) |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; owner's list of extra nodes open |
@@ -97,8 +97,8 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 
 - **CS-1.1** Five founding seats from `council_seats.csv` (unlock_year 0): Chancellor, Marshal, Steward, Spymaster, Chaplain, each with domain, skills, vacancy/obstruction effects.
 - **CS-1.2** Fixed starting characters with attributes (0–100), skills (0–20), ideology (−100…+100 on 5 axes), and traits from `character_traits.csv`.
-- **CS-1.3** Engine concern scan per tick: threshold breaches mapped to the seat whose domain owns the metric.
-- **CS-1.4** Suggestions are engine-generated `action_code`s with real params — always legal, always affordable. LLM voices them; clicking one executes with zero parse cost.
+- **CS-1.3** Kernel concern scan per tick: threshold breaches mapped to the seat whose domain owns the metric.
+- **CS-1.4** Suggestions are kernel-generated `action_code`s with real params — always legal, always affordable. LLM voices them; clicking one executes with zero parse cost.
 - **CS-1.5** Scaffolding phases with settings override: **Guided** (year 1) → **Assisted** (years 2–5) → **Independent** (year 5+).
 
 *Status: CS-1.1–1.4 built (`data/council/council_seats.csv`, `data/council/founding_council.csv`, `ConcernScanner`, `SuggestionGenerator`); CS-1.5 not yet built.*
@@ -113,7 +113,7 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 
 ### Step 3 — Council debates
 
-- **CS-3.1** Engine detects clashes; both ministers voice positions in one batched LLM call; player rules via `COUNCIL_DEBATE_RULE`.
+- **CS-3.1** The kernel detects clashes; both ministers voice positions in one batched LLM call; player rules via `COUNCIL_DEBATE_RULE`.
 
 *Status: not yet built (`COUNCIL_DEBATE_RULE` is a data row only).*
 
@@ -131,14 +131,14 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 - **CS-5.3** Counters: `FACTION_NEGOTIATE`, `FACTION_SPLIT`, `CHARACTER_REWARD/PUNISH/CONFIDE`, concessions.
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
-*Status: not yet built (`data/council/faction_escalation.csv` exists; no faction engine).*
+*Status: not yet built (`data/council/faction_escalation.csv` exists; no faction system).*
 
 ### Random events pool (P0 — ambient layer under the chapter chains)
 
 Full design in `RANDOM_EVENTS.md`.
 
 - **EV-1** Data-driven pool (20 ambient events in `data/story/events.csv` + `data/story/event_choices.csv`). Per-tick roll on the seeded RNG: 35% base chance, max one event per tick, a pity timer that forces one after 3 quiet months (`event_base_chance` / `event_pity_ticks` in `data/story/balance.csv`; it was 6 half-month ticks), weight-sampled from the eligible set (triggers, cooldowns, `once` flags). Chapter-chain events (EC-1) take roll priority.
-- **EV-2** Choices are buttons bundling concrete engine effects; every choice carries an ideology signature so minister reactions flow through the opinion-drift math with reason strings.
+- **EV-2** Choices are buttons bundling concrete kernel effects; every choice carries an ideology signature so minister reactions flow through the opinion-drift math with reason strings.
 - **EV-3** Fairness rule: no single event may cripple a campaign; severe outcomes only arrive at the end of a visible, chosen-into chain. Trait-gated options are shown/hidden deterministically — never hidden dice.
 - **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.
 
@@ -146,8 +146,8 @@ Full design in `RANDOM_EVENTS.md`.
 
 ### Step 6 — Chapter framework (new)
 
-- **CH-1** Arc tracker: chapter arcs (§7.1) live in data (`data/chapter_arcs.csv` + stage rows), each with engine-checkable stage-advance and resolution conditions over metrics, faction state, event-chain outcomes, and character states. No arc logic hardcoded in scripts.
-- **CH-2** Chapter close: when all three arcs are resolved (any mix of outcomes), the engine fires the authored chapter-close scene — a full-screen title card + narration summarizing how each arc ended (outcome-keyed authored prose, model never writes it). A lost chapter (deposition, §7.3) fires the game-over close instead.
+- **CH-1** Arc tracker: chapter arcs (§7.1) live in data (`data/chapter_arcs.csv` + stage rows), each with kernel-checkable stage-advance and resolution conditions over metrics, faction state, event-chain outcomes, and character states. No arc logic hardcoded in scripts.
+- **CH-2** Chapter close: when all three arcs are resolved (any mix of outcomes), the kernel fires the authored chapter-close scene — a full-screen title card + narration summarizing how each arc ended (outcome-keyed authored prose, model never writes it). A lost chapter (deposition, §7.3) fires the game-over close instead.
 - **CH-3** Arc visibility: the info tabs gain a CHRONICLE view listing each arc, its current stage, and what has moved it — same readable-causality rule as opinions.
 - **CH-4** Chapter title card on campaign start ("Chapter One — <name>") after the opening narration.
 - **CH-5** Pacing guardrails: arcs cannot all resolve before year 2 (dwell minimums), and the chapter forces escalation beats if an arc has idled for a year (tunable in data).
@@ -282,6 +282,6 @@ Still open:
 | Chapter pacing (arcs resolve too fast/slow) | Dwell minimums + idle-escalation beats in data, tuned in playtest (CH-5) |
 | Art pipeline bottleneck | Category-fallback event art during development; portrait list frozen at 16; AR-2 sign-off rule keeps placeholders out of the release, not out of dev builds |
 | A random event or raid ruins a campaign | Fairness rule EV-3 extended to raids (RD-3); only Tomas's stage 6 ends the game, always telegraphed |
-| LLM breaks determinism | Engine validates all model output (BG-4/BG-6); event/chapter prose is authored, never generated |
+| LLM breaks determinism | The kernel validates all model output (BG-4/BG-6); event/chapter prose is authored, never generated |
 | Scope creep past the chapter | §2 non-goals; anything not needed by the three arcs waits for Chapter 2 |
 | Model lineup/pricing churn | Model IDs live in one config table, re-checked at implementation time (§8) |

@@ -4,7 +4,7 @@ The skills vocabulary referenced by [role_player.md](role_player.md). Two
 layers, both canonical in CSV:
 
 1. **Numeric skills** — five 0–20 stats on every role (`data/council/roles.csv`,
-   `data/council/founding_council.csv`), meant for engine formulas
+   `data/council/founding_council.csv`), meant for kernel formulas
    ([COUNCIL_SYSTEM.md](COUNCIL_SYSTEM.md)). As built, only the
    Chancellor's `sk_admin` enters a formula (admin capacity, `admin_base` +
    `sk_admin` × `council_seats.csv` `capacity_bonus_per_skill`); all five

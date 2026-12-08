@@ -527,7 +527,7 @@ static func _is_king_report(c: Dictionary) -> bool:
 	return String(c.get("kind", "")) == KING_REPORT
 
 
-## Where a courier's NEXT day on the road takes him: the engine's own ride run
+## Where a courier's NEXT day on the road takes him: the kernel's own ride run
 ## on a copy, so the map draws him riding it as the day passes instead of a
 ## day behind (owner 2026-09-28: he stood still a whole day after play was
 ## pressed). {points: the points he passes in whole metres, ending where the

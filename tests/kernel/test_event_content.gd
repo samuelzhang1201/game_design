@@ -108,7 +108,7 @@ func test_effect_op_arity_and_colon_safety() -> void:
 ## (state.characters key): founding_council.csv's seat/id columns, or a
 ## roles.csv id (the cast outside the council — Cassian, Ysolde, the Duke),
 ## so we validate against those files directly rather than duplicating
-## engine internals.
+## kernel internals.
 func test_opinion_and_promise_targets_resolve() -> void:
 	var founding_ids := {}
 	var founding_seats := {}
@@ -130,7 +130,7 @@ func test_opinion_and_promise_targets_resolve() -> void:
 					"unresolved %s target '%s' in %s/%s" % [parts[0], target, c["event_id"], c["choice_id"]])
 
 ## Ruling 3: every event must have at least one choice with empty requires,
-## or the engine can gate every choice off and silently skip the event
+## or the kernel can gate every choice off and silently skip the event
 ## every time it is rolled (EventSystem._fire drops it when choices.is_empty()).
 func test_every_event_has_unconditional_choice() -> void:
 	for row in data.events:

@@ -31,18 +31,18 @@ class SelectionTests(unittest.TestCase):
         for path in ['RANDOM_EVENTS.md', 'game_story/opening.md', 'data/economy/balance.csv']:
             with self.subTest(path=path):
                 result = self.select(path)
-                self.assertIn('engine-core', result['categories'])
+                self.assertIn('kernel-core', result['categories'])
                 self.assertNotIn('simulation', result['categories'])
 
     def test_map_art_and_ui_route_to_consumers(self):
         self.assertIn('map3d', self.select('assets/3D/units/knight/knight.glb')['categories'])
         self.assertIn('ui', self.select('scripts/ui/top_bar.gd')['categories'])
-        self.assertIn('engine-military', self.select('scripts/kernel/army_conduct.gd')['categories'])
+        self.assertIn('kernel-military', self.select('scripts/kernel/army_conduct.gd')['categories'])
 
     def test_unknown_runtime_and_shared_fixtures_are_conservative(self):
         for path in ['new_runtime/file.bin', 'scripts/new_mode.gd', 'project.godot']:
             self.assertEqual(set(self.select(path)['categories']), set(selector.functional_categories()))
-        self.assertEqual(set(self.select('tests/fixtures/test_env')['categories']), {'engine-core', 'ui'})
+        self.assertEqual(set(self.select('tests/fixtures/test_env')['categories']), {'kernel-core', 'ui'})
         self.assertEqual(set(self.select('tests/fixtures/unknown_fixture')['categories']),
                          set(selector.functional_categories()))
 
@@ -53,7 +53,7 @@ class SelectionTests(unittest.TestCase):
             self.assertIn(category, self.select(path, include=[category])['categories'])
         self.assertNotIn('tests/kernel/test_determinism.gd', self.select('scripts/kernel/tick_engine.gd')['files'])
 
-    def test_campaign_scenarios_are_classified_by_content_not_engine_folder(self):
+    def test_campaign_scenarios_are_classified_by_content_not_kernel_folder(self):
         for name in ['army_clearance', 'raid', 'siege', 'invasion_end_to_end', 'sighting_invasion']:
             self.assertIn(f'tests/kernel/test_{name}.gd', self.catalog['gameplay'])
 
@@ -63,11 +63,11 @@ class SelectionTests(unittest.TestCase):
         self.assertNotIn(path, self.select('scripts/kernel/supply_system.gd')['files'])
         self.assertIn(path, self.select('README.md', include=['simulation'])['files'])
 
-    def test_model_runtime_still_selects_engine_and_ui_consumers(self):
-        self.assertEqual(set(self.select('scripts/llm/openai_client.gd')['categories']), {'engine-core', 'ui'})
+    def test_model_runtime_still_selects_kernel_and_ui_consumers(self):
+        self.assertEqual(set(self.select('scripts/llm/openai_client.gd')['categories']), {'kernel-core', 'ui'})
 
     def test_conduct_unit_neighbors_survive_extraction(self):
-        self.assertIn('tests/kernel/test_army_conduct_day.gd', self.catalog['engine-military'])
+        self.assertIn('tests/kernel/test_army_conduct_day.gd', self.catalog['kernel-military'])
         self.assertIn('tests/simulation/test_conduct_replay.gd', self.catalog['simulation'])
         unit = Path('tests/kernel/test_army_conduct_day.gd').read_text()
         self.assertNotIn('func test_twenty_four_months_twice_identical', unit)
@@ -107,7 +107,7 @@ class SelectionTests(unittest.TestCase):
         for path in ['tools/units3d/cloth_mask.py', 'tools/units3d/soldier_arp/test_pivot_metrics.py',
                      'tools/imagegen/commander_portrait_pipeline.py', 'tools/data_index.py']:
             self.assertEqual(self.select(path)['categories'], [], path)
-        self.assertEqual(set(self.select('tools/map3d/bake_houses.py')['categories']), {'engine-economy', 'map3d', 'ui'})
+        self.assertEqual(set(self.select('tools/map3d/bake_houses.py')['categories']), {'kernel-economy', 'map3d', 'ui'})
         self.assertEqual(set(self.select('tools/units3d/measure_unit_bodies.gd')['categories']),
                          set(selector.functional_categories()))
 
@@ -167,7 +167,7 @@ class SelectionTests(unittest.TestCase):
     def test_ci_military_batches_cover_every_script_once_round_robin(self):
         chosen = self.select('scripts/kernel/army_system.gd')
         jobs = chosen['matrix']['include']
-        military = [job for job in jobs if job['category'] == 'engine-military']
+        military = [job for job in jobs if job['category'] == 'kernel-military']
         self.assertEqual([job['batch'] for job in military], [1, 2, 3, 4, 5, 6])
         files = []
         for job in military:
@@ -177,17 +177,17 @@ class SelectionTests(unittest.TestCase):
             batch = selected['files']
             self.assertTrue(batch)
             self.assertEqual(batch, sorted(batch))
-            self.assertEqual(batch, self.catalog['engine-military'][job['batch'] - 1::len(military)])
+            self.assertEqual(batch, self.catalog['kernel-military'][job['batch'] - 1::len(military)])
             repeated = json.loads(subprocess.check_output([
                 'python3', 'tools/select_gut_tests.py', '--category', job['category'],
                 '--batch', str(job['batch'])]))
             self.assertEqual(selected, repeated)
             files.extend(batch)
-        self.assertEqual(sorted(files), self.catalog['engine-military'])
+        self.assertEqual(sorted(files), self.catalog['kernel-military'])
         self.assertEqual(len(files), len(set(files)))
         manifest = json.loads(Path('tests/categories.json').read_text())['categories']
         for job in jobs:
-            if job['category'] != 'engine-military':
+            if job['category'] != 'kernel-military':
                 count = manifest[job['category']].get('ci_batches', 1)
                 self.assertLessEqual(job['batch'], count)
                 selected = json.loads(subprocess.check_output([
@@ -207,7 +207,7 @@ class SelectionTests(unittest.TestCase):
             fake.write_text("#!/usr/bin/env python3\nimport os, sys\nassert os.environ['CC_FORCE_OFFLINE'] == '1'\nif '--import' in sys.argv: sys.exit(0)\nif 'tools/parse_all.gd' in sys.argv: print('parse_all: 1 scripts compile'); sys.exit(0)\nfiles = next(arg for arg in sys.argv if arg.startswith('-gtest=')).split('=', 1)[1].split(',')\nassert files\nprint('Scripts', len(files))\nsys.exit(int(os.environ['FAKE_EXIT']))\n")
             fake.chmod(0o755)
             for batch, code in [(1, 0), (2, 0), (3, 0), (4, 0), (4, 3)]:
-                result = subprocess.run(['./run_tests.sh', '--category', 'engine-military',
+                result = subprocess.run(['./run_tests.sh', '--category', 'kernel-military',
                                          '--batch', str(batch)], capture_output=True, text=True,
                     env={**os.environ, 'GODOT': str(fake), 'FAKE_EXIT': str(code)})
                 self.assertEqual(result.returncode, code, result.stdout + result.stderr)
@@ -242,16 +242,16 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual({entry['category'] for entry in matrix['include']}, set(selector.functional_categories()))
 
     def test_batch_requires_one_category_and_valid_manifest_index(self):
-        for args in [['--batch', '1'], ['--category', 'engine-military', '--batch', '0'],
-                     ['--category', 'engine-military', '--batch', '7'],
-                     ['--category', 'engine-military', '--batch', '-1'],
-                     ['--category', 'engine-military', '--batch', 'invalid'],
-                     ['--category', 'engine-military', '--batch', '1', '--functional'],
-                     ['--category', 'engine-military', '--batch', '1', '--base', 'HEAD'],
-                     ['--category', 'engine-military', '--batch', '1', '--include', 'ui'],
-                     ['--category', 'engine-core', '--batch', '2'],
+        for args in [['--batch', '1'], ['--category', 'kernel-military', '--batch', '0'],
+                     ['--category', 'kernel-military', '--batch', '7'],
+                     ['--category', 'kernel-military', '--batch', '-1'],
+                     ['--category', 'kernel-military', '--batch', 'invalid'],
+                     ['--category', 'kernel-military', '--batch', '1', '--functional'],
+                     ['--category', 'kernel-military', '--batch', '1', '--base', 'HEAD'],
+                     ['--category', 'kernel-military', '--batch', '1', '--include', 'ui'],
+                     ['--category', 'kernel-core', '--batch', '2'],
                      ['--test', 'tests/kernel/test_calendar.gd', '--batch', '1'],
-                     ['--category', 'engine-military', '--category', 'ui', '--batch', '1']]:
+                     ['--category', 'kernel-military', '--category', 'ui', '--batch', '1']]:
             with self.subTest(args=args):
                 result = subprocess.run(['python3', 'tools/select_gut_tests.py', *args], capture_output=True)
                 self.assertNotEqual(result.returncode, 0)

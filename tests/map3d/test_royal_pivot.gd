@@ -43,7 +43,7 @@ func _pose(turn: int, phase: float) -> Dictionary:
 	return out.pose
 
 
-## A hoof frame in the world the engine draws: the body yawed by turn x phase (positive = RIGHT).
+## A hoof frame in the world the kernel draws: the body yawed by turn x phase (positive = RIGHT).
 func _world(turn: int, phase: float, hoof: String) -> Transform3D:
 	var yaw: Transform3D = Transform3D(Basis(Provider.TURN_AXIS, deg_to_rad(float(turn) / 1e6) * phase), Vector3.ZERO)
 	return yaw * Math.fk(_rest.bones, _pose(turn, phase))[hoof]

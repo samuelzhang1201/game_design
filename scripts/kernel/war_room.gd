@@ -10,12 +10,12 @@ extends RefCounted
 ## host exists.
 ##
 ## `drawn` (code -> pack px) is where the 3D map DRAWS each regiment — its
-## piece walks the engine's next day by the day's share, so mid-day it stands
+## piece walks the kernel's next day by the day's share, so mid-day it stands
 ## up to a day's march ahead of ArmySystem.position_of (measured 6.5 pack px
 ## on 2026-10-02). The owner ruled the room's pieces must stand exactly where
 ## the map shows them (2026-10-02: war room的军队单位位置一定要和大地图一致), so
-## a drawn spot wins; the screen hands it in (presentation only — the engine
-## never reads it, and a regiment the map does not draw keeps the engine's).
+## a drawn spot wins; the screen hands it in (presentation only — the kernel
+## never reads it, and a regiment the map does not draw keeps the kernel's).
 
 
 static func believed_position(repo: DataRepository, state: GameState, reg: Dictionary,

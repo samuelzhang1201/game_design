@@ -6,7 +6,7 @@ extends RefCounted
 ## in its guard (GARRISON) for a pause, then plays the next. Which clip and how
 ## long a pause are hashed from the regiment, the figure and the strike's count
 ## (Map3DMarchLag.unit), so a rank never strikes in step and a replay looks the
-## same. View-only: the engine never sees it.
+## same. View-only: the kernel never sees it.
 
 
 ## `art`'s chains: action -> [clip, ...], from "ACTION:clip;clip|ACTION:clip;clip".

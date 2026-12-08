@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Belief scoring (spec 2.1, 5 node 2). Plausibility comes from outside;
-## this unit is the engine half that turns it into a number, so every value
+## this unit is the kernel half that turns it into a number, so every value
 ## below is hand-computed.
 
 var data: DataRepository

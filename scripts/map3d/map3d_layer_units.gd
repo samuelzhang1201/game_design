@@ -170,7 +170,7 @@ func _roster() -> void:
 	_live = live.keys()
 
 
-## Where the ENGINE has a regiment today, world XZ.
+## Where the KERNEL has a regiment today, world XZ.
 func _target_xz(reg: Dictionary) -> Vector2:
 	return ctx.to_world(ArmySystem.position_of(ctx.repo, ctx.state(), reg))
 

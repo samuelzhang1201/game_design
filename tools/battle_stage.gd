@@ -1,5 +1,5 @@
 extends RefCounted
-## A real battle staged through the engine for a shot or a bench (no fake panel,
+## A real battle staged through the kernel for a shot or a bench (no fake panel,
 ## no hand-written result): one hostile column put within contact range of an
 ## own unit, then the game day entry point. With `arm` (a code suffix, e.g.
 ## foot) it is a FIELD battle of that arm: the first own unit of it with open
@@ -108,7 +108,7 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 ## land unit of each allegiance not in a battle (`arm` suffix first) stood ABREAST of its side's
 ## first unit, one unit's width plus `battle_line_gap_m` along the front (a battle's rows refuse a
 ## newcomer whose own rows overlap theirs: BattleGroups' occupied discs), on the first side whose
-## ground is open, at a stand. The engine's contact scan joins it on the next day IF it lies within
+## ground is open, at a stand. The kernel's contact scan joins it on the next day IF it lies within
 ## `battle_contact_km` of a foe: one unit's width (unit_footprints.csv, ~9.6 km) is more than the
 ## data's 5 km, so a review run lifts it (`--bal battle_contact_km=15`). Returns the codes placed.
 static func reinforce(session: Session, own: String, arm: String) -> Array:
@@ -159,7 +159,7 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 
 
 ## Whether the battle's rows can stand with `own` at `at` and `foe` at `foe_at`: the
-## engine's own layout rule (BattleGroups.refresh, which declines a contact with no open
+## kernel's own layout rule (BattleGroups.refresh, which declines a contact with no open
 ## ground for a line) asked on a copy of the state, so a spot by the shore is passed over.
 static func _fits(session: Session, own: String, at: Vector2i, foe: String, foe_at: Vector2i) -> bool:
 	var probe := GameState.from_dict(session.kernel.state.to_dict(), false)

@@ -8,7 +8,7 @@ documenting its voice here.
 
 ## The nine axes (0–100)
 
-How to read a role's numbers when writing their dialogue. In the engine
+How to read a role's numbers when writing their dialogue. In the kernel
 today only `pragmatism` enters a formula (it damps opinion drift, see
 [COUNCIL_SYSTEM.md](COUNCIL_SYSTEM.md)); the rest shape the persona prompt,
 and trait rows shift them at build time.
@@ -28,8 +28,8 @@ and trait rows shift them at build time.
 ## Personality traits and their voices (LLM cues)
 
 Paired traits are mutually exclusive (CSV `incompatible_with`; declared
-in the data, not checked by the engine — the founding cast simply respects
-it). Engine hooks built so far: **Paranoid** / **Trusting** shift how every
+in the data, not checked by the kernel — the founding cast simply respects
+it). Kernel hooks built so far: **Paranoid** / **Trusting** shift how every
 claim is believed (`belief_trait_paranoid` −10 / `belief_trait_trusting`
 +10), and **Vain** takes a larger opinion gain from a reward
 (`reward_opinion_vain_bonus`). The other effects in the CSV's `notes` are

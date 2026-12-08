@@ -3,7 +3,7 @@ extends RefCounted
 ## Turns an externally supplied plausibility into this listener's belief
 ## (spec 2.1). The model may judge how credible a claim sounds in the
 ## abstract; who is speaking, who is listening, and what they already know
-## are engine business, so relationship maths stays testable and a model can
+## are kernel business, so relationship maths stays testable and a model can
 ## never adjudicate its own trust with the player.
 ##
 ## Pure and deterministic: no RNG, no Nodes, no state mutation.

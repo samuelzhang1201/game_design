@@ -210,7 +210,7 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code: String = _land_codes()[0]
 	# a regiment of exactly 1000 heads, whatever the pack gave it (the
-	# campaign's own roster row: the engine reads the state's)
+	# campaign's own roster row: the kernel reads the state's)
 	var reg := Units.row(repo, code, s)
 	for arm: String in repo.world_table("military", "unit_types"):
 		reg[arm] = 0

@@ -1,6 +1,6 @@
 extends GutTest
 ## Words turns a message (Msg: {key, params}) into the player's words
-## through the current language's table (docs/design/I18N.md). The engine
+## through the current language's table (docs/design/I18N.md). The kernel
 ## hands over keys and ids; the words, and the names of the ids, are chosen
 ## here, at display time, in the language of the moment.
 
@@ -71,7 +71,7 @@ func test_legacy_english_is_shown_as_it_is() -> void:
 
 
 ## The point of the step: the same message reads in whatever language is
-## current, names included, with no change to the engine or the state.
+## current, names included, with no change to the kernel or the state.
 func test_the_same_message_reads_in_another_language() -> void:
 	zh = Translation.new()
 	zh.locale = "zh"

@@ -104,7 +104,7 @@ Static reads (`Units.row`, `ArmySystem.position_of`, …) stay what they are: se
 | `reign_began` | `"new"`, `"loaded"` or `"ended"` | a campaign started, loaded, or was dropped |
 | `month_closed` | `TickReport` | a month closed |
 | `decision` | the pending decision, `{}` when none | the pending decision changed |
-| `day_stopped` | the kernel's error | an engine error stopped the day |
+| `day_stopped` | the kernel's error | a kernel error stopped the day |
 | `plans_changed` | — | a war-room plans write landed |
 | `missives_seen` | — | letters went from unseen to seen |
 
@@ -335,7 +335,7 @@ tx.commit(["military_cohorts", "military_rosters", "metrics"])
   live.
 - `rollback()`, or freeing an uncommitted transaction, undoes every journaled write.
   In a loop, call `tx.rollback()` before `continue`: a loop local is freed only when it
-  is next assigned. `begin` raises an engine error if another transaction is still open
+  is next assigned. `begin` raises a kernel error if another transaction is still open
   on the same state.
 - A transaction may begin on another's `work`. Its commit hands the journal to the outer
   transaction, which can still undo it.

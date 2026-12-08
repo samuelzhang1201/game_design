@@ -33,7 +33,7 @@ func _draw() -> void:
 
 
 ## From where he is DRAWN along the whole road still ahead of him (`lead`,
-## Map3DLayerCouriers); without one, from where the engine has him.
+## Map3DLayerCouriers); without one, from where the kernel has him.
 func _draw_road(c: Dictionary, lead: Array, ink: Color, w: float) -> void:
 	var pts := PackedVector2Array()
 	for xz: Vector2 in lead:

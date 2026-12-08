@@ -12,7 +12,7 @@ func roll(state: GameState) -> Dictionary:
 	if not state.pending_event.is_empty():
 		return state.pending_event
 	# chains first: due scheduled events fire regardless of the daily roll.
-	# The first due entry in queue order fires, except that a beat the engine
+	# The first due entry in queue order fires, except that a beat the kernel
 	# fires off the war (DefeatSystem.BEAT_PREFIX) yields to any other due
 	# entry, so the prologue's month-exact chain never slips: the war beat
 	# waits for a roll with no chain beat due.

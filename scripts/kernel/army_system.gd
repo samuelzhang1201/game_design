@@ -554,7 +554,7 @@ static func height_factor(repo: DataRepository, delta_m: int) -> int:
 ## --- Hidden strength (spec §5) ------------------------------------------
 
 ## A regiment's hidden value against an arm floats round its base, month by
-## month: a hash of (regiment, arm, tick), never a draw from the engine's
+## month: a hash of (regiment, arm, tick), never a draw from the kernel's
 ## RNG stream, so it is deterministic and moves no other seeded roll.
 static func float_factor(repo: DataRepository, code: String, vs_arm: String, tick: int) -> int:
 	var spread := int(repo.bal("army_float_permille"))
@@ -1052,7 +1052,7 @@ static func day_march_at(repo: DataRepository, state: GameState, code: String, a
 
 
 ## Send a regiment to `dest` (pack pixels) through `waypoints` (pack px, in
-## order; spec 2026-10-07-march-waypoints). The engine's only writer of a
+## order; spec 2026-10-07-march-waypoints). The kernel's only writer of a
 ## march order; ActionSystem calls it after ARMY_MARCH validates. The unit
 ## leaves its camp and, holding a seat, empties it (ArmyGround.leave).
 static func set_march(repo: DataRepository, state: GameState, code: String, dest: Vector2,

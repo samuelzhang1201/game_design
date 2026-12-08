@@ -157,7 +157,7 @@ var _at3d := Vector2(-1, -1)
 ## sun where it stands then: 0.25 noon in the south, 0.75 the north's dusk.
 var _day_share := -1.0
 ## --weather KIND (with --screen root) lays that weather over every province on
-## the 3D map (spec 2026-09-29-weather-visuals) — the look only, the engine's
+## the 3D map (spec 2026-09-29-weather-visuals) — the look only, the kernel's
 ## weather is untouched.
 var _weather := ""
 ## --march3d fx,fy (with --screen root) plays the player's march as the owner
@@ -219,7 +219,7 @@ var _look3d := PackedFloat32Array()
 ## left column then shows.
 var _click_courier := -1
 ## --trace-couriers (with --screen root): every frame while a courier rides or
-## the clock runs, print the day, the day's share, each courier's engine spot
+## the clock runs, print the day, the day's share, each courier's kernel spot
 ## and where he is DRAWN, and his regiment's drawn spot — the courier's pace
 ## and the column's start read off the running window.
 var _trace_couriers := false
@@ -236,7 +236,7 @@ var _supply_flow_code := ""
 ## piece and its feet can be judged against it.
 var _follow3d := PackedFloat32Array()
 ## --supply-front (with --screen root): the player's first land regiment with a
-## realm town AHEAD of it gets a line from that town, and the engine's day step
+## realm town AHEAD of it gets a line from that town, and the kernel's day step
 ## breaks it (FRONT, ruling 20 kept daily) — the card, folio and slip words.
 var _supply_front := false
 var _supply_front_reg := ""   # --supply-front-reg CODE: that regiment instead of the first with a town ahead
@@ -328,7 +328,7 @@ var _war_leave := ""
 var _war_room := false
 ## --war-room-at F (with --war-room): the frame the WAR ROOM tab is clicked
 ## (default 30), so a run with --speed can open the room mid-march. Every run
-## prints `war sync`: each regiment's spot by the engine, where the 3D map
+## prints `war sync`: each regiment's spot by the kernel, where the 3D map
 ## DRAWS it and where the room's piece stands, all in pack px (owner
 ## 2026-10-02: the room's pieces stand where the map shows them).
 var _war_room_at := 30
@@ -1283,7 +1283,7 @@ func _lay_supply_flow() -> void:
 
 
 ## --supply-front: a FLOWING line from a realm town ahead of the first land
-## regiment that has one, then the engine's own day step (which breaks it).
+## regiment that has one, then the kernel's own day step (which breaks it).
 func _lay_supply_front() -> void:
 	var repo := session.kernel.data
 	var rear := CourierSystem.origin(repo, session.kernel.state)
@@ -1310,7 +1310,7 @@ func _lay_supply_front() -> void:
 
 
 ## One --trace-couriers line: the frame, day, share, and every courier's
-## engine and drawn spot against his regiment's drawn spot (world XZ metres).
+## kernel and drawn spot against his regiment's drawn spot (world XZ metres).
 func _trace_courier_frame() -> void:
 	if session.kernel.state == null or not _root.current_screen.has_method("map3d_view") \
 			or _root.current_screen.map3d_view() == null:
@@ -2015,7 +2015,7 @@ func _war_click_supply(view: WarRoomView, menu: ArmyOrderMenu) -> void:
 	print("war: supply from %s -> choice=%s road=%d pts" % [best, menu.supply_choice(), view.supply_preview.size()])
 
 
-## Each regiment's place three ways, in pack px: the engine's, the 3D map's
+## Each regiment's place three ways, in pack px: the kernel's, the 3D map's
 ## drawn piece and the room's piece (when laid), with the day and its share.
 func _war_sync(when: String) -> void:
 	var mv: Map3DView = _root.current_screen.map3d_view() if _root.current_screen.has_method("map3d_view") else null

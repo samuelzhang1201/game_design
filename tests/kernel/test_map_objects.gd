@@ -3,7 +3,7 @@ const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## MapObjects: what lies under a map point (pin > line > land > water), the
 ## zoom-based LOD rule for town pins, and the text each info card shows.
-## Engine-pure: a hand-built repository and 4x4 bitmaps for the unit cases,
+## Kernel-pure: a hand-built repository and 4x4 bitmaps for the unit cases,
 ## the real Beria pack for the integration cases.
 
 var real: DataRepository

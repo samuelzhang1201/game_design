@@ -37,7 +37,7 @@ var current_report: TickReport
 ## the test suite hands its cached copier here (tests/session_test.gd).
 var campaign_maker: Callable = CampaignFactory.new_campaign
 
-## The engine's own reason behind the last non-OK Result ("" after an OK):
+## The kernel's own reason behind the last non-OK Result ("" after an OK):
 ## data for CampaignMessages, not player wording.
 var last_error_detail: String:
 	get: return __last_error_detail
@@ -300,7 +300,7 @@ func __restart() -> void:
 ## and the `month_closed` event carries its report. Replies {status, ticked,
 ## finished: [{cell, building}], arrived, couriers, supply, raids, ended,
 ## missives_from, day_start, idled, hazards}. A day that stops short replies
-## its status, error and the raw pending `decision`; an engine error also
+## its status, error and the raw pending `decision`; a kernel error also
 ## raises `day_stopped`.
 func __advance_day() -> Dictionary:
 	var ended := state.absolute_day()
@@ -317,7 +317,7 @@ func __advance_day() -> Dictionary:
 	if bool(result["ticked"]):
 		__close_month(result["report"])
 	var journal: Dictionary = result["journal"]
-	# Where the day began (the engine's journal keeps it across a pause and a
+	# Where the day began (the kernel's journal keeps it across a pause and a
 	# save); a day begun before the journal kept it reads from here.
 	var start: Dictionary = journal.get("start", now)
 	return {"status": "complete", "ticked": result["ticked"], "finished": journal["works"],
@@ -444,7 +444,7 @@ func __hear(speaker: String, text: String, heard_by: Array) -> bool:
 	return heard
 
 ## A typed order's answer from the model (scripts/llm/ made the call and
-## validated nothing): the engine applies its actions, world deltas and court
+## validated nothing): the kernel applies its actions, world deltas and court
 ## reaction through OrderPipeline. Replies OrderPipeline.apply_order's result.
 func __apply_order(actions: Array, world: Array, court_reaction: Dictionary) -> Dictionary:
 	var out := OrderPipeline.apply_order(data, state, engine, actions, world, court_reaction, "order")

@@ -4,8 +4,8 @@ extends RefCounted
 ## (data/army/unit_locomotion.csv, loaded by DataRepository into
 ## unit_footprints[arm].locomotion): the admitted MARCH phase, the stride,
 ## the contact bound and the turn -> pose provider that Map3DUnitTurn steps a standing
-## piece's turn through. Presentation only: nothing in the engine reads it.
-## Moved here from Map3DCandidateGait when the body layer left the engine
+## piece's turn through. Presentation only: nothing in the kernel reads it.
+## Moved here from Map3DCandidateGait when the body layer left the kernel
 ## (docs/architecture/ARCHITECTURE_CHANGES.md, 2026-12-03).
 
 const KEYS: Array[String] = ["march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "contact_um", "provider"]
