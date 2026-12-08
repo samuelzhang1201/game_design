@@ -624,8 +624,7 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 		_units.apply_battle_snapshot(_battle_snapshot)
 
 
-func king_rect() -> Rect2:
-	return _king.screen_rect() if _king != null else Rect2()
+func king_rect() -> Rect2: return _king.screen_rect() if _king != null else Rect2()
 
 func select_king(on: bool) -> void:
 	if _king != null:
