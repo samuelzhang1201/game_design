@@ -1441,7 +1441,7 @@ static func clearance_blockers(repo: DataRepository, state: GameState) -> Dictio
 	if not ArmyGround.clearance_on(repo) or state == null:
 		return {}
 	var all := roster(repo, state)
-	var info := _unit_info(repo, all)
+	var info := _unit_info(repo, state, all)
 	var keys: Array = info["codes"]
 	if not state.foes.is_empty():
 		for f: Variant in state.foes:
@@ -1531,15 +1531,14 @@ static func _group_reach(repo: DataRepository, rows: Array, anchor: Vector2i, st
 
 
 ## What never changes about a roster unit: [headcount, clearance radius, kingdom]
-## by code (a fleet has no row), with the sorted codes — kept for the roster it
-## was made from (the roster's rows are immutable; a changed size rebuilds).
-static var _unit_cache: Dictionary = {}
-
-
-static func _unit_info(repo: DataRepository, all: Dictionary) -> Dictionary:
+## by code (a fleet has no row), with the sorted codes — kept on the state
+## (StateCache, bucket &"army_units") for the roster it was made from (the
+## roster's rows are immutable; a changed size rebuilds).
+static func _unit_info(repo: DataRepository, state: GameState, all: Dictionary) -> Dictionary:
+	var info := StateCache.of(state, &"army_units")
 	var key := [all.size(), repo.get_instance_id(), int(repo.bal("army_clearance_on"))]
-	if _unit_cache.get("key", []) == key and is_same(_unit_cache.get("all"), all):
-		return _unit_cache
+	if info.get("key", []) == key and is_same(info.get("all"), all):
+		return info
 	var rows: Dictionary = {}
 	var codes: Array = all.keys()
 	codes.sort()
@@ -1548,8 +1547,11 @@ static func _unit_info(repo: DataRepository, all: Dictionary) -> Dictionary:
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
 		rows[code] = [headcount(repo, reg), ArmyGround.unit_radius(repo, reg), String(reg.get("kingdom_code", ""))]
-	_unit_cache = {"key": key, "all": all, "rows": rows, "codes": codes}
-	return _unit_cache
+	info["key"] = key
+	info["all"] = all
+	info["rows"] = rows
+	info["codes"] = codes
+	return info
 
 
 ## Whether two kingdoms are at war with each other for clearance: the player's
@@ -1621,8 +1623,8 @@ static func march_ahead(repo: DataRepository, state: GameState, code: String, en
 
 
 ## The clearance record the day's previews share (the map asks for every piece
-## when a day turns): built once per state, day and set of places, not per piece.
-static var _ahead: Dictionary = {}
+## when a day turns): built once per state, day and set of places, not per piece,
+## and kept on the state (StateCache, bucket &"army_ahead").
 
 
 static func ahead_blockers(repo: DataRepository, state: GameState) -> Dictionary:
@@ -1637,9 +1639,11 @@ static func ahead_blockers(repo: DataRepository, state: GameState) -> Dictionary
 		sig = hash([sig, b.get("groups", {})])
 	var key := hash([state.get_instance_id(), repo.get_instance_id(), state.absolute_day(), sig,
 		state.regiments.size(), state.foes.size(), int(repo.bal("army_clearance_on"))])
-	if int(_ahead.get("key", 0)) != key or not _ahead.has("blockers"):
-		_ahead = {"key": key, "blockers": clearance_blockers(repo, state)}
-	return _ahead["blockers"]
+	var ahead := StateCache.of(state, &"army_ahead")
+	if int(ahead.get("key", 0)) != key or not ahead.has("blockers"):
+		ahead["key"] = key
+		ahead["blockers"] = clearance_blockers(repo, state)
+	return ahead["blockers"]
 
 
 ## One regiment's day on the road, written to `entry`; true when it arrives.

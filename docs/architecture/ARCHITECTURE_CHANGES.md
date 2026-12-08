@@ -1720,3 +1720,42 @@ the art pipeline's READMEs under `tools/units3d/` (the runtime and Blender tools
   the files that name a category; the prose by phrase rules applied to comments only
   (`the engine` → `the kernel`, …), skipping lines about siege engines, then each
   remaining case by hand.
+
+## State caches live on the state; static vars are listed
+
+**Date:** 2026-12-08. Issue #515. After #508 removed the `Game` autoload, the kernel's
+process-wide state was the caches it kept in class-level statics: shared by every
+`GameState` in the process (the live one, a transaction's `work`, a `trial`, a test's
+fixture, a second session's), cleared by hand (`RealmEconomy.forget()` in about 45
+test files, `DataRepository.forget_derived()`), and right only as long as each key
+caught every input. `MapOwnership`'s did not: it was keyed by the number of moved
+provinces, not who held them, and relied on `invalidate()` at every transfer.
+
+### What changed
+
+| Before | After |
+|---|---|
+| state-derived caches in `static var`s (`MapOwnership`, `MapManors`, `TownStores`, `MarketSystem`, `RealmEconomy`, `Hazards`, `ArmySystem`) | buckets of `state.cache` (`StateCache`, new): empty in a copy, shared with a transaction's `work` and kept after it; each bucket keyed by everything it reads, or by the state object |
+| `MapOwnership` keyed by `province_owner.size()`, dropped by `invalidate()` at each transfer | keyed by the repository, `province_owner` and `manor_province`; `invalidate()` removed |
+| `MapManors.controlled_provinces` cached in the repository's cache | on the state |
+| `ArmySystem._unit_cache` holding a reference to a state's `army_roster` | on that state |
+| `RealmEconomy`'s static layout and lines (`province_codes`, `province_range`, `bucket_of`, …), `forget()` | `RealmEconomy.Cache` per state, `RealmEconomy.layout(repo, state)`; `forget()` removed (`compute_count` stays, a test seam) |
+| `UnitRoster.revision`, one counter for every roster | a counter per roster; `UnitRoster.revision_of(rosters)` for a table |
+| `GameState.from_dict(d, invalidate)` | `from_dict(d)`: a loaded state has its own empty cache |
+| `TownStores.forget()`, and `MarketSystem.forget()` clearing route sums | removed; `MarketSystem.forget()` clears the per-pack goods table only |
+| no rule on `static var` | every one under `scripts/` listed with its reason (`tests/kernel/test_static_state.gd`, `KERNEL_INTERNALS.md` §4.1); the screen state still kept process-wide is the `SESSION_DEBT` list, for #513 |
+
+### Breaking changes for anyone with work in progress
+
+- `RealmEconomy.forget()`, `TownStores.forget()`, `MapOwnership.invalidate()` and
+  `MapOwnership.cache_owner_version` are gone. A test that called them to start clean
+  needs nothing: a new state starts with an empty cache. A test that changes the
+  repository's data under a state drops that state's bucket:
+  `state.cache.drop(&"realm_economy")`.
+- `RealmEconomy.province_codes` / `province_range` / `bucket_of` are read from
+  `RealmEconomy.layout(repo, state)`.
+- `GameState.from_dict(d, false)` is `GameState.from_dict(d)`.
+- A new `static var` fails `test_static_state.gd` until it is listed with its reason.
+- Scripted: the `from_dict(…, false)` calls (61, by matching parentheses); the
+  `RealmEconomy.forget()` lines inside test hooks (53), and the 22 `after_each`
+  functions left empty by that. The mid-test calls were rewritten by intent.

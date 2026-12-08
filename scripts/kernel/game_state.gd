@@ -417,6 +417,9 @@ var hazards_rev := 0
 var contact_refused: Dictionary = {}
 ## MilitaryIndex's person -> cohort ids, derived from military_cohorts. A cache; not saved.
 var military_index: Dictionary = {}
+## What the kernel derives from this state and keeps (StateCache): not saved,
+## empty in a copy, shared with a transaction's `work` (StateTx.begin).
+var cache := StateCache.new()
 ## The laws (spec 2026-10-08-laws-tab-design §2.2, LawSystem). Values are
 ## Strings ("on", a choice's name, a range's digits).
 ## law_code -> {value, decree_id, day}: what the crown has decreed.
@@ -562,7 +565,8 @@ func to_dict() -> Dictionary:
 ## format, not how state is copied); the caches that are not saved start empty
 ## and every template metric is present, as in a loaded state.
 ## An independent copy. The tables named in `share` are not copied but shared
-## with this state (StateTx.begin: its journal undoes their writes).
+## with this state (StateTx.begin: its journal undoes their writes); so is the
+## `cache` when named, else the copy's starts empty.
 func copy(share: Array[String] = []) -> GameState:
 	var s := GameState.new()
 	for p: Dictionary in get_property_list():
@@ -591,6 +595,8 @@ func copy(share: Array[String] = []) -> GameState:
 		for code: String in military_rosters:
 			s.military_rosters[code] = military_rosters[code].clone()
 	s.rng = rng.clone() if rng != null else null
+	if "cache" in share:
+		s.cache = cache
 	s.hazards_rev = 0
 	# every metric the template names is present, as from_dict guarantees
 	for key: String in CampaignFactory.default_metrics().keys():
@@ -598,9 +604,7 @@ func copy(share: Array[String] = []) -> GameState:
 			s.metrics[key] = 0.0
 	return s
 
-## `invalidate` false for a scratch copy of the live state (WarDrafts.review):
-## the live border caches stay warm, since the copy changes no owner.
-static func from_dict(d: Dictionary, invalidate := true) -> GameState:
+static func from_dict(d: Dictionary) -> GameState:
 	# Pre-versioning saves carry no field and count as version 1. A newer
 	# save fails closed (null) rather than half-loading; push_warning (not
 	# push_error) so the refusal path stays testable under run_tests.sh's
@@ -798,6 +802,4 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
-	if invalidate:
-		MapOwnership.invalidate()
 	return s

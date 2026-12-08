@@ -9,10 +9,6 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	s.town_stock = {}  # these tests lay the stores by hand
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func test_apportion_is_largest_remainder_with_ties_by_code() -> void:
 	assert_eq(TownStores.apportion(10, {"a": 1, "b": 1, "c": 1}), {"a": 4, "b": 3, "c": 3})

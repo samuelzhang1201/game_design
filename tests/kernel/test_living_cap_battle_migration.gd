@@ -219,7 +219,7 @@ func test_partitioned_rows_survive_refresh_and_json_without_movement() -> void:
 		"place_y_m": Units.at_m(repo,state,original).y, "att": [original], "def": [], "groups": {original: rows}, "group_facing": {original: 37}}]
 	assert_eq(_reconcile().status, "complete")
 	var before: Dictionary = state.battles[0].groups.duplicate(true)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	BattleGroups.refresh(repo, state, state.battles[0])
 	assert_eq(state.battles[0].groups, before, "A refresh cannot relocate the boundary group's people")
 	BattleGroups.refresh(repo, state, state.battles[0])

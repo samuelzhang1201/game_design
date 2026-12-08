@@ -10,7 +10,6 @@ var state: GameState
 func before_each() -> void:
 	data = SuiteData.repo()
 	state = SuiteData.campaign(data, 42)
-	MapOwnership.invalidate()
 
 func _player() -> String:
 	return data.resolve_realm("player_realm")

@@ -13,11 +13,11 @@ func _init() -> void:
 	var data := DataRepository.load_all("res://data")
 	var s := CampaignFactory.new_campaign(data, 42)
 	var engine := TickEngine.new(data)
-	RealmEconomy.forget()
+	s.cache.drop(&"realm_economy")   # cold
 	var t0 := Time.get_ticks_usec()
 	RealmEconomy.recompute_all(data, s)
 	var cold := (Time.get_ticks_usec() - t0) / 1000.0
-	RealmEconomy.forget()
+	s.cache.drop(&"realm_economy")   # cold
 	RealmEconomy.realm(data, s)
 	t0 = Time.get_ticks_usec()
 	for i in 100:
@@ -46,5 +46,5 @@ func _init() -> void:
 	RealmEconomy.realm(data, s)
 	var after_tick := (Time.get_ticks_usec() - t0) / 1000.0
 	print("bench_economy: cold recompute_all %.1f ms | warm realm read %.3f ms | one province %.2f ms | worst day bucket %.1f ms | realm read before the tick %.1f ms | month's end (advance) %.1f ms | first realm read after the tick %.1f ms | provinces %d" % [
-		cold, warm, one, worst_day, realm_read, month_end, after_tick, RealmEconomy.province_codes.size()])
+		cold, warm, one, worst_day, realm_read, month_end, after_tick, RealmEconomy.layout(data, s).province_codes.size()])
 	quit(0)

@@ -11,10 +11,6 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
 	sys = ActionSystem.new(data)
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func _link(snap: Dictionary, type: String) -> Dictionary:
 	for l: Dictionary in snap["links"]:

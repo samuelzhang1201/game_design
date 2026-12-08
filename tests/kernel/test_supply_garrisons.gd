@@ -43,7 +43,6 @@ func _advance_day_auto(engine: TickEngine, state: GameState) -> void:
 func test_a_year_with_no_orders_starves_no_home_garrison() -> void:
 	var repo := SuiteData.repo()
 	var s := SuiteData.campaign(repo, 42)
-	RealmEconomy.forget()
 	var engine := TickEngine.new(repo)
 	var low := int(repo.bal("army_supply_low_days"))
 	engine.advance(s)   # the reign's opening tick
@@ -57,4 +56,3 @@ func test_a_year_with_no_orders_starves_no_home_garrison() -> void:
 			break
 	assert_eq(wrong, "")
 	assert_eq(s.tick, 1 + Calendar.TICKS_PER_YEAR, "a year run")
-	RealmEconomy.forget()

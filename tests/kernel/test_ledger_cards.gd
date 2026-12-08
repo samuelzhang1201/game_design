@@ -9,10 +9,6 @@ var s: GameState
 func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func test_a_thing_the_map_knows_opens_the_maps_own_card() -> void:
 	var home := MapManors.home_province(data, s)

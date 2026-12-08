@@ -42,7 +42,7 @@ func _fixture() -> Dictionary:
 	state.army_roster[other].infantry = str(ArmySystem.fit_count(repo, state, other))
 	# Face the compact fronts across the legal homeward route, so withdrawal
 	# travels away from both opponents and allies rather than through a friend.
-	var probe := GameState.from_dict(state.to_dict(), false)
+	var probe := GameState.from_dict(state.to_dict())
 	assert_true(BattleSystem.fall_back(repo, probe, unit, probe.battles[0]))
 	var destination := Units.record(probe, unit)
 	var away := Vector2(Vector2i(int(destination.dest_x_m), int(destination.dest_y_m)) - at).normalized()
@@ -360,7 +360,7 @@ func test_fall_back_takes_the_nearest_reachable_town_without_searching_them_all(
 	for code: String in units:
 		var here := Units.at_m(repo, state, code)
 		var place := here + Vector2i(500, 0)
-		var probe := GameState.from_dict(state.to_dict(), false)
+		var probe := GameState.from_dict(state.to_dict())
 		var before := grid._found.size()
 		var went := BattleSystem.fall_back(repo, probe, code, {"place_x_m": place.x, "place_y_m": place.y})
 		searched += grid._found.size() - before

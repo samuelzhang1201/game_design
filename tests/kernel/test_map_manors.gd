@@ -77,7 +77,6 @@ func _repo() -> DataRepository:
 	r._register_table("economy", "production", {})
 	MapManors.invalidate()
 	MapEconomy.forget()
-	RealmEconomy.forget()
 	return r
 
 ## The manor's chief-good yield, whole units a month.

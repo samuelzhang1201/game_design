@@ -20,14 +20,20 @@ extends RefCounted
 ##   manor_buildings.csv.
 
 ## Per-repo caches of the geometry that never changes: the manors of each
-## province and each cell's weight. Dropped by invalidate().
+## province and each cell's weight. Dropped by invalidate(). What depends on
+## a state (annexations, a house's manors, a province's people) is cached on
+## the state (StateCache, bucket &"map_manors"), keyed by what it reads.
 static var _cache: Dictionary = {}
 
 static func invalidate() -> void:
 	_cache.clear()
-	_people_cache.clear()
-	_annex_cache.clear()
-	_house_cache.clear()
+
+## One of the state's map_manors caches (a throwaway one with no state).
+static func _state_cache(state: GameState, name: String) -> Dictionary:
+	var bucket := StateCache.of(state, &"map_manors")
+	if not bucket.has(name):
+		bucket[name] = {}
+	return bucket[name]
 
 static func _repo_cache(repo: DataRepository) -> Dictionary:
 	var key := repo.get_instance_id()
@@ -84,17 +90,16 @@ static func find(repo: DataRepository, text: String) -> int:
 
 ## The manors (cell ids, ascending) of a province — with a state, as they
 ## stand after any annexation (manors moved out gone, manors moved in added).
-static var _annex_cache: Dictionary = {}
-
 static func manors_of_province(repo: DataRepository, province_code: String, state: GameState = null) -> Array:
 	var base := _pack_manors_of_province(repo, province_code)
 	if state == null or state.manor_province.is_empty():
 		return base
 	var key := hash([repo.get_instance_id(), state.manor_province.hash(), province_code])
-	if _annex_cache.has(key):
-		return _annex_cache[key]
-	if _annex_cache.size() > 4096:
-		_annex_cache.clear()
+	var cache := _state_cache(state, "annex")
+	if cache.has(key):
+		return cache[key]
+	if cache.size() > 4096:
+		cache.clear()
 	var moved: Dictionary = state.manor_province
 	var out: Array = []
 	for id: int in base:
@@ -104,7 +109,7 @@ static func manors_of_province(repo: DataRepository, province_code: String, stat
 		if String(moved[k]) == province_code and not out.has(int(k)):
 			out.append(int(k))
 	out.sort()
-	_annex_cache[key] = out
+	cache[key] = out
 	return out
 
 static func _pack_manors_of_province(repo: DataRepository, province_code: String) -> Array:
@@ -271,13 +276,13 @@ static func crown_controls(repo: DataRepository, state: GameState, province_code
 
 ## The provinces the crown controls, in code order — the crown's economy,
 ## the land it may build on, the ledger the model may touch; only provinces
-## of the player's realm. Cached per manor and province ownership.
+## of the player's realm. Cached on the state per manor and province ownership.
 static func controlled_provinces(repo: DataRepository, state: GameState) -> Array:
 	if state == null:
 		return []
-	var c := _repo_cache(repo)
-	var sig := hash([state.manor_owner.hash(), state.manor_province.hash(), state.province_owner.hash(), crown(state),
-		String(state.player_setup.get("house_was", ""))])
+	var c := StateCache.of(state, &"map_manors")
+	var sig := hash([repo.get_instance_id(), state.manor_owner.hash(), state.manor_province.hash(),
+		state.province_owner.hash(), crown(state), String(state.player_setup.get("house_was", ""))])
 	if c.has("control") and int(c["control"]["sig"]) == sig:
 		return c["control"]["provinces"]
 	var out: Array = []
@@ -321,8 +326,9 @@ static func manors_of_house(repo: DataRepository, state: GameState, family: Stri
 		state.manor_province.hash() if state != null else 0,
 		state.province_owner.hash() if state != null else 0,
 		state.player_setup.hash() if state != null else 0, crown(state)]
-	if _house_cache.has(key):
-		return (_house_cache[key] as Array).duplicate()
+	var cache := _state_cache(state, "house")
+	if cache.has(key):
+		return (cache[key] as Array).duplicate()
 	var out: Array = []
 	var ids: Array = repo.manors.keys()
 	ids.sort()
@@ -331,12 +337,10 @@ static func manors_of_house(repo: DataRepository, state: GameState, family: Stri
 			continue
 		if owner_of(repo, state, id) == family:
 			out.append(id)
-	if _house_cache.size() > 64:
-		_house_cache.clear()
-	_house_cache[key] = out.duplicate()
+	if cache.size() > 64:
+		cache.clear()
+	cache[key] = out.duplicate()
 	return out
-
-static var _house_cache: Dictionary = {}
 
 # ---- buying land (owner 2026-09-14) ------------------------------------------
 
@@ -358,7 +362,6 @@ static func annex(repo: DataRepository, state: GameState, cell_id: int, province
 		state.manor_province[str(cell_id)] = province_code
 	state.manor_log.append({"tick": state.tick, "cell": cell_id, "annexed_from": from,
 		"annexed_to": province_code, "reason": reason})
-	MapOwnership.invalidate()
 	return true
 
 ## The province of the player's realm a border manor would join: of the
@@ -446,9 +449,8 @@ static func _ledger(repo: DataRepository, state: GameState, path: String) -> flo
 ## The province's country folk apportioned to its manors by weight with the
 ## largest-remainder method, so the manors sum EXACTLY to the province and
 ## no manor has a fraction of a person; its townsfolk the same way over its
-## burgs. Cached per (province, rural, urban): the two ledger figures are
-## the only inputs that move.
-static var _people_cache: Dictionary = {}
+## burgs. Cached on the state per (province, rural, urban, annexations):
+## the two ledger figures are the only inputs that move.
 
 ## Largest remainder: every id gets the floor of its share, the units left
 ## go to the largest fractional remainders, ties to the id that comes first.
@@ -484,10 +486,11 @@ static func people_table(repo: DataRepository, state: GameState, province_code: 
 	var urban := int(roundf(_ledger(repo, state, "economy.provinces.%s.urban_population" % province_code)))
 	var key := "%d|%s|%d|%d|%d" % [repo.get_instance_id(), province_code, rural, urban,
 		0 if state == null else state.manor_province.hash()]
-	if _people_cache.has(key):
-		return _people_cache[key]
-	if _people_cache.size() > 4096:
-		_people_cache.clear()
+	var cache := _state_cache(state, "people")
+	if cache.has(key):
+		return cache[key]
+	if cache.size() > 4096:
+		cache.clear()
 	var cells := manors_of_province(repo, province_code, state)
 	var weights := PackedFloat64Array()
 	for id: int in cells:
@@ -503,7 +506,7 @@ static func people_table(repo: DataRepository, state: GameState, province_code: 
 	var town := apportion(burg_cells, burg_weights, urban)
 	for id: int in town:
 		out[id] = int(out[id]) + int(town[id])
-	_people_cache[key] = out
+	cache[key] = out
 	return out
 
 ## A manor's people, whole. 0 for a cell that is no manor.

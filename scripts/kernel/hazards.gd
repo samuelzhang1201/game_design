@@ -5,9 +5,6 @@ extends RefCounted
 ## (data/army/hazard_kinds.csv); what is known of one abroad (ruling 6); their
 ## endings as news. Pure; ids and cells in sorted order.
 
-static var _index_key: Array = []
-static var _index: Dictionary = {}   # cell -> [hazard id] (active or not)
-
 
 static func kind_of(repo: DataRepository, kind: String) -> Dictionary:
 	return repo.hazard_kinds.get(kind, {})
@@ -76,20 +73,25 @@ static func months_left(state: GameState, id: String) -> int:
 	return -1 if e < 0 else maxi(e - state.tick, 0)
 
 
-## The active hazards holding a cell, id order.
+## The active hazards holding a cell, id order. The cell index (cell ->
+## [hazard id], active or not) is cached on the state (StateCache, bucket
+## &"hazards"), keyed by the state object and hazards_rev: a transaction's
+## `work` shares the cache but restarts the rev, so the object is in the key.
 static func at_cell(state: GameState, cell: int) -> Array:
+	var cache := StateCache.of(state, &"hazards")
 	var key := [state.get_instance_id(), state.hazards_rev]
-	if key != _index_key:
-		_index = {}
+	if cache.get("key", []) != key:
+		var index: Dictionary = {}
 		var ids: Array = state.hazards.keys()
 		ids.sort()
 		for id: String in ids:
 			for c in state.hazards[id]["cells"]:
-				if not _index.has(int(c)):
-					_index[int(c)] = []
-				(_index[int(c)] as Array).append(id)
-		_index_key = key
-	return (_index.get(cell, []) as Array).filter(func(id: String) -> bool: return is_active(state, id))
+				if not index.has(int(c)):
+					index[int(c)] = []
+				(index[int(c)] as Array).append(id)
+		cache["index"] = index
+		cache["key"] = key
+	return ((cache["index"] as Dictionary).get(cell, []) as Array).filter(func(id: String) -> bool: return is_active(state, id))
 
 
 static func at_point(repo: DataRepository, state: GameState, at: Vector2) -> Array:

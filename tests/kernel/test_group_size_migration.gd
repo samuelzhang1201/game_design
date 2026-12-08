@@ -39,7 +39,7 @@ func test_regroup_preserves_first_and_third_slots_points_and_paths() -> void:
 	assert_eq(int(f.state.regiments[f.code].group_next_slot), 8)
 	assert_eq(int(battle.group_facing[f.code]), 90)
 	var before := SaveLoad.state_hash(f.state)
-	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())), false)
+	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(MilitaryReorganization.reconcile(f.repo, back).status, "complete")
 	assert_eq(SaveLoad.state_hash(back), before)
 	BattleGroups.refresh(f.repo, back, back.battles[0])
@@ -89,8 +89,8 @@ func test_load_and_resumed_day_boundary_regroup_even_after_living_v2() -> void:
 	assert_eq(session.run(&"load_campaign", [path]), Kernel.Result.OK, session.kernel.last_error_detail)
 	assert_eq(session.kernel.state.battles[0].groups[f.code].size(), 3, "load retains the old day inputs")
 	assert_eq(session.kernel.state.day_resolution, tx)
-	var resumed := GameState.from_dict(session.kernel.state.to_dict(), false)
-	var uninterrupted := GameState.from_dict(f.state.to_dict(), false)
+	var resumed := GameState.from_dict(session.kernel.state.to_dict())
+	var uninterrupted := GameState.from_dict(f.state.to_dict())
 	assert_eq(TickEngine.new(f.repo).resolve_day(resumed).status, "complete")
 	assert_eq(TickEngine.new(f.repo).resolve_day(uninterrupted).status, "complete")
 	assert_eq(resumed.battles[0].groups[f.code].size(), 2, "first post-resume boundary migrates before another transaction")
@@ -247,7 +247,7 @@ func test_frozen_legacy_flank_snapshot_keeps_saved_group_geometry() -> void:
 
 	f.state.day_resolution.clear()
 	assert_eq(MilitaryReorganization.reconcile(f.repo, f.state).status, "complete")
-	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())), false)
+	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var migrated := {"request": {"target_unit": f.code}}
 	BattleTaskSystem.snapshot_flank(f.repo, restored, observer, migrated)
 	assert_eq(migrated.flank.known.points_m.size(), 2, "after the boundary and JSON load the target uses100 groups")

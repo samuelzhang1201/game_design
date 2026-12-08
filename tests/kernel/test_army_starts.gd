@@ -252,7 +252,7 @@ func test_an_old_save_gains_none() -> void:
 				regs.erase(code)
 	var data: Dictionary = JSON.parse_string(JSON.stringify(SuiteData.campaign(old, 42).to_dict()))
 	var repo := SuiteData.repo()
-	var loaded := GameState.from_dict(data, false)
+	var loaded := GameState.from_dict(data)
 	var personnel := MilitaryBootstrap.migrate(repo, loaded)
 	assert_false(personnel.has("error"), str(personnel))
 	var organization := MilitaryReorganization.reconcile(repo, loaded)

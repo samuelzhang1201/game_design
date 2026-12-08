@@ -13,7 +13,7 @@ func _fields(s: GameState) -> Dictionary:
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name: String = p["name"]
-		if name in ["characters", "rng", "contact_refused", "hazards_rev", "loaded_save_version"]:
+		if name in ["characters", "rng", "contact_refused", "hazards_rev", "loaded_save_version", "cache"]:   # cache: unsaved, each its own
 			continue
 		if name == "military_cohorts":   # typed records: compared by what they hold
 			out[name] = var_to_bytes(GameState.cohorts_to_dict(s.military_cohorts))
@@ -43,7 +43,7 @@ func test_a_copy_holds_what_the_old_save_round_trip_held() -> void:
 	for name: String in Corpus.NAMES:
 		var s := Corpus.build(name)
 		var by_copy := _fields(s.copy())
-		var by_round_trip := _fields(GameState.from_dict(s.to_dict(), false))
+		var by_round_trip := _fields(GameState.from_dict(s.to_dict()))
 		for field: String in by_round_trip:
 			assert_true(by_copy[field] == by_round_trip[field], "%s: %s" % [name, field])
 

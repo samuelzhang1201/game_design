@@ -18,9 +18,7 @@ var s: GameState
 
 func before_each() -> void:
 	data = SuiteData.repo()
-	RealmEconomy.forget()
 	MapManors.invalidate()
-	MapOwnership.invalidate()
 	sys = ActionSystem.new(data)
 	s = SuiteData.campaign(data, 42)
 

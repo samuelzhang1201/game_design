@@ -233,7 +233,7 @@ func test_saved_capture_replays_after_sources_and_holders_change() -> void:
 	var result := Prisoners.capture(f.repo, s, request)
 	assert_false(result.has("error"))
 	assert_typeof(s.prisoner_events.capture_one.request.participants.u_a, TYPE_INT)
-	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())), false)
+	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	restored.regiments.erase("u_a")
 	var before := restored.to_dict()
 	assert_eq(Prisoners.capture(f.repo, restored, request), result)

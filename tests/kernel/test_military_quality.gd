@@ -90,7 +90,7 @@ func test_monthly_wages_pay_actual_active_living_player_people_once_after_json()
 			assert_ne(String(line.get("reason", "")), "")
 	assert_true(found, "wages retain a reasoned WorldLedger output")
 	var before := SaveLoad.state_hash(state)
-	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	ArmySystem.settle_month(repo, state)
 	assert_eq(SaveLoad.state_hash(state), before)
 

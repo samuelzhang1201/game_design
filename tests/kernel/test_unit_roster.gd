@@ -52,9 +52,12 @@ func test_the_write_methods_save_what_they_did() -> void:
 		"living_cap_men": 500, "appointments": [], "vacancy_reason": "split"})
 	r.clear_vacancy()
 	assert_false(r.to_dict().has("vacancy_reason"))
-	var before := UnitRoster.revision
+	var before := r.revision
+	var table := {"u": r}
+	var key := UnitRoster.revision_of(table)
 	r.remove_cohort("a")
-	assert_gt(UnitRoster.revision, before, "the map's change key sees every write")
+	assert_gt(r.revision, before, "the roster's change key sees every write")
+	assert_ne(UnitRoster.revision_of(table), key, "and so does its table's")
 
 
 func test_a_clone_and_a_state_copy_share_nothing() -> void:

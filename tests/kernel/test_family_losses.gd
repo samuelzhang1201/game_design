@@ -49,7 +49,7 @@ func test_replay_and_roundtrip_apply_once() -> void:
 	var again: Variant = FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)
 	assert_eq(again, first)
 	assert_eq((state.characters["h1"] as Character).opinion, 8)
-	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())), false)
+	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var third: Variant = FamilyLosses.consume(repo, saved, "L1", _loss("noble_h"), CTX)
 	assert_false(third.is_empty())
 	assert_eq((saved.characters["h1"] as Character).opinion, 8)

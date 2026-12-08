@@ -34,13 +34,8 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	realm = repo.resolve_realm("player_realm")
-	RealmEconomy.forget()
 	Weather.forget()
 	s.recent_outcomes = []
-
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 
 ## A province's people, by the pack's figures.

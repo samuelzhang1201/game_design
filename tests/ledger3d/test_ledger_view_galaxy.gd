@@ -18,7 +18,6 @@ const DENSITY_PENDING := "owner ruling pending: LEDGER War density after the arm
 func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
-	RealmEconomy.forget()
 	# the supply lines are the regiments' own now: every land regiment runs
 	# one, so the galaxy holds the chain it held under the monthly refill
 	# (spec 2026-10-07-army-supply-lines)
@@ -31,10 +30,6 @@ func before_each() -> void:
 	view.set_anchors_preset(Control.PRESET_TOP_LEFT)  # set its own size, not the parent's
 	view.size = Vector2(1000, 600)
 	view.bind(repo)
-
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 
 func _show(opened: Dictionary = {}) -> Dictionary:

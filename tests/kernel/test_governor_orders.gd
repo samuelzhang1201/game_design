@@ -11,12 +11,8 @@ func before_each() -> void:
 	data = SuiteData.repo()
 	s = SuiteData.campaign(data, 42)
 	sys = ActionSystem.new(data)
-	RealmEconomy.forget()
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
 	MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func _steward() -> Character:
 	return s.characters[String(s.council["steward"])]

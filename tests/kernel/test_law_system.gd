@@ -10,10 +10,6 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	s = SuiteData.campaign(repo, 42)
 	realm = repo.resolve_realm("player_realm")
-	RealmEconomy.forget()
-
-func after_each() -> void:
-	RealmEconomy.forget()
 
 func test_the_tables_load_all_laws_in_three_pages() -> void:
 	assert_eq(repo.law_order.size(), 31)
