@@ -34,6 +34,7 @@ These rules hold for everyone who changes this repository, people and agents ali
 - **Commit and push often**: at every change another agent could need to know about, and always before you stop. Other agents read the recent commits to learn what changed while they worked.
 - **Each commit says what it changed and why.** The subject line says what; the body says why, and what was considered and rejected. Name the issue when the commit moves its plan on.
 - A commit message is not a work diary: it describes the change in the repository, not the session that made it.
+- **A mechanical change is made by a script, not by hand**: a rename, a prefix, a call form across many files. The commit names the pattern (or carries the script) and says how many places it changed, so another branch can run the same rewrite and a reviewer can check it. Read the diff anyway, and edit by hand where the pattern is not truly mechanical. A change that breaks work in progress puts that script in its issue's `## Migration`.
 
 `tools/check_pr_gate.py` checks a PR's branch name, its `issue:` line, its three sections, the product lines and the scope line (below). It cannot check that an issue is current, that a feature is complete or that a commit explains itself; those are for the reviewer.
 
@@ -43,6 +44,7 @@ These rules hold for everyone who changes this repository, people and agents ali
 - **什么时候开 issue：** 动手之前。会影响别人在做的工作的改动（接口、目录、规则、CI）、结构性改动、要分多个 PR 或多人完成的功能、别人要依赖的决定，都必须先开 issue。不影响别人、一个 PR 能完成的功能也要有 issue，写短一些即可。issue 包含 `## Goal`、`## Plan`、`## Changes`、`## Migration`、`## Status`；计划变了先改 issue 再改代码；最后一个 PR 合并后才关闭。
 - **PR：** 在自己名下的分支 `<名字>/<主题>` 上做（agent 用它所服务的人的名字，不用 `claude/`、`codex/`；分支内部怎么组织由各人决定）。一个 PR 是一个完整功能，不是其中一步；小修补并入它所服务的功能，唯一例外是修复红掉的 `main`。正文有 `issue: #N` 一行和 `## Design`、`## Changes`、`## Breaking changes` 三节，再跟产品字段。改动 `scripts/` 下超过两个子系统目录要写 `scope_reason:`。
 - **commit：** 经常提交并推送，停下之前一定推送。每个 commit 的标题写改了什么，正文写为什么、考虑过但没用的方案；推进了 issue 的计划时写上 issue 号。
+- **机械改动用脚本做，不手改**（跨很多文件的改名、前缀、调用形式）：commit 写明替换规则（或附上脚本）和改了多少处，让别的分支能跑同一个替换、审阅者能核对。仍要读 diff，规则不完全机械的地方手改。会影响别人在做的工作的，把脚本写进 issue 的 `## Migration`。
 
 ## What runs 自动选择
 
