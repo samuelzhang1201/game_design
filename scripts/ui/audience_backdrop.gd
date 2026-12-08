@@ -42,9 +42,9 @@ func _ready() -> void:
 	resized.connect(queue_redraw)
 
 func _row() -> Dictionary:
-	if session == null or session.data == null or location_code == "":
+	if session == null or session.kernel.data == null or location_code == "":
 		return {}
-	return LocationSystem.location(session.data, location_code)
+	return LocationSystem.location(session.kernel.data, location_code)
 
 ## The location's painting, or null while it has none (the usual case today).
 func painting() -> Texture2D:

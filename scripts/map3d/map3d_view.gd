@@ -119,7 +119,7 @@ static func create(repo: DataRepository, scene_path: String = "") -> Map3DView:
 ## Attach a reusable map and forward card, country, order and hover signals.
 static func attach(panel: Control, detail: MapDetailPanel = null, country: CountryPanel = null,
 		on_hover: Callable = Callable(), orders: ArmyOrderMenu = null, given: Map3DView = null) -> Map3DView:
-	var view := given if given != null else Map3DView.create(Session.of(panel).data)  # given: the title's, already loaded
+	var view := given if given != null else Map3DView.create(Session.of(panel).kernel.data)  # given: the title's, already loaded
 	panel.add_child(view)
 	view.visible = false
 	if detail != null:
@@ -228,7 +228,7 @@ func _load_world() -> bool:
 	_ctx = Map3DContext.new(_repo, _meta, _world)
 	_ctx.viewport = _viewport
 	_ctx.view_size = size
-	_ctx.state_fn = get_meta("state_fn") if has_meta("state_fn") else func() -> GameState: return Session.of(self).state  # meta: the title's preview reign
+	_ctx.state_fn = get_meta("state_fn") if has_meta("state_fn") else func() -> GameState: return Session.of(self).kernel.state  # meta: the title's preview reign
 	_ctx.clock_fn = func() -> int: return Session.of(self).clock.speed
 	_ctx.day_fn = func() -> float: return Session.of(self).clock.day_progress
 	_ctx.window_scale_fn = _window_scale

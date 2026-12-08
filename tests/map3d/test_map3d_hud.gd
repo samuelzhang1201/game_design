@@ -40,7 +40,7 @@ func _hud_view() -> Map3DView:
 	packed.pack(root)
 	ResourceSaver.save(packed, _hud_fixture)
 	root.free()
-	var v := Map3DView.create(session.data, _hud_fixture)
+	var v := Map3DView.create(session.kernel.data, _hud_fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()

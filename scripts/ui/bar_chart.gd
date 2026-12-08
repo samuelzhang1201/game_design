@@ -140,8 +140,8 @@ func _draw_tally_row(font: Font, r: Dictionary, y: float, x0: float, x1: float) 
 	draw_string(font, Vector2(x0, mid + 5.0), String(r.get("label", "")),
 		HORIZONTAL_ALIGNMENT_LEFT, x1 - x0, 15, UiPalette.ink("soft"))
 	var per := 10.0
-	if session != null and session.data != null and session.data.balance.has("ui_tally_per_mark"):
-		per = maxf(session.data.bal("ui_tally_per_mark"), 1.0)
+	if session != null and session.kernel.data != null and session.kernel.data.balance.has("ui_tally_per_mark"):
+		per = maxf(session.kernel.data.bal("ui_tally_per_mark"), 1.0)
 	var marks := tally_marks(float(r.get("value", 0.0)), per)
 	var ink := r.get("color", UiPalette.ink("soft")) as Color
 	var step := 3.4

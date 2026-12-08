@@ -11,9 +11,9 @@ func _panel() -> Control:
 
 func test_preview_is_read_only_and_commander_is_included() -> void:
 	var panel := _panel()
-	var before := session.state.to_dict()
+	var before := session.kernel.state.to_dict()
 	panel.refresh_quote()
-	assert_eq(session.state.to_dict(), before)
+	assert_eq(session.kernel.state.to_dict(), before)
 	var quote: Dictionary = panel.offer()
 	assert_false(quote.has("error"), str(quote))
 	if quote.has("error"):
@@ -40,14 +40,14 @@ func test_confirmation_pays_once_and_reserves_assembling_people() -> void:
 	assert_false(quote.has("error"), str(quote))
 	if quote.has("error"):
 		return
-	var before := int(session.state.metrics["treasury"])
+	var before := int(session.kernel.state.metrics["treasury"])
 	panel.confirm()
-	assert_eq(int(session.state.metrics["treasury"]), before - int(quote["gold"]))
+	assert_eq(int(session.kernel.state.metrics["treasury"]), before - int(quote["gold"]))
 	assert_false(panel.visible)
 	panel.confirm()
-	assert_eq(int(session.state.metrics["treasury"]), before - int(quote["gold"]))
-	assert_gt(session.state.recruitment_projects.size(), 0)
-	var project: Dictionary = session.state.recruitment_projects.values().back()
+	assert_eq(int(session.kernel.state.metrics["treasury"]), before - int(quote["gold"]))
+	assert_gt(session.kernel.state.recruitment_projects.size(), 0)
+	var project: Dictionary = session.kernel.state.recruitment_projects.values().back()
 	assert_eq(project["status"], "assembling")
 
 func test_close_releases_only_its_own_hold() -> void:
@@ -74,7 +74,7 @@ func test_static_form_is_authored_in_scene() -> void:
 
 func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 	var panel := _panel()
-	var repo := session.data
+	var repo := session.kernel.data
 	var request: Dictionary = panel.request()
 	var quote: Dictionary = panel.offer()
 	assert_false(quote.has("error"), str(quote))
@@ -85,8 +85,8 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 		session.fixture(func(st: GameState) -> void: RecruitmentSystem.step_day(repo, st))
 		session.fixture(func(s: GameState) -> void: s.day += 1)
 	var code := String(quote["unit_code"])
-	assert_true(session.state.regiments.has(code), "paid assembly completed into a real unit")
-	var roster: UnitRoster = session.state.military_rosters[code]
+	assert_true(session.kernel.state.regiments.has(code), "paid assembly completed into a real unit")
+	var roster: UnitRoster = session.kernel.state.military_rosters[code]
 	var cohort_id := String(roster["cohort_ids"][0])
 	assert_false(session.fixture(func(st: GameState) -> Variant: return MilitaryRoster.transition(repo, st, "ui-host:wound", [
 		{"cohort_id": cohort_id, "from": "fit", "to": "wounded", "count": 1}], "a recruitment test injury")).has("error"))
@@ -95,7 +95,7 @@ func test_host_counts_living_people_including_wounded_and_paid_units() -> void:
 	host.refresh()
 	var found := false
 	for row: Dictionary in host.regiments_chart().rows:
-		if row["label"] == MilitaryPanel.short(String(session.state.army_roster[code]["label"])):
+		if row["label"] == MilitaryPanel.short(String(session.kernel.state.army_roster[code]["label"])):
 			found = true
 			assert_eq(int(row["value"]), int(request["total"]), "paid personnel include their wounded member")
 	assert_true(found)
@@ -106,13 +106,13 @@ func test_host_names_ships_separately_from_real_living_crews() -> void:
 	add_child_autofree(host)
 	host.refresh()
 	var found := false
-	for unit: Dictionary in MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state):
-		if MapObjects.regiment_arm(session.data, unit) != "fleet":
+	for unit: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if MapObjects.regiment_arm(session.kernel.data, unit) != "fleet":
 			continue
 		for row: Dictionary in host.regiments_chart().rows:
 			if row["label"] == MilitaryPanel.short(String(unit["label"])):
 				found = true
-				var people := ArmySystem.living_count(session.data, session.state, String(unit["regiment_code"]))
+				var people := ArmySystem.living_count(session.kernel.data, session.kernel.state, String(unit["regiment_code"]))
 				assert_eq(int(row["value"]), people)
 				assert_gt(people, int(unit["fleet"]), "ships are equipment with living crews")
 				assert_string_contains(String(row["text"]), "%s ships" % UiPalette.format_int(int(unit["fleet"])))

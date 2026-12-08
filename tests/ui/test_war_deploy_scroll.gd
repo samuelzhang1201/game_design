@@ -9,8 +9,8 @@ var codes: Array = []
 func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	codes.clear()
-	for r: Dictionary in MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(session.data, r) > 0:
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(session.kernel.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	codes.sort()
 	var host := Control.new()
@@ -23,8 +23,8 @@ func before_each() -> void:
 
 
 func _draft(i: int) -> void:
-	session.run(&"plant_draft", [codes[i], "march", ArmySystem.position_of(session.data, session.state,
-		Units.row(session.data, codes[i], session.state)) + Vector2(12, 0)])
+	session.run(&"plant_draft", [codes[i], "march", ArmySystem.position_of(session.kernel.data, session.kernel.state,
+		Units.row(session.kernel.data, codes[i], session.kernel.state)) + Vector2(12, 0)])
 
 
 func test_the_button_is_grey_without_drafts() -> void:
@@ -60,7 +60,7 @@ func test_a_line_the_chest_cannot_pay_reads_its_reason() -> void:
 	var last := scroll.line_labels()[1] as Label
 	var refusal: Dictionary = session.kernel.query(&"review_drafts")["lines"][1]["refusal"]
 	assert_ne(refusal, Msg.ok())
-	var why := Words.text(session.data, session.state, refusal)
+	var why := Words.text(session.kernel.data, session.kernel.state, refusal)
 	assert_ne(why, "")
 	assert_string_contains(last.text, why, "the line reads the reason it would be refused")
 	assert_false(last.text.contains(" 0 gold"), "and no price for an order that cannot run")
@@ -71,7 +71,7 @@ func test_the_seal_sends_once_however_often_it_is_pressed() -> void:
 	_draft(0)
 	scroll.unroll()
 	watch_signals(scroll)
-	var riders := session.state.couriers.size()
+	var riders := session.kernel.state.couriers.size()
 	scroll.seal()
 	scroll.seal()   # pressed again while the wax is still warm
 	assert_true(scroll.sealing())
@@ -79,8 +79,8 @@ func test_the_seal_sends_once_however_often_it_is_pressed() -> void:
 	await wait_for_signal(scroll.sealed, 8.0)
 	await wait_process_frames(2)
 	assert_signal_emit_count(scroll, "sealed", 1)
-	assert_eq(session.state.couriers.size(), riders + 1)
-	assert_false(WarDrafts.any(session.state))
+	assert_eq(session.kernel.state.couriers.size(), riders + 1)
+	assert_false(WarDrafts.any(session.kernel.state))
 	assert_false(scroll.sealing())
 	assert_true(scroll.button().disabled, "nothing left to seal")
 
@@ -92,7 +92,7 @@ func test_not_yet_rolls_it_away_and_keeps_the_drafts() -> void:
 	scroll.withdraw()
 	assert_false(scroll.review_open())
 	assert_signal_emitted(scroll, "withdrawn")
-	assert_true(WarDrafts.any(session.state))
+	assert_true(WarDrafts.any(session.kernel.state))
 
 
 func test_deploy_works_on_a_running_clock() -> void:
@@ -121,12 +121,12 @@ func test_a_seal_in_flight_never_sends_another_reigns_drafts() -> void:
 	session.run(&"start_campaign", [45])   # a load or restart under the flying envelope
 	var other := String(codes[0])
 	session.run(&"plant_draft", [other, "garrison", Vector2.ZERO])
-	var riders := session.state.couriers.size()
-	await wait_seconds(session.data.bal("war_deploy_wax_s") + session.data.bal("war_deploy_press_s")
-		+ session.data.bal("war_deploy_roll_s") + session.data.bal("missive_seal_s") + session.data.bal("missive_fly_s") + 0.6)
+	var riders := session.kernel.state.couriers.size()
+	await wait_seconds(session.kernel.data.bal("war_deploy_wax_s") + session.kernel.data.bal("war_deploy_press_s")
+		+ session.kernel.data.bal("war_deploy_roll_s") + session.kernel.data.bal("missive_seal_s") + session.kernel.data.bal("missive_fly_s") + 0.6)
 	assert_signal_not_emitted(scroll, "sealed")
-	assert_eq(session.state.couriers.size(), riders, "nothing rode for the new reign")
-	assert_true(WarDrafts.any(session.state), "its drafts untouched")
+	assert_eq(session.kernel.state.couriers.size(), riders, "nothing rode for the new reign")
+	assert_true(WarDrafts.any(session.kernel.state), "its drafts untouched")
 	assert_false(scroll.sealing())
 
 
@@ -138,10 +138,10 @@ func test_cancelling_a_seal_puts_it_away_and_sends_nothing() -> void:
 	scroll.cancel()
 	assert_false(scroll.sealing())
 	assert_false(scroll.review_open())
-	await wait_seconds(session.data.bal("war_deploy_wax_s") + session.data.bal("war_deploy_press_s")
-		+ session.data.bal("war_deploy_roll_s") + session.data.bal("missive_seal_s") + session.data.bal("missive_fly_s") + 0.6)
+	await wait_seconds(session.kernel.data.bal("war_deploy_wax_s") + session.kernel.data.bal("war_deploy_press_s")
+		+ session.kernel.data.bal("war_deploy_roll_s") + session.kernel.data.bal("missive_seal_s") + session.kernel.data.bal("missive_fly_s") + 0.6)
 	assert_signal_not_emitted(scroll, "sealed")
-	assert_true(WarDrafts.any(session.state))
+	assert_true(WarDrafts.any(session.kernel.state))
 
 
 ## A march drafted with a supply town (spec 2026-10-08-war-room-draw-orders
@@ -150,9 +150,9 @@ func test_cancelling_a_seal_puts_it_away_and_sends_nothing() -> void:
 ## column carrying both (owner 2026-10-10).
 func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> void:
 	var code := String(codes[0])
-	var here := ArmySystem.position_of(session.data, session.state, Units.row(session.data, code, session.state))
+	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var town := ""
-	var ok := SupplyLines.march_eligibility(session.data, session.state, code, here + Vector2(12, 0))
+	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, code, here + Vector2(12, 0))
 	var towns: Array = ok.keys()
 	towns.sort()
 	for t: String in towns:
@@ -165,12 +165,12 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	session.run(&"plant_draft", [code, "march", here + Vector2(12, 0), [], -1, town, 1000])
 	var line: Dictionary = session.kernel.query(&"review_drafts")["lines"][0]
 	assert_eq(String(line["supply_town"]), town)
-	assert_string_contains(WarDeployScroll.line_words(session.data, session.state, line), String(session.data.burgs[town]["label"]))
+	assert_string_contains(WarDeployScroll.line_words(session.kernel.data, session.kernel.state, line), String(session.kernel.data.burgs[town]["label"]))
 	assert_gt(int(line["gold"]), plain, "the supply point's own order is counted")
-	var couriers := session.state.couriers.size()
+	var couriers := session.kernel.state.couriers.size()
 	session.run(&"deploy_drafts")
-	assert_eq(session.state.couriers.size(), couriers + 1, "one courier to the column carries both")
-	assert_eq(CourierSystem.orders_of(session.state.couriers.back()).map(
+	assert_eq(session.kernel.state.couriers.size(), couriers + 1, "one courier to the column carries both")
+	assert_eq(CourierSystem.orders_of(session.kernel.state.couriers.back()).map(
 		func(o: Dictionary) -> String: return String(o["action_code"])), ["SUPPLY_POINT_SET", "ARMY_MARCH"])
-	assert_eq(String(SupplyLines.line(session.state, code).get("town", "")), town, "the line waits ORDERED for its town")
+	assert_eq(String(SupplyLines.line(session.kernel.state, code).get("town", "")), town, "the line waits ORDERED for its town")
 	scroll.refresh()

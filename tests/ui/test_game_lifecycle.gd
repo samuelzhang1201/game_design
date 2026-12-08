@@ -22,14 +22,14 @@ func _dirty_the_kernel() -> void:
 	session.clock.set_speed(1)
 	session.clock.set_day_progress(0.6)
 	session.clock.hold("war_room")
-	assert_not_null(session.current_report)
+	assert_not_null(session.kernel.current_report)
 
 
 func _assert_clean(what: String) -> void:
 	assert_eq(session.clock.speed, 0, "%s: the clock is stopped" % what)
 	assert_false(session.clock.held, "%s: nobody holds it" % what)
 	assert_eq(session.clock.day_progress, 0.0, "%s: the day starts at its dawn" % what)
-	assert_null(session.current_report, "%s: no report from the reign before" % what)
+	assert_null(session.kernel.current_report, "%s: no report from the reign before" % what)
 
 
 func test_a_new_campaign_starts_clean_after_another() -> void:
@@ -51,8 +51,8 @@ func test_a_loaded_campaign_starts_clean() -> void:
 func test_a_restart_leaves_no_reign_and_a_clean_kernel() -> void:
 	_dirty_the_kernel()
 	session.run(&"restart")
-	assert_null(session.state)
-	assert_null(session.engine)
+	assert_null(session.kernel.state)
+	assert_null(session.kernel.engine)
 	_assert_clean("restart")
 
 
@@ -69,7 +69,7 @@ func test_the_chosen_speed_rides_the_save() -> void:
 	assert_eq(session.run(&"load_campaign", [path]), Kernel.Result.OK)
 	assert_eq(session.clock.resume_speed, 4)
 	assert_eq(session.clock.speed, 0, "a load opens stopped")
-	var old := session.state.to_dict()
+	var old := session.kernel.state.to_dict()
 	old.erase("resume_speed")
 	old["day_resolution"] = {"ui_resume_speed": 2, "ui_day_start": {"day": 3}, "journal": {}}
 	var migrated := GameState.from_dict(old)

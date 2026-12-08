@@ -117,7 +117,7 @@ func _ready() -> void:
 		var seal := _handle as WaxSeal
 		seal.council_requested.connect(enter_council)
 		seal.councillor_chosen.connect(func(id: String) -> void:
-			if session.state != null and id == ConversationBeats.event_presenter(session.state, session.data):
+			if session.kernel.state != null and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 				audience_requested.emit(id)
 			else:
 				seek(id))
@@ -172,7 +172,7 @@ func _ready() -> void:
 	_speech_label = %SpeechLabel
 	_replies_box = %RepliesBox
 	_free_text = %FreeText
-	_free_text.max_length = int(session.data.bal("prompt_max_chars"))
+	_free_text.max_length = int(session.kernel.data.bal("prompt_max_chars"))
 	_free_text.text_submitted.connect(_on_free_text)
 	_continue_btn = %ContinueButton
 	_continue_btn.pressed.connect(_on_continue)
@@ -330,8 +330,8 @@ func _fit_audience() -> void:
 	if room.x <= 0.0 or room.y <= 0.0:
 		return
 	var tall := AUDIENCE_MAX.y
-	if _narrating and session.data != null and session.data.bal("ui_narration_window_h") > 0.0:
-		tall = session.data.bal("ui_narration_window_h")
+	if _narrating and session.kernel.data != null and session.kernel.data.bal("ui_narration_window_h") > 0.0:
+		tall = session.kernel.data.bal("ui_narration_window_h")
 	%AudienceWindow.custom_minimum_size = Vector2(
 		minf(AUDIENCE_MAX.x, room.x), minf(tall, room.y))
 
@@ -372,13 +372,13 @@ func start(beats: Array, report: TickReport) -> void:
 	# A council the game opens by itself (the reign's first, the summary
 	# beats) hears its ministers as surely as one entered through the seal,
 	# so the seal stops marking them as waiting.
-	if session.state != null:
+	if session.kernel.state != null:
 		var spoke: Array = []
 		for b: Dictionary in beats:
 			if String(b.get("kind", "")) == "minister":
 				spoke.append(String(b.get("portrait_id", "")))
 		if not spoke.is_empty():
-			WaxSeal.hear(session.state.tick, spoke)
+			WaxSeal.hear(session.kernel.state.tick, spoke)
 	_advance()
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
@@ -410,8 +410,8 @@ func _render_history() -> void:
 		# (the exact bug class fixed 2026-08-30).
 		allowed = {"You": true, "Herald": true, "Ledger": true}
 		for id in _selected_ids:
-			if session.state != null and session.state.characters.has(id):
-				allowed[session.state.characters[id].display_name] = true
+			if session.kernel.state != null and session.kernel.state.characters.has(id):
+				allowed[session.kernel.state.characters[id].display_name] = true
 	var shown: Array = []
 	var speech: Array = []
 	# The record holds what has PASSED (owner 2026-09-28, second critique: it
@@ -556,16 +556,16 @@ var _selected_ids: Array = []
 var _last_location := ""
 
 func _refresh_location() -> void:
-	if session.state == null:
+	if session.kernel.state == null:
 		return
-	if session.state.current_location != _last_location:
-		_last_location = session.state.current_location
+	if session.kernel.state.current_location != _last_location:
+		_last_location = session.kernel.state.current_location
 		_selected_ids.clear()
 		# The cleared selection widens the transcript back to the whole room
 		# and restores the beat's reply options.
 		_render_history()
 		_update_reply_relevance()
-	%Backdrop.location_code = session.state.current_location
+	%Backdrop.location_code = session.kernel.state.current_location
 	_refresh_banner()
 	# Same rename-then-free dance as _show_speaker: replacements arrive this
 	# frame while the outgoing nodes are still pending delete, and a name
@@ -573,18 +573,18 @@ func _refresh_location() -> void:
 	for child in %LocationSlot.get_children():
 		child.name = "OutgoingLocation"
 		child.queue_free()
-	%LocationSlot.add_child(LocationView.instantiate_for(session.state.current_location))
+	%LocationSlot.add_child(LocationView.instantiate_for(session.kernel.state.current_location))
 	for child in %OccupantsRow.get_children():
 		child.name = "OutgoingOccupant" + str(child.get_index())
 		child.queue_free()
-	for id in LocationSystem.occupants(session.data, session.state, session.state.current_location):
+	for id in LocationSystem.occupants(session.kernel.data, session.kernel.state, session.kernel.state.current_location):
 		var btn := Button.new()
 		btn.name = "Occupant_" + String(id)
 		# 40px keeps a full council on ONE row of the right column (owner
 		# ruling 2026-09-10).
 		btn.custom_minimum_size = Vector2(40, 40)
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.tooltip_text = session.state.characters[id].display_name
+		btn.tooltip_text = session.kernel.state.characters[id].display_name
 		btn.toggle_mode = true
 		btn.button_pressed = String(id) in _selected_ids
 		btn.add_theme_stylebox_override("pressed",
@@ -610,16 +610,16 @@ func _refresh_banner() -> void:
 			# not a template key: templates.csv deliberately carries no
 			# event_<id> row — a scene and its title must not be able to
 			# drift from the document the game reads them out of.
-			text = String(session.data.event_titles.get(String(b["event"]["event_id"]), ""))
+			text = String(session.kernel.data.event_titles.get(String(b["event"]["event_id"]), ""))
 			if text == "":
-				text = TemplateVoicer.line_for(session.data,
-					String(b["event"]["title_key"]), [], session.state.tick)
+				text = TemplateVoicer.line_for(session.kernel.data,
+					String(b["event"]["title_key"]), [], session.kernel.state.tick)
 		"narration":
 			text = ""
 		_:
-			if session.state != null:
-				text = String(LocationSystem.location(session.data,
-					session.state.current_location).get("label", ""))
+			if session.kernel.state != null:
+				text = String(LocationSystem.location(session.kernel.data,
+					session.kernel.state.current_location).get("label", ""))
 	%AudienceTitle.text = text
 	%AudienceBanner.visible = text != ""
 
@@ -673,15 +673,15 @@ func _show_event_art(b: Dictionary) -> void:
 ## goes to them — an event they bring speaks to the whole room, and a narrowed
 ## transcript would hide its scene). False when they cannot be met.
 func seek(id: String, address := true) -> bool:
-	if session.state == null or not session.state.characters.has(id):
+	if session.kernel.state == null or not session.kernel.state.characters.has(id):
 		return false
 	# an event or the opening narration holds the stage until it is answered
 	if String(current_beat().get("kind", "")) in ["event", "narration"]:
 		return false
-	if not id in LocationSystem.occupants(session.data, session.state, session.state.current_location):
+	if not id in LocationSystem.occupants(session.kernel.data, session.kernel.state, session.kernel.state.current_location):
 		var to := ""
-		for code: String in LocationSystem.reachable(session.data, session.state):
-			if id in LocationSystem.occupants(session.data, session.state, code):
+		for code: String in LocationSystem.reachable(session.kernel.data, session.kernel.state):
+			if id in LocationSystem.occupants(session.kernel.data, session.kernel.state, code):
 				to = code
 				break
 		if to == "" or not await session.ask(&"move_to", [to]):
@@ -700,7 +700,7 @@ func _toggle_target(id: String) -> void:
 		_selected_ids.append(id)
 	if not _selected_ids.is_empty():
 		var focus := String(_selected_ids[_selected_ids.size() - 1])
-		var c: Character = session.state.characters[focus]
+		var c: Character = session.kernel.state.characters[focus]
 		_show_speaker({"portrait_id": focus, "speaker": c.display_name})
 		_name_label.text = c.display_name
 	else:
@@ -731,10 +731,10 @@ func _on_continue() -> void:
 ## room when nothing is selected. Filtered against who is actually here, so a
 ## stale id can never be addressed.
 func audience() -> Array:
-	if session.state == null:
+	if session.kernel.state == null:
 		return []
 	var present := LocationSystem.occupants(
-		session.data, session.state, session.state.current_location)
+		session.kernel.data, session.kernel.state, session.kernel.state.current_location)
 	if _selected_ids.is_empty():
 		return present
 	var out: Array = []
@@ -753,26 +753,26 @@ func _refresh_target_hint() -> void:
 		_free_text.placeholder_text = "Talk to everyone here..."
 	elif who.size() == 1:
 		_free_text.placeholder_text = "Talk to %s..." % \
-			session.state.characters[who[0]].display_name
+			session.kernel.state.characters[who[0]].display_name
 	else:
 		_free_text.placeholder_text = "Talk to %d people..." % who.size()
 
 func _open_move_popup() -> void:
 	%EventPopup.visible = true
 	%PopupTitle.visible = true
-	%PopupTitle.text = "MOVE — " + String(session.data.regions.get(
-		LocationSystem.region_of(session.data, session.state.current_location),
+	%PopupTitle.text = "MOVE — " + String(session.kernel.data.regions.get(
+		LocationSystem.region_of(session.kernel.data, session.kernel.state.current_location),
 		{}).get("label", ""))
 	%PopupText.text = "Movement within the region costs no time."
 	for child in %PopupChoices.get_children():
 		child.queue_free()
-	for code in LocationSystem.reachable(session.data, session.state):
-		var row := LocationSystem.location(session.data, code)
-		var here: bool = String(code) == session.state.current_location
+	for code in LocationSystem.reachable(session.kernel.data, session.kernel.state):
+		var row := LocationSystem.location(session.kernel.data, code)
+		var here: bool = String(code) == session.kernel.state.current_location
 		var btn := Button.new()
 		btn.name = "Move_" + String(code)
 		btn.text = "%s (%d here)%s" % [String(row["label"]),
-			LocationSystem.occupants(session.data, session.state, code).size(),
+			LocationSystem.occupants(session.kernel.data, session.kernel.state, code).size(),
 			"  — you are here" if here else ""]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
@@ -800,10 +800,10 @@ func focused_id() -> String:
 ## True when the beat's speaker stands where the player stands. Non-character
 ## speakers (the round table, the herald) are location-free.
 func _speaker_present(portrait_id: String) -> bool:
-	if session.state == null or not session.state.characters.has(portrait_id):
+	if session.kernel.state == null or not session.kernel.state.characters.has(portrait_id):
 		return true
 	return portrait_id in LocationSystem.occupants(
-		session.data, session.state, session.state.current_location)
+		session.kernel.data, session.kernel.state, session.kernel.state.current_location)
 
 func free_text_field() -> LineEdit:
 	return _free_text
@@ -979,13 +979,13 @@ func _advance() -> void:
 			_continue_btn.visible = true
 			_say(String(b["speaker"]), String(b["text"]))
 			for sug in b["suggestions"]:
-				var label := TemplateVoicer.line_for(session.data,
-					"reply_" + String(sug["pitch_key"]), [], session.state.tick)
+				var label := TemplateVoicer.line_for(session.kernel.data,
+					"reply_" + String(sug["pitch_key"]), [], session.kernel.state.tick)
 				_add_reply(label, _on_quick_reply.bind(sug), _option_tooltip(sug))
 		"summary":
 			_continue_btn.visible = true
 			_say(String(b["speaker"]),
-				ConversationBeats.summary_text(_report, session.state, session.data))
+				ConversationBeats.summary_text(_report, session.kernel.state, session.kernel.data))
 	_reveal_replies_staggered()
 	# A selection surviving from the previous beat still gates whose reply
 	# options may show (user request 2026-08-31).
@@ -1013,9 +1013,9 @@ func _option_tooltip(sug: Dictionary) -> String:
 		lines.append(tradeoff)
 	var request = sug.get("request")
 	if request != null:
-		var gold := OrderCosts.gold_of(session.data, String(request.action_code))
+		var gold := OrderCosts.gold_of(session.kernel.data, String(request.action_code))
 		if String(request.action_code) == LawSystem.ACTION:
-			var pv := LawSystem.preview(session.data, session.state, str(request.params.get("law", "")),
+			var pv := LawSystem.preview(session.kernel.data, session.kernel.state, str(request.params.get("law", "")),
 				str(request.params.get("value", "")))
 			gold = float(int(pv["gold"]) + int(pv["fee"]))
 		if gold > 0.0:
@@ -1128,11 +1128,11 @@ func _show_speaker(b: Dictionary) -> void:
 	_fill_portrait(%PortraitBox, portrait_id)
 	_fill_portrait(%BioArt, portrait_id, true)
 	var c: Character = null
-	if session.state != null and session.state.characters.has(portrait_id):
-		c = session.state.characters[portrait_id]
+	if session.kernel.state != null and session.kernel.state.characters.has(portrait_id):
+		c = session.kernel.state.characters[portrait_id]
 	_show_dossier(c != null)
 	%MinisterName.text = c.display_name if c != null else String(b.get("speaker", ""))
-	var arms := HouseArms.texture_of_house(session.data, session.state, c.family_name) if c != null else null
+	var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, c.family_name) if c != null else null
 	_plate_arms.set_texture(arms)
 	_plate_arms.visible = arms != null
 	%MinisterTitle.visible = c != null
@@ -1143,12 +1143,12 @@ func _show_speaker(b: Dictionary) -> void:
 	for child in %ToolsList.get_children():
 		child.queue_free()
 	# TIES tab: who this person loves and hates, live from the graph.
-	%TiesText.text = RelationshipGraph.describe_for(session.state, portrait_id) \
-		if c != null and session.state != null else ""
+	%TiesText.text = RelationshipGraph.describe_for(session.kernel.state, portrait_id) \
+		if c != null and session.kernel.state != null else ""
 	if c == null:
 		return
-	%MinisterTitle.text = String(session.data.seats[c.seat]["label"]) \
-		if session.data.seats.has(c.seat) else String(c.seat).capitalize()
+	%MinisterTitle.text = String(session.kernel.data.seats[c.seat]["label"]) \
+		if session.kernel.data.seats.has(c.seat) else String(c.seat).capitalize()
 	%OpinionBar.value = c.opinion
 	var tone: Color = UiPalette.good_color() if c.opinion >= 0 else UiPalette.bad_color()
 	%OpinionBar.add_theme_stylebox_override("fill", UiPalette.bar_fill(tone))
@@ -1166,7 +1166,7 @@ func _show_speaker(b: Dictionary) -> void:
 		var badge := %SkillBadges.get_node("Skill_" + String(sk)) as Control
 		(badge.find_child("Value", true, false) as Label).text = str(value)
 	for t in c.traits:
-		var row: Dictionary = session.data.traits.get(t, {})
+		var row: Dictionary = session.kernel.data.traits.get(t, {})
 		var chip := Label.new()
 		chip.text = String(row.get("label", t))
 		chip.tooltip_text = String(row.get("notes", ""))
@@ -1183,9 +1183,9 @@ func _show_speaker(b: Dictionary) -> void:
 	# SKILLS tab tools (user request 2026-08-31): the calls this courtier can
 	# be asked to make, by their human-readable labels — seat-bound kingdom
 	# operations in gold, person-to-person tools in teal (CharacterTools).
-	for entry in CharacterTools.kingdom_tools(session.data, c):
+	for entry in CharacterTools.kingdom_tools(session.kernel.data, c):
 		%ToolsList.add_child(_tool_row(String(entry["label"]), UiPalette.TOOL_KINGDOM))
-	for entry in CharacterTools.personal_tools(session.data, c):
+	for entry in CharacterTools.personal_tools(session.kernel.data, c):
 		%ToolsList.add_child(_tool_row(String(entry["label"]), UiPalette.TOOL_PERSONAL))
 
 func _tool_row(label_text: String, color: Color) -> Label:
@@ -1199,12 +1199,12 @@ func _tool_row(label_text: String, color: Color) -> Label:
 func _on_quick_reply(sug: Dictionary) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
-		_say("Herald", Words.text(session.data, session.state, result["error"]))
+		_say("Herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
 		return
 	for child in _replies_box.get_children():
 		child.queue_free()
-	_say("Herald", TemplateVoicer.line_for(session.data,
-		"outcome_" + String(sug["request"].action_code), [], session.state.tick) \
+	_say("Herald", TemplateVoicer.line_for(session.kernel.data,
+		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick) \
 		+ _promise_kept_suffix(result["outcome"]["effects"]))
 
 ## Post-Task-5 review "also": a kept promise rides along as a pseudo-effect
@@ -1216,7 +1216,7 @@ func _promise_kept_suffix(effects: Array) -> String:
 	var suffix := ""
 	for e in effects:
 		if String(e.get("metric", "")) == "promise":
-			suffix += " " + Words.text(session.data, session.state, e["reason"])
+			suffix += " " + Words.text(session.kernel.data, session.kernel.state, e["reason"])
 	return suffix
 
 func _on_event_choice(choice_id: String) -> void:
@@ -1241,8 +1241,8 @@ func _resolve_event(event_id: String, choice_id: String) -> void:
 	# can keep talking to the room before waving the council on.
 	%EventPopup.visible = false
 	%MoveButton.disabled = false
-	_say("Herald", TemplateVoicer.line_for(session.data,
-		"event_%s_%s" % [event_id, choice_id], [], session.state.tick))
+	_say("Herald", TemplateVoicer.line_for(session.kernel.data,
+		"event_%s_%s" % [event_id, choice_id], [], session.kernel.state.tick))
 
 func _on_free_text(text: String) -> void:
 	if text.strip_edges() == "":
@@ -1295,8 +1295,8 @@ func _on_free_text(text: String) -> void:
 			# canned "leans in and speaks freely" outcome template.
 			if res.has("reply") and String(outcome["action_code"]) == "COUNCIL_CONSULT":
 				continue
-			spoken += TemplateVoicer.line_for(session.data,
-				"outcome_" + String(outcome["action_code"]), [], session.state.tick)
+			spoken += TemplateVoicer.line_for(session.kernel.data,
+				"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
 			spoken += _promise_kept_suffix(outcome["effects"]) + " "
 		if spoken != "":
 			_say("Herald", spoken)
@@ -1304,12 +1304,12 @@ func _on_free_text(text: String) -> void:
 		# role's in-character LLM reply (converse ride-along), spoken under
 		# their own name in the transcript.
 		if res.has("reply"):
-			var said := CourtWords.reply(session.data, session.state, res["reply"])
+			var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
 			_say(String(said["speaker"]), String(said["text"]))
 		# The ledger lines beneath the narrative (spec 2026-09-09 §4.2).
 		var ledger: Array = res.get("ledger", [])
 		for line in ledger:
-			_say("Ledger", Words.text(session.data, session.state, line))
+			_say("Ledger", Words.text(session.kernel.data, session.kernel.state, line))
 		if not res.has("reply") and spoken == "" and ledger.is_empty():
 			_say("Herald", "So noted.")
 	, facing, addressed)

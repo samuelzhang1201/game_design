@@ -33,7 +33,7 @@ func show_tab(tab: String) -> void:
 	show()
 
 func _render() -> void:
-	if session.state == null:
+	if session.kernel.state == null:
 		return
 	_title.text = _current_tab
 	_grid.visible = true
@@ -67,12 +67,12 @@ func _headers_for(tab: String) -> Array:
 	return []
 
 func _seat_holder(seat: String) -> Character:
-	var id := String(session.state.council.get(seat, ""))
-	return session.state.characters.get(id)
+	var id := String(session.kernel.state.council.get(seat, ""))
+	return session.kernel.state.characters.get(id)
 
 ## Table content per tab — all engine truth, nothing invented.
 func _rows_for(tab: String) -> Array:
-	var m: Dictionary = session.state.metrics
+	var m: Dictionary = session.kernel.state.metrics
 	match tab:
 		"FAMILIES":
 			return _family_rows()
@@ -82,7 +82,7 @@ func _rows_for(tab: String) -> Array:
 			if chaplain != null:
 				rows2.append(["Chaplain", "%s (piety %d)" %
 					[chaplain.display_name, int(chaplain.attributes["piety"])]])
-			var cassian: Character = session.state.characters.get("char_prophet_cassian")
+			var cassian: Character = session.kernel.state.characters.get("char_prophet_cassian")
 			if cassian != null:
 				rows2.append(["Street preacher", "%s (%d)" %
 					[cassian.display_name, cassian.opinion]])
@@ -98,10 +98,10 @@ func _rows_for(tab: String) -> Array:
 ## opinion of himself, so his own house shows "—" unless a relative is at
 ## court. Seats come from the live council, not from the roster's ambitions.
 func _family_rows() -> Array:
-	var realm := session.data.resolve_realm("player_realm")
+	var realm := session.kernel.data.resolve_realm("player_realm")
 	var houses: Dictionary = {}
-	for id: String in session.state.characters:
-		var c: Character = session.state.characters[id]
+	for id: String in session.kernel.state.characters:
+		var c: Character = session.kernel.state.characters[id]
 		if c.kingdom != realm or c.family_name == "":
 			continue
 		if not houses.has(c.family_name):
@@ -111,8 +111,8 @@ func _family_rows() -> Array:
 		if id != "you":
 			h["opinion"] = int(h["opinion"]) + c.opinion
 			h["rated"] = int(h["rated"]) + 1
-		for seat: String in session.state.council:
-			if String(session.state.council[seat]) == id:
+		for seat: String in session.kernel.state.council:
+			if String(session.kernel.state.council[seat]) == id:
 				(h["seats"] as Array).append(seat.capitalize())
 		if id == "you":
 			(h["seats"] as Array).append("Crown")

@@ -22,7 +22,7 @@ func before_all() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -30,7 +30,7 @@ func _view() -> Map3DView:
 
 
 func test_pack_and_world_round_trip() -> void:
-	var c := Map3DContext.new(session.data, WORLD)
+	var c := Map3DContext.new(session.kernel.data, WORLD)
 	assert_eq(c.to_world(Vector2.ZERO), Vector2(-64000.0, -23220.0))
 	var px := Vector2(1234.5, 456.25)
 	var back := c.to_pack(c.to_world(px))
@@ -39,28 +39,28 @@ func test_pack_and_world_round_trip() -> void:
 
 
 func test_without_terrain_the_ground_is_the_sea() -> void:
-	assert_eq(Map3DContext.new(session.data, WORLD).height_at(Vector2(100, 100)), 5.0)
+	assert_eq(Map3DContext.new(session.kernel.data, WORLD).height_at(Vector2(100, 100)), 5.0)
 
 
 func test_the_height_seam_replaces_the_terrain() -> void:
-	var c := Map3DContext.new(session.data, WORLD)
+	var c := Map3DContext.new(session.kernel.data, WORLD)
 	c.height_fn = func(xz: Vector2) -> float: return xz.x * 0.5
 	assert_eq(c.height_at(Vector2(10, 0)), 5.0)
 	assert_eq(c.ground_of_pack(Vector2.ZERO), Vector3(-64000.0, -32000.0, -23220.0))
 
 
 func test_the_scales_default_to_one() -> void:
-	var c := Map3DContext.new(session.data, WORLD)
+	var c := Map3DContext.new(session.kernel.data, WORLD)
 	assert_eq(c.window_scale(), 1.0)
 	assert_eq(c.render_scale(), 1.0)
 	assert_eq(c.viewport_px_scale(), 1.0)
 
 
 func test_the_steps_are_the_balance_values() -> void:
-	var c := Map3DContext.new(session.data, WORLD)
-	assert_eq(c.line_step(), session.data.bal("map3d_line_step_m"))
-	assert_eq(c.road_step(), session.data.bal("map3d_road_step_m"))
-	assert_eq(c.river_step(), session.data.bal("map3d_river_mesh_step_m"))
+	var c := Map3DContext.new(session.kernel.data, WORLD)
+	assert_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m"))
+	assert_eq(c.road_step(), session.kernel.data.bal("map3d_road_step_m"))
+	assert_eq(c.river_step(), session.kernel.data.bal("map3d_river_mesh_step_m"))
 
 
 func test_the_view_hands_out_its_context() -> void:
@@ -71,7 +71,7 @@ func test_the_view_hands_out_its_context() -> void:
 	assert_eq(c.target, v.target())
 	assert_eq(c.distance, v.distance())
 	assert_eq(c.yaw, v.yaw())
-	assert_eq(c.state(), session.state)
+	assert_eq(c.state(), session.kernel.state)
 	assert_eq(c.view_size, v.size)
 	assert_eq(c.ground_at(v.size * 0.5), v.ground_at(v.size * 0.5))
 
@@ -121,10 +121,10 @@ func test_the_projected_list_matches_the_marked_burgs() -> void:
 	for e: Dictionary in c.projected_settlements():
 		codes.append(String(e["code"]))
 	assert_eq(codes, c.marked_burgs())
-	var capital := String(session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 	var e: Dictionary = c.projected_settlements()[codes.find(capital)]
 	assert_true(bool(e["shown"]), "the capital is shown at the opening zoom")
-	var burg: Dictionary = session.data.burgs[capital]
+	var burg: Dictionary = session.kernel.data.burgs[capital]
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])))
 	e = c.projected_settlements()[codes.find(capital)]
 	assert_almost_eq((e["screen"] as Vector2).x, v.size.x * 0.5, 1.0)
@@ -133,7 +133,7 @@ func test_the_projected_list_matches_the_marked_burgs() -> void:
 func test_cells_are_memoised() -> void:
 	var v := _view()
 	var c := v.context()
-	var id: int = session.data.manors.keys()[0]
+	var id: int = session.kernel.data.manors.keys()[0]
 	var calls := [0]
 	c.height_fn = func(_xz: Vector2) -> float:
 		calls[0] += 1
@@ -145,8 +145,8 @@ func test_cells_are_memoised() -> void:
 
 
 func _some_burg(group: String) -> String:
-	for code: String in session.data.burgs:
-		if String(session.data.burgs[code].get("group", "")) == group:
+	for code: String in session.kernel.data.burgs:
+		if String(session.kernel.data.burgs[code].get("group", "")) == group:
 			return code
 	return ""
 
@@ -157,11 +157,11 @@ func _some_burg(group: String) -> String:
 func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> void:
 	var v := _view()
 	var c := v.context()
-	var capital := String(session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])
+	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
-	var cap_r := c.pick_reach_px(capital, session.data.map3d_settlements["capital"], 5000.0)
-	var vil_r := c.pick_reach_px(village, session.data.map3d_settlements["village"], 5000.0)
+	var cap_r := c.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], 5000.0)
+	var vil_r := c.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000.0)
 	assert_gt(cap_r, vil_r, "the capital's cluster reaches farther on screen")
 
 
@@ -173,8 +173,8 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 	var c := v.context()
 	var village := _some_burg("village")
 	assert_ne(village, "", "the pack has a village")
-	var r := c.pick_reach_px(village, session.data.map3d_settlements["village"], 5000000.0)
-	assert_almost_eq(r, session.data.bal("map3d_pick_px"), 0.01,
+	var r := c.pick_reach_px(village, session.kernel.data.map3d_settlements["village"], 5000000.0)
+	assert_almost_eq(r, session.kernel.data.bal("map3d_pick_px"), 0.01,
 		"far enough that the footprint's screen size shrinks under the floor")
 
 
@@ -195,16 +195,16 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var v := _view()
 	var c := v.context()
-	var capital := String(session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])
-	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.data, c.meta, c.view_size.y)
+	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
+	var min_m := Map3DGeometry.settlement_dot_min_view_m(session.kernel.data, c.meta, c.view_size.y)
 	var mmi := v.world().get_node("Markers/Capital") as MultiMeshInstance3D
 	var mat := mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial
 	assert_almost_eq(float(mat.get_shader_parameter("min_view_m")), min_m, 0.001,
 		"the capital's ring material must carry the same threshold settlement_rects() uses")
-	var burg: Dictionary = session.data.burgs[capital]
+	var burg: Dictionary = session.kernel.data.burgs[capital]
 	var pack_pos := Vector2(float(burg["x"]), float(burg["y"]))
 	v.look_at_pack(pack_pos, min_m * 0.5)
-	var reach := c.pick_reach_px(capital, session.data.map3d_settlements["capital"], min_m * 0.5)
+	var reach := c.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
 	# 1.4x the floor, not the 2x this was written with: a capital's built
 	# ground is derived from its house COUNT (house_radius_m), and density v5
 	# (owner 2026-09-21) cut that count from 400 to 100, so the disc this
@@ -213,7 +213,7 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	# is for is that the footprint reach is a real, large number here and not
 	# the map3d_pick_px floor the far view falls back to; that still holds
 	# with room to spare, and it is no longer pinned to one house count.
-	assert_gt(reach, session.data.bal("map3d_pick_px") * 1.4,
+	assert_gt(reach, session.kernel.data.bal("map3d_pick_px") * 1.4,
 		"the ground footprint reach is real and large this close, well past the floor")
 	var p := v.size * 0.5  # look_at_pack centres the target on screen
 	for r: Rect2 in c.settlement_rects():

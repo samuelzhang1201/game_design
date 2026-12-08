@@ -59,7 +59,7 @@ func _script_methods() -> Dictionary:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -77,7 +77,7 @@ func test_every_method_keeps_its_name_and_shape() -> void:
 
 
 func test_the_signals_are_kept() -> void:
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	add_child_autofree(v)
 	for key: String in SIGNALS:
 		assert_true(v.has_signal(key), key)

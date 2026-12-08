@@ -23,12 +23,12 @@ func after_each() -> void:
 		_battle_original_data = null
 
 func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
-	_battle_original_data = session.data
+	_battle_original_data = session.kernel.data
 	session.run(&"restart")
 	session.use_data(SuiteData.open_country(SuiteData.repo())) # Encounter controls use legal open formation ground.
-	session.data.balance["map3d_default"] = 0.0
-	session.run(&"adopt_state", [BattleScenario.two_battles(session.data, day) if two else BattleScenario.contact(session.data, day)])
-	session.run(&"adopt_state", [session.state])
+	session.kernel.data.balance["map3d_default"] = 0.0
+	session.run(&"adopt_state", [BattleScenario.two_battles(session.kernel.data, day) if two else BattleScenario.contact(session.kernel.data, day)])
+	session.run(&"adopt_state", [session.kernel.state])
 	var root := _root()
 	root.set_process(false)
 	if not real_panel:
@@ -42,7 +42,7 @@ func _confirm_encounter() -> void:
 	assert_true(session.kernel.command_kinds().has(&"resolve_battle_decision"), "the session owns encounter acknowledgements")
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
-	var pending: Dictionary = session.state.day_resolution.get("pending_decision", {})
+	var pending: Dictionary = session.kernel.state.day_resolution.get("pending_decision", {})
 	assert_false(pending.is_empty())
 	if pending.is_empty():
 		return
@@ -57,10 +57,10 @@ func test_encounter_stops_catchup() -> void:
 	assert_eq(session.clock.speed, 0, "stop at the first eight-second boundary")
 	assert_eq(root.play_clock().banked(), 0.0, "discard the remaining four days")
 	assert_eq(session.clock.day_progress, 0.0)
-	assert_eq(session.state.day, 10)
-	assert_eq(session.state.battles.size(), 1)
-	assert_eq(int(session.state.battles[0]["rounds"]), 0)
-	for table: Dictionary in [session.state.regiments, session.state.foes]:
+	assert_eq(session.kernel.state.day, 10)
+	assert_eq(session.kernel.state.battles.size(), 1)
+	assert_eq(int(session.kernel.state.battles[0]["rounds"]), 0)
+	for table: Dictionary in [session.kernel.state.regiments, session.kernel.state.foes]:
 		for entry: Dictionary in table.values():
 			assert_eq(int(entry.get("dead", 0)) + int(entry.get("wounded", 0)), 0)
 	_confirm_encounter()
@@ -68,19 +68,19 @@ func test_encounter_stops_catchup() -> void:
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	root._process(0.0)
-	assert_eq(session.state.day, 11, "resume the paid-for day immediately")
-	assert_true(session.state.day_resolution.is_empty())
+	assert_eq(session.kernel.state.day, 11, "resume the paid-for day immediately")
+	assert_true(session.kernel.state.day_resolution.is_empty())
 	root._process(7.9)
-	assert_eq(session.state.day, 11)
+	assert_eq(session.kernel.state.day, 11)
 	root._process(0.1)
-	assert_eq(session.state.day, 12)
+	assert_eq(session.kernel.state.day, 12)
 
 func test_encounter_preserves_selected_speed(speed = use_parameters([1, 2, 4])) -> void:
 	var root := _battle_root()
 	session.clock.set_speed(speed)
 	var seconds := 8.0 / float(speed)
 	root._process(seconds - 0.1)
-	assert_true(session.state.day_resolution.is_empty())
+	assert_true(session.kernel.state.day_resolution.is_empty())
 	root._process(0.1)
 	assert_eq(session.clock.speed, 0)
 	_confirm_encounter()
@@ -88,11 +88,11 @@ func test_encounter_preserves_selected_speed(speed = use_parameters([1, 2, 4])) 
 		return
 	assert_eq(session.clock.speed, speed)
 	root._process(0.0)
-	assert_eq(session.state.day, 11)
+	assert_eq(session.kernel.state.day, 11)
 	root._process(seconds - 0.1)
-	assert_eq(session.state.day, 11)
+	assert_eq(session.kernel.state.day, 11)
 	root._process(0.1)
-	assert_eq(session.state.day, 12)
+	assert_eq(session.kernel.state.day, 12)
 
 func test_decision_lock_survives_other_windows() -> void:
 	var root := _battle_root()
@@ -113,15 +113,15 @@ func test_encounter_load_restores_pending_decision() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(4)
 	root._process(2.0)
-	var pending: Dictionary = session.state.day_resolution["pending_decision"].duplicate(true)
+	var pending: Dictionary = session.kernel.state.day_resolution["pending_decision"].duplicate(true)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	session.run(&"restart")
 	session.clock.set_resume_speed(1)  # a fresh process has no in-memory speed preference
 	assert_eq(session.run(&"load_campaign", [session.save_path]), Kernel.Result.OK)
-	assert_eq(session.state.day_resolution["pending_decision"], pending)
+	assert_eq(session.kernel.state.day_resolution["pending_decision"], pending)
 	assert_true(session.clock.is_holding("battle_decision"))
 	assert_eq(session.clock.speed, 0)
-	assert_not_null(session.engine, "load can resume without an earlier campaign engine")
+	assert_not_null(session.kernel.engine, "load can resume without an earlier campaign engine")
 	_confirm_encounter()
 	assert_eq(session.clock.speed, 4, "the interrupted save remembers the selected speed")
 
@@ -129,69 +129,69 @@ func test_multiple_first_encounters_each_require_confirmation() -> void:
 	var root := _battle_root(true)
 	session.clock.set_speed(1)
 	root._process(40.0)
-	var first: String = session.state.day_resolution["pending_decision"]["token"]
+	var first: String = session.kernel.state.day_resolution["pending_decision"]["token"]
 	_confirm_encounter()
 	if not session.kernel.command_kinds().has(&"resolve_battle_decision"):
 		return
 	root._process(0.0)
-	var second: String = session.state.day_resolution["pending_decision"]["token"]
+	var second: String = session.kernel.state.day_resolution["pending_decision"]["token"]
 	assert_ne(first, second)
 	assert_eq(session.clock.speed, 0)
-	assert_eq(session.state.day, 10)
+	assert_eq(session.kernel.state.day, 10)
 	_confirm_encounter()
 	root._process(0.0)
-	assert_eq(session.state.day, 11)
+	assert_eq(session.kernel.state.day, 11)
 	root._process(8.0)
-	assert_eq(session.state.day, 12, "ongoing battles do not repeat first encounter pauses")
+	assert_eq(session.kernel.state.day, 12, "ongoing battles do not repeat first encounter pauses")
 
 func test_encounter_month_end_only_publishes_after_completion() -> void:
 	var root := _battle_root(false, 30)
 	var tally := EventTally.new(session).watch(&"month_closed")
 	session.clock.set_speed(1)
 	root._process(40.0)
-	assert_eq(session.state.tick, 1)
-	assert_eq(session.state.day, 30)
+	assert_eq(session.kernel.state.tick, 1)
+	assert_eq(session.kernel.state.day, 30)
 	assert_eq(tally.count(&"month_closed"), 0)
 	var blocked: Dictionary = session.run(&"advance_day")
 	assert_eq(blocked.get("status"), "blocked")
 	assert_false(bool(blocked.get("ticked", false)), "no completed-day output while blocked")
 	_confirm_encounter()
 	root._process(0.0)
-	assert_eq(session.state.tick, 2)
-	assert_eq(session.state.day, 1)
+	assert_eq(session.kernel.state.tick, 2)
+	assert_eq(session.kernel.state.day, 1)
 	assert_eq(tally.count(&"month_closed"), 1)
 
 func test_encounter_refuses_stale_invalid_and_repeated_choices() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(1)
 	root._process(8.0)
-	var token: String = session.state.day_resolution["pending_decision"]["token"]
-	var before := SaveLoad.state_hash(session.state)
+	var token: String = session.kernel.state.day_resolution["pending_decision"]["token"]
+	var before := SaveLoad.state_hash(session.kernel.state)
 	assert_eq(session.run(&"resolve_battle_decision", ["wrong", "continue"])["status"], "stale")
 	assert_eq(session.run(&"resolve_battle_decision", [token, "wrong"])["status"], "invalid")
-	assert_eq(SaveLoad.state_hash(session.state), before)
+	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_true(session.clock.is_holding("battle_decision"))
 	_confirm_encounter()
-	before = SaveLoad.state_hash(session.state)
+	before = SaveLoad.state_hash(session.kernel.state)
 	assert_eq(session.run(&"resolve_battle_decision", [token, "continue"])["status"], "duplicate")
-	assert_eq(SaveLoad.state_hash(session.state), before)
+	assert_eq(SaveLoad.state_hash(session.kernel.state), before)
 	assert_eq(session.clock.speed, 1, "a repeated choice changes nothing")
 
 func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(1)
 	root._process(8.0)
-	var battle: Dictionary = session.state.battles[0]
+	var battle: Dictionary = session.kernel.state.battles[0]
 	var code := String(battle["def"][0])
 	var reinforcement := code + "_fixture_reinforcement"
-	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.state.army_roster[code].duplicate(true))
+	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.kernel.state.army_roster[code].duplicate(true))
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
-	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.state.regiments[code].duplicate(true))
-	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleSystem.join(session.data, st, int(battle["id"]), reinforcement, "def")))
+	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].duplicate(true))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleSystem.join(session.kernel.data, st, int(battle["id"]), reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(session.clock.speed, 1)
-	assert_eq(session.state.day, 11)
+	assert_eq(session.kernel.state.day, 11)
 	assert_true(session.kernel.query(&"pending_decision").is_empty())
 
 func test_manual_pause_discards_partial_day_time() -> void:
@@ -202,7 +202,7 @@ func test_manual_pause_discards_partial_day_time() -> void:
 	assert_eq(root.play_clock().banked(), 0.0)
 	ClockControls.toggle(session.clock)
 	root._process(0.1)
-	assert_true(session.state.day_resolution.is_empty())
+	assert_true(session.kernel.state.day_resolution.is_empty())
 	assert_eq(session.clock.speed, 1)
 
 func test_compatibility_tick_resumes_day_without_publishing_empty_month() -> void:
@@ -215,21 +215,21 @@ func test_compatibility_tick_resumes_day_without_publishing_empty_month() -> voi
 	_confirm_encounter()
 	var tally := EventTally.new(session).watch(&"month_closed")
 	session.run(&"next_tick")
-	assert_eq(session.state.day, 11)
-	assert_eq(session.current_report, previous)
+	assert_eq(session.kernel.state.day, 11)
+	assert_eq(session.kernel.current_report, previous)
 	assert_eq(tally.count(&"month_closed"), 0)
 
 func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	var root := _battle_root()
-	var cells := MapManors.manors_of_house(session.data, session.state, MapManors.crown(session.state),
-		session.data.resolve_realm("player_realm"))
+	var cells := MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
+		session.kernel.data.resolve_realm("player_realm"))
 	var cell := int(cells[0])
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.start_work(session.data, st, cell, "chapel", "test")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.start_work(session.kernel.data, st, cell, "chapel", "test")))
 	session.fixture(func(st: GameState) -> void:
 		var work: Dictionary = st.manor_works[str(cell)][0]
 		work["days"] = 10
 		work["done"] = 2900)
-	var spy: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(session.data, st, Vector2(500, 300)))
+	var spy: Dictionary = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch_spy(session.kernel.data, st, Vector2(500, 300)))
 	session.fixture(func(_st: GameState) -> void:   # spy is the state's own courier
 		spy["x_m"] = spy["aim_x_m"]
 		spy["y_m"] = spy["aim_y_m"]
@@ -237,8 +237,8 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	session.clock.set_speed(1)
 	root._process(8.0)
 	assert_false(root.report_popup().visible, "daily notices wait until completion")
-	assert_gt(session.state.next_missive_id, 0, "the spy reported before encounter interruption")
-	assert_gt(MapManors.work_progress(session.state, cell, "chapel"), 0.3)
+	assert_gt(session.kernel.state.next_missive_id, 0, "the spy reported before encounter interruption")
+	assert_gt(MapManors.work_progress(session.kernel.state, cell, "chapel"), 0.3)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	root.load_saved_reign()
 	var got: Array[String] = []
@@ -258,19 +258,19 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	session.clock.set_speed(4)
 	root._process(2.0)
 	var panel := root._battle_encounter as EncounterPanelDouble
-	var pending := BattlePresentation.decision(session.data, session.state, session.kernel.query(&"pending_decision"))
+	var pending := BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision"))
 	assert_true(panel.visible)
 	assert_eq(panel.shown_decision, pending)
 	assert_eq(panel.centered_rect, (root.current_screen.map_panel() as Control).get_global_rect())
 	assert_lt(panel.get_index(), root._pause_menu.get_index(), "pause menu remains reachable above the encounter")
 	panel.decision_selected.emit("stale", "continue")
 	assert_true(panel.visible, "an invalid request does not dismiss the encounter")
-	assert_eq(BattlePresentation.decision(session.data, session.state, session.kernel.query(&"pending_decision")), pending)
+	assert_eq(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision")), pending)
 	panel.deployment_requested.emit()
 	assert_true(root.war_room_screen().visible)
 	assert_false(panel.visible, "deployment is accessible while the decision remains pending")
 	assert_true(session.clock.is_holding("battle_decision"))
-	assert_eq(BattlePresentation.decision(session.data, session.state, session.kernel.query(&"pending_decision")), pending)
+	assert_eq(BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision")), pending)
 	root.war_room_screen().close(false)
 	assert_true(panel.visible, "closing deployment returns to the same confirmation")
 	assert_eq(panel.shown_decision, pending)
@@ -287,7 +287,7 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	assert_false(session.clock.is_holding("battle_decision"))
 	assert_gt(session.clock.speed, 0, "the click runs the clock on (owner 2026-12-03)")
 	root._process(0.0)
-	assert_eq(session.state.day, 11, "the routed choice permits the already-paid day to finish")
+	assert_eq(session.kernel.state.day, 11, "the routed choice permits the already-paid day to finish")
 
 func test_encounter_panel_is_request_only_and_restores_after_load() -> void:
 	var scene_path := "res://scenes/panels/battle_encounter_panel.tscn"
@@ -309,12 +309,12 @@ func test_encounter_panel_is_request_only_and_restores_after_load() -> void:
 	assert_eq((panel.get_node("Center") as Control).size, map_rect.size)
 	var standalone: Control = load(scene_path).instantiate()
 	add_child_autofree(standalone)
-	standalone.call("open", session.data, session.state, BattlePresentation.decision(session.data, session.state, session.kernel.query(&"pending_decision")))
+	standalone.call("open", session.kernel.data, session.kernel.state, BattlePresentation.decision(session.kernel.data, session.kernel.state, session.kernel.query(&"pending_decision")))
 	watch_signals(standalone)
-	var before := SaveLoad.state_hash(session.state)
+	var before := SaveLoad.state_hash(session.kernel.state)
 	(standalone.find_child("Continue", true, false) as Button).pressed.emit()
 	assert_signal_emit_count(standalone, "decision_selected", 1)
-	assert_eq(SaveLoad.state_hash(session.state), before, "panel only requests an acknowledgement")
+	assert_eq(SaveLoad.state_hash(session.kernel.state), before, "panel only requests an acknowledgement")
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	root.restart_reign()
 	root.load_saved_reign()
@@ -345,13 +345,13 @@ func test_space_starts_campaign() -> void:
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
 	assert_ne(r.state, GameRoot.State.MENU)
-	assert_not_null(session.state)
+	assert_not_null(session.kernel.state)
 	# Regression: the old council screen's auto-start guard used to advance the
 	# tick a second time on top of GameRoot's own next_tick() call (Task 3's
 	# interim double-advance defect), silently discarding tick 1's report.
 	# GameRoot now drives the single next_tick() and renders it via
 	# begin_with, so campaign start lands on exactly tick 1.
-	assert_eq(session.state.tick, 1)
+	assert_eq(session.kernel.state.tick, 1)
 
 ## Owner 2026-10-10 (no stall as the game opens): Start makes the reign and
 ## its opening month in one frame, under the title, and lays the first screen
@@ -361,12 +361,12 @@ func test_the_reign_begins_over_two_frames() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	assert_eq(r.state, GameRoot.State.MENU, "the title still stands this frame")
-	assert_not_null(session.state, "but the reign is made")
-	assert_eq(session.state.tick, 1, "with its opening month")
+	assert_not_null(session.kernel.state, "but the reign is made")
+	assert_eq(session.kernel.state.tick, 1, "with its opening month")
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.CONVERSATION, "the first screen is laid the next frame")
-	assert_eq(session.state.tick, 1, "a second Start began nothing more")
+	assert_eq(session.kernel.state.tick, 1, "a second Start began nothing more")
 
 ## The boot asks for the overlays (and, with the 3D map on, the world and the
 ## art tables) on worker threads, so the title's first frame comes at once
@@ -389,7 +389,7 @@ func test_r_restarts_to_menu() -> void:
 	r._unhandled_input(key)
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.MENU)
-	assert_null(session.state)
+	assert_null(session.kernel.state)
 
 func _menu_btn(r: GameRoot, node_name: String) -> Button:
 	return r.pause_menu().find_child(node_name, true, false)
@@ -412,7 +412,7 @@ func test_pause_menu_opens_via_signal_and_restart_returns_to_menu() -> void:
 	_menu_btn(r, "Restart").pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.MENU)
-	assert_null(session.state)
+	assert_null(session.kernel.state)
 
 ## Save from the pause menu, restart, load: the loaded campaign resumes at
 ## court (no pending event) with the saved tick intact.
@@ -421,21 +421,21 @@ func test_pause_menu_save_then_load_resumes_at_court() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
-	var saved_tick: int = session.state.tick
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	var saved_tick: int = session.kernel.state.tick
 	session.menu_requested.emit()
 	_menu_btn(r, "SaveGame").pressed.emit()
 	_menu_btn(r, "Restart").pressed.emit()
 	await wait_process_frames(2)
-	assert_null(session.state)
+	assert_null(session.kernel.state)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
 	session.menu_requested.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.COURT, "a clean save resumes at court")
-	assert_eq(session.state.tick, saved_tick, "the loaded realm keeps its date")
+	assert_eq(session.kernel.state.tick, saved_tick, "the loaded realm keeps its date")
 	assert_false(r.pause_menu().visible)
 
 ## A save carrying an unresolved event resumes on the court with the event
@@ -446,16 +446,16 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
-	session.fixture(func(st: GameState) -> Variant: return session.engine.events._fire("ev_01", st))
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	session.menu_requested.emit()
 	_menu_btn(r, "SaveGame").pressed.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.COURT, "the loaded reign waits on the table")
-	assert_false(session.state.pending_event.is_empty(), "the event still waits")
-	r.audience_with(ConversationBeats.event_presenter(session.state, session.data))
+	assert_false(session.kernel.state.pending_event.is_empty(), "the event still waits")
+	r.audience_with(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data))
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.CONVERSATION)
 	assert_gt(r.current_screen.reply_buttons().size(), 0,
@@ -505,37 +505,37 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
 	assert_eq(r.state, GameRoot.State.CONVERSATION, "the reign opens on the council")
-	var day_s: float = session.data.balance["time_day_seconds"]
-	session.data.balance["time_day_seconds"] = 0.001
+	var day_s: float = session.kernel.data.balance["time_day_seconds"]
+	session.kernel.data.balance["time_day_seconds"] = 0.001
 	# Tick 1 may have rolled an event; a pending event holds the clock, so
 	# clear it to watch the days.
 	session.fixture(func(s: GameState) -> void: s.pending_event = {})
-	var before: int = session.state.absolute_day()
+	var before: int = session.kernel.state.absolute_day()
 	r.current_screen.top_bar().clock_button(1).pressed.emit()
 	assert_eq(session.clock.speed, 1)
-	await wait_until(func() -> bool: return session.state.absolute_day() > before, 2.0)
-	assert_gt(session.state.absolute_day(), before, "days pass without Wave them on")
+	await wait_until(func() -> bool: return session.kernel.state.absolute_day() > before, 2.0)
+	assert_gt(session.kernel.state.absolute_day(), before, "days pass without Wave them on")
 	session.clock.set_speed(0)
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
 	session.fixture(func(s: GameState) -> void: s.pending_event = {})
-	var day_before: int = session.state.absolute_day()
+	var day_before: int = session.kernel.state.absolute_day()
 	await wait_process_frames(5)
-	assert_eq(session.state.absolute_day(), day_before, "paused: nothing moves")
+	assert_eq(session.kernel.state.absolute_day(), day_before, "paused: nothing moves")
 	session.clock.set_speed(4)
-	await wait_until(func() -> bool: return session.state.absolute_day() > day_before, 2.0)
-	assert_gt(session.state.absolute_day(), day_before, "days pass on the court")
+	await wait_until(func() -> bool: return session.kernel.state.absolute_day() > day_before, 2.0)
+	assert_gt(session.kernel.state.absolute_day(), day_before, "days pass on the court")
 	session.clock.set_speed(0)
-	var frozen: int = session.state.absolute_day()
+	var frozen: int = session.kernel.state.absolute_day()
 	await wait_process_frames(5)
-	assert_eq(session.state.absolute_day(), frozen, "paused again")
+	assert_eq(session.kernel.state.absolute_day(), frozen, "paused again")
 	# A tick rolled by the clock stays on the court unless an event pends.
-	if session.state.pending_event.is_empty():
+	if session.kernel.state.pending_event.is_empty():
 		assert_eq(r.state, GameRoot.State.COURT)
 	else:
 		assert_eq(r.state, GameRoot.State.CONVERSATION, "an event takes the player to the council")
-	session.data.balance["time_day_seconds"] = day_s
+	session.kernel.data.balance["time_day_seconds"] = day_s
 
 
 ## Final review (owner 2026-09-18): the bench's clock hold writes the state
@@ -544,10 +544,10 @@ func test_game_holds_the_day_short_of_the_month_end() -> void:
 	session.run(&"start_campaign", [42])
 	session.fixture(func(s: GameState) -> void: s.day = 20)
 	assert_false(session.run(&"hold_day_before_month_end", [25]), "under the ceiling: untouched")
-	assert_eq(session.state.day, 20)
+	assert_eq(session.kernel.state.day, 20)
 	session.fixture(func(s: GameState) -> void: s.day = 26)
 	assert_true(session.run(&"hold_day_before_month_end", [25]))
-	assert_eq(session.state.day, 1, "rolled back to the month's first day")
+	assert_eq(session.kernel.state.day, 1, "rolled back to the month's first day")
 
 ## Owner 2026-09-19: the menu switches the music off, and the choice is
 ## remembered across sessions (user settings, apart from any save). The
@@ -576,7 +576,7 @@ func test_the_menu_switches_the_music_off_and_remembers() -> void:
 ## (tests/pre_run.gd) and a cap forced over the setting is the one that runs.
 func test_the_frame_rate_row_caps_the_engine_and_remembers() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
-	var bal: Dictionary = session.data.balance
+	var bal: Dictionary = session.kernel.data.balance
 	var was_forced := FrameCap.forced
 	FrameCap.forced = -1
 	var r := _root()
@@ -623,11 +623,11 @@ func test_space_pauses_and_resumes_the_game() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	session.clock.set_speed(int(session.data.bal("time_speed_fast")))
+	session.clock.set_speed(int(session.kernel.data.bal("time_speed_fast")))
 	r._input(_space())
 	assert_eq(session.clock.speed, 0, "Space pauses")
 	r._input(_space())
-	assert_eq(session.clock.speed, int(session.data.bal("time_speed_fast")), "and resumes at the speed it ran")
+	assert_eq(session.clock.speed, int(session.kernel.data.bal("time_speed_fast")), "and resumes at the speed it ran")
 	session.clock.set_speed(0)
 	r.toggle_pause_menu()
 	r._input(_space())

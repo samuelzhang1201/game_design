@@ -12,7 +12,7 @@ func before_each() -> void:
 	panel = load("res://scenes/war_room/war_folio.tscn").instantiate()
 	panel.size = Vector2(1000, 640)
 	add_child_autofree(panel)
-	for r: Dictionary in MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state):
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
@@ -21,7 +21,7 @@ func before_each() -> void:
 func test_the_right_page_lays_out_every_section_and_row() -> void:
 	panel.open_for(code)
 	assert_true(panel.visible)
-	var secs := WarFolio.sections(session.data, session.state, code)
+	var secs := WarFolio.sections(session.kernel.data, session.kernel.state, code)
 	var nodes := panel.section_nodes()
 	assert_eq(nodes.size(), secs.size())
 	var first: Node = nodes[0]
@@ -62,13 +62,13 @@ func test_it_opens_docked_as_one_small_page_with_the_room_free_around_it() -> vo
 
 func test_the_docked_page_reads_the_brief_and_follows_the_state() -> void:
 	panel.open_for(code)
-	var b := WarFolio.brief(session.data, session.state, code)
+	var b := WarFolio.brief(session.kernel.data, session.kernel.state, code)
 	assert_eq((panel.get_node("%DockTitle") as Label).text, String(b["title"]))
 	var want := {}
 	for row: Dictionary in b["rows"]:
-		want[Words.text(session.data, session.state, row["label"])] = Words.text(session.data, session.state, row["text"])
+		want[Words.text(session.kernel.data, session.kernel.state, row["label"])] = Words.text(session.kernel.data, session.kernel.state, row["text"])
 	assert_eq(panel.brief_rows(), want)
-	var st := Units.record_or_start(session.data, session.state, code).duplicate()
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code).duplicate()
 	st["morale"] = int(st["morale"]) - 7
 	session.fixture(func(s: GameState) -> void: s.regiments[code] = st)
 	panel.refresh()
@@ -144,7 +144,7 @@ func _court() -> GameRoot:
 
 
 func _own_code() -> String:
-	return String(WarRoom.pieces(session.data, session.state)[0]["code"])
+	return String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 
 
 func test_all_six_sections_are_laid_in_the_panels_columns() -> void:
@@ -176,7 +176,7 @@ func test_a_long_label_keeps_its_fixed_width_and_is_present() -> void:
 
 func test_the_page_is_laid_again_when_the_state_moves_under_it() -> void:
 	panel.open_for(code)
-	var st := Units.record_or_start(session.data, session.state, code)
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code)
 	var before := _row_text("Morale")
 	assert_ne(before, "")
 	session.fixture(func(s: GameState) -> void: s.regiments[code] = st.duplicate())
@@ -251,7 +251,7 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 	var c := _own_code()
 	screen.view().select(c)
 	await wait_process_frames(1)
-	var st := Units.record_or_start(session.data, session.state, c).duplicate()
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, c).duplicate()
 	st["morale"] = int(st["morale"]) - 9
 	session.fixture(func(s: GameState) -> void: s.regiments[c] = st)
 	screen.refresh()
@@ -267,13 +267,13 @@ func test_the_screens_refresh_lays_an_open_folio_again() -> void:
 func test_the_drill_tabs_are_the_arms_clips_and_the_current_order_plays() -> void:
 	panel.open_for(code)
 	var fig: WarInkFigure = panel.get_node("%Figure")
-	var arm := MapObjects.regiment_arm(session.data, Units.row(session.data, code))
-	var clips := fig.show_arm(session.data, arm)
-	var drills := WarFolio.drills_for(session.data, arm, clips)
+	var arm := MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var clips := fig.show_arm(session.kernel.data, arm)
+	var drills := WarFolio.drills_for(session.kernel.data, arm, clips)
 	var tabs := panel.get_node("%Drills").get_children()
 	assert_gt(drills.size(), 0, "the arm's model has clips")
 	assert_eq(tabs.size(), drills.size())
-	var cur := WarFolio.current_drill(drills, ArmySystem.order_of(session.data, session.state, code))
+	var cur := WarFolio.current_drill(drills, ArmySystem.order_of(session.kernel.data, session.kernel.state, code))
 	assert_eq(fig.playing(), String(drills[cur]["clip_name"]))
 
 
@@ -289,8 +289,8 @@ func test_a_drill_tab_plays_its_clip() -> void:
 
 func test_one_arms_button_per_arm_and_the_formation_draws_its_figures() -> void:
 	panel.open_for(code)
-	assert_eq(panel.get_node("%Arms").get_child_count(), WarFolio.arms_of(session.data, code).size())
-	assert_eq(int(panel.get_node("%Formation").get_meta("figures")), WarFolio.figures(session.data, session.state, code))
+	assert_eq(panel.get_node("%Arms").get_child_count(), WarFolio.arms_of(session.kernel.data, code).size())
+	assert_eq(int(panel.get_node("%Formation").get_meta("figures")), WarFolio.figures(session.kernel.data, session.kernel.state, code))
 
 
 func test_a_refresh_does_not_rebuild_the_figure_while_nothing_changed() -> void:
@@ -316,20 +316,20 @@ func test_a_changed_order_replays_the_current_drill_without_a_reload() -> void:
 	panel.open_for(code)
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	var before := fig.loads()
-	var st := Units.record_or_start(session.data, session.state, code).duplicate()
+	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code).duplicate()
 	st["order"] = ArmySystem.ORDER_MARCH
 	session.fixture(func(s: GameState) -> void: s.regiments[code] = st)
 	panel.refresh()
 	assert_eq(fig.loads(), before)
-	var arm := MapObjects.regiment_arm(session.data, Units.row(session.data, code))
-	var drills := WarFolio.drills_for(session.data, arm, fig.clips())
+	var arm := MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var drills := WarFolio.drills_for(session.kernel.data, arm, fig.clips())
 	var cur := WarFolio.current_drill(drills, ArmySystem.ORDER_MARCH)
 	assert_eq(fig.playing(), String(drills[cur]["clip_name"]))
 
 
 ## A crown land regiment with the given arm among its men ("" when none).
 func _code_with(arm: String) -> String:
-	for r: Dictionary in MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state):
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and int(float(r.get(arm, 0))) > 0:
 			return String(r["regiment_code"])
 	return ""
@@ -344,7 +344,7 @@ func _arm_button(arm: String) -> Button:
 
 func test_an_arms_button_wears_its_icon_drawn_in_ink() -> void:
 	panel.open_for(code)
-	var ink: Color = session.data.war_palette["ink"]
+	var ink: Color = session.kernel.data.war_palette["ink"]
 	for b: Button in panel.get_node("%Arms").get_children():
 		assert_not_null(b.icon, "arm %s has its icon" % b.get_meta("arm"))
 		var bytes := b.icon.get_image().get_data()   # every mip level: a small draw shows the lower ones
@@ -368,7 +368,7 @@ func test_clicking_an_arm_switches_the_figure_and_retargets_the_tabs() -> void:
 		if b == null:
 			continue
 		b.pressed.emit()
-		var drills := WarFolio.drills_for(session.data, arm, fig.clips())
+		var drills := WarFolio.drills_for(session.kernel.data, arm, fig.clips())
 		assert_gt(drills.size(), 0)
 		assert_eq(panel.get_node("%Drills").get_child_count(), drills.size(), arm)
 		assert_false(fig.glyph_shown())
@@ -380,8 +380,8 @@ func test_clicking_an_arm_switches_the_figure_and_retargets_the_tabs() -> void:
 func test_artillery_has_no_model_so_it_draws_its_glyph_with_no_tabs() -> void:
 	var c := _code_with("artillery")
 	assert_ne(c, "", "a crown regiment fields guns")
-	assert_false(WarFolio.modelled(session.data, "artillery"))
-	assert_true(WarFolio.modelled(session.data, "infantry"))
+	assert_false(WarFolio.modelled(session.kernel.data, "artillery"))
+	assert_true(WarFolio.modelled(session.kernel.data, "infantry"))
 	panel.open_for(c)
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	var loads := fig.loads()
@@ -400,7 +400,7 @@ func test_artillery_has_no_model_so_it_draws_its_glyph_with_no_tabs() -> void:
 
 func test_playing_a_clip_loops_a_copy_never_the_shared_animation() -> void:
 	var fig: WarInkFigure = panel.get_node("%Figure")
-	var clips := fig.show_arm(session.data, "cavalry")
+	var clips := fig.show_arm(session.kernel.data, "cavalry")
 	var attack := ""
 	for n in clips:
 		if n.to_upper().ends_with("ATTACK"):
@@ -420,8 +420,8 @@ func test_playing_a_clip_loops_a_copy_never_the_shared_animation() -> void:
 
 func test_take_apart_shows_only_when_the_arms_parts_exist() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(session.data, Units.row(session.data, code))
-	var want := WarFolio.modelled(session.data, arm) and ResourceLoader.exists(WarExplode.parts_path(arm))
+	var arm := MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	var want := WarFolio.modelled(session.kernel.data, arm) and ResourceLoader.exists(WarExplode.parts_path(arm))
 	assert_eq((panel.get_node("%TakeApart") as Button).visible, want)
 
 
@@ -444,7 +444,7 @@ func test_take_apart_is_hidden_for_an_unmodelled_arm() -> void:
 
 func test_take_apart_toggles_the_exploded_view() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(session.data, Units.row(session.data, code))
+	var arm := MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
 	var btn: Button = panel.get_node("%TakeApart")
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	panel._show_arm(arm)
@@ -459,7 +459,7 @@ func test_take_apart_toggles_the_exploded_view() -> void:
 
 func test_another_arm_puts_the_kit_back_together() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(session.data, Units.row(session.data, code))
+	var arm := MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
 	panel._show_arm(arm)
 	panel.toggle_take_apart(_stand_in())
 	panel._show_arm(arm)
@@ -495,8 +495,8 @@ func _parts_file(arm: String) -> String:
 
 func test_take_apart_shows_when_the_arms_parts_file_exists() -> void:
 	panel.open_for(code)
-	var arm := MapObjects.regiment_arm(session.data, Units.row(session.data, code))
-	assert_true(WarFolio.modelled(session.data, arm))
+	var arm := MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code))
+	assert_true(WarFolio.modelled(session.kernel.data, arm))
 	_parts_file(arm)
 	panel._show_arm(arm)
 	var btn: Button = panel.get_node("%TakeApart")
@@ -508,7 +508,7 @@ func test_take_apart_shows_when_the_arms_parts_file_exists() -> void:
 
 func test_a_second_press_kills_the_running_tween() -> void:
 	panel.open_for(code)
-	panel._show_arm(MapObjects.regiment_arm(session.data, Units.row(session.data, code)))
+	panel._show_arm(MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code)))
 	panel.toggle_take_apart(_stand_in())
 	var tween: Tween = panel._fly
 	assert_not_null(tween)
@@ -520,7 +520,7 @@ func test_a_second_press_kills_the_running_tween() -> void:
 
 func test_closing_puts_the_kit_back_together() -> void:
 	panel.open_for(code)
-	panel._show_arm(MapObjects.regiment_arm(session.data, Units.row(session.data, code)))
+	panel._show_arm(MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code)))
 	panel.toggle_take_apart(_stand_in())
 	panel.close()
 	assert_null((panel.get_node("%Figure") as WarInkFigure).parts_root())
@@ -531,8 +531,8 @@ func test_closing_puts_the_kit_back_together() -> void:
 ## P4.4b9: a battlefield unit's docked page carries its task block; Send task
 ## runs the quoted BATTLE_TASK through the session and the page then reads it pending.
 func _on_battlefield() -> String:
-	var enemy := String(session.state.foes.keys()[0])
-	var at := ArmySystem.pack_to_metres(session.data, ArmySystem.position_of(session.data, session.state, Units.row(session.data, code, session.state)))
+	var enemy := String(session.kernel.state.foes.keys()[0])
+	var at := ArmySystem.pack_to_metres(session.kernel.data, ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))
 	session.fixture(func(s: GameState) -> void: s.battles = [{"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y}])
 	session.fixture(func(s: GameState) -> void: s.king_state.x_m = 100000000)
 	session.fixture(func(s: GameState) -> void: s.king_state.y_m = 100000000)
@@ -546,7 +546,7 @@ func test_the_task_block_shows_only_on_a_battlefield() -> void:
 	_on_battlefield()
 	panel.refresh()
 	assert_true((panel.get_node("%TaskOrders") as Control).visible)
-	assert_eq((panel.get_node("%Task") as OptionButton).item_count, session.data.battle_behaviors.size())
+	assert_eq((panel.get_node("%Task") as OptionButton).item_count, session.kernel.data.battle_behaviors.size())
 	assert_eq((panel.get_node("%Target") as OptionButton).item_count, 2, "any enemy, then the one opponent")
 	assert_null(panel.get_node_or_null("%TaskFormation"), "no formation pick: formations are retired")
 	assert_false((panel.get_node("%CancelTask") as Control).visible, "nothing to cancel yet")
@@ -564,9 +564,9 @@ func test_send_task_runs_the_quote_and_the_page_reads_it_pending() -> void:
 	assert_eq(quote["reason"], Msg.ok())
 	assert_eq(quote["params"]["target_unit"], enemy)
 	assert_string_contains((panel.get_node("%TaskQuote") as Label).text, "%d gold filing + %d gold courier" % [int(quote["filing_gold"]), int(quote["courier_gold"])])
-	var before := int(session.state.metrics.treasury)
+	var before := int(session.kernel.state.metrics.treasury)
 	(panel.get_node("%SendTask") as Button).pressed.emit()
-	assert_eq(int(session.state.metrics.treasury), before - int(quote["filing_gold"]) - int(quote["courier_gold"]))
+	assert_eq(int(session.kernel.state.metrics.treasury), before - int(quote["filing_gold"]) - int(quote["courier_gold"]))
 	panel.refresh()
 	assert_true((panel.get_node("%TaskStatus") as Label).text.begins_with("Pending: Frontal charge against"))
 	assert_true((panel.get_node("%CancelTask") as Control).visible)
@@ -583,7 +583,7 @@ func test_a_refused_task_names_its_reason_and_cannot_be_sent() -> void:
 	panel.open_for(code)
 	var refusal: Dictionary = panel.task_quote()["reason"]
 	assert_ne(refusal, Msg.ok())
-	var why := Words.text(session.data, session.state, refusal)
+	var why := Words.text(session.kernel.data, session.kernel.state, refusal)
 	assert_ne(why, "")
 	assert_eq((panel.get_node("%TaskQuote") as Label).text, why, "ActionSystem.validate's own words")
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
@@ -596,4 +596,4 @@ func test_the_quote_follows_the_purse_without_a_new_task_view() -> void:
 	session.fixture(func(s: GameState) -> void: s.metrics.treasury = 0)
 	panel.refresh()
 	assert_true((panel.get_node("%SendTask") as Button).disabled)
-	assert_eq((panel.get_node("%TaskQuote") as Label).text, Words.text(session.data, session.state, panel.task_quote()["reason"]))
+	assert_eq((panel.get_node("%TaskQuote") as Label).text, Words.text(session.kernel.data, session.kernel.state, panel.task_quote()["reason"]))

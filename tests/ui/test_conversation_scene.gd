@@ -43,8 +43,8 @@ func test_one_portrait_per_beat_and_continue_advances() -> void:
 func test_quick_reply_executes_suggestion_and_speaks_prose() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
@@ -53,27 +53,27 @@ func test_quick_reply_executes_suggestion_and_speaks_prose() -> void:
 	var c := _scene_with(beats, report)
 	await wait_process_frames(2)
 	assert_gt(c.reply_buttons().size(), 0)
-	var army0: float = session.state.metrics["army_quality"]
+	var army0: float = session.kernel.state.metrics["army_quality"]
 	c.reply_buttons()[0].pressed.emit()
 	await wait_process_frames(2)
-	assert_gt(session.state.metrics["army_quality"], army0)
+	assert_gt(session.kernel.state.metrics["army_quality"], army0)
 	assert_string_contains(c.said_text(), "drill")  # outcome prose, not numbers
 
 func test_event_beat_gates_continue_until_choice() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
-	session.fixture(func(st: GameState) -> Variant: return session.engine.events._fire("ev_01", st))
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
-		"speaker": "The Council", "event": session.state.pending_event.duplicate(true)}]
+		"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
 	await wait_process_frames(3)
 	assert_false(c.continue_button().visible)
 	assert_gt(c.reply_buttons().size(), 1)  # event choices render as replies
 	c.reply_buttons()[0].pressed.emit()
 	await wait_process_frames(3)
-	assert_true(session.state.pending_event.is_empty())
+	assert_true(session.kernel.state.pending_event.is_empty())
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
 	assert_true(_finished)
@@ -84,8 +84,8 @@ func test_event_beat_gates_continue_until_choice() -> void:
 func test_selection_gates_the_beats_reply_options() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling.",
 		"source": "concern"}
@@ -122,8 +122,8 @@ func test_prompt_box_available_on_summary_beat() -> void:
 func test_transcript_narrows_to_the_selected_person() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var beats := [{"kind": "minister", "portrait_id": "char_chancellor",
 		"speaker": "Aldwin Reeve", "text": "The ledgers weigh heavy, my lord.",
 		"suggestions": []}]
@@ -203,8 +203,8 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 		c.dialogue_panel().get_global_rect().position.x + 1.0, "and never runs under it")
 	# Owner ruling 2026-09-10: the fact card belongs to the LEFT column, so a
 	# map click never displaces the council on the right.
-	var capital: Dictionary = session.data.burgs[String(
-		session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital: Dictionary = session.kernel.data.burgs[String(
+		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
 	c.map3d_view().object_selected.emit({"title": String(capital["label"]),
@@ -233,11 +233,11 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 func test_long_event_content_scrolls_inside_fixed_box() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
-	session.fixture(func(st: GameState) -> Variant: return session.engine.events._fire("ev_01", st))
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
-		"speaker": "The Council", "event": session.state.pending_event.duplicate(true)}]
+		"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
 	# A second stage showing only a one-line minister beat: the box height
 	# must be content-independent, so both must measure identical.
@@ -266,14 +266,14 @@ func test_the_name_plate_wears_the_speakers_house_arms() -> void:
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
 	var arms: HeraldicShield = c.find_child("PlateArms", true, false)
-	var family: String = session.state.characters["char_marshal"].family_name
+	var family: String = session.kernel.state.characters["char_marshal"].family_name
 	assert_true(arms.visible)
 	assert_not_null(arms.texture)
-	assert_same(arms.texture, HouseArms.texture_of_house(session.data, session.state, family))
+	assert_same(arms.texture, HouseArms.texture_of_house(session.kernel.data, session.kernel.state, family))
 	assert_eq(c.find_child("MinisterName", true, false).get_parent(), arms.get_parent(), "beside the name")
 	var seatless := ""
-	for id: String in session.state.characters:
-		if HouseArms.key_of_house(session.data, session.state, session.state.characters[id].family_name) == "":
+	for id: String in session.kernel.state.characters:
+		if HouseArms.key_of_house(session.kernel.data, session.kernel.state, session.kernel.state.characters[id].family_name) == "":
 			seatless = id
 			break
 	assert_ne(seatless, "", "some character's family holds no province")
@@ -283,8 +283,8 @@ func test_the_name_plate_wears_the_speakers_house_arms() -> void:
 func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [{"kind": "minister", "portrait_id": "char_marshal",
@@ -294,10 +294,10 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 	await wait_process_frames(2)
 	assert_lt(c.top_bar().global_position.y, 5.0, "TopBar hugs the top edge")
 	var name_label: Label = c.find_child("MinisterName", true, false)
-	assert_eq(name_label.text, session.state.characters["char_marshal"].display_name,
+	assert_eq(name_label.text, session.kernel.state.characters["char_marshal"].display_name,
 		"the dossier names the speaking minister")
 	var title_label: Label = c.find_child("MinisterTitle", true, false)
-	assert_eq(title_label.text, String(session.data.seats["marshal"]["label"]),
+	assert_eq(title_label.text, String(session.kernel.data.seats["marshal"]["label"]),
 		"the dossier shows the seat title, in its own case under the name (2026-09-28)")
 	assert_gt(c.find_child("TraitChips", true, false).get_child_count(), 0,
 		"the dossier shows the minister's trait chips")
@@ -321,8 +321,8 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var sug := {"seat": "marshal", "request": ActionRequest.make("LEVY_RAISE"),
 		"pitch_key": "raise_levies", "tradeoff": "Gold and grumbling."}
 	var beats := [
@@ -371,7 +371,7 @@ func test_hovering_a_country_borrows_the_minister_column() -> void:
 	var panel := c.country_panel()
 	assert_not_null(panel, "the stage owns a country panel")
 	assert_false(panel.visible)
-	var mine := session.data.resolve_realm("player_realm")
+	var mine := session.kernel.data.resolve_realm("player_realm")
 	panel.show_country(mine)
 	assert_true(panel.visible, "the country card takes the column")
 	assert_eq(panel.shown_country(), mine)
@@ -386,8 +386,8 @@ func test_map_ask_fills_the_talk_box() -> void:
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
 		"speaker": "The Council"}], report)
 	await wait_process_frames(2)
-	var capital: Dictionary = session.data.burgs[String(
-		session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital: Dictionary = session.kernel.data.burgs[String(
+		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
 	# What the map sends for a click on the town (a headless run does not load
 	# the 3D world, so the view's signal stands in for the click).
 	c.map3d_view().object_selected.emit({"title": String(capital["label"]),
@@ -502,7 +502,7 @@ func test_the_speech_is_this_beat_and_the_record_is_all() -> void:
 ## Invariant 4 where CK3 puts it: hover the opinion and read why.
 func test_opinion_tooltip_gives_the_reasons() -> void:
 	session.run(&"start_campaign", [42])
-	var m: Character = session.state.characters["char_marshal"]
+	var m: Character = session.kernel.state.characters["char_marshal"]
 	session.fixture(func(_s: GameState) -> void: m.opinion_log.append({"delta": -8, "reason": "revoked the noble tax exemption"}))
 	var c := _scene_with([{"kind": "minister", "portrait_id": "char_marshal",
 		"speaker": m.display_name, "text": "hm", "suggestions": []}], TickReport.new())
@@ -519,11 +519,11 @@ func test_opinion_tooltip_gives_the_reasons() -> void:
 func test_an_event_uses_the_same_window() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
-	session.fixture(func(st: GameState) -> Variant: return session.engine.events._fire("ev_01", st))
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
+	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
-		"speaker": "The Council", "event": session.state.pending_event.duplicate(true)}],
+		"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)}],
 		TickReport.new())
 	await wait_process_frames(3)
 	assert_eq(c.event_popup(), c.audience_window())
@@ -549,9 +549,9 @@ func test_an_option_tells_its_tradeoff() -> void:
 ## row's single gold piece.
 func test_a_law_option_quotes_the_whole_decree() -> void:
 	session.run(&"start_campaign", [42])
-	var now := int(LawSystem.decreed(session.data, session.state, "justice_severity"))
+	var now := int(LawSystem.decreed(session.kernel.data, session.kernel.state, "justice_severity"))
 	var req := ActionRequest.make("LAW_SET", {"law": "justice_severity", "value": str(now + 1)})
-	var pv := LawSystem.preview(session.data, session.state, "justice_severity", str(now + 1))
+	var pv := LawSystem.preview(session.kernel.data, session.kernel.state, "justice_severity", str(now + 1))
 	assert_gt(int(pv["fee"]), 0, "couriers ride with a decree")
 	var sug := {"seat": "chancellor", "request": req,
 		"pitch_key": "harsh_justice", "tradeoff": "Order through fear."}

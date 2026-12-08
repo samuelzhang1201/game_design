@@ -82,7 +82,7 @@ func _ready() -> void:
 		view.swap_to(int(args[si + 1]))
 	for i in 20:
 		await get_tree().process_frame   # the sheet's ink paints over a few frames
-	var row := Map3DQuality.row(session.data, _tier)
+	var row := Map3DQuality.row(session.kernel.data, _tier)
 	var budget := Map3DQuality.num(row, "bench_budget_ms", BUDGET_MS)
 	if "%dx%d" % [size.x, size.y] != String(row.get("bench_size", "")):
 		print("WARNING: tier %s is gated at %s, not %dx%d" % [_tier, String(row.get("bench_size", "")), size.x, size.y])
@@ -91,9 +91,9 @@ func _ready() -> void:
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, _tier, view.sheet_index()])
 	var worst := 0.0
 	for stop: Array in STOPS:
-		await _lean_to(view, session.data.bal(String(stop[1])))
+		await _lean_to(view, session.kernel.data.bal(String(stop[1])))
 		worst = maxf(worst, await _measure(view, "%s  (%.2f m)" % [stop[0], view.camera_rig().distance]))
-	await _lean_to(view, session.data.bal("war_cam_distance_m"))
+	await _lean_to(view, session.kernel.data.bal("war_cam_distance_m"))
 	var moved := _a_land_piece(view)
 	worst = maxf(worst, await _measure(view, "pushed  (%.2f m)" % view.camera_rig().distance, moved))
 	print("WORST %.2f ms (%.0f fps), budget %.2f ms (%s, still)" % [worst, 1000.0 / worst, budget, _tier])
@@ -106,7 +106,7 @@ func _ready() -> void:
 func _lean_to(view: WarRoomView, want: float) -> void:
 	var rig := view.camera_rig()
 	for i in 80:
-		if absf(log(rig.distance / want)) < log(session.data.bal("war_cam_zoom_step")) * 0.55 or (want <= rig.min_distance + 0.0001 and rig.distance <= rig.min_distance + 0.0001) \
+		if absf(log(rig.distance / want)) < log(session.kernel.data.bal("war_cam_zoom_step")) * 0.55 or (want <= rig.min_distance + 0.0001 and rig.distance <= rig.min_distance + 0.0001) \
 				or (want >= rig.max_distance - 0.0001 and rig.distance >= rig.max_distance - 0.0001):
 			break
 		var e := InputEventMouseButton.new()
@@ -124,9 +124,9 @@ func _lean_to(view: WarRoomView, want: float) -> void:
 ## shadow is a real cost), null when none.
 func _a_land_piece(view: WarRoomView) -> Node3D:
 	var pieces := view.get_node("%Pieces") as WarPieces
-	for p: Dictionary in WarRoom.on_sheet(session.data, session.state, view.sheet_index(), view.drawn()):
+	for p: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var code := String(p["code"])
-		if MapObjects.regiment_arm(session.data, Units.row(session.data, code, session.state)) != "fleet":
+		if MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, code, session.kernel.state)) != "fleet":
 			return pieces.piece(code)
 	return null
 

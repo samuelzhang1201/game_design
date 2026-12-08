@@ -70,13 +70,13 @@ func forget_banked() -> void:
 ## decision, an error) forgets the bank and ends the frame.
 func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 	__say_couriers_setting_out()
-	var per_day := maxf(__session.data.bal("time_day_seconds") / float(__speed), 0.001)
-	if __session.state.day_resolution.is_empty():
+	var per_day := maxf(__session.kernel.data.bal("time_day_seconds") / float(__speed), 0.001)
+	if __session.kernel.state.day_resolution.is_empty():
 		__banked += delta
 	var steps := 0
-	while (__banked >= per_day or not __session.state.day_resolution.is_empty()) and steps < MAX_DAYS_PER_FRAME \
+	while (__banked >= per_day or not __session.kernel.state.day_resolution.is_empty()) and steps < MAX_DAYS_PER_FRAME \
 			and __speed > 0 and may_run.call():
-		if __session.state.day_resolution.is_empty():
+		if __session.kernel.state.day_resolution.is_empty():
 			__banked -= per_day
 		steps += 1
 		var out: Dictionary = __session.run(&"advance_day")
@@ -85,18 +85,18 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 			set_day_progress(0.0)
 			break
 		on_day.call(out)
-	set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if __session.state.day_resolution.is_empty() else 0.0)
+	set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if __session.kernel.state.day_resolution.is_empty() else 0.0)
 
 ## A courier sets out as the clock starts the day he rides (owner 2026-10-02:
 ## 收到命令-》游戏开始信使出发), so the news says so now — not at the day's
 ## end, when a one-day courier is already delivering. A decree's couriers are
 ## said as one line (CourierSystem.news); a new reign counts afresh.
 func __say_couriers_setting_out() -> void:
-	if __said_state != __session.state:
-		__said_state = __session.state
+	if __said_state != __session.kernel.state:
+		__said_state = __session.kernel.state
 		__said_set_out = 0
-	var leaving := CourierSystem.setting_out(__session.data, __session.state, __said_set_out)
-	for line: String in CourierSystem.news(__session.data, leaving):
+	var leaving := CourierSystem.setting_out(__session.kernel.data, __session.kernel.state, __said_set_out)
+	for line: String in CourierSystem.news(__session.kernel.data, leaving):
 		__session.publish_news(line)
 	for e: Dictionary in leaving:
 		__said_set_out = maxi(__said_set_out, int(e["courier"]))
@@ -105,7 +105,7 @@ func __say_couriers_setting_out() -> void:
 # --- Speed and holds -----------------------------------------------------------
 
 func __allowed() -> Array:
-	return [1, int(__session.data.bal("time_speed_fast")), int(__session.data.bal("time_speed_faster"))]
+	return [1, int(__session.kernel.data.bal("time_speed_fast")), int(__session.kernel.data.bal("time_speed_faster"))]
 
 ## Sets the speed. False when refused: a speed not in the table, or a start
 ## while the clock is held (owner 2026-10-01: nothing starts a held clock).

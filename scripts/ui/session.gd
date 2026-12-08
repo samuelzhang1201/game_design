@@ -50,24 +50,6 @@ var save_path := "user://save.json"
 ## turn this off (tests/ui/test_game_queue.gd). scripts/ never sets it.
 var pump_on_send := false
 
-## Read-only forwards to the kernel, for the views (removed when each view is
-## handed the kernel). Writing through them is the write the kernel's seal
-## catches.
-var state: GameState:
-	get: return kernel.state if kernel != null else null
-var data: DataRepository:
-	get: return kernel.data if kernel != null else null
-var engine: TickEngine:
-	get: return kernel.engine if kernel != null else null
-var current_report: TickReport:
-	get: return kernel.current_report if kernel != null else null
-var last_error_detail: String:
-	get: return kernel.last_error_detail if kernel != null else ""
-## The test suite's campaign copier (tests/session_test.gd) goes to the kernel.
-var campaign_maker: Callable:
-	get: return kernel.campaign_maker
-	set(value): kernel.campaign_maker = value
-
 ## The model seam (scripts/llm/court_voice.gd).
 var __voice: CourtVoice
 ## Reply callbacks by command id.
@@ -240,9 +222,9 @@ func __event(kind: StringName, payload: Variant) -> void:
 			clock.reset()
 			__voice.reset()
 			__prompts_this_tick = 0
-			if state != null and String(payload) == "loaded" and state.resume_speed > 0:
+			if kernel.state != null and String(payload) == "loaded" and kernel.state.resume_speed > 0:
 				# A loaded reign opens stopped; Space resumes at its saved speed.
-				clock.set_resume_speed(state.resume_speed)
+				clock.set_resume_speed(kernel.state.resume_speed)
 	__deliver(kind, [] if payload == null else [payload])
 
 
@@ -264,7 +246,7 @@ func publish_news(text: String) -> void:
 
 ## Voices a pending event's scene through the Voicer (Voicer.voice_event).
 func voice_event_scene(ev: Dictionary, cb: Callable) -> void:
-	__voice.voicer().voice_event(ev, state, data, cb)
+	__voice.voicer().voice_event(ev, kernel.state, kernel.data, cb)
 
 ## Test-only seam: a fake client for the voicer (CourtVoice.use_client).
 func use_client_for_tests(fake: Node) -> void:
@@ -279,19 +261,19 @@ func use_client_for_tests(fake: Node) -> void:
 ## {speaker_id, text, absent}}; CourtWords and Words write the words.
 func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 		audience: Array = []) -> void:
-	if __prompts_tick != state.tick:
-		__prompts_tick = state.tick
+	if __prompts_tick != kernel.state.tick:
+		__prompts_tick = kernel.state.tick
 		__prompts_this_tick = 0
-	if __prompts_this_tick >= int(data.bal("prompt_calls_per_tick")):
+	if __prompts_this_tick >= int(kernel.data.bal("prompt_calls_per_tick")):
 		cb.call({"ok": false, "executed": [], "rejected": [], "error": "", "refusal": "prompt_cap"})
 		return
 	__prompts_this_tick += 1
-	var heard_by := CourtSpeech.listeners(data, state, audience)
+	var heard_by := CourtSpeech.listeners(kernel.data, kernel.state, audience)
 	run(&"hear", ["you", text, heard_by])
 	# One call, two parts (spec 2026-09-09 §4): the engine picks who answers
 	# BEFORE the call so the model speaks in one persona.
-	var speaker := CourtSpeech.speaker_for(data, state, text, speaker_hint, heard_by)
-	__voice.voicer().order(text, speaker, current_report, state, data,
+	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
+	__voice.voicer().order(text, speaker, kernel.current_report, kernel.state, kernel.data,
 		func(res: Dictionary):
 			if not res["ok"]:
 				cb.call({"ok": false, "executed": [], "rejected": [], "error": res["error"]})
@@ -301,7 +283,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 				"error": "", "ledger": out["ledger"], "world_effects": out["world_effects"],
 				"world_rejected": out["world_rejected"]}
 			var narrative := String(res.get("narrative", ""))
-			if CourtSpeech.addressed_absent(state, res["court_reaction"], heard_by):
+			if CourtSpeech.addressed_absent(kernel.state, res["court_reaction"], heard_by):
 				# The player named someone who is NOT here (user ruling
 				# 2026-08-30): the herald's note replaces the model's voice.
 				result["reply"] = {"speaker_id": "", "text": "", "absent": true}

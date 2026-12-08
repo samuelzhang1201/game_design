@@ -152,7 +152,7 @@ also checks that nothing names the old `Game` autoload).
 | `pump()` | step the kernel if anything waits and deliver what came out; `Session._process` calls it once a frame |
 | `on(kind, handler)`, `off(kind, handler)` | a handler for an event kind (section 2.4), or for `&"revision"` (no argument). A handler whose object is freed is dropped |
 | `fixture(edit := Callable())` | tests and tools: the `fixture` command, run at once |
-| `state`, `data`, `engine`, `current_report`, `last_error_detail` | read-only forwards to the kernel |
+| `kernel` | the running `Kernel`: a view reads the state through it (`session.kernel.state`, `session.kernel.data`, section 6); the session keeps no forwards |
 
 Delivery happens only in `pump`, after a step has finished: no handler runs while the
 kernel is half-way through a change. In a pump, the replies and events go out in the

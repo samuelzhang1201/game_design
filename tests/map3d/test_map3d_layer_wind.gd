@@ -4,7 +4,7 @@ extends SessionTest
 
 
 func _layer(speed: Array) -> Map3DLayerWind:
-	var ctx := Map3DContext.new(session.data, {})
+	var ctx := Map3DContext.new(session.kernel.data, {})
 	ctx.clock_fn = func() -> int: return speed[0]
 	var wind := Map3DLayerWind.new()
 	add_child_autofree(wind)

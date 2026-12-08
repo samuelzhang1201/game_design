@@ -82,6 +82,6 @@ func refresh() -> void:
 	tooltip_text = String(row.get("notes", ""))
 
 func data_row() -> Dictionary:
-	if session.data != null:
-		return LocationSystem.location(session.data, location_code)
+	if session.kernel.data != null:
+		return LocationSystem.location(session.kernel.data, location_code)
 	return {}

@@ -10,12 +10,12 @@ var _saved := {}
 
 func before_each() -> void:
 	for k: String in KEYS:
-		_saved[k] = session.data.balance.get(k)
-		session.data.balance[k] = 0.02  # the whole landing in a few frames
+		_saved[k] = session.kernel.data.balance.get(k)
+		session.kernel.data.balance[k] = 0.02  # the whole landing in a few frames
 
 func after_each() -> void:
 	for k: String in KEYS:
-		session.data.balance[k] = _saved[k]
+		session.kernel.data.balance[k] = _saved[k]
 
 func _frame() -> Texture2D:
 	var img := Image.create(32, 18, false, Image.FORMAT_RGBA8)

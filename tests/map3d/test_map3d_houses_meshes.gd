@@ -14,7 +14,7 @@ var _meshes: Dictionary = {}
 
 func before_all() -> void:
 	session.run(&"start_campaign", [42])
-	for type: String in session.data.map3d_houses:
+	for type: String in session.kernel.data.map3d_houses:
 		var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 		var scene: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null
 		_scenes[type] = scene
@@ -26,13 +26,13 @@ func before_all() -> void:
 
 
 func test_every_type_has_a_mesh_on_disk() -> void:
-	for type: String in session.data.map3d_houses:
+	for type: String in session.kernel.data.map3d_houses:
 		var path := GameArt.path(GameArt.HOUSE_MODELS, type)
 		assert_true(ResourceLoader.exists(path), type + " has a mesh at " + path)
 
 
 func test_every_mesh_loads_and_carries_geometry() -> void:
-	for type: String in session.data.map3d_houses:
+	for type: String in session.kernel.data.map3d_houses:
 		assert_not_null(_scenes[type], type + " loads as a PackedScene")
 		if _scenes[type] == null:
 			continue
@@ -46,13 +46,13 @@ func test_every_mesh_loads_and_carries_geometry() -> void:
 ## jitter, times the lowest height_scale (map3d_bake.csv).
 var MIN_DRAWN_SCALE: float:
 	get:
-		var b: Dictionary = session.data.map3d_bake
+		var b: Dictionary = session.kernel.data.map3d_bake
 		return b["house_edge_scale_min"] * 0.92 * b["house_height_min"]
 
 
 func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
-	for type: String in session.data.map3d_houses:
-		var row: Dictionary = session.data.map3d_houses[type]
+	for type: String in session.kernel.data.map3d_houses:
+		var row: Dictionary = session.kernel.data.map3d_houses[type]
 		var mesh: Mesh = _meshes[type]
 		if mesh != null:
 			var aabb := mesh.get_aabb()
@@ -66,7 +66,7 @@ func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
 			# footing, owner 2026-10-04); a pier or a ship floats on the sea
 			match String(row.get("seat", "highest")):
 				"highest":
-					assert_gt(footing * MIN_DRAWN_SCALE, session.data.map3d_bake["house_max_drop_m"],
+					assert_gt(footing * MIN_DRAWN_SCALE, session.kernel.data.map3d_bake["house_max_drop_m"],
 						type + "'s footing reaches the bottom of the steepest plot")
 				"ground", "slope":
 					assert_gt(footing, 6.0, type + "'s own masonry runs on into the hill")
@@ -87,14 +87,14 @@ func test_the_manifest_covers_every_type() -> void:
 	var raw := FileAccess.get_file_as_string(MANIFEST)
 	var man: Dictionary = JSON.parse_string(raw)
 	assert_not_null(man, "houses.json parses")
-	for type: String in session.data.map3d_houses:
+	for type: String in session.kernel.data.map3d_houses:
 		assert_true(man.has(type), "houses.json knows " + type)
 
 
 func test_the_manifests_tris_is_the_meshs_real_triangle_count() -> void:
 	var raw := FileAccess.get_file_as_string(MANIFEST)
 	var man: Dictionary = JSON.parse_string(raw)
-	for type: String in session.data.map3d_houses:
+	for type: String in session.kernel.data.map3d_houses:
 		if not man.has(type):
 			continue
 		var mesh: Mesh = _meshes[type]
@@ -130,7 +130,7 @@ func test_no_mesh_has_a_hole_you_could_see_through() -> void:
 	## showed a dark gash the owner suspected was exactly this; the census
 	## came back clean on all three (the real cause was the UV atlas's
 	## undilated black, now flooded by tools/map3d/dilate_house_atlas.py).
-	for type: String in session.data.map3d_houses:
+	for type: String in session.kernel.data.map3d_houses:
 		var mesh: Mesh = _meshes[type]
 		if mesh != null:
 			var result := _manifold_check(mesh)

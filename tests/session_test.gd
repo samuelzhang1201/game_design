@@ -52,7 +52,7 @@ static func make_session() -> Session:
 	var data := SuiteData.loaded()
 	data.balance["map3d_default"] = 0.0
 	var s := Session.new(data)
-	s.campaign_maker = SuiteData.campaign
+	s.kernel.campaign_maker = SuiteData.campaign
 	s.pump_on_send = true
 	s.save_path = RunDir.dir("suite").path_join("save.json")
 	return s

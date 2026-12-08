@@ -36,17 +36,17 @@ func _open_at(pack_px: Vector2, at: Vector2) -> void:
 		return
 	_target = pack_px
 	clear()
-	var fee := CourierSystem.fee_gold(session.data, CourierSystem.SPY)
+	var fee := CourierSystem.fee_gold(session.kernel.data, CourierSystem.SPY)
 	# day-ends, the day now running the first (owner 2026-10-02), as the ride counts them
-	var days := CourierSystem.spy_eta_days(session.data, session.state, pack_px)
+	var days := CourierSystem.spy_eta_days(session.kernel.data, session.kernel.state, pack_px)
 	add_item("Send a spy here — ≈%d day%s · %d gold" % [days, "" if days == 1 else "s", fee], SEND)
-	set_item_tooltip(0, Intel.place_label(session.data, session.state, pack_px))
+	set_item_tooltip(0, Intel.place_label(session.kernel.data, session.kernel.state, pack_px))
 	# The engine decides (ActionSystem.validate): a refused spy shows greyed, with its reason.
-	var why := ActionSystem.new(session.data).validate(
-			ActionRequest.make("SPY_SEND", {"x": pack_px.x, "y": pack_px.y}), session.state)
+	var why := ActionSystem.new(session.kernel.data).validate(
+			ActionRequest.make("SPY_SEND", {"x": pack_px.x, "y": pack_px.y}), session.kernel.state)
 	if Words.refuses(why):
 		set_item_disabled(0, true)
-		set_item_tooltip(0, Words.text(session.data, session.state, why))
+		set_item_tooltip(0, Words.text(session.kernel.data, session.kernel.state, why))
 	_pop(at)
 
 
@@ -63,10 +63,10 @@ func _on_id(id: int) -> void:
 		return
 	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("SPY_SEND", {"x": _target.x, "y": _target.y})])
 	if not bool(out.get("ok", false)):
-		session.publish_news(Words.text(session.data, session.state, out["error"]))
+		session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
 		_target = Vector2(-1, -1)
 		return
 	for e: Dictionary in (out.get("outcome", {}) as Dictionary).get("effects", []):
 		if String(e.get("metric", "")) == "intel":
-			session.publish_news(Words.text(session.data, session.state, e["reason"]))
+			session.publish_news(Words.text(session.kernel.data, session.kernel.state, e["reason"]))
 	_target = Vector2(-1, -1)

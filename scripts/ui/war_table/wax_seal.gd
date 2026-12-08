@@ -128,24 +128,24 @@ func _refit_if_ready() -> void:
 func refresh() -> void:
 	_council = []
 	_waiting = []
-	if not Engine.is_editor_hint() and session != null and session.state != null:
-		for seat: String in session.state.council:
-			var id := String(session.state.council[seat])
-			if id != "" and session.state.characters.has(id) and not id in _council:
+	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
+		for seat: String in session.kernel.state.council:
+			var id := String(session.kernel.state.council[seat])
+			if id != "" and session.kernel.state.characters.has(id) and not id in _council:
 				_council.append(id)
 		# an event waiting to be heard is its presenter's matter until answered
-		if not session.state.pending_event.is_empty():
-			var p := ConversationBeats.event_presenter(session.state, session.data)
+		if not session.kernel.state.pending_event.is_empty():
+			var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 			if p != "":
 				_waiting.append(p)
-		var now := heard_tick == session.state.tick
-		if session.current_report != null and not (now and heard_all):
-			for id in ConversationBeats.waiting(session.current_report, session.state, session.data):
+		var now := heard_tick == session.kernel.state.tick
+		if session.kernel.current_report != null and not (now and heard_all):
+			for id in ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data):
 				if not (now and id in heard_ids) and not id in _waiting:
 					_waiting.append(id)
 	var names: Array[String] = []
 	for id in _waiting:
-		names.append(session.state.characters[id].display_name)
+		names.append(session.kernel.state.characters[id].display_name)
 	tooltip_text = "Enter the Council" + ("" if names.is_empty() else "\nWaiting to be heard: " + ", ".join(names))
 	_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "")
@@ -232,8 +232,8 @@ func _on_pressed() -> void:
 	if id != "":
 		councillor_chosen.emit(id)
 		return
-	if not Engine.is_editor_hint() and session != null and session.state != null:
-		hear(session.state.tick, [], true)
+	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
+		hear(session.kernel.state.tick, [], true)
 	council_requested.emit()
 
 ## Test seams.
@@ -271,10 +271,10 @@ func councillor_at(at: Vector2) -> String:
 
 func _get_tooltip(at_position: Vector2) -> String:
 	var id := councillor_at(at_position)
-	if id == "" or session == null or session.state == null:
+	if id == "" or session == null or session.kernel.state == null:
 		return tooltip_text
-	var c: Character = session.state.characters[id]
-	var seat := String(session.data.seats.get(c.seat, {}).get("label", c.seat.capitalize()))
+	var c: Character = session.kernel.state.characters[id]
+	var seat := String(session.kernel.data.seats.get(c.seat, {}).get("label", c.seat.capitalize()))
 	var line := "%s — %s\nOpinion %s" % [c.display_name, seat, UiPalette.format_delta(c.opinion)]
 	if id in _waiting:
 		line += "\nHas a matter to put before you"

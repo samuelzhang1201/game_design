@@ -18,13 +18,13 @@ func after_each() -> void:
 
 func test_a_send_runs_on_the_next_pump_and_replies_then() -> void:
 	var got := []
-	var treasury := float(session.state.metrics["treasury"])
+	var treasury := float(session.kernel.state.metrics["treasury"])
 	session.send(&"fixture", [func(s: GameState) -> void: s.metrics["treasury"] = treasury + 7.0],
 		func(r: Variant) -> void: got.append(r))
-	assert_eq(float(session.state.metrics["treasury"]), treasury, "not yet: nothing runs on send")
+	assert_eq(float(session.kernel.state.metrics["treasury"]), treasury, "not yet: nothing runs on send")
 	assert_eq(got, [])
 	session.pump()
-	assert_eq(float(session.state.metrics["treasury"]), treasury + 7.0)
+	assert_eq(float(session.kernel.state.metrics["treasury"]), treasury + 7.0)
 	assert_eq(got.size(), 1, "the reply came back once")
 
 

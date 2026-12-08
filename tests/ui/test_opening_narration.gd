@@ -61,7 +61,7 @@ func test_continue_walks_every_page_then_the_reign_begins() -> void:
 	var viewport_h := scene.get_viewport_rect().size.y
 	assert_lt(panel.size.y, viewport_h, "the window fits the viewport")
 	assert_not_null(scene.speech_scroll(), "narration text scrolls inside the window")
-	var pages := OpeningNarration.beats(session.data).size()
+	var pages := OpeningNarration.beats(session.kernel.data).size()
 	for i in pages:
 		assert_eq(int(scene.current_beat()["page"]), i + 1)
 		var replies := scene.reply_buttons()
@@ -83,8 +83,8 @@ func test_continue_walks_every_page_then_the_reign_begins() -> void:
 		await wait_process_frames(2)
 	assert_true(r.current_screen is CourtScreen, "the table after the last page")
 	# The chapter opener waits for its presenter before showing authored prose.
-	assert_eq(String(session.state.pending_event.get("event_id", "")), "c0_01")
-	r.audience_with(ConversationBeats.event_presenter(session.state, session.data))
+	assert_eq(String(session.kernel.state.pending_event.get("event_id", "")), "c0_01")
+	r.audience_with(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data))
 	await wait_process_frames(2)
 	var stage: ConversationScene = r.current_screen
 	var beat := stage.current_beat()

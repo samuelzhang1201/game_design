@@ -14,8 +14,8 @@ func test_a_node_finds_the_nearest_provider_or_none() -> void:
 	inner.add_child(leaf)
 	autofree(outer)
 	assert_null(Session.of(leaf), "no provider above it: no session, no fallback")
-	var a := autofree(Session.new(session.data)) as Session
-	var b := autofree(Session.new(session.data)) as Session
+	var a := autofree(Session.new(session.kernel.data)) as Session
+	var b := autofree(Session.new(session.kernel.data)) as Session
 	Session.provide(outer, a)
 	assert_same(Session.of(leaf), a)
 	Session.provide(inner, b)
@@ -25,7 +25,7 @@ func test_a_node_finds_the_nearest_provider_or_none() -> void:
 
 ## Two sessions run side by side: each subtree reaches its own kernel.
 func test_two_sessions_run_side_by_side() -> void:
-	var other := autofree(Session.new(session.data)) as Session
+	var other := autofree(Session.new(session.kernel.data)) as Session
 	var mine := Node.new()
 	var theirs := Node.new()
 	add_child_autofree(mine)
@@ -48,7 +48,7 @@ func test_a_game_root_runs_the_session_provided_above_it() -> void:
 func test_make_on_provides_a_new_session_on_the_node() -> void:
 	var host := Node.new()
 	add_child_autofree(host)
-	var s := Session.make_on(host, session.data)
+	var s := Session.make_on(host, session.kernel.data)
 	assert_same(s.get_parent(), host)
 	assert_same(Session.of(host), s)
 	assert_ne(s, session)
@@ -89,6 +89,25 @@ func test_only_game_root_makes_a_session_in_scripts() -> void:
 				offences.append("%s:%d  %s" % [path.trim_prefix("res://"), n, line.strip_edges()])
 	assert_eq(offences, [], "a script under scripts/ making or providing a session")
 
+
+
+## A session keeps no forwards to its kernel's members: a view reads
+## `session.kernel.state`, not `session.state` (owner 2026-12-08). The parser
+## does not reject the old form on a typed Session, so a scan does.
+func test_a_session_has_no_forwards_to_its_kernel() -> void:
+	const KERNEL_MEMBERS := ["state", "data", "engine", "current_report", "last_error_detail", "campaign_maker"]
+	for m: String in KERNEL_MEMBERS:
+		assert_false(m in session, "Session.%s" % m)
+	var re := RegEx.create_from_string("\\b(session|__session|Session\\.of\\([^()]*\\))\\.(%s)\\b" % "|".join(KERNEL_MEMBERS))
+	var offences: Array = []
+	for root: String in ["res://scripts", "res://tests", "res://tools"]:
+		for path in _scripts_under(root):
+			var n := 0
+			for line in FileAccess.get_file_as_string(path).split("\n"):
+				n += 1
+				if not line.strip_edges().begins_with("#") and re.search(line) != null:
+					offences.append("%s:%d  %s" % [path.trim_prefix("res://"), n, line.strip_edges()])
+	assert_eq(offences, [], "a read of a kernel member on the session")
 
 static func _scripts_under(dir: String) -> PackedStringArray:
 	var out := PackedStringArray()

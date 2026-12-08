@@ -44,14 +44,14 @@ func test_a_missing_file_is_empty_not_an_error() -> void:
 ## settlement it decides to build at all.
 func test_visible_set_shows_every_baked_house_of_a_built_settlement() -> void:
 	var pos := {"alpha": Vector2(100, 200)}
-	var out := Map3DHouses.visible_set(_houses, session.data, pos,
+	var out := Map3DHouses.visible_set(_houses, session.kernel.data, pos,
 		Vector2(100, 200), 1000.0, 9999)
 	assert_eq(_total(out), 3, "all three of alpha's baked houses are shown, uncapped by people")
 
 
 func test_a_settlement_out_of_range_is_not_instanced_at_all() -> void:
 	var pos := {"alpha": Vector2(100, 200), "beta": Vector2(5000, 200)}
-	var out := Map3DHouses.visible_set(_houses, session.data, pos,
+	var out := Map3DHouses.visible_set(_houses, session.kernel.data, pos,
 		Vector2(100, 200), 1000.0, 9999)
 	var seen := _codes(out)
 	assert_true(seen.has("alpha"), "the near settlement is built")
@@ -60,7 +60,7 @@ func test_a_settlement_out_of_range_is_not_instanced_at_all() -> void:
 
 func test_the_budget_drops_the_farthest_settlements_first() -> void:
 	var pos := {"alpha": Vector2(100, 200), "beta": Vector2(5000, 200)}
-	var out := Map3DHouses.visible_set(_houses, session.data, pos,
+	var out := Map3DHouses.visible_set(_houses, session.kernel.data, pos,
 		Vector2(100, 200), 100000.0, 3)
 	var seen := _codes(out)
 	assert_true(seen.has("alpha"), "the near settlement keeps its houses")
@@ -69,7 +69,7 @@ func test_the_budget_drops_the_farthest_settlements_first() -> void:
 
 func test_the_result_is_bucketed_by_type() -> void:
 	var pos := {"alpha": Vector2(100, 200)}
-	var out := Map3DHouses.visible_set(_houses, session.data, pos,
+	var out := Map3DHouses.visible_set(_houses, session.kernel.data, pos,
 		Vector2(100, 200), 100000.0, 9999)
 	for type: String in out:
 		for h: Dictionary in out[type]:
@@ -80,19 +80,19 @@ func test_the_result_is_bucketed_by_type() -> void:
 ## house COUNT at that group's own ground-per-house, and the footprint is
 ## that radius over the built share — population plays no part in either.
 func test_the_cluster_and_footprint_radius_match_the_bake_table() -> void:
-	var t: Dictionary = session.data.map3d_bake
+	var t: Dictionary = session.kernel.data.map3d_bake
 	for group: String in ["capital", "city", "town", "fort", "village"]:
 		var b := {"group": group, "population": 4900.0}
 		var want: float = sqrt(float(t["house_count_%s" % group])
 			* float(t["house_m2_each_%s" % group]) / PI)
-		assert_almost_eq(Map3DHouses.house_radius_m(b, session.data), want, 0.001)
-		assert_almost_eq(Map3DHouses.footprint_radius_m(b, session.data),
+		assert_almost_eq(Map3DHouses.house_radius_m(b, session.kernel.data), want, 0.001)
+		assert_almost_eq(Map3DHouses.footprint_radius_m(b, session.kernel.data),
 			want / float(t["house_built_share"]), 0.001)
-		assert_eq(Map3DHouses.house_radius_m({"group": group, "population": 1.0}, session.data),
-			Map3DHouses.house_radius_m({"group": group, "population": 1e7}, session.data),
+		assert_eq(Map3DHouses.house_radius_m({"group": group, "population": 1.0}, session.kernel.data),
+			Map3DHouses.house_radius_m({"group": group, "population": 1e7}, session.kernel.data),
 			"the radius never moves with population")
-	assert_almost_eq(Map3DHouses.house_radius_m({"group": "nonesuch"}, session.data),
-		Map3DHouses.house_radius_m({"group": "village"}, session.data), 0.001,
+	assert_almost_eq(Map3DHouses.house_radius_m({"group": "nonesuch"}, session.kernel.data),
+		Map3DHouses.house_radius_m({"group": "village"}, session.kernel.data), 0.001,
 		"an unknown group falls back to the village row, as the bake does")
 
 

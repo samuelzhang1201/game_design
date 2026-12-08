@@ -48,7 +48,7 @@ func after_all() -> void:
 
 
 func _view(path: String = _fixture) -> Map3DView:
-	var v := Map3DView.create(session.data, path)
+	var v := Map3DView.create(session.kernel.data, path)
 	v.size = Vector2(800, 450)
 	add_child(v)
 	v.activate()

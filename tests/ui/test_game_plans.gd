@@ -9,11 +9,11 @@ var side := ""
 
 func before_each() -> void:
 	session.run(&"start_campaign", [44])
-	for r: Dictionary in MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm")):
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
-			at = ArmySystem.position_of(session.data, session.state, r)
+			at = ArmySystem.position_of(session.kernel.data, session.kernel.state, r)
 			break
-	side = String(WarPlans.sides(session.data)[0])
+	side = String(WarPlans.sides(session.kernel.data)[0])
 
 
 func test_a_piece_placed_moved_edited_and_removed_says_plans_changed_only() -> void:
@@ -35,7 +35,7 @@ func test_a_refused_write_says_nothing() -> void:
 
 
 func test_strokes_and_undo() -> void:
-	var before: Dictionary = session.state.war_plans.duplicate(true)
+	var before: Dictionary = session.kernel.state.war_plans.duplicate(true)
 	var tally := EventTally.new(session).watch(&"plans_changed", false)
 	var id: String = session.run(&"draw_plan", ["arrow", "blue", PackedVector2Array([at, at + Vector2(20, 0)]), 0.0, "", false])
 	assert_ne(id, "")
@@ -43,7 +43,7 @@ func test_strokes_and_undo() -> void:
 	assert_true(session.run(&"reshape_plan", [id, PackedVector2Array([at, at + Vector2(10, 5), at + Vector2(20, 0)])]))
 	assert_true(session.run(&"restyle_plan", [id, {"dashed": 1}]))
 	session.run(&"restore_plans", [before])
-	assert_eq((session.state.war_plans["strokes"] as Dictionary).size(), 0)
+	assert_eq((session.kernel.state.war_plans["strokes"] as Dictionary).size(), 0)
 	assert_eq(tally.count(&"plans_changed"), 5)
 
 

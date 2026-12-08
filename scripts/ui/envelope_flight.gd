@@ -82,7 +82,7 @@ func _draw() -> void:
 	if tex != null:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 		return
-	draw_rect(Rect2(Vector2.ZERO, size), MapPalette.named(session.data, "envelope_paper"))
+	draw_rect(Rect2(Vector2.ZERO, size), MapPalette.named(session.kernel.data, "envelope_paper"))
 	draw_polyline(PackedVector2Array([Vector2.ZERO, size * Vector2(0.5, 0.55), Vector2(size.x, 0)]),
-		MapPalette.named(session.data, "envelope_ink"), 1.5)
-	draw_circle(size * Vector2(0.5, 0.55), minf(size.x, size.y) * 0.18, MapPalette.named(session.data, "envelope_wax"))
+		MapPalette.named(session.kernel.data, "envelope_ink"), 1.5)
+	draw_circle(size * Vector2(0.5, 0.55), minf(size.x, size.y) * 0.18, MapPalette.named(session.kernel.data, "envelope_wax"))

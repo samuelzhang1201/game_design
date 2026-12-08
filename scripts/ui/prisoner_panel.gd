@@ -180,7 +180,7 @@ func _respond(accepted: bool) -> void:
 	action_requested.emit("PRISONER_RESPOND", {"proposal_id":_proposal_id(), "accepted":accepted})
 
 func show_result(result: Dictionary) -> void:
-	%Status.text = Words.text(session.data, session.state,
+	%Status.text = Words.text(session.kernel.data, session.kernel.state,
 		result.get("reason", result.get("error", result.get("status", "Request recorded."))))
 
 static func _people(count: int) -> String:

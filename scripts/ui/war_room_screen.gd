@@ -124,7 +124,7 @@ func orders() -> ArmyOrderMenu:
 func open() -> void:
 	if not _bound:
 		_bound = true
-		_view.bind(session.data, func() -> GameState: return session.state,
+		_view.bind(session.kernel.data, func() -> GameState: return session.kernel.state,
 			func() -> bool: return session.clock.speed <= 0, func() -> Dictionary: return _drawn)
 		_view.set_font(UiPalette.role_font("body_italic"))
 		_build_board()
@@ -134,12 +134,12 @@ func open() -> void:
 		confirm.placed.connect(_make_way)
 		confirm.visibility_changed.connect(_make_way)
 		session.on(&"revision", refresh)
-		(%Key as WarMarginKey).setup(session.data, _view)
-		_folio.set_tier(session.data, Map3DQuality.resolve_here(GameSettings.path))
+		(%Key as WarMarginKey).setup(session.kernel.data, _view)
+		_folio.set_tier(session.kernel.data, Map3DQuality.resolve_here(GameSettings.path))
 		_view.camera_moved.connect((%Key as WarMarginKey).queue_redraw)
 		(%Key as WarMarginKey).north_pressed.connect(_view.start_north)
 		var slip := %HoverSlip as WarHoverSlip
-		slip.setup(session.data)
+		slip.setup(session.kernel.data)
 		_view.ground_hovered.connect(_on_ground_hovered)
 		_view.piece_hovered.connect(_on_piece_hovered)
 		_view.order_aimed.connect(_on_order_aimed)
@@ -195,10 +195,10 @@ func board_screen() -> MissiveScreen:
 func _build_board() -> void:
 	_board_vp = SubViewport.new()
 	_board_vp.name = "BoardViewport"
-	var w := int(session.data.bal("war_board_px"))
+	var w := int(session.kernel.data.bal("war_board_px"))
 	_board_vp.size = Vector2i(w, int(round(float(w) * 0.8 / 1.2)))
 	# laid out at war_board_layout_px, drawn at war_board_px: larger type, still sharp
-	var lw := int(session.data.bal("war_board_layout_px"))
+	var lw := int(session.kernel.data.bal("war_board_layout_px"))
 	_board_vp.size_2d_override = Vector2i(lw, int(round(float(lw) * 0.8 / 1.2)))
 	_board_vp.size_2d_override_stretch = true
 	_board_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -267,9 +267,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _home_sheet() -> int:
-	var home := MapManors.home_province(session.data, session.state)
-	var row: Dictionary = session.data.provinces.get(home, {})
-	return maxi(0, WarSheets.sheet_of(session.data, Vector2(
+	var home := MapManors.home_province(session.kernel.data, session.kernel.state)
+	var row: Dictionary = session.kernel.data.provinces.get(home, {})
+	return maxi(0, WarSheets.sheet_of(session.kernel.data, Vector2(
 		float(row.get("center_x", 0)), float(row.get("center_y", 0)))))
 
 
@@ -278,11 +278,11 @@ func set_tier(tier: String) -> void:
 	if not _bound:
 		return   # bind reads the tier itself
 	_view.set_tier(tier)
-	_folio.set_tier(session.data, tier)
+	_folio.set_tier(session.kernel.data, tier)
 
 
 func lay_sheet(index: int) -> void:
-	var series: Array = WarSheets.series(session.data)
+	var series: Array = WarSheets.series(session.kernel.data)
 	if index < 0 or index >= series.size():
 		return
 	_view.lay_sheet(index)
@@ -291,7 +291,7 @@ func lay_sheet(index: int) -> void:
 ## A sheet was laid (at once, or at the roll-up's midpoint): its title, and
 ## the margin of the regiments standing on the others.
 func _on_laid(index: int) -> void:
-	var s: Dictionary = _view.laid_sheet() if not _view.laid_sheet().is_empty() else WarSheets.series(session.data)[index]
+	var s: Dictionary = _view.laid_sheet() if not _view.laid_sheet().is_empty() else WarSheets.series(session.kernel.data)[index]
 	%Title.text = "Sheet %s · %s" % [s["id"], s["name"]] if String(s["name"]) != "" else "Sheet %s" % s["id"]
 	_fill_margin()
 	%Key.queue_redraw()   # a new sheet, a new scale
@@ -309,9 +309,9 @@ func _dress_leather() -> void:
 ## One flat button per regiment off this sheet ("label → numeral") that lays
 ## its sheet; an empty sheet says so (spec §6).
 func _fill_margin() -> void:
-	var series := WarSheets.series(session.data)
+	var series := WarSheets.series(session.kernel.data)
 	var sheet := _view.sheet_key()
-	var split := WarRoom.partition(session.data, session.state, _view.laid_sheet(), _drawn)
+	var split := WarRoom.partition(session.kernel.data, session.kernel.state, _view.laid_sheet(), _drawn)
 	var off: Array = split["off"]
 	var sig: Array = [sheet, off.map(func(p: Dictionary) -> String: return "%s@%d" % [p["code"], int(p["sheet"])]),
 		(split["on"] as Array).is_empty()]
@@ -327,7 +327,7 @@ func _fill_margin() -> void:
 		var b := Button.new()
 		b.flat = true
 		b.focus_mode = Control.FOCUS_NONE
-		var reg := Units.row(session.data, String(p["code"]), session.state)
+		var reg := Units.row(session.kernel.data, String(p["code"]), session.kernel.state)
 		b.text = "%s → %s" % [reg.get("label", p["code"]), series[to]["id"]]
 		# a slip of tight rows in the slip's ink (the WarMarginRow kind)
 		b.theme_type_variation = &"WarMarginRow"
@@ -338,7 +338,7 @@ func _fill_margin() -> void:
 	# grows down over the sheet's corner and its pieces
 	var rows := box.get_child_count()
 	var scroll: ScrollContainer = %MarginScroll
-	var cap := int(session.data.bal("war_margin_rows"))
+	var cap := int(session.kernel.data.bal("war_margin_rows"))
 	var row_h := (box.get_child(0) as Control).get_combined_minimum_size().y if rows > 0 else 0.0
 	var height := row_h * float(mini(rows, cap))
 	if bool(sig[2]):
@@ -440,7 +440,7 @@ func close(animate := true) -> void:
 	closed.emit()
 	if animate and get_parent() != null:
 		WarScrollReveal.play(get_parent(), rect, picture, false,
-			session.data.bal("war_unroll_s"), session.data.bal("war_unroll_roller_px"))
+			session.kernel.data.bal("war_unroll_s"), session.kernel.data.bal("war_unroll_roller_px"))
 
 
 func refresh() -> void:
@@ -466,22 +466,22 @@ func _process(_delta: float) -> void:
 ## The pointer rested on the table: read the ground for the chosen regiment
 ## (spec 2026-10-07-war-room-scale-hover §4).
 func _on_ground_hovered(pack_px: Vector2, screen_px: Vector2) -> void:
-	var r := WarGround.reading(session.data, session.state, pack_px, _view.selected_army())
-	_show_slip(WarGround.lines(session.data, r), screen_px)
+	var r := WarGround.reading(session.kernel.data, session.kernel.state, pack_px, _view.selected_army())
+	_show_slip(WarGround.lines(session.kernel.data, r), screen_px)
 
 
 ## The pointer rested on a piece: the one unit it stands for (one piece a
 ## unit, spec 2026-10-07-army-split-and-ground §5.4), its combat figures
 ## (WarPieceSlip).
 func _on_piece_hovered(code: String, screen_px: Vector2) -> void:
-	_show_slip(WarPieceSlip.lines(session.data, WarPieceSlip.reading(session.data, session.state, [code])), screen_px)
+	_show_slip(WarPieceSlip.lines(session.kernel.data, WarPieceSlip.reading(session.kernel.data, session.kernel.state, [code])), screen_px)
 
 
 ## An order arrow being drawn: read its tip for the selection's first
 ## regiment, with the days there.
 func _on_order_aimed(code: String, pack_px: Vector2, screen_px: Vector2) -> void:
-	var r := WarGround.reading(session.data, session.state, pack_px, code)
-	var lines := WarGround.lines(session.data, r)
+	var r := WarGround.reading(session.kernel.data, session.kernel.state, pack_px, code)
+	var lines := WarGround.lines(session.kernel.data, r)
 	lines.append_array(_plans.contact_lines(code, pack_px))   # a supposed host within reach of the tip
 	_show_slip(lines, screen_px, true)
 
@@ -529,14 +529,14 @@ func _make_way() -> void:
 ## regiment joining it where it stands nearest, and the march's confirm opened
 ## with every regiment's route — or the news says why not.
 func _on_order_drawn(codes: Array, samples: PackedVector2Array, tol: float) -> void:
-	var path := WarOrderSketch.fit(session.data, samples, tol)
+	var path := WarOrderSketch.fit(session.kernel.data, samples, tol)
 	if path.size() < 2:
 		session.publish_news("Draw the march's route a little longer.")
 		return
 	var routes := {}
 	for c: Variant in codes:
 		var code := String(c)
-		routes[code] = WarOrderSketch.route_for(session.data, _view.position_of(code), path)
+		routes[code] = WarOrderSketch.route_for(session.kernel.data, _view.position_of(code), path)
 	var tip: Variant = _view.screen_pos_of_px(path[path.size() - 1])
 	var why := _orders.plan_group(codes, routes, path[path.size() - 1], tip if tip != null else Vector2.ZERO)
 	if why != "":

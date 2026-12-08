@@ -88,7 +88,7 @@ func sealing() -> bool:
 
 
 func refresh() -> void:
-	button().disabled = session.state == null or not WarDrafts.any(session.state) or sealing()
+	button().disabled = session.kernel.state == null or not WarDrafts.any(session.kernel.state) or sealing()
 	button().tooltip_text = "Resolutions of the Council" if not button().disabled \
 		else "Nothing is pencilled on the table"
 	button().queue_redraw()
@@ -97,7 +97,7 @@ func refresh() -> void:
 ## Unroll the resolutions: a line a draft, a refused one in the bad ink with
 ## its reason, the total under them.
 func unroll() -> void:
-	if sealing() or session.state == null or not WarDrafts.any(session.state):
+	if sealing() or session.kernel.state == null or not WarDrafts.any(session.kernel.state):
 		return
 	var r: Dictionary = session.kernel.query(&"review_drafts")
 	var lines: VBoxContainer = %Lines
@@ -113,9 +113,9 @@ func unroll() -> void:
 		var fig := Label.new()   # days and gold, right-aligned, never wrapped
 		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		var days := int(l["days"])
-		lab.text = line_words(session.data, session.state, l)
+		lab.text = line_words(session.kernel.data, session.kernel.state, l)
 		if Words.refuses(l["refusal"]):
-			lab.text += "\n" + Words.text(session.data, session.state, l["refusal"])   # no price: it cannot run
+			lab.text += "\n" + Words.text(session.kernel.data, session.kernel.state, l["refusal"])   # no price: it cannot run
 			lab.theme_type_variation = &"DeployBad"
 		else:
 			fig.text = ("%d day%s · " % [days, "" if days == 1 else "s"] if days > 0 else "") \
@@ -171,8 +171,8 @@ func seal() -> void:
 		return
 	_phase = "wax"
 	_t = 0.0
-	_sealing_state = session.state
-	_seal_tex = HouseArms.texture_of_house(session.data, session.state, MapManors.crown(session.state))
+	_sealing_state = session.kernel.state
+	_seal_tex = HouseArms.texture_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state))
 	(%Seal as Button).disabled = true
 	(%NotYet as Button).disabled = true
 	refresh()
@@ -200,12 +200,12 @@ func _process(delta: float) -> void:
 	if _phase == "" or _phase == "fly":
 		return
 	_t += delta
-	var need := session.data.bal("war_deploy_%s_s" % _phase)
+	var need := session.kernel.data.bal("war_deploy_%s_s" % _phase)
 	var k := clampf(_t / maxf(need, 0.001), 0.0, 1.0)
 	var review: Control = %Review
 	if _phase == "roll":
 		review.pivot_offset = review.size * 0.5
-		review.scale = Vector2(1.0, lerpf(1.0, session.data.bal("war_deploy_rolled_share"), k))
+		review.scale = Vector2(1.0, lerpf(1.0, session.kernel.data.bal("war_deploy_rolled_share"), k))
 	(%SealLayer as Control).queue_redraw()
 	if k < 1.0:
 		return
@@ -226,13 +226,13 @@ func _fly() -> void:
 		review.size * review.scale)
 	var to := Rect2(Vector2(get_global_rect().end.x + 80.0, from.position.y), from.size * 0.2)
 	_put_away()
-	_flight = EnvelopeFlight.fly(self, from, to, true, session.data)
+	_flight = EnvelopeFlight.fly(self, from, to, true, session.kernel.data)
 	_flight.landed.connect(_send)
 
 
 func _send() -> void:
 	_flight = null
-	if _phase != "fly" or session.state == null or session.state != _sealing_state:
+	if _phase != "fly" or session.kernel.state == null or session.kernel.state != _sealing_state:
 		cancel()   # another reign took the table while the envelope flew: it sends nothing of its own
 		return
 	var result: Dictionary = await session.ask(&"deploy_drafts")
@@ -331,7 +331,7 @@ func _draw_seal() -> void:
 	if _phase == "" or _phase == "fly":
 		return
 	var layer: Control = %SealLayer
-	var need := session.data.bal("war_deploy_%s_s" % _phase)
+	var need := session.kernel.data.bal("war_deploy_%s_s" % _phase)
 	var k := clampf(_t / maxf(need, 0.001), 0.0, 1.0) if _phase != "roll" else 1.0
 	var at := Vector2(layer.size.x * 0.5, layer.size.y - wax_y_px)
 	var r := wax_px * (k if _phase == "wax" else 1.0)

@@ -19,12 +19,12 @@ func before_each() -> void:
 
 ## A point on foreign ground on purpose: the crown's controlled provinces refuse a spy.
 func _land() -> Vector2:
-	var ids := session.data.manors.keys()
+	var ids := session.kernel.data.manors.keys()
 	ids.sort()
 	for id: int in ids:
-		if not SpySystem.province_controlled(session.data, session.state, MapManors.province_of(session.data, id, session.state)):
-			var p := MapTerrain.cell_center(session.data, session.data.cells[id])
-			if CourierSystem.spy_eta_days(session.data, session.state, p) <= int(session.data.bal("courier_max_days")):
+		if not SpySystem.province_controlled(session.kernel.data, session.kernel.state, MapManors.province_of(session.kernel.data, id, session.kernel.state)):
+			var p := MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[id])
+			if CourierSystem.spy_eta_days(session.kernel.data, session.kernel.state, p) <= int(session.kernel.data.bal("courier_max_days")):
 				return p
 	assert_true(false, "no reachable foreign point")
 	return Vector2(-1, -1)
@@ -37,22 +37,22 @@ func test_a_right_click_on_the_ground_offers_a_spy_and_sends_him() -> void:
 	assert_string_contains(_menu.get_item_text(0), "spy")
 	_menu.hide()
 	_menu.id_pressed.emit(SpyOrderMenu.SEND)
-	assert_eq(session.state.couriers.size(), 1)
-	assert_eq(String(session.state.couriers[0]["kind"]), "spy")
+	assert_eq(session.kernel.state.couriers.size(), 1)
+	assert_eq(String(session.kernel.state.couriers[0]["kind"]), "spy")
 
 
 func test_every_land_card_offers_a_spy() -> void:
-	var s := session.state
+	var s := session.kernel.state
 	# Not every manor of the pack sits in a province (a "wildlands" cell has
 	# none, data/maps/beria/political/manors.csv) — the first one that does,
 	# so the province_card branch is genuinely exercised.
 	var cell := -1
-	for c: int in session.data.manors.keys():
-		if MapManors.province_of(session.data, c, s) != "":
+	for c: int in session.kernel.data.manors.keys():
+		if MapManors.province_of(session.kernel.data, c, s) != "":
 			cell = c
 			break
-	for card: Dictionary in [MapObjects.manor_card(session.data, s, cell),
-			MapObjects.province_card(session.data, s, MapManors.province_of(session.data, cell, s))]:
+	for card: Dictionary in [MapObjects.manor_card(session.kernel.data, s, cell),
+			MapObjects.province_card(session.kernel.data, s, MapManors.province_of(session.kernel.data, cell, s))]:
 		var codes: Array = (card.get("actions", []) as Array).map(func(a: Dictionary) -> String: return String(a["action_code"]))
 		assert_has(codes, "SPY_SEND", String(card["kind"]))
 
@@ -80,7 +80,7 @@ func test_a_right_click_while_aiming_withdraws_the_aim_not_a_spy() -> void:
 	var spies := SpyOrderMenu.new()
 	add_child_autofree(spies)
 	spies.follow(map, army)
-	var code := String(MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state)[0]["regiment_code"])
+	var code := String(MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]["regiment_code"])
 	map.army_menu_requested.emit(code, Vector2(10, 10))
 	army.hide()
 	army.id_pressed.emit(0)   # MARCH: aims

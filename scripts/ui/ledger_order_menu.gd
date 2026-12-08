@@ -27,7 +27,7 @@ func open_for(node_id: String, rows: Array, at: Vector2) -> void:
 	clear()
 	for i in rows.size():
 		var row: Dictionary = rows[i]
-		add_item(Ledger.order_text(session.data, row, node_id), i)
+		add_item(Ledger.order_text(session.kernel.data, row, node_id), i)
 		var hint := String(row.get("hint", ""))
 		if hint != "":
 			set_item_tooltip(i, hint)

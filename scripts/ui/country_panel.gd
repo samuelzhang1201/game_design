@@ -67,28 +67,28 @@ func follow(map: Control) -> void:
 ## Show the kingdom with this code, or clear when it is "" / unknown. Safe to
 ## call every mouse move: repeats on the same country are ignored.
 func show_country(kingdom_code: String) -> void:
-	var version := 0 if session.state == null else session.state.province_owner.size()
+	var version := 0 if session.kernel.state == null else session.kernel.state.province_owner.size()
 	if kingdom_code == _shown_code and version == _shown_version:
 		return
 	_shown_code = kingdom_code
 	_shown_version = version
-	var row: Dictionary = session.data.kingdoms.get(kingdom_code, {})
+	var row: Dictionary = session.kernel.data.kingdoms.get(kingdom_code, {})
 	if row.is_empty():
 		_clear()
 		return
-	var entry := MapObjects.describe(session.data,
-		{"kind": "kingdom", "state_id": int(row["state_id"])}, session.state)
+	var entry := MapObjects.describe(session.kernel.data,
+		{"kind": "kingdom", "state_id": int(row["state_id"])}, session.kernel.state)
 	if entry.is_empty():
 		_clear()
 		return
 	_title.text = String(entry["title"])
-	_swatch.color = MapPalette.color_of(session.data, kingdom_code)
+	_swatch.color = MapPalette.color_of(session.kernel.data, kingdom_code)
 	_refresh_realm()
 	for child in _rows.get_children():
 		child.queue_free()
 	for line: Variant in entry["lines"]:
 		var l := Label.new()
-		l.text = Words.text(session.data, session.state, line)
+		l.text = Words.text(session.kernel.data, session.kernel.state, line)
 		l.theme_type_variation = &"CardText"
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_rows.add_child(l)
@@ -98,12 +98,12 @@ func show_country(kingdom_code: String) -> void:
 ## The temper grid: shown, and filled from the live metrics, only while the
 ## card is the player's own realm — a foreign court's mood is not known.
 func _refresh_realm() -> void:
-	var mine := session.state != null and _shown_code == session.data.resolve_realm("player_realm")
+	var mine := session.kernel.state != null and _shown_code == session.kernel.data.resolve_realm("player_realm")
 	_realm_grid.visible = mine
 	if not mine:
 		return
 	for key: String in _realm_values:
-		(_realm_values[key] as Label).text = str(int(session.state.metrics.get(key, 0.0)))
+		(_realm_values[key] as Label).text = str(int(session.kernel.state.metrics.get(key, 0.0)))
 
 
 

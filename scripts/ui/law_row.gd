@@ -46,7 +46,7 @@ func _ready() -> void:
 ## cannot be authored; MapDetailPanel's build menu does the same).
 func setup(law_id: String, titled: bool, gapped := false) -> void:
 	_law = law_id
-	var repo := session.data
+	var repo := session.kernel.data
 	var d := LawSystem.def(repo, law_id)
 	%Label.text = String(d["label"])
 	var group := String(d.get("group", ""))
@@ -89,8 +89,8 @@ func reset() -> void:
 ## `places` is the screen's signature of the realm's recipients (provinces and
 ## land units held now), so a same-day change of either is read again.
 func refresh(places := "") -> void:
-	var repo := session.data
-	var state := session.state
+	var repo := session.kernel.data
+	var state := session.kernel.state
 	if state == null or _law == "":
 		return
 	var decreed := LawSystem.decreed(repo, state, _law)
@@ -122,9 +122,9 @@ func refresh(places := "") -> void:
 	%Effects.text = "%s: %s" % [_word("effects"), summary] if summary != "" else ""
 	var refused := not Msg.is_ok(_preview["refusal"])
 	var unchanged := String(_preview.get("refusal_key", "")) == "unchanged"
-	%Preview.text = "" if unchanged else (refusal_words(session.data, session.state, _preview) if refused else _cost_words(_preview))
+	%Preview.text = "" if unchanged else (refusal_words(session.kernel.data, session.kernel.state, _preview) if refused else _cost_words(_preview))
 	%Decree.disabled = refused
-	%Decree.tooltip_text = refusal_words(session.data, session.state, _preview) if unchanged else ""
+	%Decree.tooltip_text = refusal_words(session.kernel.data, session.kernel.state, _preview) if unchanged else ""
 	%Effects.visible = %Effects.text != ""
 	%Preview.visible = %Preview.text != ""
 	%Notes.visible = %Effects.visible or %Preview.visible
@@ -141,7 +141,7 @@ func _delivery_words(d: Dictionary) -> String:
 			parts.append("%d / %d %s" % [int(k["reached"]), int(k["total"]),
 				{"province": _word("provinces"), "town": _word("camps"), "unit": _word("units_in_the_field")}[kind]])
 	var text := (" %s " % _word("and")).join(parts) if not parts.is_empty() \
-		else "0 / 0 %s" % (_word("provinces") if String(LawSystem.def(session.data, _law)["scope"]) == "province" else _word("camps"))
+		else "0 / 0 %s" % (_word("provinces") if String(LawSystem.def(session.kernel.data, _law)["scope"]) == "province" else _word("camps"))
 	var riding := int(d["riding"])
 	if riding > 0:
 		var last := int(d["last_days"])

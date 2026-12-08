@@ -3,7 +3,7 @@ extends Control
 ## THE TITLE'S LIVING REALM (owner 2026-10-01, title plan A, "The Living
 ## Realm"): behind the title menu, the live 3D map of the player's own seat —
 ## the reign the player is about to take, as Start would begin it (a preview
-## GameState of the same seed, never session.state) — the camera drifting slowly
+## GameState of the same seed, never session.kernel.state) — the camera drifting slowly
 ## round the home province, the sun turning, the clouds and the wind moving.
 ## No HUD, no picking: it is a picture. Start sweeps the camera down to the
 ## game's own opening view (`sweep`) so the reign opens where the title left it;
@@ -48,8 +48,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if preview == null:
-		preview = CampaignFactory.new_campaign(session.data, int(session.data.bal("ui_title_seed")))
-	view = Map3DView.create(session.data)
+		preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
+	view = Map3DView.create(session.kernel.data)
 	view.set_meta("state_fn", func() -> GameState: return preview)  # whose reign the map draws
 	_view_filter = view.mouse_filter
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -74,9 +74,9 @@ func _open_step() -> void:
 	view.get_node("Hud").visible = false
 	ctx.clock_fn = func() -> int: return 1
 	ctx.day_fn = func() -> float: return _day
-	_day = session.data.bal("ui_title_day_share")
-	_distance = session.data.bal("ui_title_distance_m")
-	_yaw = session.data.bal("ui_title_yaw_deg")
+	_day = session.kernel.data.bal("ui_title_day_share")
+	_distance = session.kernel.data.bal("ui_title_distance_m")
+	_yaw = session.kernel.data.bal("ui_title_yaw_deg")
 	_centre = ctx.home()
 	_place()
 	opened.emit()
@@ -91,8 +91,8 @@ func _process(delta: float) -> void:
 	if _sweep_t >= 0.0:
 		_step_sweep(delta)
 		return
-	_yaw += session.data.bal("ui_title_drift_deg_per_s") * delta
-	_day = fposmod(_day + session.data.bal("ui_title_day_per_s") * delta, 1.0)
+	_yaw += session.kernel.data.bal("ui_title_drift_deg_per_s") * delta
+	_day = fposmod(_day + session.kernel.data.bal("ui_title_day_per_s") * delta, 1.0)
 	_place()
 
 func _place() -> void:
@@ -114,7 +114,7 @@ func sweep(to: GameState = null) -> void:
 	_sweep_t = 0.0
 
 func _step_sweep(delta: float) -> void:
-	_sweep_t = minf(_sweep_t + delta / maxf(session.data.bal("ui_title_sweep_s"), 0.01), 1.0)
+	_sweep_t = minf(_sweep_t + delta / maxf(session.kernel.data.bal("ui_title_sweep_s"), 0.01), 1.0)
 	var k := _sweep_t * _sweep_t * (3.0 - 2.0 * _sweep_t)  # smoothstep
 	var rig := view.get_node("Viewport/World/CameraRig") as Map3DCameraRig
 	_distance = lerpf(_sweep_from.x, rig.start_distance(), k)
@@ -135,7 +135,7 @@ func hand_over() -> void:
 	set_process(false)
 	remove_child(view)
 	view.remove_meta("state_fn")
-	ctx.state_fn = func() -> GameState: return session.state
+	ctx.state_fn = func() -> GameState: return session.kernel.state
 	ctx.clock_fn = func() -> int: return session.clock.speed
 	ctx.day_fn = func() -> float: return session.clock.day_progress
 	view.get_node("Hud").visible = true
@@ -152,7 +152,7 @@ static func take_handed() -> Map3DView:
 ## The place the title shows, for its caption: the home province's capital
 ## town and the house that holds it.
 func caption() -> Dictionary:
-	return caption_of(session.data, preview)
+	return caption_of(session.kernel.data, preview)
 
 static func caption_of(data: DataRepository, reign: GameState) -> Dictionary:
 	var code := MapManors.home_province(data, reign)

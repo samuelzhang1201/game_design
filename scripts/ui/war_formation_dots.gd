@@ -10,14 +10,14 @@ var session: Session:
 
 
 func _draw() -> void:
-	if not has_meta("figures") or session.data == null:
+	if not has_meta("figures") or session.kernel.data == null:
 		return
 	var n := int(get_meta("figures"))
-	var gap := session.data.bal("war_formation_dot_gap_px")
-	var radius := session.data.bal("war_formation_dot_r_px")
-	var ink: Color = session.data.war_palette["ink"]
-	var rubric: Color = session.data.war_palette["rubric"]
-	for row: Dictionary in session.data.army_formations:
+	var gap := session.kernel.data.bal("war_formation_dot_gap_px")
+	var radius := session.kernel.data.bal("war_formation_dot_r_px")
+	var ink: Color = session.kernel.data.war_palette["ink"]
+	var rubric: Color = session.kernel.data.war_palette["rubric"]
+	for row: Dictionary in session.kernel.data.army_formations:
 		if int(row["figures"]) != n:
 			continue
 		var top := INF
@@ -26,17 +26,17 @@ func _draw() -> void:
 			draw_circle(at, radius, ink)
 			top = minf(top, at.y)
 		var font := UiPalette.role_font("header")
-		var px := int(session.data.bal("war_formation_label_px"))
+		var px := int(session.kernel.data.bal("war_formation_label_px"))
 		var word := "FRONT ▲"
 		var w := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		draw_string(font, Vector2((size.x - w) * 0.5, top - session.data.bal("war_formation_label_gap_px")),
+		draw_string(font, Vector2((size.x - w) * 0.5, top - session.kernel.data.bal("war_formation_label_gap_px")),
 			word, HORIZONTAL_ALIGNMENT_LEFT, -1, px, rubric)
 		return
 
 func deployment_slots() -> Array:
 	var n := int(get_meta("figures", 0))
-	if session.data != null:
-		for row: Dictionary in session.data.army_formations:
+	if session.kernel.data != null:
+		for row: Dictionary in session.kernel.data.army_formations:
 			if int(row["figures"]) == n:
 				return row["slots"]
 	return []

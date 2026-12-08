@@ -8,7 +8,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 var old_data: DataRepository
 
 func before_each() -> void:
-	old_data = session.data
+	old_data = session.kernel.data
 	session.use_data(SuiteData.repo())
 	session.run(&"restart")
 	assert_eq(session.run(&"start_campaign"), Kernel.Result.OK)
@@ -20,6 +20,6 @@ func after_each() -> void:
 func test_archer_field_battle_forms() -> void:
 	var own := BattleStage.stage(session, "archers")
 	assert_ne(own, "")
-	var battle := BattleSystem.battle_of(session.state, own)
+	var battle := BattleSystem.battle_of(session.kernel.state, own)
 	assert_false(battle.is_empty(), "the staged contact forms a battle (no spot by the shore)")
 	assert_eq(battle.get("town", ""), "", "a field battle, not a town's")

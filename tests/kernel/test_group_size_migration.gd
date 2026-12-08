@@ -83,13 +83,13 @@ func test_load_and_resumed_day_boundary_regroup_even_after_living_v2() -> void:
 	f.state.day_resolution = tx
 	var path: String = preload("res://tests/run_dir.gd").dir("group_size_migration").path_join("boundary.json")
 	assert_true(SaveLoad.save_game(f.state, path))
-	var old_data: DataRepository = session.data
-	var old_state: GameState = session.state
+	var old_data: DataRepository = session.kernel.data
+	var old_state: GameState = session.kernel.state
 	session.use_data(f.repo)
-	assert_eq(session.run(&"load_campaign", [path]), Kernel.Result.OK, session.last_error_detail)
-	assert_eq(session.state.battles[0].groups[f.code].size(), 3, "load retains the old day inputs")
-	assert_eq(session.state.day_resolution, tx)
-	var resumed := GameState.from_dict(session.state.to_dict(), false)
+	assert_eq(session.run(&"load_campaign", [path]), Kernel.Result.OK, session.kernel.last_error_detail)
+	assert_eq(session.kernel.state.battles[0].groups[f.code].size(), 3, "load retains the old day inputs")
+	assert_eq(session.kernel.state.day_resolution, tx)
+	var resumed := GameState.from_dict(session.kernel.state.to_dict(), false)
 	var uninterrupted := GameState.from_dict(f.state.to_dict(), false)
 	assert_eq(TickEngine.new(f.repo).resolve_day(resumed).status, "complete")
 	assert_eq(TickEngine.new(f.repo).resolve_day(uninterrupted).status, "complete")

@@ -26,7 +26,7 @@ func test_the_turn_rate_is_the_compass_key() -> void:
 	await wait_process_frames(1)
 	var r0 := w.rotation
 	w._process(1.0)
-	assert_almost_eq(w.rotation - r0, deg_to_rad(session.data.bal("map_compass_turn_deg_per_s")), 0.0001)
+	assert_almost_eq(w.rotation - r0, deg_to_rad(session.kernel.data.bal("map_compass_turn_deg_per_s")), 0.0001)
 
 func test_overlays_exist_after_the_menu_shows() -> void:
 	GameRoot.stepwise_overlays = true
@@ -96,7 +96,7 @@ func test_premenu_black_holds_the_wheel() -> void:
 		assert_true(wheel.is_visible_in_tree(), "turning before the title is up")
 
 ## The launch black's start/load guard, counted on the real work: a start is a
-## call of session.campaign_maker, a load is a new GameState instance carrying the
+## call of session.kernel.campaign_maker, a load is a new GameState instance carrying the
 ## saved reign's marker tick (seen through SignalHub.state_changed).
 const SAVED_TICK := 7
 var _starts := 0
@@ -113,9 +113,9 @@ func _launch_with_a_save() -> GameRoot:
 	_starts = 0
 	_loads = 0
 	_seen_loads.clear()
-	_maker_before = session.campaign_maker
+	_maker_before = session.kernel.campaign_maker
 	var inner := _maker_before
-	session.campaign_maker = func(d: DataRepository, seed_value: int) -> GameState:
+	session.kernel.campaign_maker = func(d: DataRepository, seed_value: int) -> GameState:
 		_starts += 1
 		return inner.call(d, seed_value)
 	session.on(&"revision", _on_state_changed)
@@ -124,7 +124,7 @@ func _launch_with_a_save() -> GameRoot:
 	return r
 
 func _on_state_changed() -> void:
-	var s := session.state
+	var s := session.kernel.state
 	if s != null and s.tick == SAVED_TICK and not _seen_loads.has(s.get_instance_id()):
 		_seen_loads.append(s.get_instance_id())
 		_loads += 1
@@ -136,7 +136,7 @@ func _settle(r: GameRoot) -> void:
 func _restore_launch() -> void:
 	session.off(&"revision", _on_state_changed)
 	if _maker_before.is_valid():
-		session.campaign_maker = _maker_before
+		session.kernel.campaign_maker = _maker_before
 
 func test_continue_twice_loads_once() -> void:
 	var r := _launch_with_a_save()

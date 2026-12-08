@@ -17,12 +17,12 @@ var _ctx: Map3DContext
 
 func before_each() -> void:
 	session.run(&"start_campaign", [42])
-	var codes: Array = session.data.burgs.keys()
+	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	var a := String(codes[0])
 	var f := FileAccess.open(_csv, FileAccess.WRITE)
 	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale")
-	var b: Dictionary = session.data.burgs[a]
+	var b: Dictionary = session.kernel.data.burgs[a]
 	var at := Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
 	f.store_line("%s,0,%f,%f,0,chapel,1.0,1.0" % [a, at.x, at.y])
 	# cottage_a's scale and height_scale are deliberately DIFFERENT (0.8 vs
@@ -30,7 +30,7 @@ func before_each() -> void:
 	# `scale` for both axes) would fail test_height_scale_reaches_the_transform.
 	f.store_line("%s,1,%f,%f,90,cottage_a,0.8,2.0" % [a, at.x + 20.0, at.y])
 	f.close()
-	_ctx = Map3DContext.new(session.data, WORLD)
+	_ctx = Map3DContext.new(session.kernel.data, WORLD)
 	_ctx.height_fn = func(_xz: Vector2) -> float: return HEIGHT
 	_layer = Map3DLayerHouses.new()
 	_layer.houses_override = Map3DHouses.load_csv(_csv)
@@ -47,7 +47,7 @@ func test_each_type_keeps_its_total_count() -> void:
 
 func test_every_instance_sits_on_the_ground() -> void:
 	_layer.refresh(_home())
-	var clear: float = session.data.bal("map3d_house_seat_clear_m")
+	var clear: float = session.kernel.data.bal("map3d_house_seat_clear_m")
 	# Deviation from the brief: under the headless dummy renderer GUT runs
 	# under, MultiMeshInstance3D.get_instance_transform() never reflects what
 	# set_instance_transform() wrote — verified directly, even for a
@@ -67,7 +67,7 @@ func test_every_instance_sits_on_the_ground() -> void:
 
 func test_a_small_camera_move_does_not_rebuild() -> void:
 	assert_true(_layer.refresh(_home()), "the first call builds")
-	var step: float = session.data.bal("map3d_house_rebuild_move_m")
+	var step: float = session.kernel.data.bal("map3d_house_rebuild_move_m")
 	assert_false(_layer.refresh(_home() + Vector2(step * 0.4, 0.0)),
 		"cut once per camera pose, never per frame")
 	assert_true(_layer.refresh(_home() + Vector2(step * 1.5, 0.0)),
@@ -133,15 +133,15 @@ func test_a_house_on_a_slope_stands_on_its_highest_ground_over_its_footing() -> 
 	var mesh_box: AABB = _layer._aabbs["chapel"]
 	var h := {"at": at, "scale": 1.0, "yaw_deg": 0.0}
 	var ys: Array = []
-	for c in Map3DHouses.footprint_grid(h, mesh_box, session.data.bal("map3d_house_ground_inset"),
-			int(session.data.bal("map3d_house_ground_samples"))):
+	for c in Map3DHouses.footprint_grid(h, mesh_box, session.kernel.data.bal("map3d_house_ground_inset"),
+			int(session.kernel.data.bal("map3d_house_ground_samples"))):
 		ys.append(HEIGHT + 0.1 * (c.x - at.x))
 	var highest: float = ys.max()
 	var lowest: float = ys.min()
 	assert_gt(highest - lowest, 1.0, "the fixture slope is real")
 	if xforms.size() > 0:
 		assert_almost_eq((xforms[0] as Transform3D).origin.y,
-			highest + session.data.bal("map3d_house_seat_clear_m"), 0.001,
+			highest + session.kernel.data.bal("map3d_house_seat_clear_m"), 0.001,
 			"a house stands on the highest ground under it, never buried")
 	if xforms.size() > 0:
 		var t := xforms[0] as Transform3D
@@ -181,8 +181,8 @@ func test_a_steep_site_still_buries_nothing() -> void:
 	_layer.refresh(at)
 	var mesh_box: AABB = _layer._aabbs["chapel"]
 	var h := {"at": at, "scale": 1.0, "yaw_deg": 0.0}
-	var ground := Map3DHouses.ground_under(h, mesh_box, session.data.bal("map3d_house_ground_inset"),
-		int(session.data.bal("map3d_house_ground_samples")), _ctx.height_at)
+	var ground := Map3DHouses.ground_under(h, mesh_box, session.kernel.data.bal("map3d_house_ground_inset"),
+		int(session.kernel.data.bal("map3d_house_ground_samples")), _ctx.height_at)
 	for t: Transform3D in _layer.transforms_of("chapel"):
 		assert_gte(t.origin.y, ground.y, "the uphill wall is not under the hill")
 
@@ -208,7 +208,7 @@ func test_only_a_near_settlement_casts_shadows() -> void:
 	assert_true(_drawn_batches("chapel", false).is_empty())
 	assert_eq(near.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
 	assert_eq(near.multimesh.instance_count, 1, "at the camera: it casts")
-	var off := session.data.bal("map3d_house_shadow_m") + 500.0
+	var off := session.kernel.data.bal("map3d_house_shadow_m") + 500.0
 	_layer.refresh(at + Vector2(off, 0.0))
 	assert_false(near.visible)
 	var far: MultiMeshInstance3D = _drawn_batches("chapel", false)[0]
@@ -220,7 +220,7 @@ func test_only_a_near_settlement_casts_shadows() -> void:
 
 ## ... and with the camera far out (a house a few px, its shadow one) none does.
 func test_far_out_no_house_casts() -> void:
-	_ctx.distance = session.data.bal("map3d_house_shadow_view_m") + 1000.0
+	_ctx.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1000.0
 	_layer.refresh(_home())
 	assert_true(_drawn_batches("chapel", true).is_empty())
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).multimesh.instance_count, 1, "drawn, unshadowed")
@@ -254,7 +254,7 @@ func test_houses_wear_their_own_colour_variants() -> void:
 func test_the_tint_arrays_are_the_bakes_palettes() -> void:
 	var node: Map3DLayerHouses = (load("res://scenes/map3d/map3d_world.tscn") as PackedScene) \
 		.instantiate().get_node("Houses")
-	var t := session.data.map3d_bake
+	var t := session.kernel.data.map3d_bake
 	var walls: PackedColorArray = node.wall_tints
 	var roofs: PackedColorArray = node.roof_tints
 	var trims: PackedColorArray = node.trim_tints
@@ -269,9 +269,9 @@ func test_the_tint_arrays_are_the_bakes_palettes() -> void:
 
 
 func _home() -> Vector2:
-	var codes: Array = session.data.burgs.keys()
+	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
-	var b: Dictionary = session.data.burgs[String(codes[0])]
+	var b: Dictionary = session.kernel.data.burgs[String(codes[0])]
 	return Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
 
 
@@ -279,10 +279,10 @@ func _home() -> Vector2:
 ## the SEA and a moored ship's origin — its waterline — on it, whatever the
 ## ground under them says (the fixture's ground stands at HEIGHT).
 func test_a_pier_and_a_ship_are_seated_on_the_sea_not_the_ground() -> void:
-	var codes: Array = session.data.burgs.keys()
+	var codes: Array = session.kernel.data.burgs.keys()
 	codes.sort()
 	var a := String(codes[0])
-	var b: Dictionary = session.data.burgs[a]
+	var b: Dictionary = session.kernel.data.burgs[a]
 	var at := Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
 	var f := FileAccess.open(_csv, FileAccess.WRITE)
 	f.store_line("burg_code,rank,x_m,z_m,yaw_deg,type,scale,height_scale")
@@ -295,7 +295,7 @@ func test_a_pier_and_a_ship_are_seated_on_the_sea_not_the_ground() -> void:
 	_layer.refresh(_home())
 	var sea := float(WORLD["sea_y"])
 	assert_almost_eq((_layer.transforms_of("pier")[0] as Transform3D).origin.y,
-		sea + session.data.bal("map3d_pier_deck_m"), 0.001, "the pier's deck stands over the sea")
+		sea + session.kernel.data.bal("map3d_pier_deck_m"), 0.001, "the pier's deck stands over the sea")
 	assert_almost_eq((_layer.transforms_of("cog")[0] as Transform3D).origin.y, sea, 0.001,
 		"the ship's waterline is the sea's level")
 
@@ -305,9 +305,9 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	var at := _home()
 	var second := ""
 	var farthest := 0.0
-	var limit := session.data.bal("map3d_house_view_m") - session.data.bal("map3d_house_rebuild_move_m") * 2.0
-	for code: String in session.data.burgs:
-		var b: Dictionary = session.data.burgs[code]
+	var limit := session.kernel.data.bal("map3d_house_view_m") - session.kernel.data.bal("map3d_house_rebuild_move_m") * 2.0
+	for code: String in session.kernel.data.burgs:
+		var b: Dictionary = session.kernel.data.burgs[code]
 		var point := _ctx.to_world(Vector2(float(b["x"]), float(b["y"])))
 		var distance := point.distance_to(at)
 		if code != first and distance < limit and distance > farthest:
@@ -316,7 +316,7 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 	assert_ne(second, "", "the pack has another settlement inside the unchanged range")
 	if second == "": return
 	var other: Dictionary = _layer.houses_override[first][0].duplicate(true)
-	var burg: Dictionary = session.data.burgs[second]
+	var burg: Dictionary = session.kernel.data.burgs[second]
 	other["at"] = _ctx.to_world(Vector2(float(burg["x"]), float(burg["y"])))
 	_layer.houses_override[second] = [other]
 	_layer.refresh(at)
@@ -331,12 +331,12 @@ func test_separate_settlements_keep_independent_native_culling_bounds() -> void:
 		assert_eq(enclosed, 1, "each native bound contains its own house, without spanning the other settlement")
 		assert_lt(node.custom_aabb.size.x, farthest)
 	var identities := batches.duplicate()
-	_layer.refresh(at + Vector2(session.data.bal("map3d_house_rebuild_move_m") * 1.5, 0))
+	_layer.refresh(at + Vector2(session.kernel.data.bal("map3d_house_rebuild_move_m") * 1.5, 0))
 	for node: MultiMeshInstance3D in identities: assert_true(_layer.get_children().has(node), "a camera rebuild reuses immutable chunks")
 	var transforms := _layer.transforms_of("chapel").duplicate()
 	var variants := _layer.variants_of("chapel").duplicate()
 	_ctx.target = at
-	_ctx.distance = session.data.bal("map3d_house_shadow_view_m") + 1.0
+	_ctx.distance = session.kernel.data.bal("map3d_house_shadow_view_m") + 1.0
 	_layer._on_camera_moved()
 	assert_eq(_drawn_batches("chapel", false).size(), 1, "far zoom retains batching when the clusters share the screen")
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).custom_aabb, AABB(), "ordinary far batches retain native buffer bounds")
@@ -410,10 +410,10 @@ func test_hidden_chunks_do_not_reappear_on_a_camera_signal_and_source_change_rel
 func test_lod_transitions_restore_only_the_selected_cached_batches() -> void:
 	_ctx.target = _home()
 	_layer.refresh(_ctx.target)
-	_ctx.distance = session.data.bal("map3d_lod_houses_m") + 1.0
+	_ctx.distance = session.kernel.data.bal("map3d_lod_houses_m") + 1.0
 	_layer._on_camera_moved()
 	for node: MultiMeshInstance3D in _layer.get_children(): assert_false(node.visible)
-	_ctx.distance = session.data.bal("map3d_lod_houses_m") - session.data.bal("map3d_lod_margin_m") - 1.0
+	_ctx.distance = session.kernel.data.bal("map3d_lod_houses_m") - session.kernel.data.bal("map3d_lod_margin_m") - 1.0
 	_layer._on_camera_moved()
 	assert_eq(_layer.counts()["chapel"], 1)
 	for i: int in 3:

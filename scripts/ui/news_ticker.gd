@@ -44,8 +44,8 @@ func _ready() -> void:
 	_quiet = $Row/Crawl/Quiet
 	_history_panel = $History
 	_history_list = $History/Scroll/Entries
-	if session.data != null:
-		_speed = session.data.bal("news_ticker_speed")
+	if session.kernel.data != null:
+		_speed = session.kernel.data.bal("news_ticker_speed")
 	_log_button.toggled.connect(func(on: bool) -> void: show_history(on))
 	_clip.resized.connect(_centre_label)
 	session.news_published.connect(add_item)
@@ -59,7 +59,7 @@ func _dress_leather() -> void:
 	var glass := StyleBoxFlat.new()
 	glass.bg_color = GLASS
 	glass.set_corner_radius_all(8)
-	var framed := session.data != null and float(session.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
+	var framed := session.kernel.data != null and float(session.kernel.data.balance.get("ui_nav_grouped", 0.0)) > 0.0
 	if framed:
 		glass.border_color = Color(UiPalette.BORDER_GOLD, 0.35)
 		glass.set_border_width_all(1)
@@ -97,7 +97,7 @@ func place_on_table(band: Rect2) -> void:
 func add_item(text: String) -> void:
 	if text.strip_edges() == "":
 		return
-	var date := Calendar.date_of_day(NewsDate.day(session.state)) if session.state != null else ""
+	var date := Calendar.date_of_day(NewsDate.day(session.kernel.state)) if session.kernel.state != null else ""
 	_items.append(text)
 	while _items.size() > MAX_ITEMS:
 		_items.pop_front()

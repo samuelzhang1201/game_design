@@ -48,7 +48,7 @@ static func ticks(length_units: float, step: float) -> PackedFloat32Array:
 static func draw(ci: CanvasItem, a: Vector2, b: Vector2, tick_pts: PackedVector2Array,
 		text: String, px: float = 1.0, ink_over := Color(0, 0, 0, 0), arrow := false,
 		path := PackedVector2Array()) -> void:
-	var data := Session.of(ci as Node).data
+	var data := Session.of(ci as Node).kernel.data
 	var ink := ink_over if ink_over.a > 0.0 else MapPalette.named(data, "ruler_ink")
 	var halo := MapPalette.named(data, "ruler_halo")
 	halo.a = data.bal("map_ruler_halo_alpha")

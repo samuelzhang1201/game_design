@@ -8,8 +8,8 @@ extends SessionTest
 func _room() -> WarRoomScreen:
 	session.run(&"start_campaign", [44])
 	session.run(&"next_tick")
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -51,8 +51,8 @@ func _open_land(screen: WarRoomScreen) -> Vector2:
 		for fx: float in [0.5, 0.4, 0.6, 0.3, 0.7]:
 			var at := Vector2(view.size) * Vector2(fx, fy)
 			var pk := view.pack_at(at)
-			if pk.x >= 0.0 and view.piece_under(at) == "" and MapEconomy.cell_at(session.data, pk) >= 0 \
-					and not MapTerrain.is_water(session.data.cells[MapEconomy.cell_at(session.data, pk)]):
+			if pk.x >= 0.0 and view.piece_under(at) == "" and MapEconomy.cell_at(session.kernel.data, pk) >= 0 \
+					and not MapTerrain.is_water(session.kernel.data.cells[MapEconomy.cell_at(session.kernel.data, pk)]):
 				return at
 	return Vector2(-1, -1)
 
@@ -79,10 +79,10 @@ func test_a_right_click_on_open_ground_places_a_supposed_piece_through_the_form(
 	var tally := EventTally.new(session).watch(&"plans_changed", false)
 	(form.get_node("%Place") as Button).pressed.emit()
 	assert_eq(tally.count(&"plans_changed"), 1)
-	var pieces: Dictionary = session.state.war_plans["pieces"]
+	var pieces: Dictionary = session.kernel.state.war_plans["pieces"]
 	assert_eq(pieces.size(), 1)
 	var p: Dictionary = pieces.values()[0]
-	assert_eq(int(p["heads"]), int(session.data.bal("war_plan_heads_default")))
+	assert_eq(int(p["heads"]), int(session.kernel.data.bal("war_plan_heads_default")))
 	await wait_process_frames(2)
 	assert_not_null(view.plan_pieces().piece(String(pieces.keys()[0])), "the piece stands on the table")
 
@@ -108,7 +108,7 @@ func test_a_rows_slot_draws_a_front_in_that_sides_colour_facing_the_other_side()
 	for y: float in [0.6, 0.5, 0.7, 0.4, 0.3, 0.75, 0.25]:
 		var a := Vector2(view.size) * Vector2(0.3, y)
 		var b := Vector2(view.size) * Vector2(0.6, y)
-		var clear := WarRoom.pieces(session.data, session.state, view.drawn()).all(func(q: Dictionary) -> bool:
+		var clear := WarRoom.pieces(session.kernel.data, session.kernel.state, view.drawn()).all(func(q: Dictionary) -> bool:
 			var at: Variant = view.screen_pos_of_px(q["at"])
 			return at == null or Geometry2D.get_closest_point_to_segment(at, a, b).distance_to(at) > 80.0)
 		if clear and view.pack_at(a).x >= 0.0 and view.pack_at(b).x >= 0.0:
@@ -123,7 +123,7 @@ func test_a_rows_slot_draws_a_front_in_that_sides_colour_facing_the_other_side()
 	var target := view.camera_rig().target
 	_drag(view, from, to)
 	assert_eq(view.camera_rig().target, target, "drawing never pans")
-	var fronts: Array = (session.state.war_plans["strokes"] as Dictionary).values().filter(
+	var fronts: Array = (session.kernel.state.war_plans["strokes"] as Dictionary).values().filter(
 		func(st: Dictionary) -> bool: return String(st["kind"]) == "front")
 	assert_eq(fronts.size(), 1)
 	var s: Dictionary = fronts[0]
@@ -165,7 +165,7 @@ func test_a_phase_line_asks_its_name_and_keeps_it() -> void:
 	var edit := box.get_node("%NameEdit") as LineEdit
 	assert_eq(edit.text, "Line I", "prefilled with the next free name")
 	edit.text_submitted.emit("Line of the Ash")
-	var s: Dictionary = session.state.war_plans["strokes"].values()[0]
+	var s: Dictionary = session.kernel.state.war_plans["strokes"].values()[0]
 	assert_eq(String(s["name"]), "Line of the Ash")
 
 
@@ -175,13 +175,13 @@ func test_a_drag_carries_a_supposed_piece_and_delete_and_undo() -> void:
 	var at := _open_land(screen)
 	var id: String = session.run(&"place_plan_piece", ["infantry", 1000, WarPlans.UNKNOWN, view.pack_at(at), 0])
 	await wait_process_frames(2)
-	var spot: Vector2 = view.screen_pos_of_px(WarPlans.at_px(session.data, session.state.war_plans["pieces"][id]))
+	var spot: Vector2 = view.screen_pos_of_px(WarPlans.at_px(session.kernel.data, session.kernel.state.war_plans["pieces"][id]))
 	var to := spot + Vector2(60, 20)
 	_drag(view, spot, to)
-	assert_almost_eq(WarPlans.at_px(session.data, session.state.war_plans["pieces"][id]).distance_to(view.pack_at(to)), 0.0, 0.01,
+	assert_almost_eq(WarPlans.at_px(session.kernel.data, session.kernel.state.war_plans["pieces"][id]).distance_to(view.pack_at(to)), 0.0, 0.01,
 		"dropped where it was carried")
 	# a click chooses it, Delete removes it, undo puts it back
-	var now: Vector2 = view.screen_pos_of_px(WarPlans.at_px(session.data, session.state.war_plans["pieces"][id]))
+	var now: Vector2 = view.screen_pos_of_px(WarPlans.at_px(session.kernel.data, session.kernel.state.war_plans["pieces"][id]))
 	_button(view, now, true)
 	_button(view, now, false)
 	assert_eq(view.plan_input().chosen_id, id)
@@ -189,11 +189,11 @@ func test_a_drag_carries_a_supposed_piece_and_delete_and_undo() -> void:
 	k.pressed = true
 	k.keycode = KEY_DELETE
 	screen._unhandled_input(k)
-	assert_false((session.state.war_plans["pieces"] as Dictionary).has(id))
+	assert_false((session.kernel.state.war_plans["pieces"] as Dictionary).has(id))
 	k.keycode = KEY_Z
 	k.meta_pressed = true
 	screen._unhandled_input(k)
-	assert_true((session.state.war_plans["pieces"] as Dictionary).has(id), "undo puts it back")
+	assert_true((session.kernel.state.war_plans["pieces"] as Dictionary).has(id), "undo puts it back")
 
 
 func test_the_slip_reads_a_supposed_piece() -> void:
@@ -219,7 +219,7 @@ func test_the_scraper_removes_a_stroke() -> void:
 	var on: Vector2 = view.screen_pos_of_px(a.lerp(b, 0.5))
 	_button(view, on, true)
 	_button(view, on, false)
-	assert_false((session.state.war_plans["strokes"] as Dictionary).has(id))
+	assert_false((session.kernel.state.war_plans["strokes"] as Dictionary).has(id))
 
 
 
@@ -233,7 +233,7 @@ func test_the_blue_scraper_leaves_a_red_mark() -> void:
 	var on: Vector2 = view.screen_pos_of_px(a.lerp(b, 0.5))
 	_button(view, on, true)
 	_button(view, on, false)
-	assert_true((session.state.war_plans["strokes"] as Dictionary).has(id), "ours scrapes only ours")
+	assert_true((session.kernel.state.war_plans["strokes"] as Dictionary).has(id), "ours scrapes only ours")
 
 
 ## Ruling 17: the red arrow is drawn for a selected supposed piece, and goes with it.
@@ -245,19 +245,19 @@ func test_a_red_arrow_is_drawn_for_a_selected_supposed_piece() -> void:
 	await wait_process_frames(2)
 	var roll := screen.get_node("%ToolRoll") as WarToolRoll
 	assert_ne(roll.slot("arrow", "red").why, "")
-	var spot: Vector2 = view.screen_pos_of_px(WarPlans.at_px(session.data, session.state.war_plans["pieces"][id]))
+	var spot: Vector2 = view.screen_pos_of_px(WarPlans.at_px(session.kernel.data, session.kernel.state.war_plans["pieces"][id]))
 	_button(view, spot, true)
 	_button(view, spot, false)
 	assert_eq([view.plan_input().sel_side, view.plan_input().sel], ["red", [id]])
 	assert_eq(roll.slot("arrow", "red").why, "", "a supposed piece selected: the red arrow is live")
 	roll.slot("arrow", "red").pressed.emit("arrow")
 	_drag(view, spot + Vector2(10, 0), spot + Vector2(160, -40))
-	var arrows: Array = (session.state.war_plans["strokes"] as Dictionary).values().filter(
+	var arrows: Array = (session.kernel.state.war_plans["strokes"] as Dictionary).values().filter(
 		func(s: Dictionary) -> bool: return String(s["kind"]) == "arrow")
 	assert_eq(arrows.size(), 1)
 	assert_eq([String(arrows[0]["colour"]), String(arrows[0]["of"])], ["red", id])
 	session.run(&"remove_plan", [id])
-	assert_true((session.state.war_plans["strokes"] as Dictionary).is_empty(), "the piece's arrow went with it")
+	assert_true((session.kernel.state.war_plans["strokes"] as Dictionary).is_empty(), "the piece's arrow went with it")
 
 
 ## Ruling 18: a spy's report of foreign men is a hint the red arrow is drawn from.
@@ -266,7 +266,7 @@ func test_an_intel_hint_is_selected_and_its_ants_march() -> void:
 	var view := screen.view()
 	var at := _open_land(screen)
 	var pk := view.pack_at(at)
-	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
+	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", st.absolute_day(),
 		MissiveLog.subject("point", "", -1, pk), "Spy report — here",
 		[MissiveLog.span("troops_foreign", "Foreign men", 600, 900)])))
 	view.redraw_marks()
@@ -296,4 +296,4 @@ func test_the_facing_handle_flips_a_chosen_front() -> void:
 	assert_false(f.is_empty(), "the facing arrow shows")
 	_button(view, f["at"], true)
 	_button(view, f["at"], false)
-	assert_eq(int(session.state.war_plans["strokes"][id]["flip"]), 1, "a click flips the teeth")
+	assert_eq(int(session.kernel.state.war_plans["strokes"][id]["flip"]), 1, "a click flips the teeth")

@@ -152,7 +152,7 @@ func __prepare() -> void:
 	# the heavy art on worker threads first (BootLoads): the overlays' load()
 	# then waits on threads running side by side, and the title's living map
 	# opens once the world is in
-	BootLoads.start(session.data, OVERLAY_SCENES)
+	BootLoads.start(session.kernel.data, OVERLAY_SCENES)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Fit-any-screen guarantee: fullscreen scales the whole UI to the monitor
 	# (stretch settings in project.godot); a windowed player cannot drag the
@@ -163,7 +163,7 @@ func __prepare() -> void:
 	session.menu_requested.connect(toggle_pause_menu)
 	session.on(&"decision", _on_battle_decision_changed)
 	session.on(&"day_stopped", __on_day_stopped)
-	__settings.load_saved(session.data.balance)
+	__settings.load_saved(session.kernel.data.balance)
 	__settings.changed.connect(__on_setting_changed)
 	Intel.dev_all = __settings.dev_mode()
 
@@ -268,12 +268,12 @@ func begin_new_reign() -> void:
 	if started["result"] != Kernel.Result.OK:
 		__entering = false
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(started["result"], session.last_error_detail))
+			current_screen.show_load_failed(CampaignMessages.text(started["result"], session.kernel.last_error_detail))
 		return
 	__reign_replaced(opening)
 	await get_tree().process_frame
 	__entering = false
-	__lay_reign(OpeningNarration.beats(session.data))
+	__lay_reign(OpeningNarration.beats(session.kernel.data))
 
 ## Continue the Chronicle: the save is read first (a missing one says so and
 ## the title stays), then the title leaves exactly as Take the Throne does —
@@ -286,15 +286,15 @@ func continue_saved_reign() -> void:
 	if not claimed:
 		return
 	__entering = false
-	var pack := session.data.map_id
+	var pack := session.kernel.data.map_id
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(loaded, session.last_error_detail))
+			current_screen.show_load_failed(CampaignMessages.text(loaded, session.kernel.last_error_detail))
 		return
 	__reign_replaced(null)
 	var menu := current_screen as MainMenu
-	if menu != null and session.data.map_id == pack and menu.leave(__lay_reign, session.state):
+	if menu != null and session.kernel.data.map_id == pack and menu.leave(__lay_reign, session.kernel.state):
 		return
 	__lay_reign()
 
@@ -304,7 +304,7 @@ func continue_saved_reign() -> void:
 func load_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
-		_pause_status.text = CampaignMessages.text(loaded, session.last_error_detail)
+		_pause_status.text = CampaignMessages.text(loaded, session.kernel.last_error_detail)
 		return
 	_pause_menu.visible = false
 	__reign_replaced(null)
@@ -322,15 +322,15 @@ func restart_reign() -> void:
 ## 2026-10-02), once a month while it waits.
 var _announced_event := ""
 func _announce_waiting_matter() -> void:
-	if session.state == null or session.state.pending_event.is_empty():
+	if session.kernel.state == null or session.kernel.state.pending_event.is_empty():
 		return
-	var key := "%d|%s" % [session.state.tick, String(session.state.pending_event.get("event_id", ""))]
+	var key := "%d|%s" % [session.kernel.state.tick, String(session.kernel.state.pending_event.get("event_id", ""))]
 	if key == _announced_event:
 		return
 	_announced_event = key
-	var p := ConversationBeats.event_presenter(session.state, session.data)
+	var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 	if p != "":
-		session.publish_news("%s waits to put a matter before you." % session.state.characters[p].display_name)
+		session.publish_news("%s waits to put a matter before you." % session.kernel.state.characters[p].display_name)
 
 ## THE MAP LAID ON THE TABLE (owner 2026-10-01): from the title's last frame,
 ## when the title left through its sweep (Take the Throne or Continue the
@@ -427,7 +427,7 @@ func _make_war_room() -> void:
 ## over the new screen); its drafts are kept and the news says so (an event's
 ## switch never asks).
 func __war_room_on_switch(_s: State) -> void:
-	if _war_room_screen.visible and session.state != null and WarDrafts.any(session.state):
+	if _war_room_screen.visible and session.kernel.state != null and WarDrafts.any(session.kernel.state):
 		session.publish_news("The war room's drafts are kept on the table.")
 	_war_room_screen.close(false)
 
@@ -521,9 +521,9 @@ func _on_battle_deployment() -> void:
 		toggle_war_room()
 
 func _show_battle_decision(decision: Dictionary) -> void:
-	if state == State.MENU or _battle_encounter == null or session.state == null:
+	if state == State.MENU or _battle_encounter == null or session.kernel.state == null:
 		return
-	decision = BattlePresentation.decision(session.data, session.state, decision)  # the session hands the raw pending decision
+	decision = BattlePresentation.decision(session.kernel.data, session.kernel.state, decision)  # the session hands the raw pending decision
 	var view: Dictionary = session.kernel.query(&"battle_view")
 	if String(decision.get("kind", "")) == "battle_event":
 		_battle_encounter.hide()
@@ -532,7 +532,7 @@ func _show_battle_decision(decision: Dictionary) -> void:
 		for battle: Dictionary in view["battles"]:
 			if int(battle["id"]) == int(decision["battle_id"]):
 				_battle_panel.hide()
-				_battle_encounter.open(session.data, session.state, decision)
+				_battle_encounter.open(session.kernel.data, session.kernel.state, decision)
 				_fit_battle_encounter()
 	_raise_overlays()
 
@@ -558,12 +558,12 @@ func _open_battle_for(code: String) -> void:
 
 func _refresh_battle_panel() -> void:
 	_battle_view_revision += 1
-	if session.state != null:
+	if session.kernel.state != null:
 		if _prisoner_panel != null and _prisoner_panel.visible:
 			_prisoner_panel.show_view(session.kernel.query(&"battle_view").get("prisoners", {}))
 		if _battle_report_panel != null and _battle_report_panel.visible:
 			_battle_report_panel.show_view(session.kernel.query(&"battle_view"))
-	if _battle_panel != null and _battle_panel.visible and session.state != null:
+	if _battle_panel != null and _battle_panel.visible and session.kernel.state != null:
 		_battle_panel.show_view(session.kernel.query(&"battle_view"), _battle_panel.battle_id())
 
 func open_prisoners() -> void:
@@ -598,7 +598,7 @@ func _on_prisoner_action(code: String, params: Dictionary) -> void:
 	_prisoner_panel.show_result(result)
 
 func _on_battle_order(code: String, id: int, kind: String) -> void:
-	var request_id := "battle-ui:%d:%d:%s" % [id, session.state.next_courier_id + 1, kind]
+	var request_id := "battle-ui:%d:%d:%s" % [id, session.kernel.state.next_courier_id + 1, kind]
 	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("BATTLE_ORDER", {"regiment": code, "battle_id": id, "kind": kind, "request_id": request_id})])
 	_refresh_battle_panel()
 	_battle_panel.show_result(result)
@@ -614,7 +614,7 @@ func _on_battle_order(code: String, id: int, kind: String) -> void:
 var _king_bridge := KingMapBridge.new()
 
 func _refresh_king_map() -> void:
-	if session.state == null or current_screen == null or not current_screen.has_method("map3d_view"):
+	if session.kernel.state == null or current_screen == null or not current_screen.has_method("map3d_view"):
 		return
 	var view: Map3DView = current_screen.map3d_view()
 	if view == null: return
@@ -625,9 +625,9 @@ func _refresh_king_map() -> void:
 			current_screen.find_child("SpyOrders", true, false) as SpyOrderMenu)
 		view.set_meta("king_orders_bound", true)
 	if int(view.get_meta("battle_snapshot_revision", -1)) != _battle_view_revision:
-		view.apply_battle_snapshot(BattlePresentation.map_snapshot(session.data, session.state, session.data.resolve_realm("player_realm")))
+		view.apply_battle_snapshot(BattlePresentation.map_snapshot(session.kernel.data, session.kernel.state, session.kernel.data.resolve_realm("player_realm")))
 		view.set_meta("battle_snapshot_revision", _battle_view_revision)
-	var snapshot := _king_bridge.make(session.data, session.state, __settings.dev_mode())
+	var snapshot := _king_bridge.make(session.kernel.data, session.kernel.state, __settings.dev_mode())
 	if int(view.get_meta("king_snapshot_revision", -1)) != _king_bridge.revision:
 		view.call("apply_snapshot", snapshot)
 		view.set_meta("king_snapshot_revision", _king_bridge.revision)
@@ -647,7 +647,7 @@ func play_clock() -> PlayClock:
 ## be flying to the tab): no time banks behind it, or the days it held back
 ## would all run the frame after its Seal (final review M6).
 func __time_may_run() -> bool:
-	if not state in [State.COURT, State.CONVERSATION] or session.state == null or session.clock.speed <= 0:
+	if not state in [State.COURT, State.CONVERSATION] or session.kernel.state == null or session.clock.speed <= 0:
 		return false
 	if _pause_menu != null and _pause_menu.visible:
 		return false
@@ -670,16 +670,16 @@ func __on_day_ended(out: Dictionary) -> void:
 	# The news bar (owner 2026-09-14): a work's progress at each milestone,
 	# then the day's own lines.
 	announce_milestones(before, works_progress())
-	for line: String in DayNews.lines(session.data, session.state, out):
+	for line: String in DayNews.lines(session.kernel.data, session.kernel.state, out):
 		session.publish_news(line)
 	var new_ids: Array = []
-	for id in range(int(out.get("missives_from", missives_before)) + 1, session.state.next_missive_id + 1):
+	for id in range(int(out.get("missives_from", missives_before)) + 1, session.kernel.state.next_missive_id + 1):
 		new_ids.append(id)
 	on_new_missives(new_ids)
 	if bool(out["ticked"]):
-		_pending_report = session.current_report
+		_pending_report = session.kernel.current_report
 		announce_month(_pending_report)
-		if not session.state.pending_event.is_empty():
+		if not session.kernel.state.pending_event.is_empty():
 			# The event WAITS on the table as its presenter's matter (owner
 			# 2026-10-02: 统一改成由大臣头像提示): the screen stays, the
 			# presenter's miniature is marked and the bubble rises under it;
@@ -716,9 +716,9 @@ func _refresh_battle_encounter() -> void:
 ## Every work in progress's share done: "cell|building" -> 0..1.
 func works_progress(snapshot: Dictionary = {}) -> Dictionary:
 	var out: Dictionary = {}
-	if session.state == null:
+	if session.kernel.state == null:
 		return out
-	var observed: GameState = session.state
+	var observed: GameState = session.kernel.state
 	if not snapshot.is_empty():
 		observed = GameState.new()
 		observed.tick = int(snapshot["tick"])
@@ -733,7 +733,7 @@ func works_progress(snapshot: Dictionary = {}) -> Dictionary:
 ## news_build_milestone_1 and _2, owner: 30% and 70%) between two readings;
 ## completion has its own line.
 func announce_milestones(before: Dictionary, now: Dictionary) -> void:
-	var marks := [session.data.bal("news_build_milestone_1"), session.data.bal("news_build_milestone_2")]
+	var marks := [session.kernel.data.bal("news_build_milestone_1"), session.kernel.data.bal("news_build_milestone_2")]
 	var keys: Array = now.keys()
 	keys.sort()
 	for key: String in keys:
@@ -744,8 +744,8 @@ func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 				var cell := int(key.get_slice("|", 0))
 				var code := key.get_slice("|", 1)
 				session.publish_news("The %s at %s is %d%% done." % [
-					String((session.data.manor_buildings.get(code, {}) as Dictionary).get("label", code)).to_lower(),
-					MapManors.label_of(session.data, cell), roundi(mark * 100.0)])
+					String((session.kernel.data.manor_buildings.get(code, {}) as Dictionary).get("label", code)).to_lower(),
+					MapManors.label_of(session.kernel.data, cell), roundi(mark * 100.0)])
 
 ## The month's close as news: what the crown's treasury and the lord's purse
 ## took, and an event if one waits. (Other important news is a placeholder
@@ -971,7 +971,7 @@ func leave_war_room(then: Callable) -> void:
 		if then.is_valid():
 			then.call()
 		return
-	if session.state == null or not WarDrafts.any(session.state):
+	if session.kernel.state == null or not WarDrafts.any(session.kernel.state):
 		_war_room_screen.close()
 		if then.is_valid():
 			then.call()
@@ -986,8 +986,8 @@ func leave_war_room(then: Callable) -> void:
 ## True when leaving the room must ask first: every door checks it and goes
 ## round through leave_war_room.
 func _room_must_ask() -> bool:
-	return _war_room_screen != null and _war_room_screen.visible and session.state != null \
-		and WarDrafts.any(session.state)
+	return _war_room_screen != null and _war_room_screen.visible and session.kernel.state != null \
+		and WarDrafts.any(session.kernel.state)
 
 ## WAR ROOM (spec 2026-10-01-war-room-design §1): the plotting room, laid over
 ## the map panel like the LEDGER; the map stops rendering under it.
@@ -1020,7 +1020,7 @@ func toggle_war_room() -> void:
 	_war_room_screen.size = wide.size
 	_war_room_screen.open()
 	_refresh_battle_encounter()
-	WarScrollReveal.play(self, wide, cover, true, session.data.bal("war_unroll_s"), session.data.bal("war_unroll_roller_px"))
+	WarScrollReveal.play(self, wide, cover, true, session.kernel.data.bal("war_unroll_s"), session.kernel.data.bal("war_unroll_roller_px"))
 
 func _fit_war_room() -> void:
 	if current_screen == null or not current_screen.has_method("map_panel"):
@@ -1079,11 +1079,11 @@ func _active_top_bar_height() -> float:
 ## landing calls it, so an OPEN board takes the letter in too (final review
 ## M4) and sees it — unless the board itself asked, having just redrawn.
 func refresh_missive_badge(and_board := true) -> void:
-	if session.state != null and missive_board_shown():
+	if session.kernel.state != null and missive_board_shown():
 		session.send(&"mark_missives_seen")   # its signal comes back here once, then finds nothing new
-	if _bottom_bar != null and session.state != null:
-		_bottom_bar.set_badge("MISSIVE", MissiveLog.unseen(session.state))
-	if and_board and _missive_screen != null and _missive_screen.visible and session.state != null:
+	if _bottom_bar != null and session.kernel.state != null:
+		_bottom_bar.set_badge("MISSIVE", MissiveLog.unseen(session.kernel.state))
+	if and_board and _missive_screen != null and _missive_screen.visible and session.kernel.state != null:
 		_missive_screen.refresh()
 	if and_board and _war_room_screen != null and _war_room_screen.visible:
 		_war_room_screen.refresh_board()
@@ -1141,7 +1141,7 @@ func _missive_tab_rect() -> Rect2:
 ## nothing. Nothing here ever restarts the clock.
 func on_new_missives(ids: Array) -> void:
 	for id: int in ids:
-		var m := MissiveLog.find(session.state, id)
+		var m := MissiveLog.find(session.kernel.state, id)
 		if m.is_empty():
 			continue
 		if String(m["kind"]) == "spy":
@@ -1154,7 +1154,7 @@ func on_new_missives(ids: Array) -> void:
 				session.publish_news("The steward's report for %s is in." % String(m["title"]).get_slice(" — ", 1))
 			var from: Rect2 = _news_ticker.get_global_rect() if _news_ticker != null \
 				else Rect2(get_viewport_rect().size * 0.5, Vector2.ZERO)
-			EnvelopeFlight.fly(self, from, _missive_tab_rect(), false, session.data) \
+			EnvelopeFlight.fly(self, from, _missive_tab_rect(), false, session.kernel.data) \
 				.landed.connect(refresh_missive_badge)
 	if not _report_popup.visible:
 		_next_report()
@@ -1166,10 +1166,10 @@ func on_new_missives(ids: Array) -> void:
 ## once the state itself is gone (a reset always clears _pending_reports too,
 ## but this guard holds even if a caller somehow doesn't).
 func _next_report() -> void:
-	if session.state == null:
+	if session.kernel.state == null:
 		return
 	while not _pending_reports.is_empty():
-		var m := MissiveLog.find(session.state, int(_pending_reports.pop_front()))
+		var m := MissiveLog.find(session.kernel.state, int(_pending_reports.pop_front()))
 		if not m.is_empty():
 			# Centred on the map panel, not the window (spec §2, fix round 1
 			# finding 4) — the active screen's own %MapPanel rect.
@@ -1186,7 +1186,7 @@ func _next_report() -> void:
 ## Seal (spec 2026-09-28 §2): the dialog shrinks into an envelope and flies to
 ## the tab, then the next waiting report (if any) opens.
 func _on_report_sealed(from: Rect2) -> void:
-	var f := EnvelopeFlight.fly(self, from, _missive_tab_rect(), true, session.data)
+	var f := EnvelopeFlight.fly(self, from, _missive_tab_rect(), true, session.kernel.data)
 	f.landed.connect(func() -> void:
 		refresh_missive_badge()
 		_next_report())
@@ -1194,7 +1194,7 @@ func _on_report_sealed(from: Rect2) -> void:
 ## A restart, a load or a fresh campaign discards any spy report waiting or
 ## open (fix round 1, spec 2026-09-28 §2): its id may no longer exist in the
 ## new state, or a fresh state's own id could coincidentally collide with a
-## stale pending one. Called from every handler that replaces session.state.
+## stale pending one. Called from every handler that replaces session.kernel.state.
 func _reset_reports() -> void:
 	_pending_reports = []
 	if _report_popup != null:
@@ -1219,19 +1219,19 @@ func _on_missive_show(subject: Dictionary) -> void:
 	view.look_at_pack(Vector2(float(subject["x"]), float(subject["y"])))
 	match String(subject["kind"]):
 		"manor":
-			view.object_selected.emit({"title": MapManors.label_of(session.data, int(subject["cell"])),
+			view.object_selected.emit({"title": MapManors.label_of(session.kernel.data, int(subject["cell"])),
 				"obj": {"kind": "manor", "cell": int(subject["cell"])}})
 		"province":
 			view.province_selected.emit(String(subject["code"]))
 		"burg":
 			var code := String(subject["code"])
-			view.object_selected.emit({"title": String((session.data.burgs.get(code, {}) as Dictionary).get("label", code)),
+			view.object_selected.emit({"title": String((session.kernel.data.burgs.get(code, {}) as Dictionary).get("label", code)),
 				"obj": {"kind": "burg", "code": code}})
 		"regiment":  # a receipt: its regiment's card (final review M3)
 			var code := String(subject["code"])
-			if not Units.row(session.data, code, session.state).is_empty():
+			if not Units.row(session.kernel.data, code, session.kernel.state).is_empty():
 				var picked := {"kind": "army", "code": code}
-				view.object_selected.emit({"title": MapObjects.label_of(session.data, picked), "obj": picked})
+				view.object_selected.emit({"title": MapObjects.label_of(session.kernel.data, picked), "obj": picked})
 
 ## An audit letter's "Open the LEDGER" (final review M1): the LEDGER opens
 ## on the cluster that holds the audited flow's type.
@@ -1243,8 +1243,8 @@ func _open_ledger_on(flow: String) -> void:
 		toggle_ledger()
 	if not _ledger_screen.visible:
 		return
-	var cluster := String(Ledger.type_row(session.data, flow).get("cluster", ""))
-	for c: Dictionary in session.data.ledger_clusters:
+	var cluster := String(Ledger.type_row(session.kernel.data, flow).get("cluster", ""))
+	for c: Dictionary in session.kernel.data.ledger_clusters:
 		if String(c["cluster"]) == cluster:
 			_ledger_screen.set_lens(String(c["lens"]))
 			break
@@ -1345,7 +1345,7 @@ func army_view() -> bool:
 ## headless run cannot render Terrain3D (tests/session_test.gd). Runs on every
 ## layer change and every screen swap.
 func _sync_map_view() -> void:
-	var on := session.data.bal("map3d_default") > 0.0
+	var on := session.kernel.data.bal("map3d_default") > 0.0
 	_map3d_view = on and map3d_available()
 	if current_screen != null and current_screen.has_method("set_map3d_theme"):
 		var theme_name := "manors" if _manor_view else ("heights" if _height_view else "")
@@ -1361,7 +1361,7 @@ func _sync_map_view() -> void:
 func map3d_available() -> bool:
 	if _map3d_scene >= 0:
 		return _map3d_scene == 1
-	return Map3DView.has_scene(session.data.map_id)
+	return Map3DView.has_scene(session.kernel.data.map_id)
 
 ## Test/tool seam: pretend the pack's 3D scene is (or is not) built.
 func force_map3d_scene(has: bool) -> void:
@@ -1393,7 +1393,7 @@ func info_screen() -> InfoScreen:
 	return _info_screen
 
 func _on_menu_save() -> void:
-	if session.state == null:
+	if session.kernel.state == null:
 		_pause_status.text = "No realm to preserve."
 		return
 	_pause_status.text = "The realm is preserved." if session.save_campaign(session.save_path) \
@@ -1442,31 +1442,31 @@ func _switch_to(new_state: State) -> void:
 ## heard), else they greet the crown — and the player is taken to where they
 ## stand. Waving them on returns to the court.
 func audience_with(id: String) -> void:
-	if session.state == null or not session.state.characters.has(id):
+	if session.kernel.state == null or not session.kernel.state.characters.has(id):
 		return
 	if _room_must_ask():
 		leave_war_room(audience_with.bind(id))
 		return
-	var c: Character = session.state.characters[id]
+	var c: Character = session.kernel.state.characters[id]
 	var beats: Array = []
 	# The event waiting on the table is the presenter's matter (owner
 	# 2026-10-02): it stands in the window first, their own matter after.
-	if not session.state.pending_event.is_empty() and id == ConversationBeats.event_presenter(session.state, session.data):
+	if not session.kernel.state.pending_event.is_empty() and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		beats.append({"kind": "event", "portrait_id": "round_table",
-			"speaker": "The Council", "event": session.state.pending_event.duplicate(true)})
-	if session.current_report != null:
-		for b: Dictionary in ConversationBeats.build(session.current_report, session.state, session.data):
+			"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)})
+	if session.kernel.current_report != null:
+		for b: Dictionary in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
 			if String(b.get("kind", "")) == "minister" and String(b.get("portrait_id", "")) == id:
 				beats.append(b)
 	if beats.is_empty():
 		beats.append({"kind": "minister", "portrait_id": id, "speaker": c.display_name,
-			"text": TemplateVoicer.line_for(session.data, "audience_open", c.traits, session.state.tick),
+			"text": TemplateVoicer.line_for(session.kernel.data, "audience_open", c.traits, session.kernel.state.tick),
 			"suggestions": []})
 	_pending_report = null
 	_switch_to(State.CONVERSATION)
 	var stage := current_screen as ConversationScene
 	stage.seek(id, String(beats[0]["kind"]) != "event")
-	stage.start(beats, session.current_report if session.current_report != null else TickReport.new())
+	stage.start(beats, session.kernel.current_report if session.kernel.current_report != null else TickReport.new())
 
 ## The conversation stage already spoke the event/concerns/pitches/outcomes
 ## (spec §3, R2); COURT re-entered after it shows only the order-bar state

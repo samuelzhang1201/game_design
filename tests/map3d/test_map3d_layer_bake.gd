@@ -35,19 +35,19 @@ func after_each() -> void:
 
 
 func _bake() -> void:
-	var ctx := Map3DContext.new(session.data, WORLD)
-	var row := Map3DQuality.row(session.data, "high")
+	var ctx := Map3DContext.new(session.kernel.data, WORLD)
+	var row := Map3DQuality.row(session.kernel.data, "high")
 	ctx.quality = row
 	var rv := Map3DLayerRivers.arrays_for(ctx, _dir)
 	var rd := Map3DLayerRoads.plan_for(ctx, rv["courses"])
 	var meshes := {"rivers": Map3DLayerBake.mesh_of(rv["arrays"]),
 		"roads": Map3DLayerBake.mesh_of(rd["Roads"]), "trails": Map3DLayerBake.mesh_of(rd["Trails"]),
 		"bridges": Map3DLayerRoads.bridge_mesh(ctx, rd["bridges"])}
-	assert_eq(Map3DLayerBake.save(_dir, row, Map3DLayerBake.key(session.data, _dir, row), meshes), OK)
+	assert_eq(Map3DLayerBake.save(_dir, row, Map3DLayerBake.key(session.kernel.data, _dir, row), meshes), OK)
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.data, _dir + "/world.tscn")
+	var v := Map3DView.create(session.kernel.data, _dir + "/world.tscn")
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -58,25 +58,25 @@ func _view() -> Map3DView:
 ## so two tiers share a bake exactly when they share those steps.
 func test_the_step_sets() -> void:
 	var re := RegEx.create_from_string("^r\\d+_v\\d+$")
-	for tier: String in session.data.graphics_quality:
-		var row := Map3DQuality.row(session.data, tier)
+	for tier: String in session.kernel.data.graphics_quality:
+		var row := Map3DQuality.row(session.kernel.data, tier)
 		assert_not_null(re.search(Map3DLayerBake.step_set(row)), tier)
-		for other: String in session.data.graphics_quality:
-			var o := Map3DQuality.row(session.data, other)
+		for other: String in session.kernel.data.graphics_quality:
+			var o := Map3DQuality.row(session.kernel.data, other)
 			var same := is_equal_approx(Map3DQuality.num(row, "road_step_mul"), Map3DQuality.num(o, "road_step_mul")) \
 				and is_equal_approx(Map3DQuality.num(row, "river_step_mul"), Map3DQuality.num(o, "river_step_mul"))
 			assert_eq(Map3DLayerBake.step_set(row) == Map3DLayerBake.step_set(o), same, tier + " / " + other)
 
 
 func test_the_key_follows_its_inputs() -> void:
-	var row := Map3DQuality.row(session.data, "high")
-	var k1 := Map3DLayerBake.key(session.data, _dir, row)
-	assert_eq(Map3DLayerBake.key(session.data, _dir, row), k1, "stable")
-	var was: float = session.data.balance["map3d_bridge_abut_m"]
-	session.data.balance["map3d_bridge_abut_m"] = float(was) + 1.0
-	assert_ne(Map3DLayerBake.key(session.data, _dir, row), k1)
-	session.data.balance["map3d_bridge_abut_m"] = was
-	assert_ne(Map3DLayerBake.key(session.data, _dir, Map3DQuality.row(session.data, "low")), k1)
+	var row := Map3DQuality.row(session.kernel.data, "high")
+	var k1 := Map3DLayerBake.key(session.kernel.data, _dir, row)
+	assert_eq(Map3DLayerBake.key(session.kernel.data, _dir, row), k1, "stable")
+	var was: float = session.kernel.data.balance["map3d_bridge_abut_m"]
+	session.kernel.data.balance["map3d_bridge_abut_m"] = float(was) + 1.0
+	assert_ne(Map3DLayerBake.key(session.kernel.data, _dir, row), k1)
+	session.kernel.data.balance["map3d_bridge_abut_m"] = was
+	assert_ne(Map3DLayerBake.key(session.kernel.data, _dir, Map3DQuality.row(session.kernel.data, "low")), k1)
 
 
 func test_a_view_uses_a_matching_bake() -> void:
@@ -90,12 +90,12 @@ func test_a_view_uses_a_matching_bake() -> void:
 
 func test_a_stale_bake_is_ignored() -> void:
 	_bake()
-	var was: float = session.data.balance["map3d_bridge_abut_m"]
-	session.data.balance["map3d_bridge_abut_m"] = float(was) + 1.0
+	var was: float = session.kernel.data.balance["map3d_bridge_abut_m"]
+	session.kernel.data.balance["map3d_bridge_abut_m"] = float(was) + 1.0
 	var v := _view()
 	var rivers := v.world().get_node("Rivers") as MeshInstance3D
 	assert_eq(rivers.mesh.resource_path, "", "built at runtime")
-	session.data.balance["map3d_bridge_abut_m"] = was
+	session.kernel.data.balance["map3d_bridge_abut_m"] = was
 
 
 ## The runtime key cannot see the geometry code: a change to it must bump FORMAT.

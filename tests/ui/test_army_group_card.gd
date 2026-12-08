@@ -34,8 +34,8 @@ func before_each() -> void:
 
 
 func _capital_xy() -> Vector2:
-	var realm := session.data.resolve_realm("player_realm")
-	var b: Dictionary = session.data.burgs[String(session.data.kingdoms[realm]["capital_burg"])]
+	var realm := session.kernel.data.resolve_realm("player_realm")
+	var b: Dictionary = session.kernel.data.burgs[String(session.kernel.data.kingdoms[realm]["capital_burg"])]
 	return Vector2(float(b["x"]), float(b["y"]))
 
 
@@ -49,10 +49,10 @@ func _point_of(v: Map3DView, code: String) -> Vector2:
 
 func _two_on_screen(v: Map3DView) -> Array:
 	var out: Array = []
-	var codes := session.state.regiments.keys()
+	var codes := session.kernel.state.regiments.keys()
 	codes.sort()
 	for c: String in codes:
-		if ArmyGroups.eligible(session.data, session.state, c) and _point_of(v, c).x >= 0.0:
+		if ArmyGroups.eligible(session.kernel.data, session.kernel.state, c) and _point_of(v, c).x >= 0.0:
 			out.append(c)
 		if out.size() == 2:
 			break
@@ -81,7 +81,7 @@ func test_form_reselect_and_disband() -> void:
 	add_child_autofree(host)
 	var card := MapDetailPanel.create()
 	add_child_autofree(card)
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	Map3DView.attach(host, card, null, Callable(), null, v)
 	v.visible = true
@@ -102,19 +102,19 @@ func test_form_reselect_and_disband() -> void:
 	var form := _button(card, "FormArmy")
 	assert_not_null(form, "two selected: the card offers FORM ARMY")
 	form.pressed.emit()
-	assert_eq(session.state.army_groups.size(), 1)
-	var id := ArmyGroups.group_of(session.state, a)
-	assert_eq(session.state.army_groups[id]["members"], [a, b])
-	assert_eq(session.state.army_groups[id]["name"], session.data.army_group_names[0])
+	assert_eq(session.kernel.state.army_groups.size(), 1)
+	var id := ArmyGroups.group_of(session.kernel.state, a)
+	assert_eq(session.kernel.state.army_groups[id]["members"], [a, b])
+	assert_eq(session.kernel.state.army_groups[id]["name"], session.kernel.data.army_group_names[0])
 	await wait_process_frames(1)
 	assert_null(_button(card, "FormArmy"), "the selection is the army now")
 	assert_not_null(card.find_child("Section_army_group", true, false), "the card lists the army")
 	# the army selected: its name is the card's title, the regiment named over its own stats
-	var army_name := String(session.state.army_groups[id]["name"])
+	var army_name := String(session.kernel.state.army_groups[id]["name"])
 	assert_eq(card.title_label().text, army_name, "the army is the card's title")
 	assert_string_starts_with(card.subtitle_label().text, "Army of ")
 	assert_eq((card.find_child("Section_army_regiment", true, false) as Label).text,
-		MapObjects.label_of(session.data, {"kind": "army", "code": a}), "the stats are named for their regiment")
+		MapObjects.label_of(session.kernel.data, {"kind": "army", "code": a}), "the stats are named for their regiment")
 	# a plain click on one member selects the whole army, it first
 	_click(v, _point_of(v, b))
 	assert_eq(v.selected_armies(), [b, a])
@@ -122,13 +122,13 @@ func test_form_reselect_and_disband() -> void:
 	_click(v, _point_of(v, a), true)   # Shift takes a out: b alone
 	assert_eq(v.selected_armies(), [b])
 	await wait_process_frames(1)
-	assert_eq(card.title_label().text, MapObjects.label_of(session.data, {"kind": "army", "code": b}),
+	assert_eq(card.title_label().text, MapObjects.label_of(session.kernel.data, {"kind": "army", "code": b}),
 		"a lone member's card is the regiment's")
 	assert_null(card.find_child("Section_army_regiment", true, false))
 	_button(card, "SelectArmy").pressed.emit()
 	assert_eq(v.selected_armies(), [a, b], "the army's entry selects it")
 	await wait_process_frames(1)
 	_button(card, "DisbandArmy").pressed.emit()
-	assert_true(session.state.army_groups.is_empty(), "disbanded")
+	assert_true(session.kernel.state.army_groups.is_empty(), "disbanded")
 	_click(v, _point_of(v, a))
 	assert_eq(v.selected_armies(), [a], "with no army a plain click is one unit again")

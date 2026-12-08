@@ -88,11 +88,11 @@ func open(detail: MapDetailPanel) -> void:
 		_bound = true
 		# The shipped ontology validates (tests/kernel/test_ledger_schema.gd);
 		# a hand edit that breaks it says so once, here, not as a silent gap.
-		for err: String in Ledger.validate(session.data):
+		for err: String in Ledger.validate(session.kernel.data):
 			push_error("LEDGER data: " + err)
-		_view.bind(session.data)
+		_view.bind(session.kernel.data)
 		_build_lenses()
-		_search.custom_minimum_size.x = session.data.bal("ledger_search_width_px")
+		_search.custom_minimum_size.x = session.kernel.data.bal("ledger_search_width_px")
 		session.on(&"revision", refresh)
 	if not _has_detail() or detail != _detail:
 		_card_mine = false  # a new screen's column holds nothing of the LEDGER's
@@ -153,7 +153,7 @@ func set_lens(lens_id: String) -> void:
 
 
 func _cluster_for(lens_id: String) -> String:
-	for c: Dictionary in session.data.ledger_clusters:
+	for c: Dictionary in session.kernel.data.ledger_clusters:
 		if String(c["lens"]) == lens_id:
 			return String(c["cluster"])
 	return "all"
@@ -184,7 +184,7 @@ func drill(id: String) -> void:
 	else:
 		_view.frame_web(id)
 		_view.select(id)
-	_show_card(LedgerCards.entry(session.data, session.state, id, _snap), id)
+	_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, id, _snap), id)
 
 
 ## Closes the last province opened.
@@ -221,24 +221,24 @@ func _clear_card() -> void:
 func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 	_rebuilds += 1
 	var selected := _view.selected()
-	_snap = Ledger.galaxy(session.data, session.state, _opened)
+	_snap = Ledger.galaxy(session.kernel.data, session.kernel.state, _opened)
 	_search_index = []
 	_view.show_snapshot(_snap, keep_camera, select_id)
 	if selected != "" and _view.selected() == "":
 		_clear_card()  # the selected star is gone (a courier arrived, a report aged out)
 	elif _card_mine and _card_star != "" and _card_star == _view.selected():
 		# the selected star's card follows the day it is redrawn on
-		_show_card(LedgerCards.entry(session.data, session.state, _card_star, _snap), _card_star)
+		_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, _card_star, _snap), _card_star)
 	_crumb()
 
 
 func _crumb() -> void:
 	var parts: Array[String] = ["Realm"]
-	for c: Dictionary in session.data.ledger_clusters:
+	for c: Dictionary in session.kernel.data.ledger_clusters:
 		if String(c["cluster"]) == _view.cluster():
 			parts.append(String(c["label"]))
 	for code: String in _open_order:
-		parts.append(LedgerResolvers.label_of(session.data, session.state, "province:" + code))
+		parts.append(LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "province:" + code))
 	%Crumb.text = " › ".join(parts)
 	%Back.visible = not _open_order.is_empty()
 
@@ -258,10 +258,10 @@ func search_matches() -> Array:
 ## instances folded into a province's star, by label (LedgerSearch).
 func search(text: String) -> Array:
 	if _search_index.is_empty():
-		_search_index = LedgerSearch.index(session.data, session.state, _snap)
-	if text.strip_edges().length() < int(session.data.bal("ledger_search_min_chars")):
+		_search_index = LedgerSearch.index(session.kernel.data, session.kernel.state, _snap)
+	if text.strip_edges().length() < int(session.kernel.data.bal("ledger_search_min_chars")):
 		return []
-	return LedgerSearch.matches(_search_index, text, int(session.data.bal("ledger_search_max_matches")))
+	return LedgerSearch.matches(_search_index, text, int(session.kernel.data.bal("ledger_search_max_matches")))
 
 
 ## Empties the box and puts the list away (Escape, a pick, closing).
@@ -291,7 +291,7 @@ func go_to(id: String, fold: String = "") -> void:
 	if id.begins_with("province:") and _opened.has(id.substr(9)):
 		_view.frame_web(id)
 		_view.select(id)
-		_show_card(LedgerCards.entry(session.data, session.state, id, _snap), id)
+		_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, id, _snap), id)
 		return
 	drill(id)
 
@@ -327,7 +327,7 @@ func _fill_search_list() -> void:
 	_search_list.visible = not _search_found.is_empty()
 	if _search_found.is_empty():
 		return
-	var row_px := session.data.bal("ledger_search_row_px")
+	var row_px := session.kernel.data.bal("ledger_search_row_px")
 	for i in _search_found.size():
 		var e: Dictionary = _search_found[i]
 		var b := Button.new()
@@ -350,7 +350,7 @@ func _fill_search_list() -> void:
 func _place_search_list() -> void:
 	var box := _search.get_global_rect()
 	var origin := get_global_rect().position
-	var w := session.data.bal("ledger_search_list_width_px")
+	var w := session.kernel.data.bal("ledger_search_list_width_px")
 	var x := minf(box.position.x - origin.x, size.x - w - 8.0)
 	_search_list.position = Vector2(maxf(x, 8.0), box.end.y - origin.y + 4.0)
 	_search_list.size = Vector2(w, 0.0)
@@ -360,7 +360,7 @@ func _place_search_list() -> void:
 
 ## One flat tab per data/screens/ledger/ledger_lenses.csv row, so a new lens needs no scene edit.
 func _build_lenses() -> void:
-	for row: Dictionary in session.data.ledger_lenses:
+	for row: Dictionary in session.kernel.data.ledger_lenses:
 		var b := Button.new()
 		var lens_id := String(row["lens"])
 		b.name = "Lens_" + lens_id
@@ -380,7 +380,7 @@ func _on_sphere(id: String) -> void:
 	if id == "" or id.begins_with("more:"):
 		_clear_card()
 		return
-	_show_card(LedgerCards.entry(session.data, session.state, id, _snap), id)
+	_show_card(LedgerCards.entry(session.kernel.data, session.kernel.state, id, _snap), id)
 
 
 ## A thread's card: its accounts, each with its source and its age. A
@@ -391,7 +391,7 @@ func _on_thread(id: String) -> void:
 	var link_id := LedgerView3D.link_id_of(id)
 	for l: Dictionary in _snap["links"]:
 		if String(l["id"]) == link_id:
-			_show_card(LedgerCards.thread_entry(session.data, session.state, l))
+			_show_card(LedgerCards.thread_entry(session.kernel.data, session.kernel.state, l))
 			return
 
 
@@ -399,7 +399,7 @@ func _on_thread(id: String) -> void:
 ## to …" row per councillor, read from the council as it sits now.
 func _on_orders(id: String, at: Vector2) -> void:
 	var node_id := LedgerView3D.link_id_of(id)
-	var rows := Ledger.actions_for(session.data, node_id, session.state)
+	var rows := Ledger.actions_for(session.kernel.data, node_id, session.kernel.state)
 	if rows.is_empty():
 		return
 	_orders.open_for(node_id, rows, _view.global_position + at)
@@ -411,7 +411,7 @@ func _on_orders(id: String, at: Vector2) -> void:
 ## the march aim from here is left for later, spec §12); any other runs at once.
 func _on_order(node_id: String, row: Dictionary) -> void:
 	if bool(row["needs_map"]):
-		var subj := LedgerCards.subject_of(session.data, session.state, node_id)
+		var subj := LedgerCards.subject_of(session.kernel.data, session.kernel.state, node_id)
 		if subj.is_empty():
 			return
 		close()
@@ -419,4 +419,4 @@ func _on_order(node_id: String, row: Dictionary) -> void:
 		return
 	var res: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
 	if not bool(res["ok"]):
-		_show_card({"title": Ledger.order_text(session.data, row, node_id), "lines": [Words.text(session.data, session.state, res["error"])]})
+		_show_card({"title": Ledger.order_text(session.kernel.data, row, node_id), "lines": [Words.text(session.kernel.data, session.kernel.state, res["error"])]})

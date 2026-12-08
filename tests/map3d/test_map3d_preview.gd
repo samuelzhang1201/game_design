@@ -7,8 +7,8 @@ extends SessionTest
 func test_a_preview_context_needs_no_game() -> void:
 	var ctx := Map3DPreview.context("")
 	assert_not_null(ctx.repo)
-	assert_not_null(ctx.state(), "a blank state, not session.state")
-	assert_false(is_same(ctx.state(), session.state))
+	assert_not_null(ctx.state(), "a blank state, not session.kernel.state")
+	assert_false(is_same(ctx.state(), session.kernel.state))
 	assert_eq(ctx.q(), Map3DQuality.row(ctx.repo, "high"))
 
 

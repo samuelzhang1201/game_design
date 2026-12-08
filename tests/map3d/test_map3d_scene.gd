@@ -33,7 +33,7 @@ func before_all() -> void:
 
 
 func test_create_instances_the_authored_scene() -> void:
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	add_child_autofree(v)
 	assert_eq(v.scene_file_path, Map3DView.VIEW_SCENE)
 	for path: String in TREE:
@@ -62,7 +62,7 @@ func test_create_instances_the_authored_scene() -> void:
 
 
 func test_the_hud_waits_for_a_world() -> void:
-	var v := Map3DView.create(session.data, "res://no/such/world.tscn")
+	var v := Map3DView.create(session.kernel.data, "res://no/such/world.tscn")
 	add_child_autofree(v)
 	v.activate()
 	assert_false((v.get_node("Hud") as Control).visible, "an unbuilt map shows only its notice")
@@ -107,7 +107,7 @@ func _old_build() -> void:
 
 func test_an_old_builds_sun_sky_sea_and_cameras_step_aside() -> void:
 	_old_build()
-	var v := Map3DView.create(session.data, _old_build_path)
+	var v := Map3DView.create(session.kernel.data, _old_build_path)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -129,7 +129,7 @@ func test_an_old_builds_sun_sky_sea_and_cameras_step_aside() -> void:
 ## editor): what the game draws is what the scene and its environment .tres
 ## say, the view taking only its own copy and following the camera.
 func test_the_sky_and_sun_are_the_scenes() -> void:
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -145,7 +145,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 	# SSAO is spent up close (owner 2026-10-02): on at a zoom inside
 	# map3d_close_effects_m, else as the tier's far_ssao says (blank: as near)
 	var row: Dictionary = v.context().quality
-	var far := v.distance() > session.data.bal("map3d_close_effects_m")
+	var far := v.distance() > session.kernel.data.bal("map3d_close_effects_m")
 	assert_eq(env.ssao_enabled, authored.ssao_enabled and Map3DQuality.num(row, "ssao", 1.0) > 0.0
 		and (not far or Map3DQuality.num(row, "far_ssao", 1.0) > 0.0))
 	var sun := v.get_node("Viewport/World/Sun") as Map3DSun
@@ -162,7 +162,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 ## its SubViewport's processing off until it is shown.
 func test_the_load_steps_one_heavy_piece_a_call() -> void:
 	Map3DWorldCache.clear()
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	add_child_autofree(v)
 	v.size = Vector2(800, 450)
 	var steps := 1

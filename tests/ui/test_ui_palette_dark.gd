@@ -41,10 +41,10 @@ func test_chart_track_is_dark() -> void:
 ## floating window wears the vellum ornament; a column wears the gold inner
 ## hairline instead, and the map's frame neither.
 func test_only_windows_wear_the_ornament() -> void:
-	var keep: float = session.data.balance.get("ui_panel_ornament", 1.0)
-	var rule: float = session.data.balance.get("ui_panel_inner_rule_alpha", 0.0)
-	session.data.balance["ui_panel_ornament"] = 3.0
-	session.data.balance["ui_panel_inner_rule_alpha"] = 0.35
+	var keep: float = session.kernel.data.balance.get("ui_panel_ornament", 1.0)
+	var rule: float = session.kernel.data.balance.get("ui_panel_inner_rule_alpha", 0.0)
+	session.kernel.data.balance["ui_panel_ornament"] = 3.0
+	session.kernel.data.balance["ui_panel_inner_rule_alpha"] = 0.35
 	var window := UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 12, "window") as VellumPanelStyle
 	var column := UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 12, "column") as VellumPanelStyle
 	var map := UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 12, "map") as VellumPanelStyle
@@ -53,8 +53,8 @@ func test_only_windows_wear_the_ornament() -> void:
 	assert_gt(column.inner_rule.a, 0.0, "a column wears the inner hairline")
 	assert_null(map.texture, "the map's frame wears no ornament")
 	assert_eq(map.inner_rule.a, 0.0, "nor a hairline: the map's edge frames it")
-	session.data.balance["ui_panel_ornament"] = keep
-	session.data.balance["ui_panel_inner_rule_alpha"] = rule
+	session.kernel.data.balance["ui_panel_ornament"] = keep
+	session.kernel.data.balance["ui_panel_inner_rule_alpha"] = rule
 
 ## The grain is laid in two halves so it neither lifts nor greys the card.
 func test_the_grain_has_a_light_and_a_dark_half() -> void:

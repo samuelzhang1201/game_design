@@ -134,9 +134,9 @@ func test_unknown_map_fails_loudly() -> void:
 ## map, not whichever one happens to be default.
 func test_save_carries_the_map_id() -> void:
 	session.run(&"start_campaign", [42])
-	assert_eq(session.state.map_id, session.data.map_id, "a campaign records its map")
-	var round_tripped := GameState.from_dict(session.state.to_dict())
-	assert_eq(round_tripped.map_id, session.state.map_id, "and it survives the save")
+	assert_eq(session.kernel.state.map_id, session.kernel.data.map_id, "a campaign records its map")
+	var round_tripped := GameState.from_dict(session.kernel.state.to_dict())
+	assert_eq(round_tripped.map_id, session.kernel.state.map_id, "and it survives the save")
 
 ## The manor system (MANOR_SYSTEM.md §1): the pack names every land cell
 ## once, codes and labels are unique, a burg's cell carries the burg's name,

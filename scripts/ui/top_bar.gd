@@ -65,7 +65,7 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: session.clock.set_speed(speed))
 	%MenuButton.pressed.connect(func() -> void: session.menu_requested.emit())
 	%Purses.get_node("CrownNameBox").gui_input.connect(_on_crown_input)
-	(_clock_buttons[1] as Button).tooltip_text = "Play: a day every %.1f s" % session.data.bal("time_day_seconds")
+	(_clock_buttons[1] as Button).tooltip_text = "Play: a day every %.1f s" % session.kernel.data.bal("time_day_seconds")
 	if not UiPalette.war_table():
 		_dress_leather()
 	session.clock.speed_changed.connect(func(_s: int) -> void: _refresh_clock())
@@ -94,8 +94,8 @@ func _dress_leather() -> void:
 	%DateLabel.add_theme_font_size_override("font_size", 16)
 	%EventChip.add_theme_stylebox_override("normal", UiPalette.chip_style())
 	var arts := {0: ["||", "clock_pause"], 1: [">", "clock_play"],
-		2: ["%dx" % int(session.data.bal("time_speed_fast")), "clock_fast"],
-		4: ["%dx" % int(session.data.bal("time_speed_faster")), "clock_faster"]}
+		2: ["%dx" % int(session.kernel.data.bal("time_speed_fast")), "clock_fast"],
+		4: ["%dx" % int(session.kernel.data.bal("time_speed_faster")), "clock_faster"]}
 	for speed: int in _clock_buttons:
 		var b: Button = _clock_buttons[speed]
 		for key in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
@@ -136,36 +136,36 @@ func bar_height() -> float:
 	return maxf(offset_bottom, %Bar.get_combined_minimum_size().y)
 
 func refresh() -> void:
-	if session.state == null:
+	if session.kernel.state == null:
 		return
-	%DateLabel.text = Calendar.date_string(session.state.tick, session.state.day)
+	%DateLabel.text = Calendar.date_string(session.kernel.state.tick, session.kernel.state.day)
 	if %DateDial.visible:
 		# the day on the brass, the season and year on the wood
-		%DateDial.set_day(session.state.day, %DateLabel.text)
-		%DateLabel.text = "%s · Year %d" % [Calendar.season_name(session.state.tick),
-			Calendar.year_of(session.state.tick)]
+		%DateDial.set_day(session.kernel.state.day, %DateLabel.text)
+		%DateLabel.text = "%s · Year %d" % [Calendar.season_name(session.kernel.state.tick),
+			Calendar.year_of(session.kernel.state.tick)]
 	# The crown's arms (owner 2026-09-15) fly beside the date and mark the
 	# lord's purse; without art the purse keeps the realm's colour and the
 	# house's initial.
-	var family := MapManors.crown(session.state)
-	var arms := HouseArms.texture_of_house(session.data, session.state, family)
+	var family := MapManors.crown(session.kernel.state)
+	var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, family)
 	%DateArms.visible = arms != null and not %DateDial.visible
 	%DateArms.set_texture(arms)
-	%LordCrest.set_arms(MapPalette.color_of(session.data, session.data.resolve_realm("player_realm")),
+	%LordCrest.set_arms(MapPalette.color_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm")),
 		family.substr(0, 1).to_upper())
 	%LordCrest.set_texture(arms)
 	# "House Valorin", not a bare surname that could be anyone's (2026-09-28).
 	%HouseName.text = "House " + family
 	var deltas := {}
-	var settled := session.current_report != null
+	var settled := session.kernel.current_report != null
 	if settled:
-		for d in session.current_report.metric_deltas:
+		for d in session.kernel.current_report.metric_deltas:
 			var metric := String(d["metric"])
 			deltas[metric] = float(deltas.get(metric, 0.0)) + float(d["delta"])
 	# The change is a month's (owner 2026-09-28: "+1597" said nothing of when).
 	var per_month := "/mo"
 	for m: String in _value_labels:
-		_value_labels[m].text = UiPalette.format_int(int(session.state.metrics.get(m, 0.0)))
+		_value_labels[m].text = UiPalette.format_int(int(session.kernel.state.metrics.get(m, 0.0)))
 		var delta := int(deltas.get(m, 0.0))
 		var dl: Label = _delta_labels[m]
 		# ONE change a pool (owner 2026-09-14): the month just settled when
@@ -177,13 +177,13 @@ func refresh() -> void:
 	# On the war table the waiting event is its presenter's bubble by the seal
 	# (owner 2026-10-02); the chip, which ran off the screen's edge there, is
 	# the leather chrome's.
-	%EventChip.visible = not session.state.pending_event.is_empty() and not UiPalette.war_table()
+	%EventChip.visible = not session.kernel.state.pending_event.is_empty() and not UiPalette.war_table()
 	# What the month brings (RealmEconomy.purses). Right after the month's
 	# settlement every province's line is stale and the first read recomputes
 	# the realm (~9 ms, perf 2026-10-02): a settled month shows its report's
 	# figures, so that read waits for the NEXT frame instead of landing on the
 	# tick's. Before a month is settled the figures are the label itself.
-	if settled and not _read_now and not RealmEconomy.is_warm(session.data, session.state) and is_inside_tree():
+	if settled and not _read_now and not RealmEconomy.is_warm(session.kernel.data, session.kernel.state) and is_inside_tree():
 		if not _monthly_waiting:
 			_monthly_waiting = true
 			get_tree().process_frame.connect(_fill_monthly_later, CONNECT_ONE_SHOT)
@@ -197,7 +197,7 @@ var _read_now := false
 
 func _fill_monthly_later() -> void:
 	_monthly_waiting = false
-	if is_inside_tree() and session.state != null:
+	if is_inside_tree() and session.kernel.state != null:
 		_read_now = true
 		refresh()
 		_read_now = false
@@ -205,7 +205,7 @@ func _fill_monthly_later() -> void:
 
 ## The month's figures beside each pool, and the tooltips naming both months.
 func _fill_monthly(deltas: Dictionary, settled: bool, per_month: String) -> void:
-	var purses := RealmEconomy.purses(session.data, session.state)
+	var purses := RealmEconomy.purses(session.kernel.data, session.kernel.state)
 	for m: String in _value_labels:
 		var src: Array = MONTHLY[m]
 		var monthly := int((purses[String(src[0])] as Dictionary)[String(src[1])])
@@ -216,7 +216,7 @@ func _fill_monthly(deltas: Dictionary, settled: bool, per_month: String) -> void
 			dl.text = UiPalette.format_delta(monthly) + per_month
 			dl.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
 		var tip := "%s — last month %s, this month brings about +%d" % [
-			String((session.data.resource_icons.get(m, {}) as Dictionary).get("label", m)),
+			String((session.kernel.data.resource_icons.get(m, {}) as Dictionary).get("label", m)),
 			("%+d" % delta) if settled else "not yet settled", monthly]
 		_value_labels[m].tooltip_text = tip
 		dl.tooltip_text = tip

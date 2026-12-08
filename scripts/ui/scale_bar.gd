@@ -14,19 +14,19 @@ static func draw(ci: CanvasItem, bar: Dictionary, area: Vector2,
 		halo: Color = Color(0, 0, 0, 0)) -> void:
 	if bar.is_empty():
 		return
-	var color := TerrainPaint.palette_color(Session.of(ci as Node).data, "scale_bar", TerrainPaint.FALLBACK)
-	color.a = Session.of(ci as Node).data.bal("map_scale_bar_alpha")
+	var color := TerrainPaint.palette_color(Session.of(ci as Node).kernel.data, "scale_bar", TerrainPaint.FALLBACK)
+	color.a = Session.of(ci as Node).kernel.data.bal("map_scale_bar_alpha")
 	if color.a <= 0.0:
 		return
 	var glow := halo if halo.a > 0.0 else Color(0, 0, 0, 0)
 	var w: float = bar["width_px"]
-	var h := Session.of(ci as Node).data.bal("map_scale_bar_height_px")
-	var margin := Session.of(ci as Node).data.bal("map_scale_bar_margin_px")
+	var h := Session.of(ci as Node).kernel.data.bal("map_scale_bar_height_px")
+	var margin := Session.of(ci as Node).kernel.data.bal("map_scale_bar_margin_px")
 	var right := area.x - margin
 	var bottom := area.y - margin
 	var left := right - w
 	var top := bottom - h
-	var divisions := maxi(int(Session.of(ci as Node).data.bal("map_scale_bar_divisions")), 1)
+	var divisions := maxi(int(Session.of(ci as Node).kernel.data.bal("map_scale_bar_divisions")), 1)
 	var step := w / float(divisions)
 	for i in divisions:
 		if i % 2 == 0:
@@ -44,7 +44,7 @@ static func draw(ci: CanvasItem, bar: Dictionary, area: Vector2,
 	var font := UiPalette.display_font()
 	if font == null:
 		return
-	var font_px := int(Session.of(ci as Node).data.bal("map_scale_bar_font_px"))
+	var font_px := int(Session.of(ci as Node).kernel.data.bal("map_scale_bar_font_px"))
 	var text := String(bar["text"])
 	var text_w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_px).x
 	var pos := Vector2(right - text_w, brow - 6.0)

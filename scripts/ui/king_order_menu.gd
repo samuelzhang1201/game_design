@@ -47,29 +47,29 @@ func cancel(clear_map: bool = true) -> void:
 	hide()
 
 func _open(at: Vector2) -> void:
-	if session.state == null: return
+	if session.kernel.state == null: return
 	cancel()
 	if _army != null: _army.withdraw_aim()
 	if _spy != null: _spy.hide()
 	clear()
 	_rows.clear()
 	_at = at
-	_row("Travel… · %d gold" % int(OrderCosts.gold_of(session.data, "KING_MOVE")), {"mode": "move"}, session.clock.speed > 0)
+	_row("Travel… · %d gold" % int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE")), {"mode": "move"}, session.clock.speed > 0)
 	_row("Observe", {"mode": "observe"})
 	_row("Issue regiment orders…", {"mode": "orders"}, session.clock.speed > 0)
-	for code: String in session.state.regiments:
-		var reg := Units.row(session.data, code, session.state)
+	for code: String in session.kernel.state.regiments:
+		var reg := Units.row(session.kernel.data, code, session.kernel.state)
 		if String(reg.get("is_naval", "0")) == "1": continue
 		var params := {"regiment": code}
-		if Msg.is_ok(ActionSystem.new(session.data).validate(ActionRequest.make("KING_FOLLOW", params), session.state)):
-			_row("Follow %s · %d gold" % [reg.get("label", code), int(OrderCosts.gold_of(session.data, "KING_FOLLOW"))], {"action": "KING_FOLLOW", "params": params})
-	if String(session.state.king_state.get("follow_code", "")) != "":
-		var here := KingSystem.position(session.state)
-		_row("Leave regiment · %d gold" % int(OrderCosts.gold_of(session.data, "KING_MOVE")), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
-	for battle: Dictionary in session.state.battles:
+		if Msg.is_ok(ActionSystem.new(session.kernel.data).validate(ActionRequest.make("KING_FOLLOW", params), session.kernel.state)):
+			_row("Follow %s · %d gold" % [reg.get("label", code), int(OrderCosts.gold_of(session.kernel.data, "KING_FOLLOW"))], {"action": "KING_FOLLOW", "params": params})
+	if String(session.kernel.state.king_state.get("follow_code", "")) != "":
+		var here := KingSystem.position(session.kernel.state)
+		_row("Leave regiment · %d gold" % int(OrderCosts.gold_of(session.kernel.data, "KING_MOVE")), {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}})
+	for battle: Dictionary in session.kernel.state.battles:
 		var id := int(battle.get("id", -1))
-		if KingSystem.present(session.data, session.state, id):
-			_row("Safe departure · %d gold" % int(OrderCosts.gold_of(session.data, "KING_SAFE_DEPARTURE")), {"action": "KING_SAFE_DEPARTURE", "params": {"battle_id": id}})
+		if KingSystem.present(session.kernel.data, session.kernel.state, id):
+			_row("Safe departure · %d gold" % int(OrderCosts.gold_of(session.kernel.data, "KING_SAFE_DEPARTURE")), {"action": "KING_SAFE_DEPARTURE", "params": {"battle_id": id}})
 	_pop(at)
 
 func _row(label: String, row: Dictionary, disabled: bool = false) -> void:
@@ -89,7 +89,7 @@ func _chosen(id: int) -> void:
 		var request: Dictionary = _pending.duplicate(true)
 		cancel()
 		var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(request["action"]), request["params"])])
-		if not bool(out.get("ok", false)): session.publish_news(Words.text(session.data, session.state, out["error"]))
+		if not bool(out.get("ok", false)): session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
 	elif row.has("action"):
 		_confirm(row, _at)
 	else:
@@ -111,10 +111,10 @@ func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 	if cur_mode == "orders":
 		var picked: Dictionary = _map.pick_at(screen_px)
 		var code := String(picked.get("code", ""))
-		if String(picked.get("kind", "")) == "army" and session.state.regiments.has(code) and _army != null:
+		if String(picked.get("kind", "")) == "army" and session.kernel.state.regiments.has(code) and _army != null:
 			_army._open_for(code, screen_px)
 		return
-	var dest := ArmySystem.pack_to_metres(session.data, pack_px)
+	var dest := ArmySystem.pack_to_metres(session.kernel.data, pack_px)
 	_confirm({"action": "KING_MOVE", "params": {"x_m": dest.x, "y_m": dest.y, "route_m": [dest]}}, screen_px)
 
 func _confirm(row: Dictionary, at: Vector2) -> void:
@@ -123,9 +123,9 @@ func _confirm(row: Dictionary, at: Vector2) -> void:
 	clear()
 	_rows.clear()
 	var action := String(row["action"])
-	var why := ActionSystem.new(session.data).validate(ActionRequest.make(action, row["params"]), session.state)
-	_row("Confirm · %d gold" % int(OrderCosts.gold_of(session.data, action)), {"confirm": true}, Words.refuses(why))
-	if Words.refuses(why): set_item_tooltip(0, Words.text(session.data, session.state, why))
+	var why := ActionSystem.new(session.kernel.data).validate(ActionRequest.make(action, row["params"]), session.kernel.state)
+	_row("Confirm · %d gold" % int(OrderCosts.gold_of(session.kernel.data, action)), {"confirm": true}, Words.refuses(why))
+	if Words.refuses(why): set_item_tooltip(0, Words.text(session.kernel.data, session.kernel.state, why))
 	_row("Cancel", {"mode": "cancel"})
 	_pop(at)
 

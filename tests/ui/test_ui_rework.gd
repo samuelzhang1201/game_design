@@ -31,7 +31,7 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 	menu.row("StartGame").pressed.emit()
 	await wait_process_frames(2)
 	assert_false(r.current_screen is MainMenu, "the reign began")
-	assert_eq(session.state.characters["you"].display_name, "King Aldric Valorin")
+	assert_eq(session.kernel.state.characters["you"].display_name, "King Aldric Valorin")
 
 ## The widest the audience window can get: a chapter beat with four choices
 ## AND an illustration band over it. The whole thing — the window and the
@@ -42,7 +42,7 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
 	var scene := _stage()
-	var ev: Dictionary = session.fixture(func(st: GameState) -> Variant: return EventSystem.new(session.data)._fire("c0_02", st))
+	var ev: Dictionary = session.fixture(func(st: GameState) -> Variant: return EventSystem.new(session.kernel.data)._fire("c0_02", st))
 	assert_eq((ev["choices"] as Array).size(), 4,
 		"C0-02 is the chapter's widest beat: three roads and the captain's offer")
 	scene.start([{"kind": "event", "portrait_id": "round_table",
@@ -111,11 +111,11 @@ func test_families_tab_lists_the_houses_of_the_realm() -> void:
 	for header in ["House", "Members", "Seats", "Standing"]:
 		assert_has(cells, header, "the table is headed")
 	# The king's own house is in the realm, so it must be listed.
-	var king: Character = session.state.characters["you"]
+	var king: Character = session.kernel.state.characters["you"]
 	assert_has(cells, king.family_name, "the royal house is listed")
 	assert_has(cells, "Crown", "and the king holds the crown")
 	# A foreign house must not be: this is the realm's own nobility.
-	var petra: Character = session.state.characters.get("char_envoy_petra")
+	var petra: Character = session.kernel.state.characters.get("char_envoy_petra")
 	if petra != null and petra.family_name != "":
 		assert_does_not_have(cells, petra.family_name,
 			"a foreign envoy's house is not one of the realm's")
@@ -148,15 +148,15 @@ func test_location_panel_shows_occupants_and_moves_freely() -> void:
 	var occupants: Control = scene.find_child("OccupantsRow", true, false)
 	assert_eq(occupants.get_child_count(), 5, "five ministers present")
 	# MOVE lists every location in the region; moving costs no tick.
-	var tick_before: int = session.state.tick
+	var tick_before: int = session.kernel.state.tick
 	scene.find_child("MoveButton", true, false).pressed.emit()
 	await wait_process_frames(1)
 	var field: Button = scene.find_child("Move_mustering_field", true, false)
 	assert_not_null(field, "the region's locations are listed")
 	field.pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(session.state.current_location, "mustering_field")
-	assert_eq(session.state.tick, tick_before, "no time cost")
+	assert_eq(session.kernel.state.current_location, "mustering_field")
+	assert_eq(session.kernel.state.tick, tick_before, "no time cost")
 	assert_eq(scene.find_child("OccupantsRow", true, false).get_child_count(), 1,
 		"Nora alone on the field")
 	# Clicking an occupant singles them out (the old "visit" flow became the

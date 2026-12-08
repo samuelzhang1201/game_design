@@ -89,7 +89,7 @@ func _ready() -> void:
 	# opens the card, which then takes the column until it closes.
 	_manor_master = ManorMasterPanel.attach(%LogPanel.get_node("LVBox"))
 	_manor_master.manor_chosen.connect(func(cell: int) -> void:
-		_map3d.look_at_pack(MapTerrain.cell_center(session.data, session.data.cells[cell])))
+		_map3d.look_at_pack(MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell])))
 	_manor_master.manor_activated.connect(func(cell: int) -> void:
 		_detail.show_manor(cell)
 		_map3d.select_object({"kind": "manor", "cell": cell}))
@@ -122,7 +122,7 @@ func _ready() -> void:
 	log_box = %LogBox
 	suggestions_box = %SuggestionsBox
 	free_text = %FreeText
-	free_text.max_length = int(session.data.bal("prompt_max_chars"))
+	free_text.max_length = int(session.kernel.data.bal("prompt_max_chars"))
 	free_text.text_submitted.connect(_on_free_text_submitted)
 	_map_right = %MapPanel.offset_right
 	_set_right("")
@@ -327,9 +327,9 @@ func _render_suggestions(report: TickReport) -> void:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		# Mock-style lettered response ("A. Raise the levies"), left-aligned.
-		b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.data,
+		b.text = "%s.  %s" % [char(65 + i), TemplateVoicer.line_for(session.kernel.data,
 			"pitch_" + String(sug["pitch_key"]), [],
-			session.state.tick, {"tradeoff": ""}).strip_edges()]
+			session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.tooltip_text = String(sug["tradeoff"])
@@ -349,10 +349,10 @@ func _render_suggestions(report: TickReport) -> void:
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
-		_log("Herald", Words.text(session.data, session.state, result["error"]))
+		_log("Herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
 		return
-	var line: String = TemplateVoicer.line_for(session.data,
-		"outcome_" + String(sug["request"].action_code), [], session.state.tick)
+	var line: String = TemplateVoicer.line_for(session.kernel.data,
+		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)
 	_log("Herald", line + _promise_kept_suffix(result["outcome"]["effects"]))
 	btn.disabled = true  # only this button - the rest are still valid orders
 
@@ -370,26 +370,26 @@ func _on_free_text_submitted(text: String) -> void:
 		else:
 			for outcome in res["executed"]:
 				if String(outcome["action_code"]) == "EVENT_CHOICE":
-					_log("Herald", Words.text(session.data, session.state, outcome["notes"]))
+					_log("Herald", Words.text(session.kernel.data, session.kernel.state, outcome["notes"]))
 					continue
 				# The in-character reply IS the consult's voice — skip its
 				# canned outcome template.
 				if res.has("reply") and String(outcome["action_code"]) == "COUNCIL_CONSULT":
 					continue
-				var line: String = TemplateVoicer.line_for(session.data,
-					"outcome_" + String(outcome["action_code"]), [], session.state.tick)
+				var line: String = TemplateVoicer.line_for(session.kernel.data,
+					"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
 				_log("Herald", line + _promise_kept_suffix(outcome["effects"]))
 			for rej in res["rejected"]:
-				_log("Herald", "The council cannot: " + Words.text(session.data, session.state, rej["error"]))
+				_log("Herald", "The council cannot: " + Words.text(session.kernel.data, session.kernel.state, rej["error"]))
 			# The speaker's narrative, then the ledger lines that actually
 			# applied (spec 2026-09-09 §4.2): what the court said and what the
 			# record shows sit together, so an overreaching narrative is
 			# visible as such.
 			if res.has("reply"):
-				var said := CourtWords.reply(session.data, session.state, res["reply"])
+				var said := CourtWords.reply(session.kernel.data, session.kernel.state, res["reply"])
 				_log(String(said["speaker"]), String(said["text"]))
 			for line in res.get("ledger", []):
-				_log("Ledger", Words.text(session.data, session.state, line)))
+				_log("Ledger", Words.text(session.kernel.data, session.kernel.state, line)))
 
 ## Ask on a card pre-fills the order box and brings the council up so the
 ## player can send it.
@@ -409,7 +409,7 @@ func _promise_kept_suffix(effects: Array) -> String:
 	var suffix := ""
 	for e in effects:
 		if String(e.get("metric", "")) == "promise":
-			suffix += " " + Words.text(session.data, session.state, e["reason"])
+			suffix += " " + Words.text(session.kernel.data, session.kernel.state, e["reason"])
 	return suffix
 
 ## Plain-Label log line, newest last, capped at LOG_CAP (R10: no portraits,

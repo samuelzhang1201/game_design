@@ -1658,12 +1658,16 @@ session: tree lookup (option 1 in #508), not explicit injection.
 | a tool reading `Game.` | `session = Session.make_on(self)` in `_ready` |
 | `SuiteData.repo()` | `SuiteData.loaded()` (the data as loaded) plus the stand-off off; `repo()` unchanged |
 | `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` scanning for `Game.` | scanning for the session |
+| `session.state`, `data`, `engine`, `current_report`, `last_error_detail`, `campaign_maker`: read-only forwards to the kernel | removed (owner 2026-12-08); `session.kernel.state`, `session.kernel.data`, … (scripted, ~3,500 references) |
 
 ### Breaking changes for anyone with work in progress
 
 - `Game` no longer exists: a script naming it does not parse. In a view, `Game.` →
   `session.` (a `session` property: `Session.of(self)`); in a static helper, take the
   data, the state or the session as an argument.
+- A session has no `state`, `data`, `engine`, `current_report`, `last_error_detail`
+  or `campaign_maker` of its own: read them on its kernel (`session.kernel.state`).
+  A typed `Session` does not make the parser reject the old form, so search for it.
 - A test that runs the kernel or puts a view in the tree extends `SessionTest`, not
   `GutTest`. A view it never adds to the tree has no provider: `Session.provide(view,
   session)` (see `tests/ui/test_king_map_bridge.gd`).
@@ -1673,7 +1677,6 @@ session: tree lookup (option 1 in #508), not explicit injection.
 
 ### Known limits
 
-- `Session.state` and `Session.data` stay as read-only forwards to the kernel.
 - The four UI-to-UI signals, the clock and the model call stay on `Session`.
 - A view outside every provider's subtree gets null from `Session.of`; nothing checks
   that statically, only the tests that put each view in the tree.

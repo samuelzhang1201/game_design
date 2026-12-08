@@ -6,7 +6,7 @@ const Bridge := preload("res://scripts/ui/king_map_bridge.gd")
 var _previous_data: DataRepository
 
 func before_each() -> void:
-	_previous_data = session.data
+	_previous_data = session.kernel.data
 
 func after_each() -> void:
 	session.run(&"restart")
@@ -66,7 +66,7 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	session.use_data(repo)
 	session.run(&"adopt_state", [SuiteData.campaign(repo, 997)])
 	session.clock.set_speed(0)
-	var before := session.state.king_state.duplicate(true)
+	var before := session.kernel.state.king_state.duplicate(true)
 	var view := Map3DView.new()
 	autofree(view)
 	var menu := QuietMenu.new()
@@ -75,7 +75,7 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	Session.provide(view, session)
 	Session.provide(menu, session)
 	menu._map = view
-	var here := KingSystem.position(session.state)
+	var here := KingSystem.position(session.kernel.state)
 	var order := {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}}
 	menu._confirm(order, Vector2.ZERO)
 	menu._chosen(1)
@@ -86,7 +86,7 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	session.clock.set_speed(1)
 	menu._chosen(0)
 	assert_true(menu._pending.is_empty())
-	assert_eq(session.state.king_state, before, "an expired plan cannot spend or move the king")
+	assert_eq(session.kernel.state.king_state, before, "an expired plan cannot spend or move the king")
 	session.clock.set_speed(0)
 
 class SnapshotView extends Map3DView:
@@ -103,7 +103,7 @@ class SnapshotScreen extends Control:
 
 func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	session.use_data(SuiteData.repo())
-	session.run(&"adopt_state", [SuiteData.campaign(session.data, 998)])
+	session.run(&"adopt_state", [SuiteData.campaign(session.kernel.data, 998)])
 	session.clock.set_speed(0)
 	var root := GameRoot.new()
 	autofree(root)
@@ -118,7 +118,7 @@ func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	root.current_screen = screen
 	root.state = GameRoot.State.COURT
 	root._process(0.0)
-	assert_eq(view.received["king"], session.state.king_state)
+	assert_eq(view.received["king"], session.kernel.state.king_state)
 	assert_eq(view.forwards, 1)
 	root._process(0.0)
 	assert_eq(view.forwards, 1, "unchanged paused frames reuse the projection")
@@ -126,7 +126,7 @@ func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] += 4)
 	root._process(0.0)
 	assert_eq(view.forwards, 2)
-	assert_eq(view.received["king"]["x_m"], session.state.king_state["x_m"])
+	assert_eq(view.received["king"]["x_m"], session.kernel.state.king_state["x_m"])
 
 func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo()) # Royal pause projection needs an admitted open field.
@@ -208,7 +208,7 @@ func test_saved_advance_stamp_stays_stationary_until_the_next_day() -> void:
 
 func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	session.use_data(SuiteData.repo())
-	session.run(&"adopt_state", [SuiteData.campaign(session.data, 999)])
+	session.run(&"adopt_state", [SuiteData.campaign(session.kernel.data, 999)])
 	session.clock.set_speed(0)
 	var view := Map3DView.new()
 	autofree(view)
@@ -226,6 +226,6 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	for row: Dictionary in menu._rows:
 		if String(row.get("action", "")) == "KING_FOLLOW":
 			follows += 1
-			var reg := Units.row(session.data, row["params"]["regiment"], session.state)
+			var reg := Units.row(session.kernel.data, row["params"]["regiment"], session.kernel.state)
 			assert_ne(String(reg.get("is_naval", "0")), "1", "mounted travel offers land rendezvous")
 	assert_gt(follows, 0)

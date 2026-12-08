@@ -48,9 +48,9 @@ func test_an_empty_set_makes_no_arrays() -> void:
 
 func test_kingdom_lines_follow_the_live_outline_in_world_metres() -> void:
 	session.run(&"start_campaign", [42])
-	var code := session.data.resolve_realm("player_realm")
-	var lines: Array = Map3DBorders.kingdom_lines(session.data, session.state, WORLD, code, 100.0)
-	var loops: Array = MapOwnership.outline_of(session.data, session.state, code)
+	var code := session.kernel.data.resolve_realm("player_realm")
+	var lines: Array = Map3DBorders.kingdom_lines(session.kernel.data, session.kernel.state, WORLD, code, 100.0)
+	var loops: Array = MapOwnership.outline_of(session.kernel.data, session.kernel.state, code)
 	assert_eq(lines.size(), loops.size(), "one line per ring")
 	var ring: PackedVector2Array = lines[0]
 	assert_eq(ring[0], ring[ring.size() - 1], "a ring is closed")
@@ -101,10 +101,10 @@ func test_a_cusp_keeps_the_ribbons_side() -> void:
 
 func test_seam_lines_cover_every_kingdoms_seams() -> void:
 	session.run(&"start_campaign", [42])
-	var lines := Map3DBorders.seam_lines(session.data, session.state, WORLD, 100.0)
+	var lines := Map3DBorders.seam_lines(session.kernel.data, session.kernel.state, WORLD, 100.0)
 	var m_per_px: float = WORLD["m_per_px"]
-	for code: String in session.data.kingdoms:
-		for seg: PackedVector2Array in MapOwnership.seams_of(session.data, session.state, code):
+	for code: String in session.kernel.data.kingdoms:
+		for seg: PackedVector2Array in MapOwnership.seams_of(session.kernel.data, session.kernel.state, code):
 			for end: Vector2 in seg:
 				var target := end * m_per_px
 				var near := INF
@@ -247,8 +247,8 @@ func test_a_hole_rings_band_reaches_out_onto_the_land() -> void:
 func test_no_kingdoms_band_falls_into_its_holes() -> void:
 	session.run(&"start_campaign", [42])
 	var holes := 0
-	for code: String in session.data.kingdoms:
-		var own := Map3DBorders.kingdom_lines(session.data, session.state, WORLD, code, 500.0)
+	for code: String in session.kernel.data.kingdoms:
+		var own := Map3DBorders.kingdom_lines(session.kernel.data, session.kernel.state, WORLD, code, 500.0)
 		var turned := Map3DBorders.inward_rings(own)
 		for i in own.size():
 			var probe := ((own[i] as PackedVector2Array)[0] + (own[i] as PackedVector2Array)[1]) * 0.5

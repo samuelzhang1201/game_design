@@ -83,8 +83,8 @@ const DATA_BITMAPS := ["index_texture", "province_texture", "biome_texture", "se
 
 
 func test_a_packs_bitmaps_are_data_and_are_never_recompressed() -> void:
-	for id: String in session.data.maps:
-		var row: Dictionary = session.data.maps[id]
+	for id: String in session.kernel.data.maps:
+		var row: Dictionary = session.kernel.data.maps[id]
 		var paths: Array = []
 		for col: String in DATA_BITMAPS:
 			if String(row.get(col, "")) != "":
@@ -111,8 +111,8 @@ func test_a_views_materials_are_its_own_copies() -> void:
 	var path := RunDir.dir("map3d_look_assets").path_join("test_map3d_look_world.tscn")
 	ResourceSaver.save(packed, path)
 	root.free()
-	var a := Map3DView.create(session.data, path)
-	var b := Map3DView.create(session.data, path)
+	var a := Map3DView.create(session.kernel.data, path)
+	var b := Map3DView.create(session.kernel.data, path)
 	for v: Map3DView in [a, b]:
 		v.size = Vector2(800, 450)
 		add_child_autofree(v)

@@ -9,8 +9,8 @@ func _court() -> GameRoot:
 	session.run(&"next_tick")
 	# the opening event waits on the table and holds the clock (owner
 	# 2026-10-02): answer it, so these tests measure the room's own hold
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -24,7 +24,7 @@ func test_the_tab_lays_the_home_provinces_sheet_over_the_map() -> void:
 	assert_false("WAR ROOM" in BottomBar.PLACEHOLDER_TABS, "the completed room stays available when placeholders are hidden")
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
-	await wait_seconds(session.data.bal("war_unroll_s") + 0.1)   # the room comes down over that time
+	await wait_seconds(session.kernel.data.bal("war_unroll_s") + 0.1)   # the room comes down over that time
 	var screen := r.war_room_screen()
 	assert_true(screen.visible)
 	var map: Control = r.current_screen.map_panel()
@@ -32,10 +32,10 @@ func test_the_tab_lays_the_home_provinces_sheet_over_the_map() -> void:
 	var wide := Rect2(column.global_position, Vector2(map.global_position.x + map.size.x - column.global_position.x, map.size.y))
 	assert_eq(screen.size, wide.size, "the room runs from the column's left edge to the map's right edge")
 	assert_eq(screen.position, Vector2(column.global_position.x, map.global_position.y))
-	var home := MapManors.home_province(session.data, session.state)
-	var row: Dictionary = session.data.provinces[home]
+	var home := MapManors.home_province(session.kernel.data, session.kernel.state)
+	var row: Dictionary = session.kernel.data.provinces[home]
 	var at := Vector2(float(row["center_x"]), float(row["center_y"]))
-	assert_eq(screen.view().sheet_index(), WarSheets.sheet_of(session.data, at))
+	assert_eq(screen.view().sheet_index(), WarSheets.sheet_of(session.kernel.data, at))
 
 
 func test_the_tab_again_closes_it_and_another_tab_closes_it_too() -> void:
@@ -63,7 +63,7 @@ func test_a_picked_piece_opens_its_folio_docked_and_no_card() -> void:
 	var screen := r.war_room_screen()
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
 	var home := detail.get_parent()
-	var code := String(WarRoom.pieces(session.data, session.state)[0]["code"])
+	var code := String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 	screen.view().piece_selected.emit(code)
 	await wait_process_frames(2)
 	var folio := screen.get_node("%Folio") as WarFolioPanel
@@ -75,7 +75,7 @@ func test_a_picked_piece_opens_its_folio_docked_and_no_card() -> void:
 	assert_gte(slip.get_global_rect().position.x, folio.get_global_rect().position.x + folio.book_rect().end.x,
 		"the margin slip stands clear of the book")
 	var another := ""
-	for p: Dictionary in WarRoom.pieces(session.data, session.state):
+	for p: Dictionary in WarRoom.pieces(session.kernel.data, session.kernel.state):
 		if String(p["code"]) != code:
 			another = String(p["code"])
 			break
@@ -94,12 +94,12 @@ func test_after_the_room_the_courts_own_card_still_lands_in_the_column() -> void
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var screen := r.war_room_screen()
-	var code := String(WarRoom.pieces(session.data, session.state)[0]["code"])
+	var code := String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 	screen.view().piece_selected.emit(code)
 	await wait_process_frames(1)
 	screen.close()
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	detail.show_card(MapObjects.army_card(session.data, code, session.state))
+	detail.show_card(MapObjects.army_card(session.kernel.data, code, session.kernel.state))
 	await wait_process_frames(1)
 	assert_true(detail.is_visible_in_tree(), "the column shows the card again")
 	assert_true(r.current_screen.left_column().is_ancestor_of(detail))
@@ -108,7 +108,7 @@ func test_after_the_room_the_courts_own_card_still_lands_in_the_column() -> void
 func test_opening_the_room_withdraws_an_aim_armed_on_the_map() -> void:
 	var r: GameRoot = await _court()
 	var map_orders := r.current_screen.find_child("ArmyOrders", true, false) as ArmyOrderMenu
-	var code := String(WarRoom.pieces(session.data, session.state)[0]["code"])
+	var code := String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 	session.clock.set_speed(0)
 	assert_eq(map_orders.aim_for(code), "", "the aim is armed on a paused clock")
 	assert_eq(map_orders.aiming(), code)
@@ -122,7 +122,7 @@ func test_closing_the_room_lets_its_selection_go() -> void:
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var view := r.war_room_screen().view()
-	var code := String(WarRoom.pieces(session.data, session.state)[0]["code"])
+	var code := String(WarRoom.pieces(session.kernel.data, session.kernel.state)[0]["code"])
 	view._selected = code
 	r.war_room_screen().close()
 	assert_eq(view.selected_army(), "")
@@ -144,7 +144,7 @@ func test_a_regiment_on_another_sheet_is_listed_and_its_row_lays_that_sheet() ->
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var screen := r.war_room_screen()
-	var off := WarRoom.off_sheet(session.data, session.state, screen.view().sheet_index())
+	var off := WarRoom.off_sheet(session.kernel.data, session.kernel.state, screen.view().sheet_index())
 	if off.is_empty():
 		pass_test("every regiment stands on the home sheet in this pack")
 		return
@@ -186,7 +186,7 @@ func test_a_committed_march_pencils_a_draft_pennant() -> void:
 	session.clock.set_speed(0)
 	var screen := r.war_room_screen()
 	var p: Dictionary = {}
-	for q: Dictionary in WarRoom.on_sheet(session.data, session.state, screen.view().sheet_index()):
+	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, screen.view().sheet_index()):
 		if not bool(q["naval"]):
 			p = q
 			break
@@ -194,13 +194,13 @@ func test_a_committed_march_pencils_a_draft_pennant() -> void:
 	screen.orders().aim_for(code)
 	assert_eq(screen.orders().aiming(), code)
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(6.0, 0.0)
-	if MapEconomy.cell_at(session.data, to) < 0:
+	if MapEconomy.cell_at(session.kernel.data, to) < 0:
 		to = (p["at"] as Vector2) + Vector2(0.0, 6.0)
 	screen.view().ground_clicked.emit(to, Vector2(100, 100))
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(String(WarDrafts.of(session.state, code).get("order", "")), "march", "the war room pencils a draft")
-	assert_true(WarRoom.pennant_of(session.data, session.state, code).is_empty(), "no courier rides for a draft")
+	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "march", "the war room pencils a draft")
+	assert_true(WarRoom.pennant_of(session.kernel.data, session.kernel.state, code).is_empty(), "no courier rides for a draft")
 	var pennants: WarPennants = screen.view().get_node("%Pennants")
 	assert_not_null(pennants.pennant(code + "_draft"))
 	assert_eq((pennants.pennant(code + "_draft").get_node("Slip") as Label3D).text, "draft")
@@ -219,17 +219,17 @@ func _real_press(view: WarRoomView, at: Vector2, pressed: bool) -> void:
 ## (tests/war_room/clear_piece.gd: the camp's spread moves pieces off their
 ## engine points, whatever army_slot_spacing_m is).
 func _land_piece(screen: WarRoomScreen) -> Dictionary:
-	return ClearPiece.find(screen.view(), session.data, session.state)
+	return ClearPiece.find(screen.view(), session.kernel.data, session.kernel.state)
 
 
 ## A land point of the sheet, at least war_rake_min_px + 4 design px from `at` on the screen.
 func _land_near(screen: WarRoomScreen, at: Vector2, min_px := -1.0) -> Vector2:
 	var from: Vector2 = screen.view().screen_pos_of_px(at)
-	var least := min_px if min_px > 0.0 else session.data.bal("war_rake_min_px") + 4.0
+	var least := min_px if min_px > 0.0 else session.kernel.data.bal("war_rake_min_px") + 4.0
 	for k: float in [6.0, 12.0, 24.0, 40.0, 60.0]:
 		for d: Vector2 in [Vector2(-k, 0), Vector2(0, -k), Vector2(k, 0), Vector2(0, k)]:
 			var scr: Variant = screen.view().screen_pos_of_px(at + d)
-			if scr != null and MapEconomy.cell_at(session.data, at + d) >= 0 \
+			if scr != null and MapEconomy.cell_at(session.kernel.data, at + d) >= 0 \
 					and (scr as Vector2).distance_to(from) >= least \
 					and screen.view().pack_at(scr).x >= 0.0:
 				return at + d
@@ -249,7 +249,7 @@ func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> vo
 	var p := _land_piece(screen)
 	var code := String(p["code"])
 	var from: Vector2 = p["press"]
-	var to: Vector2 = view.screen_pos_of_px(_land_near(screen, p["drawn"], session.data.bal("war_plan_min_len_px") + 16.0))
+	var to: Vector2 = view.screen_pos_of_px(_land_near(screen, p["drawn"], session.kernel.data.bal("war_plan_min_len_px") + 16.0))
 	_real_press(view, from, true)
 	_real_press(view, from, false)
 	assert_true(code in view.plan_input().sel, "the click selected it")
@@ -268,10 +268,10 @@ func test_a_real_blue_arrow_drawn_for_a_selected_piece_pencils_its_march() -> vo
 	assert_true((view.get_node("%PlanHud") as WarPlanHud).drawing(), "the pending march is drawn in blue crayon")
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(String(WarDrafts.of(session.state, code).get("order", "")), "march", "the war room pencils a draft")
-	assert_true(WarRoom.pennant_of(session.data, session.state, code).is_empty(), "no courier rides for a draft")
+	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "march", "the war room pencils a draft")
+	assert_true(WarRoom.pennant_of(session.kernel.data, session.kernel.state, code).is_empty(), "no courier rides for a draft")
 	assert_not_null((view.get_node("%Pennants") as WarPennants).pennant(code + "_draft"))
-	assert_eq(int(session.state.war_plans["rev"]), 0, "an order is no mark on the paper")
+	assert_eq(int(session.kernel.state.war_plans["rev"]), 0, "an order is no mark on the paper")
 
 
 ## Rulings 9, 13, 15: a march drawn for several lists each; the supply town
@@ -284,13 +284,13 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var codes: Array = []   # two land units on the laid sheet that may march
-	for q: Dictionary in WarRoom.on_sheet(session.data, session.state, view.sheet_index(), view.drawn()):
-		var reg := Units.row(session.data, String(q["code"]), session.state)
-		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
+		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
+		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
 	assert_eq(codes.size(), 2)
-	var start := ArmySystem.position_of(session.data, session.state, Units.row(session.data, codes[0], session.state))
+	var start := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
 	var to := _land_near(screen, start)
 	view.plan_input().order_drawn.emit(codes, PackedVector2Array([start, start.lerp(to, 0.5), to]), 0.01)
 	var menu := screen.orders()
@@ -299,8 +299,8 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	assert_eq(panel.shown_group().size(), 2, "each regiment listed")
 	assert_eq(menu.marching().size(), 2)
 	var town := ""
-	var ok := SupplyLines.march_eligibility(session.data, session.state, codes[0], to)
-	var ok2 := SupplyLines.march_eligibility(session.data, session.state, codes[1], to)
+	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, codes[0], to)
+	var ok2 := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, codes[1], to)
 	var towns: Array = ok.keys()
 	towns.sort()
 	for t: String in towns:
@@ -317,9 +317,9 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	panel.confirm_button().pressed.emit()
 	await wait_process_frames(2)
 	for c: String in codes:
-		var d := WarDrafts.of(session.state, c)
+		var d := WarDrafts.of(session.kernel.state, c)
 		assert_eq(String(d.get("order", "")), "march", c)
-		if String(SupplyLines.line(session.state, c).get("town", "")) != town:
+		if String(SupplyLines.line(session.kernel.state, c).get("town", "")) != town:
 			assert_eq(String(d.get("supply_town", "")), town, "the supply town rides on " + c)
 	assert_true(view.supply_preview.is_empty(), "the road is put away with the confirm")
 
@@ -333,12 +333,12 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var codes: Array = []   # two land units on the laid sheet that may march
-	for q: Dictionary in WarRoom.on_sheet(session.data, session.state, view.sheet_index(), view.drawn()):
-		var reg := Units.row(session.data, String(q["code"]), session.state)
-		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
+		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
+		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
-	var start := ArmySystem.position_of(session.data, session.state, Units.row(session.data, codes[0], session.state))
+	var start := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
 	var to := _land_near(screen, start)
 	view.plan_input().order_drawn.emit(codes, PackedVector2Array([start, to]), 0.01)
 	var panel := screen.orders().shown_confirm()
@@ -347,8 +347,8 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	assert_eq(view.aim_code, codes[1])
 	panel.confirm_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(WarDrafts.of(session.state, codes[0]).is_empty())
-	assert_eq(String(WarDrafts.of(session.state, codes[1]).get("order", "")), "march")
+	assert_true(WarDrafts.of(session.kernel.state, codes[0]).is_empty())
+	assert_eq(String(WarDrafts.of(session.kernel.state, codes[1]).get("order", "")), "march")
 
 
 ## Spec 2026-10-07-march-waypoints ruling 9: with the confirm standing, a real
@@ -385,7 +385,7 @@ func test_a_drag_on_the_planned_line_bends_it_into_the_draft() -> void:
 	assert_eq(bent.size(), 1, "the menu kept the bend")
 	assert_almost_eq((bent[0] as Vector2).distance_to(view.pack_at(grab + side)), 0.0, 0.01, "where it was dropped")
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
-	assert_eq((WarDrafts.of(session.state, code).get("waypoints_m", []) as Array).size(), 1, "the draft keeps it")
+	assert_eq((WarDrafts.of(session.kernel.state, code).get("waypoints_m", []) as Array).size(), 1, "the draft keeps it")
 
 
 func test_a_click_on_a_riding_pennant_offers_edit_and_a_pencilled_cancel() -> void:
@@ -410,11 +410,11 @@ func test_a_click_on_a_riding_pennant_offers_edit_and_a_pencilled_cancel() -> vo
 	assert_gte(menu.get_item_index(ArmyOrderMenu.EDIT), 0, "Edit route is offered over a march whose courier still rides")
 	assert_gte(menu.get_item_index(ArmyOrderMenu.HALT), 0, "and Cancel march")
 	assert_false(menu.is_item_disabled(menu.get_item_index(ArmyOrderMenu.HALT)), "Cancel march can be chosen")
-	var riders := session.state.couriers.size()
+	var riders := session.kernel.state.couriers.size()
 	menu.id_pressed.emit(ArmyOrderMenu.HALT)
 	await wait_process_frames(2)
-	assert_eq(String(WarDrafts.of(session.state, code).get("order", "")), "garrison", "in the room Cancel march is pencilled too")
-	assert_eq(session.state.couriers.size(), riders, "and sends no courier")
+	assert_eq(String(WarDrafts.of(session.kernel.state, code).get("order", "")), "garrison", "in the room Cancel march is pencilled too")
+	assert_eq(session.kernel.state.couriers.size(), riders, "and sends no courier")
 	assert_eq(((view.get_node("%Pennants") as WarPennants).pennant(code).get_node("Slip") as Label3D).text, "halt pencilled")
 
 
@@ -443,7 +443,7 @@ func test_a_click_on_a_draft_pennant_offers_edit_and_strike() -> void:
 	assert_lt(menu.get_item_index(ArmyOrderMenu.HALT), 0, "no Cancel march over a mere draft")
 	menu.id_pressed.emit(ArmyOrderMenu.STRIKE)
 	await wait_process_frames(2)
-	assert_false(WarDrafts.any(session.state))
+	assert_false(WarDrafts.any(session.kernel.state))
 	assert_null((view.get_node("%Pennants") as WarPennants).pennant(code + "_draft"))
 
 
@@ -454,7 +454,7 @@ func test_an_order_on_the_map_sets_the_rooms_draft_aside_and_says_so() -> void:
 	session.clock.set_speed(0)
 	var code := String(_land_piece(r.war_room_screen())["code"])
 	session.run(&"plant_draft", [code, "march", _land_near(r.war_room_screen(),
-		ArmySystem.position_of(session.data, session.state, Units.row(session.data, code, session.state)))])
+		ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))])
 	r.war_room_screen().close(false)
 	await wait_process_frames(1)
 	var heard: Array = []
@@ -464,7 +464,7 @@ func test_an_order_on_the_map_sets_the_rooms_draft_aside_and_says_so() -> void:
 	assert_false(map_menu.drafting, "the 3D map's orders are sent at once")
 	map_menu._run(ActionRequest.make("ARMY_GARRISON", {"regiment": code}))
 	session.news_published.disconnect(listen)
-	assert_false(WarDrafts.any(session.state))
+	assert_false(WarDrafts.any(session.kernel.state))
 	assert_true(heard.any(func(t: String) -> bool: return t.contains("draft")), "the news says the draft is set aside")
 
 
@@ -478,7 +478,7 @@ func test_a_sheet_roll_gives_the_pending_march_up() -> void:
 	var p := _land_piece(screen)
 	view.plan_input().order_drawn.emit([String(p["code"])], PackedVector2Array([p["drawn"], _land_near(screen, p["drawn"])]), 0.01)
 	assert_eq(screen.orders().aiming(), String(p["code"]))
-	view.swap_to((view.sheet_index() + 1) % WarSheets.series(session.data).size())
+	view.swap_to((view.sheet_index() + 1) % WarSheets.series(session.kernel.data).size())
 	assert_eq(screen.orders().aiming(), "")
 
 
@@ -490,7 +490,7 @@ func test_the_margin_slip_is_a_scrolling_slip_of_at_most_war_margin_rows() -> vo
 	var scroll := screen.get_node("%MarginScroll") as ScrollContainer
 	var rows := screen.get_node("%Margin").get_children().filter(func(n: Node) -> bool: return n is Button)
 	var row_h := (rows[0] as Control).get_combined_minimum_size().y if not rows.is_empty() else 0.0
-	assert_almost_eq(scroll.custom_minimum_size.y, row_h * minf(float(rows.size()), session.data.bal("war_margin_rows")), 0.5)
+	assert_almost_eq(scroll.custom_minimum_size.y, row_h * minf(float(rows.size()), session.kernel.data.bal("war_margin_rows")), 0.5)
 	# the slip, headed by the sheet's title, hangs off the screen's top-left, never from the bottom
 	var slip := screen.get_node("%Slip") as Control
 	assert_lt(slip.position.y, screen.size.y * 0.25)
@@ -505,7 +505,7 @@ func test_a_new_graphics_tier_reaches_the_room_and_the_folio() -> void:
 	var want := {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}
 	for tier: String in ["low", "ultra"]:
 		screen.set_tier(tier)
-		var msaa: int = want[int(Map3DQuality.num(Map3DQuality.row(session.data, tier), "msaa", 0.0))]
+		var msaa: int = want[int(Map3DQuality.num(Map3DQuality.row(session.kernel.data, tier), "msaa", 0.0))]
 		assert_eq((screen.view().get_node("%Viewport") as SubViewport).msaa_3d, msaa, tier + ": the room")
 		assert_eq((screen.get_node("%Folio").get_node("%FigViewport") as SubViewport).msaa_3d, msaa, tier + ": the figure")
 
@@ -525,26 +525,26 @@ func test_the_margin_keeps_its_buttons_while_the_list_stands_and_refills_on_reop
 	await wait_process_frames(1)
 	var sheet := screen.view().sheet_index()
 	var mover := ""
-	for p: Dictionary in WarRoom.on_sheet(session.data, session.state, sheet):
+	for p: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, sheet):
 		if not bool(p["naval"]):
 			mover = String(p["code"])
 			break
 	assert_ne(mover, "")
 	var far := -1
-	for i in WarSheets.series(session.data).size():
-		var rect: Rect2 = WarSheets.series(session.data)[i]["rect"]
-		if WarSheets.sheet_of(session.data, rect.get_center()) == i and i != sheet:
+	for i in WarSheets.series(session.kernel.data).size():
+		var rect: Rect2 = WarSheets.series(session.kernel.data)[i]["rect"]
+		if WarSheets.sheet_of(session.kernel.data, rect.get_center()) == i and i != sheet:
 			far = i
 			break
-	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.data, st))
-	var m := ArmySystem.pack_to_metres(session.data, (WarSheets.series(session.data)[far]["rect"] as Rect2).get_center())
+	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
+	var m := ArmySystem.pack_to_metres(session.kernel.data, (WarSheets.series(session.kernel.data)[far]["rect"] as Rect2).get_center())
 	session.fixture(func(s: GameState) -> void: s.regiments[mover]["x_m"] = m.x)
 	session.fixture(func(s: GameState) -> void: s.regiments[mover]["y_m"] = m.y)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var texts: Array = box.get_children().filter(func(n: Node) -> bool: return n is Button) \
 		.map(func(b: Button) -> String: return b.text)
-	var label := String(Units.row(session.data, mover, session.state).get("label", mover))
+	var label := String(Units.row(session.kernel.data, mover, session.kernel.state).get("label", mover))
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with(label)), "%s is in the margin now" % label)
 
 
@@ -561,7 +561,7 @@ func test_closing_the_room_hands_the_column_its_place_back() -> void:
 
 func test_the_easel_shows_the_missive_board_and_a_note_opens_the_full_board_over_the_room() -> void:
 	var r: GameRoot = await _court()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
@@ -587,7 +587,7 @@ func test_turning_to_the_board_gives_an_armed_march_up() -> void:
 	var screen := r.war_room_screen()
 	var view := screen.view()
 	var code := ""
-	for p: Dictionary in WarRoom.on_sheet(session.data, session.state, view.sheet_index(), screen.drawn()):
+	for p: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), screen.drawn()):
 		if screen.orders().aim_for(String(p["code"])) == "":
 			code = String(p["code"])
 			break
@@ -606,7 +606,7 @@ func test_escape_in_board_view_returns_to_the_table_not_the_pause_menu() -> void
 	await wait_process_frames(2)
 	var view := r.war_room_screen().view()
 	view.enter_board()
-	await wait_seconds(session.data.bal("war_board_fly_s") + 0.2)
+	await wait_seconds(session.kernel.data.bal("war_board_fly_s") + 0.2)
 	var e := InputEventKey.new()
 	e.keycode = KEY_ESCAPE
 	e.physical_keycode = KEY_ESCAPE
@@ -619,7 +619,7 @@ func test_escape_in_board_view_returns_to_the_table_not_the_pause_menu() -> void
 
 func test_a_click_on_the_easel_at_a_notes_place_opens_that_letter() -> void:
 	var r: GameRoot = await _court()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
@@ -643,12 +643,12 @@ func test_a_click_on_the_easel_at_a_notes_place_opens_that_letter() -> void:
 
 func test_show_on_map_from_the_board_over_the_room_leaves_the_room() -> void:
 	var r: GameRoot = await _court()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	r.open_missive_over_war_room(id)
-	r.missive_screen().show_requested.emit(MissiveLog.find(session.state, id)["subject"])
+	r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id)["subject"])
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible, "the map the letter points at is shown, not hidden under the room")
 
@@ -656,7 +656,7 @@ func test_show_on_map_from_the_board_over_the_room_leaves_the_room() -> void:
 func test_a_screen_switch_under_the_room_unrolls_no_stale_report() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
-	await wait_seconds(session.data.bal("war_unroll_s") + 0.2)
+	await wait_seconds(session.kernel.data.bal("war_unroll_s") + 0.2)
 	r._switch_to(GameRoot.State.COURT)
 	await wait_process_frames(1)
 	var rolls := r.get_children().filter(func(n: Node) -> bool: return n is WarScrollReveal and not n.is_queued_for_deletion())
@@ -668,8 +668,8 @@ func _room_with_a_draft() -> GameRoot:
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var code := String(_land_piece(r.war_room_screen())["code"])
-	session.run(&"plant_draft", [code, "march", ArmySystem.position_of(session.data, session.state,
-		Units.row(session.data, code, session.state)) + Vector2(10, 0)])
+	session.run(&"plant_draft", [code, "march", ArmySystem.position_of(session.kernel.data, session.kernel.state,
+		Units.row(session.kernel.data, code, session.kernel.state)) + Vector2(10, 0)])
 	return r
 
 
@@ -688,7 +688,7 @@ func test_another_tab_with_drafts_asks_and_stay_keeps_the_room() -> void:
 	await wait_process_frames(1)
 	assert_true(r.war_room_screen().visible)
 	assert_false(r.ledger_screen().visible)
-	assert_true(WarDrafts.any(session.state), "nothing lost")
+	assert_true(WarDrafts.any(session.kernel.state), "nothing lost")
 
 
 func test_escape_on_the_prompt_stays() -> void:
@@ -703,7 +703,7 @@ func test_escape_on_the_prompt_stays() -> void:
 	assert_false(_prompt(r).visible)
 	assert_true(r.war_room_screen().visible, "Escape keeps the player in the room")
 	assert_false(r._pause_menu.visible, "and opens no pause menu")
-	assert_true(WarDrafts.any(session.state))
+	assert_true(WarDrafts.any(session.kernel.state))
 
 
 func test_keep_leaves_and_goes_on_and_the_drafts_stay() -> void:
@@ -714,7 +714,7 @@ func test_keep_leaves_and_goes_on_and_the_drafts_stay() -> void:
 	await wait_process_frames(2)
 	assert_false(r.war_room_screen().visible)
 	assert_true(r.ledger_screen().visible, "the tab the player chose opens")
-	assert_true(WarDrafts.any(session.state))
+	assert_true(WarDrafts.any(session.kernel.state))
 
 
 func test_discard_leaves_with_none() -> void:
@@ -724,7 +724,7 @@ func test_discard_leaves_with_none() -> void:
 	_prompt(r).chosen.emit("discard")
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible)
-	assert_false(WarDrafts.any(session.state))
+	assert_false(WarDrafts.any(session.kernel.state))
 
 
 func test_every_door_out_asks() -> void:
@@ -771,7 +771,7 @@ func test_a_forced_switch_keeps_the_drafts_and_says_so() -> void:
 	r._switch_to(GameRoot.State.COURT)
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible)
-	assert_true(WarDrafts.any(session.state), "an event's switch keeps the drafts")
+	assert_true(WarDrafts.any(session.kernel.state), "an event's switch keeps the drafts")
 	assert_signal_emitted(session, "news_published")
 
 
@@ -785,7 +785,7 @@ func test_deploy_from_the_leave_prompt_seals_then_leaves_for_the_chosen_tab() ->
 	scroll.seal()
 	await wait_until(func() -> bool: return not r.war_room_screen().visible, 8.0)
 	assert_true(r.ledger_screen().visible)
-	assert_false(WarDrafts.any(session.state))
+	assert_false(WarDrafts.any(session.kernel.state))
 
 
 func test_not_yet_from_the_leave_prompt_stays_in_the_room() -> void:
@@ -797,7 +797,7 @@ func test_not_yet_from_the_leave_prompt_stays_in_the_room() -> void:
 	scroll.withdraw()
 	await wait_process_frames(1)
 	assert_true(r.war_room_screen().visible)
-	assert_true(WarDrafts.any(session.state))
+	assert_true(WarDrafts.any(session.kernel.state))
 
 
 func test_the_rooms_scroll_greys_and_lights_with_the_drafts() -> void:
@@ -825,7 +825,7 @@ func test_quit_from_the_pause_menu_asks_in_plain_sight() -> void:
 
 func test_a_tab_with_the_board_over_the_room_asks_in_plain_sight() -> void:
 	var r: GameRoot = await _room_with_a_draft()
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.open_missive_over_war_room(id)
 	await wait_process_frames(1)
@@ -856,7 +856,7 @@ func test_closing_the_room_mid_seal_sends_nothing_and_keeps_the_drafts() -> void
 	r._switch_to(GameRoot.State.COURT)   # an event takes the screen
 	await wait_seconds(3.0)
 	assert_false(scroll.sealing())
-	assert_true(WarDrafts.any(session.state), "kept, not sent behind the player's back")
+	assert_true(WarDrafts.any(session.kernel.state), "kept, not sent behind the player's back")
 
 
 func test_pencilling_into_the_sea_is_refused_at_once_but_an_empty_chest_is_not() -> void:
@@ -869,19 +869,19 @@ func test_pencilling_into_the_sea_is_refused_at_once_but_an_empty_chest_is_not()
 	var code := String(p["code"])
 	var sea := Vector2(-1, -1)
 	for x: int in range(0, 2560, 7):   # the map's top row is open sea on any pack with a coast
-		if MapEconomy.cell_at(session.data, Vector2(x, 5)) < 0:
+		if MapEconomy.cell_at(session.kernel.data, Vector2(x, 5)) < 0:
 			sea = Vector2(x, 5)
 			break
 	assert_gte(sea.x, 0.0, "the map has sea")
 	screen.orders().aim_for(code)
 	screen.view().ground_clicked.emit(sea, Vector2(100, 100))
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
-	assert_false(WarDrafts.any(session.state), "no pennant in the sea")
+	assert_false(WarDrafts.any(session.kernel.state), "no pennant in the sea")
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 0.0)
 	screen.orders().aim_for(code)
 	screen.view().ground_clicked.emit(_land_near(screen, p["drawn"]), Vector2(100, 100))
 	screen.orders().shown_confirm().confirm_button().pressed.emit()
-	assert_true(WarDrafts.any(session.state), "a draft costs nothing yet")
+	assert_true(WarDrafts.any(session.kernel.state), "a draft costs nothing yet")
 
 
 
@@ -900,7 +900,7 @@ func _space() -> void:
 ## Owner 2026-10-02: 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出.
 func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_left() -> void:
 	var r: GameRoot = await _court()
-	var fast := int(session.data.bal("time_speed_fast"))
+	var fast := int(session.kernel.data.bal("time_speed_fast"))
 	session.clock.set_speed(fast)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
@@ -911,14 +911,14 @@ func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_le
 	await wait_process_frames(2)
 	assert_eq(session.clock.speed, 0, "Space does not start it in the room")
 	var bar: TopBar = r.current_screen.top_bar()
-	for speed: int in [1, fast, int(session.data.bal("time_speed_faster"))]:
+	for speed: int in [1, fast, int(session.kernel.data.bal("time_speed_faster"))]:
 		var b := bar.clock_button(speed)
 		assert_true(b.disabled, "the %d button is greyed" % speed)
 		b.pressed.emit()
 		assert_eq(session.clock.speed, 0, "the %d button does not start it" % speed)
-	var day := session.state.absolute_day()
+	var day := session.kernel.state.absolute_day()
 	await wait_process_frames(10)
-	assert_eq(session.state.absolute_day(), day, "no day passes in the room")
+	assert_eq(session.kernel.state.absolute_day(), day, "no day passes in the room")
 	(r.war_room_screen().get_node("%Close") as Button).pressed.emit()
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible)
@@ -935,7 +935,7 @@ func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_le
 ## LEDGER) keeps its own.
 func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 	var id_of := func() -> int:
-		return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", 3,
+		return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 			MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	var doors := {
 		"the WAR ROOM tab again": func(r: GameRoot) -> void: r.bottom_bar().button("WAR ROOM").pressed.emit(),
@@ -947,7 +947,7 @@ func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 		"Show on map from the board over the room": func(r: GameRoot) -> void:
 			var id: int = id_of.call()
 			r.open_missive_over_war_room(id)
-			r.missive_screen().show_requested.emit(MissiveLog.find(session.state, id)["subject"]),
+			r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id)["subject"]),
 		"an event's switch": func(r: GameRoot) -> void: r._switch_to(GameRoot.State.COURT),
 		"Quit's door": func(r: GameRoot) -> void: r.leave_war_room(func() -> void: pass),
 	}
@@ -975,7 +975,7 @@ func test_the_board_over_the_room_keeps_the_clock_held() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", 3,
+	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("spy", "credible", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "A letter", [])))
 	r.open_missive_over_war_room(id)
 	await wait_process_frames(1)
@@ -1006,13 +1006,13 @@ func test_the_leave_prompts_answers_let_the_clock_go_only_when_they_leave() -> v
 func test_deploy_seals_and_sends_under_the_held_clock() -> void:
 	var r: GameRoot = await _room_with_a_draft()
 	assert_true(session.clock.held)
-	var couriers := session.state.couriers.size()
+	var couriers := session.kernel.state.couriers.size()
 	var scroll := r.war_room_screen().get_node("%Deploy") as WarDeployScroll
 	scroll.unroll()
 	scroll.seal()
-	await wait_until(func() -> bool: return not WarDrafts.any(session.state), 8.0)
-	assert_false(WarDrafts.any(session.state), "every draft ran as its order")
-	assert_gt(session.state.couriers.size(), couriers, "its courier is dispatched")
+	await wait_until(func() -> bool: return not WarDrafts.any(session.kernel.state), 8.0)
+	assert_false(WarDrafts.any(session.kernel.state), "every draft ran as its order")
+	assert_gt(session.kernel.state.couriers.size(), couriers, "its courier is dispatched")
 	assert_true(r.war_room_screen().visible, "the room stays open")
 	assert_true(session.clock.is_holding("war_room"), "and held")
 	assert_eq(session.clock.speed, 0)
@@ -1039,49 +1039,49 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	var engine := Vector2.ZERO
 	# a land regiment whose sheet holds another of ours, so there is a second
 	# piece to compare (the series' scale decides which: derived, not named)
-	var mine := MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state)
+	var mine := MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)
 	for reg: Dictionary in mine:
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
-		var reg_at := ArmySystem.position_of(session.data, session.state, reg)
-		var sheet := WarSheets.sheet_of(session.data, reg_at + Vector2(4.5, -1.25))
-		var rect: Rect2 = WarSheets.series(session.data)[sheet]["rect"]
+		var reg_at := ArmySystem.position_of(session.kernel.data, session.kernel.state, reg)
+		var sheet := WarSheets.sheet_of(session.kernel.data, reg_at + Vector2(4.5, -1.25))
+		var rect: Rect2 = WarSheets.series(session.kernel.data)[sheet]["rect"]
 		var shared := mine.any(func(o: Dictionary) -> bool:
 			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
-				and rect.has_point(ArmySystem.position_of(session.data, session.state, o)))
+				and rect.has_point(ArmySystem.position_of(session.kernel.data, session.kernel.state, o)))
 		# and in open ground: a neighbour within a plinth's reach of the drawn point
 		# would spread this piece off it (the 4400 m camp pitch, spec 2026-10-14-unit-clearance)
 		var crowded := mine.any(func(o: Dictionary) -> bool:
 			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
-				and ArmySystem.position_of(session.data, session.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
+				and ArmySystem.position_of(session.kernel.data, session.kernel.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
 		if shared and not crowded:
 			code = String(reg["regiment_code"])
 			engine = reg_at
 			break
 	assert_ne(code, "", "some sheet holds two of our regiments")
 	# on the march: a regiment quartered in a town stands as its garrison's piece
-	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.data, st))
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.data, st, code, engine + Vector2(40.0, 0.0)))
+	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
+	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, code, engine + Vector2(40.0, 0.0)))
 	var drawn := engine + Vector2(4.5, -1.25)   # mid-day: part of a day's march ahead
 	screen.drawn_source = func() -> Dictionary: return {code: drawn}
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
-	screen.view().lay_sheet(WarSheets.sheet_of(session.data, drawn))
+	screen.view().lay_sheet(WarSheets.sheet_of(session.kernel.data, drawn))
 	await wait_process_frames(3)
 	var at: Dictionary = screen.view().piece_pack_positions()
 	assert_true(at.has(code))
 	assert_almost_eq((at[code] as Vector2).distance_to(drawn), 0.0, 0.001, "the piece stands on the map's spot")
 	assert_almost_eq(screen.view().position_of(code).distance_to(drawn), 0.0, 0.001, "and the rake measures from it")
 	var other := ""
-	var reach := session.data.bal("war_spread_max_m") * screen.view().sheet_rect().size.x / session.data.bal("war_table_w_m")
-	for reg: Dictionary in MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state):
+	var reach := session.kernel.data.bal("war_spread_max_m") * screen.view().sheet_rect().size.x / session.kernel.data.bal("war_table_w_m")
+	for reg: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		var c := String(reg["regiment_code"])
 		if c != code and at.has(c):
 			other = c
 			# every unit at its own engine spot (the seat's is its town's point),
 			# or stepped aside on the table from a neighbour sharing it (spec
 			# 2026-10-07-army-split-and-ground §5.4: war_spread_max_m at most)
-			var want := ArmySystem.position_of(session.data, session.state, reg)
+			var want := ArmySystem.position_of(session.kernel.data, session.kernel.state, reg)
 			var off := (at[c] as Vector2) - want
 			assert_lte(maxf(absf(off.x), absf(off.y)), reach + 0.001,
 				"a regiment the map does not name stands at the engine's spot")
@@ -1105,7 +1105,7 @@ func test_a_rest_on_the_table_shows_the_slip_and_a_move_hides_it() -> void:
 	await wait_process_frames(1)
 	assert_true(slip.visible)
 	var first := ((slip.get_node("%Lines") as Node).get_child(0) as Label).text
-	assert_eq(first, Intel.place_label(session.data, session.state, pk))
+	assert_eq(first, Intel.place_label(session.kernel.data, session.kernel.state, pk))
 	view.hover_cleared.emit()
 	assert_false(slip.visible)
 
@@ -1115,7 +1115,7 @@ func test_the_arrows_slip_goes_when_the_aim_ends() -> void:
 	var view := screen.view()
 	var slip := screen.get_node("%HoverSlip") as WarHoverSlip
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state):
+	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break

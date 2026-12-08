@@ -48,7 +48,7 @@ func after_each() -> void:
 
 
 func _view(path: String = _fixture) -> Map3DView:
-	var v := Map3DView.create(session.data, path)
+	var v := Map3DView.create(session.kernel.data, path)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -115,8 +115,8 @@ func test_the_markers_are_their_own_layer() -> void:
 	var markers := v.world().get_node("Markers")
 	assert_true(markers is Map3DLayerSettlements)
 	assert_eq((markers as Map3DLayerSettlements).counts(), v.marker_counts())
-	var spec: Dictionary = session.data.map3d_settlements["capital"]
-	var capital := String(session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])
+	var spec: Dictionary = session.kernel.data.map3d_settlements["capital"]
+	var capital := String(session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])
 	assert_eq(v.pick_reach_px(capital, spec, 5000.0), v.context().pick_reach_px(capital, spec, 5000.0))
 	assert_eq(Map3DView.SELECTED_RING_ALWAYS_M, Map3DLayerSettlements.SELECTED_RING_ALWAYS_M)
 	assert_false((markers as Map3DLayerSettlements).selected_visible())
@@ -143,7 +143,7 @@ func test_a_camera_move_refreshes_the_houses() -> void:
 	# map3d_house_view_m, must rebuild through the SAME camera_moved seam —
 	# never lazily, never only once.
 	(v.component("rig") as Map3DCameraRig).place(
-		v.context().bounds.position, session.data.bal("map3d_zoom_min_m"), 0.0)
+		v.context().bounds.position, session.kernel.data.bal("map3d_zoom_min_m"), 0.0)
 	assert_ne(houses.counts(), at_home, "camera_moved drove a fresh refresh() away from home")
 
 
@@ -154,9 +154,9 @@ func test_the_roads_are_one_builder_writing_lines_and_bridges() -> void:
 	assert_not_null(roads, "the pack's roads draped on the ground")
 	var mat := roads.surface_get_material(0) as ShaderMaterial
 	assert_eq(mat.render_priority, Map3DPriority.ROADS)
-	assert_eq(mat.get_shader_parameter("width_m"), session.data.bal("map3d_road_width_m"))
+	assert_eq(mat.get_shader_parameter("width_m"), session.kernel.data.bal("map3d_road_width_m"))
 	assert_eq(v.bridges(), (v.component("roads") as Map3DLayerRoads).bridges())
-	assert_eq(v.bridge_rules()["abut_m"], session.data.bal("map3d_bridge_abut_m"))
+	assert_eq(v.bridge_rules()["abut_m"], session.kernel.data.bal("map3d_bridge_abut_m"))
 
 
 func test_the_borders_rebuild_only_when_ownership_moves() -> void:
@@ -165,10 +165,10 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	assert_not_null(borders)
 	v.refresh_borders()
 	assert_false(borders.refresh(), "same owners: nothing rebuilt")
-	var mine := session.data.resolve_realm("player_realm")
-	var raider := session.data.resolve_realm("raider_realm")
-	var province: String = MapOwnership.provinces_of(session.data, session.state, raider)[0]
-	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.data, st, province, mine, "test: conquest"))
+	var mine := session.kernel.data.resolve_realm("player_realm")
+	var raider := session.kernel.data.resolve_realm("raider_realm")
+	var province: String = MapOwnership.provinces_of(session.kernel.data, session.kernel.state, raider)[0]
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, mine, "test: conquest"))
 	assert_true(borders.refresh(), "a conquest rebuilds")
 	var band := v.line_mesh("KingdomBand").surface_get_material(0) as ShaderMaterial
 	assert_eq(band.render_priority, Map3DPriority.KINGDOM_BAND)
@@ -184,12 +184,12 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 	# Given back: before_all starts ONE campaign for the whole file, so a
 	# conquest left standing would run every later test on a map whose borders
 	# have moved (final review 2026-09-20).
-	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.data, st, province, raider, "test: conquest undone"))
-	assert_eq(MapOwnership.owner_of(session.data, session.state, province), raider)
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.kernel.data, st, province, raider, "test: conquest undone"))
+	assert_eq(MapOwnership.owner_of(session.kernel.data, session.kernel.state, province), raider)
 
 
 func test_the_themes_are_one_layer_that_works_before_load() -> void:
-	var v := Map3DView.create(session.data, _fixture)
+	var v := Map3DView.create(session.kernel.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.set_manor_theme("heights")

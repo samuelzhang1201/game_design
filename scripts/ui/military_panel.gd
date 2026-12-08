@@ -59,10 +59,10 @@ func _ready() -> void:
 			refresh())
 
 func refresh() -> void:
-	if session.state == null:
+	if session.kernel.state == null:
 		return
-	var data := session.data
-	var state := session.state
+	var data := session.kernel.data
+	var state := session.kernel.state
 	var mine := data.resolve_realm("player_realm")
 	# By arm: one bar per unit type, its glyph in front, categorical colours in
 	# the unit_types order.
@@ -156,7 +156,7 @@ func refresh() -> void:
 	_officers.text = "\n".join(lines)
 
 func _regiments_of(kingdom_code: String) -> Array:
-	return MapObjects.regiments_of(session.data, kingdom_code, session.state)
+	return MapObjects.regiments_of(session.kernel.data, kingdom_code, session.kernel.state)
 
 ## A plain text row for the neighbours block.
 func _row(text: String) -> Label:
@@ -195,10 +195,10 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	return "%s foreign troops seen near %s (spy · %s)" % [count, place, CourierCard.date_of(int(best["day"]))]
 
 func _label(unit: String) -> String:
-	return String((session.data.resource_icons.get(unit, {}) as Dictionary).get("label", unit.capitalize()))
+	return String((session.kernel.data.resource_icons.get(unit, {}) as Dictionary).get("label", unit.capitalize()))
 
 func _glyph(unit: String) -> String:
-	return String((session.data.resource_icons.get(unit, {}) as Dictionary).get("icon", ""))
+	return String((session.kernel.data.resource_icons.get(unit, {}) as Dictionary).get("icon", ""))
 
 ## "3rd (Stotreso) Regiment" -> "3rd Stotreso".
 static func short(label: String) -> String:

@@ -194,7 +194,7 @@ static func _px(data: DataRepository, key: String) -> float:
 ## Lay the docked page: the regiment's name and WarFolio.brief's rows, a label
 ## and its value to a line; false when it would be the page already shown.
 func _fill_brief() -> bool:
-	var b := WarFolio.brief(session.data, session.state, _code)
+	var b := WarFolio.brief(session.kernel.data, session.kernel.state, _code)
 	if b == _brief:
 		return false
 	_brief = b
@@ -205,11 +205,11 @@ func _fill_brief() -> bool:
 		c.queue_free()
 	for row: Dictionary in b["rows"]:
 		var l := Label.new()
-		l.text = Words.text(session.data, session.state, row["label"])
+		l.text = Words.text(session.kernel.data, session.kernel.state, row["label"])
 		l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		l.theme_type_variation = &"FolioLabel"
 		var v := Label.new()
-		v.text = Words.text(session.data, session.state, row["text"])
+		v.text = Words.text(session.kernel.data, session.kernel.state, row["text"])
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.theme_type_variation = &"FolioValue"
@@ -222,7 +222,7 @@ func _fill_brief() -> bool:
 ## battlefield; the drop-downs keep their picks across a refresh. False when
 ## the view is the one already laid.
 func _fill_task() -> bool:
-	var view := BattlePresentation.task_view(session.data, session.state, _code)
+	var view := BattlePresentation.task_view(session.kernel.data, session.kernel.state, _code)
 	if view == _task_view:
 		if not view.is_empty():
 			_quote_task()   # the purse or the king's range may have moved the price
@@ -276,14 +276,14 @@ static func _task_words(row: Dictionary) -> String:
 ## where it takes effect.
 func task_quote(cancel := false) -> Dictionary:
 	if cancel:
-		return BattlePresentation.task_quote(session.data, session.state, _code, "cancel")
-	return BattlePresentation.task_quote(session.data, session.state, _code, String((%Task as OptionButton).get_selected_metadata()),
+		return BattlePresentation.task_quote(session.kernel.data, session.kernel.state, _code, "cancel")
+	return BattlePresentation.task_quote(session.kernel.data, session.kernel.state, _code, String((%Task as OptionButton).get_selected_metadata()),
 		String((%Target as OptionButton).get_selected_metadata()))
 
 
 func _quote_task() -> void:
 	var q := task_quote()
-	var why := Words.text(session.data, session.state, q["reason"])
+	var why := Words.text(session.kernel.data, session.kernel.state, q["reason"])
 	(%SendTask as Button).disabled = why != ""
 	if why != "":
 		(%TaskQuote as Label).text = why
@@ -299,10 +299,10 @@ func _quote_task() -> void:
 ## written in the quote line, a sent task shows as pending once the page refreshes.
 func send_task(cancel: bool) -> void:
 	var q := task_quote(cancel)
-	var why := Words.text(session.data, session.state, q["reason"])
+	var why := Words.text(session.kernel.data, session.kernel.state, q["reason"])
 	if why == "":
 		var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(q["action_code"]), q["params"])])
-		why = Words.text(session.data, session.state, out["error"])
+		why = Words.text(session.kernel.data, session.kernel.state, out["error"])
 	if why != "":
 		(%TaskQuote as Label).text = why
 
@@ -318,7 +318,7 @@ func brief_rows() -> Dictionary:
 
 ## Rebuild the right page; false when it would be the page already shown.
 func _fill_right() -> bool:
-	var secs := WarFolio.sections(session.data, session.state, _code)
+	var secs := WarFolio.sections(session.kernel.data, session.kernel.state, _code)
 	if secs == _shown:
 		return false
 	_shown = secs
@@ -330,7 +330,7 @@ func _fill_right() -> bool:
 	var boxes: Array[Control] = []
 	for s: Dictionary in secs:
 		boxes.append(_section_box(s))
-	for group: Array in _split(session.data, session.state, secs, cols):
+	for group: Array in _split(session.kernel.data, session.kernel.state, secs, cols):
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.add_theme_constant_override("separation", section_sep)
@@ -385,7 +385,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # a grid column takes only what its expanders ask for
 		line.add_theme_constant_override("separation", label_gap)
 		var l := Label.new()
-		l.text = Words.text(session.data, session.state, row["label"])
+		l.text = Words.text(session.kernel.data, session.kernel.state, row["label"])
 		l.custom_minimum_size.x = label_w_px
 		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -393,7 +393,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.theme_type_variation = &"FolioLabel"
 		var v := Label.new()
-		v.text = Words.text(session.data, session.state, row["text"])
+		v.text = Words.text(session.kernel.data, session.kernel.state, row["text"])
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		v.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -409,7 +409,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 ## The left page, laid whole: the chief arm's figure and its drills, the arms
 ## row, the formation. Only open_for lays it whole; refresh moves what changed.
 func _fill_left() -> void:
-	_show_arm(MapObjects.regiment_arm(session.data, Units.row(session.data, _code, session.state)))
+	_show_arm(MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, _code, session.kernel.state)))
 	_left_key = _left_state()
 	_fill_arms()
 	_fill_formation()
@@ -419,9 +419,9 @@ func _fill_left() -> void:
 ## What the left page depends on: the order (which drill plays), the figure
 ## count (the formation) and the arms with their heads (the row).
 func _left_state() -> Array:
-	return [ArmySystem.order_of(session.data, session.state, _code),
-		WarFolio.figures(session.data, session.state, _code), WarFolio.arms_of(session.data, _code),
-		Map3DFormation.layout_of(session.data, session.state, _code)]
+	return [ArmySystem.order_of(session.kernel.data, session.kernel.state, _code),
+		WarFolio.figures(session.kernel.data, session.kernel.state, _code), WarFolio.arms_of(session.kernel.data, _code),
+		Map3DFormation.layout_of(session.kernel.data, session.kernel.state, _code)]
 
 
 ## The clock runs under the folio: a new order replays the current drill, a new
@@ -446,13 +446,13 @@ func _fill_arms() -> void:
 	for c in arms.get_children():
 		arms.remove_child(c)
 		c.queue_free()
-	for a: Dictionary in WarFolio.arms_of(session.data, _code):
+	for a: Dictionary in WarFolio.arms_of(session.kernel.data, _code):
 		var arm := String(a["arm"])
 		var b := Button.new()
 		b.toggle_mode = true
 		b.set_pressed_no_signal(arm == _arm)
 		b.set_meta("arm", arm)
-		b.text = "%s %s" % [String((session.data.resource_icons.get(arm, {}) as Dictionary)
+		b.text = "%s %s" % [String((session.kernel.data.resource_icons.get(arm, {}) as Dictionary)
 			.get("label", arm.capitalize())), UiPalette.format_int(int(a["heads"]))]
 		b.theme_type_variation = &"FolioTab"
 		b.icon = _ink_icon(arm)
@@ -465,17 +465,17 @@ func _fill_arms() -> void:
 
 func _fill_formation() -> void:
 	var form: Control = %Formation
-	form.set_meta("figures", WarFolio.figures(session.data, session.state, _code))
+	form.set_meta("figures", WarFolio.figures(session.kernel.data, session.kernel.state, _code))
 	form.queue_redraw()
 
 
 func _show_arm(arm: String) -> void:
 	_arm = arm
 	_set_apart(false)
-	(%TakeApart as Button).visible = WarFolio.modelled(session.data, arm) \
+	(%TakeApart as Button).visible = WarFolio.modelled(session.kernel.data, arm) \
 		and ResourceLoader.exists(WarExplode.parts_path(arm))
 	var fig: WarInkFigure = %Figure
-	var drills := WarFolio.drills_for(session.data, arm, fig.show_arm(session.data, arm))
+	var drills := WarFolio.drills_for(session.kernel.data, arm, fig.show_arm(session.kernel.data, arm))
 	var tabs: Container = %Drills
 	for c in tabs.get_children():
 		tabs.remove_child(c)
@@ -502,12 +502,12 @@ func toggle_take_apart(scene: PackedScene = null) -> void:
 	if _apart:
 		_set_apart(false)
 		return
-	var ok := fig.show_parts_from(session.data, _arm, scene) if scene != null else fig.show_parts(session.data, _arm)
+	var ok := fig.show_parts_from(session.kernel.data, _arm, scene) if scene != null else fig.show_parts(session.kernel.data, _arm)
 	if not ok:
 		return
 	_set_apart(true, false)
 	_fly = create_tween()
-	_fly.tween_method(fig.explode, 0.0, 1.0, _px(session.data, "war_explode_s"))
+	_fly.tween_method(fig.explode, 0.0, 1.0, _px(session.kernel.data, "war_explode_s"))
 
 
 ## Switch the figure between the drill and the exploded kit (the drill tabs
@@ -526,10 +526,10 @@ func _set_apart(on: bool, reset := true) -> void:
 ## Play the drill the regiment's order calls for, and light its tab.
 func _play_current() -> void:
 	var fig: WarInkFigure = %Figure
-	var drills := WarFolio.drills_for(session.data, _arm, fig.clips())
+	var drills := WarFolio.drills_for(session.kernel.data, _arm, fig.clips())
 	if drills.is_empty():
 		return
-	var cur := WarFolio.current_drill(drills, ArmySystem.order_of(session.data, session.state, _code))
+	var cur := WarFolio.current_drill(drills, ArmySystem.order_of(session.kernel.data, session.kernel.state, _code))
 	fig.play(String(drills[cur]["clip_name"]))
 	_light_tab(String(drills[cur]["clip_name"]))
 
@@ -543,5 +543,5 @@ func _light_tab(clip: String) -> void:
 func _ink_icon(arm: String) -> Texture2D:
 	if not _inked.has(arm):
 		_inked[arm] = WarInkIcon.inked(ResourceIconSet.texture_of(arm),
-			session.data.war_palette["ink"], _px(session.data, "war_ink_icon_light_keep"))
+			session.kernel.data.war_palette["ink"], _px(session.kernel.data, "war_ink_icon_light_keep"))
 	return _inked[arm]

@@ -44,15 +44,15 @@ func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
 			r.size.y - BottomBar.BAR_HEIGHT, 1.0,
 			"the strip rests directly above the bottom tab bar")
 		assert_lt((bg.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a, 0.7, "the bar is translucent glass")
-	assert_almost_eq(ticker.speed(), session.data.bal("news_ticker_speed"), 0.001,
+	assert_almost_eq(ticker.speed(), session.kernel.data.bal("news_ticker_speed"), 0.001,
 		"crawl speed is balance data, not a hardcoded constant")
 
 func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
 	# an unheard event holds the clock and speaks on the news (owner 2026-10-02)
-	if not session.state.pending_event.is_empty():
-		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	if not session.kernel.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -74,15 +74,15 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	assert_lt(ticker.crawl_label().position.x, x0, "time runs: the line crawls leftward")
 	# Every headline is kept, dated, and the LOG opens the history.
 	assert_eq(String(ticker.history()[0]["text"]), "Wolves were heard close to the north villages.")
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.state.tick, session.state.day))
+	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
 	# What a day's END brings is dated the day that ended, not the day begun
 	# (owner 2026-10-06: 顶栏日期滞后一天); GameRoot dates it so as it tells it.
-	NewsDate.dated_to(session.state.absolute_day() + 2)   # any day other than today's
+	NewsDate.dated_to(session.kernel.state.absolute_day() + 2)   # any day other than today's
 	session.publish_news("The column reached the ford.")
 	NewsDate.dated_to(-1)
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_of_day(session.state.absolute_day() + 2))
+	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_of_day(session.kernel.state.absolute_day() + 2))
 	session.publish_news("A rider was seen on the road.")
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.state.tick, session.state.day),
+	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.kernel.state.tick, session.kernel.state.day),
 		"anything else is dated the day now running")
 	ticker.show_history(true)
 	await wait_process_frames(2)
@@ -103,24 +103,24 @@ func test_works_are_announced_at_their_milestones() -> void:
 	await wait_process_frames(1)
 	session.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var cell := -1
-	for c: int in MapManors.manors_of_house(session.data, session.state, MapManors.crown(session.state),
-			session.data.resolve_realm("player_realm")):
+	for c: int in MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
+			session.kernel.data.resolve_realm("player_realm")):
 		cell = c
 		break
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.start_work(session.data, st, cell, "chapel", "test")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.start_work(session.kernel.data, st, cell, "chapel", "test")))
 	session.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
 	session.news_published.connect(handler)
-	session.data.balance["time_day_seconds"] = 0.001
+	session.kernel.data.balance["time_day_seconds"] = 0.001
 	session.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
 		session.fixture(func(s: GameState) -> void: s.pending_event = {})
-		if not MapManors.is_building(session.state, cell, "chapel"):
+		if not MapManors.is_building(session.kernel.state, cell, "chapel"):
 			break
 	session.clock.set_speed(0)
-	session.data.balance["time_day_seconds"] = 1.0
+	session.kernel.data.balance["time_day_seconds"] = 1.0
 	session.news_published.disconnect(handler)
 	var joined := "\n".join(got)
 	assert_string_contains(joined, "is 30% done")
@@ -139,37 +139,37 @@ func test_a_newly_idle_building_is_announced() -> void:
 	await wait_process_frames(1)
 	session.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var cell := -1
-	for c: int in MapManors.manors_of_house(session.data, session.state, MapManors.crown(session.state),
-			session.data.resolve_realm("player_realm")):
-		if not (ManorEconomy.line_of(session.data, session.state, c, session.state.tick)["units"] as Dictionary).has("iron"):
+	for c: int in MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
+			session.kernel.data.resolve_realm("player_realm")):
+		if not (ManorEconomy.line_of(session.kernel.data, session.kernel.state, c, session.kernel.state.tick)["units"] as Dictionary).has("iron"):
 			cell = c
 			break
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.build(session.data, st, cell, "smithy", "test: a forge")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.build(session.kernel.data, st, cell, "smithy", "test: a forge")))
 	# its iron needed past any purse, so it idles whatever the lord's pools
 	# hold (a negative pool no longer lasts the month: the day's supply step
 	# settles the pools into the towns every day)
 	var need: Array = []
-	for inp: Dictionary in session.data.building_inputs["smithy"]:
+	for inp: Dictionary in session.kernel.data.building_inputs["smithy"]:
 		need.append(int(inp["units"]))
 		inp["units"] = 1000000000
 	RealmEconomy.forget()
 	session.fixture(func(s: GameState) -> void: s.day = Calendar.DAYS_PER_TICK)
-	var tick := session.state.tick
+	var tick := session.kernel.state.tick
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
 	session.news_published.connect(handler)
-	session.data.balance["time_day_seconds"] = 0.001
+	session.kernel.data.balance["time_day_seconds"] = 0.001
 	session.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
 		session.fixture(func(s: GameState) -> void: s.pending_event = {})
-		if session.state.tick > tick:
+		if session.kernel.state.tick > tick:
 			break
 	session.clock.set_speed(0)
-	session.data.balance["time_day_seconds"] = 1.0
+	session.kernel.data.balance["time_day_seconds"] = 1.0
 	session.news_published.disconnect(handler)
 	for i in need.size():
-		(session.data.building_inputs["smithy"][i] as Dictionary)["units"] = int(need[i])
+		(session.kernel.data.building_inputs["smithy"][i] as Dictionary)["units"] = int(need[i])
 	RealmEconomy.forget()
 	var joined := "\n".join(got)
-	assert_string_contains(joined, "The smithy at %s stands idle: no iron." % MapManors.label_of(session.data, cell))
+	assert_string_contains(joined, "The smithy at %s stands idle: no iron." % MapManors.label_of(session.kernel.data, cell))

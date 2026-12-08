@@ -81,12 +81,12 @@ func _dress_leather() -> void:
 	# The painted page by candlelight (owner 2026-09-28, second critique: a
 	# bright parchment title screen before a dark-leather game): dimmed by
 	# the paper alone (menu_page.gdshader), the menu a leather window over it like the game's own.
-	if session != null and session.data != null:
+	if session != null and session.kernel.data != null:
 		var mat := ShaderMaterial.new()
 		mat.shader = PAGE_SHADER
-		mat.set_shader_parameter("paper_dim", session.data.bal("ui_menu_page_dim"))
-		mat.set_shader_parameter("ink_dim", session.data.bal("ui_menu_ink_dim"))
-		mat.set_shader_parameter("warm", session.data.bal("ui_menu_page_warm"))
+		mat.set_shader_parameter("paper_dim", session.kernel.data.bal("ui_menu_page_dim"))
+		mat.set_shader_parameter("ink_dim", session.kernel.data.bal("ui_menu_ink_dim"))
+		mat.set_shader_parameter("warm", session.kernel.data.bal("ui_menu_page_warm"))
 		frame.material = mat
 	add_child(frame)
 	_build_menu()
@@ -171,7 +171,7 @@ func leave(done: Callable, to: GameState = null) -> bool:
 	for node_name in ["TopBar", "Hero", "Caption", "Shade", "Curtain"]:
 		var n := get_node_or_null(node_name) as CanvasItem
 		if n != null and n.visible:
-			fade.tween_property(n, "modulate:a", 0.0, session.data.bal("ui_title_sweep_s") * 0.35)
+			fade.tween_property(n, "modulate:a", 0.0, session.kernel.data.bal("ui_title_sweep_s") * 0.35)
 	_realm.swept.connect(func() -> void:
 		# the map as it lies now becomes the sheet that is laid on the table
 		landing_frame = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
@@ -188,18 +188,18 @@ func leave(done: Callable, to: GameState = null) -> bool:
 ## word; bottom right the place, like a painting's label. Every look is the
 ## scene's; this fills the words and wires the rows.
 func _fill_living_title() -> void:
-	_preview = CampaignFactory.new_campaign(session.data, int(session.data.bal("ui_title_seed")))
+	_preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
 	if _preview == null:
 		_status = %Status
 		_status.text = CampaignFactory.last_error
 		(%StartGame as Button).disabled = true
 		return
-	_realm_waiting = TitleRealm.available(session.data)
+	_realm_waiting = TitleRealm.available(session.kernel.data)
 	var crown := MapManors.crown(_preview)
-	(%TitleArms as HeraldicShield).set_texture(HouseArms.texture_of_house(session.data, _preview, crown))
+	(%TitleArms as HeraldicShield).set_texture(HouseArms.texture_of_house(session.kernel.data, _preview, crown))
 	(%House as Label).text = "House %s" % crown
 	var words := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
-	var n := session.data.seats.size()
+	var n := session.kernel.data.seats.size()
 	(%Tagline as Label).text = "Sixty years · one crown · %s seats at the table" % (
 		words[n] if n < words.size() else str(n))
 	_menu_col = %Nav
@@ -217,12 +217,12 @@ func _fill_living_title() -> void:
 			b.visible = false
 	(%Sound as Button).pressed.connect(_on_sound_pressed)
 	_show_sound()
-	var cap := TitleRealm.caption_of(session.data, _preview)
+	var cap := TitleRealm.caption_of(session.kernel.data, _preview)
 	($Caption/Place as Label).text = "%s, seat of House %s" % [cap["place"], cap["house"]]
 	($Caption/When as Label).text = "%s, the first year of the reign" % cap["season"]
 	# black until the title enters (the scene keeps it off so the editor shows the title)
 	$Curtain.visible = true
-	for entry_row: Dictionary in session.data.title_entrance:
+	for entry_row: Dictionary in session.kernel.data.title_entrance:
 		var node := get_node_or_null(NodePath(String(entry_row["node"]))) as CanvasItem
 		if node != null and String(entry_row["kind"]) != "curtain":
 			for item: CanvasItem in _entrance_items(node, String(entry_row["kind"])):
@@ -237,7 +237,7 @@ func _process(delta: float) -> void:
 		return
 	_frames_shown += 1
 	_waited += delta
-	var frames_ok := _frames_shown >= int(session.data.bal("ui_title_reveal_frames"))
+	var frames_ok := _frames_shown >= int(session.kernel.data.bal("ui_title_reveal_frames"))
 	if _realm_waiting and frames_ok and BootLoads.title_ready():
 		_realm_waiting = false
 		_realm = TitleRealm.new()
@@ -248,8 +248,8 @@ func _process(delta: float) -> void:
 	if _realm != null and _realm.is_open() and not _realm_shown:
 		_realm_shown = true
 		_show_realm()
-	if not _entered and frames_ok and (not TitleRealm.available(session.data) or (_realm != null and _realm.is_open())
-			or _waited >= session.data.bal("ui_title_failsafe_s")):
+	if not _entered and frames_ok and (not TitleRealm.available(session.kernel.data) or (_realm != null and _realm.is_open())
+			or _waited >= session.kernel.data.bal("ui_title_failsafe_s")):
 		_enter()
 
 ## The live map is open: the bare table goes (at once under the black, else
@@ -266,7 +266,7 @@ func _show_realm() -> void:
 	t.finished.connect(func() -> void: page.visible = false)
 
 func _curtain_s() -> float:
-	for entry_row: Dictionary in session.data.title_entrance:
+	for entry_row: Dictionary in session.kernel.data.title_entrance:
 		if String(entry_row["kind"]) == "curtain":
 			return float(entry_row["duration_ms"]) / 1000.0
 	return 0.0
@@ -279,7 +279,7 @@ func _curtain_s() -> float:
 func _enter() -> void:
 	_entered = true
 	_entrance = create_tween().set_parallel(true)
-	for entry_row: Dictionary in session.data.title_entrance:
+	for entry_row: Dictionary in session.kernel.data.title_entrance:
 		var node := get_node_or_null(NodePath(String(entry_row["node"]))) as CanvasItem
 		if node == null:
 			continue

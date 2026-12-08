@@ -125,12 +125,12 @@ const OUTSIDE := ["res://scripts/ui", "res://scripts/llm", "res://scripts/common
 	"res://scripts/map3d", "res://scripts/war_room", "res://scripts/ledger3d"]
 
 ## Nothing outside the kernel writes what the kernel holds: no assignment to,
-## and no mutating call on, anything reached through session.state / session.data or
+## and no mutating call on, anything reached through session.kernel.state / session.kernel.data or
 ## a kernel's state / data. (A write through a local variable is what the
 ## write seal catches at runtime; this scan catches the direct forms.)
 func test_nothing_outside_the_kernel_writes_its_state() -> void:
 	var reach := "\\b(session|kernel)\\.(state|data)\\b"
-	# the target of the assignment starts with the reach (not `local[session.state.x] = …`)
+	# the target of the assignment starts with the reach (not `local[session.kernel.state.x] = …`)
 	var assign := "^\\s*" + reach + "[^=!<>\\n]*[^=!<>+\\-*/]=(?!=)|^\\s*" + reach + "[^\\n=]*(\\+=|-=|\\*=|/=)"
 	var mutate := reach + "[\\w\\[\\]\"'.()]*\\.(append|append_array|erase|clear|merge|push_back|push_front|pop_back|pop_front|remove_at|insert|sort|sort_custom|resize|fill|assign)\\("
 	assert_eq(_offences(OUTSIDE, assign), [], "a direct write to kernel state outside scripts/kernel/")

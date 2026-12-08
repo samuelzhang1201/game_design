@@ -18,12 +18,12 @@ func _seed_hold_line() -> void:
 	view._units.refresh()
 	view._units.camp_size_ratio = 0.3
 	var code := String(_war_spread_codes[0])
-	var entry: Dictionary = session.state.regiments[code]   # read only: the fixture below writes
-	var origin := ArmySystem.metres_to_pack(session.data, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
+	var entry: Dictionary = session.kernel.state.regiments[code]   # read only: the fixture below writes
+	var origin := ArmySystem.metres_to_pack(session.kernel.data, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
 	var at := _site(context, origin, case, view, code)
-	var metres := ArmySystem.pack_to_metres(session.data, at)
+	var metres := ArmySystem.pack_to_metres(session.kernel.data, at)
 	var king_px := at + Vector2(-3, 0)
-	var king_at := ArmySystem.pack_to_metres(session.data, king_px)
+	var king_at := ArmySystem.pack_to_metres(session.kernel.data, king_px)
 	session.fixture(func(st: GameState) -> void:
 		var e: Dictionary = st.regiments[code]
 		e["x_m"] = metres.x
@@ -99,7 +99,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 	var shown_best := -1
 	for candidate: Dictionary in candidates.slice(0, 180):
 		var metres := ArmySystem.pack_to_metres(ctx.repo, candidate["at"])
-		presenter.apply_snapshot({"absolute_day": session.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
+		presenter.apply_snapshot({"absolute_day": session.kernel.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
 		presenter.sync(view._units,ctx,"review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
 		var facilities: Array = (presenter.camps["review"] as Node3D).get_meta("facilities", [])
 		var shown := facilities.filter(func(f: Dictionary) -> bool: return bool(f["placed"])).size()

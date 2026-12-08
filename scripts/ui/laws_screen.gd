@@ -60,7 +60,7 @@ func _ready() -> void:
 ## A row a law, in each page's file order; a military row titled when it is
 ## the first of its group.
 func _build_rows() -> void:
-	var repo := session.data
+	var repo := session.kernel.data
 	for pg: String in PAGES:
 		var last := ""
 		for law: String in LawSystem.codes_on(repo, pg):
@@ -96,7 +96,7 @@ func show_page(pg: String) -> void:
 	for p: String in PAGES:
 		page_button(p).set_pressed_no_signal(p == pg)
 	for rw: LawRow in _rows:
-		rw.visible = String(LawSystem.def(session.data, rw.law())["tab"]) == pg
+		rw.visible = String(LawSystem.def(session.kernel.data, rw.law())["tab"]) == pg
 	_close_detail()
 	if visible:
 		_refresh()
@@ -112,10 +112,10 @@ func _process(_delta: float) -> void:
 ## and the open list of places.
 func _refresh() -> void:
 	_dirty = false
-	if session.state == null:
+	if session.kernel.state == null:
 		return
-	if session.state.get_instance_id() != _reign:
-		_reign = session.state.get_instance_id()
+	if session.kernel.state.get_instance_id() != _reign:
+		_reign = session.kernel.state.get_instance_id()
 		for rw: LawRow in _rows:
 			rw.reset()
 	var places := _places_signature()
@@ -129,13 +129,13 @@ func _refresh() -> void:
 ## Who a decree would be sent to, cheaply: the realm's provinces and land
 ## units counted (an owner or a unit changing on a paused clock moves it).
 func _places_signature() -> String:
-	var repo := session.data
+	var repo := session.kernel.data
 	var realm := repo.resolve_realm("player_realm")
 	var land := 0
-	for r: Dictionary in MapObjects.regiments_of(repo, realm, session.state):
+	for r: Dictionary in MapObjects.regiments_of(repo, realm, session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1":
 			land += 1
-	return "%d|%d" % [MapOwnership.provinces_of(repo, session.state, realm).size(), land]
+	return "%d|%d" % [MapOwnership.provinces_of(repo, session.kernel.state, realm).size(), land]
 
 
 ## Esc closes the list of places, else the screen — before GameRoot's pause
@@ -159,13 +159,13 @@ func _unhandled_input(event: InputEvent) -> void:
 func _decree(law: String, value: String) -> void:
 	var out: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(LawSystem.ACTION, {"law": law, "value": value})])
 	if not bool(out.get("ok", false)):
-		session.publish_news(Words.text(session.data, session.state, out["error"]))
+		session.publish_news(Words.text(session.kernel.data, session.kernel.state, out["error"]))
 	decreed.emit(out)
 
 
 func _show_places(law: String) -> void:
 	_detail_law = law
-	%DetailTitle.text = "%s — %s" % [_word("not_told"), String(LawSystem.def(session.data, law)["label"])]
+	%DetailTitle.text = "%s — %s" % [_word("not_told"), String(LawSystem.def(session.kernel.data, law)["label"])]
 	_fill_detail()
 	%Detail.visible = true
 
@@ -175,7 +175,7 @@ func _show_places(law: String) -> void:
 func _fill_detail() -> void:
 	var lines: PackedStringArray = []
 	var any_lost := false
-	for u: Dictionary in LawSystem.untold(session.data, session.state, _detail_law):
+	for u: Dictionary in LawSystem.untold(session.kernel.data, session.kernel.state, _detail_law):
 		if bool(u["lost"]):
 			any_lost = true
 			lines.append("%s — %s" % [String(u["label"]), _word("lost" if bool(u["sent"]) else "not_sent")])
@@ -183,14 +183,14 @@ func _fill_detail() -> void:
 			var d := int(u["days"])
 			lines.append("%s — %d %s" % [String(u["label"]), d, _word("day") if d == 1 else _word("days")])
 	%DetailList.text = "\n".join(lines) if not lines.is_empty() else _word("all_told")
-	var again := LawSystem.preview(session.data, session.state, _detail_law,
-		LawSystem.decreed(session.data, session.state, _detail_law))
+	var again := LawSystem.preview(session.kernel.data, session.kernel.state, _detail_law,
+		LawSystem.decreed(session.kernel.data, session.kernel.state, _detail_law))
 	%SendAgain.disabled = not any_lost or not Msg.is_ok(again["refusal"])
 
 
 func _send_again() -> void:
 	if _detail_law != "":
-		_decree(_detail_law, LawSystem.decreed(session.data, session.state, _detail_law))
+		_decree(_detail_law, LawSystem.decreed(session.kernel.data, session.kernel.state, _detail_law))
 
 
 func _close_detail() -> void:

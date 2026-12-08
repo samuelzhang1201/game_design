@@ -15,7 +15,7 @@ func test_formation_diagram_draws_the_strength_tier_never_a_battle_formation() -
 	dots.set_meta("figures", 9)
 	dots.set_meta("formation", "wedge")
 	var tier: Array = []
-	for row: Dictionary in session.data.army_formations:
+	for row: Dictionary in session.kernel.data.army_formations:
 		if int(row["figures"]) == 9:
 			tier = row["slots"]
 	assert_eq(dots.deployment_slots(), tier)
