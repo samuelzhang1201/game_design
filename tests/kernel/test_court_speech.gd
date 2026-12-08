@@ -1,5 +1,5 @@
 extends GutTest
-## CourtSpeech: who hears the ruler and who answers, chosen by the engine
+## CourtSpeech: who hears the ruler and who answers, chosen by the kernel
 ## before any model call (moved out of the old Game autoload, ARCHITECTURE_CHANGES step 12).
 
 const SuiteData := preload("res://tests/suite_data.gd")

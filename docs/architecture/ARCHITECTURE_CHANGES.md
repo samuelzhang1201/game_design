@@ -1688,3 +1688,35 @@ session: tree lookup (option 1 in #508), not explicit injection.
 - The four UI-to-UI signals, the clock and the model call stay on `Session`.
 - A view outside every provider's subtree gets null from `Session.of`; nothing checks
   that statically, only the tests that put each view in the tree.
+
+## One name: the kernel
+
+**Date:** 2026-12-08. Part C of #508. #506 named the simulation module the kernel
+(`scripts/kernel/`, the class `Kernel`); the CI categories and much of the prose still
+called it the engine. The owner asked for one name everywhere (2026-12-08).
+
+### What changed
+
+| Before | After |
+|---|---|
+| CI categories `engine-core`, `engine-economy`, `engine-military` | `kernel-core`, `kernel-economy`, `kernel-military` (`tests/categories.json`, `run_tests.sh --fast`, the selector and its tests, `cicd_procedure.md`, `KERNEL_INTERNALS.md` §9); the CI jobs are named after them |
+| "the engine" in the documents and in code comments, for the simulation | "the kernel"; `[ENGINE]` steps in the PRD and council flows are `[KERNEL]`; "引擎" is "内核" |
+| "faction engine" (PRD) | "faction system": a subsystem, not the simulation |
+| `scripts/engine tools/tools.gd` | deleted: the owner's scratch copy, superseded by `CampaignFactory` |
+| `cicd_procedure.md` citing an `engine-body-day` category | the rule without the example: the category no longer exists |
+
+Kept as they are, because "engine" means something else there: the `engine` field and
+its class `TickEngine` (the day and month machinery), "BG-1 Tick engine" (that class),
+Godot's engine (`Engine.max_fps`, an engine bug, the frame counter), siege engines,
+the art pipeline's READMEs under `tools/units3d/` (the runtime and Blender tools),
+`docs/references/`, and the player-facing text in `RANDOM_EVENTS.md` and
+`game_story/`. This log keeps its history as written.
+
+### Breaking changes for anyone with work in progress
+
+- `./run_tests.sh --category engine-*` is `--category kernel-*`; a branch that adds a
+  route to `tests/categories.json` names the new categories.
+- The rewrite was scripted: `sed -E 's/engine-(core|economy|military)/kernel-\1/g'` on
+  the files that name a category; the prose by phrase rules applied to comments only
+  (`the engine` → `the kernel`, …), skipping lines about siege engines, then each
+  remaining case by hand.

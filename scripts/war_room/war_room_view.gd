@@ -256,7 +256,7 @@ func drawn() -> Dictionary:
 
 
 ## Where a regiment's piece stands, pack px: the map's drawn spot, else the
-## engine's believed one.
+## kernel's believed one.
 func position_of(code: String) -> Vector2:
 	return WarRoom.believed_position(_repo, state(), Units.row(_repo, code, state()), drawn())
 

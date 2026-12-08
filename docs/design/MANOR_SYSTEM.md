@@ -12,8 +12,8 @@ every manor on the map. Later rulings (2026-09-13 control and chief goods,
 2026-09-14 purses, purchase map, buildings and the one integer economy) are
 folded in below with their dates.
 
-Everything below obeys the invariants in CLAUDE.md: the engine decides, one
-seeded RNG, engine-pure `RefCounted` classes, every change carries a reason,
+Everything below obeys the invariants in CLAUDE.md: the kernel decides, one
+seeded RNG, kernel-pure `RefCounted` classes, every change carries a reason,
 design values in CSVs, save = one JSON, and the economy is whole gold rounded
 once, at the manor (invariant 11).
 
@@ -27,12 +27,12 @@ once, at the manor (invariant 11).
 | Which cells are manors | land cells only (`water == ""`); lakes and sea are not manors. The rows of `political/manors.csv` ARE the manors (`MapManors.is_manor`) |
 | Province of a manor | the pack's `political/manors.csv` `province_code` (27 beria manors in the wildlands have none), unless the manor was annexed (§5c): `MapManors.province_of(repo, cell_id, state)` reads `GameState.manor_province` first |
 | Hit-testing | a pack bitmap **`world_cell_index.png`** (R \| G<<8 = cell id, white = none), rasterised by the importer with the same `_rasterize` the province index uses (4 833 ids fit two bytes; the importer asserts `< 65536`). `tools/bake_manors.gd` bakes it — together with `manors.csv` — for a pack from its export, and must run AFTER the import (`tools/NEW_MAP.md` step 3: the importer's own index and names differ in a few cells, and the bake is what the game reads). Like every tool it takes `--map ID` and otherwise uses `data/world/maps.csv`'s `is_default` pack (`DataRepository.default_pack_id`). `data/world/maps.csv` `cell_texture`; `MapIndex.id_at` decodes it. |
-| Name | **every manor has a proper, unique name, in the pack** (owner 2026-09-13: the player has to be able to say "buy Ashcombe"). Pack table `political/manors.csv` (`cell_id,manor_code,label,province_code,burg_code,culture_code`), written by the importer and by `tools/bake_manors.gd` (`ManorNames`). A cell with a burg is named after it ("Skipton Manor", `burg_code` set). Every other land cell gets a name **forged in its culture's style**: the Azgaar export carries `nameBases` (banks of real place names) and each culture's `base`; `NameForge` (engine-pure, tested) runs an order-2 letter Markov chain over the cell's culture's bank — the same method Azgaar named the burgs with, so manors and towns sound like one country — seeded from the map seed and the cell id, so a re-bake forges the same names; uniqueness is enforced across the pack, and the code is the label's slug. Hand corrections go in the hand-maintained `data/maps/<id>/manor_name_overrides.csv` (`cell_id,label`, optional) that the loader applies last, so a re-export cannot undo them. Orders and the model refer to a manor by `manor_code`; `MapManors.find` also accepts the label case-insensitively (with or without "Manor") and the cell id, so a typed "buy Ashcombe" resolves. |
+| Name | **every manor has a proper, unique name, in the pack** (owner 2026-09-13: the player has to be able to say "buy Ashcombe"). Pack table `political/manors.csv` (`cell_id,manor_code,label,province_code,burg_code,culture_code`), written by the importer and by `tools/bake_manors.gd` (`ManorNames`). A cell with a burg is named after it ("Skipton Manor", `burg_code` set). Every other land cell gets a name **forged in its culture's style**: the Azgaar export carries `nameBases` (banks of real place names) and each culture's `base`; `NameForge` (kernel-pure, tested) runs an order-2 letter Markov chain over the cell's culture's bank — the same method Azgaar named the burgs with, so manors and towns sound like one country — seeded from the map seed and the cell id, so a re-bake forges the same names; uniqueness is enforced across the pack, and the code is the label's slug. Hand corrections go in the hand-maintained `data/maps/<id>/manor_name_overrides.csv` (`cell_id,label`, optional) that the loader applies last, so a re-export cannot undo them. Orders and the model refer to a manor by `manor_code`; `MapManors.find` also accepts the label case-insensitively (with or without "Manor") and the cell id, so a typed "buy Ashcombe" resolves. |
 | Area | polygon area of the cell (native px², `MapManors.area_of`) × `distance_scale`² → km², shown as hectares/km² |
 
 ## 2. Ownership — houses
 
-- **A house is a family name.** There is no House entity in the engine
+- **A house is a family name.** There is no House entity in the kernel
   (houses are `Character.family_name`, `house_bindings.csv`, and
   `MapObjects.house_name_of`). A manor's owner is a family-name string, and
   "the crown" is the player's family (`MapManors.crown`: the `you`
@@ -278,7 +278,7 @@ step, `RealmEconomy.step_day` recomputes the day's bucket of provinces, and
 the thirtieth day's end runs the tick (`TickEngine.advance` resets the day).
 A tick that rolls an event stops the clock and opens the council; there is
 no End Turn (owner 2026-09-14: play is the only switch). Real time never
-enters the engine.
+enters the kernel.
 
 **Building takes time and room.** `data/economy/manor_buildings.csv` `build_days`
 (from 20 — palisade, apiary — to 90 for a castle; granary 25, mill 30,

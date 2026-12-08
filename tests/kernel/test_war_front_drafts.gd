@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A front's drafts through the engine (spec 2026-10-11-war-room-front-line-
+## A front's drafts through the kernel (spec 2026-10-11-war-room-front-line-
 ## design §1, the architect's T1.3–T1.5): the march and its hold ride ONE
 ## courier, the hold is parked on the column and taken where the march
 ## arrives, a newer order drops it, and it all saves as whole ints.

@@ -1,6 +1,6 @@
 extends SessionTest
 ## tools/battle_stage.gd stages a REAL field battle for snapshot_screen and the bench: the
-## unit it picks must leave room for both lines, or the engine declines the contact.
+## unit it picks must leave room for both lines, or the kernel declines the contact.
 
 const BattleStage := preload("res://tools/battle_stage.gd")
 const SuiteData := preload("res://tests/suite_data.gd")

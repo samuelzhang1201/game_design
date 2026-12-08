@@ -116,7 +116,7 @@ static func known_facts(state: GameState, char_id: String) -> Array:
 ## it, for their LLM persona sheet (review finding 2026-09-01: knowledge
 ## never reached the voiced character, so a minister could not speak of
 ## secrets they know). Confidence phrasing comes from the character's OWN
-## credibility for each fact — never from the engine's hidden truth flag,
+## credibility for each fact — never from the kernel's hidden truth flag,
 ## which must stay invisible to the model (a believed lie reads exactly like
 ## knowledge here; that is the point).
 static func describe_for(data: DataRepository, state: GameState, char_id: String) -> String:

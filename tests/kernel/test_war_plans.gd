@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The WAR ROOM's plans (spec 2026-10-07-war-room-annotations-and-planning-pieces
 ## §1.1, §2.2): supposed enemy pieces and the staff's strokes — the player's
-## paper, saved whole in whole metres, read by no engine rule.
+## paper, saved whole in whole metres, read by no kernel rule.
 
 var repo: DataRepository
 var state: GameState

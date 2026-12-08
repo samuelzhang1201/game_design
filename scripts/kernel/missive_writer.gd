@@ -287,7 +287,7 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 
 ## A `templates.csv` line of `key` (its trait-less rows; `pick` chooses among
 ## several, so a day's words are the same on every replay), `{vars}` filled with
-## `vars` and the realm slots. The engine's numbers go in as vars; the
+## `vars` and the realm slots. The kernel's numbers go in as vars; the
 ## wording is data, and never spells a kingdom.
 static func battle_words(repo: DataRepository, key: String, vars: Dictionary, pick: int) -> String:
 	var pool: Array = []
@@ -304,7 +304,7 @@ static func battle_words(repo: DataRepository, key: String, vars: Dictionary, pi
 ## The day's battles in ONE letter, like supply_dispatch (a fact per event, in
 ## the order BattleSystem.settle_day gave them): where they met, who joined,
 ## each round's outcome and losses (each of OUR regiments' dead, wounded and
-## morale WITH the reason the engine recorded for it, invariant 4; the enemy's
+## morale WITH the reason the kernel recorded for it, invariant 4; the enemy's
 ## losses only as our men's estimate, `_round_facts`), who left the field and
 ## how each battle ended. Numbers are the events' own; nothing is
 ## recomputed here. About the first of the player's regiments in the fights.
@@ -550,7 +550,7 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 ## per host that crossed the border (`host_advance`) or changed its mode
 ## (`host_mode`: SIEGE, RAID, WITHDRAW, RETREAT — templates.csv `host_news_*`);
 ## {} when none of them is news. Where: a siege's or a raid's target, else the
-## host's first column. No figure and no engine reason (the enemy's morale and
+## host's first column. No figure and no kernel reason (the enemy's morale and
 ## stores are not the crown's to read). Column `credible` when a siege or a raid
 ## is in it (the crown's own people see it), else `rumour`.
 static func host_news(repo: DataRepository, state: GameState, events: Array) -> Dictionary:

@@ -18,7 +18,7 @@ static func forget() -> void:
 static var __generation: int = -1
 
 ## Drop the caches when DataRepository.forget_derived has run since they were
-## filled (the engine bumps a counter and names no class out here).
+## filled (the kernel bumps a counter and names no class out here).
 static func __sync() -> void:
 	if __generation != DataRepository.derived_generation:
 		__generation = DataRepository.derived_generation

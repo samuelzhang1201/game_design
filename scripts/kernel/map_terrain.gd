@@ -3,7 +3,7 @@ extends RefCounted
 ## The pack's Voronoi cells as ground: which cells are water, a cell's hub and
 ## reach. Pure geometry over the repository. How the land is PAINTED (biome
 ## tints, relief shade, the vertex-coloured mesh) is TerrainPaint, in
-## scripts/common/ — the engine reads no colour.
+## scripts/common/ — the kernel reads no colour.
 
 ## Azgaar's convention: cells below this height are water.
 const SEA_LEVEL := 20.0

@@ -122,7 +122,7 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView) -> void:
 
 
 ## Redraw every piece, the wheel and the needle (queue_redraw itself cannot
-## be overridden — the engine refuses to call a script's override of a
+## be overridden — the kernel refuses to call a script's override of a
 ## native CanvasItem method). On every camera move and state change — at
 ## most `hz` times a second: a move inside the interval waits for _process.
 func refresh() -> void:

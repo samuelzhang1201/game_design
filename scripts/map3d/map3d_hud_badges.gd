@@ -47,7 +47,7 @@ func _cut() -> Array:
 		var cell: int = int(m["cell"])
 		# The fog (Intel, spec 2026-09-28 §1): a badge is a true output figure,
 		# so it wears only on land the crown controls. No session here — Intel
-		# and ctx.state() are engine-side.
+		# and ctx.state() are kernel-side.
 		if Intel.level(ctx.repo, ctx.state(), {"kind": "manor", "cell": cell, "code": "", "x": 0, "y": 0}) != "full":
 			continue
 		var ground := ctx.cell_ground(id)

@@ -34,7 +34,7 @@ def test_categories(path):
 
 def fixture_categories(path):
     if path == 'tests/fixtures/test_env':
-        return {'engine-core', 'ui'}
+        return {'kernel-core', 'ui'}
     return set(functional_categories())
 
 
@@ -131,7 +131,7 @@ def select(paths, groups, include=()):
                     selected.update(route['categories'])
                     break
             else:
-                # Shared engine/data/assets and unknown runtime changes can reach every consumer.
+                # Shared kernel/data/assets and unknown runtime changes can reach every consumer.
                 selected.update(functional)
     return result(selected, groups)
 

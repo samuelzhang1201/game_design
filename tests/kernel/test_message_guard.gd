@@ -1,5 +1,5 @@
 extends GutTest
-## The engine hands over messages, never words (docs/design/I18N.md):
+## The kernel hands over messages, never words (docs/design/I18N.md):
 ## nothing under scripts/kernel/ looks a translation up, and ActionSystem's
 ## validators return a Msg — never a sentence of their own. A sentence from a
 ## source not moved to keys yet goes through Msg.legacy, where it can be found.

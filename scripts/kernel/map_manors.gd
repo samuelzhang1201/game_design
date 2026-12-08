@@ -3,7 +3,7 @@ extends RefCounted
 ## Manors as units (MANOR_SYSTEM.md, owner 2026-09-13): the land cells of
 ## the pack, each with a name (political/manors.csv), a province, a HOUSE
 ## that holds it, a share of its province's people, buildings, rent, and a
-## price. Engine-pure and static, like MapOwnership, which it mirrors:
+## price. Kernel-pure and static, like MapOwnership, which it mirrors:
 ##
 ## - The owner is a family name. "The crown" is the player's family
 ##   (GameState.player_setup.family_name). A manor nobody has moved belongs

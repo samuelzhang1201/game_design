@@ -1,7 +1,7 @@
 extends RefCounted
 ## A land piece a test can click (tests/war_room and tests/ui): the units
 ## camped round one town are spread plinth to plinth on the table
-## (WarPieces._spread), so a spread piece stands off its engine point and a
+## (WarPieces._spread), so a spread piece stands off its kernel point and a
 ## neighbour in front may stand its figures over its base. Whatever the
 ## camp's pitch (army/balance.csv army_slot_spacing_m), this finds a piece whose
 ## OWN drawn point the view's real pick (WarRoomView.piece_under) takes up,

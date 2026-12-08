@@ -111,7 +111,7 @@ static func eligibility(repo: DataRepository, state: GameState, code: String) ->
 
 
 ## The towns that may supply `code` on a march to `dest_px` (ruling 13):
-## those the engine takes NOW (eligibility, measured from where the column
+## those the kernel takes NOW (eligibility, measured from where the column
 ## stands, as the order is validated when sent) whose wagons also reach the
 ## march's end within supply_point_max_days, and none AHEAD of the column
 ## (ruling 20, `mark_ahead`); town -> "" or why not (army_supply_orders.csv
@@ -132,7 +132,7 @@ static func march_eligibility(repo: DataRepository, state: GameState, code: Stri
 
 ## `why` (town -> "" or why not) with every allowed town AHEAD of `code`
 ## greyed (ruling 20), whichever way or whether it marches; the column is
-## where the engine has it. Returns `why`, changed in place.
+## where the kernel has it. Returns `why`, changed in place.
 static func mark_ahead(repo: DataRepository, state: GameState, code: String, why: Dictionary) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():

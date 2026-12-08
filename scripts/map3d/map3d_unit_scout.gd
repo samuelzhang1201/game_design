@@ -5,7 +5,7 @@ extends RefCounted
 ## a polar-grid mesh draped on the ground, a WORLD-space sibling of the pieces
 ## under the Units node (not a child of the tilted piece), at the piece's drawn
 ## XZ and turned to its drawn yaw. View-only: it has no owner (never saved) and
-## nothing reaches the engine. The look is `unit_scout_fan.tres` + shader; the
+## nothing reaches the kernel. The look is `unit_scout_fan.tres` + shader; the
 ## mesh is a (rings+1) x (spokes+1) lattice, UV u = share of the arc -1..1,
 ## v = share of the radius 0..1, apex at the centre.
 
@@ -16,7 +16,7 @@ const PREFIX := "Scout_"
 var _fans: Dictionary = {}
 
 
-## The fan's radius in world metres: the engine's metres over the pack's px, in built metres.
+## The fan's radius in world metres: the kernel's metres over the pack's px, in built metres.
 static func world_radius(repo: DataRepository, meta: Dictionary, r_m: int) -> float:
 	return float(r_m) * float(meta.get("m_per_px", 50.0)) / float(ArmySystem.metres_per_pack_px(repo))
 

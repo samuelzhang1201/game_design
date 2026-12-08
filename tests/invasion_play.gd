@@ -114,7 +114,7 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 
 
 ## Sends a unit of the player's to `at` (whole metres) as if its march had
-## been carried out, through the engine: ordered there (ArmySystem.set_march_m:
+## been carried out, through the kernel: ordered there (ArmySystem.set_march_m:
 ## it leaves its camp and seat), standing on the point, then halted
 ## (set_garrison), so it settles as an arrival does (ArmyGround.settle: an
 ## empty seat of a town there, else a camp slot round it).

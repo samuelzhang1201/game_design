@@ -222,7 +222,7 @@ func test_a_days_march_in_world_metres_and_the_snap() -> void:
 		day_world * repo.bal("map3d_unit_snap_days"), 0.001)
 
 
-## Owner 2026-09-28: the piece walks the engine's NEXT day as the day runs,
+## Owner 2026-09-28: the piece walks the kernel's NEXT day as the day runs,
 ## from where it stood when the day (or its order) turned.
 func test_along_day_walks_by_the_days_share() -> void:
 	var day := {"from": Vector2.ZERO, "to": Vector2(30.0, 40.0), "s0": 0.0}

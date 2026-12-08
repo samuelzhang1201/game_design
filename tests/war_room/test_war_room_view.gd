@@ -330,7 +330,7 @@ func _release(at: Vector2) -> void:
 
 ## A land piece of the laid sheet a click on its own drawn point takes up,
 ## with that point as `press` (tests/war_room/clear_piece.gd: the camp's
-## spread moves pieces off their engine points and may stand one's figures
+## spread moves pieces off their kernel points and may stand one's figures
 ## over another's base, whatever army_slot_spacing_m is).
 func _first_land_piece() -> Dictionary:
 	return ClearPiece.find(view, repo, state)

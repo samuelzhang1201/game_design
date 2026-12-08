@@ -6,10 +6,10 @@ set -e
 # Default: functional categories affected by the diff against origin/main.
 # --base REF, --include CATEGORY: select a diff, explicitly adding requested suites.
 # --category CATEGORY / --test tests/...gd: run an explicit category or file.
-# --fast: all functional engine categories and ledger3d (no campaign replay).
+# --fast: all functional kernel categories and ledger3d (no campaign replay).
 if [ "${1:-}" = --fast ]; then
   shift
-  set -- --category engine-core --category engine-economy --category engine-military --category ledger3d "$@"
+  set -- --category kernel-core --category kernel-economy --category kernel-military --category ledger3d "$@"
 fi
 SELECTED_FILES=$(python3 tools/select_gut_tests.py "$@" --format files)
 if [ -z "$SELECTED_FILES" ]; then

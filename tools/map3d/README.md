@@ -80,7 +80,7 @@ shared by every pack and built once. The steps one by one:
    is still in `bake_world.py` itself, see Open items). Height comes from
    `cells.csv` plus its own ridges and, since 2026-09-24, TERRACES
    (`bake_world.terrace`, `map3d_bake.csv` `terrace_*`: the high ground over
-   260 m folded into plateaus and escarpments, look only — the engine's
+   260 m folded into plateaus and escarpments, look only — the kernel's
    heights stay the cells'), NOT from `world_relief.png` (read only
    for the open sea), whose 2D-tuned detail is a 660 m bump every 800 m at
    this scale. The same pass carves rivers into that heightmap and writes

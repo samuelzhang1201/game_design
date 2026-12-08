@@ -211,7 +211,7 @@ func __deliver(kind: StringName, args: Array) -> void:
 			list.erase(entry)
 
 ## The kernel's events. The clock's part comes first (a decision holds it, an
-## engine error holds it, a reign resets it), then the registered handlers.
+## kernel error holds it, a reign resets it), then the registered handlers.
 func __event(kind: StringName, payload: Variant) -> void:
 	match kind:
 		&"decision":
@@ -270,7 +270,7 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 	__prompts_this_tick += 1
 	var heard_by := CourtSpeech.listeners(kernel.data, kernel.state, audience)
 	run(&"hear", ["you", text, heard_by])
-	# One call, two parts (spec 2026-09-09 §4): the engine picks who answers
+	# One call, two parts (spec 2026-09-09 §4): the kernel picks who answers
 	# BEFORE the call so the model speaks in one persona.
 	var speaker := CourtSpeech.speaker_for(kernel.data, kernel.state, text, speaker_hint, heard_by)
 	__voice.voicer().order(text, speaker, kernel.current_report, kernel.state, kernel.data,

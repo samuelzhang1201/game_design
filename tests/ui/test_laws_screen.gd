@@ -324,7 +324,7 @@ func test_another_screen_puts_the_laws_away() -> void:
 
 
 ## A law just changed waits out its cooldown: the row says so in the screen's
-## words, the wait in days, never the engine's ticks.
+## words, the wait in days, never the kernel's ticks.
 func test_a_cooldown_refusal_names_days_not_ticks() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)

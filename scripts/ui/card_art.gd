@@ -1,6 +1,6 @@
 class_name CardArt
 extends RefCounted
-## The art a map card wears. The engine's cards carry only what decides it —
+## The art a map card wears. The kernel's cards carry only what decides it —
 ## an army's `piece`, a manor's `estate` ("<focus>_<tier>"), a courier's
 ## `courier_kind` and `foul_weather`, a production row's `good` — and this
 ## finds the painting or icon in GameArt's tables (docs/architecture/

@@ -1,7 +1,7 @@
 class_name CourtSpeech
 extends RefCounted
 ## Who hears the ruler's words and who answers them (spec 2026-09-09 §4).
-## The engine picks the speaker BEFORE the model is called, so the model
+## The kernel picks the speaker BEFORE the model is called, so the model
 ## speaks in one persona (root CLAUDE.md, invariant 1). Only someone at the
 ## player's location may answer or hear (user ruling 2026-08-30: no
 ## conversations with the absent). Pure functions over the repository and

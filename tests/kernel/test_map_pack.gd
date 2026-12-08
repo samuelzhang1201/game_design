@@ -27,7 +27,7 @@ func test_default_pack_loads_with_its_world_and_art() -> void:
 
 
 ## The point of the whole exercise: authored rows carry a slot, and what the
-## engine sees downstream is a concrete kingdom_code from the loaded pack.
+## kernel sees downstream is a concrete kingdom_code from the loaded pack.
 func test_authored_realms_resolve_through_the_pack() -> void:
 	var repo := _fresh()
 	var player := {}
@@ -92,7 +92,7 @@ func test_realm_tokens_in_prose_fill_from_the_pack() -> void:
 	assert_eq(repo.fill_realms("{not_a_slot}"), "{not_a_slot}",
 		"an unknown token is left alone rather than blanked")
 
-## The muster fact is authored with a token; what the engine hands the UI is
+## The muster fact is authored with a token; what the kernel hands the UI is
 ## the bound kingdom's name.
 func test_authored_prose_reaches_the_engine_already_filled() -> void:
 	var repo := _fresh()

@@ -9,7 +9,7 @@ extends RefCounted
 ## `map3d_unit_settle_hit_s` early so the clank lands ON that footfall, or at once
 ## when the footfall is nearer than that. An arm
 ## with no `steps` switches at once, as before. View-only: real seconds, no RNG,
-## nothing reaches the engine.
+## nothing reaches the kernel.
 
 ## code -> {action, left (s to the switch), sound_in (s to the sound, < 0 once played)}
 var _pending: Dictionary = {}

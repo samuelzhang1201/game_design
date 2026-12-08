@@ -645,7 +645,7 @@ func test_his_phase_is_his_units_own_not_the_battles() -> void:
 
 func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixed_fight() -> void:
 	# owner 2026-12-03: 指挥官莫名其妙的出现在战场中间 — he follows his unit's SAVED points (the
-	# engine's closing), never the men's steps into the fight
+	# kernel's closing), never the men's steps into the fight
 	var f := _field(3000.0)
 	(f["state"] as GameState).battles[0]["rounds"] = 1
 	var layer := _layer(f["ctx"])
@@ -668,7 +668,7 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 
 
 func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() -> void:
-	# owner 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the engine steps his unit up to the middle
+	# owner 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the kernel steps his unit up to the middle
 	# to fight (BattleGroups.meeting); his corner is his block's on its stand-off LINE
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]

@@ -6,7 +6,7 @@ extends SceneTree
 ## Scene and the inspector make. A type with no scene yet starts from the
 ## same three lines New Inherited Scene writes (Godot does not let a script
 ## pack a fresh inherited root); the scene is then loaded, its materials set
-## and saved back by the engine. Registers each scene in
+## and saved back by the kernel. Registers each scene in
 ## GameArt.HOUSE_MODELS. Run after a fresh import of the .glb files:
 ##
 ##   Godot --path . -s res://tools/map3d/tripo_harbour/make_scenes.gd [-- --only a,b]

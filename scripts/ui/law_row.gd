@@ -5,7 +5,7 @@ extends VBoxContainer
 ## one menu of the law's values (a toggle's two, a choice's names, a range's
 ## levels), the preview's cost or refusal beside it, Decree, and Places (the
 ## list of places not yet told, the screen's). The look is
-## scenes/panels/law_row.tscn; this fills it from the engine and computes
+## scenes/panels/law_row.tscn; this fills it from the kernel and computes
 ## nothing: every figure is LawSystem's or LawEffects'.
 ##
 ## The preview works out every courier's ride, so it is kept until what it

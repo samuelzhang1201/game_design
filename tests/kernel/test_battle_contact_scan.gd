@@ -75,7 +75,7 @@ func test_a_refused_contact_is_not_drawn_up_again_until_something_changes() -> v
 	assert_eq(state.battles, [], "no line can be drawn up: nobody fights")
 	assert_eq(first.filter(func(e: Dictionary) -> bool: return e.kind == "declined").size(), state.foes.size(),
 		"every foe's contact is declined, and told once")
-	# the same scans with the memory wiped before each: what the engine did before
+	# the same scans with the memory wiped before each: what the kernel did before
 	var plain := GameState.from_dict(state.to_dict())
 	var t0 := Time.get_ticks_usec()
 	for i: int in 5:

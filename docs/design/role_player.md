@@ -4,7 +4,7 @@ Design/persona layer for every role in the game, grounded in the story
 background at [game_story/chapter_0/game_start.md](../../game_story/chapter_0/game_start.md).
 **Numeric truth lives in the CSVs** (`data/council/founding_council.csv`,
 `data/council/roles.csv`, `data/council/relationships.csv`, `data/council/character_traits.csv`) and is
-loaded by the engine; this document is the human-readable view and the source
+loaded by the kernel; this document is the human-readable view and the source
 the LLM persona prompts are written from. Skills vocabulary:
 [role_skills.md](role_skills.md). Personality vocabulary:
 [role_personality.md](role_personality.md).
@@ -34,8 +34,8 @@ Stored in the CSVs, per role:
 
 | Group | Metrics |
 |---|---|
-| Personality axes, 0–100 (drive engine formulas) | ambition, loyalty, integrity, boldness, piety, compassion, vanity, temper, pragmatism |
-| Role-level metrics, 0–100 (stakes; engine-visible, wired post-MVP) | health, wealth, prestige, influence |
+| Personality axes, 0–100 (drive kernel formulas) | ambition, loyalty, integrity, boldness, piety, compassion, vanity, temper, pragmatism |
+| Role-level metrics, 0–100 (stakes; kernel-visible, wired post-MVP) | health, wealth, prestige, influence |
 | Personal data | age (story-canonical where given: the king 40, Nora 19, Malvern 71) |
 
 Skills are a separate 0–20 scale (`sk_admin`, `sk_martial`, `sk_intrigue`,
@@ -186,7 +186,7 @@ the live values are in the save and on the RELATIONS screen.)
 3. **The scandal** — Mirella holds proof that could hang the Chancellor;
    Quill keeps the file; Petra buys the leaks; Cassian shouts it in the square.
 4. **The food crisis** — Cassian's demonstrations demand grain relief and
-   corrupt heads; unrest is already smoldering (engine metrics: grain, unrest).
+   corrupt heads; unrest is already smoldering (kernel metrics: grain, unrest).
 5. **Two borders** — {raider_realm} sharpens spears in the west; {neighbor_realm}
    annexes toward you in the north with a puppet Emperor's seal.
 
@@ -229,7 +229,7 @@ them), the listener's traits, and corroboration with what they already know.
 a dragon, whatever else is true.
 
 A believed claim becomes a fact the listener knows, so a swallowed lie behaves
-exactly like knowledge. `ClaimLedger` keeps the engine's ground truth beside it;
+exactly like knowledge. `ClaimLedger` keeps the kernel's ground truth beside it;
 when the listener later learns a contradicting truth, the reckoning fires: a
 truth told earns a little trust, a lie caught costs a lot of it, costs
 relationship sentiment, and mints a secret — "the king lied about X" — that the
@@ -244,7 +244,7 @@ loops, both in the audience window:
 1. **The council:** at the month's end ministers brief, warn, and pitch real
    `action_code` suggestions (template-voiced, no API call). Typed words —
    an order or plain talk — are ONE model call returning `{narrative,
-   impacts}` in the voice of a speaker the engine picks beforehand; any role
+   impacts}` in the voice of a speaker the kernel picks beforehand; any role
    can be a `target` or be `addressed` in the court reaction (every
    character id is in the order prompt).
 2. **Events:** an event stops the clock and opens the council. Its story is
@@ -256,7 +256,7 @@ loops, both in the audience window:
 
 ## LLM context contract
 
-The engine decides; the LLM only performs. For any speaking role the prompt
+The kernel decides; the LLM only performs. For any speaking role the prompt
 contains, in order:
 
 1. `PromptBuilder.persona_context(id)` — identity (with age), house, kingdom,
@@ -264,7 +264,7 @@ contains, in order:
    live relationship lines (strongest first, capped at 6), what they remember
    being said (`AgentMemory`), and what they know and believe
    (`KnowledgeBase`).
-2. The realm facts (engine truth) — the model may quote only these numbers.
+2. The realm facts (kernel truth) — the model may quote only these numbers.
 3. The legal-options menu — action codes, event choice ids, the world fields
    it may move with their caps (`data/realm/world_schema.csv`), tone enum. The
    model *chooses among them* and writes dialogue; `ResponseValidator` rejects

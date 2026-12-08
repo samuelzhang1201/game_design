@@ -5,7 +5,7 @@ const Play := preload("res://tests/invasion_play.gd")
 ## The battle report and the day hook (spec 2026-10-07-enemy-ai-and-battle-design
 ## §4.5): each local battlefield files its own letter after the round;
 ## remote reports ride separately and publish only at arrival. Numbers are
-## the engine's and words are templates.csv `battle_*`; a calm day files nothing.
+## the kernel's and words are templates.csv `battle_*`; a calm day files nothing.
 
 var repo: DataRepository
 
@@ -254,7 +254,7 @@ func test_report_numbers_come_from_the_engine() -> void:
 	for code: String in results:
 		var r: Dictionary = results[code]
 		assert_gt(int(r["dead"]) + int(r["wounded"]), 0, "the hand-made tier costs men")
-	# our own regiment's losses exactly, the engine's own numbers
+	# our own regiment's losses exactly, the kernel's own numbers
 	var pr: Dictionary = results[p]
 	var p_label := String(Units.row(repo, p)["label"])
 	assert_string_contains(text, "%s: %d dead, %d wounded" % [p_label, int(pr["dead"]), int(pr["wounded"])])
@@ -311,7 +311,7 @@ func test_a_regiment_that_leaves_is_named_with_why() -> void:
 ## --- the fog (spec §2: the enemy's figures are estimates) --------------------------
 
 ## A battle letter tells our own regiments' dead, wounded and morale exactly,
-## with the engine's reasons; of the enemy it gives ONE estimated span of its
+## with the kernel's reasons; of the enemy it gives ONE estimated span of its
 ## dead and wounded — never a foe regiment's exact dead, wounded or morale, its
 ## morale reason, nor either side's exact strength or the odds that would give
 ## the enemy's strength away.

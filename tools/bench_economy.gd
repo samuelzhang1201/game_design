@@ -7,7 +7,7 @@ extends SceneTree
 ## advance() (events, concerns and drift included) and, either side of it,
 ## RealmEconomy.realm alone — the read the day steps left warm, and the
 ## first read of the new tick, which is what the top bar pays for.
-## A tool: it reads the clock, the engine never does.
+## A tool: it reads the clock, the kernel never does.
 
 func _init() -> void:
 	var data := DataRepository.load_all("res://data")

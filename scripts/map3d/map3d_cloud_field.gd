@@ -5,7 +5,7 @@ extends RefCounted
 ## the sky fills at once over the view, clouds drift downwind at the clock's
 ## speed, drop out once well past the view and come in again upwind; when it
 ## stops they fade and are cleared. Look only: its own seeded generator,
-## never the engine's stream. Positions are world XZ metres.
+## never the kernel's stream. Positions are world XZ metres.
 
 var clouds: Array = []  # {pos: Vector2, size: float, rot: float, life: float}
 var fade := 0.0

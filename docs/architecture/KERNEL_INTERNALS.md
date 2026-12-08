@@ -12,7 +12,7 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
 
 ## 1. Shape of the code
 
-- **Systems are static.** Almost every engine class is a `RefCounted` with
+- **Systems are static.** Almost every kernel class is a `RefCounted` with
   `static func`s that take `(repo: DataRepository, state: GameState, ...)`. They hold
   no state of their own. Exceptions that are instances: `TickEngine` (holds the
   `ActionSystem`, `SuggestionGenerator`, `EventSystem` and the last month's report),
@@ -24,9 +24,9 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   (`test_no_private_reach.gd`). A single underscore is older code and means "internal
   by convention".
 - **Headless.** Nothing in the kernel touches a Node, a scene, the session or a view class
-  (`test_kernel_isolation.gd`). Art, colours and terrain paint for engine keys live in
+  (`test_kernel_isolation.gd`). Art, colours and terrain paint for kernel keys live in
   `scripts/common/`.
-- **The engine stops at the regiment.** It keeps regiment-level state (position in
+- **The kernel stops at the regiment.** It keeps regiment-level state (position in
   whole metres, order, counts). Where each figure stands is the 3D map's, derived and
   never saved.
 
@@ -218,8 +218,8 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 
 ## 9. Tests and gates
 
-- **Categories** (`tests/categories.json`): engine-core, engine-economy,
-  engine-military, map3d, ui, ledger3d, war_room run by default on a PR, selected by
+- **Categories** (`tests/categories.json`): kernel-core, kernel-economy,
+  kernel-military, map3d, ui, ledger3d, war_room run by default on a PR, selected by
   the diff (`tools/select_gut_tests.py`, git-tracked files only); simulation and
   gameplay are opt-in. Run with `./run_tests.sh` (`--test file`, `--category name`,
   `--fast`).
@@ -238,7 +238,7 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 
 | Test | Fails when |
 |---|---|
-| `test_kernel_isolation.gd` | the engine names a ui/llm/common class (the session among them) |
+| `test_kernel_isolation.gd` | the kernel names a ui/llm/common class (the session among them) |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_session_lookup.gd` | code names the old `Game` autoload; a script under `scripts/` other than `GameRoot` and `Session` makes or provides a session; code reads a kernel member through the session (`session.state`); a getter calls `Session.of`, or a view's `session` is not set in `_enter_tree` |
 | `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` | a script under `scripts/war_room/`, `scripts/ledger3d/` or the map3d layers (all but `map3d_view.gd`) reaches the session, directly or through any class its code names (`SessionTest.session_route`; `Map3DView` is not followed) |

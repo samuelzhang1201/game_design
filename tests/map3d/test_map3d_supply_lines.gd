@@ -65,7 +65,7 @@ func test_a_flowing_line_runs_from_its_town_to_the_column() -> void:
 		Vector2(0.01, 0.01))
 
 
-## The piece walks its day's march off the engine's spot: the line ends at the
+## The piece walks its day's march off the kernel's spot: the line ends at the
 ## piece, cut back to the road's nearest point when it walks back along it.
 func test_the_end_follows_the_drawn_piece() -> void:
 	var road := PackedVector2Array([Vector2(0, 0), Vector2(1000, 0), Vector2(2000, 0)])

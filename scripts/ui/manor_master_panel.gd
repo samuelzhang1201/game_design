@@ -8,7 +8,7 @@ extends VBoxContainer
 ## map; a house filter narrows it; the table is capped at
 ## manor_master_max_rows and says how many it left out. Clicking a row
 ## centres the map on the manor and rings it; activating (double click or
-## Enter) opens its card. All engine truth, read live.
+## Enter) opens its card. All kernel truth, read live.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.

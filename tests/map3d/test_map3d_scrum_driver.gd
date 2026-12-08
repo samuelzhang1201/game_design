@@ -256,7 +256,7 @@ func test_each_pairing_fights_in_its_own_zone_archers_stay_out() -> void:
 
 
 func test_a_unit_standing_off_keeps_its_line() -> void:
-	# spec 2026-12-03 §3: a unit standing off (engine) has no lane and stands on its line
+	# spec 2026-12-03 §3: a unit standing off (kernel) has no lane and stands on its line
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 20, 0, -1)}
 	var def := {"B1": _piece(4, 0, 8, 1), "B2": _piece(4, 20, 8, 1)}
 	var pieces := _fight(att, def)
@@ -355,7 +355,7 @@ func test_a_knocked_figure_left_waiting_stands_back_up() -> void:
 func test_a_wide_battle_fights_where_its_units_stand() -> void:
 	# final review: points spread over the whole front sent men tens of metres across a battle of several
 	# units a side; a point stays near its stand along the front. A unit facing no foe turns to the nearest
-	# (spec 2026-12-03 §3, ruling 5): every unit the engine has fighting is seen fighting
+	# (spec 2026-12-03 §3, ruling 5): every unit the kernel has fighting is seen fighting
 	var att := {"A1": _piece(4, 0, 0, -1), "A2": _piece(4, 80, 0, -1)}
 	var def := {"B1": _piece(4, 0, 8, 1)}
 	var pieces := _fight(att, def)

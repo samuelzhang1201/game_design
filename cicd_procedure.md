@@ -56,9 +56,9 @@ These rules hold for everyone who changes this repository, people and agents ali
 
 选择器比较基准提交与当前工作树，包含删除及重命名前后的路径。分类按测试内容和子系统；公式、局部存档和短确定性测试保留在功能类别，新增长战役或调参扫描必须显式归入可选类别。
 
-Known UI/map/ledger/war-room source paths select their functional consumers and bridges. Other tool Python (`tools/**/*.py`) selects no GUT: `harness-checks` runs the `tools/imagegen` and `tools/units3d` Python tests instead. Engine, runtime prose (`RANDOM_EVENTS.md`, `game_story/`), CSV/data, assets and unknown runtime paths conservatively select all functional categories. Changed or deleted tests select their affected category; mixed changes select the union. Harness/selector/runner/workflow changes and comment-only source changes use dedicated harness self-checks without GUT. Ordinary documentation also needs no GUT. Categories run sorted scripts together, preserving the map hover/picker setup order. A category may declare `ci_batches: N` in the manifest (military 6, map3d 3): CI runs N disjoint round-robin batches of its sorted scripts on separate runners. Script at sorted index i goes to batch (i modulo N) + 1, preserving sorted order within each batch and spreading adjacent costly suites. Their union is the complete category, each script runs once, and the aggregate requires every batch. Other categories remain one batch. A suite that alone fills most of a runner's per-phase deadline gets its own category (`engine-body-day`), since a batch cannot split a script; that category's `ci_batches` equals its script count (a selector test holds them equal), so a new `test_body_day_*.gd` raises it by one and no two of its scripts share a runner. This is category routing, not a transitive dependency graph.
+Known UI/map/ledger/war-room source paths select their functional consumers and bridges. Other tool Python (`tools/**/*.py`) selects no GUT: `harness-checks` runs the `tools/imagegen` and `tools/units3d` Python tests instead. Kernel, runtime prose (`RANDOM_EVENTS.md`, `game_story/`), CSV/data, assets and unknown runtime paths conservatively select all functional categories. Changed or deleted tests select their affected category; mixed changes select the union. Harness/selector/runner/workflow changes and comment-only source changes use dedicated harness self-checks without GUT. Ordinary documentation also needs no GUT. Categories run sorted scripts together, preserving the map hover/picker setup order. A category may declare `ci_batches: N` in the manifest (military 6, map3d 3): CI runs N disjoint round-robin batches of its sorted scripts on separate runners. Script at sorted index i goes to batch (i modulo N) + 1, preserving sorted order within each batch and spreading adjacent costly suites. Their union is the complete category, each script runs once, and the aggregate requires every batch. Other categories remain one batch. A suite that alone fills most of a runner's per-phase deadline gets its own category, since a batch cannot split a script. This is category routing, not a transitive dependency graph.
 
-已知展示子系统只选相关消费者；其余工具 Python 不启动 GUT，由 `harness-checks` 运行其 Python 测试；引擎、共享夹具、运行时叙事、CSV、资源和未知运行时路径保守选择全部功能类别。测试文件的修改或删除选择它所属的类别。普通文档改动只跑专用检查。
+已知展示子系统只选相关消费者；其余工具 Python 不启动 GUT，由 `harness-checks` 运行其 Python 测试；内核、共享夹具、运行时叙事、CSV、资源和未知运行时路径保守选择全部功能类别。测试文件的修改或删除选择它所属的类别。普通文档改动只跑专用检查。
 
 Ordinary runs exclude `simulation` and `gameplay`. The 24-month conduct replay is in `tests/simulation/test_conduct_replay.gd`; the original file retains all ten unit tests. The year-long supply-garrison campaign also requires simulation opt-in.
 
@@ -87,15 +87,15 @@ Run affected checks on final inputs before committing; no routine full suite:
 ```sh
 ./run_tests.sh                         # diff against origin/main
 ./run_tests.sh --base HEAD             # uncommitted tracked changes
-./run_tests.sh --category engine-military
+./run_tests.sh --category kernel-military
 ./run_tests.sh --test tests/kernel/test_army_conduct_day.gd
 ./run_tests.sh --base origin/main --include simulation
 ./run_tests.sh --category simulation   # explicit campaign replay request
-./run_tests.sh --fast                  # functional engine + ledger3d
+./run_tests.sh --fast                  # functional kernel + ledger3d
 python3 tools/select_gut_tests.py --base origin/main  # inspect JSON selection
 ```
 
-Diff selection includes tracked working-tree edits; Git does not include untracked files. Add new files to the index or request them with `--test`. Explicit `--category`/`--test` requests select exactly those scripts and also serve as local opt-in for expensive content. Unknown options and missing scripts fail before import. The old global `--shard=I/N` interface is replaced by categories. `--category engine-military --batch 1` reproduces one manifest-defined CI batch; omit `--batch` to run the complete category locally. Batch indices outside the manifest or combined with other scope fail before import.
+Diff selection includes tracked working-tree edits; Git does not include untracked files. Add new files to the index or request them with `--test`. Explicit `--category`/`--test` requests select exactly those scripts and also serve as local opt-in for expensive content. Unknown options and missing scripts fail before import. The old global `--shard=I/N` interface is replaced by categories. `--category kernel-military --batch 1` reproduces one manifest-defined CI batch; omit `--batch` to run the complete category locally. Batch indices outside the manifest or combined with other scope fail before import.
 
 差异选择包含已跟踪文件的工作树修改，不含未跟踪文件；新文件需暂存或用 `--test` 显式请求。类别或文件请求只运行指定内容，拼错参数或缺少脚本会在导入前失败。
 

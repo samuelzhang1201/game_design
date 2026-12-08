@@ -3,7 +3,7 @@ extends VBoxContainer
 ## The left column's default content (user ruling 2026-09-09): the player's
 ## own realm at a glance — resources as icons with tooltips, the temper of
 ## the realm as bars, the people as a pie, the host by unit type, and the
-## largest provinces — all engine truth, refreshed on every state change.
+## largest provinces — all kernel truth, refreshed on every state change.
 ## Charts follow the dataviz rules: thin marks, text in text ink, categorical
 ## colours in fixed order from data/screens/ui/chart_palette.csv.
 

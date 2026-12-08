@@ -1,6 +1,6 @@
 extends SessionTest
 ## The supply rows of the regiment's menu (spec 2026-10-07-army-supply-lines §5.1–5.2),
-## driven in the engine's real order: right click, row, click on the ground, rate.
+## driven in the kernel's real order: right click, row, click on the ground, rate.
 
 class FakeMap extends Node:
 	signal army_menu_requested(code: String, at: Vector2)

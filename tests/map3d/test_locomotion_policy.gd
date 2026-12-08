@@ -1,6 +1,6 @@
 extends GutTest
 ## Map3DLocomotionPolicy: each arm's locomotion policy row as the 3D map
-## reads it. Moved from test_body_paths.gd when the body layer left the engine
+## reads it. Moved from test_body_paths.gd when the body layer left the kernel
 ## (docs/architecture/ARCHITECTURE_CHANGES.md, 2026-12-03).
 
 const SuiteData := preload("res://tests/suite_data.gd")

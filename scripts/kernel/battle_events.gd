@@ -1,6 +1,6 @@
 class_name BattleEvents
 extends RefCounted
-## Engine journal, never a view model. Empty event_id is a saved no-event day.
+## Kernel journal, never a view model. Empty event_id is a saved no-event day.
 
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
 	var event := _offer_record(repo, state, battle_id)

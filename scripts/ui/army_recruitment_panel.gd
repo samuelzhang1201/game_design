@@ -1,6 +1,6 @@
 class_name ArmyRecruitmentPanel
 extends Control
-## The scene owns the form; the engine owns every qualification and quote.
+## The scene owns the form; the kernel owns every qualification and quote.
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.

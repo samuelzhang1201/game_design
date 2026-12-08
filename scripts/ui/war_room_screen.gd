@@ -93,7 +93,7 @@ func _read_drawn() -> Dictionary:
 
 
 ## Where the 3D map under the room draws each regiment, pack px; {} when there
-## is no map (none built, the suite): the pieces then stand at the engine's spot.
+## is no map (none built, the suite): the pieces then stand at the kernel's spot.
 func _map_drawn() -> Dictionary:
 	var root := get_parent() as GameRoot
 	var screen: Node = root.current_screen if root != null else null

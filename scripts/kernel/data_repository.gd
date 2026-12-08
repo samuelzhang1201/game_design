@@ -1554,9 +1554,9 @@ func _resolve_realm_slots() -> void:
 	for id: String in event_scenes_authored:
 		event_scenes[id] = fill_realms(String(event_scenes_authored[id]))
 
-## Every choice the engine may resolve — the random pool's and the scripted
+## Every choice the kernel may resolve — the random pool's and the scripted
 ## chapters'. Concatenated on the spot rather than cached, so a test fixture
-## that replaces `event_choices` wholesale is still the truth the engine reads.
+## that replaces `event_choices` wholesale is still the truth the kernel reads.
 func event_choices_all() -> Array[Dictionary]:
 	return event_choices + chapter_event_choices
 
@@ -1627,7 +1627,7 @@ func _load_if_present(path: String, required_cols: Array, sink: Callable) -> boo
 const LOCOMOTION_COLUMNS: Array[String] = ["arm", "turn_q", "contact_um", "radius_m", "clips",
 	"all_turns", "march_stop_phases", "march_start_phases", "hold_clip", "hold_phases", "stride_m", "provider"]
 
-## One unit_locomotion.csv row as the policy Dictionary the engine and the consumer read:
+## One unit_locomotion.csv row as the policy Dictionary the kernel and the consumer read:
 ## integers stay int, phase lists are `;`-separated floats, the provider becomes a res:// path.
 ## {} when a number or flag does not parse (a typo must not read as phase 0.0).
 static func _locomotion_row(r: Dictionary) -> Dictionary:
@@ -1663,9 +1663,9 @@ func bal(key: String) -> float:
 	return balance[key]
 
 
-## Bumped by every forget_derived. Caches kept outside the engine (the
+## Bumped by every forget_derived. Caches kept outside the kernel (the
 ## colours, arms and terrain paint in scripts/common/) compare it and drop
-## what they hold when it moved, so the engine never names them.
+## what they hold when it moved, so the kernel never names them.
 static var derived_generation: int = 0
 
 ## Drop every static cache derived from a repository's tables (most keyed by

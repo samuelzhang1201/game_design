@@ -5,7 +5,7 @@ extends RefCounted
 ## laws, the prologue's scheduled beats. Moved out of GameState (which is now
 ## the state alone) for the kernel (docs/architecture/ARCHITECTURE_CHANGES.md).
 
-## Why the last new_campaign returned null ("" after a good one): the engine's
+## Why the last new_campaign returned null ("" after a good one): the kernel's
 ## own reason, not player wording.
 static var last_error := ""
 

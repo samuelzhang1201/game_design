@@ -36,7 +36,7 @@ static func run_substep(repo: DataRepository, entry: Dictionary, base_bite: int,
 
 ## The commander's saved gait on `entry` (spec §5.1), kept per substep: a gait
 ## whose stop condition holds is dropped, then a run is recorded for a reason the
-## engine can see — withdrawal, authorized pursuit, joining its own battle, or contesting a known town.
+## kernel can see — withdrawal, authorized pursuit, joining its own battle, or contesting a known town.
 ## The live commander chooses in every context; no key means walk.
 static func refresh(repo: DataRepository, state: GameState, code: String, entry: Dictionary) -> void:
 	var gait: Dictionary = entry.get("gait", {})

@@ -379,7 +379,7 @@ var next_courier_id := 0
 var war_drafts: Dictionary = {}
 ## The WAR ROOM's plans (spec 2026-10-07-war-room-annotations-and-planning-
 ## pieces §1.1, WarPlans): the player's own paper — supposed enemy pieces and
-## the staff's strokes, in whole metres; no engine rule reads them.
+## the staff's strokes, in whole metres; no kernel rule reads them.
 var war_plans: Dictionary = WarPlans.empty()
 ## The letters the crown has received (owner 2026-09-28, MissiveLog): an Array
 ## of Dictionaries, whole numbers and strings only.
@@ -445,7 +445,7 @@ var conduct_marks: Dictionary = {}
 var day_resolution: Dictionary = {}
 ## The clock speed the player last chose (1, 2 or 4; 0 none yet), saved so a
 ## loaded reign's Space resumes at it. The session writes it on save and reads it on
-## load; the engine never reads it.
+## load; the kernel never reads it.
 var resume_speed := 0
 
 ## 8: a mobilization's receipt in military_events keeps its request's digest,
@@ -604,7 +604,7 @@ static func from_dict(d: Dictionary, invalidate := true) -> GameState:
 	# Pre-versioning saves carry no field and count as version 1. A newer
 	# save fails closed (null) rather than half-loading; push_warning (not
 	# push_error) so the refusal path stays testable under run_tests.sh's
-	# exact engine-error count.
+	# exact kernel-error count.
 	if int(d.get("version", 1)) > SAVE_VERSION:
 		push_warning("GameState: save version %d is newer than this build's %d"
 			% [int(d.get("version", 1)), SAVE_VERSION])

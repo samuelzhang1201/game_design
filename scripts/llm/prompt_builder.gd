@@ -4,7 +4,7 @@ extends RefCounted
 ## One role's full persona sheet for an LLM context window: identity,
 ## numeric attributes, skills, traits, and their live 1-hop relationship
 ## graph (design: role_player.md §LLM context contract). The model roleplays
-## from this; it never decides state — it only picks among engine-legal
+## from this; it never decides state — it only picks among kernel-legal
 ## options and writes dialogue.
 static func persona_context(id: String, state: GameState, data: DataRepository) -> String:
 	if not state.characters.has(id):
@@ -39,7 +39,7 @@ static func persona_context(id: String, state: GameState, data: DataRepository) 
 	if memory != "":
 		lines += "\nWhat you remember being said:\n" + memory
 	# What they know and believe (KnowledgeBase) — only THEIR facts, at THEIR
-	# credibility. The engine's hidden truth flags never enter any prompt.
+	# credibility. The kernel's hidden truth flags never enter any prompt.
 	var knowledge := KnowledgeBase.describe_for(data, state, id)
 	if knowledge != "":
 		lines += "\nWhat you know and believe:\n" + knowledge
@@ -86,7 +86,7 @@ tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
 Current tick: %d.""" % [catalog, ids, event_ctx + promise_rule, report.tick]
 	return {"system": system, "user": player_text}
 
-## Compact engine-truth snapshot for a typed order's reply ("how is my
+## Compact kernel-truth snapshot for a typed order's reply ("how is my
 ## army?" must be answered from these, not hallucinated).
 static func realm_facts(state: GameState) -> String:
 	var parts: Array = []
@@ -96,7 +96,7 @@ static func realm_facts(state: GameState) -> String:
 			parts.append("%s %d" % [m, int(state.metrics[m])])
 	return ", ".join(parts) + ". Season: %s, year %d." % [state.season(), state.year()]
 
-## The single order call (spec 2026-09-09 §4): the engine-chosen speaker
+## The single order call (spec 2026-09-09 §4): the kernel-chosen speaker
 ## answers in character AND translates the words into impacts. Two parts,
 ## one reply, bound by the correlation rules below; the validator and the
 ## ledger clamp everything the model proposes, and the model may only move

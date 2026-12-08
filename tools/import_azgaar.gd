@@ -405,7 +405,7 @@ func _num2(v: float) -> String:
 	return String.num(v, 2)
 
 
-## Metres per pack pixel of a map_info (distance_unit, distance_scale), as the engine reads it.
+## Metres per pack pixel of a map_info (distance_unit, distance_scale), as the kernel reads it.
 func _metres_per_px(info: Dictionary) -> int:
 	var repo := DataRepository.new()
 	repo.map_info = info

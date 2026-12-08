@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Per-character knowledge (spec D5): facts carry knower lists, so who knows
-## what is the engine's business, never the model's.
+## what is the kernel's business, never the model's.
 
 var data: DataRepository
 var state: GameState
@@ -73,7 +73,7 @@ func test_facts_about_filters_by_type_and_subject_for_one_knower() -> void:
 
 ## Review finding 2026-09-01: what a character knows must reach their voice.
 ## describe_for phrases each fact at the character's OWN credibility and
-## never exposes the engine's hidden truth flag.
+## never exposes the kernel's hidden truth flag.
 func test_describe_for_speaks_confidence_never_truth() -> void:
 	var text := KnowledgeBase.describe_for(data, state, "char_steward")
 	assert_string_contains(text, "skimmed the treasury",

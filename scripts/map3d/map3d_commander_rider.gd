@@ -7,7 +7,7 @@ extends Node3D
 ## 一角), so two opposed commanders stand on opposite corners of the battlefield. He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
 ## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
 ## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
-## the engine nor the save knows him. Never reaches for the session.
+## the kernel nor the save knows him. Never reaches for the session.
 
 const NAME := "Commander"
 const WALK := "MARCH_WALK"  ## the march ahead of foot; MARCH is the gallop
@@ -248,7 +248,7 @@ func _gait_m(gallop: bool) -> float:
 ## 设置一个矩形): outside its left file by `map3d_commander_rear_gap` of his lengths, behind its rear
 ## rank by `map3d_commander_corner_back`. The line is where his men are (walking in he comes with
 ## them; one gone into the fight counts where it stands), moved back by `Map3DDuelScrum.line_back`
-## once the engine has stepped the unit up to the middle to fight, so he never rides forward with
+## once the kernel has stepped the unit up to the middle to fight, so he never rides forward with
 ## them, let alone into the crowd. Ridden to from where he stands
 ## (Map3DCommanderWay), then planted on his own ground like every figure (Map3DUnitRig.plant).
 func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, delta: float) -> void:

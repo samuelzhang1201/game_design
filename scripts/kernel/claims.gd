@@ -1,6 +1,6 @@
 class_name ClaimLedger
 extends RefCounted
-## Every assertion made to a character, with the engine's ground truth
+## Every assertion made to a character, with the kernel's ground truth
 ## attached (spec §6). A believed claim becomes a fact the listener knows, so
 ## a swallowed lie behaves exactly like knowledge until reality contradicts
 ## it — at which point resolve_due (Task 6) collects the debt.

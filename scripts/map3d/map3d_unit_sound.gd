@@ -4,10 +4,10 @@ extends RefCounted
 ## walking its MARCH clip plays its arm's loop (GameArt.UNIT_SOUNDS, keyed by
 ## army_art.csv `piece`) from an AudioStreamPlayer3D on its node, so it pans
 ## with where it stands on screen. The loudness is the CAMERA's distance, not
-## the engine's attenuation (a miniature's world spans 400 m to 150 km of zoom):
+## the kernel's attenuation (a miniature's world spans 400 m to 150 km of zoom):
 ## full at `map3d_unit_sound_near_m`, down to `_floor_db` at `_far_m`, silent
 ## past it, and only the `_voices` nearest marching pieces sound at once.
-## View-only: nothing here reaches the engine, no RNG (each loop's start is hashed).
+## View-only: nothing here reaches the kernel, no RNG (each loop's start is hashed).
 
 const SILENT_DB := -80.0
 
