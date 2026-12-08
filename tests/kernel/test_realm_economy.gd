@@ -49,11 +49,12 @@ func test_the_realm_is_the_sum_of_its_provinces_and_the_crown_of_its_own() -> vo
 		assert_typeof(e["realm"][k], TYPE_INT, "%s is whole gold" % k)
 
 func test_the_cache_recomputes_only_what_changed() -> void:
+	var base := RealmEconomy.compute_count   # a process-wide counter: s's cache starts cold
 	RealmEconomy.realm(data, s)
 	var n := RealmEconomy.compute_count
 	var realm_size: int = Array(MapOwnership.provinces_of(data, s, data.resolve_realm("player_realm"))).size()
-	assert_gt(n, 0, "every province of the realm was computed once")
-	assert_eq(n, realm_size, "exactly the realm's provinces were computed")
+	assert_gt(n - base, 0, "every province of the realm was computed once")
+	assert_eq(n - base, realm_size, "exactly the realm's provinces were computed")
 	RealmEconomy.realm(data, s)
 	assert_eq(RealmEconomy.compute_count, n, "a second read is a hit")
 	s.day = 7

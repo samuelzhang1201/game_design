@@ -122,9 +122,10 @@ What a subsystem derives from a state and keeps between reads lives on that stat
 `state.cache`, a `StateCache` of named buckets (`StateCache.of(state, &"owner")`, a
 throwaway bucket when there is no state). Never saved, never read as truth. A copy's
 starts empty; `StateTx.begin` shares the live state's with `work`, so a command reads
-warm caches and keeps what it built; a rollback or a dropped transaction empties it,
-since what was built from `work` may describe a state that never happened. Each
-owner keys its bucket by everything the answer reads, so no write has to drop it.
+warm caches and keeps what it built, committed or not. That rests on one rule: a
+bucket's key is everything the answer reads (content hashes), or includes the state
+object. What `work` built is then either right for the live state or never matched
+by it, and no write, commit or rollback has to drop anything.
 The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinces, a
 house's manors, a province's people, controlled provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole

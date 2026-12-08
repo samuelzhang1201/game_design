@@ -13,7 +13,7 @@ func _fields(s: GameState) -> Dictionary:
 		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
 		var name: String = p["name"]
-		if name in ["characters", "rng", "contact_refused", "hazards_rev", "loaded_save_version"]:
+		if name in ["characters", "rng", "contact_refused", "hazards_rev", "loaded_save_version", "cache"]:   # cache: unsaved, each its own
 			continue
 		if name == "military_cohorts":   # typed records: compared by what they hold
 			out[name] = var_to_bytes(GameState.cohorts_to_dict(s.military_cohorts))

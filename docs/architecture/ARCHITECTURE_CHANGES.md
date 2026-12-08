@@ -1735,7 +1735,7 @@ provinces, not who held them, and relied on `invalidate()` at every transfer.
 
 | Before | After |
 |---|---|
-| state-derived caches in `static var`s (`MapOwnership`, `MapManors`, `TownStores`, `MarketSystem`, `RealmEconomy`, `Hazards`, `ArmySystem`) | buckets of `state.cache` (`StateCache`, new): empty in a copy, shared with a transaction's `work`, emptied on a rollback |
+| state-derived caches in `static var`s (`MapOwnership`, `MapManors`, `TownStores`, `MarketSystem`, `RealmEconomy`, `Hazards`, `ArmySystem`) | buckets of `state.cache` (`StateCache`, new): empty in a copy, shared with a transaction's `work` and kept after it; each bucket keyed by everything it reads, or by the state object |
 | `MapOwnership` keyed by `province_owner.size()`, dropped by `invalidate()` at each transfer | keyed by the repository, `province_owner` and `manor_province`; `invalidate()` removed |
 | `MapManors.controlled_provinces` cached in the repository's cache | on the state |
 | `ArmySystem._unit_cache` holding a reference to a state's `army_roster` | on that state |
