@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The engine is the simulation and must run headless (CLAUDE.md invariant
 ## 3; docs/architecture/KERNEL_INTERNALS.md §1): nothing under
 ## scripts/kernel/ may name a class declared under scripts/ui/,
@@ -125,12 +125,12 @@ const OUTSIDE := ["res://scripts/ui", "res://scripts/llm", "res://scripts/common
 	"res://scripts/map3d", "res://scripts/war_room", "res://scripts/ledger3d"]
 
 ## Nothing outside the kernel writes what the kernel holds: no assignment to,
-## and no mutating call on, anything reached through Game.state / Game.data or
+## and no mutating call on, anything reached through session.state / session.data or
 ## a kernel's state / data. (A write through a local variable is what the
 ## write seal catches at runtime; this scan catches the direct forms.)
 func test_nothing_outside_the_kernel_writes_its_state() -> void:
 	var reach := "\\b(Game|session|kernel)\\.(state|data)\\b"
-	# the target of the assignment starts with the reach (not `local[Game.state.x] = …`)
+	# the target of the assignment starts with the reach (not `local[session.state.x] = …`)
 	var assign := "^\\s*" + reach + "[^=!<>\\n]*[^=!<>+\\-*/]=(?!=)|^\\s*" + reach + "[^\\n=]*(\\+=|-=|\\*=|/=)"
 	var mutate := reach + "[\\w\\[\\]\"'.()]*\\.(append|append_array|erase|clear|merge|push_back|push_front|pop_back|pop_front|remove_at|insert|sort|sort_custom|resize|fill|assign)\\("
 	assert_eq(_offences(OUTSIDE, assign), [], "a direct write to kernel state outside scripts/kernel/")
@@ -142,7 +142,7 @@ func test_the_kernel_starts_no_thread() -> void:
 		"a thread primitive in scripts/kernel/")
 
 ## Two places step the kernel: Session.pump and Session.run; in scripts/, only the
-## play clock calls Game.run. The fixture command is for tests and tools.
+## play clock calls session.run. The fixture command is for tests and tools.
 func test_only_game_and_the_clock_step_the_kernel() -> void:
 	assert_eq(_offences(OUTSIDE, "\\.(post|step|drain_outbox)\\(", ["session.gd"]).filter(
 		func(o: String) -> bool: return o.contains("kernel.")), [], "the kernel's queues used past Game")

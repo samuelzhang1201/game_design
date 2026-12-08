@@ -1,12 +1,12 @@
-extends GutTest
+extends SessionTest
 ## The LEDGER's search box (owner 2026-10-01: 在ledger界面新增一个搜索栏，
 ## 可以搜索node), driven by real key events through the window.
 
 ## The court on a fresh reign, as Start Game begins it but without the
 ## opening narration's screen, which no test here needs.
 func _court() -> GameRoot:
-	Game.run(&"start_campaign", [44])   # the seed Start Game begins
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [44])   # the seed Start Game begins
+	session.run(&"next_tick")
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -43,21 +43,21 @@ func _type(screen: LedgerScreen, text: String) -> void:
 func test_typing_lists_matches_by_label_in_any_case() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	var home := "province:" + MapManors.home_province(Game.data, Game.state)
-	var label := LedgerResolvers.label_of(Game.data, Game.state, home)
+	var home := "province:" + MapManors.home_province(session.data, session.state)
+	var label := LedgerResolvers.label_of(session.data, session.state, home)
 	await _type(screen, label.to_upper())
 	assert_eq(screen.search_box().text, label.to_upper(), "the keys reached the box")
 	var found := screen.search_matches()
 	assert_false(found.is_empty())
 	assert_eq(String(found[0]["id"]), home, "the province's own star first")
 	assert_true(screen.find_child("SearchList", true, false).visible, "the list shows")
-	assert_lte(found.size(), int(Game.data.bal("ledger_search_max_matches")))
+	assert_lte(found.size(), int(session.data.bal("ledger_search_max_matches")))
 
 
 func test_enter_picks_the_first_match() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	var king := LedgerResolvers.label_of(Game.data, Game.state, "character:you")
+	var king := LedgerResolvers.label_of(session.data, session.state, "character:you")
 	await _type(screen, king.to_lower().substr(0, 4))
 	var found := screen.search_matches()
 	assert_false(found.is_empty())
@@ -66,7 +66,7 @@ func test_enter_picks_the_first_match() -> void:
 	await wait_process_frames(1)
 	assert_eq(screen.view().selected(), first, "selected")
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	assert_eq(detail.title_label().text, LedgerResolvers.label_of(Game.data, Game.state, first), "its card")
+	assert_eq(detail.title_label().text, LedgerResolvers.label_of(session.data, session.state, first), "its card")
 	assert_eq(screen.search_box().text, "", "the box empties")
 	assert_false(screen.find_child("SearchList", true, false).visible)
 
@@ -82,7 +82,7 @@ func test_a_folded_manor_opens_its_province_and_is_selected() -> void:
 			break
 	assert_ne(manor, "")
 	var prov := String(folded[manor])
-	await _type(screen, LedgerResolvers.label_of(Game.data, Game.state, manor))
+	await _type(screen, LedgerResolvers.label_of(session.data, session.state, manor))
 	var at := -1
 	var found := screen.search_matches()
 	for i in found.size():
@@ -116,9 +116,9 @@ func test_escape_clears_the_box_and_opens_no_menu() -> void:
 func test_a_space_in_the_box_is_typed_not_the_clock() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	var held := Game.clock.held
-	var speed := Game.clock.speed
+	var held := session.clock.held
+	var speed := session.clock.speed
 	await _type(screen, "a b")
 	assert_eq(screen.search_box().text, "a b", "the space reached the box")
-	assert_eq(Game.clock.speed, speed, "the clock did not toggle")
-	assert_eq(Game.clock.held, held)
+	assert_eq(session.clock.speed, speed, "the clock did not toggle")
+	assert_eq(session.clock.held, held)

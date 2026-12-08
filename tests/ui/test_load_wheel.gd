@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The loading wheel (owner 2026-10-12): the map compass's ship's wheel turns in
 ## the launch black's bottom-right corner, and the black shows (with the wheel
 ## turning) before GameRoot has made its overlays, which it makes one per frame
@@ -26,7 +26,7 @@ func test_the_turn_rate_is_the_compass_key() -> void:
 	await wait_process_frames(1)
 	var r0 := w.rotation
 	w._process(1.0)
-	assert_almost_eq(w.rotation - r0, deg_to_rad(Game.data.bal("map_compass_turn_deg_per_s")), 0.0001)
+	assert_almost_eq(w.rotation - r0, deg_to_rad(session.data.bal("map_compass_turn_deg_per_s")), 0.0001)
 
 func test_overlays_exist_after_the_menu_shows() -> void:
 	GameRoot.stepwise_overlays = true
@@ -96,7 +96,7 @@ func test_premenu_black_holds_the_wheel() -> void:
 		assert_true(wheel.is_visible_in_tree(), "turning before the title is up")
 
 ## The launch black's start/load guard, counted on the real work: a start is a
-## call of Game.campaign_maker, a load is a new GameState instance carrying the
+## call of session.campaign_maker, a load is a new GameState instance carrying the
 ## saved reign's marker tick (seen through SignalHub.state_changed).
 const SAVED_TICK := 7
 var _starts := 0
@@ -106,25 +106,25 @@ var _maker_before: Callable
 
 func _launch_with_a_save() -> GameRoot:
 	GameRoot.stepwise_overlays = true
-	Game.run(&"start_campaign", [44])
-	Game.fixture(func(s: GameState) -> void: s.tick = SAVED_TICK)
-	assert_true(Game.run(&"save_campaign", [Game.save_path, Game.clock.resume_speed]), "a save for Continue to read")
-	Game.run(&"restart")
+	session.run(&"start_campaign", [44])
+	session.fixture(func(s: GameState) -> void: s.tick = SAVED_TICK)
+	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]), "a save for Continue to read")
+	session.run(&"restart")
 	_starts = 0
 	_loads = 0
 	_seen_loads.clear()
-	_maker_before = Game.campaign_maker
+	_maker_before = session.campaign_maker
 	var inner := _maker_before
-	Game.campaign_maker = func(d: DataRepository, seed_value: int) -> GameState:
+	session.campaign_maker = func(d: DataRepository, seed_value: int) -> GameState:
 		_starts += 1
 		return inner.call(d, seed_value)
-	Game.on(&"revision", _on_state_changed)
+	session.on(&"revision", _on_state_changed)
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	return r
 
 func _on_state_changed() -> void:
-	var s := Game.state
+	var s := session.state
 	if s != null and s.tick == SAVED_TICK and not _seen_loads.has(s.get_instance_id()):
 		_seen_loads.append(s.get_instance_id())
 		_loads += 1
@@ -134,9 +134,9 @@ func _settle(r: GameRoot) -> void:
 	await wait_process_frames(6)
 
 func _restore_launch() -> void:
-	Game.off(&"revision", _on_state_changed)
+	session.off(&"revision", _on_state_changed)
 	if _maker_before.is_valid():
-		Game.campaign_maker = _maker_before
+		session.campaign_maker = _maker_before
 
 func test_continue_twice_loads_once() -> void:
 	var r := _launch_with_a_save()

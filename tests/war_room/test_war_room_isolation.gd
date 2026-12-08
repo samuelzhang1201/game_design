@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## scripts/war_room/ never reaches the Game autoload (CLAUDE.md, "Layers").
 
 func test_no_war_room_script_names_game() -> void:

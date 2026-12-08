@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## No panel shows a true figure about land the crown does not control
 ## (spec 2026-09-28 §1 "Closing the leaks"). Fix round 1 (owner review): a
 ## BarChart draws its rows on its own canvas (draw_string), never as
@@ -12,7 +12,7 @@ extends GutTest
 ## (get_first_child/get_next), collecting every column's text and tooltip.
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	Intel.dev_all = false
 
 
@@ -69,11 +69,11 @@ func test_the_neighbours_are_not_counted_for_you() -> void:
 	p.refresh()
 	await wait_process_frames(1)
 	var text := _all_text(p) + " " + " ".join(_chart_texts(p))
-	var realm := Game.data.resolve_realm("player_realm")
-	for code: String in String(Game.data.kingdoms[realm].get("neighbor_codes", "")).split("|", false):
+	var realm := session.data.resolve_realm("player_realm")
+	for code: String in String(session.data.kingdoms[realm].get("neighbor_codes", "")).split("|", false):
 		var total := 0
-		for u: String in Game.data.world_table("military", "unit_types"):
-			var v: Variant = WorldLedger.value_of(Game.data, Game.state, "military.kingdoms.%s.%s" % [code, u])
+		for u: String in session.data.world_table("military", "unit_types"):
+			var v: Variant = WorldLedger.value_of(session.data, session.state, "military.kingdoms.%s.%s" % [code, u])
 			total += int(float(v)) if v != null else 0
 		if total >= 100:
 			assert_false(text.contains(str(total)) or text.contains(Intel.num(total)), code)
@@ -86,14 +86,14 @@ func test_the_manor_master_shows_no_foreign_figures() -> void:
 	p.refresh()
 	await wait_process_frames(1)
 	var text := _all_text(p) + " " + " ".join(_tree_texts(p.table(), ManorMasterPanel.COLUMNS.size()))
-	var realm := Game.data.resolve_realm("player_realm")
-	var ids := Game.data.manors.keys()
+	var realm := session.data.resolve_realm("player_realm")
+	var ids := session.data.manors.keys()
 	ids.sort()
 	var checked := 0
 	for id: int in ids:
-		if MapOwnership.owner_of(Game.data, Game.state, MapManors.province_of(Game.data, id, Game.state)) == realm:
+		if MapOwnership.owner_of(session.data, session.state, MapManors.province_of(session.data, id, session.state)) == realm:
 			continue
-		var people := int(RealmEconomy.line_of(Game.data, Game.state, id)["people"])
+		var people := int(RealmEconomy.line_of(session.data, session.state, id)["people"])
 		if people >= 1000:
 			assert_false(text.contains(str(people)) or text.contains(Intel.num(people)), str(id))
 			checked += 1
@@ -106,8 +106,8 @@ func test_the_manor_master_shows_no_foreign_figures() -> void:
 ## row keeps its common-talk magnitude, and the newest sighting inside it is
 ## a line of its own beneath, saying where and when it was seen.
 func test_a_spy_sighting_is_listed_beneath_its_kingdom_not_as_its_strength() -> void:
-	var repo := Game.data
-	var state := Game.state
+	var repo := session.data
+	var state := session.state
 	var realm := repo.resolve_realm("player_realm")
 	var neighbour := String(repo.kingdoms[realm].get("neighbor_codes", "")).split("|", false)[0]
 	var provs := MapOwnership.provinces_of(repo, state, neighbour)

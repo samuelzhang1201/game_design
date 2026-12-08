@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 var repo: DataRepository
 var campaign: GameState
@@ -6,8 +6,8 @@ var code: String
 var previous_repo: DataRepository
 
 func before_each() -> void:
-	previous_repo = Game.data
-	Game.run(&"restart")
+	previous_repo = session.data
+	session.run(&"restart")
 	repo = SuiteData.repo()
 	campaign = SuiteData.campaign(repo, 42)
 	SuiteData.open_country(repo)
@@ -29,27 +29,27 @@ func before_each() -> void:
 	campaign.foes.clear()
 	campaign.ai_hosts.clear()
 	campaign.battles.clear()
-	Game.use_data(repo)
+	session.use_data(repo)
 
 func after_each() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://organization_hooks.json"))
-	Game.run(&"restart")
-	Game.use_data(previous_repo)
+	session.run(&"restart")
+	session.use_data(previous_repo)
 
 func test_load_reorganizes_before_publishing_and_second_load_is_stable() -> void:
 	var initial_people := MilitaryRoster.living(campaign, code)
 	assert_true(SaveLoad.save_game(campaign, "user://organization_hooks.json"))
-	assert_eq(Game.run(&"load_campaign", ["user://organization_hooks.json"]), Kernel.Result.OK, Game.last_error_detail)
-	assert_false(bool(Game.state.military_migration.get("organization_pending", true)))
+	assert_eq(session.run(&"load_campaign", ["user://organization_hooks.json"]), Kernel.Result.OK, session.last_error_detail)
+	assert_false(bool(session.state.military_migration.get("organization_pending", true)))
 	var total := 0
-	for unit: String in Game.state.military_migration.get("living_unit_mapping", {}).get(code, []):
-		assert_lte(MilitaryRoster.living(Game.state, unit), 1000)
-		total += MilitaryRoster.living(Game.state, unit)
+	for unit: String in session.state.military_migration.get("living_unit_mapping", {}).get(code, []):
+		assert_lte(MilitaryRoster.living(session.state, unit), 1000)
+		total += MilitaryRoster.living(session.state, unit)
 	assert_eq(total, initial_people)
-	assert_true(Game.run(&"save_campaign", ["user://organization_hooks.json", Game.clock.resume_speed]))
-	var before := SaveLoad.state_hash(Game.state)
-	assert_eq(Game.run(&"load_campaign", ["user://organization_hooks.json"]), Kernel.Result.OK, Game.last_error_detail)
-	assert_eq(SaveLoad.state_hash(Game.state), before)
+	assert_true(session.run(&"save_campaign", ["user://organization_hooks.json", session.clock.resume_speed]))
+	var before := SaveLoad.state_hash(session.state)
+	assert_eq(session.run(&"load_campaign", ["user://organization_hooks.json"]), Kernel.Result.OK, session.last_error_detail)
+	assert_eq(SaveLoad.state_hash(session.state), before)
 
 func test_day_boundary_reconciles_pending_organization_before_day_work() -> void:
 	var engine := TickEngine.new(repo)
@@ -59,10 +59,10 @@ func test_day_boundary_reconciles_pending_organization_before_day_work() -> void
 	assert_true(campaign.military_migration.get("living_unit_mapping", {}).has(code))
 
 func test_invalid_organization_load_keeps_existing_reign() -> void:
-	Game.run(&"adopt_state", [SuiteData.campaign(repo, 7)])
-	var current := Game.state
+	session.run(&"adopt_state", [SuiteData.campaign(repo, 7)])
+	var current := session.state
 	repo.balance["army_slot_max_rings"] = 0
 	assert_true(SaveLoad.save_game(campaign, "user://organization_hooks.json"))
-	assert_ne(Game.run(&"load_campaign", ["user://organization_hooks.json"]), Kernel.Result.OK)
-	assert_same(Game.state, current)
-	assert_false(Game.last_error_detail.is_empty())
+	assert_ne(session.run(&"load_campaign", ["user://organization_hooks.json"]), Kernel.Result.OK)
+	assert_same(session.state, current)
+	assert_false(session.last_error_detail.is_empty())

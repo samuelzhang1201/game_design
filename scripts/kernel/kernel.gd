@@ -34,7 +34,7 @@ var engine: TickEngine
 ## The month's report, from the last month that closed.
 var current_report: TickReport
 ## Makes a new campaign from (data, seed): CampaignFactory.new_campaign unless
-## the test suite hands its cached copier here (tests/pre_run.gd).
+## the test suite hands its cached copier here (tests/session_test.gd).
 var campaign_maker: Callable = CampaignFactory.new_campaign
 
 ## The engine's own reason behind the last non-OK Result ("" after an OK):

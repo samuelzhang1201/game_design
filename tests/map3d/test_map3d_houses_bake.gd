@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The baked houses of the default pack (spec 2026-09-20 §7). The headline
 ## assertion is the owner's: NO HOUSE STANDS IN THE SEA
 ## ("定居点的房屋模型不可以出现在海上"). A checkout with no 3D build skips.
@@ -9,8 +9,8 @@ var _picker: Map3DPicker
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
-	var dir := Game.data.map3d_dir()
+	session.run(&"start_campaign", [42])
+	var dir := session.data.map3d_dir()
 	var path := dir + "/bake/houses.csv"
 	if not FileAccess.file_exists(path):
 		return
@@ -20,7 +20,7 @@ func before_all() -> void:
 	if FileAccess.file_exists(manifest):
 		var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(manifest))
 		_meta = m.get("meta", {})
-	var ctx := Map3DContext.new(Game.data, _meta)
+	var ctx := Map3DContext.new(session.data, _meta)
 	# Map3DPicker has no _init; map3d_view.gd:77 is the pattern (ruling P3)
 	_picker = Map3DPicker.new()
 	_picker.ctx = ctx
@@ -35,7 +35,7 @@ func _laid(r: Dictionary) -> bool:
 
 
 func _role(r: Dictionary) -> String:
-	return String((Game.data.map3d_houses.get(String(r["type"]), {}) as Dictionary).get("role", ""))
+	return String((session.data.map3d_houses.get(String(r["type"]), {}) as Dictionary).get("role", ""))
 
 
 func _skip() -> bool:
@@ -77,17 +77,17 @@ func test_every_house_is_inside_its_own_cluster() -> void:
 			landmark_of[String(r["burg_code"])] = r
 	for r: Dictionary in _rows:
 		var code := String(r["burg_code"])
-		assert_true(Game.data.burgs.has(code), code + " is a burg of this pack")
-		if not Game.data.burgs.has(code) or not landmark_of.has(code) or _laid(r):
+		assert_true(session.data.burgs.has(code), code + " is a burg of this pack")
+		if not session.data.burgs.has(code) or not landmark_of.has(code) or _laid(r):
 			continue
-		var b: Dictionary = Game.data.burgs[code]
+		var b: Dictionary = session.data.burgs[code]
 		var lm: Dictionary = landmark_of[code]
 		var centre := Vector2(float(lm["x_m"]), float(lm["z_m"]))
 		var at := Vector2(float(r["x_m"]), float(r["z_m"]))
 		# the bake's own cluster radius: the group's fixed house count at that
 		# group's density plus the landmark's square — the runtime and the
 		# bake read the ONE formula, which is what this re-derivation holds
-		var r_cluster := Map3DHouses.cluster_radius_m(b, Game.data, String(lm["type"]))
+		var r_cluster := Map3DHouses.cluster_radius_m(b, session.data, String(lm["type"]))
 		assert_lte(at.distance_to(centre), r_cluster + 0.5,
 			code + " rank " + String(r["rank"]) + " is inside its cluster round the landmark")
 
@@ -107,7 +107,7 @@ func test_rank_is_dense_and_starts_at_a_landmark() -> void:
 		for i in rows.size():
 			assert_eq(int(rows[i]["rank"]), i, code + "'s ranks are dense")
 		var first := String(rows[0]["type"])
-		assert_eq(String(Game.data.map3d_houses[first]["role"]), "landmark",
+		assert_eq(String(session.data.map3d_houses[first]["role"]), "landmark",
 			code + " starts with its landmark")
 
 
@@ -115,7 +115,7 @@ func test_every_type_used_is_in_the_table() -> void:
 	if _skip():
 		return
 	for r: Dictionary in _rows:
-		assert_true(Game.data.map3d_houses.has(String(r["type"])),
+		assert_true(session.data.map3d_houses.has(String(r["type"])),
 			String(r["type"]) + " is a known house type")
 
 
@@ -139,7 +139,7 @@ func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
 		if walls.is_empty():
 			continue
 		walled += 1
-		assert_true(String(Game.data.burgs[code].get("features", "")).contains("walls"),
+		assert_true(String(session.data.burgs[code].get("features", "")).contains("walls"),
 			code + " has walls only because its features say so")
 		assert_true(walls.any(func(r): return String(r["type"]) == "wall_gate"), code + "'s wall has a gate")
 		# every module stands farther out than every house on its own
@@ -167,11 +167,11 @@ func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
 			continue
 		piers += 1
 		var code := String(r["burg_code"])
-		assert_eq(int(Game.data.burgs[code].get("is_port", 0)), 1, code + " has a pier because it is a port")
+		assert_eq(int(session.data.burgs[code].get("is_port", 0)), 1, code + " has a pier because it is a port")
 		var at := Vector2(float(r["x_m"]), float(r["z_m"]))
 		var yaw := deg_to_rad(float(r["yaw_deg"]))
 		var along := Vector2(cos(yaw), -sin(yaw))   # the mesh's +X after the yaw
-		var half := float(Game.data.map3d_houses["pier"]["footprint_m"]) * 0.5
+		var half := float(session.data.map3d_houses["pier"]["footprint_m"]) * 0.5
 		var head := Map3DGeometry.world_to_pack(_meta, at + along * (half - 2.0))
 		assert_lt(_picker.cell_at(head), 0, code + "'s pier head is over the water")
 	assert_gt(piers, 20, "the pack's ports have piers")
@@ -188,9 +188,9 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 		if _role(r) != "ship":
 			continue
 		var code := String(r["burg_code"])
-		var b: Dictionary = Game.data.burgs[code]
+		var b: Dictionary = session.data.burgs[code]
 		assert_eq(int(b.get("is_port", 0)), 1, code + " moors a ship because it is a port")
-		var t: Dictionary = Game.data.map3d_houses[String(r["type"])]
+		var t: Dictionary = session.data.map3d_houses[String(r["type"])]
 		var group := String(b.get("group", "village"))
 		var order := ["village", "fort", "town", "city", "capital"]
 		assert_gte(order.find(group), order.find(String(t["min_group"])), code + "'s " + String(r["type"]) + " is one its " + group + " allows")
@@ -217,7 +217,7 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 func test_every_port_has_one_normal_pier() -> void:
 	if _skip():
 		return
-	var rules: Dictionary = Game.data.map3d_bake
+	var rules: Dictionary = session.data.map3d_bake
 	var reach := float(rules.get("pier_search_fallback_m", 2000.0))
 	var piers: Dictionary = {}
 	var centre: Dictionary = {}
@@ -235,7 +235,7 @@ func test_every_port_has_one_normal_pier() -> void:
 	var ports := 0
 	var wet := 0
 	for code: String in centre:
-		if int((Game.data.burgs[code] as Dictionary).get("is_port", 0)) != 1:
+		if int((session.data.burgs[code] as Dictionary).get("is_port", 0)) != 1:
 			continue
 		ports += 1
 		var n := int(piers.get(code, 0))

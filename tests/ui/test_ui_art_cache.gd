@@ -7,11 +7,11 @@ var _saved: float
 
 
 func before_each() -> void:
-	_saved = float(Game.data.balance.get("ui_art_cache_mb", 160.0))
+	_saved = float(UiPalette.data().balance.get("ui_art_cache_mb", 160.0))
 
 
 func after_each() -> void:
-	Game.data.balance["ui_art_cache_mb"] = _saved
+	UiPalette.data().balance["ui_art_cache_mb"] = _saved
 
 
 func _portraits() -> Array[String]:
@@ -30,7 +30,7 @@ func test_past_its_cap_the_oldest_art_goes_and_the_asked_stays() -> void:
 	assert_not_null(one)
 	var bytes := one.get_width() * one.get_height() * 4
 	# room for about two portraits
-	Game.data.balance["ui_art_cache_mb"] = 2.5 * bytes / 1048576.0
+	UiPalette.data().balance["ui_art_cache_mb"] = 2.5 * bytes / 1048576.0
 	UiPalette.load_art(paths[1])
 	UiPalette.load_art(paths[0])  # asked again: the most recent now
 	UiPalette.load_art(paths[2])

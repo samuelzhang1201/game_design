@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## THE WAR TABLE (owner 2026-10-01, B3 + C1's bookmarks; spec
 ## docs/superpowers/specs/2026-10-01-war-table-ui-design.md): the main screens
 ## laid out as objects on an oak table. These hold the pieces that carry
@@ -12,17 +12,17 @@ func _root() -> GameRoot:
 	return r
 
 func _court(r: GameRoot) -> CourtScreen:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
+	if not session.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	return r.current_screen as CourtScreen
 
 func test_the_tables_palette_loads() -> void:
 	for key in ["ink", "ink_muted", "rubric", "paper", "brass_mid", "wax_mid", "board"]:
-		assert_true(Game.data.ui_table_palette.has(key), "ui_table_palette.csv has " + key)
+		assert_true(session.data.ui_table_palette.has(key), "ui_table_palette.csv has " + key)
 
 func test_paper_takes_dark_ink_that_reads_on_it() -> void:
 	var ink := UiPalette.ink("soft")
@@ -111,18 +111,18 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	WaxSeal.heard_ids = []
 	# the opening months are calm: give two ministers a matter — the church
 	# and the army below their concern marks — and turn the month
-	Game.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = Game.data.bal("concern_church_low") - 5.0)
-	Game.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = Game.data.bal("concern_army_low") - 5.0)
-	Game.run(&"next_tick")
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
-	var waiting := ConversationBeats.waiting(Game.current_report, Game.state, Game.data)
-	gut.p("waiting at tick %d: %s" % [Game.state.tick, waiting])
+	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = session.data.bal("concern_church_low") - 5.0)
+	session.fixture(func(s: GameState) -> void: s.metrics["army_quality"] = session.data.bal("concern_army_low") - 5.0)
+	session.run(&"next_tick")
+	if not session.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
+	var waiting := ConversationBeats.waiting(session.current_report, session.state, session.data)
+	gut.p("waiting at tick %d: %s" % [session.state.tick, waiting])
 	assert_false(waiting.is_empty(), "some month brings a minister with a matter")
 	seal.refresh()
 	assert_eq(seal.waiting_ids(), waiting, "the seal's miniatures are this month's speakers")
 	for id in waiting:
-		assert_true(Game.state.characters.has(id), "each a living minister")
+		assert_true(session.state.characters.has(id), "each a living minister")
 	seal.pressed.emit()
 	seal.refresh()
 	assert_eq(seal.waiting_ids().size(), 0, "entering the council hears them")
@@ -137,8 +137,8 @@ func test_the_council_stands_in_a_row_by_the_seal() -> void:
 	var seal := court.council_handle() as WaxSeal
 	seal.refresh()
 	var seated: Array[String] = []
-	for seat: String in Game.state.council:
-		var id := String(Game.state.council[seat])
+	for seat: String in session.state.council:
+		var id := String(session.state.council[seat])
 		if id != "" and not id in seated:
 			seated.append(id)
 	assert_eq(seal.council_ids(), seated, "every sitting councillor, in seat order")
@@ -151,7 +151,7 @@ func test_the_council_stands_in_a_row_by_the_seal() -> void:
 		assert_lt(cs[i].x, cs[i - 1].x, "running leftward from the seal")
 	assert_eq(seal.councillor_at(cs[0]), seated[0])
 	var tip := seal._get_tooltip(cs[0])
-	assert_string_contains(tip, Game.state.characters[seated[0]].display_name)
+	assert_string_contains(tip, session.state.characters[seated[0]].display_name)
 	assert_eq(seal.councillor_at(Vector2(seal.size.x - seal.seal_px * 0.5, seal.seal_px * 0.5)), "",
 		"the seal itself is no councillor")
 
@@ -169,7 +169,7 @@ func test_a_councillor_miniature_opens_an_audience() -> void:
 	var stage := r.current_screen as ConversationScene
 	assert_not_null(stage, "the conversation stage opens")
 	assert_eq(String(stage.current_beat().get("portrait_id", "")), id, "they speak")
-	assert_has(LocationSystem.occupants(Game.data, Game.state, Game.state.current_location), id,
+	assert_has(LocationSystem.occupants(session.data, session.state, session.state.current_location), id,
 		"the player stands where they are")
 	assert_false(String(stage.current_beat().get("text", "")).begins_with("[missing"), "a greeting")
 	stage.continue_button().pressed.emit()
@@ -184,7 +184,7 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 	await wait_process_frames(2)
 	r.begin_new_reign()
 	await wait_process_frames(2)
-	assert_false(Game.state.pending_event.is_empty(), "the chapter's first event is pending")
+	assert_false(session.state.pending_event.is_empty(), "the chapter's first event is pending")
 	var stage := r.current_screen as ConversationScene
 	assert_not_null(stage, "the narration plays first")
 	assert_eq(String(stage.current_beat().get("kind", "")), "narration")
@@ -198,8 +198,8 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 		await wait_process_frames(2)
 	var court := r.current_screen as CourtScreen
 	assert_not_null(court, "after the narration, the table — not the event")
-	var presenter := ConversationBeats.event_presenter(Game.state, Game.data)
-	assert_eq(presenter, String(Game.state.council["chancellor"]), "the Chancellor presents events")
+	var presenter := ConversationBeats.event_presenter(session.state, session.data)
+	assert_eq(presenter, String(session.state.council["chancellor"]), "the Chancellor presents events")
 	var seal := court.council_handle() as WaxSeal
 	seal.refresh()
 	assert_has(seal.waiting_ids(), presenter, "marked as having a matter")
@@ -218,21 +218,21 @@ func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	var r := _root()
 	var court := _court(r)
 	await wait_process_frames(2)
-	Game.fixture(func(st: GameState) -> void: Game.engine.events._fire("ev_10", st))   # church: the Chaplain's to bring
-	assert_false(Game.state.pending_event.is_empty())
-	assert_eq(ConversationBeats.event_presenter(Game.state, Game.data),
-		String(Game.state.council["chaplain"]), "a church event is the Chaplain's")
-	var day := Game.state.absolute_day()
-	Game.clock.set_speed(1)
-	r._process(Game.data.bal("time_day_seconds") * 1.01)
-	assert_eq(Game.clock.speed, 1, "the clock runs on")
-	assert_gt(Game.state.absolute_day(), day, "a day passed with the matter unheard")
-	assert_false(Game.state.pending_event.is_empty(), "the matter still waits")
-	Game.clock.set_speed(0)
+	session.fixture(func(st: GameState) -> void: session.engine.events._fire("ev_10", st))   # church: the Chaplain's to bring
+	assert_false(session.state.pending_event.is_empty())
+	assert_eq(ConversationBeats.event_presenter(session.state, session.data),
+		String(session.state.council["chaplain"]), "a church event is the Chaplain's")
+	var day := session.state.absolute_day()
+	session.clock.set_speed(1)
+	r._process(session.data.bal("time_day_seconds") * 1.01)
+	assert_eq(session.clock.speed, 1, "the clock runs on")
+	assert_gt(session.state.absolute_day(), day, "a day passed with the matter unheard")
+	assert_false(session.state.pending_event.is_empty(), "the matter still waits")
+	session.clock.set_speed(0)
 	assert_true(r.current_screen is CourtScreen, "the table stays")
 	var seal := court.council_handle() as WaxSeal
 	seal.refresh()
-	assert_eq(seal.bubble_for(), String(Game.state.council["chaplain"]))
+	assert_eq(seal.bubble_for(), String(session.state.council["chaplain"]))
 
 ## Owner 2026-10-07: 指南针挪到地图左上角里 — no compass lies on the table any
 ## more (the map draws its own at its top-left), so the report's column runs

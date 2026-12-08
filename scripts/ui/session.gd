@@ -38,12 +38,13 @@ signal battle_view_requested(regiment: String)
 var kernel: Kernel
 ## The play clock: speed, holds, the day's progress (PlayClock).
 var clock: PlayClock
-## Where the pause menu's Save / Load Game keep the campaign. The suite's
-## pre-run hook points it into its own directory.
+## Where the pause menu's Save / Load Game keep the campaign. A test's
+## session points it into the run's own directory (tests/session_test.gd).
 var save_path := "user://save.json"
 
-## Tests only (tests/pre_run.gd turns it on): every `send` pumps at once, so a
-## screen's test can read the state right after a click, as before the queues.
+## Tests only (a test's session turns it on: tests/session_test.gd): every
+## `send` pumps at once, so a screen's test can read the state right after a
+## click, as before the queues.
 ## The game itself always pumps once a frame; tests of the queue's own timing
 ## turn this off (tests/ui/test_game_queue.gd). scripts/ never sets it.
 var pump_on_send := false
@@ -61,7 +62,7 @@ var current_report: TickReport:
 	get: return kernel.current_report if kernel != null else null
 var last_error_detail: String:
 	get: return kernel.last_error_detail if kernel != null else ""
-## The test suite's campaign copier (tests/pre_run.gd) goes to the kernel.
+## The test suite's campaign copier (tests/session_test.gd) goes to the kernel.
 var campaign_maker: Callable:
 	get: return kernel.campaign_maker
 	set(value): kernel.campaign_maker = value
@@ -94,6 +95,15 @@ func _init(repo: DataRepository = null) -> void:
 ## Marks `node` as the provider of `session` for everything under it.
 static func provide(node: Node, session: Session) -> void:
 	node.set_meta(PROVIDES, session)
+
+## A new session on `repo`, made a child of `node` and provided on it: how a
+## tool's root node gets the session its views find.
+static func make_on(node: Node, repo: DataRepository = null) -> Session:
+	var s := Session.new(repo)
+	s.name = "Session"
+	node.add_child(s)
+	provide(node, s)
+	return s
 
 ## The session `node` belongs to: the nearest provider at or above it. During
 ## the migration away from the `Game` autoload (#508), the autoload is the

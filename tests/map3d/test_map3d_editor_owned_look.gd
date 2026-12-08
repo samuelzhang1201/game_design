@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The 3D map's look lives in the editor (owner 2026-10-02: "游戏是以你代码导入
 ## 为准还是编辑器？有冲突咋办" — the scene wins). What a CONVERTED piece's
 ## scene or .tres declares is what the game draws: a layer sets only what
@@ -86,7 +86,7 @@ const GONE := ["map3d_sun_", "map3d_env_", "map3d_fog_", "map3d_ambient_", "map3
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var root := Node3D.new()
 	root.name = "Fixture"
 	root.set_meta("map3d_world", WORLD)
@@ -100,7 +100,7 @@ func before_all() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _dir.path_join("world.tscn"))
+	var v := Map3DView.create(session.data, _dir.path_join("world.tscn"))
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()

@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The WAR ROOM's hover slip (spec 2026-10-07-war-room-scale-hover §4.2).
 
 

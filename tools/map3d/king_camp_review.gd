@@ -18,13 +18,13 @@ func _seed_hold_line() -> void:
 	view._units.refresh()
 	view._units.camp_size_ratio = 0.3
 	var code := String(_war_spread_codes[0])
-	var entry: Dictionary = Game.state.regiments[code]   # read only: the fixture below writes
-	var origin := ArmySystem.metres_to_pack(Game.data, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
+	var entry: Dictionary = session.state.regiments[code]   # read only: the fixture below writes
+	var origin := ArmySystem.metres_to_pack(session.data, Vector2i(int(entry["x_m"]), int(entry["y_m"])))
 	var at := _site(context, origin, case, view, code)
-	var metres := ArmySystem.pack_to_metres(Game.data, at)
+	var metres := ArmySystem.pack_to_metres(session.data, at)
 	var king_px := at + Vector2(-3, 0)
-	var king_at := ArmySystem.pack_to_metres(Game.data, king_px)
-	Game.fixture(func(st: GameState) -> void:
+	var king_at := ArmySystem.pack_to_metres(session.data, king_px)
+	session.fixture(func(st: GameState) -> void:
 		var e: Dictionary = st.regiments[code]
 		e["x_m"] = metres.x
 		e["y_m"] = metres.y
@@ -36,13 +36,13 @@ func _seed_hold_line() -> void:
 			"last_updated_day": st.absolute_day(), "site": {"x_m": metres.x, "y_m": metres.y}}
 		st.king_state = {"x_m": king_at.x, "y_m": king_at.y, "route": [], "follow_code": "",
 			"travel_state": "stationary", "last_advanced_day": st.absolute_day() - 1})
-	Game.clock.set_day_progress(share)
+	session.clock.set_day_progress(share)
 	view._units._days.clear()
 	view._units._shown_xz.clear()
 	view._units.refresh()
 	_root._refresh_king_map()
 	_at3d = at + Vector2(0, 5)
-	Game.fixture()
+	session.fixture()
 	print("p33 fixture case=%s phase=%s share=%.2f site=%s king=%s" % [case, phase, share, at, king_at])
 
 func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, code: String) -> Vector2:
@@ -99,7 +99,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 	var shown_best := -1
 	for candidate: Dictionary in candidates.slice(0, 180):
 		var metres := ArmySystem.pack_to_metres(ctx.repo, candidate["at"])
-		presenter.apply_snapshot({"absolute_day": Game.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
+		presenter.apply_snapshot({"absolute_day": session.state.absolute_day(), "camps": {"review": {"phase": "camped", "build_progress": 1000, "site": {"x_m": metres.x, "y_m": metres.y}}}})
 		presenter.sync(view._units,ctx,"review",piece,Vector2.ZERO,0.0,scale_m,view._units.camp_back_m)
 		var facilities: Array = (presenter.camps["review"] as Node3D).get_meta("facilities", [])
 		var shown := facilities.filter(func(f: Dictionary) -> bool: return bool(f["placed"])).size()
@@ -115,7 +115,7 @@ func _site(ctx: Map3DContext, origin: Vector2, case: String, view: Map3DView, co
 
 func _process(delta: float) -> void:
 	if OS.get_cmdline_user_args().has("--p33-animate"):
-		Game.clock.set_day_progress(clampf(float(_frames - 12) / 60.0, 0.0, 1.0))
+		session.clock.set_day_progress(clampf(float(_frames - 12) / 60.0, 0.0, 1.0))
 	super(delta)
 	if _frames == 10 and OS.get_cmdline_user_args().has("--p33-before"):
 		_root.current_screen.map3d_view().apply_snapshot({})

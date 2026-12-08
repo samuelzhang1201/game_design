@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const RunDir := preload("res://tests/run_dir.gd")
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")

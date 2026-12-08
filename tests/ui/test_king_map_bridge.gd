@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Bridge := preload("res://scripts/ui/king_map_bridge.gd")
@@ -6,11 +6,11 @@ const Bridge := preload("res://scripts/ui/king_map_bridge.gd")
 var _previous_data: DataRepository
 
 func before_each() -> void:
-	_previous_data = Game.data
+	_previous_data = session.data
 
 func after_each() -> void:
-	Game.run(&"restart")
-	Game.use_data(_previous_data)
+	session.run(&"restart")
+	session.use_data(_previous_data)
 
 func test_royal_popup_starts_closed_until_requested() -> void:
 	var menu := load("res://scenes/panels/king_order_menu.tscn").instantiate() as KingOrderMenu
@@ -63,16 +63,19 @@ class QuietMenu extends KingOrderMenu:
 
 func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	var repo := SuiteData.repo()
-	Game.use_data(repo)
-	Game.run(&"adopt_state", [SuiteData.campaign(repo, 997)])
-	Game.clock.set_speed(0)
-	var before := Game.state.king_state.duplicate(true)
+	session.use_data(repo)
+	session.run(&"adopt_state", [SuiteData.campaign(repo, 997)])
+	session.clock.set_speed(0)
+	var before := session.state.king_state.duplicate(true)
 	var view := Map3DView.new()
 	autofree(view)
 	var menu := QuietMenu.new()
 	autofree(menu)
+	# neither enters the tree, so neither has a provider above it
+	Session.provide(view, session)
+	Session.provide(menu, session)
 	menu._map = view
-	var here := KingSystem.position(Game.state)
+	var here := KingSystem.position(session.state)
 	var order := {"action": "KING_MOVE", "params": {"x_m": here.x, "y_m": here.y, "route_m": [here]}}
 	menu._confirm(order, Vector2.ZERO)
 	menu._chosen(1)
@@ -80,11 +83,11 @@ func test_cancel_and_unpausing_discard_a_destination_confirmation() -> void:
 	assert_false(view.aiming)
 	assert_true(menu._pending.is_empty())
 	menu._confirm(order, Vector2.ZERO)
-	Game.clock.set_speed(1)
+	session.clock.set_speed(1)
 	menu._chosen(0)
 	assert_true(menu._pending.is_empty())
-	assert_eq(Game.state.king_state, before, "an expired plan cannot spend or move the king")
-	Game.clock.set_speed(0)
+	assert_eq(session.state.king_state, before, "an expired plan cannot spend or move the king")
+	session.clock.set_speed(0)
 
 class SnapshotView extends Map3DView:
 	var received: Dictionary = {}
@@ -99,11 +102,14 @@ class SnapshotScreen extends Control:
 		return view
 
 func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
-	Game.use_data(SuiteData.repo())
-	Game.run(&"adopt_state", [SuiteData.campaign(Game.data, 998)])
-	Game.clock.set_speed(0)
+	session.use_data(SuiteData.repo())
+	session.run(&"adopt_state", [SuiteData.campaign(session.data, 998)])
+	session.clock.set_speed(0)
 	var root := GameRoot.new()
 	autofree(root)
+	# the root never enters the tree: it is handed the session it would provide
+	root.session = session
+	Session.provide(root, session)
 	var screen := SnapshotScreen.new()
 	root.add_child(screen)
 	var view := SnapshotView.new()
@@ -112,15 +118,15 @@ func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	root.current_screen = screen
 	root.state = GameRoot.State.COURT
 	root._process(0.0)
-	assert_eq(view.received["king"], Game.state.king_state)
+	assert_eq(view.received["king"], session.state.king_state)
 	assert_eq(view.forwards, 1)
 	root._process(0.0)
 	assert_eq(view.forwards, 1, "unchanged paused frames reuse the projection")
 	assert_eq(view.get_signal_connection_list("king_menu_requested").size(), 1)
-	Game.fixture(func(s: GameState) -> void: s.king_state["x_m"] += 4)
+	session.fixture(func(s: GameState) -> void: s.king_state["x_m"] += 4)
 	root._process(0.0)
 	assert_eq(view.forwards, 2)
-	assert_eq(view.received["king"]["x_m"], Game.state.king_state["x_m"])
+	assert_eq(view.received["king"]["x_m"], session.state.king_state["x_m"])
 
 func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> void:
 	var repo := SuiteData.open_country(SuiteData.repo()) # Royal pause projection needs an admitted open field.
@@ -201,15 +207,18 @@ func test_saved_advance_stamp_stays_stationary_until_the_next_day() -> void:
 	assert_ne(bridge.make(repo, state)["king_path"], [KingSystem.position(state)])
 
 func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
-	Game.use_data(SuiteData.repo())
-	Game.run(&"adopt_state", [SuiteData.campaign(Game.data, 999)])
-	Game.clock.set_speed(0)
+	session.use_data(SuiteData.repo())
+	session.run(&"adopt_state", [SuiteData.campaign(session.data, 999)])
+	session.clock.set_speed(0)
 	var view := Map3DView.new()
 	autofree(view)
 	var menu := QuietMenu.new()
 	autofree(menu)
+	# neither enters the tree, so neither has a provider above it
+	Session.provide(view, session)
+	Session.provide(menu, session)
 	menu._map = view
-	Game.fixture(func(st: GameState) -> void:
+	session.fixture(func(st: GameState) -> void:
 		for entry: Dictionary in st.regiments.values():
 			entry["camp_town"] = "")
 	menu._open(Vector2.ZERO)
@@ -217,6 +226,6 @@ func test_mounted_king_follow_menu_lists_field_armies_not_fleets() -> void:
 	for row: Dictionary in menu._rows:
 		if String(row.get("action", "")) == "KING_FOLLOW":
 			follows += 1
-			var reg := Units.row(Game.data, row["params"]["regiment"], Game.state)
+			var reg := Units.row(session.data, row["params"]["regiment"], session.state)
 			assert_ne(String(reg.get("is_naval", "0")), "1", "mounted travel offers land rendezvous")
 	assert_gt(follows, 0)

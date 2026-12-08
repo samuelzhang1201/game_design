@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 
 const PITCH_KEYS := ["grain_ration", "build_granary", "raise_tax", "tithe_church",

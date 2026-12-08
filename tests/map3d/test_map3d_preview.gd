@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Editor previews (spec 2026-09-20 §2): each layer node is @tool with a
 ## `preview` switch that loads the repo itself (no autoload), builds the
 ## layer as the game would, and adds its children WITHOUT an owner, so
@@ -7,8 +7,8 @@ extends GutTest
 func test_a_preview_context_needs_no_game() -> void:
 	var ctx := Map3DPreview.context("")
 	assert_not_null(ctx.repo)
-	assert_not_null(ctx.state(), "a blank state, not Game.state")
-	assert_false(is_same(ctx.state(), Game.state))
+	assert_not_null(ctx.state(), "a blank state, not session.state")
+	assert_false(is_same(ctx.state(), session.state))
 	assert_eq(ctx.q(), Map3DQuality.row(ctx.repo, "high"))
 
 

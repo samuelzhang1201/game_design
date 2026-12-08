@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The conversation column gives the location a thin clipped strip; a view
 ## that keeps its full design size inside it loses the name (2026-09-13:
 ## the banner rendered as a bare brown bar with the label cut off below).
@@ -13,7 +13,7 @@ func _slot(min_size: Vector2) -> Control:
 
 
 func test_the_banner_fits_a_thin_slot() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var slot := _slot(Vector2(128, 22))
 	var view := LocationView.instantiate_for("council_chamber")
 	slot.add_child(view)
@@ -27,7 +27,7 @@ func test_the_banner_fits_a_thin_slot() -> void:
 
 
 func test_a_roomy_slot_keeps_the_design_size() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var host := Control.new()
 	add_child_autofree(host)
 	var view := LocationView.instantiate_for("council_chamber")

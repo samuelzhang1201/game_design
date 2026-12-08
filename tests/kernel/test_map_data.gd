@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The Azgaar-imported world tables (see tools/import_azgaar.gd) load and
 ## cross-reference cleanly, and the hit-test bitmap agrees with them.
@@ -50,7 +50,7 @@ func test_fiction_kingdoms_are_on_the_map() -> void:
 func test_index_bitmap_decodes_each_kingdom_at_its_center() -> void:
 	# Paths come from the loaded map pack, so this test follows whichever
 	# map data/world/maps.csv points at rather than pinning one export's filenames.
-	var idx_tex: Texture2D = load(Game.data.index_texture_path)
+	var idx_tex: Texture2D = load(session.data.index_texture_path)
 	assert_not_null(idx_tex)
 	var img: Image = idx_tex.get_image()
 	for code: String in repo.kingdoms:

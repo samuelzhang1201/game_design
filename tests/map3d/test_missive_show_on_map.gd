@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Show on map (spec 2026-09-28-missive-board-and-spies §2, Task 7 fix round 1):
 ## GameRoot._on_missive_show re-emits the 3D view's own object_selected /
 ## province_selected signals for a manor / province / burg subject, and does
@@ -16,16 +16,16 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func _letter(subj: Dictionary) -> int:
-	return Game.fixture(func(st: GameState) -> Variant: return MissiveLog.add(Game.data, st, MissiveLog.make("spy", "credible", 3, subj,
+	return session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.data, st, MissiveLog.make("spy", "credible", 3, subj,
 		"A letter", [MissiveLog.exact("people", "People", 100)])))
 
 
 func _court() -> GameRoot:
-	Game.data.balance["map3d_default"] = 1.0
+	session.data.balance["map3d_default"] = 1.0
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	r.force_map3d_scene(true)
@@ -33,22 +33,22 @@ func _court() -> GameRoot:
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
-	Game.data.balance["map3d_default"] = 0.0
+	session.data.balance["map3d_default"] = 0.0
 	return r
 
 
 ## A manor the crown holds outright, so nothing about the letter or the card
 ## is entangled with fog rules this test is not about.
 func _crowns_manor() -> int:
-	for c: int in MapManors.manors_of_house(Game.data, Game.state, MapManors.crown(Game.state),
-			Game.data.resolve_realm("player_realm")):
+	for c: int in MapManors.manors_of_house(session.data, session.state, MapManors.crown(session.state),
+			session.data.resolve_realm("player_realm")):
 		return c
 	return -1
 
 
 func _own_province() -> String:
-	return String(MapOwnership.provinces_of(Game.data, Game.state,
-		Game.data.resolve_realm("player_realm"))[0])
+	return String(MapOwnership.provinces_of(session.data, session.state,
+		session.data.resolve_realm("player_realm"))[0])
 
 
 func _show(r: GameRoot, id: int) -> void:
@@ -69,11 +69,11 @@ func test_a_manors_letter_opens_its_card_and_closes_the_board() -> void:
 	watch_signals(view)
 	_show(r, id)
 	assert_signal_emitted_with_parameters(view, "object_selected",
-		[{"title": MapManors.label_of(Game.data, cell), "obj": {"kind": "manor", "cell": cell}}])
+		[{"title": MapManors.label_of(session.data, cell), "obj": {"kind": "manor", "cell": cell}}])
 	await wait_process_frames(1)
 	assert_false(r.missive_screen().visible, "the board closed")
 	assert_eq(screen.detail_panel().shown_manor(), cell, "the left column followed the signal")
-	assert_eq(screen.detail_panel().title_label().text, MapManors.label_of(Game.data, cell))
+	assert_eq(screen.detail_panel().title_label().text, MapManors.label_of(session.data, cell))
 
 
 func test_a_provinces_letter_emits_province_selected() -> void:
@@ -94,12 +94,12 @@ func test_a_burgs_letter_emits_object_selected_with_its_label() -> void:
 	var r: GameRoot = await _court()
 	var screen: CourtScreen = r.current_screen
 	var view := screen.map3d_view()
-	var code := String(Game.data.kingdoms[Game.data.resolve_realm("player_realm")]["capital_burg"])
+	var code := String(session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])
 	var id := _letter(MissiveLog.subject("burg", code, -1, Vector2(500, 300)))
 	watch_signals(view)
 	_show(r, id)
 	assert_signal_emitted_with_parameters(view, "object_selected",
-		[{"title": String(Game.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
+		[{"title": String(session.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
 
 
 ## Defensive (fix round 1): an unknown burg code must not crash the read.
@@ -138,12 +138,12 @@ func test_a_receipts_regiment_opens_its_card() -> void:
 	var r: GameRoot = await _court()
 	var screen: CourtScreen = r.current_screen
 	var view := screen.map3d_view()
-	var code := String(MapObjects.regiments_of(Game.data, Game.data.resolve_realm("player_realm"), Game.state)[0]["regiment_code"])
+	var code := String(MapObjects.regiments_of(session.data, session.data.resolve_realm("player_realm"), session.state)[0]["regiment_code"])
 	var id := _letter(MissiveLog.subject("regiment", code, -1, Vector2(500, 300)))
 	watch_signals(view)
 	_show(r, id)
 	assert_signal_emitted_with_parameters(view, "object_selected",
-		[{"title": MapObjects.label_of(Game.data, {"kind": "army", "code": code}),
+		[{"title": MapObjects.label_of(session.data, {"kind": "army", "code": code}),
 			"obj": {"kind": "army", "code": code}}])
 	await wait_process_frames(1)
 	assert_false(r.missive_screen().visible, "the board closed")

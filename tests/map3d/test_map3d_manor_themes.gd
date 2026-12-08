@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## MANORS on the 3D map (owner 2026-09-19, spec
 ## 2026-09-19-map3d-manor-themes-design; ECONOMY folded into it the same day):
 ## the ground wears each manor's house colour (ManorPalette) (a LUT the patched Terrain3D shader reads), the
@@ -23,11 +23,11 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.data, _fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -35,19 +35,19 @@ func _view() -> Map3DView:
 
 
 func _crown_cell() -> int:
-	var mine := Game.data.resolve_realm("player_realm")
-	var ids: Array = Game.data.cells.keys()
+	var mine := session.data.resolve_realm("player_realm")
+	var ids: Array = session.data.cells.keys()
 	ids.sort()
 	for id: int in ids:
-		if not MapTerrain.is_water(Game.data.cells[id]) \
-				and ManorPalette.owner(Game.data, Game.state, id) == mine:
+		if not MapTerrain.is_water(session.data.cells[id]) \
+				and ManorPalette.owner(session.data, session.state, id) == mine:
 			return id
 	return -1
 
 
 func _water_cell() -> int:
-	for id: int in Game.data.cells:
-		if MapTerrain.is_water(Game.data.cells[id]):
+	for id: int in session.data.cells:
+		if MapTerrain.is_water(session.data.cells[id]):
 			return id
 	return -1
 
@@ -67,7 +67,7 @@ func test_the_manors_lut_holds_each_houses_colour() -> void:
 	var v := _view()
 	v.set_manor_theme("manors")
 	var id := _crown_cell()
-	assert_true(_close(_texel(v, id), ManorPalette.house_color(Game.data, Game.state, id)))
+	assert_true(_close(_texel(v, id), ManorPalette.house_color(session.data, session.state, id)))
 	assert_eq(_texel(v, _water_cell()).a, 0.0, "water wears nothing")
 	assert_not_null(v.cell_lut(), "the texture the terrain shader reads")
 
@@ -77,8 +77,8 @@ func test_a_conquest_recolours_the_lut() -> void:
 	v.set_manor_theme("manors")
 	var id := _crown_cell()
 	var before := _texel(v, id)
-	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, ManorPalette.province(Game.data, st, id),
-		Game.data.resolve_realm("raider_realm"), "test: a raid"))
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.data, st, ManorPalette.province(session.data, st, id),
+		session.data.resolve_realm("raider_realm"), "test: a raid"))
 	v.refresh_borders()
 	assert_false(_close(_texel(v, id), before), "the raiders' colour now")
 
@@ -118,14 +118,14 @@ func _click(v: Map3DView, at: Vector2) -> void:
 ## A manor's pixel (a land cell in a province) with no settlement within
 ## 60 px, and the manor it lies in.
 func _open_land() -> Dictionary:
-	var img := (load(Game.data.cell_texture_path) as Texture2D).get_image()
+	var img := (load(session.data.cell_texture_path) as Texture2D).get_image()
 	for y in range(40, img.get_height() - 40, 25):
 		for x in range(40, img.get_width() - 40, 25):
 			var id := MapIndex.id_at(img, Vector2i(x, y))
-			if not Game.data.manors.has(id) or MapManors.province_of(Game.data, id) == "":
+			if not session.data.manors.has(id) or MapManors.province_of(session.data, id) == "":
 				continue
 			var clear := true
-			for b: Dictionary in Game.data.burgs.values():
+			for b: Dictionary in session.data.burgs.values():
 				if Vector2(float(b["x"]), float(b["y"])).distance_to(Vector2(x, y)) < 60.0:
 					clear = false
 					break
@@ -138,23 +138,23 @@ func test_under_a_theme_a_click_on_land_opens_the_manor() -> void:
 	var v := _view()
 	v.set_manor_theme("manors")
 	var spot := _open_land()
-	v.look_at_pack(spot["px"], Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(spot["px"], session.data.bal("map3d_zoom_min_m"))
 	watch_signals(v)
 	_click(v, v.size * 0.5)
 	var cell := int(spot["cell"])
 	assert_signal_emitted_with_parameters(v, "object_selected",
-		[{"title": MapManors.label_of(Game.data, cell), "obj": {"kind": "manor", "cell": cell}}])
+		[{"title": MapManors.label_of(session.data, cell), "obj": {"kind": "manor", "cell": cell}}])
 	assert_not_null(v.line_mesh("Selection"), "the manor is outlined in gold")
 
 
 func test_without_a_theme_the_same_click_names_the_province() -> void:
 	var v := _view()
 	var spot := _open_land()
-	v.look_at_pack(spot["px"], Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(spot["px"], session.data.bal("map3d_zoom_min_m"))
 	watch_signals(v)
 	_click(v, v.size * 0.5)
 	assert_signal_emitted_with_parameters(v, "province_selected",
-		[MapManors.province_of(Game.data, int(spot["cell"]), Game.state)])
+		[MapManors.province_of(session.data, int(spot["cell"]), session.state)])
 
 
 func test_hovering_a_manor_names_it_and_its_holder() -> void:
@@ -162,10 +162,10 @@ func test_hovering_a_manor_names_it_and_its_holder() -> void:
 	v.set_manor_theme("manors")
 	var cell := _crown_cell()
 	v.hover_pick({"kind": "manor", "cell": cell}, Vector2(100, 100))
-	assert_eq(v.hover_tooltip(), MapManors.label_of(Game.data, cell))
-	assert_eq(v.hovered_kingdom(), Game.data.resolve_realm("player_realm"))
-	assert_eq(Map3DView.kingdom_of_pick(Game.data, Game.state, {"kind": "manor", "cell": cell}),
-		Game.data.resolve_realm("player_realm"))
+	assert_eq(v.hover_tooltip(), MapManors.label_of(session.data, cell))
+	assert_eq(v.hovered_kingdom(), session.data.resolve_realm("player_realm"))
+	assert_eq(Map3DView.kingdom_of_pick(session.data, session.state, {"kind": "manor", "cell": cell}),
+		session.data.resolve_realm("player_realm"))
 
 
 # --- the output badges (owner 2026-09-19: ECONOMY's, folded into MANORS) -------
@@ -186,10 +186,10 @@ func _busiest_manor() -> int:
 
 
 func _find_busiest_manor() -> int:
-	var all: Dictionary = MapEconomy.manors(Game.data)
+	var all: Dictionary = MapEconomy.manors(session.data)
 	var best := -1
 	for id: int in all:
-		if Intel.level(Game.data, Game.state, {"kind": "manor", "cell": id, "code": "", "x": 0, "y": 0}) != "full":
+		if Intel.level(session.data, session.state, {"kind": "manor", "cell": id, "code": "", "x": 0, "y": 0}) != "full":
 			continue
 		if best < 0 or float(all[id]["units"]) > float(all[best]["units"]):
 			best = id
@@ -197,7 +197,7 @@ func _find_busiest_manor() -> int:
 
 
 func _look_at_manor(v: Map3DView, cell: int, at_m: float) -> void:
-	v.look_at_pack(MapTerrain.cell_center(Game.data, Game.data.cells[cell]), at_m)
+	v.look_at_pack(MapTerrain.cell_center(session.data, session.data.cells[cell]), at_m)
 
 
 func test_output_badges_stand_over_the_working_manors() -> void:
@@ -214,7 +214,7 @@ func test_output_badges_stand_over_the_working_manors() -> void:
 			mine = b
 	assert_false(mine.is_empty(), "the busiest manor in view wears its badge")
 	assert_almost_eq((mine["center"] as Vector2).x, v.size.x * 0.5, 2.0, "over its cell's centre")
-	assert_eq(String(mine["good"]), String(MapEconomy.manors(Game.data)[cell]["good"]))
+	assert_eq(String(mine["good"]), String(MapEconomy.manors(session.data)[cell]["good"]))
 
 
 func test_badges_never_overlap() -> void:
@@ -253,7 +253,7 @@ func test_a_click_on_a_badge_opens_its_town() -> void:
 	_click(v, (mine["badge"] as Rect2).get_center() + Vector2(3, 0))
 	var code := String(mine["burg"])
 	assert_signal_emitted_with_parameters(v, "object_selected",
-		[{"title": String(Game.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
+		[{"title": String(session.data.burgs[code]["label"]), "obj": {"kind": "burg", "code": code}}])
 
 
 func test_the_hud_draws_the_badges() -> void:

@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The Manor Master (MANOR_SYSTEM.md §6): every manor in a sortable table in
 ## the LEFT column while the MANORS tab is lit; a row centres and rings the
 ## manor on the map, activating it opens the card.
@@ -9,7 +9,7 @@ func _root() -> GameRoot:
 	return r
 
 func _court() -> GameRoot:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
@@ -26,11 +26,11 @@ func test_the_manors_tab_lists_the_realms_manors_biggest_first() -> void:
 	await wait_process_frames(1)
 	assert_true(panel.visible, "the tab drives it")
 	assert_false(screen.dashboard().visible, "in place of the dashboard")
-	var realm := Game.data.resolve_realm("player_realm")
+	var realm := session.data.resolve_realm("player_realm")
 	var expected := 0
-	for province: String in MapOwnership.provinces_of(Game.data, Game.state, realm):
-		expected += MapManors.manors_of_province(Game.data, province).size()
-	var cap := int(Game.data.bal("manor_master_max_rows"))
+	for province: String in MapOwnership.provinces_of(session.data, session.state, realm):
+		expected += MapManors.manors_of_province(session.data, province).size()
+	var cap := int(session.data.bal("manor_master_max_rows"))
 	assert_eq(panel.rows().size(), mini(expected, cap), "the realm's manors, capped")
 	assert_eq(panel.left_out(), maxi(expected - cap, 0))
 	assert_string_contains(panel.summary_text(), "%d manors in the realm" % expected)
@@ -44,7 +44,7 @@ func test_the_manors_tab_lists_the_realms_manors_biggest_first() -> void:
 		if String(row["house"]) == "The crown":
 			crowns += 1
 		else:
-			assert_ne(String(row["family"]), MapManors.crown(Game.state))
+			assert_ne(String(row["family"]), MapManors.crown(session.state))
 	assert_gt(crowns, 0)
 	# Sorting by name, then by name again, flips the order.
 	panel.sort_by(0)
@@ -61,18 +61,18 @@ func test_a_quiet_day_leaves_the_table_alone() -> void:
 	var panel: ManorMasterPanel = screen.manor_master()
 	# every realm town stocked, so no garrison's town runs dry and files a
 	# supply letter today (a letter is something the table watches)
-	for t: String in TownStores.realm_towns(Game.data, Game.state):
-		Game.fixture(func(s: GameState) -> void: s.town_stock[t] = {"crown": 100000, "lord": 0, "house": 0})
-	Game.fixture(func(st: GameState) -> void: TownStores.sync_metrics(Game.data, st))
+	for t: String in TownStores.realm_towns(session.data, session.state):
+		session.fixture(func(s: GameState) -> void: s.town_stock[t] = {"crown": 100000, "lord": 0, "house": 0})
+	session.fixture(func(st: GameState) -> void: TownStores.sync_metrics(session.data, st))
 	r.bottom_bar().button("MANORS").pressed.emit()
 	await wait_process_frames(2)
 	var built := panel.rebuilds
-	Game.run(&"advance_day")
+	session.run(&"advance_day")
 	await wait_process_frames(1)
 	assert_eq(panel.rebuilds, built, "a day that moved nothing it shows")
 	var cell := int(panel.rows()[0]["cell"])
-	Game.fixture(func(s: GameState) -> void: s.manor_focus[str(cell)] = {"code": "x", "tick": Game.state.tick})
-	Game.fixture()
+	session.fixture(func(s: GameState) -> void: s.manor_focus[str(cell)] = {"code": "x", "tick": session.state.tick})
+	session.fixture()
 	await wait_process_frames(1)
 	assert_eq(panel.rebuilds, built + 1, "a manor's work changed: rebuilt")
 
@@ -86,7 +86,7 @@ func test_each_row_wears_its_houses_arms() -> void:
 	var item := panel.table().get_root().get_first_child()
 	var i := 0
 	while item != null:
-		var arms := HouseArms.texture_of_house(Game.data, Game.state, String(panel.rows()[i]["family"]))
+		var arms := HouseArms.texture_of_house(session.data, session.state, String(panel.rows()[i]["family"]))
 		assert_not_null(arms, String(panel.rows()[i]["family"]))
 		assert_same(item.get_icon(1), arms)
 		item = item.get_next()
@@ -100,14 +100,14 @@ func test_scope_and_house_narrow_or_widen_the_table() -> void:
 	await wait_process_frames(1)
 	var realm_rows := panel.rows().size()
 	panel.set_scope(true)
-	var cap := int(Game.data.bal("manor_master_max_rows"))
-	assert_eq(panel.rows().size(), mini(Game.data.manors.size(), cap), "every manor on the map, capped")
-	assert_eq(panel.left_out(), Game.data.manors.size() - cap)
+	var cap := int(session.data.bal("manor_master_max_rows"))
+	assert_eq(panel.rows().size(), mini(session.data.manors.size(), cap), "every manor on the map, capped")
+	assert_eq(panel.left_out(), session.data.manors.size() - cap)
 	assert_string_contains(panel.summary_text(), "in the map")
 	panel.set_scope(false)
 	assert_eq(panel.rows().size(), realm_rows)
 	# The house filter: pick the biggest house other than the crown.
-	var crown := MapManors.crown(Game.state)
+	var crown := MapManors.crown(session.state)
 	var family := ""
 	for i in range(1, panel.house_button().item_count):
 		var f := String(panel.house_button().get_item_metadata(i))

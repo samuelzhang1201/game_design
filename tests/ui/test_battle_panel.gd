@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 
 func test_event_choices_keep_costs_and_refusal_visible() -> void:
 	var path := "res://scenes/panels/battle_panel.tscn"

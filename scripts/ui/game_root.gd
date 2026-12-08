@@ -1342,7 +1342,7 @@ func army_view() -> bool:
 ## 3D map is shown on every screen with a map, handed the theme and the
 ## counters; without a built scene it shows its notice naming build_pack.sh.
 ## balance map3d_default 0 holds it unloaded — the test suite does, since a
-## headless run cannot render Terrain3D (tests/pre_run.gd). Runs on every
+## headless run cannot render Terrain3D (tests/session_test.gd). Runs on every
 ## layer change and every screen swap.
 func _sync_map_view() -> void:
 	var on := session.data.bal("map3d_default") > 0.0

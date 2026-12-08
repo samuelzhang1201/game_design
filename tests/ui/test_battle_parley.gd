@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 
 func test_encounter_displays_frozen_clauses_without_renegotiation() -> void:
 	var panel: BattleEncounterPanel = load("res://scenes/panels/battle_encounter_panel.tscn").instantiate()
@@ -15,7 +15,7 @@ func test_formation_diagram_draws_the_strength_tier_never_a_battle_formation() -
 	dots.set_meta("figures", 9)
 	dots.set_meta("formation", "wedge")
 	var tier: Array = []
-	for row: Dictionary in Game.data.army_formations:
+	for row: Dictionary in session.data.army_formations:
 		if int(row["figures"]) == 9:
 			tier = row["slots"]
 	assert_eq(dots.deployment_slots(), tier)

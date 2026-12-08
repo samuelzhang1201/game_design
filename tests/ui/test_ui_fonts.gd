@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The faces are resources (owner 2026-10-02): one FontVariation per role in
 ## assets/fonts/roles/, edited in the editor; data/screens/ui/ui_fonts.csv keeps each
 ## role's size_scale and title_case.
@@ -10,7 +10,7 @@ func test_every_role_has_its_face_and_its_row() -> void:
 		var path := UiPalette.ROLE_FONT_DIR + role + ".tres"
 		assert_true(ResourceLoader.exists(path), "%s's face ships: %s" % [role, path])
 		assert_true(load(path) is FontVariation, role + " is a FontVariation")
-		assert_false(Game.data.ui_fonts.get(role, {}).is_empty(), role + " has a ui_fonts.csv row")
+		assert_false(session.data.ui_fonts.get(role, {}).is_empty(), role + " has a ui_fonts.csv row")
 		assert_not_null(UiPalette.role_font(role), "%s resolves to a font" % role)
 
 ## The theme the game and the editor share names the body face as its default.

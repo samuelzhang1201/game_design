@@ -109,7 +109,11 @@ var _battle := ""
 const BattleStage := preload("res://tools/battle_stage.gd")
 
 
+## The tool's own session, provided on this node for every view under it.
+var session: Session
+
 func _ready() -> void:
+	session = Session.make_on(self)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var size := Vector2i(2560, 1440)
 	var args := OS.get_cmdline_user_args()
@@ -139,13 +143,13 @@ func _ready() -> void:
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	DisplayServer.window_set_size(size)
 	get_window().size = size
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	# --bal key=value (repeatable) overrides one balance.csv number for the run
 	for i in args.size() - 1:
 		if args[i] == "--bal":
 			var kv := args[i + 1].split("=")
 			if kv.size() == 2:
-				Game.data.balance[kv[0]] = float(kv[1])
+				session.data.balance[kv[0]] = float(kv[1])
 	GameRoot.stepwise_overlays = false
 	var root := (load("res://scenes/game_root.tscn") as PackedScene).instantiate() as GameRoot
 	_root = root
@@ -166,7 +170,7 @@ func _ready() -> void:
 			root._on_bottom_tab(args[li + 1].to_upper())
 		for i in 4:
 			await get_tree().process_frame
-	Game.clock.set_speed(4)
+	session.clock.set_speed(4)
 	var v: Map3DView = root.current_screen.map3d_view()
 	if v == null or not v.is_loaded():
 		push_error("the 3D map is not built — see tools/map3d/README.md")
@@ -177,12 +181,12 @@ func _ready() -> void:
 	_rig = v.component("rig") as Map3DCameraRig
 	var bi := args.find("--battle-arm")
 	if bi >= 0 and bi + 1 < args.size():
-		_battle = BattleStage.stage(args[bi + 1])
+		_battle = BattleStage.stage(session, args[bi + 1])
 		for i in 4:
 			await get_tree().process_frame
-		if not Game.kernel.query(&"pending_decision").is_empty():
-			Game.run(&"resolve_battle_decision", [String(Game.kernel.query(&"pending_decision")["token"]), "continue"])
-		Game.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
+		if not session.kernel.query(&"pending_decision").is_empty():
+			session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
+		session.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
 	# --weather KIND[,KIND] lays that weather over the map (spec 2026-09-29-
 	# weather-visuals) so the rain and snow are priced where they fall
 	var wi := args.find("--weather")
@@ -199,7 +203,7 @@ func _ready() -> void:
 			if kv.size() == 2:
 				overrides[kv[0]] = kv[1]
 		v.set_quality(tier, overrides)
-	var row := Map3DQuality.row(Game.data, tier)
+	var row := Map3DQuality.row(session.data, tier)
 	var budget := Map3DQuality.num(row, "bench_budget_ms", BUDGET_MS)
 	if "%dx%d" % [size.x, size.y] != String(row.get("bench_size", "")):
 		print("WARNING: tier %s is gated at %s, not %dx%d" % [tier, String(row.get("bench_size", "")), size.x, size.y])
@@ -207,21 +211,21 @@ func _ready() -> void:
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	print("renderer %s / %s, window %s, tier %s render_scale %.2f, camera %s" % [RenderingServer.get_current_rendering_method(),
 		RenderingServer.get_current_rendering_driver_name(), get_window().size, tier,
-		Map3DQuality.num(Map3DQuality.merged(Game.data, tier, overrides), "render_scale", 1.0),
+		Map3DQuality.num(Map3DQuality.merged(session.data, tier, overrides), "render_scale", 1.0),
 		"PANNING (per-move CPU priced)" if _pan else "still (per-move CPU NOT priced)"])
 	var worst := 0.0
 	for stop: Array in STOPS:
 		if _battle != "":
-			v.look_at_pack(ArmySystem.position_of(Game.data, Game.state, Units.row(Game.data, _battle, Game.state)),
-				Game.data.bal(String(stop[1])))
+			v.look_at_pack(ArmySystem.position_of(session.data, session.state, Units.row(session.data, _battle, session.state)),
+				session.data.bal(String(stop[1])))
 		elif _at.x >= 0.0:
-			v.look_at_pack(_at, Game.data.bal(String(stop[1])))
+			v.look_at_pack(_at, session.data.bal(String(stop[1])))
 		else:
-			v.look_at_home(Game.data.bal(String(stop[1])))
+			v.look_at_home(session.data.bal(String(stop[1])))
 		_send_decree()
 		worst = maxf(worst, await _measure("%s  all on" % stop[0]))
 		if _battle != "":
-			print("  battles: %s" % str(Game.state.battles.map(func(b: Dictionary) -> int: return int(b.get("rounds", 0)))))
+			print("  battles: %s" % str(session.state.battles.map(func(b: Dictionary) -> int: return int(b.get("rounds", 0)))))
 			continue  # the fight is the row: no layer is priced away from it
 		for layer: String in v.layer_names():
 			v.set_layer_visible(layer, false)
@@ -295,11 +299,11 @@ func _measure(plain_label: String) -> float:
 func _send_decree() -> void:
 	if _decree == "":
 		return
-	var d := LawSystem.def(Game.data, _decree)
+	var d := LawSystem.def(session.data, _decree)
 	if d.is_empty():
 		push_error("bench: no law " + _decree)
 		return
-	var was := LawSystem.decreed(Game.data, Game.state, _decree)
+	var was := LawSystem.decreed(session.data, session.state, _decree)
 	var to := ""
 	if String(d["kind"]) == "range":
 		to = str(int(was) + 1 if int(was) < int(d["values"][1]) else int(was) - 1)
@@ -308,9 +312,9 @@ func _send_decree() -> void:
 			if v != was:
 				to = v
 				break
-	var sent: Array = Game.fixture(func(st: GameState) -> Variant: return LawSystem.decree(Game.data, st, _decree, to))
+	var sent: Array = session.fixture(func(st: GameState) -> Variant: return LawSystem.decree(session.data, st, _decree, to))
 	print("decree %s %s -> %s: %d couriers sent, %d on the road" % [_decree, was, to, sent.size(),
-		Game.state.couriers.size()])
+		session.state.couriers.size()])
 
 
 ## --pan's per-frame work, through the view's own public seams: the rig's

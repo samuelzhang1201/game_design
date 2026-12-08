@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The house type table and its tuning keys (spec 2026-09-20 §5). The meshes
 ## themselves are asserted by test_map3d_houses_meshes.gd once Task 3 has
 ## generated them.
@@ -25,11 +25,11 @@ const BAKE_KEYS := ["house_built_share", "house_m2_each_capital", "house_m2_each
 
 
 func before_all() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func test_the_table_loads_and_every_row_is_well_formed() -> void:
-	var rows: Dictionary = Game.data.map3d_houses
+	var rows: Dictionary = session.data.map3d_houses
 	assert_gt(rows.size(), 6, "the type table has a usable set of houses")
 	for type: String in rows:
 		var r: Dictionary = rows[type]
@@ -39,7 +39,7 @@ func test_the_table_loads_and_every_row_is_well_formed() -> void:
 		assert_gt(float(r["footprint_m"]), 0.0, type + " has a footprint")
 		assert_gt(float(r["height_m"]), 0.0, type + " has a height")
 		assert_true(GROUPS.has(String(r["min_group"])), type + " names a settlement group")
-		assert_true(Game.data.terrain_palette.has(String(r["roof"])),
+		assert_true(session.data.terrain_palette.has(String(r["roof"])),
 			type + "'s roof colour is in terrain_palette.csv")
 
 
@@ -48,8 +48,8 @@ func test_every_settlement_group_can_be_filled() -> void:
 	for group: String in GROUPS:
 		for role: String in ROLES:
 			var found := false
-			for type: String in Game.data.map3d_houses:
-				var r: Dictionary = Game.data.map3d_houses[type]
+			for type: String in session.data.map3d_houses:
+				var r: Dictionary = session.data.map3d_houses[type]
 				if String(r["role"]) == role and _group_allows(group, String(r["min_group"])):
 					found = true
 			assert_true(found, group + " can be given a " + role)
@@ -60,9 +60,9 @@ func test_every_settlement_group_can_be_filled() -> void:
 ## are DataRepository.bal's to assert.
 func test_the_tuning_keys_exist() -> void:
 	for k: String in BAKE_KEYS:
-		assert_true(Game.data.map3d_bake.has(k), "map3d_bake.csv has " + k)
-	for tier: String in Game.data.graphics_quality:  # Map3DQuality.num reads a missing one as 0 houses
-		assert_true(Game.data.graphics_quality[tier].has("house_budget"), tier + " has a house_budget")
+		assert_true(session.data.map3d_bake.has(k), "map3d_bake.csv has " + k)
+	for tier: String in session.data.graphics_quality:  # Map3DQuality.num reads a missing one as 0 houses
+		assert_true(session.data.graphics_quality[tier].has("house_budget"), tier + " has a house_budget")
 
 
 func test_the_buffer_ring_is_not_empty() -> void:
@@ -70,7 +70,7 @@ func test_the_buffer_ring_is_not_empty() -> void:
 	# the cluster is house_built_share of the built ground it stands on, so
 	# the ring from the last house out to the footprint's edge is built
 	# ground with no houses on it
-	var share: float = Game.data.map3d_bake["house_built_share"]
+	var share: float = session.data.map3d_bake["house_built_share"]
 	assert_lt(share, 1.0, "houses stop inside the footprint")
 	assert_gt(share, 0.0, "the cluster is built ground at all")
 

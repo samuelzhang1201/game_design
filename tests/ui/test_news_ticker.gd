@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The persistent bottom news strip (user request 2026-08-31): transparent,
 ## pinned above the bottom tab bar on every gameplay screen, fed by the
 ## Royal Chronicle via SignalHub.news_published, crawling at the balance-driven
@@ -10,8 +10,8 @@ func _root() -> GameRoot:
 	return r
 
 func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
 	assert_false(r.news_ticker().visible, "no ticker on the title screen")
@@ -44,45 +44,45 @@ func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
 			r.size.y - BottomBar.BAR_HEIGHT, 1.0,
 			"the strip rests directly above the bottom tab bar")
 		assert_lt((bg.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a, 0.7, "the bar is translucent glass")
-	assert_almost_eq(ticker.speed(), Game.data.bal("news_ticker_speed"), 0.001,
+	assert_almost_eq(ticker.speed(), session.data.bal("news_ticker_speed"), 0.001,
 		"crawl speed is balance data, not a hardcoded constant")
 
 func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
 	# an unheard event holds the clock and speaks on the news (owner 2026-10-02)
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	if not session.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
 	var r := _root()
 	await wait_process_frames(2)
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	Game.publish_news("Wolves were heard close to the north villages.")
+	session.publish_news("Wolves were heard close to the north villages.")
 	await wait_process_frames(1)
 	var ticker := r.news_ticker()
 	assert_has(ticker.items(), "Wolves were heard close to the north villages.")
 	assert_string_contains(ticker.crawl_label().text, "Wolves")
 	# It crawls only while time runs (owner 2026-09-14).
-	Game.clock.set_speed(0)
+	session.clock.set_speed(0)
 	var x0: float = ticker.crawl_label().position.x
 	await wait_process_frames(10)
 	assert_eq(ticker.crawl_label().position.x, x0, "paused: the line holds still")
-	Game.clock.set_speed(1)
+	session.clock.set_speed(1)
 	await wait_process_frames(10)
-	Game.clock.set_speed(0)
+	session.clock.set_speed(0)
 	assert_lt(ticker.crawl_label().position.x, x0, "time runs: the line crawls leftward")
 	# Every headline is kept, dated, and the LOG opens the history.
 	assert_eq(String(ticker.history()[0]["text"]), "Wolves were heard close to the north villages.")
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(Game.state.tick, Game.state.day))
+	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.state.tick, session.state.day))
 	# What a day's END brings is dated the day that ended, not the day begun
 	# (owner 2026-10-06: 顶栏日期滞后一天); GameRoot dates it so as it tells it.
-	NewsDate.dated_to(Game.state.absolute_day() + 2)   # any day other than today's
-	Game.publish_news("The column reached the ford.")
+	NewsDate.dated_to(session.state.absolute_day() + 2)   # any day other than today's
+	session.publish_news("The column reached the ford.")
 	NewsDate.dated_to(-1)
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_of_day(Game.state.absolute_day() + 2))
-	Game.publish_news("A rider was seen on the road.")
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(Game.state.tick, Game.state.day),
+	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_of_day(session.state.absolute_day() + 2))
+	session.publish_news("A rider was seen on the road.")
+	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.state.tick, session.state.day),
 		"anything else is dated the day now running")
 	ticker.show_history(true)
 	await wait_process_frames(2)
@@ -101,27 +101,27 @@ func test_works_are_announced_at_their_milestones() -> void:
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	Game.fixture(func(s: GameState) -> void: s.pending_event = {})
+	session.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var cell := -1
-	for c: int in MapManors.manors_of_house(Game.data, Game.state, MapManors.crown(Game.state),
-			Game.data.resolve_realm("player_realm")):
+	for c: int in MapManors.manors_of_house(session.data, session.state, MapManors.crown(session.state),
+			session.data.resolve_realm("player_realm")):
 		cell = c
 		break
-	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.start_work(Game.data, st, cell, "chapel", "test")))
-	Game.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.start_work(session.data, st, cell, "chapel", "test")))
+	session.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
-	Game.news_published.connect(handler)
-	Game.data.balance["time_day_seconds"] = 0.001
-	Game.clock.set_speed(1)
+	session.news_published.connect(handler)
+	session.data.balance["time_day_seconds"] = 0.001
+	session.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
-		Game.fixture(func(s: GameState) -> void: s.pending_event = {})
-		if not MapManors.is_building(Game.state, cell, "chapel"):
+		session.fixture(func(s: GameState) -> void: s.pending_event = {})
+		if not MapManors.is_building(session.state, cell, "chapel"):
 			break
-	Game.clock.set_speed(0)
-	Game.data.balance["time_day_seconds"] = 1.0
-	Game.news_published.disconnect(handler)
+	session.clock.set_speed(0)
+	session.data.balance["time_day_seconds"] = 1.0
+	session.news_published.disconnect(handler)
 	var joined := "\n".join(got)
 	assert_string_contains(joined, "is 30% done")
 	assert_string_contains(joined, "is 70% done")
@@ -137,39 +137,39 @@ func test_a_newly_idle_building_is_announced() -> void:
 	r._switch_to(GameRoot.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
-	Game.fixture(func(s: GameState) -> void: s.pending_event = {})
+	session.fixture(func(s: GameState) -> void: s.pending_event = {})
 	var cell := -1
-	for c: int in MapManors.manors_of_house(Game.data, Game.state, MapManors.crown(Game.state),
-			Game.data.resolve_realm("player_realm")):
-		if not (ManorEconomy.line_of(Game.data, Game.state, c, Game.state.tick)["units"] as Dictionary).has("iron"):
+	for c: int in MapManors.manors_of_house(session.data, session.state, MapManors.crown(session.state),
+			session.data.resolve_realm("player_realm")):
+		if not (ManorEconomy.line_of(session.data, session.state, c, session.state.tick)["units"] as Dictionary).has("iron"):
 			cell = c
 			break
-	assert_true(Game.fixture(func(st: GameState) -> Variant: return MapManors.build(Game.data, st, cell, "smithy", "test: a forge")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.build(session.data, st, cell, "smithy", "test: a forge")))
 	# its iron needed past any purse, so it idles whatever the lord's pools
 	# hold (a negative pool no longer lasts the month: the day's supply step
 	# settles the pools into the towns every day)
 	var need: Array = []
-	for inp: Dictionary in Game.data.building_inputs["smithy"]:
+	for inp: Dictionary in session.data.building_inputs["smithy"]:
 		need.append(int(inp["units"]))
 		inp["units"] = 1000000000
 	RealmEconomy.forget()
-	Game.fixture(func(s: GameState) -> void: s.day = Calendar.DAYS_PER_TICK)
-	var tick := Game.state.tick
+	session.fixture(func(s: GameState) -> void: s.day = Calendar.DAYS_PER_TICK)
+	var tick := session.state.tick
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
-	Game.news_published.connect(handler)
-	Game.data.balance["time_day_seconds"] = 0.001
-	Game.clock.set_speed(1)
+	session.news_published.connect(handler)
+	session.data.balance["time_day_seconds"] = 0.001
+	session.clock.set_speed(1)
 	for i in 30:
 		await wait_process_frames(1)
-		Game.fixture(func(s: GameState) -> void: s.pending_event = {})
-		if Game.state.tick > tick:
+		session.fixture(func(s: GameState) -> void: s.pending_event = {})
+		if session.state.tick > tick:
 			break
-	Game.clock.set_speed(0)
-	Game.data.balance["time_day_seconds"] = 1.0
-	Game.news_published.disconnect(handler)
+	session.clock.set_speed(0)
+	session.data.balance["time_day_seconds"] = 1.0
+	session.news_published.disconnect(handler)
 	for i in need.size():
-		(Game.data.building_inputs["smithy"][i] as Dictionary)["units"] = int(need[i])
+		(session.data.building_inputs["smithy"][i] as Dictionary)["units"] = int(need[i])
 	RealmEconomy.forget()
 	var joined := "\n".join(got)
-	assert_string_contains(joined, "The smithy at %s stands idle: no iron." % MapManors.label_of(Game.data, cell))
+	assert_string_contains(joined, "The smithy at %s stands idle: no iron." % MapManors.label_of(session.data, cell))

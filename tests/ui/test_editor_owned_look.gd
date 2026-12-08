@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## The look lives in the editor (owner 2026-10-02): a converted screen's
 ## scene is what the game draws. Two guards hold it, so neither an agent nor a
 ## person can quietly put the look back into code:
@@ -108,8 +108,8 @@ func test_the_court_keeps_its_scenes_look() -> void:
 	_assert_scene_holds(r.current_screen.find_child("ManorMasterPanel", true, false),
 		"res://scenes/panels/manor_master_panel.tscn", "Manors/", 5)
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	detail.show_manor(int(MapManors.manors_of_province(Game.data,
-		MapManors.home_province(Game.data, Game.state), Game.state)[0]))
+	detail.show_manor(int(MapManors.manors_of_province(session.data,
+		MapManors.home_province(session.data, session.state), session.state)[0]))
 	await wait_process_frames(2)
 	_assert_scene_holds(detail, "res://scenes/panels/map_detail_panel.tscn", "Detail/")
 	# the scene's layout, moved in the editor, still starts the columns under the bar
@@ -203,10 +203,10 @@ func _root() -> GameRoot:
 	return r
 
 func _start(_r: GameRoot) -> void:
-	Game.run(&"start_campaign", [42])
-	Game.run(&"next_tick")
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	session.run(&"start_campaign", [42])
+	session.run(&"next_tick")
+	if not session.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
 
 func test_prisoner_report_and_read_only_dossier_keep_their_scenes_look() -> void:
 	for name: String in ["prisoner_panel", "battle_report_panel", "character_dossier"]:

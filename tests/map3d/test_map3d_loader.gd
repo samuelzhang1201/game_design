@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Swapping map data (spec 2026-09-20 §3): the build holds data plus a
 ## manifest; the game says honestly why there is no 3D map — missing, stale
 ## (rebuild), bad — and a pack can keep its 3D build's DATA anywhere (maps.csv
@@ -13,7 +13,7 @@ var _dir := RunDir.dir("loader_fixture")
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_dir))
 	var root := Node3D.new()
 	root.set_meta("map3d_world", WORLD)
@@ -87,7 +87,7 @@ func test_each_notice_says_what_to_run() -> void:
 
 func test_a_stale_build_shows_its_notice_and_does_not_load() -> void:
 	_manifest(JSON.stringify({"format_version": 1, "meta": WORLD}))
-	var v := Map3DView.create(Game.data, _dir + "/world.tscn")
+	var v := Map3DView.create(session.data, _dir + "/world.tscn")
 	add_child_autofree(v)
 	v.activate()
 	assert_false(v.is_loaded())
@@ -96,7 +96,7 @@ func test_a_stale_build_shows_its_notice_and_does_not_load() -> void:
 
 
 func test_a_packs_world_scene_is_under_scenes_and_its_data_in_its_map3d_dir() -> void:
-	var id := Game.data.map_id
+	var id := session.data.map_id
 	var scene := Map3DView.scene_path_for(id)
 	assert_eq(scene, "res://scenes/map3d/worlds/%s.tscn" % id, "every scene is under scenes/ (owner 2026-10-04)")
 	assert_eq(Map3DWorldLoader.data_dir(scene), DataRepository.map3d_dir_of(id),

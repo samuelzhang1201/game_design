@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## MapObjects: what lies under a map point (pin > line > land > water), the
@@ -76,37 +76,37 @@ func test_label_of_each_kind() -> void:
 # --- the province panel (user request 2026-09-09) ----------------------------
 
 func _player_realm() -> String:
-	return Game.data.resolve_realm("player_realm")
+	return session.data.resolve_realm("player_realm")
 
 func _own_province() -> String:
-	return MapOwnership.provinces_of(Game.data, Game.state, _player_realm())[0]
+	return MapOwnership.provinces_of(session.data, session.state, _player_realm())[0]
 
 func _foreign_province() -> String:
-	for code: String in Game.data.provinces:
-		if String(Game.data.provinces[code]["kingdom_code"]) != _player_realm():
+	for code: String in session.data.provinces:
+		if String(session.data.provinces[code]["kingdom_code"]) != _player_realm():
 			return code
 	return ""
 
 func test_house_of_uses_the_binding_then_the_capital_town() -> void:
-	Game.run(&"start_campaign", [42])
-	assert_false(Game.data.house_bindings.is_empty(), "the pack binds houses to land")
-	var bound: String = Game.data.house_bindings.keys()[0]
-	assert_eq(MapObjects.house_of(Game.data, bound),
-		"House " + String(Game.data.house_bindings[bound]))
+	session.run(&"start_campaign", [42])
+	assert_false(session.data.house_bindings.is_empty(), "the pack binds houses to land")
+	var bound: String = session.data.house_bindings.keys()[0]
+	assert_eq(MapObjects.house_of(session.data, bound),
+		"House " + String(session.data.house_bindings[bound]))
 	var unbound := _foreign_province()
-	var cap: Dictionary = Game.data.burgs[String(Game.data.provinces[unbound]["capital_burg"])]
-	assert_eq(MapObjects.house_of(Game.data, unbound), "House " + String(cap["label"]),
+	var cap: Dictionary = session.data.burgs[String(session.data.provinces[unbound]["capital_burg"])]
+	assert_eq(MapObjects.house_of(session.data, unbound), "House " + String(cap["label"]),
 		"an unbound province is held by the house of its seat")
 
 # --- info cards after Azgaar's burg editor (user request 2026-09-09) --------
 
 func test_burg_card_carries_the_towns_facts_and_goods() -> void:
-	Game.run(&"start_campaign", [42])
-	var realm: Dictionary = Game.data.kingdoms[_player_realm()]
+	session.run(&"start_campaign", [42])
+	var realm: Dictionary = session.data.kingdoms[_player_realm()]
 	var code := String(realm["capital_burg"])
-	var card := MapObjects.burg_card(Game.data, Game.state, code)
+	var card := MapObjects.burg_card(session.data, session.state, code)
 	assert_eq(String(card["kind"]), "burg")
-	assert_eq(String(card["title"]), String(Game.data.burgs[code]["label"]))
+	assert_eq(String(card["title"]), String(session.data.burgs[code]["label"]))
 	assert_string_contains(String(card["subtitle"]), String(realm["label"]))
 	var labels: Array = []
 	for f in card["fields"]:
@@ -115,18 +115,18 @@ func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 		assert_has(labels, want)
 	assert_true(card["features"].size() > 0, "a capital has walls or a citadel")
 	for f in card["features"]:
-		assert_true(Game.data.resource_icons.has(String(f)), "%s has a glyph" % f)
+		assert_true(session.data.resource_icons.has(String(f)), "%s has a glyph" % f)
 	assert_true(card["production"].size() > 0, "the capital makes something")
 	assert_gt(float(card["treasury"]), 0.0)
-	assert_eq(card["center"], Vector2(float(Game.data.burgs[code]["x"]), float(Game.data.burgs[code]["y"])))
+	assert_eq(card["center"], Vector2(float(session.data.burgs[code]["x"]), float(session.data.burgs[code]["y"])))
 
 ## A town card offers a spy too (owner 2026-09-28), aimed at the town's own
 ## point — burg_card's SPY_SEND wiring, untested until fix round 1.
 func test_burg_card_offers_a_spy_at_its_point() -> void:
-	Game.run(&"start_campaign", [42])
-	var realm: Dictionary = Game.data.kingdoms[_player_realm()]
+	session.run(&"start_campaign", [42])
+	var realm: Dictionary = session.data.kingdoms[_player_realm()]
 	var code := String(realm["capital_burg"])
-	var card := MapObjects.burg_card(Game.data, Game.state, code)
+	var card := MapObjects.burg_card(session.data, session.state, code)
 	var spy: Dictionary = {}
 	for a: Dictionary in card["actions"]:
 		if String(a["action_code"]) == "SPY_SEND":
@@ -136,8 +136,8 @@ func test_burg_card_offers_a_spy_at_its_point() -> void:
 	assert_eq(Vector2(float(p["x"]), float(p["y"])), card["center"], "aimed at the town's own point")
 
 func test_province_card_is_full_at_home_and_basic_abroad() -> void:
-	Game.run(&"start_campaign", [42])
-	var mine := MapObjects.province_card(Game.data, Game.state, _own_province())
+	session.run(&"start_campaign", [42])
+	var mine := MapObjects.province_card(session.data, session.state, _own_province())
 	assert_eq(String(mine["known"]), "full")
 	var labels: Array = []
 	for f in mine["fields"]:
@@ -145,18 +145,18 @@ func test_province_card_is_full_at_home_and_basic_abroad() -> void:
 	for want in ["Held by", "Seat", "Population", "Area", "Terrain", "Towns"]:
 		assert_has(labels, want)
 	assert_true(mine["production"].size() > 0, "the province's towns make goods")
-	var theirs := MapObjects.province_card(Game.data, Game.state, _foreign_province())
+	var theirs := MapObjects.province_card(session.data, session.state, _foreign_province())
 	assert_eq(String(theirs["known"]), "basic")
 	assert_eq(theirs["fields"].size(), 3, "house, seat and weather, nothing more")
 	assert_true(theirs["production"].is_empty())
 
 func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
-	Game.run(&"start_campaign", [42])
-	var goods := Game.data.world_table("economy", "goods")
-	assert_eq(MapObjects.good_tag(Game.data, "grain"), "tag_food")
+	session.run(&"start_campaign", [42])
+	var goods := session.data.world_table("economy", "goods")
+	assert_eq(MapObjects.good_tag(session.data, "grain"), "tag_food")
 	var tagged := 0
 	for g: String in goods:
-		if MapObjects.good_tag(Game.data, g) != "":
+		if MapObjects.good_tag(session.data, g) != "":
 			tagged += 1
 	assert_gt(float(tagged), goods.size() / 2.0, "most goods fall under a tagged glyph")
 
@@ -165,43 +165,43 @@ func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
 ## A regiment's card (owner 2026-09-15): the painting of its piece, its arms
 ## as icons with their counts, the host under arms, where it is quartered.
 func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
-	var mine := Game.data.resolve_realm("player_realm")
+	var mine := session.data.resolve_realm("player_realm")
 	var checked := 0
-	for r: Dictionary in MapObjects.regiments_of(Game.data, mine, Game.state):
+	for r: Dictionary in MapObjects.regiments_of(session.data, mine, session.state):
 		var code := String(r["regiment_code"])
-		var card := MapObjects.army_card(Game.data, code, Game.state)
+		var card := MapObjects.army_card(session.data, code, session.state)
 		assert_eq(String(card["kind"]), "army")
 		assert_eq(String(card["title"]), String(r["label"]))
-		var piece := MapObjects.army_piece(Game.data, r)
+		var piece := MapObjects.army_piece(session.data, r)
 		if String(r.get("is_naval", "0")) == "1":
 			assert_eq(piece, "fleet")
 		elif String(r.get("is_royal", "0")) == "1":
 			assert_eq(piece, "royal")
 		else:
-			assert_eq(piece, MapObjects.regiment_arm(Game.data, r))
-		assert_true(Game.data.army_art.has(piece), "%s has art" % piece)
+			assert_eq(piece, MapObjects.regiment_arm(session.data, r))
+		assert_true(session.data.army_art.has(piece), "%s has art" % piece)
 		assert_eq(String(card["piece"]), piece, "the card names its piece; CardArt finds the painting")
 		assert_false(card.has("painting"), "no art path is made in the engine")
 		var keys: Dictionary = {}
 		for st: Dictionary in card["stats"]:
 			keys[String(st["key"])] = String(st["text"])
 		var arms := 0
-		for unit: String in Game.data.world_table("military", "unit_types"):
+		for unit: String in session.data.world_table("military", "unit_types"):
 			if int(float(r.get(unit, 0))) > 0:
 				arms += 1
-		for unit: String in Game.data.world_table("military", "unit_types"):
+		for unit: String in session.data.world_table("military", "unit_types"):
 			var n := int(float(r.get(unit, 0)))
 			assert_eq(keys.has(unit), n > 0 and arms > 1, "%s: %s shown only when mustered beside another arm" % [code, unit])
 			if keys.has(unit):
 				assert_eq(keys[unit], MapObjects.grouped(n))
-		var hurt := ArmySystem.wounded_count(Game.data, Game.state, code)
-		var men := MapObjects.grouped(ArmySystem.living_count(Game.data, Game.state, code))
+		var hurt := ArmySystem.wounded_count(session.data, session.state, code)
+		var men := MapObjects.grouped(ArmySystem.living_count(session.data, session.state, code))
 		assert_eq(keys["army"], men if hurt == 0 else "%s (%s wounded)" % [men, MapObjects.grouped(hurt)], "the host under arms")
 		checked += 1
 	assert_gt(checked, 0)
-	assert_true(MapObjects.army_card(Game.data, "no_such_regiment").is_empty())
-	var arms := Game.data.world_table("military", "unit_types")
-	for piece: String in Game.data.army_art:
+	assert_true(MapObjects.army_card(session.data, "no_such_regiment").is_empty())
+	var arms := session.data.world_table("military", "unit_types")
+	for piece: String in session.data.army_art:
 		if not (arms.has(piece) or piece in ["fleet", "royal"]):
 			continue  # a figure only (the militia's): MapObjects.army_piece never returns it, so no card shows it
 		assert_true(GameArt.table(GameArt.ARMY_PAINTINGS).of(piece) is Texture2D, "%s's card painting is installed" % piece)
@@ -210,25 +210,25 @@ func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 ## "Stance", the diplomatic word) for the crown's own regiments, a landed
 ## stance for tomorrow beside it; a foe's card never shows one.
 func test_a_regiment_card_names_its_battle_stance() -> void:
-	var s := SuiteData.campaign(Game.data, 7)
-	var mine := Game.data.resolve_realm("player_realm")
-	var code := String((MapObjects.regiments_of(Game.data, mine)[0] as Dictionary)["regiment_code"])
+	var s := SuiteData.campaign(session.data, 7)
+	var mine := session.data.resolve_realm("player_realm")
+	var code := String((MapObjects.regiments_of(session.data, mine)[0] as Dictionary)["regiment_code"])
 	s.regiments[code]["stance"] = "hold"
 	var fields := {}
-	for f: Array in MapObjects.army_card(Game.data, code, s)["fields"]:
+	for f: Array in MapObjects.army_card(session.data, code, s)["fields"]:
 		fields[String(f[0])] = String(f[1])
-	assert_eq(fields.get("Battle stance", ""), String(Game.data.battle_stances["hold"]["label"]))
+	assert_eq(fields.get("Battle stance", ""), String(session.data.battle_stances["hold"]["label"]))
 	assert_false(fields.has("Stance"), "the diplomatic word is not used")
 	s.regiments[code]["stance_next"] = "steady"
 	fields = {}
-	for f: Array in MapObjects.army_card(Game.data, code, s)["fields"]:
+	for f: Array in MapObjects.army_card(session.data, code, s)["fields"]:
 		fields[String(f[0])] = String(f[1])
 	assert_eq(fields.get("Battle stance", ""), "%s, %s from tomorrow" % [
-		String(Game.data.battle_stances["hold"]["label"]), String(Game.data.battle_stances["steady"]["label"])])
+		String(session.data.battle_stances["hold"]["label"]), String(session.data.battle_stances["steady"]["label"])])
 	var foe: String = (s.foes.keys() as Array)[0]
 	var was := Intel.dev_all
 	Intel.dev_all = true
-	var foe_fields: Array = (MapObjects.army_card(Game.data, foe, s)["fields"] as Array).map(
+	var foe_fields: Array = (MapObjects.army_card(session.data, foe, s)["fields"] as Array).map(
 		func(f: Array) -> String: return String(f[0]))
 	Intel.dev_all = was
 	assert_false("Battle stance" in foe_fields, "never a foe's, even in dev mode")
@@ -238,40 +238,40 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 ## ground, morale, the wounded beside the headcount, the month's recovery
 ## and supply use, and the training and strength only as words.
 func test_a_regiment_card_shows_its_state() -> void:
-	var s := SuiteData.campaign(Game.data, 7)
-	var mine := Game.data.resolve_realm("player_realm")
-	var r: Dictionary = MapObjects.regiments_of(Game.data, mine, Game.state)[0]
+	var s := SuiteData.campaign(session.data, 7)
+	var mine := session.data.resolve_realm("player_realm")
+	var r: Dictionary = MapObjects.regiments_of(session.data, mine, session.state)[0]
 	var code := String(r["regiment_code"])
-	var heads := int(MapObjects.regiment_size(Game.data, r))
-	assert_false(People.move(Game.data, s, code, "fit", "wounded", 120, "card_wounded").has("error"))
-	var card := MapObjects.army_card(Game.data, code, s)
+	var heads := int(MapObjects.regiment_size(session.data, r))
+	assert_false(People.move(session.data, s, code, "fit", "wounded", 120, "card_wounded").has("error"))
+	var card := MapObjects.army_card(session.data, code, s)
 	var order: Array = []
 	var text: Dictionary = {}
 	for st: Dictionary in card["stats"]:
 		order.append(String(st["key"]))
 		text[String(st["key"])] = String(st["text"])
-		assert_ne(Words.text(Game.data, s, st["tooltip"]), "", "%s explains itself" % st["key"])
+		assert_ne(Words.text(session.data, s, st["tooltip"]), "", "%s explains itself" % st["key"])
 	for key in ["army_terrain", "army_height", "army_morale", "army_wounded", "army_supply", "army_training", "army_strength"]:
 		assert_true(text.has(key), key)
 	assert_true(text.has("army_height"))
 	assert_true(order.find("army_terrain") < order.find("army_strength"), "the state reads in order")
 	assert_eq(text["army"], "%s (120 wounded)" % MapObjects.grouped(heads))
 	assert_eq(text["army_morale"], "%d of 100" % int(s.regiments[code]["morale"]))
-	assert_eq(text["army_wounded"], "%d a month" % ArmySystem.wound_recovery(Game.data, 120))
-	var use := ArmySystem.supply_use(Game.data, r, s)
+	assert_eq(text["army_wounded"], "%d a month" % ArmySystem.wound_recovery(session.data, 120))
+	var use := ArmySystem.supply_use(session.data, r, s)
 	var held := ArmySystem.days_in_hand(int(s.regiments[code]["supplies"]), use)
 	var in_hand := mini(held, 999)
 	assert_eq(text["army_supply"], "%d day%s in hand" % [in_hand, "" if in_hand == 1 else "s"],
 		"the days the stores last, in words (AR-4: no multiplier, no ≈)")
-	assert_eq(text["army_height"], "%s m" % MapObjects.grouped(ArmySystem.elevation_of(Game.data, r, s)), "the metres alone")
+	assert_eq(text["army_height"], "%s m" % MapObjects.grouped(ArmySystem.elevation_of(session.data, r, s)), "the metres alone")
 	var supply_tip := ""
 	for st: Dictionary in card["stats"]:
 		if String(st["key"]) == "army_supply":
-			supply_tip = Words.text(Game.data, s, st["tooltip"])
-	assert_string_contains(supply_tip, "it carries %d days" % ArmySystem.carry_of(Game.data, s.regiments[code]))
-	assert_eq(text["army_training"], ArmySystem.training_grade(Game.data, int(s.regiments[code]["training"])))
+			supply_tip = Words.text(session.data, s, st["tooltip"])
+	assert_string_contains(supply_tip, "it carries %d days" % ArmySystem.carry_of(session.data, s.regiments[code]))
+	assert_eq(text["army_training"], ArmySystem.training_grade(session.data, int(s.regiments[code]["training"])))
 	assert_true(text["army_strength"] in ["Strong", "Average", "Weak"])
-	assert_eq(text["army_terrain"], ArmySystem.terrain_label(Game.data, r))
+	assert_eq(text["army_terrain"], ArmySystem.terrain_label(session.data, r))
 	# No number leaks for the hidden values.
 	assert_false(text["army_training"].is_valid_int())
 

@@ -1,17 +1,17 @@
-extends GutTest
+extends SessionTest
 ## Migrated from the old council screen's test suite (Task 6): CourtScreen is
 ## the trimmed order screen - numbers + orders only, no event panel/portraits
 ## (R10, that's the conversation stage's job now - Task 5). Each test below
 ## comments which old test it migrates and what changed and why.
 
 func _report_after_resolving_pending_event() -> TickReport:
-	var report: TickReport = Game.run(&"next_tick")
+	var report: TickReport = session.run(&"next_tick")
 	# Seed 42's first tick can itself roll a pending event (ev_08). Resolved
 	# directly on state (no court event panel exists any more) so each test
 	# below starts from a clean, deterministic pending_event == {} baseline,
 	# same convention test_conversation_scene.gd already uses.
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	if not session.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
 	return report
 
 func _screen() -> CourtScreen:
@@ -26,7 +26,7 @@ func _screen() -> CourtScreen:
 ## checks) and R10 (no court event panel any more - the incidental pending
 ## event is resolved directly on state, not via a court event button).
 func test_screen_builds_suggestion_executes_and_labels_are_natural_language() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -38,16 +38,16 @@ func test_screen_builds_suggestion_executes_and_labels_are_natural_language() ->
 		assert_false("_" in b.text, "label must be natural-language prose, not a code (R8)")
 	buttons[0].pressed.emit()
 	await wait_process_frames(2)
-	assert_ne(Game.state.recent_outcomes, [], "the click must actually execute an order")
+	assert_ne(session.state.recent_outcomes, [], "the click must actually execute an order")
 	# There is no End Turn (owner 2026-09-14): an order never moves the month.
 	assert_null(screen.find_child("EndTurn", true, false))
-	assert_eq(Game.state.tick, 1)
+	assert_eq(session.state.tick, 1)
 
 ## User ruling (2026-08-29, UI_example chrome, supersedes R1's card dock):
 ## metrics live in the TopBar strip along the top edge; the lettered
 ## suggestion buttons live in the right advice panel.
 func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -64,7 +64,7 @@ func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
 ## New CourtScreen-specific coverage (R1/R7/R9): the TopBar must reflect
 ## state immediately after an executed order, not just at enter_court time.
 func test_top_bar_refreshes_after_suggestion_executes() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -84,17 +84,17 @@ func test_top_bar_refreshes_after_suggestion_executes() -> void:
 ## Hovering a country swaps the left column to its card and restores the
 ## council log on the way out (user request 2026-09-09).
 func test_hovering_a_country_swaps_the_left_column() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var panel := screen.country_panel()
 	assert_not_null(panel, "court owns a country panel")
 	assert_false(panel.visible, "nothing hovered: the log has the column")
 	var log_visible: bool = screen.log_box.get_parent().visible
-	var mine := Game.data.resolve_realm("player_realm")
+	var mine := session.data.resolve_realm("player_realm")
 	panel.show_country(mine)
 	assert_true(panel.visible, "hovering a country shows its card")
-	assert_eq(panel.title_label().text, String(Game.data.kingdoms[mine]["label"]))
+	assert_eq(panel.title_label().text, String(session.data.kingdoms[mine]["label"]))
 	assert_gt(panel.rows().get_child_count(), 0, "with its facts")
 	panel.show_country("")
 	assert_false(panel.visible, "leaving the country puts the log back")
@@ -103,18 +103,18 @@ func test_hovering_a_country_swaps_the_left_column() -> void:
 
 ## The card reports who holds the land now, not the pack's starting map.
 func test_the_country_card_follows_conquest() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var panel := screen.country_panel()
-	var mine := Game.data.resolve_realm("player_realm")
+	var mine := session.data.resolve_realm("player_realm")
 	panel.show_country(mine)
 	var before: Array[String] = []
 	for child in panel.rows().get_children():
 		before.append(child.text)
-	var held := MapOwnership.provinces_of(Game.data, Game.state, mine)
-	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, held[0],
-		Game.data.resolve_realm("raider_realm"), "test"))
+	var held := MapOwnership.provinces_of(session.data, session.state, mine)
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.data, st, held[0],
+		session.data.resolve_realm("raider_realm"), "test"))
 	# No leave/re-enter: the card must notice the conquest on its own.
 	panel.show_country(mine)
 	var after: Array[String] = []
@@ -124,14 +124,14 @@ func test_the_country_card_follows_conquest() -> void:
 
 ## The detail column's Ask drops the question into the order box; nothing sends.
 func test_map_ask_fills_the_order_box_without_sending() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var map := screen.map3d_view()
 	# The pack is generated: ask about the bound realm's own capital. What the
 	# map sends for a click on it (a headless run does not load the 3D world).
-	var capital: Dictionary = Game.data.burgs[String(
-		Game.data.kingdoms[Game.data.resolve_realm("player_realm")]["capital_burg"])]
+	var capital: Dictionary = session.data.burgs[String(
+		session.data.kingdoms[session.data.resolve_realm("player_realm")]["capital_burg"])]
 	map.object_selected.emit({"title": String(capital["label"]),
 		"obj": {"kind": "burg", "code": String(capital["burg_code"])}})
 	await wait_process_frames(1)
@@ -145,12 +145,12 @@ func test_map_ask_fills_the_order_box_without_sending() -> void:
 ## Azgaar's burg editor); a foreign one shows only what is commonly known;
 ## water clears the column.
 func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(2)
 	# What the map sends for a click on a province (see above).
 	var map := screen.map3d_view()
-	var mine := MapOwnership.provinces_of(Game.data, Game.state, Game.data.resolve_realm("player_realm"))[0]
+	var mine := MapOwnership.provinces_of(session.data, session.state, session.data.resolve_realm("player_realm"))[0]
 	map.province_selected.emit(mine)
 	await wait_process_frames(1)
 	var panel := screen.detail_panel()
@@ -163,8 +163,8 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 	assert_has(texts, "Held by")
 	assert_true(panel.preview().visible, "a window onto the province")
 	var foreign := ""
-	for code: String in Game.data.provinces:
-		if String(Game.data.provinces[code]["kingdom_code"]) != Game.data.resolve_realm("player_realm"):
+	for code: String in session.data.provinces:
+		if String(session.data.provinces[code]["kingdom_code"]) != session.data.resolve_realm("player_realm"):
 			foreign = code
 			break
 	map.province_selected.emit(foreign)
@@ -183,7 +183,7 @@ func test_selecting_a_province_shows_its_card_in_the_detail_column() -> void:
 ## The court's council column (record, order box, suggestions) is
 ## hidden until the player enters it (user ruling 2026-09-09).
 func test_council_column_opens_from_the_handle_and_leaves() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var report := _report_after_resolving_pending_event()
 	var screen := _screen()
 	screen.enter_court(report)
@@ -206,7 +206,7 @@ func test_council_column_opens_from_the_handle_and_leaves() -> void:
 ## column is hidden, the map runs to the screen's margin under it, and the
 ## top bar's Crown opens and closes the realm's card.
 func test_the_column_is_hidden_until_something_is_chosen() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 	var screen := _screen()
 	await wait_process_frames(1)
 	var column := screen.get_node("%LogPanel") as Control
@@ -229,6 +229,6 @@ func test_the_column_is_hidden_until_something_is_chosen() -> void:
 	assert_true(column.visible, "it slides out, its card on it, rather than vanishing")
 	await wait_until(func() -> bool: return not column.visible, 2.0)
 	assert_false(column.visible, "and closes it again")
-	screen.detail_panel().show_province(String(Game.data.provinces.keys()[0]))
+	screen.detail_panel().show_province(String(session.data.provinces.keys()[0]))
 	assert_true(column.visible, "a clicked place opens it with its card")
 	assert_false(screen.dashboard().visible)

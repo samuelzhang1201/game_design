@@ -1,5 +1,5 @@
 # tests/ledger3d/test_ledger_math.gd
-extends GutTest
+extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The LEDGER view's pure maths (spec 2026-09-30 §7.3), and the rule that
 ## nothing under scripts/ledger3d reads the Game autoload.

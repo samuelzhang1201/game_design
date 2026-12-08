@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 
 
 func test_root_shot_frames_wait_for_overlay_startup() -> void:

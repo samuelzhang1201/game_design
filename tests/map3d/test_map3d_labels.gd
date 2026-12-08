@@ -1,4 +1,4 @@
-extends GutTest
+extends SessionTest
 ## Kingdom names on the 3D map (owner 2026-09-18, the migration list's
 ## second item): the 2D map's lettering — blackletter in the name's own case,
 ## the coast ink, faint — standing upright on the HUD over each kingdom's
@@ -25,11 +25,11 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	Game.run(&"start_campaign", [42])
+	session.run(&"start_campaign", [42])
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(Game.data, _fixture)
+	var v := Map3DView.create(session.data, _fixture)
 	# The view's scene is full-rect: without this its size is the runner's window, not 800x450,
 	# and its zoom ceiling and the names' size would depend on the machine and the tests before.
 	v.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -74,30 +74,30 @@ func test_a_name_fades_out_as_the_camera_comes_in() -> void:
 
 func test_the_players_realm_is_lettered_over_its_live_anchor() -> void:
 	var v := _view()
-	var mine := Game.data.resolve_realm("player_realm")
-	var anchor := MapOwnership.label_anchor(Game.data, Game.state, mine)
+	var mine := session.data.resolve_realm("player_realm")
+	var anchor := MapOwnership.label_anchor(session.data, session.state, mine)
 	v.look_at_pack(anchor, 20000.0)  # under the 450 px view's zoom ceiling, so the rig holds it
 	var e := _entry(v, mine)
 	assert_false(e.is_empty(), "the realm under the camera is lettered")
-	assert_eq(String(e["text"]), String(Game.data.kingdoms[mine]["label"]))
+	assert_eq(String(e["text"]), String(session.data.kingdoms[mine]["label"]))
 	assert_almost_eq((e["pos"] as Vector2).x, v.size.x * 0.5, 2.0, "over the anchor")
 	assert_almost_eq((e["pos"] as Vector2).y, v.size.y * 0.5, 2.0)
-	var mpp := Map3DGeometry.metres_per_pixel(20000.0, Game.data.bal("map3d_fov_deg"), v.size.y)
+	var mpp := Map3DGeometry.metres_per_pixel(20000.0, session.data.bal("map3d_fov_deg"), v.size.y)
 	assert_almost_eq(float(e["px"]), Map3DHudLabels.label_px(
-		Game.data.bal("map_label_scale_px") * 50.0, mpp,
-		Game.data.bal("map_label_min_px")), 0.5,
+		session.data.bal("map_label_scale_px") * 50.0, mpp,
+		session.data.bal("map_label_min_px")), 0.5,
 		"a word map_label_scale_px pack px tall, seen from the camera")
 	assert_almost_eq(float(e["fade"]), Map3DHudLabels.label_fade(float(e["px"]),
-		Game.data.bal("map_label_fade_from_px"), Game.data.bal("map_label_hide_px")), 0.0001,
+		session.data.bal("map_label_fade_from_px"), session.data.bal("map_label_hide_px")), 0.0001,
 		"shown far out, faded by its size")
 	assert_gt(float(e["fade"]), 0.0)
 
 
 func test_close_in_the_names_are_gone() -> void:
 	var v := _view()
-	var mine := Game.data.resolve_realm("player_realm")
-	for at_m: float in [Game.data.bal("map3d_zoom_min_m"), 5000.0]:
-		v.look_at_pack(MapOwnership.label_anchor(Game.data, Game.state, mine), at_m)
+	var mine := session.data.resolve_realm("player_realm")
+	for at_m: float in [session.data.bal("map3d_zoom_min_m"), 5000.0]:
+		v.look_at_pack(MapOwnership.label_anchor(session.data, session.state, mine), at_m)
 		assert_true(_entry(v, mine).is_empty(), "no name at %d m" % int(at_m))
 		await wait_process_frames(2)
 		assert_false(v.drawn_labels().has(mine), "and none lettered at %d m" % int(at_m))
@@ -107,8 +107,8 @@ func test_close_in_the_names_are_gone() -> void:
 ## it, never sliding back inside the frame.
 func test_a_name_is_pinned_to_its_anchor() -> void:
 	var v := _view()
-	var mine := Game.data.resolve_realm("player_realm")
-	var anchor := MapOwnership.label_anchor(Game.data, Game.state, mine)
+	var mine := session.data.resolve_realm("player_realm")
+	var anchor := MapOwnership.label_anchor(session.data, session.state, mine)
 	v.look_at_pack(anchor, 30000.0)
 	var at := _entry(v, mine)["pos"] as Vector2
 	v.look_at_pack(anchor + Vector2(60.0, 0.0), 30000.0)
@@ -121,12 +121,12 @@ func test_a_name_is_pinned_to_its_anchor() -> void:
 
 func test_a_conquest_moves_the_label() -> void:
 	var v := _view()
-	var mine := Game.data.resolve_realm("player_realm")
-	v.look_at_pack(MapOwnership.label_anchor(Game.data, Game.state, mine), 60000.0)
+	var mine := session.data.resolve_realm("player_realm")
+	v.look_at_pack(MapOwnership.label_anchor(session.data, session.state, mine), 60000.0)
 	var before := _entry(v, mine)
-	var raider := Game.data.resolve_realm("raider_realm")
-	for province: String in MapOwnership.provinces_of(Game.data, Game.state, raider):
-		Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, mine, "test: conquest"))
+	var raider := session.data.resolve_realm("raider_realm")
+	for province: String in MapOwnership.provinces_of(session.data, session.state, raider):
+		session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.data, st, province, mine, "test: conquest"))
 	var after := _entry(v, mine)
 	assert_false(before.is_empty() or after.is_empty())
 	assert_ne(after["pos"], before["pos"], "the anchor follows the land held")
@@ -134,8 +134,8 @@ func test_a_conquest_moves_the_label() -> void:
 
 func test_the_hud_letters_the_names() -> void:
 	var v := _view()
-	var mine := Game.data.resolve_realm("player_realm")
-	v.look_at_pack(MapOwnership.label_anchor(Game.data, Game.state, mine), 30000.0)
+	var mine := session.data.resolve_realm("player_realm")
+	v.look_at_pack(MapOwnership.label_anchor(session.data, session.state, mine), 30000.0)
 	await wait_process_frames(2)
 	assert_has(v.drawn_labels(), mine, "the HUD's draw letters the realm")
 
@@ -164,24 +164,24 @@ func test_the_capitals_name_fades_as_the_camera_comes_in() -> void:
 
 func test_the_players_capital_is_named_far_out_at_one_size() -> void:
 	var v := _view()
-	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
-	var burg: Dictionary = Game.data.burgs[String(realm["capital_burg"])]
+	var realm: Dictionary = session.data.kingdoms[session.data.resolve_realm("player_realm")]
+	var burg: Dictionary = session.data.burgs[String(realm["capital_burg"])]
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), 30000.0)
 	var e := _capital(v)
 	assert_false(e.is_empty(), "far out the capital is named")
 	assert_eq(String(e["text"]), String(burg["label"]))
-	assert_eq(float(e["px"]), Game.data.bal("map_capital_label_px"), "one size, not the ground's")
+	assert_eq(float(e["px"]), session.data.bal("map_capital_label_px"), "one size, not the ground's")
 	assert_almost_eq((e["pos"] as Vector2).x, v.size.x * 0.5, 2.0, "over its mark")
-	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), Game.data.bal("map3d_zoom_min_m"))
+	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), session.data.bal("map3d_zoom_min_m"))
 	assert_true(_capital(v).is_empty(), "close in the town itself is the mark")
 
 
 func test_a_lost_capital_is_not_named() -> void:
 	var v := _view()
-	var realm: Dictionary = Game.data.kingdoms[Game.data.resolve_realm("player_realm")]
-	var burg: Dictionary = Game.data.burgs[String(realm["capital_burg"])]
+	var realm: Dictionary = session.data.kingdoms[session.data.resolve_realm("player_realm")]
+	var burg: Dictionary = session.data.burgs[String(realm["capital_burg"])]
 	var province := String(burg["province_code"])
-	Game.fixture(func(st: GameState) -> void: MapOwnership.set_owner(Game.data, st, province, Game.data.resolve_realm("raider_realm"),
+	session.fixture(func(st: GameState) -> void: MapOwnership.set_owner(session.data, st, province, session.data.resolve_realm("raider_realm"),
 		"test: the capital falls"))
 	v.look_at_pack(Vector2(float(burg["x"]), float(burg["y"])), 30000.0)
 	assert_true(_capital(v).is_empty(), "the realm no longer holds it")

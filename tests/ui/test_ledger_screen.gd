@@ -1,15 +1,15 @@
-extends GutTest
+extends SessionTest
 ## The LEDGER screen (spec 2026-09-30 §6): lenses, the left column's card
 ## and list, drilling into an instance, and an order run for real.
 
 ## The court on a fresh reign; no test here needs the opening narration.
 func _court() -> GameRoot:
-	Game.run(&"start_campaign", [44])   # the seed Start Game begins
-	Game.run(&"next_tick")
+	session.run(&"start_campaign", [44])   # the seed Start Game begins
+	session.run(&"next_tick")
 	# the opening event waits on the table and holds the clock (owner
 	# 2026-10-02): answer it, so these tests measure the LEDGER's own hold
-	if not Game.state.pending_event.is_empty():
-		Game.run(&"apply_event_choice", [String(Game.state.pending_event["choices"][0]["choice_id"])])
+	if not session.state.pending_event.is_empty():
+		session.run(&"apply_event_choice", [String(session.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
@@ -31,7 +31,7 @@ func test_the_ledger_opens_on_the_whole_galaxy() -> void:
 	assert_eq(screen.lens(), "all")
 	assert_eq(screen.view().cluster(), "all")
 	assert_eq((screen.snapshot()["nodes"] as Array).size(),
-		(Ledger.galaxy(Game.data, Game.state, {})["nodes"] as Array).size())
+		(Ledger.galaxy(session.data, session.state, {})["nodes"] as Array).size())
 
 
 func test_a_tab_chooses_its_cluster_without_redrawing() -> void:
@@ -52,12 +52,12 @@ func test_a_tab_chooses_its_cluster_without_redrawing() -> void:
 func test_a_double_clicked_province_opens_frames_and_closes() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	var home := MapManors.home_province(Game.data, Game.state)
+	var home := MapManors.home_province(session.data, session.state)
 	screen.view().drill_requested.emit("province:" + home)
 	await wait_process_frames(1)
 	var manors := (screen.snapshot()["nodes"] as Array).filter(func(n: Dictionary) -> bool:
 		return String(n["type"]) == "manor")
-	assert_eq(manors.size(), MapManors.manors_of_province(Game.data, home, Game.state).size(), "its manors stand")
+	assert_eq(manors.size(), MapManors.manors_of_province(session.data, home, session.state).size(), "its manors stand")
 	assert_true(screen.opened().has(home))
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
 	assert_true(detail.has_content(), "the province's card")
@@ -84,7 +84,7 @@ func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
 	screen.view().drill_requested.emit("character:you")
 	await wait_process_frames(1)
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	assert_eq(detail.title_label().text, LedgerResolvers.label_of(Game.data, Game.state, "character:you"))
+	assert_eq(detail.title_label().text, LedgerResolvers.label_of(session.data, session.state, "character:you"))
 	assert_eq(screen.view().selected(), "character:you")
 
 
@@ -101,14 +101,14 @@ func test_there_is_no_2d_mode() -> void:
 func test_an_order_on_a_pool_runs_through_the_engine() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
-	var before := float(Game.state.metrics["treasury"])
+	var before := float(session.state.metrics["treasury"])
 	var menu: LedgerOrderMenu = screen.find_child("Orders", true, false)
 	screen.view().orders_requested.emit("type:civil_goods", Vector2(100, 100))
 	await wait_process_frames(1)
 	menu.hide()                      # PopupMenu hides BEFORE id_pressed, as for real
 	menu.id_pressed.emit(0)          # the first row: Buy civil goods
 	await wait_process_frames(1)
-	assert_lt(float(Game.state.metrics["treasury"]), before, "the purchase was paid")
+	assert_lt(float(session.state.metrics["treasury"]), before, "the purchase was paid")
 
 
 ## Refreshes, an order's state change among them, are drained once in
@@ -121,7 +121,7 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 	var before := screen._rebuilds
 	screen.refresh()
 	screen.refresh()
-	Game.fixture()
+	session.fixture()
 	assert_eq(screen._rebuilds, before, "nothing is drawn inside the calls")
 	# drained in _process: wait for a process frame, not a count of physics
 	# frames (several can run inside one slow process frame)
@@ -132,13 +132,13 @@ func test_refreshes_and_an_order_are_drawn_once_on_the_next_frame() -> void:
 
 func test_a_vanished_selection_takes_its_card() -> void:
 	var r: GameRoot = await _court()
-	Game.fixture(func(st: GameState) -> void: MissiveLog.add(Game.data, st, MissiveWriter.monthly(Game.data, st, st.tick)))
-	var rid := int((Game.state.missives[Game.state.missives.size() - 1] as Dictionary)["id"])
+	session.fixture(func(st: GameState) -> void: MissiveLog.add(session.data, st, MissiveWriter.monthly(session.data, st, st.tick)))
+	var rid := int((session.state.missives[session.state.missives.size() - 1] as Dictionary)["id"])
 	var screen := await _open(r)
 	screen.drill("report:%d" % rid)
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
 	assert_true(detail.has_content(), "the report's card")
-	Game.fixture(func(s: GameState) -> void: s.missives = Game.state.missives.filter(func(m: Dictionary) -> bool: return int(m["id"]) != rid))
+	session.fixture(func(s: GameState) -> void: s.missives = session.state.missives.filter(func(m: Dictionary) -> bool: return int(m["id"]) != rid))
 	var before := screen._rebuilds
 	screen.refresh()
 	# drained in _process: wait for a process frame, not a count of physics
@@ -152,7 +152,7 @@ func test_a_vanished_selection_takes_its_card() -> void:
 func test_closing_keeps_a_card_the_ledger_did_not_put_there() -> void:
 	var r: GameRoot = await _court()
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	detail.show_province(MapManors.home_province(Game.data, Game.state))
+	detail.show_province(MapManors.home_province(session.data, session.state))
 	var screen := await _open(r)
 	screen.close()
 	assert_true(detail.has_content(), "the player's own card stays")
@@ -168,23 +168,23 @@ func test_closing_keeps_a_card_the_ledger_did_not_put_there() -> void:
 
 func test_a_strand_opens_its_links_card() -> void:
 	var r: GameRoot = await _court()
-	var m: Character = Game.state.characters[String(Game.state.council["marshal"])]
-	Game.fixture(func(_st: GameState) -> void:
+	var m: Character = session.state.characters[String(session.state.council["marshal"])]
+	session.fixture(func(_st: GameState) -> void:
 		m.traits = ["venal"]
 		m.skills["sk_admin"] = 16
 		m.opinion = 50)
-	Game.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
-	for c in Game.state.regiments.keys():
-		Game.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
+	session.fixture(func(s: GameState) -> void: s.metrics["strategic"] = 1000000.0)
+	for c in session.state.regiments.keys():
+		session.fixture(func(s: GameState) -> void: s.regiments[c]["supplies"] = 0)
 	# the supply lines are the regiments' own now: the first land regiment
 	# runs one (spec 2026-10-07-army-supply-lines)
-	var codes: Array = Game.state.regiments.keys()
+	var codes: Array = session.state.regiments.keys()
 	codes.sort()
 	for c in codes:
-		if String(Units.row(Game.data, String(c)).get("is_naval", "0")) != "1":
-			Game.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
-				TownStores.realm_towns(Game.data, Game.state)[0], 1000, 1))
-			Game.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
+		if String(Units.row(session.data, String(c)).get("is_naval", "0")) != "1":
+			session.fixture(func(st: GameState) -> void: st.supply_lines[c] = SupplyLines.new_record(
+				TownStores.realm_towns(session.data, session.state)[0], 1000, 1))
+			session.fixture(func(s: GameState) -> void: s.supply_lines[c]["state"] = SupplyLines.FLOWING)
 			break
 	var screen := await _open(r)
 	var link: Dictionary = (screen.snapshot()["links"] as Array).filter(func(l: Dictionary) -> bool:
@@ -192,7 +192,7 @@ func test_a_strand_opens_its_links_card() -> void:
 	screen.view().thread_selected.emit(String(link["id"]) + "#1")
 	await wait_process_frames(1)
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	assert_eq(detail.title_label().text, LedgerCards.thread_entry(Game.data, Game.state, link)["title"])
+	assert_eq(detail.title_label().text, LedgerCards.thread_entry(session.data, session.state, link)["title"])
 
 
 ## Owner 2026-10-01 (replacing final review I1a): entering the LEDGER stops
@@ -212,34 +212,34 @@ func _space() -> void:
 
 func test_opening_the_ledger_stops_the_clock_until_the_player_starts_it() -> void:
 	var r: GameRoot = await _court()
-	var fast := int(Game.data.bal("time_speed_fast"))
-	Game.clock.set_speed(fast)
-	assert_eq(Game.clock.speed, fast)
+	var fast := int(session.data.bal("time_speed_fast"))
+	session.clock.set_speed(fast)
+	assert_eq(session.clock.speed, fast)
 	var screen := await _open(r)
-	assert_eq(Game.clock.speed, 0, "the LEDGER stops the clock")
+	assert_eq(session.clock.speed, 0, "the LEDGER stops the clock")
 	_space()
 	await wait_process_frames(1)
-	assert_eq(Game.clock.speed, 0, "Space does not start it while the LEDGER is open")
+	assert_eq(session.clock.speed, 0, "Space does not start it while the LEDGER is open")
 	var bar: TopBar = r.current_screen.top_bar()
-	for speed: int in [1, fast, int(Game.data.bal("time_speed_faster"))]:
+	for speed: int in [1, fast, int(session.data.bal("time_speed_faster"))]:
 		var b := bar.clock_button(speed)
 		assert_true(b.disabled, "the %d button is greyed" % speed)
 		b.pressed.emit()
-		assert_eq(Game.clock.speed, 0, "the %d button does not start it" % speed)
-	Game.clock.set_speed(1)
-	assert_eq(Game.clock.speed, 0, "nor does anyone else")
+		assert_eq(session.clock.speed, 0, "the %d button does not start it" % speed)
+	session.clock.set_speed(1)
+	assert_eq(session.clock.speed, 0, "nor does anyone else")
 	screen.close()
-	assert_eq(Game.clock.speed, 0, "closing leaves it paused")
-	assert_false(Game.clock.held)
+	assert_eq(session.clock.speed, 0, "closing leaves it paused")
+	assert_false(session.clock.held)
 	assert_false(bar.clock_button(1).disabled, "the play buttons are back")
-	if Game.has_method("toggle_clock"):  # Space pauses and resumes play (main, 2026-09-30)
+	if session.has_method("toggle_clock"):  # Space pauses and resumes play (main, 2026-09-30)
 		_space()
 		await wait_process_frames(1)
-		assert_gt(Game.clock.speed, 0, "after closing, Space starts it again")
+		assert_gt(session.clock.speed, 0, "after closing, Space starts it again")
 	else:
 		bar.clock_button(1).pressed.emit()
-		assert_eq(Game.clock.speed, 1, "after closing, play starts it again")
-	Game.clock.set_speed(0)
+		assert_eq(session.clock.speed, 1, "after closing, play starts it again")
+	session.clock.set_speed(0)
 
 
 ## Final review minors: the crumb names the realm, the chosen cluster and
@@ -254,14 +254,14 @@ func test_the_crumb_and_back_follow_the_opened_provinces() -> void:
 	assert_false(back.visible, "nothing opened: no Back")
 	screen.set_lens("economy")
 	var cluster_label := ""
-	for c: Dictionary in Game.data.ledger_clusters:
+	for c: Dictionary in session.data.ledger_clusters:
 		if String(c["lens"]) == "economy":
 			cluster_label = String(c["label"])
 	assert_eq(crumb.text, "Realm › " + cluster_label)
-	var home := MapManors.home_province(Game.data, Game.state)
+	var home := MapManors.home_province(session.data, session.state)
 	screen.drill("province:" + home)
 	assert_eq(crumb.text, "Realm › %s › %s" % [cluster_label,
-		LedgerResolvers.label_of(Game.data, Game.state, "province:" + home)])
+		LedgerResolvers.label_of(session.data, session.state, "province:" + home)])
 	assert_true(back.visible, "a province open: Back")
 	back.pressed.emit()
 	assert_eq(crumb.text, "Realm › " + cluster_label)
