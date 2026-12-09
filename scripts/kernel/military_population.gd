@@ -27,14 +27,16 @@ static func restricted(state: GameState, province: String, field := "") -> int:
 				total += int(promise["count"])
 	return total
 
-static func service_refusal(state: GameState, person: String) -> String:
+## Msg.ok(), or why `person` may not serve: a live promise not to fight
+## (order.refused.commander_promised[_until]), its saved reason nested.
+static func service_refusal(state: GameState, person: String) -> Dictionary:
 	if person.is_empty():
-		return ""
+		return Msg.ok()
 	# The person's first cohort by id that holds a live promise answers. UnitGait asks
 	# this of every marching unit's commander twice a tactical substep, so the person's
 	# cohorts come from MilitaryIndex, not from a scan of the whole ledger.
 	var first := ""
-	var refusal := ""
+	var refusal := Msg.ok()
 	for id: String in MilitaryIndex.cohorts_of(state, person):
 		var cohort: MilitaryCohort = state.military_cohorts[id]
 		if first != "" and id > first:
@@ -43,9 +45,12 @@ static func service_refusal(state: GameState, person: String) -> String:
 			if not promise_active(state, promise):
 				continue
 			var until_day := int(promise["until_day"])
-			var expiry := "indefinite" if until_day == 0 else "through absolute day %d, inclusive" % until_day
+			# the promise's reason is saved history (a sentence until I18N step 19)
+			var why: Variant = promise["reason"]
+			var said: Dictionary = why if Msg.is_message(why) else Msg.legacy(String(why))
 			first = id
-			refusal = "%s (%s)." % [String(promise["reason"]), expiry]
+			refusal = Msg.make("order.refused.commander_promised", {"reason": said}) if until_day == 0 \
+				else Msg.make("order.refused.commander_promised_until", {"reason": said, "day": until_day})
 			break
 	return refusal
 

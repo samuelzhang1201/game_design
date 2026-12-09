@@ -5,15 +5,15 @@ extends RefCounted
 ## The caller supplies the recruitment cap from data; survivors are not capped.
 static func composition(total: int, noble_permille: int, cap_permille: int) -> Dictionary:
 	if total <= 0:
-		return {"error": "Personnel total must be positive."}
+		return {"error": Msg.make("order.refused.army_total_not_positive")}
 	if cap_permille <= 0 or cap_permille > 1000:
-		return {"error": "Noble cap must be within the whole unit."}
+		return {"error": Msg.make("order.refused.army_noble_cap_bad")}
 	if noble_permille < 0 or noble_permille > cap_permille:
-		return {"error": "Requested noble share exceeds recruitment limits."}
+		return {"error": Msg.make("order.refused.army_noble_share_too_high")}
 	@warning_ignore("integer_division")
 	var nobles := maxi(1, total * noble_permille / 1000)
 	if nobles * 1000 > total * cap_permille:
-		return {"error": "Unit is too small for a commander within the noble cap."}
+		return {"error": Msg.make("order.refused.army_too_small_for_commander")}
 	return {"commoners": total - nobles, "noble_troops": nobles - 1, "commander": 1}
 
 ## Equipment quantities remain equipment: a ship's crew is not another ship.
@@ -76,7 +76,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 			if count != 1 or identity != "noble" or character == null or people.has(person):
 				return {"error": "A named officer needs one unique noble personnel place."}
 			var refusal := Commanders.candidate_error(repo, state, person)
-			if refusal != "":
+			if not Msg.is_ok(refusal):
 				return {"error": refusal}
 			if character.family_name != String(raw["family_name"]) or int(character.attributes.get("health", 0)) <= 0:
 				return {"error": "Named personnel must retain their family and be alive."}
@@ -101,7 +101,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 		unit_additions[cohort.unit_code] = int(unit_additions.get(cohort.unit_code, 0)) + cohort.fit
 	for code: String in unit_additions:
 		var refusal := capacity_error(repo, state, code, int(unit_additions[code]))
-		if refusal != "": return {"error": refusal}
+		if not Msg.is_ok(refusal): return {"error": refusal}
 	for id: String in additions:
 		var cohort: MilitaryCohort = additions[id]
 		StateTx.put(state.military_cohorts, id, cohort)
@@ -290,13 +290,14 @@ static func assigned_living(state: GameState, code: String) -> int:
 			total += cohort.fit + cohort.wounded
 	return total
 
-static func capacity_error(repo: DataRepository, state: GameState, code: String, added := 0) -> String:
+## Msg.ok() when `added` more personnel fit the unit, else why not (a message).
+static func capacity_error(repo: DataRepository, state: GameState, code: String, added := 0) -> Dictionary:
 	var cap := int(repo.bal("army_living_cap_men"))
-	if cap <= 0: return "Living personnel capacity must be positive."
+	if cap <= 0: return Msg.make("order.refused.army_capacity_not_positive")
 	var remaining := maxi(0, cap - assigned_living(state, code))
 	if added > remaining or assigned_living(state, code) > cap:
-		return "Unit limit is %d fit plus wounded including assembling personnel; %d places remain." % [cap, remaining]
-	return ""
+		return Msg.make("order.refused.army_capacity_full", {"cap": cap, "remaining": remaining})
+	return Msg.ok()
 
 ## Captives and released civilians never remain in their original fighting unit.
 static func living(state: GameState, code: String) -> int:

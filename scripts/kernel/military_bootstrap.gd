@@ -76,7 +76,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 
 static func integrity_error(repo: DataRepository, state: GameState) -> String:
 	var pending := RecruitmentSystem.pending_new_units(repo, state)
-	if pending.has("error"): return String(pending.error)
+	if pending.has("error"): return String(pending.error) if pending.error is String else Msg.key_of(pending.error)
 	for code: String in state.army_roster:
 		if not state.military_rosters.has(code):
 			return "Initialized unit has no personnel roster: " + code
@@ -118,7 +118,7 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 			return {"error": "Equipment and source personnel disagree for " + code}
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
 		if composition.has("error"):
-			return {"error": code + ": " + String(composition["error"])}
+			return {"error": code + ": " + Msg.key_of(composition["error"])}
 		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), assigned)
 		if person.is_empty():
 			return {"error": "No eligible unassigned commander for " + code}
@@ -407,7 +407,7 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 		if commanders.has(person) or cohort == null or cohort.person_id != person \
 				or cohort.unit_code != code or cohort.fit != 1 \
 				or cohort.stage != "active" or character == null \
-				or Commanders.candidate_error(repo, state, person) != "" \
+				or not Msg.is_ok(Commanders.candidate_error(repo, state, person)) \
 				or character.kingdom != unit.get("kingdom_code", "") \
 				or not MapObjects.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
 			return "Invalid saved commander appointment: " + code

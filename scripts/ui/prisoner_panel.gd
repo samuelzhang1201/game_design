@@ -161,7 +161,7 @@ func _proposal_selected(_index: int) -> void:
 	var request: Dictionary = proposal.get("request", {})
 	var lines: PackedStringArray = [status.capitalize() + ". Agreed price: " + UiPalette.format_int(int(request.get("money", 0))) + " gold.", String(request.get("reason", ""))]
 	if status == "fulfilling": lines.append("Instructions are riding to the holders; await their receipt.")
-	if status in ["rejected", "failed", "unconfirmed"]: lines.append(String(proposal.get("reason", "The agreement could not be fulfilled.")))
+	if status in ["rejected", "failed", "unconfirmed"]: lines.append(Words.text(session.kernel.data, session.kernel.state, proposal.get("reason", "The agreement could not be fulfilled.")))
 	for party: String in required:
 		var label := String(_view.get("realm_labels", {}).get(party, party))
 		lines.append(label + ": " + ("accepted" if bool(consents[party]) else "rejected") if consents.has(party) else label + ": awaiting decision")

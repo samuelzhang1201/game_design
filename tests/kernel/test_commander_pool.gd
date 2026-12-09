@@ -89,7 +89,7 @@ func test_authored_fields_are_valid_and_each_priority_is_stable() -> void:
 		var id := String(row["id"])
 		if not repo.commanders.has(id): continue
 		var definition: Dictionary = repo.commanders[id]
-		assert_eq(Commanders.candidate_error(repo, state, id), "", id)
+		assert_eq(Commanders.candidate_error(repo, state, id), Msg.ok(), id)
 		for key: String in ["ambition", "loyalty", "integrity", "boldness", "piety", "compassion", "vanity", "temper", "pragmatism", "policy_sensitivity", "health", "wealth", "prestige", "influence"]:
 			assert_true(String(row[key]).is_valid_int(), id + " integer " + key)
 			assert_between(int(row[key]), 0, 100, id + " " + key)

@@ -134,7 +134,7 @@ func refresh_quote() -> void:
 	%Share.text = "Requested noble share: %s%% · commander included in the final share" % str(%Nobles.value / 10.0)
 	%Confirm.disabled = _quote.has("error")
 	%Refusal.visible = _quote.has("error")
-	%Refusal.text = "Cannot recruit: " + String(_quote["error"]) if _quote.has("error") else ""
+	%Refusal.text = "Cannot recruit: " + Words.text(session.kernel.data, session.kernel.state, _quote["error"]) if _quote.has("error") else ""
 	if not _quote.has("composition"):
 		%Quote.text = ""
 	else:
@@ -153,7 +153,7 @@ func refresh_quote() -> void:
 			%Quote.text += "\nFinal unit: %d commoners · %d noble troops · %d commander" % [int(final["commoners"]), int(final["noble_troops"]), int(final["commander"])]
 	var lines: Array[String] = []
 	for project: Dictionary in session.kernel.state.recruitment_projects.values():
-		lines.append("%s · %s · %d / %d days%s" % [_project_name(project), String(project["status"]), int(project["worked_days"]), int(project["build_days"]), "\n" + String(project["pause_reason"]) if String(project.get("pause_reason", "")) != "" else ""])
+		lines.append("%s · %s · %d / %d days%s" % [_project_name(project), String(project["status"]), int(project["worked_days"]), int(project["build_days"]), "\n" + Words.text(session.kernel.data, session.kernel.state, project["pause_reason"]) if not Msg.is_ok(project.get("pause_reason", "")) else ""])
 		if project.has("completion_composition"):
 			var people := 0
 			var nobles := 0

@@ -93,7 +93,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			var offer := RecruitmentSystem.quote(data, state, req.params)
 			if BattleOrders.available_gold(state) < int(offer.get("gold", 0)):
 				return Msg.make("order.refused.recruit_reserved_rewards")
-			return Msg.legacy(String(offer.get("error", "")))
+			return offer.get("error", Msg.ok())
 		"BUILD_ECONOMIC":
 			if not req.params.get("project", "") in ["granary", "road"]:
 				return Msg.make("order.refused.bad_project")
@@ -773,7 +773,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Dic
 		"respond": result = PrisonerDisposition.respond(data, candidate, id, player, req.params.accepted)
 		"settle": result = PrisonerCommunications.fulfill(data, candidate, id)
 	if result.has("error"):
-		failed["error"] = Msg.legacy(String(result.error))
+		failed["error"] = result.error if Msg.is_message(result.error) else Msg.legacy(String(result.error))
 		return failed
 	if command == "respond" and candidate.prisoner_proposals[id].has("communications"):
 		var communication: Dictionary = candidate.prisoner_proposals[id].communications
@@ -827,7 +827,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 	if req.action_code == "ARMY_RECRUIT" and req.target == "":
 		var previous := RecruitmentSystem.replay(state, req.params)
 		if previous.has("error"):
-			return {"action_code": req.action_code, "ok": false, "error": Msg.legacy(String(previous["error"]))}
+			return {"action_code": req.action_code, "ok": false, "error": Msg.legacy(previous["error"]) if previous["error"] is String else previous["error"]}
 		if not previous.is_empty():
 			var id := String(req.params["request_id"])
 			return (state.recruitment_projects[id]["action_outcome"] as Dictionary).duplicate(true) \
