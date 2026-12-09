@@ -95,7 +95,7 @@ func _read_drawn() -> Dictionary:
 ## Where the 3D map under the room draws each regiment, pack px; {} when there
 ## is no map (none built, the suite): the pieces then stand at the kernel's spot.
 func _map_drawn() -> Dictionary:
-	var root := get_parent() as GameRoot
+	var root := get_parent() as GameShell
 	var screen: Node = root.current_screen if root != null else null
 	if screen == null or not screen.has_method("map3d_view"):
 		return {}
@@ -242,7 +242,7 @@ func _push_board_hover(uv: Vector2) -> void:
 
 ## A note on the easel: the full Missive board opens on it, over the room.
 func _on_note(id: int) -> void:
-	var root := get_parent() as GameRoot
+	var root := get_parent() as GameShell
 	if root != null:
 		root.open_missive_over_war_room(id)
 
@@ -365,7 +365,7 @@ var _deploy_then := Callable()
 
 ## The × button: leave through GameRoot's one door (it asks when drafts stand).
 func request_close() -> void:
-	var root := get_parent() as GameRoot
+	var root := get_parent() as GameShell
 	if root != null:
 		root.leave_war_room(Callable())
 	else:

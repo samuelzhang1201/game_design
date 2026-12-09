@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bm412i32xxmku"]
 
-[ext_resource type="Script" uid="uid://br0jhmcn648oj" path="res://scripts/ui/game_root.gd" id="1"]
+[ext_resource type="Script" uid="uid://br0jhmcn648oj" path="res://scripts/app/game_root.gd" id="1"]
 [ext_resource type="PackedScene" uid="uid://2c4t42umilan" path="res://scenes/hud/load_wheel.tscn" id="2_ni5ms"]
 
 [node name="GameRoot" type="Control" unique_id=1342953500]

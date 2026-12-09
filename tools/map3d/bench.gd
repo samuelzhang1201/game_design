@@ -150,14 +150,14 @@ func _ready() -> void:
 			var kv := args[i + 1].split("=")
 			if kv.size() == 2:
 				session.kernel.data.balance[kv[0]] = float(kv[1])
-	GameRoot.stepwise_overlays = false
+	GameShell.stepwise_overlays = false
 	var root := (load("res://scenes/game_root.tscn") as PackedScene).instantiate() as GameRoot
 	_root = root
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in 4:
 		await get_tree().process_frame
-	root._switch_to(GameRoot.State.COURT)
+	root._switch_to(GameShell.State.COURT)
 	root.current_screen.enter_court(null)
 	var li := args.find("--layer")
 	if li >= 0 and li + 1 < args.size():

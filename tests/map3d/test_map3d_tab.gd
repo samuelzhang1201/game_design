@@ -30,7 +30,7 @@ func _court(has_scene: bool = true) -> GameRoot:
 	add_child_autofree(r)
 	r.force_map3d_scene(has_scene)
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	return r
@@ -109,11 +109,11 @@ func test_map3d_default_zero_holds_the_view_unloaded() -> void:
 
 func test_the_choice_follows_the_player_to_the_next_screen() -> void:
 	var r: GameRoot = await _court()
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	await wait_process_frames(2)
 	assert_true(_shows_3d(r), "3D on the new screen")
 	r.set_height_view(true)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	await wait_process_frames(2)
 	assert_true(_shows_3d(r), "HEIGHTS keeps the new screen 3D")
 	assert_eq(r.current_screen.map3d_view().manor_theme(), "heights")

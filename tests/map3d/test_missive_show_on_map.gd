@@ -30,7 +30,7 @@ func _court() -> GameRoot:
 	add_child_autofree(r)
 	r.force_map3d_scene(true)
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	session.kernel.data.balance["map3d_default"] = 0.0

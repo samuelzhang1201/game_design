@@ -1,17 +1,13 @@
-class_name GameRoot
+class_name GameShell
 extends Control
-## Flow state machine (spec §2). Owns exactly one screen scene at a time;
-## screens signal upward, GameRoot decides what comes next. R restarts (R12).
-## Also owns the pause menu (user ruling 2026-08-31): the TopBar's MENU
-## button (via session.menu_requested) or Esc opens Resume / Save / Load /
-## Restart / Quit to Desktop.
+## The in-game shell (#513 step 5, layer 3): everything a reign's screens stand in.
+## The overlays and their doors (ledger, war room, missives, laws, info), battles and
+## prisoners, the bottom bar and the news ticker, the map view switches, audiences
+## and the day's and month's news. It runs under the flow, GameRoot
+## (scripts/app/game_root.gd), which extends it: the flow says which top-level
+## state the game is in, and the shell never names it (its hooks, at the end).
 ##
-## Read in this order: Boot (the launch up to the title and the overlays),
-## Entering a reign (the four ways a reign starts or ends: begin_new_reign,
-## continue_saved_reign, load_saved_reign, restart_reign), Overlays (each made
-## with its rule for a screen switch), the clock (_process steps a PlayClock;
-## DayNews words each day), Settings (GameSettings keeps them, this applies
-## them), the tools over the map (one door, one at a time), then the screens.
+
 
 ## DAY_RUN (the end-turn calendar screen) was removed 2026-09-18 (owner):
 ## time runs on the clock in COURT and CONVERSATION, and nothing led there.
@@ -31,14 +27,10 @@ const OVERLAY_SCENES := ["res://scenes/screens/ledger_screen.tscn", "res://scene
 	"res://scenes/panels/country_panel.tscn", "res://scenes/panels/realm_dashboard.tscn",
 	"res://scenes/panels/military_panel.tscn", "res://scenes/panels/map_detail_panel.tscn"]
 
-const BGM_PATH := "res://assets/audio/BGM.mp3"
-const BGM_VOLUME_DB := -12.0
-
 var state: State = State.MENU
 var current_screen: Node
 var _pending_report: TickReport
 var _pause_menu: Control
-var _pause_status: Label
 var _battle_encounter: BattleEncounterPanel
 var _battle_panel: BattlePanel
 var _prisoner_panel: Control
@@ -63,7 +55,6 @@ var _news_ticker: NewsTicker
 ## by the menus' FPS row whatever DEV MODE says (owner 2026-10-10).
 var _fps_counter: FpsCounter
 var _info_screen: InfoScreen
-var _bgm: AudioStreamPlayer
 ## The PROVINCES tab's state (user request 2026-09-09): root-owned so it
 ## survives moving between screens, applied to whichever screen's map shows.
 var _height_view := false
@@ -76,20 +67,6 @@ var _army_view := false
 var _map3d_view := false
 ## Test/tool seam for "the pack has a built 3D scene": -1 asks the disk.
 var _map3d_scene := -1
-
-## The design viewport (project.godot window/size): all UI is authored
-## against this and scaled to the player's screen by the canvas_items+expand
-## stretch. The OS window may never shrink below it, or panels would clip.
-const MIN_WINDOW_SIZE := Vector2i(1280, 720)
-
-## The kept 3D world (Map3DWorldCache) outlives the screens, not the game:
-## the showing screen's world is handed back first so the clear frees it
-## (a world still lent would be kept by its view's own teardown, and leak).
-func _exit_tree() -> void:
-	if current_screen != null and current_screen.has_method("map3d_view") \
-			and current_screen.map3d_view() != null:
-		(current_screen.map3d_view() as Map3DView).release_world()
-	Map3DWorldCache.clear()
 
 ## Whether the overlays are made one per process frame after the title shows
 ## (the launch black's loading wheel turns over the wait). The suite's pre-run
@@ -125,60 +102,10 @@ const OVERLAY_SCENE_OF := {&"_make_ledger": "res://scenes/screens/ledger_screen.
 ## else its own, made before any child enters the tree (Session.of).
 var session: Session
 
-func _enter_tree() -> void:
-	if session != null:
-		return
-	session = Session.of(self)
-	if session == null:
-		session = Session.new()
-		add_child(session)
-	Session.provide(self, session)
-
-func _ready() -> void:
-	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
-		# the player's files from before the user folder's rename
-		UserDirMigration.copy_missing(UserDirMigration.legacy_dir(), OS.get_user_data_dir(),
-			PackedStringArray(["save.json", "config.json", "settings.cfg"]))
-	__prepare()
-	if stepwise_overlays:
-		await get_tree().process_frame
-		if not is_inside_tree():
-			return
-	__show_title()
-	await __make_overlays()
-
-## Everything the first frame needs, before any screen.
-func __prepare() -> void:
-	# the heavy art on worker threads first (BootLoads): the overlays' load()
-	# then waits on threads running side by side, and the title's living map
-	# opens once the world is in
-	BootLoads.start(session.kernel.data, OVERLAY_SCENES)
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# Fit-any-screen guarantee: fullscreen scales the whole UI to the monitor
-	# (stretch settings in project.godot); a windowed player cannot drag the
-	# window smaller than the design size.
-	get_window().min_size = MIN_WINDOW_SIZE
-	# One game-wide Theme, inherited by every screen (see UiPalette).
-	theme = UiPalette.build_theme()
-	session.menu_requested.connect(toggle_pause_menu)
-	session.on(&"decision", _on_battle_decision_changed)
-	session.on(&"day_stopped", __on_day_stopped)
-	__settings.load_saved(session.kernel.data.balance)
-	__settings.changed.connect(__on_setting_changed)
-	Intel.dev_all = __settings.dev_mode()
-
-## The title, and the title's own curtain (and its wheel) takes the launch
-## black over.
-func __show_title() -> void:
-	_switch_to(State.MENU)
-	var black := get_node_or_null("PreMenuBlack")
-	if black != null:
-		black.queue_free()
-
 ## The overlays in OVERLAY_STEPS order: one per frame when stepwise (a scene
 ## still on its worker thread is waited for in frames), all at once otherwise.
 ## Ends with overlays_ready.
-func __make_overlays() -> void:
+func make_overlays() -> void:
 	for step: StringName in OVERLAY_STEPS:
 		if stepwise_overlays:
 			await get_tree().process_frame
@@ -196,128 +123,6 @@ func overlays_are_ready() -> bool:
 	return _overlays_made
 
 
-# --- Entering a reign ---------------------------------------------------------
-# Four ways a reign replaces whatever ran before, each a public entry:
-#   begin_new_reign       the title's Take the Throne
-#   continue_saved_reign  the title's Continue the Chronicle
-#   load_saved_reign      the pause menu's Load Game
-#   restart_reign         the pause menu's Restart / the R key (back to the title)
-# The title's two are guarded: one entry per launch black, and a click in the
-# launch's first frames waits for the overlays. The three that open a reign
-# clear the old one's panels (__reign_replaced) and end on the table
-# (__lay_reign); restart only clears and returns to the title.
-
-var __entering := false
-
-## Whether a title entry is under way (waiting for the overlays, or making
-## the campaign): a second Start or Continue meanwhile is dropped.
-func is_entering_reign() -> bool:
-	return __entering
-
-## Takes the title's entry guard, waiting for the overlays if they are still
-## being made. False when another entry already holds it.
-func __claim_entry() -> bool:
-	if __entering:
-		return false
-	__entering = true
-	if not _overlays_made:
-		await overlays_ready
-	return true
-
-## Whatever the old reign left in the panels goes: the spy reports waiting or
-## open, the month's report, the missive badge.
-func __reign_replaced(report: TickReport) -> void:
-	_reset_reports()
-	_pending_report = report
-	refresh_missive_badge()
-
-## The reign laid on the table: the title hands its map over; the opening
-## narration (when `story` has beats) or the court; the matter waiting is
-## announced; the map is laid from the title's last frame when the title
-## swept into it.
-func __lay_reign(story: Array = []) -> void:
-	if current_screen is MainMenu:
-		(current_screen as MainMenu).hand_over()
-	if not story.is_empty():
-		_switch_to(State.CONVERSATION)
-		current_screen.start(story, _pending_report)
-	else:
-		_switch_to(State.COURT)
-		current_screen.enter_court(_pending_report)
-		_pending_report = null
-	_announce_waiting_matter()
-	_land_on_table()
-
-## Take the Throne. The reign begins over two frames (owner 2026-10-10: no
-## stall as the game opens): the campaign and its opening month are made in
-## this one, under the title as it lies; the title hands its map over and the
-## screen is laid in the next, so no single frame does both. It opens with the
-## game background as a nameless narration beat (user ruling 2026-08-30) —
-## and only that (owner 2026-10-02: 背景介绍之后，不要立即开始剧情): the
-## council's matters then wait on the table by the seal until the player
-## clicks that minister (audience_with).
-func begin_new_reign() -> void:
-	var claimed: bool = await __claim_entry()
-	if not claimed:
-		return
-	# The reign and its opening month go in one step: the month runs only on a
-	# reign that started (the kernel's next_tick does nothing without one).
-	var started := {}
-	session.send(&"start_campaign", [44], func(r: Kernel.Result) -> void: started["result"] = r)
-	var opening: TickReport = await session.ask(&"next_tick")   # the opening month
-	if started["result"] != Kernel.Result.OK:
-		__entering = false
-		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(started["result"], session.kernel.last_error_detail))
-		return
-	__reign_replaced(opening)
-	await get_tree().process_frame
-	__entering = false
-	__lay_reign(OpeningNarration.beats(session.kernel.data))
-
-## Continue the Chronicle: the save is read first (a missing one says so and
-## the title stays), then the title leaves exactly as Take the Throne does —
-## the sweep to the loaded reign's home, the map laid on the table (owner
-## 2026-10-01). A save of another pack swaps the world under the title, so
-## that one goes straight in. A decision still pending waits on the table with
-## its presenter, as it does in play (owner 2026-10-02).
-func continue_saved_reign() -> void:
-	var claimed: bool = await __claim_entry()
-	if not claimed:
-		return
-	__entering = false
-	var pack := session.kernel.data.map_id
-	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
-	if loaded != Kernel.Result.OK:
-		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(loaded, session.kernel.last_error_detail))
-		return
-	__reign_replaced(null)
-	var menu := current_screen as MainMenu
-	if menu != null and session.kernel.data.map_id == pack and menu.leave(__lay_reign, session.kernel.state):
-		return
-	__lay_reign()
-
-## Load Game from the pause menu: the court reconvenes on the loaded state,
-## suggestions returning next tick; a decision still pending waits on the
-## table with its presenter (owner 2026-10-02).
-func load_saved_reign() -> void:
-	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
-	if loaded != Kernel.Result.OK:
-		_pause_status.text = CampaignMessages.text(loaded, session.kernel.last_error_detail)
-		return
-	_pause_menu.visible = false
-	__reign_replaced(null)
-	__lay_reign()
-
-## Restart (R12): back to the title with a clean campaign and LLM seam.
-func restart_reign() -> void:
-	_reset_reports()
-	_pending_report = null
-	_pause_menu.visible = false
-	session.send(&"restart")
-	_switch_to(State.MENU)
-
 ## The news bar names who waits with the event on the table (owner
 ## 2026-10-02), once a month while it waits.
 var _announced_event := ""
@@ -332,22 +137,10 @@ func _announce_waiting_matter() -> void:
 	if p != "":
 		session.publish_news("%s waits to put a matter before you." % session.kernel.state.characters[p].display_name)
 
-## THE MAP LAID ON THE TABLE (owner 2026-10-01): from the title's last frame,
-## when the title left through its sweep (Take the Throne or Continue the
-## Chronicle); nothing otherwise.
-func _land_on_table() -> void:
-	var frame := session.landing_frame
-	session.landing_frame = null
-	var table_pieces: Array[Control] = [_bottom_bar, _news_ticker]
-	var landing := TableLanding.play(self, current_screen, frame, table_pieces)
-	if landing != null and _pause_menu != null:
-		move_child(_pause_menu, get_child_count() - 1)
-
-
 # --- Overlays ---------------------------------------------------------------
 # The panels that live above whichever screen shows, made once (most at
 # launch, OVERLAY_STEPS; a few on first use) and kept across screen swaps.
-# Each is made by __new_overlay and placed by __place_overlay, which records
+# Each is made by __new_overlay and placed by place_overlay, which records
 # what it does when the screen beneath it changes (its switch rule, used by
 # _settle_overlay); the stacking order is _overlays_in_order.
 
@@ -365,7 +158,7 @@ func __new_overlay(path: String, node_name := "", hidden := false) -> Node:
 
 ## Puts `o` in the tree with its switch rule (none: it is only raised) and
 ## settles it for the screen now showing.
-func __place_overlay(o: Node, on_switch: Callable = Callable()) -> void:
+func place_overlay(o: Node, on_switch: Callable = Callable()) -> void:
 	add_child(o)
 	if on_switch.is_valid():
 		__on_switch[o] = on_switch
@@ -386,7 +179,7 @@ func _raise_overlays() -> void:
 			move_child(o, get_child_count() - 1)
 
 ## One overlay as a screen switch leaves it: its switch rule (shut, hidden,
-## the bar shown off the title — see __place_overlay), then raised over the
+## the bar shown off the title — see place_overlay), then raised over the
 ## screens. A null overlay (not made yet) is skipped.
 func _settle_overlay(o: Node, new_state: State) -> void:
 	if o == null:
@@ -413,14 +206,14 @@ func _make_ledger() -> void:
 	_ledger_screen = __new_overlay("res://scenes/screens/ledger_screen.tscn", "LedgerScreen")
 	_ledger_screen.show_requested.connect(_on_ledger_show)
 	_ledger_screen.closed.connect(_sync_map_view)
-	__place_overlay(_ledger_screen, func(_s: State) -> void: _ledger_screen.close())
+	place_overlay(_ledger_screen, func(_s: State) -> void: _ledger_screen.close())
 	get_viewport().size_changed.connect(_fit_ledger)
 
 func _make_war_room() -> void:
 	_war_room_screen = __new_overlay("res://scenes/screens/war_room_screen.tscn", "WarRoomScreen")
 	_war_room_screen.closed.connect(_sync_map_view)
 	_war_room_screen.closed.connect(_refresh_battle_encounter)
-	__place_overlay(_war_room_screen, __war_room_on_switch)
+	place_overlay(_war_room_screen, __war_room_on_switch)
 	get_viewport().size_changed.connect(_fit_war_room)
 
 ## A screen switch shuts the room (the old column is gone: nothing to unroll
@@ -437,16 +230,16 @@ func _make_missive() -> void:
 	# the board shown marks every letter seen (owner 2026-10-10)
 	_missive_screen.visibility_changed.connect(_mark_seen_if_shown)
 	session.on(&"missives_seen", refresh_missive_badge.bind(false))
-	__place_overlay(_missive_screen, func(_s: State) -> void: _missive_screen.visible = false)
+	place_overlay(_missive_screen, func(_s: State) -> void: _missive_screen.visible = false)
 
 func _make_laws() -> void:
 	_laws_screen = __new_overlay("res://scenes/screens/laws_screen.tscn", "LawsScreen", true)
-	__place_overlay(_laws_screen, func(_s: State) -> void: _laws_screen.close())
+	place_overlay(_laws_screen, func(_s: State) -> void: _laws_screen.close())
 
 func _make_report_popup() -> void:
 	_report_popup = __new_overlay("res://scenes/panels/missive_report_popup.tscn", "MissiveReportPopup", true)
 	_report_popup.sealed.connect(_on_report_sealed)
-	__place_overlay(_report_popup, __report_popup_on_switch)
+	place_overlay(_report_popup, __report_popup_on_switch)
 
 ## Only a switch to MENU forces the report shut (a reset already emptied
 ## _pending_reports there, or the campaign is being left outright): any other
@@ -460,25 +253,25 @@ func __report_popup_on_switch(new_state: State) -> void:
 
 func _make_info() -> void:
 	_info_screen = __new_overlay("res://scenes/screens/info_screen.tscn", "InfoScreen")
-	__place_overlay(_info_screen, func(_s: State) -> void: _info_screen.hide())
+	place_overlay(_info_screen, func(_s: State) -> void: _info_screen.hide())
 
 func _make_bottom_bar() -> void:
 	_bottom_bar = __new_overlay("res://scenes/hud/bottom_bar.tscn", "BottomBar", true)
 	_bottom_bar.tab_selected.connect(_on_bottom_tab)
-	__place_overlay(_bottom_bar, __shown_off_title(_bottom_bar))
+	place_overlay(_bottom_bar, __shown_off_title(_bottom_bar))
 
 ## The persistent transparent news strip (user request 2026-08-31): pinned
 ## just above the bottom tab bar on every gameplay screen; on THE WAR TABLE the
 ## slip lies between the bookmark groups.
 func _make_news_ticker() -> void:
 	_news_ticker = __new_overlay("res://scenes/hud/news_ticker.tscn", "NewsTicker", true)
-	__place_overlay(_news_ticker, __shown_off_title(_news_ticker))
+	place_overlay(_news_ticker, __shown_off_title(_news_ticker))
 	_bottom_bar.slip_moved.connect(_news_ticker.place_on_table)
 
 func _make_fps_counter() -> void:
 	_fps_counter = load("res://scenes/hud/fps_counter.tscn").instantiate()
 	add_child(_fps_counter)
-	_fps_counter.visible = __settings.show_fps()
+	_fps_counter.visible = game_settings.show_fps()
 
 ## The last step: what needs several overlays, the music, the canonical order.
 func _finish_overlays() -> void:
@@ -491,7 +284,6 @@ func _finish_overlays() -> void:
 	session.battle_view_requested.connect(_open_battle_for)
 	session.on(&"revision", _refresh_battle_panel)
 	_laws_screen.above = [_report_popup, _pause_menu]
-	_start_bgm()
 	_raise_overlays()
 
 func _make_battle_encounter() -> void:
@@ -627,42 +419,32 @@ func _refresh_king_map() -> void:
 	if int(view.get_meta("battle_snapshot_revision", -1)) != _battle_view_revision:
 		view.apply_battle_snapshot(BattlePresentation.map_snapshot(session.kernel.data, session.kernel.state, session.kernel.data.resolve_realm("player_realm")))
 		view.set_meta("battle_snapshot_revision", _battle_view_revision)
-	var snapshot := _king_bridge.make(session.kernel.data, session.kernel.state, __settings.dev_mode())
+	var snapshot := _king_bridge.make(session.kernel.data, session.kernel.state, game_settings.dev_mode())
 	if int(view.get_meta("king_snapshot_revision", -1)) != _king_bridge.revision:
 		view.call("apply_snapshot", snapshot)
 		view.set_meta("king_snapshot_revision", _king_bridge.revision)
-
-## The frame: the king's map, then the play clock while time may run.
-func _process(delta: float) -> void:
-	_refresh_king_map()
-	if __time_may_run():
-		session.clock.step(delta, __no_report_waiting, __on_day_ended)
-
-## The play clock (session.clock): days run only through it.
-func play_clock() -> PlayClock:
-	return session.clock
 
 ## Time runs on the court or the conversation, on a running clock, with the
 ## pause menu shut and no spy's report open or waiting (a sealed one may still
 ## be flying to the tab): no time banks behind it, or the days it held back
 ## would all run the frame after its Seal (final review M6).
-func __time_may_run() -> bool:
+func time_may_run() -> bool:
 	if not state in [State.COURT, State.CONVERSATION] or session.kernel.state == null or session.clock.speed <= 0:
 		return false
 	if _pause_menu != null and _pause_menu.visible:
 		return false
-	return __no_report_waiting()
+	return no_report_waiting()
 
 ## Asked again before each day of a frame: a spy's arrival (on_new_missives)
 ## can leave a report waiting mid-loop, and no further day runs once it does
 ## (spec 2026-09-28 §2 — the two-spies-in-one-frame case).
-func __no_report_waiting() -> bool:
+func no_report_waiting() -> bool:
 	return _pending_reports.is_empty() and not _report_popup.visible
 
 ## One completed day, for the player: its news (dated the day that ended, not
 ## the one begun), its new letters, and on the month's end the report and the
 ## waiting matter.
-func __on_day_ended(out: Dictionary) -> void:
+func on_day_ended(out: Dictionary) -> void:
 	var notices: Dictionary = out["day_start"]
 	var before := works_progress(notices)
 	var missives_before := int(notices["missive_id"])
@@ -695,7 +477,7 @@ func __on_day_ended(out: Dictionary) -> void:
 
 ## The kernel stopped the day on an error: the news bar says so (the session holds
 ## the clock until the player restarts or loads).
-func __on_day_stopped(error: String) -> void:
+func on_day_stopped(error: String) -> void:
 	session.publish_news("The day's resolution stopped: " + error)
 
 ## The kernel's `decision` event: the clock has already stopped for it (the session
@@ -764,141 +546,19 @@ func announce_month(report: TickReport) -> void:
 	session.publish_news("The month closes: the crown's treasury %+d gold, your purse %+d gold." % [roundi(crown), roundi(lord)])
 	_announce_waiting_matter()
 
-## Space pauses and resumes the game (owner 2026-09-30: 空格键可以暂停或者继续
-## 游戏) on every screen of play — taken in _input, before a focused button
-## could read it as ui_accept, but never from a text box (the talk box) and
-## never under the pause menu.
-func _input(event: InputEvent) -> void:
-	if state == State.MENU or not event is InputEventKey:
-		return
-	var key := event as InputEventKey
-	if not key.pressed or key.echo or key.keycode != KEY_SPACE \
-			or key.ctrl_pressed or key.alt_pressed or key.meta_pressed or key.shift_pressed:
-		return
-	if _pause_menu != null and _pause_menu.visible:
-		return
-	var focus := get_viewport().gui_get_focus_owner()
-	if focus is LineEdit or focus is TextEdit:
-		return
-	ClockControls.toggle(session.clock)
-	get_viewport().set_input_as_handled()
-
-func _unhandled_input(event: InputEvent) -> void:
-	if state == State.MENU:
-		return
-	if not _overlays_made:
-		return
-	if event.is_action_pressed("restart") and not _pause_menu.visible:
-		restart_reign()
-	elif event.is_action_pressed("ui_cancel"):
-		toggle_pause_menu()
-
-## The pause menu lives above every screen (built last, kept as a sibling
-## that survives _switch_to's screen swaps). Its look is scenes/screens/pause_menu.tscn
-## (owner 2026-10-02): the same window as the title's leather menu — the
-## window leather, the width, the primary first row (owner 2026-09-30:
-## 游戏开始的UI和游戏内的menu功能要一致); the settings rows and Quit, made here
-## for both menus, stand before its status line.
-func _build_pause_menu() -> void:
-	_pause_menu = load("res://scenes/screens/pause_menu.tscn").instantiate()
-	var col := _pause_menu.get_node("Panel/Col")
-	(col.get_node("Resume") as Button).pressed.connect(toggle_pause_menu)
-	(col.get_node("SaveGame") as Button).pressed.connect(_on_menu_save)
-	(col.get_node("LoadGame") as Button).pressed.connect(load_saved_reign)
-	(col.get_node("Restart") as Button).pressed.connect(restart_reign)
-	_pause_status = col.get_node("Status")
-	for b: Button in __settings.buttons() + [quit_button()]:
-		col.add_child(b)
-		col.move_child(b, _pause_status.get_index())
-	__place_overlay(_pause_menu)
-
-## Background music from app start, looping across every screen (GameRoot
-## outlives all screen swaps, so the track never restarts on navigation).
-## Loads via the import pipeline with a raw-file fallback (same reasoning as
-## UiPalette.load_art: exported builds pack imports, fresh checkouts and
-## headless runs may not have imported yet). Missing file = silent, no error.
-func _start_bgm() -> void:
-	var stream: AudioStream = null
-	if ResourceLoader.exists(BGM_PATH):
-		stream = load(BGM_PATH) as AudioStream
-	elif FileAccess.file_exists(BGM_PATH):
-		var mp3 := AudioStreamMP3.new()
-		mp3.data = FileAccess.get_file_as_bytes(BGM_PATH)
-		stream = mp3
-	if stream == null:
-		return
-	if stream is AudioStreamMP3:
-		stream.loop = true
-	_bgm = AudioStreamPlayer.new()
-	_bgm.name = "Bgm"
-	_bgm.stream = stream
-	_bgm.volume_db = BGM_VOLUME_DB
-	add_child(_bgm)
-	_bgm.play()
-	_bgm.stream_paused = not __settings.music_on()
-
 # --- Settings ---------------------------------------------------------------
 # The values, their file and the menu rows are GameSettings'; what a turned
 # setting changes in the running game is here.
 
-var __settings := GameSettings.new()
+var game_settings := GameSettings.new()
 
 ## The player's settings (the title's and the pause menu's rows).
 func settings() -> GameSettings:
-	return __settings
-
-func __on_setting_changed(kind: String) -> void:
-	match kind:
-		"music":
-			if _bgm != null:
-				_bgm.stream_paused = not __settings.music_on()
-		"fps":
-			if _fps_counter != null:
-				_fps_counter.visible = __settings.show_fps()
-		"dev":
-			_apply_dev_mode()
-		"quality":
-			# worn at once by the showing 3D map and the war room
-			if current_screen != null and current_screen.has_method("map3d_view"):
-				var v: Map3DView = current_screen.map3d_view()
-				if v != null:
-					v.set_quality(__settings.quality_here())
-			if _war_room_screen != null:
-				_war_room_screen.set_tier(__settings.quality_here())
-
-## DEV MODE: the showing map follows at once, a map made later on its first
-## sync; the LEDGER's fog lifts on its next snapshot.
-func _apply_dev_mode() -> void:
-	Intel.dev_all = __settings.dev_mode()
-	if current_screen != null and current_screen.has_method("map3d_view"):
-		var v: Map3DView = current_screen.map3d_view()
-		if v != null:
-			v.set_dev_mode(__settings.dev_mode())
-	if _ledger_screen != null:
-		_ledger_screen.refresh()
+	return game_settings
 
 ## Test seam.
 func fps_counter() -> FpsCounter:
 	return _fps_counter
-
-## Test seam.
-func bgm_player() -> AudioStreamPlayer:
-	return _bgm
-
-## Both menus' last row, the same words in both.
-func quit_button() -> Button:
-	var b := GameSettings.menu_button("Quit to Desktop", func() -> void: leave_war_room(get_tree().quit))
-	b.name = "Quit"
-	return b
-
-func toggle_pause_menu() -> void:
-	if state == State.MENU or _pause_menu == null:
-		return
-	_pause_status.text = ""
-	_pause_menu.visible = not _pause_menu.visible
-
-func pause_menu() -> Control:
-	return _pause_menu
 
 # --- The tools over the map --------------------------------------------------
 # LEDGER, WAR ROOM, MISSIVE and LAWS lie over the map one at a time: each
@@ -1392,13 +1052,6 @@ func news_ticker() -> NewsTicker:
 func info_screen() -> InfoScreen:
 	return _info_screen
 
-func _on_menu_save() -> void:
-	if session.kernel.state == null:
-		_pause_status.text = "No realm to preserve."
-		return
-	_pause_status.text = "The realm is preserved." if session.save_campaign(session.save_path) \
-		else "The scribes failed us."
-
 func _switch_to(new_state: State) -> void:
 	if current_screen != null:
 		# the old screen dies at the frame's end, the new one loads now: its
@@ -1411,9 +1064,8 @@ func _switch_to(new_state: State) -> void:
 	match new_state:
 		State.MENU:
 			current_screen = MENU_SCENE.instantiate()
-			current_screen.start_requested.connect(begin_new_reign)
-			current_screen.load_requested.connect(continue_saved_reign)
-			current_screen.settings = __settings.buttons()
+			_wire_title(current_screen)
+			current_screen.settings = game_settings.buttons()
 			current_screen.quit = quit_button()
 		State.CONVERSATION:
 			current_screen = CONVERSATION_SCENE.instantiate()
@@ -1491,3 +1143,29 @@ func open_recruitment() -> void:
 
 func recruitment_panel() -> Control:
 	return _recruitment_panel
+
+
+# --- The flow's hooks ---------------------------------------------------------
+# The shell never names the flow above it (#513, layer 4): what it needs of the
+# flow is one of these, overridden there (GameRoot). Each does nothing here.
+
+## Shows or hides the pause menu (GameRoot).
+func toggle_pause_menu() -> void:
+	pass
+
+## The menus' last row, Quit to Desktop (GameRoot); null without a flow.
+func quit_button() -> Button:
+	return null
+
+## Applies DEV MODE to the map and the ledger (GameRoot).
+func _apply_dev_mode() -> void:
+	pass
+
+## Connects the title's Take the Throne and Continue the Chronicle to entering a
+## reign (GameRoot).
+func _wire_title(_menu: Node) -> void:
+	pass
+
+## One of OVERLAY_STEPS: the pause menu (GameRoot).
+func _build_pause_menu() -> void:
+	pass

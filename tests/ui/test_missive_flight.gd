@@ -23,7 +23,7 @@ func _root() -> GameRoot:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	return r
@@ -149,7 +149,7 @@ func test_a_restart_mid_report_clears_the_queue_without_crashing() -> void:
 	assert_eq(r.pending_reports(), [])
 	# The hotkey, on a fresh reign.
 	session.run(&"start_campaign", [42])
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	r.on_new_missives([_spy_letter(), _spy_letter()])
 	assert_true(r.report_popup().visible)
@@ -198,11 +198,11 @@ func test_the_popup_survives_a_switch_to_conversation_but_not_to_menu() -> void:
 	var id := _spy_letter()
 	r.on_new_missives([id])
 	assert_true(r.report_popup().visible)
-	r._switch_to(GameRoot.State.CONVERSATION)
+	r._switch_to(GameShell.State.CONVERSATION)
 	assert_true(r.report_popup().visible, "an open report survives a switch to CONVERSATION")
 	assert_true(r.report_popup().get_index() > r.current_screen.get_index(),
 		"the popup stays stacked above the new screen")
-	r._switch_to(GameRoot.State.MENU)
+	r._switch_to(GameShell.State.MENU)
 	assert_false(r.report_popup().visible, "MENU always closes it")
 
 

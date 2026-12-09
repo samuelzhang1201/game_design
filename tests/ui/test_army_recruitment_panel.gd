@@ -125,7 +125,7 @@ func test_root_connects_both_hosts_and_keeps_the_modal_lazy() -> void:
 	add_child_autofree(root)
 	await wait_process_frames(2)
 	assert_null(root.recruitment_panel())
-	for screen: GameRoot.State in [GameRoot.State.COURT, GameRoot.State.CONVERSATION]:
+	for screen: GameShell.State in [GameShell.State.COURT, GameShell.State.CONVERSATION]:
 		root._switch_to(screen)
 		root.current_screen.military_panel().recruitment_requested.emit()
 		assert_true(root.recruitment_panel().visible)
@@ -138,7 +138,7 @@ func test_escape_closes_recruitment_before_pause_menu_and_scene_keeps_look() -> 
 	var root: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(root)
 	await wait_process_frames(2)
-	root._switch_to(GameRoot.State.COURT)
+	root._switch_to(GameShell.State.COURT)
 	root.open_recruitment()
 	var panel := root.recruitment_panel()
 	var frame := panel.get_node("Frame") as PanelContainer

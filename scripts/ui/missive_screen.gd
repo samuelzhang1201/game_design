@@ -147,7 +147,7 @@ func select(id: int) -> void:
 	_selected = id
 	session.send(&"mark_missive_read", [id])
 	refresh()
-	var root := get_parent() as GameRoot
+	var root := get_parent() as GameShell
 	if root != null:
 		root.refresh_missive_badge(false)
 

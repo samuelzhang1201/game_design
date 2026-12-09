@@ -55,7 +55,7 @@ func test_continue_the_chronicle_lays_the_map_on_the_table() -> void:
 	session.landing_frame = ImageTexture.create_from_image(img)  # as the sweep would leave it
 	r.current_screen.row("LoadGame").pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.COURT, "the chronicle resumes at court")
+	assert_eq(r.state, GameShell.State.COURT, "the chronicle resumes at court")
 	assert_null(session.landing_frame, "the frame is taken once")
 	assert_not_null(r.find_child("TableLanding", false, false), "and laid on the table")
 
