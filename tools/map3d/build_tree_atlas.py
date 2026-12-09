@@ -2,7 +2,7 @@
 
   python3 tools/map3d/build_tree_atlas.py
 
-Owner 2026-10-01 (树木一旦把标尺拉到20km以下就非常丑非常假): every crown on the 3D
+2026-10-01 (树木一旦把标尺拉到20km以下就非常丑非常假): every crown on the 3D
 map is a camera-facing PHOTO CARD (scripts/map3d/tree_card.gdshader) cut from
 an aerial photograph of one real tree on white, rendered by the art pipeline
 (assets/imagegen/tree_crown_prompts.csv, Z-Image and Qwen-Image-2512 side by
@@ -55,7 +55,7 @@ def trim_fit(rgba):
     cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
     cell.paste(im, ((CELL - im.width) // 2, (CELL - im.height) // 2))
     # the cut-out's rim eroded by ERODE px: what the white ground left in it
-    # read as a pale fringe round every crown (a critic, 2026-10-01)
+    # read as a pale fringe round every crown (a critic)
     r, g, b, a = cell.split()
     for _ in range(ERODE):
         a = a.filter(ImageFilter.MinFilter(3))

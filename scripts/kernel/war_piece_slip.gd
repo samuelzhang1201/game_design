@@ -1,13 +1,13 @@
 class_name WarPieceSlip
 extends RefCounted
-## The slip a pointer resting on a WAR ROOM piece raises (owner 2026-10-07:
+## The slip a pointer resting on a WAR ROOM piece raises (
 ## 棋子的tooltip显示基本战斗数据): the unit the piece stands for (one piece a
 ## unit, spec 2026-10-07-army-split-and-ground §5.4; `lines` still lists several
 ## when given them) with its arm and heads, its defend and attack on the
 ## ground where it stands now (ArmySystem.power), its readiness and morale, and
 ## its supplies with the days they last ("Supplies 1,240 (≈ 18 days)") —
 ## and a supply line broken because its town lies ahead of it, its name in
-## rubric (`SupplyLines.slip_words`, owner 2026-10-10). Pure and read-only; only the player's own regiments are pieces.
+## rubric (`SupplyLines.slip_words`). Pure and read-only; only the player's own regiments are pieces.
 
 
 ## One reading per regiment code, in the order given.

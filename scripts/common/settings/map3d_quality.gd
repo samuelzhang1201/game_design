@@ -28,7 +28,7 @@ static func num(r: Dictionary, key: String, fallback: float = 1.0) -> float:
 ## design px: the tier's render_scale of it, held under its max_px_scale (empty:
 ## no cap). A Retina window is ~2.4x the 1280x720 design, so it renders at
 ## most max_px_scale there, while a 1080p one (1.5x) is untouched (perf P0
-## 2026-10-11: the near zoom is pixel-bound).
+## the near zoom is pixel-bound).
 static func px_scale(r: Dictionary, window_scale: float) -> float:
 	var s := window_scale * num(r, "render_scale")
 	var cap := num(r, "max_px_scale", 0.0)

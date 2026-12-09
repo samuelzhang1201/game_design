@@ -7,7 +7,7 @@ extends RefCounted
 ## shared vertices 97% of it is one. Positions are the pack's whole METRES
 ## (ArmySystem); an edge's cost is its clear-road metres x 1000, so a metre of
 ## road on the plain costs 1000. Cached per pack, forgotten by load_map.
-## The COURIER's network (courier_of_pack, owner 2026-10-11) adds the pack's
+## The COURIER's network (courier_of_pack) adds the pack's
 ## rivers (kind "river", at road_speed's river pace) and sends every edge over
 ## ground too steep for a horse round it (MarchPath, water open): the detour
 ## rides as offroad / sea stretches, its cost their sum. The drawn network

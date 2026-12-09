@@ -1,4 +1,4 @@
-// A settlement on the 3D map (placeholder, owner 2026-09-18): a hollow ring
+// A settlement on the 3D map (placeholder): a hollow ring
 // of constant SCREEN size, a billboard facing the camera, drawn without the
 // depth test so it reads over a ridge like a pin. A QuadMesh of 1x1 is
 // grown in the vertex stage to the ring's size at its distance (the
@@ -6,7 +6,7 @@
 // anti-aliased stroke with a dark keyline so a pale ring holds on pale
 // ground.
 //
-// Fix round 1 (owner 2026-09-18): at a near, steep-angle zoom the camera
+// Fix round 1: at a near, steep-angle zoom the camera
 // still sees to the horizon, so every ring in the frustum was drawing,
 // unoccluded (no depth test) — hundreds of far rings, proven by bench (see
 // task-3-report.md). Each tier now carries max_view_m (camera-to-settlement
@@ -16,7 +16,7 @@
 // collapses the quad to zero size at/beyond it, so a culled ring costs no
 // fill at all, not just zero alpha.
 //
-// Owner 2026-09-20: the dot now shows only at the farthest zoom — min_view_m
+// the dot now shows only at the farthest zoom — min_view_m
 // (balance.csv map3d_dot_min_view_m) hides it below that distance, fading in
 // over the SAME fade_start share mirrored inward (min_view_m ..
 // min_view_m / fade_start), so the near band widens with the far one instead
@@ -31,14 +31,14 @@ render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, depth_test_dis
 
 uniform vec4 colour : source_color = vec4(1.0);
 uniform vec4 keyline : source_color = vec4(0.08, 0.08, 0.08, 0.8);
-uniform float dot_px = 0.0;    // the solid dot's diameter, window px (owner 2026-09-19)
-uniform float inner_px = 0.0;  // a second, darker disc centred in the dot, window px (owner 2026-09-20)
+uniform float dot_px = 0.0;    // the solid dot's diameter, window px
+uniform float inner_px = 0.0;  // a second, darker disc centred in the dot, window px
 uniform float ring_px = 14.0;  // outer diameter, window px; 0 = no ring
 uniform float line_px = 2.0;   // stroke, window px
 uniform float lift_px = 3.0;
 uniform float px_per_dist = 0.001;
 uniform float max_view_m = 1000000.0;  // beyond this, gone
-uniform float min_view_m = 0.0;  // nearer than this, gone (0 = never; owner 2026-09-20)
+uniform float min_view_m = 0.0;  // nearer than this, gone (0 = never)
 uniform float fade_start = 0.8;  // share of max_view_m / min_view_m where each fade begins
 
 varying vec2 v_px;    // this fragment's offset from the centre, window px
@@ -67,8 +67,8 @@ void vertex() {
 
 void fragment() {
 	float r = length(v_px);
-	// The solid dot (every settlement since 2026-09-19), anti-aliased, with
-	// a dark keyline round its own rim (owner 2026-09-20: white needs it far
+	// The solid dot (every settlement), anti-aliased, with
+	// a dark keyline round its own rim (white needs it far
 	// more than the old black dot did, to hold on bright ground).
 	float disc = clamp(0.5 * dot_px - r + 0.5, 0.0, 1.0);
 	float dot_key = 0.0;

@@ -2,7 +2,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The LEDGER's readers return the truth the real systems hold (spec
-## 2026-09-30 §7.2); Ledger turns it into belief (Task 4).
+## §7.2); Ledger turns it into belief (Task 4).
 
 var data: DataRepository
 var s: GameState

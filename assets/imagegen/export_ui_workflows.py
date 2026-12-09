@@ -37,7 +37,7 @@ EXPORTS = [
      "8 steps, CFG 1, res_multistep; distilled, so no negative path (NEGATIVE.txt not applied).\n"
      "Bulk: python3 assets/imagegen/generate.py --model zimage --ids K-01"),
     ("CC Qwen-Image-2512 T2I", "qwen2512_template.json", {"model": "qwen2512fast", "id": "K-01"},
-     "Qwen-Image-2512 Q6_K GGUF (Alibaba, 20B, Apache 2.0) - the game's main 2D model (owner 2026-09-30).\n"
+     "Qwen-Image-2512 Q6_K GGUF (Alibaba, 20B, Apache 2.0) - the game's main 2D model (2026-09-30).\n"
      "Needs the ComfyUI-GGUF node. Lightning LoRA strength 1 = 8 steps CFG 1 (qwen2512fast);\n"
      "strength 0 + 50 steps + CFG 4 = full quality with NEGATIVE.txt (qwen2512). GGUF, not fp8: MPS upcasts fp8 to 16-bit.\n"
      "Bulk: python3 assets/imagegen/generate.py --model qwen2512fast --ids K-01"),

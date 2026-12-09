@@ -1,6 +1,6 @@
 class_name Map3DHudBadges
 extends Map3DHudPiece
-## MANORS' output badges on the 3D map's HUD (owner 2026-09-19, the 2D map's
+## MANORS' output badges on the 3D map's HUD (the 2D map's
 ## — ManorBadges), over the kingdom names.
 
 var _drawn := 0

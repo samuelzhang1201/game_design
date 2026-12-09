@@ -9,7 +9,7 @@ Source: `assets/3D/model_wip/tripo_inbox/units/no-rigging/soldier/tripo/medieval
 Work file (git-ignored): `assets/3D/model_wip/blender_output/units/soldier/arp_knight_20261018/soldier_knight_arp.blend`
 (`soldier_knight_arp_palmfwd_backup.blend` = before the rest-pose fix). Not installed in the game. Game GLBs: `…/arp_knight_20261018/export/` (`export.py`).
 
-Done in the owner's Blender through the MCP (`ctx.py` gives ARP's operators the 3D viewport they need):
+Done in the Blender through the MCP (`ctx.py` gives ARP's operators the 3D viewport they need):
 
 1. Mesh scaled 1 m → 1.8 m, doubles merged (10,792 → 5,262 verts), transforms applied; faces −Y.
 2. ARP Smart, body markers placed from mesh slices; 3 spine bones, 5 fingers (voxel engine).
@@ -37,7 +37,7 @@ Done in the owner's Blender through the MCP (`ctx.py` gives ARP's operators the 
    bone-parents `Sword` (short_sword) on `.r` as is and `Shield` (round_shield) on `.l` turned 90°
    about the grip and 3 cm out, so its face is on the back of the hand (Mixamo's shield arm lies
    across the chest, knuckles to the right). `world_offset` + `WALK_CARRY`: the walk's arms kept hanging — 6–8° out at the shoulder, the
-   forearm brought 10° back in at the elbow (owner: the forearm flaring out looked ugly; it now sits
+   forearm brought 10° back in at the elbow (the forearm flaring out looked ugly; it now sits
    4–15° out, the clip's own ~12°), the forearms turned so the shield hangs flat outside the left leg
    and the blade lies outside the right with its point raised 40°; clear on all 36 frames
    (`WALK_raw` = before). Weapons from
@@ -83,7 +83,7 @@ Previews: `preview.py` (EEVEE, fixed three-quarter camera) → `preview/<CLIP>/`
 | ATTACK | infantry/Sword And Shield Attack | 1–31 | in place | 0 / 0 / 0 |
 | ATTACK_VAR1 | infantry/Sword And Shield Attack - var 1 | 1–53 | lunges 1.86 m | 2 / 0 / 0 (frames 7–8: the sword fist crosses the shield fist) |
 
-`Two Hand Club Combo` is not on this figure: it belongs to a longsword, no-shield one (owner).
+`Two Hand Club Combo` is not on this figure: it belongs to a longsword, no-shield one.
 
 Open: ATTACK_VAR1 swings the shield flat at frame 9 (as the source clip does); game export
 (a constraint-free skeleton, the `cc_weapon.*` sockets kept); whether

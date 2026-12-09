@@ -1,5 +1,5 @@
 extends "res://tests/kernel/military_reorganization_fixture.gd"
-## Owner 2026-11-30: a split-off leaf takes a free, qualified officer of its realm, who is one of
+## a split-off leaf takes a free, qualified officer of its realm, who is one of
 ## the leaf's own fit people named (spec 2026-11-27-commander-figure-design, "Split-off units").
 const Commanders := preload("res://scripts/kernel/military_commanders.gd")
 

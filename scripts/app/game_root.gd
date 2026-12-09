@@ -141,12 +141,12 @@ func __lay_reign(story: Array = []) -> void:
 	_announce_waiting_matter()
 	_land_on_table()
 
-## Take the Throne. The reign begins over two frames (owner 2026-10-10: no
+## Take the Throne. The reign begins over two frames (no
 ## stall as the game opens): the campaign and its opening month are made in
 ## this one, under the title as it lies; the title hands its map over and the
 ## screen is laid in the next, so no single frame does both. It opens with the
 ## game background as a nameless narration beat (user ruling 2026-08-30) —
-## and only that (owner 2026-10-02: 背景介绍之后，不要立即开始剧情): the
+## and only that: the
 ## council's matters then wait on the table by the seal until the player
 ## clicks that minister (audience_with).
 func begin_new_reign() -> void:
@@ -170,10 +170,10 @@ func begin_new_reign() -> void:
 
 ## Continue the Chronicle: the save is read first (a missing one says so and
 ## the title stays), then the title leaves exactly as Take the Throne does —
-## the sweep to the loaded reign's home, the map laid on the table (owner
-## 2026-10-01). A save of another pack swaps the world under the title, so
+## the sweep to the loaded reign's home, the map laid on the table.
+## A save of another pack swaps the world under the title, so
 ## that one goes straight in. A decision still pending waits on the table with
-## its presenter, as it does in play (owner 2026-10-02).
+## its presenter, as it does in play.
 func continue_saved_reign() -> void:
 	var claimed: bool = await __claim_entry()
 	if not claimed:
@@ -193,7 +193,7 @@ func continue_saved_reign() -> void:
 
 ## Load Game from the pause menu: the court reconvenes on the loaded state,
 ## suggestions returning next tick; a decision still pending waits on the
-## table with its presenter (owner 2026-10-02).
+## table with its presenter.
 func load_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
@@ -211,7 +211,7 @@ func restart_reign() -> void:
 	session.send(&"restart")
 	_switch_to(State.MENU)
 
-## THE MAP LAID ON THE TABLE (owner 2026-10-01): from the title's last frame,
+## THE MAP LAID ON THE TABLE: from the title's last frame,
 ## when the title left through its sweep (Take the Throne or Continue the
 ## Chronicle); nothing otherwise.
 func _land_on_table() -> void:
@@ -233,7 +233,7 @@ func _process(delta: float) -> void:
 func play_clock() -> PlayClock:
 	return session.clock
 
-## Space pauses and resumes the game (owner 2026-09-30: 空格键可以暂停或者继续
+## Space pauses and resumes the game (空格键可以暂停或者继续
 ## 游戏) on every screen of play — taken in _input, before a focused button
 ## could read it as ui_accept, but never from a text box (the talk box) and
 ## never under the pause menu.
@@ -263,10 +263,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		toggle_pause_menu()
 
 ## The pause menu lives above every screen (built last, kept as a sibling
-## that survives _switch_to's screen swaps). Its look is scenes/screens/pause_menu.tscn
-## (owner 2026-10-02): the same window as the title's leather menu — the
-## window leather, the width, the primary first row (owner 2026-09-30:
-## 游戏开始的UI和游戏内的menu功能要一致); the settings rows and Quit, made here
+## that survives _switch_to's screen swaps). Its look is scenes/screens/pause_menu.tscn:
+## the same window as the title's leather menu — the
+## window leather, the width, the primary first row; the settings rows and Quit, made here
 ## for both menus, stand before its status line.
 func _build_pause_menu() -> void:
 	_pause_menu = load("res://scenes/screens/pause_menu.tscn").instantiate()

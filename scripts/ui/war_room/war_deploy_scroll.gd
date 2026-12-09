@@ -1,6 +1,6 @@
 class_name WarDeployScroll
 extends Control
-## The council's resolutions (owner 2026-10-02: 右下角新增一个deploy按钮（做成
+## The council's resolutions (右下角新增一个deploy按钮（做成
 ## 机密卷轴密封的动画），点击后，代表本次war room会议决议将会以信使的形式发出去给各个
 ## 部队; spec 2026-10-02-war-room-v2 §3.3). A rolled scroll in the room's
 ## bottom-right corner, grey with nothing pencilled. Unrolled, it lists the
@@ -23,7 +23,7 @@ var _t := 0.0
 var _seal_tex: Texture2D   # the crown's own arms, pressed into the wax (read at seal: the room is built before any reign)
 var _sealing_state: GameState = null   # the reign whose drafts this seal will send
 var _flight: EnvelopeFlight = null
-## Its look is scenes/war_room/war_deploy_scroll.tscn (owner 2026-10-02: the
+## Its look is scenes/war_room/war_deploy_scroll.tscn (the
 ## look lives in the editor): the rolled scroll's corner, the resolutions'
 ## paper (resolutions_paper.tres, under the paper theme so its lines write in
 ## the paper's ink — the DeployText / DeployBad kinds), the title, Seal and

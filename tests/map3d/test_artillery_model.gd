@@ -169,8 +169,8 @@ func test_the_shot_is_chained_and_nothing_else_is_claimed() -> void:
 
 ## Files and ranks are set from the piece's SKINNED box (the rest box only sizes a slot): no gun
 ## or gunner reaches the next file at a shot's widest step, nor the next rank standing or firing,
-## at the tallest stature. Ranks are as deep as the 2200 m clearance radius allows (owner
-## 2026-12-02; test_map3d_unit_clearance.gd): on the MARCH the piece, 3.19 m with the man behind
+## at the tallest stature. Ranks are as deep as the 2200 m clearance radius allows 
+## (2026-12-02; test_map3d_unit_clearance.gd): on the MARCH the piece, 3.19 m with the man behind
 ## his gun, fits its 3.24 m at stature 1 only, and a taller gunner's heels reach the muzzle behind.
 func test_files_and_ranks_clear_the_piece_in_every_stance() -> void:
 	var repo := SuiteData.repo()

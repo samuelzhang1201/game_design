@@ -1,11 +1,11 @@
 # tests/ledger3d/test_ledger_court_look.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The LEDGER's look rulings of 2026-09-30 (owner, choosing variant A): the
+## The LEDGER's look rulings (choosing variant A): the
 ## court is read one person's web at a time — thin cords whose width follows
 ## the feeling, the selected person's ties lit once one is (the player's own
 ## at rest: test_ledger_view_galaxy's at-rest test). And
-## (owner 2026-10-01: King Aldric's tan, red and green ties "非常突兀，应该和周边
+## (King Aldric's tan, red and green ties "非常突兀，应该和周边
 ## 类似") a tie wears its two clusters' colours like every other link — the
 ## feeling is its width and its card, never a hue.
 

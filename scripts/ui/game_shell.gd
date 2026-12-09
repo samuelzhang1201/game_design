@@ -9,7 +9,7 @@ extends Control
 ##
 
 
-## DAY_RUN (the end-turn calendar screen) was removed 2026-09-18 (owner):
+## DAY_RUN (the end-turn calendar screen) was removed 2026-09-18:
 ## time runs on the clock in COURT and CONVERSATION, and nothing led there.
 enum State {MENU, CONVERSATION, COURT}
 
@@ -51,8 +51,8 @@ var _report_popup: MissiveReportPopup
 var _pending_reports: Array = []
 var _bottom_bar: BottomBar
 var _news_ticker: NewsTicker
-## The frame counter, top-right over every screen (owner 2026-09-30), shown
-## by the menus' FPS row whatever DEV MODE says (owner 2026-10-10).
+## The frame counter, top-right over every screen, shown
+## by the menus' FPS row whatever DEV MODE says.
 var _fps_counter: FpsCounter
 var _info_screen: InfoScreen
 ## The PROVINCES tab's state (user request 2026-09-09): root-owned so it
@@ -62,7 +62,7 @@ var _manor_view := false
 ## The MILITARY tab's state (user request 2026-09-10), owned here for the
 ## same reason: the layer follows the player from screen to screen.
 var _army_view := false
-## Which map the panel shows (owner 2026-09-18: the 3D map is the default):
+## Which map the panel shows (the 3D map is the default):
 ## the last result of _sync_map_view, never set by hand.
 var _map3d_view := false
 ## Test/tool seam for "the pack has a built 3D scene": -1 asks the disk.
@@ -123,8 +123,8 @@ func overlays_are_ready() -> bool:
 	return _overlays_made
 
 
-## The news bar names who waits with the event on the table (owner
-## 2026-10-02), once a month while it waits.
+## The news bar names who waits with the event on the table,
+## once a month while it waits.
 var _announced_event := ""
 func _announce_waiting_matter() -> void:
 	if session.kernel.state == null or session.kernel.state.pending_event.is_empty():
@@ -227,7 +227,7 @@ func __war_room_on_switch(_s: State) -> void:
 func _make_missive() -> void:
 	_missive_screen = __new_overlay("res://scenes/screens/missive_screen.tscn", "MissiveScreen", true)
 	_missive_screen.show_requested.connect(_on_missive_show)
-	# the board shown marks every letter seen (owner 2026-10-10)
+	# the board shown marks every letter seen
 	_missive_screen.visibility_changed.connect(_mark_seen_if_shown)
 	session.on(&"missives_seen", refresh_missive_badge.bind(false))
 	place_overlay(_missive_screen, func(_s: State) -> void: _missive_screen.visible = false)
@@ -395,12 +395,12 @@ func _on_battle_order(code: String, id: int, kind: String) -> void:
 	_refresh_battle_panel()
 	_battle_panel.show_result(result)
 
-## The clock (owner 2026-09-13): at session.clock.speed, a day passes every
+## The clock: at session.clock.speed, a day passes every
 ## time_day_seconds / speed. Works finish, the thirtieth day runs the tick,
 ## and an event that the tick rolls waits as its presenter's matter by the
-## seal while time runs on (owner 2026-10-02: 玩家不点开的话，游戏照样继续). Real time lives here
+## seal while time runs on. Real time lives here
 ## and nowhere lower: the kernel only ever sees advance_day.
-## PLAY IS THE ONLY SWITCH (owner 2026-09-14): the clock runs on the council
+## PLAY IS THE ONLY SWITCH: the clock runs on the council
 ## stage as well as the court, so nobody has to wave the ministers on before
 ## time will move.
 var _king_bridge := KingMapBridge.new()
@@ -449,7 +449,7 @@ func on_day_ended(out: Dictionary) -> void:
 	var before := works_progress(notices)
 	var missives_before := int(notices["missive_id"])
 	session.news_day = int(out["ended"])
-	# The news bar (owner 2026-09-14): a work's progress at each milestone,
+	# The news bar: a work's progress at each milestone,
 	# then the day's own lines.
 	announce_milestones(before, works_progress())
 	for line: String in DayNews.lines(session.kernel.data, session.kernel.state, out):
@@ -462,11 +462,11 @@ func on_day_ended(out: Dictionary) -> void:
 		_pending_report = session.kernel.current_report
 		announce_month(_pending_report)
 		if not session.kernel.state.pending_event.is_empty():
-			# The event WAITS on the table as its presenter's matter (owner
-			# 2026-10-02: 统一改成由大臣头像提示): the screen stays, the
+			# The event WAITS on the table as its presenter's matter 
+			#the screen stays, the
 			# presenter's miniature is marked and the bubble rises under it;
 			# a click on them brings it on. Time runs on — an unheard matter
-			# never stops the clock (owner the same day: 玩家不点开的话，
+			# never stops the clock (the same day: 玩家不点开的话，
 			# 游戏照样继续); the kernel holds it, and any chapter beat behind
 			# it, until it is heard.
 			if current_screen != null and current_screen.has_method("council_handle"):
@@ -512,7 +512,7 @@ func works_progress(snapshot: Dictionary = {}) -> Dictionary:
 	return out
 
 ## A headline for every work that crossed a milestone (screens/ui/balance.csv
-## news_build_milestone_1 and _2, owner: 30% and 70%) between two readings;
+## news_build_milestone_1 and _2, 30% and 70%) between two readings;
 ## completion has its own line.
 func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 	var marks := [session.kernel.data.bal("news_build_milestone_1"), session.kernel.data.bal("news_build_milestone_2")]
@@ -675,7 +675,7 @@ func toggle_war_room() -> void:
 	if map_orders != null:
 		map_orders.withdraw_aim()
 	# The room is laid over the map and the left column at once and comes down
-	# over them like a hanging scroll (owner 2026-10-02: 从上往下的卷轴拉下来).
+	# over them like a hanging scroll.
 	_war_room_screen.position = wide.position
 	_war_room_screen.size = wide.size
 	_war_room_screen.open()
@@ -735,7 +735,7 @@ func _active_top_bar_height() -> float:
 	return 0.0
 
 ## The MISSIVE tab's badge: how many letters the player has not yet SEEN
-## (owner 2026-10-10: 玩家看过了信息就不算新的了; MissiveLog.unseen). A letter
+## (玩家看过了信息就不算新的了; MissiveLog.unseen). A letter
 ## landing calls it, so an OPEN board takes the letter in too (final review
 ## M4) and sees it — unless the board itself asked, having just redrawn.
 func refresh_missive_badge(and_board := true) -> void:
@@ -840,7 +840,7 @@ func _next_report() -> void:
 			session.clock.set_speed(0)
 			session.clock.forget_banked()
 			_report_popup.open(m)
-			session.send(&"mark_missives_seen", [int(m["id"])])   # seen in its dialog (owner 2026-10-10)
+			session.send(&"mark_missives_seen", [int(m["id"])])   # seen in its dialog
 			return
 
 ## Seal (spec 2026-09-28 §2): the dialog shrinks into an envelope and flies to
@@ -910,8 +910,8 @@ func _open_ledger_on(flow: String) -> void:
 			break
 
 ## Bottom bar routing: MAP is the default view (close every overlay — the
-## live world map sits in the court screen's middle zone, user ruling
-## 2026-09-03), LEDGER, MISSIVE and LAWS toggle their screens, the rest open
+## live world map sits in the court screen's middle zone, user ruling),
+## LEDGER, MISSIVE and LAWS toggle their screens, the rest open
 ## their info table.
 func _on_bottom_tab(tab: String) -> void:
 	if tab != "WAR ROOM" and _room_must_ask():
@@ -952,7 +952,7 @@ func _on_bottom_tab(tab: String) -> void:
 			_laws_screen.close()
 			_info_screen.show_tab(tab)
 
-## Turn the relief view on or off everywhere (owner request 2026-09-12): the
+## Turn the relief view on or off everywhere: the
 ## tab lights up and the current screen's map ramps the land by height. The
 ## default sheet stays flat — height is a layer you ask for, not a tint
 ## baked into the land.
@@ -970,8 +970,8 @@ func height_view() -> bool:
 ## Turn the MANORS view on or off everywhere (MANOR_SYSTEM.md §6): the tab
 ## lights up, the map colours every manor by the house that holds it, and
 ## the screen's LEFT column lists the manors (the Manor Master), with each
-## working manor's output badge on the map (ECONOMY was folded in, owner
-## 2026-09-19). A theme like HEIGHTS, so lighting it puts that out, and it
+## working manor's output badge on the map (ECONOMY was folded in,).
+## A theme like HEIGHTS, so lighting it puts that out, and it
 ## this.
 func set_manor_view(on: bool) -> void:
 	_manor_view = on
@@ -988,7 +988,7 @@ func manor_view() -> bool:
 	return _manor_view
 
 ## The host in the current screen's LEFT column (the MILITARY tab that lit
-## it is gone, owner 2026-09-27: the regiments are always on the map and the
+## it is gone, 2026-09-27: the regiments are always on the map and the
 ## host opens from a regiment's card). Kept as the root's switch for it.
 func set_army_view(on: bool) -> void:
 	_army_view = on
@@ -1088,7 +1088,7 @@ func _switch_to(new_state: State) -> void:
 		_settle_overlay(o, new_state)
 	_refresh_battle_encounter()
 
-## An audience with councillor `id` from the court (owner 2026-10-02: a click
+## An audience with councillor `id` from the court (a click
 ## on their miniature by the seal): the conversation stage opens on them —
 ## their own matter from this month's report if they have one (then they are
 ## heard), else they greet the crown — and the player is taken to where they
@@ -1101,8 +1101,8 @@ func audience_with(id: String) -> void:
 		return
 	var c: Character = session.kernel.state.characters[id]
 	var beats: Array = []
-	# The event waiting on the table is the presenter's matter (owner
-	# 2026-10-02): it stands in the window first, their own matter after.
+	# The event waiting on the table is the presenter's matter 
+	#it stands in the window first, their own matter after.
 	if not session.kernel.state.pending_event.is_empty() and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		beats.append({"kind": "event", "portrait_id": "round_table",
 			"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)})

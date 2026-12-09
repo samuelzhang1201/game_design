@@ -7,7 +7,7 @@ extends Control
 ## max_value. A row with an `icon` glyph name draws that glyph before its
 ## label. A row with a `dimension` (a data/screens/ui/resource_icons.csv key) draws
 ## that key's art IN PLACE of the label, which becomes the row's floating
-## tooltip (owner 2026-09-13: icons, not words, on the realm card), and the
+## tooltip (icons, not words, on the realm card), and the
 ## bar starts right after the art.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -15,8 +15,8 @@ extends Control
 var session: Session
 
 const ROW_H := 22.0
-## Widened 68 -> 92 with the label 14 -> 13 px for Cinzel Decorative
-## (2026-09-13), which runs far wider than EB Garamond did and cut
+## Widened 68 -> 92 with the label 14 -> 13 px for Cinzel Decorative,
+## which runs far wider than EB Garamond did and cut
 ## "Legitimacy" to "Legitima".
 const LABEL_W := 92.0
 const LABEL_PX := 13
@@ -25,7 +25,7 @@ const VALUE_W := 44.0
 const ICON_W := 30.0
 const ICON_PX := 22.0
 const BAR_H := 8.0
-## NAMED rows (owner 2026-09-28, after the UI critique: five gauges told apart
+## NAMED rows (after the UI critique: five gauges told apart
 ## only by their art had to be hovered to be read): the art, then the name
 ## over a thin bar, the value at the end. Taller, so the bar can sit under
 ## the name instead of beside it in a 240 px column.
@@ -37,7 +37,7 @@ var rows: Array = []
 ## ui_dimension_labels picks it for the realm card).
 var named := false
 var max_value := 1.0
-## TALLY rows (THE WAR TABLE, owner 2026-10-01): a named row writes its gauge
+## TALLY rows (THE WAR TABLE): a named row writes its gauge
 ## as the steward's tally marks — one per balance ui_tally_per_mark points,
 ## gated in fives — between its name and its figure, in place of the bar.
 var tally := false
@@ -181,6 +181,6 @@ func _draw_tally_row(font: Font, r: Dictionary, y: float, x0: float, x1: float) 
 		UiPalette.ink("soft"))
 
 ## How many strokes a value writes: its WHOLE tens (49 is four strokes, 50 a
-## gate of five) — the critic of 2026-10-01: rounded, 49 and 50 drew alike.
+## gate of five) — the critic: rounded, 49 and 50 drew alike.
 static func tally_marks(value: float, per: float) -> int:
 	return maxi(floori(value / maxf(per, 1.0)), 0)

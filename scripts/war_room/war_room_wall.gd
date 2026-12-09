@@ -35,7 +35,7 @@ static func build_chart(chart: MeshInstance3D, repo: DataRepository, font: Font)
 	chart.mesh = quad
 	var tilt := deg_to_rad(repo.bal("war_chart_tilt_deg"))
 	var half := quad.size.y * 0.5
-	# R10 (owner-approved 2026-10-12): the chart leans on a reading stand, pivoting about its NEAR
+	# R10: the chart leans on a reading stand, pivoting about its NEAR
 	# (camera-side) edge, which stays on the oak at war_chart_z_m; the far edge rises up the lean
 	chart.position = Vector3(0.0, repo.bal("war_chart_y_m") + sin(tilt) * half, repo.bal("war_chart_z_m") - cos(tilt) * half)
 	chart.rotation_degrees = Vector3(-(90.0 - repo.bal("war_chart_tilt_deg")), 0.0, 0.0)
@@ -123,7 +123,7 @@ static func chart_normal(chart: MeshInstance3D) -> Vector3:
 
 
 ## Where resting war marker `slot` stands: a column beside the chart's east
-## edge, `gap` apart and `off` off it (the tray; owner 2026-10-12, item 7). The column runs down the
+## edge, `gap` apart and `off` off it (the tray; 2026-10-12, item 7). The column runs down the
 ## lean's footprint, and the markers stand on the OAK (the chart's foot height), not in
 ## the air along the leaning plane.
 static func tray_point(chart: MeshInstance3D, slot: int, gap: float, off := -1.0) -> Vector3:

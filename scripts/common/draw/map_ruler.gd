@@ -1,10 +1,10 @@
 class_name MapRuler
 extends RefCounted
 ## The ruler's look and arithmetic, all static: the MARCH aim's ruler on the
-## 3D map (owner 2026-09-24) and the march routes' dashes draw with it. Lengths
+## 3D map and the march routes' dashes draw with it. Lengths
 ## read in the pack's own measure (map_info.csv distance_scale, distance_unit).
 ## The MEASUREMENT tab's free ruler, whose state this class also held, went
-## 2026-10-02 (owner: 移除measurement tab和相关功能).
+## (移除measurement tab和相关功能).
 ##
 ## draw() is the look: an ink dashed line on a pale halo, a dot and a crossbar
 ## at each end (or an arrowhead), a one-sided tick at every 1-2-5 step, the
@@ -41,10 +41,10 @@ static func ticks(length_units: float, step: float) -> PackedFloat32Array:
 ## the ticks' screen points along it, `text` the reading. `px` scales every
 ## balance px value (1 for a Control drawn in design px). `ink_over` (alpha
 ## > 0) replaces the ink, and `arrow` ends the rule at `b` in an arrowhead
-## instead of a crossbar — the MARCH aim's ruler (owner 2026-09-24: 像那个
+## instead of a crossbar — the MARCH aim's ruler (像那个
 ## measurement的标尺类似，但是颜色是玩家国家颜色). `path` (a..b, at least two
 ## points) lays the rule along it instead of the straight line — the aim's,
-## draped on the ground the column will walk (owner 2026-09-30: 瞄准测距尺也改成贴地).
+## draped on the ground the column will walk.
 static func draw(ci: CanvasItem, data: DataRepository, a: Vector2, b: Vector2, tick_pts: PackedVector2Array,
 		text: String, px: float = 1.0, ink_over := Color(0, 0, 0, 0), arrow := false,
 		path := PackedVector2Array()) -> void:
@@ -122,7 +122,7 @@ static func _normal(v: Vector2, fallback: Vector2) -> Vector2:
 ## A dashed polyline whose dashes run on across its joints (draw_dashed_line
 ## per segment would restart the pattern at every sample) — the draped rule
 ## and a march's road ahead. The dashes go down as ONE draw_multiline (perf
-## 2026-10-02: a draw call per dash was ~30 calls a route at mid zoom).
+## a draw call per dash was ~30 calls a route at mid zoom).
 static func dashed_path(ci: CanvasItem, pts: PackedVector2Array, ink: Color, w: float,
 		dash: float) -> void:
 	if dash <= 0.0:

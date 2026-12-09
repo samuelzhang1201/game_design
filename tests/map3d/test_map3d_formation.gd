@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A regiment's piece as three, six or nine figures by its strength (owner
-## 2026-09-30: 满员 3×3, 减员 前中后 1/2/3, 残兵 前后排 1/2), data/army/army_formations.csv.
+## A regiment's piece as three, six or nine figures by its strength,
+## data/army/army_formations.csv.
 
 var repo: DataRepository
 
@@ -178,7 +178,7 @@ func test_a_battle_formation_never_changes_the_stance_layout() -> void:
 	battle.formations.att.current = "line"
 	battle.unit_formations = {codes[0]: battle.formations.att.duplicate(true)}
 	assert_eq([Map3DFormation.layout_of(data, state, codes[0]), Map3DFormation.layout_of(data, state, codes[1])], plain,
-		"formations are retired (owner R-H): only the stance lays a standing piece out")
+		"formations are retired (R-H): only the stance lays a standing piece out")
 
 func test_fit_tier_counts_people_and_reuses_tactical_slots() -> void:
 	for layout: String in ["block", "line", "wedge", "diamond", "double_rank", "line:500"]:

@@ -18,7 +18,7 @@ func _sheet_of_first_regiment() -> Dictionary:
 	return WarSheets.series(repo)[int(p["sheet"])]
 
 
-## The supply lines move with the pieces (WarSupplyFlow, owner 2026-10-07):
+## The supply lines move with the pieces (WarSupplyFlow):
 ## they are not baked into what we know.
 func test_supply_lines_are_not_inked_into_the_intel() -> void:
 	for c in state.regiments.keys():

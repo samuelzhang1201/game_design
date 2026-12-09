@@ -1,6 +1,6 @@
 class_name FrameCap
 extends RefCounted
-## The frame-rate cap (owner 2026-10-02: 开启游戏后的GPU占用很快又是100%):
+## The frame-rate cap (开启游戏后的GPU占用很快又是100%):
 ## with no cap the game draws as many frames as the GPU can, up to the
 ## display's refresh (120 Hz on a ProMotion screen), so a GPU-bound view keeps
 ## the GPU at 100% however cheap a frame becomes. The menus' "Frame rate" row

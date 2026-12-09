@@ -1,5 +1,5 @@
 extends GutTest
-## A chained action (army_art.csv `chains`, Map3DClipChain; owner 2026-10-19:
+## A chained action (army_art.csv `chains`, Map3DClipChain; 2026-10-19:
 ## 士兵的动作能够根据实际情况做出自动的选择): the infantry strikes ATTACK / SLASH /
 ## ATTACK_VAR1 by turns in battle, each figure its own order and pauses.
 

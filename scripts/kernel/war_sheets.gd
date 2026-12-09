@@ -1,6 +1,6 @@
 class_name WarSheets
 extends RefCounted
-## The WAR ROOM's map series (owner 2026-10-01; v2 2026-10-02, spec
+## The WAR ROOM's map series (v2 2026-10-02, spec
 ## 2026-10-02-war-room-v2 §2.2): the pack cut by its own graticule
 ## (MapCoords) into war_sheet_deg cells, a sheet for every cell with land,
 ## named "D4" — the column letter and row number from the north-west — and
@@ -71,7 +71,7 @@ static func series(repo: DataRepository) -> Array:
 	return out
 
 
-## One sheet laid over the cells of sheets `indices` (owner 2026-10-12, item 7;
+## One sheet laid over the cells of sheets `indices` (item 7;
 ## R11): its `cell` the bounding box of their neat lines (cells between them
 ## with no land of their own included), its `rect` that grown by the
 ## war_sheet_collar_km collar, `col` / `row` its north-west cell, `cols` /

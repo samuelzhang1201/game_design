@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Draft v2.0 — MVP redefined as a complete Chapter 1 (supersedes v1.1's "first playable"). Owner 2026-09-18: the MVP is a **complete first chapter with every feature, all of its art and all of its gameplay** — nothing placeholder, nothing "for later" inside Chapter 1. **Owner 2026-10-04: that one chapter is the prologue** (`docs/design/CHAPTER_0.md`, built), expanded so the three arcs of §7 play inside it — there is no separate Chapter 1 in the MVP (§7) |
+| **Status** | Draft v2.0 — MVP redefined as a complete Chapter 1 (supersedes v1.1's "first playable"). 2026-09-18: the MVP is a **complete first chapter with every feature, all of its art and all of its gameplay** — nothing placeholder, nothing "for later" inside Chapter 1. **2026-10-04: that one chapter is the prologue** (`docs/design/CHAPTER_0.md`, built), expanded so the three arcs of §7 play inside it — there is no separate Chapter 1 in the MVP (§7) |
 | **Date** | 2026-09-04 (statuses re-aligned with `origin/main` and the GitHub PRs on 2026-11-10; the progress table is in §6) |
 | **Author** | Yumeng Zhang |
 | **Scope** | Chapter 1, fully functional and fully illustrated: base loop + Council System through faction stage 6 (Tomas only) + chapter framework + raid defense + all chapter-1 art |
@@ -31,14 +31,14 @@ The core architectural bet is unchanged: **the deterministic kernel decides ever
 - Chapter 2+ content (the close screen sets hooks; nothing past the close is playable).
 - Succession, heirs, aging, minister death by age; assassination (stage-4+ mechanic, still post-MVP — Tomas's conspiracy resolves through revolt/deposition, not the knife).
 - Faction stages 4–6 for any faction other than Tomas's.
-- Seat unlocks beyond the founding five; AI opponent kingdoms; military simulation beyond the raid-defense resolution (§7.4). *(Note 2026-09-18: the regiments already carry morale, wounded, supplies and training, settled monthly — `ArmySystem`, owner 2026-09-17, spec 2026-09-17-regiment-state-design (removed in b2e83ec; see git history) — and the manor economy of `docs/design/MANOR_SYSTEM.md` was built ahead of the chapter steps; neither is a battle simulation.)* *(Note 2026-11-08: the "no military simulation" limit is overtaken: the owner-approved battle system, specs `2026-10-07-enemy-ai-and-battle-design.md`, `2026-10-16-battle-system-design.md`, `2026-10-17-unit-behavior-and-battlefield-design.md`, is in the game; see Step 8.)*
+- Seat unlocks beyond the founding five; AI opponent kingdoms; military simulation beyond the raid-defense resolution (§7.4). *(Note 2026-09-18: the regiments already carry morale, wounded, supplies and training, settled monthly — `ArmySystem`, 2026-09-17, spec 2026-09-17-regiment-state-design (removed in b2e83ec; see git history) — and the manor economy of `docs/design/MANOR_SYSTEM.md` was built ahead of the chapter steps; neither is a battle simulation.)* *(Note 2026-11-08: the "no military simulation" limit is overtaken: the approved battle system, specs `2026-10-07-enemy-ai-and-battle-design.md`, `2026-10-16-battle-system-design.md`, `2026-10-17-unit-behavior-and-battlefield-design.md`, is in the game; see Step 8.)*
 - Steam release, key-proxy backend, monetization, multiplayer.
 
 ## 3. Player and platform
 
 - **Player:** strategy players who enjoy CK3-style character drama and King of Dragon Pass-style advisory councils, comfortable reading; solo dev playtest circle first.
 - **Platform:** desktop (macOS/Windows/Linux) via **Godot 4.x**, Steam-native path later.
-- **Session shape:** single-player campaign, save anytime. A tick is a **month of 30 days** (12 ticks/year; owner 2026-09-14, `Calendar.DAYS_PER_TICK`). Time runs **day by day** on the top bar's clock (`||` pause, `>` play, `2x`, `4x`); there is **no End Turn** — play is the only switch, the thirtieth day's end is the tick, and an event stops the clock and opens the council. Chapter 1 spans ~24–36 months depending on how fast the player resolves the arcs.
+- **Session shape:** single-player campaign, save anytime. A tick is a **month of 30 days** (12 ticks/year; 2026-09-14, `Calendar.DAYS_PER_TICK`). Time runs **day by day** on the top bar's clock (`||` pause, `>` play, `2x`, `4x`); there is **no End Turn** — play is the only switch, the thirtieth day's end is the tick, and an event stops the clock and opens the council. Chapter 1 spans ~24–36 months depending on how fast the player resolves the arcs.
 
 ## 4. Core loop
 
@@ -65,7 +65,7 @@ the thirtieth day ends the month = the tick
 - **BG-1 Tick engine.** Advances game state one tick at a time; a tick is a month (12 ticks/year, 30 days each); the clock steps `GameState.day` through the kernel's `advance_day` command and the month's end runs the tick; season/year/day display. *Built (`TickEngine`, `Calendar`).*
 - **BG-2 Kingdom state.** The metrics the council data references: treasury/gold, admin capacity, tax income, legitimacy, unrest, grain stores, army quality, church opinion, peasant contentment. Simple drift/production formulas — just enough signal for advisor concern scans to fire. *Built, and grown past the "just enough" bar: gold and goods now come from the **manor economy** (`ManorEconomy` / `RealmEconomy`, `docs/design/MANOR_SYSTEM.md`, spec spec 2026-09-14-economy-and-staging-design (removed in b2e83ec; see git history)) — whole gold rounded once at the manor, settled monthly into **two purses**: the crown's (`treasury`, `strategic`, `grain` = civil goods) and the lord's (`lord_gold`, `lord_strategic`, `lord_civil`) for the provinces the player's house controls.*
 - **BG-3 Action system.** Data-driven action taxonomy: `action_code`, params, admin cost, gold cost formula, cooldown, effect handler (pattern per `policy_actions_court_additions.csv`). Ships the 13 court actions plus the domain actions the founding five advise on (at minimum: the tax, grain, tariff, church and justice settings, `LEVY_RAISE`, `BUILD_ECONOMIC`, `SPY_MISSION`). Full taxonomy is open design work (§11). *Status: the three domain actions (`data/realm/policy_actions_domain.csv`) execute, and the tax, tariff, grain, church and justice settings are laws decreed by `LAW_SET` (`data/realm/laws.csv`, spec `2026-10-08-laws-tab-design.md`); of the court actions `COUNCIL_CONSULT` and `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE` execute, while `COUNCIL_DEBATE_RULE`, `RECRUIT_COURTIER`, `CHARACTER_INVESTIGATE`, `FACTION_NEGOTIATE` / `_SPLIT`, `COURT_MARRIAGE`, `GUARD_ADJUST` and `SEAT_UNLOCK` are data rows with no handler yet. Added since: the manor orders `MANOR_BUY` / `_SELL` / `_BUILD` / `_DEMOLISH` / `_FOCUS` / `_RUSH` / `_SEIZE` and `GOODS_BUY` / `_SELL`, run from the map cards without the model. Every order carries a cost from `data/realm/order_costs.csv`. The Renaissance and Chivalry development axes (spec `2026-10-12-development-axes-design.md`) drift with the laws decreed and bound two mercy options at Chivalry tier 2.*
-- **BG-4 Parse → execute → narrate.** Free-text input parsed by LLM in one call into `{narrative, impacts: {actions, world, court_reaction}}` against a strict schema; the kernel validates every action, clamps every world delta to `data/realm/world_schema.csv`, and rejects anything else — the model can never invent an action the kernel can't do or move a field the schema does not list. The narrative and the ledger of what applied print together (owner ruling 2026-09-09). *Built (`Voicer.order`, `ResponseValidator`, `OrderPipeline`).*
+- **BG-4 Parse → execute → narrate.** Free-text input parsed by LLM in one call into `{narrative, impacts: {actions, world, court_reaction}}` against a strict schema; the kernel validates every action, clamps every world delta to `data/realm/world_schema.csv`, and rejects anything else — the model can never invent an action the kernel can't do or move a field the schema does not list. The narrative and the ledger of what applied print together (ruling 2026-09-09). *Built (`Voicer.order`, `ResponseValidator`, `OrderPipeline`).*
 - **BG-5 Save/load.** Entire game state — including chapter-arc state — serializes to one JSON save. All in-memory objects; no database. *Built (`SaveLoad`; chapter-arc state waits on Step 6).*
 - **BG-6 Determinism.** Single seeded RNG owned by the kernel; identical save + identical inputs ⇒ identical state. LLM output never mutates state except through validated action codes and clamped enums. *Built (`Rng`); real time lives only in `GameRoot._process`, never below `Game`.*
 
@@ -83,8 +83,8 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 | Council politics | Steps 3–5 | 13 | 5% | No debates, courtier recruitment or faction system; only the relationship graph |
 | Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (21 beats) is built; Acts II–III, the arc tracker, stages 4–6 and the chapter close are not (spec `2026-10-05-prologue-three-acts-design.md`, approved, not built) |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; two known play defects open (below) |
-| Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; owner's list of extra nodes open |
-| 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is owner-approved art |
+| Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
+| 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is approved art |
 | Screens and HUD | Goals | 5 | 80% | Every screen exists; no CHRONICLE, no chapter cards |
 | Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery and spy models missing |
 | Balance, performance, export | §9, §12 | 4 | 20% | Balance questions unanswered; the game has never been exported (no `export_presets.cfg`) |
@@ -169,7 +169,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **RD-2** Readiness actions (`LEVY_RAISE`, `FORTIFY_BORDER`, `MUSTER_DRILL` — the latter two added to the action set) are useful *before* the raid and visibly referenced by the outcome narration ("the levies Hale drilled all winter held the ford").
 - **RD-3** Every outcome is survivable; "disaster" scars metrics and the Chronicle but never ends the campaign (the fairness rule EV-3 extended to raids).
 
-*Status: RD-1's thin formula was not built and the need is met by a full simulation: enemy hosts, raids and sieges (`EnemyAi`, `RaidSystem`, `SiegeSystem`), day-resolved battles, commanders, the king in the field, camps, terms, prisoners and reports, and area tasks (battle plan phases P1–P5 and P6.1; player siege works P6.2, their staging P6.3 and final integration P7 have no PR). RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`). Open against RD-2: `LEVY_RAISE` executes; `FORTIFY_BORDER` and `MUSTER_DRILL` do not exist. The owner has not ruled whether they are still wanted.*
+*Status: RD-1's thin formula was not built and the need is met by a full simulation: enemy hosts, raids and sieges (`EnemyAi`, `RaidSystem`, `SiegeSystem`), day-resolved battles, commanders, the king in the field, camps, terms, prisoners and reports, and area tasks (battle plan phases P1–P5 and P6.1; player siege works P6.2, their staging P6.3 and final integration P7 have no PR). RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`). Open against RD-2: `LEVY_RAISE` executes; `FORTIFY_BORDER` and `MUSTER_DRILL` do not exist. It has not been ruled whether they are still wanted.*
 
 ### Step 9 — Chapter-1 event chains (new)
 
@@ -186,13 +186,13 @@ Full design in `RANDOM_EVENTS.md`.
 - **AR-3 Chapter cards.** Chapter-1 title card, chapter-close card (variant art or tinting per major outcome mix is a stretch goal; one card minimum), and the game-over (deposition) card. *Status: not yet built.*
 - **AR-4** The world map is done and interactive in all gameplay screens, and is the standing bar for art finish: nothing shipped in chapter 1 should look less finished than the map view. *Status (2026-11-08): the campaign map is the 3D Terrain3D map, the only map (`scripts/map3d/`), with clickable towns and provinces, live borders, weather and regiment pieces. Installed unit models are infantry, cavalry, archers, royal and courier; artillery borrows the infantry body and the spy has no model of its own.*
 
-**LEDGER (owner 2026-09-30):** L0 built ahead of Step 3 (it adds no mechanic); M1 supply and morale, M2 the war workshop and M4 battle land with Step 8; M3 governors, skimming and the audit after Step 8; M5 raw materials and artisans and M6 markets are in the MVP (spec `2026-09-30-ledger-ontology-design.md` §8).
+**LEDGER (2026-09-30):** L0 built ahead of Step 3 (it adds no mechanic); M1 supply and morale, M2 the war workshop and M4 battle land with Step 8; M3 governors, skimming and the audit after Step 8; M5 raw materials and artisans and M6 markets are in the MVP (spec `2026-09-30-ledger-ontology-design.md` §8).
 
 ## 7. Chapter 1 — "The Crown Unsettled" (working title)
 
 Chapter 1 is the authored opening situation of `game_story/chapter_0/game_start.md`, played to resolution. It opens at coronation and closes when all three arcs resolve (or the crown falls).
 
-**Owner ruling 2026-10-04 — the arcs go into the prologue.** The MVP's one chapter is the prologue, *The Bond of the Louthton* (`docs/design/CHAPTER_0.md`, 21 beats over the first year, built). The three arcs below are written INTO it, not into a chapter after it; the Louthton story stays its spine. Open design work, owed a spec: how the prologue's calendar stretches to carry the arcs, and whether its four endings become states the arcs read mid-chapter or move to the chapter's close. Wherever this section says "Chapter 1", read the expanded prologue.
+**Ruling 2026-10-04 — the arcs go into the prologue.** The MVP's one chapter is the prologue, *The Bond of the Louthton* (`docs/design/CHAPTER_0.md`, 21 beats over the first year, built). The three arcs below are written INTO it, not into a chapter after it; the Louthton story stays its spine. Open design work, owed a spec: how the prologue's calendar stretches to carry the arcs, and whether its four endings become states the arcs read mid-chapter or move to the chapter's close. Wherever this section says "Chapter 1", read the expanded prologue.
 
 ### 7.1 The three arcs
 
@@ -251,14 +251,14 @@ Validated with ~5 fresh playtesters on the Chapter 1 MVP:
 
 ## 11. Open questions (owed answers before/while building)
 
-**Answered by the owner, 2026-09-18** (after the documents were re-aligned with the code):
+**Answered 2026-09-18** (after the documents were re-aligned with the code):
 
 - **Build order:** §6 stands unchanged and strict, even though the map, the manor economy, the regiments and the UI were built ahead of Steps 3–9.
 - **MVP:** a complete first chapter — every feature, all art, all gameplay (Status, above).
 - **Event cooldowns** are to be **redesigned**: the draft's `cooldown_ticks` were written for half-month ticks and now read as years of months (`RANDOM_EVENTS.md`).
 - **DAY_RUN** (the end-turn calendar screen, unreachable since End Turn went) is **removed** from the game.
 - **Nations:** the design counts **8** kingdoms; the size of the action set is not decided yet.
-- **Queen Isabeau's direction** ("north" in the story, "eastern border" in `relationships.csv`) waits for the owner's map update.
+- **Queen Isabeau's direction** ("north" in the story, "eastern border" in `relationships.csv`) waits for the map update.
 - **Model configuration** stays as it is (defaults in `OpenAIClient.load_config`, overlaid by `.env` and `user://config.json`).
 
 Still open:
@@ -268,7 +268,7 @@ Still open:
 - Chapter-1 chain authoring: ~12–18 new spec'd events (EC-1) — seeds start in `RANDOM_EVENTS.md`'s inbox.
 - Economy formulas for BG-2 metrics (currently "just enough signal"). *Largely answered for gold and goods by the manor economy (spec 2026-09-14-economy-and-staging-design (removed in b2e83ec; see git history)); of its §7 the play button and the removal of End Turn are built, while staged orders, the command log and the month-end council are not.*
 - Exact concern-scan thresholds per metric (tune in playtest).
-- Art budget/schedule: ~~16 portraits~~ (done: 21) + ~20 event illustrations + 3 cards through the AI-art pipeline — owner throughput is the constraint (§12).
+- Art budget/schedule: ~~16 portraits~~ (done: 21) + ~20 event illustrations + 3 cards through the AI-art pipeline — art throughput is the constraint (§12).
 
 ## 12. Risks
 

@@ -1,5 +1,5 @@
 works,arm,defend_permille,attack_permille,notes
-town,infantry,1100,1000,"owner 2026-10-06 (spec 2026-10-06-army-location-and-town-defence §3, first draft): the town's bonus to the side that HOLDS it, by the best works it has (citadel over walls over none), multiplied onto the terrain's factor for the defender. A town without walls still gives houses and lanes to hold"
+town,infantry,1100,1000,"2026-10-06 (spec 2026-10-06-army-location-and-town-defence §3, first draft): the town's bonus to the side that HOLDS it, by the best works it has (citadel over walls over none), multiplied onto the terrain's factor for the defender. A town without walls still gives houses and lanes to hold"
 town,archers,1100,1000,
 town,cavalry,900,1000,"horse is worse in streets than in the open"
 town,artillery,1050,1000,
@@ -11,12 +11,12 @@ citadel,infantry,1400,1000,"a citadel: walls and a keep"
 citadel,archers,1350,1000,
 citadel,cavalry,1000,1000,
 citadel,artillery,1300,1000,
-town,axemen,1050,1100,owner 2026-11-18 (spec 2026-11-18-axemen-arm-design): axes hold a town at about half the foot's bonus and break gates when they attack
+town,axemen,1050,1100,2026-11-18 (spec 2026-11-18-axemen-arm-design): axes hold a town at about half the foot's bonus and break gates when they attack
 walls,axemen,1150,1200,
 citadel,axemen,1200,1250,
-town,heavy_infantry,1150,1000,"owner 2026-11-20 (spec 2026-11-20-heavy-infantry-arm-design): the armoured core is at its best behind works"
+town,heavy_infantry,1150,1000,"2026-11-20 (spec 2026-11-20-heavy-infantry-arm-design): the armoured core is at its best behind works"
 walls,heavy_infantry,1350,1000,
 citadel,heavy_infantry,1450,1000,
-town,militia,1100,1000,"owner 2026-11-26 (spec 2026-11-26-militia-arm-design): on their own walls the militia are worth the infantry's rows"
+town,militia,1100,1000,"2026-11-26 (spec 2026-11-26-militia-arm-design): on their own walls the militia are worth the infantry's rows"
 walls,militia,1300,1000,
 citadel,militia,1400,1000,

@@ -1,6 +1,6 @@
 class_name HouseArms
 extends RefCounted
-## The coats of arms of houses and kingdoms (owner 2026-09-15, spec
+## The coats of arms of houses and kingdoms (spec
 ## docs/superpowers/specs/2026-09-15-house-arms-design.md). The art is
 ## generated from the map pack's Azgaar `coa` (assets/imagegen/arms_prompts.py)
 ## and installed as assets/2D/arms/<map_id>/<key>.png:
@@ -11,7 +11,7 @@ extends RefCounted
 ## MapObjects.house_name_of gives it. The crown resolves through
 ## player_setup.house_was, so renaming the royal family keeps its arms.
 ##
-## A NEW MAP NEEDS NO NEW ARMS (owner 2026-09-18): which art a key wears is
+## A NEW MAP NEEDS NO NEW ARMS: which art a key wears is
 ##   1. maps/<id>/arms_bindings.csv, when it pins the key;
 ##   2. the pack's own assets/2D/arms/<id>/<key>.png, when installed;
 ##   3. else BORROWED from every other pack's installed arms — kingdoms from

@@ -1,6 +1,6 @@
 class_name CompassLayer
 extends Node2D
-## The map's compass as game art (owner 2026-09-14): aged oak with a ship's
+## The map's compass as game art: aged oak with a ship's
 ## wheel and brass gears (library I-73, assets/2D/ui/compass/compass.png), drawn in the
 ## top-right box WorldMapView.compass_rect() gives, and TURNING clockwise
 ## while time runs — map_compass_turn_deg_per_s at 1x, faster at 2x and 4x —

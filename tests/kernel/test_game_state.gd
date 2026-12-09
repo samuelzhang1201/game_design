@@ -6,9 +6,9 @@ var data: DataRepository
 func before_each() -> void:
 	data = SuiteData.repo()
 
-## One truth (owner ruling 2026-09-09): the player's rates are seeded from
-## the pack's economy row through balance factors, and the treasury (owner
-## 2026-09-13) from the towns of the provinces the crown controls; the two
+## One truth: the player's rates are seeded from
+## the pack's economy row through balance factors, and the treasury 
+## from the towns of the provinces the crown controls; the two
 ## goods pools from months of the crown's own production (spec 2026-09-14
 ## §5), and the drift baselines still from balance.csv.
 func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
@@ -17,7 +17,7 @@ func test_new_campaign_seeds_from_the_pack_and_balance() -> void:
 	var row: Dictionary = data.world_row("economy", "kingdoms", data.resolve_realm("player_realm"))
 	assert_false(row.is_empty(), "the pack has the player's economy row")
 	assert_gt(WorldLedger.crown_town_treasury(data, s), 0.0, "the crown's towns hold something")
-	# Two purses (owner 2026-09-14): the lord's gold is what the towns of the
+	# Two purses: the lord's gold is what the towns of the
 	# crown's own provinces hold; the crown's treasury its share of the rest.
 	assert_eq(s.metrics["lord_gold"],
 		roundf(WorldLedger.crown_town_treasury(data, s) * data.bal("pack_treasury_scale")

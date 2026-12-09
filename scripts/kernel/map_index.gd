@@ -30,7 +30,7 @@ static func biome_at(img: Image, px: Vector2i) -> int:
 		return -1
 	return c.r8
 
-## --- The sea's distance field (owner 2026-09-13, after the reference chart) --
+## --- The sea's distance field (after the reference chart) --
 ## Every pixel's distance to the nearest LAND pixel, in px: a two-pass
 ## chamfer (1 across, sqrt 2 diagonal — within 8% of Euclidean), 0 on land.
 ## `land` is one byte per pixel, row-major, non-zero for land. Pure.
@@ -76,7 +76,7 @@ static func distance_to_land(land: PackedByteArray, w: int, h: int) -> PackedFlo
 			d[i] = best
 	return d
 
-## --- Stamping polylines into a mask (2026-09-17) -----------------------------
+## --- Stamping polylines into a mask -----------------------------
 ## Every pixel within `radii[i]` px of line `i` becomes 1. `lines` holds
 ## PackedVector2Array courses in the MASK's own pixel space (divide native
 ## coordinates by the bake's scale before calling). Segments are walked at
@@ -113,7 +113,7 @@ static func _stamp_disc(mask: PackedByteArray, w: int, h: int, p: Vector2, r: fl
 			if x >= 0 and y >= 0 and x < w and y < h:
 				mask[y * w + x] = 1
 
-## --- The relief's synthesized detail (owner 2026-09-17, approach A) ----------
+## --- The relief's synthesized detail (approach A) ----------
 ## Ridged fractal noise over the whole field, 0..1, row-major. The pack has
 ## ONE height per Voronoi cell (~26 native px across) and vertices.csv has
 ## no heights at all, so there is no finer truth to recover: the landforms
@@ -247,7 +247,7 @@ static func box_sum(src: PackedFloat32Array, w: int, h: int, r: int) -> PackedFl
 				acc -= tmp[drop * w + x]
 	return out
 
-## --- High ground and relief (owner 2026-09-17, choice B) --------------------
+## --- High ground and relief (choice B) --------------------
 ## The pack has no mountains: Azgaar's biomes are CLIMATE, and how high the
 ## ground stands lives on the cell. raise_high_ground rewrites a LAND
 ## pixel's biome id to 13 (hill), 14 (mountain) or 15 (peak) by the height
@@ -269,8 +269,8 @@ static func raise_high_ground(biome: Image, cells: Image, heights: PackedInt32Ar
 			var cell := id_at(cells, px)
 			if cell < 0 or cell >= heights.size():
 				continue
-			# The bands follow the DETAILED field when there is one (owner
-			# 2026-09-17), so rock and snow sit on a synthesized ridge
+			# The bands follow the DETAILED field when there is one,
+			# so rock and snow sit on a synthesized ridge
 			# rather than on the flat value of the cell it crosses.
 			var height := heights[cell]
 			if detailed != null:
@@ -334,7 +334,7 @@ static func bake_relief(cells: Image, heights: PackedInt32Array, scale: int, rad
 		var v := 0.0
 		if count[i] > 0.0:
 			v = total[i] / count[i]
-		# Synthesized landforms (owner 2026-09-17, approach A): added in
+		# Synthesized landforms (approach A): added in
 		# height units, weighted by how high the ground already is so a
 		# plain stays flat, and held down near rivers and the coast so an
 		# invented ridge never cuts across real pack data.
@@ -345,7 +345,7 @@ static func bake_relief(cells: Image, heights: PackedInt32Array, scale: int, rad
 		bytes[i] = clampi(int(v * 255.0 / 100.0 + 0.5), 0, 255)
 	return Image.create_from_data(lw, lh, false, Image.FORMAT_L8, bytes)
 
-## --- Rasterising an index bitmap (2026-09-13) --------------------------------
+## --- Rasterising an index bitmap --------------------------------
 ## `polys[i]` filled with `ids[i]` in the two-byte encoding id_at reads (R =
 ## id & 0xFF, G = id >> 8), untouched pixels white — the same even-odd
 ## scanline fill tools/import_azgaar.gd uses for the state, province and

@@ -911,7 +911,7 @@ static func _close_front(repo: DataRepository, state: GameState, battle: Diction
 ## half of (`battle_ranged_reach_m` - `battle_line_gap_m`), cut so the best-placed pair of its
 ## front rows and the foes' rows, lateral stagger included, stays within reach (both radii plus
 ## reach) once moved. NEGATIVE when no pair is in reach from the line (a stand-off line whose rows
-## stagger): it steps IN just far enough for that pair, never into contact (owner 2026-12-03:
+## stagger): it steps IN just far enough for that pair, never into contact (2026-12-03:
 ## 双方都是远程士兵战斗的时候，应该是隔了一段距离). 0 when no pair lies ahead within reach
 ## across. Each round to metres takes up to sqrt(2) of the margin. Measured against the foes'
 ## rows where they stand now.
@@ -958,7 +958,7 @@ static func standing_off(repo: DataRepository, state: GameState, battle: Diction
 	return "Standing off: formed on day %d, may fight from day %d" % [int(formed[code]), from]
 
 
-## The fight is joined in the MIDDLE of the stand-off's ground (owner 2026-12-05: 战斗开始后
+## The fight is joined in the MIDDLE of the stand-off's ground (2026-12-05: 战斗开始后
 ## 快速行进到战场双方战斗; 混战战场就是双方对峙的中间那一块). `lines` is `deployment`'s
 ## targets; once both sides have a unit in the round and one of them attacks hand to hand — and
 ## from then on, a round once fought (no falling back to the lines in a lull or a pursuit) —
@@ -1112,7 +1112,7 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 		var forward := -_deployment_axis(repo, state, battle) if BattleRules.side_of(battle, code) == "att" else _deployment_axis(repo, state, battle)
 		var task := BattleTaskSystem.current(state, code)
 		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task", "") == "advance" and action["kind"] == "attack")
-		# Under the stand-off only a unit clear of it and attacking closes (owner: 双方向前进入中间的战场).
+		# Under the stand-off only a unit clear of it and attacking closes (双方向前进入中间的战场).
 		if standoff_on(repo, battle) and (action["kind"] != "attack" or standing_off(repo, state, battle, code) != ""):
 			close_line = false
 		if close_line and not ranged_standoff and not action.has("pursuit_target") and not battle.get("reserves", {}).has(code) \

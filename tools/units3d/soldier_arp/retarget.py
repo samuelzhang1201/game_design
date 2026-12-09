@@ -1,6 +1,6 @@
-"""Retarget the owner's Mixamo clips onto the ARP knight with ARP Remap (mixamo_fk map).
+"""Retarget the Mixamo clips onto the ARP knight with ARP Remap (mixamo_fk map).
 
-Run inside the owner's Blender through the MCP: exec(open(this).read()) with
+Run inside the Blender through the MCP: exec(open(this).read()) with
 soldier_knight_arp.blend open (rig `rig`, mesh `Soldier_body`, ARP-bound).
 """
 import contextlib
@@ -18,7 +18,7 @@ CLIPS = {
     "SLASH": "infantry/Sword And Shield Slash",
     "ATTACK": "infantry/Sword And Shield Attack",
     "ATTACK_VAR1": "infantry/Sword And Shield Attack - var 1",
-}  # infantry/Two Hand Club Combo belongs to a longsword, no-shield figure (owner 2026-10-18)
+}  # infantry/Two Hand Club Combo belongs to a longsword, no-shield figure
 IN_PLACE = {"WALK"}  # the map moves the piece; locomotion keeps no root travel
 
 

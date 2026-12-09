@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Where the router really detours (owner 2026-10-12 item 5, R12): hand-built
+## Where the router really detours (2026-10-12 item 5, R12): hand-built
 ## 9 x 5 grids of 1 km cells, a cell's slope 150 (past army_max_slope, closed),
 ## 20 (open) or 255 (water). Whole metres: cell (x, y) spans x*1000..x*1000+999.
 

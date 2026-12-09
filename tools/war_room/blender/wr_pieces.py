@@ -1,6 +1,6 @@
-# The WAR ROOM's wooden unit pieces (owner 2026-10-06): Tripo generations of
+# The WAR ROOM's wooden unit pieces: Tripo generations of
 # carved oak figures on a round lacquered plinth with an iron band, fitted for
-# the table. exec'd in the OWNER's Blender through the MCP (README.md here):
+# the table. exec'd in the Blender through the MCP (README.md here):
 #
 #   P = {"CC_ROOT": "/Users/samuelzhang/game_design"}
 #   exec(open(P["CC_ROOT"] + "/tools/war_room/blender/wr_pieces.py").read(), P)
@@ -10,7 +10,7 @@
 # the origin and scaled to a diameter of 1 (the game sizes it by
 # war_piece_base_mm), collapsed to TRIS triangles on Tripo's own UVs, the
 # textures cut to TEX px. The plinth's lacquer is the realm's colour in the
-# game (owner: 底座漆色按国家颜色), so the blue Tripo painted is read off the
+# game (底座漆色按国家颜色), so the blue Tripo painted is read off the
 # albedo into piece_<arm>_lacquer.png: R = how much of the pixel is lacquer,
 # G = the paint's own light and shade (V over twice its mean), B unused.
 import bpy, bmesh, glob, os

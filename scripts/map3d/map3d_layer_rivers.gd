@@ -116,12 +116,12 @@ const SEA_WATER := ["sea_near", "sea_nearer", "sea_far", "sea_deep", "band_near"
 	"nat_shelf", "nat_shelf_px", "nat_shelf_mix", "nat_shelf_far_m"]
 
 
-## The river's own look is water_river.tres (owner 2026-10-02: edited in
+## The river's own look is water_river.tres (edited in
 ## the inspector); what it shares with the sea it READS from the sea's
 ## material, so a river and its mouth are one water at every zoom — the
 ## mouth's colour (the sea's nearest band), the sky it reflects, the natural
-## shallows its mouth turns to, the ripples' level of detail, and (owner
-## 2026-10-05) the sea's whole water, which the river becomes over its last
+## shallows its mouth turns to, the ripples' level of detail, and 
+## the sea's whole water, which the river becomes over its last
 ## stretch — and it turns natural with the sea's own share
 ## (Map3DContext.sea_natural).
 func _make_material() -> void:

@@ -1,7 +1,7 @@
 class_name WarPlanDraw
 extends RefCounted
 ## Draws WarPlanInk's parts onto a CanvasItem from inside its _draw (spec
-## 2026-10-07-war-room-annotations-and-planning-pieces §2.5, owner's style A):
+## 2026-10-07-war-room-annotations-and-planning-pieces §2.5, style A):
 ## crayon polygons filled with the WAX TOOTH — a seamless noise whose alpha
 ## lets the paper show where the wax skipped — in the stroke's colour, the edge
 ## pressed a shade darker; pen lines plain; names in the room's lettering. The

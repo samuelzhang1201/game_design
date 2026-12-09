@@ -90,10 +90,10 @@ func test_the_hover_signals_through_the_view() -> void:
 	assert_eq(v.hovered_kingdom(), (v.component("picker") as Map3DPicker).hovered_kingdom())
 
 
-## A town is still clickable inside the no-dot gap (change 3, owner
-## 2026-09-20): between map3d_house_view_m (9 km, houses stop) and the dot's
+## A town is still clickable inside the no-dot gap (change 3,):
+## between map3d_house_view_m (9 km, houses stop) and the dot's
 ## near threshold (Map3DGeometry.settlement_dot_min_view_m — a SHARE of the
-## reachable range since 2026-09-21, no longer a flat 40 km), a settlement
+## reachable range, no longer a flat 40 km), a settlement
 ## is marked by nothing but its ground patch — picking must not depend on a
 ## dot that is not drawn there. The probe point is the gap's own midpoint,
 ## not a hardcoded distance, since the threshold now moves with the view.
@@ -194,7 +194,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 	picker.view = real_view
 
 
-## Owner 2026-11-22 (有时候我无法选择一个我方军队): round a town the camps' pieces
+## (有时候我无法选择一个我方军队): round a town the camps' pieces
 ## overlap on screen — the near piece's box covers the far one's figures — so
 ## the box whose CENTRE was nearest took the click, and a camped regiment beside
 ## its town was often unclickable until the refill moved it onto the town's

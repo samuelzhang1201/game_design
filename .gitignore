@@ -25,7 +25,7 @@ assets/maps/model_wip/**
 !assets/maps/model_wip/**/
 !assets/maps/model_wip/*/*Full*.json
 # The 3D map's Terrain3D build and its packed ground textures ARE committed
-# (owner 2026-10-02: a developer on another machine pulls and runs the game
+# (2026-10-02: a developer on another machine pulls and runs the game
 # with no Blender, ComfyUI or Python build) — tools/map3d/build_pack.sh still
 # rebuilds them. Only the bake's raw intermediates stay local: build_world.gd
 # imports them into the committed Terrain3D regions, and each is 128 MB, past

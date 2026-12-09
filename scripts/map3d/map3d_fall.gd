@@ -1,7 +1,7 @@
 class_name Map3DFall
 extends RefCounted
 ## A lost group falls IN THE DUEL (spec 2026-11-16-infantry-duel-animation-design.md;
-## owner: 前排倒，后排补位). The kernel trims a unit's losses from the tail of its
+## 前排倒，后排补位). The kernel trims a unit's losses from the tail of its
 ## saved rows, a flank figure; the view shows the fall on a duelling front
 ## figure instead and walks the removed figure up into its place, so the falls
 ## equal the removed groups and, the walk done, every saved row has its figure.

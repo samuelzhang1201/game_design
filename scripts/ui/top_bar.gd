@@ -7,12 +7,12 @@ extends Control
 ## frame inset). Self-wiring: handles the session's &"revision" and &"month_closed"
 ## (the kernel's events), so screens just instance it.
 ##
-## TWO PURSES (owner 2026-09-14), told apart at a glance: the crown's —
+## TWO PURSES, told apart at a glance: the crown's —
 ## the realm's treasury, strategic and civil goods — marked with a crown, and
 ## the LORD's own purse, marked with the house's arms. Nothing else sits in
 ## the bar: the realm's temper moved to the country card.
 ##
-## Tidied the same day (owner, docs/references/UIFIX.png): the two
+## Tidied the same day (docs/references/UIFIX.png): the two
 ## purses are ONE grid — a mark and three pools a row — so gold stands over
 ## gold; the type is small; each pool shows its stock and ONE change (the
 ## month just settled, or before any has, what this month should bring, in
@@ -51,7 +51,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The bar is laid out in scenes/hud/top_bar.tscn (owner 2026-10-02: the look is
+## The bar is laid out in scenes/hud/top_bar.tscn (the look is
 ## edited in the editor) — the brass dial, the four studs, the tally board
 ## with its two named rows of pools, Menu — dressed for THE WAR TABLE. This
 ## only finds its nodes, wires them and fills them; under ui_war_table 0 it
@@ -148,7 +148,7 @@ func refresh() -> void:
 		%DateDial.set_day(session.kernel.state.day, %DateLabel.text)
 		%DateLabel.text = "%s · Year %d" % [Calendar.season_name(session.kernel.state.tick),
 			Calendar.year_of(session.kernel.state.tick)]
-	# The crown's arms (owner 2026-09-15) fly beside the date and mark the
+	# The crown's arms fly beside the date and mark the
 	# lord's purse; without art the purse keeps the realm's colour and the
 	# house's initial.
 	var family := MapManors.crown(session.kernel.state)
@@ -158,7 +158,7 @@ func refresh() -> void:
 	%LordCrest.set_arms(MapPalette.color_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm")),
 		family.substr(0, 1).to_upper())
 	%LordCrest.set_texture(arms)
-	# "House Valorin", not a bare surname that could be anyone's (2026-09-28).
+	# "House Valorin", not a bare surname that could be anyone's.
 	%HouseName.text = "House " + family
 	var deltas := {}
 	var settled := session.kernel.current_report != null
@@ -166,20 +166,20 @@ func refresh() -> void:
 		for d in session.kernel.current_report.metric_deltas:
 			var metric := String(d["metric"])
 			deltas[metric] = float(deltas.get(metric, 0.0)) + float(d["delta"])
-	# The change is a month's (owner 2026-09-28: "+1597" said nothing of when).
+	# The change is a month's ("+1597" said nothing of when).
 	var per_month := "/mo"
 	for m: String in _value_labels:
 		_value_labels[m].text = UiPalette.format_int(int(session.kernel.state.metrics.get(m, 0.0)))
 		var delta := int(deltas.get(m, 0.0))
 		var dl: Label = _delta_labels[m]
-		# ONE change a pool (owner 2026-09-14): the month just settled when
+		# ONE change a pool: the month just settled when
 		# there is one; before that, what this month should bring, in grey.
 		if settled:
 			dl.text = UiPalette.format_delta(delta) + per_month if delta != 0 else ""
 			dl.add_theme_color_override("font_color",
 				UiPalette.good_color() if delta > 0 else UiPalette.bad_color())
-	# On the war table the waiting event is its presenter's bubble by the seal
-	# (owner 2026-10-02); the chip, which ran off the screen's edge there, is
+	# On the war table the waiting event is its presenter's bubble by the seal;
+	# the chip, which ran off the screen's edge there, is
 	# the leather chrome's.
 	%EventChip.visible = not session.kernel.state.pending_event.is_empty() and not UiPalette.war_table()
 	# What the month brings (RealmEconomy.purses). Right after the month's
@@ -230,7 +230,7 @@ func _refresh_clock() -> void:
 	for speed: int in _clock_buttons:
 		var b := _clock_buttons[speed] as Button
 		b.set_pressed_no_signal(speed == session.clock.speed)
-		# held still (the LEDGER is open, owner 2026-10-01): no play button starts it
+		# held still (the LEDGER is open): no play button starts it
 		b.disabled = speed > 0 and session.clock.held
 
 ## Test seam: the clock button for a speed (0 is pause).

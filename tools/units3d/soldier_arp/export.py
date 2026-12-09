@@ -2,7 +2,7 @@
 cc_weapon.l/.r sockets), the skinned body with its colour + metal/rough maps, five clips, and the
 sword and shield (as children of their sockets, and as their own GLBs in the socket frame).
 
-exec() in the owner's Blender with soldier_knight_arp.blend open, then export_all(). Works on
+exec() in the Blender with soldier_knight_arp.blend open, then export_all(). Works on
 copies; reopen the saved blend afterwards (nothing is saved here).
 """
 import json

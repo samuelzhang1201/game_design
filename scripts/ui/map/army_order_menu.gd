@@ -22,7 +22,7 @@ extends PopupMenu
 ## a blue arrow drawn for the selected regiments hands their routes in
 ## (`plan_group`) and the confirm lists each.
 ##
-## Routes are planned only on a PAUSED clock (owner 2026-09-27: 兵人行进路线只能
+## Routes are planned only on a PAUSED clock (兵人行进路线只能
 ## 在暂停模式下选择，时间流逝的时候不可以操作): while time runs MARCH, Edit and
 ## Cancel march are greyed out with data/army/army_route_orders.csv's reason, and
 ## an aim or a waiting confirm is withdrawn the moment the clock starts.
@@ -53,8 +53,7 @@ const HALT := 201
 const STRIKE := 202
 ## The supply rows (spec 2026-10-07-army-supply-lines §5.1): Add / Change
 ## supply point…, Withdraw supply point, and the confirm's rates (RATE_BASE +
-## the index in SupplyLines.RATES). The load is asked on the march's confirm
-## (owner 2026-10-07: 右键点击军队时，不要显示携带多少补给).
+## the index in SupplyLines.RATES). The load is asked on the march's confirm.
 const SUPPLY_ADD := 400
 const SUPPLY_WITHDRAW := 401
 const RATE_BASE := 420
@@ -62,7 +61,7 @@ const RATE_BASE := 420
 ## The march's confirm, authored (spec 2026-10-07-march-waypoints ruling 6).
 const CONFIRM_SCENE := preload("res://scenes/panels/march_confirm_panel.tscn")
 
-## The WAR ROOM's menu (owner 2026-10-02, spec 2026-10-02-war-room-v2 §3.1):
+## The WAR ROOM's menu (spec 2026-10-02-war-room-v2 §3.1):
 ## every order given here is a DRAFT — COMMIT pencils a march, Cancel march
 ## pencils a halt, no courier and no fee until the council's resolutions are
 ## sealed (the kernel's deploy_drafts) — and the route menu opens over a draft too,
@@ -113,7 +112,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	# _code is NOT cleared on popup_hide: PopupMenu.activate_item hides the
 	# menu BEFORE it emits id_pressed, so clearing it there threw every chosen
-	# order away (2026-09-24: 兵棋的操作我并没有看到实现). _open_for sets it anew.
+	# order away. _open_for sets it anew.
 	id_pressed.connect(_on_chosen)
 
 
@@ -174,7 +173,7 @@ func _supply_row(key: String, id: int, why: String) -> void:
 ## The regiment's supply rows: offered only for a land regiment of the realm.
 func _add_supply_rows(code: String) -> void:
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
-	# supply orders are the map's: the war room's orders are drafts (owner ruling 2026-10-07)
+	# supply orders are the map's: the war room's orders are drafts
 	if drafting or reg.is_empty() or String(reg.get("is_naval", "0")) == "1" \
 			or String(reg["kingdom_code"]) != session.kernel.data.resolve_realm("player_realm"):
 		return
@@ -434,7 +433,7 @@ func _on_chosen(id: int) -> void:
 ## order goes in only on Confirm. The panel opens at `screen_px`, the click's
 ## own point in the map's px: the OS cursor (get_local_mouse_position) is not
 ## the click's when the click was pushed rather than made — the snapshot
-## harness's, which put the menu wherever the real cursor was (2026-09-30).
+## harness's, which put the menu wherever the real cursor was.
 ## While the panel stands a click on the ground does nothing (ruling 7).
 func _on_ground(pack_px: Vector2, screen_px := Vector2(-1, -1)) -> void:
 	if _supply_for != "" and _supply_town == "":
@@ -536,7 +535,7 @@ func _commit() -> void:
 ## (spec 2026-10-08-war-room-draw-orders ruling 15), SUPPLY_CARRY_SET when
 ## `carry` changes its load, then ARMY_MARCH to `to` through `pairs`
 ## (waypoints as [x, y]) — ONE courier to the regiment carrying them all
-## (owner 2026-10-10: the warrant rides `with_column`; the wagons leave the
+## (the warrant rides `with_column`; the wagons leave the
 ## town when he reaches the column).
 func _march_reqs(c: String, to: Vector2, pairs: Array, carry: int, town := "") -> Array:
 	var params := {"regiment": c, "x": to.x, "y": to.y}
@@ -544,7 +543,7 @@ func _march_reqs(c: String, to: Vector2, pairs: Array, carry: int, town := "") -
 		params["waypoints"] = pairs.duplicate(true)
 	var out: Array = []
 	if town != "" and town != String(SupplyLines.line(session.kernel.state, c).get("town", "")):
-		# the warrant rides with the march's courier to the column (owner 2026-10-10)
+		# the warrant rides with the march's courier to the column
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": c, "town": town, "rate": _rate_of(c),
 			"with_column": true}))
 	if carry >= 0 and carry != ArmySystem.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, c)):
@@ -554,7 +553,7 @@ func _march_reqs(c: String, to: Vector2, pairs: Array, carry: int, town := "") -
 
 
 ## Add waypoint: the destination becomes the route's next waypoint and the
-## aim goes on from it (owner 2026-10-07: 可以继续选择前进路线).
+## aim goes on from it.
 func _add_waypoint() -> void:
 	if _aiming == "" or _pending.x < 0.0:
 		return
@@ -707,8 +706,8 @@ func _run(req: ActionRequest) -> void:
 	for e: Dictionary in said.get("effects", []):
 		if String(e.get("metric", "")) == "war_draft":
 			session.publish_news(Words.text(session.kernel.data, session.kernel.state, e["reason"]))
-	# An order on a stopped clock waits for play (owner 2026-09-24) — and since
-	# 2026-09-27 it rides by courier, who waits in the capital with it.
+	# An order on a stopped clock waits for play — and since
+	# it rides by courier, who waits in the capital with it.
 	if session.clock.speed <= 0 and (req.action_code in ["ARMY_MARCH", "ARMY_GARRISON", "ARMY_STANCE", "ARMY_SEAT"] \
 			or req.action_code.begins_with("SUPPLY_")):
 		var code := String(req.params["regiment"])

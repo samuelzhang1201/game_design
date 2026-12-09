@@ -1,4 +1,4 @@
-# The point-of-interest types this world admits (owner ruling 2026-09-12:
+# The point-of-interest types this world admits (2026-09-12:
 # medieval and hard — no fantasy, no magic, no monsters). The importer
 # drops every marker whose type is not listed here, so a re-export of the
 # Azgaar map cannot smuggle them back in. Azgaar's own defaults include

@@ -7,7 +7,7 @@ extends RefCounted
 ## coast ink at map_label_alpha.
 
 
-## Ink, not gold (owner 2026-09-12, after docs/references/mapSample.jpg:
+## Ink, not gold (after docs/references/mapSample.jpg:
 ## realm names are set in dark serif capitals over the wash).
 static func ink(repo: DataRepository) -> Color:
 	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_ink_table"):
@@ -17,9 +17,9 @@ static func ink(repo: DataRepository) -> Color:
 	return color
 
 
-## A faint parchment halo under the ink (2026-09-24, look route Phase 4):
+## A faint parchment halo under the ink (look route Phase 4):
 ## under Forward+ and the new grade the ground went darker and the dark ink
-## sank into it; the ink stays ink (the owner's 2026-09-12 ruling) and the
+## sank into it; the ink stays ink (the 2026-09-12 ruling) and the
 ## halo lifts it — terrain_palette map_label_halo at map_label_halo_alpha.
 static func halo(repo: DataRepository) -> Color:
 	if MapPalette.war_table(repo) and repo.terrain_palette.has("map_label_halo_table"):

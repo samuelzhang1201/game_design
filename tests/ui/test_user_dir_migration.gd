@@ -1,5 +1,5 @@
 extends GutTest
-## R13 (owner batch 2026-10-12): the rename moved user:// to a new directory;
+## R13 (batch 2026-10-12): the rename moved user:// to a new directory;
 ## the old one's save, config and settings are copied once, never overwritten.
 
 const RunDir := preload("res://tests/run_dir.gd")

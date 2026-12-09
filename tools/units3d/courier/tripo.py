@@ -1,7 +1,7 @@
-"""The courier from the owner's Tripo 3D models (owner 2026-09-29): courier_build.py's
+"""The courier from the Tripo 3D models (2026-09-29): courier_build.py's
 default source.
 
-The owner generated the piece in Tripo 3D from our pick (zimage_C4_s2) and supplied two
+The piece was generated in Tripo 3D from our pick (zimage_C4_s2); two
 models of the same rider, git-ignored in assets/3D/model_wip/tripo_inbox/units/no-rigging/courier/tripo/:
   * textured.glb - one fused mesh (93k tris) with the colour, a normal map and a
     metal-roughness map, 4096 px each;

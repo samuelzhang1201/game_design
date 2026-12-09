@@ -321,7 +321,7 @@ func test_a_piece_sits_level_on_the_highest_relief_under_its_base() -> void:
 
 
 func test_a_piece_moved_onto_a_slope_rests_on_its_highest_corner() -> void:
-	# the sheet lies flat since 2026-10-02 (war_relief_exaggeration 0): the
+	# the sheet lies flat (war_relief_exaggeration 0): the
 	# seating rule still holds for any relief, so this test raises one
 	repo.balance["war_relief_exaggeration"] = 5.0
 	view.lay_sheet(_home_sheet())
@@ -467,7 +467,7 @@ func test_the_tags_show_only_near_the_table() -> void:
 	assert_true((pieces.piece(code).get_node("Tag") as Label3D).visible, "a rebuilt piece wears the current setting")
 
 
-## Owner 2026-10-10 (只要玩家点选的单位下方有一个淡淡的光圈即可): a selected
+## (只要玩家点选的单位下方有一个淡淡的光圈即可): a selected
 ## piece glows faintly on the table under itself, moving with it.
 func test_the_selection_glow_lies_under_a_pushed_piece() -> void:
 	view.lay_sheet(_home_sheet())

@@ -1,5 +1,5 @@
 extends SessionTest
-## Owner report 2026-09-16: "点击 start game 无反应". Signal-level tests emit
+## Report 2026-09-16: "点击 start game 无反应". Signal-level tests emit
 ## `pressed` directly and cannot see a Control that swallows the click, so this
 ## one pushes a real mouse press and release at the button's centre.
 

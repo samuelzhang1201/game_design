@@ -41,7 +41,7 @@ static func bind(mat: ShaderMaterial, repo: DataRepository, sheet: Dictionary, t
 		(c.position.y - sheet_rect.position.y) / sheet_rect.size.y,
 		(c.end.x - sheet_rect.position.x) / sheet_rect.size.x, (c.end.y - sheet_rect.position.y) / sheet_rect.size.y))
 	var pal: Dictionary = repo.war_palette
-	# the sheet is PARCHMENT (owner 2026-10-02), the folio's pages stay vellum
+	# the sheet is PARCHMENT, the folio's pages stay vellum
 	mat.set_shader_parameter("paper", pal.get("parchment", pal["paper"]))
 	mat.set_shader_parameter("paper_age", pal.get("parchment_age", pal["paper_age"]))
 	mat.set_shader_parameter("grid_ink", pal.get("rubric", pal["ink"]))

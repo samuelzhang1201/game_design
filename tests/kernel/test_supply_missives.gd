@@ -28,7 +28,7 @@ func test_one_dispatch_gathers_the_days_events() -> void:
 		{"type": "opened", "regiment": code, "town": town},
 		{"type": "low", "regiment": code, "town": town}])
 	assert_eq(String(m["kind"]), "supply")
-	assert_eq(String(m["column"]), "truth", "the crown's own supply: ground truth (owner 2026-10-10)")
+	assert_eq(String(m["column"]), "truth", "the crown's own supply: ground truth (2026-10-10)")
 	assert_eq((m["facts"] as Array).size(), 2)
 
 func test_every_event_kind_reads_as_a_sentence() -> void:
@@ -55,7 +55,7 @@ func test_a_dry_town_names_the_depot_that_feeds_the_regiment() -> void:
 	assert_eq(String((m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from %s." % [
 		String(repo.burgs[dry]["label"]), reg, String(repo.burgs[dep]["label"])])
 
-## Owner 2026-10-07, option A: fed past the depot, it says the realm's stores.
+## option A: fed past the depot, it says the realm's stores.
 func test_a_dry_town_fed_by_the_realm_says_so() -> void:
 	var code := _land()
 	var dry := String(TownStores.realm_towns(repo, s)[0])

@@ -114,7 +114,7 @@ func test_seam_lines_cover_every_kingdoms_seams() -> void:
 				assert_lt(near, 1.0, "%s's seam end %s lies on some chain" % [code, end])
 
 
-## No kingdom ring curls (owner 2026-09-19).
+## No kingdom ring curls.
 func test_kingdom_lines_do_not_curl() -> void:
 	var repo := SuiteData.repo()
 	var st := SuiteData.campaign(repo, 7)
@@ -228,7 +228,7 @@ func test_inward_bands_reach_inside_the_ring() -> void:
 
 ## A ring inside a ring is a HOLE (a lake, unheld land): the outer's band
 ## reaches into the kingdom, the hole's band out of the hole onto that same
-## land — whatever either winding (review, 2026-09-19).
+## land — whatever either winding (review).
 func test_a_hole_rings_band_reaches_out_onto_the_land() -> void:
 	for outer_cw in [false, true]:
 		for inner_cw in [false, true]:
@@ -308,8 +308,8 @@ func test_line_colours_go_on_their_vertices() -> void:
 		"no colours asked, none written")
 
 
-## The kingdom's ink and band keep to its LAND borders (look route
-## 2026-09-30): along the sea or a lake the outline is the coast itself.
+## The kingdom's ink and band keep to its LAND borders (look route):
+## along the sea or a lake the outline is the coast itself.
 func test_land_runs_drop_the_coast_and_keep_the_rings_direction() -> void:
 	# a square ring, the sea to the west of x = 0.5 (the left side)
 	var ring := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(2, 0), Vector2(3, 0),

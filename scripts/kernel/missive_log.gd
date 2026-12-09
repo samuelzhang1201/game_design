@@ -1,6 +1,6 @@
 class_name MissiveLog
 extends RefCounted
-## The crown's letters (owner 2026-09-28, spec docs/superpowers/specs/2026-09-28-missive-board-and-spies-design.md):
+## The crown's letters (spec docs/superpowers/specs/2026-09-28-missive-board-and-spies-design.md):
 ## GameState.missives, the one writer. Each column keeps missive_keep_per_column
 ## letters; the oldest leaves when one more arrives. Whole numbers and strings only.
 
@@ -15,7 +15,7 @@ const BATTLE_KINDS := ["battle", "king_report"]
 ## too (missive_keep_law), so a decree to every camp never pushes a spy's
 ## report or a receipt off a column.
 const LAW_KINDS := ["law"]
-## The couriers' receipts (owner 2026-10-10: the crown's own orders are ground
+## The couriers' receipts (the crown's own orders are ground
 ## truth): capped apart too (missive_keep_receipt), so a campaign's orders
 ## never push the steward's monthly report off the truth column.
 const RECEIPT_KINDS := ["receipt"]
@@ -121,7 +121,7 @@ static func unread(state: GameState) -> int:
 	return n
 
 
-## The letters the player has not yet SEEN (owner 2026-10-10: 括号的数字只显示
+## The letters the player has not yet SEEN (括号的数字只显示
 ## 玩家没看过的): ids above GameState.missives_seen_id not marked `seen` one by
 ## one. The MISSIVE tab's count; `read` is the note's own gold edge, apart.
 static func unseen(state: GameState) -> int:

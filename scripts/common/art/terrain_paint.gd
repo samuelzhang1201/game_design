@@ -139,7 +139,7 @@ static func build(repo: DataRepository, tint: Callable = Callable()) -> Dictiona
 		var ring: PackedInt32Array = cell["vertex_ids"]
 		if ring.size() < 3:
 			continue
-		# The SEA is not in the mesh (owner 2026-09-13): SeaLayer draws it
+		# The SEA is not in the mesh: SeaLayer draws it
 		# under the land as bands from the distance field, and the land's
 		# own edge is the shore. Lakes stay: they are flat cells of the land.
 		if MapTerrain.is_sea(cell):

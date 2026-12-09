@@ -22,7 +22,7 @@ var signatures: Array[Dictionary] = []
 ## range, polarity, and the cap the model may move it by (WorldLedger).
 var world_schema: Array[Dictionary] = []
 ## path -> the world_schema row governing it, memoised by
-## WorldLedger.schema_for (2026-09-14: matching a path walked the whole
+## WorldLedger.schema_for (matching a path walked the whole
 ## table, splitting and realm-resolving every row, on EVERY ledger read —
 ## 75 of the 87 us a manor's month cost). Pure of game state: the pack's
 ## schema and realm bindings are loaded once and never rewritten. Code
@@ -45,10 +45,10 @@ var palette: Dictionary = {}
 ## (cat_1.. in fixed order, sequential, track); validated CVD-safe.
 var chart_palette: Dictionary = {}
 ## data/screens/ui/ui_table_palette.csv: key -> "#rrggbb[aa]" for the WAR TABLE chrome
-## (paper ink, brass, wax, the tally board, the table's light; owner 2026-10-01).
+## (paper ink, brass, wax, the tally board, the table's light).
 var ui_table_palette: Dictionary = {}
 ## data/screens/ui/ui_fonts.csv: role -> the row (size_scale, title_case); the faces
-## themselves are assets/fonts/roles/<role>.tres (owner 2026-10-02).
+## themselves are assets/fonts/roles/<role>.tres.
 var ui_fonts: Dictionary = {}
 ## data/screens/ui/title_entrance.csv: the title's entrance after the black of launch,
 ## in file order, each {node, kind, delay_ms, duration_ms, lift_px, ease,
@@ -69,7 +69,7 @@ var resource_icons: Dictionary = {}
 ## placeholder marker for each settlement (Map3DView).
 var map3d_settlements: Dictionary = {}
 ## data/screens/map3d/map3d_aprons.csv rows keyed by kind (dirt / brick): the ground skirt
-## round a house's foot (owner 2026-10-12). `map3d_settlements.apron` names the
+## round a house's foot. `map3d_settlements.apron` names the
 ## kind a burg group gets; `map3d_houses.apron` 1 marks the types that wear one.
 var map3d_aprons: Dictionary = {}
 ## data/screens/map3d/map3d_houses.csv rows keyed by type: the 3D MAP's house types, their
@@ -78,7 +78,7 @@ var map3d_aprons: Dictionary = {}
 var map3d_houses: Dictionary = {}
 ## data/screens/map3d/map3d_tree_crowns.csv rows (cell, kind, ...): which cell of the woods'
 ## crown atlas shows which kind of tree (0 broadleaf, 1 conifer, 2 lone) —
-## the photo cards of 2026-10-01 (tree_card.gdshader).
+## the photo cards (tree_card.gdshader).
 var map3d_tree_crowns: Array = []
 ## data/screens/map3d/map3d_tree_species.csv rows (kind, name, enabled, habit, form, cells,
 ## crowns, spread_m, size, tint_lo, tint_hi, ...): the woods' species, the
@@ -95,10 +95,10 @@ var map3d_bake: Dictionary = {}
 var graphics_quality: Dictionary = {}
 ## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, chains, phase_map, pivot} —
 ## how a regiment's 3D piece stands and walks (MapObjects.army_piece); its
-## model and its card's painting are GameArt's tables (owner 2026-10-02).
+## model and its card's painting are GameArt's tables.
 var army_art: Dictionary = {}
 ## data/army/army_terrain_biomes.csv: biome id -> the terrain a regiment on it
-## stands on (ArmySystem.terrain_of, owner 2026-09-17).
+## stands on (ArmySystem.terrain_of).
 var army_terrain_biomes: Dictionary = {}
 ## data/army/army_terrain.csv: "terrain|arm" -> {defend, attack} per mille.
 var army_terrain: Dictionary = {}
@@ -135,7 +135,7 @@ var army_training_grades: Array[Dictionary] = []
 var army_orders: Array = []
 ## data/army/army_route_orders.csv: key -> {label, hint} — the rows of the march's
 ## confirm menu (commit / cancel) and route menu (edit / halt), and the
-## paused-only reason (owner 2026-09-27, ArmyOrderMenu).
+## paused-only reason (ArmyOrderMenu).
 var army_route_orders: Dictionary = {}
 ## data/army/army_carry_loads.csv: [{days, pace_permille, label}], days ascending
 ## (spec 2026-10-07-army-supply-lines §3.6).
@@ -185,7 +185,7 @@ var siege_entries: Dictionary = {}
 ## Cleared by load_map.
 var raid_hosts: Array[Dictionary] = []
 ## data/story/event_presenters.csv: an event id or an event category -> the council
-## seat whose holder brings that event before the crown (owner 2026-10-02:
+## seat whose holder brings that event before the crown (
 ## every event waits on the table as a minister's matter); an id wins.
 var event_presenters: Dictionary = {}
 ## data/army/army_formations.csv, by min_fit_permille: [{figures, min_fit_permille,
@@ -210,7 +210,7 @@ var unit_footprints: Dictionary = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
 var army_camp_blocked: Dictionary = {}
 ## data/army/army_speed.csv: arm -> km a day (int), the arm's own march
-## (owner 2026-09-19, ArmySystem.base_pace_km).
+## (ArmySystem.base_pace_km).
 var army_speed: Dictionary = {}
 ## data/army/army_height_supply.csv: [{tier, min_height, supply_permille}],
 ## highest min_height first (Elevation.tier_of reads the first it reaches).
@@ -317,11 +317,11 @@ var goods_economy: Dictionary = {}
 var goods_economy_defaults: Dictionary = {}
 ## data/economy/manor_focus.csv: focus_code -> {label, good_code, biomes, coast,
 ## yield_per_1000, switch_cost_gold, transition_ticks} — the
-## chief goods a manor may work at (owner 2026-09-13), in file order.
+## chief goods a manor may work at, in file order.
 var manor_focus: Dictionary = {}
 ## data/economy/manor_estates.csv rows, in file order then ascending by min_people:
-## the estate a manor is by its industry (focus_code) and its people (owner
-## 2026-09-14) — the manor card's size; its painting is GameArt's.
+## the estate a manor is by its industry (focus_code) and its people 
+## — the manor card's size; its painting is GameArt's.
 var manor_estates: Array[Dictionary] = []
 ## data/screens/ui/goods_palette.csv: a good's first tag -> the colour its province wears
 ## in the ECONOMY view.
@@ -404,15 +404,14 @@ var sea_texture_path: String = ""
 ## the land (MapIndex.bake_biome_weights); BiomeLayer. "" when unbaked.
 var biome_weights_path: String = ""
 
-## BIOMES LAYER (owner 2026-09-17, choice B). data/world/maps.csv relief_texture:
+## BIOMES LAYER (choice B). data/world/maps.csv relief_texture:
 ## the pack's baked height field (MapIndex.bake_relief, tools/bake_relief.gd);
 ## biome_tiles.gdshader lights the ground by its slope. "" when unbaked.
 var relief_path: String = ""
 ## data/world/maps.csv settlement_texture: world_settlement_distance.png, every
 ## pixel its distance in km to the nearest settlement's worked ground
 ## (tools/bake_settlements.gd). The ground shader fades to bare earth near
-## a town so its art rises out of worked land instead of off green forest
-## (owner 2026-09-17).
+## a town so its art rises out of worked land instead of off green forest.
 var settlement_path: String = ""
 ## data/world/maps.csv cell_texture: world_cell_index.png, R | G<<8 = the land
 ## cell under a pixel (white = water) — how a click finds its manor.
@@ -518,7 +517,7 @@ func map3d_dir(id: String = "") -> String:
 	var d := String(row.get("map3d_dir", ""))
 	return d if d != "" else "res://assets/3D/terrain/%s" % key
 
-## Where a pack's built 3D WORLD SCENE lives (owner 2026-10-04: every scene is
+## Where a pack's built 3D WORLD SCENE lives (every scene is
 ## under scenes/, assets/ holds art): scenes/map3d/worlds/<id>.tscn. The build
 ## writes it there; its data — the Terrain3D regions, textures, bake, layers,
 ## rivers and manifest — stays in map3d_dir (Map3DWorldLoader.data_dir).
@@ -1429,7 +1428,7 @@ func load_map(id: String) -> bool:
 	biome_texture_path = String(m.get("biome_texture", ""))
 	sea_texture_path = String(m.get("sea_texture", ""))
 	biome_weights_path = String(m.get("biome_weights", ""))  # BIOMES LAYER (experiment 2026-09-14)
-	relief_path = String(m.get("relief_texture", ""))  # BIOMES LAYER (owner 2026-09-17)
+	relief_path = String(m.get("relief_texture", ""))  # BIOMES LAYER
 	settlement_path = String(m.get("settlement_texture", ""))  # SETTLEMENT EARTH HALO
 	cell_texture_path = String(m.get("cell_texture", ""))
 	_resolve_realm_slots()

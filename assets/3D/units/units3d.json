@@ -59,7 +59,7 @@
   "height_m": 1.623,
   "kind": "humanoid",
   "label": "Archer",
-  "source": "The owner's parts Tripo archer (tripo_inbox units/no-rigging/archers/archer.glb) rigged with Auto-Rig Pro on the infantry's rig contract, its walk, run, aim, shoot, hits, dodges and death from the supplied Mixamo clips (Motion/arhcer), decimated and baked: assets/3D/model_wip/blender_output/archer/arc_longbow.blend (git-ignored), tools/units3d/archer_parts/game_export.py. Bow, quiver and arrow in the one skinned mesh.",
+  "source": "The parts Tripo archer (tripo_inbox units/no-rigging/archers/archer.glb) rigged with Auto-Rig Pro on the infantry's rig contract, its walk, run, aim, shoot, hits, dodges and death from the supplied Mixamo clips (Motion/arhcer), decimated and baked: assets/3D/model_wip/blender_output/archer/arc_longbow.blend (git-ignored), tools/units3d/archer_parts/game_export.py. Bow, quiver and arrow in the one skinned mesh.",
   "stride_m": 1.2586,
   "tris": 22075,
   "weights": "ARP skin limited to 4; bow rigid on cc_weapon.l with its string on cc_bow_string, quiver on spine_02.x, arrow on cc_arrow (scaled to 0.001 while not drawn)"
@@ -112,7 +112,7 @@
   "height_m": 1.636,
   "kind": "humanoid",
   "label": "Axeman",
-  "source": "The infantry's Tripo soldier with the owner's hand axe and round shield, rigged with Auto-Rig Pro and driven by the owner's Mixamo sword-and-shield clips with the axe grip and the authored chop (ATTACK): assets/3D/model_wip/blender_output/infantry/infantry_handaxe_shield.blend (git-ignored), tools/units3d/infantry_arp/game_export.py ARM axemen; PIVOT_RIGHT / PIVOT_LEFT baked by tools/units3d/soldier_arp/pivot.py",
+  "source": "The infantry's Tripo soldier with the hand axe and round shield, rigged with Auto-Rig Pro and driven by the Mixamo sword-and-shield clips with the axe grip and the authored chop (ATTACK): assets/3D/model_wip/blender_output/infantry/infantry_handaxe_shield.blend (git-ignored), tools/units3d/infantry_arp/game_export.py ARM axemen; PIVOT_RIGHT / PIVOT_LEFT baked by tools/units3d/soldier_arp/pivot.py",
   "stride_m": 1.4838,
   "tris": 9105,
   "weights": "ARP skin limited to 4 influences; hand axe and shield rigid on cc_weapon.r / cc_weapon.l"
@@ -153,7 +153,7 @@
   "height_m": 4.03,
   "kind": "mounted",
   "label": "Knight",
-  "source": "Tripo 3D (owner, paid plan) heavy knight rigged with Auto-Rig Pro on the ARP armoured horse, a 2.7 m spear; clips authored in assets/3D/model_wip/blender_output/heavy_cavalry/rider_clips.blend, installed by tools/units3d/cavalry_arp/game_export.py (decimated by the blender-decimate-quality skill)",
+  "source": "Tripo 3D (paid plan) heavy knight rigged with Auto-Rig Pro on the ARP armoured horse, a 2.7 m spear; clips authored in assets/3D/model_wip/blender_output/heavy_cavalry/rider_clips.blend, installed by tools/units3d/cavalry_arp/game_export.py (decimated by the blender-decimate-quality skill)",
   "stride_m": 2.4224,
   "tris": 23929,
   "weights": {
@@ -177,7 +177,7 @@
   "height_m": 2.562,
   "kind": "mounted",
   "label": "Courier",
-  "source": "Tripo 3D (owner), from zimage_C4_s2, modelled by tools/units3d/courier_build.py; re-rigged and re-animated by the blender-auto-rig / blender-natural-animation phases in tools/units3d/courier_rig/ (installed by its install.py)",
+  "source": "Tripo 3D, from zimage_C4_s2, modelled by tools/units3d/courier_build.py; re-rigged and re-animated by the blender-auto-rig / blender-natural-animation phases in tools/units3d/courier_rig/ (installed by its install.py)",
   "stride_m": 2.8,
   "tris": 19346,
   "weights": {
@@ -233,7 +233,7 @@
   "height_m": 1.599,
   "kind": "humanoid",
   "label": "Heavy man-at-arms",
-  "source": "The owner's Tripo plate soldier (heavy_infantry_parts.glb, 79 parts, decimated per part 53,269 -> 11,410 tris with maps baked from the high mesh) with the infantry's short sword and round shield, rigged with Auto-Rig Pro and driven by the infantry's clips: assets/3D/model_wip/blender_output/heavy_infantry_parts/hip_shortsword_shield.blend (git-ignored), tools/units3d/infantry_arp/game_export.py ARM heavy_infantry; PIVOT_RIGHT / PIVOT_LEFT baked by tools/units3d/soldier_arp/pivot.py",
+  "source": "The Tripo plate soldier (heavy_infantry_parts.glb, 79 parts, decimated per part 53,269 -> 11,410 tris with maps baked from the high mesh) with the infantry's short sword and round shield, rigged with Auto-Rig Pro and driven by the infantry's clips: assets/3D/model_wip/blender_output/heavy_infantry_parts/hip_shortsword_shield.blend (git-ignored), tools/units3d/infantry_arp/game_export.py ARM heavy_infantry; PIVOT_RIGHT / PIVOT_LEFT baked by tools/units3d/soldier_arp/pivot.py",
   "stride_m": 1.473,
   "tris": 14709,
   "weights": "ARP skin limited to 4 influences; sword and shield rigid on cc_weapon.r / cc_weapon.l"
@@ -286,7 +286,7 @@
   "height_m": 1.636,
   "kind": "humanoid",
   "label": "Man-at-arms",
-  "source": "The no-rig Tripo soldier (infantry-no-rigging.glb) with a short sword and a round shield, rigged with Auto-Rig Pro and driven by the owner's Mixamo sword-and-shield clips: assets/3D/model_wip/blender_output/infantry/infantry_shortsword_shield.blend (git-ignored), tools/units3d/infantry_arp/game_export.py; PIVOT_RIGHT / PIVOT_LEFT baked by tools/units3d/soldier_arp/pivot.py",
+  "source": "The no-rig Tripo soldier (infantry-no-rigging.glb) with a short sword and a round shield, rigged with Auto-Rig Pro and driven by the Mixamo sword-and-shield clips: assets/3D/model_wip/blender_output/infantry/infantry_shortsword_shield.blend (git-ignored), tools/units3d/infantry_arp/game_export.py; PIVOT_RIGHT / PIVOT_LEFT baked by tools/units3d/soldier_arp/pivot.py",
   "stride_m": 1.4838,
   "tris": 8604,
   "weights": "ARP heat-map skin, legs split below the hem; sword and shield rigid on cc_weapon.r / cc_weapon.l"
@@ -319,7 +319,7 @@
   "height_m": 2.4,
   "kind": "mounted",
   "label": "King",
-  "source": "Tripo 3D (owner, paid plan) from royal/model_wip/tripo/REF_royal_qwenfast_s1.png; rigged and animated by the owner (knight_rig_anim.blend); tools/units3d/royal_install/ decimate.py (90,506 -> 19,998 tris)",
+  "source": "Tripo 3D (paid plan) from royal/model_wip/tripo/REF_royal_qwenfast_s1.png; rigged and animated (knight_rig_anim.blend); tools/units3d/royal_install/ decimate.py (90,506 -> 19,998 tris)",
   "stride_m": 2.25,
   "tris": 19998
  },
@@ -436,7 +436,7 @@
   "height_m": 4.642,
   "kind": "mounted",
   "label": "Commander",
-  "source": "Tripo 3D (owner, paid plan) parts commander rigged with Auto-Rig Pro on the heavy cavalry's ARP armoured horse, carrying a banner whose cloth takes a realm's flag; clips authored in assets/3D/model_wip/blender_output/units/commander/cmd_rider_clips.blend (decimated there by the blender-decimate-quality skill), installed by tools/units3d/commander_arp/game_export.py",
+  "source": "Tripo 3D (paid plan) parts commander rigged with Auto-Rig Pro on the heavy cavalry's ARP armoured horse, carrying a banner whose cloth takes a realm's flag; clips authored in assets/3D/model_wip/blender_output/units/commander/cmd_rider_clips.blend (decimated there by the blender-decimate-quality skill), installed by tools/units3d/commander_arp/game_export.py",
   "stride_m": 2.4224,
   "tris": 24526,
   "weights": {
@@ -493,7 +493,7 @@
   "height_m": 1.765,
   "kind": "gun crew",
   "label": "Gun crew",
-  "source": "The owner's Tripo gunner on Auto-Rig Pro and the owner's Tripo bronze gun on a four-wheeled carriage, one piece on one skeleton (the gun's carriage, barrel, wheels and the linstock are bones of it; `muzzle` and `vent` the barrel's sockets): assets/3D/model_wip/blender_output/units/artillery/gun_04_low.blend (git-ignored), tools/units3d/artillery_arp/game_export.py. Clips built by that folder's clip engine (MARCH's trunk from the owner's Mixamo Pushing, DEATH his sword-and-shield death). PIVOT_RIGHT / PIVOT_LEFT by tools/units3d/artillery_arp/pivot_clips.py.",
+  "source": "The Tripo gunner on Auto-Rig Pro and the Tripo bronze gun on a four-wheeled carriage, one piece on one skeleton (the gun's carriage, barrel, wheels and the linstock are bones of it; `muzzle` and `vent` the barrel's sockets): assets/3D/model_wip/blender_output/units/artillery/gun_04_low.blend (git-ignored), tools/units3d/artillery_arp/game_export.py. Clips built by that folder's clip engine (MARCH's trunk from the Mixamo Pushing, DEATH his sword-and-shield death). PIVOT_RIGHT / PIVOT_LEFT by tools/units3d/artillery_arp/pivot_clips.py.",
   "stride_m": 0.9915,
   "tris": 24738,
   "weights": "the gunner ARP skin limited to 4; every part of the gun rigid on one bone; the linstock rigid on its own bone"

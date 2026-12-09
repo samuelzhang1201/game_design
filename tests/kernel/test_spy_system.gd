@@ -306,11 +306,11 @@ func test_a_spy_is_refused_beyond_the_fuse() -> void:
 	assert_eq(why["params"]["max_days"], 0)
 
 
-## Rebase onto main (2026-09-28): the map draws a courier riding his NEXT day
+## Rebase onto main: the map draws a courier riding his NEXT day
 ## through CourierSystem.ride_ahead, which runs the ride on a COPY with the
 ## real state. A spy rides for a point, not a regiment, so the preview must
 ## not drop him as "regiment gone" (he would be drawn a day behind, the
-## owner's complaint of that morning) nor re-aim him, and it must never file
+## complaint of that morning) nor re-aim him, and it must never file
 ## his report: observe draws from GameState.rng and writes a letter.
 func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -326,7 +326,7 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	var letters := s.missives.size()
 	var day := CourierSystem.ride_ahead(repo, s, c)
 	assert_eq(day["points"], [aim, aim], "he is drawn riding onto his point")
-	assert_eq(float(day["share"]), 1.0, "he rides the whole day and reaches it as the day ends (owner 2026-10-02)")
+	assert_eq(float(day["share"]), 1.0, "he rides the whole day and reaches it as the day ends (2026-10-02)")
 	assert_true(bool(day["ends"]))
 	assert_eq(c, before, "the spy is untouched")
 	assert_eq(s.rng.to_dict(), rng_before, "the preview draws nothing from the engine's stream")
@@ -337,7 +337,7 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	assert_eq(reports.size(), 1, "the real day files the report")
 
 
-## Owner 2026-10-12 (item 14, R1): the crown's CONTROLLED provinces need no spy
+## (item 14, R1): the crown's CONTROLLED provinces need no spy
 ## (their facts are exact); every other point may be sent to.
 func _validate_at(s: GameState, at: Vector2) -> Dictionary:
 	return ActionSystem.new(repo).validate(ActionRequest.make("SPY_SEND", {"x": at.x, "y": at.y}), s)

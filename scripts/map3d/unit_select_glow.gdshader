@@ -1,10 +1,10 @@
-// A selected regiment piece's faint glow on the 3D map's ground (owner
-// 2026-10-10: the selection is a glow under the piece, never a box or a
+// A selected regiment piece's faint glow on the 3D map's ground 
+// (the selection is a glow under the piece, never a box or a
 // number; Map3DUnitGlow): a flat quad lying on the piece's seat under its
 // figures, depth-tested so they draw over it — a soft ring of warm light,
 // rising from nothing at `inner` (a share of the quad's half) to its brightest
 // at `peak` and fading out to the quad's rim. UV runs 0..1 across the quad.
-// Owner 2026-10-12: smaller but BRIGHTER, a glow not an outline: the blend is
+// smaller but BRIGHTER, a glow not an outline: the blend is
 // PREMULTIPLIED (ALBEDO is the light added, ALPHA only a faint darkening skirt
 // that lets the crest read over a bright road; one cheap quad, no extra pass),
 // `gain` lifts the .tres `strength`, the crest runs hot toward white (`hot`)

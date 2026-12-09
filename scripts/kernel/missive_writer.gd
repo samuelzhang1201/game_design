@@ -2,7 +2,7 @@ class_name MissiveWriter
 extends RefCounted
 ## The routine letters (spec 2026-09-28 §1): a courier's delivery receipt
 ## (ground truth — the crown's own orders received and the regiment's state
-## that day, exact; owner 2026-10-10) and the steward's
+## that day, exact) and the steward's
 ## monthly report on the provinces the crown controls (ground truth, exact),
 ## and the marshal's supply dispatch and month (spec 2026-10-07-army-supply-lines),
 ## and a decree's two letters (spec 2026-10-08-laws-tab §3).
@@ -27,7 +27,7 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 		facts.append(MissiveLog.words("ground", "Ground", ArmySystem.terrain_of(repo, reg, state).capitalize()))
 		facts.append(MissiveLog.words("weather", "Weather",
 			Weather.label_of(repo, Weather.at(repo, state, at, state.absolute_day()))))
-	# the crown's own orders received: ground truth (owner 2026-10-10)
+	# the crown's own orders received: ground truth
 	return MissiveLog.make("receipt", "truth", state.absolute_day(),
 		MissiveLog.subject("regiment", code, -1, at), "Receipt — " + label, facts)
 
@@ -130,7 +130,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 				text = SupplyLines.event_words(repo, state, e, key) + "."
 				fact = SupplyLines.words(repo, key, {}, "label", fact)
 			"set_out":
-				# a supply warrant delivered: the wagons leave the town (owner 2026-10-10)
+				# a supply warrant delivered: the wagons leave the town
 				text = SupplyLines.event_words(repo, state, e, "set_out_news") + "."
 				fact = SupplyLines.words(repo, "set_out_news", {}, "label", fact)
 			"cut":
@@ -236,7 +236,7 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 
 
 ## A decree's letters (laws spec §3 "News and letters"): kind `law`, the
-## ground-truth column (the crown's own act, owner 2026-10-10), about the realm's home province (its capital town's
+## ground-truth column (the crown's own act), about the realm's home province (its capital town's
 ## point). Kept apart from the column's count (missive_keep_law).
 static func _law_subject(repo: DataRepository, state: GameState) -> Dictionary:
 	var home := MapManors.home_province(repo, state)

@@ -183,7 +183,7 @@ static func _land_units(repo: DataRepository, state: GameState) -> Array:
 
 ## The units the crown's contact and scouting letters may name, in code order,
 ## all with men under arms: the foes (the raiders' hosts in the field) and the
-## raider realm's STANDING roster units at their pack places (owner 2026-10-15
+## raider realm's STANDING roster units at their pack places (2026-10-15
 ## R-D: they are the crown's enemies too).
 static func hostile_units(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []

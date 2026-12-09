@@ -64,8 +64,8 @@ func test_a_stand_in_without_the_couriers_clips_falls_back() -> void:
 	assert_eq(Map3DLayerCouriers.clip_or_fallback(null, "IDLE"), "", "no AnimationPlayer at all")
 
 
-## Owner 2026-09-30 (信使送到信息后要立即淡化消失): he fades the moment he
-## delivers, over the Couriers node's fade_s of real time — since 2026-10-02 as
+## (信使送到信息后要立即淡化消失): he fades the moment he
+## delivers, over the Couriers node's fade_s of real time — as
 ## the day ends, when the kernel lets him go: a GHOST of his piece stays where
 ## he reached the column until it has faded; a courier whose ride did not
 ## deliver (lost, the fuse) or who was not drawn is simply gone.

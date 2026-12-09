@@ -37,7 +37,7 @@ machine that made them; a README naming one of those files names a local file, n
 
 ## Rules
 
-- **No base** (owner 2026-09-27: 撤除所有底座). The feet stand on the ground plane; the runtime
+- **No base** (2026-09-27: 撤除所有底座). The feet stand on the ground plane; the runtime
   seats a piece on its own half extents (`Map3DUnits.stand_extent`).
 - Joint positions and sizes come from measuring the model, never from fixed metres; the runtime
   measures each model's height and half width off its meshes.

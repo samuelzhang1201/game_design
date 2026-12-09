@@ -3,14 +3,14 @@
 THE game cavalry: `assets/3D/units/cavalry/cavalry.glb`, drawn by `scenes/models/units/cavalry.tscn`
 (unchanged: its material override still lands on `cavalry_rig/Skeleton3D/cavalry` and reads the same
 atlas file names). It replaced the Tripo knight of `tools/units3d/cavalry_tripo/` + `cavalry_rig/`
-(owner 2026-11-21: 替换现有骑兵). Spec: 2026-11-21-cavalry-heavy-knight-design (in git history).
+(2026-11-21: 替换现有骑兵). Spec: 2026-11-21-cavalry-heavy-knight-design (in git history).
 
 ## Source (git-ignored)
 
 `assets/3D/model_wip/blender_output/heavy_cavalry/rider_clips.blend`: the Tripo heavy knight
 (`Knight_body`) rigged with Auto-Rig Pro (`rig`), the 2.7 m `Spear` on its `cc_weapon.r` socket, riding
 the ARP armoured horse (`Horse_armored` on `horse_rig`); each rider clip is an action on `rig` with its
-horse action named in `act["horse"]`. Every authoring step, gate and owner ruling is in that folder's
+horse action named in `act["horse"]`. Every authoring step, gate and ruling is in that folder's
 `README.md` and `scripts/`. The export reads the file and saves nothing into it.
 
 ## Install
@@ -52,17 +52,17 @@ import, then the pivot steps below.
   line of the source's own wood texels. The horse (10,525 tris) is in budget and untouched.
 - **Clips** (rider clip → game): MARCH ← MARCH (the run), STANDBY, GARRISON, DEFEND (the rear),
   ATTACK ← ATTACK_REAR_LOOP (in place; `ATTACK` / `ATTACK_STAB` gallop), ATTACK_CLEAVE and ATTACK_ARC
-  (owner 2026-11-24/28: two more strikes, in place — both hands on the lance and a leant cut down to the
+  (2026-11-24/28: two more strikes, in place — both hands on the lance and a leant cut down to the
   right; one hand and a rising arc — each from and back to GARRISON's guard), PIVOT_LEFT / PIVOT_RIGHT ←
   the source turns (fixtures the pivot provider seeks, never plays). Keyed from frame 0; a loop whose
   last frame is not its first pose gets its first pose appended (MARCH: 13 frames, frame 14 = 1), else
-  the residual is spread over its last 6 frames. DEATH (owner 2026-12-02, played once by
+  the residual is spread over its last 6 frames. DEATH (2026-12-02, played once by
   `Map3DDuelDriver.fall`): the source's `c10_clips.py` DEATH on the horse action `Death_fall`
   (`d1_death_fall.py`: the Death drawn in toward the origin) and `d2_death_arms.py` (the rider's arms
   relaxed, the lance let go) - rider and horse go down together and the whole fall stays inside the
   run's body envelope (cf01 tilt rule in the source: MARCH 2.197 m, DEATH 2.186). Not shipped: KICK, HEAD_BUT, GRAZE,
   RIDE_WALK / RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
-- **The melee's replies and two more strikes** (owner 2026-12-05: the mounted melee was one motion over and over, and a
+- **The melee's replies and two more strikes** (2026-12-05: the mounted melee was one motion over and over, and a
   struck rider only slid; `melee_clips.py` beside this file authors them on the source, `-- HIT …` per clip, `-- MERGE`
   to bring parallel builds into `rider_clips.blend`): HIT (the frontal blow: the horse thrown up off its forehand —
   a third of the Rear's rise, the fore hooves 0.29 m off the ground — the rider rocked back, the lance tip kicked up),
@@ -84,7 +84,7 @@ import, then the pivot steps below.
   lean to the LEFT carries the lance in only half way (its butt meets the thigh). A raised
   lance is drawn back to the shoulder as the trunk goes back: left out in front, the arm reaches for it straight
   and lifted. Gates per clip (the source's `c8_check.py` / `c8c_stirrup_check.py`, and the spear arm against the
-  owner-approved ATTACK_ARC and ATTACK_CLEAVE, whose upper arm is never less than 29 deg under level): stirrup pairs
+  approved ATTACK_ARC and ATTACK_CLEAVE, whose upper arm is never less than 29 deg under level): stirrup pairs
   0 / 0, hand targets within 16 mm, lance at least 47 mm from the horse and 6 mm from the knight outside the fist, no
   bone step over 29 deg a frame, the upper arm at least 24 deg under level (a struck rider's flung arm; 26 in the
   chop's cut, 30 elsewhere).
@@ -102,8 +102,7 @@ import, then the pivot steps below.
 - **The melee chain** (`army_art.csv` `chains`, `Map3DClipChain`): ATTACK, ATTACK_CLEAVE, ATTACK_ARC, ATTACK_THRUST
   and ATTACK_CHOP by turns, each ONCE, the guard between them — so all five are LOOP_NONE in the import (a looped clip never
   finishes and the chain would stand on it; `test_map3d_clip_chain.gd`). The cleave cants and slides the
-  lance in the fist: `cc_weapon.r` is exported as a bone, so its keys ride along. Known wart (owner
-  2026-11-28: keep all three): ATTACK is in the reverse grip, so the blend in and out of it turns the lance
+  lance in the fist: `cc_weapon.r` is exported as a bone, so its keys ride along. Known wart (2026-11-28: keep all three): ATTACK is in the reverse grip, so the blend in and out of it turns the lance
   end for end in about 0.2 s; it goes when the rearing strike is re-authored in the usual grip.
 - **`cavalry.glb.import`**: MARCH, STANDBY, GARRISON and DEFEND loop;
   `animation/remove_immutable_tracks=false` (the reverse grip keys `cc_weapon.r` turned half round,

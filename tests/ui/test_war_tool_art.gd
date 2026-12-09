@@ -14,7 +14,7 @@ func test_the_table_has_every_tool_and_the_scroll() -> void:
 		assert_true(t.of(k) is Texture2D, "%s is a texture in war_tool_art.tres" % k)
 
 
-## Owner item 15 (R4): the pale-yellow smear was the Hand slot's glyph; Phase E4
+## Item 15 (R4): the pale-yellow smear was the Hand slot's glyph; Phase E4
 ## deletes Row/Hand and Row/Sep0 in the editor. Pending until then, so the step
 ## is not forgotten.
 func test_the_roll_has_no_hand_slot() -> void:

@@ -1,5 +1,5 @@
 section,label,fields,list,cards,notes
-holding,The Holding,Held by|Controlled by|Seat|Manors,0,province|burg,"owner 2026-11-26 (AR-4 step 2, CK3 as the reference): a province's or town's fields under short ruled headings instead of one long grid; fields are matched by their label, in this order; a field no row names falls under no heading at the end"
+holding,The Holding,Held by|Controlled by|Seat|Manors,0,province|burg,"2026-11-26 (AR-4 step 2, CK3 as the reference): a province's or town's fields under short ruled headings instead of one long grid; fields are matched by their label, in this order; a field no row names falls under no heading at the end"
 town,The Town,Group|Type|Culture|Features,0,burg,"what kind of place a town is; Features its glyphs (port, walls, market …), a field since AR-4 follow-up 3"
 people,The People,Population|Towns,0,province|burg,
 land,The Land,Terrain|Area|Weather|Hazard|Changed hands,0,province|burg,

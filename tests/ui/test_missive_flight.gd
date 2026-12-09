@@ -47,7 +47,7 @@ func test_an_envelope_lands_on_the_tab() -> void:
 	var f := EnvelopeFlight.fly(r, Rect2(400, 300, 300, 200), tab.get_global_rect(), true, session.kernel.data)
 	# a flag, not watch_signals: at the test's 0.05 s timings one slow frame
 	# lets the flight land AND free itself before the awaiter resumes, and a
-	# freed object cannot be asked what it emitted (2026-10-01)
+	# freed object cannot be asked what it emitted
 	var landed := [false]
 	f.landed.connect(func() -> void: landed[0] = true)
 	await wait_until(func() -> bool: return landed[0], 2.0)
@@ -62,7 +62,7 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 	assert_eq(session.clock.speed, 0, "the clock stopped")
 	assert_true(r.report_popup().visible)
 	assert_true(bool(MissiveLog.find(session.kernel.state, id).get("seen", false)),
-		"a report opened in its dialog is seen (owner 2026-10-10)")
+		"a report opened in its dialog is seen (2026-10-10)")
 	var before := MissiveLog.unseen(session.kernel.state)
 	var receipt: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "truth", 3,
 		MissiveLog.subject("point", "", -1, Vector2(500, 300)), "Receipt", [])))

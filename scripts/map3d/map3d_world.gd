@@ -1,7 +1,7 @@
 @tool
 class_name Map3DWorld
 extends Node3D
-## The 3D map's WORLD (owner 2026-10-02: 优先处理3d地图的场景): every 3D node
+## The 3D map's WORLD: every 3D node
 ## of the map — WorldSlot for the built terrain, the camera rig, the layers,
 ## the sky, the sun and the fill light — as its own scene,
 ## scenes/map3d/map3d_world.tscn, which Map3DView instances into its

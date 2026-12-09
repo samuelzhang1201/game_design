@@ -1,6 +1,6 @@
 @tool
 extends RefCounted
-## SPIKE (2026-09-17, throwaway): plant Poly Haven trees on the Terrain3D
+## SPIKE (throwaway): plant Poly Haven trees on the Terrain3D
 ## landscape as texture cards. Run AFTER build_terrain.gd's import_into, on the
 ## same open scene's Terrain3D:
 ##   plant(<its Terrain3D>) and save the scene

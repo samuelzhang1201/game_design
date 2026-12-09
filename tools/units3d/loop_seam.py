@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Closes the seam of a looped clip in a unit .glb, in place.
 
-A clip whose last frame is not its first jumps once per loop (owner 2026-10-14:
+A clip whose last frame is not its first jumps once per loop (2026-10-14:
 步兵最后驻防动画会有跳帧卡顿 — the knight's GARRISON ended 11 degrees and 2.6 cm
 off its first frame). This cuts the clip `--blend-s` seconds shorter and
 crossfades its head from the tail it lost: for a key at time t inside the

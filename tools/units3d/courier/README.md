@@ -1,10 +1,10 @@
 # The courier rider (sub-project D)
 
 The mounted courier the 3D map draws for every `ordinary` and `secret` courier
-(`assets/3D/units/courier_models.tres`): the owner's design C4 (`assets/3D/model_wip/comfy-out/units/courier/references/designs/zimage_C4_s2.png`,
+(`assets/3D/units/courier_models.tres`): the design C4 (`assets/3D/model_wip/comfy-out/units/courier/references/designs/zimage_C4_s2.png`,
 spec 2026-09-28-courier-art-design (in git history) §2) — a herald on a white dapple
 horse, blue tabard with gold shoulder pieces, grey hat and feather, dispatch case, and a pennon on a
-staff — as the owner modelled it in **Tripo 3D** from that pick.
+staff — as modelled in **Tripo 3D** from that pick.
 
 **The shipped rig and clips are `tools/units3d/courier_rig/`'s** (2026-10-07, the cavalry's method: a
 measured 57-bone rig, welded heat weights, a solved four-beat gallop and an IDLE). This folder still
@@ -36,7 +36,7 @@ as `assets/3D/units/courier/courier_courier_atlas*.jpg`, which are git-ignored l
 
 | source | where | licence |
 | --- | --- | --- |
-| **The Tripo 3D courier**: `textured.glb` (one fused mesh, 93k tris, colour + normal + metal-roughness at 4096 px) and `parts.glb` (the same shape as 43 untextured parts) | `assets/3D/model_wip/tripo_inbox/units/no-rigging/courier/tripo/` (git-ignored) | the owner's own generation in Tripo 3D from our pick; commercial rights per the owner's Tripo plan. The raw Tripo files stay git-ignored. |
+| **The Tripo 3D courier**: `textured.glb` (one fused mesh, 93k tris, colour + normal + metal-roughness at 4096 px) and `parts.glb` (the same shape as 43 untextured parts) | `assets/3D/model_wip/tripo_inbox/units/no-rigging/courier/tripo/` (git-ignored) | the own generation in Tripo 3D from our pick; commercial rights per the Tripo plan. The raw Tripo files stay git-ignored. |
 | The design pick | `assets/3D/model_wip/comfy-out/units/courier/references/designs/zimage_C4_s2.png` | our own render |
 | The horse bone names and the rig / weight helpers | `tools/units3d/cavalry_scan.py` (`rig_spec`'s names), `model_cavalry.py`, `make_units.py` | this repository |
 

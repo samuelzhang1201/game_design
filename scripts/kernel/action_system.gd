@@ -206,7 +206,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.spy_too_far", {"max_days": int(data.bal("courier_max_days")), "days": days})
 	return Msg.ok()
 
-## ARMY_MARCH / ARMY_GARRISON (owner 2026-09-22). Both name a regiment of
+## ARMY_MARCH / ARMY_GARRISON. Both name a regiment of
 ## the player's own realm; a march also names where, and that place has to be
 ## ground the regiment can stand on — land for a column, the sea for a fleet.
 ## A banner with nobody under arms is refused outright rather than left
@@ -272,7 +272,7 @@ func _validate_army(req: ActionRequest, state: GameState, check_purse := true) -
 	# a town's militia never marches (player siege spec §5); a halt is no march
 	if req.action_code != "ARMY_GARRISON" and TownMilitia.town_of(state, code) != "":
 		return Msg.make("order.refused.militia_stays")
-	# The order rides by courier (owner 2026-09-27): his fee is paid from the
+	# The order rides by courier: his fee is paid from the
 	# crown's chest ON TOP of the order's own always-charged cost (fix round 1:
 	# the two were checked independently against the same treasury, so an
 	# order could still drive it negative — MANOR_BUY's own pattern, gold_of
@@ -622,7 +622,7 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 		return Msg.make("order.refused.no_manor", {"name": str(req.params.get("manor", req.params.get("cell", "")))})
 	var realm := data.resolve_realm("player_realm")
 	var crowns := MapManors.is_crowns(data, state, cell)
-	# Buying has its own map (owner 2026-09-14): your own province and the
+	# Buying has its own map: your own province and the
 	# realm's provinces bordering it from your own purse; a manor touching
 	# the realm from across the border from the crown's treasury.
 	if req.action_code == "MANOR_BUY":
@@ -656,14 +656,14 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 		"MANOR_BUILD":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
-			# Building needs the province, not just the manor (owner 2026-09-13):
+			# Building needs the province, not just the manor:
 			# the crown improves the land it controls.
 			if not MapManors.crown_controls(data, state, MapManors.province_of(data, cell, state)):
 				return Msg.make("order.refused.manor_province_uncontrolled", {"manor": cell})
 			var building := String(req.params.get("building", ""))
 			if not data.manor_buildings.has(building):
 				return Msg.make("order.refused.no_building", {"building_id": building})
-			# The ground and the buildings it needs come first (owner 2026-09-14).
+			# The ground and the buildings it needs come first.
 			var blocked := MapManors.building_blocked(data, state, cell, building)
 			if not Msg.is_ok(blocked):
 				return blocked
@@ -904,7 +904,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var price := MapManors.price_of(data, state, cell)
 			var how := MapManors.purchase_kind(data, state, cell)
 			if String(how["kind"]) == "foreign":
-				# Across the border (owner 2026-09-14): the crown's treasury pays,
+				# Across the border: the crown's treasury pays,
 				# the manor joins the richest province of the realm it touches, and
 				# that province's house holds it.
 				var into := String(how["province"])
@@ -1263,7 +1263,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 ## fix round 1).
 func _file_audit(state: GameState, flow: String) -> void:
 	var label := String(data.ledger_governance[flow]["label"])
-	# the crown's own audit of its own flow: ground truth (owner 2026-10-10)
+	# the crown's own audit of its own flow: ground truth
 	var letter := MissiveLog.make("audit", "truth", state.absolute_day(),
 		MissiveLog.subject("ledger", flow, -1, Vector2.ZERO), "Audit — " + label.capitalize(),
 		AuditWriter.facts(data, state, flow))
@@ -1309,11 +1309,11 @@ func _apply(state: GameState, effects: Array, metric: String, delta: float, reas
 	state.metrics[metric] = state.metrics[metric] + delta
 	effects.append({"metric": metric, "delta": delta, "reason": reason})
 
-## An order that rides (owner 2026-09-27, spec 2026-09-27-courier-core): one
+## An order that rides (spec 2026-09-27-courier-core): one
 ## courier from the capital, his fee a ledger line, and the army line saying
 ## when he should get there. The regiment is untouched until he does.
 ## An order for a regiment whose courier has not yet set out rides WITH him
-## (owner 2026-10-10, CourierSystem.joinable): no second fee, and the army
+## (CourierSystem.joinable): no second fee, and the army
 ## line says he carries it too.
 func _send_courier(state: GameState, effects: Array, code: String, order: Dictionary, what: String) -> Dictionary:
 	var label := String(Units.row(data, code, state)["label"])
@@ -1335,7 +1335,7 @@ func _send_courier(state: GameState, effects: Array, code: String, order: Dictio
 		label, what, days, "" if days == 1 else "s"]})
 	return c
 
-## A supply order's courier (owner 2026-10-10): with the column's own when one
+## A supply order's courier: with the column's own when one
 ## waits to set out for it (CourierSystem.joinable) or `with_column` asks for
 ## one (the march's confirm and the war room's drafts: the warrant rides with
 ## the march to the regiment, and the wagons leave the town when he arrives);

@@ -1,5 +1,5 @@
 extends GutTest
-## Map3DFigureFront: a map figure is drawn over houses and woods (owner 2026-12-01) by wearing a
+## Map3DFigureFront: a map figure is drawn over houses and woods (2026-12-01) by wearing a
 ## depth-pulled copy of its scene's own material; the scene's material (the WAR ROOM's) is untouched.
 
 const SCENE := "res://scenes/models/units/infantry.tscn"

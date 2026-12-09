@@ -222,7 +222,7 @@ static func belongs_to_player(data: DataRepository, state: GameState, path: Stri
 	if p.size() != 4:
 		return false
 	var mine := data.resolve_realm("player_realm")
-	# The crown's economy is the provinces it CONTROLS (owner 2026-09-13:
+	# The crown's economy is the provinces it CONTROLS (
 	# the king starts with the capital's province and nothing more); the
 	# host is the realm's, so military figures stay the kingdom's.
 	match p[1]:
@@ -276,17 +276,17 @@ static func prompt_catalog(data: DataRepository, state: GameState) -> String:
 	lines.append("Your largest towns: " + ", ".join(names))
 	return "\n".join(lines)
 
-## One truth (owner ruling 2026-09-09): the player's realm starts with the
+## One truth: the player's realm starts with the
 ## pack's own treasury and tax rates, converted by balance factors. A pack
 ## without an economy row leaves balance.csv's start values in place.
 static func seed_metrics(data: DataRepository, state: GameState) -> void:
 	var row: Dictionary = data.world_row("economy", "kingdoms", data.resolve_realm("player_realm"))
 	if row.is_empty():
 		return
-	# The chest holds what the crown's OWN provinces' towns hold (owner
-	# 2026-09-13: the starting economy is the capital province's), scaled
+	# The chest holds what the crown's OWN provinces' towns hold 
+	# (the starting economy is the capital province's), scaled
 	# like the pack's kingdom treasury was; the rates are still the realm's.
-	# Two purses (owner 2026-09-14): the LORD's holds what the towns of the
+	# Two purses: the LORD's holds what the towns of the
 	# player's own provinces hold; the CROWN's treasury its share of the rest
 	# of the realm's towns, as the month's settlement shares their taxes.
 	var scale := data.bal("pack_treasury_scale")

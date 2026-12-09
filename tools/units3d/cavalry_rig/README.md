@@ -1,8 +1,8 @@
 # The cavalry re-rigged and re-animated (the king's method)
 
-Owner 2026-10-06: 请使用 royal_rig_work 类似的方法，重新设计 cavalry 骑兵的动作 — on the **existing game
+2026-10-06: 请使用 royal_rig_work 类似的方法，重新设计 cavalry 骑兵的动作 — on the **existing game
 mesh** (the 19k-tri knight with the hand-built lance and back shield, `cavalry_tripo_work.blend`), the
-**five lance clips**. Run in the owner's open Blender through the MCP; the royal rig's helpers are exec'd
+**five lance clips**. Run in the open Blender through the MCP; the royal rig's helpers are exec'd
 first and this folder points them at the cavalry:
 
 ```python
@@ -41,14 +41,14 @@ G["load"](); G["build"](); G["cav_weights"](); G["all_clips"]()
 | GARRISON | 120, loop | halted, idling; the shield on the left arm before him, the lance couched level across the neck |
 | ATTACK | 75 | gather and couch, two strides easing in and out, the thrust at 34 (he leans in), brake, settle; shield on his back |
 | DEFEND | 80 | the horse rears; the shield thrown up over his head, the blow at 32, the lance held up and back |
-| STANDBY | 120, loop | mounted, looking about -- left, held, right, held, back; the head leads, the neck 2 f and the chest 4 f behind; the lance upright in his fist (owner: 骑在马上，不要下来，来回看) |
+| STANDBY | 120, loop | mounted, looking about -- left, held, right, held, back; the head leads, the neck 2 f and the chest 4 f behind; the lance upright in his fist (骑在马上，不要下来，来回看) |
 
 Gates: loops close exactly; jerk spike ratios ≤ 8.4 (MARCH ≤ 1.7). The idle loops' ratios read high only
 because their motion is a few millimetres.
 
 ## Not done / known
 
-* **Installed** (owner 2026-10-06: 接进游戏，替换掉原来的骑兵) by `install.py`: `cavalry_rigged.glb` ->
+* **Installed** (2026-10-06: 接进游戏，替换掉原来的骑兵) by `install.py`: `cavalry_rigged.glb` ->
   `assets/3D/units/cavalry/cavalry.glb` -- clips `cavalry_X` -> `X`, `R_Head` -> `head` (the chip's bone),
   `Head` -> `head_h`, the rig turned half round to face glTF −Z like every piece, the maps re-encoded JPEG under
   their old names; then Godot's import (the scene and the `.import`'s loops carry over by name).
@@ -57,5 +57,5 @@ because their motion is a few millimetres.
   nit on the canter's head carriage raised the nod to 9 / 6 / 7 deg. The spy courier borrows this scene: GALLOP / IDLE fall back to
   MARCH / GARRISON. DEFEND has no caller in the game yet.
 * Where a plate lay on the saddle the old pipeline culled the faces it hid, so the rider never leaves the
-  saddle in any clip (the first STANDBY dismounted and showed the gaps; the owner had him stay mounted).
+  saddle in any clip (the first STANDBY dismounted and showed the gaps; he was kept mounted).
   Plates are rigid, so a far-raised arm opens a gap at the pauldron (no clip raises it that far).

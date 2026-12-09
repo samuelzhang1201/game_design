@@ -1,7 +1,7 @@
 """The fauld (outer plates, the torso island) over the mail skirt (the leg island): measure where the
 mail pokes through the plates in a clip, and make the two layers deform together.
 
-exec() in the owner's Blender. Islands are found by connectivity on Soldier_body: OUTER = the one
+exec() in the Blender. Islands are found by connectivity on Soldier_body: OUTER = the one
 holding the torso, INNER = the one holding the thighs.
 """
 import bmesh

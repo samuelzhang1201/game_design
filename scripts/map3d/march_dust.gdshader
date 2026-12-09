@@ -1,4 +1,4 @@
-// The dust a marching column raises (Map3DLayerDust, owner 2026-10-07: 改成
+// The dust a marching column raises (Map3DLayerDust, 2026-10-07: 改成
 // 扬起的一串灰尘，短距离，持续一天左右): one soft camera-facing puff per
 // MultiMesh instance — its transform's origin the ground it rose from, its
 // scale the puff's size in world metres; INSTANCE_CUSTOM = (the game day it

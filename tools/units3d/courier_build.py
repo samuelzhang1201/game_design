@@ -1,10 +1,10 @@
-"""The courier rider (spec 2026-09-28-courier-art §2; the owner's design C4, zimage_C4_s2)
-from the owner's Tripo 3D models, headless, in ONE command:
+"""The courier rider (spec 2026-09-28-courier-art §2; the design C4, zimage_C4_s2)
+from the Tripo 3D models, headless, in ONE command:
 
   blender -b --factory-startup --python tools/units3d/courier_build.py -- courier
 
 What it builds, from what:
-  1. the model (tools/units3d/courier/tripo.py, tripo_parts.csv): the owner's Tripo 3D
+  1. the model (tools/units3d/courier/tripo.py, tripo_parts.csv): the Tripo 3D
      courier, git-ignored in assets/3D/model_wip/tripo_inbox/units/no-rigging/courier/tripo/ - its 43 parts
      fitted onto its textured twin, turned to face +Y, the horse 2.45 m nose to tail on
      z = 0, hidden faces dropped, each part reduced to its budget (<= 20,000 tris in all),
@@ -40,7 +40,7 @@ IDLE_FRAMES = 72           # the standing loop
 FPS = 24                   # the clips' frame rate
 OUT = os.path.join(REPO, "assets", "3D", "units")
 WORK = os.path.join(REPO, "assets", "3D", "model_wip", "tripo_inbox", "units", "rigged-with-motion", "courier", "tripo")  # the saved build
-SOURCE_NOTE = "Tripo 3D (owner), from zimage_C4_s2, tools/units3d/courier_build.py"
+SOURCE_NOTE = "Tripo 3D, from zimage_C4_s2, tools/units3d/courier_build.py"
 
 
 def main():

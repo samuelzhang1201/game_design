@@ -1,6 +1,6 @@
 class_name TitleRealm
 extends Control
-## THE TITLE'S LIVING REALM (owner 2026-10-01, title plan A, "The Living
+## THE TITLE'S LIVING REALM (title plan A, "The Living
 ## Realm"): behind the title menu, the live 3D map of the player's own seat —
 ## the reign the player is about to take, as Start would begin it (a preview
 ## GameState of the same seed, never session.kernel.state) — the camera drifting slowly
@@ -59,7 +59,7 @@ func _ready() -> void:
 func is_open() -> bool:
 	return _open
 
-## The map's load a step a frame (Map3DView.load_step; owner 2026-10-10: the
+## The map's load a step a frame (Map3DView.load_step; 2026-10-10: the
 ## title never stalls for the whole of it), then shown as a picture.
 func _open_step() -> void:
 	if view.load_step():

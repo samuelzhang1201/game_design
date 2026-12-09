@@ -1,4 +1,4 @@
-"""GARRISON: standing guard (owner 2026-09-28: 再做驻防动作). The spear's butt
+"""GARRISON: standing guard (2026-09-28: 再做驻防动作). The spear's butt
 grounded beside the right foot, the shaft upright, the right hand holding it at
 chest height (the spear slides in the fist so the butt stays on the ground);
 the shield hanging on the relaxed left arm; the feet planted, the knees soft,
@@ -20,7 +20,7 @@ SHIELD_ABD = globals().get("SHIELD_ABD", 8.0)      # and out from the body, so i
 SHIELD_BEND = globals().get("SHIELD_BEND", 6.0)   # the elbow bent a little more, the shield carried
 SHIELD_FWD = globals().get("SHIELD_FWD", 10.0)      # the upper arm a little forward: the shield before the tassets
 ANK_Z = R["ANKLE"].z
-CLIP = globals().get("CLIP", "GARRISON")          # infantry_tripo bakes this stance as STANDBY (owner 2026-09-29)
+CLIP = globals().get("CLIP", "GARRISON")          # infantry_tripo bakes this stance as STANDBY
 FEET_FORWARD = globals().get("FEET_FORWARD", False)
 FEET_OUT = globals().get("FEET_OUT", 5.0)
 GRIP = Vector(globals().get("GRIP", (-0.29, -0.26, 1.26)))   # the right fist on the grounded spear
@@ -83,7 +83,7 @@ def pose_g(t):
             Rua = Rab @ rot("X", -(3.0 + SHIELD_FWD + 0.8 * breath))
             # the upper arm turned in about its own length so the shield's face comes round to the
             # front: standing square to the camera, a piece showed its shield edge-on and lost its
-            # colour (independent critic, 2026-09-29)
+            # colour (independent critic)
             Rtw = Matrix.Rotation(math.radians(SHIELD_TURN), 3, Rua @ (REST[fa].translation - REST[ua].translation).normalized())
             Rua = Rtw @ Rua
             put(ua, Rua, ua_head)

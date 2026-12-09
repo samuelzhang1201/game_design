@@ -243,7 +243,7 @@ static func clear_terrain(courses: Array, height_fn: Callable, margin: float) ->
 ##
 ## The bake clips a true mouth to the land, so its last sample stops on the
 ## beach short of where the sea meets the ground and the ribbon ended there
-## in a square stub (owner 2026-10-05). `mouth_extend_w` > 0 runs it on past
+## in a square stub. `mouth_extend_w` > 0 runs it on past
 ## that sample along its final direction by that many local widths, down to
 ## `sea_y` (the sea's water height), at full strength over its first half
 ## and fading to nothing at its tip (_run_out), so the river reaches the
@@ -300,7 +300,7 @@ static func ribbon_arrays(courses: Array, end_fade_m: float = DEFAULT_END_FADE_M
 				colors.append(Color(1.0, 1.0, 1.0, fade))
 			# Clockwise seen from above, Godot's front face: wound the other
 			# way the camera saw the ribbon's back, and the double-sided
-			# water was lit from below (owner 2026-10-05).
+			# water was lit from below.
 			if i > 0:
 				index.append_array([base - 2, base, base - 1, base - 1, base, base + 1])
 	if verts.is_empty():
@@ -351,8 +351,8 @@ static func _run_out(course: Dictionary, extend_w: float, sea_y: float) -> Dicti
 
 
 ## A course with points added between its samples so no two consecutive
-## points are more than `step_m` apart in the ground plane (final review,
-## owner 2026-09-18). The ground-plane path is a CENTRIPETAL Catmull-Rom
+## points are more than `step_m` apart in the ground plane (final review,).
+## The ground-plane path is a CENTRIPETAL Catmull-Rom
 ## curve through every original sample — the samples stay exactly on it, and
 ## the centripetal knots never loop or overshoot on the bake's unevenly
 ## spaced points (a joined end's inserted sample can sit a metre from its

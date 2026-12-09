@@ -17,11 +17,11 @@ Compatibility (see the traps below).
 | `tools/map3d/` | the pipeline scripts (this folder) | yes |
 | `assets/3D/model_wip/sources/terrain/polyhaven/` | Poly Haven 4K `.blend` texture sets and `models/` (CC0) | no — local download, `.gdignore` |
 | `assets/3D/model_wip/sources/terrain/ambientcg/` | ambientCG Rock023 cliff (CC0), `asset_licenses.txt` | no — local download |
-| `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (owner 2026-10-02: a pull runs the game) — `pack_textures.py` |
+| `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (2026-10-02: a pull runs the game) — `pack_textures.py` |
 | `assets/3D/terrain/trees/` | tree impostor cards + `trees.json` | no — `render_impostors.py` |
 | `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `make_houses.py`; committed like the terrain build itself, so a fresh clone sees settlements |
 | `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `woods.png`, `trees.bin`, `houses.csv`, previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
-| `scenes/map3d/worlds/<map>.tscn` (owner 2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
+| `scenes/map3d/worlds/<map>.tscn` (2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
 | `assets/3D/terrain/<map>/manifest.json` | what built it (below) | **yes** — `build_world.gd` |
 
 `assets/3D/terrain/<map>/` is the default for the build's DATA; a pack can keep it
@@ -87,7 +87,7 @@ shared by every pack and built once. The steps one by one:
    each course, source to mouth, to `rivers.json` beside the built scene,
    for `Map3DRivers` to draw at runtime. The bake's pure functions have
    their own test: `python3 tools/map3d/test_bake_world.py`.
-   **The patchwork** (owner 2026-09-19, "make the ground read like a
+   **The patchwork** (2026-09-19, "make the ground read like a
    satellite map"; `sow_patchwork`): village footprints (built ground by
    the square root of the people, thinning outward), strip FIELDS round
    every settlement within their chief good's reach (`data/screens/map3d/map3d_fields.csv`:
@@ -110,7 +110,7 @@ shared by every pack and built once. The steps one by one:
    `GDAI_MCP_SERVER_PORT=3999 Godot --path . res://scenes/tools/map3d/bench.tscn -- --size WxH` —
    median/mean/p95 frame time per zoom against an 8 ms budget (60 fps; exits
    3 over it).
-7. Trees (optional, owner: no trees) — `render_impostors.py` in Blender, then
+7. Trees (optional; skipped by decision) — `render_impostors.py` in Blender, then
    `plant_trees.gd`.
 
 ## House meshes
@@ -150,11 +150,11 @@ README). `scale_houses.py` scales a built mesh's vertices to the table's
 `tris` back into `data/screens/map3d/map3d_houses.csv` and `houses.json`;
 `census_house_meshes.py` reports holes and flipped faces (read-only).
 
-**No AI 3D for the houses** (owner 2026-09-24): Hunyuan3D was removed over its licence
+**No AI 3D for the houses** (2026-09-24): Hunyuan3D was removed over its licence
 (it excludes the EU, the UK and South Korea), with its whole pipeline. ComfyUI's job ends at the IMAGE: `gen_house_refs.py` renders the
 photoreal reference pictures (`assets/imagegen/house_ref_prompts.csv`, on
 `generate.py`'s presets, into `assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref.png`; `cottage_a`'s is the
-owner's own and is never overwritten without `--force`) that the houses are
+hand-supplied one and is never overwritten without `--force`) that the houses are
 modelled against. A building is SIMPLE REALISM, never toy; roofs are tile or
 slate, never thatch.
 
@@ -164,7 +164,7 @@ Godot's glTF importer EXTRACTS each embedded texture to a loose file beside
 the `.glb` (`gltf/embedded_image_handling=1`, each imported as Basis Universal,
 `compress/mode=4`) and they are COMMITTED: each house type is a scene,
 `scenes/models/buildings/<type>.tscn`, inheriting its `.glb`, whose surfaces wear
-`house_surface.gdshader` materials referencing those files (owner 2026-10-04;
+`house_surface.gdshader` materials referencing those files (2026-10-04;
 `house_models.tres` names the scenes). A new house type therefore needs its
 scene made in the editor (New Inherited Scene from the `.glb`, a
 `house_surface` material per surface with its texture, roughness and `role`
@@ -333,7 +333,7 @@ against 6.87):
 
 **Forward+ (2026-09-24, the look route's Phase 0/1 — supersedes the two
 tables above for today's renderer).** The map left GL Compatibility for
-Forward+ (owner), tilted its camera (more ground in view), and gained SSAO
+Forward+ (by decision), tilted its camera (more ground in view), and gained SSAO
 (now faded over the whole view: Godot's default 50–300 m fade had switched
 it off on every map view), depth haze and AgX. Two things change how to read
 the bench: Godot's Metal backend gives no GPU timestamps, and **macOS holds a
@@ -375,8 +375,8 @@ The window opens shorter than asked now and then (3024×1704 when the display
 clamps it): read the bench's `window` line before trusting a row.
 
 **(Compatibility, 2026-09-20:) The `high` tier does not clear its 8 ms budget while the map is being
-dragged.** It is reported, not tuned away (the owner decides whether the
-budget, the tier's contents or the per-move work moves): a drag costs ~1.7 ms
+dragged.** It is reported, not tuned away (whether the
+budget, the tier's contents or the per-move work moves is a decision to make): a drag costs ~1.7 ms
 a frame on top of the still figure with no theme up, and ~5 ms with MANORS up
 — the manor edges and the ground tint push the draw calls from 433 to 699,
 and the HUD's own per-move share is ~1.6 ms of it. 110 fps and 81 fps are
@@ -408,8 +408,8 @@ by the same margin.
 - **The bench's headline numbers were STILL-camera numbers** until
   2026-09-20's `--pan` (above), and `high` does not clear its budget while
   the map is dragged (9.05 ms plain, 12.30 ms under MANORS, against 8.00 ms).
-  Nothing was retuned: the owner decides whether the budget, the tier's
-  contents or the per-move work gives.
+  Nothing was retuned: whether the budget, the tier's
+  contents or the per-move work gives is a decision to make.
 - **House clusters add measured cost, honestly reported.** Under `--pan`
   (the drag figure — see "Still or panning" above) the `high` tier's worst
   frame with the house layer on is 10.93 ms against its 8.00 ms budget —
@@ -470,8 +470,8 @@ by the same margin.
 - `house_road_align_m` and the routes parameter named in the original spec
   were removed as dead code during the lane redesign: a house's yaw comes
   from its own lane, not the pack's drawn roads, so a real road can run into
-  a settlement whose invented lanes do not meet it at the edge. The owner
-  explicitly chose "no streets" (through-roads) this round; revisit if that
+  a settlement whose invented lanes do not meet it at the edge. "No streets"
+  (through-roads) was chosen explicitly this round; revisit if that
   changes.
 - Compare Compatibility vs Forward+ on the target PC (without trees
   Compatibility measured 5.0 vs 8.4 ms at 1440p).

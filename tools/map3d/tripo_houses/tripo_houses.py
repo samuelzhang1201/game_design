@@ -1,12 +1,12 @@
-"""The settlement houses from Tripo 3D, processed INSIDE the owner's Blender.
+"""The settlement houses from Tripo 3D, processed INSIDE the Blender.
 
-Owner 2026-09-30: 重构房屋3d模型 — the fourteen hand-modelled types are
-remade from Tripo generations (the owner's PAID plan, whose outputs are ours:
+2026-09-30: 重构房屋3d模型 — the fourteen hand-modelled types are
+remade from Tripo generations (the PAID plan, whose outputs are ours:
 Tripo terms §5.2.2) of the Qwen-Image-2512 references
 (tools/map3d/gen_house_refs.py), and the church and palace keep every version
-the owner exported as a VARIANT (church_b, palace_b, palace_c: same rank,
+that was exported as a VARIANT (church_b, palace_b, palace_c: same rank,
 picked per settlement by bake_houses._pick_landmark). Everything runs in the
-owner's open Blender through the Blender MCP (owner: 你在blender里的操作，
+the open Blender through the Blender MCP (你在blender里的操作，
 把所有房屋模型放到一个instance操作给我看), in the scene "Tripo_Houses":
 
     T = {}; exec(open("/Users/samuelzhang/game_design/tools/map3d/tripo_houses/tripo_houses.py").read(), T)
@@ -32,10 +32,10 @@ The sources are git-ignored: assets/3D/model_wip/tripo_inbox/buildings/<type>/tr
     the reduced mesh (Cycles, selected to active), JOBS' size.
   * FOOTED: a stone footing kit.FOOT_M below the floor, traced from the
     walls' own cross-section just above the floor (never the mesh's box,
-    owner 2026-09-25), kit.FOOT_PROUD out, capped at both ends so it is a
+    2026-09-25), kit.FOOT_PROUD out, capped at both ends so it is a
     closed solid, its UVs the nearest wall's, so it wears the wall's stone.
   * GRIMED: kit._grime's vertex colour on the wall and the footing, white on
-    the roof (owner 2026-09-24: 墙根加上有污渍、做旧).
+    the roof (2026-09-24: 墙根加上有污渍、做旧).
 """
 import json
 import math
@@ -779,7 +779,7 @@ def arrange():
     return y
 
 
-# The palaces in HIGH DEFINITION (owner 2026-09-30, after seeing them in game:
+# The palaces in HIGH DEFINITION (after seeing them in game:
 # 宫殿的模型还是太丑太失真了 … 多边形可以多一些，整体要清晰，有细节). Only seven stand on the
 # map, so a palace keeps Tripo's OWN UVs and 2K texture — no re-bake, which
 # blurred it — collapsed only to HD_BUDGET, with its colour sharpened by
@@ -935,7 +935,7 @@ def build_hd(t):
             "slate_faces": n_slate}
 
 
-# Flat roofs (owner 2026-09-30, looking at the HD palaces: 房顶怎么那么扭曲，可以修一下
+# Flat roofs (looking at the HD palaces: 房顶怎么那么扭曲，可以修一下
 # 平整一下吗). Tripo models a slate roof as a rippling sheet; each roof face is
 # grown into a PATCH of faces within FLAT_ANGLE_DEG of the patch's own mean
 # normal, and every patch of at least FLAT_MIN_M2 is laid on its best plane
@@ -1004,7 +1004,7 @@ def flatten_roofs(ob):
     return out
 
 
-# Slate roofs laid straight (owner 2026-09-30: 房顶怎么那么扭曲). Flattening fixed the
+# Slate roofs laid straight. Flattening fixed the
 # roofs' SHAPE, but Tripo paints its slates in wavering courses. A palace's roof
 # faces — tilted up past SLATE_NZ and painted slate-coloured in the source
 # texture (darker than SLATE_LUM_MAX and bluer than red by SLATE_BLUE_MIN, so a

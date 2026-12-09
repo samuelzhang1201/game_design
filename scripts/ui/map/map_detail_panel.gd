@@ -7,7 +7,7 @@ extends PanelContainer
 ## points of interest, regiments, foreign provinces) get their lines. ASK THE
 ## COUNCIL and CLOSE below. Content comes from MapObjects; this renders.
 ##
-## It lives in the screen's LEFT column (owner ruling 2026-09-10: the left
+## It lives in the screen's LEFT column (the left
 ## column holds the facts of an object, the right column holds characters and
 ## conversations), taking the column from whatever it normally shows until
 ## CLOSE. The column draws the frame, so the card itself has no border.
@@ -18,7 +18,7 @@ var session: Session
 
 signal ask_requested(text: String)
 signal closed
-## A regiment's card's THE HOST button (owner 2026-09-27: the MILITARY tab is
+## A regiment's card's THE HOST button (the MILITARY tab is
 ## gone and the host overview opens from a regiment): the screen puts the
 ## MilitaryPanel in the left column.
 signal host_requested
@@ -53,7 +53,7 @@ var _lines: VBoxContainer
 ## be given. A click runs the order through the kernel's try_execute — never the
 ## model — and redraws the card from the new state.
 var _actions: VBoxContainer
-## The manor card's face (owner 2026-09-14): its estate's painting pinned
+## The manor card's face: its estate's painting pinned
 ## over the card at a third of its height, its facts as icon + short value
 ## with the whole in each tooltip, and its output a month good by good.
 var _painting_box: Control
@@ -65,17 +65,17 @@ var _scroll_fade: Control
 var _stats: GridContainer
 var _rates: VBoxContainer
 var _stat_cells: Dictionary = {}
-## The build dropdown and its button (owner 2026-09-14): one menu of the
+## The build dropdown and its button: one menu of the
 ## buildings the manor may raise instead of a button apiece.
 var _build_menu: OptionButton
 var _build_button: Button
 ## A stat's or a rate's icon, design px.
 const STAT_ICON_PX := 20.0
 ## The stat grid's default width: 4 columns = 2 icon+value pairs a row. A
-## card may ask for fewer (`stat_columns`, owner 2026-09-17 review) when its
+## card may ask for fewer (`stat_columns`, 2026-09-17 review) when its
 ## values are too wide for a pair to fit the fixed left column.
 const DEFAULT_STAT_COLUMNS := 4
-## The manor's building slots (owner 2026-09-13): one box per slot — a
+## The manor's building slots: one box per slot — a
 ## building's icon, a work's icon dimmed with its days left, or an empty
 ## "+" — each standing building or work with a cross beneath it that
 ## pulls it down through MANOR_DEMOLISH.
@@ -105,7 +105,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The card's frame is scenes/panels/map_detail_panel.tscn (owner 2026-10-02: the
+## The card's frame is scenes/panels/map_detail_panel.tscn (the
 ## look lives in the editor): the painting band, the scrolling body and its
 ## sections, the map window, ASK and CLOSE. Its rows are made here as cards
 ## are shown, each a theme kind (CardText, CardLabel, CardStatName,
@@ -116,7 +116,7 @@ func _ready() -> void:
 	_painting_box = $Col/Painting
 	_painting = $Col/Painting/PaintingImage
 	var fade: Control = $Col/Painting/PaintingFade
-	# Its paper edges fade into the card (owner 2026-09-28, second critique:
+	# Its paper edges fade into the card (second critique:
 	# a cream rectangle on dark leather was a hard-edged tray).
 	fade.draw.connect(func() -> void: _draw_painting_fade(fade))
 	fade.resized.connect(fade.queue_redraw)
@@ -184,7 +184,7 @@ func has_content() -> bool:
 
 
 func _open_panel() -> void:
-	# An empty section takes no room (2026-09-28): five empty boxes' spacing
+	# An empty section takes no room: five empty boxes' spacing
 	# pushed a foreign card's orders below the scroll's fold.
 	for box: Control in [_fields, _stats, _rates, _slots, _features, _production, _money, _actions, _lines]:
 		box.visible = box.get_child_count() > 0
@@ -285,7 +285,7 @@ func show_manor(cell: int) -> void:
 		return
 	show_card(card)
 
-## Whose arms a card wears (owner 2026-09-15): a manor its holding house's,
+## Whose arms a card wears: a manor its holding house's,
 ## a province its house's, a town the house of its province.
 static func house_of_card(data: DataRepository, state: GameState, card: Dictionary) -> String:
 	var code := String(card.get("code", ""))
@@ -315,7 +315,7 @@ func show_card(card: Dictionary) -> void:
 	_title.text = String(card.get("title", ""))
 	_subtitle.text = String(card.get("subtitle", ""))
 	_subtitle.visible = _subtitle.text != ""
-	# A manor's card reads as icons (owner 2026-09-14): its painting over the
+	# A manor's card reads as icons: its painting over the
 	# card, its facts as icon + short value with the whole in the tooltip,
 	# and what it makes a month. Every other card keeps its fields.
 	# The grid is reused across cards, so its column count must be reset
@@ -348,8 +348,8 @@ func show_card(card: Dictionary) -> void:
 		facts = facts + _trade_fields(card)
 	_fill_fields(card, facts)
 	if known == "army":
-		# an army card is its painting and its icons (owner 2026-09-15), and
-		# the way to the whole host (owner 2026-09-27)
+		# an army card is its painting and its icons, and
+		# the way to the whole host
 		var host := Button.new()
 		host.name = "TheHost"
 		host.text = "The Host — all regiments"
@@ -364,7 +364,7 @@ func show_card(card: Dictionary) -> void:
 	elif not basic:
 		if not trade:
 			_fill_boxes(card)
-		# A manor's painting is its picture (owner 2026-09-14); the map window
+		# A manor's painting is its picture; the map window
 		# is for cards without one.
 		if painting == "" or UiPalette.load_art(painting) == null:
 			_set_preview(card.get("center", Vector2.ZERO))
@@ -396,7 +396,7 @@ func _fill_boxes(card: Dictionary) -> void:
 			row.add_child(_line("%s %s" % [String(p["label"]), _num(float(p["units"]))]))
 			_production.add_child(row)
 	# One row per sum, never two labels squeezed into one line (user report
-	# 2026-09-09: they wrapped letter by letter).
+	# they wrapped letter by letter).
 	for spec in [["wealth", "wealth"], ["town_treasury", "treasury"]]:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)
@@ -445,8 +445,8 @@ func _trade_fields(card: Dictionary) -> Array:
 ## The orders the card offers, a button each (the buildings one dropdown).
 func _fill_orders(card: Dictionary, known: String) -> void:
 	# The orders the card offers stand outside the full/basic split: a foreign
-	# manor on the border offers its BUY (owner 2026-09-14). The buildings
-	# are one dropdown, not a button apiece (owner 2026-09-14).
+	# manor on the border offers its BUY. The buildings
+	# are one dropdown, not a button apiece.
 	var builds: Array = []
 	for a: Dictionary in card.get("actions", []):
 		if String(a["action_code"]) == "MANOR_BUILD":
@@ -487,7 +487,7 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 	_open_panel()
 
 
-## The card's facts as rows under short ruled headings (owner 2026-11-26,
+## The card's facts as rows under short ruled headings (
 ## AR-4 step 2: CK3 as the reference, not one long grid): the rows of
 ## data/screens/ui/fact_card_sections.csv that name this card's kind, each a
 ## CardSection heading over its fields in the table's order; a `list` field's
@@ -602,7 +602,7 @@ func _fact_row(f: Array) -> HBoxContainer:
 ## its men, its slowest march (information only) and its members, with SELECT
 ## and DISBAND; FORM ARMY while 2+ of the crown's land units are selected that
 ## are not already exactly one army. With the army itself selected the card is
-## the ARMY's (owner 2026-11-27: 选中军团时把军团名做成卡片标题): its name is the
+## the ARMY's: its name is the
 ## title and the regiment shown is named over its own stats below.
 func _fill_army_group(card: Dictionary) -> void:
 	var group: Dictionary = card.get("group", {})
@@ -798,8 +798,8 @@ func _fill_slots(card: Dictionary) -> void:
 			var row: Dictionary = session.kernel.data.manor_buildings.get(code, {})
 			var label := String(row.get("label", code))
 			if bool(entry["work"]):
-				# A work in progress is a GHOST of the building (owner
-				# 2026-09-14): a see-through box with a dashed edge and the
+				# A work in progress is a GHOST of the building 
+				#a see-through box with a dashed edge and the
 				# building's art faint inside it, until the days are up.
 				box.add_theme_stylebox_override("panel", SLOT_WORK_STYLE)
 				box.draw.connect(_draw_dashed_edge.bind(box))
@@ -858,7 +858,7 @@ func _fill_slots(card: Dictionary) -> void:
 			column.add_child(box)
 		_slots.add_child(column)
 
-## The buildings the manor may raise, as ONE dropdown (owner 2026-09-14):
+## The buildings the manor may raise, as ONE dropdown:
 ## each entry its art, name, civil cost and days; one still waiting on a
 ## building it needs is disabled with the reason as its tooltip, the others
 ## say what they yield. BUILD gives the chosen one.
@@ -1034,12 +1034,12 @@ func _draw_painting_fade(on: Control) -> void:
 		r.end, Vector2(r.end.x - d, r.end.y)]), PackedColorArray([clear, solid, solid, clear]))
 
 
-## The painting cut to its scene (owner 2026-09-28, second critique: a third
+## The painting cut to its scene (second critique: a third
 ## of the card, a third of it bare paper, pushed the facts below the fold):
 ## a band `ui_manor_painting_aspect` wide to 1 high, centred
 ## `ui_manor_painting_focus_y` down the picture where the estates stand, and
 ## never more than `ui_manor_painting_max_share` of the card. Was a third of
-## the card's height (owner 2026-09-14).
+## the card's height.
 func _fit_painting() -> void:
 	if _painting_box == null:
 		return
@@ -1091,7 +1091,7 @@ func _fill_stats(stats: Array) -> void:
 
 
 ## Whether a card's facts are laid out as named rows: a manor's, when the
-## balance asks for it (owner 2026-09-28, ui_manor_card_rows).
+## balance asks for it (ui_manor_card_rows).
 func _as_rows(card: Dictionary) -> bool:
 	return String(card.get("kind", "")) == "manor" \
 		and session.kernel.data.bal("ui_manor_card_rows") > 0.0 \
@@ -1129,8 +1129,8 @@ func _fill_stat_rows(stats: Array, rates: Array) -> void:
 		var mine: Array = by_section[i]
 		var show_rates: bool = sec["rates"] and not rates.is_empty()
 		if show_rates:
-			# The goods rows carry what these rows would repeat (owner
-			# 2026-09-28): each good's tooltip names its worth and pool.
+			# The goods rows carry what these rows would repeat 
+			#each good's tooltip names its worth and pool.
 			var dropped: Array = sec.get("drop_if_rates", [])
 			mine = mine.filter(func(st: Dictionary) -> bool: return not dropped.has(String(st["key"])))
 		if mine.is_empty() and not show_rates:
@@ -1197,12 +1197,12 @@ func _stat_row(st: Dictionary, per_month := false) -> HBoxContainer:
 	return row
 
 
-## What the manor makes a month (owner 2026-09-14: the rate of every
+## What the manor makes a month (the rate of every
 ## product): one row a good — its art in its category's colour, its name,
 ## and "+N / mo", the tooltip adding what the units are worth and to which
 ## pool they go. Under a heading that says it is a month's (`per_month`) the
 ## rate is the bare figure in the same ink and face as the rows above it
-## (owner 2026-09-28: "217/mo" beside a green "+217 / mo" was two formats).
+## ("217/mo" beside a green "+217 / mo" was two formats).
 func _fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_month := false) -> void:
 	if rates.is_empty():
 		return
@@ -1216,7 +1216,7 @@ func _fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_m
 		var row := HBoxContainer.new()
 		row.name = "Rate_" + good
 		row.add_theme_constant_override("separation", 6)
-		# The good's colour icon when it is installed (owner 2026-09-14: every
+		# The good's colour icon when it is installed (every
 		# icon on the card is game art); else the map's grey art in its
 		# category's colour.
 		var icon_path := CardArt.good_icon(good)

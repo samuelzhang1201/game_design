@@ -1,4 +1,4 @@
-// One surface of a settlement house (owner 2026-09-25: "房屋墙壁和房顶的颜色
+// One surface of a settlement house ("房屋墙壁和房顶的颜色
 // 可以多样化一点，主色调不变，但可以有不同variant"). Each surface's material is
 // set in its house type's scene (scenes/models/buildings/<type>.tscn, a
 // ship's scenes/models/ships/<type>.tscn, edited in the editor): its albedo
@@ -15,7 +15,7 @@ uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform float roughness = 0.9;
 uniform bool use_vertex_color = true;
 // A surface whose .glb material carries a normal map draws it (the palaces
-// since 2026-09-30: Tripo's own normals, owner 宫殿…整体要清晰，有细节); every
+//Tripo's own normals, 宫殿…整体要清晰，有细节); every
 // other house has none and draws exactly as before.
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_normal = false;
@@ -50,7 +50,7 @@ uniform float weather_roof_snow = 0.85;
 uniform float weather_wet_dark = 0.22;
 varying vec3 w_pos;
 varying vec3 w_up;
-// A MOORED SHIP rides the swell (owner 2026-10-04: 要有在海上停泊时随海浪飘荡的感觉).
+// A MOORED SHIP rides the swell.
 // A ship's scene sets bob_on; every vertex is then turned about the origin —
 // the waterline, which the layer floats on the sea — by a slow roll about the
 // hull's long axis (X) and a smaller pitch about its beam (Z), and lifted by a
@@ -62,7 +62,7 @@ uniform float bob_pitch_deg = 1.0;
 uniform float bob_heave_m = 0.3;
 uniform float bob_period_s = 7.0;
 
-// A fortification's weathering, per pixel (owner 2026-10-14: 墙面污迹 — the
+// A fortification's weathering, per pixel (墙面污迹 — the
 // grime baked into the vertex colour is off on the walls, and a few vertices
 // a 24 m module could not carry it): a damp stain rising from the ground to
 // about stain_foot_m of the model's own height, its top edge ragged, and rain

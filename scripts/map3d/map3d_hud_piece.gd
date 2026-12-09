@@ -41,7 +41,7 @@ func on_ground(xz: Vector2) -> Variant:
 ## The ground between two world XZ points, sampled every map3d_line_step_m
 ## (at most MAX_DRAPE_POINTS) and projected, design px — a line that walks the
 ## ground's rises and falls, as a column does, where a straight chord between
-## the two projected ends cut across them (owner 2026-09-30: 实际行进路线也和画的
+## the two projected ends cut across them (实际行进路线也和画的
 ## 不一致). It stops at the first point behind the camera.
 const MAX_DRAPE_POINTS := 400
 

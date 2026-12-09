@@ -1,7 +1,7 @@
 @tool
 class_name Map3DGroundLook
 extends Resource
-## How the GROUND wears its themes and its country (owner 2026-10-02: the look
+## How the GROUND wears its themes and its country (the look
 ## is edited in the editor) — scenes/map3d/ground_look.tres. These stages are
 ## spliced into the shader Terrain3D generates (Map3DGroundTint), so they have
 ## no material of their own to save: Map3DLayerThemes hands these over, and
@@ -10,14 +10,14 @@ extends Resource
 const PATH := "res://scenes/map3d/ground_look.tres"
 
 @export_group("Themes")
-## MANORS (owner 2026-09-19): how far the ground mixes toward its manor's
-## ManorPalette colour, lit by the relief like the ground (owner 2026-09-28:
+## MANORS: how far the ground mixes toward its manor's
+## ManorPalette colour, lit by the relief like the ground (
 ## a tincture, not a pastel highlighter).
 @export var manor_tint := 0.6
 ## HEIGHTS (spec 2026-09-19-map3d-heights §4): how far the ground mixes toward
 ## the height ramp over 0..elevation_m_per_unit × (100 - elevation_sea_level).
 @export var heat_tint := 0.85
-## The ramp, lowland to summit (owner 2026-09-13): lowland green, rising
+## The ramp, lowland to summit: lowland green, rising
 ## ground, upland yellow, hill orange, mountain, the snow of the summit — raw
 ## sRGB, turned linear in the shader and drawn as is by the legend.
 @export var heat_ramp: PackedColorArray = [Color("6DBE6A"), Color("C4D35E"), Color("F0C04E"),
@@ -32,7 +32,7 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## How thin a furrow's dark line is (1: half the spacing, a soft wave; 4: a
 ## fine line on light ground).
 @export var furrow_sharp := 1.0
-## Each furlong's strips (owner 2026-10-01: 田地的布局要更合理真实): their width
+## Each furlong's strips: their width
 ## (metres), and how far a strip's own shade lifts or darkens it (0: none).
 @export var strip_m := 22.0
 @export var strip_shade := 0.25
@@ -42,7 +42,7 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 @export var strip_far_m := 80.0
 @export var strip_far_shade := 0.0
 ## How much of the fields' own colour is taken back far out (0.9 until
-## 2026-10-01 washed the crops out), from `field_fade_near_m` to full at
+## washed the crops out), from `field_fade_near_m` to full at
 ## `field_fade_far_m` camera distance.
 @export var field_fade := 0.35
 @export var field_fade_near_m := 5000.0
@@ -98,7 +98,7 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## The canopy's light and dark mottle: its wavelength (metres) and strength.
 @export var wood_mottle_m := 160.0
 @export var wood_mottle := 0.45
-## The canopy colours, sRGB — darkened on 2026-10-01 with the photo cards: the
+## The canopy colours, sRGB — darkened with the photo cards: the
 ## floor between the crowns reads dark, a far wood 20-30% darker than grass.
 @export var wood_broadleaf := Color("34461F")
 @export var wood_conifer := Color("2C3F26")

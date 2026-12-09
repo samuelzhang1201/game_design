@@ -1,8 +1,8 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A selected star's LINEAGE (owner 2026-10-01: 我需要点击一个node的时候，
+## A selected star's LINEAGE (我需要点击一个node的时候，
 ## highlight整个lineage — the hybrid): its own links, its whole flow chain down
-## and up but never its siblings (owner 2026-10-11), its ties two hops (the
+## and up but never its siblings, its ties two hops (the
 ## second far).
 
 var repo: DataRepository
@@ -71,7 +71,7 @@ func test_the_hybrid_by_hand() -> void:
 	assert_true((LedgerLineage.of(snap, "nobody", _hand(look))["stars"] as Dictionary).is_empty())
 
 
-## The owner's anchors on the real pack after six months (seed 42), counts
+## The anchors on the real pack after six months (seed 42), counts
 ## derived from the data: a regiment lights its supply chain; the King his
 ## ties and his house, and his ties' ties dimmer.
 func test_the_real_pack_anchors() -> void:
@@ -111,7 +111,7 @@ func test_the_real_pack_anchors() -> void:
 	# the manors that stock a town fold into the same province: no link of their own in the galaxy
 	assert_gt(st.size(), 4, "more than its neighbours: %d" % st.size())
 	# a regiment stationed in a province lights what feeds that province,
-	# never the province's other regiments (owner 2026-10-11)
+	# never the province's other regiments
 	var fed := ""
 	for l: Dictionary in g["links"]:
 		if String(l["type"]) == "based_in" and (g["links"] as Array).any(func(m: Dictionary) -> bool:

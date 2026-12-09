@@ -1,4 +1,4 @@
-"""Rebuild every clip on the ARP knight after a rest-pose or rig change (exec() in the owner's Blender).
+"""Rebuild every clip on the ARP knight after a rest-pose or rig change (exec() in the Blender).
 
 retarget -> fist on both hands -> WALK carry -> clear the three attacks. Needs the scripts beside it.
 """

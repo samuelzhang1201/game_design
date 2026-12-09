@@ -567,7 +567,7 @@ func test_a_regiment_its_town_fills_is_fed_by_that_town() -> void:
 	assert_false(_has(SupplyLines.day_step(repo, s), "town_dry", c))
 	assert_eq(SupplyLines.refill_of(repo, s, c), {"town": held, "from": held})
 
-## Its own town and the depot both dry (owner 2026-10-07, option A), a
+## Its own town and the depot both dry (option A), a
 ## regiment quartered in a realm town draws the CROWN's stock of the other
 ## realm towns, nearest first — never their lord's or a house's, and free.
 func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:

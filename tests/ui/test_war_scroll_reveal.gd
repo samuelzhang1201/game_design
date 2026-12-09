@@ -1,6 +1,6 @@
 extends GutTest
 ## The WAR ROOM comes down like a hanging scroll and rolls back up on close
-## (owner 2026-10-02): an overlay that draws the share hung and frees itself.
+##an overlay that draws the share hung and frees itself.
 
 func test_coming_down_goes_from_rolled_to_hanging_and_frees_itself() -> void:
 	var host := Control.new()

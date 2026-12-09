@@ -1,5 +1,5 @@
 extends SceneTree
-## Bake the SETTLEMENT EARTH HALO field into a map pack (owner 2026-09-17:
+## Bake the SETTLEMENT EARTH HALO field into a map pack (
 ## "定居点周边的地图渐变为土色，然后定居点从这个土色中无缝建立起来").
 ##
 ## A town on a real map does not sit on untouched forest: it sits in a ring of

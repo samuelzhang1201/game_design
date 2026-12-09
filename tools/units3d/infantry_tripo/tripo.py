@@ -1,5 +1,5 @@
-"""The infantry piece from a Tripo 3D generation (owner 2026-09-29: 用 tripo 3d 辅助生产
-3d 模型). Run step by step IN THE OWNER'S OPEN BLENDER (owner 2026-09-29: 你接下来的操作都要
+"""The infantry piece from a Tripo 3D generation (2026-09-29: 用 tripo 3d 辅助生产
+3d 模型). Run step by step IN THE OPEN BLENDER (2026-09-29: 你接下来的操作都要
 在我打开的blender instance上进行), through the Blender MCP:
 
     T = {}; exec(open(".../infantry_tripo/tripo.py").read(), T)
@@ -47,7 +47,7 @@ ALIGN_T = [-0.08326, 0.56313, 0.05812]
 BUDGET = 19000                   # tris, the whole piece (the blueprint's: 23,570)
 MIN_PART_TRIS = 60
 ATLAS = 2048
-STEEL_METAL = 0.25               # the lesson of 2026-09-29: fully metallic plate reads BLACK at 30 px
+STEEL_METAL = 0.25               # the lesson: fully metallic plate reads BLACK at 30 px
 AO_FLOOR = 0.62
 
 # --------------------------------------------------------------- parts ----
@@ -67,7 +67,7 @@ PART_BONES = {
     12: ["hips", "thigh.S"], 20: ["hips", "thigh.S"],
     1: ["hips", "thigh.L", "thigh.R"],                                 # the mail skirt
     0: ["cloak"],                                                      # the cloak (its chains)
-    # pauldrons and the armpits' gussets ride the upper arm WHOLE (owner 2026-09-29: 驻防的手臂动作太扭曲了):
+    # pauldrons and the armpits' gussets ride the upper arm WHOLE:
     # shared with the clavicle / chest by distance, they tore to shreds the moment GARRISON raised the arm
     10: ["upperarm.S"], 32: ["upperarm.S"],
     38: ["upperarm.S"], 27: ["upperarm.S"],
@@ -116,7 +116,7 @@ def sstep(a, b, x):
 def scene():
     sc = bpy.data.scenes.get(SCENE) or bpy.data.scenes.new(SCENE)
     # playback syncing to the audio clock crashed Blender 5.2 on macOS (CoreAudio assert in
-    # BKE_sound_sync_scene, 2026-09-29): play every frame, sound muted
+    # BKE_sound_sync_scene): play every frame, sound muted
     sc.sync_mode = "NONE"
     sc.use_audio = True
     if bpy.context.window:
@@ -259,7 +259,7 @@ SABATON = {"L": 7, "R": 5}
 def foot_toe(sd):
     """The foot bone's tail along the sabaton's OWN length: Tripo's feet are splayed (19 and 26
     degrees out), and a bone that does not follow the foot leaves the foot splayed once MARCH turns
-    the bone straight ahead (owner 2026-09-29: 士兵走路外八字太严重)."""
+    the bone straight ahead (2026-09-29: 士兵走路外八字太严重)."""
     o = bpy.data.objects.get("tripo_part_%d" % SABATON[sd])
     ank = ANKLE if sd == "L" else mx(ANKLE)
     if o is None:
@@ -298,7 +298,7 @@ def bone_table():
               ("shin." + sd, "thigh." + sd, f(KNEE), f(ANKLE)),
               ("foot." + sd, "shin." + sd, f(ANKLE), foot_toe(sd))]
     B.append(("spear", "hand.R", SPEAR_GRIP, SPEAR_GRIP + Vector((0, 0, 0.3))))
-    # the shield rides its own bone under the left forearm (owner 2026-09-29: 驻防的手臂动作太扭曲了):
+    # the shield rides its own bone under the left forearm:
     # fixed to the forearm, holding it upright before the chest wrenched the whole arm out straight
     sc_, su_ = shield_centre()
     B.append(("shield", "forearm.L", sc_, sc_ + su_ * 0.2))
@@ -598,7 +598,7 @@ SHIELD_PARTS = (4, 13, 26, 34, 42, 44)
 
 def animate():
     """MARCH (the blueprint's, the feet under him and square), STANDBY (the blueprint's old
-    garrison stance, owner 2026-09-29: 你现在的驻防动作其实应该算是待命动作) and GARRISON (guard.py:
+    garrison stance, 2026-09-29: 你现在的驻防动作其实应该算是待命动作) and GARRISON (guard.py:
     the shield before the chest, the spear laid over it)."""
     for n in CLIPS:
         a = bpy.data.actions.get(n)
@@ -678,7 +678,7 @@ def shoot(out_prefix, action, frames=(1,), views=("front", "side", "q"), centre=
 
 
 # ---------------------------------------------------------- the look ----
-# owner 2026-09-29 (同意): the spear to ~2.6 m, as the blueprint piece's (the runtime sizes a piece
+# (同意): the spear to ~2.6 m, as the blueprint piece's (the runtime sizes a piece
 # by its whole box, spear included: at 2.06 m the man was drawn 1.3x bigger and the spear vanished),
 # and the steel toned down toward the cavalry's warm dark plate (Tripo's delit silver read white).
 SPEAR_LONGER = 0.60              # metres added to the shaft between the fist and the head

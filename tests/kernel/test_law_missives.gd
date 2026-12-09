@@ -65,7 +65,7 @@ func test_a_decree_files_a_letter_with_its_courier_count() -> void:
 	var letters := _law_letters()
 	assert_eq(letters.size(), 1, "one letter, at once")
 	var m: Dictionary = letters[0]
-	assert_eq(String(m["column"]), "truth", "the crown's own decree: ground truth (owner 2026-10-10)")
+	assert_eq(String(m["column"]), "truth", "the crown's own decree: ground truth (2026-10-10)")
 	assert_eq(int(_fact(m, "couriers")["exact"]), sent.size(), "it counts the couriers")
 	assert_string_contains(Words.text(repo, s, _fact(m, "decree")["text"]), "Tax rate")
 	assert_string_contains(Words.text(repo, s, _fact(m, "decree")["text"]), "7")

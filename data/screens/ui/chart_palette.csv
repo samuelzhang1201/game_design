@@ -1,12 +1,12 @@
 key,color,notes
-cat_1,#C9A24A,"categorical 1 (or) — assigned in fixed order; owner 2026-09-28 muted to the heraldic set after the UI critique, the hue order of the CVD check of 2026-09-09 kept: or azure vert purpure gules (was #e6b43a #5aa2ec #7fcf6e #a383ee #ec6f5e)"
+cat_1,#C9A24A,"categorical 1 (or) — assigned in fixed order; 2026-09-28 muted to the heraldic set after the UI critique, the hue order of the CVD check of 2026-09-09 kept: or azure vert purpure gules (was #e6b43a #5aa2ec #7fcf6e #a383ee #ec6f5e)"
 cat_2,#5F83A8,categorical 2 (blue)
 cat_3,#76975A,categorical 3 (green)
 cat_4,#8C71A3,categorical 4 (purple)
 cat_5,#B8604D,categorical 5 (red)
-sequential,#B99A5B,single-hue magnitude bars: old gold so the realm's own gauges read as one family (owner 2026-09-28; was #5aa2ec)
-track,#15100C,"the empty part of a bar — SUNK below the card (owner 2026-09-28: over the grained card a shade lighter than it vanished; was #2d251d, bright theme #e6ebf1, parchment #cdbf9f)"
-skill_sk_admin,#7FA2C6,"a council skill's colour (the audience window's badges and the SKILLS page) — moved here from UiPalette.SKILL_COLORS and muted, owner 2026-09-28"
+sequential,#B99A5B,single-hue magnitude bars: old gold so the realm's own gauges read as one family (2026-09-28; was #5aa2ec)
+track,#15100C,"the empty part of a bar — SUNK below the card (2026-09-28: over the grained card a shade lighter than it vanished; was #2d251d, bright theme #e6ebf1, parchment #cdbf9f)"
+skill_sk_admin,#7FA2C6,"a council skill's colour (the audience window's badges and the SKILLS page) — moved here from UiPalette.SKILL_COLORS and muted, 2026-09-28"
 skill_sk_martial,#CF7F6C,
 skill_sk_steward,#D4B064,
 skill_sk_intrigue,#A994C2,

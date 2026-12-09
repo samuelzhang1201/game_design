@@ -8,7 +8,7 @@ Rebuild in an isolated Blender 5.2 process; no live Blender session/editor is re
 python3 tools/units3d/king_camp/review_sheet.py  # Pillow; creates contact sheet and GIF
 ```
 
-The builder loads `~/.agents/skills/3d-model-build-up/scripts/quadkit.py`. See `SPEC.md` for the four-dimensional asset specification. Donor: committed `assets/3D/units/cavalry/cavalry.glb` and its embedded owner-paid Tripo atlas, existing skin and canter; no generation, retargeting or decimation. Builds are independent of any map pack. `-- --camp-only` skips the king rebuild for camp iteration.
+The builder loads `~/.agents/skills/3d-model-build-up/scripts/quadkit.py`. See `SPEC.md` for the four-dimensional asset specification. Donor: committed `assets/3D/units/cavalry/cavalry.glb` and its embedded paid-plan Tripo atlas, existing skin and canter; no generation, retargeting or decimation. Builds are independent of any map pack. `-- --camp-only` skips the king rebuild for camp iteration.
 
 Runtime outputs: `assets/3D/characters/king/king.glb` and `assets/3D/buildings/field_camp/field_camp.glb`. Sources, packed authoring blends, audit/round-trip JSON and rendered frame sequences live in git-ignored `assets/3D/model_wip/blender_output/characters/king/` and `.../buildings/field_camp/`. Rebuild recreates them. All runtime textures are embedded in the GLBs; retain any extracted image/import files Godot creates during editor integration.
 

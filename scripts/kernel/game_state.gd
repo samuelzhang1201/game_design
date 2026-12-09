@@ -2,7 +2,7 @@ class_name GameState
 extends RefCounted
 
 var tick: int = 0
-## The day within the tick, 1..Calendar.DAYS_PER_TICK (owner 2026-09-13:
+## The day within the tick, 1..Calendar.DAYS_PER_TICK (
 ## the smallest unit of time is a day; the clock advances it, and the
 ## thirtieth day's end is the tick). Saved; an old save loads at day 1.
 var day: int = 1
@@ -22,7 +22,7 @@ var claims: Array = []
 var agent_memory: Dictionary = {}
 ## A save's chosen identity from the days of character creation
 ## ({"first_name", "family_name", "house_was"}): the realm and the ruler are
-## no longer customised (owner 2026-09-30), so a new reign leaves it empty,
+## no longer customised, so a new reign leaves it empty,
 ## but an old save may carry it and HouseArms / MapManors still read
 ## house_was, the royal house's name before it was renamed.
 var player_setup: Dictionary = {}
@@ -234,7 +234,7 @@ var manor_owner: Dictionary = {}
 ## cell id (String) -> [building codes] raised on it (data/economy/manor_buildings.csv).
 var manor_buildings: Dictionary = {}
 ## cell id (String) -> [{building, start, days}]: works in progress on a
-## manor (owner 2026-09-13: building takes time) — start is the absolute
+## manor (building takes time) — start is the absolute
 ## day the work began, days its build_days; MapManors.advance_works moves
 ## a finished one into manor_buildings.
 var manor_works: Dictionary = {}
@@ -265,12 +265,12 @@ var caught: Dictionary = {}
 var records: Dictionary = {}
 ## cell id (String) -> province_code, ONLY for manors moved out of their pack
 ## province: a manor bought across the border joins the realm's province it
-## borders (owner 2026-09-14). Read through MapManors.province_of, never directly.
+## borders. Read through MapManors.province_of, never directly.
 var manor_province: Dictionary = {}
 ## One entry per transfer {tick, cell, from, to, reason} or building
 ## {tick, cell, building, reason}: a manor that changed must say why.
 var manor_log: Array = []
-## The player's regiments (owner 2026-09-17, ArmySystem): code ->
+## The player's regiments (ArmySystem): code ->
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
 ## battle_stances.csv key) with a delivered stance_next / stance_order_id, and
@@ -334,7 +334,7 @@ var sightings: Dictionary = {}
 var scout_log: Dictionary = {}
 ## The last id handed to a foe or a battle (a higher id is a newer one).
 var foe_next_id := 0
-## Every kingdom's army as UNITS (owner 2026-10-07, spec
+## Every kingdom's army as UNITS (spec
 ## 2026-10-07-army-split-and-ground §2.1): unit code -> a row shaped as
 ## military/regiments.csv's, + parent_code, is_royal, camp_town. Split from
 ## the pack once, as the campaign starts (ArmySplit); read through
@@ -369,7 +369,7 @@ var town_seat: Dictionary = {}
 var army_groups: Dictionary = {}
 var army_group_next_id := 0
 var army_group_log: Array = []
-## The couriers on the road (owner 2026-09-27, CourierSystem): an Array of
+## The couriers on the road (CourierSystem): an Array of
 ## Dictionaries in whole metres and ints, walked in ascending id order.
 var couriers: Array = []
 ## The last courier id handed out; a higher id is a NEWER order.
@@ -381,17 +381,17 @@ var war_drafts: Dictionary = {}
 ## pieces §1.1, WarPlans): the player's own paper — supposed enemy pieces and
 ## the staff's strokes, in whole metres; no kernel rule reads them.
 var war_plans: Dictionary = WarPlans.empty()
-## The letters the crown has received (owner 2026-09-28, MissiveLog): an Array
+## The letters the crown has received (MissiveLog): an Array
 ## of Dictionaries, whole numbers and strings only.
 var missives: Array = []
 var next_missive_id := 0
-## The highest missive id the player has SEEN (owner 2026-10-10: the MISSIVE
+## The highest missive id the player has SEEN (the MISSIVE
 ## tab counts only letters not yet seen): the board shown marks every letter
 ## seen; a letter above it is new unless its own `seen` is set (a spy's report
 ## opened in its dialog). MissiveLog.unseen reads it.
 var missives_seen_id := 0
-## Each province's wealth tier, 0 poor / 1 middling / 2 rich (Ruling 15,
-## 2026-09-28): settled by TickEngine right after the month's economy
+## Each province's wealth tier, 0 poor / 1 middling / 2 rich (Ruling 15,):
+## settled by TickEngine right after the month's economy
 ## (Intel.settle_wealth_tiers), so a card opened mid-month can never decide
 ## what a spy's saved report says. province_code -> int.
 var wealth_tiers: Dictionary = {}
@@ -765,7 +765,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.town_seat = (d.get("town_seat", {}) as Dictionary).duplicate(true)
 	# Saves from before the couriers carry neither key: no one is on the road.
 	s.couriers = decode_values(d.get("couriers", []))
-	# Saves from before a courier carried several orders (owner 2026-10-10)
+	# Saves from before a courier carried several orders
 	# hold one `order`: it becomes his `orders` of one.
 	for c: Dictionary in s.couriers:
 		if c.has("order") and not c.has("orders"):

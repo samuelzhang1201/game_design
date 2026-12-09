@@ -1,6 +1,6 @@
 class_name SpySystem
 extends RefCounted
-## Spies (owner 2026-09-28, spec 2026-09-28-missive-board-and-spies §1): a
+## Spies (spec 2026-09-28-missive-board-and-spies §1): a
 ## spy courier's arrival becomes a report. One quality roll per mission from
 ## GameState.rng, shifted by the place (data/intel/spy_difficulty.csv), decides the
 ## column — highly credible or rumour — and how wide and how biased every
@@ -117,7 +117,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 					q, bias, _round_to(repo, "town_people"))
 				facts.append(MissiveLog.span("town_people", _label(repo, "town_people"), int(tp[0]), int(tp[1])))
 		# Its worth a month, tax and goods in gold — the MANORS bars read it
-		# for land the crown does not hold (owner 2026-10-04).
+		# for land the crown does not hold.
 		var wl := estimate(repo, ManorBars.worth_of(line), q, bias, _round_to(repo, "worth"))
 		facts.append(MissiveLog.span("worth", _label(repo, "worth"), int(wl[0]), int(wl[1])))
 		# The chief good by name and ITS units a month (final review M2).

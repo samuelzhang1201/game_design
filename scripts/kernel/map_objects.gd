@@ -18,7 +18,7 @@ static func min_burg_pop_for_scale(repo: DataRepository, view_scale: float) -> i
 	return CAPITALS_ONLY
 
 ## Every land card — manor, province or burg — offers a spy to that point
-## (owner 2026-09-28; fix round 1: its "error" is ActionSystem's own
+## (fix round 1: its "error" is ActionSystem's own
 ## validation, exactly like the card's other actions, so a spy the treasury
 ## cannot afford shows disabled too — the kernel still decides, this only
 ## reads its answer).
@@ -38,10 +38,10 @@ static func burg_visible(b: Dictionary, min_pop: int) -> bool:
 	return int(float(b.get("population", "0"))) >= min_pop
 
 
-## The estate a manor wears in the MANORS view (owner 2026-09-13/14: ONE
+## The estate a manor wears in the MANORS view (ONE
 ## drawing per manor, its house and its INDUSTRY's workplace together —
-## the scattered houses-and-fields marks it replaced were the owner's
-## veto). The rows of data/economy/manor_estates.csv for the manor's focus (the
+## the scattered houses-and-fields marks it replaced were vetoed).
+## The rows of data/economy/manor_estates.csv for the manor's focus (the
 ## first industry's rows when its focus has none), and among them the
 ## last whose min_people the manor's ledger people reach: {} for no rows.
 static func estate_tier(repo: DataRepository, focus_code: String, people: float) -> Dictionary:
@@ -187,7 +187,7 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 		if String(role.get("kingdom", "")) == code:
 			court.append(String(role["display_name"]))
 	# A foreign kingdom's population is a word, not a figure (spec
-	# 2026-09-28 §1) — but its provinces and towns stay exact: the map draws
+	# §1) — but its provinces and towns stay exact: the map draws
 	# every border and every town for all to see, so counting them leaks
 	# nothing a spyglass would not (a deliberate deviation from the spec's
 	# blanket "magnitude words" rule, per the task-5 controller ruling).
@@ -483,7 +483,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var subtitle := String(prov.get("full_name", prov.get("label", "")))
 	if not kingdom.is_empty():
 		# A comma, which reads at a line's end or not (a dot left hanging
-		# there, or starting the next line, owner 2026-09-28).
+		# there, or starting the next line).
 		subtitle += ", " + String(kingdom.get("label", ""))
 	var manor_code := MapManors.code_of(repo, cell)
 	var center := MapTerrain.cell_center(repo, repo.cells.get(cell, {"vertex_ids": PackedInt32Array()}))
@@ -504,7 +504,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var burg := MapManors.burg_of(repo, cell)
 	if burg != "":
 		fields.append(["Seat", _label(repo.burgs, burg)])
-	# The card's face (owner 2026-09-14): the estate's painting over the card,
+	# The card's face: the estate's painting over the card,
 	# and the manor's facts as icons — a short value beside each, the whole
 	# of it in its tooltip. `fields` stays for tools and tests.
 	var stats: Array = []
@@ -519,12 +519,12 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	if burg != "":
 		stats.append(_stat("manor_seat", _label(repo.burgs, burg),
 			"Seat — the town of %s stands in it" % _label(repo.burgs, burg)))
-	# One economy on the card (2026-09-14): people, tax and yield are all
+	# One economy on the card: people, tax and yield are all
 	# ManorEconomy's whole-number month, the same figures the tick settles
 	# and the ECONOMY column sums.
 	var line := ManorEconomy.line_of(repo, state, cell, state.tick)
 	if card["known"] != "full":
-		# The orders stand as they always did for realm land (owner 2026-09-14):
+		# The orders stand as they always did for realm land:
 		# a general manor — the crown's own house holds it, or another
 		# house's, either within a province the crown does not itself
 		# control — offers manor_actions unconditionally, exactly as a
@@ -573,7 +573,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	else:
 		fields.append(["People", str(people)])
 	fields.append(["Tax", "%d gold a month" % int(line["tax"])])
-	# The chief good (owner 2026-09-13): what the manor works at, what it
+	# The chief good: what the manor works at, what it
 	# ships of that good in a month, and how far a switch has settled in.
 	var focus_code := MapManors.focus_of(repo, state, cell)
 	var focus: Dictionary = repo.manor_focus.get(focus_code, {})
@@ -593,7 +593,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		var est := estate_tier(repo, MapManors.focus_of(repo, state, cell), float(people))
 		if not est.is_empty():
 			var industry := String((repo.manor_focus.get(String(est["focus_code"]), {}) as Dictionary).get("label", est["focus_code"])).to_lower()
-			# Its name says its size (owner 2026-09-28: "3 of 3" said nothing);
+			# Its name says its size ("3 of 3" said nothing);
 			# the field keeps the industry and the rank for tools and tooltips.
 			var est_label := String(est.get("label", ""))
 			fields.append(["Estate", "%s%s, size %d of %d" % [
@@ -614,7 +614,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 			b_label += " (%s)" % String(idle[b])
 		names.append(b_label)
 	card["idle"] = idle
-	# Works in progress (2026-09-13): the slot row draws them dim with the
+	# Works in progress: the slot row draws them dim with the
 	# days left; the field names them too. Its artisans (M5, the province's
 	# townsfolk under the master of works) may be speeding it along, and the
 	# row says so.
@@ -671,7 +671,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	stats.append(_stat("manor_value", _short_num(MapManors.base_value_of(repo, state, cell)),
 		"Value — %s" % _field_text(fields, "Value")))
 	stats.append(_manor_price_stat(repo, state, cell, crowns))
-	# What it makes a month, good by good (owner 2026-09-14): the same line
+	# What it makes a month, good by good: the same line
 	# the month's settlement reads.
 	card["rates"] = production_rates(repo, line)
 	if state != null:
@@ -704,7 +704,7 @@ static func _stat(key: String, text: Variant, tooltip: Variant, tone := "", labe
 		st["label"] = label
 	return st
 
-## The manor's price stat (owner 2026-09-14): what the crown could sell it
+## The manor's price stat: what the crown could sell it
 ## for, or what its house is asking. Used by both the full card and the
 ## fogged one — the price is not one of the fogged figures (people/tax/
 ## wealth/treasury), and the BUY/SELL button's own label already states it
@@ -743,7 +743,7 @@ static func _short_num(v: float) -> String:
 		return "%.1fM" % (v / 1000000.0)
 	if absf(v) >= 10000.0:
 		return "%.1fk" % (v / 1000.0)
-	# Grouped by thousands like every other whole figure (owner 2026-09-28).
+	# Grouped by thousands like every other whole figure.
 	var n := roundi(v)
 	var digits := str(absi(n))
 	if digits.length() > 3:
@@ -752,7 +752,7 @@ static func _short_num(v: float) -> String:
 
 ## A manor's estate as "<focus>_<tier>": the manor_estates.csv row its
 ## industry and people choose, "" when there are no rows. The card carries it;
-## CardArt (scripts/ui/) finds the painting (library B-, owner 2026-09-14).
+## CardArt (scripts/ui/) finds the painting (library B-).
 static func estate_key(repo: DataRepository, state: GameState, cell: int) -> String:
 	var row := estate_tier(repo, MapManors.focus_of(repo, state, cell),
 		float(MapManors.people_of(repo, state, cell)))
@@ -814,7 +814,7 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 	if MapManors.is_crowns(repo, state, cell):
 		specs.append({"action_code": "MANOR_SELL", "params": {"manor": code},
 			"label": "SELL — %d gold to your purse" % roundi(MapManors.sell_price_of(repo, state, cell))})
-		# The chief goods the land allows, less the one it works (2026-09-13),
+		# The chief goods the land allows, less the one it works,
 		# ahead of the buildings: the choice the economy turns on.
 		var working := MapManors.focus_of(repo, state, cell)
 		for f: String in MapManors.focuses_for(repo, cell):
@@ -823,7 +823,7 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 			var row_f: Dictionary = repo.manor_focus[f]
 			specs.append({"action_code": "MANOR_FOCUS", "params": {"manor": code, "focus": f},
 				"label": "WORK %s — %dg" % [String(row_f["label"]).to_upper(), int(float(row_f["switch_cost_gold"]))]})
-		# Tier by tier (owner 2026-09-14), and only what the manor's ground takes:
+		# Tier by tier, and only what the manor's ground takes:
 		# a quay is not offered inland. What still needs another building is
 		# offered with the reason as its error.
 		var codes: Array = repo.manor_buildings.keys()
@@ -852,7 +852,7 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 				"params": {"manor": code, "building": b_w, "days": per_click},
 				"label": "HURRY %s — %dg" % [String(row_w.get("label", b_w)).to_upper(), rush_gold]})
 	else:
-		# The button says which purse pays (owner 2026-09-14): your own for
+		# The button says which purse pays: your own for
 		# the realm, the crown's treasury across the border.
 		var how := MapManors.purchase_kind(repo, state, cell)
 		var purse := "the crown's treasury" if String(how["kind"]) == "foreign" else "your purse"
@@ -931,7 +931,7 @@ static func regiment_arm(repo: DataRepository, regiment: Dictionary) -> String:
 	return best
 
 ## The painted piece a regiment is drawn with, whose painting heads its card
-## (owner 2026-09-15, data/screens/map3d/army_art.csv): the fleet for a naval regiment, the
+## (data/screens/map3d/army_art.csv): the fleet for a naval regiment, the
 ## royal piece for the crown's household (the roster's `is_royal`), else its
 ## chief arm.
 static func army_piece(repo: DataRepository, regiment: Dictionary) -> String:
@@ -950,11 +950,11 @@ static func grouped(n: int) -> String:
 		digits = digits.substr(0, digits.length() - 3)
 	return ("-" if n < 0 else "") + digits + out
 
-## A regiment's fact card (owner 2026-09-15: "军队的 card info 还是 2D 彩绘风格"):
+## A regiment's fact card ("军队的 card info 还是 2D 彩绘风格"):
 ## its piece's painting over the card, and its facts as icons — each arm it
 ## musters, the whole host under arms, and where it is quartered, and, for
 ## the player's own regiment with a state, its terrain, morale, wounded,
-## supplies, training and strength (ArmySystem, owner 2026-09-17).
+## supplies, training and strength (ArmySystem).
 static func army_card(repo: DataRepository, code: String, state: GameState = null) -> Dictionary:
 	# a ghost's piece (spec 2026-10-10-player-sight-and-ghosts): what the crown knows
 	if code.begins_with(Sighting.GHOST_CODE):

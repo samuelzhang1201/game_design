@@ -178,7 +178,7 @@ func test_the_intel_level_cache_matches_the_call() -> void:
 	assert_eq(cached, LedgerResolvers.intel_level(data, s, subj))
 
 
-## Fix round 1, IMPORTANT 2 (owner ruling): a planned row is drawn only
+## Fix round 1, IMPORTANT 2 (ruling): a planned row is drawn only
 ## when at least one of its ends is a ghost (planned) type — its own type
 ## sphere — and the other end is that type's pool sphere if one stands,
 ## else its busiest instance. `commands` and `contradicts` touch no ghost

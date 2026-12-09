@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Coats of arms prompts from the map pack (owner 2026-09-15).
+"""Coats of arms prompts from the map pack (2026-09-15).
 
     python3 assets/imagegen/arms_prompts.py            # data/maps.csv's default pack
     python3 assets/imagegen/arms_prompts.py --pack ID

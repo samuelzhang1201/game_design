@@ -111,7 +111,7 @@ func test_a_view_finds_its_session_once_as_it_enters_the_tree() -> void:
 	assert_eq(offences, [], "a view that does not find its session once, as it enters the tree")
 
 ## A session keeps no forwards to its kernel's members: a view reads
-## `session.kernel.state`, not `session.state` (owner 2026-12-08). The parser
+## `session.kernel.state`, not `session.state` (2026-12-08). The parser
 ## does not reject the old form on a typed Session, so a scan does.
 func test_a_session_has_no_forwards_to_its_kernel() -> void:
 	const KERNEL_MEMBERS := ["state", "data", "engine", "current_report", "last_error_detail", "campaign_maker"]

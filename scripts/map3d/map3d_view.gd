@@ -9,7 +9,7 @@ signal object_selected(entry: Dictionary)
 ## The province under a click, or "" for sea — WorldMapView's signal.
 signal province_selected(province_code: String)
 ## The kingdom under the pointer, "" off the land — WorldMapView's signal:
-## the screens put that country's card in the left column (owner 2026-09-18).
+## the screens put that country's card in the left column.
 signal country_hovered(kingdom_code: String)
 ## Right-click requests a regiment’s order menu; `at` is local design px.
 signal army_menu_requested(code: String, at: Vector2)
@@ -17,10 +17,10 @@ signal king_menu_requested(at: Vector2)
 ## Where on the pack a left click landed — an order being AIMED needs the
 ## ground, not the thing picked.
 signal ground_clicked(pack_px: Vector2, screen_px: Vector2)
-## A click on a committed march's end ring (owner 2026-09-27): ArmyOrderMenu's route menu (Map3DSelection emits it).
+## A click on a committed march's end ring: ArmyOrderMenu's route menu (Map3DSelection emits it).
 @warning_ignore("unused_signal") signal route_clicked(code: String, at: Vector2)
 @warning_ignore("unused_signal") signal route_bent(waypoints: PackedVector2Array)  # ArmyOrderMenu checks it
-## A right click on open ground (owner 2026-09-28): SpyOrderMenu's "Send a spy here".
+## A right click on open ground: SpyOrderMenu's "Send a spy here".
 signal ground_menu_requested(pack_px: Vector2, at: Vector2)
 
 ## The view's own authored scene (the tree, flags and anchors live there).
@@ -67,7 +67,7 @@ var _scene_path := ""
 @onready var _notice: Label = $Notice
 ## The HUD waits hidden until a world loads; _load binds and shows it.
 @onready var _hud: Map3DHud = $Hud
-## The hover's name beside the cursor (owner 2026-09-18); Map3DPicker fills it.
+## The hover's name beside the cursor; Map3DPicker fills it.
 @onready var _tooltip: Label = $Tooltip
 var _world: Node3D
 var _ctx: Map3DContext
@@ -91,7 +91,7 @@ var _border_clock := 0.0
 ## Whether military models, symbols and counters show.
 var _military := true
 var unit_symbol_mode := false  ## Sole presentation mode; never serialized.
-## DEV MODE (owner 2026-09-27): every realm's regiments, set from the pause menu.
+## DEV MODE: every realm's regiments, set from the pause menu.
 var _dev := false
 ## The graphics tier worn ("" until the first load resolves one), overrides over it.
 var _tier := ""
@@ -204,8 +204,8 @@ func _load() -> void:
 	while load_step():
 		pass
 
-## The load one heavy step a call (world, houses, woods, lines, the rest; owner
-## 2026-10-10: the title opens its map a step a frame), true while steps remain;
+## The load one heavy step a call (world, houses, woods, lines, the rest;
+## the title opens its map a step a frame), true while steps remain;
 ## activate() shows it. The SubViewport's processing is off meanwhile.
 func load_step() -> bool:
 	_tried = true
@@ -246,7 +246,7 @@ func _load_world() -> bool:
 	_king.bind(_ctx)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
-	_dust.bind(_ctx)  # the dust the columns raise (owner 2026-10-07)
+	_dust.bind(_ctx)  # the dust the columns raise
 	_couriers.bind(_ctx)
 	_sync_unit_mode()
 	_ctx.settle_ground()
@@ -256,8 +256,8 @@ func _load_world() -> bool:
 func _load_lines() -> void:
 	($Viewport/World/Wind as Map3DLayerWind).bind(_ctx)  # the waves and the sway; steps itself
 	_sea.build(_ctx)
-	# The sky and sun are the world scene's, edited in the editor (owner
-	# 2026-10-02); the environment is this view's own copy of the shared .tres.
+	# The sky and sun are the world scene's, edited in the editor;
+	# the environment is this view's own copy of the shared .tres.
 	_env.environment = _env.environment.duplicate(true)
 	_ctx.camera_moved.connect(func() -> void: Map3DEnvironment.follow_camera(_repo, _env, _sun, _ctx))
 	_clouds.build(_ctx, _weather)
@@ -346,8 +346,8 @@ func set_manor_theme(theme_name: String) -> void:
 	_themes.set_theme(theme_name)
 	if theme_name != "manors":
 		_selection.forget_manor()
-	# A theme reads the ground's colour; the woods would hide it (owner
-	# 2026-10-04: MANORS 和 HEIGHTS 都不要显示树木).
+	# A theme reads the ground's colour; the woods would hide it 
+	# (MANORS 和 HEIGHTS 都不要显示树木).
 	if _trees != null:
 		_trees.visible = theme_name == ""
 	_refresh_theme()
@@ -436,7 +436,7 @@ func _sync_unit_mode(force: bool = false) -> void:
 	if _units.shown != (_military and not next): _units.set_shown(_military and not next)
 	_hud.apply_military_mode(next, _military and _loaded, changed or force)
 func compass_rect() -> Rect2: return _hud.compass_rect() if _loaded else Rect2()
-## The 3D map MEASURES LIKE THE 2D MAP (owner 2026-09-18; Map3DGeometry).
+## The 3D map MEASURES LIKE THE 2D MAP (Map3DGeometry).
 func map_units_per_metre() -> float: return Map3DGeometry.map_units_per_metre(_repo.map_info, _meta)
 func map_unit() -> String: return Map3DGeometry.map_unit(_repo.map_info, _meta)
 
@@ -481,7 +481,7 @@ func courier_positions() -> Dictionary: return _couriers.shown_positions() if _l
 
 func military() -> bool: return _military
 
-## DEV MODE (the pause menu's switch, owner 2026-09-27): every realm's regiments.
+## DEV MODE (the pause menu's switch): every realm's regiments.
 func set_dev_mode(on: bool) -> void:
 	_dev = on
 	if _loaded:

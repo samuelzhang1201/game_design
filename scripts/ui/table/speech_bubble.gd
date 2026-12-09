@@ -1,7 +1,7 @@
 @tool
 class_name SpeechBubble
 extends Control
-## A minister's word on the war table (owner 2026-10-02: UI上的头像下方缓缓弹出
+## A minister's word on the war table (UI上的头像下方缓缓弹出
 ## 一个奶白色的对话框说有事禀报): a cream bubble with a tail pointing up at the
 ## miniature it speaks for, its words in the paper's ink, a soft shadow down
 ## and right like every piece on the table. It sizes itself to its words; the

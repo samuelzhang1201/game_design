@@ -270,7 +270,7 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
 	assert_eq(int(state.battles[0].get("rounds", 0)), 0, "contact made, no round fought: the stand-off")
 	var layer := _layer(ctx)  # a view opened on the battle: its figures stand on their points, nobody walks in
-	# each stands clear outside his own block's left-rear corner (owner 2026-12-03: 指挥官在各自军队
+	# each stands clear outside his own block's left-rear corner (2026-12-03: 指挥官在各自军队
 	# 左边指挥; 2026-12-05: 双方的指挥官各占一角设置一个矩形), the lines close or wide apart:
 	# outside the left file by his gap and half his width, behind the rear rank by half his length
 	var ends := {}
@@ -331,7 +331,7 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size(), "no group is his")
-	# while a block's figures still walk to their points he is drawn all the same (owner 2026-11-28:
+	# while a block's figures still walk to their points he is drawn all the same (
 	# 跟着走进来), where he stands: the room is measured where the lines WILL stand
 	var held := (riders[own] as Node3D).global_position
 	layer.built_piece(own)["easing"] = true
@@ -528,7 +528,7 @@ func _block(ctx: Map3DContext, piece: Dictionary) -> Dictionary:
 
 
 ## Where his centre stands along his block's facing: behind its rear rank's line by
-## `map3d_commander_corner_back` of his own lengths (owner 2026-12-05: outside the left-rear corner).
+## `map3d_commander_corner_back` of his own lengths (2026-12-05: outside the left-rear corner).
 func _corner(block: Dictionary, rider: Map3DCommanderRider) -> float:
 	return float(block["rear"]) - rider._repo.bal("map3d_commander_corner_back") * 2.0 * rider._half.y * rider.global_basis.get_scale().x
 
@@ -644,7 +644,7 @@ func test_his_phase_is_his_units_own_not_the_battles() -> void:
 
 
 func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixed_fight() -> void:
-	# owner 2026-12-03: 指挥官莫名其妙的出现在战场中间 — he follows his unit's SAVED points (the
+	# 2026-12-03: 指挥官莫名其妙的出现在战场中间 — he follows his unit's SAVED points (the
 	# kernel's closing), never the men's steps into the fight
 	var f := _field(3000.0)
 	(f["state"] as GameState).battles[0]["rounds"] = 1
@@ -668,7 +668,7 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 
 
 func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() -> void:
-	# owner 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the kernel steps his unit up to the middle
+	# 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the kernel steps his unit up to the middle
 	# to fight (BattleGroups.meeting); his corner is his block's on its stand-off LINE
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]

@@ -1,8 +1,8 @@
 @tool
 class_name LoadWheel
 extends TextureRect
-## The ship's wheel that turns in the launch black's bottom-right corner (owner
-## 2026-10-12) so the player sees the game is loading: the map's own compass
+## The ship's wheel that turns in the launch black's bottom-right corner 
+## so the player sees the game is loading: the map's own compass
 ## art, turning clockwise at map_compass_turn_deg_per_s whatever the clock
 ## does. A scene (scenes/hud/load_wheel.tscn) holds the look; this only turns
 ## it. Purely a look: the angle is never game state.

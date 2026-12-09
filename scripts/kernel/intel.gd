@@ -1,6 +1,6 @@
 class_name Intel
 extends RefCounted
-## The one place that decides what the player knows (owner 2026-09-28, spec
+## The one place that decides what the player knows (spec
 ## 2026-09-28-missive-board-and-spies §1). A caller hands over the TRUE value
 ## and gets back what may be shown: exact for land the crown controls; else
 ## the newest report's estimate; else, in the player's own realm, a word; else

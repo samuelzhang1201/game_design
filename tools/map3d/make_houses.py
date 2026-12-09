@@ -1,6 +1,6 @@
 """Generate the 3D map's house meshes (spec 2026-09-20 §2, remade 2026-09-21
-for the owner's "more accomplished, on-palette" ruling and the 400 m closest
-zoom; remade AGAIN 2026-09-21 for the owner's "房屋布局ok了，但是建模太丑了" —
+for the "more accomplished, on-palette" ruling and the 400 m closest
+zoom; remade AGAIN 2026-09-21 for the "房屋布局ok了，但是建模太丑了" —
 layout and counts are settled, this pass is only about making each mesh read
 as a handsome built object instead of flat-shaded primitives).
 
@@ -12,7 +12,7 @@ assets/3D/buildings/, plus houses.json. Every mesh stands ON its origin
 Map3DLayerHouses places it with a yaw and sinks it by map3d_house_sink_m —
 a mesh that carries its own base plate or offset would defeat both.
 
-Low poly on purpose: at the owner's 400 m closest zoom (2026-09-21 ruling,
+Low poly on purpose: at the 400 m closest zoom (2026-09-21 ruling,
 was 800 m) a house is 17-35 px, where the silhouette, the eave shadow and
 the roof colour are what read — never windows or doors as DETAIL. What v3
 got wrong was not the shapes but the SURFACES: perfectly sharp 90-degree
@@ -422,7 +422,7 @@ def timber_frame(w, d, wall_h, proud=0.07, post_w=0.16, rail_h=0.12):
 def stone_plinth(w, d, wall_h, extra=0.14):
     """A dressed-stone base COURSE, wider than the wall above it, standing
     ON the ground at its own base (z=0) — part of the building, not a
-    floating tray (the owner's standing prohibition: spec item 6). Used on
+    floating tray (the standing prohibition: spec item 6). Used on
     the grander, stone-walled types via PLINTH_TYPES; sized so `extra` stays
     under every one of those types' own roof overhang, so the plinth never
     becomes the mesh's widest point and skews join_and_normalise's fit."""
@@ -1007,7 +1007,7 @@ def main():
         fp, ht = float(r["footprint_m"]), float(r["height_m"])
         clear()
         walls, roofs, beams, voids = build(t, fp, ht)
-        # Each row picks its own wall colour (2026-09-21: every wall used to
+        # Each row picks its own wall colour (every wall used to
         # be the same "house_wall" cream regardless of type, which at
         # 17-35 px throws away half the visible pixels' worth of variety —
         # roughly as much as the 5 roof colours buy).

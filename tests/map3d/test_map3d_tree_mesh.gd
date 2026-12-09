@@ -42,7 +42,7 @@ func test_a_crown_is_lit_on_top_and_dark_beneath() -> void:
 	assert_gt(cols[hi].get_luminance(), cols[lo].get_luminance())
 
 func test_a_photo_card_clump_is_two_triangles_a_crown_from_its_own_cells() -> void:
-	# owner 2026-10-01: the woods as photo cards (tree_card.gdshader)
+	# the woods as photo cards (tree_card.gdshader)
 	var cells := PackedInt32Array([3, 7])
 	var m := Map3DTreeMesh.cards(Map3DTreeMesh.BROADLEAF, 0, cells)
 	var arrays := m.surface_get_arrays(0)
@@ -60,7 +60,7 @@ func test_a_photo_card_clump_is_two_triangles_a_crown_from_its_own_cells() -> vo
 
 
 func test_a_species_clump_wears_its_own_row() -> void:
-	# owner 2026-10-10 (树木的品种过于单一): data/screens/map3d/map3d_tree_species.csv
+	# (树木的品种过于单一): data/screens/map3d/map3d_tree_species.csv
 	var repo := SuiteData.repo()
 	var drawn := 0
 	for r: Dictionary in repo.map3d_tree_species:

@@ -1,5 +1,5 @@
 extends SessionTest
-## Map3DLayerWind (owner 2026-09-30): the wind's clock runs only while the
+## Map3DLayerWind: the wind's clock runs only while the
 ## game's clock does, like the clouds and the falling rain.
 
 

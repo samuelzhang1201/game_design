@@ -7,8 +7,8 @@ const ClearPiece := preload("res://tests/war_room/clear_piece.gd")
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])   # the seed Start Game begins
 	session.run(&"next_tick")
-	# the opening event waits on the table and holds the clock (owner
-	# 2026-10-02): answer it, so these tests measure the room's own hold
+	# the opening event waits on the table and holds the clock 
+	#answer it, so these tests measure the room's own hold
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
@@ -53,7 +53,7 @@ func test_the_tab_again_closes_it_and_another_tab_closes_it_too() -> void:
 	assert_true(r.ledger_screen().visible)
 
 
-## Owner 2026-10-07: a piece's click shows the book shrunk in the room's
+## a piece's click shows the book shrunk in the room's
 ## upper-left and NO card beside it (the hover slip has said it); the column's
 ## card stays where it is, and the margin slip steps right of the book.
 func test_a_picked_piece_opens_its_folio_docked_and_no_card() -> void:
@@ -161,7 +161,7 @@ func _roll(view: WarRoomView) -> void:
 	view._process(10.0)
 
 
-## The clock is held in the room (owner 2026-10-02), so the map's "pause the
+## The clock is held in the room, so the map's "pause the
 ## clock first" never stands between a drawn arrow and its march.
 func test_the_clock_cannot_run_in_the_room_so_a_drawn_march_always_arms() -> void:
 	var r: GameRoot = await _court()
@@ -577,7 +577,7 @@ func test_the_easel_shows_the_missive_board_and_a_note_opens_the_full_board_over
 	assert_true(screen.visible, "over the room, which stays open")
 
 
-## Owner 2026-10-07: a march armed from the menu (its destination pinned)
+## a march armed from the menu (its destination pinned)
 ## still showed its arrow once the camera turned to the board. Studying the
 ## board gives the armed order up.
 func test_turning_to_the_board_gives_an_armed_march_up() -> void:
@@ -897,7 +897,7 @@ func _space() -> void:
 	get_viewport().push_input(up)
 
 
-## Owner 2026-10-02: 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出.
+## 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出.
 func test_entering_the_room_stops_the_clock_and_nothing_starts_it_until_it_is_left() -> void:
 	var r: GameRoot = await _court()
 	var fast := int(session.kernel.data.bal("time_speed_fast"))
@@ -1029,7 +1029,7 @@ func test_a_room_freed_while_open_lets_the_clock_go() -> void:
 	assert_false(session.clock.held)
 
 
-## Owner 2026-10-02: war room的军队单位位置一定要和大地图一致 — a piece stands
+## war room的军队单位位置一定要和大地图一致 — a piece stands
 ## where the 3D map DRAWS its regiment (mid-day ahead of the kernel's spot),
 ## and the margin sorts by that place too.
 func test_the_pieces_stand_where_the_map_draws_them() -> void:

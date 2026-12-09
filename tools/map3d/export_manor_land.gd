@@ -1,5 +1,5 @@
 extends SceneTree
-## Export each manor's chief good for the 3D bake (owner 2026-09-19: fields
+## Export each manor's chief good for the 3D bake (fields
 ## round the villages, sown by what the manor works). The game decides a
 ## manor's default focus in GDScript (MapManors.default_focus — coast, peak,
 ## high ground, biome, in manor_focus.csv's own order); bake_world.py reads

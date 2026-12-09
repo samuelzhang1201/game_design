@@ -3,7 +3,7 @@ extends GutTest
 const SuiteData = preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## A unit's figures stand the same distance apart on the march, standing and in
-## a battle (owner 2026-11-18: 我要求间隔一直保持不变).
+## a battle.
 
 
 ## The nearest-neighbour distance among `points`, world metres.

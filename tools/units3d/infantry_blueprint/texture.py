@@ -1,4 +1,4 @@
-"""UV + TEXTURES for the blueprint man-at-arms (owner 2026-09-28: 先展UV做贴图
+"""UV + TEXTURES for the blueprint man-at-arms (2026-09-28: 先展UV做贴图
 （钢、皮革、木头、锁子甲、盾面的磨损和颜色）). The 35 rigged pieces of
 `Infantry` are joined into ONE mesh `infantry` (its bones and MARCH kept), each
 material's faces unwrapped into its own cell of ONE 2048 atlas, the cells
@@ -14,9 +14,9 @@ from mathutils import Matrix
 
 SRC = "/Users/samuelzhang/game_design/tools/units3d/infantry_blueprint/"
 OUT = sys.argv[sys.argv.index("--") + 1]
-os.environ.setdefault("NO_ETCH", "1")                    # the owner chose the plain plate (B)
-KIT = SRC + "swatches/"   # the owner's material swatches (overview_4_materials)
-# owner 2026-09-29: 盔甲太干净太亮了，做脏做旧 / no environment mirror on the steel.
+os.environ.setdefault("NO_ETCH", "1")                    # the plain plate (B) was chosen
+KIT = SRC + "swatches/"   # the material swatches (overview_4_materials)
+# 盔甲太干净太亮了，做脏做旧 / no environment mirror on the steel.
 # AGE=A a field harness, worn and dulled; AGE=B campaign-worn, grimy, rust in every crevice
 AGE = os.environ.get("AGE", "C")
 AGED = {"A": dict(rgb="0.50,0.48,0.45", rough="0.56", edge="0.62,0.61,0.58", patina=(0.66, 1.02), grime=0.58,
@@ -26,11 +26,11 @@ AGED = {"A": dict(rgb="0.50,0.48,0.45", rough="0.56", edge="0.62,0.61,0.58", pat
         "B": dict(rgb="0.44,0.41,0.37", rough="0.64", edge="0.56,0.55,0.52", patina=(0.55, 0.98), grime=0.48,
                   ao=0.46, rust=0.55)}[AGE]
 # no rubbed-bright edges: Cycles' pointiness is per VERTEX, and on a low-poly plate one sharp corner
-# lit a whole quad into a pale square (and the owner asked for dirt, not polish)
+# lit a whole quad into a pale square (and dirt, not polish, was asked for)
 os.environ["EDGE_WEAR"] = ""
 os.environ.setdefault("STEEL_RGB", AGED["rgb"])
 os.environ.setdefault("STEEL_ROUGH", AGED["rough"])       # dull: the sky no longer mirrored in the plate
-GREEN = (0.07, 0.20, 0.09)                               # the shield's paint AND the cloak (owner: 和盾牌同色), LINEAR
+GREEN = (0.07, 0.20, 0.09)                               # the shield's paint AND the cloak (和盾牌同色), LINEAR
 FADE = 0.20                                               # how far the paint is sun-faded toward grey
 FADED = tuple(g * (1 - FADE * 0.4) + f * FADE * 0.4 for g, f in zip(GREEN, (0.36, 0.38, 0.33)))   # the paint's mean
 
@@ -44,7 +44,7 @@ def to_lin(c):
 
 
 def _paint_mean():
-    """The mean colour of the owner's shield paint swatch D9b, in its own sRGB numbers."""
+    """The mean colour of the shield paint swatch D9b, in its own sRGB numbers."""
     img = bpy.data.images.load(KIT + "D9b_shield_paint.png")
     px = img.pixels[:]
     n = len(px) // 4
@@ -281,7 +281,7 @@ def shield_paint(nt, colour):
     d = vm("SUBTRACT", P, Cs)
     u = vm("DOT_PRODUCT", d, wv)
     v = vm("DOT_PRODUCT", d, hv)
-    # the owner's swatches laid on the shield's frame: D9b (green paint on boards) and D7b (ash),
+    # the swatches laid on the shield's frame: D9b (green paint on boards) and D7b (ash),
     # the boards turned to run DOWN the shield, 11 cm wide (three to a 0.33 m tile)
     uvw = node("ShaderNodeCombineXYZ")
     Lk(m("DIVIDE", v, 0.33), uvw.inputs["X"])
@@ -317,7 +317,7 @@ def shield_paint(nt, colour):
 
 
 def steel_grime(nt, colour):
-    """Owner 2026-09-29: 做脏做旧. Over the patina, in object space so it runs across seams:
+    """2026-09-29: 做脏做旧. Over the patina, in object space so it runs across seams:
     rust spots, rain streaks running down, and broad dirty blotches."""
     Lk = nt.links.new
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -388,7 +388,7 @@ L["EXTRA_EMIT"] = EXTRA_EMIT
 
 
 def swatch(name, size, reps=1):
-    """One of the owner's swatches as a float array (its own sRGB numbers, like every tile
+    """One of the swatches as a float array (its own sRGB numbers, like every tile
     here), box-averaged down to `size` and tiled `reps` x `reps`."""
     import numpy as np
     img = bpy.data.images.load(KIT + name)
@@ -451,7 +451,7 @@ def build_atlas():
     put("steel", (np.clip(c * d1, 0, 1), np.clip(r + (1 - d1[..., 0]) * 0.5, 0.2, 0.95), m))
     mail = swatch("D6b_mail.png", CELL // 3 + 1, 3)[:CELL, :CELL]
     put("mail", (np.clip(mail * 0.55, 0, 1), np.clip(0.45 + (0.5 - mail.mean(-1)) * 0.6, 0.3, 0.9), np.full((CELL, CELL), 0.8, np.float32)))
-    # the cloak: D4's felted twill, dyed the shield's green (owner: 和盾牌同色)
+    # the cloak: D4's felted twill, dyed the shield's green (和盾牌同色)
     cloak = np.array([float(x) for x in os.environ["CLOAK_RGB"].split(",")], np.float32) * detail(swatch("D4_red_wool.png", CELL // 3 + 1, 3)[:CELL, :CELL], 0.7)
     put("cloak", (np.clip(cloak, 0, 1), np.full((CELL, CELL), 0.93, np.float32), np.zeros((CELL, CELL), np.float32)))
     leather = swatch("D5_leather.png", CELL)

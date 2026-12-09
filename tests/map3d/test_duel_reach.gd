@@ -1,5 +1,5 @@
 extends GutTest
-## Every blow lands (owner 2026-12-01: 兵人战斗间隔太近，完全没有碰撞，特别是骑兵对战，
+## Every blow lands (2026-12-01: 兵人战斗间隔太近，完全没有碰撞，特别是骑兵对战，
 ## 双方完全是隔着很远的距离对空挥舞兵器; 所有不同兵种之间都要有近距离碰撞战斗的场景):
 ## a pair stands at its blows' measured reach (`army_art.csv` `reach`), each turn
 ## closes or opens to its own blow's reach, and a figure turns its striking side
@@ -108,7 +108,7 @@ func test_spacing_is_the_blows_reach_at_the_miniatures_scale() -> void:
 	assert_almost_eq(Map3DDuel.spacing(s, d, "JAB", 1.0, 0.05), 0.16, 1e-6, "pressed 0.05 x the shorter 0.6 = 0.03: 0.15 < the reach 0.16")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "KICK", 1.0), 0.8, 1e-6, "unmeasured: close_h of the taller")
 	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0), 0.18, 1e-6, "d never strikes: the least of s's 0.4 and 0.18")
-	# the tip stops 0.1 model metres short of d's centre (owner 2026-12-02: 枪穿胸口): 0.1 x d's 0.4 = 0.04
+	# the tip stops 0.1 model metres short of d's centre (2026-12-02: 枪穿胸口): 0.1 x d's 0.4 = 0.04
 	assert_almost_eq(Map3DDuel.spacing(s, d, "SLASH", 1.0, 0.0, 0.1), 0.44, 1e-6, "0.4 + 0.04")
 	assert_almost_eq(Map3DDuel.spacing(s, d, "JAB", 1.0, 0.0, 0.1), 0.2, 1e-6, "0.16 + 0.04 = 0.2 > clearance 0.18")
 	assert_almost_eq(Map3DDuel.pair_spacing(s, d, 1.0, 0.0, 0.1), 0.2, 1e-6, "the least of 0.44 and 0.2")

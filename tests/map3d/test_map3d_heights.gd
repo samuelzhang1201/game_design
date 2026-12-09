@@ -1,5 +1,5 @@
 extends SessionTest
-## HEIGHTS on the 3D map (owner 2026-09-19, spec 2026-09-19-map3d-heights).
+## HEIGHTS on the 3D map (spec 2026-09-19-map3d-heights).
 
 const RunDir := preload("res://tests/run_dir.gd")
 var _fixture := RunDir.dir("map3d_heights").path_join("test_map3d_heights_world.tscn")
@@ -71,7 +71,7 @@ func _click(v: Map3DView, at: Vector2) -> void:
 	up.pressed = false
 	v._gui_input(up)
 
-## Owner 2026-10-04: neither MANORS nor HEIGHTS shows the trees (the land's
+## neither MANORS nor HEIGHTS shows the trees (the land's
 ## colour is the theme's message); the plain map does.
 func test_a_theme_puts_the_woods_away() -> void:
 	var v := _view()
@@ -83,7 +83,7 @@ func test_a_theme_puts_the_woods_away() -> void:
 	v.set_manor_theme("")
 	assert_true(trees.visible, "back off a theme, the woods return")
 
-## The MANORS bars (owner 2026-10-04) stand only under MANORS.
+## The MANORS bars stand only under MANORS.
 func test_the_manor_bars_show_only_under_manors() -> void:
 	var v := _view()
 	var bars := (v.get_node("Hud") as Map3DHud).piece("ManorBars") as Map3DHudManorBars
@@ -226,9 +226,9 @@ func test_the_legend_names_the_tier_lines_under_heights() -> void:
 		assert_true(float(ticks[i]["y"]) >= box.position.y and float(ticks[i]["y"]) <= box.end.y, "inside the ramp")
 
 ## test_a_click_on_a_settlement_dot_beside_a_mark_opens_the_settlement was
-## removed here (final review, 2026-09-20): it probed a two-tier pick_reach_px
+## removed here (final review): it probed a two-tier pick_reach_px
 ## (a tight "exact dot" that always beat a mark, inside a looser "click
-## floor" that could lose to a mark's grown rect) which owner 2026-09-20
+## floor" that could lose to a mark's grown rect) which 2026-09-20
 ## change 3 replaced with pick_reach_px as the settlement's ONE click
 ## geometry — see map3d_picker.gd's pick_at doc comment: "a settlement
 ## within reach always beats a mark". The test's probe point was constructed

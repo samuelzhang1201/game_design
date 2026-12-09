@@ -1,13 +1,13 @@
 extends SceneTree
 ## SPIKE: render the built Terrain3D world through one framing to a PNG.
 ##   Godot --path . -s tools/map3d/shoot.gd -- --camera Camera3D --out /tmp/x.png [--map ID]
-## The build is data only (2026-09-20), so this brings its own sun and sky
+## The build is data only, so this brings its own sun and sky
 ## (Map3DEnvironment, the view's numbers), the view's sea layer and its own
 ## framing camera.
 
 const BuildTerrain := preload("res://tools/map3d/build_terrain.gd")
 
-## The build's old framing shots (moved from build_terrain.gd, 2026-09-20):
+## The build's old framing shots (moved from build_terrain.gd):
 ## name -> [offset from the pivot (m), pitch, near, far]; the pivot is the world
 ## centre for Camera3D, the player's capital for the other two.
 const FRAMES := {

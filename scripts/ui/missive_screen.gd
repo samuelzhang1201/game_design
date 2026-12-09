@@ -1,6 +1,6 @@
 class_name MissiveScreen
 extends Control
-## The Missive board (owner 2026-09-28, spec 2026-09-28-missive-board-and-spies
+## The Missive board (spec 2026-09-28-missive-board-and-spies
 ## §2, layout B): four credibility columns on the left two-thirds, the reading
 ## desk on the right third. Letters come from MissiveLog; selecting one reads
 ## it; Show on map hands the subject to GameRoot. Columns are the letters' own
@@ -18,17 +18,17 @@ signal note_chosen(id: int)
 
 const HEADERS := {"truth": "Ground truth", "credible": "Highly credible",
 	"consult": "Worth consulting", "rumour": "Rumour"}
-## An empty column is simply empty (owner 2026-09-30: missive看版移除掉每一个信息
+## An empty column is simply empty (missive看版移除掉每一个信息
 ## 种类下面的text说明 — each column's one-line description is gone).
 
 ## A note's type, design px (Task 10's look check: at the
-## body's 18 px the date "Spring 30, Year 1" overflowed a column; owner
-## 2026-09-30: size再小一点 — 15 px until then).
+## body's 18 px the date "Spring 30, Year 1" overflowed a column;
+## size再小一点 — 15 px until then).
 const NOTE_FONT_SIZE := 13
 ## The pin astride a note's top edge, design px (at 12 it read as a speck).
 const PIN_PX := 18.0
 ## A note's width, design px: a slip pinned in its column, not the column's
-## full width (owner 2026-09-30: size再小一点).
+## full width (size再小一点).
 const NOTE_WIDTH := 150.0
 ## The frame's clear opening begins this many TEXTURE px in from its edge
 ## (frame_open.png, tools/missive_board_art.py FRAME_OPEN_FROM): the wood is
@@ -44,7 +44,7 @@ const FRAME_MARGIN := 48.0
 ## Clearance kept between the top bar's bottom edge and the frame.
 const FRAME_TOP_GAP := 8.0
 
-## A note's slips (owner 2026-09-30: aged, ruled, the desk's ruled in gold)
+## A note's slips (aged, ruled, the desk's ruled in gold)
 ## and the pin astride it — edited in the inspector.
 const NOTE := preload("res://assets/2D/ui/missive_board/styles/note.tres")
 const NOTE_LIT := preload("res://assets/2D/ui/missive_board/styles/note_lit.tres")
@@ -63,7 +63,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The board's look is scenes/screens/missive_screen.tscn (owner 2026-10-02: the look
+## The board's look is scenes/screens/missive_screen.tscn (the look
 ## lives in the editor): the carved frame over the wood (frame.tres, its fill
 ## board_wood.tres), the plaques, the desk's parchment casting its shadow
 ## (desk.tres), the letter's ink (the MissiveLetter* kinds); the notes made
@@ -182,7 +182,7 @@ func _note(m: Dictionary) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	b.focus_mode = Control.FOCUS_NONE
 	var id := int(m["id"])
-	# Every note is an AGED SLIP with its own ruled border (owner 2026-09-30:
+	# Every note is an AGED SLIP with its own ruled border (
 	# 每一个信息框都有边框，做旧的感觉): the one on the desk wears the gold-ruled
 	# slip, hover and press a shade darker, all in the letter's dark ink.
 	b.theme_type_variation = &"MissiveNote"

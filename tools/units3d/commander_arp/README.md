@@ -1,7 +1,7 @@
 # Commander: the mounted commander with his realm's banner
 
 `assets/3D/units/commander/commander.glb`, drawn by `scenes/models/units/commander.tscn`. Spec:
-2026-11-27-commander-figure-design (in git history) (the owner's placement rulings, the steps
+2026-11-27-commander-figure-design (in git history) (the placement rulings, the steps
 that draw him on the map). Not an arm: he is in no `army_models.tres` / `army_art.csv` row.
 
 ## Source (git-ignored)
@@ -14,7 +14,7 @@ and feather part, roughness in each material's band, the steel and gilt as baked
 Auto-Rig Pro (`rig`), riding the heavy cavalry's armoured horse (`Horse_armored` on `horse_rig`), the
 banner (`Banner` armature + `Banner_mesh`) on his `cc_weapon.r` socket; each rider clip is an action on
 `rig` naming its horse action in `act["horse"]` and its banner action in `act["flag"]`. Every authoring
-step, gate and owner ruling is in that folder's `README.md` and `scripts/`. The export reads the file and
+step, gate and ruling is in that folder's `README.md` and `scripts/`. The export reads the file and
 saves nothing into it.
 
 ## Install
@@ -74,7 +74,7 @@ margin without entering another part's texels and softened outward only. `GARMEN
 
 `-- ROOT horse` (the trapper ALONE) writes the second installed mask, `commander_trapper_mask.png`: the red
 cloth of the horse's trapper by the cavalry's window, its holes of two texels or less closed (its studs and
-seams stayed red specks on a dyed cloth), in the horse's atlas region only (owner 2026-11-29: 染马衣). It is worn by its own overlay, `unit_realm_tint_commander_trapper.tres`, set in the editor as the
+seams stayed red specks on a dyed cloth), in the horse's atlas region only (2026-11-29: 染马衣). It is worn by its own overlay, `unit_realm_tint_commander_trapper.tres`, set in the editor as the
 `next_pass` of `unit_realm_tint_commander.tres`: under the coat's anchor the far lighter trapper drew pale
 and flat. That overlay's `tunic_luminance` is the 0.041 this run prints (the trapper cloth's median) and
 is held EQUAL to the cavalry overlay's, which `tools/units3d/cloth_mask.py` prints from the same cloth: the

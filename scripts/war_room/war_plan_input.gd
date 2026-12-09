@@ -13,7 +13,7 @@ extends RefCounted
 ## handle reshapes it, its line moves it, a front's facing handle turns its
 ## teeth; a click on an intel hint selects it; Shift-click adds to the
 ## selection; with a side's row lit and nothing in hand a drag on open table
-## boxes that side's pieces (Shift: adds them; owner 2026-10-11). Crown
+## boxes that side's pieces (Shift: adds them). Crown
 ## pieces are clicked through the view (`WarRoomPointer`), which hands them here.
 ## The live stroke is WarPlanHud's. It only says what was done; the screen
 ## writes it. Never reaches the autoload.
@@ -272,7 +272,7 @@ func _press(mb: InputEventMouseButton) -> bool:
 		_drag = {"mode": "facing", "id": chosen_id, "from": pos, "from_pack": pack, "moved": false}
 		return true
 	var unchosen := not hit.is_empty() and int(hit["handle"]) < 0 and String(hit["id"]) != chosen_id
-	# a row lit (nothing in hand) or Shift: a drag from open table boxes (owner 2026-10-11)
+	# a row lit (nothing in hand) or Shift: a drag from open table boxes
 	var boxing := (mb.shift_pressed or tool.side != "") and pack.x >= 0.0
 	if unchosen and not boxing:
 		_pending_choose = String(hit["id"])   # only the chosen stroke is carried: the press pans, a click chooses

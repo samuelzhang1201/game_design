@@ -1,10 +1,10 @@
 class_name Map3DHudRuler
 extends Map3DHudPiece
-## The MARCH aim's ruler on the 3D map's HUD (owner 2026-09-24), over the
+## The MARCH aim's ruler on the 3D map's HUD, over the
 ## scale bar: draped on the ground, the reading the HORIZONTAL ground distance
 ## in the pack's own measure (map_units_per_metre); ticks on the 1-2-5 step at
 ## the target's scale. The MEASUREMENT tab's free ruler it also drew went
-## 2026-10-02 (owner: 移除measurement tab和相关功能).
+## (移除measurement tab和相关功能).
 
 
 var _eta_key := ""
@@ -38,7 +38,7 @@ func _draw() -> void:
 	_draw_aim()
 
 
-## A MARCH being aimed (owner 2026-09-24): the measuring ruler from the
+## A MARCH being aimed: the measuring ruler from the
 ## regiment's piece to the ground under the pointer, in the player's own
 ## realm colour and ending in an arrowhead, reading the distance and the days
 ## it will take, walked over the ground and the weather on the way
@@ -51,7 +51,7 @@ func _draw_aim() -> void:
 	if code == "":
 		return
 	# To the pointer while aiming; to the clicked destination while its
-	# confirm is asked (owner 2026-09-27).
+	# confirm is asked.
 	var hit: Variant = view.ground_at(get_local_mouse_position())
 	if view.aim_dest.x >= 0.0:
 		hit = ctx.ground_of_pack(view.aim_dest)
@@ -64,7 +64,7 @@ func _draw_aim() -> void:
 	var pts := Map3DRouteEdit.control_points(view, ctx, to_px)
 	var from: Vector2 = pts[0]
 	var wps := view.aim_waypoints
-	# from where the piece is DRAWN, along the ground it will walk (owner 2026-09-30: 贴地)
+	# from where the piece is DRAWN, along the ground it will walk
 	var world: Array = []
 	for p: Vector2 in ArmySystem.curve_px(repo, from, Array(wps), to_px, String(reg.get("is_naval", "0")) == "1"):
 		world.append(ctx.to_world(p))
@@ -87,7 +87,7 @@ func _draw_aim() -> void:
 			if t != null:
 				ticks.append(t)
 	# ONE arrival day: the courier's ride, then the march over the ground and
-	# the weather it will meet (owner 2026-10-02; spec 2026-10-06 §6)
+	# the weather it will meet (spec 2026-10-06 §6)
 	var days := 0
 	var st := ctx.state()
 	if st != null and ArmySystem.day_march_m(repo, st, code) > 0:

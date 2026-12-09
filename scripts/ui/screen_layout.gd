@@ -6,7 +6,7 @@ extends RefCounted
 ## enters the council (the ENTER THE COUNCIL handle on the right edge) — and
 ## the map widens to the edge when the slot is empty.
 ##
-## The columns divide by kind (owner ruling 2026-09-10): the left column is
+## The columns divide by kind: the left column is
 ## the FACTS column (the realm dashboard, the dossier on the stage, the
 ## hovered country, the host, the fact card of a clicked map element) and
 ## the right slot is PEOPLE AND TALK. Each screen orders its own left column
@@ -36,9 +36,9 @@ static func right_gap() -> float:
 	return WarTable.num("ui_table_right_gap_px", GAP) if UiPalette.war_table() else GAP
 const LEFT_WIDTH := 240.0
 ## The council and dialogue column. 300 left the talk a narrow strip once the
-## transcript went back to a readable size (owner 2026-09-13).
+## transcript went back to a readable size.
 const RIGHT_WIDTH := 400.0
-## The conversation stage's council column (owner 2026-09-15): the talk moved
+## The conversation stage's council column: the talk moved
 ## into the audience window over the map, leaving the column the room and the
 ## record, so it gives the map back 80 px.
 const TALK_WIDTH := 320.0
@@ -66,7 +66,7 @@ static func apply(top: float, left: Control, map: Control, right_panels: Array,
 	var m := margin()
 	var right_inset := m + (right_width + right_gap() if right_open else 0.0)
 	# the map runs to the screen's margin: the facts column lies over it,
-	# shown only while something is chosen (owner 2026-11-26)
+	# shown only while something is chosen
 	var middle_left := m
 	if left != null:
 		_place(left, Vector2(0, 0), Vector2(0, 1), m, top, m + LEFT_WIDTH, -bottom)
@@ -79,7 +79,7 @@ static func apply(top: float, left: Control, map: Control, right_panels: Array,
 		if panel != null:
 			_place(panel, Vector2(1, 0), Vector2(1, 1), -(m + right_width), top, -m, -bottom)
 
-## A screen whose layout is AUTHORED in its scene (owner 2026-10-02: the
+## A screen whose layout is AUTHORED in its scene (the
 ## editor's layout is the game's): the columns, the map, the seal and the
 ## right slot keep the places the scene gives them, and opening the slot only
 ## brings the map's right edge in to `gap` short of the panel's left edge;
@@ -92,7 +92,7 @@ static func open_right(map: Control, closed_right: float, panel: Control, gap_px
 ## running upward, shown only while the right slot is empty.
 static func make_handle(text: String) -> Button:
 	if UiPalette.war_table() and _handle_is_button():
-		# THE WAR TABLE (owner 2026-10-01): the order as the council's wax seal
+		# THE WAR TABLE: the order as the council's wax seal
 		# (its look scenes/war_table/council_seal.tscn).
 		var seal: Button = (load("res://scenes/war_table/council_seal.tscn") as PackedScene).instantiate()
 		seal.text = text
@@ -103,7 +103,7 @@ static func make_handle(text: String) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	if _handle_is_button():
 		# The game's core move as its one primary button, level, over the
-		# map's top-right corner (owner 2026-09-28, balance ui_council_button).
+		# map's top-right corner (balance ui_council_button).
 		UiPalette.primary_button(b, 15)
 		UiPalette.command_button(b)
 		return b
@@ -151,7 +151,7 @@ static func _place(c: Control, anchor_min: Vector2, anchor_max: Vector2,
 	c.offset_bottom = bottom
 
 
-## The left column laid down on the map (owner 2026-11-26, AR-4 step 2): it
+## The left column laid down on the map (AR-4 step 2): it
 ## slides in from the screen's left edge, its shadow with it, eased out over
 ## `ui_column_slide_seconds`, and back out eased in when nothing is chosen;
 ## `done` runs once it is out and hidden (at once with no slide). A slide

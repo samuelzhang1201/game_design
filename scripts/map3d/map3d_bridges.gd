@@ -1,7 +1,7 @@
 class_name Map3DBridges
 extends RefCounted
-## Stone bridges where a road crosses a river on the 3D map (owner
-## 2026-09-19: "当道路穿越河流的时候，要显示为桥梁"). Pure and tested headless.
+## Stone bridges where a road crosses a river on the 3D map.
+## Pure and tested headless.
 ##
 ## `plan` walks each road line (world XZ, already resampled), finds where it
 ## crosses a river's centreline (Map3DRivers courses: pos.y the water line,

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Where a regiment stands (owner 2026-10-06, spec 2026-10-06-army-location-
+## Where a regiment stands (spec 2026-10-06-army-location-
 ## and-town-defence): IN a town within its group's reach, the town's works
 ## defending the side that holds it, a garrison only inside a held town, and
 ## a march paced by the road or the ground under it each day.
@@ -368,7 +368,7 @@ func test_the_days_out_are_the_days_it_takes() -> void:
 
 # --- the pack's quarters ------------------------------------------------------
 
-## Owner 2026-10-06 (开局部队挪进城里): every land regiment opens the game
+## (开局部队挪进城里): every land regiment opens the game
 ## inside a town its kingdom holds, on land in its own province.
 func test_every_land_regiment_starts_in_a_town_its_kingdom_holds() -> void:
 	var rows: Dictionary = repo.world_table("military", "regiments")

@@ -21,7 +21,7 @@ func _init(c: Node) -> void:
 ## touching client. mini/flagship tiers ask the model to rewrite the same
 ## template line; any model failure (or a busy Voicer) degrades back to it.
 ## Delivers an event's scene. NO MODEL IS INVOLVED, ever (user ruling
-## 2026-08-31: every event story is fixed, authored prose). The text is the
+## every event story is fixed, authored prose). The text is the
 ## author's own, read from RANDOM_EVENTS.md via StorySource; templates.csv
 ## keeps only the per-choice outcome lines.
 ##

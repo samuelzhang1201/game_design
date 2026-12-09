@@ -5,8 +5,8 @@ model, into assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref
 
   python3 tools/map3d/gen_house_refs.py [--set houses|ships] [--model zimage,qwen2512desk4] [--only a,b] [--seed N] [--variants N] [--tag T] [--force] [--front]
 
-The models are Z-Image Turbo and Qwen-Image-2512 (owner 2026-09-30: no Flux
-any more; both side by side for the owner to pick), filled from
+The models are Z-Image Turbo and Qwen-Image-2512 (2026-09-30: no Flux
+any more; both side by side to pick from), filled from
 assets/imagegen/generate.py's MODEL_PRESETS and templates with the SAME prompt
 every model gets. Z-Image has no negative path, so NEGATIVE reaches Qwen
 only (with a row's own `negative` column added). The old Flux.2 klein pictures stay as <type>_ref.png, the record the
@@ -17,13 +17,13 @@ collected after; it waits its turn in ComfyUI's one shared queue unless
 (seed, seed+1, ...) as <type>_ref_<model>_v1.png .. _vN.png beside the one
 picture. --tag T names them <type>_ref_<model>_T[_vN].png, so a re-render
 with a changed prompt keeps the pictures already picked from. --set ships
-renders the harbours' SHIPS (owner 2026-10-02: 3-4 种中世纪的船) from
+renders the harbours' SHIPS (2026-10-02: 3-4 种中世纪的船) from
 assets/imagegen/ship_ref_prompts.csv into assets/3D/model_wip/comfy-out/ships/<type>/references/,
 worded as a ship, not a building.
 
 A file already there is kept unless --force. The pictures are what the
 hand-modelled houses (tools/map3d/blender_houses/) are modelled against.
-ComfyUI stops at the image (owner 2026-09-24): no 3D is generated here.
+ComfyUI stops at the image (2026-09-24): no 3D is generated here.
 """
 
 import csv
@@ -40,7 +40,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PROMPTS = os.path.join(ROOT, "assets", "imagegen", "house_ref_prompts.csv")
 BUILDINGS = os.path.join(ROOT, "assets", "3D", "buildings")
 
-# The owner's workflow, word for word around the subject.
+# The workflow, word for word around the subject.
 PROMPT = ("a single {subject}, one building only, {features}, isolated on a "
           "plain pure white background, centered, three-quarter front view, "
           "slightly elevated camera, game asset concept art, clean crisp "

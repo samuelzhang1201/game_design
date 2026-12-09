@@ -77,7 +77,7 @@ func test_a_quiet_day_leaves_the_table_alone() -> void:
 	assert_eq(panel.rebuilds, built + 1, "a manor's work changed: rebuilt")
 
 
-## Each row's house carries its arms before its name (owner 2026-09-15).
+## Each row's house carries its arms before its name.
 func test_each_row_wears_its_houses_arms() -> void:
 	var r: GameRoot = await _court()
 	var panel: ManorMasterPanel = (r.current_screen as CourtScreen).manor_master()

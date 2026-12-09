@@ -98,7 +98,7 @@ func test_a_stale_build_shows_its_notice_and_does_not_load() -> void:
 func test_a_packs_world_scene_is_under_scenes_and_its_data_in_its_map3d_dir() -> void:
 	var id := session.kernel.data.map_id
 	var scene := Map3DView.scene_path_for(id)
-	assert_eq(scene, "res://scenes/map3d/worlds/%s.tscn" % id, "every scene is under scenes/ (owner 2026-10-04)")
+	assert_eq(scene, "res://scenes/map3d/worlds/%s.tscn" % id, "every scene is under scenes/ (2026-10-04)")
 	assert_eq(Map3DWorldLoader.data_dir(scene), DataRepository.map3d_dir_of(id),
 		"its regions, bake, layers, rivers and manifest stay in the pack's map3d_dir")
 	assert_eq(Map3DWorldLoader.data_dir("user://somewhere/world.tscn"), "user://somewhere",

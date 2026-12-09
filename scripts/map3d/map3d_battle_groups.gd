@@ -121,12 +121,12 @@ static func starts_of(old: Dictionary) -> Array:
 
 ## A figure on its walk from where it stood to a new saved point, {xz, yaw} at
 ## share `t` 0..1: it turns IN PLACE into its way, walks there facing it, and
-## turns in place to its saved facing (owner 2026-12-01: 滑步平移 — a figure
+## turns in place to its saved facing (2026-12-01: 滑步平移 — a figure
 ## that turned while it walked moved sideways in its guard). Each turn takes
 ## `turn_share` of the walk, by its angle; one already on its point, or on a
 ## duel's step (`keep_facing`: it faces its foe in and out, Map3DDuelDriver), only turns.
 ## A turn in place is named, `turn` [from yaw, to yaw, its share done], so the figure STEPS it
-## (Map3DUnitTurn.step_figure; owner 2026-12-05: 直接模型旋转一个角度); a duel's step names none.
+## (Map3DUnitTurn.step_figure; 2026-12-05: 直接模型旋转一个角度); a duel's step names none.
 static func eased(from_xz: Vector2, from_yaw: float, to_xz: Vector2, to_yaw: float, t: float, stand_deg := 0.0,
 		keep_facing := false) -> Dictionary:
 	if t >= 1.0:
@@ -213,7 +213,7 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 
 
 ## Where a group's figure is DRAWN now: on its saved point, or walking to it
-## over `map3d_battle_walk_s` from where it last stood (owner 2026-11-14:
+## over `map3d_battle_walk_s` from where it last stood (
 ## 进入对峙的动画非常突兀); a duel's step from where it stands (in, out or up:
 ## `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
 ## own cadence (Map3DDuelDriver.step_rate). View-only; the saved point is never moved.
@@ -356,7 +356,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		pace_walk(piece, child, k)
 		xz += child.get("knock_offset", Vector2.ZERO)  # a blow's knock-back (Map3DDuelDriver), drawn at once, never walked
 		# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
-		# raised to the highest point under its footprint (owner 2026-12-01: 飘在地图上)
+		# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
 		var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)
 		var y := float(sit["y"]) + float(child["height_m"]) * k * repo.bal("map3d_unit_seat_clear") - repo.bal("map3d_unit_sink_m")
 		node.global_transform = Transform3D(seat_basis(sit["normal"], yaw).scaled(Vector3.ONE * k), Vector3(xz.x, y, xz.y))
@@ -420,7 +420,7 @@ static func saved_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) ->
 	return ctx.to_world(pack_px)
 
 
-## Where a group's figure STANDS, world XZ (owner 2026-11-18: 行军和对峙时兵人的
+## Where a group's figure STANDS, world XZ (行军和对峙时兵人的
 ## 位置不变): its saved point drawn in toward the unit's place (`centre`, the
 ## layer's) across and along the saved facing by `close`, so neighbours stand
 ## the ordinary block's pitch apart. View-only; a piece given neither stands

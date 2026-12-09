@@ -1,4 +1,4 @@
-"""Preview frames of each clip (exec() in the owner's Blender): render(clip) -> PNGs in OUT/<clip>/.
+"""Preview frames of each clip (exec() in the Blender): render(clip) -> PNGs in OUT/<clip>/.
 
 A fixed orthographic three-quarter camera, a sun and a soft world, EEVEE at low samples. The
 preview objects are created once (names start with `preview_`); nothing else is changed.

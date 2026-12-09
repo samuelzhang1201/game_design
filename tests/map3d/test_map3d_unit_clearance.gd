@@ -1,12 +1,12 @@
 extends GutTest
 ## The clearance between land units (spec 2026-10-14-unit-clearance-and-
-## scouting-design, owner ruling R-A 2026-10-15) is only honest if a piece, drawn
+## scouting-design, ruling R-A 2026-10-15) is only honest if a piece, drawn
 ## at the opening zoom, fits the room its arm is given: each arm's clearance
 ## radius (data/army/army_clearance.csv) is at least the arm's full-strength
 ## formation half extent in pack metres, so two units' pieces never overlap on
 ## screen when their centres are a radius sum apart; and the camp lattice's pitch
 ## holds two of the widest. A failure reports the numbers; the balance is the
-## owner's to rule on, not this test's to change.
+## a ruling to make, not this test's to change.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],

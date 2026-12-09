@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## Province ownership and the borders that follow from it (user request
-## 2026-09-09: territory must be able to change hands and the map must show
+## territory must be able to change hands and the map must show
 ## it). The pack ships the starting map; GameState carries what moved.
 
 var data: DataRepository

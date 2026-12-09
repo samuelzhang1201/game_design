@@ -1,6 +1,6 @@
 class_name WarFront
 extends RefCounted
-## A blue FRONT LINE's posts (owner 2026-10-11, spec 2026-10-11-war-room-
+## A blue FRONT LINE's posts (spec 2026-10-11-war-room-
 ## front-line-design §1): the drawn line cut into one equal length per
 ## regiment, each regiment sent to its length's middle to HOLD facing the
 ## teeth. Pure maths; whole metres and a whole degree out, no state written,

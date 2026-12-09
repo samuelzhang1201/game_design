@@ -1,4 +1,4 @@
-"""The cavalry piece, MODELLED BY HAND in Blender (owner 2026-09-25: the
+"""The cavalry piece, MODELLED BY HAND in Blender (2026-09-25: the
 Hunyuan3D knight is replaced; design "Z-Image C", references in
 assets/imagegen/out/cavalry_c_sheet/, made by tools/units3d/gen_cavalry_sheet.py — both deleted 2026-09-30).
 
@@ -27,7 +27,7 @@ the same numbers:
   * GARRISON (loop), MARCH (a four-beat walk, loop) and ATTACK (the lance
     comes down to the couch and the horse surges), through make_units.py's
     world-axis pose helpers;
-  * no base (owner 2026-09-27: 撤除所有底座).
+  * no base (2026-09-27: 撤除所有底座).
 
 Writes assets/3D/units/cavalry/cavalry.glb and its entry in units3d.json. Live, it
 builds into its own scene `cavalry_c` and leaves every other scene alone.
@@ -306,7 +306,7 @@ def fuse(parts, name, budget):
 
 
 def unwrap(ob):
-    # Named HERE: a Blender whose UI translates new data names (the owner's is
+    # Named HERE: a Blender whose UI translates new data names (here it is
     # Chinese) would call smart_project's layer something else, and a join of
     # two differently named UV layers leaves half the pieces at (0, 0).
     if not ob.data.uv_layers:
@@ -886,7 +886,7 @@ def _merge(*poses):
 
 def actions(arm):
     neutral = {}
-    # GARRISON stands ON GUARD (owner 2026-09-27: 骑士把盾牌竖起挡在身前，长矛改为
+    # GARRISON stands ON GUARD (骑士把盾牌竖起挡在身前，长矛改为
     # 指向向前，马匹也轻微晃动一下脖颈): the shield raised square in front of him,
     # the lance couched forward as in ATTACK's surge but a touch higher, held
     # through every key; the horse's neck sways gently side to side.
@@ -916,7 +916,7 @@ def actions(arm):
         (121, _merge(guard)),
     ]
 
-    # MARCH is BIG (owner 2026-09-27: 行进动作设计幅度再大一点，人和马都要有动作):
+    # MARCH is BIG:
     # a long stride, a head that nods into every step, and a rider who rocks
     # with the horse — seat, back, shoulders and helmet — rather than riding
     # it like a statue. Read at map size, a small walk is no walk at all.

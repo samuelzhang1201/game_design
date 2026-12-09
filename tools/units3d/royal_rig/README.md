@@ -1,7 +1,7 @@
 # The king on horseback (the royal regiment's piece)
 
-Rigged and animated by the **blender-auto-rig** skill's phases (owner 2026-10-06: 用 blender-auto-rig
-技能重新操作 — not the cavalry pipeline), in the owner's open Blender through the MCP. Every phase is a
+Rigged and animated by the **blender-auto-rig** skill's phases (2026-10-06: 用 blender-auto-rig
+技能重新操作 — not the cavalry pipeline), in the open Blender through the MCP. Every phase is a
 function in this folder; MCP namespaces do not persist, so each call execs `common.py` and the
 phase files it needs into one dict:
 
@@ -15,7 +15,7 @@ for f in ("common", "labels", "weights", "validate", "armature", "actions"):
 
 | file | what it is |
 | --- | --- |
-| `medieval+knight+on+horse+3d+model.glb` | the Tripo generation (owner's paid plan) from `REF_royal_qwenfast_s1.png`: one fused textured mesh — **the deliverable** |
+| `medieval+knight+on+horse+3d+model.glb` | the Tripo generation (paid plan) from `REF_royal_qwenfast_s1.png`: one fused textured mesh — **the deliverable** |
 | `medieval+knight+3d+model+parts.glb` | the same generation's 47 untextured parts — a **label source only** (Phase 1d) |
 | `royal_rig_work.blend` | the working scene `Royal_Rig` (textures packed) |
 | `royal_rigged.glb` | the Phase 6 export: mesh + 52-bone skin + the five clips |

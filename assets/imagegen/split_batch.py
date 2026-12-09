@@ -2,14 +2,14 @@
 """Run one art batch on the Windows desktop — and, when asked, part of it on the Mac
 at the same time — then lay every result on one comparison sheet.
 
-Owner 2026-10-13 (默认全部用desktop跑，mac只做为backup生图机器，或者我明确要求使用mac跑):
+2026-10-13 (默认全部用desktop跑，mac只做为backup生图机器，或者我明确要求使用mac跑):
 the default --mac-share is 0, every image on the desktop. A split (the 2026-10-12 ruling,
-macbook 和 desktop 出图比例 20:80, 最后在一起比较分析) runs only when the owner asks
+macbook 和 desktop 出图比例 20:80, 最后在一起比较分析) runs only when asked
 for the Mac: --mac-share 0.2.
 
     python3 assets/imagegen/split_batch.py --ids K-01,V-35 --variants 3 --dry-run   # the plan only
     python3 assets/imagegen/split_batch.py --ids K-01,V-35 --variants 3 --tag knight
-    python3 assets/imagegen/split_batch.py --ids K-01 --variants 5 --mac-share 0.2   # owner asked for the Mac
+    python3 assets/imagegen/split_batch.py --ids K-01 --variants 5 --mac-share 0.2   # asked for the Mac
     python3 assets/imagegen/split_batch.py --ids R-01 --variants 4 \
         --prompts-file unit_ref_prompts.csv --style-file STYLE_CORE_unit_ref.txt   # passed through
 
@@ -185,7 +185,7 @@ def main() -> int:
     ap.add_argument("--variants", type=int, default=1, help="seeds per entry; variant i uses seed + i")
     ap.add_argument("--seed", type=int, default=954159497)
     ap.add_argument("--mac-share", type=float, default=0.0,
-                    help="the Mac's share of the batch's images: 0 = all on the desktop (default); 0.2 when the owner asks for the Mac")
+                    help="the Mac's share of the batch's images: 0 = all on the desktop (default); 0.2 when asked for the Mac")
     ap.add_argument("--mac-qwen", default="qwen2512fast", help="the Mac's Qwen preset")
     ap.add_argument("--desk-qwen", default="qwen2512desk4", help="the desktop's Qwen preset")
     ap.add_argument("--desk-zimage", default="zimage", help="the desktop's Z-Image preset")

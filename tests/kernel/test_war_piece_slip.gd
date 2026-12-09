@@ -1,7 +1,7 @@
 extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## The slip over a WAR ROOM piece (owner 2026-10-07: 棋子的tooltip显示基本战斗数据).
+## The slip over a WAR ROOM piece (棋子的tooltip显示基本战斗数据).
 
 var repo: DataRepository
 var state: GameState

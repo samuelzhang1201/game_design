@@ -1,4 +1,4 @@
-"""Install build of the archers' figure: the owner's parts Tripo archer (2026-11-27) on the infantry's rig
+"""Install build of the archers' figure: the parts Tripo archer (2026-11-27) on the infantry's rig
 contract, exported by the infantry's exporter (tools/units3d/infantry_arp/game_export.py) with the archer's
 clips and gear (README beside this file).
 

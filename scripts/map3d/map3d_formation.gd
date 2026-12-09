@@ -1,8 +1,8 @@
 class_name Map3DFormation
 extends RefCounted
-## A regiment's piece as a FORMATION of figures by its STRENGTH (owner
-## 2026-09-30: 满员 3×3; 减员 前中后 1/2/3; 残兵 前后排 1/2 — replacing the six
-## headcount tiers of 2026-09-27). The tiers and their slots are
+## A regiment's piece as a FORMATION of figures by its STRENGTH 
+## (满员 3×3; 减员 前中后 1/2/3; 残兵 前后排 1/2 — replacing the six
+## headcount tiers). The tiers and their slots are
 ## data/army/army_formations.csv; the maths is pure and the one scene-tree
 ## function, build(), only instances and places figures. Never reaches for
 ## the session.
@@ -87,7 +87,7 @@ static func half_extent(offs: PackedVector2Array, extent: Vector2) -> Vector2:
 
 
 ## A Node3D holding one instance of `scene` per offset (x, z), all facing the
-## parent's way. Each casts its shadow (owner 2026-09-27: 兵人需要增加阴影)
+## parent's way. Each casts its shadow
 ## because the figure's scene says so (scenes/models/units/<arm>.tscn,
 ## edited in the editor). `first` is an already-made figure for the first slot
 ## (the caller measured it); none is saved (no owner).

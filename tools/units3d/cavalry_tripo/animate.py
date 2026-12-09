@@ -1,4 +1,4 @@
-"""The Tripo cavalry's four clips (tripo.py builds the rig they drive). Run in the owner's
+"""The Tripo cavalry's four clips (tripo.py builds the rig they drive). Run in the
 Blender after tripo.join():
 
     A = {"__file__": ".../animate.py", "T": T}; exec(open(A["__file__"]).read(), A)
@@ -7,13 +7,12 @@ Blender after tripo.join():
 Every key starts from the REST pose (make_units.make_action leaves a bone a key does not
 name where the last key put it), keyed at 30 fps like the scanned cavalry's clips.
 
-  * MARCH and ATTACK are model_cavalry's, number for number (owner 2026-09-27: 行进动作设计
+  * MARCH and ATTACK are model_cavalry's, number for number (2026-09-27: 行进动作设计
     幅度再大一点，人和马都要有动作), minus its shield: the shield rides the back now.
-  * STANDBY is new (owner 2026-09-30: 加 STANDBY): the horse at rest shifting its weight
+  * STANDBY is new (2026-09-30: 加 STANDBY): the horse at rest shifting its weight
     between its hind legs, a swish, a nod; the rider breathing and looking about; the lance
     upright, the shield on his back.
-  * GARRISON is ON GUARD (owner 2026-09-27) with the shield TAKEN TO THE ARM (owner
-    2026-09-30: 用第一种 -- the shield leaves the back for the near arm, raised before him):
+  * GARRISON is ON GUARD (2026-09-27) with the shield TAKEN TO THE ARM (2026-09-30: 用第一种 -- the shield leaves the back for the near arm, raised before him):
     the lance couched forward, the `shield` bone keyed in pose space onto a frame before his
     left side that turns with his chest, the near arm reaching it by IK; the neck sways.
     The swap itself is the runtime's MARCH/STANDBY <-> GARRISON blend.
@@ -402,7 +401,7 @@ def export(out_dir):
     manifest["cavalry"] = {
         "label": "Knight", "kind": "mounted",
         "height_m": round(max(v.co.z for v in ob.data.vertices), 3),
-        "source": "Tripo 3D (owner, paid plan) from tripo_kit/zimage_threequarter_s1.png; "
+        "source": "Tripo 3D (paid plan) from tripo_kit/zimage_threequarter_s1.png; "
                   "tools/units3d/cavalry_tripo/",
         "tris": tris, "bones": len(a.data.bones), "weights": {"horse": "heat", "rider": "rigid"},
         "actions": {x.name[len(NAME) + 1:]: [int(x.frame_range[0]), int(x.frame_range[1])] for x in acts},

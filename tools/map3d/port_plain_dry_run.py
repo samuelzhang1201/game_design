@@ -1,4 +1,4 @@
-"""Port plains DRY RUN (owner 2026-10-12, R18): what bake_houses.port_plain
+"""Port plains DRY RUN (2026-10-12, R18): what bake_houses.port_plain
 would do to every port of a COMMITTED Terrain3D build, writing nothing.
 
     python3 tools/map3d/port_plain_dry_run.py [--map ID]

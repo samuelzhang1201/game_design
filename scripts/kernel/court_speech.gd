@@ -60,8 +60,8 @@ static func addressed_absent(state: GameState, court_reaction: Dictionary, heard
 
 
 ## Words spoken aloud by `speaker_id` ("you" for the ruler): everyone who
-## heard them remembers them, the speaker included (review finding
-## 2026-09-01). A speaker who is no character (the herald, "") is not
+## heard them remembers them, the speaker included (review finding).
+## A speaker who is no character (the herald, "") is not
 ## remembered. True when anything was written.
 static func hear(repo: DataRepository, state: GameState, speaker_id: String, text: String,
 		heard_by: Array) -> bool:

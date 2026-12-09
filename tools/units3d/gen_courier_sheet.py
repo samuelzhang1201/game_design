@@ -1,7 +1,7 @@
-"""Structure views of the owner's picked courier and spy designs (spec
+"""Structure views of the picked courier and spy designs (spec
 2026-09-28-courier-art §1): the rider alone front / side / back, the mount alone
 side / front / above, and the mounted piece side, on BOTH Z-Image Turbo and
-Qwen-Image-2512 fast (never klein, owner 2026-09-28). Text only: each view
+Qwen-Image-2512 fast (never klein, 2026-09-28). Text only: each view
 repeats the picked design's own words. Modelling references for the Blender
 build, not game art.
 

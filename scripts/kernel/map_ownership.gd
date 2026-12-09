@@ -146,8 +146,8 @@ static func _shared(a: Dictionary, b: Dictionary) -> Array:
 
 ## The state's outline, seam and pin caches, emptied when what a border
 ## depends on moved: the repository, who holds each province, and (a manor
-## annexed across the border reshapes two provinces without moving either,
-## owner 2026-09-14) which province each manor lies in. No state: none kept.
+## annexed across the border reshapes two provinces without moving either,)
+## which province each manor lies in. No state: none kept.
 static func _caches(data: DataRepository, state: GameState) -> Dictionary:
 	var c := StateCache.of(state, &"map_ownership")
 	var version := hash([data.get_instance_id(), 0 if state == null else state.province_owner.hash(),
@@ -190,7 +190,7 @@ static func _held_loops(data: DataRepository, state: GameState,
 	return out
 
 
-## A province's outline NOW (owner 2026-09-14): the pack's loops, with the
+## A province's outline NOW: the pack's loops, with the
 ## outline of every manor annexed into it added and of every manor annexed
 ## out of it cut away. Cells share the provinces' exact vertices, so the
 ## merge by edge parity makes a border cell a bump on the province that took

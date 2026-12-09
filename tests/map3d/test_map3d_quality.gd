@@ -160,7 +160,7 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	assert_almost_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
 	session.clock.set_speed(1)
 	v._process(0.1)
-	assert_eq(v.cloud_count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (owner 2026-09-30)")
+	assert_eq(v.cloud_count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (2026-09-30)")
 	session.clock.set_speed(0)
 	assert_false((v.get_node("Viewport/World/Clouds/Shadows") as Node3D).visible)
 	assert_false((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
@@ -194,7 +194,7 @@ func test_the_pause_menu_remembers_the_tier() -> void:
 	assert_string_contains(button.text, "Graphics")
 
 
-## Forward+'s screen effects are per tier (2026-09-24): low has no SSAO,
+## Forward+'s screen effects are per tier: low has no SSAO,
 ## only ultra has SSIL, and a tier can only take an effect away — with the
 ## sky's own switch off, no tier turns it on.
 func test_a_tier_only_takes_effects_away() -> void:
@@ -220,7 +220,7 @@ func _sky(ssao: bool) -> Map3DSky:
 	return sky
 
 
-## Owner 2026-10-02 (按缩放切换): high wears MSAA 4x and SSAO up close and
+## (按缩放切换): high wears MSAA 4x and SSAO up close and
 ## SMAA without SSAO past map3d_close_effects_m; ultra as high (battle-site bench
 ## gate 2026-11-22: keeping them far out cost ultra ~11 ms at 24 km).
 func test_the_finishing_effects_are_spent_up_close() -> void:

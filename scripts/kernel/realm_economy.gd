@@ -18,7 +18,7 @@ extends RefCounted
 ## provinces of the day's bucket whose key went stale, so the month's end
 ## has almost nothing left (architecture R-5; the bucket count is the
 ## calendar's, in the save by construction). The buckets are BALANCED BY
-## MANOR COUNT, not `province index mod 30` (2026-09-14, after the bench
+## MANOR COUNT, not `province index mod 30` (after the bench
 ## found a 196-manor bucket against a 117 mean and an 18 ms day step):
 ## layout() walks the provinces heaviest first and drops each into the
 ## lightest bucket so far. Deterministic — pack data, a fixed sort, ties
@@ -29,7 +29,7 @@ extends RefCounted
 ## one Cache, rebuilt when the repository or the set of annexations changes.
 class Cache extends RefCounted:
 	var repo_id := 0
-	## The annexations the layout was built under (owner 2026-09-14): a manor
+	## The annexations the layout was built under: a manor
 	## that moved province moves its slice, so a new set rebuilds the index.
 	var annex_sig := 0
 	var cells := PackedInt32Array()      # i -> cell id
@@ -247,7 +247,7 @@ static func realm_signature(state: GameState) -> String:
 ## Whether realm() (and so purses()) would answer from its cache: the realm
 ## is cut for this state and none of its provinces has gone stale since — a
 ## UI that can wait asks this before a read that would recompute (perf
-## 2026-10-02: the first read after a month's settlement costs ~9 ms).
+## the first read after a month's settlement costs ~9 ms).
 static func is_warm(repo: DataRepository, state: GameState) -> bool:
 	var c: Cache = StateCache.of(state, &"realm_economy").get("cache", null)
 	return c != null and repo.get_instance_id() == c.repo_id and not c.realm.is_empty() \
@@ -280,7 +280,7 @@ static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 	c.realm_sig = sig
 	return c.realm
 
-## The month split by PURSE (owner 2026-09-14): the LORD's — the provinces
+## The month split by PURSE: the LORD's — the provinces
 ## the player's house controls, in full — and the CROWN treasury's, its
 ## crown_share_permille of every other province of the realm. Whole gold;
 ## the settlement and the top bar both read it here, so they never disagree.

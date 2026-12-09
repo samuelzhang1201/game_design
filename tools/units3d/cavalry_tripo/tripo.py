@@ -1,14 +1,14 @@
-"""The cavalry piece from a Tripo 3D generation (owner 2026-09-30: 骑兵改用 tripo 3d 建模，
-使用之前步兵同样的方法). Run step by step IN THE OWNER'S OPEN BLENDER through the Blender MCP
-(owner 2026-09-29: 你接下来的操作都要在我打开的blender instance上进行), never headless:
+"""The cavalry piece from a Tripo 3D generation (2026-09-30: 骑兵改用 tripo 3d 建模，
+使用之前步兵同样的方法). Run step by step IN THE OPEN BLENDER through the Blender MCP
+(2026-09-29: 你接下来的操作都要在我打开的blender instance上进行), never headless:
 
     P = ".../cavalry_tripo/tripo.py"; T = {"__file__": P}; exec(open(P).read(), T)
     T["load"]()      # both Tripo files into the scene Tripo_Cavalry
     T["frame"]()     # face +Y, the horse 2.45 m nose to tail, hooves on z = 0
 
-The owner generated it on the PAID Tripo plan (terms 5.2.2) from
+It was generated on the PAID Tripo plan (terms 5.2.2) from
 assets/3D/model_wip/comfy-out/units/cavalry/references/tripo_kit/zimage_threequarter_s1.png (Z-Image, our own render:
-the in-game design, WITHOUT the shield -- owner: 盾牌单独做，骑士不带盾出图). Two exports of
+the in-game design, WITHOUT the shield -- 盾牌单独做，骑士不带盾出图). Two exports of
 the same generation, git-ignored in assets/3D/model_wip/tripo_inbox/units/no-rigging/cavalry/tripo/:
   * armored+knight+3d+model.glb -- one 98k-tri mesh with its PBR maps: the TEXTURE source;
   * medieval+knight+on+horse+parts.glb -- the same shape as 69 untextured parts (48k tris):
@@ -37,7 +37,7 @@ HORSE = (0, 1, 6, 7, 8, 9, 10, 11, 19, 22, 23, 26, 27, 33, 40)
 
 def scene():
     sc = bpy.data.scenes.get(SCENE) or bpy.data.scenes.new(SCENE)
-    sc.sync_mode = "NONE"          # playback synced to CoreAudio crashed Blender 5.2 (2026-09-29)
+    sc.sync_mode = "NONE"          # playback synced to CoreAudio crashed Blender 5.2
     sc.unit_settings.system = "METRIC"
     if bpy.context.window:
         bpy.context.window.scene = sc
@@ -196,7 +196,7 @@ def frame():
 # ------------------------------------------------------------ skeleton ----
 # The bone NAMES are the scanned cavalry's (cavalry_scan.rig_spec / model_cavalry.rig_spec):
 # the horse's, make_units' mounted rider's, `lance` on the off hand and `shield` -- which
-# hangs on the rider's BACK here (owner 2026-09-30: 盾牌要背在身后), parented to the chest,
+# hangs on the rider's BACK here, parented to the chest,
 # and is carried to the near arm by GARRISON (animate). The frame after frame(): nose +Y,
 # the rider's right (the off side) +X.
 
@@ -521,7 +521,7 @@ def reduce():
 
 
 # ------------------------------------------------------------- shield ----
-# Built by hand (owner 2026-09-30: 盾牌单独做 -- the knight was generated without it; 盾牌不要
+# Built by hand (盾牌单独做 -- the knight was generated without it; 盾牌不要
 # 那根带子 -- no strap): a heater of the in-game design, green with a white pale, a steel rim
 # and boss, LARGER than the old one on the arm (0.47 x 0.65) and slung on the rider's back,
 # its point leaning back over the cantle. Its colours ride corner attributes (`paint`,
@@ -695,7 +695,7 @@ FAR_CAGE, FAR_RAY = 0.12, 0.40
 NEAR_CAGE, NEAR_RAY = 0.03, 0.08
 UV_ANGLE = 80.0
 TEXEL = {"horse": 1.0, "tack": 1.1, "rider": 1.5, "shield": 1.6, "lance": 1.0}
-STEEL_METAL = 0.25               # the infantry's lesson (2026-09-29): fully metallic plate reads BLACK at 30 px
+STEEL_METAL = 0.25               # the infantry's lesson: fully metallic plate reads BLACK at 30 px
 STEEL_TARGET = 0.32              # the infantry's: the steel's median value after toning
 STEEL_ROUGH_MIN = 0.55
 STEEL_TINT = (1.0, 0.95, 0.88)

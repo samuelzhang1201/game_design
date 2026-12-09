@@ -3,7 +3,7 @@ extends Node3D
 ## A unit's mounted commander on the map (spec 2026-11-27-commander-figure-design): one rider
 ## under his realm's banner, alone and centred ahead of his unit's first rank; in a battle, on
 ## his unit's LEFT REAR seen facing the enemy: clear outside the left-rear corner of its block on
-## its stand-off line, forming, standing off and fighting alike (owner 2026-12-05: 双方的指挥官各占
+## its stand-off line, forming, standing off and fighting alike (2026-12-05: 双方的指挥官各占
 ## 一角), so two opposed commanders stand on opposite corners of the battlefield. He RIDES to it round the unit's left flank. He is a child of the unit's piece (Map3DUnitDress.sync hangs him
 ## there), so he is shown, hidden and freed with it; each frame he reads the piece and stands,
 ## sizes and plays himself. He is no formation slot, no figure of the piece and no number: neither
@@ -190,7 +190,7 @@ func stand(delta := 0.0) -> void:
 		_state = st
 		_drawn = false
 		_from = []
-	# a battle block whose figures walk to their points (owner 2026-11-28: 跟着走进来): he comes in
+	# a battle block whose figures walk to their points: he comes in
 	# with them, at their gait — the gallop where his unit's arm gallops in, else the walk
 	visible = not battle or not (_piece["groups"] as Array).is_empty()
 	_pace = _gait_m(_gallops and battle and not fight and bool(_piece.get("easing", false)))
@@ -244,7 +244,7 @@ func _gait_m(gallop: bool) -> float:
 ## His place in the piece's own flat frame (x right, z to the rear, the front −z; a battle
 ## block's root is upright and unscaled at the unit's place): centred ahead of the first rank; in
 ## a battle block — forming, standing off and in the `fight` alike — clear outside the LEFT-REAR
-## corner of the block as it stands on its stand-off LINE (owner 2026-12-05: 双方的指挥官各占一角
+## corner of the block as it stands on its stand-off LINE (2026-12-05: 双方的指挥官各占一角
 ## 设置一个矩形): outside its left file by `map3d_commander_rear_gap` of his lengths, behind its rear
 ## rank by `map3d_commander_corner_back`. The line is where his men are (walking in he comes with
 ## them; one gone into the fight counts where it stands), moved back by `Map3DDuelScrum.line_back`
@@ -332,7 +332,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var before := _at
 	var speed := _repo.bal("map3d_commander_ride_pace") * _pace * k / root_k  # his gait's ride, this frame's metres a second
 	if battle and not fight and _gait == WALK:
-		# a long way round while his men walk in (owner 2026-11-30: 全部修理): at the walk he would lap
+		# a long way round while his men walk in: at the walk he would lap
 		# them and stand after they do, so he gallops it and takes his place as they take theirs
 		var left_m := 0.0
 		var from := _at

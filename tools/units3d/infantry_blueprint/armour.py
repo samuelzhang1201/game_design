@@ -1,4 +1,4 @@
-"""The man-at-arms ARMOUR over the blueprint base mesh (owner 2026-09-28:
+"""The man-at-arms ARMOUR over the blueprint base mesh (2026-09-28:
 继续，按这个顺序做盔甲). Every plate is a one-sided shell of quads whose free
 edges ROLL outward (four extra loops: the steel's visible thickness and the
 edge's support loops in one), half-built on +X under a Mirror modifier like the
@@ -137,7 +137,7 @@ def rivet_rows(host, rows, i, js, toward=None, f=0.0):
             p = p.lerp(rows[toward][j], f)
         RIVETS.setdefault(host, []).append((p.copy(), ns[i][j].copy()))
 LEATHER = lambda: material("arm_leather", (0.36, 0.21, 0.12), 0.0, 0.6)
-# owner 2026-09-29: the thighs in dark brown leather; a cloak the shield's colour; the shield wooden and old
+# the thighs in dark brown leather; a cloak the shield's colour; the shield wooden and old
 LEATHER_DARK = lambda: material("arm_leather_dark", (0.17, 0.10, 0.06), 0.0, 0.7)
 CLOAK = lambda: material("arm_cloak", (0.10, 0.22, 0.12), 0.0, 0.9)
 SHIELD_FACE = lambda: material("arm_shield", (0.30, 0.26, 0.18), 0.0, 0.8)
@@ -509,7 +509,7 @@ def fan(name, c, n, up, radius, spread=150, flutes=5, dome=0.018):
 def pauldron():
     """A big shell over the shoulder: a chart swept front (u -) to back (u +) and from the
     neck side over the top down the arm (lam), each point pulled onto the body's nearest
-    surface and stood off it, the edges flaring a little further out (owner's critic:
+    surface and stood off it, the edges flaring a little further out (critic:
     'mushroom caps' - the blueprint's sweep onto the breast and the shoulder blade)."""
     C = Vector((0.175, -0.005, 1.37))
     RX, RY, RZ = 0.21, 0.27, 0.165
@@ -591,7 +591,7 @@ def greave_pt(z, ph):
 
 
 def leg_pieces():
-    """Owner 2026-09-29: the thigh wears dark brown LEATHER over the mail (no steel
+    """2026-09-29: the thigh wears dark brown LEATHER over the mail (no steel
     cuisse); the knee is its own plate, strapped round the back of the knee; the greave
     stops short of it, so knee plate and greave are two pieces with the leg between."""
     names = []
@@ -720,7 +720,7 @@ FACE_SINK = 0.018        # how far the face is set back behind the visor (dark, 
 
 
 def helmet():
-    """Owner 2026-09-29: a real eye slit between the visor and the brim. The skull's
+    """2026-09-29: a real eye slit between the visor and the brim. The skull's
     face is set back (dark, the helmet's inside) so the gap under the brim is OPEN: you
     look through it into shadow. The brim over it juts forward with a turned lip."""
     bm = bmesh.new()
@@ -965,8 +965,8 @@ VIS_SIDE = 64                   # where its flat cheeks meet the skull's curve
 
 def vis_proj(z):
     """How far the ridge stands out: little at the chin, most at the upper lip, so the
-    visor's face slants UP and forward to a point under the slit (owner 2026-09-29)."""
-    return lerp(0.014, 0.036, (z - VIS_Z0) / (VIS_Z1 - VIS_Z0))    # owner 2026-09-29: 面罩太突出了，收进去一点
+    visor's face slants UP and forward to a point under the slit (2026-09-29)."""
+    return lerp(0.014, 0.036, (z - VIS_Z0) / (VIS_Z1 - VIS_Z0))    # 面罩太突出了，收进去一点
 
 
 def vis_pt(z, t, side=1):
@@ -1118,7 +1118,7 @@ def shield():
     """A heater shield on the LEFT forearm (+X): its back against the forearm, its face
     outward (o), its top toward the hand's front (f) — upright once the forearm is raised.
     Green with a white pale, a steel boss and rim, two leather arm straps behind."""
-    # carried on a HANGING arm (owner 2026-09-28: 双手可以自然下垂): the shield hangs point-down
+    # carried on a HANGING arm: the shield hangs point-down
     # along the forearm, the forearm through its straps, the hand on the grip across its width
     p, t, f, o, _ = arm_frame(1.72)
     Cs = p + o * 0.072
@@ -1258,7 +1258,7 @@ CLOAK_UNDER = ("base_body", "breastplate", "backplate", "pauldron", "besagew", "
 
 
 def cloak():
-    """Owner 2026-09-29: 加上披风，和盾牌同色. A knee-length cloak hung from the collar
+    """2026-09-29: 加上披风，和盾牌同色. A knee-length cloak hung from the collar
     (tucked under the neck rope) over the back and the backs of the pauldrons: each
     point laid over the outermost armour behind it (a ray from behind), then HUNG — it
     may stand off a narrower waist but never cling to it — pleated, deeper toward the

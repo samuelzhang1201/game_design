@@ -1,9 +1,8 @@
 class_name Map3DHudHeatLegend
 extends Map3DHudPiece
-## The HEIGHTS legend, bottom-left of the 3D map's HUD (owner 2026-09-19):
+## The HEIGHTS legend, bottom-left of the 3D map's HUD:
 ## the heat ramp (the ground look's heat_ramp) bottom to top, the tier lines
-## ticked and named with their metres. Its look is edited on the node (owner
-## 2026-10-02).
+## ticked and named with their metres. Its look is edited on the node.
 
 ## The ramp's width and height, design px (bottom-left).
 @export var ramp_w_px := 14.0

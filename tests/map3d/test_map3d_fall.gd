@@ -1,6 +1,6 @@
 extends GutTest
 ## Which figure falls for a lost group (Map3DFall; spec 2026-11-16-infantry-duel-animation-design.md,
-## owner: 前排倒，后排补位): a duelling front figure, one per removed group.
+## 前排倒，后排补位): a duelling front figure, one per removed group.
 
 
 func test_one_fall_per_removal_from_the_duel() -> void:

@@ -1,7 +1,7 @@
 # The WAR ROOM's furniture
 
-Modelled by hand in the owner's Blender (2026-10-01) against the Qwen-Image-2512
-concept the owner chose (`assets/3D/model_wip/comfy-out/war_room/_shared/references/concept/room_qwen2512fast.png`), one object
+Modelled by hand in the Blender (2026-10-01) against the Qwen-Image-2512
+concept that was chosen (`assets/3D/model_wip/comfy-out/war_room/_shared/references/concept/room_qwen2512fast.png`), one object
 per folder, `<name>/<name>.glb` used by `scenes/war_room/war_room.tscn`; the
 `.blend` work file and its renders sit in `assets/3D/model_wip/blender_output/war_room/<name>/`.
 

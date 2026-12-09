@@ -2,7 +2,7 @@ extends RefCounted
 ## The empty 3D world the map's tests open: a bare Node3D carrying a build's
 ## `map3d_world` meta — no Terrain3D, no rivers, no layers of its own — saved
 ## in this run's own directory (tests/run_dir.gd). GameRoot's tests point
-## every new view at it through Map3DView.world_override (2026-10-02: a
+## every new view at it through Map3DView.world_override (a
 ## GameRoot that opened the pack's real build loaded a 514 MB Terrain3D and
 ## 31,911 houses, ~4 s a test, for assertions about signals and panels).
 

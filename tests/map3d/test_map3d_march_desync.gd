@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A group's figures do not march in lock-step (owner 2026-10-12, R5): each
+## A group's figures do not march in lock-step: each
 ## starts its clip at a hashed phase, jitters its pace (clamped after), and trails
 ## its slot by a lag spring. No timers: everything is hashed from regiment id +
 ## figure index, reproducible, and inside the balance ranges.
@@ -68,8 +68,8 @@ func test_jitter_never_exceeds_anim_max() -> void:
 	assert_gte(paces.size(), 6, "the figures do not share one pace")
 
 
-## An exact-pace arm marches out of step WITHOUT a slipping foot (owner
-## 2026-10-14: 步伐要参差不齐): each figure has its own stature 1 +/- spread,
+## An exact-pace arm marches out of step WITHOUT a slipping foot 
+##each figure has its own stature 1 +/- spread,
 ## hashed, and plays the piece's rate over it — a taller man's longer stride
 ## at a slower cadence covers the same ground.
 func test_stature_hashed_in_range_and_stable() -> void:
@@ -205,7 +205,7 @@ func test_figures_settle_back_and_pause_freezes() -> void:
 
 
 ## Battle bodies are lone figures, index 0 under their own code: a looped strike
-## must still start each at its own hashed share of the clip (owner 2026-11-22:
+## must still start each at its own hashed share of the clip (
 ## 骑兵攻击过于整齐), not every one at frame 0.
 func test_lone_bodies_start_a_loop_at_their_own_phase() -> void:
 	var seen := {}

@@ -74,7 +74,7 @@ func test_a_texture_is_loaded_once() -> void:
 	assert_not_null(a)
 	assert_same(HouseArms.texture_of_house(data, null, royal), a)
 
-## A new map needs no new arms (owner 2026-09-18). The beria pack wears its
+## A new map needs no new arms. The beria pack wears its
 ## own; a pack with none of its own borrows every other pack's installed art,
 ## kingdoms from the kingdom arms, houses from the seats', none twice.
 func _pack_without_arms() -> DataRepository:

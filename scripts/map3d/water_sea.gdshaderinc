@@ -1,6 +1,6 @@
 // The sea's water as functions, shared by water_sea.gdshader (the sea
 // itself) and water_river.gdshader (a river turns into this water over its
-// last stretch, owner 2026-10-05: 把入海口附近的河水颜色渐变成海水颜色), so a
+// last stretch, 2026-10-05: 把入海口附近的河水颜色渐变成海水颜色), so a
 // river's mouth and the sea around it are computed by the same code and
 // cannot drift apart. Every value comes in as an argument; the sea's own
 // uniforms are the source of truth (water_sea.tres), and Map3DLayerRivers

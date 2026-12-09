@@ -74,7 +74,7 @@ static func measure(scene: PackedScene, art: Dictionary) -> Dictionary:
 	var model_hash := JSON.stringify(dependencies, "", true).sha256_text() if source != "" else "synthetic"
 	node.free()
 	var r := radius * scale_m * stature
-	# Five files x two ranks packed nearly shoulder to shoulder (owner R-H 2026-11-13).
+	# Five files x two ranks packed nearly shoulder to shoulder (R-H 2026-11-13).
 	var bound := ceili(r)
 	var pitch := 2 * bound + int(repo.bal("unit_body_gap_m"))
 	return {"status": "ok", "model_hash": model_hash, "scale_inputs": inputs,

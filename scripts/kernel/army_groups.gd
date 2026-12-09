@@ -1,7 +1,7 @@
 class_name ArmyGroups
 extends RefCounted
-## Armies as SELECTION GROUPS (spec 2026-11-27-army-groups-design, owner
-## 2026-11-27): a named set of the crown's land regiments selected together.
+## Armies as SELECTION GROUPS (spec 2026-11-27-army-groups-design,):
+## a named set of the crown's land regiments selected together.
 ## Not a merged force — every regiment keeps its own march, supply and battle;
 ## no rule reads a group. A regiment is in at most one group, and a group of
 ## fewer than `army_group_min_members` live members dissolves.

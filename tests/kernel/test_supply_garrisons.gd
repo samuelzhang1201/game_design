@@ -5,7 +5,7 @@ const Play := preload("res://tests/invasion_play.gd")
 ## §3.2 step 4): a campaign left to run a YEAR with no orders keeps every
 ## land unit of the realm camped by a town above army_supply_low_days, the
 ## towns that run dry topped up from the depot and then the crown's stores in
-## the other realm towns (owner 2026-10-07, option A), and the two pools equal
+## the other realm towns (option A), and the two pools equal
 ## to the towns all the while.
 
 ## "" when every camped land unit holds army_supply_low_days and the pools are

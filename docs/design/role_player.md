@@ -20,7 +20,7 @@ the LLM persona prompts are written from. Skills vocabulary:
   the royal family (`GameState.apply_player_setup`); every role of the old
   family name follows, and `player_setup.house_was` keeps the old name so the
   crown's manors and arms still resolve. "Aldric Valorin" is the default.
-- **Lord of one province** (owner 2026-09-13): besides the realm, the king
+- **Lord of one province** (2026-09-13): besides the realm, the king
   personally controls the capital's province, with its own purse — see
   `MANOR_SYSTEM.md`.
 - **House:** Valorin, the royal line of {player_realm}. Your first wife, of House
@@ -204,7 +204,7 @@ Street (Cassian, Corvin), The Mustering Field (Nora).
   override pattern like character portraits).
 - The council column on the right shows where you stand and who is
   present; click a face to seek them out, MOVE to go elsewhere. The talk
-  itself opens in the **audience window** over the map (owner 2026-09-15,
+  itself opens in the **audience window** over the map (2026-09-15,
   after Crusader Kings III): the person's portrait, name plate, seat,
   opinion with its reasons, traits and skill badges on the left; the speech,
   the BIO / SKILLS / TIES pages, the options and the talk box on the right.
@@ -238,7 +238,7 @@ wronged character knows and the court will eventually learn.
 ## When the player meets these roles
 
 Time runs by the top bar's clock (a tick is a month of 30 days; play/pause,
-no End Turn — owner 2026-09-14). Roles interact with the player through two
+no End Turn — 2026-09-14). Roles interact with the player through two
 loops, both in the audience window:
 
 1. **The council:** at the month's end ministers brief, warn, and pitch real

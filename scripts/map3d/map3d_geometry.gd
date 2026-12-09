@@ -23,7 +23,7 @@ static func world_to_pack(world: Dictionary, xz: Vector2) -> Vector2:
 
 
 ## Every world XZ of a dictionary as its pack pixel, keyed the same. The WAR
-## ROOM's pieces stand where the 3D map DRAWS each regiment (owner 2026-10-02:
+## ROOM's pieces stand where the 3D map DRAWS each regiment (
 ## 位置一定要和大地图一致): Map3DView.unit_pack_positions steps the units layer
 ## at no time passed first, so a view put away under the room answers where it
 ## WILL draw each piece the moment it is shown again at this share of the day.
@@ -80,7 +80,7 @@ static func pitch_for(distance: float, min_d: float, max_d: float, near_deg: flo
 ## the target to the camera at least `clear_m` * s over `height_fn(xz)`.
 ## `pitch_deg` when that already holds, else steepened by `step_deg` until it
 ## does, no further than `limit_deg`. The oblique near pitch put the camera
-## INSIDE a ridge behind the target (2026-09-29): the hill, seen from within,
+## INSIDE a ridge behind the target: the hill, seen from within,
 ## was culled away and a trail over it crossed the view as a black streak.
 ## Steepening keeps the target and the distance, so the scale bar holds.
 static func clear_pitch(target: Vector3, distance: float, yaw_deg: float, pitch_deg: float,
@@ -118,7 +118,7 @@ static func metres_per_pixel(distance: float, fov_deg: float, view_height_px: fl
 
 
 ## The farthest the camera may sit while its SCALE BAR still reads at or
-## under `max_units` of the pack's own measure (owner 2026-09-20: "设置zoom
+## under `max_units` of the pack's own measure ("设置zoom
 ## out标尺最多150km"). The bar lands on MapGeometry.nice_step's 1-2-5 ladder,
 ## so a cap of 150 km prints as 100 km: the distance returned is the one just
 ## under the next rung (200). INF when there is nothing to measure, so a
@@ -139,7 +139,7 @@ static func distance_for_span(units: float, units_per_metre: float, bar_max_px: 
 		/ (2.0 * tan(deg_to_rad(fov_deg) * 0.5))
 
 
-## How the owner names a zoom: by the SCALE BAR (owner 2026-09-27, "是比例尺，
+## How a zoom is named: by the SCALE BAR ("是比例尺，
 ## 不是高度") — the camera distance at which the bar's full run
 ## (map_scale_bar_max_px) spans `units` of the pack's measure, so the bar
 ## reads the 1-2-5 rung at or under it (25 -> "20 km"; 50 -> "50 km").
@@ -175,7 +175,7 @@ static func zoom_ceiling_m(zoom_max_m: float, max_units: float, units_per_metre:
 
 
 ## A value counted DOWN `share` of the way from `ceiling` toward `floor` —
-## the settlement dot's near threshold uses this (owner 2026-09-21, replacing
+## the settlement dot's near threshold uses this (replacing
 ## an absolute metres value that once sat past an unreachable ceiling), but
 ## the maths itself names neither: share 0 returns `ceiling`, 1 returns
 ## `floor`. Pure and generic on purpose, so its name cannot be mistaken for
@@ -185,7 +185,7 @@ static func threshold_from_share(ceiling: float, bottom: float, share: float) ->
 	return ceiling - share * (ceiling - bottom)
 
 
-## The settlement dot's near threshold in world metres (owner 2026-09-21
+## The settlement dot's near threshold in world metres (2026-09-21
 ## ruling): the farthest map3d_dot_min_view_share of the RIGHT-NOW reachable
 ## range (zoom_ceiling_m, which depends on `meta` and the view's own height
 ## through the scale bar cap) counted down toward map3d_zoom_min_m. The one
@@ -257,7 +257,7 @@ static func ease_yaw(from_deg: float, t: float) -> float:
 	return start * (1.0 - smoothstep(0.0, 1.0, clampf(t, 0.0, 1.0)))
 
 
-## The pack's measure per world metre (owner 2026-09-18: the 3D map MEASURES
+## The pack's measure per world metre (the 3D map MEASURES
 ## LIKE THE 2D MAP): world metres back to pack px (meta m_per_px) times
 ## map_info.csv distance_scale; 0.001 (km) when either is missing.
 static func map_units_per_metre(map_info: Dictionary, meta: Dictionary) -> float:
@@ -273,7 +273,7 @@ static func map_unit(map_info: Dictionary, meta: Dictionary) -> String:
 	return String(map_info.get("distance_unit", ""))
 
 
-## A height-gated layer (owner 2026-10-10: LOD) is drawn within `hide_m` of
+## A height-gated layer (LOD) is drawn within `hide_m` of
 ## camera distance; once hidden it shows again only `margin_m` under that.
 static func lod_shown(was_shown: bool, distance: float, hide_m: float, margin_m: float) -> bool:
 	return distance <= hide_m if was_shown else distance < hide_m - margin_m

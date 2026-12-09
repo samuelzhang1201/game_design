@@ -1,7 +1,7 @@
 # tests/ledger3d/test_ledger_star_motion.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The stars' wobble and the current round them (owner 2026-10-01): every
+## The stars' wobble and the current round them: every
 ## number is a balance.csv key bound to a uniform, the current is one MultiMesh
 ## instance per drawn star laid as its star, and 0 turns each off. Headless:
 ## the dummy renderer draws nothing; the shaders' compile is checked in a real
@@ -126,7 +126,7 @@ func test_every_star_shader_wobbles_by_the_shared_formula() -> void:
 		assert_true(text.contains(shader_call), path + " calls " + shader_call)
 
 
-## Owner 2026-10-01 (晃动幅度也可以更大更明显): a link's two ends move by the
+## (晃动幅度也可以更大更明显): a link's two ends move by the
 ## same wobble as their stars — link.gdshader includes the shared formula and
 ## moves each end by it, from that end's own star data per vertex.
 func test_the_links_wobble_with_their_stars() -> void:

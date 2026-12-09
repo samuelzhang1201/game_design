@@ -1,5 +1,5 @@
 """House placement for the 3D map's settlements (spec 2026-09-20 §1, redesign
-2026-09-20: lanes, not a jittered grid — owner's ruling below).
+2026-09-20: lanes, not a jittered grid — ruling below).
 
 Pure: given a burg, the tuning rules, the type table and the bake's own
 vertex-resolution masks, it returns the houses of one cluster with their
@@ -11,7 +11,7 @@ writes the CSV.
 land mask the footprint was multiplied by, so nothing downstream can place a
 house the footprint did not claim.
 
-The owner, verbatim, on the first cut (an evenly-spaced jittered grid with a
+Verbatim, on the first cut (an evenly-spaced jittered grid with a
 radial density falloff — even specks, no negative space): "你不需要实时严格的计
 算房屋数量，你只需要根据定居点种类不同生成这几种种类的定居点房屋密度即可！房屋的
 位置也可以生成在不同的位置，但不需要每次都重新计算。房屋的摆放要凸显中世纪那种风
@@ -49,8 +49,7 @@ def house_count(burg, rules):
 
 def house_m2_each(burg, rules):
     """The ground a house is given, in square metres — PER GROUP
-    (`house_m2_each_<group>`), the village value the fallback (owner
-    2026-09-21, density v4). One shared density could not serve both ends:
+    (`house_m2_each_<group>`), the village value the fallback (2026-09-21, density v4). One shared density could not serve both ends:
     a settlement at full fill has exactly this much ground per house BY
     CONSTRUCTION, so the value a small awkward village site needs to fill
     at all (loose) is the very value that would leave a capital — which
@@ -67,7 +66,7 @@ def house_radius_m(burg, rules):
     radius of a circle whose area holds `count` houses at that density.
 
     v1/v2 had this backwards: the house count was already fixed per GROUP
-    (the owner's ruling) while the cluster's radius came from a
+    (the ruling) while the cluster's radius came from a
     population-driven footprint formula via house_radius_ratio. The two are
     unrelated, so the density — count / (ratio * r_foot)^2 — was whatever
     they happened to produce, and shrinking the footprint simply forced the
@@ -98,7 +97,7 @@ def _square_reach(types, group, rules, code=""):
 
 def cluster_radius_m(burg, rules, types):
     """house_radius_m grown by the landmark's open square (house_plaza_m,
-    owner 2026-09-25): the houses keep the ground their group's density gives
+    2026-09-25): the houses keep the ground their group's density gives
     them, and the square is added to it rather than taken out of it."""
     r = house_radius_m(burg, rules)
     reach = _square_reach(types, str(burg.get("group", "village")), rules, str(burg.get("burg_code", "")))
@@ -125,7 +124,7 @@ def landmark_height_scale(row, rules):
     """A landmark stands house_height_max tall — the tallest thing in its
     settlement — unless its row names its own `landmark_height_scale`: a
     Tripo palace is modelled in true proportion, and stretched 1.5x upright
-    its towers read thin and false (owner 2026-09-30: 宫殿…太失真了)."""
+    its towers read thin and false (2026-09-30: 宫殿…太失真了)."""
     own = str(row.get("landmark_height_scale", "") or "").strip()
     return float(own) if own else float(rules["house_height_max"])
 
@@ -135,7 +134,7 @@ def _pick(rng, types, role, group, t=0.0, rules=None):
     (0 the core, 1 the rim of the cluster): past `house_rim_frac` a type's
     `rim_mul` scales its weight (cottages crowd the edge, townhouses thin
     out); inside it a type the group does NOT allow may stray in by its
-    `stray_weight` (a workshop in a village's core), owner 2026-10-10: more
+    `stray_weight` (a workshop in a village's core), 2026-10-10: more
     house variants. A table without those columns draws as it always did."""
     rim = t >= float((rules or {}).get("house_rim_frac", 1.0))
     keys, ws = [], []
@@ -166,7 +165,7 @@ def palette_of(code, salt, palettes):
 
 def assign_variants(rows, code, rules, types):
     """Give every row of one settlement its `wall` and `roof` tint index
-    (owner 2026-10-10: the houses repeat too much): the settlement wears one
+    (2026-10-10: the houses repeat too much): the settlement wears one
     wall palette and one roof palette (palette_of), each house a colour of
     those, and no house takes the (type, wall, roof) of another within
     `house_variant_clear_m` while another pair of the palette is free.
@@ -210,7 +209,7 @@ def identical_neighbours(rows, clear):
 
 def _pick_landmark(types, group, code=""):
     """The building at a settlement's centre: a landmark of the HIGHEST rank
-    its group allows, never a weighted draw across ranks (owner 2026-09-22,
+    its group allows, never a weighted draw across ranks (2026-09-22,
     要改成按等级固定).
 
     Since density v5 compressed the per-group house counts to 100/80/50/30/20,
@@ -221,7 +220,7 @@ def _pick_landmark(types, group, code=""):
     Ranking by `min_group` gives capital → palace, city → church tower,
     town and fort → church, village → chapel.
 
-    Several landmarks of that one rank are VARIANTS (owner 2026-09-30: the
+    Several landmarks of that one rank are VARIANTS (2026-09-30: the
     church and the palace keep every Tripo version, 全部用作variant … 增加多样性):
     the settlement's `code` picks one by weight through its stable _seed, so
     the same burg shows the same building every bake. Without a code, weight
@@ -267,8 +266,7 @@ def _footprint_drop(height, vx, vy, half, yaw_deg, vw, vh):
     """How far the ground falls across a building's own rotated rectangle
     (`half` = (half_depth, half_width), metres) centred on vertex (vx, vy):
     highest minus lowest of a 3 x 3 grid over it. The runtime stands a house
-    on its HIGHEST ground and builds a foundation down to its lowest (owner
-    2026-09-24: 不可以被地面遮住部分), so this drop is that foundation's height."""
+    on its HIGHEST ground and builds a foundation down to its lowest (2026-09-24: 不可以被地面遮住部分), so this drop is that foundation's height."""
     (fx, fz), (rx, rz) = _axes(yaw_deg)
     hd, hw = half
     ys = []
@@ -305,7 +303,7 @@ def _find_landmark_spot(cx, cy, land, vw, vh, shore_m, bound_m, on_water=None, d
     settlement is read by — was the one standing in the water.
 
     `drop(vx, vy)` is how far the ground falls across the landmark's own
-    footprint there (owner 2026-09-24: 不可以被地面遮住部分 — the runtime
+    footprint there (2026-09-24: 不可以被地面遮住部分 — the runtime
     stands it on its highest ground over a foundation down to its lowest,
     and a church across a 155 m fall stood on a tower of stone). The nearest
     spot within `max_drop` wins; when none is, the flattest spot searched."""
@@ -363,7 +361,7 @@ def _rects_too_close(ax, az, ahalf, ayaw, bx, bz, bhalf, byaw, gap):
     `ahalf` / `bhalf` are (half_depth, half_width): half extents along the
     building's own FACING axis and across it, the pair `half_extents()`
     returns. A scalar is accepted as a square, which is what this took
-    before the types carried a depth (density v5, owner 2026-09-21 —
+    before the types carried a depth (density v5, 2026-09-21 —
     a square of the LONG side reserved a 14 x 14 m plot for a 14 x 10 m
     cottage, so a third of every settlement's ground was air the packer
     had already spent and no density could win it back)."""
@@ -539,7 +537,7 @@ def _landmark_site(burg, rules, types, land, height, k, vw, vh, wet, rng, r_hous
                else rules["house_shore_min_m"])
     # the landmark's own search never reaches past the cluster it is
     # meant to stand in -- the buffer ring beyond r_house must stay
-    # empty (the owner's own requirement), so house_landmark_search_m is
+    # empty (its own requirement), so house_landmark_search_m is
     # an outer bound only; r_house also caps it
     search_m = min(float(rules["house_landmark_search_m"]), r_house)
     # a landmark keeps clear of a river by its own half-size, like every
@@ -599,8 +597,7 @@ def landmark_centre(burg, rules, types, land, height, k, vw, vh, wet=None):
 
 
 def level_pad(height, vx, vy, half, yaw_deg, rules, land=None, wet=None):
-    """Level the ground under a landmark and its square IN PLACE (owner
-    2026-09-25: a palace on a hillside stood on a tower of its own stone
+    """Level the ground under a landmark and its square IN PLACE (2026-09-25: a palace on a hillside stood on a tower of its own stone
     footing and read as a skyscraper): every vertex inside the landmark's
     rectangle grown by house_plaza_m and one vertex takes the mean height
     there — cut on the uphill side, fill on the downhill — and the ground
@@ -686,7 +683,7 @@ def _port_bearing(vx, vy, rules, height, sea_y, water):
 
 
 def port_plain(burg, height, vx, vy, rules, types, sea_y, water, land=None, wet=None):
-    """Lower a cliff port onto a coastal plain IN PLACE (owner 2026-10-12, R9
+    """Lower a cliff port onto a coastal plain IN PLACE (2026-10-12, R9
     and R18: 所有在悬崖边的定居点…改为非悬崖，平原即可 — every cliff-edge
     port stands on plain ground and takes the timber pier).
 
@@ -844,7 +841,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
         landmark, yaw0, spot = site
     if landmark is not None and spot is None:
         return []
-    # THE SETTLEMENT STANDS ROUND ITS LANDMARK (owner 2026-09-25: "标志性建筑要
+    # THE SETTLEMENT STANDS ROUND ITS LANDMARK ("标志性建筑要
     # 在中间附近" — the capital's palace had been moved 59 m off its burg's
     # point onto level ground and every house was still packed round the
     # point, all to one side of it). Everything below is laid out in a frame
@@ -929,7 +926,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
 
     def _try_place(ox, oz, yaw, pick, ring, foot_min=None):
         d = math.hypot(ox, oz)
-        # the type's own width stretch (owner 2026-10-10): drawn from its own
+        # the type's own width stretch: drawn from its own
         # stream so the layout's rng is untouched; the rectangle reserved is
         # the stretched one
         st = float(types[pick].get("stretch") or 0.0)
@@ -947,13 +944,13 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
             return False
         half = half_extents(types[pick])
         half = (half[0], half[1] * stretch)
-        # owner 2026-09-24 (不可以被地面遮住部分): the runtime stands a house on
+        # (不可以被地面遮住部分): the runtime stands a house on
         # its highest ground over a foundation down to its lowest, so a plot
         # the ground falls across by more than this would stand on a tower
         # of stone -- the house is placed elsewhere instead
         if _footprint_drop(height, vx, vy, half, yaw, vw, vh) > rules["house_max_drop_m"]:
             return False
-        # a river is water too (2026-09-21): `wet` is 1 inside the drawn
+        # a river is water too: `wet` is 1 inside the drawn
         # channel and fades to 0 over river_wet_m beyond it, so
         # (1 - wet) * river_wet_m is this point's distance from the water's
         # EDGE. A house needs its own reach plus house_river_clear_m of it —
@@ -1149,7 +1146,7 @@ def place(burg, rules, types, foot, land, height, k, vw, vh, debug_counts=None, 
 
 
 # -- walls and piers ------------------------------------------------------------------
-# Owner 2026-10-01: 城镇里的feature如果有城墙我希望城镇的外围能增加城墙；城镇的feature里
+# 城镇里的feature如果有城墙我希望城镇的外围能增加城墙；城镇的feature里
 # 如果有码头，我希望城镇能够延伸出去一个码头到海里. Both are extra rows of the
 # settlement's houses.csv (roles `wall` / `pier` in data/screens/map3d/map3d_houses.csv), so the
 # runtime's houses layer draws them with no new layer; every number is
@@ -1220,7 +1217,7 @@ def wall_ring(rows, types, rules, centre, dry_at=None, river_at=None):
     wall_river_pull_m back, short of where `river_at` (a river's channel)
     begins, past the spread — so the wall runs along the shore and a river's
     near bank, crosses a river that runs through the town (fortify's water
-    gate), and CLOSES (owner 2026-10-05: 有城墙必须要合拢), never inside a
+    gate), and CLOSES (2026-10-05: 有城墙必须要合拢), never inside a
     building's own corner; the pulled-back line is eased, only inwards.
     Returns the ring's points, offsets in metres."""
     n = max(int(rules["wall_bins"]), 8)
@@ -1384,13 +1381,13 @@ def fortify(burg, rows, rules, types, land, wet, k, vw, vh, roads, height=None):
     return out
 
 
-# Owner 2026-10-04: a cliff harbour (pier_cliff) where a port's shore is a
+# a cliff harbour (pier_cliff) where a port's shore is a
 # cliff — the capital's first (适合那种我的首都建在悬崖边上的那种风格) — and SHIPS moored
 # in every port (港口城市停留在港口的船舶装饰 … 每个不同港口根据其城市大小放置不同的船舶，
 # 根据大小1-2艘即可), rows of role `ship` the runtime floats and rocks on the sea.
 # Then, on seeing them (港口和城市脱节的太远了 … 港口的结构应当和城市融为一体 … 船要规整的
 # 贴着码头停留): a pier stands on the shore NEAREST THE HOUSES and a ship lies
-# alongside it. A cliff harbour keeps its own proportions (2026-10-05: 这岩堡大小
+# alongside it. A cliff harbour keeps its own proportions (这岩堡大小
 # 太不合理了) and a walled town's wall closes round its houses (有城墙必须要合拢:
 # fortify), a pier's quay gate in it (clear_under). Every number is
 # data/screens/map3d/map3d_bake.csv's pier_*, pier_cliff_* / ship_*.
@@ -1534,7 +1531,7 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     `types` has it and the group allows it): a capital takes the cliff when it
     has one (pier_cliff_capital_first), any other port only when it has no low
     shore. A cliff harbour keeps its own proportions (pier_cliff_scale,
-    pier_cliff_height_scale — owner 2026-10-05: 这岩堡大小太不合理了, a castle
+    pier_cliff_height_scale — 2026-10-05: 这岩堡大小太不合理了, a castle
     grown to the plateau stood three houses tall): its rock stands out from
     the shore, its centre pier_cliff_root_m inland (negative: out to sea),
     walked further out by pier_cliff_root_step_m (at most pier_cliff_root_max_m)
@@ -1542,8 +1539,7 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     terrain's own cliff would bury it). Of each kind the one NEAREST THE
     SETTLEMENT'S HOUSES wins — a pier by its shore, a cliff harbour by its
     castle (the nearest shore without `types`). A port whose houses stand
-    pier_stair_town_rise_m or more over the sea — a town on a cliff top (owner
-    2026-10-05: 建在崖顶的小城…配一个更小的崖边码头) — takes the small cliff
+    pier_stair_town_rise_m or more over the sea — a town on a cliff top (2026-10-05: 建在崖顶的小城…配一个更小的崖边码头) — takes the small cliff
     landing `pier_stair` off its cliff instead of a timber pier below it,
     placed the same way (pier_stair_root_*), its gate nearest the houses.
     pier_cliff_landings 0 turns both cliff landings off (a cliff port is
@@ -1570,7 +1566,7 @@ def harbour(burg, rows, rules, land, height, k, vw, vh, sea_y, water=None, types
     # each cliff landing the group allows: its scale, height scale, the roots
     # walked out to sea, its half length, its head's lowest course
     landings = {}
-    # pier_cliff_landings 0 (owner 2026-10-12, R9: 全部使用普通版码头): never a
+    # pier_cliff_landings 0: never a
     # cliff landing — bake_world's port_plain pass lowers a cliff port instead
     cliff_kinds = (("pier_cliff", (sc, hs)), ("pier_stair", (1.0, 1.0))) \
         if int(rules.get("pier_cliff_landings", 1)) else ()

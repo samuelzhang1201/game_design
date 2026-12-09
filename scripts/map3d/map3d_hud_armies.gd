@@ -2,13 +2,13 @@ class_name Map3DHudArmies
 extends Map3DHudPiece
 ## MILITARY on the 3D map's HUD: near, a land unit is its 3D piece (Map3DLayerUnits)
 ## with NOTHING drawn over it — no counter, chip, number, bar or leader line
-## (owner 2026-10-10: 请移除大地图上军事单位的所有标记和数字的mark); a selected
+## (请移除大地图上军事单位的所有标记和数字的mark); a selected
 ## one glows on the ground under it (Map3DUnitGlow, in 3D). A unit with
 ## no piece (a fleet) keeps its flat counter (ArmyCounters). Strategic mode
 ## instead draws one shared-resource symbol per admitted unit. Each march's road
 ## ahead and its end ring are drawn here too. Its sizes are edited on the node.
 
-## A fleet counter's height, design px, held between these (owner 2026-09-19:
+## A fleet counter's height, design px, held between these (
 ## 注意兵棋大小) — it reads far out and never swamps the ground close in.
 @export var badge_min_px := 18.0
 @export var badge_max_px := 30.0
@@ -223,7 +223,7 @@ func _sync_symbol_nodes(list: Array) -> void:
 ## so a click that sent a column is seen to have. Draped, not a straight line
 ## between two projected ends: the column walks the ground's rises and falls,
 ## and at the camera's tilt a chord over a hill left the piece walking off its
-## own road (owner 2026-09-30: 实际行进路线也和画的不一致).
+## own road.
 func _draw_routes(regiments: Array) -> void:
 	if not view.military():
 		return
@@ -260,7 +260,7 @@ func _draw_routes(regiments: Array) -> void:
 
 
 ## Every committed march's end ring, [{code, pos}] in design px — what a click
-## on it hits (Map3DPicker: the route menu, owner 2026-09-27).
+## on it hits (Map3DPicker: the route menu).
 func route_ends() -> Array:
 	var out: Array = []
 	var st := ctx.state() if bound() else null

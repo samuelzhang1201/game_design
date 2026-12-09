@@ -60,7 +60,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					results.append(lr)
 			"world":
 				# world:<path>:<delta>:<reason> — any ledger field (spec
-				# 2026-09-09 §2); the ledger clamps, logs, and refuses the unlisted.
+				# §2); the ledger clamps, logs, and refuses the unlisted.
 				var w := WorldLedger.apply(data, state, p[1], float(p[2]),
 					p[3] if p.size() > 3 else reason_label, "event")
 				if w.has("error"):

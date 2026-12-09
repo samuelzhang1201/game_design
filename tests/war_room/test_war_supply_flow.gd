@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The supply lines on the war room's table (owner 2026-10-07: 实心的金色线，带流动感，
+## The supply lines on the war room's table (实心的金色线，带流动感，
 ## 实时跟随军队移动): only our FLOWING lines, ending where the piece stands now.
 
 var repo: DataRepository
@@ -89,7 +89,7 @@ func test_the_ribbon_runs_its_metres_along_the_line() -> void:
 	assert_null(WarSupplyFlow.ribbon([]), "nothing to draw")
 
 
-## A broken line (owner 2026-10-11): road (0,0) -> (100,0), its piece drawn at
+## A broken line: road (0,0) -> (100,0), its piece drawn at
 ## (100,0); gap 20, tick 4: the dashes run (0,0) -> (80,0), the tick (80,4) to
 ## (80,-4). A sheet ending at x 50 keeps the dashes to 50 and draws no tick
 ## (the break is off the sheet).

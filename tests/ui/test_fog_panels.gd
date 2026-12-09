@@ -1,6 +1,6 @@
 extends SessionTest
 ## No panel shows a true figure about land the crown does not control
-## (spec 2026-09-28 §1 "Closing the leaks"). Fix round 1 (owner review): a
+## (spec 2026-09-28 §1 "Closing the leaks"). Fix round 1 (review): a
 ## BarChart draws its rows on its own canvas (draw_string), never as
 ## Label/Button nodes or a tooltip_text property, and a Tree's cells live in
 ## TreeItems, which are not Nodes at all — so a naive Node-tree text walk

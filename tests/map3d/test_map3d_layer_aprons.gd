@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Map3DLayerAprons (owner 2026-10-12, R7): the dirt / brick aprons at the
+## Map3DLayerAprons: the dirt / brick aprons at the
 ## houses' feet as their own layer — draped grids merged per settlement, drawn
 ## in the exported materials, under the roads, hidden past the houses' LOD.
 

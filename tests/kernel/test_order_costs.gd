@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Every order carries a cost (owner rule 2026-09-09, spec §3): explicit
+## Every order carries a cost (rule 2026-09-09, spec §3): explicit
 ## (gold, grain, population) or hidden (opinion, relationship, attribute).
 
 var data: DataRepository

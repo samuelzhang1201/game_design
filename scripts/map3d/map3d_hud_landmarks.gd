@@ -1,8 +1,8 @@
 class_name Map3DHudLandmarks
 extends Map3DHudPiece
-## HEIGHTS' high and low points on the 3D map's HUD (owner 2026-09-19, spec
+## HEIGHTS' high and low points on the 3D map's HUD (spec
 ## 2026-09-19-map3d-heights §4), over the kingdom names. Its look is edited
-## on the node (owner 2026-10-02).
+## on the node.
 
 ## At/above this camera distance only lod-0 landmarks are marked; at/above
 ## `lod_mid_view_m` lod 2 is left off.

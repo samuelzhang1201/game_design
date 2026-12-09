@@ -9,11 +9,11 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 - `docs/design/COUNCIL_SYSTEM.md` — the council: mechanics and formulas.
 - `docs/design/MANOR_SYSTEM.md` — manors, houses, purses, focus, buildings.
 - `docs/design/CHAPTER_0.md` + `game_story/chapter_0/` — the prologue, which is the tutorial.
-- `docs/design/ART_DIRECTION.md` — the owner's aesthetic principles; add each new art ruling there.
+- `docs/design/ART_DIRECTION.md` — the project's aesthetic principles; add each new art ruling there.
 - `docs/design/DATA_ARCHITECTURE.md` — the data layers and the schema of `data/` and `GameState`.
 - `docs/design/I18N.md` — player text and languages: messages `{key, params}`, the translation files, what the save keeps.
 - `docs/design/how_to_play.md`, `role_*.md` — the player's guide and the character roles.
-- `RANDOM_EVENTS.md` (repo root) — the random-event pool, **loaded at runtime**: the game shows each `### EV-NN` entry's `**Scene:**` prose verbatim, so keep those headings and labels intact. The "Your event seeds" section at the top is the owner's inbox: expand each seed into a fully specified event (trigger, weight, choices with signatures, chain) in the pool below. **No event is ever model-written.**
+- `RANDOM_EVENTS.md` (repo root) — the random-event pool, **loaded at runtime**: the game shows each `### EV-NN` entry's `**Scene:**` prose verbatim, so keep those headings and labels intact. The "Your event seeds" section at the top is the inbox: expand each seed into a fully specified event (trigger, weight, choices with signatures, chain) in the pool below. **No event is ever model-written.**
 
 ## Scope
 
@@ -41,6 +41,8 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 The **kernel** is the module that simulates every event and every calculation: `scripts/kernel/`, entered through the class `Kernel`. `docs/architecture/KERNEL_INTERFACE.md` is how code outside the kernel calls it and how kernel code changes the state; `docs/architecture/KERNEL_INTERNALS.md` is how the kernel is built (state fields, transactions, the day, subsystems, guards). Read them before working on the kernel. `docs/architecture/ARCHITECTURE_CHANGES.md` is the running log of the architecture cleanup (what was removed, what moved where, step by step); read it before changing structure.
 
+- **The architecture is Tommy's, and it binds every agent without exception.** Every architectural design Tommy has set (the layers and their test, the kernel's boundary and its write queue, the private-name rule, the static-state rule, codes instead of player wording in the kernel, and any he sets later) is kept exactly as written. No agent breaks, bypasses, loosens or works around one: not to make a task easier, not as a temporary step, not behind a flag, a `KNOWN` list, a skipped test or a comment explaining why. There is no "just this once", and tests, tools and scenes have only the latitude the rule itself names. If a task seems to need a break, stop, name the rule and the reason, and leave the change to Tommy: a design changes only when Tommy changes it, in the same PR as its document and its guard.
+- **No private wheels: one way per job.** Before writing code that reads, parses, converts, stores, caches, looks up or hands on data, find how the repository already does that job (the documents in "Where a rule goes", then a search of the layer) and use or extend it. Do not build a private, parallel or one-off data-processing path because it is quicker for the change in hand: a hand-rolled CSV or JSON reader beside `DataRepository`, a second cache beside `state.cache`, a code-to-text table beside `Msg` and `Words`, an ad-hoc dictionary shape passed between modules in place of the documented type, a copy of a helper in another folder. If nothing fits, say so in the issue and extend the shared place where the rule lives, with its guard, instead of building beside it.
 - **Layers** (the reasons and the plan: issue #513). A script may name classes and scripts of its own layer and of the layers below, never above; `tests/`, `tools/` and `scenes/` may name anything. `tests/test_layers.gd` checks it; there is no exception (its `KNOWN` list is empty and nothing joins it). `scripts/llm/` is also reached only through `CourtVoice`.
 
   | Layer | Folder | Reads the session? |
@@ -63,7 +65,8 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 - **Documents state the current rule.** When code changes a rule, the same PR changes its document. History goes to `ARCHITECTURE_CHANGES.md` and git, not into the rule documents. A superseded document is deleted, not left beside its successor.
 - **Point, don't copy.** Name the one place a rule lives; a copy drifts.
 - **A new convention needs its guard.** If a source scan or an equivalence test can check it (see `KERNEL_INTERNALS.md` §9), add it in the same PR.
-- **Not in the repo:** notes about one session, one machine or one tool (paths, credentials, which API a sandbox allows), and the owner's personal preferences. Those belong to the agent's own instructions or memory.
+- **A comment states the rule, now.** It says what the code does and why, in the present tense. It does not say who asked, when, or in which review round (`2026-09-14, asked for in review`, `fix round 1`, a quoted instruction): that is history, and git and the issue keep it. Never write "owner" for a person. A decision of Tommy's is written as his, in a document, and only where it is certainly his; where who decided is not certain, the sentence stands without a name. `tools/check_attribution_wording.py` checks the common phrasings; "owner" in the game's or the code's own sense (a manor's owner, a node's `owner`) is not what it checks.
+- **Not in the repo:** notes about one session, one machine or one tool (paths, credentials, which API a sandbox allows), and anyone's personal preferences. Those belong to the agent's own instructions or memory.
 - **Links are promises.** A Markdown link, or a document named by its path in backticks, must point at a file that exists; a code or data file named in backticks may still be planned, and a file in a `model_wip/` work folder is local. `tools/check_doc_links.py` checks every tracked Markdown file but the history log.
 
 ## Before you push
@@ -71,7 +74,8 @@ A convention nobody wrote down is a quirk: the next agent cannot know it, so it 
 1. `Godot --headless --path . -s tools/parse_all.gd`: every script compiles. What a parse does not catch: `KERNEL_INTERNALS.md` §9.
 2. `./run_tests.sh --test <file>` for the suites your change touches; CI runs the selected categories (`cicd_procedure.md`).
 3. A change to how state is held or copied: `tools/state_golden.gd -- --days 20` on your branch and on `main` must print the same hashes (`KERNEL_INTERNALS.md` §9).
-4. Work has an issue that holds its plan and migration; a PR is one complete feature from a `<name>/<topic>` branch, with an `issue: #N` line, the `## Design`, `## Changes` and `## Breaking changes` sections and the standalone lines `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` when the gate asks; commit and push often, each commit saying what and why (`cicd_procedure.md`, "Issues, pull requests and commits"). Never write the owner's approval of anything without his own words.
+4. A change to a document or a comment: `python3 tools/check_doc_links.py` and `python3 tools/check_attribution_wording.py` both exit 0.
+5. Work has an issue that holds its plan and migration; a PR is one complete feature from a `<name>/<topic>` branch, with an `issue: #N` line, the `## Design`, `## Changes` and `## Breaking changes` sections and the standalone lines `prd_step:`, `player_outcome:`, `wired:`, and `scope_reason:` when the gate asks; commit and push often, each commit saying what and why (`cicd_procedure.md`, "Issues, pull requests and commits"). Never write down anyone's approval of anything without their own words.
 
 ## Stack
 

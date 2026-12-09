@@ -88,7 +88,7 @@ func test_the_capital_reaches_nearly_the_whole_pack() -> void:
 	RoadGraph.forget()
 
 
-## --- the courier's network (owner 2026-10-11): rivers, and the way round ---
+## --- the courier's network: rivers, and the way round ---
 
 func _wall(wall: int) -> MarchPath:
 	var bytes := PackedByteArray()

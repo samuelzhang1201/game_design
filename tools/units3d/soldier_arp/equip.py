@@ -1,6 +1,6 @@
 """Sword + shield on the ARP knight: a fixed fist on both hands, socket bones fitted to the fist.
 
-exec() inside the owner's Blender with soldier_knight_arp.blend open, then call the functions.
+exec() inside the Blender with soldier_knight_arp.blend open, then call the functions.
 Socket frame (same contract as soldier_ue5/weapons.py and a Godot BoneAttachment3D): origin in the
 fist's hole, +Y out of the thumb side (toward the blade tip / the shield's top), +Z toward the
 knuckles (the sword's edge plane; the shield's face).
@@ -119,7 +119,7 @@ def world_offset(rig, action, bone, axis, deg):
 
 
 # The walk's own arm swing, kept hanging: a few degrees out at the shoulder, the forearm brought
-# back in at the elbow (owner: the forearm flaring out looked ugly; the clip's own forearm is
+# back in at the elbow (the forearm flaring out looked ugly; the clip's own forearm is
 # ~12 degrees out), the forearms turned so the shield hangs flat outside the left leg and the
 # blade lies outside the right with its point raised. The least turns that clear all 36 frames
 # (grid search: abduction x elbow x forearm turn x wrist pitch). Applied in this order.

@@ -151,8 +151,8 @@ func _some_burg(group: String) -> String:
 	return ""
 
 
-## A settlement's click reach is its footprint's projected radius (change 3,
-## owner 2026-09-20): the capital's far bigger population reaches farther on
+## A settlement's click reach is its footprint's projected radius (change 3,):
+## the capital's far bigger population reaches farther on
 ## screen than a village's, at the same distance.
 func test_a_bigger_settlement_has_a_wider_pick_reach_at_the_same_distance() -> void:
 	var v := _view()
@@ -179,11 +179,11 @@ func test_pick_reach_never_falls_below_the_pick_floor() -> void:
 
 
 ## settlement_rects() sizes on the DRAWN dot (Map3DLayerSettlements.drawn_px),
-## pick_reach_px on the ground footprint — fix round 1, owner 2026-09-20:
+## pick_reach_px on the ground footprint — fix round 1, 2026-09-20:
 ## both used to be fed by one function, `marker_px`, and conflating them
 ## crowded landmark marks out of a huge area where nothing was even drawn.
 ## Below the dot's near threshold (Map3DGeometry.settlement_dot_min_view_m, a
-## SHARE of the reachable range since 2026-09-21) the dot is hidden, so the
+## SHARE of the reachable range) the dot is hidden, so the
 ## capital contributes NO keep-clear rect there, even though pick_reach_px —
 ## independent of the dot — is still a real, large number at that same
 ## distance. Above the cutoff, once the dot is drawn again, it keeps its own
@@ -207,7 +207,7 @@ func test_settlement_rects_sizes_on_the_drawn_dot_not_the_footprint() -> void:
 	var reach := c.pick_reach_px(capital, session.kernel.data.map3d_settlements["capital"], min_m * 0.5)
 	# 1.4x the floor, not the 2x this was written with: a capital's built
 	# ground is derived from its house COUNT (house_radius_m), and density v5
-	# (owner 2026-09-21) cut that count from 400 to 100, so the disc this
+	# cut that count from 400 to 100, so the disc this
 	# measures went from ~393 m to ~274 m and 2x stopped holding — at HEAD's
 	# own values it measured 20.0 px against a 28.0 bar. What the assertion
 	# is for is that the footprint reach is a real, large number here and not

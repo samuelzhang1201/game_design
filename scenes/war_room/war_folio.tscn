@@ -180,7 +180,7 @@ flat = true
 
 [node name="Docket" type="Control" parent="." unique_id=1193806474]
 unique_name_in_owner = true
-editor_description = "The DOCKED book (owner 2026-10-07/08: 书缩小显示在左上角): one page in the room's upper-left, where it stands here. WarFolioPanel._place sizes it to its page; + or a click on it holds the whole book (%Folder) up."
+editor_description = "The DOCKED book (2026-10-07/08: 书缩小显示在左上角): one page in the room's upper-left, where it stands here. WarFolioPanel._place sizes it to its page; + or a click on it holds the whole book (%Folder) up."
 anchors_preset = 0
 offset_left = 16.0
 offset_top = 46.0

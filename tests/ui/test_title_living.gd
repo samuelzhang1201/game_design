@@ -1,5 +1,5 @@
 extends SessionTest
-## THE LIVING REALM (owner 2026-10-01, title plan A; the hero look 2026-10-11):
+## THE LIVING REALM (title plan A; the hero look 2026-10-11):
 ## on the war table the title's words stand over the live map (the bare table
 ## when, as here headless, no world can be shown) — the name and the ways in
 ## bottom left, the SAME rows as the pause menu top right, the music as a
@@ -26,7 +26,7 @@ func test_the_title_is_the_living_realm_layout() -> void:
 	assert_string_contains(place.text, "seat of House")
 	assert_null(menu.find_child("LivingRealm", true, false), "no live map headless: the painted page")
 
-## Continue the Chronicle (owner 2026-10-01: the same as Take the Throne):
+## Continue the Chronicle (the same as Take the Throne):
 ## with no save the title says so and stays; with one, the reign resumes and
 ## the title's frame is laid on the court's table like a new reign's.
 func test_continue_without_a_save_stays_on_the_title() -> void:
@@ -59,7 +59,7 @@ func test_continue_the_chronicle_lays_the_map_on_the_table() -> void:
 	assert_null(session.landing_frame, "the frame is taken once")
 	assert_not_null(r.find_child("TableLanding", false, false), "and laid on the table")
 
-## The launch (owner 2026-10-11): black until the title can show itself, then
+## The launch: black until the title can show itself, then
 ## the black lifts and every word comes in; without a world (headless) the
 ## title enters over the bare table at once.
 func test_the_title_enters_out_of_the_black() -> void:

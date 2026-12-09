@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The regiment tables (owner 2026-09-17, spec 2026-09-17-regiment-state):
+## The regiment tables (spec 2026-09-17-regiment-state):
 ## biome -> terrain, terrain x arm modifiers, arm x arm matchups and the
 ## training grades load, and cover what the pack needs.
 

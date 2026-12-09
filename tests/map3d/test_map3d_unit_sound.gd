@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A marching piece's loop (Map3DUnitSound; owner 2026-10-13): loudness by the
+## A marching piece's loop (Map3DUnitSound): loudness by the
 ## camera's distance, the nearest few only, every arm with a model has a loop.
 
 
@@ -159,7 +159,7 @@ func test_impacts_are_capped() -> void:
 	assert_eq(root.find_children("ImpactSound", "AudioStreamPlayer3D", true, false).size(), 6 + 1)
 
 
-## The strike's whoosh (owner 2026-11-29): told by Map3DDuelMelee.swing,
+## The strike's whoosh: told by Map3DDuelMelee.swing,
 ## sounded on the STRIKER under its own cap, so it never takes a blow's voice.
 func test_a_swing_whooshes_on_its_striker_under_its_own_cap() -> void:
 	var repo := _impact_repo()
@@ -184,7 +184,7 @@ func test_a_swing_whooshes_on_its_striker_under_its_own_cap() -> void:
 	assert_eq(root.find_children("SwingSound", "AudioStreamPlayer3D", true, false).size(), 2, "map3d_swing_voices")
 
 
-## The arrow rain (owner 2026-11-29): a bow shot and an arrow's landing, each
+## The arrow rain: a bow shot and an arrow's landing, each
 ## at its own world point under the arrows' node, capped together.
 func test_volley_sounds_play_at_their_points() -> void:
 	var repo := _repo()

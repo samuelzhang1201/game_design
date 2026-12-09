@@ -1,7 +1,7 @@
 @tool
 class_name Map3DPreview
 extends RefCounted
-## What an EDITOR preview needs (spec 2026-09-20 §2, owner: "clicking a node
+## What an EDITOR preview needs (spec 2026-09-20 §2, "clicking a node
 ## in the editor shows the real picture"): a repository loaded straight from
 ## data/ — never the session, which does not exist in the editor — the
 ## built world's metadata, a blank GameState, and the high tier's row. Every
@@ -254,8 +254,8 @@ static func authored_texture(display: TextureRect, vp: SubViewport) -> Texture2D
 ## texture. The view calls it on NOTIFICATION_EDITOR_PRE_SAVE, so a save can
 ## never write preview state.
 static func reset(root: Node) -> void:
-	# the world's exported switches would otherwise be SAVED (final review
-	# 2026-09-20): back to the scene's defaults, wherever the world stands
+	# the world's exported switches would otherwise be SAVED (final review):
+	# back to the scene's defaults, wherever the world stands
 	for w: Node in [root] + authored(root):
 		if w is Map3DWorld:
 			(w as Map3DWorld).preview_pack = ""

@@ -1,7 +1,7 @@
 @tool
 class_name PaperStyle
 extends StyleBox
-## A sheet of paper lying on THE WAR TABLE (owner 2026-10-01): the map's
+## A sheet of paper lying on THE WAR TABLE: the map's
 ## vellum sheet, the steward's report, the news slip, the seal's tag. The
 ## paper's texture is laid on a DECKLED outline (its edge wanders in by up to
 ## `deckle_px`, point by point, from a fixed `seed` — presentation only, never
@@ -38,7 +38,7 @@ const PAPER_PATH := "res://assets/2D/ui/missive_board/letter_aged.png"
 ## own rules, so it takes only the paper's middle).
 @export var uv_inset := Vector2.ZERO
 ## Slides that window across the texture (a long slip taking one quarter of
-## the letter, clear of its folds — owner 2026-10-02: 拉长log tab showed the
+## the letter, clear of its folds — 2026-10-02: 拉长log tab showed the
 ## centre fold as a seam).
 @export var uv_shift := Vector2.ZERO
 ## A pale wash laid over the texture (paler paper than the art's own ochre).

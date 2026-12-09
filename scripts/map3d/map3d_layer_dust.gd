@@ -1,6 +1,6 @@
 class_name Map3DLayerDust
 extends Node3D
-## MARCH DUST (owner 2026-10-07: 去掉行军后的地面印记，改成扬起的一串灰尘 —
+## MARCH DUST (去掉行军后的地面印记，改成扬起的一串灰尘 —
 ## 短距离，持续一天左右; node World/Dust): a marching column raises a short
 ## string of dust behind it — soft puffs (march_dust.gdshader, its look
 ## scenes/map3d/materials/march_dust.tres) that swell, climb and thin out over

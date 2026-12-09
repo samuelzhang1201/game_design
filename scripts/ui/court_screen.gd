@@ -4,13 +4,13 @@ extends Control
 ## All minister speech, briefing, and event resolution now happen on the
 ## conversation stage (Task 5) before GameRoot ever switches here — this
 ## screen is numbers + orders only (spec R2). Layout (user rulings
-## 2026-09-09, ScreenLayout): the realm's own information in the LEFT
+## ScreenLayout): the realm's own information in the LEFT
 ## column, the BRIGHT map in the middle, and a RIGHT slot that is empty by
 ## default — the council column (the court record, the order box, the
 ## lettered suggestions — R8/R10) opens from the ENTER THE
 ## COUNCIL handle on the right edge.
 ##
-## The columns divide by kind (owner ruling 2026-09-10): the LEFT column
+## The columns divide by kind: the LEFT column
 ## holds FACTS — the realm dashboard, the hovered country, the host while
 ## the military layer is on, and the card of whatever the player clicks on
 ## the map — and the RIGHT slot holds PEOPLE AND TALK, the council. So a
@@ -21,11 +21,11 @@ extends Control
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-## A councillor's miniature by the seal was clicked (owner 2026-10-02): GameRoot
+## A councillor's miniature by the seal was clicked: GameRoot
 ## takes the player to the conversation stage for an audience with them.
 signal audience_requested(id: String)
 
-## There is no End Turn (owner 2026-09-14): the top bar's play button is the
+## There is no End Turn: the top bar's play button is the
 ## only thing that moves time, and the month's end comes on its own.
 
 ## Log cap (R10-adjacent polish, ported from the old council screen's transcript):
@@ -64,7 +64,7 @@ func _enter_tree() -> void:
 
 
 ## The screen's look lives in scenes/screens/court.tscn and is edited in the editor
-## (owner 2026-10-02): THE WAR TABLE's oak (%Table), the map's vellum sheet,
+##THE WAR TABLE's oak (%Table), the map's vellum sheet,
 ## the steward's report, the council's wax seal,
 ## the council column's leather. _ready fetches the nodes and wires signals;
 ## log lines and suggestion buttons are spawned at runtime below. Under
@@ -86,7 +86,7 @@ func _ready() -> void:
 	# The left column's own content: the realm at a glance (user ruling 2026-09-09).
 	_dashboard = RealmDashboard.attach(%LogPanel.get_node("LVBox"))
 	# The rest of the facts column: the host while the military layer is on,
-	# and the card of whatever was clicked on the map (owner ruling 2026-09-10).
+	# and the card of whatever was clicked on the map.
 	_military = MilitaryPanel.attach(%LogPanel.get_node("LVBox"))
 	# The Manor Master (MANOR_SYSTEM.md §6): the manors table while the
 	# MANORS layer is lit. A row centres and rings the manor; activating it
@@ -103,14 +103,14 @@ func _ready() -> void:
 	_detail.ask_enabled = true
 	_detail.ask_requested.connect(_on_place_asked)
 	# The world map fills the middle zone (user ruling 2026-09-03) — the 3D
-	# map, the only one since 2026-09-24; a click opens its fact card in the
+	# map, the only one; a click opens its fact card in the
 	# left column (user ruling 2026-09-09), whose Ask drops the question into
 	# the order box and the player still presses Enter (spec 2026-09-08).
 	_map3d = MapScreen.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
 		TitleRealm.take_handed(session))  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)
-	# The host opens from a regiment's card and closes back (owner 2026-09-27:
+	# The host opens from a regiment's card and closes back (
 	# the MILITARY tab is gone; the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
 		_detail.show_card({})
@@ -152,12 +152,11 @@ func _dress_leather() -> void:
 	add_child(_handle)
 
 ## What holds the right slot: "" (nothing) or "council". The detail card
-## lives in the left column, so it never competes for this (owner ruling
-## 2026-09-10).
+## lives in the left column, so it never competes for this (ruling).
 var _right := ""
 var _handle: Button
 ## The table between the map and the council column while it is open, design
-## px — the scene's (owner 2026-10-02: the layout is edited in the editor).
+## px — the scene's (the layout is edited in the editor).
 @export var council_gap := 8.0
 ## The map's right edge with the council column shut, from the scene.
 var _map_right := 0.0
@@ -173,8 +172,8 @@ func _set_right(mode: String) -> void:
 ## Who holds the left column, highest claim first: the card of a clicked
 ## object, the country under the cursor, the host while the military layer
 ## is on, the Manor Master, then the realm's card the Crown asked for. With
-## none of them chosen the column is hidden and the map shows whole (owner
-## 2026-11-26); a hover alone never opens it. A deliberate click outranks a
+## none of them chosen the column is hidden and the map shows whole;
+## a hover alone never opens it. A deliberate click outranks a
 ## hover, so moving the mouse never takes the card away.
 func _refresh_left() -> void:
 	if _detail == null:
@@ -204,7 +203,7 @@ func toggle_realm_card() -> void:
 	_realm_view = not _realm_view
 	_refresh_left()
 
-## The host in the left column (owner 2026-09-27: opened from a regiment's
+## The host in the left column (opened from a regiment's
 ## card, closed by its own ×; the regiments are always on the map).
 func set_military_view(on: bool) -> void:
 	_military_view = on
@@ -231,7 +230,7 @@ func set_map3d_view(on: bool) -> void:
 		_map3d.deactivate()
 
 ## The theme on the 3D ground ("", "manors" or "heights"; ECONOMY was folded
-## into MANORS, owner 2026-09-19; HEIGHTS joined it the same day, spec
+## into MANORS, 2026-09-19; HEIGHTS joined it the same day, spec
 ## 2026-09-19-map3d-heights) and the MILITARY counters (GameRoot); kept for a
 ## view made later.
 func set_map3d_theme(theme_name: String, military := false) -> void:
@@ -252,7 +251,7 @@ func manor_view() -> bool:
 	return _manor_view
 
 ## Columns, map, and whichever panel holds the right slot: where the scene
-## puts them (owner 2026-10-02), the map's right edge brought in while the
+## puts them, the map's right edge brought in while the
 ## council is open; the leather lays itself out in code (ScreenLayout.apply).
 func _layout() -> void:
 	if _leather:
@@ -338,8 +337,8 @@ func _render_suggestions(report: TickReport) -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.tooltip_text = String(sug["tradeoff"])
 		b.pressed.connect(_on_suggestion.bind(sug, b))
-		# Suggestions surface in sequence, not all at once (user ruling
-		# 2026-08-30); hidden buttons still answer pressed() in tests.
+		# Suggestions surface in sequence, not all at once (user ruling);
+		# hidden buttons still answer pressed() in tests.
 		# weakref: freed buttons must not leave dangling lambda captures.
 		b.visible = false
 		var ref: WeakRef = weakref(b)

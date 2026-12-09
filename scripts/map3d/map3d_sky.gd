@@ -2,7 +2,7 @@
 class_name Map3DSky
 extends WorldEnvironment
 ## The 3D map's sky, light and grade (scenes/map3d/map3d_world.tscn's
-## Environment; owner 2026-10-02: the look is edited in the editor). The
+## Environment; 2026-10-02: the look is edited in the editor). The
 ## look itself — the procedural sky's colours, the ambient light, the
 ## tonemap, SSAO / SSIL / glow and their strengths, the colour grade and its
 ## warm curve, the fog's colour and aerial haze — is the Environment
@@ -40,7 +40,7 @@ extends WorldEnvironment
 ## 0 keeps the resource's fixed SSAO radius.
 @export var ssao_radius_per_view := 0.03
 ## Godot fades SSAO out from 50 to 300 m by default, which on a map seen
-## from kilometres away kept its cost and threw its look away (2026-09-24).
+## from kilometres away kept its cost and threw its look away.
 @export var ssao_fade_from_m := 400000.0
 @export var ssao_fade_to_m := 600000.0
 

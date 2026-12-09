@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, depth_prepass_alpha;
-// The woods as PHOTOGRAPHS (owner 2026-10-01: 树木一旦把标尺拉到20km以下就非常丑非常假
+// The woods as PHOTOGRAPHS (树木一旦把标尺拉到20km以下就非常丑非常假
 // — the critic: smooth CG crowns on the aerial ground break "one world, one
 // medium"). Every crown of a clump (Map3DTreeMesh.cards) is one card turned
 // to face the camera about its own centre, wearing a cut-out aerial

@@ -1,5 +1,5 @@
 extends SessionTest
-## The regiment's right-click orders (owner 2026-09-22): the menu's rows are
+## The regiment's right-click orders: the menu's rows are
 ## data, MARCH is AIMED — the menu only arms the map and the next click on
 ## the ground is the destination — and every order goes through
 ## the kernel's try_execute, so it is validated and charged like any other.
@@ -98,12 +98,12 @@ func _supply_ids(menu: ArmyOrderMenu) -> Array:
 
 
 ## What a land regiment of the realm with no supply point is offered: Add
-## alone — the load is asked on the march's confirm (owner 2026-10-07).
+## alone — the load is asked on the march's confirm.
 func _land_supply_ids() -> Array:
 	return [ArmyOrderMenu.SUPPLY_ADD]
 
 
-## Owner 2026-09-30 (军队到达目的地后自动驻防，取消驻防按钮): the regiment's
+## (军队到达目的地后自动驻防，取消驻防按钮): the regiment's
 ## menu has no Garrison row — a march garrisons on arrival.
 func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
@@ -166,7 +166,7 @@ func test_a_row_chosen_the_way_PopupMenu_chooses_it_still_takes() -> void:
 	# PopupMenu.activate_item HIDES the menu and only then emits id_pressed.
 	# The menu once forgot its regiment on popup_hide, so every order a player
 	# clicked was silently dropped while the tests above — emitting
-	# id_pressed on a menu still open — stayed green (owner 2026-09-24: 兵棋
+	# id_pressed on a menu still open — stayed green (兵棋
 	# 的操作我并没有看到实现). Choose both rows in the real order.
 	var code := _marcher()
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
@@ -185,7 +185,7 @@ func test_a_row_chosen_the_way_PopupMenu_chooses_it_still_takes() -> void:
 
 
 func test_an_order_on_a_stopped_clock_does_not_start_it() -> void:
-	# owner 2026-09-24: 兵棋不进行移动，直到玩家点击继续游戏按钮.
+	# 兵棋不进行移动，直到玩家点击继续游戏按钮.
 	var code := _marcher()
 	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
@@ -275,7 +275,7 @@ func test_the_order_is_charged_like_every_other() -> void:
 
 
 
-## owner 2026-09-27: 当点击完兵人行进路线后，会出现commit/cancel的选项.
+## 当点击完兵人行进路线后，会出现commit/cancel的选项.
 func test_the_destination_click_only_ASKS() -> void:
 	var code := _marcher()
 	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -335,7 +335,7 @@ func test_a_click_away_from_the_confirm_leaves_it_and_escape_gives_it_up() -> vo
 	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
-## owner 2026-09-27: 兵人行进路线只能在暂停模式下选择，时间流逝的时候不可以操作.
+## 兵人行进路线只能在暂停模式下选择，时间流逝的时候不可以操作.
 func test_march_is_greyed_out_while_time_runs() -> void:
 	var march := session.kernel.data.army_orders.find_custom(func(row: Dictionary) -> bool:
 		return String(row["action_code"]) == "ARMY_MARCH")
@@ -360,7 +360,7 @@ func test_starting_the_clock_withdraws_an_aim() -> void:
 	session.clock.set_speed(0)
 
 
-## owner 2026-09-27: 行进路线commit后，再次点击终点可以edit路线或者cancel操作.
+## 行进路线commit后，再次点击终点可以edit路线或者cancel操作.
 func test_the_end_ring_edits_or_halts_the_march() -> void:
 	var code := _marcher()
 	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -380,7 +380,7 @@ func test_the_end_ring_edits_or_halts_the_march() -> void:
 		String(session.kernel.data.army_route_orders["halt"]["label"]), "and Cancel march halts it (see above)")
 
 
-## Owner 2026-09-28: the row confirms the order; it does not say "send courier".
+## the row confirms the order; it does not say "send courier".
 func test_the_commit_row_confirms_the_order_and_names_the_fee() -> void:
 	var row: Dictionary = session.kernel.data.army_route_orders["commit"]
 	assert_false(String(row["label"]).to_lower().contains("courier"))
@@ -433,7 +433,7 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 	assert_string_contains(_menu.get_item_tooltip(_menu.get_item_index(ArmyOrderMenu.HALT)), "courier")
 
 
-## The confirm opens at the CLICK, not wherever the OS cursor is (2026-09-30:
+## The confirm opens at the CLICK, not wherever the OS cursor is (
 ## a pushed click put it in the window's corner).
 func test_the_confirm_opens_where_the_ground_was_clicked() -> void:
 	var map := ClickMap.new()
@@ -545,7 +545,7 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	assert_eq(_supply_ids(menu), _land_supply_ids(), "the unit's own order rows, then its supply rows")
 
 
-## Owner 2026-10-07 (item 9): Add waypoint keeps the point and aims on; the
+## (item 9): Add waypoint keeps the point and aims on; the
 ## next click is the end; Confirm sends the route, the courier carrying it.
 func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 	var code := _marcher()
@@ -571,8 +571,8 @@ func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 	assert_eq(_map.aim_waypoints, PackedVector2Array(), "the plan is spent")
 
 
-## Owner 2026-10-07 (item 7): the load is chosen on the confirm; a new one
-## runs before the march — on the same courier (owner 2026-10-10).
+## (item 7): the load is chosen on the confirm; a new one
+## runs before the march — on the same courier.
 func test_a_load_chosen_on_the_confirm_rides_before_the_march() -> void:
 	var code := _marcher()
 	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -623,7 +623,7 @@ func test_a_bend_into_the_sea_is_put_back() -> void:
 ## Spec 2026-10-08-war-room-draw-orders rulings 13-15: the confirm asks where
 ## to supply the march from; the towns are lit on the map, a click on a lit
 ## one chooses it, and Confirm sends the supply point, then the march — ONE
-## courier to the regiment carrying both (owner 2026-10-10).
+## courier to the regiment carrying both.
 func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	var code := _marcher()
 	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -659,11 +659,11 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	assert_eq(String(CourierSystem.first_order(c).get("to_town", "")), "")
 
 
-## Owner 2026-10-08 (spec 2026-10-08-war-room-draw-orders ruling 20): a town
+## (spec 2026-10-08-war-room-draw-orders ruling 20): a town
 ## AHEAD of the column is greyed with its reason; the town pressed is the
 ## nearest allowed one on our side, listed first after the current point.
 func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
-	# the wagons go round slopes now (owner 2026-10-11), their roads are
+	# the wagons go round slopes now, their roads are
 	# longer, and a town ahead of this column was no longer in reach of ten days
 	_set_max_days(20.0)
 	var code := _marcher()

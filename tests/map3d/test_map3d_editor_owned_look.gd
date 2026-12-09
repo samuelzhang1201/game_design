@@ -1,5 +1,5 @@
 extends SessionTest
-## The 3D map's look lives in the editor (owner 2026-10-02: "游戏是以你代码导入
+## The 3D map's look lives in the editor ("游戏是以你代码导入
 ## 为准还是编辑器？有冲突咋办" — the scene wins). What a CONVERTED piece's
 ## scene or .tres declares is what the game draws: a layer sets only what
 ## comes from the pack and the camera, never a tuned number of its own, and

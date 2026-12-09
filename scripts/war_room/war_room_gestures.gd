@@ -3,7 +3,7 @@ extends RefCounted
 ## The room camera's gestures (spec 2026-10-02-war-room-v2 §1.1), the 3D map's
 ## (Map3DInput): a right DRAG turns, a right CLICK is reported for the plans'
 ## menus, a left drag pans when the view says so (no row lit, a press on one of
-## our pieces, or Space held: owner 2026-10-11 — with a row lit a drag on open
+## our pieces, or Space held: 2026-10-11 — with a row lit a drag on open
 ## table boxes), the middle button and a two-finger drag pan, the wheel and a
 ## pinch lean about the pointer, WASD / arrows pan. Moves the rig; the view
 ## applies it to the camera.
@@ -64,6 +64,6 @@ static func key_dir() -> Vector2:
 	return dir.normalized()
 
 
-## Space held: a left drag pans whatever is in hand (owner 2026-10-11).
+## Space held: a left drag pans whatever is in hand.
 static func space_held() -> bool:
 	return Input.is_physical_key_pressed(KEY_SPACE)

@@ -1,6 +1,6 @@
 extends GutTest
-## UiPalette.load_art keeps what it loaded only up to ui_art_cache_mb (perf
-## 2026-10-02): every portrait, painting and icon a session drew stayed in
+## UiPalette.load_art keeps what it loaded only up to ui_art_cache_mb (perf):
+## every portrait, painting and icon a session drew stayed in
 ## video memory. The least recently asked go first.
 
 var _saved: float

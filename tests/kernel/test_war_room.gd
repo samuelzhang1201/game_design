@@ -181,7 +181,7 @@ func test_a_regiment_in_a_sheets_collar_is_on_that_sheet_and_off_no_other_twice(
 
 
 
-## Owner 2026-10-02: war room的军队单位位置一定要和大地图一致 — a spot the 3D map
+## war room的军队单位位置一定要和大地图一致 — a spot the 3D map
 ## draws wins over the kernel's; a regiment it does not name keeps the kernel's.
 func test_a_drawn_spot_is_where_the_piece_stands() -> void:
 	var code := _marching_code()

@@ -3,7 +3,7 @@ extends RefCounted
 ## The game's user:// directory is named after config/name, so the rename to
 ## "Beyond the King's Words" left a player's save, key file and settings in
 ## the old "Crown and Council" directory. GameRoot._ready copies what the new
-## directory lacks, once; it never moves and never overwrites (R13, owner
+## directory lacks, once; it never moves and never overwrites (R13,
 ## batch 2026-10-12).
 
 const LEGACY_NAME := "Crown and Council"

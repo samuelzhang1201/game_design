@@ -40,7 +40,7 @@ func test_escape_closes_it() -> void:
 	assert_signal_emitted(panel, "closed")
 
 
-## Owner 2026-10-07/08: the book opens SMALL in the room's upper-left — one
+## the book opens SMALL in the room's upper-left — one
 ## page, the figure beside the regiment's name and the glance rows — with no
 ## dim, so the room around it stays in play; + holds the whole book up full
 ## size over a dim, and the book's − or a click on the dim lays it back.
@@ -425,7 +425,7 @@ func test_take_apart_shows_only_when_the_arms_parts_exist() -> void:
 	assert_eq((panel.get_node("%TakeApart") as Button).visible, want)
 
 
-## The owner's parts exports are installed: infantry and cavalry take apart,
+## The parts exports are installed: infantry and cavalry take apart,
 ## archers do not until they have their own model (Ruling 23).
 func test_take_apart_shows_for_the_installed_arms_only() -> void:
 	panel.open_for(code)
@@ -448,7 +448,7 @@ func test_take_apart_toggles_the_exploded_view() -> void:
 	var btn: Button = panel.get_node("%TakeApart")
 	var fig: WarInkFigure = panel.get_node("%Figure")
 	panel._show_arm(arm)
-	panel.toggle_take_apart(_stand_in())   # the seam: the real file is the owner's Blender step
+	panel.toggle_take_apart(_stand_in())   # the seam: the real file is the Blender step
 	assert_not_null(fig.parts_root(), "apart")
 	assert_eq(btn.text, "Put together")
 	assert_false((panel.get_node("%Drills") as Control).visible, "the drill tabs make way")
@@ -484,7 +484,7 @@ func after_each() -> void:
 	WarExplode.overrides = {}
 
 
-## A parts file on disk (a stand-in for the owner's Blender export), so the
+## A parts file on disk (a stand-in for the Blender export), so the
 ## button's real exists-check and the real load path run.
 func _parts_file(arm: String) -> String:
 	var path := RunDir.dir("war_parts").path_join("%s_parts.tscn" % arm)

@@ -1,5 +1,5 @@
 // scenes/ledger/spark.gdshader
-// A faint electric CURRENT round each galaxy star (owner 2026-10-01: 周边带有类似
+// A faint electric CURRENT round each galaxy star (周边带有类似
 // 细微电流的感觉): one quad per star facing the camera, ADDED to what is behind
 // it — a few jagged sparks in a narrow ring just outside the disc, which crawl
 // round the edge and flicker, and nothing where no spark passes (the rim keeps

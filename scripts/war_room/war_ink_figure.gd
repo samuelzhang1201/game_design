@@ -196,7 +196,7 @@ func loop_of(clip_name: String) -> Animation.LoopMode:
 ## --- The exploded view ---------------------------------------------------
 
 ## Show the arm's parts model (WarExplode.parts_path) in ink, assembled; false
-## when the file is missing (an arm the owner has not yet taken apart in Blender).
+## when the file is missing (an arm not yet taken apart in Blender).
 func show_parts(repo: DataRepository, arm: String) -> bool:
 	var path := WarExplode.parts_path(arm)
 	if not ResourceLoader.exists(path):

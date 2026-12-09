@@ -1,7 +1,7 @@
 class_name Map3DGroundRelief
 extends RefCounted
 ## The relief's sky occlusion on the ground (visual review 2026-10-05: the
-## land read flat at the opening zoom). The sun rides high (owner 2026-09-28),
+## land read flat at the opening zoom). The sun rides high,
 ## so the slopes facing the camera get little modelling from it; the light
 ## the map lacked is the SKY's — a valley floor, a terrace's foot and a gorge
 ## see less of it. tools/map3d/bake_relief_ao.py bakes how much of the sky

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The dust a marching column raises (owner 2026-10-07: 扬起的一串灰尘，短距离，
+## The dust a marching column raises (扬起的一串灰尘，短距离，
 ## 持续一天左右): puffs only while a piece walks and the clock runs, a short
 ## string behind it, gone a day after.
 

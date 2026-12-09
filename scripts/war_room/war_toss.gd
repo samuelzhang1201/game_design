@@ -1,6 +1,6 @@
 class_name WarToss
 extends RefCounted
-## The war marker tossed onto the index chart (owner 2026-10-02: 随意的丢上去
+## The war marker tossed onto the index chart (随意的丢上去
 ## 一个代表战争的3D棋子; spec 2026-10-02-war-room-v2 §2.3), pure: thrown from
 ## the officer's side in a parabola, tumbling about a random axis, it lands,
 ## hops lower each time (war_toss_bounce_ratio), half righted, and turns upright

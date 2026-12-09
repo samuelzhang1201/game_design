@@ -1,4 +1,4 @@
-// The apron round a house's foot (owner 2026-10-12: 房屋脚下加上一点点小小的过渡):
+// The apron round a house's foot:
 // a grid draped on the ground under each house (Map3DHouseApron, merged per
 // settlement by Map3DLayerAprons). style 0 mottled packed earth, 1 running-bond
 // brick paving; the edge fades into the ground over fade_m metres so the house

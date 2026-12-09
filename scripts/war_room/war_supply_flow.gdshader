@@ -1,5 +1,5 @@
-// A FLOWING supply line on the WAR ROOM's sheet (WarSupplyFlow; owner
-// 2026-10-07: 补给线变成实心的金色线，带流动感): a solid gold ribbon from its
+// A FLOWING supply line on the WAR ROOM's sheet (WarSupplyFlow;
+// 补给线变成实心的金色线，带流动感): a solid gold ribbon from its
 // town to the column, edged by a dark hairline, brighter streaks running along
 // it toward the army — the 3D map's supply line in the table's own measure.
 // The mesh lays two vertices at each point ON the line, NORMAL the side each

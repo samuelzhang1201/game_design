@@ -141,7 +141,7 @@ func test_rivers_widen_toward_the_mouth_and_carry_their_names() -> void:
 		assert_true(rv.has("label"))
 
 
-## Owner 2026-10-07: the rivers were stiff and ruler-straight. A river is
+## the rivers were stiff and ruler-straight. A river is
 ## inked on a curve with a point every war_ink_river_step_px at most; without
 ## the build its course is the pack's polyline smoothed (MapGeometry.smooth_open),
 ## its source and mouth kept where the whole of it is drawn.
@@ -478,7 +478,7 @@ func test_a_walled_towns_glyphs_stand_clear_of_its_walls() -> void:
 	assert_gt(checked, 0)
 
 
-## The WAR ROOM's rivers (owner 2026-10-07: stiff, ruler-straight): a line
+## The WAR ROOM's rivers (stiff, ruler-straight): a line
 ## densified on a curve THROUGH its points, a point every `step` at most.
 func test_densify_runs_through_every_point_a_step_apart_at_most() -> void:
 	var pts := PackedVector2Array([Vector2(0, 0), Vector2(30, 0), Vector2(40, 25), Vector2(41, 26), Vector2(100, 10)])
@@ -549,7 +549,7 @@ func test_the_graticule_figures_are_paler_than_full_rubric() -> void:
 		assert_almost_eq(float(g["fig_alpha"]), repo.bal("war_grid_figure_alpha"), 0.0001)
 
 
-## Owner 2026-10-12 (items 8, 10): every line reads, and the town markers are drawn large.
+## (items 8, 10): every line reads, and the town markers are drawn large.
 func test_the_non_border_lines_are_at_least_as_heavy_as_the_border_and_the_seams_opaque() -> void:
 	for key: String in ["war_ink_road_px", "war_ink_trail_px", "war_ink_river_px", "war_ink_coast_px", "war_ink_seam_px", "war_ink_manor_px"]:
 		assert_gte(repo.bal(key), 2.0, key)

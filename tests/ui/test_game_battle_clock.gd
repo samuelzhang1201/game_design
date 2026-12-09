@@ -27,7 +27,7 @@ func test_decision_holds_clock_without_finishing_day() -> void:
 	session.clock.set_speed(1)
 	assert_eq(session.clock.speed, 0, "another window cannot unlock a battle decision")
 
-## Owner 2026-12-03 (对峙界面照常弹出，点击后不要暂停游戏).
+## 2026-12-03 (对峙界面照常弹出，点击后不要暂停游戏).
 func test_encounter_acknowledgement_runs_the_clock_on_at_its_speed() -> void:
 	session.clock.set_speed(4)
 	var out: Dictionary = session.run(&"advance_day")
@@ -58,7 +58,7 @@ func test_encounter_stops_catchup_and_resumes_without_a_second_day_fee() -> void
 	assert_true(panel.visible)
 	var button: Button = panel.find_child("Continue", true, false)
 	button.pressed.emit()
-	assert_eq(session.clock.speed, 1, "the click runs the clock on (owner 2026-12-03)")
+	assert_eq(session.clock.speed, 1, "the click runs the clock on (2026-12-03)")
 	assert_false(panel.visible)
 	root._process(0.0)
 	assert_eq(session.kernel.state.day, 11, "resume completes the already-paid day boundary")

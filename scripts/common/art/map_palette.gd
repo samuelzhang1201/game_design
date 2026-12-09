@@ -14,7 +14,7 @@ static func named(data: DataRepository, key: String) -> Color:
 	var hex := String(data.palette.get(table_key(data, data.palette, key), ""))
 	return Color(hex) if hex != "" else FALLBACK
 
-## THE WAR TABLE (owner 2026-10-01): the map is printed on a vellum sheet, so
+## THE WAR TABLE: the map is printed on a vellum sheet, so
 ## its marks wear paper ink — while balance ui_war_table is on, a palette row
 ## `<key>_table` stands in for `<key>` when one is authored. Data only.
 static func war_table(data: DataRepository) -> bool:

@@ -1,6 +1,6 @@
 class_name Map3DUnitTurn
 extends RefCounted
-## How an ordinary piece turns (owner 2026-12-01: 必须有转弯的动作 — never the block spun as a board).
+## How an ordinary piece turns (2026-12-01: 必须有转弯的动作 — never the block spun as a board).
 ## WALKING it faces its day's route across a stretch of road either side of where it is drawn
 ## (`walk_heading`), so at a corner it wheels round over the road it walks while its men keep
 ## marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped (`pivot`): each figure

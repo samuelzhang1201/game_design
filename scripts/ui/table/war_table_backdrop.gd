@@ -1,7 +1,7 @@
 @tool
 class_name WarTableBackdrop
 extends Control
-## THE WAR TABLE's table (owner 2026-10-01, B3 + C1's bookmarks): pale oak
+## THE WAR TABLE's table (B3 + C1's bookmarks): pale oak
 ## planks by daylight behind every panel of a main screen — the planks tiled at
 ## balance ui_table_tile_px, a warm tone laid over them, one broad soft shaft
 ## of window light falling from the upper left (ui_table_light_*), and the far

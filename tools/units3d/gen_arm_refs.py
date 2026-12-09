@@ -1,8 +1,7 @@
-"""The Tripo 3D input pictures for the four pieces that still borrow another's model (owner
-2026-10-05: 先做弓兵炮兵国王密探四个图片): the archers (today the spearman), the artillery
+"""The Tripo 3D input pictures for the four pieces that still borrow another's model (2026-10-05: 先做弓兵炮兵国王密探四个图片): the archers (today the spearman), the artillery
 (the spearman), the royal regiment (the knight) and the spy (the knight). Each is drawn in the
 look of the pieces already built -- plain matte steel, dark green cloth, a plain grey ground --
-in one three-quarter view, on Z-Image and Qwen-Image-2512 side by side, for the owner to pick
+in one three-quarter view, on Z-Image and Qwen-Image-2512 side by side, to pick
 the one to feed Tripo.
 
   python3 tools/units3d/gen_arm_refs.py                      # every arm, 2 seeds, the desktop tiers
@@ -34,7 +33,7 @@ ARCHER = (
     "shoulder-width apart, his left hand holding a tall plain yew longbow upright beside him, the bow "
     "as tall as he is, its string taut, his right arm hanging slightly away from the body"
 )
-# v2 (owner 2026-10-05: 边上要有士兵，并且要是中世纪的射石炮，这个版本太先进了): the wheeled
+# v2: the wheeled
 # carriage of v1 drew an 18th-century field gun -- a hooped iron bombard bedded on timbers, no
 # wheels, two gunners beside it
 ARTILLERY = (
@@ -61,7 +60,7 @@ ROYAL = (
     "one round gold boss on the chest, a leather bridle and reins. The horse stands still and square, "
     "all four hooves flat on the ground and clearly apart, head up, tail hanging"
 )
-# v2 (owner 2026-10-05: 密探衣服太现代了): v1's felt hat and buttoned coat read as a cowboy --
+# v2: v1's felt hat and buttoned coat read as a cowboy --
 # a hood with a shoulder cape and a belted knee-length tunic, as a manuscript draws a traveller
 SPY = (
     "a fifteenth-century travelling merchant on horseback, an ordinary unremarkable man with a short "
@@ -76,8 +75,8 @@ SPY = (
     "flank. The horse stands still and square, all four hooves flat on the ground and clearly apart, "
     "head up, tail hanging"
 )
-# v3 (owner 2026-10-05: 一匹马拉着射石炮前进): the bombard on the march, drawn by one horse between
-# shafts -- with a gunner at the horse's head, and alone. v4 (owner: B): v3 drew a long smooth gun
+# v3: the bombard on the march, drawn by one horse between
+# shafts -- with a gunner at the horse's head, and alone. v4 (B): v3 drew a long smooth gun
 # twice the cart's length, raised and unlashed -- the barrel is v2's own words, short, flat and roped
 TOW = (
     "a fifteenth-century siege bombard on the march, as in a late medieval manuscript: a SHORT, "

@@ -1,7 +1,7 @@
 class_name GameArt
 extends RefCounted
-## Where each key → art table lives (ArtTable .tres, edited in the inspector;
-## owner 2026-10-02). Pure: a table loads once and is kept.
+## Where each key → art table lives (ArtTable .tres, edited in the inspector;).
+## Pure: a table loads once and is kept.
 
 ## The army card's paintings by piece (library B-37..B-42).
 const ARMY_PAINTINGS := "res://assets/2D/paintings/armies/army_paintings.tres"

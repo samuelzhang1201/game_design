@@ -217,7 +217,7 @@ def test_water_line_never_rises_over_the_joined_stretch():
     assert np.allclose(w, [10.0, 9.0, 8.0, 8.0, 8.0]), w
 
 
-# --- the patchwork (owner 2026-09-19) ------------------------------------------------
+# --- the patchwork ------------------------------------------------
 
 def test_hash01_is_fixed_and_in_range():
     a = bw.hash01(np.arange(1000), 7)
@@ -251,7 +251,7 @@ def test_pick_crop_follows_the_shares():
 
 
 def test_the_footprint_is_the_house_radius_over_the_built_share():
-    """density v4 (owner 2026-09-21): the footprint no longer grows with the
+    """density v4 (2026-09-21): the footprint no longer grows with the
     square root of the people at all — it is downstream of the house
     cluster, which is sized from the burg's GROUP (a fixed house count and
     that group's own per-house density), never from population. See

@@ -26,13 +26,13 @@ func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
 		# THE WAR TABLE: a paper slip lying in the bookmarks' band, between the groups
 		assert_gt(rect.position.y, r.size.y - BottomBar.BAR_HEIGHT - 1.0, "the slip lies in the bookmarks' band")
 		assert_lt(rect.end.y, r.size.y + 1.0, "and on the screen")
-		# between the lenses and the screens (owner 2026-10-01: log界面挪到measurement和
+		# between the lenses and the screens (log界面挪到measurement和
 		# realm tab中间; 2026-10-02: 拉长log tab, both tabs gone), clear of every bookmark
 		assert_eq(r.size.x, 1280.0, "measured at the design width (the gap is a width; an earlier test may leave the window taller)")
 		assert_gt(rect.position.x, r.bottom_bar().button("MANORS").get_global_rect().end.x - 0.5,
 			"right of MANORS")
 		assert_lt(rect.end.x, r.bottom_bar().button("FAMILIES").get_global_rect().position.x + 0.5, "left of FAMILIES")
-		assert_gt(rect.size.x, 300.0, "long (owner 2026-10-02: 拉长log tab)")
+		assert_gt(rect.size.x, 300.0, "long (2026-10-02: 拉长log tab)")
 		assert_true(ticker.find_child("LogButton", true, false).is_visible_in_tree(), "its LOG kept")
 		for tab: String in BottomBar.TABS:
 			var b := r.bottom_bar().button(tab)
@@ -50,7 +50,7 @@ func test_ticker_hidden_on_menu_pinned_bottom_and_transparent_in_game() -> void:
 func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
-	# an unheard event holds the clock and speaks on the news (owner 2026-10-02)
+	# an unheard event holds the clock and speaks on the news
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r := _root()
@@ -63,7 +63,7 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	var ticker := r.news_ticker()
 	assert_has(ticker.items(), "Wolves were heard close to the north villages.")
 	assert_string_contains(ticker.crawl_label().text, "Wolves")
-	# It crawls only while time runs (owner 2026-09-14).
+	# It crawls only while time runs.
 	session.clock.set_speed(0)
 	var x0: float = ticker.crawl_label().position.x
 	await wait_process_frames(10)
@@ -75,8 +75,8 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	# Every headline is kept, dated, and the LOG opens the history.
 	assert_eq(String(ticker.history()[0]["text"]), "Wolves were heard close to the north villages.")
 	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
-	# What a day's END brings is dated the day that ended, not the day begun
-	# (owner 2026-10-06: 顶栏日期滞后一天); GameRoot dates it so as it tells it.
+	# What a day's END brings is dated the day that ended, not the day begun;
+	# GameRoot dates it so as it tells it.
 	session.news_day = session.kernel.state.absolute_day() + 2   # any day other than today's
 	session.publish_news("The column reached the ford.")
 	session.news_day = -1
@@ -91,7 +91,7 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	assert_gt(entries.get_child_count(), 0, "the history lists what was heard")
 	ticker.show_history(false)
 
-## The news bar carries a work's progress (owner 2026-09-14): 30%, 70% and
+## The news bar carries a work's progress: 30%, 70% and
 ## complete, as the clock runs.
 func test_works_are_announced_at_their_milestones() -> void:
 	var r := _root()

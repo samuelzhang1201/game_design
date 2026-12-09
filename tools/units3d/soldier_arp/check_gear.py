@@ -1,4 +1,4 @@
-"""Per-clip clipping census for the mounted sword and shield (exec() in the owner's Blender).
+"""Per-clip clipping census for the mounted sword and shield (exec() in the Blender).
 
 check(clips, step) -> {clip: {pair: (frames_hit, worst_frame, worst_count)}}: polygon overlaps
 (BVHTree.overlap) of sword x body, shield x body, sword x shield. The holding hand and its

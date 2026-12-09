@@ -1,6 +1,6 @@
 class_name DayNews
 extends RefCounted
-## The news bar's lines for one completed day (owner 2026-09-14), from its
+## The news bar's lines for one completed day, from its
 ## the kernel's advance_day result, in the order they are said: works completed, the
 ## columns that arrived (they march before the couriers ride, TickEngine),
 ## the couriers, the supply lines, buildings newly idle, the month's hazards,
@@ -24,7 +24,7 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 			MapManors.label_of(data, int(w["cell"])), IndustrySystem.idle_words(w["missing"] as Array)])
 	# a plague's toll, a flood's end (spec 2026-10-07-war-room-p2 §2.3)
 	said.append_array(out.get("hazards", []))
-	# A raid begun or a beaten raider's spoils (owner 2026-10-11): the letter
+	# A raid begun or a beaten raider's spoils: the letter
 	# carries the whole story, the bar its one line.
 	said.append_array(RaidSystem.headlines(data, out.get("raids", []), int(out["ended"])))
 	return said

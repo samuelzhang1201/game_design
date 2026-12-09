@@ -169,7 +169,7 @@ static func _ico(subdiv: int) -> Array:
 	return [v, out]
 
 
-## The same clump as PHOTO CARDS (owner 2026-10-01: below a 20 km scale the
+## The same clump as PHOTO CARDS (below a 20 km scale the
 ## 3D crowns read fake): one camera-facing card per crown, drawn by
 ## tree_card.gdshader from the crown atlas. Every corner of a card sits at its
 ## crown's centre; CUSTOM0 carries (corner x, corner y, half size m, atlas
@@ -234,7 +234,7 @@ static func cards(kind: int, variant: int, cells: PackedInt32Array, count := -1,
 	return mesh
 
 
-## A species' clump (data/screens/map3d/map3d_tree_species.csv row, owner 2026-10-10: 树木
+## A species' clump (data/screens/map3d/map3d_tree_species.csv row, 2026-10-10: 树木
 ## 的品种过于单一): its form, atlas cells, crowns, spread and size; variant
 ## `variant` of it, seeded by the species' kind so no two species share a layout.
 static func species_cards(row: Dictionary, variant: int) -> ArrayMesh:

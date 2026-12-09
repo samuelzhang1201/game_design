@@ -18,7 +18,7 @@ GARMENTS (comma-separated, default TINT) picks what takes the colour, for a revi
   shoulder straps, the collar's edge), by colour;
 - `hat`   the red hat (crown and brim), never the feather;
 - `horse` the red cloth of the horse's trapper, by the cavalry's own window (tools/units3d/cloth_mask.py).
-  ALONE (`-- ROOT horse`) it is the second installed mask, commander_trapper_mask.png (owner 2026-11-29: 染马衣),
+  ALONE (`-- ROOT horse`) it is the second installed mask, commander_trapper_mask.png (2026-11-29: 染马衣),
   worn by its own overlay (unit_realm_tint_commander_trapper.tres, the first overlay's next pass): the trapper
   is far lighter than the coat (median 0.041 against 0.012), so under the coat's anchor it draws pale and flat.
   That overlay's `tunic_luminance` is the number printed here AND the cavalry overlay's own (cloth_mask.py

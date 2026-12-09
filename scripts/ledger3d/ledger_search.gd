@@ -1,7 +1,7 @@
 # scripts/ledger3d/ledger_search.gd
 class_name LedgerSearch
 extends RefCounted
-## The LEDGER's search (owner 2026-10-01: 在ledger界面新增一个搜索栏，可以搜索
+## The LEDGER's search (在ledger界面新增一个搜索栏，可以搜索
 ## node): every star of a galaxy snapshot AND every instance folded into a
 ## province's star (a manor, town or building outside an opened province)
 ## is found by its label, case-insensitively. Pure: the screen builds the

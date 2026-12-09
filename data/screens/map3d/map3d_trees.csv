@@ -1,5 +1,5 @@
 key,value,notes
-poisson_r_m,25,"woods (owner 2026-10-10: 树木有点太密集了，请使用合理的算法): no two clumps nearer than this, metres — a blue-noise (Poisson-disk) set about a clump's footprint, so a wood is trees with room between them, never a carpet on a grid"
+poisson_r_m,25,"woods (2026-10-10: 树木有点太密集了，请使用合理的算法): no two clumps nearer than this, metres — a blue-noise (Poisson-disk) set about a clump's footprint, so a wood is trees with room between them, never a carpet on a grid"
 poisson_trials,4,"woods: the darts thrown per empty cell of the Poisson-disk set (more: a fuller set, nearer the densest packing)"
 wood_cap,0.9,woods: the most a place's chance of a clump may reach after the edge squeeze — a wood keeps its edge but holds gaps inside
 glade_wave_m,420,woods: the wavelength of the noise that opens GLADES inside a wood
@@ -48,7 +48,7 @@ hedge_spacing_m,22,woods: the jittered grid the croft closes' hedge candidates a
 hedge_band_m,9,woods: how near a croft close's edge (metres) its hedge clump stands
 hedge_run_m,500,"woods: the wavelength of the noise that breaks the hedges (under hedge_gap_cut a gap: a gateway, a gappy stretch)"
 hedge_scale,0.7,woods: a hedgerow clump's scale against a wood's
-hedge_line_spacing_m,10,"woods (spec 2026-10-13-open-field-layout §3c, owner 2026-10-13: hedges where they stood, 按历史): a hedge clump every this many metres along each hedge line of bake_world's hedge_lines.png — round the crofts, the open field's outside, the meadows, never between furlongs; each clump a row of cards turned along the line (hedgerow species, Map3DTreeMesh row layout) so the hedge reads continuous. 0: none"
+hedge_line_spacing_m,10,"woods (spec 2026-10-13-open-field-layout §3c, 2026-10-13: hedges where they stood, 按历史): a hedge clump every this many metres along each hedge line of bake_world's hedge_lines.png — round the crofts, the open field's outside, the meadows, never between furlongs; each clump a row of cards turned along the line (hedgerow species, Map3DTreeMesh row layout) so the hedge reads continuous. 0: none"
 hedge_gap_cut,0.2,"woods: where the hedge_run_m noise falls under this, the hedge has a gap (over 0.1 more of it, whole again) — a few gateways a field, not the long bare stretches of 2026-10-13's per-field hedges"
 hedge_tree_every_m,60,"woods: on average one clump in this many metres of hedge is a hedge TREE (an oak or hornbeam of habit hedge) standing out of the row"
 hedgerow_scale,0.8,"woods: a hedge row clump's scale (x 0.85..1.15: a hedge is kept to one height), against a wood's"

@@ -7,7 +7,7 @@ extends VBoxContainer
 ## conversation stage, the dashboard in court — and gets out of the way the
 ## moment the cursor leaves, so nothing is lost and the column needs no extra
 ## room. `attach` wires it to a panel and a map; the host screen decides what
-## it covers (owner ruling 2026-09-10: a card the player CLICKED outranks the
+## it covers (a card the player CLICKED outranks the
 ## country the cursor happens to be over, so the screen orders the column).
 ##
 ## Content is MapObjects.describe's kingdom entry, so this renders exactly
@@ -37,7 +37,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The card is scenes/panels/country_panel.tscn (owner 2026-10-02: the look lives in
+## The card is scenes/panels/country_panel.tscn (the look lives in
 ## the editor), its lines theme kinds the column's theme inks.
 func _ready() -> void:
 	_swatch = $Head/Swatch

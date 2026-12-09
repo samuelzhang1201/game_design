@@ -1,7 +1,7 @@
 class_name Calendar
 extends RefCounted
 ## Pure date math over the tick clock: 12 ticks/year, 30 days/tick — a tick
-## is a MONTH (owner 2026-09-14) — 4 seasons x 90 days (a 360-day year).
+## is a MONTH — 4 seasons x 90 days (a 360-day year).
 ## Presentation helper - no state, no RNG, single source of truth for
 ## season/year boundaries (tick 1..12 is year 1; each season spans exactly
 ## 3 ticks).

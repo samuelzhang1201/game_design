@@ -9,7 +9,7 @@ extends Node3D
 ## 2026-10-06-war-room-wooden-pieces); a fleet is a flat tin token on a base
 ## painted the realm's colour with a brass name plate and the house's arms.
 ## Each wears a paper tag. Each stands where the 3D map draws it
-## (WarRoomView.drawn, else WarRoom.believed_position; owner 2026-10-02); when
+## (WarRoomView.drawn, else WarRoom.believed_position); when
 ## that moves, the plotter's rake pushes it there over war_plot_push_s. Never
 ## reaches the session.
 
@@ -49,7 +49,7 @@ func tags_shown() -> bool:
 	return _tags_on
 
 
-## The selection (owner 2026-10-10: 只要玩家点选的单位下方有一个淡淡的光圈即可):
+## The selection:
 ## a faint soft ring of light lying on the table under each piece of `ids`,
 ## in the side's `colour` lightened (war_select_glow_lighten), war_select_glow_ratio
 ## × the piece's plinth or base across; a child of the piece, so it moves with

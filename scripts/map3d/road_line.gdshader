@@ -1,4 +1,4 @@
-// The 3D map's roads and trails (owner 2026-09-19: a packed earth-and-stone
+// The 3D map's roads and trails (a packed earth-and-stone
 // road, Poly Haven rocky_trail_02). A Map3DBorders ribbon — both vertices
 // of a pair on the centreline, NORMAL the side — widened to the road's REAL
 // width in metres, or to `width_px` on screen when that is wider (far away a
@@ -12,7 +12,7 @@
 // on `shoulder` times as wide as a worn verge: trodden earth
 // (`shoulder_colour`) from `shoulder_alpha` at the road's edge down to
 // nothing, so the ground grades into the road instead of meeting it at a
-// line (owner 2026-10-11: 主路和背景的地面交界处太sharp了，要逐步过渡).
+// line (主路和背景的地面交界处太sharp了，要逐步过渡).
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 
@@ -34,7 +34,7 @@ uniform vec4 shoulder_colour : source_color = vec4(0.45, 0.4, 0.27, 1.0);
 uniform float tile_m = 6.0;
 uniform float near_mpp = 0.4;
 uniform float far_mpp = 1.6;
-// Far-zoom denoise (owner 2026-09-25: "进行远景降噪"): a line fades out
+// Far-zoom denoise: a line fades out
 // between hide_from_m and hide_to_m from the camera (trails; the roads keep
 // the defaults, which never hide).
 uniform float hide_from_m = 1.0e9;

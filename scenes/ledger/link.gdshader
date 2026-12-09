@@ -8,7 +8,7 @@
 // blends in linear light), its alpha the drawn opacity; light runs along a
 // flow at its speed (UV2.x) as a brightening of its own colour, a planned link is dashed (UV2.y), a running
 // loop glows (CUSTOM1.z: 1 virtuous, 2 vicious). Each end moves with its
-// star's WOBBLE (star_motion.gdshaderinc; owner 2026-10-01, a wobble large
+// star's WOBBLE (star_motion.gdshaderinc; 2026-10-01, a wobble large
 // enough to read would otherwise leave the link's end behind): CUSTOM2 is this
 // end's star — seed, drawn radius, selected — and CUSTOM3 the far end's, each
 // radius held to the screen cap the stars are drawn under (`star_cap_px`).
@@ -27,7 +27,7 @@ uniform float edge_soft = 0.35;
 uniform float light_gain = 1.5;
 uniform vec4 glow_virtuous : source_color = vec4(0.95, 0.82, 0.48, 1.0);
 uniform vec4 glow_vicious : source_color = vec4(0.69, 0.2, 0.16, 1.0);
-// The generated STRAND (owner 2026-10-10, `L-04`..`L-06`,
+// The generated STRAND (`L-04`..`L-06`,
 // tools/ledger/ledger_art_prep.py): a value texture across the link (v) and
 // along it (u, one repeat every strand_px screen px), tinted with the link's
 // colour, its hottest core going toward white. The link is drawn

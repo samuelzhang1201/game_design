@@ -46,7 +46,7 @@ func test_a_delivery_files_one_credible_receipt_with_the_regiments_state() -> vo
 	assert_eq(s.missives.size(), 1)
 	var m: Dictionary = s.missives[0]
 	assert_eq(String(m["kind"]), "receipt")
-	assert_eq(String(m["column"]), "truth", "the crown's own orders received: ground truth (owner 2026-10-10)")
+	assert_eq(String(m["column"]), "truth", "the crown's own orders received: ground truth (2026-10-10)")
 	assert_eq(String(m["subject"]["code"]), code)
 	var st := Units.record_or_start(repo, s, code)
 	assert_eq(int(_fact(m, "morale")["exact"]), int(st["morale"]))

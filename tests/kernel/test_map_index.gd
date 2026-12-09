@@ -39,7 +39,7 @@ func test_biome_at_reads_the_red_channel() -> void:
 	assert_eq(MapIndex.biome_at(img, Vector2i(1, 0)), -1, "white is water/none")
 	assert_eq(MapIndex.biome_at(img, Vector2i(5, 0)), -1, "out of bounds")
 
-## The sea's distance field (owner 2026-09-13): a chamfer with 1 across and
+## The sea's distance field: a chamfer with 1 across and
 ## sqrt 2 diagonal, 0 on land. One land pixel at the top-left of a 3x3.
 func test_distance_to_land_is_a_chamfer_from_the_land() -> void:
 	var land := PackedByteArray([1, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -145,7 +145,7 @@ func test_rasterize_fills_a_polygon_with_its_id() -> void:
 	assert_eq(img.get_pixel(2, 2).r8, 44)
 
 
-## --- High ground and relief (owner 2026-09-17: the satellite ground needs
+## --- High ground and relief (the satellite ground needs
 ## mountains, and they are not a biome — they are HEIGHT) -------------------
 ## raise_high_ground rewrites a land pixel's biome id by the height of the
 ## CELL it falls in: at/above peak it is 15, mountain 14, hill 13, and below

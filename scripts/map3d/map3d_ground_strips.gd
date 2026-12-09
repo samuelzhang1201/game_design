@@ -1,7 +1,7 @@
 class_name Map3DGroundStrips
 extends RefCounted
-## The open fields' FURROWS and STRIPS in the patched Terrain3D shader (owner
-## 2026-10-01), spliced in by Map3DGroundTint.patch: up close fine furrow
+## The open fields' FURROWS and STRIPS in the patched Terrain3D shader,
+## spliced in by Map3DGroundTint.patch: up close fine furrow
 ## lines, then each strip its own shade, farther out broader bands of them,
 ## along each field's strip direction. Where the ground blends its vertices
 ## the direction is the one of the field the pixel lies in, read at the 20 m

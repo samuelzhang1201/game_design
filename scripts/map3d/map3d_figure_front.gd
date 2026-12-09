@@ -1,6 +1,6 @@
 class_name Map3DFigureFront
 extends RefCounted
-## A map figure is drawn over the houses and woods it stands among (owner 2026-12-01: 人物和建筑
+## A map figure is drawn over the houses and woods it stands among (2026-12-01: 人物和建筑
 ## 重叠时，人物应该完全覆盖建筑之上，同理，人物遇上植被也是，显示人物优先). Each figure surface
 ## drawn by a StandardMaterial3D (the scene's glTF material, a commander's dyed copy, his banner
 ## cloth) wears instead a copy of FRONT — the same look in figure_front.gdshader, its depth pulled

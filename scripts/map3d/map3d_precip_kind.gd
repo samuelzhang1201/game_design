@@ -2,7 +2,7 @@
 class_name Map3DPrecipKind
 extends GPUParticles3D
 ## One kind of falling weather, rain or snow (scenes/map3d/map3d_world.tscn's
-## Precip/Rain and Precip/Snow; owner 2026-10-02: the look is edited in the
+## Precip/Rain and Precip/Snow; 2026-10-02: the look is edited in the
 ## editor). The node is its own look: `amount` the most drops falling at once
 ## (× the graphics tier's weather_particles), `lifetime` the seconds one takes
 ## from the top of the box to the ground, its process material the fall

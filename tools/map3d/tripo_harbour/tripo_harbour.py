@@ -1,6 +1,6 @@
 """The town walls, the piers and the harbour ships from Tripo 3D, processed
-INSIDE the owner's Blender (owner 2026-10-04: 我已经在 tripo_inbox 中放入 tripo 3d
-生成的3d模型，请操作blender修改并应用到游戏中去). Generated on the owner's PAID plan
+INSIDE the Blender (2026-10-04: 我已经在 tripo_inbox 中放入 tripo 3d
+生成的3d模型，请操作blender修改并应用到游戏中去). Generated on the PAID plan
 (Tripo terms §5.2.2) from the reference picks of 2026-10-02; the hand-built
 kit modules (tools/map3d/blender_houses/fortifications.py) were ruled too
 plain (2026-10-01: 城墙和码头都太丑太简陋了).
@@ -55,21 +55,21 @@ JOBS = {
     "wall_tower": dict(cat="buildings", src="wall_tower_tripo.glb", yaw=0, fit=18.0, z0=0.0,
                        budget=2500, px=1024, voxel=0.08, kind="fort"),
     # passage: (width, springing height) of an arched way cut through it along y
-    # (owner 2026-10-14: 加城门洞 — the voxel shell filled Tripo's door in, so the
+    # (加城门洞 — the voxel shell filled Tripo's door in, so the
     # gate read as a tower on an unbroken curtain)
     "wall_gate": dict(cat="buildings", src="wall_gate_tripo.glb", yaw=0, fit=23.0, z0=0.0,
                       budget=4000, px=2048, voxel=0.1, kind="fort", passage=(5.0, 5.5)),
     "pier": dict(cat="buildings", src="pier_tripo.glb", yaw=-90, fit=60.0, z0=5.9, budget=3000,
                  px=2048, voxel=0.1, kind="pier"),
-    # the capital's cliff harbour (owner 2026-10-01: 适合那种我的首都建在悬崖边上的那种风格):
-    # its ROCK KEPT (owner 2026-10-04 — cut away, the zigzag stair and walls built onto it
+    # the capital's cliff harbour:
+    # its ROCK KEPT (2026-10-04 — cut away, the zigzag stair and walls built onto it
     # would hang in the air or sink into a real cliff they do not match), turned so the
     # rock is landward (-X) and the timber quay runs out to sea (+X), its deck at z = 0
     # z0 9.5, not the gate platform's 12: the timber walkway slopes 3 m down to its
-    # end, and at 12 its outer half drowned to a line of post tops (2026-10-04)
+    # end, and at 12 its outer half drowned to a line of post tops
     "pier_cliff": dict(cat="buildings", src="pier_cliff_tripo.glb", yaw=64, fit=140.0, z0=9.5,
                        budget=12000, px=2048, voxel=0.0, kind="pier"),
-    # a cliff-top town's landing (owner 2026-10-05, the pier_stair reference C): a jetty and
+    # a cliff-top town's landing (the pier_stair reference C): a jetty and
     # a two-flight stair up its own rock to a gate on top. Tripo put the jetty at -X: yaw
     # 180 turns it out to sea (+X); its deck stands 7.2 m over the fitted bottom
     "pier_stair": dict(cat="buildings", src="pier_stair_tripo.glb", yaw=180, fit=60.0, z0=7.2,
@@ -375,7 +375,7 @@ def build(t):
         T["_tidy"](low)
     else:
         # an open hull (longship, carrack) leaves a voxel remesh no inside: it came
-        # back as scattered spars and sail corners (2026-10-04)
+        # back as scattered spars and sail corners
         T["SHEETS"].add(t)
         T["_reduce"](low, j["budget"], j["fit"])
     T["_reclose"](low)
@@ -395,7 +395,7 @@ def build(t):
     T["_bake"](low, high, img, extrusion=max(0.1, 0.012 * (hi - lo).length))
     loops = 0
     if j["kind"] == "fort":
-        # no house footing (owner 2026-10-04: 城墙不应该有那些类似房屋才有的地基): the
+        # no house footing: the
         # masonry's own foot runs on BASE_M down, so a module sheared onto the
         # slope, or a tower on its centre's ground, never shows a gap under it
         loops = _sink_base(low, BASE_M)

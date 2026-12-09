@@ -119,7 +119,7 @@ func test_every_real_unit_has_a_unique_eligible_commander_without_extra_heads() 
 		assert_lte(Roster.living(state, code), int(repo.bal("army_living_cap_men")))
 		living += Roster.living(state, code)
 		places += Roster.personnel_capacity(repo, state.army_roster[code])
-	# owner 2026-11-30: the split-off leaves are commanded too, by officers named among their own people
+	# the split-off leaves are commanded too, by officers named among their own people
 	assert_eq(assigned.size(), state.army_roster.size(), "every opening unit has its commander")
 	assert_gt(state.army_roster.size(), ArmySplit.opening_sources(repo)["roster"].size(), "the opening has split-off leaves")
 	assert_eq(living, places, "no head was added for them")

@@ -1,6 +1,6 @@
 class_name Elevation
 extends RefCounted
-## Height as numbers (owner 2026-09-19, spec
+## Height as numbers (spec
 ## docs/superpowers/specs/2026-09-19-map3d-heights-design.md): the pack's
 ## CELL height in metres, the supply tier it falls in, and (§3) the named
 ## high and low points. Pure and deterministic; the 3D mesh's synthesized
@@ -224,7 +224,7 @@ static func _towns_by_distance(repo: DataRepository, towns: Array, at: Vector2) 
 ## next-nearest, never a name already taken (by an override or a generated
 ## name).
 ##
-## Perf (owner review 2026-09-19): duplicating and sort_custom-ing every
+## Perf: duplicating and sort_custom-ing every
 ## town for every landmark cost ~650ms on beria's 166 landmarks × 684
 ## burgs. A landmark almost always names off its ONE nearest town (a
 ## single linear pass); the full distance-sorted list is only ever built

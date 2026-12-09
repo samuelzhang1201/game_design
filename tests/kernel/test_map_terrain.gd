@@ -110,7 +110,7 @@ func test_water_colours() -> void:
 ## black), ocean C (h 0). All flat. A ring vertex blends only the cells of
 ## its own class: on A's fan vertex 0 is the mean of A and B = grey. C is
 ## listed as a neighbour of A and B but, being water, does not tilt them —
-## and, being SEA, it is not fanned at all (owner 2026-09-13: SeaLayer
+## and, being SEA, it is not fanned at all (SeaLayer
 ## draws the sea under the land).
 func _shore() -> DataRepository:
 	var r := DataRepository.new()
