@@ -427,7 +427,7 @@ func _validate_task(req: ActionRequest, state: GameState, target_observed := tru
 	for field: Variant in req.params:
 		if not field in fields:
 			return Msg.make("order.refused.task_unknown_param")
-	var why := Msg.legacy(BattleTaskSystem.refusal_of(data, state, _task_warrant(req), target_observed))
+	var why := BattleTaskSystem.refusal_of(data, state, _task_warrant(req), target_observed)
 	if not Msg.is_ok(why):
 		return why
 	var code := String(req.params["regiment"])
@@ -466,8 +466,8 @@ func _validate_battle_order(req: ActionRequest, state: GameState) -> Dictionary:
 	if not CourierSystem.carries_orders(reg):
 		return Msg.make("order.refused.fleet_no_warrant")
 	var quote := BattleOrders.preview(data, state, _battle_warrant(req, state))
-	if quote["reason"] != "":
-		return Msg.legacy(String(quote["reason"]))
+	if not Msg.is_ok(quote["reason"]):
+		return quote["reason"]
 	var fee := _fee_for(state, code)
 	var reserve := int(quote["reserved_gold"])
 	var filing := OrderCosts.gold_of(data, req.action_code) if fee == 0 and reserve == 0 and req.params.get("kind", "") != "surrender" else 0.0
@@ -483,7 +483,7 @@ func _validate_formation(req: ActionRequest, state: GameState) -> Dictionary:
 		return Msg.make("order.refused.army_not_yours")
 	var id := int(req.params.get("battle_id", -1))
 	var battle := BattleSystem.battle_by_id(state, id)
-	return Msg.legacy(BattleFormation.refusal(data, state, id, BattleRules.side_of(battle, code), String(req.params.get("formation", ""))))
+	return BattleFormation.refusal(data, state, id, BattleRules.side_of(battle, code), String(req.params.get("formation", "")))
 
 
 ## ARMY_STANCE (spec 2026-10-07-enemy-ai-and-battle §4.4): a land regiment

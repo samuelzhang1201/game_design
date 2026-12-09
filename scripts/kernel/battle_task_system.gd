@@ -148,64 +148,64 @@ static func _region_codes(region: String) -> Array:
 	return codes
 
 
-static func _format_error(order: Dictionary) -> String:
+static func _format_error(order: Dictionary) -> Dictionary:
 	var fields := ["id", "unit", "battle_id", "task", "formation", "target_unit", "source", "issuer", "max_route_m", "region"]
 	for field: Variant in order:
 		if not field is String:
-			return "A unit task field name must be text."
+			return Msg.make("order.refused.unit_task_field_name_not_text")
 		if not field in fields:
-			return "Unknown unit task field: " + field
+			return Msg.make("order.refused.unit_task_unknown_field", {"field": String(field)})
 		if field == "battle_id":
 			if not order[field] is int or int(order[field]) < 0:
-				return "A unit task needs a whole battlefield id."
+				return Msg.make("order.refused.unit_task_bad_battle_id")
 		elif field == "max_route_m":
 			if not order[field] is int or int(order[field]) < 0:
-				return "A pursuit route bound is whole metres, zero or more."
+				return Msg.make("order.refused.unit_task_bad_route_bound")
 		elif not order[field] is String:
-			return "A unit task field must be text: " + field
-	return ""
+			return Msg.make("order.refused.unit_task_field_not_text", {"field": String(field)})
+	return Msg.ok()
 
 
-static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, target_observed := true) -> String:
+static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, target_observed := true) -> Dictionary:
 	var unit := String(order["unit"])
 	var battle := BattleSystem.battle_by_id(state, int(order["battle_id"]))
 	var side := BattleRules.side_of(battle, unit)
 	if order["id"] == "":
-		return "A unit task needs a stable request id."
+		return Msg.make("order.refused.unit_task_no_request_id")
 	if battle.is_empty() or side == "":
-		return "The unit is no longer on this battlefield."
+		return Msg.make("order.refused.unit_task_unit_left")
 	var entry := Units.record(state, unit)
 	if not Units.can_fight(repo, state, unit) or bool(entry.get("captured", false)):
-		return "The unit can no longer receive a fighting task."
+		return Msg.make("order.refused.unit_task_unit_cannot_fight")
 	if order["task"] == "cancel":
 		if order["source"] != "player" or not state.regiments.has(unit) or ArmySystem.is_foe(state, unit) \
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm"):
-			return "Only the crown can cancel this unit task."
+			return Msg.make("order.refused.unit_task_cancel_not_crown")
 		if order["formation"] != "" or order["target_unit"] != "" or order["issuer"] != "" \
 				or int(order["max_route_m"]) != 0 or order["region"] != "":
-			return "A cancellation has no formation, enemy target or delegated issuer."
-		return ""
+			return Msg.make("order.refused.unit_task_cancel_extra")
+		return Msg.ok()
 	if not repo.battle_behaviors.has(order["task"]):
-		return "Unknown unit task."
+		return Msg.make("order.refused.unit_task_unknown_task")
 	if order["formation"] != "":
 		var why := BattleFormation.refusal(repo, state, int(order["battle_id"]), side, String(order["formation"]), unit)
-		if why != "":
+		if not Msg.is_ok(why):
 			return why
 	var action := String(repo.battle_behaviors[order["task"]]["legal_action"])
 	if (int(order["max_route_m"]) != 0 or order["region"] != "") and action != "pursue":
-		return "Only a pursuit carries pursuit bounds."
+		return Msg.make("order.refused.unit_task_bounds_not_pursuit")
 	for code: String in _region_codes(String(order["region"])):
 		if not repo.provinces.has(code):
-			return "Unknown province in the pursuit region: " + code
+			return Msg.make("order.refused.unit_task_unknown_region_province", {"code": code})
 	var source := String(order["source"])
 	if source == "player":
 		if not state.regiments.has(unit) or ArmySystem.is_foe(state, unit) \
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm"):
-			return "The crown cannot command this unit."
+			return Msg.make("order.refused.unit_task_not_crowns_unit")
 	elif source == "general":
 		var issuer := String(order["issuer"])
 		if issuer == "" or issuer != String(battle.get("commanders", {}).get(side, "")):
-			return "The warrant is not from this side's commanding general."
+			return Msg.make("order.refused.unit_task_not_general")
 		var eligible := false
 		for member: String in battle[side]:
 			if Units.can_fight(repo, state, member) \
@@ -214,40 +214,42 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 					and UnitRoster.commander_of(state, member) == issuer:
 				eligible = true
 		if not eligible:
-			return "The commanding general is no longer available on this battlefield."
+			return Msg.make("order.refused.unit_task_general_gone")
 		var active := current(state, unit)
 		if not active.is_empty() and active["request"]["source"] == "player":
-			return "A general cannot replace a delivered player unit task."
+			return Msg.make("order.refused.unit_task_general_over_crown")
 		# shortcut: accept only royal pursuit until contact-plan authority has a validated delivery path.
 		if action == "pursue":
-			return "Pursuit needs an explicit royal task or a received contact plan."
+			return Msg.make("order.refused.unit_task_pursuit_needs_royal")
 	else:
-		return "A local commander cannot replace a unit's primary task."
+		return Msg.make("order.refused.unit_task_local_commander")
 	var target := String(order["target_unit"])
 	if target != "":
 		var target_side := BattleRules.side_of(battle, target)
 		if target_side == "" or target_side == side:
-			return "The designated enemy can no longer be tasked against."
+			return Msg.make("order.refused.unit_task_target_gone")
 		if target_observed and (not Units.can_fight(repo, state, target) \
 				or bool(Units.record(state, target).get("captured", false))):
-			return "The designated enemy can no longer be tasked against."
+			return Msg.make("order.refused.unit_task_target_gone")
 	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target):
-		return "Received military law or an agreed battlefield term forbids this unit task."
+		return Msg.make("order.refused.unit_task_forbidden")
 	if String(battle.get("routed_side", "")) == side and action != "retreat":
-		return "A routed unit cannot resume its battle line."
-	return ""
+		return Msg.make("order.refused.unit_task_routed")
+	return Msg.ok()
 
 
-static func _transition(state: GameState, record: Dictionary, status: String, reason: String) -> void:
+## `reason`: a refusal is a message (Msg); the other transitions still write
+## English until I18N step 19. Readers show it through Words.text, which takes both.
+static func _transition(state: GameState, record: Dictionary, status: String, reason: Variant) -> void:
 	record["status"] = status
 	record["reason"] = reason
 	record["history"].append({"status": status, "reason": reason, "day": state.absolute_day(),
 		"source": String(record["request"]["source"])})
 
 
-static func refusal_of(repo: DataRepository, state: GameState, raw: Dictionary, target_observed := true) -> String:
+static func refusal_of(repo: DataRepository, state: GameState, raw: Dictionary, target_observed := true) -> Dictionary:
 	var why := _format_error(raw)
-	if why != "":
+	if not Msg.is_ok(why):
 		return why
 	return _refusal(repo, state, _canonical(raw), target_observed)
 
@@ -260,15 +262,15 @@ static func invalidate_task(state: GameState, id: String, reason: String) -> voi
 
 static func issue_task(repo: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
 	var why := _format_error(raw)
-	if why != "":
+	if not Msg.is_ok(why):
 		return {"status": "invalid", "reason": why}
 	var order := _canonical(raw)
 	var old := task_by_id(state, String(order["id"]))
 	if not old.is_empty():
 		return old.duplicate(true) if _canonical(old["request"]) == order else \
-			{"status": "invalid", "reason": "This request id already names another unit task."}
+			{"status": "invalid", "reason": Msg.make("order.refused.request_id_reused_unit_task")}
 	why = _refusal(repo, state, order)
-	if why != "":
+	if not Msg.is_ok(why):
 		return {"status": "invalid", "reason": why}
 	var unit := String(order["unit"])
 	if not state.unit_tasks.has(unit):
@@ -285,7 +287,7 @@ static func issue_task(repo: DataRepository, state: GameState, raw: Dictionary) 
 static func deliver_task(repo: DataRepository, state: GameState, order_id: String) -> Dictionary:
 	var record := task_by_id(state, order_id)
 	if record.is_empty():
-		return {"status": "invalid", "reason": "Unknown unit task warrant."}
+		return {"status": "invalid", "reason": Msg.make("order.refused.unit_task_unknown_warrant")}
 	if record["status"] != "pending":
 		return record.duplicate(true)
 	var order: Dictionary = record["request"]
@@ -295,7 +297,7 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 		_transition(state, record, "superseded", "A newer unit task has already arrived.")
 		return record.duplicate(true)
 	var why := _refusal(repo, state, order)
-	if why != "":
+	if not Msg.is_ok(why):
 		_transition(state, record, "invalid", why)
 		return record.duplicate(true)
 	var previous: Dictionary = ledger["orders"].get(String(ledger["current_id"]), {})

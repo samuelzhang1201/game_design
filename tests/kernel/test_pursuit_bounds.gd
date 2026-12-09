@@ -31,9 +31,9 @@ func _receive(f: Dictionary, id: String, extra := {}) -> Dictionary:
 
 func test_format_refusals_and_canonical_region() -> void:
 	var f := _fixture()
-	assert_ne(BattleTaskSystem.refusal_of(f.repo, f.state, _order(f, "x", {"max_route_m": -1})), "")
-	assert_ne(BattleTaskSystem.refusal_of(f.repo, f.state, _order(f, "x", {"region": "a"}, "defend")), "")
-	assert_ne(BattleTaskSystem.refusal_of(f.repo, f.state, _order(f, "x", {"region": "nowhere"})), "")
+	assert_eq(BattleTaskSystem.refusal_of(f.repo, f.state, _order(f, "x", {"max_route_m": -1})), Msg.make("order.refused.unit_task_bad_route_bound"))
+	assert_eq(BattleTaskSystem.refusal_of(f.repo, f.state, _order(f, "x", {"region": "a"}, "defend")), Msg.make("order.refused.unit_task_bounds_not_pursuit"))
+	assert_eq(BattleTaskSystem.refusal_of(f.repo, f.state, _order(f, "x", {"region": "nowhere"})), Msg.make("order.refused.unit_task_unknown_region_province", {"code": "nowhere"}))
 	var provs: Array = f.repo.provinces.keys()
 	provs.sort()
 	var a := String(provs[0])

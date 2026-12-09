@@ -16,30 +16,30 @@ static func available_gold(state: GameState) -> int:
 static func kind(battle: Dictionary, side: String) -> String:
 	return String(battle.get("actions", {}).get(side, {}).get("kind", "hold"))
 
-static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -> String:
+static func refusal(repo: DataRepository, state: GameState, order: Dictionary) -> Dictionary:
 	var battle := BattleSystem.battle_by_id(state, int(order.get("battle_id", -1)))
 	var side := String(order.get("side", ""))
 	var action := String(order.get("kind", ""))
 	if String(order.get("id", "")) == "":
-		return "A battle warrant needs a stable request id."
+		return Msg.make("order.refused.warrant_no_request_id")
 	if battle.is_empty() or not side in BattleSystem.SIDES:
-		return "This battlefield no longer exists."
+		return Msg.make("order.refused.warrant_no_battle")
 	if not repo.battle_orders.has(action):
-		return "Unknown battle order: " + action
+		return Msg.make("order.refused.warrant_unknown_kind", {"kind": action})
 	var code := String(order.get("params", {}).get("regiment", ""))
 	if code == "" or not code in battle.get(side, []) or Units.record_or_start(repo, state, code).is_empty():
-		return "The target army has left this battlefield."
+		return Msg.make("order.refused.warrant_army_left")
 	for member: String in battle[side]:
 		var entry := Units.record_or_start(repo, state, member)
 		if entry.is_empty() or bool(entry.get("captured", false)) or (MilitaryRoster.fit(state, member) <= 0 and (action != "surrender" or MilitaryRoster.living(state, member) <= 0)):
-			return "A target army is no longer able to receive this warrant."
+			return Msg.make("order.refused.warrant_army_unable")
 	if not action in BattleRules.legal_actions(repo, state, int(battle["id"]), side):
-		return "Received military law or an agreed battlefield term forbids " + action + "."
+		return Msg.make("order.refused.warrant_forbidden", {"kind": action})
 	if String(battle.get("routed_side", "")) == side and action in ["hold", "attack"]:
-		return "This side has broken and cannot resume its battle line."
+		return Msg.make("order.refused.warrant_side_broken")
 	if action == "inspire" and int(battle.get("inspire_cooldown", {}).get(side, 0)) > state.absolute_day():
-		return "The army has already received its inspiration reward during this cooldown."
-	return ""
+		return Msg.make("order.refused.warrant_inspire_cooldown")
+	return Msg.ok()
 
 static func reward_gold(repo: DataRepository, heads: int) -> int:
 	var rate := int(repo.battle_orders["inspire"]["reserve_gold_per_1000"])
@@ -49,14 +49,14 @@ static func reward_gold(repo: DataRepository, heads: int) -> int:
 static func preview(repo: DataRepository, state: GameState, order: Dictionary) -> Dictionary:
 	var why := refusal(repo, state, order)
 	var reserve := 0
-	if String(order.get("kind", "")) == "inspire" and why == "":
+	if String(order.get("kind", "")) == "inspire" and Msg.is_ok(why):
 		var battle := BattleSystem.battle_by_id(state, int(order["battle_id"]))
 		var heads := 0
 		for code: String in battle[String(order["side"])]:
 			heads += MilitaryRoster.living(state, code)
 		reserve = reward_gold(repo, heads)
-	if why == "" and reserve > 0 and available_gold(state) < reserve:
-		why = "The treasury cannot reserve the promised battlefield reward."
+	if Msg.is_ok(why) and reserve > 0 and available_gold(state) < reserve:
+		why = Msg.make("order.refused.warrant_cannot_reserve")
 	return {"reason": why, "reserved_gold": reserve, "available_gold": available_gold(state)}
 
 static func issue(repo: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
@@ -67,9 +67,9 @@ static func issue(repo: DataRepository, state: GameState, raw: Dictionary) -> Di
 		var was: Dictionary = old["request"].duplicate()
 		if old.has("merge_remap"):   # a merge moved the side; the courier's retry still names the original
 			was["side"] = String(old["merge_remap"]["from_side"])
-		return old.duplicate(true) if was == order else {"status": "invalid", "reason": "This request id already names another battle warrant."}
+		return old.duplicate(true) if was == order else {"status": "invalid", "reason": Msg.make("order.refused.request_id_reused_warrant")}
 	var quote := preview(repo, state, order)
-	if quote["reason"] != "":
+	if not Msg.is_ok(quote["reason"]):
 		return {"status": "invalid", "reason": quote["reason"]}
 	var record := {"request": order, "status": "pending", "reserved_gold": int(quote["reserved_gold"]),
 		"reason": "The battlefield reward is reserved until the warrant arrives.", "result": {}, "targets": BattleSystem.battle_by_id(state, int(order["battle_id"]))[String(order["side"])].duplicate()}
@@ -79,9 +79,11 @@ static func issue(repo: DataRepository, state: GameState, raw: Dictionary) -> Di
 	state.battle_orders[id] = record
 	return record.duplicate(true)
 
-static func invalidate(_repo: DataRepository, state: GameState, id: String, reason: String) -> Dictionary:
+## `reason`: a refusal is a message (Msg); a lapse the courier or the battle's end
+## reports is still English until I18N step 19. Readers use Words.text.
+static func invalidate(_repo: DataRepository, state: GameState, id: String, reason: Variant) -> Dictionary:
 	if not state.battle_orders.has(id):
-		return {"status": "invalid", "reason": "Unknown battle warrant."}
+		return {"status": "invalid", "reason": Msg.make("order.refused.warrant_unknown")}
 	var record: Dictionary = state.battle_orders[id]
 	if record["status"] == "pending":
 		record["status"] = "invalid"
@@ -97,7 +99,7 @@ static func end_battle(repo: DataRepository, state: GameState, battle_id: int, r
 
 static func deliver(repo: DataRepository, state: GameState, id: String) -> Dictionary:
 	if not state.battle_orders.has(id):
-		return {"status": "invalid", "reason": "Unknown battle warrant."}
+		return {"status": "invalid", "reason": Msg.make("order.refused.warrant_unknown")}
 	var record: Dictionary = state.battle_orders[id]
 	if record["status"] != "pending":
 		return record.duplicate(true)
@@ -106,8 +108,8 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 	var live := BattleSystem.battle_by_id(state, int(order["battle_id"]))
 	for code: String in record.get("targets", []):
 		if not code in live.get(String(order["side"]), []):
-			why = "An army named by the warrant has left the battlefield."
-	if why != "":
+			why = Msg.make("order.refused.warrant_named_army_left")
+	if not Msg.is_ok(why):
 		return invalidate(repo, state, id, why)
 	var battle := BattleSystem.battle_by_id(state, int(order["battle_id"]))
 	var side := String(order["side"])

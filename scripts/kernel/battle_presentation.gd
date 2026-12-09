@@ -150,7 +150,7 @@ static func warrants(state: GameState, id: int) -> Array:
 			continue
 		out.append({"id": token, "kind": String(row["request"].get("kind", "")),
 			"status": String(row.get("status", "")), "reserved_gold": int(row.get("reserved_gold", 0)),
-			"reason": String(row.get("reason", ""))})
+			"reason": row.get("reason", "")})
 	return out
 
 static func order_options(repo: DataRepository, state: GameState, battle: Dictionary, side: String, code: String) -> Array:
@@ -214,7 +214,7 @@ static func _task_row(repo: DataRepository, state: GameState, record: Dictionary
 	var task := String(request["task"])
 	var target := String(request["target_unit"])
 	return {"id": String(request["id"]), "sequence": int(record["sequence"]), "status": String(record["status"]),
-		"reason": String(record.get("reason", "")),
+		"reason": record.get("reason", ""),
 		"task": "Cancel task" if task == "cancel" else String(repo.battle_behaviors.get(task, {}).get("label", task)),
 		"target": "" if target == "" else String(Units.row(repo, target, state).get("label", target)),
 		"formation": String(repo.battle_formations.get(String(request["formation"]), {}).get("label", ""))}
@@ -226,7 +226,7 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 		target := "", formation := "") -> Dictionary:
 	var view := task_view(repo, state, code)
 	if view.is_empty():
-		return {"reason": Msg.legacy("The unit is not on a battlefield."), "params": {}, "action_code": ""}
+		return {"reason": Msg.make("order.refused.unit_task_not_on_battlefield"), "params": {}, "action_code": ""}
 	var id := int(view["battle_id"])
 	var params := {"request_id": "task-ui:%d:%s:%d" % [id, code, int(state.unit_tasks.get(code, {}).get("issued_sequence", 0)) + 1],
 		"regiment": code, "battle_id": id}

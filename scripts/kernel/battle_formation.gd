@@ -74,17 +74,18 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 ## Owner R-H (2026-11-13; design 2026-10-25 §2 rules 1-2): a unit has no
 ## internal tactical formation, so no formation order is ever accepted and no
 ## deployment changes a battle's odds. Saved formation records stay readable.
-const RETIRED := "Units hold one compact block; tactical formations are retired."
+## The key of the refusal every formation order gets (a Msg with no params).
+const RETIRED := "order.refused.formation_retired"
 
 
-static func refusal(repo: DataRepository, state: GameState, battle_id: int, side: String, _formation: String, unit := "") -> String:
+static func refusal(repo: DataRepository, state: GameState, battle_id: int, side: String, _formation: String, unit := "") -> Dictionary:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	if battle.is_empty() or not side in BattleSystem.SIDES or (battle[side] as Array).is_empty():
-		return "The army is no longer on this battlefield."
+		return Msg.make("order.refused.formation_army_left")
 	if unit != "" and (not unit in battle[side] or not Units.can_fight(repo, state, unit)
 			or bool(Units.record(state, unit).get("captured", false))):
-		return "The unit is no longer available on this battlefield."
-	return RETIRED
+		return Msg.make("order.refused.formation_unit_gone")
+	return Msg.make(RETIRED)
 
 
 ## Shape only; views own spacing, rotation, ink and figure-count tiers.

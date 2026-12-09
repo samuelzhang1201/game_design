@@ -139,7 +139,7 @@ func test_seven_tasks_are_received_and_any_formation_is_refused() -> void:
 			order.formation = formation
 			var refused: Dictionary = tasks.issue_task(f.repo, f.state, order)
 			assert_eq(refused.status, "invalid", "formations are retired (owner R-H)")
-			assert_eq(refused.reason, BattleFormation.RETIRED)
+			assert_eq(refused.reason, Msg.make(BattleFormation.RETIRED))
 		assert_eq(tasks.issue_task(f.repo, f.state, _order(f, kind, kind)).status, "pending")
 		assert_eq(tasks.deliver_task(f.repo, f.state, kind).status, "received")
 		assert_eq(tasks.current(f.state, f.a).request.task, kind)

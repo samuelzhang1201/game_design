@@ -243,7 +243,8 @@ func _fill_task() -> bool:
 	for row: Dictionary in view["pending"]:
 		lines.append("Pending: %s — courier riding." % _task_words(row))
 	if not view["refused"].is_empty():
-		lines.append("Failed: %s — %s" % [_task_words(view["refused"]), view["refused"]["reason"]])
+		lines.append("Failed: %s — %s" % [_task_words(view["refused"]),
+			Words.text(session.kernel.data, session.kernel.state, view["refused"]["reason"])])
 	if lines.is_empty():
 		lines.append("No task: the unit follows its side's order.")
 	(%TaskStatus as Label).text = "\n".join(lines)

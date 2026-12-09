@@ -788,9 +788,9 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		var id := String(order.get("unit_task_id", ""))
 		var record := BattleTaskSystem.task_by_id(state, id)
 		if not record.is_empty() and record["request"]["unit"] != code:
-			return {"type": "lapsed", "said": "This unit task belongs to another recipient."}
+			return {"type": "lapsed", "said": Msg.make("order.refused.unit_task_other_recipient")}
 		var result := BattleTaskSystem.deliver_task(repo, state, id)
-		return {"type": "delivered" if result["status"] == "received" else "lapsed", "said": String(result["reason"])}
+		return {"type": "delivered" if result["status"] == "received" else "lapsed", "said": result["reason"]}
 	if action == "ARMY_TASK":
 		var got := ArmyTasks.receive(repo, state, String(order.get("army_task_id", "")), int(order.get("revision", 0)), code)
 		return {"type": "delivered" if got["status"] in ["received", "cancelled"] \
@@ -798,7 +798,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 			"said": STALE_SAID if got["status"] == "superseded" else got["reason"]}
 	if action == "BATTLE_ORDER":
 		var result := BattleOrders.deliver(repo, state, String(order.get("battle_order_id", "")))
-		return {"type": "delivered" if result["status"] == "delivered" else "lapsed", "said": String(result["reason"])}
+		return {"type": "delivered" if result["status"] == "delivered" else "lapsed", "said": result["reason"]}
 	if action.begins_with("SUPPLY_"):
 		var e := SupplyLines.deliver(repo, state, c, order)
 		var out := {"type": String(e["type"]), "said": STALE_SAID if String(e["type"]) == "stale"
@@ -809,7 +809,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 	var entry: Dictionary = state.regiments.get(code, {})
 	if action == "BATTLE_FORMATION":
 		# A formation courier from an old save arrives to retired formations (owner R-H).
-		return {"type": "lapsed", "said": BattleFormation.RETIRED}
+		return {"type": "lapsed", "said": Msg.make(BattleFormation.RETIRED)}
 	if action == "ARMY_STANCE":
 		return _deliver_stance(repo, state, c, order, entry)
 	if int(entry.get("order_id", 0)) > int(c["id"]):

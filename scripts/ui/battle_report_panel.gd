@@ -2,8 +2,14 @@ class_name BattleReportPanel
 extends Control
 
 signal closed
+## This view's session: the nearest provider above it, found once as the view
+## enters the tree (Session.of). It words the messages a report holds.
+var session: Session
 var _reports: Array = []
 var _report: Dictionary = {}
+
+func _enter_tree() -> void:
+	session = Session.of(self)
 
 func _ready() -> void:
 	%Close.pressed.connect(func() -> void: hide(); closed.emit())
@@ -42,7 +48,7 @@ func _selected(index: int) -> void:
 		lines.append("Formation: " + _words(String(formation.get("current", "unreported"))))
 	for order: Dictionary in _report.get("orders", []):
 		var request: Dictionary = order.get("request", {})
-		lines.append("%s — %s. %s" % [order.get("label", _words(String(request.get("kind", "Order")))), _words(String(order.get("status", "unreported"))), order.get("reason", "")])
+		lines.append("%s — %s. %s" % [order.get("label", _words(String(request.get("kind", "Order")))), _words(String(order.get("status", "unreported"))), _said(order.get("reason", ""))])
 	for event: Dictionary in _report.get("events", []):
 		lines.append("%s: %s. %s" % [event.get("title", "Battlefield event"), _words(String(event.get("selected", event.get("kind", "recorded")))), event.get("reason", event.get("why", event.get("receipt", {}).get("reason", "")))])
 	lines.append("PRISONERS, EQUIPMENT AND SUPPLIES")
@@ -76,6 +82,11 @@ func _unit(code: String) -> String:
 func _number(value: Variant) -> String:
 	if value is Dictionary and value.has("lo") and value.has("hi"): return "≈ %s–%s" % [_number(value.lo), _number(value.hi)]
 	return UiPalette.format_int(int(value)) if value is int or value is float else "not reported"
+
+## A reason as words: a message (a refused warrant) or a sentence an older
+## report holds.
+func _said(reason: Variant) -> String:
+	return Words.text(session.kernel.data, session.kernel.state, reason) if session != null else str(reason)
 
 func _words(value: String) -> String:
 	return value.replace("_", " ").capitalize()

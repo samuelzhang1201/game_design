@@ -302,6 +302,6 @@ func test_a_task_with_any_formation_is_refused_without_mutation() -> void:
 	var before: Dictionary = f.state.to_dict()
 	for formation: String in f.repo.battle_formations:
 		var req := _with_formation(f, "shaped:" + formation, formation)
-		assert_eq(actions.validate(req, f.state), Msg.legacy(BattleFormation.RETIRED), "formations are retired (owner R-H)")
+		assert_eq(actions.validate(req, f.state), Msg.make(BattleFormation.RETIRED), "formations are retired (owner R-H)")
 		assert_false(actions.execute(req, f.state).ok)
 	assert_eq(f.state.to_dict(), before, "no fee, courier or deployment")
