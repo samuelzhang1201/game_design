@@ -61,8 +61,8 @@ func test_the_validators_return_no_sentence() -> void:
 	assert_eq(offences, [], "a validator returns Msg.make(key, params) or Msg.legacy(text)")
 
 
-## The refusals moved to keys outside ActionSystem (I18N.md §9, steps 15a and
-## 15b), by file and function: none returns a sentence or sets one as a
+## The refusals moved to keys outside ActionSystem (I18N.md §9, steps 15a to
+## 15c), by file and function: none returns a sentence or sets one as a
 ## "reason" or an "error".
 const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
@@ -70,6 +70,10 @@ const MOVED := {
 	"battle_orders.gd": ["refusal", "preview"],
 	"map_manors.gd": ["purchase_kind", "building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
+	"recruitment_system.gd": ["normalize", "replay", "quote"],
+	"military_roster.gd": ["composition", "capacity_error"],
+	"military_commanders.gd": ["candidate_error"],
+	"military_population.gd": ["service_refusal"],
 }
 
 func test_the_moved_refusals_return_no_sentence() -> void:

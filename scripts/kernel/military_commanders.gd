@@ -26,7 +26,7 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 	if unit.is_empty() or not state.military_rosters.has(code) or character == null:
 		return {"error": "Appointment needs an existing unit and person."}
 	var refusal := candidate_error(repo, state, person)
-	if refusal != "":
+	if not Msg.is_ok(refusal):
 		return {"error": refusal}
 	var realm := String(unit.get("kingdom_code", ""))
 	if character.kingdom != realm or repo.resolve_realm(String(definition.get("realm_slot", ""))) != realm:
@@ -58,7 +58,7 @@ static func pick(repo: DataRepository, state: GameState, realm: String, arm: Str
 	for id: String in __order(repo, realm, arm):
 		if taken.has(id):
 			continue
-		if candidate_error(repo, state, id) == "":
+		if Msg.is_ok(candidate_error(repo, state, id)):
 			return id
 	return ""
 
@@ -111,17 +111,18 @@ static func serving(state: GameState) -> Dictionary:
 
 ## Recruitment and appointment share the same eligibility gate. In particular,
 ## the king must never enter a cohort that ordinary surrender can capture.
-static func candidate_error(repo: DataRepository, state: GameState, person: String) -> String:
+## Msg.ok() when `person` may serve as a commander, else why not (a message).
+static func candidate_error(repo: DataRepository, state: GameState, person: String) -> Dictionary:
 	var character: Character = state.characters.get(person) as Character
 	var definition: Dictionary = repo.commanders.get(person, {})
 	if character == null or definition.get("eligible", "0") != "1":
-		return "This person is not an eligible noble commander."
+		return Msg.make("order.refused.commander_not_eligible")
 	if character.category == "player" or character.family_name.is_empty():
-		return "This person cannot enlist as military personnel."
+		return Msg.make("order.refused.commander_cannot_enlist")
 	if character.kingdom != repo.resolve_realm(String(definition.get("realm_slot", ""))):
-		return "Commander eligibility belongs to another realm."
+		return Msg.make("order.refused.commander_other_realm")
 	if person in state.council.values() or not character.seat.is_empty() or int(character.attributes.get("health", 0)) <= 0:
-		return "This person has a conflicting office or cannot serve."
+		return Msg.make("order.refused.commander_conflicting_office")
 	return MilitaryPopulation.service_refusal(state, person)
 
 ## A casualty cannot remain in command. Recovery or release never silently

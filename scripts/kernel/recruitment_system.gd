@@ -9,19 +9,19 @@ static func normalize(request: Dictionary) -> Dictionary:
 	for key: String in ["request_id", "mode", "arm", "unit_code", "source_province", "source_population_field", "assembly_town", "commander_id"]:
 		var value: Variant = request.get(key, "new" if key == "mode" else "")
 		if not value is String:
-			return {"error": "Recruitment field must be text: " + key}
+			return {"error": Msg.make("order.refused.recruit_field_not_text", {"field": key})}
 		out[key] = value
 	for key: String in ["total", "noble_permille"]:
 		var value: Variant = request.get(key)
 		if not (value is int or value is float) or not is_finite(float(value)) or float(value) != floor(float(value)):
-			return {"error": "Recruitment field must be a whole number: " + key}
+			return {"error": Msg.make("order.refused.recruit_field_not_whole", {"field": key})}
 		out[key] = int(value)
 	if String(out["request_id"]).strip_edges().is_empty() or not out["mode"] in ["new", "reinforce"]:
-		return {"error": "Recruitment needs a request ID and a valid mode."}
+		return {"error": Msg.make("order.refused.recruit_no_request")}
 	if int(out["total"]) <= 0:
-		return {"error": "Recruitment needs a positive number of people."}
+		return {"error": Msg.make("order.refused.recruit_no_people")}
 	if out["mode"] == "new" and out["unit_code"] != "":
-		return {"error": "A new unit's identity is assigned by the engine."}
+		return {"error": Msg.make("order.refused.recruit_new_unit_named")}
 	return out
 
 static func replay(state: GameState, request: Dictionary) -> Dictionary:
@@ -32,7 +32,7 @@ static func replay(state: GameState, request: Dictionary) -> Dictionary:
 	if project.is_empty():
 		return {}
 	if project["request"] != normalized:
-		return {"error": "Recruitment request ID already belongs to another order."}
+		return {"error": Msg.make("order.refused.recruit_request_reused")}
 	return (project["result"] as Dictionary).duplicate(true)
 
 ## Pending new units own assembling personnel before any equipment unit exists.
@@ -127,17 +127,17 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 	if not previous.is_empty():
 		return (state.recruitment_projects[req["request_id"]]["quote"] as Dictionary).duplicate(true)
 	if not state.day_resolution.is_empty():
-		return {"error": "Finish the pending day decision before recruiting."}
+		return {"error": Msg.make("order.refused.recruit_day_pending")}
 	if bool(state.military_migration.get("recruitment_blocked", false)) or bool(state.military_migration.get("organization_pending", false)):
-		return {"error": "Military migration must be reconciled before recruiting."}
+		return {"error": Msg.make("order.refused.recruit_migration_pending")}
 	var realm := repo.resolve_realm("player_realm")
 	var province := String(req["source_province"])
 	var town := String(req["assembly_town"])
 	if not repo.provinces.has(province) or not req["source_population_field"] in MilitaryPopulation.FIELDS:
-		return {"error": "Recruitment needs a known urban or rural origin."}
+		return {"error": Msg.make("order.refused.recruit_bad_origin")}
 	if MapOwnership.owner_of(repo, state, province) != realm or not repo.burgs.has(town) \
 			or String(repo.burgs[town]["province_code"]) != province or not ArmyGround.holds(repo, state, realm, town):
-		return {"error": "The assembly town and origin must be held by the crown in the same province."}
+		return {"error": Msg.make("order.refused.recruit_town_not_held")}
 	var code := "recruited:" + String(req["request_id"]) if req["mode"] == "new" else String(req["unit_code"])
 	var unit: Dictionary = state.army_roster.get(code, {})
 	var arm := String(req["arm"])
@@ -146,36 +146,36 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 	var needs_officer := true
 	if req["mode"] == "new":
 		if state.army_roster.has(code) or state.military_rosters.has(code):
-			return {"error": "The new unit identity is already in use."}
+			return {"error": Msg.make("order.refused.recruit_identity_in_use")}
 	else:
 		if unit.is_empty() or String(unit.get("kingdom_code", "")) != realm or not state.regiments.has(code) or bool(state.regiments.get(code, {}).get("captured", false)):
-			return {"error": "Reinforcements need an existing unit of the crown."}
+			return {"error": Msg.make("order.refused.recruit_no_unit")}
 		arm = MapObjects.regiment_arm(repo, unit)
 		if String(req["arm"]) != "" and req["arm"] != arm:
-			return {"error": "Reinforcements must match the unit's arm."}
+			return {"error": Msg.make("order.refused.recruit_wrong_arm")}
 		living = MilitaryRoster.living(state, code)
 		existing_nobles = _nobles(state, code)
 		var current := UnitRoster.commander_of(state, code)
 		needs_officer = current == ""
 		if not needs_officer and req["commander_id"] != current:
-			return {"error": "Reinforcement cannot replace the serving commander."}
+			return {"error": Msg.make("order.refused.recruit_replaces_commander")}
 	var cap_refusal := MilitaryRoster.capacity_error(repo, state, code, int(req["total"]))
-	if cap_refusal != "": return {"error": cap_refusal}
+	if not Msg.is_ok(cap_refusal): return {"error": cap_refusal}
 	for project: Dictionary in state.recruitment_projects.values():
 		if project.get("status", "") != "complete" and code in project.get("unit_codes", [project.get("unit_code", "")]):
-			return {"error": "This unit already has a paid assembly in progress."}
+			return {"error": Msg.make("order.refused.recruit_already_assembling")}
 	var types := repo.world_table("military", "unit_types")
 	if not types.has(arm) or not repo.recruitment.has(arm):
-		return {"error": "This arm has no recruitment contract."}
+		return {"error": Msg.make("order.refused.recruit_no_contract")}
 	var row: Dictionary = repo.recruitment[arm]
 	var crew := int(types[arm].get("crew", 0))
 	var total := int(req["total"])
 	if crew <= 0 or (req["mode"] == "new" and total % crew != 0):
-		return {"error": "The personnel count must fill whole equipment crews."}
+		return {"error": Msg.make("order.refused.recruit_partial_crew")}
 	if int(row.get("requires_port", 0)) != 0 and String(repo.burgs[town].get("is_port", "0")) != "1":
-		return {"error": "This arm must assemble at a held port."}
+		return {"error": Msg.make("order.refused.recruit_needs_port")}
 	if arm == "fleet" and _port_berth(repo, town) == ArmyGround.NONE:
-		return {"error": "This port has no adjacent navigable water for assembly."}
+		return {"error": Msg.make("order.refused.recruit_port_no_water")}
 	var pooled := false
 	for split: Dictionary in repo.army_split:
 		if split["arm"] == arm:
@@ -183,7 +183,7 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 	if req["mode"] == "new" and pooled:
 		for other: Dictionary in state.army_roster.values():
 			if String(other["kingdom_code"]) == realm and MapObjects.regiment_arm(repo, other) == arm:
-				return {"error": "Reinforce the realm's existing royal train."}
+				return {"error": Msg.make("order.refused.recruit_reinforce_train")}
 	var capacity := MilitaryRoster.personnel_capacity(repo, unit)
 	@warning_ignore("integer_division")
 	var equipment := maxi(0, (living + total - capacity + crew - 1) / crew)
@@ -192,26 +192,26 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 		return composition
 	var added_nobles := int(composition["noble_troops"]) + 1 - existing_nobles
 	if added_nobles < (1 if needs_officer else 0) or added_nobles > total:
-		return {"error": "The requested final noble share cannot be reached by these reinforcements."}
+		return {"error": Msg.make("order.refused.recruit_noble_share_unreachable")}
 	var officer := String(req["commander_id"])
 	var refusal := MilitaryCommanders.candidate_error(repo, state, officer)
-	if refusal != "" or not repo.commanders.has(officer):
-		return {"error": refusal if refusal != "" else "Choose an eligible commander."}
+	if not Msg.is_ok(refusal) or not repo.commanders.has(officer):
+		return {"error": refusal if not Msg.is_ok(refusal) else Msg.make("order.refused.recruit_choose_commander")}
 	if (state.characters[officer] as Character).kingdom != realm or not arm in String(repo.commanders[officer]["unit_kinds"]).split("|"):
-		return {"error": "The commander is not qualified for this realm and arm."}
+		return {"error": Msg.make("order.refused.recruit_commander_unqualified")}
 	for cohort: MilitaryCohort in state.military_cohorts.values():
 		if cohort.person_id == officer and cohort.released != 1:
 			if needs_officer or cohort.unit_code != code or cohort.fit != 1 or cohort.stage != "active":
-				return {"error": "The commander is already serving, assembling, or cannot serve."}
+				return {"error": Msg.make("order.refused.recruit_commander_busy")}
 	var available := MilitaryPopulation.available(repo, state, province, String(req["source_population_field"]))
 	for key: String in ["commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "build_days"]:
 		var raw := String(row.get(key, ""))
 		if not raw.is_valid_int() or int(raw) < 0:
-			return {"error": "Invalid recruitment contract: " + key}
+			return {"error": Msg.make("order.refused.recruit_bad_contract", {"field": key})}
 	var gold := (total - added_nobles) * int(row["commoner_gold"]) + added_nobles * int(row["noble_gold"]) \
 		+ (int(row["commander_gold"]) if needs_officer else 0) + equipment * int(row["equipment_gold_per_element"])
 	if gold <= 0 or int(row["build_days"]) <= 0:
-		return {"error": "Recruitment needs a positive price and assembly time."}
+		return {"error": Msg.make("order.refused.recruit_no_price")}
 	var old_quality := Quality.profile(repo, state, code)
 	var fit: Dictionary = old_quality["fit_by_identity"]
 	var alive: Dictionary = old_quality["living_by_identity"]
@@ -227,13 +227,15 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 		"final_composition": composition, "build_days": int(row["build_days"]),
 		"earliest_completion_day": state.absolute_day() + int(row["build_days"]) - 1,
 		"quality": quality, "food_per_month": food_month, "available_population": available}
-	var refusals: Array[String] = []
+	var refusals: Array = []
 	if available < total:
-		refusals.append("There are not enough eligible civilians at this origin (%d available)." % available)
+		refusals.append(Msg.make("order.refused.recruit_short_civilians", {"available": available}))
 	if BattleOrders.available_gold(state) < gold:
-		refusals.append("The treasury cannot pay the full recruitment price (%d gold)." % gold)
-	if not refusals.is_empty():
-		offer["error"] = " ".join(refusals)
+		refusals.append(Msg.make("order.refused.recruit_short_gold", {"gold": gold}))
+	if refusals.size() == 1:
+		offer["error"] = refusals[0]
+	elif refusals.size() > 1:
+		offer["error"] = Msg.make("order.refused.recruit_short_both", {"first": refusals[0], "second": refusals[1]})
 	return offer
 
 ## The UI asks for legal choices, never invents a qualification rule.
@@ -242,7 +244,7 @@ static func available_commanders(repo: DataRepository, state: GameState, arm: St
 	ids.sort()
 	var out: Array[String] = []
 	for id: String in ids:
-		if MilitaryCommanders.candidate_error(repo, state, id) != "" or (state.characters[id] as Character).kingdom != repo.resolve_realm("player_realm") \
+		if not Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, id)) or (state.characters[id] as Character).kingdom != repo.resolve_realm("player_realm") \
 				or not arm in String(repo.commanders[id]["unit_kinds"]).split("|"):
 			continue
 		var available := true
@@ -284,7 +286,7 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 		return enlisted
 	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), "paid personnel and equipment for " + code, "recruit:" + id)
 	if paid.has("error") or int(paid["delta"]) != -int(offer["gold"]):
-		return {"error": "The treasury could not account for the complete price."}
+		return {"error": Msg.make("order.refused.recruit_treasury_failed")}
 	var result := {"status": "assembling", "request_id": id, "unit_code": code, "gold": int(offer["gold"]),
 		"effects": [{"metric": "treasury", "delta": -int(offer["gold"]), "reason": paid["reason"]}]}
 	candidate.recruitment_projects[id] = {"request": req, "unit_code": code, "cohort_ids": enlisted["cohort_ids"],
@@ -306,19 +308,19 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 		var candidate := tx.work
 		var project: Dictionary = candidate.recruitment_projects[id]
 		project["last_processed_day"] = state.absolute_day()
-		var refusal := _progress_refusal(repo, candidate, project)
-		if refusal == "":
+		var refusal: Variant = _progress_refusal(repo, candidate, project)
+		if Msg.is_ok(refusal):
 			project["worked_days"] = int(project["worked_days"]) + 1
 			if int(project["worked_days"]) >= int(project["build_days"]):
 				refusal = _complete(repo, candidate, id)
-				if refusal != "":
+				if not Msg.is_ok(refusal):
 					# Failed completion must not publish partial units or activation.
 					tx.rollback()
 					tx = StateTx.begin(state)
 					candidate = tx.work
 					project = candidate.recruitment_projects[id]
 					project["last_processed_day"] = state.absolute_day()
-		if refusal != "":
+		if not Msg.is_ok(refusal):
 			project["status"] = "paused"
 			project["pause_reason"] = refusal
 		elif project["status"] != "complete":
@@ -330,7 +332,9 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			"composition": project.get("completion_composition", {}).duplicate(true)})
 	return events
 
-static func _progress_refusal(repo: DataRepository, state: GameState, project: Dictionary) -> String:
+## "" or why the assembly pauses: a sentence (saved history, I18N step 19) or,
+## from the commander and capacity checks, a message.
+static func _progress_refusal(repo: DataRepository, state: GameState, project: Dictionary) -> Variant:
 	var req: Dictionary = project["request"]
 	var realm := repo.resolve_realm("player_realm")
 	var town := String(req["assembly_town"])
@@ -338,7 +342,7 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 			or not ArmyGround.holds(repo, state, realm, town):
 		return "The origin or assembly town is no longer held by the crown."
 	var refusal := MilitaryCommanders.candidate_error(repo, state, String(project["commander_id"]))
-	if refusal != "":
+	if not Msg.is_ok(refusal):
 		return refusal
 	for id: String in project["cohort_ids"]:
 		var cohort: MilitaryCohort = state.military_cohorts.get(id)
@@ -367,7 +371,7 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 					return "The receiving unit is still in battle."
 	return ""
 
-static func _complete(repo: DataRepository, state: GameState, id: String) -> String:
+static func _complete(repo: DataRepository, state: GameState, id: String) -> Variant:
 	var project: Dictionary = state.recruitment_projects[id]
 	var req: Dictionary = project["request"]
 	var code := String(project["unit_code"])
@@ -398,7 +402,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Str
 			state.regiments[target] = entry
 	for target: String in codes:
 		var refusal := MilitaryRoster.capacity_error(repo, state, target)
-		if refusal != "": return refusal
+		if not Msg.is_ok(refusal): return refusal
 		var row: Dictionary = state.army_roster[target]
 		var gear: Dictionary = project.get("equipment_by_unit", {}).get(target, project["equipment"] if codes.size() == 1 else {})
 		for kind: String in gear:

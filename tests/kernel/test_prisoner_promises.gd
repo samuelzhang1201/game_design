@@ -25,7 +25,7 @@ func before_each() -> void:
 	var ids := repo.commanders.keys()
 	ids.sort()
 	for person: String in ids:
-		if (state.characters[person] as Character).kingdom == realm and MilitaryCommanders.candidate_error(repo, state, person) == "":
+		if (state.characters[person] as Character).kingdom == realm and Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, person)):
 			officer = person
 			break
 	assert_ne(officer, "")
@@ -79,8 +79,7 @@ func test_named_promise_blocks_reenlistment_pool_and_appointment() -> void:
 	_promise("old_officer", 1, 0)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var before := SaveLoad.state_hash(state)
-	assert_string_contains(MilitaryCommanders.candidate_error(repo, state, officer), "Promised not to fight")
-	assert_string_contains(MilitaryCommanders.candidate_error(repo, state, officer), "indefinite")
+	assert_eq(MilitaryCommanders.candidate_error(repo, state, officer), Msg.make("order.refused.commander_promised", {"reason": Msg.legacy("Promised not to fight")}), "an open promise: indefinite")
 	assert_true(_recruit("new_officer", 1, officer).has("error"))
 	assert_eq(SaveLoad.state_hash(state), before, "refused reenlistment changes nothing")
 	var arm := String(repo.commanders[officer]["unit_kinds"]).split("|")[0]
@@ -91,7 +90,7 @@ func test_named_promise_blocks_reenlistment_pool_and_appointment() -> void:
 	before = SaveLoad.state_hash(state)
 	var result := MilitaryCommanders.assign(repo, state, code, officer, "Test appointment")
 	assert_true(result.has("error"))
-	assert_string_contains(String(result.get("error", "")), "Promised not to fight")
+	assert_eq(result.get("error"), Msg.make("order.refused.commander_promised", {"reason": Msg.legacy("Promised not to fight")}))
 	assert_eq(SaveLoad.state_hash(state), before)
 
 func test_named_expiry_and_zero_promises_restore_service_eligibility() -> void:
@@ -99,12 +98,12 @@ func test_named_expiry_and_zero_promises_restore_service_eligibility() -> void:
 	_release("old_officer", 1)
 	_promise("old_officer", 1, state.absolute_day())
 	var refusal := MilitaryCommanders.candidate_error(repo, state, officer)
-	assert_string_contains(refusal, "Promised not to fight")
-	assert_string_contains(refusal, str(state.absolute_day()))
+	assert_eq(refusal, Msg.make("order.refused.commander_promised_until",
+		{"reason": Msg.legacy("Promised not to fight"), "day": state.absolute_day()}))
 	state.day += 1
-	assert_eq(MilitaryCommanders.candidate_error(repo, state, officer), "")
+	assert_eq(MilitaryCommanders.candidate_error(repo, state, officer), Msg.ok())
 	_promise("old_officer", 0, 0)
-	assert_eq(MilitaryCommanders.candidate_error(repo, state, officer), "")
+	assert_eq(MilitaryCommanders.candidate_error(repo, state, officer), Msg.ok())
 	assert_false(_recruit("new_officer", 1, officer).has("error"))
 
 func test_restrictions_filter_population_fields_and_optional_field() -> void:
@@ -115,4 +114,4 @@ func test_restrictions_filter_population_fields_and_optional_field() -> void:
 	assert_eq(MilitaryPopulation.restricted(state, province, "urban_population"), 0)
 	assert_eq(MilitaryPopulation.restricted(state, province), 10)
 	assert_eq(MilitaryPopulation.restricted(state, "unknown"), 0)
-	assert_eq(MilitaryPopulation.service_refusal(state, ""), "")
+	assert_eq(MilitaryPopulation.service_refusal(state, ""), Msg.ok())

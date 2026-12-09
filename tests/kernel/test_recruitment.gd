@@ -33,7 +33,7 @@ func before_each() -> void:
 	ids.sort()
 	for id: String in ids:
 		if (state.characters[id] as Character).kingdom == realm \
-				and MilitaryCommanders.candidate_error(repo, state, id) == "" \
+				and Msg.is_ok(MilitaryCommanders.candidate_error(repo, state, id)) \
 				and "infantry" in String(repo.commanders[id]["unit_kinds"]).split("|"):
 			officer = id
 			break
@@ -432,7 +432,8 @@ func test_all_arms_reserve_living_headroom_before_payment() -> void:
 		var before := SaveLoad.state_hash(state)
 		var refused := RecruitmentSystem.recruit(repo, state, req)
 		assert_true(refused.has("error"), arm)
-		assert_true(String(refused.get("error", "")).contains("1000"), str(refused))
+		assert_eq(Msg.key_of(refused["error"]), "order.refused.army_capacity_full", str(refused))
+		assert_eq(int(refused["error"]["params"]["cap"]), 1000, str(refused))
 		assert_eq(SaveLoad.state_hash(state), before)
 		req["total"] = 100
 		var gold := int(state.metrics.treasury)
@@ -454,7 +455,8 @@ func test_new_overcap_request_refuses_with_limit_before_debit() -> void:
 		var before := SaveLoad.state_hash(state)
 		var result := RecruitmentSystem.recruit(repo, state, request)
 		assert_true(result.has("error"))
-		assert_true(String(result.get("error", "")).contains("1000"), str(result))
+		assert_eq(Msg.key_of(result["error"]), "order.refused.army_capacity_full", str(result))
+		assert_eq(int(result["error"]["params"]["cap"]), 1000, str(result))
 		assert_eq(SaveLoad.state_hash(state), before)
 
 func test_pending_new_unit_survives_real_save_load_and_migration() -> void:

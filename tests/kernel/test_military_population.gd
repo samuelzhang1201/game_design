@@ -158,9 +158,9 @@ func test_eligible_population_subtracts_service_and_promises_and_blocks_conflict
 
 ## MilitaryPopulation.service_refusal as first written: the whole ledger's ids sorted for
 ## every question, the person's first cohort (by id) with an active promise answering.
-func _service_refusal_reference(state: GameState, person: String) -> String:
+func _service_refusal_reference(state: GameState, person: String) -> Dictionary:
 	if person.is_empty():
-		return ""
+		return Msg.ok()
 	var ids := state.military_cohorts.keys()
 	ids.sort()
 	for id: String in ids:
@@ -171,9 +171,10 @@ func _service_refusal_reference(state: GameState, person: String) -> String:
 			if not MilitaryPopulation.promise_active(state, promise):
 				continue
 			var until_day := int(promise["until_day"])
-			var expiry := "indefinite" if until_day == 0 else "through absolute day %d, inclusive" % until_day
-			return "%s (%s)." % [String(promise["reason"]), expiry]
-	return ""
+			var said := Msg.legacy(String(promise["reason"]))
+			return Msg.make("order.refused.commander_promised", {"reason": said}) if until_day == 0 \
+				else Msg.make("order.refused.commander_promised_until", {"reason": said, "day": until_day})
+	return Msg.ok()
 
 
 ## Asked of every marching unit's commander twice a tactical substep (UnitGait), and of every
@@ -193,7 +194,8 @@ func test_service_refusal_reads_the_ledger_in_one_pass_and_answers_the_same() ->
 	ledger.military_cohorts["cohort_00100"] = MilitaryCohort.from_dict({"person_id": "ser", "civilian_promises": [promise.call("Lapsed oath", 2, today - 5)]})
 	ledger.military_cohorts["cohort_01500"] = MilitaryCohort.from_dict({"person_id": "ser", "civilian_promises": [promise.call("Open oath", 3, 0)]})
 	ledger.military_cohorts["cohort_00050"] = MilitaryCohort.from_dict({"person_id": "dame", "civilian_promises": [promise.call("Open oath", 3, 0)]})
-	assert_eq(MilitaryPopulation.service_refusal(ledger, "ser"), "Harvest oath (through absolute day %d, inclusive)." % (today + 3),
+	assert_eq(MilitaryPopulation.service_refusal(ledger, "ser"), Msg.make("order.refused.commander_promised_until",
+		{"reason": Msg.legacy("Harvest oath"), "day": today + 3}),
 		"the first cohort by id that still holds a promise (cohort_00900), and its first live promise")
 	for person: String in ["ser", "dame", "other_3", "nobody", ""]:
 		assert_eq(MilitaryPopulation.service_refusal(ledger, person), _service_refusal_reference(ledger, person), person)
