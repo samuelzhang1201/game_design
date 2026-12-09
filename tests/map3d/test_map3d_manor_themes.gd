@@ -27,7 +27,7 @@ func before_each() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()

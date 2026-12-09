@@ -116,23 +116,24 @@ static func create(repo: DataRepository, scene_path: String = "") -> Map3DView:
 	v._scene_path = scene_path if scene_path != "" else (world_override if world_override != "" else scene_path_for(repo.map_id))
 	return v
 
-## Attach a reusable map and forward card, country, order and hover signals.
-static func attach(panel: Control, detail: MapDetailPanel = null, country: CountryPanel = null,
-		on_hover: Callable = Callable(), orders: ArmyOrderMenu = null, given: Map3DView = null) -> Map3DView:
-	var view := given if given != null else Map3DView.create(Session.of(panel).kernel.data)  # given: the title's, already loaded
-	panel.add_child(view)
-	view.visible = false
-	if detail != null:
-		detail.follow(view)
-		detail.closed.connect(view.clear_selection)
-		detail.armies_requested.connect(view.select_armies)
-	if country != null:
-		country.follow(view)
-	if orders != null:
-		orders.follow(view)
-	if on_hover.is_valid():
-		view.country_hovered.connect(func(_code: String) -> void: on_hover.call())
-	return view
+## The reign, clock speed and day progress, handed in by the view's screen (#513:
+## a view reads no session); fed nothing, it draws no reign on a paused clock.
+var __state_fn: Callable = func() -> GameState: return null
+var __clock_fn: Callable = func() -> int: return 0
+var __day_fn: Callable = func() -> float: return 0.0
+## Feed the view (MapScreen.feed_from, the title) before its world loads; after,
+## this sets the context's fields too.
+func feed(state_fn: Callable, clock_fn := Callable(), day_fn := Callable()) -> Map3DView:
+	__state_fn = state_fn
+	if clock_fn.is_valid():
+		__clock_fn = clock_fn
+	if day_fn.is_valid():
+		__day_fn = day_fn
+	if _ctx != null:
+		_ctx.state_fn = __state_fn
+		_ctx.clock_fn = __clock_fn
+		_ctx.day_fn = __day_fn
+	return self
 
 func _ready() -> void:
 	Map3DPreview.bind_display(_display, _viewport)  # the editor keeps the scene's own
@@ -228,10 +229,9 @@ func _load_world() -> bool:
 	_ctx = Map3DContext.new(_repo, _meta, _world)
 	_ctx.viewport = _viewport
 	_ctx.view_size = size
-	var session := Session.of(self)  # once: the view is in the tree when its world loads
-	_ctx.state_fn = get_meta("state_fn") if has_meta("state_fn") else func() -> GameState: return session.kernel.state  # meta: the title's preview reign
-	_ctx.clock_fn = func() -> int: return session.clock.speed
-	_ctx.day_fn = func() -> float: return session.clock.day_progress
+	_ctx.state_fn = __state_fn   # fed by the screen (feed)
+	_ctx.clock_fn = __clock_fn
+	_ctx.day_fn = __day_fn
 	_ctx.window_scale_fn = _window_scale
 	_tier = Map3DQuality.resolve_here(GameSettings.path) if _tier == "" else _tier
 	_ctx.quality = Map3DQuality.merged(_repo, _tier, _overrides)  # the layers read the steps

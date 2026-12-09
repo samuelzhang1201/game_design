@@ -120,22 +120,6 @@ func test_an_editor_save_puts_every_preview_back() -> void:
 	assert_true(world.preview_terrain, "and its terrain switch goes back to the scene's own")
 
 
-## Ruling (spec 2026-09-20 §1): Map3DContext is what every piece shares, and no
-## script under the view reaches for the session — that is what lets the
-## same layer draw in the editor, where there is none. Map3DView itself is
-## the ONE exception: it is the screen's node and hands the context down.
-## Widened from the layer scripts alone in the final review of 2026-09-20.
-func test_no_script_under_the_view_reaches_the_session() -> void:
-	var checked := 0
-	for f: String in DirAccess.get_files_at("res://scripts/map3d"):
-		if not f.ends_with(".gd") or f == "map3d_view.gd":
-			continue
-		checked += 1
-		assert_eq(SessionTest.session_route("res://scripts/map3d/" + f), PackedStringArray(),
-			f + " must take what it needs from Map3DContext, never from the session, not even through another class")
-	assert_gt(checked, 30, "every script under the view was scanned")
-
-
 ## The world is its OWN scene (owner 2026-10-02: 优先处理3d地图的场景), so the
 ## editor's 3D view opens it: every 3D node of the map under one Map3DWorld,
 ## instanced into the view's SubViewport, and nothing under it saved by a

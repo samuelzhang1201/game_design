@@ -40,7 +40,7 @@ func before_all() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -201,7 +201,7 @@ func test_overlapping_symbols_pick_the_top_painted_unit_on_land_and_off_terrain(
 ## point. A click on one of its figures picks it whenever no other regiment's
 ## figure stands nearer the camera on that ray, never the town under it.
 func test_a_figure_clicked_picks_its_own_regiment_round_a_town() -> void:
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	v.size = Vector2(1600, 900)
 	add_child_autofree(v)
 	v.activate()

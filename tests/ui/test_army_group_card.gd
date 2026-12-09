@@ -2,7 +2,7 @@ extends SessionTest
 ## FORM ARMY on the regiment card (spec 2026-11-27-army-groups-design), driven
 ## through the view's real input path (Map3DView._gui_input, Shift-click as in
 ## test_army_multi_select.gd) with the card wired the way the screens wire it
-## (Map3DView.attach): form, a plain click selects the whole army, SELECT ARMY,
+## (MapScreen.attach): form, a plain click selects the whole army, SELECT ARMY,
 ## DISBAND.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -81,9 +81,9 @@ func test_form_reselect_and_disband() -> void:
 	add_child_autofree(host)
 	var card := MapDetailPanel.create()
 	add_child_autofree(card)
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	v.size = Vector2(800, 450)
-	Map3DView.attach(host, card, null, Callable(), null, v)
+	MapScreen.attach(host, card, null, Callable(), null, v)
 	v.visible = true
 	v.activate()
 	v.set_military(true)

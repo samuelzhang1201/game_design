@@ -47,7 +47,7 @@ func _bake() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.kernel.data, _dir + "/world.tscn")
+	var v := map_view(_dir + "/world.tscn")
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()

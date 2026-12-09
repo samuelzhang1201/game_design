@@ -17,7 +17,7 @@ const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 ## name -> argument count (defaults included). Underscored names are the
 ## private handlers and helpers the tests call directly.
 const METHODS := {
-	"scene_path_for": 1, "has_scene": 1, "create": 2, "attach": 6,
+	"scene_path_for": 1, "has_scene": 1, "create": 2, "feed": 3,
 	"load_field_map": 1, "kingdom_of_pick": 3, "pick_reach_px": 3,
 	"activate": 0, "deactivate": 0, "water_normals": 0, "sea_material": 0,
 	"river_material": 0, "refresh_borders": 0, "set_manor_theme": 1, "manor_theme": 0,
@@ -59,7 +59,7 @@ func _script_methods() -> Dictionary:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -77,7 +77,7 @@ func test_every_method_keeps_its_name_and_shape() -> void:
 
 
 func test_the_signals_are_kept() -> void:
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	add_child_autofree(v)
 	for key: String in SIGNALS:
 		assert_true(v.has_signal(key), key)

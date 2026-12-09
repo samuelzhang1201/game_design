@@ -56,7 +56,7 @@ static func create() -> CountryPanel:
 	return (load("res://scenes/panels/country_panel.tscn") as PackedScene).instantiate()
 
 
-## Put the panel in `column`; Map3DView.attach has it follow the map's hover.
+## Put the panel in `column`; MapScreen.attach has it follow the map's hover.
 static func attach(column: BoxContainer) -> CountryPanel:
 	var panel: CountryPanel = create()
 	column.add_child(panel)

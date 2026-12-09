@@ -48,7 +48,7 @@ func after_each() -> void:
 
 
 func _view(path: String = _fixture) -> Map3DView:
-	var v := Map3DView.create(session.kernel.data, path)
+	var v := map_view(path)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.activate()
@@ -189,7 +189,7 @@ func test_the_borders_rebuild_only_when_ownership_moves() -> void:
 
 
 func test_the_themes_are_one_layer_that_works_before_load() -> void:
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	v.size = Vector2(800, 450)
 	add_child_autofree(v)
 	v.set_manor_theme("heights")

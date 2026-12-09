@@ -87,7 +87,7 @@ func test_each_notice_says_what_to_run() -> void:
 
 func test_a_stale_build_shows_its_notice_and_does_not_load() -> void:
 	_manifest(JSON.stringify({"format_version": 1, "meta": WORLD}))
-	var v := Map3DView.create(session.kernel.data, _dir + "/world.tscn")
+	var v := map_view(_dir + "/world.tscn")
 	add_child_autofree(v)
 	v.activate()
 	assert_false(v.is_loaded())
