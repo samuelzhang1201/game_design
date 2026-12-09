@@ -24,7 +24,7 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   (`test_no_private_reach.gd`). A single underscore is older code and means "internal
   by convention".
 - **Headless.** Nothing in the kernel touches a Node, a scene, the session or a view class
-  (`test_kernel_isolation.gd`). Art, colours and terrain paint for kernel keys live in
+  (`tests/test_layers.gd`). Art, colours and terrain paint for kernel keys live in
   `scripts/common/`.
 - **The kernel stops at the regiment.** It keeps regiment-level state (position in
   whole metres, order, counts). Where each figure stands is the 3D map's, derived and
@@ -264,7 +264,8 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 
 | Test | Fails when |
 |---|---|
-| `test_kernel_isolation.gd` | the kernel names a ui/llm/common class (the session among them) |
+| `tests/test_layers.gd` | a script under `scripts/` names a class or script of a higher layer (`CLAUDE.md`, "Layers") — by `class_name` in its code, by `preload`/`load` of a script, or through the scripts a preloaded scene or resource attaches — and the pair is not in its sorted `KNOWN` list; or a `KNOWN` entry no longer occurs |
+| `test_kernel_access.gd` | code outside the kernel writes its state or steps it; the kernel starts a thread; a war class is not `RefCounted` |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
 | `test_session_lookup.gd` | code names the old `Game` autoload; a script under `scripts/` other than `GameRoot` and `Session` makes or provides a session; code reads a kernel member through the session (`session.state`); a getter calls `Session.of`, or a view's `session` is not set in `_enter_tree` |
