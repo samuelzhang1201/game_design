@@ -51,9 +51,6 @@ var _music: Button
 ## The speaker's two faces, set on the scene.
 @export var speaker_on: Texture2D
 @export var speaker_off: Texture2D
-## The title's last frame, kept as the reign begins for TableLanding (GameRoot
-## takes it once, after the switch).
-static var landing_frame: Texture2D
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -178,7 +175,7 @@ func leave(done: Callable, to: GameState = null) -> bool:
 			fade.tween_property(n, "modulate:a", 0.0, session.kernel.data.bal("ui_title_sweep_s") * 0.35)
 	_realm.swept.connect(func() -> void:
 		# the map as it lies now becomes the sheet that is laid on the table
-		landing_frame = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
+		session.landing_frame = ImageTexture.create_from_image(get_viewport().get_texture().get_image())
 		done.call(), CONNECT_ONE_SHOT)
 	_realm.sweep(to)
 	return true

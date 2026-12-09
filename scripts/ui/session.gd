@@ -47,6 +47,9 @@ var news_day := -1
 var heard_tick := -1
 var heard_ids: Array[String] = []
 var heard_all := false
+## The title's last frame, kept as the reign begins for TableLanding (MainMenu
+## sets it as its sweep ends; GameRoot takes it once, after the switch).
+var landing_frame: Texture2D
 ## The title's live map, handed to the reign's first screen
 ## (TitleRealm.hand_over / take_handed); null once taken.
 var handed_map: Map3DView

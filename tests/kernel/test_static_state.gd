@@ -106,13 +106,6 @@ const SCOPED := [
 	"kernel/state_tx.gd:__open",
 ]
 
-## KNOWN DEBT: a session's screen state kept process-wide. #513 moves each to
-## the session or its screen; nothing new joins this list.
-const SESSION_DEBT := [
-	"ui/main_menu.gd:landing_frame",
-]
-
-
 func test_every_static_var_is_listed_with_its_reason() -> void:
 	var listed := _listed()
 	var found := _found()
@@ -126,7 +119,7 @@ func test_every_static_var_is_listed_with_its_reason() -> void:
 func test_each_is_listed_once() -> void:
 	var seen := {}
 	var twice: Array = []
-	for list: Array in [DATA, ASSETS, SWITCHES, INSTRUMENTS, ERRORS, SCOPED, SESSION_DEBT]:
+	for list: Array in [DATA, ASSETS, SWITCHES, INSTRUMENTS, ERRORS, SCOPED]:
 		for k: String in list:
 			if seen.has(k):
 				twice.append(k)
@@ -136,7 +129,7 @@ func test_each_is_listed_once() -> void:
 
 func _listed() -> Dictionary:
 	var out := {}
-	for list: Array in [DATA, ASSETS, SWITCHES, INSTRUMENTS, ERRORS, SCOPED, SESSION_DEBT]:
+	for list: Array in [DATA, ASSETS, SWITCHES, INSTRUMENTS, ERRORS, SCOPED]:
 		for k: String in list:
 			out[k] = true
 	return out
