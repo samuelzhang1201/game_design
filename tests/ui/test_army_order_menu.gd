@@ -637,7 +637,7 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	assert_not_null(_menu.shown_confirm())
 	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, code, to)
 	var order := SupplyLines.rear_order(session.kernel.data, session.kernel.state, code, ok)
-	assert_eq(_menu.supply_choice(), String(order[0]) if String(ok[order[0]]) == "" else "",
+	assert_eq(_menu.supply_choice(), String(order[0]) if Msg.is_ok(ok[order[0]]) else "",
 		"no line yet: the nearest town on our side pressed (ruling 20)")
 	_menu.shown_confirm().select_supply("")
 	var town := ""

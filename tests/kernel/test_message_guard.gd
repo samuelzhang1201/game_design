@@ -61,17 +61,20 @@ func test_the_validators_return_no_sentence() -> void:
 	assert_eq(offences, [], "a validator returns Msg.make(key, params) or Msg.legacy(text)")
 
 
-## The refusals moved to keys outside ActionSystem (I18N.md §9, step 15a), by
-## file and function: none returns a sentence or sets one as a "reason".
+## The refusals moved to keys outside ActionSystem (I18N.md §9, steps 15a and
+## 15b), by file and function: none returns a sentence or sets one as a
+## "reason" or an "error".
 const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
 	"battle_formation.gd": ["refusal"],
 	"battle_orders.gd": ["refusal", "preview"],
+	"map_manors.gd": ["purchase_kind", "building_blocked"],
+	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
 }
 
 func test_the_moved_refusals_return_no_sentence() -> void:
 	var func_re := RegEx.create_from_string("^(?:static\\s+)?func\\s+(\\w+)")
-	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\\bwhy\\s*=\\s*\"[^\"]* [^\"]*\"|\"reason\"\\s*:\\s*\"[^\"]* [^\"]*\"")
+	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\\bwhy\\s*=\\s*\"[^\"]* [^\"]*\"|\"(reason|error)\"\\s*:\\s*\"[^\"]* [^\"]*\"")
 	var offences: Array = []
 	for file: String in MOVED:
 		var seen: Array = []

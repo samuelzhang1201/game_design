@@ -149,13 +149,13 @@ func test_a_march_supply_town_must_reach_the_column_now_and_the_end() -> void:
 	repo.balance["supply_ahead_km"] = 1000000   # the reach alone (no town ahead: ruling 20 is tested below)
 	var lax := SupplyLines.march_eligibility(repo, s, code, here + Vector2(400, 0))
 	for town: String in lax:
-		assert_eq(String(lax[town]), "", "within a thousand wagon days every town reaches")
+		assert_eq(lax[town], Msg.ok(), "within a thousand wagon days every town reaches")
 	repo.balance["supply_point_max_days"] = int(SupplyLines.wagon_days(repo, 0))   # one day: only a very near town
 	var end := here + Vector2(5000, 0)
 	var strict := SupplyLines.march_eligibility(repo, s, code, end)
 	for town: String in strict:
-		if String(SupplyLines.eligibility(repo, s, code)[town]) == "":
-			assert_string_contains(String(strict[town]), "end", "a town reaching the column now but not the end says so")
+		if Msg.is_ok(SupplyLines.eligibility(repo, s, code)[town]):
+			assert_eq(Msg.key_of(strict[town]), "order.refused.supply_too_far_end", "a town reaching the column now but not the end says so")
 
 
 # --- never a town ahead of the column (owner 2026-10-08, spec 2026-10-08-war-room-draw-orders ruling 20)
@@ -222,7 +222,7 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 				continue
 			assert_eq(not Msg.is_ok(e[town]), want, town + " ahead only by distance from the capital")
 			if want:
-				assert_string_contains(String(e[town]), "frontier")
+				assert_eq(e[town], Msg.make("order.refused.supply_ahead", {"town": town}))
 		checked += 1
 	assert_gt(checked, 0)
 
