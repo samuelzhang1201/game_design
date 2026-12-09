@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://cuwqxg2ny0638" path="res://scripts/ui/load_wheel.gd" id="2_qj31s"]
 
 [node name="LoadWheel" type="TextureRect" unique_id=1385513812]
-editor_description = "The launch black's loading wheel (owner 2026-10-12, item 16): the map's compass art, turned by load_wheel.gd at map_compass_turn_deg_per_s."
+editor_description = "The launch black's loading wheel (2026-10-12, item 16): the map's compass art, turned by load_wheel.gd at map_compass_turn_deg_per_s."
 custom_minimum_size = Vector2(72, 72)
 offset_right = 72.0
 offset_bottom = 72.0

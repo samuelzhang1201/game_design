@@ -1,4 +1,4 @@
-"""The courier re-rigged and re-animated the way the cavalry was (owner 2026-10-07: 请根据最新骑兵动作建模
+"""The courier re-rigged and re-animated the way the cavalry was (2026-10-07: 请根据最新骑兵动作建模
 流程，重新设计信使的动作 -- GALLOP a four-beat gallop, IDLE; the existing game mesh). The royal rig's
 helpers are exec'd first, then this file points them at the courier:
 

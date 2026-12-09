@@ -184,7 +184,7 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 	# Begun, not standing (2026-09-13): the mill takes its build_days.
 	assert_eq(MapManors.buildings_of(s, cell), [])
 	assert_true(MapManors.is_building(s, cell, "mill"))
-	# The lord's own civil goods pay for the work (owner 2026-09-14); only the
+	# The lord's own civil goods pay for the work (2026-09-14); only the
 	# surveyor's fee leaves the crown's chest.
 	assert_almost_eq(s.metrics["treasury"], before - 1.0, 0.001)
 	assert_almost_eq(s.metrics["lord_civil"], grain_before - float(data.manor_buildings["mill"]["civil_cost"]), 0.001)
@@ -232,7 +232,7 @@ func test_seizing_is_gated_and_costs_legitimacy_unrest_and_the_houses_regard() -
 	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.cooldown")
 	data.balance["manor_seize_enabled"] = 0.0
 
-## Building needs the province, not just the manor (owner 2026-09-13): a
+## Building needs the province, not just the manor (2026-09-13): a
 ## manor bought in another house's province cannot be built on until the
 ## crown controls the province.
 func test_building_needs_a_province_the_crown_controls() -> void:
@@ -253,7 +253,7 @@ func test_building_needs_a_province_the_crown_controls() -> void:
 	assert_true(MapManors.crown_controls(data, s, province))
 	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "mill"}), s), Msg.ok())
 
-## The chief good (owner 2026-09-13): a crown manor in a province the crown
+## The chief good (2026-09-13): a crown manor in a province the crown
 ## controls may be turned to any good its land allows, for the focus's
 ## switch cost and the reeve's fee; the same focus twice, or a manor in a
 ## province the crown does not control, is refused.
@@ -295,7 +295,7 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 			assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_FOCUS",
 				{"manor": foreign, "focus": String(f_allowed[1])}), s)), "order.refused.manor_province_uncontrolled")
 
-## Room and demolition (owner 2026-09-13): a manor takes manor_slots_base
+## Room and demolition (2026-09-13): a manor takes manor_slots_base
 ## works, no more; a building or a work can be pulled down for
 ## manor_demolish_refund of its cost, less the wreckers' fee.
 func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
@@ -380,7 +380,7 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	var cell := _crown_manor()
 	var civil := int(float(data.manor_buildings["palisade"]["civil_cost"]))
 	assert_gt(civil, 0)
-	# The lord's own stores and purse pay for his manors (owner 2026-09-14);
+	# The lord's own stores and purse pay for his manors (2026-09-14);
 	# the crown's treasury pays only the orders' fees.
 	s.metrics["lord_civil"] = float(civil - 1)
 	s.metrics["grain"] = 100000.0
@@ -431,7 +431,7 @@ func test_metric_cost_of_reads_the_rows_pool_charge() -> void:
 	assert_eq(OrderCosts.metric_cost_of(data, "LEVY_RAISE", "grain"), 0.0)
 	assert_eq(OrderCosts.metric_cost_of(data, "COUNCIL_CONSULT", "strategic"), 0.0)
 
-## Where a building may stand (owner 2026-09-14): its `land` must hold on the
+## Where a building may stand (2026-09-14): its `land` must hold on the
 ## manor, the buildings in its `prereq` must already stand, and every
 ## building yields something once it does.
 func test_buildings_need_their_land_and_their_prerequisites() -> void:

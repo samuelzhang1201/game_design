@@ -1,7 +1,7 @@
 class_name ArmyGround
 extends RefCounted
-## The ground a unit holds (owner 2026-10-07, spec docs/superpowers/specs/
-## 2026-10-07-army-split-and-ground-design.md §4; clearance, owner 2026-10-14,
+## The ground a unit holds (2026-10-07, spec docs/superpowers/specs/
+## 2026-10-07-army-split-and-ground-design.md §4; clearance, 2026-10-14,
 ## spec 2026-10-14-unit-clearance-and-scouting-design): every land unit holds
 ## ground — a column on the march too (`held_taken`), a fleet never — and no
 ## two stand within the sum of their arms' clearance radii (army_clearance.csv) of each other (MarchClearance, the
@@ -10,7 +10,7 @@ extends RefCounted
 ## from the east counter-clockwise); a unit takes the first free slot at its
 ## arm's ring (data/army/army_split.csv start_ring) or further out. Ring 0 is a
 ## town's SEAT, never a camp; in the field it goes to whoever comes first.
-## Round a TOWN the camps stand outside the walls (R16, owner 2026-10-08: 城外):
+## Round a TOWN the camps stand outside the walls (R16, 2026-10-08: 城外):
 ## the arm's ring counts from the first past the town's reach.
 
 ## No slot (none free within army_slot_max_rings).
@@ -333,7 +333,7 @@ static func put(entry: Dictionary, p_m: Vector2i) -> void:
 ## camp slot nearest that point (free_slot). A column halted short of a held
 ## town it was bound for (its `halt_aim_m` within that town's reach),
 ## within army_spread_reach_m of the town's point, camps by that town as a
-## host spreads round its target (owner 2026-11-22): the free slot nearest its
+## host spreads round its target (2026-11-22): the free slot nearest its
 ## halt point inside that circle; with none free there, in the field.
 static func settle(repo: DataRepository, state: GameState, code: String, near_m := NONE) -> void:
 	var entry: Dictionary = state.regiments.get(code, {})
@@ -381,8 +381,8 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 
 
 ## A unit's march order has taken effect (ArmySystem.set_march): it leaves
-## its camp and, holding a seat, empties it. The seat stays empty (owner
-## 2026-11-22: no camped unit is moved in to fill it); a unit that arrives in
+## its camp and, holding a seat, empties it. The seat stays empty 
+## (2026-11-22: no camped unit is moved in to fill it); a unit that arrives in
 ## the town (`settle`) or is ordered to it (ARMY_SEAT, `take_seat`) takes it.
 static func leave(repo: DataRepository, state: GameState, code: String) -> void:
 	# what it followed in camp marches on as its own (laws spec §2.4): read
@@ -449,7 +449,7 @@ static func take_seat(repo: DataRepository, state: GameState, code: String) -> b
 
 
 ## A seat whose town its holder's kingdom no longer holds is cleared. An empty
-## seat is never refilled from the camp (owner 2026-11-22).
+## seat is never refilled from the camp (2026-11-22).
 static func reconcile(repo: DataRepository, state: GameState) -> void:
 	var towns := state.town_seat.keys()
 	towns.sort()

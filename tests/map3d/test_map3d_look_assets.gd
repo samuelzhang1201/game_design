@@ -2,7 +2,7 @@ extends SessionTest
 ## The 3D map's look as editor-visible assets (spec 2026-09-20 §2): each
 ## material a .tres of its shader, with committed 512 px preview textures for
 ## a checkout without the git-ignored full-resolution ones. Since 2026-10-02
-## (owner: the look lives in the editor) a CONVERTED material carries its
+## (the look lives in the editor) a CONVERTED material carries its
 ## tuned numbers too — test_map3d_editor_owned_look.gd holds those — and the
 ## rest still hold only their look assets until they are converted.
 
@@ -50,7 +50,7 @@ func test_the_previews_are_committed_and_small() -> void:
 		assert_lte(maxi(tex.get_width(), tex.get_height()), 512, key)
 
 
-## The materials whose tuned numbers live in the .tres (owner 2026-10-02):
+## The materials whose tuned numbers live in the .tres (2026-10-02):
 ## test_map3d_editor_owned_look.gd holds them; the others are not yet converted.
 const EDITOR_OWNED := ["water_sea", "water_river", "road_line", "trail_line", "cloud_deck", "cloud_shadow",
 	"settlement_ring", "selection_ring", "precip_fall", "precip_drop_rain", "precip_drop_snow",

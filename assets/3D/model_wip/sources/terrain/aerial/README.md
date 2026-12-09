@@ -25,7 +25,7 @@ two maps before `build_pack.sh`:
 blobs to their surroundings' light at low frequency, keeping the grain: tiled
 every 200 m they read as black pits all over the hills.
 
-The upland, regenerated (owner 2026-10-06: "ok" to new art for it): `aerial_upland.png`
+The upland, regenerated (2026-10-06: "ok" to new art for it): `aerial_upland.png`
 is T-74 (seed 954159499, Z-Image, `STYLE_CORE_aerial_ground.txt`: a rough upland
 from an aircraft at 600 m, dry golden grass with a few irregular scree patches tens
 of metres across). T-54's white stones repeated every 200 m tile (critics: stamped
@@ -45,7 +45,7 @@ bake's snow margin, not this picture.
 Seven low-feature pictures from `assets/imagegen/ground_v2_prompts.csv` with
 `STYLE_CORE_aerial_ground_v2.txt` (Z-Image Turbo on the Windows desktop,
 `COMFYUI_URL=http://192.168.4.85:8188 generate.py --prompts-file ground_v2_prompts.csv
---style-file STYLE_CORE_aerial_ground_v2.txt --model zimage`), the owner's picks:
+--style-file STYLE_CORE_aerial_ground_v2.txt --model zimage`), the picks:
 
 | file | prompt | seed | layer |
 |---|---|---|---|
@@ -68,7 +68,7 @@ Packed with:
 
 ## The high ground (spec 2026-10-13-map-art-phase2, B)
 
-Owner-approved 2026-10-13 ("同意 A/B/C"), Z-Image on the Windows desktop
+Approved 2026-10-13 ("同意 A/B/C"), Z-Image on the Windows desktop
 (style core `STYLE_CORE_aerial_ground.txt`; its prompt sheet is no longer kept):
 
 | file | prompt | seed | layer |
@@ -81,7 +81,7 @@ Owner-approved 2026-10-13 ("同意 A/B/C"), Z-Image on the Windows desktop
     python3 tools/map3d/pack_aerial.py assets/3D/model_wip/sources/terrain/aerial/p2_ridge.png p2_ridge --height-gain 1.4 --saturation 0.7 --lift-darks 0.6 --match-mean '#7A7060'
     python3 tools/map3d/pack_aerial.py assets/3D/model_wip/sources/terrain/aerial/p2_snow.png p2_snow --flatten-keep 0.0 --contrast 0.7 --saturation 0.3 --height-gain 0.9 --rough 0.75
 
-## The frontal rock face (owner-approved 2026-10-13, "批准")
+## The frontal rock face (2026-10-13, "批准")
 
 `p3_rock_face.png` is R-01 (seed 954159498, Z-Image; its prompt sheet and
 style core are no longer kept): a weathered sandstone face photographed straight on,

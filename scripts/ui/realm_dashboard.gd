@@ -13,7 +13,7 @@ var session: Session
 
 const RESOURCES := ["treasury", "grain", "population", "army"]
 ## The army's drill joined the temper when the top bar gave up everything
-## but the purses (owner 2026-09-14).
+## but the purses (2026-09-14).
 const TEMPER := ["unrest", "legitimacy", "army_quality", "peasant_contentment", "church_opinion"]
 
 var _title: Label
@@ -22,7 +22,7 @@ var _temper: BarChart
 var _people: PieChart
 var _host: BarChart
 var _provinces: BarChart
-## THE WAR TABLE's report (owner 2026-10-01): the steward's line under the
+## THE WAR TABLE's report (2026-10-01): the steward's line under the
 ## title, and the people and the host written as sentences in place of the
 ## pie and the host's bars — the same figures, in the paper's own voice.
 var _sub: Label
@@ -40,7 +40,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The card is scenes/panels/realm_dashboard.tscn (owner 2026-10-02: the look lives
+## The card is scenes/panels/realm_dashboard.tscn (2026-10-02: the look lives
 ## in the editor): its lines name Dash* theme kinds, which the report's paper
 ## theme writes in the paper's ink and size and game_theme.tres in the
 ## leather's — so the same card is the steward's report on the war table and
@@ -66,7 +66,7 @@ func _ready() -> void:
 	for key in RESOURCES:
 		_resource_values[key] = _body.get_node("Resources/Pair_%s/Value_%s" % [key, key])
 		var cap: Label = _body.get_node("Resources/Pair_%s/Name_%s" % [key, key])
-		# Each figure names itself under it (owner 2026-09-28, second
+		# Each figure names itself under it (2026-09-28, second
 		# critique); on the report in the paper's lower case
 		cap.visible = named_figures
 		var word := String((session.kernel.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
@@ -86,7 +86,7 @@ func _ready() -> void:
 	_temper.tally = table
 	_people.visible = not table
 	_host.visible = not table
-	# The gauges name themselves (owner 2026-09-28) unless the balance keeps
+	# The gauges name themselves (2026-09-28) unless the balance keeps
 	# the 2026-09-13 icons-only card.
 	var named: bool = session.kernel.data != null and float(session.kernel.data.balance.get("ui_dimension_labels", 0.0)) > 0.0
 	_temper.named = named
@@ -125,7 +125,7 @@ func refresh() -> void:
 		if key == "unrest" and value >= data.bal("concern_unrest_high"):
 			color = UiPalette.ink("bad")
 		# The dimension's art stands for the label on the card; the label is
-		# the tooltip (owner 2026-09-13).
+		# the tooltip (2026-09-13).
 		temper.append({"label": label, "dimension": key, "value": value, "color": color,
 			"text": str(int(value))})
 	_temper.set_rows(temper, 100.0)
@@ -181,8 +181,8 @@ static func _people_sentence(pop: Dictionary) -> String:
 	var towns := roundi(100.0 * float(pop["urban"]) / total)
 	return "Of every hundred souls, %d live in towns and %d keep the land." % [towns, 100 - towns]
 
-## Urban and rural population of the provinces the crown controls (owner
-## 2026-09-13: the crown's economy is its own land, not the kingdom's),
+## Urban and rural population of the provinces the crown controls 
+## (2026-09-13: the crown's economy is its own land, not the kingdom's),
 ## live through the ledger.
 func _people_of_crown() -> Dictionary:
 	var out := {"urban": 0.0, "rural": 0.0}

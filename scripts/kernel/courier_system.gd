@@ -1,9 +1,9 @@
 class_name CourierSystem
 extends RefCounted
-## Couriers (owner 2026-09-27, spec docs/superpowers/specs/2026-09-27-courier-core-design.md):
+## Couriers (2026-09-27, spec docs/superpowers/specs/2026-09-27-courier-core-design.md):
 ## an order to a regiment rides from the king's physical position and takes effect only when
-## the courier reaches the column. One courier per TARGET BATCH (owner
-## 2026-10-10: 如果信息传递的target是同一个object，只需要一个信使): an order for a
+## the courier reaches the column. One courier per TARGET BATCH 
+## (2026-10-10: 如果信息传递的target是同一个object，只需要一个信使): an order for a
 ## regiment whose courier has not yet set out rides with him (`orders`, run in
 ## sequence on delivery, one fee, one receipt); gone on delivery.
 ## The route is the road network's fastest (RoadGraph); the pace each day is
@@ -11,7 +11,7 @@ extends RefCounted
 ## weather (Weather). Whole metres and whole per-mille throughout; couriers
 ## ride in id order.
 ##
-## A courier rides EVENLY to the end of the day he arrives (owner 2026-10-02:
+## A courier rides EVENLY to the end of the day he arrives (2026-10-02:
 ## 信使移动的逻辑不对，应该是收到命令-》游戏开始信使出发，如果是一天的话，意味着这天
 ## 结束的时候到达目的地。而不是一下子就飞快的到达！游戏显示的到达天数全部以当天结束为准):
 ## each day he rides only his share of what is left — the clear-road metres
@@ -99,7 +99,7 @@ static func _burg_px(b: Dictionary) -> Vector2:
 ## courier network's fastest route (roads, trails and rivers, gone round
 ## ground too steep) to the reached node nearest the target, across country
 ## (water open, at sea pace) to the target; the off-network legs go round
-## scarps by MarchPath's water-open grid (owner 2026-10-11). Farther than
+## scarps by MarchPath's water-open grid (2026-10-11). Farther than
 ## courier_offroad_max_km from any node: one such leg.
 static func path_between(repo: DataRepository, from_px: Vector2, to_px: Vector2) -> Array:
 	var a := ArmySystem.pack_to_metres(repo, from_px)
@@ -267,7 +267,7 @@ static func order_with(c: Dictionary, codes: Array) -> Dictionary:
 
 
 ## The courier an order for `code` rides with instead of a courier of its own
-## ({} for none; owner 2026-10-10): the NEWEST courier for that regiment, of
+## ({} for none; 2026-10-10): the NEWEST courier for that regiment, of
 ## the same kind, not yet set out (issued today, no day ridden), riding to the
 ## column — never a spy, a decree, or a supply order riding to its town, and
 ## never for a decree or an order bound for a town itself. The newest only,
@@ -351,7 +351,7 @@ static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to
 
 
 ## Days until `code` stands at `dest_px` if a march there were ordered now —
-## ONE figure, the courier's ride and the march after it (owner 2026-10-02:
+## ONE figure, the courier's ride and the march after it (2026-10-02:
 ## 显示一个总的到达日): his days (none for a regiment that takes its orders
 ## directly), then the march from where it stands, walked over the ground and
 ## the weather it will meet (ArmySystem.march_days_between), each counted in
@@ -529,12 +529,12 @@ static func _is_king_report(c: Dictionary) -> bool:
 
 ## Where a courier's NEXT day on the road takes him: the kernel's own ride run
 ## on a copy, so the map draws him riding it as the day passes instead of a
-## day behind (owner 2026-09-28: he stood still a whole day after play was
+## day behind (2026-09-28: he stood still a whole day after play was
 ## pressed). {points: the points he passes in whole metres, ending where the
 ## day leaves him ([] when he will not ride); share: the share of the day his
-## ride takes — the whole day, since he rides evenly to the day's end (owner
-## 2026-10-02); ends: true when that day's ride delivers, AS THE DAY ENDS (the
-## map fades him out then, owner 2026-09-30: 信使送到信息后要立即淡化消失)}.
+## ride takes — the whole day, since he rides evenly to the day's end 
+## (2026-10-02); ends: true when that day's ride delivers, AS THE DAY ENDS (the
+## map fades him out then, 2026-09-30: 信使送到信息后要立即淡化消失)}.
 ## Nothing of `state` or `c` is written.
 static func ride_ahead(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
 	var before: Array = []
@@ -575,14 +575,14 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 
 ## Where the next day leaves a regiment, in whole metres (ArmySystem.march_ahead
 ## on a copy of its row). A courier delivering that day changes nothing: his
-## order takes effect as the day ENDS, after the march (owner 2026-10-02), so
+## order takes effect as the day ENDS, after the march (2026-10-02), so
 ## the column marches on it from the next day. Nothing is written.
 static func day_ahead_of(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	var entry: Dictionary = (state.regiments.get(code, {}) as Dictionary).duplicate(true)
 	return ArmySystem.march_ahead(repo, state, code, entry)
 
 
-## The day now running's march of a regiment (owner 2026-10-10: a piece cut a
+## The day now running's march of a regiment (2026-10-10: a piece cut a
 ## corner over the scarp its column walks round): the corners of its route it
 ## passes today, then where the day leaves it (day_ahead_of), whole metres.
 static func day_path_of(repo: DataRepository, state: GameState, code: String) -> Array:
@@ -603,7 +603,7 @@ static func passed_points(old_path: Array, new_size: int, now: Vector2i) -> Arra
 	return out
 
 
-## The clear-road metres a courier rides on `today` (owner 2026-10-02): what
+## The clear-road metres a courier rides on `today` (2026-10-02): what
 ## is still ahead of him, under `today`'s weather, over the whole days it takes
 ## (days_for), rounded up — never more than his day_budget — so he keeps one
 ## pace to the end of his last day and reaches the column as it ends, never
@@ -808,7 +808,7 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		return out
 	var entry: Dictionary = state.regiments.get(code, {})
 	if action == "BATTLE_FORMATION":
-		# A formation courier from an old save arrives to retired formations (owner R-H).
+		# A formation courier from an old save arrives to retired formations (R-H).
 		return {"type": "lapsed", "said": Msg.make(BattleFormation.RETIRED)}
 	if action == "ARMY_STANCE":
 		return _deliver_stance(repo, state, c, order, entry)

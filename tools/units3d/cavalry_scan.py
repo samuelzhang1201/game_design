@@ -1,8 +1,8 @@
-"""The cavalry piece from two CC0 museum scans (owner 2026-09-25, route A:
+"""The cavalry piece from two CC0 museum scans (2026-09-25, route A:
 "CC0 素材改造", keep design "Z-Image C"; the lofted model_cavalry.py was
 ruled "太丑太简陋"; and "最终要适合在游戏里使用，太高的多边形面也没意义").
 
-  # inside the owner's running Blender (Blender MCP), scene `cavalry_c`:
+  # inside the running Blender (Blender MCP), scene `cavalry_c`:
   exec(open(".../tools/units3d/cavalry_scan.py").read(), {"__name__": "live"})
   # or headless:
   blender -b --factory-startup --python tools/units3d/cavalry_scan.py
@@ -28,8 +28,7 @@ Game budget: the horse is collapsed to HORSE_TRIS, the knight to RIDER_TRIS;
 their scan detail survives as a baked tangent normal map. ONE material over
 a 2048 atlas (albedo, normal, metallic-roughness): the horse's half, the
 knight's half, and 512 px tiles for the tack. The rig, the three actions,
-and the export are model_cavalry.py's, bone for bone. No base (owner
-2026-09-27: 撤除所有底座): the hooves stand on z = 0, on the map itself.
+and the export are model_cavalry.py's, bone for bone. No base (2026-09-27: 撤除所有底座): the hooves stand on z = 0, on the map itself.
 """
 import bpy
 import bmesh

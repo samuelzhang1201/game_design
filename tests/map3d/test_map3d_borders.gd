@@ -114,7 +114,7 @@ func test_seam_lines_cover_every_kingdoms_seams() -> void:
 				assert_lt(near, 1.0, "%s's seam end %s lies on some chain" % [code, end])
 
 
-## No kingdom ring curls (owner 2026-09-19).
+## No kingdom ring curls (2026-09-19).
 func test_kingdom_lines_do_not_curl() -> void:
 	var repo := SuiteData.repo()
 	var st := SuiteData.campaign(repo, 7)

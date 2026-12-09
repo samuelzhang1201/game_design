@@ -33,7 +33,7 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView, p_tooltip: Label,
 ## within map3d_pick_px of it (or on its ring), {"kind": "province", "code"}
 ## for the province under it, {} for the sea or the sky.
 ##
-## Only a SHOWN ring is picked (final review, owner 2026-09-18): a burg whose
+## Only a SHOWN ring is picked (final review, 2026-09-18): a burg whose
 ## camera distance has reached its tier's max_view_m x the ring's fade_start
 ## — where settlement_ring.gdshader begins to fade it — is skipped, so a
 ## click on a thinned village's empty spot names the province under it.
@@ -43,7 +43,7 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView, p_tooltip: Label,
 ## comparing world distances: at a steep near-zoom grazing angle a small
 ## terrain-height error swings the raycast's XZ landing point by far more
 ## than the ring's own on-screen radius, so a world-space reach either picked
-## nothing (fix round 1, owner 2026-09-18) or had to be absurdly generous.
+## nothing (fix round 1, 2026-09-18) or had to be absurdly generous.
 ## Screen space matches what the player is actually aiming at, a ring of
 ## constant screen size, and needs no distance conversion at all.
 func pick_at(pos: Vector2) -> Dictionary:
@@ -57,7 +57,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 			var marker: Dictionary = armies[i]  # later ink is painted on top
 			if (marker["rect"] as Rect2).has_point(pos): return army_pick(marker)
 	# Pieces round a town overlap on screen (the near one's box over the far
-	# one's figures, owner 2026-11-22): the piece whose FIGURES the click's ray
+	# one's figures, 2026-11-22): the piece whose FIGURES the click's ray
 	# meets first is the one drawn there, and takes the click over the town
 	# under it — against the sky too. A badge is drawn over the pieces.
 	if not view.unit_symbol_mode and not view.manor_badges().any(func(b: Dictionary) -> bool: return (b["rect"] as Rect2).has_point(pos)):
@@ -112,7 +112,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 		var d := (armies[i]["pos"] as Vector2).distance_to(pos)
 		if d <= reach and d < town_d:
 			return army_pick(armies[i])
-	# A committed march's end ring opens its route (owner 2026-09-27).
+	# A committed march's end ring opens its route (2026-09-27).
 	for e: Dictionary in view.route_ends():
 		if (e["pos"] as Vector2).distance_to(pos) <= ctx.repo.bal("map_army_pick_px"):
 			return {"kind": "route", "code": String(e["code"])}
@@ -134,7 +134,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 		if (b["rect"] as Rect2).has_point(pos):
 			return {"kind": "burg", "code": String(b["burg"])}
 	# Under HEIGHTS a high or low point (spec 2026-09-19-map3d-heights), ranked
-	# against the settlements (Task 7; simplified owner 2026-09-20, change 3:
+	# against the settlements (Task 7; simplified 2026-09-20, change 3:
 	# pick_reach_px is now the settlement's ONE click geometry, no longer a
 	# tighter "exact dot" inside a looser "click floor" — a settlement within
 	# reach always beats a mark, a mark's own box beats its grown rect).
@@ -343,7 +343,7 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 	if obj != _hover_obj:
 		_hover_obj = obj
 		var label := "The king" if String(obj.get("kind", "")) == "king" else MapObjects.label_of(repo, obj, state)
-		# under MANORS a manor's hover reads its bars too (owner 2026-10-04)
+		# under MANORS a manor's hover reads its bars too (2026-10-04)
 		if String(obj.get("kind", "")) == "manor" and label != "":
 			var bars := ManorBars.words_of(ManorBars.row_of(repo, state, int(obj["cell"])))
 			if bars != "":

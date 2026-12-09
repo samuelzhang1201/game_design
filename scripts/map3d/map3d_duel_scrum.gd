@@ -1,7 +1,7 @@
 class_name Map3DDuelScrum
 extends RefCounted
 ## The mixed fight in the duel driver (spec 2026-11-21-infantry-melee-scrum-design.md;
-## owner: 双方兵人应该在战场上混在一起): per battle one fighting ZONE per opposed unit
+## 双方兵人应该在战场上混在一起): per battle one fighting ZONE per opposed unit
 ## pairing, each unit fighting in its own lane (Map3DScrum.lanes; spec
 ## 2026-12-03-battle-standoff-and-lanes §3), a point in it per figure (hashed, then
 ## kept while its zone is), each pair met at its blows' reach (Map3DDuel.pair_spacing)
@@ -195,7 +195,7 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	var was: Vector2 = child.get("duel_offset", Vector2.INF)
 	var step_max := float(tune["step_max_h"]) * float(f["h"])
 	if was == Vector2.INF:
-		child["pace"] = float(tune.get("charge_pace", 1.0))  # into the fight at the charge (owner 2026-12-05: 快速行进到战场)
+		child["pace"] = float(tune.get("charge_pace", 1.0))  # into the fight at the charge (2026-12-05: 快速行进到战场)
 	else:
 		child.erase("pace")
 	if was != Vector2.INF and (was.distance_to(offset) <= float(tune["settle_h"]) * float(f["h"])

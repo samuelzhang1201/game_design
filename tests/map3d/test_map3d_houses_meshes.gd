@@ -57,13 +57,13 @@ func test_every_mesh_stands_on_its_origin_at_the_claimed_size() -> void:
 		if mesh != null:
 			var aabb := mesh.get_aabb()
 			# the floor is the origin; below it only the stone footing under the
-			# walls (owner 2026-09-25), deep enough for the bake's tallest fall
+			# walls (2026-09-25), deep enough for the bake's tallest fall
 			# (map3d_bake.csv house_max_drop_m) at the smallest a house is drawn
 			var footing := -aabb.position.y
 			# by its seat (Map3DHouses.seat_of): a house on its highest ground needs
 			# a footing down the steepest plot; a wall tower, gate or module stands on
 			# its centre's ground with its own masonry running on down (no house
-			# footing, owner 2026-10-04); a pier or a ship floats on the sea
+			# footing, 2026-10-04); a pier or a ship floats on the sea
 			match String(row.get("seat", "highest")):
 				"highest":
 					assert_gt(footing * MIN_DRAWN_SCALE, session.kernel.data.map3d_bake["house_max_drop_m"],
@@ -104,8 +104,8 @@ func test_the_manifests_tris_is_the_meshs_real_triangle_count() -> void:
 				type + "'s houses.json tris must equal the mesh's real triangle count, not its face count")
 
 
-## The largest hole a house mesh may carry, in metres across (owner
-## 2026-09-22: 水密性前提要重定, after asking "一般游戏的3d模型不能是空壳吗").
+## The largest hole a house mesh may carry, in metres across 
+## (2026-09-22: 水密性前提要重定, after asking "一般游戏的3d模型不能是空壳吗").
 ## It cannot: a game mesh is a SHELL, only its visible surface exists, and
 ## demanding a closed solid was the wrong premise — it failed 13 of the 14
 ## shipped meshes for cracks nobody can see. What IS a defect is a hole big
@@ -127,7 +127,7 @@ func test_no_mesh_has_a_hole_you_could_see_through() -> void:
 	## the holes they actually form and each hole is measured across, rather
 	## than counted.
 	## 2026-09-21: three rendered tiles (cottage_a, longhouse, townhouse_b)
-	## showed a dark gash the owner suspected was exactly this; the census
+	## showed a dark gash suspected to be exactly this; the census
 	## came back clean on all three (the real cause was the UV atlas's
 	## undilated black, now flooded by tools/map3d/dilate_house_atlas.py).
 	for type: String in session.kernel.data.map3d_houses:

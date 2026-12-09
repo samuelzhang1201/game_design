@@ -217,7 +217,7 @@ def unwrap_by_material(ob):
 def arms_clear(on):
     """For the occlusion bake only: at rest the left fist and the shield hang
     5 cm before the chest and the right fist before the hip, and baked a black
-    blot into the plate under them (owner 2026-09-28). The arms are swung down
+    blot into the plate under them (2026-09-28). The arms are swung down
     and out for the bake and put back after."""
     from mathutils import Vector, Matrix
     rig = bpy.data.objects.get("infantry_rig")

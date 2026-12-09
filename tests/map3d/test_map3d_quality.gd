@@ -160,7 +160,7 @@ func test_the_tier_reaches_clouds_steps_and_shadows() -> void:
 	assert_almost_eq(c.line_step(), session.kernel.data.bal("map3d_line_step_m") * Map3DQuality.num(low, "line_step_mul"), 0.01)
 	session.clock.set_speed(1)
 	v._process(0.1)
-	assert_eq(v.cloud_count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (owner 2026-09-30)")
+	assert_eq(v.cloud_count(), int(Map3DQuality.num(low, "clouds")), "the low tier's clouds over the whole map (2026-09-30)")
 	session.clock.set_speed(0)
 	assert_false((v.get_node("Viewport/World/Clouds/Shadows") as Node3D).visible)
 	assert_false((v.get_node("Viewport/World/Sun") as DirectionalLight3D).shadow_enabled)
@@ -220,7 +220,7 @@ func _sky(ssao: bool) -> Map3DSky:
 	return sky
 
 
-## Owner 2026-10-02 (按缩放切换): high wears MSAA 4x and SSAO up close and
+## 2026-10-02 (按缩放切换): high wears MSAA 4x and SSAO up close and
 ## SMAA without SSAO past map3d_close_effects_m; ultra as high (battle-site bench
 ## gate 2026-11-22: keeping them far out cost ultra ~11 ms at 24 km).
 func test_the_finishing_effects_are_spent_up_close() -> void:

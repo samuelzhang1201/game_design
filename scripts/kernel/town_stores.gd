@@ -1,6 +1,6 @@
 class_name TownStores
 extends RefCounted
-## Each realm town's strategic stores (owner 2026-10-07, spec
+## Each realm town's strategic stores (2026-10-07, spec
 ## docs/superpowers/specs/2026-10-07-army-supply-lines-design.md §2–3):
 ## GameState.town_stock, burg -> {crown, lord, house} in SUPPLY UNITS. Every
 ## manor of the realm feeds the nearest town of its province (the catchment);
@@ -77,7 +77,7 @@ static func _nearest(repo: DataRepository, at: Vector2, towns: Array) -> String:
 
 ## The other realm towns, nearest `burg` first (straight line; ties by burg
 ## code) — where a dry town's garrison draws on the crown's stores (spec
-## §3.2 step 4, owner 2026-10-07 option A). Cached on who holds what.
+## §3.2 step 4, 2026-10-07 option A). Cached on who holds what.
 static func nearest_first(repo: DataRepository, state: GameState, burg: String) -> Array:
 	var key := hash([repo.get_instance_id(), state.province_owner.hash()])
 	var near := _cache(state, "near")

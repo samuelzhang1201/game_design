@@ -2,7 +2,7 @@
 extends GutTest
 ## The galaxy's look assets hold a shader and nothing else: every number is
 ## data (CLAUDE.md, the map's practice). The one exception is a texture: the
-## generated art (owner 2026-10-10) is a look, so its sampler is the .tres's,
+## generated art (2026-10-10) is a look, so its sampler is the .tres's,
 ## never a res:// path in a CSV.
 
 const MATERIALS := {
@@ -44,7 +44,7 @@ func test_the_dimmed_stars_draw_over_the_links() -> void:
 	assert_gt(faint.render_priority, link.render_priority)
 
 
-## The current round the stars (owner 2026-10-01) is added to what is behind
+## The current round the stars (2026-10-01) is added to what is behind
 ## it after the dimmed stars and the links, whatever the camera.
 func test_the_current_draws_over_the_dimmed_stars_and_the_links() -> void:
 	var spark := load("res://scenes/ledger/materials/spark.tres") as ShaderMaterial

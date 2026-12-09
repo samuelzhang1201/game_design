@@ -1,4 +1,4 @@
-"""The cavalry re-rigged and re-animated the way the king was (owner 2026-10-06: 请使用 royal_rig_work
+"""The cavalry re-rigged and re-animated the way the king was (2026-10-06: 请使用 royal_rig_work
 类似的方法，重新设计 cavalry 骑兵的动作 -- the existing game mesh, the five lance clips). The royal
 rig's helpers are exec'd first, then this file points them at the cavalry:
 

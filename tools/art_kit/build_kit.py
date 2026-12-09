@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the artist's kit into docs/art_team/kit/ (owner 2026-10-01: a
+"""Build the artist's kit into docs/art_team/kit/ (2026-10-01: a
 non-coding artist makes the game's art on her own machine; the style must be
 LOCKED so it cannot drift).
 
@@ -15,9 +15,9 @@ Writes:
   (② 主体（只改这里）), and two core StringConcatenate nodes join them; the
   model files, size, steps, CFG, sampler, LoRA and seed come from
   generate.py's own presets. Only Z-Image Turbo and Qwen-Image-2512 — no
-  Flux (owner 2026-10-01).
+  Flux (2026-10-01).
 * kit/comfyui_cloud/<名字>.json — the same workflows for Comfy Cloud, for
-  when her own machine cannot run Qwen (owner 2026-10-01: 如果她的本地电脑
+  when her own machine cannot run Qwen (2026-10-01: 如果她的本地电脑
   无法跑的话，需要购买comfy cloud). Checked against the Cloud catalog that
   day: Z-Image Turbo, its text encoder and VAE are there under the same
   names, so those graphs are unchanged; Qwen-Image-2512 is there only as
@@ -52,7 +52,7 @@ HOUSE_SEED = 20260923      # tools/map3d/gen_house_refs.py SEED
 UNIT_SEED = 20260928       # tools/units3d/gen_courier_designs.py SEED
 
 # The house references, word for word around the subject
-# (tools/map3d/gen_house_refs.py PROMPT / NEGATIVE, the owner's workflow).
+# (tools/map3d/gen_house_refs.py PROMPT / NEGATIVE, the workflow).
 HOUSE_PREFIX = "a single"
 HOUSE_SUFFIX = ("isolated on a plain pure white background, centered, three-quarter front view, "
                 "slightly elevated camera, game asset concept art, clean crisp silhouette, soft even "
@@ -232,7 +232,7 @@ def main() -> int:
         "| 工作流 | 模型 | 尺寸 | 起始种子 | 示例主体 | 说明 |\n| --- | --- | --- | --- | --- | --- |\n"
         + "\n".join(index) + "\n", encoding="utf-8")
     (clouds / "README.md").write_text(
-        "# Comfy Cloud 版锁定工作流\n\n本地电脑跑不动 Qwen 时用这一套（owner 2026-10-01）。和 `../comfyui/` "
+        "# Comfy Cloud 版锁定工作流\n\n本地电脑跑不动 Qwen 时用这一套（2026-10-01）。和 `../comfyui/` "
         "的同名工作流只差一处：Qwen 的模型换成 Comfy Cloud 上的原版全精度 `%s`（本地用的 Q6_K 就是从它量化来的；"
         "Cloud 没有 GGUF 加载器）。风格、画幅、负面词、尺寸、步数、种子都一样；Z-Image 的工作流完全相同。\n\n"
         "**第一次用之前**：Qwen 的 8 步加速 LoRA 不在 Comfy Cloud 的公共模型库里，要导入到自己的 Cloud 账户一次——"

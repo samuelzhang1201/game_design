@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Every figure of a piece stands on ITS OWN ground (owner 2026-10-12: 走在斜坡上
+## Every figure of a piece stands on ITS OWN ground (2026-10-12: 走在斜坡上
 ## 飘, 不同模型所处的高度是不同的). The piece is one tilted plane raised over the
 ## highest ground under its footprint, so on a slope the lower figures hovered;
 ## the lag spring's offset, taken in the tilted frame, also lifted a figure off

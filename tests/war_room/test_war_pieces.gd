@@ -467,7 +467,7 @@ func test_the_tags_show_only_near_the_table() -> void:
 	assert_true((pieces.piece(code).get_node("Tag") as Label3D).visible, "a rebuilt piece wears the current setting")
 
 
-## Owner 2026-10-10 (只要玩家点选的单位下方有一个淡淡的光圈即可): a selected
+## 2026-10-10 (只要玩家点选的单位下方有一个淡淡的光圈即可): a selected
 ## piece glows faintly on the table under itself, moving with it.
 func test_the_selection_glow_lies_under_a_pushed_piece() -> void:
 	view.lay_sheet(_home_sheet())

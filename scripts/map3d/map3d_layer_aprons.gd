@@ -1,7 +1,7 @@
 @tool
 class_name Map3DLayerAprons
 extends Node3D
-## The aprons at the houses' feet (owner 2026-10-12: 房屋模型现在硬生生放在地面上，
+## The aprons at the houses' feet (2026-10-12: 房屋模型现在硬生生放在地面上，
 ## 我希望房屋脚下加上一点点小小的过渡，乡村可以是泥土，城市可以是砖头地面; R7):
 ## packed dirt round a village's houses, brick paving round a fort's, town's,
 ## city's or capital's. Node World/Aprons, fed by its sibling Houses layer

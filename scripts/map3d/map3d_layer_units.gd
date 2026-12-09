@@ -12,10 +12,10 @@ const GARRISON := "GARRISON"
 const STANDBY := "STANDBY"
 const MARCH := "MARCH"
 
-## Figure spacing, × a figure's footprint (owner 2026-09-30: 可以适当分开一些).
+## Figure spacing, × a figure's footprint (2026-09-30: 可以适当分开一些).
 @export var formation_gap := 1.6
 @export var figure_footprint_gap := 1.6  ## legacy serialized setting: no effect
-## Seconds a clip blends into the next (owner 2026-09-27: 行进的动作非常突兀).
+## Seconds a clip blends into the next (2026-09-27: 行进的动作非常突兀).
 @export var blend_s := 0.3
 ## Degrees a second a piece turns (instant turning read as a glitch).
 @export var turn_deg_per_s := 220.0
@@ -176,7 +176,7 @@ func _target_xz(reg: Dictionary) -> Vector2:
 
 
 ## Stand one piece where it is SHOWN, at the camera's scale, facing its way,
-## SEATED on its footprint (Map3DUnits.seat; owner 2026-09-24: 斜面上兵人的一部分会被地图盖住).
+## SEATED on its footprint (Map3DUnits.seat; 2026-09-24: 斜面上兵人的一部分会被地图盖住).
 func _place(code: String, piece: Dictionary) -> void:
 	if piece.get("layout", "") == "physical_groups":
 		piece.merge({"gap": formation_gap, "centre": _target_xz(Units.row(ctx.repo, code, ctx.state()))}, true)  # the block's spacing (stand_xz)
@@ -387,7 +387,7 @@ func _day_of(code: String) -> Dictionary:
 	return _days[code]
 
 
-## The action follows the ORDER (owner 2026-09-29): MARCH while the clock runs and it walks;
+## The action follows the ORDER (2026-09-29): MARCH while the clock runs and it walks;
 ## a held stance's standing clip (DEFEND, front-line §2); GARRISON under that
 ## order; else STANDBY (the start, on arrival, ready on a stopped clock).
 func _sync_action(code: String) -> void:

@@ -53,7 +53,7 @@ func test_the_same_seed_is_the_same_sky() -> void:
 	assert_eq(a.clouds[3]["pos"], b.clouds[3]["pos"])
 
 
-## Fix round 1 (owner 2026-09-18): the shipped sky read as one fused
+## Fix round 1 (2026-09-18): the shipped sky read as one fused
 ## landmass of shadow at 24 km — the first fill scattered 24 clouds with no
 ## regard for each other. A min_gap_m best-effort keeps them apart when the
 ## sky has room (VIEW here is huge next to the gap, so every pair clears it).
@@ -96,7 +96,7 @@ func test_a_weight_gathers_the_sky_over_bad_weather() -> void:
 	assert_gt(east, 20, "of 24, nearly all over the overcast east (%d)" % east)
 
 
-## Owner 2026-09-30 (云…稀疏的分布在大地图，不要集中): with `spread` the sky is
+## 2026-09-30 (云…稀疏的分布在大地图，不要集中): with `spread` the sky is
 ## even — best of many candidates, the furthest wins — and the overcast only
 ## nudges it, so a cloudy half no longer draws the whole sky.
 func test_spread_keeps_the_sky_even_under_a_weight() -> void:

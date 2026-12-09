@@ -27,14 +27,14 @@ func test_the_infantry_row_names_the_new_infantrys_clips() -> void:
 	assert_eq(duel.get("HIT"), ["HIT", "HIT_2", "HIT_3"])
 	assert_eq(duel.get("DEATH"), ["DEATH", "DEATH_2"])
 	assert_eq(Map3DClipChain.of_column(repo.army_art["royal"], "duel"), {"DEATH": ["DEATH"]},
-		"the king never duels, but falls with his horse (owner 2026-12-02)")
+		"the king never duels, but falls with his horse (2026-12-02)")
 	assert_eq(Map3DClipChain.of_column(repo.army_art["cavalry"], "duel").get("DEATH"), ["DEATH"],
-		"a lost rider falls with his horse (owner 2026-12-02)")
+		"a lost rider falls with his horse (2026-12-02)")
 	assert_eq(Map3DClipChain.of_column(repo.army_art["artillery"], "duel"), {"DEATH": ["DEATH"]},
-		"the gun crews never duel, but fall (owner 2026-12-01)")
+		"the gun crews never duel, but fall (2026-12-01)")
 
 
-## Every arm that duels has what its row names (owner 2026-12-05, the cavalry: 被击中时就是模型
+## Every arm that duels has what its row names (2026-12-05, the cavalry: 被击中时就是模型
 ## 僵硬的移动一下 — a row naming a clip the model lacks leaves the bare knock-back): each
 ## STRIKE, BLOCK, HIT and DEATH clip is in the installed model and plays once, each
 ## STRIKE, BLOCK and HIT has its `contact` share, and each arm that strikes takes a

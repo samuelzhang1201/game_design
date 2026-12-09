@@ -1,7 +1,7 @@
 # tests/kernel/test_ledger_open_schema.gd
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The owner adds, changes or removes nodes and edges at any time, in data
+## Nodes and edges are added, changed or removed at any time, in data
 ## (spec 2026-09-30-ledger-galaxy-design §3b): a new type, a new link type,
 ## single nodes and edges written down — with no code.
 

@@ -1,5 +1,5 @@
 extends GutTest
-## Falls on the map (spec 2026-11-16-infantry-duel-animation-design.md; owner: 前排倒，后排补位):
+## Falls on the map (spec 2026-11-16-infantry-duel-animation-design.md; 前排倒，后排补位):
 ## a lost group's fall is shown on a duellist, the removed figure walks up into
 ## its place, the body falls, holds and fades; a regroup frees as before.
 
@@ -183,7 +183,7 @@ func test_a_short_step_up_sets_off_to_arrive_as_the_body_is_gone() -> void:
 	assert_eq(float(walker["walk"]["t0"]), 7.0, "and sets off to arrive as it is gone")
 
 
-## Owner 2026-12-01 (游戏战斗中我没有看到士兵死亡的动画): a figure stands for 100 men, so
+## 2026-12-01 (游戏战斗中我没有看到士兵死亡的动画): a figure stands for 100 men, so
 ## removed groups alone fell once in ~5 days; every whole `per` men lost owes a fall.
 func test_every_whole_share_of_men_lost_owes_a_fall() -> void:
 	var piece := {"groups": [{"count": 100}, {"count": 100}, {"count": 37}]}

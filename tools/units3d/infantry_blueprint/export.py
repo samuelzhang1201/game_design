@@ -1,4 +1,4 @@
-"""EXPORT the textured blueprint man-at-arms to the game (owner 2026-09-29: 生成美观的步兵模型并应用到游戏中).
+"""EXPORT the textured blueprint man-at-arms to the game (2026-09-29: 生成美观的步兵模型并应用到游戏中).
 
   blender -b infantry_blueprint_textured.blend --python export.py -- OUT_DIR [--manifest]
 
@@ -124,8 +124,8 @@ def main():
         manifest = json.load(open(mpath))
         manifest[NAME] = {
             "label": "Man-at-arms", "kind": "humanoid", "height_m": h,
-            "source": "hand-built from the owner's blueprint (assets/3D/model_wip/comfy-out/units/infantry/references/infantry_kit/blueprint), textured with the "
-                      "owner's material swatches (infantry_kit/D), tools/units3d/infantry_blueprint/",
+            "source": "hand-built from the blueprint (assets/3D/model_wip/comfy-out/units/infantry/references/infantry_kit/blueprint), textured with the "
+                      "the material swatches (infantry_kit/D), tools/units3d/infantry_blueprint/",
             "tris": tris, "bones": len(rig.data.bones), "weights": "rigid plates + distance",
             "actions": {a.name: [int(a.frame_range[0]), int(a.frame_range[1])] for a in acts},
             "fps": bpy.context.scene.render.fps, "stride_m": round(step, 3),

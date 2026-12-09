@@ -1,4 +1,4 @@
-// A painted tin miniature (owner 2026-10-01, spec 2026-10-01-war-room-design
+// A painted tin miniature (2026-10-01, spec 2026-10-01-war-room-design
 // §3): the model's own albedo posterised into a few flat paint colours, its
 // raised edges worn through to grey tin, under a thin varnish. The levels,
 // the wear and the tin colour are bound from balance.csv / war_palette.csv

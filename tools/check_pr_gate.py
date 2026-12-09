@@ -7,7 +7,7 @@ From FIRST_POLICY_PR on, every PR to main:
 - belongs to an issue that holds the whole plan, named in an `issue: #N` body line;
 - is one complete feature, so its body carries the `## Design`, `## Changes` and `## Breaking changes` sections;
 - declares `prd_step`, `player_outcome` and `wired` as standalone body lines (a declaration for the reader,
-  not a quota: no count of unwired PRs gates anything, owner 2026-12-07);
+  not a quota: no count of unwired PRs gates anything, 2026-12-07);
 - says why in a `scope_reason:` line when it changes more than `MAX_SUBSYSTEMS` folders under `scripts/`.
 Earlier `codex/` and `claude/` PRs finish under the rules they were opened with (FIRST_CHECKED_PR,
 FIRST_SCOPE_CHECKED_PR). The environment supplies PR_BODY, PR_BRANCH, PR_NUMBER, BASE_SHA."""
@@ -28,7 +28,7 @@ HARNESS_PATHS = ('.gitignore', '.superpowers/session-handovers', '.claude/agents
 FIRST_CHECKED_PR = {'codex/': 279, 'claude/': 294}
 MAX_SUBSYSTEMS = 2
 FIRST_SCOPE_CHECKED_PR = 306
-# The first PR held to the branch and feature rules below (owner 2026-12-08): every branch, every author.
+# The first PR held to the branch and feature rules below (2026-12-08): every branch, every author.
 FIRST_POLICY_PR = 507
 TOOL_PREFIXES = ('claude/', 'codex/')
 REQUIRED_SECTIONS = ('Design', 'Changes', 'Breaking changes')

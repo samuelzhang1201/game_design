@@ -120,7 +120,7 @@ func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 	assert_gt(float(card["treasury"]), 0.0)
 	assert_eq(card["center"], Vector2(float(session.kernel.data.burgs[code]["x"]), float(session.kernel.data.burgs[code]["y"])))
 
-## A town card offers a spy too (owner 2026-09-28), aimed at the town's own
+## A town card offers a spy too (2026-09-28), aimed at the town's own
 ## point — burg_card's SPY_SEND wiring, untested until fix round 1.
 func test_burg_card_offers_a_spy_at_its_point() -> void:
 	session.run(&"start_campaign", [42])
@@ -162,7 +162,7 @@ func test_goods_are_shown_under_a_tag_with_a_glyph() -> void:
 
 ## Settlement art (user request 2026-09-09): every burg group in the pack has
 ## a drawing, walled towns draw behind walls, and every drawing exists.
-## A regiment's card (owner 2026-09-15): the painting of its piece, its arms
+## A regiment's card (2026-09-15): the painting of its piece, its arms
 ## as icons with their counts, the host under arms, where it is quartered.
 func test_a_regiment_card_paints_its_piece_and_lists_its_arms() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
@@ -234,7 +234,7 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 	assert_false("Battle stance" in foe_fields, "never a foe's, even in dev mode")
 
 
-## The card of a player's regiment reads its state (owner 2026-09-17): the
+## The card of a player's regiment reads its state (2026-09-17): the
 ## ground, morale, the wounded beside the headcount, the month's recovery
 ## and supply use, and the training and strength only as words.
 func test_a_regiment_card_shows_its_state() -> void:
@@ -326,12 +326,12 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 		codes.append(String(a["action_code"]))
 		# The demesne has no house to sell back to; every other order stands —
 		# except a building whose prerequisites are not up yet, which says so
-		# (owner 2026-09-14).
+		# (2026-09-14).
 		if String(a["action_code"]) == "MANOR_BUILD" and not MapManors.building_prereqs(real,
 				String((a["params"] as Dictionary)["building"])).is_empty():
 			assert_eq(Msg.key_of(a["error"]), "order.refused.building_needs_first", String(a["label"]))
 		elif String(a["action_code"]) == "SPY_SEND":
-			# Owner 2026-10-12: no spy rides to the crown's controlled lands.
+			# 2026-10-12: no spy rides to the crown's controlled lands.
 			assert_eq(a["error"], Msg.make("order.refused.spy_own_lands"))
 		elif String(a["action_code"]) != "MANOR_SELL":
 			assert_eq(a["error"], Msg.ok(), "%s can be given: %s" % [a["label"], a["error"]])
@@ -379,7 +379,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var other_codes: Array = []
 	for a: Dictionary in other["actions"]:
 		other_codes.append(String(a["action_code"]))
-	# Every land card offers a spy too (owner 2026-09-28), after its own orders.
+	# Every land card offers a spy too (2026-09-28), after its own orders.
 	assert_eq(other_codes, ["MANOR_BUY", "SPY_SEND"])
 	assert_true(String(other["actions"][0]["label"]).begins_with("BUY — "))
 	var of: Dictionary = {}
@@ -393,7 +393,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var poor := MapObjects.manor_card(real, state, theirs)
 	assert_eq(Msg.key_of(poor["actions"][0]["error"]), "order.refused.no_gold")
 	# A spy the treasury cannot afford is disabled too (fix round 1,
-	# owner 2026-09-28): SPY_SEND's "error" is ActionSystem's own answer,
+	# 2026-09-28): SPY_SEND's "error" is ActionSystem's own answer,
 	# exactly like every other card action, not a fixed "".
 	assert_eq(String((poor["actions"][1] as Dictionary)["action_code"]), "SPY_SEND")
 	assert_eq(Msg.key_of((poor["actions"][1] as Dictionary)["error"]), "order.refused.no_gold")
@@ -402,7 +402,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var far := MapObjects.manor_card(real, state, abroad)
 	assert_eq(String(far["known"]), "basic")
 	# No BUY out of the border's reach, but a spy still may be sent anywhere
-	# (owner 2026-09-28).
+	# (2026-09-28).
 	var far_codes: Array = []
 	for a: Dictionary in far["actions"]:
 		far_codes.append(String(a["action_code"]))

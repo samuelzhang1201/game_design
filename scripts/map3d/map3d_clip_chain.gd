@@ -1,7 +1,7 @@
 class_name Map3DClipChain
 extends RefCounted
 ## An action that names SEVERAL clips (army_art.csv `chains`, e.g. the infantry's
-## `ATTACK:ATTACK;SLASH;ATTACK_VAR1`) is a chain (owner 2026-10-19: 士兵的动作能够
+## `ATTACK:ATTACK;SLASH;ATTACK_VAR1`) is a chain (2026-10-19: 士兵的动作能够
 ## 根据实际情况做出自动的选择): each figure plays one of its clips ONCE, stands
 ## in its guard (GARRISON) for a pause, then plays the next. Which clip and how
 ## long a pause are hashed from the regiment, the figure and the strike's count

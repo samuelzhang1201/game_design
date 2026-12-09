@@ -1,4 +1,4 @@
-"""GARRISON: standing guard behind the shield (owner 2026-09-29: 重新设计驻防动作，士兵把盾牌立在
+"""GARRISON: standing guard behind the shield (2026-09-29: 重新设计驻防动作，士兵把盾牌立在
 胸前，右手抬起，把长矛架在盾牌上并指向前方，身体略微前倾; then 我希望驻防动作如上图中间那个人动作所示 —
 a crouched hoplite; then 长矛…和士兵的视线方向平齐 — the spear level with his eyes). The shield stands upright before
 the chest, its face to the front and a touch to the left, the left arm holding it where it must
@@ -22,20 +22,20 @@ R, A_REST, HB_REST = G["R"], G["A_REST"], G["HB_REST"]
 NF = 120
 
 P = {  # every number of the stance, in the REST body's frame (metres, degrees); -Y is forward, +X his left
-    # after the owner's reference (2026-09-29, the middle hoplite): crouched low on wide-set feet, the
+    # after the reference (2026-09-29, the middle hoplite): crouched low on wide-set feet, the
     # shield square before the body from chin to thigh, the spear held high by the head and driven
     # down across the front of the shield, its head low before him
     "lean": 12.0, "spine_lean": 6.0, "crouch": 0.14,
-    # (owner 2026-09-30: 盾牌抬起到下巴附近) the rim at his chin; the face turned back against the
+    # (2026-09-30: 盾牌抬起到下巴附近) the rim at his chin; the face turned back against the
     # chest's own turn, so it faces straight ahead
     "shield_c": (0.02, -0.33, 1.27),
     "shield_face": (0.17, -1.0, 0.08),
     "rim_side": 0.04, "via_up": 0.45, "via_front": 0.24,   # the shaft passes before the shield's upper face
-    # (owner 2026-09-30: 右手举矛的地方需要在修复的合理些) overhand, the upper arm raised out to the side
+    # (2026-09-30: 右手举矛的地方需要在修复的合理些) overhand, the upper arm raised out to the side
     # and the elbow out, the fist beside and outside the helmet at eye height
     "grip": (-0.34, 0.12, 1.70),
     "slide": 0.35,                           # the spear pushed forward through the fist
-    # level (owner 2026-09-30): the shaft level with his eyes, straight ahead; else through the point above
+    # level (2026-09-30): the shaft level with his eyes, straight ahead; else through the point above
     "level": True, "eye_up": 0.12, "pitch": 0.0, "yaw": 6.0,
     "elbow_pole_R": (-1.0, 0.3, 0.3),
     "elbow_pole_L": (1.0, 0.1, -0.7),         # the shield elbow down and out
@@ -43,7 +43,7 @@ P = {  # every number of the stance, in the REST body's frame (metres, degrees);
     "grip_shift_L": (0.0, 0.0, 0.02),         # ...and nudged from its centre
     "twist_share_ua": 0.6,
     # the feet wide, the left a little forward, the knees out over the toes
-    # (owner 2026-09-30: 左腿弯曲向前，右腿在后，侧向打开，身体压低) the left foot forward under a bent
+    # (2026-09-30: 左腿弯曲向前，右腿在后，侧向打开，身体压低) the left foot forward under a bent
     # knee, the right back and wide, turned out; the hips turned left-side forward, the chest part back
     "foot_L": (0.20, -0.32), "foot_R": (-0.24, 0.48), "foot_out_L": 10.0, "foot_out_R": 45.0,
     "knee_pole_L": (0.25, -1.0, 0.0), "knee_pole_R": (-0.35, -1.0, 0.2),
@@ -84,7 +84,7 @@ W0 = Matrix.Translation(Vector(P["shield_c"])) @ (F_T @ F_R.transposed()).to_4x4
 # behind it to the grip, the forearm across its back, the elbow down and out
 S_L = REST["upperarm.L"].translation
 GRIP_L = W0 @ (C_R - N_R * P["grip_back"]) + Vector(P["grip_shift_L"])
-# where the shaft passes: on the rim (via_up ~1, via_front 0), or before the shield's face (the owner's
+# where the shaft passes: on the rim (via_up ~1, via_front 0), or before the shield's face (the
 # reference, 2026-09-29: the spear held high and driven down across the front of the shield)
 RIM = W0 @ (C_R + U_R * (HALF * P["via_up"]) + N_R * P["via_front"] + (F_R @ Vector((1, 0, 0))) * P["rim_side"])
 print("guard: shield centre %s, rim %s, left grip %s" % (tuple(round(x, 3) for x in (W0 @ C_R)), tuple(round(x, 3) for x in RIM), tuple(round(x, 3) for x in GRIP_L)))
@@ -162,7 +162,7 @@ def pose(t):
     # the spear arm: the fist overhand, the shaft over the rim, the head bobbing a little about it
     g = D @ Vector(P["grip"])
     if P["level"]:
-        # LEVEL with his eyes (owner 2026-09-30: 长矛太往下了，抬起来，和士兵的视线方向平齐): the fist
+        # LEVEL with his eyes (2026-09-30: 长矛太往下了，抬起来，和士兵的视线方向平齐): the fist
         # at eye height, the shaft straight ahead in the WORLD, whatever the lean, bobbing a little
         g.z = head_head.z + P["eye_up"]
         pitch = math.radians(P["pitch"] + P["bob"] * math.sin(w + 0.4))

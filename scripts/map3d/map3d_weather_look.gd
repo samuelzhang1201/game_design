@@ -2,7 +2,7 @@
 class_name Map3DWeatherLook
 extends Resource
 ## How the weather is DRAWN on the 3D map (spec 2026-09-29-weather-visuals;
-## owner 2026-10-02: the look is edited in the editor) —
+## 2026-10-02: the look is edited in the editor) —
 ## scenes/map3d/weather_look.tres. The ground's weather stage is spliced into
 ## the shader Terrain3D generates, so it has no material of its own to save:
 ## its uniforms are these, handed over by Map3DLayerWeather (`weather_<name>`).
@@ -28,7 +28,7 @@ const PATH := "res://scenes/map3d/weather_look.tres"
 @export var warp_scale_m := 3000.0
 
 @export_group("Cell")
-## A province's weather is a CELL round its centre (owner 2026-09-29: 天气效果
+## A province's weather is a CELL round its centre (2026-09-29: 天气效果
 ## 不用铺满整个省份，再小一点): whole out to `cell_core` of its radius, gone by
 ## `cell_edge` (the whole province still slows a march; the HUD mark names it),
 ## its rim wobbled by `cell_wobble` of the radius so no cell is a circle.
@@ -45,8 +45,8 @@ const PATH := "res://scenes/map3d/weather_look.tres"
 @export var dim := 0.25
 @export var flat := 0.4
 ## A blizzard (overcast to snow 1:1, a snowfall 0.6:1) is veiled this far
-## toward `haze_color` — what tells it from snow on a paused clock (owner
-## 2026-09-29: 暴风雪和普通雪再拉开一点差别).
+## toward `haze_color` — what tells it from snow on a paused clock 
+## (2026-09-29: 暴风雪和普通雪再拉开一点差别).
 @export var haze := 0.65
 @export var haze_color := Color("8C96A0")
 

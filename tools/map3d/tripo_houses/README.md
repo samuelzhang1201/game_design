@@ -1,22 +1,22 @@
 # Settlement houses from Tripo 3D
 
 Since 2026-09-30 every house type in `data/screens/map3d/map3d_houses.csv` is a Tripo 3D generation
-(owner: 重构房屋3d模型), and the church and palace keep every version the owner exported
-as a variant (`church_b`, `palace_b`, `palace_c`). Generated on the owner's **paid** plan
+(重构房屋3d模型), and the church and palace keep every version that was exported
+as a variant (`church_b`, `palace_b`, `palace_c`). Generated on a **paid** plan
 only — paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 
 ## Sources
 
 | step | where |
 | --- | --- |
-| reference picture | `tools/map3d/gen_house_refs.py` (Z-Image and Qwen-Image-2512 side by side; the owner picked Qwen) → `assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref_<model>[_vN].png` |
-| Tripo generation | the owner, in Tripo's web studio: single image, high-detail model, texture 2K, de-lighting ON, PBR, private |
+| reference picture | `tools/map3d/gen_house_refs.py` (Z-Image and Qwen-Image-2512 side by side; Qwen was picked) → `assets/3D/model_wip/comfy-out/buildings/<type>/references/<type>_ref_<model>[_vN].png` |
+| Tripo generation | by hand, in Tripo's web studio: single image, high-detail model, texture 2K, de-lighting ON, PBR, private |
 | GLB | `assets/3D/model_wip/tripo_inbox/buildings/<type>/tripo/<type>_tripo[_vN].glb` (git-ignored, ~100k triangles) |
 
 `JOBS` in `tripo_houses.py` names each game type's source, its yaw (the door to -Y), its
 triangle budget, its atlas size and whether its roof takes the runtime's roof tints.
 
-## Run (in the owner's open Blender, through the Blender MCP)
+## Run (in the open Blender, through the Blender MCP)
 
 ```python
 T = {}; exec(open("/Users/samuelzhang/game_design/tools/map3d/tripo_houses/tripo_houses.py").read(), T)
@@ -52,7 +52,7 @@ the world's `steps_hash`). A new type's `<type>.glb.import` must carry
 * **The footing** is traced from the walls' cross-section `SLICE_Z` above the floor, and
   takes its UVs from the wall's own foot only — the eaves' roof UVs painted it orange.
 
-## The palaces in high definition (owner 2026-09-30)
+## The palaces in high definition (2026-09-30)
 
 After seeing them in game (宫殿的模型还是太丑太失真了 … 多边形可以多一些，整体要清晰，有细节,
 then 房顶怎么那么扭曲，可以修一下平整一下吗), the three palaces take their own path,

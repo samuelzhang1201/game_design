@@ -1,6 +1,6 @@
 class_name FpsCounter
 extends CanvasLayer
-## The frame counter (owner 2026-09-30: 右上角帮我加上游戏实时FPS): the
+## The frame counter (2026-09-30: 右上角帮我加上游戏实时FPS): the
 ## engine's own frames per second at the screen's top-right, in the top bar's
 ## free stretch left of MENU, over every screen and popup. GameRoot shows it
 ## while the menus' FPS row is on (GameSettings.set_show_fps), whatever DEV MODE

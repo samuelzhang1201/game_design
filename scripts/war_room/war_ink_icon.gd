@@ -1,6 +1,6 @@
 class_name WarInkIcon
 extends RefCounted
-## A coloured still-life icon redrawn as sepia ink on clear (owner ruling
+## A coloured still-life icon redrawn as sepia ink on clear (ruling
 ## 2026-10-01, spec §4: the folio's arms are small ink drawings): the icon's own
 ## alpha keeps its outline, and its light areas let the vellum through, so only
 ## its darks are inked. Pure; the caller passes the ink and how much of the

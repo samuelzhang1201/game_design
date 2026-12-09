@@ -53,7 +53,7 @@ func test_no_side_no_kind_and_each_side_keeps_its_last() -> void:
 	assert_false(tool.in_hand())
 	assert_eq(tool.side, "blue", "the hand keeps the side lit")
 	tool.pick_stick("red")
-	assert_eq([tool.side, tool.kind], ["red", ""], "a row's crayon lights its side with nothing in hand (owner 2026-10-11)")
+	assert_eq([tool.side, tool.kind], ["red", ""], "a row's crayon lights its side with nothing in hand (2026-10-11)")
 	tool.pick_stick(WarPlanTool.HAND)
 	assert_eq([tool.side, tool.kind], ["", ""], "the hand lights no row")
 	tool.pick("red", "phase")

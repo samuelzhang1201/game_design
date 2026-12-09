@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plant the 3D map's woods (look route, owner 2026-09-30: "树木也是可以3d建模吗").
+"""Plant the 3D map's woods (look route, 2026-09-30: "树木也是可以3d建模吗").
 
 Reads a finished bake (bake_world.py's height.r32, world.json, fields.png,
 houses.csv, rivers.json) plus the pack's biome weights and roads, and writes
@@ -9,7 +9,7 @@ SPECIES, a row of data/screens/map3d/map3d_tree_species.csv.
 
 A clump stands on a blue-noise (Poisson-disk) set no two of whose points are
 nearer than data/screens/map3d/map3d_trees.csv `poisson_r_m` (about a clump's footprint;
-owner 2026-10-10: 树木有点太密集了，请使用合理的算法), kept with the chance
+2026-10-10: 树木有点太密集了，请使用合理的算法), kept with the chance
 its ground is wooded: each biome's own share (`biome_<id>` rows), swung by a
 slow grove noise so woods gather and open into clearings (taste: clustered,
 not scattered), capped inside a wood (`wood_cap`) and opened by glades, with
@@ -132,7 +132,7 @@ def poisson_disk(width_m, height_m, r, rng, trials):
 
 
 def pick_species(species, habit, shares, hshare, x, z, rules, seed):
-    """Each clump's species kind (owner 2026-10-10: 树木的品种过于单一，请根据
+    """Each clump's species kind (2026-10-10: 树木的品种过于单一，请根据
     不同的地理环境生成不同树木的模型). Among the enabled rows of the clump's
     habit, the best score wins: the biome shares under it (n x 16) weighed by
     the row's biome weights, times (1 + h_gain x its height as a share of the
@@ -492,7 +492,7 @@ def main(argv=None):
     e = rules["edge_sharp"]
     chance = np.clip((chance - 0.5) * e + 0.5, 0, 1) * (dens > 0.02)
     # ...never a carpet inside it: capped, and opened by glades (a finer
-    # noise; owner 2026-10-10: 树木有点太密集了)
+    # noise; 2026-10-10: 树木有点太密集了)
     glade = value_noise(np.random.default_rng(SEED + 13), vw, vh, rules["glade_wave_m"] / vm)
     chance *= rules["wood_cap"] * (1.0 - rules["glade_depth"] * np.clip(
         (glade - rules["glade_cut"]) / max(rules["glade_soft"], 1e-3), 0, 1))
@@ -511,7 +511,7 @@ def main(argv=None):
     keep = rng.random(c.shape) < c
     X, Z, xi, zi = X[keep], Z[keep], xi[keep], zi[keep]
     # HEDGES where history put them (spec 2026-10-13-open-field-layout §3,
-    # owner 2026-10-13 按历史): along bake_world's hedge_lines.png — round
+    # 2026-10-13 按历史): along bake_world's hedge_lines.png — round
     # the crofts, the open field's outside, the meadows — a CONTINUOUS row of
     # hedge bushes (habit hedgerow, a row of cards turned along the line),
     # broken only in gateways and short gaps (hedge_run_m below

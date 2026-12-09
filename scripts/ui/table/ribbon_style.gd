@@ -1,14 +1,14 @@
 @tool
 class_name RibbonStyle
 extends StyleBox
-## THE WAR TABLE's bookmark (owner 2026-10-01, C1's silk bookmarks on B3): a
+## THE WAR TABLE's bookmark (2026-10-01, C1's silk bookmarks on B3): a
 ## silk ribbon hanging from under the map sheet's lower edge, its foot cut in
 ## a swallow-tail, a sheen across it, its shadow on the table. Its colour is
 ## the tab's group. The LIT ribbon — the lens or
 ## screen that is open — hangs a little longer and brighter; a hovered one
 ## warms. Each colour and state is a .tres in
-## assets/2D/ui/war_table/styles/ribbons/, edited in the inspector (owner
-## 2026-10-02), worn by scenes/hud/bottom_bar.tscn's tabs.
+## assets/2D/ui/war_table/styles/ribbons/, edited in the inspector 
+## (2026-10-02), worn by scenes/hud/bottom_bar.tscn's tabs.
 
 ## The silk's colour (the tab's group: vert the lenses, gules realm and war,
 ## azure people and law, purpure the church, or the books and letters).

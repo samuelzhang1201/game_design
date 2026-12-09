@@ -1,5 +1,5 @@
 extends SessionTest
-## The 3D map is THE map (owner 2026-09-18, spec
+## The 3D map is THE map (2026-09-18, spec
 ## 2026-09-18-map3d-default-design.md; the 2D map was deleted 2026-09-24):
 ## the map panel shows Map3DView on every screen, with every theme on it, and
 ## without a built scene the view shows its notice naming build_pack.sh.
@@ -52,7 +52,7 @@ func test_the_court_opens_on_the_3d_map() -> void:
 	assert_true(_shows_3d(r))
 
 
-## HEIGHTS draws on the 3D map (owner 2026-09-19, spec 2026-09-19-map3d-heights).
+## HEIGHTS draws on the 3D map (2026-09-19, spec 2026-09-19-map3d-heights).
 func test_heights_stays_on_the_3d_map_and_reaches_it() -> void:
 	var r: GameRoot = await _court()
 	r.set_height_view(true)
@@ -66,7 +66,7 @@ func test_heights_stays_on_the_3d_map_and_reaches_it() -> void:
 
 
 ## MANORS draws on the 3D map too, and ECONOMY is gone — folded into it
-## (owner 2026-09-19).
+## (2026-09-19).
 func test_the_manors_theme_stays_on_the_3d_map_and_reaches_it() -> void:
 	var r: GameRoot = await _court()
 	assert_false("ECONOMY" in BottomBar.TABS, "no ECONOMY tab")

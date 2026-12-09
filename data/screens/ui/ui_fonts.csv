@@ -1,9 +1,9 @@
 role,size_scale,title_case,notes
-title,1.2,1,owner 2026-09-28: blackletter for titles only (the game's name / window and screen titles / the map's kingdom names)
+title,1.2,1,2026-09-28: blackletter for titles only (the game's name / window and screen titles / the map's kingdom names)
 header,1.0,0,section headers / names / the date in tracked small capitals
 body,1.1,0,a book face with lowercase for everything read; its x-height needs 1.1
 body_bold,1.1,0,
 body_italic,1.1,0,no italic file: slanted
 tab,1.0,0,
 display,1.0,0,
-figures,1.1,0,"owner 2026-09-28, second critique: a right-aligned column of values reads straight down only in tabular lining figures"
+figures,1.1,0,"2026-09-28, second critique: a right-aligned column of values reads straight down only in tabular lining figures"

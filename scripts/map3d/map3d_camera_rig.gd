@@ -91,7 +91,7 @@ func camera() -> Camera3D:
 
 
 ## Where the view opens: the scale bar spanning map3d_zoom_start_scale of the
-## pack's measure (owner 2026-09-27: 初始默认…25km, by the scale bar).
+## pack's measure (2026-09-27: 初始默认…25km, by the scale bar).
 func start_distance() -> float:
 	return Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta,
 		ctx.repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
@@ -99,7 +99,7 @@ func start_distance() -> float:
 
 ## The farthest the rig may sit: screens/map3d/balance.csv's ceiling, and never so far that
 ## the SCALE BAR would read above map3d_zoom_max_scale of the pack's own
-## measure (owner 2026-09-20: "设置zoom out标尺最多150km" — 150 km lands on the
+## measure (2026-09-20: "设置zoom out标尺最多150km" — 150 km lands on the
 ## ladder's 100 km rung). Before the view has a size there is no bar to read,
 ## so only the ceiling applies.
 func max_distance() -> float:

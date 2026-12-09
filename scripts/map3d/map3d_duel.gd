@@ -1,7 +1,7 @@
 class_name Map3DDuel
 extends RefCounted
 ## Front-rank infantry duels (spec 2026-11-16-infantry-duel-animation-design.md;
-## owner: 主要是要临场感，可以做成好看但和数字无关的表演). Pure: which figures pair,
+## 主要是要临场感，可以做成好看但和数字无关的表演). Pure: which figures pair,
 ## and each pair's hashed turns (Map3DMarchLag.unit), so a replay looks the same.
 ## View-only: the kernel never sees it.
 

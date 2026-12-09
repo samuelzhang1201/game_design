@@ -1,10 +1,10 @@
 # scripts/kernel/war_room.gd
 class_name WarRoom
 extends RefCounted
-## What the WAR ROOM's plotting table shows (owner 2026-10-01, spec
+## What the WAR ROOM's plotting table shows (2026-10-01, spec
 ## 2026-10-01-war-room-design §3). A piece stands where the regiment stands:
 ## believed_position is the one place the table reads. The crown's OWN hosts
-## are always drawn at their true state (owner 2026-10-10: the crown's own
+## are always drawn at their true state (2026-10-10: the crown's own
 ## moves are ground truth); intel P2's blur — the last ARRIVED report's
 ## place — is for foreign hosts only: believed_hosts, empty until the raid
 ## host exists.
@@ -12,7 +12,7 @@ extends RefCounted
 ## `drawn` (code -> pack px) is where the 3D map DRAWS each regiment — its
 ## piece walks the kernel's next day by the day's share, so mid-day it stands
 ## up to a day's march ahead of ArmySystem.position_of (measured 6.5 pack px
-## on 2026-10-02). The owner ruled the room's pieces must stand exactly where
+## on 2026-10-02). The ruling: the room's pieces must stand exactly where
 ## the map shows them (2026-10-02: war room的军队单位位置一定要和大地图一致), so
 ## a drawn spot wins; the screen hands it in (presentation only — the kernel
 ## never reads it, and a regiment the map does not draw keeps the kernel's).
@@ -139,7 +139,7 @@ static func pose_action(order: String) -> String:
 static func pennant_of(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var delivered := int(Units.record_or_start(repo, state, code).get("order_id", 0))
 	# each order ranked by its courier's id, then its place among his orders
-	# (one courier may carry a march and the halt after it, owner 2026-10-10)
+	# (one courier may carry a march and the halt after it, 2026-10-10)
 	var march: Dictionary = {}
 	var halt: Dictionary = {}
 	var march_k := -1

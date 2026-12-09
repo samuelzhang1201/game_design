@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bake how much of the sky each patch of ground sees (visual review 2026-10-05).
 
-The 3D map's sun rides high (owner 2026-09-28: the sun models the ground, it
+The 3D map's sun rides high (2026-09-28: the sun models the ground, it
 never covers it), so slopes facing the camera get little modelling and the
 land reads flat at the opening zoom. Sky occlusion is the light the map
 lacks: a valley floor, a terrace's foot and a gorge see less of the sky and

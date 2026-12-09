@@ -149,7 +149,7 @@ func test_the_tunic_mask_is_his_dyed_cloth_and_nothing_of_the_horse_or_the_staff
 	assert_true(bool(cf.get_value("params", "mipmaps/generate", false)), "mipmapped: the overlay samples it at the map's distance")
 
 
-## The trapper's mask (tunic_mask.py -- ROOT horse; owner 2026-11-29: 染马衣): the red cloth of the horse's
+## The trapper's mask (tunic_mask.py -- ROOT horse; 2026-11-29: 染马衣): the red cloth of the horse's
 ## trapper and nothing else. The horse is the cavalry's, texel for texel, so it is the cloth the cavalry's
 ## own mask dyes.
 func test_the_trapper_mask_is_the_horses_red_cloth_as_the_cavalrys_mask_has_it() -> void:

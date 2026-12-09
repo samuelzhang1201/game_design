@@ -1,5 +1,5 @@
 // A selected piece's faint glow on the WAR ROOM's table (WarPieces.show_selected;
-// owner 2026-10-10: 只要玩家点选的单位下方有一个淡淡的光圈即可): a flat quad
+// 2026-10-10: 只要玩家点选的单位下方有一个淡淡的光圈即可): a flat quad
 // lying under the piece, a soft ring of light on the table just beyond the
 // plinth's edge (`edge`, the plinth's share of the quad's half, set per
 // piece): rising from the edge to its brightest `gap` further out, then

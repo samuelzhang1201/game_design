@@ -135,7 +135,7 @@ static func news(events: Array) -> Array:
 		return String(e.get("kind", "")) in ["raid_begin", "raid_spoils"])
 
 
-## The day's raid headlines for the news bar (owner 2026-10-11: 加一行劫掠进
+## The day's raid headlines for the news bar (2026-10-11: 加一行劫掠进
 ## Log), one a letter line — templates.csv raid_news_begin (the place) and
 ## raid_news_spoils (the place and the spoils) — in the events' order; the
 ## quiet raid_day and the host_mode events make none.

@@ -29,7 +29,7 @@ extends RefCounted
 ## one Cache, rebuilt when the repository or the set of annexations changes.
 class Cache extends RefCounted:
 	var repo_id := 0
-	## The annexations the layout was built under (owner 2026-09-14): a manor
+	## The annexations the layout was built under (2026-09-14): a manor
 	## that moved province moves its slice, so a new set rebuilds the index.
 	var annex_sig := 0
 	var cells := PackedInt32Array()      # i -> cell id
@@ -280,7 +280,7 @@ static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 	c.realm_sig = sig
 	return c.realm
 
-## The month split by PURSE (owner 2026-09-14): the LORD's — the provinces
+## The month split by PURSE (2026-09-14): the LORD's — the provinces
 ## the player's house controls, in full — and the CROWN treasury's, its
 ## crown_share_permille of every other province of the realm. Whole gold;
 ## the settlement and the top bar both read it here, so they never disagree.

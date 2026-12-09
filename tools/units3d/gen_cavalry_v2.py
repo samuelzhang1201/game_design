@@ -1,6 +1,6 @@
-"""Cavalry redesign v2 (owner 2026-09-25): armoured rider WITH lance and
+"""Cavalry redesign v2 (2026-09-25): armoured rider WITH lance and
 shield, four designs (assets/imagegen/cavalry_v2_prompts.csv) rendered on three
-local model tiers so the owner can compare and pick one (klein, a Flux
+local model tiers so they can be compared and one picked (klein, a Flux
 model, was dropped 2026-10-01: no Flux).
 
   python3 tools/units3d/gen_cavalry_v2.py                 # the desktop tiers, all designs
@@ -12,7 +12,7 @@ Tiers (all Apache-2.0, see claude/t2i-model-evaluation-2026-09.md):
   qwendesk Qwen-Image-2512 fp8 + Lightning 4-step LoRA      desktop, ~15 s / image
   qwenfast Qwen-Image-2512 Q6_K + Lightning LoRA, 8 steps  Mac,    ~2 min / image
   qwen     Qwen-Image-2512 Q6_K full, 50 steps             Mac,    ~18 min / image (run overnight)
-Each tier runs on its machine (owner 2026-10-12/13: Z-Image only on the Windows desktop,
+Each tier runs on its machine (2026-10-12/13: Z-Image only on the Windows desktop,
 Qwen there by default): the desktop at ZIMAGE_URL, the Mac at COMFY_HOST.
 Output: assets/3D/model_wip/comfy-out/units/cavalry/references/cavalry_v2/<tier>_<id>_s<n>.png, then a contact sheet
 contact_sheet.png if Pillow is importable. Existing files are kept unless --force.

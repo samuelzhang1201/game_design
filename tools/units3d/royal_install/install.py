@@ -1,10 +1,10 @@
-"""Install the owner's rigged king on horseback as the royal regiment's piece.
+"""Install the rigged king on horseback as the royal regiment's piece.
 
     python3 tools/units3d/royal_install/install.py [SRC.glb]
 
 SRC defaults to assets/3D/model_wip/tripo_inbox/units/rigged-with-motion/royal/tripo/knight_rigged_20k.glb:
-decimate.py's export of the owner's delivery (knight_rig_anim.blend, rigged
-and animated by the owner) collapsed to the units' ~20k triangles.
+decimate.py's export of the delivery (knight_rig_anim.blend, rigged
+and animated) collapsed to the units' ~20k triangles.
 Writes assets/3D/units/royal/royal.glb: the same mesh, skin and source clips,
 turned half round to face the way every piece faces (glTF -Z), the two head
 bones renamed (BONES) and the rest named on the cavalry's pattern (royal_rig /

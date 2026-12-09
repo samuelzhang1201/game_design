@@ -7,8 +7,7 @@
 > factions and escalation, assassination, aging and succession — those
 > sections below are design intent, marked where they stand. Time: a tick
 > is a **MONTH of 30 days** (`Calendar.DAYS_PER_TICK`, 12 ticks a year); the
-> clock runs day by day under play/pause and there is no End Turn (owner
-> 2026-09-14).
+> clock runs day by day under play/pause and there is no End Turn (2026-09-14).
 
 ## The loop inverts
 

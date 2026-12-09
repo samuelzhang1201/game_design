@@ -1,6 +1,6 @@
 class_name WarSheetInk
 extends RefCounted
-## What is inked on a laid sheet (owner 2026-10-01, spec 2026-10-01-war-room-design
+## What is inked on a laid sheet (2026-10-01, spec 2026-10-01-war-room-design
 ## §2), in TEXTURE px — tex_px across the sheet's width, its height at the same
 ## scale — so WarInkPainter only draws. Roads solid, trails dashed, rivers in
 ## blue ink, the coast, each kingdom's LIVE outline (MapOwnership), the province
@@ -59,7 +59,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	river_codes.sort()
 	# a river widens from its source to its mouth by its discharge, and is named;
 	# its course is the 3D map's own (the build's rivers.json), else the pack's
-	# polyline smoothed as the build smooths it (owner 2026-10-07: no stiff,
+	# polyline smoothed as the build smooths it (2026-10-07: no stiff,
 	# ruler-straight rivers)
 	var base_w := repo.bal("war_ink_river_px") * px_k
 	var courses: Dictionary = bake.river_courses() if bake != null else {}
@@ -194,7 +194,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	return out
 
 
-## The graticule's figures (owner 2026-10-02: 战术地图加上经纬度的格子): each
+## The graticule's figures (2026-10-02: 战术地图加上经纬度的格子): each
 ## meridian's longitude along the top and bottom of the neat line, each
 ## parallel's latitude down both sides, every war_grid_deg, just inside the
 ## chequered degree band — `at` the line's foot on the band's inner edge in

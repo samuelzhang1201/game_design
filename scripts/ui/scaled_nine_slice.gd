@@ -39,8 +39,8 @@ extends StyleBox
 		emit_changed()
 ## A style drawn FIRST, under the art, over the box shrunk by `fill_inset`
 ## TEXTURE px (scaled like the corners): what shows through a frame whose
-## opening is clear — the Missive board's wood under its carved frame (owner
-## 2026-09-30). null draws nothing under.
+## opening is clear — the Missive board's wood under its carved frame 
+## (2026-09-30). null draws nothing under.
 @export var fill: StyleBox = null:
 	set(v):
 		fill = v

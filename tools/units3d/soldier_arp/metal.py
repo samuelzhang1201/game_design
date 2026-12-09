@@ -1,5 +1,5 @@
 """Hook knight_metal_rough.png (metal_map.py) into the knight's material, and an HDRI world for
-previews (metal needs something to reflect). exec() in the owner's Blender."""
+previews (metal needs something to reflect). exec() in the Blender."""
 import bpy
 
 D = "/Users/samuelzhang/game_design/assets/3D/model_wip/blender_output/units/soldier/arp_knight_20261018/"

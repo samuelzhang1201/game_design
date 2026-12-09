@@ -21,15 +21,15 @@ extends StyleBox
 @export var source_inset := 75.0
 ## How much of the drawn box is corner, in DESIGN px.
 @export var draw_inset := 20.0
-## Drawn first, under the plate (owner 2026-09-14): the bright card, when the
+## Drawn first, under the plate (2026-09-14): the bright card, when the
 ## plate is the ornament alone — its rules and corner flourishes on a clear
 ## ground — rather than the whole vellum sheet. null draws the plate only.
 @export var base: StyleBox = null
-## The plate's ink (owner 2026-09-15): the ornament is dark lines on clear,
+## The plate's ink (2026-09-15): the ornament is dark lines on clear,
 ## which disappear on the dark theme's card, so it is drawn multiplied by this.
 ## White draws the art as it is.
 @export var tint := Color.WHITE
-## The card's material (owner 2026-09-28, after the UI critique: the flat
+## The card's material (2026-09-28, after the UI critique: the flat
 ## card read cheap): a seamless grain tiled over the body at `grain_px` design
 ## px a texel and `grain_alpha`, a light-to-dark shade from top to bottom, and
 ## an inner hairline `inner_inset` in from the edge. All zero draws nothing.

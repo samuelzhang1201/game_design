@@ -1,5 +1,5 @@
 extends GutTest
-## A battle figure's turn in place is STEPPED (owner 2026-12-05: 直接模型旋转一个角度，而不是实际
+## A battle figure's turn in place is STEPPED (2026-12-05: 直接模型旋转一个角度，而不是实际
 ## 人物走路转向): Map3DBattleGroups.eased names its turns, Map3DUnitTurn.step_figure poses the
 ## figure by its arm's pivot provider from the shared cache, a bounded number of solves a frame.
 

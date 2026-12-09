@@ -1,5 +1,5 @@
 extends SceneTree
-## Bake the high ground into a map pack (owner 2026-09-17, choice B: the
+## Bake the high ground into a map pack (2026-09-17, choice B: the
 ## satellite ground needs mountains, and height is not a biome).
 ##
 ## Two products, from the pack's own cells and its cell-index bitmap:
@@ -86,7 +86,7 @@ func _init() -> void:
 
 	var raised := MapIndex.raise_high_ground(biome_img, cells_img, heights,
 		hill, mountain, peak, relief)
-	# The weights get their own scale too (owner 2026-09-17: a blocky edge at
+	# The weights get their own scale too (2026-09-17: a blocky edge at
 	# the closest zoom). At 1/4 one weight pixel covers ~29 screen px there,
 	# so the blend between two biomes shows as a straight step.
 	var w_scale := maxi(int(bal.get("map_biome_weights_scale", 4.0)), 1)

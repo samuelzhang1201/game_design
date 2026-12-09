@@ -3,7 +3,7 @@ extends GutTest
 const SuiteData = preload("res://tests/suite_data.gd")
 const Groups := preload("res://scripts/map3d/map3d_battle_groups.gd")
 ## A unit entering a battle WALKS its figures from where its block stood to
-## their saved battle points (owner 2026-11-14: 进入对峙的动画非常突兀); the
+## their saved battle points (2026-11-14: 进入对峙的动画非常突兀); the
 ## saved points themselves are never touched.
 
 
@@ -27,7 +27,7 @@ func test_a_walk_starts_where_it_stood_and_ends_on_the_saved_point() -> void:
 	assert_eq(Groups.eased(to, 1.0, to, 2.0, 0.5)["xz"], to, "a group already on its point only turns")
 
 
-## Owner 2026-12-01 (滑步平移): a figure that turned while it walked moved sideways in its
+## 2026-12-01 (滑步平移): a figure that turned while it walked moved sideways in its
 ## guard. Now it moves only while facing its way: off its two ends, every frame's yaw is the way.
 func test_a_walking_figure_never_crabs() -> void:
 	var from := Vector2(0, 0)
@@ -218,7 +218,7 @@ func test_a_duellist_is_left_to_its_driver() -> void:
 	assert_almost_eq(anim.speed_scale, 0.7, 0.0001, "the duel driver paces its own steps")
 
 
-## Owner 2026-12-01 (飘在地图上): a battle figure was raised to the HIGHEST ground under its
+## 2026-12-01 (飘在地图上): a battle figure was raised to the HIGHEST ground under its
 ## footprint and stood upright, so on a hillside its feet hung over the ground by the slope
 ## across its footprint. Now it sits as a marching piece does (Map3DUnits.seat_at): tilted with
 ## its own ground, its origin at that ground plus the seat's clearance.

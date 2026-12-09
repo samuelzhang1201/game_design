@@ -1,6 +1,6 @@
 class_name MapManors
 extends RefCounted
-## Manors as units (MANOR_SYSTEM.md, owner 2026-09-13): the land cells of
+## Manors as units (MANOR_SYSTEM.md, 2026-09-13): the land cells of
 ## the pack, each with a name (political/manors.csv), a province, a HOUSE
 ## that holds it, a share of its province's people, buildings, rent, and a
 ## price. Kernel-pure and static, like MapOwnership, which it mirrors:
@@ -53,7 +53,7 @@ static func code_of(repo: DataRepository, cell_id: int) -> String:
 	return String((repo.manors.get(cell_id, {}) as Dictionary).get("manor_code", ""))
 
 ## The province a manor lies in NOW: the campaign's annexation when the
-## crown bought it across the border (GameState.manor_province, owner
+## crown bought it across the border (GameState.manor_province,
 ## 2026-09-14), else the pack's. A null state reads the pack alone, which is
 ## right for geometry that never moves (neighbours, shades).
 static func province_of(repo: DataRepository, cell_id: int, state: GameState = null) -> String:
@@ -149,7 +149,7 @@ static func province_neighbours(repo: DataRepository) -> Dictionary:
 	return c["neighbours"]
 
 ## A shade level per province, 0..levels-1, such that no two provinces that
-## touch share one (owner 2026-09-13: neighbouring provinces' manors must
+## touch share one (2026-09-13: neighbouring provinces' manors must
 ## not look alike, even under one house or one realm). Greedy over the
 ## provinces in code order — deterministic, and a planar map rarely needs
 ## more than a handful of levels. Cached per repo.
@@ -244,7 +244,7 @@ static func set_owner(repo: DataRepository, state: GameState, cell_id: int, fami
 		WorkshopSystem.forget(state, cell_id)
 	return true
 
-## Who CONTROLS a province (owner 2026-09-13): the house holding the most
+## Who CONTROLS a province (2026-09-13): the house holding the most
 ## of its manors; a tie goes to the province's own house (the crown's, if
 ## that is the royal house), else to the first by name. The crown starts
 ## with the capital's province and gains or loses others manor by manor.
@@ -294,7 +294,7 @@ static func controlled_provinces(repo: DataRepository, state: GameState) -> Arra
 	c["control"] = {"sig": sig, "provinces": out}
 	return out
 
-## The province the player's view opens on (owner 2026-09-27: "focus在玩家控制的
+## The province the player's view opens on (2026-09-27: "focus在玩家控制的
 ## 省份"): the controlled province holding the realm's capital, else the first
 ## controlled one, else "".
 static func home_province(repo: DataRepository, state: GameState) -> String:
@@ -342,7 +342,7 @@ static func manors_of_house(repo: DataRepository, state: GameState, family: Stri
 	cache[key] = out.duplicate()
 	return out
 
-# ---- buying land (owner 2026-09-14) ------------------------------------------
+# ---- buying land (2026-09-14) ------------------------------------------
 
 ## Move a manor into another province: a manor bought across the border
 ## joins the realm's province it borders. Refuses an unknown manor or
@@ -386,7 +386,7 @@ static func annex_target(repo: DataRepository, state: GameState, cell_id: int) -
 			best_tax = tax
 	return best
 
-## How the crown may buy a manor (owner 2026-09-14): {kind, error, province}.
+## How the crown may buy a manor (2026-09-14): {kind, error, province}.
 ## "own" — a manor in a province the crown controls; "domestic" — in another
 ## province of the realm that borders one the crown controls. Both are paid
 ## from the LORD's purse. "foreign" — a manor across the border whose cell
@@ -539,7 +539,7 @@ static func build(repo: DataRepository, state: GameState, cell_id: int, building
 		"reason": reason})
 	return true
 
-# ---- where a building may stand (owner 2026-09-14) -----------------------------
+# ---- where a building may stand (2026-09-14) -----------------------------
 
 ## Whether a manor's ground takes something: `tokens` is "any" (or empty),
 ## or tokens joined by | of which ONE must hold — `coast` (a sea neighbour),
@@ -601,7 +601,7 @@ static func building_blocked(repo: DataRepository, state: GameState, cell_id: in
 			return Msg.make("order.refused.building_needs_first", {"building": building_code, "prereq": p})
 	return Msg.ok()
 
-# ---- slots and works (owner 2026-09-13: building takes time and room) ----------
+# ---- slots and works (2026-09-13: building takes time and room) ----------
 
 ## How many buildings a manor has room for: manor_slots_base, and
 ## manor_slots_burg_bonus more when a town stands in it.
@@ -878,7 +878,7 @@ static func building_cost(repo: DataRepository, state: GameState, cell_id: int) 
 		sum += float((repo.manor_buildings.get(code, {}) as Dictionary).get("civil_cost", 0))
 	return sum
 
-# ---- focus: the chief good a manor works at (owner 2026-09-13) ---------------
+# ---- focus: the chief good a manor works at (2026-09-13) ---------------
 
 ## Whether a manor touches the sea — what a fishery needs.
 static func is_coastal(repo: DataRepository, cell_id: int) -> bool:
@@ -916,7 +916,7 @@ static func focuses_for(repo: DataRepository, cell_id: int) -> Array:
 		c["focuses"][cell_id] = out
 	return c["focuses"][cell_id]
 
-## What a manor works at when nobody has chosen (owner 2026-09-14: it
+## What a manor works at when nobody has chosen (2026-09-14: it
 ## follows the terrain): the first focus in file order whose default_on
 ## claims the cell — a biome id, `coast` for a sea neighbour, `high` for
 ## height at/above manor_focus_high_height, `peak` for

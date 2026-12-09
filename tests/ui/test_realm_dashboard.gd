@@ -76,7 +76,7 @@ func test_compact_numbers() -> void:
 	assert_eq(RealmDashboard.compact(45678.0), "46k")
 	assert_eq(RealmDashboard.compact(1234567.0), "1.2M")
 
-## Icons, not words (owner 2026-09-13): every temper gauge, host bar and
+## Icons, not words (2026-09-13): every temper gauge, host bar and
 ## people slice carries its dimension key, the charts draw that key's art in
 ## place of the label, and the label comes back as the row's floating tooltip.
 func test_the_cards_dimensions_are_icons_with_tooltips() -> void:
@@ -111,7 +111,7 @@ func test_every_dimension_has_its_art() -> void:
 		assert_true(ResourceIconSet.has_art(key), key + " has its art (assets/2D/icons/resource_icons.tres)")
 
 ## Every good the manor card can list has its colour icon installed
-## (goods_icons.tres, owner 2026-09-14: every icon on the card is game art).
+## (goods_icons.tres, 2026-09-14: every icon on the card is game art).
 func test_every_good_has_its_colour_icon() -> void:
 	session.run(&"start_campaign", [42])
 	var icons := GameArt.table(GameArt.GOODS_ICONS)

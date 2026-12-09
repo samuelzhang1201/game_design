@@ -120,7 +120,7 @@ func test_an_editor_save_puts_every_preview_back() -> void:
 	assert_true(world.preview_terrain, "and its terrain switch goes back to the scene's own")
 
 
-## The world is its OWN scene (owner 2026-10-02: 优先处理3d地图的场景), so the
+## The world is its OWN scene (2026-10-02: 优先处理3d地图的场景), so the
 ## editor's 3D view opens it: every 3D node of the map under one Map3DWorld,
 ## instanced into the view's SubViewport, and nothing under it saved by a
 ## preview.

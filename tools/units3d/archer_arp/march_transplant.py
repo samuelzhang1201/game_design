@@ -7,7 +7,7 @@ export.py's settings). Every MARCH channel whose output differs by more than
 TOL gets a NEW accessor appended to the BIN and its sampler repointed; key
 times must be identical. All other JSON tables, every other animation (the
 appended pivots included) and every original BIN byte are kept, so meshes,
-skins, binds, gear and the other clips cannot change (owner ruling 2026-11-11:
+skins, binds, gear and the other clips cannot change (2026-11-11:
 archer MARCH only).
 """
 import json

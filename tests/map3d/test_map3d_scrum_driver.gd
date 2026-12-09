@@ -273,7 +273,7 @@ func test_a_unit_standing_off_keeps_its_line() -> void:
 
 
 func test_the_battlefield_is_drawn_between_the_units_lines() -> void:
-	# owner 2026-12-05: 混战战场就是双方对峙的中间那一块. A's front stands at 0 and B's at 8 (figures 2 tall),
+	# 2026-12-05: 混战战场就是双方对峙的中间那一块. A's front stands at 0 and B's at 8 (figures 2 tall),
 	# but A's saved LINE lies 6 behind it (BattleGroups.line_offset_m, hung as `line_back`): the open
 	# ground runs -6..8, so the zone is centred at 1, not at 4 midway between the units as they stand
 	var a := _piece(10, 0, 0, -1)
@@ -294,7 +294,7 @@ func test_the_battlefield_is_drawn_between_the_units_lines() -> void:
 
 
 func test_a_figure_charges_into_the_fight_and_walks_after() -> void:
-	# owner 2026-12-05: 战斗开始后快速行进到战场双方战斗
+	# 2026-12-05: 战斗开始后快速行进到战场双方战斗
 	var f := {"key": "A:1", "xz": Vector2.ZERO, "h": 1.0, "scrum": 1, "child": {"stand_deg": 0.0, "clip_s": 1.0, "stride_m": 2.0}}
 	var foe := {"key": "B:1", "xz": Vector2(0, 9)}
 	var scrum := Map3DDuelScrum.new()

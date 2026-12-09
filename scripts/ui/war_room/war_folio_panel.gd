@@ -1,12 +1,12 @@
 class_name WarFolioPanel
 extends Control
-## The open folio in the war room (owner 2026-10-01, spec 2026-10-01-war-room-design
+## The open folio in the war room (2026-10-01, spec 2026-10-01-war-room-design
 ## §4): a two-page manuscript. The book is a dark-leather window (the war
 ## table's rule: windows stay leather); its PAGES are vellum with ink text.
 ## The right page is WarFolio.sections laid dense in balance war_folio_columns
 ## columns — rubric small-capital headers, the reading face beneath, every
 ## size a war_folio_* key; the left page is the ink figure (WarInkFigure).
-## It opens DOCKED (owner 2026-10-07: 书缩小显示在左上角): %Docket, a small book
+## It opens DOCKED (2026-10-07: 书缩小显示在左上角): %Docket, a small book
 ## of ONE page in the room's upper-left where the scene puts it — the figure
 ## beside the regiment's name and WarFolio.brief's rows — no dim, the room
 ## around it still taking the camera, the pieces and the rake. Its + (or a
@@ -25,14 +25,14 @@ signal closed
 ## screen moves its margin slip out of the docked book's way (book_rect).
 signal placed
 
-## The folio's look is scenes/war_room/war_folio.tscn (owner 2026-10-02: the
+## The folio's look is scenes/war_room/war_folio.tscn (2026-10-02: the
 ## look lives in the editor): the leather book (folio_book.tres), its vellum
 ## pages (folio_page.tres), the gutter, the figure's and the formation's room,
 ## the ×, and the docked page. The rows made here wear the theme's FolioHeader / FolioLabel /
 ## FolioValue kinds and the tabs FolioTab; their spacing is below.
 
 ## Columns the right page lays its sections in, balanced by weight — the
-## owner's "dense" ask: all six show without scrolling at 1512x982.
+## The "dense" ask: all six show without scrolling at 1512x982.
 @export var columns := 2
 ## The label column's fixed width; a longer label wraps.
 @export var label_w_px := 88.0

@@ -1,6 +1,6 @@
 class_name WarPlanPieces
 extends WarPieces
-## The SUPPOSED enemy pieces on the table (owner 2026-10-07, spec
+## The SUPPOSED enemy pieces on the table (2026-10-07, spec
 ## 2026-10-07-war-room-annotations-and-planning-pieces §1.3, ruling 7): each
 ## WarPlans piece on the laid sheet is its arm's carved piece (GameArt.WAR_PIECES,
 ## artillery the trebuchet) in PALE BOXWOOD (wood_piece's instance `blank`,

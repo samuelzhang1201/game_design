@@ -3,7 +3,7 @@
   python3 tools/map3d/scale_houses.py [--dry-run]
 
 Why this exists rather than "just re-run retopo_houses.py": house size on the
-3D map is a LOOK value, not a fact about the source mesh (owner 2026-09-21:
+3D map is a LOOK value, not a fact about the source mesh (2026-09-21:
 "忽略房屋和地图的真实比例的大小，尽量贴近AI原图模型的生成游戏模型" — the map is
 built at 50 m per pack px, so a true-to-life cottage is 7-12 px at the closest
 zoom and reads as gravel). Changing footprint_m and re-running the retopo

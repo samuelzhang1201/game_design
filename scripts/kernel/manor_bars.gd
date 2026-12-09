@@ -1,6 +1,6 @@
 class_name ManorBars
 extends RefCounted
-## What the MANORS bars show (owner 2026-10-04: 玩家自己省内的每个manor以柱状图显示
+## What the MANORS bars show (2026-10-04: 玩家自己省内的每个manor以柱状图显示
 ## 人口和财富。除非玩家探查清楚非自己掌控的地区，否则不显示): each manor's people
 ## and its wealth — its worth a month, tax and goods in gold — exact for every
 ## manor of a province the crown controls; for any other manor only once a

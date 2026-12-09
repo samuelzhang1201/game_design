@@ -1,7 +1,7 @@
 class_name Map3DScrum
 extends RefCounted
 ## The mixed fight's geometry (spec 2026-11-21-infantry-melee-scrum-design.md;
-## owner: 双方兵人应该在战场上混在一起): each fighting unit's own lane and one
+## 双方兵人应该在战场上混在一起): each fighting unit's own lane and one
 ## fighting zone per opposed unit pairing (spec 2026-12-03-battle-standoff-and-lanes
 ## §3), a hashed target inside it per figure (Map3DMarchLag.unit), a bounded
 ## separation pass and greedy nearest pairing across it. Pure and view-only.
@@ -51,7 +51,7 @@ static func spans(units: Dictionary, along: Vector2, margin: float) -> Dictionar
 ## whether its arm strikes. Two opposed units whose spans overlap (one of them a striker) share that
 ## overlap along the front (a sliver of one widened to the narrower unit's front, inside the two
 ## units' own lanes), centred in the middle of the open ground between their two lines. The
-## battlefield is that ground and no more (owner 2026-12-05: 不要擅自把战场扩大！混战战场就是双方
+## battlefield is that ground and no more (2026-12-05: 不要擅自把战场扩大！混战战场就是双方
 ## 对峙的中间那一块): a zone is `depth` deep, and one that cannot hold its figures `space` apart grows
 ## DEEPER, never longer, up to the ground between the lines less `clear` before each. A striker whose
 ## span meets no foe's turns to the nearest foe unit along the front (ties: code): its zone runs from

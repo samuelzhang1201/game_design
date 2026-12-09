@@ -1,8 +1,8 @@
 # The WAR ROOM's furniture — Blender build scripts
 
 The scripts that built `assets/3D/war_room/{room,table,candlestick,rake,pennant}`
-(2026-10-01) in the OWNER's open Blender through the Blender MCP (standing rule:
-every Blender step in the owner's instance, never headless). They are plain
+(2026-10-01) in the open Blender through the Blender MCP (standing rule:
+every Blender step in the instance, never headless). They are plain
 `bpy` scripts meant to be `exec`'d there, in this order:
 
 | script | builds | collection |
@@ -18,7 +18,7 @@ every Blender step in the owner's instance, never headless). They are plain
 
 ## Running them
 
-1. In the owner's Blender, with the MCP add-on's server started: a scene named
+1. in the Blender, with the MCP add-on's server started: a scene named
    `WarRoomArt` (`bpy.data.scenes.new("WarRoomArt")`, made current).
 2. The textures, 2k JPG from Poly Haven (CC0), into
    `assets/3D/model_wip/tripo_inbox/war_room/_shared/textures/`: `stone_brick_wall_001`,
@@ -27,7 +27,7 @@ every Blender step in the owner's instance, never headless). They are plain
    warmer oak by hand (not scripted); the one the game uses is embedded in
    `table.glb`, so extract it from there to rebuild without retoning again.
 3. Each script through the MCP's `execute_blender_code`, telling it where this
-   folder is (`WR`, else the default — the owner's main checkout):
+   folder is (`WR`, else the default — the main checkout):
 
    ```python
    WR = "/Users/samuelzhang/game_design/tools/war_room/blender"
@@ -60,5 +60,5 @@ The Qwen-Image-2512 pictures these were modelled against are each object's
 
     python3 tools/war_room/gen_room_refs.py --model qwen2512fast --seed 20261001
 
-(ask the owner before queuing any generation). The concept the owner chose is
+(ask before queuing any generation). The chosen concept is
 `assets/3D/model_wip/comfy-out/war_room/_shared/references/concept/room_qwen2512fast.png`.

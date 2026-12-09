@@ -1,5 +1,5 @@
 extends SessionTest
-## ManorPalette (owner 2026-09-19): the manor colours the MANORS theme
+## ManorPalette (2026-09-19): the manor colours the MANORS theme
 ## wears on the 3D map's ground tint.
 
 
@@ -44,7 +44,7 @@ func test_a_conquest_recolours_the_manor() -> void:
 		"the crown's manor under the raiders reads foreign")
 
 
-## ECONOMY was folded into MANORS (owner 2026-09-19): one theme, the houses.
+## ECONOMY was folded into MANORS (2026-09-19): one theme, the houses.
 func test_the_theme_is_the_house_colour() -> void:
 	var repo := session.kernel.data
 	var id := int(_land_cells()[0])

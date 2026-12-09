@@ -1,7 +1,7 @@
 class_name Map3DImpact
 extends RefCounted
 ## The felt contact of a duel's blow (spec 2026-11-21-infantry-melee-scrum-design.md;
-## owner 2026-11-21: 交战的时候能够有碰撞感). Pure curves over the seconds since
+## 2026-11-21: 交战的时候能够有碰撞感). Pure curves over the seconds since
 ## the contact instant (Map3DDuel.timing's `contact_at`): the hit-stop both
 ## figures hold, and the struck figure's knock-back out and back. View-only.
 

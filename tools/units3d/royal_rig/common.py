@@ -1,9 +1,9 @@
 """Shared helpers for the royal (king on horseback) rig, built by the blender-auto-rig skill's
-phases in the owner's open Blender (owner 2026-10-06: 用 blender-auto-rig 技能重新操作).
+phases in the open Blender (2026-10-06: 用 blender-auto-rig 技能重新操作).
 Every phase script execs this file first: MCP namespaces do not persist between calls.
 
 Sources (git-ignored, assets/3D/model_wip/tripo_inbox/units/no-rigging/royal/tripo/): the Tripo generation from
-REF_royal_qwenfast_s1.png on the owner's paid plan --
+REF_royal_qwenfast_s1.png on the paid plan --
   medieval+knight+on+horse+3d+model.glb   the textured fused mesh: THE DELIVERABLE
   medieval+knight+3d+model+parts.glb      47 untextured parts: a LABEL SOURCE only (Phase 1d)
 """

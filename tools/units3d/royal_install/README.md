@@ -1,8 +1,7 @@
 # The king on horseback (the royal regiment's piece)
 
-`assets/3D/units/royal/royal.glb` since 2026-10-06 (owner: 替换掉原本的文件，应用到游戏中去). The owner
-rigged and animated the Tripo generation (paid plan, from `REF_royal_qwenfast_s1.png`) in Blender and
-delivered the export; this folder only INSTALLS it:
+`assets/3D/units/royal/royal.glb` since 2026-10-06 (替换掉原本的文件，应用到游戏中去). The Tripo generation (paid plan, from `REF_royal_qwenfast_s1.png`) was
+rigged and animated in Blender and the export delivered; this folder only INSTALLS it:
 
 ```bash
 Blender -b <tripo>/knight_rig_anim.blend --python tools/units3d/royal_install/decimate.py   # -> knight_rigged_20k.glb
@@ -22,9 +21,9 @@ shot; `force_disable_compression`, as the cavalry's) all carry over.
 | file | what it is |
 | --- | --- |
 | `knight_rigged.glb` | **the delivery**: one 90k-tri mesh, 59 bones, ATTACK / DEFEND / GARRISON / MARCH / STANDBY at 30 fps, 4K maps |
-| `knight_rig_anim.blend` | the owner's rig and animation scene it was exported from (never saved over) |
-| `knight_rig_anim_20k.blend`, `knight_rigged_20k.glb` | `decimate.py`'s output: the same scene collapsed to 20k tris (owner 2026-10-06: 减面到2万左右), and its export — **what the game installs** |
-| `knight_preview/` | the owner's GIFs of each clip and the gallop's footfall chart |
+| `knight_rig_anim.blend` | the rig and animation scene it was exported from (never saved over) |
+| `knight_rig_anim_20k.blend`, `knight_rigged_20k.glb` | `decimate.py`'s output: the same scene collapsed to 20k tris (2026-10-06: 减面到2万左右), and its export — **what the game installs** |
+| `knight_preview/` | the GIFs of each clip and the gallop's footfall chart |
 
 ## What `install.py` changes, and why
 
@@ -60,7 +59,7 @@ clips stay installed but no provider plays them. To look at it in a real window 
 Godot --path . -s res://tools/units3d/royal_install/pivot_frames.gd -- --out DIR --turn 90000000 [--mode native] [--plan lift_m=0.04]
 ```
 
-## The re-keyed MARCH (LOCO-ROY-MARCH, owner ruling R-J 2026-11-13)
+## The re-keyed MARCH (LOCO-ROY-MARCH, ruling R-J 2026-11-13)
 
 The delivered gallop's planted hooves slid and its toes broke over into the ground (measured:
 slide 339,795 µm, penetration 36,419 µm, against contact 29,338 µm). Its hoof chains, and nothing
@@ -103,7 +102,7 @@ GLB's own keys. It then appends the 18 channels and repoints their samplers; eve
 kept. `royal.glb.import` imports at `animation/fps` 120: at 30 Godot re-bakes MARCH to the delivered
 17 keys.
 
-## DEATH (owner 2026-12-02: Blender 里做 DEATH; installed for now, the model is to be replaced)
+## DEATH (2026-12-02: Blender 里做 DEATH; installed for now, the model is to be replaced)
 
 ```bash
 Blender -b <blender_output>/units/royal/death_2026-12-02/royal_death.blend --python tools/units3d/royal_install/death_export.py -- DEATH.glb
@@ -111,7 +110,7 @@ python3 tools/units3d/royal_install/death_transplant.py assets/3D/units/royal/ro
 Godot --headless --path . --import
 ```
 
-`royal_death.blend` (git-ignored) is a copy of `knight_rig_anim_20k.blend` with the action DEATH made in the owner's
+`royal_death.blend` (git-ignored) is a copy of `knight_rig_anim_20k.blend` with the action DEATH made in the
 Blender by that folder's `r1_death.py`: the horse is the ARP armoured horse's Death (the cavalry's horse, sampled by
 `r0_sample_horse.py`) retargeted bone for bone by world rotation from rest (the two horses' proportions agree within a few
 cm; the tail is left hanging on the pelvis, the ARP clip flings it up stiff), drawn in toward the origin while it falls and

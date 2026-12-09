@@ -10,7 +10,7 @@ extends RefCounted
 
 ## The tunics, the unit's mounted commander under his realm's banner (Map3DCommanderRider), and
 ## every figure drawn over the houses and woods it stands among (Map3DFigureFront).
-## No SOLDIER carries a standard (owner 2026-11-23: every soldier of a unit alike); the standard's
+## No SOLDIER carries a standard (2026-11-23: every soldier of a unit alike); the standard's
 ## scene stays an argument because the royal-pinned Units layer still passes it.
 static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, realm_flags: ArtTable,
 		_national_standard: PackedScene) -> void:

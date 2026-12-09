@@ -1,11 +1,11 @@
 class_name ArmySystem
 extends RefCounted
 const Quality := preload("res://scripts/kernel/military_quality.gd")
-## The player's regiments as more than a headcount (owner 2026-09-17, spec
+## The player's regiments as more than a headcount (2026-09-17, spec
 ## docs/superpowers/specs/2026-09-17-regiment-state-design.md): morale,
 ## wounded, supplies and a hidden training value, stored in
 ## GameState.regiments, moved once a month by settle_month — but for the
-## supplies, eaten a DAY at a time by eat_day (owner 2026-09-30: 军事单位的补给
+## supplies, eaten a DAY at a time by eat_day (2026-09-30: 军事单位的补给
 ## 要每天都在以一定速率减少). Every number is a whole number and every rate is
 ## data (army/balance.csv army_*).
 
@@ -88,7 +88,7 @@ static func fit_heads(heads: int, st: Dictionary) -> int:
 	return maxi(0, heads - maxi(0, int(st.get("wounded", 0))) - maxi(0, int(st.get("dead", 0))) - maxi(0, int(st.get("deserted", 0))) - maxi(0, int(st.get("captured_current", 0))))
 
 ## A regiment's STRENGTH: its fit men (headcount less the wounded, the dead and the deserted)
-## per mille of its headcount — what its piece shows (owner 2026-09-30: 满员 / 减员 /
+## per mille of its headcount — what its piece shows (2026-09-30: 满员 / 减员 /
 ## 残兵, Map3DFormation). A regiment that is not the player's has no state and
 ## reads as it would start (full); one with no one under arms is 0.
 static func fit_permille(repo: DataRepository, state: GameState, code: String) -> int:
@@ -160,7 +160,7 @@ static func is_foe(state: GameState, code: String) -> bool:
 ## tier of the cell it stands on NOW (position_of; the pack's own quarters
 ## when `state` is null — a campaign's opening stores, a regiment with no
 ## state) (data/army/army_height_supply.csv, spec 2026-09-19-map3d-heights §2) —
-## a fleet is not scaled. ONE rounding, at the end (owner review
+## a fleet is not scaled. ONE rounding, at the end (review
 ## 2026-09-19): two per-mille divisions in a row lost heads a first
 ## regiment's worth of supply to truncation twice.
 static func supply_use(repo: DataRepository, reg: Dictionary, state: GameState = null) -> int:
@@ -256,7 +256,7 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 
 ## The supplies a regiment eats on day `day` (1..DAYS_PER_TICK) of a month
 ## whose use is `use`: the month spread over its days in whole supplies, so
-## the thirty days sum to exactly `use` (owner 2026-09-30: 每天都在以一定速率
+## the thirty days sum to exactly `use` (2026-09-30: 每天都在以一定速率
 ## 减少).
 static func day_bite(use: int, day: int) -> int:
 	var n := Calendar.DAYS_PER_TICK
@@ -638,7 +638,7 @@ static func _power_of_counts(repo: DataRepository, arms: Dictionary, heads: int,
 		var n := int(float(arms.get(arm, 0)))
 		if n <= 0:
 			continue
-		# Carry precision through the chain (owner 2026-09-17 review): the
+		# Carry precision through the chain (2026-09-17 review): the
 		# naive n * fit / heads truncated to 0 whenever an arm's fit heads
 		# were a small share of the regiment (a 1-ship fleet, a 1-gun
 		# artillery train), which then zeroed every factor after it. Scale
@@ -698,7 +698,7 @@ static func strength_grade(repo: DataRepository, state: GameState, code: String)
 		return "Weak"
 	return "Average"
 
-# --- the march (owner 2026-09-19) ----------------------------------------------
+# --- the march (2026-09-19) ----------------------------------------------
 
 ## The km a day a regiment's SLOWEST arm marches (data/army/army_speed.csv): horse
 ## waits for foot, and everyone waits for the guns. 0 for an empty banner.
@@ -741,7 +741,7 @@ static func readiness_permille(repo: DataRepository, supply_permille: int, moral
 		+ wm * clampi(morale, 0, 100) * 10 + wt * clampi(training, 0, 100) * 10) / total
 
 
-## The two bars over a regiment on the map (owner 2026-09-27: 红色是健康度 — 综合
+## The two bars over a regiment on the map (2026-09-27: 红色是健康度 — 综合
 ## 战备, the readiness — 黄色是战略补给数), per mille: Vector2i(readiness,
 ## days in hand over the carried load, stores_permille — it falls every day). A
 ## regiment that is not the player's has no state, and reads as it would
@@ -868,7 +868,7 @@ static func ground_word(repo: DataRepository, state: GameState, reg: Dictionary)
 	return "%s ×%.2f" % [what, float(ground_permille(repo, reg, at, state)) / 1000.0]
 
 
-## --- The march (owner 2026-09-22) ----------------------------------------
+## --- The march (2026-09-22) ----------------------------------------
 ##
 ## A regiment's LIVE position is whole METRES on the pack's own measure —
 ## map_info's distance_scale in its distance_unit, the same measure the scale
@@ -886,9 +886,9 @@ static func ground_word(repo: DataRepository, state: GameState, reg: Dictionary)
 
 ## STANDBY is a column under no order: at the campaign's start. GARRISON is the
 ## order to hold the ground: a march that ARRIVES garrisons where it stops
-## (owner 2026-09-30: 军队到达目的地后自动驻防，取消驻防按钮), and ARMY_GARRISON —
-## now only the route menu's Cancel march — halts a column into one (owner
-## 2026-09-29: a garrison stands behind the shield, the spear laid over it). The
+## (2026-09-30: 军队到达目的地后自动驻防，取消驻防按钮), and ARMY_GARRISON —
+## now only the route menu's Cancel march — halts a column into one 
+## (2026-09-29: a garrison stands behind the shield, the spear laid over it). The
 ## 3D piece plays one clip each.
 const ORDER_STANDBY := "standby"
 const ORDER_GARRISON := "garrison"
@@ -1378,7 +1378,7 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 		entry["waypoints_m"] = MarchRoute.to_pairs(waypoints)
 
 
-## A host column halted by a FRIENDLY unit near its target (owner 2026-10-15,
+## A host column halted by a FRIENDLY unit near its target (2026-10-15,
 ## R-B) does not queue down the road: it takes the nearest free camp-lattice
 ## slot round the target (ArmyGround.free_slot from ring 1, `near_m` its halt
 ## point, held_taken), so the whole host stands at the town. Further than
@@ -1575,7 +1575,7 @@ static func hostile(blockers: Dictionary, ka: String, kb: String) -> bool:
 
 
 ## Whether two of the record's units are at war: their kingdoms are (the raider
-## realm's standing units too, not only its hosts, owner 2026-10-15 R-D).
+## realm's standing units too, not only its hosts, 2026-10-15 R-D).
 static func _enemies(blockers: Dictionary, a: String, b: String) -> bool:
 	if blockers.is_empty():
 		return false
@@ -1588,7 +1588,7 @@ static func _facing_to(at: Vector2i, target: Vector2i) -> int:
 	return WarFront.facing_deg(Vector2(target - at))
 
 
-## The news bar's line for a regiment that arrived today (owner 2026-10-06:
+## The news bar's line for a regiment that arrived today (2026-10-06:
 ## 加一条军队到达目的地的新闻): its name and where it now stands. "" for a
 ## regiment not the player's realm's — a foreign column's march is not news.
 static func arrival_headline(repo: DataRepository, state: GameState, code: String) -> String:
@@ -1611,8 +1611,8 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 
 ## Where the day now running's march leaves a regiment whose state row is `entry`
 ## (a copy — CourierSystem.day_ahead_of; a courier's order takes effect only
-## as the day ends, owner 2026-10-02), in whole metres; the map draws the piece
-## walking it as the day runs (owner 2026-09-28: it lagged a day behind).
+## as the day ends, 2026-10-02), in whole metres; the map draws the piece
+## walking it as the day runs (2026-09-28: it lagged a day behind).
 ## Nothing is written but `entry`.
 static func march_ahead(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
 		passed: Array = []) -> Vector2i:
@@ -1647,7 +1647,7 @@ static func ahead_blockers(repo: DataRepository, state: GameState) -> Dictionary
 
 
 ## One regiment's day on the road, written to `entry`; true when it arrives.
-## It marches EVENLY, as a courier rides (owner 2026-10-06: 军队是匀速移动的，
+## It marches EVENLY, as a courier rides (2026-10-06: 军队是匀速移动的，
 ## 如果他应该在第N天到达目的地，则应该是第N天结束的时候到达): each day only its
 ## share of what is left — the metres ahead over the whole days they take at
 ## the day's pace (march_days), rounded up — so an N-day march is covered at

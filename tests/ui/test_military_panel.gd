@@ -1,7 +1,7 @@
 extends SessionTest
 ## The host (user requests 2026-09-09 / 2026-09-10): by arm with icons and
 ## bars, every regiment, and the neighbours' reported strength — in the LEFT
-## column. Since 2026-09-27 (owner) there is no MILITARY tab: the regiments are
+## column. Since 2026-09-27 there is no MILITARY tab: the regiments are
 ## always on the map and the host opens from a regiment's card.
 
 func _root() -> GameRoot:

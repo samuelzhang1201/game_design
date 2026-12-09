@@ -99,7 +99,7 @@ func test_an_old_save_has_an_empty_board() -> void:
 	assert_eq(MissiveLog.unseen(old), 0)
 
 
-## Owner 2026-10-10: the tab counts the letters not yet SEEN. The board shown
+## 2026-10-10: the tab counts the letters not yet SEEN. The board shown
 ## sees every letter so far; a spy's report opened alone sees itself only.
 func test_unseen_counts_letters_above_the_seen_mark() -> void:
 	var s := SuiteData.campaign(repo, 7)
@@ -146,7 +146,7 @@ func test_the_tables() -> void:
 		assert_true(repo.palette.has("intel_" + c), c)
 
 
-## Owner 2026-10-10: receipts are ground truth, kept apart (missive_keep_receipt),
+## 2026-10-10: receipts are ground truth, kept apart (missive_keep_receipt),
 ## so a campaign of orders never pushes the steward's monthly report off.
 func test_receipts_never_push_the_monthly_report_off_the_truth_column() -> void:
 	repo.balance["missive_keep_per_column"] = 2.0

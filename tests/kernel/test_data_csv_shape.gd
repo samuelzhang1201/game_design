@@ -79,7 +79,7 @@ func _is_comment_or_blank(line: PackedStringArray) -> bool:
 
 
 ## The art a key wears is an ArtTable .tres picked in the inspector, never a
-## res:// path in a CSV (owner 2026-10-02: 为什么把所有素材的对应关系写在csv里).
+## res:// path in a CSV (2026-10-02: 为什么把所有素材的对应关系写在csv里).
 ## maps.csv alone names files: a pack's own bitmaps and directories, data.
 func test_no_data_csv_names_a_res_path_but_the_packs() -> void:
 	for f: String in _data_csvs():

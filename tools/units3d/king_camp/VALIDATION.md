@@ -28,8 +28,8 @@ Validation/source evidence (git-ignored; rebuild recreates):
 - assets/3D/model_wip/blender_output/buildings/field_camp/overview.png and overview_side.png
 - assets/3D/model_wip/blender_output/buildings/field_camp/build_report.json and roundtrip.json
 
-Limits: donor mounted-idle vertex bounds reach roughly -0.036 m; no sole-contact penetration or brand-new hoof calibration is claimed. Cloth remains rigidly skinned. Gait is inherited and numerically preserved, not newly authored FK locomotion. Ground contact on slopes/water, close-up gesture feel, Godot loop/compression imports and independent visual critic remain the root integration owner’s real-window checks. No game suite or commit performed.
+Limits: donor mounted-idle vertex bounds reach roughly -0.036 m; no sole-contact penetration or brand-new hoof calibration is claimed. Cloth remains rigidly skinned. Gait is inherited and numerically preserved, not newly authored FK locomotion. Ground contact on slopes/water, close-up gesture feel, Godot loop/compression imports and independent visual critic remain the root integrator’s real-window checks. No game suite or commit performed.
 
 ## Integration scope (2026-10-18)
 
-The owner designated these assets as placeholders and explicitly waived further review of generated art; replacement Tripo assets are planned. Godot import/loop assertions and camp phase/grounding/selection logic are integration checks. No final visual or production-art acceptance is claimed.
+These assets were designated placeholders and further review of generated art was explicitly waived; replacement Tripo assets are planned. Godot import/loop assertions and camp phase/grounding/selection logic are integration checks. No final visual or production-art acceptance is claimed.

@@ -202,7 +202,7 @@ func test_counts_table() -> void:
 
 func test_layout_is_the_fixed_block_rotated() -> void:
 	var repo := SuiteData.repo()
-	# One fixed block for every unit (owner R-H 2026-11-13): facing 90 (+y): across = -x
+	# One fixed block for every unit (R-H 2026-11-13): facing 90 (+y): across = -x
 	# at 50 m, back = -y at 40 m; slots (-0.5,0), (-0.5,1), (0.5,0).
 	assert_eq(BattleGroups.layout(repo, 3, Vector2i(0, 0), 90),
 		[Vector2i(25, 0), Vector2i(25, -40), Vector2i(-25, 0)] as Array[Vector2i])

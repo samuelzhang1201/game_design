@@ -1,7 +1,7 @@
 @tool
 class_name Map3DGroundLook
 extends Resource
-## How the GROUND wears its themes and its country (owner 2026-10-02: the look
+## How the GROUND wears its themes and its country (2026-10-02: the look
 ## is edited in the editor) — scenes/map3d/ground_look.tres. These stages are
 ## spliced into the shader Terrain3D generates (Map3DGroundTint), so they have
 ## no material of their own to save: Map3DLayerThemes hands these over, and
@@ -10,14 +10,14 @@ extends Resource
 const PATH := "res://scenes/map3d/ground_look.tres"
 
 @export_group("Themes")
-## MANORS (owner 2026-09-19): how far the ground mixes toward its manor's
-## ManorPalette colour, lit by the relief like the ground (owner 2026-09-28:
+## MANORS (2026-09-19): how far the ground mixes toward its manor's
+## ManorPalette colour, lit by the relief like the ground (2026-09-28:
 ## a tincture, not a pastel highlighter).
 @export var manor_tint := 0.6
 ## HEIGHTS (spec 2026-09-19-map3d-heights §4): how far the ground mixes toward
 ## the height ramp over 0..elevation_m_per_unit × (100 - elevation_sea_level).
 @export var heat_tint := 0.85
-## The ramp, lowland to summit (owner 2026-09-13): lowland green, rising
+## The ramp, lowland to summit (2026-09-13): lowland green, rising
 ## ground, upland yellow, hill orange, mountain, the snow of the summit — raw
 ## sRGB, turned linear in the shader and drawn as is by the legend.
 @export var heat_ramp: PackedColorArray = [Color("6DBE6A"), Color("C4D35E"), Color("F0C04E"),
@@ -32,7 +32,7 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## How thin a furrow's dark line is (1: half the spacing, a soft wave; 4: a
 ## fine line on light ground).
 @export var furrow_sharp := 1.0
-## Each furlong's strips (owner 2026-10-01: 田地的布局要更合理真实): their width
+## Each furlong's strips (2026-10-01: 田地的布局要更合理真实): their width
 ## (metres), and how far a strip's own shade lifts or darkens it (0: none).
 @export var strip_m := 22.0
 @export var strip_shade := 0.25

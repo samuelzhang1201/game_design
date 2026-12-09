@@ -1,7 +1,7 @@
 extends GutTest
 ## MapRuler: the ruler's static look and arithmetic, which the MARCH aim's
 ## ruler and the routes' dashes draw with (the MEASUREMENT tab's free ruler
-## went 2026-10-02, owner).
+## went 2026-10-02).
 
 
 ## 2D: the pack's distance_scale and distance_unit (map_info.csv).

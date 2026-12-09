@@ -8,7 +8,7 @@ per unit holding TWO things:
   * the retopologised, texture-baked figure, skinned to a skeleton,
   * that skeleton, carrying its actions, GARRISON, MARCH and ATTACK.
 
-There is no base (owner 2026-09-27: 撤除所有底座; until then a separate,
+There is no base (2026-09-27: 撤除所有底座; until then a separate,
 unskinned disc stood under each figure): the feet stand on z = 0.
 
 The retopo half is tools/map3d/retopo_houses.py's, proven on the houses:
@@ -758,7 +758,7 @@ def humanoid_actions(arm, h):
         # The SPEAR ARM barely moves: the shaft is one rigid stick pinned to
         # the glove, and a marching spearman shoulders it rather than
         # swinging it.
-        # BIG since 2026-09-27 (owner: 行进动作设计幅度再大一点): a longer
+        # BIG since 2026-09-27 (行进动作设计幅度再大一点): a longer
         # stride, a bob, the shoulders and the shield arm swinging against
         # the hips — read at map size, a small walk is no walk at all.
         swing = math.sin(2.0 * math.pi * u)
@@ -915,7 +915,7 @@ def main():
             log("no source for " + code)
             continue
         h = float(row["height_m"])
-        z0 = 0.0          # no base any more (owner 2026-09-27): the feet stand on z = 0
+        z0 = 0.0          # no base any more (2026-09-27): the feet stand on z = 0
         clear()
         bpy.context.scene.render.fps = FPS
 

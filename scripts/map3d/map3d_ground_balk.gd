@@ -7,7 +7,7 @@ extends RefCounted
 ## (bake/field_edges.png, negative outside), and this stage draws a line along it — bilinearly
 ## sampled, so the line runs smooth through the steps and hides them: a pale
 ## grass balk between furlongs. The HEDGES are their own line (spec
-## 2026-10-13-open-field-layout §3b, owner 2026-10-13: hedges where they stood
+## 2026-10-13-open-field-layout §3b, 2026-10-13: hedges where they stood
 ## — round the crofts, the open field's outside, the meadows, never between
 ## furlongs): bake/hedge_lines.png holds three signed distances (one per rank
 ## level, bake_world.hedge_map), the hedge where the least |distance| after

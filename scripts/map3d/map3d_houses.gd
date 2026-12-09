@@ -1,7 +1,7 @@
 class_name Map3DHouses
 extends RefCounted
 ## Which of a settlement's baked houses are shown, and where (spec
-## 2026-09-20 §3, redesign owner 2026-09-20). Pure and static: the bake
+## 2026-09-20 §3, redesign 2026-09-20). Pure and static: the bake
 ## decided WHERE every house stands AND HOW MANY — a settlement's house
 ## count is now a target picked at bake time by its KIND (village / fort /
 ## town / city / capital, `house_count_<group>` in map3d_bake.csv), never by
@@ -51,7 +51,7 @@ static func load_csv(path: String) -> Dictionary:
 ## bake agree on where a cluster ends: sqrt(count * m2_each / pi), both the
 ## count (house_count_<group>) and the ground per house
 ## (house_m2_each_<group>) fixed by the burg's own GROUP, never by its
-## population (owner 2026-09-21, density v4).
+## population (2026-09-21, density v4).
 static func house_radius_m(burg: Dictionary, repo: DataRepository) -> float:
 	var t: Dictionary = repo.map3d_bake
 	var group := String(burg.get("group", "village"))
@@ -61,7 +61,7 @@ static func house_radius_m(burg: Dictionary, repo: DataRepository) -> float:
 
 
 ## house_radius_m grown by the landmark's open square (house_plaza_m and the
-## lane round it, owner 2026-09-25), exactly as bake_houses.cluster_radius_m:
+## lane round it, 2026-09-25), exactly as bake_houses.cluster_radius_m:
 ## the houses keep their group's ground and the square is added to it. The
 ## cluster is centred on its LANDMARK's own spot, not the burg's point.
 static func cluster_radius_m(burg: Dictionary, repo: DataRepository, landmark: String) -> float:
@@ -88,7 +88,7 @@ static func footprint_radius_m(burg: Dictionary, repo: DataRepository) -> float:
 ## settlements are dropped farthest first — never half a village. Every
 ## settlement that IS built shows every house the bake gave it: the bake's
 ## own house_count_<group> already decided how many that is, so there is no
-## further thinning by population here (redesign owner 2026-09-20).
+## further thinning by population here (redesign 2026-09-20).
 static func visible_set(houses: Dictionary, _repo: DataRepository, burg_pos: Dictionary,
 		camera_xz: Vector2, view_m: float, budget: int) -> Dictionary:
 	var out: Dictionary = {}
@@ -125,7 +125,7 @@ static func visible_burgs(houses: Dictionary, burg_pos: Dictionary, camera_xz: V
 	return out
 
 
-## The ground under a house (owner 2026-09-24, twice: on a slope part of the
+## The ground under a house (2026-09-24, twice: on a slope part of the
 ## house was buried in the hill, then "要垂直于地面，不可以被地面遮住部分"). A
 ## building cannot tilt with the ground as a wargame piece does — walls stand
 ## plumb — so it stands on the HIGHEST ground anywhere under its footprint and
@@ -184,7 +184,7 @@ static func footprint_grid(h: Dictionary, box: AABB, inset: float, n: int) -> Pa
 
 
 ## Which of `count` variants a house wears (Map3DLayerHouses' tints,
-## owner 2026-09-25: 颜色可以多样化一点): a hash of where it stands and of
+## 2026-09-25: 颜色可以多样化一点): a hash of where it stands and of
 ## `salt` (0 the wall, 1 the roof, so the two vary apart), so a house keeps
 ## its colours across every rebuild and every run. Pure.
 static func variant_of(h: Dictionary, count: int, salt: int) -> int:
@@ -264,7 +264,7 @@ static func transform_of(h: Dictionary, height: float) -> Transform3D:
 ## a moored ship's waterline on it, "ground" its centre's ground (a wall
 ## tower or gate, whose own masonry runs on down into the hill), "slope" the
 ## same and the row's `_rise` set to the ground's slope between its two ends
-## (a wall module: owner 2026-10-04, 城墙…应当就是连续的根据地形铺在地面上 — each
+## (a wall module: 2026-10-04, 城墙…应当就是连续的根据地形铺在地面上 — each
 ## module seated on its highest ground stepped the wall into a sawtooth), and
 ## anything else its highest ground (seat()); keeps wide / thick / tall on the row. `box`: the AABB.
 static func seat_of(h: Dictionary, row: Dictionary, box: AABB, sea_y: float, deck_m: float,

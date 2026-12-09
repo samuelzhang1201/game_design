@@ -1,6 +1,6 @@
 extends GutTest
 ## A command is small capitals in title case whatever case it was written in
-## (owner 2026-09-28, second critique: "Start Game", "ASK THE COUNCIL" and
+## (2026-09-28, second critique: "Start Game", "ASK THE COUNCIL" and
 ## "Wave them on" were three rules on one screen).
 
 func test_command_text_is_title_case_from_any_case() -> void:

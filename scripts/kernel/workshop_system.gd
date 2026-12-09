@@ -10,7 +10,7 @@ const BUILDING := "war_workshop"
 
 
 ## A war workshop works for the LORD only while the crown's own house holds
-## its manor: sold or seized away, it stands idle (owner ruling 2026-09-30).
+## its manor: sold or seized away, it stands idle (2026-09-30).
 static func cells(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for key: String in state.manor_buildings:

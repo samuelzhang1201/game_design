@@ -60,7 +60,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	return beats
 
 ## The ministers this report would have speak, in the order they would —
-## the WAR TABLE's seal shows them waiting to be heard (owner 2026-10-01).
+## the WAR TABLE's seal shows them waiting to be heard (2026-10-01).
 static func waiting(report: TickReport, state: GameState, data: DataRepository) -> Array[String]:
 	var out: Array[String] = []
 	if report == null:
@@ -71,8 +71,8 @@ static func waiting(report: TickReport, state: GameState, data: DataRepository) 
 			out.append(id)
 	return out
 
-## The councillor who brings the pending event before the crown (owner
-## 2026-10-02: every event waits on the table, its presenter marked, until the
+## The councillor who brings the pending event before the crown 
+## (2026-10-02: every event waits on the table, its presenter marked, until the
 ## player clicks them): the holder of event_presenters.csv's seat for the
 ## event's id, else for its category; failing that (a seat empty, an event the
 ## table does not name) the holder of the first council_seats.csv seat with

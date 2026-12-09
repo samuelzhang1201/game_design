@@ -1,4 +1,4 @@
-// The 3D map's cloud shadows (owner 2026-09-18, Task 9): the shadow-only
+// The 3D map's cloud shadows (2026-09-18, Task 9): the shadow-only
 // twin of cloud_deck.gdshader's MultiMesh — same shape texture, same
 // MODEL_MATRIX per instance, but its OWN shader file. It must stay separate
 // from the paint shader: a shader that references ALPHA_SCISSOR_THRESHOLD

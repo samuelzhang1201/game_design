@@ -1,7 +1,7 @@
 @tool
 class_name Map3DPreview
 extends RefCounted
-## What an EDITOR preview needs (spec 2026-09-20 §2, owner: "clicking a node
+## What an EDITOR preview needs (spec 2026-09-20 §2, "clicking a node
 ## in the editor shows the real picture"): a repository loaded straight from
 ## data/ — never the session, which does not exist in the editor — the
 ## built world's metadata, a blank GameState, and the high tier's row. Every

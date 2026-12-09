@@ -66,7 +66,7 @@ static func forget() -> void:
 	_opened.clear()
 
 
-## The rivers as the 3D map draws them (owner 2026-10-07: the sheet's rivers
+## The rivers as the 3D map draws them (2026-10-07: the sheet's rivers
 ## were stiff, ruler-straight): rivers.json beside the build — the pack's
 ## polylines smoothed, meandered and joined by tools/map3d/bake_world.py, a
 ## sample every few tens of metres — as code -> PackedVector2Array in pack px,

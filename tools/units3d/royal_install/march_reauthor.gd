@@ -1,5 +1,5 @@
 extends SceneTree
-## Re-key the royal MARCH so a planted hoof holds the ground (LOCO-ROY-MARCH, owner ruling R-J
+## Re-key the royal MARCH so a planted hoof holds the ground (LOCO-ROY-MARCH, ruling R-J
 ## 2026-11-13). Numeric only (no render), so --headless is safe:
 ##   Godot --headless --path . -s res://tools/units3d/royal_install/march_reauthor.gd -- --out KEYS.json
 ## then  python3 tools/units3d/royal_install/march_transplant.py assets/3D/units/royal/royal.glb KEYS.json

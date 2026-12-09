@@ -1,6 +1,6 @@
 extends SessionTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A regiment's march in km a day (owner 2026-09-19: "每个兵种都要有自己的速度，
+## A regiment's march in km a day (2026-09-19: "每个兵种都要有自己的速度，
 ## 多少km每天，速度需要有一套计算公式，取决于兵种，物资，士气，训练四方面按一定权重").
 ## Whole numbers throughout: the pace is kept in TENTHS of a km.
 ##
@@ -90,7 +90,7 @@ func test_hunger_and_low_morale_slow_the_march() -> void:
 	assert_lt(ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code), before)
 
 
-## Owner 2026-09-19: clicking a counter shows the regiment — its state and
+## 2026-09-19: clicking a counter shows the regiment — its state and
 ## its march, not only its heads.
 func test_the_regiments_detail_card_carries_its_march() -> void:
 	session.run(&"start_campaign", [42])
@@ -106,7 +106,7 @@ func test_the_regiments_detail_card_carries_its_march() -> void:
 	assert_true(session.kernel.data.resource_icons.has("army_march"), "with its icon row")
 
 
-## The map's two bars (owner 2026-09-27): red the readiness, yellow the supply.
+## The map's two bars (2026-09-27): red the readiness, yellow the supply.
 func test_the_bars_are_readiness_and_supply() -> void:
 	var st := SuiteData.campaign(repo, 7)
 	# the first of the realm's units whose month's use is a multiple of ten,
@@ -122,7 +122,7 @@ func test_the_bars_are_readiness_and_supply() -> void:
 	# three days in hand, a 20-day load: the supply score is 3 of the 5-day low mark = 600
 	# (use*3/30 units), readiness
 	# (40*1000 + 25*600 + 20*500 + 15*200) / 100 = 680; the yellow bar is
-	# three days of the 20 carried (owner 2026-09-30: it falls every day) = 150.
+	# three days of the 20 carried (2026-09-30: it falls every day) = 150.
 	@warning_ignore("integer_division")
 	st.regiments[code] = {"morale": 50, "training": 20, "supplies": use * 3 / 30,
 		"carry_days": 20}

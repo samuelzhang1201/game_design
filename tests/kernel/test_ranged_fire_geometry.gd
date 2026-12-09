@@ -452,7 +452,7 @@ func test_standoff_steps_in_when_the_staggered_lines_are_out_of_reach() -> void:
 	var f := _fixture(300, 50)
 	f.repo.unit_footprints = SuiteData.repo().unit_footprints.duplicate(true)
 	f.battle.group_facing[f.a] = 0
-	# The staged stand-off (owner 2026-12-03: 双方都是远程士兵…应该是隔了一段距离): surfaces
+	# The staged stand-off (2026-12-03: 双方都是远程士兵…应该是隔了一段距离): surfaces
 	# battle_standoff_gap_m 400 apart, 2 front rows against 3 staggered 977 m across.
 	f.battle.groups[f.a] = [{"slot": 0, "role": "front", "count": 25, "x_m": 1000, "y_m": 1977},
 		{"slot": 1, "role": "front", "count": 25, "x_m": 1000, "y_m": 23}]

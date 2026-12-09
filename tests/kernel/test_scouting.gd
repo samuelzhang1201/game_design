@@ -4,7 +4,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const Personnel := preload("res://scripts/kernel/military_roster.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## The scouting fan and the contact and scout letters (spec 2026-10-14-unit-
-## clearance-and-scouting-design §c, owner 2026-10-14): a MARCHING crown land unit
+## clearance-and-scouting-design §c, 2026-10-14): a MARCHING crown land unit
 ## sees a sector ahead of it (data/army/army_scouting.csv: infantry 15 km,
 ## cavalry 30, a 120 degree sweep), inclusive at the radius and at +-60 degrees;
 ## a foe in it is told in a SCOUT letter (credible), a foe within battle_contact_km

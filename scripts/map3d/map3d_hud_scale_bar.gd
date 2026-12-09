@@ -1,6 +1,6 @@
 class_name Map3DHudScaleBar
 extends Map3DHudPiece
-## The scale bar, bottom-right (owner 2026-09-18): ScaleBar, the 2D map's own
+## The scale bar, bottom-right (2026-09-18): ScaleBar, the 2D map's own
 ## drawing, in the 2D map's own measure (Map3DView.map_units_per_metre), over
 ## a pale halo so it reads over snow and sea.
 

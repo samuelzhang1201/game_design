@@ -1,5 +1,5 @@
 key,color,notes
-player_realm,#58B4E3,"the crown's realm: a clear sky blue. Every realm wears its own wash (owner ruling 2026-09-12); brightened from the muted CK3-style washes to a modern bright set (owner request 2026-09-13: the old palette read dim)"
+player_realm,#58B4E3,"the crown's realm: a clear sky blue. Every realm wears its own wash (2026-09-12); brightened from the muted CK3-style washes to a modern bright set (2026-09-13: the old palette read dim)"
 raider_realm,#EE7B6E,the raiders in the west: coral — hostile
 neighbor_realm,#F2C04C,the neighbour in the north: sunflower
 empire_realm,#9D8BE0,the empire: lavender
@@ -22,17 +22,17 @@ manor_rich,#7A4A22,"economy view: the brown a rich manor deepens toward, and a w
 manor_line,#55616E,economy view: the manor edges
 manor_badge,#2A221A,economy view: the dark disc behind a produce icon
 manor_badge_glyph,#EDE0C4,economy view: a good's category glyph on the disc when it has no art
-manor_label_bg,#231C15,"economy view: the units chip under a badge — dark leather with parchment figures (owner 2026-09-28, after the UI critique: was white)"
-manor_label_ink,#A88A4C,economy view: every badge's outline and the chip's edge — a gold hairline (owner 2026-09-28: was #1E2530)
+manor_label_bg,#231C15,"economy view: the units chip under a badge — dark leather with parchment figures (2026-09-28, after the UI critique: was white)"
+manor_label_ink,#A88A4C,economy view: every badge's outline and the chip's edge — a gold hairline (2026-09-28: was #1E2530)
 manor_label_text,#EDE0C4,economy view: the number on the units chip under a badge
-army_outline,#A88A4C,military layer: the outline round a regiment's counter — a gold hairline (owner 2026-09-28: was #1E2530)
+army_outline,#A88A4C,military layer: the outline round a regiment's counter — a gold hairline (2026-09-28: was #1E2530)
 army_icon_bg,#2A221A,military layer: the square behind a counter's glyph
 army_glyph,#EDE0C4,military layer: the glyph itself
 army_count_ink,#F3E8CF,military layer: the headcount in the realm-coloured box
 manor_mark,#C4CBD2,"manors view: the ink of the farmsteads and chief-good marks every manor carries (data/manor_decor.csv) — one dark ink, since the manors wear their houses' colours"
-ruler_ink,#141414,"MEASUREMENT ruler (owner 2026-09-18): the dashed line, ticks, anchors and reading, on both maps"
+ruler_ink,#141414,"MEASUREMENT ruler (2026-09-18): the dashed line, ticks, anchors and reading, on both maps"
 ruler_halo,#F3EEDF,"MEASUREMENT ruler: the pale halo under every stroke and the reading, so the ruler reads over snow, sea and grass"
-landmark_high,#2B1D14,"3D MAP HEIGHTS (owner 2026-09-19, spec 2026-09-19-map3d-heights §4): a high point's triangle — dark brown-black"
+landmark_high,#2B1D14,"3D MAP HEIGHTS (2026-09-19, spec 2026-09-19-map3d-heights §4): a high point's triangle — dark brown-black"
 landmark_low,#1E4257,"3D MAP HEIGHTS: a low point's triangle — the coast line's deep blue"
 landmark_text,#1A1410,"3D MAP HEIGHTS: the height beside a landmark and the legend's tier names"
 intel_truth,#D8C27A,"Missive board (spec 2026-09-28): ground truth — the column plaque and a card's intel tag"
@@ -44,7 +44,7 @@ envelope_ink,#7A5A30,"missive envelope fallback: the fold lines' ink"
 envelope_wax,#8B1E1E,"missive envelope fallback: the wax seal"
 missive_ink,#2E2418,"Missive board art follow-up: dark umber ink for the desk's title/meta/facts once the cream parchment art is installed — the theme's light ink is unreadable on it"
 missive_ink_soft,#6B5A45,"Missive board art follow-up: the softer umber for the desk's meta line and, once the frame's wood is installed, an empty column's hint"
-army_count_box,#2A1D14,"WAR TABLE (owner 2026-10-01): a regiment's headcount token printed on the map sheet — dark leather; its RING carries the realm's hue (ArmyCounters.draw); read only while ui_war_table is on"
+army_count_box,#2A1D14,"WAR TABLE (2026-10-01): a regiment's headcount token printed on the map sheet — dark leather; its RING carries the realm's hue (ArmyCounters.draw); read only while ui_war_table is on"
 army_icon_bg_table,#2A1D14,WAR TABLE: the glyph square of a counter on the map sheet (as the token)
 army_count_ink_table,#F1E6CC,WAR TABLE: the headcount on a token — parchment
 army_glyph_table,#E0BE6E,WAR TABLE: a counter's glyph — old gold

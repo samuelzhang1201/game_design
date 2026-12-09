@@ -31,7 +31,7 @@ func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_markers: Map3DLayerSe
 
 
 ## A left click. On one of the player's regiments it selects him AND opens
-## his orders (owner 2026-09-24: 左键点击兵人，会出现行动清单 — GARRISON, or
+## his orders (2026-09-24: 左键点击兵人，会出现行动清单 — GARRISON, or
 ## MARCH, which is then aimed with a ruler and confirmed by the next left
 ## click); anywhere else it selects what it hit. `pos` is design px.
 func click(picked: Dictionary, pos: Vector2) -> void:
@@ -249,7 +249,7 @@ func forget_manor() -> void:
 
 
 ## The clicked province's outline — its own seam EMPHASISED: the same dark
-## dashes at full ink and heavier (owner 2026-09-27: "黄色实心线…不需要这个，
+## dashes at full ink and heavier (2026-09-27: "黄色实心线…不需要这个，
 ## 它本身就是一个黑色的虚线，你highlight那个黑色虚线即可"); under a theme the
 ## clicked manor's stays solid gold over the borders.
 func redraw() -> void:

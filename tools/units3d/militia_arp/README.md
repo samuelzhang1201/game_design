@@ -9,7 +9,7 @@ row names it as its `figure` (`TownMilitia.FIGURE`), and the 3D map draws that u
 `scenes/models/units/militia.tscn` (`army_models.tres` and `army_art.csv` row `militia`,
 `Map3DFormation.figure_of`) while its card, footprint and engine bodies stay its first arm's.
 
-The body is the owner's parts Tripo militiaman (kettle hat, coif, knee-length tunic, belt, trousers, leg wraps,
+The body is the parts Tripo militiaman (kettle hat, coif, knee-length tunic, belt, trousers, leg wraps,
 shoes); the sword and shield are the infantry's. The clips are the infantry's first ten and its seven BLOCK / HIT
 duel clips and two falls, on the infantry's names, but NOT the infantry's motion: see Clips.
 
@@ -18,7 +18,7 @@ duel clips and two falls, on the infantry's names, but NOT the infantry's motion
 `assets/3D/model_wip/blender_output/militia/militia_parts_13_falls.blend` (its first ten clips are
 `militia_parts_11_hem.blend`'s, its duel clips `_12_duel`'s): rig `rig` (Auto-Rig Pro), body `Militia_body`, the infantry's `Weapon` /
 `Shield` on `cc_weapon.r / .l`, the ten clips, the seven duel clips and the two falls. The build's steps,
-gates and the owner's rulings are in that folder's `PLAN_parts_rebuild.md`; its scripts in `scripts/`
+gates and the rulings are in that folder's `PLAN_parts_rebuild.md`; its scripts in `scripts/`
 (`p1`..`p10`).
 
 - Mesh: `tripo_inbox/units/no-rigging/soldier/militia_parts.glb` (71 parts, 58,374 tris) scaled to 1.8 m. Each

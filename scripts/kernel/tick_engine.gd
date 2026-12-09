@@ -13,7 +13,7 @@ func _init(d: DataRepository) -> void:
 	suggestions = SuggestionGenerator.new(d, actions)
 	events = EventSystem.new(d)
 
-## One day (owner 2026-09-13: the smallest unit of time): the day now
+## One day (2026-09-13: the smallest unit of time): the day now
 ## running (`state.day`) ENDS, and the next one begins. The thirtieth day's
 ## end is a tick. This compatibility adapter leaves an unstarted thirtieth
 ## day for advance(); the game itself uses resolve_day for every boundary.
@@ -407,7 +407,7 @@ func _restore_day(journal: Dictionary) -> void:
 	day_raid = journal["raids"].duplicate(true)
 
 
-## The day `state.day` ends (owner 2026-10-06: 顶栏日期滞后一天 — the date shown
+## The day `state.day` ends (2026-10-06: 顶栏日期滞后一天 — the date shown
 ## is the day being played, and all of it happens as that day ends): works
 ## step, the columns march, the couriers ride, the host eats. Returns the
 ## works finished.
@@ -417,8 +417,8 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	day_siege = []
 	day_raid = []
 	var done := MapManors.advance_works(data, state)
-	# A day on the road for every regiment under a march order (owner
-	# 2026-09-22). The arrivals go on day_arrivals rather than into the
+	# A day on the road for every regiment under a march order 
+	# (2026-09-22). The arrivals go on day_arrivals rather than into the
 	# return value, which is the finished WORKS and is asserted as such by
 	# tests/kernel/test_tick_engine.gd.
 	day_arrivals = ArmySystem.march_day(data, state)
@@ -435,7 +435,7 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	# A province or a camp the realm lost, or a camp left empty, forgets its
 	# laws (laws spec §2.4, R13).
 	LawSystem.reconcile(data, state)
-	# The couriers ride AFTER the columns march (owner 2026-10-02: a one-day
+	# The couriers ride AFTER the columns march (2026-10-02: a one-day
 	# courier arrives as the day ENDS): he reaches the column where its day
 	# left it, and the order he delivers is marched on from tomorrow.
 	day_couriers = CourierSystem.ride_day(data, state)
@@ -491,7 +491,7 @@ func _after_battles(state: GameState) -> void:
 	# a supply warrant a courier delivered today sets its wagons out: said first
 	day_supply = SupplyLines.set_out_events(day_couriers)
 	day_supply.append_array(SupplyLines.day_step(data, state))
-	# The host eats a day of its month (owner 2026-09-30).
+	# The host eats a day of its month (2026-09-30).
 	ArmySystem.eat_day(data, state)
 	EnemyAi.eat_day(data, state)
 	# A hungry host loses heart every day (spec 2026-10-07-army-supply-lines §3.7).
@@ -653,14 +653,14 @@ func _settle_month(state: GameState) -> TickReport:
 	# Whatever else moved the strategic pools this month (the workshops'
 	# lines, the industry's inputs) is settled into the towns.
 	TownStores.reconcile(data, state)
-	# The steward's report on the month just settled (owner 2026-09-28): ground
+	# The steward's report on the month just settled (2026-09-28): ground
 	# truth. The reign's OPENING tick (tick 0, the one GameRoot runs once at
 	# start before any day is played) settles no real month, so it files no
 	# report (fix round 1 finding 3) — tick is 0 here only on that one call;
 	# every later settled month has already been incremented past it.
 	if state.tick > 0:
 		MissiveLog.add(data, state, MissiveWriter.monthly(data, state, state.tick))
-	# The regiments' month (owner 2026-09-17; morale, spec 2026-09-30-ledger-
+	# The regiments' month (2026-09-17; morale, spec 2026-09-30-ledger-
 	# supply-design §4): wounded return, morale drifts toward what the stores
 	# just refilled allow, training grows (the supplies are eaten daily).
 	ArmySystem.settle_month(data, state)
@@ -726,7 +726,7 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	var p := RealmEconomy.purses(data, state)
 	var lord: Dictionary = p["lord"]
 	var crown_share: Dictionary = p["realm_share"]
-	# Two purses (owner 2026-09-14). The LORD's: the provinces the player's
+	# Two purses (2026-09-14). The LORD's: the provinces the player's
 	# house controls pay into it in full — gold, strategic and civil goods.
 	_apply(r, m, "lord_gold", float(int(lord["tax"])), "taxes of your own provinces")
 	_apply(r, m, "lord_strategic", float(int(lord["strategic"])), "your own provinces' strategic goods")

@@ -1,5 +1,5 @@
 extends SessionTest
-## Hovering the 3D map (owner 2026-09-18, the migration list's first item):
+## Hovering the 3D map (2026-09-18, the migration list's first item):
 ## the country under the pointer takes the left column's card, its live
 ## outline is drawn wider, and a settlement's name follows the cursor — what
 ## the 2D map's hover does. The built scene is git-ignored, so the view loads
@@ -181,7 +181,7 @@ func test_a_hover_alone_never_opens_the_hidden_column() -> void:
 	assert_not_null(view)
 	var column := screen.get_node("%LogPanel") as Control
 	view.country_hovered.emit(session.kernel.data.resolve_realm("raider_realm"))
-	assert_false(column.visible, "nothing chosen: a hover leaves the map whole (owner 2026-11-26)")
+	assert_false(column.visible, "nothing chosen: a hover leaves the map whole (2026-11-26)")
 	view.country_hovered.emit("")
 	assert_false(column.visible)
 

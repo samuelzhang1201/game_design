@@ -8,7 +8,7 @@ extends RefCounted
 ## world never holds two suns or two skies.
 ##
 ## The world SCENE lives in scenes/map3d/worlds/<map>.tscn and its DATA in
-## the pack's map3d_dir (owner 2026-10-04: assets/ holds no scene) — `data_dir`
+## the pack's map3d_dir (2026-10-04: assets/ holds no scene) — `data_dir`
 ## is the one place that joins them; a world anywhere else (a test fixture)
 ## keeps its data beside it.
 ##
@@ -207,7 +207,7 @@ static func strip_old_build(world: Node3D) -> void:
 
 
 ## Each instance gets its OWN terrain material: the loaded one is shared, and
-## the first view's teardown left the second's ground untinted (owner 2026-09-19).
+## the first view's teardown left the second's ground untinted (2026-09-19).
 static func own_terrain_material(world: Node3D) -> void:
 	for t in world.find_children("*", "Terrain3D", true, false):
 		var m: Resource = t.get("material")

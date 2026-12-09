@@ -13,7 +13,7 @@
 # claude/t2i-model-evaluation-2026-09.md). Restart ComfyUI afterwards so it
 # loads the GGUF node. Runs on macOS (uses BSD stat).
 set -euo pipefail
-# Z-Image never runs on the Mac (owner 2026-10-12): its weights live on the
+# Z-Image never runs on the Mac (2026-10-12): its weights live on the
 # Windows desktop's Comfy Desktop, where generate.py sends every --model zimage
 # job (ZIMAGE_URL). This script no longer fetches them.
 MODELS="${COMFY_MODELS:-$HOME/ComfyUI-Shared/models}"
@@ -42,7 +42,7 @@ fetch() {  # <models subdir> <file name> <url>
 }
 
 if [[ "$WHAT" == zimage ]]; then
-  echo "Z-Image is not installed on the Mac (owner 2026-10-12); it runs on the Windows desktop." >&2
+  echo "Z-Image is not installed on the Mac (2026-10-12); it runs on the Windows desktop." >&2
   exit 1
 fi
 if false; then  # kept for the record: the Windows desktop's Z-Image files

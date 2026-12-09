@@ -10,25 +10,25 @@ extends Node3D
 ## instances them, from Map3DContext alone — never the session.
 ##
 ## Each type is a SCENE, scenes/models/buildings/<type>.tscn (GameArt's
-## HOUSE_MODELS; owner 2026-10-04: 每个房屋的模型为什么不是一个场景), which
+## HOUSE_MODELS; 2026-10-04: 每个房屋的模型为什么不是一个场景), which
 ## inherits its .glb and gives every surface (a recess, walls, a roof, timber)
 ## its own house_surface.gdshader material in the editor — texture, roughness,
 ## role. Opened there it is the house as the map draws it. This layer draws
 ## the scene's mesh and a copy of those materials as one MultiMesh per type,
 ## multiplying a wall or a roof by one of this node's `wall_tints` /
 ## `roof_tints`, picked per house
-## (Map3DHouses.variant_of) and handed over as instance custom data (owner
-## 2026-09-25: 颜色可以多样化一点，主色调不变，但可以有不同variant).
+## (Map3DHouses.variant_of) and handed over as instance custom data 
+## (2026-09-25: 颜色可以多样化一点，主色调不变，但可以有不同variant).
 ##
 ## There is no foundation here: every house mesh carries its own stone
-## footing under its walls (owner 2026-09-25: the square box this layer laid
+## footing under its walls (2026-09-25: the square box this layer laid
 ## under a house on a slope was ugly and strange).
 
 ## Editor preview: the clusters from the pack and its build alone.
 @export var preview := false: set = set_preview
 
 @export_group("Colour variants")
-## The WALL tints (owner 2026-09-25, 2026-10-10: more variants), each
+## The WALL tints (2026-09-25, 2026-10-10: more variants), each
 ## multiplied into a wall's own texture: `house_wall_palettes` palettes of
 ## `house_wall_palette_size` colours (map3d_bake.csv), a settlement wearing one
 ## (the bake's `wall` column). Every channel at most 1: never lighter than the
@@ -77,7 +77,7 @@ var _roof_tints := PackedVector3Array()
 var _trim_tints := PackedVector3Array()
 
 
-## Fix round 1 (owner review): the layer self-connects to the rig's
+## Fix round 1 (review): the layer self-connects to the rig's
 ## camera_moved, the same idiom Map3DHud.bind() uses — Map3DView stays a
 ## coordinator and never dispatches this itself. Guarded exactly like
 ## Map3DHud's: bind() can run again (a preview toggle, preview_build()

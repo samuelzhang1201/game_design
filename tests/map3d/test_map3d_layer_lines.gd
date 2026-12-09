@@ -36,7 +36,7 @@ func test_an_empty_line_leaves_no_mesh() -> void:
 	assert_null(lines.get_node_or_null("Kingdoms"))
 
 
-## A line wears its look .tres (owner 2026-10-02: edited in the inspector):
+## A line wears its look .tres (2026-10-02: edited in the inspector):
 ## its colours and soft edge as authored, its px widths scaled to the
 ## SubViewport, at the priority the code orders.
 func test_a_dashed_line_wears_its_look_at_its_priority() -> void:

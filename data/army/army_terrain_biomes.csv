@@ -1,5 +1,5 @@
 biome_id,terrain,notes
-0,sea,"Marine (owner 2026-09-17, spec 2026-09-17-regiment-state §4): the terrain a regiment stands on, by the biome of its cell; height first makes hills and mountains"
+0,sea,"Marine (2026-09-17, spec 2026-09-17-regiment-state §4): the terrain a regiment stands on, by the biome of its cell; height first makes hills and mountains"
 1,desert,Hot desert
 2,desert,Cold desert
 3,plains,Savanna

@@ -4,7 +4,7 @@ The manor is the smallest piece of land in the game: one land cell of the
 map pack's Voronoi graph (beria: 3 500 land cells of 4 833). Before this
 document it was only a coloured patch in the ECONOMY view. This document
 makes it a **unit**: clickable, with attributes tied to its province, held by
-a **house**, and movable — bought, sold, or seized. It follows the owner's
+a **house**, and movable — bought, sold, or seized. It follows the
 rulings of 2026-09-13: owner = house; trade = an offer to the holding house
 at a formula price; seizure = data and order skeleton only; attributes = the
 full set including buildings and taxes; plus a **Manor Master** view listing
@@ -27,7 +27,7 @@ once, at the manor (invariant 11).
 | Which cells are manors | land cells only (`water == ""`); lakes and sea are not manors. The rows of `political/manors.csv` ARE the manors (`MapManors.is_manor`) |
 | Province of a manor | the pack's `political/manors.csv` `province_code` (27 beria manors in the wildlands have none), unless the manor was annexed (§5c): `MapManors.province_of(repo, cell_id, state)` reads `GameState.manor_province` first |
 | Hit-testing | a pack bitmap **`world_cell_index.png`** (R \| G<<8 = cell id, white = none), rasterised by the importer with the same `_rasterize` the province index uses (4 833 ids fit two bytes; the importer asserts `< 65536`). `tools/bake_manors.gd` bakes it — together with `manors.csv` — for a pack from its export, and must run AFTER the import (`tools/NEW_MAP.md` step 3: the importer's own index and names differ in a few cells, and the bake is what the game reads). Like every tool it takes `--map ID` and otherwise uses `data/world/maps.csv`'s `is_default` pack (`DataRepository.default_pack_id`). `data/world/maps.csv` `cell_texture`; `MapIndex.id_at` decodes it. |
-| Name | **every manor has a proper, unique name, in the pack** (owner 2026-09-13: the player has to be able to say "buy Ashcombe"). Pack table `political/manors.csv` (`cell_id,manor_code,label,province_code,burg_code,culture_code`), written by the importer and by `tools/bake_manors.gd` (`ManorNames`). A cell with a burg is named after it ("Skipton Manor", `burg_code` set). Every other land cell gets a name **forged in its culture's style**: the Azgaar export carries `nameBases` (banks of real place names) and each culture's `base`; `NameForge` (kernel-pure, tested) runs an order-2 letter Markov chain over the cell's culture's bank — the same method Azgaar named the burgs with, so manors and towns sound like one country — seeded from the map seed and the cell id, so a re-bake forges the same names; uniqueness is enforced across the pack, and the code is the label's slug. Hand corrections go in the hand-maintained `data/maps/<id>/manor_name_overrides.csv` (`cell_id,label`, optional) that the loader applies last, so a re-export cannot undo them. Orders and the model refer to a manor by `manor_code`; `MapManors.find` also accepts the label case-insensitively (with or without "Manor") and the cell id, so a typed "buy Ashcombe" resolves. |
+| Name | **every manor has a proper, unique name, in the pack** (2026-09-13: the player has to be able to say "buy Ashcombe"). Pack table `political/manors.csv` (`cell_id,manor_code,label,province_code,burg_code,culture_code`), written by the importer and by `tools/bake_manors.gd` (`ManorNames`). A cell with a burg is named after it ("Skipton Manor", `burg_code` set). Every other land cell gets a name **forged in its culture's style**: the Azgaar export carries `nameBases` (banks of real place names) and each culture's `base`; `NameForge` (kernel-pure, tested) runs an order-2 letter Markov chain over the cell's culture's bank — the same method Azgaar named the burgs with, so manors and towns sound like one country — seeded from the map seed and the cell id, so a re-bake forges the same names; uniqueness is enforced across the pack, and the code is the label's slug. Hand corrections go in the hand-maintained `data/maps/<id>/manor_name_overrides.csv` (`cell_id,label`, optional) that the loader applies last, so a re-export cannot undo them. Orders and the model refer to a manor by `manor_code`; `MapManors.find` also accepts the label case-insensitively (with or without "Manor") and the cell id, so a typed "buy Ashcombe" resolves. |
 | Area | polygon area of the cell (native px², `MapManors.area_of`) × `distance_scale`² → km², shown as hectares/km² |
 
 ## 2. Ownership — houses
@@ -60,12 +60,12 @@ once, at the manor (invariant 11).
   does not reassign its manors — the new kingdom simply contains a province
   whose manors are held by whoever held them. This is deliberate: houses
   outlive crowns.
-- **A house wears its seat's arms** (owner 2026-09-15): `HouseArms`
+- **A house wears its seat's arms** (2026-09-15): `HouseArms`
   resolves a family to its first province by `province_id` and that
   province's capital town's generated arms; the crown through
   `player_setup.house_was`. A pack with no arms of its own borrows installed
   arms from other packs, or pins them in an optional
-  `data/maps/<id>/arms_bindings.csv` (owner 2026-09-18). The manor card and
+  `data/maps/<id>/arms_bindings.csv` (2026-09-18). The manor card and
   each Manor Master row wear the holding house's arms.
 
 ## 3. Attributes (the manor card)
@@ -78,7 +78,7 @@ moves.
 | Province, kingdom, house | `MapManors.province_of`, `MapOwnership.owner_of`, `MapManors.owner_of` | live |
 | Terrain | biome label + height class + coast / river flags | `biomes.csv`, `cells.csv`, `rivers.csv` |
 | Land value | `MapEconomy.land_value` (habitability 0..1) | `biomes.csv` |
-| People | WHOLE people (spec 2026-09-14 §4.1): the province's **rural** population (ledger `economy.provinces.<p>.rural_population`) apportioned by weight `area × land_value` over the province's manors, plus its **urban** population apportioned over the manors that have a burg by the burgs' pack populations — both by the largest-remainder method (`MapManors.apportion`, `people_table`, `people_of`). Manors therefore always sum EXACTLY to the province — the tie to province data the owner asked for, and nothing to keep in sync. The earlier float share (`population_of`) is gone. | ledger |
+| People | WHOLE people (spec 2026-09-14 §4.1): the province's **rural** population (ledger `economy.provinces.<p>.rural_population`) apportioned by weight `area × land_value` over the province's manors, plus its **urban** population apportioned over the manors that have a burg by the burgs' pack populations — both by the largest-remainder method (`MapManors.apportion`, `people_table`, `people_of`). Manors therefore always sum EXACTLY to the province — the tie to province data that was asked for, and nothing to keep in sync. The earlier float share (`population_of`) is gone. | ledger |
 | Output | `ManorEconomy.line_of`'s `units`: the chief good (§5a), the buildings' `produce_good/units`, and, for a manor with a town, the pack's `production.csv` rows for its burg — each × the good's growth index, whole units a month, their worth split into the strategic and civil pools by `data/economy/goods_economy.csv` | `production.csv`, `goods_economy.csv` |
 | Buildings | the list in `GameState.manor_buildings {cell_id: [building_code]}`, works in progress in `manor_works` (§5b); catalogue **`data/economy/manor_buildings.csv`** (`building_code,label,tier,land,prereq,cost_gold,civil_cost,build_days,tax_bonus,output_bonus,defence_bonus,church_bonus,gold_per_tick,grain_per_tick,contentment_per_tick,unrest_per_tick,produce_good,produce_units,notes` — `civil_cost` is the one price the game charges and `cost_gold` is unused, kept for the library): 22 buildings in three tiers (§5d) | CSV |
 | Tax (rent) | A MONTH of whole gold, §4.2 of the economy-and-staging spec (2026-09-14, removed in b2e83ec; see git history): `round(people / 1000 × manor_tax_per_1000 × tax_rate / tax_rate_base × (1 + Σ tax_bonus))`, plus its town's tariff `round(town_goods_gold × tariff_rate × tariff_per_sales_tax / 100)`. `ManorEconomy.line_of` computes it (the only rounding in the economy), `RealmEconomy` sums it into provinces and the realm, and the month's end settles it into the two purses (§5c). Other houses' taxes are shown on the card as what the house earns (no house treasuries exist — the number is information and a price input, not a ledger). | `balance.csv` `manor_tax_per_1000`, `tax_rate_base`, `tariff_per_sales_tax` |
@@ -95,7 +95,7 @@ buildings' `bld_*` art from `resource_icons.csv`, §5b) and an action row.
 `known == "basic"` for manors outside the player's realm, as for provinces;
 a `foreign` border manor's basic card still offers its one BUY (§5c).
 
-**The card's face** (owner 2026-09-14): over the card, a third of its height, the painting of the manor's estate (library `B-`, the same industry × size row as its map drawing, `data/economy/manor_estates.csv` `painting`); below the title the attributes above as icons (`resource_icons.csv` `manor_*`) — owner, province, seat, terrain, land, area, people, tax, strategic and civil goods a month, chief good, estate size, defence, slots, value, price — a short value beside each and the full fact in its tooltip (`manor_card.stats`); then **Output a month**, one row per good the manor makes with `+N / mo` and, in the tooltip, what the units are worth and to which pool (`manor_card.rates`, from `ManorEconomy.line_of`).
+**The card's face** (2026-09-14): over the card, a third of its height, the painting of the manor's estate (library `B-`, the same industry × size row as its map drawing, `data/economy/manor_estates.csv` `painting`); below the title the attributes above as icons (`resource_icons.csv` `manor_*`) — owner, province, seat, terrain, land, area, people, tax, strategic and civil goods a month, chief good, estate size, defence, slots, value, price — a short value beside each and the full fact in its tooltip (`manor_card.stats`); then **Output a month**, one row per good the manor makes with `+N / mo` and, in the tooltip, what the units are worth and to which pool (`manor_card.rates`, from `ManorEconomy.line_of`).
 
 ## 4. Province tie-in
 
@@ -129,7 +129,7 @@ reeve…); the prices below are charged by the order itself.
 | `MANOR_BUY` | `manor` | not crown-held, and one of (§5c): in a province the crown controls or a province of the realm bordering one — `lord_gold` ≥ price; across the border, a manor whose cell touches the realm — `treasury` ≥ price + fee | inside the realm: owner → crown, `lord_gold` −price. Across the border: `treasury` −price, the manor is annexed into the richest bordering province of the realm (`MapManors.annex`) and held by that province's house. Either way the selling house's characters: opinion +`manor_trade_goodwill`; its councillor's `wealth` +`manor_trade_wealth`; `manor_log` "bought from House X for N" | price (formula) + 2 gold fee |
 | `MANOR_SELL` | `manor` | crown-held, in the realm, and the province's house is not the crown | owner → the province's house; `lord_gold` +value × `manor_sell_ratio` | 2 gold fee |
 | `MANOR_BUILD` | `manor, building` | crown-held, province crown-controlled, the ground and prerequisites allow it (§5d), not standing or begun, a free slot, the lord's CIVIL stores (`lord_civil`) ≥ the building's `civil_cost` | the work begins (`manor_works`), finishing after `build_days`; `lord_civil` −`civil_cost` | building's `civil_cost` + 1 gold fee |
-| `MANOR_SEIZE` | `manor` | in the player's realm, not crown-held, `manor_seize_enabled` = 1 (it is **0**: the order is refused and its button hidden) | **skeleton**: owner → crown with reason "seized by force"; legitimacy −`manor_seize_legitimacy`; unrest +`manor_seize_unrest`; the house's characters opinion −`manor_seize_outrage`; `manor_log`. Resolution is automatic success; the defence number is displayed but not rolled. The regiments now have state (`ArmySystem`, owner 2026-09-17: morale, wounded, supplies, training and a power figure) but no combat resolution yet — when it lands (PRD RD-1..3) the outcome tier plugs in here. **Not yet built.** | 10 gold fee (the men-at-arms' pay) |
+| `MANOR_SEIZE` | `manor` | in the player's realm, not crown-held, `manor_seize_enabled` = 1 (it is **0**: the order is refused and its button hidden) | **skeleton**: owner → crown with reason "seized by force"; legitimacy −`manor_seize_legitimacy`; unrest +`manor_seize_unrest`; the house's characters opinion −`manor_seize_outrage`; `manor_log`. Resolution is automatic success; the defence number is displayed but not rolled. The regiments now have state (`ArmySystem`, 2026-09-17: morale, wounded, supplies, training and a power figure) but no combat resolution yet — when it lands (PRD RD-1..3) the outcome tier plugs in here. **Not yet built.** | 10 gold fee (the men-at-arms' pay) |
 
 **Price** (`MapManors.price_of`), every term in `balance.csv`:
 
@@ -154,7 +154,7 @@ tax incidence / expansionism): BUY +20 / 0 / 0 / 0 / +10; SELL −10 / … /
 −5; BUILD +10; SEIZE +30 / +40 / −10 / 0 / +20; FOCUS +5; DEMOLISH −5;
 RUSH +10.
 
-### 5a. Control and the chief good (owner 2026-09-13)
+### 5a. Control and the chief good (2026-09-13)
 
 The player is the king of the realm AND the lord of one province. A
 province is **controlled** by the house holding the most of its manors
@@ -171,7 +171,7 @@ where §5c allows; BUILD and FOCUS need a province the crown controls.
 
 Every manor works one **chief good** (`data/economy/manor_focus.csv`, twelve rows):
 a focus is allowed by the cell's biome (and, for fisheries, a sea
-neighbour). The default **follows the terrain** (owner 2026-09-14,
+neighbour). The default **follows the terrain** (2026-09-14,
 `MapManors.default_focus`): the focus whose `default_on` claims the cell —
 `coast`, `peak` (height ≥ `manor_focus_peak_height`, 63), `high` (≥
 `manor_focus_high_height`, 52) or a biome id, a coast claim outranking a
@@ -197,7 +197,7 @@ buildings and town together) for the ECONOMY column.
 The card shows "Chief good" and one `WORK <focus> — N gold` button per
 allowed focus it does not work; the Manor Master's tooltip names it.
 
-### 5c. Two purses and where land may be bought (owner 2026-09-14)
+### 5c. Two purses and where land may be bought (2026-09-14)
 
 **Two purses, told apart everywhere.** The CROWN's treasury and stores —
 `metrics.treasury`, `strategic`, `grain` (the civil pool), marked with a
@@ -242,7 +242,7 @@ political wash redraw with no new art, on the 2D map and on the 3D MAP
 `foreign` border manor (a "basic" card otherwise) offers its one BUY, and
 every BUY button names the purse that pays.
 
-### 5d. Where buildings may stand, and what they yield (owner 2026-09-14)
+### 5d. Where buildings may stand, and what they yield (2026-09-14)
 
 Not every manor raises the same buildings. `data/economy/manor_buildings.csv` holds
 22 buildings in three `tier`s (14 / 5 / 3). Its `land` says where the ground
@@ -267,17 +267,16 @@ card lists what the ground takes in one dropdown
 days, its tooltip what it yields; a building still waiting on another is
 shown disabled with the reason.
 
-### 5b. Time, works, slots and demolition (owner 2026-09-13)
+### 5b. Time, works, slots and demolition (2026-09-13)
 
 **The smallest unit of time is a day.** `GameState.day` (1..30,
 `Calendar.DAYS_PER_TICK`: a tick is a month) sits under the tick; the top
 bar's clock (`||`, `>`, `2x`, `4x` — `time_day_seconds`,
-`time_speed_fast/faster`) runs on the court and on the council stage (owner
-2026-09-14), in `GameRoot._process`, and calls the kernel's `advance_day` command: works
+`time_speed_fast/faster`) runs on the court and on the council stage (2026-09-14), in `GameRoot._process`, and calls the kernel's `advance_day` command: works
 step, `RealmEconomy.step_day` recomputes the day's bucket of provinces, and
 the thirtieth day's end runs the tick (`TickEngine.advance` resets the day).
 A tick that rolls an event stops the clock and opens the council; there is
-no End Turn (owner 2026-09-14: play is the only switch). Real time never
+no End Turn (2026-09-14: play is the only switch). Real time never
 enters the kernel.
 
 **Building takes time and room.** `data/economy/manor_buildings.csv` `build_days`

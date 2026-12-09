@@ -1,7 +1,7 @@
 class_name GameSettings
 extends RefCounted
 ## The player's settings — Music, Graphics, Frame rate, FPS, Dev mode — the
-## rows the title and the pause menu share (owner 2026-09-30: 游戏开始的UI和游戏
+## rows the title and the pause menu share (2026-09-30: 游戏开始的UI和游戏
 ## 内的menu功能要一致), remembered in `path` across sessions. This class keeps
 ## the values, the file and the rows' words; what a setting changes in the
 ## running game (the music, the counter, the map) is GameRoot's, on `changed`.
@@ -38,12 +38,12 @@ func load_saved(balance: Dictionary) -> void:
 func music_on() -> bool:
 	return __music_on
 
-## DEV MODE (owner 2026-09-27: "menu中新增一个dev模式，on/off"): the map shows
+## DEV MODE (2026-09-27: "menu中新增一个dev模式，on/off"): the map shows
 ## every realm's regiments.
 func dev_mode() -> bool:
 	return __dev_mode
 
-## The frame counter (owner 2026-10-10: 加一个FPS on/off的按钮在menu),
+## The frame counter (2026-10-10: 加一个FPS on/off的按钮在menu),
 ## whatever DEV MODE says.
 func show_fps() -> bool:
 	return __show_fps

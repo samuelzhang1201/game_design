@@ -1,11 +1,11 @@
 extends GutTest
-## The shape the owner asked for (spec 2026-09-20 §1): no script of the 3D
+## The shape asked for (spec 2026-09-20 §1): no script of the 3D
 ## map over ~250 lines apart from the pure helpers that were already there,
 ## and the view a coordinator.
 
 const OLD_HELPERS := ["map3d_rivers.gd", "map3d_bridges.gd", "map3d_borders.gd"]
 ## The rule written into the guides stays ~300 lines per script; CI only fails
-## past this looser bound (owner 2026-10-13: the 300 cap kept breaking CI).
+## past this looser bound (2026-10-13: the 300 cap kept breaking CI).
 const SCRIPT_MAX_LINES := 500
 
 
@@ -19,7 +19,7 @@ func _lines(path: String) -> int:
 ## load (Map3DHouses.load_csv costs ~91 ms — warmed here, not on the first
 ## refresh() mid-play) and a house_counts() getter on the root.
 ##
-## MILITARY's 3D pieces and their orders (owner 2026-09-22) put here: the
+## MILITARY's 3D pieces and their orders (2026-09-22) put here: the
 ## units layer's @onready field, its bind() and first set_shown() at load, its
 ## per-frame turn in _process, a set_shown() in set_military and three
 ## one-line getters the HUD and the picker read it through; then two signals
@@ -35,7 +35,7 @@ func _lines(path: String) -> int:
 ## line here must be a forwarder or a guard, and a change that is neither
 ## belongs in the layer.
 ##
-## 556 since the regiment pieces' second round (owner 2026-09-27), again only
+## 556 since the regiment pieces' second round (2026-09-27), again only
 ## forwarders, guards and signals: DEV MODE's set_dev_mode / dev_mode (the
 ## pause menu's switch, handed to the context and the units layer); the march's
 ## COMMIT / CANCEL and route menu — a route_clicked signal, aim_dest, the
@@ -50,7 +50,7 @@ func _lines(path: String) -> int:
 ## file's own newlines, so four added lines raise it by four, not three.)
 ## 561 since the dusk (2026-09-28): the FillLight's @onready, handed to
 ## Map3DEnvironment.sweep_sun, which does the work.
-## 562 since the courier rides the day as it runs (owner 2026-09-28): one line
+## 562 since the courier rides the day as it runs (2026-09-28): one line
 ## handing the session's clock.day_progress to the context (day_fn); the layer does the work.
 ##
 ## 568 since the spy's right-click on the ground (2026-09-28): a signal and its
@@ -66,7 +66,7 @@ func _lines(path: String) -> int:
 ## the layer's var, its bind and its step in _process — Map3DLayerDust does the work.
 ## 582 since the view put away stops its subtree's processing (perf
 ## 2026-10-02): one line each in activate and deactivate.
-## 603 since the load runs a step at a time (owner 2026-10-10: the title's map
+## 603 since the load runs a step at a time (2026-10-10: the title's map
 ## opens a frame a step, no long stall): load_step's match and the three
 ## step functions' heads — the layers still do the work.
 ## The independent king adds snapshot dispatch, selection/menu forwarding and one layer step.

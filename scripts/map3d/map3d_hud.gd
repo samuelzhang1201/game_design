@@ -1,21 +1,21 @@
 class_name Map3DHud
 extends Control
-## The 3D map's furniture (owner 2026-09-18): the scale bar bottom-right —
-## ScaleBar, the 2D map's own drawing, in the 2D map's own measure (owner
-## 2026-09-18: the world is BUILT at 50 m per pack px, but it reads as the
+## The 3D map's furniture (2026-09-18): the scale bar bottom-right —
+## ScaleBar, the 2D map's own drawing, in the 2D map's own measure 
+## (2026-09-18: the world is BUILT at 50 m per pack px, but it reads as the
 ## pack's distance_scale says, so both maps agree — Map3DView.
 ## map_units_per_metre) — and the compass top-left: CompassLayer's oak wheel turning while
 ## time runs, as on the 2D map, under a north needle that turns with the
 ## view. Mouse-transparent; Map3DView routes a click on compass_rect() to
 ## its turn-north. Redrawn on every camera move (Map3DContext.camera_moved).
 ##
-## Fix round 1 (owner 2026-09-18): a pale halo (`halo_color`) under the scale bar's strokes/label and the needle's
+## Fix round 1 (2026-09-18): a pale halo (`halo_color`) under the scale bar's strokes/label and the needle's
 ## shadow/N, so both read over bright ground (snow, sea) that the 2D map
 ## never had to contend with; a soft dark vignette behind the wheel so map
 ## symbols at a busy zoom (24 km) don't tangle with its spokes; a drop
 ## shadow and a small rotating "N" so the needle reads as sitting over the
 ## wheel rather than pasted flat on it. The HUD's look is edited on its
-## nodes in the inspector (owner 2026-10-02).
+## nodes in the inspector (2026-10-02).
 
 ## One child per job (spec 2026-09-20 §1), in PAINT ORDER — a CanvasItem
 ## child draws over its earlier siblings (Ruling 17): the kingdom names, then
@@ -181,7 +181,7 @@ func has_compass_art() -> bool:
 
 ## {distance, text, width_px} for the largest 1-2-5 distance whose bar fits
 ## in `max_px` at `units_per_px` (the pack's distance_unit per screen px, so
-## the bar reads what the 2D map's does — owner 2026-09-18); {} when nothing
+## the bar reads what the 2D map's does — 2026-09-18); {} when nothing
 ## sensible fits.
 static func scale_bar_for(units_per_px: float, max_px: float, unit: String) -> Dictionary:
 	if units_per_px <= 0.0 or max_px <= 0.0:

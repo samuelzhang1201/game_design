@@ -88,13 +88,13 @@ bld_castle,Castle,tower,"a stone keep behind the palisade, the lord's hall withi
 bld_harbour,Harbour,anchor,a stone quay where the market meets the boats: harbour dues and a larger catch
 bld_armoury,Armoury,swords,"a store of arms beside the smithy: weapons for the levy, and a harder yard"
 army_terrain,Terrain,tower,"The ground the regiment is quartered on, and whether walls shelter it."
-army_height,Height,tower,The height the regiment stands at and how much faster it uses supplies there; in a fight the higher side gains (owner 2026-09-19).
+army_height,Height,tower,The height the regiment stands at and how much faster it uses supplies there; in a fight the higher side gains (2026-09-19).
 army_morale,Morale,flame,"The regiment's spirit, 0 to 100."
 army_wounded,Wound recovery,cross,The wounded who return to the ranks each month.
 army_supply,Supplies,grain,The supplies the regiment holds and what it uses each month.
 army_training,Training,shield,How well drilled the regiment is.
 army_strength,Strength,swords,How the regiment measures against the realm's others of its kind.
-army_march,March,horseshoe,"How far the regiment marches in a day: its slowest arm's pace, slowed by short supplies, low morale and little training (owner 2026-09-19)."
+army_march,March,horseshoe,"How far the regiment marches in a day: its slowest arm's pace, slowed by short supplies, low morale and little training (2026-09-19)."
 weather_clear,Clear,sun,Clear weather: roads at their pace
 weather_rain,Rain,drop,Rain: marches and couriers slowed (data/weather.csv)
 weather_mud,Mud,cloud,"Mud: the roads of spring and autumn, slow going"

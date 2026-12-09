@@ -77,7 +77,7 @@
 
 ### 1.1 `[S]` STYLE_CORE —— 逐字复制
 
-> **v2（2026-09-11）**：去掉了做旧和重颗粒（antique plate / granular tooth / graphite underdrawing / laid paper），改为干净的彩铅插画风——亮纸底、利落轮廓、排线只做阴影和布料。原因：Klein 4B 把 v1 的做旧词全部执行成了发黄的博物馆画稿，与游戏现有画面不搭；owner 更喜欢 schnell 出的干净版本。v1 原文见附录 A。
+> **v2（2026-09-11）**：去掉了做旧和重颗粒（antique plate / granular tooth / graphite underdrawing / laid paper），改为干净的彩铅插画风——亮纸底、利落轮廓、排线只做阴影和布料。原因：Klein 4B 把 v1 的做旧词全部执行成了发黄的博物馆画稿，与游戏现有画面不搭；更喜欢 schnell 出的干净版本。v1 原文见附录 A。
 
 ```
 clean colored pencil illustration on bright smooth cream paper, crisp confident
@@ -152,7 +152,7 @@ drawing, unpainted sketch, outline only, pale washed-out, architectural line art
 
 ### 1.5 生成参数建议
 
-**只用两个本地模型，不用任何 Flux 模型**（owner 2026-10-01）。参数锁在 `assets/imagegen/generate.py` 的预设和美术工具包的工作流里，不手调。
+**只用两个本地模型，不用任何 Flux 模型**（2026-10-01）。参数锁在 `assets/imagegen/generate.py` 的预设和美术工具包的工作流里，不手调。
 
 | 模型 | 参数 | 用于 |
 |---|---|---|
@@ -4178,7 +4178,7 @@ background, no numerals, no text [C-ICON]
 
 > 地图包里的标记类型比 6.5/6.6 多（Azgaar 的 markers：encounters、brigands、pirates、statues、necropolises、caves、volcanoes、waterfalls、circuses、jousts、fairs…）。类型到图标的映射表随 2D 地图删除了。
 >
-> **没有怪物、地牢和冒险小队**（owner 裁定 2026-09-12：这是中世纪写实硬核战略）。Azgaar 默认会生成 `hill-monsters` / `sea-monsters` / `lake-monsters` / `dungeons` / `party`，全部不收——`data/world/marker_types.csv` 列出这个世界承认的类型，导入器丢掉其余的，**所以重新导出地图也带不回来**（2026-09-12 重跑导入器验证：只有 markers.csv 变了，少 8 行，其余表逐字节不变）。同理删掉了 §6.9 的 `D-22 海怪`，`D-16` 从「童话城堡」改成一座真实石堡，`I-43` 从「插着骷髅的匪巢」改成一座普通的匪徒营地。
+> **没有怪物、地牢和冒险小队**（裁定 2026-09-12：这是中世纪写实硬核战略）。Azgaar 默认会生成 `hill-monsters` / `sea-monsters` / `lake-monsters` / `dungeons` / `party`，全部不收——`data/world/marker_types.csv` 列出这个世界承认的类型，导入器丢掉其余的，**所以重新导出地图也带不回来**（2026-09-12 重跑导入器验证：只有 markers.csv 变了，少 8 行，其余表逐字节不变）。同理删掉了 §6.9 的 `D-22 海怪`，`D-16` 从「童话城堡」改成一座真实石堡，`I-43` 从「插着骷髅的匪巢」改成一座普通的匪徒营地。
 
 | ID | 对象 | Prompt 主体 |
 |---|---|---|
@@ -4197,7 +4197,7 @@ background, no numerals, no text [C-ICON]
 | `I-41` | 葡萄酒 | `an oak wine barrel on its side with an iron-banded rim, a wooden bung and a dark bunch of grapes on the vine leaf beside it` |
 | `I-42` | 羊毛 | `a tied fleece of raw cream wool with a pair of iron shears and a wooden drop spindle wound with yarn` |
 
-> **界面维度图标**（2026-09-13，owner：顶栏资源和国家卡的各维度全部改用图标，文字退到悬停提示）：同一画幅、同一风格核、同一静物片段，所以一整套读起来是一家的。对应关系在 `data/screens/ui/resource_icons.csv` 的 `texture` 列（谷物直接用 `I-40`）。图标在界面里只有 20 设计像素，主体要**一眼可辨的大剪影**，配件不超过两三样。
+> **界面维度图标**（2026-09-13，顶栏资源和国家卡的各维度全部改用图标，文字退到悬停提示）：同一画幅、同一风格核、同一静物片段，所以一整套读起来是一家的。对应关系在 `data/screens/ui/resource_icons.csv` 的 `texture` 列（谷物直接用 `I-40`）。图标在界面里只有 20 设计像素，主体要**一眼可辨的大剪影**，配件不超过两三样。
 
 | ID | 维度 | Prompt 主体 |
 |---|---|---|
@@ -4217,7 +4217,7 @@ background, no numerals, no text [C-ICON]
 | `I-60` | 城镇 · Towns | `a cluster of three timber-framed town houses with steep red tile roofs behind a low stone wall` |
 | `I-61` | 乡村 · Country | `a thatched farmhouse beside a small field of ripe wheat and an apple tree` |
 
-> **manor 信息卡图标与罗盘**（owner 2026-09-14）：信息卡上各属性的图标（`manor_*`，与界面维度图标同一画幅、同一风格核、同一静物片段），以及地图右上角的**木质罗盘**（`I-73`：做旧橡木、船舵、齿轮，一点立体感，`install_map_art.py compass` 装进 `assets/2D/ui/compass/compass.png`，游戏里随时间流逝顺时针转）。
+> **manor 信息卡图标与罗盘**（2026-09-14）：信息卡上各属性的图标（`manor_*`，与界面维度图标同一画幅、同一风格核、同一静物片段），以及地图右上角的**木质罗盘**（`I-73`：做旧橡木、船舵、齿轮，一点立体感，`install_map_art.py compass` 装进 `assets/2D/ui/compass/compass.png`，游戏里随时间流逝顺时针转）。
 
 | ID | 维度 | Prompt 主体 |
 |---|---|---|
@@ -4234,7 +4234,7 @@ background, no numerals, no text [C-ICON]
 | `I-72` | 价格 · Price | `a brass merchant's balance scale with a few gold coins in one pan, arranged as a small still-life group on bare paper, no container beyond what is described` |
 | `I-73` | 罗盘 · Compass | `a round wooden compass rose set inside a carved wooden ship's steering wheel with eight turned spokes ending in handles, interlocking brass gear wheels showing behind the rose between the spokes, the rose painted with a sixteen-point star and a north mark, weathered aged oak with worn varnish, scratches and darkened edges, brass rim and pins, seen face-on from straight above with a little raised relief and a soft shadow under the rim, the whole wheel isolated on bare paper` |
 
-> **顶栏时钟、菜单、城镇特征与货物类别图标**（owner 2026-09-15：信息卡和顶栏里所有只靠代码画的字形都换成彩绘图标，"特别是 top bar 太丑"）：同一画幅 `[C-ICON]`、同一风格核、同一静物片段；装进 `assets/2D/icons/resources/<key>.png`（`install_map_art.py ui`，64 px）。顶栏的王冠复用 `I-52`，城镇财富与金库复用 `I-71` / `I-47`。编号到 `I-99` 为止（两位数是库的格式）。
+> **顶栏时钟、菜单、城镇特征与货物类别图标**（2026-09-15：信息卡和顶栏里所有只靠代码画的字形都换成彩绘图标，"特别是 top bar 太丑"）：同一画幅 `[C-ICON]`、同一风格核、同一静物片段；装进 `assets/2D/icons/resources/<key>.png`（`install_map_art.py ui`，64 px）。顶栏的王冠复用 `I-52`，城镇财富与金库复用 `I-71` / `I-47`。编号到 `I-99` 为止（两位数是库的格式）。
 
 | ID | 维度 | Prompt 主体 |
 |---|---|---|
@@ -4269,7 +4269,7 @@ background, no numerals, no text [C-ICON]
 
 ### 6.9 手绘地图装饰件 `D-`（2026-09-12 新增）
 
-> **这一组不属于 `I-`，风格核也不一样。** owner 2026-09-12 定的方向：地图上的符号走单色深褐的手绘故事书地图风，人物和事件插图继续用 §1.1 的 v2 彩铅风。所以 `D-` 用 `STYLE_CORE_map_sepia.txt`（附录 A 第二段）配 `NEGATIVE_map_sepia.txt`（附录 B 第二段），画幅用 `[C-MAPMARK]`（平侧立面、纯白底），不是 `[C-ICON]` 的正交俯视 3/4 角。
+> **这一组不属于 `I-`，风格核也不一样。** 2026-09-12 定的方向：地图上的符号走单色深褐的手绘故事书地图风，人物和事件插图继续用 §1.1 的 v2 彩铅风。所以 `D-` 用 `STYLE_CORE_map_sepia.txt`（附录 A 第二段）配 `NEGATIVE_map_sepia.txt`（附录 B 第二段），画幅用 `[C-MAPMARK]`（平侧立面、纯白底），不是 `[C-ICON]` 的正交俯视 3/4 角。
 >
 > **纯白底是硬要求**：白纸经 `assets/imagegen/sepia_alpha_template.json` 的亮度转 alpha 变成透明，褐色笔触的毛边天然保留半透明。生成时底一旦带羊皮纸色或画框，去底就会连着底一起留下。
 >
@@ -4363,11 +4363,11 @@ background, no numerals, no text [C-ICON]
 | `D-77` | 庄园·铁矿·中 | `an iron manor: a stone house with a bloomery furnace giving smoke, a timbered mine adit into the hill, ore carts and heaps of ore, drawn as one map symbol in flat side elevation, everything joined into one compact group with nothing scattered, the ground of the holding lying flat in the foreground` |
 | `D-78` | 庄园·铁矿·大 | `a great iron estate: a manor house with several bloomery furnaces giving smoke, mine adits into the hill, ore carts on rails, heaps of ore, a hamlet of cottages, drawn as one map symbol in flat side elevation, everything joined into one compact group with nothing scattered, the ground of the holding lying flat in the foreground` |
 
-> **产业庄园 `D-43`~`D-78`**（owner 2026-09-14）：庄园图例按 **产业 × 规模** 分——十二种主业（`data/economy/manor_focus.csv`）各三档（小/中/大，人口三分位），一张里画齐主宅和该产业的作业场（粮田带风车、牧场带牛羊、林场带锯坑、渔村带码头、盐田带盐池、矿场带炉与坑道……）。地图上所有庄园图例**同一尺寸、居中**（owner：不再有大有小），人口升档或主业改换，图例随之换张。取代了 `D-32`~`D-41` 的十档纯粮田版。
+> **产业庄园 `D-43`~`D-78`**（2026-09-14）：庄园图例按 **产业 × 规模** 分——十二种主业（`data/economy/manor_focus.csv`）各三档（小/中/大，人口三分位），一张里画齐主宅和该产业的作业场（粮田带风车、牧场带牛羊、林场带锯坑、渔村带码头、盐田带盐池、矿场带炉与坑道……）。地图上所有庄园图例**同一尺寸、居中**（不再有大有小），人口升档或主业改换，图例随之换张。取代了 `D-32`~`D-41` 的十档纯粮田版。
 
-> **3D 试验 `D-42`**（owner 2026-09-13）：同一个首都主体配五套 3D 风格核 `STYLE_CORE_3d_lowpoly / 3d_painted / 3d_diorama / 3d_watercolour / 3d_toon`（画幅 `[C-ICON]`；负面词文件已不在仓库），owner 从中挑一种作为聚落 3D 化的方向。
+> **3D 试验 `D-42`**（2026-09-13）：同一个首都主体配五套 3D 风格核 `STYLE_CORE_3d_lowpoly / 3d_painted / 3d_diorama / 3d_watercolour / 3d_toon`（画幅 `[C-ICON]`；负面词文件已不在仓库），从中挑一种作为聚落 3D 化的方向。
 >
-> **庄园十档 `D-32`~`D-41`**（owner 2026-09-13）：MANORS 视图里每座没有城镇的庄园按人口挂一张——主宅与农田画在一起，从一间茅屋一块条田到带护城河的大宅与整片田地。拼零件（房子、田块各自散布）被 owner 否掉：凌乱且不合理。用地图符号风格核和 `[C-MAPMARK]`，条田作为前景的平铺矩形一起画进符号里。
+> **庄园十档 `D-32`~`D-41`**（2026-09-13）：MANORS 视图里每座没有城镇的庄园按人口挂一张——主宅与农田画在一起，从一间茅屋一块条田到带护城河的大宅与整片田地。拼零件（房子、田块各自散布）被否掉：凌乱且不合理。用地图符号风格核和 `[C-MAPMARK]`，条田作为前景的平铺矩形一起画进符号里。
 
 ### 6.10 经济产物图标 `G-`（2026-09-13 新增）
 
@@ -4455,7 +4455,7 @@ background, no numerals, no text [C-ICON]
 
 ### 6.11 庄园彩绘 `B-`（2026-09-14 新增）
 
-> **manor 信息卡顶部的建筑彩绘**（owner 2026-09-14）：点开一座 manor，左栏信息卡上方三分之一显示它的产业庄园画——和地图图例 `D-43`~`D-78` **一一对应**（十二种主业 × 小/中/大，同一 `key`，`assets/imagegen/estate_paint_art.csv`），但**风格与人物立绘一致**：§1.1 的 v2 彩铅 `STYLE_CORE.txt`（风格核本身就要求建筑与人物同样上色），画幅 `[C-ESTATE]`（5:4 横幅、边缘淡入奶油纸）。不去底、保留颜色，按用途装入 `assets/2D/paintings/estates/<key>.png`（信息卡画面约 216×190 设计像素 × 最大约 3 倍窗口缩放 → 720×576）。
+> **manor 信息卡顶部的建筑彩绘**（2026-09-14）：点开一座 manor，左栏信息卡上方三分之一显示它的产业庄园画——和地图图例 `D-43`~`D-78` **一一对应**（十二种主业 × 小/中/大，同一 `key`，`assets/imagegen/estate_paint_art.csv`），但**风格与人物立绘一致**：§1.1 的 v2 彩铅 `STYLE_CORE.txt`（风格核本身就要求建筑与人物同样上色），画幅 `[C-ESTATE]`（5:4 横幅、边缘淡入奶油纸）。不去底、保留颜色，按用途装入 `assets/2D/paintings/estates/<key>.png`（信息卡画面约 216×190 设计像素 × 最大约 3 倍窗口缩放 → 720×576）。
 >
 > 主体沿用 `D-` 的内容（主宅 + 该产业的作业场），改成一幅上了色的乡间小景，允许几个劳作的小人物；不写"map symbol / flat side elevation"那类地图词。
 
@@ -4498,7 +4498,7 @@ background, no numerals, no text [C-ICON]
 | `B-35` | 庄园彩绘·铁矿·中 | `an iron manor: a stone house with a bloomery furnace giving smoke, a timbered mine adit into the hill, ore carts and heaps of dark ore, shown as one painted scene of the whole holding in its own countryside, a few small figures at work` |
 | `B-36` | 庄园彩绘·铁矿·大 | `a great iron estate: a manor house with several bloomery furnaces giving smoke, mine adits into the hill, ore carts on wooden rails, heaps of ore and a hamlet of cottages, shown as one painted scene of the whole holding in its own countryside, a few small figures at work` |
 
-> **军队信息卡彩绘**（owner 2026-09-15："军队的 card info 还是 2D 彩绘风格"）：点地图上的军队棋子，左栏信息卡顶部显示这支军队主兵种的彩绘——与庄园彩绘同一风格核（v2 彩铅）、同一 `[C-ESTATE]` 画幅，装进 `assets/2D/paintings/armies/<arm>.png`（`assets/imagegen/army_paint_art.csv`）。
+> **军队信息卡彩绘**（2026-09-15："军队的 card info 还是 2D 彩绘风格"）：点地图上的军队棋子，左栏信息卡顶部显示这支军队主兵种的彩绘——与庄园彩绘同一风格核（v2 彩铅）、同一 `[C-ESTATE]` 画幅，装进 `assets/2D/paintings/armies/<arm>.png`（`assets/imagegen/army_paint_art.csv`）。
 
 | ID | 主题 | Prompt 主体 |
 |---|---|---|
@@ -4509,7 +4509,7 @@ background, no numerals, no text [C-ICON]
 | `B-41` | 军队彩绘·舰队 | `a small fleet of medieval cogs with square sails and blue pennants sailing out of a harbour on a calm sea, shown as one painted scene on its own stretch of coast` |
 | `B-42` | 军队彩绘·王军 | `the king's own guard on parade: a mounted commander in a blue surcoat beneath a large royal banner, ranks of spearmen behind him before a castle gate, shown as one painted scene in its own countryside` |
 
-> **信使彩绘**（owner 2026-09-28，spec 2026-09-28-courier-art-design (in git history) §4）：信使卡顶部（B-43..45，按种类）与恶劣天气（B-46）、看板回执阅读台（B-47）的彩绘。v2 彩铅核，`[C-COURIER]` 画幅（`generate.py --canvas C-COURIER`），骑手的衣着取自 owner 选定的设计稿 C4（传令旗手）/ S2（行商驮马），与地图上的 3D 模型一致；Z-Image 与 Qwen 各出图对比（owner 2026-09-28，不用 klein），`install_map_art.py courier_paintings` 按 `assets/imagegen/courier_paint_art.csv` 装进 `assets/2D/paintings/couriers/<key>.png`。
+> **信使彩绘**（2026-09-28，spec 2026-09-28-courier-art-design (in git history) §4）：信使卡顶部（B-43..45，按种类）与恶劣天气（B-46）、看板回执阅读台（B-47）的彩绘。v2 彩铅核，`[C-COURIER]` 画幅（`generate.py --canvas C-COURIER`），骑手的衣着取自选定的设计稿 C4（传令旗手）/ S2（行商驮马），与地图上的 3D 模型一致；Z-Image 与 Qwen 各出图对比（2026-09-28，不用 klein），`install_map_art.py courier_paintings` 按 `assets/imagegen/courier_paint_art.csv` 装进 `assets/2D/paintings/couriers/<key>.png`。
 
 | ID | 主题 | Prompt 主体 |
 |---|---|---|
@@ -4521,7 +4521,7 @@ background, no numerals, no text [C-ICON]
 
 ### 6.12 庄园建筑图标 `H-`（2026-09-14 新增）
 
-> **manor 建筑槽位与建造菜单里的建筑图标**（owner 2026-09-14）：风格与 manor 彩绘（§6.11 `B-`）和人物立绘一致——§1.1 的 v2 彩铅 `STYLE_CORE.txt`，画幅 `[C-ICON]`；每条只画**一座**建筑的完整剪影。出图经 `post.py --tier icon` 去底，`install_map_art.py buildings` 按 `assets/imagegen/building_art.csv` 装进 `assets/2D/icons/buildings/bld_<code>.png`（槽位格 34 设计像素 × 最大约 3 倍窗口缩放 → 128 px），由 `data/screens/ui/resource_icons.csv` 的 `bld_<code>` 行引用。建筑清单和地理约束见 `data/economy/manor_buildings.csv`。
+> **manor 建筑槽位与建造菜单里的建筑图标**（2026-09-14）：风格与 manor 彩绘（§6.11 `B-`）和人物立绘一致——§1.1 的 v2 彩铅 `STYLE_CORE.txt`，画幅 `[C-ICON]`；每条只画**一座**建筑的完整剪影。出图经 `post.py --tier icon` 去底，`install_map_art.py buildings` 按 `assets/imagegen/building_art.csv` 装进 `assets/2D/icons/buildings/bld_<code>.png`（槽位格 34 设计像素 × 最大约 3 倍窗口缩放 → 128 px），由 `data/screens/ui/resource_icons.csv` 的 `bld_<code>` 行引用。建筑清单和地理约束见 `data/economy/manor_buildings.csv`。
 
 | ID | 对象 | Prompt 主体 |
 |---|---|---|
@@ -5288,9 +5288,9 @@ evening light as the first candles are lit [C-EVENT]
 >
 > **纸上一定会长出假字**（§ 事件插图硬规矩第 2 条）：便笺、信纸、信封的主体都明写 `completely blank, no writing, no letters, no marks of any kind`；字全部由游戏画在上面。
 >
-> **尺寸按用途**（asset-resolution-per-use：设计像素 × 约 3 倍窗口缩放；1024 只是生成尺寸）。安装器 `install_map_art.py missive`（**尚未写**，owner 批准生成后再做）按下表裁切、抠图、缩放进 `assets/ui/missive/<key>.png`。
+> **尺寸按用途**（asset-resolution-per-use：设计像素 × 约 3 倍窗口缩放；1024 只是生成尺寸）。安装器 `install_map_art.py missive`（**尚未写**，批准生成后再做）按下表裁切、抠图、缩放进 `assets/ui/missive/<key>.png`。
 >
-> **每一次生成都要 owner 先看 prompt 再批准**，不要排队跑批。
+> **每一次生成都要先看 prompt 再批准**，不要排队跑批。
 
 | ID | key | 对象 | 画幅 | 安装尺寸（设计像素 → 文件） | Prompt 主体（前接 `[S]`，后接画幅） |
 |---|---|---|---|---|---|

@@ -6,8 +6,8 @@ extends SessionTest
 func _court() -> GameRoot:
 	session.run(&"start_campaign", [44])   # the seed Start Game begins
 	session.run(&"next_tick")
-	# the opening event waits on the table and holds the clock (owner
-	# 2026-10-02): answer it, so these tests measure the LEDGER's own hold
+	# the opening event waits on the table and holds the clock 
+	# (2026-10-02): answer it, so these tests measure the LEDGER's own hold
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
@@ -88,7 +88,7 @@ func test_a_double_clicked_person_opens_their_card_and_is_selected() -> void:
 	assert_eq(screen.view().selected(), "character:you")
 
 
-## The flat 2D view was removed (owner 2026-10-01: 删掉2D按钮和2d view吧).
+## The flat 2D view was removed (2026-10-01: 删掉2D按钮和2d view吧).
 func test_there_is_no_2d_mode() -> void:
 	var r: GameRoot = await _court()
 	var screen := await _open(r)
@@ -195,7 +195,7 @@ func test_a_strand_opens_its_links_card() -> void:
 	assert_eq(detail.title_label().text, LedgerCards.thread_entry(session.kernel.data, session.kernel.state, link)["title"])
 
 
-## Owner 2026-10-01 (replacing final review I1a): entering the LEDGER stops
+## 2026-10-01 (replacing final review I1a): entering the LEDGER stops
 ## the clock, even a running one; nothing starts it while the LEDGER is open
 ## — not Space, not the top bar's play buttons; closing leaves it paused, and
 ## the player starts it again.

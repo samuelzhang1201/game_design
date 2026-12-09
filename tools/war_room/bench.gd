@@ -1,7 +1,7 @@
 extends Node
 ## Frame time of the WAR ROOM as the player sees it (spec 2026-10-01-war-room-
 ## design): the real GameRoot, the court, the WAR ROOM tab pressed (which holds
-## the clock still, owner 2026-10-02), the home sheet laid — at the camera's three distances (war_cam_max_m,
+## the clock still, 2026-10-02), the home sheet laid — at the camera's three distances (war_cam_max_m,
 ## war_cam_distance_m, war_cam_min_m, reached by the real wheel on the view),
 ## median / mean / p95 against the tier's bench_budget_ms exactly as
 ## tools/map3d/bench.gd prints its rows (it is a sibling because that bench's

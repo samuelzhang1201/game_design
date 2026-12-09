@@ -1,7 +1,7 @@
 class_name Map3DUnits
 extends RefCounted
-## The maths and the measuring behind MILITARY's 3D pieces (owner
-## 2026-09-22) — the pure half of Map3DLayerUnits, as Map3DHouses is of
+## The maths and the measuring behind MILITARY's 3D pieces 
+## (2026-09-22) — the pure half of Map3DLayerUnits, as Map3DHouses is of
 ## Map3DLayerHouses: how big a piece is drawn, which way it faces, and how
 ## tall the model it was built from actually is.
 ##
@@ -58,7 +58,7 @@ static func as_counters(repo: DataRepository, meta: Dictionary, camera_distance_
 
 ## That height as a scale on the model's own metres, times `size`
 ## (data/screens/map3d/army_art.csv): one arm may stand bigger than the rest (all 1 since
-## the owner's 2026-09-27 "1.5倍不合适").
+## the 2026-09-27 "1.5倍不合适").
 static func scale_for(repo: DataRepository, fov_deg: float, view_h_px: float, ref_m: float,
 		model_h_m: float, size: float = 1.0) -> float:
 	if model_h_m <= 0.0:
@@ -71,7 +71,7 @@ static func scale_for(repo: DataRepository, fov_deg: float, view_h_px: float, re
 ## world heading, never the camera's live pose, so a pan turns no piece.
 const REST := Vector2(0.0, 1.0)
 ## How far, world metres, the DRAWN piece must go from where its heading was last taken before it
-## turns (sub-metre creep or a halt keeps it; owner 2026-10-10: 应当固定向他们之前前进的方向).
+## turns (sub-metre creep or a halt keeps it; 2026-10-10: 应当固定向他们之前前进的方向).
 const TRACK_MIN_M := 0.5
 
 
@@ -79,7 +79,7 @@ const TRACK_MIN_M := 0.5
 ## which is world XZ), or — with none — toward `camera_xz` (a courier on the
 ## 3D map, a WAR ROOM piece toward the table's near edge), turned `stand_deg`
 ## (data/screens/map3d/army_art.csv) further, since a horse square to the view is nose-on,
-## the narrowest thing it can show (owner 2026-09-27). The models are authored
+## the narrowest thing it can show (2026-09-27). The models are authored
 ## facing +Y in Blender, which the glTF exporter turns into -Z here, and -Z
 ## turned by a yaw is (-sin, -cos).
 static func yaw_for(heading: Vector2, camera_xz: Vector2, at_xz: Vector2,
@@ -95,7 +95,7 @@ static func yaw_for(heading: Vector2, camera_xz: Vector2, at_xz: Vector2,
 
 
 ## A regiment PIECE's yaw on the 3D map: `heading` (the way it last advanced, kept by track()),
-## else at REST — never the live camera, so a pan or a halt turns no piece (owner 2026-10-10).
+## else at REST — never the live camera, so a pan or a halt turns no piece (2026-10-10).
 static func facing_yaw(heading: Vector2, stand_deg: float = 0.0) -> float:
 	return yaw_for(heading, REST, Vector2.ZERO, stand_deg)
 
@@ -111,7 +111,7 @@ static func track(kept: Dictionary, from: Vector2, at: Vector2) -> Dictionary:
 	return {"heading": heading, "trail": trail}
 
 
-## Where a piece is DRAWN on its day's march (owner 2026-09-28): `day` is
+## Where a piece is DRAWN on its day's march (2026-09-28): `day` is
 ## {from, to, s0} (Map3DUnits.day_march), walked by `share`, the day's share
 ## now. A stopped clock holds the share, so the piece holds too.
 static func along_day(day: Dictionary, share: float) -> Vector2:
@@ -159,7 +159,7 @@ static func snap_m(repo: DataRepository, state: GameState, code: String, meta: D
 	return day_world_m(repo, state, code, meta) * repo.bal("map3d_unit_snap_days")
 
 
-## Where a piece samples the ground (owner 2026-09-24: 斜面上兵人的一
+## Where a piece samples the ground (2026-09-24: 斜面上兵人的一
 ## 部分会被地图盖住): its centre, an inner ring and its own outline — an
 ## ellipse of its half extents (stand_extent), so a horse's long axis is
 ## sampled where it actually reaches — turned by the piece's yaw and scaled to
@@ -232,7 +232,7 @@ static func seat_at(repo: DataRepository, height_at: Callable, xz: Vector2,
 
 ## The half extents (x, z) a piece stands on, in its own metres — what its
 ## footprint is sampled on. Measured off the whole model: the pieces have no
-## base (owner 2026-09-27: 撤除所有底座), so a horse's is long and narrow.
+## base (2026-09-27: 撤除所有底座), so a horse's is long and narrow.
 static func stand_extent(node: Node3D) -> Vector2:
 	var half := Vector2.ZERO
 	for m: MeshInstance3D in meshes(node):
@@ -285,7 +285,7 @@ static func screen_box(camera: Camera3D, ground: Vector3, high: float, wide: flo
 
 
 ## The clip on `anim` whose name ENDS in `action` (the glTF importer may prefix a library), else a stand-in
-## (no ATTACK: DRAW; no STANDBY: GARRISON, owner 2026-09-29; no DEFEND: GARRISON, front-line §2; no guard: STANDBY); "" if none.
+## (no ATTACK: DRAW; no STANDBY: GARRISON, 2026-09-29; no DEFEND: GARRISON, front-line §2; no guard: STANDBY); "" if none.
 static func clip_named(anim: AnimationPlayer, action: String) -> String:
 	var tries: Dictionary = {"ATTACK": ["ATTACK", "DRAW"], "STANDBY": ["STANDBY", "GARRISON"], "DEFEND": ["DEFEND", "GARRISON", "STANDBY"], "GARRISON": ["GARRISON", "STANDBY"]}
 	for want: String in tries.get(action, [action]):

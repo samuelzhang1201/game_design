@@ -11,7 +11,7 @@ func test_new_campaign_initializes_real_personnel_before_deploying() -> void:
 	for code: String in state.army_roster:
 		assert_gt(MilitaryRoster.fit(state, code), 0, "a deployed unit cannot be a placeholder without personnel")
 		assert_lte(MilitaryRoster.assigned_living(state, code), int(repo.bal("army_living_cap_men")))
-		# owner 2026-11-30: a split-off leaf is commanded too, by an officer named among its own people
+		# 2026-11-30: a split-off leaf is commanded too, by an officer named among its own people
 		assert_ne(UnitRoster.commander_of(state, code), "", code)
 
 func test_missing_commander_pool_refuses_campaign_without_partial_armies() -> void:

@@ -328,8 +328,8 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 	# what each folded instance folded into (its province's star), for the
 	# LEDGER's search: a folded manor is found by opening its province
 	out["folded"] = fold
-	# a planned row touching at least one ghost (planned) type (owner
-	# ruling, fix round 1, IMPORTANT 2): its ghost end is its type sphere;
+	# a planned row touching at least one ghost (planned) type 
+	# (ruling, fix round 1, IMPORTANT 2): its ghost end is its type sphere;
 	# its other end is that type's pool sphere if one stands, else the
 	# instance of that type with the most links in the galaxy (ties: lowest
 	# id); the row is left out if neither end can be found. `commands` and

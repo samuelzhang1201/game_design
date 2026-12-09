@@ -105,7 +105,7 @@ func test_polarity_and_caps_read_from_the_schema() -> void:
 	assert_eq(WorldLedger.llm_cap(data, "opinion.char_marshal"), data.bal("tone_delta_cap"))
 	assert_eq(WorldLedger.llm_cap(data, "metrics.tax_rate"), 0.0, "engine-only")
 
-## The crown's economy is the provinces it CONTROLS (owner 2026-09-13):
+## The crown's economy is the provinces it CONTROLS (2026-09-13):
 ## the capital's at the start, not the kingdom's; the host stays the realm's.
 func test_only_the_crowns_own_land_belongs_to_them() -> void:
 	assert_true(WorldLedger.belongs_to_player(data, state, "metrics.grain"))

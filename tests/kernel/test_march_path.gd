@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The way round ground a column cannot climb (spec 2026-10-10-march-slope-
-## detour; owner: 山坡斜度超过一定限制，军队必须走最近的绕道). Hand-built grids:
+## detour; 山坡斜度超过一定限制，军队必须走最近的绕道). Hand-built grids:
 ## a cell holds its steepest rise per run in hundredths, 255 water; a cell
 ## steeper than army_max_slope (per mille) is closed.
 
@@ -242,7 +242,7 @@ func test_the_pack_has_its_march_grid() -> void:
 	assert_between(shut, 1, g.closed.size() - 1)
 
 
-## Owner 2026-10-11: water is no barrier to a courier or a supply wagon, a
+## 2026-10-11: water is no barrier to a courier or a supply wagon, a
 ## scarp still is. A column's grid (the default) closes water; the open grid
 ## (water_open) does not.
 func _open(cols: int, rows: int, ground: int, walls: Array, wall: int) -> MarchPath:

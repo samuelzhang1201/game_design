@@ -20,7 +20,7 @@ func test_world_to_pack_inverts_pack_to_world() -> void:
 	assert_almost_eq(back.y, px.y, 0.001)
 
 
-## The WAR ROOM reads the map's drawn pieces through this (owner 2026-10-02):
+## The WAR ROOM reads the map's drawn pieces through this (2026-10-02):
 ## (-59000, -13220) m is (100, 200) px, keyed as given.
 func test_world_to_pack_all_keeps_the_keys() -> void:
 	var out := Map3DGeometry.world_to_pack_all(WORLD, {"a": Vector2(-59000.0, -13220.0), "b": Vector2(-64000.0, -23220.0)})
@@ -215,7 +215,7 @@ func test_ease_yaw_runs_the_short_way_home() -> void:
 	assert_almost_eq(Map3DGeometry.ease_yaw(350.0, 0.5), -5.0, 0.001)
 
 
-## The zoom-out limit reads off the SCALE BAR (owner 2026-09-20: "设置zoom out
+## The zoom-out limit reads off the SCALE BAR (2026-09-20: "设置zoom out
 ## 标尺最多150km"): the bar lands on the 1-2-5 ladder, so a cap of 150 prints
 ## as 100 and the distance is the one just under the next rung.
 func test_distance_for_scale_keeps_the_bar_under_its_cap() -> void:
@@ -243,7 +243,7 @@ func test_distance_for_scale_is_unbounded_when_there_is_nothing_to_measure() -> 
 
 
 func test_a_height_gate_hides_past_its_line_and_shows_again_under_its_margin() -> void:
-	# owner 2026-10-10 (LOD like other games): hide 14000, margin 1500
+	# 2026-10-10 (LOD like other games): hide 14000, margin 1500
 	assert_true(Map3DGeometry.lod_shown(true, 14000.0, 14000.0, 1500.0), "shown up to the line")
 	assert_false(Map3DGeometry.lod_shown(true, 14001.0, 14000.0, 1500.0), "hidden past it")
 	assert_false(Map3DGeometry.lod_shown(false, 13000.0, 14000.0, 1500.0), "still hidden inside the margin")

@@ -1,5 +1,5 @@
 extends SessionTest
-## MILITARY on the 3D map (owner 2026-09-19: "点击兵棋可以看到该部队信息";
+## MILITARY on the 3D map (2026-09-19: "点击兵棋可以看到该部队信息";
 ## 2026-10-10: 请移除大地图上军事单位的所有标记和数字的mark): a land regiment is
 ## its 3D piece nearby with nothing drawn over it; far out it is one symbol.
 ## A fleet nearby keeps its flat counter (ArmyCounters), sized by the view but held
@@ -70,7 +70,7 @@ func _click(v: Map3DView, at: Vector2) -> void:
 	v._gui_input(up)
 
 
-## The regiments are always on (owner 2026-09-27); set_military(false) stays
+## The regiments are always on (2026-09-27); set_military(false) stays
 ## as the seam that hides them.
 func test_no_counters_while_the_layer_is_off() -> void:
 	var v := _view()
@@ -174,7 +174,7 @@ func test_the_hud_draws_only_the_fleets_counters() -> void:
 
 
 ## A selected piece is shown by a glow on the ground under it, not a box or a
-## number (owner 2026-10-10): a quad child of the piece lying on its seat
+## number (2026-10-10): a quad child of the piece lying on its seat
 ## (Map3DUnitGlow), under the figures; none while nothing is selected.
 func test_a_selected_piece_glows_on_the_ground_under_it() -> void:
 	var v := _view()
@@ -200,7 +200,7 @@ func test_a_selected_piece_glows_on_the_ground_under_it() -> void:
 	assert_false(Map3DUnitGlow.shown(piece), "let go, it goes out")
 
 
-## The glow is DRAPED on the ground (owner 2026-10-12: it floated shin-high on
+## The glow is DRAPED on the ground (2026-10-12: it floated shin-high on
 ## slopes): every vertex of its mesh, back in world space, is the heightmap
 ## under it plus the lift, on a 30% slope as on the flat.
 func test_the_glow_is_draped_on_a_slope() -> void:
@@ -215,7 +215,7 @@ func test_the_glow_is_draped_on_a_slope() -> void:
 		assert_almost_eq(w.y, 0.3 * w.x + 0.1, 0.001, "on the slope's face, a hair over it")
 
 
-## The glow is an ellipse of the formation's extent (owner 2026-10-12, R6): a
+## The glow is an ellipse of the formation's extent (2026-10-12, R6): a
 ## line of four is long and thin, so is its glow.
 func test_glow_is_an_ellipse_from_the_extent() -> void:
 	var repo := SuiteData.repo()
@@ -314,7 +314,7 @@ func test_a_stance_set_on_a_stopped_clock_reforms_the_piece_with_the_camera_stil
 	assert_eq(String(units._pieces[code]["layout"]), Map3DFormation.LINE, "re-formed in line, no pan needed")
 
 
-## A standing piece keeps its facing when the camera moves (owner 2026-10-10:
+## A standing piece keeps its facing when the camera moves (2026-10-10:
 ## 他会经常乱改变朝向): no camera term in its yaw.
 func test_a_standing_piece_does_not_turn_with_the_camera() -> void:
 	var v := _view()
@@ -341,7 +341,7 @@ func test_military_stays_on_the_3d_map() -> void:
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	assert_true(r.map3d_view())
-	assert_true(r.current_screen.map3d_view().military(), "the regiments are always on (owner 2026-09-27)")
+	assert_true(r.current_screen.map3d_view().military(), "the regiments are always on (2026-09-27)")
 	r.set_army_view(true)
 	assert_true(r.current_screen.military_panel().visible, "the host in the left column")
 	r.set_army_view(false)

@@ -158,7 +158,7 @@ func test_a_march_supply_town_must_reach_the_column_now_and_the_end() -> void:
 			assert_eq(Msg.key_of(strict[town]), "order.refused.supply_too_far_end", "a town reaching the column now but not the end says so")
 
 
-# --- never a town ahead of the column (owner 2026-10-08, spec 2026-10-08-war-room-draw-orders ruling 20)
+# --- never a town ahead of the column (2026-10-08, spec 2026-10-08-war-room-draw-orders ruling 20)
 
 ## supply_ahead_km set so the tolerance is exactly 5 pack px.
 func _tol5() -> void:
@@ -227,7 +227,7 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 	assert_gt(checked, 0)
 
 
-# --- the wagons go round ground a column cannot climb (owner 2026-10-11:
+# --- the wagons go round ground a column cannot climb (2026-10-11:
 # 补给线没有遵守坡度绕道; spec 2026-10-10-march-slope-detour)
 
 ## An open grid over the whole pack with a scarp across the middle of the
@@ -278,7 +278,7 @@ func test_the_off_road_leg_to_the_column_goes_round_a_scarp() -> void:
 		assert_true(g.clear(p, q, ends + [g.cell_of(p), g.cell_of(q)]), "leg %d crosses no scarp" % i)
 
 
-## Water is no barrier to a wagon (owner 2026-10-11): the same strip as water
+## Water is no barrier to a wagon (2026-10-11): the same strip as water
 ## leaves the road as long as it was on flat ground.
 func test_water_across_the_leg_does_not_turn_the_wagons() -> void:
 	var code := _land()

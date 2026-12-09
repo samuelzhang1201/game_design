@@ -1,6 +1,6 @@
 class_name Map3DCloseEffects
 extends RefCounted
-## The finishing effects are spent up close (owner 2026-10-02, 按缩放切换):
+## The finishing effects are spent up close (2026-10-02, 按缩放切换):
 ## within map3d_close_effects_m a tier wears its msaa / screen_aa / ssao,
 ## farther out its far_* values (graphics_quality.csv, blank: the same) — at
 ## the opening view MSAA 4x with SSAO cost the high tier ~9 ms and matched

@@ -8,7 +8,7 @@ func _bar() -> TopBar:
 	add_child_autofree(t)
 	return t
 
-## The crown's generated arms (owner 2026-09-15) mark the lord's purse and
+## The crown's generated arms (2026-09-15) mark the lord's purse and
 ## fly beside the date, where the family-flag glyph was.
 func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
 	session.run(&"start_campaign", [42])
@@ -61,7 +61,7 @@ func test_metrics_show_as_icons_with_tooltips() -> void:
 		assert_ne(icon.tooltip_text, "", "%s explains itself on hover" % m)
 	assert_eq(t.icon_for("treasury").glyph(), "coin")
 
-## The clock (owner 2026-09-13): pause, play, 2x and 4x beside the date; the
+## The clock (2026-09-13): pause, play, 2x and 4x beside the date; the
 ## lit one is the session's clock speed, and the date reads to the day.
 func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 	session.run(&"start_campaign", [42])
@@ -126,7 +126,7 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
 
 
-## Two purses (owner 2026-09-14): the crown's row — treasury, strategic and
+## Two purses (2026-09-14): the crown's row — treasury, strategic and
 ## civil goods under a crown — and the lord's own purse under the house's
 ## arms, each with what the month brings (RealmEconomy.purses). Nothing
 ## else is in the bar: the realm's temper moved to the country card.
@@ -148,7 +148,7 @@ func test_the_bar_shows_the_crowns_pools_and_the_lords_purse() -> void:
 	assert_ne(bar.crown_mark().tooltip_text, bar.lord_crest().tooltip_text, "and each says whose it is")
 	for gone in ["unrest", "legitimacy", "army_quality", "church_opinion"]:
 		assert_null(bar.icon_for(gone), "%s moved to the country card" % gone)
-	# Tidied 2026-09-14 (owner, UIFIX.png): ONE change a pool, the two purses
+	# Tidied 2026-09-14 (UIFIX.png): ONE change a pool, the two purses
 	# in one grid so their columns line up, and the strip's content clear of
 	# the frame's ornament.
 	for m in TopBar.ORDER + TopBar.LORD:

@@ -7,13 +7,13 @@ extends Control
 ## MOVE, and the full record of what was said) opens from the ENTER THE
 ## COUNCIL handle on the right edge.
 ##
-## The AUDIENCE WINDOW (owner 2026-09-15, after Crusader Kings III) stands
+## The AUDIENCE WINDOW (2026-09-15, after Crusader Kings III) stands
 ## centred over the map while a beat holds the stage: the person on the left
 ## before the room they are met in — portrait, name plate, opinion with its
 ## reasons on hover, traits, skills — and on the right their words, this
 ## beat's exchange, the options and the talk box. Events and the opening
 ## narration use the same window. It replaces the dossier standing over the
-## talk in the right column (owner ruling 2026-09-10).
+## talk in the right column (2026-09-10).
 ## Beats advance on Continue / reply / choice.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -22,12 +22,12 @@ var session: Session
 
 signal finished
 ## A councillor's miniature by the seal was clicked while they bring an event
-## (owner 2026-10-02): GameRoot opens it in an audience with them.
+## (2026-10-02): GameRoot opens it in an audience with them.
 signal audience_requested(id: String)
 
 var _beats: Array = []
 var _index := -1
-## The opening narration's two busts (owner 2026-10-12): Lord Malvern's in the
+## The opening narration's two busts (2026-10-12): Lord Malvern's in the
 ## window's upper left, the player's in the upper right. Each is a frame the
 ## editor places in the scene (shown only while the narration is up) holding a
 ## box Control that _fill_portrait cuts the art to; unset, the pages still read,
@@ -107,7 +107,7 @@ func _enter_tree() -> void:
 
 
 ## The screen's look lives in scenes/screens/conversation.tscn and is edited in the
-## editor (owner 2026-10-02): THE WAR TABLE's oak, sheet, report and seal
+## editor (2026-10-02): THE WAR TABLE's oak, sheet, report and seal
 ## as on the court, the audience window's leather, banner, gilt portrait
 ## frame and name plate, the label kinds, the council column. _ready fetches
 ## the nodes and wires signals; dynamic content (portraits, trait chips,
@@ -129,14 +129,14 @@ func _ready() -> void:
 		_dress_leather()
 		_handle.pressed.connect(enter_council)
 	%LeaveButton.pressed.connect(leave_council)
-	# %MinisterPanel is the LEFT column — the facts column (owner ruling
+	# %MinisterPanel is the LEFT column — the facts column (ruling
 	# 2026-09-10). Hovering a country swaps the column to its card and back
 	# again (user request 2026-09-09).
 	_country_panel = CountryPanel.attach(%MinisterPanel.get_node("MVBox"))
 	# The left column shows the realm at a glance by default (user ruling
 	# 2026-09-09).
 	_dashboard = RealmDashboard.attach(%MinisterPanel.get_node("MVBox"))
-	# The rest of the facts column (owner ruling 2026-09-10): the host while
+	# The rest of the facts column (2026-09-10): the host while
 	# the military layer is on, and the card of whatever was clicked.
 	_military = MilitaryPanel.attach(%MinisterPanel.get_node("MVBox"))
 	_detail = MapDetailPanel.create()
@@ -153,7 +153,7 @@ func _ready() -> void:
 		TitleRealm.take_handed(session))  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)
-	# The host opens from a regiment's card and closes back (owner 2026-09-27:
+	# The host opens from a regiment's card and closes back (2026-09-27:
 	# the MILITARY tab is gone; the regiments are always on the map).
 	_detail.host_requested.connect(func() -> void:
 		_detail.show_card({})
@@ -214,11 +214,11 @@ func _dress_leather() -> void:
 
 ## What holds the right slot: "" (nothing, the map runs to the edge) or
 ## "council". The fact card lives in the left column, so it never competes
-## for this slot (owner ruling 2026-09-10: left = facts, right = people).
+## for this slot (2026-09-10: left = facts, right = people).
 var _right := ""
 var _handle: Button
 ## The table between the map and the council column while it is open, design
-## px — the scene's (owner 2026-10-02: the layout is edited in the editor).
+## px — the scene's (2026-10-02: the layout is edited in the editor).
 @export var council_gap := 8.0
 ## The map's right edge with the council column shut, from the scene.
 var _map_right := 0.0
@@ -234,7 +234,7 @@ func _set_right(mode: String) -> void:
 ## Who holds the left column, highest claim first: the card of a clicked
 ## object, the country under the cursor, the host while the military layer
 ## is on, then the realm's card the Crown asked for. With none of them chosen
-## the column is hidden and the map shows whole (owner 2026-11-26); a hover
+## the column is hidden and the map shows whole (2026-11-26); a hover
 ## alone never opens it. A person is never among them: they stand in the
 ## audience window, with their words.
 func _refresh_left() -> void:
@@ -264,7 +264,7 @@ func toggle_realm_card() -> void:
 	_realm_view = not _realm_view
 	_refresh_left()
 
-## The host in the left column (owner 2026-09-27: opened from a regiment's
+## The host in the left column (2026-09-27: opened from a regiment's
 ## card, closed by its own ×; the regiments are always on the map).
 func set_military_view(on: bool) -> void:
 	_military_view = on
@@ -283,7 +283,7 @@ func set_map3d_view(on: bool) -> void:
 		_map3d.deactivate()
 
 ## The theme on the 3D ground ("", "manors" or "heights"; ECONOMY was folded
-## into MANORS, owner 2026-09-19; HEIGHTS joined it the same day, spec
+## into MANORS, 2026-09-19; HEIGHTS joined it the same day, spec
 ## 2026-09-19-map3d-heights) and the MILITARY counters (GameRoot); kept for a
 ## view made later.
 func set_map3d_theme(theme_name: String, military := false) -> void:
@@ -308,7 +308,7 @@ func _layout() -> void:
 			ScreenLayout.TALK_WIDTH)
 		ScreenLayout.place_handle(_handle, top)
 	else:
-		# where the scene puts them (owner 2026-10-02), the map's right edge
+		# where the scene puts them (2026-10-02), the map's right edge
 		# brought in while the council is open
 		ScreenLayout.open_right(%MapPanel, _map_right, %DialoguePanel, council_gap, _right != "")
 	# the audience window lies exactly over the map, wherever it is
@@ -418,7 +418,7 @@ func _render_history() -> void:
 				allowed[session.kernel.state.characters[id].display_name] = true
 	var shown: Array = []
 	var speech: Array = []
-	# The record holds what has PASSED (owner 2026-09-28, second critique: it
+	# The record holds what has PASSED (2026-09-28, second critique: it
 	# repeated in full the line the window was showing): while the audience
 	# window is up, this beat's lines are the window's, and they join the
 	# record when the next beat takes the stage.
@@ -430,7 +430,7 @@ func _render_history() -> void:
 			shown.append(e["line"])
 		if int(e["n"]) >= _beat_start:
 			# The window already names who speaks (the plate, or the event's
-			# heading): the speech does not say it again (owner 2026-09-28).
+			# heading): the speech does not say it again (2026-09-28).
 			var plain := String(e.get("plain", ""))
 			speech.append(plain if plain != "" and _names_shown().has(String(e["speaker"])) else e["line"])
 	# An empty record says why, in the game's voice (the first beat is still
@@ -452,7 +452,7 @@ func _render_history() -> void:
 
 ## Deterministic per-speaker name color: fixed for You/Herald, hashed into a
 ## small palette for everyone else so each courtier keeps one color.
-## Picked to read on the dark panel (owner 2026-09-15); the bright theme's
+## Picked to read on the dark panel (2026-09-15); the bright theme's
 ## were 2f8a3e c43c3c 6d42c8 2468c0 b86e0e 11806f b3367f.
 const SPEAKER_PALETTE := [Color("7fcf6e"), Color("ec6f5e"), Color("a383ee"),
 	Color("5aa2ec"), Color("e6a04a"), Color("4cc3b0"), Color("e07bb5")]
@@ -472,8 +472,8 @@ func _build_dossier_tabs() -> void:
 		btn.name = "Tab" + TAB_NAMES[i]
 		btn.text = TAB_NAMES[i]
 		btn.focus_mode = Control.FOCUS_NONE
-		# Words with an underline, like the bottom bar's tabs (owner
-		# 2026-09-28: a boxed tab inside the window was a frame in a frame).
+		# Words with an underline, like the bottom bar's tabs 
+		# (2026-09-28: a boxed tab inside the window was a frame in a frame).
 		btn.toggle_mode = true
 		UiPalette.flat_tab(btn, 12, 8.0)
 		btn.pressed.connect(_select_tab.bind(i))
@@ -519,8 +519,8 @@ func dialogue_text() -> String:
 func said_text() -> String:
 	return _text_label.get_parsed_text() + "\n" + _speech_label.get_parsed_text()
 
-## Events and the opening narration share the audience window (owner
-## 2026-09-15): CK3's events and interactions wear one frame.
+## Events and the opening narration share the audience window 
+## (2026-09-15): CK3's events and interactions wear one frame.
 func event_popup() -> Control:
 	return %AudienceWindow
 
@@ -584,8 +584,8 @@ func _refresh_location() -> void:
 	for id in LocationSystem.occupants(session.kernel.data, session.kernel.state, session.kernel.state.current_location):
 		var btn := Button.new()
 		btn.name = "Occupant_" + String(id)
-		# 40px keeps a full council on ONE row of the right column (owner
-		# ruling 2026-09-10).
+		# 40px keeps a full council on ONE row of the right column 
+		# (ruling 2026-09-10).
 		btn.custom_minimum_size = Vector2(40, 40)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.tooltip_text = session.kernel.state.characters[id].display_name
@@ -671,7 +671,7 @@ func _show_event_art(b: Dictionary) -> void:
 ## whole room, so deselecting the last target quietly returns to addressing
 ## everyone. The window follows the click so you still see who you are
 ## dealing with.
-## An audience with `id` (owner 2026-10-02: a click on a councillor's
+## An audience with `id` (2026-10-02: a click on a councillor's
 ## miniature by the seal): the player goes to where they are, if it is in
 ## reach, and the window turns to them alone (`address` false: the player only
 ## goes to them — an event they bring speaks to the whole room, and a narrowed
@@ -866,7 +866,7 @@ func _build_skill_rows() -> void:
 		%SkillRows.add_child(row)
 		# CK3's row of five under the portrait: short name and value in the
 		# skill's colour, the full name on hover.
-		# Two lines a badge (owner 2026-09-28, second critique: "ADM 18" in
+		# Two lines a badge (2026-09-28, second critique: "ADM 18" in
 		# one small run was hard to read on the dark): the short name small
 		# over the value large in the book face's tabular figures, the chip
 		# edged in the skill's colour.

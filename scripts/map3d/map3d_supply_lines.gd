@@ -1,7 +1,7 @@
 class_name Map3DSupplyLines
 extends RefCounted
 ## The supply lines on the 3D map (spec 2026-10-07-army-supply-lines §5.3;
-## owner 2026-10-07: 实心的金色线，带流动感，实时跟随军队移动): one solid gold
+## 2026-10-07: 实心的金色线，带流动感，实时跟随军队移动): one solid gold
 ## ribbon per FLOWING line, flowing from its town to the column along the
 ## road, its end following the piece where Map3DLayerUnits draws it every
 ## frame (a body and a tail, Map3DSupplyRoad); an ordered, riding or
@@ -33,7 +33,7 @@ var _cut: Dictionary = {}
 ## Where the pieces were when the bodies, and the tails, were last laid.
 var _body_sig := 0
 var _tail_sig := 0
-## The FRONT lines' dark dashed roads (owner 2026-10-11).
+## The FRONT lines' dark dashed roads (2026-10-11).
 var broken := Map3DSupplyBroken.new()
 
 

@@ -87,7 +87,7 @@ def test_bankside_rows_skip_forbidden_ground():
 
 
 def test_the_poisson_set_keeps_its_spacing_and_is_the_same_every_run():
-    # owner 2026-10-10 (树木有点太密集了): a blue-noise set, no two clumps nearer than r
+    # 2026-10-10 (树木有点太密集了): a blue-noise set, no two clumps nearer than r
     a = bake_trees.poisson_disk(600.0, 400.0, 25.0, np.random.default_rng(5), 4)
     b = bake_trees.poisson_disk(600.0, 400.0, 25.0, np.random.default_rng(5), 4)
     assert np.array_equal(a, b), "seeded: the same call plants the same set"
@@ -133,7 +133,7 @@ def _species_rows():
 
 
 def test_species_follow_the_ground():
-    # owner 2026-10-10 (树木的品种过于单一): the species by the ground under a clump
+    # 2026-10-10 (树木的品种过于单一): the species by the ground under a clump
     sp = _species_rows()
     names = {s["kind"]: s["name"] for s in sp}
     rules, _ = bake_trees.load_rules()

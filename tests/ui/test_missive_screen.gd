@@ -157,7 +157,7 @@ func test_every_plaque_reads_on_one_line_and_all_are_the_same_height() -> void:
 		await wait_process_frames(1)
 
 
-## Owner 2026-10-10: the tab counts letters not yet SEEN — showing the board
+## 2026-10-10: the tab counts letters not yet SEEN — showing the board
 ## sees them all (each note keeps its own unread gold edge until selected),
 ## and a letter landing while the board is open is seen at once.
 func test_showing_the_board_sees_the_letters_and_selecting_reads_one() -> void:
@@ -232,7 +232,7 @@ func test_the_selected_note_stands_out_and_its_date_never_breaks() -> void:
 	var other := ms.find_child("Note%d" % b, true, false) as Button
 	var ps := picked.get_theme_stylebox("normal")
 	var os := other.get_theme_stylebox("normal")
-	# with note art installed every note is an aged slip (owner 2026-09-30):
+	# with note art installed every note is an aged slip (2026-09-30):
 	# the one on the desk wears the gold-ruled slip, the rest the ink-ruled one
 	assert_true(ps is ScaledNineSlice and os is ScaledNineSlice, "both are slips")
 	assert_ne((ps as ScaledNineSlice).texture, (os as ScaledNineSlice).texture,
@@ -285,7 +285,7 @@ func test_reading_a_letter_goes_through_game() -> void:
 ## Main's look of 2026-09-28, adopted on the rebase: the board and the spy's
 ## report FLOAT, so they are windows, titled in the title face; once plaque
 ## art is installed it nine-slices over the plaque's rule; an empty column
-## is simply empty (owner 2026-09-30).
+## is simply empty (2026-09-30).
 func test_the_board_and_the_report_wear_mains_window_look() -> void:
 	session.run(&"start_campaign", [42])
 	var ms: MissiveScreen = load("res://scenes/screens/missive_screen.tscn").instantiate()
@@ -315,7 +315,7 @@ func test_the_desk_and_the_notes_write_in_the_letters_ink() -> void:
 	var ink := MapPalette.named(session.kernel.data, "missive_ink")
 	assert_eq(ms.get_node("%LetterTitle").get_theme_color("font_color"), ink, "the title")
 	assert_eq(ms.get_node("%LetterMeta").get_theme_color("font_color"), ink,
-		"the meta line in the letter's own ink (owner 2026-09-30: the paler grey read out of place)")
+		"the meta line in the letter's own ink (2026-09-30: the paler grey read out of place)")
 	var fact := ms.get_node("%LetterFacts").get_child(0) as Label
 	assert_eq(fact.get_theme_color("font_color"), ink, "a fact, freshly created by _fill_desk")
 	ms.select(-1)

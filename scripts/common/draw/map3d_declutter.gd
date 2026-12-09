@@ -1,6 +1,6 @@
 class_name Map3DDeclutter
 extends RefCounted
-## Spread boxes so none covers another (owner 2026-10-07: 所有单位在地图上不要
+## Spread boxes so none covers another (2026-10-07: 所有单位在地图上不要
 ## 重叠 … 数量marker也不要重叠; spec 2026-10-07-army-split-and-ground §5.2).
 ## Pure: boxes in any one plane (design px on the map's HUD, table metres in
 ## the war room), placed in the order given — the first never moves — each at
@@ -10,7 +10,7 @@ extends RefCounted
 ## of the spiral, so a unit is never lost from the map. An optional `allowed`
 ## (the box's centre -> bool; the HUD's: on land) is asked only of clear
 ## offsets off the box's home (its unit stands there): the first clear AND
-## allowed one wins, else the first clear one (owner 2026-10-08: counters off
+## allowed one wins, else the first clear one (2026-10-08: counters off
 ## the sea where they can be). A box whose `any_ground` is true (a fleet) is
 ## never asked.
 

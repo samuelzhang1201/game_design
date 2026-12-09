@@ -12,7 +12,7 @@ extends Node
 ## settle hitch is invisible to this bench and needs its own measurement.
 ##
 ## Each row is MEDIAN over the frame, not a single mean (controller ruling:
-## a single-run mean swings ±1.5 ms on this machine with the owner's Godot
+## a single-run mean swings ±1.5 ms on this machine with the Godot
 ## editor, Blender and ComfyUI competing for the GPU) — a stray slow frame
 ## from another app skews a mean but barely moves a median. Mean and p95
 ## print alongside it so a fat tail is still visible. WORST and the exit

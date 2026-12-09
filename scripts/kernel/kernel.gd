@@ -1,6 +1,6 @@
 class_name Kernel
 extends RefCounted
-## The kernel (owner 2026-12-07): the one object that holds a running
+## The kernel (2026-12-07): the one object that holds a running
 ## campaign — `data`, `state`, the `TickEngine` — and the only code that
 ## changes it. docs/architecture/KERNEL_INTERFACE.md is its interface.
 ##
@@ -547,7 +547,7 @@ func __mark_missive_read(id: int) -> void:
 	MissiveLog.mark_read(state, id)
 	__changed = true
 
-## Letters SEEN (owner 2026-10-10): all of them (`id` -1), or one. Raises
+## Letters SEEN (2026-10-10): all of them (`id` -1), or one. Raises
 ## `missives_seen` when any was unseen.
 func __mark_missives_seen(id := -1) -> bool:
 	if state == null:

@@ -1192,7 +1192,7 @@ func _run() -> int:
 		if not m.has("x") or not m.has("y"):
 			push_error("error: marker %d has no coordinates" % int(m.get("i", -1)))
 			return 1
-		# Owner ruling 2026-09-12: this world is medieval and hard. Azgaar
+		# ruling 2026-09-12: this world is medieval and hard. Azgaar
 		# ships monsters, dungeons and an adventuring party by default, so a
 		# marker whose type is not in data/world/marker_types.csv never enters the
 		# pack — and a re-export cannot bring it back.

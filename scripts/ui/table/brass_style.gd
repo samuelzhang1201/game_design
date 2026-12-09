@@ -1,7 +1,7 @@
 @tool
 class_name BrassStyle
 extends StyleBox
-## THE WAR TABLE's brass (owner 2026-10-01): a round brass stud, the clock's
+## THE WAR TABLE's brass (2026-10-01): a round brass stud, the clock's
 ## pause / play / 2x / 4x buttons under the war table — the button's art sits
 ## on it. `lit` is the speed that runs now (brighter, ringed); `hover` a touch
 ## warmer. draw_brass is shared by the board's nails and the report's pin.

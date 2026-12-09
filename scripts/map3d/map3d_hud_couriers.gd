@@ -5,9 +5,9 @@ extends Map3DHudPiece
 ## march line; a march order still on the road as a faint dotted line from
 ## the column to where it will go, an envelope in its end ring; and, past the
 ## counter scale, each courier as a small square counter with a letter. A
-## courier delivers as the day ends (owner 2026-10-02) and leaves the state
+## courier delivers as the day ends (2026-10-02) and leaves the state
 ## then, his road and pending order with him; only his rider fades
-## (Map3DLayerCouriers). Its look is edited on the node (owner 2026-10-02).
+## (Map3DLayerCouriers). Its look is edited on the node (2026-10-02).
 
 ## His road ahead, design px wide — finer than a march's.
 @export var route_px := 1.2

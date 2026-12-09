@@ -365,7 +365,7 @@ def church():
     """A town's parish church: a long nave, a lower chancel ending in a
     polygonal apse, stepped buttresses, a south porch and a great hewn
     wooden cross standing on the west gable (first modelled 2026-09-24
-    against the Hunyuan church; the owner then ruled the bell-cote and its
+    against the Hunyuan church; it was then ruled that the bell-cote and its
     two small crosses out — too small to read — for one big wooden cross)."""
     h = House("church")
     hw, y0, y1, eave, ridge = 7.5, -8.0, 18.0, 10.6, 18.4

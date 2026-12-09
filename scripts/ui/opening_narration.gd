@@ -1,6 +1,6 @@
 class_name OpeningNarration
 extends RefCounted
-## The opening background narration (owner 2026-10-12), cut into SEGMENTS: one
+## The opening background narration (2026-10-12), cut into SEGMENTS: one
 ## topic a page, each in ONE audience-window box with no scrolling, the player
 ## pressing Continue to turn the page. The words are DATA in
 ## game_story/chapter_0/game_start.md: a `## left` / `## right` heading opens

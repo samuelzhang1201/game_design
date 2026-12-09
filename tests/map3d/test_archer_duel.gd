@@ -1,5 +1,5 @@
 extends GutTest
-## The archers in the duel (owner 2026-11-28: 把弓手的被击中和死亡接进战斗): their
+## The archers in the duel (2026-11-28: 把弓手的被击中和死亡接进战斗): their
 ## `duel` row names HIT and DEATH only, so a foe that strikes pairs with an archer
 ## and every blow lands as a HIT, an archer never strikes, archers against
 ## archers never pair, and a lost archer falls with DEATH (Map3DDuel.duels).

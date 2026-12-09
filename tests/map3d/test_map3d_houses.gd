@@ -1,6 +1,6 @@
 extends SessionTest
 ## Map3DHouses: which baked houses are shown, and where (spec 2026-09-20 §3,
-## redesign owner 2026-09-20). Pure — no world, no terrain, no session beyond
+## redesign 2026-09-20). Pure — no world, no terrain, no session beyond
 ## the data repository.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -36,7 +36,7 @@ func test_a_missing_file_is_empty_not_an_error() -> void:
 	assert_eq(Map3DHouses.load_csv("user://no_such_houses.csv"), {})
 
 
-## shown_count() / max_houses() are gone (redesign owner 2026-09-20): a
+## shown_count() / max_houses() are gone (redesign 2026-09-20): a
 ## settlement's house count is now a bake-time target by its KIND
 ## (house_count_<group> in map3d_bake.csv), not something derived from its
 ## live population at runtime, so there is nothing left for either function
@@ -76,7 +76,7 @@ func test_the_result_is_bucketed_by_type() -> void:
 			assert_eq(String(h["type"]), type, "every row is in its own bucket")
 
 
-## density v4 (owner 2026-09-21): a cluster's radius is the group's fixed
+## density v4 (2026-09-21): a cluster's radius is the group's fixed
 ## house COUNT at that group's own ground-per-house, and the footprint is
 ## that radius over the built share — population plays no part in either.
 func test_the_cluster_and_footprint_radius_match_the_bake_table() -> void:
@@ -111,7 +111,7 @@ func _total(buckets: Dictionary) -> int:
 	return n
 
 
-## Owner 2026-10-10 (more house variants): the bake's width stretch and tint
+## 2026-10-10 (more house variants): the bake's width stretch and tint
 ## indices load, and a blank cell means "no stretch, hash the tint".
 func test_the_bakes_stretch_and_tint_columns_load() -> void:
 	var path := RunDir.dir("map3d_houses").path_join("variants.csv")

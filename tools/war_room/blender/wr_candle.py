@@ -1,4 +1,4 @@
-# WR: this folder in the checkout the owner's Blender reads (set it before exec; see README.md)
+# WR: this folder in the checkout the Blender reads (set it before exec; see README.md)
 WR = globals().get("WR", "/Users/samuelzhang/game_design/tools/war_room/blender")
 exec(open(WR + "/wr_lib.py").read())
 import random

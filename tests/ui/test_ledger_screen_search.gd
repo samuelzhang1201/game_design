@@ -1,5 +1,5 @@
 extends SessionTest
-## The LEDGER's search box (owner 2026-10-01: 在ledger界面新增一个搜索栏，
+## The LEDGER's search box (2026-10-01: 在ledger界面新增一个搜索栏，
 ## 可以搜索node), driven by real key events through the window.
 
 ## The court on a fresh reign, as Start Game begins it but without the

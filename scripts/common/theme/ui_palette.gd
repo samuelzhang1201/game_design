@@ -5,7 +5,7 @@ extends RefCounted
 ## and the map backdrop come from here. Stateless statics on purpose - no
 ## autoload, no tree presence needed.
 ##
-## Retuned 2026-09-15 to a DARK theme after Crusader Kings III (owner request,
+## Retuned 2026-09-15 to a DARK theme after Crusader Kings III (request,
 ## with the audience window): light parchment ink on dark leather cards, a
 ## gold accent for headers and names, and the ornament drawn in gold. It
 ## reverses the BRIGHT, MODERN theme of 2026-09-13, whose values are kept
@@ -87,7 +87,7 @@ static func _chart_or(key: String, fallback: Color) -> Color:
 			return Color(hex)
 	return fallback
 
-## THE WAR TABLE (owner 2026-10-01, B3 + C1's bookmarks; spec
+## THE WAR TABLE (2026-10-01, B3 + C1's bookmarks; spec
 ## docs/superpowers/specs/2026-10-01-war-table-ui-design.md): the main screens
 ## laid out as objects on an oak table by daylight. balance ui_war_table 1 is
 ## on; 0 keeps the dark leather chrome.
@@ -140,7 +140,7 @@ static func ink(role: String) -> Color:
 		"bad": return bad_color()
 	return TEXT_SOFT
 
-## A skill's colour: data/screens/ui/chart_palette.csv skill_<key> (owner 2026-09-28: the
+## A skill's colour: data/screens/ui/chart_palette.csv skill_<key> (2026-09-28: the
 ## colours are data, muted to the heraldic set), SKILL_COLORS the fallback.
 static func skill_color(sk: String) -> Color:
 	return _chart_or("skill_" + sk, SKILL_COLORS.get(sk, TEXT_MUTED))
@@ -153,7 +153,7 @@ const TOOL_PERSONAL := Color("4cc3b0")  # (bright: 13897b)
 
 ## OFL-licensed faces (assets/fonts/, licenses alongside), divided by job.
 ## Which file plays which role is data/screens/ui/ui_fonts.csv (see role_font below); the
-## owner's pick of 2026-09-28 is Crimson Pro for everything read, Alegreya SC
+## The pick of 2026-09-28 is Crimson Pro for everything read, Alegreya SC
 ## for headers and tabs, and the blackletter only for titles. These paths are
 ## the 2026-09-13 set (scheme 0), used only when no table is loaded.
 const TITLE_FONT_PATH := "res://assets/fonts/UnifrakturMaguntia-Book.ttf"
@@ -161,7 +161,7 @@ const TAB_FONT_PATH := "res://assets/fonts/CinzelDecorative-Regular.ttf"
 const CONTENT_FONT_PATH := "res://assets/fonts/Cinzel.ttf"
 const MAP_FONT_PATH := "res://assets/fonts/Cinzel.ttf"
 const BODY_FONT_SIZE := 18
-## The conversation transcript (owner 2026-09-13: the 8 px it had was
+## The conversation transcript (2026-09-13: the 8 px it had was
 ## unreadable).
 const DIALOGUE_FONT_SIZE := 18
 ## Blackletter reads a size smaller than a Roman face at the same px, so
@@ -203,7 +203,7 @@ static func bar_bg() -> StyleBoxFlat:
 
 static var art_cache: Dictionary = {}
 
-## The vellum panel plate (owner request 2026-09-12): library U-01 rendered
+## The vellum panel plate (2026-09-12): library U-01 rendered
 ## through assets/imagegen and white-balanced onto the library's Cream Laid.
 ## Drawn by VellumPanelStyle, not StyleBoxTexture, so the plate stays at its
 ## full 475 px while the corner draws at 20 design px — see that class for why
@@ -240,11 +240,11 @@ static func panel_art_style(margin: int) -> VellumPanelStyle:
 	# A floor under the caller's margin so text does not sit ON the ruled
 	# border — but only a quarter of the corner inset, not all of it. Forcing
 	# the full 40 px put 56 px of padding into a 36 px tab strip and pushed it
-	# off the bottom of the screen (owner report 2026-09-12).
+	# off the bottom of the screen (2026-09-12).
 	style.set_content_margin_all(maxf(float(margin), PANEL_ART_INSET * 0.25))
 	return style
 
-## The plate's ornament alone (owner 2026-09-14: "restore the decorative
+## The plate's ornament alone (2026-09-14: "restore the decorative
 ## border"): panel_vellum.png with its cream made clear, leaving the double
 ## rule, the hairline and the corner flourishes. Drawn over the card in
 ## ORNAMENT_TINT, since its own dark ink cannot be seen on the dark theme.
@@ -260,7 +260,7 @@ static func panel_ornament_enabled() -> bool:
 ## the art loads.
 ## `kind` says where the panel stands, which decides whether it wears the
 ## ornament (balance ui_panel_ornament: 1 every panel, 2 windows and the
-## columns and bars but not the map's frame, 3 floating windows only — owner
+## columns and bars but not the map's frame, 3 floating windows only —
 ## 2026-09-28: one ornament per layer, never a frame inside a frame):
 ## "window" floats over the screen (the audience window, popups, menus),
 ## "column" is a side column or the top and bottom bars, "map" frames the map.
@@ -359,7 +359,7 @@ static func panel_grain() -> Array[Texture2D]:
 	return out
 
 ## How far content must stand in from a framed panel's edges to clear the
-## ornament (owner 2026-09-14: the top bar's MENU sat on the corner
+## ornament (2026-09-14: the top bar's MENU sat on the corner
 ## flourish). The scrolls fill most of a corner square of PANEL_ART_INSET, so
 ## the sides keep that much plus a gap; the rules along the top and bottom
 ## are thin, so a strip of text only needs to sit inside the hairline.
@@ -385,7 +385,7 @@ static func button_looks() -> Dictionary:
 		"pressed": chip_style(CHIP_PRESSED, GOLD),
 		"disabled": chip_style(PANEL_BG, Color(EDGE, 0.6))}
 
-## A tab without a box (owner 2026-09-28, after the UI critique: a boxed tab
+## A tab without a box (2026-09-28, after the UI critique: a boxed tab
 ## inside the bar's own rules was a frame inside a frame): the word alone, a
 ## gold rule under it on hover, a thicker one while it is lit.
 static func flat_tab(button: Button, size: int, pad := 10.0) -> void:
@@ -412,7 +412,7 @@ static func flat_tab(button: Button, size: int, pad := 10.0) -> void:
 	button.add_theme_color_override("font_pressed_color", GOLD)
 	button.add_theme_color_override("font_hover_pressed_color", GOLD)
 
-## The screen's one PRIMARY action (owner 2026-09-28: ENTER THE COUNCIL, the
+## The screen's one PRIMARY action (2026-09-28: ENTER THE COUNCIL, the
 ## game's core move, was the least visible thing on the screen): gold ink on
 ## a warm dark ground in a gold rule, brighter under the cursor.
 static func primary_button(button: Button, size: int) -> void:
@@ -435,7 +435,7 @@ static func primary_button(button: Button, size: int) -> void:
 	button.add_theme_color_override("font_hover_color", Color("fff0c8"))
 	button.add_theme_color_override("font_pressed_color", Color("f3d99a"))
 
-## A COMMAND (owner 2026-09-28, second critique: "Start Game", "ASK THE
+## A COMMAND (2026-09-28, second critique: "Start Game", "ASK THE
 ## COUNCIL" and "Wave them on" were three rules): a verb the player gives —
 ## as against an option or reply, which is a sentence he says and stays in
 ## the book face — is set in the tab's tracked small capitals, in title case
@@ -499,7 +499,7 @@ static func compact_button(button: Button, height: float, font_px: int, pad: flo
 		box.content_margin_bottom = 1.0
 		button.add_theme_stylebox_override(state, box)
 
-## CK3's options (owner 2026-09-15): a full-width dark bar, text from the left,
+## CK3's options (2026-09-15): a full-width dark bar, text from the left,
 ## a gold rule down its left edge that brightens and thickens under the
 ## cursor. Used for the audience window's replies and event choices.
 static func option_button(button: Button) -> void:
@@ -588,7 +588,7 @@ static func _keep_art(path: String, tex: Texture2D) -> void:
 		_art_bytes.erase(old)
 		art_cache.erase(old)
 
-## The faces are RESOURCES (owner 2026-10-02, after 2026-09-28's data
+## The faces are RESOURCES (2026-10-02, after 2026-09-28's data
 ## table): one FontVariation per role in assets/fonts/roles/<role>.tres —
 ## title (the game's name, window and screen titles, the map's kingdom names),
 ## header (section headers, names, the date), body (the theme default and the
@@ -668,7 +668,7 @@ static func content_italic_font() -> Font:
 static func body_font() -> Font:
 	return content_font()
 
-## Values in a column (owner 2026-09-28, second critique): the body face in
+## Values in a column (2026-09-28, second critique): the body face in
 ## tabular lining figures, so a right-aligned column reads straight down.
 static func figures_font() -> Font:
 	return role_font("figures")
@@ -701,7 +701,7 @@ static func chart_color(key: String) -> Color:
 		hex = String(data().chart_palette.get("cat_%d" % n, ""))
 	return Color(hex) if hex != "" else TEXT_MUTED
 
-## A whole number with its thousands grouped ("13,272"; owner 2026-09-28:
+## A whole number with its thousands grouped ("13,272"; 2026-09-28:
 ## "13272" beside "179k" read as two different kinds of figure).
 static func format_int(v: int) -> String:
 	var digits := str(absi(v))
@@ -735,7 +735,7 @@ static func readable_title(text: String) -> String:
 	return " ".join(words)
 
 ## Title treatment: the title face (blackletter) in the accent — the game's
-## name, window and screen titles only (owner 2026-09-28: a blackletter on
+## name, window and screen titles only (2026-09-28: a blackletter on
 ## every header was the template look).
 static func style_title(label: Label, size: int, color: Color = GOLD) -> void:
 	_style_role(label, size, color, "title")
@@ -746,8 +746,8 @@ static func style_header(label: Label, size: int, color: Color = GOLD) -> void:
 	_style_role(label, size, color, "header")
 
 ## A section header inside a card ("Temper of the Realm", "The Record"): the
-## header face, muted, over a faint gold rule the width of the column (owner
-## 2026-09-28: sections read as one run of text; balance
+## header face, muted, over a faint gold rule the width of the column 
+## (2026-09-28: sections read as one run of text; balance
 ## ui_section_rule_alpha, 0 draws no rule).
 static func style_section(label: Label, size: int, color: Color = TEXT_MUTED) -> void:
 	style_header(label, size, color)
@@ -785,7 +785,7 @@ static func _style_role(label: Label, size: int, color: Color, role: String) -> 
 		if _role_title_case(role):
 			label.text = readable_title(label.text)
 
-## Tab treatment (owner 2026-09-13): tab buttons read in Cinzel Decorative.
+## Tab treatment (2026-09-13): tab buttons read in Cinzel Decorative.
 ## `pad` narrows the chip's side padding for a strip that must hold many
 ## tabs in one row; below 0 keeps the theme's chip.
 static func style_tab(button: Button, size: int, pad: float = -1.0) -> void:
@@ -802,7 +802,7 @@ static func style_tab(button: Button, size: int, pad: float = -1.0) -> void:
 		box.content_margin_right = pad
 		button.add_theme_stylebox_override(state, box)
 
-## The game's Theme (owner 2026-10-02): assets/2D/ui/theme/game_theme.tres,
+## The game's Theme (2026-10-02): assets/2D/ui/theme/game_theme.tres,
 ## the project's own theme (project.godot gui/theme/custom), so the editor
 ## draws every scene in it too. Edit it in the editor's theme editor: the
 ## content face in light ink, dark cut buttons, sunk inputs, dark tooltips,

@@ -1,6 +1,6 @@
 """The kit the hand-modelled settlement houses are built from, run INSIDE Blender.
 
-Owner 2026-09-24: every house type is modelled anew in Blender (through the
+2026-09-24: every house type is modelled anew in Blender (through the
 Blender MCP), against the generated reference pictures in
 assets/3D/model_wip/comfy-out/buildings/<type>/references/ (no AI 3D: Hunyuan3D was removed over its
 licence). Load it in Blender with
@@ -57,7 +57,7 @@ MATS = {
     "planks": ("planks", "old_planks_02", 4.0, 0.9),
     "cross_wood": ("cross_wood", "rough_wood", 3.0, 0.9),
 }
-# Grime (owner 2026-09-24: 墙根加上有污渍、做旧): every wall solid gets a ring
+# Grime (2026-09-24: 墙根加上有污渍、做旧): every wall solid gets a ring
 # of vertices GRIME_H above the ground, and the vertex colour (COLOR_0, which
 # Godot's glTF import multiplies into the albedo) runs from a damp earthy
 # GRIME_BASE at the foot to clean at GRIME_H, then eases GRIME_TOP darker
@@ -69,7 +69,7 @@ GRIME_BASE = (0.50, 0.45, 0.36)
 GRIME_VARY = 0.10
 GRIME_TOP = 0.90
 GRIME_TOP_M = 9.0
-# Weathering (owner 2026-09-24: "边边角角太直了，太sharp了，应该有点石头或者
+# Weathering (2026-09-24: "边边角角太直了，太sharp了，应该有点石头或者
 # 木质材质的不规则的感觉，而不是完全整齐的线条"). finish() rounds the walls'
 # and roofs' corners (a bevel), splits every long wall and roof edge so it
 # can bend, sags every ridge toward its middle — one smooth field over the
@@ -92,7 +92,7 @@ WEATHER = {
     "beam_width_vary": 0.18,  # and its width, as a share
     "smooth_deg": 50.0,       # shade smooth below this angle (a 45-degree chamfer), sharp above
 }
-# Footings (owner 2026-09-25: "在斜坡上的房子都加了个很方的底座，看起来非常丑
+# Footings (2026-09-25: "在斜坡上的房子都加了个很方的底座，看起来非常丑
 # 和怪异"): every wall that stands on the ground carries its own stone footing
 # down FOOT_M below the floor, traced from the wall's own footprint (never
 # the mesh's box, eaves and chimney included, which the old runtime plinth
@@ -606,7 +606,7 @@ def _offset(pts, d):
 
 
 def _free_slot(name):
-    """A new model's place in the Blender scene (owner 2026-09-24: never
+    """A new model's place in the Blender scene (2026-09-24: never
     build a new model on top of the last one): the first cell of a
     SLOT_M grid, row by row, that no object in the scene stands in. A model
     rebuilt under the same name keeps the place it has."""

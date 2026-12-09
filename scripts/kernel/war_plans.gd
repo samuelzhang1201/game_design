@@ -1,6 +1,6 @@
 class_name WarPlans
 extends RefCounted
-## The WAR ROOM's plans (owner 2026-10-07, spec
+## The WAR ROOM's plans (2026-10-07, spec
 ## 2026-10-07-war-room-annotations-and-planning-pieces §1.1, §2.2): the
 ## player's own paper on the plotting table — SUPPOSED enemy pieces (one land
 ## arm, a headcount, a side) and the staff's STROKES (axis arrows, front lines,

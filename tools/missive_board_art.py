@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Derive the Missive board's wood and aged-paper pieces from art already in
-the repo (owner 2026-09-30: 外框和木质我是满意的，但是背景就是平淡整齐的羊皮纸颜色
+the repo (2026-09-30: 外框和木质我是满意的，但是背景就是平淡整齐的羊皮纸颜色
 很突兀，请改的有真实木质的质感；我想要每一个信息框都有边框，做旧的感觉).
 
 No new generation: every output is a refit of an existing picture.

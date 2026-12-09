@@ -1,5 +1,5 @@
 extends GutTest
-## The mounted arms' falls (owner 2026-12-02: Blender 里做 DEATH): the cavalry and the king each ship a DEATH clip their
+## The mounted arms' falls (2026-12-02: Blender 里做 DEATH): the cavalry and the king each ship a DEATH clip their
 ## `duel` row names, played once, at whose end rider and horse lie on the ground (Map3DDuelDriver.fall plays it).
 
 const SuiteData := preload("res://tests/suite_data.gd")

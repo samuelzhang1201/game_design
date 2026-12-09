@@ -1,5 +1,5 @@
 extends GutTest
-## Map3DUnitTurn (owner 2026-12-01: 必须有转弯的动作): a walking piece wheels round its road's
+## Map3DUnitTurn (2026-12-01: 必须有转弯的动作): a walking piece wheels round its road's
 ## corners, a standing one steps its turn through its arm's pivot provider.
 
 const SuiteData := preload("res://tests/suite_data.gd")
@@ -71,7 +71,7 @@ func test_a_right_turn_plays_pivot_right_and_a_small_one_just_turns() -> void:
 	assert_false(Map3DUnitTurn.turning(none))
 
 
-## Owner 2026-12-05 (the debugger's error flood): a left turn that rounds to 180 degrees is a
+## 2026-12-05 (the debugger's error flood): a left turn that rounds to 180 degrees is a
 ## -180 degree pack turn, outside every provider's (-180, 180] domain; it is posed as 179.
 func test_an_about_turn_is_posed_by_the_provider() -> void:
 	for arm: String in ARMS:

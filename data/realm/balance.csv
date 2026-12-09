@@ -1,6 +1,6 @@
 key,value,notes
 start_treasury,500,gold at campaign start (a fallback: a pack with an economy row seeds the crown and the lord from their towns)
-start_lord_gold_scale,1.0,"the lord's purse at the start (owner 2026-09-14): what the towns of the player's own provinces hold, times pack_treasury_scale, times this"
+start_lord_gold_scale,1.0,"the lord's purse at the start (2026-09-14): what the towns of the player's own provinces hold, times pack_treasury_scale, times this"
 start_tax_rate,5,scale 1-10
 start_tariff_rate,3,scale 0-10
 start_metric_default,50,legitimacy/unrest-style baselines start here
@@ -20,7 +20,7 @@ justice_unrest_per_point,-2.0,
 justice_contentment_per_point,-2.0,
 unrest_tax_pivot,5,tax_rate above this drives unrest pressure
 drift_baseline,50,peasant_contentment/legitimacy/church_opinion drift toward this
-pack_treasury_scale,1.0,gold per unit of the export's state treasury when seeding the player's realm (owner ruling 2026-09-09: one truth)
+pack_treasury_scale,1.0,gold per unit of the export's state treasury when seeding the player's realm (2026-09-09: one truth)
 tax_rate_per_poll_tax,36,tax_rate (1-10) = round(export pollTax x this); also the alias scale for the player's poll_tax row
 tariff_rate_per_sales_tax,60,tariff_rate (0-10) = round(export salesTax x this); also the alias scale for the player's sales_tax row
 tax_rate_base,5,"ECONOMY: the poll-tax level (metrics.tax_rate, 1..10) at which a manor's tax factor is 1; 10 doubles it, 1 fifths it"

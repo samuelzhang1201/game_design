@@ -1,6 +1,6 @@
 class_name WarIntelInk
 extends RefCounted
-## What we KNOW, inked over the laid sheet (owner 2026-10-02, spec
+## What we KNOW, inked over the laid sheet (2026-10-02, spec
 ## 2026-10-02-war-room-v2 §2.4): the crown's couriers on the road and the road ahead,
 ## this spell's weather by province, and every spy report that has COME IN (a
 ## missive) as a ring of its estimate. Never a foreign regiment's line, never a

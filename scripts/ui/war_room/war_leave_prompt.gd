@@ -1,6 +1,6 @@
 class_name WarLeavePrompt
 extends Control
-## Leaving the WAR ROOM with orders still pencilled (owner 2026-10-02, spec
+## Leaving the WAR ROOM with orders still pencilled (2026-10-02, spec
 ## 2026-10-02-war-room-v2 §3.2): Deploy… (unroll the resolutions and seal
 ## them), Discard (rub them out), Keep (they stay on the table, saved, for the
 ## next visit) — or Stay, Escape or a click on the dim to remain in the room.
@@ -12,7 +12,7 @@ signal chosen(choice: String)
 
 func _ready() -> void:
 	visible = false
-	# its look is the room's scene (owner 2026-10-02): the veil, the leather
+	# its look is the room's scene (2026-10-02): the veil, the leather
 	# window (leather_window_24.tres), the question, Deploy… a Primary, the
 	# rest Commands, Discard's word in gules
 	(%LeaveDim as ColorRect).gui_input.connect(func(e: InputEvent) -> void:

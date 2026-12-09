@@ -72,7 +72,7 @@ func show_orders(ink: Dictionary, look: Dictionary) -> void:
 
 
 ## Barrier bars across the marches where the ground is too steep for a column
-## (owner 2026-10-12, item 5; WarSlopeBars): each a bar with hachure ticks,
+## (2026-10-12, item 5; WarSlopeBars): each a bar with hachure ticks,
 ## under the pending crayon. `look`: {colour, width}. Empty clears.
 func show_slope(bars: Array, look: Dictionary) -> void:
 	if bars.is_empty() and _slope.is_empty():

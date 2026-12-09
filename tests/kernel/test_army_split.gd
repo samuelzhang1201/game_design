@@ -165,7 +165,7 @@ func test_no_two_standing_units_share_ground() -> void:
 
 
 ## R16: no standing unit but the seat holder stands within its town's reach
-## at the start — the camp lies outside the walls (owner 2026-10-08: 城外).
+## at the start — the camp lies outside the walls (2026-10-08: 城外).
 func test_only_the_seat_stands_within_its_towns_reach() -> void:
 	var seats: Dictionary = split["seats"]
 	var camped := 0

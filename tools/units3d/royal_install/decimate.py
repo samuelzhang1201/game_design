@@ -1,8 +1,8 @@
-"""Bring the owner's king on horseback to the units' triangle budget.
+"""Bring the king on horseback to the units' triangle budget.
 
     Blender -b <tripo>/knight_rig_anim.blend --python tools/units3d/royal_install/decimate.py [-- --tris 20000]
 
-Reads the owner's rig scene (never saves over it), collapses the skinned mesh
+Reads the rig scene (never saves over it), collapses the skinned mesh
 to ~20k triangles with a Decimate modifier applied UNDER the Armature one
 (Collapse interpolates the vertex groups, so the weights and the five NLA
 clips carry over untouched), then writes beside the source:
@@ -11,7 +11,7 @@ clips carry over untouched), then writes beside the source:
 * knight_rigged_20k.glb     — its export (NLA tracks as clips), what
   install.py installs.
 
-The owner's budget: ~15–20k tris a unit (the cavalry 19k), detail in the
+The budget: ~15–20k tris a unit (the cavalry 19k), detail in the
 baked maps, not the triangles; a full royal regiment stands nine.
 """
 import sys

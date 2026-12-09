@@ -1,12 +1,12 @@
 class_name SupplyLines
 extends RefCounted
-## Supply lines (owner 2026-10-07, spec docs/superpowers/specs/2026-10-07-army-
+## Supply lines (2026-10-07, spec docs/superpowers/specs/2026-10-07-army-
 ## supply-lines-design.md): ONE per regiment at most, from a realm town, over
 ## the road to where the column stands each day. A line is ORDERED while the
 ## courier rides to the town, RIDING while its first wagons are on the road,
 ## then FLOWING — or CUT on a day a hostile regiment stands by its road (no
 ## rerouting), or FRONT on a day its town lies AHEAD of the column (ruling 20
-## kept daily, owner 2026-10-10). GameState.supply_lines; whole numbers;
+## kept daily, 2026-10-10). GameState.supply_lines; whole numbers;
 ## regiment code order.
 
 const ORDERED := "ordered"
@@ -23,7 +23,7 @@ static func line(state: GameState, code: String) -> Dictionary:
 	return state.supply_lines.get(code, {}) if state != null else {}
 
 
-## The lines DRAWN broken (owner 2026-10-11): every FRONT line — its town
+## The lines DRAWN broken (2026-10-11): every FRONT line — its town
 ## ahead of the column — in code order; a cut line is not drawn at all.
 static func drawn_broken(state: GameState) -> Array:
 	var out: Array = []
@@ -54,7 +54,7 @@ static func road_px(repo: DataRepository, state: GameState, code: String, town: 
 ## first and the point last — a march's end, for the supply town chosen on
 ## its confirm (spec 2026-10-08-war-room-draw-orders ruling 13). The courier's
 ## road already goes round ground a horse cannot climb and crosses water
-## (owner 2026-10-11).
+## (2026-10-11).
 static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if not repo.burgs.has(town):
@@ -142,7 +142,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 	return why
 
 
-## A town is AHEAD of a column at `at` (owner 2026-10-08, ruling 20) when it
+## A town is AHEAD of a column at `at` (2026-10-08, ruling 20) when it
 ## lies FARTHER from the crown's rear `rear` (its capital's point) than the
 ## column by more than supply_ahead_km: the frontier side, whichever way the
 ## column marches. Nearer the rear, or within the tolerance, is not ahead.
@@ -153,7 +153,7 @@ static func is_ahead(repo: DataRepository, rear: Vector2, at: Vector2, town: Vec
 
 
 ## Whether `code`'s line from `town` is broken today because the town lies
-## AHEAD of the column where it stands now (ruling 20 kept daily, owner
+## AHEAD of the column where it stands now (ruling 20 kept daily,
 ## 2026-10-10): past supply_ahead_km it breaks; a line already broken
 ## (`broken`) flows again only within supply_ahead_km less
 ## supply_front_resume_km, so a column on the boundary does not flicker.
@@ -392,7 +392,7 @@ static func order_set(state: GameState, code: String, town: String, rate: int, o
 
 ## A supply order delivered (CourierSystem.deliver: `order`, one of the
 ## courier's orders, his first when none is given) — at its town, or with the
-## column's own courier (owner 2026-10-10). An older order than the line's
+## column's own courier (2026-10-10). An older order than the line's
 ## newest is set aside; a SET for the town a flowing or cut line already
 ## draws on changes only its rate. A SET that starts the wagons from the town
 ## carries `set_out` (the day's supply dispatch: set_out_news).
@@ -521,8 +521,8 @@ static func fed_from_words(repo: DataRepository, from: String) -> String:
 ## A land regiment standing in a realm town is topped up to its carried load
 ## each day, free of cartage and road (spec §3.2 step 4), from: its own town
 ## (crown, lord, the houses' stock bought); then the depot (crown, lord);
-## then the CROWN's stock of the other realm towns, nearest first (owner
-## 2026-10-07, option A) — but a town under siege (SiegeSystem.besieged)
+## then the CROWN's stock of the other realm towns, nearest first 
+## (2026-10-07, option A) — but a town under siege (SiegeSystem.besieged)
 ## feeds its garrison from its own stores alone. Nothing past its own town is bought. The first day
 ## its town falls short returns a `town_dry` event {depot, realm: the other
 ## towns were drawn}, said once until its town fills it again (`supply_dry`);

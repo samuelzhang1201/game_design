@@ -1,5 +1,5 @@
 extends SessionTest
-## The faces are resources (owner 2026-10-02): one FontVariation per role in
+## The faces are resources (2026-10-02): one FontVariation per role in
 ## assets/fonts/roles/, edited in the editor; data/screens/ui/ui_fonts.csv keeps each
 ## role's size_scale and title_case.
 

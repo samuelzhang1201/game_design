@@ -1,4 +1,4 @@
-// The 3D map's clouds (owner 2026-09-18): flat quads high over the land,
+// The 3D map's clouds (2026-09-18): flat quads high over the land,
 // a soft noise alpha (Map3DCloudField.cloud_texture), lit by
 // the sun so their undersides read, faded by the field (COLOR.a) and by
 // nearness so a camera under the deck is never blinded. The shadow-only
@@ -25,7 +25,7 @@ uniform vec4 storm_color : source_color = vec4(0.36, 0.39, 0.42, 1.0);
 uniform float storm_full = 0.6;
 
 // VERTEX in fragment() is not a usable view-space position for a MultiMesh
-// instance here (fix, owner 2026-09-18, Task 9: it read near zero for every
+// instance here (fix, 2026-09-18, Task 9: it read near zero for every
 // cloud, so a first near-fade pass using length(VERTEX) zeroed ALPHA
 // everywhere) — MODEL_MATRIX already carries the per-instance transform in
 // vertex(), so the world position is found there instead and carried down

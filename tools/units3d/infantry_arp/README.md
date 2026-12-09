@@ -10,7 +10,7 @@ THE game infantry (and the artillery's stand-in): `assets/3D/units/infantry/infa
 `assets/3D/model_wip/blender_output/infantry/infantry_shortsword_shield.blend`: the Tripo
 `infantry-no-rigging.glb` soldier rigged with Auto-Rig Pro (rig `rig`, mesh `Infantry_body`), the
 short sword `Weapon` and round shield `Shield` bone-parented to the `cc_weapon.r / .l` sockets, the
-owner's Mixamo clips retargeted and hand-tuned there (stance widening, fist grip, carry offsets,
+Mixamo clips retargeted and hand-tuned there (stance widening, fist grip, carry offsets,
 per-frame gear clearance, sole grounding, authored DEFEND loop, STANDBY = the pack's quiet idle). Body maps:
 `textures/body_{base,mr,normal}.png` (4096, re-authored metal / leather / cloth classes), gear maps
 `textures/ShortSword_*`, `RoundShield_*`. Every authoring step, script and gate number is in that
@@ -38,7 +38,7 @@ leaks into every clip); a static base needs a key on every frame.
 - clips WALK→MARCH, IDLE→GARRISON, STANDBY, DEFEND (loops closed by spreading the first/last
   residual over their last 6 frames — lerping those frames toward frame 1 dragged MARCH's planted
   right foot 88 mm), every clip keyed from frame 0 (keyed from 1, Godot held the first pose for a
-  frame and each loop stalled), and WALK's ground contacts re-authored (`LOCK`, owner 2026-11-16,
+  frame and each loop stalled), and WALK's ground contacts re-authored (`LOCK`, 2026-11-16,
   below),
   ATTACK, SLASH, ATTACK_VAR1, ATTACK_2, SLASH_2, SLASH_3; ATTACK_VAR1's and ATTACK_2's lunges
   taken out (in place); then the front-rank duel's clips,
@@ -50,14 +50,14 @@ leaks into every clip); a static base needs a key on every frame.
   (`*_retarget`, `*_raw`, `WALK_base`, `STANDBY_src`, `STANDBY_authored`, `ATTACK_swordcut`) never are;
 - the .blend's WALK is a copy of the pack's combat walk `ADVANCE` (Pro Sword and Shield Pack
   "sword and shield walk", 34 frames, made in place in batch 2): the sword carried up on the right
-  shoulder, the shield before the left side, short guarded steps. Owner 2026-11-18, after seeing it
+  shoulder, the shield before the left side, short guarded steps. 2026-11-18, after seeing it
   beside Standard Walk and "walk (2)"; the Standard Walk (with its sword arm swung out at the
   shoulder, below) is kept as `WALK_standard`, never shipped;
 - the .blend's STANDBY is a copy of the pack's quiet guard idle `GARRISON_2` (Pro Sword and Shield
   Pack "idle (4)", 76 frames, retargeted and gripped like the batch-2 clips; the earlier authored
   rest is kept beside it as `STANDBY_authored`; `holds.py standby` would rebuild that one, so never
   rerun it onto STANDBY): shield up before the chest, sword low,
-  feet planted, a small breathing sway. Owner 2026-11-17: the authored rest (a neutral stand,
+  feet planted, a small breathing sway. 2026-11-17: the authored rest (a neutral stand,
   GARRISON's shield arm grafted on, the wrist tilting the shield up and the chest swaying ±10°)
   read wholly unnatural; take the pack's own. The pack's other idles: `idle` is GARRISON,
   `idle (2)` / `idle (3)` are long flourishes that read as attacks, `block idle` / `crouch block
@@ -84,7 +84,7 @@ the whole swing but its last `land_frames` 2 is lifted until it clears `clear_m`
 over 3 frames; largest 16 mm). The stride is then exactly the locked speed over the loop, which
 the export reports (the ankle-based measure gave 1.40, 6 % under it).
 
-Polish (`POLISH`, owner 2026-11-17, the first install's critic notes; each knob bracketed in
+Polish (`POLISH`, 2026-11-17, the first install's critic notes; each knob bracketed in
 real-window and map shots, two critic rounds; overridable with the `INFANTRY_POLISH` environment
 variable as JSON):
 
@@ -99,7 +99,7 @@ variable as JSON):
   closest (`march.blade_leg_gap`, reported by the export). On the Standard Walk the hanging blade
   passed the knee; `WALK_standard` keeps that walk with its FK sword arm `c_arm_fk.r` swung out at
   the shoulder (blade at least 30° out of the mid-plane; an earlier export-time fix turned the
-  wrist alone, a kinked wrist, owner 2026-11-17). Backup of the source before these edits:
+  wrist alone, a kinked wrist, 2026-11-17). Backup of the source before these edits:
   `infantry_shortsword_shield_before_2026-11-17.blend` beside it;
 - body value `body_lift` / `body_sat`: the colour of the authored classes multiplied (mail x1.35,
   green leather x1.4 and its saturation x1.35, plate x1.15): on dark grass the dark mail and tunic
@@ -108,7 +108,7 @@ variable as JSON):
   against a 3 px box blur, the normal 12 % of its relief, roughness 30 % of its variation + 0.3
   (less made it read oily in close-ups).
 
-- plate pieces (owner 2026-11-26: the kettle hat's brim read as camouflage, and the helmet as painted
+- plate pieces (2026-11-26: the kettle hat's brim read as camouflage, and the helmet as painted
   cloth): the helmet, pauldrons and knee cops are classed plate by GEOMETRY, not colour
   (`scripts/uvmask_plate.py` beside the source, from `scripts/dump_mesh.py`'s mesh: the helmet is
   grown from the dome over joined faces that are not skin, hair or mail), their off-colour texels
@@ -179,7 +179,7 @@ With no ARM the infantry's files come out byte for byte as before. A source with
 `textures/body_class.npy` has no authored material classes: the class polish (mail, body lift) is
 skipped, the rest (shield wood, thumb, MARCH lock, loops, in-place strikes) applies.
 
-The heavy infantry (`heavy_infantry`, spec 2026-11-20-heavy-infantry-arm-design (in git history)) is the owner's
+The heavy infantry (`heavy_infantry`, spec 2026-11-20-heavy-infantry-arm-design (in git history)) is the
 Tripo plate soldier, `assets/3D/model_wip/blender_output/heavy_infantry_parts/hip_shortsword_shield.blend`
 (README there: 79 parts joined, decimated per part 53,269 → 11,410 tris, maps baked from the high
 mesh, the infantry's 30 clips retargeted): 14,709 tris with the gear, 70 bones, rest height
@@ -217,7 +217,7 @@ Steps after the export:
 ## The axemen (installed 2026-11-23)
 
 The axemen's hand-axe soldier (`axemen`, spec 2026-11-18-axemen-arm-design (in git history) step 4) is this
-infantry with the owner's hand axe in place of the sword: `assets/3D/model_wip/blender_output/infantry/infantry_handaxe_shield.blend`
+infantry with the hand axe in place of the sword: `assets/3D/model_wip/blender_output/infantry/infantry_handaxe_shield.blend`
 (README there: the axe grip a third up the haft in the walk and the holds, the authored chop as
 ATTACK, the batch-2 clips with the axe grip). It keeps the contract and the authored body classes,
 so the export is the infantry's with ARM `axemen`: 9,105 tris, 70 bones, rest height 1.636 m,

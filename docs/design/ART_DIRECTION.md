@@ -1,6 +1,6 @@
 # Art Direction
 
-The owner's aesthetic principles, distilled from their rulings. Each is a judgement about what looks right and why, never how to build it. When a new ruling lands, add the principle it teaches here in one or two sentences, or sharpen an existing one.
+The aesthetic principles, distilled from past rulings. Each is a judgement about what looks right and why, never how to build it. When a new ruling lands, add the principle it teaches here in one or two sentences, or sharpen an existing one.
 
 ## The world is one picture
 - **One medium.** Everything on the map belongs to the same photograph, lit by
@@ -150,12 +150,12 @@ The owner's aesthetic principles, distilled from their rulings. Each is a judgem
 - **The map is the subject.** Interface pieces sit at its edges, small and
   ordered, never over what the player is looking at.
 
-## How the owner judges
-- Show two or three options side by side and let the owner choose; never
+## How art is judged
+- Show two or three options side by side and ask for a choice; never
   queue new art without asking.
-- The owner judges real shots at the playing zooms, and names a zoom by the
+- Real shots are judged at the playing zooms, and names a zoom by the
   scale bar.
-- A ruling stands until the owner reverses it: do not bring back what was
+- A ruling stands until it is reversed: do not bring back what was
   removed without being asked.
 
 ## Screens and menus

@@ -1,13 +1,13 @@
 @tool
 extends RefCounted
-## A map pack as a Terrain3D landscape at CAMPAIGN scale (owner: 50 m per
+## A map pack as a Terrain3D landscape at CAMPAIGN scale (50 m per
 ## pack px: beria is a 128 x 46 km world); the game shows it in Map3DView (the 3D MAP
 ## tab). Build it headless, no editor:
 ##   python3 tools/map3d/bake_world.py      heights + control → bake/
 ##   Godot --headless --path . -s tools/map3d/build_world.gd
 ## (build_world.gd runs build_scene(), puts the scene in the tree, then
 ## import_into() and saves).
-## The ground wears the owner's Poly Haven sets (textures/, packed by
+## The ground wears the Poly Haven sets (textures/, packed by
 ## pack_textures.py) plus the ambientCG Cliff. No trees yet.
 ## The root carries `map3d_world` metadata (scale, origin, canvas, sea level,
 ## format_version): Map3DView reads it rather than the git-ignored, .gdignored
@@ -21,22 +21,22 @@ static var map_id := ""
 # texture ids. No per-texture tint: bake_world.py's colour map carries every
 # colour, so the far view and the near view agree.
 const TEXTURES := [
-	# the escarpments (owner 2026-10-06: a new top-down, warm rock; T-73,
+	# the escarpments (2026-10-06: a new top-down, warm rock; T-73,
 	# tools/map3d/pack_aerial.py) at 200 m: its blocks against the houses and
 	# fields — at 260 m the critic read them 2-3x too big, and the old crag's
 	# 533 m only suited that picture's own larger forms
-	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face (owner-approved 2026-10-13, R-01): projected on the steep faces; the aerial crag (T-73) laid on a vertical face read as streaks
+	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face (2026-10-13, R-01): projected on the steep faces; the aerial crag (T-73) laid on a vertical face read as streaks
 	["g2_meadow_a", 240.0, 0.16, 0.5],   # the meadow (spec 2026-10-12-ground-detail-textures: low-feature variant sets; aerial pictures since the look route 2026-09-30, tools/map3d/pack_aerial.py)
 	["dry_decay_leaves", 160.0, 0.2, 0.5],
 	["dirt_floor", 180.0, 0.16, 0.5],
-	# the upland (owner 2026-10-06: T-74, scree patches tens of metres across)
+	# the upland (2026-10-06: T-74, scree patches tens of metres across)
 	# at 350 m: at 200 m its patches read as specks and their repeat showed
 	["aerial_upland", 350.0, 0.12, 0.5],
 	["excavated_soil_wall", 240.0, 0.1, 0.0],
 	["sand_03", 120.0, 0.2, 0.0],
 	["aerial_canopy", 170.0, 0.22, 0.5],
 	["p2_snow", 220.0, 0.14, 0.0],   # snow with rock ribs (spec 2026-10-13-map-art-phase2, B; T-88)
-	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (owner 2026-10-01: open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py  # the snow line — an aerial snow picture since 2026-09-30 (山顶雪帽, tools/map3d/pack_aerial.py); was (owner 2026-09-19; snow_02 at 110 m, not snow_field_aerial: at 260 m its dark marks read as ink worms)
+	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (2026-10-01: open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py  # the snow line — an aerial snow picture since 2026-09-30 (山顶雪帽, tools/map3d/pack_aerial.py); was (2026-09-19; snow_02 at 110 m, not snow_field_aerial: at 260 m its dark marks read as ink worms)
 	# the variant sets bake_world.split_variants spreads the grass and the crops over
 	["g2_meadow_b", 240.0, 0.16, 0.5],
 	["g2_meadow_c", 240.0, 0.16, 0.5],
@@ -94,8 +94,8 @@ static func root() -> String:
 	return DataRepository.map3d_dir_of(map())
 
 
-## Where the built world SCENE goes: scenes/map3d/worlds/<map>.tscn (owner
-## 2026-10-04: every scene is under scenes/, assets/ holds no scene).
+## Where the built world SCENE goes: scenes/map3d/worlds/<map>.tscn 
+## (2026-10-04: every scene is under scenes/, assets/ holds no scene).
 static func scene_path() -> String:
 	return DataRepository.map3d_scene_of(map())
 

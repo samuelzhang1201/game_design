@@ -1,6 +1,6 @@
 class_name Map3DUnitSound
 extends RefCounted
-## The MARCH's sound (owner 2026-10-13: 绑到3d大地图上的兵种移动中): a piece
+## The MARCH's sound (2026-10-13: 绑到3d大地图上的兵种移动中): a piece
 ## walking its MARCH clip plays its arm's loop (GameArt.UNIT_SOUNDS, keyed by
 ## army_art.csv `piece`) from an AudioStreamPlayer3D on its node, so it pans
 ## with where it stands on screen. The loudness is the CAMERA's distance, not

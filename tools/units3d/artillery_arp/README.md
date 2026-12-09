@@ -1,7 +1,7 @@
 # The gun crew: one gunner and his gun
 
-`assets/3D/units/artillery/artillery.glb`, drawn by `scenes/models/units/artillery.tscn`: the owner's Tripo
-gunner (kettle hat, jerkin over a quilted tunic, a linstock in his right hand) and the owner's Tripo bronze gun
+`assets/3D/units/artillery/artillery.glb`, drawn by `scenes/models/units/artillery.tscn`: the Tripo
+gunner (kettle hat, jerkin over a quilted tunic, a linstock in his right hand) and the Tripo bronze gun
 on a four-wheeled carriage, as ONE piece on ONE skeleton.
 
 **The artillery arm wears it** (`army_models.tres`, `army_art.csv`'s `artillery` row: "On the map" below). It
@@ -13,7 +13,7 @@ yet: "Still to do".
 `assets/3D/model_wip/blender_output/units/artillery/gun_04_low.blend`: the gunner `Gunner_body` on the
 Auto-Rig Pro rig `rig`, the gun `Cannon` and the tools `Tools` (a linstock; a sponge-rammer that no clip shows)
 on the armature `cannon_rig`. Every gunner clip is an action on `rig` that names its gun action in
-`act["gun"]`. That folder's `README.md` holds every authoring step, gate and owner ruling; its `scripts/` the
+`act["gun"]`. That folder's `README.md` holds every authoring step, gate and ruling; its `scripts/` the
 clip engine (`crew.py`, `clips.py`) and the game build's steps (`g1`..`g7`). The export reads the file and saves
 nothing into it. `gun_03_crew_hi.blend` beside it is the same file before the decimation (77k + 46k triangles),
 the meshes the maps were baked from.
@@ -71,7 +71,7 @@ double shell (no hole with back faces culled, six views); the part count's drop 
 | PIVOT_RIGHT / PIVOT_LEFT | 120 | no | the turn in place: he heaves the breech round and steps; the wheels roll, left against right |
 
 Every shot clip and HIT end in STANDBY's first pose with the gun back in battery, so they chain. The gun runs
-back 0.42 m at the shot and returns by itself (owner's ruling).
+back 0.42 m at the shot and returns by itself (by ruling).
 
 **Events** of the shot clips, frame and share of the clip (the export's report carries them; the GLB does not):
 
@@ -81,12 +81,12 @@ back 0.42 m at the shot and returns by itself (owner's ruling).
 | ATTACK_2 | 36 (0.2647) | 40 (0.2941) | 54 (0.3971) | 84 (0.6176) | 93 (0.6838) |
 | ATTACK_3 | 40 (0.2532) | 44 (0.2785) | 52 (0.3291) | 78 (0.4937) | 87 (0.5506) |
 
-No fire or smoke is in the file (owner's ruling: they are the engine's particles, born at the sockets on these
+No fire or smoke is in the file (by ruling: they are the engine's particles, born at the sockets on these
 events).
 
 ## The turn in place (`pivot_clips.py`)
 
-Owner 2026-12-05: 兵人的所有转向动作都表现的非常僵硬，直接模型旋转一个角度 — a standing battery span as a board, because the
+2026-12-05: 兵人的所有转向动作都表现的非常僵硬，直接模型旋转一个角度 — a standing battery span as a board, because the
 file had no pivot clips. `PIVOT_RIGHT` and `PIVOT_LEFT` are authored on the source by `pivot_clips.py` with the
 source's own clip engine (`-- RIGHT LEFT [--preview DIR] [--no-save]`; it saves `gun_04_low.blend`):
 
@@ -145,7 +145,7 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
   only sizes a slot): standing it spans x -1.37..0.57 m, at a shot's widest step -1.62..0.57 m, on the MARCH
   z -1.00..2.19 m with the man behind the gun (x -0.57..0.57 m). Files stand 2.60 m apart (0.41 m clear at that
   widest step). Ranks stand 3.24 m apart: the deepest the block may be inside the arm's 2200 m clearance radius
-  (`data/army/army_clearance.csv`, the widest the camp lattice holds; owner 2026-12-02), 0.8 m clear standing
+  (`data/army/army_clearance.csv`, the widest the camp lattice holds; 2026-12-02), 0.8 m clear standing
   and firing, but on the MARCH the muzzle behind is at the gunner's heels (0.06 m at stature 1 with every figure on its
   slot; a taller figure, or the lag spring's trail of up to 0.18 m, overlaps it).
 - `chains` ATTACK:ATTACK;ATTACK_2;ATTACK_3 (`Map3DClipChain`): each gunner plays the shot clips by turns with a
@@ -157,7 +157,7 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
 
 ## Still to do
 
-- **The locomotion policy** (owner 2026-12-01: wire it first, the turning later). The installed
+- **The locomotion policy** (2026-12-01: wire it first, the turning later). The installed
   policy row (`data/army/unit_locomotion.csv`) is still the stand-in infantry's and does not cover
   this figure: the engine keeps its turn time and contact bound, and the opt-in candidate body path would pose
   a gun by the infantry's stride and the infantry's pivot plan. The view's turns do not go through it

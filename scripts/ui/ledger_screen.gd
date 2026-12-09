@@ -5,7 +5,7 @@ extends Control
 ## FACTS and the right column keeps the council (invariant 10). The only
 ## LEDGER piece that touches the session: opening it STOPS the clock and holds it
 ## still while it is open, and it stays stopped until the player starts it
-## again (owner 2026-10-01: the chart reflects the present); it reads the galaxy (Ledger.galaxy) again
+## again (2026-10-01: the chart reflects the present); it reads the galaxy (Ledger.galaxy) again
 ## after a state change while open (an order, DEV MODE — at most once a
 ## frame), fills the left column with a star's or a thread's card, and runs
 ## an order through the kernel's try_execute. It clears only a card it put in the
@@ -45,7 +45,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	# its look is scenes/screens/ledger_screen.tscn (owner 2026-10-02): the frame
+	# its look is scenes/screens/ledger_screen.tscn (2026-10-02): the frame
 	# (ledger_frame.tres), the title, the search list (ledger_search.tres)
 	visible = false
 	%Close.pressed.connect(close)
@@ -120,8 +120,8 @@ func close() -> void:
 	_view.set_active(false)
 	clear_search()
 	_clear_card()
-	# let go, but not restarted: the player starts the clock again (owner
-	# 2026-10-01)
+	# let go, but not restarted: the player starts the clock again 
+	# (2026-10-01)
 	session.clock.release("ledger")
 	closed.emit()
 
@@ -129,7 +129,7 @@ func close() -> void:
 ## Draw the live state again, keeping the camera (an order, DEV MODE). Only
 ## marks the LEDGER dirty: several changes in one frame are one snapshot.
 ## (The clock is held still while the LEDGER is open, so no day passes under
-## it — owner 2026-10-01.)
+## it — 2026-10-01.)
 func refresh() -> void:
 	if visible:
 		_dirty = true
@@ -247,7 +247,7 @@ func _crumb() -> void:
 	%Back.visible = not _open_order.is_empty()
 
 
-# --- search (owner 2026-10-01: 在ledger界面新增一个搜索栏，可以搜索node) ------
+# --- search (2026-10-01: 在ledger界面新增一个搜索栏，可以搜索node) ------
 
 func search_box() -> LineEdit:
 	return _search

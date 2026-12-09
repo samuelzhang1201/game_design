@@ -1,4 +1,4 @@
-"""The king's five clips (owner 2026-10-06), keyed on `royal_rig` at 30 fps from frame 0:
+"""The king's five clips (2026-10-06), keyed on `royal_rig` at 30 fps from frame 0:
 
   MARCH     骑马飞奔 -- a four-beat gallop, the king holding his sword one-handed (a loop)
   GARRISON  驻防     -- the horse halted, the king's sword raised and pointed forward (a loop)

@@ -1,6 +1,6 @@
 extends GutTest
 ## The commander's coat in his realm's colour (Map3DCommanderFigure.set_tint, called by
-## Map3DCommanderRider.sync; owner 2026-11-28: 做阵营染色遮罩): the dye his realm's soldiers wear
+## Map3DCommanderRider.sync; 2026-11-28: 做阵营染色遮罩): the dye his realm's soldiers wear
 ## (Map3DUnitDress.tint_of), on the body surface only, so a foe's commander is not the crown's man
 ## under another banner. The mask itself: test_commander_model.gd.
 
@@ -70,9 +70,9 @@ func test_the_overlay_is_the_shared_tint_shader_on_his_own_atlas_and_mask() -> v
 	assert_gt(overlay.render_priority, 0, "after the body in the transparent pass too")
 
 
-## Owner 2026-11-29: 染马衣. The trapper is a second pass of the same shader with its own mask, chained in
+## 2026-11-29: 染马衣. The trapper is a second pass of the same shader with its own mask, chained in
 ## the editor as the coat overlay's next pass, at the CAVALRY overlay's anchor: the horse is the cavalry's
-## horse, so on that anchor its trapper is the dye of the cavalry trappers beside him. Owner 2026-11-30
+## horse, so on that anchor its trapper is the dye of the cavalry trappers beside him. 2026-11-30
 ## (全部修理): that anchor is the trapper cloth's median, for both, so a realm's trappers are its coats' dye.
 func test_the_trapper_is_a_second_pass_at_the_cavalrys_anchor() -> void:
 	var coat := _overlay()

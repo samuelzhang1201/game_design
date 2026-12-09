@@ -1,4 +1,4 @@
-"""Append the king's DEATH clip to the shipped royal.glb, nothing else (owner 2026-12-02: Blender 里做 DEATH;
+"""Append the king's DEATH clip to the shipped royal.glb, nothing else (2026-12-02: Blender 里做 DEATH;
 royal.glb and its seals may change for this clip only).
 
     python3 tools/units3d/royal_install/death_transplant.py SHIPPED.glb DEATH.glb

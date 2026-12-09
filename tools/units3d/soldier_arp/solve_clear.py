@@ -1,6 +1,6 @@
 """Clear the blade and the shield out of the body: per-frame wrist + shoulder corrections.
 
-exec() in the owner's Blender after equip.py. clear(clip) solves on <CLIP>_raw (made on the first
+exec() in the Blender after equip.py. clear(clip) solves on <CLIP>_raw (made on the first
 run) and writes <CLIP> once from it, so runs never stack. Per holding arm and frame, a correction
 V = (wrist flex, wrist deviation, shoulder about the chest's X, shoulder about its Z), relative to
 the raw pose, is searched: the wrist grid first, the shoulder on top when the wrist cannot clear it.

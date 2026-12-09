@@ -1,6 +1,6 @@
 class_name Map3DCloudField
 extends RefCounted
-## Where the 3D map's clouds are (owner 2026-09-18: more than the 2D map's):
+## Where the 3D map's clouds are (2026-09-18: more than the 2D map's):
 ## a pure field the view steps every frame and draws. While the clock runs
 ## the sky fills at once over the view, clouds drift downwind at the clock's
 ## speed, drop out once well past the view and come in again upwind; when it
@@ -31,7 +31,7 @@ func step(delta: float, running: bool, clock_speed: int, view: Rect2, p: Diction
 	var move := wind * float(p["speed_m_s"]) * float(maxi(clock_speed, 1)) * delta
 	var keep: Array = []
 	var margin := float(p["size_max"]) * 2.0
-	# `wrap` (owner 2026-09-30: 稀疏的分布在大地图): the view is the whole map,
+	# `wrap` (2026-09-30: 稀疏的分布在大地图): the view is the whole map,
 	# and a cloud blown off its downwind side comes back in on the upwind
 	# side, so the sky stays spread over the map instead of thinning out
 	var wrap_on := bool(p.get("wrap", false))
@@ -64,7 +64,7 @@ func _positions() -> Array:
 
 
 ## A cloud over the view, or — with a wind — just off its upwind side. With
-## `min_gap_m` in `p` and room in the sky (fix round 1, owner 2026-09-18: the
+## `min_gap_m` in `p` and room in the sky (fix round 1, 2026-09-18: the
 ## shipped sky, gap-blind, read as one fused landmass of shadow at 24 km), it
 ## is a BEST EFFORT at a few candidates apart from every `existing` cloud,
 ## keeping the furthest found even when none clears the gap outright. With
@@ -77,7 +77,7 @@ func _cloud(view: Rect2, p: Dictionary, wind: Vector2, existing: Array) -> Dicti
 	# favours bad weather: of the candidates, the one under the most overcast
 	# wins, a well-spaced one breaking ties (spec 2026-09-29-weather-visuals).
 	var weigh: Callable = p.get("weight_fn", Callable())
-	# `spread` (owner 2026-09-30: 云…稀疏的分布在大地图，不要集中): Mitchell's
+	# `spread` (2026-09-30: 云…稀疏的分布在大地图，不要集中): Mitchell's
 	# best candidate — every one of `candidates` is tried and the furthest
 	# from the others wins, so the sky is even, and the weather's overcast
 	# only nudges it by `weight_pull` instead of gathering it.

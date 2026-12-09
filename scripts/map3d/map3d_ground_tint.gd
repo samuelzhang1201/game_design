@@ -18,7 +18,7 @@ uniform float tint_mix = 0.0;
 uniform vec2 pack_origin = vec2(0.0);
 uniform float m_per_px = 50.0;
 uniform ivec2 lut_size = ivec2(128, 1);
-// The bake's field map (owner 2026-09-19): RGB each field's own colour
+// The bake's field map (2026-09-19): RGB each field's own colour
 // multiplier, A its strip direction; furrows up close, eased back far out.
 uniform highp sampler2D field_map : filter_linear, repeat_disable;
 uniform float field_m_per_texel = 40.0;
@@ -26,7 +26,7 @@ uniform float field_fade = 0.0;
 uniform float field_far_value = 1.0;
 uniform float field_fade_near_m = 15000.0;
 uniform float field_fade_far_m = 60000.0;
-// The HEIGHTS heat (owner 2026-09-19): the ground's world height ramped
+// The HEIGHTS heat (2026-09-19): the ground's world height ramped
 // through the ground look's heat_ramp (sRGB, turned linear below).
 uniform float heat_mix = 0.0;
 uniform float heat_sea_y = 0.0;
@@ -179,7 +179,7 @@ const TINTED_ALBEDO := """vec3 base_albedo = mat.albedo_height.rgb * color_map.r
 	}
 	vec4 tint = vec4(0.0);
 	if (tint_mix > 0.0) {
-		// The manor under the point, its edge SMOOTH (owner 2026-10-04: 拉近尽头
+		// The manor under the point, its edge SMOOTH (2026-10-04: 拉近尽头
 		// manor交界处会有很明显的锯齿形): the four index texels round the point,
 		// each id's bilinear weight summed, the heaviest id's colour against the
 		// next one's, the line where their weights meet anti-aliased over one

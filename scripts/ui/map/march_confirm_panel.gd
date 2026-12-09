@@ -1,6 +1,6 @@
 class_name MarchConfirmPanel
 extends PanelContainer
-## The march's confirm (spec 2026-10-07-march-waypoints ruling 6; owner
+## The march's confirm (spec 2026-10-07-march-waypoints ruling 6;
 ## 2026-10-07: 在点击March并选择目的地之后，弹窗询问携带多少补给，并计算消耗的天数),
 ## authored in scenes/panels/march_confirm_panel.tscn: where the march goes, a
 ## row for each carried load (data/army/army_carry_loads.csv) with its arrival day,

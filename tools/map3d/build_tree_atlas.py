@@ -2,7 +2,7 @@
 
   python3 tools/map3d/build_tree_atlas.py
 
-Owner 2026-10-01 (树木一旦把标尺拉到20km以下就非常丑非常假): every crown on the 3D
+2026-10-01 (树木一旦把标尺拉到20km以下就非常丑非常假): every crown on the 3D
 map is a camera-facing PHOTO CARD (scripts/map3d/tree_card.gdshader) cut from
 an aerial photograph of one real tree on white, rendered by the art pipeline
 (assets/imagegen/tree_crown_prompts.csv, Z-Image and Qwen-Image-2512 side by

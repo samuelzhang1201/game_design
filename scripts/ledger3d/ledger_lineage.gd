@@ -1,7 +1,7 @@
 # scripts/ledger3d/ledger_lineage.gd
 class_name LedgerLineage
 extends RefCounted
-## A selected star's LINEAGE (owner 2026-10-01: 我需要点击一个node的时候，
+## A selected star's LINEAGE (2026-10-01: 我需要点击一个node的时候，
 ## highlight整个lineage — the hybrid): what the LEDGER lights when a star is
 ## clicked, not only its neighbours. Pure: a snapshot in, levels out.
 ##
@@ -9,13 +9,13 @@ extends RefCounted
 ## b. the FLOW chain: from the selected star itself, the links whose look is
 ##    `flow` followed in one direction to the end — downstream from → to,
 ##    upstream to → from, never turning back mid-walk — FULL. Its whole
-##    upstream and downstream, never its SIBLINGS (owner 2026-10-11: 点击node
+##    upstream and downstream, never its SIBLINGS (2026-10-11: 点击node
 ##    后还是应该完全显示所有上下游，但是如果上游node连接了其他同类node
 ##    （siblings），则不应该显示siblings): an upstream star's other outflows, a
 ##    downstream star's other inflows are not walked;
 ## b'. from a neighbour joined by a STRUCTURE link only (a regiment's town or
 ##    province, a manor's province), its flow chain UPSTREAM to the end — what
-##    feeds the place the star stands in (owner 2026-10-11: 点击军队，再往上的
+##    feeds the place the star stands in (2026-10-11: 点击军队，再往上的
 ##    lineage没出现) — FULL; never its downstream, whose other ends are the
 ##    star's siblings;
 ## c. people's ties: links whose look is `tie` or `kin` walked `tie_hops` from

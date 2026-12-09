@@ -1,4 +1,4 @@
-"""Install the re-rigged cavalry (tools/units3d/cavalry_rig/, owner 2026-10-06: 接进游戏，替换掉原来的骑兵)
+"""Install the re-rigged cavalry (tools/units3d/cavalry_rig/, 2026-10-06: 接进游戏，替换掉原来的骑兵)
 over the cavalry piece.
 
     python3 tools/units3d/cavalry_rig/install.py [SRC.glb]

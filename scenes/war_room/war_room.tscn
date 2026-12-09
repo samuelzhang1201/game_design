@@ -252,7 +252,7 @@ material_override = SubResource("Mat_chart")
 mesh = SubResource("Quad_chart")
 
 [node name="ChartStand" type="MeshInstance3D" parent="Viewport/Room" unique_id=1124755244]
-editor_description = "The index chart's oak reading stand (owner 2026-10-12, R10/R17): placed under the chart's lean as WarRoomWall lays it from war_chart_* (tilt 20, near edge z -0.572); test_the_chart_stand_sits_under_the_chart pins it."
+editor_description = "The index chart's oak reading stand (2026-10-12, R10/R17): placed under the chart's lean as WarRoomWall lays it from war_chart_* (tilt 20, near edge z -0.572); test_the_chart_stand_sits_under_the_chart pins it."
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 0.069, -0.7628)
 material_override = SubResource("Mat_easel")
 mesh = SubResource("PrismMesh_cxbpb")

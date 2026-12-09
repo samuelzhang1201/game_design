@@ -1,9 +1,9 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A halt into GARRISON lands on a footfall (Map3DUnitSettle; owner 2026-10-14:
+## A halt into GARRISON lands on a footfall (Map3DUnitSettle; 2026-10-14:
 ## 转驻防的时候加入Equip.wav的音效，注意节奏要和步伐相符), the cavalry gallops
-## (owner 2026-10-14: 所有骑兵前进的音效换成Horse Gallop Loop.wav), and the
-## infantry's GARRISON loops without a jump (owner 2026-10-14: 驻防动画会有跳帧卡顿).
+## (2026-10-14: 所有骑兵前进的音效换成Horse Gallop Loop.wav), and the
+## infantry's GARRISON loops without a jump (2026-10-14: 驻防动画会有跳帧卡顿).
 
 const STEPS := [0.14, 0.43, 0.64, 0.90]
 
@@ -102,7 +102,7 @@ func test_the_infantry_garrison_and_standby_loop_without_a_seam() -> void:
 
 
 func test_a_halt_drops_on_the_very_next_footfall() -> void:
-	# owner 2026-12-01 (立刻收步): the piece has stopped, so a step walked while held slides on
+	# 2026-12-01 (立刻收步): the piece has stopped, so a step walked while held slides on
 	# the spot — at share 0.6 of a 2 s clip the next footfall (0.64) is 0.08 s off; the old 0.25 s
 	# lead waited to 0.90 (0.6 s of walking in place). The clank, nearer than its lead, starts at once.
 	var repo := SuiteData.repo()

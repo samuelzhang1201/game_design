@@ -1,6 +1,6 @@
 class_name MissiveReportPopup
 extends Control
-## A spy's report (owner 2026-09-28, spec 2026-09-28 §2): centred over the
+## A spy's report (2026-09-28, spec 2026-09-28 §2): centred over the
 ## map, the spy's painting (sub-project D; hidden until installed) and his
 ## report; Seal closes it and hands its rect to the envelope flight.
 

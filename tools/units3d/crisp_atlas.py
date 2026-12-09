@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gives a unit's atlas its plate definition, at no cost at run time.
 
-Owner 2026-10-14: 步兵的游戏中的建模有点模糊，不够精细 — at play size a figure covers
+2026-10-14: 步兵的游戏中的建模有点模糊，不够精细 — at play size a figure covers
 ~150 px, and its armour read as one flat mid-grey band. Two texture edits, both
 from the export's OWN embedded maps (so a rerun is idempotent):
 

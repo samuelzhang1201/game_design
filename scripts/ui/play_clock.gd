@@ -1,6 +1,6 @@
 class_name PlayClock
 extends RefCounted
-## The play clock (owner 2026-09-13): the player's pacing, kept outside the
+## The play clock (2026-09-13): the player's pacing, kept outside the
 ## kernel because the simulation never sees a second (invariant 2). It holds
 ## the speed, the holds, the day's progress and the banked real seconds, and
 ## runs whole days by posting `advance_day` to the kernel (Session.run) — the
@@ -30,7 +30,7 @@ var resume_speed: int:
 	get: return __resume_speed
 var __resume_speed := 1
 ## The share of the current day already gone, 0..1 — the 3D map's sun reads
-## it (owner 2026-09-27: the light turns with the day). Presentation only.
+## it (2026-09-27: the light turns with the day). Presentation only.
 var day_progress: float:
 	get: return __day_progress
 var __day_progress := 0.0
@@ -87,7 +87,7 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 		on_day.call(out)
 	set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if __session.kernel.state.day_resolution.is_empty() else 0.0)
 
-## A courier sets out as the clock starts the day he rides (owner 2026-10-02:
+## A courier sets out as the clock starts the day he rides (2026-10-02:
 ## 收到命令-》游戏开始信使出发), so the news says so now — not at the day's
 ## end, when a one-day courier is already delivering. A decree's couriers are
 ## said as one line (CourierSystem.news); a new reign counts afresh.
@@ -108,7 +108,7 @@ func __allowed() -> Array:
 	return [1, int(__session.kernel.data.bal("time_speed_fast")), int(__session.kernel.data.bal("time_speed_faster"))]
 
 ## Sets the speed. False when refused: a speed not in the table, or a start
-## while the clock is held (owner 2026-10-01: nothing starts a held clock).
+## while the clock is held (2026-10-01: nothing starts a held clock).
 func set_speed(value: int) -> bool:
 	if value != 0 and not value in __allowed():
 		return false
@@ -135,7 +135,7 @@ func set_day_progress(share: float) -> void:
 	__day_progress = clampf(share, 0.0, 1.0)
 
 ## Holds the clock still (stopping it) on behalf of `who`. Letting go starts
-## nothing; the player does (owner 2026-10-01).
+## nothing; the player does (2026-10-01).
 func hold(who: String) -> void:
 	set_speed(0)
 	__holders[who] = true
@@ -175,7 +175,7 @@ func set_deciding(deciding: bool) -> void:
 
 ## A decision the player answered (Kernel `resolve_battle_decision`'s reply):
 ## an accepted answer leaves the clock stopped; a face-off's notice runs it on
-## at the remembered speed (owner 2026-12-03: 对峙界面照常弹出，点击后不要暂停游戏).
+## at the remembered speed (2026-12-03: 对峙界面照常弹出，点击后不要暂停游戏).
 func decision_answered(reply: Dictionary) -> void:
 	if String(reply.get("status", "")) != "accepted":
 		return

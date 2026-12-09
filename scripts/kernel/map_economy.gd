@@ -26,7 +26,7 @@ static func forget() -> void:
 	_manor_cache.clear()
 	_land_grid_cache.clear()
 
-## --- Manors (owner request 2026-09-13) ----------------------------------
+## --- Manors (2026-09-13) ----------------------------------
 ## The ECONOMY view draws the land as its MANORS: the pack's Voronoi cells,
 ## each one an estate. A manor with a settlement in it is a working manor —
 ## it carries that settlement's production. The pack records production per

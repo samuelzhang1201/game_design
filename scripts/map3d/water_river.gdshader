@@ -11,7 +11,7 @@
 // shows as a vertical wall.
 //
 // `water` / `mouth_water` / `sky` are terrain_palette hex, set RAW (final
-// review, owner 2026-09-18: a Color uniform set from GDScript passes
+// review, 2026-09-18: a Color uniform set from GDScript passes
 // straight through under GL Compatibility; the environment's Filmic
 // tonemap is what lifts a flat emissive colour, and emission_gamma > 1 is
 // fitted to it, as on the sea). Fix round 1: at a far zoom the min-px floor widens a
@@ -65,7 +65,7 @@ uniform float edge_soft_floor = 0.06;
 uniform float opacity = 0.92;
 uniform float emission_share = 0.85;
 uniform float emission_gamma = 1.3;
-// Near-zoom water (final review, owner 2026-09-18): the look numbers are
+// Near-zoom water (final review, 2026-09-18): the look numbers are
 // data (screens/map3d/balance.csv map3d_river_*), the sky mix matches the sea's so both
 // read as one water, the ripples modulate the EMISSION as on the sea, and a
 // world-space noise wobbles the bank fade so a river's edge is soft and
@@ -82,7 +82,7 @@ uniform float bank_wobble_m = 40.0;
 uniform float bank_wobble_amp = 0.15;
 uniform float lod_near_m = 1500.0;
 uniform float lod_far_m = 8000.0;
-// Natural water near (owner 2026-09-24, look route Phase 3): the sea's
+// Natural water near (2026-09-24, look route Phase 3): the sea's
 // `natural` share, a natural river colour and mouth, lit like the sea.
 uniform float natural = 0.0;
 uniform vec4 nat_water : source_color = vec4(0.2, 0.37, 0.42, 1.0);
@@ -108,7 +108,7 @@ uniform vec4 bank_color : source_color = vec4(0.2, 0.17, 0.11, 1.0);
 uniform float bank_mix = 0.0;
 uniform float depth_mix = 0.0;  // how much darker the channel's middle is
 
-// One water at the mouth (owner 2026-10-05: 把入海口附近的河水颜色渐变成海水颜色).
+// One water at the mouth (2026-10-05: 把入海口附近的河水颜色渐变成海水颜色).
 // Tinting the river toward the sea's near colour (mouth_water / nat_mouth)
 // was not enough: at the playing zoom the sea is natural water — mostly lit
 // and glossy, darkening from the shore outward, with its own drifting

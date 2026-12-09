@@ -1,8 +1,8 @@
-# WR: this folder in the checkout the owner's Blender reads (set it before exec; see README.md)
+# WR: this folder in the checkout the Blender reads (set it before exec; see README.md)
 WR = globals().get("WR", "/Users/samuelzhang/game_design/tools/war_room/blender")
 exec(open(WR + "/wr_lib.py").read())
 
-# A Tripo generation (the owner's PAID plan, set private) made game-ready: the
+# A Tripo generation (the PAID plan, set private) made game-ready: the
 # high mesh is kept as `<name>_hi`, a collapsed copy `<name>` is unwrapped, and
 # its colour and normal are baked from the high (Cycles, selected to active) into
 # `tex_px` maps — the houses' route, shrunk. Origin at the foot's centre, the

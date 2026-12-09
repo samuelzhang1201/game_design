@@ -569,22 +569,22 @@ def install_events(size: tuple = EVENT_SIZE) -> int:
                              key_column="event_id", src="events", cover=True)
 
 
-## The army card's painting (owner 2026-09-15): library B-37..B-42 on the
+## The army card's painting (2026-09-15): library B-37..B-42 on the
 ## same [C-ESTATE] vignette and the same card box as the manor paintings, so
 ## the same crop and size, into assets/2D/paintings/armies/<piece>.png.
 def install_army_paintings(size: tuple = PAINT_SIZE) -> int:
     return install_paintings(size, "army_paint_art.csv", ROOT / "assets" / "2D" / "paintings" / "armies")
 
 
-## The courier card's paintings and the desk's receipt painting (owner
-## 2026-09-28, spec 2026-09-28-courier-art §4): library B-43..B-47 on the
+## The courier card's paintings and the desk's receipt painting 
+## (2026-09-28, spec 2026-09-28-courier-art §4): library B-43..B-47 on the
 ## [C-COURIER] 5:4 vignette, drawn in the same 240-px column box as the manor
 ## and army paintings, so the same crop and size.
 def install_courier_paintings(size: tuple = PAINT_SIZE) -> int:
     return install_paintings(size, "courier_paint_art.csv", ROOT / "assets" / "2D" / "paintings" / "couriers")
 
 
-## The Missive board's pieces (owner 2026-09-28, spec 2026-09-28-courier-art
+## The Missive board's pieces (2026-09-28, spec 2026-09-28-courier-art
 ## §5): library U-20..U-26, each sized by its USE (library §9.1). The nine-slice
 ## pieces are cropped to the piece off its grey ground and resized; the
 ## envelope and the pin are cut out to alpha (the ground flooded from the edges,
@@ -646,7 +646,7 @@ def install_missive() -> int:
     return len(installed)
 
 
-## The map's compass (owner 2026-09-14): library I-73 cut out by post.py
+## The map's compass (2026-09-14): library I-73 cut out by post.py
 ## --tier icon, trimmed to its alpha box and fitted into COMPASS_PX — drawn
 ## at map_compass_size_px (88 design px) x ~3 on the largest window, so 256.
 ## COMPASS_SEED picks the variant; the newest cut-out wins when it is empty.
@@ -679,7 +679,7 @@ def install_compass(size: int = COMPASS_PX) -> int:
 
 ## Cut-outs made by post.py --tier icon, trimmed to their alpha box and
 ## fitted into a `size` square, one per row of a mapping: the building icons
-## and the card's colour goods icons (owner 2026-09-14, the painting style).
+## and the card's colour goods icons (2026-09-14, the painting style).
 def _install_icon_cutouts(codes: dict, dest: Path, name: str, size: int) -> int:
     dest.mkdir(parents=True, exist_ok=True)
     done = 0
@@ -723,7 +723,7 @@ def install_goods_icons(size: int = GOODS_ICON_PX) -> int:
     return _install_icon_cutouts(codes, ROOT / "assets" / "2D" / "icons" / "goods", "%s.png", size)
 
 
-## House and kingdom arms (A-, owner 2026-09-15; arms_prompts.py, arms_art.csv).
+## House and kingdom arms (A-, 2026-09-15; arms_prompts.py, arms_art.csv).
 ## Cut out LOCALLY: [C-ARMS] asks for a plain ground and every shield is
 ## closed by its rim, so flooding the ground in from the render's edges stops
 ## at the rim and a silver field inside survives — no BiRefNet queue. The
@@ -734,7 +734,7 @@ def install_goods_icons(size: int = GOODS_ICON_PX) -> int:
 ## (generate.py names them ..._<style>_r640_...); ARMS_SEEDS picks a re-rolled
 ## seed per art id, else the newest render wins.
 ARMS_PX = 256
-ARMS_STYLE = "arms_matte"  # owner 2026-09-15, after sampling arms / arms_painted / arms_matte
+ARMS_STYLE = "arms_matte"  # 2026-09-15, after sampling arms / arms_painted / arms_matte
 ARMS_GROUND_TOLERANCE = 40
 ARMS_SEEDS: dict = {"A-084": "954159498", "A-107": "954159498"}  # re-rolled 2026-09-15: a banner read as a field, a bordure did not show
 
@@ -839,16 +839,16 @@ def install_arms(size: int = ARMS_PX) -> int:
     return done
 
 
-## The game's application icon (owner 2026-09-18): X-01, a full-bleed square,
+## The game's application icon (2026-09-18): X-01, a full-bleed square,
 ## installed as the project's config/icon. Its largest use is the macOS app
 ## bundle's icns (512 pt @2x = 1024 px); the window, taskbar and Windows ico
 ## (256 px) are made from it by the export, so it keeps the render's 1024.
 ## APP_ICON_SEED picks the chosen seed among the variants.
 APP_ICON_PX = 1024
-APP_ICON_SEED = "954159499"  # owner 2026-09-18: of four seeds, the one that reads at 16 px
+APP_ICON_SEED = "954159499"  # 2026-09-18: of four seeds, the one that reads at 16 px
 
 
-## The title screen's frame (owner 2026-09-30): library U-27 on the 16:9
+## The title screen's frame (2026-09-30): library U-27 on the 16:9
 ## [C-TITLE] canvas, drawn full-bleed behind the main menu at the render's own
 ## 1792x1008 (the menu dims it by menu_page.gdshader). TITLE_SEED picks the
 ## render as `<model>_s<seed>`.

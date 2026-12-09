@@ -195,7 +195,7 @@ func _index_provinces(repo: DataRepository, state: GameState) -> void:
 
 
 ## A province's weather is a CELL round its centre, not a blanket over it
-## (owner 2026-09-29: 天气效果不用铺满整个省份，再小一点): whole out to
+## (2026-09-29: 天气效果不用铺满整个省份，再小一点): whole out to
 ## `cell_core` of the province's own radius (its area's), gone by
 ## `cell_edge` (the core never under `cell_min_px`, or
 ## the blur ate a small province's weather), the rim wobbled by `cell_wobble` with

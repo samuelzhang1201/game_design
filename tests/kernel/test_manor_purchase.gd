@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Buying land (owner 2026-09-14): where the crown may buy a manor, from
+## Buying land (2026-09-14): where the crown may buy a manor, from
 ## which purse, and what a manor bought across the border becomes.
 ##
 ## - Your own province, and the realm's provinces bordering it: the LORD's

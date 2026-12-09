@@ -99,8 +99,8 @@ func test_the_input_says_which_events_the_view_takes() -> void:
 	var rup := InputEventMouseButton.new()
 	rup.button_index = MOUSE_BUTTON_RIGHT
 	rup.pressed = false
-	# A right release over the ground now offers a spy there (owner
-	# 2026-09-28, SpyOrderMenu's ground_menu_requested) — only a release
+	# A right release over the ground now offers a spy there 
+	# (2026-09-28, SpyOrderMenu's ground_menu_requested) — only a release
 	# over the sky (no ground under the pointer) still falls through.
 	assert_true(input.handle(rup), "a right release on the ground offers a spy")
 	var hover := InputEventMouseMotion.new()
@@ -117,8 +117,8 @@ func after_all() -> void:
 	Map3DWorldCache.clear()
 
 
-## Zooming out stops where the SCALE BAR would read past its cap (owner
-## 2026-09-20: "设置zoom out标尺最多150km"; the 1-2-5 ladder makes that 100 km).
+## Zooming out stops where the SCALE BAR would read past its cap 
+## (2026-09-20: "设置zoom out标尺最多150km"; the 1-2-5 ladder makes that 100 km).
 func _bar_reading(v: Map3DView) -> float:
 	var bar := Map3DHud.scale_bar_for(v.metres_per_pixel() * v.map_units_per_metre(),
 		session.kernel.data.bal("map_scale_bar_max_px"), v.map_unit())

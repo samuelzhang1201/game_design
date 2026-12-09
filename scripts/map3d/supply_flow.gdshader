@@ -1,4 +1,4 @@
-// A FLOWING supply line (Map3DSupplyLines; owner 2026-10-07: a solid gold
+// A FLOWING supply line (Map3DSupplyLines; 2026-10-07: a solid gold
 // line with a sense of flow): a matte ochre-gold core in a thin umber edge
 // that holds it on water, grass and sand alike (no glow, no streaks), with
 // small umber chevrons inside the line drifting town -> army, so the way the

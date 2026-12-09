@@ -55,7 +55,7 @@ project, so a bitmap imported for the first time already has it, and
 pack's bitmaps ever loses `compress/mode=0` or that flag. If it does fail,
 fix the `.import` — do not "fix" the test.
 
-## 2. Bindings — the owner's decisions (`data/maps/<id>/`)
+## 2. Bindings — the decisions (`data/maps/<id>/`)
 
 - `realm_bindings.csv` — which kingdom is `player_realm`, `raider_realm`,
   `neighbor_realm`, `empire_realm`. The authored story assumes the raider

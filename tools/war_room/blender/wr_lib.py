@@ -1,4 +1,4 @@
-# War-room art helpers, exec'd inside the owner's Blender (scene WarRoomArt).
+# War-room art helpers, exec'd inside the Blender (scene WarRoomArt).
 # Game coords (x, y up, z south) -> Blender (x, -z, y).
 import bpy, bmesh, math
 from mathutils import Vector, Matrix

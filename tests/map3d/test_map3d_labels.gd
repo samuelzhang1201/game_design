@@ -1,11 +1,11 @@
 extends SessionTest
-## Kingdom names on the 3D map (owner 2026-09-18, the migration list's
+## Kingdom names on the 3D map (2026-09-18, the migration list's
 ## second item): the 2D map's lettering — blackletter in the name's own case,
 ## the coast ink, faint — standing upright on the HUD over each kingdom's
 ## LIVE label anchor, pinned to it, sized as a map_label_scale_px-pack-px-tall
 ## word on the ground seen from the camera, and shown only at the far zoom: it
-## fades out from map_label_fade_from_px to map_label_hide_px (owner
-## 2026-10-10: 国家名字无论我视角如何调整都会显示，很碍事). The built scene is
+## fades out from map_label_fade_from_px to map_label_hide_px 
+## (2026-10-10: 国家名字无论我视角如何调整都会显示，很碍事). The built scene is
 ## git-ignored, so the view loads a flat fixture world.
 
 const RunDir := preload("res://tests/run_dir.gd")
@@ -145,7 +145,7 @@ func after_all() -> void:
 	Map3DWorldCache.clear()
 
 
-# --- the capital's name (owner 2026-10-12: 远景时让国都名字更突出) -----------------
+# --- the capital's name (2026-10-12: 远景时让国都名字更突出) -----------------
 
 ## The view's capital entry, from its HUD's Labels piece (the view itself is
 ## held to its line cap by test_map3d_shape.gd).

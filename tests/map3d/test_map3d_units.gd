@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## MILITARY's 3D pieces (owner 2026-09-22): how big one is drawn, which way
+## MILITARY's 3D pieces (2026-09-22): how big one is drawn, which way
 ## it faces, and the box a click hits. Map3DUnits is pure, so all of it is
 ## checked without a camera or a world.
 
@@ -9,13 +9,13 @@ var repo: DataRepository
 
 func before_all() -> void:
 	repo = SuiteData.repo()
-	# Force clear skies so every hand-sum match still holds (task 7, owner 2026-09-27)
+	# Force clear skies so every hand-sum match still holds (task 7, 2026-09-27)
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
 
 
-## The size rule (owner 2026-09-30: 比例缩放需要和游戏视角缩放一致), by hand at
+## The size rule (2026-09-30: 比例缩放需要和游戏视角缩放一致), by hand at
 ## fov 45 and a 1080 px view: metres per px = 2 d tan(22.5) / 1080 =
 ## d x 7.67063e-4; the reference (the opening view) 25 km away, 20 px there.
 func _rule() -> void:
@@ -44,7 +44,7 @@ func test_the_window_height_does_not_change_a_pieces_world_size() -> void:
 		Map3DUnits.height_m(repo, 45.0, 1080.0, 25000.0), 0.01)
 
 
-## A COURIER's mark by a rider's own px (a regiment piece has no mark, owner
+## A COURIER's mark by a rider's own px (a regiment piece has no mark,
 ## 2026-10-10): 1 km per pack px, 50 m per pack px, a 220 px bar, fov 45, a
 ## 600 px view, the opening bar 25 km — the reference 25 / 220 / 0.02 x 600 /
 ## 0.828427 = 4115.1 m. At 12 px there and a 14 px mark, the riders go at
@@ -64,7 +64,7 @@ func test_far_out_a_courier_becomes_his_mark() -> void:
 
 
 ## A piece walks while it has somewhere to go and its start has come — not
-## "it moved this frame" (owner 2026-09-30: 走路速度怎么时快时慢).
+## "it moved this frame" (2026-09-30: 走路速度怎么时快时慢).
 ## Perf 2026-10-02: a figure's animation runs only while its piece is shown
 ## (behind the camera it is hidden).
 func test_a_hidden_piece_stops_animating() -> void:
@@ -117,7 +117,7 @@ func test_a_marching_piece_faces_its_heading() -> void:
 		PI * 0.5, 0.0001)
 
 
-## A regiment piece faces the way it last ADVANCED (owner 2026-10-10:
+## A regiment piece faces the way it last ADVANCED (2026-10-10:
 ## 应当固定向他们之前前进的方向前方): with no heading it stands at REST — south,
 ## +Z, toward where the opening camera stands — a fixed world heading with no
 ## camera term, so a pan never turns it.
@@ -201,7 +201,7 @@ func test_the_menu_rows_are_data_and_every_one_is_a_real_order() -> void:
 		assert_ne(String(row["label"]), "", code + " needs something to call it")
 
 
-# --- the walk between two days (owner 2026-09-24: 应该可以看到动画移动过去) ---
+# --- the walk between two days (2026-09-24: 应该可以看到动画移动过去) ---
 
 func _walker(s: GameState) -> String:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
@@ -222,7 +222,7 @@ func test_a_days_march_in_world_metres_and_the_snap() -> void:
 		day_world * repo.bal("map3d_unit_snap_days"), 0.001)
 
 
-## Owner 2026-09-28: the piece walks the kernel's NEXT day as the day runs,
+## 2026-09-28: the piece walks the kernel's NEXT day as the day runs,
 ## from where it stood when the day (or its order) turned.
 func test_along_day_walks_by_the_days_share() -> void:
 	var day := {"from": Vector2.ZERO, "to": Vector2(30.0, 40.0), "s0": 0.0}
@@ -234,7 +234,7 @@ func test_along_day_walks_by_the_days_share() -> void:
 	assert_eq(Map3DUnits.along_day(day, 0.75), Vector2(15.0, 20.0))
 
 
-# --- seating on a slope (owner 2026-09-24: 斜面上兵人的一部分会被地图盖住) ---
+# --- seating on a slope (2026-09-24: 斜面上兵人的一部分会被地图盖住) ---
 
 func _ring() -> PackedVector2Array:
 	return Map3DUnits.footprint(Vector2(10.0, 10.0), 0.0, 1.0, 8)
@@ -289,7 +289,7 @@ func test_a_footprint_turns_and_scales_with_the_piece() -> void:
 	assert_almost_eq(widest, 6.0, 0.001, "3 m half length x 2 scale, along x")
 
 
-## The MARCH clip keeps pace with the ground (owner 2026-09-27), by hand: a
+## The MARCH clip keeps pace with the ground (2026-09-27), by hand: a
 ## piece at scale 40 crossing 20 world m/s covers 0.5 model m/s; a 2 s clip
 ## that walks 1.0 model m a loop plays at 0.5 x 2 / 1.0 = 1.0.
 func test_the_march_plays_at_the_grounds_pace() -> void:
@@ -312,7 +312,7 @@ func test_the_gait_rate_follows_the_ground_within_its_bounds() -> void:
 	assert_eq(Map3DUnitRig.gait_rate(12.0, 4.0, 1.2, 0.0, 0.5, 3.0), 1.0, "no stride known: normal speed")
 
 
-## The gait is timed from the day's PLAN (owner 2026-09-30: 走路速度怎么时快时
+## The gait is timed from the day's PLAN (2026-09-30: 走路速度怎么时快时
 ## 慢), by hand: 800 world m over a whole 8 s day at 1x is 100 m/s; at 4x 400;
 ## a day whose march starts at share 0.5 has 4 s left, so 200 m/s at 1x.
 func test_the_walk_speed_is_the_days_plan() -> void:
@@ -333,7 +333,7 @@ func test_the_walk_speed_follows_the_route_corners() -> void:
 	assert_almost_eq(Map3DUnitRig.walk_speed(day, 8.0, 1), 87.5, 0.001)
 
 
-## An exact-pace arm (army_art.csv exact_pace, owner 2026-10-14: 步伐和移动能够
+## An exact-pace arm (army_art.csv exact_pace, 2026-10-14: 步伐和移动能够
 ## 完全匹配): its feet keep the ground at ANY speed — no anim bounds, no
 ## per-figure jitter. By hand: 100 m/s world at k 10 is 10 model m/s; a 2 s
 ## loop over 4 m is 2 m/s natural, so x5 — past anim_max 2.0, every figure alike.
@@ -358,12 +358,12 @@ func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
 	node.free()
 
 
-## The infantry is an exact-pace arm (owner 2026-10-14), and the piece carries it.
+## The infantry is an exact-pace arm (2026-10-14), and the piece carries it.
 func test_the_infantry_keeps_exact_pace() -> void:
 	assert_eq(String(repo.army_art["infantry"].get("exact_pace", "")), "1")
 
 
-## The chip hangs over the HEAD (owner 2026-09-30: 兵人的icon和模型间隔太远了),
+## The chip hangs over the HEAD (2026-09-30: 兵人的icon和模型间隔太远了),
 ## never above the figure's box: with a spear the box's top is its tip, with the
 ## sword-and-shield knight (2026-10-19) it is the helmet itself.
 func test_the_chip_hangs_at_the_head() -> void:

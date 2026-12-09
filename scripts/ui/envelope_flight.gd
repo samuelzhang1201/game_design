@@ -1,6 +1,6 @@
 class_name EnvelopeFlight
 extends Control
-## A wax-sealed envelope flying to the Missive tab (owner 2026-09-28, spec
+## A wax-sealed envelope flying to the Missive tab (2026-09-28, spec
 ## 2026-09-28 §2): it shrinks from `from` toward an envelope over
 ## missive_seal_s, then rides a quadratic arc to `to` over missive_fly_s,
 ## turning missive_fly_turns times, and frees itself. The project's first Tween.

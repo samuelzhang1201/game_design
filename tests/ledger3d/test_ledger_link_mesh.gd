@@ -46,7 +46,7 @@ func test_the_mesh_carries_both_custom_channels() -> void:
 	assert_true(m.surface_get_format(0) & (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) != 0)
 
 
-## Owner 2026-10-01 (a bigger wobble): each vertex carries its own end's star
+## 2026-10-01 (a bigger wobble): each vertex carries its own end's star
 ## and the far end's — seed, drawn radius, selected — so link.gdshader moves
 ## both ends by their stars' own wobble.
 func test_each_vertex_carries_both_ends_stars() -> void:

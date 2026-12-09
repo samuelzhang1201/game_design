@@ -1,6 +1,6 @@
 class_name ManorBadges
 extends RefCounted
-## The MANORS view's output badges (owner 2026-09-13 on the 2D map as
+## The MANORS view's output badges (2026-09-13 on the 2D map as
 ## ECONOMY's; 2026-09-19 on the 3D map, and ECONOMY folded into MANORS): a
 ## working manor's chief good as its icon in a disc ringed in the good's
 ## CATEGORY colour, over a chip with its units. Shared by both maps so
@@ -69,7 +69,7 @@ static func draw(ci: CanvasItem, repo: DataRepository, badges: Array) -> void:
 	var disc := MapPalette.named(repo, "manor_badge")
 	var chip := MapPalette.named(repo, "manor_label_bg")
 	var ink := MapPalette.named(repo, "manor_label_ink")
-	# The chip's number: its own key (owner 2026-09-28: a dark chip with light
+	# The chip's number: its own key (2026-09-28: a dark chip with light
 	# figures), the outline ink when a palette has none.
 	var text_ink := MapPalette.named(repo, "manor_label_text") if repo.palette.has("manor_label_text") else ink
 	# A good with no art draws its category glyph on the disc: its own key, so a

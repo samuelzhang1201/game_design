@@ -1,4 +1,4 @@
-"""MARCH from real motion capture (owner 2026-09-28: 走路动作太像一个机器人了，双腿
+"""MARCH from real motion capture (2026-09-28: 走路动作太像一个机器人了，双腿
 弯曲程度不自然。双手摆动也不自然，要真实双手可以自然下垂，身体随走路动作自然晃动).
 One cycle of CMU 02_01 (walk_02_01.json, by mocap_extract.py) drives `inf_rig`:
 the pelvis's bob, sway, turn and roll, the chest's counter-turn, each ankle's
@@ -36,7 +36,7 @@ rig = bpy.data.objects["inf_rig"]
 pb = rig.pose.bones
 REST = {b.name: b.matrix_local.copy() for b in rig.data.bones}
 
-# owner 2026-09-29: 走路的时候，长矛应该扛在肩上，茅尖指向斜后上方. The right fist holds the
+# 2026-09-29: 走路的时候，长矛应该扛在肩上，茅尖指向斜后上方. The right fist holds the
 # shaft before the right shoulder, the shaft laid over the pauldron, its tip up and behind, its
 # butt down in front; both points ride the chest, so the spear sways with the body.
 SHOULDER = globals().get("SHOULDER", True)
@@ -235,7 +235,7 @@ def depth(b):
 
 
 CLOAK = sorted(b.name for b in rig.data.bones if b.name.startswith("cloak."))
-# the cloak's motion (owner 2026-09-29: 走路的时候披风要飘动), degrees per link of each chain, top
+# the cloak's motion (2026-09-29: 走路的时候披风要飘动), degrees per link of each chain, top
 # link first: MARCH streams it back and swings it each step, the swing running down the chain
 # and growing, the side chains swaying against each other with the hips; GARRISON a breeze
 CLOAK_MOTION = {

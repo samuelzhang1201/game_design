@@ -55,7 +55,7 @@ func test_two_against_one_fight_in_two_zones_that_never_overlap() -> void:
 
 
 func test_a_crowded_zone_deepens_into_the_ground_between_the_lines_and_never_widens() -> void:
-	# owner 2026-12-05: 不要擅自把战场扩大！混战战场就是双方对峙的中间那一块
+	# 2026-12-05: 不要擅自把战场扩大！混战战场就是双方对峙的中间那一块
 	# spans (-1, 5): 6 long. 4 figures 3 apart need 4 x 3² = 36, so 6 deep; the lines stand 4 apart,
 	# 0.5 clear before each leaves 3: the zone is 3 deep and still 6 long
 	var units := {"A": _unit("a", "A", [0.0, 4.0], -2.0), "B": _unit("b", "B", [0.0, 4.0], 2.0)}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Move a checkout's assets into the 2D / 3D layout (owner 2026-09-30).
+"""Move a checkout's assets into the 2D / 3D layout (2026-09-30).
 
 The rule:
     assets/3D/{category}/{object}/      every 3D asset the game uses

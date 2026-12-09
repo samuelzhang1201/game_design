@@ -12,7 +12,7 @@ var view: LedgerView3D
 
 ## The pending reason of a check that holds on the thinned realm but not yet at
 ## the density the army split brought.
-const DENSITY_PENDING := "owner ruling pending: LEDGER War density after the army split (spec 2026-10-07-army-split-and-ground)"
+const DENSITY_PENDING := "ruling pending: LEDGER War density after the army split (spec 2026-10-07-army-split-and-ground)"
 
 
 func before_each() -> void:
@@ -129,7 +129,7 @@ func test_selecting_a_star_lights_its_lineage_and_fades_the_rest() -> void:
 	assert_lte(faint, pow(repo.bal("ledger_focus_fade"), 2.2) + 0.001, "the rest at the focus fade, as the eye reads it")
 
 
-## Owner 2026-10-01 (the hybrid lineage): a regiment lights its supply chain
+## 2026-10-01 (the hybrid lineage): a regiment lights its supply chain
 ## beyond its neighbours, and the camera frames the full-strength lineage.
 func test_a_regiment_lights_and_frames_its_supply_chain() -> void:
 	_show()
@@ -155,7 +155,7 @@ func test_a_regiment_lights_and_frames_its_supply_chain() -> void:
 	assert_gt(framed.size(), 3, "more than its neighbours")
 
 
-## Owner 2026-10-01: the selected lineage reads WHOLE whatever the tab — in
+## 2026-10-01: the selected lineage reads WHOLE whatever the tab — in
 ## War, a regiment's chain through the Economy cluster is not dimmed by the
 ## tab; only what lies outside the lineage is.
 func test_the_lineage_reads_whole_in_any_tab() -> void:
@@ -224,7 +224,7 @@ func test_a_star_is_picked() -> void:
 	_show()
 	var id := "character:you"
 	assert_eq(view._pick(_visible_star_point(id)), {"kind": "sphere", "id": id})
-	assert_eq(view.camera().projection, Camera3D.PROJECTION_PERSPECTIVE, "the chart is only ever 3D (owner 2026-10-01)")
+	assert_eq(view.camera().projection, Camera3D.PROJECTION_PERSPECTIVE, "the chart is only ever 3D (2026-10-01)")
 	assert_false(view.has_method("set_flat"), "the flat 2D view is gone")
 
 
@@ -425,7 +425,7 @@ func test_every_cluster_title_stands_at_the_opening_view() -> void:
 
 
 ## ...and on the campaign as the game shows it, every unit a star. Pending
-## while the owner rules on the War cluster's density; it turns live by
+## while the War cluster's density is ruled on; it turns live by
 ## itself once every title stands.
 func test_every_cluster_title_stands_at_the_opening_view_at_real_density() -> void:
 	var missed := _titles_missed()
@@ -564,8 +564,8 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 	if not unnamed.is_empty():
 		# the camp lattice's pitch (4400 m, spec 2026-10-14-unit-clearance, R-A) spreads
 		# the War cluster over three times the ground, as the army split once packed it
-		# tighter: a layout question for the LEDGER's owner, like the density rulings above
-		pending("owner ruling pending: LEDGER hubs after the clearance pitch: unnamed at the opening view: %s" % str(unnamed))
+		# tighter: a layout question for a ruling, like the density rulings above
+		pending("ruling pending: LEDGER hubs after the clearance pitch: unnamed at the opening view: %s" % str(unnamed))
 		return
 	# its gauge row is drawn when it is hovered or selected (Task 11 fix round
 	# 3, S1a), under its name
@@ -857,8 +857,8 @@ func test_the_war_names_are_short_near_and_only_the_selected_has_gauges() -> voi
 	assert_eq(_war_names_wrong(), [])
 
 
-## The same on the campaign as the game shows it. Pending while the owner
-## rules on the War cluster's density; it turns live by itself once the
+## The same on the campaign as the game shows it. Pending while the War cluster's density
+## is ruled on; it turns live by itself once the
 ## names sit by their stars again.
 func test_the_war_names_are_short_near_and_only_the_selected_has_gauges_at_real_density() -> void:
 	var wrong := _war_names_wrong()

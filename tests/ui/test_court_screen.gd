@@ -39,7 +39,7 @@ func test_screen_builds_suggestion_executes_and_labels_are_natural_language() ->
 	buttons[0].pressed.emit()
 	await wait_process_frames(2)
 	assert_ne(session.kernel.state.recent_outcomes, [], "the click must actually execute an order")
-	# There is no End Turn (owner 2026-09-14): an order never moves the month.
+	# There is no End Turn (2026-09-14): an order never moves the month.
 	assert_null(screen.find_child("EndTurn", true, false))
 	assert_eq(session.kernel.state.tick, 1)
 
@@ -202,7 +202,7 @@ func test_council_column_opens_from_the_handle_and_leaves() -> void:
 	assert_false(side.visible, "LEAVE hides it")
 	assert_almost_eq(screen.find_child("MapPanel", true, false).get_global_rect().end.x, wide, 1.0)
 
-## The map shows whole until something is chosen (owner 2026-11-26): the facts
+## The map shows whole until something is chosen (2026-11-26): the facts
 ## column is hidden, the map runs to the screen's margin under it, and the
 ## top bar's Crown opens and closes the realm's card.
 func test_the_column_is_hidden_until_something_is_chosen() -> void:

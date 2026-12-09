@@ -1,5 +1,5 @@
 """Transplant a re-keyed cavalry MARCH into the shipped cavalry.glb, nothing else (LOCO-CAV-MARCH,
-owner ruling 2026-11-13).
+ruling 2026-11-13).
 
     python3 tools/units3d/cavalry_rig/march_transplant.py SHIPPED.glb EDITED.glb
 

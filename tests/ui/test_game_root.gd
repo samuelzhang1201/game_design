@@ -48,7 +48,7 @@ func _confirm_encounter() -> void:
 		return
 	var out: Dictionary = session.run(&"resolve_battle_decision", [String(pending["token"]), "continue"])
 	assert_eq(out.get("status"), "accepted")
-	assert_gt(session.clock.speed, 0, "the face-off's continue runs the clock on (owner 2026-12-03)")
+	assert_gt(session.clock.speed, 0, "the face-off's continue runs the clock on (2026-12-03)")
 
 func test_encounter_stops_catchup() -> void:
 	var root := _battle_root()
@@ -285,7 +285,7 @@ func test_encounter_controller_routes_requests_and_restores_confirmation() -> vo
 	panel.decision_selected.emit(String(pending["token"]), "continue")
 	assert_false(panel.visible)
 	assert_false(session.clock.is_holding("battle_decision"))
-	assert_gt(session.clock.speed, 0, "the click runs the clock on (owner 2026-12-03)")
+	assert_gt(session.clock.speed, 0, "the click runs the clock on (2026-12-03)")
 	root._process(0.0)
 	assert_eq(session.kernel.state.day, 11, "the routed choice permits the already-paid day to finish")
 
@@ -353,7 +353,7 @@ func test_space_starts_campaign() -> void:
 	# begin_with, so campaign start lands on exactly tick 1.
 	assert_eq(session.kernel.state.tick, 1)
 
-## Owner 2026-10-10 (no stall as the game opens): Start makes the reign and
+## 2026-10-10 (no stall as the game opens): Start makes the reign and
 ## its opening month in one frame, under the title, and lays the first screen
 ## in the next; a second Start in between begins nothing more.
 func test_the_reign_begins_over_two_frames() -> void:
@@ -439,7 +439,7 @@ func test_pause_menu_save_then_load_resumes_at_court() -> void:
 	assert_false(r.pause_menu().visible)
 
 ## A save carrying an unresolved event resumes on the court with the event
-## waiting as its presenter's matter, as in play (owner 2026-10-02: 统一改成
+## waiting as its presenter's matter, as in play (2026-10-02: 统一改成
 ## 由大臣头像提示); clicking the presenter brings its choices on.
 func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	var r := _root()
@@ -461,7 +461,7 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	assert_gt(r.current_screen.reply_buttons().size(), 0,
 		"the loaded event's choices are live")
 
-## The HEIGHTS tab (owner request 2026-09-12): the relief is a theme you ask
+## The HEIGHTS tab (2026-09-12): the relief is a theme you ask
 ## for, so it starts off and the tab hands it to the screen's map.
 func test_heights_tab_toggles_the_maps_height_theme() -> void:
 	session.run(&"start_campaign", [42])
@@ -478,7 +478,7 @@ func test_heights_tab_toggles_the_maps_height_theme() -> void:
 	assert_true(r.height_view())
 	assert_eq(r.current_screen.map3d_view().manor_theme(), "heights", "the map follows the tab")
 
-## Owner 2026-09-17: a WAR ROOM tab; since 2026-10-01 it opens the plotting
+## 2026-09-17: a WAR ROOM tab; since 2026-10-01 it opens the plotting
 ## room over the map, not an info table.
 func test_the_war_room_tab_opens_the_plotting_room() -> void:
 	assert_true("WAR ROOM" in BottomBar.TABS)
@@ -494,7 +494,7 @@ func test_the_war_room_tab_opens_the_plotting_room() -> void:
 	assert_true(r.war_room_screen().visible)
 	assert_false(r.info_screen().visible, "no info table opens for it")
 
-## The clock (owner 2026-09-13): play is the only switch (owner 2026-09-14).
+## The clock (2026-09-13): play is the only switch (2026-09-14).
 ## The reign opens on the council, still talking, and pressing play moves
 ## time there too; on the court, at a speed, days pass in real time and
 ## works finish; paused, nothing moves. Days are waited for, not counted in
@@ -538,7 +538,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	session.kernel.data.balance["time_day_seconds"] = day_s
 
 
-## Final review (owner 2026-09-18): the bench's clock hold writes the state
+## Final review (2026-09-18): the bench's clock hold writes the state
 ## through the session, never from GameRoot.
 func test_game_holds_the_day_short_of_the_month_end() -> void:
 	session.run(&"start_campaign", [42])
@@ -549,7 +549,7 @@ func test_game_holds_the_day_short_of_the_month_end() -> void:
 	assert_true(session.run(&"hold_day_before_month_end", [25]))
 	assert_eq(session.kernel.state.day, 1, "rolled back to the month's first day")
 
-## Owner 2026-09-19: the menu switches the music off, and the choice is
+## 2026-09-19: the menu switches the music off, and the choice is
 ## remembered across sessions (user settings, apart from any save). The
 ## suite's pre-run hook points the settings at a test file.
 func test_the_menu_switches_the_music_off_and_remembers() -> void:
@@ -570,7 +570,7 @@ func test_the_menu_switches_the_music_off_and_remembers() -> void:
 	assert_false(again.bgm_player().stream_paused, "and back on")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 
-## Owner 2026-10-02 (开启游戏后的GPU占用很快又是100%): the menus' Frame rate
+## 2026-10-02 (开启游戏后的GPU占用很快又是100%): the menus' Frame rate
 ## row caps Engine.max_fps at a first run's ui_frame_cap_default, cycles the
 ## balance.csv choices (0 = unlimited) and is remembered; the suite forces 0
 ## (tests/pre_run.gd) and a cap forced over the setting is the one that runs.
@@ -616,7 +616,7 @@ func _space() -> InputEventKey:
 	key.pressed = true
 	return key
 
-## Owner 2026-09-30 (空格键可以暂停或者继续游戏): Space stops a running clock
+## 2026-09-30 (空格键可以暂停或者继续游戏): Space stops a running clock
 ## and runs a stopped one again at the speed it last ran.
 func test_space_pauses_and_resumes_the_game() -> void:
 	var r := _root()
@@ -640,7 +640,7 @@ func test_space_pauses_and_resumes_the_game() -> void:
 	assert_eq(session.clock.speed, 0, "a space typed in a text box is a space")
 	box.queue_free()
 
-## Owner 2026-09-30 (游戏开始的UI和游戏内的menu功能要一致): the title screen and
+## 2026-09-30 (游戏开始的UI和游戏内的menu功能要一致): the title screen and
 ## the pause menu carry the same settings rows and the same Quit, and a
 ## setting turned in one is read in the other.
 func test_the_title_and_pause_menus_share_their_settings() -> void:
@@ -661,7 +661,7 @@ func test_the_title_and_pause_menus_share_their_settings() -> void:
 		"the pause menu's row follows")
 	r.settings().set_dev_mode(was)
 
-## Owner 2026-10-10 (无论是不是dev模式，FPS都可以显示，加一个FPS on/off的按钮在
+## 2026-10-10 (无论是不是dev模式，FPS都可以显示，加一个FPS on/off的按钮在
 ## menu): the FPS row shows the frame counter whatever DEV MODE says, and
 ## the choice is remembered.
 func test_the_fps_row_shows_the_counter_apart_from_dev_mode() -> void:

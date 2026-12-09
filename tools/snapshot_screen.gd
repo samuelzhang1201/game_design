@@ -67,7 +67,7 @@ var _scale := 2.0
 ## so the project's own window/stretch settings apply — content scale, font
 ## oversampling, the canvas texture filter, all of it. A SubViewport plus a
 ## scaled Control looks similar and is NOT the same path: it cannot show what
-## a fractional window size does to the game (owner 2026-09-12).
+## a fractional window size does to the game (2026-09-12).
 var _res := Vector2i.ZERO
 var _viewport: SubViewport
 var _frames := 0
@@ -98,7 +98,7 @@ var _manor := ""
 ## its card in the left column; --hover-icon N then rests the pointer, by
 ## real mouse-motion events, on the Nth control of that card that carries a
 ## tooltip (0 the first), so the shot shows the tooltip as the player sees it
-## (owner 2026-10-01: a town card's icon tooltip read dark on dark).
+## (2026-10-01: a town card's icon tooltip read dark on dark).
 var _town := ""
 ## --regiment CODE opens that regiment's card in the left column ("first":
 ## the player's first land regiment), as a click on its piece does.
@@ -142,7 +142,7 @@ var _sets: Array = []
 ## --war-exec res://x.gd: a scratch script for a room variant that a property
 ## cannot express (a light added, a mesh laid): `X.new().apply(view)` once the
 ## room is open and its sheet laid, before the --set values. Variants only —
-## what the owner picks is then authored in the scene through the editor.
+## what is picked is then authored in the scene through the editor.
 var _war_execs: Array[String] = []
 ## The resources --set changed, held so the cache keeps the changed copy
 ## (a resource nothing holds is freed, and the next load reads the file).
@@ -160,8 +160,8 @@ var _day_share := -1.0
 ## the 3D map (spec 2026-09-29-weather-visuals) — the look only, the kernel's
 ## weather is untouched.
 var _weather := ""
-## --march3d fx,fy (with --screen root) plays the player's march as the owner
-## specified it (2026-09-24, 2026-09-27): a left click on the first regiment's
+## --march3d fx,fy (with --screen root) plays the player's march as specified
+## (2026-09-24, 2026-09-27): a left click on the first regiment's
 ## piece opens its orders, MARCH is chosen, the pointer is put at that share of
 ## the 3D map (the aim's ruler follows it); with --march-confirm a left click
 ## there opens the confirm panel (MarchConfirmPanel), and --march-commit then
@@ -184,7 +184,7 @@ var _march_bend := Vector2(-1, -1)
 ## the view's switch, never GameRoot's, which would write the player's settings.
 var _dev := false
 ## --pause-menu (with --screen root): opens the pause menu at frame 20, as the
-## MENU button does, to set it beside the title screen's (owner 2026-09-30:
+## MENU button does, to set it beside the title screen's (2026-09-30:
 ## the two are one menu).
 var _pause_menu := false
 ## --title (with --screen root): stays on GameRoot's own title screen, the menu
@@ -198,7 +198,7 @@ var _title_click := ""
 var _title_click_frame := -1
 ## --council-click N@F (with --screen root): at frame F a real left click on the
 ## Nth councillor's miniature by the council seal (0 the nearest the seal), so
-## the shot shows the audience it opens (owner 2026-10-02); --council-hover N@F
+## the shot shows the audience it opens (2026-10-02); --council-hover N@F
 ## rests the pointer on it instead, for its tooltip.
 var _council_click := -1
 ## --click-reply N@F (with --screen root): at frame F a real left click on the
@@ -329,8 +329,8 @@ var _war_room := false
 ## --war-room-at F (with --war-room): the frame the WAR ROOM tab is clicked
 ## (default 30), so a run with --speed can open the room mid-march. Every run
 ## prints `war sync`: each regiment's spot by the kernel, where the 3D map
-## DRAWS it and where the room's piece stands, all in pack px (owner
-## 2026-10-02: the room's pieces stand where the map shows them).
+## DRAWS it and where the room's piece stands, all in pack px 
+## (2026-10-02: the room's pieces stand where the map shows them).
 var _war_room_at := 30
 var _war_focus := ""
 var _war_commit := false
@@ -660,7 +660,7 @@ func _ready() -> void:
 	_title = args.has("--title")
 	_quiet = args.has("--quiet")
 	# --still: the window takes no input at all, so a pointer resting over the
-	# shot's window (the owner's own mouse) cannot hover a kingdom, show a
+	# shot's window (its own mouse) cannot hover a kingdom, show a
 	# town's name or zoom the map; never with a flag that clicks or hovers.
 	if args.has("--still"):
 		get_tree().root.gui_disable_input = true
@@ -1093,7 +1093,7 @@ func _process(_delta: float) -> void:
 					MapTerrain.cell_center(session.kernel.data, session.kernel.data.cells[cell]))
 				_root.current_screen.map3d_view().select_object({"kind": "manor", "cell": cell})
 				_root.current_screen.detail_panel().show_manor(cell)
-		# A march is given on a PAUSED clock (owner 2026-09-27): with --march3d
+		# A march is given on a PAUSED clock (2026-09-27): with --march3d
 		# the clock starts only once the order is in, as the player's play would.
 		if _speed >= 0 and _march3d.x < 0.0 and _spy3d.is_empty():
 			_start_clock()
@@ -1870,7 +1870,7 @@ func _seed_war_hint() -> void:
 
 
 ## --war-box: a real click on the blue row's crayon (ours lit, nothing in hand),
-## then a real plain drag round the spread regiments' pieces (owner 2026-10-11).
+## then a real plain drag round the spread regiments' pieces (2026-10-11).
 func _war_box_select(view: WarRoomView, roll: WarToolRoll) -> void:
 	var stick := roll.slot("blue", "blue")
 	if stick != null:

@@ -1,16 +1,16 @@
 class_name Map3DGroundWind
 extends RefCounted
-## The wind's stage in the patched Terrain3D shader (owner 2026-09-30:
+## The wind's stage in the patched Terrain3D shader (2026-09-30:
 ## 草缓缓的随风摇摆…麦穗摇曳), spliced in by Map3DGroundTint.patch: waves of
 ## light and shade rolling down the wind over the crops (bake/fields.png's
 ## sown share) and, fainter, open level grass away from the woods — near, the
 ## crop's own waves; far out, broad gusts the Wind node's far_scale times as big
-## and as fast, so the wind still reads at the opening zoom (owner: 我并没有
+## and as fast, so the wind still reads at the opening zoom (我并没有
 ## 看到麦浪和树摇 — the first cut was gone by 9 km). Map3DLayerWind advances
 ## wind_time only while the clock runs. Runs after the woods' stage and
 ## before the weather's, whose uniforms it reads.
 ##
-## The SHEEN (owner 2026-09-30: 草地随风飘扬的质感 — blades cannot be drawn: at
+## The SHEEN (2026-09-30: 草地随风飘扬的质感 — blades cannot be drawn: at
 ## the closest zoom a screen pixel is a metre of ground): a crest is grass
 ## laid over by the gust, showing its paler, greyer side — strongest where the
 ## wind blows AWAY from the eye, so the stalks lie over toward the far side
@@ -19,7 +19,7 @@ extends RefCounted
 ## drifting slower than the waves and faded out before they alias.
 
 const UNIFORMS := """
-// The WIND (owner 2026-09-30: 草缓缓的随风摇摆…麦穗摇曳): waves of light and
+// The WIND (2026-09-30: 草缓缓的随风摇摆…麦穗摇曳): waves of light and
 // shade rolling down the wind over the crops (bake/fields.png's sown share)
 // and, fainter, the open grass; stalks bent by a gust show their lighter
 // side. Map3DLayerWind advances wind_time only while the clock runs; a wet or
@@ -56,7 +56,7 @@ uniform float wind_gust_cover = 0.35;
 uniform float wind_dash_len = 2.5;
 uniform float wind_dash_cover = 0.4;
 
-// One set of waves over the grass (owner 2026-09-30: 看上去就像是雾气飘过一下，
+// One set of waves over the grass (2026-09-30: 看上去就像是雾气飘过一下，
 // 不像是草地的起伏 — round soft blobs read as mist): thin crests ACROSS the
 // wind, each rising fast and falling slowly behind like a rolling ripple,
 // bent and broken by noise, and only where a gust is passing, so they come

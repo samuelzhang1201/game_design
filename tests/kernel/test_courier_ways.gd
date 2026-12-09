@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## How a courier goes off the road network and along rivers (owner 2026-10-11:
+## How a courier goes off the road network and along rivers (2026-10-11:
 ## he goes round slopes like a march, crosses water, takes rivers at 80% of
 ## road pace). Fixtures in pack px on beria's measure (1 px = 1000 m); every
 ## height tier is forced to 1000 so the hand sums hold.

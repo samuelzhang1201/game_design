@@ -1,7 +1,7 @@
 @tool
 class_name BoardStyle
 extends StyleBox
-## THE WAR TABLE's tally board (owner 2026-10-01): a plank of darkened oak
+## THE WAR TABLE's tally board (2026-10-01): a plank of darkened oak
 ## lying on the table under the two purses — the table's own planks drawn
 ## darker (ui_table_palette.csv `board`), a lit top edge, a brass nail at each
 ## end, and the table's one shadow thrown down-right.

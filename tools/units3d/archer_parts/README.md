@@ -1,6 +1,6 @@
 # The longbowman (archers)
 
-The owner's parts Tripo archer (`assets/3D/model_wip/tripo_inbox/units/no-rigging/archers/archer.glb`,
+the parts Tripo archer (`assets/3D/model_wip/tripo_inbox/units/no-rigging/archers/archer.glb`,
 2026-11-27) on the infantry's rig contract, driven by the supplied Mixamo clips
 (`assets/3D/model_wip/Motion/arhcer`). Built in Blender (git-ignored work folder
 `assets/3D/model_wip/blender_output/archer/`, its `README.md` and `scripts/`); installed by `game_export.py`

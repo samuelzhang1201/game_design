@@ -1,8 +1,8 @@
 # The courier re-rigged and re-animated (the cavalry's method)
 
-Owner 2026-10-07: 请根据最新骑兵动作建模流程，重新设计信使的动作 — on the **existing game mesh** (the herald on
+2026-10-07: 请根据最新骑兵动作建模流程，重新设计信使的动作 — on the **existing game mesh** (the herald on
 the white horse, `courier_build.py`'s output), asked and answered: a **four-beat gallop** and **GALLOP + IDLE**
-only (the game plays no other). Run in the owner's open Blender through the MCP; the royal rig's helpers are
+only (the game plays no other). Run in the open Blender through the MCP; the royal rig's helpers are
 exec'd first (`cavalry_rig/weights` for the welded solve) and this folder points them at the courier:
 
 ```python
@@ -23,7 +23,7 @@ after it.
 | file | what it is |
 | --- | --- |
 | `tripo/courier_rigged_tripo.blend` | `courier_build.py`'s file: the game mesh `courier` (every vertex carries `part_id`), the source of `load` |
-| `tripo/textured.glb`, `parts.glb` | the owner's Tripo generation (kept for a model rebuild) |
+| `tripo/textured.glb`, `parts.glb` | the Tripo generation (kept for a model rebuild) |
 | `rig/courier_rig_work.blend` | the scene `Courier_Rig`: the mesh, `courier_rig` (57 bones), the actions `courier_GALLOP`, `courier_IDLE` |
 | `rig/courier_rigged.glb` | `export.py`'s export: 19,346 tris, one skin, 57 joints, the two clips at 30 fps |
 | `rig/shots/` | `gate3_*.png`, `lab_*` (labels), `w_*` (weights), `gallop_*_sheet.png`, `idle_*sheet.png`, `rump*` (junctions), `gif/<CLIP>.gif` |
@@ -45,7 +45,7 @@ after it.
 
 | clip | frames | what |
 | --- | --- | --- |
-| GALLOP | 14 | the right-lead transverse gallop — LH 0, RH .10, LF .38, RF .50, suspension — duty .29, 2.8 m a loop; every hoof on a periodic PCHIP path (the skill's canter recipe), every leg SOLVED per frame by a deterministic hinge least squares with a small abduction of its first bone (no Blender IK; the legs slant inward, so a planar leg slid its hoof sideways), preferences measured against a standing leg (the mesh walks: the near fore is raised at rest); body pitch / lift / back flex on the footfalls, the neck 2 f late, the tail streaming back and DOWN (it must hide the rump's hem); the rider SIMULATED, not posed (owner 2026-10-07: 上半身过于僵硬): damped springs hung from the saddle and driven by the footfalls' impacts (`rider_springs`, run to steady state, the last loop kept) — his back rounded (`BACK_ARCH` 12°, owner: 他的背弓起来一点 — the pelvis tucked, the lower and upper back rolled forward, the shoulders rounded: a curve, not a fold at the hips), his pelvis takes only a little of the saddle's pitch, his trunk swings on it ~10°, his chest follows ~2 f late, an impact-driven give runs up spine → chest → neck a frame a link, his hips sink on each landing, his head is pulled back to a level gaze (its world travel 54 / 70 mm against 139 / 87 posed; the trunk's timing a grid search for the stillest head, `head_still`), a little roll and twist from the right lead; feet kept in the irons, rein hand following the horse's nod, the staff raked forward so the pennant flies clear of his hat (upright, the far view merged flag and hat into one blob), the pennant streaming, the case bouncing 2 f behind |
+| GALLOP | 14 | the right-lead transverse gallop — LH 0, RH .10, LF .38, RF .50, suspension — duty .29, 2.8 m a loop; every hoof on a periodic PCHIP path (the skill's canter recipe), every leg SOLVED per frame by a deterministic hinge least squares with a small abduction of its first bone (no Blender IK; the legs slant inward, so a planar leg slid its hoof sideways), preferences measured against a standing leg (the mesh walks: the near fore is raised at rest); body pitch / lift / back flex on the footfalls, the neck 2 f late, the tail streaming back and DOWN (it must hide the rump's hem); the rider SIMULATED, not posed (2026-10-07: 上半身过于僵硬): damped springs hung from the saddle and driven by the footfalls' impacts (`rider_springs`, run to steady state, the last loop kept) — his back rounded (`BACK_ARCH` 12°, 他的背弓起来一点 — the pelvis tucked, the lower and upper back rolled forward, the shoulders rounded: a curve, not a fold at the hips), his pelvis takes only a little of the saddle's pitch, his trunk swings on it ~10°, his chest follows ~2 f late, an impact-driven give runs up spine → chest → neck a frame a link, his hips sink on each landing, his head is pulled back to a level gaze (its world travel 54 / 70 mm against 139 / 87 posed; the trunk's timing a grid search for the stillest head, `head_still`), a little roll and twist from the right lead; feet kept in the irons, rein hand following the horse's nod, the staff raked forward so the pennant flies clear of his hat (upright, the far view merged flag and hat into one blob), the pennant streaming, the case bouncing 2 f behind |
 | IDLE | 150 | halted square; breathing, a slow sway, the near hind cocked on its toe for a while, a nod, one swish; the rider looks left, then right, leans to his left and pats the dispatch case twice with his head up (a bow read as dozing at map size), takes up the rein again |
 
 An independent critic compared it with the old clips in the engine (2026-10-07): the new gallop reads as one

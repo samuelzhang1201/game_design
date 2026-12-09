@@ -7,7 +7,7 @@ extends Control
 ## max_value. A row with an `icon` glyph name draws that glyph before its
 ## label. A row with a `dimension` (a data/screens/ui/resource_icons.csv key) draws
 ## that key's art IN PLACE of the label, which becomes the row's floating
-## tooltip (owner 2026-09-13: icons, not words, on the realm card), and the
+## tooltip (2026-09-13: icons, not words, on the realm card), and the
 ## bar starts right after the art.
 
 ## This view's session: the nearest provider above it, found once as the view
@@ -25,7 +25,7 @@ const VALUE_W := 44.0
 const ICON_W := 30.0
 const ICON_PX := 22.0
 const BAR_H := 8.0
-## NAMED rows (owner 2026-09-28, after the UI critique: five gauges told apart
+## NAMED rows (2026-09-28, after the UI critique: five gauges told apart
 ## only by their art had to be hovered to be read): the art, then the name
 ## over a thin bar, the value at the end. Taller, so the bar can sit under
 ## the name instead of beside it in a 240 px column.
@@ -37,7 +37,7 @@ var rows: Array = []
 ## ui_dimension_labels picks it for the realm card).
 var named := false
 var max_value := 1.0
-## TALLY rows (THE WAR TABLE, owner 2026-10-01): a named row writes its gauge
+## TALLY rows (THE WAR TABLE, 2026-10-01): a named row writes its gauge
 ## as the steward's tally marks — one per balance ui_tally_per_mark points,
 ## gated in fives — between its name and its figure, in place of the bar.
 var tally := false

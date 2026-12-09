@@ -19,7 +19,7 @@ Status: Built — the 30 events below are live (`data/story/events.csv`, `data/s
 
 All event selection is **engine math on the seeded RNG stream — the LLM never decides what happens, and never writes how it reads.** Every event story is the fixed, authored Scene prose below; `Voicer.voice_event` has no path to the API and no event prompt exists. Same save + same seed ⇒ same events on the same ticks. `EventSystem` is the only consumer of `state.rng` in the council slice.
 
-**The monthly roll.** A tick is a MONTH of 30 days; the clock runs day by day under play/pause and the month's end is the tick (owner 2026-09-14: no End Turn).
+**The monthly roll.** A tick is a MONTH of 30 days; the clock runs day by day under play/pause and the month's end is the tick (2026-09-14: no End Turn).
 
 1. At most **one event per tick (month)**, rolled at the month's end after the concern scan and the suggestions, so events and council briefings can reference each other. A rolled event **stops the clock** and opens the council, where it plays in the audience window; while it waits, no further event is rolled.
 2. **Chains first:** a scheduled follow-up whose due tick has come fires before any roll.
@@ -35,9 +35,9 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 | `category` | `court` · `realm` · `folk` · `church` · `windfall` · `personal` |
 | `trigger` | `TriggerDsl` clauses joined by `&`, any of them negatable with a leading `!`: `always`, `never` (chained only — a scripted chapter beat), `season=<Season>`, `year>=N`, `trait_at_court=<trait>`, `trait_of=<seat or character id>:<trait>` (ONE person's), `seat_filled=<seat>`, `action_since=<ACTION>:<ticks>`, `flag=<flag>`, `<metric><N>` / `<metric>>N` |
 | `weight` | Relative sampling weight (a constant; state modifiers are not built) |
-| `cooldown_ticks` | Min months before this event can repeat (96 on most rows — written for half-month ticks, 8 years now that a tick is a month; to be redesigned, owner 2026-09-18) |
+| `cooldown_ticks` | Min months before this event can repeat (96 on most rows — written for half-month ticks, 8 years now that a tick is a month; to be redesigned, 2026-09-18) |
 | `once` | `1` = fires at most once per campaign |
-| `voice` | Every row is `template`: the Scene prose is shown as written. The `mini` / `flagship` tags in the headings below are the original draft's voicing plan, superseded 2026-08-31 (owner: every event story is fixed, authored text) |
+| `voice` | Every row is `template`: the Scene prose is shown as written. The `mini` / `flagship` tags in the headings below are the original draft's voicing plan, superseded 2026-08-31 (every event story is fixed, authored text) |
 | `title_key` | The event's title string |
 | choice `effects` | `;`-joined ops, applied by `EventEffects`: `metric:<m>:<d>[:reason]`, `gold:<d>[:reason]`, `opinion:<seat or id>:<d>:<reason>`, `attribute:<who>:<attr>:<d>:<reason>`, `rel:<from>:<to>:<d>:<reason>`, `world:<path>:<d>:<reason>` (schema-listed deltas, clamped and logged), `flag:<name>`, `schedule:<event_id>:<ticks>` (a chain), `branch:<branch_id>` (a fork: the first rule of `data/story/chapter_branches.csv` whose `requires` holds, at that rule's own delay) |
 | choice signature | The five ideology columns per choice — minister reactions come free through the opinion-drift math, no special code |
@@ -185,7 +185,7 @@ Threshold events for the development axes (development-axes spec 2026-10-12 §7,
 
 ## Coverage notes
 
-- **Voicing:** as drafted, 3 template, 15 mini, 2 flagship (EV-10 debate, EV-19 orphan). As built, all 30 are `template` — authored prose, no API call (owner 2026-08-31), consistent with the cost posture in PRD §8.
+- **Voicing:** as drafted, 3 template, 15 mini, 2 flagship (EV-10 debate, EV-19 orphan). As built, all 30 are `template` — authored prose, no API call (2026-08-31), consistent with the cost posture in PRD §8.
 - **Chain-starters:** 7 events are drafted to schedule follow-ups. As built, one chain exists: EV-02 "Say nothing" schedules EV-18 in 24 months (`schedule:ev_18:24`). The follow-ups named above (EV-02b, EV-07b, …) have no entries or scenes yet — each needs a `### EV-NN` entry here and rows in the CSVs before it can fire.
 - **Triggers:** `events.csv` implements a simplified form of several triggers written above (e.g. EV-11 fires on `season=winter` with no coastal check; EV-14 on `seat_filled=steward&year>=2`, not on a `merchant_family` candidate). The CSV is what runs.
 - **Every seat gets events in its domain**; `venal`, `honest`, `bold`, `vain`, `wrathful`, `cynical`, `pious`, `merchant_family`, `noble_born` traits all have at least one moment to matter.

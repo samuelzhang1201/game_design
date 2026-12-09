@@ -1,5 +1,5 @@
 extends SessionTest
-## THE WAR TABLE (owner 2026-10-01, B3 + C1's bookmarks; spec
+## THE WAR TABLE (2026-10-01, B3 + C1's bookmarks; spec
 ## docs/superpowers/specs/2026-10-01-war-table-ui-design.md): the main screens
 ## laid out as objects on an oak table. These hold the pieces that carry
 ## meaning — the switch, the paper ink, the bookmark colours as data, the
@@ -45,7 +45,7 @@ func test_every_tab_hangs_a_bookmark_in_its_groups_colour() -> void:
 	for tab: String in BottomBar.MAP_TABS:
 		assert_eq(colour.call(tab), lens)
 	assert_ne(colour.call("WAR ROOM"), lens)
-	# owner 2026-10-02: WAR ROOM and LEDGER red at the right end, MISSIVE and
+	# 2026-10-02: WAR ROOM and LEDGER red at the right end, MISSIVE and
 	# RELIGION purple
 	assert_eq(colour.call("WAR ROOM"), colour.call("LEDGER"))
 	assert_eq(colour.call("MISSIVE"), colour.call("RELIGION"))
@@ -62,7 +62,7 @@ func test_the_report_ends_above_the_bookmarks_and_scrolls() -> void:
 	await wait_process_frames(3)
 	var column: Control = court.get_node("%LogPanel")
 	# the bookmarks hang from under the map sheet, right of the column: the
-	# column runs down past their tops (owner 2026-10-07) but never over one
+	# column runs down past their tops (2026-10-07) but never over one
 	for tab: String in BottomBar.TABS:
 		var b := r.bottom_bar().button(tab)
 		if b != null and b.visible:
@@ -127,7 +127,7 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	seal.refresh()
 	assert_eq(seal.waiting_ids().size(), 0, "entering the council hears them")
 
-## Owner 2026-10-02 (plan A, A2): the whole council stands in a row by the
+## 2026-10-02 (plan A, A2): the whole council stands in a row by the
 ## seal in seat order, each miniature naming its councillor; the order is the
 ## seal's tooltip, no longer words under it.
 func test_the_council_stands_in_a_row_by_the_seal() -> void:
@@ -155,7 +155,7 @@ func test_the_council_stands_in_a_row_by_the_seal() -> void:
 	assert_eq(seal.councillor_at(Vector2(seal.size.x - seal.seal_px * 0.5, seal.seal_px * 0.5)), "",
 		"the seal itself is no councillor")
 
-## Owner 2026-10-02 (b): a click on a councillor's miniature opens an audience
+## 2026-10-02 (b): a click on a councillor's miniature opens an audience
 ## with them alone; waving them on returns to the court.
 func test_a_councillor_miniature_opens_an_audience() -> void:
 	var r := _root()
@@ -176,7 +176,7 @@ func test_a_councillor_miniature_opens_an_audience() -> void:
 	await wait_process_frames(2)
 	assert_true(r.current_screen is CourtScreen, "waving them on returns to the court")
 
-## Owner 2026-10-02: after the opening narration the reign does not run into
+## 2026-10-02: after the opening narration the reign does not run into
 ## its first event; the event waits on the table with its presenter marked,
 ## and clicking the presenter brings it before the crown.
 func test_the_first_event_waits_with_its_presenter() -> void:
@@ -210,7 +210,7 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 	stage = r.current_screen as ConversationScene
 	assert_eq(String(stage.current_beat().get("kind", "")), "event", "the event stands in the window")
 
-## Owner 2026-10-02 (统一改成由大臣头像提示): an event no longer takes the
+## 2026-10-02 (统一改成由大臣头像提示): an event no longer takes the
 ## screen — the table stays and the event's presenter (event_presenters.csv by
 ## id, then category) is marked; and an unheard matter never stops time (the
 ## same day: 玩家不点开的话，游戏照样继续) — days pass and the matter still waits.
@@ -234,7 +234,7 @@ func test_a_months_event_waits_on_the_table_while_time_runs() -> void:
 	seal.refresh()
 	assert_eq(seal.bubble_for(), String(session.kernel.state.council["chaplain"]))
 
-## Owner 2026-10-07: 指南针挪到地图左上角里 — no compass lies on the table any
+## 2026-10-07: 指南针挪到地图左上角里 — no compass lies on the table any
 ## more (the map draws its own at its top-left), so the report's column runs
 ## on down to the screen's foot margin, clear of every bookmark.
 func test_the_report_runs_down_where_the_compass_lay() -> void:
@@ -247,7 +247,7 @@ func test_the_report_runs_down_where_the_compass_lay() -> void:
 		var tag := " at %s (design %s)" % [shape, r.size]
 		assert_null(court.find_child("TableCompass", true, false), "no compass on the table" + tag)
 		var column := court.get_node("%LogPanel") as Control
-		column.visible = true   # hidden until something is chosen (owner 2026-11-26)
+		column.visible = true   # hidden until something is chosen (2026-11-26)
 		var col := column.get_global_rect()
 		assert_lt(col.end.y, court.map_panel().get_global_rect().end.y,
 			"the column ends on the map sheet, above the bookmarks" + tag)
@@ -263,7 +263,7 @@ func test_the_report_runs_down_where_the_compass_lay() -> void:
 func test_a_tooltip_over_the_paper_keeps_the_chip_light_ink() -> void:
 	# Godot resolves a tooltip's label through the HOVERED control's theme,
 	# and TooltipLabel falls back to Label — the paper's dark ink drew the
-	# town card's icon tooltips dark on their dark chip (owner 2026-10-01).
+	# town card's icon tooltips dark on their dark chip (2026-10-01).
 	var holder := Control.new()
 	holder.theme = WarTable.paper_theme()
 	var tip := Label.new()

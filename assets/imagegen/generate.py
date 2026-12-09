@@ -21,8 +21,7 @@ Every prompt is assembled as  STYLE_CORE + subject + CANVAS  from the files
 beside this script, never typed by hand (prompt library §0.1 / §10.8). The
 ComfyUI graph is the chosen model's template (qwen2512_template.json or
 zimage_turbo_template.json); this script only fills its slots and talks to
-the server's HTTP API (queue, history, view). No Flux model is used (owner
-2026-10-01: 我们不用flux模型). Outputs are copied to
+the server's HTTP API (queue, history, view). No Flux model is used (2026-10-01: 我们不用flux模型). Outputs are copied to
 assets/imagegen/out/<chapter dir>/<ID>_<slug>_<model>_s<seed>.png.
 
 Stdlib only (json, csv, urllib); no ComfyUI SDK needed.
@@ -50,7 +49,7 @@ PROMPTS_CSV = HERE / "prompts.csv"
 STYLE_CORE = HERE / "STYLE_CORE.txt"
 NEGATIVE = HERE / "NEGATIVE.txt"
 OUT_DIR = HERE / "out"
-# Which ComfyUI to talk to: the owner's Comfy Desktop window (owner 2026-10-11:
+# Which ComfyUI to talk to: the Comfy Desktop window (2026-10-11:
 # every art job goes to THAT window, never to a headless comfy-cli server, so
 # nothing is ever launched from here). The Desktop takes 8188, or 8189 when
 # 8188 was busy at its start, so the first port that answers wins; COMFYUI_URL
@@ -71,7 +70,7 @@ def _find_server() -> str:
 
 
 SERVER = _find_server()
-# Z-Image never runs on the Mac (owner 2026-10-12: 以后不要用这台mac使用Z_image模型，
+# Z-Image never runs on the Mac (2026-10-12: 以后不要用这台mac使用Z_image模型，
 # 全部z_image模型处理请远程丢给windows的desktop; its weights were removed from the
 # Mac that day). Every preset marked "remote" goes to the Windows desktop's Comfy
 # Desktop on the LAN; ZIMAGE_URL overrides the address (a DHCP move). There is no
@@ -127,14 +126,14 @@ CANVAS_SIZE = {
     "C-LOGO": (1024, 1024),
 }
 # One preset per model: which template graph to fill and its sampler values.
-# Only two models make the game's 2D art (owner 2026-10-01: no Flux at all —
+# Only two models make the game's 2D art (2026-10-01: no Flux at all —
 # klein and schnell, and their templates, are gone): zimage = Z-Image Turbo
 # (Apache 2.0, 6B, 8 steps, CFG 1, no negative path); qwen2512 =
 # Qwen-Image-2512 Q6_K GGUF (Apache 2.0, 20B; needs the ComfyUI-GGUF node) at
 # full quality, qwen2512fast = the same with the Lightning 8-step LoRA
-# (Apache 2.0), the owner's pick for the game's art since 2026-09-30.
+# (Apache 2.0), the pick for the game's art since 2026-09-30.
 # qwenedit / qwenedit_fast = Qwen-Image-Edit-2511 Q6_K GGUF (Apache 2.0, 20B,
-# image editing with up to three input pictures; owner 2026-10-10) without and
+# image editing with up to three input pictures; 2026-10-10) without and
 # with its own Lightning 8-step LoRA (Apache 2.0); "edit" presets need --images.
 # Models: assets/imagegen/download_models.sh.
 # NOT listed on purpose: every Flux model, Ideogram 4 open weights
@@ -161,13 +160,13 @@ MODEL_PRESETS = {
                  "steps": 40, "guidance": 0.0, "cfg": 4.0, "lora_strength": 0.0, "edit": True},
     "qwenedit_fast": {"template": "qwen_edit2511_template.json", "unet": "qwen-image-edit-2511-Q6_K.gguf",
                       "steps": 8, "guidance": 0.0, "cfg": 1.0, "lora_strength": 1.0, "edit": True},
-    # Qwen-Image-Edit-2511 on the Windows desktop (owner 2026-10-13: side and back views
+    # Qwen-Image-Edit-2511 on the Windows desktop (2026-10-13: side and back views
     # made there): Comfy-Org's int8_convrot safetensors + the Lightning 4-step LoRA.
     "qwenedit_desk": {"template": "qwen_edit2511_desktop_template.json",
                       "unet": "qwen_image_edit_2511_int8_convrot.safetensors",
                       "steps": 4, "guidance": 0.0, "cfg": 1.0, "lora_strength": 1.0, "edit": True, "remote": True},
 }
-# Qwen runs on the Windows desktop by default (owner 2026-10-13, after a same-seed
+# Qwen runs on the Windows desktop by default (2026-10-13, after a same-seed
 # bench: ~8x faster than the Mac at matching quality); the Mac's GGUF presets
 # (qwen2512fast, qwenedit_fast, qwen2512, qwenedit) stay as the fallback.
 DEFAULT_MODEL = "qwen2512desk4"

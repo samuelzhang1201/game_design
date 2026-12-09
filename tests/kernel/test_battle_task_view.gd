@@ -33,7 +33,7 @@ func test_view_lists_tasks_and_opponents_but_no_formations() -> void:
 	assert_eq(int(view.battle_id), 944)
 	assert_eq(view.tasks.size(), f.repo.battle_behaviors.size())
 	assert_eq(view.tasks[0], {"id": "charge", "label": "Frontal charge"})
-	assert_false(view.has("formations"), "formations are retired (owner R-H)")
+	assert_false(view.has("formations"), "formations are retired (R-H)")
 	assert_eq(view.targets.size(), 1)
 	assert_eq(view.targets[0].code, f.enemy)
 	assert_eq(view.current, {})

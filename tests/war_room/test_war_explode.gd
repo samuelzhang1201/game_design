@@ -52,7 +52,7 @@ func test_archers_do_not_borrow_the_spearmans_parts() -> void:
 	assert_eq(WarExplode.parts_path("infantry"), "res://assets/3D/units/infantry/infantry_parts.glb")
 
 
-## The owner's Blender export: every installed arm's parts file holds one
+## The Blender export: every installed arm's parts file holds one
 ## object per war_equipment.csv row of that arm, named exactly by its `part`.
 func test_the_real_parts_files_carry_every_kit_row() -> void:
 	for arm: String in ["infantry", "cavalry"]:

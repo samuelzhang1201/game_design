@@ -1,6 +1,6 @@
 class_name Map3DBorders
 extends RefCounted
-## The 3D map's kingdom borders and province seams (owner 2026-09-18), taken
+## The 3D map's kingdom borders and province seams (2026-09-18), taken
 ## from the same LIVE outlines the 2D map draws (MapOwnership: a conquest or
 ## an annexed manor moves them with nothing rebuilt by hand), carried into
 ## world metres and laid on the ground as ribbons.
@@ -121,7 +121,7 @@ static func _side(line: PackedVector2Array, i: int, prev := Vector2.ZERO) -> Vec
 	var a := (line[i] - line[i - 1]).normalized() if i > 0 else Vector2.ZERO
 	var b := (line[i + 1] - line[i]).normalized() if i < n - 1 else Vector2.ZERO
 	# At a cusp the two directions cancel: keep the previous point's side
-	# rather than swap the ribbon's sides (a twist, owner 2026-09-19).
+	# rather than swap the ribbon's sides (a twist, 2026-09-19).
 	if a != Vector2.ZERO and b != Vector2.ZERO and a.dot(b) < -0.9 and prev != Vector2.ZERO:
 		return prev
 	var d := a + b
@@ -134,7 +134,7 @@ static func _side(line: PackedVector2Array, i: int, prev := Vector2.ZERO) -> Vec
 ## Two-point segments joined into polylines through every point exactly two
 ## of them share; a point shared by one or by three or more ends a chain. A
 ## seam drawn as one strip has no overlapping caps at its joints and one
-## unbroken dash (owner 2026-09-19).
+## unbroken dash (2026-09-19).
 static func chain_segments(segments: Array) -> Array:
 	var at := {}  # point -> [segment indices]
 	for i in segments.size():
@@ -249,7 +249,7 @@ static func land_runs(rings: Array, is_water: Callable, probe_m: float, min_poin
 ## Every kingdom's province seams in world metres, chained through their
 ## shared joints into as few polylines as possible (chain_segments) — one
 ## strip per seam, no overlapping caps at a junction and one unbroken dash —
-## the province view is always on (owner 2026-09-13), so all of them.
+## the province view is always on (2026-09-13), so all of them.
 static func seam_lines(repo: DataRepository, state: GameState, world: Dictionary,
 		step_m: float) -> Array:
 	var out: Array = []

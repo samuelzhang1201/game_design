@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The WAR ROOM's reference pictures (owner 2026-10-01: Qwen-Image-2512 only),
+"""The WAR ROOM's reference pictures (2026-10-01: Qwen-Image-2512 only),
 rendered on ComfyUI (the Windows desktop for the default
 qwen2512desk4, the Mac for qwen2512fast) from assets/imagegen/war_room_ref_prompts.csv into
 assets/3D/model_wip/comfy-out/war_room/<type>/references/<type>_ref_<model>.png — what the room,
@@ -9,7 +9,7 @@ against.
   python3 tools/war_room/gen_room_refs.py [--model qwen2512desk4] [--only a,b] [--seed N] [--force]
 
 Each CSV row gives its own prompt template ({subject}, {features}), negative
-and canvas size. A file already there is kept unless --force. Ask the owner
+and canvas size. A file already there is kept unless --force. Ask
 before queuing any generation (house rule). The graph and the model presets
 are assets/imagegen/generate.py's, as tools/map3d/gen_house_refs.py uses them.
 """

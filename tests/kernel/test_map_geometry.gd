@@ -88,7 +88,7 @@ func test_smooth_open_leaves_a_line_too_short_to_bend_alone() -> void:
 
 ## dash_runs: the same walk as dash_polyline but it hands back the gaps too,
 ## so a border can be drawn as a chequered ribbon — dark run, light run —
-## instead of dash-and-nothing (owner request 2026-09-12, matching the
+## instead of dash-and-nothing (2026-09-12, matching the
 ## alternating frame band of docs/references).
 
 ## ribbon: a polyline swollen into a filled band whose half-width varies from
@@ -124,8 +124,8 @@ func test_ribbon_of_a_mismatched_or_degenerate_line_is_empty() -> void:
 
 ## smooth_closed_through: a Catmull-Rom ring. smooth_closed uses a uniform
 ## cubic B-spline, which APPROXIMATES — it cuts every corner, so a kingdom's
-## border drifted off the province boundary it is supposed to be (owner
-## 2026-09-13). Catmull-Rom passes through every control point and is still
+## border drifted off the province boundary it is supposed to be 
+## (2026-09-13). Catmull-Rom passes through every control point and is still
 ## smooth between them: the border hugs the real edge AND stops being angular.
 
 func test_smooth_closed_through_keeps_every_control_point() -> void:
@@ -145,7 +145,7 @@ func test_smooth_closed_through_of_a_degenerate_ring_is_itself() -> void:
 	var sq := PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)])
 	assert_eq(MapGeometry.smooth_closed_through(sq, 0), sq, "no samples asked for")
 
-## The curls (owner 2026-09-19): a uniform Catmull-Rom overshoots a short
+## The curls (2026-09-19): a uniform Catmull-Rom overshoots a short
 ## edge between long ones into a cusp or loop; centripetal cannot.
 func _turns_back(pts: PackedVector2Array) -> int:
 	var n := pts.size()
@@ -218,7 +218,7 @@ func test_a_duplicated_last_point_carries_its_pin_into_index_0() -> void:
 	assert_almost_eq(back.y, 0.0, 0.06, "arrives close to due east along 3->0")
 
 
-## A broken supply line stops short of its column (owner 2026-10-11): an L
+## A broken supply line stops short of its column (2026-10-11): an L
 ## (0,0) -> (10,0) -> (10,4), the circle round its end (10,4). Radius 3: the
 ## last leg leaves the circle at (10,1). Radius 5: the last leg lies inside, the
 ## first leaves it where (x-10)^2 + 16 = 25, x = 7: (7,0). A circle round a

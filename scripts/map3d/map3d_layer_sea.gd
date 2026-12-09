@@ -4,7 +4,7 @@ extends MeshInstance3D
 ## The 3D map's sea as its own layer (spec 2026-09-20 §1, node Sea of
 ## scenes/map3d/map3d_world.tscn): the scene's OWN flat plane (Task 14: the
 ## build no longer makes one) in the banded water. The water's LOOK is
-## scenes/map3d/materials/water_sea.tres (owner 2026-10-02: edited in the
+## scenes/map3d/materials/water_sea.tres (2026-10-02: edited in the
 ## inspector — the four bands and their widths, the natural water, the
 ## ripples, the glint, the foam); the layer sets only what comes from the
 ## pack (its sea distance, origin, size and scale) and how natural the water
@@ -21,7 +21,7 @@ const SEA_MAT := preload("res://scenes/map3d/materials/water_sea.tres")
 @export var preview := false: set = set_preview
 ## The plane's side in packs: past the far camera's horizon.
 @export var plane_span := 12.0
-## Natural water up close, the bands far out (owner 2026-09-24): all natural
+## Natural water up close, the bands far out (2026-09-24): all natural
 ## at or under `natural_full_m` of camera distance, all bands at or past
 ## `bands_full_m`.
 @export var natural_full_m := 40000.0
@@ -92,7 +92,7 @@ static func pack_params(p_ctx: Map3DContext) -> Dictionary:
 	return out
 
 
-## Natural water near, the bands far (owner 2026-09-24): the share of natural
+## Natural water near, the bands far (2026-09-24): the share of natural
 ## water at the camera's distance, 1 at or under map3d_sea_natural_full_m, 0
 ## at or past map3d_sea_bands_full_m.
 static func natural_share(distance_m: float, full_m: float, bands_m: float) -> float:

@@ -1,9 +1,9 @@
 # scripts/ledger3d/ledger_star_motion.gd
 class_name LedgerStarMotion
 extends RefCounted
-## The galaxy stars' motion (owner 2026-10-01: 给光球在godot里设置一些animation，
+## The galaxy stars' motion (2026-10-01: 给光球在godot里设置一些animation，
 ## 轻微小幅度晃动，周边带有类似细微电流的感觉): a slight wobble of every star round
-## its layout place and an electric current round its rim (owner 2026-10-01,
+## its layout place and an electric current round its rim (2026-10-01,
 ## later the same day: 电流可以更大更明显一点，晃动幅度也可以更大更明显). Both run on the
 ## shaders' real TIME (presentation only: the LEDGER holds the game clock), so
 ## nothing here runs per frame — this only binds the `ledger_star_wobble_*` /

@@ -1,5 +1,5 @@
-"""LOCO-CAV-MARCH (owner ruling 2026-11-13, "Re-author cavalry MARCH"): the canter re-keyed so a
-planted hoof holds the ground between keys. Exec'd in the owner's Blender AFTER the helpers the
+"""LOCO-CAV-MARCH (2026-11-13, "Re-author cavalry MARCH"): the canter re-keyed so a
+planted hoof holds the ground between keys. Exec'd in the Blender AFTER the helpers the
 README lists (royal_rig/* then cavalry_rig/*), on a copy of cavalry_rig_work.blend:
 
     G["__file__"] = ".../cavalry_rig/march_reauthor.py"; exec(open(G["__file__"]).read(), G)

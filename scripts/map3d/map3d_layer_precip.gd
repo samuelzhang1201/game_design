@@ -8,7 +8,7 @@ extends Node3D
 ## distance, so a drop holds its size on screen; it falls only while the clock
 ## runs, like the clouds, and only nearer than `fall_far_view_m` — far out the
 ## ground and the clouds carry the weather. Each kind's look is its own node
-## (Map3DPrecipKind), edited in the inspector (owner 2026-10-02).
+## (Map3DPrecipKind), edited in the inspector (2026-10-02).
 
 const KINDS := ["rain", "snow"]
 

@@ -1,5 +1,5 @@
 extends GutTest
-## Map3DGroundTint (owner 2026-09-19): the ECONOMY / MANORS colours go into
+## Map3DGroundTint (2026-09-19): the ECONOMY / MANORS colours go into
 ## Terrain3D's OWN shader, patched at runtime, so the tint is lit by the
 ## relief and the sun like the ground it colours. The patch rewrites one line
 ## of the code Terrain3D generates; these tests hold that line to exist.
@@ -27,9 +27,9 @@ func test_the_patch_mixes_the_albedo_toward_the_cells_colour() -> void:
 	assert_string_contains(out, "mix(base_albedo, tint_linear, tint_mix * tint.a)")
 
 
-## The field map (owner 2026-09-19): furrows along each estate's strips up
+## The field map (2026-09-19): furrows along each estate's strips up
 ## close, the crops' colour eased back far out.
-## Owner 2026-10-04 (拉近尽头manor交界处会有很明显的锯齿形): a manor's edge is
+## 2026-10-04 (拉近尽头manor交界处会有很明显的锯齿形): a manor's edge is
 ## not the index's 50 m staircase — four texels weighed, the meeting line
 ## anti-aliased over a screen px.
 func test_the_manor_edge_is_smoothed_not_stepped() -> void:
@@ -52,7 +52,7 @@ func test_the_patch_reads_the_field_map() -> void:
 ## The built world's terrain material is shared by every view that loads it
 ## (the council screen's, then the court's): the second must find the code
 ## already patched and keep it, not take the patch for a failure and switch
-## the tint off (the owner saw no tint in the game, 2026-09-19).
+## the tint off (no tint was seen in the game, 2026-09-19).
 func test_patched_code_is_patched_already() -> void:
 	var once := Map3DGroundTint.patch(SAMPLE)
 	assert_true(Map3DGroundTint.is_patched(once))
@@ -64,7 +64,7 @@ func test_code_without_the_albedo_line_is_not_patched() -> void:
 	assert_eq(Map3DGroundTint.patch("shader_type spatial;\nvoid fragment() {}\n"), "")
 
 
-## The HEIGHTS heat ramp (owner 2026-09-19, spec 2026-09-19-map3d-heights):
+## The HEIGHTS heat ramp (2026-09-19, spec 2026-09-19-map3d-heights):
 ## the ground's world height mixed toward the ground look's heat_ramp.
 func test_the_patch_carries_the_heat_ramp() -> void:
 	var code := "shader_type spatial;\nrender_mode blend_mix;\nvoid fragment() {\n\t" \

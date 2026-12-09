@@ -1,11 +1,11 @@
-"""The cavalry's five clips (owner 2026-10-06: 和国王一样五个，换成长枪版), keyed on `cavalry_rig` at 30 fps
+"""The cavalry's five clips (2026-10-06: 和国王一样五个，换成长枪版), keyed on `cavalry_rig` at 30 fps
 from frame 0, through the royal rig's pose ops (royal_rig/actions.py: rot / aim / ik / rear / place /
 loc / ground / plant, and Reins following the left hand) plus this rig's own:
 
   ("gait", u)          the canter's legs at phase u: each hoof's fetlock on its generated path by
                        IK (stance: on the ground, travelling back at the body's speed -- no slide;
                        swing: a smoothstep forward with a sine lift), the hoof aimed planted / folded
-  ("shield_arm",)      the shield taken off the back onto the left forearm (owner 2026-09-30: 用第一种)
+  ("shield_arm",)      the shield taken off the back onto the left forearm (2026-09-30: 用第一种)
 
 Brief (blender-natural-animation Phase 1): a 0.8 t warhorse and an armoured lancer, game clips at
 30 fps, in place (the map moves the piece; `stride_m` comes from the canter's measured stance speed).
@@ -240,7 +240,7 @@ def defend():
 
 
 # ------------------------------------------------------------------ STANDBY ----
-# 待命 (owner 2026-10-06: 骑兵还是骑在马上，不要下来，来回看，长矛自然的拿在手上): mounted at ease, looking
+# 待命 (2026-10-06: 骑兵还是骑在马上，不要下来，来回看，长矛自然的拿在手上): mounted at ease, looking
 # about -- left, a held look, right, a held look, back -- the head leading, the neck 2 f and the chest
 # 4 f behind it with less of the turn; the lance upright in his right fist, swaying with him; the
 # shield on his back; the horse idling and turning its head a little after him. A loop.

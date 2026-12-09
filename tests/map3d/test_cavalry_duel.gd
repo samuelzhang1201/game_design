@@ -1,5 +1,5 @@
 extends GutTest
-## The cavalry in the mixed fight (owner 2026-11-29: 无论是何种兵种，都应该接触混战;
+## The cavalry in the mixed fight (2026-11-29: 无论是何种兵种，都应该接触混战;
 ## 2026-12-05: 骑兵近身战斗…动作单一没有变化…被击中时就是模型僵硬的移动一下): its
 ## `duel` row names five strikes, two parries and three hit reactions, all in the
 ## installed model, so it pairs and strikes, a blow it takes is answered with a
@@ -75,7 +75,7 @@ func test_the_installed_rider_strikes_parries_and_takes_hits() -> void:
 	assert_eq(kinds.get("STRIKE"), RIDER_STRIKES, "the cavalry's five blows")
 	assert_eq(kinds.get("BLOCK"), RIDER_BLOCKS, "his two parries (he carries no shield: the lance's shaft)")
 	assert_eq(kinds.get("HIT"), RIDER_HITS, "struck from the front, the left and the right")
-	assert_eq(kinds.get("DEATH"), ["DEATH"], "his fall (owner 2026-12-02)")
+	assert_eq(kinds.get("DEATH"), ["DEATH"], "his fall (2026-12-02)")
 	assert_true(anim.has_animation("DEATH"), "installed")
 	assert_true(Map3DDuel.strikes(art))
 	assert_true(Map3DDuel.duels(art, anim), "every STRIKE, BLOCK and HIT clip installed with its contact share")

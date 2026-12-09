@@ -4,7 +4,7 @@ The units are Hunyuan3D sources retopologised, rigged and animated into one
 glTF each, the same way tools/map3d/retopo_houses.py treats the houses —
 voxel remesh, one collapse pass, bake the AI surface onto the result — with
 two things the houses never needed: a skeleton and its actions (GARRISON,
-MARCH, ATTACK). The pieces stand on no base (owner 2026-09-27).
+MARCH, ATTACK). The pieces stand on no base (2026-09-27).
 """
 
 import bpy

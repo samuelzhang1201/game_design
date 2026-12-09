@@ -1,5 +1,5 @@
 extends SessionTest
-## THE MAP LAID ON THE TABLE (owner 2026-10-01): Take the Throne lifts the
+## THE MAP LAID ON THE TABLE (2026-10-01): Take the Throne lifts the
 ## title's last frame like a sheet and lays it where the map sheet lies, and
 ## the table's pieces come to it one by one instead of appearing at once.
 

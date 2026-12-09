@@ -6,7 +6,7 @@ files changed, and what to run. Read this before working in `scripts/engine/` or
 3D map's unit pieces: when an older guide, spec or comment still names a class listed
 here as removed, this log wins.
 
-Owner of the decisions: the architecture lead (Tommy). Each step is one PR.
+Decisions: Tommy, the architecture lead. Each step is one PR.
 
 ## The boundary this cleanup enforces
 
@@ -271,7 +271,7 @@ re-issuing.
 | every `## Candidate …` section of `guide/battle_groups.md` (7), `battle_charge.md`, `battle_deployment.md`, `battle_ranged.md`, `battle_merge.md` | they described the deleted candidate entry points |
 | `scripts/map3d/CLAUDE.md` — the "Candidate body paths" bullet | the 3D candidate renderer (step 1) |
 | `data/CLAUDE.md` — the `cluster_formations.csv` / `cluster_slots.csv` bullet and the `body_locomotion_*` rule | the tables and rows deleted in step 3 |
-| `scripts/map3d/map3d_unit_standard.gd` (`Map3DUnitStandard`), `scripts/map3d/map3d_standard_bearer.gd` (`Map3DStandardBearer`) | dead since the owner's 2026-11-23 ruling; kept only because the royal carrier's source gate pinned them. With the gate gone (step 1) nothing references them |
+| `scripts/map3d/map3d_unit_standard.gd` (`Map3DUnitStandard`), `scripts/map3d/map3d_standard_bearer.gd` (`Map3DStandardBearer`) | dead since the 2026-11-23 ruling; kept only because the royal carrier's source gate pinned them. With the gate gone (step 1) nothing references them |
 
 ### Changed
 
@@ -288,7 +288,7 @@ history; where they name a removed class, this log is the current word.
 
 ## Step 5 — `Game` becomes the kernel
 
-**Date:** 2026-12-03. Started by the owner in `scripts/ui/game.gd`; finished here.
+**Date:** 2026-12-03. Started in `scripts/ui/game.gd`; finished here.
 **Behaviour change:** none intended, with one exception noted below. GUT not run.
 
 `Game` (the autoload, `scripts/ui/game.gd`) is the kernel: the one holder of
@@ -302,7 +302,7 @@ Members private to it are named with a double underscore (`__clock_speed`); the 
 
 | From | To |
 | --- | --- |
-| `GameState.new_campaign`, `GameState.default_metrics`, `GameState.campaign_error` | `CampaignFactory.new_campaign`, `.default_metrics`, `.last_error` (`scripts/engine/campaign_factory.gd`). The owner's scratch copy `scripts/engine tools/tools.gd` is superseded and can be deleted |
+| `GameState.new_campaign`, `GameState.default_metrics`, `GameState.campaign_error` | `CampaignFactory.new_campaign`, `.default_metrics`, `.last_error` (`scripts/engine/campaign_factory.gd`). A scratch copy `scripts/engine tools/tools.gd` is superseded and can be deleted |
 | `Game.load_error` (player wording) | `CampaignMessages.text(result)` (`scripts/ui/campaign_messages.gd`); the kernel keeps only `Game.last_error_detail`, the engine's reason |
 | `Game.toggle_clock` (Space) | `ClockControls.toggle()` (`scripts/ui/clock_controls.gd`) |
 | `Game.pending_battle_decision()` (presented) | `Game.pending_decision()` returns the raw engine dict; callers present it with `BattlePresentation.decision`. `battle_decision_changed` / `_requested` and `advance_day()["decision"]` carry the raw dict; `GameRoot._show_battle_decision` presents it |
@@ -324,14 +324,14 @@ Members private to it are named with a double underscore (`__clock_speed`); the 
 
 - The save migrations after a load (`Intel.ensure_wealth_tiers`, `ArmySystem.ensure`,
   `EnemyAi.ensure_deployments`, `TownStores.ensure`, `Hazards.ensure`, `LawSystem.ensure`,
-  `DevelopmentSystem.ensure`) — owner's choice.
+  `DevelopmentSystem.ensure`) — Tommy's choice.
 - The held-clock refusal (`set_clock_speed` will not start a held clock) and the pending
   decision's hold: they guard the simulation's time, not a panel.
 
 ### The one behaviour difference
 
 A load opens with the clock stopped and remembers the saved day's speed as the one
-Space resumes at, as before. The owner's draft started the clock at the saved speed on
+Space resumes at, as before. The earlier draft started the clock at the saved speed on
 load; that is not kept (it also failed on saves without `ui_resume_speed`).
 
 ### Also
@@ -823,7 +823,7 @@ pivots, the cavalry melee rework, the new art and audio) is taken as main wrote 
 **Date:** 2026-12-05. GUT not run. A real merge (two parents). Code: this branch wins.
 Documentation and certificates: **main wins** (Tommy's decision).
 
-Main made two owner-level cleanups, both kept:
+Main made two repo-wide cleanups, both kept:
 - **Context cleanup (#485).** Every nested `CLAUDE.md`, every `guide/*.md`, the
   project skills and agents and `docs/superpowers/` specs and plans are deleted; the
   root `CLAUDE.md` holds the game, its design documents and invariants, and
@@ -833,7 +833,7 @@ Main made two owner-level cleanups, both kept:
   The root `CLAUDE.md` is main's, plus a short **Code architecture** section: the
   layers, "the engine stops at the regiment", `Game` as the kernel (one signal per
   write, codes not words) and the `__` private rule.
-- **Certificates removed (#486, owner: 证书相关全部删掉).** No locomotion
+- **Certificates removed (#486: 证书相关全部删掉).** No locomotion
   certificates, royal proofs, SHA pins or `certify_locomotion.py`. Each arm's
   locomotion policy is its `unit_locomotion.csv` row, loaded as
   `unit_footprints[arm].locomotion` (was `locomotion_certificate`; the `digest`
@@ -1328,7 +1328,7 @@ document. This log stays as the history of why the structure is as it is.
 `CLAUDE.md` gains two sections. "Writing things down" says where each kind of rule
 lives, that documents state the current rule (history goes here and to git), that a
 new convention comes with its guard, and what never goes into the repo (notes about
-one session, machine or tool; the owner's personal preferences). "Before you push"
+one session, machine or tool; personal preferences). "Before you push"
 lists the checks: `parse_all.gd`, the touched suites, the golden-hash comparison for
 state changes, and the PR body lines from `cicd_procedure.md`, which is now linked.
 
@@ -1440,7 +1440,7 @@ Callers changed: `Game.try_execute`; the engine's `OrderPipeline`, `SuggestionGe
 
 ## Step 14 — the word tables move into `locale/en.po`; what was built from them becomes events
 
-**Date:** 2026-12-07. Owner's rulings for this step: the five keyed word tables go into
+**Date:** 2026-12-07. Rulings for this step: the five keyed word tables go into
 the translation file, not a second per-language data mechanism; and the save keeps
 standardized events, never sentences. `docs/design/I18N.md` (sections 1, 3, 5, 7, 9) is
 the rule; this is what moved.
@@ -1508,7 +1508,7 @@ as well, so old saves load as they are and `SAVE_VERSION` is unchanged.
 
 ## The kernel: one folder, one class, two queues
 
-**Date:** 2026-12-07. Owner's rulings for this change:
+**Date:** 2026-12-07. Tommy's rulings for this change:
 
 - The module that simulates every event and every calculation is the **kernel**. That
   is its official name in code and in the documents.
@@ -1611,7 +1611,7 @@ as well, so old saves load as they are and `SAVE_VERSION` is unchanged.
 
 ## No `Game` autoload: each view finds its session in the tree
 
-**Date:** 2026-12-08. Part B of #508 (PR #510). The owner chose how a view finds its
+**Date:** 2026-12-08. Part B of #508 (PR #510). Tommy chose how a view finds its
 session: tree lookup (option 1 in #508), not explicit injection.
 
 ### Design
@@ -1663,7 +1663,7 @@ session: tree lookup (option 1 in #508), not explicit injection.
 | `test_war_room_isolation.gd`, `test_ledger_math.gd`, `test_map3d_preview.gd` scanning for `Game.` | scanning for the session, through every class a script names |
 | `CompassLayer` reading `Game.clock.speed` and `Game.data` | handed `data` and a `speed_fn` by `Map3DHud.bind` (`ctx.repo`, `ctx.clock_speed`): a preview's compass no longer turns with the game's clock |
 | `MapRuler.draw(ci, a, b, …)`, `ScaleBar.draw(ci, bar, area, …)` reading `Game.data` | `MapRuler.draw(ci, data, a, b, …)`, `ScaleBar.draw(ci, data, bar, area, …)` |
-| `session.state`, `data`, `engine`, `current_report`, `last_error_detail`, `campaign_maker`: read-only forwards to the kernel | removed (owner 2026-12-08); `session.kernel.state`, `session.kernel.data`, … (scripted, ~3,500 references) |
+| `session.state`, `data`, `engine`, `current_report`, `last_error_detail`, `campaign_maker`: read-only forwards to the kernel | removed (2026-12-08); `session.kernel.state`, `session.kernel.data`, … (scripted, ~3,500 references) |
 
 ### Breaking changes for anyone with work in progress
 
@@ -1693,7 +1693,7 @@ session: tree lookup (option 1 in #508), not explicit injection.
 
 **Date:** 2026-12-08. Part C of #508. #506 named the simulation module the kernel
 (`scripts/kernel/`, the class `Kernel`); the CI categories and much of the prose still
-called it the engine. The owner asked for one name everywhere (2026-12-08).
+called it the engine. Tommy asked for one name everywhere (2026-12-08).
 
 ### What changed
 
@@ -1702,7 +1702,7 @@ called it the engine. The owner asked for one name everywhere (2026-12-08).
 | CI categories `engine-core`, `engine-economy`, `engine-military` | `kernel-core`, `kernel-economy`, `kernel-military` (`tests/categories.json`, `run_tests.sh --fast`, the selector and its tests, `cicd_procedure.md`, `KERNEL_INTERNALS.md` §9); the CI jobs are named after them |
 | "the engine" in the documents and in code comments, for the simulation | "the kernel"; `[ENGINE]` steps in the PRD and council flows are `[KERNEL]`; "引擎" is "内核" |
 | "faction engine" (PRD) | "faction system": a subsystem, not the simulation |
-| `scripts/engine tools/tools.gd` | deleted: the owner's scratch copy, superseded by `CampaignFactory` |
+| `scripts/engine tools/tools.gd` | deleted: a scratch copy, superseded by `CampaignFactory` |
 | `cicd_procedure.md` citing an `engine-body-day` category | the rule without the example: the category no longer exists |
 
 Kept as they are, because "engine" means something else there: the `engine` field and
@@ -1907,7 +1907,7 @@ refusal show its key (developer-facing; step 22). The inventory: 1133 (validator
 3D ledger) named 27 classes of `scripts/ui/`: the theme, the words, the drawing helpers
 and the settings sat beside the screens that read the session, so every view depended
 upward. They move into layer 1, `scripts/common/`, in five folders; class names do not
-change. The owner, 2026-12-09: "你直接继续做吧……先把整体架构整理好，整理好其他人就可以开始继续往下开发了，然后我们慢慢修细节."
+change. Tommy, 2026-12-09: "你直接继续做吧……先把整体架构整理好，整理好其他人就可以开始继续往下开发了，然后我们慢慢修细节."
 
 ### What moved
 

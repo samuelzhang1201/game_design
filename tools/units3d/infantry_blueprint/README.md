@@ -1,8 +1,8 @@
 # The blueprint man-at-arms (the game's infantry piece)
 
-`assets/3D/units/infantry/infantry.glb` since 2026-09-29: hand-built in Blender from the owner's
+`assets/3D/units/infantry/infantry.glb` since 2026-09-29: hand-built in Blender from the
 turnaround blueprint (`assets/3D/model_wip/comfy-out/units/infantry/references/infantry_kit/blueprint/`, git-ignored) and textured
-with the owner's material swatches (`infantry_kit/D`, the seven it uses copied here at 512 px
+with the material swatches (`infantry_kit/D`, the seven it uses copied here at 512 px
 into `swatches/`). It replaced `infantry_scan.py`'s Graf Salm scan. One command:
 
 ```
@@ -30,7 +30,7 @@ builds from an EMPTY scene (`build_model.py`: `base_mesh.py` → `armour.py` →
 
 ## What was learned
 
-* **The game's light is not Blender's.** A dark, fully metallic plate (the owner's "dirty, not
+* **The game's light is not Blender's.** A dark, fully metallic plate (the "dirty, not
   reflective") read as a BLACK silhouette at a piece's 30 px; metallic 0.25 on a mid-grey aged
   tint (`AGE=C`, `STEEL_METAL=0.25`) reads as steel. In Blender's studio light the same plate
   looks nearly white. Judge the steel in the game (`snapshot_screen --zoom3d 700 --at3d x,y`).

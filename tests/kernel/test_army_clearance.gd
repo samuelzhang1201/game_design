@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## Unit clearance on the march (spec 2026-10-14-unit-clearance-and-scouting-
-## design §a-b, owner rulings 2026-10-14 and 2026-10-15): no two land units
+## design §a-b, rulings 2026-10-14 and 2026-10-15): no two land units
 ## stand within the sum of their arms' clearance radii (data/army/
 ## army_clearance.csv, D) of each other; a column whose end is occupied halts in
 ## front of the occupant on the side it came from, FACING it; a unit AT WAR with

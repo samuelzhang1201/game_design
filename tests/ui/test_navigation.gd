@@ -1,5 +1,5 @@
 extends SessionTest
-## Navigation (owner 2026-09-28, after the UI critique): the bottom bar is
+## Navigation (2026-09-28, after the UI critique): the bottom bar is
 ## grouped — the map's lenses and the ruler left, the screens right, a gold
 ## rule between — and ENTER THE COUNCIL is a level primary button.
 

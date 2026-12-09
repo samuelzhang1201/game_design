@@ -2,8 +2,8 @@ class_name Map3DCourierRide
 extends RefCounted
 ## The pure maths of a courier's drawn ride, read by Map3DLayerCouriers: how
 ## far along his road the day's share puts him, and his FADE the moment he
-## delivers (owner 2026-09-30: 信使送到信息后要立即淡化消失) — as the day ends,
-## since he rides evenly to its end (owner 2026-10-02). Pure but for `apply`,
+## delivers (2026-09-30: 信使送到信息后要立即淡化消失) — as the day ends,
+## since he rides evenly to its end (2026-10-02). Pure but for `apply`,
 ## `ghost` and `fade_ghosts`, which only set his meshes' transparency, pause
 ## his clip and free a faded piece. Never the session.
 
@@ -27,7 +27,7 @@ static func apply(piece: Dictionary, a: float) -> void:
 ## Whether courier `id`, gone from the state, fades where he delivered — his
 ## last ride (`ride`) ended on the column and his `piece` is drawn — noting it
 ## in `ghosts` (id -> real seconds fading, from `faded`): the kernel lets him go
-## as the day ends (owner 2026-10-02), his piece stays to fade out there.
+## as the day ends (2026-10-02), his piece stays to fade out there.
 static func ghost(ghosts: Dictionary, id: int, ride: Dictionary, piece: Dictionary, faded: float) -> bool:
 	if ghosts.has(id):
 		return true

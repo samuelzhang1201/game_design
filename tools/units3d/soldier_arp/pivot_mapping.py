@@ -21,7 +21,7 @@ soldier, tools/units3d/infantry_arp/README.md): re-derive them when MARCH or the
   pivot_mapping.py --self-check                        uncoupled parameters reproduce the frozen references exactly
   pivot_mapping.py --arm ARM <command> ...             another body on the infantry's rig contract (ARMS; default infantry)
 
-Gates (owner rulings 2026-11-10): an edge flags when length > 4 x native-entry AND > .03 m; a
+Gates (2026-11-10): an edge flags when length > 4 x native-entry AND > .03 m; a
 flag fails unless native MARCH at the same body phase is flagged (R-B). Penetration, stance hover
 and slide <= CONTACT_UM, seam <= SEAM_UM model micrometres (R-A, infantry). Heights are from the
 seated plane, model y = 0 (Map3DUnitRig seats the origin there); the rendered ground is the seat
