@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://gwaaucadc43n" path="res://scripts/ui/ledger_screen.gd" id="1_screen"]
 [ext_resource type="StyleBox" uid="uid://dmgtj5dq4d8hu" path="res://assets/2D/ui/panels/styles/ledger_frame.tres" id="2_badtm"]
 [ext_resource type="PackedScene" path="res://scenes/ledger/ledger_view.tscn" id="2_view"]
-[ext_resource type="Script" uid="uid://mssebfdmj1mq" path="res://scripts/ui/ledger_order_menu.gd" id="3_menu"]
+[ext_resource type="Script" uid="uid://mssebfdmj1mq" path="res://scripts/ui/map/ledger_order_menu.gd" id="3_menu"]
 [ext_resource type="StyleBox" uid="uid://bklvmae2882o2" path="res://assets/2D/ui/panels/styles/ledger_search.tres" id="4_vc1il"]
 
 [node name="LedgerScreen" type="Control" unique_id=1474602325]

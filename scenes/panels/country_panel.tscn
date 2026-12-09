@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://boyexencoxml5"]
 
-[ext_resource type="Script" uid="uid://cs1oqjxiflrt2" path="res://scripts/ui/country_panel.gd" id="1_6i661"]
+[ext_resource type="Script" uid="uid://cs1oqjxiflrt2" path="res://scripts/ui/map/country_panel.gd" id="1_6i661"]
 [ext_resource type="Script" uid="uid://xdngnt6rq1do" path="res://scripts/common/draw/resource_icon.gd" id="2_3alma"]
 
 [node name="CountryPanel" type="VBoxContainer" unique_id=1314118442]

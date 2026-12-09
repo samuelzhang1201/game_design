@@ -16,8 +16,8 @@
 [ext_resource type="StyleBox" uid="uid://x16loajcjew1" path="res://assets/2D/ui/panels/styles/leather_council.tres" id="14_dekjd"]
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/tab.tres" id="15_vql7j"]
 [ext_resource type="StyleBox" uid="uid://dqadyp0wbwm2i" path="res://assets/2D/ui/panels/styles/leather_popup.tres" id="16_wjckq"]
-[ext_resource type="Script" uid="uid://d3hbtwaqgtjpc" path="res://scripts/ui/army_order_menu.gd" id="17_gqhc3"]
-[ext_resource type="Script" uid="uid://dq7am4164rjll" path="res://scripts/ui/spy_order_menu.gd" id="18_2l08m"]
+[ext_resource type="Script" uid="uid://d3hbtwaqgtjpc" path="res://scripts/ui/map/army_order_menu.gd" id="17_gqhc3"]
+[ext_resource type="Script" uid="uid://dq7am4164rjll" path="res://scripts/ui/map/spy_order_menu.gd" id="18_2l08m"]
 [ext_resource type="PackedScene" uid="uid://rkch67nhd00f" path="res://scenes/war_table/council_seal.tscn" id="19_wq8a6"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bwxhs"]
