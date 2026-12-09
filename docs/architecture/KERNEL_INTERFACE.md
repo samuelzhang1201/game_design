@@ -11,7 +11,7 @@ folder `scripts/kernel/`, entered through the class `Kernel`.
 
 | Layer | Folder | May use | May not |
 |---|---|---|---|
-| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in `ui/`, `llm/`, `common/`, the session among them; threads (`test_kernel_isolation.gd`) |
+| Kernel | `scripts/kernel/` | itself, `DataRepository`, `GameState` | anything in a higher layer (`ui/`, `llm/`, `common/`, the session among them; `tests/test_layers.gd`); threads (`test_kernel_access.gd`) |
 | The UI's end of the queues | `Session` (`scripts/ui/session.gd`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
 | Model seam | `scripts/llm/` | the kernel's validators | the state directly; it is reached only through `CourtVoice` |
 | Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `session.send` / `session.ask` for every write | writing anything the kernel holds |
@@ -27,7 +27,7 @@ Three rules hold everywhere:
   holds part of the state. There is no exception. A write is a command on the inbound
   queue. A test or a tool arranges a fixture the same way, with the `fixture` command
   (`session.fixture(func(s: GameState) -> void: ...)`), which runs inside a step.
-  Two checks enforce this: a source scan (`test_kernel_isolation.gd`) and the write
+  Two checks enforce this: a source scan (`test_kernel_access.gd`) and the write
   seal (section 2.5).
 - **Writes are queued; reads are not.** A read changes nothing, so it is synchronous.
 - **The kernel decides; the model only words.** Model output enters the kernel only
@@ -152,7 +152,7 @@ also checks that nothing names the old `Game` autoload).
 |---|---|
 | `send(kind, args := [], on_reply := Callable()) -> int` | post a command; `on_reply(reply)` runs after the step that runs it |
 | `await ask(kind, args := [])` | post a command and wait for its reply (the next frame at the latest). The caller is a coroutine from there on |
-| `run(kind, args := [])` | post, step at once and return the reply. Only for `PlayClock` (a day's result decides whether the next runs), tools and tests (`test_kernel_isolation.gd`) |
+| `run(kind, args := [])` | post, step at once and return the reply. Only for `PlayClock` (a day's result decides whether the next runs), tools and tests (`test_kernel_access.gd`) |
 | `pump()` | step the kernel if anything waits and deliver what came out; `Session._process` calls it once a frame |
 | `on(kind, handler)`, `off(kind, handler)` | a handler for an event kind (section 2.4), or for `&"revision"` (no argument). A handler whose object is freed is dropped |
 | `fixture(edit := Callable())` | tests and tools: the `fixture` command, run at once |
