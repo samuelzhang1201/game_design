@@ -78,7 +78,7 @@ const SWITCHES := [
 	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override",
 	"common/settings/frame_cap.gd:forced",
-	"ui/game_root.gd:stepwise_overlays",
+	"ui/game_shell.gd:stepwise_overlays",
 	"common/settings/game_settings.gd:path",
 	"war_room/war_explode.gd:overrides",
 ]

@@ -8,7 +8,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const WHEEL_SCENE := "res://scenes/hud/load_wheel.tscn"
 
 func after_each() -> void:
-	GameRoot.stepwise_overlays = false
+	GameShell.stepwise_overlays = false
 
 func test_wheel_turns_over_frames() -> void:
 	var w := LoadWheel.new()
@@ -29,7 +29,7 @@ func test_the_turn_rate_is_the_compass_key() -> void:
 	assert_almost_eq(w.rotation - r0, deg_to_rad(session.kernel.data.bal("map_compass_turn_deg_per_s")), 0.0001)
 
 func test_overlays_exist_after_the_menu_shows() -> void:
-	GameRoot.stepwise_overlays = true
+	GameShell.stepwise_overlays = true
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	assert_null(r.current_screen, "the first frame is the black alone")
@@ -47,13 +47,13 @@ func test_overlays_exist_after_the_menu_shows() -> void:
 	assert_eq(r.get_child(r.get_child_count() - 1), r.pause_menu(), "the pause menu is topmost")
 
 func test_a_start_in_the_first_frames_waits_for_the_overlays() -> void:
-	GameRoot.stepwise_overlays = true
+	GameShell.stepwise_overlays = true
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(1)
 	r.current_screen.start_requested.emit()
-	assert_ne(r.state, GameRoot.State.CONVERSATION)
-	await wait_until(func() -> bool: return r.state != GameRoot.State.MENU, 10.0)
+	assert_ne(r.state, GameShell.State.CONVERSATION)
+	await wait_until(func() -> bool: return r.state != GameShell.State.MENU, 10.0)
 	assert_true(r.overlays_are_ready(), "the reign began only once the overlays were in")
 
 func test_title_curtain_holds_the_wheel_bottom_right() -> void:
@@ -86,7 +86,7 @@ func test_premenu_black_holds_the_wheel() -> void:
 	if not ResourceLoader.exists(WHEEL_SCENE):
 		pending("scenes/hud/load_wheel.tscn is Phase E3")
 		return
-	GameRoot.stepwise_overlays = true
+	GameShell.stepwise_overlays = true
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	assert_null(r.current_screen, "the first frame is GameRoot's own black")
@@ -105,7 +105,7 @@ var _seen_loads: Array[int] = []
 var _maker_before: Callable
 
 func _launch_with_a_save() -> GameRoot:
-	GameRoot.stepwise_overlays = true
+	GameShell.stepwise_overlays = true
 	session.run(&"start_campaign", [44])
 	session.fixture(func(s: GameState) -> void: s.tick = SAVED_TICK)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]), "a save for Continue to read")

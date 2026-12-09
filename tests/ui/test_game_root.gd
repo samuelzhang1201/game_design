@@ -35,7 +35,7 @@ func _battle_root(two := false, day := 10, real_panel := false) -> GameRoot:
 		root._battle_encounter = load("res://scenes/panels/battle_encounter_panel.tscn").instantiate()
 		root._battle_encounter.set_script(EncounterPanelDouble)
 		root._make_battle_encounter()
-	root._switch_to(GameRoot.State.COURT)
+	root._switch_to(GameShell.State.COURT)
 	return root
 
 func _confirm_encounter() -> void:
@@ -344,7 +344,7 @@ func test_space_starts_campaign() -> void:
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	assert_ne(r.state, GameRoot.State.MENU)
+	assert_ne(r.state, GameShell.State.MENU)
 	assert_not_null(session.kernel.state)
 	# Regression: the old council screen's auto-start guard used to advance the
 	# tick a second time on top of GameRoot's own next_tick() call (Task 3's
@@ -360,12 +360,12 @@ func test_the_reign_begins_over_two_frames() -> void:
 	var r := _root()
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
-	assert_eq(r.state, GameRoot.State.MENU, "the title still stands this frame")
+	assert_eq(r.state, GameShell.State.MENU, "the title still stands this frame")
 	assert_not_null(session.kernel.state, "but the reign is made")
 	assert_eq(session.kernel.state.tick, 1, "with its opening month")
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.CONVERSATION, "the first screen is laid the next frame")
+	assert_eq(r.state, GameShell.State.CONVERSATION, "the first screen is laid the next frame")
 	assert_eq(session.kernel.state.tick, 1, "a second Start began nothing more")
 
 ## The boot asks for the overlays (and, with the 3D map on, the world and the
@@ -388,7 +388,7 @@ func test_r_restarts_to_menu() -> void:
 	key.pressed = true
 	r._unhandled_input(key)
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.MENU)
+	assert_eq(r.state, GameShell.State.MENU)
 	assert_null(session.kernel.state)
 
 func _menu_btn(r: GameRoot, node_name: String) -> Button:
@@ -411,7 +411,7 @@ func test_pause_menu_opens_via_signal_and_restart_returns_to_menu() -> void:
 	session.menu_requested.emit()
 	_menu_btn(r, "Restart").pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.MENU)
+	assert_eq(r.state, GameShell.State.MENU)
 	assert_null(session.kernel.state)
 
 ## Save from the pause menu, restart, load: the loaded campaign resumes at
@@ -434,7 +434,7 @@ func test_pause_menu_save_then_load_resumes_at_court() -> void:
 	session.menu_requested.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.COURT, "a clean save resumes at court")
+	assert_eq(r.state, GameShell.State.COURT, "a clean save resumes at court")
 	assert_eq(session.kernel.state.tick, saved_tick, "the loaded realm keeps its date")
 	assert_false(r.pause_menu().visible)
 
@@ -453,11 +453,11 @@ func test_load_with_pending_event_waits_with_its_presenter() -> void:
 	_menu_btn(r, "SaveGame").pressed.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.COURT, "the loaded reign waits on the table")
+	assert_eq(r.state, GameShell.State.COURT, "the loaded reign waits on the table")
 	assert_false(session.kernel.state.pending_event.is_empty(), "the event still waits")
 	r.audience_with(ConversationBeats.event_presenter(session.kernel.state, session.kernel.data))
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.CONVERSATION)
+	assert_eq(r.state, GameShell.State.CONVERSATION)
 	assert_gt(r.current_screen.reply_buttons().size(), 0,
 		"the loaded event's choices are live")
 
@@ -468,7 +468,7 @@ func test_heights_tab_toggles_the_maps_height_theme() -> void:
 	session.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	assert_false(r.height_view(), "off by default")
@@ -487,7 +487,7 @@ func test_the_war_room_tab_opens_the_plotting_room() -> void:
 	session.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	r._on_bottom_tab("WAR ROOM")
@@ -504,7 +504,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	await wait_process_frames(2)
 	r.current_screen.start_requested.emit()
 	await wait_process_frames(2)
-	assert_eq(r.state, GameRoot.State.CONVERSATION, "the reign opens on the council")
+	assert_eq(r.state, GameShell.State.CONVERSATION, "the reign opens on the council")
 	var day_s: float = session.kernel.data.balance["time_day_seconds"]
 	session.kernel.data.balance["time_day_seconds"] = 0.001
 	# Tick 1 may have rolled an event; a pending event holds the clock, so
@@ -516,7 +516,7 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	await wait_until(func() -> bool: return session.kernel.state.absolute_day() > before, 2.0)
 	assert_gt(session.kernel.state.absolute_day(), before, "days pass without Wave them on")
 	session.clock.set_speed(0)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(1)
 	session.fixture(func(s: GameState) -> void: s.pending_event = {})
@@ -532,9 +532,9 @@ func test_the_clock_runs_on_the_council_and_the_court_and_stops_paused() -> void
 	assert_eq(session.kernel.state.absolute_day(), frozen, "paused again")
 	# A tick rolled by the clock stays on the court unless an event pends.
 	if session.kernel.state.pending_event.is_empty():
-		assert_eq(r.state, GameRoot.State.COURT)
+		assert_eq(r.state, GameShell.State.COURT)
 	else:
-		assert_eq(r.state, GameRoot.State.CONVERSATION, "an event takes the player to the council")
+		assert_eq(r.state, GameShell.State.CONVERSATION, "an event takes the player to the council")
 	session.kernel.data.balance["time_day_seconds"] = day_s
 
 

@@ -16,7 +16,7 @@ func _court(r: GameRoot) -> CourtScreen:
 	session.run(&"next_tick")
 	if not session.kernel.state.pending_event.is_empty():
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	return r.current_screen as CourtScreen
 

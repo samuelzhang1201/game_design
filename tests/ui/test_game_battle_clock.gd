@@ -44,7 +44,7 @@ func test_encounter_stops_catchup_and_resumes_without_a_second_day_fee() -> void
 	add_child_autofree(root)
 	await wait_process_frames(2)
 	root.set_process(false)
-	root.state = GameRoot.State.COURT
+	root.state = GameShell.State.COURT
 	session.kernel.data.balance["time_day_seconds"] = 8.0
 	session.clock.set_speed(1)
 	root._process(40.0)
@@ -72,7 +72,7 @@ func test_world_day_uses_the_selected_speed() -> void:
 	add_child_autofree(root)
 	await wait_process_frames(2)
 	root.set_process(false)
-	root.state = GameRoot.State.COURT
+	root.state = GameShell.State.COURT
 	session.fixture(func(s: GameState) -> void: s.foes.clear())
 	session.kernel.data.balance["time_day_seconds"] = 8.0
 	for speed: int in [1, 2, 4]:
@@ -90,7 +90,7 @@ func test_loaded_encounter_restores_named_hold_and_notice() -> void:
 	add_child_autofree(root)
 	await wait_process_frames(2)
 	root.set_process(false)
-	root.state = GameRoot.State.COURT
+	root.state = GameShell.State.COURT
 	var out: Dictionary = session.run(&"advance_day")
 	var saved_decision: Dictionary = session.kernel.state.day_resolution["pending_decision"].duplicate(true)
 	var path := "user://test_battle_clock_save.json"
@@ -114,7 +114,7 @@ func test_duplicate_old_confirmation_does_not_hide_the_next_encounter() -> void:
 	add_child_autofree(root)
 	await wait_process_frames(2)
 	root.set_process(false)
-	root.state = GameRoot.State.COURT
+	root.state = GameShell.State.COURT
 	var first: Dictionary = session.run(&"advance_day")
 	var panel: BattleEncounterPanel = root.get_node("BattleEncounterPanel")
 	panel.decision_selected.emit(first["decision"]["token"], "continue")

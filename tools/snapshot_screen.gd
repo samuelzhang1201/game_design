@@ -693,7 +693,7 @@ func _ready() -> void:
 		if world_status["state"] not in ["ok", "legacy"]:
 			_frozen_fail("missing/invalid built world: " + String(world_status["why"]))
 			return
-		var warm_error := battle_capture_warm(BootLoads.TABLES + GameRoot.OVERLAY_SCENES)
+		var warm_error := battle_capture_warm(BootLoads.TABLES + GameShell.OVERLAY_SCENES)
 		if warm_error != "":
 			_frozen_fail(warm_error)
 			return
@@ -735,7 +735,7 @@ func _ready() -> void:
 		_viewport.size = Vector2i(int(WIDTH * _scale), int(HEIGHT * _scale))
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(_viewport)
-	GameRoot.stepwise_overlays = false   # a shot reads every overlay at once
+	GameShell.stepwise_overlays = false   # a shot reads every overlay at once
 	var packed: PackedScene = load(String(SCENES[_screen]))
 	var screen: Control = packed.instantiate()
 	# GameRoot applies the theme itself; for a bare screen we stand in for it,
@@ -1065,7 +1065,7 @@ func _process(_delta: float) -> void:
 	# GameRoot boots into the menu; step it into the court so the shot shows
 	# the gameplay chrome (top bar, bottom tabs, ticker) around a real screen.
 	if _root != null and _frames == 4 and not _title:
-		_root._switch_to(GameRoot.State.COURT)
+		_root._switch_to(GameShell.State.COURT)
 		_root.current_screen.enter_court(null)
 		if _layer != "":
 			if _layer.to_upper() == "LAWS" and _laws_decree != "":

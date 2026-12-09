@@ -14,7 +14,7 @@ func _court() -> GameRoot:
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	return r
@@ -657,7 +657,7 @@ func test_a_screen_switch_under_the_room_unrolls_no_stale_report() -> void:
 	var r: GameRoot = await _court()
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_seconds(session.kernel.data.bal("war_unroll_s") + 0.2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	await wait_process_frames(1)
 	var rolls := r.get_children().filter(func(n: Node) -> bool: return n is WarScrollReveal and not n.is_queued_for_deletion())
 	assert_eq(rolls.size(), 0, "the old column's picture is not drawn over the new screen")
@@ -768,7 +768,7 @@ func test_no_drafts_no_question() -> void:
 func test_a_forced_switch_keeps_the_drafts_and_says_so() -> void:
 	var r: GameRoot = await _room_with_a_draft()
 	watch_signals(session)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	await wait_process_frames(1)
 	assert_false(r.war_room_screen().visible)
 	assert_true(WarDrafts.any(session.kernel.state), "an event's switch keeps the drafts")
@@ -853,7 +853,7 @@ func test_closing_the_room_mid_seal_sends_nothing_and_keeps_the_drafts() -> void
 	var scroll := r.war_room_screen().get_node("%Deploy") as WarDeployScroll
 	scroll.unroll()
 	scroll.seal()
-	r._switch_to(GameRoot.State.COURT)   # an event takes the screen
+	r._switch_to(GameShell.State.COURT)   # an event takes the screen
 	await wait_seconds(3.0)
 	assert_false(scroll.sealing())
 	assert_true(WarDrafts.any(session.kernel.state), "kept, not sent behind the player's back")
@@ -948,7 +948,7 @@ func test_every_way_out_of_the_room_lets_the_clock_go() -> void:
 			var id: int = id_of.call()
 			r.open_missive_over_war_room(id)
 			r.missive_screen().show_requested.emit(MissiveLog.find(session.kernel.state, id)["subject"]),
-		"an event's switch": func(r: GameRoot) -> void: r._switch_to(GameRoot.State.COURT),
+		"an event's switch": func(r: GameRoot) -> void: r._switch_to(GameShell.State.COURT),
 		"Quit's door": func(r: GameRoot) -> void: r.leave_war_room(func() -> void: pass),
 	}
 	for door: String in doors:

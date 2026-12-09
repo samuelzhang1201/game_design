@@ -12,7 +12,7 @@ func _court() -> GameRoot:
 	session.run(&"start_campaign", [42])
 	var r := _root()
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	return r

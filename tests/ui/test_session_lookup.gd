@@ -105,7 +105,8 @@ func test_a_view_finds_its_session_once_as_it_enters_the_tree() -> void:
 		var src := FileAccess.get_file_as_string(path)
 		if getter.search(src) != null:
 			offences.append("%s: a getter calls Session.of" % path.trim_prefix("res://"))
-		if field.search(src) != null and cached.search(src) == null and not path.ends_with("game_root.gd"):
+		if field.search(src) != null and cached.search(src) == null \
+				and not path.get_file() in ["game_root.gd", "game_shell.gd"]:   # the flow sets the shell's, as it provides it
 			offences.append("%s: `session` is not set in _enter_tree" % path.trim_prefix("res://"))
 	assert_eq(offences, [], "a view that does not find its session once, as it enters the tree")
 

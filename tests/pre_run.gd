@@ -17,5 +17,5 @@ func run() -> void:
 	# at the same time can delete.
 	RunDir.sweep()  # a crashed run with this pid may have left it
 	# the overlays are made in _ready, not a frame apiece (a test reads them at once)
-	GameRoot.stepwise_overlays = false
+	GameShell.stepwise_overlays = false
 	GameSettings.path = RunDir.dir("suite").path_join("test_settings.cfg")

@@ -14,7 +14,7 @@ func _court() -> GameRoot:
 	session.run(&"next_tick")
 	var r := _root()
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	return r
@@ -63,7 +63,7 @@ func test_the_host_opens_from_a_regiments_card_and_closes_back() -> void:
 func test_the_regiments_are_on_every_screens_map() -> void:
 	var r: GameRoot = await _court()
 	assert_true(r.current_screen.map3d_view().military())
-	r._switch_to(GameRoot.State.CONVERSATION)
+	r._switch_to(GameShell.State.CONVERSATION)
 	await wait_process_frames(2)
 	assert_true(r.current_screen.map3d_view().military(),
 		"the council stage's map draws the regiments too")

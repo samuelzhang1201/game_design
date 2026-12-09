@@ -91,7 +91,7 @@ func test_a_converted_ready_sets_no_look() -> void:
 func test_the_court_keeps_its_scenes_look() -> void:
 	var r := _root()
 	_start(r)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(3)
 	_assert_scene_holds(r.current_screen, "res://scenes/screens/court.tscn")
@@ -125,7 +125,7 @@ func test_the_court_keeps_its_scenes_look() -> void:
 func test_the_laws_screen_keeps_its_scenes_look() -> void:
 	var r := _root()
 	_start(r)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	r.toggle_laws()
 	await wait_process_frames(3)
@@ -139,7 +139,7 @@ func test_the_laws_screen_keeps_its_scenes_look() -> void:
 func test_the_conversation_keeps_its_scenes_look() -> void:
 	var r := _root()
 	_start(r)
-	r._switch_to(GameRoot.State.CONVERSATION)
+	r._switch_to(GameShell.State.CONVERSATION)
 	await wait_process_frames(3)
 	_assert_scene_holds(r.current_screen, "res://scenes/screens/conversation.tscn")
 
@@ -158,7 +158,7 @@ func test_the_title_keeps_its_scenes_look() -> void:
 func test_the_council_column_opens_by_the_scenes_gap() -> void:
 	var r := _root()
 	_start(r)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	var court: CourtScreen = r.current_screen
@@ -175,7 +175,7 @@ func test_the_council_column_opens_by_the_scenes_gap() -> void:
 func test_each_screen_has_its_own_report_paper() -> void:
 	var r := _root()
 	_start(r)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	var a := (r.current_screen.get_node("%LogPanel") as Control).get_theme_stylebox("panel")
 	var b: Control = load("res://scenes/screens/conversation.tscn").instantiate()
 	add_child_autofree(b)

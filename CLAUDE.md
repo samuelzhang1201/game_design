@@ -45,7 +45,7 @@ The **kernel** is the module that simulates every event and every calculation: `
 
   | Layer | Folder | Reads the session? |
   |---|---|---|
-  | 4. Flow | `scripts/app/` (planned) | owns it |
+  | 4. Flow | `scripts/app/`: `GameRoot`, the launch, the title, entering and leaving a reign, the clock's frame, the pause menu, settings, music; it extends the in-game shell `GameShell` (`scripts/ui/`) | makes and provides it (the `Session` and `PlayClock` classes are layer 3: every screen names them) |
   | 3. Game UI | `scripts/ui/` | yes: `Session.of`, in `_enter_tree` |
   | 2. Views | `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | no: state, clock and data come in a context (the map: `Map3DView.feed`, from its screen, `MapScreen`); selection goes out as signals |
   | 1. Foundation | `scripts/common/`: `art/` (art, colours, arms, terrain paint for kernel keys), `theme/`, `words/` (`Words`, the player's text), `draw/` (the drawing helpers every view shares), `settings/`; `scripts/llm/` (the model seam) | no: only `data` and values handed in |

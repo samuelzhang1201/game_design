@@ -117,7 +117,7 @@ func test_paused_root_binds_once_and_forwards_only_changed_snapshots() -> void:
 	screen.add_child(view)
 	screen.view = view
 	root.current_screen = screen
-	root.state = GameRoot.State.COURT
+	root.state = GameShell.State.COURT
 	root._process(0.0)
 	assert_eq(view.received["king"], session.kernel.state.king_state)
 	assert_eq(view.forwards, 1)

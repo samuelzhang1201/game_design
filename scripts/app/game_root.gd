@@ -1,0 +1,369 @@
+class_name GameRoot
+extends GameShell
+## Flow state machine (spec §2). Owns exactly one screen scene at a time;
+## screens signal upward, GameRoot decides what comes next. R restarts (R12).
+## Also owns the pause menu (user ruling 2026-08-31): the TopBar's MENU
+## button (via session.menu_requested) or Esc opens Resume / Save / Load /
+## Restart / Quit to Desktop.
+##
+## Read in this order: Boot (the launch up to the title and the overlays),
+## Entering a reign (the four ways a reign starts or ends: begin_new_reign,
+## continue_saved_reign, load_saved_reign, restart_reign), Overlays (each made
+## with its rule for a screen switch), the clock (_process steps a PlayClock;
+## DayNews words each day), Settings (GameSettings keeps them, this applies
+## them), the tools over the map (one door, one at a time), then the screens.
+##
+## #513 step 5: this is the flow (layer 4): the launch, the title, entering and
+## leaving a reign, the play clock's frame, the pause menu, the settings and the
+## music. The in-game shell it runs is GameShell (scripts/ui/game_shell.gd), which
+## it extends; the shell's hooks (toggle_pause_menu, quit_button, _apply_dev_mode,
+## _build_pause_menu) are overridden here.
+
+const BGM_PATH := "res://assets/audio/BGM.mp3"
+const BGM_VOLUME_DB := -12.0
+
+var _pause_status: Label
+var _bgm: AudioStreamPlayer
+## The design viewport (project.godot window/size): all UI is authored
+## against this and scaled to the player's screen by the canvas_items+expand
+## stretch. The OS window may never shrink below it, or panels would clip.
+const MIN_WINDOW_SIZE := Vector2i(1280, 720)
+
+## The kept 3D world (Map3DWorldCache) outlives the screens, not the game:
+## the showing screen's world is handed back first so the clear frees it
+## (a world still lent would be kept by its view's own teardown, and leak).
+func _exit_tree() -> void:
+	if current_screen != null and current_screen.has_method("map3d_view") \
+			and current_screen.map3d_view() != null:
+		(current_screen.map3d_view() as Map3DView).release_world()
+	Map3DWorldCache.clear()
+
+func _enter_tree() -> void:
+	if session != null:
+		return
+	session = Session.of(self)
+	if session == null:
+		session = Session.new()
+		add_child(session)
+	Session.provide(self, session)
+
+func _ready() -> void:
+	if OS.get_environment("CC_FORCE_OFFLINE") != "1":
+		# the player's files from before the user folder's rename
+		UserDirMigration.copy_missing(UserDirMigration.legacy_dir(), OS.get_user_data_dir(),
+			PackedStringArray(["save.json", "config.json", "settings.cfg"]))
+	__prepare()
+	overlays_ready.connect(_start_bgm, CONNECT_ONE_SHOT)   # the music starts once the overlays stand
+	if stepwise_overlays:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	__show_title()
+	await make_overlays()
+
+## Everything the first frame needs, before any screen.
+func __prepare() -> void:
+	# the heavy art on worker threads first (BootLoads): the overlays' load()
+	# then waits on threads running side by side, and the title's living map
+	# opens once the world is in
+	BootLoads.start(session.kernel.data, OVERLAY_SCENES)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Fit-any-screen guarantee: fullscreen scales the whole UI to the monitor
+	# (stretch settings in project.godot); a windowed player cannot drag the
+	# window smaller than the design size.
+	get_window().min_size = MIN_WINDOW_SIZE
+	# One game-wide Theme, inherited by every screen (see UiPalette).
+	theme = UiPalette.build_theme()
+	session.menu_requested.connect(toggle_pause_menu)
+	session.on(&"decision", _on_battle_decision_changed)
+	session.on(&"day_stopped", on_day_stopped)
+	game_settings.load_saved(session.kernel.data.balance)
+	game_settings.changed.connect(__on_setting_changed)
+	Intel.dev_all = game_settings.dev_mode()
+
+## The title, and the title's own curtain (and its wheel) takes the launch
+## black over.
+func __show_title() -> void:
+	_switch_to(State.MENU)
+	var black := get_node_or_null("PreMenuBlack")
+	if black != null:
+		black.queue_free()
+
+# --- Entering a reign ---------------------------------------------------------
+# Four ways a reign replaces whatever ran before, each a public entry:
+#   begin_new_reign       the title's Take the Throne
+#   continue_saved_reign  the title's Continue the Chronicle
+#   load_saved_reign      the pause menu's Load Game
+#   restart_reign         the pause menu's Restart / the R key (back to the title)
+# The title's two are guarded: one entry per launch black, and a click in the
+# launch's first frames waits for the overlays. The three that open a reign
+# clear the old one's panels (__reign_replaced) and end on the table
+# (__lay_reign); restart only clears and returns to the title.
+
+var __entering := false
+
+## Whether a title entry is under way (waiting for the overlays, or making
+## the campaign): a second Start or Continue meanwhile is dropped.
+func is_entering_reign() -> bool:
+	return __entering
+
+## Takes the title's entry guard, waiting for the overlays if they are still
+## being made. False when another entry already holds it.
+func __claim_entry() -> bool:
+	if __entering:
+		return false
+	__entering = true
+	if not _overlays_made:
+		await overlays_ready
+	return true
+
+## Whatever the old reign left in the panels goes: the spy reports waiting or
+## open, the month's report, the missive badge.
+func __reign_replaced(report: TickReport) -> void:
+	_reset_reports()
+	_pending_report = report
+	refresh_missive_badge()
+
+## The reign laid on the table: the title hands its map over; the opening
+## narration (when `story` has beats) or the court; the matter waiting is
+## announced; the map is laid from the title's last frame when the title
+## swept into it.
+func __lay_reign(story: Array = []) -> void:
+	if current_screen is MainMenu:
+		(current_screen as MainMenu).hand_over()
+	if not story.is_empty():
+		_switch_to(State.CONVERSATION)
+		current_screen.start(story, _pending_report)
+	else:
+		_switch_to(State.COURT)
+		current_screen.enter_court(_pending_report)
+		_pending_report = null
+	_announce_waiting_matter()
+	_land_on_table()
+
+## Take the Throne. The reign begins over two frames (owner 2026-10-10: no
+## stall as the game opens): the campaign and its opening month are made in
+## this one, under the title as it lies; the title hands its map over and the
+## screen is laid in the next, so no single frame does both. It opens with the
+## game background as a nameless narration beat (user ruling 2026-08-30) —
+## and only that (owner 2026-10-02: 背景介绍之后，不要立即开始剧情): the
+## council's matters then wait on the table by the seal until the player
+## clicks that minister (audience_with).
+func begin_new_reign() -> void:
+	var claimed: bool = await __claim_entry()
+	if not claimed:
+		return
+	# The reign and its opening month go in one step: the month runs only on a
+	# reign that started (the kernel's next_tick does nothing without one).
+	var started := {}
+	session.send(&"start_campaign", [44], func(r: Kernel.Result) -> void: started["result"] = r)
+	var opening: TickReport = await session.ask(&"next_tick")   # the opening month
+	if started["result"] != Kernel.Result.OK:
+		__entering = false
+		if current_screen is MainMenu:
+			current_screen.show_load_failed(CampaignMessages.text(started["result"], session.kernel.last_error_detail))
+		return
+	__reign_replaced(opening)
+	await get_tree().process_frame
+	__entering = false
+	__lay_reign(OpeningNarration.beats(session.kernel.data))
+
+## Continue the Chronicle: the save is read first (a missing one says so and
+## the title stays), then the title leaves exactly as Take the Throne does —
+## the sweep to the loaded reign's home, the map laid on the table (owner
+## 2026-10-01). A save of another pack swaps the world under the title, so
+## that one goes straight in. A decision still pending waits on the table with
+## its presenter, as it does in play (owner 2026-10-02).
+func continue_saved_reign() -> void:
+	var claimed: bool = await __claim_entry()
+	if not claimed:
+		return
+	__entering = false
+	var pack := session.kernel.data.map_id
+	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
+	if loaded != Kernel.Result.OK:
+		if current_screen is MainMenu:
+			current_screen.show_load_failed(CampaignMessages.text(loaded, session.kernel.last_error_detail))
+		return
+	__reign_replaced(null)
+	var menu := current_screen as MainMenu
+	if menu != null and session.kernel.data.map_id == pack and menu.leave(__lay_reign, session.kernel.state):
+		return
+	__lay_reign()
+
+## Load Game from the pause menu: the court reconvenes on the loaded state,
+## suggestions returning next tick; a decision still pending waits on the
+## table with its presenter (owner 2026-10-02).
+func load_saved_reign() -> void:
+	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
+	if loaded != Kernel.Result.OK:
+		_pause_status.text = CampaignMessages.text(loaded, session.kernel.last_error_detail)
+		return
+	_pause_menu.visible = false
+	__reign_replaced(null)
+	__lay_reign()
+
+## Restart (R12): back to the title with a clean campaign and LLM seam.
+func restart_reign() -> void:
+	_reset_reports()
+	_pending_report = null
+	_pause_menu.visible = false
+	session.send(&"restart")
+	_switch_to(State.MENU)
+
+## THE MAP LAID ON THE TABLE (owner 2026-10-01): from the title's last frame,
+## when the title left through its sweep (Take the Throne or Continue the
+## Chronicle); nothing otherwise.
+func _land_on_table() -> void:
+	var frame := session.landing_frame
+	session.landing_frame = null
+	var table_pieces: Array[Control] = [_bottom_bar, _news_ticker]
+	var landing := TableLanding.play(self, current_screen, frame, table_pieces)
+	if landing != null and _pause_menu != null:
+		move_child(_pause_menu, get_child_count() - 1)
+
+
+## The frame: the king's map, then the play clock while time may run.
+func _process(delta: float) -> void:
+	_refresh_king_map()
+	if time_may_run():
+		session.clock.step(delta, no_report_waiting, on_day_ended)
+
+## The play clock (session.clock): days run only through it.
+func play_clock() -> PlayClock:
+	return session.clock
+
+## Space pauses and resumes the game (owner 2026-09-30: 空格键可以暂停或者继续
+## 游戏) on every screen of play — taken in _input, before a focused button
+## could read it as ui_accept, but never from a text box (the talk box) and
+## never under the pause menu.
+func _input(event: InputEvent) -> void:
+	if state == State.MENU or not event is InputEventKey:
+		return
+	var key := event as InputEventKey
+	if not key.pressed or key.echo or key.keycode != KEY_SPACE \
+			or key.ctrl_pressed or key.alt_pressed or key.meta_pressed or key.shift_pressed:
+		return
+	if _pause_menu != null and _pause_menu.visible:
+		return
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit or focus is TextEdit:
+		return
+	ClockControls.toggle(session.clock)
+	get_viewport().set_input_as_handled()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if state == State.MENU:
+		return
+	if not _overlays_made:
+		return
+	if event.is_action_pressed("restart") and not _pause_menu.visible:
+		restart_reign()
+	elif event.is_action_pressed("ui_cancel"):
+		toggle_pause_menu()
+
+## The pause menu lives above every screen (built last, kept as a sibling
+## that survives _switch_to's screen swaps). Its look is scenes/screens/pause_menu.tscn
+## (owner 2026-10-02): the same window as the title's leather menu — the
+## window leather, the width, the primary first row (owner 2026-09-30:
+## 游戏开始的UI和游戏内的menu功能要一致); the settings rows and Quit, made here
+## for both menus, stand before its status line.
+func _build_pause_menu() -> void:
+	_pause_menu = load("res://scenes/screens/pause_menu.tscn").instantiate()
+	var col := _pause_menu.get_node("Panel/Col")
+	(col.get_node("Resume") as Button).pressed.connect(toggle_pause_menu)
+	(col.get_node("SaveGame") as Button).pressed.connect(_on_menu_save)
+	(col.get_node("LoadGame") as Button).pressed.connect(load_saved_reign)
+	(col.get_node("Restart") as Button).pressed.connect(restart_reign)
+	_pause_status = col.get_node("Status")
+	for b: Button in game_settings.buttons() + [quit_button()]:
+		col.add_child(b)
+		col.move_child(b, _pause_status.get_index())
+	place_overlay(_pause_menu)
+
+## Background music from app start, looping across every screen (GameRoot
+## outlives all screen swaps, so the track never restarts on navigation).
+## Loads via the import pipeline with a raw-file fallback (same reasoning as
+## UiPalette.load_art: exported builds pack imports, fresh checkouts and
+## headless runs may not have imported yet). Missing file = silent, no error.
+func _start_bgm() -> void:
+	var stream: AudioStream = null
+	if ResourceLoader.exists(BGM_PATH):
+		stream = load(BGM_PATH) as AudioStream
+	elif FileAccess.file_exists(BGM_PATH):
+		var mp3 := AudioStreamMP3.new()
+		mp3.data = FileAccess.get_file_as_bytes(BGM_PATH)
+		stream = mp3
+	if stream == null:
+		return
+	if stream is AudioStreamMP3:
+		stream.loop = true
+	_bgm = AudioStreamPlayer.new()
+	_bgm.name = "Bgm"
+	_bgm.stream = stream
+	_bgm.volume_db = BGM_VOLUME_DB
+	add_child(_bgm)
+	move_child(_bgm, 0)   # it starts after the overlays; it draws nothing, and the pause menu stays topmost
+	_bgm.play()
+	_bgm.stream_paused = not game_settings.music_on()
+
+func __on_setting_changed(kind: String) -> void:
+	match kind:
+		"music":
+			if _bgm != null:
+				_bgm.stream_paused = not game_settings.music_on()
+		"fps":
+			if _fps_counter != null:
+				_fps_counter.visible = game_settings.show_fps()
+		"dev":
+			_apply_dev_mode()
+		"quality":
+			# worn at once by the showing 3D map and the war room
+			if current_screen != null and current_screen.has_method("map3d_view"):
+				var v: Map3DView = current_screen.map3d_view()
+				if v != null:
+					v.set_quality(game_settings.quality_here())
+			if _war_room_screen != null:
+				_war_room_screen.set_tier(game_settings.quality_here())
+
+## DEV MODE: the showing map follows at once, a map made later on its first
+## sync; the LEDGER's fog lifts on its next snapshot.
+func _apply_dev_mode() -> void:
+	Intel.dev_all = game_settings.dev_mode()
+	if current_screen != null and current_screen.has_method("map3d_view"):
+		var v: Map3DView = current_screen.map3d_view()
+		if v != null:
+			v.set_dev_mode(game_settings.dev_mode())
+	if _ledger_screen != null:
+		_ledger_screen.refresh()
+
+## Test seam.
+func bgm_player() -> AudioStreamPlayer:
+	return _bgm
+
+## Both menus' last row, the same words in both.
+func quit_button() -> Button:
+	var b := GameSettings.menu_button("Quit to Desktop", func() -> void: leave_war_room(get_tree().quit))
+	b.name = "Quit"
+	return b
+
+func toggle_pause_menu() -> void:
+	if state == State.MENU or _pause_menu == null:
+		return
+	_pause_status.text = ""
+	_pause_menu.visible = not _pause_menu.visible
+
+func pause_menu() -> Control:
+	return _pause_menu
+
+func _on_menu_save() -> void:
+	if session.kernel.state == null:
+		_pause_status.text = "No realm to preserve."
+		return
+	_pause_status.text = "The realm is preserved." if session.save_campaign(session.save_path) \
+		else "The scribes failed us."
+
+## The title's two doors into a reign (the shell's hook, called as it shows the title).
+func _wire_title(menu: Node) -> void:
+	menu.start_requested.connect(begin_new_reign)
+	menu.load_requested.connect(continue_saved_reign)

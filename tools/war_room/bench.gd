@@ -57,14 +57,14 @@ func _ready() -> void:
 	DisplayServer.window_set_size(size)
 	get_window().size = size
 	session.run(&"start_campaign", [42])
-	GameRoot.stepwise_overlays = false
+	GameShell.stepwise_overlays = false
 	var root := (load("res://scenes/game_root.tscn") as PackedScene).instantiate() as GameRoot
 	_root = root
 	add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for i in 4:
 		await get_tree().process_frame
-	root._switch_to(GameRoot.State.COURT)
+	root._switch_to(GameShell.State.COURT)
 	root.current_screen.enter_court(null)
 	for i in 4:
 		await get_tree().process_frame

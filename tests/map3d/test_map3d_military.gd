@@ -337,7 +337,7 @@ func test_military_stays_on_the_3d_map() -> void:
 	add_child_autofree(r)
 	r.force_map3d_scene(true)
 	await wait_process_frames(2)
-	r._switch_to(GameRoot.State.COURT)
+	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	assert_true(r.map3d_view())
