@@ -7,7 +7,7 @@
 [ext_resource type="StyleBox" uid="uid://c4rntxxfax7n8" path="res://assets/2D/ui/war_table/styles/war_slip.tres" id="5_c0xm8"]
 [ext_resource type="Script" uid="uid://4r7bjqgxwvn5" path="res://scripts/ui/war_margin_key.gd" id="8_i8jnq"]
 [ext_resource type="PackedScene" uid="uid://ct41acasji28f" path="res://scenes/war_room/war_tool_roll.tscn" id="9_0palb"]
-[ext_resource type="Script" uid="uid://d3hbtwaqgtjpc" path="res://scripts/ui/army_order_menu.gd" id="9_e6x4j"]
+[ext_resource type="Script" uid="uid://d3hbtwaqgtjpc" path="res://scripts/ui/map/army_order_menu.gd" id="9_e6x4j"]
 [ext_resource type="PackedScene" uid="uid://c3s0yjcmu4nio" path="res://scenes/war_room/war_hover_slip.tscn" id="10_softr"]
 [ext_resource type="PackedScene" uid="uid://d0fhma2vbrkdx" path="res://scenes/war_room/war_folio.tscn" id="11_p22xw"]
 [ext_resource type="PackedScene" uid="uid://6mgact71qw5u" path="res://scenes/war_room/war_deploy_scroll.tscn" id="12_7osk2"]

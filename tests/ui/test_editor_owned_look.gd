@@ -10,8 +10,8 @@ extends SessionTest
 
 const SCRIPTS := ["res://scripts/ui/court_screen.gd", "res://scripts/ui/conversation_scene.gd",
 	"res://scripts/ui/top_bar.gd", "res://scripts/ui/main_menu.gd", "res://scripts/ui/bottom_bar.gd",
-	"res://scripts/ui/news_ticker.gd", "res://scripts/ui/map_detail_panel.gd",
-	"res://scripts/ui/realm_dashboard.gd", "res://scripts/ui/country_panel.gd",
+	"res://scripts/ui/news_ticker.gd", "res://scripts/ui/map/map_detail_panel.gd",
+	"res://scripts/ui/realm_dashboard.gd", "res://scripts/ui/map/country_panel.gd",
 	"res://scripts/ui/military_panel.gd", "res://scripts/ui/manor_master_panel.gd",
 	"res://scripts/ui/ledger_screen.gd", "res://scripts/ui/war_room_screen.gd",
 	"res://scripts/ui/war_folio_panel.gd", "res://scripts/ui/war_deploy_scroll.gd",

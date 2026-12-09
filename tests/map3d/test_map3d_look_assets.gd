@@ -111,8 +111,8 @@ func test_a_views_materials_are_its_own_copies() -> void:
 	var path := RunDir.dir("map3d_look_assets").path_join("test_map3d_look_world.tscn")
 	ResourceSaver.save(packed, path)
 	root.free()
-	var a := Map3DView.create(session.kernel.data, path)
-	var b := Map3DView.create(session.kernel.data, path)
+	var a := map_view(path)
+	var b := map_view(path)
 	for v: Map3DView in [a, b]:
 		v.size = Vector2(800, 450)
 		add_child_autofree(v)

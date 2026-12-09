@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://d3x2yucqvg6x"]
 
 [ext_resource type="StyleBox" uid="uid://dqadyp0wbwm2i" path="res://assets/2D/ui/panels/styles/leather_popup.tres" id="1_dytlk"]
-[ext_resource type="Script" uid="uid://b4m3d66stttoj" path="res://scripts/ui/march_confirm_panel.gd" id="2_p30ta"]
+[ext_resource type="Script" uid="uid://b4m3d66stttoj" path="res://scripts/ui/map/march_confirm_panel.gd" id="2_p30ta"]
 
 [node name="MarchConfirmPanel" type="PanelContainer" unique_id=1981989342]
 editor_description = "The march confirm (spec 2026-10-07-march-waypoints ruling 6). Code fills the texts and duplicates RowProto once per carried load; the look is here."

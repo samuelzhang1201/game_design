@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://m1p7rvaxolu5"]
 
-[ext_resource type="Script" uid="uid://cegwhyw8u4c8v" path="res://scripts/ui/map_detail_panel.gd" id="1_tsidn"]
+[ext_resource type="Script" uid="uid://cegwhyw8u4c8v" path="res://scripts/ui/map/map_detail_panel.gd" id="1_tsidn"]
 [ext_resource type="Script" uid="uid://c8yt5sqfl0t3h" path="res://scripts/ui/heraldic_shield.gd" id="2_2ohk3"]
 [ext_resource type="Script" uid="uid://dcy6xj2djyw7o" path="res://scripts/ui/terrain_preview.gd" id="3_gxh7d"]
 

@@ -103,7 +103,7 @@ func _q_view() -> Map3DView:
 	packed.pack(root)
 	ResourceSaver.save(packed, _q_fixture)
 	root.free()
-	var v := Map3DView.create(session.kernel.data, _q_fixture)
+	var v := map_view(_q_fixture)
 	# the authored scene fills its parent; pin the size these pixel counts assume
 	v.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	v.size = Vector2(800, 450)

@@ -9,8 +9,8 @@
 [ext_resource type="StyleBox" uid="uid://07pg2yfvp206" path="res://assets/2D/ui/war_table/styles/report_paper.tres" id="7_qa55m"]
 [ext_resource type="StyleBox" uid="uid://cvlyoynpedxif" path="res://assets/2D/ui/panels/styles/leather_column.tres" id="8_hva7t"]
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/tab.tres" id="9_oqei4"]
-[ext_resource type="Script" uid="uid://d3hbtwaqgtjpc" path="res://scripts/ui/army_order_menu.gd" id="10_xm8lb"]
-[ext_resource type="Script" uid="uid://dq7am4164rjll" path="res://scripts/ui/spy_order_menu.gd" id="11_ogaad"]
+[ext_resource type="Script" uid="uid://d3hbtwaqgtjpc" path="res://scripts/ui/map/army_order_menu.gd" id="10_xm8lb"]
+[ext_resource type="Script" uid="uid://dq7am4164rjll" path="res://scripts/ui/map/spy_order_menu.gd" id="11_ogaad"]
 [ext_resource type="PackedScene" uid="uid://rkch67nhd00f" path="res://scenes/war_table/council_seal.tscn" id="12_ew7wg"]
 
 [node name="CourtScreen" type="Control" unique_id=626180433]

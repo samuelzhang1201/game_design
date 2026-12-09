@@ -29,7 +29,7 @@ func before_each() -> void:
 
 
 func _view() -> Map3DView:
-	var v := Map3DView.create(session.kernel.data, _fixture)
+	var v := map_view(_fixture)
 	# The view's scene is full-rect: without this its size is the runner's window, not 800x450,
 	# and its zoom ceiling and the names' size would depend on the machine and the tests before.
 	v.set_anchors_preset(Control.PRESET_TOP_LEFT)

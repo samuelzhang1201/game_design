@@ -53,8 +53,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if preview == null:
 		preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
-	view = Map3DView.create(session.kernel.data)
-	view.set_meta("state_fn", func() -> GameState: return preview)  # whose reign the map draws
+	view = Map3DView.create(session.kernel.data).feed(func() -> GameState: return preview,   # whose reign the map draws
+		func() -> int: return session.clock.speed, func() -> float: return session.clock.day_progress)
 	_view_filter = view.mouse_filter
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -130,7 +130,7 @@ func _step_sweep(delta: float) -> void:
 		swept.emit()
 
 ## Give the view to the game (TitleRealm.handed, taken by the first screen's
-## Map3DView.attach): out of the title, made a map again — the live reign's
+## MapScreen.attach): out of the title, made a map again — the live reign's
 ## state and clock, its HUD, its picking. Nothing when the world never opened.
 func hand_over() -> void:
 	var ctx := view.context() if view != null and _open else null
@@ -138,7 +138,6 @@ func hand_over() -> void:
 		return
 	set_process(false)
 	remove_child(view)
-	view.remove_meta("state_fn")
 	ctx.state_fn = func() -> GameState: return session.kernel.state
 	ctx.clock_fn = func() -> int: return session.clock.speed
 	ctx.day_fn = func() -> float: return session.clock.day_progress

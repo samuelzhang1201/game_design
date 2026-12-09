@@ -1,13 +1,13 @@
 extends GutTest
 ## The layer guard (#513, "The guard"; CLAUDE.md, "Layers"): a script under
 ## scripts/ may name classes and scripts of its own layer and of the layers
-## below it, never above. Generalises SessionTest.session_route from "reaches
-## the session" to "names a higher layer".
+## below it, never above. It replaced the scans that only asked whether a view
+## reaches the session (SessionTest.session_route, gone with #513 step 3).
 ##
 ## - The layer of a script is the layer of its first folder under scripts/
 ##   (LAYERS); a folder missing from LAYERS fails the test. tests/, tools/
 ##   and scenes/ are not checked: they may name anything.
-## - What a script names (comments cut, as session_route cuts them): every
+## - What a script names (comments cut at the first #): every
 ##   class_name declared under scripts/ that its code mentions; every
 ##   preload/load of a res://scripts/….gd path; every preload/load of a
 ##   .tscn/.tres, followed to the scripts its ext_resource lines attach, and
@@ -15,10 +15,10 @@ extends GutTest
 ## - A violation is one entry per pair, "<path under scripts/> -> <target>",
 ##   where the target is the class_name of the named script, or its path
 ##   under scripts/ when it declares none.
-## - Ratchet: KNOWN holds today's violations, sorted. The test fails on a
-##   violation not in KNOWN and on an entry of KNOWN that no longer occurs, so a
-##   fix deletes its entry in the same PR. Nothing joins KNOWN; it is empty
-##   when #513 is done.
+## - Ratchet: KNOWN held the violations still to remove, sorted; it is empty
+##   since #513 step 3, so there is no exception. The test fails on a violation
+##   not in KNOWN and on an entry of KNOWN that no longer occurs. Nothing joins
+##   KNOWN.
 
 ## The layer of each folder under scripts/ (#513, "Design").
 const LAYERS := {
@@ -32,13 +32,8 @@ const LAYERS := {
 	"app": 4,
 }
 
-## Today's violations, sorted. Only ever delete from this list.
-const KNOWN: Array[String] = [
-	"map3d/map3d_view.gd -> ArmyOrderMenu",
-	"map3d/map3d_view.gd -> CountryPanel",
-	"map3d/map3d_view.gd -> MapDetailPanel",
-	"map3d/map3d_view.gd -> Session",
-]
+## The violations still to remove, sorted (none since #513 step 3). Nothing joins it.
+const KNOWN: Array[String] = []
 
 
 func test_every_script_folder_has_a_layer() -> void:
@@ -148,7 +143,7 @@ static func __scripts_of(res_path: String, seen: Dictionary) -> Array:
 	return out
 
 
-## The script's code with its comments cut (as SessionTest.session_route cuts them).
+## The script's code with its comments cut at the first #.
 static func __code_of(path: String) -> String:
 	var out := PackedStringArray()
 	for line in FileAccess.get_file_as_string(path).split("\n"):

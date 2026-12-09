@@ -149,7 +149,7 @@ func _ready() -> void:
 	# audience window draws above it; a click opens the fact card in the left
 	# column (user ruling 2026-09-09), whose Ask pre-fills the talk box and
 	# never sends (spec 2026-09-08).
-	_map3d = Map3DView.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
+	_map3d = MapScreen.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
 		TitleRealm.take_handed())  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)

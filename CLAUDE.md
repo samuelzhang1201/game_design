@@ -41,17 +41,15 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 
 The **kernel** is the module that simulates every event and every calculation: `scripts/kernel/`, entered through the class `Kernel`. `docs/architecture/KERNEL_INTERFACE.md` is how code outside the kernel calls it and how kernel code changes the state; `docs/architecture/KERNEL_INTERNALS.md` is how the kernel is built (state fields, transactions, the day, subsystems, guards). Read them before working on the kernel. `docs/architecture/ARCHITECTURE_CHANGES.md` is the running log of the architecture cleanup (what was removed, what moved where, step by step); read it before changing structure.
 
-- **Layers** (the reasons and the plan: issue #513). A script may name classes and scripts of its own layer and of the layers below, never above; `tests/`, `tools/` and `scenes/` may name anything. `tests/test_layers.gd` checks it; its sorted `KNOWN` list holds the upward references not yet removed, and only shrinks. `scripts/llm/` is also reached only through `CourtVoice`.
+- **Layers** (the reasons and the plan: issue #513). A script may name classes and scripts of its own layer and of the layers below, never above; `tests/`, `tools/` and `scenes/` may name anything. `tests/test_layers.gd` checks it; there is no exception (its `KNOWN` list is empty and nothing joins it). `scripts/llm/` is also reached only through `CourtVoice`.
 
   | Layer | Folder | Reads the session? |
   |---|---|---|
   | 4. Flow | `scripts/app/` (planned) | owns it |
   | 3. Game UI | `scripts/ui/` | yes: `Session.of`, in `_enter_tree` |
-  | 2. Views | `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | no: state, clock and data come in a context. Until #513 step 3, `map3d_view.gd` reads it and hands the rest a `Map3DContext` |
+  | 2. Views | `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | no: state, clock and data come in a context (the map: `Map3DView.feed`, from its screen, `MapScreen`); selection goes out as signals |
   | 1. Foundation | `scripts/common/`: `art/` (art, colours, arms, terrain paint for kernel keys), `theme/`, `words/` (`Words`, the player's text), `draw/` (the drawing helpers every view shares), `settings/`; `scripts/llm/` (the model seam) | no: only `data` and values handed in |
   | 0. Kernel | `scripts/kernel/`: the simulation; `RefCounted`, headless, single-threaded | — |
-
-  Until `map3d/`'s `KNOWN` entries are gone (#513 step 3), `test_map3d_preview.gd` also checks that no map3d script but `map3d_view.gd` reaches the session, even through a class it uses (`SessionTest.session_route`).
 - **The kernel stops at the regiment.** It holds regiment-level state and emits interaction metadata; where each figure stands, walks and turns is the 3D map's, derived and never saved. There is no per-figure body model in the kernel.
 - **Only the kernel writes its state; writes are queued, reads are not.** A write is a command on the kernel's inbound queue, run when the kernel is stepped and answered on its outbound queue under the same id. Nothing outside `scripts/kernel/` writes the state by any route, tests and tools included (they use the `fixture` command); a source scan and the runtime write seal check it (`KERNEL_INTERFACE.md` §1, §2.5). A `Session` (`scripts/ui/session.gd`) is the UI's end of one kernel's queues and holds the play clock. There is no global session: a view finds its own in the scene tree (`Session.of`), under the `GameRoot`, test or tool that provides it (`KERNEL_INTERFACE.md` §3, `test_session_lookup.gd`). The kernel replies with codes, ids and messages (`Msg`, `docs/design/I18N.md`), never player wording: the screens (`CampaignMessages`, `CourtWords`, `Words`, …) write the words.
 - **Private is a double underscore**: `__name` is read or called only by its own class. A member another class needs is public (`tests/kernel/test_no_private_reach.gd`).
