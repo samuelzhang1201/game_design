@@ -1991,11 +1991,13 @@ Two of its classes also kept one session's screen state process-wide.
 | `scripts/ui/war_table/` (14) | `scripts/ui/table/` |
 | `WaxSeal.heard_tick` / `heard_ids` / `heard_all`, static | `Session.heard_*`; `WaxSeal.hear(session, tick, ids, all)` |
 | `TitleRealm.handed`, static; `TitleRealm.take_handed()` | `Session.handed_map`; `TitleRealm.take_handed(session)`. The hand-over feeds the view with `MapScreen.feed_from` |
+| `MainMenu.landing_frame`, static (planned for step 5, done here as the same kind of change) | `Session.landing_frame` |
 
-`test_static_state.gd`'s `SESSION_DEBT` keeps one entry, `MainMenu.landing_frame` (step 5).
+`test_static_state.gd`'s `SESSION_DEBT` list is empty and gone: no screen state is kept process-wide.
 
 ### Breaking changes for anyone with work in progress
 
 - Paths only for the moves: rebase and run #513's step 4 migration script.
 - `WaxSeal.hear(tick, ids)` is `WaxSeal.hear(session, tick, ids)`; the heard record is
-  `session.heard_*`. `TitleRealm.take_handed()` takes the session.
+  `session.heard_*`. `TitleRealm.take_handed()` takes the session. `MainMenu.landing_frame`
+  is `session.landing_frame`.
