@@ -49,8 +49,8 @@ static func consume(repo: DataRepository, state: GameState, loss_id: String, cha
 				if delta == 0:
 					continue
 				var parts := slot.split("_")
-				var reason := "%d: %s lost %d %s (%s) at %s under %s" % [delta, family, heads, parts[1], parts[0],
-					context.get("place", "the field"), context.get("order", "no order")]
+				var reason := Msg.make("opinion.reason.family_losses", {"delta": delta, "family": family, "heads": heads, "part": String(parts[1]),
+					"kind": String(parts[0]), "place": String(context.get("place", "the field")), "order": String(context.get("order", "no order"))})
 				character.change_opinion(delta, reason, state.tick)
 				rows.append({"family": family, "person": person, "delta": delta, "reason": reason})
 	state.military_events[key] = {"request": request, "result": rows.duplicate(true)}

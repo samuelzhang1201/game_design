@@ -20,13 +20,15 @@ var opinion_log: Array = []
 var attribute_log: Array = []
 var flags: Array = []
 
-func change_opinion(delta: int, reason: String, tick: int) -> void:
+## `reason`: a message (Msg, opinion.reason.*); a String only from a source not
+## moved to keys yet (an event's authored effect, WorldLedger: I18N.md §9).
+func change_opinion(delta: int, reason: Variant, tick: int) -> void:
 	opinion = clampi(opinion + delta, -100, 100)
 	opinion_log.append({"tick": tick, "delta": delta, "reason": reason})
 
 ## Role-level metrics move with a reason, like opinion: an attribute that
 ## changed without one is a number nobody can explain later.
-func change_attribute(name: String, delta: int, reason: String, tick: int) -> void:
+func change_attribute(name: String, delta: int, reason: Variant, tick: int) -> void:
 	attributes[name] = clampi(int(attributes.get(name, 50)) + delta, 0, 100)
 	attribute_log.append({"tick": tick, "attribute": name, "delta": delta, "reason": reason})
 
@@ -77,3 +79,18 @@ static func from_dict(d: Dictionary) -> Character:
 	c.attribute_log = GameState.decode_values(d.get("attribute_log", []))
 	c.flags = d.get("flags", []).duplicate()
 	return c
+
+## A save from before SAVE_VERSION 9 (GameState.from_dict calls it): each log
+## entry's reason, a sentence then, becomes Msg.legacy, shown as written and
+## never mapped to a key (I18N.md §7). A version 9 save is read as it is: a
+## source not moved yet (an event's authored effect, WorldLedger) still writes
+## a String, and the save must round-trip bit-exact (invariant 7).
+func wrap_old_reasons() -> void:
+	for log: Array in [opinion_log, attribute_log]:
+		__wrap(log)
+
+
+static func __wrap(log: Array) -> void:
+	for e: Variant in log:
+		if e is Dictionary and (e as Dictionary).get("reason") is String:
+			e["reason"] = Msg.legacy(String(e["reason"])) if e["reason"] is String else e["reason"]

@@ -65,7 +65,7 @@ func _selected(index: int) -> void:
 	lines.append(String(outcome.get("reason", outcome.get("why", outcome.get("result", "No further result recorded.")))))
 	if String(outcome.get("winner_label", "")) != "": lines.append("Victorious: " + String(outcome.winner_label))
 	if String(outcome.get("town_label", "")) != "": lines.append("Town: " + String(outcome.town_label))
-	for change: Dictionary in _report.get("family_changes", []): lines.append("%s: %s. %s" % [change.get("name", "Family standing"), _number(change.get("delta")), change.get("reason", "")])
+	for change: Dictionary in _report.get("family_changes", []): lines.append("%s: %s. %s" % [change.get("name", "Family standing"), _number(change.get("delta")), _said(change.get("reason", ""))])
 	lines.append("LATER SETTLEMENTS — separate from the battle totals")
 	for settlement: Dictionary in _report.get("settlements", []):
 		lines.append("%s. %s" % [_words(String(settlement.get("kind", settlement.get("status", "Settlement")))), settlement.get("reason", "")])

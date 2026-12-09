@@ -2035,3 +2035,40 @@ stays in the shell.
 - A screen that reaches its root uses `as GameShell`. Shell code never calls the flow;
   it calls a hook or emits a signal.
 - `GameRoot.State` / `stepwise_overlays` / `OVERLAY_SCENES` → `GameShell.…`.
+
+## Step 16 — opinion and attribute reasons become messages
+
+**Date:** 2026-12-09. Issue #528. Every opinion and attribute change carries its reason
+(invariant 4). That reason was an English sentence built at about 25 call sites:
+`ActionSystem`, `TickEngine`, `OpinionDrift`, `DevelopmentSystem`, `DefeatSystem`,
+`SiegeSystem`, `FamilyLosses`, `PrisonerDisposition`. It was saved as written in
+`opinion_log` / `attribute_log` and in the outcome rows that carry the same reason.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `change_opinion(delta, reason: String, tick)`, `change_attribute(…)` | `reason: Variant`: a message, `opinion.reason.*` / `attribute.reason.*`, ids and numbers as params |
+| `OpinionDrift.apply`: `"<label> (<stance>, <axis>)"` | `opinion.reason.drift` {label, stance, axis}; `stance` and `axis` are param names with words (`opinion.stance.*`, `ideology.axis.*`) |
+| a lost or taken town's council line built from the town's and realm's labels | `town_lost` / `town_taken` with the town's and kingdom's codes |
+| `SAVE_VERSION` 8 | 9: `GameState.from_dict` wraps a version 6–8 save's reasons as `Msg.legacy` (`Character.wrap_old_reasons`); a version 9 save reads as written, so it round-trips bit-exact |
+| `CharacterPortrait.opinion_summary(c)` | `opinion_summary(c, data, state)`, worded through `Words.text` |
+
+Left as given, and read through `Words.text` like the rest:
+- an event's effect reason: authored text from `RANDOM_EVENTS.md`, a data row's words (`I18N.md` §1);
+- `WorldLedger`'s reasons (step 18);
+- a battle event choice's reason column.
+
+A data row's label inside a reason (an action's or an event choice's, behind `OpinionDrift.apply`) travels as a `label` param.
+
+`test_message_guard` adds a scan: no `change_opinion` / `change_attribute` call in the kernel
+passes a sentence of its own. `tools/state_golden.gd`'s hashes change once, by design (a
+reason is now a dictionary in the save). The inventory: 1114 (saved 462 → 443).
+
+### Breaking changes for anyone with work in progress
+
+- A call to `change_opinion` / `change_attribute` passes `Msg.make("opinion.reason.<what>", {…})`
+  and adds its English to `locale/en.po`.
+- A reader of a log entry's or a drift row's `reason` words it with `Words.text`; tests
+  assert the key (or render it through `Words.text`), never `String(reason)`.
+- Saves are version 9; version 6–8 saves load with their reasons shown as written.

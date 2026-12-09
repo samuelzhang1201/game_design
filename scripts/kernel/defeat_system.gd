@@ -52,7 +52,7 @@ static func on_town_lost(repo: DataRepository, state: GameState, town_code: Stri
 	return [{"kind": "defeat_town_lost", "town": town_code, "host": host_code, "day": state.absolute_day(),
 		"gold": _treasury(repo, state, label, host_code),
 		"morale": _morale(repo, state, label),
-		"opinion": _council(repo, state, label),
+		"opinion": _council(repo, state, town_code),
 		"event_id": _schedule(state)}]
 
 
@@ -104,11 +104,10 @@ static func _points(v: float) -> String:
 	return str(int(v)) if v == floorf(v) else String.num(v, 2)
 
 
-static func _council(repo: DataRepository, state: GameState, label: String) -> Array:
+static func _council(repo: DataRepository, state: GameState, town: String) -> Array:
 	var out: Array = []
 	var sig := OpinionDrift.signature_for(repo, SIGNATURE, {})
 	var base := int(repo.bal("battle_defeat_opinion"))
-	var what := "lost %s to the raiders" % label
 	var seats: Array = state.council.keys()
 	seats.sort()
 	for seat: String in seats:
@@ -119,8 +118,8 @@ static func _council(repo: DataRepository, state: GameState, label: String) -> A
 		var delta := opinion_loss(base, OpinionDrift.weight(sig, c) if not sig.is_empty() else 0.0)
 		if delta == 0:
 			continue
-		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "the realm"
-		var reason := "%s (opposes, %s)" % [what, axis]
+		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "realm"
+		var reason := Msg.make("opinion.reason.town_lost", {"town": town, "stance": "opposes", "axis": axis})
 		c.change_opinion(delta, reason, state.tick)
 		out.append({"character_id": id, "delta": delta, "reason": reason})
 	return out

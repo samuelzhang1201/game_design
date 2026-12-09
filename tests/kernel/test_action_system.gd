@@ -48,7 +48,7 @@ func test_reward_changes_opinion_with_reason() -> void:
 	sys.execute(ActionRequest.make("CHARACTER_REWARD", {"mode": "gold"}, target), s)
 	var c: Character = s.characters[target]
 	assert_gt(c.opinion, 10)
-	assert_string_contains(c.opinion_log[-1]["reason"], "reward")
+	assert_eq(c.opinion_log[-1]["reason"], Msg.make("opinion.reason.rewarded"))
 	assert_lt(s.metrics["treasury"], gold_before)
 
 func test_bad_params_rejected() -> void:
@@ -74,7 +74,7 @@ func test_execute_applies_ideology_drift() -> void:
 			odo_drift = int(d["delta"])
 	assert_eq(odo_drift, -6)
 	assert_string_contains(
-		s.characters["char_chaplain"].opinion_log[-1]["reason"], "opposes, orthodoxy")
+		Words.text(data, s, s.characters["char_chaplain"].opinion_log[-1]["reason"]), "opposes, orthodoxy")
 
 ## --- Manors (MANOR_SYSTEM.md §5) ------------------------------------------
 

@@ -215,8 +215,7 @@ static func decree_opinions(repo: DataRepository, state: GameState, law: String,
 			var delta := roundi(preference(repo, c, axis) * s * per_100 / 100.0)
 			if delta == 0:
 				continue
-			var reason := "decreed %s (%s %s development)" % [
-				label, "favours" if delta > 0 else "opposes", axis]
+			var reason := Msg.make("opinion.reason.decreed_development", {"law": law, "stance": "favours" if delta > 0 else "opposes", "dev_axis": axis})
 			c.change_opinion(delta, reason, state.tick)
 			out.append({"character_id": id, "delta": delta, "reason": reason})
 	return out

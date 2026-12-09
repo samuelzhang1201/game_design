@@ -117,3 +117,40 @@ func test_legacy_wraps_only_a_string_it_tested_for() -> void:
 			if code.contains("Msg.legacy(") and not (code.contains(" is String") or code.contains("Msg.is_message(")):
 				offences.append("%s:%d  %s" % [f, n, line.strip_edges()])
 	assert_eq(offences, [], "Msg.legacy wraps only a value tested to be a String (I18N.md §9, step 15)")
+
+
+## An opinion or attribute change's reason is a message (I18N.md §9, step 16):
+## no call in the kernel hands one a sentence of its own.
+func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
+	var sentence := RegEx.create_from_string("\"[^\"\\n]*\"")   # each string literal, left to right
+	var offences: Array = []
+	var d := DirAccess.open(ENGINE_DIR)
+	for f: String in d.get_files():
+		if not f.ends_with(".gd"):
+			continue
+		var lines := PackedStringArray()
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			lines.append(_code_of(line))
+		var code := "\n".join(lines)
+		for call: String in ["change_opinion(", "change_attribute("]:
+			var at := code.find(call)
+			while at >= 0:
+				var depth := 0
+				var i := at + call.length() - 1
+				while i < code.length():
+					var ch := code[i]
+					if ch == "(":
+						depth += 1
+					elif ch == ")":
+						depth -= 1
+						if depth == 0:
+							break
+					i += 1
+				var args := code.substr(at, i - at + 1)
+				var made := args.find("Msg.make(")
+				var bare := args if made < 0 else args.left(made)   # a message's params may hold words
+				if not args.begins_with("change_opinion(delta: int") and not args.begins_with("change_attribute(name: String") \
+						and sentence.search_all(bare).any(func(m: RegExMatch) -> bool: return m.get_string().contains(" ")):
+					offences.append("%s: %s" % [f, args.strip_edges().left(80)])
+				at = code.find(call, i)
+	assert_eq(offences, [], "a reason is Msg.make(\"opinion.reason.<what>\", params)")

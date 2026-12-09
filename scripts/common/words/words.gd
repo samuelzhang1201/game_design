@@ -15,6 +15,9 @@ extends RefCounted
 ##   land — a building's land tokens ("coast|town|focus:<id>|<biome id>"), each
 ##     in words (manor.land.<token>, a focus's or a biome's name in lower
 ##     case), joined by words.or; "any" or nothing is manor.land.nothing;
+##   stance — a reason's stance code (approves, opposes, favours, supports),
+##     its word ("opinion.stance.<code>"); axis — an ideology axis, its word
+##     ("ideology.axis.<code>", "realm" for the realm as a whole);
 ##   pool — a goods pool code, shown through the table ("goods.pool.<code>");
 ##   arm — an arm code, its word ("army.arm.<code>"); band — a supply band,
 ##     its word ("army.morale.<band>");
@@ -182,6 +185,10 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return law_phrase(data, id.left(at), id.substr(at + 1))
 		"band":
 			return String(TranslationServer.translate("army.morale." + id))
+		"stance":
+			return String(TranslationServer.translate("opinion.stance." + id))
+		"axis":
+			return String(TranslationServer.translate("ideology.axis." + id))
 		"pool":
 			return String(TranslationServer.translate("goods.pool." + id))
 		"rate":

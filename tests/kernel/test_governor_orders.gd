@@ -41,7 +41,7 @@ func test_giving_a_flow_to_another_councillor() -> void:
 	sys.execute(req, s)
 	assert_eq(Governance.governor_of(data, s, "workshop"), other)
 	assert_eq(was.opinion, was_opinion + int(data.bal("gov_passed_over_opinion")))
-	assert_string_contains(String(was.opinion_log[-1]["reason"]), "war workshops")
+	assert_string_contains(Words.text(data, s, was.opinion_log[-1]["reason"]), "war workshops")
 
 func test_giving_it_refusals() -> void:
 	assert_ne(sys.validate(ActionRequest.make("GOVERNOR_SET", {"flow": "workshop",
@@ -70,7 +70,7 @@ func test_an_audit_catches_a_skimmer() -> void:
 	assert_string_contains(String(s.records[st.id][0]), "Caught skimming the war workshops")
 	assert_string_contains(String(s.records[st.id][0]), "(%d gold)" % skimmed)
 	assert_has(st.opinion_log, {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
-		"reason": "caught skimming the war workshops"})
+		"reason": Msg.make("opinion.reason.caught_skimming", {"flow_lower": "workshop"})})
 	assert_eq(st.opinion, op + int(data.bal("gov_audited_opinion")) + int(data.bal("gov_caught_opinion")))
 
 func test_an_audit_of_an_honest_man_finds_nothing() -> void:
@@ -119,9 +119,9 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 	sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "supply_line"}), s)
 	assert_eq(s.caught[ma.id], [{"flow": "supply_line", "day": s.absolute_day(), "amount": skimmed}])
 	var caught_entry := {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
-		"reason": "caught skimming the supply lines"}
+		"reason": Msg.make("opinion.reason.caught_skimming", {"flow_lower": "supply_line"})}
 	var audited_entry := {"tick": s.tick, "delta": int(data.bal("gov_audited_opinion")),
-		"reason": "the crown's clerks went through his books on the supply lines"}
+		"reason": Msg.make("opinion.reason.audited", {"flow_lower": "supply_line"})}
 	var ma_new := ma.opinion_log.slice(ma_log)
 	assert_has(ma_new, caught_entry, "caught, with its reason")
 	assert_does_not_have(ma_new, audited_entry, "not audited: he no longer keeps the books")
@@ -131,8 +131,7 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 	assert_false(s.caught.has(ch.id), "the honest chancellor is not caught")
 	var ch_new := ch.opinion_log.slice(ch_log)
 	assert_has(ch_new, audited_entry, "the governor now is the one audited")
-	assert_does_not_have(ch_new, {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
-		"reason": "caught skimming the supply lines"})
+	assert_does_not_have(ch_new, caught_entry)
 
 ## The steward holding both flows is caught per flow, each audit for its own
 ## flow's amount only.

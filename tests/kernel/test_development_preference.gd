@@ -68,10 +68,10 @@ func test_decree_reason_is_nonempty() -> void:
 	var c := _char_with(_set_traits("t_a", 50))
 	_isolate(c)
 	var out := DevelopmentSystem.decree_opinions(repo, s, "patronage", "scholars")
-	var reason := String(out[0]["reason"])
+	var reason := Words.text(repo, s, out[0]["reason"])
 	assert_ne(reason, "")
 	assert_string_contains(reason, "favours renaissance development")
-	assert_eq(String(c.opinion_log.back()["reason"]), reason)
+	assert_eq(c.opinion_log.back()["reason"], out[0]["reason"])
 
 
 func test_undecreed_or_neutral_law_changes_no_opinion() -> void:
@@ -99,6 +99,6 @@ func test_law_set_orders_carry_the_opinion_in_drift() -> void:
 	var out := actions.execute(req, s)
 	var found := false
 	for d: Dictionary in out["drift"]:
-		if String(d["reason"]).begins_with("decreed"):
+		if Msg.key_of(d["reason"]) == "opinion.reason.decreed_development":
 			found = true
 	assert_true(found)
