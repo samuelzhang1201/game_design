@@ -1866,3 +1866,37 @@ The English moves with them: "A market needs a manor house standing first" becom
   `String\((e|ok|…)\[..\]\) (==|!=) ""` → `(not )Msg.is_ok(…)`.
 - `MapManors.describe_land` is gone: `Words.land(data, tokens)`.
 - `army_supply_orders.csv` has no `pick_far`, `pick_far_end` or `pick_ahead` row.
+
+## Step 15c — recruitment's and the prisoner commands' refusals become messages
+
+**Date:** 2026-12-09. Issue #518. The last order refusals `ActionSystem` wrapped as
+`Msg.legacy(text)` were recruitment's and the prisoner commands'. Both answered through
+validators they nest, which other callers share:
+- recruitment: `MilitaryRoster.capacity_error` and `composition`, and
+  `MilitaryCommanders.candidate_error`, which ends in `MilitaryPopulation.service_refusal`;
+- the prisoner commands: `LawSystem.prisoner_refusal`.
+
+Those validators move with them, so a check has one answer, a message, whoever asks it.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `RecruitmentSystem.normalize` / `quote` / `replay`: `{"error": sentence}`; the quote's two shortfalls joined by a space | messages (`recruit_*`); two shortfalls are `recruit_short_both` with both nested |
+| `capacity_error`, `composition`, `candidate_error`, `service_refusal`: `""` or a sentence | `Msg.ok()` or a message (`army_*`, `commander_*`); a promise's saved reason is nested as `Msg.legacy` |
+| `PrisonerDisposition`, `PrisonerCommunications._capital` / `_send`, `LawSystem.prisoner_refusal`: sentences | messages (`prisoner_*`) |
+| the prisoner letters store `String(error)` as an offer's, a response's and a fulfilment's reason | the message itself; "not delivered" is `prisoner_offer_undelivered` with the reason nested |
+| an assembly's `pause_reason`, a String | may be a message (a commander or capacity refusal); the panel words it with `Words.text` |
+| `Msg.legacy` around sources' sentences in `ActionSystem` | only around a value tested to be a String: an older save's, or a later step's source (WorldLedger, a promise's saved reason). A guard checks it |
+
+80 keys join `locale/en.po`. The English is unchanged, except that the capacity and
+composition sentences gain an article. Load-time integrity strings that quote a nested
+refusal show its key (developer-facing; step 22). The inventory: 1133 (validator 85).
+
+### Breaking changes for anyone with work in progress
+
+- `capacity_error`, `candidate_error`, `service_refusal` and `prisoner_refusal` return a
+  message: test with `Msg.is_ok`, never `== ""`.
+- `composition`'s, the quote's and the prisoner functions' `error` is a message.
+- A prisoner letter's stored reasons and an assembly's `pause_reason` may be messages:
+  show them through `Words.text`.
