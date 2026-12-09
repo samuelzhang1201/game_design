@@ -296,8 +296,8 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		var enemy := String(f.battle.def[0])
 		f.state.foes[enemy].received_laws = {"quarter": {"value": "give" if accepts else "refuse", "decree_id": 1}}
 		var actions := ActionSystem.new(f.repo)
-		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "free-preview", "surrender")).reason, "")
-		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "hold-preview", "hold")).reason, "")
+		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "free-preview", "surrender")).reason, Msg.ok())
+		assert_eq(BattleOrders.preview(f.repo, f.state, _order(f, "hold-preview", "hold")).reason, Msg.ok())
 		for kind: String in ["hold", "inspire"]:
 			var paid := ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 				"kind": kind, "request_id": "blocked-" + kind})

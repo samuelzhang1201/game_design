@@ -1797,3 +1797,41 @@ which every change under `scripts/` or `scenes/` selects.
 - `tests/kernel/test_kernel_isolation.gd` is gone: a test added to it goes to
   `test_kernel_access.gd`, or is covered by the layer guard if it checked what the kernel
   names.
+
+## Step 15a — the battlefield's refusals become messages
+
+**Date:** 2026-12-09. Issue #518. Step 13 made `ActionSystem.validate` return messages,
+but it still wrapped the battlefield's own refusals as `Msg.legacy(text)`: unit tasks
+(`BattleTaskSystem`), formations (`BattleFormation`) and warrants (`BattleOrders`). Those
+sources also reached the player without `ActionSystem`, through courier deliveries, the
+war folio, the battle panel and battle event choices. Step 15 was planned as one PR; it
+split by area (#518) because recruitment's quote nests three more validators: 15b takes
+the manors and supply, 15c recruitment and prisoners.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `BattleTaskSystem.refusal_of` / `_refusal` / `_format_error` return a sentence | a message, `order.refused.unit_task_*` |
+| `BattleFormation.refusal` returns a sentence; `RETIRED` is the sentence | a message; `RETIRED` is the key `order.refused.formation_retired` |
+| `BattleOrders.refusal` and `preview`'s `reason` are sentences | messages, `order.refused.warrant_*` |
+| `ActionSystem` wraps them: `Msg.legacy(...)` (`_validate_task`, `_validate_battle_order`, `_validate_formation`) | passes them on |
+| a refused task's or warrant's `reason` in `unit_tasks` / `battle_orders`, and a courier's `said` for it, a String | a message; the other transitions stay English until step 19 |
+| `battle_panel`, `battle_report_panel` and `war_folio_panel` print the stored `reason` as it is | through `Words.text` |
+| `tools/i18n_inventory.py` scans `scripts/engine/`, which is gone, and prints 0 | scans `scripts/kernel/` and fails when it finds no script |
+
+33 keys join `locale/en.po` with their English unchanged; the duplicate-request refusals
+reuse `request_id_reused_unit_task` and `request_id_reused_warrant`.
+`test_message_guard.gd` adds `MOVED`: the moved functions, by file, return no sentence.
+
+The inventory with the tool fixed counts 1266 on `main` before this step, not the 1262
+`I18N.md` recorded after step 14: four literals were added in between, unseen while the tool
+scanned nothing. After 15a: 1223.
+
+### Breaking changes for anyone with work in progress
+
+- `BattleTaskSystem.refusal_of`, `BattleFormation.refusal` and `BattleOrders.refusal`
+  return a message: test with `Msg.is_ok(m)`, word with `Words.text`.
+- `BattleFormation.RETIRED` is a key: compare with `Msg.make(BattleFormation.RETIRED)`.
+- A stored task or warrant `reason`, and a courier's `said`, may be a message: show it
+  through `Words.text`, never `String(...)`.

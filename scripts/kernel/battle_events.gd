@@ -104,16 +104,16 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 			continue
 		if row.effect != "report" and not target_present:
 			continue
-		var command_refusal := ""
+		var command_refusal := Msg.ok()
 		if row.effect == "charge":
 			command_refusal = BattleOrders.refusal(repo, state, {"id": String(event.get("token", "event-charge")),
 				"battle_id": int(event.battle_id), "side": String(event.side), "kind": "attack", "params": {"regiment": unit}})
-		var reason := ""
+		var reason: Variant = ""
 		if row.effect == "report":
 			pass
 		elif not target_present:
 			reason = "The affected regiment is no longer on this battlefield."
-		elif command_refusal != "":
+		elif not Msg.is_ok(command_refusal):
 			reason = command_refusal
 		elif not String(row.action) in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side)) \
 				or (row.action == "charge" and not "attack" in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side))):
@@ -127,7 +127,7 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 		elif row.effect in ["collect", "destroy"] and not _can_take_food(repo, state, battle, event):
 			reason = "The captured food is no longer available."
 		out.append({"id": String(row.choice_id), "label": String(row.label), "gold": int(row.gold),
-			"reason": reason, "effects_text": String(row.effects_text), "legal": reason.is_empty()})
+			"reason": reason, "effects_text": String(row.effects_text), "legal": Msg.is_ok(reason)})
 	return out
 
 

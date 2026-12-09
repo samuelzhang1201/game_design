@@ -96,4 +96,4 @@ func test_lapsed_task_shows_its_reason() -> void:
 	assert_eq(CourierSystem.deliver(f.repo, f.state, f.state.couriers[0]).type, "lapsed")
 	var view := BattlePresentation.task_view(f.repo, f.state, f.a)
 	assert_eq(view.refused.status, "invalid")
-	assert_ne(view.refused.reason, "")
+	assert_eq(view.refused.reason, Msg.make("order.refused.unit_task_forbidden"), "a ceasefire forbids the task at delivery")

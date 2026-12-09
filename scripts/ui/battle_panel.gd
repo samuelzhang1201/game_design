@@ -81,7 +81,8 @@ func _summary(battle: Dictionary) -> String:
 		lines.append("%s — %s\n%s fit, %s wounded; morale %d; supplies %s. Observed on day %d." % [unit["label"], unit["commander"], UiPalette.format_int(int(unit["fit"])), UiPalette.format_int(int(unit["wounded"])), int(unit["morale"]), UiPalette.format_int(int(unit["supplies"])), int(unit.get("observed_day", 0))])
 	lines.append(String(battle.get("agreements", "")))
 	for row: Dictionary in battle.get("warrants", []):
-		lines.append("%s: %s; %d gold reserved. %s" % [row["kind"], row["status"], int(row["reserved_gold"]), row["reason"]])
+		lines.append("%s: %s; %d gold reserved. %s" % [row["kind"], row["status"], int(row["reserved_gold"]),
+			Words.text(session.kernel.data, session.kernel.state, row["reason"])])
 	for report: Dictionary in _view.get("reports", []):
 		if int(report.get("battle_id", -1)) == _battle_id:
 			lines.append(String(report.get("text", "")))

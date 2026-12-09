@@ -494,12 +494,12 @@ func test_noble_charge_cannot_resume_a_routed_line_and_fallback_preserves_retrea
 	f.state.regiments[f.code].battle_retreat = true
 	var warrant := {"id": "routed-charge", "battle_id": 430, "side": "att", "kind": "attack", "params": {"regiment": f.code}}
 	var refusal := BattleOrders.refusal(f.repo, f.state, warrant)
-	assert_ne(refusal, "")
+	assert_eq(refusal, Msg.make("order.refused.warrant_side_broken"))
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	var options := BattleEvents.choices_for(f.repo, f.state, event)
 	var charge: Dictionary = options.filter(func(option: Dictionary) -> bool: return option.id == "charge")[0]
 	assert_false(charge.legal)
-	assert_eq(String(charge.reason), refusal)
+	assert_eq(charge.reason, refusal)
 	var before := SaveLoad.state_hash(f.state)
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "charge").status, "invalid")
 	assert_eq(SaveLoad.state_hash(f.state), before, "The refused charge applies no cost, modifier or action")

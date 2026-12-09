@@ -539,6 +539,15 @@ msgstr "{manor} cannot work {focus} on its land"
 msgid "order.refused.focus_purse_short"
 msgstr "Your own purse cannot afford to turn {manor} to {focus} ({gold} gold)"
 
+msgid "order.refused.formation_army_left"
+msgstr "The army is no longer on this battlefield."
+
+msgid "order.refused.formation_retired"
+msgstr "Units hold one compact block; tactical formations are retired."
+
+msgid "order.refused.formation_unit_gone"
+msgstr "The unit is no longer available on this battlefield."
+
 msgid "order.refused.goods_no_gold"
 msgstr "Cannot afford {gold} gold of {pool} goods ({price} with the factor's cut)"
 
@@ -846,17 +855,125 @@ msgstr "The trade with {kingdom} is already closed"
 msgid "order.refused.trade_already_open"
 msgstr "The trade with {kingdom} is already open"
 
+msgid "order.refused.unit_task_bad_battle_id"
+msgstr "A unit task needs a whole battlefield id."
+
+msgid "order.refused.unit_task_bad_route_bound"
+msgstr "A pursuit route bound is whole metres, zero or more."
+
+msgid "order.refused.unit_task_bounds_not_pursuit"
+msgstr "Only a pursuit carries pursuit bounds."
+
+msgid "order.refused.unit_task_cancel_extra"
+msgstr "A cancellation has no formation, enemy target or delegated issuer."
+
+msgid "order.refused.unit_task_cancel_not_crown"
+msgstr "Only the crown can cancel this unit task."
+
+msgid "order.refused.unit_task_field_name_not_text"
+msgstr "A unit task field name must be text."
+
+msgid "order.refused.unit_task_field_not_text"
+msgstr "A unit task field must be text: {field}"
+
+msgid "order.refused.unit_task_forbidden"
+msgstr "Received military law or an agreed battlefield term forbids this unit task."
+
+msgid "order.refused.unit_task_general_gone"
+msgstr "The commanding general is no longer available on this battlefield."
+
+msgid "order.refused.unit_task_general_over_crown"
+msgstr "A general cannot replace a delivered player unit task."
+
+msgid "order.refused.unit_task_local_commander"
+msgstr "A local commander cannot replace a unit's primary task."
+
+msgid "order.refused.unit_task_no_request_id"
+msgstr "A unit task needs a stable request id."
+
+msgid "order.refused.unit_task_not_crowns_unit"
+msgstr "The crown cannot command this unit."
+
+msgid "order.refused.unit_task_not_general"
+msgstr "The warrant is not from this side's commanding general."
+
+msgid "order.refused.unit_task_not_on_battlefield"
+msgstr "The unit is not on a battlefield."
+
+msgid "order.refused.unit_task_other_recipient"
+msgstr "This unit task belongs to another recipient."
+
+msgid "order.refused.unit_task_pursuit_needs_royal"
+msgstr "Pursuit needs an explicit royal task or a received contact plan."
+
+msgid "order.refused.unit_task_routed"
+msgstr "A routed unit cannot resume its battle line."
+
+msgid "order.refused.unit_task_target_gone"
+msgstr "The designated enemy can no longer be tasked against."
+
+msgid "order.refused.unit_task_unit_cannot_fight"
+msgstr "The unit can no longer receive a fighting task."
+
+msgid "order.refused.unit_task_unit_left"
+msgstr "The unit is no longer on this battlefield."
+
+msgid "order.refused.unit_task_unknown_field"
+msgstr "Unknown unit task field: {field}"
+
+msgid "order.refused.unit_task_unknown_region_province"
+msgstr "Unknown province in the pursuit region: {code}"
+
+msgid "order.refused.unit_task_unknown_task"
+msgstr "Unknown unit task."
+
+msgid "order.refused.unit_task_unknown_warrant"
+msgstr "Unknown unit task warrant."
+
 msgid "order.refused.unknown_action"
 msgstr "Unknown action: {action}"
 
 msgid "order.refused.unknown_kingdom"
 msgstr "No such kingdom: {kingdom}"
 
+msgid "order.refused.warrant_army_left"
+msgstr "The target army has left this battlefield."
+
+msgid "order.refused.warrant_army_unable"
+msgstr "A target army is no longer able to receive this warrant."
+
+msgid "order.refused.warrant_cannot_reserve"
+msgstr "The treasury cannot reserve the promised battlefield reward."
+
+msgid "order.refused.warrant_forbidden"
+msgstr "Received military law or an agreed battlefield term forbids {kind}."
+
 msgid "order.refused.warrant_has_no_target"
 msgstr "A battlefield warrant has no separate character target."
 
+msgid "order.refused.warrant_inspire_cooldown"
+msgstr "The army has already received its inspiration reward during this cooldown."
+
+msgid "order.refused.warrant_named_army_left"
+msgstr "An army named by the warrant has left the battlefield."
+
+msgid "order.refused.warrant_no_battle"
+msgstr "This battlefield no longer exists."
+
 msgid "order.refused.warrant_no_gold"
 msgstr "The treasury cannot pay this warrant and reserve its battlefield reward."
+
+msgid "order.refused.warrant_no_request_id"
+msgstr "A battle warrant needs a stable request id."
+
+msgid "order.refused.warrant_side_broken"
+msgstr "This side has broken and cannot resume its battle line."
+
+msgid "order.refused.warrant_unknown"
+msgstr "Unknown battle warrant."
+
+msgid "order.refused.warrant_unknown_kind"
+msgstr "Unknown battle order: {kind}"
 
 msgid "order.refused.waypoint_off_map"
 msgstr "That waypoint is off the map"

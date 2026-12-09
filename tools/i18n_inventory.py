@@ -84,7 +84,11 @@ def _functions(path: str) -> list:
 def scan(root: str = ROOT) -> list:
     """[(kind, path, line, text)] for every counted literal."""
     rows = []
-    for path in sorted(glob.glob(os.path.join(root, "scripts", "engine", "*.gd"))):
+    paths = sorted(glob.glob(os.path.join(root, "scripts", "kernel", "*.gd")))
+    if not paths:
+        # A folder rename once left this scanning nothing and reporting 0.
+        raise SystemExit("i18n_inventory: no scripts under scripts/kernel/")
+    for path in paths:
         name = os.path.basename(path)
         for func, returns, lines in _functions(path):
             writes = any(SAVED.search(code_of(line)) for _, line in lines)

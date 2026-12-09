@@ -59,3 +59,32 @@ func test_the_validators_return_no_sentence() -> void:
 	assert_has(seen, "validate")
 	assert_gt(seen.size(), 10, "the scan finds the validators")
 	assert_eq(offences, [], "a validator returns Msg.make(key, params) or Msg.legacy(text)")
+
+
+## The refusals moved to keys outside ActionSystem (I18N.md §9, step 15a), by
+## file and function: none returns a sentence or sets one as a "reason".
+const MOVED := {
+	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
+	"battle_formation.gd": ["refusal"],
+	"battle_orders.gd": ["refusal", "preview"],
+}
+
+func test_the_moved_refusals_return_no_sentence() -> void:
+	var func_re := RegEx.create_from_string("^(?:static\\s+)?func\\s+(\\w+)")
+	var re := RegEx.create_from_string("return\\s+\"[^\"]* [^\"]*\"|\\bwhy\\s*=\\s*\"[^\"]* [^\"]*\"|\"reason\"\\s*:\\s*\"[^\"]* [^\"]*\"")
+	var offences: Array = []
+	for file: String in MOVED:
+		var seen: Array = []
+		var current := ""
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + file).split("\n"):
+			n += 1
+			var m := func_re.search(line)
+			if m != null:
+				current = m.get_string(1)
+				if current in MOVED[file]:
+					seen.append(current)
+			if current in MOVED[file] and re.search(_code_of(line)) != null:
+				offences.append("%s:%d  %s" % [file, n, line.strip_edges()])
+		assert_eq(seen, MOVED[file], "%s declares the moved functions" % file)
+	assert_eq(offences, [], "a moved refusal returns Msg.make(key, params)")
