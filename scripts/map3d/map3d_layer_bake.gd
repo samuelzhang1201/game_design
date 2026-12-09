@@ -7,24 +7,16 @@ extends RefCounted
 ## key each was baked under. The runtime uses a set only when it is complete
 ## and its key matches every input today; otherwise it builds as before.
 
-## Versions the OUTPUT of GEOMETRY_SOURCES: the runtime key cannot hash the
-## scripts (an exported build need not ship the .gd sources), so a change to
-## any of them bumps this, and tests/map3d/test_map3d_layer_bake.gd holds
-## GEOMETRY_MD5 to their text so the bump cannot be forgotten.
-## THE ONE EXCEPTION (Task 22): an edit to those files that cannot reach the
-## baked vertices — a `@tool` line, editor-only preview code, a comment —
-## updates GEOMETRY_MD5 ALONE and leaves FORMAT and the bakes as they are.
+## Versions the baked OUTPUT of the geometry scripts: the runtime key cannot see
+## code (an exported build need not ship the .gd sources), so a change that can
+## move the baked vertices bumps this and re-runs tools/map3d/bake_layers.gd.
+## Those scripts: the layers' arrays_for / plan_for / bridge_mesh
+## (map3d_layer_rivers.gd, map3d_layer_roads.gd), the river, bridge and ribbon
+## builders (map3d_rivers.gd, map3d_bridges.gd, map3d_borders.gd), the pack ->
+## world maths and the route smoothing (map3d_geometry.gd,
+## scripts/kernel/map_geometry.gd), and the context's heights and steps
+## (map3d_context.gd).
 const FORMAT := 6
-## Every script the baked meshes' vertices come from: the layers' arrays_for /
-## plan_for / bridge_mesh, the river, bridge and ribbon builders, the pack ->
-## world maths and the route smoothing, and the context's heights and steps.
-const GEOMETRY_SOURCES := ["res://scripts/map3d/map3d_layer_rivers.gd",
-	"res://scripts/map3d/map3d_layer_roads.gd", "res://scripts/map3d/map3d_rivers.gd",
-	"res://scripts/map3d/map3d_bridges.gd", "res://scripts/map3d/map3d_borders.gd",
-	"res://scripts/map3d/map3d_geometry.gd", "res://scripts/map3d/map3d_context.gd",
-	"res://scripts/kernel/map_geometry.gd"]
-## The md5 of GEOMETRY_SOURCES' text, concatenated in list order.
-const GEOMETRY_MD5 := "bbb76b652229305d41a52508b189a5e5"
 const LAYERS := ["rivers", "roads", "trails", "bridges"]
 const KEYS := ["map3d_road_step_m", "map3d_river_mesh_step_m", "map3d_river_split_rise_m",
 	"map3d_river_terrain_clear_m", "map3d_river_end_fade_m", "map3d_river_mouth_extend_w",
