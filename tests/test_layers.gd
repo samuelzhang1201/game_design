@@ -34,37 +34,10 @@ const LAYERS := {
 
 ## Today's violations, sorted. Only ever delete from this list.
 const KNOWN: Array[String] = [
-	"ledger3d/ledger_hud.gd -> UiPalette",
-	"ledger3d/ledger_view_3d.gd -> UiPalette",
-	"llm/template_voicer.gd -> Words",
-	"map3d/map3d_hud.gd -> CompassLayer",
-	"map3d/map3d_hud.gd -> ScaleBar",
-	"map3d/map3d_hud_armies.gd -> ArmyCounters",
-	"map3d/map3d_hud_armies.gd -> MapRuler",
-	"map3d/map3d_hud_badges.gd -> ManorBadges",
-	"map3d/map3d_hud_couriers.gd -> MapRuler",
-	"map3d/map3d_hud_couriers.gd -> ResourceIcon",
-	"map3d/map3d_hud_heat_legend.gd -> UiPalette",
-	"map3d/map3d_hud_labels.gd -> MapLettering",
-	"map3d/map3d_hud_labels.gd -> UiPalette",
-	"map3d/map3d_hud_landmarks.gd -> UiPalette",
-	"map3d/map3d_hud_manor_bars.gd -> UiPalette",
-	"map3d/map3d_hud_needle.gd -> UiPalette",
-	"map3d/map3d_hud_ruler.gd -> MapRuler",
-	"map3d/map3d_hud_scale_bar.gd -> ScaleBar",
-	"map3d/map3d_unit_symbols.gd -> MapRuler",
 	"map3d/map3d_view.gd -> ArmyOrderMenu",
 	"map3d/map3d_view.gd -> CountryPanel",
-	"map3d/map3d_view.gd -> GameSettings",
 	"map3d/map3d_view.gd -> MapDetailPanel",
 	"map3d/map3d_view.gd -> Session",
-	"map3d/map3d_view.gd -> UiPalette",
-	"war_room/war_hud.gd -> MapRuler",
-	"war_room/war_ink_figure.gd -> ResourceIconSet",
-	"war_room/war_intel_ink.gd -> Words",
-	"war_room/war_pennants.gd -> Words",
-	"war_room/war_plan_pieces.gd -> Words",
-	"war_room/war_room_view.gd -> GameSettings",
 ]
 
 

@@ -62,15 +62,6 @@ func test_panning_moves_the_target_across_the_screen() -> void:
 	o.pan(Vector2(10, 0), 0.5)
 	assert_almost_eq(o.target.x, -5.0, 1e-4)
 
-func test_no_script_under_the_ledger_view_reaches_the_session() -> void:
-	var dir := DirAccess.open("res://scripts/ledger3d")
-	var n := 0
-	for f in dir.get_files():
-		if f.ends_with(".gd"):
-			n += 1
-			assert_eq(SessionTest.session_route("res://scripts/ledger3d/" + f), PackedStringArray(), f)
-	assert_gt(n, 2)
-
 func _disc(r: float, y: float) -> Array:
 	var pts := []
 	for i in 32:

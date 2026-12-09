@@ -39,6 +39,9 @@ signal battle_view_requested(regiment: String)
 var kernel: Kernel
 ## The play clock: speed, holds, the day's progress (PlayClock).
 var clock: PlayClock
+## The day a headline published now is dated (NewsDate.day): GameRoot pins the
+## day that ended while it tells what that day's end brought; -1 otherwise.
+var news_day := -1
 ## Where the pause menu's Save / Load Game keep the campaign. A test's
 ## session points it into the run's own directory (tests/session_test.gd).
 var save_path := "user://save.json"

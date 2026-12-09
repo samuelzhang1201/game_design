@@ -77,9 +77,9 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
 	# What a day's END brings is dated the day that ended, not the day begun
 	# (owner 2026-10-06: 顶栏日期滞后一天); GameRoot dates it so as it tells it.
-	NewsDate.dated_to(session.kernel.state.absolute_day() + 2)   # any day other than today's
+	session.news_day = session.kernel.state.absolute_day() + 2   # any day other than today's
 	session.publish_news("The column reached the ford.")
-	NewsDate.dated_to(-1)
+	session.news_day = -1
 	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_of_day(session.kernel.state.absolute_day() + 2))
 	session.publish_news("A rider was seen on the road.")
 	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.kernel.state.tick, session.kernel.state.day),
