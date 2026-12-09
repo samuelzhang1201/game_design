@@ -2106,7 +2106,7 @@ functions. The inventory: 1098 (saved 443 → 429).
 
 ## Step 18 — the world ledger's reasons become messages
 
-**Date:** 2026-12-09. Issue: see the PR. Every change through `WorldLedger.apply` / `set_enum` carries a
+**Date:** 2026-12-09. Issue #533. Every change through `WorldLedger.apply` / `set_enum` carries a
 reason, logged in `world_log` and echoed in the line it returns: the ledger lines a
 typed order prints (invariant 8), a month's report, the defeat and sack lines. The
 kernel built about ten of those reasons in English. A typed order's delta reason came
