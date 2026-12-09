@@ -59,7 +59,7 @@ func test_clicking_a_lit_town_then_a_rate_sends_the_order() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
 	for t: String in _map.supply_pick:
-		if String(_map.supply_pick[t]) == "":
+		if Msg.is_ok(_map.supply_pick[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]
@@ -80,7 +80,7 @@ func test_the_rate_rows_carry_the_fee_and_the_road() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
 	for t: String in _map.supply_pick:
-		if String(_map.supply_pick[t]) == "":
+		if Msg.is_ok(_map.supply_pick[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]
@@ -101,13 +101,13 @@ func test_a_greyed_town_says_why_and_keeps_picking() -> void:
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
 	_menu.id_pressed.emit(_row("add"))
 	for t: String in _map.supply_pick:
-		if String(_map.supply_pick[t]) != "":
+		if not Msg.is_ok(_map.supply_pick[t]):
 			var b: Dictionary = session.kernel.data.burgs[t]
 			watch_signals(session)
 			_map.ground_clicked.emit(Vector2(float(b["x"]), float(b["y"])), Vector2(20, 20))
 			assert_eq(_menu.supply_town(), "")
 			assert_eq(_menu.supply_picking(), code)
-			assert_signal_emitted_with_parameters(session, "news_published", [String(_map.supply_pick[t])])
+			assert_signal_emitted_with_parameters(session, "news_published", [Words.text(session.kernel.data, session.kernel.state, _map.supply_pick[t])])
 			return
 	pending("every town is in reach on this pack")
 
@@ -128,7 +128,7 @@ func test_cancel_in_the_rate_menu_leaves_pick_mode() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
 	for t: String in _map.supply_pick:
-		if String(_map.supply_pick[t]) == "":
+		if Msg.is_ok(_map.supply_pick[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]
@@ -145,7 +145,7 @@ func test_clicking_away_from_the_rates_gives_it_up() -> void:
 	_menu.id_pressed.emit(_row("add"))
 	var town := ""
 	for t: String in _map.supply_pick:
-		if String(_map.supply_pick[t]) == "":
+		if Msg.is_ok(_map.supply_pick[t]):
 			town = t
 			break
 	var b: Dictionary = session.kernel.data.burgs[town]

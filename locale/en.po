@@ -798,6 +798,15 @@ msgstr "The crown's own lands need no spy"
 msgid "order.refused.spy_too_far"
 msgstr "No spy could get there within {max_days} days (about {days})"
 
+msgid "order.refused.supply_ahead"
+msgstr "{town}: on the frontier side of the column"
+
+msgid "order.refused.supply_too_far"
+msgstr "{town}: the wagons need {days} days, the most is {max}"
+
+msgid "order.refused.supply_too_far_end"
+msgstr "{town}: the wagons need {days} days to the march's end, the most is {max}"
+
 #. P6.1b refusal: the kind is not in task_kinds.csv
 msgid "order.refused.task_bad_kind"
 msgstr "That is not a task the marshals know."

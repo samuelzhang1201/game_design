@@ -46,7 +46,7 @@ func test_a_town_within_reach_is_eligible_and_a_far_one_says_why() -> void:
 	for town: String in e:
 		var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
 		var ok := SupplyLines.wagon_days(repo, km) <= max_days
-		assert_eq(String(e[town]) == "", ok, town)
+		assert_eq(Msg.is_ok(e[town]), ok, town)
 		some_ok = some_ok or ok
 	assert_true(some_ok, "the town it stands in is always within reach")
 
@@ -210,7 +210,7 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 	var tol := 5.0
 	var checked := 0
 	for town: String in now:
-		if String(now[town]) != "":
+		if not Msg.is_ok(now[town]):
 			continue
 		var b: Dictionary = repo.burgs[town]
 		var t := Vector2(float(b["x"]), float(b["y"]))
@@ -218,9 +218,9 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 		# whichever way the column marches: toward the town, away from it, or nowhere
 		for dest: Vector2 in [t, here - (t - here), here]:
 			var e := SupplyLines.march_eligibility(repo, s, code, dest)
-			if String(e[town]).contains("wagons need"):
+			if Msg.key_of(e[town]) == "order.refused.supply_too_far_end":
 				continue
-			assert_eq(String(e[town]) != "", want, town + " ahead only by distance from the capital")
+			assert_eq(not Msg.is_ok(e[town]), want, town + " ahead only by distance from the capital")
 			if want:
 				assert_string_contains(String(e[town]), "frontier")
 		checked += 1

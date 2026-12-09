@@ -283,7 +283,7 @@ func test_the_supply_row_names_a_brigand_on_the_road() -> void:
 	var towns: Array = e.keys()
 	towns.sort()
 	for t: String in towns:
-		if String(e[t]) == "" and SupplyLines.road_px(repo, state, code, t).size() >= 2:
+		if Msg.is_ok(e[t]) and SupplyLines.road_px(repo, state, code, t).size() >= 2:
 			state.supply_lines[code] = SupplyLines.new_record(t, 1000, 1)
 			state.supply_lines[code]["state"] = SupplyLines.FLOWING
 			break

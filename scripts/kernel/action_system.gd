@@ -550,7 +550,7 @@ func _validate_supply(req: ActionRequest, state: GameState) -> Dictionary:
 			var marks: Dictionary = SupplyLines.mark_ahead(data, state, code, SupplyLines.eligibility(data, state, code))
 			if not marks.has(town):
 				return Msg.make("order.refused.not_realm_town", {"town": town})
-			var why := Msg.legacy(String(marks[town]))
+			var why: Dictionary = marks[town]
 			if not Msg.is_ok(why):
 				return why
 		"SUPPLY_POINT_CLEAR":

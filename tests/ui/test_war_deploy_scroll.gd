@@ -156,7 +156,7 @@ func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> 
 	var towns: Array = ok.keys()
 	towns.sort()
 	for t: String in towns:
-		if String(ok[t]) == "":
+		if Msg.is_ok(ok[t]):
 			town = t
 			break
 	assert_ne(town, "", "some town supplies a march next door")

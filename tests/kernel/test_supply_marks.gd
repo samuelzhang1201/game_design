@@ -107,7 +107,7 @@ func _eligible_town(state: GameState, code: String) -> String:
 	var towns: Array = e.keys()
 	towns.sort()
 	for t: String in towns:
-		if String(e[t]) == "" and SupplyLines.road_px(repo, state, code, t).size() >= 2:
+		if Msg.is_ok(e[t]) and SupplyLines.road_px(repo, state, code, t).size() >= 2:
 			return t
 	return ""
 
