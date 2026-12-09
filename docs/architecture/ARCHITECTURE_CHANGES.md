@@ -2001,3 +2001,37 @@ Two of its classes also kept one session's screen state process-wide.
 - `WaxSeal.hear(tick, ids)` is `WaxSeal.hear(session, tick, ids)`; the heard record is
   `session.heard_*`. `TitleRealm.take_handed()` takes the session. `MainMenu.landing_frame`
   is `session.landing_frame`.
+
+## Flow and shell: `GameRoot` splits in two
+
+**Date:** 2026-12-09. Issue #513, step 5 (the owner on the `Session` correction: "行我觉得你的想法合理，做吧").
+`GameRoot` was 1,493 lines that changed for two reasons:
+- the application's lifecycle: launch, title, reign entry, clock, pause menu, settings, music;
+- the in-game orchestration of the overlays, tool doors, battles, missives and news.
+
+It is now two classes on one node. The flow extends the shell, so the shell never names
+the flow.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `scripts/ui/game_root.gd`, `GameRoot` (1,493 lines) | `scripts/app/game_root.gd`, `GameRoot` (layer 4, about 370 lines): `_enter_tree` (makes and provides the session), `_ready`, the title, the four reign entries, `_process` (steps the clock with the shell's `time_may_run` / `on_day_ended`), the Space and Esc keys, the pause menu, the settings' effects, the music |
+| (the same file) | `scripts/ui/game_shell.gd`, `GameShell` (layer 3, about 1,170 lines): the screens' switch (`_switch_to`), every overlay and its door, battles and prisoners, missives and reports, the bottom bar and news, the map view switches, audiences, the day's and month's news; the shared state (`state`, `current_screen`, `session`, `game_settings`) |
+| shell code calling `_start_bgm`, `toggle_pause_menu`, `quit_button`, `_apply_dev_mode`, `restart_reign`, `begin_new_reign` | hooks the shell declares and the flow overrides (`toggle_pause_menu`, `quit_button`, `_apply_dev_mode`, `_build_pause_menu`, `_wire_title`); the music starts on the shell's `overlays_ready` |
+| `__make_overlays`, `__time_may_run`, `__no_report_waiting`, `__on_day_ended`, `__on_day_stopped`, `__place_overlay`, `__settings` | public on the shell (the flow uses them): `make_overlays`, `time_may_run`, …, `game_settings` |
+| `MissiveScreen` and `WarRoomScreen` cast their parent `as GameRoot` | `as GameShell` |
+| `GameRoot.State`, `GameRoot.stepwise_overlays`, `GameRoot.OVERLAY_SCENES` in tests and tools | `GameShell.…` (79 references, by regex) |
+
+`Session` and `PlayClock` stay in layer 3 (#513, "Step 5 correction"): every game screen
+names them; the flow makes and provides the instance. The split was made by a script
+(#513, Migration) that routes `game_root.gd`'s top-level items by name; the shared state
+stays in the shell.
+
+### Breaking changes for anyone with work in progress
+
+- `game_root.gd`'s code is now in two files. A branch that edited it: re-apply the edit
+  to whichever half holds the function (#513 lists which).
+- A screen that reaches its root uses `as GameShell`. Shell code never calls the flow;
+  it calls a hook or emits a signal.
+- `GameRoot.State` / `stepwise_overlays` / `OVERLAY_SCENES` → `GameShell.…`.

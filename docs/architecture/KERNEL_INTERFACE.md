@@ -169,7 +169,7 @@ Two places step the kernel: `Session.pump` and `Session.run`. In `scripts/`, onl
 
 Time flows; there is no End Turn. The kernel never sees a second (invariant 2): the
 clock is the player's pacing and lives outside it, in `PlayClock` (`session.clock`).
-`GameRoot._process` steps it; it runs each due day with `session.run(&"advance_day")`.
+`GameRoot._process` (`scripts/app/game_root.gd`) steps it; it runs each due day with `session.run(&"advance_day")`.
 
 | Member | Meaning |
 |---|---|
