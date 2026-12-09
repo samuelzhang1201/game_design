@@ -113,7 +113,8 @@ func test_council_gain_is_hand_computed() -> void:
 		var c: Character = s.characters[s.council[seat]]
 		var fresh: Array = c.opinion_log.slice(int(before[seat][1]))
 		assert_eq(fresh.size(), 1, seat + " has one change for the capture")
-		assert_true(String(fresh[0]["reason"]).begins_with(what), seat + ": " + String(fresh[0]["reason"]))
+		var said := Words.text(repo, s, fresh[0]["reason"])
+		assert_true(said.begins_with(what), seat + ": " + said)
 	assert_eq((_of(ev, "siege_ours_taken")[0]["opinion"] as Array).size(), s.council.size(), "the event lists them")
 
 

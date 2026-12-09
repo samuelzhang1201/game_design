@@ -890,13 +890,13 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var gain := int(data.bal("reward_opinion"))
 			if "vain" in c.traits:
 				gain += int(data.bal("reward_opinion_vain_bonus"))
-			c.change_opinion(gain, "rewarded with gold", state.tick)
+			c.change_opinion(gain, Msg.make("opinion.reason.rewarded"), state.tick)
 		"CHARACTER_PUNISH":
 			state.characters[req.target].change_opinion(
-				int(data.bal("punish_opinion")), "publicly reprimanded", state.tick)
+				int(data.bal("punish_opinion")), Msg.make("opinion.reason.reprimanded"), state.tick)
 		"CHARACTER_CONFIDE":
 			state.characters[req.target].change_opinion(
-				int(data.bal("confide_opinion")), "you confided in them", state.tick)
+				int(data.bal("confide_opinion")), Msg.make("opinion.reason.confided"), state.tick)
 		"MANOR_BUY":
 			var cell := manor_of(req)
 			var label := MapManors.label_of(data, cell)
@@ -927,10 +927,10 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			# is the richer for it.
 			for c: Character in _house_members(state, seller):
 				c.change_opinion(int(data.bal("manor_trade_goodwill")),
-					"the crown paid well for %s" % label, state.tick)
+					Msg.make("opinion.reason.manor_bought", {"manor": cell}), state.tick)
 				if state.council.values().has(c.id):
 					c.change_attribute("wealth", int(data.bal("manor_trade_wealth")),
-						"sold %s to the crown" % label, state.tick)
+						Msg.make("attribute.reason.manor_sold", {"manor": cell}), state.tick)
 		"MANOR_SELL":
 			var cell := manor_of(req)
 			var label := MapManors.label_of(data, cell)
@@ -1006,7 +1006,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				"the seizure of %s" % label)
 			for c: Character in _house_members(state, victim):
 				c.change_opinion(-int(data.bal("manor_seize_outrage")),
-					"the crown seized %s from their house" % label, state.tick)
+					Msg.make("opinion.reason.manor_seized", {"manor": cell}), state.tick)
 			effects.append({"metric": "manor", "delta": 1.0,
 				"reason": "%s taken from House %s by force" % [label, victim]})
 		"ARMY_MARCH":
@@ -1144,9 +1144,9 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				state.governors[flow] = who
 			if was != "" and state.characters.has(was):
 				(state.characters[was] as Character).change_opinion(int(data.bal("gov_passed_over_opinion")),
-					"passed over: %s given to another" % label, state.tick)
+					Msg.make("opinion.reason.passed_over", {"flow_lower": flow}), state.tick)
 			(state.characters[who] as Character).change_opinion(int(data.bal("gov_new_governor_opinion")),
-				"given %s to govern" % label, state.tick)
+				Msg.make("opinion.reason.given_to_govern", {"flow_lower": flow}), state.tick)
 			effects.append({"metric": "council", "delta": 0.0, "reason": "%s now governs %s"
 				% [(state.characters[who] as Character).display_name, label]})
 		"LEDGER_AUDIT":
@@ -1159,7 +1159,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			# 1 of M3 Task 4): his opinion sets how well he runs the flow, so on
 			# the audit day the letter's figures are the live projection.
 			c.change_opinion(int(data.bal("gov_audited_opinion")),
-				"the crown's clerks went through his books on %s" % label, state.tick)
+				Msg.make("opinion.reason.audited", {"flow_lower": flow}), state.tick)
 			# The books are the FLOW's (final review I1): the audit finds every
 			# man's uncaught skim on this flow, the governor now or one the flow
 			# was taken from.
@@ -1184,7 +1184,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				# relationship waits for diplomacy to be state (a no-op hook).
 				if state.characters.has(GUILDMASTER):
 					(state.characters[GUILDMASTER] as Character).change_opinion(
-						int(data.bal("trade_close_opinion")), "the crown closed the trade with " + label, state.tick)
+						int(data.bal("trade_close_opinion")), Msg.make("opinion.reason.trade_closed", {"kingdom": k}), state.tick)
 		"GOODS_BUY":
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])
@@ -1217,7 +1217,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		var who: String = String(pr["character_id"])
 		if state.characters.has(who):
 			state.characters[who].change_opinion(int(data.bal("promise_kept_opinion")),
-				"a promise kept: " + String(row["label"]), state.tick)
+				Msg.make("opinion.reason.promise_kept", {"label": String(row["label"])}), state.tick)
 			# Kept promises apply the opinion delta above but, unlike every
 			# other opinion-affecting branch here, had no corresponding entry
 			# in `effects` — so the effects-driven narration path (both
@@ -1290,7 +1290,7 @@ func _catch(state: GameState, effects: Array, who: String, flow: String, label: 
 	if state.characters.has(who):
 		var c: Character = state.characters[who]
 		name = c.display_name
-		c.change_opinion(int(data.bal("gov_caught_opinion")), "caught skimming %s" % label, state.tick)
+		c.change_opinion(int(data.bal("gov_caught_opinion")), Msg.make("opinion.reason.caught_skimming", {"flow_lower": flow}), state.tick)
 	effects.append({"metric": "council", "delta": 0.0, "reason": "%s caught skimming %s (%d gold)"
 		% [name, label, amount]})
 
@@ -1410,7 +1410,7 @@ func apply_court_reaction(cr: Dictionary, state: GameState) -> void:
 	var delta: int = clampi(TONE_DELTAS.get(cr.get("tone", "neutral"), 0), -cap, cap)
 	for id in cr.get("addressed", []):
 		if state.characters.has(id) and delta != 0:
-			state.characters[id].change_opinion(delta, "tone: " + cr["tone"], state.tick)
+			state.characters[id].change_opinion(delta, Msg.make("opinion.reason.tone", {"tone": String(cr["tone"])}), state.tick)
 	for p in cr.get("promises", []):
 		var due := int(p["tick_due"])
 		if due <= 0:

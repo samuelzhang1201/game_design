@@ -70,8 +70,7 @@ static func apply(data: DataRepository, state: GameState, sig: Dictionary, label
 		var delta := roundi(weight(sig, c) * data.bal("opinion_drift_scale"))
 		if delta == 0:
 			continue
-		var stance := "approves" if delta > 0 else "opposes"
-		var reason := "%s (%s, %s)" % [label, stance, dominant_axis(sig, c.ideology)]
+		var reason := Msg.make("opinion.reason.drift", {"label": label, "stance": "approves" if delta > 0 else "opposes", "axis": dominant_axis(sig, c.ideology)})
 		c.change_opinion(delta, reason, state.tick)
 		out.append({"character_id": char_id, "delta": delta, "reason": reason})
 	return out

@@ -1160,7 +1160,7 @@ func _show_speaker(b: Dictionary) -> void:
 	%OpinionValue.add_theme_color_override("font_color", tone)
 	# Readable causality (invariant 4), where CK3 puts it: hover the number
 	# and read why.
-	var why := CharacterPortrait.opinion_summary(c)
+	var why := CharacterPortrait.opinion_summary(c, session.kernel.data, session.kernel.state)
 	%OpinionValue.tooltip_text = "Opinion of you: %+d%s" % [c.opinion,
 		why if why != "" else "\nNothing has moved it lately."]
 	for sk in CharacterFactory.SKILLS:

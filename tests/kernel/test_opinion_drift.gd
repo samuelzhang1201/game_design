@@ -31,7 +31,7 @@ func test_odo_hates_the_tithe_worked_example() -> void:
 	var before: int = odo.opinion
 	var applied := OpinionDrift.apply(data, s, sig, "tithed the church")
 	assert_eq(odo.opinion, before - 6)
-	assert_string_contains(odo.opinion_log[-1]["reason"], "tithed the church (opposes, orthodoxy)")
+	assert_eq(Words.text(data, s, odo.opinion_log[-1]["reason"]), "tithed the church (opposes, orthodoxy)")
 	var found := false
 	for a in applied:
 		if a["character_id"] == "char_chaplain":

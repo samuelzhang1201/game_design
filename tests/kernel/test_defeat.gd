@@ -227,8 +227,9 @@ func test_every_councillor_opinion_change_has_a_reason() -> void:
 		assert_eq(fresh.size(), 1, seat + " has one opinion change for the loss")
 		for e: Dictionary in fresh:
 			assert_lt(int(e["delta"]), 0, seat + " is not pleased by a lost town")
-			assert_true(String(e["reason"]).begins_with("lost %s to the raiders (opposes, " % _label(town)),
-				seat + "'s change carries its reason: " + String(e["reason"]))
+			var said := Words.text(repo, s, e["reason"])
+			assert_true(said.begins_with("lost %s to the raiders (opposes, " % _label(town)),
+				seat + "'s change carries its reason: " + said)
 	var told: Array = _of(ev, "defeat_town_lost")[0]["opinion"]
 	assert_eq(told.size(), s.council.size(), "the event lists each councillor's change")
 
@@ -269,7 +270,7 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 	assert_false(out.is_empty(), "a choice resolves")
 	assert_gt((out["drift"] as Array).size(), 0, "the choice's signature moves the council")
 	for d: Dictionary in out["drift"]:
-		assert_ne(String(d["reason"]), "", "every drift has a reason")
+		assert_false(Msg.is_ok(d["reason"]), "every drift has a reason")
 
 
 ## No dead war beat: every war_* row of the chapter table is one DefeatSystem

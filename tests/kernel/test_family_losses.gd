@@ -41,8 +41,9 @@ func test_cadre_death_moves_opinion_with_reason() -> void:
 	assert_eq((state.characters["h1"] as Character).opinion, 8)
 	assert_eq(rows.size(), 1)
 	assert_eq(rows[0].delta, -2)
-	assert_true(String(rows[0].reason).contains("Harrow Ford") and String(rows[0].reason).contains("HOLD THE BRIDGE"))
-	assert_eq(String((state.characters["h1"] as Character).opinion_log[-1].reason), rows[0].reason)
+	var said := Words.text(repo, state, rows[0].reason)
+	assert_true(said.contains("Harrow Ford") and said.contains("HOLD THE BRIDGE"), said)
+	assert_eq((state.characters["h1"] as Character).opinion_log[-1].reason, rows[0].reason)
 
 func test_replay_and_roundtrip_apply_once() -> void:
 	var first: Variant = FamilyLosses.consume(repo, state, "L1", _loss("noble_h"), CTX)

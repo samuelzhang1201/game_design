@@ -706,7 +706,7 @@ func _settle_month(state: GameState) -> TickReport:
 			if state.characters.has(who):
 				var c: Character = state.characters[who]
 				c.change_opinion(int(data.bal("promise_broken_opinion")),
-					"a promise broken: " + String(pr["promise_code"]), state.tick)
+					Msg.make("opinion.reason.promise_broken", {"code": String(pr["promise_code"])}), state.tick)
 				if not "grudge" in c.flags:
 					c.flags.append("grudge")
 			r.promise_events.append({"character_id": who,

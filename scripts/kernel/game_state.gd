@@ -453,7 +453,9 @@ var resume_speed := 0
 
 ## 8: a mobilization's receipt in military_events keeps its request's digest,
 ## not the request (MilitaryRoster.receipt); from_dict converts older ones.
-const SAVE_VERSION := 8
+## 9: an opinion or attribute log entry's reason is a message (I18N step 16);
+## from_dict wraps an older save's sentences as Msg.legacy (Character.wrap_old_reasons).
+const SAVE_VERSION := 9
 ## The oldest save this build loads (spec 2026-10-07-army-split-and-ground
 ## §2.3): a save from before the split names regiments that no longer exist.
 const MIN_SAVE_VERSION := 6
@@ -678,6 +680,8 @@ static func from_dict(d: Dictionary) -> GameState:
 			s.metrics[key] = 0.0
 	for id in d["characters"]:
 		s.characters[id] = Character.from_dict(d["characters"][id])
+		if s.loaded_save_version < 9:
+			(s.characters[id] as Character).wrap_old_reasons()
 	s.council = d["council"].duplicate()
 	s.relationships = decode_values(d.get("relationships", []))
 	s.knowledge = decode_values(d.get("knowledge", {}))

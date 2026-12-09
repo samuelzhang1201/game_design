@@ -521,7 +521,7 @@ static func occupation_gains(repo: DataRepository, state: GameState, town: Strin
 		return none
 	state.town_takes.append(key)
 	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
-	return {"opinion": _council_gain(repo, state, "took %s from %s" % [label, repo.realm_label(defender)]),
+	return {"opinion": _council_gain(repo, state, town, repo.resolve_realm(defender)),
 		"sack": _sack(repo, state, label, units, month)}
 
 
@@ -530,7 +530,7 @@ static func opinion_gain(base: int, w: float) -> int:
 	return roundi(float(base) * (1.0 + clampf(w, -1.0, 1.0)))
 
 
-static func _council_gain(repo: DataRepository, state: GameState, what: String) -> Array:
+static func _council_gain(repo: DataRepository, state: GameState, town: String, kingdom: String) -> Array:
 	var out: Array = []
 	var sig := OpinionDrift.signature_for(repo, "TOWN_TAKEN", {})
 	var base := int(repo.bal("battle_victory_opinion"))
@@ -544,8 +544,8 @@ static func _council_gain(repo: DataRepository, state: GameState, what: String) 
 		var delta := opinion_gain(base, OpinionDrift.weight(sig, c) if not sig.is_empty() else 0.0)
 		if delta == 0:
 			continue
-		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "the realm"
-		var reason := "%s (supports, %s)" % [what, axis]
+		var axis := OpinionDrift.dominant_axis(sig, c.ideology) if not sig.is_empty() else "realm"
+		var reason := Msg.make("opinion.reason.town_taken", {"town": town, "kingdom": kingdom, "stance": "supports", "axis": axis})
 		c.change_opinion(delta, reason, state.tick)
 		out.append({"character_id": id, "delta": delta, "reason": reason})
 	return out

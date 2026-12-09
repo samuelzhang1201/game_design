@@ -86,6 +86,9 @@ msgstr "On the march"
 msgid "army.order.standby"
 msgstr "Standing by"
 
+msgid "attribute.reason.manor_sold"
+msgstr "sold {manor} to the crown"
+
 msgid "conduct.deserting"
 msgstr "Men slip away from {regiment} in the night."
 
@@ -154,6 +157,24 @@ msgstr "civil"
 
 msgid "goods.pool.strategic"
 msgstr "strategic"
+
+msgid "ideology.axis.centralism"
+msgstr "centralism"
+
+msgid "ideology.axis.expansionism"
+msgstr "expansionism"
+
+msgid "ideology.axis.militarism"
+msgstr "militarism"
+
+msgid "ideology.axis.orthodoxy"
+msgstr "orthodoxy"
+
+msgid "ideology.axis.realm"
+msgstr "the realm"
+
+msgid "ideology.axis.tax_incidence"
+msgstr "tax incidence"
 
 msgid "law.all_told"
 msgstr "Every place has been told."
@@ -462,6 +483,75 @@ msgstr "a mountain"
 
 msgid "manor.land.town"
 msgstr "a town"
+
+msgid "opinion.reason.audited"
+msgstr "the crown's clerks went through his books on {flow_lower}"
+
+msgid "opinion.reason.caught_skimming"
+msgstr "caught skimming {flow_lower}"
+
+msgid "opinion.reason.confided"
+msgstr "you confided in them"
+
+msgid "opinion.reason.decreed_development"
+msgstr "decreed {law} ({stance} {dev_axis} development)"
+
+msgid "opinion.reason.drift"
+msgstr "{label} ({stance}, {axis})"
+
+msgid "opinion.reason.family_losses"
+msgstr "{delta}: {family} lost {heads} {part} ({kind}) at {place} under {order}"
+
+msgid "opinion.reason.given_to_govern"
+msgstr "given {flow_lower} to govern"
+
+msgid "opinion.reason.manor_bought"
+msgstr "the crown paid well for {manor}"
+
+msgid "opinion.reason.manor_seized"
+msgstr "the crown seized {manor} from their house"
+
+msgid "opinion.reason.passed_over"
+msgstr "passed over: {flow_lower} given to another"
+
+msgid "opinion.reason.prisoner_terms"
+msgstr "{label} {said}"
+
+msgid "opinion.reason.promise_broken"
+msgstr "a promise broken: {code}"
+
+msgid "opinion.reason.promise_kept"
+msgstr "a promise kept: {label}"
+
+msgid "opinion.reason.reprimanded"
+msgstr "publicly reprimanded"
+
+msgid "opinion.reason.rewarded"
+msgstr "rewarded with gold"
+
+msgid "opinion.reason.tone"
+msgstr "tone: {tone}"
+
+msgid "opinion.reason.town_lost"
+msgstr "lost {town} to the raiders ({stance}, {axis})"
+
+msgid "opinion.reason.town_taken"
+msgstr "took {town} from {kingdom} ({stance}, {axis})"
+
+msgid "opinion.reason.trade_closed"
+msgstr "the crown closed the trade with {kingdom}"
+
+msgid "opinion.stance.approves"
+msgstr "approves"
+
+msgid "opinion.stance.favours"
+msgstr "favours"
+
+msgid "opinion.stance.opposes"
+msgstr "opposes"
+
+msgid "opinion.stance.supports"
+msgstr "supports"
 
 #. P6.1b law limit listed for a raid when the unit's received plunder law is forbid
 msgid "order.limit.law_plunder"

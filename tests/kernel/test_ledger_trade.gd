@@ -157,7 +157,7 @@ func test_closing_a_route_angers_the_guildmaster_with_a_reason() -> void:
 	assert_eq(g.opinion, was + int(data.bal("trade_close_opinion")))
 	var label := MarketSystem.label_of(data, k)
 	assert_true(g.opinion_log.any(func(e: Dictionary) -> bool:
-		return String(e["reason"]) == "the crown closed the trade with " + label), str(g.opinion_log))
+		return Words.text(data, s, e["reason"]) == "the crown closed the trade with " + label), str(g.opinion_log))
 
 func test_a_closed_route_pays_nothing_on_the_ledger() -> void:
 	var k := String(_first_route()["kingdom"])
