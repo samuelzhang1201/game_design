@@ -98,3 +98,22 @@ func test_the_moved_refusals_return_no_sentence() -> void:
 				offences.append("%s:%d  %s" % [file, n, line.strip_edges()])
 		assert_eq(seen, MOVED[file], "%s declares the moved functions" % file)
 	assert_eq(offences, [], "a moved refusal returns Msg.make(key, params)")
+
+
+## After step 15 no kernel source hands over a sentence as legacy.text of its
+## own: Msg.legacy wraps only a value that may still be a String — one an older
+## save stored, or one from a source a later step moves (WorldLedger, the
+## saved promise reasons) — so every call stands on a line that tests for it.
+func test_legacy_wraps_only_a_string_it_tested_for() -> void:
+	var offences: Array = []
+	var d := DirAccess.open(ENGINE_DIR)
+	for f: String in d.get_files():
+		if not f.ends_with(".gd") or f == "msg.gd":
+			continue
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			n += 1
+			var code := _code_of(line)
+			if code.contains("Msg.legacy(") and not (code.contains(" is String") or code.contains("Msg.is_message(")):
+				offences.append("%s:%d  %s" % [f, n, line.strip_edges()])
+	assert_eq(offences, [], "Msg.legacy wraps only a value tested to be a String (I18N.md §9, step 15)")
