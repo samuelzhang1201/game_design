@@ -1940,3 +1940,35 @@ before making it. Each would have left a new upward reference:
   script, which moves the files with their `.uid` and rewrites every `res://` path, scene
   `ext_resource` and `test_static_state.gd` entry. Code that names a class needs nothing.
 - `NewsDate.dated_to` is gone: set `session.news_day`; read `NewsDate.day(state, session.news_day)`.
+
+## The map screen: the 3D map view reads no session
+
+**Date:** 2026-12-09. Issue #513, step 3; the proposal is written in the issue. After step 2,
+the guard's last four exceptions were all `map3d_view.gd`'s: `Map3DView.attach` named
+the three panels it wired (`MapDetailPanel`, `CountryPanel`, `ArmyOrderMenu`) and the
+session it created the view from, and `_load_world` asked `Session.of(self)` for the
+reign, the clock and the day's progress. The panels already opened themselves on the
+view's signals; the view only had to stop wiring them and stop looking the session up.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `Map3DView.attach(panel, detail, country, on_hover, orders, given)` | `MapScreen.attach(...)`, same arguments: `scripts/ui/map/map_screen.gd`, layer 3 |
+| `_load_world` reads `Session.of(self)`; the title passes its preview reign as a `state_fn` meta | the screen calls `Map3DView.feed(state_fn, clock_fn, day_fn)` before the world loads (`MapScreen.feed_from(view, session)`); a view fed nothing draws no reign |
+| the map's panels and order menus in `scripts/ui/` | `scripts/ui/map/`: `MapDetailPanel`, `ArmyOrderMenu`, `CountryPanel`, `MarchConfirmPanel`, `KingOrderMenu`, `SpyOrderMenu`, `LedgerOrderMenu` (by script) |
+| `tests/test_layers.gd` `KNOWN`: 4 | empty: no exception to the layer rule |
+| `test_map3d_preview.gd`'s session scan; `SessionTest.session_route` | gone: the layer guard covers them |
+| tests build a view with `Map3DView.create(session.kernel.data, …)` | `map_view(…)` (`SessionTest`), which feeds it from the session: 31 calls, by regex |
+
+`Map3DContext` gained no field and the view's signals did not change (#513, "Step 3
+proposal").
+
+### Breaking changes for anyone with work in progress
+
+- `Map3DView.attach` is `MapScreen.attach`.
+- A view no longer finds its reign. Code that creates a `Map3DView` feeds it:
+  `MapScreen.feed_from(view, session)` in a screen, `view.feed(func() -> GameState: …)`
+  elsewhere, `map_view(scene_path)` in a `SessionTest`. The `state_fn` meta is gone.
+- Paths of the seven moved panels: rebase and run #513's step 3 migration script.
+- A view that names a higher layer now fails the guard with no list to join.
