@@ -448,6 +448,21 @@ msgstr "Unrestricted"
 msgid "legacy.text"
 msgstr "{text}"
 
+msgid "manor.land.coast"
+msgstr "the coast"
+
+msgid "manor.land.high"
+msgstr "high ground"
+
+msgid "manor.land.nothing"
+msgstr "nothing in particular"
+
+msgid "manor.land.peak"
+msgstr "a mountain"
+
+msgid "manor.land.town"
+msgstr "a town"
+
 #. P6.1b law limit listed for a raid when the unit's received plunder law is forbid
 msgid "order.limit.law_plunder"
 msgstr "The plunder law in force forbids this unit to plunder."
@@ -499,6 +514,12 @@ msgstr "A war workshop runs {rates}"
 
 msgid "order.refused.building_exists"
 msgstr "{manor} already has a {building}"
+
+msgid "order.refused.building_needs_first"
+msgstr "The {building} needs the {prereq} standing first"
+
+msgid "order.refused.building_needs_land"
+msgstr "The {building} needs {land}"
 
 msgid "order.refused.building_no_civil"
 msgstr "Not enough of your own civil goods for a {building} at {manor} ({need} needed)"
@@ -605,6 +626,9 @@ msgstr "{law_label} is already {value}"
 msgid "order.refused.law_unknown"
 msgstr "No such law: {law_id}"
 
+msgid "order.refused.manor_abroad_not_touching"
+msgstr "{Manor} lies abroad and does not touch the realm's border"
+
 msgid "order.refused.manor_already_crowns"
 msgstr "The crown already holds {manor}"
 
@@ -613,6 +637,9 @@ msgstr "No house to sell {manor} to"
 
 msgid "order.refused.manor_no_room"
 msgstr "{manor} has no room: {used} of {slots} slots taken"
+
+msgid "order.refused.manor_not_bordering"
+msgstr "{Manor} lies in a province that does not border your own"
 
 msgid "order.refused.manor_not_crowns"
 msgstr "The crown does not hold {manor}"
@@ -991,6 +1018,9 @@ msgid "words.days"
 msgid_plural "words.days"
 msgstr[0] "{n} day"
 msgstr[1] "{n} days"
+
+msgid "words.or"
+msgstr " or "
 
 #. joins the items of a list param
 msgid "words.sep"

@@ -123,8 +123,8 @@ func test_buying_a_manor_needs_a_real_one_in_the_realm_and_the_gold() -> void:
 			continue
 		for abroad: int in MapManors.manors_of_province(data, province):
 			if String(MapManors.purchase_kind(data, s, abroad)["kind"]) == "":
-				assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": abroad}), s)),
-					"does not touch the realm's border")
+				assert_eq(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": abroad}), s),
+					Msg.make("order.refused.manor_abroad_not_touching", {"manor": abroad}))
 				found = true
 				break
 		if found:
@@ -308,7 +308,7 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	# and ActionSystem.execute asserts on a refused request.
 	var codes: Array = []
 	for code: String in data.manor_buildings.keys():
-		if MapManors.building_blocked(data, s, cell, code) == "":
+		if Msg.is_ok(MapManors.building_blocked(data, s, cell, code)):
 			codes.append(code)
 	codes.sort()
 	assert_gt(codes.size(), slots, "more kinds of building the ground takes than room")
@@ -445,21 +445,22 @@ func test_buildings_need_their_land_and_their_prerequisites() -> void:
 			inland = c
 			break
 	if inland >= 0:
-		assert_string_contains(MapManors.building_blocked(data, s, inland, "fishing_quay"), "the coast")
-		assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUILD",
-			{"manor": inland, "building": "fishing_quay"}), s)), "the coast", "the order refuses it too")
+		var quay := Msg.make("order.refused.building_needs_land", {"building": "fishing_quay",
+			"land": String(data.manor_buildings["fishing_quay"]["land"])})
+		assert_eq(MapManors.building_blocked(data, s, inland, "fishing_quay"), quay)
+		assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD",
+			{"manor": inland, "building": "fishing_quay"}), s), quay, "the order refuses it too")
 	# A market needs a manor house standing.
-	assert_string_contains(MapManors.building_blocked(data, s, cell, "market"), "needs a manor house standing first")
-	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUILD",
-		{"manor": cell, "building": "market"}), s)), "standing first")
+	var first := Msg.make("order.refused.building_needs_first", {"building": "market", "prereq": "manor_house"})
+	assert_eq(MapManors.building_blocked(data, s, cell, "market"), first)
+	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "market"}), s), first)
 	assert_true(MapManors.build(data, s, cell, "manor_house", "test: stood"))
-	assert_eq(MapManors.building_blocked(data, s, cell, "market"), "", "with the hall up, the market may rise")
+	assert_eq(MapManors.building_blocked(data, s, cell, "market"), Msg.ok(), "with the hall up, the market may rise")
 	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "market"}), s), Msg.ok())
 	# The land's words read right, and every token kind is understood.
 	assert_true(MapManors.land_allows(data, s, cell, "any"))
 	assert_true(MapManors.land_allows(data, s, cell, "focus:" + MapManors.focus_of(data, s, cell)))
 	assert_false(MapManors.land_allows(data, s, cell, "focus:moon_dust"))
-	assert_eq(MapManors.describe_land(data, "coast|town"), "the coast or a town")
 	# Every building yields something: goods, or a bonus or a monthly effect.
 	for code: String in data.manor_buildings:
 		var row: Dictionary = data.manor_buildings[code]

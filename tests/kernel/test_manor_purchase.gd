@@ -78,16 +78,16 @@ func test_a_province_that_borders_none_of_yours_is_refused() -> void:
 		return
 	s.metrics["lord_gold"] = 1000000.0
 	s.metrics["treasury"] = 1000000.0
-	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)),
-		"does not border your own")
+	assert_eq(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s),
+		Msg.make("order.refused.manor_not_bordering", {"manor": cell}))
 
 func test_a_foreign_manor_off_the_border_is_refused() -> void:
 	var cell := _manor_of_kind("", 0)
 	assert_gt(cell, -1, "most of the world does not touch the realm")
 	s.metrics["lord_gold"] = 1000000.0
 	s.metrics["treasury"] = 1000000.0
-	assert_string_contains(Msg.legacy_text(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s)),
-		"does not touch the realm's border")
+	assert_eq(sys.validate(ActionRequest.make("MANOR_BUY", {"manor": cell}), s),
+		Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell}))
 
 func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor() -> void:
 	var cell := _manor_of_kind("foreign")

@@ -630,7 +630,7 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 			return Msg.make("order.refused.manor_already_crowns", {"manor": cell})
 		var how := MapManors.purchase_kind(data, state, cell)
 		if String(how["kind"]) == "":
-			return Msg.legacy(String(how["error"]))
+			return how["error"]
 		var price := MapManors.price_of(data, state, cell)
 		var asks := {"manor": cell, "house": MapManors.owner_of(data, state, cell), "price": int(price)}
 		if String(how["kind"]) == "foreign":
@@ -664,7 +664,7 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 			if not data.manor_buildings.has(building):
 				return Msg.make("order.refused.no_building", {"building_id": building})
 			# The ground and the buildings it needs come first (owner 2026-09-14).
-			var blocked := Msg.legacy(MapManors.building_blocked(data, state, cell, building))
+			var blocked := MapManors.building_blocked(data, state, cell, building)
 			if not Msg.is_ok(blocked):
 				return blocked
 			if MapManors.has_building(state, cell, building):
