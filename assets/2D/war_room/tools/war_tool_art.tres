@@ -9,7 +9,7 @@
 [ext_resource type="Texture2D" path="res://assets/2D/war_room/tools/piece.png" id="7_piece"]
 [ext_resource type="Texture2D" path="res://assets/2D/war_room/tools/scrape.png" id="8_scrape"]
 [ext_resource type="Texture2D" path="res://assets/2D/war_room/tools/scroll.png" id="9_scroll"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="art_table"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art/art_table.gd" id="art_table"]
 
 [resource]
 script = ExtResource("art_table")

@@ -1,6 +1,6 @@
 [gd_resource type="StyleBox" script_class="VellumPanelStyle" format=3 uid="uid://dmgtj5dq4d8hu"]
 
-[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/ui/vellum_panel_style.gd" id="1_shedj"]
+[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/common/theme/vellum_panel_style.gd" id="1_shedj"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yj34t"]
 content_margin_left = 0.0

@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://p1jqgjgkq1pm" path="res://assets/2D/ui/panels/leather_grain_light.png" id="1_3usbs"]
 [ext_resource type="Texture2D" uid="uid://cnctm0nndn0qh" path="res://assets/2D/ui/panels/leather_grain_dark.png" id="2_fnxeb"]
-[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/ui/vellum_panel_style.gd" id="3_63mql"]
+[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/common/theme/vellum_panel_style.gd" id="3_63mql"]
 [ext_resource type="Texture2D" uid="uid://j7yuhn4h33wi" path="res://assets/2D/ui/panels/panel_ornament.png" id="4_v0llt"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_msn75"]

@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://dwav23njda5pn" path="res://scripts/ui/battle_encounter_panel.gd" id="2_dmdom"]
 [ext_resource type="Texture2D" uid="uid://p1jqgjgkq1pm" path="res://assets/2D/ui/panels/leather_grain_light.png" id="3_kj71f"]
 [ext_resource type="Texture2D" uid="uid://cnctm0nndn0qh" path="res://assets/2D/ui/panels/leather_grain_dark.png" id="4_jishn"]
-[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/ui/vellum_panel_style.gd" id="5_rf7n1"]
+[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/common/theme/vellum_panel_style.gd" id="5_rf7n1"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_me1bj"]
 content_margin_left = 24.0

@@ -1,6 +1,6 @@
 [gd_resource type="StyleBox" script_class="VellumPanelStyle" format=3 uid="uid://cb2lbhrj618ti"]
 
-[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/ui/vellum_panel_style.gd" id="1_ft2oe"]
+[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/common/theme/vellum_panel_style.gd" id="1_ft2oe"]
 [ext_resource type="Texture2D" uid="uid://j7yuhn4h33wi" path="res://assets/2D/ui/panels/panel_ornament.png" id="2_bn2tr"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fyeq5"]
