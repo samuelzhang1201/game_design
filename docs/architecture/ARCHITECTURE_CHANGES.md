@@ -1835,3 +1835,34 @@ scanned nothing. After 15a: 1223.
 - `BattleFormation.RETIRED` is a key: compare with `Msg.make(BattleFormation.RETIRED)`.
 - A stored task or warrant `reason`, and a courier's `said`, may be a message: show it
   through `Words.text`, never `String(...)`.
+
+## Step 15b — the manors' and the supply towns' refusals become messages
+
+**Date:** 2026-12-09. Issue #518. After 15a, `ActionSystem` still wrapped the manor
+refusals (`MapManors.building_blocked`, `purchase_kind`'s `error`) and a supply town's
+reason (`SupplyLines.mark_ahead`) as `Msg.legacy(text)`. Recruitment and prisoners were
+planned here too, but each nests further validators (`MilitaryRoster.capacity_error`,
+`MilitaryCommanders.candidate_error`, `LawSystem.prisoner_refusal`, the ledger's transfer
+errors), so they became step 15c (#518).
+
+### What changed
+
+| Before | After |
+|---|---|
+| `MapManors.building_blocked` returns a sentence, with English articles and the land in words (`describe_land`) | a message (`building_needs_land` with the land tokens, `building_needs_first` with the prerequisite); `describe_land` leaves the kernel as `Words.land` |
+| `MapManors.purchase_kind`'s `error`, a sentence | a message (`manor_not_bordering`, `manor_abroad_not_touching`), `Msg.ok()` when buyable |
+| `SupplyLines.eligibility` / `march_eligibility` / `mark_ahead`: town → `""` or an English hint formatted from `army_supply_orders.csv` (`pick_far`, `pick_far_end`, `pick_ahead`) | town → `Msg.ok()` or a message (`supply_too_far`, `supply_too_far_end`, `supply_ahead`); the three rows leave the CSV for `locale/en.po` |
+| readers test `String(why) == ""` and print the sentence | `Msg.is_ok(why)`; the order menu words a greyed town with `Words.text`; the 3D map's and the war room's rings light on `Msg.is_ok` |
+
+`Words` gains two param names: `prereq` (a building) and `land` (a building's land tokens).
+The English moves with them: "A market needs a manor house standing first" becomes
+"The market needs the manor house standing first", since a key's wording cannot choose
+"a" or "an" in English.
+
+### Breaking changes for anyone with work in progress
+
+- A supply eligibility map's values are messages: test with `Msg.is_ok`, word with
+  `Words.text`, never `String(v) == ""`. The rewrite applied to the tests here:
+  `String\((e|ok|…)\[..\]\) (==|!=) ""` → `(not )Msg.is_ok(…)`.
+- `MapManors.describe_land` is gone: `Words.land(data, tokens)`.
+- `army_supply_orders.csv` has no `pick_far`, `pick_far_end` or `pick_ahead` row.
