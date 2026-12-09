@@ -101,7 +101,7 @@ func place_on_table(band: Rect2) -> void:
 func add_item(text: String) -> void:
 	if text.strip_edges() == "":
 		return
-	var date := Calendar.date_of_day(NewsDate.day(session.kernel.state)) if session.kernel.state != null else ""
+	var date := Calendar.date_of_day(NewsDate.day(session.kernel.state, session.news_day)) if session.kernel.state != null else ""
 	_items.append(text)
 	while _items.size() > MAX_ITEMS:
 		_items.pop_front()

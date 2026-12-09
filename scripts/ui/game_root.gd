@@ -666,7 +666,7 @@ func __on_day_ended(out: Dictionary) -> void:
 	var notices: Dictionary = out["day_start"]
 	var before := works_progress(notices)
 	var missives_before := int(notices["missive_id"])
-	NewsDate.dated_to(int(out["ended"]))
+	session.news_day = int(out["ended"])
 	# The news bar (owner 2026-09-14): a work's progress at each milestone,
 	# then the day's own lines.
 	announce_milestones(before, works_progress())
@@ -691,7 +691,7 @@ func __on_day_ended(out: Dictionary) -> void:
 				var seal := current_screen.council_handle() as WaxSeal
 				if seal != null:
 					seal.nudge()
-	NewsDate.dated_to(-1)
+	session.news_day = -1
 
 ## The kernel stopped the day on an error: the news bar says so (the session holds
 ## the clock until the player restarts or loads).

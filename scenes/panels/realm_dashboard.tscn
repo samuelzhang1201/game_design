@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://b4n82yggknm12"]
 
 [ext_resource type="Script" uid="uid://c1xjp74pnmjbj" path="res://scripts/ui/realm_dashboard.gd" id="1_ui71v"]
-[ext_resource type="Script" uid="uid://xdngnt6rq1do" path="res://scripts/ui/resource_icon.gd" id="2_0ta0f"]
+[ext_resource type="Script" uid="uid://xdngnt6rq1do" path="res://scripts/common/draw/resource_icon.gd" id="2_0ta0f"]
 [ext_resource type="Script" uid="uid://byt2li5wggtmt" path="res://scripts/ui/bar_chart.gd" id="3_515pd"]
 [ext_resource type="Script" uid="uid://cnnc1bnj518vu" path="res://scripts/ui/pie_chart.gd" id="4_2y3hb"]
 

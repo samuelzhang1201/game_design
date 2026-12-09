@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/prisoner_panel.gd" id="1_nv287"]
 [ext_resource type="Texture2D" uid="uid://p1jqgjgkq1pm" path="res://assets/2D/ui/panels/leather_grain_light.png" id="2_0jv1b"]
 [ext_resource type="Texture2D" uid="uid://cnctm0nndn0qh" path="res://assets/2D/ui/panels/leather_grain_dark.png" id="3_3ra1t"]
-[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/ui/vellum_panel_style.gd" id="4_4rbcn"]
+[ext_resource type="Script" uid="uid://c44j2v837vlnv" path="res://scripts/common/theme/vellum_panel_style.gd" id="4_4rbcn"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1y278"]
 content_margin_left = 24.0

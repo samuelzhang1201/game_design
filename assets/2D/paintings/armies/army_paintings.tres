@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://cwrjpu75c2vfd" path="res://assets/2D/paintings/armies/artillery.png" id="4_1k65g"]
 [ext_resource type="Texture2D" uid="uid://diwt0dreungof" path="res://assets/2D/paintings/armies/fleet.png" id="5_wnlwr"]
 [ext_resource type="Texture2D" uid="uid://dfrhajllw4lct" path="res://assets/2D/paintings/armies/royal.png" id="6_s66fj"]
-[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art_table.gd" id="7_yjuvn"]
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art/art_table.gd" id="7_yjuvn"]
 
 [resource]
 script = ExtResource("7_yjuvn")

@@ -9,12 +9,12 @@ extends GutTest
 ## Derived only from the repository or the map pack, and keyed by it (or by the
 ## repository's derived_generation): right for every state.
 const DATA := [
-	"common/game_art.gd:_tables",
-	"common/house_arms.gd:_seats", "common/house_arms.gd:_textures",
-	"common/house_arms.gd:_borrowed", "common/house_arms.gd:__generation",
-	"common/manor_palette.gd:_edges", "common/manor_palette.gd:__generation",
-	"common/map_palette.gd:_color_cache", "common/map_palette.gd:__generation",
-	"common/terrain_paint.gd:_mesh_cache", "common/terrain_paint.gd:__generation",
+	"common/art/game_art.gd:_tables",
+	"common/art/house_arms.gd:_seats", "common/art/house_arms.gd:_textures",
+	"common/art/house_arms.gd:_borrowed", "common/art/house_arms.gd:__generation",
+	"common/art/manor_palette.gd:_edges", "common/art/manor_palette.gd:__generation",
+	"common/art/map_palette.gd:_color_cache", "common/art/map_palette.gd:__generation",
+	"common/art/terrain_paint.gd:_mesh_cache", "common/art/terrain_paint.gd:__generation",
 	"kernel/army_split.gd:_cache",
 	"kernel/army_system.gd:_town_grid_cache", "kernel/army_system.gd:_road_grid_cache",
 	"kernel/data_repository.gd:_index_cache", "kernel/data_repository.gd:derived_generation",
@@ -40,7 +40,7 @@ const DATA := [
 	"map3d/map3d_preview.gd:_authored_tex",
 	"map3d/map3d_supply_road.gd:_index",
 	"map3d/map3d_world_loader.gd:_packed",
-	"ui/ui_palette.gd:__look",
+	"common/theme/ui_palette.gd:__look",
 	"war_room/war_bake.gd:_opened",
 ]
 
@@ -53,7 +53,7 @@ const ASSETS := [
 	"map3d/map3d_asset_cache.gd:_houses_world", "map3d/map3d_asset_cache.gd:_houses",
 	"map3d/map3d_cavalry_locomotion.gd:_plan", "map3d/map3d_cavalry_locomotion.gd:_bound_by_id",
 	"map3d/map3d_commander_figure.gd:_cloths", "map3d/map3d_commander_figure.gd:_dyed",
-	"map3d/map3d_declutter.gd:_spirals", "map3d/map3d_declutter.gd:_grids",
+	"common/draw/map3d_declutter.gd:_spirals", "common/draw/map3d_declutter.gd:_grids",
 	"map3d/map3d_duel.gd:_spacings",
 	"map3d/map3d_figure_front.gd:_fronts",
 	"map3d/map3d_infantry_locomotion.gd:_plans",
@@ -65,21 +65,21 @@ const ASSETS := [
 	"map3d/map3d_world_cache.gd:_lent",
 	"ui/audience_backdrop.gd:_vignette", "ui/audience_backdrop.gd:_glow",
 	"ui/boot_loads.gd:_asked", "ui/boot_loads.gd:_held", "ui/boot_loads.gd:_world",
-	"ui/manor_badges.gd:_textures",
-	"ui/resource_icon_set.gd:_shared",
-	"ui/ui_palette.gd:art_cache", "ui/ui_palette.gd:_art_lru",
-	"ui/ui_palette.gd:_art_bytes", "ui/ui_palette.gd:_art_total",
+	"common/draw/manor_badges.gd:_textures",
+	"common/draw/resource_icon_set.gd:_shared",
+	"common/theme/ui_palette.gd:art_cache", "common/theme/ui_palette.gd:_art_lru",
+	"common/theme/ui_palette.gd:_art_bytes", "common/theme/ui_palette.gd:_art_total",
 ]
 
 ## Process settings and test seams: how this run is configured, not a campaign.
 const SWITCHES := [
 	"kernel/intel.gd:dev_all",
 	"kernel/kernel.gd:check_writes",
-	"map3d/map3d_quality.gd:forced",
+	"common/settings/map3d_quality.gd:forced",
 	"map3d/map3d_view.gd:world_override",
-	"ui/frame_cap.gd:forced",
+	"common/settings/frame_cap.gd:forced",
 	"ui/game_root.gd:stepwise_overlays",
-	"ui/game_settings.gd:path",
+	"common/settings/game_settings.gd:path",
 	"war_room/war_explode.gd:overrides",
 ]
 
@@ -110,7 +110,6 @@ const SCOPED := [
 ## the session or its screen; nothing new joins this list.
 const SESSION_DEBT := [
 	"ui/main_menu.gd:landing_frame",
-	"ui/news_date.gd:__day",
 	"ui/war_table/title_realm.gd:handed",
 	"ui/war_table/wax_seal.gd:heard_tick", "ui/war_table/wax_seal.gd:heard_ids",
 	"ui/war_table/wax_seal.gd:heard_all",

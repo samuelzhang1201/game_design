@@ -10,7 +10,7 @@
 [ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/stud_hover.tres" id="8_yv8dc"]
 [ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/stud_hover_pressed.tres" id="9_5p1f6"]
 [ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/tally_board.tres" id="10_rxaa7"]
-[ext_resource type="Script" uid="uid://xdngnt6rq1do" path="res://scripts/ui/resource_icon.gd" id="11_ij6vf"]
+[ext_resource type="Script" uid="uid://xdngnt6rq1do" path="res://scripts/common/draw/resource_icon.gd" id="11_ij6vf"]
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/tab.tres" id="12_d1wxp"]
 [ext_resource type="Texture2D" uid="uid://b11n6evd7paun" path="res://assets/2D/icons/resources/menu.png" id="13_h8hfe"]
 

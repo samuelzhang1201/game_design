@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="ResourceIconSet" format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/resource_icon_set.gd" id="1_sap2h"]
+[ext_resource type="Script" path="res://scripts/common/draw/resource_icon_set.gd" id="1_sap2h"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/treasury.png" id="2_j2gc2"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/grain.png" id="3_1d1v0"]
 [ext_resource type="Texture2D" path="res://assets/2D/icons/resources/manor_strategic.png" id="4_30oix"]

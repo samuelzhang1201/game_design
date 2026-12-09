@@ -12,7 +12,7 @@
 [ext_resource type="Script" uid="uid://deuj4qveun3qh" path="res://scripts/map3d/map3d_hud_backdrop.gd" id="13_hgoyr"]
 [ext_resource type="Script" uid="uid://c3tjsn1gfvlqh" path="res://scripts/map3d/map3d_hud_scale_bar.gd" id="14_0umpl"]
 [ext_resource type="Script" uid="uid://cmmbyhsi3kxcj" path="res://scripts/map3d/map3d_hud_ruler.gd" id="15_ebs35"]
-[ext_resource type="Script" uid="uid://kumuxikla7vf" path="res://scripts/ui/compass_layer.gd" id="16_nceau"]
+[ext_resource type="Script" uid="uid://kumuxikla7vf" path="res://scripts/common/draw/compass_layer.gd" id="16_nceau"]
 [ext_resource type="Script" uid="uid://bula280a44q8l" path="res://scripts/map3d/map3d_hud_needle.gd" id="17_geqxk"]
 [ext_resource type="Script" uid="uid://1pwop5dvmt3r" path="res://scripts/map3d/map3d_military_legend.gd" id="17_rbqyb"]
 [ext_resource type="StyleBox" uid="uid://btdf8fw324b5o" path="res://scenes/map3d/tooltip_chip.tres" id="19_rbqyb"]
