@@ -1900,3 +1900,43 @@ refusal show its key (developer-facing; step 22). The inventory: 1133 (validator
 - `composition`'s, the quote's and the prisoner functions' `error` is a message.
 - A prisoner letter's stored reasons and an assembly's `pause_reason` may be messages:
   show them through `Words.text`.
+
+## The foundation layer: what every view shares moves to `scripts/common/`
+
+**Date:** 2026-12-09. Issue #513, step 2. The three views (the 3D map, the war room, the
+3D ledger) named 27 classes of `scripts/ui/`: the theme, the words, the drawing helpers
+and the settings sat beside the screens that read the session, so every view depended
+upward. They move into layer 1, `scripts/common/`, in five folders; class names do not
+change. The owner, 2026-12-09: "你直接继续做吧……先把整体架构整理好，整理好其他人就可以开始继续往下开发了，然后我们慢慢修细节."
+
+### What moved
+
+| Folder | Classes |
+|---|---|
+| `common/art/` | what `common/` held: `ArtTable`, `GameArt`, `HouseArms`, `ManorPalette`, `MapPalette`, `TerrainPaint` |
+| `common/theme/` | `UiPalette`, `VellumPanelStyle` (from `ui/`) |
+| `common/words/` | `Words`, `CampaignMessages`, `CourtWords`, `DayNews`, `NewsDate` (from `ui/`) |
+| `common/draw/` | `MapRuler`, `ScaleBar`, `CompassLayer`, `MapLettering`, `ManorBadges`, `ArmyCounters`, `ResourceIcon`, `ResourceIconSet` (from `ui/`); `Map3DDeclutter` (from `map3d/`) |
+| `common/settings/` | `GameSettings`, `FrameCap` (from `ui/`); `Map3DQuality` (from `map3d/`) |
+
+Three moves are beyond #513's list, found by running the guard's scan on the planned move
+before making it. Each would have left a new upward reference:
+- `UiPalette` names `VellumPanelStyle`, one of "the style boxes" the plan puts in the theme.
+- `ArmyCounters` spreads its pieces with `Map3DDeclutter`, pure geometry.
+- `GameSettings` reads the graphics tier from `Map3DQuality`, a setting.
+
+### What changed
+
+- `NewsDate` keeps no state: the day GameRoot pins while it tells what a day's end brought
+  is `Session.news_day`, and `NewsDate.day(state, pinned)` is pure. Its `static var` leaves
+  `test_static_state.gd`'s `SESSION_DEBT`.
+- `tests/test_layers.gd`'s `KNOWN`: 31 entries → 4, all `map3d/map3d_view.gd`'s (step 3).
+- `test_war_room_isolation.gd` and `test_ledger_math.gd`'s session scan are gone. Their
+  folders no longer name a higher layer, so the layer guard covers them.
+
+### Breaking changes for anyone with work in progress
+
+- Paths only. A branch that edits a moved file rebases and runs #513's step 2 migration
+  script, which moves the files with their `.uid` and rewrites every `res://` path, scene
+  `ext_resource` and `test_static_state.gd` entry. Code that names a class needs nothing.
+- `NewsDate.dated_to` is gone: set `session.news_day`; read `NewsDate.day(state, session.news_day)`.

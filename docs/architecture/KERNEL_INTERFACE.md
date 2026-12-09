@@ -15,7 +15,7 @@ folder `scripts/kernel/`, entered through the class `Kernel`.
 | The UI's end of the queues | `Session` (`scripts/ui/session.gd`) | `Kernel`: `post`, `step`, `drain_outbox`, `query` | writing the state; deciding presentation |
 | Model seam | `scripts/llm/` | the kernel's validators | the state directly; it is reached only through `CourtVoice` |
 | Views | `scripts/ui/`, `scripts/map3d/`, `scripts/war_room/`, `scripts/ledger3d/` | kernel **reads** (static queries, state fields, `Kernel.query`); `session.send` / `session.ask` for every write | writing anything the kernel holds |
-| Art keys | `scripts/common/` | kernel keys | the state |
+| Foundation | `scripts/common/` (art keys, theme, words, drawing helpers, settings) | kernel keys and reads | the state; anything above it (`CLAUDE.md`, "Layers") |
 
 Which view folders may not reach the session, and the tests that check it: `CLAUDE.md`, "Layers".
 
