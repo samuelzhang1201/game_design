@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://x10wk6i843n2"]
 
 [ext_resource type="Script" uid="uid://bjfj0a5io4f7y" path="res://scripts/ui/conversation_scene.gd" id="1_crqts"]
-[ext_resource type="Script" uid="uid://gl63edwhrq2g" path="res://scripts/ui/war_table/war_table_backdrop.gd" id="2_ymyfy"]
+[ext_resource type="Script" uid="uid://gl63edwhrq2g" path="res://scripts/ui/table/war_table_backdrop.gd" id="2_ymyfy"]
 [ext_resource type="Texture2D" uid="uid://dk1auxeop02pm" path="res://assets/2D/ui/war_table/table_oak.jpg" id="3_qmdin"]
 [ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/map_sheet.tres" id="4_ya6at"]
 [ext_resource type="PackedScene" uid="uid://cbqhq1qgdyef8" path="res://scenes/hud/top_bar.tscn" id="5_iyiwv"]

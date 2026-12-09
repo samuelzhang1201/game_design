@@ -1,6 +1,6 @@
 [gd_resource type="StyleBox" script_class="PaperStyle" format=3 uid="uid://dy3p1rnkk4n0o"]
 
-[ext_resource type="Script" uid="uid://bc5sd3g0mtq6o" path="res://scripts/ui/war_table/paper_style.gd" id="1_se846"]
+[ext_resource type="Script" uid="uid://bc5sd3g0mtq6o" path="res://scripts/ui/table/paper_style.gd" id="1_se846"]
 [ext_resource type="Texture2D" uid="uid://cqk8fxup7pk4v" path="res://assets/2D/ui/missive_board/letter_aged.png" id="2_d6ah4"]
 
 [resource]

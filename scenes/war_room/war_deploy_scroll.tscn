@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://6mgact71qw5u"]
 
-[ext_resource type="Script" uid="uid://doj7xjptnexl3" path="res://scripts/ui/war_deploy_scroll.gd" id="1_scroll"]
+[ext_resource type="Script" uid="uid://doj7xjptnexl3" path="res://scripts/ui/war_room/war_deploy_scroll.gd" id="1_scroll"]
 [ext_resource type="Theme" uid="uid://clxhwl8aidiul" path="res://assets/2D/ui/theme/paper_theme.tres" id="2_inph3"]
 [ext_resource type="StyleBox" uid="uid://cs8b56sdr03gb" path="res://assets/2D/ui/war_table/styles/resolutions_paper.tres" id="3_5v2nk"]
 

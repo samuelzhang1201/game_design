@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://cldctgj1xhk1e" path="res://scripts/ui/top_bar.gd" id="1_s082s"]
 [ext_resource type="Script" uid="uid://c8yt5sqfl0t3h" path="res://scripts/ui/heraldic_shield.gd" id="2_k3a5v"]
 [ext_resource type="Texture2D" uid="uid://bx6cc1qqqdwns" path="res://assets/2D/arms/beria/seat_walbover.png" id="3_remt8"]
-[ext_resource type="Script" uid="uid://h5h3yt2h3rjo" path="res://scripts/ui/war_table/brass_dial.gd" id="4_fsorp"]
+[ext_resource type="Script" uid="uid://h5h3yt2h3rjo" path="res://scripts/ui/table/brass_dial.gd" id="4_fsorp"]
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/body_bold.tres" id="5_rfjeh"]
 [ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/stud_normal.tres" id="6_ippce"]
 [ext_resource type="StyleBox" path="res://assets/2D/ui/war_table/styles/stud_pressed.tres" id="7_7i4n1"]
