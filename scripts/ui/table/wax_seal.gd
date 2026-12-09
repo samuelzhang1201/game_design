@@ -77,28 +77,23 @@ signal councillor_chosen(id: String)
 ## The council in seat order (character ids) and who among them waits.
 var _council: Array[String] = []
 var _waiting: Array[String] = []
-## The tick whose ministers have been heard, and which of them: the whole
-## council when it is entered through the seal (heard_all), one by one in an
-## audience or a council the game opens by itself.
-static var heard_tick := -1
-static var heard_ids: Array[String] = []
-static var heard_all := false
 
 func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## `ids` heard this tick (an audience, a council that opened itself); with
-## `all`, every minister of the tick's report.
-static func hear(tick: int, ids: Array, all := false) -> void:
-	if heard_tick != tick:
-		heard_tick = tick
-		heard_ids = []
-		heard_all = false
-	heard_all = heard_all or all
+## `ids` heard this tick in `s` (an audience, a council that opened itself);
+## with `all`, every minister of the tick's report. The record is the
+## session's (Session.heard_*), not the process's (#513 step 4).
+static func hear(s: Session, tick: int, ids: Array, all := false) -> void:
+	if s.heard_tick != tick:
+		s.heard_tick = tick
+		s.heard_ids = []
+		s.heard_all = false
+	s.heard_all = s.heard_all or all
 	for id in ids:
-		if not String(id) in heard_ids:
-			heard_ids.append(String(id))
+		if not String(id) in s.heard_ids:
+			s.heard_ids.append(String(id))
 
 @onready var _bubble: SpeechBubble = get_node_or_null("Bubble")
 ## Whom the bubble speaks for ("" while it is down), and its tweens.
@@ -142,10 +137,10 @@ func refresh() -> void:
 			var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 			if p != "":
 				_waiting.append(p)
-		var now := heard_tick == session.kernel.state.tick
-		if session.kernel.current_report != null and not (now and heard_all):
+		var now := session.heard_tick == session.kernel.state.tick
+		if session.kernel.current_report != null and not (now and session.heard_all):
 			for id in ConversationBeats.waiting(session.kernel.current_report, session.kernel.state, session.kernel.data):
-				if not (now and id in heard_ids) and not id in _waiting:
+				if not (now and id in session.heard_ids) and not id in _waiting:
 					_waiting.append(id)
 	var names: Array[String] = []
 	for id in _waiting:
@@ -237,7 +232,7 @@ func _on_pressed() -> void:
 		councillor_chosen.emit(id)
 		return
 	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
-		hear(session.kernel.state.tick, [], true)
+		hear(session, session.kernel.state.tick, [], true)
 	council_requested.emit()
 
 ## Test seams.

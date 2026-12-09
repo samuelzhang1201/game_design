@@ -110,9 +110,6 @@ const SCOPED := [
 ## the session or its screen; nothing new joins this list.
 const SESSION_DEBT := [
 	"ui/main_menu.gd:landing_frame",
-	"ui/table/title_realm.gd:handed",
-	"ui/table/wax_seal.gd:heard_tick", "ui/table/wax_seal.gd:heard_ids",
-	"ui/table/wax_seal.gd:heard_all",
 ]
 
 
