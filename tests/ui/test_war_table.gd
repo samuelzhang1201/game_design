@@ -106,9 +106,9 @@ func test_the_seal_shows_who_waits_until_the_council_is_entered() -> void:
 	var court := _court(r)
 	await wait_process_frames(2)
 	var seal := court.council_handle() as WaxSeal
-	WaxSeal.heard_tick = -1
-	WaxSeal.heard_all = false
-	WaxSeal.heard_ids = []
+	session.heard_tick = -1
+	session.heard_all = false
+	session.heard_ids = []
 	# the opening months are calm: give two ministers a matter — the church
 	# and the army below their concern marks — and turn the month
 	session.fixture(func(s: GameState) -> void: s.metrics["church_opinion"] = session.kernel.data.bal("concern_church_low") - 5.0)

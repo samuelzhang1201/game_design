@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://dk1auxeop02pm" path="res://assets/2D/ui/war_table/table_oak.jpg" id="2_8ln24"]
 [ext_resource type="Texture2D" uid="uid://bqffspnrmuwe5" path="res://assets/2D/ui/title/speaker_on.svg" id="2_vp5vp"]
 [ext_resource type="Texture2D" uid="uid://pmt8gp565nd2" path="res://assets/2D/ui/title/speaker_off.svg" id="3_gqnmn"]
-[ext_resource type="Script" uid="uid://nyp5bijocq8u" path="res://scripts/ui/war_table/title_shade.gd" id="3_rtw2f"]
+[ext_resource type="Script" uid="uid://nyp5bijocq8u" path="res://scripts/ui/table/title_shade.gd" id="3_rtw2f"]
 [ext_resource type="Script" uid="uid://c8yt5sqfl0t3h" path="res://scripts/ui/heraldic_shield.gd" id="4_oa1go"]
 [ext_resource type="FontVariation" path="res://assets/fonts/roles/body_italic.tres" id="5_tbmy8"]
 [ext_resource type="Texture2D" uid="uid://cnjo04qp4sone" path="res://assets/2D/ui/title/cta_disc.svg" id="7_31k40"]

@@ -2,7 +2,7 @@
 
 [ext_resource type="Theme" uid="uid://clxhwl8aidiul" path="res://assets/2D/ui/theme/paper_theme.tres" id="1_nxwvx"]
 [ext_resource type="StyleBox" uid="uid://c4rntxxfax7n8" path="res://assets/2D/ui/war_table/styles/war_slip.tres" id="2_us71h"]
-[ext_resource type="Script" path="res://scripts/ui/war_plan_form.gd" id="3_qplu8"]
+[ext_resource type="Script" path="res://scripts/ui/war_room/war_plan_form.gd" id="3_qplu8"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_aji30"]
 

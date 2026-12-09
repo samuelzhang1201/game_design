@@ -42,6 +42,17 @@ var clock: PlayClock
 ## The day a headline published now is dated (NewsDate.day): GameRoot pins the
 ## day that ended while it tells what that day's end brought; -1 otherwise.
 var news_day := -1
+## Which councillors have been heard this tick (WaxSeal.hear): the tick, the
+## ids heard one by one, and whether the whole council was entered.
+var heard_tick := -1
+var heard_ids: Array[String] = []
+var heard_all := false
+## The title's last frame, kept as the reign begins for TableLanding (MainMenu
+## sets it as its sweep ends; GameRoot takes it once, after the switch).
+var landing_frame: Texture2D
+## The title's live map, handed to the reign's first screen
+## (TitleRealm.hand_over / take_handed); null once taken.
+var handed_map: Map3DView
 ## Where the pause menu's Save / Load Game keep the campaign. A test's
 ## session points it into the run's own directory (tests/session_test.gd).
 var save_path := "user://save.json"

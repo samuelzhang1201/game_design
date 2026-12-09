@@ -19,11 +19,6 @@ signal swept
 ## The map is built and showing (its load ran a step a frame).
 signal opened
 
-## The view handed to the game's first screen as the reign begins
-## (`hand_over`), so the map the title showed IS the map laid on the table —
-## not a second one built from nothing (~2.5 s of the screen swap).
-static var handed: Map3DView
-
 var view: Map3DView
 var preview: GameState
 var _yaw := 0.0
@@ -129,8 +124,9 @@ func _step_sweep(delta: float) -> void:
 		_sweep_t = -2.0
 		swept.emit()
 
-## Give the view to the game (TitleRealm.handed, taken by the first screen's
-## MapScreen.attach): out of the title, made a map again — the live reign's
+## Give the view to the game (Session.handed_map, taken by the first screen's
+## MapScreen.attach), so the map the title showed IS the map laid on the table,
+## not a second one built from nothing (~2.5 s of the screen swap): out of the title, made a map again — the live reign's
 ## state and clock, its HUD, its picking. Nothing when the world never opened.
 func hand_over() -> void:
 	var ctx := view.context() if view != null and _open else null
@@ -138,18 +134,16 @@ func hand_over() -> void:
 		return
 	set_process(false)
 	remove_child(view)
-	ctx.state_fn = func() -> GameState: return session.kernel.state
-	ctx.clock_fn = func() -> int: return session.clock.speed
-	ctx.day_fn = func() -> float: return session.clock.day_progress
+	MapScreen.feed_from(view, session)   # the live reign's state and clock
 	view.get_node("Hud").visible = true
 	view.mouse_filter = _view_filter
-	handed = view
+	session.handed_map = view
 	view = null
 
-## The handed view, once (null when the title handed none).
-static func take_handed() -> Map3DView:
-	var v := handed
-	handed = null
+## The view `s`'s title handed over, once (null when it handed none).
+static func take_handed(s: Session) -> Map3DView:
+	var v := s.handed_map
+	s.handed_map = null
 	return v
 
 ## The place the title shows, for its caption: the home province's capital

@@ -3,7 +3,7 @@ extends Control
 ## The WAR ROOM (owner 2026-10-01, spec 2026-10-01-war-room-design): a stone
 ## room, an oak table, ONE numbered sheet laid on it as inked vellum over the
 ## relief, the crown's regiments as tin pieces. It draws and signals; it reads
-## no autoload and changes no state — the screen (scripts/ui/war_room_screen.gd)
+## no autoload and changes no state — the screen (scripts/ui/war_room/war_room_screen.gd)
 ## hands it the repository, a state getter and a paused-clock getter, and runs
 ## its orders. It speaks ArmyOrderMenu's map contract (ground_clicked,
 ## route_clicked, aiming / aim_dest / aim_code / aim_waypoints, supply_pick /

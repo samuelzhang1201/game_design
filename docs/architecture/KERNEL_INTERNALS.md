@@ -137,9 +137,8 @@ state. It may hold data derived only from the repository or the map pack and key
 by it, loaded assets and memos of pure functions, process switches and test seams,
 instrumentation, a static loader's last error, or the scope of one call
 (`StateTx.__open`, `LedgerResolvers._memo`). `tests/kernel/test_static_state.gd`
-lists every one under `scripts/` with its reason; a new one fails until listed. Its
-`SESSION_DEBT` list holds the screen state still kept process-wide, which #513 moves
-to the session.
+lists every one under `scripts/` with its reason; a new one fails until listed. A
+screen's state for one game is never one of them: it is the session's (`Session`).
 
 ## 5. Transactions and receipts
 

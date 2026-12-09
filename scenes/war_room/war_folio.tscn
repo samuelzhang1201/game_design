@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://d0fhma2vbrkdx"]
 
-[ext_resource type="Script" uid="uid://dvs3gfy60cuwq" path="res://scripts/ui/war_folio_panel.gd" id="1_nw1c3"]
+[ext_resource type="Script" uid="uid://dvs3gfy60cuwq" path="res://scripts/ui/war_room/war_folio_panel.gd" id="1_nw1c3"]
 [ext_resource type="StyleBox" uid="uid://dednlxjm5dfsp" path="res://assets/2D/ui/panels/styles/folio_book.tres" id="2_1p4rw"]
 [ext_resource type="StyleBox" uid="uid://llar7yyxc7o7" path="res://assets/2D/ui/war_table/styles/folio_page.tres" id="3_dxf06"]
-[ext_resource type="Script" uid="uid://cwq3y8n3u0nmo" path="res://scripts/ui/war_formation_dots.gd" id="4_bjtl2"]
+[ext_resource type="Script" uid="uid://cwq3y8n3u0nmo" path="res://scripts/ui/war_room/war_formation_dots.gd" id="4_bjtl2"]
 [ext_resource type="Script" uid="uid://c4hwft7o3c535" path="res://scripts/war_room/war_ink_figure.gd" id="5_orwk8"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_whoqo"]

@@ -2,7 +2,7 @@
 
 [ext_resource type="Theme" uid="uid://clxhwl8aidiul" path="res://assets/2D/ui/theme/paper_theme.tres" id="1_c0ft5"]
 [ext_resource type="StyleBox" uid="uid://c4rntxxfax7n8" path="res://assets/2D/ui/war_table/styles/war_slip.tres" id="2_rp4qj"]
-[ext_resource type="Script" path="res://scripts/ui/war_hover_slip.gd" id="3_hw8iv"]
+[ext_resource type="Script" path="res://scripts/ui/war_room/war_hover_slip.gd" id="3_hw8iv"]
 
 [node name="WarHoverSlip" type="PanelContainer" unique_id=813852285]
 visible = false

@@ -1,6 +1,6 @@
 [gd_resource type="StyleBox" script_class="BrassStyle" format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/war_table/brass_style.gd" id="1_jyjfm"]
+[ext_resource type="Script" path="res://scripts/ui/table/brass_style.gd" id="1_jyjfm"]
 
 [resource]
 resource_local_to_scene = false

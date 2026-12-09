@@ -1,6 +1,6 @@
 [gd_resource type="StyleBox" script_class="RibbonStyle" format=3 uid="uid://dk4xtpo53agsm"]
 
-[ext_resource type="Script" uid="uid://cc5wkn604acb5" path="res://scripts/ui/war_table/ribbon_style.gd" id="1_3yevv"]
+[ext_resource type="Script" uid="uid://cc5wkn604acb5" path="res://scripts/ui/table/ribbon_style.gd" id="1_3yevv"]
 
 [resource]
 resource_local_to_scene = false

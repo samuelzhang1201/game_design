@@ -336,8 +336,8 @@ func _announce_waiting_matter() -> void:
 ## when the title left through its sweep (Take the Throne or Continue the
 ## Chronicle); nothing otherwise.
 func _land_on_table() -> void:
-	var frame := MainMenu.landing_frame
-	MainMenu.landing_frame = null
+	var frame := session.landing_frame
+	session.landing_frame = null
 	var table_pieces: Array[Control] = [_bottom_bar, _news_ticker]
 	var landing := TableLanding.play(self, current_screen, frame, table_pieces)
 	if landing != null and _pause_menu != null:

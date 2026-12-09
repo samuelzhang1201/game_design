@@ -150,7 +150,7 @@ func _ready() -> void:
 	# column (user ruling 2026-09-09), whose Ask pre-fills the talk box and
 	# never sends (spec 2026-09-08).
 	_map3d = MapScreen.attach(%MapPanel, _detail, _country_panel, _refresh_left, %ArmyOrders,
-		TitleRealm.take_handed())  # the title's live map, as the reign begins
+		TitleRealm.take_handed(session))  # the title's live map, as the reign begins
 	%SpyOrders.follow(_map3d, %ArmyOrders)
 	_detail.visibility_changed.connect(_refresh_left)
 	# The host opens from a regiment's card and closes back (owner 2026-09-27:
@@ -382,7 +382,7 @@ func start(beats: Array, report: TickReport) -> void:
 			if String(b.get("kind", "")) == "minister":
 				spoke.append(String(b.get("portrait_id", "")))
 		if not spoke.is_empty():
-			WaxSeal.hear(session.kernel.state.tick, spoke)
+			WaxSeal.hear(session, session.kernel.state.tick, spoke)
 	_advance()
 
 ## Appends one line to the transcript and re-renders it, scrolled to the
