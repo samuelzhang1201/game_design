@@ -1,6 +1,6 @@
 class_name BootLoads
 extends RefCounted
-## THE HEAVY ART READ ON WORKER THREADS AT LAUNCH (2026-10-10: 点击进入
+## THE HEAVY ART READ ON WORKER THREADS AT LAUNCH (点击进入
 ## 游戏时候会有黑屏卡顿 … 用godot的preload功能先去load一下重资产进来加速): the
 ## moment GameRoot starts, the 3D world scene (Map3DWorldLoader.request) and
 ## the art tables every map and the WAR ROOM read — the regiments', couriers',

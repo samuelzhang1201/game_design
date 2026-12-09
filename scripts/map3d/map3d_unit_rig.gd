@@ -2,7 +2,7 @@ class_name Map3DUnitRig
 extends RefCounted
 ## What a 3D piece's own rig and its day's march say about how it MOVES and
 ## where its chip hangs — the gait's playback rate and the head the headcount
-## chip hangs over (2026-09-30). Pure, like Map3DUnits, whose sibling it
+## chip hangs over. Pure, like Map3DUnits, whose sibling it
 ## is; never reaches for the session.
 
 
@@ -17,7 +17,7 @@ static func gait_rate(world_speed: float, k: float, clip_s: float, stride_m: flo
 	return clampf(world_speed / k * clip_s / stride_m, lo, hi)
 
 
-## The MARCH clip's playback rate (2026-09-27: 马的腿移动的步幅和它实际移
+## The MARCH clip's playback rate (马的腿移动的步幅和它实际移
 ## 动的距离不符): the ground the piece covers per second in its MODEL'S metres
 ## (world speed / its scale k) over what one loop of the clip walks
 ## (`stride_m`, data/screens/map3d/army_art.csv, the model metres a loop carries it) in the
@@ -31,7 +31,7 @@ static func march_rate(repo: DataRepository, world_speed: float, k: float, clip_
 
 
 ## How high a figure's HEAD stands in its own metres — where its headcount
-## chip hangs (2026-09-30: 兵人的icon和模型间隔太远了): the rest height of
+## chip hangs (兵人的icon和模型间隔太远了): the rest height of
 ## its `head` bone, raised `map3d_unit_head_top` of itself for the helmet over
 ## it. Not model_size's top: that is the upright spear's or lance's tip, a
 ## third of a man over his head. `fallback` when the model has no head bone.
@@ -54,7 +54,7 @@ static func head_m(repo: DataRepository, node: Node3D, fallback: float) -> float
 ## second): the `day` from `from` to `to` over the part of the day left after
 ## `s0`, at `clock` times the day's `day_s` seconds. The gait is timed from
 ## this PLAN, never from a frame's own step, which a frame that happened not to
-## move read as a standstill (2026-09-30: 走路速度怎么时快时慢). The
+## move read as a standstill. The
 ## distance is the ROUTE's, by its `via` corners, as along_day walks it. 0 on a
 ## stopped clock.
 static func walk_speed(day: Dictionary, day_s: float, clock: int) -> float:
@@ -112,7 +112,7 @@ static func play(anims: Array, action: String, blend_s: float, code: String = ""
 			continue
 		anim.play(clip, blend_s)  # blended, never a snap
 		# hashed per figure AND action: a lone body (index 0 under its own code) never
-		# starts a loop at the same frame as its neighbours (2026-11-22: 骑兵攻击过于整齐)
+		# starts a loop at the same frame as its neighbours
 		var share := Map3DMarchLag.phase(code, i) if action == "MARCH" \
 			else Map3DMarchLag.unit("%s|%s|%d" % [code, action, i])
 		anim.seek(share * anim.current_animation_length, true)
@@ -156,7 +156,7 @@ static func lag(repo: DataRepository, piece: Dictionary, code: String, world_v: 
 		plant(repo, height_at, piece)
 
 
-## Stands every figure of `piece` on the ground UNDER IT (2026-10-12: 走在
+## Stands every figure of `piece` on the ground UNDER IT (走在
 ## 斜坡上飘, 不同模型所处的高度是不同的). The piece is one plane, raised until no
 ## ground under its footprint stands above it, so on a slope the low figures hover
 ## by the slope's fall across the formation; each figure's local y is solved so its
@@ -182,7 +182,7 @@ static func plant(repo: DataRepository, height_at: Callable, piece: Dictionary) 
 
 
 ## Seats `piece` at world `xz` facing `yaw` at scale `k` (Map3DUnits.seat;
-## 2026-09-24: 斜面上兵人的一部分会被地图盖住): tilted with its footprint's ground,
+## 斜面上兵人的一部分会被地图盖住): tilted with its footprint's ground,
 ## raised by a clearance that grows with it — far out the ground is DRAWN by a
 ## coarser Terrain3D mesh than the heightmap sampled here. Keeps where it stands
 ## (`ground`) and how far over its seat (`lift`) on the piece.

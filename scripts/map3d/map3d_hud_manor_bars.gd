@@ -1,6 +1,6 @@
 class_name Map3DHudManorBars
 extends Map3DHudPiece
-## MANORS' bars (2026-10-04: 玩家自己省内的每个manor以柱状图显示人口和财富):
+## MANORS' bars (玩家自己省内的每个manor以柱状图显示人口和财富):
 ## over each manor ManorBars.rows names — every manor of a province the crown
 ## controls, and another only once a credible spy's report on it has come in —
 ## two bars standing on its ground: its PEOPLE and its WORTH a month (tax and

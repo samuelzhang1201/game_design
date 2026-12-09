@@ -24,7 +24,7 @@ func test_charts_carry_engine_truth() -> void:
 	await wait_process_frames(1)
 	assert_eq(d.temper_chart().rows.size(), RealmDashboard.TEMPER.size(), "four gauges")
 	assert_eq(d.temper_chart().max_value, 100.0)
-	# The people and the provinces are the crown's OWN (2026-09-13): the
+	# The people and the provinces are the crown's OWN: the
 	# provinces it controls, one at the start; the host is the realm's.
 	var own := MapManors.controlled_provinces(session.kernel.data, session.kernel.state)
 	var people := 0.0
@@ -76,7 +76,7 @@ func test_compact_numbers() -> void:
 	assert_eq(RealmDashboard.compact(45678.0), "46k")
 	assert_eq(RealmDashboard.compact(1234567.0), "1.2M")
 
-## Icons, not words (2026-09-13): every temper gauge, host bar and
+## Icons, not words: every temper gauge, host bar and
 ## people slice carries its dimension key, the charts draw that key's art in
 ## place of the label, and the label comes back as the row's floating tooltip.
 func test_the_cards_dimensions_are_icons_with_tooltips() -> void:

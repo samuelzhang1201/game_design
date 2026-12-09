@@ -1,5 +1,5 @@
 extends GutTest
-## The sun turns once round a game day (2026-09-27: 随着时间的流逝，光照
+## The sun turns once round a game day (随着时间的流逝，光照
 ## 光源从西向东缓慢变化), by hand at yaw0 -90, high -40, low -18:
 ## pitch = -18 + (-22) x (0.5 + 0.5 sin(2 pi f)), yaw = -90 + 360 f. Its day
 ## is the world scene's Sun (Map3DSun, 2026-10-02: edited in the editor).
@@ -49,7 +49,7 @@ func test_off_it_holds_the_node_where_it_is_turned() -> void:
 	assert_almost_eq(sun.angles(0.4), Vector2(-35.0, -45.0), Vector2(0.001, 0.001))
 
 
-## The north half is DUSK (2026-09-28: 北边半圈当作黄昏): 0 through the
+## The north half is DUSK: 0 through the
 ## south half, rising as smoothstep(0, 1, -sin(2 pi f)) to 1 in the north.
 func test_dusk_is_nothing_by_day_and_whole_in_the_north() -> void:
 	assert_eq(sun.dusk_of(0.25), 0.0, "noon")

@@ -158,7 +158,7 @@ func test_a_foreign_kingdoms_population_is_a_word() -> void:
 		return
 
 
-## Task 10's look check (2026-09-28): our own kingdom's exact population read
+## Task 10's look check: our own kingdom's exact population read
 ## as a raw run of digits ("4102026") on the hovered country card.
 func test_our_own_kingdoms_population_is_grouped() -> void:
 	var s := SuiteData.campaign(repo, 7)

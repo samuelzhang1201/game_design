@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A courier sets out from the palace at the centre of the crown's seat and
-## rides home into it (2026-10-07: 信使必须一直在王都正中央的宫殿出现):
+## rides home into it:
 ## Map3DCourierPalace dresses his drawn road; the kernel is untouched.
 
 ## A 60 m palace (half 30) at the origin, unturned, the town's point 100 m east.

@@ -390,7 +390,7 @@ def main(argv=None):
         dens += shares[..., bid - 1] * d
     open_land = shares[..., 2] + shares[..., 3]   # savanna, grassland
     # ...and the open high ground — heath, hills, mountains — where the lone
-    # pines, boulders and heather stand (map art phase 2 C, 2026-10-13)
+    # pines, boulders and heather stand (map art phase 2 C)
     open_land = open_land + rules.get("lone_upland", 0.0) * (shares[..., 9] + shares[..., 12] + shares[..., 13])
     to_v = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((vw, vh), Image.BILINEAR))
     dens, open_land = to_v(dens), to_v(open_land)
@@ -511,7 +511,7 @@ def main(argv=None):
     keep = rng.random(c.shape) < c
     X, Z, xi, zi = X[keep], Z[keep], xi[keep], zi[keep]
     # HEDGES where history put them (spec 2026-10-13-open-field-layout §3,
-    # 2026-10-13 按历史): along bake_world's hedge_lines.png — round
+    # 按历史): along bake_world's hedge_lines.png — round
     # the crofts, the open field's outside, the meadows — a CONTINUOUS row of
     # hedge bushes (habit hedgerow, a row of cards turned along the line),
     # broken only in gateways and short gaps (hedge_run_m below

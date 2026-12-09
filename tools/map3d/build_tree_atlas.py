@@ -55,7 +55,7 @@ def trim_fit(rgba):
     cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
     cell.paste(im, ((CELL - im.width) // 2, (CELL - im.height) // 2))
     # the cut-out's rim eroded by ERODE px: what the white ground left in it
-    # read as a pale fringe round every crown (a critic, 2026-10-01)
+    # read as a pale fringe round every crown (a critic)
     r, g, b, a = cell.split()
     for _ in range(ERODE):
         a = a.filter(ImageFilter.MinFilter(3))

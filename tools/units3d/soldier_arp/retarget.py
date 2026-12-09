@@ -18,7 +18,7 @@ CLIPS = {
     "SLASH": "infantry/Sword And Shield Slash",
     "ATTACK": "infantry/Sword And Shield Attack",
     "ATTACK_VAR1": "infantry/Sword And Shield Attack - var 1",
-}  # infantry/Two Hand Club Combo belongs to a longsword, no-shield figure (2026-10-18)
+}  # infantry/Two Hand Club Combo belongs to a longsword, no-shield figure
 IN_PLACE = {"WALK"}  # the map moves the piece; locomotion keeps no root travel
 
 

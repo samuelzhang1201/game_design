@@ -1,6 +1,6 @@
 class_name WarTrayNodes
 extends RefCounted
-## The war markers' NODES (2026-10-12, items 6-7; R11): one authored
+## The war markers' NODES (items 6-7; R11): one authored
 ## Node3D a WarTray slot (WarRoomView.tray_markers, else the scene's %Marker),
 ## each scaled to fit one index-chart cell (war_marker_fit), resting beside the
 ## chart (war_tray_gap_m) while its slot is free, standing on its cell while

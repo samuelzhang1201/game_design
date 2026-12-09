@@ -126,7 +126,7 @@ func bind(repo: DataRepository) -> void:
 		m.set_shader_parameter("rim_gain", repo.bal("ledger_star_rim"))
 		m.set_shader_parameter("metal", repo.bal("ledger_star_metallic"))
 		m.set_shader_parameter("rough", repo.bal("ledger_star_roughness"))
-		# the generated matcap (its texture is the .tres's; 2026-10-10)
+		# the generated matcap (its texture is the .tres's)
 		m.set_shader_parameter("matcap_mix", repo.bal("ledger_star_matcap_mix"))
 		m.set_shader_parameter("matcap_gain", repo.bal("ledger_star_matcap_gain"))
 		m.set_shader_parameter("matcap_white", repo.bal("ledger_star_matcap_white"))
@@ -141,7 +141,7 @@ func bind(repo: DataRepository) -> void:
 	_link_mat.set_shader_parameter("dashes_per_m", repo.bal("ledger_dashes_per_m"))
 	_link_mat.set_shader_parameter("edge_soft", repo.bal("ledger_link_edge_soft"))
 	_link_mat.set_shader_parameter("light_gain", repo.bal("ledger_light_gain"))
-	# the generated strand (its texture is the .tres's; 2026-10-10)
+	# the generated strand (its texture is the .tres's)
 	for key: String in ["mix", "widen", "px", "power", "gain", "white"]:
 		_link_mat.set_shader_parameter("strand_" + key, repo.bal("ledger_link_strand_" + key))
 	_link_mat.set_shader_parameter("glow_virtuous", _pal["loop_virtuous"])
@@ -571,7 +571,7 @@ func _star_colour(id: String) -> Color:
 		f = _repo.bal("ledger_star_planned_fade")
 	if _selected != "" and _near.has(id):
 		# the selected lineage reads WHOLE, whatever the tab 
-		# (2026-10-01): at its own level, never under the tab's dimming
+		#at its own level, never under the tab's dimming
 		if int(_near[id]) == LedgerLineage.FAR:
 			f = minf(f, _repo.bal("ledger_lineage_far_fade"))
 		return Color(c, f)
@@ -739,7 +739,7 @@ func _count_width_px(l: Dictionary) -> float:
 
 ## A link's two colours: its ends' clusters', yellowing with its report's
 ## age; a planned or vacant one grey. A court tie is no exception 
-## (2026-10-01: King Aldric's ties in tan, red and green "非常突兀，应该和周边类似"):
+## (King Aldric's ties in tan, red and green "非常突兀，应该和周边类似"):
 ## its feeling is its width and its card, never a hue of its own.
 func _link_colours(l: Dictionary) -> Array:
 	if String(l["status"]) == "planned" or bool(l.get("vacant", false)):

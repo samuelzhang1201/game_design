@@ -1,6 +1,6 @@
 class_name ManorPalette
 extends RefCounted
-## The colours the MANORS theme paints each manor (2026-09-19; ECONOMY
+## The colours the MANORS theme paints each manor (ECONOMY
 ## was folded into it the same day): moved out of WorldMapView so the 2D map and the 3D map's
 ## ground tint (Map3DGroundTint) read ONE palette and can never colour a
 ## manor differently. Pure: every colour comes from the repository and the
@@ -57,7 +57,7 @@ static func house_color(repo: DataRepository, state: GameState, cell_id: int) ->
 	if owner(repo, state, cell_id) != mine:
 		c = c.lerp(MapPalette.named(repo, "manor_pale"), repo.bal("map_manor_foreign_pale"))
 	c = _shaded(repo, state, cell_id, c)
-	# Heraldic, not pastel (2026-09-28, second critique: pink, lemon and
+	# Heraldic, not pastel (second critique: pink, lemon and
 	# cyan lay over the photographic ground): every house's hue kept, its
 	# saturation scaled by map_manor_saturation and its value by
 	# map_manor_value (a tincture is deeper than a pastel).
@@ -70,7 +70,7 @@ static func house_color(repo: DataRepository, state: GameState, cell_id: int) ->
 
 
 ## What a land cell wears under `theme`: "manors" its house's colour (ECONOMY
-## was folded into MANORS, 2026-09-19). Clear for water, unheld land
+## was folded into MANORS). Clear for water, unheld land
 ## and any other theme.
 static func theme_color(repo: DataRepository, state: GameState, cell_id: int,
 		theme: String) -> Color:
@@ -80,7 +80,7 @@ static func theme_color(repo: DataRepository, state: GameState, cell_id: int,
 	return house_color(repo, state, cell_id)
 
 
-## Neighbouring provinces told apart (2026-09-13): the manor's colour
+## Neighbouring provinces told apart: the manor's colour
 ## shifted by its province's shade level (MapManors.province_shades), so
 ## two provinces of one house or one realm that touch never look alike.
 static func _shaded(repo: DataRepository, state: GameState, cell_id: int, color: Color) -> Color:

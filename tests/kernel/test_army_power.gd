@@ -1,7 +1,7 @@
 extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## Hidden strength (2026-09-17, spec §5-6): a float round each arm's
+## Hidden strength (spec §5-6): a float round each arm's
 ## base, power from heads, training, morale and terrain, grades that show only
 ## words, and a placeholder battle odds.
 
@@ -122,7 +122,7 @@ func test_battle_odds_placeholder() -> void:
 	s.regiments[codes[0]]["training"] = 100
 	assert_gt(ArmySystem.battle_odds(repo, s, codes[0], codes[1]), odds, "a better drilled attacker has better odds")
 
-## Power is read where the regiment stands NOW (2026-10-06: 军事单位的
+## Power is read where the regiment stands NOW (军事单位的
 ## 地理位置数据跟随单位移动变动): a column marched behind walls fights with
 ## them, exactly as a regiment the pack quartered there would.
 func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:

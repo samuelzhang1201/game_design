@@ -1,6 +1,6 @@
 class_name Weather
 extends RefCounted
-## Regional weather (2026-09-27, spec 2026-09-27-courier-core §1): each
+## Regional weather (spec 2026-09-27-courier-core §1): each
 ## province has one kind for a spell of weather_spell_days days, drawn from
 ## data/world/weather_odds.csv by season and the province's height tier. STATELESS:
 ## a hash of (campaign seed, province, spell) — never GameState.rng — so it

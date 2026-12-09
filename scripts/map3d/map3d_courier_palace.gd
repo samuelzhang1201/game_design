@@ -1,7 +1,7 @@
 class_name Map3DCourierPalace
 extends RefCounted
-## A courier sets out from the PALACE at the very centre of the crown's seat
-## (2026-10-07: 信使必须一直在王都正中央的宫殿出现). The kernel rides him
+## A courier sets out from the PALACE at the very centre of the crown's seat.
+## The kernel rides him
 ## from the town's own point (CourierSystem.origin — it cannot read the bake's
 ## houses), which stands beside the palace, so this is presentation only: the
 ## map draws his road from the palace's DOOR — the edge of its footprint facing

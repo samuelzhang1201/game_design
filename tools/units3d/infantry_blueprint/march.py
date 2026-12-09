@@ -36,7 +36,7 @@ rig = bpy.data.objects["inf_rig"]
 pb = rig.pose.bones
 REST = {b.name: b.matrix_local.copy() for b in rig.data.bones}
 
-# 2026-09-29: 走路的时候，长矛应该扛在肩上，茅尖指向斜后上方. The right fist holds the
+# 走路的时候，长矛应该扛在肩上，茅尖指向斜后上方. The right fist holds the
 # shaft before the right shoulder, the shaft laid over the pauldron, its tip up and behind, its
 # butt down in front; both points ride the chest, so the spear sways with the body.
 SHOULDER = globals().get("SHOULDER", True)
@@ -235,7 +235,7 @@ def depth(b):
 
 
 CLOAK = sorted(b.name for b in rig.data.bones if b.name.startswith("cloak."))
-# the cloak's motion (2026-09-29: 走路的时候披风要飘动), degrees per link of each chain, top
+# the cloak's motion, degrees per link of each chain, top
 # link first: MARCH streams it back and swings it each step, the swing running down the chain
 # and growing, the side chains swaying against each other with the hips; GARRISON a breeze
 CLOAK_MOTION = {

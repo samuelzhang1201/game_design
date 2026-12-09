@@ -9,7 +9,7 @@ extends Node3D
 
 ## The ribbons' look (shader, render priority 0 until a style binds its own).
 const BORDER_MAT := preload("res://scenes/map3d/materials/border_line.tres")
-## Each line's LOOK (2026-10-02: edited in the inspector): its colours,
+## Each line's LOOK (edited in the inspector): its colours,
 ## its widths, dash and gap in design px, its lift, its soft edge, and the
 ## band's one-sided fade — border_line.gdshader in a .tres per kind.
 const KINGDOM_BAND := preload("res://scenes/map3d/materials/lines/kingdom_band.tres")

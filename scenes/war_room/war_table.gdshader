@@ -45,7 +45,7 @@ uniform float collar_ink = 0.35;   // ink and contours beyond the neat line, as 
 uniform float collar_shade = 0.12; // the collar's paper a touch darker
 uniform float neat_px = 1.6;       // the neat line's rule, screen px
 uniform float neat_gap_px = 4.0;   // its inner hairline, screen px inside it
-// parchment (2026-10-02: 羊皮纸风格): blotches of the aged colour, a
+// parchment: blotches of the aged colour, a
 // fine grain, a few foxing spots and a darker, burnt rim — all procedural in
 // the sheet's own table metres, so every sheet wears the same skin
 uniform float parchment_mottle = 0.45;     // the blotches' pull toward paper_age
@@ -54,7 +54,7 @@ uniform float parchment_grain = 0.05;      // the fibre grain's strength
 uniform float parchment_fox = 0.25;        // the foxing spots' strength
 uniform float parchment_rim = 0.35;        // the burnt rim's darkening at the very edge
 uniform float sea_wash = 0.12;             // the sea washed this share toward sea_ink
-// the graticule (2026-10-02: 战术地图加上经纬度的格子): grid_cells counts
+// the graticule: grid_cells counts
 // grid_deg squares; the neat line's band is chequered a degree at a time
 uniform float grid_deg = 2.0;
 uniform vec4 grid_ink : source_color = vec4(0.608, 0.173, 0.122, 1.0); // faded rubric: apart from the seams' sepia

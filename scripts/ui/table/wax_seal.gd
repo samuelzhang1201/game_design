@@ -1,18 +1,18 @@
 @tool
 class_name WaxSeal
 extends Button
-## THE WAR TABLE's council seal (2026-10-01): ENTER THE COUNCIL, the
+## THE WAR TABLE's council seal: ENTER THE COUNCIL, the
 ## screen's one primary action, as a red wax seal pressed with the crown
 ## (its wax_* exports). The whole of it is the button; hover warms the wax, a
 ## press sinks it. Its text stays the order (tests read it) but is no longer
 ## written on a tag under it: the order is the seal's tooltip 
-## (2026-10-02: 移除蜡封下面的 enter the council的字，改为tooltip).
+## (移除蜡封下面的 enter the council的字，改为tooltip).
 ##
-## Under it stands THE COUNCIL (2026-10-02, plan A: 蜡封下常驻显示全体议员
+## Under it stands THE COUNCIL (plan A: 蜡封下常驻显示全体议员
 ## 的小头像): every sitting councillor's miniature in a brass ring, in seat
 ## order, those this month's report would have speak (ConversationBeats.waiting)
 ## marked until they have been heard. They stand in a row leftward along the
-## map's top edge, level with the seal (2026-10-02: 选A2 横列布局). Each
+## map's top edge, level with the seal. Each
 ## miniature names its councillor in its own tooltip, and a click on one asks
 ## for an audience with that councillor (councillor_chosen); a click on the
 ## seal itself enters the council (council_requested).
@@ -21,10 +21,10 @@ extends Button
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-## Its look is scenes/war_table/council_seal.tscn (2026-10-02: the look
+## Its look is scenes/war_table/council_seal.tscn (the look
 ## lives in the editor); the seal's own drawing reads the exports below.
 
-## The seal's size, design px (2026-10-02: 右上方的印记太大了).
+## The seal's size, design px.
 @export var seal_px := 64.0:
 	set(v):
 		seal_px = v
@@ -57,7 +57,7 @@ var session: Session
 ## shade, so the waiting stand out by light, not only by their ring.
 @export_range(0.0, 1.0) var quiet_dim := 0.3
 ## The cream bubble that rises under the first councillor with a matter
-## (2026-10-02: 头像下方缓缓弹出一个奶白色的对话框说有事禀报): how long
+##how long
 ## after they are marked it starts, how long it takes to rise, its gap under
 ## the miniature, and its slow float once up.
 @export var bubble_delay_s := 0.6

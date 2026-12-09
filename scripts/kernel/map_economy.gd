@@ -26,7 +26,7 @@ static func forget() -> void:
 	_manor_cache.clear()
 	_land_grid_cache.clear()
 
-## --- Manors (2026-09-13) ----------------------------------
+## --- Manors ----------------------------------
 ## The ECONOMY view draws the land as its MANORS: the pack's Voronoi cells,
 ## each one an estate. A manor with a settlement in it is a working manor —
 ## it carries that settlement's production. The pack records production per
@@ -69,8 +69,8 @@ static func land_grid(repo: DataRepository) -> Dictionary:
 	# Each land cell's polygon, its bounding box (grown a hair, so a point it
 	# leaves out is surely outside the polygon) and its centre, built ONCE:
 	# cell_at is asked every frame by the map's counters (ArmySystem.bars_of →
-	# supply_use), and building them per ask cost ~0.15 ms a regiment (perf
-	# 2026-10-02). Same polygons, same centres, so the same answers.
+	# supply_use), and building them per ask cost ~0.15 ms a regiment (perf).
+	# Same polygons, same centres, so the same answers.
 	var polys: Dictionary = {}
 	var boxes: Dictionary = {}
 	var centres: Dictionary = {}
@@ -242,7 +242,7 @@ static func realm_output(repo: DataRepository, state: GameState, kingdom_code: S
 ## The same over any provinces — the crown's controlled ones for its own
 ## column (MapManors.controlled_provinces). WITHOUT a state it is the pack's
 ## town production alone; WITH one, every manor's month as ManorEconomy
-## figures it (2026-09-14) — the chief good, the buildings' produce and the
+## figures it — the chief good, the buildings' produce and the
 ## town's, in whole units, so the column and the manor card say one thing.
 static func output_of_provinces(repo: DataRepository, provinces: Array, state: GameState = null) -> Array:
 	var totals: Dictionary = {}

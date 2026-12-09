@@ -1,6 +1,6 @@
 class_name MarchPath
 extends RefCounted
-## The way round ground a land column cannot climb (2026-10-10: 如果山坡
+## The way round ground a land column cannot climb (如果山坡
 ## 斜度超过一定限制，军队必须走最近的绕道; spec 2026-10-10-march-slope-detour).
 ##
 ## The grid is the pack's geography/march_grid.png (tools/map3d/
@@ -57,7 +57,7 @@ static func forget() -> void:
 ## has none (a fresh pack before its build) or army_march_grid_px is 0 (open
 ## country: a test of the march's own mechanics) — every march then walks the
 ## straight line.
-## `water_open` is the courier's and the supply wagon's grid (2026-10-11:
+## `water_open` is the courier's and the supply wagon's grid (
 ## crossing water is fine; only a scarp turns them): water cells are open.
 ## Armies keep the land grid.
 static func of_pack(repo: DataRepository, open_water := false) -> MarchPath:

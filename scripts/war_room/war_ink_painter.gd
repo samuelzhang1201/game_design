@@ -184,7 +184,7 @@ func _draw() -> void:
 	_draw_graticule(c_ink)
 
 
-## A river as ONE continuous ribbon (2026-10-07: no stiff segments, no
+## A river as ONE continuous ribbon (no stiff segments, no
 ## visible joints): its half-width swells with the length run from the source
 ## (w0) to the mouth (w1), each point offset along the bisector of its two
 ## legs, the edges feathered to clear over war_ink_river_feather_px so the

@@ -155,7 +155,7 @@ func test_set_owner_needs_a_manor_a_known_house_a_change_and_a_reason() -> void:
 	assert_true(MapManors.is_known_house(r, s, "Valorin"))
 	assert_false(MapManors.is_known_house(r, s, ""))
 
-## Neighbouring provinces get different shade levels (2026-09-13):
+## Neighbouring provinces get different shade levels:
 ## cells 1 (p) and 4 (q) do not touch, so p and q may share a level; make
 ## them touch and they must not. shade() moves a colour by level.
 func test_provinces_that_touch_take_different_shades() -> void:
@@ -311,7 +311,7 @@ func test_manor_state_survives_a_save() -> void:
 	assert_true(old.manor_owner.is_empty(), "a save without manors loads as nothing moved")
 	assert_true(old.manor_log.is_empty())
 
-## Control (2026-09-13): the house with the most manors in a province
+## Control: the house with the most manors in a province
 ## controls it; a tie goes to the province's own house. Buying one manor of
 ## two ties; buying both takes the province.
 func test_the_house_with_most_manors_controls_the_province() -> void:
@@ -334,14 +334,14 @@ func test_the_house_with_most_manors_controls_the_province() -> void:
 	assert_eq(MapManors.controller_of(r, s, "p"), "Wick")
 	assert_eq(MapManors.controlled_provinces(r, s), [], "and the crown lost it")
 
-## The chief good (2026-09-13). Focus rows are added here so the
+## The chief good. Focus rows are added here so the
 ## hand-computed prices and rents above stay as they were. Cell 1 (biome 1,
 ## touching the sea cell 3, 1 500 people, land 0.8) may work grain or fish;
 ## cell 2 (biome 2, inland) grain or ore; the default is the first allowed.
 ## Grain: 1.5 x 10 x 0.8 = 12 units a month. Switched to fish at tick 3 with
 ## two ticks to settle: 0 at tick 3, half of 1.5 x 8 x 0.8 = 9.6 -> 5 at tick
 ## 4, all of it -> 10 at tick 5 (the yield is WHOLE units, rounded once, spec
-## 2026-09-14 §4.2). The chief good no longer touches the month's TAX — it
+## §4.2). The chief good no longer touches the month's TAX — it
 ## pays in goods — so the card's rent stays what ManorEconomy's line says.
 func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	var r := _repo()
@@ -400,7 +400,7 @@ func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	assert_eq(int(back.manor_focus["1"]["since"]), 3)
 	assert_eq(MapManors.focus_of(r, back, 1), "fish")
 
-## Building takes time and room (2026-09-13): a manor has
+## Building takes time and room: a manor has
 ## manor_slots_base slots (one more with a town), a work takes build_days
 ## from the day it begins, and a building or a work can be pulled down for
 ## manor_demolish_refund of its cost. Cell 2 holds Shole, so 3 slots; cell 1
@@ -471,7 +471,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(int(back.manor_works["1"][0]["start"]), 65)
 	assert_eq(MapManors.work_days_left(r, back, 1, "chapel"), 10)
 
-## What buildings do each tick (2026-09-13): the *_per_tick columns
+## What buildings do each tick: the *_per_tick columns
 ## summed over the crown's finished buildings, works not counting.
 func test_finished_buildings_add_to_the_crowns_metrics_each_tick() -> void:
 	var r := _repo()
@@ -504,7 +504,7 @@ func test_finished_buildings_add_to_the_crowns_metrics_each_tick() -> void:
 	assert_almost_eq(float(crown["treasury"]), 3.0, 0.001)
 	assert_almost_eq(float(crown["unrest"]), 0.0, 0.001, "another house's wall")
 
-## The default focus follows the terrain (2026-09-14): default_on
+## The default focus follows the terrain: default_on
 ## rows claim cells — coast, high, peak, biomes — in file order, provided
 ## the land allows the focus; an unclaimed cell works the first it allows.
 ## Fixture rows: grain (biomes 1|2, no claim), fish (any, coast, claims

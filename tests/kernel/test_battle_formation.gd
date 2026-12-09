@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## R-H (2026-11-13): formations are retired in ordinary play — no order is
+## R-H: formations are retired in ordinary play — no order is
 ## accepted, no saved deployment adds a combat factor, old records still load.
 
 func test_four_shapes_preserve_figures() -> void:

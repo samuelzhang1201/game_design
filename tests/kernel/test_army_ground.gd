@@ -192,7 +192,7 @@ func test_works_and_morale_go_to_the_seat_supply_to_the_camp() -> void:
 	assert_eq(SupplyLines.home_town(repo, s, String(camper["regiment_code"])), String(cap["town"]))
 
 
-## 2026-11-22 (我不想要他自动填补空位): a seat its holder marches out of
+## (我不想要他自动填补空位): a seat its holder marches out of
 ## stays EMPTY — no camped unit is moved onto the town's point; the camp stands
 ## where it is, ready for orders, and a unit marched into the town takes it.
 func test_marching_out_empties_the_seat_and_the_camp_stays_put() -> void:
@@ -375,7 +375,7 @@ func test_a_halt_in_a_towns_reach_camps_by_it() -> void:
 		ArmySystem.metres_to_pack(repo, tp), "the seat is held: it takes a camp")
 
 
-## 2026-11-22: a crown column halted short of a held town it was bound for, within
+## a crown column halted short of a held town it was bound for, within
 ## army_spread_reach_m of the town's point, camps by that town as a host spreads round its
 ## target: the free slot nearest its halt point inside the circle. Further out, or bound for
 ## a town the crown does not hold, it camps in the field.
@@ -481,7 +481,7 @@ func test_is_dry_is_the_coast_loops_by_parity() -> void:
 
 
 func test_a_harbour_slot_at_sea_is_not_free() -> void:
-	# The trap behind the harbour regiments on the water (2026-11-28): cell_at falls back
+	# The trap behind the harbour regiments on the water: cell_at falls back
 	# to the NEAREST land cell, so a camp slot out at sea passed as land. Hand-checked on the
 	# default pack's harbour town at (1370.5, 676.7): its horse and archers took ring 2's
 	# east slots (1383.7 and 1379.3, y 676.7), outside every coast loop, each with a land cell by

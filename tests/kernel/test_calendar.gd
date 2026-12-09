@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## A tick is a month of 30 days (2026-09-14), twelve a year, three a season.
+## A tick is a month of 30 days, twelve a year, three a season.
 
 func test_first_day_of_campaign() -> void:
 	assert_eq(Calendar.DAYS_PER_TICK, 30)

@@ -1,6 +1,6 @@
 class_name WarRoomTable
 extends RefCounted
-## The plotting table's maths (2026-10-01, spec 2026-10-01-war-room-design
+## The plotting table's maths (spec 2026-10-01-war-room-design
 ## §2): a sheet laid war_table_w_m wide, centred on the table's origin, x east
 ## and z south as the pack's own y; the relief from the pack's height field in
 ## REAL metres, raised by war_relief_exaggeration over the table's true scale.

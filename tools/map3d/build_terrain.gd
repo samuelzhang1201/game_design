@@ -11,7 +11,7 @@ extends RefCounted
 ## pack_textures.py) plus the ambientCG Cliff. No trees yet.
 ## The root carries `map3d_world` metadata (scale, origin, canvas, sea level,
 ## format_version): Map3DView reads it rather than the git-ignored, .gdignored
-## bake/. The build is DATA only — no sun, sky, sea or cameras (2026-09-20).
+## bake/. The build is DATA only — no sun, sky, sea or cameras.
 
 const TEX := "res://assets/3D/terrain/textures"
 ## The pack to build (build_world.gd's --map); "" is data/world/maps.csv's default.
@@ -21,22 +21,22 @@ static var map_id := ""
 # texture ids. No per-texture tint: bake_world.py's colour map carries every
 # colour, so the far view and the near view agree.
 const TEXTURES := [
-	# the escarpments (2026-10-06: a new top-down, warm rock; T-73,
+	# the escarpments (a new top-down, warm rock; T-73,
 	# tools/map3d/pack_aerial.py) at 200 m: its blocks against the houses and
 	# fields — at 260 m the critic read them 2-3x too big, and the old crag's
 	# 533 m only suited that picture's own larger forms
-	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face (2026-10-13, R-01): projected on the steep faces; the aerial crag (T-73) laid on a vertical face read as streaks
+	["p3_rock_face", 120.0, 0.1, 0.0],   # a frontal rock face: projected on the steep faces; the aerial crag (T-73) laid on a vertical face read as streaks
 	["g2_meadow_a", 240.0, 0.16, 0.5],   # the meadow (spec 2026-10-12-ground-detail-textures: low-feature variant sets; aerial pictures since the look route 2026-09-30, tools/map3d/pack_aerial.py)
 	["dry_decay_leaves", 160.0, 0.2, 0.5],
 	["dirt_floor", 180.0, 0.16, 0.5],
-	# the upland (2026-10-06: T-74, scree patches tens of metres across)
+	# the upland (T-74, scree patches tens of metres across)
 	# at 350 m: at 200 m its patches read as specks and their repeat showed
 	["aerial_upland", 350.0, 0.12, 0.5],
 	["excavated_soil_wall", 240.0, 0.1, 0.0],
 	["sand_03", 120.0, 0.2, 0.0],
 	["aerial_canopy", 170.0, 0.22, 0.5],
 	["p2_snow", 220.0, 0.14, 0.0],   # snow with rock ribs (spec 2026-10-13-map-art-phase2, B; T-88)
-	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (2026-10-01: open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py  # the snow line — an aerial snow picture since 2026-09-30 (山顶雪帽, tools/map3d/pack_aerial.py); was (2026-09-19; snow_02 at 110 m, not snow_field_aerial: at 260 m its dark marks read as ink worms)
+	["g2_crop_a", 140.0, 0.18, 0.5],  # the crops (open fields): a pale straw ground the bake's colour map darkens to gold, green or tan — tools/map3d/pack_aerial.py  # the snow line — an aerial snow picture (山顶雪帽, tools/map3d/pack_aerial.py); was (snow_02 at 110 m, not snow_field_aerial: at 260 m its dark marks read as ink worms)
 	# the variant sets bake_world.split_variants spreads the grass and the crops over
 	["g2_meadow_b", 240.0, 0.16, 0.5],
 	["g2_meadow_c", 240.0, 0.16, 0.5],
@@ -95,7 +95,7 @@ static func root() -> String:
 
 
 ## Where the built world SCENE goes: scenes/map3d/worlds/<map>.tscn 
-## (2026-10-04: every scene is under scenes/, assets/ holds no scene).
+## (every scene is under scenes/, assets/ holds no scene).
 static func scene_path() -> String:
 	return DataRepository.map3d_scene_of(map())
 
@@ -115,7 +115,7 @@ static func pack_to_world(world: Dictionary, px: Vector2) -> Vector2:
 
 
 ## The build's Terrain3D material: no auto shader, dual scaling, every
-## SHADER_PARAMS value. dual_scaling goes on FIRST (2026-10-04): its uniforms
+## SHADER_PARAMS value. dual_scaling goes on FIRST: its uniforms
 ## exist only once the shader carries the dual-scale code, and a parameter
 ## written before that is kept as null — every build from 43d7782 on saved
 ## dual_scale_* and tri_scale_reduction as null, so the shader ran its own
@@ -232,7 +232,7 @@ static func capital_xz(world: Dictionary) -> Vector2:
 
 
 ## Step 1: the scene around the terrain (no data yet). The build is DATA —
-## terrain, meta, rivers, fields (2026-09-20): the sun, the sky, the sea and
+## terrain, meta, rivers, fields: the sun, the sky, the sea and
 ## the framing shots are the view scene's (scenes/map3d/world_map_3d.tscn,
 ## numbers in balance / terrain_palette) and shoot.gd's, never baked here.
 static func build_scene() -> String:
@@ -252,7 +252,7 @@ static func build_scene() -> String:
 	mat.show_checkered = false
 	# NONE: under Compatibility on macOS, FLAT/NOISE fetch height-map layer -1
 	# outside the regions, which Apple GL clamps to layer 0 — the whole map
-	# repeated to the horizon (2026-09-17).
+	# repeated to the horizon.
 	mat.world_background = Terrain3DMaterial.NONE
 	mat.auto_shader = false
 	scene_root.add_child(terrain)

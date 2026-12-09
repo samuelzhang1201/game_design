@@ -125,7 +125,7 @@ func test_an_old_builds_sun_sky_sea_and_cameras_step_aside() -> void:
 	assert_true("Shadows" in v.layer_names())
 
 
-## The sky and sun are the world SCENE's (2026-10-02: edited in the
+## The sky and sun are the world SCENE's (edited in the
 ## editor): what the game draws is what the scene and its environment .tres
 ## say, the view taking only its own copy and following the camera.
 func test_the_sky_and_sun_are_the_scenes() -> void:
@@ -139,10 +139,10 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 	assert_ne(env, authored, "the view's own copy")
 	assert_almost_eq(env.ambient_light_energy, authored.ambient_light_energy, 0.0001)
 	assert_eq(int(env.tonemap_mode), int(authored.tonemap_mode))
-	# depth haze (Phase 0, 2026-09-24): the fog follows the camera's distance
+	# depth haze (Phase 0): the fog follows the camera's distance
 	assert_eq(env.fog_mode, Environment.FOG_MODE_DEPTH)
 	assert_almost_eq(env.fog_density, sky.fog_depth_density, 1e-6)
-	# SSAO is spent up close (2026-10-02): on at a zoom inside
+	# SSAO is spent up close: on at a zoom inside
 	# map3d_close_effects_m, else as the tier's far_ssao says (blank: as near)
 	var row: Dictionary = v.context().quality
 	var far := v.distance() > session.kernel.data.bal("map3d_close_effects_m")
@@ -156,7 +156,7 @@ func test_the_sky_and_sun_are_the_scenes() -> void:
 	assert_almost_eq(sea.global_position.y, 5.0, 0.001)
 
 
-## 2026-10-10 (no stall as the game opens): the title opens its map a
+## (no stall as the game opens): the title opens its map a
 ## step a frame (Map3DView.load_step) — the world, the houses, the woods, the
 ## lines, the rest — and stepped it is the same map activate() loads at once,
 ## its SubViewport's processing off until it is shown.

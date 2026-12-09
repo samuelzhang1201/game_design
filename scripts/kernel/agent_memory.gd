@@ -43,7 +43,7 @@ static func exchanges_for(state: GameState, char_id: String) -> Array:
 ## Prompt-ready recap for this character's LLM context: what was said in
 ## their hearing — the ruler's words, their own replies, and other speakers
 ## — and whether it was said in private or in company (review finding
-## 2026-09-01: memory used to hold only the ruler's voice).
+## memory used to hold only the ruler's voice).
 static func describe_for(state: GameState, char_id: String) -> String:
 	var lines: Array = []
 	for entry in exchanges_for(state, char_id):

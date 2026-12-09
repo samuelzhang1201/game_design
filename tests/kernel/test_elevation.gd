@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Elevation (2026-09-19, spec 2026-09-19-map3d-heights-design §1):
+## Elevation (spec 2026-09-19-map3d-heights-design §1):
 ## cell height into metres and supply tiers.
 
 var repo: DataRepository
@@ -103,7 +103,7 @@ func test_the_lod_follows_prominence() -> void:
 			else (1 if p >= int(repo.bal("landmark_lod_mid_m")) else 2)
 		assert_eq(int(m["lod"]), want)
 
-## An EMPTY result must cache too (2026-09-19): the old guard
+## An EMPTY result must cache too: the old guard
 ## (`not _landmarks.is_empty()`) recomputed every call once nothing
 ## qualified. Prove the second call is a cache hit, not a recompute, by
 ## mutating something only a recompute would pick up (an override) and

@@ -73,13 +73,13 @@ GRASS_B, GRASS_C, UPTURF_A, UPTURF_B, CROP_B = range(10, 15)
 # caps and broken ridges and gullies on the high plateaus.
 SCREE, RIDGE = 15, 16
 NT = 17
-TEXTURE_KEYS = ["p3_rock_face",   # a FRONTAL rock face (2026-10-13, R-01): Terrain3D projects it on the steep faces, where the aerial crag streaked
+TEXTURE_KEYS = ["p3_rock_face",   # a FRONTAL rock face: Terrain3D projects it on the steep faces, where the aerial crag streaked
                 "g2_meadow_a", "dry_decay_leaves", "dirt_floor", "aerial_upland",
                 "excavated_soil_wall", "sand_03", "aerial_canopy",
-                # the snow line (2026-09-19): Poly Haven snow_02 since the
+                # the snow line: Poly Haven snow_02 since the
                 # same day (snow_field_aerial read blue-grey and blotchy)
                 "p2_snow",   # snow with rock ribs (phase 2 B, T-88)
-                # the crops (2026-10-01, open fields): a pale straw ground
+                # the crops (open fields): a pale straw ground
                 # each field's tint darkens to its crop's colour
                 "g2_crop_a",
                 # the variant sets (split_variants)
@@ -873,7 +873,7 @@ def carve(height, wet, pts, bed, widths_v, rules):
         wsub = wet[y0:y1, x0:x1]
         np.maximum(wsub, np.clip(1.0 - s / wet_v, 0.0, 1.0), out=wsub)
 
-# --- the patchwork (2026-09-19: the ground between villages was one flat
+# --- the patchwork (the ground between villages was one flat
 # plain; make it read like a satellite map) -----------------------------------------
 
 def hash01(a, salt=0):
@@ -1072,7 +1072,7 @@ def house_types(path=None):
                                 "min_group": r["min_group"],
                                 "height_m": float(r.get("height_m") or 0.0),
                                 "landmark_height_scale": r.get("landmark_height_scale", "") or "",
-                                # 2026-10-10: the type's own width stretch,
+                                # the type's own width stretch,
                                 # its rim weight multiplier and the weight with
                                 # which it strays into a group below its own
                                 "stretch": float(r.get("stretch") or 0.0),
@@ -1153,7 +1153,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
 
     types = house_types()
     # the drawn roads, smoothed as the runtime smooths them, in world metres:
-    # a walled town's gates stand where they cross its wall (2026-10-01)
+    # a walled town's gates stand where they cross its wall
     road_lines = []
     with open(os.path.join(ROOT, "data", "maps", MAP, "geography", "routes.csv")) as f:
         steps = int(data_index.balance()["map_route_smoothing_steps"])
@@ -1174,11 +1174,11 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     pyi_g = np.clip((np.arange(vh) / k).astype(np.int64), 0, ph - 1)
     land_gate = land & has_cell[pyi_g][:, pxi_g]
     # open water by BOTH tests: a pier's head must stand where the game's
-    # cell index is sea too (2026-10-01, 码头延伸到海里)
+    # cell index is sea too
     open_water = ~(land.astype(bool) | has_cell[pyi_g][:, pxi_g])
     del pxi_g, pyi_g
-    # every settlement is laid out round its LANDMARK's own spot 
-    # (2026-09-25: 标志性建筑要在中间附近), which moves off water or a slope,
+    # every settlement is laid out round its LANDMARK's own spot,
+    # which moves off water or a slope,
     # so its built ground is stamped round that spot and not the burg's point
     burgs = []
     with open(os.path.join(ROOT, "data", "maps", MAP, "political", "burgs.csv")) as f:
@@ -1190,11 +1190,11 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
             cx, cy = float(b["x"]) * k + lx / VERTEX_M, float(b["y"]) * k + lz / VERTEX_M
             if site[0] is not None and site[2] is not None:
                 # the landmark stands on a levelled terrace, not on a tower
-                # of its own footing (2026-09-25)
+                # of its own footing
                 bake_houses.level_pad(height, cx, cy, bake_houses.half_extents(types[site[0]]), site[1],
                                       rules, land=land, wet=wet)
                 # a cliff port is lowered onto a plain landing so it takes the
-                # timber pier (2026-10-12, R9: 不要使用带有悬崖高的码头)
+                # timber pier
                 # (R18: a cliff-top town too, though a low shore is in reach)
                 plain = bake_houses.port_plain(b, height, cx, cy, rules, types, rules["sea_y_m"],
                                                open_water, land=land, wet=wet)
@@ -1219,7 +1219,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     built = []          # (cx, cy, r) per settlement that actually built something
     built_r = np.zeros(len(burgs), dtype=np.float32)   # the same r, by burg (0: none)
     r_house_mask = np.zeros((vh, vw), dtype=np.float32)
-    # A RIVER IS WATER TOO (2026-09-21). `land` is the COASTLINE's mask, so a
+    # A RIVER IS WATER TOO. `land` is the COASTLINE's mask, so a
     # carved river ran straight through the gate and a riverside town put a
     # third of its houses in the water — Carden, a capital, was half afloat
     # with barns drifting on the blue. `wet` is 1 inside the drawn channel
@@ -1252,7 +1252,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
                     r_house_mask[y0:y1, x0:x1], np.clip(1.5 - 1.5 * d, 0, 1))
         # the built ground this settlement ACTUALLY earned: the cluster
         # that got placed, grown back out by house_built_share into the
-        # buffer ring asked for (2026-09-20: 定居点周边和地图
+        # buffer ring asked for (定居点周边和地图
         # 上的地形要有一定距离的缓冲过渡). The nominal radius is what the
         # group would fill on open, level ground; a site that is half
         # water or too steep to build on fills less of it, and stamping
@@ -1264,7 +1264,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
             built.append((cx, cy, min(spread / VERTEX_M / rules["house_built_share"],
                                       r_house / rules["house_built_share"])))
             built_r[bi] = built[-1][2]
-        # a walled town's wall and a port's pier (2026-10-01), as more
+        # a walled town's wall and a port's pier, as more
         # rows of its own, laid round the houses that just got placed
         if rows:
             ox, oz = ORIGIN_X + float(b["x"]) * M_PER_PX, ORIGIN_Y + float(b["y"]) * M_PER_PX
@@ -1311,7 +1311,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
     # each vertex's HEDGE RANK (spec 2026-10-13-open-field-layout §3): a hedge
     # stands where two ranks meet, never between two furlongs of one rank
     hrank = np.zeros((vh, vw), dtype=np.uint8)
-    # THE OPEN FIELDS (2026-10-01: 田地的布局要更合理真实). Each
+    # THE OPEN FIELDS. Each
     # vertex belongs to its NEAREST settlement (a Voronoi of their centres,
     # cut at a coarse step and read back), and lies in one of its zones:
     # the crofts behind the houses, the arable — two or three great fields
@@ -1450,7 +1450,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
                 tt[sel] = np.array([r_[2] for r_ in rows], dtype=np.float32)[ci]
                 weight[sel] = rules["zone_weight_" + zone]
         # the crofts' corn plots are strips too (map3d_fields.csv croft "plot":
-        # small strips of corn behind the tofts; the visual review of 2026-10-14
+        # small strips of corn behind the tofts; the visual review
         # found the capital's crofts a flat straw sheet at 600 m): sown, their
         # strips along the close
         plot = croft & np.isin(tex, CROP_TEXTURES)
@@ -1491,8 +1491,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
         crop[y0:y1] = tex
         # the crop's colour reaches its full tint well before its texture
         # does (field_tint_gain): diluted with the share, a field's rim showed
-        # the crop layer's own pale straw as cream patches (visual review
-        # 2026-10-05)
+        # the crop layer's own pale straw as cream patches (visual review)
         tint[y0:y1] = 1.0 + (tt - 1.0) * np.clip(m * rules["field_tint_gain"], 0, 1)[..., None]
         # the field map: only the arable's colour (far-fade, furrows, strips)
         ftint[y0:y1] = np.where((sown & (m > 0))[..., None], tint[y0:y1], 1.0)
@@ -1524,7 +1523,7 @@ def sow_patchwork(tw, rules, MAP, OUT, PACK, has_cell, cell_id, land, height, hn
         tw[..., t] -= moved
         tw[..., GRASS] += moved
     # the built ground: trodden earth among the yards' grass (look route
-    # 2026-09-30: all dirt under a light tint read as a brown pad)
+    # all dirt under a light tint read as a brown pad)
     tw *= (1.0 - rules["footprint_ground_cut"] * foot)[..., None]
     tw[..., DIRT] += rules["footprint_dirt"] * foot
     built = srgb_to_lin(hex_rgb(rules["footprint_tint"])).astype(np.float32)
@@ -1871,7 +1870,7 @@ def main(argv=None):
     del gx, gy, slope
     # A carved river's banks are steep by construction, not rock: without
     # this the cliff texture drew a pixelated blue-grey scar where a river
-    # meets the sea (2026-09-19, at the capital).
+    # meets the sea (at the capital).
     # (widened to river_bank_rock_reach_m: the carve's walls stand beyond
     # the wet band itself)
     bank = np.clip(rules["river_bank_rock_hold"]
@@ -1912,7 +1911,7 @@ def main(argv=None):
     tw[..., ROCKY] += 1.2 * t_rock * (1 - t_cliff)
     tw[..., SOIL] += 0.9 * t_rock * (1 - hn) * (1 - t_cliff)
     tw[..., CLIFF] += 2.5 * t_cliff * np.maximum(hn, 0.35)
-    # The snow line (2026-09-19): above snow_line_lo of the highest
+    # The snow line: above snow_line_lo of the highest
     # ground snow comes in, full by snow_line_hi — on the 3D map's own ridges
     # as well as the 2D map's peak band — thinner on the steepest faces,
     # where rock shows through.
@@ -2035,7 +2034,7 @@ def main(argv=None):
     wsum = np.maximum(tw.sum(axis=2), 1e-6)
     for t in range(NT):
         color_lin += (tw[..., t] / wsum)[..., None] * mult_lin[t].astype(np.float32)
-    # Snow wears none of the country's drift (2026-09-19): the macro hue, the
+    # Snow wears none of the country's drift: the macro hue, the
     # manors' own shades and the fields turned the snow line mint-green.
     snow_share = (tw[..., SNOW] / wsum).astype(np.float32)
     del tw, wsum

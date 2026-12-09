@@ -1,6 +1,6 @@
 class_name Map3DRouteEdit
 extends RefCounted
-## Bending a planned march on the 3D map (2026-10-07: 玩家可以抓住路线，按住
+## Bending a planned march on the 3D map (玩家可以抓住路线，按住
 ## 左键拖动使路径弯曲——起点终点不变; spec 2026-10-07-march-waypoints ruling 9).
 ## While the march's confirm stands (`aim_dest` held) a left press within
 ## map3d_route_grab_px of a waypoint takes it, of the line inserts a waypoint

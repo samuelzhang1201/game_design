@@ -129,7 +129,7 @@ func test_selecting_a_star_lights_its_lineage_and_fades_the_rest() -> void:
 	assert_lte(faint, pow(repo.bal("ledger_focus_fade"), 2.2) + 0.001, "the rest at the focus fade, as the eye reads it")
 
 
-## 2026-10-01 (the hybrid lineage): a regiment lights its supply chain
+## (the hybrid lineage): a regiment lights its supply chain
 ## beyond its neighbours, and the camera frames the full-strength lineage.
 func test_a_regiment_lights_and_frames_its_supply_chain() -> void:
 	_show()
@@ -155,7 +155,7 @@ func test_a_regiment_lights_and_frames_its_supply_chain() -> void:
 	assert_gt(framed.size(), 3, "more than its neighbours")
 
 
-## 2026-10-01: the selected lineage reads WHOLE whatever the tab — in
+## the selected lineage reads WHOLE whatever the tab — in
 ## War, a regiment's chain through the Economy cluster is not dimmed by the
 ## tab; only what lies outside the lineage is.
 func test_the_lineage_reads_whole_in_any_tab() -> void:

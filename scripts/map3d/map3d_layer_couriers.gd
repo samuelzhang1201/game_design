@@ -3,7 +3,7 @@ extends Node3D
 ## The couriers on the 3D map (spec 2026-09-27-courier-core §2): one small rider
 ## per courier of GameState.couriers, drawn RIDING the day the clock is running
 ## (CourierSystem.ride_ahead) at one pace over the whole day, reaching the column
-## as the day ends (2026-10-02), out of and home into the palace's door
+## as the day ends, out of and home into the palace's door
 ## (Map3DCourierPalace). Map3DUnits sizes him: gallops while the clock runs, idles
 ## paused or not set out, a counter past the counter scale, and fades out where
 ## he delivered (Map3DCourierRide). Model: courier_art.csv. Never the session.
@@ -30,9 +30,9 @@ static func clip_or_fallback(anim: AnimationPlayer, action: String) -> String:
 
 
 ## His square counter past the counter scale, and its click box, design px
-## (edited on the node, 2026-10-02).
+## (edited on the node).
 @export var counter_px := 16.0
-## The real seconds he takes to fade out once he delivers (2026-09-30:
+## The real seconds he takes to fade out once he delivers (
 ## 信使送到信息后要立即淡化消失) — as the day ends, when the kernel lets him go.
 @export var fade_s := 0.6
 ## His GALLOP's playback rate, held within these: a slow road still reads as

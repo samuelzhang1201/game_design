@@ -66,15 +66,15 @@ HELD = None  # name prefix of bones that hold their NEUTRAL_PHASE keys with the 
 PLACE_NATIVE = False  # a held foot stands where the coupled frame's own sole is, not under its hip
 # Another body on the same rig contract (`inf_rig`, the same pack walk) overrides what its own MARCH
 # and scale give; `use(arm)` binds the module to it. The heavy infantry's plate soldier
-# (2026-11-20): on a 420-phase scan of its MARCH the infantry's phases sit on the same events
+#on a 420-phase scan of its MARCH the infantry's phases sit on the same events
 # (8/420: right boot 0.6 mm, left lifted 14 mm, thighs 15.8 deg; 182/420: thighs 11.3 deg, their
 # least is 11.0 at 179; soles flattest-planted 181/420 at 6.8 mm and 396/420 at 3.5 mm), so it
 # keeps them and the consumer's stop / start / hold phase is the infantry's; its bounds are
 # ceil(world bound / k * 1e6) at k = 26.4330 (rest height 1.5992 m at size 0.62).
-# The axemen's hand-axe soldier (2026-11-23) is the infantry's body and pack walk with another
+# The axemen's hand-axe soldier is the infantry's body and pack walk with another
 # weapon: its 420-phase MARCH capture matches the infantry's leg bones to 2e-7 m and its rest
 # height is the same 1.636 m, so it keeps every infantry value.
-# The militiaman (2026-11-26) is another skeleton (`mil_rig`, 100 bones: 30 skirt bones under
+# The militiaman is another skeleton (`mil_rig`, 100 bones: 30 skirt bones under
 # root.x whose keys are baked into every clip) walking the infantry's authored stances at its own
 # stride. On a 420-phase scan of its MARCH the infantry's phases sit on the same events (8/420:
 # right shoe planted at 0.3 mm, left lifted 11.5 mm, thighs 12.2 deg; 182/420: thighs 8.4 deg,
@@ -91,7 +91,7 @@ ARMS = {'infantry': {}, 'heavy_infantry': {'CONTACT_UM': 22699, 'SEAM_UM': 1892}
         'militia': {'RIG': 'mil_rig', 'HELD': 'skirt_', 'CONTACT_UM': 24202, 'SEAM_UM': 2017,
                     'NUDGE': ((0, ('skirt_00_a', 'skirt_01_a'), 15.), (0, ('skirt_02_a', 'skirt_09_a'), 7.5),
                               (1, ('skirt_08_a', 'skirt_09_a'), 15.), (1, ('skirt_07_a', 'skirt_00_a'), 7.5))},
-        # The longbowman (2026-11-27): the infantry's rig contract (`inf_rig`) walking his own retargeted
+        # The longbowman: the infantry's rig contract (`inf_rig`) walking his own retargeted
         # MARCH (36 frames), so its own events on a 420-phase scan: the thighs most nearly parallel at 400/420
         # (4.1 deg, right sole planted, the left passing 23 mm up) are both the held frame and the entry/exit
         # (the lift of a pivot's step scales with the turn, its travel does not: an entry in mid-stride, as

@@ -24,7 +24,7 @@ func test_one_portrait_per_beat_and_continue_advances() -> void:
 	# single FullArt TextureRect instead of the pixel-chip CharacterPortrait.
 	assert_not_null(c.find_child("FullArt", true, false))
 	# Scoped to the dossier stage: the location panel's occupant chips
-	# (2026-08-30) are CharacterPortraits by design and don't count.
+	# are CharacterPortraits by design and don't count.
 	assert_eq(c.find_child("PortraitBox", true, false).find_children("*", "CharacterPortrait", true, false).size(), 0)
 	assert_string_contains(c.said_text(), "levies")
 	c.continue_button().pressed.emit()
@@ -34,7 +34,7 @@ func test_one_portrait_per_beat_and_continue_advances() -> void:
 	# the old pixel chip) - still exactly ONE portrait, no chip.
 	assert_not_null(c.find_child("FullArt", true, false))
 	# Scoped to the dossier stage: the location panel's occupant chips
-	# (2026-08-30) are CharacterPortraits by design and don't count.
+	# are CharacterPortraits by design and don't count.
 	assert_eq(c.find_child("PortraitBox", true, false).find_children("*", "CharacterPortrait", true, false).size(), 0)
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
@@ -252,12 +252,12 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 		"dialogue lives in a ScrollContainer: overflow scrolls, never grows")
 	# (the portrait box's art is test_one_portrait_per_beat_and_continue_advances')
 
-## User ruling (2026-08-29, UI_example chrome): the TopBar metrics strip
+## User ruling (UI_example chrome): the TopBar metrics strip
 ## spans the top of every gameplay screen, the conversation stage included,
 ## the dossier card shows the speaker's identity, and both reflect an order
 ## taken here (dossier via the trait/opinion fields, TopBar via
 ## SignalHub.state_changed).
-## The name plate wears the speaker's house arms (2026-09-15); a
+## The name plate wears the speaker's house arms; a
 ## person whose family holds no seat shows none.
 func test_the_name_plate_wears_the_speakers_house_arms() -> void:
 	session.run(&"start_campaign", [42])
@@ -399,7 +399,7 @@ func test_map_ask_fills_the_talk_box() -> void:
 	assert_true(c.council_open(), "Ask brings the council up to send from")
 	assert_eq(c.free_text_field().text, "What do we know of %s?" % String(capital["label"]))
 	assert_false(c.dialogue_text().contains("What do we know"), "nothing was sent")
-## The left column is hidden until something is chosen (2026-11-26),
+## The left column is hidden until something is chosen,
 ## the Crown opens the realm's card, and the dossier stands only while a
 ## person speaks or is singled out (user ruling 2026-09-09).
 func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
@@ -463,7 +463,7 @@ func test_the_dossier_stands_in_the_audience_window() -> void:
 	assert_lte(win.get_combined_minimum_size().y, c.map_panel().size.y + 1.0,
 		"the window fits the map it stands over")
 
-## 2026-09-15 (CK3): the audience window stands centred over the map
+## (CK3): the audience window stands centred over the map
 ## while a person holds the stage, their portrait and their words inside it.
 func test_the_audience_window_stands_over_the_map() -> void:
 	session.run(&"start_campaign", [42])

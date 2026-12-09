@@ -331,7 +331,7 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 		var ahead := -rider.global_basis.z
 		assert_almost_eq(Vector2(ahead.x, ahead.z).normalized().dot(face), 1.0, 1e-4, code + " faces the enemy with his unit")
 		assert_eq(int(piece["figures"]), (piece["groups"] as Array).size(), "no group is his")
-	# while a block's figures still walk to their points he is drawn all the same (2026-11-28:
+	# while a block's figures still walk to their points he is drawn all the same (
 	# 跟着走进来), where he stands: the room is measured where the lines WILL stand
 	var held := (riders[own] as Node3D).global_position
 	layer.built_piece(own)["easing"] = true

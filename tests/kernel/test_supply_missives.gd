@@ -55,7 +55,7 @@ func test_a_dry_town_names_the_depot_that_feeds_the_regiment() -> void:
 	assert_eq(String((m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from %s." % [
 		String(repo.burgs[dry]["label"]), reg, String(repo.burgs[dep]["label"])])
 
-## 2026-10-07, option A: fed past the depot, it says the realm's stores.
+## option A: fed past the depot, it says the realm's stores.
 func test_a_dry_town_fed_by_the_realm_says_so() -> void:
 	var code := _land()
 	var dry := String(TownStores.realm_towns(repo, s)[0])

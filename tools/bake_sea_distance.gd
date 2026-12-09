@@ -1,6 +1,6 @@
 extends SceneTree
 ## Bake world_sea_distance.png for a map pack from its biome index — the same
-## file tools/import_azgaar.gd writes on import (2026-09-13), for a pack that
+## file tools/import_azgaar.gd writes on import, for a pack that
 ## was imported before the sea had a distance field. Every pixel becomes its
 ## distance to the nearest land pixel in native px, capped at 255
 ## (MapIndex.bake_sea_distance); SeaLayer's shader turns that into the four

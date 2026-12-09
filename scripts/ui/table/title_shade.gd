@@ -1,7 +1,7 @@
 @tool
 class_name TitleShade
 extends Control
-## THE LIVING REALM's reading shade (2026-10-11: the hero look): three
+## THE LIVING REALM's reading shade (the hero look): three
 ## layers of the shade over the live map so the words read — a fall from the
 ## left edge across the screen, a fall from the foot up, and a deep corner
 ## under the words at the bottom left. Each fall is a ramp of alphas at six

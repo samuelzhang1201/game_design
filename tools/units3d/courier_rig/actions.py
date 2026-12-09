@@ -315,7 +315,7 @@ def body(g):
 
 
 # ------------------------------------------------------------ the rider's springs ----
-# (2026-10-07: 上半身过于僵硬): the rider is not posed with sines, he is SIMULATED, once, as damped
+#the rider is not posed with sines, he is SIMULATED, once, as damped
 # springs hung from the saddle and driven by the gallop's own footfalls (the skill's Phase 4.7: a
 # damped follow, not a hard parent). The forcing is the hooves, not a sine: each landing is an
 # impact, the hinds' stance pushes him back and up, the fores' stance brakes him forward -- so his
@@ -329,7 +329,7 @@ IMPACT = {"HL": 0.45, "HR": 0.55, "FL": 0.9, "FR": 1.0}
 ROLL_SIGN = {"HL": 1.0, "HR": -1.0, "FL": 1.0, "FR": -1.0}
 TRUNK_SHIFT = 4.5                 # frames: the trunk's response moved in time -- a grid search for the
                                   # stillest head (head_still: 36 / 59 mm against 139 / 87 before)
-BACK_ARCH = 12.0                  # deg of curl in his back (2026-10-07: 信使的腰可以弯一点 -- 他的背弓起来一点):
+BACK_ARCH = 12.0                  # deg of curl in his back:
                                   # the pelvis tucked back, the lower and upper back rolled forward over it,
                                   # the shoulders rounded -- a curve, not a fold at the hips
 PELVIS_FOLLOW = 0.2               # how much of the saddle's pitch his pelvis takes

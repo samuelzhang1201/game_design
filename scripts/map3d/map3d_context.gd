@@ -29,7 +29,7 @@ var sea_natural := 0.0
 var yaw := 0.0
 ## The graphics tier's row (Map3DQuality.row); {} reads as full quality.
 var quality: Dictionary = {}
-## DEV MODE (2026-09-27, the pause menu's switch): every realm's
+## DEV MODE (the pause menu's switch): every realm's
 ## regiments on the map, not only the player's.
 var dev := false
 ## -> GameState. The view passes the autoload's state getter; a preview a blank
@@ -290,8 +290,8 @@ func houses() -> Dictionary:
 
 ## A settlement's click reach in DESIGN px: its cluster's projected ground
 ## radius, never below map3d_pick_px, whether or not its dot is drawn. NOT
-## settlement_rects()' measure (the dot's on-screen size — fix round 1,
-## 2026-09-20). `spec` unused, kept for callers holding the row.
+## settlement_rects()' measure (the dot's on-screen size — fix round 1,).
+## `spec` unused, kept for callers holding the row.
 func pick_reach_px(code: String, _spec: Dictionary, dist_m: float) -> float:
 	var world_r := Map3DHouses.footprint_radius_m(repo.burgs.get(code, {}), repo)
 	var m_per_px := Map3DGeometry.metres_per_pixel(dist_m, repo.bal("map3d_fov_deg"),

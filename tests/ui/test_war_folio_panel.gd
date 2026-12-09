@@ -40,7 +40,7 @@ func test_escape_closes_it() -> void:
 	assert_signal_emitted(panel, "closed")
 
 
-## 2026-10-07/08: the book opens SMALL in the room's upper-left — one
+## the book opens SMALL in the room's upper-left — one
 ## page, the figure beside the regiment's name and the glance rows — with no
 ## dim, so the room around it stays in play; + holds the whole book up full
 ## size over a dim, and the book's − or a click on the dim lays it back.

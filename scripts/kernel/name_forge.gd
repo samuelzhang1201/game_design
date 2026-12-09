@@ -1,6 +1,6 @@
 class_name NameForge
 extends RefCounted
-## Place names in a culture's style (2026-09-13: every manor has a
+## Place names in a culture's style (every manor has a
 ## proper name the player can say). The Azgaar export carries `nameBases` —
 ## banks of real place names, one per culture — and Azgaar named the burgs
 ## by walking a letter Markov chain over its bank; this does the same, so a

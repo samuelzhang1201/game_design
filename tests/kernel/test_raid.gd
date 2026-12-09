@@ -492,7 +492,7 @@ func test_raid_templates_spell_no_kingdom() -> void:
 ## about day 33) ---------------------------------------------------------------------
 
 ## The bound is four months (it was three before the unit clearance, spec
-## 2026-10-14: the hosts no longer share one stacked point, a raid on a manor
+## the hosts no longer share one stacked point, a raid on a manor
 ## runs its own thirty days and the town falls near day 99): a host whose last manor is stripped may come on
 ## a town the crown's camp holds (its garrison, ArmyGround.garrison_town) and
 ## sit down to a siege on what it carries until hunger turns it home. Since

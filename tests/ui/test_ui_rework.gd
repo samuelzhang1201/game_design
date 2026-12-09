@@ -1,6 +1,5 @@
 extends SessionTest
-## The 2026-08-30 UI change batch: menu buttons (character creation went
-## 2026-09-30),
+## The 2026-08-30 UI change batch: menu buttons (character creation went),
 ## opening narration popup, centered event popup, dossier tabs, bottom tab
 ## bar with info tables, colored transcript names, top-bar event chip out of
 ## the metrics row.
@@ -25,7 +24,7 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 	assert_not_null(menu.row("StartGame"))
 	assert_not_null(menu.row("LoadGame"))
 	assert_not_null(menu.row("Quit"))
-	# The realm and the ruler are not customised (2026-09-30): Start
+	# The realm and the ruler are not customised: Start
 	# The session begins the reign at once, with no character creation.
 	assert_null(menu.find_child("SetupPanel", true, false))
 	menu.row("StartGame").pressed.emit()
@@ -37,7 +36,7 @@ func test_main_menu_has_start_load_quit_and_starts_with_the_founding_names() -> 
 ## AND an illustration band over it. The whole thing — the window and the
 ## last option in it — has to stay inside the viewport, or the player is
 ## given a choice they cannot click (the bug the opening narration had in
-## 2026-08-30, one layer up).
+## one layer up).
 func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	session.run(&"start_campaign", [42])
 	session.run(&"next_tick")
@@ -238,7 +237,7 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 		"suggestions": []}], report)
 	await wait_process_frames(2)
 	# The record holds what has passed: the beat joins it once the audience
-	# window no longer shows it (2026-09-28).
+	# window no longer shows it.
 	assert_false("The border holds." in scene.dialogue_text(), "not twice while the window shows it")
 	(scene.find_child("AudienceLayer", true, false) as Control).visible = false
 	await wait_process_frames(1)
@@ -251,7 +250,7 @@ func test_transcript_names_are_colored_per_speaker() -> void:
 	assert_ne(ConversationScene.speaker_color("You"), c1)
 
 ## The MANORS tab (MANOR_SYSTEM.md §6) lights the manors view on the map —
-## house colours and, since ECONOMY was folded into it (2026-09-19),
+## house colours and, since ECONOMY was folded into it,
 ## the output badges — and is exclusive with HEIGHTS.
 func test_the_manors_tab_is_a_theme_exclusive_with_the_others() -> void:
 	session.run(&"start_campaign", [42])

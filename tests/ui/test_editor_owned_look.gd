@@ -1,5 +1,5 @@
 extends SessionTest
-## The look lives in the editor (2026-10-02): a converted screen's
+## The look lives in the editor: a converted screen's
 ## scene is what the game draws. Two guards hold it, so neither an agent nor a
 ## person can quietly put the look back into code:
 ## 1. a converted script's _ready sets no look (no override, no style, no

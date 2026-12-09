@@ -27,7 +27,7 @@ uniform float edge_soft = 0.35;
 uniform float light_gain = 1.5;
 uniform vec4 glow_virtuous : source_color = vec4(0.95, 0.82, 0.48, 1.0);
 uniform vec4 glow_vicious : source_color = vec4(0.69, 0.2, 0.16, 1.0);
-// The generated STRAND (2026-10-10, `L-04`..`L-06`,
+// The generated STRAND (`L-04`..`L-06`,
 // tools/ledger/ledger_art_prep.py): a value texture across the link (v) and
 // along it (u, one repeat every strand_px screen px), tinted with the link's
 // colour, its hottest core going toward white. The link is drawn

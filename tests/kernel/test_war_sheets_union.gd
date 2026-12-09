@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Up to four held cells laid as ONE sheet (2026-10-12, item 7; R11
+## Up to four held cells laid as ONE sheet (item 7; R11
 ## approved): WarSheets.union, and the pieces split by it.
 
 var repo: DataRepository

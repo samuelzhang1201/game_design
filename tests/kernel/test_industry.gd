@@ -204,7 +204,7 @@ func test_a_demolished_building_leaves_no_idle_mark() -> void:
 	assert_gt(MapManors.demolish(data, s, cell, "smithy", "a test clearance"), -1.0)
 	assert_eq(s.idle_buildings, {})
 
-# ---- controller rulings after review (2026-09-30): an idle building gives
+# ---- controller rulings after review: an idle building gives
 # NOTHING — no goods and no bonus — and it says why, once ----------------
 
 func test_an_idle_smithy_lifts_nothing() -> void:

@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Terrain under a regiment (2026-09-17, spec §4): height makes hills
+## Terrain under a regiment (spec §4): height makes hills
 ## and mountains, else the cell's biome decides; walls or a citadel in the
 ## same cell fortify it; the modifier table is per mille and defaults to 1000.
 
@@ -108,7 +108,7 @@ func test_the_modifier_table() -> void:
 	assert_eq(ArmySystem.terrain_factor(repo, "jungle", "infantry", "attack", "walls"), _row("jungle|infantry", "attack"),
 		"walls only help the defender")
 
-## The province a regiment is in follows it (2026-10-06): read from the
+## The province a regiment is in follows it: read from the
 ## cell it stands on, the pack's own row only for a fleet at sea.
 func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	var s := SuiteData.campaign(repo, 7)

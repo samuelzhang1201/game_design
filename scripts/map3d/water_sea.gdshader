@@ -52,7 +52,7 @@ uniform float specular = 0.12;
 uniform float fresnel_sky_mix = 0.25;
 uniform float horizon_fade_start_px = 1500.0;
 uniform float horizon_fade_end_px = 6000.0;
-// Near-zoom water (final review, 2026-09-18): up close the 900 m
+// Near-zoom water (final review): up close the 900 m
 // ripple is flat for a whole screen and the sea read as milky jade. A
 // second, fine ripple layer (ripple_near_m) crossfades in as the camera
 // comes closer than ripple_lod_far_m, fully in by ripple_lod_near_m; the
@@ -72,7 +72,7 @@ uniform float emission_share_near = 0.6;
 // stopgap until a finer coast coverage map exists.
 uniform float shore_warp_px = 0.5;
 uniform float shore_warp_m = 160.0;
-// The finer coast (2026-10-06: the square grass edges beside a river's
+// The finer coast (the square grass edges beside a river's
 // mouth): within shore_reach_px of the map's coast the sea is also drawn
 // wherever the real ground lies under its surface — read from the depth
 // buffer, whole by shore_depth_m of water — so the waterline follows the
@@ -86,7 +86,7 @@ uniform float shore_reach_px = 3.0;
 uniform float shore_depth_m = 1.0;
 uniform float shore_depth_far_m = 12000.0;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
-// NATURAL WATER NEAR, BANDS FAR (2026-09-24, the look route's Phase 3,
+// NATURAL WATER NEAR, BANDS FAR (the look route's Phase 3,
 // spec 2026-09-24-map3d-humankind-look-gap §2.6): `natural` (0..1, set by
 // the layer from the camera's distance) crossfades the flat bands into
 // natural water — a continuous shallow -> mid -> deep gradient by distance

@@ -20,7 +20,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## Its look is scenes/screens/info_screen.tscn (2026-10-02: the look lives in
+## Its look is scenes/screens/info_screen.tscn (the look lives in
 ## the editor); its rows wear the theme's InfoHead / InfoLabel kinds.
 func _ready() -> void:
 	_title = $Panel/Col/Title

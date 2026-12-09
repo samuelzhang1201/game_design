@@ -69,7 +69,7 @@ static func draw(ci: CanvasItem, repo: DataRepository, badges: Array) -> void:
 	var disc := MapPalette.named(repo, "manor_badge")
 	var chip := MapPalette.named(repo, "manor_label_bg")
 	var ink := MapPalette.named(repo, "manor_label_ink")
-	# The chip's number: its own key (2026-09-28: a dark chip with light
+	# The chip's number: its own key (a dark chip with light
 	# figures), the outline ink when a palette has none.
 	var text_ink := MapPalette.named(repo, "manor_label_text") if repo.palette.has("manor_label_text") else ink
 	# A good with no art draws its category glyph on the disc: its own key, so a

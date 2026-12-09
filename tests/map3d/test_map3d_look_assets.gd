@@ -50,7 +50,7 @@ func test_the_previews_are_committed_and_small() -> void:
 		assert_lte(maxi(tex.get_width(), tex.get_height()), 512, key)
 
 
-## The materials whose tuned numbers live in the .tres (2026-10-02):
+## The materials whose tuned numbers live in the .tres:
 ## test_map3d_editor_owned_look.gd holds them; the others are not yet converted.
 const EDITOR_OWNED := ["water_sea", "water_river", "road_line", "trail_line", "cloud_deck", "cloud_shadow",
 	"settlement_ring", "selection_ring", "precip_fall", "precip_drop_rain", "precip_drop_snow",

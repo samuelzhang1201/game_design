@@ -242,7 +242,7 @@ func test_the_pack_has_its_march_grid() -> void:
 	assert_between(shut, 1, g.closed.size() - 1)
 
 
-## 2026-10-11: water is no barrier to a courier or a supply wagon, a
+## water is no barrier to a courier or a supply wagon, a
 ## scarp still is. A column's grid (the default) closes water; the open grid
 ## (water_open) does not.
 func _open(cols: int, rows: int, ground: int, walls: Array, wall: int) -> MarchPath:

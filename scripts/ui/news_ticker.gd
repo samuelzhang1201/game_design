@@ -18,7 +18,7 @@ const HISTORY_CAP := 60
 const HISTORY_SIZE := Vector2(420.0, 220.0)
 const SEPARATOR := "      ·      "
 ## The bar's glass and ink: dark and see-through, so the map shows through.
-const GLASS := Color(0.09, 0.075, 0.06, 0.6)  # warm dark glass (2026-09-15; slate 0.12, 0.16, 0.22, 0.5 under the bright theme)
+const GLASS := Color(0.09, 0.075, 0.06, 0.6)  # warm dark glass (slate 0.12, 0.16, 0.22, 0.5 under the bright theme)
 const INK := Color(0.97, 0.96, 0.92)
 
 var _label: Label
@@ -36,7 +36,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The slip is the scene's (2026-10-02: the look lives in the editor —
+## The slip is the scene's (the look lives in the editor —
 ## scenes/hud/news_ticker.tscn: the paper slip news_slip.tres, the rubric LOG, the
 ## crawl and the quiet line in the paper's ink, the log window
 ## leather_news_log.tres). _ready finds and wires it; the glass bar of
@@ -56,8 +56,8 @@ func _ready() -> void:
 	if not UiPalette.war_table():
 		_dress_leather()
 
-## The glass bar (`ui_war_table` 0, 2026-09-14): translucent and
-## rounded, a gold hairline while the nav is grouped (2026-09-28: LOG
+## The glass bar (`ui_war_table` 0): translucent and
+## rounded, a gold hairline while the nav is grouped (LOG
 ## sat alone in an unmarked dark gap), LOG a compact chip.
 func _dress_leather() -> void:
 	var glass := StyleBoxFlat.new()
@@ -123,7 +123,7 @@ func _centre_label() -> void:
 		return
 	_label.position.y = maxf((_clip.size.y - _label.size.y) * 0.5, 0.0)
 
-## The crawl moves only while time runs (2026-09-14): a paused clock
+## The crawl moves only while time runs: a paused clock
 ## holds the line where it is.
 func _process(delta: float) -> void:
 	if _label.text == "" or session.clock.speed <= 0:

@@ -1,6 +1,6 @@
 class_name WarDrafts
 extends RefCounted
-## The WAR ROOM's drafts (2026-10-02, spec 2026-10-02-war-room-v2 §3.1):
+## The WAR ROOM's drafts (spec 2026-10-02-war-room-v2 §3.1):
 ## an order pencilled on the table — no fee, no courier — until the council's
 ## resolutions are sealed (WarDrafts.deploy). One per regiment, the newest
 ## replacing the last, in whole metres; saved (GameState.war_drafts). A real
@@ -84,13 +84,13 @@ static func waypoints_px(repo: DataRepository, draft: Dictionary) -> PackedVecto
 ## point (SUPPLY_POINT_SET, only for a town its line does not draw on
 ## already), the load (SUPPLY_CARRY_SET, only when it changes the
 ## regiment's), then the march — one courier carrying all of them to the
-## regiment (2026-10-10, CourierSystem.joinable).
+## regiment (CourierSystem.joinable).
 static func requests_from(repo: DataRepository, state: GameState, code: String, draft: Dictionary) -> Array:
 	var out: Array = []
 	var town := String(draft.get("supply_town", ""))
 	if String(draft.get("order", "")) == MARCH and town != "" \
 			and String(SupplyLines.line(state, code).get("town", "")) != town:
-		# the warrant rides with the march's courier to the column (2026-10-10)
+		# the warrant rides with the march's courier to the column
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town,
 			"rate": int(draft.get("supply_rate", 1000)), "with_column": true}))
 	if String(draft.get("order", "")) == MARCH and draft.has("carry_days") \

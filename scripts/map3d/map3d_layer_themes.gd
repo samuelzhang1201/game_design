@@ -1,7 +1,7 @@
 class_name Map3DLayerThemes
 extends RefCounted
-## MANORS and HEIGHTS on the 3D ground (spec 2026-09-20 §1;
-## 2026-09-19): the patched Terrain3D shader (Map3DGroundTint) with its field
+## MANORS and HEIGHTS on the 3D ground (spec 2026-09-20 §1;):
+## the patched Terrain3D shader (Map3DGroundTint) with its field
 ## map, MANORS' LUT of each cell's ManorPalette colour and the cell edges
 ## (Lines/ManorEdges), HEIGHTS' heat mix. One theme at a time. The theme is
 ## held from creation, so heat_on() works before the world loads (the tests'
@@ -18,7 +18,7 @@ var lines: Map3DLayerLines
 var look := Map3DGroundLook.shared()
 ## The theme: "", "manors" or "heights" — GameRoot hands it down.
 var _theme := ""
-## HEIGHTS' heat mix (2026-09-19, spec 2026-09-19-map3d-heights): a
+## HEIGHTS' heat mix (spec 2026-09-19-map3d-heights): a
 ## plain bool set with the theme, so heat_on() works before any load.
 var _heat := false
 ## The LUT of each cell's ManorPalette colour the patched terrain shader reads
@@ -66,7 +66,7 @@ func prepare(scene_path: String) -> void:
 	if repo.cell_texture_path != "" and ResourceLoader.exists(repo.cell_texture_path):
 		mat.call("set_shader_param", "cell_index", load(repo.cell_texture_path))
 	mat.call("set_shader_param", "tint_mix", 0.0)
-	# HEIGHTS (2026-09-19): the ground's world height ramped through
+	# HEIGHTS: the ground's world height ramped through
 	# the look's heat_ramp, over 0..elevation_m_per_unit x
 	# (100 - elevation_sea_level) metres.
 	mat.call("set_shader_param", "heat_mix", 0.0)
@@ -80,7 +80,7 @@ func prepare(scene_path: String) -> void:
 	Map3DGroundRelief.apply(_tint_mat, scene_path, look)
 	Map3DGroundEdge.apply(_tint_mat, look)
 	Map3DGroundBalk.apply(_tint_mat, scene_path, look)
-	# the bake's field map (2026-09-19): furrows up close, the crops'
+	# the bake's field map: furrows up close, the crops'
 	# colour eased back far out; without it both stay off
 	var fields := load_field_map(scene_path)
 	if fields == null:

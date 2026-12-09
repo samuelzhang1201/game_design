@@ -15,7 +15,7 @@ extends MultiMeshInstance3D
 ## Compatibility and silently blanks its blended rendering.
 
 ## The deck's and the twin's looks — two materials over two shader files
-## (2026-10-02: edited in the inspector — the deck's opacity, its fade
+## (edited in the inspector — the deck's opacity, its fade
 ## near the camera, its glow, a storm's slate and how overcast turns it; the
 ## shadow's dense heart and stipple). Their `shape` is the editor's preview;
 ## build() sets the seeded one.
@@ -25,7 +25,7 @@ const CLOUD_SHADOW_MAT := preload("res://scenes/map3d/materials/cloud_shadow.tre
 ## Editor preview (Task 22): one still frame of the drifting deck.
 @export var preview := false: set = set_preview
 
-## The deck (2026-09-30: 云的效果请再淡一点，稀疏的分布在大地图，不要集中):
+## The deck:
 ## at most `max_clouds` (a graphics tier may cap it lower), each its seeded
 ## shape, `height_m` up, `size_min_m`..`size_max_m` across and
 ## `depth_ratio` as deep.
@@ -202,7 +202,7 @@ func step(delta: float) -> void:
 		multimesh.set_instance_color(i, Color(storm, 0.0, 0.0, minf(a * (1.0 + storm * thick), 1.0)))
 
 
-## The sky the clouds are spread over (2026-09-30: 云…稀疏的分布在大
+## The sky the clouds are spread over (云…稀疏的分布在大
 ## 地图，不要集中): the WHOLE map, from the build's meta — over the view's
 ## ground alone, the sky filled only where the camera stood when play began
 ## and read, zoomed out, as one clump there. Without the meta (the editor's

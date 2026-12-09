@@ -15,7 +15,7 @@ uniform float emit = 1.4;
 uniform float rim_gain = 1.6;
 uniform float metal = 0.35;
 uniform float rough = 0.22;
-// The generated MATCAP (2026-10-10: the ledger's art drawn by Comfy,
+// The generated MATCAP (the ledger's art drawn by Comfy,
 // `L-01`..`L-03`, tools/ledger/ledger_art_prep.py): a sphere's VALUE looked
 // up by the view-space normal and tinted with the cluster's colour, its
 // brightest highlights going toward white. matcap_mix 0 is the plain shine.

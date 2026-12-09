@@ -42,10 +42,10 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import tunic_mask  # noqa: E402  (beside this script; Blender's --python does not add its folder)
 
-# Shipped clips (2026-11-16), then the front-rank duel's (Map3DDuel: BLOCK*, HIT*; Map3DFall:
+# Shipped clips, then the front-rank duel's (Map3DDuel: BLOCK*, HIT*; Map3DFall:
 # DEATH*), appended after the first ten. The other batch-2 clips (TURN_*, RUN*, ADVANCE*, GARRISON_2,
 # DEFEND_2/3) wait for their runtime hooks; helper actions never ship. The .blend's STANDBY is a copy
-# of the pack's quiet guard idle GARRISON_2 (2026-11-17: the authored rest read unnatural; it
+# of the pack's quiet guard idle GARRISON_2 (the authored rest read unnatural; it
 # is kept there as STANDBY_authored, never shipped).
 GAME = {"WALK": "MARCH", "IDLE": "GARRISON", "STANDBY": "STANDBY", "DEFEND": "DEFEND",
         "ATTACK": "ATTACK", "SLASH": "SLASH", "ATTACK_VAR1": "ATTACK_VAR1", "ATTACK_2": "ATTACK_2",
@@ -56,7 +56,7 @@ LOOPS = {"WALK", "IDLE", "STANDBY", "DEFEND"}
 # 0.27 m in): a duellist blends back to its guard in 0.15 s, so a step left in would snap back.
 # DEATH / DEATH_2 keep their fall (1.13 / 0.92 m back): the body lies where it fell, then fades.
 IN_PLACE = {"ATTACK_VAR1", "ATTACK_2", "BLOCK", "BLOCK_2", "BLOCK_3"}
-# Foot locking (2026-11-16: re-author MARCH's ground contacts, as the archers' and cavalry's
+# Foot locking (re-author MARCH's ground contacts, as the archers' and cavalry's
 # were): in the retargeted in-place walk a planted sole does not travel back at one speed (the
 # right toe slid 48 mm through its push-off, past the contact bound). Each frame the
 # deepest sole vertices of a foot in stance are made to travel straight back at the walk's own
@@ -109,13 +109,13 @@ GAME_METAL = 0.45
 # orange (the archers' tabard and roof tiles' hue); (0.55, 0.8) weathered it for the knight's carry,
 # but held up at rest it read as black discs on the map and (0.9, 1.2) as chalky discs brighter
 # than the banner (critics 2026-11-17); (1.25, 0.95) after the spread is the knight's warm mid-brown.
-# 2026-11-17 polish (critic of the first install). Each knob is overridable for a bracketed
+# polish (critic of the first install). Each knob is overridable for a bracketed
 # review through the INFANTRY_POLISH environment variable (a JSON object of the keys below).
 # - Shield hand: the retargeted grip laid the thumb along the handle, past the index (a raised
 #   thumb in every clip, plainest in the strikes); each frame the thumb chain turns about its base
 #   until its tip rests at `thumb_tip` in the hand's frame (over the curled index's middle joint).
 # - MARCH's blade clears the knee in the .blend itself: the WALK sword arm swings out at the shoulder
-#   (2026-11-17: the export once turned the wrist for it, a kinked wrist); the export reports
+# (the export once turned the wrist for it, a kinked wrist); the export reports
 #   the blade's least distance to the legs (`march.blade_leg_gap`).
 # - Body value: on dark grass the dark mail and green tunic sank into the ground (critic 2026-11-17,
 #   fix it); `body_lift` multiplies the colour of each authored class (2 mail, 1 green leather,

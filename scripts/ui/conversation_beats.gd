@@ -32,8 +32,8 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			state.characters[id].traits, report.tick, {"value": int(c["value"])}))
 	for sug in report.suggestions:
 		# Standing-menu fillers raise no topic of their own, so they neither
-		# speak a pitch line nor render a reply option here (user request
-		# 2026-08-31); they stay available on the court screen's order bar.
+		# speak a pitch line nor render a reply option here (user request);
+		# they stay available on the court screen's order bar.
 		if String(sug.get("source", "concern")) == "standing":
 			continue
 		var id := _seat_char(sug["seat"], state)
@@ -60,7 +60,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	return beats
 
 ## The ministers this report would have speak, in the order they would —
-## the WAR TABLE's seal shows them waiting to be heard (2026-10-01).
+## the WAR TABLE's seal shows them waiting to be heard.
 static func waiting(report: TickReport, state: GameState, data: DataRepository) -> Array[String]:
 	var out: Array[String] = []
 	if report == null:
@@ -72,7 +72,7 @@ static func waiting(report: TickReport, state: GameState, data: DataRepository) 
 	return out
 
 ## The councillor who brings the pending event before the crown 
-## (2026-10-02: every event waits on the table, its presenter marked, until the
+## (every event waits on the table, its presenter marked, until the
 ## player clicks them): the holder of event_presenters.csv's seat for the
 ## event's id, else for its category; failing that (a seat empty, an event the
 ## table does not name) the holder of the first council_seats.csv seat with

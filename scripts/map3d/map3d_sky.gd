@@ -40,7 +40,7 @@ extends WorldEnvironment
 ## 0 keeps the resource's fixed SSAO radius.
 @export var ssao_radius_per_view := 0.03
 ## Godot fades SSAO out from 50 to 300 m by default, which on a map seen
-## from kilometres away kept its cost and threw its look away (2026-09-24).
+## from kilometres away kept its cost and threw its look away.
 @export var ssao_fade_from_m := 400000.0
 @export var ssao_fade_to_m := 600000.0
 

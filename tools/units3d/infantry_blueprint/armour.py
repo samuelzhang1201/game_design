@@ -137,7 +137,7 @@ def rivet_rows(host, rows, i, js, toward=None, f=0.0):
             p = p.lerp(rows[toward][j], f)
         RIVETS.setdefault(host, []).append((p.copy(), ns[i][j].copy()))
 LEATHER = lambda: material("arm_leather", (0.36, 0.21, 0.12), 0.0, 0.6)
-# 2026-09-29: the thighs in dark brown leather; a cloak the shield's colour; the shield wooden and old
+# the thighs in dark brown leather; a cloak the shield's colour; the shield wooden and old
 LEATHER_DARK = lambda: material("arm_leather_dark", (0.17, 0.10, 0.06), 0.0, 0.7)
 CLOAK = lambda: material("arm_cloak", (0.10, 0.22, 0.12), 0.0, 0.9)
 SHIELD_FACE = lambda: material("arm_shield", (0.30, 0.26, 0.18), 0.0, 0.8)
@@ -966,7 +966,7 @@ VIS_SIDE = 64                   # where its flat cheeks meet the skull's curve
 def vis_proj(z):
     """How far the ridge stands out: little at the chin, most at the upper lip, so the
     visor's face slants UP and forward to a point under the slit (2026-09-29)."""
-    return lerp(0.014, 0.036, (z - VIS_Z0) / (VIS_Z1 - VIS_Z0))    # 2026-09-29: 面罩太突出了，收进去一点
+    return lerp(0.014, 0.036, (z - VIS_Z0) / (VIS_Z1 - VIS_Z0))    # 面罩太突出了，收进去一点
 
 
 def vis_pt(z, t, side=1):
@@ -1118,7 +1118,7 @@ def shield():
     """A heater shield on the LEFT forearm (+X): its back against the forearm, its face
     outward (o), its top toward the hand's front (f) — upright once the forearm is raised.
     Green with a white pale, a steel boss and rim, two leather arm straps behind."""
-    # carried on a HANGING arm (2026-09-28: 双手可以自然下垂): the shield hangs point-down
+    # carried on a HANGING arm: the shield hangs point-down
     # along the forearm, the forearm through its straps, the hand on the grip across its width
     p, t, f, o, _ = arm_frame(1.72)
     Cs = p + o * 0.072

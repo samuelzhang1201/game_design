@@ -122,7 +122,7 @@ func test_a_fleet_takes_no_courier() -> void:
 	assert_true(CourierSystem.carries_orders({"is_naval": "0"}))
 
 
-## Found through the real game (2026-09-28): the capital is itself a road
+## Found through the real game: the capital is itself a road
 ## node, so the road began with a zero-length leg back to where he stood,
 ## "offroad" — and his card read "Across country" while he sat in the capital.
 func test_his_road_does_not_begin_where_he_stands() -> void:

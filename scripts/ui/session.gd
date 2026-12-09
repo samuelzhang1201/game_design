@@ -298,8 +298,8 @@ func submit_free_text(text: String, cb: Callable, speaker_hint: String = "",
 				"world_rejected": out["world_rejected"]}
 			var narrative := String(res.get("narrative", ""))
 			if CourtSpeech.addressed_absent(kernel.state, res["court_reaction"], heard_by):
-				# The player named someone who is NOT here (user ruling
-				# 2026-08-30): the herald's note replaces the model's voice.
+				# The player named someone who is NOT here (user ruling):
+				# the herald's note replaces the model's voice.
 				result["reply"] = {"speaker_id": "", "text": "", "absent": true}
 			elif narrative != "":
 				run(&"hear", [speaker, narrative, heard_by])

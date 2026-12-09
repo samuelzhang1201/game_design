@@ -3,7 +3,7 @@ extends GutTest
 const SuiteData = preload("res://tests/suite_data.gd")
 const Groups := preload("res://scripts/map3d/map3d_battle_groups.gd")
 ## A unit entering a battle WALKS its figures from where its block stood to
-## their saved battle points (2026-11-14: 进入对峙的动画非常突兀); the
+## their saved battle points; the
 ## saved points themselves are never touched.
 
 

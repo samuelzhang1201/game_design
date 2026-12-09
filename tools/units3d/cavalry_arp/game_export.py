@@ -42,7 +42,7 @@ from mathutils.bvhtree import BVHTree
 # the horse on its left side drawn in toward the origin, the rider rolled off over its back beside it, so the
 # whole fall stays inside the run's body envelope every footprint is measured from (cf01); played once.
 # ATTACK_CLEAVE (both hands, a leant cut down to the right) and ATTACK_ARC (one hand, a rising arc) are the two
-# in-place strikes (2026-11-24/28), played ONCE from and back to GARRISON's guard: army_art.csv `chains`.
+# in-place strikes, played ONCE from and back to GARRISON's guard: army_art.csv `chains`.
 # The melee's replies and two more strikes (2026-12-05: the mounted melee was one motion over and over, a struck
 # rider only slid), authored by melee_clips.py beside this file, each played ONCE from and back to GARRISON's guard,
 # the horse reacting under the rider: HIT (the frontal blow: the horse thrown up off its forehand, the rider rocked

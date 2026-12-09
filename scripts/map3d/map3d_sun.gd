@@ -4,12 +4,12 @@ extends DirectionalLight3D
 ## The 3D map's sun (scenes/map3d/map3d_world.tscn's Sun; 2026-10-02:
 ## the look is edited in the editor, not in balance.csv). Its shadow look —
 ## blur, biases, splits — is the light's own, set on the node; what MOVES is
-## here: the sun turns once round each game day (2026-09-27: from the
+## here: the sun turns once round each game day (from the
 ## west, south at its highest, east, low through the north and back, so it
-## never jumps at the day's turn), the north half is DUSK (2026-09-28:
+## never jumps at the day's turn), the north half is DUSK (
 ## dimmer, warmer, fainter shadows, and the shadowless `fill` light opposite
 ## it rising to light the slopes turned toward the player), and its shadow
-## reach follows the camera's distance (2026-09-25). Drag
+## reach follows the camera's distance. Drag
 ## `preview_day_share` in the editor to stand the sun at that hour.
 
 @export_group("By day")

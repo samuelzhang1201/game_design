@@ -6,7 +6,7 @@ extends Control
 ## tooltip). The icon is GAME ART where the key has some — library I-40 and
 ## I-47..I-61, one still-life per dimension, installed by install_map_art.py
 ## ui into assets/2D/icons/resources/ — picked per key in the editor in
-## assets/2D/icons/resource_icons.tres (ResourceIconSet; 2026-10-02),
+## assets/2D/icons/resource_icons.tres (ResourceIconSet),
 ## and the art keeps its colour: it is looked at, not tinted. A key without
 ## art falls back to the drawn glyph, simple strokes in the UI's gold. The
 ## glyph's name and the tooltip's words are data/screens/ui/resource_icons.csv.
@@ -194,7 +194,7 @@ static func draw_glyph(ci: CanvasItem, glyph_name: String, c: Vector2, s: float,
 			ci.draw_line(c + Vector2(-3.6, -1.0) * u, c + Vector2(3.6, 1.0) * u, UiPalette.PANEL_BG, 0.8 * u, true)
 		"drop":
 			# A raindrop, round below and pointed above (a lozenge read as a
-			# gem, 2026-09-28).
+			# gem).
 			ci.draw_circle(c + Vector2(0, 1.4) * u, 2.4 * u, tint)
 			ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4.2) * u,
 				c + Vector2(2.3, 0.8) * u, c + Vector2(-2.3, 0.8) * u]), tint)

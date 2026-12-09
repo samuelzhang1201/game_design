@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The war markers' tray (2026-10-12, items 6-7; R11 approved): up
+## The war markers' tray (items 6-7; R11 approved): up
 ## to war_tray_max markers, one per cell, the held cells laid as ONE sheet over
 ## their bounding box of at most war_tray_max cells; a toss past it is refused,
 ## an edge arrow moves every marker one cell. Plus the barrier bars across a

@@ -70,7 +70,7 @@ func test_the_overlay_is_the_shared_tint_shader_on_his_own_atlas_and_mask() -> v
 	assert_gt(overlay.render_priority, 0, "after the body in the transparent pass too")
 
 
-## 2026-11-29: 染马衣. The trapper is a second pass of the same shader with its own mask, chained in
+## 染马衣. The trapper is a second pass of the same shader with its own mask, chained in
 ## the editor as the coat overlay's next pass, at the CAVALRY overlay's anchor: the horse is the cavalry's
 ## horse, so on that anchor its trapper is the dye of the cavalry trappers beside him. 2026-11-30
 ## (全部修理): that anchor is the trapper cloth's median, for both, so a realm's trappers are its coats' dye.

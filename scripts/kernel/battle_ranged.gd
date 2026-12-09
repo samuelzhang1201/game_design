@@ -17,7 +17,7 @@ static func share(repo: DataRepository, state: GameState, code: String) -> int:
 
 
 ## Whether a unit's shots fly flat, so its friends block them: any machinery crew (the cannon)
-## does; bows and crossbows (`ranged`) loose arcing volleys over their own lines (2026-11-29).
+## does; bows and crossbows (`ranged`) loose arcing volleys over their own lines.
 ## ponytail: by arm type; a trebuchet arm (machinery that arcs) needs a per-arm flag when it lands.
 static func flat(repo: DataRepository, state: GameState, code: String) -> bool:
 	var row := Units.row(repo, code, state)
@@ -136,7 +136,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 				continue
 			var foe_attacks: bool = BattleSystem.unit_action(repo, state, opponents, foe)["kind"] == "attack"
 			var self_defence: bool = in_melee and foe_attacks
-			# Return fire: a holder shoots back at a same-field foe that attacks (2026-11-29).
+			# Return fire: a holder shoots back at a same-field foe that attacks.
 			var returning: bool = not in_melee and foe_attacks and action["kind"] != "attack" and opposing_battle.is_empty()
 			if active_round and action["kind"] != "attack" and not self_defence and not returning:
 				continue # A remote attack cannot authorize this holding pair to hurt each other.

@@ -47,7 +47,7 @@ def bone_table():
     # the spear rides its own bone under the right hand, so it can slide in the fist
     g = mx(W + D2 * 0.058)
     B.append(("spear", "hand.R", g, g + Vector((0, -0.3, 0))))
-    # the cloak: three chains of three down its back, so it can stream and swing (2026-09-29: 走路的时候披风要飘动)
+    # the cloak: three chains of three down its back, so it can stream and swing
     J = cloak_joints()
     for side, joints in (J or {}).items():
         parent = "chest"

@@ -6,7 +6,7 @@ extends RefCounted
 ## `data` gives its ink and sizes, `bar` is {width_px, text}; `area` the
 ## drawing's size in its own px.
 ##
-## `halo` (fix round 1, 2026-09-18): with alpha > 0, every stroke is
+## `halo` (fix round 1): with alpha > 0, every stroke is
 ## laid first 2 px wider in this colour and the label gets a matching
 ## draw_string_outline, so the bar reads over bright ground (snow, sea) the
 ## way the 2D map never needed to. The 2D map passes nothing, so it stays

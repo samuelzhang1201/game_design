@@ -64,6 +64,6 @@ static func key_dir() -> Vector2:
 	return dir.normalized()
 
 
-## Space held: a left drag pans whatever is in hand (2026-10-11).
+## Space held: a left drag pans whatever is in hand.
 static func space_held() -> bool:
 	return Input.is_physical_key_pressed(KEY_SPACE)

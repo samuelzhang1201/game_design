@@ -1,7 +1,7 @@
 @tool
 class_name PaperStyle
 extends StyleBox
-## A sheet of paper lying on THE WAR TABLE (2026-10-01): the map's
+## A sheet of paper lying on THE WAR TABLE: the map's
 ## vellum sheet, the steward's report, the news slip, the seal's tag. The
 ## paper's texture is laid on a DECKLED outline (its edge wanders in by up to
 ## `deckle_px`, point by point, from a fixed `seed` — presentation only, never

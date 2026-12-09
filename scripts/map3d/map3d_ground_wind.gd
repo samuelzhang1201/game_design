@@ -1,6 +1,6 @@
 class_name Map3DGroundWind
 extends RefCounted
-## The wind's stage in the patched Terrain3D shader (2026-09-30:
+## The wind's stage in the patched Terrain3D shader (
 ## 草缓缓的随风摇摆…麦穗摇曳), spliced in by Map3DGroundTint.patch: waves of
 ## light and shade rolling down the wind over the crops (bake/fields.png's
 ## sown share) and, fainter, open level grass away from the woods — near, the
@@ -10,7 +10,7 @@ extends RefCounted
 ## wind_time only while the clock runs. Runs after the woods' stage and
 ## before the weather's, whose uniforms it reads.
 ##
-## The SHEEN (2026-09-30: 草地随风飘扬的质感 — blades cannot be drawn: at
+## The SHEEN (草地随风飘扬的质感 — blades cannot be drawn: at
 ## the closest zoom a screen pixel is a metre of ground): a crest is grass
 ## laid over by the gust, showing its paler, greyer side — strongest where the
 ## wind blows AWAY from the eye, so the stalks lie over toward the far side

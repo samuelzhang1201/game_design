@@ -47,7 +47,7 @@ func test_an_envelope_lands_on_the_tab() -> void:
 	var f := EnvelopeFlight.fly(r, Rect2(400, 300, 300, 200), tab.get_global_rect(), true, session.kernel.data)
 	# a flag, not watch_signals: at the test's 0.05 s timings one slow frame
 	# lets the flight land AND free itself before the awaiter resumes, and a
-	# freed object cannot be asked what it emitted (2026-10-01)
+	# freed object cannot be asked what it emitted
 	var landed := [false]
 	f.landed.connect(func() -> void: landed[0] = true)
 	await wait_until(func() -> bool: return landed[0], 2.0)

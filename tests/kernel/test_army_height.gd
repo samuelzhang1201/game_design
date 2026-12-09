@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## Height in war (2026-09-19, spec 2026-09-19-map3d-heights-design §2):
+## Height in war (spec 2026-09-19-map3d-heights-design §2):
 ## the higher side of a fight gains, the lower loses by as much; a regiment
 ## uses supplies by its cell's height tier.
 

@@ -1,4 +1,4 @@
-# The WAR ROOM's wooden unit pieces (2026-10-06): Tripo generations of
+# The WAR ROOM's wooden unit pieces: Tripo generations of
 # carved oak figures on a round lacquered plinth with an iron band, fitted for
 # the table. exec'd in the Blender through the MCP (README.md here):
 #

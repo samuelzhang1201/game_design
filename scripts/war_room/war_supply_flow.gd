@@ -1,6 +1,6 @@
 class_name WarSupplyFlow
 extends RefCounted
-## The crown's supply lines on the WAR ROOM's table (2026-10-07: 补给线
+## The crown's supply lines on the WAR ROOM's table (补给线
 ## 变成实心的金色线，带流动感，实时跟随军队移动): only a FLOWING line, our own,
 ## a solid gold ribbon laid on the sheet from its town along the road to where
 ## the piece stands NOW, its streaks flowing toward the army in the shader
@@ -13,7 +13,7 @@ extends RefCounted
 ## Each FLOWING line of the player's realm whose road touches `rect` (pack
 ## px): [{code, route}], the route from its town to the column (the courier's
 ## road, SupplySystem.route_px), in code order. `want` FRONT: the broken
-## lines instead (SupplyLines.drawn_broken's, 2026-10-11).
+## lines instead (SupplyLines.drawn_broken's).
 static func routes(repo: DataRepository, state: GameState, rect: Rect2, want := SupplyLines.FLOWING) -> Array:
 	var out: Array = []
 	var ours: Array = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state).map(
@@ -58,7 +58,7 @@ static func _ended(r: Dictionary, ends: Dictionary) -> PackedVector2Array:
 	return route
 
 
-## The BROKEN lines' marks (2026-10-11): each route ended where its
+## The BROKEN lines' marks: each route ended where its
 ## piece is drawn (`ends`, as `lines`), stopped where it last comes within
 ## `gap_px` of the piece (MapGeometry.stop_outside) and clipped to the sheet: [{code, poly}] the
 ## dashes, and [{code, tick}] a bar `tick_px` each way across the road where it

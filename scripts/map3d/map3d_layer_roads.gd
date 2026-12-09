@@ -10,7 +10,7 @@ extends RefCounted
 ## never move, so they are built once, after the rivers — the risk this task
 ## guards (bridges read the river courses).
 
-## The roads', the trails' and the bridges' LOOKS (2026-10-02: edited
+## The roads', the trails' and the bridges' LOOKS (edited
 ## in the inspector) — the colour, the screen-px floor and lift, the soft and
 ## frayed edge, the texture's tile, tint and fade by metres per px, a
 ## trail's fade far out; the stone's colour and its fade far away — with the

@@ -1,7 +1,7 @@
 extends SessionTest
 ## Locks the fit-any-screen guarantee (user requirement 2026-08-30): the UI
 ## is authored at a 1280x720 design viewport (raised from 640x360 on
-## 2026-09-12 so UI art gets a full pixel per design pixel at the default
+## so UI art gets a full pixel per design pixel at the default
 ## window) and must scale to fill whatever
 ## screen the player has — fullscreen by default, proportional canvas_items
 ## stretch, expand aspect (no cropping, no distortion, no dead bars), and a

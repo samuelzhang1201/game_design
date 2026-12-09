@@ -1,9 +1,9 @@
 class_name Map3DHudLabels
 extends Map3DHudPiece
-## The kingdom names on the 3D map's HUD (2026-09-18, the 2D map's
+## The kingdom names on the 3D map's HUD (the 2D map's
 ## lettering — MapLettering), under the compass, the scale bar and the ruler,
 ## and the player's capital named under its mark at the far view 
-## (2026-10-12: 远景时让国都名字更突出 — capital_entry).
+## (远景时让国都名字更突出 — capital_entry).
 
 ## The kingdoms lettered on the last draw (a test seam).
 var _drawn: PackedStringArray = []
@@ -48,7 +48,7 @@ func _same_pose() -> bool:
 
 ## One entry {code, text, pos (design px), px, fade} per kingdom whose LIVE
 ## label anchor (MapOwnership.label_anchor) is ON SCREEN — a name is pinned to
-## its ground and goes with it when the view leaves it (2026-10-10: 国家
+## its ground and goes with it when the view leaves it (国家
 ## 名不要总是跟随视角变动保持显示) — sized as a word map_label_scale_px pack px
 ## tall on the ground seen from its own distance (label_px), so it
 ## grows and shrinks with the land, and shown only at the far, strategic zoom:

@@ -33,7 +33,7 @@ ARCHER = (
     "shoulder-width apart, his left hand holding a tall plain yew longbow upright beside him, the bow "
     "as tall as he is, its string taut, his right arm hanging slightly away from the body"
 )
-# v2 (2026-10-05: 边上要有士兵，并且要是中世纪的射石炮，这个版本太先进了): the wheeled
+# v2: the wheeled
 # carriage of v1 drew an 18th-century field gun -- a hooped iron bombard bedded on timbers, no
 # wheels, two gunners beside it
 ARTILLERY = (
@@ -60,7 +60,7 @@ ROYAL = (
     "one round gold boss on the chest, a leather bridle and reins. The horse stands still and square, "
     "all four hooves flat on the ground and clearly apart, head up, tail hanging"
 )
-# v2 (2026-10-05: 密探衣服太现代了): v1's felt hat and buttoned coat read as a cowboy --
+# v2: v1's felt hat and buttoned coat read as a cowboy --
 # a hood with a shoulder cape and a belted knee-length tunic, as a manuscript draws a traveller
 SPY = (
     "a fifteenth-century travelling merchant on horseback, an ordinary unremarkable man with a short "
@@ -75,7 +75,7 @@ SPY = (
     "flank. The horse stands still and square, all four hooves flat on the ground and clearly apart, "
     "head up, tail hanging"
 )
-# v3 (2026-10-05: 一匹马拉着射石炮前进): the bombard on the march, drawn by one horse between
+# v3: the bombard on the march, drawn by one horse between
 # shafts -- with a gunner at the horse's head, and alone. v4 (B): v3 drew a long smooth gun
 # twice the cart's length, raised and unlashed -- the barrel is v2's own words, short, flat and roped
 TOW = (

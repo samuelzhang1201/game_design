@@ -18,12 +18,12 @@ static func default_metrics(data: DataRepository = null) -> Dictionary:
 	var b := func(key: String) -> float: return 0.0 if data == null else data.bal(key)
 	return {
 		# The CROWN's pools — the realm's treasury and stores 
-		# (2026-09-14: marked with the crown).
+		# (marked with the crown).
 		"treasury": b.call("start_treasury"),
 		"strategic": 0.0,
 		"grain": 0.0,  # the CIVIL pool (spec 2026-09-14 §5); the key stays for its readers
 		# The LORD's own purse — what the player's house holds as lord of its
-		# own provinces and may spend freely (2026-09-14: marked with
+		# own provinces and may spend freely (marked with
 		# the family's arms). Its own manors pay into it; manors inside the
 		# realm are bought from it.
 		"lord_gold": 0.0,
@@ -55,9 +55,9 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	s.rng = Rng.new(seed_value)
 	s.metrics = default_metrics(data)
 	s.characters = CharacterFactory.build_roster(data)
-	# One truth (2026-09-09): the pack's economy row seeds the
+	# One truth: the pack's economy row seeds the
 	# player's treasury and rates over the balance defaults above — after the
-	# roster, because the chest is the crown's own provinces' (2026-09-13)
+	# roster, because the chest is the crown's own provinces'
 	# and the crown is the player character's house.
 	WorldLedger.seed_metrics(data, s)
 	# The validated army as its units (spec 2026-10-07-army-split-and-ground §3).

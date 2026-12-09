@@ -4,7 +4,7 @@ extends RefCounted
 ## Where each star of the LEDGER's galaxy stands (spec 2026-09-30-ledger-
 ## galaxy-design §4). Every pair of stars repels by their sizes (two of
 ## different clusters only ledger_galaxy_cross_repel as hard —
-## 2026-10-01: the clusters closer together, the stars within one more spread),
+## the clusters closer together, the stars within one more spread),
 ## a link is a spring (weaker across clusters), every star is pulled home to
 ## its cluster's anchor — an opened manor to its province's star. A new star's
 ## first place is hashed from its id (no RNG) and passes run over sorted ids,
@@ -29,7 +29,7 @@ var _home_of := PackedInt32Array()     # the index of the star it settles round,
 var _cluster_of := PackedInt32Array()  # each star's cluster, as an index
 var _edges := PackedInt32Array()       # pairs of indices
 var _edge_k := PackedFloat32Array()
-var _edge_rest := PackedFloat32Array() # each link's rest length: longer at a busy star (2026-10-01)
+var _edge_rest := PackedFloat32Array() # each link's rest length: longer at a busy star
 var _total := 1
 
 
@@ -133,7 +133,7 @@ func setup(repo: DataRepository, snap: Dictionary) -> void:
 		var same := String(by_id[_ids[a]].get("cluster", "")) == String(by_id[_ids[b]].get("cluster", ""))
 		_edge_k.append(k if same else k * repo.bal("ledger_galaxy_cross_spring"))
 		# a hub's many neighbours stand on a sphere round it: the busier end's
-		# links lengthen its springs so they have room on it (2026-10-01:
+		# links lengthen its springs so they have room on it (
 		# the King's inner ring crowded while the court's edge spread)
 		# (held to ledger_galaxy_rest_busy_cap links: an opened province's
 		# dozens of manors must not push its stars into the next cluster)
@@ -210,7 +210,7 @@ func step(passes: int) -> void:
 	var cross := _repo.bal("ledger_galaxy_cross_repel")
 	var cl := _cluster_of
 	# two stars nearer than their radii and ledger_galaxy_gap_m are pushed
-	# apart by ledger_galaxy_gap_push of the overlap besides (2026-10-01:
+	# apart by ledger_galaxy_gap_push of the overlap besides (
 	# no two discs crowd), whichever cluster they are of
 	var gap := _repo.bal("ledger_galaxy_gap_m")
 	var gap_k := _repo.bal("ledger_galaxy_gap_push")

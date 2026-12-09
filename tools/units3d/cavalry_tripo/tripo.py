@@ -37,7 +37,7 @@ HORSE = (0, 1, 6, 7, 8, 9, 10, 11, 19, 22, 23, 26, 27, 33, 40)
 
 def scene():
     sc = bpy.data.scenes.get(SCENE) or bpy.data.scenes.new(SCENE)
-    sc.sync_mode = "NONE"          # playback synced to CoreAudio crashed Blender 5.2 (2026-09-29)
+    sc.sync_mode = "NONE"          # playback synced to CoreAudio crashed Blender 5.2
     sc.unit_settings.system = "METRIC"
     if bpy.context.window:
         bpy.context.window.scene = sc
@@ -196,7 +196,7 @@ def frame():
 # ------------------------------------------------------------ skeleton ----
 # The bone NAMES are the scanned cavalry's (cavalry_scan.rig_spec / model_cavalry.rig_spec):
 # the horse's, make_units' mounted rider's, `lance` on the off hand and `shield` -- which
-# hangs on the rider's BACK here (2026-09-30: 盾牌要背在身后), parented to the chest,
+# hangs on the rider's BACK here, parented to the chest,
 # and is carried to the near arm by GARRISON (animate). The frame after frame(): nose +Y,
 # the rider's right (the off side) +X.
 
@@ -521,7 +521,7 @@ def reduce():
 
 
 # ------------------------------------------------------------- shield ----
-# Built by hand (2026-09-30: 盾牌单独做 -- the knight was generated without it; 盾牌不要
+# Built by hand (盾牌单独做 -- the knight was generated without it; 盾牌不要
 # 那根带子 -- no strap): a heater of the in-game design, green with a white pale, a steel rim
 # and boss, LARGER than the old one on the arm (0.47 x 0.65) and slung on the rider's back,
 # its point leaning back over the cantle. Its colours ride corner attributes (`paint`,
@@ -695,7 +695,7 @@ FAR_CAGE, FAR_RAY = 0.12, 0.40
 NEAR_CAGE, NEAR_RAY = 0.03, 0.08
 UV_ANGLE = 80.0
 TEXEL = {"horse": 1.0, "tack": 1.1, "rider": 1.5, "shield": 1.6, "lance": 1.0}
-STEEL_METAL = 0.25               # the infantry's lesson (2026-09-29): fully metallic plate reads BLACK at 30 px
+STEEL_METAL = 0.25               # the infantry's lesson: fully metallic plate reads BLACK at 30 px
 STEEL_TARGET = 0.32              # the infantry's: the steel's median value after toning
 STEEL_ROUGH_MIN = 0.55
 STEEL_TINT = (1.0, 0.95, 0.88)

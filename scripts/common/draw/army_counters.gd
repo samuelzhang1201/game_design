@@ -5,7 +5,7 @@ extends RefCounted
 ## (waves for a fleet; swords, or a crown for the household — the roster's
 ## `is_royal` — for a land unit with no model) joined to a box in the realm's
 ## hue stating its headcount. A land unit is its 3D piece alone, with no
-## counter, chip, bar or number over it (2026-10-10). Nothing is merged
+## counter, chip, bar or number over it. Nothing is merged
 ## into one counter (spec 2026-10-07-army-split-and-ground §5.1).
 ## Every colour and size is political_palette.csv army_* / balance.csv
 ## map_army_*.
@@ -82,7 +82,7 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 ## held between map_army_count_sat and map_army_count_sat_max and set at
 ## map_army_count_val, so the box reads as a solid counter over that realm's
 ## pale wash rather than disappearing into it — and never as a sign-board
-## (2026-09-28: the cyan box read as a web badge).
+## (the cyan box read as a web badge).
 static func count_color(repo: DataRepository, kingdom_code: String) -> Color:
 	var c := MapPalette.color_of(repo, kingdom_code)
 	var top := repo.bal("map_army_count_sat_max") if repo.balance.has("map_army_count_sat_max") else 1.0

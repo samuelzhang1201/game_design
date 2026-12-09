@@ -8,7 +8,7 @@ func _bar() -> TopBar:
 	add_child_autofree(t)
 	return t
 
-## The crown's generated arms (2026-09-15) mark the lord's purse and
+## The crown's generated arms mark the lord's purse and
 ## fly beside the date, where the family-flag glyph was.
 func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
 	session.run(&"start_campaign", [42])
@@ -18,7 +18,7 @@ func test_the_crowns_arms_mark_the_lords_purse_and_the_date() -> void:
 	assert_not_null(arms, "the crown has arms")
 	assert_same(bar.lord_crest().texture, arms)
 	assert_same(bar.date_arms().texture, arms)
-	# THE WAR TABLE (2026-10-01): the brass dial takes the date's place and the
+	# THE WAR TABLE: the brass dial takes the date's place and the
 	# arms stay on the tally board's house row alone (twice was noise).
 	assert_eq(bar.date_arms().visible, not UiPalette.war_table())
 
@@ -61,7 +61,7 @@ func test_metrics_show_as_icons_with_tooltips() -> void:
 		assert_ne(icon.tooltip_text, "", "%s explains itself on hover" % m)
 	assert_eq(t.icon_for("treasury").glyph(), "coin")
 
-## The clock (2026-09-13): pause, play, 2x and 4x beside the date; the
+## The clock: pause, play, 2x and 4x beside the date; the
 ## lit one is the session's clock speed, and the date reads to the day.
 func test_the_clock_buttons_set_the_speed_and_the_date_reads_the_day() -> void:
 	session.run(&"start_campaign", [42])
@@ -126,7 +126,7 @@ func test_the_months_figures_wait_a_frame_after_the_settlement() -> void:
 	assert_eq(bar.monthly_text("lord_gold"), "+%d" % int(p["lord"]["tax"]))
 
 
-## Two purses (2026-09-14): the crown's row — treasury, strategic and
+## Two purses: the crown's row — treasury, strategic and
 ## civil goods under a crown — and the lord's own purse under the house's
 ## arms, each with what the month brings (RealmEconomy.purses). Nothing
 ## else is in the bar: the realm's temper moved to the country card.

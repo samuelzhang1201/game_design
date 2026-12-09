@@ -28,7 +28,7 @@ func before_all() -> void:
 
 ## Tests that write rivers.json beside the fixture scene leave nothing
 ## behind even when an assert fails before their own cleanup line (final
-## review, 2026-09-18).
+## review).
 func after_each() -> void:
 	if _table_was >= 0.0:
 		UiPalette.data().balance["ui_war_table"] = _table_was
@@ -39,7 +39,7 @@ func after_each() -> void:
 
 
 ## The map's own compass is drawn on both looks: map_compass_size_px under the
-## leather, map_compass_size_px_table on the war table (2026-10-07).
+## leather, map_compass_size_px_table on the war table.
 var _table_was := -1.0
 
 func _leather() -> void:
@@ -81,7 +81,7 @@ func test_an_unbuilt_map_says_how_to_build_it() -> void:
 	assert_string_contains(v.notice().text, "tools/map3d")
 
 
-## 2026-09-27: the view opens on the middle of the province the player
+## the view opens on the middle of the province the player
 ## controls (the capital's, at the start of a reign).
 func test_it_opens_on_the_players_home_province() -> void:
 	var v := _view()
@@ -94,7 +94,7 @@ func test_it_opens_on_the_players_home_province() -> void:
 	var xz := Map3DGeometry.pack_to_world(WORLD, Vector2(float(home["center_x"]), float(home["center_y"])))
 	assert_almost_eq(v.target().x, xz.x, 0.01)
 	assert_almost_eq(v.target().y, xz.y, 0.01)
-	# by the scale bar (2026-09-27): its full run spans map3d_zoom_start_scale
+	# by the scale bar: its full run spans map3d_zoom_start_scale
 	assert_almost_eq(v.distance(), Map3DGeometry.distance_for_bar(session.kernel.data, v.context().meta,
 		session.kernel.data.bal("map3d_zoom_start_scale"), v.context().view_size.y), 0.01)
 	assert_true(v.camera().current, "the rig's camera is the viewport's")
@@ -132,7 +132,7 @@ func test_rings_take_their_size_from_the_table() -> void:
 
 
 ## The selection ring's own material must keep showing at any zoom once
-## something is clicked (2026-09-20: the near cutoff must not silence
+## something is clicked (the near cutoff must not silence
 ## the gold ring the way it silences the plain dots).
 func test_the_selection_ring_never_hides_by_distance() -> void:
 	var v := _view()
@@ -159,7 +159,7 @@ func test_a_clicked_settlement_wears_the_gold_ring_until_cleared() -> void:
 
 
 ## The gold selection ring falls back to dot_px * 2 for every group now that
-## ring_px is 0 across the board (2026-09-20). Pins the formula and
+## ring_px is 0 across the board. Pins the formula and
 ## confirms both a capital and a village still show a selection ring at all
 ## — fix round 1 asked to verify, not change, this: the village's own outer
 ## diameter comes out at 5.25 design px (dot_px 1.75 x 2 x
@@ -230,7 +230,7 @@ func test_every_tier_has_a_nonempty_draw_window() -> void:
 			+ "drawn at any camera distance the rig can actually reach")
 
 
-## The bug this fixes (2026-09-21): the old map3d_dot_min_view_m was a
+## The bug this fixes: the old map3d_dot_min_view_m was a
 ## flat 40000 m and nothing ever checked it against what the rig could
 ## actually reach (~33 km at a realistic panel height), so it silently sat
 ## past the ceiling and the dot never drew at ANY zoom. Fix round 1 review:
@@ -444,7 +444,7 @@ func test_a_click_on_open_land_names_its_province() -> void:
 	assert_not_null(v.line_mesh("Selection"), "the clicked province is outlined")
 
 
-## Final review (2026-09-18): a ring thinned away by distance is not
+## Final review: a ring thinned away by distance is not
 ## picked — at the farthest zoom a click on a village's own spot (no bigger,
 ## still-shown settlement near it) names the province under it instead.
 func test_a_thinned_village_is_not_picked_at_a_far_zoom() -> void:
@@ -647,7 +647,7 @@ func test_the_hud_is_over_the_view_and_the_compass_turns_it_north() -> void:
 	v.activate()
 	var hud := v.get_node("Hud") as Map3DHud
 	assert_not_null(hud)
-	# 2026-10-07: on the war table it sits inside the map's top-left, 1.2x the table's 104 px
+	# on the war table it sits inside the map's top-left, 1.2x the table's 104 px
 	var m := session.kernel.data.bal("map_compass_margin_px")
 	assert_eq(hud.compass_rect(), Rect2(Vector2(m, m), Vector2.ONE * session.kernel.data.bal("map_compass_size_px_table")))
 	assert_eq(session.kernel.data.bal("map_compass_size_px_table"), 125.0)
@@ -716,7 +716,7 @@ func test_the_builds_sea_wears_the_banded_water_in_raw_colours() -> void:
 	assert_not_null(mat, "the sea wears its water (its look: test_map3d_editor_owned_look.gd)")
 
 
-## Natural water near, the bands far (2026-09-24, look route Phase 3):
+## Natural water near, the bands far (look route Phase 3):
 ## the share is 1 up close, 0 far out, and eases between.
 func test_the_sea_turns_natural_near_and_banded_far() -> void:
 	assert_eq(Map3DLayerSea.natural_share(5000.0, 20000.0, 60000.0), 1.0)
@@ -744,7 +744,7 @@ func _button(v: Control, button: MouseButton, pressed: bool, at: Vector2) -> voi
 	v._gui_input(e)
 
 
-## 2026-09-18: the 3D map MEASURES like the 2D map. Its world is built
+## the 3D map MEASURES like the 2D map. Its world is built
 ## at 50 m per pack px, but the aim's ruler and the scale bar read the pack's
 ## own distance_scale / distance_unit (map_units_per_metre), so a distance
 ## reads in the pack's measure.

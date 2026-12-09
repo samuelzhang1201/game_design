@@ -2,8 +2,8 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A halt into GARRISON lands on a footfall (Map3DUnitSettle; 2026-10-14:
 ## 转驻防的时候加入Equip.wav的音效，注意节奏要和步伐相符), the cavalry gallops
-## (2026-10-14: 所有骑兵前进的音效换成Horse Gallop Loop.wav), and the
-## infantry's GARRISON loops without a jump (2026-10-14: 驻防动画会有跳帧卡顿).
+## (所有骑兵前进的音效换成Horse Gallop Loop.wav), and the
+## infantry's GARRISON loops without a jump.
 
 const STEPS := [0.14, 0.43, 0.64, 0.90]
 

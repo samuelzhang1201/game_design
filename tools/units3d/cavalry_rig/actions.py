@@ -240,7 +240,7 @@ def defend():
 
 
 # ------------------------------------------------------------------ STANDBY ----
-# 待命 (2026-10-06: 骑兵还是骑在马上，不要下来，来回看，长矛自然的拿在手上): mounted at ease, looking
+# 待命: mounted at ease, looking
 # about -- left, a held look, right, a held look, back -- the head leading, the neck 2 f and the chest
 # 4 f behind it with less of the turn; the lance upright in his right fist, swaying with him; the
 # shield on his back; the horse idling and turning its head a little after him. A loop.

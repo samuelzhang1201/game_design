@@ -1,7 +1,7 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A supply line whose town ends up AHEAD of its column breaks by itself and
-## says so (2026-10-10; spec 2026-10-08-war-room-draw-orders ruling 20
+## says so (spec 2026-10-08-war-room-draw-orders ruling 20
 ## kept daily). The column is laid on the straight ray from the crown's rear
 ## (CourierSystem.origin) to its supply town, so its distance to the rear is
 ## the town's less `excess` km and the town lies exactly `excess` km farther
@@ -281,7 +281,7 @@ func test_a_cut_road_wins_and_clears_into_front() -> void:
 	assert_eq(String(_ln()["cut_by"]), "")
 
 
-## Drawn broken (2026-10-11): a FRONT line is drawn as the dark dashed
+## Drawn broken: a FRONT line is drawn as the dark dashed
 ## road, a cut or flowing one is not (a flowing one is the gold line).
 func test_only_a_front_line_is_drawn_broken() -> void:
 	_place(6.0)

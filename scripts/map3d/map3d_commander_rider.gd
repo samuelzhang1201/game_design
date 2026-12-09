@@ -190,7 +190,7 @@ func stand(delta := 0.0) -> void:
 		_state = st
 		_drawn = false
 		_from = []
-	# a battle block whose figures walk to their points (2026-11-28: 跟着走进来): he comes in
+	# a battle block whose figures walk to their points: he comes in
 	# with them, at their gait — the gallop where his unit's arm gallops in, else the walk
 	visible = not battle or not (_piece["groups"] as Array).is_empty()
 	_pace = _gait_m(_gallops and battle and not fight and bool(_piece.get("easing", false)))
@@ -332,7 +332,7 @@ func _place(root: Node3D, battle: bool, fight: bool, k: float, root_k: float, de
 	var before := _at
 	var speed := _repo.bal("map3d_commander_ride_pace") * _pace * k / root_k  # his gait's ride, this frame's metres a second
 	if battle and not fight and _gait == WALK:
-		# a long way round while his men walk in (2026-11-30: 全部修理): at the walk he would lap
+		# a long way round while his men walk in: at the walk he would lap
 		# them and stand after they do, so he gallops it and takes his place as they take theirs
 		var left_m := 0.0
 		var from := _at

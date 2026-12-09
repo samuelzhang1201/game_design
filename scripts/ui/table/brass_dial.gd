@@ -1,7 +1,7 @@
 @tool
 class_name BrassDial
 extends Control
-## THE WAR TABLE's date dial (2026-10-01): a brass disc on the table
+## THE WAR TABLE's date dial: a brass disc on the table
 ## with the day of the month engraved on it; the season and year are written
 ## beside it on the wood (the top bar's date label). Its tooltip is the full
 ## date. Its look is edited on the node (scenes/hud/top_bar.tscn).

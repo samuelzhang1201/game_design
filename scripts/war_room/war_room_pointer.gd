@@ -144,7 +144,7 @@ func redraw() -> void:
 
 
 ## The barrier bars (WarSlopeBars) across every march drawn and the pending
-## one, on the screen: [{a, b, hatches}] (2026-10-12, item 5). The runs
+## one, on the screen: [{a, b, hatches}] (item 5). The runs
 ## come from the regiment's true spot, each bar lies on the crayon drawn from
 ## the piece's displayed one, and none lies over a standing piece or a town's
 ## name by the march (R19).
@@ -263,7 +263,7 @@ func _supply_rings() -> Array:
 
 
 ## Every march of ours on the laid sheet as its blue crayon arrow 
-## (2026-10-08, spec 2026-10-08-war-room-draw-orders rulings 10, 19): each
+## (spec 2026-10-08-war-room-draw-orders rulings 10, 19): each
 ## SEALED march (its pennant on the sheet: riding, received, countermanded)
 ## and each DRAFT (not one the confirm is drawing again), from where its piece
 ## is drawn along the curve the column will walk to its end — so a marching

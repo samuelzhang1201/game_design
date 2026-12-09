@@ -1,5 +1,5 @@
 extends GutTest
-## ManorBars (2026-10-04: 玩家自己省内的每个manor以柱状图显示人口和财富。
+## ManorBars (玩家自己省内的每个manor以柱状图显示人口和财富。
 ## 除非玩家探查清楚非自己掌控的地区，否则不显示): what the MANORS bars show.
 const SuiteData := preload("res://tests/suite_data.gd")
 

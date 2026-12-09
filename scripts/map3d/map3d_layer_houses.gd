@@ -18,17 +18,17 @@ extends Node3D
 ## multiplying a wall or a roof by one of this node's `wall_tints` /
 ## `roof_tints`, picked per house
 ## (Map3DHouses.variant_of) and handed over as instance custom data 
-## (2026-09-25: 颜色可以多样化一点，主色调不变，但可以有不同variant).
+## (颜色可以多样化一点，主色调不变，但可以有不同variant).
 ##
 ## There is no foundation here: every house mesh carries its own stone
-## footing under its walls (2026-09-25: the square box this layer laid
+## footing under its walls (the square box this layer laid
 ## under a house on a slope was ugly and strange).
 
 ## Editor preview: the clusters from the pack and its build alone.
 @export var preview := false: set = set_preview
 
 @export_group("Colour variants")
-## The WALL tints (2026-09-25, 2026-10-10: more variants), each
+## The WALL tints (more variants), each
 ## multiplied into a wall's own texture: `house_wall_palettes` palettes of
 ## `house_wall_palette_size` colours (map3d_bake.csv), a settlement wearing one
 ## (the bake's `wall` column). Every channel at most 1: never lighter than the
@@ -313,8 +313,8 @@ func _chunk(code: String, type: String, all_rows: Array) -> Dictionary:
 
 
 ## Where a house stands, (lowest, seat) — sampled ONCE and kept on its row:
-## re-sampling a 5x5 grid under every house each rebuild cost ~40 ms a pan
-## (2026-09-24). How it stands is its table's `seat` (Map3DHouses.seat_of).
+## re-sampling a 5x5 grid under every house each rebuild cost ~40 ms a pan.
+## How it stands is its table's `seat` (Map3DHouses.seat_of).
 func _seat(h: Dictionary, type: String) -> Vector2:
 	if not h.has("_seat"):
 		var r := ctx.repo

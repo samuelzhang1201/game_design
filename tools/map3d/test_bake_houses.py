@@ -22,7 +22,7 @@ CENTRE = 32.0     # vertex coords of the toy burg
 CENTRE_COL = 32   # the column the toy sea stops at
 
 RULES = {
-    # density v4 (2026-09-21): the cluster's radius comes from the
+    # density v4: the cluster's radius comes from the
     # group's own fixed house count and that group's per-house density,
     # never from population -- see house_radius_m's own note in
     # bake_houses.py. The real data/screens/map3d/map3d_bake.csv values, so this
@@ -541,8 +541,8 @@ def test_edge_density_feathers_not_a_cliff():
     print("shell counts:", counts)
     print("shell density (per sqm):", [round(v, 6) for v in density])
     last_occupied = max(i for i, c in enumerate(counts) if c > 0)
-    # the core starts outside the landmark's open square (house_plaza_m,
-    # 2026-09-25), which is empty by design
+    # the core starts outside the landmark's open square (house_plaza_m,),
+    # which is empty by design
     first = int(bake_houses.square_inner_m(b, rules, TYPES) // shell_w) + 1
     core = sum(density[first: first + n_shells // 3]) / (n_shells // 3)
     assert last_occupied >= n_shells - 3, (
@@ -736,7 +736,7 @@ def test_the_frontage_share_matches_its_target_on_ample_open_ground():
     cap = rules["house_frontage_share"]
     leak_slack = 0.05
     floor = 0.20
-    # Density v4 (2026-09-21) moved this measurement, and the
+    # Density v4 moved this measurement, and the
     # assertion with it. house_frontage_share is a CAP on what frontage may
     # take of each ring's own quota, never a promise of what is achieved:
     # the achieved share also depends on how much LANE frontage a cluster
@@ -910,7 +910,7 @@ def test_the_world_bake_hands_the_landmark_height_scale_through():
     assert bake_houses.landmark_height_scale(types["church"], RULES) == RULES["house_height_max"]
 
 
-# -- walls and piers (2026-10-01) ------------------------------------------------
+# -- walls and piers ------------------------------------------------
 WALL_RULES = dict(RULES, wall_bins=64, wall_dilate_bins=2, wall_smooth_passes=4, wall_margin_m=18,
                   wall_min_r_m=60, wall_len_m=24, wall_tower_turn_deg=24, wall_tower_every=4,
                   wall_min_houses=8, wall_shore_m=30, wall_river_pull_m=40, pier_len_m=60, pier_root_m=6, pier_search_m=700,
@@ -1027,7 +1027,7 @@ def test_a_port_runs_its_pier_from_the_shore_out_to_sea():
     assert root_vx >= CENTRE_COL - 8 - 0.5, "its landward end meets the bank"
 
 
-# -- cliff harbours and ships (2026-10-04) ----------------------------------------
+# -- cliff harbours and ships ----------------------------------------
 SHIP_RULES = dict(WALL_RULES, pier_cliff_min_shore_m=20, pier_cliff_root_m=-25,
                   pier_cliff_capital_first=1, pier_cliff_scale=1.0, pier_cliff_height_scale=1.0,
                   pier_cliff_root_max_m=-65, pier_cliff_root_step_m=10, pier_gate_reach_m=100,
@@ -1207,7 +1207,7 @@ def test_a_walled_port_opens_a_quay_gate_on_its_pier():
     assert gate["type"] == "wall_gate", "the module nearest the pier is its quay gate"
 
 
-# -- small cliff landings (2026-10-05: 建在崖顶的小城…配一个更小的崖边码头) ---------
+# -- small cliff landings ---------
 STAIR_TYPES = dict(SHIP_TYPES, pier_stair={"role": "pier", "weight": 1.0, "footprint_m": 60.0, "width_m": 60.0,
                                            "depth_m": 57.1, "min_group": "village", "height_m": 32.8})
 
@@ -1252,7 +1252,7 @@ def test_a_low_town_keeps_its_timber_pier_and_a_walled_cliff_town_its_quay_gate(
     assert _circuit_closes([r for r in merged if STAIR_TYPES[r["type"]]["role"] == "wall"])
 
 
-# -- variants (2026-10-10: the houses repeat too much) ---------------------------
+# -- variants (the houses repeat too much) ---------------------------
 
 VARIANT_RULES = dict(RULES, house_wall_palettes=4, house_wall_palette_size=4,
                      house_roof_palettes=4, house_roof_palette_size=3,
@@ -1316,7 +1316,7 @@ def test_a_village_lets_a_town_type_stray_into_its_core_only():
     assert rim.count("cottage_a") > core.count("cottage_a")   # rim_mul 1.5
 
 
-# -- port plains (2026-10-12, R9 and R18: every cliff-edge port on plain ground) --------
+# -- port plains (R9 and R18: every cliff-edge port on plain ground) --------
 PLAIN_RULES = dict(SHIP_RULES, pier_cliff_landings=0, port_plain_rise_m=3, port_plain_blend_m=120,
                    port_plain_corridor_m=80, port_plain_max_cut_m=350, port_plain_max_grade=0.5,
                    port_plain_keep_river_band=1, port_plain_lofty=1)
@@ -1457,7 +1457,7 @@ def test_with_cliff_landings_off_a_cliff_port_never_takes_a_cliff_model():
     assert out and all(STAIR_TYPES[r["type"]]["role"] == "ship" for r in out), "its ships ride off the shore"
 
 
-# -- every port gets the normal pier (2026-10-12: a far landing before none) ------
+# -- every port gets the normal pier (a far landing before none) ------
 def _piers(out):
     return [r for r in out if STAIR_TYPES[r["type"]]["role"] == "pier"]
 

@@ -1,5 +1,5 @@
 extends SessionTest
-## Navigation (2026-09-28, after the UI critique): the bottom bar is
+## Navigation (after the UI critique): the bottom bar is
 ## grouped — the map's lenses and the ruler left, the screens right, a gold
 ## rule between — and ENTER THE COUNCIL is a level primary button.
 
@@ -45,7 +45,7 @@ func test_the_bottom_bar_groups_lenses_left_and_screens_right() -> void:
 	assert_gt(bar.content_height(), 0.0, "the strip measured itself")
 	assert_gte(BottomBar.BAR_HEIGHT, bar.content_height(), "the grouped strip still fits its height")
 
-## MISSIVE (2026-09-28, rebased onto the grouped bar) is a SCREEN: it stands
+## MISSIVE (rebased onto the grouped bar) is a SCREEN: it stands
 ## right of the rule, and its unread count still reads on the flat tab and
 ## keeps the row inside the design viewport.
 func test_the_missive_tab_is_a_screen_and_its_badge_fits() -> void:

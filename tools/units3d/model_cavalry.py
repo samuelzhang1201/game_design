@@ -886,7 +886,7 @@ def _merge(*poses):
 
 def actions(arm):
     neutral = {}
-    # GARRISON stands ON GUARD (2026-09-27: 骑士把盾牌竖起挡在身前，长矛改为
+    # GARRISON stands ON GUARD (骑士把盾牌竖起挡在身前，长矛改为
     # 指向向前，马匹也轻微晃动一下脖颈): the shield raised square in front of him,
     # the lance couched forward as in ATTACK's surge but a touch higher, held
     # through every key; the horse's neck sways gently side to side.
@@ -916,7 +916,7 @@ def actions(arm):
         (121, _merge(guard)),
     ]
 
-    # MARCH is BIG (2026-09-27: 行进动作设计幅度再大一点，人和马都要有动作):
+    # MARCH is BIG:
     # a long stride, a head that nods into every step, and a rider who rocks
     # with the horse — seat, back, shoulders and helmet — rather than riding
     # it like a statue. Read at map size, a small walk is no walk at all.

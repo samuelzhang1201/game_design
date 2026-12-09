@@ -1,6 +1,6 @@
 class_name WarRoomScreen
 extends Control
-## The WAR ROOM screen (2026-10-01, spec 2026-10-01-war-room-design §1):
+## The WAR ROOM screen (spec 2026-10-01-war-room-design §1):
 ## laid exactly over the map panel (GameRoot fits it) like the LEDGER, so the
 ## left column keeps FACTS and the right column the council (invariant 10).
 ## The only WAR ROOM piece that touches the session: it binds the view, redraws it
@@ -22,7 +22,7 @@ var _board_vp: SubViewport
 var _board_screen: MissiveScreen
 var _margin_sig: Array = []   # [sheet, the off-sheet (code, sheet) pairs, none on this sheet] last filled
 ## Where the 3D map DRAWS each regiment, pack px (Map3DView.unit_pack_positions):
-## the room's pieces stand there (2026-10-02: war room的军队单位位置一定要
+## the room's pieces stand there (war room的军队单位位置一定要
 ## 和大地图一致). Read on open and after each state change; the clock is held
 ## while the room is open, so no day moves it in between.
 var _drawn: Dictionary = {}
@@ -43,7 +43,7 @@ func _enter_tree() -> void:
 
 
 func _ready() -> void:
-	# its look is scenes/screens/war_room_screen.tscn (2026-10-02): the frame and
+	# its look is scenes/screens/war_room_screen.tscn: the frame and
 	# the paper slips (war_slip.tres; the margin slip headed by the sheet's title), each under the paper's theme so their words write in its ink; the leather of
 	# ui_war_table 0 is put on in code (_dress_leather)
 	visible = false
@@ -154,7 +154,7 @@ func open() -> void:
 		session.on(&"plans_changed", _view.refresh_plans)
 		_plans.bind(self, _view, %GroundMenu, %PlanForm, %PlanName, %ToolRoll, slip, _orders)
 	# the clock stops and nothing starts it while the room is open 
-	# (2026-10-02: 进入war room时间也一直是暂停的，无法继续，直到下达命令并退出)
+	# (进入war room时间也一直是暂停的，无法继续，直到下达命令并退出)
 	session.clock.hold("war_room")
 	_drawn = _read_drawn()
 	visible = true
@@ -184,7 +184,7 @@ func _show_board_chrome(on: bool) -> void:
 
 
 ## Whether the camera faces the easel's board (or is flying to it): the
-## letters on it count as seen (2026-10-10, GameRoot.missive_board_shown).
+## letters on it count as seen (GameRoot.missive_board_shown).
 func facing_board() -> bool:
 	return visible and _view != null and _view.board_mode() in ["to_board", "board"]
 
@@ -423,7 +423,7 @@ func close(animate := true) -> void:
 		return
 	(%HoverSlip as WarHoverSlip).hide_slip()   # not rolled up with the room's picture
 	# the room as it hangs now: it rolls back up off the screen beneath 
-	# (2026-10-02, the hanging scroll); none when the screen beneath is being
+	# (the hanging scroll); none when the screen beneath is being
 	# replaced (final review I3: nothing is drawn over the new screen)
 	var picture := WarScrollReveal.capture(get_viewport(), get_global_rect()) if animate else null
 	var rect := get_global_rect()
@@ -439,7 +439,7 @@ func close(animate := true) -> void:
 	_dirty = false
 	_view.set_active(false)
 	_view.clear_selection()   # a closed room's selection must never take Escape
-	# let go, but not restarted: the player starts the clock again (2026-10-02)
+	# let go, but not restarted: the player starts the clock again
 	session.clock.release("war_room")
 	closed.emit()
 	if animate and get_parent() != null:
@@ -496,7 +496,7 @@ func _show_slip(lines: Array, view_px: Vector2, left := false) -> void:
 	slip.show_lines(lines, origin + view_px, Rect2(origin, _view.size), left)
 
 
-## A piece picked (2026-10-07: 左上角显示缩小的书, no card beside it —
+## A piece picked (左上角显示缩小的书, no card beside it —
 ## the hover slip has said it already): its folio opens docked in the room's
 ## upper-left, or swaps to it, and the margin slip steps right of the book.
 func _on_piece(code: String) -> void:

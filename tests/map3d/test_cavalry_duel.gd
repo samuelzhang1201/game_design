@@ -1,5 +1,5 @@
 extends GutTest
-## The cavalry in the mixed fight (2026-11-29: 无论是何种兵种，都应该接触混战;
+## The cavalry in the mixed fight (无论是何种兵种，都应该接触混战;
 ## 2026-12-05: 骑兵近身战斗…动作单一没有变化…被击中时就是模型僵硬的移动一下): its
 ## `duel` row names five strikes, two parries and three hit reactions, all in the
 ## installed model, so it pairs and strikes, a blow it takes is answered with a

@@ -1,7 +1,7 @@
 extends GutTest
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
-## ArmySystem (2026-09-17, spec 2026-09-17-regiment-state §2-3): the
+## ArmySystem (spec 2026-09-17-regiment-state §2-3): the
 ## player's regiments carry morale, supplies and training; personnel cohorts
 ## hold the wounded, and the
 ## month's end returns wounded to the ranks; each day eats its share of supplies.
@@ -67,7 +67,7 @@ func test_the_month_returns_wounded_and_the_days_eat_the_supplies() -> void:
 	s.regiments[code]["supplies"] = use + 5
 	# Morale follows the stores in hand as the month turns (spec
 	# 2026-09-30-ledger-supply-design §4); the month itself is eaten a day at
-	# a time (2026-09-30: 军事单位的补给要每天都在以一定速率减少).
+	# a time.
 	var naval := String(r.get("is_naval", "0")) == "1"
 	var mark1 := ArmySystem.morale_mark(repo, ArmySystem.supply_score(repo, use + 5, use), false)
 	var morale1 := 70 if naval else ArmySystem.drift_morale(70, mark1, int(repo.bal("army_morale_drift_per_month")))

@@ -1,5 +1,5 @@
 extends SessionTest
-## Hovering the 3D map (2026-09-18, the migration list's first item):
+## Hovering the 3D map (the migration list's first item):
 ## the country under the pointer takes the left column's card, its live
 ## outline is drawn wider, and a settlement's name follows the cursor — what
 ## the 2D map's hover does. The built scene is git-ignored, so the view loads

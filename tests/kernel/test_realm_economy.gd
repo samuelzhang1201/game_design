@@ -80,7 +80,7 @@ func test_the_day_buckets_spread_the_months_work() -> void:
 	var n := RealmEconomy.compute_count
 	RealmEconomy.realm(data, s)
 	assert_eq(RealmEconomy.compute_count, n, "the month's end had nothing left to do")
-	# The buckets are balanced by manor count (2026-09-14), so no day of the
+	# The buckets are balanced by manor count, so no day of the
 	# month carries much more work than the mean — `index mod 30` put 196
 	# manors on one day against a 117 mean and cost 18 ms.
 	var day_load: Array[int] = []

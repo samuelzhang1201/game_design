@@ -4,8 +4,7 @@ extends Control
 ## a legend of swatch + label + value on the right so no reading depends on
 ## colour alone. slices = [{label, value, color, dimension?}]. A slice with a
 ## `dimension` (a data/screens/ui/resource_icons.csv key) shows that key's art in the
-## legend instead of its label, which becomes the floating tooltip 
-## (2026-09-13).
+## legend instead of its label, which becomes the floating tooltip.
 
 const HEIGHT := 60.0
 const RADIUS := 26.0
@@ -15,7 +14,7 @@ const ICON_PX := 22.0
 
 var slices: Array = []
 ## Whether a slice with art writes its name beside it too (balance
-## ui_dimension_labels, 2026-09-28).
+## ui_dimension_labels).
 var named := false
 
 func _init() -> void:

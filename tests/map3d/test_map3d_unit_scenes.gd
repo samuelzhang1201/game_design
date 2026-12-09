@@ -1,5 +1,5 @@
 extends GutTest
-## Every unit model is a SCENE (2026-10-04: 把兵人模型也改成场景):
+## Every unit model is a SCENE:
 ## scenes/models/units/<model>.tscn inherits its .glb and gives each
 ## surface an editable copy of its material, so the regiments' figures and the
 ## couriers are looked at and changed in the editor. The 3D map stands these
@@ -76,7 +76,7 @@ func test_the_war_rooms_tin_reads_the_scenes_material() -> void:
 
 
 ## The glTF importer loops nothing by itself: a MARCH that does not loop plays one
-## stride and freezes, so the column glides (2026-10-12: 步兵走路很飘, 腿没在动).
+## stride and freezes, so the column glides.
 ## The resting and walking clips of every model are set to LOOP in its .import.
 func test_every_walking_and_resting_clip_loops() -> void:
 	for path in _scenes():

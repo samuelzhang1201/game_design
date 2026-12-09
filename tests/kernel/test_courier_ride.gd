@@ -2,7 +2,7 @@ extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A day's ride and delivery (spec 2026-09-27-courier-core §1). Every
 ## height tier and the weather are forced so the hand sums hold. Since
-## 2026-10-02 (a one-day courier arrives as the day ENDS) he rides
+## (a one-day courier arrives as the day ENDS) he rides
 ## EVENLY: each day what is left over the whole days it takes (day_pace).
 
 var repo: DataRepository
@@ -186,8 +186,8 @@ func _types(events: Array) -> Array:
 	return out
 
 
-## Spec §2's news line (fix round 1, 2026-09-28): once, as the day he rides
-## begins (2026-10-02: 游戏开始信使出发 — said at the day's end, a
+## Spec §2's news line (fix round 1): once, as the day he rides
+## begins (游戏开始信使出发 — said at the day's end, a
 ## one-day courier left and delivered in the same breath); "the capital" only
 ## when he rode from it. GameRoot asks while the clock runs, past the last id
 ## it has said.
@@ -227,7 +227,7 @@ func test_headlines() -> void:
 	assert_string_contains(CourierSystem.headline(repo, {"type": "fuse", "regiment": code}), "undelivered")
 
 
-## 2026-09-28 (he stood still a whole day after play was pressed): the
+## (he stood still a whole day after play was pressed): the
 ## map draws the courier riding his NEXT day, which ride_ahead previews on a
 ## copy — the same points the day then takes him through, nothing written.
 func test_ride_ahead_previews_the_day_exactly_and_writes_nothing() -> void:
@@ -253,14 +253,14 @@ func test_ride_ahead_on_the_delivery_day_ends_on_the_column() -> void:
 	var day := CourierSystem.ride_ahead(repo, s, s.couriers[0])
 	assert_eq(day["points"], [Vector2i(50000, 0), Vector2i(50000, 0)])
 	# 50 km of road costs 50,000 of the day's 160,000: one day, so he rides
-	# 50,000 that day, at an even pace to its end (2026-10-02)
+	# 50,000 that day, at an even pace to its end
 	assert_eq(float(day["share"]), 1.0, "the whole day, never a dash in part of it")
 	assert_true(bool(day["ends"]), "the day delivers as it ends: the map fades him out then")
 	assert_eq(ArmySystem.order_of(repo, s, code), ArmySystem.ORDER_STANDBY)
 	assert_eq(s.couriers.size(), 1, "a preview delivers nothing")
 
 
-## 2026-10-02: the courier arrives as the day ENDS, after the columns
+## the courier arrives as the day ENDS, after the columns
 ## march — so the column stands the whole day its order reaches it
 ## (day_ahead_of: where it stands) and marches on it from the next day, which
 ## day_ahead_of then previews exactly as advance_day's order of events (the
@@ -299,7 +299,7 @@ func test_day_ahead_of_a_garrison_is_where_it_stands() -> void:
 	assert_eq(CourierSystem.day_ahead_of(repo, s, code), at)
 
 
-## 2026-10-02, through the kernel's own day (TickEngine.advance_day): an
+## through the kernel's own day (TickEngine.advance_day): an
 ## order given on day d whose courier is shown "N days" is delivered as the
 ## Nth day ends — not before — and the column marches from the next day.
 func test_the_shown_days_are_day_ends_through_the_tick_engine() -> void:
@@ -407,7 +407,7 @@ func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_positio
 		assert_eq(entry.get("waypoints_m"), [[waypoint.x, waypoint.y]])
 
 
-## 2026-10-02 (显示一个总的到达日): ONE arrival figure — the courier's
+## (显示一个总的到达日): ONE arrival figure — the courier's
 ## ride, then the march at today's pace — wherever days are shown.
 func test_the_arrival_day_is_the_ride_and_then_the_march() -> void:
 	var s := SuiteData.campaign(repo, 7)

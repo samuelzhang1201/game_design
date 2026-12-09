@@ -47,7 +47,7 @@ ALIGN_T = [-0.08326, 0.56313, 0.05812]
 BUDGET = 19000                   # tris, the whole piece (the blueprint's: 23,570)
 MIN_PART_TRIS = 60
 ATLAS = 2048
-STEEL_METAL = 0.25               # the lesson of 2026-09-29: fully metallic plate reads BLACK at 30 px
+STEEL_METAL = 0.25               # the lesson: fully metallic plate reads BLACK at 30 px
 AO_FLOOR = 0.62
 
 # --------------------------------------------------------------- parts ----
@@ -67,7 +67,7 @@ PART_BONES = {
     12: ["hips", "thigh.S"], 20: ["hips", "thigh.S"],
     1: ["hips", "thigh.L", "thigh.R"],                                 # the mail skirt
     0: ["cloak"],                                                      # the cloak (its chains)
-    # pauldrons and the armpits' gussets ride the upper arm WHOLE (2026-09-29: 驻防的手臂动作太扭曲了):
+    # pauldrons and the armpits' gussets ride the upper arm WHOLE:
     # shared with the clavicle / chest by distance, they tore to shreds the moment GARRISON raised the arm
     10: ["upperarm.S"], 32: ["upperarm.S"],
     38: ["upperarm.S"], 27: ["upperarm.S"],
@@ -116,7 +116,7 @@ def sstep(a, b, x):
 def scene():
     sc = bpy.data.scenes.get(SCENE) or bpy.data.scenes.new(SCENE)
     # playback syncing to the audio clock crashed Blender 5.2 on macOS (CoreAudio assert in
-    # BKE_sound_sync_scene, 2026-09-29): play every frame, sound muted
+    # BKE_sound_sync_scene): play every frame, sound muted
     sc.sync_mode = "NONE"
     sc.use_audio = True
     if bpy.context.window:
@@ -298,7 +298,7 @@ def bone_table():
               ("shin." + sd, "thigh." + sd, f(KNEE), f(ANKLE)),
               ("foot." + sd, "shin." + sd, f(ANKLE), foot_toe(sd))]
     B.append(("spear", "hand.R", SPEAR_GRIP, SPEAR_GRIP + Vector((0, 0, 0.3))))
-    # the shield rides its own bone under the left forearm (2026-09-29: 驻防的手臂动作太扭曲了):
+    # the shield rides its own bone under the left forearm:
     # fixed to the forearm, holding it upright before the chest wrenched the whole arm out straight
     sc_, su_ = shield_centre()
     B.append(("shield", "forearm.L", sc_, sc_ + su_ * 0.2))
@@ -678,7 +678,7 @@ def shoot(out_prefix, action, frames=(1,), views=("front", "side", "q"), centre=
 
 
 # ---------------------------------------------------------- the look ----
-# 2026-09-29 (同意): the spear to ~2.6 m, as the blueprint piece's (the runtime sizes a piece
+# (同意): the spear to ~2.6 m, as the blueprint piece's (the runtime sizes a piece
 # by its whole box, spear included: at 2.06 m the man was drawn 1.3x bigger and the spear vanished),
 # and the steel toned down toward the cavalry's warm dark plate (Tripo's delit silver read white).
 SPEAR_LONGER = 0.60              # metres added to the shaft between the fist and the head

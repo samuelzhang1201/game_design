@@ -252,7 +252,7 @@ func test_the_tail_runs_on_from_the_body() -> void:
 		"the second tail's triangles index its own vertices")
 
 
-## A BROKEN line (2026-10-11): its marks stop short of the column with a
+## A BROKEN line: its marks stop short of the column with a
 ## tick across. Road (0,0) -> (100,0) -> (100,50), gap 20, tick 5: the dashes
 ## end at (100, 30) (the last leg 50 -> 30), the tick square to that leg (south):
 ## (95, 30) to (105, 30).

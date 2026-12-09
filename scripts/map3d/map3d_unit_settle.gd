@@ -1,6 +1,6 @@
 class_name Map3DUnitSettle
 extends RefCounted
-## The march's last step (2026-10-14: 步兵行进结束后转驻防的时候，加入Equip.wav
+## The march's last step (步兵行进结束后转驻防的时候，加入Equip.wav
 ## 的音效，注意节奏要和步伐相符): a piece that halts from MARCH into GARRISON keeps
 ## walking at its pace until its lead figure's very next FOOTFALL (army_art.csv
 ## `steps`, the MARCH clip's shares where a foot plants), and only then drops

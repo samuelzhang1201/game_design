@@ -10,7 +10,7 @@ extends Node3D
 ## map3d_tree_card_thin out to map3d_tree_card_thin_far_m (each switch faded
 ## over map3d_tree_card_fade_m), nothing past it (the ground's canopy tint).
 ## Past map3d_lod_trees_m of camera distance the whole wood is HIDDEN
-## (2026-10-10: 镜头抬高到很高，不需要渲染树木 — LOD like other games),
+## (镜头抬高到很高，不需要渲染树木 — LOD like other games),
 ## shown again under it by map3d_lod_margin_m. Built ONCE at load: no
 ## per-pose rebuild. Takes everything from Map3DContext — never the session.
 ## The crown atlas the photo cards wear (tools/map3d/build_tree_atlas.py).
@@ -24,7 +24,7 @@ var _nodes := 0
 ## hides: the layer's own `visible` stays the theme's (Map3DView.set_manor_theme).
 var _woods: Node3D
 var _shown := true
-## Editor preview (2026-10-02: the world opened in the editor's 3D
+## Editor preview (the world opened in the editor's 3D
 ## view): the woods from the pack's bake alone, unowned, never saved.
 @export var preview := false: set = set_preview
 
@@ -87,7 +87,7 @@ func build(p_ctx: Map3DContext) -> void:
 			"Map3DView: no bake/trees.bin — no woods (tools/map3d/bake_trees.py)")
 		return
 	var density := clampf(repo.bal("map3d_tree_density"), 0.0, 1.0) * Map3DQuality.num(ctx.q(), "tree_density", 1.0)
-	# photo cards (2026-10-01: the 3D crowns read fake below a 20 km
+	# photo cards (the 3D crowns read fake below a 20 km
 	# scale): one level, drawn out to map3d_tree_card_far_m
 	var cards := repo.bal("map3d_tree_cards") > 0.0 and ResourceLoader.exists(CROWN_ATLAS) \
 		and not repo.map3d_tree_species.is_empty()
@@ -259,9 +259,9 @@ static func tint_of(range_lohi: Array, i: int) -> Color:
 ## (Map3DLayerWind sets the wind's uniforms on it each frame).
 var material: ShaderMaterial
 
-## The foliage's look (2026-10-01: below a 20 km scale the woods read
+## The foliage's look (below a 20 km scale the woods read
 ## fake — leaf clumps, a hue per crown, a natural saturation, no sheen),
-## edited in the inspector (2026-10-02); the wind's uniforms are
+## edited in the inspector; the wind's uniforms are
 ## Map3DLayerWind's.
 const SWAY_MAT := preload("res://scenes/map3d/materials/tree_sway.tres")
 ## The photo cards' look over the crown atlas, edited in the inspector.

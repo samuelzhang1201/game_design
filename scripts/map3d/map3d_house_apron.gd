@@ -1,6 +1,6 @@
 class_name Map3DHouseApron
 extends RefCounted
-## The skirt round a house's foot (2026-10-12: 房屋脚下加上一点点小小的过渡):
+## The skirt round a house's foot:
 ## packed dirt round a countryside house, brick paving round a town's or a
 ## city's. GEOMETRY only, pure and static: the apron's corners from the mesh's
 ## footprint, and a grid draped on the ground under them; Map3DLayerAprons

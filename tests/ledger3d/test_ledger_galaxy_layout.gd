@@ -91,7 +91,7 @@ func test_the_clusters_settle_apart() -> void:
 	assert_true(lay.settled())
 
 
-## 2026-10-01 (3个cluster布局可以靠的再近一点，node更分散一点; the critic's
+## (3个cluster布局可以靠的再近一点，node更分散一点; the critic's
 ## round 2: the King's inner ring had got tighter while the court's edge
 ## spread): a star repels another cluster's only ledger_galaxy_cross_repel as
 ## hard, so the clusters settle nearer (they still read apart, above), and a

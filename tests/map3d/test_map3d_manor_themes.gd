@@ -1,5 +1,5 @@
 extends SessionTest
-## MANORS on the 3D map (2026-09-19, spec
+## MANORS on the 3D map (spec
 ## 2026-09-19-map3d-manor-themes-design; ECONOMY folded into it the same day):
 ## the ground wears each manor's house colour (ManorPalette) (a LUT the patched Terrain3D shader reads), the
 ## cell edges are ruled in, and a click on land picks the manor. The fixture
@@ -168,10 +168,10 @@ func test_hovering_a_manor_names_it_and_its_holder() -> void:
 		session.kernel.data.resolve_realm("player_realm"))
 
 
-# --- the output badges (2026-09-19: ECONOMY's, folded into MANORS) -------
+# --- the output badges (ECONOMY's, folded into MANORS) -------
 
 ## The busiest manor whose badge the fog still allows to show (Intel, spec
-## 2026-09-28 §1: a badge is a true output figure, so only a manor of a
+## §1: a badge is a true output figure, so only a manor of a
 ## province the crown controls wears one) — every test below needs a manor
 ## whose badge actually draws.
 ## Found once: every test starts the same campaign (seed 42), whose answer

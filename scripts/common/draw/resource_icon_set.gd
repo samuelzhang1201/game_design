@@ -1,7 +1,7 @@
 @tool
 class_name ResourceIconSet
 extends Resource
-## Which art each resource-icon key wears (2026-10-02: the art is
+## Which art each resource-icon key wears (the art is
 ## picked in the editor, not written as a res:// path in a CSV). One saved
 ## resource, assets/2D/icons/resource_icons.tres: open it in the inspector and
 ## drop a texture on a key. The words a key carries — its label, its glyph

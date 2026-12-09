@@ -779,7 +779,7 @@ def arrange():
     return y
 
 
-# The palaces in HIGH DEFINITION (2026-09-30, after seeing them in game:
+# The palaces in HIGH DEFINITION (after seeing them in game:
 # 宫殿的模型还是太丑太失真了 … 多边形可以多一些，整体要清晰，有细节). Only seven stand on the
 # map, so a palace keeps Tripo's OWN UVs and 2K texture — no re-bake, which
 # blurred it — collapsed only to HD_BUDGET, with its colour sharpened by
@@ -935,7 +935,7 @@ def build_hd(t):
             "slate_faces": n_slate}
 
 
-# Flat roofs (2026-09-30, looking at the HD palaces: 房顶怎么那么扭曲，可以修一下
+# Flat roofs (looking at the HD palaces: 房顶怎么那么扭曲，可以修一下
 # 平整一下吗). Tripo models a slate roof as a rippling sheet; each roof face is
 # grown into a PATCH of faces within FLAT_ANGLE_DEG of the patch's own mean
 # normal, and every patch of at least FLAT_MIN_M2 is laid on its best plane
@@ -1004,7 +1004,7 @@ def flatten_roofs(ob):
     return out
 
 
-# Slate roofs laid straight (2026-09-30: 房顶怎么那么扭曲). Flattening fixed the
+# Slate roofs laid straight. Flattening fixed the
 # roofs' SHAPE, but Tripo paints its slates in wavering courses. A palace's roof
 # faces — tilted up past SLATE_NZ and painted slate-coloured in the source
 # texture (darker than SLATE_LUM_MAX and bluer than red by SLATE_BLUE_MIN, so a

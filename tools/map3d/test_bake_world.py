@@ -217,7 +217,7 @@ def test_water_line_never_rises_over_the_joined_stretch():
     assert np.allclose(w, [10.0, 9.0, 8.0, 8.0, 8.0]), w
 
 
-# --- the patchwork (2026-09-19) ------------------------------------------------
+# --- the patchwork ------------------------------------------------
 
 def test_hash01_is_fixed_and_in_range():
     a = bw.hash01(np.arange(1000), 7)

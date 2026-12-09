@@ -17,7 +17,7 @@ func test_default_pack_loads_with_its_world_and_art() -> void:
 	assert_false(repo.burgs.is_empty(), "pack supplies burgs")
 	assert_true(ResourceLoader.exists(repo.index_texture_path),
 		"hit-test bitmap exists: " + repo.index_texture_path)
-	# The sea's distance field (2026-09-13) is baked by the importer beside
+	# The sea's distance field is baked by the importer beside
 	# the index bitmaps, at the canvas size, so the bands line up with the land.
 	assert_true(ResourceLoader.exists(repo.sea_texture_path),
 		"sea distance field exists: " + repo.sea_texture_path)
@@ -182,7 +182,7 @@ func test_the_cell_index_finds_each_land_cell_under_its_centre() -> void:
 	assert_gt(float(hits) / float(checked), 0.97, "%d of %d centres decode to their cell" % [hits, checked])
 
 ## The crown starts with the capital's province and nothing more 
-## (2026-09-13): the king rules the realm, the crown holds one province.
+##the king rules the realm, the crown holds one province.
 func test_the_crown_starts_with_the_capitals_province_only() -> void:
 	var repo := _fresh()
 	var state := SuiteData.campaign(repo, 42)
@@ -191,7 +191,7 @@ func test_the_crown_starts_with_the_capitals_province_only() -> void:
 	assert_eq(MapManors.controlled_provinces(repo, state), [capital_province])
 	assert_gt(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")).size(), 1,
 		"the realm itself is larger")
-	# Two purses (2026-09-14): the lord's holds what the capital
+	# Two purses: the lord's holds what the capital
 	# province's towns hold; the crown's treasury its share of the rest.
 	assert_gt(state.metrics["lord_gold"], 0.0, "seeded from the capital province's towns")
 	assert_almost_eq(state.metrics["lord_gold"],
@@ -200,7 +200,7 @@ func test_the_crown_starts_with_the_capitals_province_only() -> void:
 	assert_almost_eq(state.metrics["treasury"],
 		roundf(WorldLedger.realm_share_town_treasury(repo, state) * repo.bal("pack_treasury_scale")), 0.001)
 
-## data/economy/manor_focus.csv (2026-09-13): every focus names a good the
+## data/economy/manor_focus.csv: every focus names a good the
 ## pack trades and biomes the pack has, and every manor of the capital's
 ## province can work something.
 func test_the_manor_focus_table_fits_the_pack() -> void:
@@ -220,7 +220,7 @@ func test_the_manor_focus_table_fits_the_pack() -> void:
 		for cell: int in MapManors.manors_of_province(repo, province):
 			assert_ne(MapManors.default_focus(repo, cell), "", "%s works something" % MapManors.label_of(repo, cell))
 
-## On the real pack (2026-09-14) the defaults spread the industries
+## On the real pack the defaults spread the industries
 ## and no manor is left without a focus.
 func test_default_focuses_follow_the_packs_terrain() -> void:
 	var repo := _fresh()

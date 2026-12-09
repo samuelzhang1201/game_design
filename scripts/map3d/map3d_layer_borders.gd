@@ -38,8 +38,8 @@ func refresh() -> bool:
 func _build(st: GameState) -> void:
 	var repo := ctx.repo
 	var step := ctx.line_step()
-	# The kingdom border (2026-09-19, spec 2026-09-19-map3d-border-look,
-	# replacing the thin solid black line of 2026-09-18): a band in the realm's
+	# The kingdom border (spec 2026-09-19-map3d-border-look,
+	# replacing the thin solid black line): a band in the realm's
 	# own colour inside each outline, fading inward — ONE mesh, the colour per
 	# vertex; where two kingdoms meet each draws its band on its own side — a
 	# pale halo, and the warm ink line over both.
@@ -66,7 +66,7 @@ func _build(st: GameState) -> void:
 				kept_colours.append(band_colours[bi])
 		bands = kept_bands
 		band_colours = kept_colours
-	# the looks are Map3DLayerLines' line .tres (2026-10-02: the
+	# the looks are Map3DLayerLines' line .tres (the
 	# inspector's); each kingdom's band wears its realm's colour per vertex
 	lines.set_lines("KingdomBand", bands, Map3DLayerLines.KINGDOM_BAND, Map3DPriority.KINGDOM_BAND,
 		band_colours)
@@ -78,7 +78,7 @@ func _build(st: GameState) -> void:
 		Map3DPriority.REALM_GLOW)
 
 
-## The player's own realm, lit (2026-10-12: 王国疆域加一圈淡淡的亮边 —
+## The player's own realm, lit (王国疆域加一圈淡淡的亮边 —
 ## the far view's focal point): its outline's inward rings on land only, which
 ## lines/realm_glow.tres draws as a pale rim fading inward.
 func realm_glow_lines(st: GameState, step: float) -> Array:

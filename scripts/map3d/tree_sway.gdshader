@@ -1,12 +1,12 @@
 shader_type spatial;
-// The woods' clumps (Map3DTreeMesh) swaying in the wind (2026-09-30):
+// The woods' clumps (Map3DTreeMesh) swaying in the wind:
 // each crown leans down the wind and back on its own phase, more the higher
 // up the tree, the trunk's foot still. Map3DLayerWind sets wind_time (it
 // runs only while the clock does) and the rest from the world's Wind node.
 // Colour is the mesh's vertex colour times the instance's tint, both sRGB:
 // Forward+ hands COLOR over unconverted, so it is turned linear here.
 //
-// FOLIAGE, not plastic (2026-10-01: 树木一旦把标尺拉到20km以下就非常丑非常
+// FOLIAGE, not plastic (树木一旦把标尺拉到20km以下就非常丑非常
 // 假): every crown is broken into LEAF CLUMPS by a world-space noise
 // (leaf_m across) that darkens the gaps and tilts the normal, faded out where
 // a pixel covers more than a clump so it never shimmers far away; each crown

@@ -31,7 +31,7 @@ func test_non_character_portrait_has_no_badge() -> void:
 	assert_null(p.get_node_or_null("Gen_Badge"))
 	assert_ne(p.get_child_count(), 0)  # default visual built
 
-## User ruling (2026-08-29): every council minister has full-body art in
+## User ruling: every council minister has full-body art in
 ## assets/2D/portraits/cast/full/ (the two provided artworks reused by archetype
 ## until per-minister art lands).
 func test_full_art_exists_for_all_five_ministers() -> void:

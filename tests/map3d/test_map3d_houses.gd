@@ -76,7 +76,7 @@ func test_the_result_is_bucketed_by_type() -> void:
 			assert_eq(String(h["type"]), type, "every row is in its own bucket")
 
 
-## density v4 (2026-09-21): a cluster's radius is the group's fixed
+## density v4: a cluster's radius is the group's fixed
 ## house COUNT at that group's own ground-per-house, and the footprint is
 ## that radius over the built share — population plays no part in either.
 func test_the_cluster_and_footprint_radius_match_the_bake_table() -> void:
@@ -111,7 +111,7 @@ func _total(buckets: Dictionary) -> int:
 	return n
 
 
-## 2026-10-10 (more house variants): the bake's width stretch and tint
+## (more house variants): the bake's width stretch and tint
 ## indices load, and a blank cell means "no stretch, hash the tint".
 func test_the_bakes_stretch_and_tint_columns_load() -> void:
 	var path := RunDir.dir("map3d_houses").path_join("variants.csv")

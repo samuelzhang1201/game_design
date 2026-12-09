@@ -22,20 +22,20 @@ R, A_REST, HB_REST = G["R"], G["A_REST"], G["HB_REST"]
 NF = 120
 
 P = {  # every number of the stance, in the REST body's frame (metres, degrees); -Y is forward, +X his left
-    # after the reference (2026-09-29, the middle hoplite): crouched low on wide-set feet, the
+    # after the reference (the middle hoplite): crouched low on wide-set feet, the
     # shield square before the body from chin to thigh, the spear held high by the head and driven
     # down across the front of the shield, its head low before him
     "lean": 12.0, "spine_lean": 6.0, "crouch": 0.14,
-    # (2026-09-30: 盾牌抬起到下巴附近) the rim at his chin; the face turned back against the
+    # the rim at his chin; the face turned back against the
     # chest's own turn, so it faces straight ahead
     "shield_c": (0.02, -0.33, 1.27),
     "shield_face": (0.17, -1.0, 0.08),
     "rim_side": 0.04, "via_up": 0.45, "via_front": 0.24,   # the shaft passes before the shield's upper face
-    # (2026-09-30: 右手举矛的地方需要在修复的合理些) overhand, the upper arm raised out to the side
+    # overhand, the upper arm raised out to the side
     # and the elbow out, the fist beside and outside the helmet at eye height
     "grip": (-0.34, 0.12, 1.70),
     "slide": 0.35,                           # the spear pushed forward through the fist
-    # level (2026-09-30): the shaft level with his eyes, straight ahead; else through the point above
+    # level: the shaft level with his eyes, straight ahead; else through the point above
     "level": True, "eye_up": 0.12, "pitch": 0.0, "yaw": 6.0,
     "elbow_pole_R": (-1.0, 0.3, 0.3),
     "elbow_pole_L": (1.0, 0.1, -0.7),         # the shield elbow down and out
@@ -43,7 +43,7 @@ P = {  # every number of the stance, in the REST body's frame (metres, degrees);
     "grip_shift_L": (0.0, 0.0, 0.02),         # ...and nudged from its centre
     "twist_share_ua": 0.6,
     # the feet wide, the left a little forward, the knees out over the toes
-    # (2026-09-30: 左腿弯曲向前，右腿在后，侧向打开，身体压低) the left foot forward under a bent
+    # the left foot forward under a bent
     # knee, the right back and wide, turned out; the hips turned left-side forward, the chest part back
     "foot_L": (0.20, -0.32), "foot_R": (-0.24, 0.48), "foot_out_L": 10.0, "foot_out_R": 45.0,
     "knee_pole_L": (0.25, -1.0, 0.0), "knee_pole_R": (-0.35, -1.0, 0.2),
@@ -162,7 +162,7 @@ def pose(t):
     # the spear arm: the fist overhand, the shaft over the rim, the head bobbing a little about it
     g = D @ Vector(P["grip"])
     if P["level"]:
-        # LEVEL with his eyes (2026-09-30: 长矛太往下了，抬起来，和士兵的视线方向平齐): the fist
+        # LEVEL with his eyes: the fist
         # at eye height, the shaft straight ahead in the WORLD, whatever the lean, bobbing a little
         g.z = head_head.z + P["eye_up"]
         pitch = math.radians(P["pitch"] + P["bob"] * math.sin(w + 0.4))

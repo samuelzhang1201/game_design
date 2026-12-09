@@ -1,7 +1,7 @@
 class_name Map3DEnvironment
 extends RefCounted
 ## What the graphics tier and the camera do to the 3D map's sky, sun and
-## SubViewport. The LOOK is not here (2026-10-02: edited in the
+## SubViewport. The LOOK is not here (edited in the
 ## editor): the sky, ambient, tonemap, effects and grade are
 ## scenes/map3d/world_environment.tres on the world's Environment
 ## (Map3DSky, which also follows the camera's distance), the sun's light and

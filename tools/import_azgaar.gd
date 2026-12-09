@@ -1255,7 +1255,7 @@ func _run() -> int:
 	if not _write_text(out_data + "/geography/cells.csv", out):
 		return 1
 
-	# --- political/manors.csv + world_cell_index.png (2026-09-13) ----------
+	# --- political/manors.csv + world_cell_index.png ----------
 	# One named manor per land cell (MANOR_SYSTEM.md §1): a burg's cell takes
 	# the burg's name, every other cell a name forged in its culture's bank
 	# (ManorNames / NameForge, seeded from the export's own seed). The cell
@@ -1355,7 +1355,7 @@ func _run() -> int:
 		return bid if bid > 0 else -1)
 	if not _save_png(biome_img, out_art + "/world_biome_index.png"):
 		return 1
-	# The sea's distance field (2026-09-13): every pixel its distance to land
+	# The sea's distance field: every pixel its distance to land
 	# in native px, for SeaLayer's bands. Seconds of GDScript, once.
 	if not _save_png(MapIndex.bake_sea_distance(biome_img), out_art + "/world_sea_distance.png"):
 		return 1

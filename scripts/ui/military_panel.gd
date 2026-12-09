@@ -5,7 +5,7 @@ extends VBoxContainer
 ## is mostly made of, and the neighbours' strength as far as it is commonly
 ## known. Kernel truth through the ledger and the pack; refreshed on show.
 ##
-## It lives in the LEFT column (2026-09-10: the left column is
+## It lives in the LEFT column (the left column is
 ## the facts column) while the MILITARY layer is on, in place of the realm
 ## dashboard, with the regiments themselves drawn on the map beside it.
 
@@ -13,7 +13,7 @@ extends VBoxContainer
 ## enters the tree (Session.of). A node used before it enters is handed it.
 var session: Session
 
-## CLOSE (2026-09-27: opened from a regiment's card now the tab is gone).
+## CLOSE (opened from a regiment's card now the tab is gone).
 signal closed
 signal recruitment_requested
 signal prisoners_requested
@@ -23,7 +23,7 @@ var _title: Label
 var _summary: Label
 var _arms: BarChart
 var _regiments: BarChart
-## Text rows, not a bar (2026-09-28: a neighbour's strength is fogged —
+## Text rows, not a bar (a neighbour's strength is fogged —
 ## Intel — and a bar chart cannot draw an estimate's WORDS instead of a
 ## number).
 var _neighbours: VBoxContainer
@@ -40,7 +40,7 @@ static func attach(column: BoxContainer) -> MilitaryPanel:
 	return p
 
 ## The host as the game makes it: scenes/panels/military_panel.tscn 
-## (2026-10-02: the look lives in the editor), its lines theme kinds the
+## (the look lives in the editor), its lines theme kinds the
 ## column's theme inks; hidden until the host is asked for.
 static func create() -> MilitaryPanel:
 	return (load("res://scenes/panels/military_panel.tscn") as PackedScene).instantiate()

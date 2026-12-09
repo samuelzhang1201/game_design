@@ -114,12 +114,12 @@ static func ribbon(pts: PackedVector2Array, half: PackedFloat32Array) -> PackedV
 ## The B-spline above only approximates, which is fine for a decorative shore
 ## but wrong for a border: a kingdom's outline is the merge of real province
 ## loops, and drifting inside them means the line no longer sits on the
-## boundary it claims to draw (2026-09-13). Catmull-Rom keeps the fit
+## boundary it claims to draw. Catmull-Rom keeps the fit
 ## and still smooths everything between the points.
 ##
 ## Uniform knots overshoot: a short Voronoi edge sitting between two long
 ## ones gets a tangent scaled by its long neighbours, and the curve loops or
-## cusps past the short span (2026-09-19: 108 self-crossings, 58
+## cusps past the short span (108 self-crossings, 58
 ## back-tracking vertices on the default pack's kingdom borders). CENTRIPETAL
 ## knots (alpha 0.5, Barry-Goldman) size each span's parameter interval by
 ## the square root of its chord length, so a short edge gets a short
@@ -168,7 +168,7 @@ static func smooth_closed_through(pts: PackedVector2Array, steps: int,
 		var p3: Vector2 = 2.0 * p2 - p1 if pin[(i + 1) % n] == 1 else p[(i + 2) % n]
 		# Centripetal knots (alpha 0.5, Barry-Goldman): a short edge between
 		# long ones can neither cusp nor loop (the uniform form made 108 curls
-		# on the default pack, 2026-09-19).
+		# on the default pack).
 		var t1 := maxf(sqrt(p0.distance_to(p1)), 1e-4)
 		var t2 := t1 + maxf(sqrt(p1.distance_to(p2)), 1e-4)
 		var t3 := t2 + maxf(sqrt(p2.distance_to(p3)), 1e-4)

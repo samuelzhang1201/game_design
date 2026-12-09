@@ -169,7 +169,7 @@ static func _ico(subdiv: int) -> Array:
 	return [v, out]
 
 
-## The same clump as PHOTO CARDS (2026-10-01: below a 20 km scale the
+## The same clump as PHOTO CARDS (below a 20 km scale the
 ## 3D crowns read fake): one camera-facing card per crown, drawn by
 ## tree_card.gdshader from the crown atlas. Every corner of a card sits at its
 ## crown's centre; CUSTOM0 carries (corner x, corner y, half size m, atlas

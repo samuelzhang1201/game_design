@@ -1,7 +1,7 @@
 # scripts/kernel/war_folio.gd
 class_name WarFolio
 extends RefCounted
-## The WAR ROOM folio's right page and drill tabs (2026-10-01, spec
+## The WAR ROOM folio's right page and drill tabs (spec
 ## 2026-10-01-war-room-design §4). Sections are data/screens/war_room/war_folio_sections.csv
 ## rows, each with a builder here; every figure is gated by Intel (exact for
 ## the crown's own, so intel P2's blur reaches the folio unchanged). Training
@@ -45,7 +45,7 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 	return out
 
 
-## The DOCKED folio's single page (2026-10-08: the book shrinks to the
+## The DOCKED folio's single page (the book shrinks to the
 ## room's upper-left): the regiment's name and the rows an officer reads at a
 ## glance — heads by arm, morale, stores with their days, the line, the ground,
 ## the order and the pace. {title, rows: [{label, text}]}; gated by Intel like

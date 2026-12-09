@@ -270,7 +270,7 @@ func test_a_zero_length_turn_still_ends_the_frame() -> void:
 	assert_true(driver.is_duelling(a[0]["anim"]), "it returned")
 
 
-## Stepping in and out (2026-11-21: 兵人上前靠近对手时是平移滑过去的，没有迈步).
+## Stepping in and out.
 ## The infantry's own numbers: MARCH 1.1 s a loop walks stride 1.4838 model m.
 const CLIP_S := 1.1
 const STRIDE := 1.4838

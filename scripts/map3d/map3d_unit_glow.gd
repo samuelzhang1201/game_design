@@ -1,6 +1,6 @@
 class_name Map3DUnitGlow
 extends RefCounted
-## A selected regiment piece's glow (2026-10-10: the selection is a faint
+## A selected regiment piece's glow (the selection is a faint
 ## glow under the piece, never a box or a number): a flat quad, child of the
 ## piece's formation node, lying on its SEAT under the figures — the node is
 ## tilted to the seat's plane, so the quad is too — depth-tested so the figures

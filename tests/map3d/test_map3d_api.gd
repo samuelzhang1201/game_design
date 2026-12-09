@@ -3,7 +3,7 @@ extends SessionTest
 ## argument count and signal of Map3DView that the screens, GameRoot, tools
 ## and tests use — pinned BEFORE the view is split, and run after every task
 ## of the refactor. A name may move into a layer, but the view must keep a
-## forwarder with the same shape. (2026-10-02: the statics, constants and
+## forwarder with the same shape. (the statics, constants and
 ## properties pins went — every one has a typed caller in tests or scripts,
 ## which fails to compile on the same break; the node paths are
 ## test_map3d_scene.gd's. The method shapes stay: Map3DInput and the HUD

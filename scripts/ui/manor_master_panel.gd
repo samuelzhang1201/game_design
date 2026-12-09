@@ -1,6 +1,6 @@
 class_name ManorMasterPanel
 extends VBoxContainer
-## The Manor Master (MANOR_SYSTEM.md §6, 2026-09-13): every manor on
+## The Manor Master (MANOR_SYSTEM.md §6): every manor on
 ## the map in one sortable table — name, house, value, and on hover its
 ## province, people, tax and buildings — in the LEFT column
 ## while the MANORS layer is lit, the way ECONOMY puts its panel there.
@@ -44,7 +44,7 @@ static func attach(column: BoxContainer) -> ManorMasterPanel:
 	return p
 
 ## The table as the game makes it: scenes/panels/manor_master_panel.tscn 
-## (2026-10-02: the look lives in the editor) — the table wears the theme's
+## (the look lives in the editor) — the table wears the theme's
 ## ManorTable kind, written in the column's ink — hidden until MANORS is lit.
 static func create() -> ManorMasterPanel:
 	return (load("res://scenes/panels/manor_master_panel.tscn") as PackedScene).instantiate()
@@ -216,8 +216,8 @@ func _rebuild() -> void:
 	_fill_houses(houses, crown)
 	_fill_tree()
 	var scope := "the realm" if not _all else "the map"
-	# Two figures side by side read as one ("holds 12, 364 gold",
-	# 2026-09-28): each says what it counts.
+	# Two figures side by side read as one ("holds 12, 364 gold",):
+	# each says what it counts.
 	_summary.text = "%d manors in %s — the crown holds %d of them, for %s gold a month in taxes%s" % [
 		cells.size(), scope, crown_count, UiPalette.format_int(rents),
 		"; %d more than the table shows" % _left_out if _left_out > 0 else ""]
@@ -274,7 +274,7 @@ func _fill_tree() -> void:
 		# "Manor" and says "Crown"; the tooltip carries every word.
 		item.set_text(0, String(r["label"]).trim_suffix(" Manor"))
 		item.set_text(1, "Crown" if String(r["house"]) == "The crown" else String(r["house"]))
-		# The holding house's arms before its name (2026-09-15).
+		# The holding house's arms before its name.
 		var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, String(r["family"]))
 		if arms != null:
 			item.set_icon(1, arms)

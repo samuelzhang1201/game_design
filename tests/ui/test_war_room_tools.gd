@@ -96,7 +96,7 @@ func test_a_box_over_our_units_selects_them_after_red_work() -> void:
 	assert_eq(view.plan_input().sel_side, "red")
 	var code := String(_land_piece(screen)["code"])
 	var roll := screen.get_node("%ToolRoll") as WarToolRoll
-	roll.slot("blue", "blue").pressed.emit("blue")   # ours lit: a plain drag boxes our units (2026-10-11)
+	roll.slot("blue", "blue").pressed.emit("blue")   # ours lit: a plain drag boxes our units
 	_box_round(view, _drawn_spot(screen, code), 90.0, false)
 	assert_eq(view.plan_input().sel_side, "blue")
 	assert_true(code in view.plan_input().sel, "the boxed unit is chosen")

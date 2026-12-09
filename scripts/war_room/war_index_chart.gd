@@ -1,7 +1,7 @@
 class_name WarIndexChart
 extends RefCounted
-## The graticule index (2026-10-02, spec 2026-10-02-war-room-v2 §2.3):
-## the continent drawn on parchment (2026-10-02: its coast inked, the
+## The graticule index (spec 2026-10-02-war-room-v2 §2.3):
+## the continent drawn on parchment (its coast inked, the
 ## sea washed and lined), every war_sheet_deg cell ruled faint, the land's
 ## framed in rubric; a click on a land cell lays its
 ## sheet (after the war marker is tossed onto it). Pure: an Image and a pick
@@ -26,7 +26,7 @@ static func image(repo: DataRepository, px: int) -> Image:
 		var y := clampi(int(MapCoords.cell_rect(repo, Vector2i(0, row), deg).position.y * k), 0, ih - 1)
 		_blend_rect(img, Rect2i(0, y, px, 1), faint)
 	var rubric: Color = pal["rubric"]
-	rubric.a = repo.bal("war_chart_frame_alpha")   # the cells stay second to the coast (the critic, 2026-10-02)
+	rubric.a = repo.bal("war_chart_frame_alpha")   # the cells stay second to the coast (the critic)
 	for s: Dictionary in WarSheets.series(repo):
 		var r: Rect2 = s["cell"]
 		var a := Vector2i(r.position * k).clamp(Vector2i.ZERO, Vector2i(px - 1, ih - 1))
@@ -79,7 +79,7 @@ static func _burn_rim(img: Image, ink: Color, reach: int, alpha: float) -> void:
 		_blend_rect(img, Rect2i(w - 1 - k, 0, 1, h), c)
 
 
-## The chart's ground (2026-10-02: 选择地图的格子那个纸也换成羊皮纸，然后画
+## The chart's ground (选择地图的格子那个纸也换成羊皮纸，然后画
 ## 上整个大陆地图的形状): parchment blotched toward its aged colour and darker at
 ## the rim, the sea washed in sea ink with two water lines following the
 ## shore, the coast inked — the land read from the pack's relief bitmap at its

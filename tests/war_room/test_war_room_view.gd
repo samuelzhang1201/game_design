@@ -541,7 +541,7 @@ func _drag(from: Vector2, to: Vector2, shift := false) -> void:
 	view._gui_input(r)
 
 
-## 2026-10-11: with the blue row lit (its crayon: nothing in hand) a
+## with the blue row lit (its crayon: nothing in hand) a
 ## PLAIN drag from open table draws the chalk box and selects our pieces in
 ## it; the table does not pan.
 func test_a_plain_drag_with_the_blue_row_lit_boxes_our_pieces() -> void:
@@ -828,7 +828,7 @@ func test_the_sheet_and_the_chart_lie_on_the_oak_table() -> void:
 	assert_almost_eq(feet, floor_y, 0.002, "and its feet still stand on the room's floor")
 
 
-## R10 (2026-10-12): the chart leans on a reading stand by the key.
+## R10: the chart leans on a reading stand by the key.
 func test_chart_leans_by_the_key() -> void:
 	view.lay_sheet(0)
 	var chart := view.get_node("%IndexChart") as MeshInstance3D
@@ -1091,7 +1091,7 @@ func test_entering_the_board_flies_the_camera_square_in_front_of_it_and_back() -
 	assert_almost_eq(cam.transform.origin.distance_to(before.origin), 0.0, 0.001, "back where it left")
 
 
-## 2026-10-07: a march's arrow pinned on the table still hung over the
+## a march's arrow pinned on the table still hung over the
 ## board after the camera turned to it. The HUD's marks are the table's.
 func test_the_huds_marks_are_put_away_while_the_board_holds_the_camera() -> void:
 	var p: Dictionary = WarRoom.pieces(repo, state)[0]
@@ -1462,7 +1462,7 @@ func test_closing_at_a_near_lean_unbinds_the_patch_and_reopening_redraws_it() ->
 	assert_gt((view.get_node("%DetailViewport") as SubViewport).size.x, 2)
 
 
-## 2026-10-07: a pointer resting on a piece names the piece (its combat
+## a pointer resting on a piece names the piece (its combat
 ## figures), never the ground under it.
 func test_resting_on_a_piece_reads_the_piece_not_the_ground() -> void:
 	view.lay_sheet(int(WarRoom.pieces(repo, state)[0]["sheet"]))
@@ -1478,7 +1478,7 @@ func test_resting_on_a_piece_reads_the_piece_not_the_ground() -> void:
 	assert_signal_emit_count(view, "piece_hovered", 1, "once per rest")
 
 
-## 2026-10-07: the supply lines are gold ribbons on the table that end
+## the supply lines are gold ribbons on the table that end
 ## where the piece stands NOW, following it as it is pushed.
 func test_a_flowing_supply_line_is_laid_and_follows_its_piece() -> void:
 	var p := _first_land_piece_anywhere()
@@ -1500,7 +1500,7 @@ func test_a_flowing_supply_line_is_laid_and_follows_its_piece() -> void:
 	assert_ne(view.supply_mesh(), before, "laid again to the piece's new place")
 
 
-## 2026-10-11: a FRONT line is drawn on its own dark dashed mesh, never
+## a FRONT line is drawn on its own dark dashed mesh, never
 ## the gold ribbon; flowing again, the dashes go.
 func test_a_broken_supply_line_is_laid_dark_dashed() -> void:
 	var p := _first_land_piece_anywhere()
@@ -1528,7 +1528,7 @@ func _first_land_piece_anywhere() -> Dictionary:
 	return {}
 
 
-## 2026-10-08 (spec 2026-10-08-war-room-draw-orders rulings 10, 19):
+## (spec 2026-10-08-war-room-draw-orders rulings 10, 19):
 ## drafts on one drawn path are ONE arrow; the arrow a march being edited
 ## draws is the pending one alone; sealed and marching, it stays an arrow
 ## whose tail leaves the piece where it is drawn.

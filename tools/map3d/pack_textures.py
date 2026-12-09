@@ -18,7 +18,7 @@ SIZE = 2048
 DEFAULT_ROUGH = 0.85  # for a set that ships no roughness map
 # The grass, upland and snow layers are aerial pictures now (pack_aerial.py);
 # their old Poly Haven sets (leafy_grass, rocky_trail, snow_02) were deleted
-# with their sources on 2026-10-01. Sets fetched as JPEGs (the Blender MCP's
+# with their sources. Sets fetched as JPEGs (the Blender MCP's
 # Poly Haven download, or the Poly Haven API) — hence first(), below.
 SETS = ["dry_decay_leaves", "dirt_floor", "excavated_soil_wall", "sand_03",
         # Not terrain layers: the roads' surface (road_line.gdshader) and the

@@ -385,7 +385,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 		mapping[id] = fragment_ids
 	return ""
 
-## Each split-off leaf takes a free officer of its realm qualified for its arm (2026-11-30;
+## Each split-off leaf takes a free officer of its realm qualified for its arm (
 ## `MilitaryCommanders.pick`). He is one of the leaf's own fit people named — a noble's place
 ## before a commoner's, by cohort ID — so no head is added. No free officer, or no fit person,
 ## leaves the leaf vacant.

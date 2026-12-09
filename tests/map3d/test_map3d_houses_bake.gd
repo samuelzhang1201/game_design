@@ -26,8 +26,8 @@ func before_all() -> void:
 	_picker.ctx = ctx
 
 
-## A town's wall, a port's pier (2026-10-01) and its moored ships
-## (2026-10-04) are laid by their own rules, not by the house passes: the
+## A town's wall, a port's pier and its moored ships
+## are laid by their own rules, not by the house passes: the
 ## cluster and the sea tests below take houses only, and these kinds have
 ## their own tests at the end.
 func _laid(r: Dictionary) -> bool:
@@ -52,7 +52,7 @@ func test_no_house_stands_in_the_sea() -> void:
 	var worst := ""
 	for r: Dictionary in _rows:
 		# a pier and a ship stand on the water; a town wall closes along its
-		# shore (2026-10-05: 有城墙必须要合拢), its foot at the waterline,
+		# shore, its foot at the waterline,
 		# which the game's 50 m cells read as sea
 		if ["pier", "ship", "wall"].has(_role(r)):
 			continue
@@ -65,7 +65,7 @@ func test_no_house_stands_in_the_sea() -> void:
 	assert_eq(wet, 0, "every one of %d houses is on land; first wet: %s" % [_rows.size(), worst])
 
 
-## 2026-09-25 (标志性建筑要在中间附近): a settlement is laid out round
+## (标志性建筑要在中间附近): a settlement is laid out round
 ## its LANDMARK's own spot (rank 0), which moves off water or a slope, and
 ## its cluster is the group's house radius grown by the landmark's square.
 func test_every_house_is_inside_its_own_cluster() -> void:
@@ -119,7 +119,7 @@ func test_every_type_used_is_in_the_table() -> void:
 			String(r["type"]) + " is a known house type")
 
 
-## 2026-10-01 (城镇的外围能增加城墙): every settlement with `walls` in its
+## (城镇的外围能增加城墙): every settlement with `walls` in its
 ## features and a cluster to ring wears a wall with at least one gate, and
 ## every module of it stands outside its houses, round them.
 func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
@@ -155,7 +155,7 @@ func test_a_walled_town_wears_a_wall_with_a_gate_round_its_houses() -> void:
 	assert_gt(walled, 20, "the pack's walled towns are walled")
 
 
-## 2026-10-01 (码头延伸到海里): a pier runs from the bank out to sea — its
+## (码头延伸到海里): a pier runs from the bank out to sea — its
 ## landward end on land or at the shore, its head over water — and only a
 ## port has one.
 func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
@@ -177,7 +177,7 @@ func test_a_pier_runs_from_the_shore_out_to_sea() -> void:
 	assert_gt(piers, 20, "the pack's ports have piers")
 
 
-## 2026-10-04 (港口城市停留在港口的船舶装饰 … 根据大小1-2艘): every ship rides
+## (港口城市停留在港口的船舶装饰 … 根据大小1-2艘): every ship rides
 ## on the water at a port, one or two to
 ## a port by its size, each a type its group allows.
 func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
@@ -196,7 +196,7 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 		assert_gte(order.find(group), order.find(String(t["min_group"])), code + "'s " + String(r["type"]) + " is one its " + group + " allows")
 		per_port[code] = int(per_port.get(code, 0)) + 1
 		# its centre in the game's sea: a hull moored alongside a pier 
-		# (2026-10-04: 船要规整的贴着码头停留) reaches toward the shore, and the game's
+		# reaches toward the shore, and the game's
 		# 50 m cells are coarser than the drawn coast the bake tests its hull on
 		var p := Map3DGeometry.world_to_pack(_meta, Vector2(float(r["x_m"]), float(r["z_m"])))
 		assert_lt(_picker.cell_at(p), 0, "%s's %s floats on the water" % [code, r["type"]])
@@ -206,7 +206,7 @@ func test_ships_ride_on_the_water_at_ports_one_or_two_by_size() -> void:
 	assert_gt(per_port.size(), 50, "the pack's ports moor ships")
 
 
-## 2026-10-12 (R9: 不要使用带有悬崖高的码头，全部使用普通版码头): no
+## (R9: 不要使用带有悬崖高的码头，全部使用普通版码头): no
 ## `pier_cliff` or `pier_stair` is laid (`pier_cliff_landings` 0), and every
 ## port with sea in reach takes exactly one timber `pier`. Sea in reach: the
 ## game's sea (the picker's cells, the bake's own water) within

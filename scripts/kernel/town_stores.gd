@@ -1,6 +1,6 @@
 class_name TownStores
 extends RefCounted
-## Each realm town's strategic stores (2026-10-07, spec
+## Each realm town's strategic stores (spec
 ## docs/superpowers/specs/2026-10-07-army-supply-lines-design.md §2–3):
 ## GameState.town_stock, burg -> {crown, lord, house} in SUPPLY UNITS. Every
 ## manor of the realm feeds the nearest town of its province (the catchment);

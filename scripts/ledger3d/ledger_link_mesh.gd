@@ -9,7 +9,7 @@ extends RefCounted
 ## carries its own end's star and the far end's — seed, drawn radius and
 ## whether it is the selected one (CUSTOM2 here, CUSTOM3 there) — so the shader
 ## moves both ends by the very wobble their stars are drawn with 
-## (2026-10-01: a larger wobble must not leave a link's end behind). Pure arrays.
+## (a larger wobble must not leave a link's end behind). Pure arrays.
 
 const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
 	| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \

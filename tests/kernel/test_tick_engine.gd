@@ -19,7 +19,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	# stock and the pools move only by what is settled here.
 	for rc: String in s.regiments:
 		s.regiments[rc]["supplies"] = ArmySystem.supply_use(data, Units.row(data, rc, s), s) * 6
-	# Two purses (2026-09-14): the lord's own provinces in full, the
+	# Two purses: the lord's own provinces in full, the
 	# crown's treasury its share of the rest (RealmEconomy.purses).
 	var p := RealmEconomy.purses(data, s)
 	var salaries := 0
@@ -171,7 +171,7 @@ func test_the_crowns_provinces_pay_their_taxes_each_month() -> void:
 			assert_eq(int(d["delta"]), grown)
 	assert_true(found, "your own provinces' taxes are a line of the lord's purse")
 
-## The day (2026-09-13): advance_day steps the works and the day;
+## The day: advance_day steps the works and the day;
 ## the thirtieth day's end is a tick, which resets the day and steps the
 ## works again, so a work takes exactly its build_days days.
 func test_days_step_works_and_the_thirtieth_is_a_tick() -> void:
@@ -213,7 +213,7 @@ func test_days_step_works_and_the_thirtieth_is_a_tick() -> void:
 	assert_eq(finished_at_day, 1 + need, "it stood on the day its artisans had it done")
 	assert_eq(MapManors.buildings_of(s, cell), ["palisade"])
 
-## A work longer than a month survives the tick (2026-09-14): the day
+## A work longer than a month survives the tick: the day
 ## count carries across a GameState.day rollover to 1 and a tick increment,
 ## so a building started in one tick can finish in the next.
 func test_a_work_longer_than_a_month_survives_the_tick() -> void:
@@ -264,7 +264,7 @@ func test_a_work_longer_than_a_month_survives_the_tick() -> void:
 	assert_eq(s.absolute_day(), 1 + need, "it stands on the day its artisans had it done")
 	assert_eq(MapManors.buildings_of(s, cell), ["manor_house"])
 
-## A finished building works each tick (2026-09-13): a market's tolls
+## A finished building works each tick: a market's tolls
 ## are a treasury line of their own.
 func test_the_crowns_buildings_pay_each_tick() -> void:
 	var s := SuiteData.campaign(data, 42)
@@ -284,7 +284,7 @@ func test_the_crowns_buildings_pay_each_tick() -> void:
 	assert_true(found, "the tolls are a line of their own")
 
 
-## 2026-10-06 (顶栏日期滞后一天): GameState.day is the day being PLAYED —
+## (顶栏日期滞后一天): GameState.day is the day being PLAYED —
 ## the date the top bar shows. The reign's opening tick ends no day, so day 1
 ## is played; advance_day ends the running day (a column due that day arrives
 ## then) and only then turns the calendar.

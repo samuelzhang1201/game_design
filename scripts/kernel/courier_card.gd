@@ -111,7 +111,7 @@ static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 		"stats": [], "rates": [], "features": [], "production": [], "actions": [],
 		"fields": [
 			# short: the fixed left column wraps a long value line by line, and
-			# the title already names the regiment (fix round 1, 2026-09-28)
+			# the title already names the regiment (fix round 1)
 			["Carrying", "A spy's errand" if is_spy else carrying],
 			["Ordered", date_of(int(c["issued"]))],
 			["Arrives", "in about %d day%s" % [days, "" if days == 1 else "s"]],

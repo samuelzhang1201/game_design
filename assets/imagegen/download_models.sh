@@ -2,7 +2,7 @@
 # Download the open-weight text-to-image models behind generate.py's
 # zimage / qwen2512 / qwen2512fast presets into the folder Comfy Desktop reads
 # models from (~/ComfyUI-Shared/models), and install the Python deps of the
-# ComfyUI-GGUF node (installed into custom_nodes/ComfyUI-GGUF on 2026-09-24).
+# ComfyUI-GGUF node (installed into custom_nodes/ComfyUI-GGUF).
 #
 #   bash assets/imagegen/download_models.sh           # the Qwen stacks, ~35 GB
 #   bash assets/imagegen/download_models.sh qwen      # Qwen-Image-2512 stack only, ~35 GB
@@ -13,7 +13,7 @@
 # claude/t2i-model-evaluation-2026-09.md). Restart ComfyUI afterwards so it
 # loads the GGUF node. Runs on macOS (uses BSD stat).
 set -euo pipefail
-# Z-Image never runs on the Mac (2026-10-12): its weights live on the
+# Z-Image never runs on the Mac: its weights live on the
 # Windows desktop's Comfy Desktop, where generate.py sends every --model zimage
 # job (ZIMAGE_URL). This script no longer fetches them.
 MODELS="${COMFY_MODELS:-$HOME/ComfyUI-Shared/models}"

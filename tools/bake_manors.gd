@@ -1,6 +1,6 @@
 extends SceneTree
 ## Bake a pack's manor table and cell index for a map imported before the
-## manor system (2026-09-13) — the same two files tools/import_azgaar.gd
+## manor system — the same two files tools/import_azgaar.gd
 ## writes on import, from the same export, so the names come out the same:
 ##   data/maps/<id>/political/manors.csv   one named manor per land cell
 ##   assets/maps/<id>/world_cell_index.png  R | G<<8 = cell id, white = water

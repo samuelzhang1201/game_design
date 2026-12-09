@@ -1,6 +1,6 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The march (2026-09-22): a regiment carries a LIVE position in whole
+## The march: a regiment carries a LIVE position in whole
 ## metres, ARMY_MARCH sends it somewhere, and every day under the clock it
 ## covers ArmySystem.day_step_m until it arrives and falls back to garrison.
 
@@ -12,7 +12,7 @@ func before_all() -> void:
 	# the march's own arithmetic, from a camp slot with neighbours round it: no
 	# clearance (spec 2026-10-14), whose halts and detours have test_army_clearance.gd
 	SuiteData.no_clearance(repo)
-	# Force clear skies so every hand-sum march still holds (task 7, 2026-09-27)
+	# Force clear skies so every hand-sum march still holds (task 7)
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()
@@ -136,7 +136,7 @@ func test_the_clock_marches_it_a_day_at_a_time() -> void:
 	assert_eq(ArmySystem.order_of(repo, s, code), ArmySystem.ORDER_GARRISON)
 
 
-## 2026-10-06 (军队是匀速移动的，如果他应该在第N天到达目的地，则应该是第N天
+## (军队是匀速移动的，如果他应该在第N天到达目的地，则应该是第N天
 ## 结束的时候到达，而不是第N天刚开始到达): a march of N days is covered at ONE
 ## pace over all N — not N-1 full days and a stub — so it ends exactly as the
 ## Nth day ends, its days out falling by one each day.
@@ -166,7 +166,7 @@ func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 	assert_almost_eq(ArmySystem.position_of(repo, s, r).x, dest.x, 0.0011)
 
 
-## 2026-10-06 (加一条军队到达目的地的新闻): an arrival is told in the news,
+## (加一条军队到达目的地的新闻): an arrival is told in the news,
 ## naming the regiment and where it now stands; a foreign column's is not
 ## the crown's to know.
 func test_an_arrival_has_its_headline() -> void:
@@ -186,11 +186,11 @@ func test_an_arrival_has_its_headline() -> void:
 
 
 func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
-	# 2026-09-24 (行进速度必须和给定的速度相符): the thirtieth day's end
+	# (行进速度必须和给定的速度相符): the thirtieth day's end
 	# runs the TICK rather than advance_day, and until then the regiments
 	# stood still on it — 29 days' march in every 30. Over a month boundary
 	# a column must cover one day's march per day, the tick included; the
-	# thirtieth day ends before the month settles (2026-10-06), so the
+	# thirtieth day ends before the month settles, so the
 	# new month's first day is not marched until it ends.
 	var s := SuiteData.campaign(repo, 7)
 	s.tick = 1   # a month under way: tick 0 is the reign's opening, which ends no day
@@ -207,7 +207,7 @@ func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
 	var day1 := (ArmySystem.position_of(repo, s, r).x - home.x) * k
 	assert_almost_eq(day1, step, 1.0, "day 29 is one day's march")
 	# the second day is paced after day 29's bite is eaten; the march is even
-	# (2026-10-06): what is left over the whole days it takes
+	#what is left over the whole days it takes
 	var step2 := float(ArmySystem.day_step_m(repo, s, code))
 	# what is left in the whole metres the kernel stores (the float day1 can
 	# tip an exact quotient over a whole day)

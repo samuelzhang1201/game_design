@@ -82,7 +82,7 @@ func test_own_province_gets_a_card_and_foreign_land_the_basics() -> void:
 	assert_false(p.hint_label().visible, "the intel rows replace the hint")
 	assert_has(texts, "People", "the fogged row instead of an exact figure")
 
-## The card's shield wears generated arms (2026-09-15): a province its
+## The card's shield wears generated arms: a province its
 ## house's, a manor its holding house's, a town its province's house's.
 func test_a_card_wears_the_arms_of_its_house() -> void:
 	session.run(&"start_campaign", [42])
@@ -104,7 +104,7 @@ func test_a_card_wears_the_arms_of_its_house() -> void:
 	await wait_process_frames(1)
 	assert_same(p.shield().texture, HouseArms.texture_of_house(session.kernel.data, session.kernel.state, house))
 
-## Clicking a regiment opens its painted card (2026-09-15): its arms as
+## Clicking a regiment opens its painted card: its arms as
 ## icons, the kingdom's arms on the shield, no town sums or map window.
 func test_a_regiment_opens_its_painted_card() -> void:
 	session.run(&"start_campaign", [42])
@@ -135,7 +135,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 		assert_false("×" in p.stat_text(key), key + " shows no multiplier")
 		assert_false("≈" in p.stat_text(key), key + " shows no estimate mark")
 
-## A broken supply line (2026-10-11): the card's Line row is written in
+## A broken supply line: the card's Line row is written in
 ## CardWarn, the paper's rubric red; a flowing line in the card's own ink.
 func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	session.run(&"start_campaign", [42])
@@ -205,7 +205,7 @@ func test_other_objects_keep_their_lines() -> void:
 func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	session.run(&"start_campaign", [42])
 	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 100000.0)
-	# A manor the lord may buy (2026-09-14): another house's, in a
+	# A manor the lord may buy: another house's, in a
 	# province bordering the crown's own, paid from the lord's purse.
 	session.fixture(func(s: GameState) -> void: s.metrics["lord_gold"] = 100000.0)
 	session.fixture(func(s: GameState) -> void: s.metrics["lord_civil"] = 100000.0)
@@ -232,7 +232,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	# carries the exact asking price beside the BUY button that names it.
 	assert_string_contains(p.stat_tooltip("manor_price"), "Asking price", "the price is an icon with its tooltip")
 	var buttons := p.actions_box().get_children()
-	# BUY, seizing off, and every land card's spy button (2026-09-28).
+	# BUY, seizing off, and every land card's spy button.
 	assert_eq(buttons.size(), 2, "BUY and Send a spy, seizing off")
 	var buy := buttons[0] as Button
 	assert_false(buy.disabled)
@@ -252,8 +252,8 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	assert_has(after, "Sell")
 	assert_has(after, "BuildRow", "the buildings are one dropdown (2026-09-14)")
 
-## A spy the treasury cannot afford is disabled too (fix round 1,
-## 2026-09-28) — the same treatment as every other card button, shown here
+## A spy the treasury cannot afford is disabled too (fix round 1,)
+## — the same treatment as every other card button, shown here
 ## on the simplest land card there is.
 func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
 	session.run(&"start_campaign", [42])
@@ -279,7 +279,7 @@ func test_a_towns_spy_button_is_disabled_when_the_treasury_cannot_pay() -> void:
 	assert_true(spy.disabled, "the treasury cannot pay for the spy")
 	assert_string_contains(spy.tooltip_text, "afford")
 
-## The slot row (2026-09-13): one box per slot; a BUILD fills one with
+## The slot row: one box per slot; a BUILD fills one with
 ## the work's icon and its days, and the cross beneath it pulls it down.
 func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	session.run(&"start_campaign", [42])
@@ -299,7 +299,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_eq(p.slots_row().get_child_count(), slots, "one box per slot")
 	assert_not_null(p.slots_row().find_child("Slot_empty_0", true, false), "all empty")
 	assert_null(p.slots_row().find_child("DEMOLISH_mill", true, false))
-	# The buildings are ONE dropdown (2026-09-14): pick the first one the
+	# The buildings are ONE dropdown: pick the first one the
 	# manor may raise now, and BUILD it.
 	assert_not_null(p.build_menu(), "a build dropdown")
 	var code := ""
@@ -363,7 +363,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_not_null(icon, "the building's icon stands in its slot")
 	assert_eq(icon.modulate.a, 1.0, "solid, not a ghost")
 
-## The manor card's face (2026-09-14): the estate's painting pinned over
+## The manor card's face: the estate's painting pinned over
 ## the card at a third of its height (when its file is installed), the facts
 ## as icons with a short value and a full tooltip, and the output a month
 ## good by good — the same line the month's settlement reads.
@@ -385,7 +385,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 	assert_string_contains(path, "res://assets/2D/paintings/estates/", "every manor names its painting")
 	assert_eq(p.painting_box().visible, UiPalette.load_art(path) != null, "shown when the art is installed")
 	if p.painting_box().visible:
-		# Cut to its scene (2026-09-28): a band ui_manor_painting_aspect wide
+		# Cut to its scene: a band ui_manor_painting_aspect wide
 		# to 1 high, never over ui_manor_painting_max_share of the card.
 		var h := p.painting_box().custom_minimum_size.y
 		assert_lte(h, maxf(p.size.y * session.kernel.data.bal("ui_manor_painting_max_share"), 72.0) + 1.0,
@@ -393,7 +393,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 		assert_almost_eq(h, maxf(minf(p.painting_box().size.x / session.kernel.data.bal("ui_manor_painting_aspect"),
 			p.size.y * session.kernel.data.bal("ui_manor_painting_max_share")), 72.0), 1.0, "its scene's band")
 	assert_eq(p.fields().get_child_count(), 0, "a manor has no text rows, only icons")
-	# Named rows in sections (2026-09-28, ui_manor_card_rows): one column.
+	# Named rows in sections (ui_manor_card_rows): one column.
 	assert_eq(p.stats_grid().columns, 1, "a manor's facts are named rows")
 	assert_not_null(p.stats_grid().get_node_or_null("Section_holding"), "grouped under their sections")
 	for key in ["manor_owner", "manor_province", "manor_people", "manor_tax", "manor_focus",
@@ -408,7 +408,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 		var row := p.rates_box().find_child("Rate_" + good, true, false)
 		assert_not_null(row, "%s has its rate" % good)
 		if row != null:
-			# Under "Each Month" the figure alone (2026-09-28: the heading says it).
+			# Under "Each Month" the figure alone (the heading says it).
 			assert_eq((row.find_child("Rate", true, false) as Label).text, UiPalette.format_int(int(units[good])))
 			var icon_path := GameArt.path(GameArt.GOODS_ICONS, good)
 			if icon_path != "" and ResourceLoader.exists(icon_path):
@@ -418,7 +418,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 					assert_eq(pic.texture.resource_path, icon_path, "%s wears its colour icon" % good)
 					assert_eq(pic.modulate, Color.WHITE, "a colour icon is not tinted")
 
-## A reported fact on a card (Task 10's look check, 2026-09-28): in the fixed
+## A reported fact on a card (Task 10's look check): in the fixed
 ## 240 px column "≈ 9,600–18,800 (spy · Spring 5, Year 1)" wrapped over four
 ## lines beside a label column as wide as itself. The estimate stands alone,
 ## the tag under it small and in its column's colour, and the label column
@@ -463,7 +463,7 @@ func test_a_reported_fact_wears_a_small_tag_under_its_estimate() -> void:
 	assert_eq(tags, 1, "one tag for one letter's run of facts")
 
 
-## A foreign manor's card (Task 10's look check, 2026-09-28): the facts read
+## A foreign manor's card (Task 10's look check): the facts read
 ## "—", and Send a spy must stand close by them — the FIRST order, with no
 ## empty section's spacing between the facts and the orders. At 2560x1600
 ## the spy button sat below the card's scroll fold, behind BUY and five
@@ -723,7 +723,7 @@ func test_an_idle_building_says_so_in_its_slot() -> void:
 	assert_almost_eq(icon.modulate.a, session.kernel.data.bal("ui_slot_idle_alpha"), 0.001, "its art dimmed by the balance row")
 
 
-## AR-4 step 2 (2026-11-26, CK3 as the reference): a province's facts
+## AR-4 step 2 (CK3 as the reference): a province's facts
 ## stand under ruled headings, each label at the top of its row and as wide
 ## as the card's widest, the regiments one line each under a counted head.
 func test_a_province_card_reads_in_sections() -> void:

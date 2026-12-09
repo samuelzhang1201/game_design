@@ -23,7 +23,7 @@ extends Node
 ## GL Compatibility (see CLAUDE.md's Stack), which has no GPU timestamp
 ## queries, so "gpu view" / "gpu root" read a flat 0.00 ms here. That's
 ## expected on this renderer, not a broken measurement.
-## Forward+ on Metal (2026-09-24) has no timestamps either, AND macOS caps a
+## Forward+ on Metal has no timestamps either, AND macOS caps a
 ## windowed Metal app at the display's refresh whatever the vsync mode, so
 ## on this Mac a frame never reads under ~8.33 ms (120 Hz): a row at that
 ## floor means "holds the refresh", not a cost. "cpu" is the CPU's share
@@ -97,7 +97,7 @@ var _tier := "high"
 ## --pan: every measured frame pans the view and asks for a hover pick.
 var _pan := false
 ## --at X,Y: frame this pack px instead of home (a wood, a range) — the look
-## route's woods are priced where they stand (2026-09-30)
+## route's woods are priced where they stand
 var _at := Vector2(-1, -1)
 ## --layer's bottom-bar tab ("" for none), tagged onto every row's label.
 var _layer := ""

@@ -1,6 +1,6 @@
 extends GutTest
 ## The board's art pieces (spec 2026-09-28-courier-art §5) are styles edited
-## in the inspector (2026-10-02): assets/2D/ui/missive_board/styles/.
+## in the inspector: assets/2D/ui/missive_board/styles/.
 ## Each is a ScaledNineSlice of its installed art, nine-sliced by its margin in
 ## TEXTURE px and drawn at its scale — the art is installed at 3 texture px per
 ## design px for the ~3x window scale, and StyleBoxTexture has no such scale

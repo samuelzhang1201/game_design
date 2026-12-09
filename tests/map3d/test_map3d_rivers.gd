@@ -237,7 +237,7 @@ func test_clear_terrain_keeps_the_join_fade() -> void:
 	assert_almost_eq(float(cleared[1]["end_fade_m"]), 20.0, 0.001)
 
 
-# --- densify (final review, 2026-09-18) ----------------------------------
+# --- densify (final review) ----------------------------------
 
 const BEND_TEXT := '{"rivers": [{"code": "b", "points": [[0, 0, 10, 6, 0], [50, 0, 9, 10, 0], ' \
 	+ '[90, 30, 8, 14, 0], [100, 80, 7, 20, 1]]}]}'
@@ -300,7 +300,7 @@ func test_split_strips_still_share_their_cut_vertex_when_densified() -> void:
 	assert_eq(a[-1], b[0], "the cut vertex is shared")
 
 
-# --- the sea mouth's run-out (2026-10-05: a square stub on the sand) -----
+# --- the sea mouth's run-out (a square stub on the sand) -----
 
 ## A true mouth is clipped to the land, so it stopped on the beach short of
 ## the sea's water line. It runs on past its last sample along its final
@@ -366,7 +366,7 @@ func test_a_densified_mouth_runs_on_from_its_last_sample() -> void:
 ## Godot draws a clockwise triangle as its front face. The ribbon was wound
 ## the other way, so the camera above saw every triangle's back: on the
 ## double-sided water Godot then flips the normal, and the river's lit share
-## was lit from below (2026-10-05: dark where its mouth turns into the
+## was lit from below (dark where its mouth turns into the
 ## mostly lit sea). Widened as the shader widens them, every triangle must
 ## be clockwise seen from above — its winding normal points down.
 func test_the_ribbon_faces_up() -> void:

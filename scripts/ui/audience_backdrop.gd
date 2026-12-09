@@ -1,6 +1,6 @@
 class_name AudienceBackdrop
 extends Control
-## The scene behind the person in the audience window (2026-09-15, after
+## The scene behind the person in the audience window (after
 ## Crusader Kings III, where a courtier stands before the room they are met
 ## in). There is no room painting yet, so the scene is drawn: the location
 ## kind's tint (LocationView.KIND_COLORS) washing down into the dark, a warm
@@ -18,7 +18,7 @@ var location_code := "":
 		location_code = value
 		queue_redraw()
 
-## The glow and the vignette are smooth radial gradients (2026-09-28,
+## The glow and the vignette are smooth radial gradients (
 ## second critique: the stacked rings and circles that drew them showed as
 ## steps). Built once, stretched over the rect.
 static var _vignette: GradientTexture2D

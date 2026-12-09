@@ -4,7 +4,7 @@ extends RefCounted
 ## §2.4; plan B: the heights Terrain3D was built from, read here directly so the
 ## room needs no 3D map loaded and runs headless): bake/height_war.r16 — half
 ## floats over the pack's own `vertex_m` vertices, the file the repository
-## carries (2026-10-02: the padded float32 bake/height.r32 is 128 MB, past a git
+## carries (the padded float32 bake/height.r32 is 128 MB, past a git
 ## host's limit; it is read instead when only it is there) — of which only the
 ## rows a sheet needs are read, and bake/woods.png — R the canopy's share,
 ## G the conifers', one texel per two vertices from the pack's corner. Reads
@@ -66,7 +66,7 @@ static func forget() -> void:
 	_opened.clear()
 
 
-## The rivers as the 3D map draws them (2026-10-07: the sheet's rivers
+## The rivers as the 3D map draws them (the sheet's rivers
 ## were stiff, ruler-straight): rivers.json beside the build — the pack's
 ## polylines smoothed, meandered and joined by tools/map3d/bake_world.py, a
 ## sample every few tens of metres — as code -> PackedVector2Array in pack px,

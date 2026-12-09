@@ -118,11 +118,11 @@ func test_height_scale_reaches_the_transform() -> void:
 		assert_almost_eq(s.y, 0.8 * 2.0, 0.01, "vertical scale is scale * height_scale")
 
 
-## 2026-09-24, twice: on a slope part of a house was buried in the
+## twice: on a slope part of a house was buried in the
 ## hill, and then "要垂直于地面，不可以被地面遮住部分". A house stands upright on
 ## the HIGHEST ground anywhere under its footprint (a grid of samples, not
 ## just the corners), plus map3d_house_seat_clear_m, so no part of it is ever
-## under the ground; its mesh's own stone footing (2026-09-25) fills
+## under the ground; its mesh's own stone footing fills
 ## the downhill side down past the LOWEST sample.
 func test_a_house_on_a_slope_stands_on_its_highest_ground_over_its_footing() -> void:
 	var at := _home()
@@ -187,7 +187,7 @@ func test_a_steep_site_still_buries_nothing() -> void:
 		assert_gte(t.origin.y, ground.y, "the uphill wall is not under the hill")
 
 
-## No box is laid under a house any more (2026-09-25: ugly and strange):
+## No box is laid under a house any more (ugly and strange):
 ## the layer's only children are the per-type MultiMeshes (each type's
 ## shadowed and unshadowed pair, perf 2026-10-02).
 func test_no_foundation_box_is_laid() -> void:
@@ -226,7 +226,7 @@ func test_far_out_no_house_casts() -> void:
 	assert_eq((_drawn_batches("chapel", false)[0] as MultiMeshInstance3D).multimesh.instance_count, 1, "drawn, unshadowed")
 
 
-## 2026-09-25 (颜色可以多样化一点，主色调不变): every house wears one of
+## (颜色可以多样化一点，主色调不变): every house wears one of
 ## the Houses node's wall and roof variants, kept across rebuilds, and a settlement's
 ## houses do not all wear the same one.
 func test_houses_wear_their_own_colour_variants() -> void:
@@ -275,7 +275,7 @@ func _home() -> Vector2:
 	return Map3DGeometry.pack_to_world(WORLD, Vector2(float(b["x"]), float(b["y"])))
 
 
-## 2026-10-01 / 2026-10-04: a pier's deck lies map3d_pier_deck_m over
+## / 2026-10-04: a pier's deck lies map3d_pier_deck_m over
 ## the SEA and a moored ship's origin — its waterline — on it, whatever the
 ## ground under them says (the fixture's ground stands at HEIGHT).
 func test_a_pier_and_a_ship_are_seated_on_the_sea_not_the_ground() -> void:

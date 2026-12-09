@@ -330,7 +330,7 @@ func _brief_rows(c: String) -> Dictionary:
 	return out
 
 
-## The docked book's page (2026-10-08): the regiment's name and the rows
+## The docked book's page: the regiment's name and the rows
 ## read at a glance, in order.
 func test_the_brief_names_the_regiment_and_carries_its_glance_rows_in_order() -> void:
 	var reg := Units.row(repo, code)

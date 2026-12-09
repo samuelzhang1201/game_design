@@ -2,12 +2,12 @@ class_name MainMenu
 extends Control
 ## Title screen (user rulings 2026-08-30): a visible menu — Start Game, Load
 ## Game, the settings rows and Quit to Desktop, the SAME settings rows, Quit
-## and window as the pause menu (2026-09-30: 游戏开始的UI和游戏内的menu
+## and window as the pause menu (游戏开始的UI和游戏内的menu
 ## 功能要一致; GameRoot hands both menus their rows) — instead of the old
 ## press-Space-only screen. Start Game and
 ## Space both begin the reign at once with the founding names: the realm and
-## the ruler are not customised (2026-09-30; the character-creation
-## panel of 2026-09-15 is gone).
+## the ruler are not customised (the character-creation
+## panel is gone).
 
 ## This view's session: the nearest provider above it, found once as the view
 ## enters the tree (Session.of). A node used before it enters is handed it.
@@ -28,13 +28,13 @@ var quit: Button = null
 
 var _menu_col: BoxContainer
 var _status: Label
-## THE LIVING REALM (2026-10-01, title plan A): the live map behind the
+## THE LIVING REALM (title plan A): the live map behind the
 ## title (null without a built world), the reign it shows, and the words that
 ## fade as the camera sweeps in.
 var _realm: TitleRealm
 var _preview: GameState
 var _starting := false
-## The launch (2026-10-11: 点击游戏图标后有一个短暂的黑屏加载时间，游戏主界面仍然是
+## The launch (点击游戏图标后有一个短暂的黑屏加载时间，游戏主界面仍然是
 ## 近景首都旋转的视角): the scene's Curtain holds the window black while the
 ## boot's threaded loads (BootLoads.title_ready) come in and the living map is
 ## made behind it a step a frame; then the black lifts off the turning capital
@@ -56,7 +56,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The living title is the scene's (2026-10-02: the look lives in the
+## The living title is the scene's (the look lives in the
 ## editor — scenes/screens/main_menu.tscn); _ready fills its words and wires it. The
 ## leather page of `ui_war_table` 0 is still dressed in code.
 func _ready() -> void:
@@ -79,7 +79,7 @@ func _dress_leather() -> void:
 	frame.name = "Page"
 	UiPalette.setup_frame(frame)
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	# The painted page by candlelight (2026-09-28, second critique: a
+	# The painted page by candlelight (second critique: a
 	# bright parchment title screen before a dark-leather game): dimmed by
 	# the paper alone (menu_page.gdshader), the menu a leather window over it like the game's own.
 	if session != null and session.kernel.data != null:
@@ -117,7 +117,7 @@ func _build_menu() -> void:
 	_menu_col.add_child(rule)
 	var start := _menu_button("Start Game", _start)
 	# The screen's one primary action, said where the player looks for it
-	# rather than in a footer line (2026-09-28: the footer read as a
+	# rather than in a footer line (the footer read as a
 	# debug hint).
 	UiPalette.primary_button(start, 18)
 	start.tooltip_text = "Or press Space to take the throne"
@@ -154,7 +154,7 @@ func _start() -> void:
 		start_requested.emit()
 
 ## The living title's way into the game, the SAME for Take the Throne and
-## Continue the Chronicle (2026-10-01: 点击Continue the Chronicle时，也要有
+## Continue the Chronicle (点击Continue the Chronicle时，也要有
 ## 同样的动画效果): the words fade, the camera sweeps down to the opening view
 ## over the home of `to` (the loaded reign; null the preview's), the map as it
 ## lies then is kept for TableLanding, then `done` (GameRoot takes the live
@@ -180,7 +180,7 @@ func leave(done: Callable, to: GameState = null) -> bool:
 	_realm.sweep(to)
 	return true
 
-## THE LIVING REALM as a hero (2026-10-11, after a web hero
+## THE LIVING REALM as a hero (after a web hero
 ## given): the live capital turning full-bleed behind three layers of shade
 ## (the scene's Shade); top left the crown's arms and house, top right the
 ## settings and Quit as words in a dark pill and the music as a speaker;

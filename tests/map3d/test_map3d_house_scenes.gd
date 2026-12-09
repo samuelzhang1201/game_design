@@ -1,5 +1,5 @@
 extends GutTest
-## Every house type is a SCENE (2026-10-04: 每个房屋的模型为什么不是一个
+## Every house type is a SCENE (每个房屋的模型为什么不是一个
 ## 场景): scenes/models/buildings/<type>.tscn (a moored ship's
 ## scenes/models/ships/<type>.tscn) inherits its .glb and gives
 ## each surface its house_surface.gdshader material in the editor, and the map
@@ -98,7 +98,7 @@ func test_the_map_draws_a_copy_of_the_scenes_materials_with_the_tints() -> void:
 		assert_eq(int(scene_mat.get_shader_parameter("wall_count")), 0, "the scene's material is untouched")
 
 
-## A moored ship rocks on the swell (2026-10-04: 要有在海上停泊时随海浪飘荡的感觉):
+## A moored ship rocks on the swell:
 ## every surface of a ship's scene turns its bob on, and nothing else does.
 func test_a_ship_and_only_a_ship_rides_the_swell() -> void:
 	var ships := 0

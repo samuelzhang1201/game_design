@@ -164,7 +164,7 @@ func test_starting_the_clock_withdraws_the_pick() -> void:
 	assert_eq(_map.supply_pick, {})
 	session.clock.set_speed(0)
 
-## 2026-10-07 (item 7): the regiment's menu offers no load — it is
+## (item 7): the regiment's menu offers no load — it is
 ## asked on the march's confirm (test_army_order_menu).
 func test_the_menu_offers_no_load_rows() -> void:
 	_map.army_menu_requested.emit(_land(), Vector2(10, 10))

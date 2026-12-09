@@ -147,7 +147,7 @@ func test_cancelling_a_seal_puts_it_away_and_sends_nothing() -> void:
 ## A march drafted with a supply town (spec 2026-10-08-war-room-draw-orders
 ## ruling 15): the line names the town and counts the supply courier's gold,
 ## and the seal runs the supply point, then the march — ONE courier to the
-## column carrying both (2026-10-10).
+## column carrying both.
 func test_a_draft_with_a_supply_town_counts_its_courier_and_sends_it_first() -> void:
 	var code := String(codes[0])
 	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))

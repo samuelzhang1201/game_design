@@ -152,7 +152,7 @@ func test_orders_follow_the_node() -> void:
 	assert_has(codes.call("manor:12"), "MANOR_BUILD")
 	assert_false("MANOR_BUILD" in codes.call("type:manor"), "a type with instances takes orders per instance")
 	assert_has(codes.call("trade_gold|type:gold|type:civil_goods"), "GOODS_BUY", "a thread's own orders")
-	# 2026-09-30: a march garrisons on arrival, so no Garrison order is offered
+	# a march garrisons on arrival, so no Garrison order is offered
 	assert_false("ARMY_GARRISON" in codes.call("regiment:r7"), "no Garrison button")
 	assert_eq(Ledger.params_of({"params": "regiment=@id"}, "regiment:r7"), {"regiment": "r7"})
 	var buy: Dictionary = Ledger.actions_for(data, "type:civil_goods")[0]

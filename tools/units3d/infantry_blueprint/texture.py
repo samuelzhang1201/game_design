@@ -16,7 +16,7 @@ SRC = "/Users/samuelzhang/game_design/tools/units3d/infantry_blueprint/"
 OUT = sys.argv[sys.argv.index("--") + 1]
 os.environ.setdefault("NO_ETCH", "1")                    # the plain plate (B) was chosen
 KIT = SRC + "swatches/"   # the material swatches (overview_4_materials)
-# 2026-09-29: 盔甲太干净太亮了，做脏做旧 / no environment mirror on the steel.
+# 盔甲太干净太亮了，做脏做旧 / no environment mirror on the steel.
 # AGE=A a field harness, worn and dulled; AGE=B campaign-worn, grimy, rust in every crevice
 AGE = os.environ.get("AGE", "C")
 AGED = {"A": dict(rgb="0.50,0.48,0.45", rough="0.56", edge="0.62,0.61,0.58", patina=(0.66, 1.02), grime=0.58,

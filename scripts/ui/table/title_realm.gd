@@ -1,6 +1,6 @@
 class_name TitleRealm
 extends Control
-## THE TITLE'S LIVING REALM (2026-10-01, title plan A, "The Living
+## THE TITLE'S LIVING REALM (title plan A, "The Living
 ## Realm"): behind the title menu, the live 3D map of the player's own seat —
 ## the reign the player is about to take, as Start would begin it (a preview
 ## GameState of the same seed, never session.kernel.state) — the camera drifting slowly

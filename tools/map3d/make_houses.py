@@ -1007,7 +1007,7 @@ def main():
         fp, ht = float(r["footprint_m"]), float(r["height_m"])
         clear()
         walls, roofs, beams, voids = build(t, fp, ht)
-        # Each row picks its own wall colour (2026-09-21: every wall used to
+        # Each row picks its own wall colour (every wall used to
         # be the same "house_wall" cream regardless of type, which at
         # 17-35 px throws away half the visible pixels' worth of variety —
         # roughly as much as the 5 roof colours buy).

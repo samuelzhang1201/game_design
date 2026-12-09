@@ -49,7 +49,7 @@ PROMPTS_CSV = HERE / "prompts.csv"
 STYLE_CORE = HERE / "STYLE_CORE.txt"
 NEGATIVE = HERE / "NEGATIVE.txt"
 OUT_DIR = HERE / "out"
-# Which ComfyUI to talk to: the Comfy Desktop window (2026-10-11:
+# Which ComfyUI to talk to: the Comfy Desktop window (
 # every art job goes to THAT window, never to a headless comfy-cli server, so
 # nothing is ever launched from here). The Desktop takes 8188, or 8189 when
 # 8188 was busy at its start, so the first port that answers wins; COMFYUI_URL
@@ -70,7 +70,7 @@ def _find_server() -> str:
 
 
 SERVER = _find_server()
-# Z-Image never runs on the Mac (2026-10-12: 以后不要用这台mac使用Z_image模型，
+# Z-Image never runs on the Mac (以后不要用这台mac使用Z_image模型，
 # 全部z_image模型处理请远程丢给windows的desktop; its weights were removed from the
 # Mac that day). Every preset marked "remote" goes to the Windows desktop's Comfy
 # Desktop on the LAN; ZIMAGE_URL overrides the address (a DHCP move). There is no
@@ -92,20 +92,20 @@ CHAPTER_DIR = {
     "T": "terrain", "I": "icons", "D": "decor", "G": "goods", "B": "estates", "H": "buildings",
     "W": "tactical",
     "V": "events", "U": "ui",
-    # A- (2026-09-15) are the houses' and kingdoms' arms. They are not library
+    # A- are the houses' and kingdoms' arms. They are not library
     # entries: arms_prompts.py writes them from the map pack's coa into
     # arms_prompts.csv, read with --prompts-file.
     "A": "arms",
-    # X- (2026-09-18) is the game's own application icon, read with
+    # X- is the game's own application icon, read with
     # --prompts-file app_icon_prompts.csv; installed by install_map_art.py app_icon.
     "X": "app_icon",
-    # L- (2026-10-10) are the LEDGER galaxy's materials: a star's sphere and a
+    # L- are the LEDGER galaxy's materials: a star's sphere and a
     # link's strand, read with --prompts-file ledger_art_prompts.csv.
     "L": "ledger",
 }
 # Table-driven chapters carry their canvas per chapter (§5, §6, §7, §9);
 # E/P rows are fragments layered onto a character, not assets on their own.
-# B- (§6.11, 2026-09-14) is the manor card's painted estate: the v2 colour
+# B- (§6.11) is the manor card's painted estate: the v2 colour
 # style of the characters, on its own 5:4 vignette canvas.
 TABLE_CANVAS = {"T": "C-TILE", "I": "C-ICON", "D": "C-MAPMARK", "G": "C-MAPMARK",
                 "B": "C-ESTATE", "H": "C-ICON", "W": "C-SYMBOL",
@@ -126,14 +126,14 @@ CANVAS_SIZE = {
     "C-LOGO": (1024, 1024),
 }
 # One preset per model: which template graph to fill and its sampler values.
-# Only two models make the game's 2D art (2026-10-01: no Flux at all —
+# Only two models make the game's 2D art (no Flux at all —
 # klein and schnell, and their templates, are gone): zimage = Z-Image Turbo
 # (Apache 2.0, 6B, 8 steps, CFG 1, no negative path); qwen2512 =
 # Qwen-Image-2512 Q6_K GGUF (Apache 2.0, 20B; needs the ComfyUI-GGUF node) at
 # full quality, qwen2512fast = the same with the Lightning 8-step LoRA
-# (Apache 2.0), the pick for the game's art since 2026-09-30.
+# (Apache 2.0), the pick for the game's art.
 # qwenedit / qwenedit_fast = Qwen-Image-Edit-2511 Q6_K GGUF (Apache 2.0, 20B,
-# image editing with up to three input pictures; 2026-10-10) without and
+# image editing with up to three input pictures) without and
 # with its own Lightning 8-step LoRA (Apache 2.0); "edit" presets need --images.
 # Models: assets/imagegen/download_models.sh.
 # NOT listed on purpose: every Flux model, Ideogram 4 open weights
@@ -160,13 +160,13 @@ MODEL_PRESETS = {
                  "steps": 40, "guidance": 0.0, "cfg": 4.0, "lora_strength": 0.0, "edit": True},
     "qwenedit_fast": {"template": "qwen_edit2511_template.json", "unet": "qwen-image-edit-2511-Q6_K.gguf",
                       "steps": 8, "guidance": 0.0, "cfg": 1.0, "lora_strength": 1.0, "edit": True},
-    # Qwen-Image-Edit-2511 on the Windows desktop (2026-10-13: side and back views
+    # Qwen-Image-Edit-2511 on the Windows desktop (side and back views
     # made there): Comfy-Org's int8_convrot safetensors + the Lightning 4-step LoRA.
     "qwenedit_desk": {"template": "qwen_edit2511_desktop_template.json",
                       "unet": "qwen_image_edit_2511_int8_convrot.safetensors",
                       "steps": 4, "guidance": 0.0, "cfg": 1.0, "lora_strength": 1.0, "edit": True, "remote": True},
 }
-# Qwen runs on the Windows desktop by default (2026-10-13, after a same-seed
+# Qwen runs on the Windows desktop by default (after a same-seed
 # bench: ~8x faster than the Mac at matching quality); the Mac's GGUF presets
 # (qwen2512fast, qwenedit_fast, qwen2512, qwenedit) stay as the fallback.
 DEFAULT_MODEL = "qwen2512desk4"
@@ -207,7 +207,7 @@ def parse_library(text: str) -> list[dict]:
         rows.append({"id": entry_id, "chapter": entry_id[0], "title": title,
                      "canvas": TABLE_CANVAS.get(entry_id[0], ""), "subject": subject,
                      "appearance": ""})
-    # Wide table entries (§9.1, the Missive board U-20..U-26, 2026-09-28):
+    # Wide table entries (§9.1, the Missive board U-20..U-26):
     # ID | key | title | canvas | size | subject — each row names its own canvas.
     for m in re.finditer(r"^\| `([A-Z]-\d{2,})` \| `[^`]+` \| ([^|]+) \| `\[(C-[A-Z]+)\]` \| [^|]+ \| `([^`]+)` \|",
                          text, re.M):
@@ -611,7 +611,7 @@ def main() -> int:
               "NEGATIVE.txt is not applied")
 
     uploaded = [] if args.dry_run else [upload(p) for p in images]
-    # Same seed + same first words used to overwrite an earlier edit (2026-10-10):
+    # Same seed + same first words used to overwrite an earlier edit:
     # the hash keys the name to the whole instruction and the pictures.
     edit_key = hashlib.sha1("\n".join([args.instruction] + [p.name for p in images]).encode()).hexdigest()[:6]
     edit_label = re.sub(r"[^A-Za-z0-9_-]+", "-", args.tag).strip("-") if args.tag else slug("", args.instruction)

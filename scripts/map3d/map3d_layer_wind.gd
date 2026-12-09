@@ -1,6 +1,6 @@
 class_name Map3DLayerWind
 extends Node3D
-## The wind (2026-09-30: 草缓缓的随风摇摆…麦穗摇曳; node Viewport/Wind):
+## The wind (草缓缓的随风摇摆…麦穗摇曳; node Viewport/Wind):
 ## one clock for the waves rolling over the crops and grass (Map3DGroundTint's
 ## wind stage) and the woods' sway (tree_sway.gdshader), and the ONE wind the
 ## clouds drift and the rain slants down (`direction`). It runs only while the
@@ -8,7 +8,7 @@ extends Node3D
 ## clock does not make a gale). Presentation only: nothing here is read by the
 ## kernel. Takes everything from Map3DContext — never the session.
 ##
-## Its look is edited on this node (2026-10-02): the ground's wind stage
+## Its look is edited on this node: the ground's wind stage
 ## is spliced into the shader Terrain3D generates, so it has no material of
 ## its own to save — each export below is the uniform `wind_<name>`.
 
@@ -39,7 +39,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 @export var field_amp := 0.25
 ## The same over open, level grass away from the woods.
 @export var grass_amp := 0.12
-## How far the stalks a crest lays over lean the ground's shading normal down the wind, per unit of the crest (0 = colour waves only; the lean is clamped at 0.6): the laid-over grass turns toward or away from the sun as the crest passes (2026-10-12, R8). ALU only; the same crop/grass masks, storm and distance fade as the waves.
+## How far the stalks a crest lays over lean the ground's shading normal down the wind, per unit of the crest (0 = colour waves only; the lean is clamped at 0.6): the laid-over grass turns toward or away from the sun as the crest passes. ALU only; the same crop/grass masks, storm and distance fade as the waves.
 @export_range(0.0, 1.0, 0.01) var tilt := 0.5
 ## The crop's own waves out to about this distance from the camera, giving way to the broad gusts by `mid_m`.
 @export var near_m := 1500.0
@@ -47,7 +47,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 @export var storm_gain := 1.2
 
 @export_group("Gusts far")
-## From here the broad gusts alone, full strength (2026-09-30: 我并没有看到麦浪和树摇 — the waves were gone by 9 km, the opening view stands at ~24 km).
+## From here the broad gusts alone, full strength (我并没有看到麦浪和树摇 — the waves were gone by 9 km, the opening view stands at ~24 km).
 @export var mid_m := 5000.0
 ## ...fading out by here.
 @export var far_m := 40000.0
@@ -57,7 +57,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 @export var far_amp := 0.9
 
 @export_group("Crests")
-## A crest's rise, the share of a wavelength over which the grass lays over at the wave's front (2026-09-30: 看上去就像是雾气飘过一下，不像是草地的起伏 — round soft blobs read as mist).
+## A crest's rise, the share of a wavelength over which the grass lays over at the wave's front (看上去就像是雾气飘过一下，不像是草地的起伏 — round soft blobs read as mist).
 @export var band_rise := 0.12
 ## How slowly the grass rises again behind a crest (higher is a thinner crest).
 @export var band_fall := 3.5
@@ -75,7 +75,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 @export var dash_cover := 0.4
 
 @export_group("Sheen")
-## How far a crest turns the grass's pale side up (2026-09-30: 草地随风飘扬的质感); 0 = plain light-and-shade waves.
+## How far a crest turns the grass's pale side up; 0 = plain light-and-shade waves.
 @export var sheen_amp := 2.0
 ## The saturation the laid-over grass keeps (0 grey .. 1 its own; greyed crests read as mist).
 @export var sheen_sat := 0.9
@@ -138,8 +138,8 @@ func _process(delta: float) -> void:
 	var mat: Resource = ctx.terrain.get("material") if ctx.terrain != null else null
 	if mat != null:
 		# Terrain3D drops unknown uniforms after a load: put them back when
-		# wind_on reads unset, as the weather does
-		# ...and off past map3d_lod_wind_m (2026-10-10: LOD)
+		# wind_on reads unset, as the weather does...
+		# and off past map3d_lod_wind_m (LOD)
 		_shown = Map3DGeometry.lod_shown(_shown, ctx.distance, ctx.repo.bal("map3d_lod_wind_m"),
 			ctx.repo.bal("map3d_lod_margin_m"))
 		var want := 1.0 if _shown else 0.0

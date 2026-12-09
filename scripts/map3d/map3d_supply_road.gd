@@ -3,7 +3,7 @@ extends RefCounted
 ## A supply line's road on the 3D map, read by Map3DSupplyLines: laid on the
 ## DRAWN roads (on_roads), and followed to where its regiment's piece is drawn
 ## (follow). The line is drawn in two parts so its end keeps up with a walking
-## piece every frame (2026-10-07: 实时跟随军队移动) without the whole road
+## piece every frame without the whole road
 ## being laid again: the BODY, the road up to a cut laid at most every
 ## map3d_supply_follow_s, and the short TAIL from the cut to the piece
 ## (split), its UV.x carried on from the body's arc so the flow runs on

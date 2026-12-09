@@ -1,6 +1,6 @@
 class_name WarRoomView
 extends Control
-## The WAR ROOM (2026-10-01, spec 2026-10-01-war-room-design): a stone
+## The WAR ROOM (spec 2026-10-01-war-room-design): a stone
 ## room, an oak table, ONE numbered sheet laid on it as inked vellum over the
 ## relief, the crown's regiments as tin pieces. It draws and signals; it reads
 ## no autoload and changes no state — the screen (scripts/ui/war_room/war_room_screen.gd)
@@ -38,7 +38,7 @@ signal board_hovered(uv: Vector2)
 ## The pointer has rested on open table (spec 2026-10-07-war-room-scale-hover
 ## §4.2): the screen reads the ground there.
 signal ground_hovered(pack_px: Vector2, screen_px: Vector2)
-## The pointer has rested on a piece (2026-10-07): the screen shows the
+## The pointer has rested on a piece: the screen shows the
 ## regiments it stands for, with their combat figures.
 signal piece_hovered(code: String, screen_px: Vector2)
 ## An order arrow being drawn has its tip at `pack_px`: the screen reads the
@@ -91,7 +91,7 @@ var supply_preview := PackedVector2Array():
 		supply_preview = v
 		_redraw_all()
 
-## The war markers, one a tray slot (2026-10-12, item 7): Marker,
+## The war markers, one a tray slot (item 7): Marker,
 ## Marker2..4 authored in the scene; empty, the scene's %Marker alone.
 @export var tray_markers: Array[Node3D] = []
 
@@ -109,7 +109,7 @@ var supply_preview := PackedVector2Array():
 @onready var _board: MeshInstance3D = %BoardPanel
 @onready var _marker: Node3D = %Marker
 @onready var _supply: MeshInstance3D = %SupplyFlow
-@onready var _supply_broken: MeshInstance3D = %SupplyBroken   # FRONT lines, dark dashed (2026-10-11)
+@onready var _supply_broken: MeshInstance3D = %SupplyBroken   # FRONT lines, dark dashed
 
 var _repo: DataRepository
 var _state_fn: Callable
@@ -176,7 +176,7 @@ func _ready() -> void:
 
 
 ## `drawn_fn` gives where the 3D map DRAWS each regiment, pack px 
-## (2026-10-02: the room's pieces stand exactly where the map shows them); a
+## (the room's pieces stand exactly where the map shows them); a
 ## regiment it does not name stands at WarRoom.believed_position.
 func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_fn := Callable()) -> void:
 	_repo = repo
@@ -460,7 +460,7 @@ func _process(delta: float) -> void:
 		var piece := piece_under(at)
 		var plan := "" if piece != "" else _plan_pieces.pick(_camera, window_scale(), at, _repo.bal("war_pick_px"))
 		if piece != "":
-			piece_hovered.emit(piece, at)   # its combat figures (2026-10-07)
+			piece_hovered.emit(piece, at)   # its combat figures
 		elif plan != "":
 			plan_hovered.emit(plan, at)   # a supposed piece: its men on this ground (the same slip)
 		elif pk.x >= 0.0 and WarRoomPicks.nearest(_pennants.screen_hits(_camera, window_scale()), at, _repo.bal("war_pick_px")) == "":
@@ -601,7 +601,7 @@ func enter_board() -> void:
 		return
 	# the HUD's marks are screen px of the TABLE's view: none of them (the
 	# selection's rings, the pennants' dashes, the pencils) hangs over the
-	# board while the camera is away (2026-10-07)
+	# board while the camera is away
 	(%Hud as CanvasItem).visible = false
 	(%PlanHud as CanvasItem).visible = false   # the drafts' pencils and the live strokes too
 	_table_pose = _camera.transform
@@ -966,7 +966,7 @@ func _lay_supply() -> void:
 	_supply.mesh = WarSupplyFlow.ribbon(lines)
 
 
-## A broken (FRONT) line (2026-10-11): dark dashes from its town along
+## A broken (FRONT) line: dark dashes from its town along
 ## the road, stopping war_supply_broken_gap_mm of table short of its piece, a
 ## solid tick war_supply_broken_tick_mm each way across where it breaks.
 func _lay_broken(ends: Dictionary) -> void:
@@ -1125,7 +1125,7 @@ func _gui_input(event: InputEvent) -> void:
 	# the plans first: a stick in hand draws, a supposed piece is carried, a
 	# stroke is reshaped (spec 2026-10-07-war-room-annotations-and-planning-pieces §1.6);
 	# never while a march waits on its confirm — its route, waypoints and bends own the table
-	# Space held at a left press: that drag pans, whatever is in hand (2026-10-11)
+	# Space held at a left press: that drag pans, whatever is in hand
 	var left := event as InputEventMouseButton
 	if left != null and left.button_index == MOUSE_BUTTON_LEFT:
 		_space_drag = left.pressed and WarRoomGestures.space_held()

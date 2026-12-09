@@ -1,6 +1,6 @@
 class_name SpyOrderMenu
 extends PopupMenu
-## "Send a spy here…" (2026-09-28, spec 2026-09-28 §2): a right click on
+## "Send a spy here…" (spec 2026-09-28 §2): a right click on
 ## open ground offers one row — the fee and the estimated days — and runs
 ## SPY_SEND there. Lives in court.tscn / conversation.tscn as %SpyOrders.
 
@@ -41,7 +41,7 @@ func _open_at(pack_px: Vector2, at: Vector2) -> void:
 	_target = pack_px
 	clear()
 	var fee := CourierSystem.fee_gold(session.kernel.data, CourierSystem.SPY)
-	# day-ends, the day now running the first (2026-10-02), as the ride counts them
+	# day-ends, the day now running the first, as the ride counts them
 	var days := CourierSystem.spy_eta_days(session.kernel.data, session.kernel.state, pack_px)
 	add_item("Send a spy here — ≈%d day%s · %d gold" % [days, "" if days == 1 else "s", fee], SEND)
 	set_item_tooltip(0, Intel.place_label(session.kernel.data, session.kernel.state, pack_px))

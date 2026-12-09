@@ -39,11 +39,11 @@ func test_screen_builds_suggestion_executes_and_labels_are_natural_language() ->
 	buttons[0].pressed.emit()
 	await wait_process_frames(2)
 	assert_ne(session.kernel.state.recent_outcomes, [], "the click must actually execute an order")
-	# There is no End Turn (2026-09-14): an order never moves the month.
+	# There is no End Turn: an order never moves the month.
 	assert_null(screen.find_child("EndTurn", true, false))
 	assert_eq(session.kernel.state.tick, 1)
 
-## User ruling (2026-08-29, UI_example chrome, supersedes R1's card dock):
+## User ruling (UI_example chrome, supersedes R1's card dock):
 ## metrics live in the TopBar strip along the top edge; the lettered
 ## suggestion buttons live in the right advice panel.
 func test_top_bar_up_top_and_lettered_suggestions_in_side_panel() -> void:
@@ -202,7 +202,7 @@ func test_council_column_opens_from_the_handle_and_leaves() -> void:
 	assert_false(side.visible, "LEAVE hides it")
 	assert_almost_eq(screen.find_child("MapPanel", true, false).get_global_rect().end.x, wide, 1.0)
 
-## The map shows whole until something is chosen (2026-11-26): the facts
+## The map shows whole until something is chosen: the facts
 ## column is hidden, the map runs to the screen's margin under it, and the
 ## top bar's Crown opens and closes the realm's card.
 func test_the_column_is_hidden_until_something_is_chosen() -> void:

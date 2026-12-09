@@ -213,7 +213,7 @@ static func tick(piece: Dictionary, delta: float) -> bool:
 
 
 ## Where a group's figure is DRAWN now: on its saved point, or walking to it
-## over `map3d_battle_walk_s` from where it last stood (2026-11-14:
+## over `map3d_battle_walk_s` from where it last stood (
 ## 进入对峙的动画非常突兀); a duel's step from where it stands (in, out or up:
 ## `step_facing` / `step_up`) over `paced_s` instead, so its MARCH plays at its
 ## own cadence (Map3DDuelDriver.step_rate). View-only; the saved point is never moved.
@@ -420,7 +420,7 @@ static func saved_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) ->
 	return ctx.to_world(pack_px)
 
 
-## Where a group's figure STANDS, world XZ (2026-11-18: 行军和对峙时兵人的
+## Where a group's figure STANDS, world XZ (行军和对峙时兵人的
 ## 位置不变): its saved point drawn in toward the unit's place (`centre`, the
 ## layer's) across and along the saved facing by `close`, so neighbours stand
 ## the ordinary block's pitch apart. View-only; a piece given neither stands

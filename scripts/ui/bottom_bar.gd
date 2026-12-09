@@ -2,8 +2,8 @@ class_name BottomBar
 extends Control
 ## Bottom tab strip on every gameplay screen (user ruling 2026-08-30),
 ## outside the map: HEIGHTS | MANORS | FAMILIES | LAWS | RELIGION | MISSIVE
-## (the Missive board, 2026-09-28) | WAR ROOM (the plotting room,
-## 2026-10-01) | LEDGER (the realm's ontology, spec 2026-09-30). REALM and
+## (the Missive board) | WAR ROOM (the plotting room,)
+## | LEDGER (the realm's ontology, spec 2026-09-30). REALM and
 ## MEASUREMENT went 2026-10-02 (移除measurement tab和相关功能 / 移除realm
 ## tab), and WAR ROOM and LEDGER moved to the right end in red, MISSIVE and
 ## RELIGION in purple (the same day).
@@ -24,26 +24,26 @@ const TABS := ["HEIGHTS", "MANORS",
 	"FAMILIES", "LAWS", "RELIGION", "MISSIVE", "WAR ROOM", "LEDGER"]
 ## Tabs that stay lit while their view is on rather than opening an overlay
 ## (MILITARY went 2026-09-27: the regiments are always on the map): HEIGHTS
-## the height ramp over the land (2026-09-12, remade
-## 2026-09-13), MANORS its theme (MANOR_SYSTEM.md §6: house colours and,
-## since ECONOMY was folded into it on 2026-09-19, the output badges),
+## the height ramp over the land (remade),
+## MANORS its theme (MANOR_SYSTEM.md §6: house colours and,
+## since ECONOMY was folded into it, the output badges),
 ## exclusive with HEIGHTS — GameRoot keeps them so. The 3D map 
-## (2026-09-18) is the default and has no tab: GameRoot shows it unless
+## is the default and has no tab: GameRoot shows it unless
 ## HEIGHTS is lit.
 const TOGGLES := ["HEIGHTS", "MANORS"]
-## Grouped (2026-09-28, balance ui_nav_grouped): the ways of looking at
+## Grouped (balance ui_nav_grouped): the ways of looking at
 ## the map on the left, the screens on the right, a gold rule between — the
 ## strip had put a lens, a tool and five screens in one undifferentiated row.
 const MAP_TABS := ["HEIGHTS", "MANORS"]
 ## Tabs that open a page still to be built; balance ui_show_placeholder_tabs
 ## 0 leaves them out of the strip. None now: WAR ROOM left the placeholders
-## 2026-10-01 (it opens the plotting room).
+## (it opens the plotting room).
 const PLACEHOLDER_TABS := []
 ## The strip's height. A constant on purpose — NewsTicker and ScreenLayout
 ## both place themselves off it, so it cannot float — but it
 ## must stay at least content_height(), and a test pins that. It went stale
 ## once: the design viewport doubled, every font size with it, and the tabs
-## quietly fell off the bottom of the screen (2026-09-12).
+## quietly fell off the bottom of the screen.
 const BAR_HEIGHT := 56.0
 
 var _buttons: Dictionary = {}
@@ -56,7 +56,7 @@ func _enter_tree() -> void:
 	session = Session.of(self)
 
 
-## The strip is the scene's (2026-10-02: the look lives in the editor —
+## The strip is the scene's (the look lives in the editor —
 ## scenes/hud/bottom_bar.tscn): every tab a silk bookmark of
 ## assets/2D/ui/war_table/styles/ribbons/ in its group's colour (lens green;
 ## FAMILIES and LAWS blue; RELIGION and MISSIVE purple; WAR ROOM and LEDGER
@@ -121,7 +121,7 @@ func _emit_slip() -> void:
 
 ## The free band between the two bookmark groups (global rect): from the last
 ## map tab (MANORS) to the first screen tab (FAMILIES), ui_slip_pad_px kept
-## clear of each (2026-10-01: log界面挪到measurement和 realm tab中间 —
+## clear of each (log界面挪到measurement和 realm tab中间 —
 ## it had lain under the report, covering the compass; 2026-10-02: 拉长log
 ## tab — with MEASUREMENT and REALM gone the band is the width of both).
 func slip_band() -> Rect2:
@@ -147,7 +147,7 @@ func slip_band() -> Rect2:
 ## themselves off that constant, so it cannot float, and a test pins the
 ## relation instead. It went stale once already: the design viewport doubled,
 ## every font size with it, and the tabs quietly fell off the bottom of the
-## screen (2026-09-12).
+## screen.
 func content_height() -> float:
 	return 0.0 if _bar == null else _bar.get_combined_minimum_size().y
 

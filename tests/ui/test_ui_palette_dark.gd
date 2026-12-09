@@ -1,6 +1,6 @@
 extends SessionTest
-## The dark CK3 theme (2026-09-15, reversing the bright theme of
-## 2026-09-13): light ink on dark leather, a gold accent. Pinned as contrast,
+## The dark CK3 theme (reversing the bright theme of):
+## light ink on dark leather, a gold accent. Pinned as contrast,
 ## not as hex values, so the tones can be tuned without touching the test.
 
 func test_panels_are_dark_and_ink_is_light() -> void:
@@ -37,7 +37,7 @@ func test_chart_track_is_dark() -> void:
 	session.run(&"start_campaign", [42])
 	assert_lt(UiPalette.chart_color("track").get_luminance(), 0.2)
 
-## One ornament per layer (2026-09-28): under ui_panel_ornament 3 only a
+## One ornament per layer: under ui_panel_ornament 3 only a
 ## floating window wears the vellum ornament; a column wears the gold inner
 ## hairline instead, and the map's frame neither.
 func test_only_windows_wear_the_ornament() -> void:
@@ -63,7 +63,7 @@ func test_the_grain_has_a_light_and_a_dark_half() -> void:
 	for tex: Texture2D in grain:
 		assert_gt(tex.get_width(), 0, "each half is a texture")
 
-## Figures are grouped by thousands (2026-09-28).
+## Figures are grouped by thousands.
 func test_numbers_are_grouped() -> void:
 	assert_eq(UiPalette.format_int(0), "0")
 	assert_eq(UiPalette.format_int(999), "999")
