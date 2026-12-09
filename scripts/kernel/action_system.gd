@@ -910,17 +910,17 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				var into := String(how["province"])
 				var into_label := String((data.provinces.get(into, {}) as Dictionary).get("label", into))
 				_apply(state, effects, "treasury", -price, "bought %s across the border from House %s" % [label, seller])
-				MapManors.annex(data, state, cell, into, "bought across the border for %d gold" % int(price))
+				MapManors.annex(data, state, cell, into, Msg.make("manor.reason.bought_abroad", {"gold": int(price)}))
 				var holder := MapManors.default_owner(data, state, cell)
 				MapManors.set_owner(data, state, cell, holder,
-					"bought from House %s for %d gold and joined to %s" % [seller, int(price), into_label])
+					Msg.make("manor.reason.bought_joined", {"family": seller, "gold": int(price), "province": into}))
 				effects.append({"metric": "manor", "delta": 1.0,
 					"reason": "%s joins %s under %s, bought from House %s" % [label, into_label,
 						"the crown" if holder == MapManors.crown(state) else "House " + holder, seller]})
 			else:
 				_apply(state, effects, "lord_gold", -price, "bought %s from House %s" % [label, seller])
 				MapManors.set_owner(data, state, cell, MapManors.crown(state),
-					"bought from House %s for %d gold" % [seller, int(price)])
+					Msg.make("manor.reason.bought", {"family": seller, "gold": int(price)}))
 				effects.append({"metric": "manor", "delta": 1.0,
 					"reason": "%s is the crown's, bought from House %s" % [label, seller]})
 			# A house paid well thinks better of the crown, and its councillor
@@ -937,7 +937,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var buyer := MapManors.default_owner(data, state, cell)
 			var price := MapManors.sell_price_of(data, state, cell)
 			_apply(state, effects, "lord_gold", price, "sold %s to House %s" % [label, buyer])
-			MapManors.set_owner(data, state, cell, buyer, "sold to House %s for %d gold" % [buyer, int(price)])
+			MapManors.set_owner(data, state, cell, buyer, Msg.make("manor.reason.sold", {"family": buyer, "gold": int(price)}))
 			effects.append({"metric": "manor", "delta": -1.0,
 				"reason": "%s passed to House %s" % [label, buyer]})
 		"MANOR_BUILD":
@@ -947,7 +947,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var label := MapManors.label_of(data, cell)
 			_apply(state, effects, "lord_civil", -float(int(float(row_b.get("civil_cost", 0)))),
 				"timber and stone for a %s at %s" % [String(row_b["label"]).to_lower(), label])
-			MapManors.start_work(data, state, cell, building, "begun by the crown")
+			MapManors.start_work(data, state, cell, building, Msg.make("manor.reason.begun"))
 			effects.append({"metric": "manor", "delta": 0.0,
 				"reason": "a %s is begun at %s, %d days' work" % [String(row_b["label"]).to_lower(), label,
 					int(float(row_b.get("build_days", 0)))]})
@@ -956,7 +956,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var building := String(req.params["building"])
 			var days := int(req.params["days"])
 			var label := MapManors.label_of(data, cell)
-			var cut := MapManors.rush_work(data, state, cell, building, days, "hurried by the crown")
+			var cut := MapManors.rush_work(data, state, cell, building, days, Msg.make("manor.reason.hurried"))
 			_apply(state, effects, "lord_gold", -float(cut * int(data.bal("build_rush_gold_per_day"))),
 				"hurried the %s at %s by %d days" % [building, label, cut])
 			effects.append({"metric": "manor", "delta": 0.0,
@@ -968,7 +968,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var label := MapManors.label_of(data, cell)
 			var stood := MapManors.has_building(state, cell, building)
 			var refund := MapManors.demolish(data, state, cell, building,
-				"pulled down by the crown" if stood else "the work stopped by the crown")
+				Msg.make("manor.reason.pulled_down") if stood else Msg.make("manor.reason.work_stopped"))
 			# A build is bought with civil goods: what comes back is goods.
 			_apply(state, effects, "lord_civil", maxf(refund, 0.0),
 				"the timber and stone of the %s at %s" % [String(row_d["label"]).to_lower(), label])
@@ -983,7 +983,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var was := String((data.manor_focus.get(MapManors.focus_of(data, state, cell), {}) as Dictionary).get("label", "nothing")).to_lower()
 			_apply(state, effects, "lord_gold", -float(row_f["switch_cost_gold"]),
 				"turned %s to %s" % [label, String(row_f["label"]).to_lower()])
-			MapManors.set_focus(data, state, cell, focus, "turned from %s to %s by the crown" % [was, String(row_f["label"]).to_lower()])
+			MapManors.set_focus(data, state, cell, focus, Msg.make("manor.reason.focus_turned", {"focus_from": MapManors.focus_of(data, state, cell), "focus": focus}))
 			effects.append({"metric": "manor", "delta": 0.0,
 				"reason": "%s turns to %s; %d ticks to settle in" % [label, String(row_f["label"]).to_lower(), int(float(row_f["transition_ticks"]))]})
 		"WORKSHOP_RATE":
@@ -999,7 +999,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var label := MapManors.label_of(data, cell)
 			var victim := MapManors.owner_of(data, state, cell)
 			MapManors.set_owner(data, state, cell, MapManors.crown(state),
-				"seized by force from House %s" % victim)
+				Msg.make("manor.reason.seized", {"family": victim}))
 			_apply(state, effects, "legitimacy", -data.bal("manor_seize_legitimacy"),
 				"took %s by force" % label)
 			_apply(state, effects, "unrest", data.bal("manor_seize_unrest"),

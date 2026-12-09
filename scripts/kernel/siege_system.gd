@@ -577,7 +577,7 @@ static func _occupy(repo: DataRepository, state: GameState, town: String, attack
 	var occ: Dictionary = state.occupations.get(town, {})
 	if not occ.is_empty() and String(occ["occupier"]) == defender and String(occ["from"]) == attacker:
 		var back := "liberated: %s retook %s from %s" % [by, label, String(occ["by"])]
-		_give_back(repo, state, town, back)
+		_give_back(repo, state, town, Msg.make("manor.reason.liberated", {"by": by, "town": town, "occupier": String(occ["by"])}))
 		return back
 	var reason := "taken by %s: siege of %s" % [by, label]
 	var house := MapManors.crown(state) if attacker == repo.resolve_realm("player_realm") else _house_of(repo, attacker)
@@ -586,7 +586,7 @@ static func _occupy(repo: DataRepository, state: GameState, town: String, attack
 	var cells: Dictionary = {}
 	for cell: int in taken_cells(repo, state, town):
 		var was := MapManors.owner_of(repo, state, cell)
-		if MapManors.set_owner(repo, state, cell, house, reason):
+		if MapManors.set_owner(repo, state, cell, house, Msg.make("manor.reason.taken_in_siege", {"by": by, "town": town})):
 			cells[str(cell)] = was
 	if not cells.is_empty():
 		state.occupations[town] = {"town": town, "occupier": attacker, "from": defender, "house": house,
@@ -597,7 +597,7 @@ static func _occupy(repo: DataRepository, state: GameState, town: String, attack
 ## The occupation of `town` ends: each manor its house still holds goes back
 ## to the house it had (MapManors.set_owner with `reason`), in cell order; a
 ## manor someone took back already stays as it is.
-static func _give_back(repo: DataRepository, state: GameState, town: String, reason: String) -> void:
+static func _give_back(repo: DataRepository, state: GameState, town: String, reason: Dictionary) -> void:
 	var occ: Dictionary = state.occupations.get(town, {})
 	if occ.is_empty():
 		return
@@ -858,8 +858,7 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 		why = "no unit left in the town"
 	if why == "":
 		return
-	_give_back(repo, state, town, "liberated: %s left %s" % [String(occ["by"]),
-		String((repo.burgs.get(town, {}) as Dictionary).get("label", town))])
+	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": String(occ["by"]), "town": town}))
 	events.append({"kind": OURS + "liberated", "host": "", "town": town, "day": state.absolute_day(),
 		"progress": 0, "why": why})
 
@@ -873,8 +872,7 @@ static func _liberate(repo: DataRepository, state: GameState, h: String, why: St
 	if occ.is_empty():
 		return
 	var town := String(occ["town"])
-	_give_back(repo, state, town, "liberated: %s left %s" % [host_label(repo, h),
-		String((repo.burgs.get(town, {}) as Dictionary).get("label", town))])
+	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": host_label(repo, h), "town": town}))
 	events.append({"kind": "siege_liberated", "host": h, "town": town, "day": state.absolute_day(),
 		"progress": 0, "why": why})
 

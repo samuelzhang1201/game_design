@@ -151,7 +151,7 @@ func test_buying_moves_the_manor_pays_the_house_and_warms_it() -> void:
 	assert_almost_eq(s.metrics["treasury"], treasury_before - 2.0, 0.001,
 		"the notary's fee (order_costs.csv) is the crown's")
 	assert_eq(s.manor_log.size(), 1)
-	assert_string_contains(String(s.manor_log[0]["reason"]), "bought from House " + seller)
+	assert_string_contains(Words.text(data, s, s.manor_log[0]["reason"]), "bought from House " + seller)
 	for id in opinions:
 		assert_eq((s.characters[id] as Character).opinion,
 			clampi(int(opinions[id]) + int(data.bal("manor_trade_goodwill")), -100, 100),
@@ -228,7 +228,7 @@ func test_seizing_is_gated_and_costs_legitimacy_unrest_and_the_houses_regard() -
 	for id in opinions:
 		assert_eq((s.characters[id] as Character).opinion,
 			clampi(int(opinions[id]) - int(data.bal("manor_seize_outrage")), -100, 100))
-	assert_string_contains(String(s.manor_log[0]["reason"]), "seized by force")
+	assert_string_contains(Words.text(data, s, s.manor_log[0]["reason"]), "seized by force")
 	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.cooldown")
 	data.balance["manor_seize_enabled"] = 0.0
 
@@ -283,7 +283,7 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 		"the switch cost from the lord's purse")
 	assert_almost_eq(s.metrics["treasury"], chest - 1.0, 0.001, "the reeve's fee (order_costs.csv)")
 	assert_eq(int(s.manor_focus[str(cell)]["since"]), s.tick)
-	assert_string_contains(String(s.manor_log[0]["reason"]), "turned from")
+	assert_string_contains(Words.text(data, s, s.manor_log[0]["reason"]), "turned from")
 	assert_eq(Msg.key_of(sys.validate(req, s)), "order.refused.focus_already")
 	# Elsewhere in the realm the crown holds nothing it controls.
 	var foreign := _foreign_manor()
@@ -346,7 +346,7 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	assert_eq(MapManors.free_slots(data, s, cell), 0)
 	assert_true(sys.execute(ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[0]}), s)["ok"])
 	assert_false(MapManors.has_building(s, cell, codes[0]))
-	assert_string_contains(String(s.manor_log[-1]["reason"]), "pulled down")
+	assert_string_contains(Words.text(data, s, s.manor_log[-1]["reason"]), "pulled down")
 
 ## GOODS_BUY / GOODS_SELL (spec §5): the treasury buys a pool's goods at
 ## the spread and sells them under it, whole gold both ways.

@@ -455,7 +455,9 @@ var resume_speed := 0
 ## not the request (MilitaryRoster.receipt); from_dict converts older ones.
 ## 9: an opinion or attribute log entry's reason is a message (I18N step 16);
 ## from_dict wraps an older save's sentences as Msg.legacy (Character.wrap_old_reasons).
-const SAVE_VERSION := 9
+## 10: a territory_log or manor_log entry's reason is a message (I18N step 17);
+## from_dict wraps an older save's as Msg.legacy (wrap_old_reasons).
+const SAVE_VERSION := 10
 ## The oldest save this build loads (spec 2026-10-07-army-split-and-ground
 ## §2.3): a save from before the split names regiments that no longer exist.
 const MIN_SAVE_VERSION := 6
@@ -707,6 +709,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	# override dict is exactly "everything still belongs to the pack".
 	s.province_owner = d.get("province_owner", {}).duplicate()
 	s.territory_log = decode_values(d.get("territory_log", []))
+	if s.loaded_save_version < 10:
+		wrap_old_reasons(s.territory_log)
 	# Saves from before the ledger carry neither key: nothing has moved.
 	s.world = decode_values(d.get("world", {}))
 	s.world_log = decode_values(d.get("world_log", []))
@@ -730,6 +734,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the trade routes (M6) carry none: every route is open.
 	s.closed_routes = (d.get("closed_routes", []) as Array).duplicate()
 	s.manor_log = decode_values(d.get("manor_log", []))
+	if s.loaded_save_version < 10:
+		wrap_old_reasons(s.manor_log)
 	s.regiments = decode_values(d.get("regiments", {}))
 	# Saves from before the raiders carry none of these: no foe in the field.
 	s.foes = decode_values(d.get("foes", {}))
@@ -807,3 +813,12 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.grievance = decode_values(d.get("grievance", {}))
 	s.conduct_marks = decode_values(d.get("conduct_marks", {}))
 	return s
+
+
+## An older save's log (before the version that moved it to keys): each entry's
+## reason, a sentence then, becomes Msg.legacy, shown as written and never
+## mapped to a key (I18N.md §7).
+static func wrap_old_reasons(log: Array) -> void:
+	for e: Variant in log:
+		if e is Dictionary and (e as Dictionary).get("reason") is String:
+			e["reason"] = Msg.legacy(String(e["reason"])) if e["reason"] is String else e["reason"]

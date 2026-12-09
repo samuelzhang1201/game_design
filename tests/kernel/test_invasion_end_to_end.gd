@@ -288,7 +288,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var cells: Array = seen["occupied_at_fall"]
 	assert_gt(cells.size(), 0, "manors taken")
 	var capture_log: Array = s.manor_log.filter(func(l: Dictionary) -> bool:
-		return String(l["reason"]) == String(seen["fallen"].get("reason", "")))
+		return Words.text(repo, s, l["reason"]) == String(seen["fallen"].get("reason", "")))
 	assert_eq(capture_log.size(), cells.size(), "each target manor moved once")
 	for l: Dictionary in capture_log:
 		assert_true(str(int(l["cell"])) in cells, "a taken manor")
@@ -304,7 +304,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT")
 		assert_true(EnemyAi.target_held(repo, s, "town", town), "retreat restores the crown's town")
 		var reason := "liberated: %s left %s" % [SiegeSystem.host_label(repo, main), label]
-		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return line["reason"] == reason)
+		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return Words.text(repo, s, line["reason"]) == reason)
 		assert_eq(liberation_log.size(), cells.size(), "each occupied manor is restored exactly once")
 		for cell: Variant in cells:
 			assert_eq(liberation_log.filter(func(line: Dictionary) -> bool: return int(line["cell"]) == int(cell)).size(), 1)
@@ -385,7 +385,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	assert_true(EnemyAi.target_held(repo, s, "town", town), "still the crown's")
 	var label := String(repo.burgs[town]["label"])
 	assert_true(s.manor_log.filter(func(l: Dictionary) -> bool:
-		return String(l["reason"]).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
+		return Words.text(repo, s, l["reason"]).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
 	assert_true(s.town_losses.filter(func(l: Dictionary) -> bool: return String(l["town"]) == town).is_empty(), "no target loss paid")
 	assert_true((s.world_log as Array).filter(func(l: Dictionary) -> bool:
 		return String(l["source"]) == "defeat" and String(l["reason"]).contains("lost " + label + " to ")).is_empty(), "no target defeat line")
