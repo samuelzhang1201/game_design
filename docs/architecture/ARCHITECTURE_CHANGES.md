@@ -1972,3 +1972,30 @@ proposal").
   elsewhere, `map_view(scene_path)` in a `SessionTest`. The `state_fn` meta is gone.
 - Paths of the seven moved panels: rebase and run #513's step 3 migration script.
 - A view that names a higher layer now fails the guard with no list to join.
+
+## The war room screen in `ui/war_room/`; the table's look in `ui/table/`
+
+**Date:** 2026-12-09. Issue #513, step 4. Two folder names said the wrong thing:
+- the war room's screen and panels (`WarRoomScreen`, the folio, the plan desk, …) were
+  ten loose `ui/war_*.gd` files;
+- `ui/war_table/` held the look of the table every screen stands on, the title realm and
+  the council's seal, not the war room.
+
+Two of its classes also kept one session's screen state process-wide.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `scripts/ui/war_*.gd` (10) | `scripts/ui/war_room/` |
+| `scripts/ui/war_table/` (14) | `scripts/ui/table/` |
+| `WaxSeal.heard_tick` / `heard_ids` / `heard_all`, static | `Session.heard_*`; `WaxSeal.hear(session, tick, ids, all)` |
+| `TitleRealm.handed`, static; `TitleRealm.take_handed()` | `Session.handed_map`; `TitleRealm.take_handed(session)`. The hand-over feeds the view with `MapScreen.feed_from` |
+
+`test_static_state.gd`'s `SESSION_DEBT` keeps one entry, `MainMenu.landing_frame` (step 5).
+
+### Breaking changes for anyone with work in progress
+
+- Paths only for the moves: rebase and run #513's step 4 migration script.
+- `WaxSeal.hear(tick, ids)` is `WaxSeal.hear(session, tick, ids)`; the heard record is
+  `session.heard_*`. `TitleRealm.take_handed()` takes the session.
