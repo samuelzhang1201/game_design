@@ -10,6 +10,11 @@ extends RefCounted
 ##   regiment, manor, building, focus, flow, kingdom, market, town, province,
 ##     law — an id, shown as its name (a building's, a focus's and a law's in
 ##     lower case, as they stand mid-sentence in English);
+##   prereq — a building id, shown like building (the one that must stand
+##     first);
+##   land — a building's land tokens ("coast|town|focus:<id>|<biome id>"), each
+##     in words (manor.land.<token>, a focus's or a biome's name in lower
+##     case), joined by words.or; "any" or nothing is manor.land.nothing;
 ##   pool — a goods pool code, shown through the table ("goods.pool.<code>");
 ##   arm — an arm code, its word ("army.arm.<code>"); band — a supply band,
 ##     its word ("army.morale.<band>");
@@ -73,6 +78,32 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
 
 
+## A building's land tokens in words: "the coast or a town".
+static func land(data: DataRepository, tokens: String) -> String:
+	var parts: Array = []
+	for raw: String in tokens.split("|"):
+		var tok := raw.strip_edges()
+		match tok:
+			"", "any":
+				continue
+			"coast":
+				parts.append(String(TranslationServer.translate("manor.land.coast")))
+			"high":
+				parts.append(String(TranslationServer.translate("manor.land.high")))
+			"peak":
+				parts.append(String(TranslationServer.translate("manor.land.peak")))
+			"town":
+				parts.append(String(TranslationServer.translate("manor.land.town")))
+			_:
+				if tok.begins_with("focus:"):
+					parts.append(String((data.manor_focus.get(tok.substr(6), {}) as Dictionary).get("label", tok.substr(6))).to_lower())
+				else:
+					parts.append(String((data.biomes.get(int(tok), {}) as Dictionary).get("label", tok)).to_lower())
+	if parts.is_empty():
+		return String(TranslationServer.translate("manor.land.nothing"))
+	return String(TranslationServer.translate("words.or")).join(parts)
+
+
 ## The words for each of `ms`, in order.
 static func each(data: DataRepository, state: GameState, ms: Array) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -119,8 +150,10 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return String(Units.row(data, id, state).get("label", id))
 		"manor":
 			return MapManors.label_of(data, int(value))
-		"building":
+		"building", "prereq":
 			return String((data.manor_buildings.get(id, {}) as Dictionary).get("label", id)).to_lower()
+		"land":
+			return land(data, id)
 		"focus":
 			return String((data.manor_focus.get(id, {}) as Dictionary).get("label", id)).to_lower()
 		"flow":

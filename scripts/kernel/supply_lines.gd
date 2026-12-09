@@ -97,16 +97,15 @@ static func wagon_days(repo: DataRepository, km: int) -> int:
 	return maxi(1, (km + per - 1) / per)
 
 
-## Every realm town -> "" when it may supply `code` now, else why not
-## (data/army/army_supply_orders.csv pick_far).
+## Every realm town -> Msg.ok() when it may supply `code` now, else why not
+## (a message, order.refused.supply_too_far).
 static func eligibility(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var out: Dictionary = {}
 	var max_days := int(repo.bal("supply_point_max_days"))
-	var hint := String((repo.army_supply_orders.get("pick_far", {}) as Dictionary).get("hint", ""))
 	for town: String in TownStores.realm_towns(repo, state):
 		var days := wagon_days(repo, road_km(repo, road_px(repo, state, code, town)))
-		out[town] = "" if days <= max_days else hint.format({
-			"town": String(repo.burgs[town].get("label", town)), "days": days, "max": max_days})
+		out[town] = Msg.ok() if days <= max_days else Msg.make("order.refused.supply_too_far",
+			{"town": town, "days": days, "max": max_days})
 	return out
 
 
@@ -114,23 +113,21 @@ static func eligibility(repo: DataRepository, state: GameState, code: String) ->
 ## those the kernel takes NOW (eligibility, measured from where the column
 ## stands, as the order is validated when sent) whose wagons also reach the
 ## march's end within supply_point_max_days, and none AHEAD of the column
-## (ruling 20, `mark_ahead`); town -> "" or why not (army_supply_orders.csv
-## pick_far_end, pick_ahead).
+## (ruling 20, `mark_ahead`); town -> Msg.ok() or why not (a message:
+## order.refused.supply_too_far_end, supply_ahead).
 static func march_eligibility(repo: DataRepository, state: GameState, code: String, dest_px: Vector2) -> Dictionary:
 	var out := eligibility(repo, state, code)
 	var max_days := int(repo.bal("supply_point_max_days"))
-	var hint := String((repo.army_supply_orders.get("pick_far_end", {}) as Dictionary).get("hint",
-		"{town}: the wagons need {days} days to the march's end, the most is {max}"))
 	for town: String in out:
-		if String(out[town]) != "":
+		if not Msg.is_ok(out[town]):
 			continue
 		var days := wagon_days(repo, road_km(repo, road_between_px(repo, town, dest_px)))
 		if days > max_days:
-			out[town] = hint.format({"town": String(repo.burgs[town].get("label", town)), "days": days, "max": max_days})
+			out[town] = Msg.make("order.refused.supply_too_far_end", {"town": town, "days": days, "max": max_days})
 	return mark_ahead(repo, state, code, out)
 
 
-## `why` (town -> "" or why not) with every allowed town AHEAD of `code`
+## `why` (town -> Msg.ok() or why not) with every allowed town AHEAD of `code`
 ## greyed (ruling 20), whichever way or whether it marches; the column is
 ## where the kernel has it. Returns `why`, changed in place.
 static func mark_ahead(repo: DataRepository, state: GameState, code: String, why: Dictionary) -> Dictionary:
@@ -139,10 +136,9 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 		return why
 	var at := ArmySystem.position_of(repo, state, reg)
 	var rear := CourierSystem.origin(repo, state)
-	var hint := String((repo.army_supply_orders.get("pick_ahead", {}) as Dictionary).get("hint", "{town}: on the frontier side of the column"))
 	for town: String in why:
-		if String(why[town]) == "" and is_ahead(repo, rear, at, burg_px(repo, town)):
-			why[town] = hint.format({"town": String(repo.burgs[town].get("label", town))})
+		if Msg.is_ok(why[town]) and is_ahead(repo, rear, at, burg_px(repo, town)):
+			why[town] = Msg.make("order.refused.supply_ahead", {"town": town})
 	return why
 
 
@@ -249,8 +245,8 @@ static func event_words(repo: DataRepository, state: GameState, e: Dictionary, k
 static func rear_sorted(why: Dictionary, km: Dictionary, to_capital: Dictionary) -> Array:
 	var towns: Array = why.keys()
 	towns.sort_custom(func(a: String, b: String) -> bool:
-		var ra := String(why[a]) != ""
-		var rb := String(why[b]) != ""
+		var ra := not Msg.is_ok(why[a])
+		var rb := not Msg.is_ok(why[b])
 		if ra != rb:
 			return rb
 		if int(km.get(a, 0)) != int(km.get(b, 0)):

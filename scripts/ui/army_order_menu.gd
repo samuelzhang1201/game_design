@@ -849,8 +849,8 @@ func _on_supply_ground(pack_px: Vector2, at: Vector2) -> void:
 	if town == "" or not pick.has(town):
 		session.publish_news("Click a lit town of the realm.")
 		return
-	if String(pick[town]) != "":
-		session.publish_news(String(pick[town]))
+	if not Msg.is_ok(pick[town]):
+		session.publish_news(Words.text(session.kernel.data, session.kernel.state, pick[town]))
 		return
 	_supply_town = town
 	var route := SupplyLines.road_px(session.kernel.data, session.kernel.state, _supply_for, town)
@@ -1065,7 +1065,7 @@ func _open_supply() -> void:
 	for c: String in many:
 		var e := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, c, _pending)
 		for t: String in e:
-			if not _supply_ok.has(t) or (String(_supply_ok[t]) == "" and String(e[t]) != ""):
+			if not _supply_ok.has(t) or (Msg.is_ok(_supply_ok[t]) and not Msg.is_ok(e[t])):
 				_supply_ok[t] = e[t]
 	var lead := String(many[0])
 	var now := String(SupplyLines.line(session.kernel.state, lead).get("town", ""))
@@ -1076,23 +1076,23 @@ func _open_supply() -> void:
 		first["label"] = String(rows.get("march_keep", {}).get("label", "{town} (now)")).format(
 			{"town": String(session.kernel.data.burgs.get(now, {}).get("label", now))})
 		for c: String in many:
-			var ahead := SupplyLines.mark_ahead(session.kernel.data, session.kernel.state, c, {now: ""})
-			if String(ahead[now]) != "":
-				first["why"] = ahead[now]
+			var ahead := SupplyLines.mark_ahead(session.kernel.data, session.kernel.state, c, {now: Msg.ok()})
+			if not Msg.is_ok(ahead[now]):
+				first["why"] = Words.text(session.kernel.data, session.kernel.state, ahead[now])
 				keep = false
 				break
 	var towns: Array = _rear_order(lead).filter(func(t: String) -> bool: return t != now)
 	var options: Array = [first]
 	for t: String in towns:
-		options.append({"town": t, "label": String(session.kernel.data.burgs[t].get("label", t)), "why": String(_supply_ok[t])})
+		options.append({"town": t, "label": String(session.kernel.data.burgs[t].get("label", t)), "why": Words.text(session.kernel.data, session.kernel.state, _supply_ok[t])})
 	if not _supply_set:
 		_supply_choice = String(WarDrafts.of(session.kernel.state, lead).get("supply_town", "")) if drafting else ""
 		if _supply_choice == "" and not (now != "" and keep):
 			for t: String in towns:   # the nearest town on our side
-				if String(_supply_ok[t]) == "":
+				if Msg.is_ok(_supply_ok[t]):
 					_supply_choice = t
 					break
-	if _supply_choice != "" and String(_supply_ok.get(_supply_choice, "x")) != "":
+	if _supply_choice != "" and not Msg.is_ok(_supply_ok.get(_supply_choice, "x")):
 		_supply_choice = ""
 	_panel.show_supply(options, _supply_choice, _supply_words(_supply_choice))
 	_map_set("supply_pick", _supply_ok)
@@ -1130,8 +1130,8 @@ func _on_supply_click(pack_px: Vector2) -> void:
 	var town := ArmySystem.town_at(session.kernel.data, pack_px)
 	if town == "" or not _supply_ok.has(town):
 		return
-	if String(_supply_ok[town]) != "":
-		session.publish_news(String(_supply_ok[town]))
+	if not Msg.is_ok(_supply_ok[town]):
+		session.publish_news(Words.text(session.kernel.data, session.kernel.state, _supply_ok[town]))
 		return
 	if _panel != null:
 		_panel.select_supply(town)

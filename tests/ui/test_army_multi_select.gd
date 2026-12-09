@@ -388,7 +388,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	assert_eq(menu.supply_picking(), land)
 	var town := ""
 	for t: String in v.supply_pick:
-		if String(v.supply_pick[t]) == "":
+		if Msg.is_ok(v.supply_pick[t]):
 			town = t
 			break
 	assert_ne(town, "", "a lit town")

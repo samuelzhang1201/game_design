@@ -8,7 +8,7 @@ extends RefCounted
 ## cut line is not drawn (the card and the missives say why), a FRONT one is
 ## Map3DSupplyBroken's dark dashed road, and none while
 ## the regiments are hidden. While a supply point is picked (the view's
-## supply_pick, burg -> "" lit or the reason it is greyed), a ring round each
+## supply_pick, burg -> Msg.ok() lit or the reason it is greyed), a ring round each
 ## realm town at its reach — the ground a click names it by (ArmySystem.town_at)
 ## — and the chosen town's road dashed (supply_preview, pack px). Looks:
 ## scenes/map3d/materials/lines/supply_*.tres. Never the session.
@@ -251,7 +251,7 @@ func redraw_pick() -> void:
 	towns.sort()
 	for t: String in towns:
 		if ctx.repo.burgs.has(t):
-			(lit if String(pick[t]) == "" else off).append(_ring(ctx, ctx.repo.burgs[t]))
+			(lit if Msg.is_ok(pick[t]) else off).append(_ring(ctx, ctx.repo.burgs[t]))
 	lines.set_lines("SupplyPick", lit, Map3DLayerLines.SUPPLY_PICK, Map3DPriority.SELECTION)
 	lines.set_lines("SupplyPickOff", off, Map3DLayerLines.SUPPLY_PICK_OFF, Map3DPriority.SELECTION)
 	var preview: PackedVector2Array = (view.get("supply_preview") if view != null

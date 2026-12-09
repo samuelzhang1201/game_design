@@ -46,7 +46,7 @@ func test_a_town_within_reach_is_eligible_and_a_far_one_says_why() -> void:
 	for town: String in e:
 		var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
 		var ok := SupplyLines.wagon_days(repo, km) <= max_days
-		assert_eq(String(e[town]) == "", ok, town)
+		assert_eq(Msg.is_ok(e[town]), ok, town)
 		some_ok = some_ok or ok
 	assert_true(some_ok, "the town it stands in is always within reach")
 
@@ -149,13 +149,13 @@ func test_a_march_supply_town_must_reach_the_column_now_and_the_end() -> void:
 	repo.balance["supply_ahead_km"] = 1000000   # the reach alone (no town ahead: ruling 20 is tested below)
 	var lax := SupplyLines.march_eligibility(repo, s, code, here + Vector2(400, 0))
 	for town: String in lax:
-		assert_eq(String(lax[town]), "", "within a thousand wagon days every town reaches")
+		assert_eq(lax[town], Msg.ok(), "within a thousand wagon days every town reaches")
 	repo.balance["supply_point_max_days"] = int(SupplyLines.wagon_days(repo, 0))   # one day: only a very near town
 	var end := here + Vector2(5000, 0)
 	var strict := SupplyLines.march_eligibility(repo, s, code, end)
 	for town: String in strict:
-		if String(SupplyLines.eligibility(repo, s, code)[town]) == "":
-			assert_string_contains(String(strict[town]), "end", "a town reaching the column now but not the end says so")
+		if Msg.is_ok(SupplyLines.eligibility(repo, s, code)[town]):
+			assert_eq(Msg.key_of(strict[town]), "order.refused.supply_too_far_end", "a town reaching the column now but not the end says so")
 
 
 # --- never a town ahead of the column (owner 2026-10-08, spec 2026-10-08-war-room-draw-orders ruling 20)
@@ -210,7 +210,7 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 	var tol := 5.0
 	var checked := 0
 	for town: String in now:
-		if String(now[town]) != "":
+		if not Msg.is_ok(now[town]):
 			continue
 		var b: Dictionary = repo.burgs[town]
 		var t := Vector2(float(b["x"]), float(b["y"]))
@@ -218,11 +218,11 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 		# whichever way the column marches: toward the town, away from it, or nowhere
 		for dest: Vector2 in [t, here - (t - here), here]:
 			var e := SupplyLines.march_eligibility(repo, s, code, dest)
-			if String(e[town]).contains("wagons need"):
+			if Msg.key_of(e[town]) == "order.refused.supply_too_far_end":
 				continue
-			assert_eq(String(e[town]) != "", want, town + " ahead only by distance from the capital")
+			assert_eq(not Msg.is_ok(e[town]), want, town + " ahead only by distance from the capital")
 			if want:
-				assert_string_contains(String(e[town]), "frontier")
+				assert_eq(e[town], Msg.make("order.refused.supply_ahead", {"town": town}))
 		checked += 1
 	assert_gt(checked, 0)
 

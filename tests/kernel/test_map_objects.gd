@@ -329,7 +329,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 		# (owner 2026-09-14).
 		if String(a["action_code"]) == "MANOR_BUILD" and not MapManors.building_prereqs(real,
 				String((a["params"] as Dictionary)["building"])).is_empty():
-			assert_string_contains(Msg.legacy_text(a["error"]), "standing first", String(a["label"]))
+			assert_eq(Msg.key_of(a["error"]), "order.refused.building_needs_first", String(a["label"]))
 		elif String(a["action_code"]) == "SPY_SEND":
 			# Owner 2026-10-12: no spy rides to the crown's controlled lands.
 			assert_eq(a["error"], Msg.make("order.refused.spy_own_lands"))

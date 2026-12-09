@@ -91,7 +91,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:order|army|conduct|law|courier|court|words|war|goods|legacy)"
+const DOMAINS := "(?:order|army|conduct|law|courier|court|words|war|goods|legacy|manor)"
 
 
 func _table() -> Dictionary:
@@ -210,3 +210,14 @@ static func _scripts(dir: String) -> PackedStringArray:
 	for sub: String in d.get_directories():
 		out.append_array(_scripts(dir + "/" + sub))
 	return out
+
+
+## A building's ground and what must stand first (step 15b): the land tokens in
+## words, joined by "or"; the prerequisite named like a building.
+func test_a_buildings_land_and_prerequisite_are_worded() -> void:
+	assert_eq(Words.land(repo, "coast|town"), "the coast or a town")
+	assert_eq(Words.land(repo, "any"), "nothing in particular")
+	assert_eq(Words.text(repo, state, Msg.make("order.refused.building_needs_first",
+		{"building": "market", "prereq": "manor_house"})),
+		"The %s needs the %s standing first" % [String(repo.manor_buildings["market"]["label"]).to_lower(),
+			String(repo.manor_buildings["manor_house"]["label"]).to_lower()])

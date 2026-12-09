@@ -392,23 +392,24 @@ static func annex_target(repo: DataRepository, state: GameState, cell_id: int) -
 ## from the LORD's purse. "foreign" — a manor across the border whose cell
 ## touches the realm's land, paid from the CROWN's treasury and annexed into
 ## `province` (annex_target). kind "" with the reason for anything else.
+## {kind: "own" | "domestic" | "foreign" | "", province, error: a Msg (ok
+## when a kind is found)}.
 static func purchase_kind(repo: DataRepository, state: GameState, cell_id: int) -> Dictionary:
-	var label := label_of(repo, cell_id)
 	var prov := province_of(repo, cell_id, state)
 	if MapOwnership.owner_of(repo, state, prov) == repo.resolve_realm("player_realm"):
 		var mine := controlled_provinces(repo, state)
 		if prov in mine:
-			return {"kind": "own", "error": "", "province": prov}
+			return {"kind": "own", "error": Msg.ok(), "province": prov}
 		for other: String in province_neighbours(repo).get(prov, []):
 			if other in mine:
-				return {"kind": "domestic", "error": "", "province": prov}
+				return {"kind": "domestic", "error": Msg.ok(), "province": prov}
 		return {"kind": "", "province": prov,
-			"error": "%s lies in a province that does not border your own" % label}
+			"error": Msg.make("order.refused.manor_not_bordering", {"manor": cell_id})}
 	var target := annex_target(repo, state, cell_id)
 	if target == "":
 		return {"kind": "", "province": prov,
-			"error": "%s lies abroad and does not touch the realm's border" % label}
-	return {"kind": "foreign", "error": "", "province": target}
+			"error": Msg.make("order.refused.manor_abroad_not_touching", {"manor": cell_id})}
+	return {"kind": "foreign", "error": Msg.ok(), "province": target}
 
 # ---- land and people --------------------------------------------------------
 
@@ -569,29 +570,6 @@ static func land_allows(repo: DataRepository, state: GameState, cell_id: int, to
 			return true
 	return false
 
-## The same tokens in words, for a refusal: "the coast or grain fields".
-static func describe_land(repo: DataRepository, tokens: String) -> String:
-	var parts: Array[String] = []
-	for raw: String in tokens.split("|"):
-		var tok := raw.strip_edges()
-		match tok:
-			"", "any":
-				continue
-			"coast":
-				parts.append("the coast")
-			"high":
-				parts.append("high ground")
-			"peak":
-				parts.append("a mountain")
-			"town":
-				parts.append("a town")
-			_:
-				if tok.begins_with("focus:"):
-					parts.append(String((repo.manor_focus.get(tok.substr(6), {}) as Dictionary).get("label", tok.substr(6))).to_lower())
-				else:
-					parts.append(String((repo.biomes.get(int(tok), {}) as Dictionary).get("label", "biome " + tok)).to_lower())
-	return " or ".join(parts) if not parts.is_empty() else "nothing in particular"
-
 ## The buildings that must stand before this one is begun.
 static func building_prereqs(repo: DataRepository, building_code: String) -> Array:
 	var out: Array = []
@@ -608,22 +586,20 @@ static func building_land_ok(repo: DataRepository, state: GameState, cell_id: in
 ## Why a building cannot be begun on a manor for want of land or of the
 ## buildings it needs — "" when nothing stands in the way (room, goods and
 ## duplicates are the order's own checks).
-static func building_blocked(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> String:
+## Why the building cannot rise here on its ground and what must stand first;
+## Msg.ok() when nothing blocks it. The land's words are the screen's
+## (Words, param `land`).
+static func building_blocked(repo: DataRepository, state: GameState, cell_id: int, building_code: String) -> Dictionary:
 	var row: Dictionary = repo.manor_buildings.get(building_code, {})
 	if row.is_empty():
-		return "No such building: " + building_code
-	var name := String(row.get("label", building_code)).to_lower()
+		return Msg.make("order.refused.no_building", {"building_id": building_code})
 	if not building_land_ok(repo, state, cell_id, building_code):
-		return "%s needs %s" % [_article(name).capitalize() + " " + name, describe_land(repo, String(row.get("land", "any")))]
+		return Msg.make("order.refused.building_needs_land", {"building": building_code,
+			"land": String(row.get("land", "any"))})
 	for p: String in building_prereqs(repo, building_code):
 		if not has_building(state, cell_id, p):
-			var need := String((repo.manor_buildings.get(p, {}) as Dictionary).get("label", p)).to_lower()
-			return "%s %s needs %s %s standing first" % [_article(name).capitalize(), name, _article(need), need]
-	return ""
-
-## "a" or "an" before a word, by its first letter.
-static func _article(word: String) -> String:
-	return "an" if word.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a"
+			return Msg.make("order.refused.building_needs_first", {"building": building_code, "prereq": p})
+	return Msg.ok()
 
 # ---- slots and works (owner 2026-09-13: building takes time and room) ----------
 

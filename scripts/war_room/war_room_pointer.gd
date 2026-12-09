@@ -258,7 +258,7 @@ func _supply_rings() -> Array:
 			continue
 		var at: Variant = _view.screen_pos_of_px(px)
 		if at != null:
-			out.append({"at": at, "lit": String(pick[t]) == ""})
+			out.append({"at": at, "lit": Msg.is_ok(pick[t])})
 	return out
 
 

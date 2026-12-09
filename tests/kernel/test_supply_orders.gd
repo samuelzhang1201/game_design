@@ -27,7 +27,7 @@ func _eligible(code: String) -> String:
 	var towns: Array = e.keys()
 	towns.sort()
 	for t: String in towns:
-		if String(e[t]) == "":
+		if Msg.is_ok(e[t]):
 			return t
 	return ""
 
@@ -108,7 +108,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 		var towns: Array = ahead.keys()
 		towns.sort()
 		for possible: String in towns:
-			if String(ahead[possible]) == "":
+			if Msg.is_ok(ahead[possible]):
 				code = candidate
 				town = possible
 				break
@@ -269,7 +269,7 @@ func test_a_new_rate_from_the_same_town_keeps_the_line_flowing() -> void:
 func test_a_new_town_rides_afresh() -> void:
 	var code := _land()
 	var e := SupplyLines.eligibility(repo, s, code)
-	var towns: Array = e.keys().filter(func(t: String) -> bool: return String(e[t]) == "")
+	var towns: Array = e.keys().filter(func(t: String) -> bool: return Msg.is_ok(e[t]))
 	towns.sort()
 	if towns.size() < 2:
 		pending("one town in reach")
@@ -287,7 +287,7 @@ func test_a_new_town_rides_afresh() -> void:
 func test_the_town_estimate_is_the_supply_couriers_ride() -> void:
 	var code := _land()
 	var e := SupplyLines.eligibility(repo, s, code)
-	var towns: Array = e.keys().filter(func(t: String) -> bool: return String(e[t]) == "")
+	var towns: Array = e.keys().filter(func(t: String) -> bool: return Msg.is_ok(e[t]))
 	towns.sort()
 	var town := String(towns[towns.size() - 1])
 	var b: Dictionary = repo.burgs[town]

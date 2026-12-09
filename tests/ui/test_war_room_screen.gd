@@ -304,7 +304,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	var towns: Array = ok.keys()
 	towns.sort()
 	for t: String in towns:
-		if String(ok[t]) == "" and String(ok2.get(t, "x")) == "":
+		if Msg.is_ok(ok[t]) and Msg.is_ok(ok2.get(t, "x")):
 			town = t
 			break
 	if town == "":

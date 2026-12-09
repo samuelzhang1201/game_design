@@ -48,7 +48,7 @@ func _eligible_town() -> String:
 	var towns: Array = e.keys()
 	towns.sort()
 	for t: String in towns:
-		if String(e[t]) == "" and SupplyLines.cut_point(repo, s, SupplyLines.road_px(repo, s, code, t)).is_empty():
+		if Msg.is_ok(e[t]) and SupplyLines.cut_point(repo, s, SupplyLines.road_px(repo, s, code, t)).is_empty():
 			return t
 	return ""
 

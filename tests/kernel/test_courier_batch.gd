@@ -44,7 +44,7 @@ func _eligible(code: String) -> String:
 	var towns: Array = e.keys()
 	towns.sort()
 	for t: String in towns:
-		if String(e[t]) == "":
+		if Msg.is_ok(e[t]):
 			return t
 	return ""
 

@@ -637,12 +637,12 @@ func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	assert_not_null(_menu.shown_confirm())
 	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, code, to)
 	var order := SupplyLines.rear_order(session.kernel.data, session.kernel.state, code, ok)
-	assert_eq(_menu.supply_choice(), String(order[0]) if String(ok[order[0]]) == "" else "",
+	assert_eq(_menu.supply_choice(), String(order[0]) if Msg.is_ok(ok[order[0]]) else "",
 		"no line yet: the nearest town on our side pressed (ruling 20)")
 	_menu.shown_confirm().select_supply("")
 	var town := ""
 	for t: String in order:
-		if String(ok[t]) == "":
+		if Msg.is_ok(ok[t]):
 			town = t
 			break
 	assert_ne(town, "")
@@ -677,7 +677,7 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	for t: String in towns:
 		var burg: Dictionary = session.kernel.data.burgs[t]
 		var at := Vector2(float(burg["x"]), float(burg["y"]))
-		if String(now[t]) == "" and at.distance_to(rear) > here.distance_to(rear) + tol * 2.0 and Msg.is_ok(session.kernel.engine.actions.validate_place(
+		if Msg.is_ok(now[t]) and at.distance_to(rear) > here.distance_to(rear) + tol * 2.0 and Msg.is_ok(session.kernel.engine.actions.validate_place(
 				ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": at.x, "y": at.y}), session.kernel.state)):
 			ahead = t
 			break
@@ -698,7 +698,7 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	var ok := SupplyLines.march_eligibility(session.kernel.data, session.kernel.state, code, to)
 	var first := ""
 	for t: String in SupplyLines.rear_order(session.kernel.data, session.kernel.state, code, ok):
-		if String(ok[t]) == "":
+		if Msg.is_ok(ok[t]):
 			first = t
 			break
 	assert_eq(_menu.supply_choice(), first, "the nearest town on our side pressed")
