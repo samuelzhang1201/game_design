@@ -99,7 +99,7 @@ static func _capital(repo: DataRepository, state: GameState, realm: String) -> D
 	var code := String((repo.kingdoms.get(realm, {}) as Dictionary).get("capital_burg", ""))
 	var town: Dictionary = repo.burgs.get(code, {})
 	if town.is_empty() or MapOwnership.owner_of(repo, state, String(town.get("province_code", ""))) != realm:
-		return {"error": "The recipient has no held bound capital for this offer."}
+		return {"error": Msg.make("order.refused.prisoner_no_capital")}
 	var at := ArmySystem.pack_to_metres(repo, Vector2(float(town.x), float(town.y)))
 	return {"x_m": at.x, "y_m": at.y}
 
@@ -114,11 +114,11 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 			return {"id": c.id, "effects": []}
 	var fee := CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)
 	if BattleOrders.available_gold(state) < fee:
-		return {"error": "The treasury cannot afford the prisoner's ordinary courier."}
+		return {"error": Msg.make("order.refused.prisoner_postage_unaffordable")}
 	var reason := "Postage for prisoner agreement " + String(letter.proposal_id)
 	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION)
 	if paid.has("error") or float(paid.get("delta", 0)) != -fee:
-		return {"error": "The prisoner's entire postage could not be paid."}
+		return {"error": Msg.make("order.refused.prisoner_postage_failed")}
 	var from := ArmySystem.pack_to_metres(repo, CourierSystem.origin(repo, state))
 	state.next_courier_id += 1
 	var c := {"id": state.next_courier_id, "kind": CourierSystem.ORDINARY,
@@ -190,7 +190,7 @@ static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: i
 static func _decision(repo: DataRepository, state: GameState, p: Dictionary, realm: String) -> Dictionary:
 	var checked := PrisonerDisposition.inspect(repo, state, p.request)
 	if checked.has("error") or checked != p.frozen:
-		return {"accepted": false, "reason": String(checked.get("error", "The frozen custody or terms changed."))}
+		return {"accepted": false, "reason": checked.get("error", Msg.make("order.refused.prisoner_frozen_changed"))}
 	var capital := _capital(repo, state, realm)
 	if capital.has("error"):
 		return {"accepted": false, "reason": capital.error}
@@ -211,7 +211,8 @@ static func _decision(repo: DataRepository, state: GameState, p: Dictionary, rea
 			return {"accepted": false, "reason": "Only equal reciprocal prisoner counts are accepted."}
 	return {"accepted": true, "reason": "The lawful prisoner terms are accepted."}
 
-static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, failure: String) -> Dictionary:
+## `failure`: "" or why the letter fails, a message or (from an older save) a sentence.
+static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, failure: Variant) -> Dictionary:
 	var id := String(order.proposal_id)
 	if not state.prisoner_proposals.has(id):
 		return {}
@@ -220,9 +221,9 @@ static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order
 	match String(order.phase):
 		"offer":
 			var destination := _capital(repo, state, order.realm)
-			if destination.has("error") and failure == "":
-				failure = String(destination.error)
-			if failure != "":
+			if destination.has("error") and Msg.is_ok(failure):
+				failure = destination.error
+			if not Msg.is_ok(failure):
 				comm.offers[order.realm].phase = "returning"
 				comm.offers[order.realm].reason = failure
 				var undelivered := _letter(id, "offer_failure")
@@ -242,7 +243,7 @@ static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order
 			comm.offers[order.realm].phase = "failed"
 			comm.offers[order.realm].received_day = state.absolute_day()
 			comm.visible_status = "unconfirmed"
-			comm.received_reason = "The offer was not delivered: " + String(order.reason) + " A new agreement is needed."
+			comm.received_reason = Msg.make("order.refused.prisoner_offer_undelivered", {"reason": order.reason})
 		"response":
 			var offer: Dictionary = comm.offers[order.realm]
 			offer.phase = "received"
@@ -250,25 +251,25 @@ static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order
 			var response := PrisonerDisposition.respond(repo, state, id, order.realm, bool(order.decision.accepted))
 			if comm.visible_status != "unconfirmed":
 				comm.visible_status = p.status
-				comm.received_reason = String(response.get("error", order.decision.reason))
+				comm.received_reason = response.get("error", order.decision.reason)
 		"fulfill":
 			var fulfillment: Dictionary = comm.fulfillment
 			if fulfillment.phase != "riding":
 				return {}
-			if failure == "":
+			if Msg.is_ok(failure):
 				var checked := PrisonerDisposition.inspect(repo, state, p.request)
 				if checked.has("error") or checked != p.frozen:
-					failure = String(checked.get("error", "The frozen custody or terms changed."))
-			if failure == "":
+					failure = checked.get("error", Msg.make("order.refused.prisoner_frozen_changed"))
+			if Msg.is_ok(failure):
 				if not String(c.target) in fulfillment.delivered:
 					fulfillment.delivered.append(String(c.target))
 					fulfillment.delivered.sort()
 				if fulfillment.delivered.size() != fulfillment.holders.size():
 					return {}
-			var result := PrisonerDisposition.settle(repo, state, id) if failure == "" else {"error": failure}
+			var result := PrisonerDisposition.settle(repo, state, id) if Msg.is_ok(failure) else {"error": failure}
 			p = state.prisoner_proposals[id]
 			p.communications.fulfillment.phase = "failed" if result.has("error") else "executed"
-			p.communications.fulfillment.reason = String(result.get("error", p.request.reason))
+			p.communications.fulfillment.reason = result.get("error", p.request.reason)
 			var receipt := _letter(id, "receipt")
 			receipt["result"] = result.duplicate(true)
 			return receipt
@@ -277,5 +278,5 @@ static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order
 			comm.fulfillment.received_day = state.absolute_day()
 			comm.received_result = order.result.duplicate(true)
 			comm.visible_status = "failed" if order.result.has("error") else "fulfilled"
-			comm.received_reason = String(order.result.get("error", p.request.reason))
+			comm.received_reason = order.result.get("error", p.request.reason)
 	return {}

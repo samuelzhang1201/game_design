@@ -768,8 +768,47 @@ msgstr "{regiment} is not yours to command"
 msgid "order.refused.off_map"
 msgstr "That is off the map"
 
+msgid "order.refused.prisoner_all_must_accept"
+msgstr "Every required party must accept before fulfillment."
+
+msgid "order.refused.prisoner_bad_batches"
+msgstr "Select unique batches with whole personnel and wound counts."
+
+msgid "order.refused.prisoner_bad_promise"
+msgstr "Unsupported or invalid release promise."
+
+msgid "order.refused.prisoner_bad_valuation"
+msgstr "Ransom valuation needs nonnegative whole data: {field}"
+
+msgid "order.refused.prisoner_captive_unknown"
+msgstr "The named captive has no character for valuation."
+
+msgid "order.refused.prisoner_exchange_one_sided"
+msgstr "An exchange needs reciprocal prisoners from both releasing realms."
+
 msgid "order.refused.prisoner_fee_failed"
 msgstr "The complete prisoner clerk's fee could not be paid."
+
+msgid "order.refused.prisoner_frozen_changed"
+msgstr "The frozen custody or terms changed."
+
+msgid "order.refused.prisoner_holder_cannot"
+msgstr "The current holder cannot fulfill this agreement."
+
+msgid "order.refused.prisoner_id_reused"
+msgstr "Proposal ID already freezes different terms."
+
+msgid "order.refused.prisoner_kind_unavailable"
+msgstr "That prisoner disposition is not available."
+
+msgid "order.refused.prisoner_law_forbids_ransom"
+msgstr "The holder's received military law does not permit ransom."
+
+msgid "order.refused.prisoner_named_needs_ids"
+msgstr "Named selections require person IDs."
+
+msgid "order.refused.prisoner_named_once"
+msgstr "A named captive must be selected explicitly and exactly once."
 
 msgid "order.refused.prisoner_needs_acceptance"
 msgstr "A prisoner response needs a boolean acceptance."
@@ -777,8 +816,35 @@ msgstr "A prisoner response needs a boolean acceptance."
 msgid "order.refused.prisoner_needs_id"
 msgstr "Prisoner commands need a proposal ID and no character target."
 
+msgid "order.refused.prisoner_needs_id_kind_reason"
+msgstr "A proposal needs an ID, kind and reason."
+
+msgid "order.refused.prisoner_needs_terms"
+msgstr "A proposal needs supported terms, parties and prisoner selections."
+
+msgid "order.refused.prisoner_no_capital"
+msgstr "The recipient has no held bound capital for this offer."
+
 msgid "order.refused.prisoner_no_fee"
 msgstr "The treasury cannot afford the prisoner clerk's fee."
+
+msgid "order.refused.prisoner_no_payer_needed"
+msgstr "Exchange and free release do not have a payer."
+
+msgid "order.refused.prisoner_no_proposal"
+msgstr "No such prisoner proposal."
+
+msgid "order.refused.prisoner_no_terms"
+msgstr "No prisoner terms are configured for this disposition."
+
+msgid "order.refused.prisoner_no_treasury"
+msgstr "The payer has no treasury account."
+
+msgid "order.refused.prisoner_not_a_party"
+msgstr "This realm is not a party to the proposal."
+
+msgid "order.refused.prisoner_not_holder"
+msgstr "Only a holding realm can propose this disposition."
 
 msgid "order.refused.prisoner_not_party"
 msgstr "The player's realm is not a party to this proposal."
@@ -786,8 +852,56 @@ msgstr "The player's realm is not a party to this proposal."
 msgid "order.refused.prisoner_not_proposer"
 msgstr "Only the player's realm can propose its prisoner disposition."
 
+msgid "order.refused.prisoner_offer_undelivered"
+msgstr "The offer was not delivered: {reason} A new agreement is needed."
+
+msgid "order.refused.prisoner_parties_not_realms"
+msgstr "Proposal parties must be realm codes."
+
+msgid "order.refused.prisoner_people_gone"
+msgstr "Selected people are no longer held with those wound counts."
+
+msgid "order.refused.prisoner_postage_failed"
+msgstr "The prisoner's entire postage could not be paid."
+
+msgid "order.refused.prisoner_postage_unaffordable"
+msgstr "The treasury cannot afford the prisoner's ordinary courier."
+
+msgid "order.refused.prisoner_price_only_ransom"
+msgstr "Only a ransom has a positive whole-gold price."
+
+msgid "order.refused.prisoner_promise_expired"
+msgstr "A newly agreed promise cannot already have expired."
+
+msgid "order.refused.prisoner_proposal_closed"
+msgstr "The proposal is already terminal."
+
+msgid "order.refused.prisoner_ransom_nobles_only"
+msgstr "Only noble prisoners may be ransomed."
+
+msgid "order.refused.prisoner_ransom_unaffordable"
+msgstr "The payer cannot afford the entire ransom."
+
 msgid "order.refused.prisoner_request_reused"
 msgstr "This proposal command already freezes a different request."
+
+msgid "order.refused.prisoner_response_recorded"
+msgstr "A recorded response cannot be changed."
+
+msgid "order.refused.prisoner_same_realm"
+msgstr "Negotiation needs opposing holding and original realms."
+
+msgid "order.refused.prisoner_source_gone"
+msgstr "The captured source personnel are no longer available."
+
+msgid "order.refused.prisoner_terms_changed"
+msgstr "Custody or received terms changed; negotiate a new proposal."
+
+msgid "order.refused.prisoner_transfer_failed"
+msgstr "The complete transfer cannot fit its treasury account."
+
+msgid "order.refused.prisoner_wrong_payer"
+msgstr "The ransom payer must represent the selected prisoners' original realm."
 
 msgid "order.refused.recruit_already_assembling"
 msgstr "This unit already has a paid assembly in progress."

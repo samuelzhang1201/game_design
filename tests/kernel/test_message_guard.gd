@@ -74,6 +74,9 @@ const MOVED := {
 	"military_roster.gd": ["composition", "capacity_error"],
 	"military_commanders.gd": ["candidate_error"],
 	"military_population.gd": ["service_refusal"],
+	"law_system.gd": ["prisoner_refusal"],
+	"prisoner_disposition.gd": ["propose", "respond", "settle", "valuation_of", "_pay", "normalize", "inspect"],
+	"prisoner_communications.gd": ["_capital", "_send"],
 }
 
 func test_the_moved_refusals_return_no_sentence() -> void:

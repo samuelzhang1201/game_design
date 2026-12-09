@@ -333,7 +333,7 @@ func test_undelivered_offer_returns_failure_without_fabricating_rejection() -> v
 	_day()
 	assert_false(state.prisoner_proposals.ransom52.consents.has(buyer))
 	assert_eq(_view().status, "unconfirmed")
-	assert_string_contains(_view().reason, "not delivered")
+	assert_eq(Msg.key_of(_view().reason), "order.refused.prisoner_offer_undelivered")
 	assert_eq(int(state.military_cohorts.source.released), 0)
 	assert_eq(int(state.world[_treasury(buyer)]), 500)
 
@@ -366,6 +366,6 @@ func test_later_response_preserves_another_partys_delivery_failure() -> void:
 	_day()
 	_day()
 	assert_eq(_view("partial").status, "unconfirmed")
-	assert_string_contains(_view("partial").reason, "not delivered")
+	assert_eq(Msg.key_of(_view("partial").reason), "order.refused.prisoner_offer_undelivered")
 	assert_false(_view("partial").consents.has(failed_realm))
 	assert_true(_view("partial").consents[accepted_realm])

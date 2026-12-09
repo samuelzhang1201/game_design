@@ -59,15 +59,15 @@ func test_ransom_requires_nobles_and_received_permission() -> void:
 	var holder := _holder(state)
 	var batch := {"holder_code": holder, "battle_id": 525, "commoners": 0, "nobles": 10}
 	state.law_decree["ransom"] = {"value": "execute", "decree_id": 8}
-	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), Msg.ok())
 	state.law_in_force["unit:" + holder]["ransom"] = {"value": "execute", "decree_id": 9}
-	assert_ne(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
 	for kind: String in ["release", "exchange"]:
-		assert_eq(LawSystem.prisoner_refusal(repo, state, batch, kind), "")
+		assert_eq(LawSystem.prisoner_refusal(repo, state, batch, kind), Msg.ok())
 	batch.commoners = 1
 	state.law_in_force["unit:" + holder]["ransom"]["value"] = "ransom"
-	assert_ne(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
-	assert_ne(LawSystem.prisoner_refusal(repo, state, batch, "execute"), "")
+	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
+	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "execute")))
 
 func test_agreed_ransom_survives_policy_change_and_respects_deadline() -> void:
 	var repo := SuiteData.repo()
@@ -79,9 +79,9 @@ func test_agreed_ransom_survives_policy_change_and_respects_deadline() -> void:
 	state.law_in_force["unit:" + holder]["ransom"] = {"value": "execute", "decree_id": 9}
 	var term := {"policy": "allow", "scope": "noble_prisoners", "until_day": state.absolute_day(), "conditions": {}}
 	state.battles.append({"id": 525, "att": [holder], "def": [source], "parley": {"agreed": {"noble_ransom": term}}})
-	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), Msg.ok())
 	state.day += 1
-	assert_ne(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
 
 func test_captured_ransom_protection_survives_battle_removal() -> void:
 	var repo := SuiteData.repo()
@@ -89,9 +89,9 @@ func test_captured_ransom_protection_survives_battle_removal() -> void:
 	var holder := _holder(state)
 	state.law_in_force["unit:" + holder]["ransom"] = {"value": "execute", "decree_id": 9}
 	var batch := {"holder_code": holder, "battle_id": 526, "commoners": 0, "nobles": 10, "ransom_protected": true}
-	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), Msg.ok())
 	batch.commoners = 1
-	assert_ne(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
 
 func test_foreign_received_ransom_policy_is_independent() -> void:
 	var repo := SuiteData.repo()
@@ -99,6 +99,6 @@ func test_foreign_received_ransom_policy_is_independent() -> void:
 	var holder := String(state.foes.keys()[0])
 	var batch := {"holder_code": holder, "commoners": 0, "nobles": 1}
 	state.foes[holder]["received_laws"]["ransom"] = {"value": "execute", "decree_id": 2}
-	assert_ne(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_false(Msg.is_ok(LawSystem.prisoner_refusal(repo, state, batch, "ransom")))
 	state.foes[holder]["received_laws"]["ransom"] = {"value": "ransom", "decree_id": 3}
-	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), "")
+	assert_eq(LawSystem.prisoner_refusal(repo, state, batch, "ransom"), Msg.ok())

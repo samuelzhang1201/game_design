@@ -773,7 +773,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Dic
 		"respond": result = PrisonerDisposition.respond(data, candidate, id, player, req.params.accepted)
 		"settle": result = PrisonerCommunications.fulfill(data, candidate, id)
 	if result.has("error"):
-		failed["error"] = Msg.legacy(String(result.error))
+		failed["error"] = result.error if Msg.is_message(result.error) else Msg.legacy(String(result.error))
 		return failed
 	if command == "respond" and candidate.prisoner_proposals[id].has("communications"):
 		var communication: Dictionary = candidate.prisoner_proposals[id].communications
