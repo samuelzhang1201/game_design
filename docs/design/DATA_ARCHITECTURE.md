@@ -367,7 +367,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 | 一种新的状态变化 | 写一本带 `reason` 的日志，或复用现有的（`manor_log`、`territory_log`、`world_log`、`opinion_log`） |
 | 参与 `RealmEconomy.province_key` 的东西 | 新的经济输入必须进缓存键，否则缓存不会失效。`economy_check_full` 设为 1 可以每月全量核对缓存 |
 | `map3d_*.csv`、地图包位图 | `tools/map3d/build_pack.sh`；改位图烘焙参数时最后跑 `bake_relief.gd` |
-| `Map3DLayerBake.GEOMETRY_SOURCES` 里的脚本 | 提高 `FORMAT`、更新 `GEOMETRY_MD5`、重跑 `bake_layers.gd`（测试会提醒） |
+| 烘焙几何的脚本（列在 `Map3DLayerBake.FORMAT` 的注释里） | 会改变烘焙顶点时提高 `FORMAT`、重跑 `bake_layers.gd` |
 | `STYLE_CORE*`、`NEGATIVE*`、`canvas.json`、`generate.py` 预设 | `python3 tools/art_kit/build_kit.py`，同步手册的「工作流规格」页 |
 | `data/screens/map3d/map3d_houses.csv`、兵种 GLB 的骨架 | `python3 tools/art_kit/extract_specs.py`，再 `build_kit.py` |
 | 地图包 | 按 `tools/NEW_MAP.md` 的顺序；只改 `realm_bindings.csv` 就能换名字；旧存档视为不兼容 |
