@@ -20,7 +20,7 @@ extends Node
 ## `run(kind, args)` posts, pumps and returns the reply at once. It is for the
 ## play clock (a day's result decides whether the next day runs), tools and
 ## tests; a scan keeps every other scripts/ file on `send`
-## (tests/kernel/test_kernel_isolation.gd).
+## (tests/kernel/test_kernel_access.gd).
 ##
 ## The four UI-to-UI notifications below are not the kernel's.
 
