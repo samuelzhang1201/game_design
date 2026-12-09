@@ -124,7 +124,7 @@ static func spoils(repo: DataRepository, state: GameState, host_code: String, wi
 	mind["plunder"] = 0
 	if got > 0:
 		WorldLedger.apply(repo, state, "metrics.strategic", float(got),
-			"spoils: %s routed at %s" % [SiegeSystem.host_label(repo, host_code), place], "spoils")
+			Msg.make("world.reason.spoils", {"host": SiegeSystem.host_label(repo, host_code), "place": place}), "spoils")
 	return got
 
 
@@ -308,7 +308,7 @@ static func _debit(repo: DataRepository, state: GameState, h: String, cell: int,
 		gold = (before + take) * share / 1000 - before * share / 1000
 	if gold > 0:
 		WorldLedger.apply(repo, state, path, -float(gold),
-			"raided by %s: %s" % [SiegeSystem.host_label(repo, h), MapManors.label_of(repo, cell)], "raid")
+			Msg.make("world.reason.raided", {"host": SiegeSystem.host_label(repo, h), "manor": cell}), "raid")
 	return {"gold": gold, "purse": path.trim_prefix("metrics.")}
 
 

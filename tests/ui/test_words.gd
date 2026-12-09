@@ -91,7 +91,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:order|army|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card)"
+const DOMAINS := "(?:order|army|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model)"
 
 
 func _table() -> Dictionary:

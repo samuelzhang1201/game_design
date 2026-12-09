@@ -284,7 +284,7 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, rows, "paid military assembly at " + String(req["assembly_town"]))
 	if enlisted.has("error"):
 		return enlisted
-	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), "paid personnel and equipment for " + code, "recruit:" + id)
+	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), Msg.make("world.reason.recruitment_paid", {"regiment": code}), "recruit:" + id)
 	if paid.has("error") or int(paid["delta"]) != -int(offer["gold"]):
 		return {"error": Msg.make("order.refused.recruit_treasury_failed")}
 	var result := {"status": "assembling", "request_id": id, "unit_code": code, "gold": int(offer["gold"]),

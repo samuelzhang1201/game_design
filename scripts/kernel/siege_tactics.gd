@@ -221,7 +221,7 @@ static func _pay_engine(repo: DataRepository, state: GameState, rec: Dictionary,
 		if float(WorldLedger.value_of(repo, state, "metrics.treasury")) < float(gold):
 			return false
 		return not WorldLedger.apply(repo, state, "metrics.treasury", -float(gold),
-			"siege engine before " + label, "siege_engine").has("error")
+			Msg.make("world.reason.siege_engine", {"town": String(rec["town"])}), "siege_engine").has("error")
 	var mind: Dictionary = state.ai_hosts.get(SiegeSystem.lead_of(repo, state, String(rec["town"])), {})
 	if int(mind.get("plunder", 0)) < gold:
 		return false

@@ -55,6 +55,23 @@ static func legacy(text: String) -> Dictionary:
 	return ok() if text == "" else {"key": LEGACY, "params": {"text": text}}
 
 
+## The key of words a language model wrote (I18N.md §6): a typed order's world
+## delta reason. Shown as written, in the language it was written in.
+const MODEL := "model.text"
+
+
+## Words the model wrote, kept as written; "" (or blank) is ok(), so a
+## reasonless model delta is still refused (WorldLedger, Msg.is_blank).
+static func model(text: String) -> Dictionary:
+	return ok() if text.strip_edges() == "" else {"key": MODEL, "params": {"text": text}}
+
+
+## Whether `v` gives no reason: Msg.ok(), or a blank sentence (a source not
+## moved to keys yet). A change the kernel records never goes without one.
+static func is_blank(v: Variant) -> bool:
+	return is_ok(v) if v is Dictionary else String(v).strip_edges() == ""
+
+
 ## Whether `m` says nothing (a legal order). Takes a message, or — while
 ## sources still hand over sentences — a String, where "" is nothing.
 static func is_ok(m: Variant) -> bool:

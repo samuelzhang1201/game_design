@@ -102,7 +102,7 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 	if mark_once(repo, state, "incident:" + code):
 		var plain := String((repo.provinces.get(province, {}) as Dictionary).get("label", province))
 		WorldLedger.apply(repo, state, "metrics.legitimacy", -float(repo.bal("forage_incident_legitimacy")),
-			"%s plundered %s against the law" % [_label(repo, state, code), plain], "conduct")
+			Msg.make("world.reason.plundered_unlawfully", {"regiment": code, "province": province}), "conduct")
 		out.append({"type": EVENT_UNLAWFUL if kind == Forage.ENEMY else EVENT_INCIDENT,
 			"regiment": code, "province": province, "kingdom": kingdom})
 	if kind == Forage.GREY:

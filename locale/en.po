@@ -535,6 +535,9 @@ msgstr "taken by {by}: siege of {town}"
 msgid "manor.reason.work_stopped"
 msgstr "the work stopped by the crown"
 
+msgid "model.text"
+msgstr "{text}"
+
 msgid "opinion.reason.audited"
 msgstr "the crown's clerks went through his books on {flow_lower}"
 
@@ -1415,3 +1418,33 @@ msgstr " or "
 #. joins the items of a list param
 msgid "words.sep"
 msgstr " · "
+
+msgid "world.reason.military_wages"
+msgstr "Monthly military wages for active fit and wounded personnel"
+
+msgid "world.reason.plundered_unlawfully"
+msgstr "{regiment} plundered {province} against the law"
+
+msgid "world.reason.prisoner_postage"
+msgstr "Postage for prisoner agreement {id}"
+
+msgid "world.reason.raided"
+msgstr "raided by {host}: {manor}"
+
+msgid "world.reason.recruitment_paid"
+msgstr "paid personnel and equipment for {regiment}"
+
+msgid "world.reason.sacked"
+msgstr "sacked {town}"
+
+msgid "world.reason.siege_engine"
+msgstr "siege engine before {town}"
+
+msgid "world.reason.spoils"
+msgstr "spoils: {host} routed at {place}"
+
+msgid "world.reason.town_lost_morale"
+msgstr "−{points}: lost {town} to the raiders"
+
+msgid "world.reason.town_lost_treasury"
+msgstr "lost {town} to {host}"
