@@ -336,9 +336,10 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_lt(int(o["delta"]), 0, "a loss, never a gain")
 		var c: Character = s.characters[String(o["character_id"])]
 		var logged: Array = c.opinion_log.filter(func(l: Dictionary) -> bool:
-			return String(l["reason"]) == String(o["reason"]) and int(l["delta"]) == int(o["delta"]))
-		assert_eq(logged.size(), 1, "%s's opinion moved once with its reason: %s" % [o["character_id"], o["reason"]])
-		assert_true(String(o["reason"]).contains("lost %s to the raiders" % label), String(o["reason"]))
+			return l["reason"] == o["reason"] and int(l["delta"]) == int(o["delta"]))
+		assert_eq(logged.size(), 1, "%s's opinion moved once with its reason: %s" % [o["character_id"], str(o["reason"])])
+		var said := Words.text(repo, s, o["reason"])
+		assert_true(said.contains("lost %s to the raiders" % label), said)
 	assert_eq(String(d["event_id"]), DefeatSystem.EVENT_ID, "the war beat")
 	assert_true(bool(seen["beat_scheduled"]), "scheduled for the roll")
 	assert_eq(s.town_losses.filter(func(l: Dictionary) -> bool: return String(l["town"]) == town).size(), 1, "target loss is charged once")
