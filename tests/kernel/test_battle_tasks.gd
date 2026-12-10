@@ -159,7 +159,7 @@ func test_replacement_is_single_and_every_transition_has_causality() -> void:
 	assert_eq(ledger.orders.two.status, "received")
 	for record: Dictionary in ledger.orders.values():
 		for entry: Dictionary in record.history:
-			assert_ne(entry.reason, "")
+			assert_false(Msg.is_blank(entry.reason))
 			assert_eq(entry.day, f.state.absolute_day())
 			assert_eq(entry.source, "player")
 	var copy: Dictionary = tasks.current(f.state, f.a)

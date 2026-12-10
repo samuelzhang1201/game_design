@@ -123,7 +123,7 @@ func test_disconnected_circle_fails_without_marching_or_marking_searched() -> vo
 	assert_eq(_at(), home)
 	assert_eq(s.regiments[code]["order"], ArmySystem.ORDER_GARRISON)
 	assert_eq(_unit().get("phase", ""), "failed")
-	assert_ne(String(_unit().get("reason", "")), "")
+	assert_false(Msg.is_blank(_unit().get("reason", "")))
 	assert_true(s.army_tasks[id].get("coverage", {}).is_empty())
 
 func test_arrival_waits_for_search_without_claiming_completion() -> void:
