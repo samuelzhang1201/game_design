@@ -2306,3 +2306,31 @@ no title or label argument in the kernel is a sentence or a `"%"`-format. The in
 - A kernel letter builder passes `Msg.make("letter.title.<what>", {…})` /
   `letter.label.*`.
 - A reader of a letter's `title` or a fact's `label` words it with `Words.text`.
+
+## Step 20b — the letters' texts carry messages, but the battle report's
+
+**Date:** 2026-12-10. Issue #546. After 20a a letter's frame was keyed, but its facts' texts
+were still English built in the kernel: a receipt's orders ("Stance: Hold, from the next
+day"), the steward's change ("+12 gold"), the supply news ("The road from … to … is
+cut by …"), the marshal's rows, a decree's places not reached, a spy's "House …".
+
+### What changed
+
+| Before | After |
+|---|---|
+| `MissiveWriter.order_said` → `String` | → a `letter.order.*` message; a courier's `said` already takes one |
+| `_SUPPLY_WORDS` (nine `%`-formats), `_fed_from` | `letter.supply.*`, the town and the regiment by code |
+| the marshal's row: one `%`-format with labels | `letter.marshal.row`, nesting `letter.marshal.where` / `loss` / `loss_robbed` |
+| the steward's change, a decree's places not reached, a spy's holder | `letter.gold_change` (`{gold_signed}`), `letter.places` (`{items}`), `letter.house` |
+
+28 keys. Left as they stand: a battle template's words (`battle_words`: the sighting
+letters, the raid rumour, host news and the battle report, step 20c), a supply row's
+template (`SupplyLines.event_words`), and the data and helper words the texts quote
+(terrain, weather, `Intel`'s stance and wealth, compass words). No save change: every
+reader takes a String too. `test_message_guard`'s letter scan now checks a fact's text
+as well. The inventory: 953 (missive 59 → 37).
+
+### Breaking changes for anyone with work in progress
+
+- `MissiveWriter.order_said` returns a message.
+- A reader of a letter fact's `text` words it with `Words.text`.

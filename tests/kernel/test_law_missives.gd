@@ -132,7 +132,7 @@ func test_a_lost_last_courier_files_the_reach_letter_with_the_short_count() -> v
 	assert_eq(int(_fact(m, "reached")["exact"]), sent.size() - 1, "the short count")
 	assert_eq(int(_fact(m, "total")["exact"]), sent.size())
 	assert_string_contains(Words.text(repo, s, m["title"]), "%d of %d" % [sent.size() - 1, sent.size()])
-	assert_string_contains(String(_fact(m, "not_reached")["text"]),
+	assert_string_contains(Words.text(repo, s, _fact(m, "not_reached")["text"]),
 		LawSystem.place_label(repo, s, String(last["target"])), "names the place left out")
 	var lines := CourierSystem.news(repo, events)
 	assert_eq(lines.size(), 2, "the lost courier once, the decree's reach once: %s" % [lines])

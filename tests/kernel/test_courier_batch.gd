@@ -119,11 +119,11 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	var r: Dictionary = receipts[0]
 	assert_eq(String(r["column"]), "truth")
 	var said: Array = (r["facts"] as Array).filter(func(f: Dictionary) -> bool: return Words.text(repo, s, f["label"]) == "Orders") \
-		.map(func(f: Dictionary) -> String: return String(f["text"]))
+		.map(func(f: Dictionary) -> String: return Words.text(repo, s, f["text"]))
 	assert_eq(said, ["Supply from %s at 1.0×" % String(repo.burgs[town]["label"]), "Carry 10 days", "March"])
 	var letter := MissiveWriter.supply_dispatch(repo, s, SupplyLines.set_out_events(events))
 	assert_eq(String(letter["column"]), "truth")
-	assert_string_contains(String(letter["facts"][0]["text"]), "set out from %s" % String(repo.burgs[town]["label"]))
+	assert_string_contains(Words.text(repo, s, letter["facts"][0]["text"]), "set out from %s" % String(repo.burgs[town]["label"]))
 
 
 func test_a_courier_on_the_road_takes_no_more_orders() -> void:

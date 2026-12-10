@@ -51,7 +51,7 @@ func test_a_delivery_files_one_credible_receipt_with_the_regiments_state() -> vo
 	var st := Units.record_or_start(repo, s, code)
 	assert_eq(int(_fact(m, "morale")["exact"]), int(st["morale"]))
 	assert_eq(int(_fact(m, "supplies")["exact"]), int(st["supplies"]))
-	assert_eq(String(_fact(m, "orders")["text"]), "Stand")
+	assert_eq(Words.text(repo, s, _fact(m, "orders")["text"]), "Stand")
 
 
 func test_a_stale_order_writes_a_receipt_that_says_so() -> void:
@@ -63,7 +63,7 @@ func test_a_stale_order_writes_a_receipt_that_says_so() -> void:
 	var ev := CourierSystem.deliver(repo, s, c)
 	assert_eq(String(ev["type"]), "stale")
 	var m: Dictionary = s.missives.back()
-	assert_string_contains(String(_fact(m, "orders")["text"]), "set aside")
+	assert_string_contains(Words.text(repo, s, _fact(m, "orders")["text"]), "set aside")
 
 
 ## The reign's OPENING tick (tick 0, GameRoot's one call to session.run(&"next_tick")

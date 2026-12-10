@@ -125,10 +125,10 @@ func test_the_column_and_the_facts() -> void:
 	assert_eq(String(good["subject"]["kind"]), "manor")
 	var p := _fact(good, "people")
 	assert_true(int(p["lo"]) <= int(line["people"]) and int(line["people"]) <= int(p["hi"]), "true value inside")
-	assert_eq(String(_fact(good, "holder")["text"]), "House " + MapManors.owner_of(repo, s, f))
+	assert_eq(Words.text(repo, s, _fact(good, "holder")["text"]), "House " + MapManors.owner_of(repo, s, f))
 	var bad := SpySystem.report(repo, s, _at(f), 200, 300)
 	assert_eq(String(bad["column"]), "rumour")
-	assert_eq(String(_fact(bad, "holder")["text"]), "unclear", "below spy_text_threshold")
+	assert_eq(Words.text(repo, s, _fact(bad, "holder")["text"]), "unclear", "below spy_text_threshold")
 
 
 func test_troops_near_the_point_split_own_and_foreign() -> void:
