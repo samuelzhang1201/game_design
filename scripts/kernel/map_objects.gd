@@ -102,11 +102,8 @@ static func label_of(repo: DataRepository, obj: Dictionary, state: GameState = n
 		"manor":
 			return MapManors.label_of(repo, int(obj.get("cell", -1)))
 		"landmark":
-			var id := int(obj.get("cell", -1))
-			var m := Elevation.landmark_at(repo, id)
-			if m.is_empty():
-				return ""
-			return String(m["name"]) + "\n" + "\n".join(landmark_lines(repo, state, id))
+			# its name; the hover adds its lines in words (landmark_lines are messages)
+			return String(Elevation.landmark_at(repo, int(obj.get("cell", -1))).get("name", ""))
 	return ""
 
 ## A kingdom's card text: {title, lines, ask} ({} for anything else) —

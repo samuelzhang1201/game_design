@@ -22,10 +22,11 @@ func test_the_lines_of_the_highest_landmark() -> void:
 	assert_string_contains(lines[3], "%d m" % absi(edge))
 	assert_string_contains(lines[3], "%d%%" % pct)
 
-func test_the_hover_text_starts_with_the_name() -> void:
+## A landmark's label is its name; the map's hover adds its lines in words
+## (test_map3d_hover).
+func test_the_label_is_the_name() -> void:
 	var m: Dictionary = Elevation.landmarks(session.kernel.data)[0]
-	var text := MapObjects.label_of(session.kernel.data, {"kind": "landmark", "cell": int(m["cell"])})
-	assert_true(text.begins_with(String(m["name"]) + "\n"))
+	assert_eq(MapObjects.label_of(session.kernel.data, {"kind": "landmark", "cell": int(m["cell"])}), String(m["name"]))
 
 ## The where/holder line never doubles up a name it already carries, and
 ## never opens with a bare " — " when there is nothing to name before it.
