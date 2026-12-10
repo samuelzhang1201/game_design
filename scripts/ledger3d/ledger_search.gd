@@ -14,7 +14,7 @@ static func index(repo: DataRepository, state: GameState, snap: Dictionary) -> A
 	var out: Array = []
 	for n: Dictionary in snap.get("nodes", []):
 		var id := String(n["id"])
-		var label := String(n.get("label", ""))
+		var label := Words.text(repo, state, n.get("label", ""))
 		if label == "" or id.begins_with("more:"):
 			continue
 		out.append({"id": id, "label": label, "low": label.to_lower(), "kind": kind_of(repo, id), "fold": ""})
@@ -22,7 +22,7 @@ static func index(repo: DataRepository, state: GameState, snap: Dictionary) -> A
 	var ids: Array = folded.keys()
 	ids.sort()
 	for id: String in ids:
-		var label := LedgerResolvers.label_of(repo, state, id)
+		var label := Words.text(repo, state, LedgerResolvers.label_of(repo, state, id))
 		if label == "":
 			continue
 		out.append({"id": id, "label": label, "low": label.to_lower(), "kind": kind_of(repo, id),

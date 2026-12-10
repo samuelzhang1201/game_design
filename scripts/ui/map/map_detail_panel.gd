@@ -229,7 +229,7 @@ func show_entry(entry: Dictionary) -> void:
 		return
 	_clear()
 	_shield.visible = false
-	_title.text = String(entry.get("title", ""))
+	_title.text = Words.text(session.kernel.data, session.kernel.state, entry.get("title", ""))
 	_subtitle.visible = false
 	for line in entry.get("lines", []):
 		_lines.add_child(_line(Words.text(session.kernel.data, session.kernel.state, line), &"CardText"))

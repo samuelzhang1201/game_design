@@ -19,7 +19,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 			return {"obj": {"kind": "army", "code": rest}}
 		"courier":
 			return {"obj": {"kind": "courier", "id": int(rest)}}
-	var lines: Array[String] = []
+	var lines: Array = []   # a String, or a message (a link line)
 	var written := LedgerResolvers.static_node(repo, node_id)
 	if not written.is_empty() and String(written["note"]) != "":
 		lines.append(String(written["note"]))
@@ -129,7 +129,7 @@ static func _type_words(row: Dictionary, n: int) -> String:
 
 ## "37 manors: " for a link the galaxy merged from 37 (its folded end's
 ## type named), "" for a link that stands for one.
-static func _count_prefix(repo: DataRepository, l: Dictionary) -> String:
+static func _count_prefix(repo: DataRepository, l: Dictionary) -> Variant:
 	var n := int(l.get("count", 1))
 	if n <= 1:
 		return ""
@@ -137,13 +137,14 @@ static func _count_prefix(repo: DataRepository, l: Dictionary) -> String:
 	for end: String in ["from_type", "to_type"]:
 		var t := Ledger.type_row(repo, String(row.get(end, "")))
 		if String(t.get("fold_to", "")) != "":
-			return "%d %s: " % [n, _type_words(t, n)]
-	return "%d × " % n
+			return Msg.make("ledger.card.count_folded", {"count": n, "what": _type_words(t, n)})
+	return Msg.make("ledger.card.count", {"count": n})
 
 
 static func thread_entry(repo: DataRepository, state: GameState, link: Dictionary) -> Dictionary:
-	var title := "%s%s %s %s" % [_count_prefix(repo, link), LedgerResolvers.label_of(repo, state, String(link["from"])),
-		link["verb"], LedgerResolvers.label_of(repo, state, String(link["to"]))]
+	var title := Msg.make("ledger.card.link_title", {"prefix": _count_prefix(repo, link),
+		"from": LedgerResolvers.label_of(repo, state, String(link["from"])), "verb": String(link["verb"]),
+		"to": LedgerResolvers.label_of(repo, state, String(link["to"]))})
 	var lines: Array[String] = []
 	if String(link["status"]) == "planned":
 		var milestone := String(Ledger.link_row(repo, String(link["type"])).get("milestone", ""))
@@ -216,19 +217,20 @@ static func subject_of(repo: DataRepository, state: GameState, node_id: String) 
 	return {}
 
 
-static func _line(repo: DataRepository, state: GameState, l: Dictionary, node_id: String, today: int) -> String:
+static func _line(repo: DataRepository, state: GameState, l: Dictionary, node_id: String, today: int) -> Variant:
 	var outward := String(l["from"]) == node_id
-	var other := LedgerResolvers.label_of(repo, state, String(l["to"] if outward else l["from"]))
-	var head := _count_prefix(repo, l) + (("%s %s" % [l["verb"], other]) if outward else ("%s: %s" % [other, l["verb"]]))
+	var other: Variant = LedgerResolvers.label_of(repo, state, String(l["to"] if outward else l["from"]))
+	var head := Msg.make("ledger.card.link_out", {"prefix": _count_prefix(repo, l), "verb": String(l["verb"]), "other": other}) if outward \
+		else Msg.make("ledger.card.link_in", {"prefix": _count_prefix(repo, l), "verb": String(l["verb"]), "other": other})
 	if String(l["status"]) == "planned":
-		return "%s — not yet built" % head
+		return Msg.make("ledger.card.not_built", {"head": head})
 	var accs: Array = l["accounts"]
 	if accs.size() > 1:  # L1: accounts that differ are all named
 		var each: Array[String] = []
 		for acc: Dictionary in accs:
 			each.append(_account(acc, today))
-		return "%s — accounts differ: %s" % [head, " / ".join(each)]
-	return head if accs.is_empty() else "%s — %s" % [head, _account(accs[0], today)]
+		return Msg.make("ledger.card.accounts_differ", {"head": head, "accounts": " / ".join(each)})
+	return head if accs.is_empty() else Msg.make("ledger.card.account", {"head": head, "account": _account(accs[0], today)})
 
 
 ## "1,240 · own records" / "thousands · common knowledge, 3 days ago".
