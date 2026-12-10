@@ -73,7 +73,7 @@ func test_issue_pays_once_local_unit_receives_far_unit_waits_for_its_courier() -
 	assert_eq(_unit(id, b)["received_revision"], 1)
 	assert_gt(_unit(id, b)["received_day"], 0 - 1)
 	for h: Dictionary in s.army_tasks[id]["history"]:
-		assert_ne(String(h["reason"]), "", "every move has a reason")
+		assert_false(Msg.is_blank(h["reason"]), "every move has a reason")
 
 
 func test_reissue_gives_revision_two_and_a_late_revision_one_is_superseded() -> void:

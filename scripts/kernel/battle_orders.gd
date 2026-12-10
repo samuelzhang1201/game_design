@@ -72,7 +72,7 @@ static func issue(repo: DataRepository, state: GameState, raw: Dictionary) -> Di
 	if not Msg.is_ok(quote["reason"]):
 		return {"status": "invalid", "reason": quote["reason"]}
 	var record := {"request": order, "status": "pending", "reserved_gold": int(quote["reserved_gold"]),
-		"reason": "The battlefield reward is reserved until the warrant arrives.", "result": {}, "targets": BattleSystem.battle_by_id(state, int(order["battle_id"]))[String(order["side"])].duplicate()}
+		"reason": Msg.make("army.warrant.reward_reserved"), "result": {}, "targets": BattleSystem.battle_by_id(state, int(order["battle_id"]))[String(order["side"])].duplicate()}
 	record["target_counts"] = {}
 	for code: String in record["targets"]:
 		record["target_counts"][code] = MilitaryRoster.living(state, code)
@@ -127,7 +127,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 		if not bool(capture["accepted"]):
 			record["status"] = "refused"
 			record["reserved_gold"] = 0
-			record["reason"] = "The opposing commander refuses surrender; the prior order continues."
+			record["reason"] = Msg.make("army.warrant.surrender_refused")
 			record["result"] = result
 			return record.duplicate(true)
 	if action == "inspire":
@@ -138,7 +138,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 		if int(state.metrics["treasury"]) < price:
 			return invalidate(repo, state, id, "The promised reward is no longer available.")
 		state.metrics["treasury"] -= price
-		result["effects"].append({"metric": "treasury", "delta": -price, "reason": "The delivered battlefield reward is paid to the troops."})
+		result["effects"].append({"metric": "treasury", "delta": -price, "reason": Msg.make("army.warrant.reward_paid")})
 		var bonus := int(row["morale_gain"])
 		if KingSystem.present(repo, state, int(battle["id"])):
 			bonus += int(row["king_morale_bonus"])
@@ -147,7 +147,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			var before := int(entry.get("morale", 0))
 			entry["morale"] = clampi(before + bonus, 0, 100)
 			result["effects"].append({"metric": "morale", "regiment": code, "delta": int(entry["morale"]) - before,
-				"reason": "The troops receive their promised reward and battlefield encouragement."})
+				"reason": Msg.make("army.warrant.reward_received")})
 		if not battle.has("inspire_cooldown"):
 			battle["inspire_cooldown"] = {}
 		battle["inspire_cooldown"][side] = state.absolute_day() + int(row["cooldown_days"])
@@ -167,7 +167,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			"reason": "The last delivered lawful warrant orders " + action + "."}
 	record["reserved_gold"] = 0
 	record["status"] = "delivered"
-	record["reason"] = "The battlefield warrant is executed once: " + action + "."
+	record["reason"] = Msg.make("army.warrant.executed", {"action": action})
 	record["result"] = result
 	return record.duplicate(true)
 

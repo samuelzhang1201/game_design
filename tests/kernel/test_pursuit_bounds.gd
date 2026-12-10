@@ -59,7 +59,7 @@ func test_route_bound_ends_the_task_and_halts_the_march() -> void:
 	var cur := BattleTaskSystem.current(f.state, f.a)
 	assert_eq(cur.status, "bounded")
 	assert_eq(cur.pursuit.route_m, 1100)
-	assert_string_contains(cur.reason, "1100 m")
+	assert_string_contains(Words.text(f.repo, f.state, cur.reason), "1100 m")
 	assert_eq(e["order"], ArmySystem.ORDER_GARRISON)
 	assert_eq(int(e["dest_x_m"]), 5800)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
@@ -102,7 +102,7 @@ func test_bounded_pursuit_holds_in_battle() -> void:
 	BattleTaskSystem.credit_pursuit(f.repo, f.state, f.a, 100)
 	var act := BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.a)
 	assert_eq(act.kind, "hold")
-	assert_string_contains(act.reason, "bound")
+	assert_string_contains(Words.text(f.repo, f.state, act.reason), "bound")
 
 ## The march hook: 767 m today over ten substeps is 77 × 7 + 76 × 3, so a 300 m
 ## bound clips substep 4 to 69 m (3 × 77 + 69 = 300) and the walk stops at 300.

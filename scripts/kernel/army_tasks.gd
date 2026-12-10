@@ -125,13 +125,13 @@ static func courier_fees(repo: DataRepository, state: GameState, codes: Array) -
 
 ## ---- the saved order (P6.1c): GameState.army_tasks ----
 
-static func _note(state: GameState, task: Dictionary, revision: int, status: String, unit: String, reason: String) -> void:
+static func _note(state: GameState, task: Dictionary, revision: int, status: String, unit: String, reason: Variant) -> void:
 	(task["history"] as Array).append({"day": state.absolute_day(), "revision": revision,
 		"status": status, "unit": unit, "reason": reason})
 
 
 ## The next revision `snap`, pending on every unit it still has to reach.
-static func _revise(state: GameState, task: Dictionary, snap: Dictionary, why: String) -> void:
+static func _revise(state: GameState, task: Dictionary, snap: Dictionary, why: Variant) -> void:
 	var sequence := 0
 	for record: Dictionary in state.army_tasks.values():
 		for previous: Dictionary in record["revisions"].values():
@@ -198,7 +198,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 		for key: String in snap:
 			if key != "cancel":
 				rec[key] = snap[key]
-		_revise(state, rec, snap, "a changed %s task awaits delivery" % snap["kind"])
+		_revise(state, rec, snap, Msg.make("army.task.changed_awaits", {"kind": snap["kind"]}))
 	else:
 		state.army_task_next_id += 1
 		id = "AT%d" % state.army_task_next_id
@@ -213,7 +213,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 			rec["return_target"][code] = {"x_m": home.x, "y_m": home.y}
 			rec["units"][code] = {"status": "pending", "received_revision": 0, "received_day": 0}
 		state.army_tasks[id] = rec
-		_revise(state, rec, snap, "a %s task awaits delivery" % snap["kind"])
+		_revise(state, rec, snap, Msg.make("army.task.new_awaits", {"kind": snap["kind"]}))
 	if request_id != "":
 		rec["requests"][request_id] = {"task_id": id, "params": {}, "outcome": {}}
 	return {"ok": true, "id": id, "revision": int(rec["revision"]), "units": codes}
@@ -230,7 +230,7 @@ static func cancel(repo: DataRepository, state: GameState, id: String, request_i
 	_revise(state, task, {"kind": task["kind"], "center_x_m": task["center_x_m"],
 		"center_y_m": task["center_y_m"], "radius_m": task["radius_m"], "known_target_id": task["known_target_id"],
 		"encounter_policy": task["encounter_policy"], "supply_floor": 0, "cancel": true,
-		"issued_day": state.absolute_day()}, "a recall awaits delivery")
+		"issued_day": state.absolute_day()}, Msg.make("army.task.recall_awaits"))
 	if request_id != "":
 		task["requests"][request_id] = {"task_id": id, "params": {}, "outcome": {}}
 	return {"ok": true, "id": id, "revision": int(task["revision"]), "units": live}
@@ -245,7 +245,7 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 		return {"status": "invalid", "reason": Msg.make("order.refused.task_no_task")}
 	var u: Dictionary = task["units"][unit]
 	if revision <= int(u["received_revision"]):
-		var why := "revision %d came after revision %d and is set aside" % [revision, int(u["received_revision"])]
+		var why := Msg.make("army.task.revision_set_aside", {"revision": revision, "after": int(u["received_revision"])})
 		_note(state, task, revision, "superseded", unit, why)
 		return {"status": "superseded", "reason": why}
 	var snap: Dictionary = task["revisions"][str(revision)]
@@ -256,8 +256,8 @@ static func receive(repo: DataRepository, state: GameState, id: String, revision
 	var recall := bool(snap["cancel"])
 	var status := "cancelled" if recall else "received"
 	u["status"] = status if revision == int(task["revision"]) else "pending"
-	var said := ("the recall reached the unit" if recall else "the %s task reached the unit" % snap["kind"]) \
-		+ " (revision %d)" % revision
+	var said := Msg.make("army.task.recall_reached", {"revision": revision}) if recall \
+		else Msg.make("army.task.task_reached", {"kind": snap["kind"], "revision": revision})
 	_note(state, task, revision, status, unit, said)
 	return {"status": status, "reason": said}
 
@@ -272,7 +272,7 @@ static func acting(state: GameState, id: String, unit: String) -> Dictionary:
 
 
 ## A courier that will never arrive: the unit stays as it was, with the reason.
-static func lapse(state: GameState, id: String, revision: int, unit: String, reason: String) -> void:
+static func lapse(state: GameState, id: String, revision: int, unit: String, reason: Variant) -> void:
 	var task := task_of(state, id)
 	if not task.is_empty() and (task["units"] as Dictionary).has(unit) \
 			and revision > int(task["units"][unit]["received_revision"]):
@@ -341,8 +341,8 @@ static func pause_battles(state: GameState) -> Array:
 		u["travel_day"] = state.absolute_day()
 		u["travel_revision"] = revision
 		u["phase"] = "paused_battle"
-		u["reason"] = "search travel paused by battle; capability and return decision required"
-		_note(state, task, revision, "paused_battle", code, String(u["reason"]))
+		u["reason"] = Msg.make("army.task.search_paused_battle")
+		_note(state, task, revision, "paused_battle", code, u["reason"])
 	return stopped
 
 
@@ -370,7 +370,7 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			u["travel_revision"] = revision
 			u["phase"] = "travelling"
 		var phase := String(u["phase"])
-		var reason := ""
+		var reason: Variant = ""
 		if phase == "travelling":
 			var entry: Dictionary = state.regiments[code]
 			entry["travel_task_id"] = String(task["id"])
@@ -380,18 +380,18 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			if _distance_squared(here, center) <= radius * radius:
 				_stop_travel(state, code)
 				phase = "awaiting_search"
-				reason = "inside the authorised circle; search work has not begun"
+				reason = Msg.make("army.task.search_not_begun")
 			else:
 				var target := _travel_target(repo, here, center, radius)
 				if target == Vector2i(-1, -1):
 					_stop_travel(state, code)
 					phase = "failed"
-					reason = "no passable ground in the circle is reachable from the unit"
+					reason = Msg.make("army.task.search_unreachable")
 				else:
 					BattleTaskSystem.aim(repo, state, code, entry, target)
-					reason = "travelling to reachable ground in the authorised circle"
+					reason = Msg.make("army.task.search_travelling")
 		else:
-			reason = String(u.get("reason", "search travel is waiting"))
+			reason = u.get("reason", Msg.make("army.task.search_waiting"))
 		u["phase"] = phase
 		u["reason"] = reason
 		_note(state, task, revision, phase, code, reason)

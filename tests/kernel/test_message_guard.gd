@@ -62,7 +62,7 @@ func test_the_validators_return_no_sentence() -> void:
 
 
 ## The refusals moved to keys outside ActionSystem (I18N.md §9, steps 15a to
-## 15c), by file and function: none returns a sentence or sets one as a
+## 15c; an assembly's pause, 19d), by file and function: none returns a sentence or sets one as a
 ## "reason" or an "error".
 const MOVED := {
 	"battle_task_system.gd": ["_format_error", "_refusal", "refusal_of"],
@@ -70,7 +70,7 @@ const MOVED := {
 	"battle_orders.gd": ["refusal", "preview"],
 	"map_manors.gd": ["purchase_kind", "building_blocked"],
 	"supply_lines.gd": ["eligibility", "march_eligibility", "mark_ahead"],
-	"recruitment_system.gd": ["normalize", "replay", "quote"],
+	"recruitment_system.gd": ["normalize", "replay", "quote", "_progress_refusal"],
 	"military_roster.gd": ["composition", "capacity_error"],
 	"military_commanders.gd": ["candidate_error"],
 	"military_population.gd": ["service_refusal"],
@@ -122,7 +122,8 @@ func test_legacy_wraps_only_a_string_it_tested_for() -> void:
 ## An opinion or attribute change's reason is a message (I18N.md §9, step 16),
 ## and so is a manor's or a province's move (step 17), a world ledger
 ## change (step 18), an army group's or a development axis's change (step
-## 19a) and a regiment's personnel or command change (step 19b): no call in the kernel
+## 19a), a regiment's personnel or command change (step 19b) and a unit task's
+## transition (step 19d): no call in the kernel
 ## hands one a sentence of its own.
 func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 	var sentence := RegEx.create_from_string("\"[^\"\\n]*\"")   # each string literal, left to right
@@ -135,7 +136,7 @@ func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
 			lines.append(_code_of(line))
 		var code := "\n".join(lines)
-		for call: String in ["change_opinion(", "change_attribute(", "set_owner(", "annex(", "start_work(", "rush_work(", "demolish(", "set_focus(", "WorldLedger.apply(", "WorldLedger.set_enum(", "ArmyGroups.form(", "ArmyGroups.disband(", "ArmyGroups.leave(", "leave(repo, state, c,", "_log(repo, state, id,", "DevelopmentSystem.move(", "MilitaryRoster.mobilize(", "MilitaryRoster.transition(", "MilitaryRoster.transfer_units(", "MilitaryRoster.activate(", "assign_commander(", "Commanders.assign(", "clear_unfit(", ".vacate("]:
+		for call: String in ["change_opinion(", "change_attribute(", "set_owner(", "annex(", "start_work(", "rush_work(", "demolish(", "set_focus(", "WorldLedger.apply(", "WorldLedger.set_enum(", "ArmyGroups.form(", "ArmyGroups.disband(", "ArmyGroups.leave(", "leave(repo, state, c,", "_log(repo, state, id,", "DevelopmentSystem.move(", "MilitaryRoster.mobilize(", "MilitaryRoster.transition(", "MilitaryRoster.transfer_units(", "MilitaryRoster.activate(", "assign_commander(", "Commanders.assign(", "clear_unfit(", ".vacate(", "_transition(state, record,", "_transition(state, previous,", "_note(state, task,", "_revise(state,"]:
 			var at := code.find(call)
 			while at >= 0:
 				var depth := 0

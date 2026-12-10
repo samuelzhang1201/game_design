@@ -1294,7 +1294,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			if not bool(entry.get("battle_retreat", false)) and int(entry.get("disengaging", 0)) != 1:
 				BattleTaskSystem.credit_pursuit(repo, state, code,
 					int(travelled[0]) if not travelled.is_empty() else 0,
-					String(travelled[1]) if travelled.size() > 1 else "")
+					travelled[1] if travelled.size() > 1 else "")
 		if had_departure and was_packing \
 				and String(entry.get("camp_state", {}).get("phase", CampSystem.NONE)) != CampSystem.PACKING \
 				and Vector2i(int(entry["x_m"]), int(entry["y_m"])) != origin:
@@ -1818,7 +1818,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 			if not bool(current.get("battle_retreat", false)) and int(current.get("disengaging", 0)) != 1 \
 					and BattleTaskSystem.credit_pursuit(repo, state, code,
 						int(travelled[0]) if not travelled.is_empty() else 0,
-						String(travelled[1]) if travelled.size() > 1 else ""):
+						travelled[1] if travelled.size() > 1 else ""):
 				clear_route(current)
 				retire_saved_march(saved, current)
 				saved_entries[code] = saved
@@ -1951,7 +1951,7 @@ static func _walk_one(repo: DataRepository, state: GameState, code: String, entr
 					ceili(MarchRoute.length_from(here, before_contact)))
 				travelled_out.append(ceili(MarchRoute.length_from(here, approach["passed"] + [approach["at"]])))
 				travelled_out.append(approach["pursuit_reason"])
-				if String(approach["pursuit_reason"]) != "":
+				if not Msg.is_blank(approach["pursuit_reason"]):
 					_stop_pursuit(entry, approach["at"], abs_day)
 					passed_out.append_array(approach["passed"])
 					return false
@@ -2000,7 +2000,7 @@ static func _walk_one(repo: DataRepository, state: GameState, code: String, entr
 	travelled_out.append(ceili(MarchRoute.length_from(here, walked["passed"] + [at])) \
 		if bool(walked["limited"]) else maxi(0, ceili(left - after_walk)))
 	travelled_out.append(walked["pursuit_reason"])
-	if String(walked["pursuit_reason"]) != "":
+	if not Msg.is_blank(walked["pursuit_reason"]):
 		_stop_pursuit(entry, at, abs_day)
 		passed_out.append_array(walked["passed"])
 		return false

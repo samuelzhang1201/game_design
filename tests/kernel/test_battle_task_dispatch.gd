@@ -177,7 +177,7 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 	assert_eq(CourierSystem.deliver(f.repo, saved, courier).type, "delivered")
 	assert_true(BattleTaskSystem.current(saved, f.a).is_empty())
 	assert_eq(saved.unit_tasks[f.a].orders.active.status, "cancelled")
-	assert_ne(saved.unit_tasks[f.a].orders.active.reason, "")
+	assert_false(Msg.is_blank(saved.unit_tasks[f.a].orders.active.reason))
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, saved, "late").status, "superseded")
 	saved.metrics.treasury = 0
 	var before: Dictionary = saved.to_dict()
