@@ -175,7 +175,7 @@ func _note(m: Dictionary) -> Button:
 	var b := Button.new()
 	b.name = "Note%d" % int(m["id"])
 	# the date is one unbreakable unit: a narrow column broke it "Year / 1"
-	b.text = "%s\n%s" % [String(m["title"]), CourierCard.date_of(int(m["day"])).replace(" ", "\u00a0")]
+	b.text = "%s\n%s" % [Words.text(session.kernel.data, session.kernel.state, m["title"]), CourierCard.date_of(int(m["day"])).replace(" ", "\u00a0")]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size.x = NOTE_WIDTH
@@ -233,7 +233,7 @@ func _fill_desk() -> void:
 	# its button opens the LEDGER instead (final review M1).
 	var about_books := String((m.get("subject", {}) as Dictionary).get("kind", "")) == "ledger"
 	%ShowOnMap.text = "Open the LEDGER" if about_books else "Show on map"
-	%LetterTitle.text = String(m["title"])
+	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
 	%LetterMeta.text = "%s · %s" % [CourierCard.date_of(int(m["day"])), HEADERS[String(m["column"])]]
 	var tex: Texture2D = GameArt.table(GameArt.COURIER_PAINTINGS).of("delivered") as Texture2D \
 		if String(m.get("kind", "")) == "receipt" else null
@@ -243,7 +243,7 @@ func _fill_desk() -> void:
 	for f: Dictionary in m["facts"]:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [String(f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
+		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
 		l.theme_type_variation = &"MissiveFact"
 		%LetterFacts.add_child(l)
 

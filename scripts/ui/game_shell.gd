@@ -810,8 +810,9 @@ func on_new_missives(ids: Array) -> void:
 			_pending_reports.append(id)
 		else:
 			if String(m["kind"]) == "monthly":
-				# The writer titles it "Steward's report — <month>, Year N".
-				session.publish_news("The steward's report for %s is in." % String(m["title"]).get_slice(" — ", 1))
+				# The writer titles it "Steward's report — <month>, Year N" (letter.title.monthly).
+				var title := Words.text(session.kernel.data, session.kernel.state, m["title"])
+				session.publish_news("The steward's report for %s is in." % title.get_slice(" — ", 1))
 			var from: Rect2 = _news_ticker.get_global_rect() if _news_ticker != null \
 				else Rect2(get_viewport_rect().size * 0.5, Vector2.ZERO)
 			EnvelopeFlight.fly(self, from, _missive_tab_rect(), false, session.kernel.data) \

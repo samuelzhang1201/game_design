@@ -60,20 +60,23 @@ static func subject(kind: String, code: String, cell: int, px: Vector2) -> Dicti
 	return {"kind": kind, "code": code, "cell": cell, "x": roundi(px.x), "y": roundi(px.y)}
 
 
-static func exact(key: String, label: String, value: int) -> Dictionary:
+static func exact(key: String, label: Variant, value: int) -> Dictionary:
 	return {"key": key, "label": label, "exact": value}
 
 
-static func span(key: String, label: String, lo: int, hi: int) -> Dictionary:
+static func span(key: String, label: Variant, lo: int, hi: int) -> Dictionary:
 	return {"key": key, "label": label, "lo": lo, "hi": hi}
 
 
+## A letter's title and a fact's label are messages (letter.title.*, letter.label.*),
+## or a data table's label as it stands; the screens word them (I18N.md §9, step 20).
+
 ## A fact in words: `text` is a sentence, or a message (Msg) the screen words.
-static func words(key: String, label: String, text: Variant) -> Dictionary:
+static func words(key: String, label: Variant, text: Variant) -> Dictionary:
 	return {"key": key, "label": label, "text": text}
 
 
-static func make(kind: String, col: String, day: int, subj: Dictionary, title: String,
+static func make(kind: String, col: String, day: int, subj: Dictionary, title: Variant,
 		facts: Array) -> Dictionary:
 	return {"kind": kind, "column": col, "day": day, "subject": subj, "title": title,
 		"facts": facts.duplicate(true)}

@@ -731,6 +731,227 @@ msgstr "War workshop at {manor}"
 msgid "legacy.text"
 msgstr "{text}"
 
+msgid "letter.battle_report_reached"
+msgstr "A battle report reaches the king."
+
+#. a letter fact's label (GameState.missives[*].facts[*].label; I18N step 20a)
+msgid "letter.label.audit_supply_line"
+msgstr "To {regiment}"
+
+msgid "letter.label.audit_total"
+msgstr "In all, this month"
+
+msgid "letter.label.audit_trade"
+msgstr "Trade with {kingdom}"
+
+msgid "letter.label.audit_workshop"
+msgstr "War workshop at {manor}"
+
+msgid "letter.label.battle_day"
+msgstr "Day {day}"
+
+msgid "letter.label.battlefield_decision"
+msgstr "Battlefield decision"
+
+msgid "letter.label.border_word"
+msgstr "Word from the border"
+
+msgid "letter.label.bought_from_house"
+msgstr "Bought from House {house} (units)"
+
+msgid "letter.label.bought_unheld"
+msgstr "Bought from an unheld town (units)"
+
+msgid "letter.label.conduct_deserting"
+msgstr "Deserting"
+
+msgid "letter.label.conduct_deserting_big"
+msgstr "Deserting Big"
+
+msgid "letter.label.conduct_forage_havoc"
+msgstr "Forage Havoc"
+
+msgid "letter.label.conduct_forage_incident"
+msgstr "Forage Incident"
+
+msgid "letter.label.conduct_forage_unlawful"
+msgstr "Forage Unlawful"
+
+msgid "letter.label.conduct_stripped_bare"
+msgstr "Stripped Bare"
+
+msgid "letter.label.contact"
+msgstr "Contact"
+
+msgid "letter.label.cost"
+msgstr "The cost"
+
+msgid "letter.label.couriers"
+msgstr "Couriers sent"
+
+msgid "letter.label.days"
+msgstr "Days on the road"
+
+msgid "letter.label.decree"
+msgstr "Decree"
+
+msgid "letter.label.enemy"
+msgstr "The enemy"
+
+msgid "letter.label.ground"
+msgstr "Ground"
+
+msgid "letter.label.joined"
+msgstr "Joined"
+
+msgid "letter.label.last_days"
+msgstr "The last arrives in (days)"
+
+msgid "letter.label.left_field"
+msgstr "Left the field"
+
+msgid "letter.label.losses"
+msgstr "Losses"
+
+msgid "letter.label.morale"
+msgstr "Morale"
+
+msgid "letter.label.no_battle"
+msgstr "No battle"
+
+msgid "letter.label.not_reached"
+msgstr "Not reached"
+
+msgid "letter.label.orders"
+msgstr "Orders"
+
+msgid "letter.label.province_civil"
+msgstr "{province} — civil goods"
+
+msgid "letter.label.province_people"
+msgstr "{province} — people"
+
+msgid "letter.label.province_strategic"
+msgstr "{province} — strategic goods"
+
+msgid "letter.label.province_tax"
+msgstr "{province} — tax"
+
+msgid "letter.label.raid"
+msgstr "The raid"
+
+msgid "letter.label.reached"
+msgstr "Places reached"
+
+msgid "letter.label.regiment"
+msgstr "{regiment}"
+
+msgid "letter.label.report"
+msgstr "Report"
+
+msgid "letter.label.result"
+msgstr "Result"
+
+msgid "letter.label.scouts"
+msgstr "Scouts"
+
+msgid "letter.label.siege"
+msgstr "The siege"
+
+msgid "letter.label.supplies"
+msgstr "Supplies"
+
+msgid "letter.label.supply_buy"
+msgstr "Bought from the houses (gold)"
+
+msgid "letter.label.supply_cancelled"
+msgstr "Cancelled"
+
+msgid "letter.label.supply_cut"
+msgstr "Cut"
+
+msgid "letter.label.supply_empty"
+msgstr "Empty"
+
+msgid "letter.label.supply_fee"
+msgstr "Cartage, all lines"
+
+msgid "letter.label.supply_front"
+msgstr "Front"
+
+msgid "letter.label.supply_front_cleared"
+msgstr "Front Cleared"
+
+msgid "letter.label.supply_low"
+msgstr "Low"
+
+msgid "letter.label.supply_opened"
+msgstr "Opened"
+
+msgid "letter.label.supply_order_lost"
+msgstr "Order Lost"
+
+msgid "letter.label.supply_restored"
+msgstr "Restored"
+
+msgid "letter.label.supply_set_out"
+msgstr "Set Out"
+
+msgid "letter.label.supply_town_dry"
+msgstr "Town Dry"
+
+msgid "letter.label.supply_town_low"
+msgstr "Town Low"
+
+msgid "letter.label.tax_change"
+msgstr "Against last month"
+
+msgid "letter.label.tax_total"
+msgstr "Tax, all your provinces"
+
+msgid "letter.label.total"
+msgstr "Places it was for"
+
+msgid "letter.label.weather"
+msgstr "Weather"
+
+msgid "letter.label.wounded"
+msgstr "Wounded"
+
+#. a letter's title (GameState.missives[*].title; I18N step 20a)
+msgid "letter.title.audit"
+msgstr "Audit — {Flow}"
+
+msgid "letter.title.conduct"
+msgstr "Marshal's report"
+
+msgid "letter.title.decree_in_force"
+msgstr "Decree in force — {law_label}"
+
+msgid "letter.title.decree_reached"
+msgstr "Decree reached {reached} of {total} — {law_label}"
+
+msgid "letter.title.decree_sent"
+msgstr "Decree sent — {law_label}"
+
+msgid "letter.title.king_report"
+msgstr "Battle report"
+
+msgid "letter.title.monthly"
+msgstr "Steward's report — {Season} {month}, Year {year}"
+
+msgid "letter.title.receipt"
+msgstr "Receipt — {regiment}"
+
+msgid "letter.title.spy"
+msgstr "Spy report — {place}"
+
+msgid "letter.title.supply"
+msgstr "Supply dispatch"
+
+msgid "letter.title.supply_month"
+msgstr "Marshal's supply report — {Season} {month}, Year {year}"
+
 msgid "manor.land.coast"
 msgstr "the coast"
 

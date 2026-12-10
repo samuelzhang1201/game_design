@@ -16,7 +16,7 @@ static func facts(repo: DataRepository, state: GameState, flow: String) -> Array
 		"workshop":
 			for row: Dictionary in WorkshopSystem.plan(repo, state):
 				out.append(_fact("workshop:%d" % int(row["cell"]),
-					"War workshop at " + MapManors.label_of(repo, int(row["cell"])), int(row["make"]),
+					Msg.make("letter.label.audit_workshop", {"manor": int(row["cell"])}), int(row["make"]),
 					int(row["claimed"])))
 				total += int(row["make"])
 				said += int(row["claimed"])
@@ -24,7 +24,7 @@ static func facts(repo: DataRepository, state: GameState, flow: String) -> Array
 			for row: Dictionary in SupplySystem.plan(repo, state):
 				var code := String(row["code"])
 				out.append(_fact("supply_line:" + code,
-					"To " + String(Units.row(repo, code, state).get("label", code)), int(row["delivered"]),
+					Msg.make("letter.label.audit_supply_line", {"regiment": code}), int(row["delivered"]),
 					int(row["claimed"])))
 				total += int(row["delivered"])
 				said += int(row["claimed"])
@@ -33,7 +33,7 @@ static func facts(repo: DataRepository, state: GameState, flow: String) -> Array
 			# word (the toll he collected, whole) — per route (M6).
 			for row: Dictionary in MarketSystem.routes(repo, state):
 				var k := String(row["kingdom"])
-				out.append(_fact("trade_route:" + k, "Trade with " + MarketSystem.label_of(repo, k),
+				out.append(_fact("trade_route:" + k, Msg.make("letter.label.audit_trade", {"kingdom": k}),
 					int(row["toll"]), int(row["claimed"])))
 				total += int(row["toll"])
 				said += int(row["claimed"])
@@ -42,13 +42,13 @@ static func facts(repo: DataRepository, state: GameState, flow: String) -> Array
 			# refuses it (data/ledger/ledger_governance.csv `books`).
 			push_error("AuditWriter: no books for flow '%s'" % flow)
 			return []
-	out.append(_fact("total", "In all, this month", total, said))
+	out.append(_fact("total", Msg.make("letter.label.audit_total"), total, said))
 	return out
 
 
 ## MissiveLog.exact (the truth, which the Missive board reads) plus the
 ## governor's claim beside it.
-static func _fact(key: String, label: String, truth: int, claimed: int) -> Dictionary:
+static func _fact(key: String, label: Variant, truth: int, claimed: int) -> Dictionary:
 	var f := MissiveLog.exact(key, label, truth)
 	f["claimed"] = claimed
 	return f

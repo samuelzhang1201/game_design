@@ -719,10 +719,10 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 			"battle_id": int(first_order(c).get("battle_id", -1)), "received_day": state.absolute_day()}
 		var report_data: Dictionary = first_order(c).get("report", {}).duplicate(true)
 		BattleEvents.receive_report(state, report_data)
-		var title := String(report_data.get("title", "Battle report"))
+		var title: Variant = report_data.get("title", Msg.make("letter.title.king_report"))
 		var facts: Array = report_data.get("facts", []).duplicate(true)
 		if facts.is_empty():
-			facts.append(MissiveLog.words("battle_report", "Report", "A battle report reaches the king."))
+			facts.append(MissiveLog.words("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
 		var report := MissiveLog.make("king_report", "credible", state.absolute_day(),
 			MissiveLog.subject("king", "you", -1, ArmySystem.metres_to_pack(repo, KingSystem.position(state))),
 			title, facts)
