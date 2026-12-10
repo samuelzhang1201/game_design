@@ -95,7 +95,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	assert_lt(float(s.metrics["treasury"]), before)
 	var fee := false
 	for e: Dictionary in out.get("effects", []):
-		if String(e["metric"]) == "treasury" and String(e["reason"]).begins_with("a courier rides for"):
+		if String(e["metric"]) == "treasury" and Words.text(repo, s, e["reason"]).begins_with("a courier rides for"):
 			fee = true
 	assert_true(fee, "the fee is a ledger line with its reason")
 	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))

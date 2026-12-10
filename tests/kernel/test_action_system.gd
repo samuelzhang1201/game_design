@@ -336,7 +336,7 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	var said := ""
 	for e in out["effects"]:
 		if String(e.get("metric", "")) == "lord_civil":
-			said = String(e.get("reason", ""))
+			said = Words.text(data, s, e.get("reason", ""))
 	assert_string_contains(said, "the timber and stone of the")
 	assert_false(MapManors.is_building(s, cell, codes[0]))
 	assert_eq(MapManors.free_slots(data, s, cell), 1)
@@ -413,7 +413,7 @@ func test_raising_levies_spends_strategic_goods() -> void:
 	var reasons: Array[String] = []
 	for e in out["effects"]:
 		if String(e.get("metric", "")) == "strategic":
-			reasons.append(String(e.get("reason", "")))
+			reasons.append(Words.text(data, s, e.get("reason", "")))
 	assert_true("supplies for training the standing ranks" in reasons,
 		"the charge names itself: %s" % str(reasons))
 

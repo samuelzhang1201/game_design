@@ -2416,6 +2416,15 @@ msgstr "The king can only follow a regiment in the field"
 msgid "order.refused.king_needs_coords"
 msgstr "KING_MOVE needs whole metre x_m and y_m coordinates"
 
+msgid "order.refused.king_no_destination"
+msgstr "The king needs a destination."
+
+msgid "order.refused.king_no_reason"
+msgstr "A reason is required for the king's journey."
+
+msgid "order.refused.king_no_refuge"
+msgstr "No reachable safe refuge can be found from this battle."
+
 msgid "order.refused.king_not_at_battle"
 msgstr "The king is not present at that battle"
 
@@ -3061,6 +3070,249 @@ msgstr "That waypoint is off the map"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
+
+msgid "outcome.army.draft_set_aside"
+msgstr "{regiment}'s draft in the war room is set aside"
+
+msgid "outcome.army.halts"
+msgstr "{regiment} halts and takes up quarters"
+
+msgid "outcome.army.stands"
+msgstr "{regiment} stands to its post"
+
+msgid "outcome.army.takes_the_road"
+msgid_plural "outcome.army.takes_the_road"
+msgstr[0] "{regiment} takes the road; {n} day's march"
+msgstr[1] "{regiment} takes the road; {n} days' march"
+
+msgid "outcome.build.granary"
+msgstr "a royal granary stocked"
+
+msgid "outcome.build.road"
+msgstr "road improves trade"
+
+msgid "outcome.carry.area_recall"
+msgstr "with a recall of the area task"
+
+msgid "outcome.carry.area_task"
+msgstr "with a {kind} task"
+
+msgid "outcome.carry.carry_days"
+msgid_plural "outcome.carry.carry_days"
+msgstr[0] "with orders to carry {n} day"
+msgstr[1] "with orders to carry {n} days"
+
+msgid "outcome.carry.hold"
+msgstr "to hold facing {facing}"
+
+msgid "outcome.carry.hold_on_arrival"
+msgstr "to hold where it arrives, facing {facing}"
+
+msgid "outcome.carry.march"
+msgstr "with orders to march"
+
+msgid "outcome.carry.seat"
+msgstr "with orders to take the seat"
+
+msgid "outcome.carry.stance"
+msgstr "with a new battle stance ({stance_label})"
+
+msgid "outcome.carry.stand"
+msgstr "with orders to stand"
+
+msgid "outcome.carry.stop_wagons"
+msgstr "with orders to stop the wagons from {town}"
+
+msgid "outcome.carry.supply_warrant"
+msgstr "with a supply warrant from {town}"
+
+msgid "outcome.carry.task"
+msgstr "with a unit task to {task}"
+
+msgid "outcome.carry.task_cancel"
+msgstr "with a unit task cancellation"
+
+msgid "outcome.carry.to_town_stop"
+msgstr "to {town} to stop the wagons"
+
+msgid "outcome.carry.to_town_warrant"
+msgstr "to {town} with a supply warrant"
+
+msgid "outcome.carry.warrant"
+msgstr "with a battlefield warrant to {kind}"
+
+msgid "outcome.council.books_in_order"
+msgstr "The books on {flow_lower} are in order"
+
+msgid "outcome.council.caught_skimming"
+msgstr "{character} caught skimming {flow_lower} ({gold} gold)"
+
+msgid "outcome.council.now_governs"
+msgstr "{character} now governs {flow_lower}"
+
+msgid "outcome.courier.carries_too"
+msgid_plural "outcome.courier.carries_too"
+msgstr[0] "The courier for {regiment} carries this too, {what}; about {n} day"
+msgstr[1] "The courier for {regiment} carries this too, {what}; about {n} days"
+
+msgid "outcome.courier.fee"
+msgstr "a courier rides for {regiment}"
+
+msgid "outcome.courier.fee_to"
+msgstr "a courier rides {what}"
+
+msgid "outcome.courier.king_direct"
+msgstr "The king gives {regiment} the order directly, {what}"
+
+msgid "outcome.courier.rides"
+msgid_plural "outcome.courier.rides"
+msgstr[0] "A courier rides for {regiment} {what}; about {n} day"
+msgstr[1] "A courier rides for {regiment} {what}; about {n} days"
+
+msgid "outcome.courier.rides_to"
+msgid_plural "outcome.courier.rides_to"
+msgstr[0] "A courier rides {what}; about {n} day"
+msgstr[1] "A courier rides {what}; about {n} days"
+
+msgid "outcome.decree.cost"
+msgstr "the decree on {law}"
+
+msgid "outcome.decree.couriers"
+msgid_plural "outcome.decree.couriers"
+msgstr[0] "{n} courier rides with the decree on {law}"
+msgstr[1] "{n} couriers ride with the decree on {law}"
+
+msgid "outcome.event_changed_law"
+msgstr "an event changed the law"
+
+msgid "outcome.goods.at_market"
+msgstr " at the market of {town}"
+
+msgid "outcome.goods.bought"
+msgstr "bought {gold} gold of {pool} goods{market}"
+
+msgid "outcome.goods.in"
+msgstr "{pool} goods bought"
+
+msgid "outcome.goods.out"
+msgstr "{pool} goods sold"
+
+msgid "outcome.goods.sold"
+msgstr "sold {gold} gold of {pool} goods{market}"
+
+msgid "outcome.king.cannot_follow"
+msgstr "The king cannot follow that regiment."
+
+msgid "outcome.king.cannot_leave"
+msgstr "The king cannot leave safely."
+
+msgid "outcome.king.journey"
+msgstr "the king begins a journey from his present position"
+
+msgid "outcome.king.movement_order"
+msgstr "the king's movement order"
+
+msgid "outcome.king.rides_to_join"
+msgstr "the king rides to join {regiment}"
+
+msgid "outcome.king.withdraws"
+msgstr "the king withdraws safely; the battle continues unchanged"
+
+msgid "outcome.king.withdraws_from_battle"
+msgstr "the king withdraws safely from battle"
+
+msgid "outcome.levy.drilled"
+msgstr "fresh levies drilled"
+
+msgid "outcome.levy.resented"
+msgstr "villages resent the levy"
+
+msgid "outcome.manor.bought"
+msgstr "bought {manor} from House {family}"
+
+msgid "outcome.manor.bought_abroad"
+msgstr "bought {manor} across the border from House {family}"
+
+msgid "outcome.manor.build_begun"
+msgstr "a {building} is begun at {manor}, {days} days' work"
+
+msgid "outcome.manor.build_paid"
+msgstr "timber and stone for a {building} at {manor}"
+
+msgid "outcome.manor.crowns"
+msgstr "{manor} is the crown's, bought from House {family}"
+
+msgid "outcome.manor.focus_paid"
+msgstr "turned {manor} to {focus}"
+
+msgid "outcome.manor.focus_turns"
+msgstr "{manor} turns to {focus}; {ticks} ticks to settle in"
+
+msgid "outcome.manor.joins_crown"
+msgstr "{manor} joins {province} under the crown, bought from House {family}"
+
+msgid "outcome.manor.joins_house"
+msgstr "{manor} joins {province} under House {house}, bought from House {family}"
+
+msgid "outcome.manor.left_unbuilt"
+msgstr "the {building} at {manor} is left unbuilt"
+
+msgid "outcome.manor.passed"
+msgstr "{manor} passed to House {family}"
+
+msgid "outcome.manor.pulled_down"
+msgstr "the {building} at {manor} is pulled down"
+
+msgid "outcome.manor.refund"
+msgstr "the timber and stone of the {building} at {manor}"
+
+msgid "outcome.manor.rush_paid"
+msgstr "hurried the {building} at {manor} by {days} days"
+
+msgid "outcome.manor.rushed"
+msgstr "the {building} at {manor} is {days} days nearer done"
+
+msgid "outcome.manor.seized"
+msgstr "{manor} taken from House {family} by force"
+
+msgid "outcome.manor.seized_paid"
+msgstr "took {manor} by force"
+
+msgid "outcome.manor.seizure"
+msgstr "the seizure of {manor}"
+
+msgid "outcome.manor.sold"
+msgstr "sold {manor} to House {family}"
+
+#. a clicked order's outcome: the reason saved with each effect (ActionSystem; I18N step 22c)
+msgid "outcome.paid_for"
+msgstr "paid for {action_label}"
+
+msgid "outcome.promise_kept"
+msgstr "a promise kept: {action_label}"
+
+msgid "outcome.spy.fee"
+msgstr "a spy rides for {place}"
+
+msgid "outcome.spy.rides"
+msgid_plural "outcome.spy.rides"
+msgstr[0] "A spy rides for {place}; about {n} day"
+msgstr[1] "A spy rides for {place}; about {n} days"
+
+msgid "outcome.spy.rumours_answered"
+msgstr "rumors quietly answered"
+
+msgid "outcome.supply.wagons_leave"
+msgstr "{regiment}'s wagons leave {town} and need {days} days"
+
+msgid "outcome.trade.closed"
+msgstr "the trade with {kingdom} is closed; its tolls are forgone"
+
+msgid "outcome.trade.opened"
+msgstr "the trade with {kingdom} is open again"
+
+msgid "outcome.workshop.rate"
+msgstr "the war workshop at {manor} now runs {rate_word}"
 
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"

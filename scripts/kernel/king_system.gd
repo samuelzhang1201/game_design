@@ -38,16 +38,16 @@ static func can_command(repo: DataRepository, state: GameState, code: String) ->
 
 ## Set a route in whole metres. The final point is the destination; all prior
 ## points are walked in order. A reason is stored with the state transition.
-static func set_route(repo: DataRepository, state: GameState, route: Array, reason: String) -> Dictionary:
-	if reason.strip_edges().is_empty():
-		return {"status": "error", "error": "A reason is required for the king's journey."}
+static func set_route(repo: DataRepository, state: GameState, route: Array, reason: Variant) -> Dictionary:
+	if Msg.is_blank(reason):
+		return {"status": "error", "error": Msg.make("order.refused.king_no_reason")}
 	if route.is_empty():
-		return {"status": "error", "error": "The king needs a destination."}
+		return {"status": "error", "error": Msg.make("order.refused.king_no_destination")}
 	ensure(repo, state)
 	var points: Array = []
 	for p: Variant in route:
 		if not p is Vector2i:
-			return {"status": "error", "error": "King route points must be whole metre coordinates."}
+			return {"status": "error", "error": Msg.make("order.refused.king_route_not_whole")}
 		points.append(p)
 	var here := position(state)
 	var path := ArmySystem.route_m_of(repo, here, points.slice(0, -1), points.back())
@@ -63,17 +63,17 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 static func follow(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.army_roster.has(code):
-		return {"status": "error", "error": "The king can only follow a friendly regiment."}
+		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_friendly")}
 	var entry: Dictionary = state.regiments.get(code, {})
 	if String(entry.get("camp_town", reg.get("camp_town", ""))) != "":
-		return {"status": "error", "error": "The king can only follow a regiment in the field."}
+		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_in_field")}
 	var target := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, reg))
 	var king := state.king_state
 	var points := ArmySystem.route_m_of(repo, position(state), [], target)
 	king["route"] = MarchRoute.to_pairs(points)
 	king["follow_code"] = code
 	king["travel_state"] = "rendezvous" if position(state) != Vector2i(roundi(target.x), roundi(target.y)) else "following"
-	king["reason"] = "the king rides to join " + String(reg.get("label", code))
+	king["reason"] = Msg.make("outcome.king.rides_to_join", {"regiment": code})
 	return {"status": "ok", "travel_state": king["travel_state"]}
 
 
@@ -184,7 +184,7 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 ## The king withdraws safely without changing the battle or its regiments.
 static func safe_departure(repo: DataRepository, state: GameState, battle_id: int) -> Dictionary:
 	if not present(repo, state, battle_id):
-		return {"status": "error", "error": "The king is not present at this battle."}
+		return {"status": "error", "error": Msg.make("order.refused.king_not_at_battle")}
 	var candidates: Array = []
 	var march_grid := MarchPath.of_pack(repo)
 	var realm := repo.resolve_realm("player_realm")
@@ -204,11 +204,11 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 			candidates.append({"distance": int(ceil(length)), "code": code, "route": route})
 	var king: Dictionary = state.king_state
 	if candidates.is_empty():
-		return {"status": "error", "error": "No reachable safe refuge can be found from this battle."}
+		return {"status": "error", "error": Msg.make("order.refused.king_no_refuge")}
 	king["follow_code"] = ""
 	king["route"] = []
 	king["travel_state"] = "safe_departure"
-	king["reason"] = "the king withdraws safely from battle"
+	king["reason"] = Msg.make("outcome.king.withdraws_from_battle")
 	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["distance"]) != int(b["distance"]):
 			return int(a["distance"]) < int(b["distance"])
