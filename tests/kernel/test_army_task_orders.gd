@@ -185,7 +185,7 @@ func test_a_lost_courier_leaves_the_unit_pending_with_a_reason() -> void:
 	var last: Dictionary = s.army_tasks[id]["history"].back()
 	assert_eq(last["unit"], b)
 	assert_eq(last["status"], "lapsed")
-	assert_ne(String(last["reason"]), "")
+	assert_false(Msg.is_blank(last["reason"]))
 
 
 func test_two_remote_units_pay_a_courier_each_and_the_preview_agrees() -> void:

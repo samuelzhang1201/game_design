@@ -103,7 +103,7 @@ func test_profile_counts_fit_and_living_by_identity_with_reasoned_factors() -> v
 	assert_eq(int(quality["supply_milli"]), 660000)
 	assert_eq(int(quality["monthly_wages"]), 7)
 	for line: Dictionary in quality["breakdown"]:
-		assert_ne(String(line["reason"]), "")
+		assert_false(Msg.is_blank(line["reason"]))
 	assert_eq(ArmySystem.Quality.from_counts(repo, 570, 30), quality)
 	_move("noble_wounds", "noble", "fit", "wounded", 30)
 	quality = ArmySystem.Quality.profile(repo, state, code)

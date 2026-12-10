@@ -19,7 +19,7 @@ func test_impossible_claims_are_vetoed_by_their_rule() -> void:
 		var v := WorldRules.veto(data, String(case[0]), String(case[1]), 0.0)
 		assert_true(v["vetoed"], String(case[1]))
 		assert_eq(String(v["rule_code"]), String(case[2]))
-		assert_ne(String(v["reason"]), "", "%s: the veto carries a reason" % case[2])
+		assert_false(Msg.is_blank(v["reason"]), "%s: the veto carries a reason" % case[2])
 
 func test_ontology_match_is_case_insensitive() -> void:
 	assert_true(WorldRules.veto(data, "identity", "I AM A DRAGON", 0.0)["vetoed"])
