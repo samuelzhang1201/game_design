@@ -58,6 +58,25 @@ msgstr[1] "{order} to {grid}, in {n} days"
 msgid "army.folio.morale"
 msgstr "{morale} / 100 — {band}"
 
+msgid "army.group.reason.disbanded_by_crown"
+msgstr "disbanded by the crown"
+
+#. why an army group changed (army_group_log, ArmyGroups; I18N step 19a)
+msgid "army.group.reason.formed_by_crown"
+msgstr "formed by the crown"
+
+msgid "army.group.reason.joined"
+msgstr "joined {army}"
+
+msgid "army.group.reason.not_under_arms"
+msgstr "no longer under arms"
+
+msgid "army.group.reason.split_by_cap"
+msgstr "split by the living-personnel cap"
+
+msgid "army.group.reason.too_few"
+msgstr "too few regiments left"
+
 msgid "army.morale.short_rations"
 msgstr "on short rations"
 
@@ -88,6 +107,19 @@ msgstr "Standing by"
 
 msgid "attribute.reason.manor_sold"
 msgstr "sold {manor} to the crown"
+
+msgid "calendar.season.autumn"
+msgstr "autumn"
+
+#. a season's word (a `season` param, in lower case as it stands mid-sentence)
+msgid "calendar.season.spring"
+msgstr "spring"
+
+msgid "calendar.season.summer"
+msgstr "summer"
+
+msgid "calendar.season.winter"
+msgstr "winter"
 
 msgid "card.changed_hands_crown"
 msgstr "to the crown, tick {tick} ({reason})"
@@ -160,6 +192,16 @@ msgstr "{items}"
 #. a typed order's ledger (OrderPipeline): the order's notes, then what it did
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
+
+#. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
+msgid "development.reason.ruler_favours"
+msgstr "{character} favours {dev_axis}"
+
+msgid "development.reason.ruler_turns_from"
+msgstr "{character} turns from {dev_axis}"
+
+msgid "development.reason.untended"
+msgstr "untended: the old ways return"
 
 msgid "goods.pool.civil"
 msgstr "civil"
@@ -416,6 +458,9 @@ msgstr[1] "{law_label} decreed {value_word_lower}: {n} couriers, the last in abo
 msgid "law.reason.development"
 msgstr "{law_phrase}: {why}"
 
+msgid "law.reason.development_range"
+msgstr "{law} {held} ({steps} from the usual {default}, {per_point_figure_tenths} per point): {why}"
+
 msgid "law.reason.flat"
 msgstr "{law_phrase}: {channel} {amount_tenths} ({why})"
 
@@ -623,6 +668,9 @@ msgstr "The unit limit is {cap} fit plus wounded, assembling personnel included;
 msgid "order.refused.army_capacity_not_positive"
 msgstr "Living personnel capacity must be positive."
 
+msgid "order.refused.army_names_used"
+msgstr "Every army name is in use: disband one first."
+
 msgid "order.refused.army_noble_cap_bad"
 msgstr "The noble cap must be within the whole unit."
 
@@ -631,6 +679,9 @@ msgstr "The requested noble share exceeds the recruitment limits."
 
 msgid "order.refused.army_not_yours"
 msgstr "This army is not yours to command."
+
+msgid "order.refused.army_too_small"
+msgstr "An army needs at least {need} of your land regiments."
 
 msgid "order.refused.army_too_small_for_commander"
 msgstr "The unit is too small for a commander within the noble cap."
@@ -1400,6 +1451,10 @@ msgstr "That waypoint is off the map"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
+
+#. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
+msgid "record.caught_skimming"
+msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
 
 msgid "war.plan.supposed"
 msgstr "Supposed {arm}"

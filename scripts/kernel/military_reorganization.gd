@@ -106,7 +106,7 @@ static func _reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		var error := _split(repo, state, code, targets, paths, validation.parts, mapping, cohorts)
 		if error != "":
 			return {"status": "error", "error": error}
-		ArmyGroups.leave(repo, state, code, "split by the living-personnel cap")
+		ArmyGroups.leave(repo, state, code, Msg.make("army.group.reason.split_by_cap"))
 		changed = true
 	if changed:
 		state.military_migration.living_unit_mapping = mapping
