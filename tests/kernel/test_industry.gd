@@ -244,7 +244,7 @@ func test_the_card_says_a_building_is_idle() -> void:
 	_smithy()
 	assert_eq(MapObjects.manor_card(data, s, cell).get("idle", {}), {}, "a working forge is not idle")
 	s.idle_buildings[str(cell)] = ["smithy"]
-	var card := MapObjects.manor_card(data, s, cell)
+	var card: Dictionary = Words.worded(data, s, MapObjects.manor_card(data, s, cell))
 	assert_eq(card["idle"], {"smithy": "idle: no iron"})
 	var buildings := ""
 	for f: Array in card["fields"]:

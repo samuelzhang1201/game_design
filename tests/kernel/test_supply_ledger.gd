@@ -54,7 +54,7 @@ func test_the_link_types_are_the_new_chain() -> void:
 func test_the_regiment_card_names_the_supply_point() -> void:
 	s.supply_lines[code] = SupplyLines.new_record(town, 800, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
-	var card := MapObjects.army_card(repo, code, s)
+	var card: Dictionary = Words.worded(repo, s, MapObjects.army_card(repo, code, s))
 	var stat: Dictionary = (card["stats"] as Array).filter(func(x: Dictionary) -> bool:
 		return String(x["key"]) == "army_supply_line")[0]
 	assert_true(String(stat["tooltip"]).contains(String(repo.burgs[town]["label"])))
@@ -124,7 +124,7 @@ func test_the_supply_line_is_named_from_its_town() -> void:
 
 func test_the_town_card_shows_its_stores() -> void:
 	_flow()
-	var card := MapObjects.burg_card(repo, s, town)
+	var card: Dictionary = Words.worded(repo, s, MapObjects.burg_card(repo, s, town))
 	var rows := {}
 	for f: Array in card["fields"]:
 		rows[String(f[0])] = String(f[1])
@@ -192,12 +192,12 @@ func test_the_town_card_says_how_long_its_stores_last() -> void:
 			draw += int(row["need"])
 	assert_gt(draw, 0)
 	var rows := {}
-	for f: Array in MapObjects.burg_card(repo, s, town)["fields"]:
+	for f: Array in Words.worded(repo, s, MapObjects.burg_card(repo, s, town))["fields"]:
 		rows[String(f[0])] = String(f[1])
 	@warning_ignore("integer_division")
 	assert_eq(rows["Stores last"], "%d days at today's draw" % (1000 * Calendar.DAYS_PER_TICK / draw))
 	s.supply_lines.clear()
 	rows = {}
-	for f: Array in MapObjects.burg_card(repo, s, town)["fields"]:
+	for f: Array in Words.worded(repo, s, MapObjects.burg_card(repo, s, town))["fields"]:
 		rows[String(f[0])] = String(f[1])
 	assert_false(rows.has("Stores last"), "no draw, no line to read")

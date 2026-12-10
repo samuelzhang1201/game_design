@@ -9,7 +9,7 @@ func before_each() -> void:
 func test_the_lines_of_the_highest_landmark() -> void:
 	var m: Dictionary = Elevation.landmarks(session.kernel.data)[0]
 	var id := int(m["cell"])
-	var lines := MapObjects.landmark_lines(session.kernel.data, session.kernel.state, id)
+	var lines: Array = Words.worded(session.kernel.data, session.kernel.state, MapObjects.landmark_lines(session.kernel.data, session.kernel.state, id))
 	var tier := Elevation.tier_of(session.kernel.data, float(session.kernel.data.cells[id]["height"]))
 	assert_string_contains(lines[0], "%d m" % int(m["metres"]))
 	assert_string_contains(lines[0], String(tier["tier"]).capitalize())
@@ -44,7 +44,7 @@ func test_the_where_line_collapses_a_shared_name() -> void:
 func test_the_where_line_never_doubles_on_the_pack() -> void:
 	var doubled: Array = []
 	for m: Dictionary in Elevation.landmarks(session.kernel.data):
-		var lines := MapObjects.landmark_lines(session.kernel.data, session.kernel.state, int(m["cell"]))
+		var lines: Array = Words.worded(session.kernel.data, session.kernel.state, MapObjects.landmark_lines(session.kernel.data, session.kernel.state, int(m["cell"])))
 		var where_line := String(lines[1])
 		var parts := where_line.split(" — ")
 		if parts.size() == 2 and parts[0] == parts[1]:

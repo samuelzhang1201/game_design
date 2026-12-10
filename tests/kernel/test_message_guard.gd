@@ -237,3 +237,20 @@ static func _args_of(code: String, from: int) -> Array:
 				start = i + 1
 		i += 1
 	return out
+
+
+## The map's cards are messages (I18N.md §9, step 21a): MapObjects builds no
+## sentence of its own — no "%"-format or "{…}" string holding words. A card
+## field's name (fact_card_sections.csv's key) and a data label stand as they are.
+func test_map_cards_build_no_sentences() -> void:
+	var words := RegEx.create_from_string("\"([^\"]*)\"")
+	var two_words := RegEx.create_from_string("[A-Za-z]{2,} [A-Za-z]{2,}")
+	var offences: Array = []
+	var n := 0
+	for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/map_objects.gd").split("\n"):
+		n += 1
+		for m: RegExMatch in words.search_all(_code_of(line)):
+			var s := m.get_string(1)
+			if two_words.search(s) != null and (s.contains("%") or s.contains("{")):
+				offences.append("map_objects.gd:%d  %s" % [n, s])
+	assert_eq(offences, [], "a card's words are Msg.make(\"card.<what>\", params)")

@@ -356,7 +356,7 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	var left := 37.0 * float(ArmySystem.metres_per_pack_px(repo))
 	assert_eq(ArmySystem.days_out(repo, s, code), ArmySystem.march_days(repo, s, code, left),
 		"the card's days out is the ruler's figure")
-	var card := MapObjects.army_card(repo, code, s)
+	var card: Dictionary = Words.worded(repo, s, MapObjects.army_card(repo, code, s))
 	var weather: Dictionary = {}
 	var march: Dictionary = {}
 	for st: Dictionary in card["stats"]:
