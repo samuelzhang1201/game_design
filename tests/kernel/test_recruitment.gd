@@ -331,7 +331,7 @@ func test_paid_reinforcement_keeps_its_people_after_later_casualties_and_reports
 	assert_eq(MilitaryRoster.living(state, code), 330)
 	assert_eq(project.get("completion_composition", {}).get(code, {}),
 		{"commoners": 270, "noble_troops": 59, "commander": 1}, "the completion records actual survivors, not its stale target")
-	assert_false(String(project.get("completion_reason", "")).is_empty())
+	assert_false(Msg.is_blank(project.get("completion_reason", "")))
 	assert_eq(int(state.metrics["treasury"]), treasury)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	var before := SaveLoad.state_hash(state)

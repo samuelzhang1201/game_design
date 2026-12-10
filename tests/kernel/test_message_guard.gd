@@ -269,7 +269,7 @@ func test_map_cards_build_no_sentences() -> void:
 ## keys, as a map card's are: step 21a). Their words are Msg.make keys.
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
 	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "king_system.gd",
-	"courier_system.gd"]
+	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd"]
 
 
 func test_the_war_room_builders_write_no_words() -> void:
@@ -350,7 +350,7 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 ## `"error": "…"` holding words; it returns Msg.diag("<file>.<what>", params).
 const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd",
 	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "military_reorganization.gd", "army_split.gd",
-	"military_roster.gd"]
+	"military_roster.gd", "prisoner_system.gd", "recruitment_system.gd"]
 
 
 func test_integrity_reasons_are_diagnostics() -> void:

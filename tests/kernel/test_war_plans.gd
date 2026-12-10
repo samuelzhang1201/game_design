@@ -62,12 +62,12 @@ func test_heads_are_clamped_and_stepped() -> void:
 
 
 func test_refusals() -> void:
-	assert_eq(WarPlans.refusal(repo, state, "infantry", 1000, _foreign(), _sea()), "A supposed host stands on land")
-	assert_ne(WarPlans.refusal(repo, state, "fleet", 1000, _foreign(), _land()), "", "no supposed fleet")
-	assert_ne(WarPlans.refusal(repo, state, "infantry", 1000, "nowhere", _land()), "", "an unknown side")
-	assert_ne(WarPlans.refusal(repo, state, "infantry", 1000, repo.resolve_realm("player_realm"), _land()), "",
+	assert_eq(WarPlans.refusal(repo, state, "infantry", 1000, _foreign(), _sea()), Msg.make("war.plan.refused.on_land"))
+	assert_false(Msg.is_blank(WarPlans.refusal(repo, state, "fleet", 1000, _foreign(), _land())), "no supposed fleet")
+	assert_false(Msg.is_blank(WarPlans.refusal(repo, state, "infantry", 1000, "nowhere", _land())), "an unknown side")
+	assert_false(Msg.is_blank(WarPlans.refusal(repo, state, "infantry", 1000, repo.resolve_realm("player_realm"), _land())),
 		"never the crown's own realm")
-	assert_eq(WarPlans.refusal(repo, state, "infantry", 1000, WarPlans.UNKNOWN, _land()), "")
+	assert_true(Msg.is_blank(WarPlans.refusal(repo, state, "infantry", 1000, WarPlans.UNKNOWN, _land())))
 	assert_eq(WarPlans.place(repo, state, "infantry", 1000, _foreign(), _sea()), "", "a refusal places nothing")
 	assert_true((state.war_plans["pieces"] as Dictionary).is_empty())
 
@@ -76,7 +76,7 @@ func test_the_cap_holds() -> void:
 	repo.balance["war_plan_pieces_max"] = 2
 	WarPlans.place(repo, state, "infantry", 1000, _foreign(), _land())
 	WarPlans.place(repo, state, "archers", 1000, _foreign(), _land())
-	assert_ne(WarPlans.refusal(repo, state, "infantry", 1000, _foreign(), _land()), "")
+	assert_false(Msg.is_blank(WarPlans.refusal(repo, state, "infantry", 1000, _foreign(), _land())))
 	assert_eq(WarPlans.place(repo, state, "infantry", 1000, _foreign(), _land()), "")
 
 
@@ -140,21 +140,21 @@ func test_a_stroke_is_drawn_in_whole_metres() -> void:
 
 
 func test_stroke_refusals() -> void:
-	assert_ne(WarPlans.stroke_refusal(repo, state, "doodle", "blue", _path(), 0.0, ""), "", "an unknown kind")
-	assert_ne(WarPlans.stroke_refusal(repo, state, "arrow", "green", _path(), 0.0, ""), "", "an unknown colour")
-	assert_ne(WarPlans.stroke_refusal(repo, state, "arrow", "blue", PackedVector2Array([_land()]), 0.0, ""), "",
+	assert_false(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "doodle", "blue", _path(), 0.0, "")), "an unknown kind")
+	assert_false(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "arrow", "green", _path(), 0.0, "")), "an unknown colour")
+	assert_false(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "arrow", "blue", PackedVector2Array([_land()]), 0.0, "")),
 		"a path needs two points")
 	var many := PackedVector2Array()
 	for i in int(repo.bal("war_plan_points_max")) + 1:
 		many.append(_land() + Vector2(i, 0))
-	assert_ne(WarPlans.stroke_refusal(repo, state, "arrow", "blue", many, 0.0, ""), "", "too many points")
-	assert_ne(WarPlans.stroke_refusal(repo, state, "objective", "ink", PackedVector2Array([_land()]), 0.0, ""), "",
+	assert_false(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "arrow", "blue", many, 0.0, "")), "too many points")
+	assert_false(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "objective", "ink", PackedVector2Array([_land()]), 0.0, "")),
 		"a ring needs a radius")
-	assert_eq(WarPlans.stroke_refusal(repo, state, "objective", "ink", PackedVector2Array([_land()]), 4.0, "Obj. A"), "")
-	assert_ne(WarPlans.stroke_refusal(repo, state, "phase", "ink", _path(), 0.0, "x".repeat(25)), "", "a name too long")
+	assert_true(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "objective", "ink", PackedVector2Array([_land()]), 4.0, "Obj. A")))
+	assert_false(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "phase", "ink", _path(), 0.0, "x".repeat(25))), "a name too long")
 	repo.balance["war_plan_strokes_max"] = 1
 	WarPlans.draw(repo, state, "arrow", "blue", _path(), 0.0, "")
-	assert_ne(WarPlans.stroke_refusal(repo, state, "arrow", "blue", _path(), 0.0, ""), "", "the cap")
+	assert_false(Msg.is_blank(WarPlans.stroke_refusal(repo, state, "arrow", "blue", _path(), 0.0, "")), "the cap")
 
 
 func test_default_names_count_on() -> void:

@@ -78,7 +78,7 @@ static func fulfill(repo: DataRepository, state: GameState, id: String) -> Dicti
 		"courier_ids": [], "reason": p.request.reason}
 	p.communications.fulfillment = fulfillment
 	p.communications.visible_status = "fulfilling"
-	p.communications.received_reason = "Fulfillment commands are riding; await the returned receipt."
+	p.communications.received_reason = Msg.make("prisoner.fulfillment_riding")
 	var effects: Array = []
 	for holder: String in remote:
 		var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, holder, state)))
@@ -136,7 +136,7 @@ static func route(repo: DataRepository, c: Dictionary, at: Vector2i) -> void:
 		ArmySystem.metres_to_pack(repo, at))
 
 ## Empty on a lost holder; responses and receipts always follow the king.
-static func prepare(repo: DataRepository, state: GameState, c: Dictionary) -> String:
+static func prepare(repo: DataRepository, state: GameState, c: Dictionary) -> Variant:
 	var phase := String(CourierSystem.first_order(c).phase)
 	if phase in ["response", "offer_failure", "receipt"]:
 		var king := KingSystem.position(state)
@@ -145,27 +145,27 @@ static func prepare(repo: DataRepository, state: GameState, c: Dictionary) -> St
 	elif phase == "fulfill":
 		var holder := String(c.target)
 		if not PrisonerSystem.live_holder(repo, state, holder):
-			return "The frozen prisoner holder is no longer available."
+			return Msg.make("prisoner.holder_gone")
 		var reg := Units.row(repo, holder, state)
 		CourierSystem.reaim(repo, state, c, reg)
 	return ""
 
 static func ride(repo: DataRepository, state: GameState, c: Dictionary, today: int, events: Array) -> bool:
-	var failure := prepare(repo, state, c)
+	var failure: Variant = prepare(repo, state, c)
 	c.days = int(c.days) + 1
 	if int(c.days) > int(repo.bal("courier_max_days")):
-		failure = "The prisoner courier exceeded the delivery deadline."
-	if failure == "":
+		failure = Msg.make("prisoner.courier_deadline")
+	if Msg.is_blank(failure):
 		CourierSystem.advance(repo, state, c, today, events)
 		if not (c.path as Array).is_empty():
 			return true
-	if failure != "" and String(CourierSystem.first_order(c).phase) in ["response", "offer_failure", "receipt"]:
+	if not Msg.is_blank(failure) and String(CourierSystem.first_order(c).phase) in ["response", "offer_failure", "receipt"]:
 		# A lost return leg cannot tell the king the decision or execution result.
 		for order: Dictionary in CourierSystem.orders_of(c):
 			var p: Dictionary = state.prisoner_proposals.get(order.proposal_id, {})
 			if not p.is_empty():
 				p.communications.visible_status = "unconfirmed"
-				p.communications.received_reason = "The courier is overdue; the outcome is unconfirmed. A new agreement is needed."
+				p.communications.received_reason = Msg.make("prisoner.courier_overdue")
 				if order.phase in ["response", "offer_failure"]:
 					p.communications.offers[order.realm].phase = "failed"
 				else:
@@ -200,7 +200,7 @@ static func _decision(repo: DataRepository, state: GameState, p: Dictionary, rea
 		if payer == repo.resolve_realm("player_realm"):
 			funds = BattleOrders.available_gold(state)
 		if int(p.request.money) > int(p.proposal_result.valuation.asking_gold) or funds == null or int(funds) < int(p.request.money):
-			return {"accepted": false, "reason": "The ransom exceeds the frozen asking price or current funds."}
+			return {"accepted": false, "reason": Msg.make("prisoner.ransom_too_high")}
 	elif p.request.kind == "exchange":
 		var counts := {}
 		for holder: String in checked.holders:
@@ -208,8 +208,8 @@ static func _decision(repo: DataRepository, state: GameState, p: Dictionary, rea
 			counts[owner] = int(counts.get(owner, 0)) + int(checked.holders[holder].count)
 		var amounts: Array = counts.values()
 		if amounts.size() != 2 or int(amounts[0]) != int(amounts[1]):
-			return {"accepted": false, "reason": "Only equal reciprocal prisoner counts are accepted."}
-	return {"accepted": true, "reason": "The lawful prisoner terms are accepted."}
+			return {"accepted": false, "reason": Msg.make("prisoner.unequal_exchange")}
+	return {"accepted": true, "reason": Msg.make("prisoner.terms_accepted")}
 
 ## `failure`: "" or why the letter fails, a message or (from an older save) a sentence.
 static func _arrive(repo: DataRepository, state: GameState, c: Dictionary, order: Dictionary, failure: Variant) -> Dictionary:

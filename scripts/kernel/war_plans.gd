@@ -65,17 +65,17 @@ static func _on_land(repo: DataRepository, pos: Vector2) -> bool:
 	return cell >= 0 and not MapTerrain.is_water(repo.cells[cell])
 
 
-## Why a supposed piece cannot stand there; "" when it can.
-static func refusal(repo: DataRepository, state: GameState, arm: String, _heads: int, side: String, pos: Vector2) -> String:
+## Why a supposed piece cannot stand there, a message; "" when it can.
+static func refusal(repo: DataRepository, state: GameState, arm: String, _heads: int, side: String, pos: Vector2) -> Variant:
 	if not arm in arms(repo):
-		return "A supposed host is foot, bows, horse or guns"
+		return Msg.make("war.plan.refused.arm")
 	if not side in sides(repo):
-		return "No such side"
+		return Msg.make("war.plan.refused.side")
 	if not _on_land(repo, pos):
-		return "A supposed host stands on land"
+		return Msg.make("war.plan.refused.on_land")
 	var cap := int(repo.bal("war_plan_pieces_max"))
 	if (state.war_plans[PIECES] as Dictionary).size() >= cap:
-		return "The table holds %d supposed hosts already" % cap
+		return Msg.make("war.plan.refused.pieces_full", {"cap": cap})
 	return ""
 
 
@@ -95,7 +95,7 @@ static func bump(state: GameState) -> void:
 ## Places a supposed piece; its id, "" when refused.
 static func place(repo: DataRepository, state: GameState, arm: String, heads: int, side: String,
 		pos: Vector2, facing_deg := 0) -> String:
-	if refusal(repo, state, arm, heads, side, pos) != "":
+	if not Msg.is_blank(refusal(repo, state, arm, heads, side, pos)):
 		return ""
 	var m := _metres(repo, pos)
 	var id := _next_id(state, "p")
@@ -199,35 +199,35 @@ static func clear(repo: DataRepository, state: GameState, kind: String, rect: Re
 ## Why a stroke cannot be drawn; "" when it can. A path needs two points to
 ## war_plan_points_max; a ring one point and a radius.
 static func stroke_refusal(repo: DataRepository, state: GameState, kind: String, colour: String,
-		pts_px: PackedVector2Array, r_px: float, name: String) -> String:
+		pts_px: PackedVector2Array, r_px: float, name: String) -> Variant:
 	if not repo.war_plan_kinds.has(kind):
-		return "No such mark"
+		return Msg.make("war.plan.refused.mark")
 	if not colour in COLOURS:
-		return "No such colour"
-	var shape := _shape_refusal(repo, kind, pts_px, r_px)
-	if shape != "":
+		return Msg.make("war.plan.refused.colour")
+	var shape: Variant = _shape_refusal(repo, kind, pts_px, r_px)
+	if not Msg.is_blank(shape):
 		return shape
 	if name.length() > int(repo.bal("war_plan_name_chars")):
-		return "A name of at most %d letters" % int(repo.bal("war_plan_name_chars"))
+		return Msg.make("war.plan.refused.name_long", {"letters": int(repo.bal("war_plan_name_chars"))})
 	var cap := int(repo.bal("war_plan_strokes_max"))
 	if (state.war_plans[STROKES] as Dictionary).size() >= cap:
-		return "The table holds %d marks already" % cap
+		return Msg.make("war.plan.refused.marks_full", {"cap": cap})
 	return ""
 
 
-static func _shape_refusal(repo: DataRepository, kind: String, pts_px: PackedVector2Array, r_px: float) -> String:
+static func _shape_refusal(repo: DataRepository, kind: String, pts_px: PackedVector2Array, r_px: float) -> Variant:
 	match String(repo.war_plan_kinds[kind]["gesture"]):
 		"ring":
 			if pts_px.size() != 1 or r_px <= 0.0:
-				return "A ring is a centre and a radius"
+				return Msg.make("war.plan.refused.ring")
 		"point":
 			if pts_px.size() != 1:
-				return "A point is one place"
+				return Msg.make("war.plan.refused.point")
 		_:
 			if pts_px.size() < 2:
-				return "A line needs two points"
+				return Msg.make("war.plan.refused.line_short")
 	if pts_px.size() > int(repo.bal("war_plan_points_max")):
-		return "A line of at most %d points" % int(repo.bal("war_plan_points_max"))
+		return Msg.make("war.plan.refused.line_long", {"points": int(repo.bal("war_plan_points_max"))})
 	return ""
 
 
@@ -245,7 +245,7 @@ static func _pts_m(repo: DataRepository, pts_px: PackedVector2Array) -> Array:
 ## draw-orders rulings 12, 17), "" none.
 static func draw(repo: DataRepository, state: GameState, kind: String, colour: String,
 		pts_px: PackedVector2Array, r_px: float, name: String, dashed := false, flip := -1, of := "") -> String:
-	if stroke_refusal(repo, state, kind, colour, pts_px, r_px, name) != "":
+	if not Msg.is_blank(stroke_refusal(repo, state, kind, colour, pts_px, r_px, name)):
 		return ""
 	var id := _next_id(state, "s")
 	state.war_plans[STROKES][id] = {"kind": kind, "colour": colour, "dashed": 1 if dashed else 0,
@@ -340,7 +340,7 @@ static func reshape(repo: DataRepository, state: GameState, id: String, pts_px: 
 	if s.is_empty():
 		return false
 	var r := radius_px(repo, s) if r_px < 0.0 else r_px
-	if _shape_refusal(repo, String(s["kind"]), pts_px, r) != "":
+	if not Msg.is_blank(_shape_refusal(repo, String(s["kind"]), pts_px, r)):
 		return false
 	s["pts"] = _pts_m(repo, pts_px)
 	s["r_m"] = _metres(repo, Vector2(r, 0.0)).x

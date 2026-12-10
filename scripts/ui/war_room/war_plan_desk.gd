@@ -144,9 +144,9 @@ func _open_ground_menu(pack: Vector2, at: Vector2) -> void:
 	_for = {"what": "ground", "pack": pack, "at": at}
 	_menu.clear()
 	_menu.add_item("Place a supposed enemy here…", PLACE)
-	var why := WarPlans.refusal(session.kernel.data, session.kernel.state, String(WarPlans.arms(session.kernel.data)[0]), 1000, WarPlans.UNKNOWN, pack)
-	_menu.set_item_disabled(_menu.get_item_index(PLACE), why != "")
-	_menu.set_item_tooltip(_menu.get_item_index(PLACE), why)
+	var why: Variant = WarPlans.refusal(session.kernel.data, session.kernel.state, String(WarPlans.arms(session.kernel.data)[0]), 1000, WarPlans.UNKNOWN, pack)
+	_menu.set_item_disabled(_menu.get_item_index(PLACE), not Msg.is_blank(why))
+	_menu.set_item_tooltip(_menu.get_item_index(PLACE), Words.text(session.kernel.data, session.kernel.state, why))
 	_menu.add_separator()
 	_menu.add_item("Clear supposed pieces on %s" % sheet, CLEAR_PIECES)
 	_menu.set_item_disabled(_menu.get_item_index(CLEAR_PIECES), WarPlans.pieces_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).is_empty())
@@ -285,7 +285,8 @@ func _on_stroke_drawn(id: String, d: Dictionary, kind: String, name: String) -> 
 	if not is_instance_valid(_view) or not _view.is_inside_tree():
 		return   # the room was put away before the kernel answered
 	if id == "":
-		session.publish_news(WarPlans.stroke_refusal(session.kernel.data, session.kernel.state, kind, String(d["colour"]), d["pts"], float(d["r"]), name))
+		session.publish_news(Words.text(session.kernel.data, session.kernel.state,
+			WarPlans.stroke_refusal(session.kernel.data, session.kernel.state, kind, String(d["colour"]), d["pts"], float(d["r"]), name)))
 		return
 	if d.has("codes") and not (d["codes"] as Array).is_empty():
 		_plant_front(id, d["codes"])
