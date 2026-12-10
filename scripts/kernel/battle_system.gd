@@ -657,12 +657,13 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 ## in `refused` ("unit>battle id") and not drawn up again while nothing it read has changed.
 static func _reinforce(repo: DataRepository, state: GameState, codes: Array, reach: int, events: Array,
 		refused: Dictionary = {}) -> void:
-	var boxes := {}   # battle index -> its rows' bounds grown by reach (inclusive): the cheap first test
+	var boxes := {}   # battle index -> its fighting rows' bounds grown by reach (inclusive): the cheap first test
 	for i: int in state.battles.size():
 		var b: Dictionary = state.battles[i]
 		if String(b.get("town", "")) != "" or (b.att as Array).is_empty() or (b.def as Array).is_empty(): continue
 		var box: Variant = null
 		for unit: String in b.get("groups", {}):
+			if not _holds_the_line(state, unit): continue
 			for row: Dictionary in b.groups[unit]:
 				var point := Rect2i(int(row.x_m), int(row.y_m), 1, 1)
 				box = point if box == null else (box as Rect2i).merge(point)
@@ -683,8 +684,8 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 			var b: Dictionary = state.battles[i]
 			var side := side_for(state, b, code)
 			if side == "" or (b[side] as Array).is_empty(): continue
-			if (b.groups as Dictionary).values().any(func(rows: Array) -> bool:
-					return rows.any(func(row: Dictionary) -> bool:
+			if (b.groups as Dictionary).keys().any(func(unit: String) -> bool:
+					return _holds_the_line(state, unit) and (b.groups[unit] as Array).any(func(row: Dictionary) -> bool:
 						return Units.within(at, Vector2i(int(row.x_m), int(row.y_m)), reach))):
 				if fields == null:
 					fields = _fields_sig(repo, state)
@@ -697,6 +698,14 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 				else:
 					refused[key] = sig
 				break
+
+
+## A unit in a battle whose rows are a front a reinforcement can join: not one leaving the field
+## (`battle_retreat`, `disengaging`, homeward). A routed unit's rows are wherever it is fleeing to,
+## not a line, so a free friend standing by them is not drawn into the battle.
+static func _holds_the_line(state: GameState, unit: String) -> bool:
+	var e := Units.record(state, unit)
+	return not (bool(e.get("battle_retreat", false)) or e.has("disengaging") or homeward(state, unit))
 
 
 ## What a start or a join reads of the battles, as one number: every battle whole, every unit
