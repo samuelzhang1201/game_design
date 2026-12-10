@@ -41,7 +41,8 @@ func test_the_legend_lists_the_sheets_inks() -> void:
 		"hazard_plague", "hazard_unrest", "hazard_water", "hazard_rock",
 		"works_arms", "works_horses", "works_ore", "works_naval", "market", "trade"]))
 	for e: Dictionary in WarMarginKey.LEGEND:
-		assert_false(String(e["label"]).is_empty(), String(e["key"]))
+		var said := Words.say(repo, null, "ui.war.legend." + String(e["key"]))
+		assert_false(said.is_empty() or said.begins_with("ui."), String(e["key"]))
 
 
 func test_units_per_px_by_hand() -> void:
@@ -110,5 +111,6 @@ func test_every_legend_word_fits_its_column() -> void:
 	var px := int(repo.bal("war_key_font_px"))
 	var budget := WarMarginKey.label_width(repo, repo.bal("war_key_width_px"))
 	for e: Dictionary in WarMarginKey.LEGEND:
-		var w := font.get_string_size(String(e["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		assert_true(w <= budget, "%s is %.1f px, the slip gives %.1f" % [e["label"], w, budget])
+		var label := Words.say(repo, null, "ui.war.legend." + String(e["key"]))
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		assert_true(w <= budget, "%s is %.1f px, the slip gives %.1f" % [label, w, budget])

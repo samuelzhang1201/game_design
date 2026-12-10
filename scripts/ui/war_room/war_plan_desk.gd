@@ -11,7 +11,7 @@ extends RefCounted
 
 enum { PLACE = 1, CLEAR_PIECES, CLEAR_STROKES, EDIT, REMOVE, NAME, DASHED, FLIP, CONFIRM, KEEP, FACE, COLOUR = 200 }
 ## The sides a mark may be recoloured to (the pen is retired: ruling 3).
-const COLOURS := {"blue": "Ours (woad blue)", "red": "Theirs (minium red)"}
+const COLOURS := ["blue", "red"]
 
 var _screen: Control
 ## The room's session: its screen's.
@@ -143,14 +143,14 @@ func _open_ground_menu(pack: Vector2, at: Vector2) -> void:
 	var sheet := String(_view.laid_sheet().get("id", ""))
 	_for = {"what": "ground", "pack": pack, "at": at}
 	_menu.clear()
-	_menu.add_item("Place a supposed enemy here…", PLACE)
+	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.place_enemy"), PLACE)
 	var why: Variant = WarPlans.refusal(session.kernel.data, session.kernel.state, String(WarPlans.arms(session.kernel.data)[0]), 1000, WarPlans.UNKNOWN, pack)
 	_menu.set_item_disabled(_menu.get_item_index(PLACE), not Msg.is_blank(why))
 	_menu.set_item_tooltip(_menu.get_item_index(PLACE), Words.text(session.kernel.data, session.kernel.state, why))
 	_menu.add_separator()
-	_menu.add_item("Clear supposed pieces on %s" % sheet, CLEAR_PIECES)
+	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_pieces_on", {"sheet": sheet}), CLEAR_PIECES)
 	_menu.set_item_disabled(_menu.get_item_index(CLEAR_PIECES), WarPlans.pieces_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).is_empty())
-	_menu.add_item("Clear drawings on %s" % sheet, CLEAR_STROKES)
+	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_drawings_on", {"sheet": sheet}), CLEAR_STROKES)
 	_menu.set_item_disabled(_menu.get_item_index(CLEAR_STROKES), WarPlans.strokes_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).is_empty())
 	_pop(at)
 
@@ -159,8 +159,8 @@ func _open_plan_menu(id: String, at: Vector2) -> void:
 	_for = {"what": "plan", "id": id, "at": at}
 	_menu.clear()
 	if id.begins_with("p"):
-		_menu.add_item("Edit…", EDIT)
-		_menu.add_item("Remove", REMOVE)
+		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.edit"), EDIT)
+		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.remove"), REMOVE)
 		_pop(at)
 		return
 	var s: Dictionary = session.kernel.state.war_plans[WarPlans.STROKES].get(id, {})
@@ -168,18 +168,18 @@ func _open_plan_menu(id: String, at: Vector2) -> void:
 		return
 	var kind: Dictionary = session.kernel.data.war_plan_kinds[String(s["kind"])]
 	if String(kind["name_default"]) != "":
-		_menu.add_item("Name…", NAME)
-	var keys := COLOURS.keys()
+		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.name"), NAME)
+	var keys := COLOURS
 	for i in keys.size():
-		_menu.add_radio_check_item(String(COLOURS[keys[i]]), COLOUR + i)
+		_menu.add_radio_check_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.colour." + String(keys[i])), COLOUR + i)
 		_menu.set_item_checked(_menu.get_item_index(COLOUR + i), String(s["colour"]) == String(keys[i]))
-	_menu.add_check_item("Dashed — expected, not yet", DASHED)
+	_menu.add_check_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.dashed"), DASHED)
 	_menu.set_item_checked(_menu.get_item_index(DASHED), int(s["dashed"]) != 0)
 	if bool(kind["teeth"]):
-		_menu.add_item("Flip the teeth", FLIP)
-		_menu.add_item("Face the enemy", FACE)
+		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.flip_teeth"), FLIP)
+		_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.face_enemy"), FACE)
 	_menu.add_separator()
-	_menu.add_item("Remove", REMOVE)
+	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.remove"), REMOVE)
 	_input.choose(id)
 	_pop(at)
 
@@ -189,22 +189,22 @@ func _confirm(text: String, clear: String) -> void:
 	_for = {"what": "confirm", "clear": clear, "at": at}
 	_menu.clear()
 	_menu.add_item(text, CONFIRM)
-	_menu.add_item("Keep them", KEEP)
+	_menu.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.keep_them"), KEEP)
 	_pop.call_deferred(at)   # the chosen row's menu hides first
 
 
 func _on_row(id: int) -> void:
 	var f := _for
 	if id >= COLOUR:
-		_write(&"restyle_plan", [String(f["id"]), {"colour": String(COLOURS.keys()[id - COLOUR])}])
+		_write(&"restyle_plan", [String(f["id"]), {"colour": String(COLOURS[id - COLOUR])}])
 		return
 	match id:
 		PLACE:
 			_open_form(f["pack"], f["at"])
 		CLEAR_PIECES:
-			_confirm("Clear %d supposed pieces" % WarPlans.pieces_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).size(), WarPlans.PIECES)
+			_confirm(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_pieces", {"n": WarPlans.pieces_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).size()}), WarPlans.PIECES)
 		CLEAR_STROKES:
-			_confirm("Clear %d drawings" % WarPlans.strokes_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).size(), WarPlans.STROKES)
+			_confirm(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.clear_drawings", {"n": WarPlans.strokes_in(session.kernel.data, session.kernel.state, _view.sheet_rect()).size()}), WarPlans.STROKES)
 		CONFIRM:
 			_write(&"clear_plans", [String(f["clear"]), _view.sheet_rect()])
 		EDIT:
@@ -309,7 +309,7 @@ func _on_front_planted(codes: Array, out: Dictionary) -> void:
 	_on_drafts_planted(codes)
 	var n: int = (out["planted"] as Array).size()
 	if n > 0:
-		session.publish_news("The front of %d unit%s is pencilled in." % [n, "" if n == 1 else "s"])
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.front_pencilled", {"n": n}))
 	for c: String in out["refused"]:
 		session.publish_news("%s: %s" % [String(Units.row(session.kernel.data, c, session.kernel.state).get("label", c)),
 			Words.text(session.kernel.data, session.kernel.state, out["refused"][c])])
@@ -393,7 +393,7 @@ func key(event: InputEventKey) -> bool:
 			return not e.has("drafts") or _drafts_of(e.get("expect", {})) == e.get("expect", {})
 		var back: Dictionary = _input.tool.redo(now_of, holds) if event.shift_pressed else _input.tool.undo(now_of, holds)
 		if back.has("stale"):
-			session.publish_news("That march has since been sealed or changed — nothing to undo.")
+			session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.war.plan.nothing_to_undo"))
 		elif back.has("plans"):
 			session.send(&"restore_plans", [back["plans"]])
 		elif back.has("drafts"):

@@ -10,10 +10,9 @@ extends Node3D
 ## pencilled halt turns the real pennant's slip to "halt pencilled".
 ## Never reaches the session.
 
-## A pennant's slip by status (the dated ones take the day their courier left).
-const SLIPS := {"riding": "courier riding · %s", "countermanded": "countermand riding · %s",
-		"received": "order received", "draft": "draft", "halt_draft": "halt pencilled",
-		"refused": "not sent: %s"}
+## A pennant's slip by status: ui.war.pennant.<status> (the dated ones take
+## the day their courier left, a refused one its reason).
+const SLIPS := ["riding", "countermanded", "received", "draft", "halt_draft", "refused"]
 
 ## The pennant's model (assets/3D/war_room/pennant: a red swallowtail on a
 ## brass pin with a paper slip, its foot at the origin), set in the scene;
@@ -101,10 +100,7 @@ func _build(code: String, at: Vector2, status: String, issued: int, why := "") -
 		push_warning("WarPennants: no pennant model set in the scene; the slip stands alone")
 	var slip := Label3D.new()
 	slip.name = "Slip"
-	if status == "refused":
-		slip.text = SLIPS[status] % why
-	else:
-		slip.text = SLIPS[status] % CourierCard.date_of(issued) if SLIPS[status].contains("%s") else SLIPS[status]
+	slip.text = Words.say(_repo, null, "ui.war.pennant." + status, {"why": why, "date": CourierCard.date_of(issued)})
 	slip.font_size = int(_repo.bal("war_pennant_font_px"))
 	slip.pixel_size = h / _repo.bal("war_pennant_pixel_ratio")
 	slip.billboard = BaseMaterial3D.BILLBOARD_ENABLED

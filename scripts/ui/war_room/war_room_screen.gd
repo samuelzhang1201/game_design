@@ -347,7 +347,7 @@ func _fill_margin() -> void:
 	var height := row_h * float(mini(rows, cap))
 	if bool(sig[2]):
 		var none := Label.new()
-		none.text = "No regiment of ours on this sheet."
+		none.text = Words.say(session.kernel.data, session.kernel.state, "ui.war.screen.none_on_sheet")
 		none.theme_type_variation = &"WarMarginNone"
 		box.add_child(none)
 		box.move_child(none, 0)
@@ -535,7 +535,7 @@ func _make_way() -> void:
 func _on_order_drawn(codes: Array, samples: PackedVector2Array, tol: float) -> void:
 	var path := WarOrderSketch.fit(session.kernel.data, samples, tol)
 	if path.size() < 2:
-		session.publish_news("Draw the march's route a little longer.")
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.war.screen.route_longer"))
 		return
 	var routes := {}
 	for c: Variant in codes:

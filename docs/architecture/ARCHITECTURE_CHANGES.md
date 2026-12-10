@@ -2792,3 +2792,23 @@ folders. The army group's rows are named `Field_men` and `Field_slowest`.
 
 - A new line in `scripts/ui/map/` is a `ui.map.*` key said with `Words.say`; a literal
   sentence there fails `test_message_guard`.
+
+## Step 22d3 — the war room's screens and views word their own lines
+
+**Date:** 2026-12-10. Issue #564.
+
+| Before | After |
+|---|---|
+| the deploy scroll, the folio panel, the plan desk and form, the screen: English lines | `ui.war.*` keys said with `Words.say`; a count is `n` |
+| `WarMarginKey.LEGEND`: `{key, label}` with an English label | `{key}`; the mark's name is `ui.war.legend.<key>` |
+| `WarPennants.SLIPS`: English formats by status | the statuses; a slip is `ui.war.pennant.<status>` with `date` and `why` |
+| `WarPlanDesk.COLOURS`: colour code to English | the codes; a colour's name is `ui.war.plan.colour.<code>` |
+| `WarPlanInput`'s refusals and the board's tooltip: English | `ui.war.input.*`, `ui.war.view.*` |
+
+`test_message_guard`'s worded-screens guard adds `scripts/ui/war_room/` and
+`scripts/war_room/`.
+
+### Breaking changes for anyone with work in progress
+
+- `WarMarginKey.LEGEND` rows have no `label`: word a mark with
+  `Words.say(repo, null, "ui.war.legend." + key)`; a new mark needs its line.

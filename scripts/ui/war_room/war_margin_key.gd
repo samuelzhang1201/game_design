@@ -16,24 +16,24 @@ signal north_pressed
 
 ## The legend's entries in reading order (the sheet's ink, spec §2).
 const LEGEND := [
-	{"key": "road", "label": "Road"}, {"key": "trail", "label": "Trail"},
-	{"key": "river", "label": "River"}, {"key": "border", "label": "Border"},
-	{"key": "seam", "label": "Seam"}, {"key": "town", "label": "Town"},
-	{"key": "peak", "label": "Peak"}, {"key": "contour", "label": "Contour"},
-	{"key": "wood", "label": "Woods"}, {"key": "manor", "label": "Manor"},
-	{"key": "walls", "label": "Walled town"}, {"key": "port", "label": "Port"},
-	{"key": "bridge", "label": "Bridge"}, {"key": "ford", "label": "Ford"},
-	{"key": "supply", "label": "Supply line"}, {"key": "supply_broken", "label": "Line broken"},
-	{"key": "courier", "label": "Courier"},
-	{"key": "weather", "label": "Foul weather"}, {"key": "spy", "label": "Spy report"},
-	{"key": "mark_brigands", "label": "Brigands"}, {"key": "mark_pirates", "label": "Pirates"},
-	{"key": "mark_mines", "label": "Mine"}, {"key": "mark_battlefields", "label": "Battlefield"},
-	{"key": "mark_lighthouses", "label": "Lighthouse"},
-	{"key": "hazard_plague", "label": "Plague"}, {"key": "hazard_unrest", "label": "Unrest"},
-	{"key": "hazard_water", "label": "Flood"}, {"key": "hazard_rock", "label": "Rockfall"},
-	{"key": "works_arms", "label": "Arms works"}, {"key": "works_horses", "label": "Horse works"},
-	{"key": "works_ore", "label": "Ore works"}, {"key": "works_naval", "label": "Shipyard"},
-	{"key": "market", "label": "Market"}, {"key": "trade", "label": "Trade road"},
+	{"key": "road"}, {"key": "trail"},
+	{"key": "river"}, {"key": "border"},
+	{"key": "seam"}, {"key": "town"},
+	{"key": "peak"}, {"key": "contour"},
+	{"key": "wood"}, {"key": "manor"},
+	{"key": "walls"}, {"key": "port"},
+	{"key": "bridge"}, {"key": "ford"},
+	{"key": "supply"}, {"key": "supply_broken"},
+	{"key": "courier"},
+	{"key": "weather"}, {"key": "spy"},
+	{"key": "mark_brigands"}, {"key": "mark_pirates"},
+	{"key": "mark_mines"}, {"key": "mark_battlefields"},
+	{"key": "mark_lighthouses"},
+	{"key": "hazard_plague"}, {"key": "hazard_unrest"},
+	{"key": "hazard_water"}, {"key": "hazard_rock"},
+	{"key": "works_arms"}, {"key": "works_horses"},
+	{"key": "works_ore"}, {"key": "works_naval"},
+	{"key": "market"}, {"key": "trade"},
 ]
 
 var _repo: DataRepository
@@ -44,7 +44,7 @@ func setup(repo: DataRepository, view: WarRoomView) -> void:
 	_repo = repo
 	_view = view
 	mouse_filter = Control.MOUSE_FILTER_STOP   # the rose only (_has_point)
-	tooltip_text = "Turn to the sheet's foot"
+	tooltip_text = Words.say(repo, null, "ui.war.margin.turn_to_foot")
 	update_minimum_size()
 	queue_redraw()
 
@@ -120,7 +120,7 @@ func _draw() -> void:
 		_draw_mark(String(LEGEND[i]["key"]), Rect2(x, y - row_h * 0.35, mark_w, row_h * 0.7), ink)
 		if font != null:
 			draw_string(font, Vector2(x + mark_w + _repo.bal("war_key_gap_px"), y + float(font_px) * 0.35),
-				String(LEGEND[i]["label"]), HORIZONTAL_ALIGNMENT_LEFT, label_width(_repo, size.x), font_px, ink)
+				Words.say(_repo, null, "ui.war.legend." + String(LEGEND[i]["key"])), HORIZONTAL_ALIGNMENT_LEFT, label_width(_repo, size.x), font_px, ink)
 
 
 ## The width a legend word gets in a slip `slip_w` wide: its column less the
