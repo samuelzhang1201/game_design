@@ -2334,3 +2334,33 @@ as well. The inventory: 953 (missive 59 → 37).
 
 - `MissiveWriter.order_said` returns a message.
 - A reader of a letter fact's `text` words it with `Words.text`.
+
+## Step 20c — the battle letters' words are lines of the English table
+
+**Date:** 2026-12-10. Issue #546. `MissiveWriter.battle_words` read the battle letters' words
+from `data/council/templates.csv` (`battle_*`, `siege_*`, `raid_*`, `defeat_*`,
+`scout_*`, `contact_*`, `host_news_*`), filled them with the realm names and the
+kernel's figures, and saved English in the letter. Each key had one row, so its `pick`
+chose nothing.
+
+### What changed
+
+| Before | After |
+|---|---|
+| 47 `templates.csv` rows the letters read | `letter.battle.<key>` lines of `locale/en.po`, their text unchanged |
+| `battle_words(repo, key, vars, pick)` → English, in every letter builder | `MissiveWriter.letter_words(key, vars)` → `Msg.make("letter.battle.<key>", vars)` (21 calls); the dead `pick` arguments are gone |
+| the realm slots filled from `realm_vars()` in the kernel | `Words.text` fills a `{*_realm}` slot the message does not carry, from the map pack (invariant 5) |
+| a battle round's reason, a sentence (19b) | `army.personnel.battle_round`, nested in the letter's loss line |
+| `king_report_payload` took `String(title)` | the title as it stands |
+
+Left in `templates.csv` under `battle_words`: the news lines and the sighting labels
+(`raid_news_*`, `army_*`, `sighting_*`), whose readers are typed-String presentation
+code (`RaidSystem.headlines`, `ArmySystem.arrival_headline`, `Sighting.label_of` /
+`line_of`): step 21. The tests that guard invariant 5 for these words read the English
+table's lines now. No save change: every reader takes a String too.
+
+### Breaking changes for anyone with work in progress
+
+- A battle, siege, raid, defeat, scouting or host-news letter asks for its words with
+  `MissiveWriter.letter_words`; their text lives in `locale/en.po`.
+- A reader of a battle round's `reason` words it with `Words.text`.
