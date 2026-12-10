@@ -85,7 +85,7 @@ func _summary(battle: Dictionary) -> String:
 			Words.text(session.kernel.data, session.kernel.state, row["reason"])])
 	for report: Dictionary in _view.get("reports", []):
 		if int(report.get("battle_id", -1)) == _battle_id:
-			lines.append(String(report.get("text", "")))
+			lines.append("\n".join(Words.each(session.kernel.data, session.kernel.state, report.get("lines", []))))
 	return "\n\n".join(lines)
 
 func _order_selected(index: int) -> void:

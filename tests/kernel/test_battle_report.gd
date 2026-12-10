@@ -126,7 +126,7 @@ func _battle_letters(s: GameState) -> Array:
 func _text_of(m: Dictionary) -> String:
 	var parts: Array = []
 	for f: Dictionary in m["facts"]:
-		parts.append(String(f.get("text", "")))
+		parts.append(Words.text(repo, null, f.get("text", "")))
 	return "\n".join(parts)
 
 
@@ -282,10 +282,10 @@ func test_every_morale_change_carries_a_reason() -> void:
 		if int(r["morale"]) == 0 or ArmySystem.is_foe(s, code):
 			continue
 		changed += 1
-		assert_ne(String(r["reason"]), "", "the engine gave a reason")
+		assert_ne(Words.text(repo, s, r["reason"]), "", "the engine gave a reason")
 		var label := String(Units.row(repo, code)["label"])
 		assert_string_contains(text, "%s: %d dead, %d wounded; morale %+d (%s)" % [label,
-			int(r["dead"]), int(r["wounded"]), int(r["morale"]), String(r["reason"])])
+			int(r["dead"]), int(r["wounded"]), int(r["morale"]), Words.text(repo, s, r["reason"])])
 	assert_eq(changed, 1, "our side lost heart and says why")
 
 
@@ -303,8 +303,8 @@ func test_a_regiment_that_leaves_is_named_with_why() -> void:
 	for l: Dictionary in round_ev["left"]:
 		assert_string_contains(text, String(Units.row(repo, String(l["code"]))["label"]))
 		assert_eq(String(l["why"]), "broken")
-		assert_string_contains(text, MissiveWriter.battle_words(repo, "battle_left_broken",
-			{"unit": String(Units.row(repo, String(l["code"]))["label"])}, s.absolute_day()))
+		assert_string_contains(text, Words.text(repo, null, MissiveWriter.letter_words("battle_left_broken",
+			{"unit": String(Units.row(repo, String(l["code"]))["label"])})))
 	assert_false(text.contains("[missing template"), text)
 
 
@@ -327,7 +327,8 @@ func test_the_letter_gives_no_exact_foe_figure() -> void:
 	var text := _text_of(_battle_letters(s)[0])
 	var f_label := String(Units.row(repo, f)["label"])
 	assert_false(text.contains("%s: %d dead" % [f_label, int(fr["dead"])]), "no foe regiment's exact dead")
-	assert_false(text.contains(String(fr["reason"])) and String(fr["reason"]) != String(round_ev["results"][m[1]]["reason"]),
+	var fr_why := Words.text(repo, s, fr["reason"])
+	assert_false(text.contains(fr_why) and fr_why != Words.text(repo, s, round_ev["results"][m[1]]["reason"]),
 		"no foe morale reason")
 	assert_false(text.contains("morale %+d" % int(fr["morale"])) and int(fr["morale"]) != int(round_ev["results"][m[1]]["morale"]),
 		"no foe morale")
@@ -338,9 +339,10 @@ func test_the_letter_gives_no_exact_foe_figure() -> void:
 		return String(x["key"]).begins_with("loss@"))
 	assert_eq(facts.size(), 1, "one loss line: ours")
 	# the siege's words give no besieger strength
-	var raw := FileAccess.get_file_as_string("res://data/council/templates.csv")
-	for line: String in raw.split("\n"):
-		if line.begins_with("siege_") or line.begins_with("battle_"):
+	var lines := _battle_lines()
+	for key: String in lines:
+		var line := String(lines[key])
+		if key.begins_with("siege_") or key.begins_with("battle_"):
 			assert_false(line.contains("{attack}") or line.contains("{att_power}") or line.contains("{def_power}")
 				or line.contains("{odds}"), "no enemy strength in: " + line)
 
@@ -352,17 +354,17 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 			"battle_end_won", "battle_end_lost", "battle_end_draw", "battle_end_none", "battle_end_withdrawn",
 			"battle_left_ordered", "battle_left_broken", "battle_left_rout", "battle_left_evade",
 			"battle_left_retreat"]:
-		assert_true(repo.templates.any(func(r: Dictionary) -> bool: return String(r["key"]) == key), key)
+		assert_true(_battle_lines().has(key), key)
 	# the authored cells never spell a kingdom: they say {player_realm} etc.
 	var names: Array = []
 	for k: String in repo.kingdoms:
 		names.append(String(repo.kingdoms[k].get("label", k)))
-	for row: Dictionary in repo.templates:
-		if not String(row["key"]).begins_with("battle_"):
+	var lines := _battle_lines()
+	for key: String in lines:
+		if not key.begins_with("battle_"):
 			continue
-		var authored := String((row.get("_authored", {}) as Dictionary).get("text", row["text"]))
 		for n: String in names:
-			assert_false(n != "" and authored.contains(n), "%s names %s" % [row["key"], n])
+			assert_false(n != "" and String(lines[key]).contains(n), "%s names %s" % [key, n])
 	# the letter is the templates' words, filled
 	_one_tier(100, 100, 500, -10, -10)
 	var m := _meeting()
@@ -375,11 +377,11 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 	var start: Dictionary = engine.day_battles.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "start")[0]
 	var place := BattleSystem.place_label(repo, s, start)
 	assert_string_contains(text, place)
-	assert_string_contains(String(letter["title"]), place)
+	assert_string_contains(Words.text(repo, null, letter["title"]), place)
 	var p_label := String(Units.row(repo, String(m[1]))["label"])
 	var f_label := String(Units.row(repo, String(m[2]))["label"])
-	assert_string_contains(String(((letter["facts"] as Array)[0] as Dictionary)["text"]), f_label)
-	assert_string_contains(String(((letter["facts"] as Array)[0] as Dictionary)["text"]), p_label)
+	assert_string_contains(Words.text(repo, null, ((letter["facts"] as Array)[0] as Dictionary)["text"]), f_label)
+	assert_string_contains(Words.text(repo, null, ((letter["facts"] as Array)[0] as Dictionary)["text"]), p_label)
 
 
 ## Finish the route by placing the real routed unit beyond contact with every opponent.
@@ -417,13 +419,13 @@ func _ending_text(rout: String) -> Array:
 func test_the_ending_is_told_from_the_players_side() -> void:
 	# the attacker (the foe) routs: we hold the field
 	var won := _ending_text("attacker")
-	var want_won := MissiveWriter.battle_words(repo, "battle_end_won", {"place": won[1], "rounds": won[2]}, 0)
+	var want_won := Words.text(repo, null, MissiveWriter.letter_words("battle_end_won", {"place": won[1], "rounds": won[2]}))
 	assert_string_contains(String(won[0]), want_won)
-	assert_false(String(won[0]).contains(MissiveWriter.battle_words(repo, "battle_end_lost",
-		{"place": won[1], "rounds": won[2]}, 0)))
+	assert_false(String(won[0]).contains(Words.text(repo, null, MissiveWriter.letter_words("battle_end_lost",
+		{"place": won[1], "rounds": won[2]}))))
 	# the defender (us) routs: the foe holds the field
 	var lost := _ending_text("defender")
-	var want_lost := MissiveWriter.battle_words(repo, "battle_end_lost", {"place": lost[1], "rounds": lost[2]}, 0)
+	var want_lost := Words.text(repo, null, MissiveWriter.letter_words("battle_end_lost", {"place": lost[1], "rounds": lost[2]}))
 	assert_string_contains(String(lost[0]), want_lost)
 	assert_ne(want_won, want_lost, "told differently")
 	assert_false(want_won.contains("{") or want_lost.contains("{"))
@@ -445,7 +447,7 @@ func test_battle_letters_are_capped_apart() -> void:
 	assert_true(MissiveLog.find(s, first).has("id"))
 	# the newest three stay
 	var titles: Array = s.missives.filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "battle") \
-		.map(func(x: Dictionary) -> String: return String(x["title"]))
+		.map(func(x: Dictionary) -> String: return Words.text(repo, null, x["title"]))
 	titles.sort()
 	assert_eq(titles, ["b2", "b3", "b4"])
 	# and the other kinds still run on their own cap
@@ -512,3 +514,13 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 	MissiveLog.add(repo, s, MissiveLog.make("battle", "credible", s.absolute_day(), {}, "Newest local battle", []))
 	battles = s.missives.filter(func(letter: Dictionary) -> bool: return letter.kind in ["battle", "king_report"])
 	assert_eq(battles.map(func(letter: Dictionary) -> String: return String(letter.title)), ["Remote battle 2", "Remote battle 3", "Newest local battle"])
+
+## The English table's letter.battle.* lines (I18N step 20c moved the battle
+## templates out of templates.csv): {key without the prefix: text}.
+static func _battle_lines() -> Dictionary:
+	var table: Translation = load("res://locale/en.po")
+	var out := {}
+	for k: StringName in table.get_message_list():
+		if String(k).begins_with("letter.battle."):
+			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
+	return out

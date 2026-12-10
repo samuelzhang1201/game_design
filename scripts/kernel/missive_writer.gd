@@ -280,10 +280,18 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 
 ## --- The battle report (spec 2026-10-07-enemy-ai-and-battle §4.5) -------------
 
+## A letter's words (I18N.md §9, step 20c): `letter.battle.<key>` with `vars`,
+## worded by the screen (Words binds the realm slots, invariant 5). The battle,
+## siege, raid, defeat, scouting and host-news letters ask for theirs here.
+static func letter_words(key: String, vars: Dictionary) -> Dictionary:
+	return Msg.make("letter.battle." + key, vars)
+
+
 ## A `templates.csv` line of `key` (its trait-less rows; `pick` chooses among
 ## several, so a day's words are the same on every replay), `{vars}` filled with
-## `vars` and the realm slots. The kernel's numbers go in as vars; the
-## wording is data, and never spells a kingdom.
+## `vars` and the realm slots: the news lines and the sighting labels that still
+## read their words from data (raid_news_*, army_*, sighting_*; step 21). The
+## kernel's numbers go in as vars; the wording is data, and never spells a kingdom.
 static func battle_words(repo: DataRepository, key: String, vars: Dictionary, pick: int) -> String:
 	var pool: Array = []
 	for row: Dictionary in repo.templates:
@@ -313,7 +321,7 @@ static func battle_words(repo: DataRepository, key: String, vars: Dictionary, pi
 ## letter of raid news alone is about the first raid's place. A fall's cost
 ## (DefeatSystem: defeat_*) follows its siege_fallen line (`_defeat_fact`).
 static func battle_report(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
-	var pick := state.absolute_day()
+	var pick := state.absolute_day()   # names a declined fight's fact
 	var at: Dictionary = {}       # battle id -> an event that carries its place
 	var rounds: Dictionary = {}   # battle id -> its round event today
 	var first_battle := -1
@@ -340,15 +348,15 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 	var first_mine := ""
 	for e: Dictionary in events:
 		if String(e["kind"]).begins_with("siege_"):
-			facts.append(_siege_fact(repo, e, pick))
+			facts.append(_siege_fact(repo, e))
 			continue
 		if String(e["kind"]).begins_with("defeat_"):
-			facts.append(_defeat_fact(repo, e, pick))
+			facts.append(_defeat_fact(repo, e))
 			continue
 		if String(e["kind"]).begins_with("raid_"):
 			facts.append(MissiveLog.words("%s@%s.%d" % [e["kind"], e["host"], int(e.get("day", 0))], Msg.make("letter.label.raid"),
-				battle_words(repo, String(e["kind"]), {"place": String(e.get("place", "")),
-					"spoils": int(e.get("spoils", 0)), "plunder": int(e.get("plunder", 0))}, pick)))
+				letter_words(String(e["kind"]), {"place": String(e.get("place", "")),
+					"spoils": int(e.get("spoils", 0)), "plunder": int(e.get("plunder", 0))})))
 			continue
 		var id := int(e["battle_id"])
 		var place := battle_place(repo, state, at.get(id, {}))
@@ -361,30 +369,30 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 						text += " %s: %+d." % [String(effect.metric).capitalize(), int(effect.get("delta", 0))]
 				facts.append(MissiveLog.words(String(e.token), repo.event_titles.get(String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
-				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), battle_words(repo, "battle_start",
+				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), letter_words("battle_start",
 					{"att": _battle_names(repo, e["att"]), "def": _battle_names(repo, e["def"]),
-						"place": place}, pick)))
+						"place": place})))
 			"declined":
 				facts.append(MissiveLog.words("declined@%d.%s.%s" % [pick, ",".join(e["att"]), ",".join(e["def"])], Msg.make("letter.label.no_battle"),
-					battle_words(repo, "battle_declined", {"att": _battle_names(repo, e["att"]), "def": _battle_names(repo, e["def"]),
-						"place": battle_place(repo, state, e)}, pick)))
+					letter_words("battle_declined", {"att": _battle_names(repo, e["att"]), "def": _battle_names(repo, e["def"]),
+						"place": battle_place(repo, state, e)})))
 			"join":
 				facts.append(MissiveLog.words("join@%d.%s" % [id, e["code"]], Msg.make("letter.label.joined"),
-					battle_words(repo, "battle_join_" + String(e["side"]), {"unit": _unit_label(repo, String(e["code"])),
-						"place": place}, pick)))
+					letter_words("battle_join_" + String(e["side"]), {"unit": _unit_label(repo, String(e["code"])),
+						"place": place})))
 			"round":
-				_round_facts(repo, state, e, place, pick, facts)
+				_round_facts(repo, state, e, place, facts)
 			"withdrawal":
 				for departure: Dictionary in e["left"]:
 					facts.append(MissiveLog.words("withdrawal@%d.%d.%s" % [id, int(e["day"]), departure["code"]], Msg.make("letter.label.left_field"),
-						battle_words(repo, "battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, String(departure["code"]))}, pick)))
+						letter_words("battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, String(departure["code"]))})))
 			"end":
 				for departure: Dictionary in e.get("left", []):
 					facts.append(MissiveLog.words("left@%d.%d.%s" % [id, int(e["rounds"]), departure["code"]], Msg.make("letter.label.left_field"),
-						battle_words(repo, "battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, String(departure["code"]))}, pick)))
+						letter_words("battle_left_" + String(departure["why"]), {"unit": _unit_label(repo, String(departure["code"]))})))
 				facts.append(MissiveLog.words("end@%d" % id, Msg.make("letter.label.result"),
-					battle_words(repo, _end_key(state, e, rounds.get(id, {})),
-						{"place": place, "rounds": int(e["rounds"])}, pick)))
+					letter_words(_end_key(state, e, rounds.get(id, {})),
+						{"place": place, "rounds": int(e["rounds"])})))
 		if first_mine == "":
 			first_mine = _first_mine(state, e)
 	var head: Dictionary = at.get(first_battle, {})
@@ -399,13 +407,13 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 	var subject := MissiveLog.subject("regiment", first_mine, -1, pack) if first_mine != "" \
 		else MissiveLog.subject("point", "", -1, pack)
 	return MissiveLog.make("battle", "credible", state.absolute_day(), subject,
-		battle_words(repo, "battle_title", {"place": battle_place(repo, state, head)}, pick), facts)
+		letter_words("battle_title", {"place": battle_place(repo, state, head)}), facts)
 
 
 ## The courier carries the authored battle facts, not a second empty report.
 static func king_report_payload(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
 	var letter := battle_report(repo, state, events)
-	var payload := {"facts": letter.get("facts", []).duplicate(true), "title": String(letter.get("title", "Battle report")), "details": {}, "settlements": [], "custody": [], "unit_readings": {}}
+	var payload := {"facts": letter.get("facts", []).duplicate(true), "title": letter.get("title", Msg.make("letter.title.king_report")), "details": {}, "settlements": [], "custody": [], "unit_readings": {}}
 	var realm := repo.resolve_realm("player_realm")
 	for event: Dictionary in events:
 		var id := int(event.get("battle_id", -1))
@@ -433,7 +441,7 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 ## figures: the gold the treasury lost and the contentment's points. A figure
 ## of 0 has no clause: `_gold` (only gold lost), `_people` (only contentment),
 ## `_bare` (neither).
-static func _defeat_fact(repo: DataRepository, e: Dictionary, pick: int) -> Dictionary:
+static func _defeat_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 	var kind := String(e["kind"])
 	var gold := int(e.get("gold", 0)) > 0
 	var people := int(e.get("morale", 0)) > 0
@@ -442,14 +450,14 @@ static func _defeat_fact(repo: DataRepository, e: Dictionary, pick: int) -> Dict
 	var vars := {"town": String((repo.burgs.get(town, {}) as Dictionary).get("label", town)),
 		"gold": int(e.get("gold", 0)), "morale": int(e.get("morale", 0))}
 	return MissiveLog.words("%s@%s.%d" % [kind, town, int(e.get("day", 0))], Msg.make("letter.label.cost"),
-		battle_words(repo, key, vars, pick))
+		letter_words(key, vars))
 
 
 ## One line of siege news: templates.csv `<kind>` (siege_begin, siege_starving,
 ## siege_repulsed, siege_fallen (siege_fallen_slain when no one of the
 ## garrison marched out), siege_undefended, siege_lifted, siege_liberated) with
 ## the town's name and the event's own figures.
-static func _siege_fact(repo: DataRepository, e: Dictionary, pick: int) -> Dictionary:
+static func _siege_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 	var kind := String(e["kind"])
 	if kind == "siege_fallen" and int(e.get("garrison_out", 1)) == 0:
 		kind = "siege_fallen_slain"     # no one of the garrison left to march out
@@ -458,7 +466,7 @@ static func _siege_fact(repo: DataRepository, e: Dictionary, pick: int) -> Dicti
 		"progress": int(e.get("progress", 0)), "attack": int(e.get("attack", 0)), "defend": int(e.get("defend", 0)),
 		"gain": int(e.get("gain", 0)), "lost": int(e.get("lost", 0)), "days": int(e.get("days", 0))}
 	return MissiveLog.words("%s@%s.%d" % [kind, town, int(e.get("day", 0))], Msg.make("letter.label.siege"),
-		battle_words(repo, kind, vars, pick))
+		letter_words(kind, vars))
 
 
 ## --- Scouts and contact (spec 2026-10-14-unit-clearance-and-scouting-design §c) ---
@@ -481,7 +489,6 @@ static func contact_report(repo: DataRepository, state: GameState, rows: Array) 
 
 static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array, kind: String, column: String,
 		label: Variant) -> Dictionary:
-	var pick := state.absolute_day()
 	var q := int(repo.bal("player_sight_estimate_quality"))
 	var facts: Array = []
 	var first_at := Vector2.ZERO
@@ -493,21 +500,21 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 		var at := ArmySystem.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
 		if facts.is_empty():
 			first_at = at
-		var doing := battle_words(repo, "scout_doing_stand", {}, pick)
+		var doing := letter_words("scout_doing_stand", {})
 		if ArmySystem.order_of(repo, state, foe) == ArmySystem.ORDER_MARCH:
 			var heading := ArmySystem.heading_of(repo, state, foe)
 			if heading != Vector2.ZERO:
-				doing = battle_words(repo, "scout_doing_march",
-					{"compass": WarFront.compass_words(WarFront.facing_deg(heading))}, pick)
-		facts.append(MissiveLog.words("%s@%s" % [kind, foe], label, battle_words(repo, kind + "_line", {
+				doing = letter_words("scout_doing_march",
+					{"compass": WarFront.compass_words(WarFront.facing_deg(heading))})
+		facts.append(MissiveLog.words("%s@%s" % [kind, foe], label, letter_words(kind + "_line", {
 			"unit": _unit_label(repo, unit), "arm": _arm_word(repo, unit),
 			"foe": _unit_label(repo, foe), "foe_arm": _arm_word(repo, foe), "realm": _realm_word(repo, foe),
 			"place": Intel.place_label(repo, state, at), "doing": doing,
-			"men": Intel.num(Sighting.about(repo, Sighting.men_of(repo, state, foe), q, 0))}, pick)))
+			"men": Intel.num(Sighting.about(repo, Sighting.men_of(repo, state, foe), q, 0))})))
 	if facts.is_empty():
 		return {}
 	return MissiveLog.make(kind, column, state.absolute_day(), MissiveLog.subject("point", "", -1, first_at),
-		battle_words(repo, kind + "_title", {}, pick), facts)
+		letter_words(kind + "_title", {}), facts)
 
 
 ## The label of the kingdom a unit serves (its own realm slot, not a fixed one).
@@ -533,12 +540,11 @@ static func _arm_word(repo: DataRepository, code: String) -> String:
 ## banners — no figure, column and source `rumour`. Fixed prose, the
 ## templates.csv `raid_rumour*` rows.
 static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) -> Dictionary:
-	var pick := state.absolute_day()
 	var at := ArmySystem.metres_to_pack(repo, at_m)
 	var place := Intel.place_label(repo, state, at)
 	return MissiveLog.make("rumour", "rumour", state.absolute_day(), MissiveLog.subject("point", "", -1, at),
-		battle_words(repo, "raid_rumour_title", {}, pick),
-		[MissiveLog.words("word", Msg.make("letter.label.border_word"), battle_words(repo, "raid_rumour", {"place": place}, pick))])
+		letter_words("raid_rumour_title", {}),
+		[MissiveLog.words("word", Msg.make("letter.label.border_word"), letter_words("raid_rumour", {"place": place}))])
 
 
 ## The hosts' day (EnemyAi.step_day / think_day events) in ONE letter, a line
@@ -549,7 +555,6 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 ## stores are not the crown's to read). Column `credible` when a siege or a raid
 ## is in it (the crown's own people see it), else `rumour`.
 static func host_news(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
-	var pick := state.absolute_day()
 	var facts: Array = []
 	var seen_close := false
 	var first_at := Vector2.ZERO
@@ -569,11 +574,11 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		if facts.is_empty():
 			first_at = at
 		facts.append(MissiveLog.words("host@%s.%s" % [host, mode.to_lower()], Msg.make("letter.label.enemy"),
-			battle_words(repo, "host_news_" + mode.to_lower(), {"place": Intel.place_label(repo, state, at)}, pick)))
+			letter_words("host_news_" + mode.to_lower(), {"place": Intel.place_label(repo, state, at)})))
 	if facts.is_empty():
 		return {}
 	return MissiveLog.make("host_news", "credible" if seen_close else "rumour", state.absolute_day(),
-		MissiveLog.subject("point", "", -1, first_at), battle_words(repo, "host_news_title", {}, pick), facts)
+		MissiveLog.subject("point", "", -1, first_at), letter_words("host_news_title", {}), facts)
 
 
 ## A host's first foe's place in whole metres (code order); its home with none.
@@ -595,7 +600,7 @@ static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) 
 ## intel_facts `foe_losses`); no side's strength and no odds (they would give
 ## the enemy's strength away). Then a line per regiment of OURS (its dead,
 ## wounded and morale change, and why) — never a foe's — and one per departure.
-static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, place: String, pick: int,
+static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, place: String,
 		facts: Array) -> void:
 	var id := int(e["battle_id"])
 	var n := int(e["round"])
@@ -616,10 +621,10 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 				own[1] += int(r.get("wounded", 0))
 	var span := SpySystem.estimate(repo, foe_men, int(repo.bal("battle_foe_estimate_quality")), 0,
 		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
-	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), battle_words(repo, "battle_round", {
+	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", {
 		"round": n, "place": place, "tier": String(e["tier"]).replace("_", " "),
 		"ours": _battle_names(repo, ours), "theirs": _battle_names(repo, theirs),
-		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])}, pick)))
+		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])})))
 	var codes: Array = results.keys()
 	codes.sort()
 	for code: String in codes:
@@ -627,12 +632,12 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 			continue
 		var r: Dictionary = results[code]
 		var morale := int(r["morale"])
-		facts.append(MissiveLog.words("loss@%d.%d.%s" % [id, n, code], Msg.make("letter.label.losses"), battle_words(repo, "battle_loss", {
+		facts.append(MissiveLog.words("loss@%d.%d.%s" % [id, n, code], Msg.make("letter.label.losses"), letter_words("battle_loss", {
 			"unit": _unit_label(repo, code), "dead": int(r["dead"]), "wounded": int(r["wounded"]),
-			"morale": ("%+d" % morale) if morale != 0 else "0", "reason": String(r["reason"])}, pick)))
+			"morale": ("%+d" % morale) if morale != 0 else "0", "reason": r["reason"]})))
 	for l: Dictionary in e["left"]:
 		facts.append(MissiveLog.words("left@%d.%d.%s" % [id, n, l["code"]], Msg.make("letter.label.left_field"),
-			battle_words(repo, "battle_left_" + String(l["why"]), {"unit": _unit_label(repo, String(l["code"]))}, pick)))
+			letter_words("battle_left_" + String(l["why"]), {"unit": _unit_label(repo, String(l["code"]))})))
 
 
 ## How a battle ended, from the player's side: the template key.

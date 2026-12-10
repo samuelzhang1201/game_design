@@ -584,7 +584,7 @@ func test_garrison_slain_to_the_last_man_loses_the_town() -> void:
 		return
 	assert_eq(int(fallen[0]["garrison_out"]), 0, "no one marched out")
 	var text := " ".join((MissiveWriter.battle_report(repo, s, SiegeSystem.news(ev))["facts"] as Array).map(
-		func(f: Dictionary) -> String: return String(f["text"])))
+		func(f: Dictionary) -> String: return Words.text(repo, null, f["text"])))
 	assert_false(text.contains("marches out"), "no survivor marches out of a garrison slain: " + text)
 	assert_false(text.contains("[missing template"), text)
 
@@ -1129,7 +1129,7 @@ func test_siege_news_is_a_battle_letter_in_fixed_words() -> void:
 	var m := MissiveWriter.battle_report(repo, s, news)
 	assert_eq(String(m["kind"]), "battle")
 	assert_eq(String(m["column"]), "credible", "battle news stays credible (2026-10-10)")
-	var text := " ".join((m["facts"] as Array).map(func(f: Dictionary) -> String: return String(f["text"])))
+	var text := " ".join((m["facts"] as Array).map(func(f: Dictionary) -> String: return Words.text(repo, null, f["text"])))
 	assert_eq((m["facts"] as Array).size(), news.size(), "a line an event")
 	assert_false(text.contains("[missing template"), text)
 	assert_false(text.contains("{"), "every slot filled: " + text)
@@ -1140,10 +1140,11 @@ func test_siege_news_is_a_battle_letter_in_fixed_words() -> void:
 
 
 func test_siege_templates_spell_no_kingdom() -> void:
-	var raw := FileAccess.get_file_as_string("res://data/council/templates.csv")
+	var lines := _battle_lines()
 	var found := 0
-	for line: String in raw.split("\n"):
-		if not line.begins_with("siege_"):
+	for key: String in lines:
+		var line := String(lines[key])
+		if not key.begins_with("siege_"):
 			continue
 		found += 1
 		assert_true(line.contains("{raider_realm}") or line.contains("{player_realm}"), "a realm by its slot: " + line)
@@ -1485,3 +1486,13 @@ func test_capturing_one_town_does_not_take_a_nearby_towns_manor() -> void:
 	assert_eq(MapManors.owner_of(repo, s, other), old_owner)
 	assert_true(EnemyAi.target_held(repo, s, "town", protected_town))
 	assert_true(s.manor_log.filter(func(e: Dictionary) -> bool: return int(e["cell"]) == other).is_empty())
+
+## The English table's letter.battle.* lines (I18N step 20c moved the battle
+## templates out of templates.csv): {key without the prefix: text}.
+static func _battle_lines() -> Dictionary:
+	var table: Translation = load("res://locale/en.po")
+	var out := {}
+	for k: StringName in table.get_message_list():
+		if String(k).begins_with("letter.battle."):
+			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
+	return out

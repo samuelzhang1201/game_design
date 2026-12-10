@@ -351,7 +351,7 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 	Sighting.scout_day(repo, s)
 	var letters := Play.letters(s, "contact")
 	assert_eq(letters.size(), 1)
-	var text := String((letters[0]["facts"] as Array)[0]["text"])
+	var text := Words.text(repo, null, (letters[0]["facts"] as Array)[0]["text"])
 	assert_false(text.contains("{"), text)
 	assert_true(text.contains(String(repo.kingdoms[raider]["label"])), text)
 

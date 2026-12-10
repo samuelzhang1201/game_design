@@ -118,6 +118,9 @@ msgstr "paid military assembly at {town}"
 msgid "army.personnel.awaiting_noble"
 msgstr "Awaiting a qualified existing noble identity after reorganization"
 
+msgid "army.personnel.battle_round"
+msgstr "{outcome} at {place}, battle day {day}; attacker {attacker}, defender {defender}"
+
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
 
@@ -730,6 +733,148 @@ msgstr "War workshop at {manor}"
 
 msgid "legacy.text"
 msgstr "{text}"
+
+#. a battle, siege, raid, defeat, scouting or host-news letter's words (I18N step 20c; were data/council/templates.csv rows); a {*_realm} slot is the map pack's name
+msgid "letter.battle.battle_declined"
+msgstr "{att} and {def} met at {place} but could not draw up their lines there, so no battle was joined."
+
+msgid "letter.battle.battle_end_draw"
+msgstr "The battle at {place} is broken off on its day {rounds}: neither side has the field, and both draw breath."
+
+msgid "letter.battle.battle_end_lost"
+msgstr "The battle at {place} is over on its day {rounds}: {raider_realm}'s host holds the field and ours is driven off."
+
+msgid "letter.battle.battle_end_none"
+msgstr "The battle at {place} is over on its day {rounds}: no one is left standing to claim the field."
+
+msgid "letter.battle.battle_end_withdrawn"
+msgstr "The battle at {place} is broken off on its day {rounds}: {raider_realm}'s host draws off for home, and {player_realm}'s men are left holding the field."
+
+msgid "letter.battle.battle_end_won"
+msgstr "The battle at {place} is over on its day {rounds}: {player_realm}'s banners hold the field."
+
+msgid "letter.battle.battle_join_att"
+msgstr "{unit} joined the attackers at {place}."
+
+msgid "letter.battle.battle_join_def"
+msgstr "{unit} joined the defenders at {place}."
+
+msgid "letter.battle.battle_left_broken"
+msgstr "{unit} has no fit man left and leaves the field."
+
+msgid "letter.battle.battle_left_evade"
+msgstr "{unit} gives way at the first contact, as it was told."
+
+msgid "letter.battle.battle_left_ordered"
+msgstr "{unit} leaves the field on its orders."
+
+msgid "letter.battle.battle_left_retreat"
+msgstr "{unit} falls back, the odds against it too long."
+
+msgid "letter.battle.battle_left_rout"
+msgstr "{unit} breaks and flees."
+
+msgid "letter.battle.battle_left_withdrawn"
+msgstr "{unit} clears contact and leaves the field along its withdrawal route."
+
+msgid "letter.battle.battle_loss"
+msgstr "{unit}: {dead} dead, {wounded} wounded; morale {morale} ({reason})"
+
+msgid "letter.battle.battle_round"
+msgstr "Day {round} at {place}: {tier}. Our men ({ours}) lost {own_dead} dead and {own_wounded} wounded; by their count the enemy ({theirs}) lost {foe_lo}–{foe_hi} dead and wounded."
+
+msgid "letter.battle.battle_start"
+msgstr "{att} fell upon {def} at {place}."
+
+msgid "letter.battle.battle_title"
+msgstr "Field report: {place}"
+
+msgid "letter.battle.contact_line"
+msgstr "{unit} stands face to face with {realm}'s {foe_arm}, the {foe}, near {place}, {doing}: about {men} men."
+
+msgid "letter.battle.contact_title"
+msgstr "Enemy at hand"
+
+msgid "letter.battle.defeat_town_lost"
+msgstr "The fall of {town} costs the crown {gold} gold from its treasury, and the people's contentment falls by {morale}."
+
+msgid "letter.battle.defeat_town_lost_bare"
+msgstr "The fall of {town} finds the treasury empty and the people past caring: there is nothing more for it to take."
+
+msgid "letter.battle.defeat_town_lost_gold"
+msgstr "The fall of {town} costs the crown {gold} gold from its treasury."
+
+msgid "letter.battle.defeat_town_lost_people"
+msgstr "The fall of {town} empties no treasury that had anything in it, but the people's contentment falls by {morale}."
+
+msgid "letter.battle.host_news_advance"
+msgstr "{raider_realm}'s men have crossed the border near {place}."
+
+msgid "letter.battle.host_news_deploying"
+msgstr "{raider_realm}'s leading columns have reached {place}; the host is still deploying before the town."
+
+msgid "letter.battle.host_news_raid"
+msgstr "{raider_realm}'s men are loose about {place}, burning and taking what they find."
+
+msgid "letter.battle.host_news_retreat"
+msgstr "{raider_realm}'s host near {place} is falling back."
+
+msgid "letter.battle.host_news_siege"
+msgstr "{raider_realm}'s host has sat down before {place}: the town is besieged."
+
+msgid "letter.battle.host_news_title"
+msgstr "Word of the enemy"
+
+msgid "letter.battle.host_news_withdraw"
+msgstr "{raider_realm}'s men near {place} have turned for home."
+
+msgid "letter.battle.raid_begin"
+msgstr "{raider_realm}'s men are stripping {place}: they carry off its harvest and its stores, and the roads about it are unsafe."
+
+msgid "letter.battle.raid_rumour"
+msgstr "Travellers off the border roads say men are gathering beyond it near {place}, under {raider_realm}'s banners. How many, and where they mean to go, no one can say."
+
+msgid "letter.battle.raid_rumour_title"
+msgstr "Rumour from the border"
+
+msgid "letter.battle.raid_spoils"
+msgstr "{raider_realm}'s beaten host leaves its plunder on the field at {place}: {spoils} in strategic goods come into {player_realm}'s stores."
+
+msgid "letter.battle.scout_doing_march"
+msgstr "marching toward the {compass}"
+
+msgid "letter.battle.scout_doing_stand"
+msgstr "standing where it is"
+
+msgid "letter.battle.scout_line"
+msgstr "{unit} sights {realm}'s {foe_arm}, the {foe}, near {place}, {doing}: about {men} men."
+
+msgid "letter.battle.scout_title"
+msgstr "Our scouts report"
+
+msgid "letter.battle.siege_begin"
+msgstr "{raider_realm}'s host has closed round {town}, against the garrison's strength of {defend}. The town gives way {gain} in a thousand a day."
+
+msgid "letter.battle.siege_fallen"
+msgstr "{town} has fallen to {raider_realm}'s host after {days} days of siege. What is left of the garrison marches out."
+
+msgid "letter.battle.siege_fallen_slain"
+msgstr "{town} has fallen to {raider_realm}'s host after {days} days of siege. Not one of the garrison is left standing."
+
+msgid "letter.battle.siege_liberated"
+msgstr "{town} is free again: {raider_realm}'s host has left it, and its manors return to their houses."
+
+msgid "letter.battle.siege_lifted"
+msgstr "The siege of {town} is lifted: {raider_realm}'s host has drawn off."
+
+msgid "letter.battle.siege_repulsed"
+msgstr "The assault on {town} is thrown back: {raider_realm}'s host loses {lost} in a thousand of the ground they had won, and the town has given way {progress} in a thousand."
+
+msgid "letter.battle.siege_starving"
+msgstr "{town}'s stores are spent. Hunger fights for {raider_realm}'s host now, and the town gives way faster."
+
+msgid "letter.battle.siege_undefended"
+msgstr "No garrison holds {town} any more: {raider_realm}'s men walk in and take what they find."
 
 msgid "letter.battle_report_reached"
 msgstr "A battle report reaches the king."
