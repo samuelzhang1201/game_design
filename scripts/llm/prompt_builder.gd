@@ -86,6 +86,15 @@ tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
 Current tick: %d.""" % [catalog, ids, event_ctx + promise_rule, report.tick]
 	return {"system": system, "user": player_text}
 
+## The model's language (I18N.md §1, step 23b): its narrative and reasons
+## are model text, kept as written, so they are asked for in the language the
+## player reads now (TranslationServer's locale, named in English for the
+## model). Codes, paths and tones stay as the catalog gives them.
+static func language_line() -> String:
+	return "Write the narrative and every reason in %s; keep every code, path, id and tone exactly as given." \
+		% TranslationServer.get_locale_name(TranslationServer.get_locale())
+
+
 ## Compact kernel-truth snapshot for a typed order's reply ("how is my
 ## army?" must be answered from these, not hallucinated).
 static func realm_facts(state: GameState) -> String:
@@ -135,8 +144,9 @@ Fields you may move, with their caps (a delta beyond the cap is clamped; you may
 Character ids for target/addressed: %s
 tone is one of respectful|neutral|curt|flattering|threatening|dismissive.%s
 promise_code in promises MUST be one of the legal action codes above.
+%s
 Current tick: %d.""" % [persona, realm_facts(state), catalog,
-		WorldLedger.prompt_catalog(data, state), ids, event_ctx, report.tick]
+		WorldLedger.prompt_catalog(data, state), ids, event_ctx, language_line(), report.tick]
 	return {"system": system, "user": player_text}
 
 # No event prompt exists by design (user ruling 2026-08-31). Event stories

@@ -2874,3 +2874,16 @@ lines as `en.po`. A table names its own language in `ui.settings.language_name`.
 ### Breaking changes for anyone with work in progress
 
 - `MainMenu._menu_button` takes the row's node name.
+
+## Step 23b — the model writes in the player's language
+
+**Date:** 2026-12-10. Issue #581.
+
+| Before | After |
+|---|---|
+| the typed order's prompt said nothing of a language; the model answered in English | `PromptBuilder.order_prompts` ends with `language_line()`: the narrative and every reason in the current locale's language (named in English for the model), every code, path, id and tone as given |
+
+The language is read at each call, so a reign that changes language mid-way keeps each
+line in the language it was written in (I18N.md §1; open question 6 stays open). The
+order-parsing prompt asks for codes only and is unchanged. `ResponseValidator` is
+unchanged: action codes, paths and tones are codes in every language.
