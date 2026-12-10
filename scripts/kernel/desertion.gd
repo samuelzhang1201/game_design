@@ -71,7 +71,7 @@ static func daily_loss(repo: DataRepository, state: GameState, code: String) -> 
 	var lost := mini(units / SCALE, fit)
 	if lost > 0:
 		var result := MilitaryRoster.transfer_units(repo, state, "desertion:%d:%s" % [today, code],
-			[{"unit_code": code, "from": "fit", "to": "released", "count": lost}], "Desertion into civilian life: " + code)
+			[{"unit_code": code, "from": "fit", "to": "released", "count": lost}], Msg.make("army.personnel.desertion", {"regiment": code}))
 		if result.has("error"):
 			return 0
 	entry["desert_rem"] = 0 if lost >= fit else units % SCALE

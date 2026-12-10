@@ -284,7 +284,7 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 		return {"error": "no one left to yield"}
 	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	var out := PrisonerSystem.capture(repo, state, {"capture_id": "siege_yield:%s:%d" % [id, state.absolute_day()],
-		"participants": {captor: 1}, "changes": changes, "reason": "%s yielded to hunger" % label})
+		"participants": {captor: 1}, "changes": changes, "reason": Msg.make("army.personnel.siege_yield", {"town": town})})
 	if out.has("error"):
 		return out
 	var controllers: Array[String] = [captor]

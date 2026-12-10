@@ -189,7 +189,7 @@ static func _entry_of(repo: DataRepository, state: GameState, code: String) -> D
 ## Plan both sides before committing any casualties or morale. A failed
 ## originating population write leaves the entire round untouched.
 static func _plan_side(repo: DataRepository, state: GameState, codes: Array, loss_permille: int,
-		wounded_share_permille: int, morale_delta: int, reason: String, out: Dictionary,
+		wounded_share_permille: int, morale_delta: int, reason: Variant, out: Dictionary,
 		orders: Array, stance_fn: Callable, unit_losses: Dictionary = {}, unit_morale: Dictionary = {}) -> Dictionary:
 	if not unit_losses.is_empty():
 		var groups := {}
@@ -256,8 +256,8 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, los
 ## The round token is stable across saves, independent of surviving headcount.
 ## An exact retry returns its original result; conflicting reuse is refused.
 static func apply_round(repo: DataRepository, state: GameState, codes_att: Array, codes_def: Array,
-		tier: Dictionary, reason: String, stance_fn: Callable = Callable(), event_id: String = "") -> Dictionary:
-	if event_id.strip_edges().is_empty() or reason.strip_edges().is_empty():
+		tier: Dictionary, reason: Variant, stance_fn: Callable = Callable(), event_id: String = "") -> Dictionary:
+	if event_id.strip_edges().is_empty() or Msg.is_blank(reason):
 		return {"error": "A battle round needs a stable event ID and a reason."}
 	var att := codes_att.duplicate()
 	var def := codes_def.duplicate()
@@ -1048,8 +1048,8 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 					tier["unit_morale_permille"][code] = BattleRanged.incoming_permille(repo, state, b, side, code)
 			@warning_ignore("integer_division")
 			tier[key] = base_loss * int(context["loss_permille"]) / 1000
-		var reason := "%s at %s, battle day %d; attacker %s, defender %s" % [String(tier.get("tier", "")).replace("_", " "),
-			place_label(repo, state, b), n, contexts["att"]["kind"], contexts["def"]["kind"]]
+		var reason := Msg.make("army.personnel.battle_round", {"outcome": String(tier.get("tier", "")).replace("_", " "),
+			"place": place_label(repo, state, b), "day": n, "attacker": String(contexts["att"]["kind"]), "defender": String(contexts["def"]["kind"])})
 		pending = {"day": today, "round": n, "att": att.duplicate(), "def": def.duplicate(), "tier": tier,
 			"att_power": a_pow, "def_power": d_pow, "odds": odds, "roll": draw, "eff": eff,
 			"contexts": contexts, "reason": reason, "costs": costs, "unit_actions": unit_actions}

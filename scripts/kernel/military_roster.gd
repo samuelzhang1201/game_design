@@ -38,7 +38,7 @@ const TRANSITIONS := {
 
 ## The caller pays and reserves equipment in the same synchronous order transaction.
 ## No mutation occurs on a refused enlistment, including a partially valid batch.
-static func mobilize(repo: DataRepository, state: GameState, event_id: String, recruits: Array, reason: String) -> Dictionary:
+static func mobilize(repo: DataRepository, state: GameState, event_id: String, recruits: Array, reason: Variant) -> Dictionary:
 	var normalized := normalize_rows(recruits, ["id", "unit_code", "source_province", "source_population_field", "identity", "family_name", "stage", "person_id"])
 	if normalized.has("error"):
 		return normalized
@@ -115,7 +115,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 
 ## Apply every cohort change and every originating population loss, or none.
 ## released and dead are terminal: re-enlistment creates a new paid cohort.
-static func transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: String) -> Dictionary:
+static func transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: Variant) -> Dictionary:
 	var normalized := normalize_rows(changes, ["cohort_id", "from", "to"])
 	if normalized.has("error"):
 		return normalized
@@ -128,7 +128,7 @@ static func transition(repo: DataRepository, state: GameState, event_id: String,
 
 ## Combat, recovery and desertion submit whole-unit counts together. Resolve
 ## their original sources before any write, including both sides of a battle.
-static func transfer_units(repo: DataRepository, state: GameState, event_id: String, orders: Array, reason: String) -> Dictionary:
+static func transfer_units(repo: DataRepository, state: GameState, event_id: String, orders: Array, reason: Variant) -> Dictionary:
 	var normalized := normalize_rows(orders, ["unit_code", "from", "to"])
 	if normalized.has("error"):
 		return normalized
@@ -189,7 +189,7 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 						remaining[i] = int(remaining[i]) - count
 	return _apply_transition(repo, state, event_id, changes, reason, request)
 
-static func _apply_transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: String, request: Dictionary) -> Dictionary:
+static func _apply_transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: Variant, request: Dictionary) -> Dictionary:
 	if changes.is_empty():
 		return {"error": "A personnel transition needs changes."}
 	var updated: Dictionary = {}
@@ -253,11 +253,11 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		lines.append(line)
 	return _record(state, event_id, request, {"status": "applied", "population": lines, "changes": changes.duplicate(true)})
 
-static func assign_commander(repo: DataRepository, state: GameState, code: String, character_id: String, reason: String) -> Dictionary:
+static func assign_commander(repo: DataRepository, state: GameState, code: String, character_id: String, reason: Variant) -> Dictionary:
 	return Commanders.assign(repo, state, code, character_id, reason)
 
 ## Complete a paid assembly without creating people or reversing casualties.
-static func activate(state: GameState, event_id: String, ids: Array, reason: String, repo: DataRepository = null) -> Dictionary:
+static func activate(state: GameState, event_id: String, ids: Array, reason: Variant, repo: DataRepository = null) -> Dictionary:
 	var request := {"kind": "activate", "cohort_ids": ids.duplicate(), "reason": reason}
 	var replay := _replay(state, event_id, request, reason)
 	if not replay.is_empty():
@@ -317,8 +317,8 @@ static func _count(state: GameState, code: String, include_wounded: bool) -> int
 			total += cohort.wounded
 	return total
 
-static func _replay(state: GameState, event_id: String, request: Dictionary, reason: String) -> Dictionary:
-	if event_id.strip_edges().is_empty() or reason.strip_edges().is_empty():
+static func _replay(state: GameState, event_id: String, request: Dictionary, reason: Variant) -> Dictionary:
+	if event_id.strip_edges().is_empty() or Msg.is_blank(reason):
 		return {"error": "Personnel changes need an event ID and a reason."}
 	if not state.military_events.has(event_id):
 		return {}

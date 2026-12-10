@@ -192,7 +192,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 		total += int(arms[arm])
 	var enlisted := MilitaryRoster.mobilize(repo, state, code, [{"id": code + ":commoner", "unit_code": code,
 		"count": total, "source_province": prov, "source_population_field": FIELD, "identity": "commoner",
-		"family_name": "", "stage": "active", "person_id": ""}], "militia of %s raised" % label)
+		"family_name": "", "stage": "active", "person_id": ""}], Msg.make("army.personnel.militia_raised", {"town": town}))
 	if enlisted.has("error"):
 		return ""
 	var defender := String(rec["defender"])
@@ -251,13 +251,13 @@ static func disperse(repo: DataRepository, state: GameState, code: String) -> in
 	var town := town_of(state, code)
 	if town == "" or state.military_events.has(code + ":broke"):
 		return 0
-	return int(_release(repo, state, code, code + ":broke", "militia of %s broke" % _label(repo, town)).get("released", 0))
+	return int(_release(repo, state, code, code + ":broke", Msg.make("army.personnel.militia_broke", {"town": town})).get("released", 0))
 
 
 ## Releases every fit and wounded man of unit `code` (MilitaryRoster.
 ## transition, event `event`, `reason`): {released, captives} (its captives
 ## still held), or the transition's {error}.
-static func _release(repo: DataRepository, state: GameState, code: String, event: String, reason: String) -> Dictionary:
+static func _release(repo: DataRepository, state: GameState, code: String, event: String, reason: Variant) -> Dictionary:
 	var changes: Array = []
 	var released := 0
 	var captives := 0
@@ -306,7 +306,7 @@ static func stand_down(repo: DataRepository, state: GameState) -> Array:
 	for code: String in codes:
 		var town := town_of(state, code)
 		var ids: Array = UnitRoster.cohort_ids_of(state, code)
-		var gone := _release(repo, state, code, code + ":stood_down", "militia of %s stood down" % _label(repo, town))
+		var gone := _release(repo, state, code, code + ":stood_down", Msg.make("army.personnel.militia_stood_down", {"town": town}))
 		if gone.has("error"):
 			continue
 		var released := int(gone["released"])

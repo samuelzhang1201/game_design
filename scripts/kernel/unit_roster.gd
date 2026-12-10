@@ -33,7 +33,7 @@ var living_cap_men := 0
 ## Each change of command: {day, from, to, reason}.
 var appointments: Array = []
 ## Why a split-off unit has no commander yet.
-var vacancy_reason := ""
+var vacancy_reason: Variant = ""
 ## Any other saved key, kept as saved.
 var extra: Dictionary = {}
 
@@ -76,7 +76,7 @@ func set_cohorts(ids: Array) -> void:
 
 ## Record a change of command (MilitaryCommanders): an appointment entry, then
 ## the new commander and his cohort ("" and "" for a vacancy).
-func appoint(day: int, person: String, cohort_id: String, reason: String) -> void:
+func appoint(day: int, person: String, cohort_id: String, reason: Variant) -> void:
 	StateTx.touch(self)
 	appointments.append({"day": day, "from": commander_id, "to": person, "reason": reason})
 	__has_appointments = true
@@ -103,7 +103,7 @@ func set_living_cap(men: int) -> void:
 
 ## A split-off unit's fresh roster: no cohorts, no commander, an empty history,
 ## and why it waits ("" for none).
-func vacate(reason: String) -> void:
+func vacate(reason: Variant) -> void:
 	StateTx.touch(self)
 	cohort_ids = []
 	commander_id = ""
@@ -111,8 +111,8 @@ func vacate(reason: String) -> void:
 	__has_commander_cohort = true
 	appointments = []
 	__has_appointments = true
-	vacancy_reason = reason
-	__has_vacancy = reason != ""
+	vacancy_reason = reason.duplicate(true) if reason is Dictionary else reason
+	__has_vacancy = not Msg.is_blank(reason)
 	revision += 1
 
 
@@ -166,7 +166,8 @@ static func from_dict(d: Dictionary) -> UnitRoster:
 		r.appointments = (a as Array).duplicate(true) if a is Array else []
 		r.__has_appointments = true
 	if d.has("vacancy_reason"):
-		r.vacancy_reason = String(d["vacancy_reason"])
+		var v: Variant = d["vacancy_reason"]
+		r.vacancy_reason = v.duplicate(true) if v is Dictionary else String(v)
 		r.__has_vacancy = true
 	for key: Variant in d:
 		if not KNOWN.has(key):
@@ -186,7 +187,7 @@ func to_dict() -> Dictionary:
 	if __has_appointments:
 		d["appointments"] = appointments.duplicate(true)
 	if __has_vacancy:
-		d["vacancy_reason"] = vacancy_reason
+		d["vacancy_reason"] = vacancy_reason.duplicate(true) if vacancy_reason is Dictionary else vacancy_reason
 	for k: Variant in extra:
 		d[k] = extra[k].duplicate(true) if extra[k] is Dictionary or extra[k] is Array else extra[k]
 	return d
@@ -203,7 +204,7 @@ func clone() -> UnitRoster:
 	if not appointments.is_empty():
 		r.appointments = appointments.duplicate(true)
 	r.__has_appointments = __has_appointments
-	r.vacancy_reason = vacancy_reason
+	r.vacancy_reason = vacancy_reason.duplicate(true) if vacancy_reason is Dictionary else vacancy_reason
 	r.__has_vacancy = __has_vacancy
 	if not extra.is_empty():
 		r.extra = extra.duplicate(true)

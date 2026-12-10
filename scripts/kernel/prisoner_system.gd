@@ -208,7 +208,7 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 	var updated: Dictionary = {}
 	var released := 0
 	var transferred := 0
-	var reason := "No surviving field controller can guard them; prisoners released as civilians: " + holder if codes.is_empty() else "Prisoners accounted for after holder defeat: " + holder
+	var reason := Msg.make("army.personnel.prisoners_unguarded", {"regiment": holder}) if codes.is_empty() else Msg.make("army.personnel.prisoners_accounted", {"regiment": holder})
 	for id: String in held:
 		var batch: Dictionary = state.prisoner_batches[id].duplicate(true)
 		var rescued := codes.is_empty()
@@ -331,9 +331,9 @@ static func _positive_whole(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value) and value > 0 and value == floor(value)
 
 static func _normalize(raw: Dictionary) -> Dictionary:
-	for key: String in ["capture_id", "reason"]:
-		if not raw.get(key) is String or String(raw[key]).strip_edges().is_empty():
-			return {"error": "Capture needs a stable ID and reason."}
+	if not raw.get("capture_id") is String or String(raw["capture_id"]).strip_edges().is_empty() \
+			or not (raw.get("reason") is String or Msg.is_message(raw.get("reason"))) or Msg.is_blank(raw["reason"]):
+		return {"error": "Capture needs a stable ID and reason."}
 	if not raw.get("participants") is Dictionary or not raw.get("changes") is Array \
 			or not raw.get("named_holders", {}) is Dictionary:
 		return {"error": "Capture needs receiver and personnel records."}
@@ -422,7 +422,7 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 		if state.prisoner_events.has(capture_id):
 			continue
 		var event: Dictionary = state.military_events.get("battle_surrender:" + order_id, {})
-		var reason := String(handoff.get("reason", ""))
+		var reason: Variant = handoff.get("reason", "")
 		var holder := String(handoff.get("captor_unit", ""))
 		var request := {"capture_id": capture_id, "battle_id": handoff.get("battle_id", 0), "round": 0,
 			"participants": {holder: 1}, "named_holders": {}, "reason": reason,

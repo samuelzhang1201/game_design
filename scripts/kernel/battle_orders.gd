@@ -217,7 +217,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
 	if changes.is_empty():
 		return {"error": "There are no surviving personnel to surrender."}
-	var reason := "The opposing commander accepts surrender; all surviving fit and wounded personnel are captured."
+	var reason := Msg.make("army.personnel.surrender_captured")
 	# Surrender and custody of previously held people commit together.
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
