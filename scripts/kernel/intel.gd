@@ -179,10 +179,10 @@ static func num(n: int) -> String:
 	return ("-" if n < 0 else "") + s + out
 
 
-static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> String:
+static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> Variant:
 	var cell := MapEconomy.cell_at(repo, px)
 	if cell < 0 or not MapManors.is_manor(repo, cell):
-		return "the open sea"
+		return Msg.make("intel.open_sea")
 	var prov := MapManors.province_of(repo, cell, state)
 	if prov == "":  # the wildlands: no province to name (final review M13)
 		return MapManors.label_of(repo, cell)

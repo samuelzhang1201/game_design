@@ -1124,7 +1124,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			sig_params = _decree(state, effects, req)
 		"SPY_SEND":
 			var to := Vector2(float(req.params["x"]), float(req.params["y"]))
-			var place := Intel.place_label(data, state, to)
+			var place: Variant = Intel.place_label(data, state, to)
 			var c := CourierSystem.dispatch_spy(data, state, to)
 			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierSystem.SPY)),
 				Msg.make("outcome.spy.fee", {"place": place}))

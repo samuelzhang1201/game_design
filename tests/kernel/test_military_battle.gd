@@ -135,7 +135,7 @@ func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 	var card := MapObjects.army_card(repo, "a", state)
 	var card_count := ""
 	for row: Array in card["fields"]:
-		if row[0] == "Under arms":
+		if row[0] == "under_arms":
 			card_count = row[1]
 	assert_eq(card_count, "576")
 	var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, "a"))

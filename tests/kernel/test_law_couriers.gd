@@ -260,7 +260,7 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	assert_false(String(card["title"]).contains("province:"))
 	var carrying := ""
 	for f: Array in card["fields"]:
-		if String(f[0]) == "Carrying":
+		if String(f[0]) == "carrying":
 			carrying = Words.text(repo, s, f[1])   # the card's words
 	assert_string_contains(carrying, "Decree: Tax rate")
 	assert_string_contains(carrying, "7")

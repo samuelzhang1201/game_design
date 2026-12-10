@@ -128,8 +128,8 @@ func test_the_town_card_shows_its_stores() -> void:
 	var rows := {}
 	for f: Array in card["fields"]:
 		rows[String(f[0])] = String(f[1])
-	assert_true(rows.has("In store"), "a realm town reads its stores")
-	assert_eq(rows["Supply lines"], "1 from here")
+	assert_true(rows.has("in_store"), "a realm town reads its stores")
+	assert_eq(rows["supply_lines"], "1 from here")
 
 func test_no_card_or_node_still_names_a_stronghold() -> void:
 	_flow()
@@ -195,9 +195,9 @@ func test_the_town_card_says_how_long_its_stores_last() -> void:
 	for f: Array in Words.worded(repo, s, MapObjects.burg_card(repo, s, town))["fields"]:
 		rows[String(f[0])] = String(f[1])
 	@warning_ignore("integer_division")
-	assert_eq(rows["Stores last"], "%d days at today's draw" % (1000 * Calendar.DAYS_PER_TICK / draw))
+	assert_eq(rows["stores_last"], "%d days at today's draw" % (1000 * Calendar.DAYS_PER_TICK / draw))
 	s.supply_lines.clear()
 	rows = {}
 	for f: Array in Words.worded(repo, s, MapObjects.burg_card(repo, s, town))["fields"]:
 		rows[String(f[0])] = String(f[1])
-	assert_false(rows.has("Stores last"), "no draw, no line to read")
+	assert_false(rows.has("stores_last"), "no draw, no line to read")

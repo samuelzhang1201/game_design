@@ -46,7 +46,7 @@ func test_noble_cadre_capture_moves_opinion_once() -> void:
 	var rows: Array = state.battles[0]["family_changes"]
 	assert_eq(rows.size(), 1)
 	var reason := Words.text(repo, state, rows[0]["reason"])
-	assert_true(reason.contains("captured") and reason.contains(BattleSystem.place_label(repo, state, state.battles[0])), reason)
+	assert_true(reason.contains("captured") and reason.contains(Words.text(repo, state, BattleSystem.place_label(repo, state, state.battles[0]))), reason)
 
 func test_replay_changes_nothing() -> void:
 	_capture("c1")

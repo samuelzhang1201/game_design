@@ -937,7 +937,7 @@ static func settle_stances(state: GameState) -> void:
 
 ## The battle's place in words, for the reasons and the report: `b` is a
 ## battle or any event carrying town, place_x_m and place_y_m.
-static func place_label(repo: DataRepository, state: GameState, b: Dictionary) -> String:
+static func place_label(repo: DataRepository, state: GameState, b: Dictionary) -> Variant:
 	if String(b["town"]) != "":
 		return String((repo.burgs.get(String(b["town"]), {}) as Dictionary).get("label", b["town"]))
 	return Intel.place_label(repo, state, ArmySystem.metres_to_pack(repo,
@@ -1118,7 +1118,7 @@ static func settle_family_losses(repo: DataRepository, state: GameState, b: Dict
 		by_unit[code].append(change)
 	var codes: Array = by_unit.keys()
 	codes.sort()
-	var place := place_label(repo, state, b)
+	var place: Variant = place_label(repo, state, b)
 	for code: String in codes:
 		var side := "att" if code in pending["att"] else "def"
 		var order := String(pending.get("unit_actions", {}).get(code, {}).get("kind", pending["contexts"][side]["kind"]))

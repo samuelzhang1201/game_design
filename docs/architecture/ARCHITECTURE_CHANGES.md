@@ -2750,3 +2750,25 @@ that no `siege_*.gd` file sets a reason or a `by` to a sentence of its own.
 - `SiegeSystem.side_label` and `host_label`, `SiegeTactics.refusal` return messages:
   word them with `Words.text`; test a refusal with `Msg.is_blank`.
 - `military_migration.organization_reason` is no longer written: read `origin_estimates`.
+
+## Step 22d1 — a card's field names are codes
+
+**Date:** 2026-12-10. Issue #564 (22d's split into 22d1–22d5 recorded there).
+
+| Before | After |
+|---|---|
+| a card's field name: English (`["Held by", …]`), which `fact_card_sections.csv` matched by its label | a code (`["held_by", …]`); the table's `fields` column lists codes, a regiment's rows its stats' keys; the detail panel words a name as `card.field.<code>` (`MapDetailPanel._field_name`) |
+| a stat's own name (`"Headcount"`, `"Under arms"`, `"Quartered in"`): English | a message (`card.field.*`); a sighting's headcount has one too |
+| `Intel.place_label` off the manors: "the open sea" | `intel.open_sea`; `Intel.place_label` and `BattleSystem.place_label` (and `MissiveWriter.battle_place`) return a name or a message, and their readers pass it on as given |
+
+A field's name may still be a message (`WarFolio`'s conduct rows on a regiment's card);
+the sections match codes only. A row's node is `Field_<code>`. The sections table's
+`label` column stays a data label (`I18N.md`, open question 9).
+
+### Breaking changes for anyone with work in progress
+
+- A card's field names are codes: match `"held_by"`, not `"Held by"`; a new field needs
+  its `card.field.<code>` line and, to stand under a heading, its code in
+  `fact_card_sections.csv`.
+- `Intel.place_label` and `BattleSystem.place_label` return a Variant: hand it on, or word
+  it with `Words.text`; never `String()` it.

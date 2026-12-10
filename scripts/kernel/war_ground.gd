@@ -121,7 +121,7 @@ static func _factor(repo: DataRepository, state: GameState, code: String, stance
 ## the days, so they are left out.
 static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array:
 	var out: Array = []
-	out.append({"text": String(r["place"]), "kind": "title"})
+	out.append({"text": r["place"], "kind": "title"})
 	if bool(r["sea"]):
 		_add(out, Msg.make("war.ground.weather", {"weather": Weather.describe_kind(repo, String(r["weather"]))}))
 		_hazard_lines(repo, r, out)

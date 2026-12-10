@@ -56,7 +56,7 @@ func test_the_sea_reads_as_open_sea() -> void:
 	var at := _sea_point()
 	var r := WarGround.reading(repo, state, at, "")
 	assert_true(bool(r["sea"]))
-	assert_eq(String(WarGround.lines(repo, r)[0]["text"]), "the open sea")
+	assert_eq(Words.text(repo, state, WarGround.lines(repo, r)[0]["text"]), "the open sea")
 
 
 func test_a_chosen_regiment_reads_its_factors_against_open_plains() -> void:

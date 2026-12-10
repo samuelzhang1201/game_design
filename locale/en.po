@@ -642,6 +642,142 @@ msgstr "{estate_lower} — {industry}, {size}"
 msgid "card.estate_size"
 msgstr "size {tier} of {of}"
 
+msgid "card.field.area"
+msgstr "Area"
+
+msgid "card.field.arrives"
+msgstr "Arrives"
+
+msgid "card.field.asking_price"
+msgstr "Asking price"
+
+msgid "card.field.battle_stance"
+msgstr "Battle stance"
+
+msgid "card.field.buildings"
+msgstr "Buildings"
+
+msgid "card.field.buys_at"
+msgstr "Buys at"
+
+msgid "card.field.carrying"
+msgstr "Carrying"
+
+msgid "card.field.changed_hands"
+msgstr "Changed hands"
+
+msgid "card.field.chief_good"
+msgstr "Chief good"
+
+msgid "card.field.controlled_by"
+msgstr "Controlled by"
+
+msgid "card.field.culture"
+msgstr "Culture"
+
+msgid "card.field.defence"
+msgstr "Defence"
+
+msgid "card.field.estate"
+msgstr "Estate"
+
+msgid "card.field.features"
+msgstr "Features"
+
+msgid "card.field.ground"
+msgstr "Ground"
+
+msgid "card.field.group"
+msgstr "Group"
+
+msgid "card.field.hazard"
+msgstr "Hazard"
+
+msgid "card.field.headcount"
+msgstr "Headcount"
+
+#. a card's field name, by its code (MapObjects, CourierCard, Sighting; the detail panel words it; I18N step 22d1)
+msgid "card.field.held_by"
+msgstr "Held by"
+
+msgid "card.field.in_store"
+msgstr "In store"
+
+msgid "card.field.land"
+msgstr "Land"
+
+msgid "card.field.last_known_near"
+msgstr "Last known near"
+
+msgid "card.field.manors"
+msgstr "Manors"
+
+msgid "card.field.ordered"
+msgstr "Ordered"
+
+msgid "card.field.people"
+msgstr "People"
+
+msgid "card.field.population"
+msgstr "Population"
+
+msgid "card.field.production"
+msgstr "Production"
+
+msgid "card.field.province"
+msgstr "Province"
+
+msgid "card.field.quartered_in"
+msgstr "Quartered in"
+
+msgid "card.field.regiments"
+msgstr "Regiments"
+
+msgid "card.field.seat"
+msgstr "Seat"
+
+msgid "card.field.sells_for"
+msgstr "Sells for"
+
+msgid "card.field.sighted"
+msgstr "Sighted"
+
+msgid "card.field.slots"
+msgstr "Slots"
+
+msgid "card.field.stores_last"
+msgstr "Stores last"
+
+msgid "card.field.supply_lines"
+msgstr "Supply lines"
+
+msgid "card.field.tax"
+msgstr "Tax"
+
+msgid "card.field.terrain"
+msgstr "Terrain"
+
+msgid "card.field.towns"
+msgstr "Towns"
+
+msgid "card.field.treasury"
+msgstr "Treasury"
+
+msgid "card.field.type"
+msgstr "Type"
+
+msgid "card.field.under_arms"
+msgstr "Under arms"
+
+msgid "card.field.value"
+msgstr "Value"
+
+msgid "card.field.wealth"
+msgstr "Wealth"
+
+msgid "card.field.weather"
+msgstr "Weather"
+
 msgid "card.gold"
 msgstr "{gold} gold"
 
@@ -1195,6 +1331,9 @@ msgstr "thousands"
 
 msgid "intel.none"
 msgstr "none"
+
+msgid "intel.open_sea"
+msgstr "the open sea"
 
 msgid "intel.reported"
 msgstr "{exact} (he reported {claimed})"

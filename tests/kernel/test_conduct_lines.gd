@@ -164,7 +164,7 @@ func test_under_arms_excludes_the_deserted() -> void:
 	var card := MapObjects.army_card(repo, code, state)
 	var shown := ""
 	for f: Array in card["fields"]:
-		if _name(f[0]) == "Under arms":
+		if _name(f[0]) == "under_arms":
 			shown = str(f[1])
 	assert_eq(shown, str(heads - 30))
 

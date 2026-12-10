@@ -339,11 +339,11 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 			continue
 		if String(e["kind"]).begins_with("raid_"):
 			facts.append(MissiveLog.words("%s@%s.%d" % [e["kind"], e["host"], int(e.get("day", 0))], Msg.make("letter.label.raid"),
-				letter_words(String(e["kind"]), {"place": String(e.get("place", "")),
+				letter_words(String(e["kind"]), {"place": e.get("place", ""),
 					"spoils": int(e.get("spoils", 0)), "plunder": int(e.get("plunder", 0))})))
 			continue
 		var id := int(e["battle_id"])
-		var place := battle_place(repo, state, at.get(id, {}))
+		var place: Variant = battle_place(repo, state, at.get(id, {}))
 		match String(e["kind"]):
 			"battle_event":
 				var receipt_row: Dictionary = e.get("receipt", {})
@@ -526,7 +526,7 @@ static func _arm_word(repo: DataRepository, code: String) -> String:
 ## `letter.battle.raid_rumour*` lines.
 static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) -> Dictionary:
 	var at := ArmySystem.metres_to_pack(repo, at_m)
-	var place := Intel.place_label(repo, state, at)
+	var place: Variant = Intel.place_label(repo, state, at)
 	return MissiveLog.make("rumour", "rumour", state.absolute_day(), MissiveLog.subject("point", "", -1, at),
 		letter_words("raid_rumour_title", {}),
 		[MissiveLog.words("word", Msg.make("letter.label.border_word"), letter_words("raid_rumour", {"place": place}))])
@@ -575,7 +575,7 @@ static func _host_at_m(repo: DataRepository, state: GameState, host: String) -> 
 
 
 ## Where a battle was fought, in words ("" with no event to ask).
-static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) -> String:
+static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) -> Variant:
 	return "" if e.is_empty() else BattleSystem.place_label(repo, state, e)
 
 
@@ -585,7 +585,7 @@ static func battle_place(repo: DataRepository, state: GameState, e: Dictionary) 
 ## intel_facts `foe_losses`); no side's strength and no odds (they would give
 ## the enemy's strength away). Then a line per regiment of OURS (its dead,
 ## wounded and morale change, and why) — never a foe's — and one per departure.
-static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, place: String,
+static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, place: Variant,
 		facts: Array) -> void:
 	var id := int(e["battle_id"])
 	var n := int(e["round"])

@@ -220,7 +220,8 @@ func test_place_label_names_the_manor_and_its_province() -> void:
 
 func test_place_label_names_the_open_sea() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	assert_eq(Intel.place_label(repo, s, Vector2(-999999.0, -999999.0)), "the open sea")
+	assert_eq(Intel.place_label(repo, s, Vector2(-999999.0, -999999.0)), Msg.make("intel.open_sea"))
+	assert_eq(Words.text(repo, s, Intel.place_label(repo, s, Vector2(-999999.0, -999999.0))), "the open sea")
 
 
 ## Task 10's look check: a spy who counted nobody read
@@ -436,7 +437,7 @@ func test_place_label_drops_empty_parentheses() -> void:
 	for id: int in ids:
 		if MapManors.province_of(repo, id, s) != "":
 			continue
-		var got := Intel.place_label(repo, s, MapTerrain.cell_center(repo, repo.cells[id]))
+		var got := Words.text(repo, s, Intel.place_label(repo, s, MapTerrain.cell_center(repo, repo.cells[id])))
 		assert_false(got.contains("()"), got)
 		assert_eq(got, MapManors.label_of(repo, id))
 		return

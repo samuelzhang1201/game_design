@@ -480,9 +480,10 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 			else Msg.make("sighting.card.regiment_of", {"kingdom_label": kingdom_label}),
 		# a host's name opens with its kingdom's: the initial is the kingdom's then
 		"kingdom_code": kingdom, "initial": (kingdom_label if label is Dictionary else String(label)).substr(0, 1), "piece": piece,
-		"stats": [{"key": "army_total", "text": men_text, "tooltip": Msg.make("sighting.card.headcount", {"men_text": men_text})}],
+		"stats": [{"key": "army_total", "text": men_text, "tooltip": Msg.make("sighting.card.headcount", {"men_text": men_text}),
+			"label": Msg.make("card.field.headcount")}],
 		"rates": [], "features": [], "production": [], "actions": [],
-		"fields": [["Under arms", men_text], ["Last known near", Intel.place_label(repo, state, at)],
-			["Sighted", line_of(repo, state, g)]],
+		"fields": [["under_arms", men_text], ["last_known_near", Intel.place_label(repo, state, at)],
+			["sighted", line_of(repo, state, g)]],
 		"known": "army", "center": at, "ask": "", "stat_columns": 2,
 	}

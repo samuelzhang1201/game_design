@@ -421,7 +421,7 @@ func _trade_fields(card: Dictionary) -> Array:
 		var names: Array[String] = []
 		for key in features:
 			names.append(String((session.kernel.data.resource_icons.get(String(key), {}) as Dictionary).get("label", key)))
-		out.append(["Features", ", ".join(names)])
+		out.append(["features", ", ".join(names)])
 	var production: Array = card.get("production", [])
 	if not production.is_empty():
 		var goods := VBoxContainer.new()
@@ -437,9 +437,9 @@ func _trade_fields(card: Dictionary) -> Array:
 				row.add_child(icon)
 			row.add_child(_line("%s %s" % [String(p["label"]), _num(float(p["units"]))]))
 			goods.add_child(row)
-		out.append(["Production", "", goods])
+		out.append(["production", "", goods])
 	for spec in [["wealth", "wealth"], ["town_treasury", "treasury"]]:
-		out.append([String((session.kernel.data.resource_icons.get(String(spec[0]), {}) as Dictionary).get("label", spec[1])),
+		out.append([String(spec[1]),
 			UiPalette.format_int(roundi(float(card.get(String(spec[1]), 0.0))))])
 	return out
 
@@ -514,7 +514,7 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 		var mine: Array = []
 		for want: String in sec["fields"]:
 			for i in field_rows.size():
-				if not placed.has(i) and String(field_rows[i][0]) == want:
+				if not placed.has(i) and field_rows[i][0] is String and field_rows[i][0] == want:
 					mine.append(field_rows[i])
 					placed[i] = true
 		if mine.is_empty():
@@ -555,34 +555,54 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 
 ## A card's stats as fields: [label, text, stat], the label the stat's own or
 ## its resource_icons.csv row's.
-## A card's fields with a message label or value worded (WarFolio's conduct
-## rows are messages); a field's other entries kept.
+## A card's fields with a message value worded; a field's name kept, a code
+## the sections match or a message (WarFolio's conduct rows), worded by
+## _field_name; a field's other entries kept.
 static func _worded_fields(data: DataRepository, state: GameState, fields: Array) -> Array:
 	var out: Array = []
 	for f: Array in fields:
 		var row := f.duplicate()
-		for i in mini(2, row.size()):
-			row[i] = Words.text(data, state, row[i])
+		if row.size() > 1:
+			row[1] = Words.text(data, state, row[1])
 		out.append(row)
 	return out
+
+
+## A field's name in words: a stat's own (its label, else its resource_icons.csv
+## row's), a message's, or a code's (`card.field.<code>`).
+static func _field_name(data: DataRepository, state: GameState, f: Array) -> String:
+	if f.size() >= 3 and f[2] is Dictionary:
+		var st: Dictionary = f[2]
+		if st.has("label"):
+			return Words.text(data, state, st["label"])
+		var key := String(st["key"])
+		return String((data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+	if f[0] is String:
+		return Words.text(data, state, Msg.make("card.field." + String(f[0])))
+	return Words.text(data, state, f[0])
+
+
+## A field's code, for its row's node name; "" for a message's.
+static func _code(f: Array) -> String:
+	return String(f[0]) if f[0] is String else ""
 
 
 func _stat_fields(stats: Array) -> Array:
 	var out: Array = []
 	for st: Dictionary in stats:
 		var key := String(st["key"])
-		out.append([String(st.get("label", (session.kernel.data.resource_icons.get(key, {}) as Dictionary).get("label", key))),
-			String(st["text"]), st])
+		out.append([key, String(st["text"]), st])
 	return out
 
 
 ## One field's row; a stat's (a third element) keeps its tooltip on label and
 ## value and writes a warning in CardWarn.
 func _fact_row(f: Array) -> HBoxContainer:
+	var data := session.kernel.data
 	if f.size() < 3:
-		return _field_row(String(f[0]), _line(String(f[1])))
+		return _field_row(_field_name(data, session.kernel.state, f), _line(String(f[1])), _code(f))
 	if f[2] is Control:
-		return _field_row(String(f[0]), f[2])
+		return _field_row(_field_name(data, session.kernel.state, f), f[2], _code(f))
 	var st: Dictionary = f[2]
 	var key := String(st["key"])
 	var tip := Words.text(session.kernel.data, session.kernel.state, st["tooltip"])
@@ -593,7 +613,7 @@ func _fact_row(f: Array) -> HBoxContainer:
 	value.tooltip_text = tip
 	value.mouse_filter = Control.MOUSE_FILTER_PASS
 	_stat_cells[key] = value
-	var row := _field_row(String(f[0]), value)
+	var row := _field_row(_field_name(data, session.kernel.state, f), value, _code(f))
 	var l: Label = row.get_meta("field_label")
 	l.tooltip_text = tip
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -697,9 +717,9 @@ func _section_head(sec: Dictionary) -> Label:
 
 ## One fact: its label top-aligned beside its value (critic 2026-11-26: a
 ## label centred against a value of ten lines sat far below where it began).
-func _field_row(label: String, value: Control) -> HBoxContainer:
+func _field_row(label: String, value: Control, code := "") -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.name = "Field_" + label.validate_node_name()
+	row.name = "Field_" + (code if code != "" else label).validate_node_name()
 	row.add_theme_constant_override("separation", int(session.kernel.data.bal("ui_card_field_gap_px")))
 	var l := _line(label, &"CardStatName")
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
