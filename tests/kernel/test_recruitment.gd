@@ -520,7 +520,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	var conflict_hash := SaveLoad.state_hash(conflict)
 	var refused := MilitaryReorganization.reconcile(repo, conflict)
 	assert_true(refused.has("error"))
-	assert_true(String(refused.get("error", "")).contains("already exists"))
+	assert_true(Msg.key_of(refused.get("error", "")).ends_with("already_exists"))
 	assert_eq(SaveLoad.state_hash(conflict), conflict_hash, "failed future-unit allocation publishes no reservations or payment changes")
 	var migrated := MilitaryBootstrap.migrate(repo, state)
 	assert_false(migrated.has("error"), str(migrated))

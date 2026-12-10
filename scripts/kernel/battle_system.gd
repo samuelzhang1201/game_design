@@ -57,7 +57,7 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 ## they neither deal nor take a round (spec 2026-12-03-battle-standoff-and-lanes-design.md).
 static func participants(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> Array:
 	return (battle[side] as Array).filter(func(code: String) -> bool:
-		return BattleGroups.standing_off(repo, state, battle, code) == "")
+		return Msg.is_blank(BattleGroups.standing_off(repo, state, battle, code)))
 
 
 static func attack_supply(repo: DataRepository, bite: int) -> int:
@@ -209,13 +209,13 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, los
 	for code: String in codes:
 		var entry := Units.record(state, code)
 		if entry.is_empty() or not state.military_rosters.has(code):
-			return {"error": "Battle participant has no active personnel record: " + code}
+			return {"error": Msg.diag("battle_system.battle_participant_no_active_personnel", {"detail": code})}
 		var ids: Array = state.military_rosters[code].cohort_ids
 		if ids.is_empty():
-			return {"error": "Battle participant has no personnel cohorts: " + code}
+			return {"error": Msg.diag("battle_system.battle_participant_no_personnel_cohorts", {"detail": code})}
 		for id: String in ids:
 			if not state.military_cohorts.has(id):
-				return {"error": "Battle participant is missing personnel cohort: " + id}
+				return {"error": Msg.diag("battle_system.battle_participant_missing_personnel_cohort", {"detail": id})}
 		var fit := MilitaryRoster.fit(state, code)
 		fits.append(fit)
 		total_fit += fit
@@ -258,7 +258,7 @@ static func _plan_side(repo: DataRepository, state: GameState, codes: Array, los
 static func apply_round(repo: DataRepository, state: GameState, codes_att: Array, codes_def: Array,
 		tier: Dictionary, reason: Variant, stance_fn: Callable = Callable(), event_id: String = "") -> Dictionary:
 	if event_id.strip_edges().is_empty() or Msg.is_blank(reason):
-		return {"error": "A battle round needs a stable event ID and a reason."}
+		return {"error": Msg.diag("battle_system.battle_round_needs_stable_event")}
 	var att := codes_att.duplicate()
 	var def := codes_def.duplicate()
 	att.sort()
@@ -266,14 +266,14 @@ static func apply_round(repo: DataRepository, state: GameState, codes_att: Array
 	var seen: Dictionary = {}
 	for code: String in att + def:
 		if seen.has(code):
-			return {"error": "A unit cannot participate twice in the same battle round."}
+			return {"error": Msg.diag("battle_system.unit_cannot_participate_twice_same")}
 		seen[code] = true
 	var request := {"kind": "battle_round", "att": att, "def": def,
 		"tier": tier.duplicate(true), "reason": reason}
 	if state.military_events.has(event_id):
 		var previous: Dictionary = state.military_events[event_id]
 		if previous["request"] != request:
-			return {"error": "Battle round ID was already used for a different outcome."}
+			return {"error": Msg.diag("battle_system.battle_round_id_was_already")}
 		return previous["result"].duplicate(true)
 	var out: Dictionary = {}
 	var orders: Array = []
@@ -803,7 +803,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 	var place := Vector2i(int(b.place_x_m), int(b.place_y_m))
 	var why := {}
 	if not BattleGroups.refresh(repo, state, b, why):
-		_decline(state, p, f, b, String(why.reason), events)
+		_decline(state, p, f, b, why.reason, events)
 		return false
 	state.foe_next_id += 1
 	state.battles.append(b)
@@ -826,7 +826,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 ## the player hears it once per standoff (`contact_declined`: foe -> the last
 ## day it was declined, on the player's regiment; a day's gap is a new one) as
 ## {kind: "declined", battle_id: -1, att, def, town, place_x_m, place_y_m, reason}.
-static func _decline(state: GameState, p: String, f: String, b: Dictionary, reason: String, events: Array) -> void:
+static func _decline(state: GameState, p: String, f: String, b: Dictionary, reason: Variant, events: Array) -> void:
 	var today := state.absolute_day()
 	var seen: Dictionary = Units.record(state, p).get_or_add("contact_declined", {})
 	var last := int(seen.get(f, -2))
@@ -874,14 +874,14 @@ static func step_battle(repo: DataRepository, state: GameState, battle_id: int) 
 	if not battle.is_empty():
 		if not battle.has("pending_round") and int(battle.get("geometry_version", 0)) != 1:
 			if not state.day_resolution.is_empty():
-				battle.geometry_deferred_reason = "Historical day finishes before a newly computed physical round"
+				battle.geometry_deferred_reason = Msg.diag("battle_system.historical_day_before_round")
 				return {"status": "complete", "events": []}
 			var admission := MilitaryReorganization.reconcile(repo, state)
 			if admission.status == "error": return {"status": "error", "error": admission.error, "events": []}
 			if admission.status == "deferred": return {"status": "complete", "events": []}
 			battle = battle_by_id(state, battle_id)
 		if not battle.has("pending_round") and not BattleGroups.refresh(repo, state, battle):
-			return {"status": "error", "error": "Battle rows cannot admit current fit personnel without overlap", "events": []}
+			return {"status": "error", "error": Msg.diag("battle_system.battle_rows_cannot_admit_current"), "events": []}
 		var had_commanders := battle.has("commanders")
 		var previous: Dictionary = battle.get("commanders", {}).duplicate(true)
 		var leadership := BattleCommand.update_battle(repo, state, battle)
@@ -1364,7 +1364,7 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, rout: S
 		var other := "def" if side == "att" else "att"
 		for code: String in codes:
 			# A unit still standing off was not in the round: its odds and rout are not its own.
-			var out_of_round := BattleGroups.standing_off(repo, state, b, code) != ""
+			var out_of_round := not Msg.is_blank(BattleGroups.standing_off(repo, state, b, code))
 			var why := exit_why(repo, state, code, side, "none" if out_of_round else rout,
 				1000 if out_of_round else (odds if side == "att" else 1000 - odds))
 			if TownMilitia.town_of(state, code) != "" \

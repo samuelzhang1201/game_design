@@ -66,21 +66,21 @@ func test_blocked_unit_is_formed_where_it_stops() -> void:
 
 func test_standing_off_reasons() -> void:
 	var f := _fixture()
-	assert_true(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a).begins_with("Forming"))
+	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), Msg.make("battle.reason.forming"))
 	var d: int = f.state.absolute_day()
 	f.battle["standoff"] = true
 	f.battle["formed_day"] = {f.a: d}
-	var why := "Standing off: formed on day %d, may fight from day %d" % [d, d + 1]
+	var why := Msg.make("battle.reason.standing_off", {"formed": d, "from": d + 1})
 	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), why)
 	f.state.day += 1
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
+	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a)))
 
 
 func test_legacy_battle_is_never_standing_off() -> void:
 	var f := _fixture()
 	f.battle.rounds = 3
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.enemy), "")
+	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a)))
+	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.enemy)))
 	_day(f)
 	assert_false(f.battle.has("standoff"))
 	assert_false(f.battle.has("formed_day"))
@@ -89,13 +89,13 @@ func test_legacy_battle_is_never_standing_off() -> void:
 func test_town_battle_is_never_standing_off() -> void:
 	var f := _fixture()
 	f.battle.town = "any_town"
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
+	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a)))
 
 
 func test_off_when_days_is_zero() -> void:
 	var f := _fixture()
 	f.repo.balance["battle_standoff_days"] = 0
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
+	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a)))
 
 
 func test_formed_day_survives_json() -> void:
@@ -236,7 +236,7 @@ func test_both_sides_step_to_the_middle_once_the_fight_is_joined() -> void:
 	assert_eq(BattleRanged.share(f.repo, f.state, f.enemy), 0, "foot against foot")
 	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	var d := _formed_on_lines(f)   # day D, attacking all along: on its line, no closing
-	assert_ne(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a), "")
+	assert_false(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.a)))
 	assert_eq(BattleGroups.line_offset_m(f.repo, f.state, f.battle, f.a), Vector2i.ZERO, "on its saved place")
 	_day(f)
 	assert_eq(f.state.absolute_day(), d + 1)
@@ -459,7 +459,7 @@ func test_attacking_archers_step_into_bow_range_and_never_close() -> void:
 	f.battle.actions = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	f.state.regiments[archer]["supplies"] = 100000
 	for i in 8: _day(f)
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, archer), "", "clear of the stand-off")
+	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, archer)), "clear of the stand-off")
 	assert_gt(int(BattleRanged.counts(f.repo, f.state, f.battle, archer).firing), 0, "in bow range: it shoots")
 	assert_gt(int(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing), 0, "the holder shoots back")
 	assert_false(BattleRanged.touching(f.repo, f.battle, archer, f.state), "never closes to contact")

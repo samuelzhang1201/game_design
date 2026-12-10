@@ -6,7 +6,7 @@ const CATEGORIES: Array[String] = ["training", "morale", "discipline", "supply",
 ## Add deviations within a category before one clamp and one whole-power truncation.
 static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 	if base < 0:
-		return {"error": "Battle strength base cannot be negative"}
+		return {"error": Msg.diag("battle_strength.battle_strength_base_cannot_negative")}
 	var seen: Dictionary = {}
 	var groups: Dictionary = {}
 	var ordered: Array[Dictionary] = factors.duplicate(true)
@@ -14,21 +14,21 @@ static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 		var source := String(factor.get("source", ""))
 		var category := String(factor.get("category", ""))
 		if source.strip_edges().is_empty() or seen.has(source):
-			return {"error": "Battle strength source is empty or repeated: " + source}
+			return {"error": Msg.diag("battle_strength.battle_strength_source_empty_repeated", {"detail": source})}
 		if not CATEGORIES.has(category) or Msg.is_blank(factor.get("reason", "")):
-			return {"error": "Battle strength needs a known category and a reason: " + source}
+			return {"error": Msg.diag("battle_strength.battle_strength_needs_known_category", {"detail": source})}
 		for key: String in ["permille", "min_permille", "max_permille"]:
 			if not factor.get(key) is int:
-				return {"error": "Battle strength needs integer " + key + ": " + source}
+				return {"error": Msg.diag("battle_strength.battle_strength_needs_integer", {"detail": key + ": " + source})}
 		var lower := int(factor["min_permille"])
 		var upper := int(factor["max_permille"])
 		if lower < 0 or upper < lower:
-			return {"error": "Battle strength bounds are invalid: " + source}
+			return {"error": Msg.diag("battle_strength.battle_strength_bounds_invalid", {"detail": source})}
 		if not groups.has(category):
 			groups[category] = {"permille": 1000, "min_permille": lower, "max_permille": upper}
 		var group: Dictionary = groups[category]
 		if int(group["min_permille"]) != lower or int(group["max_permille"]) != upper:
-			return {"error": "Battle strength category bounds disagree: " + category}
+			return {"error": Msg.diag("battle_strength.battle_strength_category_bounds_disagree", {"detail": category})}
 		group["permille"] += int(factor["permille"]) - 1000
 		seen[source] = true
 	ordered.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -58,16 +58,16 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var reg := Units.row(repo, code, state)
 	var entry := Units.record_or_start(repo, state, code)
 	if reg.is_empty() or entry.is_empty():
-		return {"error": "Unknown battle unit: " + code}
+		return {"error": Msg.diag("battle_strength.unknown_battle_unit", {"detail": code})}
 	var capacity := ArmySystem.personnel_capacity(repo, reg)
 	var all_fit := ArmySystem.fit_count(repo, state, code)
 	var guards := PrisonerBurden.guard_count(repo, state, code)
 	var candidate := melee >= 0
-	if candidate and (guards < 0 or guards > all_fit): return {"error": "Guards exceed fit personnel: " + code}
+	if candidate and (guards < 0 or guards > all_fit): return {"error": Msg.diag("battle_strength.guards_exceed_fit_personnel", {"detail": code})}
 	if candidate and (firing < 0 or melee + firing > all_fit):
-		return {"error": "Eligible melee and fire exceed fit personnel: " + code}
+		return {"error": Msg.diag("battle_strength.eligible_melee_fire_exceed_fit", {"detail": code})}
 	var fit := all_fit - guards
-	if candidate and capacity < 0: return {"error": "Invalid equipment or crew row: " + code}
+	if candidate and capacity < 0: return {"error": Msg.diag("battle_strength.invalid_equipment_crew_row", {"detail": code})}
 	var quality := MilitaryQuality.profile(repo, state, code)
 	var development := DevelopmentSystem.arm_permille(repo, state, ArmySystem.realm_of(repo, code, state))
 	var equipment := 0

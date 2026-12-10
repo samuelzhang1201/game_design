@@ -137,7 +137,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	assert_eq(int(session.kernel.state.day_resolution.get("battle_index", -1)), 0)
 	assert_eq(int(battle["rounds"]), 0)
 	assert_eq(int(Units.record(session.kernel.state, attacker)["supplies"]), food)
-	assert_false(String(out.get("error", "")).is_empty())
+	assert_false(Msg.is_blank(out.get("error", "")))
 
 func test_failed_legacy_personnel_import_does_not_replace_current_reign() -> void:
 	session.run(&"restart")

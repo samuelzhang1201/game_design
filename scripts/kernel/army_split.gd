@@ -82,7 +82,7 @@ static func opening_sources(repo: DataRepository) -> Dictionary:
 static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 	var cap := int(repo.bal("army_living_cap_men"))
 	var rows: Array = repo.world_table("military", "regiments").values()
-	var error := _configuration_error(repo, rows, cap, unpartitioned)
+	var error: Variant = _configuration_error(repo, rows, cap, unpartitioned)
 	if not error.is_empty():
 		return {"error": error, "roster": {}, "seats": {}}
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -134,7 +134,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 				var unit := _unit(repo, row, arm_row, i, parts.size(), int(parts[i]), armed == 1)
 				unit["camp_town"] = town
 				if not _place(repo, unit, centre, arm, taken, town, unpartitioned):
-					return {"error": "No legal opening camp for " + String(unit.regiment_code), "roster": {}, "seats": {}}
+					return {"error": Msg.diag("army_split.no_legal_opening_camp", {"detail": String(unit.regiment_code)}), "roster": {}, "seats": {}}
 				roster[String(unit["regiment_code"])] = unit
 	var ks := guns.keys()
 	ks.sort()
@@ -145,7 +145,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 			var t_town := String(train["camp_town"])
 			var t_centre: Vector2i = ArmyGround.town_point_m(repo, t_town) if t_town != "" else home[k]["centre"]
 			if not _place(repo, train, t_centre, String(train["_arm"]), taken, t_town, unpartitioned):
-				return {"error": "No legal opening camp for " + String(train.regiment_code), "roster": {}, "seats": {}}
+				return {"error": Msg.diag("army_split.no_legal_opening_camp", {"detail": String(train.regiment_code)}), "roster": {}, "seats": {}}
 			train.erase("_arm")
 			roster[String(train["regiment_code"])] = train
 	if not unpartitioned:
@@ -169,7 +169,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 		@warning_ignore("integer_division")
 		var element_cap := cap / crew
 		var amounts := halves(int(source.get(arm, 0)), element_cap)
-		if amounts.is_empty(): return {"error": "Equipment crew exceeds the preview personnel cap: " + arm}
+		if amounts.is_empty(): return {"error": Msg.diag("army_split.equipment_crew_exceeds_preview_personnel", {"detail": arm})}
 		var paths: Array[String] = []
 		MilitaryReorganization.collect_paths(int(source.get(arm, 0)), element_cap, "", paths)
 		var parts: Array = source.source_parts.duplicate(true)
@@ -177,7 +177,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 		for i: int in amounts.size():
 			var row := source.duplicate(true)
 			var child := code if i == 0 else code + ":living:v2:" + paths[i]
-			if i > 0 and roster.has(child): return {"error": "Opening preview unit ID collision: " + child}
+			if i > 0 and roster.has(child): return {"error": Msg.diag("army_split.opening_preview_unit_id_collision", {"detail": child})}
 			row.regiment_code = child
 			if amounts.size() > 1: row.label = String(source.label) + " " + roman(i + 1)
 			if i > 0 and row.get("is_naval", "0") == "1": row.parent_code = code
@@ -201,16 +201,16 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 
 ## Validate the whole construction before placing any unit. Callers must
 ## propagate refusal instead of creating a campaign with a partial army.
-static func _configuration_error(repo: DataRepository, rows: Array, cap: int, unpartitioned := false) -> String:
+static func _configuration_error(repo: DataRepository, rows: Array, cap: int, unpartitioned := false) -> Variant:
 	if cap <= 0:
-		return "Army personnel split cap must be positive."
+		return Msg.diag("army_split.army_personnel_split_cap_positive")
 	for row: Dictionary in rows:
 		for arm: String in repo.world_table("military", "unit_types"):
 			if int(float(row.get(arm, 0))) <= 0:
 				continue
 			var crew_text := String(repo.world_row("military", "unit_types", arm).get("crew", ""))
 			if not crew_text.is_valid_int() or int(crew_text) <= 0:
-				return "Army arm %s requires a positive whole crew size." % arm
+				return Msg.diag("army_split.crew_not_positive_whole", {"arm": arm})
 		if String(row.get("is_naval", "0")) == "1":
 			continue
 		for arm_row: Dictionary in repo.army_split:
@@ -219,9 +219,9 @@ static func _configuration_error(repo: DataRepository, rows: Array, cap: int, un
 				continue
 			var crew := int(repo.world_row("military", "unit_types", arm).get("crew", 0))
 			if crew <= 0:
-				return "Army arm %s requires a positive crew size." % arm
+				return Msg.diag("army_split.crew_not_positive", {"arm": arm})
 			if crew > cap and not unpartitioned:
-				return "Army arm %s crew exceeds the personnel split cap." % arm
+				return Msg.diag("army_split.crew_exceeds_cap", {"arm": arm})
 	return ""
 
 
@@ -411,12 +411,12 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 	var code := String(unit.get("regiment_code", ""))
 	var realm := String(unit.get("kingdom_code", ""))
 	if unit.has("organization_arm") and not types.has(String(unit.organization_arm)):
-		return {"error": "Invalid saved organization arm: " + code}
+		return {"error": Msg.diag("army_split.invalid_saved_organization_arm", {"detail": code})}
 	if code.is_empty() or not repo.kingdoms.has(realm):
-		return {"error": "Saved equipment needs a known realm and unit ID."}
+		return {"error": Msg.diag("army_split.saved_equipment_needs_known_realm")}
 	for arm: String in types:
 		if not is_whole_count(unit.get(arm, 0)) or not is_whole_count(types[arm].get("crew", 0)) or int(types[arm].get("crew", 0)) <= 0:
-			return {"error": "Invalid saved equipment or crew: " + code}
+			return {"error": Msg.diag("army_split.invalid_saved_equipment_crew", {"detail": code})}
 	if reconstructed:
 		var originals := repo.world_table("military", "regiments")
 		var pooled := false
@@ -442,7 +442,7 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 					weights.append(int(source["artillery"]))
 			if sources.is_empty():
 				if not repo.provinces.has(String(unit.get("province_code", ""))):
-					return {"error": "Saved royal train has no documented or estimated origin."}
+					return {"error": Msg.diag("army_split.saved_royal_train_no_documented")}
 				var estimated := _migration_part(unit, "artillery", int(unit["artillery"]), int(types["artillery"]["crew"]))
 				estimated["origin_basis"] = "estimated_saved_garrison"
 				estimated["origin_reason"] = "Original pooled sources unrecorded; origin estimated from saved garrison province " + String(unit["province_code"])
@@ -455,12 +455,12 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 			var parent := String(unit.get("parent_code", ""))
 			var source: Dictionary = originals.get(parent if parent != "" else code, {})
 			if source.is_empty() or source.get("kingdom_code", "") != realm:
-				return {"error": "Saved unit has no documented parent origin: " + code}
+				return {"error": Msg.diag("army_split.saved_unit_no_documented_parent", {"detail": code})}
 			for arm: String in types:
 				var count := int(unit.get(arm, 0))
 				if count > 0:
 					if int(source.get(arm, 0)) <= 0:
-						return {"error": "Saved parent did not supply this arm: " + code}
+						return {"error": Msg.diag("army_split.saved_parent_did_not_supply", {"detail": code})}
 					parts.append(_migration_part(source, arm, count, int(types[arm]["crew"])))
 	var totals: Dictionary = {}
 	for part: Dictionary in parts:
@@ -469,11 +469,11 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 				or String(part.get("regiment_code", "")).is_empty() \
 				or not is_whole_count(part.get("equipment_count", -1)) or int(part.get("equipment_count", 0)) <= 0 \
 				or not is_whole_count(part.get("crew_per_element", -1)) or int(part.get("crew_per_element", 0)) != int(types[arm]["crew"]):
-			return {"error": "Invalid saved equipment provenance: " + code}
+			return {"error": Msg.diag("army_split.invalid_saved_equipment_provenance", {"detail": code})}
 		totals[arm] = int(totals.get(arm, 0)) + int(part["equipment_count"])
 	for arm: String in types:
 		if int(totals.get(arm, 0)) != int(unit.get(arm, 0)):
-			return {"error": "Saved equipment and origin counts disagree: " + code}
+			return {"error": Msg.diag("army_split.saved_equipment_origin_counts_disagree", {"detail": code})}
 	return {"parts": parts, "reconstructed": reconstructed}
 
 static func _migration_part(source: Dictionary, arm: String, count: int, crew: int) -> Dictionary:

@@ -347,7 +347,9 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 ## The integrity and migration reasons are developer diagnostics (I18N.md §9,
 ## step 22b): a file moved returns no English reason — no `return "…"` and no
 ## `"error": "…"` holding words; it returns Msg.diag("<file>.<what>", params).
-const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd"]
+const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd",
+	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "military_reorganization.gd", "army_split.gd",
+	"military_roster.gd"]
 
 
 func test_integrity_reasons_are_diagnostics() -> void:
