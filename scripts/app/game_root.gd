@@ -342,7 +342,7 @@ func bgm_player() -> AudioStreamPlayer:
 
 ## Both menus' last row, the same words in both.
 func quit_button() -> Button:
-	var b := GameSettings.menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: leave_war_room(get_tree().quit))
+	var b := GameSettings.menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: leave_war_room(get_tree().quit), "Quit")
 	b.name = "Quit"
 	return b
 

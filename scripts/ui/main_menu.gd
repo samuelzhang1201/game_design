@@ -115,18 +115,18 @@ func _build_menu() -> void:
 	var rule := HSeparator.new()
 	rule.add_theme_constant_override("separation", 10)
 	_menu_col.add_child(rule)
-	var start := _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.start"), _start)
+	var start := _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.start"), _start, "StartGame")
 	# The screen's one primary action, said where the player looks for it
 	# rather than in a footer line (the footer read as a
 	# debug hint).
 	UiPalette.primary_button(start, 18)
 	start.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.start_tip")
 	_menu_col.add_child(start)
-	_menu_col.add_child(_menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.load"), _on_load_pressed))
+	_menu_col.add_child(_menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.load"), _on_load_pressed, "LoadGame"))
 	for b: Button in settings:
 		_menu_col.add_child(b)
 	if quit == null:
-		quit = _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: get_tree().quit())
+		quit = _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: get_tree().quit(), "QuittoDesktop")
 		quit.name = "Quit"
 	_menu_col.add_child(quit)
 	_status = Label.new()
@@ -135,9 +135,11 @@ func _build_menu() -> void:
 	_status.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
 	_menu_col.add_child(_status)
 
-func _menu_button(label: String, handler: Callable) -> Button:
+## Its node is named `node_name`, never by its words (they change with the
+## language).
+func _menu_button(label: String, handler: Callable, node_name: String) -> Button:
 	var btn := Button.new()
-	btn.name = label.replace(" ", "")
+	btn.name = node_name
 	btn.text = label
 	btn.focus_mode = Control.FOCUS_NONE
 	UiPalette.command_button(btn)
@@ -206,7 +208,7 @@ func _fill_living_title() -> void:
 	(%StartGame as Button).pressed.connect(_start)
 	(%LoadGame as Button).pressed.connect(_on_load_pressed)
 	if quit == null:
-		quit = _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: get_tree().quit())
+		quit = _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: get_tree().quit(), "QuittoDesktop")
 		quit.name = "Quit"
 	for b: Button in settings + [quit]:
 		_title_word(b)

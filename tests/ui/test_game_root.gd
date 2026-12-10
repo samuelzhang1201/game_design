@@ -570,6 +570,31 @@ func test_the_menu_switches_the_music_off_and_remembers() -> void:
 	assert_false(again.bgm_player().stream_paused, "and back on")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
 
+## The menus' Language row (I18N step 23a): it offers each loaded table's
+## locale, names the language in its own words, speaks the choice at once and
+## is remembered; an unknown locale falls back to English.
+func test_the_language_row_speaks_the_choice_and_remembers() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+	var r := _root()
+	await wait_process_frames(2)
+	assert_has(GameSettings.languages(), "en", "English is always offered")
+	assert_eq(r.settings().language(), "en", "a first run speaks English")
+	assert_eq(TranslationServer.get_locale(), "en")
+	var button := r.find_child("Language", true, false) as Button
+	assert_not_null(button, "the pause menu carries the row")
+	assert_eq(button.text, "Language: English")
+	button.pressed.emit()
+	var next := GameSettings.languages()[(GameSettings.languages().find("en") + 1) % GameSettings.languages().size()]
+	assert_eq(r.settings().language(), next, "a press takes the next language")
+	assert_eq(TranslationServer.get_locale(), next)
+	var again := _root()
+	await wait_process_frames(2)
+	assert_eq(again.settings().language(), next, "remembered by the next session")
+	again.settings().set_language("xx")
+	assert_eq(again.settings().language(), "en", "a locale with no table falls back to English")
+	assert_eq(TranslationServer.get_locale(), "en")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GameSettings.path))
+
 ## (开启游戏后的GPU占用很快又是100%): the menus' Frame rate
 ## row caps Engine.max_fps at a first run's ui_frame_cap_default, cycles the
 ## balance.csv choices (0 = unlimited) and is remembered; the suite forces 0
