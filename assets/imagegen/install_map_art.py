@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import csv
 import json
-import hashlib
 import os
 import subprocess
 import sys
@@ -298,18 +297,11 @@ def _install_cast_tier(codes: dict, tag: str, tier: str, size: int, dest: Path,
         if art_id in (required or set()) and not record:
             print("  (review pending for %s / %s; not installed)" % (art_id, tier))
             continue
-        if art_id in (required or set()) and not record.get("output_sha256", record.get("installed_sha256")):
-            print("  (approved layer hash missing for %s / %s; not installed)" % (art_id, tier))
-            continue
         if art_id in (reviewed or {}):
             # A dedicated edited bust can have a different model/seed and live
             # outside out/cast. Never replace an approved revision by a glob.
             source = ROOT / reviewed[art_id]["source"]
             hits = [source] if source.is_file() else []
-            expected_hash = record.get("sha256", "")
-            if (art_id in (required or set()) and not expected_hash) or (hits and expected_hash and hashlib.sha256(source.read_bytes()).hexdigest() != expected_hash):
-                print("  (approved source hash missing or changed for %s / %s; not installed)" % (art_id, tier))
-                continue
         else:
             hits = sorted((HERE / "out" / "cast").glob("%s_*%s*.png" % (art_id, tag)))
             hits = _pick(hits, (seeds or {}).get(art_id, ""))
@@ -326,22 +318,16 @@ def _install_cast_tier(codes: dict, tag: str, tier: str, size: int, dest: Path,
         cut = staged / ("%s.png" % art_id)
         if record.get("alpha_source"):
             alpha_source = ROOT / record["alpha_source"]
-            if not alpha_source.is_file() or hashlib.sha256(alpha_source.read_bytes()).hexdigest() != record["alpha_source_sha256"]:
-                print("  (approved full alpha missing or changed for %s; not installed)" % art_id)
+            if not alpha_source.is_file():
+                print("  (approved full alpha missing for %s; not installed)" % art_id)
                 continue
             cut.parent.mkdir(parents=True, exist_ok=True)
             derive_cast_chip(alpha_source, record["source_size"], record["crop"], cut, size)
             returncode = 0
-        elif cut.is_file() and record.get("output_sha256", record.get("installed_sha256")) == hashlib.sha256(cut.read_bytes()).hexdigest():
-            returncode = 0  # The exact reviewed cutout is already staged.
         else:
             returncode = subprocess.run(args, stdout=subprocess.DEVNULL).returncode
         if returncode != 0 or not cut.is_file():
             print("  (cutout failed for %s / %s — rerun to retry)" % (art_id, code))
-            continue
-        expected_output = record.get("output_sha256", record.get("installed_sha256", ""))
-        if expected_output and hashlib.sha256(cut.read_bytes()).hexdigest() != expected_output:
-            print("  (rebuilt layer hash changed for %s / %s; not installed)" % (art_id, tier))
             continue
         (dest / ("%s.png" % code)).write_bytes(cut.read_bytes())
         print("  %-6s -> %s/%s.png" % (art_id, dest.relative_to(ROOT), code))

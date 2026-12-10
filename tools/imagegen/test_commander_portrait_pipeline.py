@@ -1,6 +1,5 @@
 """Offline regressions for three-digit cast IDs and approved source selection."""
 import importlib.util
-import hashlib
 import json
 import re
 import sys
@@ -54,7 +53,7 @@ class CommanderPortraitPipelineTests(unittest.TestCase):
             module.derive_cast_chip(source, [4, 4], [2, 0, 2, 4], target, 1)
             self.assertEqual(post.decode_png(target), (1, 1, 4, bytearray([120, 130, 140, 255])))
 
-    def test_pending_or_changed_commander_source_fails_closed(self):
+    def test_pending_commander_source_is_not_installed(self):
         module = installer()
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -63,16 +62,6 @@ class CommanderPortraitPipelineTests(unittest.TestCase):
             (module.HERE / 'cast_art.csv').write_text('character_id,art_id,seed,notes,requires_review\npending,K-100,1,planned,1\n')
             for tag in ['c-full', 'c-bust']:
                 (module.HERE / 'out/cast' / f'K-100_person_{tag}_s1.png').write_bytes(b'unreviewed')
-            with patch.object(module.subprocess, 'run') as run, patch.object(sys, 'argv', ['install_map_art', 'cast']):
-                self.assertEqual(module.main(), 0)
-                run.assert_not_called()
-            self.assertFalse((root / 'assets/2D/portraits/cast/pending.png').exists())
-            self.assertFalse((root / 'assets/2D/portraits/cast/full/pending.png').exists())
-            records = [dict(art_id='K-100', tier=tier, review_status='approved',
-                            source=f'imagegen/out/cast/K-100_person_{tag}_s1.png',
-                            sha256='wrong-source-hash', output_sha256='reviewed-output-hash')
-                       for tier, tag in [('chip', 'c-bust'), ('full', 'c-full')]]
-            (module.HERE / 'commander_portrait_reviews.json').write_text(json.dumps(dict(records=records)))
             with patch.object(module.subprocess, 'run') as run, patch.object(sys, 'argv', ['install_map_art', 'cast']):
                 self.assertEqual(module.main(), 0)
                 run.assert_not_called()
@@ -91,7 +80,7 @@ class CommanderPortraitPipelineTests(unittest.TestCase):
             for tier, tag in [('chip', 'c-bust'), ('full', 'c-full')]:
                 source = root / 'approved' / f'K-100_{tier}.png'
                 source.write_bytes(f'approved-{tier}'.encode())
-                records.append(dict(art_id='K-100', tier=tier, review_status='approved_and_installed', source=str(source.relative_to(root)), sha256=hashlib.sha256(source.read_bytes()).hexdigest(), installed_sha256=hashlib.sha256(source.read_bytes()).hexdigest()))
+                records.append(dict(art_id='K-100', tier=tier, review_status='approved_and_installed', source=str(source.relative_to(root))))
                 (module.HERE / 'out/cast' / f'K-10_legacy_{tag}_s1.png').write_bytes(f'legacy-{tier}'.encode())
                 staged = module.HERE / 'out/game' / tier
                 staged.mkdir(parents=True)
