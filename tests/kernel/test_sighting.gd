@@ -239,7 +239,7 @@ func test_the_rumour_leaves_a_host_ghost_at_its_assembly_point() -> void:
 	var gs := Sighting.ghosts(repo, s)
 	assert_eq(gs.size(), 1)
 	assert_eq(String(gs[0]["key"]), "host:" + host)
-	assert_eq(String(gs[0]["line"]), "Rumoured at the border, today")
+	assert_eq(Words.text(repo, s, gs[0]["line"]), "Rumoured at the border, today")
 
 
 func test_a_units_ghost_takes_its_hosts_rumour_away() -> void:
@@ -303,12 +303,12 @@ func _g(source: String, age: int, men: int) -> Dictionary:
 func test_each_sources_line() -> void:
 	s.tick = 2
 	s.day = 10
-	assert_eq(Sighting.line_of(repo, s, _g("seen", 0, 1300)), "Seen today — about 1,300 men")
-	assert_eq(Sighting.line_of(repo, s, _g("seen", 1, 1300)), "Last seen a day ago — about 1,300 men")
-	assert_eq(Sighting.line_of(repo, s, _g("seen", 3, 0)), "Last seen 3 days ago")
-	assert_eq(Sighting.line_of(repo, s, _g("spy", 2, 1500)), "Spy report, 2 days ago — about 1,500 men")
-	assert_eq(Sighting.line_of(repo, s, _g("spy", 0, 200)), "Spy report, today — about 200 men")
-	assert_eq(Sighting.line_of(repo, s, _g("rumour", 5, 0)), "Rumoured at the border, 5 days ago")
+	assert_eq(Words.text(repo, s, Sighting.line_of(repo, s, _g("seen", 0, 1300))), "Seen today — about 1,300 men")
+	assert_eq(Words.text(repo, s, Sighting.line_of(repo, s, _g("seen", 1, 1300))), "Last seen a day ago — about 1,300 men")
+	assert_eq(Words.text(repo, s, Sighting.line_of(repo, s, _g("seen", 3, 0))), "Last seen 3 days ago")
+	assert_eq(Words.text(repo, s, Sighting.line_of(repo, s, _g("spy", 2, 1500))), "Spy report, 2 days ago — about 1,500 men")
+	assert_eq(Words.text(repo, s, Sighting.line_of(repo, s, _g("spy", 0, 200))), "Spy report, today — about 200 men")
+	assert_eq(Words.text(repo, s, Sighting.line_of(repo, s, _g("rumour", 5, 0))), "Rumoured at the border, 5 days ago")
 
 
 func test_a_seen_foes_card_has_the_line_and_never_its_exact_men() -> void:
@@ -318,9 +318,9 @@ func test_a_seen_foes_card_has_the_line_and_never_its_exact_men() -> void:
 	var sighted := ""
 	var words: Array = []
 	for f: Array in card["fields"]:
-		words.append(String(f[1]))
+		words.append(Words.text(repo, s, f[1]))
 		if String(f[0]) == "Sighted":
-			sighted = String(f[1])
+			sighted = Words.text(repo, s, f[1])
 	for st: Dictionary in card["stats"]:
 		words.append(String(st["text"]))
 		words.append(Words.text(repo, s, st["tooltip"]))
@@ -340,7 +340,7 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	assert_eq(card["center"], ArmySystem.metres_to_pack(repo, far + Vector2i(r, 0)), "where it was seen, not where it is")
 	var fields: Dictionary = {}
 	for f: Array in card["fields"]:
-		fields[String(f[0])] = String(f[1])
+		fields[String(f[0])] = Words.text(repo, s, f[1])
 	assert_eq(fields["Sighted"], "Last seen 4 days ago — about %s men" % Intel.num(int(s.sightings[foe]["men"])))
 	assert_eq(fields["Under arms"], "about " + Intel.num(int(s.sightings[foe]["men"])))
 	assert_eq(MapObjects.label_of(repo, {"kind": "army", "code": Sighting.GHOST_CODE + foe}, s),

@@ -135,15 +135,15 @@ static func news(events: Array) -> Array:
 		return String(e.get("kind", "")) in ["raid_begin", "raid_spoils"])
 
 
-## The day's raid headlines for the news bar (加一行劫掠进
-## Log), one a letter line — templates.csv raid_news_begin (the place) and
-## raid_news_spoils (the place and the spoils) — in the events' order; the
-## quiet raid_day and the host_mode events make none.
-static func headlines(repo: DataRepository, events: Array, pick := 0) -> Array[String]:
-	var out: Array[String] = []
+## The day's raid headlines for the news bar, one a message each — a raid
+## begun (the place) and a beaten raider's spoils (the place and the spoils) — in
+## the events' order; the quiet raid_day and the host_mode events make none.
+static func headlines(events: Array) -> Array:
+	var out: Array = []
 	for e: Dictionary in news(events):
-		out.append(MissiveWriter.battle_words(repo, "raid_news_" + String(e["kind"]).trim_prefix("raid_"),
-			{"place": String(e.get("place", "")), "spoils": int(e.get("spoils", 0))}, pick))
+		var p := {"place": String(e.get("place", "")), "spoils": int(e.get("spoils", 0))}
+		out.append(Msg.make("news.raid.begin", p) if String(e["kind"]) == "raid_begin" \
+			else Msg.make("news.raid.spoils", p))
 	return out
 
 
