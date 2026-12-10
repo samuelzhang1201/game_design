@@ -9,7 +9,7 @@ extends RefCounted
 static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Array[String]:
 	var said: Array[String] = []
 	for w: Dictionary in out["finished"]:
-		said.append("The %s at %s is complete." % [__building(data, w), MapManors.label_of(data, int(w["cell"]))])
+		said.append(Words.say(data, state, "ui.news.built", {"what": __building(data, w), "where": MapManors.label_of(data, int(w["cell"]))}))
 	for code: String in out.get("arrived", []):
 		var arrived: Variant = ArmySystem.arrival_headline(data, state, code)
 		if not Msg.is_blank(arrived):

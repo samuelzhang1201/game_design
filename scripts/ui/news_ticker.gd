@@ -79,7 +79,7 @@ func _dress_leather() -> void:
 	_label.add_theme_font_size_override("font_size", 16)
 	_label.add_theme_color_override("font_color", INK)
 	_quiet.remove_theme_font_override("font")
-	_quiet.text = "No tidings yet. Word will come as the days pass."
+	_quiet.text = Words.say(session.kernel.data, session.kernel.state, "ui.ticker.quiet")
 	_quiet.add_theme_font_size_override("font_size", 14)
 	_quiet.add_theme_color_override("font_color", UiPalette.TEXT_DIM)
 	_quiet.visible = framed
@@ -144,7 +144,7 @@ func _fill_history() -> void:
 		child.queue_free()
 	if _history.is_empty():
 		var none := Label.new()
-		none.text = "Nothing has been heard yet."
+		none.text = Words.say(session.kernel.data, session.kernel.state, "ui.ticker.none")
 		none.theme_type_variation = &"LogEmpty"
 		_history_list.add_child(none)
 		return

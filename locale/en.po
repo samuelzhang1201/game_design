@@ -3755,11 +3755,14 @@ msgstr "The council cannot: {why}"
 msgid "ui.court.enter"
 msgstr "ENTER THE COUNCIL"
 
+msgid "ui.court.prompt_cap"
+msgstr "the council will hear no more orders this month"
+
 msgid "ui.court.reconvenes"
 msgstr "The court reconvenes."
 
 msgid "ui.dashboard.account"
-msgstr "The steward's account\n{season} of year {year}"
+msgstr "The steward's account\n{Season} of year {year}"
 
 msgid "ui.dashboard.no_souls"
 msgstr "No souls are counted in the crown's own land."
@@ -3788,6 +3791,14 @@ msgstr "{name} ({opinion})"
 
 msgid "ui.info.street_preacher"
 msgstr "Street preacher"
+
+msgid "ui.king.on_road"
+msgid_plural "ui.king.on_road"
+msgstr[0] "On the road — {n} waypoint ahead."
+msgstr[1] "On the road — {n} waypoints ahead."
+
+msgid "ui.king.title"
+msgstr "The king"
 
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
@@ -3832,7 +3843,7 @@ msgstr[0] "{name} — {province}\nPeople {people} · tax {tax} gold a month · v
 msgstr[1] "{name} — {province}\nPeople {people} · tax {tax} gold a month · value {value} gold\n{n} buildings · {works}"
 
 msgid "ui.manors.works"
-msgstr "works {focus}"
+msgstr "works {work}"
 
 msgid "ui.map.army.awaits_orders"
 msgstr "{who} awaits its orders — click where to send it."
@@ -4060,6 +4071,82 @@ msgstr "tax {pct_signed}%"
 msgid "ui.map.yield.unrest"
 msgstr "unrest {value_tenths} a month"
 
+msgid "ui.menu.caption_place"
+msgstr "{place}, seat of House {house}"
+
+msgid "ui.menu.caption_when"
+msgstr "{when}, the first year of the reign"
+
+msgid "ui.menu.load"
+msgstr "Load Game"
+
+msgid "ui.menu.no_save"
+msgstr "No saved realm found."
+
+msgid "ui.menu.nothing_to_save"
+msgstr "No realm to preserve."
+
+msgid "ui.menu.number.0"
+msgstr "no"
+
+msgid "ui.menu.number.1"
+msgstr "one"
+
+msgid "ui.menu.number.10"
+msgstr "ten"
+
+msgid "ui.menu.number.11"
+msgstr "eleven"
+
+msgid "ui.menu.number.12"
+msgstr "twelve"
+
+msgid "ui.menu.number.2"
+msgstr "two"
+
+msgid "ui.menu.number.3"
+msgstr "three"
+
+msgid "ui.menu.number.4"
+msgstr "four"
+
+msgid "ui.menu.number.5"
+msgstr "five"
+
+msgid "ui.menu.number.6"
+msgstr "six"
+
+msgid "ui.menu.number.7"
+msgstr "seven"
+
+msgid "ui.menu.number.8"
+msgstr "eight"
+
+msgid "ui.menu.number.9"
+msgstr "nine"
+
+msgid "ui.menu.quit"
+msgstr "Quit to Desktop"
+
+msgid "ui.menu.save_failed"
+msgstr "The scribes failed us."
+
+msgid "ui.menu.saved"
+msgstr "The realm is preserved."
+
+msgid "ui.menu.start"
+msgstr "Start Game"
+
+msgid "ui.menu.start_tip"
+msgstr "Or press Space to take the throne"
+
+msgid "ui.menu.tagline"
+msgstr "Sixty years · one crown · {count} seats at the table"
+
+#. the title and pause menus' own lines (MainMenu, GameRoot, the settings; I18N step 22d5)
+msgid "ui.menu.title"
+msgstr "Beyond the King's Words"
+
 msgid "ui.military.awaiting"
 msgstr "Unknown; awaiting a report"
 
@@ -4125,6 +4212,9 @@ msgstr "Open the LEDGER"
 
 msgid "ui.missive.show_on_map"
 msgstr "Show on map"
+
+msgid "ui.news.built"
+msgstr "The {what} at {where} is complete."
 
 msgid "ui.prisoner.accepted"
 msgstr "accepted"
@@ -4352,6 +4442,125 @@ msgstr "Town: {name}"
 
 msgid "ui.report.victorious"
 msgstr "Victorious: {who}"
+
+msgid "ui.seal.bubble"
+msgstr "A matter to report, Majesty."
+
+msgid "ui.seal.enter"
+msgstr "Enter the Council"
+
+msgid "ui.seal.has_matter"
+msgstr "Has a matter to put before you"
+
+msgid "ui.seal.waiting"
+msgstr "Waiting to be heard: {items}"
+
+msgid "ui.settings.dev_off"
+msgstr "Dev mode: Off"
+
+msgid "ui.settings.dev_on"
+msgstr "Dev mode: On"
+
+msgid "ui.settings.fps_off"
+msgstr "FPS: Off"
+
+msgid "ui.settings.fps_on"
+msgstr "FPS: On"
+
+msgid "ui.settings.frame_rate"
+msgstr "Frame rate: {fps}"
+
+msgid "ui.settings.unlimited"
+msgstr "Unlimited"
+
+msgid "ui.shell.drafts_kept"
+msgstr "The war room's drafts are kept on the table."
+
+msgid "ui.shell.month_closes"
+msgstr "The month closes: the crown's treasury {crown_signed} gold, your purse {lord_signed} gold."
+
+msgid "ui.shell.report_in"
+msgstr "The steward's report for {month} is in."
+
+#. the shell's own news lines (GameShell; I18N step 22d5)
+msgid "ui.shell.waits"
+msgstr "{name} waits to put a matter before you."
+
+msgid "ui.speaker.council"
+msgstr "The Council"
+
+#. a speaker who is not a character, by its code (ConversationScene.speaker_name; I18N step 22d5)
+msgid "ui.speaker.herald"
+msgstr "Herald"
+
+msgid "ui.talk.continue"
+msgstr "Continue"
+
+msgid "ui.talk.elsewhere"
+msgstr "(You are elsewhere; {name}'s counsel waits with the council.)"
+
+msgid "ui.talk.make_your_way"
+msgstr "You make your way to {name}."
+
+msgid "ui.talk.move_free"
+msgstr "Movement within the region costs no time."
+
+msgid "ui.talk.move_title"
+msgstr "MOVE — "
+
+msgid "ui.talk.not_followed"
+msgstr "The council doesn't follow. ({why})"
+
+#. the conversation's own lines (ConversationScene; I18N step 22d5)
+msgid "ui.talk.nothing_yet"
+msgstr "Nothing is set down yet; what is said here is written when it has passed."
+
+msgid "ui.talk.opinion"
+msgstr "Opinion of you: {opinion_signed}"
+
+msgid "ui.talk.opinion_still"
+msgstr "Nothing has moved it lately."
+
+msgid "ui.talk.place"
+msgstr "{name} ({count} here)"
+
+msgid "ui.talk.ready"
+msgstr "I am ready. Let the reign begin."
+
+msgid "ui.talk.so_noted"
+msgstr "So noted."
+
+msgid "ui.talk.to_everyone"
+msgstr "Talk to everyone here..."
+
+msgid "ui.talk.to_many"
+msgid_plural "ui.talk.to_many"
+msgstr[0] "Talk to {n} person..."
+msgstr[1] "Talk to {n} people..."
+
+msgid "ui.talk.to_one"
+msgstr "Talk to {name}..."
+
+msgid "ui.talk.wave_on"
+msgstr "Wave them on"
+
+msgid "ui.talk.you_are_here"
+msgstr "  — you are here"
+
+msgid "ui.ticker.none"
+msgstr "Nothing has been heard yet."
+
+msgid "ui.ticker.quiet"
+msgstr "No tidings yet. Word will come as the days pass."
+
+msgid "ui.top.metric_tip"
+msgstr "{name} — last month {last}, this month brings about +{monthly}"
+
+msgid "ui.top.not_settled"
+msgstr "not yet settled"
+
+msgid "ui.top.play"
+msgstr "Play: a day every {seconds} s"
 
 msgid "ui.war.deploy.halt"
 msgstr "{who} halts where it stands"

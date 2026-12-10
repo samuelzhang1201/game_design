@@ -6,7 +6,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	var beats: Array = []
 	if not report.event.is_empty():
 		beats.append({"kind": "event", "portrait_id": "round_table",
-			"speaker": "The Council", "event": report.event})
+			"speaker": "council", "event": report.event})
 	# FIX 1 (post-Task-5 review): broken/kept promises were narrated nowhere
 	# under the conversation flow (report.promise_events only ever fed a
 	# now-retired pre-Task-5 screen's begin-turn path). The wronged/vindicated
@@ -56,7 +56,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 	# PLUS anything the player just decided earlier in this very
 	# conversation via a quick-reply/free-text, which live-appends to
 	# state.recent_outcomes).
-	beats.append({"kind": "summary", "portrait_id": "round_table", "speaker": "The Council"})
+	beats.append({"kind": "summary", "portrait_id": "round_table", "speaker": "council"})
 	return beats
 
 ## The ministers this report would have speak, in the order they would —

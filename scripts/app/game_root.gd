@@ -342,7 +342,7 @@ func bgm_player() -> AudioStreamPlayer:
 
 ## Both menus' last row, the same words in both.
 func quit_button() -> Button:
-	var b := GameSettings.menu_button("Quit to Desktop", func() -> void: leave_war_room(get_tree().quit))
+	var b := GameSettings.menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: leave_war_room(get_tree().quit))
 	b.name = "Quit"
 	return b
 
@@ -357,10 +357,10 @@ func pause_menu() -> Control:
 
 func _on_menu_save() -> void:
 	if session.kernel.state == null:
-		_pause_status.text = "No realm to preserve."
+		_pause_status.text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.nothing_to_save")
 		return
-	_pause_status.text = "The realm is preserved." if session.save_campaign(session.save_path) \
-		else "The scribes failed us."
+	_pause_status.text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.saved") if session.save_campaign(session.save_path) \
+		else Words.say(session.kernel.data, session.kernel.state, "ui.menu.save_failed")
 
 ## The title's two doors into a reign (the shell's hook, called as it shows the title).
 func _wire_title(menu: Node) -> void:

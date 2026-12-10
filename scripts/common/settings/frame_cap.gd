@@ -50,7 +50,7 @@ static func next_setting(current: int, balance: Dictionary) -> int:
 
 
 static func label(fps: int) -> String:
-	return "Frame rate: %s" % ("Unlimited" if fps <= 0 else "%d" % fps)
+	return Words.say(null, null, "ui.settings.frame_rate", {"fps": Words.say(null, null, "ui.settings.unlimited") if fps <= 0 else "%d" % fps})
 
 
 ## The cap that runs: the forced one, else the setting.

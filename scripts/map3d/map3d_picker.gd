@@ -342,7 +342,7 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 	var obj: Dictionary = picked if String(picked.get("kind", "")) in ["burg", "manor", "army", "landmark", "king"] else {}
 	if obj != _hover_obj:
 		_hover_obj = obj
-		var label := "The king" if String(obj.get("kind", "")) == "king" else Words.text(repo, state, MapObjects.label_of(repo, obj, state))
+		var label := Words.say(repo, state, "ui.king.title") if String(obj.get("kind", "")) == "king" else Words.text(repo, state, MapObjects.label_of(repo, obj, state))
 		# a landmark's hover reads its lines, worded here (MapObjects.landmark_lines)
 		if String(obj.get("kind", "")) == "landmark" and label != "":
 			label += "\n" + "\n".join(Words.each(repo, state, MapObjects.landmark_lines(repo, state, int(obj["cell"]))))

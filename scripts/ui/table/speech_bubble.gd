@@ -10,7 +10,7 @@ extends Control
 
 signal pressed
 
-@export var text := "A matter to report, Majesty.":
+@export var text := "":
 	set(v):
 		text = v
 		_fit()

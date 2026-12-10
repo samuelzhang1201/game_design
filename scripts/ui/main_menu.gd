@@ -108,25 +108,25 @@ func _build_menu() -> void:
 	_menu_col.add_theme_constant_override("separation", 12)
 	card.add_child(_menu_col)
 	var title := Label.new()
-	title.text = "Beyond the King's Words"
+	title.text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.title")
 	UiPalette.style_title(title, 48)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_menu_col.add_child(title)
 	var rule := HSeparator.new()
 	rule.add_theme_constant_override("separation", 10)
 	_menu_col.add_child(rule)
-	var start := _menu_button("Start Game", _start)
+	var start := _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.start"), _start)
 	# The screen's one primary action, said where the player looks for it
 	# rather than in a footer line (the footer read as a
 	# debug hint).
 	UiPalette.primary_button(start, 18)
-	start.tooltip_text = "Or press Space to take the throne"
+	start.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.start_tip")
 	_menu_col.add_child(start)
-	_menu_col.add_child(_menu_button("Load Game", _on_load_pressed))
+	_menu_col.add_child(_menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.load"), _on_load_pressed))
 	for b: Button in settings:
 		_menu_col.add_child(b)
 	if quit == null:
-		quit = _menu_button("Quit to Desktop", func() -> void: get_tree().quit())
+		quit = _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: get_tree().quit())
 		quit.name = "Quit"
 	_menu_col.add_child(quit)
 	_status = Label.new()
@@ -199,16 +199,14 @@ func _fill_living_title() -> void:
 	var crown := MapManors.crown(_preview)
 	(%TitleArms as HeraldicShield).set_texture(HouseArms.texture_of_house(session.kernel.data, _preview, crown))
 	(%House as Label).text = "House %s" % crown
-	var words := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
 	var n := session.kernel.data.seats.size()
-	(%Tagline as Label).text = "Sixty years · one crown · %s seats at the table" % (
-		words[n] if n < words.size() else str(n))
+	(%Tagline as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.tagline", {"count": Words.say(session.kernel.data, session.kernel.state, "ui.menu.number.%d" % n) if n <= 12 else str(n)})
 	_menu_col = %Nav
 	_status = %Status
 	(%StartGame as Button).pressed.connect(_start)
 	(%LoadGame as Button).pressed.connect(_on_load_pressed)
 	if quit == null:
-		quit = _menu_button("Quit to Desktop", func() -> void: get_tree().quit())
+		quit = _menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: get_tree().quit())
 		quit.name = "Quit"
 	for b: Button in settings + [quit]:
 		_title_word(b)
@@ -219,8 +217,8 @@ func _fill_living_title() -> void:
 	(%Sound as Button).pressed.connect(_on_sound_pressed)
 	_show_sound()
 	var cap := TitleRealm.caption_of(session.kernel.data, _preview)
-	($Caption/Place as Label).text = "%s, seat of House %s" % [cap["place"], cap["house"]]
-	($Caption/When as Label).text = "%s, the first year of the reign" % cap["season"]
+	($Caption/Place as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_place", {"place": cap["place"], "house": cap["house"]})
+	($Caption/When as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_when", {"when": cap["season"]})
 	# black until the title enters (the scene keeps it off so the editor shows the title)
 	$Curtain.visible = true
 	for entry_row: Dictionary in session.kernel.data.title_entrance:
@@ -367,7 +365,9 @@ func _on_load_pressed() -> void:
 	if not _starting:
 		load_requested.emit()
 
-func show_load_failed(why := "No saved realm found.") -> void:
+func show_load_failed(why := "") -> void:
+	if why == "":
+		why = Words.say(session.kernel.data, session.kernel.state, "ui.menu.no_save")
 	_status.text = why
 
 ## Test seam: the settings rows and Quit (the leather menu's whole column).

@@ -69,7 +69,7 @@ func _ready() -> void:
 		b.pressed.connect(func() -> void: session.clock.set_speed(speed))
 	%MenuButton.pressed.connect(func() -> void: session.menu_requested.emit())
 	%Purses.get_node("CrownNameBox").gui_input.connect(_on_crown_input)
-	(_clock_buttons[1] as Button).tooltip_text = "Play: a day every %.1f s" % session.kernel.data.bal("time_day_seconds")
+	(_clock_buttons[1] as Button).tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.top.play", {"seconds": "%.1f" % session.kernel.data.bal("time_day_seconds")})
 	if not UiPalette.war_table():
 		_dress_leather()
 	session.clock.speed_changed.connect(func(_s: int) -> void: _refresh_clock())
@@ -219,9 +219,8 @@ func _fill_monthly(deltas: Dictionary, settled: bool, per_month: String) -> void
 		if not settled:
 			dl.text = UiPalette.format_delta(monthly) + per_month
 			dl.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
-		var tip := "%s — last month %s, this month brings about +%d" % [
-			String((session.kernel.data.resource_icons.get(m, {}) as Dictionary).get("label", m)),
-			("%+d" % delta) if settled else "not yet settled", monthly]
+		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.top.metric_tip", {"name": String((session.kernel.data.resource_icons.get(m, {}) as Dictionary).get("label", m)),
+			"last": ("%+d" % delta) if settled else Words.say(session.kernel.data, session.kernel.state, "ui.top.not_settled"), "monthly": monthly})
 		_value_labels[m].tooltip_text = tip
 		dl.tooltip_text = tip
 

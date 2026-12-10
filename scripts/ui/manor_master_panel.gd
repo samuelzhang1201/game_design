@@ -281,7 +281,7 @@ func _fill_tree() -> void:
 		item.set_text_alignment(2, HORIZONTAL_ALIGNMENT_RIGHT)
 		item.set_metadata(0, int(r["cell"]))
 		var focus := String(r["focus"])
-		var works := Words.say(session.kernel.data, session.kernel.state, "ui.manors.works", {"focus": focus.to_lower()}) if focus != "" else Words.say(session.kernel.data, session.kernel.state, "ui.manors.subsistence")
+		var works := Words.say(session.kernel.data, session.kernel.state, "ui.manors.works", {"work": focus.to_lower()}) if focus != "" else Words.say(session.kernel.data, session.kernel.state, "ui.manors.subsistence")
 		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.manors.tip", {"name": String(r["label"]), "province": String(r["province"]),
 			"people": String(r["people_text"]), "tax": _shown(r["rent"]), "value": _shown(r["value"]),
 			"n": int(r["buildings"]), "works": works})
