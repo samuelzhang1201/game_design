@@ -421,17 +421,17 @@ static func ride_one(repo: DataRepository, state: GameState, c: Dictionary, toda
 	var code := String(c["target"])
 	var reg := Units.row(repo, code, state)
 	if not state.regiments.has(code) and orders_of(c).any(func(order: Dictionary) -> bool: return order.has("battle_order_id") or order.has("unit_task_id") or order.has("army_task_id")):
-		_invalidate_battle_orders(repo, state, c, "The target army is no longer under military control.")
+		_invalidate_battle_orders(repo, state, c, Msg.make("army.warrant.target_not_ours"))
 		events.append(event_of("lost", c))
 		return _next_recipient(repo, state, c)
 	if _chases(c) and (reg.is_empty() or ArmySystem.is_foe(state, code)
 			or Units.record_or_start(repo, state, code).is_empty()):
-		_invalidate_battle_orders(repo, state, c, "The courier lost the target army.")
+		_invalidate_battle_orders(repo, state, c, Msg.make("army.warrant.target_lost"))
 		events.append(event_of("lost", c))
 		return _next_recipient(repo, state, c)
 	c["days"] = int(c.get("days", 0)) + 1
 	if int(c["days"]) > int(repo.bal("courier_max_days")):
-		_invalidate_battle_orders(repo, state, c, "The battlefield courier exceeded the delivery deadline.")
+		_invalidate_battle_orders(repo, state, c, Msg.make("army.warrant.deadline_passed"))
 		events.append(_spy_placed(repo, state, c, event_of("fuse", c)))
 		return false
 	if _is_king_report(c):
@@ -767,12 +767,14 @@ static func deliver(repo: DataRepository, state: GameState, c: Dictionary) -> Di
 
 
 ## Words for an order set aside (a receipt's line).
-const STALE_SAID := "Newer orders stand: this one is set aside"
+## What a courier whose orders newer ones overtook says, a message.
+static func stale_said() -> Dictionary:
+	return Msg.make("courier.said.stale")
 
 
 ## One of a courier's orders: {type, said (the receipt's line, "" for none),
 ## set_out (a supply line's wagons rolling)}.
-static func _invalidate_battle_orders(repo: DataRepository, state: GameState, c: Dictionary, reason: String) -> void:
+static func _invalidate_battle_orders(repo: DataRepository, state: GameState, c: Dictionary, reason: Variant) -> void:
 	for order: Dictionary in orders_of(c):
 		if order.has("unit_task_id"):
 			BattleTaskSystem.invalidate_task(state, String(order["unit_task_id"]), reason)
@@ -795,13 +797,13 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 		var got := ArmyTasks.receive(repo, state, String(order.get("army_task_id", "")), int(order.get("revision", 0)), code)
 		return {"type": "delivered" if got["status"] in ["received", "cancelled"] \
 			else ("stale" if got["status"] == "superseded" else "lapsed"),
-			"said": STALE_SAID if got["status"] == "superseded" else got["reason"]}
+			"said": stale_said() if got["status"] == "superseded" else got["reason"]}
 	if action == "BATTLE_ORDER":
 		var result := BattleOrders.deliver(repo, state, String(order.get("battle_order_id", "")))
 		return {"type": "delivered" if result["status"] == "delivered" else "lapsed", "said": result["reason"]}
 	if action.begins_with("SUPPLY_"):
 		var e := SupplyLines.deliver(repo, state, c, order)
-		var out := {"type": String(e["type"]), "said": STALE_SAID if String(e["type"]) == "stale"
+		var out := {"type": String(e["type"]), "said": stale_said() if String(e["type"]) == "stale"
 			else MissiveWriter.order_said(repo, order)}
 		if e.has("set_out"):
 			out["set_out"] = e["set_out"]
@@ -813,13 +815,13 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 	if action == "ARMY_STANCE":
 		return _deliver_stance(repo, state, c, order, entry)
 	if int(entry.get("order_id", 0)) > int(c["id"]):
-		return {"type": "stale", "said": STALE_SAID}
+		return {"type": "stale", "said": stale_said()}
 	match action:
 		"ARMY_MARCH":
 			if state.military_rosters.has(code):
 				var commander := UnitRoster.commander_of(state, code)
 				if commander == "" or not MilitaryCommanders.eligible_for_unit(repo, state, code, commander):
-					return {"type": "lapsed", "said": "Departure requires an eligible commander"}
+					return {"type": "lapsed", "said": Msg.make("courier.said.no_commander")}
 			ArmySystem.set_march_m(repo, state, code, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])),
 				MarchRoute.from_pairs(order.get("waypoints_m", [])), not local)
 		"ARMY_GARRISON":
@@ -845,13 +847,13 @@ static func deliver_one(repo: DataRepository, state: GameState, c: Dictionary, o
 ## it stale too, and a column not marching takes it at once.
 static func _deliver_stance(repo: DataRepository, _state: GameState, c: Dictionary, order: Dictionary, entry: Dictionary) -> Dictionary:
 	if entry.is_empty() or int(entry.get("stance_order_id", 0)) > int(c["id"]):
-		return {"type": "stale", "said": STALE_SAID}
+		return {"type": "stale", "said": stale_said()}
 	var stance := String(order.get("stance", ArmySystem.STANCE_DEFAULT))
 	var facing := int(order.get("facing", -1))
 	if bool(order.get("on_arrival", false)):
 		var march_id := int(order.get("march_order_id", c["id"]))
 		if int(entry.get("order_id", 0)) != march_id:
-			return {"type": "stale", "said": STALE_SAID}
+			return {"type": "stale", "said": stale_said()}
 		if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
 			entry["hold_after"] = {"stance": stance, "facing": maxi(facing, 0), "id": int(c["id"])}
 			return {"type": "delivered", "said": MissiveWriter.order_said(repo, order)}
@@ -911,46 +913,45 @@ static func _town_label(repo: DataRepository, town: String) -> String:
 	return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 
 
-## The news bar's line for a ride_day event.
-static func headline(repo: DataRepository, e: Dictionary) -> String:
+## The news bar's line for a ride_day event, a message ("" for none).
+static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 	if e.has("law"):
 		return _law_headline(repo, e)
-	var label := String(Units.row(repo, String(e.get("regiment", ""))).get("label", e.get("regiment", "")))
+	var regiment := String(e.get("regiment", ""))
 	match String(e.get("type", "")):
 		"set_out":
 			if String(e.get("place", "")) != "":
 				if int(e.get("capital", 0)) == 1:
-					return "A spy leaves the capital for %s." % String(e["place"])
-				return "A spy rides for %s." % String(e["place"])
+					return Msg.make("news.courier.spy_leaves_capital", {"place": String(e["place"])})
+				return Msg.make("news.courier.spy_rides", {"place": String(e["place"])})
 			if String(e.get("town", "")) != "":
-				var to := _town_label(repo, String(e["town"]))
 				if int(e.get("capital", 0)) == 1:
-					return "A courier leaves the capital for %s with supply orders for %s." % [to, label]
-				return "A courier rides for %s with supply orders for %s." % [to, label]
+					return Msg.make("news.courier.supply_leaves_capital", {"town": String(e["town"]), "regiment": regiment})
+				return Msg.make("news.courier.supply_rides", {"town": String(e["town"]), "regiment": regiment})
 			if int(e.get("capital", 0)) == 1:
-				return "A courier leaves the capital for %s." % label
-			return "A courier rides for %s." % label
+				return Msg.make("news.courier.leaves_capital", {"regiment": regiment})
+			return Msg.make("news.courier.rides", {"regiment": regiment})
 		"spy_report":
-			return "The spy at %s reports." % String(e.get("place", "the place"))
+			return Msg.make("news.courier.spy_reports", {"place": String(e.get("place", ""))})
 		"delivered":
 			if String(e.get("town", "")) != "":
-				return "Supply orders for %s delivered at %s." % [label, _town_label(repo, String(e["town"]))]
-			return "Orders delivered to %s." % label
+				return Msg.make("news.courier.supply_delivered", {"regiment": regiment, "town": String(e["town"])})
+			return Msg.make("news.courier.delivered", {"regiment": regiment})
 		"stale":
-			return "Older orders to %s came after newer ones and were set aside." % label
+			return Msg.make("news.courier.stale", {"regiment": regiment})
 		"lapsed":
-			return "Orders for %s to take the seat lapsed: it no longer camps by the town." % label
+			return Msg.make("news.courier.seat_lapsed", {"regiment": regiment})
 		"lost":
-			return "Orders to %s undelivered: the regiment is gone." % label
+			return Msg.make("news.courier.lost", {"regiment": regiment})
 		"fuse":
 			if String(e.get("place", "")) != "":
-				return "The spy sent to %s never got there." % String(e["place"])
-			return "Orders to %s undelivered: the courier never found them." % label
+				return Msg.make("news.courier.spy_fuse", {"place": String(e["place"])})
+			return Msg.make("news.courier.fuse", {"regiment": regiment})
 		"slow":
 			var wx := Weather.label_of(repo, String(e.get("weather", ""))).to_lower()
 			if String(e.get("place", "")) != "":
-				return "The spy riding for %s is held up by %s." % [String(e["place"]), wx]
-			return "The courier to %s is held up by %s." % [label, wx]
+				return Msg.make("news.courier.spy_slow", {"place": String(e["place"]), "weather": wx})
+			return Msg.make("news.courier.slow", {"regiment": regiment, "weather": wx})
 	return ""
 
 
@@ -965,6 +966,7 @@ static func headline(repo: DataRepository, e: Dictionary) -> String:
 ## of the decree on <law> were set aside"), a lone one its `headline` — so an
 ## event that overrides a riding decree is no flood. Every other courier is
 ## said by `headline`.
+## The lines are messages.
 static func news(repo: DataRepository, events: Array) -> Array:
 	var counts := {}
 	var missed := {}  # law#decree_id -> [set aside, lost or out of time]
@@ -983,63 +985,63 @@ static func news(repo: DataRepository, events: Array) -> Array:
 	var said := {}
 	for e: Dictionary in events:
 		if not e.has("law"):
-			var line := headline(repo, e)
-			if line != "":
+			var line: Variant = headline(repo, e)
+			if not Msg.is_blank(line):
 				out.append(line)
 			continue
-		var law := String((repo.laws.get(String(e["law"]), {}) as Dictionary).get("label", e["law"]))
+		var law := String(e["law"])
 		var k := "%s#%d" % [String(e["law"]), int(e.get("decree_id", 0))]
 		match String(e.get("type", "")):
 			"set_out":
 				if not said.has(k):
 					said[k] = true
 					var n := int(counts[k])
-					out.append("The decree on %s is sent: %d courier%s." % [law, n, "" if n == 1 else "s"])
+					out.append(Msg.make("news.decree.sent", {"law_label": law, "n": n}))
 			"stale", "lost", "fuse":
 				var m: Array = missed[k]
 				if int(m[0]) + int(m[1]) == 1:
 					out.append(headline(repo, e))
 				elif not said.has("missed " + k):
 					said["missed " + k] = true
-					out.append("%d couriers of the decree on %s were %s." % [int(m[0]) + int(m[1]), law,
-						"set aside" if int(m[1]) == 0 else ("lost" if int(m[0]) == 0 else "set aside or lost")])
+					var p := {"count": int(m[0]) + int(m[1]), "law_label": law}
+					out.append(Msg.make("news.decree.set_aside", p) if int(m[1]) == 0
+						else (Msg.make("news.decree.lost", p) if int(m[0]) == 0
+						else Msg.make("news.decree.set_aside_or_lost", p)))
 		if e.has("reach"):
 			var r: Dictionary = e["reach"]
-			var d := int(r["days"])
+			var p := {"law_label": law, "reached": int(r["reached"]), "total": int(r["total"]), "n": int(r["days"])}
 			if int(r["reached"]) >= int(r["total"]):
-				out.append("The decree on %s is in force everywhere: %d of %d places in %d day%s." % [
-					law, int(r["reached"]), int(r["total"]), d, "" if d == 1 else "s"])
+				out.append(Msg.make("news.decree.in_force_everywhere", p))
 			else:
-				out.append("The decree on %s reached %d of %d places in %d day%s." % [
-					law, int(r["reached"]), int(r["total"]), d, "" if d == 1 else "s"])
-	return out.filter(func(l: String) -> bool: return l != "")
+				out.append(Msg.make("news.decree.reached", p))
+	return out.filter(func(l: Variant) -> bool: return not Msg.is_blank(l))
 
 
 ## A decree's courier in the news (headline): the law by its label, the
 ## place by its name.
-static func _law_headline(repo: DataRepository, e: Dictionary) -> String:
-	var law := String((repo.laws.get(String(e["law"]), {}) as Dictionary).get("label", e["law"]))
+static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
+	var law := String(e["law"])
 	var target := String(e.get("regiment", ""))
 	var place := LawSystem.place_label(repo, null, target)
 	var to_place := target.begins_with(LawSystem.PROVINCE_PREFIX) or target.begins_with(LawSystem.TOWN_PREFIX)
 	match String(e.get("type", "")):
 		"set_out":
 			if int(e.get("capital", 0)) == 1:
-				return "A courier leaves the capital for %s with the decree on %s." % [place, law]
-			return "A courier rides for %s with the decree on %s." % [place, law]
+				return Msg.make("news.decree.courier_leaves_capital", {"place": place, "law_label": law})
+			return Msg.make("news.decree.courier_rides", {"place": place, "law_label": law})
 		"delivered":
-			return "The decree on %s is in force at %s." % [law, place]
+			return Msg.make("news.decree.in_force_at", {"law_label": law, "place": place})
 		"stale":
-			return "An older decree on %s reached %s after a newer one and was set aside." % [law, place]
+			return Msg.make("news.decree.stale", {"law_label": law, "place": place})
 		"lost":
 			if not to_place:
-				return "The decree on %s for %s undelivered: the unit is gone." % [law, place]
+				return Msg.make("news.decree.unit_gone", {"law_label": law, "place": place})
 			if target.begins_with(LawSystem.PROVINCE_PREFIX):
-				return "The decree on %s for %s undelivered: the province is no longer the realm's." % [law, place]
-			return "The decree on %s for %s undelivered: no host camps there now." % [law, place]
+				return Msg.make("news.decree.province_lost", {"law_label": law, "place": place})
+			return Msg.make("news.decree.no_host", {"law_label": law, "place": place})
 		"fuse":
-			return "The decree on %s never reached %s." % [law, place]
+			return Msg.make("news.decree.fuse", {"law_label": law, "place": place})
 		"slow":
 			var wx := Weather.label_of(repo, String(e.get("weather", ""))).to_lower()
-			return "The courier with the decree on %s for %s is held up by %s." % [law, place, wx]
+			return Msg.make("news.decree.slow", {"law_label": law, "place": place, "weather": wx})
 	return ""

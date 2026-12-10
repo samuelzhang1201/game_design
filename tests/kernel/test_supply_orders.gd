@@ -226,10 +226,10 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	assert_eq(Words.text(repo, s, fields[0][1]), "Supply orders for " + rl)
 	var e := CourierSystem.setting_out(repo, s, 0)[0] as Dictionary
 	assert_eq(String(e["town"]), town)
-	assert_eq(CourierSystem.headline(repo, e), "A courier %s %s with supply orders for %s." % [
+	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, e)), "A courier %s %s with supply orders for %s." % [
 		"leaves the capital for" if int(e["capital"]) == 1 else "rides for", tl, rl])
 	var d := SupplyLines.deliver(repo, s, c)
-	assert_eq(CourierSystem.headline(repo, d), "Supply orders for %s delivered at %s." % [rl, tl])
+	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, d)), "Supply orders for %s delivered at %s." % [rl, tl])
 	actions.execute(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 25}), s)
 	var carry: Dictionary = s.couriers[s.couriers.size() - 1]
 	assert_eq(Words.text(repo, s, CourierCard.card(repo, s, int(carry["id"]))["fields"][0][1]), "Orders to carry 25 days")

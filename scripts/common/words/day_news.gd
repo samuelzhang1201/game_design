@@ -14,7 +14,7 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 		var arrived: Variant = ArmySystem.arrival_headline(data, state, code)
 		if not Msg.is_blank(arrived):
 			said.append(Words.text(data, state, arrived))
-	said.append_array(CourierSystem.news(data, out.get("couriers", [])))
+	said.append_array(Words.each(data, state, CourierSystem.news(data, out.get("couriers", []))))
 	# a supply line broken because its town now lies ahead of the column,
 	# and flowing again (ruling 20 kept daily): said once each
 	said.append_array(SupplyLines.news(data, state, out.get("supply", [])))

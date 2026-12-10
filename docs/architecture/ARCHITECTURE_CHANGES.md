@@ -2683,3 +2683,25 @@ by its label where `MANOR_RUSH` printed its code. `test_message_guard` adds
 
 - An order's effect reason is a message: word it, never `String()` it.
 - `KingSystem.set_route` takes its reason as a message (or a String).
+
+## Step 22c2 — a courier's news carries messages
+
+**Date:** 2026-12-10. Issue #564. The news bar's courier and decree lines ("A courier
+rides for the 10th Archers.", "The decree on Tax rate is sent: 4 couriers.") were English
+`CourierSystem.headline` and `news` built, and so were a courier's `said` when newer orders
+stood and the reasons a lost courier lapsed its warrants with.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `CourierSystem.headline` / `news` → Strings | messages (`news.courier.*`, `news.decree.*`; a law named by its label as it stands); `DayNews` and `PlayClock` word them |
+| `STALE_SAID`, a departure without a commander | `CourierSystem.stale_said()`, `courier.said.no_commander` |
+| the reasons `_invalidate_battle_orders` passes on | `army.warrant.*`; `BattleTaskSystem.invalidate_task` takes a message |
+
+`test_message_guard` adds `CourierSystem` to the files that hold no two-word string.
+
+### Breaking changes for anyone with work in progress
+
+- `CourierSystem.headline` and `news` return messages: word them.
+- `CourierSystem.STALE_SAID` is `CourierSystem.stale_said()`.

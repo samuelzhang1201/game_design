@@ -218,7 +218,7 @@ func test_send_ride_arrive_file() -> void:
 	var m := MissiveLog.find(s, int(reports[0]["missive"]))
 	assert_eq(String(m["kind"]), "spy")
 	assert_true(String(m["column"]) in ["credible", "rumour"])
-	assert_string_contains(CourierSystem.headline(repo, reports[0]), "spy")
+	assert_string_contains(Words.text(repo, s, CourierSystem.headline(repo, reports[0])), "spy")
 
 
 func test_a_thin_chest_cannot_send_a_spy() -> void:
@@ -272,11 +272,11 @@ func test_a_spys_news_lines_name_his_place() -> void:
 	var fuse: Array = CourierSystem.ride_day(repo, s).filter(
 		func(e: Dictionary) -> bool: return String(e["type"]) == "fuse")
 	assert_eq(fuse.size(), 1)
-	var line := CourierSystem.headline(repo, fuse[0])
+	var line := Words.text(repo, s, CourierSystem.headline(repo, fuse[0]))
 	assert_string_contains(line, place)
 	assert_false(line.contains("to  "), line)
-	var slow := CourierSystem.headline(repo, {"type": "slow", "courier": 1, "regiment": "",
-		"place": place, "weather": "blizzard"})
+	var slow := Words.text(repo, s, CourierSystem.headline(repo, {"type": "slow", "courier": 1, "regiment": "",
+		"place": place, "weather": "blizzard"}))
 	assert_string_contains(slow, place)
 	assert_false(slow.contains("to  "), slow)
 	# and the ride itself stamps the place on a slow day

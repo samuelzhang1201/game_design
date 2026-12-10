@@ -251,6 +251,9 @@ msgstr "the {kind} task reached the unit (revision {revision})"
 msgid "army.warrant.battle_ended"
 msgstr "Battle ended: {end}"
 
+msgid "army.warrant.deadline_passed"
+msgstr "The battlefield courier exceeded the delivery deadline."
+
 msgid "army.warrant.end.called_off"
 msgstr "called off"
 
@@ -298,6 +301,12 @@ msgstr "There are no surviving personnel to surrender."
 
 msgid "army.warrant.surrender_refused"
 msgstr "The opposing commander refuses surrender; the prior order continues."
+
+msgid "army.warrant.target_lost"
+msgstr "The courier lost the target army."
+
+msgid "army.warrant.target_not_ours"
+msgstr "The target army is no longer under military control."
 
 msgid "attribute.reason.manor_sold"
 msgstr "sold {manor} to the crown"
@@ -1022,6 +1031,12 @@ msgstr "Orders to stand"
 
 msgid "courier.order.supply"
 msgstr "Supply orders for {regiment}"
+
+msgid "courier.said.no_commander"
+msgstr "Departure requires an eligible commander"
+
+msgid "courier.said.stale"
+msgstr "Newer orders stand: this one is set aside"
 
 msgid "courier.title.decree"
 msgstr "Decree to {place}"
@@ -2164,6 +2179,106 @@ msgstr "{regiment} halts short of {blocker} near {place}."
 
 msgid "news.army.road_blocked"
 msgstr "{regiment} halts: the road near {place} is blocked by {blocker}."
+
+msgid "news.courier.delivered"
+msgstr "Orders delivered to {regiment}."
+
+msgid "news.courier.fuse"
+msgstr "Orders to {regiment} undelivered: the courier never found them."
+
+msgid "news.courier.leaves_capital"
+msgstr "A courier leaves the capital for {regiment}."
+
+msgid "news.courier.lost"
+msgstr "Orders to {regiment} undelivered: the regiment is gone."
+
+msgid "news.courier.rides"
+msgstr "A courier rides for {regiment}."
+
+msgid "news.courier.seat_lapsed"
+msgstr "Orders for {regiment} to take the seat lapsed: it no longer camps by the town."
+
+msgid "news.courier.slow"
+msgstr "The courier to {regiment} is held up by {weather}."
+
+msgid "news.courier.spy_fuse"
+msgstr "The spy sent to {place} never got there."
+
+#. a courier's or a decree's line in the news bar (CourierSystem; I18N step 22c2)
+msgid "news.courier.spy_leaves_capital"
+msgstr "A spy leaves the capital for {place}."
+
+msgid "news.courier.spy_reports"
+msgstr "The spy at {place} reports."
+
+msgid "news.courier.spy_rides"
+msgstr "A spy rides for {place}."
+
+msgid "news.courier.spy_slow"
+msgstr "The spy riding for {place} is held up by {weather}."
+
+msgid "news.courier.stale"
+msgstr "Older orders to {regiment} came after newer ones and were set aside."
+
+msgid "news.courier.supply_delivered"
+msgstr "Supply orders for {regiment} delivered at {town}."
+
+msgid "news.courier.supply_leaves_capital"
+msgstr "A courier leaves the capital for {town} with supply orders for {regiment}."
+
+msgid "news.courier.supply_rides"
+msgstr "A courier rides for {town} with supply orders for {regiment}."
+
+msgid "news.decree.courier_leaves_capital"
+msgstr "A courier leaves the capital for {place} with the decree on {law_label}."
+
+msgid "news.decree.courier_rides"
+msgstr "A courier rides for {place} with the decree on {law_label}."
+
+msgid "news.decree.fuse"
+msgstr "The decree on {law_label} never reached {place}."
+
+msgid "news.decree.in_force_at"
+msgstr "The decree on {law_label} is in force at {place}."
+
+msgid "news.decree.in_force_everywhere"
+msgid_plural "news.decree.in_force_everywhere"
+msgstr[0] "The decree on {law_label} is in force everywhere: {reached} of {total} places in {n} day."
+msgstr[1] "The decree on {law_label} is in force everywhere: {reached} of {total} places in {n} days."
+
+msgid "news.decree.lost"
+msgstr "{count} couriers of the decree on {law_label} were lost."
+
+msgid "news.decree.no_host"
+msgstr "The decree on {law_label} for {place} undelivered: no host camps there now."
+
+msgid "news.decree.province_lost"
+msgstr "The decree on {law_label} for {place} undelivered: the province is no longer the realm's."
+
+msgid "news.decree.reached"
+msgid_plural "news.decree.reached"
+msgstr[0] "The decree on {law_label} reached {reached} of {total} places in {n} day."
+msgstr[1] "The decree on {law_label} reached {reached} of {total} places in {n} days."
+
+msgid "news.decree.sent"
+msgid_plural "news.decree.sent"
+msgstr[0] "The decree on {law_label} is sent: {n} courier."
+msgstr[1] "The decree on {law_label} is sent: {n} couriers."
+
+msgid "news.decree.set_aside"
+msgstr "{count} couriers of the decree on {law_label} were set aside."
+
+msgid "news.decree.set_aside_or_lost"
+msgstr "{count} couriers of the decree on {law_label} were set aside or lost."
+
+msgid "news.decree.slow"
+msgstr "The courier with the decree on {law_label} for {place} is held up by {weather}."
+
+msgid "news.decree.stale"
+msgstr "An older decree on {law_label} reached {place} after a newer one and was set aside."
+
+msgid "news.decree.unit_gone"
+msgstr "The decree on {law_label} for {place} undelivered: the unit is gone."
 
 #. a line of the news bar (RaidSystem.headlines, ArmySystem.arrival_headline; I18N step 21c2)
 msgid "news.raid.begin"

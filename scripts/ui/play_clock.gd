@@ -96,7 +96,7 @@ func __say_couriers_setting_out() -> void:
 		__said_state = __session.kernel.state
 		__said_set_out = 0
 	var leaving := CourierSystem.setting_out(__session.kernel.data, __session.kernel.state, __said_set_out)
-	for line: String in CourierSystem.news(__session.kernel.data, leaving):
+	for line: String in Words.each(__session.kernel.data, __session.kernel.state, CourierSystem.news(__session.kernel.data, leaving)):
 		__session.publish_news(line)
 	for e: Dictionary in leaving:
 		__said_set_out = maxi(__said_set_out, int(e["courier"]))
