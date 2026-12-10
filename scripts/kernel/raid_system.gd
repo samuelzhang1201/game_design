@@ -112,7 +112,7 @@ static func day_take(repo: DataRepository, state: GameState, host_code: String) 
 ## routed at <place>"), its plunder gone. 0 for a winner that is not the
 ## player's realm, or a host with no plunder; once (nothing is left after).
 static func spoils(repo: DataRepository, state: GameState, host_code: String, winner: String,
-		place: String = "") -> int:
+		place: Variant = "") -> int:
 	if not state.ai_hosts.has(host_code) or winner != repo.resolve_realm("player_realm"):
 		return 0
 	var mind: Dictionary = state.ai_hosts[host_code]
@@ -141,7 +141,7 @@ static func news(events: Array) -> Array:
 static func headlines(events: Array) -> Array:
 	var out: Array = []
 	for e: Dictionary in news(events):
-		var p := {"place": String(e.get("place", "")), "spoils": int(e.get("spoils", 0))}
+		var p := {"place": e.get("place", ""), "spoils": int(e.get("spoils", 0))}
 		out.append(Msg.make("news.raid.begin", p) if String(e["kind"]) == "raid_begin" \
 			else Msg.make("news.raid.spoils", p))
 	return out
@@ -168,7 +168,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 		if beaten.has(h):
 			var b: Dictionary = beaten[h]
 			var plunder := int(mind.get("plunder", 0))
-			var place := BattleSystem.place_label(repo, state, b)
+			var place: Variant = BattleSystem.place_label(repo, state, b)
 			var got := spoils(repo, state, h, repo.resolve_realm("player_realm"), place)
 			if got > 0:
 				events.append({"kind": "raid_spoils", "battle_id": int(b.get("battle_id", -1)), "host": h, "day": today, "spoils": got, "plunder": plunder,

@@ -302,7 +302,7 @@ func _plan() -> Dictionary:
 		var days := CourierSystem.arrival_days(session.kernel.data, session.kernel.state, code, _pending, Vector2(-1, -1), -1, _waypoints)
 		sub += " · arrives in %d day%s" % [days, "" if days == 1 else "s"]
 	var who := _name_of(code) if many.size() <= 1 else "%d units" % many.size()
-	return {"title": "%s to %s" % [who, Intel.place_label(session.kernel.data, session.kernel.state, _pending)],
+	return {"title": "%s to %s" % [who, Words.text(session.kernel.data, session.kernel.state, Intel.place_label(session.kernel.data, session.kernel.state, _pending))],
 		"sub": sub, "rows": rows}
 
 

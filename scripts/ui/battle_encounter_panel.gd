@@ -40,7 +40,7 @@ func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
 		if int(shown["id"]) == int(battle["id"]):
 			view = shown["formation_view"]
 			break
-	show_decision(decision, BattleSystem.place_label(repo, state, battle), view)
+	show_decision(decision, Words.text(repo, state, BattleSystem.place_label(repo, state, battle)), view)
 
 func center_on(map_rect: Rect2) -> void:
 	_map_rect = map_rect

@@ -248,7 +248,7 @@ func test_the_card_says_a_building_is_idle() -> void:
 	assert_eq(card["idle"], {"smithy": "idle: no iron"})
 	var buildings := ""
 	for f: Array in card["fields"]:
-		if String(f[0]) == "Buildings":
+		if String(f[0]) == "buildings":
 			buildings = String(f[1])
 	assert_string_contains(buildings, "Smithy (idle: no iron)")
 

@@ -238,7 +238,7 @@ func test_a_fogged_town_card_shows_its_population_once() -> void:
 		var card: Dictionary = Words.worded(repo, s, MapObjects.burg_card(repo, s, code))
 		var n := 0
 		for f: Array in card["fields"]:
-			if String(f[0]) in ["Population", "People"]:
+			if String(f[0]) in ["population", "people"]:
 				n += 1
 		for r: Dictionary in card["intel"]:
 			if String(r["label"]) in ["Population", "People"]:

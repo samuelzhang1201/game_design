@@ -90,7 +90,7 @@ func test_rumour_arrives_before_the_invasion() -> void:
 	for h: Dictionary in repo.raid_hosts:
 		if first == "" and int(h["appear_day"]) == _first_appear():
 			first = String(h["host_code"])
-	var place := Intel.place_label(repo, s, ArmySystem.metres_to_pack(repo, EnemyAi.home_m(repo, first)))
+	var place := Words.text(repo, s, Intel.place_label(repo, s, ArmySystem.metres_to_pack(repo, EnemyAi.home_m(repo, first))))
 	assert_true(" ".join(_texts(m)).contains(place), "it says where they gather: " + place)
 	for t: String in _texts(m):
 		assert_false(_has_digit(t.replace(place, "")), "a rumour gives no figure: " + t)

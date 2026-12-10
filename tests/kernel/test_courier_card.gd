@@ -44,12 +44,12 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	var label := String(Units.row(repo, code)["label"])
 	assert_eq(String(card["title"]), "Courier to " + label)
 	assert_eq(String(card["known"]), "courier")
-	assert_eq(_field(card, "Carrying"), "Orders to stand", "short: the title names the regiment")
+	assert_eq(_field(card, "carrying"), "Orders to stand", "short: the title names the regiment")
 	assert_string_contains(String(card["title"]), label)
-	assert_string_contains(_field(card, "Arrives"), "day")
-	assert_ne(_field(card, "Weather"), "")
-	assert_ne(_field(card, "Ground"), "")
-	assert_eq(_field(card, "Ordered"), Calendar.date_string(s.tick, s.day))
+	assert_string_contains(_field(card, "arrives"), "day")
+	assert_ne(_field(card, "weather"), "")
+	assert_ne(_field(card, "ground"), "")
+	assert_eq(_field(card, "ordered"), Calendar.date_string(s.tick, s.day))
 
 
 ## The card's values stay short in the fixed left column (fix round 1,
@@ -62,8 +62,8 @@ func test_the_weather_reads_short_on_his_card() -> void:
 	var c := CourierSystem.dispatch(repo, s, "ordinary", _code(), {"action_code": "ARMY_MARCH",
 		"dest_x_m": 0, "dest_y_m": 0})
 	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
-	assert_eq(_field(card, "Weather"), "Rain ×0.85")
-	assert_eq(_field(card, "Carrying"), "Orders to march")
+	assert_eq(_field(card, "weather"), "Rain ×0.85")
+	assert_eq(_field(card, "carrying"), "Orders to march")
 	assert_eq(CourierCard.weather_short(repo, "clear"), "Clear")
 	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "blizzard")), "Blizzard ×0.40")
 
@@ -81,7 +81,7 @@ func test_province_and_manor_cards_carry_the_weather() -> void:
 	var names: Array = []
 	for f: Array in MapObjects.province_card(repo, s, p)["fields"]:
 		names.append(String(f[0]))
-	assert_has(names, "Weather", "even a foreign province: the sky is no secret")
+	assert_has(names, "weather", "even a foreign province: the sky is no secret")
 	var cell := int(MapManors.manors_of_province(repo, p)[0])
 	var keys: Array = []
 	for st: Dictionary in MapObjects.manor_card(repo, s, cell)["stats"]:

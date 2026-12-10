@@ -118,11 +118,11 @@ static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 		"fields": [
 			# short: the fixed left column wraps a long value line by line, and
 			# the title already names the regiment (fix round 1)
-			["Carrying", Msg.make("courier.card.spy_errand") if is_spy else carrying],
-			["Ordered", date_of(int(c["issued"]))],
-			["Arrives", Msg.make("courier.card.arrives", {"n": days})],
-			["Ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground],
-			["Weather", weather_short(repo, wx)],
+			["carrying", Msg.make("courier.card.spy_errand") if is_spy else carrying],
+			["ordered", date_of(int(c["issued"]))],
+			["arrives", Msg.make("courier.card.arrives", {"n": days})],
+			["ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground],
+			["weather", weather_short(repo, wx)],
 		],
 		"known": "courier",
 		"center": ArmySystem.metres_to_pack(repo, here),

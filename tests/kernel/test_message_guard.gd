@@ -308,6 +308,27 @@ func test_battle_reasons_are_messages() -> void:
 	assert_eq(offences, [], "a battle's reason is Msg.make(\"battle.reason.<what>\", params)")
 
 
+## A card's field names are codes (I18N.md §9, step 22d1): no card builder names a
+## field in English, and fact_card_sections.csv lists codes, which the screens
+## word as card.field.<code>.
+func test_card_field_names_are_codes() -> void:
+	var named := RegEx.create_from_string("(fields\\.append\\(\\[|\"fields\": \\[\\[|\\], \\[)\"[A-Z]")
+	var offences: Array = []
+	for f: String in ["map_objects.gd", "courier_card.gd", "sighting.gd"]:
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			n += 1
+			if named.search(_code_of(line)) != null:
+				offences.append("%s:%d" % [f, n])
+	var code := RegEx.create_from_string("^[a-z][a-z_]*$")
+	for line: String in FileAccess.get_file_as_string("res://data/screens/ui/fact_card_sections.csv").split("\n").slice(1):
+		for field: String in line.get_slice(",", 2).split("|", false):
+			if code.search(field) == null:
+				offences.append("fact_card_sections.csv: " + field)
+	assert_eq(offences, [], "a card's field is [\"<code>\", value]; its words are card.field.<code>")
+	assert_false(FileAccess.get_file_as_string(ENGINE_DIR + "/intel.gd").contains("\"the open sea\""), "intel.open_sea")
+
+
 ## A siege's reasons are messages (I18N.md §9, step 22c4): no siege_*.gd file sets a
 ## "reason", a "by" or a "*_reason" to a sentence of its own, and SiegeSystem's
 ## labels are Msg.make. An enemy host's "why" for a change of mode is an internal

@@ -267,7 +267,7 @@ func test_a_spys_news_lines_name_his_place() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
 	var c := CourierSystem.dispatch_spy(repo, s, _at(f))
-	var place := Intel.place_label(repo, s, _at(f))
+	var place := Words.text(repo, s, Intel.place_label(repo, s, _at(f)))
 	c["days"] = int(repo.bal("courier_max_days"))
 	var fuse: Array = CourierSystem.ride_day(repo, s).filter(
 		func(e: Dictionary) -> bool: return String(e["type"]) == "fuse")

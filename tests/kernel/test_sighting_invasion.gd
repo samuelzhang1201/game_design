@@ -47,7 +47,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 	assert_eq(Play.letters(s, "rumour").size(), 1, "the rumour's letter the same day")
 	var ghosts := ctx.ghosts()
 	assert_eq(ghosts.size(), 1)
-	assert_eq(String(ghosts[0]["line"]), "Rumoured at the border, a day ago", "read the next morning")
+	assert_eq(Words.text(repo, s, ghosts[0]["line"]), "Rumoured at the border, a day ago", "read the next morning")
 	# the hosts gather beyond the crown's sight: nothing seen until they cross
 	while s.absolute_day() <= first:
 		assert_eq(Sighting.seen_foes(repo, s), [], "day %d: no host in sight" % s.absolute_day())

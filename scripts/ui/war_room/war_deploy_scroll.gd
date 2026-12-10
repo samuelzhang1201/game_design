@@ -141,7 +141,7 @@ func unroll() -> void:
 ## to, its supply point (ruling 15) and a front's hold (front-line §1).
 static func line_words(data: DataRepository, state: GameState, l: Dictionary) -> String:
 	var who := String(Units.row(data, String(l["code"]), state).get("label", l["code"]))
-	var text := "%s → %s" % [who, Intel.place_label(data, state, l["dest_px"])] \
+	var text := "%s → %s" % [who, Words.text(data, state, Intel.place_label(data, state, l["dest_px"]))] \
 		if String(l["order"]) == WarDrafts.MARCH else "%s halts where it stands" % who
 	var town := String(l.get("supply_town", ""))
 	if town != "":

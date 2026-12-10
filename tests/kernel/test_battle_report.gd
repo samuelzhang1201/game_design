@@ -375,7 +375,7 @@ func test_report_text_uses_templates_and_no_realm_names() -> void:
 	var text := _text_of(letter)
 	assert_false(text.contains("{") or text.contains("[missing") or text.contains("%"), text)
 	var start: Dictionary = engine.day_battles.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "start")[0]
-	var place := BattleSystem.place_label(repo, s, start)
+	var place := Words.text(repo, s, BattleSystem.place_label(repo, s, start))
 	assert_string_contains(text, place)
 	assert_string_contains(Words.text(repo, null, letter["title"]), place)
 	var p_label := String(Units.row(repo, String(m[1]))["label"])
@@ -412,7 +412,7 @@ func _ending_text(rout: String) -> Array:
 	_day(engine, s)
 	_separate_routed_side(s, engine, m, rout)
 	var end: Dictionary = engine.day_battles.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "end")[0]
-	var place := BattleSystem.place_label(repo, s, end)
+	var place := Words.text(repo, s, BattleSystem.place_label(repo, s, end))
 	return [_text_of(_battle_letters(s).back()), place, int(end["rounds"])]
 
 
@@ -477,7 +477,7 @@ func test_under_arms_does_not_count_the_dead() -> void:
 		if String(st["key"]) == "army":
 			under = String(st["text"])
 	assert_eq(under, "%d (45 wounded)" % (heads - 123))
-	assert_has(card["fields"], ["Under arms", str(heads - 123)])
+	assert_has(card["fields"], ["under_arms", str(heads - 123)])
 	var rows: Dictionary = {}
 	for sec: Dictionary in WarFolio.sections(repo, s, code):
 		if String(sec["key"]) == "composition":

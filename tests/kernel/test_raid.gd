@@ -377,7 +377,7 @@ func test_routed_raider_pays_spoils_once_on_the_day() -> void:
 		return
 	assert_eq(int(paid[0]["spoils"]), 900, "1800 x 500 / 1000")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
-	var place := BattleSystem.place_label(repo, s, ends[0])
+	var place := Words.text(repo, s, BattleSystem.place_label(repo, s, ends[0]))
 	assert_eq(Words.text(repo, s, _last_log(s).get("reason", "")), "spoils: %s routed at %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, h)), place])
 	assert_eq(int(s.ai_hosts[h]["plunder"]), 0)
 	var again := RaidSystem.settle_day(repo, s, events)

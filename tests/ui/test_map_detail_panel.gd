@@ -34,12 +34,12 @@ func test_a_town_gets_a_card() -> void:
 	# sections, not loose boxes below the card
 	assert_false(p.features_row().visible, "no loose feature row")
 	assert_false(p.production_box().visible, "no loose goods box")
-	var features: HBoxContainer = p.fields().find_child("Field_Features", false, false)
+	var features: HBoxContainer = p.fields().find_child("Field_features", false, false)
 	assert_not_null(features, "a Features row")
 	assert_ne((features.get_child(1) as Label).text, "", "its features named beside its label")
 	var trade := p.fields().get_node_or_null("Section_trade")
 	assert_not_null(trade, "a Trade heading")
-	var goods: HBoxContainer = p.fields().find_child("Field_Production", false, false)
+	var goods: HBoxContainer = p.fields().find_child("Field_production", false, false)
 	assert_not_null(goods, "a Production row")
 	assert_gt(goods.get_index(), trade.get_index(), "under the Trade heading")
 	assert_gt((goods.get_child(1) as Control).get_child_count(), 0, "a line a good")
@@ -124,7 +124,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	assert_false(p.stats_grid().visible, "no icon grid")
 	for sec in ["ranks", "ground", "supply"]:
 		assert_not_null(p.fields().get_node_or_null("Section_" + sec), sec)
-	var morale: HBoxContainer = p.fields().find_child("Field_Morale", false, false)
+	var morale: HBoxContainer = p.fields().find_child("Field_army_morale", false, false)
 	assert_not_null(morale, "a Morale row")
 	var label: Label = morale.get_meta("field_label")
 	assert_eq(label.text, "Morale")
@@ -748,7 +748,7 @@ func test_a_province_card_reads_in_sections() -> void:
 		var items := p.fields().find_children("Item*", "Label", false, false).size()
 		assert_gt(items, 0, "the regiments one a line")
 		assert_string_contains(arms.text, "(%d)" % items, "the head counts them")
-	var pop := p.fields().get_node_or_null("Field_Population") as HBoxContainer
+	var pop := p.fields().get_node_or_null("Field_population") as HBoxContainer
 	assert_not_null(pop)
 	if pop != null:
 		assert_false((pop.get_child(1) as Label).text.contains(")"), "no machine brackets")

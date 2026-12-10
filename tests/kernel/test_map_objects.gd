@@ -111,7 +111,7 @@ func test_burg_card_carries_the_towns_facts_and_goods() -> void:
 	var labels: Array = []
 	for f in card["fields"]:
 		labels.append(String(f[0]))
-	for want in ["Group", "Type", "Culture", "Population"]:
+	for want in ["group", "type", "culture", "population"]:
 		assert_has(labels, want)
 	assert_true(card["features"].size() > 0, "a capital has walls or a citadel")
 	for f in card["features"]:
@@ -142,7 +142,7 @@ func test_province_card_is_full_at_home_and_basic_abroad() -> void:
 	var labels: Array = []
 	for f in mine["fields"]:
 		labels.append(String(f[0]))
-	for want in ["Held by", "Seat", "Population", "Area", "Terrain", "Towns"]:
+	for want in ["held_by", "seat", "population", "area", "terrain", "towns"]:
 		assert_has(labels, want)
 	assert_true(mine["production"].size() > 0, "the province's towns make goods")
 	var theirs: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapObjects.province_card(session.kernel.data, session.kernel.state, _foreign_province()))
@@ -217,13 +217,13 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 	var fields := {}
 	for f: Array in MapObjects.army_card(session.kernel.data, code, s)["fields"]:
 		fields[String(f[0])] = String(f[1])
-	assert_eq(fields.get("Battle stance", ""), String(session.kernel.data.battle_stances["hold"]["label"]))
+	assert_eq(fields.get("battle_stance", ""), String(session.kernel.data.battle_stances["hold"]["label"]))
 	assert_false(fields.has("Stance"), "the diplomatic word is not used")
 	s.regiments[code]["stance_next"] = "steady"
 	fields = {}
 	for f: Array in MapObjects.army_card(session.kernel.data, code, s)["fields"]:
 		fields[String(f[0])] = Words.text(session.kernel.data, s, f[1])
-	assert_eq(fields.get("Battle stance", ""), "%s, %s from tomorrow" % [
+	assert_eq(fields.get("battle_stance", ""), "%s, %s from tomorrow" % [
 		String(session.kernel.data.battle_stances["hold"]["label"]), String(session.kernel.data.battle_stances["steady"]["label"])])
 	var foe: String = (s.foes.keys() as Array)[0]
 	var was := Intel.dev_all
@@ -231,7 +231,7 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 	var foe_fields: Array = (MapObjects.army_card(session.kernel.data, foe, s)["fields"] as Array).map(
 		func(f: Array) -> String: return String(f[0]))
 	Intel.dev_all = was
-	assert_false("Battle stance" in foe_fields, "never a foe's, even in dev mode")
+	assert_false("battle_stance" in foe_fields, "never a foe's, even in dev mode")
 
 
 ## The card of a player's regiment reads its state: the
@@ -309,18 +309,18 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var fields: Dictionary = {}
 	for f in card["fields"]:
 		fields[String(f[0])] = String(f[1])
-	assert_eq(fields["Held by"], "The crown")
-	for key in ["Province", "Land", "Area", "People", "Tax", "Chief good", "Defence", "Buildings", "Slots", "Value", "Sells for"]:
+	assert_eq(fields["held_by"], "The crown")
+	for key in ["province", "land", "area", "people", "tax", "chief_good", "defence", "buildings", "slots", "value", "sells_for"]:
 		assert_true(fields.has(key), key + " is on the card")
 	# One economy on the card: every figure is ManorEconomy's
 	# integer month, and the month is the unit of time.
 	var line := ManorEconomy.line_of(real, state, own, state.tick)
-	assert_string_contains(fields["People"], str(int(line["people"])))
-	assert_eq(fields["Tax"], "%d gold a month" % int(line["tax"]))
-	assert_string_contains(fields["Chief good"], " a month", "the focus and its yield")
+	assert_string_contains(fields["people"], str(int(line["people"])))
+	assert_eq(fields["tax"], "%d gold a month" % int(line["tax"]))
+	assert_string_contains(fields["chief_good"], " a month", "the focus and its yield")
 	var good := String(ManorEconomy.focus_units(real, state, own, int(line["people"]), state.tick)["good"])
 	if good != "":
-		assert_string_contains(fields["Chief good"],
+		assert_string_contains(fields["chief_good"],
 			"%d " % int((line["units"] as Dictionary).get(good, 0)))
 	var codes: Array = []
 	for a: Dictionary in raw["actions"]:
@@ -363,8 +363,8 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var begun_fields: Dictionary = {}
 	for f in begun["fields"]:
 		begun_fields[String(f[0])] = String(f[1])
-	assert_string_contains(begun_fields["Buildings"], "days to go")
-	assert_string_contains(begun_fields["Slots"], "1 of")
+	assert_string_contains(begun_fields["buildings"], "days to go")
+	assert_string_contains(begun_fields["slots"], "1 of")
 	assert_eq(codes.count("MANOR_FOCUS"), MapManors.focuses_for(real, own).size() - 1,
 		"one WORK per chief good the land allows, less the one it works")
 	# Another house's manor in the realm: buy, no seize while the flag is off.
@@ -386,8 +386,8 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	var of: Dictionary = {}
 	for f in other["fields"]:
 		of[String(f[0])] = String(f[1])
-	assert_true(of["Held by"].begins_with("House "))
-	assert_false(of.has("Asking price"), "the exact price is a full-card field; general land is fogged")
+	assert_true(of["held_by"].begins_with("House "))
+	assert_false(of.has("asking_price"), "the exact price is a full-card field; general land is fogged")
 	assert_true(other.has("intel"), "the fogged card carries what is known instead")
 	# Poor: the button stays but carries its reason.
 	state.metrics["treasury"] = 0.0
@@ -451,8 +451,8 @@ func test_the_province_card_counts_its_manors_by_house() -> void:
 	var fields: Dictionary = {}
 	for f in card["fields"]:
 		fields[String(f[0])] = String(f[1])
-	assert_true(fields.has("Manors"))
-	assert_true(String(fields["Manors"]).begins_with(str(MapManors.manors_of_province(real, province).size())))
+	assert_true(fields.has("manors"))
+	assert_true(String(fields["manors"]).begins_with(str(MapManors.manors_of_province(real, province).size())))
 
 
 func test_the_province_card_lists_only_active_known_hazards() -> void:
@@ -465,7 +465,7 @@ func test_the_province_card_lists_only_active_known_hazards() -> void:
 	Hazards.add(state, "on", "Flood", "Live Flood", [cell], state.tick, state.tick + 2, "test")
 	Hazards.add(state, "off", "Flood", "Old Flood", [cell], state.tick - 3, state.tick - 1, "test")
 	var card: Dictionary = Words.worded(repo, state, MapObjects.province_card(repo, state, prov))
-	var lines: Array = (card["fields"] as Array).filter(func(f: Array) -> bool: return String(f[0]) == "Hazard").map(
+	var lines: Array = (card["fields"] as Array).filter(func(f: Array) -> bool: return String(f[0]) == "hazard").map(
 		func(f: Array) -> String: return String(f[1]))
 	assert_true(lines.any(func(t: String) -> bool: return t.begins_with("Live Flood") and t.contains("2 months left")))
 	assert_false(lines.any(func(t: String) -> bool: return t.contains("Old Flood")))

@@ -920,10 +920,10 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 	var regiment := String(e.get("regiment", ""))
 	match String(e.get("type", "")):
 		"set_out":
-			if String(e.get("place", "")) != "":
+			if not Msg.is_blank(e.get("place", "")):
 				if int(e.get("capital", 0)) == 1:
-					return Msg.make("news.courier.spy_leaves_capital", {"place": String(e["place"])})
-				return Msg.make("news.courier.spy_rides", {"place": String(e["place"])})
+					return Msg.make("news.courier.spy_leaves_capital", {"place": e["place"]})
+				return Msg.make("news.courier.spy_rides", {"place": e["place"]})
 			if String(e.get("town", "")) != "":
 				if int(e.get("capital", 0)) == 1:
 					return Msg.make("news.courier.supply_leaves_capital", {"town": String(e["town"]), "regiment": regiment})
@@ -932,7 +932,7 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 				return Msg.make("news.courier.leaves_capital", {"regiment": regiment})
 			return Msg.make("news.courier.rides", {"regiment": regiment})
 		"spy_report":
-			return Msg.make("news.courier.spy_reports", {"place": String(e.get("place", ""))})
+			return Msg.make("news.courier.spy_reports", {"place": e.get("place", "")})
 		"delivered":
 			if String(e.get("town", "")) != "":
 				return Msg.make("news.courier.supply_delivered", {"regiment": regiment, "town": String(e["town"])})
@@ -944,13 +944,13 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 		"lost":
 			return Msg.make("news.courier.lost", {"regiment": regiment})
 		"fuse":
-			if String(e.get("place", "")) != "":
-				return Msg.make("news.courier.spy_fuse", {"place": String(e["place"])})
+			if not Msg.is_blank(e.get("place", "")):
+				return Msg.make("news.courier.spy_fuse", {"place": e["place"]})
 			return Msg.make("news.courier.fuse", {"regiment": regiment})
 		"slow":
 			var wx := Weather.label_of(repo, String(e.get("weather", ""))).to_lower()
-			if String(e.get("place", "")) != "":
-				return Msg.make("news.courier.spy_slow", {"place": String(e["place"]), "weather": wx})
+			if not Msg.is_blank(e.get("place", "")):
+				return Msg.make("news.courier.spy_slow", {"place": e["place"], "weather": wx})
 			return Msg.make("news.courier.slow", {"regiment": regiment, "weather": wx})
 	return ""
 

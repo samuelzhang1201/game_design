@@ -319,7 +319,7 @@ func test_a_seen_foes_card_has_the_line_and_never_its_exact_men() -> void:
 	var words: Array = []
 	for f: Array in card["fields"]:
 		words.append(Words.text(repo, s, f[1]))
-		if String(f[0]) == "Sighted":
+		if String(f[0]) == "sighted":
 			sighted = Words.text(repo, s, f[1])
 	for st: Dictionary in card["stats"]:
 		words.append(Words.text(repo, s, st["text"]))
@@ -341,8 +341,8 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	var fields: Dictionary = {}
 	for f: Array in card["fields"]:
 		fields[String(f[0])] = Words.text(repo, s, f[1])
-	assert_eq(fields["Sighted"], "Last seen 4 days ago — about %s men" % Intel.num(int(s.sightings[foe]["men"])))
-	assert_eq(fields["Under arms"], "about " + Intel.num(int(s.sightings[foe]["men"])))
+	assert_eq(fields["sighted"], "Last seen 4 days ago — about %s men" % Intel.num(int(s.sightings[foe]["men"])))
+	assert_eq(fields["under_arms"], "about " + Intel.num(int(s.sightings[foe]["men"])))
 	assert_eq(MapObjects.label_of(repo, {"kind": "army", "code": Sighting.GHOST_CODE + foe}, s),
 		String(Units.row(repo, foe, s)["label"]))
 	assert_eq(MapObjects.army_card(repo, Sighting.GHOST_CODE + "nobody", s), {}, "no such ghost: no card")

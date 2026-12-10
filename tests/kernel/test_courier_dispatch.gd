@@ -133,7 +133,7 @@ func test_his_road_does_not_begin_where_he_stands() -> void:
 		"no zero-length first leg")
 	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	for f: Array in card["fields"]:
-		if String(f[0]) == "Ground":
+		if String(f[0]) == "ground":
 			assert_ne(String(f[1]), "Across country", "a courier in the capital is on the road")
 
 
