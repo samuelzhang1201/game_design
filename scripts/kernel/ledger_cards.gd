@@ -22,16 +22,16 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 	var lines: Array = []   # a String, or a message (a link line)
 	var written := LedgerResolvers.static_node(repo, node_id)
 	if not written.is_empty() and String(written["note"]) != "":
-		lines.append(String(written["note"]))
+		lines.append(String(written["note"]))   # a data note
 	var t := Ledger.type_of(node_id)
 	var row := Ledger.type_row(repo, t)
 	if String(row.get("status", "")) == "planned":
-		lines.append("Not yet built (%s). %s" % [row["milestone"], String(row.get("notes", ""))])
-	var head := _head(repo, state, kind, rest)
-	if head != "":
+		lines.append(Msg.make("ledger.card.planned_node", {"milestone": String(row["milestone"]), "note": String(row.get("notes", ""))}))
+	var head: Variant = _head(repo, state, kind, rest)
+	if not Msg.is_blank(head):
 		lines.append(head)
-	var folds := _folds_line(repo, node_id, snap)
-	if folds != "":
+	var folds: Variant = _folds_line(repo, node_id, snap)
+	if not Msg.is_blank(folds):
 		lines.append(folds)
 	# A governor's ties to each workshop or supply line fold into ONE line
 	# per flow, carrying his factors (final review M4).
@@ -51,19 +51,19 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 		for l: Dictionary in snap.get("links", []):
 			if String(l["from"]) == node_id and _governed_flow(repo, l) == gflow:
 				n += 1
-		lines[int(governs[gflow])] = "governs %s (%d) — %s" % [
-			String(repo.ledger_governance[gflow]["label"]), n, factors_text(repo, state, gflow)]
+		lines[int(governs[gflow])] = Msg.make("ledger.card.governs", {"flow": gflow, "count": n,
+			"factors": factors_text(repo, state, gflow)})
 	if kind == "character":
 		# his record (GameState.records): what the crown has caught him at
-		for rec in state.records.get(rest, []):
-			lines.append(String(rec))
+		for rec: Variant in state.records.get(rest, []):
+			lines.append(rec)   # a record's message (step 19a), or an older save's String
 	return {"title": LedgerResolvers.label_of(repo, state, node_id), "lines": lines}
 
 
 ## The first line of a supply chain card (final review): a supply line's
 ## road — "from Walbover, 250 km, 15% lost on the way — flowing" — and a war workshop's
 ## rate ("Runs at half"). The crown's own depots: exact, like their threads.
-static func _head(repo: DataRepository, state: GameState, kind: String, rest: String) -> String:
+static func _head(repo: DataRepository, state: GameState, kind: String, rest: String) -> Variant:
 	match kind:
 		"supply_line":
 			if not state.regiments.has(rest) \
@@ -72,24 +72,24 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 			var line := SupplySystem.line_of(repo, state, rest)
 			if String(line["town"]) == "":
 				return ""
-			var from := String((repo.burgs.get(String(line["town"]), {}) as Dictionary).get("label", line["town"]))
 			var said := String(line["state"])
 			if said == SupplyLines.FRONT:   # its town ahead of the column (ruling 20 kept daily)
 				said = SupplyLines.words(repo, "front_card", {}, "label", "Line broken")
 			@warning_ignore("integer_division")
-			return "from %s, %d km, %d%% lost on the way — %s" % [from, int(line["length_km"]),
-				int(line["loss_permille"]) / 10, said]
+			return Msg.make("ledger.card.supply_head", {"town": String(line["town"]), "km": int(line["length_km"]),
+				"pct": int(line["loss_permille"]) / 10, "line_state": said})
 		"workshop":
 			if not rest.is_valid_int():
 				return ""
-			return "Runs " + WorkshopSystem.rate_word(repo, WorkshopSystem.rate_of(state, int(rest)))
+			return Msg.make("ledger.card.runs", {"rate_word": WorkshopSystem.rate_word(repo, WorkshopSystem.rate_of(state, int(rest)))})
 		"trade_route":
 			# M6: the route's state and its trade; closing it touches no treaty
 			# yet (diplomacy is not state — the spec's no-op hook).
 			for r: Dictionary in MarketSystem.routes(repo, state):
 				if String(r["kingdom"]) == rest:
-					return "%s — %s gold of exports a month in %d deals" % [
-						"Open" if bool(r["open"]) else "Closed", Intel.num(int(r["value"])), int(r["deals"])]
+					var p := {"gold": Intel.num(int(r["value"])), "deals": int(r["deals"])}
+					return Msg.make("ledger.card.route_open", p) if bool(r["open"]) \
+						else Msg.make("ledger.card.route_closed", p)
 			return ""
 		"artisans":
 			# Uncontrolled: no master of works, no card (final fix wave,
@@ -98,7 +98,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 			if not repo.provinces.has(rest) or not MapManors.controlled_provinces(repo, state).has(rest):
 				return ""
 			@warning_ignore("integer_division")  # whole percent from per-mille
-			return "Works go %d%% faster" % ((MapManors.work_speed_permille(repo, state, rest) - 1000) / 10)
+			return Msg.make("ledger.card.works_faster", {"pct": (MapManors.work_speed_permille(repo, state, rest) - 1000) / 10})
 	return ""
 
 
@@ -106,18 +106,18 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 ## "for its size and its card"), named by the types' own labels in their
 ## table's order — "Folds 37 manors, 2 towns, 1 building" (a type's
 ## `label_one` for one of it) — or "" when it folds nothing.
-static func _folds_line(repo: DataRepository, node_id: String, snap: Dictionary) -> String:
+static func _folds_line(repo: DataRepository, node_id: String, snap: Dictionary) -> Variant:
 	var folded := {}
 	for n: Dictionary in snap.get("nodes", []):
 		if String(n["id"]) == node_id:
 			folded = n.get("folded", {})
 			break
-	var parts: Array[String] = []
+	var parts: Array = []
 	for r: Dictionary in repo.ledger_types:
 		var n := int(folded.get(String(r["type_id"]), 0))
 		if n > 0:
-			parts.append("%d %s" % [n, _type_words(r, n)])
-	return "" if parts.is_empty() else "Folds " + ", ".join(parts)
+			parts.append(Msg.make("ledger.card.folded_count", {"count": n, "what": _type_words(r, n)}))
+	return "" if parts.is_empty() else Msg.make("ledger.card.folds", {"items": parts})
 
 
 ## A type named for `n` of it: its label, or its `label_one` for one, in
@@ -145,18 +145,18 @@ static func thread_entry(repo: DataRepository, state: GameState, link: Dictionar
 	var title := Msg.make("ledger.card.link_title", {"prefix": _count_prefix(repo, link),
 		"from": LedgerResolvers.label_of(repo, state, String(link["from"])), "verb": String(link["verb"]),
 		"to": LedgerResolvers.label_of(repo, state, String(link["to"]))})
-	var lines: Array[String] = []
+	var lines: Array = []
 	if String(link["status"]) == "planned":
 		var milestone := String(Ledger.link_row(repo, String(link["type"])).get("milestone", ""))
-		lines.append("Not yet built (%s): %s" % [milestone, link["planned_note"]])
+		lines.append(Msg.make("ledger.card.planned_link", {"milestone": milestone, "note": link["planned_note"]}))
 	if (link["accounts"] as Array).size() > 1:
-		lines.append("Accounts differ:")
+		lines.append(Msg.make("ledger.card.accounts_head"))
 	for acc: Dictionary in link["accounts"]:
 		lines.append(_account(acc, state.absolute_day()))
 	if String(link["governor"]) != "":
 		var c: Character = state.characters.get(String(link["governor"]))
 		if c != null:
-			lines.append("Governed by " + c.display_name)
+			lines.append(Msg.make("ledger.card.governed_by", {"character": String(link["governor"])}))
 	var flow := _governed_flow(repo, link)
 	if flow != "":
 		lines.append(_factors_line(repo, state, flow))
@@ -166,23 +166,21 @@ static func thread_entry(repo: DataRepository, state: GameState, link: Dictionar
 ## A `governs` tie's factors (spec §4): how well he runs the flow, as a
 ## percentage, his skill, and his opinion when it holds him back — never
 ## whether he skims. "Runs it at 85% of what it could — skill 8".
-static func _factors_line(repo: DataRepository, state: GameState, flow: String) -> String:
-	var text := factors_text(repo, state, flow)
-	return text.substr(0, 1).to_upper() + text.substr(1)
+static func _factors_line(repo: DataRepository, state: GameState, flow: String) -> Dictionary:
+	return Msg.make("ledger.card.factors_line", {"factors": factors_text(repo, state, flow)})
 
 
 ## "runs it at 85% of what it could — skill 8"; an empty seat's flow "no one
 ## governs it: it runs at 60% of what it could" (final review M8).
-static func factors_text(repo: DataRepository, state: GameState, flow: String) -> String:
+static func factors_text(repo: DataRepository, state: GameState, flow: String) -> Dictionary:
 	var f := Governance.factors(repo, state, flow)
 	@warning_ignore("integer_division")  # whole percent from per-mille
 	var pct := int(f["efficiency"]) / 10
 	if String(f["governor"]) == "":
-		return "no one governs it: it runs at %d%% of what it could" % pct
-	var why := "skill %d" % int(f["skill"])
+		return Msg.make("ledger.card.ungoverned", {"pct": pct})
 	if bool(f["held_back"]):
-		why += ", held back by his opinion of you (%d)" % int(f["opinion"])
-	return "runs it at %d%% of what it could — %s" % [pct, why]
+		return Msg.make("ledger.card.runs_held_back", {"pct": pct, "skill": int(f["skill"]), "opinion": int(f["opinion"])})
+	return Msg.make("ledger.card.runs_at", {"pct": pct, "skill": int(f["skill"])})
 
 
 ## The flow a `governs` link ties its governor to ("workshop",
@@ -226,19 +224,18 @@ static func _line(repo: DataRepository, state: GameState, l: Dictionary, node_id
 		return Msg.make("ledger.card.not_built", {"head": head})
 	var accs: Array = l["accounts"]
 	if accs.size() > 1:  # L1: accounts that differ are all named
-		var each: Array[String] = []
-		for acc: Dictionary in accs:
-			each.append(_account(acc, today))
-		return Msg.make("ledger.card.accounts_differ", {"head": head, "accounts": " / ".join(each)})
+		var each: Variant = _account(accs[0], today)
+		for acc: Dictionary in accs.slice(1):
+			each = Msg.make("ledger.card.or_account", {"first": each, "next": _account(acc, today)})
+		return Msg.make("ledger.card.accounts_differ", {"head": head, "accounts": each})
 	return head if accs.is_empty() else Msg.make("ledger.card.account", {"head": head, "account": _account(accs[0], today)})
 
 
-## "1,240 · own records" / "thousands · common knowledge, 3 days ago".
-static func _account(acc: Dictionary, today: int) -> String:
-	var text := String(acc["text"])
-	var source := String(acc["source"])
+## "1,240 · own records" / "thousands · common knowledge, 3 days ago": a
+## message; its text and source are each a String or a message.
+static func _account(acc: Dictionary, today: int) -> Dictionary:
 	var age := today - int(acc["day"])
-	var when := "" if age <= 0 else (", %d days ago" % age if age != 1 else ", yesterday")
-	if text == "":
-		return source + when
-	return "%s · %s%s" % [text, source, when]
+	var when: Variant = "" if age <= 0 else (Msg.make("ledger.card.yesterday") if age == 1 else Msg.make("ledger.card.days_ago", {"n": age}))
+	if Msg.is_blank(acc["text"]):
+		return Msg.make("ledger.card.source", {"source": acc["source"], "when": when})
+	return Msg.make("ledger.card.text_source", {"text": acc["text"], "source": acc["source"], "when": when})

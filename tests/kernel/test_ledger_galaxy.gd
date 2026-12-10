@@ -309,7 +309,7 @@ func test_a_merge_takes_the_worse_accounts_words_and_source() -> void:
 	other["value"] = 30
 	Ledger.merge_into(f, {"flow": 30, "accounts": [other]})
 	assert_eq(int(f["flow"]), 150)
-	assert_eq(String(f["accounts"][0]["source"]), "own records", "a tie keeps the first source")
+	assert_eq(Words.text(data, s, f["accounts"][0]["source"]), "own records", "a tie keeps the first source")
 
 
 func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:

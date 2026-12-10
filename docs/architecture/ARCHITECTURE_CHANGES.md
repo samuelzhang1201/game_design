@@ -2495,3 +2495,35 @@ lines its letters use since step 20c.
   may return a message: a reader words it with `Words.text`, and tests it with
   `Msg.is_blank`.
 - `MissiveWriter.battle_words` is removed: a line is `Msg.make` with a `locale/en.po` key.
+
+## Step 21d — the rest of the LEDGER and a typed order's ledger carry messages
+
+**Date:** 2026-12-10. Issue #556 (21d re-split there: the LEDGER and the orders here,
+`Intel`'s words in 21d2). A LEDGER card's lines ("Not yet built (…)", "Folds 37 manors",
+"governs the trade tolls (6) — runs it at 85% …", "Accounts differ:"), an account's
+words ("1,240 · own records, 3 days ago") and where an account comes from (a governor's
+word, "the regiment's own count", "the audit of …") were English the kernel composed.
+So were a typed order's ledger lines (`OrderPipeline.describe_effects`) when no reason
+in them was a message, and the words 21b nested as given: a supply line's refill and a
+regiment's ground in a town's works.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `LedgerCards`' lines, `factors_text`, `_account` | `ledger.card.*`; `factors_text` returns a message, `_head` and `_folds_line` a message or `""` |
+| an account's source: English, merged by concatenation (`"a; b"`) | `ledger.source.*`; a merge nests (`ledger.source.both`), and every account's text and source pass on as given |
+| a man's records on his card: `String(rec)` (a message since 19a, printed raw) | the record, nested |
+| `OrderPipeline.describe_effects`: a String unless a reason was a message | always a message (`court.effects`, `court.effect`, `court.effect_law*`, `court.effect_what.*`); the clerk's note is `court.clerk_struck` |
+| `SupplyLines.refill_words` / `fed_from_words`, `ArmySystem.terrain_label`: Strings | a message or a String (`supply.refill.*`, `army.ground.*`); their readers test them with `Msg.is_blank` |
+
+A data table's words stay data, as step 20b decided: the weather's road words and the
+supply hint rows, with their fallbacks. `test_message_guard` adds `OrderPipeline` to the
+builders that hold no two-word string and `LedgerCards` to the card builders that format
+no sentence.
+
+### Breaking changes for anyone with work in progress
+
+- An account's `text` and `source` may be messages: word them, never `String()` them.
+- `OrderPipeline.describe_effects`, `LedgerCards.factors_text`, `SupplyLines.refill_words`,
+  `fed_from_words` and `ArmySystem.terrain_label` return a message (or a String).

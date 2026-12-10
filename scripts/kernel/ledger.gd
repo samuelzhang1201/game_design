@@ -465,11 +465,11 @@ static func merge_into(m: Dictionary, l: Dictionary) -> void:
 		var b := int(l["flow"])
 		f = -1 if a < 0 and b < 0 else maxi(a, 0) + maxi(b, 0)
 	m["flow"] = f
-	var text := String(ma["text"])
-	var source := String(ma["source"])
+	var text: Variant = ma["text"]   # a String or a message (an account's text and source)
+	var source: Variant = ma["source"]
 	if f == null and from_la:
-		text = String(la["text"])
-		source = String(la["source"])
+		text = la["text"]
+		source = la["source"]
 	elif f != null:
 		text = Intel.num(int(f)) if int(f) >= 0 else ""
 	m["accounts"] = [{"value": f, "text": text, "source": source,
@@ -574,7 +574,7 @@ static func _planned(repo: DataRepository, state: GameState, r: Dictionary) -> D
 static func _believed(repo: DataRepository, state: GameState, r: Dictionary, t: Dictionary) -> Dictionary:
 	var accs: Array = _claimed(repo, state, r, t) if t.has("claims") else [_account(repo, state, t)]
 	if bool(t.get("vacant", false)):
-		accs = [{"value": -1, "text": "", "source": "no one governs it", "day": state.absolute_day(),
+		accs = [{"value": -1, "text": "", "source": Msg.make("ledger.source.ungoverned"), "day": state.absolute_day(),
 			"level": "full"}]
 	return {"id": "%s|%s|%s" % [r["link_id"], t["from"], t["to"]], "type": String(r["link_id"]),
 		"verb": String(r["verb"]), "from": String(t["from"]), "to": String(t["to"]), "status": "live",
@@ -591,7 +591,7 @@ static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: D
 	var today := state.absolute_day()
 	var raw: Array = []
 	for c: Dictionary in t["claims"]:
-		raw.append({"value": int(c["value"]), "source": String(c["source"]), "day": today})
+		raw.append({"value": int(c["value"]), "source": c["source"], "day": today})
 	var flow := governed_flow(repo, r)
 	var from := String(t["from"])
 	var to := String(t["to"])
@@ -605,12 +605,12 @@ static func _claimed(repo: DataRepository, state: GameState, r: Dictionary, t: D
 		var merged := false
 		for o: Dictionary in out:
 			if int(o["value"]) == int(a["value"]):
-				o["source"] = String(o["source"]) + "; " + String(a["source"])
+				o["source"] = Msg.make("ledger.source.both", {"first": o["source"], "next": a["source"]})
 				merged = true
 				break
 		if not merged:
 			out.append({"value": int(a["value"]), "text": Intel.num(int(a["value"])),
-				"source": String(a["source"]), "day": int(a["day"]), "level": "full"})
+				"source": a["source"], "day": int(a["day"]), "level": "full"})
 	return out
 
 
@@ -643,7 +643,7 @@ static func _audit_figure(state: GameState, flow: String, node: String, claim: i
 			if String(f["key"]) == node and f.has("exact"):
 				if int(f.get("claimed", -1)) != claim:
 					return {}
-				return {"value": int(f["exact"]), "source": "the audit of " + _date_words(int(m["day"])),
+				return {"value": int(f["exact"]), "source": Msg.make("ledger.source.audit", {"date": _date_words(int(m["day"]))}),
 					"day": int(m["day"])}
 		return {}
 	return {}
@@ -674,8 +674,8 @@ static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> D
 		return {"value": flow, "text": Intel.num(flow), "source": "own records",
 			"day": state.absolute_day(), "level": "full"}
 	var f := fact(repo, state, subj, String(t["key"]), flow)
-	return {"value": (flow as Variant) if lvl == "full" else null, "text": String(f["text"]),
-		"source": String(f["source"]), "day": int(f["day"]), "level": lvl}
+	return {"value": (flow as Variant) if lvl == "full" else null, "text": f["text"],
+		"source": f["source"], "day": int(f["day"]), "level": lvl}
 
 
 ## Who governs a link: for a link touching a governed flow (a type of

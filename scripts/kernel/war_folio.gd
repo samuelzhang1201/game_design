@@ -252,7 +252,7 @@ static func _supply(repo: DataRepository, state: GameState, code: String, reg: D
 		_row(Msg.make("war.folio.label.eaten_today"), WarRoom.group(ArmySystem.day_bite(use, state.day)))]
 	if state.regiments.has(code):
 		var line := SupplySystem.line_of(repo, state, code)
-		var refill := SupplyLines.refill_words(repo, state, code)
+		var refill: Variant = SupplyLines.refill_words(repo, state, code)
 		var text: Variant = Msg.make("war.folio.no_supply_point")
 		var broken := SupplyLines.front_words(repo, state, code)   # its town ahead of the column
 		if broken != "":
@@ -267,7 +267,7 @@ static func _supply(repo: DataRepository, state: GameState, code: String, reg: D
 				return Msg.make("war.folio.hazard_toll", {"pct": int(h["permille"]) / 10, "hazard": h["label"]}))
 			if not named.is_empty():
 				text = Msg.make("war.folio.line_hazards", {"line": text, "items": named})
-		if refill != "":
+		if not Msg.is_blank(refill):
 			text = Msg.make("words.clauses", {"clauses": [text, refill]})
 		rows.append(_row(Msg.make("war.folio.label.line"), text))
 	rows.append_array(conduct_rows(repo, state, code))

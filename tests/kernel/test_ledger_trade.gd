@@ -67,8 +67,8 @@ func test_an_honest_stewards_route_is_one_account_naming_both_sources() -> void:
 	var r := _first_route()
 	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + String(r["kingdom"])}), "routes")
 	assert_eq(l["accounts"].size(), 1)
-	assert_string_contains(String(l["accounts"][0]["source"]), "the treasury's own count")
-	assert_string_contains(String(l["accounts"][0]["source"]), "Steward")
+	assert_string_contains(Words.text(data, s, l["accounts"][0]["source"]), "the treasury's own count")
+	assert_string_contains(Words.text(data, s, l["accounts"][0]["source"]), "Steward")
 
 func test_a_venal_steward_splits_the_route() -> void:
 	var st := _able_honest_steward()
@@ -87,7 +87,7 @@ func test_a_same_month_audit_stands_beside_the_venal_stewards_word() -> void:
 	var r := _first_route()
 	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + String(r["kingdom"])}), "routes")
 	assert_eq(l["accounts"].size(), 2, "the audit agrees with the treasury and merges into it")
-	assert_string_contains(String(l["accounts"][1]["source"]), "the audit of")
+	assert_string_contains(Words.text(data, s, l["accounts"][1]["source"]), "the audit of")
 
 func test_the_audit_letter_has_one_fact_per_route_and_the_total() -> void:
 	var facts := AuditWriter.facts(data, s, "trade_route")
@@ -164,8 +164,8 @@ func test_a_closed_route_pays_nothing_on_the_ledger() -> void:
 	sys.execute(ActionRequest.make("TRADE_ROUTE_SET", {"kingdom": k, "open": 0}), s)
 	var l := _link(Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k}), "routes")
 	assert_eq(int(l["flow"]), 0)
-	var e := LedgerCards.entry(data, s, "trade_route:" + k, Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k}))
-	assert_string_contains(String(e["lines"][0]), "Closed")
+	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, "trade_route:" + k, Ledger.snapshot(data, s, "economy", {"id": "trade_route:" + k})))
+	assert_string_contains(Words.text(data, s, e["lines"][0]), "Closed")
 
 func test_the_route_offers_close_audit_and_give() -> void:
 	var k := String(_first_route()["kingdom"])
@@ -260,7 +260,7 @@ func test_an_uncontrolled_provinces_artisans_have_no_card_head() -> void:
 			break
 	assert_ne(foreign, "", "the pack has an uncontrolled province")
 	var id := "artisans:" + foreign
-	var e := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
+	var e: Dictionary = Words.worded(data, s, LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id})))
 	for line: String in Array(Words.each(data, s, e["lines"])):
 		assert_false(String(line).begins_with("Works go"), str(e["lines"]))
 

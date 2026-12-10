@@ -128,7 +128,7 @@ func test_only_the_side_that_holds_the_town_gets_its_works() -> void:
 	assert_eq(ArmySystem.terrain_label(repo, foe, s), ArmySystem.terrain_of(repo, foe, s).capitalize())
 	var own := _seat_at(s, town, mine)
 	assert_eq(ArmySystem.works_of(repo, own, s), "walls")
-	assert_eq(ArmySystem.terrain_label(repo, own, s), "%s — behind the walls of %s" % [
+	assert_eq(Words.text(repo, s, ArmySystem.terrain_label(repo, own, s)), "%s — behind the walls of %s" % [
 		ArmySystem.terrain_of(repo, own, s).capitalize(), String(repo.burgs[town]["label"])])
 
 func test_a_town_follows_its_province_when_it_changes_hands() -> void:
@@ -188,7 +188,7 @@ func test_the_works_follow_the_regiment() -> void:
 	assert_eq(ArmySystem.works_of(repo, reg, s), "walls")
 	put.call(_xy(open))
 	assert_eq(ArmySystem.works_of(repo, reg, s), "town")
-	assert_string_contains(ArmySystem.terrain_label(repo, reg, s), " — in " + String(repo.burgs[open]["label"]))
+	assert_string_contains(Words.text(repo, s, ArmySystem.terrain_label(repo, reg, s)), " — in " + String(repo.burgs[open]["label"]))
 
 # --- the garrison -------------------------------------------------------------
 

@@ -620,7 +620,7 @@ static func _supply(repo: DataRepository, state: GameState, id: String) -> Array
 			n += int(row["delivered"])
 			said += int(row["claimed"])
 		var t := _type_link("supply_line", "regiment", n, "units")
-		t["claims"] = _supply_claims(repo, state, said, n, "the regiments' own count")
+		t["claims"] = _supply_claims(repo, state, said, n, Msg.make("ledger.source.regiments_count"))
 		return [t]
 	var out: Array = []
 	for row: Dictionary in rows:
@@ -629,7 +629,7 @@ static func _supply(repo: DataRepository, state: GameState, id: String) -> Array
 		if id == line or id == "regiment:" + code:
 			var l := _link(line, "regiment:" + code, int(row["delivered"]), "units")
 			l["claims"] = _supply_claims(repo, state, int(row["claimed"]), int(row["delivered"]),
-				"the regiment's own count")
+				Msg.make("ledger.source.regiment_count"))
 			out.append(l)
 	return out
 
@@ -736,7 +736,7 @@ static func _sells_to(repo: DataRepository, state: GameState, id: String) -> Arr
 ## what the marshal says he delivered, and what the regiment (or, at the
 ## type level, the regiments) counted in.
 static func _supply_claims(repo: DataRepository, state: GameState, said: int, counted: int,
-		counter: String) -> Array:
+		counter: Variant) -> Array:
 	return [{"value": said, "source": _governor_source(repo, state, "supply_line")},
 		{"value": counted, "source": counter}]
 
@@ -744,10 +744,10 @@ static func _supply_claims(repo: DataRepository, state: GameState, said: int, co
 ## "Steward: Mirella of the Weighhouse" — the governor's word under HIS OWN
 ## seat's office, and "(given the supply lines)" when the flow was given
 ## away from its seat (fix round 1: Father Odo is the Chaplain).
-static func _governor_source(repo: DataRepository, state: GameState, flow: String) -> String:
+static func _governor_source(repo: DataRepository, state: GameState, flow: String) -> Dictionary:
 	var gid := Governance.governor_of(repo, state, flow)
 	if gid == "":
-		return "no one's account"
+		return Msg.make("ledger.source.no_account")
 	var seats: Array = state.council.keys()
 	seats.sort()
 	var office := ""
@@ -755,11 +755,11 @@ static func _governor_source(repo: DataRepository, state: GameState, flow: Strin
 		if String(state.council[seat]) == gid:
 			office = String((repo.seats.get(seat, {}) as Dictionary).get("label", seat))
 			break
-	var name := (state.characters[gid] as Character).display_name
-	var out := name if office == "" else "%s: %s" % [office, name]
+	var out := Msg.make("ledger.source.governor", {"character": gid}) if office == "" \
+		else Msg.make("ledger.source.office", {"office": office, "character": gid})
 	var row: Dictionary = repo.ledger_governance.get(flow, {})
 	if gid != String(state.council.get(String(row.get("seat", "")), "")):
-		out += " (given %s)" % String(row.get("label", flow))
+		out = Msg.make("ledger.source.given", {"source": out, "flow": flow})
 	return out
 
 
@@ -972,7 +972,7 @@ static func _routes_to_gold(repo: DataRepository, state: GameState, id: String) 
 
 static func _toll_claims(repo: DataRepository, state: GameState, said: int, paid: int) -> Array:
 	return [{"value": said, "source": _governor_source(repo, state, "trade_route")},
-		{"value": paid, "source": "the treasury's own count"}]
+		{"value": paid, "source": Msg.make("ledger.source.treasury_count")}]
 
 
 # --- properties (spec 2026-09-30-ledger-ontology-design §6.3 "a property") ---
