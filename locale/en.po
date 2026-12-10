@@ -118,9 +118,6 @@ msgstr "paid military assembly at {town}"
 msgid "army.personnel.awaiting_noble"
 msgstr "Awaiting a qualified existing noble identity after reorganization"
 
-msgid "army.personnel.battle_round"
-msgstr "{outcome} at {place}, battle day {day}; attacker {attacker}, defender {defender}"
-
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
 

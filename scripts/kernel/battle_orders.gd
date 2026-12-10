@@ -122,7 +122,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			return invalidate(repo, state, id, String(capture["error"]))
 		result["capture_handoff"] = capture
 		if bool(capture.get("accepted", false)):
-			result["effects"].append({"kind": "personnel", "metric": "army", "reason": String(capture["reason"]),
+			result["effects"].append({"kind": "personnel", "metric": "army", "reason": capture["reason"],
 				"units": capture["units"].duplicate(true), "personnel": capture["personnel"].duplicate(true)})
 		if not bool(capture["accepted"]):
 			record["status"] = "refused"
