@@ -81,7 +81,7 @@ func test_an_audit_of_an_honest_man_finds_nothing() -> void:
 	var out := sys.execute(ActionRequest.make("LEDGER_AUDIT", {"flow": "workshop"}), s)
 	assert_false(s.caught.has(st.id))
 	assert_eq(st.opinion, op + int(data.bal("gov_audited_opinion")))
-	var reasons: Array = (out["effects"] as Array).map(func(e: Dictionary) -> String: return String(e["reason"]))
+	var reasons: Array = (out["effects"] as Array).map(func(e: Dictionary) -> String: return Words.text(data, s, e["reason"]))
 	assert_has(reasons, "The books on the war workshops are in order", "M2: the audit says it found nothing")
 
 func test_no_governor_no_audit() -> void:

@@ -2656,3 +2656,30 @@ player reads as its side action's reason. It is a battle reason (`battle.reason.
   `record_error`, `ArmySplit._configuration_error` and `MilitaryReorganization`'s steps
   return a message or `""`: test them with `Msg.is_blank`.
 - `MilitaryReorganization.REASON` is `MilitaryReorganization.partition_reason()`.
+
+## Step 22c1 — a clicked order's outcome carries messages
+
+**Date:** 2026-12-10. Issue #564. A clicked order's outcome lists its effects, each with
+the reason it is saved with in `recent_outcomes` ("fresh levies drilled", "bought Walbover
+from House Vane", "A courier rides for the 10th Archers with orders to march; about 3
+days"). `ActionSystem` wrote those reasons, and the "with orders to …" a courier carries,
+in English; so did `KingSystem` for its refusals and the king's journey.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `ActionSystem`'s effect reasons and courier phrases | `outcome.*` (`outcome.carry.*` for what a courier carries; the counts are plurals); names by id (`manor`, `regiment`, `town`, `building`, `kingdom`, `character`) |
+| `_apply`, `_send_courier`, `_send_supply`, `_courier_fee` took a String reason | a message (`Variant`) |
+| `KingSystem`'s refusals and `king_state`'s journey reason: English | `order.refused.king_*` (the validators' own keys where they exist), `outcome.king.*` |
+| `EventEffects.apply`'s reason label: a String compared with `""` | a String or a message, tested with `Msg.is_blank` |
+
+The court screens and `OrderPipeline.describe_effects` word every effect reason already,
+and `GameState.from_dict` wraps an older save's String reason. A building is now named
+by its label where `MANOR_RUSH` printed its code. `test_message_guard` adds
+`ActionSystem` and `KingSystem` to the files that hold no two-word string.
+
+### Breaking changes for anyone with work in progress
+
+- An order's effect reason is a message: word it, never `String()` it.
+- `KingSystem.set_route` takes its reason as a message (or a String).

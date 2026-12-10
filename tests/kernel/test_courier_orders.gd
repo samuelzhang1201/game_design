@@ -55,7 +55,7 @@ func test_the_order_rides_and_the_regiment_waits() -> void:
 	assert_eq(ArmySystem.position_of(repo, s, r), home, "and has not moved")
 	var fee := false
 	for e: Dictionary in out.get("effects", []):
-		if String(e["metric"]) == "treasury" and String(e["reason"]).begins_with("a courier rides for"):
+		if String(e["metric"]) == "treasury" and Words.text(repo, s, e["reason"]).begins_with("a courier rides for"):
 			fee = is_equal_approx(float(e["delta"]), -float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)))
 	assert_true(fee, "the fee is a ledger line with its reason")
 	assert_lt(float(s.metrics["treasury"]), before)

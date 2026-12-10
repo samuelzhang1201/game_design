@@ -10,7 +10,7 @@ extends RefCounted
 ## that don't need narration; those results simply omit the "reason" key, as
 ## before this fix.
 static func apply(ops: String, state: GameState, data: DataRepository,
-		reason_label: String = "") -> Array:
+		reason_label: Variant = "") -> Array:
 	var results: Array = []
 	for raw in ops.split(";", false):
 		var op := raw.strip_edges()
@@ -30,7 +30,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var r := {"kind": "metric", "metric": p[1], "delta": float(p[2])}
 				if p.size() > 3 and p[3] != "":
 					r["reason"] = p[3]
-				elif reason_label != "":
+				elif not Msg.is_blank(reason_label):
 					r["reason"] = reason_label
 				results.append(r)
 			"gold":
@@ -39,7 +39,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var r2 := {"kind": "metric", "metric": "treasury", "delta": float(p[1])}
 				if p.size() > 2 and p[2] != "":
 					r2["reason"] = p[2]
-				elif reason_label != "":
+				elif not Msg.is_blank(reason_label):
 					r2["reason"] = reason_label
 				results.append(r2)
 			"law":
@@ -54,7 +54,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					var lr := {"kind": "law", "law": p[1], "label": String(LawSystem.def(data, p[1])["label"]),
 						"value": String(l["value"]),
 						"was": String(l["was"]), "reason": p[3] if p.size() > 3 and p[3] != "" \
-							else (reason_label if reason_label != "" else "an event changed the law")}
+							else (reason_label if not Msg.is_blank(reason_label) else Msg.make("outcome.event_changed_law"))}
 					if String(LawSystem.def(data, p[1])["kind"]) == "range":
 						lr["delta"] = float(int(String(l["value"])) - int(String(l["was"])))
 					results.append(lr)
