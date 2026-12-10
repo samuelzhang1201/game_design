@@ -141,15 +141,15 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
 	if row.is_empty():
-		return {"error": "no such field: " + path}
+		return {"error": Msg.make("world.refused.no_field", {"path": path})}
 	if Msg.is_blank(reason):
-		return {"error": "a change needs a reason: " + path}
+		return {"error": Msg.make("world.refused.no_reason", {"path": path})}
 	var population := resolved.split(SEP)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in Population.FIELDS:
-		return {"error": "Kingdom population is derived; change an explicit province origin."}
+		return {"error": Msg.make("world.refused.derived_population")}
 	var t := String(row.get("type", "float"))
 	if t == "enum":
-		return {"error": "%s is not numeric" % path}
+		return {"error": Msg.make("world.refused.not_numeric", {"path": path})}
 	var alias := String(row.get("alias_to", ""))
 	if alias != "":
 		var key := String(row.get("alias_scale_key", ""))
@@ -163,7 +163,7 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 		return out
 	var current: Variant = value_of(data, state, resolved)
 	if current == null:
-		return {"error": "no value behind " + path}
+		return {"error": Msg.make("world.refused.no_value", {"path": path})}
 	var lo := float(row["min"]) if String(row.get("min", "")) != "" else -INF
 	var hi := float(row["max"]) if String(row.get("max", "")) != "" else INF
 	var target := clampf(float(current) + delta, lo, hi)
@@ -171,7 +171,7 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 		target = roundf(target)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "provinces" and population[3] in Population.FIELDS:
 		if int(target) < Population.occupied(state, population[2], population[3]):
-			return {"error": "Population change would remove reserved military personnel."}
+			return {"error": Msg.make("world.refused.reserved_personnel")}
 	var applied := target - float(current)
 	_write(state, resolved, target, applied, reason)
 	state.world_log.append({"tick": state.tick, "path": resolved, "delta": applied,
@@ -185,14 +185,14 @@ static func set_enum(data: DataRepository, state: GameState, path: String, value
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
 	if row.is_empty():
-		return {"error": "no such field: " + path}
+		return {"error": Msg.make("world.refused.no_field", {"path": path})}
 	if String(row.get("type", "")) != "enum":
-		return {"error": "%s is not an enum" % path}
+		return {"error": Msg.make("world.refused.not_enum", {"path": path})}
 	if Msg.is_blank(reason):
-		return {"error": "a change needs a reason: " + path}
+		return {"error": Msg.make("world.refused.no_reason", {"path": path})}
 	var legal := String(row.get("enum_values", "")).split("|", false)
 	if not legal.is_empty() and not value in legal:
-		return {"error": "%s is not a legal %s" % [value, path]}
+		return {"error": Msg.make("world.refused.not_legal", {"value": value, "path": path})}
 	state.world[resolved] = value
 	state.world_log.append({"tick": state.tick, "path": resolved, "delta": 0.0,
 		"value": value, "reason": reason, "source": source})

@@ -106,10 +106,10 @@ static func prisoner_share(repo: DataRepository, state: GameState, holder: Strin
 	var row := def(repo, "ransom_captor_share")
 	if String(row.get("kind", "")) != "range" or String(row.get("scope", "")) != "camp" \
 			or row.get("values", []) != [0, 1000] or not allowed(repo, "ransom_captor_share", String(row.get("default", ""))):
-		return {"error": "The received ransom share has no valid camp range law."}
+		return {"error": Msg.diag("law_system.ransom_share_law_invalid")}
 	var entry := received(repo, state, "ransom_captor_share", holder)
 	if not allowed(repo, "ransom_captor_share", String(entry["value"])):
-		return {"error": "The received ransom share is outside the lawful range."}
+		return {"error": Msg.diag("law_system.ransom_share_unlawful", {"value": String(entry["value"])})}
 	return {"permille": int(entry["value"]), "received": entry}
 
 
@@ -623,7 +623,7 @@ static func _mirror(state: GameState, law: String, val: String) -> void:
 static func impose(repo: DataRepository, state: GameState, law: String, raw: String) -> Dictionary:
 	var d := def(repo, law)
 	if d.is_empty():
-		return {"error": "No such law: " + law}
+		return {"error": Msg.diag("law_system.no_such_law", {"law_code": law})}
 	var was := decreed(repo, state, law)
 	var text := raw.strip_edges()
 	if String(d["kind"]) == "range" and (text.begins_with("+") or text.begins_with("-")) \
@@ -631,7 +631,7 @@ static func impose(repo: DataRepository, state: GameState, law: String, raw: Str
 		text = str(clampi(int(was) + int(text), int(d["values"][0]), int(d["values"][1])))
 	text = canonical(repo, law, text)
 	if not allowed(repo, law, text):
-		return {"error": "%s is not a value of %s" % [text, String(d["label"])]}
+		return {"error": Msg.diag("law_system.not_a_value", {"value": text, "law_code": law})}
 	var to := recipients(repo, state, law)
 	var id := _decree_id(state, law) + 1
 	state.law_decree[law] = {"value": text, "decree_id": id, "day": state.absolute_day()}

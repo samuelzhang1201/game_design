@@ -326,4 +326,4 @@ func test_the_month_reports_its_hazard_news() -> void:
 ## A month line's reason as a name to look for: a sentence, or a message's key
 ## (the laws' lines are messages).
 func _reason(x: Variant) -> String:
-	return x if x is String else Msg.key_of(x)
+	return Words.text(data, null, x)

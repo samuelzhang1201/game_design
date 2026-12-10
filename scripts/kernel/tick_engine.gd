@@ -63,7 +63,7 @@ func resolve_day(state: GameState, close_month := false) -> Dictionary:
 	if state.day_resolution.is_empty():
 		var reorg := MilitaryReorganization.reconcile(data, state)
 		if reorg.get("status", "error") == "error":
-			return {"status": "error", "error": reorg.get("error", "Cannot reconcile military organization.")}
+			return {"status": "error", "error": reorg.get("error", Msg.diag("tick_engine.military_unreconciled"))}
 		state.day_resolution = DayResolution.begin(state.day,
 			close_month or state.day >= Calendar.DAYS_PER_TICK, state.absolute_day(), int(data.bal("battle_substeps")))
 	var tx := state.day_resolution
@@ -91,7 +91,7 @@ func resolve_day(state: GameState, close_month := false) -> Dictionary:
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
 	if organization.get("status", "error") == "error":
-		return {"status": "error", "error": organization.get("error", "Cannot reconcile military organization.")}
+		return {"status": "error", "error": organization.get("error", Msg.diag("tick_engine.military_unreconciled"))}
 	return out
 
 
@@ -378,7 +378,7 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Dictionary:
 	state.day_resolution = {}
 	var organization := MilitaryReorganization.reconcile(data, state)
 	if organization.get("status", "error") == "error":
-		return {"status": "error", "error": organization.get("error", "Cannot reconcile military organization.")}
+		return {"status": "error", "error": organization.get("error", Msg.diag("tick_engine.military_unreconciled"))}
 	return out
 
 
@@ -728,38 +728,38 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	var crown_share: Dictionary = p["realm_share"]
 	# Two purses. The LORD's: the provinces the player's
 	# house controls pay into it in full — gold, strategic and civil goods.
-	_apply(r, m, "lord_gold", float(int(lord["tax"])), "taxes of your own provinces")
-	_apply(r, m, "lord_strategic", float(int(lord["strategic"])), "your own provinces' strategic goods")
-	_apply(r, m, "lord_civil", float(int(lord["civil"])), "your own provinces' civil goods")
+	_apply(r, m, "lord_gold", float(int(lord["tax"])), Msg.make("world.month.lord_tax"))
+	_apply(r, m, "lord_strategic", float(int(lord["strategic"])), Msg.make("world.month.lord_strategic"))
+	_apply(r, m, "lord_civil", float(int(lord["civil"])), Msg.make("world.month.lord_civil"))
 	# The CROWN's treasury and stores: its share of every other province.
-	_apply(r, m, "treasury", float(int(crown_share["tax"])), "the crown's share of the realm's taxes")
+	_apply(r, m, "treasury", float(int(crown_share["tax"])), Msg.make("world.month.crown_tax"))
 	_apply(r, m, "strategic", float(int(crown_share["strategic"])),
-		"the crown's share of the realm's strategic goods")
-	_apply(r, m, "grain", float(int(crown_share["civil"])), "the crown's share of the realm's civil goods")
+		Msg.make("world.month.crown_strategic"))
+	_apply(r, m, "grain", float(int(crown_share["civil"])), Msg.make("world.month.crown_civil"))
 	# ...and the same goods into the towns that hold them (spec 2026-10-07-army-
 	# supply-lines §3.1): the metrics just raised are the towns' sums.
 	TownStores.deposit_month(data, state)
-	_set_metric(r, m, "tax_income", float(int(lord["tax"]) + int(crown_share["tax"])), "taxes collected this month")
+	_set_metric(r, m, "tax_income", float(int(lord["tax"]) + int(crown_share["tax"])), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
 	var salaries := 0
 	for seat: String in state.council:
 		salaries += int(float((data.seats.get(seat, {}) as Dictionary).get("salary_gold", 0)))
-	_apply(r, m, "treasury", float(-salaries), "ministers' salaries")
+	_apply(r, m, "treasury", float(-salaries), Msg.make("world.month.salaries"))
 	var people := court_people(data, state)
 	var ration := ration_of(data, state)
-	_apply(r, m, "grain", float(-ration), "the court's ration")
+	_apply(r, m, "grain", float(-ration), Msg.make("world.month.ration"))
 	# The harvest and the buildings are the lord's own fields and walls.
 	if Calendar.season_name(state.tick + 1) == "Autumn":
 		_apply(r, m, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),
-			"the harvest comes in")
+			Msg.make("world.month.harvest"))
 	var built := MapManors.crown_building_effects(data, state)
-	_apply(r, m, "lord_gold", float(int(built["treasury"])), "tolls and rents of your buildings")
-	_apply(r, m, "lord_civil", float(int(built["grain"])), "your mills and granaries")
+	_apply(r, m, "lord_gold", float(int(built["treasury"])), Msg.make("world.month.rents"))
+	_apply(r, m, "lord_civil", float(int(built["grain"])), Msg.make("world.month.mills"))
 	# The floor is a line like any other (invariant 4): what could not be
 	# eaten is written off with its reason, never cut silently.
 	for pool: String in ["grain", "lord_civil"]:
 		if m[pool] < 0.0:
-			_apply(r, m, pool, -m[pool], "the stores cannot fall below empty")
+			_apply(r, m, pool, -m[pool], Msg.make("world.month.floor"))
 	if data.bal("economy_check_full") > 0.0:
 		var bad := RealmEconomy.check_full(data, state)
 		if not bad.is_empty():
@@ -804,27 +804,27 @@ func _drift(state: GameState, r: TickReport) -> void:
 		cap += ch.skills["sk_admin"] * capacity_bonus_per_skill
 	else:
 		cap -= data.bal("chancellor_vacancy_penalty")
-	_set_metric(r, m, "admin_capacity", cap, "council administration")
+	_set_metric(r, m, "admin_capacity", cap, Msg.make("world.month.admin"))
 	# What the crown's finished buildings do each tick: a
 	# chapel's sermons, a hall's order, its walls (the gold and the goods
 	# are settled with the month, in _settle_economy).
 	var built := MapManors.crown_building_effects(data, state)
-	_apply(r, m, "church_opinion", float(built["church_opinion"]), "the crown's chapels")
-	_apply(r, m, "peasant_contentment", float(built["peasant_contentment"]), "lords in residence")
-	_apply(r, m, "unrest", float(built["unrest"]), "the crown's walls")
+	_apply(r, m, "church_opinion", float(built["church_opinion"]), Msg.make("world.month.chapels"))
+	_apply(r, m, "peasant_contentment", float(built["peasant_contentment"]), Msg.make("world.month.lords_in_residence"))
+	_apply(r, m, "unrest", float(built["unrest"]), Msg.make("world.month.walls"))
 	# the tax in force across the realm, weighted by each province's people
 	# (laws, spec 2026-10-08 §4.3), not the decreed mirror
 	var taxed := LawSystem.weighted_number(data, state, "tax_rate")
 	var unrest_delta: float = (taxed - data.bal("unrest_tax_pivot")) * data.bal("unrest_tax_pressure") - data.bal("unrest_decay")
 	if m["grain"] <= 0.0:
 		unrest_delta += data.bal("unrest_famine")
-	_apply(r, m, "unrest", unrest_delta, "tax pressure and the mood of the villages")
+	_apply(r, m, "unrest", unrest_delta, Msg.make("world.month.tax_pressure"))
 	m["unrest"] = clampf(m["unrest"], 0.0, 100.0)
-	_drift_toward(r, m, "peasant_contentment", data.bal("drift_baseline"), data.bal("contentment_drift"), "life goes on")
-	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal("legitimacy_drift"), "memory of the crown settles")
-	_drift_toward(r, m, "church_opinion", data.bal("drift_baseline"), data.bal("church_drift"), "sermons soften")
+	_drift_toward(r, m, "peasant_contentment", data.bal("drift_baseline"), data.bal("contentment_drift"), Msg.make("world.month.life_goes_on"))
+	_drift_toward(r, m, "legitimacy", data.bal("drift_baseline"), data.bal("legitimacy_drift"), Msg.make("world.month.memory_settles"))
+	_drift_toward(r, m, "church_opinion", data.bal("drift_baseline"), data.bal("church_drift"), Msg.make("world.month.sermons_soften"))
 	if m["army_quality"] > data.bal("army_floor"):
-		_apply(r, m, "army_quality", -data.bal("army_decay"), "drills lapse")
+		_apply(r, m, "army_quality", -data.bal("army_decay"), Msg.make("world.month.drills_lapse"))
 
 ## `reason` is a sentence, or a message (Msg) — a law's month line is one.
 func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: Variant) -> void:
@@ -833,12 +833,12 @@ func _apply(r: TickReport, m: Dictionary, metric: String, delta: float, reason: 
 	m[metric] = m[metric] + delta
 	r.metric_deltas.append({"metric": metric, "delta": delta, "reason": reason})
 
-func _set_metric(r: TickReport, m: Dictionary, metric: String, value: float, reason: String) -> void:
+func _set_metric(r: TickReport, m: Dictionary, metric: String, value: float, reason: Variant) -> void:
 	var delta: float = value - m[metric]
 	m[metric] = value
 	if not is_zero_approx(delta):
 		r.metric_deltas.append({"metric": metric, "delta": delta, "reason": reason})
 
-func _drift_toward(r: TickReport, m: Dictionary, metric: String, baseline: float, rate: float, reason: String) -> void:
+func _drift_toward(r: TickReport, m: Dictionary, metric: String, baseline: float, rate: float, reason: Variant) -> void:
 	var delta := clampf(baseline - m[metric], -rate, rate)
 	_apply(r, m, metric, delta, reason)

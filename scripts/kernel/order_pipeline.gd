@@ -33,7 +33,7 @@ static func apply_order(data: DataRepository, state: GameState, engine: TickEngi
 		var out := WorldLedger.apply(data, state, String(imp["path"]), float(imp["delta"]),
 			Msg.model(String(imp["reason"])), source)   # the model's words, as written (I18N.md §6)
 		if out.has("error"):
-			world_rejected.append({"path": String(imp["path"]), "error": String(out["error"])})
+			world_rejected.append({"path": String(imp["path"]), "error": out["error"]})
 		else:
 			out["kind"] = "world"
 			world_effects.append(out)

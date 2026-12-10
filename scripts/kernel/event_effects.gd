@@ -49,7 +49,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# (LawSystem.impose).
 				var l := LawSystem.impose(data, state, p[1], p[2] if p.size() > 2 else "")
 				if l.has("error"):
-					push_error("EventEffects: " + String(l["error"]))
+					push_error("EventEffects: %s" % [l["error"]])
 				else:
 					var lr := {"kind": "law", "law": p[1], "label": String(LawSystem.def(data, p[1])["label"]),
 						"value": String(l["value"]),
@@ -64,7 +64,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var w := WorldLedger.apply(data, state, p[1], float(p[2]),
 					p[3] if p.size() > 3 else reason_label, "event")
 				if w.has("error"):
-					push_error("EventEffects: " + String(w["error"]))
+					push_error("EventEffects: %s" % [w["error"]])
 				else:
 					results.append({"kind": "world", "path": w["path"], "delta": w["delta"],
 						"reason": w["reason"]})
