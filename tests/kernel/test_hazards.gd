@@ -229,7 +229,7 @@ func test_a_morale_toll_is_held_not_announced_every_month() -> void:
 	Hazards.add(state, "r", "Rebels", "Test Rebels", [_cell_of(state, code)], state.tick, -1, "test")
 	var news := Hazards.settle_regiments(repo, state)
 	assert_eq(news.filter(func(n: String) -> bool: return n.contains("morale")), [])
-	assert_string_contains(WarGround.hazard_words(repo, "Rebels"), "morale held 3 lower")
+	assert_string_contains(Words.text(repo, null, WarGround.hazard_words(repo, "Rebels")), "morale held 3 lower")
 
 
 func test_a_toll_from_a_hazard_we_do_not_know_does_not_name_it() -> void:

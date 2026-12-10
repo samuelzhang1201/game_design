@@ -40,7 +40,7 @@ func test_the_card_says_what_he_carries_and_when() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _code()
 	var c := CourierSystem.dispatch(repo, s, "ordinary", code, {"action_code": "ARMY_GARRISON"})
-	var card := CourierCard.card(repo, s, int(c["id"]))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	var label := String(Units.row(repo, code)["label"])
 	assert_eq(String(card["title"]), "Courier to " + label)
 	assert_eq(String(card["known"]), "courier")
@@ -61,11 +61,11 @@ func test_the_weather_reads_short_on_his_card() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var c := CourierSystem.dispatch(repo, s, "ordinary", _code(), {"action_code": "ARMY_MARCH",
 		"dest_x_m": 0, "dest_y_m": 0})
-	var card := CourierCard.card(repo, s, int(c["id"]))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	assert_eq(_field(card, "Weather"), "Rain ×0.85")
 	assert_eq(_field(card, "Carrying"), "Orders to march")
 	assert_eq(CourierCard.weather_short(repo, "clear"), "Clear")
-	assert_eq(CourierCard.weather_short(repo, "blizzard"), "Blizzard ×0.40")
+	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "blizzard")), "Blizzard ×0.40")
 
 
 func test_a_gone_courier_has_no_card() -> void:

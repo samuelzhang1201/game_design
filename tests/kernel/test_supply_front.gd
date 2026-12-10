@@ -219,14 +219,14 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 	assert_eq(String(stat["text"]), "Line broken: town ahead")
 	assert_eq(String(stat["tooltip"]), broken)
 	assert_eq(String(stat.get("tone", "")), "warn", "the card writes a broken line in its warning ink")
-	var brief: Array = (WarFolio.brief(repo, s, code)["rows"] as Array).filter(
+	var brief: Array = ((Words.worded(repo, s, WarFolio.brief(repo, s, code)) as Dictionary)["rows"] as Array).filter(
 		func(r: Dictionary) -> bool: return String(r["label"]) == "Line")
 	assert_eq(String(brief[0]["text"]), broken)
-	var supply: Dictionary = WarFolio.sections(repo, s, code).filter(
+	var supply: Dictionary = (Words.worded(repo, s, WarFolio.sections(repo, s, code)) as Array).filter(
 		func(x: Dictionary) -> bool: return String(x["key"]) == "supply")[0]
 	var row: Array = (supply["rows"] as Array).filter(func(r: Dictionary) -> bool: return String(r["label"]) == "Line")
 	assert_true(String(row[0]["text"]).begins_with(broken), String(row[0]["text"]))
-	var slip := WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, s, [code]))
+	var slip: Array = Words.worded(repo, s, WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, s, [code])))
 	assert_eq(String(slip[slip.size() - 2]["text"]), "Line broken")
 	assert_eq(String(slip[slip.size() - 2]["kind"]), "rubric")
 	assert_eq(String(slip.back()["text"]),

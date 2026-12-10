@@ -123,36 +123,35 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 	var out: Array = []
 	out.append({"text": String(r["place"]), "kind": "title"})
 	if bool(r["sea"]):
-		_add(out, "Weather: " + Weather.describe_kind(repo, String(r["weather"])))
+		_add(out, Msg.make("war.ground.weather", {"weather": Weather.describe_kind(repo, String(r["weather"]))}))
 		_hazard_lines(repo, r, out)
 		_place_lines(repo, r, out)
 		_regiment_lines(repo, r, raking, out)
 		return out
 	if String(r["holder"]) != "":
 		out.append({"text": String((repo.kingdoms.get(r["holder"], {}) as Dictionary).get("label", r["holder"])), "kind": "sub"})
-	_add(out, "%s · %s m" % [String(r["terrain"]).capitalize(), Intel.num(int(r["metres"]))])
+	_add(out, Msg.make("war.ground.terrain", {"terrain": String(r["terrain"]).capitalize(), "metres": Intel.num(int(r["metres"]))}))
 	match String(r["road"]):
 		"road":
-			_add(out, "On a road")
+			_add(out, Msg.make("war.ground.road"))
 		"trail":
-			_add(out, "On a trail")
+			_add(out, Msg.make("war.ground.trail"))
 		_:
-			_add(out, "Open field — no road within %s km" % String.num(repo.bal("army_road_reach_m") / 1000.0, 1))
+			_add(out, Msg.make("war.ground.open", {"km": String.num(repo.bal("army_road_reach_m") / 1000.0, 1)}))
 	if String(r["town"]) != "":
-		var b: Dictionary = repo.burgs[r["town"]]
-		var name := String(b.get("label", r["town"]))
-		var text: String = {"citadel": "In the citadel of %s", "walls": "Behind the walls of %s"}.get(String(r["works"]), "In %s") % name
+		var text := works_words(String(r["works"]), String(r["town"]))
 		if String(r["town_holder"]) != "" and String(r["town_holder"]) != repo.resolve_realm("player_realm"):
-			text += " — held by " + String((repo.kingdoms.get(r["town_holder"], {}) as Dictionary).get("label", r["town_holder"]))
+			text = Msg.make("war.ground.held_by", {"place": text, "kingdom_label": String((repo.kingdoms.get(r["town_holder"], {}) as Dictionary).get("label", r["town_holder"]))})
 		_add(out, text)
 		var camp := int(r.get("camped", 0))
 		if not (r["garrison"] as Array).is_empty():
-			_add(out, "Garrison: " + ", ".join(r["garrison"]) + (" · %d camped round it" % camp if camp > 0 else ""))
+			_add(out, Msg.make("war.ground.garrison_camped", {"items": r["garrison"], "camped": camp}) if camp > 0 \
+				else Msg.make("war.ground.garrison", {"items": r["garrison"]}))
 		elif camp > 0:
-			_add(out, "No garrison · %d camped round it" % camp)
+			_add(out, Msg.make("war.ground.no_garrison_camped", {"camped": camp}))
 	_economy_lines(repo, r, out)
 	_forage_lines(repo, r, out)
-	_add(out, "Weather: " + Weather.describe_kind(repo, String(r["weather"])))
+	_add(out, Msg.make("war.ground.weather", {"weather": Weather.describe_kind(repo, String(r["weather"]))}))
 	_hazard_lines(repo, r, out)
 	_place_lines(repo, r, out)
 	_regiment_lines(repo, r, raking, out)
@@ -175,12 +174,25 @@ static func _forage_lines(repo: DataRepository, r: Dictionary, out: Array) -> vo
 		_add(out, Msg.make("conduct.slip_feeds", {"got": int(feeds["got"]), "use": int(feeds["use"])}))
 
 
-## A known hazard at the point: its name, months left and what it does.
+## A town's works in words: "In the citadel of …", "Behind the walls of …", "In …".
+static func works_words(works: String, town: String) -> Dictionary:
+	match works:
+		"citadel":
+			return Msg.make("war.ground.in_citadel", {"town": town})
+		"walls":
+			return Msg.make("war.ground.behind_walls", {"town": town})
+	return Msg.make("war.ground.in_town", {"town": town})
+
+
+## A known hazard at the point: its name, months left and what it does. Its
+## label is nested as the hazard holds it.
 static func _hazard_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
 	for h: Dictionary in r.get("hazards", []):
 		var left := int(h["months_left"])
-		var when := "" if left < 0 else " — %d month%s left" % [left, "" if left == 1 else "s"]
-		_add(out, "%s%s: %s" % [String(h["label"]), when, hazard_words(repo, String(h["kind"]))])
+		if left < 0:
+			_add(out, Msg.make("war.ground.hazard", {"hazard": h["label"], "what": hazard_words(repo, String(h["kind"]))}))
+		else:
+			_add(out, Msg.make("war.ground.hazard_left", {"hazard": h["label"], "n": left, "what": hazard_words(repo, String(h["kind"]))}))
 
 
 ## The war economy at the point (spec 2026-10-07-war-room-p3 §1.3): the trade
@@ -188,38 +200,37 @@ static func _hazard_lines(repo: DataRepository, r: Dictionary, out: Array) -> vo
 ## market and its food price against the catalogue.
 static func _economy_lines(repo: DataRepository, r: Dictionary, out: Array) -> void:
 	if int(r.get("trade", 0)) > 0:
-		_add(out, "Trade: about %s gold a month passes" % Intel.num(int(r["trade"])))
+		_add(out, Msg.make("war.ground.trade", {"gold": Intel.num(int(r["trade"]))}))
 	var mk: Dictionary = r.get("making", {})
 	if not mk.is_empty():
-		var parts: Array[String] = []
+		var parts: Array = []
 		for g: Dictionary in (mk["goods"] as Array).slice(0, 3):
 			parts.append(WarEconomy.good_label(repo, String(g["good"])).to_lower())   # the pack's units mean nothing to a reader: the gold below says how much
-		var text := "Works: %s (%s gold a month)" % [", ".join(parts), Intel.num(int(mk["gold"]))]
-		if int(r.get("making_live", -1)) >= 0:
-			text += " (this month: %s)" % Intel.num(int(r["making_live"]))
-		_add(out, text)
+		var p := {"items": parts, "gold": Intel.num(int(mk["gold"])), "live": Intel.num(int(r.get("making_live", -1)))}
+		_add(out, Msg.make("war.ground.works_live", p) if int(r.get("making_live", -1)) >= 0 \
+			else Msg.make("war.ground.works", p))
 	var m: Dictionary = r.get("market", {})
 	if not m.is_empty():
 		var holder := String(m["holder"])
-		var whose := "ours" if holder == repo.resolve_realm("player_realm") \
+		var whose: Variant = Msg.make("war.ground.ours") if holder == repo.resolve_realm("player_realm") \
 			else String((repo.kingdoms.get(holder, {}) as Dictionary).get("label", holder))
-		_add(out, "Market of %s (%s) — food at ×%s" % [String(m["label"]), whose,
-			String.num(float(int(m["food_permille"])) / 1000.0, 2)])
+		_add(out, Msg.make("war.ground.market", {"place": String(m["label"]), "whose": whose,
+			"times": String.num(float(int(m["food_permille"])) / 1000.0, 2)}))
 
-## A kind's effects in words (data/army/hazard_kinds.csv).
-static func hazard_words(repo: DataRepository, kind: String) -> String:
+## A kind's effects in words (data/army/hazard_kinds.csv): a message.
+static func hazard_words(repo: DataRepository, kind: String) -> Dictionary:
 	var k := Hazards.kind_of(repo, kind)
-	var parts: Array[String] = []
+	var parts: Array = []
 	if int(k.get("wounds_permille", 0)) > 0:
-		parts.append("regiments here lose about %s%% a month" % String.num(float(k["wounds_permille"]) / 10.0, 1))
+		parts.append(Msg.make("war.ground.effect.wounds", {"pct": String.num(float(k["wounds_permille"]) / 10.0, 1)}))
 	if int(k.get("morale", 0)) < 0:
-		parts.append("morale held %d lower here" % -int(k["morale"]))
+		parts.append(Msg.make("war.ground.effect.morale", {"points": -int(k["morale"])}))
 	if int(k.get("supply_loss_permille", 0)) > 0:
 		@warning_ignore("integer_division")
-		parts.append("supply lines through it lose %d%%" % (int(k["supply_loss_permille"]) / 10))
+		parts.append(Msg.make("war.ground.effect.supply", {"pct": int(k["supply_loss_permille"]) / 10}))
 	if int(k.get("pace_permille", 1000)) < 1000:
-		parts.append("marches here go at ×%.2f" % (float(k["pace_permille"]) / 1000.0))
-	return "; ".join(parts) if not parts.is_empty() else "no effect on a march"
+		parts.append(Msg.make("war.ground.effect.pace", {"times": "%.2f" % (float(k["pace_permille"]) / 1000.0)}))
+	return Msg.make("words.clauses", {"clauses": parts}) if not parts.is_empty() else Msg.make("war.ground.effect.none")
 
 
 ## The marks the slip names: within war_mark_hover_km, or within a hazard's
@@ -264,11 +275,12 @@ static func _place_lines(repo: DataRepository, r: Dictionary, out: Array) -> voi
 		var hz: Dictionary = repo.war_mark_hazards.get(String(p["type"]), {})
 		# a hazard's own words are its toll, on a line of its own (its legend
 		# below says what it is); figures and units never broken apart
-		var what := "" if not hz.is_empty() and String(p["legend"]) != "" else " — " + String(p["note"])
-		_add(out, "%s, %d\u00a0km%s" % [String(p["label"]), roundi(float(p["distance_km"])), what])
+		var q := {"place": String(p["label"]), "km": roundi(float(p["distance_km"])), "note": String(p["note"])}
+		_add(out, Msg.make("war.ground.mark", q) if not hz.is_empty() and String(p["legend"]) != "" \
+			else Msg.make("war.ground.mark_note", q))
 		if not hz.is_empty():
 			@warning_ignore("integer_division")
-			_add(out, "Supply lines within %d\u00a0km lose %d%%" % [int(hz["reach_km"]), int(hz["permille"]) / 10])
+			_add(out, Msg.make("war.ground.mark_toll", {"km": int(hz["reach_km"]), "pct": int(hz["permille"]) / 10}))
 	if not places.is_empty():
 		var legend := legend_of(repo, String(places[0]["legend"]))
 		if legend != "":
@@ -280,26 +292,25 @@ static func _regiment_lines(_repo: DataRepository, r: Dictionary, raking: bool, 
 	if g.is_empty():
 		return
 	out.append({"text": "", "kind": "rule"})
-	out.append({"text": "%s here" % g["label"], "kind": "rubric"})
+	out.append({"text": Msg.make("war.ground.here", {"regiment": String(g["code"])}), "kind": "rubric"})
 	if bool(g["ashore"]):
-		_add(out, "A fleet cannot go ashore")
+		_add(out, Msg.make("war.ground.ashore"))
 		return
 	if bool(g.get("afloat", false)):
-		_add(out, "It cannot march into the sea")
+		_add(out, Msg.make("war.ground.afloat"))
 		return
-	_add(out, "Defend ×%.2f · Attack ×%.2f" % [float(g["defend"]) / 1000.0, float(g["attack"]) / 1000.0])
+	_add(out, Msg.make("war.ground.factors", {"defend": "%.2f" % (float(g["defend"]) / 1000.0), "attack": "%.2f" % (float(g["attack"]) / 1000.0)}))
 	var d := int(g["delta_m"])
+	var h := {"metres": absi(d), "times": "%.2f" % (float(g["height"]) / 1000.0)}
 	if d == 0:
-		_add(out, "Level with its ground now")
+		_add(out, Msg.make("war.ground.level"))
 	else:
-		_add(out, "%d m %s its ground now (×%.2f)" % [absi(d), "above" if d > 0 else "below", float(g["height"]) / 1000.0])
+		_add(out, Msg.make("war.ground.above", h) if d > 0 else Msg.make("war.ground.below", h))
 	if float(g["km_day"]) <= 0.0:
-		_add(out, "It cannot march")
+		_add(out, Msg.make("war.ground.cannot_march"))
 		return
-	var pace := "Pace ×%.2f · about %d km a day" % [float(g["ground"]) / 1000.0, roundi(float(g["km_day"]))]
-	if not raking:
-		pace += " · %d day%s away" % [int(g["days"]), "" if int(g["days"]) == 1 else "s"]
-	_add(out, pace)
+	var pace := {"times": "%.2f" % (float(g["ground"]) / 1000.0), "km": roundi(float(g["km_day"])), "n": int(g["days"])}
+	_add(out, Msg.make("war.ground.pace", pace) if raking else Msg.make("war.ground.pace_days", pace))
 
 
 # --- a supposed piece (spec 2026-10-07-war-room-annotations-and-planning-pieces §1.2)
@@ -361,10 +372,10 @@ static func _plan_factor(repo: DataRepository, arm: String, heads: int, stance: 
 	return ArmySystem.power_of_personnel(repo, {arm: heads}, heads, t, m, stance, terrain, works) * 1000 / base
 
 
-## The side's name: its kingdom's label, or "Unknown".
-static func side_label(repo: DataRepository, side: String) -> String:
+## The side's name: its kingdom's label, or a message for "Unknown".
+static func side_label(repo: DataRepository, side: String) -> Variant:
 	if side == WarPlans.UNKNOWN:
-		return "Unknown"
+		return Msg.make("war.plan.unknown_side")
 	return String((repo.kingdoms.get(side, {}) as Dictionary).get("label", side))
 
 
@@ -377,34 +388,34 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 	var types: Dictionary = repo.world_table("military", "unit_types")
 	var arm_label := String((types.get(String(p["arm"]), {}) as Dictionary).get("label", p["arm"])).to_lower()
 	var grade := ArmySystem.training_grade(repo, int(repo.bal("war_plan_training"))).to_lower()
-	_add(out, "%s %s · assumed %s" % [Intel.num(int(p["heads"])), arm_label, grade])
-	var ground := "%s · %s m" % [String(r["terrain"]).capitalize(), Intel.num(int(r["metres"]))]
+	_add(out, Msg.make("war.plan.heads", {"heads": Intel.num(int(p["heads"])), "arm_label": arm_label, "grade": grade}))
+	var ground := {"terrain": String(r["terrain"]).capitalize(), "metres": Intel.num(int(r["metres"]))}
 	match String(r["road"]):
 		"road":
-			ground += " · on a road"
+			_add(out, Msg.make("war.plan.ground_road", ground))
 		"trail":
-			ground += " · on a trail"
-	_add(out, ground)
+			_add(out, Msg.make("war.plan.ground_trail", ground))
+		_:
+			_add(out, Msg.make("war.ground.terrain", ground))
 	if String(p["works"]) != "":
-		var name := String((repo.burgs[r["town"]] as Dictionary).get("label", r["town"]))
-		_add(out, ({"citadel": "In the citadel of %s", "walls": "Behind the walls of %s"} as Dictionary).get(
-			String(p["works"]), "In %s") % name + " (theirs)")
-	_add(out, "Defends as %s (×%.2f %s)" % [Intel.num(int(p["defend"])), float(p["defend_f"]) / 1000.0, String(r["terrain"])])
-	_add(out, "Attacks as %s (×%.2f)" % [Intel.num(int(p["attack"])), float(p["attack_f"]) / 1000.0])
-	_add(out, "Weather: " + Weather.describe_kind(repo, String(r["weather"])))
+		_add(out, Msg.make("war.plan.theirs", {"place": works_words(String(p["works"]), String(r["town"]))}))
+	_add(out, Msg.make("war.plan.defends", {"men": Intel.num(int(p["defend"])), "times": "%.2f" % (float(p["defend_f"]) / 1000.0), "terrain": String(r["terrain"])}))
+	_add(out, Msg.make("war.plan.attacks", {"men": Intel.num(int(p["attack"])), "times": "%.2f" % (float(p["attack_f"]) / 1000.0)}))
+	_add(out, Msg.make("war.ground.weather", {"weather": Weather.describe_kind(repo, String(r["weather"]))}))
 	var g: Dictionary = r["regiment"]
 	if g.is_empty():
 		return out
 	out.append({"text": "", "kind": "rule"})
-	out.append({"text": "%s against it" % g["label"], "kind": "rubric"})
+	out.append({"text": Msg.make("war.plan.against", {"regiment": String(g["code"])}), "kind": "rubric"})
 	var d := int(g["delta_m"])
+	var h := {"metres": absi(d), "times": "%.2f" % (float(g["height"]) / 1000.0)}
 	if d == 0:
-		_add(out, "It attacks level with them")
+		_add(out, Msg.make("war.plan.level"))
 	else:
-		_add(out, "It attacks from %d m %s (×%.2f)" % [absi(d), "above" if d > 0 else "below", float(g["height"]) / 1000.0])
-	_add(out, "Theirs %s · ours %s on this ground" % [Intel.num(int(g["theirs"])), Intel.num(int(g["ours"]))])
+		_add(out, Msg.make("war.plan.from_above", h) if d > 0 else Msg.make("war.plan.from_below", h))
+	_add(out, Msg.make("war.plan.theirs_ours", {"theirs": Intel.num(int(g["theirs"])), "ours": Intel.num(int(g["ours"]))}))
 	if int(g["days"]) > 0:
-		_add(out, "About a day's march" if int(g["days"]) == 1 else "About %d days' march" % int(g["days"]))
+		_add(out, Msg.make("war.plan.march_days", {"n": int(g["days"])}))
 	return out
 
 

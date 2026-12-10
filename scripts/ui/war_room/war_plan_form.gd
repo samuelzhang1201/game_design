@@ -65,7 +65,7 @@ func setup(repo: DataRepository) -> void:
 	_sides = WarPlans.sides(repo)
 	_side.clear()
 	for s: String in _sides:
-		_side.add_item(WarGround.side_label(repo, s))
+		_side.add_item(Words.text(repo, null, WarGround.side_label(repo, s)))
 
 
 ## Shows the form beside `pointer` inside `bounds`, chosen as given; `editing`

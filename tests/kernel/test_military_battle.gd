@@ -138,7 +138,7 @@ func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 		if row[0] == "Under arms":
 			card_count = row[1]
 	assert_eq(card_count, "576")
-	var brief := WarFolio.brief(repo, state, "a")
+	var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, "a"))
 	var brief_count := ""
 	for row: Dictionary in brief["rows"]:
 		if row["label"] == "Under arms":

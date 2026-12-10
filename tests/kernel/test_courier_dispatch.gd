@@ -131,7 +131,7 @@ func test_his_road_does_not_begin_where_he_stands() -> void:
 	var first: Array = (c["path"] as Array)[0]
 	assert_ne(Vector2i(int(first[0]), int(first[1])), Vector2i(int(c["x_m"]), int(c["y_m"])),
 		"no zero-length first leg")
-	var card := CourierCard.card(repo, s, int(c["id"]))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	for f: Array in card["fields"]:
 		if String(f[0]) == "Ground":
 			assert_ne(String(f[1]), "Across country", "a courier in the capital is on the road")

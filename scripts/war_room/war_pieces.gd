@@ -138,7 +138,7 @@ func update(state: GameState) -> void:
 		elif node.position.distance_to(want) > 0.00001:
 			_push[code] = {"from": node.position, "to": want, "left": _repo.bal("war_plot_push_s")}
 			_face(node, code, Vector2(want.x - node.position.x, want.z - node.position.z))
-		(node.get_node("Tag") as Label3D).text = WarRoom.tag_text(_repo, state, code)
+		(node.get_node("Tag") as Label3D).text = Words.text(_repo, state, WarRoom.tag_text(_repo, state, code))
 	for c: Node in get_children():
 		if not keep.has(String(c.get_meta("code", ""))):
 			_remove(c)
@@ -412,7 +412,7 @@ func _build(state: GameState, code: String, naval: bool) -> Node3D:
 func _tag(state: GameState, code: String, side: float, top: float, across: float) -> Label3D:
 	var tag := Label3D.new()
 	tag.name = "Tag"
-	tag.text = WarRoom.tag_text(_repo, state, code)
+	tag.text = Words.text(_repo, state, WarRoom.tag_text(_repo, state, code))
 	tag.font_size = int(_repo.bal("war_tag_font_px"))
 	tag.pixel_size = side / _repo.bal("war_tag_width_px")
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED

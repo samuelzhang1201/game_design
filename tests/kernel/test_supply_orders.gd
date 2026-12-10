@@ -221,7 +221,7 @@ func test_a_town_bound_courier_is_named_by_its_town() -> void:
 	var c := _order_set(code, town, 1000)
 	var tl := String(repo.burgs[town]["label"])
 	var rl := String(Units.row(repo, code)["label"])
-	assert_eq(CourierCard.title(repo, s, int(c["id"])), "Courier to " + tl)
+	assert_eq(Words.text(repo, s, CourierCard.title(repo, s, int(c["id"]))), "Courier to " + tl)
 	var fields: Array = CourierCard.card(repo, s, int(c["id"]))["fields"]
 	assert_eq(Words.text(repo, s, fields[0][1]), "Supply orders for " + rl)
 	var e := CourierSystem.setting_out(repo, s, 0)[0] as Dictionary
