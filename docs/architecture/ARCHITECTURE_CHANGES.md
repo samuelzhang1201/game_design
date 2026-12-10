@@ -2004,7 +2004,7 @@ Two of its classes also kept one session's screen state process-wide.
 
 ## Flow and shell: `GameRoot` splits in two
 
-**Date:** 2026-12-09. Issue #513, step 5 (the owner on the `Session` correction: "行我觉得你的想法合理，做吧").
+**Date:** 2026-12-09. Issue #513, step 5 (Tommy on the `Session` correction: "行我觉得你的想法合理，做吧").
 `GameRoot` was 1,493 lines that changed for two reasons:
 - the application's lifecycle: launch, title, reign entry, clock, pause menu, settings, music;
 - the in-game orchestration of the overlays, tool doors, battles, missives and news.
