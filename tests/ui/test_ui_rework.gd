@@ -45,7 +45,7 @@ func test_the_window_fits_with_an_illustration_and_four_choices() -> void:
 	assert_eq((ev["choices"] as Array).size(), 4,
 		"C0-02 is the chapter's widest beat: three roads and the captain's offer")
 	scene.start([{"kind": "event", "portrait_id": "round_table",
-		"speaker": "The Council", "event": ev}], TickReport.new())
+		"speaker": "council", "event": ev}], TickReport.new())
 	await wait_process_frames(3)
 	# Stand in for the installed render at the size install_map_art.py writes.
 	var band: TextureRect = scene.find_child("EventArt", true, false)
@@ -177,7 +177,7 @@ func test_minister_beats_skip_when_minister_is_elsewhere() -> void:
 	scene.start([
 		{"kind": "minister", "portrait_id": "char_marshal",
 			"speaker": "Ser Brandt", "text": "The levies!", "suggestions": []},
-		{"kind": "summary", "portrait_id": "round_table", "speaker": "The Council"},
+		{"kind": "summary", "portrait_id": "round_table", "speaker": "council"},
 	], report)
 	await wait_process_frames(2)
 	# The marshal is not at Malvern's study: his beat is skipped with a note.

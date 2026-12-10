@@ -135,7 +135,7 @@ func _announce_waiting_matter() -> void:
 	_announced_event = key
 	var p := ConversationBeats.event_presenter(session.kernel.state, session.kernel.data)
 	if p != "":
-		session.publish_news("%s waits to put a matter before you." % session.kernel.state.characters[p].display_name)
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.waits", {"name": session.kernel.state.characters[p].display_name}))
 
 # --- Overlays ---------------------------------------------------------------
 # The panels that live above whichever screen shows, made once (most at
@@ -221,7 +221,7 @@ func _make_war_room() -> void:
 ## switch never asks).
 func __war_room_on_switch(_s: State) -> void:
 	if _war_room_screen.visible and session.kernel.state != null and WarDrafts.any(session.kernel.state):
-		session.publish_news("The war room's drafts are kept on the table.")
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.drafts_kept"))
 	_war_room_screen.close(false)
 
 func _make_missive() -> void:
@@ -544,7 +544,7 @@ func announce_month(report: TickReport) -> void:
 				crown += float(d["delta"])
 			"lord_gold":
 				lord += float(d["delta"])
-	session.publish_news("The month closes: the crown's treasury %+d gold, your purse %+d gold." % [roundi(crown), roundi(lord)])
+	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.month_closes", {"crown_signed": roundi(crown), "lord_signed": roundi(lord)}))
 	_announce_waiting_matter()
 
 # --- Settings ---------------------------------------------------------------
@@ -813,7 +813,7 @@ func on_new_missives(ids: Array) -> void:
 			if String(m["kind"]) == "monthly":
 				# The writer titles it "Steward's report — <month>, Year N" (letter.title.monthly).
 				var title := Words.text(session.kernel.data, session.kernel.state, m["title"])
-				session.publish_news("The steward's report for %s is in." % title.get_slice(" — ", 1))
+				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.report_in", {"month": title.get_slice(" — ", 1)}))
 			var from: Rect2 = _news_ticker.get_global_rect() if _news_ticker != null \
 				else Rect2(get_viewport_rect().size * 0.5, Vector2.ZERO)
 			EnvelopeFlight.fly(self, from, _missive_tab_rect(), false, session.kernel.data) \
@@ -1107,7 +1107,7 @@ func audience_with(id: String) -> void:
 	#it stands in the window first, their own matter after.
 	if not session.kernel.state.pending_event.is_empty() and id == ConversationBeats.event_presenter(session.kernel.state, session.kernel.data):
 		beats.append({"kind": "event", "portrait_id": "round_table",
-			"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)})
+			"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)})
 	if session.kernel.current_report != null:
 		for b: Dictionary in ConversationBeats.build(session.kernel.current_report, session.kernel.state, session.kernel.data):
 			if String(b.get("kind", "")) == "minister" and String(b.get("portrait_id", "")) == id:

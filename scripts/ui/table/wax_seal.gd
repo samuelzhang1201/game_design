@@ -104,6 +104,7 @@ var _float_tween: Tween
 func _ready() -> void:
 	pressed.connect(_on_pressed)
 	if _bubble != null:
+		_bubble.text = Words.say(null, null, "ui.seal.bubble")
 		_bubble.visible = false
 		# the seal grows leftward to fit its row after a refresh: the bubble
 		# follows its councillor's miniature, which moves with the seal's width
@@ -145,7 +146,7 @@ func refresh() -> void:
 	var names: Array[String] = []
 	for id in _waiting:
 		names.append(session.kernel.state.characters[id].display_name)
-	tooltip_text = "Enter the Council" + ("" if names.is_empty() else "\nWaiting to be heard: " + ", ".join(names))
+	tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.seal.enter") + ("" if names.is_empty() else "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.waiting", {"items": names}))
 	_refit()
 	_show_bubble(_waiting[0] if not _waiting.is_empty() else "")
 	queue_redraw()
@@ -276,7 +277,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	var seat := String(session.kernel.data.seats.get(c.seat, {}).get("label", c.seat.capitalize()))
 	var line := "%s — %s\nOpinion %s" % [c.display_name, seat, UiPalette.format_delta(c.opinion)]
 	if id in _waiting:
-		line += "\nHas a matter to put before you"
+		line += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.seal.has_matter")
 	return line
 
 func _draw() -> void:

@@ -2832,3 +2832,28 @@ it. `test_message_guard`'s worded-screens guard adds these files by name
 
 - `MissiveScreen.HEADERS` is an array of codes: word a column with
   `Words.say(data, state, "ui.missive.column." + code)`.
+
+## Step 22d5 — the rest of the UI layer words its own lines
+
+**Date:** 2026-12-10. Issue #564 (22d5's plan recorded there).
+
+| Before | After |
+|---|---|
+| the shell, the title and pause menus, the conversation, the top bar, the ticker, the seal, the settings' labels, `DayNews`, `CourtWords`, the king's map card: English lines | `ui.*` keys said with `Words.say`; a count is `n`, a signed figure `_signed` |
+| the speakers `"Herald"` and `"The Council"`: names that code matched | the codes `herald` and `council`; `ConversationScene.speaker_name` words them (`ui.speaker.<code>`) where a name is shown |
+| `SpeechBubble.text`'s English default | `""`; the seal sets `ui.seal.bubble` |
+| the main menu's number words | `ui.menu.number.<n>` |
+
+`test_message_guard`'s worded-screens guard covers `scripts/ui/` (with its subfolders),
+`scripts/app/`, `scripts/war_room/`, `scripts/common/words/` and
+`scripts/common/settings/`, and the king's card and picker in `scripts/map3d/`. A string
+with no lower-case letter is a code; `NOT_WORDED` names the two files that hold no
+player text, each with its reason. The map views' validation and build notices stay
+developer text. The scenes' own texts are step 23's.
+
+### Breaking changes for anyone with work in progress
+
+- A speaker that is not a character is `"herald"` or `"council"`; show a speaker with
+  `ConversationScene.speaker_name`.
+- Every new line in the UI layer, the flow, `Words` or the settings is a `ui.*` key said
+  with `Words.say`.

@@ -295,7 +295,7 @@ func enter_court(report: TickReport) -> void:
 		for child in suggestions_box.get_children():
 			child.queue_free()
 		_suggestion_buttons = []
-		_log("Herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.reconvenes"))
+		_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.reconvenes"))
 		return
 	_render_suggestions(report)
 
@@ -352,11 +352,11 @@ func _render_suggestions(report: TickReport) -> void:
 func _on_suggestion(sug: Dictionary, btn: Button) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
 	if not result["ok"]:
-		_log("Herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
+		_log("herald", Words.text(session.kernel.data, session.kernel.state, result["error"]))
 		return
 	var line: String = TemplateVoicer.line_for(session.kernel.data,
 		"outcome_" + String(sug["request"].action_code), [], session.kernel.state.tick)
-	_log("Herald", line + _promise_kept_suffix(result["outcome"]["effects"]))
+	_log("herald", line + _promise_kept_suffix(result["outcome"]["effects"]))
 	btn.disabled = true  # only this button - the rest are still valid orders
 
 func _on_free_text_submitted(text: String) -> void:
@@ -369,11 +369,11 @@ func _on_free_text_submitted(text: String) -> void:
 		free_text.editable = true
 		free_text.clear()
 		if not res["ok"]:
-			_log("Herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": CourtWords.error_of(res)}))
+			_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": CourtWords.error_of(res)}))
 		else:
 			for outcome in res["executed"]:
 				if String(outcome["action_code"]) == "EVENT_CHOICE":
-					_log("Herald", Words.text(session.kernel.data, session.kernel.state, outcome["notes"]))
+					_log("herald", Words.text(session.kernel.data, session.kernel.state, outcome["notes"]))
 					continue
 				# The in-character reply IS the consult's voice — skip its
 				# canned outcome template.
@@ -381,9 +381,9 @@ func _on_free_text_submitted(text: String) -> void:
 					continue
 				var line: String = TemplateVoicer.line_for(session.kernel.data,
 					"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
-				_log("Herald", line + _promise_kept_suffix(outcome["effects"]))
+				_log("herald", line + _promise_kept_suffix(outcome["effects"]))
 			for rej in res["rejected"]:
-				_log("Herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": rej["error"]}))
+				_log("herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": rej["error"]}))
 			# The speaker's narrative, then the ledger lines that actually
 			# applied (spec 2026-09-09 §4.2): what the court said and what the
 			# record shows sit together, so an overreaching narrative is
@@ -419,7 +419,7 @@ func _promise_kept_suffix(effects: Array) -> String:
 ## no per-speaker frames - just the order/result text).
 func _log(speaker: String, text: String) -> void:
 	var l := Label.new()
-	l.text = "%s: %s" % [speaker, text]
+	l.text = "%s: %s" % [ConversationScene.speaker_name(session.kernel.data, session.kernel.state, speaker), text]
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	log_box.add_child(l)

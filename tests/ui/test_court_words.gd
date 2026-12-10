@@ -18,5 +18,5 @@ func test_the_reply_is_named_from_the_speaker_id() -> void:
 	assert_eq(said["speaker"], (state.characters[id] as Character).display_name)
 	assert_eq(said["text"], "Aye.")
 	var absent := CourtWords.reply(repo, state, {"speaker_id": "", "text": "", "absent": true})
-	assert_eq(absent["speaker"], "Herald", "only the absent were named: the herald answers")
+	assert_eq(absent["speaker"], "herald", "only the absent were named: the herald answers")
 	assert_ne(String(absent["text"]), "")

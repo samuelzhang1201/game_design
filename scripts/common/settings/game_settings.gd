@@ -104,8 +104,8 @@ func label(kind: String) -> String:
 		"frame_cap":
 			return FrameCap.label(frame_cap())
 		"fps":
-			return "FPS: On" if __show_fps else "FPS: Off"
-	return "Dev mode: On" if __dev_mode else "Dev mode: Off"
+			return Words.say(null, null, "ui.settings.fps_on") if __show_fps else Words.say(null, null, "ui.settings.fps_off")
+	return Words.say(null, null, "ui.settings.dev_on") if __dev_mode else Words.say(null, null, "ui.settings.dev_off")
 
 ## A row pressed: a switch turns, a choice moves to the next.
 func press(kind: String) -> void:

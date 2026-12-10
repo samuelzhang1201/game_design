@@ -9,7 +9,7 @@ extends RefCounted
 static func error_of(res: Dictionary) -> String:
 	match String(res.get("refusal", "")):
 		"prompt_cap":
-			return "the council will hear no more orders this month"
+			return Words.say(null, null, "ui.court.prompt_cap")
 	return String(res.get("error", ""))
 
 
@@ -18,7 +18,7 @@ static func error_of(res: Dictionary) -> String:
 ## with the absent) is the herald's note.
 static func reply(data: DataRepository, state: GameState, raw: Dictionary) -> Dictionary:
 	if bool(raw.get("absent", false)):
-		return {"speaker": "Herald", "text": TemplateVoicer.line_for(data, "converse_no_one", [], state.tick)}
+		return {"speaker": "herald", "text": TemplateVoicer.line_for(data, "converse_no_one", [], state.tick)}
 	var id := String(raw.get("speaker_id", ""))
-	var name := (state.characters[id] as Character).display_name if state.characters.has(id) else "Herald"
+	var name := (state.characters[id] as Character).display_name if state.characters.has(id) else "herald"
 	return {"speaker": name, "text": String(raw.get("text", ""))}

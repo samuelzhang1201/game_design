@@ -141,5 +141,5 @@ static func entry(snapshot: Dictionary, repo: DataRepository, state: GameState) 
 		lines.append("With " + Words.text(repo, state, MapObjects.label_of(repo, {"kind": "army", "code": follow}, state)))
 	var route: Array = king.get("route", [])
 	if not route.is_empty():
-		lines.append("On the road — %d waypoints ahead." % route.size())
-	return {"title": "The king", "lines": lines, "ask": "", "obj": {"kind": "king"}}
+		lines.append(Words.say(repo, state, "ui.king.on_road", {"n": route.size()}))
+	return {"title": Words.say(repo, state, "ui.king.title"), "lines": lines, "ask": "", "obj": {"kind": "king"}}

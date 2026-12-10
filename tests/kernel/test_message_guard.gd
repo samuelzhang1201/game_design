@@ -309,24 +309,34 @@ func test_battle_reasons_are_messages() -> void:
 
 
 ## The screens word their own lines from the table (I18N.md §9, step 22d): no
-## script in a folder done holds a string of two words or more outside a
-## comment or a developer call. Its lines are ui.<screen>.<what> keys, said with
-## Words.say. Each part of 22d adds its folders, or its files where a folder is
-## not done whole.
-const WORDED_UI_DIRS := ["res://scripts/ui/map", "res://scripts/ui/war_room", "res://scripts/war_room"]
-const WORDED_UI_FILES := ["battle_report_panel.gd", "prisoner_panel.gd", "army_recruitment_panel.gd", "battle_panel.gd",
-	"manor_master_panel.gd", "military_panel.gd", "court_screen.gd", "missive_screen.gd", "missive_report_popup.gd",
-	"realm_dashboard.gd", "battle_encounter_panel.gd", "info_screen.gd", "character_dossier.gd"]
+## script of the UI layer, the flow, Words or the settings holds a string of
+## two words or more outside a comment or a developer call. Its lines are
+## ui.<screen>.<what> keys, said with Words.say. A string with no lower-case
+## letter is a code (a tab, "WAR ROOM"). The map views' own strings are
+## developer notices (a missing model, a stale bake), but for the king's card
+## and his pick label; two files hold no player text, each with its reason.
+const WORDED_UI_DIRS := ["res://scripts/ui", "res://scripts/app", "res://scripts/war_room",
+	"res://scripts/common/words", "res://scripts/common/settings"]
+const WORDED_UI_FILES := ["res://scripts/map3d/map3d_king.gd", "res://scripts/map3d/map3d_picker.gd"]
+const NOT_WORDED := {
+	"res://scripts/ui/user_dir_migration.gd": "names an old user folder on disk",
+	"res://scripts/common/settings/map3d_quality.gd": "matches graphics adapters by their names",
+}
 
 
 func test_the_worded_screens_write_no_words() -> void:
 	var words := RegEx.create_from_string("\"([^\"]*)\"")
 	var two_words := RegEx.create_from_string("[A-Za-z]{2,} [A-Za-z]{2,}")
+	var lower := RegEx.create_from_string("[a-z]")
 	var offences: Array = []
-	var paths: Array = WORDED_UI_FILES.map(func(f: String) -> String: return "res://scripts/ui/" + f)
-	for dir: String in WORDED_UI_DIRS:
+	var paths: Array = WORDED_UI_FILES.duplicate()
+	var dirs: Array = WORDED_UI_DIRS.duplicate()
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		for sub: String in DirAccess.get_directories_at(dir):
+			dirs.append(dir + "/" + sub)
 		for f: String in DirAccess.get_files_at(dir):
-			if f.ends_with(".gd"):
+			if f.ends_with(".gd") and not NOT_WORDED.has(dir + "/" + f):
 				paths.append(dir + "/" + f)
 	for path: String in paths:
 		var n := 0
@@ -336,8 +346,9 @@ func test_the_worded_screens_write_no_words() -> void:
 			if code.contains("push_error(") or code.contains("push_warning(") or code.contains("assert("):
 				continue
 			for m: RegExMatch in words.search_all(code):
-				if two_words.search(m.get_string(1)) != null:
-					offences.append("%s:%d  %s" % [path, n, m.get_string(1)])
+				var s := m.get_string(1)
+				if two_words.search(s) != null and lower.search(s) != null:
+					offences.append("%s:%d  %s" % [path, n, s])
 	assert_eq(offences, [], "a screen's line is Words.say(data, state, \"ui.<screen>.<what>\", params)")
 
 

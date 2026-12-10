@@ -15,7 +15,7 @@ func test_one_portrait_per_beat_and_continue_advances() -> void:
 	var beats := [
 		{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt of Harrow",
 			"text": "The levies grow soft.", "suggestions": []},
-		{"kind": "summary", "portrait_id": "round_table", "speaker": "The Council"},
+		{"kind": "summary", "portrait_id": "round_table", "speaker": "council"},
 	]
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
@@ -66,7 +66,7 @@ func test_event_beat_gates_continue_until_choice() -> void:
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
-		"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)}]
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
 	await wait_process_frames(3)
 	assert_false(c.continue_button().visible)
@@ -111,7 +111,7 @@ func test_selection_gates_the_beats_reply_options() -> void:
 func test_prompt_box_available_on_summary_beat() -> void:
 	session.run(&"start_campaign", [42])
 	var beats := [{"kind": "summary", "portrait_id": "round_table",
-		"speaker": "The Council"}]
+		"speaker": "council"}]
 	var c := _scene_with(beats, TickReport.new())
 	await wait_process_frames(2)
 	assert_true(c.free_text_field().visible,
@@ -138,7 +138,7 @@ func test_transcript_narrows_to_the_selected_person() -> void:
 	assert_string_contains(c.said_text(), "how stand the borders?")
 	assert_false("ledgers" in c.said_text(),
 		"only the selected person's exchange with you is shown")
-	c._say("Herald", "It is done, my lord.")
+	c._say("herald", "It is done, my lord.")
 	assert_string_contains(c.said_text(), "It is done, my lord.",
 		"the Herald's outcome narration is never swallowed by the filter")
 	c.find_child("Occupant_char_marshal", true, false).pressed.emit()
@@ -180,7 +180,7 @@ func test_right_slot_is_empty_until_the_council_or_a_map_click_takes_it() -> voi
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
-		"speaker": "The Council"}], report)
+		"speaker": "council"}], report)
 	await wait_process_frames(2)
 	var left := c.minister_panel().get_global_rect()
 	var map_rect := c.map_panel().get_global_rect()
@@ -237,7 +237,7 @@ func test_long_event_content_scrolls_inside_fixed_box() -> void:
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	var beats := [{"kind": "event", "portrait_id": "round_table",
-		"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)}]
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}]
 	var c := _scene_with(beats, report)
 	# A second stage showing only a one-line minister beat: the box height
 	# must be content-independent, so both must measure identical.
@@ -328,7 +328,7 @@ func test_summary_shows_this_session_resolution_after_quick_reply() -> void:
 	var beats := [
 		{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt of Harrow",
 			"text": "Fresh levies, my lord?", "suggestions": [sug]},
-		{"kind": "summary", "portrait_id": "round_table", "speaker": "The Council"},
+		{"kind": "summary", "portrait_id": "round_table", "speaker": "council"},
 	]
 	var c := _scene_with(beats, report)
 	await wait_process_frames(2)
@@ -366,7 +366,7 @@ func test_quick_reply_narrates_kept_promise_effect() -> void:
 func test_hovering_a_country_borrows_the_minister_column() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
-		"speaker": "The Council"}], TickReport.new())
+		"speaker": "council"}], TickReport.new())
 	await wait_process_frames(1)
 	var panel := c.country_panel()
 	assert_not_null(panel, "the stage owns a country panel")
@@ -384,7 +384,7 @@ func test_map_ask_fills_the_talk_box() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
-		"speaker": "The Council"}], report)
+		"speaker": "council"}], report)
 	await wait_process_frames(2)
 	var capital: Dictionary = session.kernel.data.burgs[String(
 		session.kernel.data.kingdoms[session.kernel.data.resolve_realm("player_realm")]["capital_burg"])]
@@ -406,7 +406,7 @@ func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
 	session.run(&"start_campaign", [42])
 	var report: TickReport = session.run(&"next_tick")
 	var c := _scene_with([
-		{"kind": "summary", "portrait_id": "round_table", "speaker": "The Council"},
+		{"kind": "summary", "portrait_id": "round_table", "speaker": "council"},
 		{"kind": "minister", "portrait_id": "char_marshal", "speaker": "Ser Brandt",
 			"text": "hm", "suggestions": []},
 	], report)
@@ -523,7 +523,7 @@ func test_an_event_uses_the_same_window() -> void:
 		session.run(&"apply_event_choice", [String(session.kernel.state.pending_event["choices"][0]["choice_id"])])
 	session.fixture(func(st: GameState) -> Variant: return session.kernel.engine.events._fire("ev_01", st))
 	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
-		"speaker": "The Council", "event": session.kernel.state.pending_event.duplicate(true)}],
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}],
 		TickReport.new())
 	await wait_process_frames(3)
 	assert_eq(c.event_popup(), c.audience_window())
@@ -566,7 +566,7 @@ func test_a_law_option_quotes_the_whole_decree() -> void:
 func test_no_dossier_without_a_person() -> void:
 	session.run(&"start_campaign", [42])
 	var c := _scene_with([{"kind": "summary", "portrait_id": "round_table",
-		"speaker": "The Council"}], session.run(&"next_tick"))
+		"speaker": "council"}], session.run(&"next_tick"))
 	c.enter_council()
 	await wait_process_frames(2)
 	assert_false(c.find_child("DossierHead", true, false).visible)
