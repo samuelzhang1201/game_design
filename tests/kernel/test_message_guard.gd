@@ -121,8 +121,8 @@ func test_legacy_wraps_only_a_string_it_tested_for() -> void:
 
 ## An opinion or attribute change's reason is a message (I18N.md §9, step 16),
 ## and so is a manor's or a province's move (step 17), a world ledger
-## change (step 18) and an army group's or a development axis's change (step
-## 19a): no call in the kernel
+## change (step 18), an army group's or a development axis's change (step
+## 19a) and a regiment's personnel or command change (step 19b): no call in the kernel
 ## hands one a sentence of its own.
 func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 	var sentence := RegEx.create_from_string("\"[^\"\\n]*\"")   # each string literal, left to right
@@ -135,7 +135,7 @@ func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
 			lines.append(_code_of(line))
 		var code := "\n".join(lines)
-		for call: String in ["change_opinion(", "change_attribute(", "set_owner(", "annex(", "start_work(", "rush_work(", "demolish(", "set_focus(", "WorldLedger.apply(", "WorldLedger.set_enum(", "ArmyGroups.form(", "ArmyGroups.disband(", "ArmyGroups.leave(", "leave(repo, state, c,", "_log(repo, state, id,", "DevelopmentSystem.move("]:
+		for call: String in ["change_opinion(", "change_attribute(", "set_owner(", "annex(", "start_work(", "rush_work(", "demolish(", "set_focus(", "WorldLedger.apply(", "WorldLedger.set_enum(", "ArmyGroups.form(", "ArmyGroups.disband(", "ArmyGroups.leave(", "leave(repo, state, c,", "_log(repo, state, id,", "DevelopmentSystem.move(", "MilitaryRoster.mobilize(", "MilitaryRoster.transition(", "MilitaryRoster.transfer_units(", "MilitaryRoster.activate(", "assign_commander(", "Commanders.assign(", "clear_unfit(", ".vacate("]:
 			var at := code.find(call)
 			while at >= 0:
 				var depth := 0

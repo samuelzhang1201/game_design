@@ -6,8 +6,8 @@ extends RefCounted
 static func eligible_for_unit(repo: DataRepository, state: GameState, code: String, person: String) -> bool:
 	return not _eligibility(repo, state, code, person).has("error")
 
-static func assign(repo: DataRepository, state: GameState, code: String, person: String, reason: String) -> Dictionary:
-	if reason.strip_edges().is_empty():
+static func assign(repo: DataRepository, state: GameState, code: String, person: String, reason: Variant) -> Dictionary:
+	if Msg.is_blank(reason):
 		return {"error": "An appointment needs a reason."}
 	var eligibility := _eligibility(repo, state, code, person)
 	if eligibility.has("error"):
@@ -127,7 +127,7 @@ static func candidate_error(repo: DataRepository, state: GameState, person: Stri
 
 ## A casualty cannot remain in command. Recovery or release never silently
 ## restores the appointment; selection is a separate legal decision.
-static func clear_unfit(state: GameState, reason: String) -> void:
+static func clear_unfit(state: GameState, reason: Variant) -> void:
 	var codes := state.military_rosters.keys()
 	codes.sort()
 	for code: String in codes:
@@ -138,5 +138,5 @@ static func clear_unfit(state: GameState, reason: String) -> void:
 		if cohort == null or cohort.fit != 1 or cohort.stage != "active":
 			_record(state, roster, "", "", reason)
 
-static func _record(state: GameState, roster: UnitRoster, person: String, cohort_id: String, reason: String) -> void:
+static func _record(state: GameState, roster: UnitRoster, person: String, cohort_id: String, reason: Variant) -> void:
 	roster.appoint(state.absolute_day(), person, cohort_id, reason)

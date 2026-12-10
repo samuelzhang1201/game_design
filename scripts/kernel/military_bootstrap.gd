@@ -66,7 +66,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 	if result.has("error"):
 		return result
 	for code: String in plan["appointments"]:
-		result = Roster.assign_commander(repo, candidate, code, plan["appointments"][code], "Opening military command")
+		result = Roster.assign_commander(repo, candidate, code, plan["appointments"][code], Msg.make("army.personnel.opening_command"))
 		if result.has("error"):
 			return result
 	candidate.military_migration.merge({"version": VERSION, "status": "initialized",
@@ -312,7 +312,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 					noble_count -= 1
 				if noble_count > 0:
 					_migration_cohort(candidate, code, rows[i], "noble", "fit", noble_count, family, "")
-			var appointment := Roster.assign_commander(repo, candidate, code, person, "Appointed to surviving saved personnel during migration")
+			var appointment := Roster.assign_commander(repo, candidate, code, person, Msg.make("army.personnel.migration_appointed"))
 			if appointment.has("error"):
 				return appointment
 	var integrity := _migration_integrity_error(repo, candidate)

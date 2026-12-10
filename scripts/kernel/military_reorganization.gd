@@ -3,7 +3,6 @@ extends RefCounted
 ## Saved living-cap migration is planned on one private, wholly disposable candidate.
 const Roster := preload("res://scripts/kernel/military_roster.gd")
 const REASON := "Saved military units partitioned by assigned living personnel"
-const APPOINTED := "Appointed to the unit split off by the living-personnel cap"
 const Commanders := preload("res://scripts/kernel/military_commanders.gd")
 const COUNTS := ["fit", "wounded", "captured_current", "dead", "released"]
 
@@ -345,7 +344,7 @@ static func _personnel(state: GameState, code: String, children: Array, targets:
 		var roster := old.clone()
 		roster.set_cohorts([])
 		if child != code:
-			roster.vacate("Awaiting a qualified existing noble identity after reorganization")
+			roster.vacate(Msg.make("army.personnel.awaiting_noble"))
 		StateTx.put(state.military_rosters, child, roster)
 	for id: String in ordered:
 		var source: MilitaryCohort = state.military_cohorts[id].clone()
@@ -433,7 +432,7 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 			for fragments: Array in mapping.values():
 				if donor in fragments: fragments[fragments.find(donor)] = named_id
 		taken[person] = true
-		var appointed := Commanders.assign(repo, state, child, person, APPOINTED)
+		var appointed := Commanders.assign(repo, state, child, person, Msg.make("army.personnel.split_appointed"))
 		if appointed.has("error"): return "%s: %s" % [child, appointed.error]
 		roster.clear_vacancy()
 	return ""

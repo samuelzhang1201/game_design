@@ -105,6 +105,61 @@ msgstr "On the march"
 msgid "army.order.standby"
 msgstr "Standing by"
 
+#. why a regiment's personnel moved, or its command changed (MilitaryRoster, Commanders; I18N step 19b)
+msgid "army.personnel.assembly_command"
+msgstr "command of the completed paid assembly"
+
+msgid "army.personnel.assembly_completed"
+msgstr "completed paid assembly at {town}"
+
+msgid "army.personnel.assembly_enlisted"
+msgstr "paid military assembly at {town}"
+
+msgid "army.personnel.awaiting_noble"
+msgstr "Awaiting a qualified existing noble identity after reorganization"
+
+msgid "army.personnel.desertion"
+msgstr "Desertion into civilian life: {regiment}"
+
+msgid "army.personnel.forage_harassment"
+msgstr "Foraging harassment: {regiment}"
+
+msgid "army.personnel.hazard_wounds"
+msgstr "Hazard wounds: {hazard}"
+
+msgid "army.personnel.migration_appointed"
+msgstr "Appointed to surviving saved personnel during migration"
+
+msgid "army.personnel.militia_broke"
+msgstr "militia of {town} broke"
+
+msgid "army.personnel.militia_raised"
+msgstr "militia of {town} raised"
+
+msgid "army.personnel.militia_stood_down"
+msgstr "militia of {town} stood down"
+
+msgid "army.personnel.opening_command"
+msgstr "Opening military command"
+
+msgid "army.personnel.prisoners_accounted"
+msgstr "Prisoners accounted for after holder defeat: {regiment}"
+
+msgid "army.personnel.prisoners_unguarded"
+msgstr "No surviving field controller can guard them; prisoners released as civilians: {regiment}"
+
+msgid "army.personnel.siege_yield"
+msgstr "{town} yielded to hunger"
+
+msgid "army.personnel.split_appointed"
+msgstr "Appointed to the unit split off by the living-personnel cap"
+
+msgid "army.personnel.surrender_captured"
+msgstr "The opposing commander accepts surrender; all surviving fit and wounded personnel are captured."
+
+msgid "army.personnel.wound_recovery"
+msgstr "Monthly wound recovery: {regiment}"
+
 msgid "attribute.reason.manor_sold"
 msgstr "sold {manor} to the crown"
 

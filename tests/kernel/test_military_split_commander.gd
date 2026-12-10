@@ -62,7 +62,7 @@ func test_leaf_names_one_of_its_own_nobles_and_adds_no_head() -> void:
 	var log: Array = state.military_rosters[leaf].appointments
 	assert_eq(log.size(), 1)
 	assert_eq(log[0].to, spare)
-	assert_ne(String(log[0].reason), "")
+	assert_false(Msg.is_blank(log[0].reason))
 
 func test_leaf_without_a_noble_names_a_commoners_place() -> void:
 	state.military_cohorts.erase("gentry")
@@ -82,7 +82,7 @@ func test_no_free_officer_leaves_the_leaf_vacant() -> void:
 	_pool([officer])
 	assert_eq(_reconcile().status, "complete")
 	assert_eq(state.military_rosters[leaf].commander_id, "")
-	assert_ne(state.military_rosters[leaf].vacancy_reason, "")
+	assert_eq(state.military_rosters[leaf].vacancy_reason, Msg.make("army.personnel.awaiting_noble"))
 	assert_false(state.military_cohorts.has("living:v2:commander:" + leaf))
 	assert_eq(int(state.military_cohorts["gentry:living:v2:1"].fit), 4)
 	assert_eq(_initial(), 1001)

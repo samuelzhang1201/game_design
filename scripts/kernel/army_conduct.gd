@@ -201,7 +201,7 @@ static func settle_units(repo: DataRepository, state: GameState) -> void:
 		var hurt := mini(fit, fit * int(repo.bal("forage_harass_permille")) * d / (Calendar.DAYS_PER_TICK * 1000))
 		if hurt > 0:
 			var result := MilitaryRoster.transfer_units(repo, state, "forage:%d:%s" % [state.tick, c],
-				[{"unit_code": c, "from": "fit", "to": "wounded", "count": hurt}], "Foraging harassment: " + c)
+				[{"unit_code": c, "from": "fit", "to": "wounded", "count": hurt}], Msg.make("army.personnel.forage_harassment", {"regiment": c}))
 			if result.has("error"):
 				continue
 		state.conduct_marks[marker] = state.tick

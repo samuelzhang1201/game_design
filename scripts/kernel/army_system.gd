@@ -235,7 +235,7 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 			var tx: StateTx = null if battle.is_empty() else StateTx.begin(state)
 			var candidate := state if tx == null else tx.work
 			var result := MilitaryRoster.transfer_units(repo, candidate, "recovery:%d:%s" % [state.tick, code],
-				[{"unit_code": code, "from": "wounded", "to": "fit", "count": restored}], "Monthly wound recovery: " + code)
+				[{"unit_code": code, "from": "wounded", "to": "fit", "count": restored}], Msg.make("army.personnel.wound_recovery", {"regiment": code}))
 			if result.has("error"):
 				if tx != null: tx.rollback()   # in a loop: undo now, not when `tx` is next reassigned
 				continue

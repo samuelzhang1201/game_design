@@ -122,7 +122,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			return invalidate(repo, state, id, String(capture["error"]))
 		result["capture_handoff"] = capture
 		if bool(capture.get("accepted", false)):
-			result["effects"].append({"kind": "personnel", "metric": "army", "reason": String(capture["reason"]),
+			result["effects"].append({"kind": "personnel", "metric": "army", "reason": capture["reason"],
 				"units": capture["units"].duplicate(true), "personnel": capture["personnel"].duplicate(true)})
 		if not bool(capture["accepted"]):
 			record["status"] = "refused"
@@ -217,7 +217,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
 	if changes.is_empty():
 		return {"error": "There are no surviving personnel to surrender."}
-	var reason := "The opposing commander accepts surrender; all surviving fit and wounded personnel are captured."
+	var reason := Msg.make("army.personnel.surrender_captured")
 	# Surrender and custody of previously held people commit together.
 	var tx := StateTx.begin(state)
 	var candidate := tx.work

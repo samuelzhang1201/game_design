@@ -52,6 +52,13 @@ func test_the_write_methods_save_what_they_did() -> void:
 		"living_cap_men": 500, "appointments": [], "vacancy_reason": "split"})
 	r.clear_vacancy()
 	assert_false(r.to_dict().has("vacancy_reason"))
+	# a message is kept whole, and a copy does not share it
+	r.vacate(Msg.make("army.personnel.awaiting_noble"))
+	var copy := UnitRoster.from_dict(r.to_dict())
+	assert_eq(copy.vacancy_reason, Msg.make("army.personnel.awaiting_noble"))
+	r.vacancy_reason["params"]["x"] = 1
+	assert_eq(copy.vacancy_reason, Msg.make("army.personnel.awaiting_noble"), "the copy holds its own message")
+	r.clear_vacancy()
 	var before := r.revision
 	var table := {"u": r}
 	var key := UnitRoster.revision_of(table)

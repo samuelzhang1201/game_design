@@ -61,3 +61,22 @@ func test_other_receipts_keep_their_request() -> void:
 	var moved := MilitaryRoster.transfer_units(repo, state, "test:wound", [{"unit_code": code, "from": "fit", "to": "wounded", "count": 1}], "a test wound")
 	assert_false(moved.has("error"), str(moved))
 	assert_true(state.military_events["test:wound"].has("request"), "Desertion.total reads transfer requests")
+
+
+## A message reason (I18N step 19b) replays like a sentence: its canonical JSON
+## is stable, so after a save and a load the same request still matches its
+## receipt (the mobilization's digest, the transfer's request) and another
+## reason is a different request.
+func test_a_message_reason_replays_after_a_save() -> void:
+	var why := Msg.make("army.personnel.desertion", {"regiment": "x"})
+	var first := MilitaryRoster.mobilize(repo, state, "test:mobilize", _rows("test:one"), why)
+	assert_false(first.has("error"), str(first))
+	var code := String(state.military_rosters.keys()[0])
+	var orders := [{"unit_code": code, "from": "fit", "to": "wounded", "count": 1}]
+	var moved := MilitaryRoster.transfer_units(repo, state, "test:wound", orders, why)
+	assert_false(moved.has("error"), str(moved))
+	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
+	assert_eq(MilitaryRoster.mobilize(repo, loaded, "test:mobilize", _rows("test:one"), why), first, "the digest still matches")
+	assert_eq(MilitaryRoster.transfer_units(repo, loaded, "test:wound", orders, why), moved, "the request still matches")
+	assert_true(MilitaryRoster.transfer_units(repo, loaded, "test:wound", orders,
+		Msg.make("army.personnel.wound_recovery", {"regiment": "x"})).has("error"), "another reason is another request")

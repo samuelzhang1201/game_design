@@ -281,7 +281,7 @@ static func recruit(repo: DataRepository, state: GameState, request: Dictionary)
 			"identity": "commoner" if kind == "commoners" else "noble", "stage": "assembling",
 			"family_name": "" if kind == "commoners" else family,
 			"person_id": req["commander_id"] if kind == "commander" else ""})
-	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, rows, "paid military assembly at " + String(req["assembly_town"]))
+	var enlisted := MilitaryRoster.mobilize(repo, candidate, "recruit:" + id, rows, Msg.make("army.personnel.assembly_enlisted", {"town": String(req["assembly_town"])}))
 	if enlisted.has("error"):
 		return enlisted
 	var paid := WorldLedger.apply(repo, candidate, "metrics.treasury", -int(offer["gold"]), Msg.make("world.reason.recruitment_paid", {"regiment": code}), "recruit:" + id)
@@ -410,11 +410,11 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 			if int(gear[kind]) > 0:
 				row.get_or_add("source_parts", []).append({"regiment_code": "recruit:" + id, "province_code": req["source_province"],
 					"arm": kind, "equipment_count": int(gear[kind]), "crew_per_element": int(repo.world_table("military", "unit_types")[kind]["crew"])})
-	var activated := MilitaryRoster.activate(state, "recruit:complete:" + id, project["cohort_ids"], "completed paid assembly at " + town, repo)
+	var activated := MilitaryRoster.activate(state, "recruit:complete:" + id, project["cohort_ids"], Msg.make("army.personnel.assembly_completed", {"town": town}), repo)
 	if activated.has("error"):
 		return String(activated["error"])
 	if bool(project["quote"]["needs_commander"]):
-		var appointed := MilitaryRoster.assign_commander(repo, state, code, String(project["commander_id"]), "command of the completed paid assembly")
+		var appointed := MilitaryRoster.assign_commander(repo, state, code, String(project["commander_id"]), Msg.make("army.personnel.assembly_command"))
 		if appointed.has("error"):
 			return String(appointed["error"])
 	if req["mode"] == "new" and arm != "fleet":
