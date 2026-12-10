@@ -1074,6 +1074,28 @@ msgstr "civil"
 msgid "goods.pool.strategic"
 msgstr "strategic"
 
+#. a hazard's label when the kernel makes the hazard, and the sentences about hazards (Hazards, ArmyConduct, RaidSystem, SupplySystem; I18N step 21e)
+msgid "hazard.label.foraging"
+msgstr "foraging in {province}"
+
+msgid "hazard.label.raid"
+msgstr "raid on {manor}"
+
+msgid "hazard.news.over"
+msgstr "The {hazard} is over."
+
+msgid "hazard.news.the"
+msgstr "the {hazard}"
+
+msgid "hazard.news.trouble"
+msgstr "trouble in the country"
+
+msgid "hazard.news.wounds"
+msgstr "The {regiment} loses {lost} to {what}."
+
+msgid "hazard.trouble_on_the_road"
+msgstr "trouble on the road"
+
 msgid "ideology.axis.centralism"
 msgstr "centralism"
 

@@ -70,7 +70,7 @@ static func hazard_loss(repo: DataRepository, state: GameState, route: PackedVec
 			continue
 		total += p
 		hazards.append({"code": id, "permille": p,
-			"label": String(h["label"]) if Hazards.known(repo, state, id) else "trouble on the road"})
+			"label": h["label"] if Hazards.known(repo, state, id) else Msg.make("hazard.trouble_on_the_road")})
 	return {"permille": total, "hazards": hazards}
 
 

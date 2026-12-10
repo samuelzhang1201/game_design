@@ -862,7 +862,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 		rows.append({"code": code, "town": String(ln.get("town", "")), "rate": int(ln.get("rate", 0)),
 			"days": ArmySystem.days_in_hand(int(entry["supplies"]), use), "carry": ArmySystem.carry_of(repo, entry),
 			"km": km, "loss_permille": SupplySystem.total_loss(repo, km, int(robbed["permille"])),
-			"robbers": (robbed["hazards"] as Array).map(func(h: Dictionary) -> String: return String(h["label"])),
+			"robbers": (robbed["hazards"] as Array).map(func(h: Dictionary) -> Variant: return h["label"]),
 			"drawn": int(sum["m_drawn"]), "arrived": int(sum["m_arrived"]),
 			"claimed": int(sum["m_claimed"]), "fee": int(sum["m_fee"]),
 			"buy": int(sum["m_buy"]), "bought": bought,

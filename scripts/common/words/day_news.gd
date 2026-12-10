@@ -23,7 +23,7 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 		said.append("The %s at %s stands %s." % [__building(data, w),
 			MapManors.label_of(data, int(w["cell"])), IndustrySystem.idle_words(w["missing"] as Array)])
 	# a plague's toll, a flood's end (spec 2026-10-07-war-room-p2 §2.3)
-	said.append_array(out.get("hazards", []))
+	said.append_array(Words.each(data, state, out.get("hazards", [])))
 	# A raid begun or a beaten raider's spoils: the letter
 	# carries the whole story, the bar its one line.
 	said.append_array(Words.each(data, state, RaidSystem.headlines(out.get("raids", []))))
