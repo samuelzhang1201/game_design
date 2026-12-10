@@ -35,13 +35,13 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 			or BattleSystem.canonical(state, int(request["battle_id"])) != int(battle["id"])
 		if paused:
 			return {"kind": "hold", "task_id": String(request["id"]),
-				"reason": "Flank holds in temporary self-defence; original target retained" if record["status"] == "received" else String(record["reason"])}
+				"reason": "Flank holds in temporary self-defence; original target retained" if record["status"] == "received" else record["reason"]}
 	if not record.get("status") in ["received", "bounded"]:
 		return result
 	if BattleSystem.canonical(state, int(request["battle_id"])) != int(battle["id"]):
 		return result
 	if record["status"] == "bounded":
-		return {"kind": "hold", "task_id": String(request["id"]), "reason": "Pursuit bound reached: " + String(record["reason"])}
+		return {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("army.task.pursuit_bound_reached", {"why": record["reason"]})}
 	var action := String(repo.battle_behaviors.get(request["task"], {}).get("legal_action", ""))
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
@@ -118,7 +118,7 @@ static func note_interception(repo: DataRepository, state: GameState, battle: Di
 		return
 	if old.get("units", []) == enemies and bool(old.get("active", false)) == not enemies.is_empty():
 		return
-	var reason := "Flank obstructed; temporary self-defence against " + ", ".join(enemies) if not enemies.is_empty() else "Interception cleared; original flank remains subject to its received task"
+	var reason := Msg.make("army.task.flank_obstructed", {"items": enemies}) if not enemies.is_empty() else Msg.make("army.task.interception_cleared")
 	record["obstruction"] = {"active": not enemies.is_empty(), "units": enemies,
 		"battle_id": int(battle.get("id", -1)), "day": state.absolute_day(), "reason": reason}
 	_transition(state, record, "received", reason)
@@ -238,8 +238,8 @@ static func _refusal(repo: DataRepository, state: GameState, order: Dictionary, 
 	return Msg.ok()
 
 
-## `reason`: a refusal is a message (Msg); the other transitions still write
-## English until I18N step 19. Readers show it through Words.text, which takes both.
+## `reason`: a message (Msg): a refusal's order.refused.*, the other transitions'
+## army.task.*. A save's older sentences stay Strings; readers show both through Words.text.
 static func _transition(state: GameState, record: Dictionary, status: String, reason: Variant) -> void:
 	record["status"] = status
 	record["reason"] = reason
@@ -279,7 +279,7 @@ static func issue_task(repo: DataRepository, state: GameState, raw: Dictionary) 
 	var ledger: Dictionary = state.unit_tasks[unit]
 	ledger["issued_sequence"] += 1
 	var record := {"request": order, "sequence": int(ledger["issued_sequence"]), "history": []}
-	_transition(state, record, "pending", "The unit task awaits actual delivery.")
+	_transition(state, record, "pending", Msg.make("army.task.awaits_delivery"))
 	ledger["orders"][order["id"]] = record
 	return record.duplicate(true)
 
@@ -294,7 +294,7 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 	var ledger: Dictionary = state.unit_tasks[order["unit"]]
 	var received := int(ledger["player_received_sequence"] if order["source"] == "player" else ledger["received_sequence"])
 	if int(record["sequence"]) <= received:
-		_transition(state, record, "superseded", "A newer unit task has already arrived.")
+		_transition(state, record, "superseded", Msg.make("army.task.newer_arrived"))
 		return record.duplicate(true)
 	var why := _refusal(repo, state, order)
 	if not Msg.is_ok(why):
@@ -302,7 +302,7 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 		return record.duplicate(true)
 	var previous: Dictionary = ledger["orders"].get(String(ledger["current_id"]), {})
 	var kept: Dictionary = {}
-	var kept_bound := ""
+	var kept_bound: Variant = ""
 	if not previous.is_empty() and previous["status"] in ["received", "bounded"] and previous.has("pursuit"):
 		var was: Dictionary = previous["request"]
 		var same := BattleSystem.canonical(state, int(was["battle_id"])) == BattleSystem.canonical(state, int(order["battle_id"]))
@@ -311,7 +311,7 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 		if same:
 			kept = (previous["pursuit"] as Dictionary).duplicate()
 			if previous["status"] == "bounded":
-				kept_bound = String(previous["reason"])
+				kept_bound = previous["reason"]
 	if not previous.is_empty() and previous.get("status", "") == "received" \
 			and BattleSystem.canonical(state, int(previous["request"]["battle_id"])) == BattleSystem.canonical(state, int(order["battle_id"])) \
 			and previous.get("request", {}).get("task", "") == "flank" and order["task"] == "flank" and previous["request"]["target_unit"] == order["target_unit"] \
@@ -320,19 +320,19 @@ static func deliver_task(repo: DataRepository, state: GameState, order_id: Strin
 	var cancelling: bool = order["task"] == "cancel"
 	if not previous.is_empty():
 		_transition(state, previous, "cancelled" if cancelling else "replaced",
-			"The crown cancels the unit task: " + order_id if cancelling else \
-			"A newer lawful unit task arrived: " + order_id)
+			Msg.make("army.task.cancelled_by_crown", {"order": order_id}) if cancelling else \
+			Msg.make("army.task.replaced", {"order": order_id}))
 	ledger["current_id"] = "" if cancelling else order_id
 	ledger["received_sequence"] = maxi(int(ledger["received_sequence"]), int(record["sequence"]))
 	if order["source"] == "player":
 		ledger["player_received_sequence"] = int(record["sequence"])
-	_transition(state, record, "received", "The unit receives the crown’s task cancellation." if cancelling else \
-		"The unit receives its lawful primary task.")
+	_transition(state, record, "received", Msg.make("army.task.cancel_received") if cancelling else \
+		Msg.make("army.task.primary_received"))
 	if not cancelling and String(repo.battle_behaviors.get(order["task"], {}).get("legal_action", "")) == "pursue":
 		var here := Units.record(state, String(order["unit"]))
 		record["pursuit"] = kept if not kept.is_empty() else {"start_x_m": int(here.get("x_m", 0)),
 			"start_y_m": int(here.get("y_m", 0)), "route_m": 0}
-		if kept_bound != "":
+		if not Msg.is_blank(kept_bound):
 			_transition(state, record, "bounded", kept_bound)
 	return record.duplicate(true)
 
@@ -354,16 +354,16 @@ static func pursuit_walk(repo: DataRepository, state: GameState, unit: String,
 	var request: Dictionary = record["request"]
 	var remaining := int(request.get("max_route_m", 0)) - int(record["pursuit"]["route_m"])
 	var limit := mini(step, ceili(MarchRoute.length_from(here, path)))
-	var reason := ""
+	var reason: Variant = ""
 	if int(request.get("max_route_m", 0)) > 0 and remaining <= limit:
 		limit = maxi(remaining, 0)
-		reason = "Pursuit reached its farthest route distance: %d m" % int(request["max_route_m"])
+		reason = Msg.make("army.task.pursuit_farthest", {"metres": int(request["max_route_m"])})
 	var region := String(request.get("region", ""))
 	if region != "":
 		var exit_m := MarchPath.region_exit(repo, state, here, path, region)
 		if exit_m >= 0.0 and exit_m <= float(limit):
 			limit = mini(limit, ceili(exit_m))
-			reason = "Pursuit reached its region's edge"
+			reason = Msg.make("army.task.pursuit_region_edge")
 	# Rounding a diagonal stop can add a metre or cross a slanting boundary.
 	# Retreat toward the previous whole-metre route position until both fit.
 	var allowance := limit
@@ -384,7 +384,7 @@ static func pursuit_walk(repo: DataRepository, state: GameState, unit: String,
 ## Credit metres a unit really walked to its received pursuit and check the
 ## bounds (route metres, region). True when the task became `bounded` now: a
 ## marching unit then halts where it stands (BattleSystem.halt).
-static func credit_pursuit(repo: DataRepository, state: GameState, unit: String, metres: int, boundary_reason := "") -> bool:
+static func credit_pursuit(repo: DataRepository, state: GameState, unit: String, metres: int, boundary_reason: Variant = "") -> bool:
 	var ledger: Dictionary = state.unit_tasks.get(unit, {})
 	var record: Dictionary = ledger.get("orders", {}).get(String(ledger.get("current_id", "")), {})
 	if record.is_empty() or record["status"] != "received" or not record.has("pursuit"):
@@ -392,16 +392,16 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 	var progress: Dictionary = record["pursuit"]
 	progress["route_m"] = int(progress["route_m"]) + maxi(metres, 0)
 	var request: Dictionary = record["request"]
-	var why := boundary_reason
+	var why: Variant = boundary_reason
 	var limit := int(request.get("max_route_m", 0))
-	if why == "" and limit > 0 and int(progress["route_m"]) >= limit:
-		why = "Pursuit reached its farthest route distance: %d m" % int(progress["route_m"])
+	if Msg.is_blank(why) and limit > 0 and int(progress["route_m"]) >= limit:
+		why = Msg.make("army.task.pursuit_farthest", {"metres": int(progress["route_m"])})
 	var region := String(request.get("region", ""))
-	if why == "" and region != "":
+	if Msg.is_blank(why) and region != "":
 		var here := ArmySystem.province_of(repo, state, Units.record(state, unit))
 		if not here in region.split("|"):
-			why = "Pursuit reached its region's edge: " + here
-	if why == "":
+			why = Msg.make("army.task.pursuit_region_edge_at", {"at": here})
+	if Msg.is_blank(why):
 		return false
 	_transition(state, record, "bounded", why)
 	var entry := Units.record(state, unit)
@@ -472,7 +472,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 		if seen:
 			if record["request"]["task"] == "flank" and (not Units.can_fight(repo, state, target_code) \
 					or bool(target.get("captured", false))):
-				_transition(state, record, "completed", "The visible designated enemy can no longer fight")
+				_transition(state, record, "completed", Msg.make("army.task.enemy_cannot_fight"))
 				BattleSystem.halt(state, unit)
 				continue
 			record["track"] = {"x_m": there.x, "y_m": there.y, "day": today, "phase": "follow",
@@ -493,7 +493,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 			elif record["request"]["task"] != "flank":
 				aim(repo, state, unit, entry, point)
 		elif phase == "search" and today > int(track["search_until_day"]):
-			_transition(state, record, "search_failed", "Lost the target and the search found nothing")
+			_transition(state, record, "search_failed", Msg.make("army.task.search_found_nothing"))
 			BattleSystem.halt(state, unit)
 
 

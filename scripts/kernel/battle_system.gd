@@ -133,7 +133,7 @@ static func unit_strength(repo: DataRepository, state: GameState, code: String, 
 		var row: Dictionary = repo.battle_orders.get(kind, {})
 		factors.append({"source": "order:" + kind, "category": "action",
 			"permille": int(row.get("attack_permille" if attacking else "defence_permille", 1000)),
-			"reason": String(action["reason"])})
+			"reason": action["reason"]})
 	return BattleStrength.unit(repo, state, code, attacking, factors)
 
 
@@ -1001,7 +1001,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			if action["kind"] == "attack" and action["task_id"] != "":
 				var reg := Units.row(repo, code, state)
 				var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
-				costs.append({"code": code, "supplies": attack_supply(repo, bite), "reason": String(action["reason"])})
+				costs.append({"code": code, "supplies": attack_supply(repo, bite), "reason": action["reason"]})
 	if (members.att as Array).is_empty() or (members.def as Array).is_empty():
 		engaging = false   # a side with no unit clear of its stand-off: no round, no draw
 	if not engaging and not b.has("pending_round"):

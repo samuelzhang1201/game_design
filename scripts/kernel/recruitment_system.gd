@@ -340,36 +340,36 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 	var town := String(req["assembly_town"])
 	if not repo.burgs.has(town) or MapOwnership.owner_of(repo, state, String(req["source_province"])) != realm \
 			or not ArmyGround.holds(repo, state, realm, town):
-		return "The origin or assembly town is no longer held by the crown."
+		return Msg.make("order.refused.recruit_town_lost")
 	var refusal := MilitaryCommanders.candidate_error(repo, state, String(project["commander_id"]))
 	if not Msg.is_ok(refusal):
 		return refusal
 	for id: String in project["cohort_ids"]:
 		var cohort: MilitaryCohort = state.military_cohorts.get(id)
 		if cohort == null or cohort.stage != "assembling" or cohort.fit != cohort.initial:
-			return "The reserved personnel can no longer complete this assembly."
+			return Msg.make("order.refused.recruit_personnel_gone")
 	if req["mode"] == "reinforce":
 		if not bool(project["quote"]["needs_commander"]) and UnitRoster.commander_of(state, project["unit_code"]) != String(project["commander_id"]):
-			return "The supervising commander is no longer fit or in command."
+			return Msg.make("order.refused.recruit_commander_gone")
 		for code: String in project.get("unit_codes", [project["unit_code"]]):
 			if not state.army_roster.has(code) or not state.regiments.has(code) \
 					or ArmySystem.realm_of(repo, code, state) != realm:
-				return "The receiving unit is no longer available."
+				return Msg.make("order.refused.recruit_unit_gone")
 			var entry: Dictionary = state.regiments[code]
 			if entry.get("order", "") == ArmySystem.ORDER_MARCH:
-				return "The receiving unit must be physically present at the assembly town."
+				return Msg.make("order.refused.recruit_unit_absent")
 			if ArmySystem.is_naval(repo, state, code):
 				var berth := _port_berth(repo, town)
 				var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 				var reach := int(repo.bal("recruitment_port_reach_m"))
 				if berth == ArmyGround.NONE or MarchClearance.dist2(here, berth) > reach * reach:
-					return "The receiving fleet must be at the assembly port's water berth."
+					return Msg.make("order.refused.recruit_fleet_off_berth")
 			elif ArmyGround.garrison_town(repo, state, code) != town:
-				return "The receiving unit must be physically present at the assembly town."
+				return Msg.make("order.refused.recruit_unit_absent")
 			for battle: Dictionary in state.battles:
 				if code in battle.get("att", []) or code in battle.get("def", []):
-					return "The receiving unit is still in battle."
-	return ""
+					return Msg.make("order.refused.recruit_unit_in_battle")
+	return Msg.ok()
 
 static func _complete(repo: DataRepository, state: GameState, id: String) -> Variant:
 	var project: Dictionary = state.recruitment_projects[id]

@@ -160,6 +160,97 @@ msgstr "The opposing commander accepts surrender; all surviving fit and wounded 
 msgid "army.personnel.wound_recovery"
 msgstr "Monthly wound recovery: {regiment}"
 
+#. a unit task's, a battlefield warrant's or an assembly's transition reason (army_tasks / unit_tasks / battle_orders history, a recruitment pause; I18N step 19d)
+msgid "army.task.awaits_delivery"
+msgstr "The unit task awaits actual delivery."
+
+msgid "army.task.cancel_received"
+msgstr "The unit receives the crown’s task cancellation."
+
+msgid "army.task.cancelled_by_crown"
+msgstr "The crown cancels the unit task: {order}"
+
+msgid "army.task.changed_awaits"
+msgstr "a changed {kind} task awaits delivery"
+
+msgid "army.task.enemy_cannot_fight"
+msgstr "The visible designated enemy can no longer fight"
+
+msgid "army.task.flank_obstructed"
+msgstr "Flank obstructed; temporary self-defence against {items}"
+
+msgid "army.task.interception_cleared"
+msgstr "Interception cleared; original flank remains subject to its received task"
+
+msgid "army.task.new_awaits"
+msgstr "a {kind} task awaits delivery"
+
+msgid "army.task.newer_arrived"
+msgstr "A newer unit task has already arrived."
+
+msgid "army.task.primary_received"
+msgstr "The unit receives its lawful primary task."
+
+msgid "army.task.pursuit_bound_reached"
+msgstr "Pursuit bound reached: {why}"
+
+msgid "army.task.pursuit_farthest"
+msgstr "Pursuit reached its farthest route distance: {metres} m"
+
+msgid "army.task.pursuit_region_edge"
+msgstr "Pursuit reached its region's edge"
+
+msgid "army.task.pursuit_region_edge_at"
+msgstr "Pursuit reached its region's edge: {at}"
+
+msgid "army.task.recall_awaits"
+msgstr "a recall awaits delivery"
+
+msgid "army.task.recall_reached"
+msgstr "the recall reached the unit (revision {revision})"
+
+msgid "army.task.replaced"
+msgstr "A newer lawful unit task arrived: {order}"
+
+msgid "army.task.revision_set_aside"
+msgstr "revision {revision} came after revision {after} and is set aside"
+
+msgid "army.task.search_found_nothing"
+msgstr "Lost the target and the search found nothing"
+
+msgid "army.task.search_not_begun"
+msgstr "inside the authorised circle; search work has not begun"
+
+msgid "army.task.search_paused_battle"
+msgstr "search travel paused by battle; capability and return decision required"
+
+msgid "army.task.search_travelling"
+msgstr "travelling to reachable ground in the authorised circle"
+
+msgid "army.task.search_unreachable"
+msgstr "no passable ground in the circle is reachable from the unit"
+
+msgid "army.task.search_waiting"
+msgstr "search travel is waiting"
+
+msgid "army.task.task_reached"
+msgstr "the {kind} task reached the unit (revision {revision})"
+
+msgid "army.warrant.executed"
+msgstr "The battlefield warrant is executed once: {action}."
+
+msgid "army.warrant.reward_paid"
+msgstr "The delivered battlefield reward is paid to the troops."
+
+msgid "army.warrant.reward_received"
+msgstr "The troops receive their promised reward and battlefield encouragement."
+
+msgid "army.warrant.reward_reserved"
+msgstr "The battlefield reward is reserved until the warrant arrives."
+
+msgid "army.warrant.surrender_refused"
+msgstr "The opposing commander refuses surrender; the prior order continues."
+
 msgid "attribute.reason.manor_sold"
 msgstr "sold {manor} to the crown"
 
@@ -1168,6 +1259,9 @@ msgstr "Choose an eligible commander."
 msgid "order.refused.recruit_commander_busy"
 msgstr "The commander is already serving, assembling, or cannot serve."
 
+msgid "order.refused.recruit_commander_gone"
+msgstr "The supervising commander is no longer fit or in command."
+
 msgid "order.refused.recruit_commander_unqualified"
 msgstr "The commander is not qualified for this realm and arm."
 
@@ -1179,6 +1273,9 @@ msgstr "Recruitment field must be text: {field}"
 
 msgid "order.refused.recruit_field_not_whole"
 msgstr "Recruitment field must be a whole number: {field}"
+
+msgid "order.refused.recruit_fleet_off_berth"
+msgstr "The receiving fleet must be at the assembly port's water berth."
 
 msgid "order.refused.recruit_has_no_target"
 msgstr "Recruitment has no separate target character."
@@ -1216,6 +1313,9 @@ msgstr "The requested final noble share cannot be reached by these reinforcement
 msgid "order.refused.recruit_partial_crew"
 msgstr "The personnel count must fill whole equipment crews."
 
+msgid "order.refused.recruit_personnel_gone"
+msgstr "The reserved personnel can no longer complete this assembly."
+
 msgid "order.refused.recruit_port_no_water"
 msgstr "This port has no adjacent navigable water for assembly."
 
@@ -1240,11 +1340,23 @@ msgstr "There are not enough eligible civilians at this origin ({available} avai
 msgid "order.refused.recruit_short_gold"
 msgstr "The treasury cannot pay the full recruitment price ({gold} gold)."
 
+msgid "order.refused.recruit_town_lost"
+msgstr "The origin or assembly town is no longer held by the crown."
+
 msgid "order.refused.recruit_town_not_held"
 msgstr "The assembly town and origin must be held by the crown in the same province."
 
 msgid "order.refused.recruit_treasury_failed"
 msgstr "The treasury could not account for the complete price."
+
+msgid "order.refused.recruit_unit_absent"
+msgstr "The receiving unit must be physically present at the assembly town."
+
+msgid "order.refused.recruit_unit_gone"
+msgstr "The receiving unit is no longer available."
+
+msgid "order.refused.recruit_unit_in_battle"
+msgstr "The receiving unit is still in battle."
 
 msgid "order.refused.recruit_wrong_arm"
 msgstr "Reinforcements must match the unit's arm."
