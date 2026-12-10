@@ -2274,3 +2274,35 @@ sentence of its own.
 
 - A reader of `LedgerResolvers.label_of`, a ledger node's `label` or a ledger card's
   `title` words it with `Words.text` and tests it with `Msg.is_blank`.
+
+## Step 20a — a letter's title and its facts' labels carry messages
+
+**Date:** 2026-12-10. Issue #546. A letter (`GameState.missives`) had an English title
+("Receipt — …", "Marshal's report", "Decree reached 3 of 5 — …") and English labels on
+its facts ("Couriers sent", "Day 3", "Bought from House A (units)"). The screens
+printed them as they stood. Step 20 is split in three: 20a the frame, 20b the letters'
+texts, 20c the battle report. 20a waited for #547, so that the LEDGER's report nodes
+could carry a title that is a message.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `MissiveLog.make(… title: String …)`, `words` / `exact` / `span(… label: String …)` | `Variant`: a `letter.title.*` / `letter.label.*` message, or a data table's label as it stands |
+| titles and labels written in code: `MissiveWriter` (the receipt, the steward's and the marshal's months, the supply and conduct dispatches, the law letters, the battle report's labels, the sighting letters, the raid rumour, host news), `AuditWriter`, `ActionSystem`'s audit, `CourierSystem`'s king report, `SpySystem` | 73 keys; a supply or conduct event's label is `letter.label.supply_<type>` / `conduct_<type>`, a supply event's data row label where it has one |
+| the month in a title: `Calendar.month_label` | `{Season} {month}` params (`calendar.season.*`, the month's ordinal) |
+| the letters screen, the report popup, the war room's intel ink, the steward's news line: `String(title)` / `String(label)` | `Words.text` |
+| `WarRoom.intel_hints`' `title`: `String(m["title"])` | the title as it stands |
+
+Left as they stand: a battle template's title (`battle_words`, step 20c) and a data
+table's label (an intel fact's, a supply event row's, an event's title). No save change:
+every reader takes a String too, so an older save's letters show as written, and
+`missives` are already saved through `encode_values`. `test_message_guard` checks that
+no title or label argument in the kernel is a sentence or a `"%"`-format. The inventory:
+975 (missive 84 → 59).
+
+### Breaking changes for anyone with work in progress
+
+- A kernel letter builder passes `Msg.make("letter.title.<what>", {…})` /
+  `letter.label.*`.
+- A reader of a letter's `title` or a fact's `label` words it with `Words.text`.
