@@ -522,7 +522,7 @@ static func occupation_gains(repo: DataRepository, state: GameState, town: Strin
 	state.town_takes.append(key)
 	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	return {"opinion": _council_gain(repo, state, town, repo.resolve_realm(defender)),
-		"sack": _sack(repo, state, label, units, month)}
+		"sack": _sack(repo, state, town, units, month)}
 
 
 ## One seat's gain: round(base x (1 + w)), w clamped to -1..1, so 0..2 x base.
@@ -551,7 +551,7 @@ static func _council_gain(repo: DataRepository, state: GameState, town: String, 
 	return out
 
 
-static func _sack(repo: DataRepository, state: GameState, label: String, units: Array, month: int) -> int:
+static func _sack(repo: DataRepository, state: GameState, town: String, units: Array, month: int) -> int:
 	var lead := units.duplicate()
 	lead.sort()
 	if lead.is_empty() or LawSystem.value(repo, state, "plunder", String(lead[0])) != "allow":
@@ -560,7 +560,7 @@ static func _sack(repo: DataRepository, state: GameState, label: String, units: 
 	var gold := maxi(month, 0) * int(repo.bal("siege_sack_permille")) / 1000
 	if gold <= 0:
 		return 0
-	var out := WorldLedger.apply(repo, state, "metrics.strategic", float(gold), "sacked " + label, "sack")
+	var out := WorldLedger.apply(repo, state, "metrics.strategic", float(gold), Msg.make("world.reason.sacked", {"town": town}), "sack")
 	return 0 if out.has("error") else int(float(out["delta"]))
 
 

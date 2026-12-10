@@ -68,7 +68,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Dictionary:
 		breakdown.append({"unit_code": code, "wage_milli": int(quality["wage_milli"]), "breakdown": quality["breakdown"]})
 	@warning_ignore("integer_division")
 	var gold := wage_milli / 1000
-	var reason := "Monthly military wages for active fit and wounded personnel"
+	var reason := Msg.make("world.reason.military_wages")
 	var lines: Array = []
 	if gold > 0:
 		var line := WorldLedger.apply(repo, state, "metrics.treasury", -gold, reason, event_id)

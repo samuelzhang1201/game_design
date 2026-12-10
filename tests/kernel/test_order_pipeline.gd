@@ -27,7 +27,7 @@ func test_actions_and_impacts_apply_and_print() -> void:
 	assert_eq(state.metrics["grain"], grain + 10.0)
 	assert_eq(out["world_effects"].size(), 1)
 	assert_true(out["cost_effects"].is_empty(), "the action's own gold was the cost")
-	var joined := "\n".join(out["ledger"])
+	var joined := "\n".join(Words.each(data, state, out["ledger"]))
 	assert_string_contains(joined, "grain +10")
 	assert_string_contains(joined, "a gift of grain")
 	assert_string_contains(joined, "treasury")
@@ -39,7 +39,7 @@ func test_a_pure_impact_order_without_a_cost_is_charged_the_generic_cost() -> vo
 		"clamped": false}], _reaction(), "order")
 	assert_eq(out["cost_effects"].size(), 1)
 	assert_lt(state.metrics["treasury"], gold)
-	assert_string_contains("\n".join(out["ledger"]), "clerks")
+	assert_string_contains("\n".join(Words.each(data, state, out["ledger"])), "clerks")
 
 func test_a_pure_impact_order_with_a_cost_is_not_charged_twice() -> void:
 	var gold: float = state.metrics["treasury"]
@@ -55,7 +55,7 @@ func test_rejected_impacts_and_actions_are_reported() -> void:
 		_reaction(), "order")
 	assert_eq(out["rejected"].size(), 1, "the illegal value is rejected by validate")
 	assert_eq(out["world_rejected"].size(), 1, "the ledger refuses an impact with no reason")
-	assert_string_contains("\n".join(out["ledger"]), "struck")
+	assert_string_contains("\n".join(Words.each(data, state, out["ledger"])), "struck")
 
 func test_event_choice_rides_through_the_pipeline() -> void:
 	engine.events._fire("ev_01", state)
@@ -70,4 +70,4 @@ func test_world_impacts_are_logged_with_their_source() -> void:
 		[{"path": "military.kingdoms.player_realm.cavalry", "delta": -20.0,
 		"reason": "horses sold", "clamped": false}], _reaction(), "order")
 	assert_eq(String(state.world_log[-1]["source"]), "order")
-	assert_eq(String(state.world_log[-1]["reason"]), "horses sold")
+	assert_eq(state.world_log[-1]["reason"], Msg.model("horses sold"), "the model's words, as written")

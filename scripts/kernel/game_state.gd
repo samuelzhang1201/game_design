@@ -457,7 +457,9 @@ var resume_speed := 0
 ## from_dict wraps an older save's sentences as Msg.legacy (Character.wrap_old_reasons).
 ## 10: a territory_log or manor_log entry's reason is a message (I18N step 17);
 ## from_dict wraps an older save's as Msg.legacy (wrap_old_reasons).
-const SAVE_VERSION := 10
+## 11: a world_log entry's reason is a message (I18N step 18); from_dict wraps
+## an older save's as Msg.legacy (wrap_old_reasons).
+const SAVE_VERSION := 11
 ## The oldest save this build loads (spec 2026-10-07-army-split-and-ground
 ## §2.3): a save from before the split names regiments that no longer exist.
 const MIN_SAVE_VERSION := 6
@@ -714,6 +716,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the ledger carry neither key: nothing has moved.
 	s.world = decode_values(d.get("world", {}))
 	s.world_log = decode_values(d.get("world_log", []))
+	if s.loaded_save_version < 11:
+		wrap_old_reasons(s.world_log)
 	# Saves from before the manor system carry none of these: nothing moved.
 	s.manor_owner = d.get("manor_owner", {}).duplicate()
 	s.manor_province = d.get("manor_province", {}).duplicate()

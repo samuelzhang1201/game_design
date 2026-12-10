@@ -68,7 +68,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	assert_eq(int(wage_event["monthly_wages"]), military_wages)
 	assert_eq((wage_event["lines"] as Array).size(), 1, "one whole-realm military wage debit")
 	assert_eq(int(wage_event["lines"][0]["delta"]), -military_wages)
-	assert_ne(String(wage_event["lines"][0]["reason"]), "", "the wage debit explains its cause")
+	assert_ne(Words.text(data, s, wage_event["lines"][0]["reason"]), "", "the wage debit explains its cause")
 	assert_eq(int(s.metrics["strategic"]), before["strategic"] + int(p["realm_share"]["strategic"]))
 	assert_eq(int(s.metrics["grain"]), before["grain"] + int(p["realm_share"]["civil"]) - ration)
 	# The lord: his own provinces in full, and his buildings.

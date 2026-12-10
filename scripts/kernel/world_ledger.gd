@@ -137,12 +137,12 @@ static func _base_value(data: DataRepository, state: GameState, resolved: String
 ## unlisted path, an enum, or an empty reason. Returns the applied change or
 ## {error}.
 static func apply(data: DataRepository, state: GameState, path: String, delta: float,
-		reason: String, source: String) -> Dictionary:
+		reason: Variant, source: String) -> Dictionary:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
 	if row.is_empty():
 		return {"error": "no such field: " + path}
-	if reason.strip_edges() == "":
+	if Msg.is_blank(reason):
 		return {"error": "a change needs a reason: " + path}
 	var population := resolved.split(SEP)
 	if population.size() == 4 and population[0] == "economy" and population[1] == "kingdoms" and population[3] in Population.FIELDS:
@@ -181,14 +181,14 @@ static func apply(data: DataRepository, state: GameState, path: String, delta: f
 
 ## Set an enum field to one of its listed values.
 static func set_enum(data: DataRepository, state: GameState, path: String, value: String,
-		reason: String, source: String) -> Dictionary:
+		reason: Variant, source: String) -> Dictionary:
 	var resolved := resolve(data, path)
 	var row := schema_for(data, resolved)
 	if row.is_empty():
 		return {"error": "no such field: " + path}
 	if String(row.get("type", "")) != "enum":
 		return {"error": "%s is not an enum" % path}
-	if reason.strip_edges() == "":
+	if Msg.is_blank(reason):
 		return {"error": "a change needs a reason: " + path}
 	var legal := String(row.get("enum_values", "")).split("|", false)
 	if not legal.is_empty() and not value in legal:
@@ -199,7 +199,7 @@ static func set_enum(data: DataRepository, state: GameState, path: String, value
 	return {"path": resolved, "delta": 0.0, "value": value, "reason": reason, "source": source}
 
 static func _write(state: GameState, resolved: String, target: float, applied: float,
-		reason: String) -> void:
+		reason: Variant) -> void:
 	var p := resolved.split(SEP)
 	match p[0]:
 		"metrics":

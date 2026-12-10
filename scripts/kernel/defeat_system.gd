@@ -48,10 +48,9 @@ static func on_town_lost(repo: DataRepository, state: GameState, town_code: Stri
 		if String(l["town"]) == town_code and String(l["host"]) == host_code and int(l["day"]) == day:
 			return []
 	state.town_losses.append({"town": town_code, "host": host_code, "day": day})
-	var label := String((repo.burgs.get(town_code, {}) as Dictionary).get("label", town_code))
 	return [{"kind": "defeat_town_lost", "town": town_code, "host": host_code, "day": state.absolute_day(),
-		"gold": _treasury(repo, state, label, host_code),
-		"morale": _morale(repo, state, label),
+		"gold": _treasury(repo, state, town_code, host_code),
+		"morale": _morale(repo, state, town_code),
 		"opinion": _council(repo, state, town_code),
 		"event_id": _schedule(state)}]
 
@@ -72,16 +71,16 @@ static func opinion_loss(base: int, w: float) -> int:
 
 ## --- inside ------------------------------------------------------------------
 
-static func _treasury(repo: DataRepository, state: GameState, label: String, host_code: String) -> int:
+static func _treasury(repo: DataRepository, state: GameState, town: String, host_code: String) -> int:
 	var gold := treasury_loss(int(state.metrics.get("treasury", 0)), int(repo.bal("battle_defeat_treasury_permille")))
 	if gold <= 0:
 		return 0
 	var out := WorldLedger.apply(repo, state, "metrics.treasury", -float(gold),
-		"lost %s to %s" % [label, SiegeSystem.host_label(repo, host_code)], SOURCE)
+		Msg.make("world.reason.town_lost_treasury", {"town": town, "host": SiegeSystem.host_label(repo, host_code)}), SOURCE)
 	return 0 if out.has("error") else -int(float(out["delta"]))
 
 
-static func _morale(repo: DataRepository, state: GameState, label: String) -> int:
+static func _morale(repo: DataRepository, state: GameState, town: String) -> int:
 	var path := "metrics.peasant_contentment"
 	var points := float(int(repo.bal("battle_defeat_morale")))
 	var now: Variant = WorldLedger.value_of(repo, state, path)
@@ -95,7 +94,7 @@ static func _morale(repo: DataRepository, state: GameState, label: String) -> in
 	if lose <= 0.0:
 		return 0
 	var out := WorldLedger.apply(repo, state, path, -lose,
-		"−%s: lost %s to the raiders" % [_points(lose), label], SOURCE)
+		Msg.make("world.reason.town_lost_morale", {"points": _points(lose), "town": town}), SOURCE)
 	return 0 if out.has("error") else roundi(-float(out["delta"]))
 
 

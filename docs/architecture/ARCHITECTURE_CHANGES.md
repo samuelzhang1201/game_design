@@ -2103,3 +2103,39 @@ functions. The inventory: 1098 (saved 443 → 429).
   passes its own String still may.
 - A reader of a land log's `reason` words it with `Words.text`.
 - Saves are version 10.
+
+## Step 18 — the world ledger's reasons become messages
+
+**Date:** 2026-12-09. Issue #533. Every change through `WorldLedger.apply` / `set_enum` carries a
+reason, logged in `world_log` and echoed in the line it returns: the ledger lines a
+typed order prints (invariant 8), a month's report, the defeat and sack lines. The
+kernel built about ten of those reasons in English. A typed order's delta reason came
+from the model and was stored as a plain String.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `WorldLedger.apply` / `set_enum` / `_write`: `reason: String`, a blank one refused by `strip_edges()` | `reason: Variant`; `Msg.is_blank` refuses `ok()` or a blank String |
+| raid spoils and raided purses, unlawful foraging, military wages, a siege engine, a lost town's treasury and morale, prisoner postage, a recruitment payment, a sack: English built in the kernel | `world.reason.*` (10 keys), names by id, the raider host's label and a battle's place as given |
+| a typed order's world delta reason, the model's String | `Msg.model(text)` (`model.text`, shown as written; blank is `ok()`, so a reasonless delta is still refused) |
+| `SAVE_VERSION` 10 | 11: `GameState.from_dict` wraps a version 6–10 save's `world_log` reasons as `Msg.legacy` |
+
+Left as given: an event's effect reason (authored data), a cost row's reason column
+(data), a prisoner deal's reason (typed by the player), a military transition's reason
+(step 19). `OrderPipeline.describe_effects` already nests a message reason in
+`court.effects`, so the typed order's ledger needed no change. `test_message_guard`'s
+reason scan covers `WorldLedger.apply` / `set_enum`. The inventory: 1089 (saved 429 → 420).
+
+Two gameplay suites fail on `main` as they do here, unrelated to reasons:
+- `test_raid`, "the battle is fought out";
+- `test_invasion_end_to_end`, "the real encounters cost the garrison".
+
+CI does not run gameplay by default; both are filed separately.
+
+### Breaking changes for anyone with work in progress
+
+- A kernel call to `WorldLedger.apply` passes `Msg.make("world.reason.<what>", {…})`; a
+  model's words go through `Msg.model`.
+- A reader of a ledger line's or `world_log`'s `reason` words it with `Words.text`.
+- Saves are version 11.
