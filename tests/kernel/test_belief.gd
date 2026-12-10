@@ -64,7 +64,7 @@ func test_belief_is_clamped_to_the_range() -> void:
 
 func test_result_always_carries_a_reason() -> void:
 	var c := _claim("grain", "eastmarch", "The granaries are full", 400.0, true)
-	assert_ne(String(Belief.score(data, state, "char_lord_malvern", "you", c, 80.0)["reason"]), "")
+	assert_false(Msg.is_blank(Belief.score(data, state, "char_lord_malvern", "you", c, 80.0)["reason"]))
 
 func test_trusting_listener_inflates_the_same_claim() -> void:
 	# char_lady_ysolde (trusting) and char_lord_edgar (no belief traits) both

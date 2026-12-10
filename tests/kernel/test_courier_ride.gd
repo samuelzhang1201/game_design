@@ -200,7 +200,7 @@ func test_he_is_seen_to_leave_the_capital_once() -> void:
 	assert_eq(int(ev[0]["courier"]), int(c["id"]))
 	assert_eq(int(ev[0]["capital"]), 1, "dispatch put him on the capital's spot")
 	var label := String(Units.row(repo, code)["label"])
-	assert_eq(CourierSystem.headline(repo, ev[0]), "A courier leaves the capital for %s." % label)
+	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, ev[0])), "A courier leaves the capital for %s." % label)
 	assert_eq(CourierSystem.setting_out(repo, s, int(c["id"])), [], "said once")
 	assert_eq(c, s.couriers[0], "nothing written")
 	assert_false(_types(CourierSystem.ride_day(repo, s)).has("set_out"), "never at a day's end")
@@ -214,17 +214,17 @@ func test_a_courier_not_from_the_capital_just_rides() -> void:
 	var ev := CourierSystem.setting_out(repo, s, 0)
 	assert_eq(int(ev[0]["capital"]), 0)
 	var label := String(Units.row(repo, code)["label"])
-	assert_eq(CourierSystem.headline(repo, ev[0]), "A courier rides for %s." % label)
+	assert_eq(Words.text(repo, s, CourierSystem.headline(repo, ev[0])), "A courier rides for %s." % label)
 
 
 func test_headlines() -> void:
 	var code := _marcher()
 	var label := String(Units.row(repo, code)["label"])
-	assert_eq(CourierSystem.headline(repo, {"type": "delivered", "regiment": code}), "Orders delivered to %s." % label)
-	assert_string_contains(CourierSystem.headline(repo, {"type": "slow", "regiment": code, "weather": "snow"}), "snow")
-	assert_string_contains(CourierSystem.headline(repo, {"type": "stale", "regiment": code}), "set aside")
-	assert_string_contains(CourierSystem.headline(repo, {"type": "lost", "regiment": code}), "undelivered")
-	assert_string_contains(CourierSystem.headline(repo, {"type": "fuse", "regiment": code}), "undelivered")
+	assert_eq(Words.text(repo, null, CourierSystem.headline(repo, {"type": "delivered", "regiment": code})), "Orders delivered to %s." % label)
+	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "slow", "regiment": code, "weather": "snow"})), "snow")
+	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "stale", "regiment": code})), "set aside")
+	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "lost", "regiment": code})), "undelivered")
+	assert_string_contains(Words.text(repo, null, CourierSystem.headline(repo, {"type": "fuse", "regiment": code})), "undelivered")
 
 
 ## (he stood still a whole day after play was pressed): the

@@ -70,7 +70,7 @@ func test_effect_rows() -> void:
 	assert_eq(float(by["morale_mark"]["amount"]), -1.0)
 	for r in len_rows + hang:
 		assert_eq(String(r["timing"]), "monthly")
-		assert_ne(String(r["reason"]), "", "every effect has a reason")
+		assert_false(Msg.is_blank(r["reason"]), "every effect has a reason")
 		var want := "unit" if String(r["channel"]) == "morale_mark" else "army"
 		assert_eq(String(r["share"]), want)
 

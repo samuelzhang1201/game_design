@@ -268,7 +268,8 @@ func test_map_cards_build_no_sentences() -> void:
 ## or more outside a comment, but a courier card's field names (its card's
 ## keys, as a map card's are: step 21a). Their words are Msg.make keys.
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
-	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "king_system.gd"]
+	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "king_system.gd",
+	"courier_system.gd"]
 
 
 func test_the_war_room_builders_write_no_words() -> void:

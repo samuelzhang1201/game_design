@@ -254,7 +254,7 @@ static func refusal_of(repo: DataRepository, state: GameState, raw: Dictionary, 
 	return _refusal(repo, state, _canonical(raw), target_observed)
 
 
-static func invalidate_task(state: GameState, id: String, reason: String) -> void:
+static func invalidate_task(state: GameState, id: String, reason: Variant) -> void:
 	var record := task_by_id(state, id)
 	if not record.is_empty() and record["status"] == "pending":
 		_transition(state, record, "invalid", reason)

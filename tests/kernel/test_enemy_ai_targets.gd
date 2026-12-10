@@ -954,7 +954,7 @@ func test_think_withdraw_is_an_event() -> void:
 	assert_eq(String(events[0]["type"]), "host_mode")
 	assert_eq(String(events[0]["host"]), host)
 	assert_eq(String(events[0]["mode"]), "WITHDRAW")
-	assert_ne(String(events[0]["why"]), "", "with its reason")
+	assert_false(Msg.is_blank(events[0]["why"]), "with its reason")
 	assert_eq(int(events[0]["day"]), s.absolute_day())
 	assert_eq(EnemyAi.think(repo, s, host), [], "a host already going home thinks no more")
 
