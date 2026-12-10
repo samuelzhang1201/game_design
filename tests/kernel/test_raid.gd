@@ -465,7 +465,7 @@ func test_a_raid_on_the_day_loop_is_told_in_the_field_report() -> void:
 		return
 	var text := ""
 	for f: Dictionary in letters[0]["facts"]:
-		text += String(f.get("text", "")) + "\n"
+		text += Words.text(repo, null, f.get("text", "")) + "\n"
 	assert_true(text.contains(MapManors.label_of(repo, cell)), "it names the manor: " + text)
 	assert_false(text.contains("[missing template"), text)
 	assert_false(text.contains("{"), "every slot filled: " + text)
@@ -475,17 +475,18 @@ func test_a_raid_on_the_day_loop_is_told_in_the_field_report() -> void:
 
 
 func test_raid_templates_spell_no_kingdom() -> void:
-	var raw := FileAccess.get_file_as_string("res://data/council/templates.csv")
+	var lines := _battle_lines()
 	var found := 0
-	for line: String in raw.split("\n"):
-		if line.begins_with("raid_begin,") or line.begins_with("raid_spoils,"):
+	for key: String in lines:
+		var line := String(lines[key])
+		if key == "raid_begin" or key == "raid_spoils":
 			found += 1
 			assert_true(line.contains("_realm}"), "a realm by its slot: " + line)
 			for k: Variant in repo.kingdoms:
 				var label := String((repo.kingdoms[k] as Dictionary).get("label", ""))
 				if label != "":
 					assert_false(line.contains(label), "a template names no kingdom: " + line)
-	assert_eq(found, 2, "raid_begin and raid_spoils are rows of templates.csv")
+	assert_eq(found, 2, "raid_begin and raid_spoils are lines of the English table")
 
 
 ## --- the tutorial, no orders (the T8 finding: every host went home hungry
@@ -639,3 +640,13 @@ func test_two_hosts_on_one_manor_never_take_more_than_its_share() -> void:
 	assert_eq(total, cap, "together they take the share of the month exactly: %d" % cap)
 	assert_eq(RaidSystem.taken_of(s, cell), cap)
 	assert_between(stripped_on, 1, 29, "two running sums strip it faster than thirty days (%d)" % stripped_on)
+
+## The English table's letter.battle.* lines (I18N step 20c moved the battle
+## templates out of templates.csv): {key without the prefix: text}.
+static func _battle_lines() -> Dictionary:
+	var table: Translation = load("res://locale/en.po")
+	var out := {}
+	for k: StringName in table.get_message_list():
+		if String(k).begins_with("letter.battle."):
+			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
+	return out

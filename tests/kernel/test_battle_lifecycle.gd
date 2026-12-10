@@ -333,7 +333,7 @@ func test_round_uses_the_outcome_table_tier_of_the_odds() -> void:
 	assert_eq(People.count(s, f, "dead"), int(lost_f["dead"]))
 	assert_eq(People.count(s, p, "wounded"), int(lost_p["wounded"]))
 	assert_eq(People.count(s, p, "dead"), int(lost_p["dead"]))
-	assert_ne(String((round_ev["results"] as Dictionary)[p]["reason"]), "", "every loss carries its reason")
+	assert_false(Msg.is_blank((round_ev["results"] as Dictionary)[p]["reason"]), "every loss carries its reason")
 
 
 func test_hold_loses_heart_slower() -> void:

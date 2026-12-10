@@ -625,7 +625,7 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	assert_eq(int(events[0].battle_id), -1)
 	assert_eq(events[0].reason, "No open ground within 2 pitches for %s near (1000, 1920)" % f.a)
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
-	assert_string_contains(String(letter.facts[0].text), "could not draw up their lines")
+	assert_string_contains(Words.text(f.repo, f.state, letter.facts[0].text), "could not draw up their lines")
 	var again: Array = []
 	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
 	f.state.day += 1

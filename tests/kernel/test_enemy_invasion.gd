@@ -53,7 +53,7 @@ func _letters(s: GameState, kind: String) -> Array:
 func _texts(m: Dictionary) -> Array:
 	var out: Array = [Words.text(repo, null, m["title"])]
 	for f: Dictionary in m["facts"]:
-		out.append(String(f.get("text", "")))
+		out.append(Words.text(repo, null, f.get("text", "")))
 	return out
 
 
@@ -94,7 +94,7 @@ func test_rumour_arrives_before_the_invasion() -> void:
 	assert_true(" ".join(_texts(m)).contains(place), "it says where they gather: " + place)
 	for t: String in _texts(m):
 		assert_false(_has_digit(t.replace(place, "")), "a rumour gives no figure: " + t)
-		assert_false(t.contains("[missing template"), "its words are in templates.csv: " + t)
+		assert_false(t.contains("letter.battle."), "its words are in the English table: " + t)
 		assert_false(t.contains("{"), "every slot filled: " + t)
 	var raider := repo.realm_label("raider_realm")
 	assert_true(" ".join(_texts(m)).contains(raider), "it names the raider realm through its slot")
@@ -103,11 +103,12 @@ func test_rumour_arrives_before_the_invasion() -> void:
 
 
 func test_rumour_templates_spell_no_kingdom() -> void:
-	# the raw file: DataRepository fills the realm slots at load
-	var raw := FileAccess.get_file_as_string("res://data/council/templates.csv")
+	# the English table's lines: Words fills the realm slots when it words them
+	var lines := _battle_lines()
 	var found := 0
-	for line: String in raw.split("\n"):
-		if line.begins_with("raid_rumour,") or line.begins_with("host_news_") and not line.begins_with("host_news_title"):
+	for key: String in lines:
+		var line := String(lines[key])
+		if key == "raid_rumour" or key.begins_with("host_news_") and key != "host_news_title":
 			found += 1
 			assert_true(line.contains("{raider_realm}"), "the realm by its slot: " + line)
 			assert_false(_has_digit(line), "fixed prose with no figure: " + line)
@@ -115,7 +116,7 @@ func test_rumour_templates_spell_no_kingdom() -> void:
 				var label := String((repo.kingdoms[k] as Dictionary).get("label", ""))
 				if label != "":
 					assert_false(line.contains(label), "a template names no kingdom: " + line)
-	assert_gt(found, 0, "the rumour's words are rows of templates.csv")
+	assert_gt(found, 0, "the rumour's words are lines of the English table")
 
 
 func test_warnings_are_once_and_only_for_a_campaign_with_hosts() -> void:
@@ -404,3 +405,12 @@ func test_a_garrisoned_target_is_besieged_on_arrival_without_a_battle() -> void:
 	assert_true(SiegeSystem.besieged(repo, s, town))
 	gut.p("deployment before %s begun on day %d" % [town, arrived])
 
+## The English table's letter.battle.* lines (I18N step 20c moved the battle
+## templates out of templates.csv): {key without the prefix: text}.
+static func _battle_lines() -> Dictionary:
+	var table: Translation = load("res://locale/en.po")
+	var out := {}
+	for k: StringName in table.get_message_list():
+		if String(k).begins_with("letter.battle."):
+			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
+	return out

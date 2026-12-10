@@ -157,7 +157,7 @@ func test_a_scout_letter_once_an_episode() -> void:
 	assert_eq(ls.size(), 1)
 	assert_eq(String(ls[0]["column"]), "credible")
 	assert_eq(String(ls[0]["subject"]["kind"]), "point")
-	var text := String((ls[0]["facts"] as Array)[0]["text"])
+	var text := Words.text(repo, s, (ls[0]["facts"] as Array)[0]["text"])
 	var reg := Units.row(repo, foe)
 	assert_true(text.contains(String(reg["label"])), "the foe's unit: " + text)
 	assert_true(text.contains(String(Units.row(repo, horse)["label"])), "which of ours saw it")

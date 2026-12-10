@@ -205,8 +205,8 @@ func test_letter_titles_and_labels_are_never_sentences() -> void:
 					if args.size() <= k:
 						continue
 					var arg := String(args[k]).strip_edges()
-					# a battle template's words (battle_words) are step 20c's
-					if not arg.begins_with("Msg.make(") and not arg.begins_with("battle_words(") \
+					# letter_words builds a letter.battle.* message (step 20c)
+					if not arg.begins_with("Msg.make(") and not arg.begins_with("letter_words(") \
 							and ((arg.begins_with("\"") and arg.contains(" ")) or arg.contains("\" %") or arg.contains("\" +")):
 						offences.append("%s: %s" % [f, arg.left(80)])
 				at = code.find(call, at + call.length())
