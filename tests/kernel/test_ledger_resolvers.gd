@@ -112,7 +112,7 @@ func test_a_building_that_no_longer_stands_has_no_name() -> void:
 			break
 	assert_ne(code, "", "some building stands on the home manor")
 	var id := "building:%d:%s" % [cell, code]
-	assert_ne(LedgerResolvers.label_of(data, s, id), "")
+	assert_false(Msg.is_blank(LedgerResolvers.label_of(data, s, id)))
 	(s.manor_buildings[str(cell)] as Array).erase(code)
 	assert_eq(LedgerResolvers.label_of(data, s, id), "", "demolished: it names nothing")
 	assert_true(Ledger.snapshot(data, s, "economy", {"id": id})["focus_lost"])
@@ -131,7 +131,7 @@ func test_artisans_and_a_foreign_market_have_no_name() -> void:
 			foreign_province = p
 			break
 	assert_ne(foreign_province, "", "the pack has more than one province")
-	assert_ne(LedgerResolvers.label_of(data, s, "artisans:" + home), "",
+	assert_false(Msg.is_blank(LedgerResolvers.label_of(data, s, "artisans:" + home)),
 		"the crown's own province names its artisans")
 	assert_eq(LedgerResolvers.label_of(data, s, "artisans:" + foreign_province), "",
 		"not controlled: no name")
@@ -142,7 +142,7 @@ func test_artisans_and_a_foreign_market_have_no_name() -> void:
 			foreign_market = id
 			break
 	assert_ne(foreign_market, "", "the pack has a market that is not the realm's")
-	assert_ne(LedgerResolvers.label_of(data, s, "market:" + realm_market), "")
+	assert_false(Msg.is_blank(LedgerResolvers.label_of(data, s, "market:" + realm_market)))
 	assert_eq(LedgerResolvers.label_of(data, s, "market:" + foreign_market), "", "not the realm's: no name")
 
 

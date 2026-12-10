@@ -21,7 +21,7 @@ func before_each() -> void:
 	add_child_autofree(view)
 	view.bind(repo)
 	snap = Ledger.galaxy(repo, state, {})
-	view.show_snapshot(snap, true)
+	view.show_snapshot(LedgerScreen.worded(repo, state, snap), true)
 	view.settle_now()
 
 

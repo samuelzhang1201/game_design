@@ -119,10 +119,10 @@ func test_the_hungry_host_loop_runs_when_the_ranks_go_hungry() -> void:
 	assert_true(running)
 
 func test_labels() -> void:
-	assert_string_contains(LedgerResolvers.label_of(data, s, "workshop:%d" % cell), "War workshop at")
-	assert_eq(LedgerResolvers.label_of(data, s, "workshop:999999999"), "")
+	assert_string_contains(Words.text(data, s, LedgerResolvers.label_of(data, s, "workshop:%d" % cell)), "War workshop at")
+	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "workshop:999999999")), "")
 	var code := String(SupplySystem.plan(data, s)[0]["code"])
-	assert_string_contains(LedgerResolvers.label_of(data, s, "supply_line:" + code), "Supply line from")
+	assert_string_contains(Words.text(data, s, LedgerResolvers.label_of(data, s, "supply_line:" + code)), "Supply line from")
 
 func test_the_instances_are_the_plans_rows() -> void:
 	var ws := LedgerResolvers.instances("workshops", data, s)

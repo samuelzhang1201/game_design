@@ -158,3 +158,22 @@ func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 					offences.append("%s: %s" % [f, args.strip_edges().left(80)])
 				at = code.find(call, i)
 	assert_eq(offences, [], "a reason is Msg.make(\"opinion.reason.<what>\", params)")
+
+
+## A LEDGER node's name is a message or a data table's label (I18N.md §9, step
+## 21, #547): LedgerResolvers._label_of_raw returns no sentence of its own — no
+## string literal with a space, no "%"-format, no words joined with "+".
+func test_ledger_labels_are_never_sentences() -> void:
+	var offences: Array = []
+	var inside := false
+	var n := 0
+	for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/ledger_resolvers.gd").split("\n"):
+		n += 1
+		if line.begins_with("static func ") or line.begins_with("func "):
+			inside = line.contains("_label_of_raw(")
+			continue
+		var code := _code_of(line)
+		if inside and code.contains("return") and (RegEx.create_from_string("\"[A-Za-z][^\"]* [^\"]*\"").search(code) != null \
+				or code.contains("\" %") or code.contains("\" +") or code.contains("+ \"")):
+			offences.append("ledger_resolvers.gd:%d  %s" % [n, line.strip_edges()])
+	assert_eq(offences, [], "a ledger label is Msg.make(\"ledger.label.<what>\", params) or a data label")

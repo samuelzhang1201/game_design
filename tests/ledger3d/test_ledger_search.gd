@@ -42,7 +42,7 @@ func test_a_folded_manor_is_found_with_its_province() -> void:
 			break
 	assert_ne(manor, "", "the galaxy folds manors")
 	var idx := LedgerSearch.index(repo, state, snap)
-	var label := LedgerResolvers.label_of(repo, state, manor)
+	var label := Words.text(repo, state, LedgerResolvers.label_of(repo, state, manor))
 	var hit: Array = idx.filter(func(e: Dictionary) -> bool: return String(e["id"]) == manor)
 	assert_eq(hit.size(), 1)
 	assert_eq(String(hit[0]["fold"]), String(folded[manor]), "it names the province to open")
