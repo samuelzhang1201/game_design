@@ -103,9 +103,9 @@ func refresh() -> void:
 	var data := session.kernel.data
 	var state := session.kernel.state
 	var mine := data.resolve_realm("player_realm")
-	_title.text = String(data.kingdoms.get(mine, {}).get("label", "The realm"))
-	_sub.text = "The steward's account\n%s of year %d" % [
-		Calendar.season_name(state.tick), Calendar.year_of(state.tick)]
+	_title.text = String(data.kingdoms.get(mine, {}).get("label", Words.say(session.kernel.data, session.kernel.state, "ui.dashboard.the_realm")))
+	_sub.text = Words.say(session.kernel.data, session.kernel.state, "ui.dashboard.account", {"season": Calendar.season_name(state.tick),
+		"year": Calendar.year_of(state.tick)})
 	var m := state.metrics
 	var pop := _people_of_crown()
 	_resource_values["treasury"].text = UiPalette.format_int(int(m["treasury"]))
@@ -177,9 +177,9 @@ func refresh() -> void:
 static func _people_sentence(pop: Dictionary) -> String:
 	var total := float(pop["urban"]) + float(pop["rural"])
 	if total <= 0.0:
-		return "No souls are counted in the crown's own land."
+		return Words.say(null, null, "ui.dashboard.no_souls")
 	var towns := roundi(100.0 * float(pop["urban"]) / total)
-	return "Of every hundred souls, %d live in towns and %d keep the land." % [towns, 100 - towns]
+	return Words.say(null, null, "ui.dashboard.souls", {"towns": towns, "rural": 100 - towns})
 
 ## Urban and rural population of the provinces the crown controls 
 ## (the crown's economy is its own land, not the kingdom's),

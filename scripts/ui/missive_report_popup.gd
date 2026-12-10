@@ -41,7 +41,7 @@ func center_on(map_rect: Rect2) -> void:
 
 func open(m: Dictionary) -> void:
 	%ReportTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
-	%ReportMeta.text = "%s · %s" % [CourierCard.date_of(int(m["day"])), MissiveScreen.HEADERS[String(m["column"])]]
+	%ReportMeta.text = "%s · %s" % [CourierCard.date_of(int(m["day"])), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
 	for c in %ReportFacts.get_children():
 		c.queue_free()
 	for f: Dictionary in m["facts"]:

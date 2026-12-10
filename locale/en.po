@@ -3698,6 +3698,142 @@ msgstr "the realm's stores"
 msgid "supply.refill.tops_up"
 msgstr "{Town} tops it up"
 
+msgid "ui.battle.agreements"
+msgstr "Battlefield agreements\n{agreements}"
+
+msgid "ui.battle.command_at"
+msgstr "Command at {place}"
+
+msgid "ui.battle.contact_at"
+msgstr "Contact at {place}"
+
+msgid "ui.battle.cooldown"
+msgid_plural "ui.battle.cooldown"
+msgstr[0] "\nCooldown: {n} day."
+msgstr[1] "\nCooldown: {n} days."
+
+msgid "ui.battle.current"
+msgstr "Current order: {order}. Formation: {formation}."
+
+#. the battle screens' own lines (BattlePanel, BattleEncounterPanel; I18N step 22d4)
+msgid "ui.battle.decision"
+msgstr "Battlefield decision"
+
+msgid "ui.battle.executed_here"
+msgstr "Executed here."
+
+msgid "ui.battle.none"
+msgstr "No active battlefield is known."
+
+msgid "ui.battle.on_arrival"
+msgstr "Takes effect when the courier arrives."
+
+msgid "ui.battle.order_details"
+msgstr "{effects}\n{courier} gold courier; {warrant} gold warrant; {reserved} gold reserved. {when}"
+
+msgid "ui.battle.order_issued"
+msgstr "Order issued."
+
+msgid "ui.battle.strength_unknown"
+msgstr "Strength unknown"
+
+msgid "ui.battle.the_field"
+msgstr "the field"
+
+msgid "ui.battle.unit"
+msgstr "{who} — {commander}\n{fit} fit, {wounded} wounded; morale {morale}; supplies {supplies}. Observed on day {day}."
+
+msgid "ui.battle.unit_unknown"
+msgstr "{who} — {commander}\nPersonnel, morale and supplies unknown; awaiting a report."
+
+msgid "ui.battle.warrant"
+msgstr "{kind}: {status}; {gold} gold reserved. {why}"
+
+msgid "ui.court.cannot"
+msgstr "The council cannot: {why}"
+
+msgid "ui.court.enter"
+msgstr "ENTER THE COUNCIL"
+
+msgid "ui.court.reconvenes"
+msgstr "The court reconvenes."
+
+msgid "ui.dashboard.account"
+msgstr "The steward's account\n{season} of year {year}"
+
+msgid "ui.dashboard.no_souls"
+msgstr "No souls are counted in the crown's own land."
+
+msgid "ui.dashboard.souls"
+msgstr "Of every hundred souls, {towns} live in towns and {rural} keep the land."
+
+msgid "ui.dashboard.the_realm"
+msgstr "The realm"
+
+#. the other screens' own lines (the dossier, the info screen, the dashboard, the missives, the court; I18N step 22d4)
+msgid "ui.dossier.title"
+msgstr "Character record — {name}"
+
+msgid "ui.info.chaplain"
+msgstr "Chaplain"
+
+msgid "ui.info.chaplain_line"
+msgstr "{name} (piety {piety})"
+
+msgid "ui.info.church_opinion"
+msgstr "Church opinion"
+
+msgid "ui.info.preacher_line"
+msgstr "{name} ({opinion})"
+
+msgid "ui.info.street_preacher"
+msgstr "Street preacher"
+
+#. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
+msgid "ui.manors.all_realms"
+msgstr "ALL REALMS"
+
+msgid "ui.manors.crown_short"
+msgstr "Crown"
+
+msgid "ui.manors.every_house"
+msgstr "Every house"
+
+msgid "ui.manors.house"
+msgstr "House {family}"
+
+msgid "ui.manors.house_item"
+msgstr "{house} ({count})"
+
+msgid "ui.manors.left_out"
+msgstr "; {count} more than the table shows"
+
+msgid "ui.manors.scope_map"
+msgstr "the map"
+
+msgid "ui.manors.scope_realm"
+msgstr "the realm"
+
+msgid "ui.manors.subsistence"
+msgstr "subsistence"
+
+msgid "ui.manors.summary"
+msgstr "{count} manors in {scope} — the crown holds {crown} of them, for {gold} gold a month in taxes"
+
+msgid "ui.manors.the_crown"
+msgstr "The crown"
+
+msgid "ui.manors.the_realm"
+msgstr "THE REALM"
+
+msgid "ui.manors.tip"
+msgid_plural "ui.manors.tip"
+msgstr[0] "{name} — {province}\nPeople {people} · tax {tax} gold a month · value {value} gold\n{n} building · {works}"
+msgstr[1] "{name} — {province}\nPeople {people} · tax {tax} gold a month · value {value} gold\n{n} buildings · {works}"
+
+msgid "ui.manors.works"
+msgstr "works {focus}"
+
 msgid "ui.map.army.awaits_orders"
 msgstr "{who} awaits its orders — click where to send it."
 
@@ -3923,6 +4059,299 @@ msgstr "tax {pct_signed}%"
 
 msgid "ui.map.yield.unrest"
 msgstr "unrest {value_tenths} a month"
+
+msgid "ui.military.awaiting"
+msgstr "Unknown; awaiting a report"
+
+msgid "ui.military.guard_captain"
+msgstr "Guard captain: {name}"
+
+msgid "ui.military.latest_readings"
+msgstr "; latest received readings"
+
+msgid "ui.military.marshal"
+msgstr "Marshal: {name} (martial {martial}), army quality {quality}"
+
+msgid "ui.military.neighbour"
+msgstr "{realm} — {strength} (common talk)"
+
+msgid "ui.military.no_count"
+msgstr "No"
+
+msgid "ui.military.observed"
+msgstr " · observed day {day}"
+
+msgid "ui.military.people"
+msgstr "{count} people"
+
+msgid "ui.military.spy_seen"
+msgstr "{count} foreign troops seen near {place} (spy · {date})"
+
+msgid "ui.military.strength"
+msgstr "; strength {value}"
+
+msgid "ui.military.strength_awaiting"
+msgstr "; strength awaiting a report"
+
+msgid "ui.military.summary"
+msgid_plural "ui.military.summary"
+msgstr[0] "{total} under arms in {n} unit"
+msgstr[1] "{total} under arms in {n} units"
+
+#. the military panel's own lines (MilitaryPanel; I18N step 22d4)
+msgid "ui.military.unknown"
+msgstr "Unknown"
+
+msgid "ui.military.yours"
+msgstr "{realm} — {strength} (yours)"
+
+msgid "ui.missive.choose"
+msgstr "Choose a letter"
+
+msgid "ui.missive.column.consult"
+msgstr "Worth consulting"
+
+msgid "ui.missive.column.credible"
+msgstr "Highly credible"
+
+msgid "ui.missive.column.rumour"
+msgstr "Rumour"
+
+msgid "ui.missive.column.truth"
+msgstr "Ground truth"
+
+msgid "ui.missive.open_ledger"
+msgstr "Open the LEDGER"
+
+msgid "ui.missive.show_on_map"
+msgstr "Show on map"
+
+msgid "ui.prisoner.accepted"
+msgstr "accepted"
+
+msgid "ui.prisoner.agreed_price"
+msgstr "{status}. Agreed price: {gold} gold."
+
+msgid "ui.prisoner.awaiting"
+msgstr "{realm}: awaiting decision"
+
+msgid "ui.prisoner.batch"
+msgstr "{holder} — {people} from {origin}"
+
+msgid "ui.prisoner.consent"
+msgstr "{realm}: {answer}"
+
+msgid "ui.prisoner.details"
+msgstr "Held by: {holder} ({realm}). Wounded: {wounded}.\n{seen}"
+
+msgid "ui.prisoner.fulfilled"
+msgstr "Fulfilled: {people} released as civilians. {why}"
+
+msgid "ui.prisoner.give_reason"
+msgstr "Give a reason for these terms."
+
+msgid "ui.prisoner.holding_regiment"
+msgstr "The holding regiment"
+
+msgid "ui.prisoner.last_reported"
+msgstr "Last reported {date}; custody may have changed. Orders will be rechecked."
+
+msgid "ui.prisoner.no_proposals"
+msgstr "No proposed agreements. A proposal alone pays nothing and releases nobody."
+
+msgid "ui.prisoner.none"
+msgstr "No known prisoners held by your realm."
+
+msgid "ui.prisoner.not_fulfilled"
+msgstr "The agreement could not be fulfilled."
+
+msgid "ui.prisoner.only_holder"
+msgstr "Only the holding realm can propose terms. We may respond when their proposal arrives."
+
+msgid "ui.prisoner.payment"
+msgstr "{holder}: captor received {captor} gold; crown received {crown} gold. {why}"
+
+msgid "ui.prisoner.people"
+msgid_plural "ui.prisoner.people"
+msgstr[0] "{count} person"
+msgstr[1] "{count} people"
+
+msgid "ui.prisoner.promise_forever"
+msgstr "Promise not to fight: indefinitely."
+
+msgid "ui.prisoner.promise_until"
+msgstr "Promise not to fight through {date}."
+
+msgid "ui.prisoner.recorded"
+msgstr "Request recorded."
+
+msgid "ui.prisoner.rejected"
+msgstr "rejected"
+
+msgid "ui.prisoner.riding"
+msgstr "Instructions are riding to the holders; await their receipt."
+
+msgid "ui.prisoner.seen_here"
+msgstr "Seen here."
+
+msgid "ui.prisoner.selected"
+msgstr "Selected: {people}, including {wounded} wounded; named people: {named}."
+
+#. the prisoner panel's own lines (PrisonerPanel; I18N step 22d4)
+msgid "ui.prisoner.summary"
+msgstr "{held} reported held; {captured} historical captures.\nReleased people become civilians; historical battle totals stay unchanged."
+
+msgid "ui.prisoner.valuation"
+msgstr "Negotiation reference: {asking} gold; payer capacity: {affordable} gold."
+
+msgid "ui.recruit.assembly"
+msgstr "Assembly"
+
+msgid "ui.recruit.cannot"
+msgstr "Cannot recruit: {why}"
+
+msgid "ui.recruit.final_unit"
+msgstr "Final unit: {commoners} commoners · {nobles} noble troops · {commander} commander"
+
+msgid "ui.recruit.new_unit"
+msgstr "Raise a new unit"
+
+msgid "ui.recruit.new_unit_short"
+msgstr "new unit"
+
+msgid "ui.recruit.no_projects"
+msgstr "No paid assemblies in progress."
+
+msgid "ui.recruit.paid"
+msgstr "Recruitment paid: {gold} gold. Personnel and equipment are assembling."
+
+msgid "ui.recruit.project"
+msgstr "{name} · {status} · {worked} / {days} days"
+
+msgid "ui.recruit.quote"
+msgstr "{gold} gold · paid once, in full\n{people} people: {commoners} commoners · {nobles} noble troops · {commander} commander included\nFood: {food} / month · {daily} / day\nMilitary wages: {wages} gold / month\nCombat quality {power_tenths}% · discipline {discipline_tenths}%\nAssembly: {days} effective days · earliest {date}, if uninterrupted\nNo grain is included in this purchase."
+
+#. the recruitment panel's own lines (ArmyRecruitmentPanel; I18N step 22d4)
+msgid "ui.recruit.rural"
+msgstr "Rural people"
+
+msgid "ui.recruit.share"
+msgstr "Requested noble share: {share}% · commander included in the final share"
+
+msgid "ui.recruit.share_final"
+msgstr "Requested noble share: {share}% · actual final share: {final}% (commander included)"
+
+msgid "ui.recruit.survivors"
+msgstr "Actual survivors: {people} people · {nobles} nobles ({share}%, commander included)"
+
+msgid "ui.recruit.urban"
+msgstr "Urban people"
+
+msgid "ui.report.battlefield_event"
+msgstr "Battlefield event"
+
+msgid "ui.report.captured"
+msgstr "{count} captured; actual holder: {holder}; {wounded} wounded within the captured total."
+
+msgid "ui.report.enemy"
+msgstr "Enemy losses (reported estimates): {dead} dead; {wounded} wounded."
+
+msgid "ui.report.equipment"
+msgstr "Surrendered equipment: {count} {kind}. {why}"
+
+msgid "ui.report.event"
+msgstr "{event}: {choice}. {why}"
+
+msgid "ui.report.family_change"
+msgstr "{name}: {delta}. {why}"
+
+msgid "ui.report.family_standing"
+msgstr "Family standing"
+
+msgid "ui.report.field_officers"
+msgstr "the field officers"
+
+msgid "ui.report.formation"
+msgstr "Formation: {formation}"
+
+msgid "ui.report.head"
+msgstr "{place} — {days} days (day {from}–{to})"
+
+#. the battle report panel's own lines (BattleReportPanel; I18N step 22d4)
+msgid "ui.report.item"
+msgstr "{place} — day {day}"
+
+msgid "ui.report.named_captive"
+msgstr "Named captive: {name}"
+
+msgid "ui.report.no_result"
+msgstr "No further result recorded."
+
+msgid "ui.report.none"
+msgstr "No detailed battle report has been delivered or witnessed locally."
+
+msgid "ui.report.not_reported"
+msgstr "not reported"
+
+msgid "ui.report.order"
+msgstr "{order} — {status}. {why}"
+
+msgid "ui.report.own"
+msgstr "Participants: {participants}\nFit: {fit}     Wounded: {wounded}\nDead: {dead}     Captured: {captured}\nReleased during battle: {released}."
+
+msgid "ui.report.participant"
+msgstr "{who}, commanded by {commander}; joined on day {day}."
+
+msgid "ui.report.payment"
+msgstr "{who} received {captor} gold; crown received {crown} gold. {why}"
+
+msgid "ui.report.received"
+msgstr "Report received {date}."
+
+msgid "ui.report.reinforcement"
+msgstr "Reinforcement: {who}, day {day}. {why}"
+
+msgid "ui.report.released"
+msgstr "{count} people released as civilians."
+
+msgid "ui.report.reported_regiment"
+msgstr "The reported regiment"
+
+msgid "ui.report.section.formation"
+msgstr "FORMATION AND COMMAND"
+
+msgid "ui.report.section.outcome"
+msgstr "OUTCOME AND FAMILY TIES"
+
+msgid "ui.report.section.participants"
+msgstr "PARTICIPANTS"
+
+msgid "ui.report.section.prisoners"
+msgstr "PRISONERS, EQUIPMENT AND SUPPLIES"
+
+msgid "ui.report.section.settlements"
+msgstr "LATER SETTLEMENTS — separate from the battle totals"
+
+msgid "ui.report.settlement"
+msgstr "{kind}. {why}"
+
+msgid "ui.report.snapshot"
+msgstr "Historical battle snapshot; later releases do not rewrite these totals."
+
+msgid "ui.report.spoils"
+msgstr "Battlefield spoils: {count}."
+
+msgid "ui.report.supplies"
+msgstr "{who} supplies: {before} → {after}."
+
+msgid "ui.report.the_regiment"
+msgstr "The regiment"
+
+msgid "ui.report.town"
+msgstr "Town: {name}"
+
+msgid "ui.report.victorious"
+msgstr "Victorious: {who}"
 
 msgid "ui.war.deploy.halt"
 msgstr "{who} halts where it stands"

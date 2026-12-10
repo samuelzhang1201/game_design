@@ -16,8 +16,7 @@ signal show_requested(subject: Dictionary)
 ## the easel's own board never reads it.
 signal note_chosen(id: int)
 
-const HEADERS := {"truth": "Ground truth", "credible": "Highly credible",
-	"consult": "Worth consulting", "rumour": "Rumour"}
+const HEADERS := ["truth", "credible", "consult", "rumour"]
 ## An empty column is simply empty (missive看版移除掉每一个信息
 ## 种类下面的text说明 — each column's one-line description is gone).
 
@@ -225,16 +224,16 @@ func _fill_desk() -> void:
 	var m := MissiveLog.find(session.kernel.state, _selected)
 	%ShowOnMap.visible = not m.is_empty()
 	if m.is_empty():
-		%LetterTitle.text = "Choose a letter"
+		%LetterTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.choose")
 		%LetterMeta.text = ""
 		%DeskPainting.visible = false
 		return
 	# A letter about the LEDGER's books (an audit) has no place on the map:
 	# its button opens the LEDGER instead (final review M1).
 	var about_books := String((m.get("subject", {}) as Dictionary).get("kind", "")) == "ledger"
-	%ShowOnMap.text = "Open the LEDGER" if about_books else "Show on map"
+	%ShowOnMap.text = Words.say(session.kernel.data, session.kernel.state, "ui.missive.open_ledger") if about_books else Words.say(session.kernel.data, session.kernel.state, "ui.missive.show_on_map")
 	%LetterTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
-	%LetterMeta.text = "%s · %s" % [CourierCard.date_of(int(m["day"])), HEADERS[String(m["column"])]]
+	%LetterMeta.text = "%s · %s" % [CourierCard.date_of(int(m["day"])), Words.say(session.kernel.data, session.kernel.state, "ui.missive.column." + String(m["column"]))]
 	var tex: Texture2D = GameArt.table(GameArt.COURIER_PAINTINGS).of("delivered") as Texture2D \
 		if String(m.get("kind", "")) == "receipt" else null
 	%DeskPainting.texture = tex

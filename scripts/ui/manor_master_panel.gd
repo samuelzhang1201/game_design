@@ -79,7 +79,7 @@ func _ready() -> void:
 			refresh())
 
 func _scope_text() -> void:
-	_scope.text = UiPalette.command_label("ALL REALMS" if _all else "THE REALM")
+	_scope.text = UiPalette.command_label(Words.say(session.kernel.data, session.kernel.state, "ui.manors.all_realms") if _all else Words.say(session.kernel.data, session.kernel.state, "ui.manors.the_realm"))
 
 ## The realm's manors or the map's.
 func set_scope(all_realms: bool) -> void:
@@ -203,7 +203,7 @@ func _rebuild() -> void:
 		# the fogged text it is meant to replace invites exactly the leak this
 		# task closes.
 		table_rows.append({"cell": cell, "label": MapManors.label_of(repo, cell),
-			"house": "The crown" if crowns else house, "family": house,
+			"house": Words.say(session.kernel.data, session.kernel.state, "ui.manors.the_crown") if crowns else house, "family": house, "crowns": crowns,
 			"province": String(repo.provinces.get(MapManors.province_of(repo, cell, session.kernel.state), {}).get("label", "")),
 			"people_text": people_text, "rent": rent_shown,
 			"value": value_shown, "full": full,
@@ -215,12 +215,10 @@ func _rebuild() -> void:
 	_rows = table_rows.slice(0, cap)
 	_fill_houses(houses, crown)
 	_fill_tree()
-	var scope := "the realm" if not _all else "the map"
+	var scope := Words.say(session.kernel.data, session.kernel.state, "ui.manors.scope_realm") if not _all else Words.say(session.kernel.data, session.kernel.state, "ui.manors.scope_map")
 	# Two figures side by side read as one ("holds 12, 364 gold",):
 	# each says what it counts.
-	_summary.text = "%d manors in %s — the crown holds %d of them, for %s gold a month in taxes%s" % [
-		cells.size(), scope, crown_count, UiPalette.format_int(rents),
-		"; %d more than the table shows" % _left_out if _left_out > 0 else ""]
+	_summary.text = Words.say(session.kernel.data, session.kernel.state, "ui.manors.summary", {"count": cells.size(), "scope": scope, "crown": crown_count, "gold": UiPalette.format_int(rents)}) + (Words.say(session.kernel.data, session.kernel.state, "ui.manors.left_out", {"count": _left_out}) if _left_out > 0 else "")
 
 func _compare(a: Dictionary, b: Dictionary) -> bool:
 	# A fogged row (Intel: not full) carries no true value to sort by, so it
@@ -249,7 +247,7 @@ static func _value_num(r: Dictionary) -> float:
 
 func _fill_houses(houses: Dictionary, crown: String) -> void:
 	_house.clear()
-	_house.add_item("Every house")
+	_house.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.manors.every_house"))
 	_house.set_item_metadata(0, "")
 	var names: Array = houses.keys()
 	names.sort_custom(func(a: String, b: String) -> bool:
@@ -257,7 +255,7 @@ func _fill_houses(houses: Dictionary, crown: String) -> void:
 	var selected := 0
 	for i in names.size():
 		var family: String = names[i]
-		_house.add_item("%s (%d)" % ["The crown" if family == crown else "House " + family, int(houses[family])])
+		_house.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.manors.house_item", {"house": Words.say(session.kernel.data, session.kernel.state, "ui.manors.the_crown") if family == crown else Words.say(session.kernel.data, session.kernel.state, "ui.manors.house", {"family": family}), "count": int(houses[family])}))
 		_house.set_item_metadata(i + 1, family)
 		if family == _house_filter:
 			selected = i + 1
@@ -273,7 +271,7 @@ func _fill_tree() -> void:
 		# The column is narrow and Cinzel wide: the table drops a trailing
 		# "Manor" and says "Crown"; the tooltip carries every word.
 		item.set_text(0, String(r["label"]).trim_suffix(" Manor"))
-		item.set_text(1, "Crown" if String(r["house"]) == "The crown" else String(r["house"]))
+		item.set_text(1, Words.say(session.kernel.data, session.kernel.state, "ui.manors.crown_short") if bool(r["crowns"]) else String(r["house"]))
 		# The holding house's arms before its name.
 		var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, String(r["family"]))
 		if arms != null:
@@ -283,11 +281,10 @@ func _fill_tree() -> void:
 		item.set_text_alignment(2, HORIZONTAL_ALIGNMENT_RIGHT)
 		item.set_metadata(0, int(r["cell"]))
 		var focus := String(r["focus"])
-		var works := ("works %s" % focus.to_lower()) if focus != "" else "subsistence"
-		var tip := "%s — %s\nPeople %s · tax %s gold a month · value %s gold\n%d building%s · %s" % [
-			String(r["label"]), String(r["province"]), String(r["people_text"]), _shown(r["rent"]),
-			_shown(r["value"]), int(r["buildings"]), "" if int(r["buildings"]) == 1 else "s",
-			works]
+		var works := Words.say(session.kernel.data, session.kernel.state, "ui.manors.works", {"focus": focus.to_lower()}) if focus != "" else Words.say(session.kernel.data, session.kernel.state, "ui.manors.subsistence")
+		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.manors.tip", {"name": String(r["label"]), "province": String(r["province"]),
+			"people": String(r["people_text"]), "tax": _shown(r["rent"]), "value": _shown(r["value"]),
+			"n": int(r["buildings"]), "works": works})
 		for i in COLUMNS.size():
 			item.set_tooltip_text(i, tip)
 

@@ -2812,3 +2812,23 @@ folders. The army group's rows are named `Field_men` and `Field_slowest`.
 
 - `WarMarginKey.LEGEND` rows have no `label`: word a mark with
   `Words.say(repo, null, "ui.war.legend." + key)`; a new mark needs its line.
+
+## Step 22d4 — the other panels word their own lines
+
+**Date:** 2026-12-10. Issue #564.
+
+| Before | After |
+|---|---|
+| the battle report, battle, encounter, prisoner, recruitment, manor master, military, court, missive, dashboard, info and dossier screens: English lines | `ui.report.*`, `ui.battle.*`, `ui.prisoner.*`, `ui.recruit.*`, `ui.manors.*`, `ui.military.*`, `ui.court.*`, `ui.missive.*`, `ui.dashboard.*`, `ui.info.*`, `ui.dossier.*`, said with `Words.say`; a count is `n` |
+| `MissiveScreen.HEADERS`: column code to English | the column codes; a column's name is `ui.missive.column.<code>` |
+| the manor master's rows matched the crown by its English name | a row carries `crowns` |
+| a signed percentage from per-mille, `%+.1f` | a `_tenths` param, with a real minus sign |
+
+The court's speaker "Herald" stays a code the conversation screen matches; 22d5 takes
+it. `test_message_guard`'s worded-screens guard adds these files by name
+(`WORDED_UI_FILES`), since `scripts/ui/` is not done whole until 22d5.
+
+### Breaking changes for anyone with work in progress
+
+- `MissiveScreen.HEADERS` is an array of codes: word a column with
+  `Words.say(data, state, "ui.missive.column." + code)`.

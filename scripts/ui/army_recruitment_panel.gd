@@ -39,15 +39,15 @@ func open() -> void:
 	%Target.clear()
 	%Arm.clear()
 	%Origin.clear()
-	_add(%Origin, "Rural people", "rural_population")
-	_add(%Origin, "Urban people", "urban_population")
+	_add(%Origin, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.rural"), "rural_population")
+	_add(%Origin, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.urban"), "urban_population")
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var towns: Array = session.kernel.data.burgs.keys()
 	towns.sort()
 	for code: String in towns:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
 			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
-	_add(%Target, "Raise a new unit", "")
+	_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.new_unit"), "")
 	for row: Dictionary in MapObjects.regiments_of(session.kernel.data, realm, session.kernel.state):
 		_add(%Target, "Reinforce · " + String(row["label"]), String(row["regiment_code"]))
 	for arm: String in session.kernel.data.recruitment:
@@ -131,10 +131,10 @@ func refresh_quote() -> void:
 	if _filling or session.kernel.state == null:
 		return
 	_quote = _service().quote(session.kernel.data, session.kernel.state, request())
-	%Share.text = "Requested noble share: %s%% · commander included in the final share" % str(%Nobles.value / 10.0)
+	%Share.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.share", {"share": str(%Nobles.value / 10.0)})
 	%Confirm.disabled = _quote.has("error")
 	%Refusal.visible = _quote.has("error")
-	%Refusal.text = "Cannot recruit: " + Words.text(session.kernel.data, session.kernel.state, _quote["error"]) if _quote.has("error") else ""
+	%Refusal.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.cannot", {"why": _quote.get("error", "")}) if _quote.has("error") else ""
 	if not _quote.has("composition"):
 		%Quote.text = ""
 	else:
@@ -147,13 +147,13 @@ func refresh_quote() -> void:
 		var final: Dictionary = _quote["final_composition"]
 		var final_nobles := int(final["noble_troops"]) + int(final["commander"])
 		var final_total := int(final["commoners"]) + final_nobles
-		%Share.text = "Requested noble share: %s%% · actual final share: %.2f%% (commander included)" % [str(%Nobles.value / 10.0), 100.0 * final_nobles / final_total]
-		%Quote.text = "%s gold · paid once, in full\n%d people: %d commoners · %d noble troops · %d commander included\nFood: %d / month · %s / day\nMilitary wages: %s gold / month\nCombat quality %+.1f%% · discipline %+.1f%%\nAssembly: %d effective days · earliest %s, if uninterrupted\nNo grain is included in this purchase." % [UiPalette.format_int(int(_quote["gold"])), int(%People.value), int(c["commoners"]), int(c["noble_troops"]), int(c["commander"]), food, daily_food, UiPalette.format_int(int(quality["monthly_wages"])), (int(quality["power_permille"]) - 1000) / 10.0, (int(quality["discipline_permille"]) - 1000) / 10.0, int(_quote["build_days"]), CourierCard.date_of(int(_quote["earliest_completion_day"]))]
+		%Share.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.share_final", {"share": str(%Nobles.value / 10.0), "final": "%.2f" % (100.0 * final_nobles / final_total)})
+		%Quote.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.quote", {"gold": UiPalette.format_int(int(_quote["gold"])), "people": int(%People.value), "commoners": int(c["commoners"]), "nobles": int(c["noble_troops"]), "commander": int(c["commander"]), "food": food, "daily": daily_food, "wages": UiPalette.format_int(int(quality["monthly_wages"])), "power_tenths": int(quality["power_permille"]) - 1000, "discipline_tenths": int(quality["discipline_permille"]) - 1000, "days": int(_quote["build_days"]), "date": CourierCard.date_of(int(_quote["earliest_completion_day"]))})
 		if request()["mode"] == "reinforce":
-			%Quote.text += "\nFinal unit: %d commoners · %d noble troops · %d commander" % [int(final["commoners"]), int(final["noble_troops"]), int(final["commander"])]
+			%Quote.text += "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.recruit.final_unit", {"commoners": int(final["commoners"]), "nobles": int(final["noble_troops"]), "commander": int(final["commander"])})
 	var lines: Array[String] = []
 	for project: Dictionary in session.kernel.state.recruitment_projects.values():
-		lines.append("%s · %s · %d / %d days%s" % [_project_name(project), String(project["status"]), int(project["worked_days"]), int(project["build_days"]), "\n" + Words.text(session.kernel.data, session.kernel.state, project["pause_reason"]) if not Msg.is_ok(project.get("pause_reason", "")) else ""])
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.project", {"name": _project_name(project), "status": String(project["status"]), "worked": int(project["worked_days"]), "days": int(project["build_days"])}) + ("\n" + Words.text(session.kernel.data, session.kernel.state, project["pause_reason"]) if not Msg.is_ok(project.get("pause_reason", "")) else ""))
 		if project.has("completion_composition"):
 			var people := 0
 			var nobles := 0
@@ -161,9 +161,9 @@ func refresh_quote() -> void:
 				var unit_nobles := int(composition["noble_troops"]) + int(composition["commander"])
 				people += int(composition["commoners"]) + unit_nobles
 				nobles += unit_nobles
-			lines.append("Actual survivors: %s people · %s nobles (%.2f%%, commander included)" % [
-				UiPalette.format_int(people), UiPalette.format_int(nobles), 100.0 * nobles / people if people > 0 else 0.0])
-	%Projects.text = "No paid assemblies in progress." if lines.is_empty() else "\n".join(lines)
+			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.survivors", {"people": UiPalette.format_int(people),
+				"nobles": UiPalette.format_int(nobles), "share": "%.2f" % (100.0 * nobles / people if people > 0 else 0.0)}))
+	%Projects.text = Words.say(session.kernel.data, session.kernel.state, "ui.recruit.no_projects") if lines.is_empty() else "\n".join(lines)
 
 func confirm() -> void:
 	if not visible:
@@ -173,7 +173,7 @@ func confirm() -> void:
 		return
 	var result: Dictionary = await session.ask(&"try_execute", [ActionRequest.make("ARMY_RECRUIT", request())])
 	if bool(result.get("ok", false)):
-		session.publish_news("Recruitment paid: %s gold. Personnel and equipment are assembling." % UiPalette.format_int(int(_quote["gold"])))
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.recruit.paid", {"gold": UiPalette.format_int(int(_quote["gold"]))}))
 		recruited.emit(result)
 		close()
 	else:
@@ -195,4 +195,4 @@ func _project_name(project: Dictionary) -> String:
 	var req: Dictionary = project.get("request", {})
 	var town: Dictionary = session.kernel.data.burgs.get(req.get("assembly_town", ""), {})
 	var arm: Dictionary = session.kernel.data.world_table("military", "unit_types").get(req.get("arm", ""), {})
-	return "%s · %s" % [String(town.get("label", "Assembly")), String(arm.get("label", "new unit"))]
+	return "%s · %s" % [String(town.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.recruit.assembly"))), String(arm.get("label", Words.say(session.kernel.data, session.kernel.state, "ui.recruit.new_unit_short")))]

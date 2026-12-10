@@ -45,7 +45,7 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 	%Orders.visible = not event and not chosen.is_empty()
 	%Choices.visible = event
 	%Illustration.visible = event
-	%Title.text = String(_decision.get("title", "Battlefield decision")) if event else "Command at " + String(chosen.get("place", "the field"))
+	%Title.text = String(_decision.get("title", Words.say(session.kernel.data, session.kernel.state, "ui.battle.decision"))) if event else Words.say(session.kernel.data, session.kernel.state, "ui.battle.command_at", {"place": String(chosen.get("place", Words.say(session.kernel.data, session.kernel.state, "ui.battle.the_field")))})
 	%Summary.text = String(_decision.get("scene", "")) if event else _summary(chosen)
 	if event:
 		var path := GameArt.path(GameArt.BATTLE_EVENTS, String(_decision.get("art_key", "")))
@@ -74,17 +74,17 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 	show()
 
 func _summary(battle: Dictionary) -> String:
-	if battle.is_empty(): return "No active battlefield is known."
-	var lines: PackedStringArray = ["Current order: %s. Formation: %s." % [battle.get("action", "hold"), String(battle.get("formation", "")).replace("_", " ")]]
+	if battle.is_empty(): return Words.say(session.kernel.data, session.kernel.state, "ui.battle.none")
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.battle.current", {"order": battle.get("action", "hold"), "formation": String(battle.get("formation", "")).replace("_", " ")})]
 	for unit: Dictionary in battle.get("units", []):
 		if not bool(unit.get("known", true)):
-			lines.append("%s — %s\nPersonnel, morale and supplies unknown; awaiting a report." % [unit["label"], unit["commander"]])
+			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.unit_unknown", {"who": unit["label"], "commander": unit["commander"]}))
 			continue
-		lines.append("%s — %s\n%s fit, %s wounded; morale %d; supplies %s. Observed on day %d." % [unit["label"], unit["commander"], UiPalette.format_int(int(unit["fit"])), UiPalette.format_int(int(unit["wounded"])), int(unit["morale"]), UiPalette.format_int(int(unit["supplies"])), int(unit.get("observed_day", 0))])
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.unit", {"who": unit["label"], "commander": unit["commander"], "fit": UiPalette.format_int(int(unit["fit"])), "wounded": UiPalette.format_int(int(unit["wounded"])), "morale": int(unit["morale"]), "supplies": UiPalette.format_int(int(unit["supplies"])), "day": int(unit.get("observed_day", 0))}))
 	lines.append(String(battle.get("agreements", "")))
 	for row: Dictionary in battle.get("warrants", []):
-		lines.append("%s: %s; %d gold reserved. %s" % [row["kind"], row["status"], int(row["reserved_gold"]),
-			Words.text(session.kernel.data, session.kernel.state, row["reason"])])
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.battle.warrant", {"kind": row["kind"], "status": row["status"], "gold": int(row["reserved_gold"]),
+			"why": row["reason"]}))
 	for report: Dictionary in _view.get("reports", []):
 		if int(report.get("battle_id", -1)) == _battle_id:
 			lines.append("\n".join(Words.each(session.kernel.data, session.kernel.state, report.get("lines", []))))
@@ -94,8 +94,8 @@ func _order_selected(index: int) -> void:
 	var row: Dictionary = %Order.get_item_metadata(index)
 	var why := Words.text(session.kernel.data, session.kernel.state, row.get("reason", ""))
 	%Send.disabled = why != ""
-	%OrderDetails.text = "%s\n%d gold courier; %d gold warrant; %d gold reserved. %s" % [row.get("effects_text", ""), int(row.get("courier_gold", 0)), int(row.get("filing_gold", 0)), int(row.get("reserved_gold", 0)), "Executed here." if bool(row.get("local", false)) else "Takes effect when the courier arrives."]
-	if int(row.get("cooldown_days", 0)) > 0: %OrderDetails.text += "\nCooldown: %d days." % int(row["cooldown_days"])
+	%OrderDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.battle.order_details", {"effects": row.get("effects_text", ""), "courier": int(row.get("courier_gold", 0)), "warrant": int(row.get("filing_gold", 0)), "reserved": int(row.get("reserved_gold", 0)), "when": Words.say(session.kernel.data, session.kernel.state, "ui.battle.executed_here") if bool(row.get("local", false)) else Words.say(session.kernel.data, session.kernel.state, "ui.battle.on_arrival")})
+	if int(row.get("cooldown_days", 0)) > 0: %OrderDetails.text += Words.say(session.kernel.data, session.kernel.state, "ui.battle.cooldown", {"n": int(row["cooldown_days"])})
 	if why != "": %OrderDetails.text += "\n" + why
 
 func _choose(index: int) -> void:
@@ -109,7 +109,7 @@ func _send() -> void:
 	order_requested.emit(String(row["regiment"]), _battle_id, String(row["id"]))
 
 func show_result(result: Dictionary) -> void:
-	%Status.text = Words.text(session.kernel.data, session.kernel.state, result.get("reason", result.get("error", "Order issued.")))
+	%Status.text = Words.text(session.kernel.data, session.kernel.state, result.get("reason", result.get("error", Words.say(session.kernel.data, session.kernel.state, "ui.battle.order_issued"))))
 
 func battle_id() -> int:
 	return _battle_id
