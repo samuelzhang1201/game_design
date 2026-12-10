@@ -2212,3 +2212,37 @@ save did not round-trip bit-exact. They now go through `encode_values` / `decode
   `Msg.make("army.personnel.<what>", {…})`.
 - A reader of a receipt's, a commander history's or a prisoner batch's `reason` words
   it with `Words.text`.
+
+## Step 19d — a unit task's, a warrant's and an assembly's transitions carry messages
+
+**Date:** 2026-12-10. Issue #540. A unit task (`BattleTaskSystem`, saved in `unit_tasks`), an
+area task (`ArmyTasks`, saved in `army_tasks`) and a battlefield warrant (`BattleOrders`,
+saved in `battle_orders`) record every change of status with its reason. A paid
+assembly (`RecruitmentSystem`) records why it is paused. Since step 15a a refusal among
+those was a message; the other transitions and the assembly's own pause reasons were
+English.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `BattleTaskSystem`: awaiting delivery, received, superseded, cancelled, replaced, flank obstructed or cleared, pursuit bounds, completed, search failed | `army.task.*` |
+| `ArmyTasks`: a task awaiting delivery, reaching the unit, set aside, the search phases, paused by battle | `army.task.*`; `_note`, `_revise` and `lapse` take a `Variant` reason |
+| `BattleOrders`: the reward reserved and paid, surrender refused, the warrant executed | `army.warrant.*` |
+| `RecruitmentSystem._progress_refusal`: seven English refusals, `""` for none | `order.refused.recruit_*`, `Msg.ok()` for none; `test_message_guard` lists it with the moved refusals |
+| a pursuit bound handed along the march (`pursuit_walk`, `credit_pursuit`, `ArmySystem`'s march): a sentence tested with `String(…) != ""` | a message tested with `Msg.is_blank` |
+
+37 keys in all. No save change: every field takes a String too, and an older save's
+sentences stay as written. 19c (hazard labels) is moved to step 21: every reader of a
+label builds a sentence for a screen or a letter, and those are steps 20 and 21. The
+battle side actions' own reasons (`BattleSystem`, a delivered warrant's order) stay
+sentences until step 21. They now carry a task's message as given, so `BattleSystem`
+hands an action's reason on without `String()`. `test_message_guard`'s reason scan
+covers the task transitions. The inventory: 1021 (saved 408 → 381, other 353 → 341).
+
+### Breaking changes for anyone with work in progress
+
+- A kernel transition of a unit task, an area task or a warrant passes
+  `Msg.make("army.task.<what>")` / `Msg.make("army.warrant.<what>")`.
+- A reader of those `reason`s, or of an assembly's `pause_reason`, words it with
+  `Words.text` and tests it with `Msg.is_blank`.
