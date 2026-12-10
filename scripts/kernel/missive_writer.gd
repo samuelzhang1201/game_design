@@ -287,22 +287,6 @@ static func letter_words(key: String, vars: Dictionary) -> Dictionary:
 	return Msg.make("letter.battle." + key, vars)
 
 
-## A `templates.csv` line of `key` (its trait-less rows; `pick` chooses among
-## several, so a day's words are the same on every replay), `{vars}` filled with
-## `vars` and the realm slots: the news lines and the sighting labels that still
-## read their words from data (raid_news_*, army_*, sighting_*; step 21). The
-## kernel's numbers go in as vars; the wording is data, and never spells a kingdom.
-static func battle_words(repo: DataRepository, key: String, vars: Dictionary, pick: int) -> String:
-	var pool: Array = []
-	for row: Dictionary in repo.templates:
-		if String(row["key"]) == key and String(row["trait"]) == "":
-			pool.append(String(row["text"]))
-	if pool.is_empty():
-		return "[missing template: %s]" % key
-	var all_vars := repo.realm_vars()
-	all_vars.merge(vars, true)
-	return String(pool[pick % pool.size()]).format(all_vars)
-
 
 ## The day's battles in ONE letter, like supply_dispatch (a fact per event, in
 ## the order BattleSystem.settle_day gave them): where they met, who joined,
@@ -315,9 +299,9 @@ static func battle_words(repo: DataRepository, key: String, vars: Dictionary, pi
 ## The day's siege news (SiegeSystem.news: begin, starving, repulsed, fallen,
 ## undefended, lifted, liberated) rides in the same letter, a line each after the
 ## fighting, the town by name and the figures the events carry
-## (templates.csv `siege_*`); a letter of siege news alone is about the town.
+## (`letter.battle.siege_*`); a letter of siege news alone is about the town.
 ## The day's raid news (RaidSystem.news: raid_begin, raid_spoils) follows the
-## same way (templates.csv `raid_*`, the place and the event's figures); a
+## same way (`letter.battle.raid_*`, the place and the event's figures); a
 ## letter of raid news alone is about the first raid's place. A fall's cost
 ## (DefeatSystem: defeat_*) follows its siege_fallen line (`_defeat_fact`).
 static func battle_report(repo: DataRepository, state: GameState, events: Array) -> Dictionary:
@@ -437,8 +421,8 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 	return payload
 
 
-## One line of a fall's cost (DefeatSystem.on_town_lost): templates.csv
-## `<kind>` (defeat_town_lost) with the town's name and the event's own
+## One line of a fall's cost (DefeatSystem.on_town_lost):
+## `letter.battle.<kind>` (defeat_town_lost) with the town's name and the event's own
 ## figures: the gold the treasury lost and the contentment's points. A figure
 ## of 0 has no clause: `_gold` (only gold lost), `_people` (only contentment),
 ## `_bare` (neither).
@@ -454,7 +438,7 @@ static func _defeat_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 		letter_words(key, vars))
 
 
-## One line of siege news: templates.csv `<kind>` (siege_begin, siege_starving,
+## One line of siege news: `letter.battle.<kind>` (siege_begin, siege_starving,
 ## siege_repulsed, siege_fallen (siege_fallen_slain when no one of the
 ## garrison marched out), siege_undefended, siege_lifted, siege_liberated) with
 ## the town's name and the event's own figures.
@@ -473,7 +457,7 @@ static func _siege_fact(repo: DataRepository, e: Dictionary) -> Dictionary:
 ## --- Scouts and contact (spec 2026-10-14-unit-clearance-and-scouting-design §c) ---
 
 ## A scouts' letter: each of `rows` ({foe, unit}: a foe unit in one of our marching
-## units' sectors, and that unit) as a fact (templates.csv `scout_line`) — which
+## units' sectors, and that unit) as a fact (`letter.battle.scout_line`) — which
 ## of ours saw it, the foe's unit and arm, where, what it is doing, and ABOUT
 ## how many men (Sighting.about). Kind `scout`, column `credible`: our own men's
 ## word from a distance. About the first foe's place.
@@ -539,7 +523,7 @@ static func _arm_word(repo: DataRepository, code: String) -> String:
 ## The border rumour (EnemyAi.warnings): men gathering beyond the border near
 ## `at_m` (a host's assembly point, whole metres), under the raider realm's
 ## banners — no figure, column and source `rumour`. Fixed prose, the
-## templates.csv `raid_rumour*` rows.
+## `letter.battle.raid_rumour*` lines.
 static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) -> Dictionary:
 	var at := ArmySystem.metres_to_pack(repo, at_m)
 	var place := Intel.place_label(repo, state, at)
@@ -550,7 +534,7 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 
 ## The hosts' day (EnemyAi.step_day / think_day events) in ONE letter, a line
 ## per host that crossed the border (`host_advance`) or changed its mode
-## (`host_mode`: SIEGE, RAID, WITHDRAW, RETREAT — templates.csv `host_news_*`);
+## (`host_mode`: SIEGE, RAID, WITHDRAW, RETREAT — `letter.battle.host_news_*`);
 ## {} when none of them is news. Where: a siege's or a raid's target, else the
 ## host's first column. No figure and no kernel reason (the enemy's morale and
 ## stores are not the crown's to read). Column `credible` when a siege or a raid

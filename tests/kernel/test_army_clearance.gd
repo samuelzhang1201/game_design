@@ -263,7 +263,7 @@ func test_a_column_that_waits_two_days_stops_and_says_the_road_is_blocked() -> v
 	assert_eq(String(e["road_blocked_by"]), ids[0])
 	assert_between(_at(s, ids[1]).x - o.x, 10000 - MarchClearance.r8(d) - 12000, 10000 - MarchClearance.r8(d), "short of the hull's entry")
 	assert_false(e.has("halted_by"))
-	var line := ArmySystem.arrival_headline(repo, s, ids[1])
+	var line := Words.text(repo, s, ArmySystem.arrival_headline(repo, s, ids[1]))
 	assert_true(line.contains("blocked"), line)
 	assert_false(line.contains("{"), line)
 	MarchPath.forget()

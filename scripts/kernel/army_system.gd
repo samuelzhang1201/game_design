@@ -1591,22 +1591,23 @@ static func _facing_to(at: Vector2i, target: Vector2i) -> int:
 ## The news bar's line for a regiment that arrived today (
 ## 加一条军队到达目的地的新闻): its name and where it now stands. "" for a
 ## regiment not the player's realm's — a foreign column's march is not news.
-static func arrival_headline(repo: DataRepository, state: GameState, code: String) -> String:
+## A message.
+static func arrival_headline(repo: DataRepository, state: GameState, code: String) -> Variant:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("kingdom_code", "")) != repo.resolve_realm("player_realm"):
 		return ""
 	var blocked := String((state.regiments.get(code, {}) as Dictionary).get("road_blocked_by", ""))
 	if blocked != "":
-		return MissiveWriter.battle_words(repo, "army_road_blocked", {"unit": String(reg.get("label", code)),
+		return Msg.make("news.army.road_blocked", {"regiment": code,
 			"blocker": String(Units.row(repo, blocked, state).get("label", blocked)),
-			"place": Intel.place_label(repo, state, position_of(repo, state, reg))}, state.absolute_day())
+			"place": Intel.place_label(repo, state, position_of(repo, state, reg))})
 	var halted_by := String((state.regiments.get(code, {}) as Dictionary).get("halted_by", ""))
 	if halted_by != "":
-		return MissiveWriter.battle_words(repo, "army_halt_short", {"unit": String(reg.get("label", code)),
+		return Msg.make("news.army.halt_short", {"regiment": code,
 			"blocker": String(Units.row(repo, halted_by, state).get("label", halted_by)),
-			"place": Intel.place_label(repo, state, position_of(repo, state, reg))}, state.absolute_day())
-	return "%s reaches %s." % [String(reg.get("label", code)),
-		Intel.place_label(repo, state, position_of(repo, state, reg))]
+			"place": Intel.place_label(repo, state, position_of(repo, state, reg))})
+	return Msg.make("news.army.arrived", {"regiment": code,
+		"place": Intel.place_label(repo, state, position_of(repo, state, reg))})
 
 
 ## Where the day now running's march leaves a regiment whose state row is `entry`

@@ -11,9 +11,9 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 	for w: Dictionary in out["finished"]:
 		said.append("The %s at %s is complete." % [__building(data, w), MapManors.label_of(data, int(w["cell"]))])
 	for code: String in out.get("arrived", []):
-		var arrived := ArmySystem.arrival_headline(data, state, code)
-		if arrived != "":
-			said.append(arrived)
+		var arrived: Variant = ArmySystem.arrival_headline(data, state, code)
+		if not Msg.is_blank(arrived):
+			said.append(Words.text(data, state, arrived))
 	said.append_array(CourierSystem.news(data, out.get("couriers", [])))
 	# a supply line broken because its town now lies ahead of the column,
 	# and flowing again (ruling 20 kept daily): said once each
@@ -26,7 +26,7 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 	said.append_array(out.get("hazards", []))
 	# A raid begun or a beaten raider's spoils: the letter
 	# carries the whole story, the bar its one line.
-	said.append_array(RaidSystem.headlines(data, out.get("raids", []), int(out["ended"])))
+	said.append_array(Words.each(data, state, RaidSystem.headlines(out.get("raids", []))))
 	return said
 
 static func __building(data: DataRepository, w: Dictionary) -> String:

@@ -82,8 +82,9 @@ static func estate_rows(repo: DataRepository, focus_code: String) -> Array:
 		return by[focus_code]
 	return by.get(String(cache["first"]), [])
 
-## Tooltip text: the object's name ("" for land/water, which have no pin).
-static func label_of(repo: DataRepository, obj: Dictionary, state: GameState = null) -> String:
+## Tooltip text: the object's name ("" for land/water, which have no pin); a
+## data label, or a message (a sighted host's name) the reader words.
+static func label_of(repo: DataRepository, obj: Dictionary, state: GameState = null) -> Variant:
 	match String(obj.get("kind", "")):
 		"burg":
 			return String(repo.burgs.get(obj["code"], {}).get("label", ""))
@@ -1017,8 +1018,8 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	if not Msg.is_blank(stance):
 		fields.append(["Battle stance", stance])
 	# a foe: when the crown saw it, or what last told of it (Sighting)
-	var sighted := Sighting.card_line(repo, state, code)
-	if sighted != "":
+	var sighted: Variant = Sighting.card_line(repo, state, code)
+	if not Msg.is_blank(sighted):
 		fields.append(["Sighted", sighted])
 	if not st.is_empty():
 		# The ground, the height and the supply tier are the ground the

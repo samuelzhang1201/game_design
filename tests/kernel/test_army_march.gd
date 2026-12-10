@@ -174,7 +174,7 @@ func test_an_arrival_has_its_headline() -> void:
 	var r := _marcher()
 	var code := String(r["regiment_code"])
 	var here: Vector2 = ArmySystem.position_of(repo, s, r)
-	assert_eq(ArmySystem.arrival_headline(repo, s, code),
+	assert_eq(Words.text(repo, s, ArmySystem.arrival_headline(repo, s, code)),
 		"%s reaches %s." % [String(r["label"]), Intel.place_label(repo, s, here)])
 	var foreign := ""
 	for other: Dictionary in ArmySystem.roster(repo, s).values():

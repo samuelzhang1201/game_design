@@ -422,36 +422,33 @@ static func model_unit(state: GameState, g: Dictionary) -> String:
 	return String(cols[0]) if not cols.is_empty() else ""
 
 
-## A ghost's name: its unit's roster label, or "<raider realm>'s host".
-static func label_of(repo: DataRepository, state: GameState, g: Dictionary) -> String:
+## A ghost's name: its unit's roster label, or a message ("<raider realm>'s host").
+static func label_of(repo: DataRepository, state: GameState, g: Dictionary) -> Variant:
 	if String(g["kind"]) == KIND_HOST:
-		return MissiveWriter.battle_words(repo, "sighting_host", {}, 0)
+		return Msg.make("sighting.host")
 	return String(Units.row(repo, String(g["code"]), state).get("label", g["code"]))
 
 
-## The sighting line of a ghost (templates.csv sighting_*): "Seen today",
-## "Last seen N days ago", "Spy report, N days ago", "Rumoured at the border,
-## N days ago", with "— about N men" where the men are known (an estimate).
-static func line_of(repo: DataRepository, state: GameState, g: Dictionary) -> String:
+## The sighting line of a ghost, a message: "Seen today", "Last seen N days
+## ago", "Spy report, N days ago", "Rumoured at the border, N days ago", with
+## "— about N men" where the men are known (an estimate).
+static func line_of(_repo: DataRepository, state: GameState, g: Dictionary) -> Dictionary:
 	var age := maxi(0, state.absolute_day() - int(g["day"]))
-	var ago := MissiveWriter.battle_words(repo, "sighting_ago_today", {}, 0) if age == 0 \
-		else (MissiveWriter.battle_words(repo, "sighting_ago_one", {}, 0) if age == 1
-			else MissiveWriter.battle_words(repo, "sighting_ago", {"days": age}, 0))
-	var key := "sighting_rumour"
+	var ago := Msg.make("sighting.ago_today") if age == 0 else Msg.make("sighting.ago", {"n": age})
+	var line := Msg.make("sighting.rumour", {"ago": ago})
 	match String(g["source"]):
 		SEEN:
-			key = "sighting_seen_today" if age == 0 else "sighting_seen"
+			line = Msg.make("sighting.seen_today") if age == 0 else Msg.make("sighting.seen", {"ago": ago})
 		SPY:
-			key = "sighting_spy"
-	var line := MissiveWriter.battle_words(repo, key, {"ago": ago}, 0)
+			line = Msg.make("sighting.spy", {"ago": ago})
 	if int(g.get("men", 0)) > 0:
-		line = MissiveWriter.battle_words(repo, "sighting_with_men", {"line": line, "men": Intel.num(int(g["men"]))}, 0)
+		line = Msg.make("sighting.with_men", {"line": line, "men": Intel.num(int(g["men"]))})
 	return line
 
 
 ## The sighting line on a foe unit's card: "Seen today" (with the seers'
-## estimate) while it is SEEN, else its ghost's line, else "".
-static func card_line(repo: DataRepository, state: GameState, code: String) -> String:
+## estimate) while it is SEEN, else its ghost's line (messages), else "".
+static func card_line(repo: DataRepository, state: GameState, code: String) -> Variant:
 	if state == null or not ArmySystem.is_foe(state, code):
 		return ""
 	if code in seen_foes(repo, state):
@@ -473,15 +470,17 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 	var reg := Units.row(repo, model_unit(state, g), state)
 	var kingdom := String(reg.get("kingdom_code", repo.resolve_realm("raider_realm")))
 	var piece := MapObjects.army_piece(repo, reg) if not reg.is_empty() else ""
-	var label := label_of(repo, state, g)
+	var label: Variant = label_of(repo, state, g)
+	var kingdom_label := String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
 	var men := int(g.get("men", 0))
-	var men_text := ("about " + Intel.num(men)) if men > 0 else Intel.UNCLEAR
+	var men_text: Variant = Msg.make("sighting.card.about", {"men": Intel.num(men)}) if men > 0 else Intel.UNCLEAR
 	return {
 		"kind": "army", "code": GHOST_CODE + key, "title": label,
-		"subtitle": "%s of %s" % ["Host" if String(g["kind"]) == KIND_HOST else "Regiment",
-			String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))],
-		"kingdom_code": kingdom, "initial": label.substr(0, 1), "piece": piece,
-		"stats": [{"key": "army_total", "text": men_text, "tooltip": "Headcount — %s (an estimate)" % men_text}],
+		"subtitle": Msg.make("sighting.card.host_of", {"kingdom_label": kingdom_label}) if String(g["kind"]) == KIND_HOST \
+			else Msg.make("sighting.card.regiment_of", {"kingdom_label": kingdom_label}),
+		# a host's name opens with its kingdom's: the initial is the kingdom's then
+		"kingdom_code": kingdom, "initial": (kingdom_label if label is Dictionary else String(label)).substr(0, 1), "piece": piece,
+		"stats": [{"key": "army_total", "text": men_text, "tooltip": Msg.make("sighting.card.headcount", {"men_text": men_text})}],
 		"rates": [], "features": [], "production": [], "actions": [],
 		"fields": [["Under arms", men_text], ["Last known near", Intel.place_label(repo, state, at)],
 			["Sighted", line_of(repo, state, g)]],

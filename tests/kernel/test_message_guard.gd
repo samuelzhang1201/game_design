@@ -298,3 +298,20 @@ func test_battle_reasons_are_messages() -> void:
 			if set_reason.search(_code_of(line)) != null:
 				offences.append("%s:%d" % [f, n])
 	assert_eq(offences, [], "a battle's reason is Msg.make(\"battle.reason.<what>\", params)")
+
+
+## The news bar's lines and the sightings are messages (I18N.md §9, step 21c2):
+## their words are lines of locale/en.po (news.*, sighting.*), not rows of
+## templates.csv, and no kernel code formats a template row of its own.
+func test_news_and_sightings_read_no_template_rows() -> void:
+	var rows: Array = []
+	for line: String in FileAccess.get_file_as_string("res://data/council/templates.csv").split("\n"):
+		if line.begins_with("raid_news_") or line.begins_with("sighting_") or line.begins_with("army_"):
+			rows.append(line.get_slice(",", 0))
+	assert_eq(rows, [], "news and sighting words live in locale/en.po")
+	var d := DirAccess.open(ENGINE_DIR)
+	var offences: Array = []
+	for f: String in d.get_files():
+		if f.ends_with(".gd") and FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).contains("battle_words("):
+			offences.append(f)
+	assert_eq(offences, [], "MissiveWriter.battle_words is gone: a line is Msg.make")

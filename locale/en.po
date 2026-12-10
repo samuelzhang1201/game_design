@@ -1914,6 +1914,22 @@ msgstr "the work stopped by the crown"
 msgid "model.text"
 msgstr "{text}"
 
+msgid "news.army.arrived"
+msgstr "{regiment} reaches {place}."
+
+msgid "news.army.halt_short"
+msgstr "{regiment} halts short of {blocker} near {place}."
+
+msgid "news.army.road_blocked"
+msgstr "{regiment} halts: the road near {place} is blocked by {blocker}."
+
+#. a line of the news bar (RaidSystem.headlines, ArmySystem.arrival_headline; I18N step 21c2)
+msgid "news.raid.begin"
+msgstr "{raider_realm}'s raiders are stripping {place}."
+
+msgid "news.raid.spoils"
+msgstr "Spoils at {place}: {spoils} in strategic goods come into the stores."
+
 msgid "opinion.reason.audited"
 msgstr "the crown's clerks went through his books on {flow_lower}"
 
@@ -2807,6 +2823,45 @@ msgstr "The war workshop at {manor} already runs {rate}"
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
+
+msgid "sighting.ago"
+msgid_plural "sighting.ago"
+msgstr[0] "a day ago"
+msgstr[1] "{n} days ago"
+
+msgid "sighting.ago_today"
+msgstr "today"
+
+msgid "sighting.card.about"
+msgstr "about {men}"
+
+msgid "sighting.card.headcount"
+msgstr "Headcount — {men_text} (an estimate)"
+
+msgid "sighting.card.host_of"
+msgstr "Host of {kingdom_label}"
+
+msgid "sighting.card.regiment_of"
+msgstr "Regiment of {kingdom_label}"
+
+#. a sighting's words (Sighting: a ghost's name, its line, its card; I18N step 21c2)
+msgid "sighting.host"
+msgstr "{raider_realm}'s host"
+
+msgid "sighting.rumour"
+msgstr "Rumoured at the border, {ago}"
+
+msgid "sighting.seen"
+msgstr "Last seen {ago}"
+
+msgid "sighting.seen_today"
+msgstr "Seen today"
+
+msgid "sighting.spy"
+msgstr "Spy report, {ago}"
+
+msgid "sighting.with_men"
+msgstr "{line} — about {men} men"
 
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"

@@ -2466,3 +2466,32 @@ own, and that `BattlePresentation` holds no two-word string.
 - `BattlePresentation.effect_text` and `BattleSystem.stance_words` return a message or
   a String; `BattleOrders.end_battle` takes a message.
 - A screen that shows the battle view words it first.
+
+## Step 21c2 — the news bar and the sightings carry messages
+
+**Date:** 2026-12-10. Issue #556. The news bar's raid and arrival lines and a
+sighting's name, line and card read their words from 13 rows of `templates.csv` through
+`MissiveWriter.battle_words`, which filled them in the kernel; an arrival without a
+template was English in `ArmySystem`.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `RaidSystem.headlines(repo, events, pick)` → `Array[String]` | `headlines(events)` → messages (`news.raid.*`); `DayNews` words them |
+| `ArmySystem.arrival_headline` → a String | a message (`news.army.*`), or `""`; `DayNews` words it |
+| `Sighting.label_of` / `line_of` / `card_line`, `ghost_card`'s subtitle, men and tooltip: Strings | messages (`sighting.*`); a unit ghost's name stays its roster label |
+| `MapObjects.label_of` → a String | a data label or a message; the picker's hover and the king's line word it (the selection's title already was) |
+| `templates.csv`: `raid_news_*`, `army_halt_short`, `army_road_blocked`, `sighting_*` | lines of `locale/en.po`; `MissiveWriter.battle_words` is gone |
+
+`test_message_guard` checks that `templates.csv` holds no news or sighting row and that
+no kernel file calls `battle_words`. `MissiveWriter`'s comments name the `letter.battle.*`
+lines its letters use since step 20c.
+
+### Breaking changes for anyone with work in progress
+
+- `RaidSystem.headlines` takes only the events and returns messages.
+- `ArmySystem.arrival_headline`, `Sighting.label_of`, `card_line` and `MapObjects.label_of`
+  may return a message: a reader words it with `Words.text`, and tests it with
+  `Msg.is_blank`.
+- `MissiveWriter.battle_words` is removed: a line is `Msg.make` with a `locale/en.po` key.
