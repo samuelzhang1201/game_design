@@ -668,10 +668,10 @@ static func _account(repo: DataRepository, state: GameState, t: Dictionary) -> D
 	var flow := int(t["flow"])
 	var lvl := "full" if subj.is_empty() else LedgerResolvers.intel_level(repo, state, subj)
 	if flow < 0:
-		return {"value": -1, "text": "", "source": "own records" if lvl == "full" else "common knowledge",
+		return {"value": -1, "text": "", "source": Msg.make("intel.source.own_records") if lvl == "full" else Msg.make("intel.source.common_knowledge"),
 			"day": state.absolute_day(), "level": lvl}
 	if subj.is_empty():
-		return {"value": flow, "text": Intel.num(flow), "source": "own records",
+		return {"value": flow, "text": Intel.num(flow), "source": Msg.make("intel.source.own_records"),
 			"day": state.absolute_day(), "level": "full"}
 	var f := fact(repo, state, subj, String(t["key"]), flow)
 	return {"value": (flow as Variant) if lvl == "full" else null, "text": f["text"],

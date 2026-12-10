@@ -10,7 +10,6 @@ extends RefCounted
 static var dev_all := false
 
 ## What a poor spy writes for a word he could not make out.
-const UNCLEAR := "unclear"
 ## The keys a manor's report may answer for its whole province (Ruling 11).
 const PROVINCE_KEYS := ["stance", "wealth"]
 
@@ -43,12 +42,42 @@ static func level(repo: DataRepository, state: GameState, subj: Dictionary) -> S
 	return "general" if MapOwnership.owner_of(repo, state, prov) == realm else "basic"
 
 
+## The own realm's stance code (no diplomacy row names it).
+const OUR_REALM := "ours"
+## Each stance code's words: the code is what logic matches (Forage,
+## SupplyLines' hostile stances), the word is what a screen shows.
+const STANCE_WORDS := {OUR_REALM: "diplomacy.stance.ours", "Enemy": "diplomacy.stance.enemy",
+	"Neutral": "diplomacy.stance.neutral", "Suspicion": "diplomacy.stance.suspicion",
+	"Suzerain": "diplomacy.stance.suzerain", "Vassal": "diplomacy.stance.vassal",
+	"Unknown": "diplomacy.stance.unknown"}
+## A saved letter's fact from before step 21d2 says "unclear" as a String.
+const UNCLEAR_LEGACY := "unclear"
+
+
+## A kingdom's diplomatic stance toward the crown, as a code (a diplomacy
+## row's `stance`, OUR_REALM, or "Unknown"); its words are stance_word's.
 static func stance_of(repo: DataRepository, kingdom: String) -> String:
 	var realm := repo.resolve_realm("player_realm")
 	if kingdom == realm:
-		return "Our realm"
+		return OUR_REALM
 	var row: Dictionary = repo.world_table("political", "diplomacy").get("%s>%s" % [realm, kingdom], {})
 	return String(row.get("stance", "Unknown"))
+
+
+## A stance code's words, a message.
+static func stance_word(code: String) -> Dictionary:
+	return Msg.make(String(STANCE_WORDS.get(code, "diplomacy.stance.unknown")))
+
+
+## What a fact the crown cannot make out says, a message.
+static func unclear() -> Dictionary:
+	return Msg.make("intel.unclear")
+
+
+## Whether a fact's text says it could not be made out (a message, or an
+## older save's String).
+static func is_unclear(text: Variant) -> bool:
+	return Msg.key_of(text) == "intel.unclear" or (text is String and String(text) == UNCLEAR_LEGACY)
 
 
 ## 0 poor, 1 middling, 2 rich: the province's tier as the STATE holds it
@@ -129,14 +158,16 @@ static func wealth_word(repo: DataRepository, tier: int) -> String:
 	return tiers[clampi(tier, 0, tiers.size() - 1)] if not tiers.is_empty() else str(tier)
 
 
-static func magnitude(repo: DataRepository, n: int) -> String:
+## A headcount as the crown has heard it, a message: a handful, hundreds,
+## thousands, many thousands.
+static func magnitude(repo: DataRepository, n: int) -> Dictionary:
 	if n < int(repo.bal("intel_magnitude_hundreds")):
-		return "a handful"
+		return Msg.make("intel.magnitude.handful")
 	if n < int(repo.bal("intel_magnitude_thousands")):
-		return "hundreds"
+		return Msg.make("intel.magnitude.hundreds")
 	if n < int(repo.bal("intel_magnitude_many")):
-		return "thousands"
-	return "many thousands"
+		return Msg.make("intel.magnitude.thousands")
+	return Msg.make("intel.magnitude.many")
 
 
 static func num(n: int) -> String:
@@ -164,20 +195,22 @@ static func fact(repo: DataRepository, state: GameState, subj: Dictionary, key: 
 	var lvl := level(repo, state, subj)
 	var today := state.absolute_day() if state != null else 0
 	if lvl == "full":
-		return {"text": _show(repo, key, exact), "source": "own records", "day": today, "column": "truth"}
+		return {"text": _show(repo, key, exact), "source": Msg.make("intel.source.own_records"), "day": today, "column": "truth"}
 	var m := estimate(repo, state, subj, key)
 	if not m.is_empty():
 		return m
 	if key in ["holder", "stance", "wealth"]:
-		return {"text": _show(repo, key, exact), "source": "common knowledge", "day": today, "column": ""}
+		return {"text": _show(repo, key, exact), "source": Msg.make("intel.source.common_knowledge"), "day": today, "column": ""}
 	if lvl == "general" and exact is int:
-		return {"text": magnitude(repo, int(exact)), "source": "common knowledge", "day": today, "column": ""}
+		return {"text": magnitude(repo, int(exact)), "source": Msg.make("intel.source.common_knowledge"), "day": today, "column": ""}
 	return {"text": "—", "source": "", "day": today, "column": ""}
 
 
-static func _show(repo: DataRepository, key: String, v: Variant) -> String:
+static func _show(repo: DataRepository, key: String, v: Variant) -> Variant:
 	if key == "wealth":
 		return wealth_word(repo, int(v))
+	if key == "stance":
+		return stance_word(String(v))
 	return num(int(v)) if v is int else String(v)
 
 
@@ -190,13 +223,13 @@ static func text_of(f: Dictionary) -> Variant:
 		# an audit's fact carries the governor's word too (AuditWriter): the
 		# letter names it when the truth is not what he said
 		if f.has("claimed") and int(f["claimed"]) != int(f["exact"]):
-			return "%s (he reported %s)" % [num(int(f["exact"])), num(int(f["claimed"]))]
+			return Msg.make("intel.reported", {"exact": num(int(f["exact"])), "claimed": num(int(f["claimed"]))})
 		return num(int(f["exact"]))
 	if f.has("lo"):
 		# no width: one number, and a count of nobody is "none" (not "≈ 0–0")
 		if int(f["lo"]) == int(f["hi"]):
-			return "none" if int(f["lo"]) == 0 else "≈ " + num(int(f["lo"]))
-		return "≈ %s–%s" % [num(int(f["lo"])), num(int(f["hi"]))]
+			return Msg.make("intel.none") if int(f["lo"]) == 0 else Msg.make("intel.about", {"figure": num(int(f["lo"]))})
+		return Msg.make("intel.span", {"lo": num(int(f["lo"])), "hi": num(int(f["hi"]))})
 	return f.get("text", "—")
 
 
@@ -248,7 +281,7 @@ static func _latest(repo: DataRepository, state: GameState, subj: Dictionary, ke
 			continue
 		var f: Dictionary = {}
 		for x: Dictionary in m["facts"]:
-			if String(x["key"]) == key and not (x.get("text") is String and String(x["text"]) == UNCLEAR):
+			if String(x["key"]) == key and not is_unclear(x.get("text", "")):
 				f = x
 		if f.is_empty():
 			continue

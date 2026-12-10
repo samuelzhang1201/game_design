@@ -76,7 +76,7 @@ func test_a_foreign_regiment_gets_only_its_headcount_word() -> void:
 	assert_eq(secs.size(), 1)
 	assert_eq(String(secs[0]["key"]), "composition")
 	assert_eq(_said(secs[0]["rows"][0]["text"]),
-		Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign))))
+		Words.text(repo, state, Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign)))))
 
 
 func test_drills_are_only_the_clips_the_model_has() -> void:
@@ -387,7 +387,7 @@ func test_a_foreign_regiments_brief_is_only_its_headcount_word() -> void:
 	var b := WarFolio.brief(repo, state, foreign)
 	assert_eq((b["rows"] as Array).size(), 1)
 	assert_eq(_said(b["rows"][0]["text"]),
-		Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign))))
+		Words.text(repo, state, Intel.magnitude(repo, ArmySystem.headcount(repo, Units.row(repo, foreign)))))
 
 
 ## A row's label or text as the folio shows it (a sentence or a message).

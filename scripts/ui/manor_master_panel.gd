@@ -191,7 +191,7 @@ func _rebuild() -> void:
 			cell, MapTerrain.cell_center(repo, repo.cells[cell]))
 		var full := Intel.level(repo, state, subj) == "full"
 		var people_val := int(line.get("people", 0))
-		var people_text := str(people_val) if full else String(Intel.fact(repo, state, subj, "people", people_val)["text"])
+		var people_text := str(people_val) if full else Words.text(repo, state, Intel.fact(repo, state, subj, "people", people_val)["text"])
 		var rent_shown: Variant = rent
 		var value_shown: Variant = MapManors.value_of_line(repo, state, cell, line)
 		if not full:
