@@ -2557,3 +2557,28 @@ readers include `CourierSystem`'s news headlines.
   messages: word them, never `String()` them.
 - `Intel.UNCLEAR` is gone: use `Intel.unclear()`, and `Intel.is_unclear` to test.
 - A screen shows a stance through `Intel.stance_word`; the own realm's code is `ours`.
+
+## Step 21e — a hazard's label carries a message
+
+**Date:** 2026-12-10. Issue #556. The kernel wrote the label of the hazards it makes
+("foraging in <province>", "raid on <manor>"), saved it in `state.hazards`, and the
+readers concatenated it into news ("The raid on Walbover is over.", "The 10th Archers
+loses 40 to the plague."), a supply line's hazards and a marshal's robbers.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `ArmyConduct.lay_hazard`, `RaidSystem`: an English label | `hazard.label.foraging` (`province`), `hazard.label.raid` (`manor`), saved through `state.hazards`' `encode_values` |
+| `Hazards.add(…, label: String, …)` | `label: Variant`: a map pack's data label or a kernel-made message |
+| `Hazards.settle_month` / `settle_regiments` → `Array[String]` | messages (`hazard.news.*`); `DayNews` words them |
+| `SupplySystem`'s line hazards, `SupplyLines`' robbers, `WarGround`, `WarIntelInk`: `String(label)` | the label nested (the ink, a view, words it); an unknown hazard is `hazard.trouble_on_the_road` |
+
+A save holding an English label shows it as it stands: every reader takes a String
+too. `test_message_guard` checks that no `Hazards.add` in the kernel passes a label of
+its own words.
+
+### Breaking changes for anyone with work in progress
+
+- A hazard's `label` may be a message: nest it or word it, never `String()` it.
+- `Hazards.settle_month` and `settle_regiments` return messages.

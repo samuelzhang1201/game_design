@@ -321,3 +321,24 @@ func test_news_and_sightings_read_no_template_rows() -> void:
 		if f.ends_with(".gd") and FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).contains("battle_words("):
 			offences.append(f)
 	assert_eq(offences, [], "MissiveWriter.battle_words is gone: a line is Msg.make")
+
+
+## A hazard the kernel makes is labelled by a message (I18N.md §9, step 21e):
+## no Hazards.add in the kernel passes a label it writes itself — a "…"
+## literal or a "%"-format. A map pack's label comes from its data row.
+func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
+	var offences: Array = []
+	var d := DirAccess.open(ENGINE_DIR)
+	for f: String in d.get_files():
+		if not f.ends_with(".gd"):
+			continue
+		var code := FileAccess.get_file_as_string(ENGINE_DIR + "/" + f)
+		var at := code.find("Hazards.add(")
+		while at >= 0:
+			var args := _args_of(code, code.find("(", at) + 1)
+			if args.size() > 3:
+				var label := String(args[3]).strip_edges()
+				if label.begins_with("\"") or label.contains("\" %") or label.contains("\" +"):
+					offences.append("%s: %s" % [f, label])
+			at = code.find("Hazards.add(", at + 1)
+	assert_eq(offences, [], "a kernel-made hazard's label is Msg.make(\"hazard.label.<what>\", params)")

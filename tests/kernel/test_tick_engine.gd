@@ -320,7 +320,7 @@ func test_the_month_reports_its_hazard_news() -> void:
 	var cell := MapEconomy.cell_at(data, ArmySystem.position_of(data, state, Units.row(data, code)))
 	Hazards.add(state, "p", "Disease", "Test Plague", [cell], state.tick, -1, "test")
 	engine.advance(state)
-	assert_true(engine.month_hazard_news.any(func(n: String) -> bool: return n.contains("Test Plague")))
+	assert_true(Array(Words.each(data, state, engine.month_hazard_news)).any(func(n: String) -> bool: return n.contains("Test Plague")))
 
 
 ## A month line's reason as a name to look for: a sentence, or a message's key

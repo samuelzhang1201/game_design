@@ -219,4 +219,4 @@ func test_an_unknown_hazard_is_never_named() -> void:
 	Hazards.add(state, "far", "Rebels", "Secret Rebels", [foreign], state.tick, -1, "test")
 	var got := SupplySystem.hazard_loss(repo, state, route)
 	assert_eq(int(got["permille"]), int(Hazards.kind_of(repo, "Rebels")["supply_loss_permille"]))
-	assert_eq(String(got["hazards"][0]["label"]), "trouble on the road")
+	assert_eq(Words.text(repo, state, got["hazards"][0]["label"]), "trouble on the road")

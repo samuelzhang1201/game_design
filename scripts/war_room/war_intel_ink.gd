@@ -80,7 +80,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		(out["hazards"] as Array).append({"ink": ink, "lines": hatch_lines(polys, ink, gap),
 			"dots": hatch_dots(polys, ink, gap * repo.bal("war_hazard_dot_ratio")), "edges": outline(polys),
 			"at": name_at(centres, centre, tex_rect, repo.bal("war_intel_hazard_label_px")),
-			"text": String(h["label"]) + ("" if left < 0 else " · %d mo" % left)})
+			"text": Words.text(repo, state, h["label"]) + ("" if left < 0 else " · %d mo" % left)})
 	var seen: Dictionary = {}
 	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "spy")
 	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))

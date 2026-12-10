@@ -40,7 +40,9 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		seed_pack(repo, state, state.tick)
 
 
-static func add(state: GameState, id: String, kind: String, label: String, cells: Array, start: int, end: int,
+## `label`: a map pack's label (a String) or a kernel-made hazard's message
+## (hazard.label.*); readers nest it, never String() it.
+static func add(state: GameState, id: String, kind: String, label: Variant, cells: Array, start: int, end: int,
 		source: String) -> void:
 	state.hazards[id] = {"kind": kind, "label": label, "cells": cells.duplicate(), "start": start, "end": end,
 		"source": source}
@@ -120,23 +122,24 @@ static func touches_province(repo: DataRepository, state: GameState, id: String,
 	return false
 
 
-## After the tick turns: the hazards ending this tick, as news, id order.
-static func settle_month(repo: DataRepository, state: GameState) -> Array[String]:
-	var news: Array[String] = []
+## After the tick turns: the hazards ending this tick, as news (messages), id order.
+static func settle_month(repo: DataRepository, state: GameState) -> Array:
+	var news: Array = []
 	var ids: Array = state.hazards.keys()
 	ids.sort()
 	for id: String in ids:
 		var h: Dictionary = state.hazards[id]
 		if int(h["end"]) == state.tick and known(repo, state, id):
-			news.append("The %s is over." % String(h["label"]))
+			news.append(Msg.make("hazard.news.over", {"hazard": h["label"]}))
 	return news
 
 
 ## The month's toll on the crown's land regiments standing in an active hazard
 ## (spec §2.3): its kind's wounds_permille of the fit heads (whole, never past
 ## the headcount) and its morale, each reported with its reason. Code order.
-static func settle_regiments(repo: DataRepository, state: GameState) -> Array[String]:
-	var news: Array[String] = []
+## The news are messages.
+static func settle_regiments(repo: DataRepository, state: GameState) -> Array:
+	var news: Array = []
 	var codes: Array = state.regiments.keys()
 	codes.sort()
 	for c in codes:
@@ -145,7 +148,6 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array[St
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1" or not state.military_rosters.has(code):
 			continue
 		var entry: Dictionary = state.regiments[code]
-		var name := String(reg.get("label", code))
 		for id: String in at_point(repo, state, ArmySystem.position_of(repo, state, reg)):
 			var marker := "hazard:" + code + ":" + id
 			if int(state.conduct_marks.get(marker, -1)) == state.tick:
@@ -161,8 +163,9 @@ static func settle_regiments(repo: DataRepository, state: GameState) -> Array[St
 				if result.has("error"):
 					continue
 				# ruling 6: a hazard we do not know is felt, never named
-				var what := "the " + String(h["label"]) if known(repo, state, id) else "trouble in the country"
-				news.append("The %s loses %d to %s." % [name, lost, what])
+				var what := Msg.make("hazard.news.the", {"hazard": h["label"]}) if known(repo, state, id) \
+					else Msg.make("hazard.news.trouble")
+				news.append(Msg.make("hazard.news.wounds", {"regiment": code, "lost": lost, "what": what}))
 			state.conduct_marks[marker] = state.tick
 			# the month's drift toward the supply mark gives back more than this
 			# takes, so the regiment is HELD lower while it stands here: no news

@@ -71,10 +71,8 @@ static func lay_hazard(repo: DataRepository, state: GameState, province: String)
 	if Hazards.is_active(state, id):
 		return
 	var months := int(Hazards.kind_of(repo, HAZARD_KIND).get("months", 0))
-	var plain := String((repo.provinces.get(province, {}) as Dictionary).get("label", province))
-	# a hazard's label is still a sentence the kernel writes (docs/design/I18N.md
-	# §10, hazards), as RaidSystem's "raid on …" is
-	Hazards.add(state, id, HAZARD_KIND, "foraging in %s" % plain,
+	# a kernel-made hazard's label is a message (hazard.label.*); a map pack's is data
+	Hazards.add(state, id, HAZARD_KIND, Msg.make("hazard.label.foraging", {"province": province}),
 		MapManors.manors_of_province(repo, province, state), state.tick,
 		state.tick + months if months > 0 else -1, "forage")
 

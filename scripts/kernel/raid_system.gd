@@ -318,7 +318,7 @@ static func _mark(repo: DataRepository, state: GameState, cell: int, h: String) 
 	if state.hazards.has(id):
 		return
 	var months := int(Hazards.kind_of(repo, KIND).get("months", 0))
-	Hazards.add(state, id, KIND, "raid on " + MapManors.label_of(repo, cell), [cell], state.tick,
+	Hazards.add(state, id, KIND, Msg.make("hazard.label.raid", {"manor": cell}), [cell], state.tick,
 		state.tick + months if months > 0 else -1, "raid:" + h)
 
 
