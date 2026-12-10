@@ -392,6 +392,19 @@ func test_siege_reasons_are_messages() -> void:
 	assert_eq(offences, [], "a siege's reason is Msg.make(\"siege.<what>\", params)")
 
 
+## A month's reasons are messages (I18N.md §9, step 24a): TickEngine hands no
+## sentence of its own to a metric's change (_apply, _set_metric, _drift_toward).
+func test_the_months_reasons_are_messages() -> void:
+	var said := RegEx.create_from_string("_(apply|set_metric|drift_toward)\\(.*\"[^\"]*[A-Za-z]{2,} [A-Za-z]{2,}[^\"]*\"\\)")
+	var offences: Array = []
+	var n := 0
+	for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/tick_engine.gd").split("\n"):
+		n += 1
+		if said.search(_code_of(line)) != null:
+			offences.append("tick_engine.gd:%d" % n)
+	assert_eq(offences, [], "a month's reason is Msg.make(\"world.month.<what>\")")
+
+
 ## The news bar's lines and the sightings are messages (I18N.md §9, step 21c2):
 ## their words are lines of locale/en.po (news.*, sighting.*), not rows of
 ## templates.csv, and no kernel code formats a template row of its own.
@@ -436,7 +449,7 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd",
 	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "military_reorganization.gd", "army_split.gd",
 	"military_roster.gd", "prisoner_system.gd", "recruitment_system.gd", "siege_tactics.gd",
-	"siege_blockade.gd", "siege_record.gd"]
+	"siege_blockade.gd", "siege_record.gd", "tick_engine.gd", "world_ledger.gd", "law_system.gd"]
 
 
 func test_integrity_reasons_are_diagnostics() -> void:

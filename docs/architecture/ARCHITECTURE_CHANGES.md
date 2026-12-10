@@ -2887,3 +2887,15 @@ The language is read at each call, so a reign that changes language mid-way keep
 line in the language it was written in (I18N.md §1; open question 6 stays open). The
 order-parsing prompt asks for codes only and is unchanged. `ResponseValidator` is
 unchanged: action codes, paths and tones are codes in every language.
+
+## Step 24a — the month's reasons and the world ledger's refusals
+
+**Date:** 2026-12-10. Issue #584 (step 24's plan, after Tommy's rulings on I18N.md's open questions).
+
+| Before | After |
+|---|---|
+| `TickEngine`'s month: English reasons for each metric's change (taxes, shares, salaries, ration, harvest, drift) | `world.month.*` messages; `_set_metric` and `_drift_toward` take a message |
+| `WorldLedger.apply` / `set_enum` refusals: English, which the clerk printed when it struck a model's world line | `world.refused.*` messages; `OrderPipeline` hands the refusal on as given |
+| `LawSystem.prisoner_share` and `impose` errors, `TickEngine`'s "Cannot reconcile military organization." | diagnostics (`Msg.diag`); `EventEffects` logs a refused law or world line with its value as given |
+
+`WorldLedger.prompt_catalog`'s lines are the model's instructions and stay English.
