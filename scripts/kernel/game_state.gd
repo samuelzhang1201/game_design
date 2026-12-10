@@ -504,7 +504,7 @@ func to_dict() -> Dictionary:
 		"governors": governors.duplicate(true),
 		"skims": encode_values(skims.duplicate(true)),
 		"caught": encode_values(caught.duplicate(true)),
-		"records": records.duplicate(true),
+		"records": encode_values(records.duplicate(true)),
 		"manor_works": encode_values(manor_works.duplicate(true)),
 		"manor_log": encode_values(manor_log.duplicate(true)),
 		"regiments": encode_values(regiments.duplicate(true)),
@@ -733,7 +733,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.governors = d.get("governors", {}).duplicate(true)
 	s.skims = _migrate_skims(decode_values(d.get("skims", {})))
 	s.caught = decode_values(d.get("caught", {}))
-	s.records = d.get("records", {}).duplicate(true)
+	s.records = decode_values(d.get("records", {}))
 	if s.loaded_save_version < 12:
 		for who: Variant in s.records:
 			s.records[who] = (s.records[who] as Array).map(
