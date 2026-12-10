@@ -315,7 +315,8 @@ func _on_battle_deployment() -> void:
 func _show_battle_decision(decision: Dictionary) -> void:
 	if state == State.MENU or _battle_encounter == null or session.kernel.state == null:
 		return
-	decision = BattlePresentation.decision(session.kernel.data, session.kernel.state, decision)  # the session hands the raw pending decision
+	# the session hands the raw pending decision; its title may be a message, worded here
+	decision = Words.worded(session.kernel.data, session.kernel.state, BattlePresentation.decision(session.kernel.data, session.kernel.state, decision))
 	var view: Dictionary = session.kernel.query(&"battle_view")
 	if String(decision.get("kind", "")) == "battle_event":
 		_battle_encounter.hide()

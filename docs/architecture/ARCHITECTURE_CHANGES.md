@@ -2431,3 +2431,38 @@ outside a comment.
 - A `WarFolio` row's label is a message: a test that keys rows by label words it first.
 - A key with a param named `n` is read in its plural form (`Words.text`); a count in a
   key without a plural takes another name.
+
+## Step 21c — a battle's words and its own reasons carry messages
+
+**Date:** 2026-12-10. Issue #556 (21c re-split there: battles here, news and sightings
+in 21c2). The battle kernel wrote English into the state it saves: a side action's
+reason ("Attack falls back to hold: insufficient personnel or carried supplies"), a
+strength factor's ("Height against the opposing line", "storming the walls of …"), a
+withdrawal's, a battle's end ("Battle ended: rout_attacker"), a battle event's choice
+refusals and the journal's merges and parleys. `BattlePresentation` added its own labels
+to the battle view.
+
+### What changed
+
+| Before | After |
+|---|---|
+| a battle's reasons in `state.battles`, `state.battle_orders`, `state.battle_events` and a regiment's `withdrawal_reason`: English | `battle.reason.*`; a warrant's `army.warrant.*` (its end names the end's code, `army.warrant.end.*`); saved through the fields' existing `encode_values` / `whole` |
+| a battle event's choice refusals: English | `battle.choice.*` |
+| `BattlePresentation`'s labels, `effect_text`: English | `battle.*`; `effect_text` returns a message |
+| `BattleSystem.stance_words`: a String | a data label, or `battle.stance_next` |
+| a battle event's receipt in a letter: its reason String()ed, the metrics appended | the reason nested, each metric nested in turn (`letter.battle_event.metric`) |
+| `BattleStrength` checked a factor's reason with `String()` | `Msg.is_blank` |
+| the battle panel, the report panel, the prisoner panel, the encounter panel, `GameShell`'s decision and the folio's task block formatted the battle view's fields with `%s` | each words the view once on entry (`Words.worded`) |
+
+An older save's English reasons still read: every reader takes a String too. The
+battles' integrity errors (a battle round's or a participant's) are step 22's.
+`test_message_guard` checks that no `battle_*.gd` file sets a reason to a sentence of its
+own, and that `BattlePresentation` holds no two-word string.
+
+### Breaking changes for anyone with work in progress
+
+- A battle's saved reasons are messages: a reader words them (`Words.text`) or checks
+  them with `Msg.is_blank`, never `String()`.
+- `BattlePresentation.effect_text` and `BattleSystem.stance_words` return a message or
+  a String; `BattleOrders.end_battle` takes a message.
+- A screen that shows the battle view words it first.

@@ -16,6 +16,8 @@ func _ready() -> void:
 	%Report.item_selected.connect(_selected)
 
 func show_view(view: Dictionary) -> void:
+	# the battle view holds messages (I18N.md §9, step 21c): worded once here
+	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_reports = view.get("detailed_reports", [])
 	var previous: int = %Report.selected
 	%Report.clear()

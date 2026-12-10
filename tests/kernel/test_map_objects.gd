@@ -222,7 +222,7 @@ func test_a_regiment_card_names_its_battle_stance() -> void:
 	s.regiments[code]["stance_next"] = "steady"
 	fields = {}
 	for f: Array in MapObjects.army_card(session.kernel.data, code, s)["fields"]:
-		fields[String(f[0])] = String(f[1])
+		fields[String(f[0])] = Words.text(session.kernel.data, s, f[1])
 	assert_eq(fields.get("Battle stance", ""), "%s, %s from tomorrow" % [
 		String(session.kernel.data.battle_stances["hold"]["label"]), String(session.kernel.data.battle_stances["steady"]["label"])])
 	var foe: String = (s.foes.keys() as Array)[0]

@@ -12,16 +12,16 @@ static func current(state: GameState, unit: String) -> Dictionary:
 static func combat_action(repo: DataRepository, state: GameState, battle: Dictionary, unit: String) -> Dictionary:
 	var side := BattleRules.side_of(battle, unit)
 	var fallback := BattleOrders.kind(battle, side)
-	var result := {"kind": fallback, "reason": "Existing delivered side action: " + fallback, "task_id": ""}
+	var result := {"kind": fallback, "reason": Msg.make("battle.reason.side_action", {"action": fallback}), "task_id": ""}
 	var hold_battle := int(Units.record(state, unit).get("living_hold_battle", -1))
 	if hold_battle >= 0 and BattleSystem.canonical(state, hold_battle) == int(battle.get("id", -1)):
-		result = {"kind": "hold", "reason": "New living-cap detachment holds pending a received unit task", "task_id": "", "living_hold": true}
+		result = {"kind": "hold", "reason": Msg.make("battle.reason.detachment_holds"), "task_id": "", "living_hold": true}
 	if side == "":
 		return result
 	if fallback == "retreat" or String(battle.get("routed_side", "")) == side \
 			or bool(Units.record(state, unit).get("battle_retreat", false)):
 		result["kind"] = "retreat"
-		result["reason"] = "Actual withdrawal or rout takes precedence over a unit task"
+		result["reason"] = Msg.make("battle.reason.withdrawal_first")
 		return result
 	var standing := BattleGroups.standing_off(repo, state, battle, unit)
 	if standing != "":
@@ -35,7 +35,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 			or BattleSystem.canonical(state, int(request["battle_id"])) != int(battle["id"])
 		if paused:
 			return {"kind": "hold", "task_id": String(request["id"]),
-				"reason": "Flank holds in temporary self-defence; original target retained" if record["status"] == "received" else record["reason"]}
+				"reason": Msg.make("battle.reason.flank_holds") if record["status"] == "received" else record["reason"]}
 	if not record.get("status") in ["received", "bounded"]:
 		return result
 	if BattleSystem.canonical(state, int(request["battle_id"])) != int(battle["id"]):
@@ -45,21 +45,21 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 	var action := String(repo.battle_behaviors.get(request["task"], {}).get("legal_action", ""))
 	if not action in ["attack", "charge", "hold", "retreat", "pursue"]:
 		return result
-	result = {"kind": "hold", "task_id": String(request["id"]), "reason": "Received unit task: " + String(request["task"])}
+	result = {"kind": "hold", "task_id": String(request["id"]), "reason": Msg.make("battle.reason.task_received", {"task": String(request["task"])})}
 	var target := String(request["target_unit"])
 	var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, unit, target)
 	if not action in legal or not Units.can_fight(repo, state, unit) \
 			or bool(Units.record(state, unit).get("captured", false)):
-		result["reason"] = "Unit task holds: current law, agreement or incapacity bars execution"
+		result["reason"] = Msg.make("battle.reason.task_barred")
 		return result
 	if request["source"] == "player" and (ArmySystem.is_foe(state, unit) \
 			or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm")):
-		result["reason"] = "Unit task holds: the recipient is no longer under crown control"
+		result["reason"] = Msg.make("battle.reason.task_not_ours")
 		return result
 	if target != "" and (BattleRules.side_of(battle, target) != ("def" if side == "att" else "att") \
 			or not Units.can_fight(repo, state, target) \
 			or bool(Units.record(state, target).get("captured", false))):
-		result["reason"] = "Unit task holds: its designated enemy is no longer available"
+		result["reason"] = Msg.make("battle.reason.task_no_enemy")
 		return result
 	if action == "pursue":
 		var opponents: Array = battle["def" if side == "att" else "att"] if target == "" else [target]
@@ -71,14 +71,14 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 					or bool(Units.record(state, enemy).get("battle_retreat", false))):
 				withdrawing = true
 		if not withdrawing:
-			result["reason"] = "Unit task holds: no available designated enemy is withdrawing"
+			result["reason"] = Msg.make("battle.reason.task_none_withdrawing")
 			return result
 		result["pursuit_target"] = target
 		result["pursuit_region"] = String(request.get("region", ""))
 	result["kind"] = action if action in ["hold", "retreat"] else "attack"
 	if result["kind"] == "attack" and not "attack" in legal:
 		result["kind"] = "hold"
-		result["reason"] = "Unit task holds: attack is barred by current law or agreement"
+		result["reason"] = Msg.make("battle.reason.task_attack_barred")
 	return result
 
 

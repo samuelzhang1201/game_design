@@ -249,7 +249,7 @@ func test_the_works_factor_follows_the_walls() -> void:
 	assert_ne(ArmySystem.works_of(repo, Units.row(repo, def, s), s), "", "the militia holds the seat")
 	var whole := _works_factor(s, def)
 	assert_eq(int(whole.get("permille", -1)), 1000, "whole walls: the seat's works as they are")
-	assert_string_contains(String(whole["reason"]), "1000/1000")
+	assert_eq(int(whole["reason"]["params"]["integrity"]), 1000, "the reason names the walls' integrity")
 	rec["integrity"] = 500
 	var half := int(_works_factor(s, def)["permille"])
 	assert_true(half >= 884 and half <= 900, "between the arms' 884 and 900 (archers 1250): %d" % half)

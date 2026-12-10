@@ -10,7 +10,7 @@ static func ensure(battle: Dictionary) -> void:
 		if not battle["formations"].has(side):
 			battle["formations"][side] = {"current": DEFAULT, "previous": DEFAULT, "target": DEFAULT,
 				"progress": 0, "required_progress": 0, "disorder_until": 0,
-				"last_progress_day": -1, "reason": "Initial compact deployment", "order_id": -1}
+				"last_progress_day": -1, "reason": Msg.make("battle.reason.first_deployment"), "order_id": -1}
 
 
 static func of_unit(state: GameState, code: String) -> String:

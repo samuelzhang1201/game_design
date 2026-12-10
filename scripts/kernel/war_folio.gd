@@ -336,8 +336,8 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
 		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"
 	rows.append(_row(Msg.make("war.folio.label.order"), order_word(shown)))
-	var stance := BattleSystem.stance_words(repo, state, code)
-	if stance != "":
+	var stance: Variant = BattleSystem.stance_words(repo, state, code)
+	if not Msg.is_blank(stance):
 		rows.append(_row(Msg.make("war.folio.label.battle_stance"), stance))
 	if order == ArmySystem.ORDER_MARCH:
 		var dest := ArmySystem.destination_of(repo, state, code)

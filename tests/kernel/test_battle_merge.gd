@@ -59,7 +59,7 @@ func test_contact_inside_reach_merges_by_allegiance() -> void:
 	assert_eq(events[0].kind, "merge")
 	assert_eq(int(events[0].battle_id), 1)
 	assert_eq(int(events[0].absorbed), 2)
-	assert_ne(String(events[0].reason), "")
+	assert_false(Msg.is_blank(events[0].reason))
 	assert_true(events[0] in s.report_events)
 
 func test_closed_reserve_refuses_merge_before_aliases_or_records_publish() -> void:

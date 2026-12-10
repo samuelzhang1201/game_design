@@ -21,7 +21,7 @@ func test_conditions_must_match_in_full() -> void:
 	assert_true(result["agreed"].is_empty())
 	assert_eq(result["rejected"]["wounded"]["ours"], ours["wounded"])
 	assert_eq(result["rejected"]["wounded"]["theirs"], theirs["wounded"])
-	assert_ne(result["rejected"]["wounded"]["reason"], "")
+	assert_false(Msg.is_blank(result["rejected"]["wounded"]["reason"]))
 
 const SuiteData := preload("res://tests/suite_data.gd")
 

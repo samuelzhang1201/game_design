@@ -118,7 +118,7 @@ func test_own_front_rank_obstructs_rear_without_reserve_output() -> void:
 	for row: Dictionary in strength.factors:
 		if row.source == "contact:ranged": factor = row
 	assert_eq(factor.get("permille"), 500)
-	assert_string_contains(factor.get("reason", ""), "100 firing")
+	assert_eq(factor.get("reason"), Msg.make("battle.reason.ranged_contact", {"firing": 100, "melee": 0, "fit": 200, "share": 1000}))
 
 ## The shooter as a cannon crew: flat fire that friends block (arrows arc over them).
 func _guns(f: Dictionary) -> void:

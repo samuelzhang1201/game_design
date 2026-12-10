@@ -256,11 +256,13 @@ func test_map_cards_build_no_sentences() -> void:
 	assert_eq(offences, [], "a card's words are Msg.make(\"card.<what>\", params)")
 
 
-## The war room's builders are messages (I18N.md §9, step 21b): CourierCard,
-## WarFolio, WarGround, WarPieceSlip and WarRoom hold no string of two words
+## The war room's builders are messages (I18N.md §9, step 21b; BattlePresentation
+## since 21c): CourierCard, WarFolio, WarGround, WarPieceSlip, WarRoom and
+## BattlePresentation hold no string of two words
 ## or more outside a comment, but a courier card's field names (its card's
 ## keys, as a map card's are: step 21a). Their words are Msg.make keys.
-const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd"]
+const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
+	"battle_presentation.gd"]
 
 
 func test_the_war_room_builders_write_no_words() -> void:
@@ -278,3 +280,21 @@ func test_the_war_room_builders_write_no_words() -> void:
 				if two_words.search(m.get_string(1)) != null:
 					offences.append("%s:%d  %s" % [f, n, m.get_string(1)])
 	assert_eq(offences, [], "a war room builder's words are Msg.make(\"<domain>.<what>\", params)")
+
+
+## A battle's own reasons are messages (I18N.md §9, step 21c): no battle_*.gd
+## file sets a "reason" or a "*_reason" to a sentence of its own. Its integrity
+## errors ("error", push_error) are step 22's.
+func test_battle_reasons_are_messages() -> void:
+	var set_reason := RegEx.create_from_string("(\"\\w*reason\"\\]?\\s*[:=]\\s*)\"[^\"]*[A-Za-z]{2,} [A-Za-z]{2,}")
+	var offences: Array = []
+	var d := DirAccess.open(ENGINE_DIR)
+	for f: String in d.get_files():
+		if not (f.begins_with("battle_") and f.ends_with(".gd")):
+			continue
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			n += 1
+			if set_reason.search(_code_of(line)) != null:
+				offences.append("%s:%d" % [f, n])
+	assert_eq(offences, [], "a battle's reason is Msg.make(\"battle.reason.<what>\", params)")

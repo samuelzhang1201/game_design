@@ -95,7 +95,7 @@ static func unify(repo: DataRepository, state: GameState, survivor: Dictionary, 
 		if not survivor.has("command_unions"):
 			survivor["command_unions"] = []
 		survivor.command_unions.append({"side": side, "chosen": chosen, "from": [mine, theirs],
-			"reason": "Battles merged: %s commands the %s side by %s." % [chosen, side, by]})
+			"reason": Msg.make("battle.reason.command_union", {"character": chosen, "side": side, "by": by})})
 
 
 static func _serves(repo: DataRepository, state: GameState, battle: Dictionary, side: String, person: String) -> bool:

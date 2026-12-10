@@ -36,7 +36,7 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 		return saved.duplicate(true)
 	if not (battle.get("pending_round", {}) as Dictionary).is_empty() and not battle["pending_round"].has("unit_actions"):
 		var kind := BattleOrders.kind(battle, BattleRules.side_of(battle, code))
-		return {"kind": kind, "task_id": "", "reason": "Legacy pending round retains its delivered side action"}
+		return {"kind": kind, "task_id": "", "reason": Msg.make("battle.reason.legacy_round")}
 	var action := BattleTaskSystem.combat_action(repo, state, battle, code)
 	if action["kind"] == "attack" and action["task_id"] != "":
 		var reg := Units.row(repo, code, state)
@@ -44,11 +44,11 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 		var extra := attack_supply(repo, bite)
 		if ArmySystem.fit_count(repo, state, code) <= 0 or int(Units.record(state, code).get("supplies", 0)) < bite + extra:
 			action["kind"] = "hold"
-			action["reason"] = "Unit task holds: insufficient personnel or carried supplies"
+			action["reason"] = Msg.make("battle.reason.task_holds")
 	if action["kind"] == "attack" and not action.has("pursuit_target") and BattleRanged.share(repo, state, code) >= int(repo.bal("battle_context_arm_threshold_permille")) \
 			and BattleRanged.touching(repo, battle, code, state):
 		action["kind"] = "hold"
-		action["reason"] = "Ranged unit defends at actual close contact"
+		action["reason"] = Msg.make("battle.reason.ranged_defends")
 		action["close_defence"] = true
 	return action
 
@@ -105,14 +105,14 @@ static func unit_strength(repo: DataRepository, state: GameState, code: String, 
 		enemy_m /= enemy_codes.size()
 		var delta := ArmySystem.elevation_of(repo, Units.row(repo, code, state), state) - enemy_m
 		factors.append({"source": "ground:height", "category": "formation_terrain",
-			"permille": ArmySystem.height_factor(repo, delta), "reason": "Height against the opposing line"})
+			"permille": ArmySystem.height_factor(repo, delta), "reason": Msg.make("battle.reason.height")})
 		factors.append(BattleMatchup.factor(repo, state, code, enemy_codes, attacking))
 	if not attacking:
 		var stance := String(stance_fn.call(code)) if stance_fn.is_valid() else stance_of(state, code)
 		factors.append({"source": "stance:defence", "category": "formation_terrain",
-			"permille": int(_stance_row(repo, stance).get("defence_permille", 1000)), "reason": "Delivered defensive stance"})
+			"permille": int(_stance_row(repo, stance).get("defence_permille", 1000)), "reason": Msg.make("battle.reason.stance_defence")})
 		factors.append({"source": "camp:defence", "category": "formation_terrain",
-			"permille": CampSystem.defence_factor(repo, state, code), "reason": "Camp at its real saved site"})
+			"permille": CampSystem.defence_factor(repo, state, code), "reason": Msg.make("battle.reason.camp")})
 	if not battle.is_empty():
 		factors.append_array(BattleEvents.factors(state, battle, code))
 		var contact := BattleGroups.engaged_counts(repo, state, battle, code)
@@ -123,12 +123,12 @@ static func unit_strength(repo: DataRepository, state: GameState, code: String, 
 			var factor := (BattleGroups.engaged_permille(repo, state, battle, code) * (1000 - ranged)
 				+ BattleRanged.active_permille(shots) * ranged) / 1000
 			factors.append({"source": "contact:ranged", "category": "contact", "permille": factor,
-				"reason": "%d firing and %d in melee of %d; ranged personnel share %d permille" %
-					[shots["firing"], shots["melee"], shots["fit"], ranged]})
+				"reason": Msg.make("battle.reason.ranged_contact", {
+					"firing": int(shots["firing"]), "melee": int(shots["melee"]), "fit": int(shots["fit"]), "share": ranged})})
 		elif contact.y > 0:
 			factors.append({"source": "contact:engaged", "category": "contact",
 				"permille": BattleGroups.engaged_permille(repo, state, battle, code),
-				"reason": "%d of %d in contact with the enemy line" % [contact.x, contact.y]})
+				"reason": Msg.make("battle.reason.engaged", {"contact": contact.x, "of": contact.y})})
 		var kind := String(action["kind"])
 		var row: Dictionary = repo.battle_orders.get(kind, {})
 		factors.append({"source": "order:" + kind, "category": "action",
@@ -324,7 +324,7 @@ static func stance_of(state: GameState, code: String) -> String:
 ## stance a courier has landed for tomorrow (`stance_next`) beside it
 ## ("Hold, Evade from tomorrow"); "" for a foe or a regiment with no state —
 ## a foe's stance is not the crown's to read.
-static func stance_words(repo: DataRepository, state: GameState, code: String) -> String:
+static func stance_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	if state == null or not state.regiments.has(code):
 		return ""
 	var now := String(_stance_row(repo, stance_of(state, code)).get("label", stance_of(state, code)))
@@ -332,7 +332,7 @@ static func stance_words(repo: DataRepository, state: GameState, code: String) -
 	if not e.has("stance_next") or String(e["stance_next"]) == stance_of(state, code):
 		return now
 	var next := String(e["stance_next"])
-	return "%s, %s from tomorrow" % [now, String(_stance_row(repo, next).get("label", next))]
+	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": String(_stance_row(repo, next).get("label", next))})
 
 
 ## A stance's row of data/battle/battle_stances.csv; the default stance's for an
@@ -381,7 +381,7 @@ static func _withdraw_homeward(_repo: DataRepository, state: GameState, _events:
 			if (battle[side] as Array).any(func(code: String) -> bool: return homeward(state, code)):
 				if not battle.has("actions"):
 					battle["actions"] = {}
-				battle["actions"][side] = {"kind": "retreat", "reason": "The host orders a withdrawal"}
+				battle["actions"][side] = {"kind": "retreat", "reason": Msg.make("battle.reason.host_withdraws")}
 
 
 ## The town a foe's host besieges while it waits for its assault: its host
@@ -516,7 +516,7 @@ static func join(repo: DataRepository, state: GameState, battle_id: int, code: S
 	if not b.has("reinforcement_evidence"):
 		b["reinforcement_evidence"] = []
 	b.reinforcement_evidence.append({"unit": code, "side": side, "day": state.absolute_day(),
-		"reason": "This regiment physically joined the existing battle."})
+		"reason": Msg.make("battle.reason.joined")})
 	halt(state, code)
 	original.clear()
 	original.merge(b)
@@ -749,7 +749,7 @@ static func _contact_doctrine(repo: DataRepository, state: GameState, b: Diction
 				var seen := EnemyAi.seen_by(repo, state, host)
 				var visible := opposition.filter(func(c: String) -> bool: return c in seen)
 				var take_fight := not visible.is_empty() and EnemyAi.engages(repo, state, host, visible)
-				b["actions"][side] = {"kind": "attack" if take_fight else "hold", "reason": "Commander follows received doctrine and visible opposition"}
+				b["actions"][side] = {"kind": "attack" if take_fight else "hold", "reason": Msg.make("battle.reason.doctrine")}
 
 
 ## Pure metadata for explicit candidate enrollment; never allocates or moves rows.
@@ -784,7 +784,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 			kind = "attack"
 		if homeward(state, actor) or bool(entry.get("battle_retreat", false)):
 			kind = "retreat"
-		b["actions"][side] = {"kind": kind, "reason": "Received advance plan" if kind == "attack" else "Maintain distance at contact"}
+		b["actions"][side] = {"kind": kind, "reason": Msg.make("battle.reason.advance_plan") if kind == "attack" else Msg.make("battle.reason.keep_distance")}
 	BattleRules.freeze(repo, state, b)
 	BattleFormation.ensure(b)
 	return b
@@ -975,7 +975,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 	for side: String in SIDES:
 		var kind := BattleOrders.kind(b, side)
 		if kind == "attack" and not "attack" in BattleRules.legal_actions(repo, state, int(b["id"]), side):
-			b["actions"][side] = {"kind": "hold", "reason": "Attack is barred by current laws or the frozen agreement"}
+			b["actions"][side] = {"kind": "hold", "reason": Msg.make("battle.reason.attack_barred")}
 			kind = "hold"
 		if kind == "retreat":
 			for code: String in b[side]:
@@ -994,11 +994,11 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			var extra := attack_supply(repo, bite)
 			if ArmySystem.fit_count(repo, state, code) <= 0 or int(entry.get("supplies", 0)) < bite + extra:
 				sufficient = false
-			planned.append({"code": code, "supplies": extra, "reason": "Additional supplies for an actual all-out attack day"})
+			planned.append({"code": code, "supplies": extra, "reason": Msg.make("battle.reason.attack_supplies")})
 		if sufficient:
 			costs.append_array(planned)
 		else:
-			b["actions"][side] = {"kind": "hold", "reason": "Attack falls back to hold: insufficient personnel or carried supplies"}
+			b["actions"][side] = {"kind": "hold", "reason": Msg.make("battle.reason.attack_falls_back")}
 	var engaging := false
 	var unit_actions := {}
 	for side: String in SIDES:
@@ -1251,7 +1251,7 @@ static func combat_context(repo: DataRepository, state: GameState, battle: Dicti
 			if modifier.unit == code and int(modifier.until_day) >= state.absolute_day():
 				@warning_ignore("integer_division")
 				scale = scale * int(modifier.exposure_permille) / 1000
-	return {"kind": kind, "loss_permille": scale, "reason": "Incoming casualties in " + kind + " under current actions, events and agreements"}
+	return {"kind": kind, "loss_permille": scale, "reason": Msg.make("battle.reason.casualties", {"phase": kind})}
 
 
 static func _mark_rout(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> void:
@@ -1260,7 +1260,7 @@ static func _mark_rout(repo: DataRepository, state: GameState, battle: Dictionar
 		Units.record(state, code)["withdrawal_cause"] = "rout"
 	if not battle.has("actions"):
 		battle["actions"] = {}
-	battle["actions"][side] = {"kind": "retreat", "reason": "The side collapses and must leave by a real route"}
+	battle["actions"][side] = {"kind": "retreat", "reason": Msg.make("battle.reason.collapse")}
 	for code: String in battle[side]:
 		start_retreat(repo, state, code, battle)
 
@@ -1304,7 +1304,7 @@ static func start_retreat(repo: DataRepository, state: GameState, code: String, 
 	if TownMilitia.town_of(state, code) != "":
 		# a militia never marches: beaten, it breaks up into its town (player siege spec §5)
 		TownMilitia.disperse(repo, state, code)
-		entry["withdrawal_reason"] = "The militia breaks up into its town"
+		entry["withdrawal_reason"] = Msg.make("battle.reason.militia_breaks")
 		return false
 	if bool(entry.get("battle_retreat", false)):
 		return true if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH else fall_back(repo, state, code, battle)
@@ -1324,11 +1324,11 @@ static func start_retreat(repo: DataRepository, state: GameState, code: String, 
 		var source := "withdrawal:%d:%s:%d" % [int(battle.id), code, state.absolute_day()]
 		battle.abandoned_supplies[source] = {"unit": code, "side": BattleRules.side_of(battle, code),
 			"x_m": at.x, "y_m": at.y, "amount": abandoned,
-			"reason": "Food physically abandoned by the withdrawing rear guard."}
+			"reason": Msg.make("battle.reason.food_abandoned")}
 	if not battle.has("withdrawal_costs"):
 		battle["withdrawal_costs"] = []
 	battle["withdrawal_costs"].append({"code": code, "morale": -loss, "supplies": -abandoned,
-		"reason": "Rear guard abandons stores and morale while yielding the field"})
+		"reason": Msg.make("battle.reason.rear_guard")})
 	return true
 
 
@@ -1441,7 +1441,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 		best_m = m
 		break
 	if best == "":
-		e["withdrawal_reason"] = "No reachable safe destination: the army remains exposed in contact"
+		e["withdrawal_reason"] = Msg.make("battle.reason.no_safe_destination")
 		return false
 	CampSystem.ensure_legacy(repo, state, code)
 	CampSystem.request_departure(state, code, state.absolute_day(), true)
@@ -1479,8 +1479,14 @@ static func call_off(state: GameState, id: int, repo: DataRepository = null, vic
 
 ## Preserve terminal warrant receipts while releasing every unspent reservation.
 ## `members` names the sides when the candidate release has already emptied them.
+## A battle's end, by its code: the key of its words.
+const ENDS := {"town_fallen": "army.warrant.end.town_fallen", "called_off": "army.warrant.end.called_off",
+	"rout_attacker": "army.warrant.end.rout_attacker", "rout_defender": "army.warrant.end.rout_defender",
+	"emptied": "army.warrant.end.emptied"}
+
+
 static func _end(repo: DataRepository, state: GameState, b: Dictionary, why: String, events: Array, left: Array = [], victorious_side := "", members := {}) -> void:
-	BattleOrders.end_battle(repo, state, int(b["id"]), "Battle ended: " + why)
+	BattleOrders.end_battle(repo, state, int(b["id"]), Msg.make("army.warrant.battle_ended", {"end": Msg.make(String(ENDS.get(why, "army.warrant.end.emptied")))}))
 	var att: Array = members.get("att", b["att"])
 	var def: Array = members.get("def", b["def"])
 	var winner := victorious_side

@@ -15,7 +15,7 @@ static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 		var category := String(factor.get("category", ""))
 		if source.strip_edges().is_empty() or seen.has(source):
 			return {"error": "Battle strength source is empty or repeated: " + source}
-		if not CATEGORIES.has(category) or String(factor.get("reason", "")).strip_edges().is_empty():
+		if not CATEGORIES.has(category) or Msg.is_blank(factor.get("reason", "")):
 			return {"error": "Battle strength needs a known category and a reason: " + source}
 		for key: String in ["permille", "min_permille", "max_permille"]:
 			if not factor.get(key) is int:
@@ -117,26 +117,26 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var morale := clampi(int(entry["morale"]) + support, 0, 100)
 	var factors: Array[Dictionary] = [
 		{"category": "training", "source": "unit:training", "permille": int(repo.bal("army_training_base_permille"))
-			+ int(entry["training"]) * int(repo.bal("army_training_step_permille")), "reason": "Training of fit personnel"},
+			+ int(entry["training"]) * int(repo.bal("army_training_step_permille")), "reason": Msg.make("battle.reason.training")},
 		{"category": "morale", "source": "unit:morale", "permille": int(repo.bal("army_morale_base_permille"))
-			+ morale * int(repo.bal("army_morale_step_permille")), "reason": "Current morale including nearby royal support"},
+			+ morale * int(repo.bal("army_morale_step_permille")), "reason": Msg.make("battle.reason.morale")},
 		{"category": "discipline", "source": "unit:discipline", "permille": int(quality["discipline_permille"]),
-			"reason": "Discipline of active fit personnel by identity"},
+			"reason": Msg.make("battle.reason.discipline")},
 		{"category": "supply", "source": "unit:supply", "permille": ArmySystem.supply_score(repo,
-			int(entry["supplies"]), ArmySystem.supply_use(repo, reg, state)), "reason": "Food in hand against living personnel demand"},
+			int(entry["supplies"]), ArmySystem.supply_use(repo, reg, state)), "reason": Msg.make("battle.reason.food")},
 		{"category": "formation_terrain", "source": "unit:terrain", "permille": terrain_permille,
-			"reason": "Equipment-weighted terrain and defensive works"}]
+			"reason": Msg.make("battle.reason.terrain")}]
 	if storm_town != "":
 		@warning_ignore("integer_division")
 		factors.append({"category": "formation_terrain", "source": "town:storming",
 			"permille": storm_weight / equipment if equipment > 0 else 1000,
-			"reason": "storming the %s of %s (%s)" % [storm_works,
-				String((repo.burgs[storm_town] as Dictionary).get("label", storm_town)), ", ".join(storm_arms)]})
+			"reason": Msg.make("battle.reason.storming", {"works": storm_works,
+				"town": storm_town, "items": Array(storm_arms)})})
 	if not siege.is_empty():
 		@warning_ignore("integer_division")
 		factors.append({"category": "formation_terrain", "source": "town:works",
 			"permille": walls_weight / equipment if equipment > 0 else 1000,
-			"reason": "the %s of %s at %d/1000" % [siege["works"], siege["label"], int(siege["integrity"])]})
+			"reason": Msg.make("battle.reason.works", {"works": siege["works"], "place": siege["label"], "integrity": int(siege["integrity"])})})
 	factors.append_array(extra_factors.duplicate(true))
 	for factor: Dictionary in factors:
 		factor["min_permille"] = int(repo.bal("battle_strength_factor_min_permille"))

@@ -363,10 +363,11 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 		match String(e["kind"]):
 			"battle_event":
 				var receipt_row: Dictionary = e.get("receipt", {})
-				var text := String(receipt_row.get("reason", ""))
+				# the choice's reason, then each metric it moved, nested in turn
+				var text: Variant = receipt_row.get("reason", "")
 				for effect: Dictionary in receipt_row.get("effects", []):
 					if effect.has("metric"):
-						text += " %s: %+d." % [String(effect.metric).capitalize(), int(effect.get("delta", 0))]
+						text = Msg.make("letter.battle_event.metric", {"text": text, "metric": String(effect.metric).capitalize(), "delta_signed": int(effect.get("delta", 0))})
 				facts.append(MissiveLog.words(String(e.token), repo.event_titles.get(String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
 				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), letter_words("battle_start",
@@ -421,7 +422,7 @@ static func king_report_payload(repo: DataRepository, state: GameState, events: 
 		if event.get("kind", "") == "end" and state.battle_records.has(str(id)):
 			payload.details = BattleReport.for_realm(repo, state.battle_records[str(id)], realm)
 		if event.get("kind", "") == "raid_spoils":
-			payload.settlements.append({"battle_id": id, "kind": "spoils", "strategic": int(event.get("spoils", 0)), "reason": "Battlefield spoils received at " + String(event.get("place", "the field"))})
+			payload.settlements.append({"battle_id": id, "kind": "spoils", "strategic": int(event.get("spoils", 0)), "reason": Msg.make("letter.battle_spoils_at", {"place": event.get("place", Msg.make("letter.the_field"))})})
 		var active := BattleSystem.battle_by_id(state, id)
 		var codes := {}
 		var participants: Array = active.unit_entries.values() if active.has("unit_entries") else state.battle_records.get(str(id), {}).get("participants", [])

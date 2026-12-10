@@ -1013,8 +1013,8 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		fields.append(["Quartered in", where])
 	# the crown's own regiment's standing order for a fight ("Stance" is the
 	# realms' diplomatic word, so this is the BATTLE stance)
-	var stance := BattleSystem.stance_words(repo, state, code) if reg_known == "full" else ""
-	if stance != "":
+	var stance: Variant = BattleSystem.stance_words(repo, state, code) if reg_known == "full" else ""
+	if not Msg.is_blank(stance):
 		fields.append(["Battle stance", stance])
 	# a foe: when the crown saw it, or what last told of it (Sighting)
 	var sighted := Sighting.card_line(repo, state, code)
