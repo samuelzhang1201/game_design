@@ -282,10 +282,10 @@ func test_every_morale_change_carries_a_reason() -> void:
 		if int(r["morale"]) == 0 or ArmySystem.is_foe(s, code):
 			continue
 		changed += 1
-		assert_ne(String(r["reason"]), "", "the engine gave a reason")
+		assert_ne(Words.text(repo, s, r["reason"]), "", "the engine gave a reason")
 		var label := String(Units.row(repo, code)["label"])
 		assert_string_contains(text, "%s: %d dead, %d wounded; morale %+d (%s)" % [label,
-			int(r["dead"]), int(r["wounded"]), int(r["morale"]), String(r["reason"])])
+			int(r["dead"]), int(r["wounded"]), int(r["morale"]), Words.text(repo, s, r["reason"])])
 	assert_eq(changed, 1, "our side lost heart and says why")
 
 
@@ -327,7 +327,8 @@ func test_the_letter_gives_no_exact_foe_figure() -> void:
 	var text := _text_of(_battle_letters(s)[0])
 	var f_label := String(Units.row(repo, f)["label"])
 	assert_false(text.contains("%s: %d dead" % [f_label, int(fr["dead"])]), "no foe regiment's exact dead")
-	assert_false(text.contains(String(fr["reason"])) and String(fr["reason"]) != String(round_ev["results"][m[1]]["reason"]),
+	var fr_why := Words.text(repo, s, fr["reason"])
+	assert_false(text.contains(fr_why) and fr_why != Words.text(repo, s, round_ev["results"][m[1]]["reason"]),
 		"no foe morale reason")
 	assert_false(text.contains("morale %+d" % int(fr["morale"])) and int(fr["morale"]) != int(round_ev["results"][m[1]]["morale"]),
 		"no foe morale")

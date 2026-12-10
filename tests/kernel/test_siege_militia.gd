@@ -222,7 +222,9 @@ func test_people_conserved_raise_dead_stand_down() -> void:
 	assert_eq(ArmyGround.seat_of(repo, s, f.town), "", "the seat empty again")
 	assert_eq(_urban(s, f.prov), int(f.urban) - 10, "release adds no one")
 	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held), "nobody still reserved")
-	assert_eq(String(s.military_events[code + ":stood_down"]["request"]["reason"]),
+	assert_eq(s.military_events[code + ":stood_down"]["request"]["reason"],
+		Msg.make("army.personnel.militia_stood_down", {"town": f.town}))
+	assert_eq(Words.text(repo, s, s.military_events[code + ":stood_down"]["request"]["reason"]),
 		"militia of %s stood down" % String(repo.burgs[f.town]["label"]))
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 	assert_eq(TownMilitia.stand_down(repo, s), [], "once")
@@ -309,7 +311,7 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	assert_ne(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH, "and never marches")
 	assert_eq(ArmySystem.fit_count(repo, s, code), 0, "its men go home")
 	assert_gt(fit, 0)
-	assert_eq(String(s.military_events[code + ":broke"]["request"]["reason"]),
+	assert_eq(Words.text(repo, s, s.military_events[code + ":broke"]["request"]["reason"]),
 		"militia of %s broke" % String(repo.burgs[f.town]["label"]))
 	assert_eq(BattleSystem.exit_why(repo, s, code, "def", "none", 0), "broken", "the battle reads it broken")
 	assert_eq(TownMilitia.disperse(repo, s, code), 0, "once")
