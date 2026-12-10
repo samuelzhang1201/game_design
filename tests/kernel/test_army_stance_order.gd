@@ -98,7 +98,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 		if String(e["metric"]) == "treasury" and String(e["reason"]).begins_with("a courier rides for"):
 			fee = true
 	assert_true(fee, "the fee is a ledger line with its reason")
-	var card := CourierCard.card(repo, s, int(c["id"]))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	assert_eq(Words.text(repo, s, card["fields"][0][1]), "Stance orders: " + String(repo.battle_stances["hold"]["label"]),
 		"his card says what he carries")
 	assert_eq(String(s.regiments[code]["stance"]), "steady", "nothing changes until he arrives")

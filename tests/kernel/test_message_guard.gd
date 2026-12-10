@@ -254,3 +254,27 @@ func test_map_cards_build_no_sentences() -> void:
 			if two_words.search(s) != null and (s.contains("%") or s.contains("{")):
 				offences.append("map_objects.gd:%d  %s" % [n, s])
 	assert_eq(offences, [], "a card's words are Msg.make(\"card.<what>\", params)")
+
+
+## The war room's builders are messages (I18N.md §9, step 21b): CourierCard,
+## WarFolio, WarGround, WarPieceSlip and WarRoom hold no string of two words
+## or more outside a comment, but a courier card's field names (its card's
+## keys, as a map card's are: step 21a). Their words are Msg.make keys.
+const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd"]
+
+
+func test_the_war_room_builders_write_no_words() -> void:
+	var words := RegEx.create_from_string("\"([^\"]*)\"")
+	var two_words := RegEx.create_from_string("[A-Za-z]{2,} [A-Za-z]{2,}")
+	var offences: Array = []
+	for f: String in WAR_ROOM_BUILDERS:
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			n += 1
+			var code := _code_of(line)
+			if code.contains("push_error(") or code.contains("assert("):
+				continue
+			for m: RegExMatch in words.search_all(code):
+				if two_words.search(m.get_string(1)) != null:
+					offences.append("%s:%d  %s" % [f, n, m.get_string(1)])
+	assert_eq(offences, [], "a war room builder's words are Msg.make(\"<domain>.<what>\", params)")

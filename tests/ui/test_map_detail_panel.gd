@@ -180,7 +180,7 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "courier", "id": int(c["id"])}})
 	await wait_process_frames(1)
 	assert_true(p.visible)
-	assert_eq(p.title_label().text, CourierCard.title(session.kernel.data, session.kernel.state, int(c["id"])))
+	assert_eq(p.title_label().text, Words.text(session.kernel.data, session.kernel.state, CourierCard.title(session.kernel.data, session.kernel.state, int(c["id"]))))
 	assert_not_null(HouseArms.texture_of_kingdom(session.kernel.data, mine), "the realm has arms to fly")
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
 

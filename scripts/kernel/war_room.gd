@@ -176,8 +176,9 @@ static func pennant_of(repo: DataRepository, state: GameState, code: String) -> 
 	return {"at": at, "status": status, "issued": issued}
 
 
-## The slip pinned beside a piece: heads under arms and whole months of stores.
-static func tag_text(repo: DataRepository, state: GameState, code: String) -> String:
+## The slip pinned beside a piece: heads under arms and whole months of stores
+## (the bare figure, or a message the pieces word).
+static func tag_text(repo: DataRepository, state: GameState, code: String) -> Variant:
 	var reg := Units.row(repo, code, state)
 	var heads := group(ArmySystem.under_arms(ArmySystem.headcount(repo, reg), Units.record_or_start(repo, state, code)))
 	var st := Units.record_or_start(repo, state, code)
@@ -185,7 +186,7 @@ static func tag_text(repo: DataRepository, state: GameState, code: String) -> St
 	if st.is_empty() or use <= 0:
 		return heads
 	@warning_ignore("integer_division")  # whole months in hand
-	return "%s · stores %d mo" % [heads, int(st["supplies"]) / use]
+	return Msg.make("war.tag.stores", {"heads": heads, "months": int(st["supplies"]) / use})
 
 
 static func group(n: int) -> String:

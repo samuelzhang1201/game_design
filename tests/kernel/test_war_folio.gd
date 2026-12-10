@@ -184,7 +184,7 @@ func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
 			if String(sec["key"]) != "supply":
 				continue
 			for row: Dictionary in sec["rows"]:
-				if String(row["label"]) == "Line":
+				if _said(row["label"]) == "Line":
 					assert_string_contains(_said(row["text"]), "%s tops it up" % String(repo.burgs[held]["label"]))
 					return
 	fail_test("no standing regiment in a realm town, or no Line row")
@@ -336,7 +336,7 @@ func test_the_brief_names_the_regiment_and_carries_its_glance_rows_in_order() ->
 	var reg := Units.row(repo, code)
 	var b := WarFolio.brief(repo, state, code)
 	assert_eq(String(b["title"]), String(reg["label"]))
-	var labels: Array = (b["rows"] as Array).map(func(r: Dictionary) -> String: return String(r["label"]))
+	var labels: Array = (b["rows"] as Array).map(func(r: Dictionary) -> String: return _said(r["label"]))
 	assert_eq(labels, ["Under arms", "Arms", "Morale", "Supplies", "Line", "Ground", "Order", "Pace"])
 
 

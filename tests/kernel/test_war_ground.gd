@@ -279,7 +279,7 @@ func test_the_slip_names_a_known_hazard_with_its_months_and_effect() -> void:
 	assert_true((r["hazards"] as Array).any(func(h: Dictionary) -> bool: return String(h["id"]) == "pl"))
 	var texts := WarGround.lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
 	assert_true(texts.any(func(t: String) -> bool:
-		return t.begins_with("Test Plague") and t.contains("7 months left") and t.contains(WarGround.hazard_words(repo, "Disease"))))
+		return t.begins_with("Test Plague") and t.contains("7 months left") and t.contains(Words.text(repo, state, WarGround.hazard_words(repo, "Disease")))))
 
 
 func test_the_slip_never_names_an_unknown_hazard() -> void:
@@ -298,9 +298,9 @@ func test_the_slip_never_names_an_unknown_hazard() -> void:
 
 
 func test_hazard_words_by_kind() -> void:
-	assert_string_contains(WarGround.hazard_words(repo, "Disease"), "a month")
-	assert_string_contains(WarGround.hazard_words(repo, "Flood"), "×")
-	assert_eq(WarGround.hazard_words(repo, "Fault"), "no effect on a march")
+	assert_string_contains(Words.text(repo, state, WarGround.hazard_words(repo, "Disease")), "a month")
+	assert_string_contains(Words.text(repo, state, WarGround.hazard_words(repo, "Flood")), "×")
+	assert_eq(WarGround.hazard_words(repo, "Fault"), Msg.make("war.ground.effect.none"))
 
 
 func _texts(r: Dictionary) -> Array:

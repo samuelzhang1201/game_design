@@ -255,7 +255,7 @@ func test_the_headline_words_a_law_courier() -> void:
 
 func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	var c: Dictionary = LawSystem.decree(repo, s, "tax_rate", "7")[0]
-	var card := CourierCard.card(repo, s, int(c["id"]))
+	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	assert_true(String(card["title"]).begins_with("Decree to "), String(card["title"]))
 	assert_false(String(card["title"]).contains("province:"))
 	var carrying := ""
@@ -274,7 +274,7 @@ func test_the_card_says_decree_not_stand_and_no_receipt_is_filed() -> void:
 	var u_sent := LawSystem.decree(repo, s, "plunder", "allow")
 	var unit: Array = u_sent.filter(func(x: Dictionary) -> bool: return not String(x["target"]).begins_with("town:"))
 	if not unit.is_empty():
-		var ucard := CourierCard.card(repo, s, int(unit[0]["id"]))
+		var ucard: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(unit[0]["id"])))
 		assert_true(String(ucard["title"]).begins_with("Decree to "))
 
 

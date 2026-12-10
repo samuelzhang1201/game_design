@@ -135,7 +135,7 @@ func test_the_tag_reads_heads_and_months_of_stores() -> void:
 	var use := ArmySystem.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")
 	var months := int(st["supplies"]) / use
-	assert_eq(WarRoom.tag_text(repo, state, code),
+	assert_eq(Words.text(repo, state, WarRoom.tag_text(repo, state, code)),
 		"%s · stores %d mo" % [WarRoom.group(ArmySystem.headcount(repo, reg)), months])
 
 
@@ -235,7 +235,7 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 		assert_true(pieces.has(c), "%s has its own piece" % c)
 		var reg := Units.row(repo, c, state)
 		assert_eq(pieces[c]["at"], WarRoom.believed_position(repo, state, reg), "%s where it stands" % c)
-		assert_false(WarRoom.tag_text(repo, state, c).contains("regiments"), "%s's tag is its own" % c)
+		assert_false(Words.text(repo, state, WarRoom.tag_text(repo, state, c)).contains("regiments"), "%s's tag is its own" % c)
 	assert_eq(pieces[seat]["at"], Vector2(float(b["x"]), float(b["y"])), "the seat on the town's point")
 
 

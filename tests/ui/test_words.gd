@@ -221,3 +221,45 @@ func test_a_buildings_land_and_prerequisite_are_worded() -> void:
 		{"building": "market", "prereq": "manor_house"})),
 		"The %s needs the %s standing first" % [String(repo.manor_buildings["market"]["label"]).to_lower(),
 			String(repo.manor_buildings["manor_house"]["label"]).to_lower()])
+
+
+## A message whose own params name `n` is read in its key's plural form
+## (Words.text, I18N.md §5 "Plurals"), so its key has one: a count in a key
+## without a plural takes another name. Checks every Msg.make("<key>", {…})
+## the code writes, its own params only (a nested message's are its own).
+func test_a_key_counted_by_n_has_a_plural() -> void:
+	var call := RegEx.create_from_string("Msg\\.make\\(\"(" + DOMAINS + "\\.[a-z0-9_.]*[a-z0-9_])\", \\{")
+	var offences: Array = []
+	var src := _sources()
+	for m: RegExMatch in call.search_all(src):
+		if _top_level_keys(src, m.get_end() - 1).has("n") and not _has_plural(m.get_string(1)):
+			offences.append(m.get_string(1))
+	assert_eq(offences, [], "keys made with a count n but no msgid_plural in " + EN)
+
+
+## Whether the English table gives `key` a msgid_plural.
+func _has_plural(key: String) -> bool:
+	return FileAccess.get_file_as_string(EN).contains("msgid \"%s\"\nmsgid_plural" % key)
+
+
+## The quoted keys at the top level of the dictionary literal opening at `at`.
+static func _top_level_keys(src: String, at: int) -> Array:
+	var out: Array = []
+	var depth := 0
+	var i := at
+	while i < src.length():
+		var ch := src[i]
+		if ch == "\"":
+			var end := src.find("\"", i + 1)
+			if depth == 1 and src.substr(end + 1, 1) == ":":
+				out.append(src.substr(i + 1, end - i - 1))
+			i = end + 1
+			continue
+		if ch in "([{":
+			depth += 1
+		elif ch in ")]}":
+			depth -= 1
+			if depth == 0:
+				return out
+		i += 1
+	return out

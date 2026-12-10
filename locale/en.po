@@ -678,11 +678,85 @@ msgstr "living off the land (law)"
 msgid "conduct.stripped_bare"
 msgstr "{province} is stripped bare; no army can live off it now."
 
+msgid "courier.card.arrives"
+msgid_plural "courier.card.arrives"
+msgstr[0] "in about {n} day"
+msgstr[1] "in about {n} days"
+
+msgid "courier.card.courier_of"
+msgstr "{kind} courier of {kingdom_label}"
+
+msgid "courier.card.spy_errand"
+msgstr "A spy's errand"
+
+msgid "courier.card.spy_of"
+msgstr "Spy of {kingdom_label}"
+
+msgid "courier.card.weather"
+msgstr "{weather} ×{times}"
+
 msgid "courier.carrying"
 msgstr "{orders}"
 
 msgid "courier.decree"
 msgstr "Decree: {law_label} → {value_word}"
+
+msgid "courier.ground.offroad"
+msgstr "Across country"
+
+msgid "courier.ground.river"
+msgstr "On the river"
+
+#. a courier card's words (CourierCard; I18N step 21b)
+msgid "courier.ground.road"
+msgstr "On the road"
+
+msgid "courier.ground.sea"
+msgstr "By water"
+
+msgid "courier.ground.trail"
+msgstr "On a trail"
+
+msgid "courier.kind.ordinary"
+msgstr "Ordinary"
+
+msgid "courier.kind.secret"
+msgstr "Secret"
+
+msgid "courier.order.carry"
+msgid_plural "courier.order.carry"
+msgstr[0] "Orders to carry {n} day"
+msgstr[1] "Orders to carry {n} days"
+
+msgid "courier.order.march"
+msgstr "Orders to march"
+
+msgid "courier.order.seat"
+msgstr "Orders to take the seat"
+
+msgid "courier.order.stance"
+msgstr "Stance orders: {stance_label}"
+
+msgid "courier.order.stand"
+msgstr "Orders to stand"
+
+msgid "courier.order.supply"
+msgstr "Supply orders for {regiment}"
+
+msgid "courier.title.decree"
+msgstr "Decree to {place}"
+
+msgid "courier.title.spy"
+msgstr "Spy bound for {place}"
+
+msgid "courier.title.to_regiment"
+msgstr "Courier to {regiment}"
+
+msgid "courier.title.to_town"
+msgstr "Courier to {town}"
+
+msgid "courier.title.unknown"
+msgstr "A courier"
 
 msgid "court.effect_reason"
 msgstr "{what} {num}: {reason}"
@@ -2488,8 +2562,402 @@ msgstr "The war workshop at {manor} already runs {rate}"
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
 
+msgid "war.folio.arm_heads"
+msgstr "{arm_label} {heads}"
+
+msgid "war.folio.formation"
+msgid_plural "war.folio.formation"
+msgstr[0] "{n} figure — {tier}"
+msgstr[1] "{n} figures — {tier}"
+
+msgid "war.folio.good_against"
+msgstr "good against {items}"
+
+msgid "war.folio.governor"
+msgstr "{character} — runs it at {pct}%, skill {skill}"
+
+msgid "war.folio.ground"
+msgstr "{terrain}, {metres} m"
+
+msgid "war.folio.hazard_toll"
+msgstr "{pct}% to the {hazard}"
+
+msgid "war.folio.height"
+msgstr "{metres} m, {tier}"
+
+msgid "war.folio.holds_against"
+msgstr "holds against {items}"
+
+msgid "war.folio.in_days"
+msgid_plural "war.folio.in_days"
+msgstr[0] "in {n} day"
+msgstr[1] "in {n} days"
+
+msgid "war.folio.in_hand"
+msgid_plural "war.folio.in_hand"
+msgstr[0] "{supplies} ({n} day of {carry})"
+msgstr[1] "{supplies} ({n} days of {carry})"
+
+msgid "war.folio.km_day"
+msgstr "{km} km a day"
+
+msgid "war.folio.label.arms"
+msgstr "Arms"
+
+msgid "war.folio.label.arrives"
+msgstr "Arrives"
+
+msgid "war.folio.label.battle_stance"
+msgstr "Battle stance"
+
+msgid "war.folio.label.bound_for"
+msgstr "Bound for"
+
+msgid "war.folio.label.camp_laws"
+msgstr "The camp laws"
+
+msgid "war.folio.label.drift"
+msgstr "Drift"
+
+msgid "war.folio.label.eaten_today"
+msgstr "Eaten today"
+
+msgid "war.folio.label.fit"
+msgstr "Fit"
+
+msgid "war.folio.label.formation"
+msgstr "Formation"
+
+msgid "war.folio.label.governed_by"
+msgstr "Governed by"
+
+msgid "war.folio.label.ground"
+msgstr "Ground"
+
+msgid "war.folio.label.ground_pace"
+msgstr "Ground pace"
+
+msgid "war.folio.label.heading_for"
+msgstr "Heading for (by today's stores)"
+
+msgid "war.folio.label.height"
+msgstr "Height"
+
+msgid "war.folio.label.in_garrison"
+msgstr "In garrison"
+
+msgid "war.folio.label.in_hand"
+msgstr "In hand"
+
+msgid "war.folio.label.line"
+msgstr "Line"
+
+msgid "war.folio.label.matchups"
+msgstr "Matchups — {arm_label}"
+
+msgid "war.folio.label.morale"
+msgstr "Morale"
+
+msgid "war.folio.label.order"
+msgstr "Order"
+
+msgid "war.folio.label.pace"
+msgstr "Pace"
+
+msgid "war.folio.label.place"
+msgstr "Place"
+
+msgid "war.folio.label.readiness"
+msgstr "Readiness"
+
+msgid "war.folio.label.readiness_parts"
+msgstr "Readiness parts"
+
+msgid "war.folio.label.readiness_weights"
+msgstr "Readiness weights"
+
+msgid "war.folio.label.supplies"
+msgstr "Supplies"
+
+msgid "war.folio.label.supplies_score"
+msgstr "Supplies score"
+
+msgid "war.folio.label.supplies_used"
+msgstr "Supplies used"
+
+msgid "war.folio.label.training"
+msgstr "Training"
+
+#. a WAR ROOM folio row's label (WarFolio; I18N step 21b)
+msgid "war.folio.label.under_arms"
+msgstr "Under arms"
+
+msgid "war.folio.label.weather"
+msgstr "Weather"
+
+msgid "war.folio.label.wounded"
+msgstr "Wounded"
+
+msgid "war.folio.line"
+msgstr "{line_state} from {town}, {km} km"
+
+msgid "war.folio.line_hazards"
+msgstr "{line} ({items})"
+
+msgid "war.folio.morale_of"
+msgstr "{morale} / 100"
+
+msgid "war.folio.no_one"
+msgstr "no one"
+
+msgid "war.folio.no_supply_point"
+msgstr "no supply point"
+
+msgid "war.folio.pace_ready"
+msgstr "{km} km a day · ready {pct}%"
+
+msgid "war.folio.per_month"
+msgstr "{drift} a month"
+
+msgid "war.folio.readiness_parts"
+msgstr "arm 100%, supplies {supplies}%, morale {morale}%, training {grade}"
+
+msgid "war.folio.readiness_weights"
+msgstr "arm {arm}, supplies {supplies}, morale {morale}, training {training}"
+
+msgid "war.folio.stores_days"
+msgid_plural "war.folio.stores_days"
+msgstr[0] "{stores} (≈ {n} day)"
+msgstr[1] "{stores} (≈ {n} days)"
+
+msgid "war.folio.supply_line"
+msgstr "{line_state} from {town}, {times}×, {km} km, {pct}% lost"
+
+msgid "war.folio.terrain_fight"
+msgstr "defends at {defend}%, attacks at {attack}%"
+
+msgid "war.folio.tier.depleted"
+msgstr "depleted"
+
+msgid "war.folio.tier.full"
+msgstr "full strength"
+
+msgid "war.folio.tier.remnants"
+msgstr "remnants"
+
+msgid "war.folio.under_fit"
+msgstr "{under} · {fit} fit"
+
+msgid "war.folio.wary_of"
+msgstr "wary of {items}"
+
+msgid "war.ground.above"
+msgstr "{metres} m above its ground now (×{times})"
+
+msgid "war.ground.afloat"
+msgstr "It cannot march into the sea"
+
+msgid "war.ground.ashore"
+msgstr "A fleet cannot go ashore"
+
+msgid "war.ground.behind_walls"
+msgstr "Behind the walls of {town}"
+
+msgid "war.ground.below"
+msgstr "{metres} m below its ground now (×{times})"
+
+msgid "war.ground.cannot_march"
+msgstr "It cannot march"
+
+msgid "war.ground.effect.morale"
+msgstr "morale held {points} lower here"
+
+msgid "war.ground.effect.none"
+msgstr "no effect on a march"
+
+msgid "war.ground.effect.pace"
+msgstr "marches here go at ×{times}"
+
+msgid "war.ground.effect.supply"
+msgstr "supply lines through it lose {pct}%"
+
+msgid "war.ground.effect.wounds"
+msgstr "regiments here lose about {pct}% a month"
+
+msgid "war.ground.factors"
+msgstr "Defend ×{defend} · Attack ×{attack}"
+
+msgid "war.ground.garrison"
+msgstr "Garrison: {items}"
+
+msgid "war.ground.garrison_camped"
+msgstr "Garrison: {items} · {camped} camped round it"
+
+msgid "war.ground.hazard"
+msgstr "{hazard}: {what}"
+
+msgid "war.ground.hazard_left"
+msgid_plural "war.ground.hazard_left"
+msgstr[0] "{hazard} — {n} month left: {what}"
+msgstr[1] "{hazard} — {n} months left: {what}"
+
+msgid "war.ground.held_by"
+msgstr "{place} — held by {kingdom_label}"
+
+msgid "war.ground.here"
+msgstr "{regiment} here"
+
+msgid "war.ground.in_citadel"
+msgstr "In the citadel of {town}"
+
+msgid "war.ground.in_town"
+msgstr "In {town}"
+
+msgid "war.ground.level"
+msgstr "Level with its ground now"
+
+msgid "war.ground.mark"
+msgstr "{place}, {km} km"
+
+msgid "war.ground.mark_note"
+msgstr "{place}, {km} km — {note}"
+
+msgid "war.ground.mark_toll"
+msgstr "Supply lines within {km} km lose {pct}%"
+
+msgid "war.ground.market"
+msgstr "Market of {place} ({whose}) — food at ×{times}"
+
+msgid "war.ground.no_garrison_camped"
+msgstr "No garrison · {camped} camped round it"
+
+msgid "war.ground.open"
+msgstr "Open field — no road within {km} km"
+
+msgid "war.ground.ours"
+msgstr "ours"
+
+msgid "war.ground.pace"
+msgstr "Pace ×{times} · about {km} km a day"
+
+msgid "war.ground.pace_days"
+msgid_plural "war.ground.pace_days"
+msgstr[0] "Pace ×{times} · about {km} km a day · {n} day away"
+msgstr[1] "Pace ×{times} · about {km} km a day · {n} days away"
+
+msgid "war.ground.road"
+msgstr "On a road"
+
+msgid "war.ground.terrain"
+msgstr "{terrain} · {metres} m"
+
+msgid "war.ground.trade"
+msgstr "Trade: about {gold} gold a month passes"
+
+msgid "war.ground.trail"
+msgstr "On a trail"
+
+#. the WAR ROOM's ground slip (WarGround; I18N step 21b)
+msgid "war.ground.weather"
+msgstr "Weather: {weather}"
+
+msgid "war.ground.works"
+msgstr "Works: {items} ({gold} gold a month)"
+
+msgid "war.ground.works_live"
+msgstr "Works: {items} ({gold} gold a month) (this month: {live})"
+
+msgid "war.plan.against"
+msgstr "{regiment} against it"
+
+msgid "war.plan.attacks"
+msgstr "Attacks as {men} (×{times})"
+
+msgid "war.plan.defends"
+msgstr "Defends as {men} (×{times} {terrain})"
+
+msgid "war.plan.from_above"
+msgstr "It attacks from {metres} m above (×{times})"
+
+msgid "war.plan.from_below"
+msgstr "It attacks from {metres} m below (×{times})"
+
+msgid "war.plan.ground_road"
+msgstr "{terrain} · {metres} m · on a road"
+
+msgid "war.plan.ground_trail"
+msgstr "{terrain} · {metres} m · on a trail"
+
+msgid "war.plan.heads"
+msgstr "{heads} {arm_label} · assumed {grade}"
+
+msgid "war.plan.level"
+msgstr "It attacks level with them"
+
+msgid "war.plan.march_days"
+msgid_plural "war.plan.march_days"
+msgstr[0] "About a day's march"
+msgstr[1] "About {n} days' march"
+
 msgid "war.plan.supposed"
 msgstr "Supposed {arm}"
+
+msgid "war.plan.theirs"
+msgstr "{place} (theirs)"
+
+msgid "war.plan.theirs_ours"
+msgstr "Theirs {theirs} · ours {ours} on this ground"
+
+msgid "war.plan.unknown_side"
+msgstr "Unknown"
+
+msgid "war.slip.broken"
+msgstr "{title}: {why}"
+
+#. a WAR ROOM slip's words (WarPieceSlip, WarGround, WarRoom.tag_text; I18N step 21b)
+msgid "war.slip.fight"
+msgstr "Defend {defend} · Attack {attack} on its ground"
+
+msgid "war.slip.fit"
+msgstr " ({fit} fit)"
+
+msgid "war.slip.garrison"
+msgstr "Garrison"
+
+msgid "war.slip.garrison_of"
+msgstr "Garrison of {town}"
+
+msgid "war.slip.garrison_size"
+msgid_plural "war.slip.garrison_size"
+msgstr[0] "{n} regiment · {men} men"
+msgstr[1] "{n} regiments · {men} men"
+
+msgid "war.slip.men"
+msgstr "{arm_label} · {heads} men{fit}"
+
+msgid "war.slip.readiness"
+msgstr "Readiness {pct}% · Morale {morale}"
+
+msgid "war.slip.ships"
+msgstr "{arm_label} · {heads} ships{fit}"
+
+msgid "war.slip.strength_fight"
+msgstr "{strength} · Defend {defend} · Attack {attack}"
+
+msgid "war.slip.supplies"
+msgstr "Supplies {supplies}"
+
+msgid "war.slip.supplies_days"
+msgid_plural "war.slip.supplies_days"
+msgstr[0] "Supplies {supplies} (≈ {n} day)"
+msgstr[1] "Supplies {supplies} (≈ {n} days)"
+
+msgid "war.tag.stores"
+msgstr "{heads} · stores {months} mo"
+
+#. clauses of one sentence, joined by words.semi
+msgid "words.clauses"
+msgstr "{clauses}"
 
 msgid "words.comma"
 msgstr ", "
@@ -2499,8 +2967,15 @@ msgid_plural "words.days"
 msgstr[0] "{n} day"
 msgstr[1] "{n} days"
 
+#. parts said one after another, joined by words.sep
+msgid "words.list"
+msgstr "{parts}"
+
 msgid "words.or"
 msgstr " or "
+
+msgid "words.semi"
+msgstr "; "
 
 #. joins the items of a list param
 msgid "words.sep"

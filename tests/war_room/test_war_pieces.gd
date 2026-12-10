@@ -152,7 +152,7 @@ func test_a_land_piece_is_its_arms_wooden_piece_with_its_tag() -> void:
 		assert_eq(piece.scene_file_path, GameArt.path(GameArt.WAR_PIECES, key), "%s stands as its %s piece" % [code, key])
 		assert_null(node.get_node_or_null("Figures"), "no tin figures")
 		assert_null(node.get_node_or_null("Base"), "the plinth is the piece's own")
-		assert_eq((node.get_node("Tag") as Label3D).text, WarRoom.tag_text(repo, state, code))
+		assert_eq((node.get_node("Tag") as Label3D).text, Words.text(repo, state, WarRoom.tag_text(repo, state, code)))
 		seen += 1
 	assert_gt(seen, 0, "the home sheet holds a land regiment")
 
@@ -424,7 +424,7 @@ func test_a_regiment_that_loses_men_keeps_its_piece_and_its_tag_says_so() -> voi
 	assert_false(Personnel.move(repo, state, code, "fit", "wounded", ArmySystem.fit_count(repo, state, code) * 4 / 10).has("error"))
 	view.refresh()
 	assert_eq(pieces.piece(code), before, "one piece a regiment, whatever its strength")
-	assert_eq((before.get_node("Tag") as Label3D).text, WarRoom.tag_text(repo, state, code))
+	assert_eq((before.get_node("Tag") as Label3D).text, Words.text(repo, state, WarRoom.tag_text(repo, state, code)))
 
 func test_a_push_in_flight_to_the_same_place_is_not_restarted() -> void:
 	view.lay_sheet(_home_sheet())

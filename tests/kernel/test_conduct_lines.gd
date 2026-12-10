@@ -154,13 +154,13 @@ func test_under_arms_excludes_the_deserted() -> void:
 	assert_false(Personnel.move(repo, state, code, "fit", "dead", 10).has("error"))
 	_desert(20)
 	var want := WarRoom.group(heads - 30)
-	assert_eq(_brief_rows()["Under arms"], want)
+	assert_eq(_brief_rows()["war.folio.label.under_arms"], want)
 	var comp := {}
 	for s: Dictionary in WarFolio.sections(repo, state, code):
 		if String(s["key"]) == "composition":
 			for row: Dictionary in s["rows"]:
 				comp[_name(row["label"])] = row["text"]
-	assert_eq(comp["Under arms"], want)
+	assert_eq(comp["war.folio.label.under_arms"], want)
 	var card := MapObjects.army_card(repo, code, state)
 	var shown := ""
 	for f: Array in card["fields"]:
@@ -172,7 +172,7 @@ func test_under_arms_excludes_the_deserted() -> void:
 func test_under_arms_never_below_nothing() -> void:
 	_desert(ArmySystem.fit_count(repo, state, code))
 	assert_true(Personnel.move(repo, state, code, "fit", "released", 1).has("error"), "cannot release more than remain")
-	assert_eq(_brief_rows()["Under arms"], "0")
+	assert_eq(_brief_rows()["war.folio.label.under_arms"], "0")
 
 
 func test_the_card_names_the_state_and_the_deserted() -> void:

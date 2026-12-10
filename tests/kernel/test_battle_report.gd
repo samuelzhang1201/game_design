@@ -482,7 +482,7 @@ func test_under_arms_does_not_count_the_dead() -> void:
 	for sec: Dictionary in WarFolio.sections(repo, s, code):
 		if String(sec["key"]) == "composition":
 			for r: Dictionary in sec["rows"]:
-				rows[String(r["label"])] = String(r["text"])
+				rows[Words.text(repo, s, r["label"])] = Words.text(repo, s, r["text"])
 	assert_eq(rows["Under arms"], WarRoom.group(heads - 123))
 	assert_eq(rows["Fit"], WarRoom.group(heads - 123 - 45))
 

@@ -2394,3 +2394,40 @@ given) is 21e's. `test_message_guard` checks that `MapObjects` builds no `%`- or
 - A `MapObjects` card holds messages: a screen words it with `Words.worded` (or a field
   with `Words.text`) before it prints it; a test compares the worded card.
 - `MapObjects.landmark_lines` returns an `Array`; `holdings_text` returns a message.
+
+## Step 21b — the war room's builders carry messages
+
+**Date:** 2026-12-10. Issue #556. The WAR ROOM's builders wrote the English the room
+shows: a courier's title and cargo ("Courier to …", "Orders to carry 10 days"), the
+folio's rows ("Under arms", "4,200 · 3,900 fit"), the ground slip ("Open field — no road
+within 2 km", "Pace ×0.80 · about 18 km a day · 3 days away"), a supposed piece's slip,
+a piece's slip ("Readiness 81% · Morale 75") and a piece's tag ("4,200 · stores 3 mo").
+
+### What changed
+
+| Before | After |
+|---|---|
+| `CourierCard.title`, the cargo, the card's values and subtitle: English | messages (`courier.title.*`, `courier.order.*`, `courier.card.*`, `courier.ground.*`, `courier.kind.*`); `title` returns a message |
+| `WarFolio`'s row labels and texts: English, but for the rows from word tables | `war.folio.label.*` (a row's label), `war.folio.*` (its text) |
+| `WarGround.lines` / `plan_lines`, `hazard_words`, `side_label` ("Unknown"): English | `war.ground.*`, `war.ground.effect.*`, `war.plan.*`; `hazard_words` returns a message, `side_label` a data label or a message |
+| `WarPieceSlip.lines`, `supplies_text`: English | `war.slip.*`; `supplies_text` returns a message |
+| `WarRoom.tag_text`: English | the bare figure, or `war.tag.stores` |
+| the war pieces' tags and the plan form's side list printed the builder's String | they word it (`Words.text`) |
+| `Words`: a list param joined by `words.sep` or `words.comma` | also `words.semi` for a list named `clauses` |
+
+The hover slip, the folio panel, the plan desk and the detail panel already worded
+every line, row and card. A courier card's field names stay its keys, as a map card's
+do (21a). Words other files build are nested as they come and move in their own steps:
+`SupplyLines`' line words, `ArmySystem.terrain_label` / `ground_word`,
+`BattleSystem.stance_words`, `Weather.describe_kind`, `Intel.place_label`, a hazard's
+label. `test_message_guard` checks that the five builders hold no string of two words
+outside a comment.
+
+### Breaking changes for anyone with work in progress
+
+- `CourierCard.title`, `WarGround.hazard_words`, `WarPieceSlip.supplies_text` return a
+  message; `WarGround.side_label`, `WarRoom.tag_text` and `CourierCard.weather_short` a
+  String or a message. A reader words them with `Words.text`.
+- A `WarFolio` row's label is a message: a test that keys rows by label words it first.
+- A key with a param named `n` is read in its plural form (`Words.text`); a count in a
+  key without a plural takes another name.

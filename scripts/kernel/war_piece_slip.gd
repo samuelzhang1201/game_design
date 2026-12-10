@@ -45,7 +45,7 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 		var r: Dictionary = readings[0]
 		out.append({"text": String(r["label"]), "kind": "title"})
 		out.append({"text": _strength(repo, r), "kind": "sub"})
-		out.append({"text": "Defend %s · Attack %s on its ground" % [Intel.num(int(r["defend"])), Intel.num(int(r["attack"]))],
+		out.append({"text": Msg.make("war.slip.fight", {"defend": Intel.num(int(r["defend"])), "attack": Intel.num(int(r["attack"]))}),
 			"kind": "line"})
 		out.append({"text": _readiness(r), "kind": "line"})
 		out.append({"text": supplies_text(r), "kind": "line"})
@@ -57,41 +57,40 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 	var heads := 0
 	for r: Dictionary in readings:
 		heads += int(r["heads"])
-	var where := String((repo.burgs.get(town, {}) as Dictionary).get("label", ""))
-	out.append({"text": "Garrison of %s" % where if where != "" else "Garrison", "kind": "title"})
-	out.append({"text": "%d regiments · %s men" % [readings.size(), Intel.num(heads)], "kind": "sub"})
+	var known := repo.burgs.has(town) and String((repo.burgs[town] as Dictionary).get("label", "")) != ""
+	out.append({"text": Msg.make("war.slip.garrison_of", {"town": town}) if known else Msg.make("war.slip.garrison"), "kind": "title"})
+	out.append({"text": Msg.make("war.slip.garrison_size", {"n": readings.size(), "men": Intel.num(heads)}), "kind": "sub"})
 	for r: Dictionary in readings:
 		out.append({"text": "", "kind": "rule"})
 		out.append({"text": String(r["label"]), "kind": "rubric"})
-		out.append({"text": "%s · Defend %s · Attack %s" % [_strength(repo, r), Intel.num(int(r["defend"])),
-			Intel.num(int(r["attack"]))], "kind": "line"})
-		out.append({"text": "%s · %s" % [_readiness(r), supplies_text(r)], "kind": "line"})
+		out.append({"text": Msg.make("war.slip.strength_fight", {"strength": _strength(repo, r), "defend": Intel.num(int(r["defend"])),
+			"attack": Intel.num(int(r["attack"]))}), "kind": "line"})
+		out.append({"text": Msg.make("words.list", {"parts": [_readiness(r), supplies_text(r)]}), "kind": "line"})
 		var broken: Dictionary = r.get("line_broken", {})
 		if not broken.is_empty():
-			out.append({"text": "%s: %s" % [broken["title"], broken["text"]], "kind": "line"})
+			out.append({"text": Msg.make("war.slip.broken", {"title": broken["title"], "why": broken["text"]}), "kind": "line"})
 	return out
 
 
-## "Supplies 1,240 (≈ 18 days)" (the bracket's spaces unbreakable); a banner that eats nothing, the bare figure.
-static func supplies_text(r: Dictionary) -> String:
-	var text := "Supplies %s" % Intel.num(int(r["supplies"]))
+## "Supplies 1,240 (≈ 18 days)" (the bracket's spaces unbreakable, in the
+## words); a banner that eats nothing, the bare figure. A message.
+static func supplies_text(r: Dictionary) -> Dictionary:
 	var days := int(r["days"])
 	if days >= 0:
-		text += " (≈\u00a0%d\u00a0day%s)" % [days, "" if days == 1 else "s"]   # never broken apart
-	return text
+		return Msg.make("war.slip.supplies_days", {"supplies": Intel.num(int(r["supplies"])), "n": days})
+	return Msg.make("war.slip.supplies", {"supplies": Intel.num(int(r["supplies"]))})
 
 
-## "Cavalry · 1,600 men (1,550 fit)"; a fleet counts its ships.
-static func _strength(repo: DataRepository, r: Dictionary) -> String:
+## "Cavalry · 1,600 men (1,550 fit)"; a fleet counts its ships. A message.
+static func _strength(repo: DataRepository, r: Dictionary) -> Dictionary:
 	var arm := String(r["arm"])
-	var arm_label := String((repo.resource_icons.get(arm, {}) as Dictionary).get("label", arm.capitalize()))
-	var text := "%s · %s %s" % [arm_label, Intel.num(int(r["heads"])), "ships" if bool(r["naval"]) else "men"]
-	if int(r["fit"]) < int(r["heads"]):
-		text += " (%s fit)" % Intel.num(int(r["fit"]))
-	return text
+	var p := {"arm_label": String((repo.resource_icons.get(arm, {}) as Dictionary).get("label", arm.capitalize())),
+		"heads": Intel.num(int(r["heads"])),
+		"fit": Msg.make("war.slip.fit", {"fit": Intel.num(int(r["fit"]))}) if int(r["fit"]) < int(r["heads"]) else ""}
+	return Msg.make("war.slip.ships", p) if bool(r["naval"]) else Msg.make("war.slip.men", p)
 
 
-## "Readiness 81% · Morale 75"
-static func _readiness(r: Dictionary) -> String:
+## "Readiness 81% · Morale 75", a message.
+static func _readiness(r: Dictionary) -> Dictionary:
 	@warning_ignore("integer_division")  # whole per cent
-	return "Readiness %d%% · Morale %d" % [int(r["readiness"]) / 10, int(r["morale"])]
+	return Msg.make("war.slip.readiness", {"pct": int(r["readiness"]) / 10, "morale": int(r["morale"])})
