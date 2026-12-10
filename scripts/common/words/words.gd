@@ -58,7 +58,13 @@ static func text(data: DataRepository, state: GameState, m: Variant) -> String:
 	var params: Dictionary = (m as Dictionary).get("params", {})
 	var template := String(TranslationServer.translate_plural(key, key, int(params["n"]))) \
 		if params.has("n") else String(TranslationServer.translate(key))
-	return template.format(args(data, state, params))
+	var filled := args(data, state, params)
+	if template.contains("_realm}"):   # a realm slot (invariant 5): the map pack's name
+		var slots := data.realm_vars()
+		for slot: String in slots:
+			if not filled.has(slot):
+				filled[slot] = slots[slot]
+	return template.format(filled)
 
 
 ## The word for a code from a table of code words: `prefix`.`code`

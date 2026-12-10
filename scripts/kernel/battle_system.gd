@@ -1057,10 +1057,9 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 					tier["unit_morale_permille"][code] = BattleRanged.incoming_permille(repo, state, b, side, code)
 			@warning_ignore("integer_division")
 			tier[key] = base_loss * int(context["loss_permille"]) / 1000
-		# the round's reason stays a sentence until the letters move (I18N.md §9,
-		# step 20): the battle letter quotes it through its data template
-		var reason := "%s at %s, battle day %d; attacker %s, defender %s" % [String(tier.get("tier", "")).replace("_", " "),
-			place_label(repo, state, b), n, contexts["att"]["kind"], contexts["def"]["kind"]]
+		var reason := Msg.make("army.personnel.battle_round", {"outcome": String(tier.get("tier", "")).replace("_", " "),
+			"place": place_label(repo, state, b), "day": n, "attacker": String(contexts["att"]["kind"]),
+			"defender": String(contexts["def"]["kind"])})
 		pending = {"day": today, "round": n, "att": att.duplicate(), "def": def.duplicate(), "tier": tier,
 			"att_power": a_pow, "def_power": d_pow, "odds": odds, "roll": draw, "eff": eff,
 			"contexts": contexts, "reason": reason, "costs": costs, "unit_actions": unit_actions}

@@ -44,12 +44,14 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 	if not pending.is_empty() and String(pending.get("selected", "")) == "":
 		out["decision"] = decision(repo, state, pending)
 	for report: Dictionary in state.king_state.get("battle_reports", []):
-		var lines: PackedStringArray = [String(report.get("title", "Battlefield report"))]
+		# the report's title and its facts' texts, each a message or a sentence: the
+		# battle panel words and joins them (I18N.md §9, step 20c)
+		var lines: Array = [report.get("title", Msg.make("letter.title.king_report"))]
 		for fact: Dictionary in report.get("facts", []):
-			lines.append(String(fact.get("text", "")))   # battle reports' facts are sentences
+			lines.append(fact.get("text", ""))
 		out["reports"].append({"battle_id": int(report.get("battle_id", -1)),
 			"day": int(report.get("day", 0)), "received_day": int(report.get("received_day", 0)),
-			"text": "\n".join(lines)})
+			"lines": lines})
 	out.detailed_reports = detailed_reports(state, realm)
 	out["prisoners"] = prisoner_view(repo, state, realm)
 	for token: String in state.battle_events:
@@ -58,7 +60,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 		var receipt: Dictionary = record.get("receipt", {})
 		out["reports"].append({"token": token, "battle_id": int(record.get("battle_id", -1)),
 			"day": int(record.get("day", 0)), "received_day": int(record["received_day"]),
-			"text": "%s — %s. %s" % [repo.event_titles.get(String(record.get("event_id", "")), "Battlefield report"), record["selected"], receipt.get("reason", "")]})
+			"lines": ["%s — %s. %s" % [repo.event_titles.get(String(record.get("event_id", "")), "Battlefield report"), record["selected"], receipt.get("reason", "")]]})
 	return out
 
 ## A unit's place in its battle's sequence, for the view and any text: "forming" (walking to its
