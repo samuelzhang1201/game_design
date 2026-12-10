@@ -18,7 +18,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 				var commander := UnitRoster.commander_of(state, code)
 				var unit := {"code": code, "label": String(Units.row(repo, code, state).get("label", code)),
 					"known": not reading.is_empty(),
-					"commander": state.characters[commander].display_name if state.characters.has(commander) else "The field officers"}
+					"commander": state.characters[commander].display_name if state.characters.has(commander) else Msg.make("battle.field_officers")}
 				if not reading.is_empty():
 					for key: String in ["fit", "wounded", "morale", "supplies"]: unit[key] = int(reading[key])
 					unit["observed_day"] = int(reading.day)
@@ -60,7 +60,8 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 		var receipt: Dictionary = record.get("receipt", {})
 		out["reports"].append({"token": token, "battle_id": int(record.get("battle_id", -1)),
 			"day": int(record.get("day", 0)), "received_day": int(record["received_day"]),
-			"lines": ["%s — %s. %s" % [repo.event_titles.get(String(record.get("event_id", "")), "Battlefield report"), record["selected"], receipt.get("reason", "")]]})
+			"lines": [Msg.make("battle.report_line", {"title": repo.event_titles.get(String(record.get("event_id", "")), Msg.make("battle.title.report")),
+				"choice": record["selected"], "reason": receipt.get("reason", "")})]})
 	return out
 
 ## A unit's place in its battle's sequence, for the view and any text: "forming" (walking to its
@@ -138,7 +139,7 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 		var record: Dictionary = state.battle_events.get(out["token"], {})
 		var id := String(record.get("event_id", ""))
 		out["event_id"] = id
-		out["title"] = String(repo.event_titles.get(id, "Battlefield decision"))
+		out["title"] = repo.event_titles.get(id, Msg.make("battle.title.decision"))   # a data title, or a message
 		out["scene"] = String(repo.event_scenes.get(id, ""))
 		out["art_key"] = String(repo.battle_events.get(id, {}).get("art_key", ""))
 		out["options"] = BattleEvents.choices_for(repo, state, record)
@@ -217,7 +218,7 @@ static func _task_row(repo: DataRepository, state: GameState, record: Dictionary
 	var target := String(request["target_unit"])
 	return {"id": String(request["id"]), "sequence": int(record["sequence"]), "status": String(record["status"]),
 		"reason": record.get("reason", ""),
-		"task": "Cancel task" if task == "cancel" else String(repo.battle_behaviors.get(task, {}).get("label", task)),
+		"task": Msg.make("battle.task.cancel") if task == "cancel" else String(repo.battle_behaviors.get(task, {}).get("label", task)),
 		"target": "" if target == "" else String(Units.row(repo, target, state).get("label", target)),
 		"formation": String(repo.battle_formations.get(String(request["formation"]), {}).get("label", ""))}
 
@@ -241,13 +242,14 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 		"filing_gold": int(OrderCosts.gold_of(repo, action)), "courier_gold": actions._fee_for(state, code),
 		"local": KingSystem.can_command(repo, state, code)}
 
-static func effect_text(kind: String, row: Dictionary) -> String:
+## What a side action does, a message ("" for a kind with no words).
+static func effect_text(kind: String, row: Dictionary) -> Variant:
 	match kind:
-		"attack": return "Attack %d‰; defence %d‰; extra carried supplies %d‰ each attack day. Commits available reserves." % [int(row["attack_permille"]), int(row["defence_permille"]), int(row["extra_supply_permille"])]
-		"hold": return "Defence %d‰. Holds the line, consumes normal supplies and gives up pursuit." % int(row["defence_permille"])
-		"inspire": return "+%d morale, +%d more with the king present; %d days of resistance, %d days cooldown. The reserved reward is paid on arrival." % [int(row["morale_gain"]), int(row["king_morale_bonus"]), int(row["inspire_duration_days"]), int(row["cooldown_days"])]
-		"retreat": return "Withdraw along a real route, yielding ground and losing morale and stores. Camp departure and lawful pursuit still apply."
-		"surrender": return "If accepted, surrender all surviving troops and their equipment. Rejection preserves the current action."
+		"attack": return Msg.make("battle.effect.attack", {"attack": int(row["attack_permille"]), "defence": int(row["defence_permille"]), "supply": int(row["extra_supply_permille"])})
+		"hold": return Msg.make("battle.effect.hold", {"defence": int(row["defence_permille"])})
+		"inspire": return Msg.make("battle.effect.inspire", {"morale": int(row["morale_gain"]), "king": int(row["king_morale_bonus"]), "resist_days": int(row["inspire_duration_days"]), "cooldown_days": int(row["cooldown_days"])})
+		"retreat": return Msg.make("battle.effect.retreat")
+		"surrender": return Msg.make("battle.effect.surrender")
 	return ""
 
 static func map_snapshot(repo: DataRepository, state: GameState, realm: String) -> Dictionary:
@@ -315,7 +317,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"): continue
 			named.append({"id": person, "name": character.display_name if character != null else person})
-		out.append({"id": id, "holder_code": holder, "holder_label": String(Units.row(repo, holder, state).get("label", holder)) if holder != "" else "Released to civilian life",
+		out.append({"id": id, "holder_code": holder, "holder_label": String(Units.row(repo, holder, state).get("label", holder)) if holder != "" else Msg.make("battle.prisoner.released"),
 			"holder_realm": holder_realm, "holder_realm_label": repo.realm_label(holder_realm) if holder_realm != "" else "",
 			"captor_code": PrisonerSystem.captor_of(batch), "origin_realm": batch.get("origin_realm", ""),
 			"origin_label": repo.realm_label(String(batch.get("origin_realm", ""))),
@@ -365,7 +367,7 @@ static func prisoner_view(repo: DataRepository, state: GameState, realm: String)
 		if not realm in row.get("frozen", {}).get("required_parties", []): continue
 		var visible := PrisonerCommunications.projection(state, id)
 		for payment: Dictionary in visible.result.get("payments", []):
-			payment["holder_label"] = String(Units.row(repo, String(payment.get("holder_code", "")), state).get("label", "The holding regiment"))
+			payment["holder_label"] = Units.row(repo, String(payment.get("holder_code", "")), state).get("label", Msg.make("battle.prisoner.holding"))
 		proposals.append({"id": id, "kind": row.request.kind, "status": visible.status, "reason": visible.reason, "request": row.request.duplicate(true),
 			"required_parties": row.frozen.required_parties.duplicate(), "consents": visible.consents,
 			"result": visible.result, "valuation": row.get("proposal_result", {}).get("valuation", {}).duplicate(true)})

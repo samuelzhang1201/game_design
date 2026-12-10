@@ -20,7 +20,7 @@ static func factor(repo: DataRepository, state: GameState, code: String, enemies
 		fit.append(ArmySystem.fit_permille(repo, state, String(enemy)))
 	return {"source": "matchup:arms", "category": "formation_terrain",
 		"permille": permille(repo, Units.row(repo, code, state), foes, attacking, fit),
-		"reason": "This unit's arms against the arms opposite (data/army/army_matchups.csv)"}
+		"reason": Msg.make("battle.reason.matchup")}
 
 
 ## `own` and each of `foes` are rows of arm -> count (a regiment row will do); `foe_fit[i]` is

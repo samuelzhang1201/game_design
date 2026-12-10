@@ -507,7 +507,7 @@ func test_no_safe_town_leaves_withdrawing_army_exposed() -> void:
 	assert_true(_in_battle(s, p), "no destination: it stays in contact")
 	assert_ne(ArmySystem.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "no town to march for: it halts")
 	assert_false(s.regiments[p].has("disengaged_until"))
-	assert_ne(String(s.regiments[p].get("withdrawal_reason", "")), "")
+	assert_false(Msg.is_blank(s.regiments[p].get("withdrawal_reason", "")))
 	_next_day(s)
 	BattleSystem.settle_day(repo, s)
 	assert_true(_in_battle(s, p), "still exposed next morning")

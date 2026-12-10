@@ -58,7 +58,7 @@ func test_opposite_orientation_remaps_the_side_and_delivers() -> void:
 	assert_eq(rec.merge_remap.from_side, "def")
 	assert_eq(rec.merge_remap.to_side, "att")
 	assert_eq(int(rec.merge_remap.from_battle), 2)
-	assert_ne(String(rec.merge_remap.reason), "")
+	assert_false(Msg.is_blank(rec.merge_remap.reason))
 	assert_eq(rec.targets, [f.p2])
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "w2").status, "delivered")
 	assert_eq(f.state.battles[0].actions.att.order_id, "w2")

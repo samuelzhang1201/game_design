@@ -330,7 +330,7 @@ func test_empty_attack_stores_fall_back_without_free_bonus_or_draw() -> void:
 	var before := state.rng.to_dict()
 	BattleSystem.settle_day(repo, state)
 	assert_eq(BattleOrders.kind(b, "att"), "hold")
-	assert_string_contains(String(b["actions"]["att"]["reason"]), "insufficient")
+	assert_string_contains(Words.text(repo, state, b["actions"]["att"]["reason"]), "insufficient")
 	assert_eq(int(b["rounds"]), 0)
 	assert_eq(state.rng.to_dict(), before)
 
@@ -370,7 +370,7 @@ func test_withdrawal_has_no_straight_line_fallback_across_water() -> void:
 	assert_false(BattleSystem.start_retreat(repo, state, code, b))
 	assert_ne(String(state.regiments[code]["order"]), ArmySystem.ORDER_MARCH)
 	assert_false(bool(state.regiments[code].get("battle_retreat", false)))
-	assert_string_contains(String(state.regiments[code].get("withdrawal_reason", "")), "No reachable")
+	assert_string_contains(Words.text(repo, state, state.regiments[code].get("withdrawal_reason", "")), "No reachable")
 
 func test_a_blocked_withdrawal_replans_without_charging_its_cost_again() -> void:
 	var state := _battle()

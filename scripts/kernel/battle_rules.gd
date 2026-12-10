@@ -17,7 +17,7 @@ static func negotiate(ours: Dictionary, theirs: Dictionary) -> Dictionary:
 			agreed[id] = ours[id].duplicate(true) if ours[id] is Dictionary else ours[id]
 		else:
 			rejected[id] = {"ours": ours.get(id), "theirs": theirs.get(id),
-				"reason": "Received policies or complete conditions differ."}
+				"reason": Msg.make("battle.reason.parley_differs")}
 	return {"agreed": agreed, "rejected": rejected}
 
 ## Freeze once at contact. Later laws, commanders and reinforcements inherit it.
@@ -50,7 +50,7 @@ static func freeze(repo: DataRepository, state: GameState, battle: Dictionary) -
 	result["received"] = received
 	result["representatives"] = representatives
 	result["proposals"] = proposals
-	result["reason"] = "Commanders negotiate under received military laws at first contact."
+	result["reason"] = Msg.make("battle.reason.parley")
 	battle["parley"] = result
 	ensure_parties(battle)
 

@@ -239,8 +239,32 @@ msgstr "search travel is waiting"
 msgid "army.task.task_reached"
 msgstr "the {kind} task reached the unit (revision {revision})"
 
+msgid "army.warrant.battle_ended"
+msgstr "Battle ended: {end}"
+
+msgid "army.warrant.end.called_off"
+msgstr "called off"
+
+msgid "army.warrant.end.emptied"
+msgstr "no one is left to fight"
+
+msgid "army.warrant.end.rout_attacker"
+msgstr "the attackers are routed"
+
+msgid "army.warrant.end.rout_defender"
+msgstr "the defenders are routed"
+
+msgid "army.warrant.end.town_fallen"
+msgstr "the town has fallen"
+
 msgid "army.warrant.executed"
 msgstr "The battlefield warrant is executed once: {action}."
+
+msgid "army.warrant.orders"
+msgstr "The last delivered lawful warrant orders {action}."
+
+msgid "army.warrant.reward_gone"
+msgstr "The promised reward is no longer available."
 
 msgid "army.warrant.reward_paid"
 msgstr "The delivered battlefield reward is paid to the troops."
@@ -251,11 +275,224 @@ msgstr "The troops receive their promised reward and battlefield encouragement."
 msgid "army.warrant.reward_reserved"
 msgstr "The battlefield reward is reserved until the warrant arrives."
 
+msgid "army.warrant.side_moved"
+msgstr "Battle {battle_id} joined another field: the warrant's side {side_from} is now side {side_to}."
+
+msgid "army.warrant.surrender_king"
+msgstr "The king cannot enter the prisoner roster."
+
+msgid "army.warrant.surrender_no_captor"
+msgstr "No opposing army can accept surrender."
+
+msgid "army.warrant.surrender_nobody"
+msgstr "There are no surviving personnel to surrender."
+
 msgid "army.warrant.surrender_refused"
 msgstr "The opposing commander refuses surrender; the prior order continues."
 
 msgid "attribute.reason.manor_sold"
 msgstr "sold {manor} to the crown"
+
+msgid "battle.choice.barred"
+msgstr "The received military law or frozen agreement bars this action."
+
+msgid "battle.choice.food_gone"
+msgstr "The captured food is no longer available."
+
+msgid "battle.choice.no_gold"
+msgstr "The treasury cannot afford this choice after promised rewards."
+
+msgid "battle.choice.no_reserve"
+msgstr "No fit reserve is waiting on this battlefield."
+
+msgid "battle.choice.not_this_event"
+msgstr "This choice does not belong to this event."
+
+msgid "battle.choice.reinforcement_spent"
+msgstr "This reinforcement has already been committed or retained."
+
+#. why a battle event's choice is refused (BattleEvents.choices_for; I18N step 21c)
+msgid "battle.choice.unit_gone"
+msgstr "The affected regiment is no longer on this battlefield."
+
+msgid "battle.effect.attack"
+msgstr "Attack {attack}‰; defence {defence}‰; extra carried supplies {supply}‰ each attack day. Commits available reserves."
+
+msgid "battle.effect.hold"
+msgstr "Defence {defence}‰. Holds the line, consumes normal supplies and gives up pursuit."
+
+msgid "battle.effect.inspire"
+msgstr "+{morale} morale, +{king} more with the king present; {resist_days} days of resistance, {cooldown_days} days cooldown. The reserved reward is paid on arrival."
+
+msgid "battle.effect.retreat"
+msgstr "Withdraw along a real route, yielding ground and losing morale and stores. Camp departure and lawful pursuit still apply."
+
+msgid "battle.effect.surrender"
+msgstr "If accepted, surrender all surviving troops and their equipment. Rejection preserves the current action."
+
+#. a battle's words (BattlePresentation; I18N step 21c)
+msgid "battle.field_officers"
+msgstr "The field officers"
+
+msgid "battle.prisoner.holding"
+msgstr "The holding regiment"
+
+msgid "battle.prisoner.released"
+msgstr "Released to civilian life"
+
+msgid "battle.reason.advance_plan"
+msgstr "Received advance plan"
+
+msgid "battle.reason.attack_barred"
+msgstr "Attack is barred by current laws or the frozen agreement"
+
+msgid "battle.reason.attack_falls_back"
+msgstr "Attack falls back to hold: insufficient personnel or carried supplies"
+
+msgid "battle.reason.attack_supplies"
+msgstr "Additional supplies for an actual all-out attack day"
+
+msgid "battle.reason.camp"
+msgstr "Camp at its real saved site"
+
+msgid "battle.reason.casualties"
+msgstr "Incoming casualties in {phase} under current actions, events and agreements"
+
+msgid "battle.reason.collapse"
+msgstr "The side collapses and must leave by a real route"
+
+msgid "battle.reason.command_union"
+msgstr "Battles merged: {character} commands the {side} side by {by}."
+
+msgid "battle.reason.commander_chose"
+msgstr "Commander {character} chose {choice} from lawful affordable options using own morale, skills and personality. {reason}"
+
+msgid "battle.reason.detachment_holds"
+msgstr "New living-cap detachment holds pending a received unit task"
+
+msgid "battle.reason.discipline"
+msgstr "Discipline of active fit personnel by identity"
+
+msgid "battle.reason.doctrine"
+msgstr "Commander follows received doctrine and visible opposition"
+
+msgid "battle.reason.engaged"
+msgstr "{contact} of {of} in contact with the enemy line"
+
+msgid "battle.reason.first_deployment"
+msgstr "Initial compact deployment"
+
+msgid "battle.reason.flank_holds"
+msgstr "Flank holds in temporary self-defence; original target retained"
+
+msgid "battle.reason.food"
+msgstr "Food in hand against living personnel demand"
+
+msgid "battle.reason.food_abandoned"
+msgstr "Food physically abandoned by the withdrawing rear guard."
+
+msgid "battle.reason.fronts_touched"
+msgstr "Fronts touched: battle {battle_from} joined battle {battle_to} on the same field."
+
+msgid "battle.reason.height"
+msgstr "Height against the opposing line"
+
+msgid "battle.reason.host_withdraws"
+msgstr "The host orders a withdrawal"
+
+msgid "battle.reason.joined"
+msgstr "This regiment physically joined the existing battle."
+
+msgid "battle.reason.keep_distance"
+msgstr "Maintain distance at contact"
+
+#. a battle's own reason, saved with the battle (BattleSystem, BattleTaskSystem, BattleEvents; I18N step 21c)
+msgid "battle.reason.legacy_round"
+msgstr "Legacy pending round retains its delivered side action"
+
+msgid "battle.reason.matchup"
+msgstr "This unit's arms against the arms opposite"
+
+msgid "battle.reason.militia_breaks"
+msgstr "The militia breaks up into its town"
+
+msgid "battle.reason.morale"
+msgstr "Current morale including nearby royal support"
+
+msgid "battle.reason.no_safe_destination"
+msgstr "No reachable safe destination: the army remains exposed in contact"
+
+msgid "battle.reason.parley"
+msgstr "Commanders negotiate under received military laws at first contact."
+
+msgid "battle.reason.parley_differs"
+msgstr "Received policies or complete conditions differ."
+
+msgid "battle.reason.ranged_contact"
+msgstr "{firing} firing and {melee} in melee of {fit}; ranged personnel share {share} permille"
+
+msgid "battle.reason.ranged_defends"
+msgstr "Ranged unit defends at actual close contact"
+
+msgid "battle.reason.rear_guard"
+msgstr "Rear guard abandons stores and morale while yielding the field"
+
+msgid "battle.reason.side_action"
+msgstr "Existing delivered side action: {action}"
+
+msgid "battle.reason.stance_defence"
+msgstr "Delivered defensive stance"
+
+msgid "battle.reason.storming"
+msgstr "storming the {works} of {town} ({items})"
+
+msgid "battle.reason.task_attack_barred"
+msgstr "Unit task holds: attack is barred by current law or agreement"
+
+msgid "battle.reason.task_barred"
+msgstr "Unit task holds: current law, agreement or incapacity bars execution"
+
+msgid "battle.reason.task_holds"
+msgstr "Unit task holds: insufficient personnel or carried supplies"
+
+msgid "battle.reason.task_no_enemy"
+msgstr "Unit task holds: its designated enemy is no longer available"
+
+msgid "battle.reason.task_none_withdrawing"
+msgstr "Unit task holds: no available designated enemy is withdrawing"
+
+msgid "battle.reason.task_not_ours"
+msgstr "Unit task holds: the recipient is no longer under crown control"
+
+msgid "battle.reason.task_received"
+msgstr "Received unit task: {task}"
+
+msgid "battle.reason.terrain"
+msgstr "Equipment-weighted terrain and defensive works"
+
+msgid "battle.reason.training"
+msgstr "Training of fit personnel"
+
+msgid "battle.reason.withdrawal_first"
+msgstr "Actual withdrawal or rout takes precedence over a unit task"
+
+msgid "battle.reason.works"
+msgstr "the {works} of {place} at {integrity}/1000"
+
+msgid "battle.report_line"
+msgstr "{title} — {choice}. {reason}"
+
+msgid "battle.stance_next"
+msgstr "{stance_now}, {stance_next} from tomorrow"
+
+msgid "battle.task.cancel"
+msgstr "Cancel task"
+
+msgid "battle.title.decision"
+msgstr "Battlefield decision"
+
+msgid "battle.title.report"
+msgstr "Battlefield report"
 
 msgid "calendar.season.autumn"
 msgstr "autumn"
@@ -1302,8 +1539,14 @@ msgstr "{town}'s stores are spent. Hunger fights for {raider_realm}'s host now, 
 msgid "letter.battle.siege_undefended"
 msgstr "No garrison holds {town} any more: {raider_realm}'s men walk in and take what they find."
 
+msgid "letter.battle_event.metric"
+msgstr "{text} {metric}: {delta_signed}."
+
 msgid "letter.battle_report_reached"
 msgstr "A battle report reaches the king."
+
+msgid "letter.battle_spoils_at"
+msgstr "Battlefield spoils received at {place}"
 
 #. a letter fact's text (GameState.missives[*].facts[*].text; I18N step 20b)
 msgid "letter.gold_change"
@@ -1573,6 +1816,9 @@ msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
 
 msgid "letter.supply.town_low"
 msgstr "{town} can feed {regiment} for only {days} more days."
+
+msgid "letter.the_field"
+msgstr "the field"
 
 #. a letter's title (GameState.missives[*].title; I18N step 20a)
 msgid "letter.title.audit"

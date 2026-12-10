@@ -30,6 +30,8 @@ func _ready() -> void:
 		if not %Settle.disabled: action_requested.emit("PRISONER_SETTLE", {"proposal_id":_proposal_id()}))
 
 func show_view(view: Dictionary) -> void:
+	# the battle view's prisoners hold messages (I18N.md §9, step 21c): worded once here
+	view = Words.worded(session.kernel.data, session.kernel.state, view)
 	_view = view
 	%Summary.text = "%s reported held; %s historical captures.\nReleased people become civilians; historical battle totals stay unchanged." % [UiPalette.format_int(int(view.get("current_count", 0))), UiPalette.format_int(int(view.get("historical_captured", 0)))]
 	var selected := _selected(%Batch)

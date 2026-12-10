@@ -150,13 +150,14 @@ func test_unit_storming_weights_attack_permille_for_the_attacker_only() -> void:
 	var storm := _source(axes, "town:storming")
 	assert_eq(storm.get("permille"), 1200)
 	assert_eq(storm.get("category"), "formation_terrain")
-	assert_eq(storm.get("reason"), "storming the walls of %s (axemen 1200)" % label)
+	assert_eq(storm.get("reason"), Msg.make("battle.reason.storming", {"works": "walls", "town": town, "items": ["axemen 1200"]}))
+	assert_eq(Words.text(repo, state, storm.get("reason")), "storming the walls of %s (axemen 1200)" % label)
 	row["axemen"] = "0"
 	row["infantry"] = "600"
 	var foot := Strength.unit(repo, state, code, true)
 	assert_eq(foot.get("power"), 475, "infantry storm at 1000: no change")
 	assert_eq(_source(foot, "town:storming").get("permille"), 1000)
-	assert_eq(_source(foot, "town:storming").get("reason"), "storming the walls of %s (infantry 1000)" % label)
+	assert_eq(_source(foot, "town:storming").get("reason"), Msg.make("battle.reason.storming", {"works": "walls", "town": town, "items": ["infantry 1000"]}))
 	assert_true(_source(Strength.unit(repo, state, code, false), "town:storming").is_empty(), "holding this round: no storming")
 	row["infantry"] = "0"
 	row["axemen"] = "600"

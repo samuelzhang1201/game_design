@@ -60,7 +60,7 @@ func test_better_martial_commander_wins_and_union_row_names_both() -> void:
 	assert_eq(row.side, "def")
 	assert_eq(row.chosen, f.b)
 	assert_eq(row.from, [f.a, f.b])
-	assert_ne(String(row.reason), "")
+	assert_false(Msg.is_blank(row.reason))
 
 func test_prestige_then_smaller_id_break_ties() -> void:
 	var f := _fixture(6, 6)

@@ -92,7 +92,7 @@ static func invalidate(_repo: DataRepository, state: GameState, id: String, reas
 		record["result"] = {"reason": reason, "day": state.absolute_day()}
 	return record.duplicate(true)
 
-static func end_battle(repo: DataRepository, state: GameState, battle_id: int, reason: String) -> void:
+static func end_battle(repo: DataRepository, state: GameState, battle_id: int, reason: Variant) -> void:
 	for id: String in state.battle_orders:
 		if BattleSystem.canonical(state, int(state.battle_orders[id]["request"]["battle_id"])) == BattleSystem.canonical(state, battle_id):
 			invalidate(repo, state, id, reason)
@@ -119,7 +119,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 	if action == "surrender":
 		var capture := surrender(repo, state, battle, side, id)
 		if capture.has("error"):
-			return invalidate(repo, state, id, String(capture["error"]))
+			return invalidate(repo, state, id, capture["error"])
 		result["capture_handoff"] = capture
 		if bool(capture.get("accepted", false)):
 			result["effects"].append({"kind": "personnel", "metric": "army", "reason": capture["reason"],
@@ -136,7 +136,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			heads += mini(MilitaryRoster.living(state, code), int(record["target_counts"][code]))
 		var price := mini(reward_gold(repo, heads), int(record["reserved_gold"]))
 		if int(state.metrics["treasury"]) < price:
-			return invalidate(repo, state, id, "The promised reward is no longer available.")
+			return invalidate(repo, state, id, Msg.make("army.warrant.reward_gone"))
 		state.metrics["treasury"] -= price
 		result["effects"].append({"metric": "treasury", "delta": -price, "reason": Msg.make("army.warrant.reward_paid")})
 		var bonus := int(row["morale_gain"])
@@ -164,7 +164,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			for code: String in battle[side]:
 				battle.get("reserves", {}).erase(code)
 		battle["actions"][side] = {"kind": action, "order_id": id, "day": state.absolute_day(),
-			"reason": "The last delivered lawful warrant orders " + action + "."}
+			"reason": Msg.make("army.warrant.orders", {"action": action})}
 	record["reserved_gold"] = 0
 	record["status"] = "delivered"
 	record["reason"] = Msg.make("army.warrant.executed", {"action": action})
@@ -195,7 +195,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 		var db := origin.distance_squared_to(Units.at_m(repo, state, b))
 		return a < b if da == db else da < db)
 	if captors.is_empty():
-		return {"error": "No opposing army can accept surrender."}
+		return {"error": Msg.make("army.warrant.surrender_no_captor")}
 	var captor := String(captors[0])
 	var commander := UnitRoster.commander_of(state, captor)
 	var codes: Array = battle[side].duplicate()
@@ -205,7 +205,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 			var person := cohort.person_id
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or (character != null and character.category == "player"):
-				return {"error": "The king cannot enter the prisoner roster."}
+				return {"error": Msg.make("army.warrant.surrender_king")}
 			for from: String in ["fit", "wounded"]:
 				var count := cohort.count_of(from)
 				if count > 0:
@@ -216,7 +216,7 @@ static func surrender(repo: DataRepository, state: GameState, battle: Dictionary
 			"commander_id": UnitRoster.commander_of(state, code),
 			"equipment_sources": reg.get("source_parts", []).duplicate(true)})
 	if changes.is_empty():
-		return {"error": "There are no surviving personnel to surrender."}
+		return {"error": Msg.make("army.warrant.surrender_nobody")}
 	var reason := Msg.make("army.personnel.surrender_captured")
 	# Surrender and custody of previously held people commit together.
 	var tx := StateTx.begin(state)

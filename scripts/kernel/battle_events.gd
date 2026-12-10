@@ -112,20 +112,20 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 		if row.effect == "report":
 			pass
 		elif not target_present:
-			reason = "The affected regiment is no longer on this battlefield."
+			reason = Msg.make("battle.choice.unit_gone")
 		elif not Msg.is_ok(command_refusal):
 			reason = command_refusal
 		elif not String(row.action) in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side)) \
 				or (row.action == "charge" and not "attack" in BattleRules.legal_actions(repo, state, int(battle.id), String(event.side))):
-			reason = "The received military law or frozen agreement bars this action."
+			reason = Msg.make("battle.choice.barred")
 		elif event.event_id == "ev_33" and (not String(event.unit) in battle.get("event_reinforcements", []) or String(event.unit) in battle.get("event_reinforcements_consumed", [])):
-			reason = "This reinforcement has already been committed or retained."
+			reason = Msg.make("battle.choice.reinforcement_spent")
 		elif int(row.gold) > BattleOrders.available_gold(state):
-			reason = "The treasury cannot afford this choice after promised rewards."
+			reason = Msg.make("battle.choice.no_gold")
 		elif row.effect == "commit" and event.event_id != "ev_33" and _reserves(repo, state, battle, String(event.side)).is_empty():
-			reason = "No fit reserve is waiting on this battlefield."
+			reason = Msg.make("battle.choice.no_reserve")
 		elif row.effect in ["collect", "destroy"] and not _can_take_food(repo, state, battle, event):
-			reason = "The captured food is no longer available."
+			reason = Msg.make("battle.choice.food_gone")
 		out.append({"id": String(row.choice_id), "label": String(row.label), "gold": int(row.gold),
 			"reason": reason, "effects_text": String(row.effects_text), "legal": Msg.is_ok(reason)})
 	return out
@@ -144,7 +144,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 				return {"status": "invalid", "reason": option.reason}
 			legal = true
 	if not legal:
-		return {"status": "invalid", "reason": "This choice does not belong to this event."}
+		return {"status": "invalid", "reason": Msg.make("battle.choice.not_this_event")}
 	var row: Dictionary = {}
 	for candidate: Dictionary in repo.battle_event_choices:
 		if candidate.event_id == event.event_id and candidate.choice_id == choice:
@@ -168,7 +168,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			"permille": int(row.power_permille), "exposure_permille": 1000 + int(row.amount) if row.effect == "charge" else 1000, "reason": reason})
 	_apply_special(repo, state, battle, event, row, effects)
 	event["selected"] = choice
-	event["reason"] = reason if event.authority == "king" else "Commander %s chose %s from lawful affordable options using own morale, skills and personality. %s" % [String(event.commander_id), choice, reason]
+	event["reason"] = reason if event.authority == "king" else Msg.make("battle.reason.commander_chose", {"character": String(event.commander_id), "choice": choice, "reason": reason})
 	event["received_day"] = state.absolute_day() if event.authority == "king" else -1
 	event["receipt"] = {"choice": choice, "reason": event.reason, "effects": effects, "day": state.absolute_day()}
 	return {"status": "accepted", "receipt": event.receipt.duplicate(true)}

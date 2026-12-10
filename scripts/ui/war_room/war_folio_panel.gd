@@ -226,7 +226,8 @@ func _fill_brief() -> bool:
 ## battlefield; the drop-downs keep their picks across a refresh. False when
 ## the view is the one already laid.
 func _fill_task() -> bool:
-	var view := BattlePresentation.task_view(session.kernel.data, session.kernel.state, _code)
+	# the task view holds messages (I18N.md §9, step 21c): worded once here
+	var view: Dictionary = Words.worded(session.kernel.data, session.kernel.state, BattlePresentation.task_view(session.kernel.data, session.kernel.state, _code))
 	if view == _task_view:
 		if not view.is_empty():
 			_quote_task()   # the purse or the king's range may have moved the price

@@ -227,7 +227,7 @@ static func absorb(repo: DataRepository, state: GameState, survivor: Dictionary,
 			saved["battle_id"] = sid
 	BattleCommand.unify(repo, state, survivor, source, side_map)
 	var event := {"kind": "merge", "battle_id": sid, "absorbed": gid,
-		"reason": "Fronts touched: battle %d joined battle %d on the same field." % [gid, sid]}
+		"reason": Msg.make("battle.reason.fronts_touched", {"battle_from": gid, "battle_to": sid})}
 	return event
 
 
@@ -267,7 +267,7 @@ static func _remap_warrants(state: GameState, gid: int, side_map: Dictionary) ->
 		request["side"] = into
 		var note: Dictionary = record.get("merge_remap", {"from_battle": int(request["battle_id"]), "from_side": from})
 		note["to_side"] = into
-		note["reason"] = "Battle %d joined another field: the warrant's side %s is now side %s." % [gid, from, into]
+		note["reason"] = Msg.make("army.warrant.side_moved", {"battle_id": gid, "side_from": from, "side_to": into})
 		record["merge_remap"] = note
 
 

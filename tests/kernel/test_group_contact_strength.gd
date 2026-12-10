@@ -60,4 +60,4 @@ func test_unit_strength_lists_the_factor() -> void:
 		if factor["source"] == "contact:engaged":
 			found = factor
 	assert_eq(found["permille"], 748)
-	assert_eq(found["reason"], "100 of 201 in contact with the enemy line")
+	assert_eq(found["reason"], Msg.make("battle.reason.engaged", {"contact": 100, "of": 201}))
