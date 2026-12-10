@@ -40,14 +40,14 @@ func center_on(map_rect: Rect2) -> void:
 
 
 func open(m: Dictionary) -> void:
-	%ReportTitle.text = String(m["title"])
+	%ReportTitle.text = Words.text(session.kernel.data, session.kernel.state, m["title"])
 	%ReportMeta.text = "%s · %s" % [CourierCard.date_of(int(m["day"])), MissiveScreen.HEADERS[String(m["column"])]]
 	for c in %ReportFacts.get_children():
 		c.queue_free()
 	for f: Dictionary in m["facts"]:
 		var l := Label.new()
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.text = "%s: %s" % [String(f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
+		l.text = "%s: %s" % [Words.text(session.kernel.data, session.kernel.state, f["label"]), Words.text(session.kernel.data, session.kernel.state, Intel.text_of(f))]
 		%ReportFacts.add_child(l)
 	var tex := GameArt.table(GameArt.COURIER_PAINTINGS).of("spy") as Texture2D
 	%Painting.texture = tex

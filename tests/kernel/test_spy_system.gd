@@ -187,7 +187,7 @@ func test_a_spy_at_sea_reports_troops_only() -> void:
 	var m := SpySystem.report(repo, s, wet, 700, 0)
 	assert_eq(_fact(m, "people"), {})
 	assert_false(_fact(m, "troops_foreign").is_empty())
-	assert_string_contains(String(m["title"]), "open sea")
+	assert_string_contains(Words.text(repo, s, m["title"]), "open sea")
 
 
 func test_two_spies_can_disagree() -> void:

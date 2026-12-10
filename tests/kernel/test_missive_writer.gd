@@ -84,7 +84,7 @@ func test_every_settled_month_files_one_steward_report_exact_to_the_economy() ->
 	var m: Dictionary = reports[0]
 	assert_eq(String(m["column"]), "truth")
 	assert_eq(int(_fact(m, "tax_total")["exact"]), expect, "exact against RealmEconomy for the settled month")
-	assert_string_contains(String(m["title"]), Calendar.month_label(tick))
+	assert_string_contains(Words.text(repo, s, m["title"]), Calendar.month_label(tick))
 
 
 ## Fix round 1 finding 3: three months of the same season used to share one
@@ -98,5 +98,5 @@ func test_three_months_of_one_season_get_distinct_report_titles() -> void:
 		assert_eq(Calendar.season_name(s.tick), "Spring", "all three months share Spring")
 		engine.advance(s)
 		var reports: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "monthly")
-		titles[String(reports[reports.size() - 1]["title"])] = true
+		titles[Words.text(repo, s, reports[reports.size() - 1]["title"])] = true
 	assert_eq(titles.size(), 3, "three distinct titles: %s" % [titles.keys()])

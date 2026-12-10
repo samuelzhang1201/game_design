@@ -144,7 +144,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 			var fl := estimate(repo, int(foes[key]), q, bias, _round_to(repo, key))
 			facts.append(MissiveLog.span(key, _label(repo, key), int(fl[0]), int(fl[1])))
 	return MissiveLog.make("spy", "credible" if credible else "rumour", state.absolute_day(), subj,
-		"Spy report — " + Intel.place_label(repo, state, at), facts)
+		Msg.make("letter.title.spy", {"place": Intel.place_label(repo, state, at)}), facts)
 
 
 ## Men under arms within spy_radius_km of a point (PACK px), each regiment at

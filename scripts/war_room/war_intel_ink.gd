@@ -92,11 +92,11 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 			continue
 		seen[key] = true   # the newest report about a place stands for it
 		var spread := 0.0
-		var text := String(m["title"])
+		var text := Words.text(repo, state, m["title"])
 		for f: Dictionary in m["facts"]:
 			if f.has("lo"):
 				spread = float(int(f["hi"]) - int(f["lo"])) / maxf(float(f["hi"]), 1.0)
-				text = "%s ≈ %s–%s" % [String(f["label"]), WarRoom.group(int(f["lo"])), WarRoom.group(int(f["hi"]))]
+				text = "%s ≈ %s–%s" % [Words.text(repo, state, f["label"]), WarRoom.group(int(f["lo"])), WarRoom.group(int(f["hi"]))]
 				break
 		text += " · " + String(m["column"]).capitalize() + " · " + CourierCard.date_of(int(m["day"]))
 		(out["spies"] as Array).append({"at": (at - r.position) * k,

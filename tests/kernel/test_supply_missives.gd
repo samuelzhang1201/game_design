@@ -101,14 +101,14 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	# (spec 2026-10-10-foraging-and-desertion §3.3: warnings read after foraging)
 	ConductHelpers.set_food(repo, ArmySystem.province_of(repo, s, Units.row(repo, code, s)), 0)
 	engine.advance_day(s)
-	var supply: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and String(m["title"]) == "Supply dispatch")
+	var supply: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and Words.text(repo, s, m["title"]) == "Supply dispatch")
 	assert_eq(supply.size(), 1)
 	engine.advance_day(s)                 # nothing new to say
-	supply = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and String(m["title"]) == "Supply dispatch")
+	supply = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and Words.text(repo, s, m["title"]) == "Supply dispatch")
 	assert_eq(supply.size(), 1)
 	assert_true(s.missives.size() >= before + 1)
 	var facts: Array = supply[0]["facts"]
-	assert_eq(facts.filter(func(f: Dictionary) -> bool: return String(f["label"]) == "Empty").size(), 1,
+	assert_eq(facts.filter(func(f: Dictionary) -> bool: return Words.text(repo, s, f["label"]) == "Empty").size(), 1,
 		"the hungry regiment's 'empty' event is in the letter")
 
 func test_the_marshals_report_has_a_row_per_land_regiment_and_resets_the_month() -> void:
@@ -191,7 +191,7 @@ func test_the_report_tells_the_road_loss_and_who_was_bought_from() -> void:
 		by_key[String(f["key"])] = f
 	assert_eq(int(by_key["bought@House A"]["exact"]), 2)
 	assert_eq(int(by_key["bought@House B"]["exact"]), 5, "summed over the rows")
-	assert_eq(String(by_key["bought@House A"]["label"]), "Bought from House House A (units)")
+	assert_eq(Words.text(repo, s, by_key["bought@House A"]["label"]), "Bought from House House A (units)")
 	var keys: Array = facts.map(func(f: Dictionary) -> String: return String(f["key"]))
 	assert_lt(keys.find("bought@House A"), keys.find("bought@House B"), "houses in order")
 	@warning_ignore("integer_division")
@@ -269,13 +269,14 @@ func test_the_marshals_purchases_say_units_and_gold() -> void:
 	var by_key := {}
 	for f: Dictionary in m["facts"]:
 		by_key[String(f["key"])] = f
-	assert_eq(String(by_key["supply_buy"]["label"]), "Bought from the houses (gold)")
+	assert_eq(Words.text(repo, s, by_key["supply_buy"]["label"]), "Bought from the houses (gold)")
 	assert_eq(int(by_key["supply_buy"]["exact"]), 9)
-	assert_eq(String(by_key["bought@Ashvale"]["label"]), "Bought from House Ashvale (units)")
+	assert_eq(Words.text(repo, s, by_key["bought@Ashvale"]["label"]), "Bought from House Ashvale (units)")
 	assert_eq(int(by_key["bought@Ashvale"]["exact"]), 30)
-	assert_eq(String(by_key["bought@"]["label"]), "Bought from an unheld town (units)")
+	assert_eq(Words.text(repo, s, by_key["bought@"]["label"]), "Bought from an unheld town (units)")
 	for f: Dictionary in m["facts"]:
-		assert_false(String(f.get("label", "")).contains("House  ") or String(f.get("label", "")).ends_with("House "))
+		var said := Words.text(repo, s, f.get("label", ""))
+		assert_false(said.contains("House  ") or said.ends_with("House "))
 
 
 ## Final review 12: the cut letter says where on the road.
