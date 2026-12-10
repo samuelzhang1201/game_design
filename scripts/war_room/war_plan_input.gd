@@ -69,10 +69,10 @@ func setup(view: WarRoomView, repo: DataRepository, hud: WarPlanHud) -> void:
 ## arrow wants a selection of its side.
 func why_of(side: String, key: String) -> String:
 	if key == "arrow" and (sel_side != side or sel.is_empty()):
-		return "Select a unit first: one of ours (Shift-click adds; with a row lit, a drag on open table boxes)" if side == "blue" \
-			else "Select a unit first: a supposed host or an intel hint"
+		return Words.say(_repo, _view.state(), "ui.war.input.select_ours") if side == "blue" \
+			else Words.say(_repo, _view.state(), "ui.war.input.select_theirs")
 	if key == "arrow" and side == "blue" and sel.all(func(c: Variant) -> bool: return naval(String(c))):
-		return "Fleets are ordered on the map"
+		return Words.say(_repo, _view.state(), "ui.war.input.fleets_on_map")
 	return ""
 
 
@@ -110,7 +110,7 @@ func whys() -> Dictionary:
 func pick_kind(k: String, side := "") -> void:
 	var sd := side if side != "" else tool.side
 	if sd == "":
-		refused.emit("Choose a side first: Tab, or the red (theirs) or blue (ours) row")
+		refused.emit(Words.say(_repo, _view.state(), "ui.war.input.choose_side"))
 		return
 	if why_of(sd, k) != "":
 		refused.emit(why_of(sd, k))
@@ -361,7 +361,7 @@ func _release(mb: InputEventMouseButton) -> bool:
 				# (spec 2026-10-11-war-room-front-line-design §1); fleets alone: the mark only
 				var land := sel.filter(func(c: Variant) -> bool: return not naval(String(c)))
 				if land.is_empty():
-					refused.emit("Fleets are ordered on the map")
+					refused.emit(Words.say(_repo, _view.state(), "ui.war.input.fleets_on_map"))
 				else:
 					dr["codes"] = land.duplicate()
 			if String(dr["kind"]) == "arrow" and not sel.is_empty():

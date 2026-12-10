@@ -312,7 +312,7 @@ func test_battle_reasons_are_messages() -> void:
 ## script in a folder done holds a string of two words or more outside a
 ## comment or a developer call. Its lines are ui.<screen>.<what> keys, said with
 ## Words.say. Each part of 22d adds its folders.
-const WORDED_UI_DIRS := ["res://scripts/ui/map"]
+const WORDED_UI_DIRS := ["res://scripts/ui/map", "res://scripts/ui/war_room", "res://scripts/war_room"]
 
 
 func test_the_worded_screens_write_no_words() -> void:

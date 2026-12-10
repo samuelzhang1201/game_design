@@ -3924,6 +3924,285 @@ msgstr "tax {pct_signed}%"
 msgid "ui.map.yield.unrest"
 msgstr "unrest {value_tenths} a month"
 
+msgid "ui.war.deploy.halt"
+msgstr "{who} halts where it stands"
+
+msgid "ui.war.deploy.held"
+msgid_plural "ui.war.deploy.held"
+msgstr[0] " {n} order could not be sent and stays pencilled."
+msgstr[1] " {n} orders could not be sent and stay pencilled."
+
+msgid "ui.war.deploy.march"
+msgstr "{who} → {place}"
+
+msgid "ui.war.deploy.nothing_pencilled"
+msgstr "Nothing is pencilled on the table"
+
+#. the war room's screens and views: their own lines (the deploy scroll, the folio, the plan desk, the margin key, the pennants, the plan input; I18N step 22d3)
+msgid "ui.war.deploy.resolutions"
+msgstr "Resolutions of the Council"
+
+msgid "ui.war.deploy.sealed"
+msgid_plural "ui.war.deploy.sealed"
+msgstr[0] "The council's resolutions are sealed: {n} courier rides."
+msgstr[1] "The council's resolutions are sealed: {n} couriers ride."
+
+msgid "ui.war.deploy.supplied_from"
+msgstr ", supplied from {town}"
+
+msgid "ui.war.deploy.then_hold"
+msgstr " · then hold, facing {facing}"
+
+msgid "ui.war.deploy.total"
+msgstr "In all · {gold} gold"
+
+msgid "ui.war.folio.any_enemy"
+msgstr "Any enemy"
+
+msgid "ui.war.folio.cost_courier"
+msgstr " + {gold} gold courier"
+
+msgid "ui.war.folio.cost_filing"
+msgstr "{gold} gold filing"
+
+msgid "ui.war.folio.delivered_here"
+msgstr ". Delivered here: the king commands in range."
+
+msgid "ui.war.folio.no_task"
+msgstr "No task: the unit follows its side's order."
+
+msgid "ui.war.folio.on_arrival"
+msgstr ". Takes effect when the courier arrives."
+
+msgid "ui.war.folio.put_together"
+msgstr "Put together"
+
+msgid "ui.war.folio.rides_with_waiting"
+msgstr ". Rides with the courier already waiting."
+
+msgid "ui.war.folio.take_apart"
+msgstr "Take apart"
+
+msgid "ui.war.folio.task_failed"
+msgstr "Failed: {task} — {why}"
+
+msgid "ui.war.folio.task_pending"
+msgstr "Pending: {task} — courier riding."
+
+msgid "ui.war.folio.task_received"
+msgstr "Received: {task}."
+
+msgid "ui.war.form.a_supposed_host"
+msgstr "A supposed host"
+
+msgid "ui.war.form.keep"
+msgstr "Keep"
+
+msgid "ui.war.form.place"
+msgstr "Place"
+
+msgid "ui.war.form.the_supposed_host"
+msgstr "The supposed host"
+
+msgid "ui.war.input.choose_side"
+msgstr "Choose a side first: Tab, or the red (theirs) or blue (ours) row"
+
+msgid "ui.war.input.fleets_on_map"
+msgstr "Fleets are ordered on the map"
+
+msgid "ui.war.input.select_ours"
+msgstr "Select a unit first: one of ours (Shift-click adds; with a row lit, a drag on open table boxes)"
+
+msgid "ui.war.input.select_theirs"
+msgstr "Select a unit first: a supposed host or an intel hint"
+
+msgid "ui.war.legend.border"
+msgstr "Border"
+
+msgid "ui.war.legend.bridge"
+msgstr "Bridge"
+
+msgid "ui.war.legend.contour"
+msgstr "Contour"
+
+msgid "ui.war.legend.courier"
+msgstr "Courier"
+
+msgid "ui.war.legend.ford"
+msgstr "Ford"
+
+msgid "ui.war.legend.hazard_plague"
+msgstr "Plague"
+
+msgid "ui.war.legend.hazard_rock"
+msgstr "Rockfall"
+
+msgid "ui.war.legend.hazard_unrest"
+msgstr "Unrest"
+
+msgid "ui.war.legend.hazard_water"
+msgstr "Flood"
+
+msgid "ui.war.legend.manor"
+msgstr "Manor"
+
+msgid "ui.war.legend.mark_battlefields"
+msgstr "Battlefield"
+
+msgid "ui.war.legend.mark_brigands"
+msgstr "Brigands"
+
+msgid "ui.war.legend.mark_lighthouses"
+msgstr "Lighthouse"
+
+msgid "ui.war.legend.mark_mines"
+msgstr "Mine"
+
+msgid "ui.war.legend.mark_pirates"
+msgstr "Pirates"
+
+msgid "ui.war.legend.market"
+msgstr "Market"
+
+msgid "ui.war.legend.peak"
+msgstr "Peak"
+
+msgid "ui.war.legend.port"
+msgstr "Port"
+
+msgid "ui.war.legend.river"
+msgstr "River"
+
+#. the war room's margin key: a mark's name, by its key (WarMarginKey.LEGEND)
+msgid "ui.war.legend.road"
+msgstr "Road"
+
+msgid "ui.war.legend.seam"
+msgstr "Seam"
+
+msgid "ui.war.legend.spy"
+msgstr "Spy report"
+
+msgid "ui.war.legend.supply"
+msgstr "Supply line"
+
+msgid "ui.war.legend.supply_broken"
+msgstr "Line broken"
+
+msgid "ui.war.legend.town"
+msgstr "Town"
+
+msgid "ui.war.legend.trade"
+msgstr "Trade road"
+
+msgid "ui.war.legend.trail"
+msgstr "Trail"
+
+msgid "ui.war.legend.walls"
+msgstr "Walled town"
+
+msgid "ui.war.legend.weather"
+msgstr "Foul weather"
+
+msgid "ui.war.legend.wood"
+msgstr "Woods"
+
+msgid "ui.war.legend.works_arms"
+msgstr "Arms works"
+
+msgid "ui.war.legend.works_horses"
+msgstr "Horse works"
+
+msgid "ui.war.legend.works_naval"
+msgstr "Shipyard"
+
+msgid "ui.war.legend.works_ore"
+msgstr "Ore works"
+
+msgid "ui.war.margin.turn_to_foot"
+msgstr "Turn to the sheet's foot"
+
+msgid "ui.war.pennant.countermanded"
+msgstr "countermand riding · {date}"
+
+msgid "ui.war.pennant.draft"
+msgstr "draft"
+
+msgid "ui.war.pennant.halt_draft"
+msgstr "halt pencilled"
+
+msgid "ui.war.pennant.received"
+msgstr "order received"
+
+msgid "ui.war.pennant.refused"
+msgstr "not sent: {why}"
+
+msgid "ui.war.pennant.riding"
+msgstr "courier riding · {date}"
+
+msgid "ui.war.plan.clear_drawings"
+msgid_plural "ui.war.plan.clear_drawings"
+msgstr[0] "Clear {n} drawing"
+msgstr[1] "Clear {n} drawings"
+
+msgid "ui.war.plan.clear_drawings_on"
+msgstr "Clear drawings on {sheet}"
+
+msgid "ui.war.plan.clear_pieces"
+msgid_plural "ui.war.plan.clear_pieces"
+msgstr[0] "Clear {n} supposed piece"
+msgstr[1] "Clear {n} supposed pieces"
+
+msgid "ui.war.plan.clear_pieces_on"
+msgstr "Clear supposed pieces on {sheet}"
+
+msgid "ui.war.plan.colour.blue"
+msgstr "Ours (woad blue)"
+
+msgid "ui.war.plan.colour.red"
+msgstr "Theirs (minium red)"
+
+msgid "ui.war.plan.dashed"
+msgstr "Dashed — expected, not yet"
+
+msgid "ui.war.plan.edit"
+msgstr "Edit…"
+
+msgid "ui.war.plan.face_enemy"
+msgstr "Face the enemy"
+
+msgid "ui.war.plan.flip_teeth"
+msgstr "Flip the teeth"
+
+msgid "ui.war.plan.front_pencilled"
+msgid_plural "ui.war.plan.front_pencilled"
+msgstr[0] "The front of {n} unit is pencilled in."
+msgstr[1] "The front of {n} units is pencilled in."
+
+msgid "ui.war.plan.keep_them"
+msgstr "Keep them"
+
+msgid "ui.war.plan.name"
+msgstr "Name…"
+
+msgid "ui.war.plan.nothing_to_undo"
+msgstr "That march has since been sealed or changed — nothing to undo."
+
+msgid "ui.war.plan.place_enemy"
+msgstr "Place a supposed enemy here…"
+
+msgid "ui.war.plan.remove"
+msgstr "Remove"
+
+msgid "ui.war.screen.none_on_sheet"
+msgstr "No regiment of ours on this sheet."
+
+msgid "ui.war.screen.route_longer"
+msgstr "Draw the march's route a little longer."
+
+msgid "ui.war.view.study_board"
+msgstr "Study the board"
+
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"
 

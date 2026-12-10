@@ -93,8 +93,8 @@ func sealing() -> bool:
 
 func refresh() -> void:
 	button().disabled = session.kernel.state == null or not WarDrafts.any(session.kernel.state) or sealing()
-	button().tooltip_text = "Resolutions of the Council" if not button().disabled \
-		else "Nothing is pencilled on the table"
+	button().tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.resolutions") if not button().disabled \
+		else Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.nothing_pencilled")
 	button().queue_redraw()
 
 
@@ -129,7 +129,7 @@ func unroll() -> void:
 		row.add_child(lab)
 		row.add_child(fig)
 		lines.add_child(row)
-	(%Total as Label).text = "In all · %s gold" % WarRoom.group(int(r["total"]))
+	(%Total as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.total", {"gold": WarRoom.group(int(r["total"]))})
 	var review: Control = %Review
 	review.scale = Vector2.ONE
 	review.modulate.a = 1.0
@@ -141,13 +141,13 @@ func unroll() -> void:
 ## to, its supply point (ruling 15) and a front's hold (front-line §1).
 static func line_words(data: DataRepository, state: GameState, l: Dictionary) -> String:
 	var who := String(Units.row(data, String(l["code"]), state).get("label", l["code"]))
-	var text := "%s → %s" % [who, Words.text(data, state, Intel.place_label(data, state, l["dest_px"]))] \
-		if String(l["order"]) == WarDrafts.MARCH else "%s halts where it stands" % who
+	var text := Words.say(data, state, "ui.war.deploy.march", {"who": who, "place": Intel.place_label(data, state, l["dest_px"])}) \
+		if String(l["order"]) == WarDrafts.MARCH else Words.say(data, state, "ui.war.deploy.halt", {"who": who})
 	var town := String(l.get("supply_town", ""))
 	if town != "":
-		text += ", supplied from %s" % String((data.burgs.get(town, {}) as Dictionary).get("label", town))
+		text += Words.say(data, state, "ui.war.deploy.supplied_from", {"town": town})
 	if int(l.get("hold_facing", -1)) >= 0:
-		text += " · then hold, facing %s" % WarFront.compass_words(int(l["hold_facing"]))
+		text += Words.say(data, state, "ui.war.deploy.then_hold", {"facing": WarFront.compass_words(int(l["hold_facing"]))})
 	return text
 
 
@@ -247,9 +247,9 @@ func _send() -> void:
 	refresh()
 	var n := (result["sent"] as Array).size()
 	var held := (result["refused"] as Dictionary).size()
-	var news := "The council's resolutions are sealed: %d courier%s ride%s." % [n, "" if n == 1 else "s", "s" if n == 1 else ""]
+	var news := Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.sealed", {"n": n})
 	if held > 0:
-		news += " %d order%s could not be sent and stay%s pencilled." % [held, "" if held == 1 else "s", "s" if held == 1 else ""]
+		news += Words.say(session.kernel.data, session.kernel.state, "ui.war.deploy.held", {"n": held})
 	session.publish_news(news)
 	sealed.emit(result)
 

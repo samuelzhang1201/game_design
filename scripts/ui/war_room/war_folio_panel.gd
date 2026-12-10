@@ -237,17 +237,17 @@ func _fill_task() -> bool:
 	if view.is_empty():
 		return true
 	_fill_pick(%Task, view["tasks"], "id", [])
-	_fill_pick(%Target, view["targets"], "code", [["", "Any enemy"]])
+	_fill_pick(%Target, view["targets"], "code", [["", Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.any_enemy")]])
 	var lines: PackedStringArray = []
 	if not view["current"].is_empty():
-		lines.append("Received: " + _task_words(view["current"]) + ".")
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_received", {"task": _task_words(view["current"])}))
 	for row: Dictionary in view["pending"]:
-		lines.append("Pending: %s — courier riding." % _task_words(row))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_pending", {"task": _task_words(row)}))
 	if not view["refused"].is_empty():
-		lines.append("Failed: %s — %s" % [_task_words(view["refused"]),
-			Words.text(session.kernel.data, session.kernel.state, view["refused"]["reason"])])
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.task_failed", {"task": _task_words(view["refused"]),
+			"why": view["refused"]["reason"]}))
 	if lines.is_empty():
-		lines.append("No task: the unit follows its side's order.")
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.no_task"))
 	(%TaskStatus as Label).text = "\n".join(lines)
 	(%CancelTask as Button).visible = not view["current"].is_empty() or not view["pending"].is_empty()
 	_quote_task()
@@ -294,11 +294,11 @@ func _quote_task() -> void:
 	if why != "":
 		(%TaskQuote as Label).text = why
 		return
-	var cost := "%d gold filing" % int(q["filing_gold"])
+	var cost := Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_filing", {"gold": int(q["filing_gold"])})
 	if int(q["courier_gold"]) > 0:
-		cost += " + %d gold courier" % int(q["courier_gold"])
-	(%TaskQuote as Label).text = cost + (". Delivered here: the king commands in range." if bool(q["local"]) \
-		else (". Rides with the courier already waiting." if int(q["courier_gold"]) == 0 else ". Takes effect when the courier arrives."))
+		cost += Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.cost_courier", {"gold": int(q["courier_gold"])})
+	(%TaskQuote as Label).text = cost + (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.delivered_here") if bool(q["local"]) \
+		else (Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.rides_with_waiting") if int(q["courier_gold"]) == 0 else Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.on_arrival")))
 
 
 ## Send the picked task (or cancel the unit's task) through the session; a refusal is
@@ -524,7 +524,7 @@ func _set_apart(on: bool, reset := true) -> void:
 		_fly = null
 	_apart = on
 	(%Drills as Control).visible = not on
-	(%TakeApart as Button).text = "Put together" if on else "Take apart"
+	(%TakeApart as Button).text = Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.put_together") if on else Words.say(session.kernel.data, session.kernel.state, "ui.war.folio.take_apart")
 	if reset and not on:
 		(%Figure as WarInkFigure).show_drill()
 

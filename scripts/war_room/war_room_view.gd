@@ -1144,7 +1144,7 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		return
 	if event is InputEventMouseMotion:
-		tooltip_text = "Study the board" if _board_uv((event as InputEventMouseMotion).position).x >= 0.0 else ""
+		tooltip_text = Words.say(_repo, null, "ui.war.view.study_board") if _board_uv((event as InputEventMouseMotion).position).x >= 0.0 else ""
 		var hm := event as InputEventMouseMotion
 		if hm.button_mask != 0:
 			if _dwell.clear():
