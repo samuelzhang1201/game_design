@@ -243,6 +243,6 @@ func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
 	watch_signals(session)
 	r.on_new_missives([id])
-	var title := String(MissiveLog.find(session.kernel.state, id)["title"])
+	var title := Words.text(session.kernel.data, session.kernel.state, MissiveLog.find(session.kernel.state, id)["title"])
 	assert_signal_emitted_with_parameters(session, "news_published",
 		["The steward's report for %s is in." % title.get_slice(" — ", 1)])

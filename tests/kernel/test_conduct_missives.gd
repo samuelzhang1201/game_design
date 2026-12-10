@@ -23,7 +23,7 @@ func before_each() -> void:
 
 
 func _reports() -> Array:
-	return state.missives.filter(func(m: Dictionary) -> bool: return String(m["title"]) == "Marshal's report")
+	return state.missives.filter(func(m: Dictionary) -> bool: return Words.text(repo, state, m["title"]) == "Marshal's report")
 
 
 func _place(c: String, province: String) -> void:
@@ -60,7 +60,7 @@ func test_letter_for_each_event_type() -> void:
 		{"type": "deserting_big", "regiment": c}]
 	var m := MissiveWriter.conduct_dispatch(repo, state, events)
 	assert_eq(String(m["kind"]), "supply")
-	assert_eq(String(m["title"]), "Marshal's report")
+	assert_eq(Words.text(repo, state, m["title"]), "Marshal's report")
 	assert_eq(String(m["subject"]["code"]), c)
 	assert_eq((m["facts"] as Array).size(), 6)
 	assert_eq(m["facts"][0]["text"], Msg.make("conduct.forage_unlawful", {"regiment": c, "province": prov}))

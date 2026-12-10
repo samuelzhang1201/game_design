@@ -51,7 +51,7 @@ func _letters(s: GameState, kind: String) -> Array:
 
 
 func _texts(m: Dictionary) -> Array:
-	var out: Array = [String(m["title"])]
+	var out: Array = [Words.text(repo, null, m["title"])]
 	for f: Dictionary in m["facts"]:
 		out.append(String(f.get("text", "")))
 	return out

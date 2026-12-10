@@ -177,3 +177,56 @@ func test_ledger_labels_are_never_sentences() -> void:
 				or code.contains("\" %") or code.contains("\" +") or code.contains("+ \"")):
 			offences.append("ledger_resolvers.gd:%d  %s" % [n, line.strip_edges()])
 	assert_eq(offences, [], "a ledger label is Msg.make(\"ledger.label.<what>\", params) or a data label")
+
+
+## A letter's title and a fact's label are messages (I18N.md §9, step 20a):
+## no MissiveLog.make (its 5th argument) or MissiveLog.words / exact / span
+## (its 2nd) in the kernel hands over a sentence of its own: a string literal
+## with a space, or a "%"-format. A data table's label is a variable, so it passes.
+func test_letter_titles_and_labels_are_never_sentences() -> void:
+	var offences: Array = []
+	var d := DirAccess.open(ENGINE_DIR)
+	for f: String in d.get_files():
+		if not f.ends_with(".gd") or f == "missive_log.gd":
+			continue
+		var lines := PackedStringArray()
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			lines.append(_code_of(line))
+		var code := "\n".join(lines)
+		for call: String in ["MissiveLog.make(", "MissiveLog.words(", "MissiveLog.exact(", "MissiveLog.span(", "_fact(", "_sighting_letter("]:
+			var which := 4 if call == "MissiveLog.make(" else (5 if call == "_sighting_letter(" else 1)
+			var at := code.find(call)
+			while at >= 0:
+				var args := _args_of(code, at + call.length())
+				if args.size() > which:
+					var arg := String(args[which]).strip_edges()
+					if not arg.begins_with("Msg.make(") and ((arg.begins_with("\"") and arg.contains(" ")) or arg.contains("\" %") or arg.contains("\" +")):
+						offences.append("%s: %s" % [f, arg.left(80)])
+				at = code.find(call, at + call.length())
+	assert_eq(offences, [], "a letter's title or label is Msg.make(\"letter.title|label.<what>\", params)")
+
+
+## The top-level arguments of the call whose "(" ends just before `from`.
+static func _args_of(code: String, from: int) -> Array:
+	var out: Array = []
+	var depth := 0
+	var start := from
+	var quoted := false
+	var i := from
+	while i < code.length():
+		var ch := code[i]
+		if ch == "\"":
+			quoted = not quoted
+		elif not quoted:
+			if ch in "([{":
+				depth += 1
+			elif ch in ")]}":
+				if depth == 0:
+					out.append(code.substr(start, i - start))
+					return out
+				depth -= 1
+			elif ch == "," and depth == 0:
+				out.append(code.substr(start, i - start))
+				start = i + 1
+		i += 1
+	return out

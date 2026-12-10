@@ -105,7 +105,7 @@ func test_the_last_delivery_files_the_reach_letter_once() -> void:
 	assert_eq(int(_fact(m, "days")["exact"]), rides,
 		"the days from the decree's day to the last arrival's, both counted")
 	assert_true(_fact(m, "not_reached").is_empty(), "nowhere left out")
-	assert_true(String(m["title"]).begins_with("Decree in force"), String(m["title"]))
+	assert_true(Words.text(repo, s, m["title"]).begins_with("Decree in force"), Words.text(repo, s, m["title"]))
 	# more days ride nothing and file nothing
 	for i in 3:
 		CourierSystem.ride_day(repo, s)
@@ -131,7 +131,7 @@ func test_a_lost_last_courier_files_the_reach_letter_with_the_short_count() -> v
 	var m: Dictionary = reach[0]
 	assert_eq(int(_fact(m, "reached")["exact"]), sent.size() - 1, "the short count")
 	assert_eq(int(_fact(m, "total")["exact"]), sent.size())
-	assert_string_contains(String(m["title"]), "%d of %d" % [sent.size() - 1, sent.size()])
+	assert_string_contains(Words.text(repo, s, m["title"]), "%d of %d" % [sent.size() - 1, sent.size()])
 	assert_string_contains(String(_fact(m, "not_reached")["text"]),
 		LawSystem.place_label(repo, s, String(last["target"])), "names the place left out")
 	var lines := CourierSystem.news(repo, events)
