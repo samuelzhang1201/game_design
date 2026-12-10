@@ -98,16 +98,15 @@ func refresh() -> void:
 	for i in units.size():
 		var u: String = units[i]
 		arm_rows.append({"label": _label(u), "value": counts[u], "dimension": u,
-			"color": UiPalette.chart_color("cat_%d" % (i + 1)), "text": "Unknown" if unknown_arms.has(u) else RealmDashboard.compact(counts[u])})
+			"color": UiPalette.chart_color("cat_%d" % (i + 1)), "text": Words.say(data, state, "ui.military.unknown") if unknown_arms.has(u) else RealmDashboard.compact(counts[u])})
 	_arms.set_rows(arm_rows, top)
-	var total_text := "Unknown" if unknown > 0 else RealmDashboard.compact(total)
-	_summary.text = "%s under arms in %d units%s" % [total_text, _regiments_of(mine).size(),
-		"; latest received readings" if dated or unknown > 0 else ""]
+	var total_text := Words.say(data, state, "ui.military.unknown") if unknown > 0 else RealmDashboard.compact(total)
+	_summary.text = Words.say(data, state, "ui.military.summary", {"total": total_text, "n": _regiments_of(mine).size()}) + (Words.say(data, state, "ui.military.latest_readings") if dated or unknown > 0 else "")
 	var strength: Variant = WorldLedger.value_of(data, state, "military.kingdoms.%s.strength" % mine)
 	if dated or unknown > 0:
-		_summary.text += "; strength awaiting a report"
+		_summary.text += Words.say(data, state, "ui.military.strength_awaiting")
 	elif strength != null:
-		_summary.text += "; strength " + RealmDashboard.compact(float(strength))
+		_summary.text += Words.say(data, state, "ui.military.strength", {"value": RealmDashboard.compact(float(strength))})
 	# Regiments: a bar for each, its size, and the arm it is mostly made of.
 	var reg_rows: Array = []
 	var reg_top := 1.0
@@ -121,7 +120,7 @@ func refresh() -> void:
 		reg_top = maxf(reg_top, reg_size)
 		reg_rows.append({"label": short(String(r["label"])), "value": reg_size, "icon": _glyph(main_arm),
 			"color": UiPalette.chart_color("cat_%d" % (units.find(main_arm) + 1)),
-			"text": "Unknown; awaiting a report" if reading.is_empty() else RealmDashboard.compact(reg_size) + " people" + (" · observed day %d" % int(reading.day) if BattlePresentation.awaits_report(data, state, code) else _equipment_note(data, r, main_arm))})
+			"text": Words.say(data, state, "ui.military.awaiting") if reading.is_empty() else Words.say(data, state, "ui.military.people", {"count": RealmDashboard.compact(reg_size)}) + (Words.say(data, state, "ui.military.observed", {"day": int(reading.day)}) if BattlePresentation.awaits_report(data, state, code) else _equipment_note(data, r, main_arm))})
 	_regiments.set_rows(reg_rows, reg_top)
 	# Neighbours: only what may be SAID of them (Intel) — their strength in
 	# common talk, and beneath it the newest spy sighting inside the kingdom
@@ -135,23 +134,23 @@ func refresh() -> void:
 		for u: String in units:
 			var v: Variant = WorldLedger.value_of(data, state, "military.kingdoms.%s.%s" % [code, u])
 			theirs += float(v) if v != null else 0.0
-		_neighbours.add_child(_row("%s — %s (common talk)" % [String(data.kingdoms[code]["label"]),
-			Words.text(data, state, Intel.magnitude(data, int(theirs)))]))
+		_neighbours.add_child(_row(Words.say(data, state, "ui.military.neighbour", {"realm": String(data.kingdoms[code]["label"]),
+			"strength": Intel.magnitude(data, int(theirs))})))
 		var seen := sighting(data, state, code)
 		if seen != "":
 			_neighbours.add_child(_row(seen))
-	_neighbours.add_child(_row("%s — %s (yours)" % [String(data.kingdoms[mine]["label"]),
-		total_text]))
+	_neighbours.add_child(_row(Words.say(data, state, "ui.military.yours", {"realm": String(data.kingdoms[mine]["label"]),
+		"strength": total_text})))
 	# Officers, as the old table listed them.
 	var lines: Array[String] = []
 	var marshal_id := String(state.council.get("marshal", ""))
 	if state.characters.has(marshal_id):
 		var m: Character = state.characters[marshal_id]
-		lines.append("Marshal: %s (martial %d), army quality %d" % [m.display_name,
-			int(m.skills["sk_martial"]), int(state.metrics["army_quality"])])
+		lines.append(Words.say(data, state, "ui.military.marshal", {"name": m.display_name,
+			"martial": int(m.skills["sk_martial"]), "quality": int(state.metrics["army_quality"])}))
 	var hale: Character = state.characters.get("char_captain_hale")
 	if hale != null:
-		lines.append("Guard captain: %s" % hale.display_name)
+		lines.append(Words.say(data, state, "ui.military.guard_captain", {"name": hale.display_name}))
 	# What the old MILITARY table said about the threat, kept when the table
 	# gave way to this column (user request 2026-09-10).
 	var osric: Character = state.characters.get("char_king_osric")
@@ -195,8 +194,8 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	var subj: Dictionary = best["subject"]
 	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(float(subj.get("x", 0)), float(subj.get("y", 0)))))
 	var f: Dictionary = best["fact"]
-	var count := "No" if int(f.get("hi", -1)) == 0 else Words.text(repo, state, Intel.text_of(f))
-	return "%s foreign troops seen near %s (spy · %s)" % [count, place, CourierCard.date_of(int(best["day"]))]
+	var count := Words.say(repo, state, "ui.military.no_count") if int(f.get("hi", -1)) == 0 else Words.text(repo, state, Intel.text_of(f))
+	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": CourierCard.date_of(int(best["day"]))})
 
 func _label(unit: String) -> String:
 	return String((session.kernel.data.resource_icons.get(unit, {}) as Dictionary).get("label", unit.capitalize()))

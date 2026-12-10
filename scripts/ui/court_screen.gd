@@ -148,7 +148,7 @@ func _dress_leather() -> void:
 		UiPalette.panel_style(UiPalette.BORDER_GOLD, 2, 24, "column"))
 	%LogPanel.theme = null
 	%LogPanel.remove_meta("paper_ground")
-	_handle = ScreenLayout.make_handle("ENTER THE COUNCIL")
+	_handle = ScreenLayout.make_handle(Words.say(session.kernel.data, session.kernel.state, "ui.court.enter"))
 	add_child(_handle)
 
 ## What holds the right slot: "" (nothing) or "council". The detail card
@@ -295,7 +295,7 @@ func enter_court(report: TickReport) -> void:
 		for child in suggestions_box.get_children():
 			child.queue_free()
 		_suggestion_buttons = []
-		_log("Herald", "The court reconvenes.")
+		_log("Herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.reconvenes"))
 		return
 	_render_suggestions(report)
 
@@ -369,7 +369,7 @@ func _on_free_text_submitted(text: String) -> void:
 		free_text.editable = true
 		free_text.clear()
 		if not res["ok"]:
-			_log("Herald", "The council cannot: " + CourtWords.error_of(res))
+			_log("Herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": CourtWords.error_of(res)}))
 		else:
 			for outcome in res["executed"]:
 				if String(outcome["action_code"]) == "EVENT_CHOICE":
@@ -383,7 +383,7 @@ func _on_free_text_submitted(text: String) -> void:
 					"outcome_" + String(outcome["action_code"]), [], session.kernel.state.tick)
 				_log("Herald", line + _promise_kept_suffix(outcome["effects"]))
 			for rej in res["rejected"]:
-				_log("Herald", "The council cannot: " + Words.text(session.kernel.data, session.kernel.state, rej["error"]))
+				_log("Herald", Words.say(session.kernel.data, session.kernel.state, "ui.court.cannot", {"why": rej["error"]}))
 			# The speaker's narrative, then the ledger lines that actually
 			# applied (spec 2026-09-09 §4.2): what the court said and what the
 			# record shows sit together, so an overreaching narrative is

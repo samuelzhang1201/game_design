@@ -81,15 +81,13 @@ func _rows_for(tab: String) -> Array:
 		"FAMILIES":
 			return _family_rows()
 		"RELIGION":
-			var rows2 := [["Church opinion", str(int(m["church_opinion"]))]]
+			var rows2 := [[Words.say(session.kernel.data, session.kernel.state, "ui.info.church_opinion"), str(int(m["church_opinion"]))]]
 			var chaplain := _seat_holder("chaplain")
 			if chaplain != null:
-				rows2.append(["Chaplain", "%s (piety %d)" %
-					[chaplain.display_name, int(chaplain.attributes["piety"])]])
+				rows2.append([Words.say(session.kernel.data, session.kernel.state, "ui.info.chaplain"), Words.say(session.kernel.data, session.kernel.state, "ui.info.chaplain_line", {"name": chaplain.display_name, "piety": int(chaplain.attributes["piety"])})])
 			var cassian: Character = session.kernel.state.characters.get("char_prophet_cassian")
 			if cassian != null:
-				rows2.append(["Street preacher", "%s (%d)" %
-					[cassian.display_name, cassian.opinion]])
+				rows2.append([Words.say(session.kernel.data, session.kernel.state, "ui.info.street_preacher"), Words.say(session.kernel.data, session.kernel.state, "ui.info.preacher_line", {"name": cassian.display_name, "opinion": cassian.opinion})])
 			return rows2
 	return []
 

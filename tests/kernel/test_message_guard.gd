@@ -311,27 +311,33 @@ func test_battle_reasons_are_messages() -> void:
 ## The screens word their own lines from the table (I18N.md §9, step 22d): no
 ## script in a folder done holds a string of two words or more outside a
 ## comment or a developer call. Its lines are ui.<screen>.<what> keys, said with
-## Words.say. Each part of 22d adds its folders.
+## Words.say. Each part of 22d adds its folders, or its files where a folder is
+## not done whole.
 const WORDED_UI_DIRS := ["res://scripts/ui/map", "res://scripts/ui/war_room", "res://scripts/war_room"]
+const WORDED_UI_FILES := ["battle_report_panel.gd", "prisoner_panel.gd", "army_recruitment_panel.gd", "battle_panel.gd",
+	"manor_master_panel.gd", "military_panel.gd", "court_screen.gd", "missive_screen.gd", "missive_report_popup.gd",
+	"realm_dashboard.gd", "battle_encounter_panel.gd", "info_screen.gd", "character_dossier.gd"]
 
 
 func test_the_worded_screens_write_no_words() -> void:
 	var words := RegEx.create_from_string("\"([^\"]*)\"")
 	var two_words := RegEx.create_from_string("[A-Za-z]{2,} [A-Za-z]{2,}")
 	var offences: Array = []
+	var paths: Array = WORDED_UI_FILES.map(func(f: String) -> String: return "res://scripts/ui/" + f)
 	for dir: String in WORDED_UI_DIRS:
 		for f: String in DirAccess.get_files_at(dir):
-			if not f.ends_with(".gd"):
+			if f.ends_with(".gd"):
+				paths.append(dir + "/" + f)
+	for path: String in paths:
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			n += 1
+			var code := _code_of(line)
+			if code.contains("push_error(") or code.contains("push_warning(") or code.contains("assert("):
 				continue
-			var n := 0
-			for line: String in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
-				n += 1
-				var code := _code_of(line)
-				if code.contains("push_error(") or code.contains("push_warning(") or code.contains("assert("):
-					continue
-				for m: RegExMatch in words.search_all(code):
-					if two_words.search(m.get_string(1)) != null:
-						offences.append("%s/%s:%d  %s" % [dir, f, n, m.get_string(1)])
+			for m: RegExMatch in words.search_all(code):
+				if two_words.search(m.get_string(1)) != null:
+					offences.append("%s:%d  %s" % [path, n, m.get_string(1)])
 	assert_eq(offences, [], "a screen's line is Words.say(data, state, \"ui.<screen>.<what>\", params)")
 
 

@@ -27,7 +27,7 @@ func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
 		for code: String in battle.get(side, []):
 			var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, code))
 			var rows: Array = brief.get("rows", [])
-			var strength := Words.text(repo, state, rows[0]["text"]) if not rows.is_empty() else "Strength unknown"
+			var strength := Words.text(repo, state, rows[0]["text"]) if not rows.is_empty() else Words.say(repo, state, "ui.battle.strength_unknown")
 			var line := "%s — %s" % [String(brief.get("title", "Troops")), strength]
 			if state.regiments.has(code):
 				own.append(line)
@@ -55,8 +55,8 @@ func _fit_center() -> void:
 func show_decision(decision: Dictionary, place: String, view: Dictionary = {}) -> void:
 	_view = view.duplicate(true)
 	_token = String(decision["token"])
-	_title.text = "Contact at %s" % place
+	_title.text = Words.say(null, null, "ui.battle.contact_at", {"place": place})
 	_summary.text = ""
 	if String(view.get("agreements", "")) != "":
-		_summary.text = "Battlefield agreements\n" + String(view["agreements"])
+		_summary.text = Words.say(null, null, "ui.battle.agreements", {"agreements": String(view["agreements"])})
 	show()
