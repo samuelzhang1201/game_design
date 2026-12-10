@@ -133,15 +133,14 @@ variable as JSON):
   between top and underside (their plain mean pointed sideways and drew a pale band round the rim).
   The brim's faces are chosen by tilt (`uvmask_plate.py`), not by reach, so the set ends on one ring.
   This changes the helmet's POSITION and NORMAL and the export's vertex count; the pivot pair is
-  re-baked from the committed solve (the pivot samples are joint tracks, not vertices) and
-  `test_infantry_pivot.gd`'s frozen fingerprint, which hashes every mesh attribute, is renewed.
+  re-baked from the committed solve (the pivot samples are joint tracks, not vertices).
   The tunic mask lost the brim's green patches with it.
 
 A texture-only re-author needs no new pivot solve: export to a scratch ROOT, copy its three atlas
 files and the tunic mask in, and `pivot.bake(ROOT's <ARM>.glb, the fixture's canonical-samples.json,
 assets/3D/units/<ARM>/<ARM>.glb, 4.0)` re-appends the committed pair (every buffer view but the three
-images comes out as it was); then renew the arm's `glb_sha256` and `binary` in
-`tools/units3d/soldier_arp/test_pivot_mapping.py` (the export's SHA-256 and its binary chunk's length).
+images comes out as it was); then renew the arm's `binary` in
+`tools/units3d/soldier_arp/test_pivot_mapping.py` (the export's binary chunk's length).
 
 The new clips' loop modes are the `.glb.import` settings (STANDBY / DEFEND loop). Then the pivot
 pair is regenerated (below) and appended to the GLB.

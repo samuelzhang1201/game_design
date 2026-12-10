@@ -104,7 +104,7 @@ class SelectionTests(unittest.TestCase):
             self.assertEqual(set(selector.changed_paths(base, tmp)), {'scripts/kernel/old.gd', 'scripts/ui/renamed.gd', 'data.csv'})
 
     def test_tool_python_runs_no_gut_unless_a_route_owns_it(self):
-        for path in ['tools/units3d/cloth_mask.py', 'tools/units3d/soldier_arp/test_pivot_metrics.py',
+        for path in ['tools/units3d/cloth_mask.py', 'tools/units3d/soldier_arp/test_pivot_mapping.py',
                      'tools/imagegen/commander_portrait_pipeline.py', 'tools/data_index.py']:
             self.assertEqual(self.select(path)['categories'], [], path)
         self.assertEqual(set(self.select('tools/map3d/bake_houses.py')['categories']), {'kernel-economy', 'map3d', 'ui'})

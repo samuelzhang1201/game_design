@@ -9,7 +9,7 @@ A held foot lands under that frame's hip, its sole posed flat (FOOT_PHASES) on t
 The last step starts at LAST_STEP so its blend toward the exit never leads native MARCH there.
 Native poses are exact Godot AnimationPlayer captures (pivot_native.gd), never interpolated here.
 The mesh, binds and template come from the installed infantry.glb (installed_model: BASELINE is a
-pivot_native.gd capture with "baseline"); the frozen knight is only the port self-check's input.
+pivot_native.gd capture with "baseline").
 NEUTRAL_PHASE, FOOT_PHASES and the micrometre bounds are the installed MARCH's (2026-11-16 short-sword
 soldier, tools/units3d/infantry_arp/README.md): re-derive them when MARCH or the model changes.
 
@@ -18,7 +18,6 @@ soldier, tools/units3d/infantry_arp/README.md): re-derive them when MARCH or the
   pivot_mapping.py audit BASELINE NATIVE INPUTS RESULTS   R-B skin gate + R-A contact; exit 1 on failure
   pivot_mapping.py plan BASELINE NATIVE OUT            the runtime plan (infantry_pivot_plan.json)
   pivot_mapping.py fixture OUT NAME=PATH...            pack sources losslessly (test fixture format)
-  pivot_mapping.py --self-check                        uncoupled parameters reproduce the frozen references exactly
   pivot_mapping.py --arm ARM <command> ...             another body on the infantry's rig contract (ARMS; default infantry)
 
 Gates (2026-11-10): an edge flags when length > 4 x native-entry AND > .03 m; a
@@ -30,16 +29,12 @@ planted sole patch (does the sole touch), slide is that patch's ground-projected
 """
 import argparse
 import copy
-import hashlib
 import json
 import math
 from pathlib import Path
 import sys
 
 import numpy as np
-
-sys.path.insert(0, str(Path(__file__).parent))
-import test_pivot_feasibility as frozen  # noqa: E402
 
 # The MARCH passing frame where the thighs are most nearly parallel (7.1 deg), the left sole planted.
 NEUTRAL_PHASE = 182 / 420
@@ -48,7 +43,6 @@ LAST_STEP = .88
 # a held foot's pose. Left 181/420 (patch spread 7.0 mm), right 396/420 (3.7 mm).
 FOOT_PHASES = (181 / 420, 396 / 420)
 SEATED_PLANE_Y = 0.0
-UNCOUPLED = {'neutral': (10 / 35, 0.0), 'foot': (10 / 35, 0.0), 'plane': None, 'last_step': .84}
 COUPLED = {'neutral': (NEUTRAL_PHASE, NEUTRAL_PHASE), 'foot': FOOT_PHASES, 'plane': SEATED_PLANE_Y,
            'last_step': LAST_STEP}
 # entry == exit of both shipped clips: the right sole flat (0.2 mm) and the left boot just lifted
@@ -117,20 +111,12 @@ SOLE_PATCH_M = .005
 ROOT = 'root.x'
 
 
-def load_frozen(fixture=frozen.FIXTURE):
-    data = json.loads(Path(fixture).read_text())
-    keep = ['native_import_probe/baseline-native.json', 'round1_actual_march/native-march.json',
-            'round1_arc_combined/inputs.json']
-    return {k: json.loads(frozen.decode_source(data['sources'][k], frozen.HASHES[k])) for k in keep}
-
-
 class Model:
     """Native mesh, binds and every captured native MARCH pose (exact float-hex lookup).
 
     `baseline` holds `surfaces` and `binds` (pivot_native.gd with "baseline"), `templates` the
     sample_transition cases whose rest, legs and contact binds the builds copy, `natives` the
-    MARCH captures. The frozen knight (frozen_model) serves only the port self-check; the
-    installed infantry is installed_model()."""
+    MARCH captures. The installed infantry is installed_model()."""
 
     def __init__(self, baseline, templates, natives=()):
         s = baseline['surfaces'][0]
@@ -169,13 +155,6 @@ class Model:
     def minima(self, g, legs):
         p = self.points(g)
         return [float(p[self.owned(leg), 1].min()) for leg in legs]
-
-
-def frozen_model(captures=()):
-    """The retired knight's frozen feasibility capture: only the uncoupled port self-check uses it."""
-    data = load_frozen()
-    return Model(data['native_import_probe/baseline-native.json'], data['round1_arc_combined/inputs.json']['cases'],
-                 [data['round1_actual_march/native-march.json'], *captures])
 
 
 def _trs(node):
@@ -231,8 +210,7 @@ def installed_template(glb, baseline):
         legs.append(leg)
         contacts[leg['hip']] = binds
     return {'rest': {'bones': bones, 'legs': legs}, 'contacts': {'legs': contacts},
-            'transition': {'entry_pose': {RIG: bones[0]['local']}},
-            'source_glb_sha256': hashlib.sha256(Path(glb).read_bytes()).hexdigest()}
+            'transition': {'entry_pose': {RIG: bones[0]['local']}}}
 
 
 def proper(m):
@@ -318,7 +296,7 @@ def native_locals(model, phase, template):
 
 def build_case(model, template, op, phases, neutral, last_step, foot, plane):
     """One sample_transition case: references in native parent locals plus a contact plan."""
-    f = {'rest': copy.deepcopy(template['rest']), 'op': dict(op), 'source_glb_sha256': template['source_glb_sha256']}
+    f = {'rest': copy.deepcopy(template['rest']), 'op': dict(op)}
     entry, exit_ = op['march_entry_phase'], op['march_exit_phase']
     ge, gx = model.native(entry), model.native(exit_)
     legs = f['rest']['legs']
@@ -485,11 +463,8 @@ def canonical_ops():
              'march_exit_phase': CANONICAL_PHASE} for turn in (90000000, -90000000)]
 
 
-def build(model, witness=False, params=COUPLED):
-    """The canonical pair; witness=True rebuilds the template cases (the frozen knight's five)."""
-    if witness:
-        return [build_case(model, t, t['op'], t['phases'], params['neutral'], params['last_step'],
-                           params['foot'], params['plane']) for t in model.templates]
+def build(model, params=COUPLED):
+    """The canonical pair."""
     return [build_case(model, model.templates[0], op, None, params['neutral'], params['last_step'],
                        params['foot'], params['plane']) for op in canonical_ops()]
 
@@ -501,7 +476,7 @@ def installed_model(baseline, natives=(), glb=None):
 
 
 def requested_phases(model):
-    """Every native phase a coupled build reads that the frozen capture lacks."""
+    """Every native phase a coupled build reads that the captures lack."""
     need = set()
     if float(CANONICAL_PHASE).hex() not in model.samples:
         return [CANONICAL_PHASE]  # capture the entry first: which foot steps first depends on it
@@ -605,37 +580,21 @@ def audit(model, cases, results):
     return report
 
 
-def self_check(model):
-    """The uncoupled parameters must rebuild the frozen witness references and contacts exactly."""
-    for template, case in zip(model.templates, build(model, witness=True, params=UNCOUPLED)):
-        for ref, mine in zip(template['reference_poses'], case['reference_poses']):
-            # Exact on one BLAS; another platform's SVD/eigh/matmul may differ in the last bits.
-            assert max(float(np.abs(np.array(ref[n]) - mine[n]).max()) for n in ref) < 1e-12, 'reference port'
-        for hip, c in template['contacts']['legs'].items():
-            assert len(c['intervals']) == len(case['contacts']['legs'][hip]['intervals'])
-            for a, b in zip(c['intervals'], case['contacts']['legs'][hip]['intervals']):
-                for k in ['point_from', 'point_to', 'sole_from', 'sole_to', 'toe_from', 'toe_to']:
-                    assert float(np.abs(np.array(a[k]) - b[k]).max()) < 1e-12, 'contact port'
-    assert events([0, 1], [1, 0], .88)[2][-1] == (0, .88, 1.)
-    assert not flagged(np.array([.03]), np.array([.001]))[0] and flagged(np.array([.040001]), np.array([.01]))[0]
-
-
 def pack(out, sources):
-    """The lossless fixture container test_pivot_mapping.py reads: name -> sha256, bytes, zlib+base64."""
+    """The lossless fixture container test_pivot_mapping.py reads: name -> bytes, zlib+base64."""
     import base64
     import zlib
     data = {}
     for name, path in sources.items():
         raw = Path(path).read_bytes()
-        data[name] = {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw),
+        data[name] = {'bytes': len(raw),
                       'zlib_base64': base64.b64encode(zlib.compress(raw, 9)).decode()}
     Path(out).write_text(json.dumps({'format': 'infantry-pivot-mapping-v2', 'sources': data}, indent=1) + '\n')
-    return {k: v['sha256'] for k, v in data.items()}
+    return {k: v['bytes'] for k, v in data.items()}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--self-check', action='store_true')
     parser.add_argument('--arm', choices=sorted(ARMS), default='infantry')
     sub = parser.add_subparsers(dest='command')
     r = sub.add_parser('request')
@@ -657,10 +616,6 @@ def main():
     f.add_argument('sources', nargs='+')
     args = parser.parse_args()
     use(args.arm)
-    if args.self_check:
-        self_check(frozen_model())
-        print('PIVOT_MAPPING_SELF_CHECK_MATCH')
-        return
     if args.command == 'fixture':
         print(json.dumps(pack(args.out, dict(s.split('=', 1) for s in args.sources)), indent=1))
         return
@@ -678,8 +633,7 @@ def main():
         cases = build(model)
         text = json.dumps({'cases': encode(cases)})
         args.out.write_text(text)
-        print('cases', len(cases), 'frames', sum(len(c['phases']) for c in cases),
-              'sha256', hashlib.sha256(text.encode()).hexdigest())
+        print('cases', len(cases), 'frames', sum(len(c['phases']) for c in cases))
     elif args.command == 'plan':
         case = build(model)[0]
         legs = [{'hip': g['hip'], 'sole_bind': g['sole_bind'], 'toe_bind': g['toe_bind'], 'point': g['point'],

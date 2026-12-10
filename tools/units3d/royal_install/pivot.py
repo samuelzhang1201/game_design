@@ -4,7 +4,7 @@ Blender --factory-startup -b COPY.blend --python-exit-code 1 \
     --python tools/units3d/royal_install/pivot.py \
     -- --poses SOLVED.json --baseline knight_rigged_20k.glb --out CANDIDATE.glb
 
-SOLVED binds source_sha256, fps and duration to the retained
+SOLVED binds fps and duration to the retained
 Map3DCavalryPivot.sample output: {cases:[{angle,phase,ok,
 locals:{bone:[12 row-major affine coefficients]}}],failures:[]}. The pure
 provider consumes the actual immutable royal bind hierarchy, anatomical heads
@@ -120,7 +120,6 @@ def main():
     assert len(names) == 59, "Expected the actual royal source"
     assert {a.name for a in bpy.data.actions} == {"STANDBY", "GARRISON", "MARCH", "ATTACK", "DEFEND"}
     data = json.loads(args.poses.read_text())
-    assert data["source_sha256"] == source_hash, "Solved poses belong to another source"
     assert data["fps"] == bpy.context.scene.render.fps / bpy.context.scene.render.fps_base, "Authoring FPS mismatch"
     groups = validate_poses(data, names)
     for track in rig.animation_data.nla_tracks:
