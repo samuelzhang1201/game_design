@@ -2246,3 +2246,31 @@ covers the task transitions. The inventory: 1021 (saved 408 → 381, other 353 �
   `Msg.make("army.task.<what>")` / `Msg.make("army.warrant.<what>")`.
 - A reader of those `reason`s, or of an assembly's `pause_reason`, words it with
   `Words.text` and tests it with `Msg.is_blank`.
+
+## Step 21, the ledger part — the LEDGER's node names carry messages
+
+**Date:** 2026-12-10. Issue #547. `LedgerResolvers.label_of` names every LEDGER node. The
+kernel composed many of those names in English ("Peasants of …", "Market of …",
+"Supply line from … to …", "Courier #…", "+3 more"), and a report node's name was its
+letter's title. Step 20a makes letter titles messages, and the kernel cannot word a
+message, so this part of step 21 goes first.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `label_of` / `_label_of_raw` → `String`, `""` for none | → `Variant`: a `ledger.label.*` message for a name the kernel composes, a data table's label as it stands, a report's title as it stands, `""` for none |
+| `Ledger` tests a label with `== ""` / `!= ""` | `Msg.is_blank` |
+| `LedgerCards.thread_entry`'s title and `_line`, with `_count_prefix`: sentences that embed labels | `ledger.card.*` messages nesting the labels; a card's `lines` holds Strings and messages |
+| `LedgerResolvers.instances` sorts ties by English name | by a data label's name, else by the node's id |
+| the 3D view and the search read `label` as text | the ledger screen words each snapshot node's label (`_worded`); `LedgerSearch` and the crumb word theirs; the detail panel words a card's title |
+
+The ledger's other card text (account sources, notes, rows, action labels) stays as it
+stands until the rest of step 21; `Words.text` shows a String as it is. Labels are
+derived, never saved. `test_message_guard` checks that `_label_of_raw` returns no
+sentence of its own.
+
+### Breaking changes for anyone with work in progress
+
+- A reader of `LedgerResolvers.label_of`, a ledger node's `label` or a ledger card's
+  `title` words it with `Words.text` and tests it with `Msg.is_blank`.
