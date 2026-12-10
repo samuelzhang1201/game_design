@@ -27,7 +27,7 @@ func advance_day(state: GameState) -> Array:
 
 func resolve_decision(state: GameState, token: String, choice: String) -> Dictionary:
 	if not state.day_resolution.is_empty():
-		var incompatibility := DayResolution.incompatibility_reason(state.day_resolution)
+		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():
 			return {"status": "error", "error": incompatibility}
 	var pending: Dictionary = state.day_resolution.get("pending_decision", {})
@@ -49,7 +49,7 @@ func resolve_day(state: GameState, close_month := false) -> Dictionary:
 	var start := {} if not state.day_resolution.is_empty() else {"tick": state.tick, "day": state.day,
 		"missive_id": state.next_missive_id, "works": state.manor_works.duplicate(true)}
 	if not state.day_resolution.is_empty():
-		var incompatibility := DayResolution.incompatibility_reason(state.day_resolution)
+		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():
 			return {"status": "error", "error": incompatibility}
 	var custody := PrisonerSystem.migrate_legacy(data, state)

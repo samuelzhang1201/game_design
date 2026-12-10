@@ -376,6 +376,9 @@ msgstr "Battles merged: {character} commands the {side} side by {by}."
 msgid "battle.reason.commander_chose"
 msgstr "Commander {character} chose {choice} from lawful affordable options using own morale, skills and personality. {reason}"
 
+msgid "battle.reason.defend_engagement"
+msgstr "Defend saved active engagement"
+
 msgid "battle.reason.detachment_holds"
 msgstr "New living-cap detachment holds pending a received unit task"
 
@@ -445,6 +448,9 @@ msgstr "Ranged unit defends at actual close contact"
 
 msgid "battle.reason.rear_guard"
 msgstr "Rear guard abandons stores and morale while yielding the field"
+
+msgid "battle.reason.resume_engagement"
+msgstr "Resume saved active engagement"
 
 msgid "battle.reason.side_action"
 msgstr "Existing delivered side action: {action}"
@@ -518,6 +524,9 @@ msgstr "winter"
 
 msgid "campaign.day_stopped"
 msgstr "The day's resolution stopped: {why}"
+
+msgid "campaign.invalid"
+msgstr "This reign cannot begin: {why}"
 
 msgid "campaign.invalid_organization"
 msgstr "invalid organization"

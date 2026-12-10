@@ -7,7 +7,7 @@ extends RefCounted
 
 ## Why the last new_campaign returned null ("" after a good one): the kernel's
 ## own reason, not player wording.
-static var last_error := ""
+static var last_error: Variant = ""   # a message (a diagnostic) or a String not moved yet
 
 ## Every metric a campaign starts with, in one place: new_campaign seeds a
 ## fresh state from it and GameState.from_dict fills whatever an older save is
@@ -47,7 +47,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	last_error = ""
 	var split := ArmySplit.opening_sources(data)
 	if split.has("error"):
-		last_error = String(split["error"])
+		last_error = split["error"]
 		return null
 	var s := GameState.new()
 	s.map_id = data.map_id
@@ -65,7 +65,7 @@ static func new_campaign(data: DataRepository, seed_value: int) -> GameState:
 	s.town_seat = split["seats"]
 	var personnel := MilitaryBootstrap.initialize(data, s)
 	if personnel.has("error"):
-		last_error = String(personnel["error"])
+		last_error = personnel["error"]
 		return null
 	ArmySystem.ensure(data, s)
 	# The raid hosts stand at their assembly points until their day (spec

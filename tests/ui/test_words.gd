@@ -283,6 +283,17 @@ static func _top_level_keys(src: String, at: int) -> Array:
 func test_campaign_messages_word_their_detail() -> void:
 	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.PERSONNEL, Msg.make("campaign.no_save")),
 		"Cannot restore the army's personnel: No saved realm found.")
-	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"), "a raw reason")
+	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"),
+		"This reign cannot begin: a raw reason")
 	assert_eq(CampaignMessages.day_stopped(repo, null, Msg.make("campaign.invalid_organization")),
 		"The day's resolution stopped: invalid organization")
+
+
+## A developer diagnostic (Msg.diag, step 22b) is its code and its params as
+## they are, never translated: no language's table holds a diag. key.
+func test_a_diagnostic_is_its_code_and_never_translated() -> void:
+	assert_eq(Words.text(repo, null, Msg.diag("day_resolution.cursor_not_whole", {"field": "substep_count"})),
+		"day_resolution.cursor_not_whole: substep_count")
+	assert_eq(Words.text(repo, null, Msg.diag("military_bootstrap.no_ledger")), "military_bootstrap.no_ledger")
+	assert_eq(_table().keys().filter(func(k: String) -> bool: return k.begins_with(Msg.DIAG)), [],
+		"a diagnostic is never a line of " + EN)

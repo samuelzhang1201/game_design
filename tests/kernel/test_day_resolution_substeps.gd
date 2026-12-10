@@ -50,7 +50,7 @@ func test_saved_protocol_is_validated_before_resume() -> void:
 	var before := SaveLoad.state_hash(changed_order)
 	var result := TickEngine.new(repo).resolve_day(changed_order)
 	assert_eq(result["status"], "error")
-	assert_eq(result["error"], "saved tactical substep order does not match this build")
+	assert_eq(result["error"], Msg.diag("day_resolution.saved_tactical_substep_order_mismatch"))
 	assert_eq(SaveLoad.state_hash(changed_order), before, "incompatible transaction is left untouched")
 
 func _march_fixture(repo: DataRepository) -> Dictionary:

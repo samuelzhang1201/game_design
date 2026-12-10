@@ -15,7 +15,7 @@ static func text(data: DataRepository, state: GameState, result: int, detail: Va
 	if result == Kernel.Result.ORGANIZATION:
 		return Words.text(data, state, Msg.make("campaign.organization", {"why": detail}))
 	if result == Kernel.Result.CAMPAIGN_INVALID:
-		return Words.text(data, state, detail)
+		return Words.text(data, state, Msg.make("campaign.invalid", {"why": detail}))
 	return Words.text(data, state, Msg.make("campaign.no_save"))  # NO_SAVE, MAP_MISSING
 
 

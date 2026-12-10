@@ -342,3 +342,21 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 					offences.append("%s: %s" % [f, label])
 			at = code.find("Hazards.add(", at + 1)
 	assert_eq(offences, [], "a kernel-made hazard's label is Msg.make(\"hazard.label.<what>\", params)")
+
+
+## The integrity and migration reasons are developer diagnostics (I18N.md §9,
+## step 22b): a file moved returns no English reason — no `return "…"` and no
+## `"error": "…"` holding words; it returns Msg.diag("<file>.<what>", params).
+const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd"]
+
+
+func test_integrity_reasons_are_diagnostics() -> void:
+	var said := RegEx.create_from_string("(\\breturn |\"error\":\\s*)\"[^\"]*[A-Za-z]{2,} [A-Za-z]{2,}")
+	var offences: Array = []
+	for f: String in DIAG_FILES:
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			n += 1
+			if said.search(_code_of(line)) != null:
+				offences.append("%s:%d" % [f, n])
+	assert_eq(offences, [], "an integrity reason is Msg.diag(\"<file>.<what>\", params)")
