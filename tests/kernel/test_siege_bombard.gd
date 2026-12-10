@@ -128,7 +128,7 @@ func test_engines_against_repair_day_by_day_to_a_breach() -> void:
 	assert_eq(kinds.count("engine_built"), 4)
 	assert_eq(kinds.count("breach"), 1)
 	var line: Dictionary = (rec["history"] as Array).filter(func(h: Dictionary) -> bool: return h["kind"] == "breach")[0]
-	assert_string_contains(String(line["reason"]), "150/1000")
+	assert_string_contains(Words.text(repo, s, line["reason"]), "150/1000")
 	SiegeTactics.bombard(repo, s, id)
 	assert_eq(int(rec["integrity"]), 40, "the engines keep firing: 150 − 120 + 10")
 	assert_eq(int(rec["breach"]), 1, "the breach stays")

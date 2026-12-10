@@ -146,7 +146,7 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 			var cells: Dictionary = mind.get("occupied", {})
 			var target_town := String(mind.get("target_id", ""))
 			if not cells.is_empty() and target_town != "" and not state.occupations.has(target_town):
-				var by := SiegeSystem.host_label(repo, h)
+				var by: Variant = SiegeSystem.host_label(repo, h)
 				state.occupations[target_town] = {"town": target_town, "occupier": SiegeSystem.kingdom_of(repo, state, h),
 					"from": repo.resolve_realm("player_realm"), "house": String(mind.get("occupied_house", "")),
 					"host": h, "by": by, "day": state.absolute_day(), "cells": cells.duplicate()}
@@ -177,10 +177,10 @@ static func migrate(repo: DataRepository, state: GameState) -> void:
 			mind.erase(k)
 	if occupied > 0:
 		state.military_migration["occupation"] = {"day": state.absolute_day(), "towns": occupied,
-			"reason": "occupations moved from ai_hosts to GameState.occupations (player siege spec §7)"}
+			"reason": Msg.diag("siege_record.occupations_moved")}
 	if minds > 0:
 		state.military_migration["siege_record"] = {"day": state.absolute_day(), "minds": minds,
-			"reason": "siege figures moved from ai_hosts to GameState.sieges (player siege spec §3)"}
+			"reason": Msg.diag("siege_record.siege_figures_moved")}
 
 
 ## Opens `town`'s record for `attacker`; with `levy`, a foreign town's standing

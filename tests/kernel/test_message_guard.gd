@@ -269,7 +269,8 @@ func test_map_cards_build_no_sentences() -> void:
 ## keys, as a map card's are: step 21a). Their words are Msg.make keys.
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
 	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "king_system.gd",
-	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd"]
+	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd", "siege_tactics.gd", "siege_blockade.gd",
+	"siege_record.gd"]
 
 
 func test_the_war_room_builders_write_no_words() -> void:
@@ -305,6 +306,25 @@ func test_battle_reasons_are_messages() -> void:
 			if set_reason.search(_code_of(line)) != null:
 				offences.append("%s:%d" % [f, n])
 	assert_eq(offences, [], "a battle's reason is Msg.make(\"battle.reason.<what>\", params)")
+
+
+## A siege's reasons are messages (I18N.md §9, step 22c4): no siege_*.gd file sets a
+## "reason", a "by" or a "*_reason" to a sentence of its own, and SiegeSystem's
+## labels are Msg.make. An enemy host's "why" for a change of mode is an internal
+## code the player never reads, so it is not checked here.
+func test_siege_reasons_are_messages() -> void:
+	var set_reason := RegEx.create_from_string("(\"(\\w*reason|by)\"\\]?\\s*[:=]\\s*|var (reason|back|by) := )\"[^\"]*[A-Za-z]{2,} [A-Za-z]{2,}")
+	var offences: Array = []
+	var d := DirAccess.open(ENGINE_DIR)
+	for f: String in d.get_files():
+		if not (f.begins_with("siege_") and f.ends_with(".gd")):
+			continue
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			n += 1
+			if set_reason.search(_code_of(line)) != null or _code_of(line).contains("'s royal army"):
+				offences.append("%s:%d" % [f, n])
+	assert_eq(offences, [], "a siege's reason is Msg.make(\"siege.<what>\", params)")
 
 
 ## The news bar's lines and the sightings are messages (I18N.md §9, step 21c2):
@@ -350,7 +370,8 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 ## `"error": "…"` holding words; it returns Msg.diag("<file>.<what>", params).
 const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd",
 	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "military_reorganization.gd", "army_split.gd",
-	"military_roster.gd", "prisoner_system.gd", "recruitment_system.gd"]
+	"military_roster.gd", "prisoner_system.gd", "recruitment_system.gd", "siege_tactics.gd",
+	"siege_blockade.gd", "siege_record.gd"]
 
 
 func test_integrity_reasons_are_diagnostics() -> void:

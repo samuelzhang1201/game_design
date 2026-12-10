@@ -212,10 +212,10 @@ static func record_active(repo: DataRepository, state: GameState, id: String) ->
 
 ## The besieging side of record `id` in words for a reason: the crown's
 ## "<player realm>'s royal army", else the leading host's (host_label).
-static func side_label(repo: DataRepository, state: GameState, id: String) -> String:
+static func side_label(repo: DataRepository, state: GameState, id: String) -> Variant:
 	var rec: Dictionary = state.sieges.get(id, {})
 	if String(rec.get("attacker", "")) == repo.resolve_realm("player_realm"):
-		return "%s's royal army" % repo.realm_label("player_realm")
+		return Msg.make("siege.royal_army")
 	return host_label(repo, lead_of(repo, state, String(rec.get("town", ""))))
 
 
@@ -450,7 +450,7 @@ static func capture(repo: DataRepository, state: GameState, host_code: String, e
 ## (DefeatSystem.on_town_lost). Returns siege_fallen (siege_ours_taken for a
 ## crown besieger); `events` gets the host_mode events, then the defeat's.
 static func _take(repo: DataRepository, state: GameState, town: String, attacker: String, defender: String,
-		by: String, lead: String, hosts: Array, units: Array, events: Array) -> Dictionary:
+		by: Variant, lead: String, hosts: Array, units: Array, events: Array) -> Dictionary:
 	var player := repo.resolve_realm("player_realm")
 	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	var id := SiegeRecord.of_town(state, town)
@@ -469,7 +469,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 	# the town's month, read before its manors move (the sack's measure)
 	var month := RaidSystem.month_of(repo, state, EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, town)) \
 		if attacker == player else 0
-	var reason := _occupy(repo, state, town, attacker, defender, by, lead)
+	var reason: Variant = _occupy(repo, state, town, attacker, defender, by, lead)
 	var gains := {"opinion": [], "sack": 0}
 	if attacker == player and String((state.occupations.get(town, {}) as Dictionary).get("occupier", "")) == player:
 		# a fresh occupation of a foreign town (a retake ends the occupation instead)
@@ -520,7 +520,6 @@ static func occupation_gains(repo: DataRepository, state: GameState, town: Strin
 	if key in state.town_takes:
 		return none
 	state.town_takes.append(key)
-	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	return {"opinion": _council_gain(repo, state, town, repo.resolve_realm(defender)),
 		"sack": _sack(repo, state, town, units, month)}
 
@@ -572,14 +571,13 @@ static func _sack(repo: DataRepository, state: GameState, town: String, units: A
 ## attacker's ruling house, "taken by <by>: siege of <town>", and the town is
 ## occupied (GameState.occupations, the houses before kept) once a manor moved.
 static func _occupy(repo: DataRepository, state: GameState, town: String, attacker: String, defender: String,
-		by: String, host: String) -> String:
-	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
+		by: Variant, host: String) -> Variant:
 	var occ: Dictionary = state.occupations.get(town, {})
 	if not occ.is_empty() and String(occ["occupier"]) == defender and String(occ["from"]) == attacker:
-		var back := "liberated: %s retook %s from %s" % [by, label, String(occ["by"])]
-		_give_back(repo, state, town, Msg.make("manor.reason.liberated", {"by": by, "town": town, "occupier": String(occ["by"])}))
+		var back := Msg.make("siege.reason.liberated", {"by": by, "town": town, "occupier": occ["by"]})
+		_give_back(repo, state, town, Msg.make("manor.reason.liberated", {"by": by, "town": town, "occupier": occ["by"]}))
 		return back
-	var reason := "taken by %s: siege of %s" % [by, label]
+	var reason := Msg.make("siege.reason.taken", {"by": by, "town": town})
 	var house := MapManors.crown(state) if attacker == repo.resolve_realm("player_realm") else _house_of(repo, attacker)
 	if house == "":
 		return reason
@@ -636,10 +634,10 @@ static func taken_cells(repo: DataRepository, state: GameState, town: String) ->
 	return out
 
 
-## A host in words for a reason: "<raider realm>'s <role> host".
-static func host_label(repo: DataRepository, host_code: String) -> String:
+## A host in words for a reason, a message: "<raider realm>'s <role> host".
+static func host_label(repo: DataRepository, host_code: String) -> Dictionary:
 	var role := EnemyAi.role_of(repo, host_code)
-	return "%s's %s host" % [repo.realm_label("raider_realm"), role if role != "" else host_code]
+	return Msg.make("siege.host", {"role": role if role != "" else host_code})
 
 
 ## --- inside ------------------------------------------------------------------
@@ -858,7 +856,7 @@ static func _crown_hold_day(repo: DataRepository, state: GameState, town: String
 		why = "no unit left in the town"
 	if why == "":
 		return
-	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": String(occ["by"]), "town": town}))
+	_give_back(repo, state, town, Msg.make("manor.reason.occupier_left", {"by": occ["by"], "town": town}))
 	events.append({"kind": OURS + "liberated", "host": "", "town": town, "day": state.absolute_day(),
 		"progress": 0, "why": why})
 

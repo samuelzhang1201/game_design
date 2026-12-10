@@ -62,12 +62,12 @@ func _trim(s: GameState, code: String, men: int) -> void:
 
 func test_three_hundred_men_plan() -> void:
 	var plan := {"mine": 120, "engines": 100, "blockade": 80}
-	assert_eq(SiegeTactics.refusal(plan, 300), "", "120 + 100 + 80 = 300: legal")
+	assert_true(Msg.is_blank(SiegeTactics.refusal(plan, 300)), "120 + 100 + 80 = 300: legal")
 	var more := plan.duplicate()
 	more["ladders"] = 1
-	assert_ne(SiegeTactics.refusal(more, 300), "", "301 > 300: refused")
-	assert_ne(SiegeTactics.refusal({"mine": -1}, 300), "", "no negative men")
-	assert_ne(SiegeTactics.refusal({"sapping": 1}, 300), "", "no unknown tactic")
+	assert_false(Msg.is_blank(SiegeTactics.refusal(more, 300)), "301 > 300: refused")
+	assert_false(Msg.is_blank(SiegeTactics.refusal({"mine": -1}, 300)), "no negative men")
+	assert_false(Msg.is_blank(SiegeTactics.refusal({"sapping": 1}, 300)), "no unknown tactic")
 
 
 func test_allocate_keeps_the_plan_on_a_refusal() -> void:
@@ -117,7 +117,7 @@ func test_a_loss_cuts_the_standing_plan_with_a_reason() -> void:
 	assert_eq([String(lines[1]["tactic"]), int(lines[1]["from"]), int(lines[1]["to"])], ["mine", 120, 70])
 	assert_eq(String(lines[0]["kind"]), "alloc_cut")
 	assert_eq(int(lines[0]["day"]), s.absolute_day())
-	assert_string_contains(String(lines[0]["reason"]), "150 men")
+	assert_string_contains(Words.text(repo, s, lines[0]["reason"]), "150 men")
 	SiegeTactics.day(repo, s, f["id"])
 	assert_eq((rec["history"] as Array).size(), 2, "nothing more to cut")
 

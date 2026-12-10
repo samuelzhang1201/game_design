@@ -445,7 +445,7 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 					return {"error": Msg.diag("army_split.saved_royal_train_no_documented")}
 				var estimated := _migration_part(unit, "artillery", int(unit["artillery"]), int(types["artillery"]["crew"]))
 				estimated["origin_basis"] = "estimated_saved_garrison"
-				estimated["origin_reason"] = "Original pooled sources unrecorded; origin estimated from saved garrison province " + String(unit["province_code"])
+				estimated["origin_reason"] = Msg.diag("army_split.origin_estimated_from_garrison", {"province": String(unit["province_code"])})
 				parts.append(estimated)
 			var counts := BattleSystem.apportion(weights, int(unit["artillery"]))
 			for i: int in sources.size():

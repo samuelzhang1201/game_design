@@ -166,6 +166,9 @@ msgstr "militia of {town} stood down"
 msgid "army.personnel.opening_command"
 msgstr "Opening military command"
 
+msgid "army.personnel.opening_service"
+msgstr "Opening military service"
+
 msgid "army.personnel.prisoners_accounted"
 msgstr "Prisoners accounted for after holder defeat: {regiment}"
 
@@ -3472,6 +3475,40 @@ msgstr "Only equal reciprocal prisoner counts are accepted."
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
+
+msgid "siege.history.alloc_cut"
+msgstr "siege of {town} down to {men} men: {tactic} cut from {from} to {to}"
+
+msgid "siege.history.breached"
+msgstr "the walls of {town} breached at {integrity}/1000"
+
+msgid "siege.history.engine_built"
+msgstr "siege engine {count} built before {town}"
+
+msgid "siege.history.engine_worn"
+msgstr "a siege engine before {town} worn out: {left} left"
+
+msgid "siege.host"
+msgstr "{raider_realm}'s {role} host"
+
+msgid "siege.reason.liberated"
+msgstr "liberated: {by} retook {town} from {occupier}"
+
+msgid "siege.reason.taken"
+msgstr "taken by {by}: siege of {town}"
+
+msgid "siege.refused.no_tactic"
+msgstr "no tactic {tactic}"
+
+msgid "siege.refused.not_whole"
+msgstr "{tactic}: not whole men"
+
+msgid "siege.refused.too_many"
+msgstr "{planned} men planned, {men} to hand"
+
+#. a siege's words: who besieges, how a town fell, its record (SiegeSystem, SiegeTactics; I18N step 22c4)
+msgid "siege.royal_army"
+msgstr "{player_realm}'s royal army"
 
 msgid "sighting.ago"
 msgid_plural "sighting.ago"
