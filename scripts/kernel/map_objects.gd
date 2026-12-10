@@ -190,7 +190,7 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 	# nothing a spyglass would not (a deliberate deviation from the spec's
 	# blanket "magnitude words" rule, per the task-5 controller ruling).
 	var foreign := code != repo.resolve_realm("player_realm") and not Intel.dev_all
-	var pop_text := Intel.magnitude(repo, int(float(row.get("population", 0)))) if foreign \
+	var pop_text: Variant = Intel.magnitude(repo, int(float(row.get("population", 0)))) if foreign \
 		else Intel.num(int(float(row.get("population", 0))))
 	var lines: Array = [
 		Msg.make("card.kingdom.capital", {"town": String(row.get("capital_burg", ""))}),
@@ -200,7 +200,7 @@ static func kingdom_lines(repo: DataRepository, row: Dictionary,
 		Msg.make("card.kingdom.neighbors", {"items": neighbors}) if not neighbors.is_empty() else Msg.make("card.kingdom.no_neighbors"),
 	]
 	if foreign:
-		lines.append(Msg.make("card.kingdom.stance", {"what": Intel.stance_of(repo, code)}))
+		lines.append(Msg.make("card.kingdom.stance", {"what": Intel.stance_word(Intel.stance_of(repo, code))}))
 		if state != null:
 			lines.append(Msg.make("card.kingdom.wealth", {"what": Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, code))}))
 	# the grievance the crown's foraging has stored there (spec 2026-10-10 §4)
@@ -720,10 +720,12 @@ static func _intel_rows(repo: DataRepository, state: GameState, subj: Dictionary
 	var rows: Array = []
 	for f: Array in facts:  # [key, label, true value]
 		var got := Intel.fact(repo, state, subj, String(f[0]), f[2])
-		var tag := ""
-		if String(got["column"]) != "" and String(got["source"]) != "own records":
-			tag = "%s · %s" % [String(got["source"]), CourierCard.date_of(int(got["day"]))]
-		rows.append({"label": String(f[1]), "text": String(got["text"]), "tag": tag,
+		# a report's tag: where it came from and when; the crown's own records
+		# (the "truth" column) and common knowledge ("") carry none
+		var tag: Variant = ""
+		if not String(got["column"]) in ["", "truth"]:
+			tag = Msg.make("intel.tag", {"source": got["source"], "date": CourierCard.date_of(int(got["day"]))})
+		rows.append({"label": String(f[1]), "text": got["text"], "tag": tag,
 			"column": String(got["column"])})
 	return rows
 

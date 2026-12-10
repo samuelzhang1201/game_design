@@ -92,12 +92,12 @@ func test_three_levels() -> void:
 func test_basic_says_little_and_general_says_words() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _subj(_foreign(s))
-	assert_eq(String(Intel.fact(repo, s, f, "people", 2837)["text"]), "—")
-	assert_eq(String(Intel.fact(repo, s, f, "holder", "House Vane")["text"]), "House Vane")
-	assert_eq(String(Intel.fact(repo, s, f, "wealth", 2)["text"]), "rich")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, f, "people", 2837)["text"]), "—")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, f, "holder", "House Vane")["text"]), "House Vane")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, f, "wealth", 2)["text"]), "rich")
 	var ours := _ours_uncontrolled(s)
 	if ours != "":
-		assert_eq(String(Intel.fact(repo, s, _subj(ours), "people", 2837)["text"]), "thousands")
+		assert_eq(Words.text(repo, s, Intel.fact(repo, s, _subj(ours), "people", 2837)["text"]), "thousands")
 
 
 func test_the_newest_report_wins_and_says_where_it_came_from() -> void:
@@ -107,10 +107,10 @@ func test_the_newest_report_wins_and_says_where_it_came_from() -> void:
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "rumour", 5, f, "old", [MissiveLog.span("people", "People", 1000, 2000)]))
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 9, f, "new", [MissiveLog.span("people", "People", 2800, 3200)]))
 	var got := Intel.fact(repo, s, f, "people", 2837)
-	assert_eq(String(got["text"]), "≈ 2,800–3,200")
+	assert_eq(Words.text(repo, s, got["text"]), "≈ 2,800–3,200")
 	assert_eq(String(got["column"]), "credible")
 	assert_eq(int(got["day"]), 9)
-	assert_eq(String(got["source"]), "spy")
+	assert_eq(Words.text(repo, s, got["source"]), "spy")
 
 
 func test_estimate_wraps_latest_and_text_of() -> void:
@@ -120,10 +120,10 @@ func test_estimate_wraps_latest_and_text_of() -> void:
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 9, f, "new",
 		[MissiveLog.span("people", "People", 2800, 3200)]))
 	var got := Intel.estimate(repo, s, f, "people")
-	assert_eq(String(got["text"]), "≈ 2,800–3,200")
+	assert_eq(Words.text(repo, s, got["text"]), "≈ 2,800–3,200")
 	assert_eq(String(got["column"]), "credible")
 	assert_eq(int(got["day"]), 9)
-	assert_eq(String(got["source"]), "spy")
+	assert_eq(Words.text(repo, s, got["source"]), "spy")
 
 
 func test_a_report_counts_by_distance_for_a_nearby_point() -> void:
@@ -131,7 +131,7 @@ func test_a_report_counts_by_distance_for_a_nearby_point() -> void:
 	var f := _subj(_foreign(s))
 	var near := MissiveLog.subject("point", "", -1, Vector2(float(f["x"]) + 3.0, float(f["y"])))
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, near, "near", [MissiveLog.span("people", "People", 500, 700)]))
-	assert_eq(String(Intel.fact(repo, s, f, "people", 600)["text"]), "≈ 500–700")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, f, "people", 600)["text"]), "≈ 500–700")
 
 
 func test_full_knowledge_beats_a_report() -> void:
@@ -139,23 +139,23 @@ func test_full_knowledge_beats_a_report() -> void:
 	var h := _subj(MapManors.home_province(repo, s))
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "rumour", 4, h, "x", [MissiveLog.span("people", "People", 1, 2)]))
 	var got := Intel.fact(repo, s, h, "people", 2837)
-	assert_eq(String(got["text"]), "2,837")
+	assert_eq(Words.text(repo, s, got["text"]), "2,837")
 	assert_eq(String(got["column"]), "truth")
 
 
 func test_words_and_numbers() -> void:
 	assert_eq(Intel.num(2837), "2,837")
 	assert_eq(Intel.num(512), "512")
-	assert_eq(Intel.magnitude(repo, 50), "a handful")
-	assert_eq(Intel.magnitude(repo, 500), "hundreds")
-	assert_eq(Intel.magnitude(repo, 2500), "thousands")
-	assert_eq(Intel.magnitude(repo, 9000), "many thousands")
+	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 50)), "a handful")
+	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 500)), "hundreds")
+	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 2500)), "thousands")
+	assert_eq(Words.text(repo, null, Intel.magnitude(repo, 9000)), "many thousands")
 	assert_eq(Intel.wealth_word(repo, 0), "poor")
 
 
 func test_the_stance_comes_from_the_packs_diplomacy() -> void:
 	var realm := repo.resolve_realm("player_realm")
-	assert_eq(Intel.stance_of(repo, realm), "Our realm")
+	assert_eq(Intel.stance_of(repo, realm), Intel.OUR_REALM)
 	for key: String in repo.world_table("political", "diplomacy"):
 		if key.begins_with(realm + ">"):
 			var row: Dictionary = repo.world_table("political", "diplomacy")[key]
@@ -173,8 +173,8 @@ func test_a_report_never_answers_a_different_nearby_province() -> void:
 	var b := _subj(String(pair[1]))
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, a, "x", [MissiveLog.span("people", "People", 500, 700)]))
 	var got := Intel.fact(repo, s, b, "people", 999)
-	assert_ne(String(got["text"]), "≈ 500–700", "a's report must never answer for its neighbour b")
-	assert_ne(String(got["source"]), "spy")
+	assert_ne(Words.text(repo, s, got["text"]), "≈ 500–700", "a's report must never answer for its neighbour b")
+	assert_ne(Words.text(repo, s, got["source"]), "spy")
 
 
 func test_a_report_never_answers_a_different_manor_of_the_same_province() -> void:
@@ -187,8 +187,8 @@ func test_a_report_never_answers_a_different_manor_of_the_same_province() -> voi
 	var b := _manor_subj(int(pair[1]))
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, a, "x", [MissiveLog.span("people", "People", 500, 700)]))
 	var got := Intel.fact(repo, s, b, "people", 999)
-	assert_ne(String(got["text"]), "≈ 500–700", "a's report must never answer for manor b, same province or not")
-	assert_ne(String(got["source"]), "spy")
+	assert_ne(Words.text(repo, s, got["text"]), "≈ 500–700", "a's report must never answer for manor b, same province or not")
+	assert_ne(Words.text(repo, s, got["source"]), "spy")
 
 
 func test_tercile_of_ties_take_the_middle_rank() -> void:
@@ -226,9 +226,9 @@ func test_place_label_names_the_open_sea() -> void:
 ## Task 10's look check: a spy who counted nobody read
 ## "≈ 0–0". An estimate with no width is one number, and nothing is "none".
 func test_an_estimate_with_no_width_reads_as_one_number() -> void:
-	assert_eq(Intel.text_of({"lo": 0, "hi": 0}), "none")
-	assert_eq(Intel.text_of({"lo": 1500, "hi": 1500}), "≈ " + Intel.num(1500))
-	assert_eq(Intel.text_of({"lo": 1500, "hi": 3100}), "≈ %s–%s" % [Intel.num(1500), Intel.num(3100)])
+	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 0, "hi": 0})), "none")
+	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 1500, "hi": 1500})), "≈ " + Intel.num(1500))
+	assert_eq(Words.text(repo, null, Intel.text_of({"lo": 1500, "hi": 3100})), "≈ %s–%s" % [Intel.num(1500), Intel.num(3100)])
 
 
 ## A manor of a foreign province, else -1.
@@ -248,8 +248,8 @@ func test_a_manor_report_answers_the_same_manor() -> void:
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, a, "x",
 		[MissiveLog.span("people", "People", 500, 700)]))
 	var got := Intel.fact(repo, s, a, "people", 600)
-	assert_eq(String(got["text"]), "≈ 500–700")
-	assert_eq(String(got["source"]), "spy")
+	assert_eq(Words.text(repo, s, got["text"]), "≈ 500–700")
+	assert_eq(Words.text(repo, s, got["source"]), "spy")
 
 
 ## T3: tier 3 alone — a POINT report near a manor, in its province, answers
@@ -263,12 +263,12 @@ func test_a_point_report_answers_a_manor_query_by_distance_alone() -> void:
 	assert_eq(Intel.province_of(repo, s, near), Intel.province_of(repo, s, a), "the point lies in the same province")
 	MissiveLog.add(repo, s, MissiveLog.make("spy", "credible", 4, near, "near",
 		[MissiveLog.span("troops_foreign", "Foreign troops nearby", 100, 300)]))
-	assert_eq(String(Intel.fact(repo, s, a, "troops_foreign", 200)["text"]), "≈ 100–300")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, a, "troops_foreign", 200)["text"]), "≈ 100–300")
 	var far := MissiveLog.subject("point", "", -1, Vector2(float(a["x"]) + _reach() * 50.0, float(a["y"])))
 	var s2 := SuiteData.campaign(repo, 7)
 	MissiveLog.add(repo, s2, MissiveLog.make("spy", "credible", 4, far, "far",
 		[MissiveLog.span("troops_foreign", "Foreign troops nearby", 100, 300)]))
-	assert_ne(String(Intel.fact(repo, s2, a, "troops_foreign", 200)["source"]), "spy",
+	assert_ne(Words.text(repo, s, Intel.fact(repo, s2, a, "troops_foreign", 200)["source"]), "spy",
 		"out of reach, a point report says nothing of the manor")
 
 
@@ -288,15 +288,15 @@ func test_a_manor_report_answers_its_province_only_for_stance_and_wealth() -> vo
 		MissiveLog.words("wealth", "Wealth", "rich")]))
 	var p := _subj(code)
 	var stance := Intel.fact(repo, s, p, "stance", "Neutral")
-	assert_eq(String(stance["text"]), "Wary", "the province's stance comes from the report")
-	assert_eq(String(stance["source"]), "spy")
-	assert_eq(String(Intel.fact(repo, s, p, "wealth", 0)["text"]), "rich")
+	assert_eq(Words.text(repo, s, stance["text"]), "Wary", "the province's stance comes from the report")
+	assert_eq(Words.text(repo, s, stance["source"]), "spy")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, p, "wealth", 0)["text"]), "rich")
 	for key in ["people", "tax", "output", "holder"]:
-		assert_ne(String(Intel.fact(repo, s, p, key, 15000)["source"]), "spy",
+		assert_ne(Words.text(repo, s, Intel.fact(repo, s, p, key, 15000)["source"]), "spy",
 			"one manor's %s never answers for its whole province" % key)
 	# and the same manor still reads all of it
-	assert_eq(String(Intel.fact(repo, s, _manor_subj(cell), "people", 600)["text"]), "≈ 500–700")
-	assert_eq(String(Intel.fact(repo, s, _manor_subj(cell), "holder", "x")["text"]), "House Spyglass")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, _manor_subj(cell), "people", 600)["text"]), "≈ 500–700")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, _manor_subj(cell), "holder", "x")["text"]), "House Spyglass")
 
 
 ## I3 / Ruling 13: holder, stance and wealth are always given — a poor
@@ -310,18 +310,18 @@ func test_an_unclear_word_never_overrides_what_is_always_given() -> void:
 		MissiveLog.words("holder", "Held by", "unclear"),
 		MissiveLog.words("stance", "Stance", "unclear"),
 		MissiveLog.words("wealth", "Wealth", "unclear")]))
-	assert_eq(String(Intel.fact(repo, s, m, "holder", "House Vane")["text"]), "House Vane")
-	assert_eq(String(Intel.fact(repo, s, m, "stance", "Neutral")["text"]), "Neutral")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, m, "holder", "House Vane")["text"]), "House Vane")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s, m, "stance", "Neutral")["text"]), "Neutral")
 	var w := Intel.fact(repo, s, m, "wealth", 2)
-	assert_eq(String(w["text"]), "rich")
-	assert_eq(String(w["source"]), "common knowledge")
+	assert_eq(Words.text(repo, s, w["text"]), "rich")
+	assert_eq(Words.text(repo, s, w["source"]), "common knowledge")
 	# an older CLEAR word still stands behind a newer unclear one
 	var s2 := SuiteData.campaign(repo, 7)
 	MissiveLog.add(repo, s2, MissiveLog.make("spy", "credible", 3, m, "old",
 		[MissiveLog.words("stance", "Stance", "Wary")]))
 	MissiveLog.add(repo, s2, MissiveLog.make("spy", "rumour", 5, m, "new",
 		[MissiveLog.words("stance", "Stance", "unclear")]))
-	assert_eq(String(Intel.fact(repo, s2, m, "stance", "Neutral")["text"]), "Wary")
+	assert_eq(Words.text(repo, s, Intel.fact(repo, s2, m, "stance", "Neutral")["text"]), "Wary")
 
 
 ## The province wealth tiers computed by hand from a state as it stands

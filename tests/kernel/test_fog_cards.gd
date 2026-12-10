@@ -107,10 +107,10 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var army := ""
 	for st: Dictionary in card["stats"]:
 		if String(st["key"]) == "army":
-			army = String(st["text"])
+			army = Words.text(repo, s, st["text"])
 		assert_false(String(st["key"]) in ["army_morale", "army_supply", "army_training", "army_wounded"],
 			"a foe's card holds no inner figure: " + String(st["key"]))
-	assert_eq(army, Intel.magnitude(repo, total), "the army stat is the magnitude word")
+	assert_eq(army, Words.text(repo, s, Intel.magnitude(repo, total)), "the army stat is the magnitude word")
 	var text := _texts(card)
 	assert_false(_leaks(text, total - 123), "no exact men under arms")
 	assert_false(_leaks(text, total), "no exact headcount")
@@ -121,7 +121,7 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var exact := ""
 	for st: Dictionary in seen["stats"]:
 		if String(st["key"]) == "army":
-			exact = String(st["text"])
+			exact = Words.text(repo, s, st["text"])
 	assert_eq(exact, "%s (321 wounded)" % MapObjects.grouped(total - 123), "dev mode still sees it all")
 
 
@@ -133,7 +133,7 @@ func test_a_report_shows_up_on_the_card_with_its_tag() -> void:
 	var card: Dictionary = Words.worded(repo, s, MapObjects.manor_card(repo, s, cell))
 	var people: Dictionary = (card["intel"] as Array).filter(
 		func(r: Dictionary) -> bool: return String(r["label"]) == "People")[0]
-	assert_string_contains(String(people["text"]), "≈")
+	assert_string_contains(Words.text(repo, s, people["text"]), "≈")
 	assert_string_contains(String(people["tag"]), "spy")
 	assert_eq(String(people["column"]), "credible")
 
@@ -218,7 +218,7 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 		var card: Dictionary = Words.worded(repo, s, MapObjects.burg_card(repo, s, code))
 		var row: Dictionary = (card["intel"] as Array).filter(
 			func(r: Dictionary) -> bool: return String(r["label"]) == "People")[0]
-		assert_eq(String(row["text"]), Intel.text_of(town_people), "the card reads the town's own estimate")
+		assert_eq(Words.text(repo, s, row["text"]), Words.text(repo, s, Intel.text_of(town_people)), "the card reads the town's own estimate")
 		assert_string_contains(String(row["tag"]), "spy")
 		assert_false(_leaks(_texts(card), int(float(b.get("population", 0)))), "still no true figure")
 		return
@@ -269,7 +269,7 @@ func _two_goods_manor(s: GameState) -> int:
 		var chief := int(ManorEconomy.focus_units(repo, s, id, int(line["people"]), s.tick)["units"])
 		if chief <= 0 or chief == total:
 			continue
-		if Intel.magnitude(repo, chief) != Intel.magnitude(repo, total):
+		if Words.text(repo, s, Intel.magnitude(repo, chief)) != Words.text(repo, s, Intel.magnitude(repo, total)):
 			return id
 		if fallback < 0:
 			fallback = id
@@ -295,7 +295,7 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 	assert_eq(rows.size(), 1, "the row is named for the chief good: %s" % label)
 	if rows.is_empty():
 		return
-	assert_eq(String(rows[0]["text"]), Intel.magnitude(repo, int(chief["units"])),
+	assert_eq(Words.text(repo, s, rows[0]["text"]), Words.text(repo, s, Intel.magnitude(repo, int(chief["units"]))),
 		"in words, the chief good's own units")
 	var at := MapTerrain.cell_center(repo, repo.cells[cell])
 	var m := SpySystem.report(repo, s, at, 1000, 0)
@@ -309,4 +309,4 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 		func(r: Dictionary) -> bool: return String(r["label"]) == label)
 	assert_eq(rows.size(), 1)
 	if not rows.is_empty():
-		assert_eq(String(rows[0]["text"]), Intel.text_of(said), "the card shows the report's estimate")
+		assert_eq(Words.text(repo, s, rows[0]["text"]), Words.text(repo, s, Intel.text_of(said)), "the card shows the report's estimate")

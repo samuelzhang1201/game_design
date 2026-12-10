@@ -136,7 +136,7 @@ func refresh() -> void:
 			var v: Variant = WorldLedger.value_of(data, state, "military.kingdoms.%s.%s" % [code, u])
 			theirs += float(v) if v != null else 0.0
 		_neighbours.add_child(_row("%s — %s (common talk)" % [String(data.kingdoms[code]["label"]),
-			Intel.magnitude(data, int(theirs))]))
+			Words.text(data, state, Intel.magnitude(data, int(theirs)))]))
 		var seen := sighting(data, state, code)
 		if seen != "":
 			_neighbours.add_child(_row(seen))

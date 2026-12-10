@@ -120,7 +120,7 @@ func test_a_tie_is_never_a_belief_word() -> void:
 	var id := "manor:%d" % cell
 	var snap := Ledger.snapshot(data, s, "economy", {"id": id})
 	var acc: Dictionary = _link(snap, "part_of")["accounts"][0]
-	assert_eq(String(acc["text"]), "")
+	assert_eq(Words.text(data, s, acc["text"]), "")
 	assert_eq(int(acc["value"]), -1)
 	assert_eq(String(acc["level"]), "general")
 
@@ -192,7 +192,7 @@ func test_a_spy_report_on_a_manors_tax_reaches_its_taxed_thread() -> void:
 	var acc: Dictionary = _link(Ledger.snapshot(data, s, "economy", {"id": "manor:%d" % cell}),
 		"taxed")["accounts"][0]
 	assert_eq(Words.text(data, s, acc["source"]), "spy", "the report's own kind")
-	assert_string_contains(String(acc["text"]), "40")
+	assert_string_contains(Words.text(data, s, acc["text"]), "40")
 
 
 func test_no_spy_row_for_a_controlled_node() -> void:

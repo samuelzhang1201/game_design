@@ -273,7 +273,7 @@ func test_an_audit_of_a_venal_man_stands_beside_his_word() -> void:
 	var fact: Dictionary = (m["facts"] as Array).filter(
 		func(f: Dictionary) -> bool: return String(f["key"]) == "workshop:%d" % cell)[0]
 	assert_eq(int(fact["claimed"]), int(row["claimed"]), "the letter keeps his word beside the truth")
-	assert_eq(Intel.text_of(fact), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
+	assert_eq(Words.text(data, s, Intel.text_of(fact)), "%s (he reported %s)" % [Intel.num(int(row["make"])), Intel.num(int(row["claimed"]))])
 
 ## M5: the type level carries the audit's total under the same rule.
 func test_the_type_level_carries_the_audits_total() -> void:

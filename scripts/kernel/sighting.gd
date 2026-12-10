@@ -473,7 +473,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 	var label: Variant = label_of(repo, state, g)
 	var kingdom_label := String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
 	var men := int(g.get("men", 0))
-	var men_text: Variant = Msg.make("sighting.card.about", {"men": Intel.num(men)}) if men > 0 else Intel.UNCLEAR
+	var men_text: Variant = Msg.make("sighting.card.about", {"men": Intel.num(men)}) if men > 0 else Intel.unclear()
 	return {
 		"kind": "army", "code": GHOST_CODE + key, "title": label,
 		"subtitle": Msg.make("sighting.card.host_of", {"kingdom_label": kingdom_label}) if String(g["kind"]) == KIND_HOST \

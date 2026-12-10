@@ -1046,6 +1046,28 @@ msgstr "{character} turns from {dev_axis}"
 msgid "development.reason.untended"
 msgstr "untended: the old ways return"
 
+msgid "diplomacy.stance.enemy"
+msgstr "Enemy"
+
+msgid "diplomacy.stance.neutral"
+msgstr "Neutral"
+
+#. a diplomatic stance's word, by its code (Intel.stance_word; I18N step 21d2)
+msgid "diplomacy.stance.ours"
+msgstr "Our realm"
+
+msgid "diplomacy.stance.suspicion"
+msgstr "Suspicion"
+
+msgid "diplomacy.stance.suzerain"
+msgstr "Suzerain"
+
+msgid "diplomacy.stance.unknown"
+msgstr "Unknown"
+
+msgid "diplomacy.stance.vassal"
+msgstr "Vassal"
+
 msgid "goods.pool.civil"
 msgstr "civil"
 
@@ -1069,6 +1091,43 @@ msgstr "the realm"
 
 msgid "ideology.axis.tax_incidence"
 msgstr "tax incidence"
+
+msgid "intel.about"
+msgstr "≈ {figure}"
+
+msgid "intel.magnitude.handful"
+msgstr "a handful"
+
+msgid "intel.magnitude.hundreds"
+msgstr "hundreds"
+
+msgid "intel.magnitude.many"
+msgstr "many thousands"
+
+msgid "intel.magnitude.thousands"
+msgstr "thousands"
+
+msgid "intel.none"
+msgstr "none"
+
+msgid "intel.reported"
+msgstr "{exact} (he reported {claimed})"
+
+msgid "intel.source.common_knowledge"
+msgstr "common knowledge"
+
+msgid "intel.source.own_records"
+msgstr "own records"
+
+msgid "intel.span"
+msgstr "≈ {lo}–{hi}"
+
+msgid "intel.tag"
+msgstr "{source} · {date}"
+
+#. what the crown has been told, and from where (Intel; I18N step 21d2)
+msgid "intel.unclear"
+msgstr "unclear"
 
 msgid "law.all_told"
 msgstr "Every place has been told."

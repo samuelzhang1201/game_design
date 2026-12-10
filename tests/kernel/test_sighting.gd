@@ -186,7 +186,7 @@ func test_a_seen_unit_is_refreshed_and_left_behind_as_a_ghost() -> void:
 	assert_eq(String(gs[0]["key"]), foe)
 	assert_eq([int(gs[0]["x_m"]), int(gs[0]["y_m"]), int(gs[0]["day"]), int(gs[0]["age"])],
 		[far.x + r, far.y, day, 2], "where it was last seen, two days ago")
-	assert_eq(String(gs[0]["source"]), "seen")
+	assert_eq(Words.text(repo, s, gs[0]["source"]), "seen")
 
 
 func test_a_spy_leaves_a_ghost_with_his_estimate_and_day() -> void:
@@ -204,13 +204,13 @@ func test_a_sight_beats_a_spy_the_same_day_and_a_newer_spy_beats_an_old_sight() 
 	_seen_now()
 	Sighting.on_spy(repo, s, ArmySystem.metres_to_pack(repo, far), 0, 200)
 	Sighting.update(repo, s)
-	assert_eq(String(s.sightings[foe]["source"]), "seen", "seen wins the day")
+	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "seen", "seen wins the day")
 	Sighting.on_spy(repo, s, ArmySystem.metres_to_pack(repo, far), 0, 200)
-	assert_eq(String(s.sightings[foe]["source"]), "seen", "a spy the same day does not undo a sight")
+	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "seen", "a spy the same day does not undo a sight")
 	s.day += 1
 	Play.place(repo, s, _land_unit(), far + Vector2i(-6 * r, 6 * r), ArmySystem.ORDER_STANDBY)
 	Sighting.on_spy(repo, s, ArmySystem.metres_to_pack(repo, far), 0, 200)
-	assert_eq(String(s.sightings[foe]["source"]), "spy", "the next day's report is newer")
+	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "spy", "the next day's report is newer")
 
 
 func _rumour_host() -> String:
@@ -322,7 +322,7 @@ func test_a_seen_foes_card_has_the_line_and_never_its_exact_men() -> void:
 		if String(f[0]) == "Sighted":
 			sighted = Words.text(repo, s, f[1])
 	for st: Dictionary in card["stats"]:
-		words.append(String(st["text"]))
+		words.append(Words.text(repo, s, st["text"]))
 		words.append(Words.text(repo, s, st["tooltip"]))
 	assert_eq(sighted, "Seen today — about %s men" % Intel.num(Sighting.about(repo, men, 1000, 0)))
 	assert_ne(men % 100, 0, "a figure the estimate cannot hit by chance")

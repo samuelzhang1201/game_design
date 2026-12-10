@@ -127,11 +127,11 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		var prov := MapManors.province_of(repo, cell, state)
 		var holder := MapManors.owner_of(repo, state, cell)
 		facts.append(MissiveLog.words("holder", _label(repo, "holder"),
-			Msg.make("letter.house", {"house": holder}) if sees_words and holder != "" else Intel.UNCLEAR))
+			Msg.make("letter.house", {"house": holder}) if sees_words and holder != "" else Intel.unclear()))
 		facts.append(MissiveLog.words("stance", _label(repo, "stance"),
-			Intel.stance_of(repo, MapOwnership.owner_of(repo, state, prov)) if sees_words else Intel.UNCLEAR))
+			Intel.stance_word(Intel.stance_of(repo, MapOwnership.owner_of(repo, state, prov))) if sees_words else Intel.unclear()))
 		facts.append(MissiveLog.words("wealth", _label(repo, "wealth"),
-			Intel.wealth_word(repo, Intel.wealth_tier(repo, state, prov)) if sees_words else Intel.UNCLEAR))
+			Intel.wealth_word(repo, Intel.wealth_tier(repo, state, prov)) if sees_words else Intel.unclear()))
 	var troops := troops_near(repo, state, at)
 	for key in ["troops_own", "troops_foreign"]:
 		var tl := estimate(repo, int(troops[key]), q, bias, _round_to(repo, key))

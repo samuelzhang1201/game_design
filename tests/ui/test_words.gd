@@ -91,7 +91,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:order|army|battle|news|sighting|supply|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
+const DOMAINS := "(?:order|army|battle|news|sighting|supply|intel|diplomacy|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
 
 
 func _table() -> Dictionary:
@@ -152,6 +152,18 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("law.refusal_" + key)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
+
+
+## Every diplomatic stance the data uses has its words (Intel.STANCE_WORDS):
+## a stance code is logic's, its word the screen's (step 21d2).
+func test_every_stance_code_has_its_word() -> void:
+	var table := _table()
+	var missing: Array = []
+	for row: Dictionary in repo.world_table("political", "diplomacy").values():
+		var code := String(row.get("stance", ""))
+		if not Intel.STANCE_WORDS.has(code) or not table.has(String(Intel.STANCE_WORDS[code])):
+			missing.append(code)
+	assert_eq(missing, [], "stances with no words")
 
 
 ## Invariant 5 holds for the tables too: no line names a kingdom.

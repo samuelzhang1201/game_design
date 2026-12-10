@@ -2527,3 +2527,33 @@ no sentence.
 - An account's `text` and `source` may be messages: word them, never `String()` them.
 - `OrderPipeline.describe_effects`, `LedgerCards.factors_text`, `SupplyLines.refill_words`,
   `fed_from_words` and `ArmySystem.terrain_label` return a message (or a String).
+
+## Step 21d2 — Intel's words carry messages
+
+**Date:** 2026-12-10. Issue #556. `Intel` is the one gate for what the crown knows; its
+words reached most of the kernel as Strings: a headcount's magnitude ("many thousands"),
+a fact's source ("own records", "common knowledge"), a report's estimate ("≈ 500–700",
+"none", "1,240 (he reported 1,100)"), "unclear", and the own realm's stance ("Our realm").
+
+### What changed
+
+| Before | After |
+|---|---|
+| `Intel.magnitude` → a String | a message (`intel.magnitude.*`) |
+| `Intel.fact`'s `source`: English for the crown's own records and common knowledge | messages (`intel.source.*`); a report's source stays its letter's kind |
+| `Intel.text_of`: English for "none", an estimate, a span, an audit's "he reported" | messages (`intel.none`, `intel.about`, `intel.span`, `intel.reported`) |
+| `Intel.UNCLEAR` = "unclear" | `Intel.unclear()`, a message; `Intel.is_unclear` also counts an older save's String |
+| `Intel.stance_of` returned "Our realm" for the own realm, and the screens showed a stance code as it stood | the own realm's code is `Intel.OUR_REALM` (`ours`); `Intel.stance_word(code)` gives every code its word from one literal table, `STANCE_WORDS` |
+| `MapObjects._intel_rows` told the crown's own records by comparing the source's English | by the fact's column (`truth`) |
+
+Logic keeps matching stance codes (`Forage`, `SupplyLines`' hostile stances).
+`test_words` checks that every stance in the data has its word. `Intel.place_label`'s
+"the open sea" waits for the step that moves the UI layer's own English, since its
+readers include `CourierSystem`'s news headlines.
+
+### Breaking changes for anyone with work in progress
+
+- `Intel.magnitude`, `Intel.fact`'s `text` and `source` and `Intel.text_of` may be
+  messages: word them, never `String()` them.
+- `Intel.UNCLEAR` is gone: use `Intel.unclear()`, and `Intel.is_unclear` to test.
+- A screen shows a stance through `Intel.stance_word`; the own realm's code is `ours`.
