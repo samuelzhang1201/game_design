@@ -24,7 +24,7 @@
       "patterns": ["tests/kernel/test_*.gd"]
     },
     "map3d": {"reason": "Map rendering, asset and interaction contracts; sorted together to preserve hover/picker setup order.", "patterns": ["tests/map3d/test_*.gd"], "ci_batches": 3},
-    "ui": {"reason": "Screen and session bridge functional contracts, and the layer guard over all of scripts/ (every scripts/ and scene route selects ui).", "patterns": ["tests/ui/test_*.gd", "tests/test_layers.gd"]},
+    "ui": {"reason": "Screen and session bridge functional contracts, and the layer guard over all of scripts/ (every scripts/ and scene route selects ui).", "patterns": ["tests/ui/test_*.gd", "tests/test_layers.gd"], "ci_batches": 3},
     "ledger3d": {"reason": "Ledger layout, assets and interaction contracts.", "patterns": ["tests/ledger3d/test_*.gd"]},
     "war_room": {"reason": "War room drawing and interaction contracts.", "patterns": ["tests/war_room/test_*.gd"]}
   },
