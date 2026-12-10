@@ -118,7 +118,7 @@ func test_sells_to_reads_the_month_counters() -> void:
 func test_the_supply_line_is_named_from_its_town() -> void:
 	assert_eq(LedgerResolvers.label_of(repo, s, "supply_line:" + code), "", "no line, no node")
 	_flow()
-	var label := LedgerResolvers.label_of(repo, s, "supply_line:" + code)
+	var label := Words.text(repo, s, LedgerResolvers.label_of(repo, s, "supply_line:" + code))
 	assert_true(label.contains(String(repo.burgs[town]["label"])), label)
 	assert_true(label.contains(String(Units.row(repo, code)["label"])), label)
 

@@ -666,6 +666,68 @@ msgstr "No charge or pursuit"
 msgid "law.value_unrestricted"
 msgstr "Unrestricted"
 
+#. a LEDGER card's link title or line (LedgerCards; I18N step 21, #547)
+msgid "ledger.card.account"
+msgstr "{head} — {account}"
+
+msgid "ledger.card.accounts_differ"
+msgstr "{head} — accounts differ: {accounts}"
+
+msgid "ledger.card.count"
+msgstr "{count} × "
+
+msgid "ledger.card.count_folded"
+msgstr "{count} {what}: "
+
+msgid "ledger.card.link_in"
+msgstr "{prefix}{other}: {verb}"
+
+msgid "ledger.card.link_out"
+msgstr "{prefix}{verb} {other}"
+
+msgid "ledger.card.link_title"
+msgstr "{prefix}{from} {verb} {to}"
+
+msgid "ledger.card.not_built"
+msgstr "{head} — not yet built"
+
+#. a LEDGER node's name (LedgerResolvers.label_of; I18N step 21, #547)
+msgid "ledger.label.artisans"
+msgstr "Artisans of {province}"
+
+msgid "ledger.label.building"
+msgstr "{Building} at {manor}"
+
+msgid "ledger.label.building_in_work"
+msgstr "{Building} at {manor} (in work)"
+
+msgid "ledger.label.courier"
+msgstr "Courier #{id}"
+
+msgid "ledger.label.house"
+msgstr "House {house}"
+
+msgid "ledger.label.market"
+msgstr "Market of {town}"
+
+msgid "ledger.label.more"
+msgstr "+{count} more"
+
+msgid "ledger.label.peasants"
+msgstr "Peasants of {province}"
+
+msgid "ledger.label.spy"
+msgstr "Spy #{id}"
+
+msgid "ledger.label.supply_line"
+msgstr "Supply line from {town} to {regiment}"
+
+msgid "ledger.label.trade_route"
+msgstr "Trade with {kingdom}"
+
+msgid "ledger.label.workshop"
+msgstr "War workshop at {manor}"
+
 msgid "legacy.text"
 msgstr "{text}"
 

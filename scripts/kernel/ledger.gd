@@ -258,7 +258,7 @@ static func galaxy(repo: DataRepository, state: GameState, opened: Dictionary) -
 				var gone := false
 				for e: String in [a, b]:
 					if not nodes.has(e) and not e.begins_with("type:") \
-							and LedgerResolvers.label_of(repo, state, e) == "":
+							and Msg.is_blank(LedgerResolvers.label_of(repo, state, e)):
 						gone = true
 				if gone:
 					continue
@@ -479,7 +479,7 @@ static func merge_into(m: Dictionary, l: Dictionary) -> void:
 static func exists(repo: DataRepository, state: GameState, node_id: String) -> bool:
 	if node_id.begins_with("type:"):
 		return not type_row(repo, node_id.substr(5)).is_empty()
-	return LedgerResolvers.label_of(repo, state, node_id) != ""
+	return not Msg.is_blank(LedgerResolvers.label_of(repo, state, node_id))
 
 
 static func _type_level(repo: DataRepository, state: GameState, lens: String, out: Dictionary) -> void:

@@ -79,7 +79,7 @@ func test_the_cap_folds_the_rest_into_one_more_sphere() -> void:
 			if String(l["from"]).begins_with("more:"):
 				more = String(l["from"])
 	assert_eq(parts, 3, "two manors and one +N more")
-	assert_eq(LedgerResolvers.label_of(data, s, more), "+%d more" % (n - 2))
+	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, more)), "+%d more" % (n - 2))
 
 func test_a_fresh_reign_with_no_letters_still_draws() -> void:
 	s.missives.clear()

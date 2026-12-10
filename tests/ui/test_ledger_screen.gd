@@ -192,7 +192,8 @@ func test_a_strand_opens_its_links_card() -> void:
 	screen.view().thread_selected.emit(String(link["id"]) + "#1")
 	await wait_process_frames(1)
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	assert_eq(detail.title_label().text, LedgerCards.thread_entry(session.kernel.data, session.kernel.state, link)["title"])
+	assert_eq(detail.title_label().text, Words.text(session.kernel.data, session.kernel.state,
+		LedgerCards.thread_entry(session.kernel.data, session.kernel.state, link)["title"]))
 
 
 ## (replacing final review I1a): entering the LEDGER stops

@@ -115,7 +115,7 @@ func test_the_steward_governs_every_route() -> void:
 	assert_eq(ties.size(), MarketSystem.routes(data, s).size())
 	var e := LedgerCards.entry(data, s, "character:" + st.id,
 		Ledger.snapshot(data, s, "economy", {"id": "character:" + st.id}))
-	assert_true((e["lines"] as Array).any(func(t: String) -> bool: return t.begins_with("governs the trade tolls (")),
+	assert_true(Array(Words.each(data, s, e["lines"])).any(func(t: String) -> bool: return t.begins_with("governs the trade tolls (")),
 		str(e["lines"]))
 
 func test_closing_and_reopening_a_route() -> void:
@@ -202,11 +202,11 @@ func test_closing_a_route_says_it_only_stops_the_tolls() -> void:
 
 func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 	var k := String(_first_route()["kingdom"])
-	assert_eq(LedgerResolvers.label_of(data, s, "trade_route:" + k), "Trade with " + MarketSystem.label_of(data, k))
-	assert_eq(LedgerResolvers.label_of(data, s, "trade_route:atlantis"), "", "no such route")
+	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "trade_route:" + k)), "Trade with " + MarketSystem.label_of(data, k))
+	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "trade_route:atlantis")), "", "no such route")
 	var m := String(MarketSystem.realm_markets(data, s)[0])
 	var town := String(data.world_table("economy", "markets")[m]["center_burg"])
-	assert_eq(LedgerResolvers.label_of(data, s, "market:" + m),
+	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "market:" + m)),
 		"Market of " + String(data.burgs[town]["label"]))
 
 func test_a_market_trades_its_value() -> void:
@@ -245,7 +245,7 @@ func test_the_artisans_build_their_provinces_buildings() -> void:
 	var b := _link(ego, "builds")
 	assert_eq(String(b["to"]), "building:%d:smithy" % cell)
 	assert_eq(int(b["flow"]), MapManors.work_speed_permille(data, s, home) - 1000)
-	assert_eq(LedgerResolvers.label_of(data, s, "artisans:" + home),
+	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "artisans:" + home)),
 		"Artisans of " + String(data.provinces[home]["label"]))
 
 ## Final fix wave, Minor2: an artisans card for a province the crown does
@@ -261,7 +261,7 @@ func test_an_uncontrolled_provinces_artisans_have_no_card_head() -> void:
 	assert_ne(foreign, "", "the pack has an uncontrolled province")
 	var id := "artisans:" + foreign
 	var e := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
-	for line: String in (e["lines"] as Array):
+	for line: String in Array(Words.each(data, s, e["lines"])):
 		assert_false(String(line).begins_with("Works go"), str(e["lines"]))
 
 func test_a_work_in_hand_is_a_building_the_artisans_raise() -> void:
@@ -269,7 +269,7 @@ func test_a_work_in_hand_is_a_building_the_artisans_raise() -> void:
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	assert_true(MapManors.start_work(data, s, cell, "chapel", "a test work"))
 	var id := "building:%d:chapel" % cell
-	assert_ne(LedgerResolvers.label_of(data, s, id), "", "a work in hand is named")
+	assert_false(Msg.is_blank(LedgerResolvers.label_of(data, s, id)), "a work in hand is named")
 	var ego := Ledger.snapshot(data, s, "economy", {"id": id})
 	assert_false(_link(ego, "builds").is_empty())
 

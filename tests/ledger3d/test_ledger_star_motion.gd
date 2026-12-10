@@ -27,7 +27,7 @@ func _view() -> LedgerView3D:
 
 
 func _show(opened: Dictionary = {}) -> void:
-	view.show_snapshot(Ledger.galaxy(repo, s, opened), false)
+	view.show_snapshot(LedgerScreen.worded(repo, s, Ledger.galaxy(repo, s, opened)), false)
 	view.settle_now()
 
 

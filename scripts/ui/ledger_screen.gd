@@ -224,7 +224,7 @@ func _clear_card() -> void:
 func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 	_rebuilds += 1
 	var selected := _view.selected()
-	_snap = Ledger.galaxy(session.kernel.data, session.kernel.state, _opened)
+	_snap = worded(session.kernel.data, session.kernel.state, Ledger.galaxy(session.kernel.data, session.kernel.state, _opened))
 	_search_index = []
 	_view.show_snapshot(_snap, keep_camera, select_id)
 	if selected != "" and _view.selected() == "":
@@ -235,13 +235,22 @@ func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 	_crumb()
 
 
+## The galaxy with each node's label in words (a label is a message, or a data
+## table's name: I18N.md, step 21): the 3D view and its HUD draw Strings.
+static func worded(data: DataRepository, state: GameState, snap: Dictionary) -> Dictionary:
+	for n: Dictionary in snap.get("nodes", []):
+		n["label"] = Words.text(data, state, n.get("label", ""))
+	return snap
+
+
 func _crumb() -> void:
 	var parts: Array[String] = ["Realm"]
 	for c: Dictionary in session.kernel.data.ledger_clusters:
 		if String(c["cluster"]) == _view.cluster():
 			parts.append(String(c["label"]))
 	for code: String in _open_order:
-		parts.append(LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "province:" + code))
+		parts.append(Words.text(session.kernel.data, session.kernel.state,
+			LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "province:" + code)))
 	%Crumb.text = " › ".join(parts)
 	%Back.visible = not _open_order.is_empty()
 

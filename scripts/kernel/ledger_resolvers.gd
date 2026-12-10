@@ -1078,8 +1078,13 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["strain"]) != int(b["strain"]):
 			return int(a["strain"]) > int(b["strain"])
-		return String(a["label"]) < String(b["label"]))
+		# a data label sorts by name; a composed one (a message) by its id
+		return _sort_name(a) < _sort_name(b))
 	return out
+
+
+static func _sort_name(row: Dictionary) -> String:
+	return String(row["label"]) if row["label"] is String else String(row["id"])
 
 
 ## A node's name, or "" when what it names no longer exists, cached per id
@@ -1088,7 +1093,7 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 ## same label again to build it — a manor's or a building's label rebuilds
 ## MapManors.label_of's lookups each time, doubling the cost of every newly
 ## discovered node and pushing the galaxy over its ms budget).
-static func label_of(repo: DataRepository, state: GameState, id: String) -> String:
+static func label_of(repo: DataRepository, state: GameState, id: String) -> Variant:
 	if not _memo_on:
 		return _label_of_raw(repo, state, id)
 	var cache: Dictionary = _memo.get("label_of", {})
@@ -1098,7 +1103,7 @@ static func label_of(repo: DataRepository, state: GameState, id: String) -> Stri
 	return cache[id]
 
 
-static func _label_of_raw(repo: DataRepository, state: GameState, id: String) -> String:
+static func _label_of_raw(repo: DataRepository, state: GameState, id: String) -> Variant:
 	var written := static_node(repo, id)
 	if not written.is_empty():
 		return String(written["label"])
@@ -1116,7 +1121,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			return String((repo.provinces.get(rest, {}) as Dictionary).get("label", ""))
 		"peasants":
 			var p := String((repo.provinces.get(rest, {}) as Dictionary).get("label", ""))
-			return "" if p == "" else "Peasants of " + p
+			return "" if p == "" else Msg.make("ledger.label.peasants", {"province": rest})
 		"town":
 			return String((repo.burgs.get(rest, {}) as Dictionary).get("label", ""))
 		"building":
@@ -1127,9 +1132,9 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			if b.is_empty() or not repo.manors.has(cell):
 				return ""
 			if MapManors.has_building(state, cell, rest.get_slice(":", 1)):
-				return "%s at %s" % [String(b["label"]), MapManors.label_of(repo, cell)]
+				return Msg.make("ledger.label.building", {"building": rest.get_slice(":", 1), "manor": cell})
 			if MapManors.is_building(state, cell, rest.get_slice(":", 1)):
-				return "%s at %s (in work)" % [String(b["label"]), MapManors.label_of(repo, cell)]
+				return Msg.make("ledger.label.building_in_work", {"building": rest.get_slice(":", 1), "manor": cell})
 			return ""
 		"artisans":
 			# The artisans are the LEDGER's own (M5: work_speed_permille gives
@@ -1139,7 +1144,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			if not MapManors.controlled_provinces(repo, state).has(rest):
 				return ""
 			var p := String((repo.provinces.get(rest, {}) as Dictionary).get("label", ""))
-			return "" if p == "" else "Artisans of " + p
+			return "" if p == "" else Msg.make("ledger.label.artisans", {"province": rest})
 		"market":
 			# A market not the crown's own kingdom's names nothing (Task 4
 			# ruled minors): a foreign market is not the LEDGER's to show.
@@ -1147,24 +1152,23 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 				return ""
 			var town := String((repo.world_table("economy", "markets").get(rest, {}) as Dictionary).get(
 				"center_burg", ""))
-			return "" if town == "" else "Market of " + String((repo.burgs.get(town, {}) as Dictionary).get(
-				"label", town))
+			return "" if town == "" else Msg.make("ledger.label.market", {"town": town})
 		"trade_route":
 			for r: Dictionary in routes(repo, state):
 				if String(r["kingdom"]) == rest:
-					return "Trade with " + MarketSystem.label_of(repo, rest)
+					return Msg.make("ledger.label.trade_route", {"kingdom": rest})
 			return ""
 		"character":
 			var c: Character = state.characters.get(rest)
 			return "" if c == null else c.display_name
 		"house":
-			return "" if rest == "" else "House " + rest
+			return "" if rest == "" else Msg.make("ledger.label.house", {"house": rest})
 		"seat":
 			return String((repo.seats.get(rest, {}) as Dictionary).get("label", ""))
 		"regiment":
 			return String(Units.row(repo, rest, state).get("label", ""))
 		"workshop":
-			return "War workshop at " + MapManors.label_of(repo, int(rest)) \
+			return Msg.make("ledger.label.workshop", {"manor": int(rest)}) \
 				if rest.is_valid_int() and int(rest) in WorkshopSystem.cells(repo, state) else ""
 		"supply_line":
 			var reg := Units.row(repo, rest, state)
@@ -1173,15 +1177,15 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 					or String(reg.get("is_naval", "0")) == "1":
 				return ""
 			var from := String(state.supply_lines[rest]["town"])
-			return "Supply line from %s to %s" % [
-				String((repo.burgs.get(from, {}) as Dictionary).get("label", from)), String(reg["label"])]
+			return Msg.make("ledger.label.supply_line", {"town": from, "regiment": rest})
 		"courier":
 			for c: Dictionary in state.couriers:
 				if str(int(c["id"])) == rest:
-					return ("Spy #" if String(c["kind"]) == CourierSystem.SPY else "Courier #") + rest
+					return Msg.make("ledger.label.spy", {"id": rest}) if String(c["kind"]) == CourierSystem.SPY \
+						else Msg.make("ledger.label.courier", {"id": rest})
 			return ""
 		"report":
-			return String(MissiveLog.find(state, int(rest)).get("title", ""))
+			return MissiveLog.find(state, int(rest)).get("title", "")
 		"more":
-			return "+%s more" % rest.get_slice(":", 1)
+			return Msg.make("ledger.label.more", {"count": rest.get_slice(":", 1)})
 	return ""
