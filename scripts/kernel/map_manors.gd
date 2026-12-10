@@ -224,12 +224,19 @@ static func is_known_house(repo: DataRepository, state: GameState, family: Strin
 			return true
 	return false
 
+## Whether `reason` says nothing: an empty or blank sentence, or Msg.ok(). A
+## manor never moves without a reason (invariant 4); the kernel's own reasons
+## are messages (manor.reason.*, I18N step 17).
+static func no_reason(reason: Variant) -> bool:
+	return Msg.is_ok(reason) if reason is Dictionary else String(reason).strip_edges() == ""
+
+
 ## Move a manor to a house. Refuses an unknown manor, an unknown house, a
 ## move to its present holder, and an empty reason — a manor that changed
 ## hands must be able to say why. Logs {tick, cell, from, to, reason}.
 static func set_owner(repo: DataRepository, state: GameState, cell_id: int, family: String,
-		reason: String) -> bool:
-	if not is_manor(repo, cell_id) or reason.strip_edges() == "":
+		reason: Variant) -> bool:
+	if not is_manor(repo, cell_id) or no_reason(reason):
 		return false
 	if not is_known_house(repo, state, family):
 		return false
@@ -350,8 +357,8 @@ static func manors_of_house(repo: DataRepository, state: GameState, family: Stri
 ## {tick, cell, annexed_from, annexed_to, reason}. Moving it back to its
 ## pack province drops the entry, so the state holds only what moved.
 static func annex(repo: DataRepository, state: GameState, cell_id: int, province_code: String,
-		reason: String) -> bool:
-	if not is_manor(repo, cell_id) or not repo.provinces.has(province_code) or reason.strip_edges() == "":
+		reason: Variant) -> bool:
+	if not is_manor(repo, cell_id) or not repo.provinces.has(province_code) or no_reason(reason):
 		return false
 	var from := province_of(repo, cell_id, state)
 	if from == province_code:
@@ -526,10 +533,10 @@ static func has_building(state: GameState, cell_id: int, building_code: String) 
 ## Raise a building. Refuses an unknown manor or building, a duplicate, and
 ## an empty reason; logs into manor_log with a "building" field.
 static func build(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
-		reason: String) -> bool:
+		reason: Variant) -> bool:
 	if not is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
 		return false
-	if reason.strip_edges() == "" or has_building(state, cell_id, building_code):
+	if no_reason(reason) or has_building(state, cell_id, building_code):
 		return false
 	var key := str(cell_id)
 	if not state.manor_buildings.has(key):
@@ -633,10 +640,10 @@ static func free_slots(repo: DataRepository, state: GameState, cell_id: int) -> 
 ## one already standing or begun, a full manor, and an empty reason; logs
 ## into manor_log with a "begun" field.
 static func start_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
-		reason: String) -> bool:
+		reason: Variant) -> bool:
 	if not is_manor(repo, cell_id) or not repo.manor_buildings.has(building_code):
 		return false
-	if reason.strip_edges() == "" or has_building(state, cell_id, building_code) \
+	if no_reason(reason) or has_building(state, cell_id, building_code) \
 			or is_building(state, cell_id, building_code) or free_slots(repo, state, cell_id) <= 0:
 		return false
 	var key := str(cell_id)
@@ -698,8 +705,8 @@ static func work_progress(state: GameState, cell_id: int, building_code: String)
 ## "days" field, exactly as before. Returns the days actually cut; 0 for no
 ## such work or an empty reason. Logs into manor_log with a "rushed" field.
 static func rush_work(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
-		days: int, reason: String) -> int:
-	if days <= 0 or reason.strip_edges() == "":
+		days: int, reason: Variant) -> int:
+	if days <= 0 or no_reason(reason):
 		return 0
 	var key := str(cell_id)
 	if not state.manor_works.has(key):
@@ -768,7 +775,7 @@ static func advance_works(repo: DataRepository, state: GameState) -> Array:
 			w["done"] = progressed
 			if progressed >= int(w["days"]) * 1000:
 				var code := String(w["building"])
-				if build(repo, state, int(key), code, "finished after %d days" % int(w["days"])):
+				if build(repo, state, int(key), code, Msg.make("manor.reason.finished", {"days": int(w["days"])})):
 					done.append({"cell": int(key), "building": code})
 			else:
 				left.append(w)
@@ -784,8 +791,8 @@ static func advance_works(repo: DataRepository, state: GameState) -> Array:
 ## the chest. Whole goods. Returns the refund, or -1 when there was nothing
 ## to pull down (or no reason).
 static func demolish(repo: DataRepository, state: GameState, cell_id: int, building_code: String,
-		reason: String) -> float:
-	if reason.strip_edges() == "" or not repo.manor_buildings.has(building_code):
+		reason: Variant) -> float:
+	if no_reason(reason) or not repo.manor_buildings.has(building_code):
 		return -1.0
 	var key := str(cell_id)
 	var found := false
@@ -985,8 +992,8 @@ static func focus_ramp(repo: DataRepository, state: GameState, cell_id: int) -> 
 ## does not allow, the focus it already works, and an empty reason; logs
 ## into manor_log with a "focus" field.
 static func set_focus(repo: DataRepository, state: GameState, cell_id: int, focus_code: String,
-		reason: String) -> bool:
-	if not focus_allowed(repo, cell_id, focus_code) or reason.strip_edges() == "":
+		reason: Variant) -> bool:
+	if not focus_allowed(repo, cell_id, focus_code) or no_reason(reason):
 		return false
 	if focus_of(repo, state, cell_id) == focus_code:
 		return false

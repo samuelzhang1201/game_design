@@ -288,12 +288,12 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var cells: Array = seen["occupied_at_fall"]
 	assert_gt(cells.size(), 0, "manors taken")
 	var capture_log: Array = s.manor_log.filter(func(l: Dictionary) -> bool:
-		return String(l["reason"]) == String(seen["fallen"].get("reason", "")))
+		return Words.text(repo, s, l["reason"]) == String(seen["fallen"].get("reason", "")))
 	assert_eq(capture_log.size(), cells.size(), "each target manor moved once")
 	for l: Dictionary in capture_log:
 		assert_true(str(int(l["cell"])) in cells, "a taken manor")
-		assert_true(String(l["reason"]).begins_with("taken by ") and String(l["reason"]).contains("siege of " + label),
-			"with its reason: " + String(l["reason"]))
+		var said := Words.text(repo, s, l["reason"])
+		assert_true(said.begins_with("taken by ") and said.contains("siege of " + label), "with its reason: " + said)
 	if int(seen["liberated"]) < 0:
 		assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD", "the host holds the town")
 		assert_false(EnemyAi.target_held(repo, s, "town", town), "the town is not the crown's")
@@ -304,7 +304,7 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT")
 		assert_true(EnemyAi.target_held(repo, s, "town", town), "retreat restores the crown's town")
 		var reason := "liberated: %s left %s" % [SiegeSystem.host_label(repo, main), label]
-		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return line["reason"] == reason)
+		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return Words.text(repo, s, line["reason"]) == reason)
 		assert_eq(liberation_log.size(), cells.size(), "each occupied manor is restored exactly once")
 		for cell: Variant in cells:
 			assert_eq(liberation_log.filter(func(line: Dictionary) -> bool: return int(line["cell"]) == int(cell)).size(), 1)
@@ -322,11 +322,11 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var morale := mini(int(repo.bal("battle_defeat_morale")), int(before["content"]))
 	assert_eq(int(d["morale"]), morale, "battle_defeat_morale points of contentment")
 	var lines: Array = s.world_log.filter(func(l: Dictionary) -> bool:
-		return String(l["source"]) == "defeat" and String(l["reason"]).contains("lost " + label + " to "))
+		return String(l["source"]) == "defeat" and Words.text(repo, s, l["reason"]).contains("lost " + label + " to "))
 	var paths: Array = lines.map(func(l: Dictionary) -> String: return String(l["path"]))
 	assert_eq(paths, ["metrics.treasury", "metrics.peasant_contentment"], "one ledger line each")
 	for l: Dictionary in lines:
-		assert_true(String(l["reason"]).contains("lost " + label), "with its reason: " + String(l["reason"]))
+		assert_true(Words.text(repo, s, l["reason"]).contains("lost " + label), "with its reason: " + Words.text(repo, s, l["reason"]))
 	if lines.size() == 2:
 		assert_eq(int(float(lines[0]["delta"])), -gold, "the treasury line")
 		assert_eq(roundi(float(lines[1]["delta"])), -morale, "the contentment line")
@@ -336,9 +336,10 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_lt(int(o["delta"]), 0, "a loss, never a gain")
 		var c: Character = s.characters[String(o["character_id"])]
 		var logged: Array = c.opinion_log.filter(func(l: Dictionary) -> bool:
-			return String(l["reason"]) == String(o["reason"]) and int(l["delta"]) == int(o["delta"]))
-		assert_eq(logged.size(), 1, "%s's opinion moved once with its reason: %s" % [o["character_id"], o["reason"]])
-		assert_true(String(o["reason"]).contains("lost %s to the raiders" % label), String(o["reason"]))
+			return l["reason"] == o["reason"] and int(l["delta"]) == int(o["delta"]))
+		assert_eq(logged.size(), 1, "%s's opinion moved once with its reason: %s" % [o["character_id"], str(o["reason"])])
+		var said := Words.text(repo, s, o["reason"])
+		assert_true(said.contains("lost %s to the raiders" % label), said)
 	assert_eq(String(d["event_id"]), DefeatSystem.EVENT_ID, "the war beat")
 	assert_true(bool(seen["beat_scheduled"]), "scheduled for the roll")
 	assert_eq(s.town_losses.filter(func(l: Dictionary) -> bool: return String(l["town"]) == town).size(), 1, "target loss is charged once")
@@ -385,10 +386,10 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	assert_true(EnemyAi.target_held(repo, s, "town", town), "still the crown's")
 	var label := String(repo.burgs[town]["label"])
 	assert_true(s.manor_log.filter(func(l: Dictionary) -> bool:
-		return String(l["reason"]).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
+		return Words.text(repo, s, l["reason"]).ends_with(": siege of " + label)).is_empty(), "no target manor captured")
 	assert_true(s.town_losses.filter(func(l: Dictionary) -> bool: return String(l["town"]) == town).is_empty(), "no target loss paid")
 	assert_true((s.world_log as Array).filter(func(l: Dictionary) -> bool:
-		return String(l["source"]) == "defeat" and String(l["reason"]).contains("lost " + label + " to ")).is_empty(), "no target defeat line")
+		return String(l["source"]) == "defeat" and Words.text(repo, s, l["reason"]).contains("lost " + label + " to ")).is_empty(), "no target defeat line")
 	assert_eq(int(seen["hungry"]), 0, "the garrison never starved")
 	assert_gt(int(seen["lifted"]), 0, "the siege is lifted")
 	assert_gt(int(seen["home"]), int(seen["siege_begin"]), "the host goes home")

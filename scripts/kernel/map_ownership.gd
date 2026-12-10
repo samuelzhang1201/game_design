@@ -48,7 +48,7 @@ static func provinces_of(data: DataRepository, state: GameState,
 ## state change in the kernel — a border that moved without one is a border
 ## nobody can explain later. Returns false when nothing changed.
 static func set_owner(data: DataRepository, state: GameState,
-		province_code: String, kingdom_code: String, reason: String) -> bool:
+		province_code: String, kingdom_code: String, reason: Variant) -> bool:
 	if not data.provinces.has(province_code):
 		return false
 	if not data.kingdoms.has(kingdom_code):

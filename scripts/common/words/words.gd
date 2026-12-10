@@ -33,6 +33,8 @@ extends RefCounted
 ##   a message — its own words, nested; a list — each worded, joined by
 ##     words.sep (words.comma for a list named `items`);
 ##   *_lower — the name without the suffix, in lower case;
+##   *_from, *_to — shown as the name without the suffix, for a message that
+##     names two of a kind (kingdom_from, kingdom_to; focus_from);
 ##   anything else — shown as it is (numbers, codes, raw ids such as code,
 ##     building_id, focus_id, market_id).
 ## A placeholder written with a capital first letter ({Flow}) gets the same
@@ -141,6 +143,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			(value as Array).map(func(v: Variant) -> String: return __shown(data, state, "", v)))
 	if name.ends_with("_lower"):
 		return __shown(data, state, name.trim_suffix("_lower"), value).to_lower()
+	if name.ends_with("_from") or name.ends_with("_to"):
+		return __shown(data, state, name.trim_suffix("_from").trim_suffix("_to"), value)
 	var id := str(value)
 	if name.ends_with("_signed"):
 		return ("+%d" % int(value)) if int(value) >= 0 else "−%d" % absi(int(value))

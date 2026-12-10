@@ -417,8 +417,8 @@ func test_capture_at_1000_takes_the_towns_manors_with_a_reason() -> void:
 		var moved: Array = s.manor_log.filter(func(m: Dictionary) -> bool: return int(m["cell"]) == c)
 		assert_eq(moved.size(), 1, "manor %d moved once" % c)
 		if moved.size() == 1:
-			assert_true(String(moved[0]["reason"]).begins_with("taken by "), String(moved[0]["reason"]))
-			assert_true(String(moved[0]["reason"]).contains("siege of " + town_label), String(moved[0]["reason"]))
+			assert_true(Words.text(repo, s, moved[0]["reason"]).begins_with("taken by "), Words.text(repo, s, moved[0]["reason"]))
+			assert_true(Words.text(repo, s, moved[0]["reason"]).contains("siege of " + town_label), Words.text(repo, s, moved[0]["reason"]))
 	assert_eq(s.manor_log.size(), cells.size(), "only the town's manors")
 	assert_false(EnemyAi.target_held(repo, s, "town", town), "an occupied town is no target of the crown's")
 	assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD", "the host holds the town")
@@ -453,7 +453,7 @@ func test_hold_host_leaving_liberates_the_manors() -> void:
 		var mlog: Array = s.manor_log.filter(func(m: Dictionary) -> bool: return int(m["cell"]) == c)
 		assert_eq(mlog.size(), 2, "taken and given back")
 		if mlog.size() == 2:
-			assert_true(String(mlog[1]["reason"]).begins_with("liberated"), String(mlog[1]["reason"]))
+			assert_true(Words.text(repo, s, mlog[1]["reason"]).begins_with("liberated"), Words.text(repo, s, mlog[1]["reason"]))
 	assert_true(EnemyAi.target_held(repo, s, "town", town), "the town is the crown's again")
 	assert_eq(_of(ev, "siege_liberated").size(), 1, "told")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_liberated").size(), 0, "once")
@@ -492,10 +492,10 @@ func test_liberation_restores_a_non_default_prior_holder() -> void:
 	assert_eq(mlog.size(), 3, "bought, taken, liberated")
 	if mlog.size() == 3:
 		assert_eq(String(mlog[0]["to"]), buyer)
-		assert_true(String(mlog[1]["reason"]).begins_with("taken by "), String(mlog[1]["reason"]))
+		assert_true(Words.text(repo, s, mlog[1]["reason"]).begins_with("taken by "), Words.text(repo, s, mlog[1]["reason"]))
 		assert_eq(String(mlog[2]["from"]), String(mlog[1]["to"]), "from the raider's house")
 		assert_eq(String(mlog[2]["to"]), buyer, "to the buyer")
-		assert_true(String(mlog[2]["reason"]).begins_with("liberated"), String(mlog[2]["reason"]))
+		assert_true(Words.text(repo, s, mlog[2]["reason"]).begins_with("liberated"), Words.text(repo, s, mlog[2]["reason"]))
 
 
 ## An occupation saved to disk and loaded plays on exactly as the one that
@@ -1334,7 +1334,7 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	var mlog: Array = s.manor_log.filter(func(l: Dictionary) -> bool: return int(l["cell"]) == cell)
 	assert_eq(mlog.size(), 1, "its manor moved once, with its reason")
 	if mlog.size() == 1:
-		assert_true(String(mlog[0]["reason"]).contains("siege of"), String(mlog[0]["reason"]))
+		assert_true(Words.text(repo, s, mlog[0]["reason"]).contains("siege of"), Words.text(repo, s, mlog[0]["reason"]))
 	assert_eq(s.territory_log.size(), 0, "no border moved")
 	var letters: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "battle")
 	var said := false
@@ -1379,7 +1379,7 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 		"the actual decision to withdraw is caused by exhausted supplies: " + str(run["homeward_reasons"]))
 	assert_true(EnemyAi.target_held(repo, s, "town", town), "the town is still the crown's")
 	assert_true(s.manor_log.filter(func(e: Dictionary) -> bool:
-		return String(e["reason"]).contains("siege of " + String(repo.burgs[town]["label"]))).is_empty(), "this siege took no manor")
+		return Words.text(repo, s, e["reason"]).contains("siege of " + String(repo.burgs[town]["label"]))).is_empty(), "this siege took no manor")
 	var best := 0
 	var hungry := 0
 	for e: Dictionary in run["events"]:

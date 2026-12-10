@@ -89,6 +89,15 @@ msgstr "Standing by"
 msgid "attribute.reason.manor_sold"
 msgstr "sold {manor} to the crown"
 
+msgid "card.changed_hands_crown"
+msgstr "to the crown, tick {tick} ({reason})"
+
+msgid "card.changed_hands_house"
+msgstr "to House {family}, tick {tick} ({reason})"
+
+msgid "card.changed_hands_province"
+msgstr "from {kingdom_from} to {kingdom_to}, tick {tick} ({reason})"
+
 msgid "conduct.deserting"
 msgstr "Men slip away from {regiment} in the night."
 
@@ -483,6 +492,48 @@ msgstr "a mountain"
 
 msgid "manor.land.town"
 msgstr "a town"
+
+msgid "manor.reason.begun"
+msgstr "begun by the crown"
+
+msgid "manor.reason.bought"
+msgstr "bought from House {family} for {gold} gold"
+
+msgid "manor.reason.bought_abroad"
+msgstr "bought across the border for {gold} gold"
+
+msgid "manor.reason.bought_joined"
+msgstr "bought from House {family} for {gold} gold and joined to {province}"
+
+msgid "manor.reason.finished"
+msgstr "finished after {days} days"
+
+msgid "manor.reason.focus_turned"
+msgstr "turned from {focus_from} to {focus} by the crown"
+
+msgid "manor.reason.hurried"
+msgstr "hurried by the crown"
+
+msgid "manor.reason.liberated"
+msgstr "liberated: {by} retook {town} from {occupier}"
+
+msgid "manor.reason.occupier_left"
+msgstr "liberated: {by} left {town}"
+
+msgid "manor.reason.pulled_down"
+msgstr "pulled down by the crown"
+
+msgid "manor.reason.seized"
+msgstr "seized by force from House {family}"
+
+msgid "manor.reason.sold"
+msgstr "sold to House {family} for {gold} gold"
+
+msgid "manor.reason.taken_in_siege"
+msgstr "taken by {by}: siege of {town}"
+
+msgid "manor.reason.work_stopped"
+msgstr "the work stopped by the crown"
 
 msgid "opinion.reason.audited"
 msgstr "the crown's clerks went through his books on {flow_lower}"

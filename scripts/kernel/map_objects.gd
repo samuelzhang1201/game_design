@@ -450,9 +450,8 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		for i in range(state.territory_log.size() - 1, -1, -1):
 			var t: Dictionary = state.territory_log[i]
 			if String(t["province"]) == code:
-				fields.append(["Changed hands", "from %s to %s, tick %d (%s)" % [
-					_label(repo.kingdoms, String(t["from"])), _label(repo.kingdoms, String(t["to"])),
-					int(t["tick"]), String(t["reason"])]])
+				fields.append(["Changed hands", Msg.make("card.changed_hands_province", {"kingdom_from": String(t["from"]), "kingdom_to": String(t["to"]),
+					"tick": int(t["tick"]), "reason": t["reason"]})])
 				break
 	var wealth := 0.0
 	var treasury := 0.0
@@ -678,9 +677,8 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		for i in range(state.manor_log.size() - 1, -1, -1):
 			var t: Dictionary = state.manor_log[i]
 			if int(t.get("cell", -1)) == cell and t.has("to"):
-				fields.append(["Changed hands", "to %s, tick %d (%s)" % [
-					"the crown" if String(t["to"]) == MapManors.crown(state) else "House " + String(t["to"]),
-					int(t["tick"]), String(t["reason"])]])
+				fields.append(["Changed hands", Msg.make("card.changed_hands_crown", {"tick": int(t["tick"]), "reason": t["reason"]}) if String(t["to"]) == MapManors.crown(state) \
+					else Msg.make("card.changed_hands_house", {"family": String(t["to"]), "tick": int(t["tick"]), "reason": t["reason"]})])
 				break
 	if burg != "":
 		card["production"] = production_of(repo, [burg])

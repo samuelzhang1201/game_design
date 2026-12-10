@@ -86,11 +86,5 @@ static func from_dict(d: Dictionary) -> Character:
 ## source not moved yet (an event's authored effect, WorldLedger) still writes
 ## a String, and the save must round-trip bit-exact (invariant 7).
 func wrap_old_reasons() -> void:
-	for log: Array in [opinion_log, attribute_log]:
-		__wrap(log)
-
-
-static func __wrap(log: Array) -> void:
-	for e: Variant in log:
-		if e is Dictionary and (e as Dictionary).get("reason") is String:
-			e["reason"] = Msg.legacy(String(e["reason"])) if e["reason"] is String else e["reason"]
+	GameState.wrap_old_reasons(opinion_log)
+	GameState.wrap_old_reasons(attribute_log)

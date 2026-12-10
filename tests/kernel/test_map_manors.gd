@@ -448,7 +448,7 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 	assert_eq(MapManors.buildings_of(s, 1), ["mill"])
 	assert_false(MapManors.is_building(s, 1, "mill"))
 	assert_true(MapManors.is_building(s, 1, "chapel"), "the chapel still rises")
-	assert_string_contains(String(s.manor_log[2]["reason"]), "finished after 4 days")
+	assert_eq(s.manor_log[2]["reason"], Msg.make("manor.reason.finished", {"days": 4}))
 	# A work with no days stands the day it is begun.
 	assert_true(MapManors.start_work(r, s, 2, "palisade", "dug"))
 	assert_eq(MapManors.advance_works(r, s), [{"cell": 2, "building": "palisade"}])

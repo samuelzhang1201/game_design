@@ -2072,3 +2072,34 @@ reason is now a dictionary in the save). The inventory: 1114 (saved 462 → 443)
 - A reader of a log entry's or a drift row's `reason` words it with `Words.text`; tests
   assert the key (or render it through `Words.text`), never `String(reason)`.
 - Saves are version 9; version 6–8 saves load with their reasons shown as written.
+
+## Step 17 — a manor's and a province's moves carry messages
+
+**Date:** 2026-12-09. Issue #532. A manor or a province never moves without a reason
+(invariant 4). That reason was English built at the move:
+- in `ActionSystem` (bought, sold, seized, begun, hurried, pulled down, focus turned);
+- in `MapManors` (a work finished);
+- in `SiegeSystem` (taken in a siege, liberated).
+
+It was saved in `manor_log` / `territory_log`, and printed raw by the fact card's
+"Changed hands" line.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `MapManors.set_owner` / `annex` / `build` / `start_work` / `rush_work` / `demolish` / `set_focus`, `MapOwnership.set_owner`: `reason: String` | `reason: Variant`; the kernel's own reasons are `manor.reason.*` (14 keys); "no reason" is `MapManors.no_reason` (a blank String or `Msg.ok()`) |
+| the fact card's "Changed hands" value, a String built in `MapObjects` | `card.changed_hands_*`, the log's reason nested; the detail panel already words card fields (`_worded_fields`) |
+| `SiegeSystem._give_back(reason: String)` | a message; the siege's event `reason` for the letters stays English (step 20) |
+| `SAVE_VERSION` 9 | 10: `GameState.from_dict` wraps a version 6–9 save's land log reasons as `Msg.legacy` (`GameState.wrap_old_reasons`, which `Character` now uses too) |
+
+`Words` reads a param named `<kind>_from` / `<kind>_to` as `<kind>`, so one message can name
+two kingdoms or two focuses. `test_message_guard`'s reason scan covers the seven land
+functions. The inventory: 1098 (saved 443 → 429).
+
+### Breaking changes for anyone with work in progress
+
+- A call to a land function passes `Msg.make("manor.reason.<what>", {…})`; a test that
+  passes its own String still may.
+- A reader of a land log's `reason` words it with `Words.text`.
+- Saves are version 10.

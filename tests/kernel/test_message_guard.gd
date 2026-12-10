@@ -119,8 +119,9 @@ func test_legacy_wraps_only_a_string_it_tested_for() -> void:
 	assert_eq(offences, [], "Msg.legacy wraps only a value tested to be a String (I18N.md §9, step 15)")
 
 
-## An opinion or attribute change's reason is a message (I18N.md §9, step 16):
-## no call in the kernel hands one a sentence of its own.
+## An opinion or attribute change's reason is a message (I18N.md §9, step 16),
+## and so is a manor's or a province's move (step 17): no call in the kernel
+## hands one a sentence of its own.
 func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 	var sentence := RegEx.create_from_string("\"[^\"\\n]*\"")   # each string literal, left to right
 	var offences: Array = []
@@ -132,7 +133,7 @@ func test_opinion_and_attribute_reasons_are_never_sentences() -> void:
 		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
 			lines.append(_code_of(line))
 		var code := "\n".join(lines)
-		for call: String in ["change_opinion(", "change_attribute("]:
+		for call: String in ["change_opinion(", "change_attribute(", "set_owner(", "annex(", "start_work(", "rush_work(", "demolish(", "set_focus("]:
 			var at := code.find(call)
 			while at >= 0:
 				var depth := 0
