@@ -32,7 +32,7 @@ in the CSV and `tris` in `houses.json`. After it:
 
 1. Reimport: `Godot --headless --path . --import`.
 2. Rebuild the world with `tools/map3d/build_pack.sh`. The house table is part of the
-   world's `steps_hash`, and the packer places houses by their measured rectangles.
+   world's bake, and the packer places houses by their measured rectangles.
 
 ## Rules
 

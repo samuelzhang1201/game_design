@@ -27,8 +27,8 @@ T["export_all"]()    # assets/3D/buildings/<type>/<type>.glb, the CSV's sizes, h
 ```
 
 Then `Godot --headless --path . --import` (keep `project.godot` as it was: a headless
-import drops its renderer lines) and `tools/map3d/build_pack.sh` (the house table is in
-the world's `steps_hash`). A new type's `<type>.glb.import` must carry
+import drops its renderer lines) and `tools/map3d/build_pack.sh` (the house table is part
+of the world's bake). A new type's `<type>.glb.import` must carry
 `meshes/force_disable_compression=true` like the others (copy one).
 
 ## What it does, and the traps that shaped it

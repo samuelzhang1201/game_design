@@ -176,17 +176,16 @@ scene's materials as long as its surfaces keep their order.
 
 `build_world.gd` writes `manifest.json` into the data dir once the scene
 has saved: `format_version` (`Map3DWorldLoader.FORMAT_VERSION`, 2 = data
-only), `meta` (the root's `map3d_world`), `built_at` (UTC) and `steps_hash`
-(`Map3DWorldLoader.steps_hash()`, the md5 of `data/screens/map3d/map3d_bake.csv` +
-`data/screens/map3d/map3d_fields.csv` + `data/screens/map3d/map3d_houses.csv`, joined 2026-09-20 so a
-changed house type table reports the build stale too).
+only), `meta` (the root's `map3d_world`) and `built_at` (UTC). A change to a
+bake table (`data/screens/map3d/map3d_bake.csv`, `map3d_fields.csv`,
+`map3d_houses.csv`) needs `build_pack.sh` again; nothing detects it.
 `Map3DWorldLoader.status(scene_path)` reads it
 before the view loads anything, and the view's notice says honestly why
 there is no 3D map and what to run:
 
 | state | when | the view |
 |---|---|---|
-| `ok` | the manifest's version is the game's and its meta matches the scene's root | loads (a changed `steps_hash` only warns once: rebuild to see the new tables) |
+| `ok` | the manifest's version is the game's and its meta matches the scene's root | loads |
 | `legacy` | no `manifest.json` (a build before 2026-09-20; every test fixture) | loads, warns once |
 | `missing` | no `scenes/map3d/worlds/<map>.tscn` | "has not been built" + `build_pack.sh --map ID` |
 | `stale` | another `format_version`, or a manifest meta that is not the scene's | "built by an older pipeline" + rebuild |

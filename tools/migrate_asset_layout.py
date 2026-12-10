@@ -25,12 +25,10 @@ rewrites each moved .import's source and cache names — and renames the cached
 import under .godot/imported to match, so nothing re-imports but the .glb
 files, which must re-extract their textures beside their new home — rewrites
 the old paths inside the moved Terrain3D build (world.tscn,
-terrain_assets.tres), and re-signs its manifest's steps_hash, since the house
-table's paths moved but no bake input did. --refs rewrites the old paths in the
+terrain_assets.tres). --refs rewrites the old paths in the
 repository's text files as well (how the branch itself was made).
 """
 import hashlib
-import json
 import os
 import re
 import subprocess
@@ -237,14 +235,11 @@ def _md5_file(path: str) -> str:
     return hashlib.md5(open(path, "rb").read()).hexdigest()
 
 
-def resign_builds(apply: bool) -> None:
-    """The moved Terrain3D builds: the old paths inside, and the manifest's
-    steps_hash (Map3DWorldLoader.steps_hash) over the tables as they are now."""
+def rewrite_builds(apply: bool) -> None:
+    """The moved Terrain3D builds: the old paths inside."""
     terrain = os.path.join(ROOT, "assets", "3D", "terrain")
     if not os.path.isdir(terrain):
         return
-    steps = hashlib.md5("".join(_md5_file(os.path.join(ROOT, "data", "screens", "map3d", t)) for t in
-                                ("map3d_bake.csv", "map3d_fields.csv", "map3d_houses.csv")).encode()).hexdigest()
     for pack in sorted(os.listdir(terrain)):
         manifest = os.path.join(terrain, pack, "manifest.json")
         if not os.path.isfile(manifest):
@@ -258,14 +253,6 @@ def resign_builds(apply: bool) -> None:
                     print("  rewrite", os.path.relpath(p, ROOT))
                     if apply:
                         open(p, "w", encoding="utf-8").write(new)
-        m = json.load(open(manifest))
-        if m.get("steps_hash") != steps:
-            print("  re-sign", os.path.relpath(manifest, ROOT), m.get("steps_hash"), "->", steps)
-            if apply:
-                m["steps_hash"] = steps
-                with open(manifest, "w") as f:
-                    json.dump(m, f, indent=2, sort_keys=True)
-                    f.write("\n")
 
 
 def rewrite_repo_refs(apply: bool) -> None:
@@ -325,7 +312,7 @@ def main() -> None:
     print("%d files %s" % (moved, "moved" if apply else "to move (dry run: --apply)"))
     if "--refs" in sys.argv:
         rewrite_repo_refs(apply)
-    resign_builds(apply)
+    rewrite_builds(apply)
 
 
 if __name__ == "__main__":

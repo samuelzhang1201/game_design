@@ -49,8 +49,7 @@ func test_no_manifest_is_a_legacy_build_that_loads() -> void:
 
 
 func test_a_current_manifest_is_ok() -> void:
-	_manifest(JSON.stringify({"format_version": Map3DWorldLoader.FORMAT_VERSION, "meta": WORLD,
-		"steps_hash": Map3DWorldLoader.steps_hash()}))
+	_manifest(JSON.stringify({"format_version": Map3DWorldLoader.FORMAT_VERSION, "meta": WORLD}))
 	assert_eq(Map3DWorldLoader.status(_dir + "/world.tscn")["state"], "ok")
 
 
@@ -103,24 +102,6 @@ func test_a_packs_world_scene_is_under_scenes_and_its_data_in_its_map3d_dir() ->
 		"its regions, bake, layers, rivers and manifest stay in the pack's map3d_dir")
 	assert_eq(Map3DWorldLoader.data_dir("user://somewhere/world.tscn"), "user://somewhere",
 		"a world anywhere else (a test fixture) keeps its data beside it")
-
-
-func test_the_house_table_is_in_the_steps_hash() -> void:
-	# a changed house table must report the build stale, not draw the old one
-	# — hashed over copies in this run's own directory, never writing data/
-	var copies: Array = []
-	for path: String in Map3DWorldLoader.STEPS_TABLES:
-		var copy := _dir.path_join(path.get_file())
-		DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(copy))
-		copies.append(copy)
-	assert_eq(Map3DWorldLoader.steps_hash(copies), Map3DWorldLoader.steps_hash(), "the copies hash as the tables")
-	var houses: String = copies[Map3DWorldLoader.STEPS_TABLES.find("res://data/screens/map3d/map3d_houses.csv")]
-	var f := FileAccess.open(houses, FileAccess.WRITE_READ)
-	f.seek_end()
-	f.store_string("\n# probe\n")
-	f.close()
-	assert_ne(Map3DWorldLoader.steps_hash(copies), Map3DWorldLoader.steps_hash(),
-		"map3d_houses.csv is part of the build's steps hash")
 
 
 ## The kept world (Map3DWorldCache) must not leak into the next file.

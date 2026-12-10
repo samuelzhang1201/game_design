@@ -156,7 +156,7 @@ flowchart TD
 
 要点：
 
-- 3D 世界的 `manifest.json` 里有 `steps_hash`（烘焙表的指纹）。改了参与烘焙的表，世界就会被判为 `stale`，地图面板会提示重跑 `build_pack.sh`。
+- 改了参与烘焙的表（`map3d_bake.csv`、`map3d_fields.csv`、`map3d_houses.csv`），要重跑 `build_pack.sh`。
 - **地面上的田地图案是构建期按庄园的开局默认产业烘焙的**（`export_manor_land.gd` 写出 `MapManors.default_focus`）。玩家后来改产业，经济会变，地面不会变。
 
 ### 3.2 运行期：一天和一个月
@@ -309,7 +309,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 - **改了什么**：把 `cottage_a` 的 `height_m` 改了，或者换了一个新的 GLB。
 - **怎么传导**：
   - 测试 `test_map3d_houses_meshes.gd` 断言网格高度和表里一致（±0.6 m）、占地填满、没有超过 1 m 的洞——对不上就失败；
-  - 房屋表参与 3D 世界的 `steps_hash`，世界被判为 `stale`，地图提示重建；
+  - 房屋表参与 3D 世界的烘焙，改了要重跑 `build_pack.sh`；
   - 美术插件的 `specs.json` 里存着这张表的副本（面数上限、占地），过期了会按旧规格检查。
 - **额外操作**：`tools/map3d/build_pack.sh`；`python3 tools/art_kit/extract_specs.py` 和 `python3 tools/art_kit/build_kit.py`；跑测试。
 
