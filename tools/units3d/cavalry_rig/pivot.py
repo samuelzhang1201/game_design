@@ -515,22 +515,11 @@ if _args.stage == "prepare":
             case = _contact_inputs(angle, frame / 960.0, cycles=_args.cycles)
             case["tag"] = {"canonical": True, "frame": frame}
             cases.append(case)
-    inputs = [
-        "cavalry_rigged.glb",
-        "source-inspection.json",
-        "provider-probe/godot-imported-geometry.json",
-    ]
     _args.output.write_text(
         json.dumps(
             {
                 "rest": fixture(),
                 "cases": cases,
-                "source_sha256": {
-                    p: hashlib.sha256((D / p).read_bytes()).hexdigest() for p in inputs
-                },
-                "tool_sha256": hashlib.sha256(
-                    pathlib.Path(__file__).read_bytes()
-                ).hexdigest(),
                 "cycles": _args.cycles,
                 "fps": 240,
             }
@@ -724,9 +713,6 @@ elif _args.stage == "bake":
     out.with_suffix(".json").write_text(
         json.dumps(
             {
-                "source_blend_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-                "solved_sha256": hashlib.sha256(_args.solved.read_bytes()).hexdigest(),
-                "old_action_hashes": old,
                 "rest_unchanged": True,
                 "pose_bake_max_abs": error,
                 "fps": 240,

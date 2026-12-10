@@ -39,8 +39,7 @@ func _run() -> void:
 	var clip: String = request.clip
 	var animation: Animation = player.get_animation(clip)
 	player.speed_scale = 0.0
-	var result: Dictionary = {"clip": clip, "source_sha256": FileAccess.get_sha256(path),
-		"import_sha256": FileAccess.get_sha256(path + ".import"), "godot": Engine.get_version_info(),
+	var result: Dictionary = {"clip": clip, "godot": Engine.get_version_info(),
 		"length_s": animation.length, "loop_mode": animation.loop_mode, "samples": []}
 	if request.get("baseline", false):
 		var mesh: MeshInstance3D = _find(model, "MeshInstance3D") as MeshInstance3D

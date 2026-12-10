@@ -3,7 +3,7 @@
 The knight was the game infantry from 2026-10-19 to 2026-11-16; the short-sword soldier of
 `tools/units3d/infantry_arp/` replaced it (its `game_export.py` moved there). The pivot tools in this
 folder (`pivot*.py`, `pivot_native.gd`, `pivot_solve.gd`) are the infantry's and now read the
-installed model; the knight's frozen feasibility capture remains only the mapping port's self-check.
+installed model.
 
 Source: `assets/3D/model_wip/tripo_inbox/units/no-rigging/soldier/tripo/medieval+knight+3d+model no rig.glb`.
 Work file (git-ignored): `assets/3D/model_wip/blender_output/units/soldier/arp_knight_20261018/soldier_knight_arp.blend`
