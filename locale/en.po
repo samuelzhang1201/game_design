@@ -403,6 +403,9 @@ msgstr "Food in hand against living personnel demand"
 msgid "battle.reason.food_abandoned"
 msgstr "Food physically abandoned by the withdrawing rear guard."
 
+msgid "battle.reason.forming"
+msgstr "Forming: not yet on its line"
+
 msgid "battle.reason.fronts_touched"
 msgstr "Fronts touched: battle {battle_from} joined battle {battle_to} on the same field."
 
@@ -457,6 +460,9 @@ msgstr "Existing delivered side action: {action}"
 
 msgid "battle.reason.stance_defence"
 msgstr "Delivered defensive stance"
+
+msgid "battle.reason.standing_off"
+msgstr "Standing off: formed on day {formed}, may fight from day {from}"
 
 msgid "battle.reason.storming"
 msgstr "storming the {works} of {town} ({items})"

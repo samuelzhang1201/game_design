@@ -46,7 +46,7 @@ static func layout(repo: DataRepository, count: int, anchor: Vector2i,
 ## acquire identities once; only a unit without rows seeds its formation.
 ## `why.reason`, when given, names why a refusal admitted nothing.
 static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, why: Dictionary = {}) -> bool:
-	why.reason = "Battle rows cannot be admitted"
+	why.reason = Msg.diag("battle_groups.rows_not_admitted")
 	if not (battle.get("pending_round", {}) as Dictionary).is_empty():
 		return false
 	var size := saved_size(repo, battle) if battle.has("groups") else int(repo.bal("battle_group_size"))
@@ -147,12 +147,12 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 		if not battle.has("groups"):
 			proposed.group_size_version = 2 if size == int(repo.bal("battle_group_size")) else 1
 			proposed.group_size_men = size
-		var ground := onto_ground(repo, state, proposed, fresh)
+		var ground: Variant = onto_ground(repo, state, proposed, fresh)
 		# a ground failure among overlapping seed rows still earns the complete deployment
-		var admission := placement(repo, state, proposed, false) if ground == "" \
+		var admission := placement(repo, state, proposed, false) if Msg.is_blank(ground) \
 			else {"ok": false, "overlap": _overlapping(repo, state, proposed), "error": ground}
 		if not admission.ok:
-			why.reason = String(admission.error)
+			why.reason = admission.error
 			if not bool(admission.get("overlap", false)): return false
 			seeded_anchors = deployment(repo, state, proposed)
 			if seeded_anchors.size() != anchors.size(): return false
@@ -168,9 +168,9 @@ static func refresh(repo: DataRepository, state: GameState, battle: Dictionary, 
 						row.x_m = int(row.x_m) + shift.x
 						row.y_m = int(row.y_m) + shift.y
 					proposed.group_anchor_m[code] = [seeded_anchors[code].x, seeded_anchors[code].y]
-			elif _relayout(repo, state, proposed, seeded_anchors) != "": return false
+			elif not Msg.is_blank(_relayout(repo, state, proposed, seeded_anchors)): return false
 			ground = onto_ground(repo, state, proposed, fresh)
-			if ground != "":
+			if not Msg.is_blank(ground):
 				why.reason = ground
 				return false
 			if not placement(repo, state, proposed, false).ok: return false
@@ -205,24 +205,24 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 				and not (current.get("pending_round", {}) as Dictionary).is_empty():
 			return {"status": "deferred"}
 	if saved_size(repo, battle) <= 0:
-		return {"status": "error", "error": "Invalid saved group size/version"}
+		return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_group_size_version")}
 	if int(battle.get("group_size_version", 0)) == 2 and not bool(battle.get("group_size_regroup_pending", false)):
 		return {"status": "complete"}
 	var size := int(repo.bal("battle_group_size"))
 	if size <= 0:
-		return {"status": "error", "error": "Battle group size must be positive"}
+		return {"status": "error", "error": Msg.diag("battle_groups.battle_group_size_positive")}
 	if not battle.has("groups"):
 		refresh(repo, state, battle)
 		return {"status": "complete"}
 	if not battle.groups is Dictionary or not battle.get("group_facing", {}) is Dictionary:
-		return {"status": "error", "error": "Invalid saved battle groups or facing"}
+		return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_battle_groups_facing")}
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle.get(side, []):
 			if not battle.groups.get(code) is Array or not whole(battle.get("group_facing", {}).get(code)):
-				return {"status": "error", "error": "Missing saved groups or facing: " + code}
+				return {"status": "error", "error": Msg.diag("battle_groups.missing_saved_groups_facing", {"detail": code})}
 			var face := int(battle.group_facing[code])
 			if face < 0 or face >= 360:
-				return {"status": "error", "error": "Invalid saved group facing: " + code}
+				return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_group_facing", {"detail": code})}
 			var rows: Array = battle.groups[code].duplicate(true)
 			var total := 0
 			var slots := {}
@@ -230,30 +230,30 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 			var next := int(entry.get("group_next_slot", 0))
 			for i: int in rows.size():
 				if not rows[i] is Dictionary:
-					return {"status": "error", "error": "Invalid saved group row: " + code}
+					return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_group_row", {"detail": code})}
 				var row: Dictionary = rows[i]
 				if not row.has("slot"): row.slot = i
 				for field: String in ["count", "x_m", "y_m"]:
 					if not whole(row.get(field)):
-						return {"status": "error", "error": "Invalid saved group " + field + ": " + code}
+						return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_group", {"detail": field + ": " + code})}
 				if int(row.count) <= 0 or int(row.count) > int(battle.get("group_size_men", 50)) \
 						or row.get("role", "") not in ["front", "reserve"] \
 						or not whole(row.get("slot", i)) or int(row.get("slot", i)) < 0:
-					return {"status": "error", "error": "Invalid saved group count/role/slot: " + code}
+					return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_group_count_role", {"detail": code})}
 				row.slot = int(row.get("slot", i))
 				if slots.has(row.slot):
-					return {"status": "error", "error": "Duplicate saved group slot: " + code}
+					return {"status": "error", "error": Msg.diag("battle_groups.duplicate_saved_group_slot", {"detail": code})}
 				slots[row.slot] = true
 				next = maxi(next, int(row.slot) + 1)
 				if row.has("path_m"):
 					if not row.path_m is Array:
-						return {"status": "error", "error": "Invalid saved group path: " + code}
+						return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_group_path", {"detail": code})}
 					for point: Variant in row.path_m:
 						if not point is Array or point.size() != 2 or not whole(point[0]) or not whole(point[1]):
-							return {"status": "error", "error": "Invalid saved group path point: " + code}
+							return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_group_path_point", {"detail": code})}
 				total += int(row.count)
 			if total != ArmySystem.fit_count(repo, state, code):
-				return {"status": "error", "error": "Saved groups disagree with fit personnel: " + code}
+				return {"status": "error", "error": Msg.diag("battle_groups.saved_groups_disagree_fit_personnel", {"detail": code})}
 			rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.slot) < int(b.slot))
 			var groups: Array = []
 			var cursor := 0
@@ -275,7 +275,7 @@ static func migrate_size(repo: DataRepository, state: GameState, battle: Diction
 	battle.erase("group_size_regroup_pending")
 	battle.group_size_version = 2
 	battle.group_size_men = size
-	battle.group_size_reason = "Saved fit groups regrouped at a safe transaction boundary"
+	battle.group_size_reason = Msg.diag("battle_groups.regrouped_at_safe_boundary")
 	return {"status": "complete"}
 
 static func whole(value: Variant) -> bool:
@@ -284,14 +284,14 @@ static func whole(value: Variant) -> bool:
 
 static func piece(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var result := BattleGroupGeometry.footprint(repo, Units.row(repo, code, state))
-	if not result.ok: return {"ok": false, "error": String(result.reason)}
+	if not result.ok: return {"ok": false, "error": result.reason}
 	return result
 
 
 ## This runs only on MilitaryReorganization's detached safe-boundary candidate.
 static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dictionary) -> Dictionary:
 	if not whole(battle.get("geometry_version", 0)) or int(battle.get("geometry_version", 0)) not in [0, 1]:
-		return {"status": "error", "error": "Invalid saved geometry version"}
+		return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_geometry_version")}
 	if int(battle.get("geometry_version", 0)) == 1: return {"status": "complete"}
 	if not state.day_resolution.is_empty(): return {"status": "deferred"}
 	for current: Dictionary in state.battles:
@@ -302,23 +302,23 @@ static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dic
 		for code: String in battle[side]:
 			anchors[code] = Units.at_m(repo, state, code)
 	var axis := _deployment_axis(repo, state, proposed)
-	if axis == Vector2.ZERO: return {"status": "error", "error": "Invalid saved deployment axis"}
+	if axis == Vector2.ZERO: return {"status": "error", "error": Msg.diag("battle_groups.invalid_saved_deployment_axis")}
 	proposed.deployment_axis_deg = WarFront.facing_deg(axis)
-	var error := _relayout(repo, state, proposed, anchors, false)
-	if error != "": return {"status": "error", "error": error}
+	var error: Variant = _relayout(repo, state, proposed, anchors, false)
+	if not Msg.is_blank(error): return {"status": "error", "error": error}
 	var admission := placement(repo, state, proposed, false)
 	if not admission.ok:
 		if not bool(admission.get("overlap", false)): return {"status": "error", "error": admission.error}
 		error = _relayout(repo, state, proposed, anchors)
-		if error != "": return {"status": "error", "error": error}
+		if not Msg.is_blank(error): return {"status": "error", "error": error}
 	admission = placement(repo, state, proposed, false)
 	if not admission.ok:
 		if not bool(admission.get("overlap", false)): return {"status": "error", "error": admission.error}
 		anchors = deployment(repo, state, proposed)
 		if anchors.size() != proposed.att.size() + proposed.def.size():
-			return {"status": "error", "error": "No complete legacy geometry deployment"}
+			return {"status": "error", "error": Msg.diag("battle_groups.no_complete_legacy_geometry_deployment")}
 		error = _relayout(repo, state, proposed, anchors)
-		if error != "": return {"status": "error", "error": error}
+		if not Msg.is_blank(error): return {"status": "error", "error": error}
 	admission = placement(repo, state, proposed)
 	if not admission.ok: return {"status": "error", "error": admission.error}
 	for code: String in anchors:
@@ -339,7 +339,7 @@ static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dic
 			charge.phase = "approach" if charge.get("phase", "approach") == "approach" else "disengage"
 			charge.impact_day = -1
 	proposed.geometry_version = 1
-	proposed.geometry_reason = "Legacy battle rows admitted against installed piece footprints at a safe transaction boundary"
+	proposed.geometry_reason = Msg.diag("battle_groups.legacy_rows_admitted")
 	battle.clear()
 	battle.merge(proposed)
 	return {"status": "complete"}
@@ -353,7 +353,7 @@ static func migrate_geometry(repo: DataRepository, state: GameState, battle: Dic
 ## nearest first, then same rank, rear before front, across ascending. A clear
 ## or admitted row never moves. Returns "" or the reason no lawful deployment
 ## exists (callers then discard the candidate).
-static func onto_ground(repo: DataRepository, state: GameState, battle: Dictionary, fresh: Dictionary) -> String:
+static func onto_ground(repo: DataRepository, state: GameState, battle: Dictionary, fresh: Dictionary) -> Variant:
 	var grid := MarchPath.of_pack(repo)
 	if grid == null: return ""
 	var rings := int(repo.bal("battle_deploy_ground_rings"))
@@ -377,11 +377,11 @@ static func onto_ground(repo: DataRepository, state: GameState, battle: Dictiona
 		if int(field.get("id", -1)) == int(battle.get("id", -1)) or not field.get("groups", {}) is Dictionary: continue
 		for code: String in field.groups:
 			var footprint := piece(repo, state, code)
-			if not footprint.ok: return String(footprint.error)
+			if not footprint.ok: return footprint.error
 			for row: Dictionary in field.groups[code]: discs.append([row, int(footprint.radius_m)])
 	for code: String in codes:
 		var footprint := piece(repo, state, code)
-		if not footprint.ok: return String(footprint.error)
+		if not footprint.ok: return footprint.error
 		radius[code] = footprint
 		for row: Dictionary in groups[code]: discs.append([row, int(footprint.radius_m)])
 	for code: String in codes:
@@ -401,7 +401,7 @@ static func onto_ground(repo: DataRepository, state: GameState, battle: Dictiona
 				moved = true
 				break
 			if not moved:
-				return "No open ground within %d pitches for %s near %s" % [rings, code, str(at)]
+				return Msg.diag("battle_groups.no_open_ground", {"pitches": rings, "regiment_code": code, "at": str(at)})
 	return ""
 
 
@@ -426,43 +426,43 @@ static func _overlapping(repo: DataRepository, state: GameState, battle: Diction
 	return false
 
 
-static func _relayout(repo: DataRepository, state: GameState, battle: Dictionary, anchors: Dictionary, rebuild := true) -> String:
+static func _relayout(repo: DataRepository, state: GameState, battle: Dictionary, anchors: Dictionary, rebuild := true) -> Variant:
 	if not battle.get("groups", {}) is Dictionary or not battle.get("group_facing", {}) is Dictionary:
-		return "Invalid saved geometry groups or facings"
+		return Msg.diag("battle_groups.invalid_saved_geometry_groups_facings")
 	for side: String in BattleSystem.SIDES:
 		for code: String in battle[side]:
 			var footprint := piece(repo, state, code)
-			if not footprint.ok: return String(footprint.error)
+			if not footprint.ok: return footprint.error
 			var saved: Variant = battle.get("groups", {}).get(code, [])
-			if not saved is Array: return "Invalid geometry row array: " + code
+			if not saved is Array: return Msg.diag("battle_groups.invalid_geometry_row_array", {"detail": code})
 			var rows: Array = saved
 			var face: Variant = battle.get("group_facing", {}).get(code)
-			if not whole(face) or int(face) < 0 or int(face) >= 360: return "Invalid geometry facing: " + code
+			if not whole(face) or int(face) < 0 or int(face) >= 360: return Msg.diag("battle_groups.invalid_geometry_facing", {"detail": code})
 			var positions := layout(repo, rows.size(), anchors[code], int(face), int(footprint.pitch_m))
 			var total := 0
 			var slots := {}
 			for i: int in rows.size():
-				if not rows[i] is Dictionary: return "Invalid geometry row: " + code
+				if not rows[i] is Dictionary: return Msg.diag("battle_groups.invalid_geometry_row", {"detail": code})
 				var row: Dictionary = rows[i]
 				if not row.has("slot"): row.slot = i
 				for field: String in ["count", "slot", "x_m", "y_m"]:
-					if not whole(row.get(field)): return "Invalid geometry row " + field + ": " + code
+					if not whole(row.get(field)): return Msg.diag("battle_groups.invalid_geometry_row_2", {"detail": field + ": " + code})
 				if int(row.count) <= 0 or int(row.count) > saved_size(repo, battle) or int(row.slot) < 0 or slots.has(int(row.slot)) \
 						or row.get("role", "") not in ["front", "reserve"]:
-					return "Invalid geometry count or repeated slot: " + code
+					return Msg.diag("battle_groups.invalid_geometry_count_repeated_slot", {"detail": code})
 				slots[int(row.slot)] = true
 				total += int(row.count)
 				if not rebuild: positions[i] = Vector2i(int(row.x_m), int(row.y_m))
 				var delta := positions[i] - Vector2i(int(row.x_m), int(row.y_m))
 				if row.has("path_m"):
-					if not row.path_m is Array: return "Invalid geometry row path: " + code
+					if not row.path_m is Array: return Msg.diag("battle_groups.invalid_geometry_row_path", {"detail": code})
 					for point: Variant in row.path_m:
-						if not point is Array or point.size() != 2 or not whole(point[0]) or not whole(point[1]): return "Invalid geometry row path: " + code
+						if not point is Array or point.size() != 2 or not whole(point[0]) or not whole(point[1]): return Msg.diag("battle_groups.invalid_geometry_row_path", {"detail": code})
 						point[0] = int(point[0]) + delta.x
 						point[1] = int(point[1]) + delta.y
 				row.x_m = positions[i].x
 				row.y_m = positions[i].y
-			if total != ArmySystem.fit_count(repo, state, code): return "Geometry rows disagree with fit personnel: " + code
+			if total != ArmySystem.fit_count(repo, state, code): return Msg.diag("battle_groups.geometry_rows_disagree_fit_personnel", {"detail": code})
 			battle.get_or_add("group_anchor_m", {})[code] = [anchors[code].x, anchors[code].y]
 	return ""
 
@@ -507,29 +507,29 @@ static func placement(repo: DataRepository, state: GameState, battle: Dictionary
 			if int(other.get("id", -1)) != int(battle.get("id", -1)):
 				fields.append(other)
 	for field: Dictionary in fields:
-		if not field.get("groups", {}) is Dictionary: return {"ok": false, "error": "Invalid occupied group dictionary"}
+		if not field.get("groups", {}) is Dictionary: return {"ok": false, "error": Msg.diag("battle_groups.invalid_occupied_group_dictionary")}
 		var codes: Array = field.get("groups", {}).keys()
 		codes.sort()
 		for code: String in codes:
 			var footprint := piece(repo, state, code)
 			if not footprint.ok: return footprint
-			if not field.groups[code] is Array: return {"ok": false, "error": "Invalid occupied row array: " + code}
+			if not field.groups[code] is Array: return {"ok": false, "error": Msg.diag("battle_groups.invalid_occupied_row_array", {"detail": code})}
 			for value: Variant in field.groups[code]:
-				if not value is Dictionary: return {"ok": false, "error": "Invalid occupied row: " + code}
+				if not value is Dictionary: return {"ok": false, "error": Msg.diag("battle_groups.invalid_occupied_row", {"detail": code})}
 				var row: Dictionary = value
 				var radius := int(footprint.radius_m)
 				var plain := radius < PLAIN_M and whole(row.get("x_m")) and whole(row.get("y_m")) \
 					and absi(int(row.x_m)) < PLAIN_M and absi(int(row.y_m)) < PLAIN_M
 				if not plain:   # a plain row is a valid envelope: whole, and no sum can overflow
 					var bounds := BattleGroupGeometry.envelope([row], radius)
-					if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
+					if not bounds.ok: return {"ok": false, "error": bounds.reason}
 				if not whole(row.get("count")) or int(row.count) <= 0:
-					return {"ok": false, "error": "Invalid occupied row count: " + code}
+					return {"ok": false, "error": Msg.diag("battle_groups.invalid_occupied_row_count", {"detail": code})}
 				var point := [row.get("x_m"), row.get("y_m")]
 				var at := Vector2i(int(point[0]), int(point[1]))
 				var own := field == battle
 				if own and grid != null and not grid.clear(at, at):
-					return {"ok": false, "error": "Occupied battle row is on blocked ground: " + code + " " + str(at)}
+					return {"ok": false, "error": Msg.diag("battle_groups.occupied_battle_row_blocked_ground", {"detail": code + " " + str(at)})}
 				if own or not plain or not all_plain or (at.x + radius > low.x and at.x - radius < high.x
 						and at.y + radius > low.y and at.y - radius < high.y):
 					for i: int in xs.size():
@@ -541,10 +541,10 @@ static func placement(repo: DataRepository, state: GameState, battle: Dictionary
 							overlap = dx * dx + dy * dy < reach * reach
 						else:
 							var pair := BattleGroupGeometry.pair(point, radius, points[i], rs[i], 0)
-							if not pair.ok: return {"ok": false, "error": String(pair.reason)}
+							if not pair.ok: return {"ok": false, "error": pair.reason}
 							overlap = pair.overlap
 						if overlap and overlap_error.is_empty():
-							overlap_error = {"ok": false, "overlap": true, "error": "Occupied battle discs overlap: " + code + " / " + String(owners[i])}
+							overlap_error = {"ok": false, "overlap": true, "error": Msg.diag("battle_groups.occupied_battle_discs_overlap", {"detail": code + " / " + String(owners[i])})}
 				if own:
 					xs.append(at.x)
 					ys.append(at.y)
@@ -947,15 +947,16 @@ static func standoff_on(repo: DataRepository, battle: Dictionary) -> bool:
 		and (battle.has("standoff") or int(battle.get("rounds", 0)) == 0)
 
 
-## "" when `code` may fight; else why it holds: still forming (no formed day),
-## or standing off until `battle_standoff_days` after the day it was formed.
-static func standing_off(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> String:
+## "" when `code` may fight; else why it holds, a message (a battle reason):
+## still forming (no formed day), or standing off until `battle_standoff_days`
+## after the day it was formed. Test it with Msg.is_blank.
+static func standing_off(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> Variant:
 	if not standoff_on(repo, battle): return ""
 	var formed: Dictionary = battle.get("formed_day", {})
-	if not formed.has(code): return "Forming: not yet on its line"
+	if not formed.has(code): return Msg.make("battle.reason.forming")
 	var from := int(formed[code]) + int(repo.bal("battle_standoff_days"))
 	if state.absolute_day() >= from: return ""
-	return "Standing off: formed on day %d, may fight from day %d" % [int(formed[code]), from]
+	return Msg.make("battle.reason.standing_off", {"formed": int(formed[code]), "from": from})
 
 
 ## The fight is joined in the MIDDLE of the stand-off's ground (2026-12-05: 战斗开始后
@@ -1103,7 +1104,7 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 		var to: Vector2i = targets[code]
 		var action := BattleSystem.unit_action(repo, state, battle, code)
 		# An engaged unit holds its ground; one standing off draws back to its line.
-		if engaged_counts(repo, state, battle, code).x > 0 and standing_off(repo, state, battle, code) == "": continue
+		if engaged_counts(repo, state, battle, code).x > 0 and Msg.is_blank(standing_off(repo, state, battle, code)): continue
 		var ranged_standoff: bool = action["kind"] == "attack" and not action.has("pursuit_target") \
 			and BattleRanged.share(repo, state, code) >= int(repo.bal("battle_context_arm_threshold_permille"))
 		if ranged_standoff:
@@ -1113,7 +1114,7 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 		var task := BattleTaskSystem.current(state, code)
 		var close_line: bool = task.is_empty() or (task.get("request", {}).get("task", "") == "advance" and action["kind"] == "attack")
 		# Under the stand-off only a unit clear of it and attacking closes (双方向前进入中间的战场).
-		if standoff_on(repo, battle) and (action["kind"] != "attack" or standing_off(repo, state, battle, code) != ""):
+		if standoff_on(repo, battle) and (action["kind"] != "attack" or not Msg.is_blank(standing_off(repo, state, battle, code))):
 			close_line = false
 		if close_line and not ranged_standoff and not action.has("pursuit_target") and not battle.get("reserves", {}).has(code) \
 				and Vector2(from - to).dot(forward) >= 0.0:

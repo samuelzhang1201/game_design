@@ -97,11 +97,11 @@ func test_reinforcement_within_contact_reach_joins_at_the_line_end() -> void:
 	var formed := _formed(f, f.b)
 	assert_eq(formed, f.state.absolute_day(), "formed the first day it stands on its place")
 	assert_true(f.battle.line_slot_m.has(f.b), "its place is saved")
-	assert_ne(BattleGroups.standing_off(f.repo, f.state, f.battle, f.b), "", "standing off before it fights")
+	assert_false(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.b)), "standing off before it fights")
 	var task := BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.b)
 	assert_eq(task.kind, "hold")
 	f.state.day += int(f.repo.bal("battle_standoff_days"))
-	assert_eq(BattleGroups.standing_off(f.repo, f.state, f.battle, f.b), "", "clear once its own stand-off ends")
+	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.b)), "clear once its own stand-off ends")
 
 
 ## Stand `b` `beyond` metres past the battle's outermost row along +y (nothing nearer).

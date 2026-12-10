@@ -542,7 +542,7 @@ func test_seed_moves_a_closed_row_to_the_nearest_open_lattice_point() -> void:
 	f.state.regiments[f.a].facing_deg = 90
 	var grid := _row_ground(f, Vector2i(10, 19))
 	var why := {}
-	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle, why), String(why.get("reason", "")))
+	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle, why), Words.text(f.repo, f.state, why.get("reason", "")))
 	var rows: Array = f.battle.groups[f.a]
 	assert_eq(rows.map(func(r: Dictionary) -> Vector2i: return Vector2i(int(r.x_m), int(r.y_m))),
 		[Vector2i(1000, 2000), Vector2i(920, 1920)], "the front stays; the rear steps one pitch across")
@@ -623,7 +623,7 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	assert_eq(events.size(), 1)
 	assert_eq(events[0].kind, "declined")
 	assert_eq(int(events[0].battle_id), -1)
-	assert_eq(events[0].reason, "No open ground within 2 pitches for %s near (1000, 1920)" % f.a)
+	assert_eq(events[0].reason, Msg.diag("battle_groups.no_open_ground", {"pitches": 2, "regiment_code": f.a, "at": "(1000, 1920)"}))
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
 	assert_string_contains(Words.text(f.repo, f.state, letter.facts[0].text), "could not draw up their lines")
 	var again: Array = []
@@ -761,8 +761,8 @@ func test_overlap_cannot_hide_a_later_closed_rank_during_geometry_migration() ->
 		var result := BattleGroups.migrate_geometry(f.repo, f.state, f.battle)
 		if blocked:
 			assert_eq(result.status, "error")
-			assert_string_contains(result.get("error", ""), "blocked ground")
-			assert_string_contains(result.get("error", ""), "(1000, 1920)")
+			assert_eq(Msg.key_of(result.get("error", "")), "diag.battle_groups.occupied_battle_row_blocked_ground")
+			assert_string_contains(Words.text(f.repo, f.state, result.get("error", "")), "(1000, 1920)")
 			assert_eq(SaveLoad.state_hash(f.state), before, "Mixed failure must preserve the complete saved candidate")
 		else:
 			assert_eq(result.status, "complete", "Pure saved overlap still repairs at the safe boundary")
@@ -854,16 +854,16 @@ func _placement_reference(repo: DataRepository, state: GameState, battle: Dictio
 			if not footprint.ok: return footprint
 			for row: Dictionary in field.groups[code]:
 				var bounds := Geometry.envelope([row], int(footprint.radius_m))
-				if not bounds.ok: return {"ok": false, "error": String(bounds.reason)}
+				if not bounds.ok: return {"ok": false, "error": bounds.reason}
 				if not BattleGroups.whole(row.get("count")) or int(row.count) <= 0:
-					return {"ok": false, "error": "Invalid occupied row count: " + code}
+					return {"ok": false, "error": Msg.diag("battle_groups.invalid_occupied_row_count", {"detail": code})}
 				var point := [row.get("x_m"), row.get("y_m")]
 				for prior: Dictionary in occupied:
 					if field != battle and not prior.proposed: continue
 					var pair := Geometry.pair(point, int(footprint.radius_m), prior.point, int(prior.radius), 0)
-					if not pair.ok: return {"ok": false, "error": String(pair.reason)}
+					if not pair.ok: return {"ok": false, "error": pair.reason}
 					if pair.overlap and overlap_error.is_empty():
-						overlap_error = {"ok": false, "overlap": true, "error": "Occupied battle discs overlap: " + code + " / " + String(prior.code)}
+						overlap_error = {"ok": false, "overlap": true, "error": Msg.diag("battle_groups.occupied_battle_discs_overlap", {"detail": code + " / " + String(prior.code)})}
 				occupied.append({"point": point, "radius": footprint.radius_m, "code": code, "proposed": field == battle})
 	return {"ok": true} if overlap_error.is_empty() else overlap_error
 

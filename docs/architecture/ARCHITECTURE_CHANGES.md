@@ -2634,3 +2634,25 @@ text. `test_words` checks that no language's table holds a `diag.` key;
 - `DayResolution.incompatibility_reason`, `MilitaryBootstrap.integrity_error` and their
   helpers return a diagnostic or `""`: test them with `Msg.is_blank`, never `!= ""`.
 - A new integrity reason in these files is `Msg.diag("<file>.<what>", params)`.
+
+## Step 22b2 — the battles' and the organization's integrity errors are diagnostics
+
+**Date:** 2026-12-10. Issue #564. The rest of step 22's producers, as 22b: the battles'
+integrity errors (`BattleSystem`, `BattleGroups`, `BattleGroupGeometry`'s `_error`,
+`BattleStrength`), the organization's (`MilitaryReorganization`, `ArmySplit`,
+`MilitaryRoster.cohort_error` / `record_error`), and the battle journal's migration notes
+(`group_size_reason`, `geometry_reason`, `geometry_deferred_reason`, a unit's
+`organization_reason`) are `Msg.diag` codes; the functions that returned them return
+`Variant`, and their readers test them with `Msg.is_blank` and nest them, never
+`String()` them.
+
+`BattleGroups.standing_off` is not a diagnostic: it is the reason a unit holds, which the
+player reads as its side action's reason. It is a battle reason (`battle.reason.forming`,
+`battle.reason.standing_off`), and its eight readers test it with `Msg.is_blank`.
+
+### Breaking changes for anyone with work in progress
+
+- `BattleGroups.standing_off`, `onto_ground`, `MilitaryRoster.cohort_error` /
+  `record_error`, `ArmySplit._configuration_error` and `MilitaryReorganization`'s steps
+  return a message or `""`: test them with `Msg.is_blank`.
+- `MilitaryReorganization.REASON` is `MilitaryReorganization.partition_reason()`.

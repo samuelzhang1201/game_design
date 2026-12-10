@@ -48,7 +48,7 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 	if not replay.is_empty():
 		return replay
 	if recruits.is_empty():
-		return {"error": "Enlistment needs people."}
+		return {"error": Msg.diag("military_roster.enlistment_needs_people")}
 	var additions: Dictionary = {}
 	var reserved: Dictionary = {}
 	var unit_additions: Dictionary = {}
@@ -66,25 +66,25 @@ static func mobilize(repo: DataRepository, state: GameState, event_id: String, r
 		var identity := String(raw.get("identity", ""))
 		var person := String(raw.get("person_id", ""))
 		if id.is_empty() or code.is_empty() or count <= 0 or additions.has(id) or state.military_cohorts.has(id):
-			return {"error": "Enlistment needs a unique cohort, a unit and positive personnel."}
+			return {"error": Msg.diag("military_roster.enlistment_needs_unique_cohort_unit")}
 		if not field in Population.FIELDS or not repo.provinces.has(province):
-			return {"error": "Enlistment needs a known rural or urban origin."}
+			return {"error": Msg.diag("military_roster.enlistment_needs_known_rural_urban")}
 		if not stage in ["assembling", "active"] or not identity in ["commoner", "noble"]:
-			return {"error": "Enlistment has an invalid stage or identity."}
+			return {"error": Msg.diag("military_roster.enlistment_invalid_stage_identity")}
 		if person != "":
 			var character: Character = state.characters.get(person) as Character
 			if count != 1 or identity != "noble" or character == null or people.has(person):
-				return {"error": "A named officer needs one unique noble personnel place."}
+				return {"error": Msg.diag("military_roster.named_officer_needs_one_unique")}
 			var refusal := Commanders.candidate_error(repo, state, person)
 			if not Msg.is_ok(refusal):
 				return {"error": refusal}
 			if character.family_name != String(raw["family_name"]) or int(character.attributes.get("health", 0)) <= 0:
-				return {"error": "Named personnel must retain their family and be alive."}
+				return {"error": Msg.diag("military_roster.named_personnel_retain_their_family")}
 			people[person] = true
 		var source := Population.path(province, field)
 		reserved[source] = int(reserved.get(source, 0)) + count
 		if int(reserved[source]) > Population.available(repo, state, province, field):
-			return {"error": "Not enough eligible civilians at " + source}
+			return {"error": Msg.diag("military_roster.not_enough_eligible_civilians_at", {"detail": source})}
 		var added := MilitaryCohort.new()
 		added.id = id
 		added.unit_code = code
@@ -143,7 +143,7 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 		var from := String(order["from"])
 		var to := String(order["to"])
 		if not state.military_rosters.has(code) or int(order["count"]) <= 0 or not to in TRANSITIONS.get(from, []):
-			return {"error": "Invalid unit personnel transfer."}
+			return {"error": Msg.diag("military_roster.invalid_unit_personnel_transfer")}
 		if not groups.has(code):
 			groups[code] = {}
 		if not groups[code].has(from):
@@ -158,7 +158,7 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 		var seen: Dictionary = {}
 		for id: String in ids:
 			if seen.has(id) or not state.military_cohorts.has(id) or state.military_cohorts[id].unit_code != code:
-				return {"error": "Unit has an inconsistent personnel roster."}
+				return {"error": Msg.diag("military_roster.unit_inconsistent_personnel_roster")}
 			seen[id] = true
 		var origins: Array = groups[code].keys()
 		origins.sort()
@@ -176,7 +176,7 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 			for to: String in destinations:
 				total += int(groups[code][from][to])
 			if total > available:
-				return {"error": "Not enough personnel in " + code + ":" + from}
+				return {"error": Msg.diag("military_roster.not_enough_personnel", {"detail": code + ":" + from})}
 			# Apportion the combined loss first, then split its destinations.
 			# This prevents independent wound/death rounding claiming one head twice.
 			var remaining := BattleSystem.apportion(weights, total)
@@ -191,7 +191,7 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 
 static func _apply_transition(repo: DataRepository, state: GameState, event_id: String, changes: Array, reason: Variant, request: Dictionary) -> Dictionary:
 	if changes.is_empty():
-		return {"error": "A personnel transition needs changes."}
+		return {"error": Msg.diag("military_roster.personnel_transition_needs_changes")}
 	var updated: Dictionary = {}
 	var consumed: Dictionary = {}
 	var deaths: Dictionary = {}
@@ -201,12 +201,12 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		var to := String(change.get("to", ""))
 		var count := int(change.get("count", 0))
 		if not state.military_cohorts.has(id) or count <= 0 or not to in TRANSITIONS.get(from, []):
-			return {"error": "Invalid personnel transition."}
+			return {"error": Msg.diag("military_roster.invalid_personnel_transition")}
 		var original: MilitaryCohort = state.military_cohorts[id]
 		var code := original.unit_code
 		if original.id != id or not id in UnitRoster.cohort_ids_of(state, code):
-			return {"error": "Original cohort has an inconsistent roster reference."}
-		var integrity := cohort_error(repo, original)
+			return {"error": Msg.diag("military_roster.original_cohort_inconsistent_roster_reference")}
+		var integrity: Variant = cohort_error(repo, original)
 		if not integrity.is_empty():
 			return {"error": integrity}
 		var source_key := id + ":" + from
@@ -215,7 +215,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 			updated[id] = original.clone()
 		var cohort: MilitaryCohort = updated[id]
 		if original.count_of(from) < int(consumed[source_key]):
-			return {"error": "Not enough personnel in " + id + ":" + from}
+			return {"error": Msg.diag("military_roster.not_enough_personnel", {"detail": id + ":" + from})}
 		cohort.set_count(from, cohort.count_of(from) - count)
 		cohort.set_count(to, cohort.count_of(to) + count)
 		if to == "dead":
@@ -228,10 +228,10 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 		var current: Variant = WorldLedger.value_of(repo, state, source)
 		var schema := WorldLedger.schema_for(repo, source)
 		if current == null or String(schema.get("type", "")) != "int":
-			return {"error": "No population ledger for " + source}
+			return {"error": Msg.diag("military_roster.no_population_ledger", {"detail": source})}
 		var target := int(current) - int(deaths[source])
 		if target < int(schema.get("min", 0)) or target > int(schema.get("max", 0)):
-			return {"error": "Population cannot account for these deaths at " + source}
+			return {"error": Msg.diag("military_roster.population_cannot_account_these_deaths", {"detail": source})}
 		var parts := source.split(".")
 		var occupied_after := Population.occupied(state, parts[2], parts[3])
 		for id: String in updated:
@@ -240,7 +240,7 @@ static func _apply_transition(repo: DataRepository, state: GameState, event_id: 
 				continue
 			occupied_after += after.held() - state.military_cohorts[id].held()
 		if target < occupied_after:
-			return {"error": "Origin population conflicts with surviving reserved personnel at " + source}
+			return {"error": Msg.diag("military_roster.origin_population_conflicts_surviving_reserved", {"detail": source})}
 	for id: String in updated:
 		StateTx.put(state.military_cohorts, id, updated[id])
 		MilitaryIndex.added(state, id)
@@ -263,18 +263,18 @@ static func activate(state: GameState, event_id: String, ids: Array, reason: Var
 	if not replay.is_empty():
 		return replay
 	if ids.is_empty():
-		return {"error": "Activation needs assembling personnel."}
+		return {"error": Msg.diag("military_roster.activation_needs_assembling_personnel")}
 	var seen: Dictionary = {}
 	for id: Variant in ids:
 		if not id is String or seen.has(id) or not state.military_cohorts.has(id) \
 				or state.military_cohorts[id].stage != "assembling":
-			return {"error": "Activation needs unique assembling cohorts."}
+			return {"error": Msg.diag("military_roster.activation_needs_unique_assembling_cohorts")}
 		seen[id] = true
 	for id: String in ids:
 		var code := state.military_cohorts[id].unit_code
 		var cap := int(repo.bal("army_living_cap_men")) if repo != null else (state.military_rosters[code].living_cap_men if state.military_rosters.has(code) else 0)
 		if cap <= 0 or assigned_living(state, code) > cap:
-			return {"error": "Activation requires reconciled assigned living personnel within its cap."}
+			return {"error": Msg.diag("military_roster.activation_requires_reconciled_assigned_living")}
 	for id: String in ids:
 		var active := state.military_cohorts[id].clone()   # replaced, never edited in place
 		active.stage = "active"
@@ -319,19 +319,19 @@ static func _count(state: GameState, code: String, include_wounded: bool) -> int
 
 static func _replay(state: GameState, event_id: String, request: Dictionary, reason: Variant) -> Dictionary:
 	if event_id.strip_edges().is_empty() or Msg.is_blank(reason):
-		return {"error": "Personnel changes need an event ID and a reason."}
+		return {"error": Msg.diag("military_roster.personnel_changes_need_event_id")}
 	if not state.military_events.has(event_id):
 		return {}
 	var previous: Variant = state.military_events[event_id]
 	if not previous is Dictionary or not previous.get("result", null) is Dictionary:
-		return {"error": "Saved personnel receipt is malformed."}
+		return {"error": Msg.diag("military_roster.saved_personnel_receipt_malformed")}
 	if previous.has("request_digest"):
 		if String(previous["request_digest"]) != request_digest(request):
-			return {"error": "Personnel event ID was already used for a different request."}
+			return {"error": Msg.diag("military_roster.personnel_event_id_was_already")}
 	elif not previous.get("request", null) is Dictionary:
-		return {"error": "Saved personnel receipt is malformed."}
+		return {"error": Msg.diag("military_roster.saved_personnel_receipt_malformed")}
 	elif previous["request"] != request:
-		return {"error": "Personnel event ID was already used for a different request."}
+		return {"error": Msg.diag("military_roster.personnel_event_id_was_already")}
 	return (previous["result"] as Dictionary).duplicate(true)
 
 static func _record(state: GameState, event_id: String, request: Dictionary, result: Dictionary) -> Dictionary:
@@ -356,50 +356,50 @@ static func normalize_rows(rows: Array, string_fields: Array[String]) -> Diction
 	var normalized: Array = []
 	for raw: Variant in rows:
 		if not raw is Dictionary:
-			return {"error": "Personnel entries must be records."}
+			return {"error": Msg.diag("military_roster.personnel_entries_records")}
 		var count: Variant = raw.get("count", 0)
 		if not (count is int or count is float):
-			return {"error": "Personnel count must be a whole number."}
+			return {"error": Msg.diag("military_roster.personnel_count_whole_number")}
 		if count is float and (not is_finite(count) or count != floor(count)):
-			return {"error": "Personnel count must be a whole number."}
+			return {"error": Msg.diag("military_roster.personnel_count_whole_number")}
 		var row := {"count": int(count)}
 		for field: String in string_fields:
 			var value: Variant = raw.get(field, "")
 			if not value is String:
-				return {"error": "Personnel field must be text: " + field}
+				return {"error": Msg.diag("military_roster.personnel_field_text", {"detail": field})}
 			row[field] = value
 		normalized.append(row)
 	return {"rows": normalized}
 
 ## Validate original balances before any source is consumed by an atomic batch.
-static func cohort_error(repo: DataRepository, cohort: MilitaryCohort) -> String:
+static func cohort_error(repo: DataRepository, cohort: MilitaryCohort) -> Variant:
 	if not repo.provinces.has(cohort.source_province) \
 			or not cohort.source_population_field in Population.FIELDS \
 			or not cohort.identity in ["commoner", "noble"] \
 			or not cohort.stage in ["active", "assembling"]:
-		return "Invalid personnel identity or origin."
+		return Msg.diag("military_roster.invalid_personnel_identity_origin")
 	var total := 0
 	for status: String in PERSONNEL_STATES:
 		var count := cohort.count_of(status)
 		if count < 0:
-			return "Invalid original personnel count."
+			return Msg.diag("military_roster.invalid_original_personnel_count")
 		total += count
 	if cohort.initial < 0 or total != cohort.initial:
-		return "Original personnel does not conserve people."
+		return Msg.diag("military_roster.original_personnel_does_not_conserve")
 	return ""
 
 ## cohort_error for a saved record not yet typed (a main-v7 import).
-static func record_error(repo: DataRepository, cohort: Dictionary) -> String:
+static func record_error(repo: DataRepository, cohort: Dictionary) -> Variant:
 	if not repo.provinces.has(String(cohort.get("source_province", ""))) \
 			or not String(cohort.get("source_population_field", "")) in Population.FIELDS \
 			or not String(cohort.get("identity", "")) in ["commoner", "noble"] \
 			or not String(cohort.get("stage", "")) in ["active", "assembling"]:
-		return "Invalid personnel identity or origin."
+		return Msg.diag("military_roster.invalid_personnel_identity_origin")
 	var total := 0
 	for status: String in PERSONNEL_STATES:
 		if not ArmySplit.is_whole_count(cohort.get(status, -1)):
-			return "Invalid original personnel count."
+			return Msg.diag("military_roster.invalid_original_personnel_count")
 		total += int(cohort[status])
 	if not ArmySplit.is_whole_count(cohort.get("initial", -1)) or total != int(cohort["initial"]):
-		return "Original personnel does not conserve people."
+		return Msg.diag("military_roster.original_personnel_does_not_conserve")
 	return ""
