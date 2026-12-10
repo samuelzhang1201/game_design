@@ -37,7 +37,9 @@ func test_form_names_and_summary() -> void:
 
 
 func test_too_few_and_ineligible_refused() -> void:
-	assert_false(ArmyGroups.form(repo, state, [land[0]], "test")["ok"])
+	var refused := ArmyGroups.form(repo, state, [land[0]], "test")
+	assert_false(refused["ok"])
+	assert_eq(refused["error"], Msg.make("order.refused.army_too_small", {"need": int(repo.bal("army_group_min_members"))}))
 	assert_false(ArmyGroups.form(repo, state, [land[0], "no_such_unit", land[0]], "test")["ok"])
 	assert_true(state.army_groups.is_empty())
 
@@ -48,6 +50,10 @@ func test_joining_leaves_old_group_which_dissolves() -> void:
 	assert_false(state.army_groups.has(first), "1st Army fell below two and dissolved")
 	assert_eq(ArmyGroups.group_of(state, land[1]), second)
 	assert_eq(ArmyGroups.group_of(state, land[0]), "")
+	var tail := state.army_group_log.slice(state.army_group_log.size() - 3)
+	assert_eq(tail.map(func(e: Dictionary) -> Variant: return e["reason"]), [
+		Msg.make("army.group.reason.joined", {"army": "2nd Army"}), Msg.make("army.group.reason.too_few"), "test"],
+		"the kernel's own reasons are messages; a caller's are kept as given")
 	# the freed name is used again
 	var third := String(ArmyGroups.form(repo, state, [land[3], land[4]], "test")["id"])
 	assert_eq(state.army_groups[third]["name"], "1st Army")

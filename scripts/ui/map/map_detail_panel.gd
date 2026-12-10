@@ -616,7 +616,7 @@ func _fill_army_group(card: Dictionary) -> void:
 		_army_button("FormArmy", "Form army — %d regiments" % mine.size(), func() -> void:
 			var out: Dictionary = await session.ask(&"form_army_group", [mine])
 			if not bool(out["ok"]):
-				_hint.text = String(out["error"])
+				_hint.text = Words.text(session.kernel.data, session.kernel.state, out["error"])
 				_hint.visible = true
 				return
 			_redraw_army(String(card["code"])), _fields)   # at the top, by the selection it acts on (critic 2026-11-27)

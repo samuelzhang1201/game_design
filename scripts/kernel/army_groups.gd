@@ -26,13 +26,13 @@ static func group_of(state: GameState, code: String) -> String:
 
 ## A new group of `codes` (the eligible ones, in the order given). Each leaves
 ## its old group first. {ok, id} or {ok: false, error}.
-static func form(repo: DataRepository, state: GameState, codes: Array, reason: String) -> Dictionary:
+static func form(repo: DataRepository, state: GameState, codes: Array, reason: Variant) -> Dictionary:
 	var members: Array = []
 	for c: Variant in codes:
 		if eligible(repo, state, String(c)) and not members.has(String(c)):
 			members.append(String(c))
 	if members.size() < int(repo.bal("army_group_min_members")):
-		return {"ok": false, "error": "An army needs at least %d of your land regiments." % int(repo.bal("army_group_min_members"))}
+		return {"ok": false, "error": Msg.make("order.refused.army_too_small", {"need": int(repo.bal("army_group_min_members"))})}
 	var used: Array = []
 	for id: String in state.army_groups:
 		used.append(String(state.army_groups[id]["name"]))
@@ -42,9 +42,9 @@ static func form(repo: DataRepository, state: GameState, codes: Array, reason: S
 			name = n
 			break
 	if name == "":
-		return {"ok": false, "error": "Every army name is in use: disband one first."}
+		return {"ok": false, "error": Msg.make("order.refused.army_names_used")}
 	for c: String in members:
-		leave(repo, state, c, "joined %s" % name)
+		leave(repo, state, c, Msg.make("army.group.reason.joined", {"army": name}))
 	state.army_group_next_id += 1
 	var id := str(state.army_group_next_id)
 	state.army_groups[id] = {"name": name, "members": members, "formed_tick": state.tick, "formed_day": state.day}
@@ -53,7 +53,7 @@ static func form(repo: DataRepository, state: GameState, codes: Array, reason: S
 
 
 ## Remove group `id` (its regiments stand alone again).
-static func disband(repo: DataRepository, state: GameState, id: String, reason: String) -> bool:
+static func disband(repo: DataRepository, state: GameState, id: String, reason: Variant) -> bool:
 	if not state.army_groups.has(id):
 		return false
 	state.army_groups.erase(id)
@@ -62,7 +62,7 @@ static func disband(repo: DataRepository, state: GameState, id: String, reason: 
 
 
 ## `code` leaves its group, which dissolves when too few remain.
-static func leave(repo: DataRepository, state: GameState, code: String, reason: String) -> void:
+static func leave(repo: DataRepository, state: GameState, code: String, reason: Variant) -> void:
 	var id := group_of(state, code)
 	if id == "":
 		return
@@ -80,7 +80,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 		for c: String in (state.army_groups[id]["members"] as Array).duplicate():
 			if not eligible(repo, state, c):
 				(state.army_groups[id]["members"] as Array).erase(c)
-				_log(repo, state, id, "left", c, "no longer under arms")
+				_log(repo, state, id, "left", c, Msg.make("army.group.reason.not_under_arms"))
 		_dissolve_if_small(repo, state, id)
 
 
@@ -104,10 +104,10 @@ static func summary(repo: DataRepository, state: GameState, id: String) -> Dicti
 static func _dissolve_if_small(repo: DataRepository, state: GameState, id: String) -> void:
 	if (state.army_groups[id]["members"] as Array).size() < int(repo.bal("army_group_min_members")):
 		state.army_groups.erase(id)
-		_log(repo, state, id, "dissolved", "", "too few regiments left")
+		_log(repo, state, id, "dissolved", "", Msg.make("army.group.reason.too_few"))
 
 
-static func _log(repo: DataRepository, state: GameState, id: String, change: String, codes: String, reason: String) -> void:
+static func _log(repo: DataRepository, state: GameState, id: String, change: String, codes: String, reason: Variant) -> void:
 	state.army_group_log.append({"tick": state.tick, "day": state.day, "group": id, "change": change,
 		"codes": codes, "reason": reason})
 	var keep := int(repo.bal("army_group_log_keep"))

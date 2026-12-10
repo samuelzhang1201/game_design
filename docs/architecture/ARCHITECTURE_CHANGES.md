@@ -2139,3 +2139,38 @@ CI does not run gameplay by default; both are filed separately.
   model's words go through `Msg.model`.
 - A reader of a ledger line's or `world_log`'s `reason` words it with `Words.text`.
 - Saves are version 11.
+
+## Step 19a — army groups, development and records carry messages
+
+**Date:** 2026-12-10. Issue #540. Three saved logs still held English the kernel built:
+`army_group_log` ("formed by the crown", "too few regiments left", …), the rest of
+`development_log` (a foreign ruler's lean, the untended decay, a range law's drift), and
+`records`, a man's permanent record ("Caught skimming …"). `ArmyGroups.form` also
+refused in English. Step 19 is split like step 15: 19a moves these logs; 19b moves the
+military transitions' reasons and the hazard labels, which are concatenated into them.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `ArmyGroups.form` / `disband` / `leave` / `_log`: `reason: String` | `reason: Variant`; the kernel's own are `army.group.reason.*` (6 keys) |
+| `ArmyGroups.form`'s two refusals, English | `order.refused.army_too_small`, `order.refused.army_names_used`; the army card words them through `Words.text` |
+| `DevelopmentSystem.ai_lines` / `decay_line` / `law_drift` (a range law): English | `development.reason.ruler_favours` / `ruler_turns_from` / `untended`, `law.reason.development_range` |
+| `records[who]`: a sentence | `record.caught_skimming` {flow, season, year, gold}; the ledger card already words its lines |
+| — | `Words`: a `character` param (an id, shown as his name), a `season` param (`calendar.season.<code>`) |
+| `SAVE_VERSION` 11 | 12: `GameState.from_dict` wraps a version 6–11 save's `army_group_log` and `development_log` reasons and `records` lines as `Msg.legacy` |
+
+Left as given: a tier row's reason column (`DevelopmentSystem.month_lines`, data, like a
+cost row's in step 18) and an army group's name in `army.group.reason.joined` (the
+name the group was given and keeps in the save; the group itself may be gone). `test_message_guard`'s reason scan covers
+`ArmyGroups`' calls and `DevelopmentSystem.move`. The unused `_signed` helper and a
+leftover `label` in `decree_opinions` are gone. The inventory: 1078 (saved 420 → 414,
+other 370 → 365).
+
+### Breaking changes for anyone with work in progress
+
+- A kernel call to `ArmyGroups.form` / `disband` / `leave` passes
+  `Msg.make("army.group.reason.<what>")`.
+- A reader of `army_group_log`, `development_log` or `records` words the entry with
+  `Words.text`; so does a reader of `form_army_group`'s `error`.
+- Saves are version 12.

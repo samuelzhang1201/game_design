@@ -73,7 +73,7 @@ static func tier_for(repo: DataRepository, axis: String, score_value: int, confi
 ## Move a score by `delta` (clamped to 0..1000) for a reason. Returns the
 ## applied move {axis, realm, delta, reason, from_tier, to_tier}, {} when
 ## nothing moved. A tier change sets its crossing flag.
-## `reason` is a sentence, or a message (Msg) — a law's drift is one.
+## `reason` is a message (Msg); a String is shown as written.
 static func move(repo: DataRepository, state: GameState, realm: String, axis: String,
 		delta: int, reason: Variant) -> Dictionary:
 	DevelopmentSystem.seed(repo, state)
@@ -152,12 +152,12 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 		var held := LawSystem.decreed(repo, state, law)
 		var amount := LawEffects.amount_of(repo, String(row["amount"]))
 		var delta := 0
-		var reason: Variant = ""   # a sentence, or a law phrase's message
+		var reason: Variant = Msg.ok()
 		if v == "" and String(d["kind"]) == "range":
 			var steps := int(held) - int(String(d["default"]))
 			delta = roundi(amount * float(steps))
-			reason = "%s %s (%d from the usual %s, %s per point): %s" % [
-				String(d["label"]).to_lower(), held, steps, String(d["default"]), _signed(amount), String(row["reason"])]
+			reason = Msg.make("law.reason.development_range", {"law": law, "held": held, "steps": steps,
+				"default": String(d["default"]), "per_point_figure_tenths": roundi(amount * 10.0), "why": String(row["reason"])})
 		elif v == held:
 			delta = roundi(amount)
 			reason = Msg.make("law.reason.development", {"law_phrase": "%s:%s" % [law, v], "why": String(row["reason"])})
@@ -201,7 +201,6 @@ static func decree_sign(repo: DataRepository, law: String, value: String, axis: 
 ## line per axis, applied now. Returns [{character_id, delta, reason}].
 static func decree_opinions(repo: DataRepository, state: GameState, law: String, value: String) -> Array:
 	var out: Array = []
-	var label := String(LawSystem.def(repo, law).get("label", law)).to_lower()
 	var per_100 := repo.bal("dev_decree_opinion_per_100")
 	for axis: String in AXES:
 		var s := decree_sign(repo, law, value, axis)
@@ -221,11 +220,6 @@ static func decree_opinions(repo: DataRepository, state: GameState, law: String,
 	return out
 
 
-static func _signed(n: float) -> String:
-	var text := ("%+d" % roundi(n)) if is_equal_approx(n, roundf(n)) else ("%+.1f" % n)
-	return text.replace("-", "−")
-
-
 ## The untended line: `score` moves toward `dev_start_<axis>` by
 ## min(dev_decay_per_month, distance). {delta, reason}, {} when it does not move.
 static func decay_line(repo: DataRepository, state: GameState, realm: String, axis: String) -> Dictionary:
@@ -234,7 +228,7 @@ static func decay_line(repo: DataRepository, state: GameState, realm: String, ax
 	var step := mini(maxi(int(repo.bal("dev_decay_per_month")), 0), absi(gap))
 	if step == 0:
 		return {}
-	return {"delta": step if gap > 0 else -step, "reason": "untended: the old ways return"}
+	return {"delta": step if gap > 0 else -step, "reason": Msg.make("development.reason.untended")}
 
 
 ## The month's settlement of the axes (TickEngine.advance, once a month):
@@ -311,7 +305,8 @@ static func ai_lines(repo: DataRepository, state: GameState) -> Array:
 			if step == 0:
 				continue
 			out.append({"realm": realm, "axis": axis, "delta": step if gap > 0 else -step,
-				"reason": "%s %s %s" % [ruler.display_name, "favours" if gap > 0 else "turns from", axis]})
+				"reason": Msg.make("development.reason.ruler_favours" if gap > 0 else "development.reason.ruler_turns_from",
+					{"character": ruler.id, "dev_axis": axis})})
 	return out
 
 

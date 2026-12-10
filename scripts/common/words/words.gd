@@ -10,6 +10,8 @@ extends RefCounted
 ##   regiment, manor, building, focus, flow, kingdom, market, town, province,
 ##     law — an id, shown as its name (a building's, a focus's and a law's in
 ##     lower case, as they stand mid-sentence in English);
+##   character — a character id, shown as his name in the state (the id
+##     itself when the state does not hold him);
 ##   prereq — a building id, shown like building (the one that must stand
 ##     first);
 ##   land — a building's land tokens ("coast|town|focus:<id>|<biome id>"), each
@@ -18,6 +20,8 @@ extends RefCounted
 ##   stance — a reason's stance code (approves, opposes, favours, supports),
 ##     its word ("opinion.stance.<code>"); axis — an ideology axis, its word
 ##     ("ideology.axis.<code>", "realm" for the realm as a whole);
+##   season — a season ("spring", any case), its word in lower case
+##     ("calendar.season.<code>");
 ##   pool — a goods pool code, shown through the table ("goods.pool.<code>");
 ##   arm — an arm code, its word ("army.arm.<code>"); band — a supply band,
 ##     its word ("army.morale.<band>");
@@ -155,6 +159,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 	match name:
 		"regiment":
 			return String(Units.row(data, id, state).get("label", id))
+		"character":
+			return (state.characters[id] as Character).display_name if state != null and state.characters.has(id) else id
 		"manor":
 			return MapManors.label_of(data, int(value))
 		"building", "prereq":
@@ -195,6 +201,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return String(TranslationServer.translate("ideology.axis." + id))
 		"pool":
 			return String(TranslationServer.translate("goods.pool." + id))
+		"season":
+			return String(TranslationServer.translate("calendar.season." + id.to_lower()))
 		"rate":
 			return WorkshopSystem.rate_word(data, int(value))
 		"rates":

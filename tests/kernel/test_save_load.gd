@@ -41,6 +41,25 @@ func test_save_version_written_and_newer_save_refused() -> void:
 		"a save from a newer build must be refused, not half-loaded")
 
 
+## A save before version 12 holds its army group, development and record lines
+## as English sentences: they load as Msg.legacy, shown as written (I18N.md §7,
+## step 19a); a message already there is kept.
+func test_an_older_save_s_step_19a_sentences_load_as_legacy() -> void:
+	var d := SuiteData.campaign(data, 42).to_dict()
+	d["version"] = 11
+	var kept := Msg.make("development.reason.untended")
+	d["army_group_log"] = [{"tick": 1, "day": 1, "group": "1", "change": "formed", "codes": "", "reason": "formed by the crown"}]
+	d["development_log"] = [{"axis": "renaissance", "realm": "x", "delta": 1, "reason": "a school", "from_tier": 0, "to_tier": 0, "tick": 1},
+		{"axis": "chivalry", "realm": "x", "delta": -1, "reason": kept, "from_tier": 0, "to_tier": 0, "tick": 1}]
+	d["records"] = {"char_x": ["Caught skimming the war workshops, spring of year 1 (5 gold)"]}
+	var s := GameState.from_dict(d)
+	assert_eq(s.army_group_log[0]["reason"], Msg.legacy("formed by the crown"))
+	assert_eq(s.development_log[0]["reason"], Msg.legacy("a school"))
+	assert_eq(s.development_log[1]["reason"], kept)
+	assert_eq(s.records["char_x"][0], Msg.legacy("Caught skimming the war workshops, spring of year 1 (5 gold)"))
+	assert_eq(Words.text(data, s, s.records["char_x"][0]), "Caught skimming the war workshops, spring of year 1 (5 gold)")
+
+
 func test_roster_and_seats_round_trip() -> void:
 	var repo := SuiteData.repo()
 	var s := SuiteData.campaign(repo, 11)

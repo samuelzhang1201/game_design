@@ -417,13 +417,13 @@ func __try_execute(req: ActionRequest) -> Dictionary:
 ## Armies as selection groups (spec 2026-11-27-army-groups-design): the
 ## crown's bookkeeping, not an order. {ok, id} or {ok: false, error}.
 func __form_army_group(codes: Array) -> Dictionary:
-	var out := ArmyGroups.form(data, state, codes, "formed by the crown")
+	var out := ArmyGroups.form(data, state, codes, Msg.make("army.group.reason.formed_by_crown"))
 	if bool(out["ok"]):
 		__changed = true
 	return out
 
 func __disband_army_group(id: String) -> bool:
-	var done := ArmyGroups.disband(data, state, id, "disbanded by the crown")
+	var done := ArmyGroups.disband(data, state, id, Msg.make("army.group.reason.disbanded_by_crown"))
 	__changed = __changed or done
 	return done
 

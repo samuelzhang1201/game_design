@@ -1280,8 +1280,8 @@ func _catch(state: GameState, effects: Array, who: String, flow: String, label: 
 	state.caught[who].append({"flow": flow, "day": state.absolute_day(), "amount": amount})
 	if not state.records.has(who):
 		state.records[who] = []
-	state.records[who].append("Caught skimming %s, %s of year %d (%d gold)"
-		% [label, state.season(), state.year(), amount])
+	state.records[who].append(Msg.make("record.caught_skimming",
+		{"flow": flow, "season": state.season(), "year": state.year(), "gold": amount}))
 	var his: Dictionary = state.skims[who]
 	his.erase(flow)
 	if his.is_empty():

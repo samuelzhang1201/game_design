@@ -67,8 +67,9 @@ func test_an_audit_catches_a_skimmer() -> void:
 	assert_eq(String(m["column"]), "truth", "the crown's own audit is ground truth (2026-10-10)")
 	assert_eq(int(s.caught[st.id][0]["amount"]), skimmed)
 	assert_eq(Governance.skimmed_on(s, st.id, "workshop"), 0, "the count starts again")
-	assert_string_contains(String(s.records[st.id][0]), "Caught skimming the war workshops")
-	assert_string_contains(String(s.records[st.id][0]), "(%d gold)" % skimmed)
+	var record := Words.text(data, s, s.records[st.id][0])
+	assert_string_contains(record, "Caught skimming the war workshops")
+	assert_string_contains(record, "(%d gold)" % skimmed)
 	assert_has(st.opinion_log, {"tick": s.tick, "delta": int(data.bal("gov_caught_opinion")),
 		"reason": Msg.make("opinion.reason.caught_skimming", {"flow_lower": "workshop"})})
 	assert_eq(st.opinion, op + int(data.bal("gov_audited_opinion")) + int(data.bal("gov_caught_opinion")))
@@ -125,8 +126,9 @@ func test_an_audit_catches_a_skimmer_the_flow_was_taken_from() -> void:
 	var ma_new := ma.opinion_log.slice(ma_log)
 	assert_has(ma_new, caught_entry, "caught, with its reason")
 	assert_does_not_have(ma_new, audited_entry, "not audited: he no longer keeps the books")
-	assert_string_contains(String(s.records[ma.id][0]), "Caught skimming the supply lines")
-	assert_string_contains(String(s.records[ma.id][0]), "(%d gold)" % skimmed)
+	var record := Words.text(data, s, s.records[ma.id][0])
+	assert_string_contains(record, "Caught skimming the supply lines")
+	assert_string_contains(record, "(%d gold)" % skimmed)
 	assert_false(s.skims.has(ma.id), "his count starts again")
 	assert_false(s.caught.has(ch.id), "the honest chancellor is not caught")
 	var ch_new := ch.opinion_log.slice(ch_log)
@@ -158,8 +160,9 @@ func test_a_man_holding_two_flows_is_caught_per_flow() -> void:
 	assert_eq(s.caught[st.id][1], {"flow": "supply_line", "day": s.absolute_day(), "amount": gold})
 	assert_false(s.skims.has(st.id))
 	assert_eq((s.records[st.id] as Array).size(), 2)
-	assert_string_contains(String(s.records[st.id][1]), "the supply lines")
-	assert_string_contains(String(s.records[st.id][1]), "(%d gold)" % gold)
+	var record := Words.text(data, s, s.records[st.id][1])
+	assert_string_contains(record, "the supply lines")
+	assert_string_contains(record, "(%d gold)" % gold)
 
 ## Every skimmer on the flow is caught, in id order.
 func test_an_audit_catches_every_skimmer_of_the_flow() -> void:

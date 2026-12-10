@@ -459,7 +459,9 @@ var resume_speed := 0
 ## from_dict wraps an older save's as Msg.legacy (wrap_old_reasons).
 ## 11: a world_log entry's reason is a message (I18N step 18); from_dict wraps
 ## an older save's as Msg.legacy (wrap_old_reasons).
-const SAVE_VERSION := 11
+## 12: an army_group_log or development_log entry's reason, and a records line,
+## is a message (I18N step 19a); from_dict wraps an older save's as Msg.legacy.
+const SAVE_VERSION := 12
 ## The oldest save this build loads (spec 2026-10-07-army-split-and-ground
 ## §2.3): a save from before the split names regiments that no longer exist.
 const MIN_SAVE_VERSION := 6
@@ -732,6 +734,10 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.skims = _migrate_skims(decode_values(d.get("skims", {})))
 	s.caught = decode_values(d.get("caught", {}))
 	s.records = d.get("records", {}).duplicate(true)
+	if s.loaded_save_version < 12:
+		for who: Variant in s.records:
+			s.records[who] = (s.records[who] as Array).map(
+				func(line: Variant) -> Variant: return Msg.legacy(String(line)) if line is String else line)
 	s.manor_works = decode_values(d.get("manor_works", {}))
 	# Saves from before buildings ate (M5) carry none: nothing stands idle.
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
@@ -789,6 +795,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.army_groups = whole(d.get("army_groups", {}))
 	s.army_group_next_id = int(whole(d.get("army_group_next_id", 0)))
 	s.army_group_log = whole(d.get("army_group_log", []))
+	if s.loaded_save_version < 12:
+		wrap_old_reasons(s.army_group_log)
 	# Saves from before the Missive board carry neither key: an empty board.
 	s.missives = decode_values(d.get("missives", []))
 	s.next_missive_id = int(decode_values(d.get("next_missive_id", 0)))
@@ -811,6 +819,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.law_decree = decode_values(d.get("law_decree", {}))
 	s.development = decode_values(d.get("development", {}))
 	s.development_log = decode_values(d.get("development_log", []))
+	if s.loaded_save_version < 12:
+		wrap_old_reasons(s.development_log)
 	s.law_in_force = decode_values(d.get("law_in_force", {}))
 	s.law_cooldown = decode_values(d.get("law_cooldown", {}))
 	s.forage_stripped = decode_values(d.get("forage_stripped", {}))
