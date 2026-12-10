@@ -85,7 +85,7 @@ func test_low_ground_takes_its_biomes_terrain() -> void:
 	var f := _land_cell(func(c: Dictionary) -> bool: return float(c["height"]) < high and int(c["biome_id"]) == 6)
 	assert_gte(f, 0, "the pack has low deciduous forest")
 	assert_eq(ArmySystem.terrain_of(repo, _at_cell(f)), "forest")
-	assert_eq(ArmySystem.terrain_label(repo, _at_cell(f)).begins_with("Forest"), true)
+	assert_eq(Words.text(repo, null, ArmySystem.terrain_label(repo, _at_cell(f))).begins_with("Forest"), true)
 
 func test_a_fleet_is_at_sea() -> void:
 	var id := _land_cell(func(_c: Dictionary) -> bool: return true)

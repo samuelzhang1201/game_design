@@ -58,6 +58,15 @@ msgstr[1] "{order} to {grid}, in {n} days"
 msgid "army.folio.morale"
 msgstr "{morale} / 100 — {band}"
 
+msgid "army.ground.citadel"
+msgstr "{terrain} — in the citadel of {town}"
+
+msgid "army.ground.town"
+msgstr "{terrain} — in {town}"
+
+msgid "army.ground.walls"
+msgstr "{terrain} — behind the walls of {town}"
+
 msgid "army.group.reason.disbanded_by_crown"
 msgstr "disbanded by the crown"
 
@@ -995,8 +1004,30 @@ msgstr "Courier to {town}"
 msgid "courier.title.unknown"
 msgstr "A courier"
 
+#. a typed order's ledger (OrderPipeline; I18N step 21d)
+msgid "court.clerk_struck"
+msgstr "the clerk struck {path} ({why})"
+
+msgid "court.effect"
+msgstr "{what} {num}"
+
+msgid "court.effect_law"
+msgstr "{label} {was} → {value}"
+
+msgid "court.effect_law_reason"
+msgstr "{label} {was} → {value}: {reason}"
+
 msgid "court.effect_reason"
 msgstr "{what} {num}: {reason}"
+
+msgid "court.effect_what.attribute"
+msgstr "{character} {attribute}"
+
+msgid "court.effect_what.opinion"
+msgstr "{character} opinion"
+
+msgid "court.effect_what.relationship"
+msgstr "{character_from} toward {character_to}"
 
 msgid "court.effects"
 msgstr "{items}"
@@ -1339,11 +1370,34 @@ msgstr "{head} — {account}"
 msgid "ledger.card.accounts_differ"
 msgstr "{head} — accounts differ: {accounts}"
 
+msgid "ledger.card.accounts_head"
+msgstr "Accounts differ:"
+
 msgid "ledger.card.count"
 msgstr "{count} × "
 
 msgid "ledger.card.count_folded"
 msgstr "{count} {what}: "
+
+msgid "ledger.card.days_ago"
+msgid_plural "ledger.card.days_ago"
+msgstr[0] ", {n} day ago"
+msgstr[1] ", {n} days ago"
+
+msgid "ledger.card.factors_line"
+msgstr "{Factors}"
+
+msgid "ledger.card.folded_count"
+msgstr "{count} {what}"
+
+msgid "ledger.card.folds"
+msgstr "Folds {items}"
+
+msgid "ledger.card.governed_by"
+msgstr "Governed by {character}"
+
+msgid "ledger.card.governs"
+msgstr "governs {flow} ({count}) — {factors}"
 
 msgid "ledger.card.link_in"
 msgstr "{prefix}{other}: {verb}"
@@ -1356,6 +1410,49 @@ msgstr "{prefix}{from} {verb} {to}"
 
 msgid "ledger.card.not_built"
 msgstr "{head} — not yet built"
+
+msgid "ledger.card.or_account"
+msgstr "{first} / {next}"
+
+msgid "ledger.card.planned_link"
+msgstr "Not yet built ({milestone}): {note}"
+
+#. a LEDGER card's lines (LedgerCards, Ledger's account sources; I18N step 21d)
+msgid "ledger.card.planned_node"
+msgstr "Not yet built ({milestone}). {note}"
+
+msgid "ledger.card.route_closed"
+msgstr "Closed — {gold} gold of exports a month in {deals} deals"
+
+msgid "ledger.card.route_open"
+msgstr "Open — {gold} gold of exports a month in {deals} deals"
+
+msgid "ledger.card.runs"
+msgstr "Runs {rate_word}"
+
+msgid "ledger.card.runs_at"
+msgstr "runs it at {pct}% of what it could — skill {skill}"
+
+msgid "ledger.card.runs_held_back"
+msgstr "runs it at {pct}% of what it could — skill {skill}, held back by his opinion of you ({opinion})"
+
+msgid "ledger.card.source"
+msgstr "{source}{when}"
+
+msgid "ledger.card.supply_head"
+msgstr "from {town}, {km} km, {pct}% lost on the way — {line_state}"
+
+msgid "ledger.card.text_source"
+msgstr "{text} · {source}{when}"
+
+msgid "ledger.card.ungoverned"
+msgstr "no one governs it: it runs at {pct}% of what it could"
+
+msgid "ledger.card.works_faster"
+msgstr "Works go {pct}% faster"
+
+msgid "ledger.card.yesterday"
+msgstr ", yesterday"
 
 #. a LEDGER node's name (LedgerResolvers.label_of; I18N step 21, #547)
 msgid "ledger.label.artisans"
@@ -1393,6 +1490,36 @@ msgstr "Trade with {kingdom}"
 
 msgid "ledger.label.workshop"
 msgstr "War workshop at {manor}"
+
+msgid "ledger.source.audit"
+msgstr "the audit of {date}"
+
+msgid "ledger.source.both"
+msgstr "{first}; {next}"
+
+msgid "ledger.source.given"
+msgstr "{source} (given {flow})"
+
+msgid "ledger.source.governor"
+msgstr "{character}"
+
+msgid "ledger.source.no_account"
+msgstr "no one's account"
+
+msgid "ledger.source.office"
+msgstr "{office}: {character}"
+
+msgid "ledger.source.regiment_count"
+msgstr "the regiment's own count"
+
+msgid "ledger.source.regiments_count"
+msgstr "the regiments' own count"
+
+msgid "ledger.source.treasury_count"
+msgstr "the treasury's own count"
+
+msgid "ledger.source.ungoverned"
+msgstr "no one governs it"
 
 msgid "legacy.text"
 msgstr "{text}"
@@ -2862,6 +2989,16 @@ msgstr "Spy report, {ago}"
 
 msgid "sighting.with_men"
 msgstr "{line} — about {men} men"
+
+msgid "supply.refill.fed_from"
+msgstr "{Town}'s stores are empty: it is fed from {from}"
+
+msgid "supply.refill.realm_stores"
+msgstr "the realm's stores"
+
+#. where a supply line's town is refilled from (SupplyLines; I18N step 21d)
+msgid "supply.refill.tops_up"
+msgstr "{Town} tops it up"
 
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"

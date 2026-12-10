@@ -1025,7 +1025,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# The ground, the height and the supply tier are the ground the
 		# regiment is on NOW, not the one the pack quartered it on: a column
 		# three days down the road fights on what it has reached.
-		var ground := ArmySystem.terrain_label(repo, r, state)
+		var ground: Variant = ArmySystem.terrain_label(repo, r, state)
 		stats.append(_stat("army_terrain", ground, Msg.make("card.tip.quartered_on", {"ground_lower": ground})))
 		var metres := ArmySystem.elevation_of(repo, r, state)
 		var tier := ArmySystem.height_tier(repo, r, state)
@@ -1041,11 +1041,11 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		if state != null and state.regiments.has(code) and not naval:
 			var line := SupplySystem.line_of(repo, state, code)
 			var from := String(line["town"]) if repo.burgs.has(String(line["town"])) else ""
-			var refill := SupplyLines.refill_words(repo, state, code)
+			var refill: Variant = SupplyLines.refill_words(repo, state, code)
 			var ln := SupplyLines.line(state, code)
 			var text: Variant = Msg.make("card.supply.own")
 			var tone := ""   # "warn": the card writes it in CardWarn (a broken or cut line)
-			var tip: Variant = Msg.make("card.supply.none_tip") if refill == "" \
+			var tip: Variant = Msg.make("card.supply.none_tip") if Msg.is_blank(refill) \
 				else Msg.make("card.supply.none_tip_refill", {"refill": refill})
 			match String(line["state"]):
 				SupplyLines.ORDERED:

@@ -191,16 +191,16 @@ func test_a_supply_lines_card_states_its_road() -> void:
 	var card := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "war", {"id": id}))
 	var from := String(data.burgs[String(line["town"])]["label"])
 	@warning_ignore("integer_division")
-	assert_eq(String(card["lines"][0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
+	assert_eq(Words.text(data, s, card["lines"][0]), "from %s, %d km, %d%% lost on the way — %s" % [from,
 		int(line["length_km"]), int(line["loss_permille"]) / 10, String(line["state"])])
 
 func test_a_workshops_card_names_its_rate() -> void:
 	var id := "workshop:%d" % cell
 	var card := LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
-	assert_eq(String(card["lines"][0]), "Runs in full")
+	assert_eq(Words.text(data, s, card["lines"][0]), "Runs in full")
 	WorkshopSystem.set_rate(s, cell, 500)
 	card = LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
-	assert_eq(String(card["lines"][0]), "Runs at half")
+	assert_eq(Words.text(data, s, card["lines"][0]), "Runs at half")
 	WorkshopSystem.set_rate(s, cell, 0)
 	card = LedgerCards.entry(data, s, id, Ledger.snapshot(data, s, "economy", {"id": id}))
-	assert_eq(String(card["lines"][0]), "Runs cold")
+	assert_eq(Words.text(data, s, card["lines"][0]), "Runs cold")

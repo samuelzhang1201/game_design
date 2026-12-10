@@ -500,20 +500,20 @@ static func refill_of(repo: DataRepository, state: GameState, code: String) -> D
 
 ## The cards' words for refill_of: "" in the field, "<town> tops it up", or
 ## "<town>'s stores are empty: it is fed from <depot | the realm's stores>".
-static func refill_words(repo: DataRepository, state: GameState, code: String) -> String:
+static func refill_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	var r := refill_of(repo, state, code)
 	if String(r["town"]) == "":
 		return ""
-	var town := String(repo.burgs[String(r["town"])].get("label", r["town"]))
 	if String(r["from"]) == String(r["town"]):
-		return "%s tops it up" % town
-	return "%s's stores are empty: it is fed from %s" % [town, fed_from_words(repo, String(r["from"]))]
+		return Msg.make("supply.refill.tops_up", {"town": String(r["town"])})
+	return Msg.make("supply.refill.fed_from", {"town": String(r["town"]), "from": fed_from_words(repo, String(r["from"]))})
 
 
-## A dry town's feeder in words: the depot's name, or "the realm's stores" ("").
-static func fed_from_words(repo: DataRepository, from: String) -> String:
+## A dry town's feeder in words: the depot's name, or a message for the
+## realm's stores ("").
+static func fed_from_words(repo: DataRepository, from: String) -> Variant:
 	if from == "":
-		return "the realm's stores"
+		return Msg.make("supply.refill.realm_stores")
 	return String((repo.burgs.get(from, {}) as Dictionary).get("label", from))
 
 

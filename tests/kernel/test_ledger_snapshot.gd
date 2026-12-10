@@ -127,7 +127,7 @@ func test_a_tie_is_never_a_belief_word() -> void:
 func test_the_type_level_is_the_crowns_own_record() -> void:
 	var acc: Dictionary = _link(Ledger.snapshot(data, s, "economy", {}), "taxed")["accounts"][0]
 	assert_eq(String(acc["level"]), "full")
-	assert_eq(String(acc["source"]), "own records")
+	assert_eq(Words.text(data, s, acc["source"]), "own records")
 
 func test_the_same_state_gives_the_same_picture() -> void:
 	assert_eq_deep(Ledger.snapshot(data, s, "all", {}), Ledger.snapshot(data, s, "all", {}))
@@ -191,7 +191,7 @@ func test_a_spy_report_on_a_manors_tax_reaches_its_taxed_thread() -> void:
 		[MissiveLog.span("tax", "Tax", 40, 60)]))
 	var acc: Dictionary = _link(Ledger.snapshot(data, s, "economy", {"id": "manor:%d" % cell}),
 		"taxed")["accounts"][0]
-	assert_eq(String(acc["source"]), "spy", "the report's own kind")
+	assert_eq(Words.text(data, s, acc["source"]), "spy", "the report's own kind")
 	assert_string_contains(String(acc["text"]), "40")
 
 

@@ -502,19 +502,20 @@ static func terrain_factor(repo: DataRepository, terrain: String, arm: String, s
 
 ## "Hills", "Plains — in Garestedmin", "Hills — behind the walls of Walbover",
 ## "Plains — in the citadel of Axbrigh".
-static func terrain_label(repo: DataRepository, reg: Dictionary, state: GameState = null) -> String:
+## A regiment's ground: its terrain (capitalised), or a message naming the
+## town's works it holds.
+static func terrain_label(repo: DataRepository, reg: Dictionary, state: GameState = null) -> Variant:
 	var text := terrain_of(repo, reg, state).capitalize()
 	var works := works_of(repo, reg, state)
 	if works == "":
 		return text
 	var seat := ArmyGround.seated_in(repo, state, String(reg.get("regiment_code", "")))
-	var town := String((repo.burgs[seat] as Dictionary).get("label", ""))
 	match works:
 		"citadel":
-			return "%s — in the citadel of %s" % [text, town]
+			return Msg.make("army.ground.citadel", {"terrain": text, "town": seat})
 		"walls":
-			return "%s — behind the walls of %s" % [text, town]
-	return "%s — in %s" % [text, town]
+			return Msg.make("army.ground.walls", {"terrain": text, "town": seat})
+	return Msg.make("army.ground.town", {"terrain": text, "town": seat})
 
 ## The province a regiment is in NOW: the one holding the cell it stands on
 ## (MapManors.province_of, so a manor that changed province carries it), the

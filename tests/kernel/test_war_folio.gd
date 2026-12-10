@@ -255,7 +255,7 @@ func test_every_order_has_a_word() -> void:
 func test_the_line_row_names_its_supply_point() -> void:
 	state.supply_lines.erase(code)
 	var none := String(_rows("supply")["Line"])
-	var refill := SupplyLines.refill_words(repo, state, code)
+	var refill := Words.text(repo, state, SupplyLines.refill_words(repo, state, code))
 	assert_eq(none, "no supply point" + ("" if refill == "" else "; " + refill))
 	var town: String = TownStores.realm_towns(repo, state)[0]
 	state.supply_lines[code] = SupplyLines.new_record(town, 1500, 1)

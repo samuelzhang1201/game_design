@@ -239,30 +239,36 @@ static func _args_of(code: String, from: int) -> Array:
 	return out
 
 
-## The map's cards are messages (I18N.md §9, step 21a): MapObjects builds no
-## sentence of its own — no "%"-format or "{…}" string holding words. A card
-## field's name (fact_card_sections.csv's key) and a data label stand as they are.
+## The map's cards are messages (I18N.md §9, step 21a; the LEDGER's cards since
+## 21d): MapObjects and LedgerCards build no sentence of their own — no
+## "%"-format or "{…}" string holding words. A card field's name
+## (fact_card_sections.csv's key), a data label and a data row's fallback stand
+## as they are.
+const CARD_BUILDERS := ["map_objects.gd", "ledger_cards.gd"]
+
+
 func test_map_cards_build_no_sentences() -> void:
 	var words := RegEx.create_from_string("\"([^\"]*)\"")
 	var two_words := RegEx.create_from_string("[A-Za-z]{2,} [A-Za-z]{2,}")
 	var offences: Array = []
-	var n := 0
-	for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/map_objects.gd").split("\n"):
-		n += 1
-		for m: RegExMatch in words.search_all(_code_of(line)):
-			var s := m.get_string(1)
-			if two_words.search(s) != null and (s.contains("%") or s.contains("{")):
-				offences.append("map_objects.gd:%d  %s" % [n, s])
+	for f: String in CARD_BUILDERS:
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
+			n += 1
+			for m: RegExMatch in words.search_all(_code_of(line)):
+				var s := m.get_string(1)
+				if two_words.search(s) != null and (s.contains("%") or s.contains("{")):
+					offences.append("%s:%d  %s" % [f, n, s])
 	assert_eq(offences, [], "a card's words are Msg.make(\"card.<what>\", params)")
 
 
 ## The war room's builders are messages (I18N.md §9, step 21b; BattlePresentation
-## since 21c): CourierCard, WarFolio, WarGround, WarPieceSlip, WarRoom and
-## BattlePresentation hold no string of two words
+## since 21c, OrderPipeline since 21d): CourierCard, WarFolio, WarGround,
+## WarPieceSlip, WarRoom, BattlePresentation and OrderPipeline hold no string of two words
 ## or more outside a comment, but a courier card's field names (its card's
 ## keys, as a map card's are: step 21a). Their words are Msg.make keys.
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
-	"battle_presentation.gd"]
+	"battle_presentation.gd", "order_pipeline.gd"]
 
 
 func test_the_war_room_builders_write_no_words() -> void:

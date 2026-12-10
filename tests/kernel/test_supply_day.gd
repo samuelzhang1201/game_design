@@ -607,7 +607,7 @@ func test_a_dry_town_and_depot_draw_the_crowns_stores_nearest_first() -> void:
 	assert_eq(dry.size(), 1)
 	assert_true(bool(dry[0]["realm"]), "the realm's other towns fed it")
 	assert_eq(SupplyLines.refill_of(repo, s, c), {"town": held, "from": ""})
-	assert_string_contains(SupplyLines.refill_words(repo, s, c), "fed from the realm's stores")
+	assert_string_contains(Words.text(repo, s, SupplyLines.refill_words(repo, s, c)), "fed from the realm's stores")
 	# the nearer town restocked, it alone feeds the next day's top-up
 	_stock(near, 100000, 0, 0)
 	ArmySystem.eat_day(repo, s)
