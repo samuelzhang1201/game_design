@@ -70,6 +70,13 @@ static func text(data: DataRepository, state: GameState, m: Variant) -> String:
 	return template.format(filled)
 
 
+## A screen's own line: the table's `key` with `params`, worded as Words.text
+## words a message. The kernel hands messages; a screen names its own lines
+## (ui.<screen>.<what>) here.
+static func say(data: DataRepository, state: GameState, key: String, params: Dictionary = {}) -> String:
+	return text(data, state, Msg.make(key, params))
+
+
 ## A developer diagnostic as the player reads it (Msg.diag): its code, then
 ## its params' values in their names' order, each as it is (a message nested
 ## worded) — "day_resolution.cursor_not_whole: substep_count". Never translated.

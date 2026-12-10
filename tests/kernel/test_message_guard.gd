@@ -308,6 +308,33 @@ func test_battle_reasons_are_messages() -> void:
 	assert_eq(offences, [], "a battle's reason is Msg.make(\"battle.reason.<what>\", params)")
 
 
+## The screens word their own lines from the table (I18N.md §9, step 22d): no
+## script in a folder done holds a string of two words or more outside a
+## comment or a developer call. Its lines are ui.<screen>.<what> keys, said with
+## Words.say. Each part of 22d adds its folders.
+const WORDED_UI_DIRS := ["res://scripts/ui/map"]
+
+
+func test_the_worded_screens_write_no_words() -> void:
+	var words := RegEx.create_from_string("\"([^\"]*)\"")
+	var two_words := RegEx.create_from_string("[A-Za-z]{2,} [A-Za-z]{2,}")
+	var offences: Array = []
+	for dir: String in WORDED_UI_DIRS:
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.ends_with(".gd"):
+				continue
+			var n := 0
+			for line: String in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
+				n += 1
+				var code := _code_of(line)
+				if code.contains("push_error(") or code.contains("push_warning(") or code.contains("assert("):
+					continue
+				for m: RegExMatch in words.search_all(code):
+					if two_words.search(m.get_string(1)) != null:
+						offences.append("%s/%s:%d  %s" % [dir, f, n, m.get_string(1)])
+	assert_eq(offences, [], "a screen's line is Words.say(data, state, \"ui.<screen>.<what>\", params)")
+
+
 ## A card's field names are codes (I18N.md §9, step 22d1): no card builder names a
 ## field in English, and fact_card_sections.csv lists codes, which the screens
 ## word as card.field.<code>.
