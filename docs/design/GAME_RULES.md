@@ -46,7 +46,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 ## Battles
 
-- A battle starts when a crown land unit and a foreign land unit with fit men come into contact. Withdrawing or routed units stay contactable until they are actually apart. Battles that touch merge into one field; nearby friendly units can join as reinforcements.
+- A battle starts when a crown land unit and a foreign land unit with fit men come into contact. Withdrawing or routed units stay contactable until they are actually apart. Battles that touch merge into one field; nearby friendly units can join as reinforcements, beside a unit still holding the line — never beside one leaving the field, whose rows are not a front.
 - **Field battles open with a stand-off**: the two sides form lines across open ground and face each other before fighting; the fight happens in the ground between the lines.
 - Each unit stands as one fixed block of figures. A daily round compares each side's strength: equipment, identity (nobles fight better), training, morale, discipline, supply, terrain and height (higher ground helps, capped), arm-against-arm matchups, and the chosen action. Losses are whole people, apportioned fairly.
 - **Orders in battle** (each paid, delivered locally or by courier): attack, hold, flank, charge, pursue (optionally bounded by distance or provinces), retreat, or a unit task against a named target.
