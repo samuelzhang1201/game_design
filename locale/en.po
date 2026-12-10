@@ -33,6 +33,18 @@ msgstr "foot"
 msgid "army.arm.militia"
 msgstr "militia"
 
+msgid "army.assembly.completed_with_survivors"
+msgstr "Completed the fixed paid assembly; the recorded composition includes surviving personnel."
+
+msgid "army.assembly.identity_in_use"
+msgstr "The reserved unit identity is already in use."
+
+msgid "army.assembly.no_berth"
+msgstr "The port no longer has a legal water berth."
+
+msgid "army.assembly.no_camp_space"
+msgstr "There is no legal camp space at the assembly town."
+
 msgid "army.card.morale_tip"
 msgstr "Morale — {morale} of 100; the ranks are {band}"
 
@@ -3846,6 +3858,43 @@ msgid "war.plan.march_days"
 msgid_plural "war.plan.march_days"
 msgstr[0] "About a day's march"
 msgstr[1] "About {n} days' march"
+
+#. why a supposed host or a mark cannot go on the war room's table (WarPlans; I18N step 22c3)
+msgid "war.plan.refused.arm"
+msgstr "A supposed host is foot, bows, horse or guns"
+
+msgid "war.plan.refused.colour"
+msgstr "No such colour"
+
+msgid "war.plan.refused.line_long"
+msgstr "A line of at most {points} points"
+
+msgid "war.plan.refused.line_short"
+msgstr "A line needs two points"
+
+msgid "war.plan.refused.mark"
+msgstr "No such mark"
+
+msgid "war.plan.refused.marks_full"
+msgstr "The table holds {cap} marks already"
+
+msgid "war.plan.refused.name_long"
+msgstr "A name of at most {letters} letters"
+
+msgid "war.plan.refused.on_land"
+msgstr "A supposed host stands on land"
+
+msgid "war.plan.refused.pieces_full"
+msgstr "The table holds {cap} supposed hosts already"
+
+msgid "war.plan.refused.point"
+msgstr "A point is one place"
+
+msgid "war.plan.refused.ring"
+msgstr "A ring is a centre and a radius"
+
+msgid "war.plan.refused.side"
+msgstr "No such side"
 
 msgid "war.plan.supposed"
 msgstr "Supposed {arm}"

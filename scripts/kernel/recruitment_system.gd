@@ -40,9 +40,9 @@ static func pending_new_units(repo: DataRepository, state: GameState) -> Diction
 	var units: Dictionary = {}
 	for id: String in state.recruitment_projects:
 		var project: Variant = state.recruitment_projects[id]
-		if not project is Dictionary: return {"error": "Saved recruitment project must be a record."}
+		if not project is Dictionary: return {"error": Msg.diag("recruitment_system.saved_recruitment_project_record")}
 		if project.get("status", "") == "complete": continue
-		if not project.get("request", null) is Dictionary: return {"error": "Saved recruitment needs its request."}
+		if not project.get("request", null) is Dictionary: return {"error": Msg.diag("recruitment_system.saved_recruitment_needs_request")}
 		var request := normalize(project.request)
 		if request.has("error"): return request
 		if request.mode != "new": continue
@@ -52,7 +52,7 @@ static func pending_new_units(repo: DataRepository, state: GameState) -> Diction
 		if request.request_id != id or root == "" or not codes is Array or not root in codes \
 				or not ids is Array or ids.is_empty() or not project.get("quote", null) is Dictionary \
 				or not project.get("result", null) is Dictionary or not project.get("equipment", null) is Dictionary:
-			return {"error": "Saved new assembly needs its original unit, cohorts and paid receipt."}
+			return {"error": Msg.diag("recruitment_system.saved_new_assembly_needs_original")}
 		var quoted: Dictionary = project.quote
 		var result: Dictionary = project.result
 		var last_day: Variant = project.get("last_processed_day")
@@ -72,49 +72,49 @@ static func pending_new_units(repo: DataRepository, state: GameState) -> Diction
 				or project.get("build_days", -1) != quoted.get("build_days", -2) \
 				or not ArmySplit.is_whole_count(project.get("worked_days", -1)) \
 				or not (last_day is int or last_day is float) or not is_finite(float(last_day)) or float(last_day) != floor(float(last_day)):
-			return {"error": "Saved new assembly needs its complete original paid contract."}
+			return {"error": Msg.diag("recruitment_system.saved_new_assembly_needs_complete")}
 		if codes.size() > 1 and not project.has("equipment_by_unit"):
-			return {"error": "Saved split assembly needs its paid equipment allocation."}
+			return {"error": Msg.diag("recruitment_system.saved_split_assembly_needs_paid")}
 		if project.has("equipment_by_unit"):
 			var allocation: Variant = project.equipment_by_unit
 			if not allocation is Dictionary or allocation.size() != codes.size():
-				return {"error": "Saved new assembly needs every paid equipment allocation."}
+				return {"error": Msg.diag("recruitment_system.saved_new_assembly_needs_every")}
 			var equipment := 0
 			for code: Variant in codes:
 				var gear: Variant = allocation.get(code)
-				if not gear is Dictionary: return {"error": "Saved new assembly has an invalid equipment allocation."}
+				if not gear is Dictionary: return {"error": Msg.diag("recruitment_system.saved_new_assembly_invalid_equipment")}
 				for kind: Variant in gear:
 					if kind != arm or not ArmySplit.is_whole_count(gear[kind]):
-						return {"error": "Saved new assembly has an invalid equipment allocation."}
+						return {"error": Msg.diag("recruitment_system.saved_new_assembly_invalid_equipment")}
 					equipment += int(gear[kind])
 			if equipment != int(project.equipment[arm]):
-				return {"error": "Saved new assembly must conserve its paid equipment."}
+				return {"error": Msg.diag("recruitment_system.saved_new_assembly_conserve_paid")}
 		var referenced: Dictionary = {}
 		var total := 0
 		var officers := 0
 		for code: Variant in codes:
 			if not code is String or code == "" or units.has(code) or not state.military_rosters.has(code):
-				return {"error": "Saved new assembly has an invalid or multiply owned unit."}
+				return {"error": Msg.diag("recruitment_system.saved_new_assembly_invalid_multiply")}
 			var roster: UnitRoster = state.military_rosters[code]
 			if roster.cohort_ids.is_empty():
-				return {"error": "Saved new assembly has no reserved people."}
+				return {"error": Msg.diag("recruitment_system.saved_new_assembly_no_reserved")}
 			for cohort_id: Variant in roster.cohort_ids:
-				if not cohort_id is String: return {"error": "Saved new assembly cohort IDs must be text."}
+				if not cohort_id is String: return {"error": Msg.diag("recruitment_system.saved_new_assembly_cohort_ids")}
 				var cohort: MilitaryCohort = state.military_cohorts.get(String(cohort_id))
 				if referenced.has(cohort_id) or not cohort_id in ids or cohort == null or cohort.id != cohort_id \
 						or cohort.unit_code != code or cohort.stage != "assembling" or cohort.initial < 0:
-					return {"error": "Saved new assembly has inconsistent reserved personnel."}
+					return {"error": Msg.diag("recruitment_system.saved_new_assembly_inconsistent_reserved")}
 				if cohort.source_province != request.source_province or cohort.source_population_field != request.source_population_field:
-					return {"error": "Saved new assembly changed its paid population origin."}
+					return {"error": Msg.diag("recruitment_system.saved_new_assembly_changed_paid")}
 				if cohort.person_id != "":
 					if cohort.person_id != request.commander_id or cohort.initial != 1:
-						return {"error": "Saved new assembly changed its named officer."}
+						return {"error": Msg.diag("recruitment_system.saved_new_assembly_changed_named")}
 					officers += 1
 				referenced[cohort_id] = true
 				total += cohort.initial
 			units[code] = id
 		if referenced.size() != ids.size() or total != int(request.total) or officers != 1:
-			return {"error": "Saved new assembly must conserve its paid personnel."}
+			return {"error": Msg.diag("recruitment_system.saved_new_assembly_conserve_paid_2")}
 	return {"units": units}
 
 static func quote(repo: DataRepository, state: GameState, request: Dictionary) -> Dictionary:
@@ -382,7 +382,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 	if req["mode"] == "new":
 		for target: String in codes:
 			if state.army_roster.has(target):
-				return "The reserved unit identity is already in use."
+				return Msg.make("army.assembly.identity_in_use")
 			var row := {"regiment_code": target, "label": String(repo.burgs[town]["label"]) + " " + String(repo.world_table("military", "unit_types")[arm]["label"]),
 				"kingdom_code": realm, "province_code": req["source_province"], "parent_code": code,
 				"organization_arm": arm, "is_royal": "0", "is_naval": "1" if arm == "fleet" else "0", "camp_town": town,
@@ -392,7 +392,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 			if arm == "fleet":
 				var berth := _port_berth(repo, town)
 				if berth == ArmyGround.NONE:
-					return "The port no longer has a legal water berth."
+					return Msg.make("army.assembly.no_berth")
 				var at := ArmySystem.metres_to_pack(repo, berth)
 				row["x"] = str(at.x)
 				row["y"] = str(at.y)
@@ -423,7 +423,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 			var taken := ArmyGround.held_taken(repo, state, target)
 			var point := ArmyGround.free_slot(repo, centre, arm, taken, town)
 			if point == ArmyGround.NONE:
-				return "There is no legal camp space at the assembly town."
+				return Msg.make("army.assembly.no_camp_space")
 			ArmyGround.put(state.regiments[target], point)
 			state.regiments[target]["camp_town"] = town
 			LawSystem.on_settle(repo, state, target)
@@ -439,7 +439,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 		composition[target] = {"commoners": MilitaryRoster.living(state, target) - nobles,
 			"noble_troops": nobles - commander, "commander": commander}
 	project["completion_composition"] = composition
-	project["completion_reason"] = "Completed the fixed paid assembly; the recorded composition includes surviving personnel."
+	project["completion_reason"] = Msg.make("army.assembly.completed_with_survivors")
 	return ""
 
 ## A port's adjoining sea cell, never a teleport to a distant ocean.

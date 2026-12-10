@@ -2705,3 +2705,24 @@ stood and the reasons a lost courier lapsed its warrants with.
 
 - `CourierSystem.headline` and `news` return messages: word them.
 - `CourierSystem.STALE_SAID` is `CourierSystem.stale_said()`.
+
+## Step 22c3 — the prisoners', the assemblies' and the war plans' words
+
+**Date:** 2026-12-10. Issue #564 (22c3 re-split there: the sieges are 22c4).
+
+| Before | After |
+|---|---|
+| `PrisonerSystem`'s integrity checks: English | diagnostics (`Msg.diag`) |
+| `PrisonerCommunications`' answers and a courier's fate, a batch's place "the field": English | `prisoner.*`; `prepare` returns a message or `""` (read with `Msg.is_blank`); `FamilyLosses` passes the place on as given |
+| `RecruitmentSystem`'s saved-assembly checks | diagnostics; an assembly's pause and completion reasons are `army.assembly.*` |
+| `WarPlans.refusal` / `stroke_refusal` / `_shape_refusal`: Strings | messages (`war.plan.refused.*`) or `""`; the plan desk words the tooltip and the news line |
+
+A promise not to fight nests its reason. The relationship log's reasons stay Strings
+(that log is not in this step). `test_message_guard` adds `PrisonerCommunications` and
+`WarPlans` to the files holding no two-word string, and `PrisonerSystem` and
+`RecruitmentSystem` to the diagnostics guard.
+
+### Breaking changes for anyone with work in progress
+
+- `WarPlans.refusal` and `stroke_refusal`, `PrisonerCommunications.prepare` return a
+  message or `""`: test with `Msg.is_blank`, word for the player.
