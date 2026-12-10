@@ -2,17 +2,24 @@ class_name CampaignMessages
 extends RefCounted
 ## The player's words for the kernel's campaign Results (Kernel.Result): the
 ## kernel returns codes and its reason (Kernel.last_error_detail, passed in
-## as `detail`); what the menus and the pause screen print is decided here.
+## as `detail`, a message or a String); what the menus and the pause screen
+## print is decided here, in the current language.
 
-static func text(result: int, detail: String) -> String:
+static func text(data: DataRepository, state: GameState, result: int, detail: Variant) -> String:
 	if result == Kernel.Result.OK:
 		return ""
 	if result == Kernel.Result.OUTDATED:
-		return "The army's organisation has changed since this realm was saved; begin a new reign."
+		return Words.text(data, state, Msg.make("campaign.outdated"))
 	if result == Kernel.Result.PERSONNEL:
-		return "Cannot restore the army's personnel: " + detail
+		return Words.text(data, state, Msg.make("campaign.personnel", {"why": detail}))
 	if result == Kernel.Result.ORGANIZATION:
-		return "Cannot restore the army's organization: " + detail
+		return Words.text(data, state, Msg.make("campaign.organization", {"why": detail}))
 	if result == Kernel.Result.CAMPAIGN_INVALID:
-		return detail
-	return "No saved realm found."  # NO_SAVE, MAP_MISSING
+		return Words.text(data, state, detail)
+	return Words.text(data, state, Msg.make("campaign.no_save"))  # NO_SAVE, MAP_MISSING
+
+
+## The news bar's line when the kernel stopped the day on an error (`why`: a
+## message, or a String not moved yet).
+static func day_stopped(data: DataRepository, state: GameState, why: Variant) -> String:
+	return Words.text(data, state, Msg.make("campaign.day_stopped", {"why": why}))

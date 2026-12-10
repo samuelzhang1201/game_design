@@ -2582,3 +2582,26 @@ its own words.
 
 - A hazard's `label` may be a message: nest it or word it, never `String()` it.
 - `Hazards.settle_month` and `settle_regiments` return messages.
+
+## Step 22a — the integrity reasons' path carries messages
+
+**Date:** 2026-12-10. Issue #564. A reign that cannot start or load, and a day that
+stops, reach the player through `Kernel.last_error_detail` and the `day_stopped` event.
+Both were Strings (`Kernel` `String()`ed the day's error), and `CampaignMessages` and
+`GameShell.on_day_stopped` wrapped them in English of their own.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `Kernel.last_error_detail: String`; `day_stopped` sent `String(result["error"])` | a message or a String, passed on as given |
+| `CampaignMessages.text(result, detail)`: English | `text(data, state, result, detail)`: `campaign.*`, the detail worded inside; `CampaignMessages.day_stopped` words the news line |
+| `GameShell.on_day_stopped(error: String)` built its English line | it publishes `CampaignMessages.day_stopped` |
+
+The reasons themselves are 22b's (#564). `test_words` checks that a message detail is
+worded inside the sentence and that a String one is shown as it stands.
+
+### Breaking changes for anyone with work in progress
+
+- `CampaignMessages.text` takes `data` and `state` first.
+- `Kernel.last_error_detail` and `day_stopped`'s payload may be messages: word them.

@@ -37,11 +37,12 @@ var current_report: TickReport
 ## the test suite hands its cached copier here (tests/session_test.gd).
 var campaign_maker: Callable = CampaignFactory.new_campaign
 
-## The kernel's own reason behind the last non-OK Result ("" after an OK):
+## The kernel's own reason behind the last non-OK Result ("" after an OK): a
+## message, or a String from a source not moved yet (I18N.md §9, step 22);
 ## data for CampaignMessages, not player wording.
-var last_error_detail: String:
+var last_error_detail: Variant:
 	get: return __last_error_detail
-var __last_error_detail := ""
+var __last_error_detail: Variant = ""
 
 ## Counts the steps that changed the state the views mirror. The war room's
 ## plans are kept apart: a plans write raises the `plans_changed` event and
@@ -268,13 +269,13 @@ func __load_campaign(path: String) -> Result:
 	if personnel.has("error"):
 		if data.map_id != previous_map:
 			data.load_map(previous_map)
-		__last_error_detail = String(personnel["error"])
+		__last_error_detail = personnel["error"]
 		return Result.PERSONNEL
 	var organization := MilitaryReorganization.reconcile(data, loaded)
 	if organization.get("status", "error") == "error":
 		if data.map_id != previous_map:
 			data.load_map(previous_map)
-		__last_error_detail = String(organization.get("error", "invalid organization"))
+		__last_error_detail = organization.get("error", Msg.make("campaign.invalid_organization"))
 		return Result.ORGANIZATION
 	KingSystem.ensure(data, loaded)
 	__begin_reign(loaded, "loaded")
@@ -310,7 +311,7 @@ func __advance_day() -> Dictionary:
 	__changed = true
 	if result["status"] != "complete":
 		if result["status"] == "error":
-			__event(&"day_stopped", String(result["error"]))
+			__event(&"day_stopped", result["error"])   # a message, or a String not moved yet
 		return {"status": result["status"], "error": result.get("error", ""),
 			"decision": __pending_decision(), "ticked": false, "ended": ended,
 			"finished": [], "arrived": [], "couriers": [], "supply": [], "raids": []}

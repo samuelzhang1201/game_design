@@ -516,6 +516,25 @@ msgstr "summer"
 msgid "calendar.season.winter"
 msgstr "winter"
 
+msgid "campaign.day_stopped"
+msgstr "The day's resolution stopped: {why}"
+
+msgid "campaign.invalid_organization"
+msgstr "invalid organization"
+
+msgid "campaign.no_save"
+msgstr "No saved realm found."
+
+msgid "campaign.organization"
+msgstr "Cannot restore the army's organization: {why}"
+
+#. why a reign cannot start, load or go on (CampaignMessages; I18N step 22a)
+msgid "campaign.outdated"
+msgstr "The army's organisation has changed since this realm was saved; begin a new reign."
+
+msgid "campaign.personnel"
+msgstr "Cannot restore the army's personnel: {why}"
+
 #. a map card's words (MapObjects: the town, province, manor, army and kingdom cards, their tooltips and orders; I18N step 21a)
 msgid "card.action.send_spy"
 msgstr "Send a spy"

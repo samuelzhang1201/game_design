@@ -161,7 +161,7 @@ func begin_new_reign() -> void:
 	if started["result"] != Kernel.Result.OK:
 		__entering = false
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(started["result"], session.kernel.last_error_detail))
+			current_screen.show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, started["result"], session.kernel.last_error_detail))
 		return
 	__reign_replaced(opening)
 	await get_tree().process_frame
@@ -183,7 +183,7 @@ func continue_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
 		if current_screen is MainMenu:
-			current_screen.show_load_failed(CampaignMessages.text(loaded, session.kernel.last_error_detail))
+			current_screen.show_load_failed(CampaignMessages.text(session.kernel.data, session.kernel.state, loaded, session.kernel.last_error_detail))
 		return
 	__reign_replaced(null)
 	var menu := current_screen as MainMenu
@@ -197,7 +197,7 @@ func continue_saved_reign() -> void:
 func load_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
-		_pause_status.text = CampaignMessages.text(loaded, session.kernel.last_error_detail)
+		_pause_status.text = CampaignMessages.text(session.kernel.data, session.kernel.state, loaded, session.kernel.last_error_detail)
 		return
 	_pause_menu.visible = false
 	__reign_replaced(null)
