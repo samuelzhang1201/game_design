@@ -280,11 +280,11 @@ func _fill(rows: Array) -> void:
 				_carry = days
 				carry_changed.emit(days))
 		var arrive := int(r["arrive"])
-		(row.get_node("Arrive") as Label).text = "%d day%s" % [arrive, "" if arrive == 1 else "s"]
+		(row.get_node("Arrive") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.days", {"n": arrive})
 		# the load's days are its button; its supplies last them (MarchPlan's `lasts`)
-		(row.get_node("Stores") as Label).text = "%s supplies" % UiPalette.format_int(int(r["units"]))
+		(row.get_node("Stores") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.supplies", {"units": UiPalette.format_int(int(r["units"]))})
 		var short := int(r["short"])
-		(row.get_node("Short") as Label).text = "runs %d day%s short" % [short, "" if short == 1 else "s"] \
+		(row.get_node("Short") as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.map.runs_short", {"n": short}) \
 			if short > 0 else ""
 		_rows.add_child(row)
 	reset_size()

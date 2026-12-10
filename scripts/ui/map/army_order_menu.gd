@@ -156,7 +156,7 @@ func _open_for(code: String, at: Vector2) -> void:
 		set_item_tooltip(i, why if why != "" else String(row["hint"]))
 	_add_supply_rows(code)
 	if not BattleSystem.battle_of(session.kernel.state, code).is_empty() and not drafting:
-		add_item("Battlefield orders…", BATTLE)
+		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)
 	if item_count == 0:
 		return
 	_pop(at)
@@ -268,7 +268,7 @@ func confirm_panel() -> MarchConfirmPanel:
 		host.add_child(_panel)
 		_panel.confirmed.connect(func(_carry: int) -> void: _commit())
 		_panel.waypoint_added.connect(_add_waypoint)
-		_panel.cancelled.connect(func() -> void: _withdraw("The march is given up."))
+		_panel.cancelled.connect(func() -> void: _withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_given_up")))
 		_panel.carry_changed.connect(func(_d: int) -> void: _panel.show_group(_group_rows()))
 		_panel.regiment_toggled.connect(_on_regiment_toggled)
 		_panel.supply_chosen.connect(_choose_supply)
@@ -297,12 +297,12 @@ func _plan() -> Dictionary:
 	var dist := metres / (1609.0 if unit == "mi" else 1000.0)
 	var sub := "%s %s" % [UiPalette.format_int(int(round(dist))), unit]
 	if not _waypoints.is_empty():
-		sub += " · %d waypoint%s" % [_waypoints.size(), "" if _waypoints.size() == 1 else "s"]
+		sub += Words.say(session.kernel.data, session.kernel.state, "ui.map.army.sub_waypoints", {"n": _waypoints.size()})
 	if naval:
 		var days := CourierSystem.arrival_days(session.kernel.data, session.kernel.state, code, _pending, Vector2(-1, -1), -1, _waypoints)
-		sub += " · arrives in %d day%s" % [days, "" if days == 1 else "s"]
-	var who := _name_of(code) if many.size() <= 1 else "%d units" % many.size()
-	return {"title": "%s to %s" % [who, Words.text(session.kernel.data, session.kernel.state, Intel.place_label(session.kernel.data, session.kernel.state, _pending))],
+		sub += Words.say(session.kernel.data, session.kernel.state, "ui.map.army.sub_arrives", {"n": days})
+	var who := _name_of(code) if many.size() <= 1 else Words.say(session.kernel.data, session.kernel.state, "ui.map.army.units", {"n": many.size()})
+	return {"title": Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_title", {"who": who, "place": Intel.place_label(session.kernel.data, session.kernel.state, _pending)}),
 		"sub": sub, "rows": rows}
 
 
@@ -316,8 +316,7 @@ func _add_waypoint_row() -> Dictionary:
 	var row := _route_row("add_waypoint")
 	var most := int(session.kernel.data.bal("army_march_waypoints_max"))
 	if _waypoints.size() >= most:
-		row["why"] = String(session.kernel.data.army_route_orders.get("waypoints_full", {}).get("hint",
-			"A march takes at most {max} waypoints")).replace("{max}", str(most))
+		row["why"] = String(session.kernel.data.army_route_orders.get("waypoints_full", {}).get("hint", "")).replace("{max}", str(most))
 	return row
 
 
@@ -352,7 +351,7 @@ func _pop(at: Vector2) -> void:
 func _paused_reason() -> String:
 	if session.clock.speed <= 0:
 		return ""
-	return String(session.kernel.data.army_route_orders.get("paused_only", {}).get("hint", "Pause the clock first."))
+	return String(session.kernel.data.army_route_orders.get("paused_only", {}).get("hint", ""))
 
 
 ## Why the kernel would refuse this order, "" when it would take it. MARCH is
@@ -398,9 +397,9 @@ func _on_chosen(id: int) -> void:
 		CANCEL:
 			if _supply_for != "":
 				_end_supply_pick()
-				session.publish_news("No supply point is chosen.")
+				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.no_supply_point"))
 				return
-			_withdraw("The march is given up.")
+			_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_given_up"))
 			return
 		EDIT:
 			if _code != "" and _paused_reason() == "":
@@ -411,21 +410,21 @@ func _on_chosen(id: int) -> void:
 				drafts_planting.emit([_code])
 				session.send(&"plant_draft", [_code, WarDrafts.GARRISON, Vector2.ZERO])
 				drafts_planted.emit([_code])
-				session.publish_news("A halt for %s is pencilled in." % _name_of(_code))
+				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.halt_pencilled", {"who": _name_of(_code)}))
 			elif _code != "":
 				_run(ActionRequest.make("ARMY_GARRISON", {"regiment": _code}))
 			return
 		STRIKE:
 			if _code != "":
 				session.send(&"strike_draft", [_code])
-				session.publish_news("%s's draft is struck out." % _name_of(_code))
+				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.draft_struck", {"who": _name_of(_code)}))
 			return
 	if _code == "" or id < 0 or id >= session.kernel.data.army_orders.size():
 		return
 	var row: Dictionary = session.kernel.data.army_orders[id]
 	if String(row["action_code"]) == "ARMY_MARCH":
 		_set_aim(_code)
-		session.publish_news("%s awaits its orders — click where to send it." % _name_of(_code))
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.awaits_orders", {"who": _name_of(_code)}))
 		return
 
 
@@ -494,8 +493,8 @@ func _commit() -> void:
 				kept.get("hold", {}), String(kept.get("front", ""))])
 		_edit_hold = {}
 		drafts_planted.emit(many)
-		session.publish_news("%s's march is pencilled in." % _name_of(code) if many.size() <= 1 \
-			else "The march of %d units is pencilled in." % many.size())
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_pencilled", {"who": _name_of(code)}) if many.size() <= 1 \
+			else Words.say(session.kernel.data, session.kernel.state, "ui.map.army.marches_pencilled", {"n": many.size()}))
 		return
 	# one destination for the whole selection (spec 2026-10-07-army-split-and-
 	# ground §5.6): each unit its own supply point, load and march, judged alone
@@ -566,7 +565,7 @@ func _add_waypoint() -> void:
 	_map_set("aim_waypoints", PackedVector2Array(_waypoints))
 	if _panel != null:
 		_panel.hide()
-	session.publish_news("%s — click where the march goes next." % _name_of(_aiming))
+	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_next", {"who": _name_of(_aiming)}))
 
 
 ## The map bent the pending route (a waypoint dragged or inserted): taken when
@@ -639,7 +638,7 @@ func _edit_route(code: String) -> void:
 func _after_hide() -> void:
 	if _supply_town != "" and not visible:   # the rates, closed with no row chosen
 		_end_supply_pick()
-		session.publish_news("No supply point is chosen.")
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.no_supply_point"))
 
 
 ## The clock started: no route is planned while time runs.
@@ -648,11 +647,11 @@ func _process(_delta: float) -> void:
 		if visible:
 			hide()
 		_end_supply_pick()
-		session.publish_news("Time runs — the supply order is withdrawn.")
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.supply_withdrawn_time"))
 	if _aiming != "" and session.clock.speed > 0:
 		if visible:
 			hide()
-		_withdraw("Time runs — the march order is withdrawn.")
+		_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.march_withdrawn_time"))
 
 
 ## The units this menu's orders go to: the map's selection when the unit the
@@ -712,10 +711,10 @@ func _run(req: ActionRequest) -> void:
 			or req.action_code.begins_with("SUPPLY_")):
 		var code := String(req.params["regiment"])
 		if CourierSystem.carries_orders(Units.row(session.kernel.data, code, session.kernel.state)):
-			session.publish_news("A courier will ride for %s when time runs." % _name_of(code))
+			session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.courier_will_ride", {"who": _name_of(code)}))
 			return
 		if req.action_code == "ARMY_MARCH":
-			session.publish_news("%s will set out when time runs." % _name_of(code))
+			session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.will_set_out", {"who": _name_of(code)}))
 			return
 	var outcome: Dictionary = out.get("outcome", {})
 	for e: Dictionary in outcome.get("effects", []):
@@ -768,7 +767,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _supply_for != "" and event is InputEventKey and (event as InputEventKey).pressed \
 			and (event as InputEventKey).keycode == KEY_ESCAPE:
 		_end_supply_pick()
-		session.publish_news("The supply order is withdrawn.")
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.supply_withdrawn"))
 		get_viewport().set_input_as_handled()
 		return
 	if _aiming == "" and _map != null and map_shown and _map.has_method("selected_army") \
@@ -779,7 +778,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _aiming != "" and event is InputEventKey and (event as InputEventKey).pressed \
 			and (event as InputEventKey).keycode == KEY_ESCAPE:
-		_withdraw("The order is withdrawn.")
+		_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.order_withdrawn"))
 		get_viewport().set_input_as_handled()
 
 
@@ -790,8 +789,8 @@ func withdraw_aim() -> void:
 		hide()
 	if _supply_for != "":
 		_end_supply_pick()
-		session.publish_news("The supply order is withdrawn.")
-	_withdraw("The order is withdrawn.")
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.supply_withdrawn"))
+	_withdraw(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.order_withdrawn"))
 
 
 ## Arm a MARCH for `code` without the menu — the WAR ROOM's rake (spec
@@ -799,7 +798,7 @@ func withdraw_aim() -> void:
 ## offered. "" when armed, else why not (nothing is armed).
 func aim_for(code: String) -> String:
 	if session.kernel.state == null:
-		return "No reign is under way."
+		return Words.say(session.kernel.data, session.kernel.state, "ui.map.no_reign")
 	var why := _refusal("ARMY_MARCH", code)
 	if why != "":
 		return why
@@ -821,7 +820,7 @@ func _start_supply_pick(code: String) -> void:
 	_map_set("supply_preview", PackedVector2Array())
 	if _map != null and "aiming" in _map:
 		_map.set("aiming", true)   # the next left click only says where it landed
-	session.publish_news("%s — click a lit town to supply it from." % _name_of(code))
+	session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_town_to_supply", {"who": _name_of(code)}))
 
 
 func _end_supply_pick() -> void:
@@ -846,7 +845,7 @@ func _on_supply_ground(pack_px: Vector2, at: Vector2) -> void:
 	var town := ArmySystem.town_at(session.kernel.data, pack_px)
 	var pick: Dictionary = _map.get("supply_pick") if _map != null and "supply_pick" in _map else {}
 	if town == "" or not pick.has(town):
-		session.publish_news("Click a lit town of the realm.")
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.click_lit_town"))
 		return
 	if not Msg.is_ok(pick[town]):
 		session.publish_news(Words.text(session.kernel.data, session.kernel.state, pick[town]))
@@ -865,7 +864,7 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 	var km := SupplyLines.road_km(session.kernel.data, route)
 	var reg := Units.row(session.kernel.data, _supply_for, session.kernel.state)
 	var use := ArmySystem.supply_use(session.kernel.data, reg, session.kernel.state)
-	var row: Dictionary = session.kernel.data.army_supply_orders.get("confirm", {"label": "{rate}× — {fee} gold a day", "hint": ""})
+	var row: Dictionary = session.kernel.data.army_supply_orders.get("confirm", {"label": "", "hint": ""})
 	# the road's length and its robbers (marks and hazards), read once on the pick
 	var robbed := SupplySystem.road_loss(session.kernel.data, session.kernel.state, _supply_for, route)
 	@warning_ignore("integer_division")
@@ -902,7 +901,7 @@ func _send_supply(rate: int) -> void:
 ## figures, the first that may march leading. "" when it opened, else why not.
 func plan_group(codes: Array, routes: Dictionary, dest: Vector2, at: Vector2) -> String:
 	if session.kernel.state == null:
-		return "No reign is under way."
+		return Words.say(session.kernel.data, session.kernel.state, "ui.map.no_reign")
 	_end_supply_pick()
 	_edit_hold = {}   # a new arrow drawn for the selection drops a front's hold
 	var why := {}
@@ -953,7 +952,7 @@ func _fit_route(code: String, dest: Vector2, route: Array) -> Dictionary:
 	why = _place_why(code, dest, kept)
 	if why == "" and kept.size() < route.size():
 		var n := route.size() - kept.size()
-		session.publish_news("%s: %d waypoint%s it cannot be sent to left out." % [_name_of(code), n, "" if n == 1 else "s"])
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.waypoints_left_out", {"who": _name_of(code), "n": n}))
 	return {"wps": kept, "why": why}
 
 
@@ -1011,9 +1010,9 @@ func _group_rows() -> Array:
 			for r: Dictionary in MarchPlan.carry_rows(session.kernel.data, session.kernel.state, c, _pending, _wps_of(c)):
 				if int(r["days"]) == carry:
 					var arrive := int(r["arrive"])
-					row["line"] = "%d day%s · %s supplies" % [arrive, "" if arrive == 1 else "s", UiPalette.format_int(int(r["units"]))]
+					row["line"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.supply_line", {"n": arrive, "units": UiPalette.format_int(int(r["units"]))})
 					var short := int(r["short"])
-					row["short"] = "runs %d day%s short" % [short, "" if short == 1 else "s"] if short > 0 else ""
+					row["short"] = Words.say(session.kernel.data, session.kernel.state, "ui.map.runs_short", {"n": short}) if short > 0 else ""
 		out.append(row)
 	return out
 
@@ -1069,10 +1068,10 @@ func _open_supply() -> void:
 	var lead := String(many[0])
 	var now := String(SupplyLines.line(session.kernel.state, lead).get("town", ""))
 	var rows: Dictionary = session.kernel.data.army_supply_orders
-	var first := {"town": "", "label": String(rows.get("march_none", {}).get("label", "No supply point")), "why": ""}
+	var first := {"town": "", "label": String(rows.get("march_none", {}).get("label", "")), "why": ""}
 	var keep := true   # the current town may go on serving: not ahead of any column
 	if now != "":
-		first["label"] = String(rows.get("march_keep", {}).get("label", "{town} (now)")).format(
+		first["label"] = String(rows.get("march_keep", {}).get("label", "")).format(
 			{"town": String(session.kernel.data.burgs.get(now, {}).get("label", now))})
 		for c: String in many:
 			var ahead := SupplyLines.mark_ahead(session.kernel.data, session.kernel.state, c, {now: Msg.ok()})
@@ -1159,8 +1158,8 @@ func _supply_words(town: String) -> String:
 		fee += SupplyLines.day_fee_milli(session.kernel.data, session.kernel.state, c, town, _rate_of(c), km)
 	var row: Dictionary = session.kernel.data.army_supply_orders.get("march_figures", {})
 	var wd := SupplyLines.wagon_days(session.kernel.data, km)
-	return String(row.get("label", "{km} km · wagons {wagon_days} · {loss}% lost · {fee} gold a day")).format({
-		"km": km, "wagon_days": "%d day%s" % [wd, "" if wd == 1 else "s"], "loss": loss, "fee": SupplyLines.gold_words(fee)})
+	return String(row.get("label", "")).format({
+		"km": km, "wagon_days": Words.say(session.kernel.data, session.kernel.state, "ui.map.days", {"n": wd}), "loss": loss, "fee": SupplyLines.gold_words(fee)})
 
 
 ## Test seam: the supply town chosen on the confirm, "" none.

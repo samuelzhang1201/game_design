@@ -2772,3 +2772,23 @@ the sections match codes only. A row's node is `Field_<code>`. The sections tabl
   `fact_card_sections.csv`.
 - `Intel.place_label` and `BattleSystem.place_label` return a Variant: hand it on, or word
   it with `Words.text`; never `String()` it.
+
+## Step 22d2 — the map's menus and panels word their own lines
+
+**Date:** 2026-12-10. Issue #564.
+
+| Before | After |
+|---|---|
+| the map's order menus, the march confirmation and the detail panel wrote their own English (`"The march is given up."`, `"Form army — %d regiments"`, a building's yield) | lines of `locale/en.po` (`ui.map.*`), said with `Words.say(data, state, key, params)`; a count is `n` and reads the plural form |
+| `Words`: `text` only | `Words.say`: a screen's own line, `Words.text(Msg.make(key, params))` in one call |
+| a building's yield: Strings joined with ", " | each part a message, joined as a list (`items`) |
+| the menus' English fallbacks for rows of `army_route_orders.csv` and `army_supply_orders.csv` | `""`: the tables always hold those rows |
+
+`test_message_guard` checks that no script in `scripts/ui/map/` holds a string of two
+words or more outside a comment or a developer call; each later part of 22d adds its
+folders. The army group's rows are named `Field_men` and `Field_slowest`.
+
+### Breaking changes for anyone with work in progress
+
+- A new line in `scripts/ui/map/` is a `ui.map.*` key said with `Words.say`; a literal
+  sentence there fails `test_message_guard`.

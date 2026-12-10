@@ -354,7 +354,7 @@ func show_card(card: Dictionary) -> void:
 		# the way to the whole host
 		var host := Button.new()
 		host.name = "TheHost"
-		host.text = "The Host — all regiments"
+		host.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.the_host")
 		host.focus_mode = Control.FOCUS_NONE
 		host.theme_type_variation = &"CardCommandSmall"
 		host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -374,7 +374,7 @@ func show_card(card: Dictionary) -> void:
 	else:
 		# The intel rows above stand in for the hint once there is something
 		# to report; only a card with nothing at all still says so.
-		_hint.text = "Little more is known of foreign land."
+		_hint.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.little_known")
 		_hint.visible = (card.get("intel", []) as Array).is_empty()
 	_fill_orders(card, known)
 
@@ -383,12 +383,12 @@ func show_card(card: Dictionary) -> void:
 func _fill_boxes(card: Dictionary) -> void:
 	var features: Array = card.get("features", [])
 	if not features.is_empty():
-		_features.add_child(_line("Features", &"CardLabel"))
+		_features.add_child(_line(Words.say(session.kernel.data, session.kernel.state, "card.field.features"), &"CardLabel"))
 		for key in features:
 			_features.add_child(ResourceIcon.create(String(key)))
 	var production: Array = card.get("production", [])
 	if not production.is_empty():
-		_production.add_child(_line("Production", &"CardLabel"))
+		_production.add_child(_line(Words.say(session.kernel.data, session.kernel.state, "card.field.production"), &"CardLabel"))
 		for i in mini(production.size(), int(session.kernel.data.bal("province_card_max_goods"))):
 			var p: Dictionary = production[i]
 			var row := HBoxContainer.new()
@@ -635,7 +635,7 @@ func _fill_army_group(card: Dictionary) -> void:
 	var same := not group.is_empty() and mine.size() == (group["codes"] as Array).size() \
 		and mine.all(func(c: String) -> bool: return (group["codes"] as Array).has(c))
 	if mine.size() >= int(session.kernel.data.bal("army_group_min_members")) and not same:
-		_army_button("FormArmy", "Form army — %d regiments" % mine.size(), func() -> void:
+		_army_button("FormArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.form", {"n": mine.size()}), func() -> void:
 			var out: Dictionary = await session.ask(&"form_army_group", [mine])
 			if not bool(out["ok"]):
 				_hint.text = Words.text(session.kernel.data, session.kernel.state, out["error"])
@@ -646,13 +646,13 @@ func _fill_army_group(card: Dictionary) -> void:
 		return
 	if same:
 		_title.text = String(group["name"])
-		_subtitle.text = "Army of %s" % String((session.kernel.data.kingdoms.get(String(card.get("kingdom_code", "")), {})
-			as Dictionary).get("label", ""))
+		_subtitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.army_of", {"name": String((session.kernel.data.kingdoms.get(String(card.get("kingdom_code", "")), {})
+			as Dictionary).get("label", ""))})
 		_subtitle.visible = true
-	var head := _section_head({"section": "army_group", "label": "Regiments" if same else String(group["name"])})
+	var head := _section_head({"section": "army_group", "label": Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else String(group["name"])})
 	head.text += " (%d)" % (group["codes"] as Array).size()
-	_fields.add_child(_field_row("Men", _line(UiPalette.format_int(int(group["men"])))))
-	_fields.add_child(_field_row("Slowest", _line("%d km a day" % roundi(float(group["slowest_km"])))))
+	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.men"), _line(UiPalette.format_int(int(group["men"]))), "men"))
+	_fields.add_child(_field_row(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.slowest"), _line(Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.km_day", {"km": roundi(float(group["slowest_km"]))})), "slowest"))
 	for n in (group["labels"] as Array).size():
 		var l := _line(String(group["labels"][n]))
 		l.name = "Member_%d" % n
@@ -667,9 +667,9 @@ func _fill_army_group(card: Dictionary) -> void:
 	row.name = "ArmyCommands"
 	_fields.add_child(row)
 	var codes: Array = group["codes"]
-	_army_button("SelectArmy", "Select", func() -> void: armies_requested.emit(codes), row)
+	_army_button("SelectArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.select"), func() -> void: armies_requested.emit(codes), row)
 	var id := String(group["id"])
-	_army_button("DisbandArmy", "Disband", func() -> void:
+	_army_button("DisbandArmy", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.disband"), func() -> void:
 		session.send(&"disband_army_group", [id])
 		_redraw_army(String(card["code"])), row)
 	if same:
@@ -828,14 +828,13 @@ func _fill_slots(card: Dictionary) -> void:
 				icon.modulate.a = session.kernel.data.bal("ui_slot_work_alpha")
 				var days := Label.new()
 				days.name = "Days"
-				days.text = "%dd" % int(entry["days_left"])
+				days.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.days_short", {"days": int(entry["days_left"])})
 				days.theme_type_variation = &"CardSmall"
 				days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				column.add_child(box)
 				column.add_child(days)
 				var artisan_pct := int(entry.get("artisan_pct", 0))
-				box.tooltip_text = "%s — %d days to go%s" % [label, int(entry["days_left"]),
-					(" (artisans: +%d%%)" % artisan_pct) if artisan_pct > 0 else ""]
+				box.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.building_artisans", {"name": label, "n": int(entry["days_left"]), "pct": artisan_pct}) if artisan_pct > 0 else Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.building", {"name": label, "n": int(entry["days_left"])})
 			elif (card.get("idle", {}) as Dictionary).has(code):
 				# An idle building (LEDGER M5: its inputs went unpaid) is its
 				# art dimmed with the word under it, like a work's days, and
@@ -844,7 +843,7 @@ func _fill_slots(card: Dictionary) -> void:
 				icon.modulate.a = session.kernel.data.bal("ui_slot_idle_alpha")
 				var word := Label.new()
 				word.name = "Idle"
-				word.text = "idle"
+				word.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.idle")
 				word.theme_type_variation = &"CardWarn"
 				word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				word.tooltip_text = why
@@ -876,7 +875,7 @@ func _fill_slots(card: Dictionary) -> void:
 			plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			box.add_child(plus)
-			box.tooltip_text = "An empty slot: build below"
+			box.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.empty")
 			column.add_child(box)
 		_slots.add_child(column)
 
@@ -917,14 +916,14 @@ func _add_build_menu(builds: Array) -> void:
 			first_ok = i
 	var go := Button.new()
 	go.name = "BuildButton"
-	go.text = "BUILD"
+	go.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.build")
 	go.focus_mode = Control.FOCUS_NONE
 	go.theme_type_variation = &"CardCommandSmall"
 	go.text = UiPalette.command_label(go.text)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sync := func(index: int) -> void:
 		var chosen: Dictionary = menu.get_item_metadata(index) if index >= 0 else {}
-		var err := Words.text(session.kernel.data, session.kernel.state, chosen.get("error", "")) if not chosen.is_empty() else "Nothing can be built here"
+		var err := Words.text(session.kernel.data, session.kernel.state, chosen.get("error", "")) if not chosen.is_empty() else Words.say(session.kernel.data, session.kernel.state, "ui.map.nothing_to_build")
 		go.disabled = chosen.is_empty() or err != ""
 		go.tooltip_text = err if err != "" else building_tooltip(session.kernel.data, String((chosen["params"] as Dictionary)["building"]))
 	menu.item_selected.connect(sync)
@@ -947,35 +946,36 @@ func _add_build_menu(builds: Array) -> void:
 ## "Mill — +6 grain a month, tax +5%, output +15%, +2 civil goods a month".
 static func building_tooltip(data: DataRepository, code: String) -> String:
 	var row: Dictionary = data.manor_buildings.get(code, {})
-	var parts: Array[String] = []
+	var parts: Array = []
 	var units := int(float(row.get("produce_units", 0)))
 	var good := String(row.get("produce_good", ""))
 	if units > 0 and good != "":
-		parts.append("+%d %s a month" % [units,
-			String(data.world_row("economy", "goods", good).get("label", good)).to_lower()])
+		parts.append(Msg.make("ui.map.yield.produce", {"units": units,
+			"good": String(data.world_row("economy", "goods", good).get("label", good)).to_lower()}))
 	var pct := func(key: String) -> int: return roundi(float(row.get(key, 0)) * 100.0)
 	if pct.call("tax_bonus") != 0:
-		parts.append("tax %+d%%" % pct.call("tax_bonus"))
+		parts.append(Msg.make("ui.map.yield.tax", {"pct_signed": pct.call("tax_bonus")}))
 	if pct.call("output_bonus") != 0:
-		parts.append("output %+d%%" % pct.call("output_bonus"))
+		parts.append(Msg.make("ui.map.yield.output", {"pct_signed": pct.call("output_bonus")}))
 	if float(row.get("defence_bonus", 0)) != 0.0:
-		parts.append("defence %+d" % int(float(row.get("defence_bonus", 0))))
+		parts.append(Msg.make("ui.map.yield.defence", {"value_signed": int(float(row.get("defence_bonus", 0)))}))
 	if float(row.get("gold_per_tick", 0)) != 0.0:
-		parts.append("%+d gold a month" % int(float(row.get("gold_per_tick", 0))))
+		parts.append(Msg.make("ui.map.yield.gold", {"gold_signed": int(float(row.get("gold_per_tick", 0)))}))
 	if float(row.get("grain_per_tick", 0)) != 0.0:
-		parts.append("%+d civil goods a month" % int(float(row.get("grain_per_tick", 0))))
+		parts.append(Msg.make("ui.map.yield.civil", {"units_signed": int(float(row.get("grain_per_tick", 0)))}))
 	if float(row.get("church_bonus", 0)) != 0.0:
-		parts.append("church %+.1f a month" % float(row.get("church_bonus", 0)))
+		parts.append(Msg.make("ui.map.yield.church", {"value_tenths": roundi(float(row.get("church_bonus", 0)) * 10.0)}))
 	if float(row.get("contentment_per_tick", 0)) != 0.0:
-		parts.append("contentment %+.1f a month" % float(row.get("contentment_per_tick", 0)))
+		parts.append(Msg.make("ui.map.yield.contentment", {"value_tenths": roundi(float(row.get("contentment_per_tick", 0)) * 10.0)}))
 	if float(row.get("unrest_per_tick", 0)) != 0.0:
-		parts.append("unrest %+.1f a month" % float(row.get("unrest_per_tick", 0)))
-	var needs: Array[String] = []
+		parts.append(Msg.make("ui.map.yield.unrest", {"value_tenths": roundi(float(row.get("unrest_per_tick", 0)) * 10.0)}))
+	var needs: Array = []
 	for p in MapManors.building_prereqs(data, code):
 		needs.append(String((data.manor_buildings.get(p, {}) as Dictionary).get("label", p)).to_lower())
-	var text := "%s — %s" % [String(row.get("label", code)), ", ".join(parts) if not parts.is_empty() else "no yield"]
+	var name := String(row.get("label", code))
+	var text := Words.say(data, null, "ui.map.yield.line", {"name": name, "items": parts}) if not parts.is_empty() else Words.say(data, null, "ui.map.yield.none", {"name": name})
 	if not needs.is_empty():
-		text += " (needs %s)" % ", ".join(needs)
+		text += Words.say(data, null, "ui.map.yield.needs", {"items": needs})
 	return text
 
 
@@ -1198,7 +1198,7 @@ func _stat_row(st: Dictionary, per_month := false) -> HBoxContainer:
 	var name_l := Label.new()
 	name_l.text = String((session.kernel.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
 	if key.begins_with("weather_"):
-		name_l.text = "Weather"
+		name_l.text = Words.say(session.kernel.data, session.kernel.state, "card.field.weather")
 	name_l.theme_type_variation = &"CardStatName"
 	name_l.custom_minimum_size = Vector2(session.kernel.data.bal("ui_manor_row_label_px"), 0)
 	name_l.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1230,11 +1230,11 @@ func _fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_m
 		return
 	var target := into if into != null else _rates
 	if headed:
-		target.add_child(_line("Output a month", &"CardLabel"))
+		target.add_child(_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.card.output_month"), &"CardLabel"))
 	for r: Dictionary in rates:
 		var good := String(r["good"])
-		var tip := "%s — %d units a month, worth %d gold to the %s goods" % [
-			String(r["label"]), int(r["units"]), int(r["gold"]), String(r["pool"])]
+		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.map.card.rate_tip", {"name": String(r["label"]),
+			"units": int(r["units"]), "gold": int(r["gold"]), "pool_name": String(r["pool"])})
 		var row := HBoxContainer.new()
 		row.name = "Rate_" + good
 		row.add_theme_constant_override("separation", 6)
@@ -1280,7 +1280,7 @@ func _fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_m
 			rate_l.text = UiPalette.format_int(int(r["units"]))
 			rate_l.theme_type_variation = &"CardFigure"
 		else:
-			rate_l.text = "+%d / mo" % int(r["units"])
+			rate_l.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.rate_short", {"units": int(r["units"])})
 			rate_l.theme_type_variation = &"CardGood"
 		rate_l.mouse_filter = Control.MOUSE_FILTER_PASS
 		rate_l.tooltip_text = tip

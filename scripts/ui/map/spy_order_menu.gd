@@ -43,7 +43,7 @@ func _open_at(pack_px: Vector2, at: Vector2) -> void:
 	var fee := CourierSystem.fee_gold(session.kernel.data, CourierSystem.SPY)
 	# day-ends, the day now running the first, as the ride counts them
 	var days := CourierSystem.spy_eta_days(session.kernel.data, session.kernel.state, pack_px)
-	add_item("Send a spy here — ≈%d day%s · %d gold" % [days, "" if days == 1 else "s", fee], SEND)
+	add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.spy.send", {"n": days, "gold": fee}), SEND)
 	set_item_tooltip(0, Words.text(session.kernel.data, session.kernel.state, Intel.place_label(session.kernel.data, session.kernel.state, pack_px)))
 	# The kernel decides (ActionSystem.validate): a refused spy shows greyed, with its reason.
 	var why := ActionSystem.new(session.kernel.data).validate(

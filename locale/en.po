@@ -3698,6 +3698,232 @@ msgstr "the realm's stores"
 msgid "supply.refill.tops_up"
 msgstr "{Town} tops it up"
 
+msgid "ui.map.army.awaits_orders"
+msgstr "{who} awaits its orders — click where to send it."
+
+#. the map's menus and panels: their own lines (MapDetailPanel, the order menus, the march confirmation; I18N step 22d2)
+msgid "ui.map.army.battlefield_orders"
+msgstr "Battlefield orders…"
+
+msgid "ui.map.army.click_lit_town"
+msgstr "Click a lit town of the realm."
+
+msgid "ui.map.army.click_next"
+msgstr "{who} — click where the march goes next."
+
+msgid "ui.map.army.click_town_to_supply"
+msgstr "{who} — click a lit town to supply it from."
+
+msgid "ui.map.army.courier_will_ride"
+msgstr "A courier will ride for {who} when time runs."
+
+msgid "ui.map.army.draft_struck"
+msgstr "{who}'s draft is struck out."
+
+msgid "ui.map.army.halt_pencilled"
+msgstr "A halt for {who} is pencilled in."
+
+msgid "ui.map.army.march_given_up"
+msgstr "The march is given up."
+
+msgid "ui.map.army.march_pencilled"
+msgstr "{who}'s march is pencilled in."
+
+msgid "ui.map.army.march_title"
+msgstr "{who} to {place}"
+
+msgid "ui.map.army.march_withdrawn_time"
+msgstr "Time runs — the march order is withdrawn."
+
+msgid "ui.map.army.marches_pencilled"
+msgid_plural "ui.map.army.marches_pencilled"
+msgstr[0] "The march of {n} unit is pencilled in."
+msgstr[1] "The march of {n} units is pencilled in."
+
+msgid "ui.map.army.no_supply_point"
+msgstr "No supply point is chosen."
+
+msgid "ui.map.army.order_withdrawn"
+msgstr "The order is withdrawn."
+
+msgid "ui.map.army.sub_arrives"
+msgid_plural "ui.map.army.sub_arrives"
+msgstr[0] " · arrives in {n} day"
+msgstr[1] " · arrives in {n} days"
+
+msgid "ui.map.army.sub_waypoints"
+msgid_plural "ui.map.army.sub_waypoints"
+msgstr[0] " · {n} waypoint"
+msgstr[1] " · {n} waypoints"
+
+msgid "ui.map.army.supply_withdrawn"
+msgstr "The supply order is withdrawn."
+
+msgid "ui.map.army.supply_withdrawn_time"
+msgstr "Time runs — the supply order is withdrawn."
+
+msgid "ui.map.army.units"
+msgid_plural "ui.map.army.units"
+msgstr[0] "{n} unit"
+msgstr[1] "{n} units"
+
+msgid "ui.map.army.waypoints_left_out"
+msgid_plural "ui.map.army.waypoints_left_out"
+msgstr[0] "{who}: {n} waypoint it cannot be sent to left out."
+msgstr[1] "{who}: {n} waypoints it cannot be sent to left out."
+
+msgid "ui.map.army.will_set_out"
+msgstr "{who} will set out when time runs."
+
+msgid "ui.map.army_group.army_of"
+msgstr "Army of {name}"
+
+msgid "ui.map.army_group.disband"
+msgstr "Disband"
+
+msgid "ui.map.army_group.form"
+msgid_plural "ui.map.army_group.form"
+msgstr[0] "Form army — {n} regiment"
+msgstr[1] "Form army — {n} regiments"
+
+msgid "ui.map.army_group.km_day"
+msgstr "{km} km a day"
+
+msgid "ui.map.army_group.men"
+msgstr "Men"
+
+msgid "ui.map.army_group.regiments"
+msgstr "Regiments"
+
+msgid "ui.map.army_group.select"
+msgstr "Select"
+
+msgid "ui.map.army_group.slowest"
+msgstr "Slowest"
+
+msgid "ui.map.build"
+msgstr "BUILD"
+
+msgid "ui.map.card.little_known"
+msgstr "Little more is known of foreign land."
+
+msgid "ui.map.card.output_month"
+msgstr "Output a month"
+
+msgid "ui.map.card.rate_short"
+msgstr "+{units} / mo"
+
+msgid "ui.map.card.rate_tip"
+msgstr "{name} — {units} units a month, worth {gold} gold to the {pool_name} goods"
+
+msgid "ui.map.card.the_host"
+msgstr "The Host — all regiments"
+
+msgid "ui.map.days"
+msgid_plural "ui.map.days"
+msgstr[0] "{n} day"
+msgstr[1] "{n} days"
+
+msgid "ui.map.king.confirm"
+msgstr "Confirm · {gold} gold"
+
+msgid "ui.map.king.follow"
+msgstr "Follow {who} · {gold} gold"
+
+msgid "ui.map.king.issue_orders"
+msgstr "Issue regiment orders…"
+
+msgid "ui.map.king.leave"
+msgstr "Leave regiment · {gold} gold"
+
+msgid "ui.map.king.pause_to_choose"
+msgstr "Pause the clock to choose a destination."
+
+msgid "ui.map.king.safe_departure"
+msgstr "Safe departure · {gold} gold"
+
+msgid "ui.map.king.travel"
+msgstr "Travel… · {gold} gold"
+
+msgid "ui.map.no_reign"
+msgstr "No reign is under way."
+
+msgid "ui.map.nothing_to_build"
+msgstr "Nothing can be built here"
+
+msgid "ui.map.runs_short"
+msgid_plural "ui.map.runs_short"
+msgstr[0] "runs {n} day short"
+msgstr[1] "runs {n} days short"
+
+msgid "ui.map.slot.building"
+msgid_plural "ui.map.slot.building"
+msgstr[0] "{name} — {n} day to go"
+msgstr[1] "{name} — {n} days to go"
+
+msgid "ui.map.slot.building_artisans"
+msgid_plural "ui.map.slot.building_artisans"
+msgstr[0] "{name} — {n} day to go (artisans: +{pct}%)"
+msgstr[1] "{name} — {n} days to go (artisans: +{pct}%)"
+
+msgid "ui.map.slot.days_short"
+msgstr "{days}d"
+
+msgid "ui.map.slot.empty"
+msgstr "An empty slot: build below"
+
+msgid "ui.map.slot.idle"
+msgstr "idle"
+
+msgid "ui.map.spy.send"
+msgid_plural "ui.map.spy.send"
+msgstr[0] "Send a spy here — ≈{n} day · {gold} gold"
+msgstr[1] "Send a spy here — ≈{n} days · {gold} gold"
+
+msgid "ui.map.supplies"
+msgstr "{units} supplies"
+
+msgid "ui.map.supply_line"
+msgid_plural "ui.map.supply_line"
+msgstr[0] "{n} day · {units} supplies"
+msgstr[1] "{n} days · {units} supplies"
+
+msgid "ui.map.yield.church"
+msgstr "church {value_tenths} a month"
+
+msgid "ui.map.yield.civil"
+msgstr "{units_signed} civil goods a month"
+
+msgid "ui.map.yield.contentment"
+msgstr "contentment {value_tenths} a month"
+
+msgid "ui.map.yield.defence"
+msgstr "defence {value_signed}"
+
+msgid "ui.map.yield.gold"
+msgstr "{gold_signed} gold a month"
+
+msgid "ui.map.yield.line"
+msgstr "{name} — {items}"
+
+msgid "ui.map.yield.needs"
+msgstr " (needs {items})"
+
+msgid "ui.map.yield.none"
+msgstr "{name} — no yield"
+
+msgid "ui.map.yield.output"
+msgstr "output {pct_signed}%"
+
+msgid "ui.map.yield.produce"
+msgstr "+{units} {good} a month"
+
+msgid "ui.map.yield.tax"
+msgstr "tax {pct_signed}%"
+
+msgid "ui.map.yield.unrest"
+msgstr "unrest {value_tenths} a month"
+
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"
 
