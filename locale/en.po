@@ -4455,6 +4455,9 @@ msgstr "Has a matter to put before you"
 msgid "ui.seal.waiting"
 msgstr "Waiting to be heard: {items}"
 
+msgid "ui.settings.auto"
+msgstr "Auto"
+
 msgid "ui.settings.dev_off"
 msgstr "Dev mode: Off"
 
@@ -4469,6 +4472,22 @@ msgstr "FPS: On"
 
 msgid "ui.settings.frame_rate"
 msgstr "Frame rate: {fps}"
+
+msgid "ui.settings.graphics"
+msgstr "Graphics: {tier}"
+
+msgid "ui.settings.language"
+msgstr "Language: {name}"
+
+#. the language's own name, in itself: each table names the language it holds (GameSettings, I18N step 23a)
+msgid "ui.settings.language_name"
+msgstr "English"
+
+msgid "ui.settings.music_off"
+msgstr "Music: Off"
+
+msgid "ui.settings.music_on"
+msgstr "Music: On"
 
 msgid "ui.settings.unlimited"
 msgstr "Unlimited"

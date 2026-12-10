@@ -109,6 +109,22 @@ func _sources() -> String:
 	return src
 
 
+## Every language's table holds the same lines as the English one (I18N.md §4):
+## a language a player may choose (GameSettings.languages) never reads a key
+## raw for want of a line.
+func test_every_table_holds_the_english_lines() -> void:
+	var english: Array = _table().keys().filter(func(k: String) -> bool: return k != "")
+	english.sort()
+	for file: String in ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()):
+		var tr := load(file) as Translation
+		assert_not_null(tr, file + " loads")
+		if tr == null:
+			continue
+		var ids: Array = Array(tr.get_message_list()).filter(func(k: String) -> bool: return k != "")
+		ids.sort()
+		assert_eq(ids, english, file + " holds the English table's lines")
+
+
 ## Every key the code names is in the English table; every line of the table
 ## is named by the code — by a literal, by a computed prefix, or (the laws
 ## screen's words) by `_word("<w>")` for law.<w>.

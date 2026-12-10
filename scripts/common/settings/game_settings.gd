@@ -1,26 +1,30 @@
 class_name GameSettings
 extends RefCounted
-## The player's settings — Music, Graphics, Frame rate, FPS, Dev mode — the
+## The player's settings — Music, Graphics, Frame rate, FPS, Dev mode, Language — the
 ## rows the title and the pause menu share (游戏开始的UI和游戏
 ## 内的menu功能要一致), remembered in `path` across sessions. This class keeps
 ## the values, the file and the rows' words; what a setting changes in the
 ## running game (the music, the counter, the map) is GameRoot's, on `changed`.
 
-## A setting turned: "music", "quality", "frame_cap", "fps" or "dev".
+## A setting turned: "music", "quality", "frame_cap", "fps", "dev" or "language".
 signal changed(kind: String)
 
 ## Where the settings are remembered. The suite's pre-run hook points it into
 ## its own directory.
 static var path := "user://settings.cfg"
 
-const KINDS: Array[String] = ["music", "quality", "frame_cap", "fps", "dev"]
+const KINDS: Array[String] = ["music", "quality", "frame_cap", "fps", "dev", "language"]
 const BUTTON_NAMES := {"music": "MusicToggle", "quality": "GraphicsQuality", "frame_cap": "FrameCap",
-	"fps": "FpsToggle", "dev": "DevMode"}
+	"fps": "FpsToggle", "dev": "DevMode", "language": "Language"}
+## The language the game starts in, the translations' fallback
+## (project.godot, internationalization/locale/fallback).
+const DEFAULT_LANGUAGE := "en"
 
 var __balance: Dictionary
 var __music_on := true
 var __dev_mode := false
 var __show_fps := false
+var __language := DEFAULT_LANGUAGE
 ## The rows made so far, {button, kind}: each is relabelled when its setting turns.
 var __rows: Array = []
 
@@ -34,6 +38,10 @@ func load_saved(balance: Dictionary) -> void:
 		__music_on = bool(cfg.get_value("audio", "music", true))
 		__dev_mode = bool(cfg.get_value("game", "dev_mode", false))
 		__show_fps = bool(cfg.get_value("graphics", "show_fps", false))
+		__language = String(cfg.get_value("game", "language", DEFAULT_LANGUAGE))
+	if not __language in languages():
+		__language = DEFAULT_LANGUAGE
+	TranslationServer.set_locale(__language)
 
 func music_on() -> bool:
 	return __music_on
@@ -60,6 +68,33 @@ func quality_here() -> String:
 ## The frame-rate cap (FrameCap).
 func frame_cap() -> int:
 	return FrameCap.setting(path, __balance)
+
+## The language the player chose: a locale with a translation file loaded.
+func language() -> String:
+	return __language
+
+## The locales the player may choose from: each one whose translation file is
+## loaded (locale/<lang>.po, listed in project.godot), in order.
+static func languages() -> Array[String]:
+	var out: Array[String] = []
+	for l: String in TranslationServer.get_loaded_locales():
+		if not l in out:
+			out.append(l)
+	out.sort()
+	return out
+
+## Speaks `code` from now on: every line looked up after this reads in it,
+## and the model is asked to write in it (PromptBuilder.language_line).
+func set_language(code: String) -> void:
+	__language = code if code in languages() else DEFAULT_LANGUAGE
+	TranslationServer.set_locale(__language)
+	__remember("game", "language", __language)
+	__turned("language")
+
+## The next language in languages().
+func cycle_language() -> void:
+	var all := languages()
+	set_language(all[(all.find(__language) + 1) % all.size()] if not all.is_empty() else DEFAULT_LANGUAGE)
 
 func set_music_on(on: bool) -> void:
 	__music_on = on
@@ -97,10 +132,12 @@ func cycle_frame_cap() -> void:
 func label(kind: String) -> String:
 	match kind:
 		"music":
-			return "Music: On" if __music_on else "Music: Off"
+			return Words.say(null, null, "ui.settings.music_on") if __music_on else Words.say(null, null, "ui.settings.music_off")
 		"quality":
 			var s := quality()
-			return "Graphics: %s" % (s.capitalize() if s != Map3DQuality.AUTO else "Auto")
+			return Words.say(null, null, "ui.settings.graphics", {"tier": s.capitalize() if s != Map3DQuality.AUTO else Words.say(null, null, "ui.settings.auto")})
+		"language":
+			return Words.say(null, null, "ui.settings.language", {"name": Words.say(null, null, "ui.settings.language_name")})
 		"frame_cap":
 			return FrameCap.label(frame_cap())
 		"fps":
@@ -118,6 +155,8 @@ func press(kind: String) -> void:
 			cycle_frame_cap()
 		"fps":
 			set_show_fps(not __show_fps)
+		"language":
+			cycle_language()
 		_:
 			set_dev_mode(not __dev_mode)
 
@@ -127,16 +166,18 @@ func press(kind: String) -> void:
 func buttons() -> Array[Button]:
 	var out: Array[Button] = []
 	for kind: String in KINDS:
-		var b := menu_button(label(kind), press.bind(kind))
+		var b := menu_button(label(kind), press.bind(kind), BUTTON_NAMES[kind])
 		b.name = BUTTON_NAMES[kind]
 		__rows.append({"button": b, "kind": kind})
 		out.append(b)
 	return out
 
 ## A menu row in the game's command look.
-static func menu_button(text: String, handler: Callable) -> Button:
+## Its node is named `node_name` (a row's name never follows its words, which
+## change with the language), else by its words.
+static func menu_button(text: String, handler: Callable, node_name := "") -> Button:
 	var btn := Button.new()
-	btn.name = text.replace(" ", "")
+	btn.name = node_name if node_name != "" else text.replace(" ", "")
 	btn.text = text
 	btn.focus_mode = Control.FOCUS_NONE
 	UiPalette.command_button(btn)

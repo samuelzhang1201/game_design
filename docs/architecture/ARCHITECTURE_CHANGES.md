@@ -2857,3 +2857,20 @@ developer text. The scenes' own texts are step 23's.
   `ConversationScene.speaker_name`.
 - Every new line in the UI layer, the flow, `Words` or the settings is a `ui.*` key said
   with `Words.say`.
+
+## Step 23a — a language choice in the settings
+
+**Date:** 2026-12-10. Issue #581.
+
+| Before | After |
+|---|---|
+| the game spoke the fallback, `en`, with no way to choose | the settings' Language row (`GameSettings.language`, `languages`, `set_language`, `cycle_language`) offers each loaded table's locale; `TranslationServer.set_locale` applies it at launch and on a press; `settings.cfg` remembers it |
+| a menu row's node was named by its words (`"Start Game"` → `StartGame`) | by an explicit name (`GameSettings.menu_button(text, handler, node_name)`, `MainMenu._menu_button`), so a translated row keeps its name |
+| the Music and Graphics rows' words: English | `ui.settings.*` |
+
+`test_words` checks that every translation file listed in `project.godot` holds the same
+lines as `en.po`. A table names its own language in `ui.settings.language_name`.
+
+### Breaking changes for anyone with work in progress
+
+- `MainMenu._menu_button` takes the row's node name.
