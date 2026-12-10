@@ -2180,8 +2180,8 @@ other 370 → 365).
 **Date:** 2026-12-10. Issue #540. Every move of a regiment's people (`MilitaryRoster`) and
 every change of its command (`Commanders`, `UnitRoster`) carries a reason. The reason
 is kept in the event's receipt, the population line it costs (`world_log`), the
-commander history, a prisoner batch, and a battle round's results. About twenty kernel
-sources wrote it in English. After 19a the rest of step 19 is split into 19b
+commander history and a prisoner batch. About twenty kernel sources wrote it in
+English. After 19a the rest of step 19 is split into 19b
 (these), 19c (hazard labels) and 19d (task and warrant history, recruitment pauses).
 
 ### What changed
@@ -2189,20 +2189,26 @@ sources wrote it in English. After 19a the rest of step 19 is split into 19b
 | Before | After |
 |---|---|
 | `MilitaryRoster.mobilize` / `transition` / `transfer_units` / `activate` / `assign_commander`, `Commanders.assign` / `clear_unfit`, `UnitRoster.appoint` / `vacate`, `BattleSystem.apply_round`, `TownMilitia._release`: `reason: String`, a blank one refused by `strip_edges()` | `reason: Variant`; `Msg.is_blank` refuses a blank one; `PrisonerSystem._normalize` takes a String or a message |
-| desertion, wound recovery, hazard wounds, foraging harassment, a battle round, prisoners unguarded or accounted for, a surrender, a siege's hunger, a militia raised, broken or stood down, a paid assembly enlisted, completed and commanded, the opening command, a migration's and a split's appointment, a vacancy: English | `army.personnel.*` (19 keys); a battle's place and a hazard's label go in as given (the label is step 19c's) |
+| desertion, wound recovery, hazard wounds, foraging harassment, prisoners unguarded or accounted for, a surrender, a siege's hunger, a militia raised, broken or stood down, a paid assembly enlisted, completed and commanded, the opening command, a migration's and a split's appointment, a vacancy: English | `army.personnel.*` (18 keys); a hazard's label goes in as given (it is step 19c's) |
 | `UnitRoster.vacancy_reason`: a String | a String or a message, copied deep |
-| `MissiveWriter`'s round line: `String(r["reason"])` | the reason nested in the letter's message |
 
 No save change. Every reader takes a String too, so an older save's sentences stay
 as written. A receipt is never rewritten: `request_digest` hashes the request, reason
 included, and a message's canonical JSON is stable, so a message reason replays after a
 save (`test_military_receipts`). `test_message_guard`'s reason scan covers these calls;
 it found the migration's appointment reason in `MilitaryBootstrap`, which the survey had
-missed. The inventory: 1059 (saved 414 → 407, other 365 → 353).
+missed.
+
+A battle round's reason stays a sentence: the battle letter quotes it through its data
+template, and letters move in step 20 (as step 17 left the siege event's reason).
+`apply_round` takes a message all the same. 19a's `records` lines hold whole-number
+params, and `to_dict` wrote them as they stand, so a loaded record held floats and the
+save did not round-trip bit-exact. They now go through `encode_values` / `decode_values`
+(`test_save_load`). The inventory: 1060 (saved 414 → 408, other 365 → 353).
 
 ### Breaking changes for anyone with work in progress
 
 - A kernel call to a personnel or command function passes
   `Msg.make("army.personnel.<what>", {…})`.
-- A reader of a receipt's, a commander history's, a prisoner batch's or a battle
-  round's `reason` words it with `Words.text`.
+- A reader of a receipt's, a commander history's or a prisoner batch's `reason` words
+  it with `Words.text`.
