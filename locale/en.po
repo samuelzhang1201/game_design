@@ -270,6 +270,50 @@ msgstr "summer"
 msgid "calendar.season.winter"
 msgstr "winter"
 
+#. a map card's words (MapObjects: the town, province, manor, army and kingdom cards, their tooltips and orders; I18N step 21a)
+msgid "card.action.send_spy"
+msgstr "Send a spy"
+
+msgid "card.army.a_month"
+msgstr "{count} a month"
+
+msgid "card.army.awaiting_report"
+msgstr "Awaiting field report"
+
+msgid "card.army.days_out"
+msgid_plural "card.army.days_out"
+msgstr[0] "{n} day out"
+msgstr[1] "{n} days out"
+
+msgid "card.army.fleet_of"
+msgstr "Fleet of {kingdom}"
+
+msgid "card.army.in_hand"
+msgid_plural "card.army.in_hand"
+msgstr[0] "{n} day in hand"
+msgstr[1] "{n} days in hand"
+
+msgid "card.army.km_day"
+msgstr "{km} km a day"
+
+msgid "card.army.regiment_of"
+msgstr "Regiment of {kingdom}"
+
+msgid "card.army.wounded_short"
+msgstr "{men} ({wounded} wounded)"
+
+msgid "card.artisans"
+msgstr ", artisans of {province}: +{pct}%"
+
+msgid "card.ask.army_state"
+msgstr "What is the state of the {name}?"
+
+msgid "card.ask.what_known"
+msgstr "What do we know of {name}?"
+
+msgid "card.building_idle"
+msgstr "{name} ({why})"
+
 msgid "card.changed_hands_crown"
 msgstr "to the crown, tick {tick} ({reason})"
 
@@ -278,6 +322,314 @@ msgstr "to House {family}, tick {tick} ({reason})"
 
 msgid "card.changed_hands_province"
 msgstr "from {kingdom_from} to {kingdom_to}, tick {tick} ({reason})"
+
+msgid "card.chief_good"
+msgstr "{focus_label} — {units} {good_label} a month{settling}"
+
+msgid "card.chief_good_none"
+msgstr "none the land allows"
+
+msgid "card.estate"
+msgstr "{industry}, {size}"
+
+msgid "card.estate_named"
+msgstr "{estate_lower} — {industry}, {size}"
+
+msgid "card.estate_size"
+msgstr "size {tier} of {of}"
+
+msgid "card.gold"
+msgstr "{gold} gold"
+
+msgid "card.gold_month"
+msgstr "{gold} gold a month"
+
+msgid "card.hazard"
+msgstr "{hazard} ({hazard_kind}, {left})"
+
+msgid "card.holding"
+msgstr "{who} {count}"
+
+msgid "card.holdings"
+msgstr "{count} — {items}"
+
+msgid "card.holdings_one"
+msgstr "{count}, all {who}'s"
+
+msgid "card.house"
+msgstr "House {house}"
+
+msgid "card.kingdom.capital"
+msgstr "Capital: {town}"
+
+msgid "card.kingdom.court"
+msgstr "Court: {items}"
+
+msgid "card.kingdom.neighbors"
+msgstr "Neighbors: {items}"
+
+msgid "card.kingdom.no_neighbors"
+msgstr "Neighbors: —"
+
+msgid "card.kingdom.population"
+msgstr "Population: {people}"
+
+msgid "card.kingdom.provinces"
+msgstr "Provinces: {count}"
+
+msgid "card.kingdom.stance"
+msgstr "Stance: {what}"
+
+msgid "card.kingdom.towns"
+msgstr "Towns: {count}"
+
+msgid "card.kingdom.wealth"
+msgstr "Wealth: {what}"
+
+msgid "card.landmark.above"
+msgstr "{metres} m above the land around — +{pct}% in a fight against it"
+
+msgid "card.landmark.below"
+msgstr "{metres} m below the land around — −{pct}% fighting up out of it"
+
+msgid "card.landmark.garrison"
+msgstr "Garrison: supplies ×{times} ({tier})"
+
+msgid "card.lasting"
+msgstr "lasting"
+
+msgid "card.list"
+msgstr "{items}"
+
+msgid "card.months_left"
+msgid_plural "card.months_left"
+msgstr[0] "{n} month left"
+msgstr[1] "{n} months left"
+
+msgid "card.no_one"
+msgstr "no one"
+
+msgid "card.none"
+msgstr "none"
+
+msgid "card.order.build"
+msgstr "BUILD {what} — {civil} civil, {days}d"
+
+msgid "card.order.buy_purse"
+msgstr "BUY — {gold} gold from your purse"
+
+msgid "card.order.buy_treasury"
+msgstr "BUY — {gold} gold from the crown's treasury"
+
+msgid "card.order.demolish"
+msgstr "Pull down the {building} — {civil} civil goods back"
+
+msgid "card.order.hurry"
+msgstr "HURRY {what} — {gold}g"
+
+msgid "card.order.seize"
+msgstr "SEIZE BY FORCE"
+
+msgid "card.order.sell"
+msgstr "SELL — {gold} gold to your purse"
+
+msgid "card.order.work"
+msgstr "WORK {what} — {gold}g"
+
+msgid "card.people_town"
+msgstr "{people} ({town} stands in it)"
+
+msgid "card.population_towns"
+msgstr "{people} — {in_towns} in towns"
+
+msgid "card.settling"
+msgstr " (settling in, {pct}%)"
+
+msgid "card.slots_taken"
+msgstr "{used} of {of} taken"
+
+msgid "card.store.buys_at"
+msgstr "{pct}% over the market"
+
+msgid "card.store.crown"
+msgstr "the crown's"
+
+msgid "card.store.house"
+msgstr "house stock"
+
+msgid "card.store.last"
+msgstr "{days} days at today's draw"
+
+msgid "card.store.lines"
+msgstr "{count} from here"
+
+msgid "card.store.lord"
+msgstr "the lord's"
+
+msgid "card.store.part"
+msgstr "{whose} {amount}"
+
+msgid "card.store.whole"
+msgstr "{amount}"
+
+msgid "card.store.whole_one"
+msgstr "{amount}, all {whose}"
+
+msgid "card.store.whole_parts"
+msgstr "{amount} — {items}"
+
+msgid "card.supply.broken"
+msgstr "Line broken"
+
+msgid "card.supply.cut"
+msgstr "Cut"
+
+msgid "card.supply.cut_tip"
+msgstr "The road from {town} is cut by {kingdom}"
+
+msgid "card.supply.flowing_tip"
+msgstr "Supply point: {town} · {times}× · about {fee} gold a day · {km} km, {lost}% lost on the road"
+
+msgid "card.supply.from"
+msgstr "{town}"
+
+msgid "card.supply.none_tip"
+msgstr "No supply point — it eats what it carries"
+
+msgid "card.supply.none_tip_refill"
+msgstr "No supply point — it eats what it carries; {refill}"
+
+msgid "card.supply.ordered"
+msgstr "Ordered"
+
+msgid "card.supply.ordered_tip"
+msgstr "A courier rides to {town} with the supply warrant"
+
+msgid "card.supply.own"
+msgstr "Own stores"
+
+msgid "card.supply.riding"
+msgid_plural "card.supply.riding"
+msgstr[0] "wagons in {n} day"
+msgstr[1] "wagons in {n} days"
+
+msgid "card.supply.riding_tip"
+msgid_plural "card.supply.riding_tip"
+msgstr[0] "The first wagons from {town} arrive in {n} day"
+msgstr[1] "The first wagons from {town} arrive in {n} days"
+
+msgid "card.the_crown"
+msgstr "the crown"
+
+msgid "card.the_crown_cap"
+msgstr "The crown"
+
+msgid "card.tip.area"
+msgstr "Area — {area} {unit}²"
+
+msgid "card.tip.arrives"
+msgid_plural "card.tip.arrives"
+msgstr[0] "Arrives in {n} day over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground}) in clear weather"
+msgstr[1] "Arrives in {n} days over the ground and the weather on the way, any courier still riding with its orders included — {km} km a day here ({ground}) in clear weather"
+
+msgid "card.tip.asking"
+msgstr "Asking price — {gold} gold"
+
+msgid "card.tip.chief_good"
+msgstr "Chief good — {what}"
+
+msgid "card.tip.civil"
+msgstr "Civil goods — {gold} gold's worth a month"
+
+msgid "card.tip.defence"
+msgstr "Defence — how hard the manor is to take"
+
+msgid "card.tip.estate"
+msgstr "Estate — {what}"
+
+msgid "card.tip.headcount"
+msgstr "Headcount — {value}"
+
+msgid "card.tip.height"
+msgstr "Height — {metres} m, {tier}: supplies are used ×{times} here. In a fight each 100 m above the foe is +{pct}% (at most +{cap}%), and below it as much less"
+
+msgid "card.tip.held_by"
+msgstr "Held by — {who}"
+
+msgid "card.tip.land"
+msgstr "Land — how kindly the ground is to farming: {pct}%"
+
+msgid "card.tip.march"
+msgstr "March — {km} km a day here ({ground}): its slowest arm's pace, slowed by short supplies, low morale and little training, faster on a road and slower over rough ground"
+
+msgid "card.tip.morale"
+msgstr "Morale — {morale} of 100"
+
+msgid "card.tip.named"
+msgstr "{name} — {value}"
+
+msgid "card.tip.people"
+msgstr "People — {people} live on the manor"
+
+msgid "card.tip.people_town"
+msgstr "People — {people} live on the manor, its town included"
+
+msgid "card.tip.province"
+msgstr "Province — {what}"
+
+msgid "card.tip.quartered_in"
+msgstr "Quartered in {province}"
+
+msgid "card.tip.quartered_on"
+msgstr "Quartered on {ground_lower}"
+
+msgid "card.tip.seat"
+msgstr "Seat — the town of {town} stands in it"
+
+msgid "card.tip.sells_for"
+msgstr "Sells for — {gold} gold"
+
+msgid "card.tip.slots"
+msgstr "Building slots — {slots}; buildings: {buildings}"
+
+msgid "card.tip.strategic"
+msgstr "Strategic goods — {gold} gold's worth a month"
+
+msgid "card.tip.strength"
+msgstr "Strength — {what} against the realm's others of its kind"
+
+msgid "card.tip.tariff"
+msgstr ", {gold} of it the town's tariff"
+
+msgid "card.tip.tax"
+msgstr "Tax — {gold} gold a month{tariff}"
+
+msgid "card.tip.terrain"
+msgstr "Terrain — {what}"
+
+msgid "card.tip.training"
+msgstr "Training — {what}"
+
+msgid "card.tip.under_arms"
+msgstr "Under arms — {value}"
+
+msgid "card.tip.under_arms_wounded"
+msgstr "Under arms — {men}, of whom {wounded} are wounded"
+
+msgid "card.tip.value"
+msgstr "Value — {what}"
+
+msgid "card.tip.weather"
+msgstr "Weather — {what}"
+
+msgid "card.tip.weather_here"
+msgstr "Weather here — {what}"
+
+msgid "card.tip.wound_return"
+msgstr "{count} wounded return to the ranks each month"
+
+msgid "card.work"
+msgstr "{name} ({days} days to go{artisans})"
 
 msgid "conduct.deserting"
 msgstr "Men slip away from {regiment} in the night."

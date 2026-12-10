@@ -96,7 +96,7 @@ func test_the_regiments_detail_card_carries_its_march() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := String(MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
-	var card := MapObjects.army_card(session.kernel.data, code, session.kernel.state)
+	var card: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapObjects.army_card(session.kernel.data, code, session.kernel.state))
 	var march: Dictionary = {}
 	for s: Dictionary in card["stats"]:
 		if String(s["key"]) == "army_march":

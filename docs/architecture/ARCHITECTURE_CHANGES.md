@@ -2364,3 +2364,33 @@ table's lines now. No save change: every reader takes a String too.
 - A battle, siege, raid, defeat, scouting or host-news letter asks for its words with
   `MissiveWriter.letter_words`; their text lives in `locale/en.po`.
 - A reader of a battle round's `reason` words it with `Words.text`.
+
+## Step 21a — the map's cards carry messages
+
+**Date:** 2026-12-10. Issue #556. `MapObjects` builds the cards the map shows: a town's,
+a province's, a manor's, a regiment's and a kingdom's. Their values, tooltips and
+orders were English the kernel composed ("12 days at today's draw", "Tax — 40 gold a
+month, 6 of it the town's tariff", "BUILD MILL — 125 civil, 30d", "Capital: …"). Step
+21 is split in five (#556): the map's cards, the war room, battles and news, the rest of
+the LEDGER, hazard labels.
+
+### What changed
+
+| Before | After |
+|---|---|
+| card values, the manor's and the regiment's tooltips, the manor's orders, `landmark_lines`, `kingdom_lines`, `holdings_text`, a card's subtitle and its question: English | `card.*` messages (113 keys; `card.tip.*`, `card.order.*`, `card.kingdom.*`), names by code; four plurals (`msgid_plural`) |
+| a manor tooltip read another field's text (`_field_text`) and sliced the estate's size out of it | `_field_value` nests the field's value; the estate's size is its own message (`estate_size`) |
+| `landmark_lines` → `PackedStringArray` | → `Array` of Strings and messages (the panel already words them) |
+| the detail panel and the country panel printed a card's strings | they word the whole card once (`Words.worded`, new in `Words`); `show_entry` words its question |
+
+A card field's name ("In store", "Held by") stays as it is: it is the
+`fact_card_sections.csv` key that places the field under its section. `Intel`'s rows
+(the fogged card's facts and their sources) are 21d's, and a hazard's label (nested as
+given) is 21e's. `test_message_guard` checks that `MapObjects` builds no `%`- or
+`{…}`-string holding words.
+
+### Breaking changes for anyone with work in progress
+
+- A `MapObjects` card holds messages: a screen words it with `Words.worded` (or a field
+  with `Words.text`) before it prints it; a test compares the worded card.
+- `MapObjects.landmark_lines` returns an `Array`; `holdings_text` returns a message.

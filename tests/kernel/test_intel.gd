@@ -453,6 +453,6 @@ func test_a_foreign_kingdoms_card_gives_its_wealth() -> void:
 	for k: String in codes:
 		if k == realm or MapOwnership.provinces_of(repo, s, k).is_empty():
 			continue
-		var lines := MapObjects.kingdom_lines(repo, repo.kingdoms[k], s)
+		var lines: Array = Words.worded(repo, s, MapObjects.kingdom_lines(repo, repo.kingdoms[k], s))
 		assert_has(lines, "Wealth: " + Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, s, k)))
 		return
