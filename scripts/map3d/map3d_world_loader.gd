@@ -13,7 +13,7 @@ extends RefCounted
 ## keeps its data beside it.
 ##
 ## Since Task 15 a build also writes `manifest.json` into its data dir (its
-## format version, meta, build time and the bake tables' fingerprint), and
+## format version, meta and build time), and
 ## `status` says honestly why there is no 3D map — missing, stale (built by an
 ## older pipeline, or the manifest describes another world), bad (damaged) —
 ## with `notice_text` naming the command that fixes it. A build with no
@@ -100,9 +100,6 @@ static func status(scene_path: String) -> Dictionary:
 	if not (mm is Dictionary) or not same_meta(mm, sm):
 		return {"state": "stale", "why": "manifest.json describes another world than the scene",
 			"manifest": m}
-	if String(m.get("steps_hash", "")) != steps_hash():
-		warn_once("steps:" + scene_path,
-			"Map3DWorldLoader: the bake tables changed since %s was built — rebuild to see them" % scene_path)
 	return {"state": "ok", "why": "", "manifest": m}
 
 
@@ -136,20 +133,6 @@ static func notice_text(state: String, map_id: String) -> String:
 	return String(NOTICES.get(state, NOTICES["bad"])) % map_id
 
 
-## The bake inputs' fingerprint: data/screens/map3d/map3d_bake.csv, data/screens/map3d/map3d_fields.csv
-## and data/screens/map3d/map3d_houses.csv (Task 7: a changed house table must read stale,
-## not draw the old one). `tables` is a test seam: copies of the three.
-static func steps_hash(tables: Array = STEPS_TABLES) -> String:
-	var md5s := ""
-	for path: String in tables:
-		md5s += FileAccess.get_md5(path)
-	return md5s.md5_text()
-
-
-## The tables a build is baked from, in steps_hash's order (a test hashes
-## copies of them, never writing data/).
-const STEPS_TABLES := ["res://data/screens/map3d/map3d_bake.csv", "res://data/screens/map3d/map3d_fields.csv",
-	"res://data/screens/map3d/map3d_houses.csv"]
 
 
 ## Two map3d_world metas describe the same world (JSON turns 2560 into 2560.0).

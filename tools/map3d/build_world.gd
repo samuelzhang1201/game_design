@@ -8,7 +8,7 @@ extends SceneTree
 ## empty Terrain3D; its data only initialises inside a tree, so the scene is
 ## instanced under root, import_into() fills and saves the regions, and the
 ## filled scene is packed over the first one. Into the data dir goes manifest.json
-## (format version, meta, build time, the bake tables' fingerprint), which
+## (format version, meta, build time), which
 ## Map3DWorldLoader.status reads to tell a current build from a stale one.
 ## The whole chain for one pack is tools/map3d/build_pack.sh.
 ## --material-only re-applies BuildTerrain.apply_material to the built
@@ -102,8 +102,7 @@ func _write_manifest(scene: Node) -> Error:
 	var mpath := BuildTerrain.root() + "/manifest.json"
 	var manifest := {"format_version": Map3DWorldLoader.FORMAT_VERSION,
 		"meta": scene.get_meta("map3d_world"),
-		"built_at": Time.get_datetime_string_from_system(true),
-		"steps_hash": Map3DWorldLoader.steps_hash()}
+		"built_at": Time.get_datetime_string_from_system(true)}
 	var f := FileAccess.open(mpath, FileAccess.WRITE)
 	if f == null:
 		print("manifest %s err=%d" % [mpath, FileAccess.get_open_error()])
