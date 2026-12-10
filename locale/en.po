@@ -734,6 +734,13 @@ msgstr "{text}"
 msgid "letter.battle_report_reached"
 msgstr "A battle report reaches the king."
 
+#. a letter fact's text (GameState.missives[*].facts[*].text; I18N step 20b)
+msgid "letter.gold_change"
+msgstr "{gold_signed} gold"
+
+msgid "letter.house"
+msgstr "House {house}"
+
 #. a letter fact's label (GameState.missives[*].facts[*].label; I18N step 20a)
 msgid "letter.label.audit_supply_line"
 msgstr "To {regiment}"
@@ -917,6 +924,84 @@ msgstr "Weather"
 
 msgid "letter.label.wounded"
 msgstr "Wounded"
+
+msgid "letter.marshal.loss"
+msgstr " · {lost}% lost on the road"
+
+msgid "letter.marshal.loss_robbed"
+msgstr " · {lost}% lost on the road ({items})"
+
+msgid "letter.marshal.row"
+msgstr "{days} days in hand of {carry} · {where}{loss} · {arrived} arrived · {fee} gold cartage"
+
+msgid "letter.marshal.where"
+msgstr "{town} · {times}× · {km} km"
+
+msgid "letter.order.carry"
+msgstr "Carry {days} days"
+
+msgid "letter.order.march"
+msgstr "March"
+
+msgid "letter.order.seat"
+msgstr "Take the seat"
+
+msgid "letter.order.stance"
+msgstr "Stance: {stance_label}, from the next day"
+
+msgid "letter.order.stance_facing"
+msgstr "Stance: {stance_label} from the next day, facing {compass}"
+
+msgid "letter.order.stance_facing_arrival"
+msgstr "Stance: {stance_label} on arrival, facing {compass}"
+
+msgid "letter.order.stand"
+msgstr "Stand"
+
+msgid "letter.order.supply_from"
+msgstr "Supply from {town} at {times}×"
+
+msgid "letter.order.supply_withdrawn"
+msgstr "Supply point withdrawn"
+
+msgid "letter.places"
+msgstr "{items}"
+
+msgid "letter.supply.cancelled"
+msgstr "{town} is no longer ours: the line to {regiment} is gone."
+
+msgid "letter.supply.cut"
+msgstr "The road from {town} to {regiment} is cut by {kingdom}."
+
+msgid "letter.supply.cut_near"
+msgstr "The road from {town} to {regiment} is cut near {place} by {kingdom}."
+
+msgid "letter.supply.empty"
+msgstr "{regiment} has eaten its last supplies ({fed})."
+
+msgid "letter.supply.fed_from"
+msgstr "fed from {town}"
+
+msgid "letter.supply.low"
+msgstr "{regiment} has under {days} days of supplies ({fed})."
+
+msgid "letter.supply.no_point"
+msgstr "no supply point"
+
+msgid "letter.supply.opened"
+msgstr "The wagons from {town} have reached {regiment}."
+
+msgid "letter.supply.order_lost"
+msgstr "The supply orders for {regiment} never reached {town}."
+
+msgid "letter.supply.restored"
+msgstr "The road from {town} to {regiment} is open again."
+
+msgid "letter.supply.town_dry"
+msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
+
+msgid "letter.supply.town_low"
+msgstr "{town} can feed {regiment} for only {days} more days."
 
 #. a letter's title (GameState.missives[*].title; I18N step 20a)
 msgid "letter.title.audit"

@@ -33,28 +33,27 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 
 
 ## A receipt's line for one order carried out: what the column now does.
-static func order_said(repo: DataRepository, order: Dictionary) -> String:
+static func order_said(repo: DataRepository, order: Dictionary) -> Dictionary:
 	match String(order.get("action_code", "")):
 		"ARMY_MARCH":
-			return "March"
+			return Msg.make("letter.order.march")
 		"ARMY_SEAT":
-			return "Take the seat"
+			return Msg.make("letter.order.seat")
 		"ARMY_STANCE":
 			var stance := String(order.get("stance", ""))
 			var label := String((repo.battle_stances.get(stance, {}) as Dictionary).get("label", stance))
 			if order.has("facing"):
-				return "Stance: %s %s, facing %s" % [label, "on arrival" if bool(order.get("on_arrival", false)) else "from the next day",
-					WarFront.compass_words(int(order["facing"]))]
-			return "Stance: %s, from the next day" % label
+				return Msg.make("letter.order.stance_facing_arrival" if bool(order.get("on_arrival", false)) else "letter.order.stance_facing",
+					{"stance_label": label, "compass": WarFront.compass_words(int(order["facing"]))})
+			return Msg.make("letter.order.stance", {"stance_label": label})
 		"SUPPLY_POINT_SET":
 			var town := String(order.get("town", order.get("to_town", "")))
-			return "Supply from %s at %.1f×" % [String((repo.burgs.get(town, {}) as Dictionary).get("label", town)),
-				float(int(order.get("rate", 1000))) / 1000.0]
+			return Msg.make("letter.order.supply_from", {"town": town, "times": "%.1f" % (float(int(order.get("rate", 1000))) / 1000.0)})
 		"SUPPLY_POINT_CLEAR":
-			return "Supply point withdrawn"
+			return Msg.make("letter.order.supply_withdrawn")
 		"SUPPLY_CARRY_SET":
-			return "Carry %d days" % int(order.get("days", 0))
-	return "Stand"
+			return Msg.make("letter.order.carry", {"days": int(order.get("days", 0))})
+	return Msg.make("letter.order.stand")
 
 
 ## The settled month's report: each controlled province's tax, goods and
@@ -75,7 +74,7 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 	facts.push_front(MissiveLog.exact("tax_total", Msg.make("letter.label.tax_total"), total))
 	var last := _last_total(state)
 	if last >= 0:
-		facts.insert(1, MissiveLog.words("tax_change", Msg.make("letter.label.tax_change"), "%+d gold" % (total - last)))
+		facts.insert(1, MissiveLog.words("tax_change", Msg.make("letter.label.tax_change"), Msg.make("letter.gold_change", {"gold_signed": total - last})))
 	var home := MapManors.home_province(repo, state)
 	var prov: Dictionary = repo.provinces.get(home, {})
 	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
@@ -99,17 +98,6 @@ static func _last_total(state: GameState) -> int:
 	return best
 
 
-const _SUPPLY_WORDS := {
-	"opened": "The wagons from %s have reached %s.",
-	"cut": "The road from %s to %s is cut%s by %s.",
-	"restored": "The road from %s to %s is open again.",
-	"town_low": "%s can feed %s for only %d more days.",
-	"low": "%s has under %d days of supplies (%s).",
-	"empty": "%s has eaten its last supplies (%s).",
-	"cancelled": "%s is no longer ours: the line to %s is gone.",
-	"town_dry": "%s's stores are empty: %s is fed from %s.",
-	"order_lost": "The supply orders for %s never reached %s.",
-}
 
 
 ## The day's supply news in ONE letter (spec 2026-10-07-army-supply-lines
@@ -118,9 +106,10 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 	var facts: Array = []
 	for i in events.size():
 		var e: Dictionary = events[i]
-		var reg := String(Units.row(repo, String(e["regiment"]), state).get("label", e["regiment"]))
-		var town := String((repo.burgs.get(String(e.get("town", "")), {}) as Dictionary).get("label", e.get("town", "")))
-		var text := ""
+		var reg := String(e["regiment"])
+		var town := String(e.get("town", ""))
+		var words := {"regiment": reg, "town": town}
+		var text: Variant = ""
 		var fact: Variant = Msg.make("letter.label.supply_" + String(e["type"]))
 		match String(e["type"]):
 			"front", "front_cleared":
@@ -134,24 +123,22 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 				text = SupplyLines.event_words(repo, state, e, "set_out_news") + "."
 				fact = _data_label(repo, "set_out_news", fact)
 			"cut":
-				var near := "" if not e.has("at") else " near " + Intel.place_label(repo, state, e["at"])
-				text = _SUPPLY_WORDS["cut"] % [town, reg, near,
-					String((repo.kingdoms.get(String(e["by"]), {}) as Dictionary).get("label", e["by"]))]
-			"town_low":
-				text = _SUPPLY_WORDS["town_low"] % [town, reg, int(e["days"])]
-			"low":
-				text = _SUPPLY_WORDS["low"] % [reg, int(repo.bal("army_supply_low_days")), _fed_from(town)]
+				words["kingdom"] = String(e["by"])
+				if e.has("at"):
+					words["place"] = Intel.place_label(repo, state, e["at"])
+				text = Msg.make("letter.supply.cut_near" if e.has("at") else "letter.supply.cut", words)
+			"town_low", "low":
+				words["days"] = int(e["days"]) if String(e["type"]) == "town_low" else int(repo.bal("army_supply_low_days"))
+				words["fed"] = _fed_from(town)
+				text = Msg.make("letter.supply." + String(e["type"]), words)
 			"empty":
-				text = _SUPPLY_WORDS["empty"] % [reg, _fed_from(town)]
-			"cancelled":
-				text = _SUPPLY_WORDS["cancelled"] % [town, reg]
-			"order_lost":
-				text = _SUPPLY_WORDS["order_lost"] % [reg, town]
+				words["fed"] = _fed_from(town)
+				text = Msg.make("letter.supply.empty", words)
 			"town_dry":
-				text = _SUPPLY_WORDS["town_dry"] % [town, reg,
-					SupplyLines.fed_from_words(repo, "" if bool(e.get("realm", false)) else String(e.get("depot", "")))]
-			_:
-				text = _SUPPLY_WORDS[String(e["type"])] % [town, reg]
+				words["from"] = SupplyLines.fed_from_words(repo, "" if bool(e.get("realm", false)) else String(e.get("depot", "")))
+				text = Msg.make("letter.supply.town_dry", words)
+			_:   # opened, restored, cancelled, order_lost
+				text = Msg.make("letter.supply." + String(e["type"]), words)
 		facts.append(MissiveLog.words("supply_%d" % i, fact, text))
 	var first := String((events[0] as Dictionary)["regiment"])
 	var at := ArmySystem.position_of(repo, state, Units.row(repo, first, state))
@@ -200,8 +187,8 @@ static func _data_label(repo: DataRepository, key: String, fallback: Variant) ->
 	return text if text != "" else fallback
 
 
-static func _fed_from(town: String) -> String:
-	return "fed from %s" % town if town != "" else "no supply point"
+static func _fed_from(town: String) -> Dictionary:
+	return Msg.make("letter.supply.fed_from", {"town": town}) if town != "" else Msg.make("letter.supply.no_point")
 
 
 ## The marshal's month (spec §5.5): a row per land regiment — his CLAIM of
@@ -214,16 +201,16 @@ static func marshal_report(repo: DataRepository, state: GameState, tick: int, ro
 	var houses: Dictionary = {}
 	for r: Dictionary in rows:
 		var label := String(Units.row(repo, String(r["code"]), state).get("label", r["code"]))
-		var town := String((repo.burgs.get(String(r["town"]), {}) as Dictionary).get("label", ""))
-		var where := "no supply point" if town == "" else "%s · %.1f× · %d km" % [town, float(int(r["rate"])) / 1000.0, int(r["km"])]
+		var town := String(r["town"]) if repo.burgs.has(String(r["town"])) else ""
+		var where: Dictionary = Msg.make("letter.supply.no_point") if town == "" else Msg.make("letter.marshal.where", {"town": town, "times": "%.1f" % (float(int(r["rate"])) / 1000.0), "km": int(r["km"])})
 		@warning_ignore("integer_division")  # whole per cent of the permille
 		var lost := int(r.get("loss_permille", SupplySystem.loss_of(repo, int(r["km"])))) / 10
 		var robbers: Array = r.get("robbers", [])
-		var to_whom := "" if robbers.is_empty() else " (%s)" % ", ".join(robbers)
+		var loss: Variant = "" if town == "" else (Msg.make("letter.marshal.loss", {"lost": lost}) if robbers.is_empty() \
+			else Msg.make("letter.marshal.loss_robbed", {"lost": lost, "items": robbers}))
 		facts.append(MissiveLog.words("days@" + String(r["code"]), Msg.make("letter.label.regiment", {"regiment": String(r["code"])}),
-			"%d days in hand of %d · %s%s · %d arrived · %d gold cartage" % [int(r["days"]), int(r["carry"]), where,
-				"" if town == "" else " · %d%% lost on the road%s" % [lost, to_whom],
-				int(r["claimed"]), int(r["fee"])]))
+			Msg.make("letter.marshal.row", {"days": int(r["days"]), "carry": int(r["carry"]), "where": where, "loss": loss,
+				"arrived": int(r["claimed"]), "fee": int(r["fee"])})))
 		fee += int(r["fee"])
 		buy += int(r["buy"])
 		for h: String in (r["bought"] as Dictionary):
@@ -284,7 +271,7 @@ static func law_reach(repo: DataRepository, state: GameState, law: String, reach
 	for u: Dictionary in LawSystem.untold(repo, state, law):
 		names.append(String(u["label"]))
 	if not names.is_empty():
-		facts.append(MissiveLog.words("not_reached", Msg.make("letter.label.not_reached"), ", ".join(names)))
+		facts.append(MissiveLog.words("not_reached", Msg.make("letter.label.not_reached"), Msg.make("letter.places", {"items": Array(names)})))
 	var title := Msg.make("letter.title.decree_in_force", {"law_label": law})
 	if reached < total:
 		title = Msg.make("letter.title.decree_reached", {"reached": reached, "total": total, "law_label": law})
