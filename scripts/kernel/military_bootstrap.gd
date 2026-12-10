@@ -12,16 +12,16 @@ const INITIAL_EVENT := "military:initial"
 static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 	if int(state.military_migration.get("version", 0)) == VERSION:
 		if state.military_rosters.is_empty() or state.military_cohorts.is_empty():
-			return {"error": "Military initialization marker has no personnel ledger."}
-		var integrity := integrity_error(repo, state)
-		if integrity != "":
+			return {"error": Msg.diag("military_bootstrap.military_initialization_marker_no_personnel")}
+		var integrity: Variant = integrity_error(repo, state)
+		if not Msg.is_blank(integrity):
 			return {"error": integrity}
 		return {"status": "unchanged"}
 	if not state.military_migration.is_empty() or not state.military_rosters.is_empty() \
 			or not state.military_cohorts.is_empty() or not state.military_events.is_empty():
-		return {"error": "Cannot initialize a partial or unsupported military ledger."}
+		return {"error": Msg.diag("military_bootstrap.cannot_initialize_partial_unsupported_military")}
 	if state.army_roster.is_empty():
-		return {"error": "Military initialization needs the actual army roster."}
+		return {"error": Msg.diag("military_bootstrap.military_initialization_needs_actual_army")}
 	var plan := _plan(repo, state)
 	if plan.has("error"):
 		return plan
@@ -74,27 +74,27 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"])
 	return {"status": "initialized", "units": state.military_rosters.size()}
 
-static func integrity_error(repo: DataRepository, state: GameState) -> String:
+static func integrity_error(repo: DataRepository, state: GameState) -> Variant:
 	var pending := RecruitmentSystem.pending_new_units(repo, state)
 	if pending.has("error"): return String(pending.error) if pending.error is String else Msg.key_of(pending.error)
 	for code: String in state.army_roster:
 		if not state.military_rosters.has(code):
-			return "Initialized unit has no personnel roster: " + code
+			return Msg.diag("military_bootstrap.initialized_unit_no_personnel_roster", {"detail": code})
 	var referenced: Dictionary = {}
 	for code: String in state.military_rosters:
 		if not state.army_roster.has(code) and not pending.units.has(code):
-			return "Personnel roster has no saved equipment unit: " + code
+			return Msg.diag("military_bootstrap.personnel_roster_no_saved_equipment", {"detail": code})
 		var ids: Array = state.military_rosters[code].cohort_ids
 		if ids.is_empty():
-			return "Initialized unit has no personnel cohorts: " + code
+			return Msg.diag("military_bootstrap.initialized_unit_no_personnel_cohorts", {"detail": code})
 		for id: String in ids:
 			if referenced.has(id) or not state.military_cohorts.has(id):
-				return "Missing or duplicated initialized cohort: " + id
+				return Msg.diag("military_bootstrap.missing_duplicated_initialized_cohort", {"detail": id})
 			if state.military_cohorts[id].unit_code != code:
-				return "Initialized cohort belongs to a different unit: " + id
+				return Msg.diag("military_bootstrap.initialized_cohort_belongs_different_unit", {"detail": id})
 			referenced[id] = true
 	if referenced.size() != state.military_cohorts.size():
-		return "Initialized personnel contains an unassigned cohort."
+		return Msg.diag("military_bootstrap.initialized_personnel_contains_unassigned_cohort")
 	return ""
 
 static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
@@ -115,13 +115,13 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 			weights.append(row["count"])
 			total += int(row["count"])
 		if total != Roster.personnel_capacity(repo, unit):
-			return {"error": "Equipment and source personnel disagree for " + code}
+			return {"error": Msg.diag("military_bootstrap.equipment_source_personnel_disagree", {"detail": code})}
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
 		if composition.has("error"):
 			return {"error": code + ": " + Msg.key_of(composition["error"])}
 		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), assigned)
 		if person.is_empty():
-			return {"error": "No eligible unassigned commander for " + code}
+			return {"error": Msg.diag("military_bootstrap.no_eligible_unassigned_commander", {"detail": code})}
 		assigned[person] = true
 		appointments[code] = person
 		var family := (state.characters[person] as Character).family_name
@@ -147,7 +147,7 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 static func _origins(repo: DataRepository, state: GameState, unit: Dictionary) -> Dictionary:
 	var parts: Array = unit.get("source_parts", [])
 	if parts.is_empty():
-		return {"error": "Opening personnel need equipment provenance."}
+		return {"error": Msg.diag("military_bootstrap.opening_personnel_need_equipment_provenance")}
 	var types := repo.world_table("military", "unit_types")
 	var totals: Dictionary = {}
 	for part: Dictionary in parts:
@@ -156,17 +156,17 @@ static func _origins(repo: DataRepository, state: GameState, unit: Dictionary) -
 		var count := int(part.get("equipment_count", 0))
 		var crew := int(part.get("crew_per_element", 0))
 		if not repo.provinces.has(province) or not types.has(arm) or count <= 0 or crew <= 0:
-			return {"error": "Invalid opening equipment origin."}
+			return {"error": Msg.diag("military_bootstrap.invalid_opening_equipment_origin")}
 		var weights: Array = []
 		for field: String in Population.FIELDS:
 			var people: Variant = WorldLedger.value_of(repo, state, Population.path(province, field))
 			var key := "rural_rate" if field == "rural_population" else "urban_rate"
 			var rate := float(types[arm].get(key, 0))
 			if people == null or int(people) < 0 or not is_finite(rate) or rate < 0:
-				return {"error": "Invalid opening population or recruitment rate."}
+				return {"error": Msg.diag("military_bootstrap.invalid_opening_population_recruitment_rate")}
 			weights.append(int(people) * roundi(rate * RATE_SCALE))
 		if int(weights[0]) + int(weights[1]) == 0:
-			return {"error": "No supported population origin for " + arm + " in " + province}
+			return {"error": Msg.diag("military_bootstrap.no_supported_population_origin", {"detail": arm + " in " + province})}
 		var shares := BattleSystem.apportion(weights, count * crew)
 		for i: int in Population.FIELDS.size():
 			if int(shares[i]) <= 0:
@@ -194,22 +194,22 @@ static func _cohort(code: String, origin: Dictionary, identity: String, count: i
 ## Historical deaths are imported, never replayed against today's population.
 static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 	if not state.day_resolution.is_empty():
-		var incompatibility := DayResolution.incompatibility_reason(state.day_resolution)
+		var incompatibility: Variant = DayResolution.incompatibility_reason(state.day_resolution)
 		if not incompatibility.is_empty():
 			return {"error": incompatibility}
 	if state.military_migration.has("import_main_v7"):
 		return _import_main_v7(repo, state)
 	if int(state.military_migration.get("version", 0)) == VERSION:
-		var error := _migration_integrity_error(repo, state)
+		var error: Variant = _migration_integrity_error(repo, state)
 		if not error.is_empty():
 			return {"error": error}
 		_mark_living_pending(repo, state)
 		return {"status": "unchanged"}
 	if not state.military_migration.is_empty() or not state.military_rosters.is_empty() \
 			or not state.military_cohorts.is_empty() or not state.military_events.is_empty():
-		return {"error": "Cannot migrate a partial or unsupported military ledger."}
+		return {"error": Msg.diag("military_bootstrap.cannot_migrate_partial_unsupported_military")}
 	if state.army_roster.is_empty():
-		return {"error": "Personnel migration needs the saved army roster."}
+		return {"error": Msg.diag("military_bootstrap.personnel_migration_needs_saved_army")}
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
 	var authored := CharacterFactory.build_roster(repo)
@@ -245,14 +245,14 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 				var residents: Variant = WorldLedger.value_of(repo, candidate, Population.path(province, field))
 				var rate := float(arm_type.get("rural_rate" if field == "rural_population" else "urban_rate", 0))
 				if residents == null or not ArmySplit.is_whole_count(residents) or not is_finite(rate) or rate < 0:
-					return {"error": "Invalid saved population or recruitment weight: " + province}
+					return {"error": Msg.diag("military_bootstrap.invalid_saved_population_recruitment_weight", {"detail": province})}
 				weighted_total += int(residents) * roundi(rate * RATE_SCALE)
 			if weighted_total != 0:
 				continue
 			var opening := repo.world_row("economy", "provinces", province)
 			for field: String in Population.FIELDS:
 				if not ArmySplit.is_whole_count(opening.get(field, -1)):
-					return {"error": "No valid opening population fallback for " + province}
+					return {"error": Msg.diag("military_bootstrap.no_valid_opening_population_fallback", {"detail": province})}
 				origin_state.world[Population.path(province, field)] = int(opening[field])
 			if not province in fallback_sources:
 				fallback_sources.append(province)
@@ -262,23 +262,23 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 		var total := Roster.personnel_capacity(repo, unit)
 		var entry: Dictionary = candidate.regiments.get(code, candidate.foes.get(code, {}))
 		if candidate.regiments.has(code) and candidate.foes.has(code):
-			return {"error": "Saved unit has conflicting live records: " + code}
+			return {"error": Msg.diag("military_bootstrap.saved_unit_conflicting_live_records", {"detail": code})}
 		var statuses := {"dead": entry.get("dead", 0), "wounded": entry.get("wounded", 0),
 			"released": entry.get("deserted", 0), "captured_current": entry.get("captured_current", 0)}
 		var lost := 0
 		for status: String in statuses:
 			if not ArmySplit.is_whole_count(statuses[status]):
-				return {"error": "Saved personnel loss must be a whole nonnegative count: " + code}
+				return {"error": Msg.diag("military_bootstrap.saved_personnel_loss_whole_nonnegative", {"detail": code})}
 			statuses[status] = int(statuses[status])
 			lost += int(statuses[status])
 		if total <= 0 or lost > total:
-			return {"error": "Saved losses exceed equipment personnel capacity: " + code}
+			return {"error": Msg.diag("military_bootstrap.saved_losses_exceed_equipment_personnel", {"detail": code})}
 		var fit := total - lost
 		var person := ""
 		if fit > 0:
 			person = Commanders.pick(repo, candidate, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), assigned)
 			if person.is_empty():
-				return {"error": "No eligible commander for saved survivors: " + code}
+				return {"error": Msg.diag("military_bootstrap.no_eligible_commander_saved_survivors", {"detail": code})}
 			assigned[person] = true
 		StateTx.put(candidate.military_rosters, code, UnitRoster.new())
 		var remaining: Array = []
@@ -296,7 +296,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 			var share := int(repo.bal("army_noble_start_permille"))
 			var cap := int(repo.bal("army_noble_cap_permille"))
 			if share < 0 or share > cap or cap <= 0 or cap > 1000:
-				return {"error": "Invalid noble share for saved survivors."}
+				return {"error": Msg.diag("military_bootstrap.invalid_noble_share_saved_survivors")}
 			@warning_ignore("integer_division")
 			var nobles := BattleSystem.apportion(remaining, maxi(1, fit * share / 1000))
 			var family := (candidate.characters[person] as Character).family_name
@@ -315,7 +315,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 			var appointment := Roster.assign_commander(repo, candidate, code, person, Msg.make("army.personnel.migration_appointed"))
 			if appointment.has("error"):
 				return appointment
-	var integrity := _migration_integrity_error(repo, candidate)
+	var integrity: Variant = _migration_integrity_error(repo, candidate)
 	if not integrity.is_empty():
 		return {"error": integrity}
 	var conflicts := _migration_conflicts(repo, candidate)
@@ -364,12 +364,12 @@ static func _migration_cohort(state: GameState, code: String, origin: Dictionary
 	MilitaryIndex.added(state, id)
 	state.military_rosters[code].add_cohort(id)
 
-static func _migration_integrity_error(repo: DataRepository, state: GameState) -> String:
-	var integrity := integrity_error(repo, state)
-	if integrity != "":
+static func _migration_integrity_error(repo: DataRepository, state: GameState) -> Variant:
+	var integrity: Variant = integrity_error(repo, state)
+	if not Msg.is_blank(integrity):
 		return integrity
 	if state.military_cohorts.is_empty():
-		return "Military marker has no personnel ledger."
+		return Msg.diag("military_bootstrap.military_marker_no_personnel_ledger")
 	var named: Dictionary = {}
 	for id: String in state.military_cohorts:
 		var cohort: MilitaryCohort = state.military_cohorts[id]
@@ -377,21 +377,21 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 				or not cohort.source_population_field in Population.FIELDS \
 				or not cohort.identity in ["commoner", "noble"] \
 				or not cohort.stage in ["active", "assembling"]:
-			return "Invalid personnel identity or origin: " + id
+			return Msg.diag("military_bootstrap.invalid_personnel_identity_origin", {"detail": id})
 		var total := 0
 		for status: String in Roster.PERSONNEL_STATES:
 			if cohort.count_of(status) < 0:
-				return "Invalid personnel status count: " + id
+				return Msg.diag("military_bootstrap.invalid_personnel_status_count", {"detail": id})
 			total += cohort.count_of(status)
 		if cohort.initial < 0 or total != cohort.initial:
-			return "Personnel conservation failed: " + id
+			return Msg.diag("military_bootstrap.personnel_conservation_failed", {"detail": id})
 		var person := cohort.person_id
 		if person != "":
 			if total != 1 or not state.characters.has(person) or cohort.identity != "noble":
-				return "Invalid named personnel record: " + id
+				return Msg.diag("military_bootstrap.invalid_named_personnel_record", {"detail": id})
 			if cohort.released != 1:
 				if named.has(person):
-					return "Duplicate serving named person: " + person
+					return Msg.diag("military_bootstrap.duplicate_serving_named_person", {"detail": person})
 				named[person] = true
 	var commanders: Dictionary = {}
 	for code: String in state.military_rosters:
@@ -410,7 +410,7 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 				or not Msg.is_ok(Commanders.candidate_error(repo, state, person)) \
 				or character.kingdom != unit.get("kingdom_code", "") \
 				or not MapObjects.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
-			return "Invalid saved commander appointment: " + code
+			return Msg.diag("military_bootstrap.invalid_saved_commander_appointment", {"detail": code})
 		commanders[person] = true
 	return ""
 
@@ -438,11 +438,11 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 	var imported: Dictionary = candidate.military_migration["import_main_v7"]
 	if not ArmySplit.is_whole_count(imported.get("organization_version", -1)) \
 			or int(imported["organization_version"]) > 1:
-		return {"error": "Unsupported saved military organization version."}
+		return {"error": Msg.diag("military_bootstrap.unsupported_saved_military_organization_version")}
 	var version := int(imported["organization_version"])
 	if candidate.military_import_cohorts.is_empty() and candidate.military_import_rosters.is_empty() and candidate.military_events.is_empty():
 		if version > 0:
-			return {"error": "Completed main military organization has no personnel ledger."}
+			return {"error": Msg.diag("military_bootstrap.completed_organization_no_ledger")}
 		candidate.military_migration = {}
 		var legacy := migrate(repo, candidate)
 		if legacy.has("error"):
@@ -472,7 +472,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 				if cohort != null and cohort.person_id == person and cohort.fit == 1 and cohort.stage == "active":
 					matches.append(id)
 			if matches.size() != 1:
-				return {"error": "Saved commander needs one existing fit noble cohort: " + code}
+				return {"error": Msg.diag("military_bootstrap.saved_commander_needs_one_existing", {"detail": code})}
 			roster.set_commander_cohort(matches[0])
 		for id: String in candidate.military_events:
 			var converted := _main_receipt(id, candidate.military_events[id])
@@ -485,7 +485,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 		if source.has("error"):
 			return source
 		candidate.army_roster[code]["source_parts"] = source["parts"]
-	var integrity := _migration_integrity_error(repo, candidate)
+	var integrity: Variant = _migration_integrity_error(repo, candidate)
 	if not integrity.is_empty():
 		return {"error": integrity}
 	var conflicts: Array = imported.get("conflicts", []).duplicate(true)
@@ -501,12 +501,12 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)):
 			continue
 		if not battle.has("id") or not battle.get("att", null) is Array or not battle.get("def", null) is Array:
-			return {"error": "Malformed saved active battlefield."}
+			return {"error": Msg.diag("military_bootstrap.malformed_saved_active_battlefield")}
 		BattleRules.freeze(repo, candidate, battle)
 		BattleFormation.ensure(battle)
 		if not battle.has("actions"):
-			battle["actions"] = {"att": {"kind": "attack", "reason": "Resume saved active engagement"},
-				"def": {"kind": "hold", "reason": "Defend saved active engagement"}}
+			battle["actions"] = {"att": {"kind": "attack", "reason": Msg.make("battle.reason.resume_engagement")},
+				"def": {"kind": "hold", "reason": Msg.make("battle.reason.defend_engagement")}}
 	# Completed main organization IDs are authoritative even if today's cap differs.
 	if version == 1:
 		candidate.military_migration["organization_pending"] = false
@@ -520,35 +520,35 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Dictionar
 
 static func _main_receipt(id: String, receipt: Variant) -> Dictionary:
 	if id.strip_edges().is_empty():
-		return {"error": "Military receipt needs an event ID."}
+		return {"error": Msg.diag("military_bootstrap.military_receipt_needs_event_id")}
 	if not receipt is Dictionary:
-		return {"error": "Military receipt must be a record: " + id}
+		return {"error": Msg.diag("military_bootstrap.military_receipt_record", {"detail": id})}
 	if receipt.has("request") or receipt.has("request_digest") or receipt.has("result"):
-		var receipt_err := _receipt_error(receipt)
-		return {"error": receipt_err + ": " + id} if receipt_err != "" else receipt.duplicate(true)
+		var receipt_err: Variant = _receipt_error(receipt)
+		return {"error": Msg.diag("military_bootstrap.receipt_invalid", {"detail": receipt_err, "id": id})} if not Msg.is_blank(receipt_err) else receipt.duplicate(true)
 	if not receipt.get("kind", null) is String or not receipt.get("reason", null) is String:
-		return {"error": "Military receipt needs a kind and reason: " + id}
+		return {"error": Msg.diag("military_bootstrap.military_receipt_needs_kind_reason", {"detail": id})}
 	var kind := String(receipt.get("kind", ""))
 	var reason := String(receipt.get("reason", ""))
 	if id.is_empty() or kind.is_empty() or reason.strip_edges().is_empty():
-		return {"error": "Malformed historical military receipt: " + id}
+		return {"error": Msg.diag("military_bootstrap.malformed_historical_military_receipt", {"detail": id})}
 	if not kind in ["transition", "mobilize", "initialize_historical", "bind_person", "organization"]:
-		return {"error": "Unknown historical military receipt: " + id}
+		return {"error": Msg.diag("military_bootstrap.unknown_historical_military_receipt", {"detail": id})}
 	if kind != "organization" and not receipt.get("payload", null) is Array:
-		return {"error": "Historical military payload must be an array: " + id}
+		return {"error": Msg.diag("military_bootstrap.historical_military_payload_array", {"detail": id})}
 	var request := {"kind": kind, "reason": reason}
 	var result := {"status": "applied", "event_id": id}
 	if kind == "transition":
 		var normalized := Roster.normalize_rows(receipt.get("payload", []), ["cohort_id", "from", "to"])
 		if normalized.has("error") or normalized.get("rows", []).is_empty():
-			return {"error": "Malformed historical personnel transition receipt: " + id}
+			return {"error": Msg.diag("military_bootstrap.malformed_historical_personnel_transition_receipt", {"detail": id})}
 		request["changes"] = normalized["rows"]
 		result["changes"] = normalized["rows"].duplicate(true)
 	elif kind == "mobilize":
 		var recruits: Array = []
 		for old: Variant in receipt.get("payload", []):
 			if not old is Dictionary:
-				return {"error": "Historical recruit must be a record: " + id}
+				return {"error": Msg.diag("military_bootstrap.historical_recruit_record", {"detail": id})}
 			var row: Dictionary = old.duplicate(true)
 			row["count"] = old.get("initial", 0)
 			if row.get("stage", "") == "mustering":
@@ -556,111 +556,111 @@ static func _main_receipt(id: String, receipt: Variant) -> Dictionary:
 			recruits.append(row)
 		var normalized := Roster.normalize_rows(recruits, ["id", "unit_code", "source_province", "source_population_field", "identity", "family_name", "stage", "person_id"])
 		if normalized.has("error") or normalized.get("rows", []).is_empty():
-			return {"error": "Malformed historical personnel mobilization receipt: " + id}
+			return {"error": Msg.diag("military_bootstrap.malformed_historical_personnel_mobilization_receipt", {"detail": id})}
 		request["recruits"] = normalized["rows"]
 		result["cohort_ids"] = recruits.map(func(row: Dictionary) -> String: return String(row["id"]))
 	else:
 		request["legacy_payload"] = receipt.duplicate(true)
 	var converted := {"request": request, "result": result, "legacy_evidence": receipt.duplicate(true)}
-	var error := _receipt_error(converted)
-	return {"error": error + ": " + id} if error != "" else converted
+	var error: Variant = _receipt_error(converted)
+	return {"error": Msg.diag("military_bootstrap.receipt_invalid", {"detail": error, "id": id})} if not Msg.is_blank(error) else converted
 
 
 ## Validate saved replay data structurally, without replaying historical losses or
 ## requiring historical units to remain live. Every supported kind has a schema.
-static func _receipt_error(receipt: Dictionary) -> String:
+static func _receipt_error(receipt: Dictionary) -> Variant:
 	if receipt.has("request_digest"):
 		# a mobilization saved since version 8 (MilitaryRoster.receipt): its digest and result
 		var result_d: Variant = receipt.get("result", null)
 		if not receipt["request_digest"] is String or String(receipt["request_digest"]).length() != 64 \
 				or not result_d is Dictionary or result_d.get("status") != "applied" \
 				or not _receipt_ids(result_d.get("cohort_ids"), false):
-			return "Invalid recruitment receipt digest"
+			return Msg.diag("military_bootstrap.invalid_recruitment_receipt_digest")
 		return ""
 	if not receipt.get("request", null) is Dictionary or not receipt.get("result", null) is Dictionary:
-		return "Military receipt request and result must be records"
+		return Msg.diag("military_bootstrap.military_receipt_request_result_records")
 	var request: Dictionary = receipt["request"]
 	var result: Dictionary = receipt["result"]
 	if not request.get("kind", null) is String:
-		return "Military receipt kind must be text"
+		return Msg.diag("military_bootstrap.military_receipt_kind_text")
 	var kind: String = request["kind"]
 	if kind != "military_wages" and not _receipt_text(request.get("reason")):
-		return "Military receipt needs a reason"
+		return Msg.diag("military_bootstrap.military_receipt_needs_reason")
 	match kind:
 		"transition", "transfer_units", "mobilize":
 			var field := "changes" if kind == "transition" else ("orders" if kind == "transfer_units" else "recruits")
-			var error := _receipt_rows_error(request.get(field), kind)
-			if error != "":
+			var error: Variant = _receipt_rows_error(request.get(field), kind)
+			if not Msg.is_blank(error):
 				return error
 			if result.get("status") != "applied":
-				return "Personnel receipt result must be applied"
+				return Msg.diag("military_bootstrap.personnel_receipt_result_applied")
 			if kind == "mobilize":
 				if not _receipt_ids(result.get("cohort_ids"), false) or result["cohort_ids"] != request["recruits"].map(func(row: Dictionary) -> String: return row["id"]):
-					return "Recruitment receipt needs its original cohort IDs"
+					return Msg.diag("military_bootstrap.recruitment_receipt_needs_original_cohort")
 			elif result.has("changes"):
-				if _receipt_rows_error(result["changes"], "transition") != "" or (kind == "transition" and result["changes"] != request["changes"]):
-					return "Personnel receipt has invalid result changes"
+				if not Msg.is_blank(_receipt_rows_error(result["changes"], "transition")) or (kind == "transition" and result["changes"] != request["changes"]):
+					return Msg.diag("military_bootstrap.personnel_receipt_invalid_result_changes")
 			elif not _receipt_lines(result.get("population")):
-				return "Personnel receipt needs population results"
+				return Msg.diag("military_bootstrap.personnel_receipt_needs_population_results")
 		"activate":
 			if not _receipt_ids(request.get("cohort_ids"), false) or result.get("status") != "active" or result.get("cohort_ids") != request["cohort_ids"]:
-				return "Invalid activation receipt"
+				return Msg.diag("military_bootstrap.invalid_activation_receipt")
 		"legacy_personnel_import":
 			if result.get("status") != "personnel_migrated" or not _receipt_count(result.get("units", -1)):
-				return "Invalid personnel import receipt"
+				return Msg.diag("military_bootstrap.invalid_personnel_import_receipt")
 		"military_wages":
 			if not _receipt_count(request.get("tick", -1)) or result.get("status") != "applied" or not _receipt_count(result.get("monthly_wages", -1)) or not result.get("breakdown", null) is Array or not _receipt_lines(result.get("lines")) or not _receipt_text(result.get("reason")):
-				return "Invalid wage receipt"
+				return Msg.diag("military_bootstrap.invalid_wage_receipt")
 		"battle_round":
 			if not _receipt_ids(request.get("att"), true) or not _receipt_ids(request.get("def"), true) or not request.get("tier", null) is Dictionary:
-				return "Invalid battle round request"
+				return Msg.diag("military_bootstrap.invalid_battle_round_request")
 			for code: Variant in result:
 				var loss: Variant = result[code]
 				if not code is String or not loss is Dictionary or not code in request["att"] + request["def"]:
-					return "Invalid battle round result"
+					return Msg.diag("military_bootstrap.invalid_battle_round_result")
 				if not _receipt_count(loss.get("dead", -1)) or not _receipt_count(loss.get("wounded", -1)) or not _receipt_integer(loss.get("morale")) or not _receipt_text(loss.get("reason")):
-					return "Invalid battle casualty result"
+					return Msg.diag("military_bootstrap.invalid_battle_casualty_result")
 		"initialize_historical", "bind_person", "organization":
 			var legacy: Variant = request.get("legacy_payload")
 			if not legacy is Dictionary or legacy.get("kind") != kind or legacy.get("reason") != request["reason"] or result.get("status") != "applied":
-				return "Invalid historical military receipt"
+				return Msg.diag("military_bootstrap.invalid_historical_military_receipt")
 			if kind == "organization":
 				if not legacy.get("aliases", null) is Dictionary:
-					return "Invalid historical organization aliases"
+					return Msg.diag("military_bootstrap.invalid_historical_organization_aliases")
 				for code: Variant in legacy["aliases"]:
 					if not _receipt_text(code) or not _receipt_ids(legacy["aliases"][code], false):
-						return "Invalid historical organization alias"
+						return Msg.diag("military_bootstrap.invalid_historical_organization_alias")
 			else:
 				if not legacy.get("payload", null) is Array or legacy["payload"].is_empty():
-					return "Invalid historical personnel payload"
+					return Msg.diag("military_bootstrap.invalid_historical_personnel_payload")
 				for row: Variant in legacy["payload"]:
 					if not row is Dictionary:
-						return "Historical personnel entry must be a record"
+						return Msg.diag("military_bootstrap.historical_personnel_entry_record")
 					if kind == "bind_person":
 						if not _receipt_text(row.get("source_id")) or not _receipt_text(row.get("cohort_id")):
-							return "Invalid historical named-person binding"
+							return Msg.diag("military_bootstrap.invalid_historical_named_person_binding")
 					elif not _receipt_count(row.get("initial", -1)) or not _receipt_text(row.get("id")) or not _receipt_text(row.get("unit_code")):
-						return "Invalid historical personnel initialization"
+						return Msg.diag("military_bootstrap.invalid_historical_personnel_initialization")
 		_:
-			return "Unknown military receipt kind"
+			return Msg.diag("military_bootstrap.unknown_military_receipt_kind")
 	return ""
 
-static func _receipt_rows_error(rows: Variant, kind: String) -> String:
+static func _receipt_rows_error(rows: Variant, kind: String) -> Variant:
 	if not rows is Array or rows.is_empty():
-		return "Personnel receipt needs entries"
+		return Msg.diag("military_bootstrap.personnel_receipt_needs_entries")
 	for row: Variant in rows:
 		if not row is Dictionary or not _receipt_count(row.get("count", -1)) or int(row["count"]) <= 0:
-			return "Personnel receipt needs positive whole counts"
+			return Msg.diag("military_bootstrap.personnel_receipt_needs_positive_whole")
 		if kind == "mobilize":
 			for field: String in ["id", "unit_code", "source_province", "source_population_field", "identity", "family_name", "stage", "person_id"]:
 				if not row.get(field, null) is String:
-					return "Invalid recruitment receipt text"
+					return Msg.diag("military_bootstrap.invalid_recruitment_receipt_text")
 			if not _receipt_text(row["id"]) or not _receipt_text(row["unit_code"]) or not _receipt_text(row["source_province"]) or not row["source_population_field"] in Population.FIELDS or not row["identity"] in ["commoner", "noble"] or not row["stage"] in ["active", "assembling"]:
-				return "Invalid recruitment receipt origin or identity"
+				return Msg.diag("military_bootstrap.invalid_recruitment_receipt_origin_identity")
 		else:
 			var id_field := "cohort_id" if kind == "transition" else "unit_code"
 			if not _receipt_text(row.get(id_field)) or not row.get("from", null) is String or not row.get("to", null) is String or not row["to"] in Roster.TRANSITIONS.get(row["from"], []):
-				return "Invalid personnel receipt transition"
+				return Msg.diag("military_bootstrap.invalid_personnel_receipt_transition")
 	return ""
 
 static func _receipt_text(value: Variant) -> bool:

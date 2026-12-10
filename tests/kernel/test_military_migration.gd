@@ -703,8 +703,8 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	var imported: Dictionary = state.battles[0]
 	assert_eq(BattleOrders.kind(imported, "att"), "attack", "saved main engagement retains its active fighting default")
 	assert_eq(BattleOrders.kind(imported, "def"), "hold")
-	assert_ne(String(imported.actions.att.reason), "")
-	assert_ne(String(imported.actions.def.reason), "")
+	assert_false(Msg.is_blank(imported.actions.att.reason))
+	assert_false(Msg.is_blank(imported.actions.def.reason))
 	assert_true(imported.has("parley"))
 	assert_true(imported.has("formations"))
 	for key: String in battle:

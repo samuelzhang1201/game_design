@@ -50,6 +50,18 @@ static func ok() -> Dictionary:
 	return {"key": "", "params": {}}
 
 
+## The key prefix of a developer diagnostic (I18N.md §5, step 22b).
+const DIAG := "diag."
+
+
+## A developer diagnostic: an integrity or migration reason the player reads
+## only as a stable code with its raw params, after a translated sentence
+## (CampaignMessages), for a bug report. Never translated: no language's
+## table holds a `diag.` key. `code` is "<file>.<what>".
+static func diag(code: String, params: Dictionary = {}) -> Dictionary:
+	return make(DIAG + code, params)
+
+
 ## An English sentence from a source not yet moved to keys; "" is ok().
 static func legacy(text: String) -> Dictionary:
 	return ok() if text == "" else {"key": LEGACY, "params": {"text": text}}

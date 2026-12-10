@@ -2605,3 +2605,32 @@ worded inside the sentence and that a String one is shown as it stands.
 
 - `CampaignMessages.text` takes `data` and `state` first.
 - `Kernel.last_error_detail` and `day_stopped`'s payload may be messages: word them.
+
+## Step 22b — the load path's integrity reasons are developer diagnostics
+
+**Date:** 2026-12-10. Issue #564. A reign that cannot begin or load showed the kernel's
+English diagnostic as it stood ("saved tactical substep order does not match this build",
+"Initialized unit has no personnel roster: …"). Tommy ruled that these are developer
+diagnostics, not player sentences: the player reads one translated sentence per Result,
+then a stable code with its raw params for a bug report, never translated.
+
+### What changed
+
+| Before | After |
+|---|---|
+| `DayResolution.incompatibility_reason` and its helpers, `MilitaryBootstrap`'s integrity and receipt checks, `CampaignFactory.last_error`: English Strings | `Msg.diag("<file>.<what>", params)` (`Msg.DIAG`, key `diag.<code>`), or `""` for none; the functions return `Variant` |
+| their readers compared with `!= ""` | `Msg.is_blank` (`.is_empty()` readers already took both) |
+| a reason wrapped with an id by concatenation | `military_bootstrap.receipt_invalid` with the reason and the id as params |
+| `CampaignMessages` showed a CAMPAIGN_INVALID detail bare | `campaign.invalid` ("This reign cannot begin: …") before it |
+| `Words` | `Words.diagnostic`: a `diag.` key shows as its code and its params' values |
+
+The codes were derived from each sentence's words by a script and reviewed by hand.
+A saved military receipt's own reason stays text: the receipt validators read it as
+text. `test_words` checks that no language's table holds a `diag.` key;
+`test_message_guard` checks that the moved files return no English reason.
+
+### Breaking changes for anyone with work in progress
+
+- `DayResolution.incompatibility_reason`, `MilitaryBootstrap.integrity_error` and their
+  helpers return a diagnostic or `""`: test them with `Msg.is_blank`, never `!= ""`.
+- A new integrity reason in these files is `Msg.diag("<file>.<what>", params)`.

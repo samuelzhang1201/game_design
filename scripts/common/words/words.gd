@@ -57,6 +57,8 @@ static func text(data: DataRepository, state: GameState, m: Variant) -> String:
 	if key == "":
 		return ""
 	var params: Dictionary = (m as Dictionary).get("params", {})
+	if key.begins_with(Msg.DIAG):
+		return diagnostic(data, state, key.trim_prefix(Msg.DIAG), params)
 	var template := String(TranslationServer.translate_plural(key, key, int(params["n"]))) \
 		if params.has("n") else String(TranslationServer.translate(key))
 	var filled := args(data, state, params)
@@ -66,6 +68,16 @@ static func text(data: DataRepository, state: GameState, m: Variant) -> String:
 			if not filled.has(slot):
 				filled[slot] = slots[slot]
 	return template.format(filled)
+
+
+## A developer diagnostic as the player reads it (Msg.diag): its code, then
+## its params' values in their names' order, each as it is (a message nested
+## worded) — "day_resolution.cursor_not_whole: substep_count". Never translated.
+static func diagnostic(data: DataRepository, state: GameState, code: String, params: Dictionary) -> String:
+	var names: Array = params.keys()
+	names.sort()
+	var values: Array = names.map(func(n: Variant) -> String: return text(data, state, params[n]))
+	return code if values.is_empty() else "%s: %s" % [code, ", ".join(values)]
 
 
 ## The word for a code from a table of code words: `prefix`.`code`
