@@ -270,7 +270,7 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 	besiegers.sort()
 	var defs := SiegeSystem.defenders_of(repo, state, town)
 	if besiegers.is_empty() or defs.is_empty():
-		return {"error": "no one to yield to"}
+		return {"error": Msg.diag("siege_blockade.no_one_to_yield_to")}
 	var captor := String(besiegers[0])
 	var changes: Array = []
 	for code: String in defs:
@@ -281,7 +281,7 @@ static func hand_over(repo: DataRepository, state: GameState, id: String) -> Dic
 					changes.append({"cohort_id": cohort_id, "from": from, "to": "captured_current",
 						"count": cohort.count_of(from)})
 	if changes.is_empty():
-		return {"error": "no one left to yield"}
+		return {"error": Msg.diag("siege_blockade.no_one_left_to_yield")}
 	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	var out := PrisonerSystem.capture(repo, state, {"capture_id": "siege_yield:%s:%d" % [id, state.absolute_day()],
 		"participants": {captor: 1}, "changes": changes, "reason": Msg.make("army.personnel.siege_yield", {"town": town})})

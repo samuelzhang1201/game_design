@@ -244,7 +244,7 @@ func test_the_take_is_a_ledger_line_off_the_controlling_purse() -> void:
 	assert_eq(String(line.get("path", "")), "metrics.lord_gold")
 	assert_eq(float(line.get("delta", 0.0)), -float(t))
 	var label := MapManors.label_of(repo, own)
-	assert_eq(Words.text(repo, s, line.get("reason", "")), "raided by %s: %s" % [SiegeSystem.host_label(repo, h), label],
+	assert_eq(Words.text(repo, s, line.get("reason", "")), "raided by %s: %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, h)), label],
 		"the line carries its reason")
 	# a manor of another house's province: the crown loses its share of the take,
 	# on the running sum (hand: 200 per mille of the total, rounded down once)
@@ -316,7 +316,7 @@ func test_spoils_into_strategic_with_reason() -> void:
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0, "into the crown's strategic stores")
 	var line := _last_log(s)
 	assert_eq(String(line.get("path", "")), "metrics.strategic")
-	assert_eq(Words.text(repo, s, line.get("reason", "")), "spoils: %s routed at Foxbridge" % SiegeSystem.host_label(repo, h))
+	assert_eq(Words.text(repo, s, line.get("reason", "")), "spoils: %s routed at Foxbridge" % Words.text(repo, s, SiegeSystem.host_label(repo, h)))
 	assert_eq(int(s.ai_hosts[h]["plunder"]), 0, "the plunder is gone once paid out")
 	assert_eq(RaidSystem.spoils(repo, s, h, repo.resolve_realm("player_realm"), "Foxbridge"), 0, "never twice")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
@@ -378,7 +378,7 @@ func test_routed_raider_pays_spoils_once_on_the_day() -> void:
 	assert_eq(int(paid[0]["spoils"]), 900, "1800 x 500 / 1000")
 	assert_eq(float(s.metrics["strategic"]), strategic + 900.0)
 	var place := BattleSystem.place_label(repo, s, ends[0])
-	assert_eq(Words.text(repo, s, _last_log(s).get("reason", "")), "spoils: %s routed at %s" % [SiegeSystem.host_label(repo, h), place])
+	assert_eq(Words.text(repo, s, _last_log(s).get("reason", "")), "spoils: %s routed at %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, h)), place])
 	assert_eq(int(s.ai_hosts[h]["plunder"]), 0)
 	var again := RaidSystem.settle_day(repo, s, events)
 	assert_eq(_of(again, "raid_spoils").size(), 0, "the same defeat pays once")

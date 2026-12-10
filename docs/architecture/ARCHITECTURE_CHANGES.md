@@ -2726,3 +2726,27 @@ A promise not to fight nests its reason. The relationship log's reasons stay Str
 
 - `WarPlans.refusal` and `stroke_refusal`, `PrisonerCommunications.prepare` return a
   message or `""`: test with `Msg.is_blank`, word for the player.
+
+## Step 22c4 — the sieges' words and the saved military receipts' reasons
+
+**Date:** 2026-12-10. Issue #564.
+
+| Before | After |
+|---|---|
+| `SiegeSystem.side_label` / `host_label`: Strings ("…'s royal army", "…'s main host") | messages (`siege.royal_army`, `siege.host`); an occupation's `by` keeps the message as given |
+| how a town was taken or liberated: English reasons | `siege.reason.taken`, `siege.reason.liberated` |
+| `SiegeTactics.refusal`: a String | a message (`siege.refused.*`) or `""`; a siege's history lines are `siege.history.*` |
+| `SiegeTactics`' and `SiegeBlockade`'s errors, `SiegeRecord`'s migration notes | diagnostics (`Msg.diag`) |
+| `MilitaryBootstrap`'s opening service and import notes, `ArmySplit`'s estimated origin | `army.personnel.opening_service`; the import's notes are diagnostics, its estimates kept as given (`origin_estimates`); the joined `organization_reason` copy is gone |
+
+A receipt's reason may be text (an older save's) or a non-blank message
+(`MilitaryBootstrap._receipt_reason`). An enemy host's `why` for a change of mode stays
+an internal code the player never reads. `test_message_guard` adds `SiegeTactics`,
+`SiegeBlockade` and `SiegeRecord` to the files holding no two-word string, and checks
+that no `siege_*.gd` file sets a reason or a `by` to a sentence of its own.
+
+### Breaking changes for anyone with work in progress
+
+- `SiegeSystem.side_label` and `host_label`, `SiegeTactics.refusal` return messages:
+  word them with `Words.text`; test a refusal with `Msg.is_blank`.
+- `military_migration.organization_reason` is no longer written: read `origin_estimates`.

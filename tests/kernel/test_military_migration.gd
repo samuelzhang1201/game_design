@@ -458,8 +458,8 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		for pair: Array in [["dead", 2], ["wounded", 3], ["released", 1], ["captured_current", 1]]:
 			assert_eq(Personnel.count(s, "old_train", pair[0]), pair[1])
 		var event: Dictionary = s.military_events[s.military_migration.event_id]
-		assert_true(String(event.request.reason).contains("estimated"))
-		assert_true(String(event.request.reason).contains(f.province))
+		var estimates: Array = event.request.reason["params"]["estimates"]
+		assert_eq(estimates, [Msg.diag("army_split.origin_estimated_from_garrison", {"province": f.province})])
 		var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 		assert_false(_compat_ensure(f.repo, restored).has("error"))
 		if pending:
@@ -470,8 +470,8 @@ func test_main_legacy_train_estimates_saved_garrison_once_and_records_it() -> vo
 		var part: Dictionary = s.army_roster.old_train.source_parts[0]
 		assert_eq(part.province_code, f.province)
 		assert_eq(part.origin_basis, "estimated_saved_garrison")
-		assert_true(String(part.origin_reason).contains(f.province))
-		assert_true(String(s.military_migration.get("organization_reason", "")).contains("estimated"))
+		assert_eq(part.origin_reason, Msg.diag("army_split.origin_estimated_from_garrison", {"province": f.province}))
+		assert_eq(s.military_migration.get("origin_estimates", []), [part.origin_reason])
 		assert_eq(part.equipment_count, 2)
 		assert_eq(part.crew_per_element, 8)
 		assert_eq(s.army_roster.old_train.artillery, "2")
@@ -517,7 +517,7 @@ func test_main_authored_multi_source_train_never_moves_all_crew_to_capital() -> 
 	assert_eq(MilitaryPopulation.occupied(s, f.province), 8)
 	assert_eq(MilitaryPopulation.occupied(s, other), 8)
 	assert_eq(s.army_roster.saved.artillery, "2")
-	assert_false(String(s.military_events[s.military_migration.event_id].request.reason).contains("estimated"))
+	assert_eq(s.military_events[s.military_migration.event_id].request.reason["params"]["estimates"], [])
 	for part: Dictionary in s.army_roster.saved.source_parts:
 		assert_false(part.has("origin_basis"), "recorded source provenance stays recorded")
 

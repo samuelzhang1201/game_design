@@ -36,17 +36,17 @@ static func pool(repo: DataRepository, state: GameState, id: String) -> int:
 ## Why `alloc` is no plan for `men` ("" when it is): a tactic it names is not
 ## one of TACTICS, a figure is not whole and non-negative, or the sum is above
 ## the pool.
-static func refusal(alloc: Dictionary, men: int) -> String:
+static func refusal(alloc: Dictionary, men: int) -> Variant:
 	var sum := 0
 	for t: Variant in alloc:
 		if not String(t) in TACTICS:
-			return "no tactic %s" % t
+			return Msg.make("siege.refused.no_tactic", {"tactic": String(t)})
 		var v: Variant = alloc[t]
 		if not (v is int or (v is float and v == floorf(v))) or int(v) < 0:
-			return "%s: not whole men" % t
+			return Msg.make("siege.refused.not_whole", {"tactic": String(t)})
 		sum += int(v)
 	if sum > men:
-		return "%d men planned, %d to hand" % [sum, men]
+		return Msg.make("siege.refused.too_many", {"planned": sum, "men": men})
 	return ""
 
 
@@ -62,9 +62,9 @@ static func whole(alloc: Dictionary) -> Dictionary:
 ## {error} (refusal) with the plan kept.
 static func allocate(repo: DataRepository, state: GameState, id: String, alloc: Dictionary) -> Dictionary:
 	if not state.sieges.has(id):
-		return {"error": "no siege %s" % id}
-	var why := refusal(alloc, pool(repo, state, id))
-	if why != "":
+		return {"error": Msg.diag("siege_tactics.no_siege", {"id": id})}
+	var why: Variant = refusal(alloc, pool(repo, state, id))
+	if not Msg.is_blank(why):
 		return {"error": why}
 	state.sieges[id]["alloc"] = whole(alloc)
 	return {"alloc": state.sieges[id]["alloc"]}
@@ -113,12 +113,11 @@ static func day(repo: DataRepository, state: GameState, id: String) -> void:
 	var alloc: Dictionary = rec.get("alloc", {})
 	if alloc.is_empty():
 		return
-	var label := String((repo.burgs.get(String(rec["town"]), {}) as Dictionary).get("label", rec["town"]))
 	var history: Array = rec.get("history", [])
 	for c: Dictionary in cut(alloc, men):
 		history.append({"day": state.absolute_day(), "kind": "alloc_cut", "tactic": c["tactic"],
-			"from": c["from"], "to": c["to"], "reason": "siege of %s down to %d men: %s cut from %d to %d"
-				% [label, men, c["tactic"], c["from"], c["to"]]})
+			"from": c["from"], "to": c["to"], "reason": Msg.make("siege.history.alloc_cut", {"town": String(rec["town"]),
+				"men": men, "tactic": String(c["tactic"]), "from": int(c["from"]), "to": int(c["to"])})})
 	rec["history"] = history
 
 
@@ -171,20 +170,19 @@ static func bombard(repo: DataRepository, state: GameState, id: String) -> void:
 	var damage := int((repo.siege_tactics.get(TownMilitia.works_of_town(repo, town), {}) as Dictionary).get("bombard_damage", 0))
 	if damage <= 0:
 		return
-	var label := String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
 	var history: Array = rec.get("history", [])
 	var today := state.absolute_day()
 	var need := maxi(1, int(repo.bal("siege_engine_man_days")))
 	var built := int(rec.get("engines_built", 0))
 	var work := int(rec.get("engine_work", 0)) + men_for(repo, state, id, "engines")
 	while work >= need:
-		if not _pay_engine(repo, state, rec, label):
+		if not _pay_engine(repo, state, rec):
 			work = need
 			break
 		built += 1
 		work -= need
 		history.append({"day": today, "kind": "engine_built", "engines": built,
-			"reason": "siege engine %d built before %s" % [built, label]})
+			"reason": Msg.make("siege.history.engine_built", {"count": built, "town": String(rec["town"])})})
 	var guns := 0
 	for c: String in SiegeSystem.stationed(repo, state, id):
 		guns += fit_guns(repo, state, c)
@@ -200,7 +198,7 @@ static func bombard(repo: DataRepository, state: GameState, id: String) -> void:
 			built -= 1
 			wear = 0
 			history.append({"day": today, "kind": "engine_worn", "engines": built,
-				"reason": "a siege engine before %s worn out: %d left" % [label, built]})
+				"reason": Msg.make("siege.history.engine_worn", {"town": String(rec["town"]), "left": built})})
 	rec["engines_built"] = built
 	rec["engine_work"] = work
 	rec["engine_wear"] = wear
@@ -208,14 +206,14 @@ static func bombard(repo: DataRepository, state: GameState, id: String) -> void:
 	if int(rec.get("breach", 0)) == 0 and integrity <= int(repo.bal("siege_breach_integrity")):
 		rec["breach"] = 1
 		history.append({"day": today, "kind": "breach", "integrity": integrity,
-			"reason": "the walls of %s breached at %d/1000" % [label, integrity]})
+			"reason": Msg.make("siege.history.breached", {"town": String(rec["town"]), "integrity": integrity})})
 	rec["history"] = history
 
 
 ## Pays one engine's siege_engine_gold for record `rec`: the crown's from its
 ## treasury (WorldLedger), an AI record's from its leading host's plunder.
 ## False, nothing paid, when the chest holds less.
-static func _pay_engine(repo: DataRepository, state: GameState, rec: Dictionary, label: String) -> bool:
+static func _pay_engine(repo: DataRepository, state: GameState, rec: Dictionary) -> bool:
 	var gold := int(repo.bal("siege_engine_gold"))
 	if String(rec["attacker"]) == repo.resolve_realm("player_realm"):
 		if float(WorldLedger.value_of(repo, state, "metrics.treasury")) < float(gold):

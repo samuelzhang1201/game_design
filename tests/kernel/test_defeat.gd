@@ -132,7 +132,7 @@ func test_treasury_hit() -> void:
 	var lines := _log_of(s, "metrics.treasury", "defeat")
 	assert_eq(lines.size(), 1, "one ledger line")
 	assert_eq(int(float(lines[0]["delta"])), -1500)
-	assert_eq(Words.text(repo, s, lines[0]["reason"]), "lost %s to %s" % [_label(town), SiegeSystem.host_label(repo, host)])
+	assert_eq(Words.text(repo, s, lines[0]["reason"]), "lost %s to %s" % [_label(town), Words.text(repo, s, SiegeSystem.host_label(repo, host))])
 	assert_eq(_of(ev, "defeat_town_lost").size(), 1, "one event for the loss")
 	assert_eq(int(_of(ev, "defeat_town_lost")[0]["gold"]), 1500, "the event carries the gold lost")
 

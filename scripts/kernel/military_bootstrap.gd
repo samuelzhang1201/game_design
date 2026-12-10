@@ -62,7 +62,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Dictionary:
 	StateTx.clear(candidate.military_cohorts)
 	MilitaryIndex.invalidate(candidate)
 	StateTx.clear(candidate.military_rosters)
-	var result := Roster.mobilize(repo, candidate, INITIAL_EVENT, recruits, "Opening military service")
+	var result := Roster.mobilize(repo, candidate, INITIAL_EVENT, recruits, Msg.make("army.personnel.opening_service"))
 	if result.has("error"):
 		return result
 	for code: String in plan["appointments"]:
@@ -221,7 +221,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 	var assigned: Dictionary = {}
 	var reconstructed: Array[String] = []
 	var fallback_sources: Array[String] = []
-	var origin_estimates: Array[String] = []
+	var origin_estimates: Array = []
 	for code: String in codes:
 		var unit: Dictionary = candidate.army_roster[code]
 		var sources := ArmySplit.saved_sources(repo, unit)
@@ -231,8 +231,8 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 			unit["source_parts"] = sources["parts"]
 			reconstructed.append(code)
 		for part: Dictionary in sources["parts"]:
-			if part.has("origin_reason") and not String(part["origin_reason"]) in origin_estimates:
-				origin_estimates.append(String(part["origin_reason"]))
+			if part.has("origin_reason") and not part["origin_reason"] in origin_estimates:
+				origin_estimates.append(part["origin_reason"])
 		var origin_state := GameState.new()
 		origin_state.world = candidate.world.duplicate(true)
 		# Origin weights are not historical facts. Where today's source has no
@@ -321,13 +321,13 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 	var conflicts := _migration_conflicts(repo, candidate)
 	var event_id := "military:migration:personnel:v1"
 	candidate.military_events[event_id] = {"request": {"kind": "legacy_personnel_import",
-		"reason": "Preserve saved personnel without replaying historical population losses" + ("; " + "; ".join(origin_estimates) if not origin_estimates.is_empty() else "")},
+		"reason": Msg.diag("military_bootstrap.personnel_import_preserved", {"estimates": origin_estimates})},
 		"result": {"status": "personnel_migrated", "units": codes.size()}}
 	candidate.military_migration = {"version": VERSION, "status": "personnel_migrated",
 		"organization_pending": true, "event_id": event_id,
 		"origin_rule": "saved_equipment_provenance_current_population_weights_with_opening_fallback",
 		"reconstructed_provenance": reconstructed, "opening_population_fallback": fallback_sources,
-		"origin_estimates": origin_estimates, "organization_reason": "; ".join(origin_estimates),
+		"origin_estimates": origin_estimates,
 		"historical_identity_rule": "unrecorded_anonymous_losses_not_family_facts;surviving_fit_use_configured_noble_share",
 		"historical_population_rule": "not_replayed", "recruitment_blocked": not conflicts.is_empty(), "conflicts": conflicts}
 	tx.commit(["characters", "army_roster", "military_rosters", "military_cohorts", "military_events", "military_migration"])
@@ -428,7 +428,7 @@ static func _migration_conflicts(repo: DataRepository, state: GameState) -> Arra
 		var eligible := population * clampi(int(repo.bal("recruitment_eligible_permille")), 0, 1000) / 1000
 		if int(origins[source]) > eligible:
 			conflicts.append({"source": source, "occupied": int(origins[source]), "eligible": eligible,
-				"reason": "Saved military residents exceed current eligible population; preserve personnel and block further recruitment"})
+				"reason": Msg.diag("military_bootstrap.residents_exceed_eligible")})
 	return conflicts
 
 ## Main's version-seven ledger is translated privately, never re-enlisted or charged.
@@ -584,7 +584,7 @@ static func _receipt_error(receipt: Dictionary) -> Variant:
 	if not request.get("kind", null) is String:
 		return Msg.diag("military_bootstrap.military_receipt_kind_text")
 	var kind: String = request["kind"]
-	if kind != "military_wages" and not _receipt_text(request.get("reason")):
+	if kind != "military_wages" and not _receipt_reason(request.get("reason")):
 		return Msg.diag("military_bootstrap.military_receipt_needs_reason")
 	match kind:
 		"transition", "transfer_units", "mobilize":
@@ -665,6 +665,10 @@ static func _receipt_rows_error(rows: Variant, kind: String) -> Variant:
 
 static func _receipt_text(value: Variant) -> bool:
 	return value is String and not value.strip_edges().is_empty()
+
+## A receipt's reason: text (an older save's) or a message, never blank.
+static func _receipt_reason(value: Variant) -> bool:
+	return _receipt_text(value) or (Msg.is_message(value) and not Msg.is_blank(value))
 
 static func _receipt_ids(value: Variant, allow_empty: bool) -> bool:
 	if not value is Array or (not allow_empty and value.is_empty()):
