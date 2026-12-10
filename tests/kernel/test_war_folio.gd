@@ -227,7 +227,7 @@ func test_a_piece_of_kit_two_arms_share_is_shown_once() -> void:
 		if String(s["key"]) != "arms":
 			continue
 		for row: Dictionary in s["rows"]:
-			var label := String(row["label"])
+			var label := _said(row["label"])
 			assert_false(seen.has(label), "%s listed twice" % label)
 			seen[label] = true
 
