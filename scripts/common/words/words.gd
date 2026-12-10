@@ -120,6 +120,22 @@ static func land(data: DataRepository, tokens: String) -> String:
 
 
 ## The words for each of `ms`, in order.
+## A copy of `value` with every message inside it in words: a presentation
+## builder's card or snapshot, worded once by the screen that shows it. Arrays
+## and Dictionaries are walked; anything else is kept as it is.
+static func worded(data: DataRepository, state: GameState, value: Variant) -> Variant:
+	if Msg.is_message(value):
+		return text(data, state, value)
+	if value is Array:
+		return (value as Array).map(func(v: Variant) -> Variant: return worded(data, state, v))
+	if value is Dictionary:
+		var out := {}
+		for k: Variant in value:
+			out[k] = worded(data, state, value[k])
+		return out
+	return value
+
+
 static func each(data: DataRepository, state: GameState, ms: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for m: Variant in ms:

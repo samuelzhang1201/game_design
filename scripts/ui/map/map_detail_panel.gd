@@ -233,7 +233,7 @@ func show_entry(entry: Dictionary) -> void:
 	_subtitle.visible = false
 	for line in entry.get("lines", []):
 		_lines.add_child(_line(Words.text(session.kernel.data, session.kernel.state, line), &"CardText"))
-	_set_ask(String(entry.get("ask", "")))
+	_set_ask(Words.text(session.kernel.data, session.kernel.state, entry.get("ask", "")))
 	_open_panel()
 
 
@@ -304,6 +304,8 @@ func show_card(card: Dictionary) -> void:
 	if card.is_empty():
 		_close_panel()
 		return
+	# a MapObjects card holds messages (I18N.md §9, step 21a): worded once here
+	card = Words.worded(session.kernel.data, session.kernel.state, card)
 	_clear()
 	_shield.visible = true
 	_shield.set_arms(MapPalette.color_of(session.kernel.data, String(card.get("kingdom_code", ""))),

@@ -80,8 +80,8 @@ func show_country(kingdom_code: String) -> void:
 	if row.is_empty():
 		_clear()
 		return
-	var entry := MapObjects.describe(session.kernel.data,
-		{"kind": "kingdom", "state_id": int(row["state_id"])}, session.kernel.state)
+	var entry: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapObjects.describe(session.kernel.data,
+		{"kind": "kingdom", "state_id": int(row["state_id"])}, session.kernel.state))
 	if entry.is_empty():
 		_clear()
 		return
