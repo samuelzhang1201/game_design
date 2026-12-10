@@ -41,8 +41,8 @@ func test_every_event_kind_reads_as_a_sentence() -> void:
 			"at": Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))})
 	var m := MissiveWriter.supply_dispatch(repo, s, events)
 	for f: Dictionary in m["facts"]:
-		assert_ne(String(f["text"]), "")
-		assert_false(String(f["text"]).contains("%"), "no unfilled placeholder")
+		assert_ne(Words.text(repo, s, f["text"]), "")
+		assert_false(Words.text(repo, s, f["text"]).contains("%"), "no unfilled placeholder")
 
 ## Final review 1: a dry town's regiment fed from the depot says both towns.
 func test_a_dry_town_names_the_depot_that_feeds_the_regiment() -> void:
@@ -52,7 +52,7 @@ func test_a_dry_town_names_the_depot_that_feeds_the_regiment() -> void:
 	var dep := TownStores.depot(repo, s)
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry, "depot": dep}])
 	var reg := String(Units.row(repo, code)["label"])
-	assert_eq(String((m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from %s." % [
+	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from %s." % [
 		String(repo.burgs[dry]["label"]), reg, String(repo.burgs[dep]["label"])])
 
 ## option A: fed past the depot, it says the realm's stores.
@@ -61,14 +61,14 @@ func test_a_dry_town_fed_by_the_realm_says_so() -> void:
 	var dry := String(TownStores.realm_towns(repo, s)[0])
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "town_dry", "regiment": code, "town": dry,
 		"depot": TownStores.depot(repo, s), "realm": true}])
-	assert_eq(String((m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from the realm's stores." % [
+	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "%s's stores are empty: %s is fed from the realm's stores." % [
 		String(repo.burgs[dry]["label"]), String(Units.row(repo, code)["label"])])
 
 func test_a_low_event_with_no_town_reads_whole() -> void:
 	var m := MissiveWriter.supply_dispatch(repo, s, [
 		{"type": "low", "regiment": _land(), "town": ""}, {"type": "empty", "regiment": _land(), "town": ""}])
 	for f: Dictionary in m["facts"]:
-		var t := String(f["text"])
+		var t := Words.text(repo, s, f["text"])
 		assert_false(t.contains("%") or t.contains("{}"), t)
 		assert_true(t.ends_with("(no supply point)."), t)
 
@@ -202,9 +202,9 @@ func test_the_report_tells_the_road_loss_and_who_was_bought_from() -> void:
 	for f: Dictionary in facts:
 		if String(f["key"]) == "days@" + code:
 			if first == "":
-				first = String(f["text"])
+				first = Words.text(repo, s, f["text"])
 			else:
-				second = String(f["text"])
+				second = Words.text(repo, s, f["text"])
 	assert_string_contains(first, "%d%% lost on the road" % pct)
 	assert_false(second.contains("lost on the road"), "no road, no loss")
 
@@ -253,7 +253,7 @@ func test_the_report_names_the_robbers_of_a_line() -> void:
 	var text := ""
 	for f: Dictionary in m["facts"]:
 		if String(f["key"]) == "days@" + code:
-			text = String(f["text"])
+			text = Words.text(repo, s, f["text"])
 	assert_string_contains(text, "17% lost on the road (Test Brigands)")
 
 
@@ -287,6 +287,6 @@ func test_the_cut_letter_says_where() -> void:
 	var at := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))
 	var m := MissiveWriter.supply_dispatch(repo, s, [{"type": "cut", "regiment": code, "town": town,
 		"by": kingdom, "at": at}])
-	assert_eq(String((m["facts"] as Array)[0]["text"]), "The road from %s to %s is cut near %s by %s." % [
+	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "The road from %s to %s is cut near %s by %s." % [
 		String(repo.burgs[town]["label"]), String(Units.row(repo, code)["label"]),
 		Intel.place_label(repo, s, at), String(repo.kingdoms[kingdom]["label"])])

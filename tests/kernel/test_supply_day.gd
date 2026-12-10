@@ -333,7 +333,7 @@ func test_an_ordered_line_whose_courier_is_lost_says_the_orders_never_came() -> 
 	assert_false(_has(ev, "cancelled", code), "the town is still ours")
 	var m := MissiveWriter.supply_dispatch(repo, s, ev.filter(func(e: Dictionary) -> bool:
 		return String(e["type"]) == "order_lost"))
-	assert_eq(String((m["facts"] as Array)[0]["text"]), "The supply orders for %s never reached %s." % [
+	assert_eq(Words.text(repo, s, (m["facts"] as Array)[0]["text"]), "The supply orders for %s never reached %s." % [
 		String(Units.row(repo, code, s)["label"]), String(repo.burgs[town]["label"])])
 
 ## The ORDERED line's own courier lost while a newer point still rides: that

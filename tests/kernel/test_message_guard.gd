@@ -179,9 +179,10 @@ func test_ledger_labels_are_never_sentences() -> void:
 	assert_eq(offences, [], "a ledger label is Msg.make(\"ledger.label.<what>\", params) or a data label")
 
 
-## A letter's title and a fact's label are messages (I18N.md §9, step 20a):
-## no MissiveLog.make (its 5th argument) or MissiveLog.words / exact / span
-## (its 2nd) in the kernel hands over a sentence of its own: a string literal
+## A letter's title and a fact's label are messages (I18N.md §9, step 20a),
+## and so is a fact's text (step 20b): no MissiveLog.make (its 5th argument),
+## MissiveLog.words (its 2nd and 3rd) or exact / span (its 2nd) in the kernel
+## hands over a sentence of its own: a string literal
 ## with a space, or a "%"-format. A data table's label is a variable, so it passes.
 func test_letter_titles_and_labels_are_never_sentences() -> void:
 	var offences: Array = []
@@ -198,9 +199,15 @@ func test_letter_titles_and_labels_are_never_sentences() -> void:
 			var at := code.find(call)
 			while at >= 0:
 				var args := _args_of(code, at + call.length())
-				if args.size() > which:
-					var arg := String(args[which]).strip_edges()
-					if not arg.begins_with("Msg.make(") and ((arg.begins_with("\"") and arg.contains(" ")) or arg.contains("\" %") or arg.contains("\" +")):
+				# a fact's text (MissiveLog.words' 3rd argument) too, since step 20b
+				var checked: Array = [which, 2] if call == "MissiveLog.words(" else [which]
+				for k: int in checked:
+					if args.size() <= k:
+						continue
+					var arg := String(args[k]).strip_edges()
+					# a battle template's words (battle_words) are step 20c's
+					if not arg.begins_with("Msg.make(") and not arg.begins_with("battle_words(") \
+							and ((arg.begins_with("\"") and arg.contains(" ")) or arg.contains("\" %") or arg.contains("\" +")):
 						offences.append("%s: %s" % [f, arg.left(80)])
 				at = code.find(call, at + call.length())
 	assert_eq(offences, [], "a letter's title or label is Msg.make(\"letter.title|label.<what>\", params)")
