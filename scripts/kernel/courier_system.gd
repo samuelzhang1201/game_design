@@ -559,7 +559,7 @@ static func _ride_copy(repo: DataRepository, state: GameState, c: Dictionary, be
 		return {}
 	var copy: Dictionary = c.duplicate(true)
 	if PrisonerCommunications.is_letter(c):
-		if PrisonerCommunications.prepare(repo, state, copy) != "":
+		if not Msg.is_blank(PrisonerCommunications.prepare(repo, state, copy)):
 			return {}
 	elif _is_king_report(c):
 		_reaim_king_report(repo, state, copy)

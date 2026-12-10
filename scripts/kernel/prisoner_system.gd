@@ -4,10 +4,10 @@ extends RefCounted
 
 static func allocate(participants: Dictionary, count: int) -> Dictionary:
 	if count < 0 or participants.is_empty():
-		return {"error": "Capture needs actual receivers and a nonnegative count."}
+		return {"error": Msg.diag("prisoner_system.capture_needs_actual_receivers_nonnegative")}
 	for code: Variant in participants:
 		if not code is String or code.is_empty() or not _positive_whole(participants[code]):
-			return {"error": "Capture weights need unit codes and positive whole numbers."}
+			return {"error": Msg.diag("prisoner_system.capture_weights_need_unit_codes")}
 	var codes := participants.keys()
 	codes.sort()
 	var weights: Array = []
@@ -33,14 +33,14 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	codes.sort()
 	for code: String in codes:
 		if not live_holder(repo, state, code):
-			return {"error": "A receiver must be a live land unit with fit personnel: " + code}
+			return {"error": Msg.diag("prisoner_system.receiver_live_land_unit_fit", {"detail": code})}
 	var battle := BattleSystem.battle_by_id(state, int(request["battle_id"]))
 	var receiver_side := ""
 	if not battle.is_empty():
 		for code: String in codes:
 			var side := "att" if code in battle.get("att", []) else "def" if code in battle.get("def", []) else ""
 			if side.is_empty() or (receiver_side != "" and receiver_side != side):
-				return {"error": "Capture receivers must actually share one battlefield side."}
+				return {"error": Msg.diag("prisoner_system.capture_receivers_actually_share_one")}
 			receiver_side = side
 	var total := 0
 	var sources: Dictionary = {}
@@ -49,29 +49,29 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 		var cohort_id := String(change["cohort_id"])
 		var cohort: MilitaryCohort = state.military_cohorts.get(cohort_id)
 		if cohort == null:
-			return {"error": "Capture source is inactive, missing or insufficient: " + cohort_id}
+			return {"error": Msg.diag("prisoner_system.capture_source_inactive_missing_insufficient", {"detail": cohort_id})}
 		var unit := Units.row(repo, cohort.unit_code, state)
 		if participants.has(cohort.unit_code):
-			return {"error": "A capture receiver cannot capture its own personnel."}
+			return {"error": Msg.diag("prisoner_system.capture_receiver_cannot_capture_own")}
 		if cohort.stage != "active" or unit.is_empty() \
 				or not cohort.identity in ["commoner", "noble"] \
 				or not repo.provinces.has(cohort.source_province) \
 				or not cohort.source_population_field in MilitaryPopulation.FIELDS \
 				or String(unit.get("kingdom_code", "")).is_empty() \
 				or cohort.count_of(String(change["from"])) < int(change["count"]):
-			return {"error": "Capture source is inactive, missing or insufficient: " + cohort_id}
+			return {"error": Msg.diag("prisoner_system.capture_source_inactive_missing_insufficient", {"detail": cohort_id})}
 		if not cohort_id in UnitRoster.cohort_ids_of(state, cohort.unit_code):
-			return {"error": "Capture source is outside its military roster."}
+			return {"error": Msg.diag("prisoner_system.capture_source_outside_military_roster")}
 		if receiver_side != "" and not cohort.unit_code in battle.get("def" if receiver_side == "att" else "att", []):
-			return {"error": "Capture sources must belong to the opposing battlefield side."}
+			return {"error": Msg.diag("prisoner_system.capture_sources_belong_opposing_battlefield")}
 		var person := cohort.person_id
 		if person != "":
 			var character: Character = state.characters.get(person) as Character
 			if person == "you" or character == null or character.category == "player" \
 					or cohort.identity != "noble" or cohort.initial != 1:
-				return {"error": "The king cannot be captured; named captives need one noble place."}
+				return {"error": Msg.diag("prisoner_system.king_cannot_captured_named_captives")}
 			if people.has(person):
-				return {"error": "A named captive cannot occur twice."}
+				return {"error": Msg.diag("prisoner_system.named_captive_cannot_occur_twice")}
 			people[person] = cohort_id
 		if not sources.has(cohort_id):
 			sources[cohort_id] = {"count": 0, "wounded": 0, "origin_realm": String(unit.get("kingdom_code", ""))}
@@ -86,7 +86,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 	for person: String in pinned:
 		var holder := String(pinned[person])
 		if not people.has(person) or not participants.has(holder):
-			return {"error": "Named custody must identify a captured person and actual receiver."}
+			return {"error": Msg.diag("prisoner_system.named_custody_identify_captured_person")}
 		reserved[holder] += 1
 	# Actual named custody reserves places before unnamed people are apportioned.
 	var allocation := allocate(participants, total - pinned.size())
@@ -126,7 +126,7 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 				continue
 			var batch_id := "prisoner:" + JSON.stringify([id, cohort_id, code])
 			if state.prisoner_batches.has(batch_id):
-				return {"error": "Capture batch ID already exists."}
+				return {"error": Msg.diag("prisoner_system.capture_batch_id_already_exists")}
 			var wounded := mini(wounds, count)
 			batches[batch_id] = {"id": batch_id, "source_cohort": cohort_id,
 				"origin_realm": source["origin_realm"], "holder_code": code, "captor_code": code,
@@ -140,13 +140,14 @@ static func capture(repo: DataRepository, state: GameState, raw: Dictionary) -> 
 			left -= count
 			wounds -= wounded
 		if left != 0 or wounds != 0:
-			return {"error": "Capture allocation did not conserve source personnel."}
+			return {"error": Msg.diag("prisoner_system.capture_allocation_did_not_conserve")}
 	var transition := MilitaryRoster.transition(repo, state, "prisoner_capture:" + id,
 		request["changes"], request["reason"])
 	if transition.has("error"):
 		return transition
 	# A replayed capture returned early above, so this runs once per id.
-	var place := BattleSystem.place_label(repo, state, battle) if battle.has("town") else "the field"  # bare battle records carry no place
+	# bare battle records carry no place
+	var place: Variant = BattleSystem.place_label(repo, state, battle) if battle.has("town") else Msg.make("prisoner.the_field")
 	var rows: Variant = FamilyLosses.consume(repo, state, "capture:" + id, request["changes"], {"place": place, "order": "capture"})
 	var loss_id := "capture:" + id
 	if rows is Array and not battle.is_empty() and not (battle.get("family_loss_ids", []) as Array).has(loss_id):
@@ -194,16 +195,16 @@ static func holder_defeated(repo: DataRepository, state: GameState, holder: Stri
 			var source := String(batch.get("source_cohort", ""))
 			var count := int(batch.get("commoners", 0)) + int(batch.get("nobles", 0))
 			if count <= 0 or not state.military_cohorts.has(source):
-				return {"error": "Held prisoner batch has no valid personnel source."}
+				return {"error": Msg.diag("prisoner_system.held_prisoner_batch_no_valid")}
 			source_totals[source] = int(source_totals.get(source, 0)) + count
 			if int(source_totals[source]) > state.military_cohorts[source].captured_current:
-				return {"error": "Held prisoner batches exceed captured source personnel."}
+				return {"error": Msg.diag("prisoner_system.held_prisoner_batches_exceed_captured")}
 	if held.is_empty():
 		request["after"] = generation
 		return _record(state, event_id, request, {"status": "applied", "released": 0, "transferred": 0, "batch_ids": []})
 	for code: String in codes:
 		if code == holder or not live_holder(repo, state, code):
-			return {"error": "A battlefield controller must be another fit live land unit."}
+			return {"error": Msg.diag("prisoner_system.battlefield_controller_another_fit_live")}
 	var changes: Array = []
 	var updated: Dictionary = {}
 	var released := 0
@@ -262,7 +263,7 @@ static func release(repo: DataRepository, state: GameState, event_id: String, se
 		if updated.has(id) or batch.get("disposition", "") != "held" or count <= 0 or count > held \
 				or wounds < 0 or wounds > count or wounds > int(batch.get("wounded_subset", 0)) \
 				or count - wounds > held - int(batch.get("wounded_subset", 0)):
-			return {"error": "A release needs unique currently held personnel and valid wound subsets."}
+			return {"error": Msg.diag("prisoner_system.release_needs_unique_currently_held")}
 		changes.append({"cohort_id": batch["source_cohort"], "from": "captured_current", "to": "released", "count": count})
 		var identity := "nobles" if int(batch["nobles"]) > 0 else "commoners"
 		batch[identity] = int(batch[identity]) - count
@@ -333,10 +334,10 @@ static func _positive_whole(value: Variant) -> bool:
 static func _normalize(raw: Dictionary) -> Dictionary:
 	if not raw.get("capture_id") is String or String(raw["capture_id"]).strip_edges().is_empty() \
 			or not (raw.get("reason") is String or Msg.is_message(raw.get("reason"))) or Msg.is_blank(raw["reason"]):
-		return {"error": "Capture needs a stable ID and reason."}
+		return {"error": Msg.diag("prisoner_system.capture_needs_stable_id_reason")}
 	if not raw.get("participants") is Dictionary or not raw.get("changes") is Array \
 			or not raw.get("named_holders", {}) is Dictionary:
-		return {"error": "Capture needs receiver and personnel records."}
+		return {"error": Msg.diag("prisoner_system.capture_needs_receiver_personnel_records")}
 	var participants: Dictionary = raw["participants"].duplicate(true)
 	var allocation := allocate(participants, 0)
 	if allocation.has("error"):
@@ -348,13 +349,13 @@ static func _normalize(raw: Dictionary) -> Dictionary:
 		if not row is Dictionary or not row.get("cohort_id") is String \
 				or String(row["cohort_id"]).is_empty() or not row.get("from", "") in ["fit", "wounded"] \
 				or row.get("to", "") != "captured_current" or not _positive_whole(row.get("count")):
-			return {"error": "Capture needs whole fit or wounded source counts."}
+			return {"error": Msg.diag("prisoner_system.capture_needs_whole_fit_wounded")}
 		var key := JSON.stringify([row["cohort_id"], row["from"]])
 		if not grouped.has(key):
 			grouped[key] = {"cohort_id": row["cohort_id"], "from": row["from"], "to": "captured_current", "count": 0}
 		grouped[key]["count"] += int(row["count"])
 	if grouped.is_empty():
-		return {"error": "Capture needs personnel."}
+		return {"error": Msg.diag("prisoner_system.capture_needs_personnel")}
 	var changes: Array = []
 	var keys := grouped.keys()
 	keys.sort()
@@ -363,11 +364,11 @@ static func _normalize(raw: Dictionary) -> Dictionary:
 	var named: Dictionary = raw.get("named_holders", {}).duplicate(true)
 	for person: Variant in named:
 		if not person is String or not named[person] is String:
-			return {"error": "Named holders need person and unit codes."}
+			return {"error": Msg.diag("prisoner_system.named_holders_need_person_unit")}
 	for field: String in ["battle_id", "round"]:
 		var number: Variant = raw.get(field, 0)
 		if not (number is int or number is float) or not is_finite(number) or number < 0 or number != floor(number):
-			return {"error": "Battle and round must be nonnegative whole numbers."}
+			return {"error": Msg.diag("prisoner_system.battle_round_nonnegative_whole_numbers")}
 	return {"request": {"kind": "capture", "capture_id": raw["capture_id"], "battle_id": int(raw.get("battle_id", 0)),
 		"round": int(raw.get("round", 0)), "participants": participants, "changes": changes,
 		"named_holders": named, "reason": raw["reason"]}}
@@ -379,7 +380,7 @@ static func _replay(state: GameState, id: String, request: Dictionary) -> Dictio
 	var saved: Dictionary = previous["request"].duplicate(true)
 	saved.erase("after")
 	if saved != request:
-		return {"error": "Prisoner event ID already records a different request."}
+		return {"error": Msg.diag("prisoner_system.prisoner_event_id_already_records")}
 	return (previous["result"] as Dictionary).duplicate(true)
 
 static func _record(state: GameState, id: String, request: Dictionary, result: Dictionary) -> Dictionary:
@@ -399,14 +400,14 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 		var count := state.military_cohorts[id].captured_current
 		var accounted := int(held.get(id, 0))
 		if accounted > count:
-			return {"error": "Prisoner batches exceed current captured personnel: " + id}
+			return {"error": Msg.diag("prisoner_system.prisoner_batches_exceed_current_captured", {"detail": id})}
 		if accounted < count:
 			if accounted != 0:
-				return {"error": "Legacy capture has ambiguous partial custody: " + id}
+				return {"error": Msg.diag("prisoner_system.legacy_capture_ambiguous_partial_custody", {"detail": id})}
 			missing[id] = count
 	for id: String in held:
 		if not state.military_cohorts.has(id):
-			return {"error": "Prisoner custody has no source cohort: " + id}
+			return {"error": Msg.diag("prisoner_system.prisoner_custody_no_source_cohort", {"detail": id})}
 	if missing.is_empty():
 		return {"status": "unchanged", "batch_ids": []}
 	var additions: Dictionary = {}
@@ -449,9 +450,9 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 				sources[id]["wounded"] += int(change["count"])
 		for id: String in sources:
 			if found.has(id) or int(sources[id]["count"]) != int(missing[id]):
-				return {"error": "Legacy capture has ambiguous surviving custody: " + id}
+				return {"error": Msg.diag("prisoner_system.legacy_capture_ambiguous_surviving_custody", {"detail": id})}
 			if not live_holder(repo, state, holder):
-				return {"error": "Legacy capture holder is no longer a fit live land unit."}
+				return {"error": Msg.diag("prisoner_system.legacy_capture_holder_no_longer")}
 			var cohort: MilitaryCohort = state.military_cohorts[id]
 			var unit := Units.row(repo, cohort.unit_code, state)
 			var person := cohort.person_id
@@ -460,11 +461,11 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 					or not cohort.identity in ["commoner", "noble"] \
 					or person == "you" or (person != "" and (character == null or character.category == "player" \
 					or cohort.identity != "noble" or cohort.initial != 1)):
-				return {"error": "Legacy capture has invalid source provenance."}
+				return {"error": Msg.diag("prisoner_system.legacy_capture_invalid_source_provenance")}
 			var count := int(sources[id]["count"])
 			var batch_id := "prisoner:" + JSON.stringify([capture_id, id, holder])
 			if state.prisoner_batches.has(batch_id):
-				return {"error": "Legacy capture batch ID conflicts with existing custody."}
+				return {"error": Msg.diag("prisoner_system.legacy_capture_batch_id_conflicts")}
 			additions[batch_id] = {"id": batch_id, "source_cohort": id, "origin_realm": String(unit.get("kingdom_code", "")),
 				"holder_code": holder, "captor_code": holder, "commoners": count if cohort.identity == "commoner" else 0,
 				"nobles": count if cohort.identity == "noble" else 0, "named_ids": [person] if person != "" else [],
@@ -473,6 +474,6 @@ static func migrate_legacy(repo: DataRepository, state: GameState) -> Dictionary
 			found[id] = true
 	for id: String in missing:
 		if not found.has(id):
-			return {"error": "Current captured personnel have no unambiguous holder evidence: " + id}
+			return {"error": Msg.diag("prisoner_system.current_captured_personnel_no_unambiguous", {"detail": id})}
 	state.prisoner_batches.merge(additions)
 	return {"status": "applied", "batch_ids": additions.keys()}

@@ -50,7 +50,7 @@ static func consume(repo: DataRepository, state: GameState, loss_id: String, cha
 					continue
 				var parts := slot.split("_")
 				var reason := Msg.make("opinion.reason.family_losses", {"delta": delta, "family": family, "heads": heads, "part": String(parts[1]),
-					"kind": String(parts[0]), "place": String(context.get("place", "the field")), "order": String(context.get("order", "no order"))})
+					"kind": String(parts[0]), "place": context.get("place", Msg.make("prisoner.the_field")), "order": String(context.get("order", "no order"))})
 				character.change_opinion(delta, reason, state.tick)
 				rows.append({"family": family, "person": person, "delta": delta, "reason": reason})
 	state.military_events[key] = {"request": request, "result": rows.duplicate(true)}

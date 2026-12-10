@@ -3429,6 +3429,34 @@ msgstr "the trade with {kingdom} is open again"
 msgid "outcome.workshop.rate"
 msgstr "the war workshop at {manor} now runs {rate_word}"
 
+msgid "prisoner.agreed_not_to_fight"
+msgstr "{reason}: agreed not to fight"
+
+msgid "prisoner.courier_deadline"
+msgstr "The prisoner courier exceeded the delivery deadline."
+
+msgid "prisoner.courier_overdue"
+msgstr "The courier is overdue; the outcome is unconfirmed. A new agreement is needed."
+
+msgid "prisoner.fulfillment_riding"
+msgstr "Fulfillment commands are riding; await the returned receipt."
+
+msgid "prisoner.holder_gone"
+msgstr "The frozen prisoner holder is no longer available."
+
+msgid "prisoner.ransom_too_high"
+msgstr "The ransom exceeds the frozen asking price or current funds."
+
+msgid "prisoner.terms_accepted"
+msgstr "The lawful prisoner terms are accepted."
+
+#. a prisoner's words: where a batch was taken, an offer's answer, a courier's fate (Prisoner*; I18N step 22c3)
+msgid "prisoner.the_field"
+msgstr "the field"
+
+msgid "prisoner.unequal_exchange"
+msgstr "Only equal reciprocal prisoner counts are accepted."
+
 #. a line of a man's record (GameState.records, the ledger card; I18N step 19a)
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
