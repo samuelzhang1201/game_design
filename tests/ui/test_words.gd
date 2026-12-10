@@ -91,7 +91,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:order|army|battle|news|sighting|supply|intel|diplomacy|hazard|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
+const DOMAINS := "(?:order|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
 
 
 func _table() -> Dictionary:
@@ -275,3 +275,14 @@ static func _top_level_keys(src: String, at: int) -> Array:
 				return out
 		i += 1
 	return out
+
+
+## The campaign's reasons reach the player worded (I18N.md §9, step 22a): a
+## detail that is a message is worded inside CampaignMessages' sentence; a
+## String from a source not moved yet is shown as it stands.
+func test_campaign_messages_word_their_detail() -> void:
+	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.PERSONNEL, Msg.make("campaign.no_save")),
+		"Cannot restore the army's personnel: No saved realm found.")
+	assert_eq(CampaignMessages.text(repo, null, Kernel.Result.CAMPAIGN_INVALID, "a raw reason"), "a raw reason")
+	assert_eq(CampaignMessages.day_stopped(repo, null, Msg.make("campaign.invalid_organization")),
+		"The day's resolution stopped: invalid organization")

@@ -478,8 +478,8 @@ func on_day_ended(out: Dictionary) -> void:
 
 ## The kernel stopped the day on an error: the news bar says so (the session holds
 ## the clock until the player restarts or loads).
-func on_day_stopped(error: String) -> void:
-	session.publish_news("The day's resolution stopped: " + error)
+func on_day_stopped(error: Variant) -> void:
+	session.publish_news(CampaignMessages.day_stopped(session.kernel.data, session.kernel.state, error))
 
 ## The kernel's `decision` event: the clock has already stopped for it (the session
 ## holds it, and a hold forgets the banked time); the encounter is redrawn.

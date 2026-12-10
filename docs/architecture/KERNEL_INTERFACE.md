@@ -85,7 +85,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | | `hold_day_before_month_end(day_ceiling)` | whether the day rolled back (`tools/map3d/bench.gd`) |
 
 `Result.OK` is `0`: compare with `== Kernel.Result.OK`, never as a bool.
-`last_error_detail` is the kernel's reason, as data; `CampaignMessages` words it.
+`last_error_detail` is the kernel's reason, as data: a message, or a String from a source not moved yet (`docs/design/I18N.md` §9, step 22); `CampaignMessages` words it.
 
 ### 2.3 Queries
 
@@ -104,7 +104,7 @@ Static reads (`Units.row`, `ArmySystem.position_of`, …) stay what they are: se
 | `reign_began` | `"new"`, `"loaded"` or `"ended"` | a campaign started, loaded, or was dropped |
 | `month_closed` | `TickReport` | a month closed |
 | `decision` | the pending decision, `{}` when none | the pending decision changed |
-| `day_stopped` | the kernel's error | a kernel error stopped the day |
+| `day_stopped` | the kernel's error, a message or a String | a kernel error stopped the day; `CampaignMessages.day_stopped` words it |
 | `plans_changed` | — | a war-room plans write landed |
 | `missives_seen` | — | letters went from unseen to seen |
 
