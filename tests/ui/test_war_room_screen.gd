@@ -1105,7 +1105,7 @@ func test_a_rest_on_the_table_shows_the_slip_and_a_move_hides_it() -> void:
 	await wait_process_frames(1)
 	assert_true(slip.visible)
 	var first := ((slip.get_node("%Lines") as Node).get_child(0) as Label).text
-	assert_eq(first, Intel.place_label(session.kernel.data, session.kernel.state, pk))
+	assert_eq(first, Words.text(session.kernel.data, session.kernel.state, Intel.place_label(session.kernel.data, session.kernel.state, pk)))
 	view.hover_cleared.emit()
 	assert_false(slip.visible)
 
