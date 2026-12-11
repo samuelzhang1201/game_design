@@ -88,7 +88,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.",
+const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
@@ -107,6 +107,41 @@ func _sources() -> String:
 	for path: String in _scripts("res://scripts"):
 		src += FileAccess.get_file_as_string(path) + "\n"
 	return src
+
+
+## Every scene text is a line of the table (I18N.md §9, step 24e): each text,
+## tooltip, placeholder or title with a letter in a .tscn under scenes/ has
+## its line under SceneWords.key_of, saying what the scene says, so the
+## editor's English and the game's cannot drift (tools/scene_words.py writes
+## them).
+func test_every_scene_text_is_a_line_of_the_table() -> void:
+	var table := _table()
+	var letter := RegEx.create_from_string("[A-Za-z]")
+	var offences: Array = []
+	var scenes := 0
+	var dirs: Array = ["res://scenes"]
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		for sub: String in DirAccess.get_directories_at(dir):
+			dirs.append(dir + "/" + sub)
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.ends_with(".tscn"):
+				continue
+			var path := dir + "/" + f
+			var state := (load(path) as PackedScene).get_state()
+			scenes += 1
+			for i in state.get_node_count():
+				var node := String(state.get_node_path(i)).trim_prefix("./")
+				for j in state.get_node_property_count(i):
+					var prop := String(state.get_node_property_name(i, j))
+					var value: Variant = state.get_node_property_value(i, j)
+					if not prop in SceneWords.PROPS or not value is String or letter.search(value) == null:
+						continue
+					var key := SceneWords.key_of(path, node, prop)
+					if String(table.get(key, "")) != value:
+						offences.append("%s: %s" % [key, value.left(40)])
+	assert_gt(scenes, 0, "the scenes load")
+	assert_eq(offences, [], "run tools/scene_words.py after changing a scene's text")
 
 
 ## Every language's table holds the same lines as the English one (I18N.md §4):
@@ -313,3 +348,24 @@ func test_a_diagnostic_is_its_code_and_never_translated() -> void:
 	assert_eq(Words.text(repo, null, Msg.diag("military_bootstrap.no_ledger")), "military_bootstrap.no_ledger")
 	assert_eq(_table().keys().filter(func(k: String) -> bool: return k.begins_with(Msg.DIAG)), [],
 		"a diagnostic is never a line of " + EN)
+
+
+## A scene reads its texts in the current language (SceneWords.apply): with a
+## table for another locale, a scene's caption takes that table's line, and a
+## text the table lacks keeps the scene's.
+func test_a_scene_reads_its_texts_in_the_current_language() -> void:
+	var path := "res://scenes/hud/bottom_bar.tscn"
+	var key := SceneWords.key_of(path, "Bar/Row/Families", "text")
+	assert_eq(String(_table().get(key, "")), "FAMILIES", "the scene's caption is a line of the English table")
+	var other := Translation.new()
+	other.locale = "xx"
+	other.add_message(key, "FAMILLES")
+	TranslationServer.add_translation(other)
+	var was := TranslationServer.get_locale()
+	TranslationServer.set_locale("xx")
+	var bar := (load(path) as PackedScene).instantiate()
+	SceneWords.apply(bar)
+	assert_eq((bar.get_node("Bar/Row/Families") as Button).text, "FAMILLES")
+	TranslationServer.set_locale(was)
+	TranslationServer.remove_translation(other)
+	bar.free()

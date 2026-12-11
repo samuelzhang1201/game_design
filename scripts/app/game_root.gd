@@ -39,6 +39,11 @@ func _exit_tree() -> void:
 	Map3DWorldCache.clear()
 
 func _enter_tree() -> void:
+	# every scene that enters reads its own texts in the current language
+	# (SceneWords; I18N step 24e), before its script's _ready
+	if not get_tree().node_added.is_connected(__scene_entered):
+		get_tree().node_added.connect(__scene_entered)
+		SceneWords.apply(self)
 	if session != null:
 		return
 	session = Session.of(self)
@@ -46,6 +51,11 @@ func _enter_tree() -> void:
 		session = Session.new()
 		add_child(session)
 	Session.provide(self, session)
+
+## A scene root entering the tree reads its texts from the table (SceneWords).
+func __scene_entered(node: Node) -> void:
+	if node.scene_file_path != "":
+		SceneWords.apply(node)
 
 func _ready() -> void:
 	if OS.get_environment("CC_FORCE_OFFLINE") != "1":

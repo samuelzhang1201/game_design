@@ -2948,3 +2948,20 @@ prompt and the dossier; its split is a later part's.
   `order.route.<key>.*` / `order.supply.<key>.*`, said with `Words.say`; a new row is a
   pair of lines in `locale/en.po`.
 - `SupplyLines.words` drops its `repo` and `fallback` and returns a message.
+
+## Step 24e — the scenes' own texts read from the table
+
+**Date:** 2026-12-11. Issue #584 (the plan recorded there before the code; Tommy's ruling A: set from code, the editor keeps English).
+
+| Before | After |
+|---|---|
+| 256 texts in `.tscn` files (captions, tooltips, placeholders, titles), shown as written in every language | lines of `locale/en.po` under `ui.scene.<scene>.<node>.<property>`; `SceneWords.apply` sets a scene's texts from the table, and `GameRoot` applies it to each scene root as it enters the tree |
+| — | `tools/scene_words.py` writes the scene lines into `en.po` (`--check` reports a missing or differing one); `test_words` reads each scene through `SceneState` and checks its texts against the table |
+
+A screen standing open does not re-word when the language changes: it is worded when it
+is built.
+
+### Breaking changes for anyone with work in progress
+
+- A new or changed text in a `.tscn` needs `python3 tools/scene_words.py`, or `test_words`
+  fails.
