@@ -79,6 +79,22 @@ func test_describe_for_orders_by_strength_and_caps() -> void:
 	var full := RelationshipGraph.describe_for(state, "you")
 	assert_string_contains(full, "Victoria")
 
+func test_ties_for_are_the_same_ties_as_messages() -> void:
+	var ties := RelationshipGraph.ties_for(state, "you", 2)
+	assert_eq(ties.size(), 2)
+	for tie: Dictionary in ties:
+		assert_true(Msg.is_message(tie))
+		assert_true(String(tie["key"]) in ["opinion.tie.feels", "opinion.tie.regarded"])
+		assert_eq(String(tie["params"]["character"]), "char_lord_malvern")
+		assert_string_contains(Words.text(data, state, tie), "Malvern")
+	assert_eq(Words.text(data, state, ties[0]) + "|" + Words.text(data, state, ties[1]),
+		"Lord Malvern regards them (liege, +75): he set the crown on this king's head and means to keep it there"
+		+ "|Lord Malvern (ally, +70): the one voice he trusts entire")
+	assert_eq(RelationshipGraph.ties_for(state, "you").size(),
+		RelationshipGraph.describe_for(state, "you").split("\n").size(),
+		"the dossier shows the ties the prompt reads")
+
+
 func test_event_rel_op_applies_shock() -> void:
 	var results := EventEffects.apply(
 		"rel:char_duke_tomas:you:-15:the duke storms from the hall", state, data)
