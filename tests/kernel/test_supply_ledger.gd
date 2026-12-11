@@ -35,7 +35,7 @@ func test_a_line_is_one_row_projecting_its_month() -> void:
 	_flow()
 	var rows := SupplySystem.plan(repo, s)
 	assert_eq(rows.size(), 1)
-	var use := ArmySystem.supply_use(repo, Units.row(repo, code), s)
+	var use := ArmyStores.supply_use(repo, Units.row(repo, code), s)
 	@warning_ignore("integer_division")
 	assert_eq(int(rows[0]["need"]), use * 1200 / 1000)
 	@warning_ignore("integer_division")
@@ -177,8 +177,8 @@ func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 			out = String(c)
 			break
 	assert_ne(out, "")
-	var here := ArmySystem.position_of(repo, s, Units.row(repo, out, s))
-	ArmySystem.set_march(repo, s, out, here + Vector2(40.0, 0.0))
+	var here := ArmyRoute.position_of(repo, s, Units.row(repo, out, s))
+	ArmyRoute.set_march(repo, s, out, here + Vector2(40.0, 0.0))
 	assert_eq(ArmyGround.camped_by(repo, s, out), "", "on the march, in the open")
 	s.regiments[out]["m_bought"] = {fam: 50}
 	assert_eq(_run("sells_to", ""), [])

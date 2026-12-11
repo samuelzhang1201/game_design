@@ -503,7 +503,7 @@ func _field(gap_m: float) -> Dictionary:
 	state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + int(away.x)
 	state.foes[foe]["y_m"] = int(state.foes[foe]["y_m"]) + int(away.y)
 	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(ArmySystem.position_of(repo, state, Units.row(repo, own, state)))
+	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
 	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
 	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
@@ -693,7 +693,7 @@ func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() 
 	assert_false(rider.riding())
 	var block := _block(ctx, piece)
 	var k := rider.global_basis.get_scale().x
-	var back := ctx.to_world(ArmySystem.metres_to_pack(repo, back_m)) - ctx.to_world(Vector2.ZERO)
+	var back := ctx.to_world(ArmyRoute.metres_to_pack(repo, back_m)) - ctx.to_world(Vector2.ZERO)
 	assert_almost_eq(back.length(), 1450.0 * back.length() / Vector2(back_m).length(), 1e-3)
 	var at := _from_root(rider)
 	assert_almost_eq(at.dot(block["face"]), _corner(block, rider) + back.dot(block["face"]), 0.01, "his line's rear corner, not his unit's")
@@ -824,7 +824,7 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
 			own = code
 	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(ArmySystem.position_of(repo, state, Units.row(repo, own, state)))
+	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
 	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
 	var layer := _layer(ctx)
@@ -965,7 +965,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	var state := Scenario.contact(repo2, 10)
 	var ctx := _ctx(repo2, state)
 	var own := String(f["own"])
-	var here := ctx.to_world(ArmySystem.position_of(repo2, state, Units.row(repo2, own, state)))
+	var here := ctx.to_world(ArmyRoute.position_of(repo2, state, Units.row(repo2, own, state)))
 	ctx.camera.position = Vector3(here.x, 500.0, here.y + 500.0)
 	ctx.camera.look_at(Vector3(here.x, 0.0, here.y))
 	layer = _layer(ctx)

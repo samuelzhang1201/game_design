@@ -208,8 +208,8 @@ func test_a_foe_stands_where_its_own_state_says() -> void:
 	st["x_m"] = 12_000
 	st["y_m"] = 34_000
 	s.foes[foe] = st
-	var at := ArmySystem.position_of(repo, s, Units.row(repo, foe))
-	assert_eq(ArmySystem.pack_to_metres(repo, at), Vector2i(12_000, 34_000))
+	var at := ArmyRoute.position_of(repo, s, Units.row(repo, foe))
+	assert_eq(ArmyRoute.pack_to_metres(repo, at), Vector2i(12_000, 34_000))
 
 
 func test_side_power_scales_by_height_against_the_mean_of_the_enemy() -> void:
@@ -219,8 +219,8 @@ func test_side_power_scales_by_height_against_the_mean_of_the_enemy() -> void:
 	var pair: Array = []
 	for a: String in codes:
 		for b: String in codes:
-			var delta := ArmySystem.elevation_of(repo, Units.row(repo, a), s) \
-				- ArmySystem.elevation_of(repo, Units.row(repo, b), s)
+			var delta := ArmyTerrain.elevation_of(repo, Units.row(repo, a), s) \
+				- ArmyTerrain.elevation_of(repo, Units.row(repo, b), s)
 			if absi(delta) >= 100 and pair.is_empty():
 				pair = [a, b, delta]
 	if pair.is_empty():
@@ -230,7 +230,7 @@ func test_side_power_scales_by_height_against_the_mean_of_the_enemy() -> void:
 	var b: String = pair[1]
 	repo.army_terrain.clear()
 	repo.army_town_defence.clear()
-	var factor := ArmySystem.height_factor(repo, int(pair[2]))
+	var factor := ArmyTerrain.height_factor(repo, int(pair[2]))
 	assert_ne(factor, 1000)
 	# The arms matchup shares the formation_terrain category, so the two add (BattleStrength.combine).
 	factor += int(BattleMatchup.factor(repo, s, a, [b], true)["permille"]) - 1000

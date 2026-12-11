@@ -279,11 +279,11 @@ func test_field_side_route_uses_saved_substep_budget_and_json_continuity() -> vo
 	f.state.day_resolution = DayResolution.begin(f.state.day, false, f.state.absolute_day(), 4)
 	f.state.day_resolution["march_entries"] = {f.a: f.state.regiments[f.a].duplicate(true)}
 	f.state.day_resolution["march_budgets"] = {f.a: 80}
-	ArmySystem.march_day_saved(f.repo, f.state, 4, 0, f.state.day_resolution.march_entries, f.state.day_resolution.march_budgets)
+	ArmyMarch.march_day_saved(f.repo, f.state, 4, 0, f.state.day_resolution.march_entries, f.state.day_resolution.march_budgets)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE + Vector2i(0, -20), "80 / 4 = 20 m, across the front first")
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	for state: GameState in [f.state, restored]:
-		ArmySystem.march_day_saved(f.repo, state, 4, 1, state.day_resolution.march_entries, state.day_resolution.march_budgets)
+		ArmyMarch.march_day_saved(f.repo, state, 4, 1, state.day_resolution.march_entries, state.day_resolution.march_budgets)
 		assert_eq(Units.at_m(f.repo, state, f.a), BASE + Vector2i(0, -40))
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
 

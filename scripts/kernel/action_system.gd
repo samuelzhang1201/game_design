@@ -236,7 +236,7 @@ func _validate_king_move(req: ActionRequest) -> Dictionary:
 	for p: Variant in points:
 		if not p is Vector2i:
 			return Msg.make("order.refused.king_route_not_whole")
-		var px := ArmySystem.metres_to_pack(data, p)
+		var px := ArmyRoute.metres_to_pack(data, p)
 		if px.x < 0.0 or px.y < 0.0 or px.x >= float(data.map_info.get("width", 0)) \
 				or px.y >= float(data.map_info.get("height", 0)):
 			return Msg.make("order.refused.king_route_off_map")
@@ -252,7 +252,7 @@ func _validate_king_follow(req: ActionRequest, state: GameState) -> Dictionary:
 	var live_entry: Dictionary = state.regiments.get(code, {})
 	if not state.army_roster.has(code) or String(live_entry.get("camp_town", reg.get("camp_town", ""))) != "":
 		return Msg.make("order.refused.king_follow_not_in_field")
-	if ArmySystem.base_pace_km(data, reg) <= 0:
+	if ArmyRoute.base_pace_km(data, reg) <= 0:
 		return Msg.make("order.refused.king_follow_no_troops")
 	return Msg.ok()
 
@@ -296,7 +296,7 @@ func _validate_army(req: ActionRequest, state: GameState, check_purse := true) -
 		var commander := UnitRoster.commander_of(state, code)
 		if commander == "" or not MilitaryCommanders.eligible_for_unit(data, state, code, commander):
 			return Msg.make("order.refused.needs_commander", {"regiment": code})
-	if ArmySystem.base_pace_km(data, reg) <= 0:
+	if ArmyRoute.base_pace_km(data, reg) <= 0:
 		return Msg.make("order.refused.no_troops", {"regiment": code})
 	var dest := Vector2(float(req.params.get("x", -1.0)), float(req.params.get("y", -1.0)))
 	var why := _place_refusal(reg, dest, "order.refused.off_map", "order.refused.march_into_sea")
@@ -310,7 +310,7 @@ func _validate_army(req: ActionRequest, state: GameState, check_purse := true) -
 		why = _place_refusal(reg, wp, "order.refused.waypoint_off_map", "order.refused.march_through_sea")
 		if not Msg.is_ok(why):
 			return why
-	if wps.is_empty() and ArmySystem.position_of(data, state, reg).distance_to(dest) < 1.0:
+	if wps.is_empty() and ArmyRoute.position_of(data, state, reg).distance_to(dest) < 1.0:
 		return Msg.make("order.refused.already_there", {"regiment": code})
 	return Msg.ok()
 
@@ -1018,17 +1018,17 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var dest := Vector2(float(req.params["x"]), float(req.params["y"]))
 			var wps := waypoints_of(req)
 			if CourierSystem.carries_orders(reg):
-				var m := ArmySystem.pack_to_metres(data, dest)
+				var m := ArmyRoute.pack_to_metres(data, dest)
 				var order := {"action_code": "ARMY_MARCH", "dest_x_m": m.x, "dest_y_m": m.y}
 				if not wps.is_empty():
 					var wm: Array = []
 					for wp: Vector2 in wps:
-						wm.append(ArmySystem.pack_to_metres(data, wp))
+						wm.append(ArmyRoute.pack_to_metres(data, wp))
 					order["waypoints_m"] = MarchRoute.to_pairs(wm)
 				_send_courier(state, effects, code, order, Msg.make("outcome.carry.march"))
 			else:
-				ArmySystem.set_march(data, state, code, dest, wps)
-				var days := ArmySystem.days_out(data, state, code)
+				ArmyRoute.set_march(data, state, code, dest, wps)
+				var days := ArmyRoute.days_out(data, state, code)
 				effects.append({"metric": "army", "delta": 0.0,
 					"reason": Msg.make("outcome.army.takes_the_road", {"regiment": code, "n": days})})
 		"ARMY_GARRISON":
@@ -1040,8 +1040,8 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			if CourierSystem.carries_orders(reg):
 				_send_courier(state, effects, code, {"action_code": "ARMY_GARRISON"}, Msg.make("outcome.carry.stand"))
 			else:
-				var was := ArmySystem.order_of(data, state, code)
-				ArmySystem.set_garrison(data, state, code)
+				var was := ArmyRoute.order_of(data, state, code)
+				ArmyRoute.set_garrison(data, state, code)
 				effects.append({"metric": "army", "delta": 0.0,
 					"reason": Msg.make("outcome.army.halts", {"regiment": code}) if was == ArmySystem.ORDER_MARCH
 						else Msg.make("outcome.army.stands", {"regiment": code})})

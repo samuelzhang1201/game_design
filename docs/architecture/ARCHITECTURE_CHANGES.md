@@ -3005,6 +3005,39 @@ where the player's machine has one. A bundled Chinese face is an art decision
 themselves (`relationships.csv`'s `reason`, an event's `rel:` reason) are authored text
 and stay as written until #596's data step.
 
+## Split 1 — `army_system.gd` by responsibility
+
+**Date:** 2026-12-11. Issue #595 (the plan for every file over ~1,100 lines).
+
+`ArmySystem` held the roster, the stores, the terrain, the power, the route and the
+march day in 2,324 lines. It now holds the roster and its counts, a regiment's
+starting state, the month's settlement, the grades and bars, and the order and stance
+constants (335 lines); the rest moved, unchanged, to classes of the kernel:
+
+| Class | Public functions now there |
+|---|---|
+| `ArmyStores` | `supply_use`, `day_bite`, `eat_day`, `eat_one`, `days_in_hand`, `max_units`, `carry_of`, `load_permille`, `stores_permille`, `supply_score`, `hunger_day`, `morale_mark`, `drift_morale`, `morale_band` |
+| `ArmyTerrain` | `terrain_of`, `terrain_at`, `forget_grids`, `town_reach_px`, `town_at`, `town_of`, `held_town_of`, `works_of`, `terrain_factor`, `terrain_label`, `province_of`, `elevation_of`, `height_tier`, `height_factor`, `road_at`, `ground_permille`, `ground_word` |
+| `ArmyPower` | `float_factor`, `arm_base`, `power`, `power_on`, `power_of_arms`, `battle_odds`, `power_of_personnel` |
+| `ArmyRoute` | `base_pace_km`, `pace_tenths`, `speed_km_per_day`, `metres_per_pack_px`, `pack_to_metres`, `metres_to_pack`, `position_of`, `apply_hold`, `drop_hold`, `facing_of`, `piece_heading`, `camped`, `order_of`, `destination_of`, `heading_of`, `day_step_m`, `day_march_m`, `day_march_at`, `set_march`, `set_march_m`, `aim_entry`, `is_naval`, `route_m_of`, `leg_clear`, `curve_px`, `route_px`, `waypoints_of`, `path_of`, `clear_route`, `set_garrison`, `days_out`, `march_days_between`, `march_days` |
+| `ArmyMarch` | `march_day`, `resume_departure`, `spread_foe`, `arrival_headline`, `march_ahead`, `day_walk_budget`, `march_day_saved`, `entry_of`, `retire_saved_march`, `march_one` |
+| `MarchClearance` | `clearance_blockers`, `hostile`, `ahead_blockers`, `clearance` |
+
+The helpers moved with their callers; the four another class now calls are public
+(`MarchClearance.enemies`, `note_place`, `ArmyRoute.facing_to`, `ArmyMarch.halt_before`,
+`test_no_private_reach`). The town and road grid caches moved with
+`ArmyTerrain` (`test_static_state.gd`). The march's blockers joined `MarchClearance`,
+which held the geometry they apply. The move and the rewrite of every caller
+(2,032 references in 264 files) were made by a script, attached to #595; nothing
+forwards from the old names. `tools/state_golden.gd -- --days 20` prints the same
+hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `ArmySystem.<f>` for a moved function is `<Class>.<f>` (the table); the `ORDER_*` and
+  `STANCE_DEFAULT` constants stay on `ArmySystem`. Run the script from #595 on the
+  branch, or rename from the table.
+
 ## Per-language text 2 — authored data columns mirrored into the table; the templates first
 
 **Date:** 2026-12-11. Issue #596 (Tommy's ruling: option A, the CSV stays the English source and the table mirrors it).

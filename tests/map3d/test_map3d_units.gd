@@ -205,7 +205,7 @@ func test_the_menu_rows_are_data_and_every_one_is_a_real_order() -> void:
 
 func _walker(s: GameState) -> String:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmySystem.day_march_m(repo, s, String(r["regiment_code"])) > 0:
+		if ArmyRoute.day_march_m(repo, s, String(r["regiment_code"])) > 0:
 			return String(r["regiment_code"])
 	return ""
 
@@ -215,8 +215,8 @@ func test_a_days_march_in_world_metres_and_the_snap() -> void:
 	var code := _walker(s)
 	var meta := {"m_per_px": 50.0}
 	# By hand: day_march_m pack metres x (50 world m / metres_per_pack_px).
-	var day_world := float(ArmySystem.day_march_m(repo, s, code)) * 50.0 \
-		/ float(ArmySystem.metres_per_pack_px(repo))
+	var day_world := float(ArmyRoute.day_march_m(repo, s, code)) * 50.0 \
+		/ float(ArmyRoute.metres_per_pack_px(repo))
 	assert_almost_eq(Map3DUnits.day_world_m(repo, s, code, meta), day_world, 0.001)
 	assert_almost_eq(Map3DUnits.snap_m(repo, s, code, meta),
 		day_world * repo.bal("map3d_unit_snap_days"), 0.001)
@@ -428,12 +428,12 @@ func test_a_held_facing_turns_the_piece_about() -> void:
 	var e: Dictionary = s.regiments[code]
 	e["order"] = ArmySystem.ORDER_GARRISON
 	e["facing_deg"] = 90
-	var f := ArmySystem.facing_of(s, code)
+	var f := ArmyRoute.facing_of(s, code)
 	assert_almost_eq(f.x, 0.0, 0.0001)
 	assert_almost_eq(f.y, 1.0, 0.0001)
 	assert_almost_eq(absf(Map3DUnits.facing_yaw(f)), PI, 0.01, "facing south: turned about")
 	e["order"] = ArmySystem.ORDER_MARCH
-	assert_eq(ArmySystem.facing_of(s, code), Vector2.ZERO, "a marching column shows no held facing")
+	assert_eq(ArmyRoute.facing_of(s, code), Vector2.ZERO, "a marching column shows no held facing")
 
 
 ## A camp pitched behind a held line (spec 2026-10-11-war-room-front-line-

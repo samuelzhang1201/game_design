@@ -34,7 +34,7 @@ func _land() -> String:
 	codes.sort()
 	for c in codes:
 		var r := Units.row(repo, String(c))
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, r) > 0:
+		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
 			return String(c)
 	return ""
 
@@ -50,7 +50,7 @@ func _eligible(code: String) -> String:
 
 
 func _dest(code: String) -> Vector2:
-	var home: Vector2 = ArmySystem.position_of(repo, s, Units.row(repo, code))
+	var home: Vector2 = ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	for i in range(3, 60):
 		var probe := home + Vector2(float(i), 0.0)
 		if MapEconomy.cell_at(repo, probe) >= 0:
@@ -94,7 +94,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	assert_eq(CourierSystem.orders_of(c).map(func(o: Dictionary) -> String: return String(o["action_code"])),
 		["SUPPLY_POINT_SET", "SUPPLY_CARRY_SET", "ARMY_MARCH"], "in the order given")
 	assert_eq(String(CourierSystem.first_order(c).get("to_town", "")), "", "the warrant rides to the column")
-	var reg_at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
+	var reg_at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	assert_eq(Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])), reg_at, "he rides for the regiment")
 	assert_almost_eq(before - float(s.metrics["treasury"]),
 		own_costs + float(CourierSystem.fee_gold(repo, CourierSystem.ORDINARY)), 0.001, "one fee")
@@ -111,8 +111,8 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	var days := SupplyLines.wagon_days(repo, SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town)))
 	assert_eq(int(ln["ready_day"]), day + days, "ready the wagon days after his delivery day")
 	assert_eq(SupplyLines.set_out_events(events), [{"type": "set_out", "regiment": code, "town": town, "days": days}])
-	assert_eq(ArmySystem.carry_of(repo, s.regiments[code]), 10)
-	assert_eq(ArmySystem.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
+	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 10)
+	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
 	assert_eq(int(s.regiments[code]["order_id"]), int(c["id"]))
 	var receipts: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "receipt")
 	assert_eq(receipts.size(), 1, "one receipt")

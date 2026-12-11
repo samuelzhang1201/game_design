@@ -102,7 +102,7 @@ func _refresh_reference(state: GameState, code: String, entry: Dictionary) -> vo
 		entry.erase("gait")
 		gait = {}
 	if not gait.is_empty() or String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
-			or ArmySystem.is_naval(repo, state, code) or not UnitGait.commander_runs(repo, state, code):
+			or ArmyRoute.is_naval(repo, state, code) or not UnitGait.commander_runs(repo, state, code):
 		return
 	if int(entry.get("disengaging", 0)) == 1:
 		entry["gait"] = {"mode": "run", "reason": "withdrawal", "until": "march_end"}
@@ -124,7 +124,7 @@ func _refresh_reference(state: GameState, code: String, entry: Dictionary) -> vo
 ## asked only when there is one. Same gait chosen in every case.
 func test_refresh_asks_the_commander_only_with_a_reason_to_run() -> void:
 	var state := SuiteData.campaign(repo, 1)
-	var mine: Array = state.regiments.keys().filter(func(c: String) -> bool: return not ArmySystem.is_naval(repo, state, c))
+	var mine: Array = state.regiments.keys().filter(func(c: String) -> bool: return not ArmyRoute.is_naval(repo, state, c))
 	mine.sort()
 	var foes: Array = state.foes.keys()
 	foes.sort()
@@ -133,7 +133,7 @@ func test_refresh_asks_the_commander_only_with_a_reason_to_run() -> void:
 	var runs := 0
 	var cases := 0
 	for code: String in units:
-		var base: Dictionary = ArmySystem.entry_of(state, code)
+		var base: Dictionary = ArmyMarch.entry_of(state, code)
 		var dest := Vector2i(int(base.x_m) + 9000, int(base.y_m))
 		state.battles = [{"id": 7, "att": [String(foes[20])], "def": [friend], "place_x_m": dest.x, "place_y_m": dest.y}]
 		for setup: Dictionary in [{}, {"order": ArmySystem.ORDER_MARCH}, {"order": ArmySystem.ORDER_MARCH, "disengaging": 1},
@@ -153,7 +153,7 @@ func test_refresh_asks_the_commander_only_with_a_reason_to_run() -> void:
 	assert_lt(runs, cases, "and marches with none")
 	state.battles = []
 	# a plain march, no reason to run: far cheaper than asking the commander first
-	var plain: Dictionary = ArmySystem.entry_of(state, String(foes[0])).duplicate(true)
+	var plain: Dictionary = ArmyMarch.entry_of(state, String(foes[0])).duplicate(true)
 	plain["order"] = ArmySystem.ORDER_MARCH
 	var t0 := Time.get_ticks_usec()
 	for i: int in 30:

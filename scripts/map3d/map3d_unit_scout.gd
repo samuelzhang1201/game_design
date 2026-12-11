@@ -18,7 +18,7 @@ var _fans: Dictionary = {}
 
 ## The fan's radius in world metres: the kernel's metres over the pack's px, in built metres.
 static func world_radius(repo: DataRepository, meta: Dictionary, r_m: int) -> float:
-	return float(r_m) * float(meta.get("m_per_px", 50.0)) / float(ArmySystem.metres_per_pack_px(repo))
+	return float(r_m) * float(meta.get("m_per_px", 50.0)) / float(ArmyRoute.metres_per_pack_px(repo))
 
 
 ## A stable 0..1 sweep phase from the regiment's code (no RNG, no clock).

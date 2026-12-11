@@ -118,7 +118,7 @@ func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 		if String(picked.get("kind", "")) == "army" and session.kernel.state.regiments.has(code) and _army != null:
 			_army._open_for(code, screen_px)
 		return
-	var dest := ArmySystem.pack_to_metres(session.kernel.data, pack_px)
+	var dest := ArmyRoute.pack_to_metres(session.kernel.data, pack_px)
 	_confirm({"action": "KING_MOVE", "params": {"x_m": dest.x, "y_m": dest.y, "route_m": [dest]}}, screen_px)
 
 func _confirm(row: Dictionary, at: Vector2) -> void:

@@ -20,7 +20,7 @@ const GARRISON := "garrison"
 static func plant(repo: DataRepository, state: GameState, code: String, order: String, target_px: Vector2,
 		waypoints: Array = [], carry := -1, supply_town := "", supply_rate := 0,
 		hold: Dictionary = {}, front := "") -> void:
-	var m := ArmySystem.pack_to_metres(repo, target_px) if order == MARCH else Vector2i.ZERO
+	var m := ArmyRoute.pack_to_metres(repo, target_px) if order == MARCH else Vector2i.ZERO
 	var d := {"order": order, "dest_x_m": m.x, "dest_y_m": m.y,
 		"tick": state.tick, "day": state.day, "refused": Msg.ok()}
 	if not hold.is_empty():
@@ -30,7 +30,7 @@ static func plant(repo: DataRepository, state: GameState, code: String, order: S
 	if order == MARCH and not waypoints.is_empty():
 		var wm: Array = []
 		for w: Vector2 in waypoints:
-			wm.append(ArmySystem.pack_to_metres(repo, w))
+			wm.append(ArmyRoute.pack_to_metres(repo, w))
 		d["waypoints_m"] = MarchRoute.to_pairs(wm)
 	if order == MARCH and carry >= 0:
 		d["carry_days"] = carry
@@ -69,14 +69,14 @@ static func of(state: GameState, code: String) -> Dictionary:
 
 
 static func dest_px(repo: DataRepository, draft: Dictionary) -> Vector2:
-	return ArmySystem.metres_to_pack(repo, Vector2i(int(draft["dest_x_m"]), int(draft["dest_y_m"])))
+	return ArmyRoute.metres_to_pack(repo, Vector2i(int(draft["dest_x_m"]), int(draft["dest_y_m"])))
 
 
 ## A draft's waypoints in pack px, in order.
 static func waypoints_px(repo: DataRepository, draft: Dictionary) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p: Vector2i in MarchRoute.from_pairs(draft.get("waypoints_m", [])):
-		out.append(ArmySystem.metres_to_pack(repo, p))
+		out.append(ArmyRoute.metres_to_pack(repo, p))
 	return out
 
 
@@ -94,7 +94,7 @@ static func requests_from(repo: DataRepository, state: GameState, code: String, 
 		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": code, "town": town,
 			"rate": int(draft.get("supply_rate", 1000)), "with_column": true}))
 	if String(draft.get("order", "")) == MARCH and draft.has("carry_days") \
-			and int(draft["carry_days"]) != ArmySystem.carry_of(repo, Units.record_or_start(repo, state, code)):
+			and int(draft["carry_days"]) != ArmyStores.carry_of(repo, Units.record_or_start(repo, state, code)):
 		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": int(draft["carry_days"])}))
 	out.append(request_from(repo, code, draft))
 	# a front's hold rides the same courier, taken where the march arrives

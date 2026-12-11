@@ -19,5 +19,5 @@ func test_an_old_save_reads_its_load_as_it_loads() -> void:
 	assert_eq(session.run(&"load_campaign", [session.save_path]), Kernel.Result.OK)
 	var back: Dictionary = session.kernel.state.regiments[code]
 	assert_eq(int(back["carry_days"]), int(session.kernel.data.bal("army_carry_default_days")))
-	var use := ArmySystem.supply_use(session.kernel.data, Units.row(session.kernel.data, code), session.kernel.state)
-	assert_eq(int(back["supplies"]), ArmySystem.max_units(session.kernel.data, use), "no more than a train carries")
+	var use := ArmyStores.supply_use(session.kernel.data, Units.row(session.kernel.data, code), session.kernel.state)
+	assert_eq(int(back["supplies"]), ArmyStores.max_units(session.kernel.data, use), "no more than a train carries")

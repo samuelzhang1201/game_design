@@ -178,7 +178,7 @@ func _ride_of(c: Dictionary) -> Dictionary:
 
 
 func _world_of_m(m: Vector2i) -> Vector2:
-	return ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, m))
+	return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, m))
 
 
 func _target_xz(c: Dictionary) -> Vector2:  # where the kernel has him

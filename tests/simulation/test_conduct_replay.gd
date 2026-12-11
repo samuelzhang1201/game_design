@@ -44,10 +44,10 @@ func _place(c: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(repo, province, state)
 	assert_false(cells.is_empty())
 	var at := MapTerrain.cell_center(repo, repo.cells[int(cells[0])])
-	var m := ArmySystem.pack_to_metres(repo, at)
+	var m := ArmyRoute.pack_to_metres(repo, at)
 	state.regiments[c]["x_m"] = m.x
 	state.regiments[c]["y_m"] = m.y
-	assert_eq(ArmySystem.province_of(repo, state, Units.row(repo, c, state)), province)
+	assert_eq(ArmyTerrain.province_of(repo, state, Units.row(repo, c, state)), province)
 
 
 func _law(c: String, law: String, value: String) -> void:
@@ -59,9 +59,9 @@ func _law(c: String, law: String, value: String) -> void:
 
 ## `days` whole days in hand (at least), with the given morale and training.
 func _put(c: String, days: int, morale: int, training: int) -> void:
-	var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
+	var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
 	var s := 0
-	while ArmySystem.days_in_hand(s, use) < days:
+	while ArmyStores.days_in_hand(s, use) < days:
 		s += 1
 	state.regiments[c]["supplies"] = s
 	state.regiments[c]["morale"] = morale

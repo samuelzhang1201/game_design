@@ -273,7 +273,7 @@ func test_the_drill_tabs_are_the_arms_clips_and_the_current_order_plays() -> voi
 	var tabs := panel.get_node("%Drills").get_children()
 	assert_gt(drills.size(), 0, "the arm's model has clips")
 	assert_eq(tabs.size(), drills.size())
-	var cur := WarFolio.current_drill(drills, ArmySystem.order_of(session.kernel.data, session.kernel.state, code))
+	var cur := WarFolio.current_drill(drills, ArmyRoute.order_of(session.kernel.data, session.kernel.state, code))
 	assert_eq(fig.playing(), String(drills[cur]["clip_name"]))
 
 
@@ -532,7 +532,7 @@ func test_closing_puts_the_kit_back_together() -> void:
 ## runs the quoted BATTLE_TASK through the session and the page then reads it pending.
 func _on_battlefield() -> String:
 	var enemy := String(session.kernel.state.foes.keys()[0])
-	var at := ArmySystem.pack_to_metres(session.kernel.data, ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))
+	var at := ArmyRoute.pack_to_metres(session.kernel.data, ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))
 	session.fixture(func(s: GameState) -> void: s.battles = [{"id": 77, "att": [code], "def": [enemy], "rounds": 0, "town": "", "place_x_m": at.x, "place_y_m": at.y}])
 	session.fixture(func(s: GameState) -> void: s.king_state.x_m = 100000000)
 	session.fixture(func(s: GameState) -> void: s.king_state.y_m = 100000000)

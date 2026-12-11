@@ -35,7 +35,7 @@ func _cond(morale: int, training: int, fed: bool) -> void:
 	var entry: Dictionary = state.regiments[code]
 	entry["morale"] = morale
 	entry["training"] = training
-	entry["supplies"] = ArmySystem.supply_use(repo, reg, state) if fed else 0
+	entry["supplies"] = ArmyStores.supply_use(repo, reg, state) if fed else 0
 	entry["desert_rem"] = 0
 
 

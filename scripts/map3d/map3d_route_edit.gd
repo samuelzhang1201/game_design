@@ -7,7 +7,7 @@ extends RefCounted
 ## there on the leg it lies on; dragging moves it over the ground and the
 ## release hands the waypoints to ArmyOrderMenu (`route_bent`), which keeps or
 ## refuses them. The line is the curve the column will walk
-## (ArmySystem.curve_px), from where its piece is drawn.
+## (ArmyRoute.curve_px), from where its piece is drawn.
 
 var view: Map3DView
 var rig: Map3DCameraRig
@@ -26,7 +26,7 @@ func bind(p_view: Map3DView, p_rig: Map3DCameraRig) -> void:
 static func control_points(v: Map3DView, c: Map3DContext, to := Vector2(-1, -1)) -> Array:
 	var code: String = v.aim_code
 	var st := c.state()
-	var from := ArmySystem.position_of(c.repo, st, Units.row(c.repo, code))
+	var from := ArmyRoute.position_of(c.repo, st, Units.row(c.repo, code))
 	var shown: Dictionary = v.unit_positions()
 	if shown.has(code):
 		from = c.to_pack(shown[code])
@@ -89,14 +89,14 @@ func _leg_near(pos: Vector2, grab: float) -> int:
 	var repo := ctx.repo
 	var pts_m: Array = []
 	for p: Vector2 in control_points(view, ctx):
-		pts_m.append(ArmySystem.pack_to_metres(repo, p))
+		pts_m.append(ArmyRoute.pack_to_metres(repo, p))
 	var legs := MarchRoute.legs(pts_m, int(repo.bal("army_route_sample_m")))
 	var best := -1
 	var best_d := grab
 	for i in legs.size():
-		var prev: Variant = screen_of(ArmySystem.metres_to_pack(repo, pts_m[i]))
+		var prev: Variant = screen_of(ArmyRoute.metres_to_pack(repo, pts_m[i]))
 		for q: Vector2i in legs[i]:
-			var at: Variant = screen_of(ArmySystem.metres_to_pack(repo, q))
+			var at: Variant = screen_of(ArmyRoute.metres_to_pack(repo, q))
 			if prev != null and at != null:
 				var d := Geometry2D.get_closest_point_to_segment(pos, prev, at).distance_to(pos)
 				if d <= best_d:

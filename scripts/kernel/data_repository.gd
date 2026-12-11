@@ -98,12 +98,12 @@ var graphics_quality: Dictionary = {}
 ## model and its card's painting are GameArt's tables.
 var army_art: Dictionary = {}
 ## data/army/army_terrain_biomes.csv: biome id -> the terrain a regiment on it
-## stands on (ArmySystem.terrain_of).
+## stands on (ArmyTerrain.terrain_of).
 var army_terrain_biomes: Dictionary = {}
 ## data/army/army_terrain.csv: "terrain|arm" -> {defend, attack} per mille.
 var army_terrain: Dictionary = {}
 ## data/army/army_town_reach.csv: burg group -> km (float) a regiment stands IN a
-## town of that group within (ArmySystem.town_of).
+## town of that group within (ArmyTerrain.town_of).
 var army_town_reach: Dictionary = {}
 ## data/screens/war_room/war_marks.csv: marker type -> {glyph, layer, note} — which marks the
 ## WAR ROOM inks, how, and on which layer (spec 2026-10-07-war-room-p2 §1.1).
@@ -118,7 +118,7 @@ var war_works: Dictionary = {}
 ## morale, supply_loss_permille, pace_permille, ink} (spec 2026-10-07-war-room-p2 §2.2).
 var hazard_kinds: Dictionary = {}
 ## data/army/army_town_defence.csv: "works|arm" -> {defend, attack} per mille, works
-## town / walls / citadel (ArmySystem.works_of).
+## town / walls / citadel (ArmyTerrain.works_of).
 var army_town_defence: Dictionary = {}
 ## data/army/army_ground_speed.csv: key -> per mille of a march's pace (road, trail,
 ## tier_<tier>, and each terrain of army_terrain_biomes).
@@ -203,13 +203,13 @@ var unit_footprints: Dictionary = {}
 ## data/army/army_camp_blocked.csv: terrain -> true where no unit makes camp (ArmyGround).
 var army_camp_blocked: Dictionary = {}
 ## data/army/army_speed.csv: arm -> km a day (int), the arm's own march
-## (ArmySystem.base_pace_km).
+## (ArmyRoute.base_pace_km).
 var army_speed: Dictionary = {}
 ## data/army/army_height_supply.csv: [{tier, min_height, supply_permille}],
 ## highest min_height first (Elevation.tier_of reads the first it reaches).
 var army_height_supply: Array = []
 ## data/army/army_morale_bands.csv: [{min_score, band}], highest min_score
-## first (ArmySystem.morale_band reads the first it reaches; spec
+## first (ArmyStores.morale_band reads the first it reaches; spec
 ## 2026-09-30-ledger-supply-design §4). A band's words: locale army.morale.<band>.
 var army_morale_bands: Array = []
 ## data/army/war_plan_kinds.csv: kind -> {label, tool_key, gesture, head, teeth,
@@ -1715,7 +1715,7 @@ static func forget_derived() -> void:
 	Weather.forget()
 	RoadGraph.forget()
 	MarchPath.forget()
-	ArmySystem.forget_grids()
+	ArmyTerrain.forget_grids()
 	ArmySplit.forget()
 	LawEffects.forget()
 	WarSheets.forget()

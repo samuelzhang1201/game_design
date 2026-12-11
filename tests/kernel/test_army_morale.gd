@@ -10,16 +10,16 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 
 func test_the_mark_rises_with_the_stores() -> void:
-	assert_eq(ArmySystem.morale_mark(data, 0, false), 20)
-	assert_eq(ArmySystem.morale_mark(data, 500, false), 47)
-	assert_eq(ArmySystem.morale_mark(data, 1000, false), 75)
-	assert_eq(ArmySystem.morale_mark(data, 1000, true), 80, "a garrison stands a little taller")
+	assert_eq(ArmyStores.morale_mark(data, 0, false), 20)
+	assert_eq(ArmyStores.morale_mark(data, 500, false), 47)
+	assert_eq(ArmyStores.morale_mark(data, 1000, false), 75)
+	assert_eq(ArmyStores.morale_mark(data, 1000, true), 80, "a garrison stands a little taller")
 
 func test_morale_drifts_toward_its_mark_and_stops_there() -> void:
-	assert_eq(ArmySystem.drift_morale(70, 47, 6), 64)
-	assert_eq(ArmySystem.drift_morale(40, 47, 6), 46)
-	assert_eq(ArmySystem.drift_morale(45, 47, 6), 47)
-	assert_eq(ArmySystem.drift_morale(47, 47, 6), 47)
+	assert_eq(ArmyStores.drift_morale(70, 47, 6), 64)
+	assert_eq(ArmyStores.drift_morale(40, 47, 6), 46)
+	assert_eq(ArmyStores.drift_morale(45, 47, 6), 47)
+	assert_eq(ArmyStores.drift_morale(47, 47, 6), 47)
 
 func test_a_fed_regiment_climbs_a_starving_one_sinks() -> void:
 	var codes: Array = []
@@ -29,7 +29,7 @@ func test_a_fed_regiment_climbs_a_starving_one_sinks() -> void:
 	codes.sort()
 	var fed: String = codes[0]
 	var starving: String = codes[1]
-	var use := ArmySystem.supply_use(data, Units.row(data, fed))
+	var use := ArmyStores.supply_use(data, Units.row(data, fed))
 	s.regiments[fed]["supplies"] = use * 3
 	s.regiments[fed]["morale"] = 60
 	s.regiments[starving]["supplies"] = 0
@@ -39,9 +39,9 @@ func test_a_fed_regiment_climbs_a_starving_one_sinks() -> void:
 	assert_eq(int(s.regiments[starving]["morale"]), 54, "empty stores: the mark is 20")
 
 func test_the_words_name_the_stores() -> void:
-	assert_eq(ArmySystem.morale_band(data, 1000), "well_fed")
-	assert_eq(ArmySystem.morale_band(data, 500), "short_rations")
-	assert_eq(ArmySystem.morale_band(data, 0), "starving")
+	assert_eq(ArmyStores.morale_band(data, 1000), "well_fed")
+	assert_eq(ArmyStores.morale_band(data, 500), "short_rations")
+	assert_eq(ArmyStores.morale_band(data, 0), "starving")
 
 
 ## Minor6 (final review): the stores' word belongs to the MORALE row, once.

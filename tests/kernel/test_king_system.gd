@@ -25,7 +25,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 992)
 	var code := String(state.regiments.keys()[0])
-	var target_m := ArmySystem.pack_to_metres(repo, Vector2(31.0, 2.0))
+	var target_m := ArmyRoute.pack_to_metres(repo, Vector2(31.0, 2.0))
 	state.regiments[code]["x_m"] = target_m.x
 	state.regiments[code]["y_m"] = target_m.y
 	state.regiments[code]["camp_town"] = ""
@@ -34,8 +34,8 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	var result := KingSystem.follow(repo, state, code)
 	assert_eq(result.get("status"), "ok")
 	assert_eq(state.king_state.get("travel_state"), "rendezvous")
-	var army_position := ArmySystem.pack_to_metres(repo,
-		ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
+	var army_position := ArmyRoute.pack_to_metres(repo,
+		ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 	assert_ne(KingSystem.position(state), army_position)
 	for i in 100:
 		state.day += 1
@@ -46,8 +46,8 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	state.regiments[code]["x_m"] += 5000
 	state.day += 1
 	KingSystem.step_day(repo, state)
-	army_position = ArmySystem.pack_to_metres(repo,
-		ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
+	army_position = ArmyRoute.pack_to_metres(repo,
+		ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 	assert_eq(KingSystem.position(state), army_position)
 
 
@@ -103,8 +103,8 @@ func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 	state.king_state["x_m"] = 480000
 	state.king_state["y_m"] = 310000
 	var expected := CourierSystem.path_between(repo,
-		ArmySystem.metres_to_pack(repo, current),
-		ArmySystem.metres_to_pack(repo, Vector2i(480000, 310000)))
+		ArmyRoute.metres_to_pack(repo, current),
+		ArmyRoute.metres_to_pack(repo, Vector2i(480000, 310000)))
 	courier["aim_x_m"] = -1
 	courier["aim_y_m"] = -1
 	CourierSystem.ride_day(repo, state)
@@ -166,11 +166,11 @@ func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause()
 	var engine := TickEngine.new(repo)
 	var host: Dictionary = repo.raid_hosts[0]
 	var mine := String(state.regiments.keys()[0])
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
 		Units.row(repo, mine, state)))
-	var home_px := ArmySystem.metres_to_pack(repo, at)
+	var home_px := ArmyRoute.metres_to_pack(repo, at)
 	var foe_px := Vector2(home_px.x + 0.2, home_px.y)
-	var foe_m := ArmySystem.pack_to_metres(repo, foe_px)
+	var foe_m := ArmyRoute.pack_to_metres(repo, foe_px)
 	host["appear_day"] = state.absolute_day() - 10
 	host["start_x"] = int(round(foe_px.x))
 	host["start_y"] = int(round(foe_px.y))
@@ -218,7 +218,7 @@ func test_actions_validate_cost_and_execute_physical_king_orders() -> void:
 func test_safe_departure_keeps_existing_route_when_no_reachable_refuge_exists() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 996)
-	var battle_at := ArmySystem.pack_to_metres(repo, Vector2(31.0, 2.0))
+	var battle_at := ArmyRoute.pack_to_metres(repo, Vector2(31.0, 2.0))
 	state.king_state = {"x_m": battle_at.x, "y_m": battle_at.y, "route": [[9000, 2000]], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	var route_before: Array = state.king_state["route"].duplicate(true)
@@ -240,7 +240,7 @@ func test_successful_safe_departure_changes_only_the_king_route() -> void:
 	var state := SuiteData.campaign(repo, 1000)
 	var capital := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
 	var burg: Dictionary = repo.burgs[capital]
-	var refuge := ArmySystem.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
+	var refuge := ArmyRoute.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
 	var at := refuge + Vector2i(1, 0)
 	state.king_state = {"x_m": at.x, "y_m": at.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
@@ -263,7 +263,7 @@ func test_passive_king_support_is_derived_and_disappears_when_out_of_range() -> 
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 997)
 	var code := String(state.regiments.keys()[0])
-	var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
+	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
 		Units.row(repo, code, state)))
 	state.king_state = {"x_m": pos.x, "y_m": pos.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
@@ -305,8 +305,8 @@ func test_day_resolution_follows_the_armys_actual_same_day_endpoint() -> void:
 	state.king_state = {"x_m": 1000, "y_m": 2000, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0}
 	assert_eq(KingSystem.follow(repo, state, code).get("status"), "ok")
-	ArmySystem.set_march_m(repo, state, code, Vector2i(1100, 2000))
-	assert_gt(ArmySystem.day_march_m(repo, state, code), 100)
+	ArmyRoute.set_march_m(repo, state, code, Vector2i(1100, 2000))
+	assert_gt(ArmyRoute.day_march_m(repo, state, code), 100)
 	var result := TickEngine.new(repo).resolve_day(state)
 	assert_eq(result["status"], "complete")
 	assert_eq(Vector2i(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])),
@@ -350,7 +350,7 @@ func test_new_campaign_saves_the_kings_capital_position_in_metres() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var capital := String(repo.kingdoms[realm]["capital_burg"])
 	var burg: Dictionary = repo.burgs[capital]
-	var expected := ArmySystem.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
+	var expected := ArmyRoute.pack_to_metres(repo, Vector2(float(burg["x"]), float(burg["y"])))
 	var saved: Dictionary = state.to_dict()
 	assert_true(saved.has("king_state"), "king location is part of the single save")
 	var loaded := GameState.from_dict(JSON.parse_string(JSON.stringify(saved)))
@@ -366,7 +366,7 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 	state = GameState.from_dict(saved)
 	var regiment := ""
 	for row: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmySystem.base_pace_km(repo, row) > 0 and String(row.get("is_naval", "0")) != "1":
+		if ArmyRoute.base_pace_km(repo, row) > 0 and String(row.get("is_naval", "0")) != "1":
 			regiment = String(row["regiment_code"])
 			break
 	var courier := CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, regiment,

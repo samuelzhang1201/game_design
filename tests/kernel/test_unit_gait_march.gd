@@ -36,7 +36,7 @@ func _fixture(supplies: int) -> Dictionary:
 	entry["y_m"] = start.y
 	entry["dest_x_m"] = start.x
 	entry["dest_y_m"] = start.y
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(2300, 0))
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(2300, 0))
 	return {"repo": repo, "state": state, "code": code, "start": start, "other": String(codes[1])}
 
 func _begin(f: Dictionary) -> void:
@@ -44,12 +44,12 @@ func _begin(f: Dictionary) -> void:
 	var state: GameState = f.state
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
 	tx["march_entries"] = {f.code: state.regiments[f.code].duplicate(true)}
-	tx["march_budgets"] = {f.code: ArmySystem.day_walk_budget(repo, state, f.code)}
+	tx["march_budgets"] = {f.code: ArmyMarch.day_walk_budget(repo, state, f.code)}
 	state.day_resolution = tx
 
 func _substeps(repo: DataRepository, state: GameState, from: int, to: int) -> void:
 	for i in range(from, to):
-		ArmySystem.march_day_saved(repo, state, int(repo.bal("battle_substeps")), i,
+		ArmyMarch.march_day_saved(repo, state, int(repo.bal("battle_substeps")), i,
 			state.day_resolution["march_entries"], state.day_resolution["march_budgets"])
 
 func _walked(f: Dictionary, state: GameState = null) -> int:
@@ -91,9 +91,9 @@ func test_fixture_numbers() -> void:
 	var f := _fixture(1000)
 	var repo: DataRepository = f.repo
 	var reg := Units.row(repo, f.code, f.state)
-	assert_eq(ArmySystem.supply_use(repo, reg, f.state), 3000)
-	assert_eq(ArmySystem.day_bite(3000, 10), 100)
-	assert_eq(ArmySystem.day_walk_budget(repo, f.state, f.code), 767)
+	assert_eq(ArmyStores.supply_use(repo, reg, f.state), 3000)
+	assert_eq(ArmyStores.day_bite(3000, 10), 100)
+	assert_eq(ArmyMarch.day_walk_budget(repo, f.state, f.code), 767)
 
 func test_an_ordinary_march_walks_and_saves_no_gait() -> void:
 	var f := _fixture(1000)
@@ -337,14 +337,14 @@ func _key_point_fixture() -> Dictionary:
 	for tier: Dictionary in f.repo.army_height_supply:
 		tier["supply_permille"] = 1000
 	var burg: Dictionary = f.repo.burgs[town]
-	var dest := ArmySystem.pack_to_metres(f.repo, Vector2(float(burg.x), float(burg.y)))
+	var dest := ArmyRoute.pack_to_metres(f.repo, Vector2(float(burg.x), float(burg.y)))
 	f.start = dest - Vector2i(2300, 0)
 	f.state.regiments[f.code]["x_m"] = f.start.x
 	f.state.regiments[f.code]["y_m"] = f.start.y
-	ArmySystem.set_march_m(f.repo, f.state, f.code, dest)
+	ArmyRoute.set_march_m(f.repo, f.state, f.code, dest)
 	f.state.sightings["known"] = {"kind": "unit", "code": "known", "x_m": dest.x,
 		"y_m": dest.y, "day": f.state.absolute_day(), "source": "spy", "men": 100}
-	f["town"] = ArmySystem.town_at(f.repo, ArmySystem.metres_to_pack(f.repo, dest))
+	f["town"] = ArmyTerrain.town_at(f.repo, ArmyRoute.metres_to_pack(f.repo, dest))
 	return f
 
 func test_known_contested_town_runs_with_actual_march_and_food() -> void:

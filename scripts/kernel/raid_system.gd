@@ -180,7 +180,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			var at := EnemyAi.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
 			if bool(r["begun"]):
 				events.append({"kind": "raid_begin", "host": h, "cell": int(r["cell"]), "day": today,
-					"place": Intel.place_label(repo, state, ArmySystem.metres_to_pack(repo, at)),
+					"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, at)),
 					"place_x_m": at.x, "place_y_m": at.y})
 			events.append({"kind": "raid_day", "host": h, "cell": int(r["cell"]), "day": today,
 				"take": int(r["take"]), "food": int(r["food"]), "plunder": int(mind.get("plunder", 0)),
@@ -283,8 +283,8 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 	var room := 0
 	for c: String in live:
 		var e: Dictionary = state.foes[c]
-		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
-		var free := maxi(0, ArmySystem.max_units(repo, use) - int(e["supplies"]))
+		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
+		var free := maxi(0, ArmyStores.max_units(repo, use) - int(e["supplies"]))
 		rooms.append(free)
 		room += free
 	var carried := mini(units, room)

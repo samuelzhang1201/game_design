@@ -10,8 +10,8 @@ extends RefCounted
 ##           starves (its own stores AND its garrison's carried ones spent)
 ##   progress (of 1000, on the town's record in GameState.sieges) += gain
 ##
-## A = the besiegers' columns at the town, ArmySystem.power "attack"; D = the
-## garrison's ArmySystem.power "defend" (the town's works are inside it). Every
+## A = the besiegers' columns at the town, ArmyPower.power "attack"; D = the
+## garrison's ArmyPower.power "defend" (the town's works are inside it). Every
 ## siege_assault_days days of siege the host STORMS the town: the assault is the
 ## ordinary town battle (Ruling 3), let through BattleSystem by the record's
 ## `assault` flag (assault_armed); each of its rounds moves the siege by its tier's `siege`
@@ -222,7 +222,7 @@ static func side_label(repo: DataRepository, state: GameState, id: String) -> Va
 ## True when a foe stands at the town: within battle_contact_km of its point
 ## or within its reach (data/army/army_town_reach.csv) — the ring arrival uses —
 ## or, with the clearance on, within army_spread_reach_m: a host's columns are
-## spread round their target on the camp lattice (ArmySystem.spread_foe), the
+## spread round their target on the camp lattice (ArmyMarch.spread_foe), the
 ## outer rings further than the contact, and the whole host is at the town.
 static func at_town(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	if Units.record(state, code).is_empty():
@@ -247,17 +247,17 @@ static func deployed_at(repo: DataRepository, state: GameState, code: String, to
 
 ## The besiegers' power: every live column of every host in SIEGE before the
 ## town that stands at it (at_town), and every unit of the town's record
-## stationed there, ArmySystem.power "attack".
+## stationed there, ArmyPower.power "attack".
 static func attack_power(repo: DataRepository, state: GameState, town: String) -> int:
 	var total := 0
 	for h: String in besiegers(repo, state, town):
 		for c: String in EnemyAi.live_regiments(repo, state, h):
 			if deployed_at(repo, state, c, town):
-				total += ArmySystem.power(repo, state, c, "attack")
+				total += ArmyPower.power(repo, state, c, "attack")
 	var rec: Dictionary = state.sieges.get(SiegeRecord.of_town(state, town), {})
 	for c: String in rec.get("units", []):
 		if state.regiments.has(c) and ArmySystem.fit_count(repo, state, c) > 0 and deployed_at(repo, state, c, town):
-			total += ArmySystem.power(repo, state, c, "attack")
+			total += ArmyPower.power(repo, state, c, "attack")
 	return total
 
 
@@ -286,17 +286,17 @@ static func garrison_fit(repo: DataRepository, state: GameState, town: String) -
 
 
 ## The defenders' power: each unit that defends the town (defenders_of),
-## ArmySystem.power "defend" — a crown seat's works in it.
+## ArmyPower.power "defend" — a crown seat's works in it.
 static func defend_power(repo: DataRepository, state: GameState, town: String) -> int:
 	var total := 0
 	for p: String in defenders_of(repo, state, town):
-		total += ArmySystem.power(repo, state, p, "defend")
+		total += ArmyPower.power(repo, state, p, "defend")
 	return total
 
 
 ## True when the town STARVES: its own stores (TownStores: crown, lord and
 ## house) are spent AND its garrison's hungriest regiment has no day in hand
-## (ArmySystem.days_in_hand) — the men eat what they carry first. A town with
+## (ArmyStores.days_in_hand) — the men eat what they carry first. A town with
 ## no garrison does not. A town the crown does not hold starves when its
 ## record's stores (SiegeBlockade) are spent and defenders stand in it.
 static func starving(repo: DataRepository, state: GameState, town: String) -> bool:
@@ -311,8 +311,8 @@ static func starving(repo: DataRepository, state: GameState, town: String) -> bo
 		return false
 	var least := -1
 	for p: String in garrison:
-		var days := ArmySystem.days_in_hand(int(state.regiments[p].get("supplies", 0)),
-			ArmySystem.supply_use(repo, Units.row(repo, p, state), state))
+		var days := ArmyStores.days_in_hand(int(state.regiments[p].get("supplies", 0)),
+			ArmyStores.supply_use(repo, Units.row(repo, p, state), state))
 		least = days if least < 0 else mini(least, days)
 	return least <= 0
 
@@ -623,7 +623,7 @@ static func taken_cells(repo: DataRepository, state: GameState, town: String) ->
 			other_towns[EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, other)] = true
 	var out: Array = []
 	for cell: int in MapManors.manors_of_province(repo, String(b.get("province_code", "")), state):
-		var m := ArmySystem.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
+		var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 		var dx := m.x - at.x
 		var dy := m.y - at.y
 		if cell == own or (not other_towns.has(cell) and dx * dx + dy * dy <= r * r):

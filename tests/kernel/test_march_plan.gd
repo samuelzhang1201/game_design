@@ -22,13 +22,13 @@ func after_all() -> void:
 
 func _marcher() -> Dictionary:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmySystem.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			return r
 	return {}
 
 
 func _far(s: GameState, r: Dictionary) -> Vector2:
-	var home: Vector2 = ArmySystem.position_of(repo, s, r)
+	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	for i in range(80, 3, -1):
 		var p := home + Vector2(float(i), 0.0)
 		if MapEconomy.cell_at(repo, p) >= 0:
@@ -53,13 +53,13 @@ func test_a_loads_supplies_and_their_days_are_the_refills_own_sums() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
-	var use := ArmySystem.supply_use(repo, r, s)
+	var use := ArmyStores.supply_use(repo, r, s)
 	for row: Dictionary in MarchPlan.carry_rows(repo, s, code, _far(s, r), []):
 		var n := int(row["days"])
 		@warning_ignore("integer_division")
 		var units := (use * n + 29) / 30
 		assert_eq(int(row["units"]), units, "%d days" % n)
-		assert_eq(int(row["lasts"]), ArmySystem.days_in_hand(units, use))
+		assert_eq(int(row["lasts"]), ArmyStores.days_in_hand(units, use))
 
 
 func test_the_arrival_is_the_ride_and_the_march_at_the_loads_pace() -> void:
@@ -80,7 +80,7 @@ func test_local_command_march_rows_do_not_add_a_courier_day() -> void:
 	var s := SuiteData.campaign(repo, 8)
 	var r := _marcher()
 	var code := String(r["regiment_code"])
-	var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, r))
+	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, r))
 	s.king_state["x_m"] = pos.x
 	s.king_state["y_m"] = pos.y
 	var to := _far(s, r)

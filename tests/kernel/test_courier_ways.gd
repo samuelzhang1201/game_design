@@ -78,7 +78,7 @@ func test_his_last_leg_goes_round_a_scarp_to_the_moved_column() -> void:
 	(s.regiments[code] as Dictionary)["x_m"] = 7500
 	(s.regiments[code] as Dictionary)["y_m"] = 2500
 	var reg := Units.row(repo, code, s)
-	assert_eq(ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, reg)), Vector2i(7500, 2500))
+	assert_eq(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg)), Vector2i(7500, 2500))
 	var c := {"id": 1, "kind": "ordinary", "x_m": 500, "y_m": 2500,
 		"path": [[1500, 2500, "road"], [3500, 2500, "offroad"]], "aim_x_m": 3500, "aim_y_m": 2500}
 	CourierSystem.reaim(repo, s, c, reg)

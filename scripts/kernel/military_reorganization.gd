@@ -201,12 +201,12 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 		if state.army_roster.has(child) or state.military_rosters.has(child):
 			return Msg.diag("military_reorganization.unit_id_already_exists", {"detail": child})
 		children.append(child)
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, parent))
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, parent))
 	var town := ArmyGround.camped_by(repo, state, code)
 	var battle := _in_battle(state, code)
 	var naval := String(parent.get("is_naval", "0")) == "1"
 	if naval:
-		var point := ArmySystem.metres_to_pack(repo, at)
+		var point := ArmyRoute.metres_to_pack(repo, at)
 		if point.x < 0 or point.y < 0 or point.x > float(repo.map_info.get("width", 0)) \
 				or point.y > float(repo.map_info.get("height", 0)) or MapEconomy.contains_land(repo, point):
 			return Msg.diag("military_reorganization.saved_fleet_no_legal_water", {"detail": code})
@@ -272,7 +272,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 						"withdrawal_reason", "withdrawal_dest", "gait", "gait_reason"]:
 					entry.erase(key)
 				entry.order = ArmySystem.ORDER_STANDBY
-				var point := ArmySystem.pack_to_metres(repo, Vector2(float(units[i].x), float(units[i].y)))
+				var point := ArmyRoute.pack_to_metres(repo, Vector2(float(units[i].x), float(units[i].y)))
 				entry.x_m = point.x
 				entry.y_m = point.y
 				entry.camp_town = units[i].get("camp_town", "")

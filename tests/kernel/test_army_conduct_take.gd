@@ -42,7 +42,7 @@ func _biggest(codes: Array) -> String:
 	var best := ""
 	var most := -1
 	for c: String in codes:
-		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
+		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
 		if use > most:
 			most = use
 			best = c
@@ -81,7 +81,7 @@ func test_take_never_past_the_carry_cap() -> void:
 	H.set_food(repo, prov, 9)
 	var entry: Dictionary = state.regiments[code]
 	var reg := Units.row(repo, code, state)
-	var cap := ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, state))
+	var cap := ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
 	entry["supplies"] = cap - 2
 	ArmyConduct.take_day(repo, state, prov, [code])
 	assert_eq(int(entry["supplies"]), cap)
@@ -202,7 +202,7 @@ func test_a_day_that_takes_nothing_is_no_forage_day() -> void:
 	H.set_food(repo, prov, 9)
 	var entry: Dictionary = state.regiments[code]
 	var reg := Units.row(repo, code, state)
-	entry["supplies"] = ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, state))
+	entry["supplies"] = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
 	ArmyConduct.take_day(repo, state, prov, [code])
 	assert_eq(int(entry["forage_days"]), 0)
 	# stripped bare land takes 0 too
@@ -281,8 +281,8 @@ func test_stripping_is_floored_per_taker() -> void:
 	var targets: Dictionary = {}
 	for c: String in [a, b]:
 		state.regiments[c]["carry_days"] = 30
-		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
-		targets[c] = mini(ArmySystem.max_units(repo, use), use)   # carry 30 days = a month's use
+		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
+		targets[c] = mini(ArmyStores.max_units(repo, use), use)   # carry 30 days = a month's use
 	var n := mini(int(targets[a]), int(targets[b]))   # one need for both
 	assert_gte(n, 10, "needs of 10 or more: each share is cap x n / 2n = 5")
 	for c: String in [a, b]:

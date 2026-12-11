@@ -68,7 +68,7 @@ func test_route_bound_ends_the_task_and_halts_the_march() -> void:
 
 func test_region_bound_holds_at_zero_metres() -> void:
 	var f := _fixture()
-	var here := ArmySystem.province_of(f.repo, f.state, f.state.regiments[f.a])
+	var here := ArmyTerrain.province_of(f.repo, f.state, f.state.regiments[f.a])
 	var other := ""
 	for p: String in f.repo.provinces:
 		if p != here:
@@ -80,7 +80,7 @@ func test_region_bound_holds_at_zero_metres() -> void:
 
 func test_region_containing_the_unit_does_not_bound() -> void:
 	var f := _fixture()
-	var here := ArmySystem.province_of(f.repo, f.state, f.state.regiments[f.a])
+	var here := ArmyTerrain.province_of(f.repo, f.state, f.state.regiments[f.a])
 	_receive(f, "p", {"region": here})
 	assert_false(BattleTaskSystem.credit_pursuit(f.repo, f.state, f.a, 10))
 	assert_eq(BattleTaskSystem.current(f.state, f.a).status, "received")
@@ -130,15 +130,15 @@ func test_march_day_saved_stops_the_walk_at_the_bound() -> void:
 	entry["dest_y_m"] = start.y
 	state.tick = 1
 	state.day = 10
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(2300, 0))
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(2300, 0))
 	_receive(f, "p", {"max_route_m": 300})
 	state.battles.clear()   # a unit in a fight does not march; the bound is credited by the walk alone
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
 	tx["march_entries"] = {code: state.regiments[code].duplicate(true)}
-	tx["march_budgets"] = {code: ArmySystem.day_walk_budget(repo, state, code)}
+	tx["march_budgets"] = {code: ArmyMarch.day_walk_budget(repo, state, code)}
 	state.day_resolution = tx
 	for i in range(10):
-		ArmySystem.march_day_saved(repo, state, 10, i, tx["march_entries"], tx["march_budgets"])
+		ArmyMarch.march_day_saved(repo, state, 10, i, tx["march_entries"], tx["march_budgets"])
 	assert_eq(int(state.regiments[code]["x_m"]) - start.x, 300)
 	assert_eq(BattleTaskSystem.current(state, code).status, "bounded")
 	assert_eq(state.regiments[code]["order"], ArmySystem.ORDER_GARRISON)
@@ -166,7 +166,7 @@ func _group_fixture(xs: Array[int]) -> Dictionary:
 	repo.vertices.clear()
 	for p: Vector2i in [Vector2i(-1000, -1000), Vector2i(0, -1000), Vector2i(0, 1000),
 			Vector2i(-1000, 1000), Vector2i(1000, -1000), Vector2i(1000, 1000)]:
-		repo.vertices[repo.vertices.size()] = ArmySystem.metres_to_pack(repo, p)
+		repo.vertices[repo.vertices.size()] = ArmyRoute.metres_to_pack(repo, p)
 	repo.cells = {1: {"vertex_ids": PackedInt32Array([0, 1, 2, 3]), "height": 30.0, "biome_id": 1},
 		2: {"vertex_ids": PackedInt32Array([1, 4, 5, 2]), "height": 30.0, "biome_id": 1}}
 	repo.manors = {1: {"province_code": f.inside}, 2: {"province_code": f.outside}}
@@ -186,7 +186,7 @@ func _group_fixture(xs: Array[int]) -> Dictionary:
 		groups.append({"count": 50, "role": "front", "x_m": x, "y_m": 0})
 	f.battle["groups"] = {f.a: groups, f.enemy: [{"count": 50, "role": "front", "x_m": 1, "y_m": 0}]}
 	assert_eq(_receive(f, "group-region", {"region": f.inside}).status, "received")
-	assert_eq(ArmySystem.province_of(repo, f.state, f.state.regiments[f.a]), f.inside)
+	assert_eq(ArmyTerrain.province_of(repo, f.state, f.state.regiments[f.a]), f.inside)
 	return f
 
 func test_pursuit_contact_uses_each_group_position_across_the_region_edge() -> void:

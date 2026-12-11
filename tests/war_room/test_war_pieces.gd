@@ -50,7 +50,7 @@ func _corner_ys(xz: Vector2, naval: bool) -> Array:
 
 func _move_to(code: String, pack_px: Vector2) -> void:
 	ArmySystem.ensure(repo, state)
-	var m := ArmySystem.pack_to_metres(repo, pack_px)
+	var m := ArmyRoute.pack_to_metres(repo, pack_px)
 	state.regiments[code]["x_m"] = m.x
 	state.regiments[code]["y_m"] = m.y
 
@@ -123,7 +123,7 @@ func test_two_units_within_a_plinth_stand_apart() -> void:
 	var spot := rect.get_center()
 	_move_to(String(codes[0]), spot)
 	_move_to(String(codes[1]), spot + Vector2(plinth_px * 0.3, plinth_px * 0.2))
-	var engine := ArmySystem.position_of(repo, state, Units.row(repo, String(codes[1]), state))
+	var engine := ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[1]), state))
 	view.lay_sheet(_home_sheet())
 	await wait_process_frames(2)
 	var pieces: WarPieces = view.get_node("%Pieces")
@@ -133,7 +133,7 @@ func test_two_units_within_a_plinth_stand_apart() -> void:
 	view.refresh()
 	pieces.settle()
 	_assert_apart(pieces)
-	assert_eq(ArmySystem.position_of(repo, state, Units.row(repo, String(codes[1]), state)), engine,
+	assert_eq(ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[1]), state)), engine,
 		"the spread is the table's only")
 
 
@@ -228,7 +228,7 @@ func test_a_moved_regiment_is_pushed_to_its_new_place() -> void:
 		if String(q["code"]) == code:
 			p = q
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(5.0, 0.0)
-	var m := ArmySystem.pack_to_metres(repo, to)
+	var m := ArmyRoute.pack_to_metres(repo, to)
 	state.regiments[code]["x_m"] = m.x
 	state.regiments[code]["y_m"] = m.y
 	view.refresh()
@@ -245,7 +245,7 @@ func test_a_changed_order_keeps_the_wooden_piece() -> void:
 	var code := String(p["code"])
 	var before := pieces.piece(code)
 	ArmySystem.ensure(repo, state)
-	var now := ArmySystem.order_of(repo, state, code)
+	var now := ArmyRoute.order_of(repo, state, code)
 	state.regiments[code]["order"] = ArmySystem.ORDER_MARCH if now != ArmySystem.ORDER_MARCH else ArmySystem.ORDER_GARRISON
 	view.refresh()
 	await wait_process_frames(1)
@@ -268,8 +268,8 @@ func test_a_click_on_a_piece_picks_it_and_a_right_click_asks_for_nothing() -> vo
 	var mover := _land_code()
 	_stand_alone(mover)
 	ArmySystem.ensure(repo, state)
-	ArmySystem.set_march(repo, state, mover,
-		ArmySystem.position_of(repo, state, Units.row(repo, mover, state)) + Vector2(10.0, 0.0))
+	ArmyRoute.set_march(repo, state, mover,
+		ArmyRoute.position_of(repo, state, Units.row(repo, mover, state)) + Vector2(10.0, 0.0))
 	view.lay_sheet(_home_sheet())
 	await wait_process_frames(2)
 	var pieces: WarPieces = view.get_node("%Pieces")
@@ -484,7 +484,7 @@ func test_the_selection_glow_lies_under_a_pushed_piece() -> void:
 		0.00001, "war_select_glow_ratio × the plinth across")
 	ArmySystem.ensure(repo, state)
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(20.0, 0.0)
-	var m := ArmySystem.pack_to_metres(repo, to)
+	var m := ArmyRoute.pack_to_metres(repo, to)
 	state.regiments[code]["x_m"] = m.x
 	state.regiments[code]["y_m"] = m.y
 	view.refresh()

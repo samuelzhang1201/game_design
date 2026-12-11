@@ -164,7 +164,7 @@ func _roster() -> void:
 			play(key, STANDBY)
 		if _pieces.has(key):
 			live[key] = true
-			_shown_xz[key] = ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"]))))
+			_shown_xz[key] = ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"]))))
 	for code: String in _pieces.keys():  # no longer drawn: FREED, not hidden (hidden ones piled up, perf P0 2026-10-11)
 		if not live.has(code): _drop(code)
 	_live = live.keys()
@@ -172,7 +172,7 @@ func _roster() -> void:
 
 ## Where the KERNEL has a regiment today, world XZ.
 func _target_xz(reg: Dictionary) -> Vector2:
-	return ctx.to_world(ArmySystem.position_of(ctx.repo, ctx.state(), reg))
+	return ctx.to_world(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
 
 
 ## Stand one piece where it is SHOWN, at the camera's scale, facing its way,
@@ -244,7 +244,7 @@ func step(delta: float) -> bool:
 		Map3DUnitRig.lag(repo, _pieces[code], code, (want - now) / maxf(delta, 0.0001), delta if ctx.clock_speed() > 0 else 0.0, ctx.height_at)
 		_sync_action(code)
 		# a facing set at the day's end turns the piece without a camera move
-		var facing := ArmySystem.facing_of(ctx.state(), code)
+		var facing := ArmyRoute.facing_of(ctx.state(), code)
 		if facing != Vector2.ZERO:
 			_want_yaw[code] = Map3DUnits.facing_yaw(facing, _pieces[code].get("stand_deg", 0.0))
 		if node.visible and (float(_yaw.get(code, 0.0)) != float(_want_yaw.get(code, 0.0)) or Map3DUnitTurn.turning(_pieces[code])):
@@ -277,7 +277,7 @@ func symbol_positions() -> Dictionary:
 	if ctx == null: return {}
 	var positions: Dictionary = {}
 	for reg: Dictionary in ctx.regiments():
-		positions[String(reg["regiment_code"])] = ctx.to_world(ArmySystem.position_of(ctx.repo, ctx.state(), reg))
+		positions[String(reg["regiment_code"])] = ctx.to_world(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
 	return positions
 
 
@@ -393,7 +393,7 @@ func _day_of(code: String) -> Dictionary:
 func _sync_action(code: String) -> void:
 	var walking: bool = _pieces[code].get("layout", "") != "physical_groups" and _days.has(code) and Map3DUnits.walking(_days[code], ctx.day_share()) and ctx.clock_speed() > 0
 	var st := ctx.state()
-	var order := ArmySystem.order_of(ctx.repo, st, code) if st != null else ArmySystem.ORDER_STANDBY
+	var order := ArmyRoute.order_of(ctx.repo, st, code) if st != null else ArmySystem.ORDER_STANDBY
 	var row: Dictionary = ctx.repo.battle_stances.get(BattleSystem.stance_of(st, code), {}) if st != null else {}
 	var action := _battle.action_for(code, Map3DUnitRig.action_for(walking or bool(_pieces[code].get("easing", false)), order, row))
 	var piece: Dictionary = _pieces[code]

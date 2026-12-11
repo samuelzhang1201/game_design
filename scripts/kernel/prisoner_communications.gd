@@ -81,7 +81,7 @@ static func fulfill(repo: DataRepository, state: GameState, id: String) -> Dicti
 	p.communications.received_reason = Msg.make("prisoner.fulfillment_riding")
 	var effects: Array = []
 	for holder: String in remote:
-		var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, holder, state)))
+		var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, holder, state)))
 		var sent := _send(repo, state, holder, at, _letter(id, "fulfill"))
 		if sent.has("error"):
 			return sent
@@ -100,7 +100,7 @@ static func _capital(repo: DataRepository, state: GameState, realm: String) -> D
 	var town: Dictionary = repo.burgs.get(code, {})
 	if town.is_empty() or MapOwnership.owner_of(repo, state, String(town.get("province_code", ""))) != realm:
 		return {"error": Msg.make("order.refused.prisoner_no_capital")}
-	var at := ArmySystem.pack_to_metres(repo, Vector2(float(town.x), float(town.y)))
+	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(town.x), float(town.y)))
 	return {"x_m": at.x, "y_m": at.y}
 
 static func _letter(id: String, phase: String) -> Dictionary:
@@ -119,7 +119,7 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 	var paid := WorldLedger.apply(repo, state, "metrics.treasury", -fee, reason, ACTION)
 	if paid.has("error") or float(paid.get("delta", 0)) != -fee:
 		return {"error": Msg.make("order.refused.prisoner_postage_failed")}
-	var from := ArmySystem.pack_to_metres(repo, CourierSystem.origin(repo, state))
+	var from := ArmyRoute.pack_to_metres(repo, CourierSystem.origin(repo, state))
 	state.next_courier_id += 1
 	var c := {"id": state.next_courier_id, "kind": CourierSystem.ORDINARY,
 		"x_m": from.x, "y_m": from.y, "target": target, "orders": [letter],
@@ -132,8 +132,8 @@ static func _send(repo: DataRepository, state: GameState, target: String, at: Ve
 static func route(repo: DataRepository, c: Dictionary, at: Vector2i) -> void:
 	c.aim_x_m = at.x
 	c.aim_y_m = at.y
-	c.path = CourierSystem.path_between(repo, ArmySystem.metres_to_pack(repo, Vector2i(c.x_m, c.y_m)),
-		ArmySystem.metres_to_pack(repo, at))
+	c.path = CourierSystem.path_between(repo, ArmyRoute.metres_to_pack(repo, Vector2i(c.x_m, c.y_m)),
+		ArmyRoute.metres_to_pack(repo, at))
 
 ## Empty on a lost holder; responses and receipts always follow the king.
 static func prepare(repo: DataRepository, state: GameState, c: Dictionary) -> Variant:

@@ -47,7 +47,7 @@ func test_set_rides_to_the_town_and_opens_the_line_on_delivery() -> void:
 	var c: Dictionary = s.couriers[0]
 	var b: Dictionary = repo.burgs[town]
 	assert_eq(Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])),
-		ArmySystem.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))), "he rides for the town")
+		ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))), "he rides for the town")
 	assert_eq(String(SupplyLines.line(s, code).get("state", "")), SupplyLines.ORDERED)
 	_run_until_no_couriers()
 	var ln := SupplyLines.line(s, code)
@@ -72,13 +72,13 @@ func test_refusals() -> void:
 func test_carry_rides_to_the_regiment_and_sets_the_load() -> void:
 	var code := _land()
 	actions.execute(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": code, "days": 30}), s)
-	assert_eq(ArmySystem.carry_of(repo, s.regiments[code]), 20, "not before he arrives")
+	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 20, "not before he arrives")
 	_run_until_no_couriers()
-	assert_eq(ArmySystem.carry_of(repo, s.regiments[code]), 30)
+	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 30)
 
 func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	var code := _land()
-	var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
+	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	s.regiments[code]["x_m"] = pos.x
 	s.regiments[code]["y_m"] = pos.y
 	s.regiments[code]["camp_town"] = ""
@@ -88,7 +88,7 @@ func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	assert_eq(actions.validate(req, s), Msg.ok())
 	var before := float(s.metrics["treasury"])
 	actions.execute(req, s)
-	assert_eq(ArmySystem.carry_of(repo, s.regiments[code]), 30)
+	assert_eq(ArmyStores.carry_of(repo, s.regiments[code]), 30)
 	assert_true(s.couriers.is_empty())
 	assert_eq(before - float(s.metrics["treasury"]), OrderCosts.gold_of(repo, "SUPPLY_CARRY_SET"))
 
@@ -101,7 +101,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 		var reg := Units.row(repo, candidate, s)
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
-		var pos := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, reg))
+		var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg))
 		s.king_state["x_m"] = pos.x
 		s.king_state["y_m"] = pos.y
 		var ahead := SupplyLines.mark_ahead(repo, s, candidate, SupplyLines.eligibility(repo, s, candidate))
@@ -197,7 +197,7 @@ func test_a_replacing_point_keeps_the_months_counters() -> void:
 
 func test_a_supply_courier_does_not_move_the_march_readers() -> void:
 	var code := _land()
-	var at := ArmySystem.position_of(repo, s, Units.row(repo, code))
+	var at := ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	var dest := Vector2.ZERO
 	var towns: Array = SupplyLines.eligibility(repo, s, code).keys()
 	towns.sort()

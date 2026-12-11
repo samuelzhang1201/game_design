@@ -20,8 +20,8 @@ func _line(a: Vector2, b: Vector2, step := 2.0) -> PackedVector2Array:
 
 
 func _whole(p: Vector2) -> bool:
-	var m := ArmySystem.pack_to_metres(repo, p)
-	return ArmySystem.metres_to_pack(repo, m).distance_to(p) < 0.000001
+	var m := ArmyRoute.pack_to_metres(repo, p)
+	return ArmyRoute.metres_to_pack(repo, m).distance_to(p) < 0.000001
 
 
 func test_a_straight_stroke_is_its_two_ends() -> void:
@@ -50,7 +50,7 @@ func test_a_wiggling_stroke_keeps_at_most_the_waypoints_a_march_takes() -> void:
 
 
 func test_points_closer_than_a_route_sample_are_one() -> void:
-	var step := float(repo.bal("army_route_sample_m")) / float(ArmySystem.metres_per_pack_px(repo))
+	var step := float(repo.bal("army_route_sample_m")) / float(ArmyRoute.metres_per_pack_px(repo))
 	var s := PackedVector2Array([Vector2(100, 100), Vector2(100 + step * 0.3, 140), Vector2(300, 100)])
 	var path := WarOrderSketch.fit(repo, s, 0.01)
 	for i in range(1, path.size()):

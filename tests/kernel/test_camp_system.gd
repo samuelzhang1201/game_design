@@ -113,7 +113,7 @@ func test_real_march_waits_at_camp_then_moves_after_deadline() -> void:
 	var s := SuiteData.campaign(repo, 3)
 	var code := ""
 	for c: String in s.regiments:
-		if not ArmySystem.is_naval(repo, s, c):
+		if not ArmyRoute.is_naval(repo, s, c):
 			code = c
 			break
 	assert_ne(code, "")
@@ -123,11 +123,11 @@ func test_real_march_waits_at_camp_then_moves_after_deadline() -> void:
 		"site": {"x_m": int(e["x_m"]), "y_m": int(e["y_m"])}}
 	var origin := Vector2i(int(e["x_m"]), int(e["y_m"]))
 	var dest := origin + Vector2i(3000, 0)
-	ArmySystem.set_march_m(repo, s, code, dest)
-	ArmySystem.march_day(repo, s)
+	ArmyRoute.set_march_m(repo, s, code, dest)
+	ArmyMarch.march_day(repo, s)
 	assert_eq(Vector2i(int(e["x_m"]), int(e["y_m"])), origin)
 	s.day += 1
-	ArmySystem.march_day(repo, s)
+	ArmyMarch.march_day(repo, s)
 	assert_ne(Vector2i(int(e["x_m"]), int(e["y_m"])), origin)
 
 func test_battle_keeps_due_departure_packing_and_saved() -> void:
@@ -135,7 +135,7 @@ func test_battle_keeps_due_departure_packing_and_saved() -> void:
 	var s := SuiteData.campaign(repo, 3)
 	var code := ""
 	for c: String in s.regiments:
-		if not ArmySystem.is_naval(repo, s, c):
+		if not ArmyRoute.is_naval(repo, s, c):
 			code = c
 			break
 	var e: Dictionary = s.regiments[code]
@@ -143,10 +143,10 @@ func test_battle_keeps_due_departure_packing_and_saved() -> void:
 	e["camp_state"] = {"phase": CampSystem.CAMPED, "idle_days": 2, "build_progress": 1000,
 		"pack_start_day": -1, "move_not_before_day": -1, "last_updated_day": -1,
 		"site": {"x_m": origin.x, "y_m": origin.y}}
-	ArmySystem.set_march_m(repo, s, code, origin + Vector2i(3000, 0))
+	ArmyRoute.set_march_m(repo, s, code, origin + Vector2i(3000, 0))
 	s.day += 1
 	s.battles.append({"id": 1, "att": [code], "def": ["foe"]})
-	ArmySystem.march_day(repo, s)
+	ArmyMarch.march_day(repo, s)
 	assert_eq(Vector2i(int(e["x_m"]), int(e["y_m"])), origin)
 	assert_eq(e["camp_state"]["phase"], CampSystem.PACKING)
 	assert_true(e.has("departure"))
@@ -164,7 +164,7 @@ func _march_fixture() -> Dictionary:
 	codes.sort()
 	var code := ""
 	for c: String in codes:
-		if not ArmySystem.is_naval(repo, s, c):
+		if not ArmyRoute.is_naval(repo, s, c):
 			code = c
 			break
 	var e: Dictionary = s.regiments[code]
@@ -184,10 +184,10 @@ func test_march_preview_does_not_release_the_live_camp() -> void:
 	e["camp_state"] = {"phase": CampSystem.CAMPED, "build_progress": 1000,
 		"pack_start_day": -1, "move_not_before_day": -1, "last_updated_day": -1,
 		"site": {"x_m": origin.x, "y_m": origin.y}}
-	ArmySystem.set_march_m(repo, s, code, origin + Vector2i(3000, 0), [], true)
+	ArmyRoute.set_march_m(repo, s, code, origin + Vector2i(3000, 0), [], true)
 	s.day = int(e["camp_state"]["move_not_before_day"])
 	var preview: Dictionary = e.duplicate(true)
-	var ahead := ArmySystem.march_ahead(repo, s, code, preview)
+	var ahead := ArmyMarch.march_ahead(repo, s, code, preview)
 	assert_ne(ahead, origin, "the preview exercised departure movement")
 	assert_eq(e["camp_state"]["phase"], CampSystem.PACKING)
 	assert_true(e.has("departure"), "forecasting never erases the saved order")
@@ -204,11 +204,11 @@ func test_stationary_camp_estimate_includes_two_late_packing_days() -> void:
 	e["camp_state"] = {"phase": CampSystem.NONE, "build_progress": 0,
 		"pack_start_day": -1, "move_not_before_day": -1,
 		"site": {"x_m": origin.x, "y_m": origin.y}}
-	var walking_days := ArmySystem.march_days_between(repo, s, code,
-		ArmySystem.metres_to_pack(repo, origin), ArmySystem.metres_to_pack(repo, dest), s.absolute_day() + 2)
+	var walking_days := ArmyRoute.march_days_between(repo, s, code,
+		ArmyRoute.metres_to_pack(repo, origin), ArmyRoute.metres_to_pack(repo, dest), s.absolute_day() + 2)
 	e["camp_state"]["phase"] = CampSystem.CAMPED
-	var camp_days := ArmySystem.march_days_between(repo, s, code,
-		ArmySystem.metres_to_pack(repo, origin), ArmySystem.metres_to_pack(repo, dest))
+	var camp_days := ArmyRoute.march_days_between(repo, s, code,
+		ArmyRoute.metres_to_pack(repo, origin), ArmyRoute.metres_to_pack(repo, dest))
 	assert_eq(camp_days, walking_days + 2)
 
 func test_garrison_cancels_pending_departure_without_resetting_pack_deadline() -> void:
@@ -221,13 +221,13 @@ func test_garrison_cancels_pending_departure_without_resetting_pack_deadline() -
 	e["camp_state"] = {"phase": CampSystem.CAMPED, "build_progress": 1000,
 		"pack_start_day": -1, "move_not_before_day": -1,
 		"site": {"x_m": origin.x, "y_m": origin.y}}
-	ArmySystem.set_march_m(repo, s, code, origin + Vector2i(3000, 0), [], true)
+	ArmyRoute.set_march_m(repo, s, code, origin + Vector2i(3000, 0), [], true)
 	var deadline := int(e["camp_state"]["move_not_before_day"])
-	ArmySystem.set_garrison(repo, s, code)
+	ArmyRoute.set_garrison(repo, s, code)
 	assert_false(e.has("departure"))
 	assert_eq(int(e["camp_state"]["move_not_before_day"]), deadline)
 	s.day = deadline
-	ArmySystem.march_day(repo, s)
+	ArmyMarch.march_day(repo, s)
 	assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON)
 	assert_eq(Vector2i(int(e["x_m"]), int(e["y_m"])), origin)
 	assert_eq(String(e["camp_state"]["phase"]), CampSystem.PACKING)
@@ -244,9 +244,9 @@ func test_reaim_replaces_pending_destination_and_keeps_pack_deadline() -> void:
 	e["camp_state"] = {"phase": CampSystem.CAMPED, "build_progress": 1000,
 		"pack_start_day": -1, "move_not_before_day": -1,
 		"site": {"x_m": origin.x, "y_m": origin.y}}
-	ArmySystem.set_march_m(repo, s, code, old_dest, [], true)
+	ArmyRoute.set_march_m(repo, s, code, old_dest, [], true)
 	var deadline := int(e["camp_state"]["move_not_before_day"])
-	ArmySystem.aim_entry(repo, e, new_dest)
+	ArmyRoute.aim_entry(repo, e, new_dest)
 	assert_eq(int(e["departure"]["dest_x_m"]), new_dest.x)
 	assert_eq(int(e["departure"]["dest_y_m"]), new_dest.y)
 	assert_eq(int(e["camp_state"]["move_not_before_day"]), deadline)
@@ -279,12 +279,12 @@ func test_clearance_halt_does_not_resume_the_departure_order() -> void:
 		"pack_start_day": -1, "move_not_before_day": -1,
 		"site": {"x_m": origin.x, "y_m": origin.y}}
 	var destination := origin + Vector2i(30000, 0)
-	ArmySystem.set_march_m(repo, s, code, destination)
+	ArmyRoute.set_march_m(repo, s, code, destination)
 	s.day = int(e["camp_state"]["move_not_before_day"])
-	ArmySystem.march_day(repo, s)
+	ArmyMarch.march_day(repo, s)
 	assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON)
 	assert_ne(Vector2i(int(e["x_m"]), int(e["y_m"])), origin)
 	assert_false(e.has("departure"), "a clearance halt ends the deferred march intent")
 	s.day += 1
-	ArmySystem.march_day(repo, s)
+	ArmyMarch.march_day(repo, s)
 	assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON)

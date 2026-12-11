@@ -279,7 +279,7 @@ func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements
 	system.step_day(repo, state)
 	assert_eq(MilitaryRoster.fit(state, code), 200)
 	assert_eq(int(state.army_roster[code]["fleet"]), 2, "200 people are two ships, not 200 ships")
-	var here := ArmySystem.position_of(repo, state, state.army_roster[code])
+	var here := ArmyRoute.position_of(repo, state, state.army_roster[code])
 	var afloat := false
 	for cell: Dictionary in repo.cells.values():
 		if MapTerrain.is_sea(cell) and Geometry2D.is_point_in_polygon(here, MapEconomy.cell_polygon(repo, cell)):
@@ -560,7 +560,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 			assert_eq(part.regiment_code, "recruit:" + String(request.request_id))
 			source_parts += int(part.equipment_count)
 		assert_eq(int(state.regiments.get(code, {}).get("supplies", -1)), 0)
-		assert_false(MapEconomy.contains_land(repo, ArmySystem.position_of(repo, state, state.army_roster[code])))
+		assert_false(MapEconomy.contains_land(repo, ArmyRoute.position_of(repo, state, state.army_roster[code])))
 		if state.military_rosters[code].commander_id != "": officers += 1
 	assert_eq(people, 2500)
 	assert_eq(ships, 25)

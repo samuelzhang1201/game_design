@@ -49,10 +49,10 @@ func _place(c: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(repo, province, state)
 	assert_false(cells.is_empty())
 	var at := MapTerrain.cell_center(repo, repo.cells[int(cells[0])])
-	var m := ArmySystem.pack_to_metres(repo, at)
+	var m := ArmyRoute.pack_to_metres(repo, at)
 	state.regiments[c]["x_m"] = m.x
 	state.regiments[c]["y_m"] = m.y
-	assert_eq(ArmySystem.province_of(repo, state, Units.row(repo, c, state)), province)
+	assert_eq(ArmyTerrain.province_of(repo, state, Units.row(repo, c, state)), province)
 
 
 func _men(c: String, n: int) -> void:
@@ -78,9 +78,9 @@ func _law(c: String, law: String, value: String) -> void:
 
 ## `days` whole days in hand (at least), with the given morale and training.
 func _put(c: String, days: int, morale: int, training: int) -> void:
-	var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
+	var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
 	var s := 0
-	while ArmySystem.days_in_hand(s, use) < days:
+	while ArmyStores.days_in_hand(s, use) < days:
 		s += 1
 	state.regiments[c]["supplies"] = s
 	state.regiments[c]["morale"] = morale
@@ -246,10 +246,10 @@ func test_tick_settles_foraging_after_the_regiments_month() -> void:
 		_put(c, 30, 90, 90)
 	_men(a, 1000)
 	var reg := Units.row(repo, a, state)
-	var use := ArmySystem.supply_use(repo, reg, state)
-	state.regiments[a]["supplies"] = ArmySystem.max_units(repo, use)   # stores full: supply score 1000
+	var use := ArmyStores.supply_use(repo, reg, state)
+	state.regiments[a]["supplies"] = ArmyStores.max_units(repo, use)   # stores full: supply score 1000
 	# morale already at its mark, so the month's drift leaves it there
-	var mark := clampi(ArmySystem.morale_mark(repo, 1000, ArmyGround.seated_in(repo, state, a) != "")
+	var mark := clampi(ArmyStores.morale_mark(repo, 1000, ArmyGround.seated_in(repo, state, a) != "")
 		+ LawEffects.unit_mark(repo, state, a), 0, 100)
 	assert_lte(mark + 4, 100)
 	state.regiments[a]["morale"] = mark
@@ -260,7 +260,7 @@ func test_tick_settles_foraging_after_the_regiments_month() -> void:
 	state.day = Calendar.DAYS_PER_TICK
 	TickEngine.new(repo).advance(state)
 	var e: Dictionary = state.regiments[a]
-	assert_eq(ArmySystem.supply_score(repo, int(e["supplies"]), use), 1000, "the mark held")
+	assert_eq(ArmyStores.supply_score(repo, int(e["supplies"]), use), 1000, "the mark held")
 	assert_eq(int(e["morale"]), mark + 4, "drift(mark -> mark) = mark, then + 4 x 30 / 30")
 	assert_eq(int(e["training"]), 7, "10 - 3 x 30 / 30 (army_training_per_month 0)")
 	assert_eq(ArmySystem.wounded_count(repo, state, a), 10, "1000 x 10 x 30 / 30000, after the month's recovery of 0")
@@ -279,8 +279,8 @@ func _two_foragers(first: String, second: String) -> void:
 	# needs 20 and 10: supplies = full - need (a month's use or the carry cap)
 	var needs := {first: 20, second: 10}
 	for c: String in [first, second]:
-		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
-		var full := mini(ArmySystem.max_units(repo, use), use)
+		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
+		var full := mini(ArmyStores.max_units(repo, use), use)
 		assert_gte(full, 20)
 		state.regiments[c]["supplies"] = full - int(needs[c])
 		assert_eq(Forage.need_of(repo, state, c), int(needs[c]))

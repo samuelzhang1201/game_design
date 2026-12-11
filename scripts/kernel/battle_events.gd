@@ -223,7 +223,7 @@ static func _trigger(repo: DataRepository, state: GameState, battle: Dictionary,
 				"reinforcements":
 					matches = code in battle.get("event_reinforcements", []) and not code in battle.get("event_reinforcements_consumed", [])
 				"wounded":
-					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and String(entry.get("order", "")) == "march" and not ArmySystem.path_of(entry).is_empty()
+					matches = BattleOrders.kind(battle, side) == "retreat" and ArmySystem.wounded_count(repo, state, code) >= int(row.threshold) and String(entry.get("order", "")) == "march" and not ArmyRoute.path_of(entry).is_empty()
 				"supplies":
 					matches = not _food_source(repo, state, battle, side, code).is_empty()
 				"tunnel":
@@ -304,7 +304,7 @@ static func _apply_special(repo: DataRepository, state: GameState, battle: Dicti
 			var taken := mini(int(cache.amount), int(row.amount))
 			if row.effect == "collect":
 				var reg := Units.row(repo, unit, state)
-				var capacity := ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, state))
+				var capacity := ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
 				taken = mini(taken, maxi(0, capacity - int(state.regiments[unit].supplies)))
 				state.regiments[unit].supplies = int(state.regiments[unit].supplies) + taken
 			cache.amount = int(cache.amount) - taken

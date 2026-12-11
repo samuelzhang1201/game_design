@@ -71,7 +71,7 @@ func _march_fixture(repo: DataRepository) -> Dictionary:
 	entry["morale"] = 100
 	entry["training"] = 100
 	entry["carry_days"] = 10
-	entry["supplies"] = ArmySystem.supply_use(repo, Units.row(repo, code, state), state) * 6
+	entry["supplies"] = ArmyStores.supply_use(repo, Units.row(repo, code, state), state) * 6
 	var start := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	# Keep the pacing fixture away from town/garrison settlement slots.
 	start = Vector2i(1000000, 1000000)
@@ -79,7 +79,7 @@ func _march_fixture(repo: DataRepository) -> Dictionary:
 	entry["y_m"] = start.y
 	entry["dest_x_m"] = start.x
 	entry["dest_y_m"] = start.y
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(5000, 0))
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(5000, 0))
 	return {"state": state, "code": code, "start": start}
 
 func test_substep_movement_conserves_daily_metres() -> void:
@@ -88,13 +88,13 @@ func test_substep_movement_conserves_daily_metres() -> void:
 	var state: GameState = fixture["state"]
 	var code := String(fixture["code"])
 	var start: Vector2i = fixture["start"]
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(1500, 0))
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(1500, 0))
 	var substeps := int(repo.bal("battle_substeps"))
-	var daily_metres := ArmySystem.day_walk_budget(repo, state, code)
-	assert_eq(ArmySystem.day_march_m(repo, state, code), 1000, "fixture's hand-computed daily pace")
+	var daily_metres := ArmyMarch.day_walk_budget(repo, state, code)
+	assert_eq(ArmyRoute.day_march_m(repo, state, code), 1000, "fixture's hand-computed daily pace")
 	assert_eq(daily_metres, 750, "1,500 metres at 1,000 per day keeps the old even-day pace")
 	for index in substeps:
-		ArmySystem.march_day(repo, state, substeps, index, true, [code], {code: daily_metres})
+		ArmyMarch.march_day(repo, state, substeps, index, true, [code], {code: daily_metres})
 	assert_eq(int(state.regiments[code]["x_m"]), start.x + daily_metres,
 		"remainder distribution preserves the full day's distance")
 
@@ -104,35 +104,35 @@ func test_non_divisible_substep_budgets_use_the_entire_daily_allowance() -> void
 	var state: GameState = fixture["state"]
 	var code := String(fixture["code"])
 	var start: Vector2i = fixture["start"]
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(2300, 0))
-	var budget := ArmySystem.day_walk_budget(repo, state, code)
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(2300, 0))
+	var budget := ArmyMarch.day_walk_budget(repo, state, code)
 	assert_eq(budget, 767, "2,300 m at 1,000 m/day is shared over three days")
 	var legacy := BattleScenario.roundtrip(state)
 	var legacy_code := code
 	var legacy_start: Vector2i = start
 	var legacy_before := Vector2i(int(legacy.regiments[legacy_code]["x_m"]), int(legacy.regiments[legacy_code]["y_m"]))
-	ArmySystem.march_day(repo, legacy, 1, 0)
+	ArmyMarch.march_day(repo, legacy, 1, 0)
 	assert_eq(int(legacy.regiments[legacy_code]["x_m"]) - legacy_before.x, 767,
 		"legacy whole-day movement keeps its even 2,300 m / 3 day pace")
 	var restored := BattleScenario.roundtrip(state)
-	assert_eq(ArmySystem.day_walk_budget(repo, restored, code), budget,
+	assert_eq(ArmyMarch.day_walk_budget(repo, restored, code), budget,
 		"whole-metre daily budget survives JSON save/load")
 	for substep in int(repo.bal("battle_substeps")):
-		ArmySystem.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
+		ArmyMarch.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
 			true, [code], {code: budget})
 	assert_eq(int(state.regiments[code]["x_m"]), start.x + 767,
 		"the ten allowances sum to the complete 767 m budget")
-	assert_eq(ArmySystem.day_walk_budget(repo, state, code), 767,
+	assert_eq(ArmyMarch.day_walk_budget(repo, state, code), 767,
 		"remaining distance is redistributed evenly over two days")
 	for substep in int(repo.bal("battle_substeps")):
-		ArmySystem.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
+		ArmyMarch.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
 			true, [code], {code: 767})
 	assert_eq(int(state.regiments[code]["x_m"]), start.x + 1534)
-	var final_budget := ArmySystem.day_walk_budget(repo, state, code)
+	var final_budget := ArmyMarch.day_walk_budget(repo, state, code)
 	assert_eq(final_budget, 766)
 	var arrivals: Array = []
 	for substep in int(repo.bal("battle_substeps")):
-		var at_step := ArmySystem.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
+		var at_step := ArmyMarch.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
 			true, [code], {code: final_budget})
 		if not at_step.is_empty():
 			assert_eq(substep, int(repo.bal("battle_substeps")) - 1)
@@ -147,19 +147,19 @@ func test_saved_movement_cursor_accumulates_and_survives_json() -> void:
 	var state: GameState = fixture["state"]
 	var code := String(fixture["code"])
 	var start: Vector2i = fixture["start"]
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(2300, 0))
-	var budget := ArmySystem.day_walk_budget(repo, state, code)
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(2300, 0))
+	var budget := ArmyMarch.day_walk_budget(repo, state, code)
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
 	tx["march_entries"] = {code: state.regiments[code].duplicate(true)}
 	tx["march_budgets"] = {code: budget}
 	state.day_resolution = tx
 	for substep in 3:
-		ArmySystem.march_day_saved(repo, state, 10, substep, tx.march_entries, tx.march_budgets)
+		ArmyMarch.march_day_saved(repo, state, 10, substep, tx.march_entries, tx.march_budgets)
 	assert_eq(int(state.regiments[code].x_m) - start.x, 231, "first three allowances are 77 metres")
 	var restored := BattleScenario.roundtrip(state)
 	var paused_x := int(restored.regiments[code].x_m)
 	for substep in range(3, 10):
-		ArmySystem.march_day_saved(repo, restored, int(repo.bal("battle_substeps")), substep,
+		ArmyMarch.march_day_saved(repo, restored, int(repo.bal("battle_substeps")), substep,
 			restored.day_resolution["march_entries"], restored.day_resolution["march_budgets"])
 	assert_eq(int(restored.regiments[code].x_m) - paused_x, 536, "remaining 767 - 231 survives JSON")
 	assert_eq(int(restored.regiments[code]["x_m"]), start.x + 767)
@@ -172,12 +172,12 @@ func test_a_last_day_arrival_waits_for_its_final_fixed_substep() -> void:
 	var state: GameState = fixture["state"]
 	var code := String(fixture["code"])
 	var start: Vector2i = fixture["start"]
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(750, 0))
-	var budget := ArmySystem.day_walk_budget(repo, state, code)
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(750, 0))
+	var budget := ArmyMarch.day_walk_budget(repo, state, code)
 	assert_eq(budget, 750)
 	var arrivals: Array = []
 	for substep in int(repo.bal("battle_substeps")):
-		var day_arrivals := ArmySystem.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
+		var day_arrivals := ArmyMarch.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
 			true, [code], {code: budget})
 		if not day_arrivals.is_empty():
 			assert_eq(substep, int(repo.bal("battle_substeps")) - 1)
@@ -190,25 +190,25 @@ func test_short_diagonal_arrival_settles_instead_of_stalling() -> void:
 	var state: GameState = fixture["state"]
 	var code := String(fixture["code"])
 	var start: Vector2i = fixture["start"]
-	ArmySystem.set_march_m(repo, state, code, start + Vector2i(1, 1))
-	assert_eq(ArmySystem.day_walk_budget(repo, state, code), 2,
+	ArmyRoute.set_march_m(repo, state, code, start + Vector2i(1, 1))
+	assert_eq(ArmyMarch.day_walk_budget(repo, state, code), 2,
 		"ceil(sqrt(2)) permits the rounded final metre")
 	var arrivals: Array = []
 	for substep in int(repo.bal("battle_substeps")):
-		arrivals.append_array(ArmySystem.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
+		arrivals.append_array(ArmyMarch.march_day(repo, state, int(repo.bal("battle_substeps")), substep,
 			true, [code], {code: 2}))
 	assert_eq(arrivals, [code])
-	assert_eq(ArmySystem.order_of(repo, state, code), ArmySystem.ORDER_GARRISON)
+	assert_eq(ArmyRoute.order_of(repo, state, code), ArmySystem.ORDER_GARRISON)
 
 	var saved := {code: state.regiments[code].duplicate(true)}
 	var near_diagonal := start + Vector2i(2, 2)
-	ArmySystem.set_march_m(repo, state, code, near_diagonal)
+	ArmyRoute.set_march_m(repo, state, code, near_diagonal)
 	saved[code] = state.regiments[code].duplicate(true)
-	var final_budget := ArmySystem.day_walk_budget(repo, state, code)
+	var final_budget := ArmyMarch.day_walk_budget(repo, state, code)
 	assert_eq(final_budget, 2)
 	var final_arrivals: Array = []
 	for substep in int(repo.bal("battle_substeps")):
-		final_arrivals.append_array(ArmySystem.march_day_saved(repo, state,
+		final_arrivals.append_array(ArmyMarch.march_day_saved(repo, state,
 			int(repo.bal("battle_substeps")), substep, saved, {code: final_budget}))
 	assert_eq(final_arrivals, [code])
 
@@ -220,10 +220,10 @@ func test_zero_daily_pace_does_not_move_in_substeps() -> void:
 	var start: Vector2i = fixture["start"]
 	for arm: String in repo.army_speed:
 		repo.army_speed[arm] = 0
-	assert_eq(ArmySystem.day_march_m(repo, state, code), 0)
+	assert_eq(ArmyRoute.day_march_m(repo, state, code), 0)
 	var substeps := int(repo.bal("battle_substeps"))
 	for index in substeps:
-		ArmySystem.march_day(repo, state, substeps, index)
+		ArmyMarch.march_day(repo, state, substeps, index)
 	assert_eq(Vector2i(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])), start)
 
 func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
@@ -249,17 +249,17 @@ func test_encounter_blocks_before_losses_and_resumes_after_roundtrip() -> void:
 	for code: String in state.regiments:
 		var regiment := Units.row(repo, code, state)
 		if code != first_march and not regiment.is_empty() \
-				and String(regiment.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, regiment) > 0:
+				and String(regiment.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, regiment) > 0:
 			unrelated = code
 			break
 	var unrelated_start := Vector2i(1000000, 1000000)
 	state.regiments[unrelated]["x_m"] = unrelated_start.x
 	state.regiments[unrelated]["y_m"] = unrelated_start.y
-	ArmySystem.set_march_m(repo, state, unrelated, unrelated_start + Vector2i(100000, 0))
+	ArmyRoute.set_march_m(repo, state, unrelated, unrelated_start + Vector2i(100000, 0))
 	state.regiments[unrelated]["carry_days"] = 10
-	state.regiments[unrelated]["supplies"] = ArmySystem.supply_use(repo,
+	state.regiments[unrelated]["supplies"] = ArmyStores.supply_use(repo,
 		Units.row(repo, unrelated, state), state) * 6
-	var unrelated_budget := ArmySystem.day_walk_budget(repo, state, unrelated)
+	var unrelated_budget := ArmyMarch.day_walk_budget(repo, state, unrelated)
 	var p_start := -1
 	for code: String in state.regiments:
 		if String(state.regiments[code].get("order", "")) == ArmySystem.ORDER_MARCH:
@@ -457,9 +457,9 @@ func test_later_substep_reinforcement_joins_after_round_and_fights_next_day() ->
 	var reinforcement := String(codes.filter(func(code: String) -> bool: return code != player)[0])
 	Play.place(repo, state, reinforcement, contact + Vector2i(200, 200), ArmySystem.ORDER_MARCH)
 	state.regiments[reinforcement]["carry_days"] = 10
-	state.regiments[reinforcement]["supplies"] = ArmySystem.supply_use(repo,
+	state.regiments[reinforcement]["supplies"] = ArmyStores.supply_use(repo,
 		Units.row(repo, reinforcement, state), state) * 6
-	ArmySystem.set_march_m(repo, state, reinforcement, contact + Vector2i(40, 80))
+	ArmyRoute.set_march_m(repo, state, reinforcement, contact + Vector2i(40, 80))
 	var engine := TickEngine.new(repo)
 	var blocked := engine.resolve_day(state)
 	assert_eq(blocked["status"], "blocked")
@@ -588,9 +588,9 @@ func test_king_follows_column_at_every_contact_boundary() -> void:
 	state.regiments[code]["camp_town"] = ""
 	state.king_state = {"x_m": fixture.start.x, "y_m": fixture.start.y, "route": [], "follow_code": code, "travel_state": "following", "last_advanced_day": 0}
 	var tx := DayResolution.begin(state.day, false)
-	var budget := ArmySystem.day_walk_budget(data, state, code)
+	var budget := ArmyMarch.day_walk_budget(data, state, code)
 	for index in 10:
-		ArmySystem.march_day(data, state, 10, index, true, [code], {code: budget})
+		ArmyMarch.march_day(data, state, 10, index, true, [code], {code: budget})
 		tx.substep_index = index
 		KingSystem.step_substep(data, state, tx)
 		assert_eq(KingSystem.position(state), Vector2i(int(state.regiments[code].x_m), int(state.regiments[code].y_m)), "king synchronized before contact %d" % index)
@@ -609,7 +609,7 @@ func test_main_v3_mid_march_cursor_continues_without_replaying_metres() -> void:
 	var fixture := _march_fixture(data)
 	var state: GameState = fixture.state
 	var code: String = fixture.code
-	ArmySystem.set_march_m(data, state, code, fixture.start + Vector2i(2300, 0))
+	ArmyRoute.set_march_m(data, state, code, fixture.start + Vector2i(2300, 0))
 	var tx := DayResolution.begin(state.day, false, state.absolute_day())
 	tx.protocol_version = 3
 	tx.substep_protocol_version = 3
@@ -619,7 +619,7 @@ func test_main_v3_mid_march_cursor_continues_without_replaying_metres() -> void:
 	tx.march_entries = {code: state.regiments[code].duplicate(true)}
 	tx.march_budgets = {code: 767}
 	for index in 3:
-		ArmySystem.march_day_saved(data, state, 10, index, tx.march_entries, tx.march_budgets)
+		ArmyMarch.march_day_saved(data, state, 10, index, tx.march_entries, tx.march_budgets)
 	tx.substep_index = 3
 	state.day_resolution = tx
 	assert_eq(int(state.regiments[code].x_m) - fixture.start.x, 231)
