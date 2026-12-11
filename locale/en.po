@@ -980,9 +980,6 @@ msgstr "{amount}, all {whose}"
 msgid "card.store.whole_parts"
 msgstr "{amount} — {items}"
 
-msgid "card.supply.broken"
-msgstr "Line broken"
-
 msgid "card.supply.cut"
 msgstr "Cut"
 
@@ -2294,6 +2291,9 @@ msgstr "The supply orders for {regiment} never reached {town}."
 msgid "letter.supply.restored"
 msgstr "The road from {town} to {regiment} is open again."
 
+msgid "letter.supply.sentence"
+msgstr "{line}."
+
 msgid "letter.supply.town_dry"
 msgstr "{town}'s stores are empty: {regiment} is fed from {from}."
 
@@ -3427,6 +3427,151 @@ msgstr "That waypoint is off the map"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
+
+msgid "order.route.add_waypoint.hint"
+msgstr "Keep this point and click where the march goes next; drag the line to bend it"
+
+msgid "order.route.add_waypoint.label"
+msgstr "Add waypoint"
+
+msgid "order.route.cancel.hint"
+msgstr "Give this route up"
+
+msgid "order.route.cancel.label"
+msgstr "Cancel"
+
+msgid "order.route.commit.hint"
+msgstr "Issue this march order. Fee: {fee} gold"
+
+#. a march or supply order's row in the army's menu, by its key: label and hint (ArmyOrderMenu, SupplyLines; were data/army/army_route_orders.csv and army_supply_orders.csv; I18N step 24d)
+msgid "order.route.commit.label"
+msgstr "Confirm order"
+
+msgid "order.route.commit_draft.hint"
+msgstr "A draft: no courier and no fee until the council's resolutions are sealed"
+
+msgid "order.route.commit_draft.label"
+msgstr "Pencil it in"
+
+msgid "order.route.commit_fleet.hint"
+msgstr "Send the fleet along this route"
+
+msgid "order.route.commit_fleet.label"
+msgstr "Commit march"
+
+msgid "order.route.edit.hint"
+msgstr "Bend its route, add waypoints, or change the load"
+
+msgid "order.route.edit.label"
+msgstr "Edit route…"
+
+msgid "order.route.halt.hint"
+msgstr "Send a courier to halt the column where it has got to"
+
+msgid "order.route.halt.label"
+msgstr "Cancel march"
+
+msgid "order.route.halt_draft.hint"
+msgstr "Pencil a halt: it rides when the council's resolutions are sealed"
+
+msgid "order.route.halt_draft.label"
+msgstr "Cancel march"
+
+msgid "order.route.halt_fleet.hint"
+msgstr "Halt the fleet where it has got to"
+
+msgid "order.route.halt_fleet.label"
+msgstr "Cancel march"
+
+msgid "order.route.paused_only.hint"
+msgstr "Pause the clock to plan a march"
+
+msgid "order.route.strike.hint"
+msgstr "Rub the pencilled order out"
+
+msgid "order.route.strike.label"
+msgstr "Strike the draft"
+
+msgid "order.route.waypoints_full.hint"
+msgstr "A march takes at most {max} waypoints"
+
+msgid "order.supply.add.hint"
+msgstr "Then click a lit town to supply this regiment from"
+
+msgid "order.supply.add.label"
+msgstr "Add supply point…"
+
+msgid "order.supply.cancel.hint"
+msgstr "Choose no supply point"
+
+msgid "order.supply.cancel.label"
+msgstr "Cancel"
+
+msgid "order.supply.change.hint"
+msgstr "Then click a lit town to supply it from instead"
+
+msgid "order.supply.change.label"
+msgstr "Change supply point…"
+
+msgid "order.supply.confirm.hint"
+msgstr "Supply from {town}: {km} km, {loss}% lost on the road, wagons {wagon_days} days, stores for {stock_days} days; the courier rides {courier_days} days"
+
+msgid "order.supply.confirm.label"
+msgstr "{times}× — {fee} gold a day"
+
+msgid "order.supply.front_card.hint"
+msgstr "Broken: {town} lies ahead of the column, on the frontier side — choose a supply town behind it"
+
+msgid "order.supply.front_card.label"
+msgstr "Line broken: town ahead"
+
+msgid "order.supply.front_cleared_news.hint"
+msgstr "The supply line of {regiment} from {town} flows again: the town lies behind the column once more"
+
+msgid "order.supply.front_cleared_news.label"
+msgstr "Line flows again"
+
+msgid "order.supply.front_news.hint"
+msgstr "The supply line of {regiment} from {town} is broken: the town now lies on the frontier side of the column — choose a supply town behind it"
+
+msgid "order.supply.front_news.label"
+msgstr "Line broken"
+
+msgid "order.supply.front_slip.hint"
+msgstr "{town} lies ahead of the column — choose a supply town behind it"
+
+msgid "order.supply.front_slip.label"
+msgstr "Line broken"
+
+msgid "order.supply.march_figures.hint"
+msgstr "Supply from {town} at {times}×: the road from the town to where the march ends"
+
+msgid "order.supply.march_figures.label"
+msgstr "{km} km to the end · wagons {wagon_days} · {loss}% lost · {fee} gold a day"
+
+msgid "order.supply.march_keep.hint"
+msgstr "The supply point it has: no new order"
+
+msgid "order.supply.march_keep.label"
+msgstr "{town} (now)"
+
+msgid "order.supply.march_none.hint"
+msgstr "The regiment draws on no town: it lives on what it carries"
+
+msgid "order.supply.march_none.label"
+msgstr "No supply point"
+
+msgid "order.supply.set_out_news.hint"
+msgstr "The wagons for {regiment} set out from {town}: the first reach the column in {days} days"
+
+msgid "order.supply.set_out_news.label"
+msgstr "Wagons set out"
+
+msgid "order.supply.withdraw.hint"
+msgstr "Send a courier to the supply town to stop the wagons"
+
+msgid "order.supply.withdraw.label"
+msgstr "Withdraw supply point"
 
 msgid "order.tradeoff.build_granary"
 msgstr "Costs gold now; we stop losing harvests to rot."

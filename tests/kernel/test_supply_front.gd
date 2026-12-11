@@ -216,8 +216,8 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 	var broken := "Broken: %s lies ahead of the column, on the frontier side — choose a supply town behind it" % label
 	var stat: Dictionary = (MapObjects.army_card(repo, code, s)["stats"] as Array).filter(
 		func(x: Dictionary) -> bool: return String(x["key"]) == "army_supply_line")[0]
-	assert_eq(String(stat["text"]), "Line broken: town ahead")
-	assert_eq(String(stat["tooltip"]), broken)
+	assert_eq(Words.text(repo, s, stat["text"]), "Line broken: town ahead")
+	assert_eq(Words.text(repo, s, stat["tooltip"]), broken)
 	assert_eq(String(stat.get("tone", "")), "warn", "the card writes a broken line in its warning ink")
 	var brief: Array = ((Words.worded(repo, s, WarFolio.brief(repo, s, code)) as Dictionary)["rows"] as Array).filter(
 		func(r: Dictionary) -> bool: return String(r["label"]) == "Line")
@@ -233,13 +233,13 @@ func test_the_cards_the_slip_and_the_news_say_it_plainly() -> void:
 		"%s lies ahead of the column — choose a supply town behind it" % label)
 	assert_eq(String(slip.back()["kind"]), "line")
 	var said := "The supply line of %s from %s is broken: the town now lies on the frontier side of the column — choose a supply town behind it" % [reg, label]
-	assert_eq(SupplyLines.news(repo, s, ev), [said])
+	assert_eq(Array(Words.each(repo, s, SupplyLines.news(repo, s, ev))), [said])
 	var letter := MissiveWriter.supply_dispatch(repo, s, _of(ev, "front"))
-	assert_eq(String(letter["facts"][0]["label"]), "Line broken")
-	assert_eq(String(letter["facts"][0]["text"]), said + ".")
+	assert_eq(Words.text(repo, s, letter["facts"][0]["label"]), "Line broken")
+	assert_eq(Words.text(repo, s, letter["facts"][0]["text"]), said + ".")
 	_place(3.5)
 	ev = SupplyLines.day_step(repo, s)
-	assert_eq(SupplyLines.news(repo, s, ev),
+	assert_eq(Array(Words.each(repo, s, SupplyLines.news(repo, s, ev))),
 		["The supply line of %s from %s flows again: the town lies behind the column once more" % [reg, label]])
 	assert_eq(SupplyLines.front_words(repo, s, code), "", "a flowing line has no broken words")
 	assert_false(WarPieceSlip.lines(repo, WarPieceSlip.reading(repo, s, [code])).any(

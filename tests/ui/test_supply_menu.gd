@@ -34,7 +34,7 @@ func _land() -> String:
 	return ""
 
 func _row(label_key: String) -> int:
-	var label := String(session.kernel.data.army_supply_orders[label_key]["label"])
+	var label := Words.say(session.kernel.data, session.kernel.state, "order.supply.%s.label" % label_key)
 	for i in _menu.item_count:
 		if _menu.get_item_text(i) == label:
 			return _menu.get_item_id(i)
@@ -176,7 +176,7 @@ func test_the_menu_greys_add_while_time_runs_and_says_why() -> void:
 	_map.army_menu_requested.emit(_land(), Vector2(10, 10))
 	var i := _menu.get_item_index(_row("add"))
 	assert_true(_menu.is_item_disabled(i))
-	assert_eq(_menu.get_item_tooltip(i), String(session.kernel.data.army_route_orders["paused_only"]["hint"]))
+	assert_eq(_menu.get_item_tooltip(i), Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint"))
 	session.clock.set_speed(0)
 
 ## Final review 9: Withdraw is a paused-clock order too.
@@ -187,7 +187,7 @@ func test_the_menu_greys_withdraw_while_time_runs() -> void:
 	session.fixture(func(s: GameState) -> void: s.supply_lines[code]["state"] = SupplyLines.FLOWING)
 	session.clock.set_speed(1)
 	_map.army_menu_requested.emit(code, Vector2(10, 10))
-	var why := String(session.kernel.data.army_route_orders["paused_only"]["hint"])
+	var why := Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint")
 	var ids: Array = [_row("withdraw")]
 	for id: int in ids:
 		var i := _menu.get_item_index(id)

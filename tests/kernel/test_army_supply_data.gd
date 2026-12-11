@@ -31,5 +31,5 @@ func test_the_carry_loads_run_10_to_30_and_slow_as_they_grow() -> void:
 
 func test_the_supply_menu_rows_and_the_hostile_stances_load() -> void:
 	for key in ["add", "change", "withdraw", "confirm", "cancel"]:
-		assert_true(data.army_supply_orders.has(key), key)
+		assert_ne(String(TranslationServer.translate("order.supply.%s.label" % key)), "order.supply.%s.label" % key, key)
 	assert_true(data.army_hostile_stances.has("Enemy"))
