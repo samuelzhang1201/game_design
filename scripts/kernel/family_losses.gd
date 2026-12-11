@@ -9,13 +9,13 @@ const CAUSES := {"dead": "dead", "captured_current": "captured"}
 ## {place, order}. Returns the applied rows [{family, person, delta, reason}] or {error}.
 static func consume(repo: DataRepository, state: GameState, loss_id: String, changes: Array, context: Dictionary) -> Variant:
 	if loss_id.strip_edges().is_empty():
-		return {"error": "A family loss needs an id."}
+		return {"error": Msg.diag("family_losses.no_id")}
 	var key := "family:" + loss_id
 	var request := {"changes": changes.duplicate(true), "context": context.duplicate(true)}
 	if state.military_events.has(key):
 		var saved: Dictionary = state.military_events[key]
 		if saved.get("request", null) != request:
-			return {"error": "Family loss id was already used for a different request."}
+			return {"error": Msg.diag("family_losses.id_reused", {"loss_id": loss_id})}
 		return (saved["result"] as Array).duplicate(true)
 	# family -> "cause|kind" -> heads
 	var tally: Dictionary = {}
@@ -50,7 +50,7 @@ static func consume(repo: DataRepository, state: GameState, loss_id: String, cha
 					continue
 				var parts := slot.split("_")
 				var reason := Msg.make("opinion.reason.family_losses", {"delta": delta, "family": family, "heads": heads, "part": String(parts[1]),
-					"kind": String(parts[0]), "place": context.get("place", Msg.make("prisoner.the_field")), "order": String(context.get("order", "no order"))})
+					"kind": String(parts[0]), "place": context.get("place", Msg.make("prisoner.the_field")), "order": context.get("order", Msg.make("battle.reason.no_order"))})
 				character.change_opinion(delta, reason, state.tick)
 				rows.append({"family": family, "person": person, "delta": delta, "reason": reason})
 	state.military_events[key] = {"request": request, "result": rows.duplicate(true)}

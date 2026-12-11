@@ -149,35 +149,39 @@ static func side_of(battle: Dictionary, code: String) -> String:
 	return ""
 
 
-static func summary(repo: DataRepository, battle: Dictionary) -> String:
+## A side's version of a clause: its decree, or the founding law.
+static func _law_version(decree_id: int) -> Dictionary:
+	return Msg.make("battle.agreements.decree", {"decree": decree_id}) if decree_id > 0 else Msg.make("battle.agreements.founding_law")
+
+
+## The parley's terms as the commanders carry them, a message ("" for none).
+static func summary(repo: DataRepository, battle: Dictionary) -> Variant:
 	var parley: Dictionary = battle.get("parley", {})
-	var agreed: PackedStringArray = []
-	var rejected: PackedStringArray = []
+	var agreed: Array = []
+	var rejected: Array = []
 	for id: String in repo.parley_clauses:
 		var label := String(repo.parley_clauses[id]["label"])
 		var a: Dictionary = parley.get("received", {}).get("att", {}).get(id, {})
 		var d: Dictionary = parley.get("received", {}).get("def", {}).get(id, {})
 		if a.is_empty() or d.is_empty():
 			continue
-		var versions := ""
+		var versions: Variant = ""
 		if int(a["decree_id"]) > 0 or int(d["decree_id"]) > 0:
-			var att := "decree %d" % int(a["decree_id"]) if int(a["decree_id"]) > 0 else "founding law"
-			var defend := "decree %d" % int(d["decree_id"]) if int(d["decree_id"]) > 0 else "founding law"
-			versions = " (attacker: %s; defender: %s)" % [att, defend]
+			versions = Msg.make("battle.agreements.versions", {"attacker": _law_version(int(a["decree_id"])), "defender": _law_version(int(d["decree_id"]))})
 		if parley.get("agreed", {}).has(id):
 			var term: Dictionary = parley["agreed"][id]
-			agreed.append("%s: %s%s" % [label, String(term["policy"]), versions])
+			agreed.append(Msg.make("battle.agreements.agreed_line", {"clause": label, "policy": String(term["policy"]), "versions": versions}))
 		else:
-			rejected.append("%s%s: %s" % [label, versions,
-				String(parley.get("rejected", {}).get(id, {}).get("reason", "No proposal"))])
-	var lines: PackedStringArray = []
+			rejected.append(Msg.make("battle.agreements.rejected_line", {"clause": label, "versions": versions,
+				"why": parley.get("rejected", {}).get(id, {}).get("reason", Msg.make("battle.agreements.no_proposal"))}))
+	var lines: Array = []
 	if not agreed.is_empty() or not rejected.is_empty():
-		lines.append("The commanders carry the founding laws unless a decree is named below.")
+		lines.append(Msg.make("battle.agreements.header"))
 	if not agreed.is_empty():
-		lines.append("Agreed\n" + "\n".join(agreed))
+		lines.append(Msg.make("battle.agreements.agreed", {"lines": agreed}))
 	if not rejected.is_empty():
-		lines.append("Not agreed\n" + "\n".join(rejected))
-	return "\n".join(lines)
+		lines.append(Msg.make("battle.agreements.not_agreed", {"lines": rejected}))
+	return "" if lines.is_empty() else Msg.make("battle.agreements.text", {"lines": lines})
 
 
 ## Bilateral terms are public; enemy strength and private policies stay out.

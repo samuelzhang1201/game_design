@@ -917,7 +917,7 @@ static func settle_day(repo: DataRepository, state: GameState) -> Array:
 	for id: int in order:
 		var result := step_battle(repo, state, id)
 		if result["status"] != "complete":
-			events.append({"kind": "error", "battle_id": id, "reason": result.get("error", "Battle did not complete.")})
+			events.append({"kind": "error", "battle_id": id, "reason": result.get("error", Msg.diag("battle_system.battle_incomplete", {"battle_id": id}))})
 			return events
 		events.append_array(result["events"])
 	finish_day(repo, state)

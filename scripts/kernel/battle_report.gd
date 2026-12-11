@@ -89,7 +89,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		return (state.battle_records[key] as Dictionary).duplicate(true)
 	var battle := BattleSystem.battle_by_id(state, battle_id)
 	if battle.is_empty():
-		return {"error": "No battlefield exists for this snapshot."}
+		return {"error": Msg.diag("battle_report.no_battle", {"battle_id": battle_id})}
 	var record := {"battle_id": battle_id, "start_day": int(battle.get("start_day", state.absolute_day())),
 		"end_day": state.absolute_day(), "rounds": int(battle.get("rounds", 0)),
 		"place_x_m": int(battle.get("place_x_m", 0)), "place_y_m": int(battle.get("place_y_m", 0)),
@@ -107,7 +107,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 				var character: Character = state.characters.get(person) as Character
 				captured.named.append({"id": person, "name": character.display_name if character != null else person})
 			record.prisoners.append(captured)
-	record["place"] = BattleSystem.place_label(repo, state, {"town": record.town, "place_x_m": record.place_x_m, "place_y_m": record.place_y_m}) if repo != null else "The field"
+	record["place"] = BattleSystem.place_label(repo, state, {"town": record.town, "place_x_m": record.place_x_m, "place_y_m": record.place_y_m}) if repo != null else Msg.make("battle.report.the_field")
 	record["duration_days"] = maxi(1, int(record.end_day) - int(record.start_day) + 1)
 	record["participants"] = []
 	for unit: Dictionary in battle.get("unit_entries", {}).values():
@@ -115,7 +115,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 		participant["realm"] = ArmySystem.realm_of(repo, unit.code, state) if repo != null else ""
 		participant["label"] = String(Units.row(repo, unit.code, state).get("label", unit.code)) if repo != null else unit.code
 		var commander: Character = state.characters.get(unit.commander_id) as Character
-		participant["commander"] = commander.display_name if commander != null else "The field officers"
+		participant["commander"] = commander.display_name if commander != null else Msg.make("battle.report.field_officers")
 		record.participants.append(participant)
 	record.participants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return String(a.code) < String(b.code) if a.side == b.side else String(a.side) < String(b.side))
@@ -194,7 +194,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 		var span := SpySystem.estimate(repo, int(foe[metric]), int(repo.bal("battle_foe_estimate_quality")), 0,
 			int(repo.intel_facts.get("foe_losses", {}).get("round_to", 1)))
 		enemy[metric] = {"lo": int(span[0]), "hi": int(span[1])}
-	out.outcome["winner_label"] = "Our side" if String(out.outcome.get("winner", "")) == side else "The opposing side" if String(out.outcome.get("winner", "")) == other else "Neither side"
+	out.outcome["winner_label"] = Msg.make("battle.report.our_side") if String(out.outcome.get("winner", "")) == side else Msg.make("battle.report.their_side") if String(out.outcome.get("winner", "")) == other else Msg.make("battle.report.neither_side")
 	out.outcome["town_label"] = String(repo.burgs.get(String(out.outcome.get("town", "")), {}).get("label", ""))
 	out["personnel"] = {"own": record.personnel[side].duplicate(true), "enemy": enemy}
 	out["identities"] = {}
@@ -210,7 +210,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 	out["events"] = []
 	for row: Dictionary in record.get("events", []):
 		if row.has("event_id") and row.get("side", "") == side:
-			out.events.append({"event_id": row.event_id, "title": repo.event_titles.get(String(row.event_id), "Battlefield event"), "day": row.get("day", 0), "selected": row.get("selected", ""), "receipt": row.get("receipt", {}).duplicate(true)})
+			out.events.append({"event_id": row.event_id, "title": repo.event_titles.get(String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
 			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")})
 	out["prisoners"] = []

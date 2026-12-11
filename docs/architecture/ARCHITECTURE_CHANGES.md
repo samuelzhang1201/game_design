@@ -2918,3 +2918,15 @@ prompt and the dossier; its split is a later part's.
 
 - A suggestion's `tradeoff` is a message: word it with `Words.text`.
 - `IndustrySystem.idle_words` and `ManorBars.words_of` return messages.
+
+## Step 24c — the battles' fallbacks
+
+**Date:** 2026-12-11. Issue #584.
+
+| Before | After |
+|---|---|
+| `BattleRules.summary`: the parley's terms as one English String | a message (`battle.agreements.*`, its lines a `lines` list) or `""`; the battle panel words it with the view, the encounter panel words it in its sentence |
+| `BattleReport`'s fallbacks ("The field", "The field officers", "Our side", "Battlefield event") | `battle.report.*` messages |
+| `BattleCommand`'s appointment reasons and its refusal | `battle.reason.by_*`, `battle.refused.commander_unavailable` |
+| `BattleReport`'s, `BattleSystem`'s and `FamilyLosses`' integrity errors | diagnostics |
+| `Words`: a list joined by `words.sep`, `words.comma` (`items`) or `words.semi` (`clauses`) | also a line break for a list named `lines` |

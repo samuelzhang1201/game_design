@@ -41,7 +41,7 @@ static func update_battle(repo: DataRepository, state: GameState, battle: Dictio
 		if not nominee.is_empty():
 			var chosen := select(state, ids, nominee)
 			if chosen.is_empty():
-				return {"error": "The nominated battlefield commander is unavailable or absent"}
+				return {"error": Msg.make("battle.refused.commander_unavailable")}
 			selected[side] = chosen
 		else:
 			selected[side] = incumbent if incumbent in ids else select(state, ids, "")
@@ -76,10 +76,10 @@ static func unify(repo: DataRepository, state: GameState, survivor: Dictionary, 
 			if chosen == "" or int(n[1]) > seq or (int(n[1]) == seq and String(n[0]) < chosen):
 				chosen = String(n[0])
 				seq = int(n[1])
-		var by := "an explicit appointment"
+		var by := Msg.make("battle.reason.by_appointment")
 		if chosen == "":
 			chosen = select(state, ids, "")
-			by = "military ability, prestige, then id"
+			by = Msg.make("battle.reason.by_ability")
 		if chosen == "":
 			continue
 		if not survivor.has("commanders"):

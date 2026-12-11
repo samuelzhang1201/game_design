@@ -326,6 +326,37 @@ msgstr "The target army is no longer under military control."
 msgid "attribute.reason.manor_sold"
 msgstr "sold {manor} to the crown"
 
+msgid "battle.agreements.agreed"
+msgstr "Agreed\n{lines}"
+
+msgid "battle.agreements.agreed_line"
+msgstr "{clause}: {policy}{versions}"
+
+msgid "battle.agreements.decree"
+msgstr "decree {decree}"
+
+msgid "battle.agreements.founding_law"
+msgstr "founding law"
+
+msgid "battle.agreements.header"
+msgstr "The commanders carry the founding laws unless a decree is named below."
+
+msgid "battle.agreements.no_proposal"
+msgstr "No proposal"
+
+msgid "battle.agreements.not_agreed"
+msgstr "Not agreed\n{lines}"
+
+msgid "battle.agreements.rejected_line"
+msgstr "{clause}{versions}: {why}"
+
+msgid "battle.agreements.text"
+msgstr "{lines}"
+
+#. the parley's terms as the commanders carry them (BattleRules.summary; I18N step 24c)
+msgid "battle.agreements.versions"
+msgstr " (attacker: {attacker}; defender: {defender})"
+
 msgid "battle.choice.barred"
 msgstr "The received military law or frozen agreement bars this action."
 
@@ -384,6 +415,12 @@ msgstr "Attack falls back to hold: insufficient personnel or carried supplies"
 
 msgid "battle.reason.attack_supplies"
 msgstr "Additional supplies for an actual all-out attack day"
+
+msgid "battle.reason.by_ability"
+msgstr "military ability, prestige, then id"
+
+msgid "battle.reason.by_appointment"
+msgstr "an explicit appointment"
 
 msgid "battle.reason.camp"
 msgstr "Camp at its real saved site"
@@ -458,6 +495,9 @@ msgstr "The militia breaks up into its town"
 msgid "battle.reason.morale"
 msgstr "Current morale including nearby royal support"
 
+msgid "battle.reason.no_order"
+msgstr "no order"
+
 msgid "battle.reason.no_safe_destination"
 msgstr "No reachable safe destination: the army remains exposed in contact"
 
@@ -523,6 +563,28 @@ msgstr "Actual withdrawal or rout takes precedence over a unit task"
 
 msgid "battle.reason.works"
 msgstr "the {works} of {place} at {integrity}/1000"
+
+msgid "battle.refused.commander_unavailable"
+msgstr "The nominated battlefield commander is unavailable or absent"
+
+msgid "battle.report.event"
+msgstr "Battlefield event"
+
+msgid "battle.report.field_officers"
+msgstr "The field officers"
+
+msgid "battle.report.neither_side"
+msgstr "Neither side"
+
+msgid "battle.report.our_side"
+msgstr "Our side"
+
+#. a battle report's words when its record names nothing better (BattleReport; I18N step 24c)
+msgid "battle.report.the_field"
+msgstr "The field"
+
+msgid "battle.report.their_side"
+msgstr "The opposing side"
 
 msgid "battle.report_line"
 msgstr "{title} — {choice}. {reason}"
