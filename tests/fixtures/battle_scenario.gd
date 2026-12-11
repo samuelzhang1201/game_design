@@ -9,7 +9,7 @@ static func contact(repo: DataRepository, day: int) -> GameState:
 	s.day = day
 	var mine: Array = Play.land_regiments(repo, 400)
 	var reg := Units.row(repo, String(mine[0]), s)
-	var at := ArmySystem.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
+	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
 	Play.park_army(repo, s, at)
 	s.ai_hosts.clear()
 	s.foes.clear()
@@ -70,14 +70,14 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	var player_code := String(mine[0])
 	var foe_code := String(enemies[0])
 	var player_reg := Units.row(repo, player_code, state)
-	var spot := ArmySystem.pack_to_metres(repo, Vector2(float(player_reg["x"]), float(player_reg["y"])))
+	var spot := ArmyRoute.pack_to_metres(repo, Vector2(float(player_reg["x"]), float(player_reg["y"])))
 	Play.park_army(repo, state, spot)
 	var contact_point := spot + Vector2i(2000, 0)
 	Play.place(repo, state, player_code, spot, ArmySystem.ORDER_MARCH)
 	state.regiments[player_code]["carry_days"] = 10
 	state.regiments[player_code]["morale"] = 100
 	state.regiments[player_code]["training"] = 100
-	state.regiments[player_code]["supplies"] = ArmySystem.supply_use(repo,
+	state.regiments[player_code]["supplies"] = ArmyStores.supply_use(repo,
 		Units.row(repo, player_code, state), state) * 6
 	state.regiments[player_code]["dest_x_m"] = spot.x + 5000
 	state.regiments[player_code]["dest_y_m"] = spot.y
@@ -91,7 +91,7 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	foe["battle_plan"] = "attack"
 	foe["morale"] = 100
 	foe["training"] = 100
-	foe["supplies"] = ArmySystem.supply_use(repo, Units.row(repo, foe_code, state), state) * 6
+	foe["supplies"] = ArmyStores.supply_use(repo, Units.row(repo, foe_code, state), state) * 6
 	state.foes[foe_code] = foe
 	return state
 
@@ -123,7 +123,7 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 	var second_foe := String(enemy_codes[0])
 	var first_foe := String(state.foes.keys()[0])
 	var origin_reg := Units.row(repo, second_player, state)
-	var second_at := ArmySystem.pack_to_metres(repo,
+	var second_at := ArmyRoute.pack_to_metres(repo,
 		Vector2(float(origin_reg["x"]), float(origin_reg["y"])))
 	var first_at := Vector2i(int(state.regiments[String(mine[0])]["x_m"]),
 		int(state.regiments[String(mine[0])]["y_m"]))
@@ -134,7 +134,7 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 	state.regiments[second_player]["carry_days"] = 10
 	state.regiments[second_player]["morale"] = 100
 	state.regiments[second_player]["training"] = 100
-	state.regiments[second_player]["supplies"] = ArmySystem.supply_use(repo,
+	state.regiments[second_player]["supplies"] = ArmyStores.supply_use(repo,
 		Units.row(repo, second_player, state), state) * 6
 	state.regiments[second_player]["dest_x_m"] = second_at.x + 600
 	var second := ArmySystem.starting_state(repo, Units.row(repo, second_foe, state))
@@ -147,6 +147,6 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 	second["battle_plan"] = "attack"
 	second["morale"] = 100
 	second["training"] = 100
-	second["supplies"] = ArmySystem.supply_use(repo, Units.row(repo, second_foe, state), state) * 6
+	second["supplies"] = ArmyStores.supply_use(repo, Units.row(repo, second_foe, state), state) * 6
 	state.foes[second_foe] = second
 	return state

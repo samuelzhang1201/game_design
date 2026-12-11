@@ -111,13 +111,13 @@ func test_receipt_starts_only_recipient_real_route_and_preserves_packing() -> vo
 	assert_eq(BattleOrders.kind(f.battle, "def"), "hold")
 	assert_true(f.unit in f.battle.def, "receipt cannot remove physical contact")
 	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at)
-	ArmySystem.march_day(f.repo, f.state)
+	ArmyMarch.march_day(f.repo, f.state)
 	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at)
 	f.state.day += 1
-	ArmySystem.march_day(f.repo, f.state)
+	ArmyMarch.march_day(f.repo, f.state)
 	assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at, "a complete packing day")
 	f.state.day += 1
-	ArmySystem.march_day(f.repo, f.state)
+	ArmyMarch.march_day(f.repo, f.state)
 	assert_ne(Units.at_m(f.repo, f.state, f.unit), f.at)
 	_fight(f)
 	assert_false(f.unit in f.battle.def, "real separation removes only this unit")
@@ -287,7 +287,7 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 		BattleGroups.refresh(f.repo, f.state, f.battle)
 		var rows: Array = f.battle.groups[f.unit].duplicate(true)
 		var snapshot: Array = f.battle.group_anchor_m[f.unit].duplicate()
-		ArmySystem.march_ahead(f.repo, f.state, f.unit, entry.duplicate(true))
+		ArmyMarch.march_ahead(f.repo, f.state, f.unit, entry.duplicate(true))
 		assert_eq(f.battle.groups[f.unit], rows, "preview cannot move rows")
 		assert_eq(f.battle.group_anchor_m[f.unit], snapshot)
 		f.battle.erase("group_anchor_m")   # legacy saved rows before their first live withdrawal
@@ -295,16 +295,16 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 			f.state.day_resolution = DayResolution.begin(f.state.day, false, f.state.absolute_day(), 1)
 			f.state.day_resolution["march_entries"] = {f.unit: entry.duplicate(true)}
 			var entries: Dictionary = f.state.day_resolution.march_entries
-			ArmySystem.march_day_saved(f.repo, f.state, 1, 0, entries, {f.unit: 50})
+			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, entries, {f.unit: 50})
 			var after: Array = f.battle.groups[f.unit].duplicate(true)
 			var twin := Scenario.roundtrip(f.state)
 			var replay: Dictionary = twin.day_resolution.march_entries
-			ArmySystem.march_day_saved(f.repo, twin, 1, 0, replay, {f.unit: 50})
+			ArmyMarch.march_day_saved(f.repo, twin, 1, 0, replay, {f.unit: 50})
 			assert_eq(SaveLoad.state_hash(twin), SaveLoad.state_hash(f.state), "JSON retains the consumed substep")
-			ArmySystem.march_day_saved(f.repo, f.state, 1, 0, entries, {f.unit: 50})
+			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, entries, {f.unit: 50})
 			assert_eq(f.battle.groups[f.unit], after, "completed saved step cannot apply a second delta")
 		else:
-			ArmySystem.march_day(f.repo, f.state, 1, 0, true, [f.unit], {f.unit: 50})
+			ArmyMarch.march_day(f.repo, f.state, 1, 0, true, [f.unit], {f.unit: 50})
 		assert_eq(Units.at_m(f.repo, f.state, f.unit), f.at + Vector2i(dx, dy))
 		for i: int in rows.size():
 			assert_eq(int(f.battle.groups[f.unit][i].x_m), int(rows[i].x_m) + dx)
@@ -327,7 +327,7 @@ func _fall_back_reference(repo: DataRepository, state: GameState, code: String, 
 		var bu: Dictionary = repo.burgs[town]
 		if MapOwnership.owner_of(repo, state, String(bu.get("province_code", ""))) != kingdom:
 			continue
-		var m := ArmySystem.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
+		var m := ArmyRoute.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
 		if Units.within(place, m, reach):
 			continue
 		if grid != null and not grid.clear(here, m, [grid.cell_of(here), grid.cell_of(m)]):

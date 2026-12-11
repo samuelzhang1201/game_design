@@ -456,10 +456,10 @@ static func _sits(state: GameState, id: String) -> Array:
 	return []
 
 
-## The province a regiment has REACHED (ArmySystem.position_of), not the one
+## The province a regiment has REACHED (ArmyRoute.position_of), not the one
 ## the pack seeded it in.
 static func province_now(repo: DataRepository, state: GameState, reg: Dictionary) -> String:
-	var at := ArmySystem.position_of(repo, state, reg)
+	var at := ArmyRoute.position_of(repo, state, reg)
 	return Intel.province_of(repo, state, MissiveLog.subject("point", "", -1, at))
 
 
@@ -496,12 +496,12 @@ static func _based_in(repo: DataRepository, state: GameState, id: String) -> Arr
 		if id == "regiment:" + code or id == "province:" + here:
 			var reg: Dictionary = entry["reg"]
 			out.append(_link("regiment:" + code, "province:" + here, ArmySystem.headcount(repo, reg), "heads",
-				MissiveLog.subject("regiment", code, -1, ArmySystem.position_of(repo, state, reg))))
+				MissiveLog.subject("regiment", code, -1, ArmyRoute.position_of(repo, state, reg))))
 	return out
 
 
 static func _aim_province(repo: DataRepository, state: GameState, c: Dictionary) -> String:
-	var px := ArmySystem.metres_to_pack(repo, Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])))
+	var px := ArmyRoute.metres_to_pack(repo, Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"])))
 	return Intel.province_of(repo, state, MissiveLog.subject("point", "", -1, px))
 
 
@@ -995,7 +995,7 @@ static func props_of(repo: DataRepository, state: GameState, id: String) -> Arra
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return []
-	var subj := MissiveLog.subject("regiment", code, -1, ArmySystem.position_of(repo, state, reg))
+	var subj := MissiveLog.subject("regiment", code, -1, ArmyRoute.position_of(repo, state, reg))
 	if Intel.level(repo, state, subj) != "full":
 		return []
 	var st := Units.record_or_start(repo, state, code)

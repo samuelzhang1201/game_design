@@ -154,14 +154,14 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 				for code_value: Variant in codes:
 					var code := String(code_value)
 					if BattleSystem.may_withdraw(state, code):
-						ArmySystem.resume_departure(data, state, code, table[code])
+						ArmyMarch.resume_departure(data, state, code, table[code])
 					if String(table[code].get("order", "")) == ArmySystem.ORDER_MARCH:
 						moving.append(code)
-						var budget := ArmySystem.day_walk_budget(data, state, code)
+						var budget := ArmyMarch.day_walk_budget(data, state, code)
 						var entry: Dictionary = table[code].duplicate(true)
 						var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 						entry["finish_today"] = budget >= int(ceil(MarchRoute.length_from(here,
-							ArmySystem.path_of(entry))))
+							ArmyRoute.path_of(entry))))
 						budgets[code] = budget
 						march_entries[code] = entry
 			tx["march_entries"] = march_entries
@@ -197,9 +197,9 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 		"SUPPLY_AND_CONDUCT":
 			day_supply = SupplyLines.set_out_events(day_couriers)
 			day_supply.append_array(SupplyLines.day_step(data, state))
-			ArmySystem.eat_day(data, state)
+			ArmyStores.eat_day(data, state)
 			EnemyAi.eat_day(data, state)
-			ArmySystem.hunger_day(data, state)
+			ArmyStores.hunger_day(data, state)
 			day_conduct = ArmyConduct.day_step(data, state)
 			RecruitmentSystem.step_day(data, state)
 			day_supply.append_array(SupplyLines.warn_day(data, state))
@@ -237,7 +237,7 @@ func _resolve_battles(state: GameState, tx: Dictionary) -> Dictionary:
 		tx["processed_battle_ids"] = []
 	while int(tx["substep_index"]) < int(tx.get("substep_count", DayResolution.DEFAULT_SUBSTEP_COUNT)):
 		if String(tx.get("battle_step", "")) == "":
-			var arrivals := ArmySystem.march_day_saved(data, state, int(tx["substep_count"]),
+			var arrivals := ArmyMarch.march_day_saved(data, state, int(tx["substep_count"]),
 				int(tx["substep_index"]), tx.get("march_entries", {}), tx.get("march_budgets", {}))
 			(journal["arrivals"] as Array).append_array(arrivals)
 			ArmyGround.reconcile(data, state)
@@ -421,7 +421,7 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	# The arrivals go on day_arrivals rather than into the
 	# return value, which is the finished WORKS and is asserted as such by
 	# tests/kernel/test_tick_engine.gd.
-	day_arrivals = ArmySystem.march_day(data, state)
+	day_arrivals = ArmyMarch.march_day(data, state)
 	# A seat whose town has fallen is cleared (spec 2026-10-07-army-split-
 	# and-ground §4.4).
 	ArmyGround.reconcile(data, state)
@@ -492,10 +492,10 @@ func _after_battles(state: GameState) -> void:
 	day_supply = SupplyLines.set_out_events(day_couriers)
 	day_supply.append_array(SupplyLines.day_step(data, state))
 	# The host eats a day of its month.
-	ArmySystem.eat_day(data, state)
+	ArmyStores.eat_day(data, state)
 	EnemyAi.eat_day(data, state)
 	# A hungry host loses heart every day (spec 2026-10-07-army-supply-lines §3.7).
-	ArmySystem.hunger_day(data, state)
+	ArmyStores.hunger_day(data, state)
 	# Living off the land and desertion (spec 2026-10-10-foraging-and-desertion
 	# §3.3): after the meal, so the warnings below read what foraging left.
 	day_conduct = ArmyConduct.day_step(data, state)

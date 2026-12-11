@@ -29,7 +29,7 @@ func test_the_road_runs_from_the_town_to_the_column() -> void:
 	var b: Dictionary = repo.burgs[town]
 	assert_almost_eq(route[0].distance_to(Vector2(float(b["x"]), float(b["y"]))), 0.0, 1.0)
 	assert_almost_eq(route[route.size() - 1].distance_to(
-		ArmySystem.position_of(repo, s, Units.row(repo, code))), 0.0, 1.0)
+		ArmyRoute.position_of(repo, s, Units.row(repo, code))), 0.0, 1.0)
 
 func test_wagon_days_round_up_and_are_at_least_one() -> void:
 	var per := int(repo.bal("supply_wagon_km_per_day"))
@@ -88,7 +88,7 @@ func test_day_fee_milli_is_the_months_draw_over_the_road_a_day() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
 	var km := SupplyLines.road_km(repo, SupplyLines.road_px(repo, s, code, town))
-	var use := ArmySystem.supply_use(repo, Units.row(repo, code), s)
+	var use := ArmyStores.supply_use(repo, Units.row(repo, code), s)
 	var milli := int(repo.bal("supply_cart_milligold_per_unit_km"))
 	@warning_ignore("integer_division")
 	var want := use * 1200 / 1000 * km * milli / Calendar.DAYS_PER_TICK
@@ -129,7 +129,7 @@ func test_gold_words_read_tenths() -> void:
 func test_the_road_between_a_town_and_any_point() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
-	var here := ArmySystem.position_of(repo, s, Units.row(repo, code))
+	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	assert_eq(SupplyLines.road_between_px(repo, town, here), SupplyLines.road_px(repo, s, code, town),
 		"to where the column stands it is the line's own road")
 	var b: Dictionary = repo.burgs[town]
@@ -141,7 +141,7 @@ func test_the_road_between_a_town_and_any_point() -> void:
 
 func test_a_march_supply_town_must_reach_the_column_now_and_the_end() -> void:
 	var code := _land()
-	var here := ArmySystem.position_of(repo, s, Units.row(repo, code))
+	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	var now := SupplyLines.eligibility(repo, s, code)
 	assert_eq(SupplyLines.march_eligibility(repo, s, code, here), SupplyLines.mark_ahead(repo, s, code, now.duplicate()),
 		"a march that ends where it stands: the same towns, less those ahead")
@@ -162,7 +162,7 @@ func test_a_march_supply_town_must_reach_the_column_now_and_the_end() -> void:
 
 ## supply_ahead_km set so the tolerance is exactly 5 pack px.
 func _tol5() -> void:
-	repo.balance["supply_ahead_km"] = 5.0 * float(ArmySystem.metres_per_pack_px(repo)) / 1000.0
+	repo.balance["supply_ahead_km"] = 5.0 * float(ArmyRoute.metres_per_pack_px(repo)) / 1000.0
 
 
 func test_a_town_nearer_the_rear_or_within_the_tolerance_is_not_ahead() -> void:
@@ -202,7 +202,7 @@ func test_the_rear_order_puts_the_nearest_allowed_town_first_ties_toward_the_cap
 
 func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -> void:
 	var code := _land()
-	var here := ArmySystem.position_of(repo, s, Units.row(repo, code))
+	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	repo.balance["supply_point_max_days"] = 1000
 	_tol5()
 	var rear := CourierSystem.origin(repo, s)
@@ -237,7 +237,7 @@ func _scarp_across(a: Vector2i, b: Vector2i, wall := 180) -> MarchPath:
 	var px := int(repo.bal("army_march_grid_px"))
 	var cols := int(ceil(float(repo.map_info["width"]) / float(px)))
 	var rows := int(ceil(float(repo.map_info["height"]) / float(px)))
-	var cell_m := px * ArmySystem.metres_per_pack_px(repo)
+	var cell_m := px * ArmyRoute.metres_per_pack_px(repo)
 	var bytes := PackedByteArray()
 	bytes.resize(cols * rows)
 	bytes.fill(30)
@@ -261,20 +261,20 @@ func _flat_grid() -> MarchPath:
 func test_the_off_road_leg_to_the_column_goes_round_a_scarp() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
-	var far := ArmySystem.position_of(repo, s, Units.row(repo, code)) + Vector2(30, 10)
+	var far := ArmyRoute.position_of(repo, s, Units.row(repo, code)) + Vector2(30, 10)
 	_flat_grid()
 	var before := SupplyLines.road_between_px(repo, town, far)
-	var last := ArmySystem.pack_to_metres(repo, before[before.size() - 2])
-	var end := ArmySystem.pack_to_metres(repo, far)
+	var last := ArmyRoute.pack_to_metres(repo, before[before.size() - 2])
+	var end := ArmyRoute.pack_to_metres(repo, far)
 	var g := _scarp_across(last, end)
 	assert_false(g.clear(last, end, [g.cell_of(last), g.cell_of(end)]), "the straight leg meets the scarp")
 	var route := SupplyLines.road_between_px(repo, town, far)
 	assert_almost_eq(route[route.size() - 1].distance_to(far), 0.0, 0.001, "it still ends ON the point")
 	assert_gt(route.size(), before.size(), "the leg is gone round")
-	var ends := [g.cell_of(ArmySystem.pack_to_metres(repo, route[0])), g.cell_of(end)]
+	var ends := [g.cell_of(ArmyRoute.pack_to_metres(repo, route[0])), g.cell_of(end)]
 	for i in range(1, route.size()):
-		var p := ArmySystem.pack_to_metres(repo, route[i - 1])
-		var q := ArmySystem.pack_to_metres(repo, route[i])
+		var p := ArmyRoute.pack_to_metres(repo, route[i - 1])
+		var q := ArmyRoute.pack_to_metres(repo, route[i])
 		assert_true(g.clear(p, q, ends + [g.cell_of(p), g.cell_of(q)]), "leg %d crosses no scarp" % i)
 
 
@@ -283,11 +283,11 @@ func test_the_off_road_leg_to_the_column_goes_round_a_scarp() -> void:
 func test_water_across_the_leg_does_not_turn_the_wagons() -> void:
 	var code := _land()
 	var town: String = TownStores.realm_towns(repo, s)[0]
-	var far := ArmySystem.position_of(repo, s, Units.row(repo, code)) + Vector2(30, 10)
+	var far := ArmyRoute.position_of(repo, s, Units.row(repo, code)) + Vector2(30, 10)
 	_flat_grid()
 	var before := SupplyLines.road_between_px(repo, town, far)
-	var last := ArmySystem.pack_to_metres(repo, before[before.size() - 2])
-	_scarp_across(last, ArmySystem.pack_to_metres(repo, far), MarchPath.WATER)
+	var last := ArmyRoute.pack_to_metres(repo, before[before.size() - 2])
+	_scarp_across(last, ArmyRoute.pack_to_metres(repo, far), MarchPath.WATER)
 	var route := SupplyLines.road_between_px(repo, town, far)
 	assert_almost_eq(_px_length(route), _px_length(before), 0.01)
 

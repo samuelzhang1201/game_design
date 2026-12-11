@@ -59,14 +59,14 @@ func test_the_seated_unit_and_a_field_unit_are_refused() -> void:
 func test_the_courier_swaps_the_two() -> void:
 	var x := _setup()
 	var s: GameState = x["s"]
-	var camp_at := ArmySystem.position_of(repo, s, Units.row(repo, String(x["camper"]), s))
+	var camp_at := ArmyRoute.position_of(repo, s, Units.row(repo, String(x["camper"]), s))
 	var out := ActionSystem.new(repo).execute(_seat_req(String(x["camper"])), s)
 	assert_eq(s.couriers.size(), 1, "one courier rides")
 	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["seat"]), "nothing moves until he arrives")
 	assert_true(out.has("effects"))
 	_ride_all(s)
 	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["camper"]))
-	assert_eq(ArmySystem.position_of(repo, s, Units.row(repo, String(x["seat"]), s)), camp_at)
+	assert_eq(ArmyRoute.position_of(repo, s, Units.row(repo, String(x["seat"]), s)), camp_at)
 	assert_eq(ArmyGround.camped_by(repo, s, String(x["seat"])), String(x["town"]))
 	assert_eq(ArmyGround.seated_in(repo, s, String(x["seat"])), "")
 

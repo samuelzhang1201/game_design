@@ -90,7 +90,7 @@ func test_no_run_over_water() -> void:
 
 func test_no_run_where_the_router_is_walled_in_and_walks_straight() -> void:
 	_use([Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 4)], 150)
-	assert_eq(ArmySystem.route_m_of(repo, Vector2i(1500, 2500), [], Vector2i(7500, 2500)), [Vector2i(7500, 2500)])
+	assert_eq(ArmyRoute.route_m_of(repo, Vector2i(1500, 2500), [], Vector2i(7500, 2500)), [Vector2i(7500, 2500)])
 	assert_true(MarchPath.blocked_runs(repo, Vector2i(1500, 2500), [], Vector2i(7500, 2500)).is_empty())
 
 

@@ -416,7 +416,7 @@ static func _target(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> 
 
 ## A group's saved point in world XZ.
 static func saved_xz(ctx: Map3DContext, piece: Dictionary, group: Dictionary) -> Vector2:
-	var pack_px := ArmySystem.metres_to_pack(ctx.repo, Vector2i(group["x_m"], group["y_m"]))
+	var pack_px := ArmyRoute.metres_to_pack(ctx.repo, Vector2i(group["x_m"], group["y_m"]))
 	return ctx.to_world(pack_px)
 
 
@@ -443,8 +443,8 @@ static func close_of(ctx: Map3DContext, piece: Dictionary, gap: float) -> Vector
 	var pitch_m := int(ctx.repo.unit_footprints.get(String(piece.get("footprint", "")), {}).get("pitch_m", 0))
 	if pitch_m <= 0 or (piece["groups"] as Array).is_empty() or not piece.has("camp_scale"):
 		return Vector2.ONE
-	var world := ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, Vector2i(pitch_m, 0))).distance_to(
-		ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, Vector2i.ZERO)))
+	var world := ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(pitch_m, 0))).distance_to(
+		ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i.ZERO)))
 	var pitch: Vector2 = piece["groups"][0]["piece"].get("pitch", Vector2.ZERO)
 	return pitch * gap * float(piece["camp_scale"]) / world if world > 0.0 and pitch != Vector2.ZERO else Vector2.ONE
 

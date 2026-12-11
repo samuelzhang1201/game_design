@@ -66,7 +66,7 @@ func after_each() -> void:
 
 func _marcher() -> String:
 	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if ArmySystem.base_pace_km(session.kernel.data, r) > 0 and String(r.get("is_naval", "0")) != "1":
+		if ArmyRoute.base_pace_km(session.kernel.data, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			return String(r["regiment_code"])
 	return ""
 
@@ -158,7 +158,7 @@ func test_choosing_march_only_AIMS_it_and_gives_the_map_the_word() -> void:
 	_menu.id_pressed.emit(0)   # ARMY_MARCH is the first row
 	assert_eq(_menu.aiming(), code, "the order waits for a destination")
 	assert_true(_map.aiming, "and the map knows not to pick with the next click")
-	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY,
+	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY,
 		"nothing is ordered until it is aimed")
 
 
@@ -173,21 +173,21 @@ func test_a_row_chosen_the_way_PopupMenu_chooses_it_still_takes() -> void:
 	_menu.hide()
 	_menu.id_pressed.emit(0)   # ARMY_MARCH
 	assert_eq(_menu.aiming(), code, "MARCH chosen from a closing menu still aims")
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, code, here + Vector2(30.0, 0.0)))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.HALT)
 	assert_eq(session.kernel.state.couriers.size(), 1, "a courier rides with the halt")
 	_deliver_all()
-	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_GARRISON,
+	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_GARRISON,
 		"Cancel march chosen from a closing menu still halts it, once the courier delivers")
 
 
 func test_an_order_on_a_stopped_clock_does_not_start_it() -> void:
 	# 兵棋不进行移动，直到玩家点击继续游戏按钮.
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
@@ -199,7 +199,7 @@ func test_an_order_on_a_stopped_clock_does_not_start_it() -> void:
 	_menu.shown_confirm().select_supply("")   # no supply point: the march's courier alone
 	_commit()
 	assert_eq(session.kernel.state.couriers.size(), 1, "the order is given: a courier waits to ride")
-	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY, "the column waits for him")
+	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY, "the column waits for him")
 	assert_eq(session.clock.speed, 0, "but time stays stopped")
 	assert_signal_emitted_with_parameters(session, "news_published",
 		["A courier will ride for %s when time runs." % String(Units.row(session.kernel.data, code, session.kernel.state)["label"])])
@@ -215,7 +215,7 @@ func _commit(menu: ArmyOrderMenu = null) -> void:
 
 func test_the_next_click_on_the_ground_sends_it_on_commit() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
@@ -229,7 +229,7 @@ func test_the_next_click_on_the_ground_sends_it_on_commit() -> void:
 	assert_eq(session.kernel.state.couriers.size(), 1)
 	_deliver_all()
 	assert_eq(session.kernel.state.couriers, [], "delivered")
-	var dest := ArmySystem.destination_of(session.kernel.data, session.kernel.state, code)
+	var dest := ArmyRoute.destination_of(session.kernel.data, session.kernel.state, code)
 	assert_almost_eq(dest.x, there.x, 0.002)
 	assert_almost_eq(dest.y, there.y, 0.002)
 
@@ -237,7 +237,7 @@ func test_the_next_click_on_the_ground_sends_it_on_commit() -> void:
 func test_a_click_on_the_ground_with_nothing_aimed_orders_nothing() -> void:
 	var code := _marcher()
 	_map.ground_clicked.emit(Vector2(500.0, 300.0))
-	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
+	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
 func test_an_order_the_engine_would_refuse_is_greyed_out_with_its_reason() -> void:
@@ -261,7 +261,7 @@ func test_a_row_that_can_be_paid_for_is_live_and_says_what_it_does() -> void:
 
 func test_the_order_is_charged_like_every_other() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
@@ -278,14 +278,14 @@ func test_the_order_is_charged_like_every_other() -> void:
 ## 当点击完兵人行进路线后，会出现commit/cancel的选项.
 func test_the_destination_click_only_ASKS() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.id_pressed.emit(0)
 	_map.ground_clicked.emit(there)
-	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY,
+	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY,
 		"nothing is sent before COMMIT")
 	assert_eq(_menu.pending(), there)
 	assert_eq(_map.aim_dest, there, "the route is drawn to where it was clicked")
@@ -299,7 +299,7 @@ func test_the_destination_click_only_ASKS() -> void:
 
 func test_cancel_gives_the_march_up() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
@@ -310,14 +310,14 @@ func test_cancel_gives_the_march_up() -> void:
 	assert_null(_menu.shown_confirm(), "the panel goes")
 	assert_eq(_menu.aiming(), "")
 	assert_eq(_map.aim_dest, Vector2(-1, -1))
-	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
+	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
 ## Spec 2026-10-07-march-waypoints ruling 7: the confirm stands while the map
 ## is clicked (the route is bent there); Escape gives it up.
 func test_a_click_away_from_the_confirm_leaves_it_and_escape_gives_it_up() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
@@ -332,7 +332,7 @@ func test_a_click_away_from_the_confirm_leaves_it_and_escape_gives_it_up() -> vo
 	_menu._unhandled_input(_escape())
 	assert_eq(_menu.aiming(), "")
 	assert_null(_menu.shown_confirm())
-	assert_eq(ArmySystem.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
+	assert_eq(ArmyRoute.order_of(session.kernel.data, session.kernel.state, code), ArmySystem.ORDER_STANDBY)
 
 
 ## 兵人行进路线只能在暂停模式下选择，时间流逝的时候不可以操作.
@@ -363,8 +363,8 @@ func test_starting_the_clock_withdraws_an_aim() -> void:
 ## 行进路线commit后，再次点击终点可以edit路线或者cancel操作.
 func test_the_end_ring_edits_or_halts_the_march() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, code, here + Vector2(30.0, 0.0)))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_eq(_menu.item_count, 2)
 	assert_eq(_menu.get_item_text(0), Words.say(session.kernel.data, session.kernel.state, "order.route.edit.label"))
@@ -388,8 +388,8 @@ func test_the_commit_row_confirms_the_order_and_names_the_fee() -> void:
 
 func test_the_route_menu_is_paused_only() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, code, here + Vector2(30.0, 0.0)))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(30.0, 0.0)))
 	session.clock.set_speed(1)
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_true(_menu.is_item_disabled(0))
@@ -409,7 +409,7 @@ func _fleet() -> String:
 func test_a_fleets_route_menus_promise_no_courier() -> void:
 	var fleet := _fleet()
 	assert_ne(fleet, "", "the realm has a fleet")
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state))
 	_map.army_menu_requested.emit(fleet, Vector2(10.0, 10.0))
 	_menu.hide()
 	_menu.id_pressed.emit(0)
@@ -420,14 +420,14 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 	assert_false(commit.tooltip_text.contains("Fee"), "and no fee")
 	assert_eq(_menu.shown_confirm().shown_rows(), [], "a fleet carries no train: no loads")
 	_menu.shown_confirm().cancel_button().pressed.emit()
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, fleet, here + Vector2(30.0, 0.0)))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(session.kernel.data, st, fleet, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(fleet, Vector2(10.0, 10.0))
 	var halt := _menu.get_item_index(ArmyOrderMenu.HALT)
 	assert_eq(_menu.get_item_tooltip(halt), Words.say(session.kernel.data, session.kernel.state, "order.route.halt_fleet.hint"))
 	# a land regiment's rows still send a courier
 	var code := _marcher()
-	var there := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, code, there + Vector2(30.0, 0.0)))
+	var there := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(session.kernel.data, st, code, there + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_string_contains(_menu.get_item_tooltip(_menu.get_item_index(ArmyOrderMenu.HALT)), "courier")
 
@@ -441,7 +441,7 @@ func test_the_confirm_opens_where_the_ground_was_clicked() -> void:
 	add_child_autofree(menu)
 	menu.follow(map)
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var there := _land_near(here)
 	if there == Vector2.ZERO:
 		return
@@ -470,7 +470,7 @@ func test_aim_for_refuses_while_time_runs_and_arms_nothing() -> void:
 
 func test_aim_for_then_ground_then_commit_runs_the_march() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var to := _land_near(here + Vector2(8.0, 0.0))
 	assert_eq(_menu.aim_for(code), "")
 	_map.ground_clicked.emit(to)
@@ -548,7 +548,7 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 ## next click is the end; Confirm sends the route, the courier carrying it.
 func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var wp := _land_near(here)
 	var to := _land_near(here + Vector2(6.0, 0.0))
 	if wp == Vector2.ZERO or to == Vector2.ZERO:
@@ -574,11 +574,11 @@ func test_add_waypoint_aims_on_and_confirm_sends_the_route() -> void:
 ## runs before the march — on the same courier.
 func test_a_load_chosen_on_the_confirm_rides_before_the_march() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var to := _land_near(here)
 	if to == Vector2.ZERO:
 		return
-	var own := ArmySystem.carry_of(session.kernel.data, session.kernel.state.regiments[code])
+	var own := ArmyStores.carry_of(session.kernel.data, session.kernel.state.regiments[code])
 	var other := 30 if own != 30 else 10
 	_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 	_menu.hide()
@@ -601,7 +601,7 @@ func test_a_load_chosen_on_the_confirm_rides_before_the_march() -> void:
 ## Ruling 9: a bend the regiment could not walk (a waypoint in the sea) is put back.
 func test_a_bend_into_the_sea_is_put_back() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var to := _land_near(here)
 	if to == Vector2.ZERO:
 		return
@@ -625,7 +625,7 @@ func test_a_bend_into_the_sea_is_put_back() -> void:
 ## courier to the regiment carrying both.
 func test_a_supply_town_chosen_on_the_confirm_rides_before_the_march() -> void:
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var to := _land_near(here)
 	if to == Vector2.ZERO:
 		return
@@ -666,13 +666,13 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	# longer, and a town ahead of this column was no longer in reach of ten days
 	_set_max_days(20.0)
 	var code := _marcher()
-	var here := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
+	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
 	var now := SupplyLines.eligibility(session.kernel.data, session.kernel.state, code)
 	var towns: Array = now.keys()
 	towns.sort()
 	var ahead := ""   # a town the column can be sent to, farther from the capital than the column
 	var rear := CourierSystem.origin(session.kernel.data, session.kernel.state)
-	var tol := session.kernel.data.bal("supply_ahead_km") * 1000.0 / float(ArmySystem.metres_per_pack_px(session.kernel.data))
+	var tol := session.kernel.data.bal("supply_ahead_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(session.kernel.data))
 	for t: String in towns:
 		var burg: Dictionary = session.kernel.data.burgs[t]
 		var at := Vector2(float(burg["x"]), float(burg["y"]))

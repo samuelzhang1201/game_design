@@ -93,12 +93,12 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 	if observations.is_empty(): observations = _symbol_observations()
 	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(symbols.marker_size.length())
 	for reg: Dictionary in observations["regiments"]:
-		var ground := ctx.pack_ground(ArmySystem.position_of(ctx.repo, ctx.state(), reg))
+		var ground := ctx.pack_ground(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
 		if ctx.camera.is_position_behind(ground): continue
 		var point := ctx.camera.unproject_position(ground) / ctx.viewport_px_scale()
 		if frame.has_point(point): points.append({"reg": reg, "pos": point})
 	for ghost: Dictionary in observations["ghosts"]:
-		var point: Variant = on_ground(ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"]))))
+		var point: Variant = on_ground(ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"]))))
 		if point != null and frame.has_point(point):
 			points.append({"code": Sighting.GHOST_CODE + String(ghost["key"]), "pos": point, "ghost": true})
 	var obstacles := ctx.settlement_rects()
@@ -119,7 +119,7 @@ func _cut() -> Array:
 	for r: Dictionary in ctx.regiments():
 		if view.unit_has_piece(String(r["regiment_code"])):
 			continue  # the piece is the unit: nothing over it
-		var ground := ctx.pack_ground(ArmySystem.position_of(repo, ctx.state(), r))
+		var ground := ctx.pack_ground(ArmyRoute.position_of(repo, ctx.state(), r))
 		if camera.is_position_behind(ground):
 			continue
 		var sp := camera.unproject_position(ground) / s
@@ -237,15 +237,15 @@ func _draw_routes(regiments: Array) -> void:
 	var origins_ready := false
 	for r: Dictionary in regiments:
 		var code := String(r["regiment_code"])
-		if ctx.fogged(code) or ArmySystem.order_of(repo, st, code) != ArmySystem.ORDER_MARCH:
+		if ctx.fogged(code) or ArmyRoute.order_of(repo, st, code) != ArmySystem.ORDER_MARCH:
 			continue  # an enemy's road ahead is not the crown's to see
 		if not origins_ready:
 			shown = view.unit_positions()
 			origins_ready = true
 		# along its route still ahead, the curve it walks (spec 2026-10-07-march-waypoints)
-		var prev: Vector2 = shown.get(code, ctx.to_world(ArmySystem.position_of(repo, st, r)))
+		var prev: Vector2 = shown.get(code, ctx.to_world(ArmyRoute.position_of(repo, st, r)))
 		var pts := PackedVector2Array()
-		for p: Vector2 in ArmySystem.route_px(repo, st, code):
+		for p: Vector2 in ArmyRoute.route_px(repo, st, code):
 			var xz := ctx.to_world(p)
 			var leg := draped(prev, xz)
 			pts.append_array(leg if pts.is_empty() else leg.slice(1))
@@ -254,7 +254,7 @@ func _draw_routes(regiments: Array) -> void:
 			continue
 		var ink := MapPalette.color_of(repo, String(r.get("kingdom_code", "")))
 		MapRuler.dashed_path(self, pts, ink, w, w * 4.0)
-		var to: Variant = _screen_of(ArmySystem.destination_of(repo, st, code))
+		var to: Variant = _screen_of(ArmyRoute.destination_of(repo, st, code))
 		if to != null:
 			draw_arc((to as Vector2) / s, w * 4.0, 0.0, TAU, 24, ink, w, true)
 
@@ -269,9 +269,9 @@ func route_ends() -> Array:
 	var s := ctx.viewport_px_scale()
 	for r: Dictionary in ctx.regiments():
 		var code := String(r["regiment_code"])
-		if ctx.fogged(code) or ArmySystem.order_of(ctx.repo, st, code) != ArmySystem.ORDER_MARCH:
+		if ctx.fogged(code) or ArmyRoute.order_of(ctx.repo, st, code) != ArmySystem.ORDER_MARCH:
 			continue
-		var to: Variant = _screen_of(ArmySystem.destination_of(ctx.repo, st, code))
+		var to: Variant = _screen_of(ArmyRoute.destination_of(ctx.repo, st, code))
 		if to != null:
 			out.append({"code": code, "pos": (to as Vector2) / s})
 	return out

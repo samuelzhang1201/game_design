@@ -630,7 +630,7 @@ func _on_screen(s: Dictionary, pts: PackedVector2Array, r: float) -> Dictionary:
 
 ## The live layer: the stroke being drawn, the stroke being dragged, the
 ## pending march's blue crayon arrow (each regiment's curve as the column
-## will walk it — ArmySystem.curve_px — the lead's with its head), the chosen
+## will walk it — ArmyRoute.curve_px — the lead's with its head), the chosen
 ## stroke's handles (a front's facing arrow too) and the chosen piece's ring.
 func redraw_live() -> void:
 	if _hud == null:

@@ -47,7 +47,7 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 		foe_arm = arm
 	var ours: Array = []
 	for code: String in session.kernel.state.regiments:
-		if not ArmySystem.is_naval(session.kernel.data, session.kernel.state, code) and (arm == "" or code.ends_with("_" + arm)):
+		if not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, code) and (arm == "" or code.ends_with("_" + arm)):
 			ours.append(code)
 	ours.sort()
 	var foes := session.kernel.state.foes.keys().filter(func(c: String) -> bool: return foe_arm == "" or c.ends_with("_" + foe_arm))
@@ -68,9 +68,9 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 				var spot := at + d * off_km
 				if found or not grid.clear(spot, spot + d) or grid.is_water(grid.cell_of(spot)) \
 						or grid.is_water(grid.cell_of(spot + d)) \
-						or ArmySystem.town_at(session.kernel.data, ArmySystem.metres_to_pack(session.kernel.data, spot)) != "" \
+						or ArmyTerrain.town_at(session.kernel.data, ArmyRoute.metres_to_pack(session.kernel.data, spot)) != "" \
 						or session.kernel.state.regiments.keys().any(func(o: String) -> bool: return o != code \
-							and not ArmySystem.is_naval(session.kernel.data, session.kernel.state, o) and Vector2(spot + d).distance_to(
+							and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, o) and Vector2(spot + d).distance_to(
 							Vector2(int(session.kernel.state.regiments[o]["x_m"]), int(session.kernel.state.regiments[o]["y_m"]))) < 6000.0) \
 						or not _fits(session, code, spot, String(foes[0]), spot + d):
 					continue  # no other unit of ours in the battle's reach, and room for both lines
@@ -126,7 +126,7 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 		var them: Vector2 = where.call(String(battle["def" if side == "att" else "att"][0]))
 		var hostile := ArmySystem.is_foe(session.kernel.state, mine)
 		var pool: Array = (session.kernel.state.foes if hostile else session.kernel.state.regiments).keys().filter(func(c: String) -> bool:
-			return BattleSystem.battle_of(session.kernel.state, c).is_empty() and not ArmySystem.is_naval(session.kernel.data, session.kernel.state, c))
+			return BattleSystem.battle_of(session.kernel.state, c).is_empty() and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, c))
 		pool.sort_custom(func(p: String, q: String) -> bool:
 			var pa := p.ends_with("_" + arm)
 			var qa := q.ends_with("_" + arm)

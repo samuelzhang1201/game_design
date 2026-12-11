@@ -79,7 +79,7 @@ func test_the_capital_reaches_nearly_the_whole_pack() -> void:
 	RoadGraph.forget()
 	var g := RoadGraph.of_pack(fresh)
 	var cap: Dictionary = fresh.burgs[String(fresh.kingdoms[fresh.resolve_realm("player_realm")]["capital_burg"])]
-	var tree := g.shortest(g.nearest(ArmySystem.pack_to_metres(fresh, Vector2(float(cap["x"]), float(cap["y"])))))
+	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(fresh, Vector2(float(cap["x"]), float(cap["y"])))))
 	var reached := 0
 	for d: int in tree["dist"]:
 		if d >= 0:
@@ -176,7 +176,7 @@ func test_the_real_pack_courier_network() -> void:
 	assert_gt(g.nodes.size(), plain.nodes.size(), "the rivers add nodes")
 	assert_true(is_same(g, RoadGraph.courier_of_pack(fresh)), "cached")
 	var cap: Dictionary = fresh.burgs[String(fresh.kingdoms[fresh.resolve_realm("player_realm")]["capital_burg"])]
-	var tree := g.shortest(g.nearest(ArmySystem.pack_to_metres(fresh, Vector2(float(cap["x"]), float(cap["y"])))))
+	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(fresh, Vector2(float(cap["x"]), float(cap["y"])))))
 	var grid := MarchPath.of_pack(fresh, true)
 	var detoured := 0
 	var kept := 0

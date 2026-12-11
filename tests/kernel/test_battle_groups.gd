@@ -93,12 +93,12 @@ func test_bent_march_synchronizes_rows_along_its_admitted_legs() -> void:
 		# The two 100 m legs pass 50 m from the enemy; their diagonal chord hits it.
 		f.battle.groups[f.a][0].path_m = [[1000, 2000]]
 		var before := SaveLoad.state_hash(f.state)
-		ArmySystem.march_ahead(f.repo, f.state, f.a, entry.duplicate(true))
+		ArmyMarch.march_ahead(f.repo, f.state, f.a, entry.duplicate(true))
 		assert_eq(SaveLoad.state_hash(f.state), before, "Forecast must not publish row motion")
 		if saved:
-			ArmySystem.march_day_saved(f.repo, f.state, 1, 0, {f.a: entry.duplicate(true)}, {f.a: 200})
+			ArmyMarch.march_day_saved(f.repo, f.state, 1, 0, {f.a: entry.duplicate(true)}, {f.a: 200})
 		else:
-			ArmySystem.march_day(f.repo, f.state, 1, 0, true, [f.a], {f.a: 200})
+			ArmyMarch.march_day(f.repo, f.state, 1, 0, true, [f.a], {f.a: 200})
 		assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(1100, 2100))
 		assert_eq(f.battle.group_anchor_m[f.a], [1100, 2100])
 		assert_eq(f.battle.groups[f.a][0].x_m, 1100)
@@ -135,14 +135,14 @@ func test_march_validates_the_complete_path_before_publishing_its_entry() -> voi
 	entry.dest_y_m = int(entry.y_m) + int(enemy.y_m) - int(own.y_m)
 	var before := SaveLoad.state_hash(f.state)
 	var travelled: Array = []
-	assert_false(ArmySystem.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(),
+	assert_false(ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(),
 		{}, [], 1, 0, 10000, 10000, travelled))
 	assert_eq(SaveLoad.state_hash(f.state), before)
 	assert_eq(travelled, [], "Rejected motion cannot earn pursuit metres")
 	var origin := Vector2i(int(entry.x_m), int(entry.y_m))
 	entry.dest_x_m = origin.x - 100
 	entry.dest_y_m = origin.y
-	assert_true(ArmySystem.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 100, 100))
+	assert_true(ArmyMarch.march_one(f.repo, f.state, f.a, entry, f.state.absolute_day(), {}, [], 1, 0, 100, 100))
 	assert_eq(Units.at_m(f.repo, f.state, f.a), origin - Vector2i(100, 0))
 	assert_true(BattleGroups.follow_anchor(f.repo, f.state, f.battle, f.a))
 	assert_eq(f.battle.group_anchor_m[f.a], [entry.x_m, entry.y_m])
@@ -781,18 +781,18 @@ func test_forecast_of_a_refused_battle_step_stops_at_once() -> void:
 	reg.camp_state = {"phase": CampSystem.NONE}
 	reg.erase("departure")
 	f.repo.balance["army_march_days_cap"] = 20000
-	var from := ArmySystem.metres_to_pack(f.repo, Vector2i(1000, 2000))
+	var from := ArmyRoute.metres_to_pack(f.repo, Vector2i(1000, 2000))
 	# 20 m off the line: rows 80 m apart would pass the enemy's exactly tangent
-	var through := ArmySystem.metres_to_pack(f.repo, Vector2i(1020, 6000))
-	assert_eq(ArmySystem.pack_to_metres(f.repo, through), Vector2i(1020, 6000), "whole-metre round trip")
+	var through := ArmyRoute.metres_to_pack(f.repo, Vector2i(1020, 6000))
+	assert_eq(ArmyRoute.pack_to_metres(f.repo, through), Vector2i(1020, 6000), "whole-metre round trip")
 	var before := SaveLoad.state_hash(f.state)
 	var started := Time.get_ticks_msec()
-	assert_eq(ArmySystem.march_days_between(f.repo, f.state, f.a, from, through), 20000,
+	assert_eq(ArmyRoute.march_days_between(f.repo, f.state, f.a, from, through), 20000,
 		"a pinned column never arrives")
 	assert_lt(Time.get_ticks_msec() - started, 1000, "the forecast stops at the first refused step")
 	assert_eq(SaveLoad.state_hash(f.state), before, "a forecast moves nothing")
-	var away := ArmySystem.metres_to_pack(f.repo, Vector2i(1000, 1000))
-	assert_lt(ArmySystem.march_days_between(f.repo, f.state, f.a, from, away), 20000,
+	var away := ArmyRoute.metres_to_pack(f.repo, Vector2i(1000, 1000))
+	assert_lt(ArmyRoute.march_days_between(f.repo, f.state, f.a, from, away), 20000,
 		"a step the battle admits still arrives")
 
 
@@ -805,7 +805,7 @@ func _many_rows(wide: int, far: int) -> Dictionary:
 		row.pitch_m = 80
 	var state := SuiteData.campaign(repo, 9445)
 	state.town_seat.clear()
-	var land := func(code: String) -> bool: return not ArmySystem.is_naval(repo, state, code)
+	var land := func(code: String) -> bool: return not ArmyRoute.is_naval(repo, state, code)
 	var mine := state.regiments.keys().filter(land)
 	mine.sort()
 	var foes := state.foes.keys().filter(land)

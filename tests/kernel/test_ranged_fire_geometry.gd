@@ -478,7 +478,7 @@ func _wide_field(wide: int, gap: int) -> Dictionary:
 		row.pitch_m = 80
 	var state := SuiteData.campaign(repo, 9445)
 	state.town_seat.clear()
-	var land := func(code: String) -> bool: return not ArmySystem.is_naval(repo, state, code)
+	var land := func(code: String) -> bool: return not ArmyRoute.is_naval(repo, state, code)
 	var mine := state.regiments.keys().filter(land)
 	mine.sort()
 	var foes := state.foes.keys().filter(land)

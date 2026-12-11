@@ -15,42 +15,42 @@ func test_militia_base_is_its_matchup_mean() -> void:
 	# vs infantry (800+800)/2, archers (800+900)/2, cavalry (900+1000)/2, artillery (1000+800)/2,
 	# axemen (800+700)/2, heavy infantry (700+800)/2, militia (1000+1000)/2:
 	# (800 + 850 + 950 + 900 + 750 + 750 + 1000) / 7 = 6000 / 7 = 857 (whole)
-	assert_eq(ArmySystem.arm_base(repo, "", "militia", 0), 857)
+	assert_eq(ArmyPower.arm_base(repo, "", "militia", 0), 857)
 
 
 func test_every_other_arm_counts_its_militia_row() -> void:
-	# Each arm's row against the militia joins its mean (ArmySystem.arm_base).
+	# Each arm's row against the militia joins its mean (ArmyPower.arm_base).
 	# infantry: (1000 + 950 + 1250 + 1000 + 900 + 900 + (1200+1100)/2) / 7 = 7150 / 7 = 1021 (whole)
-	assert_eq(ArmySystem.arm_base(repo, "", "infantry", 0), 1021)
+	assert_eq(ArmyPower.arm_base(repo, "", "infantry", 0), 1021)
 	# archers: (1000 + 1000 + 750 + 950 + 1000 + 850 + (1300+900)/2) / 7 = 6650 / 7 = 950
-	assert_eq(ArmySystem.arm_base(repo, "", "archers", 0), 950)
+	assert_eq(ArmyPower.arm_base(repo, "", "archers", 0), 950)
 	# cavalry: (850 + 1250 + 1000 + 1200 + 1150 + 800 + (1300+1100)/2) / 7 = 7450 / 7 = 1064 (whole)
-	assert_eq(ArmySystem.arm_base(repo, "", "cavalry", 0), 1064)
+	assert_eq(ArmyPower.arm_base(repo, "", "cavalry", 0), 1064)
 	# artillery: (900 + 850 + 700 + 1000 + 900 + 950 + (1100+700)/2) / 7 = 6200 / 7 = 885 (whole)
-	assert_eq(ArmySystem.arm_base(repo, "", "artillery", 0), 885)
+	assert_eq(ArmyPower.arm_base(repo, "", "artillery", 0), 885)
 	# axemen: (1150 + 1000 + 800 + 1050 + 1000 + 1000 + (1300+1100)/2) / 7 = 7200 / 7 = 1028 (whole)
-	assert_eq(ArmySystem.arm_base(repo, "", "axemen", 0), 1028)
+	assert_eq(ArmyPower.arm_base(repo, "", "axemen", 0), 1028)
 	# heavy infantry: (1150 + 1100 + 1200 + 950 + 1050 + 1000 + (1300+1300)/2) / 7 = 7750 / 7 = 1107 (whole)
-	assert_eq(ArmySystem.arm_base(repo, "", "heavy_infantry", 0), 1107)
+	assert_eq(ArmyPower.arm_base(repo, "", "heavy_infantry", 0), 1107)
 
 
 func test_militia_is_weaker_than_infantry_in_the_open() -> void:
 	# 1000 men, training 50 (factor 1000), morale 50 (750), no terrain:
 	# militia 1,000,000 x 857 / 1000 x 750 / 1000 = 642,750 -> ceil 643;
 	# infantry 1,000,000 x 1021 / 1000 x 750 / 1000 = 765,750 -> ceil 766.
-	assert_eq(ArmySystem.power_of_arms(repo, {"militia": 1000}, 1000, 50, 50, "defend", "", ""), 643)
-	assert_eq(ArmySystem.power_of_arms(repo, {"infantry": 1000}, 1000, 50, 50, "defend", "", ""), 766)
+	assert_eq(ArmyPower.power_of_arms(repo, {"militia": 1000}, 1000, 50, 50, "defend", "", ""), 643)
+	assert_eq(ArmyPower.power_of_arms(repo, {"infantry": 1000}, 1000, 50, 50, "defend", "", ""), 766)
 
 
 func test_militia_has_no_terrain_row_and_holds_works_as_the_infantry() -> void:
 	for terrain: String in ["plains", "forest", "jungle", "marsh", "hills"]:
 		assert_false(repo.army_terrain.has("%s|militia" % terrain), terrain + ": no militia row")
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "militia", "attack", ""), 1000)
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "militia", "defend", "town"), 1100)
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "militia", "defend", "walls"), 1300)
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "militia", "defend", "citadel"), 1400)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "militia", "attack", ""), 1000)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "militia", "defend", "town"), 1100)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "militia", "defend", "walls"), 1300)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "militia", "defend", "citadel"), 1400)
 	# the works help only the side that holds them
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "militia", "attack", "walls"), 1000)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "militia", "attack", "walls"), 1000)
 	for works: String in ["town", "walls", "citadel"]:
 		assert_eq(repo.army_town_defence["%s|militia" % works]["defend"],
 			repo.army_town_defence["%s|infantry" % works]["defend"], works)
@@ -58,8 +58,8 @@ func test_militia_has_no_terrain_row_and_holds_works_as_the_infantry() -> void:
 
 func test_militia_marches_and_scouts_as_the_infantry() -> void:
 	# A regiment marches at its SLOWEST arm (army_speed.csv: militia 20, heavy infantry 16).
-	assert_eq(ArmySystem.base_pace_km(repo, {"militia": 500}), 20)
-	assert_eq(ArmySystem.base_pace_km(repo, {"militia": 500, "heavy_infantry": 100}), 16)
+	assert_eq(ArmyRoute.base_pace_km(repo, {"militia": 500}), 20)
+	assert_eq(ArmyRoute.base_pace_km(repo, {"militia": 500, "heavy_infantry": 100}), 16)
 	assert_eq(int(repo.army_scouting["militia"]["scout_km"]), 15)
 	assert_eq(int(repo.army_scouting["militia"]["arc_deg"]), 120)
 

@@ -8,7 +8,7 @@ func _fixture() -> Dictionary:
 	var codes := state.regiments.keys()
 	codes.sort()
 	var enemy := String(state.foes.keys()[0])
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, String(codes[0]), state)))
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[0]), state)))
 	state.battles = [{"id": 944, "att": [codes[0], codes[1]], "def": [enemy], "rounds": 0,
 		"town": "", "place_x_m": at.x, "place_y_m": at.y}]
 	state.king_state.x_m = 100000000
@@ -63,7 +63,7 @@ func test_remote_quote_is_what_executing_it_spends_and_status_turns_received() -
 
 func test_local_quote_costs_filing_only_and_cancel_quotes_its_own_action() -> void:
 	var f := _fixture()
-	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
+	var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	var quote := BattlePresentation.task_quote(f.repo, f.state, f.a, "defend")

@@ -15,7 +15,7 @@ func before_each() -> void:
 func _foe_state() -> Array:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	var home := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
+	var home := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	s.foes[code] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": home.x, "y_m": home.y}
 	return [s, code]
 
@@ -26,12 +26,12 @@ func test_orders_aimed_at_a_foe_are_refused() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var mine: Dictionary = {}
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmySystem.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			mine = r
 			break
 	var code := String(mine["regiment_code"])
 	var actions := ActionSystem.new(repo)
-	var near := ArmySystem.position_of(repo, s, mine) + Vector2(5.0, 0.0)
+	var near := ArmyRoute.position_of(repo, s, mine) + Vector2(5.0, 0.0)
 	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": near.x, "y": near.y})
 	var stand := ActionRequest.make("ARMY_GARRISON", {"regiment": code})
 	var supply := ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code})

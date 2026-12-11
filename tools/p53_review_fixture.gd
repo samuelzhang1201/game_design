@@ -103,10 +103,10 @@ func _cohort(code: String, id: String, count: int, person := "") -> void:
 func _stage_review() -> void:
 	var own: Array = session.kernel.state.regiments.keys()
 	own.sort()
-	own = own.filter(func(code: String) -> bool: return not ArmySystem.is_naval(session.kernel.data, session.kernel.state, code))
+	own = own.filter(func(code: String) -> bool: return not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, code))
 	var foes: Array = session.kernel.state.foes.keys()
 	foes.sort()
-	foes = foes.filter(func(code: String) -> bool: return not ArmySystem.is_naval(session.kernel.data, session.kernel.state, code))
+	foes = foes.filter(func(code: String) -> bool: return not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, code))
 	assert(not own.is_empty() and foes.size() >= 2, "Review fixture needs one own and two opposing land units")
 	_review_own = String(own[0])
 	var enemy_code := String(foes[0])
@@ -259,7 +259,7 @@ func _check_production_lifecycle() -> void:
 	var holder: Dictionary = candidate.regiments[_review_own]
 	candidate.king_state.x_m = int(holder.x_m) + 10000
 	candidate.king_state.y_m = int(holder.y_m)
-	var near_capital := ArmySystem.metres_to_pack(session.kernel.data, KingSystem.position(candidate) + Vector2i(1000, 0))
+	var near_capital := ArmyRoute.metres_to_pack(session.kernel.data, KingSystem.position(candidate) + Vector2i(1000, 0))
 	town.x = near_capital.x
 	town.y = near_capital.y
 	var request := {"id":"p53-production-ransom", "kind":"ransom", "money":_review_price,

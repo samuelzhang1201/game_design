@@ -218,10 +218,10 @@ static func action_for(walking_now: bool, order: String, stance_row: Dictionary)
 ## front-line-design §1); else the way it last advanced (`track`,
 ## Map3DUnits.track); a piece never moved, its order's way (else at rest).
 static func heading_for(repo: DataRepository, state: GameState, code: String, track: Dictionary) -> Vector2:
-	var heading := ArmySystem.facing_of(state, code)
+	var heading := ArmyRoute.facing_of(state, code)
 	if heading == Vector2.ZERO:
 		heading = track.get("heading", Vector2.ZERO)
-	return heading if heading != Vector2.ZERO else ArmySystem.heading_of(repo, state, code)
+	return heading if heading != Vector2.ZERO else ArmyRoute.heading_of(repo, state, code)
 
 
 ## The feet keep pace with the ground, timed from the day's PLAN (walk_speed,

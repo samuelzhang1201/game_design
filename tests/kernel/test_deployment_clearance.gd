@@ -63,7 +63,7 @@ func _deploy(s: GameState, code: String, at: Array) -> void:
 
 
 func _radius(s: GameState, code: String) -> int:
-	return int(ArmySystem.clearance_blockers(repo, s)["r"][code])
+	return int(MarchClearance.clearance_blockers(repo, s)["r"][code])
 
 
 func _radius_with(arm_r: int, at: Array) -> int:
@@ -99,9 +99,9 @@ func test_the_cached_day_record_follows_the_groups() -> void:
 	var s := _alone([q])
 	_stand(s, q, Vector2i(0, 0))
 	_deploy(s, q, [Vector2i(3000, 0)])
-	assert_eq(int(ArmySystem.ahead_blockers(repo, s)["r"][q]), 3025)
+	assert_eq(int(MarchClearance.ahead_blockers(repo, s)["r"][q]), 3025)
 	_deploy(s, q, [Vector2i(5000, 0)])
-	assert_eq(int(ArmySystem.ahead_blockers(repo, s)["r"][q]), 5025, "a changed layout is not served stale")
+	assert_eq(int(MarchClearance.ahead_blockers(repo, s)["r"][q]), 5025, "a changed layout is not served stale")
 
 
 func _passer_detours(deployed: bool) -> bool:
@@ -112,14 +112,14 @@ func _passer_detours(deployed: bool) -> bool:
 	for arm in repo.army_speed:
 		repo.army_speed[arm] = 3
 	var reg := Units.row(repo, r)
-	var o := ArmySystem.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
+	var o := ArmyRoute.pack_to_metres(repo, Vector2(float(reg["x"]), float(reg["y"])))
 	_stand(s, q, o + Vector2i(10000, 3000))
 	_stand(s, r, o)
 	if deployed:
 		_deploy(s, q, [o + Vector2i(10000, 6000)])
-	ArmySystem.set_march_m(repo, s, r, o + Vector2i(20000, 0))
+	ArmyRoute.set_march_m(repo, s, r, o + Vector2i(20000, 0))
 	for day in 6:                       # the disc comes into the day's walk after a few days
-		ArmySystem.march_day(repo, s)
+		ArmyMarch.march_day(repo, s)
 		s.day = mini(s.day + 1, Calendar.DAYS_PER_TICK)
 		if not (s.regiments[r].get("route_m", []) as Array).is_empty():
 			return true

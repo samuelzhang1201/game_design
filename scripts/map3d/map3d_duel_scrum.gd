@@ -23,7 +23,7 @@ func lanes_of(id: int) -> Array: return _lanes.get(id, [])
 ## (BattleGroups.line_offset_m): the battlefield is the ground between the LINES.
 static func line_back(ctx: Map3DContext, battle: Dictionary, code: String) -> Vector2:
 	var off := BattleGroups.line_offset_m(ctx.repo, ctx.state(), battle, code)
-	return ctx.to_world(ArmySystem.metres_to_pack(ctx.repo, off)) - ctx.to_world(Vector2.ZERO) if off != Vector2i.ZERO else Vector2.ZERO
+	return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, off)) - ctx.to_world(Vector2.ZERO) if off != Vector2i.ZERO else Vector2.ZERO
 
 
 ## Each striking unit's zones this frame, code -> [Map3DScrum.zone] over every battle (its lane);

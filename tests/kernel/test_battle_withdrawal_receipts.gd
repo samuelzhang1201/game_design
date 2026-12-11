@@ -166,14 +166,14 @@ func test_a_retreating_column_gives_up_its_deployed_clearance() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var column := String(EnemyAi.regiments_of(state, Play.host(repo, "main"))[0])
-	var undeployed := int(ArmySystem.clearance_blockers(repo, state)["r"][column])
+	var undeployed := int(MarchClearance.clearance_blockers(repo, state)["r"][column])
 	var entry: Dictionary = state.foes[column]
 	state.battles = [{"id": 1, "att": [column], "def": [], "groups": {column: [
 		{"x_m": int(entry.x_m) + 5000, "y_m": int(entry.y_m), "count": 100, "slot": 0, "role": "front"}]}}]
 	var radius := int(BattleGroups.piece(repo, state, column).radius_m)
-	assert_eq(int(ArmySystem.clearance_blockers(repo, state)["r"][column]), 5000 + radius, "the ground it holds")
+	assert_eq(int(MarchClearance.clearance_blockers(repo, state)["r"][column]), 5000 + radius, "the ground it holds")
 	entry["battle_retreat"] = true
-	assert_eq(int(ArmySystem.clearance_blockers(repo, state)["r"][column]), undeployed, "the ground it is leaving")
+	assert_eq(int(MarchClearance.clearance_blockers(repo, state)["r"][column]), undeployed, "the ground it is leaving")
 
 
 ## An enemy standing on the road halts an ordinary march, but a withdrawing
@@ -197,7 +197,7 @@ func test_only_a_withdrawing_column_goes_round_an_enemy_on_its_road() -> void:
 	entry.dest_x_m = aim.x
 	entry.dest_y_m = aim.y
 	var verdict := func() -> String:
-		return String(ArmySystem.clearance(repo, state, column, entry, here, [aim], 40000.0, ArmySystem.clearance_blockers(repo, state)).kind)
+		return String(MarchClearance.clearance(repo, state, column, entry, here, [aim], 40000.0, MarchClearance.clearance_blockers(repo, state)).kind)
 	assert_eq(state.ai_hosts[host].mode, "ASSEMBLE", "a host not going home")
 	assert_eq(verdict.call(), "halt", "an ordinary march stands before the enemy")
 	entry.battle_retreat = true

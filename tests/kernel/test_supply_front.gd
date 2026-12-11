@@ -35,7 +35,7 @@ func before_each() -> void:
 	for c in codes:
 		var reg := Units.row(repo, String(c))
 		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.seated_in(repo, s, String(c)) == "" \
-				and ArmySystem.supply_use(repo, reg, s) >= Calendar.DAYS_PER_TICK:
+				and ArmyStores.supply_use(repo, reg, s) >= Calendar.DAYS_PER_TICK:
 			code = String(c)
 			break
 	assert_ne(code, "", "a land regiment off any seat")
@@ -51,8 +51,8 @@ func before_each() -> void:
 	# every OTHER regiment carries more than it may take, so no refill touches the stores
 	for c in codes:
 		if String(c) != code:
-			var use := ArmySystem.supply_use(repo, Units.row(repo, String(c)), s)
-			s.regiments[c]["supplies"] = ArmySystem.max_units(repo, use) + use
+			var use := ArmyStores.supply_use(repo, Units.row(repo, String(c)), s)
+			s.regiments[c]["supplies"] = ArmyStores.max_units(repo, use) + use
 	s.supply_lines[code] = SupplyLines.new_record(town, 1000, 1)
 	s.supply_lines[code]["state"] = SupplyLines.FLOWING
 	s.regiments[code]["supplies"] = 0
@@ -61,13 +61,13 @@ func before_each() -> void:
 	_stock(town, 100000)
 
 func _px_km(px: float) -> float:
-	return px * float(ArmySystem.metres_per_pack_px(repo)) / 1000.0
+	return px * float(ArmyRoute.metres_per_pack_px(repo)) / 1000.0
 
 ## Stands the column on the ray from the rear to the town, `excess` km nearer the rear than the town.
 func _place(excess: float) -> void:
 	var t := SupplyLines.burg_px(repo, town)
-	var d := t.distance_to(rear) - excess * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
-	var at := ArmySystem.pack_to_metres(repo, rear + (t - rear).normalized() * d)
+	var d := t.distance_to(rear) - excess * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var at := ArmyRoute.pack_to_metres(repo, rear + (t - rear).normalized() * d)
 	s.regiments[code]["x_m"] = at.x
 	s.regiments[code]["y_m"] = at.y
 
@@ -152,7 +152,7 @@ func test_the_home_town_refill_is_not_touched() -> void:
 		var held := SupplyLines.home_town(repo, s, String(c))
 		if held == "" or String(Units.row(repo, String(c)).get("is_naval", "0")) == "1":
 			continue
-		var at := ArmySystem.position_of(repo, s, Units.row(repo, String(c), s))
+		var at := ArmyRoute.position_of(repo, s, Units.row(repo, String(c), s))
 		var ahead := ""
 		var towns: Array = TownStores.realm_towns(repo, s)
 		towns.sort()

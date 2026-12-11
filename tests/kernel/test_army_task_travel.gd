@@ -274,7 +274,7 @@ func test_recall_preserves_battle_owned_retreat_after_separation() -> void:
 	_receive()
 	ArmyTasks.step_day(repo, s)
 	var safe := home - Vector2i(40000, 0)
-	ArmySystem.aim_entry(repo, s.regiments[code], safe)
+	ArmyRoute.aim_entry(repo, s.regiments[code], safe)
 	s.regiments[code]["disengaging"] = 1
 	ArmyTasks.cancel(repo, s, id)
 	_receive(2, "cancelled")

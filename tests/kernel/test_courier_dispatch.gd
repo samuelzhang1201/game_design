@@ -40,7 +40,7 @@ func _skies(kind: String) -> void:
 
 func _marcher() -> String:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if ArmySystem.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
+		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			return String(r["regiment_code"])
 	return ""
 
@@ -54,9 +54,9 @@ func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
 	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, {"action_code": "ARMY_GARRISON"})
-	var home := ArmySystem.pack_to_metres(repo, _capital_px())
+	var home := ArmyRoute.pack_to_metres(repo, _capital_px())
 	assert_eq(Vector2i(int(c["x_m"]), int(c["y_m"])), home, "he sets out from the capital")
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code)))
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	var last: Array = (c["path"] as Array).back()
 	assert_eq(Vector2i(int(last[0]), int(last[1])), at, "his road ends at the column")
 	assert_eq(int(c["id"]), 1)
@@ -149,7 +149,7 @@ func _open_sea_px() -> Vector2:
 			var p := Vector2(x, y)
 			if MapEconomy.cell_at(repo, p) >= 0:
 				continue
-			var m := ArmySystem.pack_to_metres(repo, p)
+			var m := ArmyRoute.pack_to_metres(repo, p)
 			if Vector2(m).distance_to(Vector2(g.nodes[g.nearest(m)])) > reach:
 				return p
 	return Vector2(-1, -1)
@@ -165,8 +165,8 @@ func test_a_leg_off_the_land_is_a_sea_crossing_by_hand() -> void:
 		"tier_plains": 300, "tier_hills": 300, "tier_mountains": 300, "tier_peak": 300}
 	var sea := _open_sea_px()
 	assert_ne(sea, Vector2(-1, -1), "the pack has open sea far from the roads")
-	var cap := ArmySystem.pack_to_metres(repo, _capital_px())
-	var out := ArmySystem.pack_to_metres(repo, sea)
+	var cap := ArmyRoute.pack_to_metres(repo, _capital_px())
+	var out := ArmyRoute.pack_to_metres(repo, sea)
 	assert_eq(RoadGraph.leg_kind(repo, cap, out), "sea", "a leg ending off the land grid")
 	assert_eq(RoadGraph.leg_kind(repo, out, cap), "sea", "and one starting there")
 	# the tier is 1000 at sea, even from a point on the land (every tier forced to 300‰)
@@ -186,7 +186,7 @@ func test_a_leg_off_the_land_is_a_sea_crossing_by_hand() -> void:
 func test_far_from_the_network_he_rides_off_road_to_the_capital() -> void:
 	var sea := _open_sea_px()
 	var path := CourierSystem.path_between(repo, sea, _capital_px())
-	var cap := ArmySystem.pack_to_metres(repo, _capital_px())
+	var cap := ArmyRoute.pack_to_metres(repo, _capital_px())
 	assert_eq(Vector2i(int(path.back()[0]), int(path.back()[1])), cap, "ends on the capital")
 	assert_eq(String(path[0][2]), "sea", "the first stretch is the crossing")
 	for p: Array in path:

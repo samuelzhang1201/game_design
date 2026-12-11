@@ -85,10 +85,10 @@ func test_power_of_arms_scales_one_arm() -> void:
 	# -> *750/1000 = 663,750 -> *1000/1000 = 663,750.
 	# base = ceil(663750/1000) = 664; at 1100: ceil(663750*1100/1e6) = ceil(730.125) = 731.
 	var arms := {"artillery": 1000}
-	var base := ArmySystem.power_of_arms(repo, arms, 8000, 50, 50, "defend", "", "")
+	var base := ArmyPower.power_of_arms(repo, arms, 8000, 50, 50, "defend", "", "")
 	assert_eq(base, 664)
-	assert_eq(ArmySystem.power_of_arms(repo, arms, 8000, 50, 50, "defend", "", "", "", 0, {}), 664)
-	assert_eq(ArmySystem.power_of_arms(repo, arms, 8000, 50, 50, "defend", "", "", "", 0, {"artillery": 1100}), 731)
+	assert_eq(ArmyPower.power_of_arms(repo, arms, 8000, 50, 50, "defend", "", "", "", 0, {}), 664)
+	assert_eq(ArmyPower.power_of_arms(repo, arms, 8000, 50, 50, "defend", "", "", "", 0, {"artillery": 1100}), 731)
 
 
 func test_ranged_penalty_hits_archers_only() -> void:
@@ -98,9 +98,9 @@ func test_ranged_penalty_hits_archers_only() -> void:
 	# ceil(641.25) = 642. Cavalry base (850+1250+1000+1200+1150+800+1200)/7 = 1064: p ->
 	# 1,064,000 -> 798,000; 798. Hit host = 798 + 642 = 1440.
 	var arms := {"archers": 1000, "cavalry": 1000}
-	var hit := ArmySystem.power_of_arms(repo, arms, 3000, 50, 50, "defend", "", "", "", 0, {"archers": 900})
-	var only_cav := ArmySystem.power_of_arms(repo, {"cavalry": 1000}, 2000, 50, 50, "defend", "", "")
-	var scaled_archers := ArmySystem.power_of_arms(repo, {"archers": 1000}, 1000, 50, 50, "defend", "", "", "", 0, {"archers": 900})
+	var hit := ArmyPower.power_of_arms(repo, arms, 3000, 50, 50, "defend", "", "", "", 0, {"archers": 900})
+	var only_cav := ArmyPower.power_of_arms(repo, {"cavalry": 1000}, 2000, 50, 50, "defend", "", "")
+	var scaled_archers := ArmyPower.power_of_arms(repo, {"archers": 1000}, 1000, 50, 50, "defend", "", "", "", 0, {"archers": 900})
 	assert_eq(only_cav, 798)
 	assert_eq(scaled_archers, 642)
 	assert_eq(hit, 1440)

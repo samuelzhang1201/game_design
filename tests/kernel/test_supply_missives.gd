@@ -77,14 +77,14 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	var code := _land()
 	# out in the field, so no town tops it up before the warnings are read
 	# (on dry land: a land column never marches onto the sea, MapEconomy.is_dry)
-	var home := ArmySystem.position_of(repo, s, Units.row(repo, code))
+	var home := ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	var at := home + Vector2(40.0, 0.0)
 	for d: Vector2 in [Vector2(-40.0, 0.0), Vector2(0.0, 40.0), Vector2(0.0, -40.0)]:
 		if MapEconomy.is_dry(repo, at):
 			break
 		at = home + d
-	ArmySystem.set_march(repo, s, code, at)   # it leaves its camp
-	var mm := ArmySystem.pack_to_metres(repo, at)
+	ArmyRoute.set_march(repo, s, code, at)   # it leaves its camp
+	var mm := ArmyRoute.pack_to_metres(repo, at)
 	s.regiments[code]["x_m"] = mm.x
 	s.regiments[code]["y_m"] = mm.y
 	s.regiments[code]["dest_x_m"] = mm.x
@@ -93,13 +93,13 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 	# unit camped beyond its town's reach among them) runs low today
 	for c in s.regiments.keys():
 		if String(c) != code:
-			var use := ArmySystem.supply_use(repo, Units.row(repo, String(c), s), s)
-			s.regiments[c]["supplies"] = ArmySystem.max_units(repo, use) + use
+			var use := ArmyStores.supply_use(repo, Units.row(repo, String(c), s), s)
+			s.regiments[c]["supplies"] = ArmyStores.max_units(repo, use) + use
 	var before := s.missives.size()
 	s.regiments[code]["supplies"] = 0     # it goes hungry today: one "empty" event
 	# the land under it yields no food, or it would forage and not be empty
 	# (spec 2026-10-10-foraging-and-desertion §3.3: warnings read after foraging)
-	ConductHelpers.set_food(repo, ArmySystem.province_of(repo, s, Units.row(repo, code, s)), 0)
+	ConductHelpers.set_food(repo, ArmyTerrain.province_of(repo, s, Units.row(repo, code, s)), 0)
 	engine.advance_day(s)
 	var supply: Array = s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "supply" and Words.text(repo, s, m["title"]) == "Supply dispatch")
 	assert_eq(supply.size(), 1)

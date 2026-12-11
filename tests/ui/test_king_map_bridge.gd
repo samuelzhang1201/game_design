@@ -138,11 +138,11 @@ func test_blocked_encounter_keeps_the_committed_king_and_camp_stationary() -> vo
 	var mine := String(state.regiments.keys()[0])
 	state.regiments[mine]["camp_state"] = {"phase": "packing", "build_progress": 1,
 		"pack_start_day": state.absolute_day(), "move_not_before_day": state.absolute_day() + 1}
-	var here := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
+	var here := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
 		Units.row(repo, mine, state)))
-	var home_px := ArmySystem.metres_to_pack(repo, here)
+	var home_px := ArmyRoute.metres_to_pack(repo, here)
 	var foe_px := home_px + Vector2(0.2, 0.0)
-	var foe_m := ArmySystem.pack_to_metres(repo, foe_px)
+	var foe_m := ArmyRoute.pack_to_metres(repo, foe_px)
 	var host: Dictionary = repo.raid_hosts[0]
 	host["appear_day"] = state.absolute_day() - 10
 	host["start_x"] = roundi(foe_px.x)

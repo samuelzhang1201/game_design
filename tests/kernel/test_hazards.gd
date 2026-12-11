@@ -143,7 +143,7 @@ func _toll_of(state: GameState, code: String, news: Array) -> Array:
 
 
 func _cell_of(state: GameState, code: String) -> int:
-	return MapEconomy.cell_at(repo, ArmySystem.position_of(repo, state, Units.row(repo, code)))
+	return MapEconomy.cell_at(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code)))
 
 
 func test_a_plague_wounds_a_regiment_standing_in_it_and_says_so() -> void:
@@ -209,13 +209,13 @@ func test_a_flood_slows_the_march_through_it() -> void:
 	state.hazards_rev += 1
 	var code := _crown_land_code(state)
 	var reg := Units.row(repo, code)
-	var at := ArmySystem.position_of(repo, state, reg)
-	var dry := ArmySystem.ground_permille(repo, reg, at, state)
+	var at := ArmyRoute.position_of(repo, state, reg)
+	var dry := ArmyTerrain.ground_permille(repo, reg, at, state)
 	Hazards.add(state, "f", "Flood", "Test Flood", [MapEconomy.cell_at(repo, at)], state.tick, -1, "test")
 	var pace := int(Hazards.kind_of(repo, "Flood")["pace_permille"])
 	@warning_ignore("integer_division")
-	assert_eq(ArmySystem.ground_permille(repo, reg, at, state), maxi(1, dry * pace / 1000))
-	assert_eq(ArmySystem.ground_permille(repo, reg, at), dry, "no state, no hazard")
+	assert_eq(ArmyTerrain.ground_permille(repo, reg, at, state), maxi(1, dry * pace / 1000))
+	assert_eq(ArmyTerrain.ground_permille(repo, reg, at), dry, "no state, no hazard")
 
 
 func test_a_morale_toll_is_held_not_announced_every_month() -> void:

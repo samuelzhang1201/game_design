@@ -44,7 +44,7 @@ const LINE := "line"
 ## The layout a regiment's piece stands in: its stance's `formation`
 ## (data/battle/battle_stances.csv) once it stands (not marching), else the block.
 static func layout_of(repo: DataRepository, state: GameState, code: String) -> String:
-	if state == null or ArmySystem.order_of(repo, state, code) == ArmySystem.ORDER_MARCH:
+	if state == null or ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH:
 		return BLOCK
 	var row: Dictionary = repo.battle_stances.get(BattleSystem.stance_of(state, code), {})
 	var layout := String(row.get("formation", BLOCK))

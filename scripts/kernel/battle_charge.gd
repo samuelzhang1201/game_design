@@ -22,7 +22,7 @@ static func target(repo: DataRepository, state: GameState, battle: Dictionary, c
 			or ArmyGround.seated_in(repo, state, code) != "":
 		return ""
 	var reg := Units.row(repo, code, state)
-	var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
+	var bite := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
 	if int(entry.get("supplies", 0)) < bite + BattleSystem.attack_supply(repo, bite):
 		return ""
 	var action := BattleSystem.unit_action(repo, state, battle, code)

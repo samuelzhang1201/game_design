@@ -48,9 +48,9 @@ func _first_land() -> String:
 	for c in codes:
 		var reg := Units.row(data, String(c), s)
 		if String(reg.get("is_naval", "0")) != "1" and ArmyGround.seated_in(data, s, String(c)) == "" \
-				and ArmySystem.supply_use(data, reg, s) >= Calendar.DAYS_PER_TICK:
+				and ArmyStores.supply_use(data, reg, s) >= Calendar.DAYS_PER_TICK:
 			var previous: Dictionary = s.regiments[c].duplicate(true)
-			ArmySystem.set_march(data, s, String(c), ArmySystem.position_of(data, s, reg) + Vector2(40.0, 0.0))
+			ArmyRoute.set_march(data, s, String(c), ArmyRoute.position_of(data, s, reg) + Vector2(40.0, 0.0))
 			if _supply_town(String(c)) != "":
 				return String(c)
 			s.regiments[c] = previous

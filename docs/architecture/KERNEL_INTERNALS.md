@@ -130,7 +130,7 @@ The owners: `MapOwnership` (outlines, seams, pins), `MapManors` (annexed provinc
 house's manors, a province's people, controlled provinces), `TownStores`
 (catchments, nearest towns), `MarketSystem` (route sums), `RealmEconomy` (its whole
 `Cache`, read with `RealmEconomy.layout(repo, state)`), `Hazards` (cell index),
-`ArmySystem` (unit info, clearance blockers).
+`MarchClearance` (unit info, clearance blockers).
 
 A `static var` is process-wide, so it never holds what depends on a campaign's
 state. It may hold data derived only from the repository or the map pack and keyed
@@ -181,11 +181,11 @@ fifth.
 | `COURIERS` | `CourierSystem.ride_day`: couriers move; a delivered order takes effect |
 | `AI_AND_SCOUT` | `EnemyAi.step_day`, `EnemyAi.think_day`, warnings as letters |
 | `SIGHTING_AND_INTEL_REFRESH` | `Sighting.scout_day` |
-| `FIXED_TACTICAL_SUBSTEPS` | `battle_substeps` substeps (default 10), each: `ArmySystem.march_day_saved` (a slice of the day's march), `ArmyGround.reconcile`, `LawSystem.reconcile`, `KingSystem.step_substep`, `EnemyAi.arrival_substep`, contact detection (`BattleSystem.prepare_day` on substep 0, then `discover_contacts`); a new encounter may block for the player; then every live battle steps once (`BattleSystem.step_battle`, after a possible battle event offer). Then `BattleSystem.finish_day`. |
+| `FIXED_TACTICAL_SUBSTEPS` | `battle_substeps` substeps (default 10), each: `ArmyMarch.march_day_saved` (a slice of the day's march), `ArmyGround.reconcile`, `LawSystem.reconcile`, `KingSystem.step_substep`, `EnemyAi.arrival_substep`, contact detection (`BattleSystem.prepare_day` on substep 0, then `discover_contacts`); a new encounter may block for the player; then every live battle steps once (`BattleSystem.step_battle`, after a possible battle event offer). Then `BattleSystem.finish_day`. |
 | `SIEGES` | `SiegeSystem.settle_day` |
 | `RAIDS` | `RaidSystem.settle_day` |
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
-| `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmySystem.eat_day`, `EnemyAi.eat_day`, `ArmySystem.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
+| `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyAi.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
 | `DAILY_ECONOMY` | `RealmEconomy.step_day` |
 | `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
@@ -201,8 +201,7 @@ a reason in the `TickReport`.
 
 ## 7. Subsystems
 
-Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
-`data_repository`, `battle_system`, `action_system`, `ledger_resolvers`,
+Grouped by domain; one line each. The big files are `data_repository`, `battle_system`, `action_system`, `ledger_resolvers`,
 `battle_groups`, `map_objects`, `map_manors`, `enemy_ai`, `courier_system`.
 
 | Domain | Files | Responsibility |
@@ -216,7 +215,7 @@ Grouped by domain; one line each. The big files are `army_system` (2.3k lines),
 | Manors and economy | `map_manors`, `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers`, `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
-| Armies | `army_system`, `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
+| Armies | `army_system` (the roster, the month), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
 | Battles | `battle_system`, `battle_groups`, `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |

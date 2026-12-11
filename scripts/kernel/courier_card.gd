@@ -27,7 +27,7 @@ static func title(repo: DataRepository, state: GameState, id: int) -> Dictionary
 	if c.is_empty():
 		return Msg.make("courier.title.unknown")
 	if String(c["kind"]) == CourierSystem.SPY:
-		return Msg.make("courier.title.spy", {"place": Intel.place_label(repo, state, ArmySystem.metres_to_pack(repo,
+		return Msg.make("courier.title.spy", {"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo,
 			Vector2i(int(c["aim_x_m"]), int(c["aim_y_m"]))))})
 	if String(CourierSystem.first_order(c).get("action_code", "")) == LawSystem.ACTION:
 		return Msg.make("courier.title.decree", {"place": LawSystem.place_label(repo, state, String(c["target"]))})
@@ -101,7 +101,7 @@ static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 	var realm := repo.resolve_realm("player_realm")
 	var kind := String(c["kind"])
 	var here := Vector2i(int(c["x_m"]), int(c["y_m"]))
-	var wx := Weather.at(repo, state, ArmySystem.metres_to_pack(repo, here), state.absolute_day())
+	var wx := Weather.at(repo, state, ArmyRoute.metres_to_pack(repo, here), state.absolute_day())
 	var path: Array = c["path"]
 	var ground := String(path[0][2]) if not path.is_empty() else "offroad"
 	var days := CourierSystem.days_left(repo, state, c)
@@ -125,6 +125,6 @@ static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 			["weather", weather_short(repo, wx)],
 		],
 		"known": "courier",
-		"center": ArmySystem.metres_to_pack(repo, here),
+		"center": ArmyRoute.metres_to_pack(repo, here),
 		"ask": "",
 	}

@@ -170,7 +170,7 @@ func _slope_bars(groups: Array) -> Array:
 	for h: Dictionary in _pieces.screen_hits(_view.camera(), _view.window_scale()):
 		pieces.append(h["rect"])
 	var grid := MarchPath.of_pack(_repo)
-	var cell_px := 0.0 if grid == null else float(grid.cell_m) / float(ArmySystem.metres_per_pack_px(_repo))
+	var cell_px := 0.0 if grid == null else float(grid.cell_m) / float(ArmyRoute.metres_per_pack_px(_repo))
 	for m: Dictionary in marches:
 		var chain: Array = m["chain"]
 		var bars := WarSlopeBars.bars(_repo, chain, m["shown"])
@@ -327,7 +327,7 @@ func _pennant_waypoints(code: String, pen: Dictionary) -> Array:
 		if not c.is_empty():
 			return CourierSystem.waypoints_px(_repo, CourierSystem.march_order(c))
 		return []
-	return Array(ArmySystem.waypoints_of(_repo, state, code))
+	return Array(ArmyRoute.waypoints_of(_repo, state, code))
 
 
 ## The planned waypoints' rings in screen px, for the regiment being aimed.
@@ -358,17 +358,17 @@ func _press_bend(at: Vector2) -> bool:
 		if s != null and (s as Vector2).distance_to(at) <= grab:
 			_bend = i
 			return true
-	var pts_m: Array = [ArmySystem.pack_to_metres(_repo, _view.position_of(_view.aim_code))]
+	var pts_m: Array = [ArmyRoute.pack_to_metres(_repo, _view.position_of(_view.aim_code))]
 	for w: Vector2 in wps:
-		pts_m.append(ArmySystem.pack_to_metres(_repo, w))
-	pts_m.append(ArmySystem.pack_to_metres(_repo, _view.aim_dest))
+		pts_m.append(ArmyRoute.pack_to_metres(_repo, w))
+	pts_m.append(ArmyRoute.pack_to_metres(_repo, _view.aim_dest))
 	var legs := MarchRoute.legs(pts_m, int(_repo.bal("army_route_sample_m")))
 	var best := -1
 	var best_d := grab
 	for i in legs.size():
-		var prev: Variant = _view.screen_pos_of_px(ArmySystem.metres_to_pack(_repo, pts_m[i]))
+		var prev: Variant = _view.screen_pos_of_px(ArmyRoute.metres_to_pack(_repo, pts_m[i]))
 		for q: Vector2i in legs[i]:
-			var s: Variant = _view.screen_pos_of_px(ArmySystem.metres_to_pack(_repo, q))
+			var s: Variant = _view.screen_pos_of_px(ArmyRoute.metres_to_pack(_repo, q))
 			if prev != null and s != null:
 				var d := Geometry2D.get_closest_point_to_segment(at, prev, s).distance_to(at)
 				if d <= best_d:

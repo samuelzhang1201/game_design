@@ -177,7 +177,7 @@ static func _node_of(repo: DataRepository, g: RoadGraph, town: String, reach: fl
 	if memo.has(town):
 		return int(memo[town])
 	var b: Dictionary = repo.burgs[town]
-	var at := ArmySystem.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
 	var node := g.nearest(at)
 	if node >= 0 and Vector2(at).distance_to(Vector2(g.nodes[node])) > reach:
 		node = -1
@@ -204,8 +204,8 @@ static func trade_segments(repo: DataRepository, rect: Rect2) -> Array:
 		var tier := trade_tier(repo, int(flows[seg]))
 		if tier <= 0:
 			continue
-		var a := ArmySystem.metres_to_pack(repo, g.nodes[seg.x])
-		var b := ArmySystem.metres_to_pack(repo, g.nodes[seg.y])
+		var a := ArmyRoute.metres_to_pack(repo, g.nodes[seg.x])
+		var b := ArmyRoute.metres_to_pack(repo, g.nodes[seg.y])
 		if rect.has_point(a) or rect.has_point(b):
 			# the edge's own kind: a trail keeps its dashes however busy it is
 			out.append({"poly": PackedVector2Array([a, b]), "tier": tier, "kind": g._kind_between(seg.x, seg.y)})
@@ -217,7 +217,7 @@ static func trade_segments(repo: DataRepository, rect: Rect2) -> Array:
 static func trade_at(repo: DataRepository, at: Vector2) -> int:
 	var g := RoadGraph.of_pack(repo)
 	var flows := trade_flows(repo)
-	var m := Vector2(ArmySystem.pack_to_metres(repo, at))
+	var m := Vector2(ArmyRoute.pack_to_metres(repo, at))
 	var reach := repo.bal("army_road_reach_m")
 	var best := INF
 	var gold := 0

@@ -45,7 +45,7 @@ func _manor_subj(cell: int) -> Dictionary:
 
 
 func _reach() -> float:
-	return repo.bal("intel_match_km") * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
+	return repo.bal("intel_match_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 
 
 ## Two distinct provinces whose centers sit within intel_match_km of each

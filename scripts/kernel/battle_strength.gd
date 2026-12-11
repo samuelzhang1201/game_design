@@ -48,7 +48,7 @@ static func combine(base: int, factors: Array[Dictionary]) -> Dictionary:
 		steps.append({"category": category, "permille": permille, "before": before, "power": power})
 	return {"base": base, "power": power, "factors": ordered, "steps": steps}
 
-## Battle-only equipment pipeline: old ArmySystem.power already applies several of these factors.
+## Battle-only equipment pipeline: old ArmyPower.power already applies several of these factors.
 ## CF06 candidate outgoing power passes the source's union of eligible melee (`melee`, M) and
 ## direct-fire (`firing`, J) personnel: every arm uses E = M (ranged/machinery E = M + J) in
 ## m0 = trunc(N * E * H * 1000 / (C * F)), one per-arm rounding chain, H = F - guards. With
@@ -72,8 +72,8 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 	var development := DevelopmentSystem.arm_permille(repo, state, ArmySystem.realm_of(repo, code, state))
 	var equipment := 0
 	var terrain_weight := 0
-	var terrain := ArmySystem.terrain_of(repo, reg, state)
-	var works := ArmySystem.works_of(repo, reg, state)
+	var terrain := ArmyTerrain.terrain_of(repo, reg, state)
+	var works := ArmyTerrain.works_of(repo, reg, state)
 	var stance := "attack" if attacking else "defend"
 	var storm_town := _storming_town(state, code) if attacking else ""
 	var storm_works := _works_of_town(repo, storm_town)
@@ -92,16 +92,16 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 				var ranged: bool = String(repo.world_table("military", "unit_types")[arm]["type"]) in ["ranged", "machinery"]
 				var eligible := melee + firing if ranged else melee
 				if eligible <= 0 or all_fit <= 0: continue
-				power = arm_power(count, eligible, fit, all_fit, capacity, ArmySystem.arm_base(repo, code, arm, state.tick), dev)[2]
+				power = arm_power(count, eligible, fit, all_fit, capacity, ArmyPower.arm_base(repo, code, arm, state.tick), dev)[2]
 			else:
 				@warning_ignore("integer_division")
 				var milli := count * fit * 1000 / capacity
 				@warning_ignore("integer_division")
-				milli = milli * ArmySystem.arm_base(repo, code, arm, state.tick) / 1000
+				milli = milli * ArmyPower.arm_base(repo, code, arm, state.tick) / 1000
 				@warning_ignore("integer_division")
 				power = (milli * dev + 999999) / 1000000
 			equipment += power
-			terrain_weight += power * ArmySystem.terrain_factor(repo, terrain, arm, stance, works)
+			terrain_weight += power * ArmyTerrain.terrain_factor(repo, terrain, arm, stance, works)
 			if storm_town != "":
 				var attack := int((repo.army_town_defence.get("%s|%s" % [storm_works, arm], {}) as Dictionary).get("attack", 1000))
 				storm_weight += power * attack
@@ -122,8 +122,8 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 			+ morale * int(repo.bal("army_morale_step_permille")), "reason": Msg.make("battle.reason.morale")},
 		{"category": "discipline", "source": "unit:discipline", "permille": int(quality["discipline_permille"]),
 			"reason": Msg.make("battle.reason.discipline")},
-		{"category": "supply", "source": "unit:supply", "permille": ArmySystem.supply_score(repo,
-			int(entry["supplies"]), ArmySystem.supply_use(repo, reg, state)), "reason": Msg.make("battle.reason.food")},
+		{"category": "supply", "source": "unit:supply", "permille": ArmyStores.supply_score(repo,
+			int(entry["supplies"]), ArmyStores.supply_use(repo, reg, state)), "reason": Msg.make("battle.reason.food")},
 		{"category": "formation_terrain", "source": "unit:terrain", "permille": terrain_permille,
 			"reason": Msg.make("battle.reason.terrain")}]
 	if storm_town != "":
@@ -169,7 +169,7 @@ static func _besieged_works(repo: DataRepository, state: GameState, code: String
 		"label": String((repo.burgs[town] as Dictionary).get("label", town))}
 
 
-## A town's best works, "citadel" over "walls" over "town" (as ArmySystem.works_of for a seat).
+## A town's best works, "citadel" over "walls" over "town" (as ArmyTerrain.works_of for a seat).
 static func _works_of_town(repo: DataRepository, town: String) -> String:
 	if town == "":
 		return ""

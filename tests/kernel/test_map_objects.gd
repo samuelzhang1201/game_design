@@ -258,20 +258,20 @@ func test_a_regiment_card_shows_its_state() -> void:
 	assert_eq(text["army"], "%s (120 wounded)" % MapObjects.grouped(heads))
 	assert_eq(text["army_morale"], "%d of 100" % int(s.regiments[code]["morale"]))
 	assert_eq(text["army_wounded"], "%d a month" % ArmySystem.wound_recovery(session.kernel.data, 120))
-	var use := ArmySystem.supply_use(session.kernel.data, r, s)
-	var held := ArmySystem.days_in_hand(int(s.regiments[code]["supplies"]), use)
+	var use := ArmyStores.supply_use(session.kernel.data, r, s)
+	var held := ArmyStores.days_in_hand(int(s.regiments[code]["supplies"]), use)
 	var in_hand := mini(held, 999)
 	assert_eq(text["army_supply"], "%d day%s in hand" % [in_hand, "" if in_hand == 1 else "s"],
 		"the days the stores last, in words (AR-4: no multiplier, no ≈)")
-	assert_eq(text["army_height"], "%s m" % MapObjects.grouped(ArmySystem.elevation_of(session.kernel.data, r, s)), "the metres alone")
+	assert_eq(text["army_height"], "%s m" % MapObjects.grouped(ArmyTerrain.elevation_of(session.kernel.data, r, s)), "the metres alone")
 	var supply_tip := ""
 	for st: Dictionary in card["stats"]:
 		if String(st["key"]) == "army_supply":
 			supply_tip = Words.text(session.kernel.data, s, st["tooltip"])
-	assert_string_contains(supply_tip, "it carries %d days" % ArmySystem.carry_of(session.kernel.data, s.regiments[code]))
+	assert_string_contains(supply_tip, "it carries %d days" % ArmyStores.carry_of(session.kernel.data, s.regiments[code]))
 	assert_eq(text["army_training"], ArmySystem.training_grade(session.kernel.data, int(s.regiments[code]["training"])))
 	assert_true(text["army_strength"] in ["Strong", "Average", "Weak"])
-	assert_eq(text["army_terrain"], ArmySystem.terrain_label(session.kernel.data, r))
+	assert_eq(text["army_terrain"], ArmyTerrain.terrain_label(session.kernel.data, r))
 	# No number leaks for the hidden values.
 	assert_false(text["army_training"].is_valid_int())
 

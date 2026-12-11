@@ -95,7 +95,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | `battle_view()` | `BattlePresentation.snapshot`: copied facts and delivered estimates, never battle truth |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
 
-Static reads (`Units.row`, `ArmySystem.position_of`, …) stay what they are: section 6.
+Static reads (`Units.row`, `ArmyRoute.position_of`, …) stay what they are: section 6.
 
 ### 2.4 Events
 
@@ -286,7 +286,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 |---|---|
 | A unit's roster row / its record | `Units.row(repo, code, state)`, `Units.record(state, code)`, `Units.record_or_start(repo, state, code)`, `Units.at_m(repo, state, code)`, `Units.can_fight(repo, state, code)` |
 | The player's or a realm's units | `MapObjects.regiments_of(repo, realm, state)`, `MapObjects.army_piece`, `MapObjects.regiment_arm`, `MapObjects.label_of` |
-| Positions | `ArmySystem.position_of`, `ArmySystem.metres_to_pack`, `ArmySystem.pack_to_metres`, `ArmySystem.metres_per_pack_px`, `ArmySystem.order_of`, `ArmySystem.curve_px` |
+| Positions | `ArmyRoute.position_of`, `ArmyRoute.metres_to_pack`, `ArmyRoute.pack_to_metres`, `ArmyRoute.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
 | Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
 | Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot` |

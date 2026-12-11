@@ -216,7 +216,7 @@ func _ready() -> void:
 	var worst := 0.0
 	for stop: Array in STOPS:
 		if _battle != "":
-			v.look_at_pack(ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, _battle, session.kernel.state)),
+			v.look_at_pack(ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, _battle, session.kernel.state)),
 				session.kernel.data.bal(String(stop[1])))
 		elif _at.x >= 0.0:
 			v.look_at_pack(_at, session.kernel.data.bal(String(stop[1])))

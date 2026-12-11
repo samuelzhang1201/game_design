@@ -180,7 +180,7 @@ func test_camp_pack_deadline_survives_blocked_json_resume() -> void:
 	entry["camp_state"] = {"phase": CampSystem.CAMPED, "idle_days": 2,
 		"build_progress": 1000, "pack_start_day": -1, "move_not_before_day": -1,
 		"last_updated_day": -1, "site": {"x_m": origin.x, "y_m": origin.y}}
-	ArmySystem.set_march_m(repo, state, code, origin + Vector2i(3000, 0), [], true)
+	ArmyRoute.set_march_m(repo, state, code, origin + Vector2i(3000, 0), [], true)
 	var start_day := int(entry["camp_state"]["pack_start_day"])
 	var move_day := int(entry["camp_state"]["move_not_before_day"])
 	var engine := TickEngine.new(repo)

@@ -156,7 +156,7 @@ func test_a_battle_formation_never_changes_the_stance_layout() -> void:
 		if MapTerrain.is_water(cell):
 			continue
 		var at := MapTerrain.cell_center(data, cell)
-		places[ArmySystem.terrain_at(data, at)] = ArmySystem.pack_to_metres(data, at)
+		places[ArmyTerrain.terrain_at(data, at)] = ArmyRoute.pack_to_metres(data, at)
 		if places.size() == 2:
 			break
 	assert_eq(places.size(), 2)

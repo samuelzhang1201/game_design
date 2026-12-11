@@ -59,14 +59,14 @@ func _another_kingdom() -> String:
 func _march_one() -> String:
 	for code: String in _land_units():
 		var reg := Units.row(repo, code, s)
-		if ArmySystem.base_pace_km(repo, reg) <= 0:
+		if ArmyRoute.base_pace_km(repo, reg) <= 0:
 			continue
-		var home: Vector2 = ArmySystem.position_of(repo, s, reg)
+		var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
 		for i in range(20, 200, 5):
 			var probe := home + Vector2(float(i), 0.0)
 			if MapEconomy.cell_at(repo, probe) >= 0:
-				ArmySystem.set_march(repo, s, code, probe)
-				if ArmySystem.order_of(repo, s, code) == ArmySystem.ORDER_MARCH:
+				ArmyRoute.set_march(repo, s, code, probe)
+				if ArmyRoute.order_of(repo, s, code) == ArmySystem.ORDER_MARCH:
 					return code
 	return ""
 

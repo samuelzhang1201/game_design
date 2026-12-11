@@ -316,7 +316,7 @@ func _signature(state: GameState, code: String) -> Array:
 	var wood := _wood_scene(code)
 	if wood != "":
 		return [wood]
-	return [WarRoom.pose_action(ArmySystem.order_of(_repo, state, code)), WarFolio.figures(_repo, state, code)]
+	return [WarRoom.pose_action(ArmyRoute.order_of(_repo, state, code)), WarFolio.figures(_repo, state, code)]
 
 
 ## Build a piece, stand it at `at`, pose it (after it is in the tree: an
@@ -326,7 +326,7 @@ func _add(state: GameState, code: String, naval: bool, at: Vector3) -> Node3D:
 	node.position = at
 	add_child(node)
 	_pose(state, code, node)
-	_face(node, code, ArmySystem.piece_heading(_repo, state, code))   # its road, else the front it holds
+	_face(node, code, ArmyRoute.piece_heading(_repo, state, code))   # its road, else the front it holds
 	_glow(node)
 	return node
 
@@ -524,7 +524,7 @@ func _pose(state: GameState, code: String, node: Node3D) -> void:
 	var form := node.get_node_or_null("Figures/Formation")
 	if form == null:
 		return
-	var action := WarRoom.pose_action(ArmySystem.order_of(_repo, state, code))
+	var action := WarRoom.pose_action(ArmyRoute.order_of(_repo, state, code))
 	var frame := _repo.bal("war_pose_frame_" + action.to_lower())
 	for a: AnimationPlayer in Map3DFormation.anims_of(form):
 		var clip := Map3DUnits.clip_named(a, action)

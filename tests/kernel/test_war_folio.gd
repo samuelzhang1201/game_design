@@ -14,7 +14,7 @@ func before_each() -> void:
 	state = SuiteData.campaign(repo, 42)
 	WarSheets.forget()
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, r) > 0 \
+		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0 \
 				and int(float(r.get("infantry", 0))) > 0:
 			code = String(r["regiment_code"])
 			break
@@ -55,12 +55,12 @@ func test_composition_counts_each_arm_and_the_figures() -> void:
 func test_morale_names_its_mark_and_the_months_drift() -> void:
 	var st := Units.record_or_start(repo, state, code)
 	var reg := Units.row(repo, code)
-	var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, state))
+	var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, state))
 	# the seat's unit heads for the garrison's mark (spec 2026-10-07-army-split-and-ground §4.1)
-	var mark := ArmySystem.morale_mark(repo, score, ArmyGround.seated_in(repo, state, code) != "")
+	var mark := ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, state, code) != "")
 	var rows := _rows("morale")
 	assert_eq(rows["Morale"], "%d / 100" % int(st["morale"]))
-	assert_eq(rows["Heading for (by today's stores)"], _said(Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmySystem.morale_band(repo, score)})))
+	assert_eq(rows["Heading for (by today's stores)"], _said(Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmyStores.morale_band(repo, score)})))
 	assert_eq(rows["Drift"], "%d a month" % int(repo.bal("army_morale_drift_per_month")))
 
 
@@ -137,10 +137,10 @@ func test_supply_gives_stores_and_line() -> void:
 
 func test_march_under_orders_names_destination_and_arrival() -> void:
 	var reg := Units.row(repo, code)
-	var from := ArmySystem.position_of(repo, state, reg)
-	ArmySystem.set_march(repo, state, code, from + Vector2(30, 0))
+	var from := ArmyRoute.position_of(repo, state, reg)
+	ArmyRoute.set_march(repo, state, code, from + Vector2(30, 0))
 	var rows := _rows("march")
-	var dest := ArmySystem.destination_of(repo, state, code)
+	var dest := ArmyRoute.destination_of(repo, state, code)
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, dest)]
 	assert_eq(rows["Bound for"], WarSheets.grid_ref(repo, sheet, dest))
 	assert_true(rows.has("Arrives"))
@@ -235,7 +235,7 @@ func test_a_piece_of_kit_two_arms_share_is_shown_once() -> void:
 func test_the_readiness_row_gives_its_four_parts_and_hides_training() -> void:
 	var st := Units.record_or_start(repo, state, code)
 	var reg := Units.row(repo, code)
-	var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, state))
+	var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, state))
 	var rows := _rows("march")
 	@warning_ignore("integer_division")
 	var pct := score / 10
@@ -268,7 +268,7 @@ func test_the_line_row_names_its_supply_point() -> void:
 func test_in_hand_reads_days_of_the_carry() -> void:
 	var st := Units.record_or_start(repo, state, code)
 	var text := String(_rows("supply")["In hand"])
-	assert_true(text.ends_with(" days of %d)" % ArmySystem.carry_of(repo, st)), text)
+	assert_true(text.ends_with(" days of %d)" % ArmyStores.carry_of(repo, st)), text)
 
 
 func test_the_archers_kit_is_not_hidden_by_the_infantrys_names() -> void:
@@ -356,26 +356,26 @@ func test_the_brief_counts_heads_by_arm_and_the_fit() -> void:
 func test_the_brief_gives_morale_and_the_stores_days() -> void:
 	ArmySystem.ensure(repo, state)
 	var reg := Units.row(repo, code, state)
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	assert_gt(use, 0)
 	# a unit of the split army eats little: stores for about two months keep
 	# the days under the brief's 999 cap
 	var supplies := use * 2 + 7
 	state.regiments[code]["supplies"] = supplies
 	state.regiments[code]["morale"] = 61
-	var days := ArmySystem.days_in_hand(supplies, use)
+	var days := ArmyStores.days_in_hand(supplies, use)
 	assert_lt(days, 999)
 	var rows := _brief_rows(code)
 	assert_eq(rows["Supplies"], "%s (≈ %d day%s)" % [WarRoom.group(supplies), days, "" if days == 1 else "s"])
-	assert_eq(rows["Morale"], _said(Msg.make("army.folio.morale", {"morale": 61, "band": ArmySystem.morale_band(repo,
-		ArmySystem.supply_score(repo, supplies, use))})))
+	assert_eq(rows["Morale"], _said(Msg.make("army.folio.morale", {"morale": 61, "band": ArmyStores.morale_band(repo,
+		ArmyStores.supply_score(repo, supplies, use))})))
 
 
 func test_the_briefs_order_names_a_march_with_its_end_and_days() -> void:
 	var reg := Units.row(repo, code)
-	assert_eq(_brief_rows(code)["Order"], _said(WarFolio.order_word(ArmySystem.order_of(repo, state, code))))
-	ArmySystem.set_march(repo, state, code, ArmySystem.position_of(repo, state, reg) + Vector2(30, 0))
-	var dest := ArmySystem.destination_of(repo, state, code)
+	assert_eq(_brief_rows(code)["Order"], _said(WarFolio.order_word(ArmyRoute.order_of(repo, state, code))))
+	ArmyRoute.set_march(repo, state, code, ArmyRoute.position_of(repo, state, reg) + Vector2(30, 0))
+	var dest := ArmyRoute.destination_of(repo, state, code)
 	var sheet: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, dest)]
 	var days := CourierSystem.days_to_arrival(repo, state, code)
 	assert_eq(_brief_rows(code)["Order"], _said(Msg.make("army.folio.march_to", {"order": Msg.make("army.order.march"),

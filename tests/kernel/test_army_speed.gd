@@ -41,25 +41,25 @@ func test_readiness_is_the_weighted_mean_of_the_four_scores() -> void:
 
 func test_supplies_score_by_days_in_hand() -> void:
 	# 8 units of 100 a month = 2.4 days of the 5-day low mark -> 480; 600 -> capped 1000; none -> 0.
-	assert_eq(ArmySystem.supply_score(repo, 8, 100), 480)
-	assert_eq(ArmySystem.supply_score(repo, 600, 100), 1000)
-	assert_eq(ArmySystem.supply_score(repo, 0, 100), 0)
-	assert_eq(ArmySystem.supply_score(repo, 10, 0), 1000, "a banner that eats nothing never runs short")
+	assert_eq(ArmyStores.supply_score(repo, 8, 100), 480)
+	assert_eq(ArmyStores.supply_score(repo, 600, 100), 1000)
+	assert_eq(ArmyStores.supply_score(repo, 0, 100), 0)
+	assert_eq(ArmyStores.supply_score(repo, 10, 0), 1000, "a banner that eats nothing never runs short")
 
 
 func test_a_regiment_marches_at_its_slowest_arm() -> void:
 	var reg := {"infantry": 100, "cavalry": 50, "artillery": 0, "archers": 0, "fleet": 0}
-	assert_eq(ArmySystem.base_pace_km(repo, reg), 20, "horse waits for the foot")
+	assert_eq(ArmyRoute.base_pace_km(repo, reg), 20, "horse waits for the foot")
 	reg["artillery"] = 2
-	assert_eq(ArmySystem.base_pace_km(repo, reg), 12, "and everyone waits for the guns")
-	assert_eq(ArmySystem.base_pace_km(repo, {"cavalry": 10}), 40)
+	assert_eq(ArmyRoute.base_pace_km(repo, reg), 12, "and everyone waits for the guns")
+	assert_eq(ArmyRoute.base_pace_km(repo, {"cavalry": 10}), 40)
 
 
 func test_the_pace_in_tenths_of_a_km() -> void:
 	# infantry 20 km * 10 * 805 / 1000 = 161 tenths = 16.1 km a day
-	assert_eq(ArmySystem.pace_tenths(repo, 20, 1000, 70, 10), 161)
+	assert_eq(ArmyRoute.pace_tenths(repo, 20, 1000, 70, 10), 161)
 	# cavalry 40 at the worst: 40 * 10 * 400 / 1000 = 160
-	assert_eq(ArmySystem.pace_tenths(repo, 40, 0, 0, 0), 160)
+	assert_eq(ArmyRoute.pace_tenths(repo, 40, 0, 0, 0), 160)
 
 
 func test_a_real_regiment_of_the_player_has_a_speed() -> void:
@@ -67,15 +67,15 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var reg: Dictionary = MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var code := String(reg["regiment_code"])
-	var km := ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code)
+	var km := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	assert_gt(km, 0.0)
 	var st := Units.record_or_start(session.kernel.data, session.kernel.state, code)
-	var expect := ArmySystem.pace_tenths(session.kernel.data, ArmySystem.base_pace_km(session.kernel.data, reg),
-		ArmySystem.supply_score(session.kernel.data, int(st["supplies"]), ArmySystem.supply_use(session.kernel.data, reg, session.kernel.state)),
+	var expect := ArmyRoute.pace_tenths(session.kernel.data, ArmyRoute.base_pace_km(session.kernel.data, reg),
+		ArmyStores.supply_score(session.kernel.data, int(st["supplies"]), ArmyStores.supply_use(session.kernel.data, reg, session.kernel.state)),
 		int(st["morale"]), int(st["training"]))
 	# on the ground it stands on (spec 2026-10-06 §6)
-	var ground := ArmySystem.ground_permille(session.kernel.data, reg, ArmySystem.position_of(session.kernel.data, session.kernel.state, reg))
-	var carried := ArmySystem.load_permille(session.kernel.data, ArmySystem.carry_of(session.kernel.data, st))
+	var ground := ArmyTerrain.ground_permille(session.kernel.data, reg, ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg))
+	var carried := ArmyStores.load_permille(session.kernel.data, ArmyStores.carry_of(session.kernel.data, st))
 	assert_almost_eq(km, expect / 10.0 * float(carried) / 1000.0 * float(ground) / 1000.0, 0.0001)
 
 
@@ -84,10 +84,10 @@ func test_hunger_and_low_morale_slow_the_march() -> void:
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := String(MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
-	var before := ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code)
+	var before := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["morale"] = 10)
-	assert_lt(ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code), before)
+	assert_lt(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code), before)
 
 
 ## clicking a counter shows the regiment — its state and
@@ -102,7 +102,7 @@ func test_the_regiments_detail_card_carries_its_march() -> void:
 		if String(s["key"]) == "army_march":
 			march = s
 	assert_false(march.is_empty(), "the card's icons include the march")
-	assert_eq(String(march["text"]), "%d km a day" % roundi(ArmySystem.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
+	assert_eq(String(march["text"]), "%d km a day" % roundi(ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)))
 	assert_true(session.kernel.data.resource_icons.has("army_march"), "with its icon row")
 
 
@@ -113,12 +113,12 @@ func test_the_bars_are_readiness_and_supply() -> void:
 	# so the hand sums below take a whole number of units a day
 	var reg: Dictionary = {}
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), st):
-		if ArmySystem.supply_use(repo, r, st) > 0 and ArmySystem.supply_use(repo, r, st) % 10 == 0:
+		if ArmyStores.supply_use(repo, r, st) > 0 and ArmyStores.supply_use(repo, r, st) % 10 == 0:
 			reg = r
 			break
 	assert_false(reg.is_empty(), "the realm has a unit whose use is a multiple of ten")
 	var code := String(reg["regiment_code"])
-	var use := ArmySystem.supply_use(repo, reg, st)
+	var use := ArmyStores.supply_use(repo, reg, st)
 	# three days in hand, a 20-day load: the supply score is 3 of the 5-day low mark = 600
 	# (use*3/30 units), readiness
 	# (40*1000 + 25*600 + 20*500 + 15*200) / 100 = 680; the yellow bar is

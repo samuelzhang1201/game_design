@@ -23,8 +23,8 @@ func _open(terrain: String) -> Vector2:
 		if MapTerrain.is_water(c):
 			continue
 		var at := MapTerrain.cell_center(repo, c)
-		if MapEconomy.cell_at(repo, at) == id and ArmySystem.terrain_at(repo, at) == terrain \
-				and ArmySystem.town_at(repo, at) == "":
+		if MapEconomy.cell_at(repo, at) == id and ArmyTerrain.terrain_at(repo, at) == terrain \
+				and ArmyTerrain.town_at(repo, at) == "":
 			return at
 	return Vector2(-1, -1)
 
@@ -98,15 +98,15 @@ func test_with_a_regiment_both_sides_side_by_side_and_no_odds() -> void:
 	var r := WarGround.plan_reading(repo, state, _piece("archers", 2000, WarPlans.UNKNOWN, at), code)
 	var g: Dictionary = r["regiment"]
 	var reg := Units.row(repo, code)
-	var delta := ArmySystem.elevation_of(repo, reg, state) - int(r["metres"])
+	var delta := ArmyTerrain.elevation_of(repo, reg, state) - int(r["metres"])
 	assert_eq(int(g["delta_m"]), delta)
 	var fit := ArmySystem.headcount(repo, reg) - int(Units.record_or_start(repo, state, code)["wounded"])
 	@warning_ignore("integer_division")
-	var ours_f := ArmySystem.power_on(repo, state, code, "attack", "hills", "") * 1000 / ArmySystem.power_on(repo, state, code, "attack", "plains", "")
+	var ours_f := ArmyPower.power_on(repo, state, code, "attack", "hills", "") * 1000 / ArmyPower.power_on(repo, state, code, "attack", "plains", "")
 	@warning_ignore("integer_division")
-	assert_eq(int(g["ours"]), fit * ours_f / 1000 * ArmySystem.height_factor(repo, delta) / 1000)
+	assert_eq(int(g["ours"]), fit * ours_f / 1000 * ArmyTerrain.height_factor(repo, delta) / 1000)
 	@warning_ignore("integer_division")
-	assert_eq(int(g["theirs"]), 2300 * ArmySystem.height_factor(repo, -delta) / 1000)
+	assert_eq(int(g["theirs"]), 2300 * ArmyTerrain.height_factor(repo, -delta) / 1000)
 	var texts: Array = WarGround.plan_lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
 	assert_true(texts.has("Theirs %s · ours %s on this ground" % [Intel.num(int(g["theirs"])), Intel.num(int(g["ours"]))]), str(texts))
 	for t: Variant in texts:
