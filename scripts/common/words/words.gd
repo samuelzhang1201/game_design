@@ -36,7 +36,7 @@ extends RefCounted
 ##     *_figure_tenths drops a whole figure's ".0" ("−2");
 ##   a message — its own words, nested; a list — each worded, joined by
 ##     words.sep (words.comma for a list named `items`, words.semi for
-##     `clauses`);
+##     `clauses`, a line break for `lines`);
 ##   *_lower — the name without the suffix, in lower case;
 ##   *_from, *_to — shown as the name without the suffix, for a message that
 ##     names two of a kind (kingdom_from, kingdom_to; focus_from);
@@ -185,7 +185,7 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		return text(data, state, value)
 	if value is Array:
 		var sep := "words.comma" if name == "items" else ("words.semi" if name == "clauses" else "words.sep")
-		return String(TranslationServer.translate(sep)).join(
+		return ("\n" if name == "lines" else String(TranslationServer.translate(sep))).join(
 			(value as Array).map(func(v: Variant) -> String: return __shown(data, state, "", v)))
 	if name.ends_with("_lower"):
 		return __shown(data, state, name.trim_suffix("_lower"), value).to_lower()

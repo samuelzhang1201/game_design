@@ -57,6 +57,6 @@ func show_decision(decision: Dictionary, place: String, view: Dictionary = {}) -
 	_token = String(decision["token"])
 	_title.text = Words.say(null, null, "ui.battle.contact_at", {"place": place})
 	_summary.text = ""
-	if String(view.get("agreements", "")) != "":
-		_summary.text = Words.say(null, null, "ui.battle.agreements", {"agreements": String(view["agreements"])})
+	if not Msg.is_blank(view.get("agreements", "")):
+		_summary.text = Words.say(null, null, "ui.battle.agreements", {"agreements": view["agreements"]})
 	show()

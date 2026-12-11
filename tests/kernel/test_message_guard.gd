@@ -270,7 +270,7 @@ func test_map_cards_build_no_sentences() -> void:
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
 	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "king_system.gd",
 	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd", "siege_tactics.gd", "siege_blockade.gd",
-	"siege_record.gd"]
+	"siege_record.gd", "battle_report.gd", "battle_rules.gd", "battle_command.gd", "family_losses.gd"]
 
 
 func test_the_war_room_builders_write_no_words() -> void:
