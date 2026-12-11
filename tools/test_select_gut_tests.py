@@ -262,13 +262,13 @@ class SelectionTests(unittest.TestCase):
 
     def test_batch_requires_one_category_and_valid_manifest_index(self):
         for args in [['--batch', '1'], ['--category', 'kernel-military', '--batch', '0'],
-                     ['--category', 'kernel-military', '--batch', '7'],
+                     ['--category', 'kernel-military', '--batch', '5'],
                      ['--category', 'kernel-military', '--batch', '-1'],
                      ['--category', 'kernel-military', '--batch', 'invalid'],
                      ['--category', 'kernel-military', '--batch', '1', '--functional'],
                      ['--category', 'kernel-military', '--batch', '1', '--base', 'HEAD'],
                      ['--category', 'kernel-military', '--batch', '1', '--include', 'ui'],
-                     ['--category', 'kernel-core', '--batch', '2'],
+                     ['--category', 'kernel-economy', '--batch', '2'],
                      ['--test', 'tests/kernel/test_calendar.gd', '--batch', '1'],
                      ['--category', 'kernel-military', '--category', 'ui', '--batch', '1']]:
             with self.subTest(args=args):
