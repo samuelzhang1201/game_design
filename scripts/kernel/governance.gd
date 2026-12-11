@@ -32,11 +32,6 @@ static func keeps_books(repo: DataRepository, flow: String) -> bool:
 	return bool((repo.ledger_governance.get(flow, {}) as Dictionary).get("books", false))
 
 
-static func seat_label(repo: DataRepository, flow: String) -> String:
-	var seat := String((repo.ledger_governance.get(flow, {}) as Dictionary).get("seat", ""))
-	return String((repo.seats.get(seat, {}) as Dictionary).get("label", seat))
-
-
 static func governor_of(repo: DataRepository, state: GameState, flow: String) -> String:
 	var given := String(state.governors.get(flow, ""))
 	# A governor given a flow who no longer sits on the council loses it

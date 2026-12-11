@@ -3020,3 +3020,21 @@ and stay as written until #596's data step.
 - A changed or new row of `templates.csv` needs `python3 tools/data_words.py`, or
   `test_words` fails.
 
+## Per-language text 3 — the council's seats and traits
+
+**Date:** 2026-12-11. Issue #596 (step 3, the council group).
+
+| Before | After |
+|---|---|
+| a seat's and a trait's name: the CSV's English `label`, read by the kernel (`LedgerResolvers`' office and seat labels, `Governance.seat_label`) and the screens | mirrored (`council.seat.<code>.label`, `council.trait.<code>.label` and `.notes`); the kernel hands the code (`seat` param: `ledger.source.office`, `ledger.label.seat`); `Words` names a `seat` or a `trait`; the dossier and the seal read `Words.data_line` |
+| `data/words/words.csv`: `table, key, columns, prefix`, lists only | a `field` column names the repository member, a list or a dictionary by code |
+| — | `zh.po`: the nine seats' names |
+
+`Governance.seat_label` had no caller and is gone. The model's prompt keeps the English
+trait labels (prompt lines are English).
+
+### Breaking changes for anyone with work in progress
+
+- `ledger.source.office` takes `seat` (a code), not `office` (a label).
+- A changed seat or trait label needs `python3 tools/data_words.py`.
+

@@ -37,6 +37,9 @@ extends RefCounted
 ##   a message — its own words, nested; a list — each worded, joined by
 ##     words.sep (words.comma for a list named `items`, words.semi for
 ##     `clauses`, a line break for `lines`);
+##   seat — a council seat's code, its name (council_seats.csv's label, in
+##     the current language: data_line); trait — a character trait's code, its
+##     name (character_traits.csv's label);
 ##   *_lower — the name without the suffix, in lower case;
 ##   *_from, *_to — shown as the name without the suffix, for a message that
 ##     names two of a kind (kingdom_from, kingdom_to; focus_from);
@@ -196,7 +199,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -266,6 +269,10 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return String(TranslationServer.translate("calendar.season." + id.to_lower()))
 		"rate":
 			return WorkshopSystem.rate_word(data, int(value))
+		"seat":
+			return data_line(data, data.seats.get(id, {"label": id}), "label")
+		"trait":
+			return data_line(data, data.traits.get(id, {"label": id}), "label")
 		"rates":
 			var words: Array = []
 			for r: String in id.split(",", false):

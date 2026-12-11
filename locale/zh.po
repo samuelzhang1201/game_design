@@ -140,6 +140,33 @@ msgstr "财富"
 msgid "card.field.weather"
 msgstr "天气"
 
+msgid "council.seat.admiral.label"
+msgstr "海军上将"
+
+msgid "council.seat.chancellor.label"
+msgstr "首相"
+
+msgid "council.seat.chaplain.label"
+msgstr "宫廷神父"
+
+msgid "council.seat.chief_justice.label"
+msgstr "首席法官"
+
+msgid "council.seat.court_physician.label"
+msgstr "御医"
+
+msgid "council.seat.marshal.label"
+msgstr "元帅"
+
+msgid "council.seat.master_of_works.label"
+msgstr "工务总监"
+
+msgid "council.seat.spymaster.label"
+msgstr "密探总管"
+
+msgid "council.seat.steward.label"
+msgstr "总管"
+
 msgid "opinion.tie.feels"
 msgstr "{character}（{tie}，{sentiment_signed}）：{reason}"
 
