@@ -23,7 +23,7 @@ HARNESS_PATHS = ('.gitignore', '.superpowers/session-handovers', '.claude/agents
                  'AGENTS.md', 'CLAUDE.md', 'cicd_procedure.md', 'run_tests.sh',
                  'tests/categories.json', 'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
                  'tools/run_with_timeout.py', 'tools/test_run_with_timeout.py', 'tools/test_run_tests.py',
-                 'tools/check_pr_gate.py', 'tools/test_check_pr_gate.py')
+                 'tools/check_pr_gate.py', 'tools/test_check_pr_gate.py', 'tools/suite_times.py', 'tests/suite_times.json')
 # The first PR checked on each branch prefix; earlier PRs finish under their existing declaration.
 FIRST_CHECKED_PR = {'codex/': 279, 'claude/': 294}
 MAX_SUBSYSTEMS = 2
