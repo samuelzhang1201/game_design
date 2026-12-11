@@ -164,29 +164,21 @@ static func front_of(repo: DataRepository, state: GameState, code: String, town:
 		burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
 
 
-## A row of data/army/army_supply_orders.csv, its `col` filled from `fields`
-## ({town}, {regiment}); `fallback` when the row is missing.
-static func words(repo: DataRepository, key: String, fields: Dictionary, col := "hint", fallback := "") -> String:
-	var text := String((repo.army_supply_orders.get(key, {}) as Dictionary).get(col, ""))
-	return (text if text != "" else fallback).format(fields)
+## A supply row's words, a message: order.supply.<key>.<col> ("label" or
+## "hint") with `fields` ({town}, {regiment} codes, {days}).
+static func words(key: String, fields: Dictionary, col := "hint") -> Dictionary:
+	return Msg.make("order.supply.%s.%s" % [key, col], fields)
 
 
-static func _town_label(repo: DataRepository, town: String) -> String:
-	return String((repo.burgs.get(town, {}) as Dictionary).get("label", town))
-
-
-static func _reg_label(repo: DataRepository, state: GameState, code: String) -> String:
-	return String(Units.row(repo, code, state).get("label", code))
 
 
 ## The words of a line broken FRONT for the cards ("Broken: Walbover lies on
 ## the frontier side of the column — …", `front_card`); "" for any other line.
-static func front_words(repo: DataRepository, state: GameState, code: String) -> String:
+static func front_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	var ln := line(state, code)
 	if String(ln.get("state", "")) != FRONT:
 		return ""
-	return words(repo, "front_card", {"town": _town_label(repo, String(ln["town"]))}, "hint",
-		"Broken: {town} lies ahead of the column")
+	return words("front_card", {"town": String(ln["town"])})
 
 
 ## The WAR ROOM piece slip's words for a FRONT line (`front_slip`): {title:
@@ -195,9 +187,8 @@ static func slip_words(repo: DataRepository, state: GameState, code: String) -> 
 	var ln := line(state, code)
 	if String(ln.get("state", "")) != FRONT:
 		return {}
-	return {"title": words(repo, "front_slip", {}, "label", "Line broken"),
-		"text": words(repo, "front_slip", {"town": _town_label(repo, String(ln["town"]))}, "hint",
-			"{town} lies ahead of the column")}
+	return {"title": words("front_slip", {}, "label"),
+		"text": words("front_slip", {"town": String(ln["town"])})}
 
 
 ## The news bar's lines for a day's supply events (GameRoot, after the day):
@@ -230,11 +221,8 @@ static func set_out_events(courier_events: Array) -> Array:
 
 ## A front / front_cleared / set_out event in words (`key`: front_news,
 ## front_cleared_news, set_out_news).
-static func event_words(repo: DataRepository, state: GameState, e: Dictionary, key: String) -> String:
-	return words(repo, key, {"regiment": _reg_label(repo, state, String(e["regiment"])),
-		"town": _town_label(repo, String(e.get("town", ""))), "days": int(e.get("days", 0))}, "hint",
-		"The supply line of {regiment} from {town} is broken" if key == "front_news"
-			else "The supply line of {regiment} from {town} flows again")
+static func event_words(repo: DataRepository, state: GameState, e: Dictionary, key: String) -> Dictionary:
+	return words(key, {"regiment": String(e["regiment"]), "town": String(e.get("town", "")), "days": int(e.get("days", 0))})
 
 
 ## The towns in the order the march's confirm lists them (ruling 20): the

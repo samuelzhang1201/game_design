@@ -291,9 +291,9 @@ func test_the_destination_click_only_ASKS() -> void:
 	assert_eq(_map.aim_dest, there, "the route is drawn to where it was clicked")
 	var panel := _menu.shown_confirm()
 	assert_not_null(panel, "the confirm panel asks")
-	assert_eq(panel.confirm_button().text, String(session.kernel.data.army_route_orders["commit"]["label"]))
-	assert_eq(panel.add_button().text, String(session.kernel.data.army_route_orders["add_waypoint"]["label"]))
-	assert_eq(panel.cancel_button().text, String(session.kernel.data.army_route_orders["cancel"]["label"]))
+	assert_eq(panel.confirm_button().text, Words.say(session.kernel.data, session.kernel.state, "order.route.commit.label"))
+	assert_eq(panel.add_button().text, Words.say(session.kernel.data, session.kernel.state, "order.route.add_waypoint.label"))
+	assert_eq(panel.cancel_button().text, Words.say(session.kernel.data, session.kernel.state, "order.route.cancel.label"))
 	assert_eq(panel.shown_rows().size(), session.kernel.data.army_carry_loads.size(), "a row for every load")
 
 
@@ -343,7 +343,7 @@ func test_march_is_greyed_out_while_time_runs() -> void:
 	session.clock.set_speed(1)
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
 	assert_true(_menu.is_item_disabled(march), "MARCH")
-	assert_eq(_menu.get_item_tooltip(march), String(session.kernel.data.army_route_orders["paused_only"]["hint"]))
+	assert_eq(_menu.get_item_tooltip(march), Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint"))
 	# a halt is the route menu's Cancel march, greyed too (test_the_route_menu_is_paused_only)
 	session.clock.set_speed(0)
 
@@ -367,7 +367,7 @@ func test_the_end_ring_edits_or_halts_the_march() -> void:
 	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, code, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_eq(_menu.item_count, 2)
-	assert_eq(_menu.get_item_text(0), String(session.kernel.data.army_route_orders["edit"]["label"]))
+	assert_eq(_menu.get_item_text(0), Words.say(session.kernel.data, session.kernel.state, "order.route.edit.label"))
 	_menu.hide()
 	_menu.id_pressed.emit(ArmyOrderMenu.EDIT)
 	assert_eq(_menu.aiming(), code, "Edit takes the march up")
@@ -377,14 +377,13 @@ func test_the_end_ring_edits_or_halts_the_march() -> void:
 	_menu.shown_confirm().cancel_button().pressed.emit()
 	_map.route_clicked.emit(code, Vector2(10.0, 10.0))
 	assert_eq(_menu.get_item_text(_menu.get_item_index(ArmyOrderMenu.HALT)),
-		String(session.kernel.data.army_route_orders["halt"]["label"]), "and Cancel march halts it (see above)")
+		Words.say(session.kernel.data, session.kernel.state, "order.route.halt.label"), "and Cancel march halts it (see above)")
 
 
 ## the row confirms the order; it does not say "send courier".
 func test_the_commit_row_confirms_the_order_and_names_the_fee() -> void:
-	var row: Dictionary = session.kernel.data.army_route_orders["commit"]
-	assert_false(String(row["label"]).to_lower().contains("courier"))
-	assert_string_contains(String(row["hint"]), "{fee}")
+	assert_false(String(TranslationServer.translate("order.route.commit.label")).to_lower().contains("courier"))
+	assert_string_contains(String(TranslationServer.translate("order.route.commit.hint")), "{fee}")
 
 
 func test_the_route_menu_is_paused_only() -> void:
@@ -416,7 +415,7 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 	_menu.id_pressed.emit(0)
 	_map.ground_clicked.emit(here + Vector2(20.0, 0.0))
 	var commit := _menu.shown_confirm().confirm_button()
-	assert_eq(commit.text, String(session.kernel.data.army_route_orders["commit_fleet"]["label"]))
+	assert_eq(commit.text, Words.say(session.kernel.data, session.kernel.state, "order.route.commit_fleet.label"))
 	assert_false(commit.tooltip_text.to_lower().contains("courier"), "no courier for a fleet")
 	assert_false(commit.tooltip_text.contains("Fee"), "and no fee")
 	assert_eq(_menu.shown_confirm().shown_rows(), [], "a fleet carries no train: no loads")
@@ -424,7 +423,7 @@ func test_a_fleets_route_menus_promise_no_courier() -> void:
 	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, fleet, here + Vector2(30.0, 0.0)))
 	_map.route_clicked.emit(fleet, Vector2(10.0, 10.0))
 	var halt := _menu.get_item_index(ArmyOrderMenu.HALT)
-	assert_eq(_menu.get_item_tooltip(halt), String(session.kernel.data.army_route_orders["halt_fleet"]["hint"]))
+	assert_eq(_menu.get_item_tooltip(halt), Words.say(session.kernel.data, session.kernel.state, "order.route.halt_fleet.hint"))
 	# a land regiment's rows still send a courier
 	var code := _marcher()
 	var there := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state))
@@ -465,7 +464,7 @@ func test_aim_for_refuses_while_time_runs_and_arms_nothing() -> void:
 	session.clock.set_speed(1)
 	var why := _menu.aim_for(_marcher())
 	session.clock.set_speed(0)
-	assert_eq(why, String(session.kernel.data.army_route_orders["paused_only"]["hint"]))
+	assert_eq(why, Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint"))
 	assert_eq(_menu.aiming(), "")
 
 

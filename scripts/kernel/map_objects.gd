@@ -1067,8 +1067,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 						"town": from, "times": "%.1f" % (float(int(line["rate"])) / 1000.0), "fee": fee, "km": int(line["length_km"]), "lost": lost})
 				SupplyLines.FRONT:
 					# broken: its town now lies ahead of the column (ruling 20 kept daily)
-					var broken := SupplyLines.words(repo, "front_card", {}, "label")
-					text = broken if broken != "" else Msg.make("card.supply.broken")
+					text = SupplyLines.words("front_card", {}, "label")
 					tip = SupplyLines.front_words(repo, state, code)
 					tone = "warn"
 				SupplyLines.CUT:

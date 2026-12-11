@@ -51,8 +51,8 @@ static func lines(repo: DataRepository, readings: Array, town := "") -> Array:
 		out.append({"text": supplies_text(r), "kind": "line"})
 		var broken: Dictionary = r.get("line_broken", {})
 		if not broken.is_empty():   # its supply town ahead of it (ruling 20 kept daily)
-			out.append({"text": String(broken["title"]), "kind": "rubric"})
-			out.append({"text": String(broken["text"]), "kind": "line"})
+			out.append({"text": broken["title"], "kind": "rubric"})
+			out.append({"text": broken["text"], "kind": "line"})
 		return out
 	var heads := 0
 	for r: Dictionary in readings:

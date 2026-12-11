@@ -72,9 +72,9 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 			var line := SupplySystem.line_of(repo, state, rest)
 			if String(line["town"]) == "":
 				return ""
-			var said := String(line["state"])
+			var said: Variant = String(line["state"])
 			if said == SupplyLines.FRONT:   # its town ahead of the column (ruling 20 kept daily)
-				said = SupplyLines.words(repo, "front_card", {}, "label", "Line broken")
+				said = SupplyLines.words("front_card", {}, "label")
 			@warning_ignore("integer_division")
 			return Msg.make("ledger.card.supply_head", {"town": String(line["town"]), "km": int(line["length_km"]),
 				"pct": int(line["loss_permille"]) / 10, "line_state": said})

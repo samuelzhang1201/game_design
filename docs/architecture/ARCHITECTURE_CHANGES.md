@@ -2930,3 +2930,21 @@ prompt and the dossier; its split is a later part's.
 | `BattleCommand`'s appointment reasons and its refusal | `battle.reason.by_*`, `battle.refused.commander_unavailable` |
 | `BattleReport`'s, `BattleSystem`'s and `FamilyLosses`' integrity errors | diagnostics |
 | `Words`: a list joined by `words.sep`, `words.comma` (`items`) or `words.semi` (`clauses`) | also a line break for a list named `lines` |
+
+## Step 24d — the army order tables' words move to the translation table
+
+**Date:** 2026-12-11. Issue #584 (I18N.md question 9: these two tables' words move; other label columns wait).
+
+| Before | After |
+|---|---|
+| `data/army/army_route_orders.csv`, `army_supply_orders.csv`: key → English label and hint, loaded into `DataRepository.army_route_orders` / `army_supply_orders` | gone; their rows are `order.route.<key>.label` / `.hint` and `order.supply.<key>.label` / `.hint` lines of `locale/en.po`; `{rate}` there is `{times}` (`rate` is a workshop rate's param) |
+| `SupplyLines.words(repo, key, fields, col, fallback)`: the row's English with labels filled in | `SupplyLines.words(key, fields, col)`: a message, with the town's and the regiment's codes; `front_words`, `slip_words`, `event_words` and `news` hand messages on |
+| a letter's supply line: the row's English plus "." | `letter.supply.sentence` around the row's message |
+| `ArmyOrderMenu` read the dictionaries | `Words.say` on the keys; a fleet's own rows are `FLEET_ROWS` |
+
+### Breaking changes for anyone with work in progress
+
+- `DataRepository.army_route_orders` and `army_supply_orders` are gone: a row's words are
+  `order.route.<key>.*` / `order.supply.<key>.*`, said with `Words.say`; a new row is a
+  pair of lines in `locale/en.po`.
+- `SupplyLines.words` drops its `repo` and `fallback` and returns a message.

@@ -79,8 +79,8 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	if state.regiments.has(code):
 		var line := SupplySystem.line_of(repo, state, code)
 		var town := String(line["town"])
-		var broken := SupplyLines.front_words(repo, state, code)   # its town ahead of the column
-		if broken != "":
+		var broken: Variant = SupplyLines.front_words(repo, state, code)   # its town ahead of the column
+		if not Msg.is_blank(broken):
 			rows.append(_row(Msg.make("war.folio.label.line"), broken))
 		else:
 			rows.append(_row(Msg.make("war.folio.label.line"), Msg.make("war.folio.no_supply_point") if town == "" else Msg.make("war.folio.line", {
@@ -254,8 +254,8 @@ static func _supply(repo: DataRepository, state: GameState, code: String, reg: D
 		var line := SupplySystem.line_of(repo, state, code)
 		var refill: Variant = SupplyLines.refill_words(repo, state, code)
 		var text: Variant = Msg.make("war.folio.no_supply_point")
-		var broken := SupplyLines.front_words(repo, state, code)   # its town ahead of the column
-		if broken != "":
+		var broken: Variant = SupplyLines.front_words(repo, state, code)   # its town ahead of the column
+		if not Msg.is_blank(broken):
 			text = broken
 		elif String(line["town"]) != "":
 			@warning_ignore("integer_division")

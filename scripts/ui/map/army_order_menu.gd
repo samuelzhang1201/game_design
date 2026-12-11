@@ -24,7 +24,7 @@ extends PopupMenu
 ##
 ## Routes are planned only on a PAUSED clock (兵人行进路线只能
 ## 在暂停模式下选择，时间流逝的时候不可以操作): while time runs MARCH, Edit and
-## Cancel march are greyed out with data/army/army_route_orders.csv's reason, and
+## Cancel march are greyed out with order.route.paused_only's reason, and
 ## an aim or a waiting confirm is withdrawn the moment the clock starts.
 ##
 ## Every order goes through the kernel's try_execute, exactly as the manor card's
@@ -163,11 +163,10 @@ func _open_for(code: String, at: Vector2) -> void:
 
 
 func _supply_row(key: String, id: int, why: String) -> void:
-	var row: Dictionary = session.kernel.data.army_supply_orders.get(key, {"label": key, "hint": ""})
-	add_item(String(row["label"]), id)
+	add_item(Words.say(session.kernel.data, session.kernel.state, "order.supply.%s.label" % key), id)
 	var i := get_item_index(id)
 	set_item_disabled(i, why != "")
-	set_item_tooltip(i, why if why != "" else String(row["hint"]))
+	set_item_tooltip(i, why if why != "" else Words.say(session.kernel.data, session.kernel.state, "order.supply.%s.hint" % key))
 
 
 ## The regiment's supply rows: offered only for a land regiment of the realm.
@@ -307,36 +306,37 @@ func _plan() -> Dictionary:
 
 
 func _route_row(key: String) -> Dictionary:
-	var row: Dictionary = session.kernel.data.army_route_orders.get(key, {"label": key, "hint": ""})
-	return {"label": String(row["label"]), "hint": String(row["hint"]).replace("{fee}",
-		str(CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY))), "why": ""}
+	return {"label": Words.say(session.kernel.data, session.kernel.state, "order.route.%s.label" % key), "hint": Words.say(session.kernel.data, session.kernel.state, "order.route.%s.hint" % key,
+		{"fee": CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY)}), "why": ""}
 
 
 func _add_waypoint_row() -> Dictionary:
 	var row := _route_row("add_waypoint")
 	var most := int(session.kernel.data.bal("army_march_waypoints_max"))
 	if _waypoints.size() >= most:
-		row["why"] = String(session.kernel.data.army_route_orders.get("waypoints_full", {}).get("hint", "")).replace("{max}", str(most))
+		row["why"] = Words.say(session.kernel.data, session.kernel.state, "order.route.waypoints_full.hint", {"max": most})
 	return row
 
+
+## The route rows a fleet reads in its own words (order.route.<key>_fleet.*).
+const FLEET_ROWS := ["commit", "halt"]
 
 ## A fleet's orders take no courier yet (CourierSystem.carries_orders), so
 ## its COMMIT and Cancel march read the rows that promise none.
 func _row_key(key: String, code: String) -> String:
 	var reg := Units.row(session.kernel.data, code, session.kernel.state)
 	if not reg.is_empty() and not CourierSystem.carries_orders(reg) \
-			and session.kernel.data.army_route_orders.has(key + "_fleet"):
+			and key in FLEET_ROWS:
 		return key + "_fleet"
 	return key
 
 
 func _add_row(key: String, id: int, why: String) -> void:
-	var row: Dictionary = session.kernel.data.army_route_orders.get(key, {"label": key, "hint": ""})
-	add_item(String(row["label"]), id)
+	add_item(Words.say(session.kernel.data, session.kernel.state, "order.route.%s.label" % key), id)
 	var i := get_item_index(id)
 	set_item_disabled(i, why != "")
-	set_item_tooltip(i, why if why != "" else String(row["hint"]).replace("{fee}",
-		str(CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY))))
+	set_item_tooltip(i, why if why != "" else Words.say(session.kernel.data, session.kernel.state, "order.route.%s.hint" % key,
+		{"fee": CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY)}))
 
 
 ## `at` in the map's own px.
@@ -351,7 +351,7 @@ func _pop(at: Vector2) -> void:
 func _paused_reason() -> String:
 	if session.clock.speed <= 0:
 		return ""
-	return String(session.kernel.data.army_route_orders.get("paused_only", {}).get("hint", ""))
+	return Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint")
 
 
 ## Why the kernel would refuse this order, "" when it would take it. MARCH is
@@ -864,7 +864,6 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 	var km := SupplyLines.road_km(session.kernel.data, route)
 	var reg := Units.row(session.kernel.data, _supply_for, session.kernel.state)
 	var use := ArmySystem.supply_use(session.kernel.data, reg, session.kernel.state)
-	var row: Dictionary = session.kernel.data.army_supply_orders.get("confirm", {"label": "", "hint": ""})
 	# the road's length and its robbers (marks and hazards), read once on the pick
 	var robbed := SupplySystem.road_loss(session.kernel.data, session.kernel.state, _supply_for, route)
 	@warning_ignore("integer_division")
@@ -874,9 +873,9 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 		var fee := SupplyLines.gold_words(SupplyLines.day_fee_milli(session.kernel.data, session.kernel.state, _supply_for, town, rate, km))
 		@warning_ignore("integer_division")  # the month's whole units
 		var stock_days := TownStores.days_of_stock(session.kernel.state, town, use * rate / 1000)
-		add_item(String(row["label"]).format({"rate": "%.1f" % (float(rate) / 1000.0), "fee": fee}), RATE_BASE + i)
-		set_item_tooltip(get_item_index(RATE_BASE + i), String(row["hint"]).format({
-			"town": String(session.kernel.data.burgs[town]["label"]), "km": km, "loss": loss_pct,
+		add_item(Words.say(session.kernel.data, session.kernel.state, "order.supply.confirm.label", {"times": "%.1f" % (float(rate) / 1000.0), "fee": fee}), RATE_BASE + i)
+		set_item_tooltip(get_item_index(RATE_BASE + i), Words.say(session.kernel.data, session.kernel.state, "order.supply.confirm.hint", {
+			"town": town, "km": km, "loss": loss_pct,
 			"wagon_days": SupplyLines.wagon_days(session.kernel.data, km), "stock_days": stock_days,
 			"courier_days": CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
 				Vector2(float(session.kernel.data.burgs[town]["x"]), float(session.kernel.data.burgs[town]["y"])))}))
@@ -1067,12 +1066,10 @@ func _open_supply() -> void:
 				_supply_ok[t] = e[t]
 	var lead := String(many[0])
 	var now := String(SupplyLines.line(session.kernel.state, lead).get("town", ""))
-	var rows: Dictionary = session.kernel.data.army_supply_orders
-	var first := {"town": "", "label": String(rows.get("march_none", {}).get("label", "")), "why": ""}
+	var first := {"town": "", "label": Words.say(session.kernel.data, session.kernel.state, "order.supply.march_none.label"), "why": ""}
 	var keep := true   # the current town may go on serving: not ahead of any column
 	if now != "":
-		first["label"] = String(rows.get("march_keep", {}).get("label", "")).format(
-			{"town": String(session.kernel.data.burgs.get(now, {}).get("label", now))})
+		first["label"] = Words.say(session.kernel.data, session.kernel.state, "order.supply.march_keep.label", {"town": now})
 		for c: String in many:
 			var ahead := SupplyLines.mark_ahead(session.kernel.data, session.kernel.state, c, {now: Msg.ok()})
 			if not Msg.is_ok(ahead[now]):
@@ -1156,9 +1153,8 @@ func _supply_words(town: String) -> String:
 	var fee := 0
 	for c: String in many:
 		fee += SupplyLines.day_fee_milli(session.kernel.data, session.kernel.state, c, town, _rate_of(c), km)
-	var row: Dictionary = session.kernel.data.army_supply_orders.get("march_figures", {})
 	var wd := SupplyLines.wagon_days(session.kernel.data, km)
-	return String(row.get("label", "")).format({
+	return Words.say(session.kernel.data, session.kernel.state, "order.supply.march_figures.label", {
 		"km": km, "wagon_days": Words.say(session.kernel.data, session.kernel.state, "ui.map.days", {"n": wd}), "loss": loss, "fee": SupplyLines.gold_words(fee)})
 
 

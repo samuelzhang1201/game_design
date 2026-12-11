@@ -17,7 +17,7 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 	said.append_array(Words.each(data, state, CourierSystem.news(data, out.get("couriers", []))))
 	# a supply line broken because its town now lies ahead of the column,
 	# and flowing again (ruling 20 kept daily): said once each
-	said.append_array(SupplyLines.news(data, state, out.get("supply", [])))
+	said.append_array(Words.each(data, state, SupplyLines.news(data, state, out.get("supply", []))))
 	# A building that first stands idle for want of inputs (M5), once.
 	for w: Dictionary in out.get("idled", []):
 		said.append("The %s at %s stands %s." % [__building(data, w),

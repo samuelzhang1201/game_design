@@ -133,19 +133,12 @@ var army_training_grades: Array[Dictionary] = []
 ## regiment (ARMY_STANCE's stance). A list, not a dictionary, because the
 ## order of the entries is the order they are shown in.
 var army_orders: Array = []
-## data/army/army_route_orders.csv: key -> {label, hint} — the rows of the march's
-## confirm menu (commit / cancel) and route menu (edit / halt), and the
-## paused-only reason (ArmyOrderMenu).
-var army_route_orders: Dictionary = {}
 ## data/army/army_carry_loads.csv: [{days, pace_permille, label}], days ascending
 ## (spec 2026-10-07-army-supply-lines §3.6).
 var army_carry_loads: Array = []
 ## data/army/army_group_names.csv: the armies' default names in order of use
 ## ("1st Army", …; ArmyGroups.form takes the first not in use).
 var army_group_names: Array = []
-## data/army/army_supply_orders.csv: key -> {label, hint} — the supply rows of the
-## regiment's right-click menu (spec 2026-10-07-army-supply-lines §5.1).
-var army_supply_orders: Dictionary = {}
 ## data/army/army_hostile_stances.csv: the stances whose regiments cut supply lines.
 var army_hostile_stances: Array[String] = []
 ## data/battle/battle_outcomes.csv (spec 2026-10-07-enemy-ai-and-battle §4.3): the five
@@ -1019,10 +1012,6 @@ func _load(dir: String) -> bool:
 	if not _load_if_present(table_path(dir, "event_presenters"), ["key", "seat"],
 			func(r): event_presenters[String(r["key"])] = String(r["seat"])):
 		return false
-	if not _load_if_present(table_path(dir, "army_route_orders"), ["key", "label", "hint"],
-			func(r): army_route_orders[String(r["key"])] = {"label": String(r["label"]),
-				"hint": String(r["hint"])}):
-		return false
 	if not _load_if_present(table_path(dir, "army_carry_loads"), ["days", "pace_permille", "label"],
 			func(r): army_carry_loads.append({"days": int(r["days"]),
 				"pace_permille": int(r["pace_permille"]), "label": String(r["label"])})):
@@ -1031,10 +1020,6 @@ func _load(dir: String) -> bool:
 			func(r): army_group_names.append(String(r["name"]))):
 		return false
 	army_carry_loads.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["days"]) < int(b["days"]))
-	if not _load_if_present(table_path(dir, "army_supply_orders"), ["key", "label", "hint"],
-			func(r): army_supply_orders[String(r["key"])] = {"label": String(r["label"]),
-				"hint": String(r["hint"])}):
-		return false
 	if not _load_if_present(table_path(dir, "army_hostile_stances"), ["stance"],
 			func(r): army_hostile_stances.append(String(r["stance"]))):
 		return false

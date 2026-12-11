@@ -114,13 +114,13 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 		match String(e["type"]):
 			"front", "front_cleared":
 				# a line whose town lies ahead of its column (ruling 20 kept
-				# daily): army_supply_orders.csv front_news / front_cleared_news
+				# daily): order.supply.front_news / front_cleared_news
 				var key := "front_news" if String(e["type"]) == "front" else "front_cleared_news"
-				text = SupplyLines.event_words(repo, state, e, key) + "."
+				text = Msg.make("letter.supply.sentence", {"line": SupplyLines.event_words(repo, state, e, key)})
 				fact = _data_label(repo, key, fact)
 			"set_out":
 				# a supply warrant delivered: the wagons leave the town
-				text = SupplyLines.event_words(repo, state, e, "set_out_news") + "."
+				text = Msg.make("letter.supply.sentence", {"line": SupplyLines.event_words(repo, state, e, "set_out_news")})
 				fact = _data_label(repo, "set_out_news", fact)
 			"cut":
 				words["kingdom"] = String(e["by"])
@@ -180,11 +180,9 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 		MissiveLog.subject("regiment", first, -1, at), Msg.make("letter.title.conduct"), facts)
 
 
-## A supply event's label: its data row's (army_supply_orders.csv `label`) where
-## it has one, else the type's message.
-static func _data_label(repo: DataRepository, key: String, fallback: Variant) -> Variant:
-	var text := SupplyLines.words(repo, key, {}, "label")
-	return text if text != "" else fallback
+## A supply event's label: its row's (order.supply.<key>.label).
+static func _data_label(_repo: DataRepository, key: String, _fallback: Variant) -> Variant:
+	return SupplyLines.words(key, {}, "label")
 
 
 static func _fed_from(town: String) -> Dictionary:
