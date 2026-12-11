@@ -169,7 +169,7 @@ static func crown_record_of(state: GameState, code: String) -> Dictionary:
 ## The town a unit of the crown's besieges while it waits for its assault: in
 ## a record's `units` and that record's assault flag down; "" any other time.
 ## Such a unit makes no contact with the town's defenders (the mirror of
-## BattleSystem.siege_town_of).
+## BattleContacts.siege_town_of).
 static func investing(repo: DataRepository, state: GameState, code: String) -> String:
 	var rec := crown_record_of(state, code)
 	if rec.is_empty() or not storming(repo, state, code).is_empty():
@@ -271,7 +271,7 @@ static func _at_gate(repo: DataRepository, state: GameState, town: String, hosts
 		if state.regiments.has(c) and ArmySystem.fit_count(repo, state, c) > 0:
 			codes.append(c)
 	for c: String in codes:
-		if deployed_at(repo, state, c, town) and BattleSystem.town_contact(repo, state, town, c) == town:
+		if deployed_at(repo, state, c, town) and BattleContacts.town_contact(repo, state, town, c) == town:
 			return true
 	return false
 
@@ -464,7 +464,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 			for side: String in BattleSystem.SIDES:
 				for unit: String in bt.get(side, []):
 					if ArmySystem.realm_of(repo, unit, state) == attacker: winner = side
-			events.append(BattleSystem.call_off(state, int(bt["id"]), repo, winner))
+			events.append(BattleRetreat.call_off(state, int(bt["id"]), repo, winner))
 	var garrison := defenders_of(repo, state, town)
 	# the town's month, read before its manors move (the sack's measure)
 	var month := RaidSystem.month_of(repo, state, EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, town)) \
@@ -480,7 +480,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 		# a militia marches nowhere: it stands down once the record is gone
 		if ArmySystem.fit_count(repo, state, p) > 0 and TownMilitia.town_of(state, p) == "":
 			if state.regiments.has(p):
-				BattleSystem.march_out(repo, state, p, at)
+				BattleRetreat.march_out(repo, state, p, at)
 			out += 1
 	if defender != player:
 		for x: String in EnemyAi.host_codes(state):

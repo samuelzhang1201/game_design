@@ -75,7 +75,7 @@ func test_an_old_formation_courier_lapses_on_arrival() -> void:
 func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	var f := _unit_fixture()
 	f.battle.erase("formations")
-	var plain := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), false)
+	var plain := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), false)
 	BattleFormation.ensure(f.battle)
 	f.battle.formations.att.current = "wedge"
 	f.battle.formations.att.target = "line"
@@ -83,10 +83,10 @@ func test_saved_deployments_add_no_combat_factor_and_round_trip() -> void:
 	f.battle.unit_formations = {f.a: f.battle.formations.att.duplicate(true)}
 	f.battle.unit_formations[f.a].current = "line"
 	for attacking: bool in [false, true]:
-		var strength := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), attacking)
+		var strength := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), attacking)
 		assert_false(strength.factors.any(func(factor: Dictionary) -> bool:
 			return String(factor.source).begins_with("formation:")), "no formation factor")
-	assert_eq(BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), false), plain,
+	assert_eq(BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), false), plain,
 		"an old saved line and its disorder change nothing")
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(restored.battles[0].unit_formations, f.battle.unit_formations, "old records load unchanged")

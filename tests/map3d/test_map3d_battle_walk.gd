@@ -89,7 +89,7 @@ func test_entering_a_battle_walks_the_figures_in() -> void:
 	var block: Dictionary = layer.built_piece(foe)
 	assert_ne(block.get("layout", ""), "physical_groups")
 	var stood: Array = (block["figs"] as Array).map(func(fig: Node3D) -> Vector2: return Vector2(fig.global_position.x, fig.global_position.z))
-	assert_false(BattleSystem.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
 	var frozen := SaveLoad.state_hash(state)
 	layer.refresh()
 	var piece: Dictionary = layer.built_piece(foe)
@@ -136,7 +136,7 @@ func test_a_loaded_save_places_its_battle_without_a_walk() -> void:
 	layer.refresh()
 	assert_true(layer.built_piece(foe).has("seat_key"), "the block stood seated before the load")
 	var loaded := GameState.from_dict(state.to_dict())   # another state object: a save loaded
-	assert_false(BattleSystem.discover_contacts(repo, loaded).is_empty())
+	assert_false(BattleContacts.discover_contacts(repo, loaded).is_empty())
 	ctx.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece: Dictionary = layer.built_piece(foe)
@@ -240,7 +240,7 @@ func test_battle_figures_stand_on_a_hillside() -> void:
 	layer.bind(ctx)
 	layer.shown = true
 	layer.refresh()
-	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
 	var piece: Dictionary = layer.built_piece(foe)
 	assert_eq(piece.get("layout", ""), "physical_groups")

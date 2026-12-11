@@ -232,7 +232,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 			unit.camp_town = town if not battle else ""
 		units.append(unit)
 	for kind: String in repo.world_table("military", "unit_types"):
-		var amounts := BattleSystem.apportion(targets, int(parent.get(kind, 0)))
+		var amounts := BattleRounds.apportion(targets, int(parent.get(kind, 0)))
 		for i: int in children.size():
 			units[i][kind] = str(amounts[i])
 	for part: Dictionary in parts:
@@ -279,7 +279,7 @@ static func _split(repo: DataRepository, state: GameState, code: String, targets
 				entry.organization_reason = partition_reason()
 			table[children[i]] = entry
 	if state.unit_prize_gold.has(code):
-		var prizes := BattleSystem.apportion(targets, int(state.unit_prize_gold[code]))
+		var prizes := BattleRounds.apportion(targets, int(state.unit_prize_gold[code]))
 		for i: int in children.size(): state.unit_prize_gold[children[i]] = int(prizes[i])
 	LawSystem.inherit_unit_scopes(state, code, children)
 	for current: Dictionary in state.battles:
@@ -444,10 +444,10 @@ static func _quantities(out: Dictionary, old: Dictionary, weights: Array, index:
 		if key in ["supplies", "spoils", "plunder", "fee_milli", "buy_milli", "arrive_milli", "claim_milli", "skim_milli", "desert_rem", "run_supply_rem", "inventory", "inventories"] or key.begins_with("m_") or key.ends_with("_milli"):
 			if old[key] is Dictionary:
 				var amounts: Dictionary = {}
-				for sub: String in old[key]: amounts[sub] = BattleSystem.apportion(weights, int(old[key][sub]))[index]
+				for sub: String in old[key]: amounts[sub] = BattleRounds.apportion(weights, int(old[key][sub]))[index]
 				out[key] = amounts
 			elif old[key] is int or old[key] is float:
-				out[key] = BattleSystem.apportion(weights, int(old[key]))[index]
+				out[key] = BattleRounds.apportion(weights, int(old[key]))[index]
 
 static func _battle(repo: DataRepository, state: GameState, battle: Dictionary, code: String, children: Array) -> Variant:
 	var rows: Array = battle.get("groups", {}).get(code, [])
@@ -514,7 +514,7 @@ static func _projects(repo: DataRepository, state: GameState, code: String, chil
 		for arm: String in gear:
 			if not repo.world_table("military", "unit_types").has(arm) or not ArmySplit.is_whole_count(gear[arm]):
 				return Msg.diag("military_reorganization.invalid_pending_paid_equipment", {"detail": code})
-			var amounts := BattleSystem.apportion(weights, int(gear[arm]))
+			var amounts := BattleRounds.apportion(weights, int(gear[arm]))
 			for i: int in children.size(): allocations[children[i]][arm] = int(amounts[i])
 		project.equipment_by_unit = allocations
 		project.unit_codes = _expanded_codes(codes, code, children)

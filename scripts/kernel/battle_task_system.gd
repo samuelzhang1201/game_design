@@ -383,7 +383,7 @@ static func pursuit_walk(repo: DataRepository, state: GameState, unit: String,
 
 ## Credit metres a unit really walked to its received pursuit and check the
 ## bounds (route metres, region). True when the task became `bounded` now: a
-## marching unit then halts where it stands (BattleSystem.halt).
+## marching unit then halts where it stands (BattleContacts.halt).
 static func credit_pursuit(repo: DataRepository, state: GameState, unit: String, metres: int, boundary_reason: Variant = "") -> bool:
 	var ledger: Dictionary = state.unit_tasks.get(unit, {})
 	var record: Dictionary = ledger.get("orders", {}).get(String(ledger.get("current_id", "")), {})
@@ -406,7 +406,7 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 	_transition(state, record, "bounded", why)
 	var entry := Units.record(state, unit)
 	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
-		BattleSystem.halt(state, unit)
+		BattleContacts.halt(state, unit)
 	ArmyRoute.clear_route(entry)
 	ArmyRoute.drop_hold(entry)
 	entry.erase("departure")
@@ -473,7 +473,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 			if record["request"]["task"] == "flank" and (not Units.can_fight(repo, state, target_code) \
 					or bool(target.get("captured", false))):
 				_transition(state, record, "completed", Msg.make("army.task.enemy_cannot_fight"))
-				BattleSystem.halt(state, unit)
+				BattleContacts.halt(state, unit)
 				continue
 			record["track"] = {"x_m": there.x, "y_m": there.y, "day": today, "phase": "follow",
 				"search_until_day": 0, "done_day": today}
@@ -494,7 +494,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 				aim(repo, state, unit, entry, point)
 		elif phase == "search" and today > int(track["search_until_day"]):
 			_transition(state, record, "search_failed", Msg.make("army.task.search_found_nothing"))
-			BattleSystem.halt(state, unit)
+			BattleContacts.halt(state, unit)
 
 
 ## March the unit at `to`. A unit already marching is re-aimed in place (its
@@ -626,11 +626,11 @@ static func _flank_path(repo: DataRepository, state: GameState, unit: String, re
 ## Return true on the last reachable side point for the existing finite search.
 static func _aim_flank(repo: DataRepository, state: GameState, unit: String, record: Dictionary) -> bool:
 	if record.get("flank", {}).get("phase", "") == "contact":
-		BattleSystem.halt(state, unit)
+		BattleContacts.halt(state, unit)
 		return true
 	var path := _flank_path(repo, state, unit, record)
 	if path.is_empty():
-		BattleSystem.halt(state, unit)
+		BattleContacts.halt(state, unit)
 		return true
 	aim(repo, state, unit, Units.record(state, unit), path[0])
 	return false
@@ -640,7 +640,7 @@ static func _aim_flank(repo: DataRepository, state: GameState, unit: String, rec
 ## the task never automatically circles again, including synonymous receipts.
 static func deploy_flank(repo: DataRepository, state: GameState, battle: Dictionary, unit: String) -> bool:
 	note_interception(repo, state, battle, unit)
-	var action := BattleSystem.unit_action(repo, state, battle, unit)
+	var action := BattleRounds.unit_action(repo, state, battle, unit)
 	var record := task_by_id(state, String(action.get("task_id", "")))
 	if record.is_empty() or record["request"]["task"] != "flank" or record["request"]["target_unit"] == "":
 		return false

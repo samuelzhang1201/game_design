@@ -114,7 +114,7 @@ Derived indexes are never saved and are rebuilt when stale:
 - `MilitaryCommanders.__order`: a realm's officers in pick order, memoised in
   `repo.commander_order_cache`.
 - `Hazards` cell index, keyed by the state object and `state.hazards_rev`.
-- `BattleSystem.contact_scan`: per-scan bounds and distances for contact detection.
+- `BattleContacts.contact_scan`: per-scan bounds and distances for contact detection.
 
 ### 4.1 State caches and static state
 
@@ -181,7 +181,7 @@ fifth.
 | `COURIERS` | `CourierSystem.ride_day`: couriers move; a delivered order takes effect |
 | `AI_AND_SCOUT` | `EnemyAi.step_day`, `EnemyAi.think_day`, warnings as letters |
 | `SIGHTING_AND_INTEL_REFRESH` | `Sighting.scout_day` |
-| `FIXED_TACTICAL_SUBSTEPS` | `battle_substeps` substeps (default 10), each: `ArmyMarch.march_day_saved` (a slice of the day's march), `ArmyGround.reconcile`, `LawSystem.reconcile`, `KingSystem.step_substep`, `EnemyAi.arrival_substep`, contact detection (`BattleSystem.prepare_day` on substep 0, then `discover_contacts`); a new encounter may block for the player; then every live battle steps once (`BattleSystem.step_battle`, after a possible battle event offer). Then `BattleSystem.finish_day`. |
+| `FIXED_TACTICAL_SUBSTEPS` | `battle_substeps` substeps (default 10), each: `ArmyMarch.march_day_saved` (a slice of the day's march), `ArmyGround.reconcile`, `LawSystem.reconcile`, `KingSystem.step_substep`, `EnemyAi.arrival_substep`, contact detection (`BattleContacts.prepare_day` on substep 0, then `discover_contacts`); a new encounter may block for the player; then every live battle steps once (`BattleSystem.step_battle`, after a possible battle event offer). Then `BattleSystem.finish_day`. |
 | `SIEGES` | `SiegeSystem.settle_day` |
 | `RAIDS` | `RaidSystem.settle_day` |
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
@@ -201,7 +201,7 @@ a reason in the `TickReport`.
 
 ## 7. Subsystems
 
-Grouped by domain; one line each. The big files are `data_repository`, `battle_system`, `action_system`, `ledger_resolvers`,
+Grouped by domain; one line each. The big files are `data_repository`, `action_system`, `ledger_resolvers`,
 `battle_groups`, `map_objects`, `map_manors`, `enemy_ai`, `courier_system`.
 
 | Domain | Files | Responsibility |
@@ -217,7 +217,7 @@ Grouped by domain; one line each. The big files are `data_repository`, `battle_s
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
-| Battles | `battle_system`, `battle_groups`, `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
+| Battles | `battle_system` (a battle's life), `battle_rounds` (the arithmetic), `battle_contacts` (how battles begin), `battle_retreat` (how a side leaves), `battle_groups`, `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
 | Sieges and raids | `siege_system`, `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system` | sieges, raids, lost towns |
 | Enemy | `enemy_ai` | the raider hosts' minds |

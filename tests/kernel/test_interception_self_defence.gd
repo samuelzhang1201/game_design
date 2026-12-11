@@ -58,7 +58,7 @@ func _fixture() -> Dictionary:
 
 func test_interceptor_holds_real_flank_then_clearing_resumes_original_approach() -> void:
 	var f := _fixture()
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	var engine := TickEngine.new(f.repo)
 	assert_eq(Play.day(engine, f.state, true).status, "complete")
 	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE, "50 m contact pauses the 50 m daily approach")
@@ -85,7 +85,7 @@ func test_new_battle_does_not_replace_flank_with_side_attack_or_deployment() -> 
 	f.battle.id = 9479
 	f.battle.def = [f.interceptor]
 	BattleGroups.refresh(f.repo, f.state, f.battle)
-	var action := BattleSystem.unit_action(f.repo, f.state, f.battle, f.a)
+	var action := BattleRounds.unit_action(f.repo, f.state, f.battle, f.a)
 	assert_eq(action.kind, "hold", "an interception battlefield cannot inherit its side attack")
 	assert_eq(action.task_id, "flank")
 	assert_false(action.has("pursuit_target"))
@@ -97,7 +97,7 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 	var f := _fixture()
 	f.state.unit_tasks[f.a].orders.flank.status = "search_failed"
 	f.state.unit_tasks[f.a].orders.flank.reason = "The finite search found nothing"
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	BattleGroups.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE)
 	f.state.battles.clear()
@@ -108,7 +108,7 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 	f.state.battles = [f.battle]
 	f.state.unit_tasks[f.a].orders.flank.status = "received"
 	f.state.regiments[f.a]["battle_retreat"] = true
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "retreat")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "retreat")
 	f.state.regiments[f.a].erase("battle_retreat")
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "cancel", "unit": f.a,
 		"battle_id": 9478, "task": "cancel"}).status, "pending")
@@ -126,10 +126,10 @@ func test_only_actual_contact_obstructs_and_withdrawing_interceptor_grants_no_pu
 			BASE + Vector2i(0, -offset) - Units.at_m(f.repo, f.state, f.interceptor))
 		BattleGroups.refresh(f.repo, f.state, f.battle)
 		var before: Dictionary = f.state.to_dict()
-		assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold" if offset == 100 else "attack")
+		assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold" if offset == 100 else "attack")
 		assert_eq(f.state.to_dict(), before, "contact/action queries never write receipts or RNG")
 	f.state.foes[f.interceptor]["battle_retreat"] = true
-	var action := BattleSystem.unit_action(f.repo, f.state, f.battle, f.a)
+	var action := BattleRounds.unit_action(f.repo, f.state, f.battle, f.a)
 	assert_eq(action.kind, "attack", "original flank may continue when interceptor withdraws")
 	assert_false(action.has("pursuit_target"))
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def", f.interceptor).kind, "withdrawal")
@@ -172,11 +172,11 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 	f.state.battles.clear()
 	BattleTaskSystem.track_day(f.repo, f.state)
 	var known: Dictionary = BattleTaskSystem.current(f.state, f.a).flank.known.duplicate(true)
-	BattleSystem.detect_contacts(f.repo, f.state)
+	BattleContacts.detect_contacts(f.repo, f.state)
 	var encounter := BattleSystem.battle_of(f.state, f.a)
 	assert_false(encounter.is_empty())
 	assert_ne(int(encounter.get("id", -1)), 9478)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, encounter, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, encounter, f.a).kind, "hold")
 	assert_eq(Play.day(TickEngine.new(f.repo), f.state, true).status, "complete")
 	var task := BattleTaskSystem.current(f.state, f.a)
 	assert_true(task.get("obstruction", {}).get("active", false))

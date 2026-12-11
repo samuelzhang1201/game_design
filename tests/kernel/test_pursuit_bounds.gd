@@ -210,7 +210,7 @@ func test_region_does_not_block_self_defence_or_change_the_receipt() -> void:
 	var f := _group_fixture([1])
 	f.battle.actions.def.kind = "attack"
 	var receipt := BattleTaskSystem.current(f.state, f.a)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	assert_eq(BattleGroups.engaged_permille(f.repo, f.state, f.battle, f.a), 1000)
 	assert_eq(BattleTaskSystem.current(f.state, f.a), receipt)
 
@@ -236,7 +236,7 @@ func test_outside_group_can_defend_against_an_interceptor_without_pursuing() -> 
 	f.battle.actions.def.kind = "attack"
 	f.state.foes[f.enemy]["battle_retreat"] = true
 	f.battle.groups[interceptor] = [{"count": 50, "role": "front", "x_m": 1, "y_m": 0}]
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
 	assert_eq(BattleGroups.engaged_permille(f.repo, f.state, f.battle, f.a), 1000,
 		"the out-of-region group still defends against real attacking contact")
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def", f.enemy).kind, "withdrawal",
@@ -244,7 +244,7 @@ func test_outside_group_can_defend_against_an_interceptor_without_pursuing() -> 
 
 func test_pending_action_keeps_its_received_region_through_replacement_and_json() -> void:
 	var f := _group_fixture([-1])
-	f.battle["pending_round"] = {"unit_actions": {f.a: BattleSystem.unit_action(f.repo, f.state, f.battle, f.a)}}
+	f.battle["pending_round"] = {"unit_actions": {f.a: BattleRounds.unit_action(f.repo, f.state, f.battle, f.a)}}
 	assert_eq(_receive(f, "other-region", {"region": f.outside}).status, "received")
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(back.battles[0].pending_round.unit_actions[f.a].pursuit_region, f.inside)

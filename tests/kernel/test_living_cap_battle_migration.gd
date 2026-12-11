@@ -199,13 +199,13 @@ func test_no_task_child_uses_defensive_strength_under_attacking_side() -> void:
 	var children := _children()
 	if children.size() != 2: return
 	var child: String = children[1]
-	var strength := BattleSystem.unit_strength(repo, state, child, Callable(), true)
+	var strength := BattleRounds.unit_strength(repo, state, child, Callable(), true)
 	assert_false(strength.has("error"), str(strength))
 	assert_true(strength.factors.any(func(f: Dictionary) -> bool: return f.source == "stance:defence"))
 	assert_true(strength.factors.any(func(f: Dictionary) -> bool: return f.source == "camp:defence"))
-	var defence := BattleSystem.unit_strength(repo, state, child, Callable(), false)
+	var defence := BattleRounds.unit_strength(repo, state, child, Callable(), false)
 	assert_eq(strength, defence, "A held child's strength cannot inherit its side's attack flag")
-	assert_eq(BattleSystem.side_power(repo, state, [child], Callable(), true), defence.power)
+	assert_eq(BattleRounds.side_power(repo, state, [child], Callable(), true), defence.power)
 	assert_true(BattleTaskSystem.current(state, child).is_empty(), "No synthetic task is needed for defence")
 
 func test_partitioned_rows_survive_refresh_and_json_without_movement() -> void:

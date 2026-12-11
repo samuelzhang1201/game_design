@@ -74,7 +74,7 @@ static func personnel_by_arm(repo: DataRepository, state: GameState, realm: Stri
 		var weights: Array = []
 		for arm: String in arms:
 			weights.append(int(float(reg_row.get(arm, 0))) * int(repo.world_row("military", "unit_types", arm).get("crew", 0)))
-		var shares := BattleSystem.apportion(weights, people)
+		var shares := BattleRounds.apportion(weights, people)
 		for i in arms.size():
 			counts[arms[i]] += int(shares[i])
 	return counts

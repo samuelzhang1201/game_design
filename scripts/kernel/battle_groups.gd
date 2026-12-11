@@ -800,7 +800,7 @@ static func engaged_counts(repo: DataRepository, state: GameState, battle: Dicti
 		return Vector2i.ZERO
 	var reach := int(repo.bal("battle_group_contact_m"))
 	var grid := MarchPath.of_pack(repo)
-	var action := BattleSystem.unit_action(repo, state, battle, code)
+	var action := BattleRounds.unit_action(repo, state, battle, code)
 	var region := String(action.get("pursuit_region", "")) if action["kind"] == "attack" else ""
 	var foes: Array = battle["def" if side == "att" else "att"] if pursuit_target == "" else [pursuit_target]
 	var fit := 0
@@ -818,7 +818,7 @@ static func engaged_counts(repo: DataRepository, state: GameState, battle: Dicti
 			if not inside:
 				if pursuit_target != "":
 					continue
-				var incoming := BattleSystem.unit_action(repo, state, battle, foe)
+				var incoming := BattleRounds.unit_action(repo, state, battle, foe)
 				if incoming["kind"] != "attack":
 					continue
 			for other: Dictionary in battle["groups"].get(foe, []):
@@ -868,7 +868,7 @@ static func _close_front(repo: DataRepository, state: GameState, battle: Diction
 	if not own.ok: return {"target": from}
 	var side := BattleRules.side_of(battle, code)
 	# Only a unit in the round is closed on: one standing off is out of it.
-	var enemies: Array = BattleSystem.participants(repo, state, battle, "def" if side == "att" else "att")
+	var enemies: Array = BattleRounds.participants(repo, state, battle, "def" if side == "att" else "att")
 	enemies.sort()
 	var best := INF
 	var row_from := {}
@@ -978,11 +978,11 @@ static func meeting(repo: DataRepository, state: GameState, battle: Dictionary, 
 	var joined := int(battle.get("rounds", 0)) > 0
 	var free: Array = []
 	for side: String in BattleSystem.SIDES:
-		var clear: Array = BattleSystem.participants(repo, state, battle, side)
+		var clear: Array = BattleRounds.participants(repo, state, battle, side)
 		if clear.is_empty(): return lines   # no round without a unit of each side in it
 		for code: String in clear:
 			if BattleRanged.share(repo, state, code) >= ranged: continue
-			var action := BattleSystem.unit_action(repo, state, battle, code)
+			var action := BattleRounds.unit_action(repo, state, battle, code)
 			var attacks: bool = action["kind"] == "attack" and not action.has("pursuit_target")
 			joined = joined or attacks
 			var task := BattleTaskSystem.current(state, code)
@@ -1102,7 +1102,7 @@ static func _deploy_steps(repo: DataRepository, state: GameState, battle: Dictio
 			continue
 		var from := Units.at_m(repo, state, code)
 		var to: Vector2i = targets[code]
-		var action := BattleSystem.unit_action(repo, state, battle, code)
+		var action := BattleRounds.unit_action(repo, state, battle, code)
 		# An engaged unit holds its ground; one standing off draws back to its line.
 		if engaged_counts(repo, state, battle, code).x > 0 and Msg.is_blank(standing_off(repo, state, battle, code)): continue
 		var ranged_standoff: bool = action["kind"] == "attack" and not action.has("pursuit_target") \

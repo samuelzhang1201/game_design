@@ -10,7 +10,7 @@ func _fixture() -> Dictionary:
 		row.radius_m = 20
 		row.pitch_m = 80
 	var state := Scenario.contact(repo, 10)
-	BattleSystem.detect_contacts(repo, state)
+	BattleContacts.detect_contacts(repo, state)
 	var battle: Dictionary = state.battles[0]
 	# Retreat arithmetic uses a melee attacker; ranged geometry is tested separately.
 	for attacker: String in battle.att:
@@ -43,7 +43,7 @@ func _fixture() -> Dictionary:
 	# Face the compact fronts across the legal homeward route, so withdrawal
 	# travels away from both opponents and allies rather than through a friend.
 	var probe := GameState.from_dict(state.to_dict())
-	assert_true(BattleSystem.fall_back(repo, probe, unit, probe.battles[0]))
+	assert_true(BattleRetreat.fall_back(repo, probe, unit, probe.battles[0]))
 	var destination := Units.record(probe, unit)
 	var away := Vector2(Vector2i(int(destination.dest_x_m), int(destination.dest_y_m)) - at).normalized()
 	var across := Vector2(-away.y, away.x)
@@ -140,7 +140,7 @@ func test_cancel_and_replacement_do_not_reverse_physical_withdrawal_or_repeat_lo
 	_receive(f, "attack")
 	f.state.day += 1
 	_fight(f)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.unit).kind, "retreat")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.unit).kind, "retreat")
 	assert_eq(int(entry.supplies), food)
 	assert_eq(int(entry.morale), morale)
 	assert_eq(Vector2i(int(entry.dest_x_m), int(entry.dest_y_m)), destination)
@@ -219,13 +219,13 @@ func test_frozen_round_waits_to_start_newly_received_retreat() -> void:
 	_issue(f, "withdraw")
 	f.battle.pending_round = {"unit_actions": {f.unit: {"kind": "hold", "task_id": "", "reason": "Frozen hold"}}}
 	_receive(f, "withdraw")
-	BattleSystem.exits(f.repo, f.state, f.battle, "none", 500)
+	BattleRetreat.exits(f.repo, f.state, f.battle, "none", 500)
 	assert_false(bool(f.state.regiments[f.unit].get("battle_retreat", false)))
 	f.battle.pending_round = {"roll": 17}
-	BattleSystem.exits(f.repo, f.state, f.battle, "none", 500)
+	BattleRetreat.exits(f.repo, f.state, f.battle, "none", 500)
 	assert_false(bool(f.state.regiments[f.unit].get("battle_retreat", false)), "legacy rounds also keep their actions")
 	f.battle.erase("pending_round")
-	BattleSystem.exits(f.repo, f.state, f.battle, "none", 500)
+	BattleRetreat.exits(f.repo, f.state, f.battle, "none", 500)
 	assert_true(bool(f.state.regiments[f.unit].get("battle_retreat", false)))
 
 func test_cancellation_before_execution_and_live_incapacity_prevent_start() -> void:
@@ -242,7 +242,7 @@ func test_cancellation_before_execution_and_live_incapacity_prevent_start() -> v
 	f.state.regiments[f.unit].captured = true
 	_fight(f)
 	assert_false(bool(f.state.regiments[f.unit].get("battle_retreat", false)))
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.unit).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.unit).kind, "hold")
 
 func test_retreating_recipient_does_not_cancel_allied_attack_or_pay_attack_supplies() -> void:
 	var f := _fixture()
@@ -252,7 +252,7 @@ func test_retreating_recipient_does_not_cancel_allied_attack_or_pay_attack_suppl
 		"battle_id": int(f.battle.id), "task": "advance"}).get("status"), "pending")
 	_receive(f, "ally")
 	_fight(f)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.other).kind, "attack")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.other).kind, "attack")
 	assert_eq(int(f.battle.rounds), 1)
 	var costs: Array = f.state.military_events.values().filter(func(e: Dictionary) -> bool:
 		return e.get("request", {}).get("kind") == "battle_round")
@@ -313,7 +313,7 @@ func test_live_withdrawal_moves_groups_but_preview_does_not() -> void:
 		assert_eq(f.battle.group_anchor_m[f.unit], [f.at.x + dx, f.at.y + dy])
 
 
-## BattleSystem.fall_back's choice as first written: EVERY town the kingdom holds beyond the
+## BattleRetreat.fall_back's choice as first written: EVERY town the kingdom holds beyond the
 ## battle's reach tested for a way through, the nearest of those kept (ties: the town code).
 func _fall_back_reference(repo: DataRepository, state: GameState, code: String, place: Vector2i) -> Variant:
 	var kingdom := String(Units.row(repo, code, state).get("kingdom_code", ""))
@@ -362,7 +362,7 @@ func test_fall_back_takes_the_nearest_reachable_town_without_searching_them_all(
 		var place := here + Vector2i(500, 0)
 		var probe := GameState.from_dict(state.to_dict())
 		var before := grid._found.size()
-		var went := BattleSystem.fall_back(repo, probe, code, {"place_x_m": place.x, "place_y_m": place.y})
+		var went := BattleRetreat.fall_back(repo, probe, code, {"place_x_m": place.x, "place_y_m": place.y})
 		searched += grid._found.size() - before
 		before = grid._found.size()
 		var want: Variant = _fall_back_reference(repo, state, code, place)

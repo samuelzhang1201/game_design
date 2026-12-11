@@ -85,7 +85,7 @@ func test_freeze_records_parties_and_join_appends() -> void:
 	var e: Dictionary = f.state.regiments[f.p3]
 	e["x_m"] = 0
 	e["y_m"] = 100
-	assert_true(BattleSystem.join(f.repo, f.state, 3, f.p3, "def"))
+	assert_true(BattleContacts.join(f.repo, f.state, 3, f.p3, "def"))
 	assert_eq(b.parley.parties.def, [f.p1, f.p3])
 
 func test_old_parley_without_parties_defaults_to_current_members_and_roundtrips() -> void:
@@ -121,8 +121,8 @@ func test_merged_withdrawal_removes_only_the_bound_opponents_share() -> void:
 	for survivor: int in [1, 2]:
 		var f := _withdrawal_fixture(survivor)
 		var b: Dictionary = f.state.battles[0]
-		var power1 := BattleSystem.side_power(f.repo, f.state, [f.f1], Callable(), false, b[BattleRules.side_of(b, f.p1)])
-		var power2 := BattleSystem.side_power(f.repo, f.state, [f.f2], Callable(), false, b[BattleRules.side_of(b, f.p1)])
+		var power1 := BattleRounds.side_power(f.repo, f.state, [f.f1], Callable(), false, b[BattleRules.side_of(b, f.p1)])
+		var power2 := BattleRounds.side_power(f.repo, f.state, [f.f2], Callable(), false, b[BattleRules.side_of(b, f.p1)])
 		assert_gt(power1, 0)
 		assert_eq(power1, power2, "equal incoming power gives equal shares")
 		# Withdrawal 600 * unbound half = 300; the unrelated ally keeps all 600.
@@ -191,8 +191,8 @@ func test_withdrawal_protection_uses_power_shares_and_zero_power_is_defined() ->
 	var b: Dictionary = f.state.battles[0]
 	Personnel.replace(f.repo, f.state, f.f1, 80)
 	var own: Array = b[BattleRules.side_of(b, f.p1)]
-	assert_eq(BattleSystem.side_power(f.repo, f.state, [f.f1], Callable(), false, own), 80)
-	assert_eq(BattleSystem.side_power(f.repo, f.state, [f.f2], Callable(), false, own), 40)
+	assert_eq(BattleRounds.side_power(f.repo, f.state, [f.f1], Callable(), false, own), 80)
+	assert_eq(BattleRounds.side_power(f.repo, f.state, [f.f2], Callable(), false, own), 40)
 	assert_eq(_loss(f, f.p1), 200, "600 *40/(80 +40) =200")
 	assert_eq(_loss(f, f.p2), 600)
 	Personnel.replace(f.repo, f.state, f.f1, 0)

@@ -1,5 +1,5 @@
 extends GutTest
-## BattleSystem.town_contact_at's distance bound (#490, M5): past any two units'
+## BattleContacts.town_contact_at's distance bound (#490, M5): past any two units'
 ## clearance radii and the touch, no town contact is possible, so the scan stops
 ## there. Checked against the formula without the bound for every town and foe.
 
@@ -28,14 +28,14 @@ func test_the_bound_never_changes_a_town_contact() -> void:
 	for name: String in ["opening", "battle"]:
 		var repo := Corpus.repo_for(name)
 		var s := Corpus.build(name)
-		var scan := BattleSystem.contact_scan(repo)
+		var scan := BattleContacts.contact_scan(repo)
 		for f: String in s.foes:
 			var at := ArmyRoute.position_of(repo, s, Units.row(repo, f, s))
 			for town: String in repo.burgs:
 				var want := _unbounded(repo, s, town, f)
 				if want != "":
 					contacts += 1
-				assert_eq(BattleSystem.town_contact_at(repo, s, town, f, at, scan), want, "%s: %s|%s" % [name, town, f])
+				assert_eq(BattleContacts.town_contact_at(repo, s, town, f, at, scan), want, "%s: %s|%s" % [name, town, f])
 	assert_gt(contacts, 0, "some foe touches a town")
 
 
@@ -54,4 +54,4 @@ func test_a_foe_just_past_the_town_reach_still_touches_within_the_radii() -> voi
 		s.foes[f]["x_m"] = place.x
 		s.foes[f]["y_m"] = place.y
 		var at := ArmyRoute.position_of(repo, s, Units.row(repo, f, s))
-		assert_eq(BattleSystem.town_contact_at(repo, s, town, f, at), _unbounded(repo, s, town, f), "%d m past the reach" % extra_m)
+		assert_eq(BattleContacts.town_contact_at(repo, s, town, f, at), _unbounded(repo, s, town, f), "%d m past the reach" % extra_m)

@@ -3037,3 +3037,28 @@ hashes before and after.
 - `ArmySystem.<f>` for a moved function is `<Class>.<f>` (the table); the `ORDER_*` and
   `STANCE_DEFAULT` constants stay on `ArmySystem`. Run the script from #595 on the
   branch, or rename from the table.
+
+## Split 2 — `battle_system.gd` by responsibility
+
+**Date:** 2026-12-11. Issue #595.
+
+`BattleSystem` (1,509 lines) keeps a battle's life: stances, lookup, `step_battle`,
+`fight`, the day's settlement and a battle's close (486 lines). The rest moved,
+unchanged, by the script in #595:
+
+| Class | Public functions now there |
+|---|---|
+| `BattleRounds` | `eff_permille`, `tier_of`, `odds_permille`, `unit_action`, `participants`, `attack_supply`, `side_power`, `unit_strength`, `split_losses`, `apportion`, `apply_round` |
+| `BattleContacts` | `siege_town_of`, `town_contact`, `town_contact_at`, `contact_scan`, `halt`, `side_for`, `join`, `detect_contacts`, `detect`, `contact_skeleton_candidate`, `start_battle`, `prepare_day`, `discover_contacts` |
+| `BattleRetreat` | `homeward`, `withdraw_homeward`, `mark_rout`, `stop_withdrawal`, `may_withdraw`, `separated`, `start_retreat`, `exit_why`, `exits`, `fall_back`, `march_out`, `call_off` |
+
+Four helpers another class now calls are public: `BattleSystem.close` (was `_end`) and
+`stance_row`, `BattleRetreat.withdraw_homeward` and `mark_rout`. `test_message_guard`'s
+diagnostics list covers the three new files. `tools/state_golden.gd -- --days 20` prints
+the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `BattleSystem.<f>` for a moved function is `<Class>.<f>` (the table); run the script
+  from #595 with `battle.json`, or rename from the table.
+

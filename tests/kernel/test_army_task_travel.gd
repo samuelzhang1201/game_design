@@ -235,7 +235,7 @@ func test_battle_pause_discards_packed_search_departure_after_json() -> void:
 	ArmyTasks.step_day(repo, s)
 	assert_true(s.regiments[code].has("departure"))
 	s.battles.append({"id": 1, "att": [code], "def": ["foe"]})
-	BattleSystem.halt(s, code)
+	BattleContacts.halt(s, code)
 	s.day += 1
 	ArmyTasks.step_day(repo, s)
 	assert_eq(_unit().get("phase", ""), "paused_battle")

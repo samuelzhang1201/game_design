@@ -125,7 +125,7 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 		assigned[person] = true
 		appointments[code] = person
 		var family := (state.characters[person] as Character).family_name
-		var nobles := BattleSystem.apportion(weights, int(composition["noble_troops"]) + 1)
+		var nobles := BattleRounds.apportion(weights, int(composition["noble_troops"]) + 1)
 		var officer_placed := false
 		for i: int in rows.size():
 			var origin: Dictionary = rows[i]
@@ -167,7 +167,7 @@ static func _origins(repo: DataRepository, state: GameState, unit: Dictionary) -
 			weights.append(int(people) * roundi(rate * RATE_SCALE))
 		if int(weights[0]) + int(weights[1]) == 0:
 			return {"error": Msg.diag("military_bootstrap.no_supported_population_origin", {"detail": arm + " in " + province})}
-		var shares := BattleSystem.apportion(weights, count * crew)
+		var shares := BattleRounds.apportion(weights, count * crew)
 		for i: int in Population.FIELDS.size():
 			if int(shares[i]) <= 0:
 				continue
@@ -286,7 +286,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 		for origin: Dictionary in rows:
 			remaining.append(int(origin["count"]))
 		for status: String in statuses:
-			var allocation := BattleSystem.apportion(remaining, int(statuses[status]))
+			var allocation := BattleRounds.apportion(remaining, int(statuses[status]))
 			for i: int in rows.size():
 				var count := int(allocation[i])
 				if count > 0:
@@ -298,7 +298,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 			if share < 0 or share > cap or cap <= 0 or cap > 1000:
 				return {"error": Msg.diag("military_bootstrap.invalid_noble_share_saved_survivors")}
 			@warning_ignore("integer_division")
-			var nobles := BattleSystem.apportion(remaining, maxi(1, fit * share / 1000))
+			var nobles := BattleRounds.apportion(remaining, maxi(1, fit * share / 1000))
 			var family := (candidate.characters[person] as Character).family_name
 			var placed := false
 			for i: int in rows.size():

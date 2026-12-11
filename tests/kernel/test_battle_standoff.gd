@@ -410,7 +410,7 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 	var at := Units.at_m(repo, state, player)
 	for code: String in state.foes:
 		Play.place(repo, state, code, at + Vector2i(102, 0), ArmySystem.ORDER_STANDBY)
-	BattleSystem.detect_contacts(repo, state)
+	BattleContacts.detect_contacts(repo, state)
 	var battle: Dictionary = state.battles[0]
 	battle["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "attack"}}
 	for entry: Dictionary in state.regiments.values() + state.foes.values():

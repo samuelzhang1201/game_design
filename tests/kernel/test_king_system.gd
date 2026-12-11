@@ -270,18 +270,18 @@ func test_passive_king_support_is_derived_and_disappears_when_out_of_range() -> 
 	state.battles = [{"id": 98, "att": [code], "def": [], "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": pos.x, "place_y_m": pos.y, "town": ""}]
 	state.king_state["x_m"] += int(repo.bal("king_command_radius_m")) + 1
-	var base := BattleSystem.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true)
+	var base := BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true)
 	state.king_state["x_m"] = pos.x
 	var before_morale := int(state.regiments[code]["morale"])
-	var with_king := BattleSystem.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true)
+	var with_king := BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true)
 	assert_gt(with_king, base)
 	assert_eq(int(state.regiments[code]["morale"]), before_morale, "support is not accumulated in saved morale")
 	for i in 10:
-		assert_gt(BattleSystem.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true), base)
+		assert_gt(BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true), base)
 	assert_eq(int(state.regiments[code]["morale"]), before_morale)
 	state.king_state["x_m"] += int(repo.bal("king_command_radius_m")) + 1
 	assert_eq(KingSystem.morale_support(repo, state, code), 0)
-	assert_eq(BattleSystem.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true), base)
+	assert_eq(BattleRounds.side_power(repo, state, [code], func(_c: String) -> String: return "steady", true), base)
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")

@@ -157,7 +157,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 					seen["mode_at_fall"] = String(s.ai_hosts[main]["mode"])
 					seen["crown_held_at_fall"] = EnemyAi.target_held(repo, s, "town", String(seen["town"]))
 					for code: String in EnemyAi.live_regiments(repo, s, main):
-						if BattleSystem.town_contact(repo, s, String(seen["town"]), code) == String(seen["town"]):
+						if BattleContacts.town_contact(repo, s, String(seen["town"]), code) == String(seen["town"]):
 							seen["gate_at_fall"] = true
 				"defeat_town_lost":
 					seen["defeat"] = e
@@ -174,7 +174,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 				if String(left["why"]) == "withdrawn" and String(s.foes.get(code, {}).get("host", "")) == main:
 					var enemy_side := "def" if left["side"] == "att" else "att"
 					seen["main_withdrawals"].append({"code": code, "day": today,
-						"separated": BattleSystem.separated(repo, s, code, e.get(enemy_side, []))})
+						"separated": BattleRetreat.separated(repo, s, code, e.get(enemy_side, []))})
 			var k := String(e.get("kind", ""))
 			var participants: Array = (e.get("att", []) as Array) + (e.get("def", []) as Array)
 			var main_present := participants.any(func(c: String) -> bool:
@@ -219,7 +219,7 @@ func _main_in_contact(s: GameState, main: String) -> bool:
 			for code: String in battle[side]:
 				if String(s.foes.get(code, {}).get("host", "")) == main \
 						and Units.can_fight(repo, s, code) \
-						and not BattleSystem.separated(repo, s, code, opposition):
+						and not BattleRetreat.separated(repo, s, code, opposition):
 					return true
 	return false
 

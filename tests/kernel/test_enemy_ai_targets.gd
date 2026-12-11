@@ -465,9 +465,9 @@ func test_engage_threshold() -> void:
 		_place_mine(s, c, at + Vector2i(3000, 0), ArmySystem.ORDER_STANDBY)
 	var live := EnemyAi.live_regiments(repo, s, host)
 	var stance := func(c: String) -> String: return BattleSystem.stance_of(s, c)
-	var att := BattleSystem.side_power(repo, s, live, stance, true, mine)
-	var def := BattleSystem.side_power(repo, s, mine, stance, false, live)
-	var odds := BattleSystem.odds_permille(att, def)
+	var att := BattleRounds.side_power(repo, s, live, stance, true, mine)
+	var def := BattleRounds.side_power(repo, s, mine, stance, false, live)
+	var odds := BattleRounds.odds_permille(att, def)
 	assert_gt(odds, 0)
 	assert_lt(odds, 1000)
 	repo.ai_doctrines["main"]["engage_odds_permille"] = odds
@@ -848,7 +848,7 @@ func test_reserve_follows_main_every_day() -> void:
 
 
 func test_a_halted_column_of_an_advancing_host_marches_on() -> void:
-	# a battle halts a column where it stands (BattleSystem.halt); once free,
+	# a battle halts a column where it stands (BattleContacts.halt); once free,
 	# its host sends it on for the target the next day
 	var host := _host("main")
 	var s := _field(_appear(host))

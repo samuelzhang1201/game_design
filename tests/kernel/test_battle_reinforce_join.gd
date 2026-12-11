@@ -82,7 +82,7 @@ func test_reinforcement_within_contact_reach_joins_at_the_line_end() -> void:
 	_arrive(f, reach - 200)
 	var held_a := _at(f, f.a)
 	var rows_a: Array = f.battle.groups[f.a].duplicate(true)
-	BattleSystem.detect_contacts(f.repo, f.state)
+	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1, "no second battle")
 	assert_true(f.b in f.battle.att, "the same-side unit joined the running battle")
 	assert_eq(_at(f, f.a), held_a, "a formed unit never shifts for the newcomer")
@@ -116,13 +116,13 @@ func _past_rows(f: Dictionary, beyond: int) -> void:
 func test_reinforcement_at_contact_reach_of_a_row_joins() -> void:
 	var f := _fixture()
 	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
-	BattleSystem.detect_contacts(f.repo, f.state)
+	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(f.b in f.battle.att, "inclusive reach to the battle's nearest row: it joins")
 
 func test_reinforcement_beyond_contact_reach_does_not_join() -> void:
 	var f := _fixture()
 	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)) + 1)
-	BattleSystem.detect_contacts(f.repo, f.state)
+	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_false(f.b in f.battle.att, "a metre too far: it does not join")
 	assert_eq(f.state.battles.size(), 1)
 
@@ -130,7 +130,7 @@ func test_reinforcement_beyond_contact_reach_does_not_join() -> void:
 func test_joined_state_survives_json() -> void:
 	var f := _fixture()
 	_arrive(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)) - 200)
-	BattleSystem.detect_contacts(f.repo, f.state)
+	BattleContacts.detect_contacts(f.repo, f.state)
 	_day(f)
 	assert_true(f.b in f.battle.att)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
@@ -153,6 +153,6 @@ func test_marching_reinforcement_reaches_and_joins() -> void:
 	for i in 20:
 		if f.b in f.battle.att: break
 		ArmyMarch.march_day(f.repo, f.state)
-		BattleSystem.detect_contacts(f.repo, f.state)
+		BattleContacts.detect_contacts(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1, "no second battle")
 	assert_true(f.b in f.battle.att, "the column that marched in joined")

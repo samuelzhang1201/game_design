@@ -72,7 +72,7 @@ func test_battle_round_failure_leaves_both_sides_and_morale_unchanged() -> void:
 	var before := state.to_dict()
 	var tier := {"attacker_loss_permille": 100, "defender_loss_permille": 100,
 		"wounded_share_permille": 0, "attacker_morale": -10, "defender_morale": -10}
-	var result := BattleSystem.apply_round(repo, state, [p], [f], tier, "invalid defender population", Callable(), "invalid-round")
+	var result := BattleRounds.apply_round(repo, state, [p], [f], tier, "invalid defender population", Callable(), "invalid-round")
 	assert_true(result.has("error"))
 	assert_eq(state.to_dict(), before)
 

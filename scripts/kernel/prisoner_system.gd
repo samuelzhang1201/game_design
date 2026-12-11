@@ -13,7 +13,7 @@ static func allocate(participants: Dictionary, count: int) -> Dictionary:
 	var weights: Array = []
 	for code: String in codes:
 		weights.append(int(participants[code]))
-	var shares := BattleSystem.apportion(weights, count)
+	var shares := BattleRounds.apportion(weights, count)
 	var result: Dictionary = {}
 	for i: int in codes.size():
 		result[codes[i]] = int(shares[i])

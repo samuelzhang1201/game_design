@@ -37,7 +37,7 @@ extends RefCounted
 const RAID := "RAID"
 const ADVANCE := "ADVANCE"
 const KIND := "Raided"
-## How a column leaves a battle beaten (BattleSystem.exit_why).
+## How a column leaves a battle beaten (BattleRetreat.exit_why).
 const BEATEN := ["rout", "retreat", "broken"]
 
 
@@ -274,7 +274,7 @@ static func _take(repo: DataRepository, state: GameState, h: String) -> Dictiona
 
 
 ## Loads the take's food into the host's live columns by their free room (never
-## past army_supply_max_days, BattleSystem.apportion); {units, gold}.
+## past army_supply_max_days, BattleRounds.apportion); {units, gold}.
 static func _feed(repo: DataRepository, state: GameState, h: String, take: int) -> Dictionary:
 	var gp := int(repo.bal("army_supply_gold_permille"))
 	var units := food_units(take, int(repo.bal("raid_supply_permille")), gp)
@@ -288,7 +288,7 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 		rooms.append(free)
 		room += free
 	var carried := mini(units, room)
-	var shares := BattleSystem.apportion(rooms, carried)
+	var shares := BattleRounds.apportion(rooms, carried)
 	for i in live.size():
 		var e: Dictionary = state.foes[live[i]]
 		e["supplies"] = int(e["supplies"]) + int(shares[i])

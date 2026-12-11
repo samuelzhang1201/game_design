@@ -96,14 +96,14 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 		return out
 	if not Msg.is_blank(BattleGroups.standing_off(repo, state, battle, code)):
 		return out   # out of the round: it neither shoots nor shoots back
-	var action := BattleSystem.unit_action(repo, state, battle, code)
+	var action := BattleRounds.unit_action(repo, state, battle, code)
 	var in_melee := touching(repo, battle, code, state)
 	if (action["kind"] == "retreat" and not (incoming_context and in_melee)) or (not in_melee and battle.get("reserves", {}).has(code) and action["task_id"] == ""):
 		return out
 	var task := BattleTaskSystem.current(state, code)
 	var designated := String(task.get("request", {}).get("target_unit", "")) if action["task_id"] != "" else ""
 	var opponents := battle if opposing_battle.is_empty() else opposing_battle.duplicate(true)
-	var friendly := side if opposing_battle.is_empty() else BattleSystem.side_for(state, opponents, code)
+	var friendly := side if opposing_battle.is_empty() else BattleContacts.side_for(state, opponents, code)
 	var other := "def" if friendly == "att" else "att"
 	var close := int(repo.bal("battle_group_contact_m"))
 	var sight := int(repo.bal("ai_sight_km" if ArmySystem.is_foe(state, code) else "player_sight_km") * 1000)
@@ -134,7 +134,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 		for foe: String in opponents[other]:
 			if target != "" and target != foe:
 				continue
-			var foe_attacks: bool = BattleSystem.unit_action(repo, state, opponents, foe)["kind"] == "attack"
+			var foe_attacks: bool = BattleRounds.unit_action(repo, state, opponents, foe)["kind"] == "attack"
 			var self_defence: bool = in_melee and foe_attacks
 			# Return fire: a holder shoots back at a same-field foe that attacks.
 			var returning: bool = not in_melee and foe_attacks and action["kind"] != "attack" and opposing_battle.is_empty()
@@ -157,7 +157,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 				continue
 			var withdrawing := BattleOrders.kind(opponents, other) == "retreat" or bool(Units.record(state, foe).get("battle_retreat", false))
 			if not opposing_battle.is_empty():
-				withdrawing = BattleSystem.unit_action(repo, state, opponents, foe)["kind"] == "retreat"
+				withdrawing = BattleRounds.unit_action(repo, state, opponents, foe)["kind"] == "retreat"
 			# combat_context already suppresses the bound opponent's power share once.
 			var protected_share := incoming_context and BattleRules.binds(battle,
 				"safe_withdrawal", "protect", state.absolute_day(), [foe], code)
@@ -200,7 +200,7 @@ static func incoming_permille(repo: DataRepository, state: GameState, battle: Di
 		return 1000
 	var total := 0
 	var active := 0
-	for code: String in BattleSystem.participants(repo, state, battle, "def" if side == "att" else "att"):
+	for code: String in BattleRounds.participants(repo, state, battle, "def" if side == "att" else "att"):
 		var fit := ArmySystem.fit_count(repo, state, code)
 		var ranged := share(repo, state, code)
 		var actual := counts(repo, state, battle, code, target, {}, true, active_round)

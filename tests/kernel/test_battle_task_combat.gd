@@ -27,7 +27,7 @@ func _receive(f: Dictionary, id: String) -> void:
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, id).get("status"), "received")
 
 func _action_factor(f: Dictionary, code: String) -> Dictionary:
-	var strength := BattleSystem.unit_strength(f.repo, f.state, code, Callable(), false)
+	var strength := BattleRounds.unit_strength(f.repo, f.state, code, Callable(), false)
 	for factor: Dictionary in strength.get("factors", []):
 		if factor.category == "action": return factor
 	return {}
@@ -76,8 +76,8 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	var bite := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, reg, f.state), f.state.day)
 	@warning_ignore("integer_division")
 	var extra := (bite * int(f.repo.battle_orders.attack.extra_supply_permille) + 999) / 1000
-	var expected: int = BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy]).power \
-		+ BattleSystem.unit_strength(f.repo, f.state, f.b, Callable(), false, [f.enemy]).power
+	var expected: int = BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy]).power \
+		+ BattleRounds.unit_strength(f.repo, f.state, f.b, Callable(), false, [f.enemy]).power
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var events: Array = []
 	var replay_events: Array = []
@@ -192,9 +192,9 @@ func test_received_attack_uses_reserved_recipient_and_hold_excludes_its_attack_c
 	var f := _fixture()
 	_issue(f, "advance", "advance")
 	_receive(f, "advance")
-	var expected: int = BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true).power
+	var expected: int = BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true).power
 	f.battle["reserves"] = {f.a: {"reason": "Held until ordered forward"}}
-	assert_eq(BattleSystem.side_power(f.repo, f.state, [f.a], Callable(), false), expected)
+	assert_eq(BattleRounds.side_power(f.repo, f.state, [f.a], Callable(), false), expected)
 	f.battle.erase("reserves")
 	_issue(f, "defend", "defend")
 	_receive(f, "defend")
@@ -274,18 +274,18 @@ func test_successful_task_attack_commits_reserve_after_failed_round_retry() -> v
 	_issue(f, "cancel", "cancel")
 	_receive(f, "cancel")
 	f.battle.actions.att.kind = "attack"
-	assert_gt(BattleSystem.side_power(f.repo, f.state, [f.a], Callable(), true), 0,
+	assert_gt(BattleRounds.side_power(f.repo, f.state, [f.a], Callable(), true), 0,
 		"cancelling the task cannot return a committed unit to reserve")
 
 func test_pursuit_waits_for_receipt_and_a_withdrawing_enemy() -> void:
 	var f := _fixture()
 	_issue(f, "pursue", "pursue")
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	_receive(f, "pursue")
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	f.state.foes[f.enemy].battle_retreat = true
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.b).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.b).kind, "hold")
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "pursuit")
 	f.state.regiments[f.a].supplies = 0
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "withdrawal")
@@ -301,7 +301,7 @@ func test_pursuit_live_terms_control_and_cancellation_stop_authorization() -> vo
 	f.state.law_in_force.erase("unit:" + f.a)
 	f.battle["parley"] = {"agreed": {"safe_withdrawal": {"policy": "protect"}}}
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").loss_permille, 0)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	f.battle.erase("parley")
 	_issue(f, "cancel-pursue", "cancel")
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def").kind, "pursuit")
@@ -319,12 +319,12 @@ func test_designated_pursuit_does_not_chase_another_withdrawing_enemy() -> void:
 	assert_eq(sent.status, "pending")
 	_receive(f, "target-pursue")
 	f.state.foes[second].battle_retreat = true
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	f.state.foes[f.enemy].battle_retreat = true
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def", f.enemy).kind, "pursuit")
 	assert_eq(BattleSystem.combat_context(f.repo, f.state, f.battle, "def", second).kind, "withdrawal")
 	f.state.foes[f.enemy].captured = true
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 
 func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	var f := _fixture()
@@ -346,7 +346,7 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	if events.is_empty(): return
 	assert_eq(events[0].contexts.def.kind, "pursuit")
 	assert_eq(events[0].costs.size(), 1)
-	assert_eq(int(f.state.regiments[f.a].supplies), food - BattleSystem.attack_supply(f.repo, bite))
+	assert_eq(int(f.state.regiments[f.a].supplies), food - BattleRounds.attack_supply(f.repo, bite))
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 
 func test_targeted_pursuit_freezes_distinct_loss_rates_and_costs_after_failed_commit() -> void:

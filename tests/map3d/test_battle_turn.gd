@@ -217,7 +217,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	layer.bind(ctx)
 	layer.shown = true
 	layer.refresh()
-	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	layer.refresh()
 	var piece: Dictionary = layer.built_piece(foe)
 	assert_eq(piece.get("layout", ""), "physical_groups")
