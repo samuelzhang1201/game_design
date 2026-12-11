@@ -148,11 +148,11 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 
 
 ## Men under arms within spy_radius_km of a point (PACK px), each regiment at
-## its live place (ArmySystem.position_of: a foe where its host has marched
+## its live place (ArmyRoute.position_of: a foe where its host has marched
 ## it): ours and foreign — headcount less the regiment's `dead` and `deserted`, never below
 ## 0, so beside an enemy host troops_foreign and foe_troops count the same men.
 static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> Dictionary:
-	var reach := repo.bal("spy_radius_km") * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
+	var reach := repo.bal("spy_radius_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	var realm := repo.resolve_realm("player_realm")
 	var own := 0
 	var foreign := 0
@@ -161,7 +161,7 @@ static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> 
 	codes.sort()
 	for code: String in codes:
 		var reg: Dictionary = all[code]
-		if ArmySystem.position_of(repo, state, reg).distance_to(at) > reach:
+		if ArmyRoute.position_of(repo, state, reg).distance_to(at) > reach:
 			continue
 		var men := ArmySystem.living_count(repo, state, code)
 		if String(reg.get("kingdom_code", "")) == realm:
@@ -187,7 +187,7 @@ static func foes_near(repo: DataRepository, state: GameState, at: Vector2) -> Di
 ## px) by their live place in whole metres, with men under arms — in code
 ## order. A spy's ghosts are these (Sighting.on_spy).
 static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) -> Array:
-	var here := ArmySystem.pack_to_metres(repo, at)
+	var here := ArmyRoute.pack_to_metres(repo, at)
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
 	var out: Array = []
 	var codes: Array = state.foes.keys()
@@ -207,7 +207,7 @@ static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) 
 ## A spy has arrived: draw his rolls (quality, then — for a rumour — the
 ## bias), file the report, and say so for the news bar and GameRoot.
 static func observe(repo: DataRepository, state: GameState, c: Dictionary) -> Dictionary:
-	var at := ArmySystem.metres_to_pack(repo, Vector2i(int(c["x_m"]), int(c["y_m"])))
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(c["x_m"]), int(c["y_m"])))
 	var q := quality(repo, state, at, state.rng.randi_range(0, 999))
 	var bias := 0
 	if q < int(repo.bal("spy_credible_threshold")):

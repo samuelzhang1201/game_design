@@ -95,7 +95,7 @@ static func summary(repo: DataRepository, state: GameState, id: String) -> Dicti
 	for c: String in g["members"]:
 		labels.append(String(Units.row(repo, c, state).get("label", c)))
 		men += ArmySystem.living_count(repo, state, c)
-		var km := ArmySystem.speed_km_per_day(repo, state, c)
+		var km := ArmyRoute.speed_km_per_day(repo, state, c)
 		slowest = km if slowest < 0.0 else minf(slowest, km)
 	return {"id": id, "name": String(g["name"]), "codes": (g["members"] as Array).duplicate(),
 		"labels": labels, "men": men, "slowest_km": maxf(slowest, 0.0)}

@@ -11,7 +11,7 @@ levy_army_gain,8,
 levy_unrest,2,
 army_start_morale,70,"regiments (2026-09-17, spec 2026-09-17-regiment-state): morale a regiment starts with, 0..100; it does not change yet"
 army_start_training,10,regiments: the hidden training value a regiment starts with — militia
-army_supply_per_head_permille,100,"regiments: supply units a head uses a month, per mille (5000 heads use 500 a month); eaten a day at a time (ArmySystem.eat_day), and the unit of every supply line and town store"
+army_supply_per_head_permille,100,"regiments: supply units a head uses a month, per mille (5000 heads use 500 a month); eaten a day at a time (ArmyStores.eat_day), and the unit of every supply line and town store"
 army_supply_gold_permille,100,"a supply unit's gold value, per mille (spec 2026-09-30-ledger-supply-design §3, 2026-10-07-army-supply-lines): the metrics strategic and lord_strategic are the gold of the towns' units, a house's stock is bought at this x supply_buy_markup_permille, and the LEDGER and the marshal's report count a unit's gold by it"
 army_supply_loss_permille_per_100km,60,LEDGER M1: supplies lost on the road per mille for every 100 km of it
 army_supply_loss_cap_permille,600,LEDGER M1: the most a road can lose
@@ -19,7 +19,7 @@ army_morale_starving,20,"LEDGER M1 (spec 2026-09-30-ledger-supply-design §4): t
 army_morale_fed,75,LEDGER M1: the morale a regiment with full stores climbs toward
 army_morale_garrison_bonus,5,LEDGER M1: a garrison's mark stands this much higher
 army_road_reach_m,1500,"2026-10-06 (spec 2026-10-06-army-location-and-town-defence §6): a marching regiment within this many metres of a road or trail marches at the road's pace (data/army_ground_speed.csv)"
-army_march_days_cap,3650,"the most days ArmySystem.march_days_between walks a route before it gives the figure up (a guard, never reached on a pack: ten years)"
+army_march_days_cap,3650,"the most days ArmyRoute.march_days_between walks a route before it gives the figure up (a guard, never reached on a pack: ten years)"
 army_route_sample_m,3000,"march waypoints (spec 2026-10-07-march-waypoints §1): a route through waypoints is sampled into a whole-metre point every this many metres of chord per leg (MarchRoute) — the line drawn and walked; a 3 km chord on a 50 km bend strays 20 m"
 army_march_waypoints_max,8,"march waypoints (spec §1, ruling 3): the most waypoints one ARMY_MARCH may name; Add waypoint and a bend stop there"
 army_march_grid_px,4,"march slope (2026-10-10, spec 2026-10-10-march-slope-detour): the march grid's cell in pack px (4 px = 200 m of the 3D world, 10 Terrain3D vertices): tools/map3d/bake_march_grid.py bakes one cell per this many px into the pack's geography/march_grid.png and MarchPath reads it back by the same key"
@@ -42,7 +42,7 @@ army_speed_w_arm,40,"regiments' march (2026-09-19): the weight of the arm itself
 army_speed_w_supply,25,"regiments' march: the weight of supplies (S = the supply score: full at army_supply_low_days days in hand, falling linearly to 0, per mille)"
 army_speed_w_morale,20,regiments' march: the weight of morale (M = morale x 10)
 army_speed_w_training,15,regiments' march: the weight of training (T = training x 10)
-army_height_bonus_permille_per_100m,40,"height in war (2026-09-19, spec 2026-09-19-map3d-heights-design §2): per mille a side gains for every 100 m it stands above the other in a fight, and the lower side loses; ArmySystem.height_factor"
+army_height_bonus_permille_per_100m,40,"height in war (2026-09-19, spec 2026-09-19-map3d-heights-design §2): per mille a side gains for every 100 m it stands above the other in a fight, and the lower side loses; ArmyTerrain.height_factor"
 army_height_bonus_cap_permille,300,"height in war: the most a height difference moves a side's power either way, per mille (+-30%, reached at 750 m)"
 war_sheet_deg,10,"(2026-10-07, spec 2026-10-07-war-room-scale-hover §1: twice the scale — a sheet ~71 x 52 km, 36 x 18 cells) WAR ROOM v2 B (2026-10-02, spec §2.2, ruling 6): a sheet's side in degrees of the pack's own graticule (MapCoords); every whole-degree cell is ~1.376:1 on beria, the table's 1.4:1 — 20 is 142 x 103 km, 18 x 9 cells"
 war_sheet_collar_km,6,"(2026-10-07 §1: the same collar on the table at twice the scale) WAR ROOM v2 B (spec §2.2): the faint collar of neighbouring ground beyond a sheet's neat line, in the pack's measure; a march over the edge stays in view (the old overlap's job)"
@@ -123,7 +123,7 @@ desert_news_cumulative_permille,50,spec 2026-10-10-foraging-and-desertion §1.1
 camp_after_days,5,"spec 2026-10-11-war-room-front-line-design §3: a regiment settled in the hold stance, not marching and in no battle, for this many days in the field gets its camp model behind its line on the 3D map (ArmySystem.hold_day / camped; the count is capped here and reset by a march, a stance change or a battle); 0 never"
 army_clearance_on,1,"2026-10-14 (spec 2026-10-14-unit-clearance-and-scouting-design): 1 = no two land units stand nearer than the sum of their arms' radii (data/army/army_clearance.csv; MarchClearance, ArmyGround.is_free); 0 turns the rule off (SuiteData.no_clearance)"
 army_clearance_touch_m,10,"clearance (same spec): a column halted in front of a village or a unit counts as touching it within the two radii plus this many metres (BattleSystem._town_contact)"
-army_spread_reach_m,17600,"2026-10-15 (R-B): a host column halted by a friendly unit within this many metres of its target takes the nearest free camp slot round the target (four pitches reach past the crown's outer camp ring, where a column facing an enemy camp halts) (ArmySystem.march_day), so the whole host stands at the town instead of queueing down the road; 2026-11-22: a crown column halted short of a held town it was bound for camps by it within the same circle (ArmyGround.settle)"
+army_spread_reach_m,17600,"2026-10-15 (R-B): a host column halted by a friendly unit within this many metres of its target takes the nearest free camp slot round the target (four pitches reach past the crown's outer camp ring, where a column facing an enemy camp halts) (ArmyMarch.march_day), so the whole host stands at the town instead of queueing down the road; 2026-11-22: a crown column halted short of a held town it was bound for camps by it within the same circle (ArmyGround.settle)"
 recruitment_eligible_permille,250,"Initial recruitment eligibility share of each urban/rural origin; tune with the military economy, occupied cohorts deducted once"
 recruitment_port_reach_m,4400,"Fleet crew reinforcements require a stationary receiving fleet within this radius of its assembly port's adjacent-water berth"
 army_noble_start_permille,50,"Opening noble personnel share including each named commander; initial calibration for the military ledger"

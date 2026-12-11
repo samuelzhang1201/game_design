@@ -113,11 +113,11 @@ func test_crew_power_uses_equipment_scaled_by_fit_people() -> void:
 	repo.balance["army_morale_step_permille"] = 0
 	repo.army_matchups["artillery"] = []
 	var guns := {"artillery": 2}
-	var full := ArmySystem.power_of_arms(repo, guns, 16, 50, 100, "attack", "plains", "")
-	var half := ArmySystem.power_of_arms(repo, guns, 8, 50, 100, "attack", "plains", "")
+	var full := ArmyPower.power_of_arms(repo, guns, 16, 50, 100, "attack", "plains", "")
+	var half := ArmyPower.power_of_arms(repo, guns, 8, 50, 100, "attack", "plains", "")
 	assert_eq(full, 2)
 	assert_eq(half, 1)
-	assert_eq(ArmySystem.power_of_arms(repo, guns, 0, 50, 100, "attack", "plains", ""), 0)
+	assert_eq(ArmyPower.power_of_arms(repo, guns, 0, 50, 100, "attack", "plains", ""), 0)
 	assert_eq(guns, {"artillery": 2})
 
 func test_realm_personnel_by_arm_counts_mixed_crews_and_live_states() -> void:

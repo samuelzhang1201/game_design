@@ -2598,6 +2598,45 @@ msgstr "opposes"
 msgid "opinion.stance.supports"
 msgstr "supports"
 
+msgid "opinion.tie.feels"
+msgstr "{character} ({tie}, {sentiment_signed}): {reason}"
+
+msgid "opinion.tie.regarded"
+msgstr "{character} regards them ({tie}, {sentiment_signed}): {reason}"
+
+msgid "opinion.tie.type.acquaintance"
+msgstr "acquaintance"
+
+msgid "opinion.tie.type.admires"
+msgstr "admires"
+
+msgid "opinion.tie.type.ally"
+msgstr "ally"
+
+msgid "opinion.tie.type.envoy"
+msgstr "envoy"
+
+msgid "opinion.tie.type.grudge"
+msgstr "grudge"
+
+msgid "opinion.tie.type.kin"
+msgstr "kin"
+
+msgid "opinion.tie.type.liege"
+msgstr "liege"
+
+msgid "opinion.tie.type.marriage"
+msgstr "marriage"
+
+msgid "opinion.tie.type.patron"
+msgstr "patron"
+
+msgid "opinion.tie.type.puppet"
+msgstr "puppet"
+
+msgid "opinion.tie.type.rival"
+msgstr "rival"
+
 #. P6.1b law limit listed for a raid when the unit's received plunder law is forbid
 msgid "order.limit.law_plunder"
 msgstr "The plunder law in force forbids this unit to plunder."

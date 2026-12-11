@@ -93,7 +93,7 @@ func test_standing_units_wake_as_the_towns_defenders() -> void:
 	assert_eq(SiegeSystem.defenders_of(repo, s, f.town), f.standing, "they defend the town")
 	assert_eq(rec["militia"], [], "a garrison raises no militia")
 	assert_eq(ArmyGround.seat_of(repo, s, f.town), f.seat, "the seat holder keeps its seat")
-	assert_ne(ArmySystem.works_of(repo, Units.row(repo, f.seat, s), s), "", "and fights from the works")
+	assert_ne(ArmyTerrain.works_of(repo, Units.row(repo, f.seat, s), s), "", "and fights from the works")
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")
 
 
@@ -179,8 +179,8 @@ func test_defend_power_is_the_militias_power() -> void:
 		elements[arm] = int(arms[arm]) / int(types[arm]["crew"])
 		men += int(arms[arm])
 	var b: Dictionary = repo.burgs[town]
-	var want := ArmySystem.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
-		int(repo.bal("army_start_morale")), "defend", ArmySystem.terrain_at(repo, Vector2(float(b["x"]), float(b["y"]))),
+	var want := ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
+		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, Vector2(float(b["x"]), float(b["y"]))),
 		TownMilitia.works_of_town(repo, town))
 	assert_gt(want, 0)
 	assert_eq(TownMilitia.defend_power(repo, s, town), want)

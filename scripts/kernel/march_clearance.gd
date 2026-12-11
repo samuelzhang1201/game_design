@@ -8,8 +8,10 @@ extends RefCounted
 ## Pure whole-metre geometry: where a march first comes within C of a unit
 ## (`first_entry`), the halt point in front of it (`halt_point`), and the way
 ## round a clump of units (`detour`: an octagon round each, their convex hull,
-## the shorter side of it, the right side on a tie). No random number, no state:
-## ArmySystem decides what to do with the answers.
+## the shorter side of it, the right side on a tie). No random number, no state.
+## The rule that applies it reads the state: who blocks (`clearance_blockers`,
+## `ahead_blockers`, `hostile`) and what a walking column does about them
+## (`clearance`); ArmyMarch acts on the answer.
 
 ## The octagon's corners, east first and on round to the south (y down): their
 ## signs on the two axes; a corner is round(R8 * these) from the centre.
@@ -340,3 +342,307 @@ static func _open(side: Array, leg_ok: Callable) -> bool:
 		if not bool(leg_ok.call(side[i - 1], side[i])):
 			return false
 	return true
+
+## The whole-metre place of `entry` written into the clearance's record (a unit
+## that moved, settled or halted), when it is in the record.
+static func note_place(blockers: Dictionary, code: String, entry: Dictionary) -> void:
+	if blockers.is_empty() or not (blockers["pos"] as Dictionary).has(code) or not entry.has("x_m"):
+		return
+	var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
+	blockers["pos"][code] = at
+	blockers["moving"][code] = String(entry.get("order", ArmySystem.ORDER_STANDBY)) == ArmySystem.ORDER_MARCH
+	var i := int((blockers["index"] as Dictionary)[code])
+	(blockers["xs"] as Array)[i] = at.x
+	(blockers["ys"] as Array)[i] = at.y
+
+
+## The units that hold ground for clearance, in code order: every land unit
+## with men under arms — the crown's, the foes', and the roster's others at
+## their pack places — {codes, pos (code -> whole metres), r (code -> its
+## clearance radius, ArmyGround.unit_radius), realm (code -> kingdom), side
+## (code -> "crown" | "foe" | "other"), maxr, hostile (a cache of kingdom pairs
+## at war)}. {} when the rule is off (army_clearance_on 0). A fleet holds none.
+static func clearance_blockers(repo: DataRepository, state: GameState) -> Dictionary:
+	if not ArmyGround.clearance_on(repo) or state == null:
+		return {}
+	var all := ArmySystem.roster(repo, state)
+	var info := _unit_info(repo, state, all)
+	var keys: Array = info["codes"]
+	if not state.foes.is_empty():
+		for f: Variant in state.foes:
+			if not all.has(f):
+				keys = keys + [f]
+		keys.sort()
+	var codes: Array = []
+	var pos: Dictionary = {}
+	var side: Dictionary = {}
+	var rad: Dictionary = {}
+	var realm: Dictionary = {}
+	var xs: Array = []
+	var ys: Array = []
+	var rs: Array = []
+	var moving: Dictionary = {}
+	var maxr := 0
+	var rows: Dictionary = info["rows"]
+	var spread := _deployment_reach(repo, state)
+	for k: Variant in keys:
+		var code := String(k)
+		var row: Array = rows.get(code, [])
+		if row.is_empty():
+			continue                       # a fleet, or no such unit
+		var st: Dictionary = {}
+		var kind := "other"
+		if state.foes.has(code):
+			st = state.foes[code]
+			kind = "foe"
+		elif state.regiments.has(code):
+			st = state.regiments[code]
+			kind = "crown"
+		if ArmySystem.living_count(repo, state, code) <= 0:
+			continue
+		codes.append(code)
+		side[code] = kind
+		moving[code] = String(st.get("order", ArmySystem.ORDER_STANDBY)) == ArmySystem.ORDER_MARCH
+		realm[code] = row[2]
+		var at: Vector2i = Vector2i(int(st["x_m"]), int(st["y_m"])) if st.has("x_m") \
+			else ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, all[code]))
+		var radius := int(row[1])
+		# Its deployed groups are the ground it holds; a retreating column is leaving
+		# that ground, and BattleGroups.motion still keeps its rows off every disc.
+		if spread.has(code) and not bool(st.get("battle_retreat", false)):
+			radius = maxi(radius, _group_reach(repo, spread[code], at, state, code))
+		rad[code] = radius
+		maxr = maxi(maxr, radius)
+		pos[code] = at
+		xs.append(at.x)
+		ys.append(at.y)
+		rs.append(radius)
+	var index: Dictionary = {}
+	for i in codes.size():
+		index[codes[i]] = i
+	return {"codes": codes, "pos": pos, "r": rad, "realm": realm, "side": side, "maxr": maxr, "hostile": {},
+		"moving": moving,
+		"xs": xs, "ys": ys, "rs": rs, "index": index,
+		"player": repo.resolve_realm("player_realm"), "raider": repo.resolve_realm("raider_realm"),
+		"diplomacy": repo.world_table("political", "diplomacy")}
+
+
+## The saved groups of every unit in a live battle, code -> rows.
+static func _deployment_reach(_repo: DataRepository, state: GameState) -> Dictionary:
+	var out: Dictionary = {}
+	for b: Dictionary in state.battles:
+		var groups: Dictionary = b.get("groups", {})
+		for code: Variant in groups:
+			out[String(code)] = groups[code]
+	return out
+
+
+## The radius that covers a unit's groups round `anchor`: the farthest group's
+## distance rounded up to whole metres, plus half the group spacing.
+static func _group_reach(repo: DataRepository, rows: Array, anchor: Vector2i, state: GameState, code: String) -> int:
+	var far := 0
+	for g: Dictionary in rows:
+		var dx := int(g["x_m"]) - anchor.x
+		var dy := int(g["y_m"]) - anchor.y
+		var d2 := dx * dx + dy * dy
+		var d := int(sqrt(float(d2)))
+		while d * d < d2:
+			d += 1
+		while d > 0 and (d - 1) * (d - 1) >= d2:
+			d -= 1
+		far = maxi(far, d)
+	@warning_ignore("integer_division")
+	return far + int(BattleGroups.piece(repo, state, code).get("radius_m", 0))
+
+
+## What never changes about a roster unit: [headcount, clearance radius, kingdom]
+## by code (a fleet has no row), with the sorted codes — kept on the state
+## (StateCache, bucket &"army_units") for the roster it was made from (the
+## roster's rows are immutable; a changed size rebuilds).
+static func _unit_info(repo: DataRepository, state: GameState, all: Dictionary) -> Dictionary:
+	var info := StateCache.of(state, &"army_units")
+	var key := [all.size(), repo.get_instance_id(), int(repo.bal("army_clearance_on"))]
+	if info.get("key", []) == key and is_same(info.get("all"), all):
+		return info
+	var rows: Dictionary = {}
+	var codes: Array = all.keys()
+	codes.sort()
+	for code: String in codes:
+		var reg: Dictionary = all[code]
+		if String(reg.get("is_naval", "0")) == "1":
+			continue
+		rows[code] = [ArmySystem.headcount(repo, reg), ArmyGround.unit_radius(repo, reg), String(reg.get("kingdom_code", ""))]
+	info["key"] = key
+	info["all"] = all
+	info["rows"] = rows
+	info["codes"] = codes
+	return info
+
+
+## Whether two kingdoms are at war with each other for clearance: the player's
+## and the raider's, or a pair whose diplomacy row says Enemy (cached).
+static func hostile(blockers: Dictionary, ka: String, kb: String) -> bool:
+	if ka == kb:
+		return false
+	var key := ka + "|" + kb
+	var cache: Dictionary = blockers["hostile"]
+	if cache.has(key):
+		return bool(cache[key])
+	var player := String(blockers["player"])
+	var raider := String(blockers["raider"])
+	var war := (ka == player and kb == raider) or (ka == raider and kb == player)
+	if not war:
+		var dip: Dictionary = blockers["diplomacy"]
+		war = String((dip.get("%s>%s" % [ka, kb], {}) as Dictionary).get("stance", "")) == "Enemy" \
+			or String((dip.get("%s>%s" % [kb, ka], {}) as Dictionary).get("stance", "")) == "Enemy"
+	cache[key] = war
+	return war
+
+
+## Whether two of the record's units are at war: their kingdoms are (the raider
+## realm's standing units too, not only its hosts, 2026-10-15 R-D).
+static func enemies(blockers: Dictionary, a: String, b: String) -> bool:
+	if blockers.is_empty():
+		return false
+	var realm: Dictionary = blockers["realm"]
+	return hostile(blockers, String(realm.get(a, "")), String(realm.get(b, "")))
+
+
+## The clearance record the day's previews share (the map asks for every piece
+## when a day turns): built once per state, day and set of places, not per piece,
+## and kept on the state (StateCache, bucket &"army_ahead").
+
+
+static func ahead_blockers(repo: DataRepository, state: GameState) -> Dictionary:
+	var sig := 0
+	for table: Dictionary in [state.regiments, state.foes]:
+		for c: Variant in table:
+			var e: Dictionary = table[c]
+			sig = hash([sig, int(e.get("x_m", 0)), int(e.get("y_m", 0))])
+	for code: String in state.military_rosters:
+		sig = hash([sig, code, ArmySystem.living_count(repo, state, code)])
+	for b: Dictionary in state.battles:     # a deployment's layout sets its units' radii
+		sig = hash([sig, b.get("groups", {})])
+	var key := hash([state.get_instance_id(), repo.get_instance_id(), state.absolute_day(), sig,
+		state.regiments.size(), state.foes.size(), int(repo.bal("army_clearance_on"))])
+	var ahead := StateCache.of(state, &"army_ahead")
+	if int(ahead.get("key", 0)) != key or not ahead.has("blockers"):
+		ahead["key"] = key
+		ahead["blockers"] = clearance_blockers(repo, state)
+	return ahead["blockers"]
+
+
+## The clearance's verdict on a day's walk of `walk` metres along `here` ->
+## `path` (whole metres): the first unit whose disc (the two arms' radii, plus a
+## metre) the walk enters within today's reach; a unit already inside the disc
+## stops it only if the leg closes on it. {kind "free", path} when none;
+## {kind "halt", at, blocker} before a unit AT WAR with it (anywhere on the
+## road), or before a unit standing within clearance of the destination, or
+## one whose clump's hull holds the destination; else {kind "detour", path,
+## members, blocker} round the clump of the other units (MarchClearance.detour,
+## each leg checked against the march grid) or {kind "wait", dist, blocker}
+## (the metres up to where it must stand) when neither side of it is open.
+## `seed_names` are the units an earlier pass of the day went round: kept in the clump.
+static func clearance(repo: DataRepository, state: GameState, code: String, entry: Dictionary, here: Vector2i,
+		path: Array, walk: float, blockers: Dictionary, seed_names: Array = []) -> Dictionary:
+	var rs := int((blockers["r"] as Dictionary)[code])
+	var dest := Vector2i(int(entry["dest_x_m"]), int(entry["dest_y_m"]))
+	# only the units near today's walk can matter: a box round the part of the
+	# road it can cover (wide enough for a clump's octagons once something is hit)
+	var box_lo := here
+	var box_hi := here
+	var acc := 0.0
+	var prev := here
+	for p: Vector2i in path:
+		box_lo = Vector2i(mini(box_lo.x, p.x), mini(box_lo.y, p.y))
+		box_hi = Vector2i(maxi(box_hi.x, p.x), maxi(box_hi.y, p.y))
+		acc += Vector2(prev).distance_to(Vector2(p))
+		prev = p
+		if acc > walk:
+			break
+	var near := _near_units(code, blockers, box_lo, box_hi, rs + int(blockers["maxr"]) + 8, rs)
+	var hit := MarchClearance.first_entry(here, path, near["centres"], near["ds"])
+	if hit.is_empty() or float(hit["dist"]) > walk:
+		return {"kind": "free", "path": path}
+	var margin := 3 * (rs + int(blockers["maxr"])) + 8
+	near = _near_units(code, blockers, box_lo, box_hi, margin, rs)
+	var names: Array = near["names"]
+	var centres: Array = near["centres"]
+	var ds: Array = near["ds"]
+	hit = MarchClearance.first_entry(here, path, centres, ds)
+	if hit.is_empty() or float(hit["dist"]) > walk:
+		return {"kind": "free", "path": path}
+	var bi := int(hit["index"])
+	var blocker := String(names[bi])
+	var dm := int(ds[bi]) + 1
+	# A withdrawing column goes round an enemy too: halted there it could neither
+	# fight nor ever leave. Every other march stands before the enemy it meets.
+	var withdrawing := bool(entry.get("battle_retreat", false)) or int(entry.get("disengaging", 0)) == 1 \
+		or BattleSystem.homeward(state, code)
+	if (enemies(blockers, code, blocker) and not withdrawing) or MarchClearance.dist2(dest, centres[bi]) < dm * dm:
+		return {"kind": "halt", "at": hit["at"], "leg": hit["leg"], "blocker": blocker}
+	# go round: the units not at war with it whose octagons touch the first's, and each other's
+	var friends: Array = []
+	var friend_centres: Array = []
+	var friend_ds: Array = []
+	var first := 0
+	for i in names.size():
+		if i == bi:
+			first = friends.size()
+		# a clump is the first unit and the units STANDING round it; a column on the
+		# march is its own obstacle (a host strung out on a road is not one wall)
+		if i == bi or ((withdrawing or not enemies(blockers, code, String(names[i]))) and not bool((blockers["moving"] as Dictionary)[names[i]])):
+			friends.append(i)
+			friend_centres.append(centres[i])
+			friend_ds.append(ds[i])
+	var members: Array = MarchClearance.clump(first, friend_centres, friend_ds, margin)
+	for fi in friends.size():     # and the units an earlier pass went round
+		if not fi in members and String(names[friends[fi]]) in seed_names:
+			members.append(fi)
+	var round_centres: Array = []
+	var round_ds: Array = []
+	var round_names: Array = []
+	for m: int in members:
+		round_centres.append(friend_centres[m])
+		round_ds.append(friend_ds[m])
+		round_names.append(names[friends[m]])
+	var round_hull := MarchClearance.hull_of(round_centres, round_ds)
+	if MarchClearance.in_hull(round_hull, dest):
+		return {"kind": "halt", "at": hit["at"], "leg": hit["leg"], "blocker": blocker}
+	var grid: MarchPath = null if ArmyRoute.is_naval(repo, state, code) else MarchPath.of_pack(repo)
+	var leg_ok := Callable()
+	if grid != null:
+		leg_ok = func(a: Vector2i, b: Vector2i) -> bool:
+			return grid.clear(a, b, [grid.cell_of(a), grid.cell_of(b)])
+	var d := MarchClearance.detour(here, path, round_centres, round_ds, leg_ok, round_hull)
+	if String(d["kind"]) == "wait":
+		return {"kind": "wait", "dist": int(d["dist"]), "blocker": blocker}
+	return {"kind": "detour", "path": d["path"], "members": round_names, "blocker": blocker}
+
+
+## The units standing in the box round a walk, widened by `margin`: {names,
+## centres, ds} with ds the pair clearance to a mover of radius `rs`.
+static func _near_units(code: String, blockers: Dictionary, lo: Vector2i, hi: Vector2i, margin: int, rs: int) -> Dictionary:
+	var names: Array = []
+	var centres: Array = []
+	var ds: Array = []
+	var all_codes: Array = blockers["codes"]
+	var xs: Array = blockers["xs"]
+	var ys: Array = blockers["ys"]
+	var rr: Array = blockers["rs"]
+	var x0 := lo.x - margin
+	var y0 := lo.y - margin
+	var x1 := hi.x + margin
+	var y1 := hi.y + margin
+	for i in all_codes.size():
+		var qx: int = xs[i]
+		var qy: int = ys[i]
+		if qx < x0 or qx > x1 or qy < y0 or qy > y1:
+			continue
+		var o: String = all_codes[i]
+		if o == code:
+			continue
+		names.append(o)
+		centres.append(Vector2i(qx, qy))
+		ds.append(rs + int(rr[i]))
+	return {"names": names, "centres": centres, "ds": ds}

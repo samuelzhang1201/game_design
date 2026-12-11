@@ -432,7 +432,7 @@ func test_export_frozen_consumer_inputs() -> void:
 		if own_codes.size() < 2:
 			return
 		var code := String(own_codes[0])
-		var origin := ArmySystem.position_of(repo, state, Units.row(repo, code, state))
+		var origin := ArmyRoute.position_of(repo, state, Units.row(repo, code, state))
 		var focus := origin
 		var best := INF
 		for cell: Dictionary in repo.cells.values():
@@ -440,10 +440,10 @@ func test_export_frozen_consumer_inputs() -> void:
 				continue
 			var candidate := MapTerrain.cell_center(repo, cell)
 			var distance := candidate.distance_to(origin)
-			if distance < best and ArmySystem.town_at(repo, candidate) == "":
+			if distance < best and ArmyTerrain.town_at(repo, candidate) == "":
 				focus = candidate
 				best = distance
-		var anchor := ArmySystem.pack_to_metres(repo, focus)
+		var anchor := ArmyRoute.pack_to_metres(repo, focus)
 		var personnel := preload("res://tests/kernel/personnel_helpers.gd")
 		personnel.replace(repo, state, code, n)
 		state.regiments[code]["x_m"] = anchor.x

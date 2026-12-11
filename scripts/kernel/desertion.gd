@@ -18,7 +18,7 @@ static func conditions(repo: DataRepository, state: GameState, code: String) -> 
 	var reg := Units.row(repo, code, state)
 	if entry.is_empty() or reg.is_empty():
 		return 0
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	if ArmySystem.fit_count(repo, state, code) <= 0:
 		return 0
 	var n := 0
@@ -26,7 +26,7 @@ static func conditions(repo: DataRepository, state: GameState, code: String) -> 
 		n += 1
 	if int(entry.get("training", 0)) < int(repo.bal("desert_training")):
 		n += 1
-	if ArmySystem.days_in_hand(int(entry.get("supplies", 0)), use) <= int(repo.bal("desert_supply_days")):
+	if ArmyStores.days_in_hand(int(entry.get("supplies", 0)), use) <= int(repo.bal("desert_supply_days")):
 		n += 1
 	return n
 

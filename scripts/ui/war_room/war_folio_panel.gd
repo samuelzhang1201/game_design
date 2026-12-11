@@ -425,7 +425,7 @@ func _fill_left() -> void:
 ## What the left page depends on: the order (which drill plays), the figure
 ## count (the formation) and the arms with their heads (the row).
 func _left_state() -> Array:
-	return [ArmySystem.order_of(session.kernel.data, session.kernel.state, _code),
+	return [ArmyRoute.order_of(session.kernel.data, session.kernel.state, _code),
 		WarFolio.figures(session.kernel.data, session.kernel.state, _code), WarFolio.arms_of(session.kernel.data, _code),
 		Map3DFormation.layout_of(session.kernel.data, session.kernel.state, _code)]
 
@@ -535,7 +535,7 @@ func _play_current() -> void:
 	var drills := WarFolio.drills_for(session.kernel.data, _arm, fig.clips())
 	if drills.is_empty():
 		return
-	var cur := WarFolio.current_drill(drills, ArmySystem.order_of(session.kernel.data, session.kernel.state, _code))
+	var cur := WarFolio.current_drill(drills, ArmyRoute.order_of(session.kernel.data, session.kernel.state, _code))
 	fig.play(String(drills[cur]["clip_name"]))
 	_light_tab(String(drills[cur]["clip_name"]))
 

@@ -27,7 +27,7 @@ func after_all() -> void:
 
 func _mine() -> String:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, r) > 0:
+		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
 			return String(r["regiment_code"])
 	return ""
 
@@ -122,7 +122,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 ## The day's order as TickEngine runs it (Task 5 hooks BattleSystem there):
 ## the columns march, the couriers ride, then the battles are settled.
 func _end_day(s: GameState) -> Array:
-	ArmySystem.march_day(repo, s)
+	ArmyMarch.march_day(repo, s)
 	CourierSystem.ride_day(repo, s)
 	return BattleSystem.settle_day(repo, s)
 
@@ -164,7 +164,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	var hold := func(_c: String) -> String: return "hold"
 	var landed := false
 	for n in int(repo.bal("courier_max_days")) + 1:
-		ArmySystem.march_day(repo, s)
+		ArmyMarch.march_day(repo, s)
 		CourierSystem.ride_day(repo, s)
 		var d_steady := BattleSystem.side_power(repo, s, [p], steady, false, [f])
 		var d_hold := BattleSystem.side_power(repo, s, [p], hold, false, [f])
@@ -179,7 +179,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 		if landed:
 			break
 	assert_true(landed, "he arrived")
-	ArmySystem.march_day(repo, s)
+	ArmyMarch.march_day(repo, s)
 	CourierSystem.ride_day(repo, s)
 	var d_next := BattleSystem.side_power(repo, s, [p], hold, false, [f])
 	var ev: Array = BattleSystem.settle_day(repo, s).filter(func(x: Dictionary) -> bool:

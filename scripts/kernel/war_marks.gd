@@ -12,7 +12,7 @@ const GLYPHS := ["crossed_swords", "galley", "pick", "tankard", "pennon", "broke
 
 
 static func km_per_px(repo: DataRepository) -> float:
-	return float(ArmySystem.metres_per_pack_px(repo)) / 1000.0
+	return float(ArmyRoute.metres_per_pack_px(repo)) / 1000.0
 
 
 ## The inked marks on `layer` ("sheet", "fine", or "" for both), code order.

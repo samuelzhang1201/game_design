@@ -96,7 +96,7 @@ static func load_pack(repo: DataRepository, open_water := false) -> MarchPath:
 		push_warning("MarchPath: %s is %dx%d, the pack wants %dx%d — rerun bake_march_grid.py"
 			% [path, img.get_width(), img.get_height(), w, h])
 		return null
-	return build(repo, w, h, px * ArmySystem.metres_per_pack_px(repo), img.get_data(), open_water)
+	return build(repo, w, h, px * ArmyRoute.metres_per_pack_px(repo), img.get_data(), open_water)
 
 
 ## A grid of `cols` x `rows` cells of `cell_m` metres from its bytes (the
@@ -199,7 +199,7 @@ func cells_on(a: Vector2i, b: Vector2i) -> Array[Vector2i]:
 ## The runs of SLOPE a march meets where the router goes round them, for the
 ## war room's barrier marks: [[entry cell, exit cell], ...] in travel order,
 ## each run the closed, dry cells met one after another on a leg that
-## ArmySystem.route_m_of replaces by a detour (water is no scarp; the leg's own
+## ArmyRoute.route_m_of replaces by a detour (water is no scarp; the leg's own
 ## end cells never count, as in clear()). A leg the router walks straight (it
 ## is clear, or walled in with no way round) has none. `wps` and the ends are
 ## whole metres; empty without a grid.
@@ -221,7 +221,7 @@ static func blocked_runs(repo: DataRepository, from: Vector2i, wps: Array, to: V
 		legs = MarchRoute.legs(ctrl, int(repo.bal("army_route_sample_m")))
 	for i in legs.size():
 		var leg: Array = legs[i]
-		if ArmySystem.leg_clear(grid, ctrl[i], leg):
+		if ArmyRoute.leg_clear(grid, ctrl[i], leg):
 			continue
 		if grid.road(ctrl[i], ctrl[i + 1]) == [ctrl[i + 1]]:
 			continue   # walled in: the column walks the straight line
@@ -451,7 +451,7 @@ func _taut(pts: Array, ends: Array) -> Array:
 static func region_exit(repo: DataRepository, state: GameState, here: Vector2i,
 		path: Array, region: String) -> float:
 	var provinces: Array = []
-	var scale := float(ArmySystem.metres_per_pack_px(repo))
+	var scale := float(ArmyRoute.metres_per_pack_px(repo))
 	for code: String in region.split("|"):
 		var loops: Array = []
 		for loop: PackedVector2Array in MapOwnership.province_loops(repo, state, code):

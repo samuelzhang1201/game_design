@@ -76,16 +76,16 @@ func _pending_ends(c: Dictionary) -> Dictionary:
 	var reg := Units.row(ctx.repo, String(c["target"]), ctx.state())
 	if reg.is_empty():
 		return {}
-	var from: Variant = _screen_of(ArmySystem.position_of(ctx.repo, ctx.state(), reg))
+	var from: Variant = _screen_of(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
 	var to: Variant = _screen_of_m(Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))
 	if from == null or to == null:
 		return {}
 	# through its waypoints and round any scarp, along the road it will walk
 	# (specs 2026-10-07-march-waypoints, 2026-10-10-march-slope-detour)
 	var pts := PackedVector2Array()
-	for p: Vector2 in ArmySystem.curve_px(ctx.repo, ArmySystem.position_of(ctx.repo, ctx.state(), reg),
+	for p: Vector2 in ArmyRoute.curve_px(ctx.repo, ArmyRoute.position_of(ctx.repo, ctx.state(), reg),
 			CourierSystem.waypoints_px(ctx.repo, order),
-			ArmySystem.metres_to_pack(ctx.repo, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))):
+			ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(order["dest_x_m"]), int(order["dest_y_m"])))):
 		var at: Variant = _screen_of(p)
 		if at != null:
 			pts.append(at)
@@ -127,4 +127,4 @@ func _screen_of(pack: Vector2) -> Variant:
 
 
 func _screen_of_m(m: Vector2i) -> Variant:
-	return _screen_of(ArmySystem.metres_to_pack(ctx.repo, m))
+	return _screen_of(ArmyRoute.metres_to_pack(ctx.repo, m))

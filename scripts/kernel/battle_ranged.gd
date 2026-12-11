@@ -129,7 +129,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 		var inside := true
 		var region := String(action.get("pursuit_region", ""))
 		if region != "":
-			var at := ArmySystem.metres_to_pack(repo, from)
+			var at := ArmyRoute.metres_to_pack(repo, from)
 			inside = MapManors.province_of(repo, MapEconomy.cell_at(repo, at), state) in region.split("|")
 		for foe: String in opponents[other]:
 			if target != "" and target != foe:

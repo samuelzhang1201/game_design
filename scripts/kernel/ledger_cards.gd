@@ -211,7 +211,7 @@ static func subject_of(repo: DataRepository, state: GameState, node_id: String) 
 		"regiment":
 			var reg := Units.row(repo, rest, state)
 			return {} if reg.is_empty() else MissiveLog.subject("regiment", rest, -1,
-				ArmySystem.position_of(repo, state, reg))
+				ArmyRoute.position_of(repo, state, reg))
 	return {}
 
 

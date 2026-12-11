@@ -284,7 +284,7 @@ func test_militia_never_march() -> void:
 	var s: GameState = f.s
 	var code := String((f.rec as Dictionary)["militia"][0])
 	var actions := ActionSystem.new(repo)
-	var home: Vector2 = ArmySystem.position_of(repo, s, Units.row(repo, code, s))
+	var home: Vector2 = ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	for kind: String in ["ARMY_MARCH", "ARMY_SEAT"]:
 		var req := ActionRequest.new()
 		req.action_code = kind

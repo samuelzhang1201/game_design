@@ -15,23 +15,23 @@ func test_axe_base_is_its_matchup_mean() -> void:
 	# + (1300+1100)/2) / 7
 	# = (1150 + 1000 + 800 + 1050 + 1000 + 1000 + 1200) / 7 = 7200 / 7 = 1028 (whole; the last term is its
 	# militia row, spec 2026-11-26-militia-arm-design)
-	assert_eq(ArmySystem.arm_base(repo, "", "axemen", 0), 1028)
+	assert_eq(ArmyPower.arm_base(repo, "", "axemen", 0), 1028)
 
 
 func test_infantry_base_counts_its_axe_row() -> void:
 	# (1000 + 950 + 1250 + 1000 + (1000+800)/2 + (900+900)/2 + (1200+1100)/2) / 7 = 7150 / 7 = 1021 (whole)
 	# (the last terms are its heavy-infantry row, spec 2026-11-20-heavy-infantry-arm-design, and its militia row)
-	assert_eq(ArmySystem.arm_base(repo, "", "infantry", 0), 1021)
+	assert_eq(ArmyPower.arm_base(repo, "", "infantry", 0), 1021)
 
 
 func test_axe_forest_and_jungle() -> void:
-	assert_eq(ArmySystem.terrain_factor(repo, "forest", "axemen", "attack", ""), 1150)
-	assert_eq(ArmySystem.terrain_factor(repo, "jungle", "axemen", "defend", ""), 1000)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "forest", "axemen", "attack", ""), 1150)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "jungle", "axemen", "defend", ""), 1000)
 
 
 func test_axe_walls_defence() -> void:
 	# plains has no axemen row (1000), walls 1150 for the holder: 1000 * 1150 / 1000
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "axemen", "defend", "walls"), 1150)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "axemen", "defend", "walls"), 1150)
 
 
 func test_axe_recruits_in_three_days() -> void:

@@ -36,7 +36,7 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 	for code: String in members:
 		var reg := Units.row(repo, code, state)
 		var entry := Units.record(state, code)
-		var terrain := ArmySystem.terrain_of(repo, reg, state)
+		var terrain := ArmyTerrain.terrain_of(repo, reg, state)
 		if out["terrain"] == "" or terrain in narrow:
 			out["terrain"] = terrain
 		out["arms"].append(MapObjects.regiment_arm(repo, reg))

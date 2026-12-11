@@ -159,10 +159,10 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 	assert_eq(SiegeSystem.stationed(repo, s, id), [unit], "the crown's unit stands at the town")
 	var foes := SiegeSystem.defenders_of(repo, s, town)
 	assert_eq(foes, EnemyAi.live_regiments(repo, s, f.main), "the occupying host's columns defend it")
-	var a := ArmySystem.power(repo, s, unit, "attack")
+	var a := ArmyPower.power(repo, s, unit, "attack")
 	var d := 0
 	for c: String in foes:
-		d += ArmySystem.power(repo, s, c, "defend")
+		d += ArmyPower.power(repo, s, c, "defend")
 	assert_gt(a, 0)
 	assert_gt(d, 0)
 	@warning_ignore("integer_division")

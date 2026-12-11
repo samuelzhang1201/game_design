@@ -238,7 +238,7 @@ func test_slip_with_a_unit_chosen() -> void:
 	row["infantry"] = "900"
 	repo.balance["army_supply_per_head_permille"] = 1000 # 900 × 1000‰ retains the old 9000 × 100‰ demand.
 	assert_false(Personnel.replace(repo, state, code, 900).has("error"))
-	var use := ArmySystem.supply_use(repo, Units.row(repo, code, state), state)
+	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 	assert_gt(Forage.need_of(repo, state, code), 100)
 	assert_eq(Forage.cut_permille(repo, state, code), 1000)
 	@warning_ignore("integer_division")

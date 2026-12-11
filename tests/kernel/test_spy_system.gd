@@ -134,7 +134,7 @@ func test_the_column_and_the_facts() -> void:
 func test_troops_near_the_point_split_own_and_foreign() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
-	var at := ArmySystem.position_of(repo, s, reg)
+	var at := ArmyRoute.position_of(repo, s, reg)
 	var m := SpySystem.report(repo, s, at, 1000, 0)
 	var own := _fact(m, "troops_own")
 	assert_true(int(own["hi"]) >= ArmySystem.headcount(repo, reg), "our own regiment is counted")
@@ -150,7 +150,7 @@ func test_troops_near_count_men_under_arms() -> void:
 	codes.sort()
 	var code: String = codes[0]
 	var e: Dictionary = s.foes[code]
-	var at := ArmySystem.metres_to_pack(repo, Vector2i(int(e["x_m"]), int(e["y_m"])))
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(e["x_m"]), int(e["y_m"])))
 	var heads := ArmySystem.headcount(repo, Units.row(repo, code))
 	assert_gt(heads, 300)
 	var t0: Dictionary = SpySystem.troops_near(repo, s, at)
@@ -167,7 +167,7 @@ func test_troops_near_count_men_under_arms() -> void:
 	# our own: a regiment of the crown's, 200 of it dead
 	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var mine := String(reg["regiment_code"])
-	var here := ArmySystem.position_of(repo, s, reg)
+	var here := ArmyRoute.position_of(repo, s, reg)
 	var o0: Dictionary = SpySystem.troops_near(repo, s, here)
 	assert_false(People.move(repo, s, mine, "fit", "dead", 200, "spy_own_losses").has("error"))
 	var o1: Dictionary = SpySystem.troops_near(repo, s, here)

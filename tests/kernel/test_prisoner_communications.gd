@@ -11,7 +11,7 @@ func before_each() -> void:
 	state.king_state = {"x_m": 0, "y_m": 0}
 	repo.balance.king_command_radius_m = 1
 	var cap := String(repo.kingdoms[buyer].capital_burg)
-	var at := ArmySystem.metres_to_pack(repo, Vector2i(1000, 0))
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].x = at.x
 	repo.burgs[cap].y = at.y
 
@@ -310,7 +310,7 @@ func test_ransom_checks_actual_payer_funds_for_every_responding_holder() -> void
 	var second := _second_capture(other, buyer, 10)
 	state.world[_treasury(other)] = 0
 	var cap := String(repo.kingdoms[other].capital_burg)
-	var at := ArmySystem.metres_to_pack(repo, Vector2i(1000, 0))
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].x = at.x
 	repo.burgs[cap].y = at.y
 	var proposal := _proposal("multiple")
@@ -353,7 +353,7 @@ func test_later_response_preserves_another_partys_delivery_failure() -> void:
 	var other := repo.resolve_realm("neighbor_realm")
 	var second := _second_capture(other, buyer, 10)
 	var cap := String(repo.kingdoms[other].capital_burg)
-	var at := ArmySystem.metres_to_pack(repo, Vector2i(1000, 0))
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(1000, 0))
 	repo.burgs[cap].x = at.x
 	repo.burgs[cap].y = at.y
 	var proposal := _proposal("partial")

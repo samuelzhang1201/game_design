@@ -150,7 +150,7 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 	var mult := float(int(tier["supply_permille"])) / 1000.0
 	var edge := Elevation.local_edge_m(repo, cell)
 	@warning_ignore("integer_division")  # whole percent from per-mille
-	var pct := (ArmySystem.height_factor(repo, absi(edge)) - 1000) / 10
+	var pct := (ArmyTerrain.height_factor(repo, absi(edge)) - 1000) / 10
 	var out: Array = []   # a String or a message each; the panel words them
 	out.append("%d m · %s · %s" % [Elevation.metres_of_cell(repo, cell), String(tier["tier"]).capitalize(), biome])
 	out.append(landmark_where_line(where, holder))
@@ -968,7 +968,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	var label := String(r["label"])
 	var kingdom := String(r["kingdom_code"])
 	var naval := String(r.get("is_naval", "0")) == "1"
-	var province := ArmySystem.province_of(repo, state, r)
+	var province := ArmyTerrain.province_of(repo, state, r)
 	var total := ArmySystem.headcount(repo, r)
 	var piece := army_piece(repo, r)
 	var stats: Array = []
@@ -1027,10 +1027,10 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# The ground, the height and the supply tier are the ground the
 		# regiment is on NOW, not the one the pack quartered it on: a column
 		# three days down the road fights on what it has reached.
-		var ground: Variant = ArmySystem.terrain_label(repo, r, state)
+		var ground: Variant = ArmyTerrain.terrain_label(repo, r, state)
 		stats.append(_stat("army_terrain", ground, Msg.make("card.tip.quartered_on", {"ground_lower": ground})))
-		var metres := ArmySystem.elevation_of(repo, r, state)
-		var tier := ArmySystem.height_tier(repo, r, state)
+		var metres := ArmyTerrain.elevation_of(repo, r, state)
+		var tier := ArmyTerrain.height_tier(repo, r, state)
 		var mult := float(int(tier["supply_permille"])) / 1000.0
 		@warning_ignore("integer_division")  # whole percent from per-mille
 		# the metres alone; the supply multiplier is the tooltip's (AR-4: no ×1.0 on the card)
@@ -1039,7 +1039,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				"metres": metres, "tier": String(tier["tier"]), "times": "%.1f" % mult,
 				"pct": int(repo.bal("army_height_bonus_permille_per_100m")) / 10,
 				"cap": int(repo.bal("army_height_bonus_cap_permille")) / 10})))
-		var use := ArmySystem.supply_use(repo, r, state)
+		var use := ArmyStores.supply_use(repo, r, state)
 		if state != null and state.regiments.has(code) and not naval:
 			var line := SupplySystem.line_of(repo, state, code)
 			var from := String(line["town"]) if repo.burgs.has(String(line["town"])) else ""
@@ -1079,15 +1079,15 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			stats.append(_stat("army_morale", "%d of 100" % int(st["morale"]), Msg.make("card.tip.morale", {"morale": int(st["morale"])})))
 		else:
 			# the stores' band (data/army/army_morale_bands.csv) is what morale is heading by
-			var band := ArmySystem.morale_band(repo, ArmySystem.supply_score(repo, int(st["supplies"]), use))
+			var band := ArmyStores.morale_band(repo, ArmyStores.supply_score(repo, int(st["supplies"]), use))
 			stats.append(_stat("army_morale", "%d of 100" % int(st["morale"]),
 				Msg.make("army.card.morale_tip", {"morale": int(st["morale"]), "band": band})))
 		var back := ArmySystem.wound_recovery(repo, ArmySystem.wounded_count(repo, state, code))
 		if ArmySystem.wounded_count(repo, state, code) > 0:   # nothing to say while all are fit
 			stats.append(_stat("army_wounded", Msg.make("card.army.a_month", {"count": grouped(back)}),
 				Msg.make("card.tip.wound_return", {"count": back})))
-		var in_hand := mini(ArmySystem.days_in_hand(int(st["supplies"]), use), 999)
-		var carry := ArmySystem.carry_of(repo, st)
+		var in_hand := mini(ArmyStores.days_in_hand(int(st["supplies"]), use), 999)
+		var carry := ArmyStores.carry_of(repo, st)
 		var held := grouped(int(st["supplies"]))
 		var living: Variant = ""
 		for row: Dictionary in WarFolio.conduct_rows(repo, state, code):
@@ -1104,21 +1104,21 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		stats.append(_stat("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
 		var might := ArmySystem.strength_grade(repo, state, code)
 		stats.append(_stat("army_strength", might, Msg.make("card.tip.strength", {"what": might})))
-		var km := ArmySystem.speed_km_per_day(repo, state, code)
-		var marching := ArmySystem.order_of(repo, state, code) == ArmySystem.ORDER_MARCH
+		var km := ArmyRoute.speed_km_per_day(repo, state, code)
+		var marching := ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH
 		var riding := CourierSystem.pending_for(state, code)
 		if String(CourierSystem.march_order(riding).get("action_code", "")) == "ARMY_MARCH":
 			marching = true   # its march order is on the road: the arrival counts the courier too
 		if marching:
 			var days := CourierSystem.days_to_arrival(repo, state, code)
 			stats.append(_stat("army_march", Msg.make("card.army.days_out", {"n": days}),
-				Msg.make("card.tip.arrives", {"n": days, "km": "%.1f" % km, "ground": ArmySystem.ground_word(repo, state, r)})))
+				Msg.make("card.tip.arrives", {"n": days, "km": "%.1f" % km, "ground": ArmyTerrain.ground_word(repo, state, r)})))
 		else:
 			stats.append(_stat("army_march", Msg.make("card.army.km_day", {"km": roundi(km)}),
-				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground": ArmySystem.ground_word(repo, state, r)})))
+				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground": ArmyTerrain.ground_word(repo, state, r)})))
 		# the base pace above is weather-free; the weather is its own line
 		# (spec 2026-09-27-courier-core §1)
-		var wx := Weather.at(repo, state, ArmySystem.position_of(repo, state, r), state.absolute_day())
+		var wx := Weather.at(repo, state, ArmyRoute.position_of(repo, state, r), state.absolute_day())
 		# the word alone; its tooltip says what it does to the roads (no ×0.85 on the card)
 		stats.append(_stat("army_weather", Weather.label_of(repo, wx),
 			Msg.make("card.tip.weather_here", {"what": Weather.describe_kind(repo, wx)})))
@@ -1127,7 +1127,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		"subtitle": Msg.make("card.army.fleet_of" if naval else "card.army.regiment_of", {"kingdom": kingdom}),
 		"kingdom_code": kingdom, "initial": label.substr(0, 1), "piece": piece,
 		"stats": stats, "rates": [], "fields": fields, "features": [], "production": [],
-		"actions": [], "known": "army", "center": ArmySystem.position_of(repo, state, r),
+		"actions": [], "known": "army", "center": ArmyRoute.position_of(repo, state, r),
 		"ask": Msg.make("card.ask.army_state", {"name": label}),
 		# its army, a selection group (spec 2026-11-27-army-groups): {} for none
 		"group": ArmyGroups.summary(repo, state, ArmyGroups.group_of(state, code)) if state != null else {},

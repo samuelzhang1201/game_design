@@ -52,7 +52,7 @@ static func forget() -> void:
 ## roster in `state`).
 static func spawn(repo: DataRepository, state: GameState, host: Dictionary) -> void:
 	var code := String(host["host_code"])
-	var start := ArmySystem.pack_to_metres(repo,
+	var start := ArmyRoute.pack_to_metres(repo,
 		Vector2(float(host.get("start_x", 0)), float(host.get("start_y", 0))))
 	var taken := ArmyGround.new_taken(repo)
 	var first := true
@@ -71,7 +71,7 @@ static func spawn(repo: DataRepository, state: GameState, host: Dictionary) -> v
 			first = false
 		# Initial rations use the live personnel and actual assembly terrain.
 		var opening_reg := reg.duplicate()
-		var opening_px := ArmySystem.metres_to_pack(repo, at)
+		var opening_px := ArmyRoute.metres_to_pack(repo, at)
 		opening_reg["x"] = opening_px.x
 		opening_reg["y"] = opening_px.y
 		var st := ArmySystem.starting_state(repo, opening_reg, state)
@@ -135,7 +135,7 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 ##     battle halts a column; the host, not a courier, moves it on).
 ## Returns the day's events: {type: "host_advance", host, day} and
 ## {type: "host_mode", host, mode, why, day} for every change of mode.
-## Run it once a day, AFTER ArmySystem.march_day and BEFORE
+## Run it once a day, AFTER ArmyMarch.march_day and BEFORE
 ## BattleSystem.settle_day: the column that marched into a garrisoned town's
 ## contact today deploys its arrived columns before the day's contacts are read.
 static func step_day(repo: DataRepository, state: GameState) -> Array:
@@ -221,7 +221,7 @@ static func arrival_substep(repo: DataRepository, state: GameState, march_entrie
 			occupation = _occupation_column(repo, state, code, target_point_m(repo, KIND_TOWN, town))
 		for c: String in live_regiments(repo, state, code):
 			if _station_at_town(repo, state, c, town, occupation) and march_entries.has(c):
-				ArmySystem.retire_saved_march(march_entries[c], state.foes[c])
+				ArmyMarch.retire_saved_march(march_entries[c], state.foes[c])
 		if mode == MODE_DEPLOYING:
 			_update_deployment(repo, state, code, events)
 	return events
@@ -271,7 +271,7 @@ static func doctrine_of(repo: DataRepository, host_code: String) -> Dictionary:
 ## start_y, PACK px), in whole metres.
 static func home_m(repo: DataRepository, host_code: String) -> Vector2i:
 	var row := _row_of(repo, host_code)
-	return ArmySystem.pack_to_metres(repo,
+	return ArmyRoute.pack_to_metres(repo,
 		Vector2(float(row.get("start_x", 0)), float(row.get("start_y", 0))))
 
 
@@ -367,8 +367,8 @@ static func seen_by(repo: DataRepository, state: GameState, host_code: String) -
 ## distance_days, defence}, in id order. A manor with a town is the TOWN (kind
 ## "town", id the burg code, its value plus the doctrine's town_bonus); any
 ## other is kind "manor", id its cell id. value = MapManors.value_of_line,
-## whole; distance_days = ArmySystem.march_days_between for the anchor;
-## defence = the summed ArmySystem.power in the defend stance (the town's works,
+## whole; distance_days = ArmyRoute.march_days_between for the anchor;
+## defence = the summed ArmyPower.power in the defend stance (the town's works,
 ## data/army/army_town_defence.csv, in it) of the player's regiments the host SEES
 ## (seen_by) that stand at the target. A target more march days away than the
 ## host's supply_reach_days is none, and so is a manor a raid has stripped
@@ -385,7 +385,7 @@ static func candidates(repo: DataRepository, state: GameState, host_code: String
 
 
 ## The most march days a host can go for a target: its hungriest live column's
-## days in hand (ArmySystem.days_in_hand where it stands) less
+## days in hand (ArmyStores.days_in_hand where it stands) less
 ## ai_retreat_supply_days — further, it would turn home hungry on the road
 ## (should_retreat) before it arrived — less ai_supply_margin_days (the whole-
 ## unit meals can run a unit ahead of the even share). No live column: -1.
@@ -399,23 +399,23 @@ static func supply_reach_days(repo: DataRepository, state: GameState, host_code:
 static func _least_days(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> int:
 	var least := -1
 	for c: String in live_regiments(repo, state, host_code):
-		var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
+		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
 		var supplies := int(state.foes[c]["supplies"])
 		if after_meal:
-			supplies = maxi(0, supplies - ArmySystem.day_bite(use, state.day))
-		var days := ArmySystem.days_in_hand(supplies, use)
+			supplies = maxi(0, supplies - ArmyStores.day_bite(use, state.day))
+		var days := ArmyStores.days_in_hand(supplies, use)
 		least = days if least < 0 else mini(least, days)
 	return least
 
 
 ## The live column a host's distances are measured for: the slowest that can
-## move (least ArmySystem.day_step_m above 0, ties to the earlier code); "" for
+## move (least ArmyRoute.day_step_m above 0, ties to the earlier code); "" for
 ## none.
 static func anchor_of(repo: DataRepository, state: GameState, host_code: String) -> String:
 	var best := ""
 	var best_step := 0
 	for c: String in live_regiments(repo, state, host_code):
-		var step := ArmySystem.day_step_m(repo, state, c)
+		var step := ArmyRoute.day_step_m(repo, state, c)
 		if step > 0 and (best == "" or step < best_step):
 			best = c
 			best_step = step
@@ -426,11 +426,11 @@ static func anchor_of(repo: DataRepository, state: GameState, host_code: String)
 static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
 	if kind == KIND_TOWN:
 		var b: Dictionary = repo.burgs.get(id, {})
-		return ArmySystem.pack_to_metres(repo, Vector2(float(b.get("x", 0)), float(b.get("y", 0))))
+		return ArmyRoute.pack_to_metres(repo, Vector2(float(b.get("x", 0)), float(b.get("y", 0))))
 	var cell := int(id)
 	if not repo.cells.has(cell):
 		return Vector2i.ZERO
-	return ArmySystem.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
+	return ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 
 
 ## A target's manor cell: a manor's own, a town's the manor that carries its
@@ -468,7 +468,7 @@ static func target_held(repo: DataRepository, state: GameState, kind: String, id
 
 
 ## Of `codes` (player regiments), those standing at the target: within
-## battle_contact_km of its point, or — a town — in its reach (ArmySystem.town_of).
+## battle_contact_km of its point, or — a town — in its reach (ArmyTerrain.town_of).
 static func defenders_of(repo: DataRepository, state: GameState, kind: String, id: String, codes: Array) -> Array:
 	var at := target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
@@ -476,7 +476,7 @@ static func defenders_of(repo: DataRepository, state: GameState, kind: String, i
 	for c: Variant in codes:
 		var code := String(c)
 		if _within(_at_m(repo, state, code), at, reach) \
-				or (kind == KIND_TOWN and ArmySystem.town_of(repo, Units.row(repo, code, state), state) == id):
+				or (kind == KIND_TOWN and ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == id):
 			out.append(code)
 	return out
 
@@ -602,7 +602,7 @@ static func engages(repo: DataRepository, state: GameState, host_code: String, s
 ## Why the host turns for home, "" when it holds on: a column of it fell back
 ## beaten from a battle (`disengaging`, BattleSystem); its live columns' mean
 ## morale below the doctrine's retreat_morale; or its hungriest live column's
-## days in hand (ArmySystem.days_in_hand) below ai_retreat_supply_days — but a
+## days in hand (ArmyStores.days_in_hand) below ai_retreat_supply_days — but a
 ## host that HOLDs a town it took lives off the town and never goes home hungry.
 static func should_retreat(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> String:
 	for c: String in regiments_of(state, host_code):
@@ -787,12 +787,12 @@ static func eat_day(repo: DataRepository, state: GameState) -> void:
 		_eat(repo, state, code)
 		mind["meal_eaten_day"] = state.absolute_day()
 
-## A day's meal for every foe of the host (ArmySystem.eat_one).
+## A day's meal for every foe of the host (ArmyStores.eat_one).
 static func _eat(repo: DataRepository, state: GameState, host_code: String) -> void:
 	for c: String in regiments_of(state, host_code):
 		var reg := Units.row(repo, c, state)
 		if not reg.is_empty():
-			ArmySystem.eat_one(repo, state, reg, state.foes[c])
+			ArmyStores.eat_one(repo, state, reg, state.foes[c])
 
 
 ## Sends the host's columns where its mode wants them (_march_host), for
@@ -861,7 +861,7 @@ static func _aim_with_camp_gate(repo: DataRepository, state: GameState, code: St
 		entry: Dictionary, to: Vector2i) -> void:
 	CampSystem.ensure_legacy(repo, state, code)
 	CampSystem.request_departure(state, code, state.absolute_day(), true)
-	ArmySystem.aim_entry(repo, entry, to, ArmySystem.is_naval(repo, state, code))
+	ArmyRoute.aim_entry(repo, entry, to, ArmyRoute.is_naval(repo, state, code))
 
 
 ## One nearest available column takes possession of an abandoned siege target.
@@ -882,7 +882,7 @@ static func _occupation_column(repo: DataRepository, state: GameState, host: Str
 	return chosen
 
 
-## Whether a column halted before a unit (ArmySystem._halt_before) is still in
+## Whether a column halted before a unit (ArmyMarch.halt_before) is still in
 ## its standoff: bound for the same `to` it was, its enemy still obstructing
 ## the onward road, or its friendly blocker beside the target camp.
 ## Such a column is not re-aimed (a new aim_entry would wipe
@@ -916,7 +916,7 @@ static func _at_m(repo: DataRepository, state: GameState, code: String) -> Vecto
 	var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
 	if e.has("x_m"):
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
-	return ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
+	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## True when two points are no more than `metres` apart (whole numbers).
@@ -950,7 +950,7 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 			var defence := 0
 			var seen_here := defenders_of(repo, state, kind, id, seen)
 			for p: String in seen_here:
-				defence += ArmySystem.power(repo, state, p, "defend")
+				defence += ArmyPower.power(repo, state, p, "defend")
 			if kind == KIND_TOWN and seen_here.is_empty():
 				# no garrison in sight: the militia it would raise (player siege spec §5)
 				defence = TownMilitia.defend_power(repo, state, id)
@@ -966,8 +966,8 @@ static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dic
 	if anchor == "":
 		return 0
 	var to := target_point_m(repo, String(c["kind"]), String(c["id"]))
-	return ArmySystem.march_days_between(repo, state, anchor,
-		ArmySystem.position_of(repo, state, Units.row(repo, anchor, state)), ArmySystem.metres_to_pack(repo, to),
+	return ArmyRoute.march_days_between(repo, state, anchor,
+		ArmyRoute.position_of(repo, state, Units.row(repo, anchor, state)), ArmyRoute.metres_to_pack(repo, to),
 		-1, [], -1, max_days)
 
 

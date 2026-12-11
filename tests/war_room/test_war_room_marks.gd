@@ -306,7 +306,7 @@ func test_a_marching_column_keeps_its_arrow_from_where_its_piece_is_drawn() -> v
 	await wait_process_frames(2)
 	var code := String(p["code"])
 	var to: Vector2 = (p["at"] as Vector2).move_toward(view.sheet_rect().get_center(), 10.0)
-	ArmySystem.set_march(repo, state, code, to)
+	ArmyRoute.set_march(repo, state, code, to)
 	view.refresh()
 	await wait_process_frames(1)
 	var arrows: Array = view._pointer.orders()

@@ -80,7 +80,7 @@ static func refusal(repo: DataRepository, state: GameState, arm: String, _heads:
 
 
 static func _metres(repo: DataRepository, pos: Vector2) -> Vector2i:
-	return ArmySystem.pack_to_metres(repo, pos)
+	return ArmyRoute.pack_to_metres(repo, pos)
 
 
 static func _next_id(state: GameState, prefix: String) -> String:
@@ -107,7 +107,7 @@ static func place(repo: DataRepository, state: GameState, arm: String, heads: in
 
 ## A piece or a stroke point in pack px.
 static func at_px(repo: DataRepository, item: Dictionary) -> Vector2:
-	return ArmySystem.metres_to_pack(repo, Vector2i(int(item["x_m"]), int(item["y_m"])))
+	return ArmyRoute.metres_to_pack(repo, Vector2i(int(item["x_m"]), int(item["y_m"])))
 
 
 static func move_piece(repo: DataRepository, state: GameState, id: String, to_px: Vector2, facing_deg: int) -> bool:
@@ -303,13 +303,13 @@ static func opposing_points(repo: DataRepository, state: GameState, colour: Stri
 static func points_px(repo: DataRepository, s: Dictionary) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p: Array in s["pts"]:
-		out.append(ArmySystem.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
+		out.append(ArmyRoute.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
 	return out
 
 
 ## A stroke's radius in pack px (0 but for a ring).
 static func radius_px(repo: DataRepository, s: Dictionary) -> float:
-	return ArmySystem.metres_to_pack(repo, Vector2i(int(s.get("r_m", 0)), 0)).x
+	return ArmyRoute.metres_to_pack(repo, Vector2i(int(s.get("r_m", 0)), 0)).x
 
 
 ## The pack-px box a stroke covers (a ring by its rim).

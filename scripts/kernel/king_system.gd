@@ -10,7 +10,7 @@ static func initial_state(repo: DataRepository) -> Dictionary:
 	if not repo.burgs.has(capital):
 		return {}
 	var burg: Dictionary = repo.burgs[capital]
-	var metres := ArmySystem.pack_to_metres(repo,
+	var metres := ArmyRoute.pack_to_metres(repo,
 		Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0))))
 	return {
 		"x_m": metres.x,
@@ -31,8 +31,8 @@ static func can_command(repo: DataRepository, state: GameState, code: String) ->
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
 		return false
-	var target := ArmySystem.pack_to_metres(repo,
-		ArmySystem.position_of(repo, state, reg))
+	var target := ArmyRoute.pack_to_metres(repo,
+		ArmyRoute.position_of(repo, state, reg))
 	return Vector2(position(state)).distance_to(Vector2(target)) <= int(repo.bal("king_command_radius_m"))
 
 
@@ -50,7 +50,7 @@ static func set_route(repo: DataRepository, state: GameState, route: Array, reas
 			return {"status": "error", "error": Msg.make("order.refused.king_route_not_whole")}
 		points.append(p)
 	var here := position(state)
-	var path := ArmySystem.route_m_of(repo, here, points.slice(0, -1), points.back())
+	var path := ArmyRoute.route_m_of(repo, here, points.slice(0, -1), points.back())
 	var king: Dictionary = state.king_state
 	king["route"] = MarchRoute.to_pairs(path)
 	king["follow_code"] = ""
@@ -67,9 +67,9 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Dict
 	var entry: Dictionary = state.regiments.get(code, {})
 	if String(entry.get("camp_town", reg.get("camp_town", ""))) != "":
 		return {"status": "error", "error": Msg.make("order.refused.king_follow_not_in_field")}
-	var target := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, reg))
+	var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
 	var king := state.king_state
-	var points := ArmySystem.route_m_of(repo, position(state), [], target)
+	var points := ArmyRoute.route_m_of(repo, position(state), [], target)
 	king["route"] = MarchRoute.to_pairs(points)
 	king["follow_code"] = code
 	king["travel_state"] = "rendezvous" if position(state) != Vector2i(roundi(target.x), roundi(target.y)) else "following"
@@ -121,8 +121,8 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 	var follow_code := String(king.get("follow_code", ""))
 	var follow_reg := Units.row(repo, follow_code, state) if follow_code != "" else {}
 	if follow_code != "" and not follow_reg.is_empty() and state.army_roster.has(follow_code):
-		var target := ArmySystem.pack_to_metres(repo,
-			ArmySystem.position_of(repo, state, follow_reg))
+		var target := ArmyRoute.pack_to_metres(repo,
+			ArmyRoute.position_of(repo, state, follow_reg))
 		if String(king.get("travel_state", "")) == "following":
 			king["x_m"] = target.x
 			king["y_m"] = target.y
@@ -132,7 +132,7 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 			king["route"] = []
 			return
 		if MarchRoute.from_pairs(king.get("route", [])).is_empty():
-			king["route"] = MarchRoute.to_pairs(ArmySystem.route_m_of(repo, position(state), [], target))
+			king["route"] = MarchRoute.to_pairs(ArmyRoute.route_m_of(repo, position(state), [], target))
 	else:
 		king["follow_code"] = ""
 		if String(king.get("travel_state", "")) == "following":
@@ -195,12 +195,12 @@ static func safe_departure(repo: DataRepository, state: GameState, battle_id: in
 		if MapOwnership.owner_of(repo, state, String(burg.get("province_code", ""))) != realm:
 			continue
 		var px := Vector2(float(burg.get("x", 0.0)), float(burg.get("y", 0.0)))
-		var metres := ArmySystem.pack_to_metres(repo, px)
-		var route := ArmySystem.route_m_of(repo, position(state), [], metres)
+		var metres := ArmyRoute.pack_to_metres(repo, px)
+		var route := ArmyRoute.route_m_of(repo, position(state), [], metres)
 		var length := MarchRoute.length_from(position(state), route)
 		if length > 0.0 and not route.is_empty() \
 				and Vector2i(route.back()) == metres \
-				and ArmySystem.leg_clear(march_grid, position(state), route):
+				and ArmyRoute.leg_clear(march_grid, position(state), route):
 			candidates.append({"distance": int(ceil(length)), "code": code, "route": route})
 	var king: Dictionary = state.king_state
 	if candidates.is_empty():

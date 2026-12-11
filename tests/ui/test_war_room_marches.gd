@@ -97,11 +97,11 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	var codes: Array = []   # two land units on the laid sheet that may march
 	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
-		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
 	assert_eq(codes.size(), 2)
-	var start := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
+	var start := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
 	var to := _land_near(screen, start)
 	view.plan_input().order_drawn.emit(codes, PackedVector2Array([start, start.lerp(to, 0.5), to]), 0.01)
 	var menu := screen.orders()
@@ -146,10 +146,10 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	var codes: Array = []   # two land units on the laid sheet that may march
 	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
-		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
-	var start := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
+	var start := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
 	var to := _land_near(screen, start)
 	view.plan_input().order_drawn.emit(codes, PackedVector2Array([start, to]), 0.01)
 	var panel := screen.orders().shown_confirm()
@@ -265,7 +265,7 @@ func test_an_order_on_the_map_sets_the_rooms_draft_aside_and_says_so() -> void:
 	session.clock.set_speed(0)
 	var code := String(_land_piece(r.war_room_screen())["code"])
 	session.run(&"plant_draft", [code, "march", _land_near(r.war_room_screen(),
-		ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))])
+		ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))])
 	r.war_room_screen().close(false)
 	await wait_process_frames(1)
 	var heard: Array = []

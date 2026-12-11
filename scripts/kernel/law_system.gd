@@ -415,7 +415,7 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 				towns[town] = true
 			else:
 				out.append({"scope_key": UNIT_PREFIX + code, "kind": "unit", "target": code,
-					"to_px": ArmySystem.position_of(repo, state, r)})
+					"to_px": ArmyRoute.position_of(repo, state, r)})
 		for town: String in towns:
 			out.append({"scope_key": TOWN_PREFIX + town, "kind": "town", "target": TOWN_PREFIX + town,
 				"to_px": _town_px(repo, town)})

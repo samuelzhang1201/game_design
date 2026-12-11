@@ -60,7 +60,7 @@ func test_facing_round_trips_and_reads_as_a_compass_point() -> void:
 
 func test_assign_takes_the_stroke_in_pack_px_and_orders_by_place_along_it() -> void:
 	var repo := SuiteData.repo()
-	var k := ArmySystem.metres_per_pack_px(repo)
+	var k := ArmyRoute.metres_per_pack_px(repo)
 	var stroke := {"pts": [[10 * k, 10 * k], [40 * k, 10 * k]], "flip": 0}
 	# B stands west, A east, C in the middle: posts go B, C, A along the line
 	var pos := {"A": Vector2(38 * k, 12 * k), "B": Vector2(12 * k, 8 * k), "C": Vector2(25 * k, 20 * k)}
@@ -81,7 +81,7 @@ func test_assign_takes_the_stroke_in_pack_px_and_orders_by_place_along_it() -> v
 
 func test_assign_breaks_a_tie_by_code() -> void:
 	var repo := SuiteData.repo()
-	var k := ArmySystem.metres_per_pack_px(repo)
+	var k := ArmyRoute.metres_per_pack_px(repo)
 	var stroke := {"pts": [[0, 0], [20 * k, 0]], "flip": 0}
 	var same := {"Z": Vector2(10 * k, 5 * k), "M": Vector2(10 * k, -5 * k)}
 	var got := WarFront.assign(repo, stroke, ["Z", "M"], same)

@@ -12,7 +12,7 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 	var code := String(c["target"])
 	var reg := Units.row(repo, code, state)
 	var label := String(reg.get("label", code))
-	var at := ArmySystem.position_of(repo, state, reg) if not reg.is_empty() else Vector2.ZERO
+	var at := ArmyRoute.position_of(repo, state, reg) if not reg.is_empty() else Vector2.ZERO
 	var st := Units.record_or_start(repo, state, code)
 	# a line an order: the first keyed `orders`, the next `orders_2`, …
 	var facts: Array = []
@@ -24,7 +24,7 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 		facts.append(MissiveLog.exact("morale", Msg.make("letter.label.morale"), int(st["morale"])))
 		facts.append(MissiveLog.exact("supplies", Msg.make("letter.label.supplies"), int(st["supplies"])))
 		facts.append(MissiveLog.exact("wounded", Msg.make("letter.label.wounded"), ArmySystem.wounded_count(repo, state, code)))
-		facts.append(MissiveLog.words("ground", Msg.make("letter.label.ground"), ArmySystem.terrain_of(repo, reg, state).capitalize()))
+		facts.append(MissiveLog.words("ground", Msg.make("letter.label.ground"), ArmyTerrain.terrain_of(repo, reg, state).capitalize()))
 		facts.append(MissiveLog.words("weather", Msg.make("letter.label.weather"),
 			Weather.label_of(repo, Weather.at(repo, state, at, state.absolute_day()))))
 	# the crown's own orders received: ground truth
@@ -141,7 +141,7 @@ static func supply_dispatch(repo: DataRepository, state: GameState, events: Arra
 				text = Msg.make("letter.supply." + String(e["type"]), words)
 		facts.append(MissiveLog.words("supply_%d" % i, fact, text))
 	var first := String((events[0] as Dictionary)["regiment"])
-	var at := ArmySystem.position_of(repo, state, Units.row(repo, first, state))
+	var at := ArmyRoute.position_of(repo, state, Units.row(repo, first, state))
 	return MissiveLog.make("supply", "truth", state.absolute_day(),
 		MissiveLog.subject("regiment", first, -1, at), Msg.make("letter.title.supply"), facts)
 
@@ -175,7 +175,7 @@ static func conduct_dispatch(repo: DataRepository, state: GameState, events: Arr
 		facts.append(MissiveLog.words("conduct_%d" % i, Msg.make("letter.label.conduct_" + type),
 			Msg.make(CONDUCT_KEYS.get(type, "conduct.deserting"), params)))
 	var first := String((events[0] as Dictionary)["regiment"])
-	var at := ArmySystem.position_of(repo, state, Units.row(repo, first, state))
+	var at := ArmyRoute.position_of(repo, state, Units.row(repo, first, state))
 	return MissiveLog.make("supply", "credible", state.absolute_day(),
 		MissiveLog.subject("regiment", first, -1, at), Msg.make("letter.title.conduct"), facts)
 
@@ -386,7 +386,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 		head = {"town": "", "place_x_m": int(raid_at["place_x_m"]), "place_y_m": int(raid_at["place_y_m"])}
 	if head.is_empty():
 		head = declined_at
-	var pack := ArmySystem.metres_to_pack(repo, Vector2i(int(head.get("place_x_m", 0)), int(head.get("place_y_m", 0))))
+	var pack := ArmyRoute.metres_to_pack(repo, Vector2i(int(head.get("place_x_m", 0)), int(head.get("place_y_m", 0))))
 	var subject := MissiveLog.subject("regiment", first_mine, -1, pack) if first_mine != "" \
 		else MissiveLog.subject("point", "", -1, pack)
 	return MissiveLog.make("battle", "credible", state.absolute_day(), subject,
@@ -480,12 +480,12 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 		var unit := String(row["unit"])
 		if Units.row(repo, foe, state).is_empty():
 			continue
-		var at := ArmySystem.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
+		var at := ArmyRoute.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
 		if facts.is_empty():
 			first_at = at
 		var doing := letter_words("scout_doing_stand", {})
-		if ArmySystem.order_of(repo, state, foe) == ArmySystem.ORDER_MARCH:
-			var heading := ArmySystem.heading_of(repo, state, foe)
+		if ArmyRoute.order_of(repo, state, foe) == ArmySystem.ORDER_MARCH:
+			var heading := ArmyRoute.heading_of(repo, state, foe)
 			if heading != Vector2.ZERO:
 				doing = letter_words("scout_doing_march",
 					{"compass": WarFront.compass_words(WarFront.facing_deg(heading))})
@@ -523,7 +523,7 @@ static func _arm_word(repo: DataRepository, code: String) -> String:
 ## banners — no figure, column and source `rumour`. Fixed prose, the
 ## `letter.battle.raid_rumour*` lines.
 static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) -> Dictionary:
-	var at := ArmySystem.metres_to_pack(repo, at_m)
+	var at := ArmyRoute.metres_to_pack(repo, at_m)
 	var place: Variant = Intel.place_label(repo, state, at)
 	return MissiveLog.make("rumour", "rumour", state.absolute_day(), MissiveLog.subject("point", "", -1, at),
 		letter_words("raid_rumour_title", {}),
@@ -553,7 +553,7 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		if mode in ["DEPLOYING", "SIEGE", "RAID"] and String(mind.get("target_id", "")) != "":
 			at_m = EnemyAi.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
 			seen_close = true
-		var at := ArmySystem.metres_to_pack(repo, at_m)
+		var at := ArmyRoute.metres_to_pack(repo, at_m)
 		if facts.is_empty():
 			first_at = at
 		facts.append(MissiveLog.words("host@%s.%s" % [host, mode.to_lower()], Msg.make("letter.label.enemy"),

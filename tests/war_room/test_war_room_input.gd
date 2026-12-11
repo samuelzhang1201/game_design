@@ -295,7 +295,7 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	var p := _first_land_piece()
 	var code := String(p["code"])
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(6.0, 0.0)
-	var dest := ArmySystem.pack_to_metres(repo, to)
+	var dest := ArmyRoute.pack_to_metres(repo, to)
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest.x, "dest_y_m": dest.y})
 	view.refresh()
@@ -324,10 +324,10 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	view.refresh()
 	assert_string_starts_with((pennants.pennant(code).get_node("Slip") as Label3D).text, "countermand riding · ")
 	state.couriers.clear()
-	ArmySystem.set_march(repo, state, code, to)
+	ArmyRoute.set_march(repo, state, code, to)
 	view.refresh()
 	assert_eq((pennants.pennant(code).get_node("Slip") as Label3D).text, "order received")
-	ArmySystem.set_garrison(repo, state, code)
+	ArmyRoute.set_garrison(repo, state, code)
 	view.refresh()
 	assert_null(pennants.pennant(code), "struck when the column stands down")
 

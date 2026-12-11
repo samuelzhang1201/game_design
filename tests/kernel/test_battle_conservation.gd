@@ -105,7 +105,7 @@ func test_shared_meal_phase_charges_current_holder_once() -> void:
 	assert_false(prisoners.capture(f.repo, f.state, {"capture_id": "meal-captives", "battle_id": 5551,
 		"round": 0, "participants": {f.enemy: 1}, "reason": "Receiving prisoners before meal",
 		"changes": [{"cohort_id": String(f.code) + ":common", "from": "fit", "to": "captured_current", "count": 60}]}).has("error"))
-	var expected := ArmySystem.day_bite(ArmySystem.supply_use(f.repo, Units.row(f.repo, f.enemy, f.state), f.state), 30)
+	var expected := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, Units.row(f.repo, f.enemy, f.state), f.state), 30)
 	ai.eat_day(f.repo, f.state)
 	assert_eq(int(f.state.foes[f.enemy].supplies), maxi(0, enemy_before - expected))
 	ai.eat_day(f.repo, f.state)
@@ -195,7 +195,7 @@ func test_production_day_phases_feed_surrendered_people_only_at_the_new_holder()
 	assert_eq(int(f.state.foes[f.enemy].supplies), prior_enemy)
 	f.battle.parley = {"agreed": {"surrender": {"policy": "accept"}}}
 	assert_true(BattleOrders.surrender(f.repo, f.state, f.battle, "def", "foe-day-surrender").get("accepted", false))
-	var expected := ArmySystem.day_bite(ArmySystem.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state), 12)
+	var expected := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state), 12)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	engine._after_battles(f.state)
 	assert_eq(int(f.state.foes[f.enemy].supplies), prior_enemy, "Captured troops do not eat again at their former unit")

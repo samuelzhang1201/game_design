@@ -811,7 +811,7 @@ static func engaged_counts(repo: DataRepository, state: GameState, battle: Dicti
 			continue
 		var inside := true
 		if region != "":
-			var at := ArmySystem.metres_to_pack(repo, Vector2i(int(row["x_m"]), int(row["y_m"])))
+			var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(row["x_m"]), int(row["y_m"])))
 			inside = MapManors.province_of(repo, MapEconomy.cell_at(repo, at), state) in region.split("|")
 		var touching := false
 		for foe: String in foes:

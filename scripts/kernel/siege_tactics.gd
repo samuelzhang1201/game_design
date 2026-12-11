@@ -230,7 +230,7 @@ static func _pay_engine(repo: DataRepository, state: GameState, rec: Dictionary)
 ## The "siege works" figure for one arm (spec §4.4): the walls' bonus
 ## `defend` (army_town_defence.csv) scaled by `integrity`,
 ## 1000 + (defend − 1000) × integrity / 1000; for a unit that already `holds`
-## the works (ArmySystem.works_of), that over the full figure, never above 1000.
+## the works (ArmyTerrain.works_of), that over the full figure, never above 1000.
 static func works_permille(defend: int, integrity: int, holds: bool) -> int:
 	@warning_ignore("integer_division")
 	var scaled := 1000 + (defend - 1000) * clampi(integrity, 0, 1000) / 1000

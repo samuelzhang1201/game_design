@@ -61,7 +61,7 @@ func _room_with_a_draft() -> GameRoot:
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var code := String(_land_piece(r.war_room_screen())["code"])
-	session.run(&"plant_draft", [code, "march", ArmySystem.position_of(session.kernel.data, session.kernel.state,
+	session.run(&"plant_draft", [code, "march", ArmyRoute.position_of(session.kernel.data, session.kernel.state,
 		Units.row(session.kernel.data, code, session.kernel.state)) + Vector2(10, 0)])
 	return r
 
