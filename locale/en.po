@@ -1177,6 +1177,598 @@ msgstr "living off the land (law)"
 msgid "conduct.stripped_bare"
 msgstr "{province} is stripped bare; no army can live off it now."
 
+msgid "council.template.audience_open.any.0.text"
+msgstr "You sent for me, Majesty. I am listening."
+
+msgid "council.template.audience_open.any.1.text"
+msgstr "Majesty. What would you have of me?"
+
+msgid "council.template.audience_open.blunt.0.text"
+msgstr "Majesty. I have work waiting. What do you need?"
+
+msgid "council.template.audience_open.bold.0.text"
+msgstr "Majesty. Say the word and it is done — what word is it?"
+
+msgid "council.template.audience_open.cynical.0.text"
+msgstr "Majesty. If this is about money, I already know the answer you will not like."
+
+msgid "council.template.audience_open.paranoid.0.text"
+msgstr "Majesty. Shut the door first, if you would. Now — what is it?"
+
+msgid "council.template.audience_open.pious.0.text"
+msgstr "God keep you, Majesty. What weighs on you?"
+
+msgid "council.template.audience_open.schemer.0.text"
+msgstr "Majesty. A private word — how pleasant. Who else knows we are speaking?"
+
+msgid "council.template.concern_army_quality.any.0.text"
+msgstr "The levies grow soft. Quality stands at {value} — I would not march them far."
+
+msgid "council.template.concern_church_opinion.any.0.text"
+msgstr "The pulpits grow cold toward us. The church's regard stands at {value}."
+
+#. an authored data cell, by table, row and column (data/words.csv; tools/data_words.py)
+msgid "council.template.concern_grain.any.0.text"
+msgstr "Grain stores stand at {value} — thinner than I would like with winter ahead."
+
+msgid "council.template.concern_grain.cynical.0.text"
+msgstr "We have {value} Grain. Prayers will not refill a granary, whatever the Chaplain says."
+
+msgid "council.template.concern_legitimacy.any.0.text"
+msgstr "There are whispers about the crown itself, my lord. Best answered before they harden."
+
+msgid "council.template.concern_treasury.any.0.text"
+msgstr "The treasury holds {value} gold. Our obligations do not shrink to match."
+
+msgid "council.template.concern_unrest.any.0.text"
+msgstr "There is talk in the villages, my lord. Unrest stands at {value} and climbs."
+
+msgid "council.template.converse_no_one.any.0.text"
+msgstr "The words find no ear. Whoever you seek is not here — seek them where they keep."
+
+msgid "council.template.converse_no_one.any.1.text"
+msgstr "The herald coughs. \"None you address are present, my lord.\""
+
+msgid "council.template.council_summary_decision.any.0.text"
+msgstr "It was decided: {label}."
+
+msgid "council.template.council_summary_idle.any.0.text"
+msgstr "Nothing was ordered, and nothing resolved. The realm drifts as it will."
+
+msgid "council.template.council_summary_now.any.0.text"
+msgstr "This session it is resolved: {label}."
+
+msgid "council.template.council_summary_open.any.0.text"
+msgstr "Since the council last convened:"
+
+msgid "council.template.event_c0_01_hear.any.0.text"
+msgstr "One by one the offices speak, and the last of them speaks longer than he meant to. Lord Malvern does not say well done, but he sits back."
+
+msgid "council.template.event_c0_01_oath.any.0.text"
+msgstr "Five men swear on the same cold iron, and the Spymaster watches the order in which they kneel."
+
+msgid "council.template.event_c0_01_purse.any.0.text"
+msgstr "The ledgers come up before the speeches do. The Steward reads with evident pleasure; the Chancellor's hand is very still on the arm of his chair."
+
+msgid "council.template.event_c0_02_investigate.any.0.text"
+msgstr "Four hundred gold goes out to men with no names, and Quill is gone before the candles are trimmed."
+
+msgid "council.template.event_c0_02_summon.any.0.text"
+msgstr "A safe conduct is written out and sealed. At the far end of the table your brother's ring stops turning for exactly one heartbeat."
+
+msgid "council.template.event_c0_02_summon_searched.any.0.text"
+msgstr "A safe conduct is written out and sealed, and Captain Hale goes to empty the side chamber himself, which he does not treat as a formality."
+
+msgid "council.template.event_c0_02_suppress.any.0.text"
+msgstr "The Marshal is already calling for horses. Nobody at the table meets the Chaplain's eye."
+
+msgid "council.template.event_c0_03a_go_around.any.0.text"
+msgstr "A crown clerk rides for the valley at first light. Quill learns of it from a groom, which is precisely the point, and precisely the cost."
+
+msgid "council.template.event_c0_03a_take_offer.any.0.text"
+msgstr "The offer is accepted in a corridor, without paper. Quill's strongbox has a new occupant and he has a new hold on you."
+
+msgid "council.template.event_c0_03l_rebuke.any.0.text"
+msgstr "He takes it standing, agrees with every word, and will remember each of them longer than you will."
+
+msgid "council.template.event_c0_03l_thank.any.0.text"
+msgstr "Quill has no answer ready for being thanked, which is the first honest thing you have seen him do."
+
+msgid "council.template.event_c0_03s_burn_it.any.0.text"
+msgstr "It burns badly and takes most of the morning. The Chancellor sends up a very good wine at supper and does not say why."
+
+msgid "council.template.event_c0_03s_read_it.any.0.text"
+msgstr "You have it opened on the table before the serjeant has left the room."
+
+msgid "council.template.event_c0_04a_seal_the_town.any.0.text"
+msgstr "Spears go up at both ends of the Wickleby road. Whoever paid for the knife sleeps soundly; the millers do not."
+
+msgid "council.template.event_c0_04a_spare_the_hall.any.0.text"
+msgstr "No door in Wickleby is broken that week. Quill takes the hunt instead of the hanging and finds it the better bargain."
+
+msgid "council.template.event_c0_04s_hear_him.any.0.text"
+msgstr "He talks for an hour and never once asks for anything. When he has finished, the ledger is still lying between you."
+
+msgid "council.template.event_c0_04s_hold_him.any.0.text"
+msgstr "The safe conduct is torn up in front of him. He goes down to the cells without a word, and the Chaplain follows as far as the stair."
+
+msgid "council.template.event_c0_05_confront.any.0.text"
+msgstr "The book goes round the table in a silence you can hear. The Chancellor says the word 'context' twice and is not helped by it."
+
+msgid "council.template.event_c0_05_lock_it.any.0.text"
+msgstr "Two turns of the key. The Chancellor visibly ages backwards."
+
+msgid "council.template.event_c0_05_ysolde.any.0.text"
+msgstr "She comes at once, sees the open book, and does not pretend. What she says about the millers takes four sentences and costs her the dowry she has left."
+
+msgid "council.template.event_c0_06_accept.any.0.text"
+msgstr "The keys stay where they are, and so does the leak. Four figures are written down and the court writes them down with him."
+
+msgid "council.template.event_c0_06_revoke.any.0.text"
+msgstr "Twelve hundred gold buys locks, clerks and a very cold thank-you. The valley's granaries answer to the crown by the end of the week."
+
+msgid "council.template.event_c0_06_split.any.0.text"
+msgstr "Two sets of keys are cut, and the Steward is at the valley gate with hers before the Warden reaches his own."
+
+msgid "council.template.event_c0_07_lend.any.0.text"
+msgstr "Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. They will not forget who sent it, one way or the other."
+
+msgid "council.template.event_c0_07_refuse.any.0.text"
+msgstr "The stores stay shut. The letter is not answered, and the Chaplain preaches on it, at length, on Sunday."
+
+msgid "council.template.event_c0_07_sell.any.0.text"
+msgstr "They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is."
+
+msgid "council.template.event_c0_08_deny.any.0.text"
+msgstr "The petition is refused with courtesy. Two hundred and eleven marks go back down the road unanswered."
+
+msgid "council.template.event_c0_08_grant.any.0.text"
+msgstr "The seal goes on in open court. In the valley they read the charter aloud in the mill yard twice over, for the ones who missed it."
+
+msgid "council.template.event_c0_08_grant_tithe.any.0.text"
+msgstr "A charter with a tenth on it. They take the bargain, and the Steward notes with approval that they haggled first."
+
+msgid "council.template.event_c0_08s_keep.any.0.text"
+msgstr "Nothing is granted and nothing is taken. He goes on writing his list by the window and the valley goes on reading its own silence."
+
+msgid "council.template.event_c0_08s_release.any.0.text"
+msgstr "He walks out of the cells and into the audience chamber in the same hour, and signs the charter with a hand that is not entirely steady."
+
+msgid "council.template.event_c0_08s_try_him.any.0.text"
+msgstr "The trial is short and lawful, which is the worst that can be said for it. The Chaplain is not in the hall."
+
+msgid "council.template.event_c0_09_accept.any.0.text"
+msgstr "The coffer is carried in and the betrothal is sealed. Your cousin says all the right words in the right order and does not look at you once."
+
+msgid "council.template.event_c0_09_refuse.any.0.text"
+msgstr "The envoy takes the refusal beautifully, as she takes everything, and the coffer goes back north unopened."
+
+msgid "council.template.event_c0_09_turn_it.any.0.text"
+msgstr "You sign the treaty, and then you ask about the sickle. Envoy Kolev's face does not move, and the grain road north closes that month."
+
+msgid "council.template.event_c0_10_copies.any.0.text"
+msgstr "A fair copy goes to every hall in the valley. By the fourth day the Warden's own lords are opening the road for him, and not gently."
+
+msgid "council.template.event_c0_10_march.any.0.text"
+msgstr "The Marshal takes two thousand gold and four days. The carts move on the fifth; the spearmen at the gate were not paid enough to be there."
+
+msgid "council.template.event_c0_10_treat.any.0.text"
+msgstr "Fifteen hundred gold opens the road and buys a courteous letter about mutual understanding."
+
+msgid "council.template.event_c0_11h_read.any.0.text"
+msgstr "The columns are read out to the end. The last of them is heavy, and the hall hears it land."
+
+msgid "council.template.event_c0_11h_steward.any.0.text"
+msgstr "The Steward reads a heavy year to the council in a flat voice while the king is elsewhere. She does not embellish. She never does."
+
+msgid "council.template.event_c0_11h_walk.any.0.text"
+msgstr "You are out in the stubble with the reapers when the tallies come in, and they are heavy, and the shouting reaches you across the field."
+
+msgid "council.template.event_c0_11t_read.any.0.text"
+msgstr "The columns are read out to the end. Nobody says the word thin; everybody hears it."
+
+msgid "council.template.event_c0_11t_steward.any.0.text"
+msgstr "The Steward reads a thin year to the council in a flat voice while the king is elsewhere, and is asked twice whether she is certain."
+
+msgid "council.template.event_c0_11t_walk.any.0.text"
+msgstr "You walk the stubble before you read the figures. The fields tell you what the figures will say, an hour early."
+
+msgid "council.template.event_c0_12_nothing.any.0.text"
+msgstr "There is no book to put on any table. He says goodnight as though he has won, and he may be right."
+
+msgid "council.template.event_c0_12_settle.any.0.text"
+msgstr "Fifteen hundred gold and a resignation, and the ledger changes hands in the dark like any other stolen thing."
+
+msgid "council.template.event_c0_12_show.any.0.text"
+msgstr "You tell him it goes on the table in the morning, and he nods as though you had agreed about the weather, and leaves the candle burning."
+
+msgid "council.template.event_c0_13_on.any.0.text"
+msgstr "They toll the mill bells in the valley for an hour, and nobody can say who started it."
+
+msgid "council.template.event_c0_14_on.any.0.text"
+msgstr "The winter passes without a hard word said anywhere, which is what you bought."
+
+msgid "council.template.event_c0_15_on.any.0.text"
+msgstr "The tax grain comes in on the day it is due, every year, for as long as the spears are there."
+
+msgid "council.template.event_c0_16_on.any.0.text"
+msgstr "The council stops bringing you things. Malvern sends word that you should sleep in the keep this winter."
+
+msgid "council.template.event_ev_01_accept.any.0.text"
+msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
+
+msgid "council.template.event_ev_01_feast.any.0.text"
+msgstr "That night the court dines on goose, and the story grows fatter with each telling."
+
+msgid "council.template.event_ev_01_refuse.any.0.text"
+msgstr "The farmer bows and withdraws. The geese, insulted, honk all the way home."
+
+msgid "council.template.event_ev_02_compliment.any.0.text"
+msgstr "You praise the cut of the cloak before the whole court. The Steward preens; the tailors' bill, you notice, keeps growing."
+
+msgid "council.template.event_ev_02_ignore.any.0.text"
+msgstr "You let the matter drop. The cloak hangs a little heavier in the hall's memory than it should."
+
+msgid "council.template.event_ev_02_investigate.any.0.text"
+msgstr "The books are turned inside out under a clerk's candle. Nothing incriminating surfaces — but the Steward will not soon forget being doubted in open council."
+
+msgid "council.template.event_ev_03_allow.any.0.text"
+msgstr "You let the duel proceed. Dawn comes, blood is drawn, pride is settled, and the court has a new story for winter nights."
+
+msgid "council.template.event_ev_03_forbid.any.0.text"
+msgstr "You forbid the duel outright. Both men bow stiffly and say nothing more — which, from courtiers, is its own kind of complaint."
+
+msgid "council.template.event_ev_03_wrestle.any.0.text"
+msgstr "You decree the matter be settled by wrestling, before the whole court, at noon. It is undignified, hilarious, and exactly the release the hall needed."
+
+msgid "council.template.event_ev_04_church.any.0.text"
+msgstr "The bird is delivered to the chapel as a curiosity for the scholars. The Chaplain is charmed; the Spymaster, relieved."
+
+msgid "council.template.event_ev_04_keep.any.0.text"
+msgstr "The parrot stays, perched on the Marshal's shoulder at every council since. The Spymaster mutters about loose tongues, feathered or otherwise."
+
+msgid "council.template.event_ev_04_strangle.any.0.text"
+msgstr "The parrot is quietly dispatched before it can repeat anything worse. The court mourns it more than seems entirely reasonable."
+
+msgid "council.template.event_ev_05_channels.any.0.text"
+msgstr "You send the matter through the proper channels. The Chancellor nods, satisfied; the widow's petition joins a very tall stack."
+
+msgid "council.template.event_ev_05_hang.any.0.text"
+msgstr "You have the reeve hanged by sundown, no trial required. The village cheers. The Chancellor does not."
+
+msgid "council.template.event_ev_05_hear.any.0.text"
+msgstr "You hear her out on the spot. The reeve is fined and the widow leaves with what she is owed. The Chancellor says nothing, which says everything."
+
+msgid "council.template.event_ev_06_borrow.any.0.text"
+msgstr "The church opens its stores, this once. The Chaplain's smile does not quite reach his eyes — this favor will be called in."
+
+msgid "council.template.event_ev_06_buy.any.0.text"
+msgstr "Grain is bought abroad at a hard price. The granary fills; the treasury does not thank you for it."
+
+msgid "council.template.event_ev_06_ration.any.0.text"
+msgstr "Rations are cut through the coming winter. The granary holds; the villages grumble."
+
+msgid "council.template.event_ev_07_hire.any.0.text"
+msgstr "You hire the bandits as toll-keepers. It is shameless, it is cheap, and it works exactly as well as the Spymaster predicted."
+
+msgid "council.template.event_ev_07_patrols.any.0.text"
+msgstr "Patrols go out along the coast road. The merchants are grateful, and pay their tolls a little more cheerfully for a season."
+
+msgid "council.template.event_ev_07_tariff.any.0.text"
+msgstr "You raise the tariff to fund the patrols. The irony is not lost on anyone — least of all the smugglers, who have never been busier."
+
+msgid "council.template.event_ev_08_burn.any.0.text"
+msgstr "The calf is burned publicly, per the old custom. The Chaplain leads the rite himself; the scholars, elsewhere, only sigh."
+
+msgid "council.template.event_ev_08_eat.any.0.text"
+msgstr "You have the calf served at your own table, in full view of the court, to show what you think of omens. Half the hall is scandalized. The other half asks for seconds."
+
+msgid "council.template.event_ev_08_scholars.any.0.text"
+msgstr "The calf is crated and sent to the capital's scholars. The Chaplain calls it an omen indulged; the learned call it a fine specimen."
+
+msgid "council.template.event_ev_09_builder_pays.any.0.text"
+msgstr "The builder is made to pay for it himself, no trial required. It is cheap and it is unjust, and the guild will remember both."
+
+msgid "council.template.event_ev_09_inquiry.any.0.text"
+msgstr "A full inquiry turns the works budget inside out. Someone's hand is found in the till; the coin is clawed back, at some cost to the Steward's pride."
+
+msgid "council.template.event_ev_09_rebuild.any.0.text"
+msgstr "You rebuild quietly and ask no questions. The court is relieved. Somewhere, a ledger is quietly rewritten again."
+
+msgid "council.template.event_ev_10_arrest.any.0.text"
+msgstr "The prophet is arrested at dawn. The crowds scatter, muttering, and do not entirely forget."
+
+msgid "council.template.event_ev_10_debate.any.0.text"
+msgstr "You go to the market square yourself and answer him, sermon for sermon, before the whole crowd. It is a gamble that pays — for now, they are yours again."
+
+msgid "council.template.event_ev_10_ignore.any.0.text"
+msgstr "You let him preach. The grumbling in the market towns gains a voice, and voices, left alone, gather others."
+
+msgid "council.template.event_ev_11_half.any.0.text"
+msgstr "You keep half as a salvage fee and let him take the rest. Nobody leaves entirely satisfied, and nobody leaves entirely wronged."
+
+msgid "council.template.event_ev_11_keep_all.any.0.text"
+msgstr "You claim the cargo in full. The treasury is glad of it; the merchant's ruin is a story that travels with foreign ships for a season."
+
+msgid "council.template.event_ev_11_return.any.0.text"
+msgstr "You return the cargo, salvage rights and all. The merchant leaves in disbelief, already speaking of you to every captain he knows."
+
+msgid "council.template.event_ev_12_claim.any.0.text"
+msgstr "You claim the mine for the crown outright. The treasury swells; the nobility takes careful, silent note."
+
+msgid "council.template.event_ev_12_split.any.0.text"
+msgstr "You split the proceeds with the landholder. Nobody is thrilled, but nobody is ruined, and the court watches how you treat your own."
+
+msgid "council.template.event_ev_12_waive.any.0.text"
+msgstr "You waive the crown's share entirely. The landholder is stunned, then grateful — the kind of debt that outlasts a single favor."
+
+msgid "council.template.event_ev_13_endorse.any.0.text"
+msgstr "You endorse the treatise publicly. The Chaplain is quietly, deeply moved. The hierarchy takes careful notes."
+
+msgid "council.template.event_ev_13_laugh.any.0.text"
+msgstr "You laugh it off over dinner and change the subject. The manuscript keeps circulating all the same, seminary to seminary."
+
+msgid "council.template.event_ev_13_suppress.any.0.text"
+msgstr "You have the treatise suppressed. The Chaplain says nothing about it again, which is its own kind of answer."
+
+msgid "council.template.event_ev_14_arrange.any.0.text"
+msgstr "You arrange the match. The treasury fills; the nobility watches, unamused, as blood and coin change hands together."
+
+msgid "council.template.event_ev_14_counter.any.0.text"
+msgstr "You counter-offer a lesser cousin instead. Half the dowry arrives, along with a tenth of the outrage."
+
+msgid "council.template.event_ev_14_decline.any.0.text"
+msgstr "You decline, gracefully. Nothing is lost — except, perhaps, the magnate's good opinion of your court's ambition."
+
+msgid "council.template.event_ev_15_hire.any.0.text"
+msgstr "You hire him outright for the ceremonies you cannot stand. He is, by every account, better at them than you ever were."
+
+msgid "council.template.event_ev_15_ignore.any.0.text"
+msgstr "You ignore it entirely. Within a season it has become less mockery than fond legend — a story the realm tells about itself."
+
+msgid "council.template.event_ev_15_punish.any.0.text"
+msgstr "You have the actor punished. The act does not stop. It simply moves underground, and grows sharper for the effort."
+
+msgid "council.template.event_ev_16_prayers.any.0.text"
+msgstr "You call the court to vigil. Candles burn through the night; the Chaplain leads, and for once the whole hall is quiet together."
+
+msgid "council.template.event_ev_16_scholars.any.0.text"
+msgstr "You commission the scholars to chart its course instead. The Chaplain mutters about faithlessness; the astronomers are delighted."
+
+msgid "council.template.event_ev_16_silent.any.0.text"
+msgstr "You say nothing and let the comet pass unremarked. The court's predictions are quietly recorded — and quietly remembered."
+
+msgid "council.template.event_ev_17_huntsmen.any.0.text"
+msgstr "You let the huntsmen do their work. A quick-thinking courtier puts himself between you and the boar — a debt you will not forget."
+
+msgid "council.template.event_ev_17_paperwork.any.0.text"
+msgstr "You skipped the hunt entirely, for paperwork. You were never in danger. The court jokes about it for a full season."
+
+msgid "council.template.event_ev_17_stand.any.0.text"
+msgstr "You stand your ground and take the charge yourself. It is over in a heartbeat, and the Marshal will be telling this story for years."
+
+msgid "council.template.event_ev_18_default.any.0.text"
+msgstr "You default outright. The gold stays in your coffers; the lender's family will not forget it. The Steward puts his head in his hands."
+
+msgid "council.template.event_ev_18_pay.any.0.text"
+msgstr "You pay the debt in full. The treasury groans, but your credit — and your name — stays good."
+
+msgid "council.template.event_ev_18_renegotiate.any.0.text"
+msgstr "The Steward talks the agent into new terms. The interest climbs, but the crisis, for now, is deferred."
+
+msgid "council.template.event_ev_19_exile.any.0.text"
+msgstr "You send the child abroad. The problem leaves with him. The story of him does not."
+
+msgid "council.template.event_ev_19_monastery.any.0.text"
+msgstr "You leave him to the monastery, watched. It is safe, and it is cold, and everyone tells you it was the wise choice."
+
+msgid "council.template.event_ev_19_ward.any.0.text"
+msgstr "You take the child as a ward. The court murmurs. Whatever he becomes, he becomes it at your table, under your eye."
+
+msgid "council.template.event_ev_20_cancel.any.0.text"
+msgstr "You cancel the custom outright. The Chancellor is delighted. Everyone else composes a very memorable couplet about you."
+
+msgid "council.template.event_ev_20_hold.any.0.text"
+msgstr "You hold the feast in full. The jester issues one real mock-decree from the throne, and the hall roars with it long after the wine runs out."
+
+msgid "council.template.event_ev_20_hold_throne.any.0.text"
+msgstr "You hold the feast, but keep your own seat. It misses the point somewhat, and the court quietly agrees."
+
+msgid "council.template.event_ev_21_fire.any.0.text"
+msgstr "You order the bombard fired. The ball goes a long way and the court a longer way back from the smoke. The Marshal has not stopped smiling."
+
+msgid "council.template.event_ev_21_found.any.0.text"
+msgstr "You fund a second foundry. The arsenal rings with hammers from dawn, and the Steward adds a new column to his book."
+
+msgid "council.template.event_ev_21_shelve.any.0.text"
+msgstr "You call it a costly toy and have it wheeled behind the arsenal. The Chaplain approves. The smith does not forgive it."
+
+msgid "council.template.event_ev_22_dismiss.any.0.text"
+msgstr "You thank them and send them on. They go to a court that will have them."
+
+msgid "council.template.event_ev_22_patron.any.0.text"
+msgstr "You give them rooms and a stipend. Within the month they are arguing in your hall, and the Chancellor is quoting them."
+
+msgid "council.template.event_ev_22_school.any.0.text"
+msgstr "You send them to teach under the cathedral's eye. They teach less than they hoped, and the Chaplain is content."
+
+msgid "council.template.event_ev_23_grant.any.0.text"
+msgstr "You grant the charter, and the masters kneel in their best gowns. The first quarter's dues come in before the ink is dry."
+
+msgid "council.template.event_ev_23_refuse.any.0.text"
+msgstr "You refuse. The guildhalls go quiet and the markets a shade quieter."
+
+msgid "council.template.event_ev_23_terms.any.0.text"
+msgstr "You grant it at a price. They pay, and they remember what they paid."
+
+msgid "council.template.event_ev_24_grain.any.0.text"
+msgstr "You open the granaries. The crowd goes home with bread and the Steward with a long face."
+
+msgid "council.template.event_ev_24_wait.any.0.text"
+msgstr "You say it will pass. It does not pass for some weeks."
+
+msgid "council.template.event_ev_24_watch.any.0.text"
+msgstr "You send the watch in. The square is cleared by dusk and not forgotten."
+
+msgid "council.template.event_ev_25_forbid.any.0.text"
+msgstr "You forbid it. The banners go back in their chests and the young men turn sullen."
+
+msgid "council.template.event_ev_25_host.any.0.text"
+msgstr "You give the prize with your own hand. The green is loud until after dark, and the squires carry the fallen home on shields."
+
+msgid "council.template.event_ev_25_small.any.0.text"
+msgstr "You allow it at their own cost. It is a smaller thing, and the knights remember who paid for the prize."
+
+msgid "council.template.event_ev_26_haggle.any.0.text"
+msgstr "You haggle the sum down. Both parties are civil about it, and neither is quite pleased."
+
+msgid "council.template.event_ev_26_leave.any.0.text"
+msgstr "You let him stay where he is. His sons come to the hall and look at you without speaking."
+
+msgid "council.template.event_ev_26_pay.any.0.text"
+msgstr "You pay in full. Your knight is home within the month and tells the tale at every table."
+
+msgid "council.template.event_ev_27_charge.any.0.text"
+msgstr "You bind them to the muster-roll with the oath. The Chancellor writes it all down."
+
+msgid "council.template.event_ev_27_gifts.any.0.text"
+msgstr "You give each knight a gift of harness. The oaths are sworn in loud voices and the Steward counts the cost in silence."
+
+msgid "council.template.event_ev_27_words.any.0.text"
+msgstr "You take the oaths and give only your thanks. They kneel; some of them rise a little cooler."
+
+msgid "council.template.event_ev_28_accept.any.0.text"
+msgstr "You accept a lighter host. The Marshal says nothing, which is the same as saying a good deal."
+
+msgid "council.template.event_ev_28_horse.any.0.text"
+msgstr "You subsidise the heavy horse. The bill is large and the Steward is quiet about it."
+
+msgid "council.template.event_ev_28_pay.any.0.text"
+msgstr "You pay the archers their arrears. They go back to their butts, and the knights sneer a little less."
+
+msgid "council.template.event_ev_29_accept.any.0.text"
+msgstr "You accept the gift and the friendship with it. The press is unwrapped in the Chancellor's office the same afternoon."
+
+msgid "council.template.event_ev_29_decline.any.0.text"
+msgstr "You thank them and send it back. The envoy bows, and the carts roll out the way they came."
+
+msgid "council.template.event_ev_29_inspect.any.0.text"
+msgstr "You accept it and have it taken apart on the table. The envoy sees and is gracious about it."
+
+msgid "council.template.event_ev_30_challenge.any.0.text"
+msgstr "You ride to the border and meet the challenge. It is settled by a handsome apology and a poor horse."
+
+msgid "council.template.event_ev_30_ransom.any.0.text"
+msgstr "You offer a ransom for the captive. The two courts spend a winter writing very careful letters."
+
+msgid "council.template.event_ev_30_refuse.any.0.text"
+msgstr "You send the herald away unanswered. The matter is closed, and the Marshal remembers it."
+
+msgid "council.template.event_war_01_blame.any.0.text"
+msgstr "The Marshal hears it in front of the whole council and says nothing at all. The others are grateful it was not them; none of them will forget that it could have been."
+
+msgid "council.template.event_war_01_rally.any.0.text"
+msgstr "You keep the council at the table until the lamps are lit, and every office leaves with a task. By morning the riders are out to the towns that still stand, and the Marshal has stopped looking at the door."
+
+msgid "council.template.outcome_build_economic.any.0.text"
+msgstr "Surveyors and masons are engaged; work begins."
+
+msgid "council.template.outcome_character_confide.any.0.text"
+msgstr "You speak privately; the rest of the council pretends not to notice."
+
+msgid "council.template.outcome_character_punish.any.0.text"
+msgstr "The rebuke lands before the whole court."
+
+msgid "council.template.outcome_character_reward.any.0.text"
+msgstr "The court takes careful note of your favour."
+
+msgid "council.template.outcome_council_consult.any.0.text"
+msgstr "The minister leans in and speaks freely."
+
+msgid "council.template.outcome_development.any.0.text"
+msgstr "The realm's arts and its chivalry moved with the month, for the laws and the lack of tending."
+
+msgid "council.template.outcome_law_effects.any.0.text"
+msgstr "Where the couriers reached, the new laws were felt at once."
+
+msgid "council.template.outcome_law_set.any.0.text"
+msgstr "The decree is sealed, and the couriers ride for every place that must keep it."
+
+msgid "council.template.outcome_levy_raise.any.0.text"
+msgstr "Sergeants drill the standing ranks on every green."
+
+msgid "council.template.outcome_spy_mission.any.0.text"
+msgstr "Coin changes hands in quiet rooms."
+
+msgid "council.template.pitch_build_granary.any.0.text"
+msgstr "Commission a granary. {tradeoff}"
+
+msgid "council.template.pitch_build_road.any.0.text"
+msgstr "A road pays for itself, given time. {tradeoff}"
+
+msgid "council.template.pitch_ease_tax.any.0.text"
+msgstr "Ease the rate a point. {tradeoff}"
+
+msgid "council.template.pitch_endow_church.any.0.text"
+msgstr "An endowment would mend fences. {tradeoff}"
+
+msgid "council.template.pitch_grain_ration.any.0.text"
+msgstr "Ration the stores now. {tradeoff}"
+
+msgid "council.template.pitch_harsh_justice.any.0.text"
+msgstr "Let the courts bite harder. {tradeoff}"
+
+msgid "council.template.pitch_quiet_rumors.any.0.text"
+msgstr "Let my people answer the whispers quietly. {tradeoff}"
+
+msgid "council.template.pitch_raise_levies.any.0.text"
+msgstr "Drill the standing ranks hard. {tradeoff}"
+
+msgid "council.template.pitch_raise_levies.bold.0.text"
+msgstr "Give me the coin and I will give you an army worth fearing. {tradeoff}"
+
+msgid "council.template.pitch_raise_tax.any.0.text"
+msgstr "Raise the rate a point. {tradeoff}"
+
+msgid "council.template.pitch_tithe_church.any.0.text"
+msgstr "The church can spare a tithe. {tradeoff}"
+
+msgid "council.template.promise_broken.any.0.text"
+msgstr "A promise has lapsed unkept. The court remembers that too."
+
+msgid "council.template.promise_kept.any.0.text"
+msgstr "Your word, kept. The court takes note."
+
+msgid "council.template.reply_build_granary.any.0.text"
+msgstr "Commission the granary. The realm eats tomorrow because we build today."
+
+msgid "council.template.reply_build_road.any.0.text"
+msgstr "Build the road. Trade must move."
+
+msgid "council.template.reply_ease_tax.any.0.text"
+msgstr "Ease the rate. Let the villages breathe."
+
+msgid "council.template.reply_endow_church.any.0.text"
+msgstr "Make the endowment. Grace is worth gold."
+
+msgid "council.template.reply_grain_ration.any.0.text"
+msgstr "Very well — ration the stores. See it done gently."
+
+msgid "council.template.reply_harsh_justice.any.0.text"
+msgstr "Let the courts bite harder, then. Order first."
+
+msgid "council.template.reply_quiet_rumors.any.0.text"
+msgstr "Send your whisperers. Quietly."
+
+msgid "council.template.reply_raise_levies.any.0.text"
+msgstr "Raise the levies. Drill them well."
+
+msgid "council.template.reply_raise_tax.any.0.text"
+msgstr "Raise the rate. I will bear the grumbling."
+
+msgid "council.template.reply_tithe_church.any.0.text"
+msgstr "Take the tithe. The church can spare it this season."
+
 msgid "courier.card.arrives"
 msgid_plural "courier.card.arrives"
 msgstr[0] "in about {n} day"

@@ -14,8 +14,9 @@ import os
 import re
 import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-EN = os.path.join(ROOT, "locale", "en.po")
+import po_table
+
+ROOT = po_table.ROOT
 PROPS = ("text", "tooltip_text", "placeholder_text", "title")
 PREFIX = "ui.scene."
 
@@ -75,29 +76,14 @@ def scene_texts() -> dict:
     return out
 
 
-def _esc(s: str) -> str:
-    return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
-
-
 def main() -> int:
     want = scene_texts()
-    text = open(EN, encoding="utf-8").read()
-    blocks = text.rstrip("\n").split("\n\n")
-    head, entries = blocks[0], blocks[1:]
-    mid = lambda b: re.search(r'^msgid "(.*)"$', b, re.M).group(1)
-    have = {mid(b): b for b in entries}
-    kept = [b for b in entries if not mid(b).startswith(PREFIX)]
-    written = ['msgid "%s"\nmsgstr "%s"' % (k, _esc(v)) for k, v in want.items()]
-    if written:
-        written[0] = "#. a scene's own text, by scene, node and property (SceneWords; tools/scene_words.py; I18N step 24e)\n" + written[0]
     if "--check" in sys.argv:
-        bad = [k for k, v in want.items() if k not in have or ('msgstr "%s"' % _esc(v)) not in have[k]]
-        stale = [k for k in have if k.startswith(PREFIX) and k not in want]
-        for k in bad + stale:
+        bad = po_table.check(PREFIX, want)
+        for k in bad:
             print(k)
-        return 1 if bad or stale else 0
-    entries = sorted(kept + written, key=mid)
-    open(EN, "w", encoding="utf-8").write("\n\n".join([head] + entries) + "\n")
+        return 1 if bad else 0
+    po_table.write(PREFIX, want, "a scene's own text, by scene, node and property (SceneWords; tools/scene_words.py; I18N step 24e)")
     print(len(want), "scene texts")
     return 0
 

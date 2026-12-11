@@ -2990,3 +2990,19 @@ where the player's machine has one. A bundled Chinese face is an art decision
 | `Words` looked params up by name with no list of the names | `Words.RESERVED`; `test_words` checks it is exactly the formatter's names and that no `ui.*` line hands a plain value under one (`ui.manors.tip`'s province name is now `{province_name}`) |
 | a language change re-worded only screens built afterwards | `GameRoot.reword_all`: every scene's texts again (`SceneWords`), then each node with a `reword()` (the top bar, the bottom bar's badges, the title) |
 | the galaxy's and the war ground's timing tripwires in milliseconds, with a CI factor | in units of `TimeBudget.reference_ms`, a fixed workload timed in the same run; the wires sit at twice the measured ratio |
+
+## Per-language text 2 — authored data columns mirrored into the table; the templates first
+
+**Date:** 2026-12-11. Issue #596 (Tommy's ruling: option A, the CSV stays the English source and the table mirrors it).
+
+| Before | After |
+|---|---|
+| `data/council/templates.csv`'s 197 lines read in English in every language | each is a line of `locale/en.po` (`council.template.<key>.<trait or any>.<n>.text`); `TemplateVoicer.line_for` reads its row with `Words.data_line`, so a language's table translates it |
+| — | `data/words.csv`: the mirrored columns; `DataRepository.key_words` keys each row (`WORDS_KEY`); `tools/data_words.py` writes the lines; `test_words` checks every mirrored cell against its line |
+| `tools/scene_words.py` read and wrote `en.po` itself | both generators use `tools/po_table.py` |
+
+### Breaking changes for anyone with work in progress
+
+- A changed or new row of `templates.csv` needs `python3 tools/data_words.py`, or
+  `test_words` fails.
+

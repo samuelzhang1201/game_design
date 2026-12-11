@@ -93,6 +93,17 @@ static func word(prefix: String, code: String) -> String:
 	return String(TranslationServer.translate(prefix + "." + code))
 
 
+## An authored cell of a data row the translation table mirrors (data/words.csv,
+## DataRepository.key_words): the current language's line for the row's key
+## and `column`, its realm names filled in; the cell as it stands when the
+## row has no key or the table no line (a fixture's row).
+static func data_line(data: DataRepository, row: Dictionary, column: String) -> String:
+	var key := String(row.get(DataRepository.WORDS_KEY, ""))
+	if key == "" or not __has(key + "." + column):
+		return String(row.get(column, ""))
+	return data.fill_realms(String(TranslationServer.translate(key + "." + column)))
+
+
 ## A law value's word (law.value_<v>: "On", "Protect"), else the value
 ## capitalised.
 static func value_word(value: String) -> String:
