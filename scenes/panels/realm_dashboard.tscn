@@ -22,7 +22,7 @@ theme_override_constants/separation = 6
 [node name="Title" type="Label" parent="Scroll/Body" unique_id=238244274]
 layout_mode = 2
 theme_type_variation = &"DashTitle"
-text = "Kelvarn"
+text = "The realm"
 autowrap_mode = 3
 
 [node name="Sub" type="Label" parent="Scroll/Body" unique_id=902869508]

@@ -4707,6 +4707,775 @@ msgstr "Town: {name}"
 msgid "ui.report.victorious"
 msgstr "Victorious: {who}"
 
+msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
+msgstr "FAMILIES"
+
+#. a scene's own text, by scene, node and property (SceneWords; tools/scene_words.py; I18N step 24e)
+msgid "ui.scene.hud.bottom_bar.bar.row.heights.text"
+msgstr "HEIGHTS"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.laws.text"
+msgstr "LAWS"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.ledger.text"
+msgstr "LEDGER"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.manors.text"
+msgstr "MANORS"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.missive.text"
+msgstr "MISSIVE"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.religion.text"
+msgstr "RELIGION"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.war_room.text"
+msgstr "WAR ROOM"
+
+msgid "ui.scene.hud.fps_counter.fpslabel.text"
+msgstr "60 FPS"
+
+msgid "ui.scene.hud.news_ticker.row.crawl.quiet.text"
+msgstr "No tidings yet."
+
+msgid "ui.scene.hud.news_ticker.row.logbutton.text"
+msgstr "Log"
+
+msgid "ui.scene.hud.news_ticker.row.logbutton.tooltip_text"
+msgstr "What has been heard, newest first"
+
+msgid "ui.scene.hud.top_bar.bar.row.clock.clock_0.tooltip_text"
+msgstr "Pause"
+
+msgid "ui.scene.hud.top_bar.bar.row.clock.clock_1.tooltip_text"
+msgstr "Play: a day every 8.0 s"
+
+msgid "ui.scene.hud.top_bar.bar.row.clock.clock_2.tooltip_text"
+msgstr "Faster"
+
+msgid "ui.scene.hud.top_bar.bar.row.clock.clock_4.tooltip_text"
+msgstr "Fastest"
+
+msgid "ui.scene.hud.top_bar.bar.row.datedial.tooltip_text"
+msgstr "Spring 1, Year 1"
+
+msgid "ui.scene.hud.top_bar.bar.row.datelabel.text"
+msgstr "Spring · Year 1"
+
+msgid "ui.scene.hud.top_bar.bar.row.menubutton.text"
+msgstr "Menu"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_grain.change.text"
+msgstr "+4,424/mo"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_grain.change.tooltip_text"
+msgstr "Civil goods — last month not yet settled, this month brings about +4424"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_grain.value.tooltip_text"
+msgstr "Civil goods — last month not yet settled, this month brings about +4424"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_civil.change.text"
+msgstr "+1,779/mo"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_civil.change.tooltip_text"
+msgstr "Your civil goods — last month not yet settled, this month brings about +1779"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_civil.value.tooltip_text"
+msgstr "Your civil goods — last month not yet settled, this month brings about +1779"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_gold.change.text"
+msgstr "+364/mo"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_gold.change.tooltip_text"
+msgstr "Your gold — last month not yet settled, this month brings about +364"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_gold.value.tooltip_text"
+msgstr "Your gold — last month not yet settled, this month brings about +364"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_strategic.change.text"
+msgstr "+51/mo"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_strategic.change.tooltip_text"
+msgstr "Your strategic goods — last month not yet settled, this month brings about +51"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_lord_strategic.value.tooltip_text"
+msgstr "Your strategic goods — last month not yet settled, this month brings about +51"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_strategic.change.text"
+msgstr "+363/mo"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_strategic.change.tooltip_text"
+msgstr "Strategic goods — last month not yet settled, this month brings about +363"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_strategic.value.tooltip_text"
+msgstr "Strategic goods — last month not yet settled, this month brings about +363"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_treasury.change.text"
+msgstr "+1,597/mo"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_treasury.change.tooltip_text"
+msgstr "Crown gold — last month not yet settled, this month brings about +1597"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.cell_treasury.value.tooltip_text"
+msgstr "Crown gold — last month not yet settled, this month brings about +1597"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.crownnamebox.crownmark.tooltip_text"
+msgstr "The crown's — the realm's treasury and stores, which pay the court and buy land across the border"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.crownnamebox.crownname.text"
+msgstr "Crown"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.crownnamebox.crownname.tooltip_text"
+msgstr "The crown's — the realm's treasury and stores, which pay the court and buy land across the border"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.crownnamebox.tooltip_text"
+msgstr "The realm at a glance"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.housenamebox.housename.text"
+msgstr "House Valorin"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.housenamebox.housename.tooltip_text"
+msgstr "Your house's own — what your provinces pay you as their lord, yours to spend: it buys and builds manors inside the realm"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.housenamebox.lordcrest.tooltip_text"
+msgstr "Your house's own — what your provinces pay you as their lord, yours to spend: it buys and builds manors inside the realm"
+
+msgid "ui.scene.hud.top_bar.eventchip.text"
+msgstr "1 EVENT"
+
+msgid "ui.scene.map3d.world_map_3d.notice.text"
+msgstr "The 3D map has not been built for this map.\nRun tools/map3d (see tools/map3d/README.md)."
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.confirm.text"
+msgstr "Pay & begin assembly"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.head.title.text"
+msgstr "RECRUIT & REINFORCE"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.armlabel.text"
+msgstr "Arm"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.commanderlabel.text"
+msgstr "Commander · family"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.originlabel.text"
+msgstr "People drawn from"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.peoplelabel.text"
+msgstr "People to enlist"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.targetlabel.text"
+msgstr "Receiving unit"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.fields.townlabel.text"
+msgstr "Assembly town"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.projects.text"
+msgstr "No paid assemblies in progress."
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.projectstitle.text"
+msgstr "PAID ASSEMBLIES"
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.quote.text"
+msgstr "Choose the terms above."
+
+msgid "ui.scene.panels.army_recruitment_panel.frame.col.scroll.body.share.text"
+msgstr "Final noble share (commander included)"
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.actions.continue.text"
+msgstr "Continue"
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.actions.deploy.text"
+msgstr "Review deployment"
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.clausescroll.facts.enemyforces.text"
+msgstr "Enemy strength is uncertain."
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.clausescroll.facts.enemyheading.text"
+msgstr "Known enemy"
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.clausescroll.facts.ownforces.text"
+msgstr "The crown's troops"
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.clausescroll.facts.ownheading.text"
+msgstr "Our troops"
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.clausescroll.facts.summary.text"
+msgstr "Received battlefield agreements appear here."
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.notice.text"
+msgstr "Our troops have met the enemy. Review the field before the fighting begins."
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.resumehint.text"
+msgstr "The clock will remain paused. Resume when you are ready."
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.scrollhint.text"
+msgstr "Scroll to review all troops and battlefield agreements."
+
+msgid "ui.scene.panels.battle_encounter_panel.center.window.body.title.text"
+msgstr "Enemy contact"
+
+msgid "ui.scene.panels.battle_panel.panel.body.close.text"
+msgstr "Return to the map"
+
+msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row1.choice1.text"
+msgstr "Authored choice"
+
+msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row2.choice2.text"
+msgstr "Authored choice"
+
+msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row3.choice3.text"
+msgstr "Authored choice"
+
+msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.choices.row4.choice4.text"
+msgstr "Authored choice"
+
+msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.orders.send.text"
+msgstr "Issue this order"
+
+msgid "ui.scene.panels.battle_panel.panel.body.scroll.content.summary.text"
+msgstr "Received reports and orders appear here."
+
+msgid "ui.scene.panels.battle_panel.panel.body.title.text"
+msgstr "Battlefield command"
+
+msgid "ui.scene.panels.battle_report_panel.panel.body.close.text"
+msgstr "Close"
+
+msgid "ui.scene.panels.battle_report_panel.panel.body.scroll.content.summary.text"
+msgstr "No detailed battle report has been delivered or witnessed locally."
+
+msgid "ui.scene.panels.battle_report_panel.panel.body.title.text"
+msgstr "Battle reports"
+
+msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
+msgstr "Opinion"
+
+msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.dossierpages.pagesbox.skillstab.toolstitle.text"
+msgstr "TOOLS"
+
+msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.continuebutton.text"
+msgstr "Wave them on"
+
+msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.freetext.placeholder_text"
+msgstr "Speak your mind..."
+
+msgid "ui.scene.panels.character_dossier.audiencelayer.audiencecenter.audiencewindow.audiencecol.dossierclose.text"
+msgstr "Close character record"
+
+msgid "ui.scene.panels.country_panel.head.title.text"
+msgstr "The realm"
+
+msgid "ui.scene.panels.law_row.grouptitle.text"
+msgstr "Conduct in the field"
+
+msgid "ui.scene.panels.law_row.line.decree.text"
+msgstr "Decree"
+
+msgid "ui.scene.panels.law_row.line.delivery.text"
+msgstr "20 / 20 provinces"
+
+msgid "ui.scene.panels.law_row.line.label.text"
+msgstr "Tax rate"
+
+msgid "ui.scene.panels.law_row.line.places.text"
+msgstr "Places"
+
+msgid "ui.scene.panels.law_row.notes.notescol.effects.text"
+msgstr "Effects: once: unrest −2.0 per point"
+
+msgid "ui.scene.panels.law_row.notes.notescol.preview.text"
+msgstr "20 couriers · 40 gold · order 1 gold · 9 days at most"
+
+msgid "ui.scene.panels.manor_master_panel.filters.scope.text"
+msgstr "The Realm"
+
+msgid "ui.scene.panels.manor_master_panel.filters.scope.tooltip_text"
+msgstr "The crown's realm, or every realm on the map"
+
+msgid "ui.scene.panels.manor_master_panel.title.text"
+msgstr "THE MANORS"
+
+msgid "ui.scene.panels.map_detail_panel.col.commands.detailclose.text"
+msgstr "Close"
+
+msgid "ui.scene.panels.map_detail_panel.col.detailask.text"
+msgstr "Ask the Council"
+
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.addwaypoint.text"
+msgstr "Add waypoint"
+
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.cancel.text"
+msgstr "Cancel"
+
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.confirm.text"
+msgstr "Confirm order"
+
+msgid "ui.scene.panels.march_confirm_panel.body.head.arrive.text"
+msgstr "Arrives in"
+
+msgid "ui.scene.panels.march_confirm_panel.body.head.load.text"
+msgstr "Carry"
+
+msgid "ui.scene.panels.march_confirm_panel.body.head.stores.text"
+msgstr "Supplies"
+
+msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.line.text"
+msgstr "9 days · 240 supplies"
+
+msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.pick.text"
+msgstr "1st (Axbrigh) Regiment"
+
+msgid "ui.scene.panels.march_confirm_panel.body.regiments.regimentproto.short.text"
+msgstr "runs 3 days short"
+
+msgid "ui.scene.panels.march_confirm_panel.body.rows.rowproto.arrive.text"
+msgstr "9 days"
+
+msgid "ui.scene.panels.march_confirm_panel.body.rows.rowproto.pick.text"
+msgstr "20 days"
+
+msgid "ui.scene.panels.march_confirm_panel.body.rows.rowproto.short.text"
+msgstr "runs 3 days short"
+
+msgid "ui.scene.panels.march_confirm_panel.body.rows.rowproto.stores.text"
+msgstr "240 supplies"
+
+msgid "ui.scene.panels.march_confirm_panel.body.sub.text"
+msgstr "182 km · 2 waypoints"
+
+msgid "ui.scene.panels.march_confirm_panel.body.supplyfigures.text"
+msgstr "42 km to the end · wagons 2 days · 6% lost · 0.4 gold a day"
+
+msgid "ui.scene.panels.march_confirm_panel.body.supplyrow.supplylabel.text"
+msgstr "Supply from"
+
+msgid "ui.scene.panels.march_confirm_panel.body.supplyrow.supplytown.tooltip_text"
+msgstr "The town whose wagons follow the march — or click a lit town on the map"
+
+msgid "ui.scene.panels.march_confirm_panel.body.title.text"
+msgstr "March to Hallow Ford"
+
+msgid "ui.scene.panels.military_panel.armshead.text"
+msgstr "BY ARM"
+
+msgid "ui.scene.panels.military_panel.battlereports.text"
+msgstr "Battle reports"
+
+msgid "ui.scene.panels.military_panel.head.close.tooltip_text"
+msgstr "Close"
+
+msgid "ui.scene.panels.military_panel.head.title.text"
+msgstr "THE HOST"
+
+msgid "ui.scene.panels.military_panel.neighbourshead.text"
+msgstr "NEIGHBOURS, AS REPORTED"
+
+msgid "ui.scene.panels.military_panel.prisoners.text"
+msgstr "Prisoners and agreements"
+
+msgid "ui.scene.panels.military_panel.recruit.text"
+msgstr "Recruit & reinforce"
+
+msgid "ui.scene.panels.military_panel.regimentshead.text"
+msgstr "REGIMENTS"
+
+msgid "ui.scene.panels.missive_report_popup.center.window.row.col.seal.text"
+msgstr "Seal"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.close.text"
+msgstr "Close"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.propose.text"
+msgstr "Propose agreement"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.actions.accept.text"
+msgstr "Accept for our realm"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.actions.reject.text"
+msgstr "Reject for our realm"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.actions.settle.text"
+msgstr "Fulfill accepted terms"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.agreementsheading.text"
+msgstr "Agreements and receipts"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.batchdetails.text"
+msgstr "Actual holder and latest permitted observation."
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.consentnote.text"
+msgstr "Proposing pays only the clerk and any new courier. Ransom and release wait for consent and fulfillment."
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.custodyheading.text"
+msgstr "Current custody"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.exchange.exchangeheading.text"
+msgstr "Reciprocal prisoners: select their batch and people"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.exchange.othernames.tooltip_text"
+msgstr "Explicitly select the named captives included in these terms."
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.exchange.otherselection.othercountlabel.text"
+msgstr "People selected"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.exchange.otherselection.otherwoundedlabel.text"
+msgstr "Wounded within selection"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.names.tooltip_text"
+msgstr "Explicitly select the named captives included in these terms."
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.pledge.untillabel.text"
+msgstr "Through absolute day (0 = indefinite)"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.price.moneylabel.text"
+msgstr "Agreed ransom, whole gold"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.promise.text"
+msgstr "Include a promise not to fight"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.proposaldetails.text"
+msgstr "No proposed agreements."
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.reason.placeholder_text"
+msgstr "Reason for these terms"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.selection.countlabel.text"
+msgstr "People selected"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.selection.woundedlabel.text"
+msgstr "Wounded within selection"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.scroll.content.termsheading.text"
+msgstr "Propose terms"
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.summary.text"
+msgstr "Current custody and historical captures are counted separately."
+
+msgid "ui.scene.panels.prisoner_panel.panel.body.title.text"
+msgstr "Prisoners and agreements"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.hosthead.text"
+msgstr "¶ THE HOST"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.peoplehead.text"
+msgstr "¶ THE PEOPLE"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.provinceshead.text"
+msgstr "¶ LARGEST PROVINCES"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.resources.pair_army.name_army.text"
+msgstr "host"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.resources.pair_grain.name_grain.text"
+msgstr "civil goods"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.resources.pair_population.name_population.text"
+msgstr "people"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.resources.pair_treasury.name_treasury.text"
+msgstr "crown gold"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.sub.text"
+msgstr "The steward's account\nSpring of year 1"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.temperhead.text"
+msgstr "¶ TEMPER OF THE REALM"
+
+msgid "ui.scene.panels.realm_dashboard.scroll.body.title.text"
+msgstr "The realm"
+
+msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.portraitside.dossierhead.opinionrow.opinioncaption.text"
+msgstr "Opinion"
+
+msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.dossierpages.pagesbox.skillstab.toolstitle.text"
+msgstr "TOOLS"
+
+msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.continuebutton.text"
+msgstr "Wave them on"
+
+msgid "ui.scene.screens.conversation.audiencelayer.audiencecenter.audiencewindow.audiencecol.audiencebody.wordsside.talkrow.freetext.placeholder_text"
+msgstr "Speak your mind..."
+
+msgid "ui.scene.screens.conversation.dialoguepanel.col.leavebutton.text"
+msgstr "Leave the Council"
+
+msgid "ui.scene.screens.conversation.dialoguepanel.col.locationbox.movebutton.text"
+msgstr "Move"
+
+msgid "ui.scene.screens.conversation.dialoguepanel.col.recordtitle.text"
+msgstr "The Record"
+
+msgid "ui.scene.screens.court.sidepanel.svbox.freetext.placeholder_text"
+msgstr "Give an order..."
+
+msgid "ui.scene.screens.court.sidepanel.svbox.leavebutton.text"
+msgstr "Leave the Council"
+
+msgid "ui.scene.screens.court.sidepanel.svbox.logheader.text"
+msgstr "THE COURT RECORD"
+
+msgid "ui.scene.screens.court.sidepanel.svbox.sideheader.text"
+msgstr "THE COUNCIL ADVISES"
+
+msgid "ui.scene.screens.info_screen.panel.col.closebutton.text"
+msgstr "Close"
+
+msgid "ui.scene.screens.laws_screen.detail.col.detailbuttons.detailclose.text"
+msgstr "Close"
+
+msgid "ui.scene.screens.laws_screen.detail.col.detailbuttons.sendagain.text"
+msgstr "Send again"
+
+msgid "ui.scene.screens.laws_screen.detail.col.detailscroll.detaillist.text"
+msgstr "Province — 4 days\nProvince — lost"
+
+msgid "ui.scene.screens.laws_screen.detail.col.detailtitle.text"
+msgstr "Not yet told — Tax rate"
+
+msgid "ui.scene.screens.laws_screen.frame.col.head.close.text"
+msgstr "Close"
+
+msgid "ui.scene.screens.laws_screen.frame.col.head.title.text"
+msgstr "Laws"
+
+msgid "ui.scene.screens.laws_screen.frame.col.heads.decreedhead.text"
+msgstr "Decreed"
+
+msgid "ui.scene.screens.laws_screen.frame.col.heads.deliveryhead.text"
+msgstr "Delivered"
+
+msgid "ui.scene.screens.laws_screen.frame.col.heads.lawhead.text"
+msgstr "Law"
+
+msgid "ui.scene.screens.laws_screen.frame.col.pages.economy.text"
+msgstr "Economy"
+
+msgid "ui.scene.screens.laws_screen.frame.col.pages.military.text"
+msgstr "Military"
+
+msgid "ui.scene.screens.laws_screen.frame.col.pages.politics.text"
+msgstr "Politics"
+
+msgid "ui.scene.screens.ledger_screen.crumbs.back.text"
+msgstr "‹ Close"
+
+msgid "ui.scene.screens.ledger_screen.top.front.text"
+msgstr "Front"
+
+msgid "ui.scene.screens.ledger_screen.top.search.placeholder_text"
+msgstr "Search…"
+
+msgid "ui.scene.screens.ledger_screen.top.title.text"
+msgstr "The Ledger of the Realm"
+
+msgid "ui.scene.screens.main_menu.caption.place.text"
+msgstr "Walbover, seat of House Valorin"
+
+msgid "ui.scene.screens.main_menu.caption.when.text"
+msgstr "Spring, the first year of the reign"
+
+msgid "ui.scene.screens.main_menu.hero.actions.loadgame.text"
+msgstr "Continue the Chronicle"
+
+msgid "ui.scene.screens.main_menu.hero.actions.startgame.text"
+msgstr "Take the Throne"
+
+msgid "ui.scene.screens.main_menu.hero.actions.startgame.tooltip_text"
+msgstr "Or press Space to take the throne"
+
+msgid "ui.scene.screens.main_menu.hero.head1.title_line1.text"
+msgstr "Beyond the"
+
+msgid "ui.scene.screens.main_menu.hero.head2.title_line2.text"
+msgstr "King’s Words"
+
+msgid "ui.scene.screens.main_menu.hero.lede1.text"
+msgstr "“The realm your father left you is intact,"
+
+msgid "ui.scene.screens.main_menu.hero.lede2.text"
+msgstr "solvent and quietly rotten.”"
+
+msgid "ui.scene.screens.main_menu.hero.tagline.text"
+msgstr "Sixty years · one crown · nine seats at the table"
+
+msgid "ui.scene.screens.main_menu.topbar.brand.row.house.text"
+msgstr "House Valorin"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.consult.consultplaque.text"
+msgstr "Worth consulting"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.credible.credibleplaque.text"
+msgstr "Highly credible"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.rumour.rumourplaque.text"
+msgstr "Rumour"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.boardpanel.board.truth.truthplaque.text"
+msgstr "Ground truth"
+
+msgid "ui.scene.screens.missive_screen.frame.col.body.desk.letter.showonmap.text"
+msgstr "Show on Map"
+
+msgid "ui.scene.screens.missive_screen.frame.col.head.close.text"
+msgstr "Close"
+
+msgid "ui.scene.screens.missive_screen.frame.col.head.title.text"
+msgstr "Missives"
+
+msgid "ui.scene.screens.pause_menu.panel.col.loadgame.text"
+msgstr "Load Game"
+
+msgid "ui.scene.screens.pause_menu.panel.col.restart.text"
+msgstr "Restart"
+
+msgid "ui.scene.screens.pause_menu.panel.col.resume.text"
+msgstr "Resume"
+
+msgid "ui.scene.screens.pause_menu.panel.col.resume.tooltip_text"
+msgstr "Or press Esc"
+
+msgid "ui.scene.screens.pause_menu.panel.col.savegame.text"
+msgstr "Save Game"
+
+msgid "ui.scene.screens.pause_menu.panel.col.title.text"
+msgstr "Council in Recess"
+
+msgid "ui.scene.screens.war_room_screen.leaveprompt.leavewindow.col.leavequestion.text"
+msgstr "Orders are still pencilled on the table."
+
+msgid "ui.scene.screens.war_room_screen.leaveprompt.leavewindow.col.row.leavedeploy.text"
+msgstr "Deploy…"
+
+msgid "ui.scene.screens.war_room_screen.leaveprompt.leavewindow.col.row.leavediscard.text"
+msgstr "Discard"
+
+msgid "ui.scene.screens.war_room_screen.leaveprompt.leavewindow.col.row.leavekeep.text"
+msgstr "Keep"
+
+msgid "ui.scene.screens.war_room_screen.leaveprompt.leavewindow.col.row.leavestay.text"
+msgstr "Stay"
+
+msgid "ui.scene.screens.war_room_screen.top.backtotable.text"
+msgstr "Back to the Table"
+
+msgid "ui.scene.war_room.war_deploy_scroll.review.col.row.notyet.text"
+msgstr "Not Yet"
+
+msgid "ui.scene.war_room.war_deploy_scroll.review.col.row.seal.text"
+msgstr "Seal and send"
+
+msgid "ui.scene.war_room.war_deploy_scroll.review.col.title.text"
+msgstr "Resolutions of the Council"
+
+msgid "ui.scene.war_room.war_deploy_scroll.scrollbutton.tooltip_text"
+msgstr "Resolutions of the Council"
+
+msgid "ui.scene.war_room.war_folio.docket.dockbook.dockpage.dockbody.docktitle.text"
+msgstr "Regiment"
+
+msgid "ui.scene.war_room.war_folio.docket.dockbook.dockpage.dockbody.taskorders.taskbuttons.canceltask.text"
+msgstr "Cancel task"
+
+msgid "ui.scene.war_room.war_folio.docket.dockbook.dockpage.dockbody.taskorders.taskbuttons.sendtask.text"
+msgstr "Send task"
+
+msgid "ui.scene.war_room.war_folio.docket.dockbook.dockpage.dockbody.taskorders.taskheader.text"
+msgstr "Battle task"
+
+msgid "ui.scene.war_room.war_folio.docket.dockbook.dockpage.dockbody.taskorders.taskpicks.target.tooltip_text"
+msgstr "Against"
+
+msgid "ui.scene.war_room.war_folio.docket.dockbook.dockpage.dockbody.taskorders.taskpicks.task.tooltip_text"
+msgstr "Task"
+
+msgid "ui.scene.war_room.war_folio.docket.dockbook.tooltip_text"
+msgstr "Hold the book up full size"
+
+msgid "ui.scene.war_room.war_folio.docket.dockenlarge.tooltip_text"
+msgstr "Hold the book up full size"
+
+msgid "ui.scene.war_room.war_folio.folder.book.pages.leftpage.left.takeapart.text"
+msgstr "Take apart"
+
+msgid "ui.scene.war_room.war_folio.folder.enlarge.tooltip_text"
+msgstr "Lay the book back in its corner"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.arms.bows.text"
+msgstr "Bows"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.arms.foot.text"
+msgstr "Foot"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.arms.guns.text"
+msgstr "Guns"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.arms.horse.text"
+msgstr "Horse"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.buttons.cancel.text"
+msgstr "Cancel"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.buttons.place.text"
+msgstr "Place"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.formtitle.text"
+msgstr "A supposed host"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.headsrow.headslabel.text"
+msgstr "Heads"
+
+msgid "ui.scene.war_room.war_plan_form.margin.col.siderow.sidelabel.text"
+msgstr "Side"
+
+msgid "ui.scene.war_room.war_plan_name.margin.nameedit.placeholder_text"
+msgstr "Its name"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.ours.arrow.tooltip_text"
+msgstr "Arrow (1): select our regiments, then draw their march — the route follows the stroke"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.ours.blue.tooltip_text"
+msgstr "Ours — the woad blue crayon: our own regiments; a drag on open table boxes them (Tab switches side)"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.ours.front.tooltip_text"
+msgstr "Front line (2), its teeth facing the red"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.ours.objective.tooltip_text"
+msgstr "Objective (4)"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.ours.phase.tooltip_text"
+msgstr "Phase line (3)"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.ours.scrape.tooltip_text"
+msgstr "Scrape away a ours mark"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.theirs.arrow.tooltip_text"
+msgstr "Arrow (1): select a supposed host or an intel hint, then draw where it is expected to move"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.theirs.front.tooltip_text"
+msgstr "Front line (2), its teeth facing the blue"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.theirs.objective.tooltip_text"
+msgstr "Objective (4)"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.theirs.phase.tooltip_text"
+msgstr "Phase line (3)"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.theirs.piece.tooltip_text"
+msgstr "Place a supposed enemy"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.theirs.red.tooltip_text"
+msgstr "Theirs — the minium red crayon: the enemy and the supposed enemy; a drag on open table boxes their pieces (Tab switches side)"
+
+msgid "ui.scene.war_room.war_tool_roll.row.sides.theirs.scrape.tooltip_text"
+msgstr "Scrape away a theirs mark or a supposed piece"
+
+msgid "ui.scene.war_table.council_seal.root.text"
+msgstr "ENTER THE COUNCIL"
+
+msgid "ui.scene.war_table.council_seal.root.tooltip_text"
+msgstr "Enter the Council"
+
 msgid "ui.seal.bubble"
 msgstr "A matter to report, Majesty."
 

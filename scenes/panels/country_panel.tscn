@@ -22,7 +22,7 @@ size_flags_vertical = 4
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"CardTitle"
-text = "Kelvarn"
+text = "The realm"
 autowrap_mode = 3
 
 [node name="Rule" type="HSeparator" parent="." unique_id=314140627]
