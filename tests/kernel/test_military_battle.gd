@@ -37,7 +37,7 @@ func _path(i: int) -> String:
 	return "economy.provinces.%s.rural_population" % origins[i]
 
 func _round(id: String = "battle:1:round:1") -> Dictionary:
-	var service := BattleSystem.new()
+	var service := BattleRounds.new()
 	var arguments := 0
 	for method: Dictionary in service.get_method_list():
 		if method["name"] == "apply_round":
