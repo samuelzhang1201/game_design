@@ -60,6 +60,8 @@ Known UI/map/ledger/war-room source paths select their functional consumers and 
 
 已知展示子系统只选相关消费者；其余工具 Python 不启动 GUT，由 `harness-checks` 运行其 Python 测试；内核、共享夹具、运行时叙事、CSV、资源和未知运行时路径保守选择全部功能类别。测试文件的修改或删除选择它所属的类别。普通文档改动只跑专用检查。
 
+A test that times code asserts it in units of a fixed reference workload timed in the same run (`tests/time_budget.gd`), never in milliseconds: a shared or slow runner moves both sides alike, and the specs' millisecond budgets stay measured on a quiet machine.
+
 Ordinary runs exclude `simulation` and `gameplay`. The 24-month conduct replay is in `tests/simulation/test_conduct_replay.gd`; the original file retains all ten unit tests. The year-long supply-garrison campaign also requires simulation opt-in.
 
 普通运行不包含长模拟和玩法情景类别。24 个月军纪重放单独存放，原文件的十个单元测试全部保留；全年驻军补给模拟同样需显式选择。

@@ -10,7 +10,7 @@ static func error_of(res: Dictionary) -> String:
 	match String(res.get("refusal", "")):
 		"prompt_cap":
 			return Words.say(null, null, "ui.court.prompt_cap")
-	return String(res.get("error", ""))
+	return Words.text(null, null, res.get("error", ""))
 
 
 ## The reply's speaker and text, for the transcript: {speaker, text}. A reply

@@ -7,8 +7,10 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## Spec 2026-09-30-ledger-galaxy-design §3: a warm galaxy read on the default
 ## pack after play is at most this.
 const GALAXY_BUDGET_MS := 60.0
-const LOCAL_TRIPWIRE_FACTOR := 2.0
-const CI_TRIPWIRE_FACTOR := 4.0
+## The galaxy's read, in TimeBudget references, past which it trips: twice
+## the ratio measured when the wire was set (14–15).
+const GALAXY_TRIPWIRE_REFS := 30.0
+const TimeBudget := preload("res://tests/time_budget.gd")
 
 var data: DataRepository
 var s: GameState
@@ -233,18 +235,15 @@ func test_the_galaxy_is_read_within_its_budget() -> void:
 	gut.p("galaxy: %d stars, %d links, %.1f/%.1f/%.1f ms" % [stars, links, times[0], times[1], times[2]])
 	var ms: float = minf(minf(times[0], times[1]), times[2])
 	# A regression tripwire, not the budget: spec §3's budget is 60 ms warm,
-	# measured on a quiet machine (Task 11; a dev Mac reads ~46 ms). Locally
-	# the wire sits at twice it; a shared CI runner (GitHub Actions sets CI
-	# and GITHUB_ACTIONS) reads the same code at 84–126 ms, so there it sits
-	# at four times and trips on a read that roughly doubles.
-	var factor := CI_TRIPWIRE_FACTOR if _on_ci() else LOCAL_TRIPWIRE_FACTOR
-	assert_lt(ms, factor * GALAXY_BUDGET_MS, "a regression tripwire at %.0f× spec §3's %.0f ms budget%s; " % [
-		factor, GALAXY_BUDGET_MS, " (CI runner)" if _on_ci() else ""] +
+	# measured on a quiet machine (Task 11; a dev Mac reads ~46 ms). The wire
+	# is machine-relative (TimeBudget, #593): the read in units of a fixed
+	# reference workload timed in this run, so a shared or slow runner moves
+	# both sides alike.
+	var ref := TimeBudget.reference_ms()
+	var refs := ms / ref
+	gut.p("galaxy: %.1f ms = %.1f references of %.2f ms" % [ms, refs, ref])
+	assert_lt(refs, GALAXY_TRIPWIRE_REFS, "a regression tripwire at %.0f references (TimeBudget); " % GALAXY_TRIPWIRE_REFS +
 		"the true budget is measured on a quiet machine (Task 11)")
-
-
-func _on_ci() -> bool:
-	return OS.get_environment("GITHUB_ACTIONS") == "true" or OS.get_environment("CI") != ""
 
 
 ## Task 11 fix round 1 (F7): the readers remembered within one read give what

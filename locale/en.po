@@ -4103,8 +4103,8 @@ msgstr "THE REALM"
 
 msgid "ui.manors.tip"
 msgid_plural "ui.manors.tip"
-msgstr[0] "{name} — {province}\nPeople {people} · tax {tax} gold a month · value {value} gold\n{n} building · {works}"
-msgstr[1] "{name} — {province}\nPeople {people} · tax {tax} gold a month · value {value} gold\n{n} buildings · {works}"
+msgstr[0] "{name} — {province_name}\nPeople {people} · tax {tax} gold a month · value {value} gold\n{n} building · {works}"
+msgstr[1] "{name} — {province_name}\nPeople {people} · tax {tax} gold a month · value {value} gold\n{n} buildings · {works}"
 
 msgid "ui.manors.works"
 msgstr "works {work}"

@@ -326,6 +326,8 @@ func __on_setting_changed(kind: String) -> void:
 				_fps_counter.visible = game_settings.show_fps()
 		"dev":
 			_apply_dev_mode()
+		"language":
+			reword_all()
 		"quality":
 			# worn at once by the showing 3D map and the war room
 			if current_screen != null and current_screen.has_method("map3d_view"):
@@ -334,6 +336,20 @@ func __on_setting_changed(kind: String) -> void:
 					v.set_quality(game_settings.quality_here())
 			if _war_room_screen != null:
 				_war_room_screen.set_tier(game_settings.quality_here())
+
+## A language change re-words what is open: every scene's own texts
+## (SceneWords), then each node that says its own lines (`reword()`: the top
+## bar, the bottom bar's badges, the title). A screen built later is worded
+## when it is built.
+func reword_all() -> void:
+	var nodes: Array[Node] = [self]
+	nodes.append_array(find_children("*", "", true, false))
+	for n: Node in nodes:
+		if n.scene_file_path != "":
+			SceneWords.apply(n)
+	for n: Node in nodes:
+		if n != self and n.has_method("reword"):
+			n.call("reword")
 
 ## DEV MODE: the showing map follows at once, a map made later on its first
 ## sync; the LEDGER's fog lifts on its next snapshot.

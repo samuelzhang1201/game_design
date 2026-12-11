@@ -177,6 +177,50 @@ func test_every_table_matches_the_english_lines() -> void:
 		assert_eq(slots_differ, [], file + " fills the English lines' placeholders")
 
 
+## A screen's own line hands display values, so it names no param Words reads
+## as a code (Words.RESERVED: a town, a season, a rate … looked up or
+## reformatted by name), unless it hands that code on purpose (CODE_PARAMS,
+## each with its reason). A plain value under a reserved name is looked up
+## and shown wrong (#593).
+const CODE_PARAMS := {
+	"ui.dashboard.account|season": "the season's code, worded and capitalised by {Season}",
+	"ui.war.deploy.supplied_from|town": "the supply town's code",
+}
+
+
+func test_a_screens_line_names_no_reserved_param() -> void:
+	var slot := RegEx.create_from_string("\\{(\\w+)\\}")
+	var offences: Array = []
+	var table := _table()
+	for key: String in table:
+		if not key.begins_with("ui."):
+			continue
+		for m: RegExMatch in slot.search_all(String(table[key])):
+			var name := m.get_string(1).to_lower()
+			if name in Words.RESERVED and not CODE_PARAMS.has(key + "|" + name):
+				offences.append("%s {%s}" % [key, m.get_string(1)])
+	assert_eq(offences, [], "a screen's line hands a plain value under its own name")
+
+
+## Words.RESERVED is exactly the names its formatter matches, so the list the
+## guard above reads cannot fall behind the formatter.
+func test_the_reserved_names_are_the_formatters() -> void:
+	var src := FileAccess.get_file_as_string("res://scripts/common/words/words.gd")
+	var body := src.substr(src.find("static func __shown("))
+	body = body.substr(body.find("\tmatch name:"))
+	body = body.substr(0, body.find("\n\treturn id"))
+	var found: Array = []
+	var label := RegEx.create_from_string("\"(\\w+)\"")
+	for line: String in body.split("\n"):
+		if line.begins_with("\t\t\"") and line.strip_edges().ends_with(":"):
+			for m: RegExMatch in label.search_all(line):
+				found.append(m.get_string(1))
+	var want: Array = Words.RESERVED.duplicate()
+	found.sort()
+	want.sort()
+	assert_eq(found, want)
+
+
 ## Every key the code names is in the English table; every line of the table
 ## is named by the code — by a literal, by a computed prefix, or (the laws
 ## screen's words) by `_word("<w>")` for law.<w>.

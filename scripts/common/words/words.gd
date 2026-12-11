@@ -180,6 +180,14 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 	return out
 
 
+## The param names this formatter looks up or reformats by name (__shown's
+## match): a value handed under one is read as that kind's code. A plain value
+## takes another name (test_words checks the UI's own lines).
+const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
+	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
+	"band", "stance", "axis", "pool", "season", "rate", "rates"]
+
+
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
 	if Msg.is_message(value):
 		return text(data, state, value)

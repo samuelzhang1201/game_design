@@ -190,19 +190,29 @@ func leave(done: Callable, to: GameState = null) -> bool:
 ## the two ways in — Take the Throne a cream pill, Continue the Chronicle a
 ## word; bottom right the place, like a painting's label. Every look is the
 ## scene's; this fills the words and wires the rows.
+## The title's own lines in the current language: the tagline and the
+## caption under the realm (GameRoot calls it again when the language changes).
+func reword() -> void:
+	if _preview == null:
+		return
+	var n := session.kernel.data.seats.size()
+	(%Tagline as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.tagline", {"count": Words.say(session.kernel.data, session.kernel.state, "ui.menu.number.%d" % n) if n <= 12 else str(n)})
+	var cap := TitleRealm.caption_of(session.kernel.data, _preview)
+	($Caption/Place as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_place", {"place": cap["place"], "house": cap["house"]})
+	($Caption/When as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_when", {"when": cap["season"]})
+
+
 func _fill_living_title() -> void:
 	_preview = CampaignFactory.new_campaign(session.kernel.data, int(session.kernel.data.bal("ui_title_seed")))
 	if _preview == null:
 		_status = %Status
-		_status.text = CampaignFactory.last_error
+		_status.text = Words.text(session.kernel.data, null, CampaignFactory.last_error)
 		(%StartGame as Button).disabled = true
 		return
 	_realm_waiting = TitleRealm.available(session.kernel.data)
 	var crown := MapManors.crown(_preview)
 	(%TitleArms as HeraldicShield).set_texture(HouseArms.texture_of_house(session.kernel.data, _preview, crown))
-	(%House as Label).text = "House %s" % crown
-	var n := session.kernel.data.seats.size()
-	(%Tagline as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.tagline", {"count": Words.say(session.kernel.data, session.kernel.state, "ui.menu.number.%d" % n) if n <= 12 else str(n)})
+	(%House as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.manors.house", {"family": crown})
 	_menu_col = %Nav
 	_status = %Status
 	(%StartGame as Button).pressed.connect(_start)
@@ -218,9 +228,7 @@ func _fill_living_title() -> void:
 			b.visible = false
 	(%Sound as Button).pressed.connect(_on_sound_pressed)
 	_show_sound()
-	var cap := TitleRealm.caption_of(session.kernel.data, _preview)
-	($Caption/Place as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_place", {"place": cap["place"], "house": cap["house"]})
-	($Caption/When as Label).text = Words.say(session.kernel.data, session.kernel.state, "ui.menu.caption_when", {"when": cap["season"]})
+	reword()
 	# black until the title enters (the scene keeps it off so the editor shows the title)
 	$Curtain.visible = true
 	for entry_row: Dictionary in session.kernel.data.title_entrance:
