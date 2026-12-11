@@ -335,7 +335,7 @@ func _render_suggestions(report: TickReport) -> void:
 			session.kernel.state.tick, {"tradeoff": ""}).strip_edges()]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.tooltip_text = String(sug["tradeoff"])
+		b.tooltip_text = Words.text(session.kernel.data, session.kernel.state, sug["tradeoff"])
 		b.pressed.connect(_on_suggestion.bind(sug, b))
 		# Suggestions surface in sequence, not all at once (user ruling);
 		# hidden buttons still answer pressed() in tests.

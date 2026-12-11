@@ -92,15 +92,15 @@ static func row_of(repo: DataRepository, state: GameState, cell: int) -> Diction
 
 ## The bars' figures in words, for the manor's hover: exact for the crown's
 ## own land, "≈ lo–hi … (a spy's estimate)" for a scouted manor; "" for none.
-static func words_of(r: Dictionary) -> String:
+## A message (manor.bars.*).
+static func words_of(r: Dictionary) -> Variant:
 	if r.is_empty():
 		return ""
 	if not bool(r["estimate"]):
-		return "%s people · %s gold a month" % [Intel.num(int(r["people"])),
-			Intel.num(int(r["worth"]))]
-	var text := "≈ %s–%s people" % [Intel.num(int(r["people_lo"])),
-		Intel.num(int(r["people_hi"]))]
+		return Msg.make("manor.bars.exact", {"people": Intel.num(int(r["people"])),
+			"worth": Intel.num(int(r["worth"]))})
+	var people := {"people_lo": Intel.num(int(r["people_lo"])), "people_hi": Intel.num(int(r["people_hi"]))}
 	if int(r["worth"]) >= 0:
-		text += " · ≈ %s–%s gold a month" % [Intel.num(int(r["worth_lo"])),
-			Intel.num(int(r["worth_hi"]))]
-	return text + " (a spy's estimate)"
+		people.merge({"worth_lo": Intel.num(int(r["worth_lo"])), "worth_hi": Intel.num(int(r["worth_hi"]))})
+		return Msg.make("manor.bars.estimate_worth", people)
+	return Msg.make("manor.bars.estimate", people)

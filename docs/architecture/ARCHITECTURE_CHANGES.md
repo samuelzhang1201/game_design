@@ -2899,3 +2899,22 @@ unchanged: action codes, paths and tones are codes in every language.
 | `LawSystem.prisoner_share` and `impose` errors, `TickEngine`'s "Cannot reconcile military organization." | diagnostics (`Msg.diag`); `EventEffects` logs a refused law or world line with its value as given |
 
 `WorldLedger.prompt_catalog`'s lines are the model's instructions and stay English.
+
+## Step 24b — the suggestions' tradeoffs and the small lines
+
+**Date:** 2026-12-10. Issue #584.
+
+| Before | After |
+|---|---|
+| `SuggestionGenerator`: each suggestion's tradeoff an English sentence beside its pitch key | `order.tradeoff.<pitch_key>`, a message `_sug` makes; the conversation, the beats and the court word it |
+| `Governance.factors`' reasons, `IndustrySystem`'s inputs reason and idle words, `ManorBars.words_of`, the trade's tolls and the war workshops' month reasons: English | `ledger.governance.*`, `world.reason.*`, `manor.idle*`, `manor.bars.*`; `IndustrySystem.idle_words` / `idle_text` and `ManorBars.words_of` return messages, which `DayNews` and the picker word |
+| `MilitaryCommanders`' appointment checks, `MilitaryQuality`'s breakdown reason | diagnostics |
+
+`WorkshopSystem.rate_word`'s fallback for a rate no row names stays (a data row's word
+names every rate the game sets). `RelationshipGraph.describe_for` serves both the model's
+prompt and the dossier; its split is a later part's.
+
+### Breaking changes for anyone with work in progress
+
+- A suggestion's `tradeoff` is a message: word it with `Words.text`.
+- `IndustrySystem.idle_words` and `ManorBars.words_of` return messages.

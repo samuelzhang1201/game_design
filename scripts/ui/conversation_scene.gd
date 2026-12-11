@@ -1015,7 +1015,7 @@ func _advance() -> void:
 ## charge (the order, the law's own gold and one fee a courier).
 func _option_tooltip(sug: Dictionary) -> String:
 	var lines: Array = []
-	var tradeoff := String(sug.get("tradeoff", ""))
+	var tradeoff := Words.text(session.kernel.data, session.kernel.state, sug.get("tradeoff", ""))
 	if tradeoff != "":
 		lines.append(tradeoff)
 	var request = sug.get("request")

@@ -225,6 +225,6 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 	for r: Dictionary in rows:
 		if int(r["toll"]) > 0:
 			lines.append({"metric": "treasury", "delta": int(r["toll"]),
-				"reason": "tolls on the trade with " + label_of(repo, String(r["kingdom"]))})
+				"reason": Msg.make("world.reason.trade_tolls", {"kingdom": String(r["kingdom"])})})
 	Governance.add_skims(state, rows, "trade_route")
 	return lines

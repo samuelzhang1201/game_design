@@ -449,7 +449,8 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd",
 	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "military_reorganization.gd", "army_split.gd",
 	"military_roster.gd", "prisoner_system.gd", "recruitment_system.gd", "siege_tactics.gd",
-	"siege_blockade.gd", "siege_record.gd", "tick_engine.gd", "world_ledger.gd", "law_system.gd"]
+	"siege_blockade.gd", "siege_record.gd", "tick_engine.gd", "world_ledger.gd", "law_system.gd",
+	"military_commanders.gd", "governance.gd", "workshop_system.gd", "market_system.gd", "industry_system.gd"]
 
 
 func test_integrity_reasons_are_diagnostics() -> void:

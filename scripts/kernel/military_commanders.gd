@@ -8,7 +8,7 @@ static func eligible_for_unit(repo: DataRepository, state: GameState, code: Stri
 
 static func assign(repo: DataRepository, state: GameState, code: String, person: String, reason: Variant) -> Dictionary:
 	if Msg.is_blank(reason):
-		return {"error": "An appointment needs a reason."}
+		return {"error": Msg.diag("military_commanders.no_reason")}
 	var eligibility := _eligibility(repo, state, code, person)
 	if eligibility.has("error"):
 		return eligibility
@@ -24,18 +24,18 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 	var character: Character = state.characters.get(person) as Character
 	var definition: Dictionary = repo.commanders.get(person, {})
 	if unit.is_empty() or not state.military_rosters.has(code) or character == null:
-		return {"error": "Appointment needs an existing unit and person."}
+		return {"error": Msg.diag("military_commanders.no_unit_or_person")}
 	var refusal := candidate_error(repo, state, person)
 	if not Msg.is_ok(refusal):
 		return {"error": refusal}
 	var realm := String(unit.get("kingdom_code", ""))
 	if character.kingdom != realm or repo.resolve_realm(String(definition.get("realm_slot", ""))) != realm:
-		return {"error": "Commander and unit must belong to the same realm."}
+		return {"error": Msg.diag("military_commanders.other_realm")}
 	if not MapObjects.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
-		return {"error": "This commander is not qualified for the unit's arm."}
+		return {"error": Msg.diag("military_commanders.not_qualified")}
 	for other: String in state.military_rosters:
 		if other != code and state.military_rosters[other].commander_id == person:
-			return {"error": "This person already commands another unit."}
+			return {"error": Msg.diag("military_commanders.commands_another")}
 	var roster: UnitRoster = state.military_rosters[code]
 	var cohort_id := ""
 	for id: String in roster.cohort_ids:
@@ -46,7 +46,7 @@ static func _eligibility(repo: DataRepository, state: GameState, code: String, p
 			cohort_id = id
 			break
 	if cohort_id.is_empty():
-		return {"error": "Commander must be a fit, enlisted noble in this unit."}
+		return {"error": Msg.diag("military_commanders.not_enlisted_noble")}
 	return {"cohort_id": cohort_id}
 
 ## The next free officer of `realm` qualified for `arm`: the active pool before the reserve, then

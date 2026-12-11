@@ -33,7 +33,7 @@ func test_suggestions_valid_and_bounded() -> void:
 	assert_between(sugs.size(), 2, 3)
 	for sug in sugs:
 		assert_eq(sys.validate(sug["request"], s), Msg.ok(), sug["request"].action_code + " must validate")
-		assert_ne(sug["tradeoff"], "")
+		assert_false(Msg.is_blank(sug["tradeoff"]))
 
 func test_quiet_tick_still_offers_something() -> void:
 	var s := SuiteData.campaign(data, 42)
