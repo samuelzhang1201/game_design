@@ -139,6 +139,12 @@ func _art_button(b: Button, key: String, keep_text := false) -> void:
 func bar_height() -> float:
 	return maxf(offset_bottom, %Bar.get_combined_minimum_size().y)
 
+## The bar's own lines in the current language: the play button's tooltip and
+## every figure's (GameRoot calls it when the language changes).
+func reword() -> void:
+	(_clock_buttons[1] as Button).tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.top.play", {"seconds": "%.1f" % session.kernel.data.bal("time_day_seconds")})
+	refresh()
+
 func refresh() -> void:
 	if session.kernel.state == null:
 		return

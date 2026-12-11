@@ -173,5 +173,15 @@ func set_badge(tab: String, n: int) -> void:
 	b.set_meta("label", base)
 	b.text = base if n <= 0 else "%s (%d)" % [base, n]
 
+## The tabs' badges in the current language: a tab's caption, just re-worded
+## from the table (SceneWords), is its new base (GameRoot calls it when the
+## language changes).
+func reword() -> void:
+	for tab: String in _badges:
+		var b := button(tab)
+		if b != null:
+			b.remove_meta("label")
+			set_badge(tab, int(_badges[tab]))
+
 func badge(tab: String) -> int:
 	return int(_badges.get(tab, 0))

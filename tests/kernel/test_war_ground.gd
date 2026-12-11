@@ -1,4 +1,9 @@
 extends GutTest
+
+const TimeBudget := preload("res://tests/time_budget.gd")
+## A reading's worst case, in TimeBudget references, past which it trips:
+## twice the ratio measured when the wire was set (0.25–0.27).
+const HOVER_TRIPWIRE_REFS := 0.55
 const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The WAR ROOM slip's facts (spec 2026-10-07-war-room-scale-hover §4.1): the
@@ -190,10 +195,16 @@ func test_a_reading_stays_inside_its_budget() -> void:
 	var code := _land_code()
 	var far := _land_point() + Vector2(60, 40)   # a long march
 	WarGround.reading(repo, state, far, code)   # warm the grids
-	var t0 := Time.get_ticks_usec()
-	WarGround.reading(repo, state, far, code)
-	var ms := float(Time.get_ticks_usec() - t0) / 1000.0
-	assert_lt(ms, repo.bal("war_hover_budget_ms"), "%.2f ms" % ms)
+	var ms := INF
+	for i in 3:
+		var t0 := Time.get_ticks_usec()
+		WarGround.reading(repo, state, far, code)
+		ms = minf(ms, float(Time.get_ticks_usec() - t0) / 1000.0)
+	# a regression tripwire in TimeBudget references (#593): the balance's
+	# war_hover_budget_ms is the spec's budget on a quiet machine
+	var ref := TimeBudget.reference_ms()
+	gut.p("hover: %.2f ms = %.2f references of %.2f ms" % [ms, ms / ref, ref])
+	assert_lt(ms / ref, HOVER_TRIPWIRE_REFS, "%.2f ms, %.2f references" % [ms, ms / ref])
 
 
 func test_a_land_regiment_cannot_march_into_the_sea() -> void:

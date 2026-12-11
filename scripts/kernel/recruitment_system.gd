@@ -412,11 +412,11 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 					"arm": kind, "equipment_count": int(gear[kind]), "crew_per_element": int(repo.world_table("military", "unit_types")[kind]["crew"])})
 	var activated := MilitaryRoster.activate(state, "recruit:complete:" + id, project["cohort_ids"], Msg.make("army.personnel.assembly_completed", {"town": town}), repo)
 	if activated.has("error"):
-		return String(activated["error"])
+		return activated["error"]
 	if bool(project["quote"]["needs_commander"]):
 		var appointed := MilitaryRoster.assign_commander(repo, state, code, String(project["commander_id"]), Msg.make("army.personnel.assembly_command"))
 		if appointed.has("error"):
-			return String(appointed["error"])
+			return appointed["error"]
 	if req["mode"] == "new" and arm != "fleet":
 		for target: String in codes:
 			var centre := ArmyGround.town_point_m(repo, town)

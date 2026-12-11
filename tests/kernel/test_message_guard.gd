@@ -352,6 +352,59 @@ func test_the_worded_screens_write_no_words() -> void:
 	assert_eq(offences, [], "a screen's line is Words.say(data, state, \"ui.<screen>.<what>\", params)")
 
 
+## A field that carries a message is never read as text (#593): `String()` on
+## a reason, a why, a said, an error or a headline fails at run time when the
+## value is a message, and nothing earlier catches it. A read is allowed where
+## the value is plain text by construction: a data table's row (`row`, `r`), a
+## line that tests `is String` first, the model's words (`Msg.model`), an older
+## save's text (`Msg.legacy`), or one of READ_AS_TEXT, each with its reason.
+const READ_AS_TEXT := {
+	"kernel/battle_events.gd|String(modifier.reason)": "an event modifier's reason is its data row's",
+	"kernel/belief.gd|String(veto[\"reason\"])": "a belief's veto is the model's own words",
+	"kernel/military_bootstrap.gd|String(receipt.get(\"reason\", \"\"))": "the line before refuses a reason that is not a String",
+	"kernel/missive_writer.gd|String(departure[\"why\"])": "a departure's why is a code",
+	"kernel/missive_writer.gd|String(l[\"why\"])": "a departure's why is a code",
+	"kernel/missive_writer.gd|String(e[\"why\"])": "a battle end's why is a code",
+	"kernel/prisoner_disposition.gd|String(request.reason)": "the reason the player typed for the terms",
+	"kernel/prisoner_disposition.gd|String(row.reason)": "a disposition's data row",
+	"kernel/raid_system.gd|String(l.get(\"why\", \"\"))": "a host's why is a code",
+	"llm/response_validator.gd|String(imp.get(\"reason\", \"\"))": "the model's own words, before they become a message",
+	"ui/map/army_order_menu.gd|String(fit[\"why\"])": "_fit_route's why is the screen's worded String",
+	"ui/map/march_confirm_panel.gd|String(o.get(\"why\", \"\"))": "the menu's options carry worded Strings",
+}
+
+
+func test_a_message_field_is_never_read_as_text() -> void:
+	var read := RegEx.create_from_string("String\\(\\s*([A-Za-z_][\\w.]*?)\\s*(?:\\[\\s*\"(?:reason|why|said|error|headline)\"\\s*\\]|\\.get\\(\\s*\"(?:reason|why|said|error|headline)\"[^)]*\\)|\\.(?:reason|why|said|error|headline)\\b)\\)?")
+	var offences: Array = []
+	var dirs: Array = ["res://scripts"]
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		for sub: String in DirAccess.get_directories_at(dir):
+			dirs.append(dir + "/" + sub)
+		for f: String in DirAccess.get_files_at(dir):
+			if not f.ends_with(".gd"):
+				continue
+			var rel := (dir + "/" + f).trim_prefix("res://scripts/")
+			var n := 0
+			for line: String in FileAccess.get_file_as_string(dir + "/" + f).split("\n"):
+				n += 1
+				var code := _code_of(line)
+				if code.contains(" is String") or code.contains("Msg.model(") or code.contains("Msg.legacy("):
+					continue
+				for m: RegExMatch in read.search_all(code):
+					var base := m.get_string(1).get_slice(".", m.get_string(1).get_slice_count(".") - 1)
+					if base in ["row", "r"]:
+						continue
+					var listed := false
+					for k: String in READ_AS_TEXT:
+						if k.get_slice("|", 0) == rel and code.contains(k.get_slice("|", 1)):
+							listed = true
+					if not listed:
+						offences.append("%s:%d  %s" % [rel, n, m.get_string(0)])
+	assert_eq(offences, [], "word a message with Words.text, test it with Msg.is_blank; String() only a value that is text")
+
+
 ## A card's field names are codes (I18N.md §9, step 22d1): no card builder names a
 ## field in English, and fact_card_sections.csv lists codes, which the screens
 ## word as card.field.<code>.

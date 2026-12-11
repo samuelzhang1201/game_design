@@ -2979,3 +2979,14 @@ The settings' Language row now offers English and 中文. The game's own fonts (
 Crimson Pro, Alegreya SC) carry no Chinese glyphs: Godot draws them from a system font
 where the player's machine has one. A bundled Chinese face is an art decision
 (`ART_DIRECTION.md`), not this step's.
+
+## Guards and fixes after the I18N steps
+
+**Date:** 2026-12-11. Issue #593.
+
+| Before | After |
+|---|---|
+| a message read as text (`String(x["reason"])`) failed only at run time | `test_message_guard` scans every script for `String()` on a reason, why, said, error or headline field; the reads that are text by construction are listed with their reasons. It found two live bugs: `RecruitmentSystem._complete` and `MainMenu` read diagnostics as text |
+| `Words` looked params up by name with no list of the names | `Words.RESERVED`; `test_words` checks it is exactly the formatter's names and that no `ui.*` line hands a plain value under one (`ui.manors.tip`'s province name is now `{province_name}`) |
+| a language change re-worded only screens built afterwards | `GameRoot.reword_all`: every scene's texts again (`SceneWords`), then each node with a `reword()` (the top bar, the bottom bar's badges, the title) |
+| the galaxy's and the war ground's timing tripwires in milliseconds, with a CI factor | in units of `TimeBudget.reference_ms`, a fixed workload timed in the same run; the wires sit at twice the measured ratio |

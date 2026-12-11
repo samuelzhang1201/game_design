@@ -587,6 +587,13 @@ func test_the_language_row_speaks_the_choice_and_remembers() -> void:
 	var next := GameSettings.languages()[(GameSettings.languages().find("en") + 1) % GameSettings.languages().size()]
 	assert_eq(r.settings().language(), next, "a press takes the next language")
 	assert_eq(TranslationServer.get_locale(), next)
+	# what is open is re-worded at once (#593): the bottom bar's tab reads its
+	# caption in the chosen language
+	var families := r.find_child("Families", true, false) as Button
+	assert_not_null(families, "the bottom bar is open")
+	if families != null:
+		assert_eq(families.text, String(TranslationServer.translate(
+			SceneWords.key_of("res://scenes/hud/bottom_bar.tscn", "Bar/Row/Families", "text"))))
 	var again := _root()
 	await wait_process_frames(2)
 	assert_eq(again.settings().language(), next, "remembered by the next session")
