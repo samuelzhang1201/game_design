@@ -158,7 +158,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	st["dest_y_m"] = at.y
 	st["battle_plan"] = "attack"
 	s.foes[f] = st
-	BattleSystem.detect_contacts(repo, s)
+	BattleContacts.detect_contacts(repo, s)
 	actions.execute(_stance(p, "hold"), s)
 	var steady := func(_c: String) -> String: return "steady"
 	var hold := func(_c: String) -> String: return "hold"
@@ -166,8 +166,8 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	for n in int(repo.bal("courier_max_days")) + 1:
 		ArmyMarch.march_day(repo, s)
 		CourierSystem.ride_day(repo, s)
-		var d_steady := BattleSystem.side_power(repo, s, [p], steady, false, [f])
-		var d_hold := BattleSystem.side_power(repo, s, [p], hold, false, [f])
+		var d_steady := BattleRounds.side_power(repo, s, [p], steady, false, [f])
+		var d_hold := BattleRounds.side_power(repo, s, [p], hold, false, [f])
 		assert_ne(d_steady, d_hold, "the stance changes the defence")
 		landed = s.couriers.is_empty()
 		var rounds: Array = BattleSystem.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
@@ -181,7 +181,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	assert_true(landed, "he arrived")
 	ArmyMarch.march_day(repo, s)
 	CourierSystem.ride_day(repo, s)
-	var d_next := BattleSystem.side_power(repo, s, [p], hold, false, [f])
+	var d_next := BattleRounds.side_power(repo, s, [p], hold, false, [f])
 	var ev: Array = BattleSystem.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
 		return String(x["kind"]) == "round")
 	assert_eq(int(ev[0]["def_power"]), d_next, "the day after he lands, the new stance fights")

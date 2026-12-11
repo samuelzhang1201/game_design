@@ -243,7 +243,7 @@ static func _stand(repo: DataRepository, state: GameState, code: String, town: S
 
 
 ## A militia beaten in battle breaks up into its town instead of withdrawing
-## (it never marches; BattleSystem.start_retreat asks this first): its fit
+## (it never marches; BattleRetreat.start_retreat asks this first): its fit
 ## and wounded are released at once (event "<code>:broke", reason "militia of
 ## <town> broke"), so the battle reads it broken and it leaves; its husk
 ## stands down with its siege (stand_down). Returns the men released.

@@ -75,7 +75,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 		var weights: Array = []
 		for holder: String in holders:
 			weights.append(checked.holders[holder].count)
-		var gross := BattleSystem.apportion(weights, money)
+		var gross := BattleRounds.apportion(weights, money)
 		for i: int in holders.size():
 			var holder := String(holders[i])
 			var received: Dictionary = checked.holders[holder]

@@ -153,7 +153,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 				codes.sort()
 				for code_value: Variant in codes:
 					var code := String(code_value)
-					if BattleSystem.may_withdraw(state, code):
+					if BattleRetreat.may_withdraw(state, code):
 						ArmyMarch.resume_departure(data, state, code, table[code])
 					if String(table[code].get("order", "")) == ArmySystem.ORDER_MARCH:
 						moving.append(code)
@@ -248,8 +248,8 @@ func _resolve_battles(state: GameState, tx: Dictionary) -> Dictionary:
 			if not host_arrivals.is_empty():
 				day_ai.append_array(host_arrivals)
 				_save_host_events(journal, day_ai)
-			var contacts := BattleSystem.prepare_day(data, state) if int(tx["substep_index"]) == 0 \
-				else BattleSystem.discover_contacts(data, state)
+			var contacts := BattleContacts.prepare_day(data, state) if int(tx["substep_index"]) == 0 \
+				else BattleContacts.discover_contacts(data, state)
 			for code: String in ArmyTasks.pause_battles(state):
 				(tx["march_entries"] as Dictionary).erase(code)
 			_append_substep_battle_events(journal, contacts, int(tx["substep_index"]))
@@ -322,7 +322,7 @@ func _resolve_legacy_day(state: GameState, _close_month := false) -> Dictionary:
 	if tx["phase"] == "prepare":
 		journal["works"] = _before_battles(state, journal)
 		_capture_day(journal)
-		journal["battles"] = BattleSystem.prepare_day(data, state)
+		journal["battles"] = BattleContacts.prepare_day(data, state)
 		tx["battle_ids"] = state.battles.map(func(b: Dictionary) -> int: return int(b["id"]))
 		tx["battle_ids"].sort()
 		tx["phase"] = "encounters"

@@ -47,7 +47,7 @@ func test_entering_a_battle_keeps_the_figures_spacing() -> void:
 		var block: Dictionary = layer.built_piece(code)
 		assert_ne(block.get("layout", ""), "physical_groups")
 		before[code] = [_pitch((block["figs"] as Array).map(xz)), _span((block["figs"] as Array).map(xz))]
-	assert_false(BattleSystem.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the encounter")
 	layer.refresh()
 	layer.step(0.1)  # the walk-in begins: it lasts its farthest walker's paced length (Map3DBattleGroups.walk_in_s)
 	var walk_s := 0.0

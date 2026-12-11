@@ -412,7 +412,7 @@ var hazards: Dictionary = {}
 var hazards_seeded := false
 ## Bumped by every change to `hazards` (Hazards' cell index); not saved.
 var hazards_rev := 0
-## The contacts the last scan refused (BattleSystem.detect): "crown unit|foe" -> what the
+## The contacts the last scan refused (BattleContacts.detect): "crown unit|foe" -> what the
 ## refusal read, so it is not drawn up again until that changes. A cache; not saved.
 var contact_refused: Dictionary = {}
 ## MilitaryIndex's person -> cohort ids, derived from military_cohorts. A cache; not saved.

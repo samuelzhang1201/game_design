@@ -40,7 +40,7 @@ func _fixture(gap := 300, people := 100, formation := "line") -> Dictionary:
 	return {"repo": repo, "state": state, "a": a, "friend": friend, "enemy": enemy, "battle": battle}
 
 func _power(f: Dictionary) -> int:
-	return int(BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy]).power)
+	return int(BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy]).power)
 
 func test_out_of_range_has_no_ranged_power() -> void:
 	var f := _fixture(5000)
@@ -113,7 +113,7 @@ func test_own_front_rank_obstructs_rear_without_reserve_output() -> void:
 	_guns(f)
 	assert_eq(_shots(f), {"firing": 100, "melee": 0, "fit": 200})
 	assert_eq(BattleRanged.active_permille(_shots(f)), 500)
-	var strength := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
+	var strength := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
 	var factor := {}
 	for row: Dictionary in strength.factors:
 		if row.source == "contact:ranged": factor = row
@@ -180,7 +180,7 @@ func test_local_sight_and_designated_target_do_not_read_hidden_enemy() -> void:
 
 func test_close_enemy_defends_and_withdrawal_cannot_fire() -> void:
 	var f := _fixture(100, 50)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
 	assert_eq(_shots(f), {"firing": 0, "melee": 50, "fit": 50})
 	assert_gt(_power(f), 0, "Legal melee defence survives suppression of shooting")
 	f.battle.actions.att.kind = "retreat"
@@ -206,7 +206,7 @@ func test_failed_round_and_json_freeze_fire_eligibility_and_casualties() -> void
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "error")
 	assert_eq(int(f.battle.pending_round.tier.unit_loss_permille[f.enemy]), 80)
 	var frozen := SaveLoad.state_hash(f.state)
-	BattleSystem.prepare_day(f.repo, f.state)
+	BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(SaveLoad.state_hash(f.state), frozen)
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "error")
 	assert_eq(SaveLoad.state_hash(f.state), frozen)
@@ -291,7 +291,7 @@ func test_close_contact_uses_defensive_strength_and_actual_melee_losses() -> voi
 	var f := _fixture(100, 50)
 	_fixed_losses(f)
 	f.battle.actions.def.kind = "attack"
-	var strength := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
+	var strength := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
 	assert_true(strength.factors.any(func(row: Dictionary) -> bool: return row.source == "stance:defence"))
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "complete")
 	assert_eq(Personnel.count(f.state, f.enemy, "dead"), 5, "50 fit * 100 melee / 1000")
@@ -324,7 +324,7 @@ func test_designated_remote_target_does_not_forbid_local_self_defence() -> void:
 func test_production_daily_deployment_retains_an_actual_firing_line() -> void:
 	var f := _fixture(300, 50)
 	_fixed_losses(f)
-	BattleSystem.prepare_day(f.repo, f.state)
+	BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(_shots(f).firing, 50, "Daily deployment must not force every archer into melee")
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "complete")
 	assert_eq(Personnel.count(f.state, f.enemy, "dead"), 4)
@@ -339,7 +339,7 @@ func test_diagonal_opposing_firing_lines_remain_in_reach_after_rounding() -> voi
 	f.battle.place_x_m = 1197
 	f.battle.place_y_m = 1035
 	f.battle.actions.def.kind = "attack"
-	BattleSystem.prepare_day(f.repo, f.state)
+	BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(_shots(f).firing, 50, "Rounded diagonal firing lines must stay within inclusive reach")
 	assert_eq(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing, 50)
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9463).status, "complete")
@@ -357,7 +357,7 @@ func test_mixed_equipment_scales_only_its_ranged_personnel_share() -> void:
 	f.battle.group_facing[f.a] = 180
 	assert_eq(_shots(f).firing, 0)
 	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 0)
-	var strength := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
+	var strength := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
 	assert_true(strength.factors.any(func(row: Dictionary) -> bool:
 		return row.source == "contact:ranged" and row.permille == 250))
 
@@ -373,9 +373,9 @@ func test_remote_advance_does_not_make_two_contacting_holders_hurt_each_other() 
 		"task": "advance", "target_unit": f.enemy}
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, order).status, "pending")
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, order.id).status, "received")
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.enemy).kind, "hold")
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.friend).kind, "attack")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.enemy).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.friend).kind, "attack")
 	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "att", f.a), 0)
 	assert_eq(BattleRanged.incoming_permille(f.repo, f.state, f.battle, "def", f.enemy), 0)
 	_fixed_losses(f)
@@ -400,7 +400,7 @@ func _enemy_archers(f: Dictionary) -> void:
 func test_holding_archers_return_fire_on_an_attacking_foe() -> void:
 	var f := _fixture(300, 100)
 	_enemy_archers(f)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.enemy).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.enemy).kind, "hold")
 	assert_eq(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing, 100, "returns fire on the attacker")
 	f.battle.actions.att.kind = "hold"
 	assert_eq(BattleRanged.counts(f.repo, f.state, f.battle, f.enemy).firing, 0, "two holders never shoot each other")
@@ -496,7 +496,7 @@ func _wide_field(wide: int, gap: int) -> Dictionary:
 	return {"repo": repo, "state": state, "battle": battle}
 
 
-## BattleRanged.touching and BattleSystem.separated as first written: every row of the
+## BattleRanged.touching and BattleRetreat.separated as first written: every row of the
 ## unit against every row of every enemy through BattleGroups.in_reach.
 func _touching_reference(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> bool:
 	var side := BattleRules.side_of(battle, code)
@@ -543,7 +543,7 @@ func test_touching_and_separated_answer_as_every_row_pair_does() -> void:
 			for code: String in battle[side]:
 				assert_eq(BattleRanged.touching(f.repo, battle, code, f.state), _touching_reference(f.repo, f.state, battle, code),
 					"touching, lines %d m apart, %s" % [gap, code])
-				assert_eq(BattleSystem.separated(f.repo, f.state, code, enemies), _separated_reference(f.repo, f.state, battle, code, enemies),
+				assert_eq(BattleRetreat.separated(f.repo, f.state, code, enemies), _separated_reference(f.repo, f.state, battle, code, enemies),
 					"separated, lines %d m apart, %s" % [gap, code])
 
 

@@ -151,7 +151,7 @@ func test_target_return_does_not_restart_bounded_task_or_leave_contact() -> void
 		"groups": {f.code: [{"count": 50, "role": "front", "x_m": before.x, "y_m": before.y}],
 			f.enemy: [{"count": 50, "role": "front", "x_m": 360, "y_m": 100}]}}
 	f.state.battles = [battle]
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, battle, f.code).kind, "hold")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, battle, f.code).kind, "hold")
 	assert_eq(BattleGroups.engaged_permille(f.repo, f.state, battle, f.code), 1000)
 	assert_eq(Vector2i(int(e.x_m), int(e.y_m)), before, "real self-defence does not teleport away")
 

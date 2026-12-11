@@ -187,7 +187,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 		actions.execute(r, u)
 	_deliver(u)
 	assert_true(u.regiments[code].has("hold_after"))
-	BattleSystem.halt(u, code)
+	BattleContacts.halt(u, code)
 	assert_false(u.regiments[code].has("hold_after"))
 
 

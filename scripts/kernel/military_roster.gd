@@ -179,9 +179,9 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 				return {"error": Msg.diag("military_roster.not_enough_personnel", {"detail": code + ":" + from})}
 			# Apportion the combined loss first, then split its destinations.
 			# This prevents independent wound/death rounding claiming one head twice.
-			var remaining := BattleSystem.apportion(weights, total)
+			var remaining := BattleRounds.apportion(weights, total)
 			for to: String in destinations:
-				var shares := BattleSystem.apportion(remaining, int(groups[code][from][to]))
+				var shares := BattleRounds.apportion(remaining, int(groups[code][from][to]))
 				for i: int in ids.size():
 					var count := int(shares[i])
 					if count > 0:

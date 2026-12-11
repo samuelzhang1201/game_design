@@ -26,7 +26,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 		var code := String(c)
 		if restrict_to_codes and not code in allowed_codes:
 			continue
-		if BattleSystem.may_withdraw(state, code):
+		if BattleRetreat.may_withdraw(state, code):
 			resume_departure(repo, state, code, state.regiments[code])
 		var entry: Dictionary = state.regiments[code]
 		for battle: Dictionary in state.battles:
@@ -39,7 +39,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			pursuit_stopped = BattleTaskSystem.credit_pursuit(repo, state, code, 0) \
 				or BattleTaskSystem.current(state, code).get("status", "") == "bounded"
 		if pursuit_stopped and String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
-			BattleSystem.halt(state, code)
+			BattleContacts.halt(state, code)
 			ArmyRoute.clear_route(entry)
 			entry.erase("departure")
 		var travelled: Array = []
@@ -95,7 +95,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 		var code := String(c)
 		if restrict_to_codes and not code in allowed_codes:
 			continue
-		if BattleSystem.may_withdraw(state, code):
+		if BattleRetreat.may_withdraw(state, code):
 			var fe: Dictionary = state.foes[code]
 			for battle: Dictionary in state.battles:
 				BattleGroups.follow_anchor(repo, state, battle, code)
@@ -261,7 +261,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 				var bounded_now := BattleTaskSystem.credit_pursuit(repo, state, code, 0)
 				if bounded_now or task.get("status", "") == "bounded":
 					if String(current.get("order", "")) == ArmySystem.ORDER_MARCH:
-						BattleSystem.halt(state, code)
+						BattleContacts.halt(state, code)
 					ArmyRoute.clear_route(current)
 					current.erase("departure")
 					UnitGait.refresh(repo, state, code, current)
@@ -269,7 +269,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					saved_entries[code] = saved
 					MarchClearance.note_place(blockers, code, current)
 					continue
-			if not BattleSystem.may_withdraw(state, code) or bool(current.get("captured", false)):
+			if not BattleRetreat.may_withdraw(state, code) or bool(current.get("captured", false)):
 				saved["x_m"] = int(current["x_m"])
 				saved["y_m"] = int(current["y_m"])
 				saved["order"] = ArmySystem.ORDER_GARRISON
@@ -460,7 +460,7 @@ static func _walk_one(repo: DataRepository, state: GameState, code: String, entr
 		substep_index := 0, daily_budget := -1, step_budget := -1, travelled_out: Array = []) -> bool:
 	if bool(entry.get("captured", false)):
 		return false
-	if not BattleSystem.may_withdraw(state, code) \
+	if not BattleRetreat.may_withdraw(state, code) \
 			or String(entry.get("order", ArmySystem.ORDER_STANDBY)) != ArmySystem.ORDER_MARCH \
 			or Units.row(repo, code, state).is_empty():
 		return false

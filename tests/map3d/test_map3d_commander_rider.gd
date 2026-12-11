@@ -267,7 +267,7 @@ func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -
 			own = code
 	assert_ne(own, "")
 	var ctx := _ctx(repo, state)
-	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	assert_eq(int(state.battles[0].get("rounds", 0)), 0, "contact made, no round fought: the stand-off")
 	var layer := _layer(ctx)  # a view opened on the battle: its figures stand on their points, nobody walks in
 	# each stands clear outside his own block's left-rear corner (2026-12-03: 指挥官在各自军队
@@ -494,7 +494,7 @@ func _field(gap_m: float) -> Dictionary:
 		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
 				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
 			own = code
-	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	var away := Vector2(int(state.foes[foe]["x_m"]) - int(state.regiments[own]["x_m"]),
 		int(state.foes[foe]["y_m"]) - int(state.regiments[own]["y_m"])).normalized() * gap_m
 	for row: Dictionary in state.battles[0]["groups"][foe]:
@@ -836,7 +836,7 @@ func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
 		before.stand()
 		assert_true(before.visible, code + " leads his standing block")
 		stood[code] = before.global_position
-	assert_false(BattleSystem.discover_contacts(repo, state).is_empty())
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
 	var away := Vector2(int(state.foes[foe]["x_m"]) - int(state.regiments[own]["x_m"]),
 		int(state.foes[foe]["y_m"]) - int(state.regiments[own]["y_m"])).normalized() * gap_m
 	for row: Dictionary in state.battles[0]["groups"][foe]:
@@ -971,7 +971,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 	layer = _layer(ctx)
 	Map3DCommanderRider.of_piece(layer.built_piece(own)).stand()
 	var loaded := Scenario.roundtrip(state)
-	assert_false(BattleSystem.discover_contacts(repo2, loaded).is_empty())
+	assert_false(BattleContacts.discover_contacts(repo2, loaded).is_empty())
 	ctx.state_fn = func() -> GameState: return loaded
 	layer.refresh()
 	var piece := layer.built_piece(own)

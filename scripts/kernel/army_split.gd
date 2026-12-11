@@ -447,7 +447,7 @@ static func saved_sources(repo: DataRepository, unit: Dictionary) -> Dictionary:
 				estimated["origin_basis"] = "estimated_saved_garrison"
 				estimated["origin_reason"] = Msg.diag("army_split.origin_estimated_from_garrison", {"province": String(unit["province_code"])})
 				parts.append(estimated)
-			var counts := BattleSystem.apportion(weights, int(unit["artillery"]))
+			var counts := BattleRounds.apportion(weights, int(unit["artillery"]))
 			for i: int in sources.size():
 				if int(counts[i]) > 0:
 					parts.append(_migration_part(sources[i], "artillery", int(counts[i]), int(types["artillery"]["crew"])))

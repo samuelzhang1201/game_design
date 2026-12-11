@@ -189,7 +189,7 @@ func test_a_pending_round_blocks_the_merge() -> void:
 
 func test_prepare_day_runs_the_merge() -> void:
 	var f := _fixture()
-	var events := BattleSystem.prepare_day(f.repo, f.state)
+	var events := BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	assert_true(events.any(func(e: Dictionary) -> bool: return e.kind == "merge"))
 

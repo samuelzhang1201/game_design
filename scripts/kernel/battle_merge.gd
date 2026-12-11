@@ -107,7 +107,7 @@ static func _compatible(repo: DataRepository, state: GameState, a: Dictionary, b
 
 static func _ranged_contact(repo: DataRepository, state: GameState, source: Dictionary, other: Dictionary) -> bool:
 	for code: String in _units(source):
-		if BattleRanged.share(repo, state, code) > 0 and BattleSystem.unit_action(repo, state, source, code)["kind"] == "attack" \
+		if BattleRanged.share(repo, state, code) > 0 and BattleRounds.unit_action(repo, state, source, code)["kind"] == "attack" \
 				and int(BattleRanged.counts(repo, state, source, code, "", other)["firing"]) > 0:
 			return true
 	return false
@@ -132,7 +132,7 @@ static func fold_battles(repo: DataRepository, state: GameState, a: Dictionary, 
 	var moved := {}   # absorbed unit -> the side it stood on there
 	for side: String in BattleSystem.SIDES:
 		for code: String in gone[side]:
-			var into := BattleSystem.side_for(state, survivor, code)
+			var into := BattleContacts.side_for(state, survivor, code)
 			if into != "" and not code in survivor[into]:
 				survivor[into].append(code)
 				moved[code] = side
@@ -154,7 +154,7 @@ static func side_map_of(state: GameState, survivor: Dictionary, gone: Dictionary
 	var side_map := {}
 	for side: String in BattleSystem.SIDES:
 		for code: String in gone[side]:
-			var into := BattleSystem.side_for(state, survivor, code)
+			var into := BattleContacts.side_for(state, survivor, code)
 			if into != "":
 				side_map[side] = into
 				break

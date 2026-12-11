@@ -159,7 +159,7 @@ static func deliver(repo: DataRepository, state: GameState, id: String) -> Dicti
 			battle["actions"] = {}
 		if action in ["hold", "attack"]:
 			for code: String in battle[side]:
-				BattleSystem.stop_withdrawal(state, code)
+				BattleRetreat.stop_withdrawal(state, code)
 		if action == "attack":
 			for code: String in battle[side]:
 				battle.get("reserves", {}).erase(code)

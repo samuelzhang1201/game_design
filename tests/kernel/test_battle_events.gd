@@ -169,24 +169,24 @@ func test_true_join_reserve_changes_only_attacking_contribution() -> void:
 			other = code
 			break
 	assert_ne(other, "")
-	assert_true(BattleSystem.join(f.repo, f.state, 430, other, "att"))
+	assert_true(BattleContacts.join(f.repo, f.state, 430, other, "att"))
 	assert_eq(f.battle.reinforcement_evidence[0].unit, other)
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	assert_eq(event.unit, other)
 	var both: Array = f.battle.att
 	var total_fit := ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other)
-	var before_attack := BattleSystem.side_power(f.repo, f.state, both, Callable(), true)
-	var before_defence := BattleSystem.side_power(f.repo, f.state, both, Callable(), false)
+	var before_attack := BattleRounds.side_power(f.repo, f.state, both, Callable(), true)
+	var before_defence := BattleRounds.side_power(f.repo, f.state, both, Callable(), false)
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "reserve").status, "accepted")
-	var front := BattleSystem.side_power(f.repo, f.state, [f.code], Callable(), true)
-	assert_eq(BattleSystem.side_power(f.repo, f.state, both, Callable(), true), front)
+	var front := BattleRounds.side_power(f.repo, f.state, [f.code], Callable(), true)
+	assert_eq(BattleRounds.side_power(f.repo, f.state, both, Callable(), true), front)
 	assert_lt(front, before_attack)
-	assert_eq(BattleSystem.side_power(f.repo, f.state, both, Callable(), false), before_defence)
+	assert_eq(BattleRounds.side_power(f.repo, f.state, both, Callable(), false), before_defence)
 	assert_eq(ArmySystem.fit_count(f.repo, f.state, f.code) + ArmySystem.fit_count(f.repo, f.state, other), total_fit)
 	BattleOrders.issue(f.repo, f.state, {"id": "commit-reserve", "battle_id": 430, "side": "att", "kind": "attack", "params": {"regiment": f.code}})
 	BattleOrders.deliver(f.repo, f.state, "commit-reserve")
 	assert_false(f.battle.reserves.has(other))
-	assert_gt(BattleSystem.side_power(f.repo, f.state, both, Callable(), true), front)
+	assert_gt(BattleRounds.side_power(f.repo, f.state, both, Callable(), true), front)
 
 func test_event_factor_hand_calculation_and_expiry() -> void:
 	var f := _fixture()
@@ -229,12 +229,12 @@ func test_abandoned_food_has_single_source_and_collection_conserves_it() -> void
 	var at := Units.at_m(f.repo, f.state, foe)
 	f.state.regiments[f.code].x_m = at.x
 	f.state.regiments[f.code].y_m = at.y
-	assert_true(BattleSystem.start_retreat(f.repo, f.state, foe, f.battle))
+	assert_true(BattleRetreat.start_retreat(f.repo, f.state, foe, f.battle))
 	assert_eq(int(source.supplies), 75)
 	var caches: Dictionary = f.battle.abandoned_supplies
 	var key := String(caches.keys()[0])
 	assert_eq(int(caches[key].amount), 25)
-	BattleSystem.start_retreat(f.repo, f.state, foe, f.battle)
+	BattleRetreat.start_retreat(f.repo, f.state, foe, f.battle)
 	assert_eq(int(caches[key].amount), 25, "retreat replay creates no second cache")
 	var capacity := ArmyStores.max_units(f.repo, ArmyStores.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state))
 	f.state.regiments[f.code].supplies = capacity - 20

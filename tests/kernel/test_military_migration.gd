@@ -666,7 +666,7 @@ func test_main_v7_active_battle_import_resumes_engagement_without_replaying_roun
 	for code: String in state.foes:
 		var distance := int(BattleGroups.piece(repo, state, player).radius_m) + int(BattleGroups.piece(repo, state, code).radius_m) + int(repo.bal("battle_ranged_reach_m"))
 		preload("res://tests/invasion_play.gd").place(repo, state, code, origin + Vector2i(distance, 0), ArmySystem.ORDER_STANDBY)
-	BattleSystem.prepare_day(repo, state)
+	BattleContacts.prepare_day(repo, state)
 	var battle: Dictionary = state.battles[0]
 	battle.rounds = 2
 	battle.last_resolved_day = 9

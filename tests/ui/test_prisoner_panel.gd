@@ -162,7 +162,7 @@ func test_host_bars_and_summary_use_only_received_remote_readings() -> void:
 	var old_state: GameState = session.kernel.state
 	session.use_data(SuiteData.no_clearance(SuiteData.open_country(SuiteData.repo())))
 	session.run(&"adopt_state", [preload("res://tests/fixtures/battle_scenario.gd").contact(session.kernel.data, 10)])
-	session.fixture(func(st: GameState) -> void: BattleSystem.detect_contacts(session.kernel.data, st))
+	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
 	session.fixture(func(s: GameState) -> void: s.king_state = {"x_m": 10000000, "y_m": 10000000})
 	var code := String(session.kernel.state.battles[0].def[0])
 	var strength_path := "military.kingdoms.%s.strength" % session.kernel.data.resolve_realm("player_realm")

@@ -8,17 +8,17 @@ func test_a_quiet_scan_costs_far_less_than_a_town_check_per_pair() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 11)
 	assert_gt(state.foes.size(), 0, "the campaign raises the hosts")
-	BattleSystem.detect_contacts(repo, state)   # warm the grids and the roster
+	BattleContacts.detect_contacts(repo, state)   # warm the grids and the roster
 	assert_eq(state.battles.size(), 0, "nobody is in contact as the reign opens")
 	var mine: Array = state.regiments.keys()
 	var theirs: Array = state.foes.keys()
 	var t0 := Time.get_ticks_usec()
 	for f: String in theirs:
 		for p: String in mine:
-			BattleSystem.town_contact(repo, state, ArmyGround.garrison_town(repo, state, p), f)
+			BattleContacts.town_contact(repo, state, ArmyGround.garrison_town(repo, state, p), f)
 	var per_pair := Time.get_ticks_usec() - t0
 	t0 = Time.get_ticks_usec()
-	BattleSystem.detect_contacts(repo, state)
+	BattleContacts.detect_contacts(repo, state)
 	var scan := Time.get_ticks_usec() - t0
 	assert_lt(scan * 3, per_pair, "scan %d us, a town check per pair %d us" % [scan, per_pair])
 
@@ -71,7 +71,7 @@ func test_a_refused_contact_is_not_drawn_up_again_until_something_changes() -> v
 	var repo: DataRepository = f.repo
 	var state: GameState = f.state
 	var first: Array = []
-	BattleSystem.detect(repo, state, first)
+	BattleContacts.detect(repo, state, first)
 	assert_eq(state.battles, [], "no line can be drawn up: nobody fights")
 	assert_eq(first.filter(func(e: Dictionary) -> bool: return e.kind == "declined").size(), state.foes.size(),
 		"every foe's contact is declined, and told once")
@@ -80,12 +80,12 @@ func test_a_refused_contact_is_not_drawn_up_again_until_something_changes() -> v
 	var t0 := Time.get_ticks_usec()
 	for i: int in 5:
 		plain.contact_refused.clear()
-		BattleSystem.detect_contacts(repo, plain)
+		BattleContacts.detect_contacts(repo, plain)
 	var retried := Time.get_ticks_usec() - t0
 	t0 = Time.get_ticks_usec()
 	var again: Array = []
 	for i: int in 5:
-		BattleSystem.detect(repo, state, again)
+		BattleContacts.detect(repo, state, again)
 	var remembered := Time.get_ticks_usec() - t0
 	assert_eq(again, [], "a remembered refusal tells nothing new")
 	assert_eq(state.to_dict(), plain.to_dict(), "and leaves the very state the retries leave")
@@ -93,15 +93,15 @@ func test_a_refused_contact_is_not_drawn_up_again_until_something_changes() -> v
 	var apart := GameState.from_dict(state.to_dict())
 	for foe: String in apart.foes:
 		apart.foes[foe]["x_m"] = 500000
-	BattleSystem.detect_contacts(repo, apart)
+	BattleContacts.detect_contacts(repo, apart)
 	t0 = Time.get_ticks_usec()
 	for i: int in 5:
-		BattleSystem.detect_contacts(repo, apart)
+		BattleContacts.detect_contacts(repo, apart)
 	var quiet := Time.get_ticks_usec() - t0
 	assert_lt((remembered - quiet) * 3, retried - quiet,
 		"5 scans: remembering %d us, retrying %d us, nobody in reach %d us" % [remembered, retried, quiet])
 	# the ground opens: what the refusals read has changed, so the contact is drawn up again
 	MarchPath.use(repo, _grid(repo, true))
-	BattleSystem.detect_contacts(repo, state)
+	BattleContacts.detect_contacts(repo, state)
 	assert_eq(state.battles.size(), 1, "a refusal is forgotten once its ground changes")
 	MarchPath.forget()

@@ -121,7 +121,7 @@ func test_remote_live_figures_are_private_and_prisoners_have_no_map_models() -> 
 	assert_eq(BattlePresentation.prisoner_view(repo, state, player).current_count, 60)
 
 func test_called_off_battle_freezes_and_can_be_delivered() -> void:
-	var terminal := BattleSystem.call_off(state, 53, repo)
+	var terminal := BattleRetreat.call_off(state, 53, repo)
 	assert_eq(terminal.kind, "end")
 	assert_eq(state.battles.size(), 0)
 	assert_eq(state.battle_records["53"].outcome.why, "called_off")

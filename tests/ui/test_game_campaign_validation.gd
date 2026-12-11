@@ -102,7 +102,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 	session.fixture(func(st: GameState) -> void:
 		for code: String in st.foes:
 			preload("res://tests/invasion_play.gd").place(session.kernel.data, st, code, at + Vector2i(140, 0), ArmySystem.ORDER_STANDBY))
-	session.fixture(func(st: GameState) -> void: BattleSystem.detect_contacts(session.kernel.data, st))
+	session.fixture(func(st: GameState) -> void: BattleContacts.detect_contacts(session.kernel.data, st))
 	session.fixture(func(st: GameState) -> void:
 		st.battles[0]["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 		for entry: Dictionary in st.regiments.values() + st.foes.values():

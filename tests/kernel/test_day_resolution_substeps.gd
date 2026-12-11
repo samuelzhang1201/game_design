@@ -634,7 +634,7 @@ func test_unversioned_started_feature_day_keeps_its_completed_work() -> void:
 	# Saved-cursor validation needs a legal field, independent of pack shoreline.
 	var data := SuiteData.open_country(SuiteData.repo())
 	var state := BattleScenario.contact(data, 10)
-	var fights := BattleSystem.prepare_day(data, state)
+	var fights := BattleContacts.prepare_day(data, state)
 	var token := "%d:encounter:%d" % [state.absolute_day(), int(state.battles[0].id)]
 	var tx := {"day": state.absolute_day(), "month_end": false, "phase": "encounters",
 		"battle_ids": state.battles.map(func(b: Dictionary) -> int: return int(b.id)), "battle_index": 0,
@@ -659,7 +659,7 @@ func test_saved_battle_cursor_past_end_is_refused_atomically_in_v3_and_v4() -> v
 	var data := SuiteData.open_country(SuiteData.repo())
 	for version in [3, 4]:
 		var state := BattleScenario.contact(data, 10)
-		BattleSystem.prepare_day(data, state)
+		BattleContacts.prepare_day(data, state)
 		var tx := DayResolution.begin(10, false, 10)
 		tx.protocol_version = version
 		tx.substep_protocol_version = version

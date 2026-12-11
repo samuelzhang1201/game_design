@@ -187,7 +187,7 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement] = session.kernel.state.army_roster[code].duplicate(true))
 	session.fixture(func(s: GameState) -> void: s.army_roster[reinforcement]["regiment_code"] = reinforcement)
 	session.fixture(func(s: GameState) -> void: s.regiments[reinforcement] = session.kernel.state.regiments[code].duplicate(true))
-	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleSystem.join(session.kernel.data, st, int(battle["id"]), reinforcement, "def")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleContacts.join(session.kernel.data, st, int(battle["id"]), reinforcement, "def")))
 	_confirm_encounter()
 	root._process(0.0)
 	assert_eq(session.clock.speed, 1)

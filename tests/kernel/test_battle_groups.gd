@@ -588,7 +588,7 @@ func test_new_contact_on_a_closed_reserve_row_starts_the_battle() -> void:
 	_row_ground(f, Vector2i(10, 19)) # Default second rank at(1000,1920), behind a dry anchor.
 	var id := int(f.state.foe_next_id) + 1
 	var events: Array = []
-	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
+	BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
 	assert_eq(f.state.battles.size(), 1, "the contact on blocked deployment ground is fought")
 	assert_eq(events.map(func(e: Dictionary) -> String: return String(e.kind)), ["start"])
 	assert_eq(int(events[0].battle_id), id)
@@ -616,7 +616,7 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	var order := String(f.state.regiments[f.a].get("order", ""))
 	var next_id := int(f.state.foe_next_id)
 	var events: Array = []
-	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
+	BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
 	assert_eq(f.state.battles, [])
 	assert_eq(int(f.state.foe_next_id), next_id, "a declined contact consumes no battle id")
 	assert_eq(String(f.state.regiments[f.a].get("order", "")), order, "and halts no one")
@@ -627,12 +627,12 @@ func test_contact_with_no_lawful_deployment_is_declined_once_per_standoff() -> v
 	var letter := MissiveWriter.battle_report(f.repo, f.state, events)
 	assert_string_contains(Words.text(f.repo, f.state, letter.facts[0].text), "could not draw up their lines")
 	var again: Array = []
-	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
+	BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
 	f.state.day += 1
-	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
+	BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
 	assert_eq(again, [], "the same standoff, later today or the next day, is not told again")
 	f.state.day += 2
-	BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
+	BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", again)
 	assert_eq(again.size(), 1, "after a day without contact it is a new standoff")
 	MarchPath.forget()
 
@@ -707,7 +707,7 @@ func test_join_moves_a_closed_new_rank_onto_open_ground() -> void:
 	f.state.regiments[friend].merge({"x_m": 2000, "y_m": 2000, "facing_deg": 90,
 		"order": ArmySystem.ORDER_MARCH}, true)
 	_row_ground(f, Vector2i(20, 19))
-	assert_true(BattleSystem.join(f.repo, f.state, int(f.battle.id), friend, "att"))
+	assert_true(BattleContacts.join(f.repo, f.state, int(f.battle.id), friend, "att"))
 	var rows: Array = f.battle.groups[friend]
 	assert_eq(rows.map(func(r: Dictionary) -> Vector2i: return Vector2i(int(r.x_m), int(r.y_m))),
 		[Vector2i(2000, 2000), Vector2i(1920, 1920)])
@@ -737,7 +737,7 @@ func test_overlap_and_a_later_closed_rank_still_start_on_lawful_ground() -> void
 		var f := _overlap_and_late_ground(blocked)
 		f.state.battles.clear()
 		var events: Array = []
-		BattleSystem.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
+		BattleContacts.start_battle(f.repo, f.state, f.a, f.enemy, "", events)
 		assert_eq(f.state.battles.size(), 1, "overlap repair then the ground shift admit a complete deployment")
 		assert_true(BattleGroups.placement(f.repo, f.state, f.state.battles[0]).ok, "no row on blocked ground or overlapping")
 		MarchPath.forget()

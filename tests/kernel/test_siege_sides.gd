@@ -282,11 +282,11 @@ func test_crown_besieger_does_not_fight_the_defenders_before_the_assault() -> vo
 	var s: GameState = f.s
 	var town: String = f.town
 	_crown_besieges(s, town, f.crown)
-	BattleSystem.detect_contacts(repo, s)
+	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles, [], "the besiegers wait for the order to storm")
 	var relief := _other_unit(s, [f.g, f.crown])
 	Play.place(repo, s, relief, Play.town_m(repo, town), ArmySystem.ORDER_GARRISON)
-	BattleSystem.detect_contacts(repo, s)
+	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "a unit outside the record fights them")
 	if s.battles.size() == 1:
 		var b: Dictionary = s.battles[0]
@@ -301,7 +301,7 @@ func test_raised_flag_gives_the_town_battle_with_the_crown_attacking() -> void:
 	var id := _crown_besieges(s, town, f.crown)
 	s.sieges[id]["assault_due"] = 1
 	s.sieges[id]["assault"] = 1
-	BattleSystem.detect_contacts(repo, s)
+	BattleContacts.detect_contacts(repo, s)
 	assert_eq(s.battles.size(), 1, "one battle a town")
 	if s.battles.size() == 1:
 		var b: Dictionary = s.battles[0]

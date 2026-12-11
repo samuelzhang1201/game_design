@@ -22,7 +22,7 @@ func before_each() -> void:
 			state.army_roster[code][arm] = "0"
 		state.army_roster[code]["infantry"] = str(fit)
 	realm = repo.resolve_realm("player_realm")
-	BattleSystem.detect_contacts(repo, state)
+	BattleContacts.detect_contacts(repo, state)
 	state.battles[0]["actions"] = {"att": {"kind": "attack"}, "def": {"kind": "hold"}}
 	for entry: Dictionary in state.regiments.values() + state.foes.values():
 		entry["morale"] = 80

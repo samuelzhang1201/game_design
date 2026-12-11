@@ -307,12 +307,12 @@ func test_a_beaten_militia_breaks_up_instead_of_marching() -> void:
 	var fit := ArmySystem.fit_count(repo, s, code)
 	var battle := {"id": 999, "att": [foe], "def": [code], "town": "", "place_x_m": 0, "place_y_m": 0}
 	s.battles.append(battle)
-	assert_false(BattleSystem.start_retreat(repo, s, code, battle), "it withdraws nowhere")
+	assert_false(BattleRetreat.start_retreat(repo, s, code, battle), "it withdraws nowhere")
 	assert_ne(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH, "and never marches")
 	assert_eq(ArmySystem.fit_count(repo, s, code), 0, "its men go home")
 	assert_gt(fit, 0)
 	assert_eq(Words.text(repo, s, s.military_events[code + ":broke"]["request"]["reason"]),
 		"militia of %s broke" % String(repo.burgs[f.town]["label"]))
-	assert_eq(BattleSystem.exit_why(repo, s, code, "def", "none", 0), "broken", "the battle reads it broken")
+	assert_eq(BattleRetreat.exit_why(repo, s, code, "def", "none", 0), "broken", "the battle reads it broken")
 	assert_eq(TownMilitia.disperse(repo, s, code), 0, "once")
 	assert_eq(MilitaryBootstrap.integrity_error(repo, s), "", "the personnel model holds")

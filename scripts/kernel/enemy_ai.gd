@@ -584,7 +584,7 @@ static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 ## --- engage and retreat (spec §3.4) ---------------------------------------------------
 
 ## Whether the host takes a fight with the player regiments it sees: its odds
-## (BattleSystem.odds_permille of its side_power attacking against theirs
+## (BattleRounds.odds_permille of its side_power attacking against theirs
 ## defending, each against the other's height) at least the doctrine's
 ## engage_odds_permille. Nothing seen is a fight it takes; a host with no live
 ## column takes none.
@@ -594,9 +594,9 @@ static func engages(repo: DataRepository, state: GameState, host_code: String, s
 	if live.is_empty():
 		return false
 	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
-	var att := BattleSystem.side_power(repo, state, live, stance, true, seen_player_codes)
-	var def := BattleSystem.side_power(repo, state, seen_player_codes, stance, false, live)
-	return BattleSystem.odds_permille(att, def) >= int(doctrine_of(repo, host_code).get("engage_odds_permille", 0))
+	var att := BattleRounds.side_power(repo, state, live, stance, true, seen_player_codes)
+	var def := BattleRounds.side_power(repo, state, seen_player_codes, stance, false, live)
+	return BattleRounds.odds_permille(att, def) >= int(doctrine_of(repo, host_code).get("engage_odds_permille", 0))
 
 
 ## Why the host turns for home, "" when it holds on: a column of it fell back
@@ -827,7 +827,7 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 			continue
 		if not homeward and int(e.get("disengaging", 0)) == 1:
 			continue
-		if c == occupation and BattleSystem.town_contact(repo, state, String(mind["target_id"]), c) == "":
+		if c == occupation and BattleContacts.town_contact(repo, state, String(mind["target_id"]), c) == "":
 			_aim_with_camp_gate(repo, state, c, e, to)
 			continue
 		if mode in [MODE_DEPLOYING, MODE_SIEGE] and _station_at_town(repo, state, c, String(mind["target_id"]), occupation):
@@ -845,7 +845,7 @@ static func _station_at_town(repo: DataRepository, state: GameState, code: Strin
 	var entry: Dictionary = state.foes[code]
 	if not BattleSystem.battle_of(state, code).is_empty() or int(entry.get("disengaging", 0)) != 0:
 		return false
-	if code == occupation and BattleSystem.town_contact(repo, state, town, code) == "":
+	if code == occupation and BattleContacts.town_contact(repo, state, town, code) == "":
 		return false
 	if not SiegeSystem.at_town(repo, state, code, town):
 		return false

@@ -61,7 +61,7 @@ func test_real_encounter_retains_ordinary_figure_size_and_returns_to_it() -> voi
 		layer._shown_xz[code] = Vector2.ZERO
 		layer._place(code, piece)
 		scales[code] = (piece["node"] as Node3D).scale.x
-	var contacts := BattleSystem.discover_contacts(repo, state)
+	var contacts := BattleContacts.discover_contacts(repo, state)
 	assert_false(contacts.is_empty(), "real contact starts the encounter")
 	assert_false(state.battles.is_empty())
 	assert_eq(state.battles[0]["att"], [own], "marching into the enemy garrison makes the player attack")
@@ -458,14 +458,14 @@ func test_export_frozen_consumer_inputs() -> void:
 		state.foes[foe]["x_m"] = anchor.x + 500
 		state.foes[foe]["y_m"] = anchor.y
 		var events: Array = []
-		BattleSystem.start_battle(repo, state, code, foe, "", events)
+		BattleContacts.start_battle(repo, state, code, foe, "", events)
 		var battle := BattleSystem.battle_of(state, code)
 		if n == 51:
 			var second := String(own_codes[1])
 			personnel.replace(repo, state, second, 51)
 			state.regiments[second]["x_m"] = anchor.x
 			state.regiments[second]["y_m"] = anchor.y + 300
-			assert_true(BattleSystem.join(repo, state, int(battle["id"]), second, BattleRules.side_of(battle, code)))
+			assert_true(BattleContacts.join(repo, state, int(battle["id"]), second, BattleRules.side_of(battle, code)))
 			assert_eq(WarRoom.pieces(repo, state).filter(func(row: Dictionary) -> bool: return String(row["code"]) in [code, second]).size(), 2, "two 51-person actual units retain two WAR ROOM pieces")
 		var ghost := String(foes[1])
 		var hidden := String(foes[2])

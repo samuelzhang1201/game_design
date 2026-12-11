@@ -90,7 +90,7 @@ func test_law_bars_shock_but_keeps_ordinary_attack() -> void:
 	var f := _fixture()
 	f.battle["parley"] = {"agreed": {"tactics": {"policy": "restrained"}}}
 	_move(f)
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "attack")
 	assert_eq(_context(f).kind, "melee")
 
 func test_casualty_bins_and_json_preserve_earned_movement() -> void:
@@ -155,7 +155,7 @@ func test_failed_round_freezes_movement_and_impact_through_json_retry() -> void:
 	# 100 per mille x 1250 / 1000 = 125; 50 defenders x 125 / 1000 = 6 dead.
 	assert_eq(int(f.battle.pending_round.tier.defender_loss_permille), 125)
 	var frozen := SaveLoad.state_hash(f.state)
-	BattleSystem.prepare_day(f.repo, f.state)
+	BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(SaveLoad.state_hash(f.state), frozen)
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, 9461).status, "error")
 	assert_eq(SaveLoad.state_hash(f.state), frozen)

@@ -487,11 +487,11 @@ func test_a_village_is_touched_a_few_metres_past_clearance() -> void:
 	var limit := ArmyGround.max_radius(repo) + ArmyGround.unit_radius(repo, Units.row(repo, f)) \
 		+ int(repo.bal("army_clearance_touch_m"))
 	_foe(s, f, at + Vector2i(limit, 0))
-	assert_eq(BattleSystem.town_contact(repo, s, village, f), village, "within the radii + touch")
+	assert_eq(BattleContacts.town_contact(repo, s, village, f), village, "within the radii + touch")
 	_stand(s, f, at + Vector2i(limit + 1, 0))
-	assert_eq(BattleSystem.town_contact(repo, s, village, f), "", "a metre out of touch")
+	assert_eq(BattleContacts.town_contact(repo, s, village, f), "", "a metre out of touch")
 	_stand(s, f, at + Vector2i(900, 0))
-	assert_eq(BattleSystem.town_contact(repo, s, village, f), village, "inside the reach as ever")
+	assert_eq(BattleContacts.town_contact(repo, s, village, f), village, "inside the reach as ever")
 
 
 func test_battle_contact_still_holds_two_adjacent_cavalry() -> void:

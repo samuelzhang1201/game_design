@@ -55,7 +55,7 @@ func test_prepare_day_merges_real_cross_battle_fire_without_moving_units() -> vo
 	var positions := {}
 	for code: String in [f.p1, f.p2, f.f1, f.f2]:
 		positions[code] = Units.at_m(f.repo, f.state, code)
-	var events := BattleSystem.prepare_day(f.repo, f.state)
+	var events := BattleContacts.prepare_day(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1)
 	assert_true(events.any(func(e: Dictionary) -> bool: return e.kind == "merge"))
 	assert_eq(f.state.battle_aliases, {"2": 1})
@@ -197,5 +197,5 @@ func test_target_source_protects_routed_unit_with_hold_side_order() -> void:
 	f.b.parley.agreed = {"safe_withdrawal": {"policy": "protect"}}
 	f.b.actions["def"] = {"kind": "hold"}
 	f.b["routed_side"] = "def"
-	assert_eq(BattleSystem.unit_action(f.repo, f.state, f.b, f.f2).kind, "retreat")
+	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.b, f.f2).kind, "retreat")
 	assert_eq(BattleMerge.day(f.repo, f.state), [], "Protected actual retreat cannot trigger cross-field fire")

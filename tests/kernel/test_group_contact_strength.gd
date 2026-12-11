@@ -48,13 +48,13 @@ func test_no_groups_is_full_strength_and_no_factor() -> void:
 	var f := _fixture(60)
 	f.battle.erase("groups")
 	assert_eq(BattleGroups.engaged_permille(f.repo, f.state, f.battle, f.a), 1000)
-	var s := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
+	var s := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
 	for factor: Dictionary in s["factors"]:
 		assert_ne(factor["source"], "contact:engaged")
 
 func test_unit_strength_lists_the_factor() -> void:
 	var f := _fixture(60)
-	var s := BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
+	var s := BattleRounds.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy])
 	var found := {}
 	for factor: Dictionary in s["factors"]:
 		if factor["source"] == "contact:engaged":

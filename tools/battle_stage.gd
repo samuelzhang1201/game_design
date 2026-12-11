@@ -171,7 +171,7 @@ static func _fits(session: Session, own: String, at: Vector2i, foe: String, foe_
 		e["dest_x_m"] = pair[1].x
 		e["dest_y_m"] = pair[1].y
 	Units.record(probe, foe)["order"] = ArmySystem.ORDER_STANDBY
-	var battle := BattleSystem.contact_skeleton_candidate(session.kernel.data, probe, own, foe)
+	var battle := BattleContacts.contact_skeleton_candidate(session.kernel.data, probe, own, foe)
 	return BattleGroups.refresh(session.kernel.data, probe, battle, {})
 
 

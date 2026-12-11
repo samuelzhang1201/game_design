@@ -23,9 +23,9 @@ static func target(repo: DataRepository, state: GameState, battle: Dictionary, c
 		return ""
 	var reg := Units.row(repo, code, state)
 	var bite := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
-	if int(entry.get("supplies", 0)) < bite + BattleSystem.attack_supply(repo, bite):
+	if int(entry.get("supplies", 0)) < bite + BattleRounds.attack_supply(repo, bite):
 		return ""
-	var action := BattleSystem.unit_action(repo, state, battle, code)
+	var action := BattleRounds.unit_action(repo, state, battle, code)
 	if action["kind"] != "attack" or action.has("pursuit_target") \
 			or mounted_share(repo, state, code) < int(repo.bal("battle_context_arm_threshold_permille")):
 		return ""

@@ -917,7 +917,7 @@ func test_a_homeward_host_remains_exposed_at_the_garrison() -> void:
 		assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 		for code: String in battle["att"]:
 			assert_true(Units.can_fight(repo, s, code), "a homeward survivor is still contactable")
-			assert_false(BattleSystem.separated(repo, s, code, battle["def"]), "retained until actual separation")
+			assert_false(BattleRetreat.separated(repo, s, code, battle["def"]), "retained until actual separation")
 
 
 ## Lifting a siege requests withdrawal without erasing a running field contact.
@@ -949,7 +949,7 @@ func test_a_running_assault_withdraws_without_immediate_contact_immunity() -> vo
 		return
 	assert_eq(BattleOrders.kind(battle, "att"), "retreat")
 	for code: String in battle["att"]:
-		assert_false(BattleSystem.separated(repo, s, code, battle["def"]), "no withdrawing survivor teleports out")
+		assert_false(BattleRetreat.separated(repo, s, code, battle["def"]), "no withdrawing survivor teleports out")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, fight), "siege_lifted").size(), 1, "the siege is lifted")
 	assert_eq(_of(SiegeSystem.settle_day(repo, s, []), "siege_lifted").size(), 0, "the lift is reported once")
 	assert_gte(People.count(s, g, "dead"), dead, "lifting the siege does not roll back casualties")

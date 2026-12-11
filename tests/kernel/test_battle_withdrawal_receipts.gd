@@ -13,7 +13,7 @@ func _fixture() -> Dictionary:
 		row.radius_m = 20
 		row.pitch_m = 80
 	var state := Scenario.contact(repo, 10)
-	BattleSystem.detect_contacts(repo, state)
+	BattleContacts.detect_contacts(repo, state)
 	var battle: Dictionary = state.battles[0]
 	var unit := String(battle.def[0])
 	var others := Play.land_regiments(repo, 400)
@@ -21,9 +21,9 @@ func _fixture() -> Dictionary:
 	var other := String(others[0])
 	var at := Units.at_m(repo, state, unit)
 	Play.place(repo, state, other, at + Vector2i(0, 1000), ArmySystem.ORDER_STANDBY)
-	assert_true(BattleSystem.join(repo, state, int(battle.id), other, "def"))
+	assert_true(BattleContacts.join(repo, state, int(battle.id), other, "def"))
 	battle.actions = {"att": {"kind": "hold"}, "def": {"kind": "hold"}}
-	assert_true(BattleSystem.start_retreat(repo, state, unit, battle))
+	assert_true(BattleRetreat.start_retreat(repo, state, unit, battle))
 	state.regiments[unit]["withdrawal_cause"] = "withdrawn"
 	return {"repo": repo, "state": state, "battle": battle, "unit": unit, "other": other, "at": at}
 
