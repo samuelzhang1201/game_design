@@ -88,7 +88,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "council.template.",
+const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.", "council.template.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
@@ -294,6 +294,9 @@ func test_every_code_word_is_in_the_table() -> void:
 	for kind: String in repo.task_kinds:
 		for lim: Array in repo.task_kinds[kind].get("law_limits", []):
 			want.append("order.limit." + String(lim[2]))
+	for row: Dictionary in repo.relationships:
+		want.append("opinion.tie.type." + String(row["rel_type"]))
+	want.append("opinion.tie.type." + RelationshipGraph.MET)
 	for tab: String in ["economy", "politics", "military"]:
 		want.append("law.page_" + tab)
 	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:
