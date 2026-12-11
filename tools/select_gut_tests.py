@@ -10,6 +10,8 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = json.loads((ROOT / 'tests/categories.json').read_text())
 CATEGORIES = MANIFEST['categories']
+# Each suite's measured GUT seconds on a CI runner (tools/suite_times.py refreshes it).
+SUITE_TIMES = json.loads((ROOT / 'tests/suite_times.json').read_text())
 
 
 def matches(path, patterns):
@@ -41,7 +43,8 @@ def fixture_categories(path):
 HARNESS_PATHS = {
     '.github/workflows/tests.yml', 'run_tests.sh', 'tests/categories.json',
     'tools/select_gut_tests.py', 'tools/test_select_gut_tests.py',
-    'tools/test_run_tests.py', 'tools/run_with_timeout.py',
+    'tools/test_run_tests.py', 'tools/run_with_timeout.py', 'tools/suite_times.py',
+    'tests/suite_times.json',
     'tools/test_run_with_timeout.py',
 }
 
@@ -88,6 +91,24 @@ def catalog():
     return groups
 
 
+def suite_seconds(path):
+    """A suite's measured seconds; a suite not yet measured counts as default_seconds."""
+    return SUITE_TIMES['suites'].get(path, SUITE_TIMES['default_seconds'])
+
+
+def batches(files, count):
+    """Deal a category's scripts into `count` batches by measured time: longest first,
+    each to the batch with the least time so far (then the fewest scripts, then the lower
+    index), so no batch is empty while scripts remain. Each batch
+    keeps sorted order. Deterministic for a given file set and times."""
+    loads, dealt = [0.0] * count, [[] for _ in range(count)]
+    for path in sorted(files, key=lambda p: (-suite_seconds(p), p)):
+        i = min(range(count), key=lambda b: (loads[b], len(dealt[b]), b))
+        dealt[i].append(path)
+        loads[i] += suite_seconds(path)
+    return [sorted(batch) for batch in dealt]
+
+
 def changed_paths(base, cwd=ROOT):
     # --no-renames represents a rename as delete + add, preserving BOTH routing scopes.
     raw = subprocess.check_output(['git', 'diff', '--name-only', '--no-renames', '-z', base, '--'], cwd=cwd)
@@ -111,6 +132,8 @@ def select(paths, groups, include=()):
                      or not_game_input(path) for path in paths):
         return result(selected, groups)
     for path in paths:
+        if path in HARNESS_PATHS:
+            continue
         if path.startswith('tests/') and (path.endswith('.gd') or path.endswith('.gd.uid')) and Path(path.removesuffix('.uid')).name.startswith('test_'):
             categories = test_categories(path)
             selected.update(categories & functional if categories else functional)
@@ -180,8 +203,7 @@ def main():
         count = CATEGORIES[args.category[0]].get('ci_batches', 1)
         if not 1 <= args.batch <= count or count > len(chosen['files']):
             parser.error('--batch is outside the nonempty manifest batches')
-        files = chosen['files']
-        chosen['files'] = files[args.batch - 1::count]
+        chosen['files'] = batches(chosen['files'], count)[args.batch - 1]
     if args.github_output:
         with args.github_output.open('a') as output:
             output.write(f"run-gut={str(chosen['run_gut']).lower()}\n")
