@@ -2965,3 +2965,17 @@ is built.
 
 - A new or changed text in a `.tscn` needs `python3 tools/scene_words.py`, or `test_words`
   fails.
+
+## Step 24f — a first Chinese table
+
+**Date:** 2026-12-11. Issue #584 (#581's question 1: Tommy ruled a first table of core lines).
+
+| Before | After |
+|---|---|
+| one table, `locale/en.po`; `test_words` required every table to hold all its lines | `locale/zh.po` beside it, listed in `project.godot`: 134 lines; a line it lacks reads in English (the fallback) |
+| — | `test_words` checks that no table holds a line `en.po` lacks, that each fills the English line's placeholders, and that a choice of Chinese reads its lines |
+
+The settings' Language row now offers English and 中文. The game's own fonts (Cinzel,
+Crimson Pro, Alegreya SC) carry no Chinese glyphs: Godot draws them from a system font
+where the player's machine has one. A bundled Chinese face is an art decision
+(`ART_DIRECTION.md`), not this step's.

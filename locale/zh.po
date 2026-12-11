@@ -1,0 +1,409 @@
+# Beyond the King's Words: the Chinese table (I18N.md §4). A line it lacks reads in English.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "card.field.area"
+msgstr "面积"
+
+msgid "card.field.arrives"
+msgstr "抵达"
+
+msgid "card.field.asking_price"
+msgstr "要价"
+
+msgid "card.field.battle_stance"
+msgstr "战斗姿态"
+
+msgid "card.field.buildings"
+msgstr "建筑"
+
+msgid "card.field.buys_at"
+msgstr "收购价"
+
+msgid "card.field.carrying"
+msgstr "携带"
+
+msgid "card.field.changed_hands"
+msgstr "易手"
+
+msgid "card.field.chief_good"
+msgstr "主要物产"
+
+msgid "card.field.controlled_by"
+msgstr "控制者"
+
+msgid "card.field.culture"
+msgstr "文化"
+
+msgid "card.field.defence"
+msgstr "防御"
+
+msgid "card.field.estate"
+msgstr "产业"
+
+msgid "card.field.features"
+msgstr "特征"
+
+msgid "card.field.ground"
+msgstr "地面"
+
+msgid "card.field.group"
+msgstr "类别"
+
+msgid "card.field.hazard"
+msgstr "险情"
+
+msgid "card.field.headcount"
+msgstr "人数"
+
+msgid "card.field.held_by"
+msgstr "领有者"
+
+msgid "card.field.in_store"
+msgstr "库存"
+
+msgid "card.field.land"
+msgstr "土地"
+
+msgid "card.field.last_known_near"
+msgstr "最后已知位置"
+
+msgid "card.field.manors"
+msgstr "庄园"
+
+msgid "card.field.ordered"
+msgstr "下令"
+
+msgid "card.field.people"
+msgstr "人口"
+
+msgid "card.field.population"
+msgstr "人口"
+
+msgid "card.field.production"
+msgstr "出产"
+
+msgid "card.field.province"
+msgstr "省份"
+
+msgid "card.field.quartered_in"
+msgstr "驻扎于"
+
+msgid "card.field.regiments"
+msgstr "军团"
+
+msgid "card.field.seat"
+msgstr "治所"
+
+msgid "card.field.sells_for"
+msgstr "售价"
+
+msgid "card.field.sighted"
+msgstr "目击"
+
+msgid "card.field.slots"
+msgstr "空位"
+
+msgid "card.field.stores_last"
+msgstr "存粮可支撑"
+
+msgid "card.field.supply_lines"
+msgstr "补给线"
+
+msgid "card.field.tax"
+msgstr "税收"
+
+msgid "card.field.terrain"
+msgstr "地形"
+
+msgid "card.field.towns"
+msgstr "城镇"
+
+msgid "card.field.treasury"
+msgstr "金库"
+
+msgid "card.field.type"
+msgstr "类型"
+
+msgid "card.field.under_arms"
+msgstr "在役"
+
+msgid "card.field.value"
+msgstr "价值"
+
+msgid "card.field.wealth"
+msgstr "财富"
+
+msgid "card.field.weather"
+msgstr "天气"
+
+msgid "ui.menu.caption_place"
+msgstr "{place}，{house}家族的治所"
+
+msgid "ui.menu.caption_when"
+msgstr "{when}，在位第一年"
+
+msgid "ui.menu.load"
+msgstr "读取存档"
+
+msgid "ui.menu.no_save"
+msgstr "没有找到存档。"
+
+msgid "ui.menu.nothing_to_save"
+msgstr "没有可保存的王国。"
+
+msgid "ui.menu.number.0"
+msgstr "零"
+
+msgid "ui.menu.number.1"
+msgstr "一"
+
+msgid "ui.menu.number.10"
+msgstr "十"
+
+msgid "ui.menu.number.11"
+msgstr "十一"
+
+msgid "ui.menu.number.12"
+msgstr "十二"
+
+msgid "ui.menu.number.2"
+msgstr "二"
+
+msgid "ui.menu.number.3"
+msgstr "三"
+
+msgid "ui.menu.number.4"
+msgstr "四"
+
+msgid "ui.menu.number.5"
+msgstr "五"
+
+msgid "ui.menu.number.6"
+msgstr "六"
+
+msgid "ui.menu.number.7"
+msgstr "七"
+
+msgid "ui.menu.number.8"
+msgstr "八"
+
+msgid "ui.menu.number.9"
+msgstr "九"
+
+msgid "ui.menu.quit"
+msgstr "退出到桌面"
+
+msgid "ui.menu.save_failed"
+msgstr "书记官们失手了。"
+
+msgid "ui.menu.saved"
+msgstr "王国已妥善保存。"
+
+msgid "ui.menu.start"
+msgstr "开始游戏"
+
+msgid "ui.menu.start_tip"
+msgstr "或按空格键登上王位"
+
+msgid "ui.menu.tagline"
+msgstr "六十年 · 一顶王冠 · 议事桌旁{count}个席位"
+
+msgid "ui.menu.title"
+msgstr "王言之外"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
+msgstr "家族"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.heights.text"
+msgstr "地势"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.laws.text"
+msgstr "法令"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.ledger.text"
+msgstr "账簿"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.manors.text"
+msgstr "庄园"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.missive.text"
+msgstr "信件"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.religion.text"
+msgstr "宗教"
+
+msgid "ui.scene.hud.bottom_bar.bar.row.war_room.text"
+msgstr "战争室"
+
+msgid "ui.scene.hud.news_ticker.row.crawl.quiet.text"
+msgstr "尚无消息。"
+
+msgid "ui.scene.hud.news_ticker.row.logbutton.text"
+msgstr "记录"
+
+msgid "ui.scene.hud.news_ticker.row.logbutton.tooltip_text"
+msgstr "所闻之事，最新的在前"
+
+msgid "ui.scene.hud.top_bar.bar.row.clock.clock_0.tooltip_text"
+msgstr "暂停"
+
+msgid "ui.scene.hud.top_bar.bar.row.clock.clock_2.tooltip_text"
+msgstr "加快"
+
+msgid "ui.scene.hud.top_bar.bar.row.clock.clock_4.tooltip_text"
+msgstr "最快"
+
+msgid "ui.scene.hud.top_bar.bar.row.menubutton.text"
+msgstr "菜单"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.crownnamebox.crownname.text"
+msgstr "王室"
+
+msgid "ui.scene.hud.top_bar.bar.row.tallyboard.purses.crownnamebox.tooltip_text"
+msgstr "王国概览"
+
+msgid "ui.scene.screens.main_menu.hero.actions.loadgame.text"
+msgstr "续写编年史"
+
+msgid "ui.scene.screens.main_menu.hero.actions.startgame.text"
+msgstr "登上王位"
+
+msgid "ui.scene.screens.main_menu.hero.actions.startgame.tooltip_text"
+msgstr "或按空格键登上王位"
+
+msgid "ui.scene.screens.main_menu.hero.head1.title_line1.text"
+msgstr "王言"
+
+msgid "ui.scene.screens.main_menu.hero.head2.title_line2.text"
+msgstr "之外"
+
+msgid "ui.scene.screens.main_menu.hero.lede1.text"
+msgstr "“父王留给你的王国完好无损，"
+
+msgid "ui.scene.screens.main_menu.hero.lede2.text"
+msgstr "国库充盈，却在悄然腐朽。”"
+
+msgid "ui.scene.screens.pause_menu.panel.col.loadgame.text"
+msgstr "读取存档"
+
+msgid "ui.scene.screens.pause_menu.panel.col.restart.text"
+msgstr "重新开始"
+
+msgid "ui.scene.screens.pause_menu.panel.col.resume.text"
+msgstr "继续"
+
+msgid "ui.scene.screens.pause_menu.panel.col.resume.tooltip_text"
+msgstr "或按 Esc"
+
+msgid "ui.scene.screens.pause_menu.panel.col.savegame.text"
+msgstr "保存游戏"
+
+msgid "ui.scene.screens.pause_menu.panel.col.title.text"
+msgstr "议会休会"
+
+msgid "ui.seal.bubble"
+msgstr "陛下，有事禀报。"
+
+msgid "ui.seal.enter"
+msgstr "进入议会"
+
+msgid "ui.seal.has_matter"
+msgstr "有事要向您禀报"
+
+msgid "ui.seal.waiting"
+msgstr "等候觐见：{items}"
+
+msgid "ui.settings.auto"
+msgstr "自动"
+
+msgid "ui.settings.dev_off"
+msgstr "开发模式：关"
+
+msgid "ui.settings.dev_on"
+msgstr "开发模式：开"
+
+msgid "ui.settings.fps_off"
+msgstr "帧率显示：关"
+
+msgid "ui.settings.fps_on"
+msgstr "帧率显示：开"
+
+msgid "ui.settings.frame_rate"
+msgstr "帧率上限：{fps}"
+
+msgid "ui.settings.graphics"
+msgstr "画质：{tier}"
+
+msgid "ui.settings.language"
+msgstr "语言：{name}"
+
+msgid "ui.settings.language_name"
+msgstr "中文"
+
+msgid "ui.settings.music_off"
+msgstr "音乐：关"
+
+msgid "ui.settings.music_on"
+msgstr "音乐：开"
+
+msgid "ui.settings.unlimited"
+msgstr "不限"
+
+msgid "ui.shell.drafts_kept"
+msgstr "战争室的草案留在桌上。"
+
+msgid "ui.shell.month_closes"
+msgstr "本月结算：王室金库 {crown_signed} 金，你的私库 {lord_signed} 金。"
+
+msgid "ui.shell.report_in"
+msgstr "{month}的总管报告已送达。"
+
+msgid "ui.shell.waits"
+msgstr "{name}等着向您禀报一件事。"
+
+msgid "ui.speaker.council"
+msgstr "议会"
+
+msgid "ui.speaker.herald"
+msgstr "传令官"
+
+msgid "ui.ticker.none"
+msgstr "尚未听到任何消息。"
+
+msgid "ui.ticker.quiet"
+msgstr "尚无消息。随着时日推移，消息自会传来。"
+
+msgid "ui.top.metric_tip"
+msgstr "{name} — 上月 {last}，本月约 +{monthly}"
+
+msgid "ui.top.not_settled"
+msgstr "尚未结算"
+
+msgid "ui.top.play"
+msgstr "播放：每 {seconds} 秒一天"
+
+msgid "words.clauses"
+msgstr "{clauses}"
+
+msgid "words.comma"
+msgstr "、"
+
+msgid "words.days"
+msgid_plural "words.days"
+msgstr[0] "{n} 天"
+
+msgid "words.list"
+msgstr "{parts}"
+
+msgid "words.or"
+msgstr "或"
+
+msgid "words.semi"
+msgstr "；"
+
+msgid "words.sep"
+msgstr " · "
