@@ -1565,7 +1565,8 @@ func _fill_row_realms(r: Dictionary) -> void:
 		r[col] = fill_realms(String(authored[col]))
 
 ## The authored columns the translation table mirrors (data/words/words.csv: table,
-## key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table gets
+## field — the repository's member holding its rows, a list or a dictionary by
+## code — key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table gets
 ## its line's key under WORDS_KEY: the prefix, then each key column's value in
 ## lower case ("any" when empty) — `#` is the row's count among the rows
 ## before it with the same values — then a cell is that key + "." + column
@@ -1573,11 +1574,13 @@ func _fill_row_realms(r: Dictionary) -> void:
 ## locale/en.po. False with last_error when the manifest names a table or a
 ## column the repository does not hold.
 func key_words(dir: String) -> bool:
-	for m: Dictionary in parse_csv(table_path(dir, "words"), ["table", "key", "columns", "prefix"]):
+	for m: Dictionary in parse_csv(table_path(dir, "words"), ["table", "field", "key", "columns", "prefix"]):
 		var table := String(m["table"])
-		var rows: Variant = get(table)
+		var rows: Variant = get(String(m["field"]))
+		if rows is Dictionary:
+			rows = (rows as Dictionary).values()
 		if not (rows is Array):
-			last_error = "words.csv names %s, which is not a list of rows" % table
+			last_error = "words.csv: %s is not a member holding rows" % m["field"]
 			return false
 		var seen := {}
 		for r: Dictionary in rows:

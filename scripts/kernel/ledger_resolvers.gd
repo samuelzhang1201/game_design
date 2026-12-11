@@ -753,10 +753,10 @@ static func _governor_source(repo: DataRepository, state: GameState, flow: Strin
 	var office := ""
 	for seat: String in seats:
 		if String(state.council[seat]) == gid:
-			office = String((repo.seats.get(seat, {}) as Dictionary).get("label", seat))
+			office = seat
 			break
 	var out := Msg.make("ledger.source.governor", {"character": gid}) if office == "" \
-		else Msg.make("ledger.source.office", {"office": office, "character": gid})
+		else Msg.make("ledger.source.office", {"seat": office, "character": gid})
 	var row: Dictionary = repo.ledger_governance.get(flow, {})
 	if gid != String(state.council.get(String(row.get("seat", "")), "")):
 		out = Msg.make("ledger.source.given", {"source": out, "flow": flow})
@@ -1164,7 +1164,7 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 		"house":
 			return "" if rest == "" else Msg.make("ledger.label.house", {"house": rest})
 		"seat":
-			return String((repo.seats.get(rest, {}) as Dictionary).get("label", ""))
+			return Msg.make("ledger.label.seat", {"seat": rest}) if repo.seats.has(rest) else ""
 		"regiment":
 			return String(Units.row(repo, rest, state).get("label", ""))
 		"workshop":

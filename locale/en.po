@@ -1177,6 +1177,34 @@ msgstr "living off the land (law)"
 msgid "conduct.stripped_bare"
 msgstr "{province} is stripped bare; no army can live off it now."
 
+msgid "council.seat.admiral.label"
+msgstr "Admiral"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "council.seat.chancellor.label"
+msgstr "Chancellor"
+
+msgid "council.seat.chaplain.label"
+msgstr "Chaplain"
+
+msgid "council.seat.chief_justice.label"
+msgstr "Chief Justice"
+
+msgid "council.seat.court_physician.label"
+msgstr "Court Physician"
+
+msgid "council.seat.marshal.label"
+msgstr "Marshal"
+
+msgid "council.seat.master_of_works.label"
+msgstr "Master of Works"
+
+msgid "council.seat.spymaster.label"
+msgstr "Spymaster"
+
+msgid "council.seat.steward.label"
+msgstr "Steward"
+
 msgid "council.template.audience_open.any.0.text"
 msgstr "You sent for me, Majesty. I am listening."
 
@@ -1207,7 +1235,7 @@ msgstr "The levies grow soft. Quality stands at {value} — I would not march th
 msgid "council.template.concern_church_opinion.any.0.text"
 msgstr "The pulpits grow cold toward us. The church's regard stands at {value}."
 
-#. an authored data cell, by table, row and column (data/words.csv; tools/data_words.py)
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "council.template.concern_grain.any.0.text"
 msgstr "Grain stores stand at {value} — thinner than I would like with winter ahead."
 
@@ -1768,6 +1796,277 @@ msgstr "Raise the rate. I will bear the grumbling."
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "Take the tithe. The church can spare it this season."
+
+msgid "council.trait.amb_content.label"
+msgstr "Content"
+
+msgid "council.trait.amb_content.notes"
+msgstr "Never initiates a faction. Can still be recruited into one."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "council.trait.amb_ruthless.label"
+msgstr "Ruthlessly Ambitious"
+
+msgid "council.trait.amb_ruthless.notes"
+msgstr "Actively seeks the throne. Will found a faction given any grievance."
+
+msgid "council.trait.beloved_of_crowds.label"
+msgstr "Beloved of the Crowds"
+
+msgid "council.trait.beloved_of_crowds.notes"
+msgstr "Commoners adore them. Their public stance moves peasant contentment."
+
+msgid "council.trait.blunt.label"
+msgstr "Blunt"
+
+msgid "council.trait.blunt.notes"
+msgstr "Offends foreign envoys. Never lies to you."
+
+msgid "council.trait.bold.label"
+msgstr "Bold"
+
+msgid "council.trait.bold.notes"
+msgstr "Advice skews to high-risk high-reward. Favours assault over siege."
+
+msgid "council.trait.born_soldier.label"
+msgstr "Born Soldier"
+
+msgid "council.trait.born_soldier.notes"
+msgstr "Large battle bonus when commanding personally."
+
+msgid "council.trait.brilliant.label"
+msgstr "Brilliant"
+
+msgid "council.trait.brilliant.notes"
+msgstr "Exceptional across the board. Rare. Dangerous if disloyal."
+
+msgid "council.trait.cautious.label"
+msgstr "Cautious"
+
+msgid "council.trait.cautious.notes"
+msgstr "Advice skews conservative. Reduces critical failure chance in their domain."
+
+msgid "council.trait.clergy_trained.label"
+msgstr "Church Trained"
+
+msgid "council.trait.clergy_trained.notes"
+msgstr "Bridges crown and church. Cannot inherit secular titles."
+
+msgid "council.trait.compassionate.label"
+msgstr "Compassionate"
+
+msgid "council.trait.compassionate.notes"
+msgstr "Pushes hard for famine relief. Opposes harsh justice."
+
+msgid "council.trait.crowned_head.label"
+msgstr "Crowned Head"
+
+msgid "council.trait.crowned_head.notes"
+msgstr "Rules a realm of their own. Cannot be recruited or purged; only outmaneuvered."
+
+msgid "council.trait.cruel.label"
+msgstr "Cruel"
+
+msgid "council.trait.cruel.notes"
+msgstr "Suppression is more effective under them. Peasant contentment suffers."
+
+msgid "council.trait.cynical.label"
+msgstr "Worldly"
+
+msgid "council.trait.cynical.notes"
+msgstr "Indifferent to religious concerns. Better at realpolitik."
+
+msgid "council.trait.disgraced.label"
+msgstr "Disgraced"
+
+msgid "council.trait.disgraced.notes"
+msgstr "Acquired after public humiliation. Never fully forgives."
+
+msgid "council.trait.firebrand_preacher.label"
+msgstr "Firebrand Preacher"
+
+msgid "council.trait.firebrand_preacher.notes"
+msgstr "Can raise or calm a mob with a sermon. The church distrusts what it cannot appoint."
+
+msgid "council.trait.foreign_born.label"
+msgstr "Foreign Born"
+
+msgid "council.trait.foreign_born.notes"
+msgstr "Excellent at diplomacy with their homeland. Trusted by no one else."
+
+msgid "council.trait.forthright.label"
+msgstr "Forthright"
+
+msgid "council.trait.forthright.notes"
+msgstr "Terrible at intrigue. Impossible to bribe."
+
+msgid "council.trait.gifted_admin.label"
+msgstr "Gifted Administrator"
+
+msgid "council.trait.gifted_admin.notes"
+msgstr "Plus admin capacity when seated as Chancellor."
+
+msgid "council.trait.grieving.label"
+msgstr "Grieving"
+
+msgid "council.trait.grieving.notes"
+msgstr "Acquired on death of close kin. Fades after roughly two years."
+
+msgid "council.trait.honest.label"
+msgstr "Honest"
+
+msgid "council.trait.honest.notes"
+msgstr "Advice never conceals bad news. Corruption gain near zero."
+
+msgid "council.trait.honoured.label"
+msgstr "Honoured"
+
+msgid "council.trait.honoured.notes"
+msgstr "Acquired after a major public reward. Decays over about ten years."
+
+msgid "council.trait.humble.label"
+msgstr "Humble"
+
+msgid "council.trait.humble.notes"
+msgstr "Honours have little effect. Harder to appease without real concessions."
+
+msgid "council.trait.kin_of_king.label"
+msgstr "Royal Blood"
+
+msgid "council.trait.kin_of_king.notes"
+msgstr "Has a real claim. The most dangerous faction leader in the game."
+
+msgid "council.trait.learned.label"
+msgstr "Learned"
+
+msgid "council.trait.learned.notes"
+msgstr "Accelerates the tech category they are set to oversee."
+
+msgid "council.trait.lowborn.label"
+msgstr "Lowborn"
+
+msgid "council.trait.lowborn.notes"
+msgstr "Loyal because you raised them. Nobles resent their presence."
+
+msgid "council.trait.loyal_devoted.label"
+msgstr "Devoted"
+
+msgid "council.trait.loyal_devoted.notes"
+msgstr "Loyalty cannot fall below 30 unless you execute their kin."
+
+msgid "council.trait.maimed.label"
+msgstr "Maimed"
+
+msgid "council.trait.maimed.notes"
+msgstr "Cannot command in battle. Acquired from war or a failed duel."
+
+msgid "council.trait.master_duelist.label"
+msgstr "Master Duelist"
+
+msgid "council.trait.master_duelist.notes"
+msgstr "Feared blade. Wins almost any duel a feud escalates into."
+
+msgid "council.trait.merchant_family.label"
+msgstr "Merchant Family"
+
+msgid "council.trait.merchant_family.notes"
+msgstr "Burgher favour bonus. Nobles view them as an upstart."
+
+msgid "council.trait.noble_born.label"
+msgstr "High Nobility"
+
+msgid "council.trait.noble_born.notes"
+msgstr "Brings noble loyalty. Expects privileges. Furious if passed over."
+
+msgid "council.trait.paranoid.label"
+msgstr "Paranoid"
+
+msgid "council.trait.paranoid.notes"
+msgstr "Higher chance to uncover conspiracies. Also invents ones that do not exist."
+
+msgid "council.trait.patient.label"
+msgstr "Patient"
+
+msgid "council.trait.patient.notes"
+msgstr "Slow to form grievances. Grudges last far longer once formed."
+
+msgid "council.trait.pious.label"
+msgstr "Pious"
+
+msgid "council.trait.pious.notes"
+msgstr "Opposes taxing or seizing from the church. Improves clergy opinion."
+
+msgid "council.trait.schemer.label"
+msgstr "Schemer"
+
+msgid "council.trait.schemer.notes"
+msgstr "Excellent spymaster. Will eventually plot against someone."
+
+msgid "council.trait.shrewd_trader.label"
+msgstr "Shrewd Trader"
+
+msgid "council.trait.shrewd_trader.notes"
+msgstr "Improves trade income and loan terms as Steward."
+
+msgid "council.trait.sickly.label"
+msgstr "Sickly"
+
+msgid "council.trait.sickly.notes"
+msgstr "Elevated annual death chance. Worsens sharply past fifty."
+
+msgid "council.trait.silver_tongued.label"
+msgstr "Silver Tongued"
+
+msgid "council.trait.silver_tongued.notes"
+msgstr "Major bonus to diplomacy and to swaying council debates."
+
+msgid "council.trait.slow_witted.label"
+msgstr "Slow"
+
+msgid "council.trait.slow_witted.notes"
+msgstr "Loyal but ineffective. Cheap to keep. Costs you outcomes."
+
+msgid "council.trait.treacherous.label"
+msgstr "Treacherous"
+
+msgid "council.trait.treacherous.notes"
+msgstr "May leak council decisions to a rival kingdom."
+
+msgid "council.trait.trusting.label"
+msgstr "Trusting"
+
+msgid "council.trait.trusting.notes"
+msgstr "Vulnerable to being recruited by a faction without realising it."
+
+msgid "council.trait.vain.label"
+msgstr "Vain"
+
+msgid "council.trait.vain.notes"
+msgstr "Responds strongly to titles and public honours. Cheap to buy off."
+
+msgid "council.trait.venal.label"
+msgstr "Venal"
+
+msgid "council.trait.venal.notes"
+msgstr "Siphons a share of any budget passing through their domain."
+
+msgid "council.trait.veteran.label"
+msgstr "War Veteran"
+
+msgid "council.trait.veteran.notes"
+msgstr "Battle-tested. Suffers a morale penalty if you lose badly."
+
+msgid "council.trait.vigorous.label"
+msgstr "Vigorous"
+
+msgid "council.trait.vigorous.notes"
+msgstr "Reduced death chance. Likely to outlive several of your reigns."
+
+msgid "council.trait.wrathful.label"
+msgstr "Wrathful"
+
+msgid "council.trait.wrathful.notes"
+msgstr "May escalate a council argument into a personal feud."
 
 msgid "courier.card.arrives"
 msgid_plural "courier.card.arrives"
@@ -2424,6 +2723,9 @@ msgstr "+{count} more"
 msgid "ledger.label.peasants"
 msgstr "Peasants of {province}"
 
+msgid "ledger.label.seat"
+msgstr "{seat}"
+
 msgid "ledger.label.spy"
 msgstr "Spy #{id}"
 
@@ -2452,7 +2754,7 @@ msgid "ledger.source.no_account"
 msgstr "no one's account"
 
 msgid "ledger.source.office"
-msgstr "{office}: {character}"
+msgstr "{seat}: {character}"
 
 msgid "ledger.source.regiment_count"
 msgstr "the regiment's own count"

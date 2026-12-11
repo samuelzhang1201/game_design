@@ -1,6 +1,7 @@
 """Writes the authored data columns the translation table mirrors into locale/en.po.
 
 data/words/words.csv lists them: `table` (a data table, found through data/tables.csv),
+`field` (the DataRepository member holding its rows; not read here),
 `key` (the key columns joined by "|"; `#` counts the rows before with the same
 values), `columns` (the mirrored columns, "|"-joined) and `prefix`. A cell's line
 is `<prefix>.<key parts>.<column>`, each part lower case with other characters

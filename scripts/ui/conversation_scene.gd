@@ -1155,7 +1155,7 @@ func _show_speaker(b: Dictionary) -> void:
 		if c != null and session.kernel.state != null else ""
 	if c == null:
 		return
-	%MinisterTitle.text = String(session.kernel.data.seats[c.seat]["label"]) \
+	%MinisterTitle.text = Words.data_line(session.kernel.data, session.kernel.data.seats[c.seat], "label") \
 		if session.kernel.data.seats.has(c.seat) else String(c.seat).capitalize()
 	%OpinionBar.value = c.opinion
 	var tone: Color = UiPalette.good_color() if c.opinion >= 0 else UiPalette.bad_color()
@@ -1175,8 +1175,8 @@ func _show_speaker(b: Dictionary) -> void:
 	for t in c.traits:
 		var row: Dictionary = session.kernel.data.traits.get(t, {})
 		var chip := Label.new()
-		chip.text = String(row.get("label", t))
-		chip.tooltip_text = String(row.get("notes", ""))
+		chip.text = Words.data_line(session.kernel.data, row, "label") if row.has("label") else String(t)
+		chip.tooltip_text = Words.data_line(session.kernel.data, row, "notes")
 		chip.mouse_filter = Control.MOUSE_FILTER_STOP
 		chip.add_theme_font_size_override("font_size", 14)
 		chip.add_theme_color_override("font_color", UiPalette.GOLD)

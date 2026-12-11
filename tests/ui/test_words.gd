@@ -88,7 +88,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.", "council.template.",
+const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.", "council.template.", "council.seat.", "council.trait.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
@@ -151,8 +151,9 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	var table := _table()
 	var offences: Array = []
 	var keys := {}
-	for m: Dictionary in DataRepository.parse_csv(DataRepository.table_path("res://data", "words"), ["table", "key", "columns", "prefix"]):
-		var rows: Array = repo.get(String(m["table"]))
+	for m: Dictionary in DataRepository.parse_csv(DataRepository.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix"]):
+		var held: Variant = repo.get(String(m["field"]))
+		var rows: Array = (held as Dictionary).values() if held is Dictionary else held
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
 		for row: Dictionary in rows:
 			for col: String in String(m["columns"]).split("|"):
@@ -168,6 +169,14 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 		assert_eq(stale, [], "lines of a mirrored table that no row holds")
 	assert_false(keys.is_empty(), "the manifest mirrors cells")
 	assert_eq(offences, [], "run tools/data_words.py after changing a mirrored cell")
+
+
+func test_a_seat_and_a_trait_are_named_from_their_mirrored_rows() -> void:
+	assert_eq(Words.text(repo, null, Msg.make("ledger.source.office", {"seat": "chancellor", "character": "nobody"})),
+		"Chancellor: nobody")
+	assert_eq(Words.say(repo, null, "ledger.label.seat", {"seat": "marshal"}), "Marshal")
+	assert_eq(String(repo.traits["amb_content"][DataRepository.WORDS_KEY]), "council.trait.amb_content")
+	assert_eq(Words.data_line(repo, repo.traits["amb_content"], "label"), "Content")
 
 
 func test_a_template_line_reads_its_table_line() -> void:
