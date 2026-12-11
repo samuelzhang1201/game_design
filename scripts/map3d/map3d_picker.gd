@@ -348,7 +348,7 @@ func hover_pick(picked: Dictionary, pos: Vector2) -> void:
 			label += "\n" + "\n".join(Words.each(repo, state, MapObjects.landmark_lines(repo, state, int(obj["cell"]))))
 		# under MANORS a manor's hover reads its bars too
 		if String(obj.get("kind", "")) == "manor" and label != "":
-			var bars := ManorBars.words_of(ManorBars.row_of(repo, state, int(obj["cell"])))
+			var bars := Words.text(repo, state, ManorBars.words_of(ManorBars.row_of(repo, state, int(obj["cell"]))))
 			if bars != "":
 				label += "\n" + bars
 		tooltip.text = label

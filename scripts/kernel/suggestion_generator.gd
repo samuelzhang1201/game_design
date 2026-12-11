@@ -45,7 +45,7 @@ func _order_key(req: ActionRequest) -> String:
 ## -1) clamped to its range, or a choice's `value`. [] when it would change
 ## nothing (the law already stands there), so no suggestion re-sends a decree.
 func _law_sug(state: GameState, seat: String, law: String, step: int, value: String,
-		pitch_key: String, tradeoff: String) -> Array:
+		pitch_key: String) -> Array:
 	var d := LawSystem.def(data, law)
 	if d.is_empty():
 		return []
@@ -55,45 +55,46 @@ func _law_sug(state: GameState, seat: String, law: String, step: int, value: Str
 		to = str(clampi(int(now) + step, int(d["values"][0]), int(d["values"][1])))
 	if to == now:
 		return []
-	return [_sug(seat, ActionRequest.make(LawSystem.ACTION, {"law": law, "value": to}), pitch_key, tradeoff)]
+	return [_sug(seat, ActionRequest.make(LawSystem.ACTION, {"law": law, "value": to}), pitch_key)]
 
-func _sug(seat: String, req: ActionRequest, pitch_key: String, tradeoff: String) -> Dictionary:
-	return {"seat": seat, "request": req, "pitch_key": pitch_key, "tradeoff": tradeoff}
+## A suggestion; its tradeoff is the pitch's line order.tradeoff.<pitch_key>.
+func _sug(seat: String, req: ActionRequest, pitch_key: String) -> Dictionary:
+	return {"seat": seat, "request": req, "pitch_key": pitch_key, "tradeoff": Msg.make("order.tradeoff." + pitch_key)}
 
 func _candidates_for(concern: Dictionary, state: GameState) -> Array:
 	match concern["metric"]:
 		"grain":
 			return _law_sug(state, "steward", "grain_ration", 0, "ration",
-					"grain_ration", "Stretches stores through winter; the villages will grumble.") + [
+					"grain_ration") + [
 				_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}),
-					"build_granary", "Costs gold now; we stop losing harvests to rot."),
+					"build_granary"),
 			]
 		"treasury":
 			return _law_sug(state, "steward", "tax_rate", 1, "",
-					"raise_tax", "Gold now; unrest creeps up while the rate stays high.") \
+					"raise_tax") \
 				+ _law_sug(state, "steward", "church_policy", 0, "tithe",
-					"tithe_church", "Quick silver; Father Odo will not thank you.")
+					"tithe_church")
 		"unrest":
 			return _law_sug(state, "chancellor", "tax_rate", -1, "",
-					"ease_tax", "Costs income; cools the villages fastest.") \
+					"ease_tax") \
 				+ _law_sug(state, "chancellor", "justice_severity", 1, "",
-					"harsh_justice", "Order through fear; contentment pays for it.")
+					"harsh_justice")
 		"church_opinion":
 			return _law_sug(state, "chaplain", "church_policy", 0, "endow",
-				"endow_church", "Gold for grace; the pulpits turn friendly.")
+				"endow_church")
 		"army_quality":
 			return [_sug("marshal", ActionRequest.make("LEVY_RAISE"),
-				"raise_levies", "Gold and grumbling; the ranks fill out.")]
+				"raise_levies")]
 		"legitimacy":
 			return [_sug("spymaster", ActionRequest.make("SPY_MISSION", {"target": "rumors"}),
-				"quiet_rumors", "Coin for whispers; the talk in the taverns turns kinder.")]
+				"quiet_rumors")]
 	return []
 
 func _standing_menu(state: GameState) -> Array:
 	return [
 		_sug("marshal", ActionRequest.make("LEVY_RAISE"),
-			"raise_levies", "Gold and grumbling; the ranks fill out."),
+			"raise_levies"),
 		_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}),
-			"build_road", "Costs gold; trade moves quicker every tick after."),
+			"build_road"),
 	] + _law_sug(state, "chaplain", "church_policy", 0, "endow",
-		"endow_church", "Gold for grace; the pulpits turn friendly.")
+		"endow_church")

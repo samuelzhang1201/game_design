@@ -72,18 +72,18 @@ static func factors(repo: DataRepository, state: GameState, flow: String) -> Dic
 	var gid := governor_of(repo, state, flow)
 	if gid == "":
 		return {"governor": "", "skill": 0, "opinion": 0, "efficiency": lo, "held_back": false, "skim": 0,
-			"reasons": ["no one governs it"]}
+			"reasons": [Msg.make("ledger.governance.no_governor")]}
 	var c: Character = state.characters[gid]
 	var skill := int(c.skills.get(String(row["skill"]), 0))
 	var by_skill := (skill - int(row["skill_mid"])) * int(row["skill_step_permille"])
-	var reasons: Array[String] = ["skill %d: %+d‰" % [skill, by_skill]]
+	var reasons: Array = [Msg.make("ledger.governance.skill", {"skill": skill, "delta_signed": by_skill})]
 	var eff := int(row["base_permille"]) + by_skill
 	var coop := int(repo.bal("gov_opinion_cooperate"))
 	var willing := clampi(eff, lo, hi)
 	if c.opinion < coop:
 		var cut := (coop - c.opinion) * int(repo.bal("gov_opinion_step_permille"))
 		eff -= cut
-		reasons.append("opinion %d: −%d‰" % [c.opinion, cut])
+		reasons.append(Msg.make("ledger.governance.opinion", {"opinion": c.opinion, "cut": cut}))
 	# held_back: his opinion actually costs the flow something (a man whose
 	# skill runs past the ceiling can sulk and still run it in full)
 	return {"governor": gid, "skill": skill, "opinion": c.opinion, "efficiency": clampi(eff, lo, hi),

@@ -100,7 +100,7 @@ func test_a_venal_steward_skims_the_workshops_and_reports_them_whole() -> void:
 	assert_eq(int(row["claimed"]), 28, "what he reports")
 	var lines := WorkshopSystem.settle_month(data, s)
 	assert_eq(lines[1], {"metric": "lord_strategic", "delta": 23,
-		"reason": "the war workshops make strategic goods"}, "the lord's stores take only what reached them")
+		"reason": Msg.make("world.reason.war_workshops_make")}, "the lord's stores take only what reached them")
 	assert_eq(s.skims[st.id], {"workshop": 5}, "kept under the flow he skimmed")
 	WorkshopSystem.settle_month(data, s)
 	assert_eq(Governance.skimmed_on(s, st.id, "workshop"), 10, "a skim adds up month on month")

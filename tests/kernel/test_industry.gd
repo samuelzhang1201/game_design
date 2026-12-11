@@ -80,7 +80,7 @@ func test_the_rest_is_bought_from_the_lords_stores() -> void:
 	s.metrics["lord_strategic"] = 1000.0
 	var lines := IndustrySystem.settle_month(data, s)
 	assert_eq(lines, [{"metric": "lord_strategic", "delta": -12,
-		"reason": "the lord's workshops buy their inputs"}], "3 iron × 4 gold")
+		"reason": Msg.make(IndustrySystem.REASON)}], "3 iron × 4 gold")
 	assert_false(MapManors.is_idle(s, cell, "smithy"))
 	assert_eq(s.idle_buildings, {})
 
@@ -103,7 +103,7 @@ func test_a_short_pool_feeds_the_first_forge_in_cell_order() -> void:
 	s.metrics["lord_strategic"] = 20.0
 	var lines := IndustrySystem.settle_month(data, s)
 	assert_eq(lines, [{"metric": "lord_strategic", "delta": -12,
-		"reason": "the lord's workshops buy their inputs"}], "20 gold pays for one forge's 12, not two")
+		"reason": Msg.make(IndustrySystem.REASON)}], "20 gold pays for one forge's 12, not two")
 	var first := mini(cell, other)
 	var second := maxi(cell, other)
 	assert_false(MapManors.is_idle(s, first, "smithy"))
@@ -115,7 +115,7 @@ func test_a_paid_month_wakes_an_idle_forge() -> void:
 	s.metrics["lord_strategic"] = 100.0
 	var lines := IndustrySystem.settle_month(data, s)
 	assert_eq(lines, [{"metric": "lord_strategic", "delta": -12,
-		"reason": "the lord's workshops buy their inputs"}], "an idle forge still buys its whole need")
+		"reason": Msg.make(IndustrySystem.REASON)}], "an idle forge still buys its whole need")
 	assert_eq(s.idle_buildings, {}, "rewritten whole every settlement")
 
 ## Final fix wave, Minor1: two DIFFERENT buildings on ONE manor wanting the
@@ -135,7 +135,7 @@ func test_two_buildings_on_one_manor_wanting_the_same_good_idle_and_wake_togethe
 	s.metrics["lord_strategic"] = 32.0
 	var lines := IndustrySystem.settle_month(data, s)
 	assert_eq(lines, [{"metric": "lord_strategic", "delta": -32,
-		"reason": "the lord's workshops buy their inputs"}], "both whole bills paid at once")
+		"reason": Msg.make(IndustrySystem.REASON)}], "both whole bills paid at once")
 	assert_false(MapManors.is_idle(s, cell, "smithy"))
 	assert_false(MapManors.is_idle(s, cell, "armoury"))
 	assert_eq(s.idle_buildings, {}, "both woke")
@@ -150,7 +150,7 @@ func test_a_civil_input_is_bought_from_the_civil_stores() -> void:
 	s.metrics["lord_civil"] = 1000.0
 	s.metrics["lord_strategic"] = 0.0
 	assert_eq(IndustrySystem.settle_month(data, s), [{"metric": "lord_civil", "delta": -4,
-		"reason": "the lord's workshops buy their inputs"}], "4 grain × 1 gold")
+		"reason": Msg.make(IndustrySystem.REASON)}], "4 grain × 1 gold")
 
 func test_idling_a_building_moves_the_province_sums() -> void:
 	_smithy()
@@ -177,7 +177,7 @@ func test_the_tick_buys_after_the_economy_and_idles_the_unpaid() -> void:
 	s.metrics["lord_strategic"] = 1000000.0
 	var r := tick.advance(s)
 	assert_false(MapManors.is_idle(s, cell, "smithy"), "paid: it works again")
-	var reasons: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return str(d["reason"]))
+	var reasons: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return Words.text(data, null, d["reason"]))
 	var bought := reasons.find("the lord's workshops buy their inputs")
 	assert_ne(bought, -1, "the purchase is a ledger line")
 	assert_eq(float(r.metric_deltas[bought]["delta"]), -12.0, "an idle forge buys its whole 3 iron")
@@ -238,7 +238,7 @@ func test_what_an_idle_building_lacks() -> void:
 	_smithy()
 	assert_eq(IndustrySystem.missing_of(data, s, cell, "smithy"), ["iron"], "no iron of its own")
 	assert_eq(IndustrySystem.missing_of(data, s, cell, "mill"), [], "a mill eats nothing")
-	assert_eq(IndustrySystem.idle_text(data, s, cell, "smithy"), "idle: no iron")
+	assert_eq(Words.text(data, s, IndustrySystem.idle_text(data, s, cell, "smithy")), "idle: no iron")
 
 func test_the_card_says_a_building_is_idle() -> void:
 	_smithy()
@@ -249,7 +249,7 @@ func test_the_card_says_a_building_is_idle() -> void:
 	var buildings := ""
 	for f: Array in card["fields"]:
 		if String(f[0]) == "buildings":
-			buildings = String(f[1])
+			buildings = Words.text(data, s, f[1])
 	assert_string_contains(buildings, "Smithy (idle: no iron)")
 
 ## The forge's iron need in this test's own repository: a need past any
@@ -308,7 +308,7 @@ func test_a_waking_forge_pays_only_what_its_manor_cannot_give() -> void:
 	assert_eq(int(row["buy"]), 3 - own, "only the shortfall is bought")
 	s.metrics["lord_strategic"] = 100.0
 	var want: Array = [] if own == 3 else [{"metric": "lord_strategic", "delta": -(3 - own) * 4,
-		"reason": "the lord's workshops buy their inputs"}]
+		"reason": Msg.make(IndustrySystem.REASON)}]
 	assert_eq(IndustrySystem.settle_month(data, s), want, "its own iron is not bought back")
 	assert_false(MapManors.is_idle(s, miner, "smithy"), "it wakes")
 
@@ -353,6 +353,6 @@ func test_only_the_crowns_manors_buy_through_the_lord() -> void:
 	assert_gt(int((line["units"] as Dictionary).get("tools", 0)), 0, "it keeps working as the pack counts it")
 
 func test_the_idle_words() -> void:
-	assert_eq(IndustrySystem.idle_words([]), "idle")
-	assert_eq(IndustrySystem.idle_words(["iron"]), "idle: no iron")
-	assert_eq(IndustrySystem.idle_words(["tools", "iron"]), "idle: no tools and iron")
+	assert_eq(Words.text(data, null, IndustrySystem.idle_words([])), "idle")
+	assert_eq(Words.text(data, null, IndustrySystem.idle_words(["iron"])), "idle: no iron")
+	assert_eq(Words.text(data, null, IndustrySystem.idle_words(["tools", "iron"])), "idle: no tools, iron")

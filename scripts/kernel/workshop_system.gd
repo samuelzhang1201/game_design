@@ -56,7 +56,7 @@ static func rate_word(repo: DataRepository, rate: int) -> String:
 	for row: Dictionary in repo.workshop_rates:
 		if int(row["rate_permille"]) == rate:
 			return String(row["word"])
-	return "at %d per mille" % rate
+	return "%d‰" % rate   # every rate the game sets has its row's word
 
 
 ## Cell order, running out the lord's civil goods as it goes. Never reaches
@@ -109,5 +109,5 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 			int(row["make"]) * TownStores.units_per_gold(repo))
 	if took == 0:
 		return []
-	return [{"metric": "lord_civil", "delta": -took, "reason": "the war workshops take civil goods"},
-		{"metric": "lord_strategic", "delta": reached, "reason": "the war workshops make strategic goods"}]
+	return [{"metric": "lord_civil", "delta": -took, "reason": Msg.make("world.reason.war_workshops_take")},
+		{"metric": "lord_strategic", "delta": reached, "reason": Msg.make("world.reason.war_workshops_make")}]

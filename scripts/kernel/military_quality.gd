@@ -37,7 +37,7 @@ static func from_counts(repo: DataRepository, commoner_fit: int, noble_fit: int,
 		wage_milli += wage
 		breakdown.append({"identity": identity, "fit": int(fit[identity]), "living": int(living[identity]),
 			"power_milli": power, "discipline_milli": discipline, "supply_milli": supply, "wage_milli": wage,
-			"reason": "%s: fit personnel grant power and discipline; fit and wounded draw food and monthly wages" % identity})
+			"reason": Msg.diag("military_quality.breakdown", {"identity": identity})})
 	var total_fit := commoner_fit + noble_fit
 	@warning_ignore("integer_division")
 	var power_permille := power_milli / total_fit if total_fit > 0 else 0

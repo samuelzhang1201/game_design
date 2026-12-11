@@ -9,7 +9,8 @@ extends RefCounted
 ## month (GameState.idle_buildings), making and eating nothing. plan() is
 ## the one function the tick, the card and the LEDGER read.
 
-const REASON := "the lord's workshops buy their inputs"
+## The reason of a workshop's bought inputs (world.reason.workshop_inputs).
+const REASON := "world.reason.workshop_inputs"
 
 ## Every standing building of the LORD's as [cell, code]: only manors the
 ## crown's own house holds, like WorkshopSystem.cells (fix round 1 ruling:
@@ -121,7 +122,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 	var lines: Array = []
 	for metric: String in ["lord_strategic", "lord_civil"]:
 		if int(spent[metric]) > 0:
-			lines.append({"metric": metric, "delta": -int(spent[metric]), "reason": REASON})
+			lines.append({"metric": metric, "delta": -int(spent[metric]), "reason": Msg.make(REASON)})
 	return lines
 
 ## The goods a building's own manor cannot feed it, in input order — what
@@ -137,12 +138,12 @@ static func missing_of(repo: DataRepository, state: GameState, cell: int, code: 
 			out.append(String(inp["good"]))
 	return out
 
-## The words for a list of missing goods: "idle: no iron", "idle: no tools
-## and iron"; "idle" alone for none (a pool that could not pay for a need
+## The words for a list of missing goods, a message: "idle: no iron", "idle:
+## no tools, iron"; "idle" alone for none (a pool that could not pay for a need
 ## its manor could partly give).
-static func idle_words(missing: Array) -> String:
-	return "idle" if missing.is_empty() else "idle: no " + " and ".join(PackedStringArray(missing))
+static func idle_words(missing: Array) -> Dictionary:
+	return Msg.make("manor.idle") if missing.is_empty() else Msg.make("manor.idle_missing", {"items": missing})
 
 ## The words an idle building wears on its card.
-static func idle_text(repo: DataRepository, state: GameState, cell: int, code: String) -> String:
+static func idle_text(repo: DataRepository, state: GameState, cell: int, code: String) -> Dictionary:
 	return idle_words(missing_of(repo, state, cell, code))

@@ -190,7 +190,7 @@ func test_a_toll_line_names_the_buyer_by_its_label() -> void:
 	var r: Dictionary = MarketSystem.routes(data, s)[0]
 	var label := String(data.kingdoms[String(r["kingdom"])]["label"])
 	var lines := MarketSystem.settle_month(data, s)
-	assert_string_contains(String(lines[0]["reason"]), label)
+	assert_string_contains(Words.text(data, s, lines[0]["reason"]), label)
 
 func test_a_venal_steward_skims_the_tolls_into_his_own_books() -> void:
 	var gid := String(s.council["steward"])
@@ -228,7 +228,7 @@ func test_the_tick_takes_the_tolls() -> void:
 	var report := engine.advance(s)
 	var found := 0
 	for e: Dictionary in report.metric_deltas:
-		if str(e["reason"]).begins_with("tolls on the trade with "):
+		if Words.text(data, s, e["reason"]).begins_with("tolls on the trade with "):
 			assert_eq(String(e["metric"]), "treasury")
 			found += int(float(e["delta"]))
 	assert_eq(found, tolls)

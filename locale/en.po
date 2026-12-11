@@ -1738,6 +1738,16 @@ msgstr "Works go {pct}% faster"
 msgid "ledger.card.yesterday"
 msgstr ", yesterday"
 
+#. why a governed flow runs as it does (Governance.factors; I18N step 24b)
+msgid "ledger.governance.no_governor"
+msgstr "no one governs it"
+
+msgid "ledger.governance.opinion"
+msgstr "opinion {opinion}: −{cut}‰"
+
+msgid "ledger.governance.skill"
+msgstr "skill {skill}: {delta_signed}‰"
+
 #. a LEDGER node's name (LedgerResolvers.label_of; I18N step 21, #547)
 msgid "ledger.label.artisans"
 msgstr "Artisans of {province}"
@@ -2264,6 +2274,22 @@ msgstr "Supply dispatch"
 
 msgid "letter.title.supply_month"
 msgstr "Marshal's supply report — {Season} {month}, Year {year}"
+
+msgid "manor.bars.estimate"
+msgstr "≈ {people_lo}–{people_hi} people (a spy's estimate)"
+
+msgid "manor.bars.estimate_worth"
+msgstr "≈ {people_lo}–{people_hi} people · ≈ {worth_lo}–{worth_hi} gold a month (a spy's estimate)"
+
+#. a manor's bars in words, for its hover (ManorBars.words_of; I18N step 24b)
+msgid "manor.bars.exact"
+msgstr "{people} people · {worth} gold a month"
+
+msgid "manor.idle"
+msgstr "idle"
+
+msgid "manor.idle_missing"
+msgstr "idle: no {items}"
 
 msgid "manor.land.coast"
 msgstr "the coast"
@@ -3339,6 +3365,37 @@ msgstr "That waypoint is off the map"
 
 msgid "order.refused.workshop_rate_already"
 msgstr "The war workshop at {manor} already runs {rate}"
+
+msgid "order.tradeoff.build_granary"
+msgstr "Costs gold now; we stop losing harvests to rot."
+
+msgid "order.tradeoff.build_road"
+msgstr "Costs gold; trade moves quicker every tick after."
+
+msgid "order.tradeoff.ease_tax"
+msgstr "Costs income; cools the villages fastest."
+
+msgid "order.tradeoff.endow_church"
+msgstr "Gold for grace; the pulpits turn friendly."
+
+#. a suggestion's tradeoff, by its pitch key (SuggestionGenerator; I18N step 24b)
+msgid "order.tradeoff.grain_ration"
+msgstr "Stretches stores through winter; the villages will grumble."
+
+msgid "order.tradeoff.harsh_justice"
+msgstr "Order through fear; contentment pays for it."
+
+msgid "order.tradeoff.quiet_rumors"
+msgstr "Coin for whispers; the talk in the taverns turns kinder."
+
+msgid "order.tradeoff.raise_levies"
+msgstr "Gold and grumbling; the ranks fill out."
+
+msgid "order.tradeoff.raise_tax"
+msgstr "Gold now; unrest creeps up while the rate stays high."
+
+msgid "order.tradeoff.tithe_church"
+msgstr "Quick silver; Father Odo will not thank you."
 
 msgid "outcome.army.draft_set_aside"
 msgstr "{regiment}'s draft in the war room is set aside"
@@ -5413,6 +5470,19 @@ msgstr "−{points}: lost {town} to the raiders"
 msgid "world.reason.town_lost_treasury"
 msgstr "lost {town} to {host}"
 
+
+msgid "world.reason.trade_tolls"
+msgstr "tolls on the trade with {kingdom}"
+
+msgid "world.reason.war_workshops_make"
+msgstr "the war workshops make strategic goods"
+
+msgid "world.reason.war_workshops_take"
+msgstr "the war workshops take civil goods"
+
+#. a month's reason the lord's workshops and war workshops give (IndustrySystem, WorkshopSystem; I18N step 24b)
+msgid "world.reason.workshop_inputs"
+msgstr "the lord's workshops buy their inputs"
 
 msgid "world.refused.derived_population"
 msgstr "Kingdom population is derived; change an explicit province origin."

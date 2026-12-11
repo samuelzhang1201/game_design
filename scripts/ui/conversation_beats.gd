@@ -41,7 +41,7 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 			continue
 		var entry: Dictionary = per_minister.get_or_add(id, {"texts": [], "suggestions": []})
 		entry["texts"].append(TemplateVoicer.line_for(data, "pitch_" + String(sug["pitch_key"]),
-			state.characters[id].traits, report.tick, {"tradeoff": sug["tradeoff"]}))
+			state.characters[id].traits, report.tick, {"tradeoff": Words.text(data, state, sug["tradeoff"])}))
 		entry["suggestions"].append(sug)
 	for seat in state.council:   # seat order = insertion order (deterministic)
 		var id: String = state.council[seat]

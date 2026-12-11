@@ -631,13 +631,13 @@ func _settle_month(state: GameState) -> TickReport:
 	# to be recomputed by the day buckets, not in one lump at the month's turn.
 	var was_idle: Dictionary = state.idle_buildings.duplicate(true)
 	for l: Dictionary in IndustrySystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), String(l["reason"]))
+		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
 	newly_idle = _newly_idle(state, was_idle)
 	# The war workshops (spec 2026-09-30-ledger-supply-design §2): this
 	# month's civil goods are in; turn the lord's share into arms before the
 	# supply lines ship.
 	for l: Dictionary in WorkshopSystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), String(l["reason"]))
+		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
 	# The trade tolls (spec 2026-09-30-ledger-industry-trade-design, M6):
 	# after the workshops, with the month's other flows. A toll reads only
 	# ownership, the deals and the steward, and pays into the TREASURY, which
@@ -646,7 +646,7 @@ func _settle_month(state: GameState) -> TickReport:
 	# it stands here, before the supply lines, so the month's income is all
 	# in before anything of the month is spent.
 	for l: Dictionary in MarketSystem.settle_month(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), String(l["reason"]))
+		_apply(r, state.metrics, String(l["metric"]), float(int(l["delta"])), l["reason"])
 	# The provinces' wealth tiers are settled with the month (Ruling 15):
 	# state, so no reader's timing can decide what a spy's report says.
 	Intel.settle_wealth_tiers(data, state)
@@ -680,7 +680,7 @@ func _settle_month(state: GameState) -> TickReport:
 	# Their tier effects pay AFTER the settlement, so a tier reached this month
 	# pays this month.
 	for l: Dictionary in DevelopmentSystem.month_lines(data, state):
-		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), String(l["reason"]))
+		_apply(r, state.metrics, String(l["metric"]), float(l["delta"]), l["reason"])
 	# The marshal's month (spec 2026-10-07-army-supply-lines §5.5): his
 	# report, his skims banked, the lines' counters reset.
 	var supply_rows := SupplyLines.settle_month(data, state)
