@@ -88,7 +88,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
+const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.", "council.template.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
@@ -142,6 +142,42 @@ func test_every_scene_text_is_a_line_of_the_table() -> void:
 						offences.append("%s: %s" % [key, value.left(40)])
 	assert_gt(scenes, 0, "the scenes load")
 	assert_eq(offences, [], "run tools/scene_words.py after changing a scene's text")
+
+
+## Every mirrored data cell (data/words/words.csv) is the English table's line under
+## its row's key, word for word as authored, and the table holds no other line
+## under a mirrored prefix; a template reads its line in the current language.
+func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
+	var table := _table()
+	var offences: Array = []
+	var keys := {}
+	for m: Dictionary in DataRepository.parse_csv(DataRepository.table_path("res://data", "words"), ["table", "key", "columns", "prefix"]):
+		var rows: Array = repo.get(String(m["table"]))
+		assert_false(rows.is_empty(), "%s has rows" % m["table"])
+		for row: Dictionary in rows:
+			for col: String in String(m["columns"]).split("|"):
+				var authored := String((row.get("_authored", {}) as Dictionary).get(col, row[col]))
+				if authored == "":
+					continue
+				var key := String(row[DataRepository.WORDS_KEY]) + "." + col
+				keys[key] = true
+				if String(table.get(key, "")) != authored:
+					offences.append("%s: %s" % [key, authored.left(40)])
+		var stale: Array = table.keys().filter(func(k: String) -> bool:
+			return k.begins_with(String(m["prefix"]) + ".") and not keys.has(k))
+		assert_eq(stale, [], "lines of a mirrored table that no row holds")
+	assert_false(keys.is_empty(), "the manifest mirrors cells")
+	assert_eq(offences, [], "run tools/data_words.py after changing a mirrored cell")
+
+
+func test_a_template_line_reads_its_table_line() -> void:
+	var row: Dictionary = repo.templates.filter(func(r: Dictionary) -> bool:
+		return r["key"] == "concern_grain" and r["trait"] == "")[0]
+	assert_eq(String(row[DataRepository.WORDS_KEY]), "council.template.concern_grain.any.0")
+	assert_eq(TemplateVoicer.line_for(repo, "concern_grain", [], 0, {"value": 12}),
+		"Grain stores stand at 12 — thinner than I would like with winter ahead.")
+	var fixture := {"key": "concern_grain", "trait": "", "text": "as the fixture says"}
+	assert_eq(Words.data_line(repo, fixture, "text"), "as the fixture says", "a row with no key reads its cell")
 
 
 ## A language's table holds no line the English one lacks, and each of its

@@ -16,17 +16,21 @@ static func _speaker_for_seat(seat: String, state: GameState) -> Dictionary:
 		return {"name": c.display_name, "traits": c.traits}
 	return {"name": "The court clerk", "traits": []}
 
+## A template line for `key` in the current language (data/council/templates.csv,
+## mirrored into the translation table: Words.data_line): a row tinted by one of
+## the speaker's traits when there is one, else a generic row, picked by the
+## tick; its {…} filled from the realm names and `vars`.
 static func line_for(data: DataRepository, key: String, speaker_traits: Array,
 		tick: int, vars: Dictionary = {}) -> String:
 	var generic: Array = []
 	var tinted: Array = []
-	for row in data.templates:
+	for row: Dictionary in data.templates:
 		if row["key"] != key:
 			continue
 		if row["trait"] == "":
-			generic.append(row["text"])
+			generic.append(row)
 		elif row["trait"] in speaker_traits:
-			tinted.append(row["text"])
+			tinted.append(row)
 	var pool := tinted if not tinted.is_empty() else generic
 	if pool.is_empty():
 		return "[missing template: %s]" % key
@@ -35,7 +39,7 @@ static func line_for(data: DataRepository, key: String, speaker_traits: Array,
 	# vars win, so a beat can still override one.
 	var all_vars := data.realm_vars()
 	all_vars.merge(vars, true)
-	return String(pool[tick % pool.size()]).format(all_vars)
+	return Words.data_line(data, pool[tick % pool.size()], "text").format(all_vars)
 
 static func _line(data: DataRepository, key: String, speaker_traits: Array,
 		tick: int, vars: Dictionary) -> String:

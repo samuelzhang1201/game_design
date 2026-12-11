@@ -3037,3 +3037,19 @@ hashes before and after.
 - `ArmySystem.<f>` for a moved function is `<Class>.<f>` (the table); the `ORDER_*` and
   `STANCE_DEFAULT` constants stay on `ArmySystem`. Run the script from #595 on the
   branch, or rename from the table.
+
+## Per-language text 2 — authored data columns mirrored into the table; the templates first
+
+**Date:** 2026-12-11. Issue #596 (Tommy's ruling: option A, the CSV stays the English source and the table mirrors it).
+
+| Before | After |
+|---|---|
+| `data/council/templates.csv`'s 197 lines read in English in every language | each is a line of `locale/en.po` (`council.template.<key>.<trait or any>.<n>.text`); `TemplateVoicer.line_for` reads its row with `Words.data_line`, so a language's table translates it |
+| — | `data/words/words.csv`: the mirrored columns; `DataRepository.key_words` keys each row (`WORDS_KEY`); `tools/data_words.py` writes the lines; `test_words` checks every mirrored cell against its line |
+| `tools/scene_words.py` read and wrote `en.po` itself | both generators use `tools/po_table.py` |
+
+### Breaking changes for anyone with work in progress
+
+- A changed or new row of `templates.csv` needs `python3 tools/data_words.py`, or
+  `test_words` fails.
+
