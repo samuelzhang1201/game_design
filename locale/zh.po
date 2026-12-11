@@ -140,6 +140,45 @@ msgstr "财富"
 msgid "card.field.weather"
 msgstr "天气"
 
+msgid "opinion.tie.feels"
+msgstr "{character}（{tie}，{sentiment_signed}）：{reason}"
+
+msgid "opinion.tie.regarded"
+msgstr "{character}对其看法（{tie}，{sentiment_signed}）：{reason}"
+
+msgid "opinion.tie.type.acquaintance"
+msgstr "相识"
+
+msgid "opinion.tie.type.admires"
+msgstr "仰慕"
+
+msgid "opinion.tie.type.ally"
+msgstr "盟友"
+
+msgid "opinion.tie.type.envoy"
+msgstr "使节"
+
+msgid "opinion.tie.type.grudge"
+msgstr "积怨"
+
+msgid "opinion.tie.type.kin"
+msgstr "亲属"
+
+msgid "opinion.tie.type.liege"
+msgstr "宗主"
+
+msgid "opinion.tie.type.marriage"
+msgstr "婚姻"
+
+msgid "opinion.tie.type.patron"
+msgstr "庇护人"
+
+msgid "opinion.tie.type.puppet"
+msgstr "傀儡"
+
+msgid "opinion.tie.type.rival"
+msgstr "对手"
+
 msgid "ui.menu.caption_place"
 msgstr "{place}，{house}家族的治所"
 

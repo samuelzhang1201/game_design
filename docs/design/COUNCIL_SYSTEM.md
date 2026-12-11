@@ -117,7 +117,7 @@ The order call's `impacts` carries a `court_reaction` block alongside `actions` 
 
 ## Relationships
 
-Directed graph. **Built:** `GameState.relationships`, edges `{from, to, type, sentiment, baseline}` seeded from `data/council/relationships.csv` (`from_id,to_id,rel_type,sentiment,reason`). Types in use: `kin` `marriage` `ally` `rival` `grudge` `liege` `admires` `puppet` `patron`, plus `acquaintance` for an edge first created by a shock. Event choices shock an edge with the `rel:` effect op (clamped ±100, with a reason); every month each edge heals `relationship_drift_per_tick` (0.5) toward its founding baseline; `RelationshipGraph.describe_for` feeds the strongest edges into each role's persona prompt. See `role_player.md` §Relationships.
+Directed graph. **Built:** `GameState.relationships`, edges `{from, to, type, sentiment, baseline}` seeded from `data/council/relationships.csv` (`from_id,to_id,rel_type,sentiment,reason`). Types in use: `kin` `marriage` `ally` `rival` `grudge` `liege` `admires` `puppet` `patron`, plus `acquaintance` for an edge first created by a shock. Event choices shock an edge with the `rel:` effect op (clamped ±100, with a reason); every month each edge heals `relationship_drift_per_tick` (0.5) toward its founding baseline; `RelationshipGraph.describe_for` feeds the strongest edges into each role's persona prompt, and the dossier's ties tab shows the same edges as messages (`ties_for`, `opinion.tie.*`). See `role_player.md` §Relationships.
 
 Designed types not yet in the data: `friend` `mentor` `debt` `blood_feud`.
 

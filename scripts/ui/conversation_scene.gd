@@ -1150,7 +1150,8 @@ func _show_speaker(b: Dictionary) -> void:
 	for child in %ToolsList.get_children():
 		child.queue_free()
 	# TIES tab: who this person loves and hates, live from the graph.
-	%TiesText.text = RelationshipGraph.describe_for(session.kernel.state, portrait_id) \
+	%TiesText.text = "\n".join(Words.each(session.kernel.data, session.kernel.state,
+		RelationshipGraph.ties_for(session.kernel.state, portrait_id))) \
 		if c != null and session.kernel.state != null else ""
 	if c == null:
 		return
