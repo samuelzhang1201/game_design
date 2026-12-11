@@ -2991,6 +2991,20 @@ where the player's machine has one. A bundled Chinese face is an art decision
 | a language change re-worded only screens built afterwards | `GameRoot.reword_all`: every scene's texts again (`SceneWords`), then each node with a `reword()` (the top bar, the bottom bar's badges, the title) |
 | the galaxy's and the war ground's timing tripwires in milliseconds, with a CI factor | in units of `TimeBudget.reference_ms`, a fixed workload timed in the same run; the wires sit at twice the measured ratio |
 
+## Per-language text 1 — a character's ties are messages
+
+**Date:** 2026-12-11. Issue #596 (step 1 of its migration order).
+
+| Before | After |
+|---|---|
+| `RelationshipGraph.describe_for`: one English String for both the model's prompt and the dossier's ties tab | `describe_for` stays the prompt's (English, as every prompt line is); `ties_for` returns the same edges as messages (`opinion.tie.feels` / `opinion.tie.regarded`, the other person as `character`, the type as `opinion.tie.type.<type>`, the sentiment as `sentiment_signed`, the latest logged reason as given); both read `strongest` |
+| the dossier set `%TiesText` from `describe_for` | it words `ties_for` with `Words.each` |
+| the type of an edge made by a shock: `"acquaintance"` | `RelationshipGraph.MET` |
+
+`test_words` checks that every type the data uses, and `MET`, has its word. The reasons
+themselves (`relationships.csv`'s `reason`, an event's `rel:` reason) are authored text
+and stay as written until #596's data step.
+
 ## Split 1 — `army_system.gd` by responsibility
 
 **Date:** 2026-12-11. Issue #595 (the plan for every file over ~1,100 lines).
