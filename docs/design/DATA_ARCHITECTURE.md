@@ -371,6 +371,7 @@ LEDGER 星图（`Ledger.galaxy`）同样只画认知：官员报给你的数字�
 | `STYLE_CORE*`、`NEGATIVE*`、`canvas.json`、`generate.py` 预设 | `python3 tools/art_kit/build_kit.py`，同步手册的「工作流规格」页 |
 | `data/screens/map3d/map3d_houses.csv`、兵种 GLB 的骨架 | `python3 tools/art_kit/extract_specs.py`，再 `build_kit.py` |
 | 地图包 | 按 `tools/NEW_MAP.md` 的顺序；只改 `realm_bindings.csv` 就能换名字；旧存档视为不兼容 |
+| `data/words/words.csv` 列出的作者文字（如 `templates.csv` 的 `text`） | `python3 tools/data_words.py`：把这些格子写进 `locale/en.po`（其他语言在各自 `.po` 里翻译，I18N.md §4「Data」）；`test_words` 检查两边一致 |
 | 让 LLM 能改一个新字段 | 在 `world_schema.csv` 加一行（类型、范围、`llm_cap`），不要在代码里开口子 |
 
 ---

@@ -1,0 +1,4 @@
+table,field,key,columns,prefix
+templates,templates,key|trait|#,text,council.template
+council_seats,seats,seat_code,label,council.seat
+character_traits,traits,trait_code,label|notes,council.trait

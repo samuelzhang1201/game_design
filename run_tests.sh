@@ -28,8 +28,11 @@ GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
 # and Linux without requiring GNU timeout. Override for an intentionally long run.
 TEST_TIMEOUT_SECONDS="${TEST_TIMEOUT_SECONDS:-2700}"
 TEST_OUTPUT="/tmp/gut_test_output_$$.txt"
+# GUT's JUnit report: each suite's time, printed below as `suite_time` lines that
+# tools/suite_times.py reads back into tests/suite_times.json (CI's batch packing).
+JUNIT_OUTPUT="/tmp/gut_junit_$$.xml"
 KEEP_TEST_OUTPUT=0
-trap '[ "$KEEP_TEST_OUTPUT" = 1 ] || rm -f "$TEST_OUTPUT"' EXIT
+trap '[ "$KEEP_TEST_OUTPUT" = 1 ] || rm -f "$TEST_OUTPUT"; rm -f "$JUNIT_OUTPUT"' EXIT
 
 # Import assets headless. Exit code 134 (SIGABRT on macOS) is expected due to a Godot
 # shutdown issue, but the import completes successfully before the crash. Exit code 0
@@ -66,8 +69,11 @@ grep "^parse_all:" "$TEST_OUTPUT" || true
 # which is tee's exit code, not Godot's — a red suite would exit 0.
 code=0
 python3 tools/run_with_timeout.py "$TEST_TIMEOUT_SECONDS" "$GODOT" --headless --path . \
-  -s addons/gut/gut_cmdln.gd "$SELECT_ARG" -ginclude_subdirs -gpre_run_script=res://tests/pre_run.gd -gpost_run_script=res://tests/post_run.gd -gexit > "$TEST_OUTPUT" 2>&1 || code=$?
+  -s addons/gut/gut_cmdln.gd "$SELECT_ARG" -ginclude_subdirs -gpre_run_script=res://tests/pre_run.gd -gpost_run_script=res://tests/post_run.gd -gjunit_xml_file="$JUNIT_OUTPUT" -gexit > "$TEST_OUTPUT" 2>&1 || code=$?
 cat "$TEST_OUTPUT"
+if [ -s "$JUNIT_OUTPUT" ]; then
+  python3 tools/suite_times.py --print "$JUNIT_OUTPUT" || true
+fi
 if [ "$code" = 124 ]; then
   KEEP_TEST_OUTPUT=1
   echo "FATAL: Test deadline exceeded; output preserved at $TEST_OUTPUT" >&2

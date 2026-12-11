@@ -1245,6 +1245,8 @@ func _load(dir: String) -> bool:
 	if not _load_if_present(table_path(dir, "terrain_palette"), ["key", "color"],
 			func(r): terrain_palette[r["key"]] = r["color"]):
 		return false
+	if not key_words(dir):
+		return false
 	# A campaign always has a world under it; which one is data, not code.
 	if not maps.is_empty() and not load_map(default_map_id()):
 		return false
@@ -1561,6 +1563,56 @@ func _fill_row_realms(r: Dictionary) -> void:
 		r["_authored"] = authored
 	for col: String in authored:
 		r[col] = fill_realms(String(authored[col]))
+
+## The authored columns the translation table mirrors (data/words/words.csv: table,
+## field — the repository's member holding its rows, a list or a dictionary by
+## code — key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table gets
+## its line's key under WORDS_KEY: the prefix, then each key column's value in
+## lower case ("any" when empty) — `#` is the row's count among the rows
+## before it with the same values — then a cell is that key + "." + column
+## (Words.data_line). tools/data_words.py writes the same keys into
+## locale/en.po. False with last_error when the manifest names a table or a
+## column the repository does not hold.
+func key_words(dir: String) -> bool:
+	for m: Dictionary in parse_csv(table_path(dir, "words"), ["table", "field", "key", "columns", "prefix"]):
+		var table := String(m["table"])
+		var rows: Variant = get(String(m["field"]))
+		if rows is Dictionary:
+			rows = (rows as Dictionary).values()
+		if not (rows is Array):
+			last_error = "words.csv: %s is not a member holding rows" % m["field"]
+			return false
+		var seen := {}
+		for r: Dictionary in rows:
+			var parts: Array = [String(m["prefix"])]
+			for col: String in String(m["key"]).split("|"):
+				if col == "#":
+					var so_far := ".".join(parts)
+					parts.append(str(int(seen.get(so_far, 0))))
+					seen[so_far] = int(seen.get(so_far, 0)) + 1
+				elif not r.has(col):
+					last_error = "words.csv: %s has no column %s" % [table, col]
+					return false
+				else:
+					parts.append(words_part(String(r[col])))
+			r[WORDS_KEY] = ".".join(parts)
+	return true
+
+
+## The row field holding a mirrored row's key (key_words).
+const WORDS_KEY := "_words"
+
+
+## A key column's value as a part of a line's key: lower case, every other
+## character than a-z, 0-9 and _ as _, "any" when empty.
+static func words_part(value: String) -> String:
+	if value == "":
+		return "any"
+	var out := ""
+	for ch: String in value.to_lower():
+		out += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") or ch == "_" else "_"
+	return out
+
 
 ## Sink for data/army/army_matchups.csv: appends one {vs, attack, defense} row
 ## under its arm in army_matchups, in file order.
