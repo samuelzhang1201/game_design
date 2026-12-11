@@ -107,7 +107,7 @@ func _init() -> void:
 		# the minds' cost, timed alone: a copy of the day played to the minds
 		# (march, couriers, step_day), then think_day under the clock
 		var probe := GameState.from_dict(s.to_dict())
-		ArmySystem.march_day(repo, probe)
+		ArmyMarch.march_day(repo, probe)
 		CourierSystem.ride_day(repo, probe)
 		EnemyAi.step_day(repo, probe)
 		var t0 := Time.get_ticks_usec()
@@ -228,7 +228,7 @@ func _mean(v: Array) -> float:
 ## smallest pack regiment (weak) or of its three largest (strong) — by the
 ## men of their units, code order on ties (ArmySplit: a regiment's units share
 ## its `parent_code`) — each sent there as if its march had already been
-## carried out: ordered there (ArmySystem.set_march_m: it leaves its camp and
+## carried out: ordered there (ArmyRoute.set_march_m: it leaves its camp and
 ## seat), standing on the town's point, then halted (set_garrison), so it
 ## settles as an arrival does (ArmyGround.settle): the first takes the town's
 ## empty seat, the others camp round the town — its garrison all the same
@@ -236,7 +236,7 @@ func _mean(v: Array) -> float:
 func _garrison(repo: DataRepository, s: GameState, town: String, defence: String, walls: bool) -> Array:
 	if walls:
 		repo.burgs[town]["features"] = "walls|citadel"
-		ArmySystem.forget_grids()
+		ArmyTerrain.forget_grids()
 	var men: Dictionary = {}     # parent regiment -> its units' men
 	var units: Dictionary = {}   # parent regiment -> its units
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s):
@@ -258,11 +258,11 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 		picked.append_array(units[parent])
 	var at := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	for c: String in picked:
-		ArmySystem.set_march_m(repo, s, c, at)
+		ArmyRoute.set_march_m(repo, s, c, at)
 		var e: Dictionary = s.regiments[c]
 		e["x_m"] = at.x
 		e["y_m"] = at.y
-		ArmySystem.set_garrison(repo, s, c)
+		ArmyRoute.set_garrison(repo, s, c)
 	return picked
 
 

@@ -32,7 +32,8 @@ sys.exit(3 if mode == 'failure' else 0)
             runner_root = Path.cwd()
             if empty_catalog:
                 runner_root = Path(tmp)
-                for name in ['run_tests.sh', 'tools/select_gut_tests.py', 'tests/categories.json']:
+                for name in ['run_tests.sh', 'tools/select_gut_tests.py', 'tests/categories.json',
+                             'tests/suite_times.json']:
                     target = runner_root / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(name, target)

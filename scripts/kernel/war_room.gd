@@ -11,7 +11,7 @@ extends RefCounted
 ##
 ## `drawn` (code -> pack px) is where the 3D map DRAWS each regiment — its
 ## piece walks the kernel's next day by the day's share, so mid-day it stands
-## up to a day's march ahead of ArmySystem.position_of (measured 6.5 pack px).
+## up to a day's march ahead of ArmyRoute.position_of (measured 6.5 pack px).
 ## The ruling: the room's pieces must stand exactly where
 ## the map shows them (war room的军队单位位置一定要和大地图一致), so
 ## a drawn spot wins; the screen hands it in (presentation only — the kernel
@@ -23,7 +23,7 @@ static func believed_position(repo: DataRepository, state: GameState, reg: Dicti
 	var code := String(reg.get("regiment_code", ""))
 	if drawn.has(code):
 		return drawn[code]
-	return ArmySystem.position_of(repo, state, reg)
+	return ArmyRoute.position_of(repo, state, reg)
 
 
 ## P2 fills this with {code, at, low, high, source, day}; the table draws each
@@ -162,11 +162,11 @@ static func pennant_of(repo: DataRepository, state: GameState, code: String) -> 
 	var issued := 0
 	if not march.is_empty():
 		var o: Dictionary = march["order"]
-		at = ArmySystem.metres_to_pack(repo, Vector2i(int(o["dest_x_m"]), int(o["dest_y_m"])))
+		at = ArmyRoute.metres_to_pack(repo, Vector2i(int(o["dest_x_m"]), int(o["dest_y_m"])))
 		status = "riding"
 		issued = int((march["courier"] as Dictionary).get("issued", 0))
-	elif ArmySystem.order_of(repo, state, code) == ArmySystem.ORDER_MARCH:
-		at = ArmySystem.destination_of(repo, state, code)
+	elif ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH:
+		at = ArmyRoute.destination_of(repo, state, code)
 		status = "received"
 	else:
 		return {}
@@ -182,7 +182,7 @@ static func tag_text(repo: DataRepository, state: GameState, code: String) -> Va
 	var reg := Units.row(repo, code, state)
 	var heads := group(ArmySystem.under_arms(ArmySystem.headcount(repo, reg), Units.record_or_start(repo, state, code)))
 	var st := Units.record_or_start(repo, state, code)
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	if st.is_empty() or use <= 0:
 		return heads
 	@warning_ignore("integer_division")  # whole months in hand

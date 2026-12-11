@@ -140,7 +140,7 @@ func _taken_cells(s: GameState, town: String) -> Array:
 			protected.append(EnemyAi.target_cell(repo, s, "town", other))
 	var out: Array = []
 	for c: int in MapManors.manors_of_province(repo, prov, s):
-		var m := ArmySystem.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[c]))
+		var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[c]))
 		var dx := m.x - at.x
 		var dy := m.y - at.y
 		if c == own or (c not in protected and dx * dx + dy * dy <= r * r):
@@ -180,9 +180,9 @@ func test_progress_accumulates_daily() -> void:
 	var def := SiegeSystem.defend_power(repo, s, town)
 	var expect := 0
 	for c: String in EnemyAi.live_regiments(repo, s, main):
-		expect += ArmySystem.power(repo, s, c, "attack")
+		expect += ArmyPower.power(repo, s, c, "attack")
 	assert_eq(att, expect, "the besiegers' power: their columns' attack")
-	assert_eq(def, ArmySystem.power(repo, s, g, "defend"), "the garrison's: its defence, the town's works in it")
+	assert_eq(def, ArmyPower.power(repo, s, g, "defend"), "the garrison's: its defence, the town's works in it")
 	assert_gt(att, 0)
 	assert_gt(def, 0)
 	var gain := SiegeSystem.step(att, def, 100)
@@ -813,7 +813,7 @@ func test_relief_force_joins_battle_and_can_lift_siege() -> void:
 		@warning_ignore("integer_division")
 		s.tick = 1 + (absolute - 1) / Calendar.DAYS_PER_TICK
 		s.day = 1 + (absolute - 1) % Calendar.DAYS_PER_TICK
-		ArmySystem.march_day(repo, s)
+		ArmyMarch.march_day(repo, s)
 		ev.append_array(BattleSystem.settle_day(repo, s))
 	assert_eq(_of(ev, "error"), [], "each observed battle day completes")
 	for e: Dictionary in ev:
@@ -866,7 +866,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 	var rec := SiegeRecord.ensure_for(repo, s, main)
 	var route := SupplyLines.road_px(repo, s, g, dep)
 	@warning_ignore("integer_division")
-	var on_road := ArmySystem.pack_to_metres(repo, route[route.size() / 2])
+	var on_road := ArmyRoute.pack_to_metres(repo, route[route.size() / 2])
 	rec["entries"] = {"zz_road": {"group": "roads", "x_m": on_road.x, "y_m": on_road.y, "inflow_share": 1000,
 		"closed_by": ""}}
 	assert_true(SupplyLines.siege_cut(repo, s, g).is_empty(), "an open entry lets the line through")
@@ -1001,7 +1001,7 @@ func test_a_beaten_holding_host_still_pays_spoils_and_frees_the_town() -> void:
 		@warning_ignore("integer_division")
 		s.tick = 1 + (absolute - 1) / Calendar.DAYS_PER_TICK
 		s.day = 1 + (absolute - 1) % Calendar.DAYS_PER_TICK
-		ArmySystem.march_day(repo, s)
+		ArmyMarch.march_day(repo, s)
 		var ai := EnemyAi.step_day(repo, s)
 		if n == 0:
 			assert_eq(_modes(ai, main, "RETREAT").size(), 1, "beaten: home")
@@ -1051,7 +1051,7 @@ func test_one_siege_a_town_with_the_reserve_beside_its_main_host() -> void:
 	var att := 0
 	for h: String in [main, reserve]:
 		for c: String in EnemyAi.live_regiments(repo, s, h):
-			att += ArmySystem.power(repo, s, c, "attack")
+			att += ArmyPower.power(repo, s, c, "attack")
 	assert_eq(SiegeSystem.attack_power(repo, s, town), att, "both hosts' columns press the town")
 	var ev := SiegeSystem.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_day").size(), 1, "one siege, not two")
@@ -1247,7 +1247,7 @@ func _legacy_crew_control() -> Dictionary:
 	var state: GameState = setup[0]
 	for code: String in EnemyAi.regiments_of(state, _host("main")):
 		var entry: Dictionary = state.foes[code]
-		ArmySystem.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
+		ArmyRoute.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
 	var census := _host_census(state, setup[2])
 	census["run"] = _siege_run(engine, state, 25)
 	repo = actual
@@ -1271,7 +1271,7 @@ func test_a_siege_on_the_day_loop_wears_down_storms_and_takes_the_town() -> void
 	var town: String = r[1]
 	for code: String in EnemyAi.regiments_of(s, _host("main")):
 		var entry: Dictionary = s.foes[code]
-		ArmySystem.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
+		ArmyRoute.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
 	var census := _host_census(s, r[2])
 	assert_eq(census.seed, legacy.seed, "same seeded scenario")
 	assert_eq(census.equipment, legacy.equipment, "crew conversion does not create equipment")
@@ -1364,7 +1364,7 @@ func test_a_strongly_held_walled_town_outlasts_the_besiegers_supplies() -> void:
 		_day(probe_engine, probe)
 	var town := String(probe.ai_hosts[_host("main")]["target_id"])
 	repo.burgs[town]["features"] = "walls|citadel"
-	ArmySystem.forget_grids()
+	ArmyTerrain.forget_grids()
 	var r := _invaded(engine, 3, false)
 	var s: GameState = r[0]
 	assert_eq(String(r[1]), town, "the same town")

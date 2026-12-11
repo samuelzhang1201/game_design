@@ -281,7 +281,7 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	var e: Dictionary = session.kernel.state.foes[foe]
 	session.fixture(func(st: GameState) -> void: Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", 100)))
 	var key := Sighting.GHOST_CODE + "unit:" + foe
-	v.look_at_pack(ArmySystem.metres_to_pack(session.kernel.data, Vector2i(int(e["x_m"]), int(e["y_m"]))), 2500.0)
+	v.look_at_pack(ArmyRoute.metres_to_pack(session.kernel.data, Vector2i(int(e["x_m"]), int(e["y_m"]))), 2500.0)
 	var units := v._units as Map3DLayerUnits
 	units.refresh()
 	assert_true(units.has_piece(key), "the ghost stands as a piece")

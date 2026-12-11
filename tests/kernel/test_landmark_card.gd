@@ -18,7 +18,7 @@ func test_the_lines_of_the_highest_landmark() -> void:
 	assert_string_contains(lines[2], "×%.1f" % (float(int(tier["supply_permille"])) / 1000.0))
 	var edge := Elevation.local_edge_m(session.kernel.data, id)
 	@warning_ignore("integer_division")  # whole percent from per-mille, as the card does it
-	var pct := (ArmySystem.height_factor(session.kernel.data, absi(edge)) - 1000) / 10
+	var pct := (ArmyTerrain.height_factor(session.kernel.data, absi(edge)) - 1000) / 10
 	assert_string_contains(lines[3], "%d m" % absi(edge))
 	assert_string_contains(lines[3], "%d%%" % pct)
 

@@ -11,7 +11,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 	var cell := MapEconomy.cell_at(repo, at)
 	var sea := cell < 0 or MapTerrain.is_water(repo.cells[cell])
 	var prov := MapManors.province_of(repo, cell, state) if cell >= 0 else ""
-	var town := "" if sea else ArmySystem.town_at(repo, at)
+	var town := "" if sea else ArmyTerrain.town_at(repo, at)
 	var town_holder := ""
 	var works := ""
 	# the garrison is the unit on the seat; the rest of the camp round the town
@@ -35,9 +35,9 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 		"place": Intel.place_label(repo, state, at),
 		"holder": MapOwnership.owner_of(repo, state, prov) if prov != "" else "",
 		"sea": sea,
-		"terrain": "sea" if sea else ArmySystem.terrain_at(repo, at),
+		"terrain": "sea" if sea else ArmyTerrain.terrain_at(repo, at),
 		"metres": Elevation.metres_of_cell(repo, cell),
-		"road": "" if sea else ArmySystem.road_at(repo, at),
+		"road": "" if sea else ArmyTerrain.road_at(repo, at),
 		"town": town, "works": works, "town_holder": town_holder, "garrison": garrison,
 		"camped": camped,
 		"weather": Weather.at(repo, state, at, state.absolute_day()) if state != null else Weather.CLEAR,
@@ -93,28 +93,28 @@ static func _for_regiment(repo: DataRepository, state: GameState, at: Vector2, c
 			works = String(g["works"])
 	out["defend"] = _factor(repo, state, code, "defend", String(g["terrain"]), works)
 	out["attack"] = _factor(repo, state, code, "attack", String(g["terrain"]), "")
-	out["delta_m"] = int(g["metres"]) - ArmySystem.elevation_of(repo, reg, state)
-	out["height"] = ArmySystem.height_factor(repo, int(out["delta_m"]))
-	out["ground"] = ArmySystem.ground_permille(repo, reg, at, state)
-	var step := ArmySystem.day_march_at(repo, state, code, at)
+	out["delta_m"] = int(g["metres"]) - ArmyTerrain.elevation_of(repo, reg, state)
+	out["height"] = ArmyTerrain.height_factor(repo, int(out["delta_m"]))
+	out["ground"] = ArmyTerrain.ground_permille(repo, reg, at, state)
+	var step := ArmyRoute.day_march_at(repo, state, code, at)
 	out["km_day"] = float(maxi(step, 0)) / 1000.0
-	out["days"] = ArmySystem.march_days_between(repo, state, code, ArmySystem.position_of(repo, state, reg), at) if step > 0 else 0
+	out["days"] = ArmyRoute.march_days_between(repo, state, code, ArmyRoute.position_of(repo, state, reg), at) if step > 0 else 0
 	var forage: Dictionary = g.get("forage", {})
 	if forage.has("province"):
 		@warning_ignore("integer_division")  # whole supplies a day
 		out["feeds"] = {"got": int(Forage.shares(repo, state, String(forage["province"]), [code], state.day).get(code, 0)),
-			"use": ArmySystem.supply_use(repo, reg, state) / Calendar.DAYS_PER_TICK}
+			"use": ArmyStores.supply_use(repo, reg, state) / Calendar.DAYS_PER_TICK}
 	return out
 
 
 ## Power on this ground over power on open plains with no works, per mille;
 ## 0 for a regiment with no power.
 static func _factor(repo: DataRepository, state: GameState, code: String, stance: String, terrain: String, works: String) -> int:
-	var base := ArmySystem.power_on(repo, state, code, stance, "plains", "")
+	var base := ArmyPower.power_on(repo, state, code, stance, "plains", "")
 	if base <= 0:
 		return 0
 	@warning_ignore("integer_division")  # whole per mille
-	return ArmySystem.power_on(repo, state, code, stance, terrain, works) * 1000 / base
+	return ArmyPower.power_on(repo, state, code, stance, terrain, works) * 1000 / base
 
 
 ## The slip's lines, in order. `raking`: the arrow's reading already carries
@@ -347,16 +347,16 @@ static func plan_reading(repo: DataRepository, state: GameState, piece: Dictiona
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return out
-	var delta := ArmySystem.elevation_of(repo, reg, state) - int(out["metres"])
+	var delta := ArmyTerrain.elevation_of(repo, reg, state) - int(out["metres"])
 	var fit := ArmySystem.fit_count(repo, state, code)
 	@warning_ignore("integer_division")  # whole men, per-mille factors
-	var ours := fit * _factor(repo, state, code, "attack", terrain, "") / 1000 * ArmySystem.height_factor(repo, delta) / 1000
+	var ours := fit * _factor(repo, state, code, "attack", terrain, "") / 1000 * ArmyTerrain.height_factor(repo, delta) / 1000
 	@warning_ignore("integer_division")  # whole men, per-mille height
-	var theirs := defend * ArmySystem.height_factor(repo, -delta) / 1000
-	var step := ArmySystem.day_march_at(repo, state, code, at)
+	var theirs := defend * ArmyTerrain.height_factor(repo, -delta) / 1000
+	var step := ArmyRoute.day_march_at(repo, state, code, at)
 	out["regiment"] = {"code": code, "label": String(reg.get("label", code)), "delta_m": delta,
-		"height": ArmySystem.height_factor(repo, delta), "ours": ours, "theirs": theirs,
-		"days": ArmySystem.march_days_between(repo, state, code, ArmySystem.position_of(repo, state, reg), at) if step > 0 else 0}
+		"height": ArmyTerrain.height_factor(repo, delta), "ours": ours, "theirs": theirs,
+		"days": ArmyRoute.march_days_between(repo, state, code, ArmyRoute.position_of(repo, state, reg), at) if step > 0 else 0}
 	return out
 
 
@@ -365,11 +365,11 @@ static func plan_reading(repo: DataRepository, state: GameState, piece: Dictiona
 static func _plan_factor(repo: DataRepository, arm: String, heads: int, stance: String, terrain: String, works: String) -> int:
 	var t := int(repo.bal("war_plan_training"))
 	var m := int(repo.bal("war_plan_morale"))
-	var base := ArmySystem.power_of_personnel(repo, {arm: heads}, heads, t, m, stance, "plains", "")
+	var base := ArmyPower.power_of_personnel(repo, {arm: heads}, heads, t, m, stance, "plains", "")
 	if base <= 0:
 		return 0
 	@warning_ignore("integer_division")  # whole per mille
-	return ArmySystem.power_of_personnel(repo, {arm: heads}, heads, t, m, stance, terrain, works) * 1000 / base
+	return ArmyPower.power_of_personnel(repo, {arm: heads}, heads, t, m, stance, terrain, works) * 1000 / base
 
 
 ## The side's name: its kingdom's label, or a message for "Unknown".

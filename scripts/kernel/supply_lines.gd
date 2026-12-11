@@ -47,7 +47,7 @@ static func road_px(repo: DataRepository, state: GameState, code: String, town: 
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return PackedVector2Array()
-	return road_between_px(repo, town, ArmySystem.position_of(repo, state, reg))
+	return road_between_px(repo, town, ArmyRoute.position_of(repo, state, reg))
 
 
 ## The road from `town` to any pack point (the courier's road), the town
@@ -61,7 +61,7 @@ static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> 
 	var from := burg_px(repo, town)
 	out.append(from)
 	for p: Array in CourierSystem.path_between(repo, from, to):
-		out.append(ArmySystem.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
+		out.append(ArmyRoute.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
 	if out[out.size() - 1].distance_to(to) > 0.001:
 		out.append(to)
 	return out
@@ -70,7 +70,7 @@ static func road_between_px(repo: DataRepository, town: String, to: Vector2) -> 
 static func road_km(repo: DataRepository, route: PackedVector2Array) -> int:
 	var m := 0.0
 	for i in range(1, route.size()):
-		m += route[i - 1].distance_to(route[i]) * float(ArmySystem.metres_per_pack_px(repo))
+		m += route[i - 1].distance_to(route[i]) * float(ArmyRoute.metres_per_pack_px(repo))
 	return int(m / 1000.0)
 
 
@@ -79,7 +79,7 @@ static func road_km(repo: DataRepository, route: PackedVector2Array) -> int:
 ## that rate over the road's km, a day of thirty; `km` < 0 measures the road now.
 static func day_fee_milli(repo: DataRepository, state: GameState, code: String, town: String,
 		rate: int, km := -1) -> int:
-	var use := ArmySystem.supply_use(repo, Units.row(repo, code, state), state)
+	var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 	var length := km if km >= 0 else road_km(repo, road_px(repo, state, code, town))
 	@warning_ignore("integer_division")
 	return use * rate / 1000 * length * int(repo.bal("supply_cart_milligold_per_unit_km")) / Calendar.DAYS_PER_TICK
@@ -133,7 +133,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return why
-	var at := ArmySystem.position_of(repo, state, reg)
+	var at := ArmyRoute.position_of(repo, state, reg)
 	var rear := CourierSystem.origin(repo, state)
 	for town: String in why:
 		if Msg.is_ok(why[town]) and is_ahead(repo, rear, at, burg_px(repo, town)):
@@ -147,7 +147,7 @@ static func mark_ahead(repo: DataRepository, state: GameState, code: String, why
 ## column marches. Nearer the rear, or within the tolerance, is not ahead.
 ## `less_km` narrows the tolerance (a broken line's way back, `front_of`).
 static func is_ahead(repo: DataRepository, rear: Vector2, at: Vector2, town: Vector2, less_km := 0.0) -> bool:
-	var tol := (repo.bal("supply_ahead_km") - less_km) * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
+	var tol := (repo.bal("supply_ahead_km") - less_km) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	return town.distance_to(rear) > at.distance_to(rear) + tol
 
 
@@ -160,7 +160,7 @@ static func front_of(repo: DataRepository, state: GameState, code: String, town:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty() or not repo.burgs.has(town):
 		return false
-	return is_ahead(repo, CourierSystem.origin(repo, state), ArmySystem.position_of(repo, state, reg),
+	return is_ahead(repo, CourierSystem.origin(repo, state), ArmyRoute.position_of(repo, state, reg),
 		burg_px(repo, town), repo.bal("supply_front_resume_km") if broken else 0.0)
 
 
@@ -267,7 +267,7 @@ static func hostiles(repo: DataRepository, state: GameState) -> Array:
 		var k := String(r["kingdom_code"])
 		if k == realm or not Intel.stance_of(repo, k) in repo.army_hostile_stances:
 			continue
-		out.append([ArmySystem.position_of(repo, state, r), k])
+		out.append([ArmyRoute.position_of(repo, state, r), k])
 	return out
 
 
@@ -285,14 +285,14 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 	if route.is_empty() and not line(state, code).is_empty():
 		route = road_px(repo, state, code, String(line(state, code)["town"]))
 	var entries: Dictionary = (state.sieges.get(SiegeRecord.of_town(state, held), {}) as Dictionary).get("entries", {})
-	var reach := float(repo.bal("siege_entry_reach_m")) / float(ArmySystem.metres_per_pack_px(repo))
+	var reach := float(repo.bal("siege_entry_reach_m")) / float(ArmyRoute.metres_per_pack_px(repo))
 	var ids: Array = entries.keys()
 	ids.sort()
 	for e: String in ids:
 		var en: Dictionary = entries[e]
 		if String(en.get("closed_by", "")) == "" or String(en["group"]) in [SiegeBlockade.COUNTRYSIDE, SiegeBlockade.SEA]:
 			continue
-		var p := ArmySystem.metres_to_pack(repo, Vector2i(int(en["x_m"]), int(en["y_m"])))
+		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(en["x_m"]), int(en["y_m"])))
 		for i in range(1, route.size()):
 			if Geometry2D.get_closest_point_to_segment(p, route[i - 1], route[i]).distance_to(p) <= reach:
 				var host := SiegeSystem.lead_of(repo, state, held)
@@ -311,7 +311,7 @@ static func siege_cut(repo: DataRepository, state: GameState, code: String,
 static func cut_point(repo: DataRepository, state: GameState, route: PackedVector2Array) -> Dictionary:
 	if route.size() < 2:
 		return {}
-	var reach := float(repo.bal("supply_cut_reach_m")) / float(ArmySystem.metres_per_pack_px(repo))
+	var reach := float(repo.bal("supply_cut_reach_m")) / float(ArmyRoute.metres_per_pack_px(repo))
 	for h: Array in hostiles(repo, state):
 		var p: Vector2 = h[0]
 		for i in range(1, route.size()):
@@ -463,8 +463,8 @@ static func _draw(repo: DataRepository, state: GameState, town: String, units: i
 ## The units a regiment may still take today: up to `target`, never past
 ## army_supply_max_days after today's meal.
 static func _room(repo: DataRepository, supplies: int, use: int, day: int, target: int) -> int:
-	var bite := ArmySystem.day_bite(use, day)
-	return maxi(mini(target, ArmySystem.max_units(repo, use) + bite) - supplies, 0)
+	var bite := ArmyStores.day_bite(use, day)
+	return maxi(mini(target, ArmyStores.max_units(repo, use) + bite) - supplies, 0)
 
 
 ## The realm town a land unit camps by (ArmyGround.camped_by), which tops it
@@ -520,10 +520,10 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	if held == "":
 		_wet(entry)
 		return {}
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")  # whole units, rounded UP so the days in hand read the load (not one short)
-	var target := (use * ArmySystem.carry_of(repo, entry) + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK \
-		+ ArmySystem.day_bite(use, state.day)
+	var target := (use * ArmyStores.carry_of(repo, entry) + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK \
+		+ ArmyStores.day_bite(use, state.day)
 	var room := _room(repo, int(entry["supplies"]), use, state.day, target)
 	if room <= 0:
 		return {}
@@ -595,11 +595,11 @@ static func _carry(ln: Dictionary, key: String, thou: int) -> int:
 static func _deliver_line(repo: DataRepository, state: GameState, code: String, reg: Dictionary,
 		ln: Dictionary, km: int, loss: int) -> void:
 	var entry: Dictionary = state.regiments[code]
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")  # the rate's whole units
-	var quota := ArmySystem.day_bite(use * int(ln["rate"]) / 1000, state.day)
+	var quota := ArmyStores.day_bite(use * int(ln["rate"]) / 1000, state.day)
 	var send := mini(quota, _room(repo, int(entry["supplies"]), use, state.day,
-		ArmySystem.max_units(repo, use) + ArmySystem.day_bite(use, state.day)))
+		ArmyStores.max_units(repo, use) + ArmyStores.day_bite(use, state.day)))
 	if send <= 0:
 		return
 	var d := _draw(repo, state, String(ln["town"]), send, ln)
@@ -730,7 +730,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 			cut = cut_point(repo, state, route)
 		if not cut.is_empty():
 			if String(ln["state"]) != CUT:
-				var at := ArmySystem.pack_to_metres(repo, cut["at"])
+				var at := ArmyRoute.pack_to_metres(repo, cut["at"])
 				ln["cut_x_m"] = at.x
 				ln["cut_y_m"] = at.y
 				ln["cut_by"] = String(cut["by"])
@@ -782,10 +782,10 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 			continue
 		var entry: Dictionary = state.regiments[code]
-		var use := ArmySystem.supply_use(repo, reg, state)
+		var use := ArmyStores.supply_use(repo, reg, state)
 		if use <= 0:
 			continue   # it eats nothing: never low, never empty
-		var days := ArmySystem.days_in_hand(int(entry["supplies"]), use)
+		var days := ArmyStores.days_in_hand(int(entry["supplies"]), use)
 		var now := "empty" if int(entry["supplies"]) <= 0 else ("low" if days < low else "")
 		if now != String(entry.get("supply_warn", "")):
 			entry["supply_warn"] = now
@@ -799,7 +799,7 @@ static func warn_day(repo: DataRepository, state: GameState) -> Array:
 		var ln: Dictionary = state.supply_lines[code]
 		if String(ln["state"]) != FLOWING:
 			continue
-		var use := ArmySystem.supply_use(repo, Units.row(repo, code, state), state)
+		var use := ArmyStores.supply_use(repo, Units.row(repo, code, state), state)
 		@warning_ignore("integer_division")  # the month's whole units
 		draw[String(ln["town"])] = int(draw.get(String(ln["town"]), 0)) + use * int(ln["rate"]) / 1000
 	var towns: Array = draw.keys()
@@ -834,7 +834,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 			continue
 		var entry: Dictionary = state.regiments[code]
 		var ln := line(state, code)
-		var use := ArmySystem.supply_use(repo, reg, state)
+		var use := ArmyStores.supply_use(repo, reg, state)
 		# The month's counters: the line's own plus those folded onto the entry
 		# (its refills in town, a line retired mid-month).
 		var sum: Dictionary = {}
@@ -848,7 +848,7 @@ static func settle_month(repo: DataRepository, state: GameState) -> Array:
 		var km := road_km(repo, route)
 		var robbed := SupplySystem.road_loss(repo, state, code, route)
 		rows.append({"code": code, "town": String(ln.get("town", "")), "rate": int(ln.get("rate", 0)),
-			"days": ArmySystem.days_in_hand(int(entry["supplies"]), use), "carry": ArmySystem.carry_of(repo, entry),
+			"days": ArmyStores.days_in_hand(int(entry["supplies"]), use), "carry": ArmyStores.carry_of(repo, entry),
 			"km": km, "loss_permille": SupplySystem.total_loss(repo, km, int(robbed["permille"])),
 			"robbers": (robbed["hazards"] as Array).map(func(h: Dictionary) -> Variant: return h["label"]),
 			"drawn": int(sum["m_drawn"]), "arrived": int(sum["m_arrived"]),

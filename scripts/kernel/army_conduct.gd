@@ -28,7 +28,7 @@ static func lines(repo: DataRepository, state: GameState, code: String) -> Dicti
 static func _days_of(repo: DataRepository, state: GameState, code: String) -> int:
 	var reg := Units.row(repo, code, state)
 	var entry: Dictionary = state.regiments.get(code, {})
-	return ArmySystem.days_in_hand(int(entry.get("supplies", 0)), ArmySystem.supply_use(repo, reg, state))
+	return ArmyStores.days_in_hand(int(entry.get("supplies", 0)), ArmyStores.supply_use(repo, reg, state))
 
 
 ## The unit's new `forage` value from its current one on land of `kind`.
@@ -131,7 +131,7 @@ static func _havoc(repo: DataRepository, state: GameState, starter: String, prov
 		var reg := Units.row(repo, c, state)
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
-		if ArmySystem.province_of(repo, state, reg) != province:
+		if ArmyTerrain.province_of(repo, state, reg) != province:
 			continue
 		follower["forage"] = DESPERATE
 		converted.append(c)
@@ -159,7 +159,7 @@ static func take_day(repo: DataRepository, state: GameState, province: String, c
 		if entry.is_empty():
 			continue
 		var reg := Units.row(repo, c, state)
-		var cap := ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, state))
+		var cap := ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, state))
 		var have := int(entry.get("supplies", 0))
 		var got := maxi(0, mini(int(shares.get(c, 0)), cap - have))
 		entry["supplies"] = have + got
@@ -256,7 +256,7 @@ static func day_step(repo: DataRepository, state: GameState) -> Array:
 			continue
 		if ArmySystem.fit_count(repo, state, c) <= 0:
 			continue
-		var province := ArmySystem.province_of(repo, state, reg)
+		var province := ArmyTerrain.province_of(repo, state, reg)
 		var kind := Forage.land_kind(repo, state, province)
 		if kind == Forage.HOME:
 			entry["forage"] = ""

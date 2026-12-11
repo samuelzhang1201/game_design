@@ -164,42 +164,61 @@ class SelectionTests(unittest.TestCase):
             requested = json.loads(subprocess.check_output(command + ['--request-text', 'GUT_INCLUDE: simulation']))
             self.assertIn('simulation', requested['categories'])
 
-    def test_ci_military_batches_cover_every_script_once_round_robin(self):
+    def test_ci_batches_cover_every_script_once_packed_by_time(self):
         chosen = self.select('scripts/kernel/army_system.gd')
         jobs = chosen['matrix']['include']
-        military = [job for job in jobs if job['category'] == 'kernel-military']
-        self.assertEqual([job['batch'] for job in military], [1, 2, 3, 4, 5, 6])
-        files = []
-        for job in military:
-            selected = json.loads(subprocess.check_output([
-                'python3', 'tools/select_gut_tests.py', '--category', job['category'],
-                '--batch', str(job['batch'])]))
-            batch = selected['files']
-            self.assertTrue(batch)
-            self.assertEqual(batch, sorted(batch))
-            self.assertEqual(batch, self.catalog['kernel-military'][job['batch'] - 1::len(military)])
-            repeated = json.loads(subprocess.check_output([
-                'python3', 'tools/select_gut_tests.py', '--category', job['category'],
-                '--batch', str(job['batch'])]))
-            self.assertEqual(selected, repeated)
-            files.extend(batch)
-        self.assertEqual(sorted(files), self.catalog['kernel-military'])
-        self.assertEqual(len(files), len(set(files)))
         manifest = json.loads(Path('tests/categories.json').read_text())['categories']
-        for job in jobs:
-            if job['category'] != 'kernel-military':
-                count = manifest[job['category']].get('ci_batches', 1)
-                self.assertLessEqual(job['batch'], count)
-                selected = json.loads(subprocess.check_output([
-                    'python3', 'tools/select_gut_tests.py', '--category', job['category'],
-                    '--batch', str(job['batch'])]))
-                self.assertEqual(selected['files'], self.catalog[job['category']][job['batch'] - 1::count])
-        for name, spec in manifest.items():  # every batched category's batches cover it exactly once
-            count = spec.get('ci_batches', 1)
-            batches = [job['batch'] for job in jobs if job['category'] == name]
-            if batches:
-                self.assertEqual(batches, list(range(1, count + 1)), name)
+        for name in {job['category'] for job in jobs}:
+            count = manifest[name].get('ci_batches', 1)
+            self.assertEqual([job['batch'] for job in jobs if job['category'] == name],
+                             list(range(1, count + 1)), name)
+            files = []
+            for batch in range(1, count + 1):
+                command = ['python3', 'tools/select_gut_tests.py', '--category', name, '--batch', str(batch)]
+                selected = json.loads(subprocess.check_output(command))
+                self.assertTrue(selected['files'], (name, batch))
+                self.assertEqual(selected['files'], sorted(selected['files']))
+                self.assertEqual(selected['files'], selector.batches(self.catalog[name], count)[batch - 1])
+                self.assertEqual(selected, json.loads(subprocess.check_output(command)))
+                files.extend(selected['files'])
+            self.assertEqual(sorted(files), self.catalog[name], name)
         self.assertNotIn('simulation', [job['category'] for job in jobs])
+
+    def test_batches_pack_the_longest_suites_first_into_the_lightest_batch(self):
+        times = {'a': 50, 'b': 40, 'c': 30, 'd': 20, 'e': 10}
+        original = selector.SUITE_TIMES
+        selector.SUITE_TIMES = {'default_seconds': 25, 'suites': times}
+        try:
+            # a→1, b→2, c→2 (40 < 50), d→1 (50 < 70), e→1 (a tie in time and count: the lower index)
+            self.assertEqual(selector.batches(['e', 'd', 'c', 'b', 'a'], 2), [['a', 'd', 'e'], ['b', 'c']])
+            # an unmeasured suite counts as default_seconds
+            self.assertEqual(selector.batches(['a', 'new', 'b'], 2), [['a'], ['b', 'new']])
+            # never an empty batch while scripts remain, even at zero seconds
+            selector.SUITE_TIMES = {'default_seconds': 0, 'suites': {}}
+            self.assertEqual(selector.batches(['x', 'y', 'z'], 3), [['x'], ['y'], ['z']])
+        finally:
+            selector.SUITE_TIMES = original
+
+    def test_suite_times_name_only_suites_that_exist(self):
+        times = json.loads(Path('tests/suite_times.json').read_text())
+        self.assertGreater(times['default_seconds'], 0)
+        known = {p for group in self.catalog.values() for p in group}
+        self.assertEqual(sorted(set(times['suites']) - known), [])
+
+    def test_suite_times_reads_junit_and_ci_logs(self):
+        spec = importlib.util.spec_from_file_location('suite_times', Path(__file__).with_name('suite_times.py'))
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        log = ('GUT ui batch 1\tRun\t2026-12-11T12:00:00Z suite_time 12.5 tests/ui/test_words.gd\n'
+               'suite_time 3.0 tests/test_layers.gd\nsuite_time nonsense\n')
+        self.assertEqual(tool.log_times(log), {'tests/ui/test_words.gd': 12.5, 'tests/test_layers.gd': 3.0})
+        with tempfile.TemporaryDirectory() as tmp:
+            junit = Path(tmp, 'r.xml')
+            junit.write_text('<testsuites><testsuite name="tests/ui/test_words.gd" time="4.25">'
+                             '<testcase name="t" time="4.25"/></testsuite></testsuites>')
+            self.assertEqual(tool.junit_times(junit), {'tests/ui/test_words.gd': 4.25})
+            printed = subprocess.check_output(['python3', 'tools/suite_times.py', '--print', str(junit)], text=True)
+            self.assertEqual(tool.log_times(printed), {'tests/ui/test_words.gd': 4.2})
 
     def test_real_runner_batch_count_offline_and_failure_propagation(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -243,13 +262,13 @@ class SelectionTests(unittest.TestCase):
 
     def test_batch_requires_one_category_and_valid_manifest_index(self):
         for args in [['--batch', '1'], ['--category', 'kernel-military', '--batch', '0'],
-                     ['--category', 'kernel-military', '--batch', '7'],
+                     ['--category', 'kernel-military', '--batch', '5'],
                      ['--category', 'kernel-military', '--batch', '-1'],
                      ['--category', 'kernel-military', '--batch', 'invalid'],
                      ['--category', 'kernel-military', '--batch', '1', '--functional'],
                      ['--category', 'kernel-military', '--batch', '1', '--base', 'HEAD'],
                      ['--category', 'kernel-military', '--batch', '1', '--include', 'ui'],
-                     ['--category', 'kernel-core', '--batch', '2'],
+                     ['--category', 'kernel-economy', '--batch', '2'],
                      ['--test', 'tests/kernel/test_calendar.gd', '--batch', '1'],
                      ['--category', 'kernel-military', '--category', 'ui', '--batch', '1']]:
             with self.subTest(args=args):

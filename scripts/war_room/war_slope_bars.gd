@@ -13,7 +13,7 @@ extends RefCounted
 ## chain: pack-px points, from the regiment's TRUE spot through its waypoints
 ## to the tip — which cells are blocked stays the router's truth. Each bar is
 ## laid across the CRAYON the player sees (R19): the route the column walks
-## (ArmySystem.curve_px, as WarOrderArrows.screen_line draws it), starting from
+## (ArmyRoute.curve_px, as WarOrderArrows.screen_line draws it), starting from
 ## `shown`, the piece's DISPLAYED spot (WarPieces spreads a camp's pieces
 ## apart; Vector2(-1, -1), the default, = the true spot), at the place it meets
 ## the run — where it goes round, its nearest pass, the bend.
@@ -25,13 +25,13 @@ static func bars(repo: DataRepository, chain: Array, shown := Vector2(-1, -1)) -
 		return out
 	var pts: Array = []
 	for p: Vector2 in chain:
-		pts.append(ArmySystem.pack_to_metres(repo, p))
+		pts.append(ArmyRoute.pack_to_metres(repo, p))
 	var wps: Array = pts.slice(1, pts.size() - 1)
 	var line: Array = []
-	for p: Vector2 in ArmySystem.curve_px(repo, chain[0], chain.slice(1, chain.size() - 1), chain[chain.size() - 1]):
-		line.append(ArmySystem.pack_to_metres(repo, p))
+	for p: Vector2 in ArmyRoute.curve_px(repo, chain[0], chain.slice(1, chain.size() - 1), chain[chain.size() - 1]):
+		line.append(ArmyRoute.pack_to_metres(repo, p))
 	if shown.x >= 0.0:
-		line[0] = ArmySystem.pack_to_metres(repo, shown)
+		line[0] = ArmyRoute.pack_to_metres(repo, shown)
 	var meant: Array = [pts[0], pts[pts.size() - 1]]   # the line the router cuts into runs
 	if not wps.is_empty():
 		meant = [pts[0]]
@@ -47,8 +47,8 @@ static func bars(repo: DataRepository, chain: Array, shown := Vector2(-1, -1)) -
 		var b := mid + across * half
 		var n := maxi(absi((run[1] as Vector2i).x - (run[0] as Vector2i).x),
 			absi((run[1] as Vector2i).y - (run[0] as Vector2i).y)) + 1
-		out.append({"a": ArmySystem.metres_to_pack(repo, Vector2i(a.round())),
-			"b": ArmySystem.metres_to_pack(repo, Vector2i(b.round())), "dir": d, "cells": n})
+		out.append({"a": ArmyRoute.metres_to_pack(repo, Vector2i(a.round())),
+			"b": ArmyRoute.metres_to_pack(repo, Vector2i(b.round())), "dir": d, "cells": n})
 	return out
 
 

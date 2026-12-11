@@ -100,7 +100,7 @@ static func _compatible(repo: DataRepository, state: GameState, a: Dictionary, b
 		for ub: String in _units(b):
 			var ra := ArmySystem.realm_of(repo, ua, state)
 			var rb := ArmySystem.realm_of(repo, ub, state)
-			if ra == "" or rb == "" or ArmySystem.hostile(relations, ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
+			if ra == "" or rb == "" or MarchClearance.hostile(relations, ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
 				return false
 	return true
 

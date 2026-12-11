@@ -28,7 +28,7 @@ func _reports() -> Array:
 
 func _place(c: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(repo, province, state)
-	var m := ArmySystem.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[int(cells[0])]))
+	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[int(cells[0])]))
 	state.regiments[c]["x_m"] = m.x
 	state.regiments[c]["y_m"] = m.y
 
@@ -41,8 +41,8 @@ func _place_in_field(c: String, province: String) -> void:
 
 
 func _fed(c: String) -> void:
-	var use := ArmySystem.supply_use(repo, Units.row(repo, c, state), state)
-	state.regiments[c]["supplies"] = ArmySystem.max_units(repo, use)
+	var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
+	state.regiments[c]["supplies"] = ArmyStores.max_units(repo, use)
 	state.regiments[c]["morale"] = 90
 	state.regiments[c]["training"] = 90
 

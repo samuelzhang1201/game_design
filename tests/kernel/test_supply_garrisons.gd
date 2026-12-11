@@ -22,7 +22,7 @@ func _check(repo: DataRepository, s: GameState, low: int) -> String:
 		# and the camp's beyond the town's reach alike, is fed by its town
 		if ArmyGround.camped_by(repo, s, String(c)) == "":
 			continue
-		var days := ArmySystem.days_in_hand(int(s.regiments[c]["supplies"]), ArmySystem.supply_use(repo, reg, s))
+		var days := ArmyStores.days_in_hand(int(s.regiments[c]["supplies"]), ArmyStores.supply_use(repo, reg, s))
 		if days < low:
 			return "%s has %d days on tick %d day %d" % [c, days, s.tick, s.day]
 	for pool: String in TownStores.METRIC:

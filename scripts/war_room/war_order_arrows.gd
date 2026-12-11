@@ -111,13 +111,13 @@ static func union(polys: Array, seam := 0.5) -> Array:
 	return out
 
 
-## A column's walked curve (ArmySystem.curve_px from `from_px` through `wps`
+## A column's walked curve (ArmyRoute.curve_px from `from_px` through `wps`
 ## to `to_px`) in the view's screen px, leaving the piece where it is drawn
 ## (spread clear of its neighbours, mid-push included); empty when a point
 ## lies behind the camera.
 static func screen_line(repo: DataRepository, view: WarRoomView, code: String, from_px: Vector2, wps: Array,
 		to_px: Vector2) -> PackedVector2Array:
-	var curve := ArmySystem.curve_px(repo, from_px, wps, to_px)
+	var curve := ArmyRoute.curve_px(repo, from_px, wps, to_px)
 	var out := PackedVector2Array()
 	var piece := view.piece_node(code)
 	if piece != null and not view.camera().is_position_behind(piece.global_position) and curve.size() > 0:

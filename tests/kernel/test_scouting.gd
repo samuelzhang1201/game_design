@@ -76,7 +76,7 @@ func _nearest_town_m(at: Vector2i) -> int:
 ## `code` of ours marching east from `at` (a far destination, the straight road).
 func _march_east(code: String, at: Vector2i) -> void:
 	Play.place(repo, s, code, at, ArmySystem.ORDER_STANDBY)
-	ArmySystem.set_march_m(repo, s, code, at + Vector2i(300000, 0))
+	ArmyRoute.set_march_m(repo, s, code, at + Vector2i(300000, 0))
 
 
 func _put_foe(at: Vector2i) -> void:
@@ -118,7 +118,7 @@ func test_a_standing_unit_sweeps_no_sector() -> void:
 
 func test_the_cavalry_sector_reaches_30_km_inclusive() -> void:
 	_march_east(horse, far)
-	assert_eq(ArmySystem.heading_of(repo, s, horse), Vector2.RIGHT)
+	assert_eq(ArmyRoute.heading_of(repo, s, horse), Vector2.RIGHT)
 	_put_foe(far + Vector2i(30000, 0))
 	assert_true(foe in Sighting.seen_foes(repo, s), "exactly 30 km: inside")
 	_put_foe(far + Vector2i(30001, 0))

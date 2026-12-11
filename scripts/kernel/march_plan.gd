@@ -18,7 +18,7 @@ static func carry_rows(repo: DataRepository, state: GameState, code: String, des
 	var out: Array = []
 	if reg.is_empty() or entry.is_empty():
 		return out
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	var ride := CourierSystem.eta_days(repo, state, CourierSystem.ORDINARY, code) \
 		if CourierSystem.carries_orders(reg) and not KingSystem.can_command(repo, state, code) else 0
 	var topped := SupplyLines.home_town(repo, state, code) != ""
@@ -29,8 +29,8 @@ static func carry_rows(repo: DataRepository, state: GameState, code: String, des
 		var march := maxi(0, arrive - ride)
 		@warning_ignore("integer_division")  # whole units, rounded UP as the town's top-up rounds them
 		var units := (use * days + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK
-		var lasts := ArmySystem.days_in_hand(units, use)
-		var set_out := ArmySystem.days_in_hand(units if topped else held, use)
+		var lasts := ArmyStores.days_in_hand(units, use)
+		var set_out := ArmyStores.days_in_hand(units if topped else held, use)
 		out.append({"days": days, "label": String(row["label"]), "pace_permille": int(row["pace_permille"]),
 			"arrive": arrive, "march": march, "units": units, "lasts": lasts, "set_out": set_out,
 			"short": maxi(0, march - set_out)})

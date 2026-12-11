@@ -24,8 +24,8 @@ func before_each() -> void:
 	state = GameState.new()
 	ctx = Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.state_fn = func() -> GameState: return state
-	unit = ctx.to_world(ArmySystem.metres_to_pack(repo, Vector2i(1, 0))).distance_to(
-		ctx.to_world(ArmySystem.metres_to_pack(repo, Vector2i.ZERO)))
+	unit = ctx.to_world(ArmyRoute.metres_to_pack(repo, Vector2i(1, 0))).distance_to(
+		ctx.to_world(ArmyRoute.metres_to_pack(repo, Vector2i.ZERO)))
 	tune = Map3DDuelDriver.tune_of(repo)
 	for key: String in ["steal", "double", "hit"]:
 		tune[key] = 0.0

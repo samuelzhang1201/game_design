@@ -93,7 +93,7 @@ func _a_camp() -> Dictionary:
 func _another_unit(town: String) -> String:
 	for code: String in _land_units():
 		if ArmyGround.camped_by(repo, s, code) != town \
-				and ArmySystem.base_pace_km(repo, Units.row(repo, code, s)) > 0:
+				and ArmyRoute.base_pace_km(repo, Units.row(repo, code, s)) > 0:
 			return code
 	return ""
 
@@ -159,8 +159,8 @@ func test_a_unit_pays_the_mark_of_its_own_value() -> void:
 	for code: String in [a, b]:
 		var reg := Units.row(repo, code, s)
 		var st: Dictionary = s.regiments[code]
-		var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, s))
-		base[code] = ArmySystem.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != "")
+		var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, s))
+		base[code] = ArmyStores.morale_mark(repo, score, ArmyGround.seated_in(repo, s, code) != "")
 		st["morale"] = int(base[code])
 	ArmySystem.settle_month(repo, s)
 	assert_eq(int(s.regiments[a]["morale"]), mini(int(base[a]) + 2, 100), "A heads for its mark + 2")
@@ -198,28 +198,28 @@ func test_pace_follows_truce_days() -> void:
 	s = SuiteData.campaign(repo, 42)
 	var code := _another_unit("")
 	var reg := Units.row(repo, code, s)
-	s.regiments[code]["supplies"] = ArmySystem.max_units(repo, ArmySystem.supply_use(repo, reg, s))
+	s.regiments[code]["supplies"] = ArmyStores.max_units(repo, ArmyStores.supply_use(repo, reg, s))
 	assert_eq(LawEffects.unit_pace_permille(repo, s, code), 1000, "truce days off: the pace untouched")
-	var off := ArmySystem.day_step_m(repo, s, code)
-	var off_km := ArmySystem.speed_km_per_day(repo, s, code)
+	var off := ArmyRoute.day_step_m(repo, s, code)
+	var off_km := ArmyRoute.speed_km_per_day(repo, s, code)
 	_put(s, LawSystem.UNIT_PREFIX + code, "truce_days", "on", 1)
 	assert_eq(LawEffects.unit_pace_permille(repo, s, code), 950, "truce days on: pace -50 per mille")
 	@warning_ignore("integer_division")
-	assert_eq(ArmySystem.day_step_m(repo, s, code), off * 950 / 1000, "the day's metres are 950/1000 of off")
-	assert_almost_eq(ArmySystem.speed_km_per_day(repo, s, code), off_km * 0.95, 0.0001, "the shown pace agrees")
+	assert_eq(ArmyRoute.day_step_m(repo, s, code), off * 950 / 1000, "the day's metres are 950/1000 of off")
+	assert_almost_eq(ArmyRoute.speed_km_per_day(repo, s, code), off_km * 0.95, 0.0001, "the shown pace agrees")
 	# the estimate is the march: a town some five days off
-	var home: Vector2 = ArmySystem.position_of(repo, s, reg)
-	var want := 5.0 * float(ArmySystem.day_step_m(repo, s, code)) / float(ArmySystem.metres_per_pack_px(repo))
+	var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
+	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(ArmyRoute.metres_per_pack_px(repo))
 	var dest := home
 	for b: String in repo.burgs:
 		var at := Vector2(float(repo.burgs[b]["x"]), float(repo.burgs[b]["y"]))
 		if String(repo.burgs[b]["kingdom_code"]) == realm \
 				and absf(at.distance_to(home) - want) < absf(dest.distance_to(home) - want):
 			dest = at
-	var promised := ArmySystem.march_days_between(repo, s, code, home, dest)
-	ArmySystem.set_march(repo, s, code, dest)
+	var promised := ArmyRoute.march_days_between(repo, s, code, home, dest)
+	ArmyRoute.set_march(repo, s, code, dest)
 	assert_eq(LawSystem.value(repo, s, "truce_days", code), "on", "it carries its law on the march")
-	var n := ArmySystem.days_out(repo, s, code)
+	var n := ArmyRoute.days_out(repo, s, code)
 	assert_gt(n, 3, "a march of days")
 	assert_eq(n, promised, "one figure before and after the order")
 	var engine := TickEngine.new(repo)
@@ -390,9 +390,9 @@ func test_leaving_a_camp_copies_what_it_read() -> void:
 	_put(s, LawSystem.UNIT_PREFIX + c, "truce_days", "off", 3)
 	assert_eq(LawSystem.value(repo, s, "plunder", c), "allow", "in camp it reads the camp")
 	var reg := Units.row(repo, c, s)
-	var home: Vector2 = ArmySystem.position_of(repo, s, reg)
-	ArmySystem.set_march(repo, s, c, home + Vector2(30.0, 0.0))
-	assert_eq(ArmySystem.order_of(repo, s, c), ArmySystem.ORDER_MARCH)
+	var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
+	ArmyRoute.set_march(repo, s, c, home + Vector2(30.0, 0.0))
+	assert_eq(ArmyRoute.order_of(repo, s, c), ArmySystem.ORDER_MARCH)
 	assert_eq(ArmyGround.camped_by(repo, s, c), "", "on the march")
 	assert_eq(_entry(s, LawSystem.UNIT_PREFIX + c, "plunder"), {"value": "allow", "decree_id": 2},
 		"it took the camp's plunder law with it")

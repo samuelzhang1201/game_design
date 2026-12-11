@@ -52,11 +52,11 @@ static func paused_day(repo: DataRepository) -> GameState:
 	state.day = 16
 	var host: Dictionary = repo.raid_hosts[0]
 	var mine := String(state.regiments.keys()[0])
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
 		Units.row(repo, mine, state)))
-	var home_px := ArmySystem.metres_to_pack(repo, at)
+	var home_px := ArmyRoute.metres_to_pack(repo, at)
 	var foe_px := Vector2(home_px.x + 0.2, home_px.y)
-	var foe_m := ArmySystem.pack_to_metres(repo, foe_px)
+	var foe_m := ArmyRoute.pack_to_metres(repo, foe_px)
 	host["appear_day"] = state.absolute_day() - 10
 	host["start_x"] = int(round(foe_px.x))
 	host["start_y"] = int(round(foe_px.y))

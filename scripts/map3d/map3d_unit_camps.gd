@@ -79,7 +79,7 @@ func sync(layer: Node3D, ctx: Map3DContext, code: String, _piece: Dictionary, _x
 		camps[code] = camp
 	var node: Node3D = camps[code]
 	var site: Dictionary = state["site"]
-	var at := ctx.to_world(ArmySystem.metres_to_pack(ctx.repo,
+	var at := ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo,
 		Vector2i(int(site["x_m"]), int(site["y_m"]))))
 	# A turn by the regiment must not move an already pitched camp either.
 	var layout_key := [at, k]

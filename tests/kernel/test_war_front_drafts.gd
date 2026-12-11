@@ -28,13 +28,13 @@ func _near(v: Vector2, want: Vector2, what := "") -> void:
 
 func _mine() -> String:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, r) > 0:
+		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
 			return String(r["regiment_code"])
 	return ""
 
 
 func _front_draft(s: GameState, code: String, dx_px: float) -> Dictionary:
-	var here := ArmySystem.position_of(repo, s, Units.row(repo, code, s))
+	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	WarDrafts.plant(repo, s, code, WarDrafts.MARCH, here + Vector2(dx_px, 0), [], -1, "", 0,
 		{"stance": "hold", "facing": 90}, "f1")
 	return WarDrafts.of(s, code)
@@ -49,9 +49,9 @@ func _deliver(s: GameState) -> void:
 
 func _arrive(s: GameState, code: String) -> void:
 	for day in 60:
-		if ArmySystem.order_of(repo, s, code) != ArmySystem.ORDER_MARCH:
+		if ArmyRoute.order_of(repo, s, code) != ArmySystem.ORDER_MARCH:
 			return
-		ArmySystem.march_day(repo, s)
+		ArmyMarch.march_day(repo, s)
 		BattleSystem.settle_stances(s)
 
 
@@ -84,7 +84,7 @@ func test_the_draft_stands_for_a_march_and_a_hold_on_one_courier() -> void:
 func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> void:
 	var s := SuiteData.campaign(repo, 71)
 	var code := _mine()
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, code, s)))
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
 	s.king_state["x_m"] = at.x
 	s.king_state["y_m"] = at.y
 	s.metrics["treasury"] = 1000.0
@@ -108,7 +108,7 @@ func test_local_arrival_hold_keeps_its_march_link_and_new_stance_order_id() -> v
 func test_a_halt_with_a_hold_takes_it_at_once() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _mine()
-	var here := ArmySystem.position_of(repo, s, Units.row(repo, code, s))
+	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	WarDrafts.plant(repo, s, code, WarDrafts.GARRISON, here, [], -1, "", 0, {"stance": "hold", "facing": 270}, "f1")
 	var reqs := WarDrafts.requests_from(repo, s, code, WarDrafts.of(s, code))
 	assert_eq(reqs.map(func(r: ActionRequest) -> String: return r.action_code), ["ARMY_GARRISON", "ARMY_STANCE"])
@@ -122,7 +122,7 @@ func test_a_halt_with_a_hold_takes_it_at_once() -> void:
 	assert_eq(int(s.regiments[code]["facing_deg"]), 270)
 	BattleSystem.settle_stances(s)
 	assert_eq(String(s.regiments[code]["stance"]), "hold")
-	_near(ArmySystem.facing_of(s, code), Vector2(0, -1), "faces north")
+	_near(ArmyRoute.facing_of(s, code), Vector2(0, -1), "faces north")
 
 
 func test_the_hold_waits_for_the_arrival() -> void:
@@ -139,14 +139,14 @@ func test_the_hold_waits_for_the_arrival() -> void:
 	assert_eq(String(e["stance"]), "steady")
 	assert_false(e.has("stance_next"))
 	assert_false(e.has("facing_deg"))
-	assert_eq(ArmySystem.facing_of(s, code), Vector2.ZERO, "no facing while marching")
+	assert_eq(ArmyRoute.facing_of(s, code), Vector2.ZERO, "no facing while marching")
 	_arrive(s, code)
 	assert_eq(String(e["order"]), ArmySystem.ORDER_GARRISON, "arrived and holding its ground")
 	assert_false(e.has("hold_after"))
 	assert_eq(int(e["facing_deg"]), 90)
 	assert_eq(String(e["stance"]), "hold", "settled at the day's end")
-	_near(ArmySystem.facing_of(s, code), Vector2(0, 1), "faces south")
-	_near(ArmySystem.piece_heading(repo, s, code), Vector2(0, 1), "the piece turns to it")
+	_near(ArmyRoute.facing_of(s, code), Vector2(0, 1), "faces south")
+	_near(ArmyRoute.piece_heading(repo, s, code), Vector2(0, 1), "the piece turns to it")
 
 
 func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
@@ -160,7 +160,7 @@ func test_a_newer_march_drops_the_hold_and_a_newer_stance_wins() -> void:
 	var e: Dictionary = s.regiments[code]
 	assert_true(e.has("hold_after"))
 	# (a) a plain march delivered mid-way: no front
-	var here := ArmySystem.position_of(repo, s, Units.row(repo, code, s))
+	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
 	actions.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": here.x + 25.0, "y": here.y}), s)
 	_deliver(s)
 	assert_false(e.has("hold_after"))

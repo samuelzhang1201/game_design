@@ -230,7 +230,7 @@ static func unit_mark(repo: DataRepository, state: GameState, code: String) -> i
 
 ## `code`'s pace under the camp laws, per mille: 1000 plus its `pace` rows for
 ## the values it follows (truce days on: -50). 1000 for a fleet or a unit not
-## the realm's. ArmySystem.day_step_m and speed_km_per_day multiply by it.
+## the realm's. ArmyRoute.day_step_m and speed_km_per_day multiply by it.
 static func unit_pace_permille(repo: DataRepository, state: GameState, code: String) -> int:
 	if not _bound(repo, state, code):
 		return 1000

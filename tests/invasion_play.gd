@@ -114,16 +114,16 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 
 
 ## Sends a unit of the player's to `at` (whole metres) as if its march had
-## been carried out, through the kernel: ordered there (ArmySystem.set_march_m:
+## been carried out, through the kernel: ordered there (ArmyRoute.set_march_m:
 ## it leaves its camp and seat), standing on the point, then halted
 ## (set_garrison), so it settles as an arrival does (ArmyGround.settle: an
 ## empty seat of a town there, else a camp slot round it).
 static func arrive(repo: DataRepository, s: GameState, code: String, at: Vector2i) -> void:
-	ArmySystem.set_march_m(repo, s, code, at)
+	ArmyRoute.set_march_m(repo, s, code, at)
 	var e: Dictionary = s.regiments[code]
 	e["x_m"] = at.x
 	e["y_m"] = at.y
-	ArmySystem.set_garrison(repo, s, code)
+	ArmyRoute.set_garrison(repo, s, code)
 
 
 ## Takes the player's whole land army out of a test's way: every land unit
@@ -169,7 +169,7 @@ static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i
 			s.town_seat.erase(t)
 	if order != ArmySystem.ORDER_GARRISON:
 		return
-	var town := ArmySystem.town_at(repo, ArmySystem.metres_to_pack(repo, at))
+	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, at))
 	var k := String(Units.row(repo, code, s).get("kingdom_code", ""))
 	if town != "" and ArmyGround.holds(repo, s, k, town) and ArmyGround.seat_of(repo, s, town) == "":
 		s.town_seat[town] = code

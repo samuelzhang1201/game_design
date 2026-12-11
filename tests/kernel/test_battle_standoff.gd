@@ -429,7 +429,7 @@ func test_field_battle_forms_stands_off_closes_then_fights() -> void:
 		assert_eq(state.rng.to_dict(), rng, "no round, no draw (day %d)" % state.absolute_day())
 		widest = maxi(widest, absi(Units.at_m(repo, state, String(battle.att[0])).x
 			- Units.at_m(repo, state, String(battle.def[0])).x))
-		ArmySystem.eat_day(repo, state)
+		ArmyStores.eat_day(repo, state)
 		state.day += 1
 	assert_true(battle.get("standoff", false))
 	assert_gt(widest, 3000, "the lines stood the stand-off gap apart")

@@ -73,7 +73,7 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	var before_a := int(f.state.regiments[f.a].supplies)
 	var before_b := int(f.state.regiments[f.b].supplies)
 	var reg := Units.row(f.repo, f.a, f.state)
-	var bite := ArmySystem.day_bite(ArmySystem.supply_use(f.repo, reg, f.state), f.state.day)
+	var bite := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, reg, f.state), f.state.day)
 	@warning_ignore("integer_division")
 	var extra := (bite * int(f.repo.battle_orders.attack.extra_supply_permille) + 999) / 1000
 	var expected: int = BattleSystem.unit_strength(f.repo, f.state, f.a, Callable(), true, [f.enemy]).power \
@@ -334,7 +334,7 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	preload("res://tests/invasion_play.gd").place(f.repo, f.state, f.enemy, at, ArmySystem.ORDER_STANDBY)
 	f.battle.actions.def.kind = "retreat"
 	var reg := Units.row(f.repo, f.a, f.state)
-	var bite := ArmySystem.day_bite(ArmySystem.supply_use(f.repo, reg, f.state), f.state.day)
+	var bite := ArmyStores.day_bite(ArmyStores.supply_use(f.repo, reg, f.state), f.state.day)
 	var food := int(f.state.regiments[f.a].supplies)
 	var restored := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	var events: Array = []

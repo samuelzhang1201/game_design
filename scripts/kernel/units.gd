@@ -45,7 +45,7 @@ static func at_m(repo: DataRepository, state: GameState, code: String) -> Vector
 	var e := record(state, code)
 	if e.has("x_m"):
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
-	return ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, row(repo, code, state)))
+	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, row(repo, code, state)))
 
 ## Every live land unit can be contacted, including a withdrawing host: a
 ## row that is not a fleet, a record, and men fit to fight.

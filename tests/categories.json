@@ -11,7 +11,7 @@
       "patterns": ["tests/kernel/test_invasion_end_to_end.gd", "tests/kernel/test_sighting_invasion.gd", "tests/kernel/test_army_clearance.gd", "tests/kernel/test_raid.gd", "tests/kernel/test_siege.gd"]
     },
     "kernel-military": {
-      "ci_batches": 6,
+      "ci_batches": 4,
       "reason": "Army, battle, movement, supply, conduct and field-order functional contracts, including formula and local save tests.",
       "patterns": ["tests/kernel/test_army_*.gd", "tests/kernel/test_battle_*.gd", "tests/kernel/test_camp_*.gd", "tests/kernel/test_conduct_*.gd", "tests/kernel/test_courier_*.gd", "tests/kernel/test_march_*.gd", "tests/kernel/test_military_*.gd", "tests/kernel/test_prisoner_*.gd", "tests/kernel/test_supply_*.gd", "tests/kernel/test_war_*.gd", "tests/kernel/test_enemy_*.gd", "tests/kernel/test_foe_*.gd", "tests/kernel/test_siege*.gd", "tests/kernel/test_sighting*.gd", "tests/kernel/test_raid*.gd", "tests/kernel/test_forage.gd", "tests/kernel/test_desertion.gd", "tests/kernel/test_defeat.gd", "tests/kernel/test_recruitment.gd", "tests/kernel/test_scouting.gd", "tests/kernel/test_roster_guard.gd"]
     },
@@ -21,12 +21,13 @@
     },
     "kernel-core": {
       "reason": "Remaining functional kernel/data/story contracts, local determinism and save-format assertions. Expensive content above overrides this fallback.",
-      "patterns": ["tests/kernel/test_*.gd"]
+      "patterns": ["tests/kernel/test_*.gd"],
+      "ci_batches": 2
     },
     "map3d": {"reason": "Map rendering, asset and interaction contracts; sorted together to preserve hover/picker setup order.", "patterns": ["tests/map3d/test_*.gd"], "ci_batches": 3},
-    "ui": {"reason": "Screen and session bridge functional contracts, and the layer guard over all of scripts/ (every scripts/ and scene route selects ui).", "patterns": ["tests/ui/test_*.gd", "tests/test_layers.gd"], "ci_batches": 3},
+    "ui": {"reason": "Screen and session bridge functional contracts, and the layer guard over all of scripts/ (every scripts/ and scene route selects ui).", "patterns": ["tests/ui/test_*.gd", "tests/test_layers.gd"], "ci_batches": 6},
     "ledger3d": {"reason": "Ledger layout, assets and interaction contracts.", "patterns": ["tests/ledger3d/test_*.gd"]},
-    "war_room": {"reason": "War room drawing and interaction contracts.", "patterns": ["tests/war_room/test_*.gd"]}
+    "war_room": {"reason": "War room drawing and interaction contracts.", "patterns": ["tests/war_room/test_*.gd"], "ci_batches": 2}
   },
   "routes": [
     {"patterns": ["scripts/ui/*", "scenes/screens/*", "scenes/hud/*", "scenes/panels/*"], "categories": ["ui", "map3d", "ledger3d", "war_room"]},

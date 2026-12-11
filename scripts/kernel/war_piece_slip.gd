@@ -4,7 +4,7 @@ extends RefCounted
 ## 棋子的tooltip显示基本战斗数据): the unit the piece stands for (one piece a
 ## unit, spec 2026-10-07-army-split-and-ground §5.4; `lines` still lists several
 ## when given them) with its arm and heads, its defend and attack on the
-## ground where it stands now (ArmySystem.power), its readiness and morale, and
+## ground where it stands now (ArmyPower.power), its readiness and morale, and
 ## its supplies with the days they last ("Supplies 1,240 (≈ 18 days)") —
 ## and a supply line broken because its town lies ahead of it, its name in
 ## rubric (`SupplyLines.slip_words`). Pure and read-only; only the player's own regiments are pieces.
@@ -23,15 +23,15 @@ static func reading(repo: DataRepository, state: GameState, codes: Array) -> Arr
 			st = ArmySystem.starting_state(repo, reg)
 		var heads := ArmySystem.living_count(repo, state, code)
 		var supplies := int(st.get("supplies", 0))
-		var use := ArmySystem.supply_use(repo, reg, state)
+		var use := ArmyStores.supply_use(repo, reg, state)
 		out.append({"code": code, "label": String(reg.get("label", code)),
 			"arm": MapObjects.regiment_arm(repo, reg), "naval": String(reg.get("is_naval", "0")) == "1",
 			"heads": heads, "fit": ArmySystem.fit_count(repo, state, code),
-			"defend": ArmySystem.power(repo, state, code, "defend"),
-			"attack": ArmySystem.power(repo, state, code, "attack"),
+			"defend": ArmyPower.power(repo, state, code, "defend"),
+			"attack": ArmyPower.power(repo, state, code, "attack"),
 			"readiness": ArmySystem.bars_of(repo, state, code).x,
 			"morale": int(st.get("morale", 0)), "supplies": supplies,
-			"days": ArmySystem.days_in_hand(supplies, use) if use > 0 else -1,
+			"days": ArmyStores.days_in_hand(supplies, use) if use > 0 else -1,
 			"line_broken": SupplyLines.slip_words(repo, state, code)})
 	return out
 

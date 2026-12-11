@@ -28,11 +28,11 @@ func _naval_codes() -> Array:
 
 func test_the_float_is_deterministic_bounded_and_monthly() -> void:
 	var spread := int(repo.bal("army_float_permille"))
-	var a := ArmySystem.float_factor(repo, "x", "cavalry", 3)
-	assert_eq(a, ArmySystem.float_factor(repo, "x", "cavalry", 3))
+	var a := ArmyPower.float_factor(repo, "x", "cavalry", 3)
+	assert_eq(a, ArmyPower.float_factor(repo, "x", "cavalry", 3))
 	var changed := false
 	for t in range(4, 12):
-		var f := ArmySystem.float_factor(repo, "x", "cavalry", t)
+		var f := ArmyPower.float_factor(repo, "x", "cavalry", t)
 		assert_between(f, 1000 - spread, 1000 + spread)
 		changed = changed or f != a
 	assert_true(changed, "the value moves month to month")
@@ -49,16 +49,16 @@ func test_training_grades_at_their_edges() -> void:
 func test_power_follows_training_morale_and_wounds() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code: String = _land_codes()[0]
-	var base := ArmySystem.power(repo, s, code, "defend")
+	var base := ArmyPower.power(repo, s, code, "defend")
 	assert_gt(base, 0)
 	s.regiments[code]["training"] = 90
-	var drilled := ArmySystem.power(repo, s, code, "defend")
+	var drilled := ArmyPower.power(repo, s, code, "defend")
 	assert_gt(drilled, base)
 	# training factor 500+10*10=600 -> 500+10*90=1400; each power is a whole ceiling
 	# (~128 -> ~297 here), so one point either way moves the ratio by up to ~0.02
 	assert_almost_eq(float(drilled) / float(base), 1400.0 / 600.0, 0.02)
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", ArmySystem.fit_count(repo, s, code)).has("error"))
-	assert_eq(ArmySystem.power(repo, s, code, "defend"), 0, "a regiment of wounded has no power")
+	assert_eq(ArmyPower.power(repo, s, code, "defend"), 0, "a regiment of wounded has no power")
 
 ## Regression (2026-09-17 review): power's n * fit / heads step used
 ## to truncate to 0 whenever an arm's fit heads were fewer than the
@@ -75,10 +75,10 @@ func test_the_smallest_fleet_has_power_and_training_still_raises_it() -> void:
 		if heads < smallest_heads:
 			smallest = code
 			smallest_heads = heads
-	var base := ArmySystem.power(repo, s, smallest, "defend")
+	var base := ArmyPower.power(repo, s, smallest, "defend")
 	assert_gt(base, 0, "even the smallest fleet has power")
 	s.regiments[smallest]["training"] = 90
-	var drilled := ArmySystem.power(repo, s, smallest, "defend")
+	var drilled := ArmyPower.power(repo, s, smallest, "defend")
 	assert_gt(drilled, base, "raising training raises its power")
 
 func test_strength_grades_against_the_mean_of_its_kind() -> void:
@@ -117,10 +117,10 @@ func test_a_lone_kind_is_average() -> void:
 func test_battle_odds_placeholder() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var codes := _land_codes()
-	var odds := ArmySystem.battle_odds(repo, s, codes[0], codes[1])
+	var odds := ArmyPower.battle_odds(repo, s, codes[0], codes[1])
 	assert_between(odds, 0.0, 1.0)
 	s.regiments[codes[0]]["training"] = 100
-	assert_gt(ArmySystem.battle_odds(repo, s, codes[0], codes[1]), odds, "a better drilled attacker has better odds")
+	assert_gt(ArmyPower.battle_odds(repo, s, codes[0], codes[1]), odds, "a better drilled attacker has better odds")
 
 ## Power is read where the regiment stands NOW (军事单位的
 ## 地理位置数据跟随单位移动变动): a column marched behind walls fights with
@@ -129,7 +129,7 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var code: String = _land_codes()[0]
 	var reg := Units.row(repo, code)
-	var home_works := ArmySystem.works_of(repo, reg)
+	var home_works := ArmyTerrain.works_of(repo, reg)
 	# a town of the realm with other works than the regiment's quarters
 	var target := ""
 	var burgs := repo.burgs.keys()
@@ -146,16 +146,16 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	assert_ne(target, "", "the realm has a walled town")
 	var at := Vector2(float(repo.burgs[target]["x"]), float(repo.burgs[target]["y"]))
 	var s := SuiteData.campaign(repo, 7)
-	var home := ArmySystem.power(repo, s, code, "defend")
-	var m := ArmySystem.pack_to_metres(repo, at)
+	var home := ArmyPower.power(repo, s, code, "defend")
+	var m := ArmyRoute.pack_to_metres(repo, at)
 	var entry: Dictionary = s.regiments[code]
 	entry["x_m"] = m.x
 	entry["y_m"] = m.y
 	entry["dest_x_m"] = m.x
 	entry["dest_y_m"] = m.y
-	assert_eq(ArmySystem.held_town_of(repo, reg, s), target)
+	assert_eq(ArmyTerrain.held_town_of(repo, reg, s), target)
 	_seat(s, code, target)   # the works are the seat's (spec 2026-10-07-army-split-and-ground §4.1)
-	var moved := ArmySystem.power(repo, s, code, "defend")
+	var moved := ArmyPower.power(repo, s, code, "defend")
 	# The same unit quartered there by the roster, with the same state.
 	var s2 := SuiteData.campaign(repo, 7)
 	var row2: Dictionary = s2.army_roster[code]
@@ -163,7 +163,7 @@ func test_power_reads_the_ground_the_regiment_stands_on_now() -> void:
 	row2["y"] = str(at.y)
 	(s2.regiments[code] as Dictionary).erase("x_m")
 	_seat(s2, code, target)
-	assert_eq(moved, ArmySystem.power(repo, s2, code, "defend"))
+	assert_eq(moved, ArmyPower.power(repo, s2, code, "defend"))
 	assert_ne(moved, home, "other works change its power")
 
 ## `code` holds `town`'s seat in `s`, and no other.
@@ -178,8 +178,8 @@ func test_power_is_power_on_its_own_ground() -> void:
 	for code: String in _land_codes():
 		var reg := Units.row(repo, code)
 		for stance in ["defend", "attack"]:
-			assert_eq(ArmySystem.power(repo, s, code, stance),
-				ArmySystem.power_on(repo, s, code, stance, ArmySystem.terrain_of(repo, reg, s), ArmySystem.works_of(repo, reg, s)),
+			assert_eq(ArmyPower.power(repo, s, code, stance),
+				ArmyPower.power_on(repo, s, code, stance, ArmyTerrain.terrain_of(repo, reg, s), ArmyTerrain.works_of(repo, reg, s)),
 				"%s %s" % [code, stance])
 
 func test_archers_alone_on_hills_by_the_terrain_table() -> void:
@@ -191,14 +191,14 @@ func test_archers_alone_on_hills_by_the_terrain_table() -> void:
 		row[arm] = "0"
 	row["archers"] = "800"
 	assert_false(Personnel.replace(r, s, code, 800).has("error"))
-	var plains_d := ArmySystem.power_on(r, s, code, "defend", "plains", "")
-	var plains_a := ArmySystem.power_on(r, s, code, "attack", "plains", "")
+	var plains_d := ArmyPower.power_on(r, s, code, "defend", "plains", "")
+	var plains_a := ArmyPower.power_on(r, s, code, "attack", "plains", "")
 	# army_terrain.csv: hills,archers,1150,1050
-	assert_almost_eq(float(ArmySystem.power_on(r, s, code, "defend", "hills", "")) / plains_d, 1.15, 0.01)
-	assert_almost_eq(float(ArmySystem.power_on(r, s, code, "attack", "hills", "")) / plains_a, 1.05, 0.01)
+	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "defend", "hills", "")) / plains_d, 1.15, 0.01)
+	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "attack", "hills", "")) / plains_a, 1.05, 0.01)
 	# army_town_defence.csv: walls,archers defend 1250, attack untouched
-	assert_almost_eq(float(ArmySystem.power_on(r, s, code, "defend", "plains", "walls")) / plains_d, 1.25, 0.01)
-	assert_eq(ArmySystem.power_on(r, s, code, "attack", "plains", "walls"), plains_a)
+	assert_almost_eq(float(ArmyPower.power_on(r, s, code, "defend", "plains", "walls")) / plains_d, 1.25, 0.01)
+	assert_eq(ArmyPower.power_on(r, s, code, "attack", "plains", "walls"), plains_a)
 
 
 func test_fit_heads_takes_the_dead_and_the_wounded() -> void:
@@ -222,11 +222,11 @@ func test_fit_permille_and_power_count_the_dead() -> void:
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", 100).has("error"))
 	assert_false(Personnel.move(repo, s, code, "fit", "dead", 50).has("error"))
 	assert_eq(ArmySystem.fit_permille(repo, s, code), 850)
-	var by_both := ArmySystem.power(repo, s, code, "defend")
+	var by_both := ArmyPower.power(repo, s, code, "defend")
 	assert_false(Personnel.move(repo, other, code, "fit", "wounded", 150).has("error"))
-	assert_eq(ArmySystem.power(repo, other, code, "defend"), by_both)
+	assert_eq(ArmyPower.power(repo, other, code, "defend"), by_both)
 	assert_false(Personnel.move(repo, dead, code, "fit", "dead", 1000).has("error"))
-	assert_eq(ArmySystem.power(repo, dead, code, "defend"), 0, "a regiment of dead has no power")
+	assert_eq(ArmyPower.power(repo, dead, code, "defend"), 0, "a regiment of dead has no power")
 	assert_eq(ArmySystem.fit_permille(repo, dead, code), 0)
 
 func test_a_fresh_regiment_has_no_dead_and_old_saves_default_to_none() -> void:
@@ -256,14 +256,14 @@ func test_the_dead_never_recover() -> void:
 func test_power_of_arms_is_worked_by_hand() -> void:
 	var arms := {"archers": 2000}
 	# 2000 * 1000 milli-heads * 950 * 600 * 875 / 1000^3 = 997,500 -> ceil to 998
-	assert_eq(ArmySystem.power_of_arms(repo, arms, 2000, 10, 75, "defend", "plains", ""), 998)
+	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "defend", "plains", ""), 998)
 	# 997,500 * 1150 / 1000 = 1,147,125 -> ceil to 1148
-	assert_eq(ArmySystem.power_of_arms(repo, arms, 2000, 10, 75, "defend", "hills", ""), 1148)
+	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "defend", "hills", ""), 1148)
 	# and behind a citadel's works: the terrain factor is 1150 * 1350 / 1000 = 1552,
 	# 997,500 * 1552 / 1000 = 1,548,120 -> 1549
-	assert_eq(ArmySystem.power_of_arms(repo, arms, 2000, 10, 75, "defend", "hills", "citadel"), 1549)
+	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "defend", "hills", "citadel"), 1549)
 	# works never help the attacker: hills archers attack 1050: 1,047,375 -> 1048
-	assert_eq(ArmySystem.power_of_arms(repo, arms, 2000, 10, 75, "attack", "hills", "citadel"), 1048)
+	assert_eq(ArmyPower.power_of_arms(repo, arms, 2000, 10, 75, "attack", "hills", "citadel"), 1048)
 
 
 func test_power_on_is_power_of_arms_with_the_regiments_own_state() -> void:
@@ -275,6 +275,6 @@ func test_power_on_is_power_of_arms_with_the_regiments_own_state() -> void:
 		var reg := Units.row(repo, code, s)
 		var st: Dictionary = s.regiments[code]
 		var fit := ArmySystem.fit_count(repo, s, code)
-		assert_eq(ArmySystem.power_on(repo, s, code, "attack", "hills", "walls"),
-			ArmySystem.power_of_arms(repo, reg, fit, int(st["training"]), int(st["morale"]), "attack", "hills", "walls", code, s.tick))
+		assert_eq(ArmyPower.power_on(repo, s, code, "attack", "hills", "walls"),
+			ArmyPower.power_of_arms(repo, reg, fit, int(st["training"]), int(st["morale"]), "attack", "hills", "walls", code, s.tick))
 	repo.noble_quality["noble"]["power_permille"] = noble_power

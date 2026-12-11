@@ -42,7 +42,7 @@ func test_remote_dispatch_charges_once_and_json_retry_is_inert() -> void:
 
 func test_local_receipt_is_unit_scoped_and_costs_only_filing() -> void:
 	var f := _fixture()
-	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
+	var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	assert_true(KingSystem.can_command(f.repo, f.state, f.a))
@@ -188,7 +188,7 @@ func test_cancellation_waits_for_receipt_and_blocks_older_warrant_after_json() -
 
 func test_local_cancellation_is_a_paid_barrier_and_future_task_can_arrive() -> void:
 	var f := _fixture()
-	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
+	var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	var actions := ActionSystem.new(f.repo)

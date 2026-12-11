@@ -76,14 +76,14 @@ func test_a_markets_food_price_by_hand() -> void:
 ## A town reachable on the roads from the first market's centre, by another node.
 func _reachable_town(m: Dictionary) -> String:
 	var g := RoadGraph.of_pack(repo)
-	var start := g.nearest(ArmySystem.pack_to_metres(repo, m["at"]))
+	var start := g.nearest(ArmyRoute.pack_to_metres(repo, m["at"]))
 	var tree := g.shortest(start)
 	var reach := repo.bal("courier_offroad_max_km") * 1000.0
 	var codes: Array = repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
 		var b: Dictionary = repo.burgs[code]
-		var at := ArmySystem.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+		var at := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
 		var node := g.nearest(at)
 		if node != start and int(tree["dist"][node]) > 0 and Vector2(at).distance_to(Vector2(g.nodes[node])) <= reach:
 			return code
@@ -98,9 +98,9 @@ func test_a_pairs_gold_lies_on_every_segment_of_its_path_and_nowhere_else() -> v
 		"good": "grain", "units": 10.0, "price": 3.0}]
 	var flows := WarEconomy.trade_flows(repo)
 	var g := RoadGraph.of_pack(repo)
-	var tree := g.shortest(g.nearest(ArmySystem.pack_to_metres(repo, m["at"])))
+	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(repo, m["at"])))
 	var b: Dictionary = repo.burgs[town]
-	var goal := g.nearest(ArmySystem.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))))
+	var goal := g.nearest(ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"]))))
 	assert_eq(flows.size(), g.route(tree, goal).size(), "one entry per segment of the path")
 	for seg: Vector2i in flows:
 		assert_eq(int(flows[seg]), 30)
@@ -163,7 +163,7 @@ func test_the_trade_at_a_point_on_and_off_the_road() -> void:
 		if busiest.x < 0 or int(flows[seg]) > int(flows[busiest]):
 			busiest = seg
 	var mid_m := Vector2i((Vector2(g.nodes[busiest.x]) + Vector2(g.nodes[busiest.y])) * 0.5)
-	assert_eq(WarEconomy.trade_at(repo, ArmySystem.metres_to_pack(repo, mid_m)), int(flows[busiest]))
+	assert_eq(WarEconomy.trade_at(repo, ArmyRoute.metres_to_pack(repo, mid_m)), int(flows[busiest]))
 	assert_eq(WarEconomy.trade_at(repo, Vector2(-100000, -100000)), 0)
 
 

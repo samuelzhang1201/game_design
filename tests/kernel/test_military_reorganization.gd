@@ -150,7 +150,7 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 	var at := Vector2i.ZERO
 	for cell: Dictionary in repo.cells.values():
 		if MapTerrain.is_sea(cell):
-			at = ArmySystem.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
+			at = ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
 			break
 	state.regiments[original].x_m = at.x
 	state.regiments[original].y_m = at.y
@@ -165,7 +165,7 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 	assert_eq(state.regiments[child].x_m, at.x)
 	assert_eq(state.regiments[child].y_m, at.y)
 	assert_eq(Roster.personnel_capacity(repo, state.army_roster[child]), 0)
-	assert_eq(ArmySystem.power_of_arms(repo, state.army_roster[child], 500, 100, 100, "steady", "plains", ""), 0)
+	assert_eq(ArmyPower.power_of_arms(repo, state.army_roster[child], 500, 100, 100, "steady", "plains", ""), 0)
 	assert_false(ArmySplit.saved_sources(repo, state.army_roster[child]).has("error"))
 
 func test_completed_frozen_day_migrates_at_its_first_empty_boundary() -> void:

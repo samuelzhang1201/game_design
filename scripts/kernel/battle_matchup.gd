@@ -2,7 +2,7 @@ class_name BattleMatchup
 extends RefCounted
 ## Matchups against the arms actually faced (spec 2026-11-18-axemen-arm-design, step 2).
 ##
-## An arm's base power (ArmySystem.arm_base) is the mean of ALL its data/army/army_matchups.csv
+## An arm's base power (ArmyPower.arm_base) is the mean of ALL its data/army/army_matchups.csv
 ## rows, whoever it fights. This factor puts the situation back: for each of a unit's arms, the
 ## people-weighted mean over the opposing units' arms of its row against that arm (the attack
 ## column when it attacks, defense when it defends; a pair with no row reads the column's mean),

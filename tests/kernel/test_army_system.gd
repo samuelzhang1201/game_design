@@ -35,7 +35,7 @@ func test_a_new_campaign_seeds_only_the_players_regiments() -> void:
 	# heads x 100 / 1000 a month (scaled by the cell's height tier), times
 	# army_start_supply_days (20) of the 30 days of a month, in a 20-day load
 	@warning_ignore("integer_division")
-	assert_eq(int(entry["supplies"]), (ArmySystem.supply_use(repo, r, s) * 20 + 29) / 30)
+	assert_eq(int(entry["supplies"]), (ArmyStores.supply_use(repo, r, s) * 20 + 29) / 30)
 	assert_eq(int(entry["carry_days"]), 20)
 	assert_false(s.regiments.has(_other_code()))
 
@@ -46,11 +46,11 @@ func test_a_fresh_regiment_has_the_days_it_was_given() -> void:
 	var n := 0
 	for r: Dictionary in _mine():
 		var code := String(r["regiment_code"])
-		var use := ArmySystem.supply_use(repo, r, s)
+		var use := ArmyStores.supply_use(repo, r, s)
 		if String(r.get("is_naval", "0")) == "1" or use < 30:
 			continue
 		n += 1
-		assert_eq(ArmySystem.days_in_hand(int(s.regiments[code]["supplies"]), use), 20, code)
+		assert_eq(ArmyStores.days_in_hand(int(s.regiments[code]["supplies"]), use), 20, code)
 	assert_gt(n, 0, "some land regiment of the realm")
 
 func test_wound_recovery_is_a_share_with_a_floor_of_one() -> void:
@@ -62,24 +62,24 @@ func test_the_month_returns_wounded_and_the_days_eat_the_supplies() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var r: Dictionary = _mine().filter(func(unit: Dictionary) -> bool: return String(unit.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, unit) >= 250)[0]
 	var code := String(r["regiment_code"])
-	var use := ArmySystem.supply_use(repo, r, s)
+	var use := ArmyStores.supply_use(repo, r, s)
 	assert_false(Personnel.move(repo, s, code, "fit", "wounded", 250).has("error"))
 	s.regiments[code]["supplies"] = use + 5
 	# Morale follows the stores in hand as the month turns (spec
 	# 2026-09-30-ledger-supply-design §4); the month itself is eaten a day at
 	# a time.
 	var naval := String(r.get("is_naval", "0")) == "1"
-	var mark1 := ArmySystem.morale_mark(repo, ArmySystem.supply_score(repo, use + 5, use), false)
-	var morale1 := 70 if naval else ArmySystem.drift_morale(70, mark1, int(repo.bal("army_morale_drift_per_month")))
-	var mark2 := ArmySystem.morale_mark(repo, ArmySystem.supply_score(repo, 5, use), false)
-	var expected := morale1 if naval else ArmySystem.drift_morale(morale1, mark2, int(repo.bal("army_morale_drift_per_month")))
+	var mark1 := ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, use + 5, use), false)
+	var morale1 := 70 if naval else ArmyStores.drift_morale(70, mark1, int(repo.bal("army_morale_drift_per_month")))
+	var mark2 := ArmyStores.morale_mark(repo, ArmyStores.supply_score(repo, 5, use), false)
+	var expected := morale1 if naval else ArmyStores.drift_morale(morale1, mark2, int(repo.bal("army_morale_drift_per_month")))
 	ArmySystem.settle_month(repo, s)
 	assert_eq(ArmySystem.wounded_count(repo, s, code), 200)
 	assert_eq(int(s.regiments[code]["supplies"]), use + 5, "the month's end spends nothing itself")
 	var last := use + 5
 	for d in range(1, Calendar.DAYS_PER_TICK + 1):
 		s.day = d
-		ArmySystem.eat_day(repo, s)
+		ArmyStores.eat_day(repo, s)
 		var now := int(s.regiments[code]["supplies"])
 		assert_true(now <= last, "day %d eats, never adds" % d)
 		last = now
@@ -88,7 +88,7 @@ func test_the_month_returns_wounded_and_the_days_eat_the_supplies() -> void:
 	ArmySystem.settle_month(repo, s)
 	for d in range(1, Calendar.DAYS_PER_TICK + 1):
 		s.day = d
-		ArmySystem.eat_day(repo, s)
+		ArmyStores.eat_day(repo, s)
 	assert_eq(int(s.regiments[code]["supplies"]), 0, "supplies stop at zero")
 	assert_eq(int(s.regiments[code]["morale"]), expected, "morale follows the stores (spec 2026-09-30-ledger-supply-design §4)")
 
@@ -97,11 +97,11 @@ func test_a_day_bites_its_share_and_the_month_sums_exactly() -> void:
 	for use: int in [0, 1, 29, 30, 31, 1000, 12345]:
 		var total := 0
 		for d in range(1, Calendar.DAYS_PER_TICK + 1):
-			var b := ArmySystem.day_bite(use, d)
+			var b := ArmyStores.day_bite(use, d)
 			assert_true(b >= 0)
 			total += b
 		assert_eq(total, use, "a month of %d" % use)
-	assert_eq(ArmySystem.day_bite(300, 1), 10, "a steady rate: 300 a month is 10 a day")
+	assert_eq(ArmyStores.day_bite(300, 1), 10, "a steady rate: 300 a month is 10 a day")
 
 
 ## The map's yellow bar is the stores against a full train, so it falls every day.
@@ -110,19 +110,19 @@ func test_the_yellow_bar_falls_day_by_day() -> void:
 	# the first land unit that eats at least a unit every day
 	var r: Dictionary = {}
 	for u: Dictionary in _mine():
-		if String(u.get("is_naval", "0")) != "1" and ArmySystem.supply_use(repo, u) >= Calendar.DAYS_PER_TICK:
+		if String(u.get("is_naval", "0")) != "1" and ArmyStores.supply_use(repo, u) >= Calendar.DAYS_PER_TICK:
 			r = u
 			break
 	assert_false(r.is_empty(), "the realm has a unit that eats every day")
 	var code := String(r["regiment_code"])
-	var use := ArmySystem.supply_use(repo, r, s)
+	var use := ArmyStores.supply_use(repo, r, s)
 	# the carried days in whole units, rounded UP so the bar reads full
 	@warning_ignore("integer_division")
-	s.regiments[code]["supplies"] = (use * ArmySystem.carry_of(repo, s.regiments[code]) + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK
+	s.regiments[code]["supplies"] = (use * ArmyStores.carry_of(repo, s.regiments[code]) + Calendar.DAYS_PER_TICK - 1) / Calendar.DAYS_PER_TICK
 	var bar := ArmySystem.bars_of(repo, s, code).y
 	assert_eq(bar, 1000, "a full load")
 	s.day = 1
-	ArmySystem.eat_day(repo, s)
+	ArmyStores.eat_day(repo, s)
 	assert_lt(ArmySystem.bars_of(repo, s, code).y, bar, "one day later it has fallen")
 
 
@@ -130,8 +130,8 @@ func test_supply_use_is_the_base_scaled_by_the_cells_height_tier() -> void:
 	var r: Dictionary = _mine()[0]
 	var heads := int(MapObjects.regiment_size(repo, r))
 	@warning_ignore("integer_division")  # the formula's own whole per-mille
-	assert_eq(ArmySystem.supply_use(repo, r),
-		heads * 100 * int(ArmySystem.height_tier(repo, r)["supply_permille"]) / 1_000_000)
+	assert_eq(ArmyStores.supply_use(repo, r),
+		heads * 100 * int(ArmyTerrain.height_tier(repo, r)["supply_permille"]) / 1_000_000)
 
 func test_wounded_never_exceed_the_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)

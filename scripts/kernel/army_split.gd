@@ -114,8 +114,8 @@ static func make(repo: DataRepository, unpartitioned := false) -> Dictionary:
 		if gun_count > 0:
 			gun_sources[k].append(_source_part(repo, row, "artillery", gun_count))
 		var at := Vector2(float(row["x"]), float(row["y"]))
-		var town := _held(repo, ArmySystem.town_at(repo, at), k)
-		var centre := ArmyGround.town_point_m(repo, town) if town != "" else ArmySystem.pack_to_metres(repo, at)
+		var town := _held(repo, ArmyTerrain.town_at(repo, at), k)
+		var centre := ArmyGround.town_point_m(repo, town) if town != "" else ArmyRoute.pack_to_metres(repo, at)
 		if not home.has(k):
 			home[k] = {"town": town, "centre": centre, "province_code": String(row.get("province_code", ""))}
 		var armed := 0
@@ -161,7 +161,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 	var taken := ArmyGround.new_taken(repo)
 	for row: Dictionary in roster.values():
 		if String(row.get("is_naval", "0")) != "1":
-			ArmyGround.take(taken, ArmySystem.pack_to_metres(repo, Vector2(float(row.x), float(row.y))), ArmyGround.arm_radius(repo, MapObjects.regiment_arm(repo, row)))
+			ArmyGround.take(taken, ArmyRoute.pack_to_metres(repo, Vector2(float(row.x), float(row.y))), ArmyGround.arm_radius(repo, MapObjects.regiment_arm(repo, row)))
 	for code: String in roster.keys():
 		var source: Dictionary = roster[code]
 		var arm := MapObjects.regiment_arm(repo, source)
@@ -194,7 +194,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 				left -= take
 				if int(part.equipment_count) == 0: part_index += 1
 			if i > 0 and row.get("is_naval", "0") != "1":
-				_place(repo, row, ArmySystem.pack_to_metres(repo, Vector2(float(source.x), float(source.y))), arm, taken, String(row.camp_town))
+				_place(repo, row, ArmyRoute.pack_to_metres(repo, Vector2(float(source.x), float(source.y))), arm, taken, String(row.camp_town))
 			roster[child] = row
 	return {}
 
@@ -249,7 +249,7 @@ static func _place(repo: DataRepository, unit: Dictionary, centre: Vector2i, arm
 
 
 static func put(repo: DataRepository, unit: Dictionary, p_m: Vector2i) -> void:
-	var px := ArmySystem.metres_to_pack(repo, p_m)
+	var px := ArmyRoute.metres_to_pack(repo, p_m)
 	unit["x"] = "%.3f" % px.x
 	unit["y"] = "%.3f" % px.y
 

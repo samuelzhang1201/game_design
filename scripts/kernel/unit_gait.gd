@@ -46,7 +46,7 @@ static func refresh(repo: DataRepository, state: GameState, code: String, entry:
 		entry.erase("gait")
 		gait = {}
 	if not gait.is_empty() or String(entry.get("order", "")) != ArmySystem.ORDER_MARCH \
-			or ArmySystem.is_naval(repo, state, code):
+			or ArmyRoute.is_naval(repo, state, code):
 		return
 	# The reason to run first, the commander second: whether he runs walks the whole personnel
 	# ledger (MilitaryCommanders.eligible_for_unit), and this is asked of every marching unit
@@ -76,7 +76,7 @@ static func key_point(repo: DataRepository, state: GameState, code: String, entr
 	if state.foes.has(code) or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 		return ""
 	var dest := Vector2i(int(entry.get("dest_x_m", 0)), int(entry.get("dest_y_m", 0)))
-	var town := ArmySystem.town_at(repo, ArmySystem.metres_to_pack(repo, dest))
+	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, dest))
 	if town == "" or not ArmyTasks.known_town(repo, state, town):
 		return ""
 	for sight: Dictionary in state.sightings.values():
@@ -86,7 +86,7 @@ static func key_point(repo: DataRepository, state: GameState, code: String, entr
 				or int(sight.get("men", 0)) <= 0 or age < 0 or age > int(repo.bal("ghost_keep_days")):
 			continue
 		var point := Vector2i(int(sight.get("x_m", 0)), int(sight.get("y_m", 0)))
-		if ArmySystem.town_at(repo, ArmySystem.metres_to_pack(repo, point)) == town:
+		if ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, point)) == town:
 			return town
 	return ""
 
@@ -148,7 +148,7 @@ static func run_bite(repo: DataRepository, state: GameState, code: String, base_
 
 
 ## Whether this substep runs: a saved run gait the unit can afford, paid now out
-## of `entry` (ArmySystem.march_day_saved scales the step by run_step_m).
+## of `entry` (ArmyMarch.march_day_saved scales the step by run_step_m).
 static func pays_run(repo: DataRepository, state: GameState, code: String, entry: Dictionary,
 		substeps: int) -> bool:
 	if String(entry.get("gait", {}).get("mode", "")) != "run":
@@ -156,5 +156,5 @@ static func pays_run(repo: DataRepository, state: GameState, code: String, entry
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
 		return false
-	var base := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
+	var base := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
 	return run_substep(repo, entry, base, run_bite(repo, state, code, base), substeps)

@@ -236,7 +236,7 @@ func test_abandoned_food_has_single_source_and_collection_conserves_it() -> void
 	assert_eq(int(caches[key].amount), 25)
 	BattleSystem.start_retreat(f.repo, f.state, foe, f.battle)
 	assert_eq(int(caches[key].amount), 25, "retreat replay creates no second cache")
-	var capacity := ArmySystem.max_units(f.repo, ArmySystem.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state))
+	var capacity := ArmyStores.max_units(f.repo, ArmyStores.supply_use(f.repo, Units.row(f.repo, f.code, f.state), f.state))
 	f.state.regiments[f.code].supplies = capacity - 20
 	var event: Dictionary = BattleEvents.offer(f.repo, f.state, 430).decision
 	assert_eq(event.food_source, key)
