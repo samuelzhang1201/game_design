@@ -2998,7 +2998,7 @@ where the player's machine has one. A bundled Chinese face is an art decision
 | Before | After |
 |---|---|
 | `data/council/templates.csv`'s 197 lines read in English in every language | each is a line of `locale/en.po` (`council.template.<key>.<trait or any>.<n>.text`); `TemplateVoicer.line_for` reads its row with `Words.data_line`, so a language's table translates it |
-| — | `data/words.csv`: the mirrored columns; `DataRepository.key_words` keys each row (`WORDS_KEY`); `tools/data_words.py` writes the lines; `test_words` checks every mirrored cell against its line |
+| — | `data/words/words.csv`: the mirrored columns; `DataRepository.key_words` keys each row (`WORDS_KEY`); `tools/data_words.py` writes the lines; `test_words` checks every mirrored cell against its line |
 | `tools/scene_words.py` read and wrote `en.po` itself | both generators use `tools/po_table.py` |
 
 ### Breaking changes for anyone with work in progress

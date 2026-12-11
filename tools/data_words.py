@@ -1,6 +1,6 @@
 """Writes the authored data columns the translation table mirrors into locale/en.po.
 
-data/words.csv lists them: `table` (a data table, found through data/tables.csv),
+data/words/words.csv lists them: `table` (a data table, found through data/tables.csv),
 `key` (the key columns joined by "|"; `#` counts the rows before with the same
 values), `columns` (the mirrored columns, "|"-joined) and `prefix`. A cell's line
 is `<prefix>.<key parts>.<column>`, each part lower case with other characters
@@ -31,10 +31,10 @@ def _rows(path: str) -> list:
 
 
 def mirrored() -> dict:
-    """{prefix: {key: English}} for every row of data/words.csv."""
+    """{prefix: {key: English}} for every row of data/words/words.csv."""
     folders = {r["table"]: r["folder"] for r in _rows(os.path.join(DATA, "tables.csv"))}
     out = {}
-    for m in _rows(os.path.join(DATA, "words.csv")):
+    for m in _rows(os.path.join(DATA, folders["words"], "words.csv")):
         table, prefix = m["table"], m["prefix"]
         lines, seen = out.setdefault(prefix + ".", {}), {}
         for r in _rows(os.path.join(DATA, folders[table], table + ".csv")):
@@ -60,7 +60,7 @@ def main() -> int:
             print(k)
         return 1 if bad else 0
     for prefix, want in groups.items():
-        po_table.write(prefix, want, "an authored data cell, by table, row and column (data/words.csv; tools/data_words.py)")
+        po_table.write(prefix, want, "an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)")
         print(len(want), "lines under", prefix)
     return 0
 

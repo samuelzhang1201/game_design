@@ -93,7 +93,7 @@ static func word(prefix: String, code: String) -> String:
 	return String(TranslationServer.translate(prefix + "." + code))
 
 
-## An authored cell of a data row the translation table mirrors (data/words.csv,
+## An authored cell of a data row the translation table mirrors (data/words/words.csv,
 ## DataRepository.key_words): the current language's line for the row's key
 ## and `column`, its realm names filled in; the cell as it stands when the
 ## row has no key or the table no line (a fixture's row).

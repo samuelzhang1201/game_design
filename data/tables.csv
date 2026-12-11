@@ -126,3 +126,4 @@ battle,battle_events
 battle,battle_event_choices
 army,game_arms
 army,game_arm_starts
+words,words

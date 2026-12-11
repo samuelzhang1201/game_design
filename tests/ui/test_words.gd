@@ -144,14 +144,14 @@ func test_every_scene_text_is_a_line_of_the_table() -> void:
 	assert_eq(offences, [], "run tools/scene_words.py after changing a scene's text")
 
 
-## Every mirrored data cell (data/words.csv) is the English table's line under
+## Every mirrored data cell (data/words/words.csv) is the English table's line under
 ## its row's key, word for word as authored, and the table holds no other line
 ## under a mirrored prefix; a template reads its line in the current language.
 func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	var table := _table()
 	var offences: Array = []
 	var keys := {}
-	for m: Dictionary in DataRepository.parse_csv("res://data/words.csv", ["table", "key", "columns", "prefix"]):
+	for m: Dictionary in DataRepository.parse_csv(DataRepository.table_path("res://data", "words"), ["table", "key", "columns", "prefix"]):
 		var rows: Array = repo.get(String(m["table"]))
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
 		for row: Dictionary in rows:

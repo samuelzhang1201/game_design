@@ -1564,7 +1564,7 @@ func _fill_row_realms(r: Dictionary) -> void:
 	for col: String in authored:
 		r[col] = fill_realms(String(authored[col]))
 
-## The authored columns the translation table mirrors (<dir>/words.csv: table,
+## The authored columns the translation table mirrors (data/words/words.csv: table,
 ## key, columns, prefix; I18N.md §4, "Data"). Each row of a listed table gets
 ## its line's key under WORDS_KEY: the prefix, then each key column's value in
 ## lower case ("any" when empty) — `#` is the row's count among the rows
@@ -1573,7 +1573,7 @@ func _fill_row_realms(r: Dictionary) -> void:
 ## locale/en.po. False with last_error when the manifest names a table or a
 ## column the repository does not hold.
 func key_words(dir: String) -> bool:
-	for m: Dictionary in parse_csv(dir + "/words.csv", ["table", "key", "columns", "prefix"]):
+	for m: Dictionary in parse_csv(table_path(dir, "words"), ["table", "key", "columns", "prefix"]):
 		var table := String(m["table"])
 		var rows: Variant = get(table)
 		if not (rows is Array):
