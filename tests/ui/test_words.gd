@@ -144,20 +144,37 @@ func test_every_scene_text_is_a_line_of_the_table() -> void:
 	assert_eq(offences, [], "run tools/scene_words.py after changing a scene's text")
 
 
-## Every language's table holds the same lines as the English one (I18N.md §4):
-## a language a player may choose (GameSettings.languages) never reads a key
-## raw for want of a line.
-func test_every_table_holds_the_english_lines() -> void:
-	var english: Array = _table().keys().filter(func(k: String) -> bool: return k != "")
-	english.sort()
+## A language's table holds no line the English one lacks, and each of its
+## lines fills the same placeholders as the English line (I18N.md §4): a line
+## a table lacks reads in English (the fallback), a line it holds never names
+## a param the code does not hand it.
+func test_every_table_matches_the_english_lines() -> void:
+	var english := _table()
+	var slot := RegEx.create_from_string("\\{(\\w+)\\}")
 	for file: String in ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()):
+		if file == EN:
+			continue
 		var tr := load(file) as Translation
 		assert_not_null(tr, file + " loads")
 		if tr == null:
 			continue
-		var ids: Array = Array(tr.get_message_list()).filter(func(k: String) -> bool: return k != "")
-		ids.sort()
-		assert_eq(ids, english, file + " holds the English table's lines")
+		var extra: Array = []
+		var slots_differ: Array = []
+		for k: StringName in tr.get_message_list():
+			var key := String(k)
+			if key == "":
+				continue
+			if not english.has(key):
+				extra.append(key)
+				continue
+			var want: Array = slot.search_all(String(english[key])).map(func(m: RegExMatch) -> String: return m.get_string(1))
+			var have: Array = slot.search_all(String(tr.get_message(k))).map(func(m: RegExMatch) -> String: return m.get_string(1))
+			want.sort()
+			have.sort()
+			if want != have:
+				slots_differ.append(key)
+		assert_eq(extra, [], file + " holds no line the English table lacks")
+		assert_eq(slots_differ, [], file + " fills the English lines' placeholders")
 
 
 ## Every key the code names is in the English table; every line of the table
@@ -369,3 +386,18 @@ func test_a_scene_reads_its_texts_in_the_current_language() -> void:
 	TranslationServer.set_locale(was)
 	TranslationServer.remove_translation(other)
 	bar.free()
+
+
+## The Chinese table is loaded and a choice of it reads its lines (I18N step
+## 24f): a line it holds reads in Chinese, a line it lacks falls back to
+## English, a count still fills its slot.
+func test_the_chinese_table_reads_its_lines_and_falls_back() -> void:
+	assert_has(GameSettings.languages(), "zh", "locale/zh.po is listed and loads")
+	var was := TranslationServer.get_locale()
+	TranslationServer.set_locale("zh")
+	assert_eq(Words.say(null, null, "ui.settings.language_name"), "中文")
+	assert_eq(Words.say(null, null, "ui.settings.language", {"name": Words.say(null, null, "ui.settings.language_name")}), "语言：中文")
+	assert_eq(Words.say(null, null, "ui.report.none"), "No detailed battle report has been delivered or witnessed locally.",
+		"a line the table lacks reads in English")
+	assert_eq(Words.text(null, null, Msg.make("words.days", {"n": 3})), "3 天")
+	TranslationServer.set_locale(was)

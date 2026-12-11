@@ -65,7 +65,7 @@ start_game={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://locale/en.po")
+locale/translations=PackedStringArray("res://locale/en.po", "res://locale/zh.po")
 locale/fallback="en"
 
 [physics]
