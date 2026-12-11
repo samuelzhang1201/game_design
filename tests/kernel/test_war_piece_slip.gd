@@ -26,15 +26,15 @@ func test_a_regiments_reading_is_its_own_figures_and_days_in_hand() -> void:
 	state.regiments[code]["supplies"] = 600
 	assert_false(People.move(repo, state, code, "fit", "wounded", 10, "slip_wounded").has("error"))
 	var r: Dictionary = WarPieceSlip.reading(repo, state, [code])[0]
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	assert_gt(use, 0)
 	assert_eq(int(r["supplies"]), 600)
 	@warning_ignore("integer_division")
 	assert_eq(int(r["days"]), 600 * 30 / use, "units x 30 / the month's use, whole days")
 	assert_eq(int(r["heads"]), ArmySystem.headcount(repo, reg))
 	assert_eq(int(r["fit"]), ArmySystem.headcount(repo, reg) - 10)
-	assert_eq(int(r["defend"]), ArmySystem.power(repo, state, code, "defend"), "on the ground where it stands")
-	assert_eq(int(r["attack"]), ArmySystem.power(repo, state, code, "attack"))
+	assert_eq(int(r["defend"]), ArmyPower.power(repo, state, code, "defend"), "on the ground where it stands")
+	assert_eq(int(r["attack"]), ArmyPower.power(repo, state, code, "attack"))
 	assert_eq(int(r["readiness"]), ArmySystem.bars_of(repo, state, code).x)
 
 

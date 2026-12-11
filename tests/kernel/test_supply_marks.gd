@@ -77,25 +77,25 @@ func _flowing_line(state: GameState) -> Array:
 		if String(reg.get("is_naval", "0")) == "1" or ArmyGround.seated_in(repo, state, String(c)) != "":
 			continue
 		var camp := String(state.regiments[c].get("camp_town", ""))
-		var home := ArmySystem.position_of(repo, state, reg)
+		var home := ArmyRoute.position_of(repo, state, reg)
 		for step: Vector2 in [Vector2.ZERO, Vector2(40.0, 0.0), Vector2(-40.0, 0.0), Vector2(0.0, 40.0), Vector2(0.0, -40.0)]:
 			var cell := MapEconomy.cell_at(repo, home + step)
 			if cell < 0 or MapTerrain.is_water(repo.cells[cell]):
 				continue
-			var mm := ArmySystem.pack_to_metres(repo, home + step)
+			var mm := ArmyRoute.pack_to_metres(repo, home + step)
 			state.regiments[c]["x_m"] = mm.x
 			state.regiments[c]["y_m"] = mm.y
 			state.regiments[c]["camp_town"] = ""
-			var town := _eligible_town(state, String(c)) if ArmySystem.held_town_of(repo, reg, state) == "" else ""
+			var town := _eligible_town(state, String(c)) if ArmyTerrain.held_town_of(repo, reg, state) == "" else ""
 			if town != "":
 				state.supply_lines[String(c)] = SupplyLines.new_record(town, 1000, 1)
 				state.supply_lines[String(c)]["state"] = SupplyLines.FLOWING
 				for o in codes:
 					if o != c:
-						var use := ArmySystem.supply_use(repo, Units.row(repo, String(o)), state)
-						state.regiments[o]["supplies"] = ArmySystem.max_units(repo, use) + use
+						var use := ArmyStores.supply_use(repo, Units.row(repo, String(o)), state)
+						state.regiments[o]["supplies"] = ArmyStores.max_units(repo, use) + use
 				return [String(c), town]
-		var back := ArmySystem.pack_to_metres(repo, home)
+		var back := ArmyRoute.pack_to_metres(repo, home)
 		state.regiments[c]["x_m"] = back.x
 		state.regiments[c]["y_m"] = back.y
 		state.regiments[c]["camp_town"] = camp
@@ -154,7 +154,7 @@ func test_a_brigand_on_a_regiments_road_shows_in_its_line_and_robs_its_day() -> 
 	state.regiments[target]["supplies"] = 0
 	state.town_stock[town] = {"crown": 100000, "lord": 0, "house": 0}
 	TownStores.sync_metrics(repo, state)
-	var send := ArmySystem.day_bite(ArmySystem.supply_use(repo, Units.row(repo, target), state), 5)
+	var send := ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, target), state), 5)
 	SupplyLines.day_step(repo, state)
 	@warning_ignore("integer_division")
 	assert_eq(int(state.regiments[target]["supplies"]), send * (1000 - int(line["loss_permille"])) / 1000)
@@ -172,7 +172,7 @@ func test_a_fleet_pays_no_mark_toll() -> void:
 		var reg := Units.row(repo, code)
 		if String(reg.get("is_naval", "0")) != "1":
 			continue
-		var at := ArmySystem.position_of(repo, state, reg)
+		var at := ArmyRoute.position_of(repo, state, reg)
 		var m := _mark_of("pirates")
 		repo.markers[m["code"]]["x"] = str(at.x + 2.0)
 		repo.markers[m["code"]]["y"] = str(at.y)

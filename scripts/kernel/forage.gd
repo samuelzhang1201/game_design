@@ -111,10 +111,10 @@ static func cut_permille(repo: DataRepository, state: GameState, code: String) -
 static func need_of(repo: DataRepository, state: GameState, code: String) -> int:
 	var entry: Dictionary = state.regiments.get(code, {})
 	var reg := Units.row(repo, code, state)
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	@warning_ignore("integer_division")  # whole supplies
-	var carried := ArmySystem.carry_of(repo, entry) * use / Calendar.DAYS_PER_TICK
-	return maxi(0, mini(ArmySystem.max_units(repo, use), carried) - int(entry.get("supplies", 0)))
+	var carried := ArmyStores.carry_of(repo, entry) * use / Calendar.DAYS_PER_TICK
+	return maxi(0, mini(ArmyStores.max_units(repo, use), carried) - int(entry.get("supplies", 0)))
 
 
 ## {code: units}: the day's yield split by need among `codes`, each capped at

@@ -75,37 +75,37 @@ func test_height_makes_mountains_and_hills() -> void:
 	var high := float(repo.army_height_supply.filter(func(r: Dictionary) -> bool: return r["tier"] == "hills")[0]["min_height"])
 	var m := _land_cell(func(c: Dictionary) -> bool: return float(c["height"]) >= peak)
 	if m >= 0:
-		assert_eq(ArmySystem.terrain_of(repo, _at_cell(m)), "mountains")
+		assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(m)), "mountains")
 	var h := _land_cell(func(c: Dictionary) -> bool: return float(c["height"]) >= high and float(c["height"]) < peak)
 	assert_gte(h, 0, "the pack has hills")
-	assert_eq(ArmySystem.terrain_of(repo, _at_cell(h)), "hills")
+	assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(h)), "hills")
 
 func test_low_ground_takes_its_biomes_terrain() -> void:
 	var high := float(repo.army_height_supply.filter(func(r: Dictionary) -> bool: return r["tier"] == "hills")[0]["min_height"])
 	var f := _land_cell(func(c: Dictionary) -> bool: return float(c["height"]) < high and int(c["biome_id"]) == 6)
 	assert_gte(f, 0, "the pack has low deciduous forest")
-	assert_eq(ArmySystem.terrain_of(repo, _at_cell(f)), "forest")
-	assert_eq(Words.text(repo, null, ArmySystem.terrain_label(repo, _at_cell(f))).begins_with("Forest"), true)
+	assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(f)), "forest")
+	assert_eq(Words.text(repo, null, ArmyTerrain.terrain_label(repo, _at_cell(f))).begins_with("Forest"), true)
 
 func test_a_fleet_is_at_sea() -> void:
 	var id := _land_cell(func(_c: Dictionary) -> bool: return true)
-	assert_eq(ArmySystem.terrain_of(repo, _at_cell(id, true)), "sea")
+	assert_eq(ArmyTerrain.terrain_of(repo, _at_cell(id, true)), "sea")
 
 func _row(key: String, stance: String) -> int:
 	return int((repo.army_terrain[key] as Dictionary)[stance])
 
 func test_the_modifier_table() -> void:
-	assert_eq(ArmySystem.terrain_factor(repo, "mountains", "cavalry", "defend", ""), _row("mountains|cavalry", "defend"))
-	assert_eq(ArmySystem.terrain_factor(repo, "mountains", "cavalry", "attack", ""), _row("mountains|cavalry", "attack"))
+	assert_eq(ArmyTerrain.terrain_factor(repo, "mountains", "cavalry", "defend", ""), _row("mountains|cavalry", "defend"))
+	assert_eq(ArmyTerrain.terrain_factor(repo, "mountains", "cavalry", "attack", ""), _row("mountains|cavalry", "attack"))
 	assert_false(repo.army_terrain.has("plains|cavalry"))
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "cavalry", "attack", ""), 1000, "a missing row is 1000")
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "cavalry", "attack", ""), 1000, "a missing row is 1000")
 	var walls := int((repo.army_town_defence["walls|infantry"] as Dictionary)["defend"])
 	assert_gt(walls, 1000, "walls help")
-	assert_eq(ArmySystem.terrain_factor(repo, "plains", "infantry", "defend", "walls"), walls, "walls on open ground")
+	assert_eq(ArmyTerrain.terrain_factor(repo, "plains", "infantry", "defend", "walls"), walls, "walls on open ground")
 	var jungle := _row("jungle|infantry", "defend")
 	@warning_ignore("integer_division")  # the formula's own whole per-mille
-	assert_eq(ArmySystem.terrain_factor(repo, "jungle", "infantry", "defend", "walls"), jungle * walls / 1000)
-	assert_eq(ArmySystem.terrain_factor(repo, "jungle", "infantry", "attack", "walls"), _row("jungle|infantry", "attack"),
+	assert_eq(ArmyTerrain.terrain_factor(repo, "jungle", "infantry", "defend", "walls"), jungle * walls / 1000)
+	assert_eq(ArmyTerrain.terrain_factor(repo, "jungle", "infantry", "attack", "walls"), _row("jungle|infantry", "attack"),
 		"walls only help the defender")
 
 ## The province a regiment is in follows it: read from the
@@ -121,17 +121,17 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 			break
 	var code := String(reg["regiment_code"])
 	var home := String(reg["province_code"])
-	assert_eq(ArmySystem.province_of(repo, s, reg), home, "at its quarters, the pack's province")
+	assert_eq(ArmyTerrain.province_of(repo, s, reg), home, "at its quarters, the pack's province")
 	var cell := _land_cell(func(c: Dictionary) -> bool:
 		var p := MapManors.province_of(repo, int(c["cell_id"]), s)
 		return p != "" and p != home)
 	assert_ne(cell, -1)
 	var there := MapManors.province_of(repo, cell, s)
-	var m := ArmySystem.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
+	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 	var entry: Dictionary = s.regiments[code]
 	entry["x_m"] = m.x
 	entry["y_m"] = m.y
-	assert_eq(ArmySystem.province_of(repo, s, reg), there)
+	assert_eq(ArmyTerrain.province_of(repo, s, reg), there)
 	var label := String(repo.provinces[there]["label"])
 	assert_has(MapObjects.army_card(repo, code, s)["fields"], ["quartered_in", label],
 		"the card names the province it is in now")
@@ -139,6 +139,6 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 func test_a_fleet_keeps_its_home_province() -> void:
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) == "1":
-			assert_eq(ArmySystem.province_of(repo, null, r), String(r["province_code"]))
+			assert_eq(ArmyTerrain.province_of(repo, null, r), String(r["province_code"]))
 			return
 	pending("the realm has no fleet")

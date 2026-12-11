@@ -145,14 +145,14 @@ static func export_all(repo: DataRepository, out_path: String) -> Dictionary:
 	if meta.is_empty(): return {"status": "error", "error": "missing built-world calibration"}
 	var view_h := 1600.0
 	var ref_m := Map3DGeometry.distance_for_bar(repo, meta, repo.bal("map3d_zoom_start_scale"), view_h)
-	var ratio := float(meta.m_per_px) / float(ArmySystem.metres_per_pack_px(repo))
+	var ratio := float(meta.m_per_px) / float(ArmyRoute.metres_per_pack_px(repo))
 	var attack_bones := {"infantry": ["cc_weapon.r"], "artillery": ["cc_weapon.r"], "axemen": ["cc_weapon.r"], "heavy_infantry": ["cc_weapon.r"], "militia": ["cc_weapon.r"],
 		"cavalry": ["cc_weapon.r"], "royal": ["Sword"], "archers": ["cc_arrow"]}
 	var rows: Dictionary = {}
 	var hashes: Dictionary = {}
 	for path: String in [GameArt.ARMY_MODELS, world_path, "res://data/screens/map3d/army_art.csv",
 		"res://scripts/map3d/map3d_units.gd", "res://scripts/map3d/map3d_geometry.gd",
-		"res://scripts/map3d/map3d_formation.gd", "res://scripts/kernel/army_system.gd",
+		"res://scripts/map3d/map3d_formation.gd", "res://scripts/kernel/army_route.gd",
 		"res://data/screens/map3d/balance.csv", "res://data/world/maps.csv", "res://tools/units3d/measure_unit_bodies.gd"]:
 		_hash_dependencies(path, hashes)
 	for arm: String in ["infantry", "archers", "cavalry", "artillery", "royal", "axemen", "heavy_infantry", "militia"]:

@@ -11,7 +11,7 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 	for w: Dictionary in out["finished"]:
 		said.append(Words.say(data, state, "ui.news.built", {"what": __building(data, w), "where": MapManors.label_of(data, int(w["cell"]))}))
 	for code: String in out.get("arrived", []):
-		var arrived: Variant = ArmySystem.arrival_headline(data, state, code)
+		var arrived: Variant = ArmyMarch.arrival_headline(data, state, code)
 		if not Msg.is_blank(arrived):
 			said.append(Words.text(data, state, arrived))
 	said.append_array(Words.each(data, state, CourierSystem.news(data, out.get("couriers", []))))

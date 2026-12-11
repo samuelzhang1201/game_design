@@ -286,11 +286,11 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	var codes: Array = []   # two land units on the laid sheet that may march
 	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
-		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
 	assert_eq(codes.size(), 2)
-	var start := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
+	var start := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
 	var to := _land_near(screen, start)
 	view.plan_input().order_drawn.emit(codes, PackedVector2Array([start, start.lerp(to, 0.5), to]), 0.01)
 	var menu := screen.orders()
@@ -335,10 +335,10 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	var codes: Array = []   # two land units on the laid sheet that may march
 	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
-		if not bool(q["naval"]) and ArmySystem.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
-	var start := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
+	var start := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
 	var to := _land_near(screen, start)
 	view.plan_input().order_drawn.emit(codes, PackedVector2Array([start, to]), 0.01)
 	var panel := screen.orders().shown_confirm()
@@ -454,7 +454,7 @@ func test_an_order_on_the_map_sets_the_rooms_draft_aside_and_says_so() -> void:
 	session.clock.set_speed(0)
 	var code := String(_land_piece(r.war_room_screen())["code"])
 	session.run(&"plant_draft", [code, "march", _land_near(r.war_room_screen(),
-		ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))])
+		ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code, session.kernel.state)))])
 	r.war_room_screen().close(false)
 	await wait_process_frames(1)
 	var heard: Array = []
@@ -537,7 +537,7 @@ func test_the_margin_keeps_its_buttons_while_the_list_stands_and_refills_on_reop
 			far = i
 			break
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
-	var m := ArmySystem.pack_to_metres(session.kernel.data, (WarSheets.series(session.kernel.data)[far]["rect"] as Rect2).get_center())
+	var m := ArmyRoute.pack_to_metres(session.kernel.data, (WarSheets.series(session.kernel.data)[far]["rect"] as Rect2).get_center())
 	session.fixture(func(s: GameState) -> void: s.regiments[mover]["x_m"] = m.x)
 	session.fixture(func(s: GameState) -> void: s.regiments[mover]["y_m"] = m.y)
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
@@ -668,7 +668,7 @@ func _room_with_a_draft() -> GameRoot:
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var code := String(_land_piece(r.war_room_screen())["code"])
-	session.run(&"plant_draft", [code, "march", ArmySystem.position_of(session.kernel.data, session.kernel.state,
+	session.run(&"plant_draft", [code, "march", ArmyRoute.position_of(session.kernel.data, session.kernel.state,
 		Units.row(session.kernel.data, code, session.kernel.state)) + Vector2(10, 0)])
 	return r
 
@@ -1043,17 +1043,17 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	for reg: Dictionary in mine:
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
-		var reg_at := ArmySystem.position_of(session.kernel.data, session.kernel.state, reg)
+		var reg_at := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 		var sheet := WarSheets.sheet_of(session.kernel.data, reg_at + Vector2(4.5, -1.25))
 		var rect: Rect2 = WarSheets.series(session.kernel.data)[sheet]["rect"]
 		var shared := mine.any(func(o: Dictionary) -> bool:
 			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
-				and rect.has_point(ArmySystem.position_of(session.kernel.data, session.kernel.state, o)))
+				and rect.has_point(ArmyRoute.position_of(session.kernel.data, session.kernel.state, o)))
 		# and in open ground: a neighbour within a plinth's reach of the drawn point
 		# would spread this piece off it (the 4400 m camp pitch, spec 2026-10-14-unit-clearance)
 		var crowded := mine.any(func(o: Dictionary) -> bool:
 			return String(o["regiment_code"]) != String(reg["regiment_code"]) \
-				and ArmySystem.position_of(session.kernel.data, session.kernel.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
+				and ArmyRoute.position_of(session.kernel.data, session.kernel.state, o).distance_to(reg_at + Vector2(4.5, -1.25)) < 6.0)
 		if shared and not crowded:
 			code = String(reg["regiment_code"])
 			engine = reg_at
@@ -1061,7 +1061,7 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	assert_ne(code, "", "some sheet holds two of our regiments")
 	# on the march: a regiment quartered in a town stands as its garrison's piece
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march(session.kernel.data, st, code, engine + Vector2(40.0, 0.0)))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(session.kernel.data, st, code, engine + Vector2(40.0, 0.0)))
 	var drawn := engine + Vector2(4.5, -1.25)   # mid-day: part of a day's march ahead
 	screen.drawn_source = func() -> Dictionary: return {code: drawn}
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
@@ -1081,7 +1081,7 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 			# every unit at its own kernel spot (the seat's is its town's point),
 			# or stepped aside on the table from a neighbour sharing it (spec
 			# 2026-10-07-army-split-and-ground §5.4: war_spread_max_m at most)
-			var want := ArmySystem.position_of(session.kernel.data, session.kernel.state, reg)
+			var want := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 			var off := (at[c] as Vector2) - want
 			assert_lte(maxf(absf(off.x), absf(off.y)), reach + 0.001,
 				"a regiment the map does not name stands at the engine's spot")

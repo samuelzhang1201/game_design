@@ -248,7 +248,7 @@ func test_supply_shortfall_cannot_pay_for_a_charge() -> void:
 	var f := _fixture()
 	f.state.day = 29   # whole monthly food has a positive bite on its final day
 	var reg := Units.row(f.repo, f.a, f.state)
-	assert_gt(ArmySystem.day_bite(ArmySystem.supply_use(f.repo, reg, f.state), 30), 0)
+	assert_gt(ArmyStores.day_bite(ArmyStores.supply_use(f.repo, reg, f.state), 30), 0)
 	f.state.regiments[f.a].supplies = 0
 	_move(f)
 	assert_eq(_context(f).kind, "melee")

@@ -9,7 +9,7 @@ extends RefCounted
 ## Map3DSupplyBroken's dark dashed road, and none while
 ## the regiments are hidden. While a supply point is picked (the view's
 ## supply_pick, burg -> Msg.ok() lit or the reason it is greyed), a ring round each
-## realm town at its reach — the ground a click names it by (ArmySystem.town_at)
+## realm town at its reach — the ground a click names it by (ArmyTerrain.town_at)
 ## — and the chosen town's road dashed (supply_preview, pack px). Looks:
 ## scenes/map3d/materials/lines/supply_*.tres. Never the session.
 
@@ -123,7 +123,7 @@ static func to_piece(p_ctx: Map3DContext, code: String, road: PackedVector2Array
 
 static func _ring(p_ctx: Map3DContext, burg: Dictionary) -> PackedVector2Array:
 	var c := Vector2(float(burg["x"]), float(burg["y"]))
-	var r := ArmySystem.town_reach_px(p_ctx.repo, burg)
+	var r := ArmyTerrain.town_reach_px(p_ctx.repo, burg)
 	var pts := PackedVector2Array()
 	for i in 49:
 		var a := TAU * float(i) / 48.0

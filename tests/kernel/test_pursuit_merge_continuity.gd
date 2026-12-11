@@ -92,13 +92,13 @@ func _walk_to_bound(f: Dictionary) -> void:
 	state.tick = 1
 	state.day = 10
 	state.battles.clear() # after disengagement, the received pursuit uses the ordinary march
-	ArmySystem.set_march_m(repo, state, f.p2, Vector2i(1002300, 1000000))
+	ArmyRoute.set_march_m(repo, state, f.p2, Vector2i(1002300, 1000000))
 	var tx := DayResolution.begin(state.day, false, state.absolute_day(), int(repo.bal("battle_substeps")))
 	tx["march_entries"] = {f.p2: entry.duplicate(true)}
-	tx["march_budgets"] = {f.p2: ArmySystem.day_walk_budget(repo, state, f.p2)}
+	tx["march_budgets"] = {f.p2: ArmyMarch.day_walk_budget(repo, state, f.p2)}
 	state.day_resolution = tx
 	for i: int in range(10):
-		ArmySystem.march_day_saved(repo, state, 10, i, tx["march_entries"], tx["march_budgets"])
+		ArmyMarch.march_day_saved(repo, state, 10, i, tx["march_entries"], tx["march_budgets"])
 	assert_eq(int(entry.x_m) - 1000000, 200, "the third substep clips to the remaining 46 m of the original budget")
 	assert_eq(entry.order, ArmySystem.ORDER_GARRISON)
 	assert_eq(BattleTaskSystem.current(state, f.p2).status, "bounded")
@@ -109,7 +109,7 @@ func test_alias_reissue_canonical_region_keeps_progress_but_new_limits_or_target
 	var codes: Array = f.repo.provinces.keys()
 	codes.sort()
 	f.state.regiments[f.p2]["province_code"] = String(codes[0])
-	var here := ArmySystem.province_of(f.repo, f.state, f.state.regiments[f.p2])
+	var here := ArmyTerrain.province_of(f.repo, f.state, f.state.regiments[f.p2])
 	var other := String(codes[0]) if String(codes[0]) != here else String(codes[1])
 	var region := here + "|" + other if here < other else other + "|" + here
 	_receive(f, "original", {"region": region})

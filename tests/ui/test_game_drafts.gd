@@ -10,14 +10,14 @@ func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	codes.clear()
 	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(session.kernel.data, r) > 0:
+		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	codes.sort()
 	assert_gte(codes.size(), 2, "draft tests need two march-capable land regiments")
 
 
 func _near(code: String) -> Vector2:
-	return ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code)) + Vector2(15, 0)
+	return ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code)) + Vector2(15, 0)
 
 
 func test_review_lists_each_draft_with_its_cost_and_the_total() -> void:
@@ -116,11 +116,11 @@ func test_a_seal_of_many_drafts_tells_the_screens_once() -> void:
 ## its own order before the march when sealed, and the line counts both.
 func test_a_draft_with_a_new_load_seals_the_load_then_the_march() -> void:
 	var code := String(codes[0])
-	var carry := ArmySystem.carry_of(session.kernel.data, session.kernel.state.regiments[code])
+	var carry := ArmyStores.carry_of(session.kernel.data, session.kernel.state.regiments[code])
 	var other := 30 if carry != 30 else 10
 	session.run(&"plant_draft", [code, "march", _near(code)])
 	var plain := int(session.kernel.query(&"review_drafts")["lines"][0]["gold"])
-	var wp := ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code)) + Vector2(8, 4)
+	var wp := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, code)) + Vector2(8, 4)
 	if MapEconomy.cell_at(session.kernel.data, wp) < 0:
 		wp = _near(code)
 	session.run(&"plant_draft", [code, "march", _near(code), [wp], other])

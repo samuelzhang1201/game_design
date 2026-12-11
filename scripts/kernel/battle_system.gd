@@ -40,7 +40,7 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 	var action := BattleTaskSystem.combat_action(repo, state, battle, code)
 	if action["kind"] == "attack" and action["task_id"] != "":
 		var reg := Units.row(repo, code, state)
-		var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
+		var bite := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
 		var extra := attack_supply(repo, bite)
 		if ArmySystem.fit_count(repo, state, code) <= 0 or int(Units.record(state, code).get("supplies", 0)) < bite + extra:
 			action["kind"] = "hold"
@@ -65,7 +65,7 @@ static func attack_supply(repo: DataRepository, bite: int) -> int:
 	return (bite * int(repo.battle_orders["attack"]["extra_supply_permille"]) + 999) / 1000
 
 
-## One side's power: each regiment's ArmySystem.power in the attack or defend
+## One side's power: each regiment's ArmyPower.power in the attack or defend
 ## stance on the ground it stands on, scaled by the height factor against the
 ## MEAN height of `enemy_codes` (none given: no height factor); a DEFENDING
 ## regiment's power is further scaled by its stance's defence_permille
@@ -99,13 +99,13 @@ static func unit_strength(repo: DataRepository, state: GameState, code: String, 
 	var factors: Array[Dictionary] = []
 	var enemy_m := 0
 	for enemy: String in enemy_codes:
-		enemy_m += ArmySystem.elevation_of(repo, Units.row(repo, enemy, state), state)
+		enemy_m += ArmyTerrain.elevation_of(repo, Units.row(repo, enemy, state), state)
 	if not enemy_codes.is_empty():
 		@warning_ignore("integer_division")
 		enemy_m /= enemy_codes.size()
-		var delta := ArmySystem.elevation_of(repo, Units.row(repo, code, state), state) - enemy_m
+		var delta := ArmyTerrain.elevation_of(repo, Units.row(repo, code, state), state) - enemy_m
 		factors.append({"source": "ground:height", "category": "formation_terrain",
-			"permille": ArmySystem.height_factor(repo, delta), "reason": Msg.make("battle.reason.height")})
+			"permille": ArmyTerrain.height_factor(repo, delta), "reason": Msg.make("battle.reason.height")})
 		factors.append(BattleMatchup.factor(repo, state, code, enemy_codes, attacking))
 	if not attacking:
 		var stance := String(stance_fn.call(code)) if stance_fn.is_valid() else stance_of(state, code)
@@ -406,7 +406,7 @@ static func siege_town_of(repo: DataRepository, state: GameState, code: String) 
 static func town_contact(repo: DataRepository, state: GameState, town: String, f: String) -> String:
 	if town == "":
 		return ""
-	return town_contact_at(repo, state, town, f, ArmySystem.position_of(repo, state, Units.row(repo, f, state)))
+	return town_contact_at(repo, state, town, f, ArmyRoute.position_of(repo, state, Units.row(repo, f, state)))
 
 
 ## town_contact with the foe's pack position `at` already read, and the reads
@@ -421,7 +421,7 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 	var b: Dictionary = repo.burgs[town]
 	var reach: Dictionary = scan["reach_px"]
 	if not reach.has(town):
-		reach[town] = ArmySystem.town_reach_px(repo, b)
+		reach[town] = ArmyTerrain.town_reach_px(repo, b)
 	var away := at.distance_to(Vector2(float(b["x"]), float(b["y"])))
 	if away <= float(reach[town]):
 		return town
@@ -436,7 +436,7 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 		var r_seat := ArmyGround.max_radius(repo) if seat.is_empty() else ArmyGround.unit_radius(repo, seat)
 		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
 			+ int(repo.bal("army_clearance_touch_m"))
-		if roundi(away * float(ArmySystem.metres_per_pack_px(repo))) <= limit:
+		if roundi(away * float(ArmyRoute.metres_per_pack_px(repo))) <= limit:
 			return town
 	return ""
 
@@ -444,7 +444,7 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 ## What town_contact_at reads that holds for a whole scan.
 static func contact_scan(repo: DataRepository) -> Dictionary:
 	var clearance := ArmyGround.clearance_on(repo)
-	return {"clearance": clearance, "metres_per_px": ArmySystem.metres_per_pack_px(repo),
+	return {"clearance": clearance, "metres_per_px": ArmyRoute.metres_per_pack_px(repo),
 		"touch_bound_m": 2 * ArmyGround.max_radius(repo) + int(repo.bal("army_clearance_touch_m")) if clearance else 0,
 		"reach_px": {}}
 
@@ -468,7 +468,7 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 	e["order"] = ArmySystem.ORDER_GARRISON
 	e["dest_x_m"] = int(e.get("x_m", 0))
 	e["dest_y_m"] = int(e.get("y_m", 0))
-	ArmySystem.drop_hold(e)   # caught on the road: no front (front-line ruling 3)
+	ArmyRoute.drop_hold(e)   # caught on the road: no front (front-line ruling 3)
 	if toward != Vector2i(-1, -1) and not e.has("facing_deg"):
 		e["facing_deg"] = WarFront.facing_deg(Vector2(toward - Vector2i(int(e.get("x_m", 0)), int(e.get("y_m", 0)))))
 
@@ -599,7 +599,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				var key := town + "|" + f
 				if not touch.has(key):
 					if not foe_px.has(f):
-						foe_px[f] = ArmySystem.position_of(repo, state, Units.row(repo, f, state))
+						foe_px[f] = ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
 					touch[key] = town_contact_at(repo, state, town, f, foe_px[f], scan)
 				town = String(touch[key])
 			if town == "":
@@ -759,7 +759,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 		crown_storms := false) -> Dictionary:
 	var pe := Units.record(state, p)
 	# the side that marched into a standing enemy attacks: a column that halted
-	# in front of one today (halt_day, ArmySystem._halt_before) did exactly that
+	# in front of one today (halt_day, ArmyMarch._halt_before) did exactly that
 	var marched := String(pe.get("order", "")) == ArmySystem.ORDER_MARCH \
 		or (pe.has("halt_day") and int(pe["halt_day"]) == state.absolute_day())
 	var player_attacks := crown_storms or (town == "" and marched \
@@ -769,7 +769,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 	var place := Units.at_m(repo, state, String(def[0]))
 	if town != "":
 		var bu: Dictionary = repo.burgs[town]
-		place = ArmySystem.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
+		place = ArmyRoute.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
 	var b := {"id": state.foe_next_id + 1, "att": att, "def": def, "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": place.x, "place_y_m": place.y, "town": town,
 		"deployed_day": state.absolute_day()}   # the day of contact deploys nothing; the next prepare_day does
@@ -940,7 +940,7 @@ static func settle_stances(state: GameState) -> void:
 static func place_label(repo: DataRepository, state: GameState, b: Dictionary) -> Variant:
 	if String(b["town"]) != "":
 		return String((repo.burgs.get(String(b["town"]), {}) as Dictionary).get("label", b["town"]))
-	return Intel.place_label(repo, state, ArmySystem.metres_to_pack(repo,
+	return Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo,
 		Vector2i(int(b["place_x_m"]), int(b["place_y_m"]))))
 
 
@@ -990,7 +990,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 				continue
 			var entry := Units.record(state, code)
 			var reg := Units.row(repo, code, state)
-			var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
+			var bite := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
 			var extra := attack_supply(repo, bite)
 			if ArmySystem.fit_count(repo, state, code) <= 0 or int(entry.get("supplies", 0)) < bite + extra:
 				sufficient = false
@@ -1009,7 +1009,7 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 			engaging = engaging or action["kind"] == "attack"
 			if action["kind"] == "attack" and action["task_id"] != "":
 				var reg := Units.row(repo, code, state)
-				var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, reg, state), state.day)
+				var bite := ArmyStores.day_bite(ArmyStores.supply_use(repo, reg, state), state.day)
 				costs.append({"code": code, "supplies": attack_supply(repo, bite), "reason": action["reason"]})
 	if (members.att as Array).is_empty() or (members.def as Array).is_empty():
 		engaging = false   # a side with no unit clear of its stand-off: no round, no draw
@@ -1414,7 +1414,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 		var bu: Dictionary = repo.burgs[town]
 		if MapOwnership.owner_of(repo, state, String(bu.get("province_code", ""))) != kingdom:
 			continue
-		var m := ArmySystem.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
+		var m := ArmyRoute.pack_to_metres(repo, Vector2(float(bu["x"]), float(bu["y"])))
 		if Units.within(place, m, reach):
 			continue
 		var side := BattleRules.side_of(b, code)
@@ -1445,7 +1445,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: D
 		return false
 	CampSystem.ensure_legacy(repo, state, code)
 	CampSystem.request_departure(state, code, state.absolute_day(), true)
-	ArmySystem.aim_entry(repo, e, best_m, ArmySystem.is_naval(repo, state, code))
+	ArmyRoute.aim_entry(repo, e, best_m, ArmyRoute.is_naval(repo, state, code))
 	if not ArmySystem.is_foe(state, code) and CampSystem.can_march(state, code, state.absolute_day()):
 		# a unit of the crown's leaves its camp and, holding a seat, empties it
 		# (refilled from the camp; spec 2026-10-07-army-split-and-ground §4.4)

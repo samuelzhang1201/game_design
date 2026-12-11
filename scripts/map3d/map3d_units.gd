@@ -140,7 +140,7 @@ static func day_march(repo: DataRepository, state: GameState, code: String, meta
 	var from := here if drawn.distance_to(here) > snap_m(repo, state, code, meta) else drawn
 	var via := PackedVector2Array()
 	for p: Vector2i in CourierSystem.day_path_of(repo, state, code):
-		via.append(Map3DGeometry.pack_to_world(meta, ArmySystem.metres_to_pack(repo, p)))
+		via.append(Map3DGeometry.pack_to_world(meta, ArmyRoute.metres_to_pack(repo, p)))
 	return {"from": from, "s0": share, "to": via[via.size() - 1], "via": via.slice(0, via.size() - 1)}
 
 
@@ -149,8 +149,8 @@ static func day_world_m(repo: DataRepository, state: GameState, code: String,
 		meta: Dictionary) -> float:
 	if state == null:
 		return 0.0
-	return float(ArmySystem.day_march_m(repo, state, code)) \
-		* float(meta.get("m_per_px", 50.0)) / float(ArmySystem.metres_per_pack_px(repo))
+	return float(ArmyRoute.day_march_m(repo, state, code)) \
+		* float(meta.get("m_per_px", 50.0)) / float(ArmyRoute.metres_per_pack_px(repo))
 
 
 ## How far from the kernel's spot a drawn piece may stand when its day turns

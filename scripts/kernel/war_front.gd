@@ -138,12 +138,12 @@ static func plant(repo: DataRepository, state: GameState, actions: ActionSystem,
 	var positions := {}
 	for c: Variant in codes:
 		var reg := Units.row(repo, String(c), state)
-		positions[String(c)] = Vector2(ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, reg)))
+		positions[String(c)] = Vector2(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
 	for a: Dictionary in assign(repo, stroke, codes, positions):
 		var code := String(a["code"])
-		var px := ArmySystem.metres_to_pack(repo, a["dest_m"])
+		var px := ArmyRoute.metres_to_pack(repo, a["dest_m"])
 		var hold := {"stance": HOLD_STANCE, "facing": int(a["facing_deg"])}
-		var here := ArmySystem.position_of(repo, state, Units.row(repo, code, state))
+		var here := ArmyRoute.position_of(repo, state, Units.row(repo, code, state))
 		if here.distance_to(px) <= 1.0:
 			WarDrafts.plant(repo, state, code, WarDrafts.GARRISON, px, [], -1, "", 0, hold, stroke_id)
 			out["planted"].append(code)

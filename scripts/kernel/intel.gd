@@ -273,7 +273,7 @@ static func _latest(repo: DataRepository, state: GameState, subj: Dictionary, ke
 	var qcell := int(subj.get("cell", -2))
 	if qkind == "burg":
 		qcell = int(MapEconomy.burg_cells(repo).get(String(subj.get("code", "")), -2))
-	var reach := repo.bal("intel_match_km") * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
+	var reach := repo.bal("intel_match_km") * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	var here := Vector2(float(subj.get("x", 0)), float(subj.get("y", 0)))
 	var best: Dictionary = {}
 	for m: Dictionary in state.missives:

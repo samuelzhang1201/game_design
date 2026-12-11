@@ -34,7 +34,7 @@ func _naval_code() -> String:
 
 func _land_point() -> Vector2:
 	var code := _land_code()
-	return ArmySystem.position_of(repo, state, Units.row(repo, code))
+	return ArmyRoute.position_of(repo, state, Units.row(repo, code))
 
 
 func _sea_point() -> Vector2:
@@ -48,8 +48,8 @@ func test_the_ground_alone_with_no_regiment_chosen() -> void:
 	var at := _land_point()
 	var r := WarGround.reading(repo, state, at, "")
 	assert_false(bool(r["sea"]))
-	assert_eq(r["terrain"], ArmySystem.terrain_at(repo, at))
-	assert_eq(r["road"], ArmySystem.road_at(repo, at))
+	assert_eq(r["terrain"], ArmyTerrain.terrain_at(repo, at))
+	assert_eq(r["road"], ArmyTerrain.road_at(repo, at))
 	assert_eq(r["metres"], Elevation.metres_of_cell(repo, MapEconomy.cell_at(repo, at)))
 	assert_eq(r["place"], Intel.place_label(repo, state, at))
 	assert_eq(r["regiment"], {})
@@ -75,11 +75,11 @@ func test_a_chosen_regiment_reads_its_factors_against_open_plains() -> void:
 	var seat := ArmyGround.seat_of(repo, state, town) if town != "" else ""
 	var works := String(r["works"]) if town != "" and String(r["town_holder"]) == String(Units.row(repo, code)["kingdom_code"]) \
 		and (seat == "" or seat == code) else ""
-	var plains := ArmySystem.power_on(repo, state, code, "defend", "plains", "")
+	var plains := ArmyPower.power_on(repo, state, code, "defend", "plains", "")
 	@warning_ignore("integer_division")
-	assert_eq(g["defend"], ArmySystem.power_on(repo, state, code, "defend", String(r["terrain"]), works) * 1000 / plains)
-	assert_eq(g["ground"], ArmySystem.ground_permille(repo, Units.row(repo, code), at))
-	assert_eq(g["height"], ArmySystem.height_factor(repo, int(g["delta_m"])))
+	assert_eq(g["defend"], ArmyPower.power_on(repo, state, code, "defend", String(r["terrain"]), works) * 1000 / plains)
+	assert_eq(g["ground"], ArmyTerrain.ground_permille(repo, Units.row(repo, code), at))
+	assert_eq(g["height"], ArmyTerrain.height_factor(repo, int(g["delta_m"])))
 	assert_gte(int(g["days"]), 1)
 
 
@@ -149,9 +149,9 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	# a column passing through the capital holds no ground and is no garrison
 	var through := String((cap["camped"] as Array)[0])
 	ArmySystem.ensure(repo, state)
-	ArmySystem.set_march(repo, state, through, (cap["at"] as Vector2) + Vector2(40.0, 0.0))
-	state.regiments[through]["x_m"] = ArmySystem.pack_to_metres(repo, cap["at"]).x
-	state.regiments[through]["y_m"] = ArmySystem.pack_to_metres(repo, cap["at"]).y
+	ArmyRoute.set_march(repo, state, through, (cap["at"] as Vector2) + Vector2(40.0, 0.0))
+	state.regiments[through]["x_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).x
+	state.regiments[through]["y_m"] = ArmyRoute.pack_to_metres(repo, cap["at"]).y
 	var r := WarGround.reading(repo, state, cap["at"], "")
 	var label := String(Units.row(repo, seat, state)["label"])
 	assert_eq(r["garrison"], [label], "one name: the seat's")
@@ -171,11 +171,11 @@ func test_only_the_seat_reads_the_towns_works() -> void:
 	var r := WarGround.reading(repo, state, at, "")
 	var works := String(r["works"])
 	var terrain := String(r["terrain"])
-	assert_eq(works, ArmySystem.works_of(repo, Units.row(repo, seat, state), state), "premise: the seat's works")
+	assert_eq(works, ArmyTerrain.works_of(repo, Units.row(repo, seat, state), state), "premise: the seat's works")
 	var factor := func(c: String, w: String) -> int:
 		@warning_ignore("integer_division")
-		return ArmySystem.power_on(repo, state, c, "defend", terrain, w) * 1000 \
-			/ ArmySystem.power_on(repo, state, c, "defend", "plains", "")
+		return ArmyPower.power_on(repo, state, c, "defend", terrain, w) * 1000 \
+			/ ArmyPower.power_on(repo, state, c, "defend", "plains", "")
 	assert_eq(int(WarGround.reading(repo, state, at, seat)["regiment"]["defend"]), factor.call(seat, works))
 	assert_ne(factor.call(camper, works), factor.call(camper, ""), "premise: the works would tell on the camper")
 	assert_eq(int(WarGround.reading(repo, state, at, camper)["regiment"]["defend"]), factor.call(camper, ""),
@@ -330,7 +330,7 @@ func test_a_road_carrying_trade_names_it() -> void:
 	for seg: Vector2i in flows:
 		if busiest.x < 0 or int(flows[seg]) > int(flows[busiest]):
 			busiest = seg
-	var at := ArmySystem.metres_to_pack(repo, Vector2i((Vector2(g.nodes[busiest.x]) + Vector2(g.nodes[busiest.y])) * 0.5))
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i((Vector2(g.nodes[busiest.x]) + Vector2(g.nodes[busiest.y])) * 0.5))
 	var r := WarGround.reading(repo, state, at, "")
 	assert_eq(int(r["trade"]), WarEconomy.trade_at(repo, at))
 	assert_true(_texts(r).any(func(t: String) -> bool: return t == "Trade: about %s gold a month passes" % Intel.num(int(r["trade"]))))

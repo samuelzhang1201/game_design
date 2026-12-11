@@ -46,7 +46,7 @@ func _crown() -> Array:
 
 func test_world_radius_is_the_engines_metres_over_the_packs_scale() -> void:
 	var repo := SuiteData.repo()
-	assert_eq(ArmySystem.metres_per_pack_px(repo), 1000, "the pack's measure")
+	assert_eq(ArmyRoute.metres_per_pack_px(repo), 1000, "the pack's measure")
 	assert_almost_eq(Map3DUnitScout.world_radius(repo, WORLD, 30000), 1500.0, 0.001, "cavalry")
 	assert_almost_eq(Map3DUnitScout.world_radius(repo, WORLD, 15000), 750.0, 0.001, "infantry")
 	assert_eq(int((repo.army_scouting["cavalry"] as Dictionary)["scout_km"]), 30)
@@ -104,8 +104,8 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "a standing crown unit sweeps nothing")
-	var here := ArmySystem.pack_to_metres(session.kernel.data, Vector2(float(r["x"]), float(r["y"])))
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
+	var here := ArmyRoute.pack_to_metres(session.kernel.data, Vector2(float(r["x"]), float(r["y"])))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [code], "a marching one has its fan, and only it")
 	var fan := units.get_node_or_null(Map3DUnitScout.PREFIX + code.replace(":", "_")) as MeshInstance3D
@@ -117,7 +117,7 @@ func test_only_a_marching_crown_unit_gets_a_fan() -> void:
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["order"] = ArmySystem.ORDER_STANDBY)
 	units.step(0.0)
 	assert_eq(units.scout_codes(), [], "it stops, the fan goes")
-	session.fixture(func(st: GameState) -> void: ArmySystem.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
+	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(session.kernel.data, st, code, here + Vector2i(40000, 0)))
 	units.step(0.0)
 	units.set_shown(false)
 	assert_eq(units.scout_codes(), [], "a put-away view stands no fan")

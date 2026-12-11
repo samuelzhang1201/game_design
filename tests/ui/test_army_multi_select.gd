@@ -65,7 +65,7 @@ func _marchers() -> Array:
 	var out: Array = []
 	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, _realm(), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and CourierSystem.carries_orders(r) \
-				and ArmySystem.base_pace_km(session.kernel.data, r) > 0:
+				and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			out.append(String(r["regiment_code"]))
 	return out
 
@@ -365,7 +365,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	if fleet == "":
 		return
 	# the fleet toggled in where it lies (the box takes land units only, spec §5.6)
-	v.look_at_pack(ArmySystem.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state)), AT_M)
+	v.look_at_pack(ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state)), AT_M)
 	await wait_process_frames(2)
 	var fat := _point_of(v, fleet)
 	assert_true(fat.x >= 0.0, "the fleet is on screen")

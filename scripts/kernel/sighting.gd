@@ -58,7 +58,7 @@ static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 			continue
 		var e: Dictionary = state.regiments[code]
 		out.append(Vector2i(int(e["x_m"]), int(e["y_m"])) if e.has("x_m")
-			else ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, reg)))
+			else ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
 	for t: String in TownStores.realm_towns(repo, state):
 		if ArmyGround.holds(repo, state, realm, t):
 			out.append(ArmyGround.town_point_m(repo, t))
@@ -125,7 +125,7 @@ static func scout_shape(repo: DataRepository, state: GameState, code: String) ->
 
 
 ## The sectors the crown's marching units sweep now, in code order: {code, at
-## (whole metres), heading (a unit vector, ArmySystem.heading_of), r_m, arc_deg}.
+## (whole metres), heading (a unit vector, ArmyRoute.heading_of), r_m, arc_deg}.
 ## A column with no heading (it stands on its end) sweeps none.
 static func sectors(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
@@ -138,7 +138,7 @@ static func sectors(repo: DataRepository, state: GameState) -> Array:
 		var shape := scout_shape(repo, state, code)
 		if shape.is_empty():
 			continue
-		var heading := ArmySystem.heading_of(repo, state, code)
+		var heading := ArmyRoute.heading_of(repo, state, code)
 		if heading == Vector2.ZERO:
 			continue
 		var e: Dictionary = state.regiments[code]
@@ -211,7 +211,7 @@ static func unit_at_m(repo: DataRepository, state: GameState, code: String) -> V
 	if state.foes.has(code):
 		var e: Dictionary = state.foes[code]
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
-	return ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, Units.row(repo, code, state)))
+	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## The foe units in CONTACT — within battle_contact_km of a land unit of the
@@ -466,7 +466,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 	var g: Dictionary = state.sightings.get(key, {}) if state != null else {}
 	if g.is_empty():
 		return {}
-	var at := ArmySystem.metres_to_pack(repo, Vector2i(int(g["x_m"]), int(g["y_m"])))
+	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(g["x_m"]), int(g["y_m"])))
 	var reg := Units.row(repo, model_unit(state, g), state)
 	var kingdom := String(reg.get("kingdom_code", repo.resolve_realm("raider_realm")))
 	var piece := MapObjects.army_piece(repo, reg) if not reg.is_empty() else ""

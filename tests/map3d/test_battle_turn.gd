@@ -209,7 +209,7 @@ func test_a_battle_walk_in_steps_its_turns() -> void:
 	ctx.view_size = Vector2(2560, 1600)
 	ctx.camera = Camera3D.new()
 	add_child_autofree(ctx.camera)
-	var here := ctx.to_world(ArmySystem.position_of(repo, state, Units.row(repo, foe, state)))
+	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
 	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
 	ctx.camera.look_at(Vector3(here.x, 0, here.y))
 	var layer := Map3DLayerUnits.new()

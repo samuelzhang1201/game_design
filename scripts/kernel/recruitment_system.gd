@@ -218,7 +218,7 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 	var quality := Quality.from_counts(repo, int(fit["commoner"]) + total - added_nobles, int(fit["noble"]) + added_nobles,
 		int(alive["commoner"]) - int(fit["commoner"]), int(alive["noble"]) - int(fit["noble"]))
 	var at := {"regiment_code": code, "x": repo.burgs[town]["x"], "y": repo.burgs[town]["y"], "is_naval": "1" if arm == "fleet" else "0"}
-	var food_product := int(quality["supply_milli"]) * int(repo.bal("army_supply_per_head_permille")) * int(ArmySystem.height_tier(repo, at)["supply_permille"])
+	var food_product := int(quality["supply_milli"]) * int(repo.bal("army_supply_per_head_permille")) * int(ArmyTerrain.height_tier(repo, at)["supply_permille"])
 	@warning_ignore("integer_division")
 	var food_month := maxi(1, food_product / 1_000_000_000) if food_product > 0 else 0
 	var offer := {"gold": gold, "unit_code": code, "arm": arm, "equipment": {arm: equipment},
@@ -358,7 +358,7 @@ static func _progress_refusal(repo: DataRepository, state: GameState, project: D
 			var entry: Dictionary = state.regiments[code]
 			if entry.get("order", "") == ArmySystem.ORDER_MARCH:
 				return Msg.make("order.refused.recruit_unit_absent")
-			if ArmySystem.is_naval(repo, state, code):
+			if ArmyRoute.is_naval(repo, state, code):
 				var berth := _port_berth(repo, town)
 				var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 				var reach := int(repo.bal("recruitment_port_reach_m"))
@@ -393,7 +393,7 @@ static func _complete(repo: DataRepository, state: GameState, id: String) -> Var
 				var berth := _port_berth(repo, town)
 				if berth == ArmyGround.NONE:
 					return Msg.make("army.assembly.no_berth")
-				var at := ArmySystem.metres_to_pack(repo, berth)
+				var at := ArmyRoute.metres_to_pack(repo, berth)
 				row["x"] = str(at.x)
 				row["y"] = str(at.y)
 			state.army_roster[target] = row
@@ -447,7 +447,7 @@ static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
 	var at := Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))
 	var land := MapEconomy.cell_at(repo, at)
 	if land < 0:
-		return ArmySystem.pack_to_metres(repo, at)
+		return ArmyRoute.pack_to_metres(repo, at)
 	var best := ArmyGround.NONE
 	var best_distance := -1
 	var neighbors: PackedInt32Array = repo.cells[land].get("neighbor_ids", PackedInt32Array())
@@ -457,8 +457,8 @@ static func _port_berth(repo: DataRepository, town: String) -> Vector2i:
 		var cell: Dictionary = repo.cells.get(id, {})
 		if not MapTerrain.is_sea(cell):
 			continue
-		var point := ArmySystem.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
-		var distance := MarchClearance.dist2(point, ArmySystem.pack_to_metres(repo, at))
+		var point := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
+		var distance := MarchClearance.dist2(point, ArmyRoute.pack_to_metres(repo, at))
 		if best_distance < 0 or distance < best_distance:
 			best = point
 			best_distance = distance

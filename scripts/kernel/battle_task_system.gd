@@ -398,7 +398,7 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 		why = Msg.make("army.task.pursuit_farthest", {"metres": int(progress["route_m"])})
 	var region := String(request.get("region", ""))
 	if Msg.is_blank(why) and region != "":
-		var here := ArmySystem.province_of(repo, state, Units.record(state, unit))
+		var here := ArmyTerrain.province_of(repo, state, Units.record(state, unit))
 		if not here in region.split("|"):
 			why = Msg.make("army.task.pursuit_region_edge_at", {"at": here})
 	if Msg.is_blank(why):
@@ -407,8 +407,8 @@ static func credit_pursuit(repo: DataRepository, state: GameState, unit: String,
 	var entry := Units.record(state, unit)
 	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
 		BattleSystem.halt(state, unit)
-	ArmySystem.clear_route(entry)
-	ArmySystem.drop_hold(entry)
+	ArmyRoute.clear_route(entry)
+	ArmyRoute.drop_hold(entry)
 	entry.erase("departure")
 	return true
 
@@ -502,9 +502,9 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 ## march is.
 static func aim(repo: DataRepository, state: GameState, unit: String, entry: Dictionary, to: Vector2i) -> void:
 	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH:
-		ArmySystem.aim_entry(repo, entry, to, ArmySystem.is_naval(repo, state, unit))
+		ArmyRoute.aim_entry(repo, entry, to, ArmyRoute.is_naval(repo, state, unit))
 	elif Vector2i(int(entry["x_m"]), int(entry["y_m"])) != to:
-		ArmySystem.set_march_m(repo, state, unit, to)
+		ArmyRoute.set_march_m(repo, state, unit, to)
 
 
 ## Only the recipient's own sight publishes target geometry into its saved task.

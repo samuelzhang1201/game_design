@@ -13,13 +13,13 @@ func before_each() -> void:
 	state = SuiteData.campaign(repo, 42)
 	code = ""
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, r) > 0:
+		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
 			code = String(r["regiment_code"])
 			break
 
 
 func _somewhere() -> Vector2:
-	return ArmySystem.position_of(repo, state, Units.row(repo, code, state)) + Vector2(20, 0)
+	return ArmyRoute.position_of(repo, state, Units.row(repo, code, state)) + Vector2(20, 0)
 
 
 func test_a_draft_is_planted_in_whole_metres_and_replaces_the_last() -> void:
@@ -85,20 +85,20 @@ func test_an_order_with_no_draft_says_nothing_of_drafts() -> void:
 
 
 func test_a_pencilled_halt_is_struck_when_its_column_arrives() -> void:
-	ArmySystem.set_march(repo, state, code, _somewhere())
+	ArmyRoute.set_march(repo, state, code, _somewhere())
 	WarDrafts.plant(repo, state, code, "garrison", Vector2.ZERO)
 	for i: int in 400:
-		if not ArmySystem.march_day(repo, state).is_empty():
+		if not ArmyMarch.march_day(repo, state).is_empty():
 			break
-	assert_eq(ArmySystem.order_of(repo, state, code), ArmySystem.ORDER_GARRISON, "it arrived")
+	assert_eq(ArmyRoute.order_of(repo, state, code), ArmySystem.ORDER_GARRISON, "it arrived")
 	assert_false(WarDrafts.any(state), "a halt with nothing left to halt is gone")
 
 
 func test_a_march_draft_survives_its_column_arriving() -> void:
-	ArmySystem.set_march(repo, state, code, _somewhere())
+	ArmyRoute.set_march(repo, state, code, _somewhere())
 	WarDrafts.plant(repo, state, code, "march", _somewhere() + Vector2(10, 0))
 	for i: int in 400:
-		if not ArmySystem.march_day(repo, state).is_empty():
+		if not ArmyMarch.march_day(repo, state).is_empty():
 			break
 	assert_true(WarDrafts.any(state), "a new route still stands")
 
@@ -135,7 +135,7 @@ func test_a_quiet_copy_leaves_the_live_border_caches_alone() -> void:
 
 func test_a_march_draft_carries_its_supply_town_and_runs_it_first() -> void:
 	var town: String = TownStores.realm_towns(repo, state)[0]
-	var own := ArmySystem.carry_of(repo, Units.record_or_start(repo, state, code))
+	var own := ArmyStores.carry_of(repo, Units.record_or_start(repo, state, code))
 	var carry := 10 if own != 10 else 15
 	WarDrafts.plant(repo, state, code, "march", _somewhere(), [], carry, town, 1200)
 	var d := WarDrafts.of(state, code)

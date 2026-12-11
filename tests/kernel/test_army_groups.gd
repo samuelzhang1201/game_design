@@ -31,8 +31,8 @@ func test_form_names_and_summary() -> void:
 	assert_eq(state.army_groups[String(second["id"])]["name"], "2nd Army")
 	var s := ArmyGroups.summary(repo, state, String(out["id"]))
 	assert_eq(s["men"], ArmySystem.living_count(repo, state, land[0]) + ArmySystem.living_count(repo, state, land[1]))
-	assert_eq(s["slowest_km"], minf(ArmySystem.speed_km_per_day(repo, state, land[0]),
-		ArmySystem.speed_km_per_day(repo, state, land[1])))
+	assert_eq(s["slowest_km"], minf(ArmyRoute.speed_km_per_day(repo, state, land[0]),
+		ArmyRoute.speed_km_per_day(repo, state, land[1])))
 	assert_eq(String(state.army_group_log[0]["reason"]), "test")
 
 

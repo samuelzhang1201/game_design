@@ -191,7 +191,7 @@ func test_a_seen_unit_is_refreshed_and_left_behind_as_a_ghost() -> void:
 
 func test_a_spy_leaves_a_ghost_with_his_estimate_and_day() -> void:
 	Play.place(repo, s, foe, far + Vector2i(1000, 0), ArmySystem.ORDER_STANDBY)
-	var at := ArmySystem.metres_to_pack(repo, far)
+	var at := ArmyRoute.metres_to_pack(repo, far)
 	Sighting.on_spy(repo, s, at, 0, 200)
 	var men := Sighting.men_of(repo, s, foe)
 	var g: Dictionary = s.sightings[foe]
@@ -202,14 +202,14 @@ func test_a_spy_leaves_a_ghost_with_his_estimate_and_day() -> void:
 
 func test_a_sight_beats_a_spy_the_same_day_and_a_newer_spy_beats_an_old_sight() -> void:
 	_seen_now()
-	Sighting.on_spy(repo, s, ArmySystem.metres_to_pack(repo, far), 0, 200)
+	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, far), 0, 200)
 	Sighting.update(repo, s)
 	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "seen", "seen wins the day")
-	Sighting.on_spy(repo, s, ArmySystem.metres_to_pack(repo, far), 0, 200)
+	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, far), 0, 200)
 	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "seen", "a spy the same day does not undo a sight")
 	s.day += 1
 	Play.place(repo, s, _land_unit(), far + Vector2i(-6 * r, 6 * r), ArmySystem.ORDER_STANDBY)
-	Sighting.on_spy(repo, s, ArmySystem.metres_to_pack(repo, far), 0, 200)
+	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, far), 0, 200)
 	assert_eq(Words.text(repo, s, s.sightings[foe]["source"]), "spy", "the next day's report is newer")
 
 
@@ -282,7 +282,7 @@ func test_a_destroyed_unit_takes_its_ghost_with_it() -> void:
 func test_the_ghosts_survive_a_save_and_an_old_save_has_none() -> void:
 	_seen_now()
 	Sighting.update(repo, s)
-	Sighting.on_spy(repo, s, ArmySystem.metres_to_pack(repo, nowhere), 0, 200)
+	Sighting.on_spy(repo, s, ArmyRoute.metres_to_pack(repo, nowhere), 0, 200)
 	var d := s.to_dict()
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(d)))
 	assert_eq(back.sightings, s.sightings, "the round trip")
@@ -337,7 +337,7 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	s.day += 4
 	var card := MapObjects.army_card(repo, Sighting.GHOST_CODE + foe, s)
 	assert_eq(card["code"], Sighting.GHOST_CODE + foe)
-	assert_eq(card["center"], ArmySystem.metres_to_pack(repo, far + Vector2i(r, 0)), "where it was seen, not where it is")
+	assert_eq(card["center"], ArmyRoute.metres_to_pack(repo, far + Vector2i(r, 0)), "where it was seen, not where it is")
 	var fields: Dictionary = {}
 	for f: Array in card["fields"]:
 		fields[String(f[0])] = Words.text(repo, s, f[1])

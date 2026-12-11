@@ -166,10 +166,10 @@ flowchart TD
 **每一天**（`TickEngine.advance_day`），按这个顺序：
 
 1. `MapManors.advance_works`：工程推进，完工的进 `manor_buildings`。
-2. `ArmySystem.march_day`：部队行军，到达目的地自动驻防。
+2. `ArmyMarch.march_day`：部队行军，到达目的地自动驻防。
 3. `CourierSystem.ride_day`：信使在部队行军之后走，当天送到的命令从次日起执行。
 4. `SupplyLines.day_step`：城镇给驻扎的部队补满携带量；补给线的状态、截断、送达与运费。
-5. `ArmySystem.eat_day`：部队吃掉一天的补给；`hunger_day`：存粮不足 5 天则每天掉士气；`SupplyLines.warn_day`：低粮、断粮、城镇库存告急的警告。
+5. `ArmyStores.eat_day`：部队吃掉一天的补给；`hunger_day`：存粮不足 5 天则每天掉士气；`SupplyLines.warn_day`：低粮、断粮、城镇库存告急的警告。
 6. `RealmEconomy.step_day`：把本月的经济计算分摊到当天的省份桶里。当天的补给消息合成**一封**快报（`MissiveWriter.supply_dispatch`）。
 
 **月末**（`TickEngine.advance`），先结算刚结束的月，再翻月：

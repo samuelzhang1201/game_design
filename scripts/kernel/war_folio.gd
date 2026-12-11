@@ -66,14 +66,14 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	var arms: Array = []
 	for a: Dictionary in arms_of(repo, code):
 		arms.append(Msg.make("war.folio.arm_heads", {"arm_label": _arm_label(repo, String(a["arm"])), "heads": WarRoom.group(int(a["heads"]))}))
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	var supplies := int(st["supplies"])
-	var score := ArmySystem.supply_score(repo, supplies, use)
+	var score := ArmyStores.supply_score(repo, supplies, use)
 	var stores: Variant = WarRoom.group(supplies)
 	if use > 0:
-		stores = Msg.make("war.folio.stores_days", {"stores": stores, "n": mini(ArmySystem.days_in_hand(supplies, use), 999)})
+		stores = Msg.make("war.folio.stores_days", {"stores": stores, "n": mini(ArmyStores.days_in_hand(supplies, use), 999)})
 	var rows: Array = [_row(Msg.make("war.folio.label.under_arms"), under), _row(Msg.make("war.folio.label.arms"), Msg.make("words.list", {"parts": arms})),
-		_row(Msg.make("war.folio.label.morale"), Msg.make("army.folio.morale", {"morale": int(st["morale"]), "band": ArmySystem.morale_band(repo, score)})),
+		_row(Msg.make("war.folio.label.morale"), Msg.make("army.folio.morale", {"morale": int(st["morale"]), "band": ArmyStores.morale_band(repo, score)})),
 		_row(Msg.make("war.folio.label.supplies"), stores)]
 	rows.append_array(conduct_rows(repo, state, code))
 	if state.regiments.has(code):
@@ -85,16 +85,16 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 		else:
 			rows.append(_row(Msg.make("war.folio.label.line"), Msg.make("war.folio.no_supply_point") if town == "" else Msg.make("war.folio.line", {
 				"line_state": String(line["state"]), "town": town, "km": int(line["length_km"])})))
-	rows.append(_row(Msg.make("war.folio.label.ground"), Msg.make("war.folio.ground", {"terrain": ArmySystem.terrain_label(repo, reg, state),
-		"metres": ArmySystem.elevation_of(repo, reg, state)})))
-	var order := ArmySystem.order_of(repo, state, code)
+	rows.append(_row(Msg.make("war.folio.label.ground"), Msg.make("war.folio.ground", {"terrain": ArmyTerrain.terrain_label(repo, reg, state),
+		"metres": ArmyTerrain.elevation_of(repo, reg, state)})))
+	var order := ArmyRoute.order_of(repo, state, code)
 	var shown := order
 	# the garrison is the seat's alone (spec 2026-10-07-army-split-and-ground §4.1)
 	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
 		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"
 	var said := order_word(shown)
 	if order == ArmySystem.ORDER_MARCH:
-		var dest := ArmySystem.destination_of(repo, state, code)
+		var dest := ArmyRoute.destination_of(repo, state, code)
 		var si := WarSheets.sheet_of(repo, dest)
 		var days := CourierSystem.days_to_arrival(repo, state, code)
 		said = Msg.make("army.folio.march_to", {"order": said, "n": days,
@@ -104,7 +104,7 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	@warning_ignore("integer_division")
 	var readiness := ArmySystem.bars_of(repo, state, code).x / 10
 	rows.append(_row(Msg.make("war.folio.label.pace"), Msg.make("war.folio.pace_ready", {
-		"km": "%.1f" % ArmySystem.speed_km_per_day(repo, state, code), "pct": readiness})))
+		"km": "%.1f" % ArmyRoute.speed_km_per_day(repo, state, code), "pct": readiness})))
 	return {"title": title, "rows": rows}
 
 
@@ -227,13 +227,13 @@ static func _arms(repo: DataRepository, _state: GameState, code: String, _reg: D
 
 static func _morale(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Array:
 	var st := _state_of(repo, state, code, reg)
-	var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, state))
+	var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, state))
 	var garrison := ArmyGround.seated_in(repo, state, code) != ""
 	# the camp laws it follows add their mark (laws spec §4.1), as settle_month does
 	var laws := LawEffects.unit_mark(repo, state, code)
-	var mark := clampi(ArmySystem.morale_mark(repo, score, garrison) + laws, 0, 100)
+	var mark := clampi(ArmyStores.morale_mark(repo, score, garrison) + laws, 0, 100)
 	var rows: Array = [_row(Msg.make("war.folio.label.morale"), Msg.make("war.folio.morale_of", {"morale": int(st["morale"])})),
-		_row(Msg.make("war.folio.label.heading_for"), Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmySystem.morale_band(repo, score)}))]
+		_row(Msg.make("war.folio.label.heading_for"), Msg.make("army.folio.heading_for", {"mark": mark, "band": ArmyStores.morale_band(repo, score)}))]
 	if garrison:
 		rows.append(_row(Msg.make("war.folio.label.in_garrison"), "+%d" % int(repo.bal("army_morale_garrison_bonus"))))
 	if laws != 0:
@@ -244,12 +244,12 @@ static func _morale(repo: DataRepository, state: GameState, code: String, reg: D
 
 static func _supply(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Array:
 	var st := _state_of(repo, state, code, reg)
-	var use := ArmySystem.supply_use(repo, reg, state)
+	var use := ArmyStores.supply_use(repo, reg, state)
 	var supplies := int(st["supplies"])
 	var rows: Array = [
 		_row(Msg.make("war.folio.label.in_hand"), Msg.make("war.folio.in_hand", {"supplies": WarRoom.group(supplies),
-			"n": mini(ArmySystem.days_in_hand(supplies, use), 999), "carry": ArmySystem.carry_of(repo, st)})),
-		_row(Msg.make("war.folio.label.eaten_today"), WarRoom.group(ArmySystem.day_bite(use, state.day)))]
+			"n": mini(ArmyStores.days_in_hand(supplies, use), 999), "carry": ArmyStores.carry_of(repo, st)})),
+		_row(Msg.make("war.folio.label.eaten_today"), WarRoom.group(ArmyStores.day_bite(use, state.day)))]
 	if state.regiments.has(code):
 		var line := SupplySystem.line_of(repo, state, code)
 		var refill: Variant = SupplyLines.refill_words(repo, state, code)
@@ -290,10 +290,10 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: D
 	var rows: Array = []
 	if si >= 0:
 		rows.append(_row(Msg.make("war.folio.label.place"), WarSheets.grid_ref(repo, all[si], at)))
-	var terrain := ArmySystem.terrain_of(repo, reg, state)
-	rows.append(_row(Msg.make("war.folio.label.ground"), ArmySystem.terrain_label(repo, reg, state)))
-	var tier := ArmySystem.height_tier(repo, reg, state)
-	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmySystem.elevation_of(repo, reg, state), "tier": String(tier["tier"])})))
+	var terrain := ArmyTerrain.terrain_of(repo, reg, state)
+	rows.append(_row(Msg.make("war.folio.label.ground"), ArmyTerrain.terrain_label(repo, reg, state)))
+	var tier := ArmyTerrain.height_tier(repo, reg, state)
+	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier": String(tier["tier"])})))
 	rows.append(_row(Msg.make("war.folio.label.supplies_used"), "×%.1f" % (float(int(tier["supply_permille"])) / 1000.0)))
 	for a: Dictionary in arms_of(repo, code):
 		var t: Dictionary = repo.army_terrain.get("%s|%s" % [terrain, String(a["arm"])], {})
@@ -311,7 +311,7 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: D
 static func _march(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Array:
 	var st := _state_of(repo, state, code, reg)
 	var bars := ArmySystem.bars_of(repo, state, code)
-	var score := ArmySystem.supply_score(repo, int(st["supplies"]), ArmySystem.supply_use(repo, reg, state))
+	var score := ArmyStores.supply_score(repo, int(st["supplies"]), ArmyStores.supply_use(repo, reg, state))
 	@warning_ignore("integer_division")
 	var readiness := bars.x / 10
 	@warning_ignore("integer_division")
@@ -319,8 +319,8 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	var grade := ArmySystem.training_grade(repo, int(st["training"]))
 	# the four parts of readiness (ArmySystem.readiness_permille): the arm is
 	# always whole; training stays hidden, its grade word only (spec §4)
-	var rows: Array = [_row(Msg.make("war.folio.label.pace"), Msg.make("war.folio.km_day", {"km": "%.1f" % ArmySystem.speed_km_per_day(repo, state, code)})),
-		_row(Msg.make("war.folio.label.ground_pace"), ArmySystem.ground_word(repo, state, reg)),
+	var rows: Array = [_row(Msg.make("war.folio.label.pace"), Msg.make("war.folio.km_day", {"km": "%.1f" % ArmyRoute.speed_km_per_day(repo, state, code)})),
+		_row(Msg.make("war.folio.label.ground_pace"), ArmyTerrain.ground_word(repo, state, reg)),
 		_row(Msg.make("war.folio.label.readiness"), "%d%%" % readiness),
 		_row(Msg.make("war.folio.label.readiness_parts"), Msg.make("war.folio.readiness_parts", {
 			"supplies": supplies_pct, "morale": clampi(int(st["morale"]), 0, 100), "grade": grade})),
@@ -329,7 +329,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 			"morale": int(repo.bal("army_speed_w_morale")), "training": int(repo.bal("army_speed_w_training"))})),
 		_row(Msg.make("war.folio.label.supplies_score"), "%d%%" % supplies_pct),
 		_row(Msg.make("war.folio.label.training"), grade)]
-	var order := ArmySystem.order_of(repo, state, code)
+	var order := ArmyRoute.order_of(repo, state, code)
 	# a standing unit: the garrison is the seat's alone, the rest are camped
 	# round its town or in the field (spec 2026-10-07-army-split-and-ground §4.1)
 	var shown := order
@@ -340,7 +340,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	if not Msg.is_blank(stance):
 		rows.append(_row(Msg.make("war.folio.label.battle_stance"), stance))
 	if order == ArmySystem.ORDER_MARCH:
-		var dest := ArmySystem.destination_of(repo, state, code)
+		var dest := ArmyRoute.destination_of(repo, state, code)
 		var si := WarSheets.sheet_of(repo, dest)
 		if si >= 0:
 			rows.append(_row(Msg.make("war.folio.label.bound_for"), WarSheets.grid_ref(repo, WarSheets.series(repo)[si], dest)))

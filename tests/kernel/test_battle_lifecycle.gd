@@ -59,7 +59,7 @@ func _heads(code: String) -> int:
 ## The spot the tests fight on: the first unit's opening ground, in metres.
 func _spot(_s: GameState = null) -> Vector2i:
 	var r := Units.row(repo, _mine()[0])
-	return ArmySystem.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
+	return ArmyRoute.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
 
 
 ## A suite campaign with the player's army out of the tests' way: every land
@@ -159,7 +159,7 @@ func test_field_contact_starts_one_battle() -> void:
 	assert_eq(Vector2i(int(b["place_x_m"]), int(b["place_y_m"])), at + Vector2i(1000, 0),
 		"fought where the defender stands")
 	assert_gt(int(b["id"]), 0)
-	assert_ne(ArmySystem.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "the column halts to fight")
+	assert_ne(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "the column halts to fight")
 	assert_ne(String(s.foes[f]["order"]), ArmySystem.ORDER_MARCH)
 	assert_eq(_kinds(events, "start").size(), 1)
 	assert_eq(_kinds(events, "round").size(), 1)
@@ -195,7 +195,7 @@ func test_town_contact_needs_a_garrison() -> void:
 	var town := String(Units.row(repo, p).get("camp_town", ""))
 	assert_ne(town, "", "the split camps the unit by a town of its own")
 	var b: Dictionary = repo.burgs[town]
-	var town_m := ArmySystem.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+	var town_m := ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
 	var reach_m := int(float(repo.army_town_reach[String(b["group"])]) * 1000.0)
 	_place(s, p, town_m)
 	@warning_ignore("integer_division")
@@ -385,7 +385,7 @@ func test_battle_keeps_its_id_beyond_five_rounds_and_rout_until_separation() -> 
 	assert_eq(String(battle["routed_side"]), "def")
 	assert_eq(BattleOrders.kind(battle, "def"), "retreat")
 	assert_eq(int(BattleSystem.battle_of(s2, p)["id"]), routed_id)
-	assert_eq(ArmySystem.order_of(repo, s2, p), ArmySystem.ORDER_MARCH, "the routed fall back to a town")
+	assert_eq(ArmyRoute.order_of(repo, s2, p), ArmySystem.ORDER_MARCH, "the routed fall back to a town")
 	assert_eq(int(s2.regiments[p].get("disengaging", 0)), 1)
 	assert_eq(String(s2.foes[f]["order"]), ArmySystem.ORDER_GARRISON, "the winner holds the field")
 	var reach := int(repo.bal("battle_contact_km")) * 1000
@@ -433,7 +433,7 @@ func test_evade_stance_starts_route_but_stays_exposed_in_contact() -> void:
 	assert_gt(People.count(s, p, "wounded"), 0, "it fought the first day's round")
 	assert_true(_in_battle(s, p), "the route has not yet carried it clear")
 	assert_true(_in_battle(s, q), "its steady neighbour stays")
-	assert_eq(ArmySystem.order_of(repo, s, p), ArmySystem.ORDER_MARCH)
+	assert_eq(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH)
 	assert_true(bool(s.regiments[p].get("battle_retreat", false)))
 	assert_eq((_kinds(events, "round")[0]["left"] as Array).size(), 0)
 	_next_day(s)
@@ -505,7 +505,7 @@ func test_no_safe_town_leaves_withdrawing_army_exposed() -> void:
 		s.province_owner[String(repo.burgs[t].get("province_code", ""))] = raider
 	BattleSystem.settle_day(repo, s)
 	assert_true(_in_battle(s, p), "no destination: it stays in contact")
-	assert_ne(ArmySystem.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "no town to march for: it halts")
+	assert_ne(ArmyRoute.order_of(repo, s, p), ArmySystem.ORDER_MARCH, "no town to march for: it halts")
 	assert_false(s.regiments[p].has("disengaged_until"))
 	assert_false(Msg.is_blank(s.regiments[p].get("withdrawal_reason", "")))
 	_next_day(s)
@@ -556,13 +556,13 @@ func test_march_away_mid_battle_removes_unit() -> void:
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles[0]["def"], [mine[0], mine[1]])
 	# a courier's march order lands (CourierSystem.deliver -> set_march)
-	var away := ArmySystem.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0))
-	ArmySystem.set_march(repo, s, mine[0], away)
+	var away := ArmyRoute.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0))
+	ArmyRoute.set_march(repo, s, mine[0], away)
 	_next_day(s)
 	var events := BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 1, "the battle goes on")
 	assert_eq(s.battles[0]["def"], [mine[0], mine[1]], "an order alone does not move the column clear")
-	assert_eq(ArmySystem.order_of(repo, s, mine[0]), ArmySystem.ORDER_MARCH, "on its own orders")
+	assert_eq(ArmyRoute.order_of(repo, s, mine[0]), ArmySystem.ORDER_MARCH, "on its own orders")
 	assert_eq(int(s.regiments[mine[0]]["dest_x_m"]), _spot(s).x - 30_000, "to where it was sent")
 	var left: Array = (_kinds(events, "round")[0] as Dictionary)["left"]
 	assert_eq(left.size(), 0, "still within contact range")
@@ -581,7 +581,7 @@ func test_battle_with_one_side_emptied_ends() -> void:
 	_place(s, p, _spot(s))
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	BattleSystem.settle_day(repo, s)
-	ArmySystem.set_march(repo, s, p, ArmySystem.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0)))
+	ArmyRoute.set_march(repo, s, p, ArmyRoute.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0)))
 	assert_true(BattleGroups.translate(repo, s, s.battles[0], p, Vector2i(_spot(s).x - 30_000 - int(s.regiments[p]["x_m"]), 0)))
 	_next_day(s)
 	var events := BattleSystem.settle_day(repo, s)

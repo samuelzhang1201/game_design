@@ -69,7 +69,7 @@ func _prepare(scenario: String) -> String:
 				break
 	if scenario == "strong":
 		repo.burgs[town]["features"] = "walls|citadel"
-		ArmySystem.forget_grids()
+		ArmyTerrain.forget_grids()
 		repo.balance["ai_think_days"] = 999.0
 	return town
 
@@ -80,7 +80,7 @@ func _opened_trial(engine: TickEngine, scenario: String) -> GameState:
 	if scenario == "weak":
 		for code: String in EnemyAi.regiments_of(state, Play.host(repo, "main")):
 			var entry: Dictionary = state.foes[code]
-			ArmySystem.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
+			ArmyRoute.apply_hold(entry, "hold", -1, int(entry.get("stance_order_id", 0)) + 1)
 	return state
 
 ## Plays the opened campaign `s` until the absolute day `last` has ended; as

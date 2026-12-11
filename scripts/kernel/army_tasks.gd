@@ -66,7 +66,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 	if radius <= 0 or radius > int(repo.bal("task_max_radius_m")):
 		return _refuse(repo, "order.refused.task_bad_radius")
 	var center := Vector2i(int(task.get("center_x_m", 0)), int(task.get("center_y_m", 0)))
-	var k := ArmySystem.metres_per_pack_px(repo)
+	var k := ArmyRoute.metres_per_pack_px(repo)
 	# the map is half-open: the far edge itself is already off it
 	if center.x < 0 or center.y < 0 or center.x >= int(float(repo.map_info.get("width", "0"))) * k \
 			or center.y >= int(float(repo.map_info.get("height", "0"))) * k:
@@ -89,7 +89,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 			target = String(towns[0])
 		elif not target in towns:
 			return _refuse(repo, "order.refused.task_siege_bad_target")
-	var dest := ArmySystem.metres_to_pack(repo, center)
+	var dest := ArmyRoute.metres_to_pack(repo, center)
 	var units: Array = []
 	var limits: Array = []
 	var courier := false
@@ -208,7 +208,7 @@ static func issue(repo: DataRepository, state: GameState, task: Dictionary, requ
 			"supply_floor": 0, "return_target": {}, "revision": 0, "issued_day": state.absolute_day(),
 			"units": {}, "history": [], "revisions": {}, "requests": {}}
 		for code: String in codes:
-			var home := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state,
+			var home := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
 				Units.row(repo, code, state)))
 			rec["return_target"][code] = {"x_m": home.x, "y_m": home.y}
 			rec["units"][code] = {"status": "pending", "received_revision": 0, "received_day": 0}
@@ -311,7 +311,7 @@ static func _stop_travel(state: GameState, code: String) -> bool:
 	if bool(entry.get("battle_retreat", false)) or entry.has("disengaging"):
 		return false
 	entry.erase("departure")
-	ArmySystem.clear_route(entry)
+	ArmyRoute.clear_route(entry)
 	BattleSystem.halt(state, code)
 	return true
 

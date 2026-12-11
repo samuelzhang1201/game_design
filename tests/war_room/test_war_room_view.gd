@@ -351,14 +351,14 @@ func _lay_with(n: int) -> bool:
 	ArmySystem.ensure(repo, state)
 	var codes: Array = []
 	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-		if String(r.get("is_naval", "0")) != "1" and ArmySystem.base_pace_km(repo, r) > 0:
+		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	if codes.size() < n:
 		return false
-	var base := ArmySystem.position_of(repo, state, Units.row(repo, codes[0], state))
+	var base := ArmyRoute.position_of(repo, state, Units.row(repo, codes[0], state))
 	var k := WarSheets.px_per_unit(repo)   # pack px a km
 	for i in n:
-		var m := ArmySystem.pack_to_metres(repo, base + Vector2(7.0 * (i + 1), 4.0) * k)
+		var m := ArmyRoute.pack_to_metres(repo, base + Vector2(7.0 * (i + 1), 4.0) * k)
 		state.regiments[codes[i]]["x_m"] = m.x
 		state.regiments[codes[i]]["y_m"] = m.y
 	view.lay_sheet(WarSheets.sheet_of(repo, base + Vector2(7.0, 4.0) * k))
@@ -719,7 +719,7 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	var p := _first_land_piece()
 	var code := String(p["code"])
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(6.0, 0.0)
-	var dest := ArmySystem.pack_to_metres(repo, to)
+	var dest := ArmyRoute.pack_to_metres(repo, to)
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
 		{"action_code": "ARMY_MARCH", "dest_x_m": dest.x, "dest_y_m": dest.y})
 	view.refresh()
@@ -748,10 +748,10 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	view.refresh()
 	assert_string_starts_with((pennants.pennant(code).get_node("Slip") as Label3D).text, "countermand riding · ")
 	state.couriers.clear()
-	ArmySystem.set_march(repo, state, code, to)
+	ArmyRoute.set_march(repo, state, code, to)
 	view.refresh()
 	assert_eq((pennants.pennant(code).get_node("Slip") as Label3D).text, "order received")
-	ArmySystem.set_garrison(repo, state, code)
+	ArmyRoute.set_garrison(repo, state, code)
 	view.refresh()
 	assert_null(pennants.pennant(code), "struck when the column stands down")
 
@@ -1032,7 +1032,7 @@ func test_a_pennant_with_no_model_still_plants_its_slip() -> void:
 	view.lay_sheet(int(WarRoom.pieces(repo, state)[0]["sheet"]))
 	var p := _first_land_piece()
 	var code := String(p["code"])
-	ArmySystem.set_march(repo, state, code, (p["at"] as Vector2) + Vector2(6.0, 0.0))
+	ArmyRoute.set_march(repo, state, code, (p["at"] as Vector2) + Vector2(6.0, 0.0))
 	view.refresh()
 	var node := pennants.pennant(code)
 	assert_not_null(node, "planted without its art")
@@ -1568,7 +1568,7 @@ func test_a_marching_column_keeps_its_arrow_from_where_its_piece_is_drawn() -> v
 	await wait_process_frames(2)
 	var code := String(p["code"])
 	var to: Vector2 = (p["at"] as Vector2).move_toward(view.sheet_rect().get_center(), 10.0)
-	ArmySystem.set_march(repo, state, code, to)
+	ArmyRoute.set_march(repo, state, code, to)
 	view.refresh()
 	await wait_process_frames(1)
 	var arrows: Array = view._pointer.orders()

@@ -30,7 +30,7 @@ static func entries_of(repo: DataRepository, town: String) -> Dictionary:
 		var line: PackedVector2Array = r.get("polyline", PackedVector2Array())
 		if line.size() < 2 or town not in [String(r.get("from_burg", "")), String(r.get("to_burg", ""))]:
 			continue
-		var at := ArmySystem.pack_to_metres(repo, _along(repo, line, town_px))
+		var at := ArmyRoute.pack_to_metres(repo, _along(repo, line, town_px))
 		var group := String(r.get("group", ""))
 		raw[code] = int(repo.siege_entries.get(group, 0))
 		out[code] = {"group": group, "x_m": at.x, "y_m": at.y}
@@ -48,7 +48,7 @@ static func _along(repo: DataRepository, line: PackedVector2Array, town_px: Vect
 	if line[line.size() - 1].distance_squared_to(town_px) < line[0].distance_squared_to(town_px):
 		pts = line.duplicate()
 		pts.reverse()
-	var left := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmySystem.metres_per_pack_px(repo))
+	var left := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 	for i in range(1, pts.size()):
 		var step := pts[i - 1].distance_to(pts[i])
 		if step >= left:
@@ -58,12 +58,12 @@ static func _along(repo: DataRepository, line: PackedVector2Array, town_px: Vect
 
 
 ## The town's food a day, supply units: its defenders' daily ration
-## (ArmySystem.day_bite of each one's supply_use) plus population x
+## (ArmyStores.day_bite of each one's supply_use) plus population x
 ## siege_civil_need_permille / 1000.
 static func need(repo: DataRepository, state: GameState, town: String) -> int:
 	var total := 0
 	for c: String in SiegeSystem.defenders_of(repo, state, town):
-		total += ArmySystem.day_bite(ArmySystem.supply_use(repo, Units.row(repo, c, state), state), state.day)
+		total += ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, c, state), state), state.day)
 	@warning_ignore("integer_division")  # whole supply units
 	total += int((repo.burgs.get(town, {}) as Dictionary).get("population", 0)) * int(repo.bal("siege_civil_need_permille")) / 1000
 	return total
@@ -213,7 +213,7 @@ static func _camp(repo: DataRepository, state: GameState, code: String, entry: D
 ## Record `id`'s blockade day (SiegeSystem._siege_day, after the assault):
 ## the entries close; a town with no TownStores moves its stores and, at 0,
 ## each of its defenders' morale falls army_morale_starving_day (a crown
-## garrison's hunger is ArmySystem.hunger_day's, off its own supplies).
+## garrison's hunger is ArmyStores.hunger_day's, off its own supplies).
 ## Returns {open_share, stores}.
 static func day(repo: DataRepository, state: GameState, id: String) -> Dictionary:
 	ensure(repo, state, id)

@@ -25,7 +25,7 @@ func _courier_eta(code: String) -> int:
 	var reg := Units.row(ctx.repo, code, ctx.state())
 	if st == null or reg.is_empty() or not CourierSystem.carries_orders(reg):
 		return 0
-	var key := "%s|%s|%d" % [code, ArmySystem.position_of(ctx.repo, st, reg), st.absolute_day()]
+	var key := "%s|%s|%d" % [code, ArmyRoute.position_of(ctx.repo, st, reg), st.absolute_day()]
 	if key != _eta_key:
 		_eta_key = key
 		_eta = CourierSystem.eta_days(ctx.repo, st, CourierSystem.ORDINARY, code)
@@ -42,8 +42,8 @@ func _draw() -> void:
 ## regiment's piece to the ground under the pointer, in the player's own
 ## realm colour and ending in an arrowhead, reading the distance and the days
 ## it will take, walked over the ground and the weather on the way
-## (ArmySystem.march_days_between) — the card's "days out" figure. Through its
-## waypoints it runs along the CURVE the column will walk (ArmySystem.curve_px,
+## (ArmyRoute.march_days_between) — the card's "days out" figure. Through its
+## waypoints it runs along the CURVE the column will walk (ArmyRoute.curve_px,
 ## spec 2026-10-07-march-waypoints), each waypoint a small ring to grab
 ## (Map3DRouteEdit), and measures along it.
 func _draw_aim() -> void:
@@ -66,7 +66,7 @@ func _draw_aim() -> void:
 	var wps := view.aim_waypoints
 	# from where the piece is DRAWN, along the ground it will walk
 	var world: Array = []
-	for p: Vector2 in ArmySystem.curve_px(repo, from, Array(wps), to_px, String(reg.get("is_naval", "0")) == "1"):
+	for p: Vector2 in ArmyRoute.curve_px(repo, from, Array(wps), to_px, String(reg.get("is_naval", "0")) == "1"):
 		world.append(ctx.to_world(p))
 	var path := PackedVector2Array()
 	for i in range(1, world.size()):
@@ -90,10 +90,10 @@ func _draw_aim() -> void:
 	# the weather it will meet (spec 2026-10-06 §6)
 	var days := 0
 	var st := ctx.state()
-	if st != null and ArmySystem.day_march_m(repo, st, code) > 0:
+	if st != null and ArmyRoute.day_march_m(repo, st, code) > 0:
 		var ride := _courier_eta(code)
-		days = ride + ArmySystem.march_days_between(repo, st, code,
-			ArmySystem.position_of(repo, st, reg), to_px, st.absolute_day() + ride, Array(wps))
+		days = ride + ArmyRoute.march_days_between(repo, st, code,
+			ArmyRoute.position_of(repo, st, reg), to_px, st.absolute_day() + ride, Array(wps))
 	var text := MapRuler.reading(total, view.map_unit())
 	if days > 0:
 		text += " · %d day%s" % [days, "" if days == 1 else "s"]

@@ -83,7 +83,7 @@ func test_saved_site_stays_put_and_facilities_stand_plumb_on_their_own_slope() -
 		mesh.position.y = 1.0
 		facility.add_child(mesh)
 	presenter.camps["u"] = root
-	var site := ArmySystem.pack_to_metres(repo, Vector2(100, 100))
+	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
 	var camp := {"phase": "camped", "build_progress": 1000, "site": {"x_m": site.x, "y_m": site.y}}
 	presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": camp}})
 	presenter.sync(layer, ctx, "u", {"extent": Vector2.ZERO}, Vector2.ZERO, 0.0, 1.0, 0.0)
@@ -131,7 +131,7 @@ func test_rigid_facilities_are_removed_without_squashing_people_or_carts() -> vo
 	root.set_meta("layout_key", [Vector2(100, 100), 1.0])
 	var presenter := Map3DUnitCamps.new()
 	presenter.camps["u"] = root
-	var site := ArmySystem.pack_to_metres(repo, Vector2(100, 100))
+	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
 	for built: int in [375, 625, 875]:
 		presenter.apply_snapshot({"absolute_day": 10, "camps": {"u": {"phase": "building", "build_progress": built,
 			"site": {"x_m": site.x, "y_m": site.y}}}})
@@ -208,7 +208,7 @@ func test_canopy_coverage_rejects_a_footprint_and_respects_pack_origin_and_image
 func test_recreating_the_view_cannot_move_camp_with_regiment_facing_or_formation() -> void:
 	var repo := SuiteData.repo()
 	var ctx := Map3DContext.new(repo, {"m_per_px": 1.0, "pack_origin": [0, 0], "pack_px": [500, 500]})
-	var site := ArmySystem.pack_to_metres(repo, Vector2(100, 100))
+	var site := ArmyRoute.pack_to_metres(repo, Vector2(100, 100))
 	var snapshot := {"absolute_day": 10, "camps": {"u": {"phase": "camped", "build_progress": 1000, "site": {"x_m": site.x, "y_m": site.y}}}}
 	var transforms: Array = []
 	for yaw: float in [0.0, PI]:

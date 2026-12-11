@@ -57,7 +57,7 @@ func _view() -> Map3DView:
 	var per_unit := Map3DGeometry.distance_for_bar(repo, view._ctx.meta, 1.0, view._ctx.view_size.y)
 	repo.balance["map3d_unit_symbol_enter_scale"] = 1999.99 / per_unit
 	repo.balance["map3d_unit_symbol_leave_scale"] = 1600.01 / per_unit
-	var target := ArmySystem.position_of(repo, state, keep[0])
+	var target := ArmyRoute.position_of(repo, state, keep[0])
 	view.look_at_pack(target, 1500)
 	return view
 
@@ -190,12 +190,12 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 	var repo := ctx.repo
 	var st := ctx.state()
 	repo.balance["player_sight_km"] = 12.0
-	var at := ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, st, MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]))
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, st, MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]))
 	var foes := st.foes.keys()
 	foes.sort()
 	for code: String in foes: Play.place(repo, st, code, at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)
 	Play.place(repo, st, foes[0], at + Vector2i(100, 0), ArmySystem.ORDER_STANDBY)
-	view.look_at_pack(ArmySystem.metres_to_pack(repo, at), 2000)
+	view.look_at_pack(ArmyRoute.metres_to_pack(repo, at), 2000)
 	assert_has(view.army_markers().map(func(m: Dictionary) -> String: return m["code"]), foes[0])
 	Sighting.update(repo, st)
 	Play.place(repo, st, foes[0], at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)
@@ -218,11 +218,11 @@ func test_fleet_counter_and_symbol_are_mutually_exclusive() -> void:
 	var reg: Dictionary = view.get_meta("fleet_fixture")
 	var code := String(reg["regiment_code"])
 	st.army_roster[code] = reg
-	view.look_at_pack(ArmySystem.position_of(view._repo, st, reg), 1500)
+	view.look_at_pack(ArmyRoute.position_of(view._repo, st, reg), 1500)
 	var near := view.army_markers().filter(func(m: Dictionary) -> bool: return m["code"] == code)
 	assert_eq(near.size(), 1)
 	assert_true(near[0].has("text"), "near retains the fleet counter")
-	view.look_at_pack(ArmySystem.position_of(view._repo, st, reg), 2000)
+	view.look_at_pack(ArmyRoute.position_of(view._repo, st, reg), 2000)
 	var far := view.army_markers().filter(func(m: Dictionary) -> bool: return m["code"] == code)
 	assert_eq(far.size(), 1)
 	assert_eq(far[0]["arm"], "fleet")

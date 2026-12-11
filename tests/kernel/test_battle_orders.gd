@@ -141,7 +141,7 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 
 func test_local_king_and_same_courier_batch() -> void:
 	var f := _fixture()
-	var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
+	var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	f.battle.place_x_m = at.x
@@ -223,7 +223,7 @@ func test_reward_scales_with_living_personnel_hand_values() -> void:
 func test_surrender_cost_is_personnel_without_a_local_filing_fee() -> void:
 	for accepts: bool in [true, false]:
 		var f := _fixture()
-		var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
+		var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def[0])
@@ -268,7 +268,7 @@ func test_captured_unit_cannot_receive_regular_orders_or_march() -> void:
 	entry["order"] = ArmySystem.ORDER_MARCH
 	entry["dest_x_m"] = at.x + 100000
 	entry["dest_y_m"] = at.y
-	assert_false(ArmySystem.march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()))
+	assert_false(ArmyMarch.march_one(f.repo, f.state, f.code, entry, f.state.absolute_day()))
 	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), at)
 
 func test_surrender_includes_an_army_with_only_wounded_survivors() -> void:
@@ -290,7 +290,7 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		assert_eq(BattleOrders.issue(f.repo, f.state, _order(f, "pending-reward", "inspire")).status, "pending")
 		f.state.metrics.treasury = 3.0
 		assert_eq(BattleOrders.available_gold(f.state), -4)
-		var at := ArmySystem.pack_to_metres(f.repo, ArmySystem.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
+		var at := ArmyRoute.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
 		var enemy := String(f.battle.def[0])

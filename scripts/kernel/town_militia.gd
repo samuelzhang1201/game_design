@@ -24,7 +24,7 @@ const FIELD := "urban_population"
 const FIGURE := "militia"
 
 
-## The town's best works: "citadel", "walls" or "town" (ArmySystem.works_of's
+## The town's best works: "citadel", "walls" or "town" (ArmyTerrain.works_of's
 ## test, read from the burg).
 static func works_of_town(repo: DataRepository, town: String) -> String:
 	var feats := String((repo.burgs.get(town, {}) as Dictionary).get("features", "")).split("|")
@@ -114,7 +114,7 @@ static func at_post(repo: DataRepository, state: GameState, code: String, town: 
 	if SiegeSystem.at_town(repo, state, code, town):
 		return true
 	var r: Dictionary = state.army_roster.get(code, {})
-	var home := ArmySystem.pack_to_metres(repo, Vector2(float(r.get("x", 0)), float(r.get("y", 0))))
+	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(r.get("x", 0)), float(r.get("y", 0))))
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var dx := int(e.get("x_m", 0)) - home.x
 	var dy := int(e.get("y_m", 0)) - home.y
@@ -122,7 +122,7 @@ static func at_post(repo: DataRepository, state: GameState, code: String, town: 
 
 
 ## The defence the enemy reads in the militia `town` would raise (spec §5,
-## EnemyAi.gather): ArmySystem.power_of_arms "defend" of size's men (whole
+## EnemyAi.gather): ArmyPower.power_of_arms "defend" of size's men (whole
 ## crews as elements), at the start training and morale, on the town's ground
 ## behind its works at full strength (spec §14). 0 for no militia.
 static func defend_power(repo: DataRepository, state: GameState, town: String) -> int:
@@ -137,8 +137,8 @@ static func defend_power(repo: DataRepository, state: GameState, town: String) -
 		elements[arm] = int(arms[arm]) / maxi(1, int((types.get(arm, {}) as Dictionary).get("crew", 1)))
 		men += int(arms[arm])
 	var b: Dictionary = repo.burgs[town]
-	return ArmySystem.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
-		int(repo.bal("army_start_morale")), "defend", ArmySystem.terrain_at(repo, Vector2(float(b["x"]), float(b["y"]))),
+	return ArmyPower.power_of_arms(repo, elements, men, int(repo.bal("army_start_training")),
+		int(repo.bal("army_start_morale")), "defend", ArmyTerrain.terrain_at(repo, Vector2(float(b["x"]), float(b["y"]))),
 		works_of_town(repo, town))
 
 

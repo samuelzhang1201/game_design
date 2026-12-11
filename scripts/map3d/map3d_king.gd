@@ -99,7 +99,7 @@ func step(delta: float) -> void:
 		_piece = {"node": self, "figs": [figure], "height_m": maxf(span.y, 0.01),
 			"extent": Map3DUnits.stand_extent(figure), "anim": Map3DUnits.find_anim(figure), "action": ""}
 	var metres := position_m(ctx.day_share())
-	var at := ctx.to_world(metres / ArmySystem.metres_per_pack_px(ctx.repo))
+	var at := ctx.to_world(metres / ArmyRoute.metres_per_pack_px(ctx.repo))
 	var path: Array = _snapshot.get("king_path", [])
 	var moving := not path.is_empty() and position_m(0.0).distance_to(position_m(1.0)) > 0.5 and ctx.clock_speed() > 0
 	if _previous == Vector2.INF:

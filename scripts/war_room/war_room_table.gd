@@ -102,7 +102,7 @@ static func clamp_sea(raw: PackedFloat32Array) -> PackedFloat32Array:
 ## Table metres up for `metres` of real height: the table's true scale times
 ## war_relief_exaggeration.
 static func table_y(repo: DataRepository, sheet_rect: Rect2, table_w: float, metres: float) -> float:
-	var metres_per_px := float(ArmySystem.metres_per_pack_px(repo))
+	var metres_per_px := float(ArmyRoute.metres_per_pack_px(repo))
 	return metres / metres_per_px * (table_w / sheet_rect.size.x) * repo.bal("war_relief_exaggeration")
 
 

@@ -164,7 +164,7 @@ static func plan(repo: DataRepository, state: GameState) -> Array:
 		var ln: Dictionary = state.supply_lines[code]
 		var line := line_of(repo, state, code)
 		@warning_ignore("integer_division")
-		var need := ArmySystem.supply_use(repo, reg, state) * int(ln["rate"]) / 1000
+		var need := ArmyStores.supply_use(repo, reg, state) * int(ln["rate"]) / 1000
 		var keep := 1000 - int(line["loss_permille"])
 		@warning_ignore("integer_division")
 		var skimmed := need * skim / 1000
@@ -181,12 +181,12 @@ static func plan(repo: DataRepository, state: GameState) -> Array:
 
 
 ## Any land regiment under army_supply_low_days days in hand (TriggerDsl
-## host_hungry; the line ArmySystem.hunger_day starts taking morale at).
+## host_hungry; the line ArmyStores.hunger_day starts taking morale at).
 static func any_hungry(repo: DataRepository, state: GameState) -> bool:
 	var low := int(repo.bal("army_supply_low_days"))
 	for code: String in _land_codes(repo, state):
 		var reg := Units.row(repo, code, state)
-		if ArmySystem.days_in_hand(int(state.regiments[code]["supplies"]),
-				ArmySystem.supply_use(repo, reg, state)) < low:
+		if ArmyStores.days_in_hand(int(state.regiments[code]["supplies"]),
+				ArmyStores.supply_use(repo, reg, state)) < low:
 			return true
 	return false

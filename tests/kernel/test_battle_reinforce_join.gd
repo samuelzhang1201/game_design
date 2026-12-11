@@ -149,10 +149,10 @@ func test_marching_reinforcement_reaches_and_joins() -> void:
 	var behind := _at(f, f.a) + Vector2i(30000, 6000)
 	f.state.regiments[f.b]["x_m"] = behind.x
 	f.state.regiments[f.b]["y_m"] = behind.y
-	ArmySystem.set_march_m(f.repo, f.state, f.b, Vector2i(int(f.battle.place_x_m), int(f.battle.place_y_m)), [], true)
+	ArmyRoute.set_march_m(f.repo, f.state, f.b, Vector2i(int(f.battle.place_x_m), int(f.battle.place_y_m)), [], true)
 	for i in 20:
 		if f.b in f.battle.att: break
-		ArmySystem.march_day(f.repo, f.state)
+		ArmyMarch.march_day(f.repo, f.state)
 		BattleSystem.detect_contacts(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1, "no second battle")
 	assert_true(f.b in f.battle.att, "the column that marched in joined")

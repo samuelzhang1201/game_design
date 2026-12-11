@@ -51,11 +51,11 @@ func _move(id: String, cohort: String, from: String, to: String, count: int) -> 
 	assert_false(result.has("error"), str(result))
 
 func test_full_fit_quality_and_food_are_applied_to_the_real_army() -> void:
-	assert_eq(ArmySystem.power_on(repo, state, code, "attack", "", ""), 630)
-	var use := ArmySystem.supply_use(repo, state.army_roster[code], state)
+	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 630)
+	var use := ArmyStores.supply_use(repo, state.army_roster[code], state)
 	assert_eq(use, 19800, "570 commoners + 30 nobles at three rations = 660 food-equivalent people")
-	assert_eq(ArmySystem.day_bite(use, 1), 660)
-	assert_eq(ArmySystem.supply_use(repo, state.army_roster[code]), 18000, "explicit null-state preview retains commoner capacity")
+	assert_eq(ArmyStores.day_bite(use, 1), 660)
+	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code]), 18000, "explicit null-state preview retains commoner capacity")
 
 func test_living_wounded_eat_but_only_fit_nobles_grant_quality() -> void:
 	_move("common_deaths", "common", "fit", "dead", 38)
@@ -63,8 +63,8 @@ func test_living_wounded_eat_but_only_fit_nobles_grant_quality() -> void:
 	_move("common_wounds", "common", "fit", "wounded", 42)
 	_move("noble_wounds", "noble", "fit", "wounded", 28)
 	assert_eq(ArmySystem.fit_count(repo, state, code), 490)
-	assert_eq(ArmySystem.power_on(repo, state, code, "attack", "", ""), 490)
-	assert_eq(ArmySystem.day_bite(ArmySystem.supply_use(repo, state.army_roster[code], state), 1), 616)
+	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 490)
+	assert_eq(ArmyStores.day_bite(ArmyStores.supply_use(repo, state.army_roster[code], state), 1), 616)
 
 func test_monthly_wages_pay_actual_active_living_player_people_once_after_json() -> void:
 	_move("noble_wounds", "noble", "fit", "wounded", 10)
@@ -117,22 +117,22 @@ func test_supply_rounds_only_after_identity_per_head_and_terrain_factors() -> vo
 	_move("release_nobles", "noble", "fit", "released", 29)
 	repo.noble_quality["noble"]["supply_permille"] = "1500"
 	repo.balance["army_supply_per_head_permille"] = 1500
-	assert_eq(ArmySystem.supply_use(repo, state.army_roster[code], state), 3, "(1000 + 1500) * 1500 * 1000 / 1e9 = 3.75, floor once")
+	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code], state), 3, "(1000 + 1500) * 1500 * 1000 / 1e9 = 3.75, floor once")
 	repo.balance["army_supply_per_head_permille"] = 100
-	assert_eq(ArmySystem.supply_use(repo, state.army_roster[code], state), 1)
+	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code], state), 1)
 	repo.balance["army_supply_per_head_permille"] = 0
-	assert_eq(ArmySystem.supply_use(repo, state.army_roster[code], state), 0)
+	assert_eq(ArmyStores.supply_use(repo, state.army_roster[code], state), 0)
 
 func test_identity_power_does_not_multiply_ship_crews_or_artillery_crews() -> void:
 	var row: Dictionary = state.army_roster[code]
 	row["infantry"] = "0"
 	row["fleet"] = "20"
 	repo.world_table("military", "unit_types")["fleet"]["crew"] = "30"
-	assert_eq(ArmySystem.power_on(repo, state, code, "attack", "", ""), 21, "20 equipment power * 1050 / 1000, never 630 crew power")
+	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21, "20 equipment power * 1050 / 1000, never 630 crew power")
 	row["fleet"] = "0"
 	row["artillery"] = "20"
 	repo.world_table("military", "unit_types")["artillery"]["crew"] = "30"
-	assert_eq(ArmySystem.power_on(repo, state, code, "attack", "", ""), 21)
+	assert_eq(ArmyPower.power_on(repo, state, code, "attack", "", ""), 21)
 
 func test_zero_personnel_month_is_consumed_before_new_recruits_join() -> void:
 	state.military_rosters.clear()
@@ -151,11 +151,11 @@ func test_new_campaign_load_contains_its_live_identity_weighted_start_days() -> 
 	var start_days := int(repo.bal("army_start_supply_days"))
 	for unit: String in opening.regiments:
 		var reg := Units.row(repo, unit, opening)
-		var use := ArmySystem.supply_use(repo, reg, opening)
+		var use := ArmyStores.supply_use(repo, reg, opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
-		assert_eq(ArmySystem.days_in_hand(int(opening.regiments[unit]["supplies"]), use), start_days, unit)
-		if start_days == ArmySystem.carry_of(repo, opening.regiments[unit]):
+		assert_eq(ArmyStores.days_in_hand(int(opening.regiments[unit]["supplies"]), use), start_days, unit)
+		if start_days == ArmyStores.carry_of(repo, opening.regiments[unit]):
 			assert_eq(ArmySystem.bars_of(repo, opening, unit).y, 1000, "opening carry load is full: " + unit)
 
 func test_foe_spawn_load_contains_its_live_identity_weighted_start_days() -> void:
@@ -164,7 +164,7 @@ func test_foe_spawn_load_contains_its_live_identity_weighted_start_days() -> voi
 	var opening := SuiteData.campaign(repo, 19)
 	EnemyAi.spawn(repo, opening, host)
 	for unit: String in EnemyAi.host_units(repo, opening, host):
-		var use := ArmySystem.supply_use(repo, Units.row(repo, unit, opening), opening)
+		var use := ArmyStores.supply_use(repo, Units.row(repo, unit, opening), opening)
 		if use < Calendar.DAYS_PER_TICK:
 			continue
-		assert_eq(ArmySystem.days_in_hand(int(opening.foes[unit]["supplies"]), use), int(repo.bal("army_start_supply_days")), unit)
+		assert_eq(ArmyStores.days_in_hand(int(opening.foes[unit]["supplies"]), use), int(repo.bal("army_start_supply_days")), unit)

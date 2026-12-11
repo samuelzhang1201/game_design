@@ -43,7 +43,7 @@ func _theirs() -> Array:
 ## A unit's opening ground, in metres (where the tests meet the enemy).
 func _spot(_s: GameState, code: String) -> Vector2i:
 	var r := Units.row(repo, code)
-	return ArmySystem.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
+	return ArmyRoute.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"])))
 
 
 ## A suite campaign with the player's army parked out of the way

@@ -409,7 +409,7 @@ func _num2(v: float) -> String:
 func _metres_per_px(info: Dictionary) -> int:
 	var repo := DataRepository.new()
 	repo.map_info = info
-	return ArmySystem.metres_per_pack_px(repo)
+	return ArmyRoute.metres_per_pack_px(repo)
 
 
 ## The game's own opening regiments (tools/army_starts.gd) written into the pack's

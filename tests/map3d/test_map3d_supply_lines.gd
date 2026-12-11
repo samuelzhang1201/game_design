@@ -61,7 +61,7 @@ func test_a_flowing_line_runs_from_its_town_to_the_column() -> void:
 	var b: Dictionary = _repo.burgs[_town]
 	assert_almost_eq(pts[0], ctx.to_world(Vector2(float(b["x"]), float(b["y"]))), Vector2(0.01, 0.01))
 	var reg := Units.row(_repo, _code)
-	assert_almost_eq(pts[pts.size() - 1], ctx.to_world(ArmySystem.position_of(_repo, _s, reg)),
+	assert_almost_eq(pts[pts.size() - 1], ctx.to_world(ArmyRoute.position_of(_repo, _s, reg)),
 		Vector2(0.01, 0.01))
 
 

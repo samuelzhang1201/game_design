@@ -28,13 +28,13 @@ func before_each() -> void:
 func test_camped_reads_only_completed_physical_state() -> void:
 	var e: Dictionary = state.regiments[code]
 	e["hold_days"] = 50
-	assert_false(ArmySystem.camped(repo, state, code), "legacy hold counter is not a camp")
+	assert_false(ArmyRoute.camped(repo, state, code), "legacy hold counter is not a camp")
 	e["camp_state"]["phase"] = CampSystem.BUILDING
-	assert_false(ArmySystem.camped(repo, state, code))
+	assert_false(ArmyRoute.camped(repo, state, code))
 	e["camp_state"]["phase"] = CampSystem.CAMPED
-	assert_true(ArmySystem.camped(repo, state, code))
+	assert_true(ArmyRoute.camped(repo, state, code))
 	e["x_m"] = 2
-	assert_false(ArmySystem.camped(repo, state, code), "leaving the physical site drops camp defence")
+	assert_false(ArmyRoute.camped(repo, state, code), "leaving the physical site drops camp defence")
 
 func test_only_demonstrable_legacy_field_camps_migrate() -> void:
 	var e: Dictionary = state.regiments[code]
@@ -52,8 +52,8 @@ func test_legacy_town_garrison_does_not_migrate_to_field_camp() -> void:
 			town = t
 			break
 	assert_ne(town, "")
-	e["x_m"] = ArmySystem.pack_to_metres(repo, Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))).x
-	e["y_m"] = ArmySystem.pack_to_metres(repo, Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))).y
+	e["x_m"] = ArmyRoute.pack_to_metres(repo, Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))).x
+	e["y_m"] = ArmyRoute.pack_to_metres(repo, Vector2(float(repo.burgs[town]["x"]), float(repo.burgs[town]["y"]))).y
 	e["hold_days"] = 5
 	e.erase("camp_state")
 	state.town_seat[town] = code

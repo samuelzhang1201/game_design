@@ -297,19 +297,19 @@ func test_one_barrier_bar_lies_across_a_march_over_a_scarp() -> void:
 	repo.balance["war_slope_bar_pad_cells"] = 0.75   # the hand-computed lengths below
 	repo.balance["army_march_grid_px"] = 4
 	MarchPath.use(repo, _grid(150))
-	var from := ArmySystem.metres_to_pack(repo, Vector2i(1500, 2500))
-	var to := ArmySystem.metres_to_pack(repo, Vector2i(7500, 2500))
+	var from := ArmyRoute.metres_to_pack(repo, Vector2i(1500, 2500))
+	var to := ArmyRoute.metres_to_pack(repo, Vector2i(7500, 2500))
 	# the router goes round the wall's foot: (1500, 2500) -> (4500, 4500) -> (7500, 2500)
-	assert_eq(Array(ArmySystem.curve_px(repo, from, [], to)).map(func(p: Vector2) -> Vector2i:
-		return ArmySystem.pack_to_metres(repo, p)), [Vector2i(1500, 2500), Vector2i(4500, 4500), Vector2i(7500, 2500)])
+	assert_eq(Array(ArmyRoute.curve_px(repo, from, [], to)).map(func(p: Vector2) -> Vector2i:
+		return ArmyRoute.pack_to_metres(repo, p)), [Vector2i(1500, 2500), Vector2i(4500, 4500), Vector2i(7500, 2500)])
 	var bars := WarSlopeBars.bars(repo, [from, to])
 	assert_eq(bars.size(), 1, "one run of steep ground, one bar")
 	# the meant line enters the run, cell (4, 2), at (4000, 2500); the crayon's nearest point
 	# to it, on its first stretch (3000, 2000): t = 7.5e6 / 13e6 -> (3230.8, 3653.8), 1387 m
 	# off (the second stretch's best is 1941 m). Across (0.832, 0.5547), 1250 m either way
 	# along (-0.5547, 0.832): (3924.2, 2613.7) and (2537.4, 4693.9)
-	var a := ArmySystem.pack_to_metres(repo, bars[0]["a"])
-	var b := ArmySystem.pack_to_metres(repo, bars[0]["b"])
+	var a := ArmyRoute.pack_to_metres(repo, bars[0]["a"])
+	var b := ArmyRoute.pack_to_metres(repo, bars[0]["b"])
 	assert_almost_eq(float(a.x), 3924.0, 3.0)
 	assert_almost_eq(float(a.y), 2614.0, 3.0)
 	assert_almost_eq(float(b.x), 2537.0, 3.0)
@@ -328,17 +328,17 @@ func test_a_bar_at_a_grazed_corner_sits_on_the_crayon_by_the_graze() -> void:
 	bytes.fill(20)
 	bytes[2 * 9 + 4] = 150   # only cell (4, 2)
 	MarchPath.use(repo, MarchPath.build(repo, 9, 5, 1000, bytes))
-	var from := ArmySystem.metres_to_pack(repo, Vector2i(2500, 3500))
-	var to := ArmySystem.metres_to_pack(repo, Vector2i(5500, 500))
-	assert_eq(Array(ArmySystem.curve_px(repo, from, [], to)).map(func(p: Vector2) -> Vector2i:
-		return ArmySystem.pack_to_metres(repo, p)), [Vector2i(2500, 3500), Vector2i(4500, 500), Vector2i(5500, 500)])
+	var from := ArmyRoute.metres_to_pack(repo, Vector2i(2500, 3500))
+	var to := ArmyRoute.metres_to_pack(repo, Vector2i(5500, 500))
+	assert_eq(Array(ArmyRoute.curve_px(repo, from, [], to)).map(func(p: Vector2) -> Vector2i:
+		return ArmyRoute.pack_to_metres(repo, p)), [Vector2i(2500, 3500), Vector2i(4500, 500), Vector2i(5500, 500)])
 	var bars := WarSlopeBars.bars(repo, [from, to])
 	assert_eq(bars.size(), 1)
 	# x + y = 6000 grazes (4, 2) at its corner (4000, 2000); the crayon's nearest point, on
 	# (2000, -3000): t = 7.5e6 / 13e6 -> (3653.8, 1769.2). Across (0.5547, -0.8321),
 	# 1250 m either way along (0.8321, 0.5547): (2613.7, 1075.8) and (4693.9, 2462.6)
-	var a := ArmySystem.pack_to_metres(repo, bars[0]["a"])
-	var b := ArmySystem.pack_to_metres(repo, bars[0]["b"])
+	var a := ArmyRoute.pack_to_metres(repo, bars[0]["a"])
+	var b := ArmyRoute.pack_to_metres(repo, bars[0]["b"])
 	assert_almost_eq(float(a.x), 2614.0, 3.0)
 	assert_almost_eq(float(a.y), 1076.0, 3.0)
 	assert_almost_eq(float(b.x), 4694.0, 3.0)
@@ -349,8 +349,8 @@ func test_a_bar_at_a_grazed_corner_sits_on_the_crayon_by_the_graze() -> void:
 
 func test_no_bar_on_open_ground_water_or_a_gentle_slope() -> void:
 	repo.balance["army_march_grid_px"] = 4
-	var from := ArmySystem.metres_to_pack(repo, Vector2i(1500, 2500))
-	var to := ArmySystem.metres_to_pack(repo, Vector2i(7500, 2500))
+	var from := ArmyRoute.metres_to_pack(repo, Vector2i(1500, 2500))
+	var to := ArmyRoute.metres_to_pack(repo, Vector2i(7500, 2500))
 	MarchPath.use(repo, _grid(MarchPath.WATER))
 	assert_true(WarSlopeBars.bars(repo, [from, to]).is_empty(), "water is not a scarp")
 	MarchPath.use(repo, _grid(50))
@@ -361,8 +361,8 @@ func test_no_bar_on_open_ground_water_or_a_gentle_slope() -> void:
 func test_a_march_ending_on_the_scarp_has_no_bar_at_its_own_cell() -> void:
 	repo.balance["army_march_grid_px"] = 4
 	MarchPath.use(repo, _grid(150))
-	var from := ArmySystem.metres_to_pack(repo, Vector2i(1500, 2500))
-	var to := ArmySystem.metres_to_pack(repo, Vector2i(4500, 2500))
+	var from := ArmyRoute.metres_to_pack(repo, Vector2i(1500, 2500))
+	var to := ArmyRoute.metres_to_pack(repo, Vector2i(4500, 2500))
 	assert_true(WarSlopeBars.bars(repo, [from, to]).is_empty(), "the end's own cell never blocks")
 	repo.balance["army_march_grid_px"] = 0
 
@@ -370,16 +370,16 @@ func test_a_march_ending_on_the_scarp_has_no_bar_at_its_own_cell() -> void:
 func test_a_bar_lies_on_the_crayon_from_the_nudged_piece_not_the_true_spot() -> void:
 	repo.balance["army_march_grid_px"] = 4
 	MarchPath.use(repo, _grid(150))
-	var from := ArmySystem.metres_to_pack(repo, Vector2i(1500, 2500))   # the regiment's true spot
-	var shown := ArmySystem.metres_to_pack(repo, Vector2i(1500, 1000))  # its piece, spread 1.5 cells north
-	var to := ArmySystem.metres_to_pack(repo, Vector2i(7500, 2500))
+	var from := ArmyRoute.metres_to_pack(repo, Vector2i(1500, 2500))   # the regiment's true spot
+	var shown := ArmyRoute.metres_to_pack(repo, Vector2i(1500, 1000))  # its piece, spread 1.5 cells north
+	var to := ArmyRoute.metres_to_pack(repo, Vector2i(7500, 2500))
 	var bars := WarSlopeBars.bars(repo, [from, to], shown)
 	assert_eq(bars.size(), 1, "the blocked run is still the true line's: cell (4, 2)")
 	# the crayon the player sees: (1500, 1000) -> (4500, 4500) -> (7500, 2500); its nearest
 	# point to the run's entry (4000, 2500), on (3000, 3500): t = 12.75e6 / 21.25e6 = 0.6
 	# -> (3300, 3100), 922 m off (the second stretch: 1941 m)
-	var a := Vector2(ArmySystem.pack_to_metres(repo, bars[0]["a"]))
-	var b := Vector2(ArmySystem.pack_to_metres(repo, bars[0]["b"]))
+	var a := Vector2(ArmyRoute.pack_to_metres(repo, bars[0]["a"]))
+	var b := Vector2(ArmyRoute.pack_to_metres(repo, bars[0]["b"]))
 	var mid := a.lerp(b, 0.5)
 	assert_almost_eq(mid.x, 3300.0, 3.0)
 	assert_almost_eq(mid.y, 3100.0, 3.0)

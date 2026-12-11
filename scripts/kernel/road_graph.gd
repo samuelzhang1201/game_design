@@ -82,7 +82,7 @@ func _add_line(repo: DataRepository, index: Dictionary, snap: float, polyline: P
 		if id < 0:
 			id = nodes.size()
 			index[key] = id
-			nodes.append(ArmySystem.pack_to_metres(repo, p))
+			nodes.append(ArmyRoute.pack_to_metres(repo, p))
 			edges.append([])
 		if prev >= 0 and prev != id:
 			_link(repo, prev, id, kind, grid)
@@ -95,7 +95,7 @@ static func factor_permille(repo: DataRepository, kind: String) -> int:
 
 ## The height tier's per mille at a point in metres; 1000 off the land.
 static func tier_permille(repo: DataRepository, at_m: Vector2) -> int:
-	var cell := MapEconomy.cell_at(repo, ArmySystem.metres_to_pack(repo, Vector2i(at_m)))
+	var cell := MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(at_m)))
 	if not repo.cells.has(cell):
 		return 1000
 	var tier := String(Elevation.tier_of(repo, float(repo.cells[cell]["height"]))["tier"])
@@ -173,7 +173,7 @@ static func leg_kind(repo: DataRepository, a: Vector2i, b: Vector2i) -> String:
 	var length := Vector2(a).distance_to(Vector2(b))
 	for i in range(1, int(length / step) + 1):
 		var p := Vector2(a).lerp(Vector2(b), float(i) * step / length)
-		if MapEconomy.cell_at(repo, ArmySystem.metres_to_pack(repo, Vector2i(p))) < 0:
+		if MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(p))) < 0:
 			return "sea"
 	return "offroad"
 

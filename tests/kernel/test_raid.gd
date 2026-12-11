@@ -61,7 +61,7 @@ func _near_mine(s: GameState, at: Vector2i, km: float) -> bool:
 		var e: Dictionary = s.regiments[c]
 		var p := Vector2i(int(e.get("x_m", 0)), int(e.get("y_m", 0)))
 		if not e.has("x_m"):
-			p = ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, s, Units.row(repo, String(c))))
+			p = ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, String(c))))
 		if (p - at).length_squared() <= r * r:
 			return true
 	return false
@@ -207,8 +207,8 @@ func test_plunder_feeds_the_host() -> void:
 	# the columns carry no more than army_supply_max_days: one unit of room each
 	var room := 0
 	for c: String in EnemyAi.regiments_of(s, h):
-		var use := ArmySystem.supply_use(repo, Units.row(repo, c), s)
-		s.foes[c]["supplies"] = ArmySystem.max_units(repo, use) - 1
+		var use := ArmyStores.supply_use(repo, Units.row(repo, c), s)
+		s.foes[c]["supplies"] = ArmyStores.max_units(repo, use) - 1
 		room += 1
 	var before := _supplies(s, h)
 	var plunder := int(s.ai_hosts[h]["plunder"])
@@ -216,8 +216,8 @@ func test_plunder_feeds_the_host() -> void:
 	assert_gt(t2, 0)
 	assert_eq(_supplies(s, h), before + room, "filled to the carry cap and no further")
 	for c: String in EnemyAi.regiments_of(s, h):
-		var use := ArmySystem.supply_use(repo, Units.row(repo, c), s)
-		assert_lte(int(s.foes[c]["supplies"]), ArmySystem.max_units(repo, use), c + " within its carry")
+		var use := ArmyStores.supply_use(repo, Units.row(repo, c), s)
+		assert_lte(int(s.foes[c]["supplies"]), ArmyStores.max_units(repo, use), c + " within its carry")
 	@warning_ignore("integer_division")
 	var food2 := (room * 100 + 999) / 1000
 	assert_eq(int(s.ai_hosts[h]["plunder"]), plunder + t2 - food2, "what is not carried as food stays plunder")

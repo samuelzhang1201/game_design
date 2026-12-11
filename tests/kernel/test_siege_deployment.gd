@@ -233,14 +233,14 @@ func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town(
 	BattleSystem.prepare_day(repo, s)
 	assert_false(BattleSystem.battle_of(s, first).is_empty())
 	Play.place(repo, s, guard, at + Vector2i(-50000, 0), ArmySystem.ORDER_MARCH)
-	var before := ArmySystem.position_of(repo, s, Units.row(repo, first, s))
+	var before := ArmyRoute.position_of(repo, s, Units.row(repo, first, s))
 	SiegeRecord.ensure_for(repo, s, host)["progress"] = 300
 	for day in 3:
-		ArmySystem.march_day(repo, s)
+		ArmyMarch.march_day(repo, s)
 		EnemyAi.step_day(repo, s)
 		SiegeSystem.settle_day(repo, s)
 		s.day += 1
-	assert_eq(ArmySystem.position_of(repo, s, Units.row(repo, first, s)), before)
+	assert_eq(ArmyRoute.position_of(repo, s, Units.row(repo, first, s)), before)
 	assert_eq(s.ai_hosts[host]["mode"], "SIEGE")
 	assert_eq(int(SiegeSystem.record_of(s, host).get("progress", 0)), 300)
 	assert_true(s.manor_log.is_empty())
@@ -267,7 +267,7 @@ func _arriving_day(late_distance: int) -> Dictionary:
 	var entries: Dictionary = {}
 	for code: String in [first, late]:
 		Play.place(repo, s, code, at + Vector2i(6000 if code == first else late_distance, 0), ArmySystem.ORDER_MARCH)
-		ArmySystem.aim_entry(repo, s.foes[code], at, false)
+		ArmyRoute.aim_entry(repo, s.foes[code], at, false)
 		entries[code] = s.foes[code].duplicate(true)
 		entries[code]["finish_today"] = false
 	s.ai_hosts[host]["think_day"] = s.absolute_day()
@@ -283,7 +283,7 @@ func test_tactical_arrivals_station_both_columns_and_invest_once_that_day() -> v
 	var tx := _arriving_day(6600)
 	var today := s.absolute_day()
 	var supplies := int(s.foes[first]["supplies"])
-	var bite := ArmySystem.day_bite(ArmySystem.supply_use(repo, Units.row(repo, first, s), s), s.day)
+	var bite := ArmyStores.day_bite(ArmyStores.supply_use(repo, Units.row(repo, first, s), s), s.day)
 	var out := Play.day(TickEngine.new(repo), s, true)
 	assert_eq(out["status"], "complete")
 	assert_eq(int(tx["substep_count"]), 10)
@@ -316,7 +316,7 @@ func test_substep_arrivals_and_retired_walk_survive_json_before_reinforcement() 
 	EnemyAi.step_day(repo, s)
 	var deployment: Dictionary = {}
 	for index in 10:
-		ArmySystem.march_day_saved(repo, s, int(tx["substep_count"]), index,
+		ArmyMarch.march_day_saved(repo, s, int(tx["substep_count"]), index,
 			tx["march_entries"], tx["march_budgets"])
 		EnemyAi.arrival_substep(repo, s, tx["march_entries"])
 		if index < 4:

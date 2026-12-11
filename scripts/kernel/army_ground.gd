@@ -99,10 +99,10 @@ static func _bucket(taken: Dictionary, p_m: Vector2i) -> Vector2i:
 ## mountain, the one ground it has.
 static func is_free(repo: DataRepository, taken: Dictionary, p_m: Vector2i,
 		any_terrain := false, radius := 0) -> bool:
-	var px := ArmySystem.metres_to_pack(repo, p_m)
+	var px := ArmyRoute.metres_to_pack(repo, p_m)
 	if not is_dry_disc(repo, p_m, radius):
 		return false
-	if not any_terrain and repo.army_camp_blocked.has(ArmySystem.terrain_at(repo, px)):
+	if not any_terrain and repo.army_camp_blocked.has(ArmyTerrain.terrain_at(repo, px)):
 		return false
 	return is_clear(repo, taken, p_m, radius)
 
@@ -111,12 +111,12 @@ static func is_free(repo: DataRepository, taken: Dictionary, p_m: Vector2i,
 ## its drawn half extent, army_clearance.csv) stands on dry land: the centre
 ## and eight points round it at the radius (MapEconomy.is_dry).
 static func is_dry_disc(repo: DataRepository, p_m: Vector2i, radius := 0) -> bool:
-	if not MapEconomy.is_dry(repo, ArmySystem.metres_to_pack(repo, p_m)):
+	if not MapEconomy.is_dry(repo, ArmyRoute.metres_to_pack(repo, p_m)):
 		return false
 	for i in 8 if radius > 0 else 0:
 		var a := TAU * float(i) / 8.0
 		var at := p_m + Vector2i(roundi(radius * cos(a)), roundi(radius * sin(a)))
-		if not MapEconomy.is_dry(repo, ArmySystem.metres_to_pack(repo, at)):
+		if not MapEconomy.is_dry(repo, ArmyRoute.metres_to_pack(repo, at)):
 			return false
 	return true
 
@@ -158,11 +158,11 @@ static func first_ring(repo: DataRepository, arm: String, town: String) -> int:
 	return maxi(clear + start_ring(repo, arm) - 1, 1)
 
 
-## Whether `p_m` lies within `town`'s reach, as ArmySystem.town_at measures it.
+## Whether `p_m` lies within `town`'s reach, as ArmyTerrain.town_at measures it.
 static func in_reach(repo: DataRepository, town: String, p_m: Vector2i) -> bool:
 	var b: Dictionary = repo.burgs[town]
-	var d := ArmySystem.metres_to_pack(repo, p_m).distance_to(Vector2(float(b["x"]), float(b["y"])))
-	return d <= ArmySystem.town_reach_px(repo, b)
+	var d := ArmyRoute.metres_to_pack(repo, p_m).distance_to(Vector2(float(b["x"]), float(b["y"])))
+	return d <= ArmyTerrain.town_reach_px(repo, b)
 
 
 ## The slot a unit of `arm` takes around `centre_m`: in the FIELD (`town` "")
@@ -202,7 +202,7 @@ static func _ring_slot(repo: DataRepository, centre_m: Vector2i, arm: String, ta
 				continue
 			if town != "" and in_reach(repo, town, p):
 				continue
-			if province != "" and MapManors.province_of(repo, MapEconomy.cell_at(repo, ArmySystem.metres_to_pack(repo, p))) != province:
+			if province != "" and MapManors.province_of(repo, MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, p))) != province:
 				continue
 			if is_free(repo, taken, p, any_terrain, radius):
 				if near_m == NONE:
@@ -219,7 +219,7 @@ static func _ring_slot(repo: DataRepository, centre_m: Vector2i, arm: String, ta
 ## A town's own point (its seat) in whole metres.
 static func town_point_m(repo: DataRepository, town: String) -> Vector2i:
 	var b: Dictionary = repo.burgs[town]
-	return ArmySystem.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
+	return ArmyRoute.pack_to_metres(repo, Vector2(float(b["x"]), float(b["y"])))
 
 
 ## --- Seats and camps (spec §4.1, §4.3–4.4) -----------------------------
@@ -282,12 +282,12 @@ static func camped_by(repo: DataRepository, state: GameState, code: String) -> S
 ## (camped_by) — a town and its camp are invested together, whatever the
 ## standing order — else a held town within whose reach it stands under a
 ## garrison order (a column halted there). Only the seat fights from the
-## works (ArmySystem.works_of); the camp fights on the field's ground. ""
+## works (ArmyTerrain.works_of); the camp fights on the field's ground. ""
 ## on the march, in the field, and for a foe, a fleet or another kingdom's unit.
 static func garrison_town(repo: DataRepository, state: GameState, code: String) -> String:
 	if state == null or not state.regiments.has(code):
 		return ""
-	var order := ArmySystem.order_of(repo, state, code)
+	var order := ArmyRoute.order_of(repo, state, code)
 	if order == ArmySystem.ORDER_MARCH:
 		return ""
 	var town := seated_in(repo, state, code)
@@ -296,7 +296,7 @@ static func garrison_town(repo: DataRepository, state: GameState, code: String) 
 	if town != "" or order != ArmySystem.ORDER_GARRISON:
 		return town
 	var reg := Units.row(repo, code, state)
-	town = ArmySystem.town_of(repo, reg, state)
+	town = ArmyTerrain.town_of(repo, reg, state)
 	return town if town != "" and holds(repo, state, String(reg.get("kingdom_code", "")), town) else ""
 
 
@@ -312,7 +312,7 @@ static func held_taken(repo: DataRepository, state: GameState, except_code: Stri
 		var r: Dictionary = all[c]
 		if c == except_code or String(r.get("is_naval", "0")) == "1":
 			continue
-		take(taken, ArmySystem.pack_to_metres(repo, ArmySystem.position_of(repo, state, r)), unit_radius(repo, r))
+		take(taken, ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, r)), unit_radius(repo, r))
 	return taken
 
 
@@ -323,8 +323,8 @@ static func put(entry: Dictionary, p_m: Vector2i) -> void:
 	entry["dest_y_m"] = p_m.y
 
 
-## A unit has ARRIVED (ArmySystem.march_day) or halted on the road
-## (ArmySystem.set_garrison): it takes an empty seat of a held town it
+## A unit has ARRIVED (ArmyMarch.march_day) or halted on the road
+## (ArmyRoute.set_garrison): it takes an empty seat of a held town it
 ## stands in the reach of, else the first free slot round the town, or round
 ## the point it reached in the field — outside the town's reach (R16), on any
 ## terrain when the free ground is all blocked (a mountain hold, as the split
@@ -342,13 +342,13 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 		return
 	var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	var kingdom := String(reg["kingdom_code"])
-	var town := ArmySystem.town_at(repo, ArmySystem.metres_to_pack(repo, here))
+	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, here))
 	if town != "" and not holds(repo, state, kingdom, town):
 		town = ""
 	var arm := MapObjects.regiment_arm(repo, reg)
 	var aim: Array = entry.get("halt_aim_m", [])
 	if town == "" and near_m != NONE and aim.size() == 2:
-		var bound := ArmySystem.town_at(repo, ArmySystem.metres_to_pack(repo, Vector2i(int(aim[0]), int(aim[1]))))
+		var bound := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(int(aim[0]), int(aim[1]))))
 		var reach := int(repo.bal("army_spread_reach_m"))
 		if bound != "" and holds(repo, state, kingdom, bound) \
 				and MarchClearance.dist2(here, town_point_m(repo, bound)) <= reach * reach:
@@ -380,7 +380,7 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 		put(entry, slot)
 
 
-## A unit's march order has taken effect (ArmySystem.set_march): it leaves
+## A unit's march order has taken effect (ArmyRoute.set_march): it leaves
 ## its camp and, holding a seat, empties it. The seat stays empty 
 ## (no camped unit is moved in to fill it); a unit that arrives in
 ## the town (`settle`) or is ordered to it (ARMY_SEAT, `take_seat`) takes it.

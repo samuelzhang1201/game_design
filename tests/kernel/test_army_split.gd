@@ -157,7 +157,7 @@ func test_no_two_standing_units_share_ground() -> void:
 		var r: Dictionary = roster[code]
 		if String(r["is_naval"]) == "1":
 			continue
-		pts.append(ArmySystem.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"]))))
+		pts.append(ArmyRoute.pack_to_metres(repo, Vector2(float(r["x"]), float(r["y"]))))
 	for i in pts.size():
 		for j in range(i + 1, pts.size()):
 			assert_gte(Vector2(pts[i] - pts[j]).length(), half - 2.0,
@@ -179,7 +179,7 @@ func test_only_the_seat_stands_within_its_towns_reach() -> void:
 		camped += 1
 		var b: Dictionary = repo.burgs[town]
 		var d := Vector2(float(r["x"]), float(r["y"])).distance_to(Vector2(float(b["x"]), float(b["y"])))
-		assert_gt(d, ArmySystem.town_reach_px(repo, b), "%s camps inside %s's reach" % [code, town])
+		assert_gt(d, ArmyTerrain.town_reach_px(repo, b), "%s camps inside %s's reach" % [code, town])
 	assert_gt(camped, 0, "premise: some unit camps round a town")
 
 
@@ -193,7 +193,7 @@ func test_at_most_one_seat_a_town_held_by_its_holder() -> void:
 		var b: Dictionary = repo.burgs[town]
 		assert_eq(String(roster[code]["kingdom_code"]),
 			MapOwnership.owner_of(repo, null, String(b["province_code"])))
-		assert_eq(ArmySystem.pack_to_metres(repo, Vector2(float(roster[code]["x"]), float(roster[code]["y"]))),
+		assert_eq(ArmyRoute.pack_to_metres(repo, Vector2(float(roster[code]["x"]), float(roster[code]["y"]))),
 			ArmyGround.town_point_m(repo, town), "the seat stands on the town's point")
 
 
@@ -299,7 +299,7 @@ func test_a_kingdom_with_no_capital_keeps_its_guns() -> void:
 	assert_false(train.is_empty(), "as a train")
 	if not train.is_empty():
 		var at := Vector2(float(first["x"]), float(first["y"]))
-		var town := ArmySystem.town_at(r2, at)
+		var town := ArmyTerrain.town_at(r2, at)
 		if town != "" and MapOwnership.owner_of(r2, null, String(r2.burgs[town].get("province_code", ""))) != gunned:
 			town = ""
 		assert_eq(String(train["camp_town"]), town, "it camps by the first land regiment's town")

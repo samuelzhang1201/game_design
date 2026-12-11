@@ -46,7 +46,7 @@ func test_both_hold_for_three_days_without_rounds_or_rng_but_eat() -> void:
 	var food := int(state.regiments[code]["supplies"])
 	for day: int in 3:
 		BattleSystem.settle_day(repo, state)
-		ArmySystem.eat_day(repo, state)
+		ArmyStores.eat_day(repo, state)
 		state.day += 1
 	assert_eq(int(state.battles[0]["rounds"]), 0)
 	assert_eq(int(state.battles[0]["id"]), id)
@@ -202,7 +202,7 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 	var raw: Array = []
 	for day: int in 15:
 		if day > 0:
-			ArmySystem.march_day(repo, state)
+			ArmyMarch.march_day(repo, state)
 		if reinforce and day == 2:
 			# Fresh units on both sides preserve equal numbers; their actual morale extends resistance.
 			for side: String in ["att", "def"]:
@@ -233,9 +233,9 @@ func _benchmark(label: String, size: int, morale: int, reinforce := false) -> Di
 			print("P42_DURATION ", JSON.stringify(summary))
 			return summary
 		assert_eq(int(state.battles[0]["id"]), id)
-		ArmySystem.eat_day(repo, state)
+		ArmyStores.eat_day(repo, state)
 		for code: String in state.foes:
-			ArmySystem.eat_one(repo, state, state.army_roster[code], state.foes[code])
+			ArmyStores.eat_one(repo, state, state.army_roster[code], state.foes[code])
 		state.day += 1
 	return {"days": 16}
 
@@ -259,20 +259,20 @@ func test_withdrawal_walks_real_route_through_camp_gate_before_leaving() -> void
 	var origin := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
 	entry["camp_state"] = {"phase": CampSystem.CAMPED, "site": {"x_m": origin.x, "y_m": origin.y}}
 	entry["order"] = ArmySystem.ORDER_MARCH
-	ArmySystem.aim_entry(repo, entry, origin - Vector2i(100000, 0))
+	ArmyRoute.aim_entry(repo, entry, origin - Vector2i(100000, 0))
 	CampSystem.request_departure(state, code, state.absolute_day(), true)
 	battle["actions"]["def"] = {"kind": "retreat"}
 	var id := int(battle["id"])
 	BattleSystem.settle_day(repo, state)
 	assert_true(code in battle["def"], "ordering retreat does not remove contact")
 	var exposed := int(entry["morale"])
-	ArmySystem.march_day(repo, state)
+	ArmyMarch.march_day(repo, state)
 	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), origin)
 	state.day += 1
-	ArmySystem.march_day(repo, state)
+	ArmyMarch.march_day(repo, state)
 	assert_eq(Vector2i(int(entry["x_m"]), int(entry["y_m"])), origin, "one full packing day")
 	state.day += 1
-	ArmySystem.march_day(repo, state)
+	ArmyMarch.march_day(repo, state)
 	assert_ne(Vector2i(int(entry["x_m"]), int(entry["y_m"])), origin, "retreating battle member actually marches")
 	BattleSystem.settle_day(repo, state)
 	assert_true(BattleSystem.battle_by_id(state, id).is_empty(), "actual separation ends this battle")
@@ -360,7 +360,7 @@ func test_withdrawal_has_no_straight_line_fallback_across_water() -> void:
 			break
 	assert_ne(town, "")
 	var target: Dictionary = repo.burgs[town].duplicate(true)
-	var pack := ArmySystem.metres_to_pack(repo, Vector2i(21000, 1000))
+	var pack := ArmyRoute.metres_to_pack(repo, Vector2i(21000, 1000))
 	target["x"] = pack.x
 	target["y"] = pack.y
 	repo.burgs = {town: target}
@@ -378,7 +378,7 @@ func test_a_blocked_withdrawal_replans_without_charging_its_cost_again() -> void
 	var code := String(b["def"][0])
 	var entry := Units.record(state, code)
 	var here := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-	ArmySystem.aim_entry(repo, entry, here + Vector2i(100000, 0))
+	ArmyRoute.aim_entry(repo, entry, here + Vector2i(100000, 0))
 	assert_true(BattleSystem.start_retreat(repo, state, code, b))
 	var food := int(entry["supplies"])
 	var morale := int(entry["morale"])
