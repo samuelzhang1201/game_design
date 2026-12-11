@@ -3009,7 +3009,9 @@ constants (335 lines); the rest moved, unchanged, to classes of the kernel:
 | `ArmyMarch` | `march_day`, `resume_departure`, `spread_foe`, `arrival_headline`, `march_ahead`, `day_walk_budget`, `march_day_saved`, `entry_of`, `retire_saved_march`, `march_one` |
 | `MarchClearance` | `clearance_blockers`, `hostile`, `ahead_blockers`, `clearance` |
 
-The private helpers moved with their callers, and the town and road grid caches with
+The helpers moved with their callers; the four another class now calls are public
+(`MarchClearance.enemies`, `note_place`, `ArmyRoute.facing_to`, `ArmyMarch.halt_before`,
+`test_no_private_reach`). The town and road grid caches moved with
 `ArmyTerrain` (`test_static_state.gd`). The march's blockers joined `MarchClearance`,
 which held the geometry they apply. The move and the rewrite of every caller
 (2,032 references in 264 files) were made by a script, attached to #595; nothing

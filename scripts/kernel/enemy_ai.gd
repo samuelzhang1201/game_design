@@ -882,7 +882,7 @@ static func _occupation_column(repo: DataRepository, state: GameState, host: Str
 	return chosen
 
 
-## Whether a column halted before a unit (ArmyMarch._halt_before) is still in
+## Whether a column halted before a unit (ArmyMarch.halt_before) is still in
 ## its standoff: bound for the same `to` it was, its enemy still obstructing
 ## the onward road, or its friendly blocker beside the target camp.
 ## Such a column is not re-aimed (a new aim_entry would wipe

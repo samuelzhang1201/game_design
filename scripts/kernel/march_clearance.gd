@@ -345,7 +345,7 @@ static func _open(side: Array, leg_ok: Callable) -> bool:
 
 ## The whole-metre place of `entry` written into the clearance's record (a unit
 ## that moved, settled or halted), when it is in the record.
-static func _note_place(blockers: Dictionary, code: String, entry: Dictionary) -> void:
+static func note_place(blockers: Dictionary, code: String, entry: Dictionary) -> void:
 	if blockers.is_empty() or not (blockers["pos"] as Dictionary).has(code) or not entry.has("x_m"):
 		return
 	var at := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
@@ -501,7 +501,7 @@ static func hostile(blockers: Dictionary, ka: String, kb: String) -> bool:
 
 ## Whether two of the record's units are at war: their kingdoms are (the raider
 ## realm's standing units too, not only its hosts, 2026-10-15 R-D).
-static func _enemies(blockers: Dictionary, a: String, b: String) -> bool:
+static func enemies(blockers: Dictionary, a: String, b: String) -> bool:
 	if blockers.is_empty():
 		return false
 	var realm: Dictionary = blockers["realm"]
@@ -579,7 +579,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	# fight nor ever leave. Every other march stands before the enemy it meets.
 	var withdrawing := bool(entry.get("battle_retreat", false)) or int(entry.get("disengaging", 0)) == 1 \
 		or BattleSystem.homeward(state, code)
-	if (_enemies(blockers, code, blocker) and not withdrawing) or MarchClearance.dist2(dest, centres[bi]) < dm * dm:
+	if (enemies(blockers, code, blocker) and not withdrawing) or MarchClearance.dist2(dest, centres[bi]) < dm * dm:
 		return {"kind": "halt", "at": hit["at"], "leg": hit["leg"], "blocker": blocker}
 	# go round: the units not at war with it whose octagons touch the first's, and each other's
 	var friends: Array = []
@@ -591,7 +591,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 			first = friends.size()
 		# a clump is the first unit and the units STANDING round it; a column on the
 		# march is its own obstacle (a host strung out on a road is not one wall)
-		if i == bi or ((withdrawing or not _enemies(blockers, code, String(names[i]))) and not bool((blockers["moving"] as Dictionary)[names[i]])):
+		if i == bi or ((withdrawing or not enemies(blockers, code, String(names[i]))) and not bool((blockers["moving"] as Dictionary)[names[i]])):
 			friends.append(i)
 			friend_centres.append(centres[i])
 			friend_ds.append(ds[i])

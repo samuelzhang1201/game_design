@@ -410,7 +410,7 @@ static func set_garrison(repo: DataRepository, state: GameState, code: String) -
 
 
 ## The facing from `at` toward `target` (whole metres): WarFront's whole degree.
-static func _facing_to(at: Vector2i, target: Vector2i) -> int:
+static func facing_to(at: Vector2i, target: Vector2i) -> int:
 	return WarFront.facing_deg(Vector2(target - at))
 
 
