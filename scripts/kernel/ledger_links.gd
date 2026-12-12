@@ -232,12 +232,12 @@ static func province_now(repo: DataRepository, state: GameState, reg: Dictionary
 ## reader after `holds`'s house index, spec 2026-09-30-ledger-galaxy-design
 ## §3). Built once regardless of the memo (fix round 1, M2: no duplicated
 ## loop) and cached only while a memo is on, so `based_in` never has to
-## call `MapObjects.regiments_of` a second time to get at the regiment rows.
+## call `MapRegiments.regiments_of` a second time to get at the regiment rows.
 static func regiment_provinces(repo: DataRepository, state: GameState) -> Dictionary:
 	if LedgerResolvers.memo_active() and LedgerResolvers.memo_has("regiment_provinces"):
 		return LedgerResolvers.memo_value("regiment_provinces")
 	var idx := {}
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		idx[String(reg["regiment_code"])] = {"province": province_now(repo, state, reg), "reg": reg}
 	if LedgerResolvers.memo_active():
 		LedgerResolvers.memo_put("regiment_provinces", idx)

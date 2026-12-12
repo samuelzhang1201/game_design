@@ -5,7 +5,7 @@ people,The People,population|towns,0,province|burg,
 land,The Land,terrain|area|weather|hazard|changed_hands,0,province|burg,
 trade,Trade,production|wealth|treasury,0,province|burg,"what the place makes (its chief goods, art + name + units) and its purses; loose below the card until AR-4 follow-up 3 (critic 2026-11-26)"
 stores,War Stores,in_store|buys_at|supply_lines|stores_last,0,burg,a realm town's strategic stores
-military,Under Arms,regiments,1,province,"list 1: the value is a list (MapObjects.LIST_SEP), one line an item, no label (critic 2026-11-26: a regiment list wrapped ten lines beside its label and was cut off)"
+military,Under Arms,regiments,1,province,"list 1: the value is a list (MapCards.LIST_SEP), one line an item, no label (critic 2026-11-26: a regiment list wrapped ten lines beside its label and was cut off)"
 ranks,The Ranks,army_total|army|infantry|heavy_infantry|axemen|militia|archers|cavalry|artillery|fleet|army_training|army_strength|army_morale|army_wounded,0,army,"AR-4 follow-up 2026-11-27: a regiment's stats as named rows like a province's (critic 2026-11-26: an icon and a bare figure did not read); matched by the stat's label"
 ground,The Ground,manor_province|army_terrain|army_height|army_weather|army_march,0,army,where the regiment stands and how fast it goes from there
 supply,Supply,army_supply_line|army_supply,0,army,

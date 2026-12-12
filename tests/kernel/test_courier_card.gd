@@ -23,7 +23,7 @@ func after_all() -> void:
 
 
 func _code() -> String:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
 			return String(r["regiment_code"])
 	return ""
@@ -79,12 +79,12 @@ func test_province_and_manor_cards_carry_the_weather() -> void:
 	codes.sort()
 	var p := String(codes[0])
 	var names: Array = []
-	for f: Array in MapObjects.province_card(repo, s, p)["fields"]:
+	for f: Array in MapCards.province_card(repo, s, p)["fields"]:
 		names.append(String(f[0]))
 	assert_has(names, "weather", "even a foreign province: the sky is no secret")
 	var cell := int(MapManors.manors_of_province(repo, p)[0])
 	var keys: Array = []
-	for st: Dictionary in MapObjects.manor_card(repo, s, cell)["stats"]:
+	for st: Dictionary in MapCards.manor_card(repo, s, cell)["stats"]:
 		keys.append(String(st["key"]))
 	assert_has(keys, "weather_" + Weather.of(repo, s, p, s.absolute_day()))
 

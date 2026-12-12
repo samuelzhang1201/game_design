@@ -12,7 +12,7 @@ func before_each() -> void:
 	var codes := state.regiments.keys()
 	codes.sort()
 	for code: String in codes:
-		if MapObjects.regiment_arm(repo, state.army_roster[code]) == "cavalry":
+		if MapRegiments.regiment_arm(repo, state.army_roster[code]) == "cavalry":
 			original = code
 			break
 	var unit: Dictionary = state.army_roster[original].duplicate(true)

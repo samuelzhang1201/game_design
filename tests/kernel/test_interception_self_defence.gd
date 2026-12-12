@@ -26,7 +26,7 @@ func _fixture() -> Dictionary:
 	codes.sort()
 	var a := ""
 	for code: String in codes:
-		if MapObjects.regiment_arm(repo, Units.row(repo, code, state)) == "infantry":
+		if MapRegiments.regiment_arm(repo, Units.row(repo, code, state)) == "infantry":
 			a = code
 			break
 	var enemies := state.foes.keys()

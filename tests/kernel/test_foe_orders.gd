@@ -25,7 +25,7 @@ func _foe_state() -> Array:
 func test_orders_aimed_at_a_foe_are_refused() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var mine: Dictionary = {}
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			mine = r
 			break
@@ -59,7 +59,7 @@ func test_no_courier_is_dispatched_to_a_foe() -> void:
 
 func test_a_courier_whose_target_became_a_foe_is_lost() -> void:
 	var s := SuiteData.campaign(repo, 11)
-	var mine := String((MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
+	var mine := String((MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
 	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, mine, {"action_code": "ARMY_GARRISON"})
 	assert_false(c.is_empty(), "the player's own regiment gets its courier")
 	s.foes[mine] = {"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1}

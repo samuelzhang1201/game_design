@@ -194,7 +194,7 @@ static func on_leave(repo: DataRepository, state: GameState, code: String) -> vo
 ## The held towns with a camp: those a land unit of the realm is camped by.
 static func _camped_towns(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1":
 			var town := ArmyGround.camped_by(repo, state, String(r["regiment_code"]))
 			if town != "":
@@ -381,7 +381,7 @@ static func place_px(repo: DataRepository, target: String) -> Vector2:
 
 ## Whether a held town has a camp: a land unit of the realm camped by it.
 static func has_camp(repo: DataRepository, state: GameState, town: String) -> bool:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1" \
 				and ArmyGround.camped_by(repo, state, String(r["regiment_code"])) == town:
 			return true
@@ -406,7 +406,7 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 				"target": PROVINCE_PREFIX + code, "to_px": province_px(repo, code)})
 	else:
 		var towns := {}
-		for r: Dictionary in MapObjects.regiments_of(repo, realm, state):
+		for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
 			if not CourierSystem.carries_orders(r):
 				continue
 			var code := String(r["regiment_code"])
@@ -754,7 +754,7 @@ static func _sent(state: GameState, law: String) -> Array:
 ## code order.
 static func _campers(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not CourierSystem.carries_orders(r):
 			continue
 		var code := String(r["regiment_code"])

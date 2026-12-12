@@ -78,7 +78,7 @@ func _land_unit(i: int = 0) -> String:
 
 
 func _fleet() -> String:
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		if String(reg.get("is_naval", "0")) == "1" and s.regiments.has(String(reg["regiment_code"])):
 			return String(reg["regiment_code"])
 	return ""
@@ -313,7 +313,7 @@ func test_each_sources_line() -> void:
 
 func test_a_seen_foes_card_has_the_line_and_never_its_exact_men() -> void:
 	_seen_now()
-	var card := MapObjects.army_card(repo, foe, s)
+	var card := MapRegiments.army_card(repo, foe, s)
 	var men := Sighting.men_of(repo, s, foe)
 	var sighted := ""
 	var words: Array = []
@@ -335,7 +335,7 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	Sighting.update(repo, s)
 	Play.place(repo, s, foe, far + Vector2i(3 * r, 0), ArmySystem.ORDER_STANDBY)
 	s.day += 4
-	var card := MapObjects.army_card(repo, Sighting.GHOST_CODE + foe, s)
+	var card := MapRegiments.army_card(repo, Sighting.GHOST_CODE + foe, s)
 	assert_eq(card["code"], Sighting.GHOST_CODE + foe)
 	assert_eq(card["center"], ArmyRoute.metres_to_pack(repo, far + Vector2i(r, 0)), "where it was seen, not where it is")
 	var fields: Dictionary = {}
@@ -345,4 +345,4 @@ func test_a_ghosts_card_stands_at_the_ghost() -> void:
 	assert_eq(fields["under_arms"], "about " + Intel.num(int(s.sightings[foe]["men"])))
 	assert_eq(MapObjects.label_of(repo, {"kind": "army", "code": Sighting.GHOST_CODE + foe}, s),
 		String(Units.row(repo, foe, s)["label"]))
-	assert_eq(MapObjects.army_card(repo, Sighting.GHOST_CODE + "nobody", s), {}, "no such ghost: no card")
+	assert_eq(MapRegiments.army_card(repo, Sighting.GHOST_CODE + "nobody", s), {}, "no such ghost: no card")

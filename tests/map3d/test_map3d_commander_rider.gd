@@ -40,7 +40,7 @@ func test_a_commanded_unit_leads_and_the_kings_own_does_not() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var royal := 0
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := String(reg["regiment_code"])
 		var led := UnitRoster.commander_of(state, code) != ""
 		if String(reg.get("is_royal", "0")) == "1":
@@ -128,7 +128,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 	var layer := _layer(ctx)
 	var reference := Map3DGeometry.distance_for_bar(repo, ctx.meta, repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 	var seen := {}
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := String(reg["regiment_code"])
 		var piece := layer.built_piece(code)
 		if piece.is_empty():
@@ -214,7 +214,7 @@ func test_a_unit_whose_commander_fell_is_seen_leaderless() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var layer := _layer(_ctx(repo, state))
 	var code := ""
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if Map3DCommanderRider.of_piece(layer.built_piece(String(reg["regiment_code"]))) != null:
 			code = String(reg["regiment_code"])
 			break

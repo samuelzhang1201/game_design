@@ -161,7 +161,7 @@ static func spread_foe(repo: DataRepository, state: GameState, code: String, ent
 		var touch := int(radii[code]) + int(radii[blocker]) + int(repo.bal("army_clearance_touch_m"))
 		if MarchClearance.dist2(near, aim) > reach * reach or MarchClearance.dist2(at, near) > touch * touch:
 			return
-	var arm := MapObjects.regiment_arm(repo, Units.row(repo, code, state))
+	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
 	var slot := ArmyGround.free_slot(repo, aim, arm, taken, "", false, at, 1, reach)
 	if slot == ArmyGround.NONE:

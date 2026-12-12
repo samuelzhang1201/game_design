@@ -132,7 +132,7 @@ func test_failed_round_keeps_day_transaction_at_same_battle() -> void:
 
 func test_visible_unit_readers_use_survivors_and_wounds_from_cohorts() -> void:
 	assert_false(_round().has("error"))
-	var card := MapObjects.army_card(repo, "a", state)
+	var card := MapRegiments.army_card(repo, "a", state)
 	var card_count := ""
 	for row: Array in card["fields"]:
 		if row[0] == "under_arms":

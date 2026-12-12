@@ -33,7 +33,7 @@ class CountedLegend extends Map3DMilitaryLegend:
 func _view() -> Map3DView:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var own := MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state)
+	var own := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)
 	var keep: Array = own.filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) != "1").slice(0, 2)
 	var fleet: Dictionary = own.filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) == "1")[0]
 	for code: String in state.army_roster.keys():
@@ -133,7 +133,7 @@ func test_one_mode_swaps_models_legend_and_unit_rectangles_without_state_changes
 func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> void:
 	var view := _view()
 	var st := view._ctx.state()
-	var code := String(MapObjects.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), st)[0]["regiment_code"])
+	var code := String(MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), st)[0]["regiment_code"])
 	assert_false(Personnel.move(view._repo, st, code, "fit", "wounded", 1000).has("error"))
 	view.look_at_pack(view._ctx.to_pack(view.target()), 2000)
 	var markers := view.army_markers()
@@ -190,7 +190,7 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 	var repo := ctx.repo
 	var st := ctx.state()
 	repo.balance["player_sight_km"] = 12.0
-	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, st, MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]))
+	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, st, MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]))
 	var foes := st.foes.keys()
 	foes.sort()
 	for code: String in foes: Play.place(repo, st, code, at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)

@@ -71,7 +71,7 @@ func test_his_last_leg_goes_round_a_scarp_to_the_moved_column() -> void:
 	MarchPath.use(repo, _gap_wall(150), true)
 	var s := SuiteData.campaign(repo, 7)
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break

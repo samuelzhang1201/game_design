@@ -111,7 +111,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	var p := _panel()
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var r: Dictionary = MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var r: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "army", "code": String(r["regiment_code"])}})
 	await wait_process_frames(1)
 	assert_true(p.visible)
@@ -143,7 +143,7 @@ func test_a_broken_supply_line_is_written_in_the_warning_ink() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and session.kernel.state.regiments.has(String(r["regiment_code"])):
 			code = String(r["regiment_code"])
 			break
@@ -171,7 +171,7 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 	await wait_process_frames(1)
 	var mine := session.kernel.data.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
@@ -380,7 +380,7 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 	assert_gt(cell, -1)
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
 	await wait_process_frames(2)
-	var card := MapObjects.manor_card(session.kernel.data, session.kernel.state, cell)
+	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell)
 	var path := CardArt.painting(card)
 	assert_string_contains(path, "res://assets/2D/paintings/estates/", "every manor names its painting")
 	assert_eq(p.painting_box().visible, UiPalette.load_art(path) != null, "shown when the art is installed")
@@ -671,7 +671,7 @@ func test_the_longest_chief_good_row_fits_the_left_column() -> void:
 		if prov != "" and MapOwnership.owner_of(session.kernel.data, session.kernel.state, prov) != realm:
 			cell = c
 			break
-	var card := MapObjects.manor_card(session.kernel.data, session.kernel.state, cell)
+	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell)
 	var found := false
 	for row: Dictionary in card["intel"]:
 		if String(row["label"]).ends_with(" a month") or String(row["label"]) == "Output":

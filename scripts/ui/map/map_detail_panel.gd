@@ -214,7 +214,7 @@ func show_entry(entry: Dictionary) -> void:
 	_shown_province = ""
 	var obj: Dictionary = entry.get("obj", {})
 	if String(obj.get("kind", "")) == "burg":
-		show_card(MapObjects.burg_card(session.kernel.data, session.kernel.state, String(obj["code"])))
+		show_card(MapCards.burg_card(session.kernel.data, session.kernel.state, String(obj["code"])))
 		return
 	if String(obj.get("kind", "")) == "manor":
 		show_manor(int(obj.get("cell", -1)))
@@ -222,7 +222,7 @@ func show_entry(entry: Dictionary) -> void:
 	if String(obj.get("kind", "")) == "army":
 		_army_entry = entry
 		_army_codes = obj.get("codes", [String(obj["code"])])
-		show_card(MapObjects.army_card(session.kernel.data, String(obj["code"]), session.kernel.state))
+		show_card(MapRegiments.army_card(session.kernel.data, String(obj["code"]), session.kernel.state))
 		return
 	if String(obj.get("kind", "")) == "courier":
 		show_card(CourierCard.card(session.kernel.data, session.kernel.state, int(obj.get("id", -1))))
@@ -265,7 +265,7 @@ func show_list(title: String, entries: Array) -> void:
 ## The province card: full for the player's own land, basic abroad; "" hides.
 func show_province(province_code: String) -> void:
 	_shown_province = province_code
-	var card := MapObjects.province_card(session.kernel.data, session.kernel.state, province_code) \
+	var card := MapCards.province_card(session.kernel.data, session.kernel.state, province_code) \
 		if province_code != "" else {}
 	if card.is_empty():
 		_shown_province = ""
@@ -278,7 +278,7 @@ func show_province(province_code: String) -> void:
 ## crown at once); -1 hides.
 func show_manor(cell: int) -> void:
 	_shown_manor = cell
-	var card := MapObjects.manor_card(session.kernel.data, session.kernel.state, cell) if cell >= 0 else {}
+	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell) if cell >= 0 else {}
 	if card.is_empty():
 		_shown_manor = -1
 		_close_panel()
@@ -522,12 +522,12 @@ func _fill_fields(card: Dictionary, field_rows: Array) -> void:
 		var head := _section_head(sec)
 		if sec["list"] and mine.size() == 1:
 			# how many, so a list longer than the card's fold says so (critic 2026-11-27)
-			head.text += " (%d)" % String(mine[0][1]).split(MapObjects.LIST_SEP, false).size()
+			head.text += " (%d)" % String(mine[0][1]).split(MapCards.LIST_SEP, false).size()
 		for f: Array in mine:
 			if not sec["list"]:
 				_fields.add_child(_fact_row(f))
 				continue
-			var items := String(f[1]).split(MapObjects.LIST_SEP, false)
+			var items := String(f[1]).split(MapCards.LIST_SEP, false)
 			for n in items.size():
 				var item := items[n]
 				var l := _line(item)
@@ -690,7 +690,7 @@ func _redraw_army(code: String) -> void:
 	if String((_army_entry.get("obj", {}) as Dictionary).get("code", "")) == code:
 		show_entry(_army_entry)
 	else:
-		show_card(MapObjects.army_card(session.kernel.data, code, session.kernel.state))
+		show_card(MapRegiments.army_card(session.kernel.data, code, session.kernel.state))
 
 
 func _army_button(node_name: String, text: String, on_press: Callable, into: Control = null) -> void:

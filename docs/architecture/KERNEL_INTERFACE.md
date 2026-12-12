@@ -285,7 +285,7 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | Need | Call |
 |---|---|
 | A unit's roster row / its record | `Units.row(repo, code, state)`, `Units.record(state, code)`, `Units.record_or_start(repo, state, code)`, `Units.at_m(repo, state, code)`, `Units.can_fight(repo, state, code)` |
-| The player's or a realm's units | `MapObjects.regiments_of(repo, realm, state)`, `MapObjects.army_piece`, `MapObjects.regiment_arm`, `MapObjects.label_of` |
+| The player's or a realm's units | `MapRegiments.regiments_of(repo, realm, state)`, `MapRegiments.army_piece`, `MapRegiments.regiment_arm`, `MapObjects.label_of` |
 | Positions | `ArmyRoute.position_of`, `ArmyRoute.metres_to_pack`, `ArmyRoute.pack_to_metres`, `ArmyRoute.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
 | Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |

@@ -17,7 +17,7 @@ extends Resource
 
 
 func arm_of(repo: DataRepository, reg: Dictionary) -> String:
-	var arm := "fleet" if String(reg.get("is_naval", "0")) == "1" else String(reg.get("organization_arm", MapObjects.regiment_arm(repo, reg)))
+	var arm := "fleet" if String(reg.get("is_naval", "0")) == "1" else String(reg.get("organization_arm", MapRegiments.regiment_arm(repo, reg)))
 	return arm if glyphs.has(arm) else "unknown"
 
 

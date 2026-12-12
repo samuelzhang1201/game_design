@@ -83,7 +83,7 @@ func _place_mine(s: GameState, code: String, at: Vector2i, order: String) -> voi
 ## The player's land regiments, in code order.
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, r) > 0:
 			out.append(String(r["regiment_code"]))
 	out.sort()

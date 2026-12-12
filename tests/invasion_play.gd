@@ -62,7 +62,7 @@ static func letters(s: GameState, kind: String) -> Array:
 static func land_regiments(repo: DataRepository, min_heads: int = 1) -> Array:
 	var out: Array = []
 	var state := SuiteData.campaign(repo, 42)
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1" and MilitaryRoster.living(state, String(r["regiment_code"])) >= min_heads \
 				and MilitaryCommanders.eligible_for_unit(repo, state, String(r["regiment_code"]), UnitRoster.commander_of(state, r["regiment_code"])):
 			out.append(String(r["regiment_code"]))
@@ -93,9 +93,9 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 	var men: Dictionary = {}
 	var units: Dictionary = {}
 	var state := SuiteData.campaign(repo, 42)
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var parent := String(r.get("parent_code", ""))
-		if parent == "" or String(r.get("is_naval", "0")) == "1" or MapObjects.regiment_arm(repo, r) == "militia":
+		if parent == "" or String(r.get("is_naval", "0")) == "1" or MapRegiments.regiment_arm(repo, r) == "militia":
 			continue
 		men[parent] = int(men.get(parent, 0)) + MilitaryRoster.living(state, String(r["regiment_code"]))
 		if not units.has(parent):

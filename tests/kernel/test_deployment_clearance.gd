@@ -22,8 +22,8 @@ func before_each() -> void:
 
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and MapObjects.regiment_arm(repo, r) == "infantry" \
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if String(r.get("is_naval", "0")) != "1" and MapRegiments.regiment_arm(repo, r) == "infantry" \
 				and ArmySystem.headcount(repo, r) >= 400:
 			out.append(String(r["regiment_code"]))
 	out.sort()

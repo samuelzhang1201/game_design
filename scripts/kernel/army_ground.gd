@@ -61,7 +61,7 @@ static func arm_radius(repo: DataRepository, arm: String) -> int:
 static func unit_radius(repo: DataRepository, reg: Dictionary) -> int:
 	if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
 		return 0
-	return arm_radius(repo, MapObjects.regiment_arm(repo, reg))
+	return arm_radius(repo, MapRegiments.regiment_arm(repo, reg))
 
 
 ## The largest radius of any arm.
@@ -345,7 +345,7 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, here))
 	if town != "" and not holds(repo, state, kingdom, town):
 		town = ""
-	var arm := MapObjects.regiment_arm(repo, reg)
+	var arm := MapRegiments.regiment_arm(repo, reg)
 	var aim: Array = entry.get("halt_aim_m", [])
 	if town == "" and near_m != NONE and aim.size() == 2:
 		var bound := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(int(aim[0]), int(aim[1]))))
@@ -413,7 +413,7 @@ static func refill(repo: DataRepository, state: GameState, town: String) -> Stri
 			if camped_by(repo, state, c) != town:
 				continue
 			var r: Dictionary = all[c]
-			var n := int(float(r.get("infantry", 0))) if pass_foot else int(MapObjects.regiment_personnel(repo, r))
+			var n := int(float(r.get("infantry", 0))) if pass_foot else int(MapRegiments.regiment_personnel(repo, r))
 			if n > best:
 				best = n
 				pick = c

@@ -74,7 +74,7 @@ func test_every_realm_has_unique_eligible_active_and_reserve_commanders() -> voi
 					count += 1
 			var needed := 0
 			for unit: Dictionary in ArmySplit.roster_of(repo).values():
-				if unit["kingdom_code"] == realm and MapObjects.regiment_arm(repo, unit) == arm: needed += 1
+				if unit["kingdom_code"] == realm and MapRegiments.regiment_arm(repo, unit) == arm: needed += 1
 			assert_gte(count, needed, realm + ": " + arm)
 		print("COMMANDER_POOL ", realm, " new=", needs[realm]["new"], " legacy=", needs[realm]["legacy"], " active=", active, " reserve=", reserve)
 

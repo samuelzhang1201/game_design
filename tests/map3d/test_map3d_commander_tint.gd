@@ -145,7 +145,7 @@ func test_on_the_map_the_crowns_commanders_share_their_soldiers_colour() -> void
 	var layer := _layer(repo, state)
 	var crown := repo.resolve_realm("player_realm")
 	var bodies: Array = []
-	for reg: Dictionary in MapObjects.regiments_of(repo, crown, state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, crown, state):
 		var piece := layer.built_piece(String(reg["regiment_code"]))
 		var rider := Map3DCommanderRider.of_piece(piece) if not piece.is_empty() else null
 		if rider == null:

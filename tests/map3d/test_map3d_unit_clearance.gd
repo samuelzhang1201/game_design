@@ -22,8 +22,8 @@ func _half_extents(repo: DataRepository, state: GameState) -> Dictionary:
 	var full := Map3DFormation.tier_of(repo, 1000)
 	var to_pack_m := float(ArmyRoute.metres_per_pack_px(repo)) / float(WORLD["m_per_px"])
 	var realm := repo.resolve_realm("player_realm")
-	for reg: Dictionary in MapObjects.regiments_of(repo, realm, state):
-		var arm := MapObjects.regiment_arm(repo, reg)
+	for reg: Dictionary in MapRegiments.regiments_of(repo, realm, state):
+		var arm := MapRegiments.regiment_arm(repo, reg)
 		if out.has(arm):
 			continue
 		var built := Map3DFormation.of_regiment(repo, reg, full, 1.6)

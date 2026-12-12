@@ -391,7 +391,7 @@ func test_opening_a_card_mid_month_never_changes_a_report() -> void:
 		return
 	var at := MapTerrain.cell_center(repo, repo.cells[cell])
 	var prov := MapManors.province_of(repo, cell, a)
-	MapObjects.province_card(repo, a, prov)  # the player looks, early in the month
+	MapCards.province_card(repo, a, prov)  # the player looks, early in the month
 	_mid_month_change(a)
 	var report_a := JSON.stringify(SpySystem.report(repo, a, at, 900, 0))
 	repo.load_map(repo.map_id)  # the game is reloaded mid-month

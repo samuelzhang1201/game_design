@@ -66,7 +66,7 @@ func _arrive_at_home(code: String, seated: bool) -> Dictionary:
 	return p
 
 func _card_stat(code: String, key: String) -> Dictionary:
-	for st: Dictionary in MapObjects.army_card(data, code, s)["stats"]:
+	for st: Dictionary in MapRegiments.army_card(data, code, s)["stats"]:
 		if String(st["key"]) == key:
 			return st
 	return {}
@@ -189,7 +189,7 @@ func test_a_regiment_on_the_mountains_uses_more_than_at_home() -> void:
 	assert_gt(up_there, at_home)
 	assert_eq(ArmyStores.supply_use(data, reg), pack_preview, "no state: commoner-capacity preview at the pack's own quarters")
 	var height_text := ""
-	for st: Dictionary in Words.worded(data, s, MapObjects.army_card(data, code, s))["stats"]:
+	for st: Dictionary in Words.worded(data, s, MapRegiments.army_card(data, code, s))["stats"]:
 		if String(st["key"]) == "army_height":
 			height_text = String(st["tooltip"])
 	assert_string_contains(height_text, String(there["tier"]))

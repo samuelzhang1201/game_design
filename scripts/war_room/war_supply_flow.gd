@@ -16,7 +16,7 @@ extends RefCounted
 ## lines instead (SupplyLines.drawn_broken's).
 static func routes(repo: DataRepository, state: GameState, rect: Rect2, want := SupplyLines.FLOWING) -> Array:
 	var out: Array = []
-	var ours: Array = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state).map(
+	var ours: Array = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state).map(
 		func(x: Dictionary) -> String: return String(x["regiment_code"]))
 	ours.sort()
 	for code: String in ours:

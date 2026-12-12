@@ -160,7 +160,7 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 	var child: String = children[1]
 	assert_eq(int(state.army_roster[original].fleet), 1)
 	assert_eq(int(state.army_roster[child].fleet), 0)
-	assert_eq(MapObjects.regiment_arm(repo, state.army_roster[child]), "fleet")
+	assert_eq(MapRegiments.regiment_arm(repo, state.army_roster[child]), "fleet")
 	assert_eq(state.army_roster[child].source_parts, [])
 	assert_eq(state.regiments[child].x_m, at.x)
 	assert_eq(state.regiments[child].y_m, at.y)

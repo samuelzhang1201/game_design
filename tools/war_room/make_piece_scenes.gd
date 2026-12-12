@@ -5,7 +5,7 @@ extends SceneTree
 ## scenes/war_room/materials/piece_<model>.tres (wood_piece.gdshader over the
 ## piece's own maps and lacquer mask) — what New Inherited Scene and the
 ## inspector make. Fills GameArt.WAR_PIECES: each ART piece key
-## (MapObjects.army_piece) to its scene, artillery to the trebuchet (
+## (MapRegiments.army_piece) to its scene, artillery to the trebuchet (
 ## 统一用投石机); the bombard is built and kept, in no row. Run after a fresh
 ## import of the .glb files:
 ##

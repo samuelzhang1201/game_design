@@ -103,7 +103,7 @@ func test_every_leg_of_the_road_is_clear() -> void:
 ## --- the march (ArmySystem) on a hand-built grid over the pack ---------------
 
 func _marcher() -> Dictionary:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			return r
 	return {}

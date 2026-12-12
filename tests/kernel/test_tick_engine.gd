@@ -291,7 +291,7 @@ func test_the_crowns_buildings_pay_each_tick() -> void:
 func test_the_running_day_is_the_day_shown_and_ends_at_advance_day() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(data, data.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(data, data.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(data, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break

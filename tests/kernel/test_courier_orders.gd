@@ -22,7 +22,7 @@ func after_all() -> void:
 
 
 func _marcher() -> Dictionary:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			return r
 	return {}
@@ -155,7 +155,7 @@ func test_the_march_window_is_the_fee_and_the_orders_own_cost() -> void:
 func test_a_fleets_orders_apply_at_once() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var actions := ActionSystem.new(repo)
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) == "1":
 			actions.execute(ActionRequest.make("ARMY_GARRISON", {"regiment": String(r["regiment_code"])}), s)
 			assert_eq(s.couriers, [], "a fleet takes no courier in sub-project A")
