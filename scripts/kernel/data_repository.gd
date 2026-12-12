@@ -94,7 +94,7 @@ var map3d_bake: Dictionary = {}
 ## 3D map's graphics tiers (Map3DQuality, spec 2026-09-20 §4).
 var graphics_quality: Dictionary = {}
 ## data/screens/map3d/army_art.csv: piece -> {piece, stand_deg, size, stride_m, rank_depth, exact_pace, steps, chains, phase_map, pivot} —
-## how a regiment's 3D piece stands and walks (MapObjects.army_piece); its
+## how a regiment's 3D piece stands and walks (MapRegiments.army_piece); its
 ## model and its card's painting are GameArt's tables.
 var army_art: Dictionary = {}
 ## data/army/army_terrain_biomes.csv: biome id -> the terrain a regiment on it

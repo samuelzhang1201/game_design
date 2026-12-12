@@ -20,7 +20,7 @@ func _setup() -> Dictionary:
 	s.metrics["treasury"] = 10000.0
 	var town := String(repo.kingdoms[repo.resolve_realm("player_realm")]["capital_burg"])
 	var camper := ""
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		var c := String(r["regiment_code"])
 		if ArmyGround.camped_by(repo, s, c) == town and ArmyGround.seated_in(repo, s, c) == "":
 			camper = c
@@ -128,7 +128,7 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 	var s: GameState = x["s"]
 	var town := String(x["town"])
 	var camped: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		var c := String(r["regiment_code"])
 		if ArmyGround.camped_by(repo, s, c) == town:
 			camped.append(c)

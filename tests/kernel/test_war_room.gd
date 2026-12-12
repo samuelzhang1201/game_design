@@ -14,7 +14,7 @@ func before_each() -> void:
 
 
 func _land_code() -> String:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0:
 			return String(r["regiment_code"])
 	return ""
@@ -30,7 +30,7 @@ func _marching_code() -> String:
 
 
 func test_the_table_believes_the_truth_until_intel_p2() -> void:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		assert_eq(WarRoom.believed_position(repo, state, r), ArmyRoute.position_of(repo, state, r))
 	assert_eq(WarRoom.believed_hosts(repo, state), [], "no enemy is on the table before P2")
 
@@ -42,7 +42,7 @@ func test_every_crown_regiment_is_a_piece_on_exactly_one_side_of_each_sheet() ->
 		assert_false(p.has("garrison"), "no piece stands for a garrison")
 		assert_false(seen.has(String(p["code"])), "%s is one piece" % p["code"])
 		seen[String(p["code"])] = true
-	assert_eq(seen.size(), MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state).size(),
+	assert_eq(seen.size(), MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state).size(),
 		"every unit is its own piece")
 	for s: Dictionary in WarSheets.series(repo):
 		var on := WarRoom.on_sheet(repo, state, int(s["index"]))
@@ -224,7 +224,7 @@ func test_every_unit_round_a_town_is_its_own_piece() -> void:
 	var seat := ArmyGround.seat_of(repo, state, capital)
 	assert_ne(seat, "", "the capital's seat is held")
 	var around: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, realm, state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
 		if ArmyGround.camped_by(repo, state, String(r["regiment_code"])) == capital:
 			around.append(String(r["regiment_code"]))
 	assert_gt(around.size(), 1, "more than one unit stands round the capital")

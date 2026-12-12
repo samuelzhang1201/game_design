@@ -18,7 +18,7 @@ func before_each() -> void:
 	repo.balance["recruitment_eligible_permille"] = 1000
 	for unit: String in state.army_roster:
 		var row: Dictionary = state.army_roster[unit]
-		if row["kingdom_code"] == repo.resolve_realm("player_realm") and MapObjects.regiment_arm(repo, row) == "infantry":
+		if row["kingdom_code"] == repo.resolve_realm("player_realm") and MapRegiments.regiment_arm(repo, row) == "infantry":
 			code = unit
 			break
 	var realm := repo.resolve_realm("player_realm")

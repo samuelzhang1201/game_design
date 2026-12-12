@@ -9,7 +9,7 @@ player (two or more words) and sorts each by kind, from where it stands:
              ("reason", change_opinion, change_attribute, WorldLedger.apply,
              set_owner, MapManors' writes, _apply, a log append, records)
   missive    in missive_writer.gd, missive_log.gd, order_pipeline.gd, ledger.gd
-  label      in a presentation builder (battle_presentation.gd, map_objects.gd,
+  label      in a presentation builder (battle_presentation.gd, map_objects.gd, map_cards.gd,
              courier_card.gd, war_folio.gd, intel.gd) or a "label"/"title"/"text" key
   other      the rest (outcome notes, dictionary errors, news lines)
 
@@ -34,7 +34,7 @@ SAVED = re.compile(r'"reason"|change_opinion\(|change_attribute\(|WorldLedger\.a
                    r'MapManors\.(transfer|annex|build|begin_work|rush|demolish|set_focus)\w*\(|'
                    r'_apply\(|_log\.append\(|\.records\[|ArmyGroups\.(form|disband)\(|MissiveLog\.add\(')
 MISSIVE_FILES = {"missive_writer.gd", "missive_log.gd", "order_pipeline.gd", "ledger.gd"}
-LABEL_FILES = {"battle_presentation.gd", "map_objects.gd", "courier_card.gd", "war_folio.gd", "intel.gd"}
+LABEL_FILES = {"battle_presentation.gd", "map_objects.gd", "map_cards.gd", "map_regiments.gd", "courier_card.gd", "war_folio.gd", "intel.gd"}
 LABEL_KEY = re.compile(r'"(label|title|text|headline|caption)"\s*:')
 KINDS = ["validator", "saved", "missive", "label", "other"]
 

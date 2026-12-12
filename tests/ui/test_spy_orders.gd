@@ -51,8 +51,8 @@ func test_every_land_card_offers_a_spy() -> void:
 		if MapManors.province_of(session.kernel.data, c, s) != "":
 			cell = c
 			break
-	for card: Dictionary in [MapObjects.manor_card(session.kernel.data, s, cell),
-			MapObjects.province_card(session.kernel.data, s, MapManors.province_of(session.kernel.data, cell, s))]:
+	for card: Dictionary in [MapCards.manor_card(session.kernel.data, s, cell),
+			MapCards.province_card(session.kernel.data, s, MapManors.province_of(session.kernel.data, cell, s))]:
 		var codes: Array = (card.get("actions", []) as Array).map(func(a: Dictionary) -> String: return String(a["action_code"]))
 		assert_has(codes, "SPY_SEND", String(card["kind"]))
 
@@ -80,7 +80,7 @@ func test_a_right_click_while_aiming_withdraws_the_aim_not_a_spy() -> void:
 	var spies := SpyOrderMenu.new()
 	add_child_autofree(spies)
 	spies.follow(map, army)
-	var code := String(MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]["regiment_code"])
+	var code := String(MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]["regiment_code"])
 	map.army_menu_requested.emit(code, Vector2(10, 10))
 	army.hide()
 	army.id_pressed.emit(0)   # MARCH: aims

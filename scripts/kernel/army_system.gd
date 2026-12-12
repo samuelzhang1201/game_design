@@ -34,7 +34,7 @@ static func ordered(repo: DataRepository, state: GameState, codes: Array) -> Arr
 		elif String(r.get("parent_code", "")) != "":
 			rank = 2
 		return "%d|%s|%02d|%s" % [rank, r.get("parent_code", ""),
-			int(arm_at.get(MapObjects.regiment_arm(repo, r), 99)), c]
+			int(arm_at.get(MapRegiments.regiment_arm(repo, r), 99)), c]
 	var out := codes.duplicate()
 	out.sort_custom(func(a: String, b: String) -> bool: return key.call(a) < key.call(b))
 	return out
@@ -68,7 +68,7 @@ static func personnel_by_arm(repo: DataRepository, state: GameState, realm: Stri
 	var counts: Dictionary = {}
 	for arm: String in arms:
 		counts[arm] = 0
-	for reg_row: Dictionary in MapObjects.regiments_of(repo, realm, state):
+	for reg_row: Dictionary in MapRegiments.regiments_of(repo, realm, state):
 		var code := String(reg_row["regiment_code"])
 		var people := living_count(repo, state, code)
 		var weights: Array = []
@@ -126,7 +126,7 @@ static func starting_state(repo: DataRepository, reg: Dictionary, state: GameSta
 ## Seeds every regiment of the player's realm that has no state yet — a new
 ## campaign, and an old save at its next settlement.
 static func ensure(repo: DataRepository, state: GameState) -> void:
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var code := String(reg["regiment_code"])
 		if not state.regiments.has(code):
 			state.regiments[code] = starting_state(repo, reg, state)
@@ -255,7 +255,7 @@ static func strength_grade(repo: DataRepository, state: GameState, code: String)
 	var naval := String(reg.get("is_naval", "0")) == "1"
 	var sum := 0
 	var n := 0
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if (String(r.get("is_naval", "0")) == "1") != naval:
 			continue
 		sum += ArmyPower.power(repo, state, String(r["regiment_code"]), "defend")

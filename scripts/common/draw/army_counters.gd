@@ -32,7 +32,7 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 		var r: Dictionary = p["reg"]
 		var sp: Vector2 = p["pos"]
 		var code := String(r["regiment_code"])
-		var strength := MapObjects.regiment_personnel(repo, r)
+		var strength := MapRegiments.regiment_personnel(repo, r)
 		var naval := String(r.get("is_naval", "0")) == "1"
 		var royal := String(r.get("is_royal", "0")) == "1"
 		var text := String(p.get("text", str(int(strength))))  # a fogged foe's: an estimate (Map3DHudArmies)
@@ -45,7 +45,7 @@ static func layout(repo: DataRepository, points: Array, h: float, obstacles: Arr
 		out.append({"code": code, "pos": sp, "size": strength, "text": text, "font_px": font_px,
 			"rect": Rect2(sp - Vector2(w, h) / 2.0, Vector2(w, h)),
 			"glyph": "waves" if naval else ("crown" if royal else "swords"),
-			"piece": MapObjects.army_piece(repo, r),
+			"piece": MapRegiments.army_piece(repo, r),
 			"color": colors[kingdom],
 			"naval": naval, "royal": royal})
 	# Priority (spec §5.2): the selected, the royal household, then by men, then code.

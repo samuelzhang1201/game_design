@@ -166,7 +166,7 @@ func _realm() -> String:
 func _capital(s: GameState) -> Dictionary:
 	var town := String(repo.kingdoms[_realm()]["capital_burg"])
 	var camped: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, _realm(), s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, _realm(), s):
 		var c := String(r["regiment_code"])
 		if ArmyGround.camped_by(repo, s, c) == town and ArmyGround.seated_in(repo, s, c) == "":
 			camped.append(c)
@@ -394,7 +394,7 @@ func test_a_column_halted_short_of_its_held_town_camps_by_it() -> void:
 	ArmyGround.put(entry, halt)
 	entry["halted_by"] = String(cap["seat"])
 	entry["halt_aim_m"] = [tp.x, tp.y]
-	var arm := MapObjects.regiment_arm(repo, Units.row(repo, b, s))
+	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, b, s))
 	var expected := ArmyGround.free_slot(repo, tp, arm, ArmyGround.held_taken(repo, s, b), town, false, halt, 0, reach)
 	assert_ne(expected, ArmyGround.NONE, "a free slot inside the circle")
 	ArmyGround.settle(repo, s, b, halt)

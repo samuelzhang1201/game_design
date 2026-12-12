@@ -65,7 +65,7 @@ func test_the_pace_in_tenths_of_a_km() -> void:
 func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var reg: Dictionary = MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
+	var reg: Dictionary = MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]
 	var code := String(reg["regiment_code"])
 	var km := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	assert_gt(km, 0.0)
@@ -82,7 +82,7 @@ func test_a_real_regiment_of_the_player_has_a_speed() -> void:
 func test_hunger_and_low_morale_slow_the_march() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var code := String(MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
+	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
 	var before := ArmyRoute.speed_km_per_day(session.kernel.data, session.kernel.state, code)
 	session.fixture(func(s: GameState) -> void: s.regiments[code]["supplies"] = 0)
@@ -95,8 +95,8 @@ func test_hunger_and_low_morale_slow_the_march() -> void:
 func test_the_regiments_detail_card_carries_its_march() -> void:
 	session.run(&"start_campaign", [42])
 	var mine := session.kernel.data.resolve_realm("player_realm")
-	var code := String(MapObjects.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
-	var card: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapObjects.army_card(session.kernel.data, code, session.kernel.state))
+	var code := String(MapRegiments.regiments_of(session.kernel.data, mine, session.kernel.state)[0]["regiment_code"])
+	var card: Dictionary = Words.worded(session.kernel.data, session.kernel.state, MapRegiments.army_card(session.kernel.data, code, session.kernel.state))
 	var march: Dictionary = {}
 	for s: Dictionary in card["stats"]:
 		if String(s["key"]) == "army_march":
@@ -112,7 +112,7 @@ func test_the_bars_are_readiness_and_supply() -> void:
 	# the first of the realm's units whose month's use is a multiple of ten,
 	# so the hand sums below take a whole number of units a day
 	var reg: Dictionary = {}
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), st):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st):
 		if ArmyStores.supply_use(repo, r, st) > 0 and ArmyStores.supply_use(repo, r, st) % 10 == 0:
 			reg = r
 			break

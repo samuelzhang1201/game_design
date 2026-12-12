@@ -5,7 +5,7 @@ const SuiteData = preload("res://tests/suite_data.gd")
 func test_saved_rows_drive_actual_nodes() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg["regiment_code"])
 	var fit := ArmySystem.fit_count(repo, state, code)
 	var rows: Array = []
@@ -87,8 +87,8 @@ func test_every_battle_arm_uses_its_ordinary_reference_scale() -> void:
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.view_size = Vector2(2560, 1600)
 	var checked := {}
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		var arm := MapObjects.army_piece(repo, reg)
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		var arm := MapRegiments.army_piece(repo, reg)
 		if checked.has(arm) or String(reg.get("is_naval", "0")) == "1": continue
 		var ordinary := Map3DFormation.of_regiment(repo, reg, {"figures": 1, "slots": [Vector2.ZERO]}, 1.6)
 		autofree(ordinary["node"])
@@ -148,7 +148,7 @@ func test_hand_computed_world_points_and_facing() -> void:
 	repo.balance["map3d_battle_walk_s"] = 0.0   # the points and facing themselves, not the walk to them
 	var ctx := Map3DContext.new(repo, {"pack_origin": [-100, 50], "m_per_px": 2.0})
 	ctx.height_fn = func(xz: Vector2) -> float: return xz.x * 0.1
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var sample := {"mode": "groups", "rows": [
 		{"slot": 7, "count": 50, "role": "front", "x_m": 200, "y_m": 300},
 		{"slot": 9, "count": 1, "role": "reserve", "x_m": 230, "y_m": 340}], "facing_deg": 0}
@@ -326,7 +326,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 	assert_true(layer.has_piece(code))
 	assert_eq(layer.drawn_count(), 1, "two group models remain one selectable unit")
 	assert_eq(layer.shown_positions()[code], Vector2.ZERO, "WAR ROOM receives the unit anchor")
-	assert_eq(piece["model"], MapObjects.army_piece(repo, Units.row(repo, code, state)), "sound still looks up the arm")
+	assert_eq(piece["model"], MapRegiments.army_piece(repo, Units.row(repo, code, state)), "sound still looks up the arm")
 	assert_eq((piece["node"] as Node3D).basis.get_scale(), Vector3.ONE)
 	assert_true(piece.has("camp_scale"), "camp scale must retain the ordinary model reference scale")
 	assert_true(layer.has_method("group_geometry"))
@@ -358,7 +358,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 
 func test_group_signal_uses_built_dimensions_and_camp_keeps_ordinary_scale() -> void:
 	var repo := SuiteData.repo()
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var sampled := {"mode": "groups", "rows": [
 		{"slot": 0, "count": 1, "role": "front", "x_m": 200, "y_m": 300}], "facing_deg": 90}
 	var piece := Map3DBattleGroups.build(repo, reg, sampled)
@@ -425,8 +425,8 @@ func test_export_frozen_consumer_inputs() -> void:
 		var repo := SuiteData.repo()
 		var state := SuiteData.campaign(repo, 7)
 		var own_codes: Array = []
-		for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
-			if MapObjects.army_piece(repo, reg) == "infantry":
+		for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+			if MapRegiments.army_piece(repo, reg) == "infantry":
 				own_codes.append(String(reg["regiment_code"]))
 		assert_gte(own_codes.size(), 2)
 		if own_codes.size() < 2:
@@ -517,7 +517,7 @@ func test_export_frozen_consumer_inputs() -> void:
 
 func test_evidence_bounds_enclose_actual_rotated_model() -> void:
 	var repo := SuiteData.repo()
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
 		{"slot": 0, "count": 1, "role": "front", "x_m": 200, "y_m": 300}], "facing_deg": 37})
 	add_child_autofree(piece["node"])
@@ -555,7 +555,7 @@ func test_stale_nodes_cannot_export_hidden_live_groups() -> void:
 
 func test_signal_resizes_when_physical_model_scale_changes() -> void:
 	var repo := SuiteData.repo()
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var piece := Map3DBattleGroups.build(repo, reg, {"rows": [
 		{"slot": 0, "count": 1, "role": "front", "x_m": 200, "y_m": 300}], "facing_deg": 90})
 	var layer := Map3DLayerUnits.new()
@@ -633,8 +633,8 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 	repo.balance["map3d_unit_chain_rest_min_s"] = 0.0
 	repo.balance["map3d_unit_chain_rest_max_s"] = 0.0
 	var reg: Dictionary = {}
-	for row: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if MapObjects.army_piece(repo, row) == "infantry":
+	for row: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if MapRegiments.army_piece(repo, row) == "infantry":
 			reg = row
 			break
 	assert_false(reg.is_empty())
@@ -661,7 +661,7 @@ func test_physical_groups_keep_informed_attack_chains_and_slot_keys() -> void:
 func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg.regiment_code)
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.state_fn = func() -> GameState: return state
@@ -765,7 +765,7 @@ func test_every_ordinary_arm_retains_original_readable_scale() -> void:
 	layer.bind(ctx)
 	var checked := {}
 	for reg: Dictionary in ctx.regiments():
-		var arm := MapObjects.army_piece(repo, reg)
+		var arm := MapRegiments.army_piece(repo, reg)
 		if checked.has(arm) or String(reg.get("is_naval", "0")) == "1": continue
 		var code := String(reg.regiment_code)
 		var piece := layer._piece_of(code)
@@ -814,7 +814,7 @@ func test_glow_follows_each_figure() -> void:
 	# and each drawn soldier has its own pick box
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state)[0]
 	var code := String(reg["regiment_code"])
 	var rows: Array = []
 	for n: int in BattleGroups.counts(ArmySystem.fit_count(repo, state, code), int(repo.bal("battle_group_size"))):

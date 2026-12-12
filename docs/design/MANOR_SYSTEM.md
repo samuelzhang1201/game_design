@@ -86,7 +86,7 @@ moves.
 | Value (price) | see §5 | `balance.csv` |
 | Actions | BUY / SELL / BUILD / HURRY / DEMOLISH / WORK (focus) / SEIZE buttons, shown by legality (§5) | — |
 
-The card is `MapObjects.manor_card(repo, state, cell_id)` returning the same
+The card is `MapCards.manor_card(repo, state, cell_id)` returning the same
 `{kind, code, title, subtitle, kingdom_code, fields, features, production,
 center, ask, known, actions}` shape `province_card` returns, plus
 `buildings`, `works`, `slots`, `slot_actions`, `stats`, `rates` and

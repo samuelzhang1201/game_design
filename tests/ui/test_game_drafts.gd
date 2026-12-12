@@ -9,7 +9,7 @@ var codes: Array = []
 func before_each() -> void:
 	session.run(&"start_campaign", [44])
 	codes.clear()
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	codes.sort()

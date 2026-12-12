@@ -19,7 +19,7 @@ extends RefCounted
 
 const FIELD := "urban_population"
 ## The figure a militia is drawn with: its roster row's `figure`, an
-## army_art.csv row. Its piece (MapObjects.army_piece: card, footprint, bodies)
+## army_art.csv row. Its piece (MapRegiments.army_piece: card, footprint, bodies)
 ## stays its first arm's.
 const FIGURE := "militia"
 

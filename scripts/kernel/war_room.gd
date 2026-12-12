@@ -73,7 +73,7 @@ static func hint_of(repo: DataRepository, state: GameState, id: String) -> Dicti
 ## ground §5.4): code, believed place, naval, home sheet.
 static func pieces(repo: DataRepository, state: GameState, drawn: Dictionary = {}) -> Array:
 	var out: Array = []
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var at := believed_position(repo, state, reg, drawn)
 		out.append({"code": String(reg["regiment_code"]), "at": at,
 			"naval": String(reg.get("is_naval", "0")) == "1", "sheet": WarSheets.sheet_of(repo, at)})

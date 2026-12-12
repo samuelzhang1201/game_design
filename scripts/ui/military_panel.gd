@@ -86,11 +86,11 @@ func refresh() -> void:
 		readings[code] = reading
 		if reading.is_empty():
 			unknown += 1
-			unknown_arms[MapObjects.regiment_arm(data, row)] = true
+			unknown_arms[MapRegiments.regiment_arm(data, row)] = true
 			continue
 		dated = dated or BattlePresentation.awaits_report(data, state, code)
 		var count := int(reading.fit) + int(reading.wounded)
-		counts[MapObjects.regiment_arm(data, row)] += count
+		counts[MapRegiments.regiment_arm(data, row)] += count
 		total += count
 	for u: String in units:
 		top = maxf(top, float(counts[u]))
@@ -116,7 +116,7 @@ func refresh() -> void:
 		var r := Units.row(data, code, state)
 		var reading: Dictionary = readings[code]
 		var reg_size := 0 if reading.is_empty() else int(reading.fit) + int(reading.wounded)
-		var main_arm := MapObjects.regiment_arm(data, r)
+		var main_arm := MapRegiments.regiment_arm(data, r)
 		reg_top = maxf(reg_top, reg_size)
 		reg_rows.append({"label": short(String(r["label"])), "value": reg_size, "icon": _glyph(main_arm),
 			"color": UiPalette.chart_color("cat_%d" % (units.find(main_arm) + 1)),
@@ -159,7 +159,7 @@ func refresh() -> void:
 	_officers.text = "\n".join(lines)
 
 func _regiments_of(kingdom_code: String) -> Array:
-	return MapObjects.regiments_of(session.kernel.data, kingdom_code, session.kernel.state)
+	return MapRegiments.regiments_of(session.kernel.data, kingdom_code, session.kernel.state)
 
 ## A plain text row for the neighbours block.
 func _row(text: String) -> Label:

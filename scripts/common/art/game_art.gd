@@ -7,7 +7,7 @@ extends RefCounted
 const ARMY_PAINTINGS := "res://assets/2D/paintings/armies/army_paintings.tres"
 ## The .glb each arm's 3D piece wears (a fleet has none: its flat counter).
 const ARMY_MODELS := "res://assets/3D/units/army_models.tres"
-## The WAR ROOM's wooden piece by art piece key (MapObjects.army_piece; a
+## The WAR ROOM's wooden piece by art piece key (MapRegiments.army_piece; a
 ## fleet has none: its tin token). Spec 2026-10-06-war-room-wooden-pieces.
 const WAR_PIECES := "res://assets/3D/war_room/war_pieces.tres"
 ## The WAR ROOM's plan layer: the wax crayon's tooth (spec

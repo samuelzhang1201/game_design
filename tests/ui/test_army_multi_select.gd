@@ -63,7 +63,7 @@ func _capital_xy() -> Vector2:
 ## The realm's land units that take a courier and can march.
 func _marchers() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, _realm(), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, _realm(), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and CourierSystem.carries_orders(r) \
 				and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			out.append(String(r["regiment_code"]))
@@ -351,7 +351,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 
 
 func _fleet() -> String:
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, _realm(), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, _realm(), session.kernel.state):
 		if String(r.get("is_naval", "0")) == "1":
 			return String(r["regiment_code"])
 	return ""

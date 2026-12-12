@@ -34,7 +34,7 @@ func _piece(arm: String, heads: int, side: String, at: Vector2) -> Dictionary:
 
 
 func _land_code() -> String:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
 			return String(r["regiment_code"])
 	return ""

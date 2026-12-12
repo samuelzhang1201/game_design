@@ -21,7 +21,7 @@ func before_each() -> void:
 ## The player's land units of 400 men or more, in code order.
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(repo, r) >= 400:
 			out.append(String(r["regiment_code"]))
 	out.sort()
@@ -471,7 +471,7 @@ func test_under_arms_does_not_count_the_dead() -> void:
 	var heads := MilitaryRoster.living(s, code)
 	assert_false(People.move(repo, s, code, "fit", "dead", 123, "reported_dead").has("error"))
 	assert_false(People.move(repo, s, code, "fit", "wounded", 45, "reported_wounded").has("error"))
-	var card: Dictionary = Words.worded(repo, s, MapObjects.army_card(repo, code, s))
+	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var under := ""
 	for st: Dictionary in card["stats"]:
 		if String(st["key"]) == "army":

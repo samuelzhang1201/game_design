@@ -21,7 +21,7 @@ const KIND_HOST := "host"
 ## A host ghost's key: HOST_KEY + the host code.
 const HOST_KEY := "host:"
 ## A map pick of a ghost's piece names GHOST_CODE + its key (Map3DLayerUnits);
-## MapObjects.army_card hands such a code to ghost_card.
+## MapRegiments.army_card hands such a code to ghost_card.
 const GHOST_CODE := "ghost:"
 ## Which source wins the same day: a sight over a spy over the rumour.
 const _RANK := {RUMOUR: 0, SPY: 1, SEEN: 2}
@@ -116,7 +116,7 @@ static func scout_shape(repo: DataRepository, state: GameState, code: String) ->
 	if String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH \
 			or men_of(repo, state, code) <= 0:
 		return {}
-	var row: Dictionary = repo.army_scouting.get(MapObjects.regiment_arm(repo, reg), {})
+	var row: Dictionary = repo.army_scouting.get(MapRegiments.regiment_arm(repo, reg), {})
 	var km := int(row.get("scout_km", 0))
 	var arc := int(row.get("arc_deg", 0))
 	if km <= 0 or arc <= 0:
@@ -469,7 +469,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> D
 	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(g["x_m"]), int(g["y_m"])))
 	var reg := Units.row(repo, model_unit(state, g), state)
 	var kingdom := String(reg.get("kingdom_code", repo.resolve_realm("raider_realm")))
-	var piece := MapObjects.army_piece(repo, reg) if not reg.is_empty() else ""
+	var piece := MapRegiments.army_piece(repo, reg) if not reg.is_empty() else ""
 	var label: Variant = label_of(repo, state, g)
 	var kingdom_label := String((repo.kingdoms.get(kingdom, {}) as Dictionary).get("label", kingdom))
 	var men := int(g.get("men", 0))

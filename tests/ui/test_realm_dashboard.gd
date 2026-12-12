@@ -126,7 +126,7 @@ func test_host_counts_live_people_and_chart_preserves_equipment_weight() -> void
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var fleet_code := ""
 	var fleet_people := 0
-	for regiment: Dictionary in MapObjects.regiments_of(session.kernel.data, realm, session.kernel.state):
+	for regiment: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
 		var code := String(regiment.regiment_code)
 		fleet_people += int(float(regiment.get("fleet", 0))) * int(session.kernel.data.world_row("military", "unit_types", "fleet").crew)
 		if int(float(regiment.get("fleet", 0))) > 0 and fleet_code == "":
@@ -152,7 +152,7 @@ func test_host_counts_live_people_and_chart_preserves_equipment_weight() -> void
 			assert_eq(String(row.text), RealmDashboard.compact(expected))
 			assert_almost_eq(float(row.value), float(expected) * float(unit.power) / float(unit.crew), 0.00001, "chart weight remains equipment-equivalent")
 	var total := 0
-	for regiment: Dictionary in MapObjects.regiments_of(session.kernel.data, realm, session.kernel.state):
+	for regiment: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
 		var code := String(regiment.regiment_code)
 		total += ArmySystem.living_count(session.kernel.data, session.kernel.state, code)
 	assert_eq(dashboard.resource_text("army"), RealmDashboard.compact(total))

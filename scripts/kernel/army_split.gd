@@ -161,10 +161,10 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary, cap: int) -
 	var taken := ArmyGround.new_taken(repo)
 	for row: Dictionary in roster.values():
 		if String(row.get("is_naval", "0")) != "1":
-			ArmyGround.take(taken, ArmyRoute.pack_to_metres(repo, Vector2(float(row.x), float(row.y))), ArmyGround.arm_radius(repo, MapObjects.regiment_arm(repo, row)))
+			ArmyGround.take(taken, ArmyRoute.pack_to_metres(repo, Vector2(float(row.x), float(row.y))), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
 	for code: String in roster.keys():
 		var source: Dictionary = roster[code]
-		var arm := MapObjects.regiment_arm(repo, source)
+		var arm := MapRegiments.regiment_arm(repo, source)
 		var crew := int(repo.world_row("military", "unit_types", arm)["crew"])
 		@warning_ignore("integer_division")
 		var element_cap := cap / crew
@@ -345,7 +345,7 @@ static func _crown(repo: DataRepository, rows: Array, roster: Dictionary) -> voi
 				var r: Dictionary = roster[c]
 				if String(r["parent_code"]) != nearest:
 					continue
-				var men := int(MapObjects.regiment_size(repo, r)) if arm == "" else int(float(r.get(arm, 0)))
+				var men := int(MapRegiments.regiment_size(repo, r)) if arm == "" else int(float(r.get(arm, 0)))
 				if men > most:
 					most = men
 					pick = c
@@ -381,7 +381,7 @@ static func _seat(repo: DataRepository, roster: Dictionary) -> Dictionary:
 				pick = c
 		if pick == "":
 			for c: String in by_town[town]:
-				var size := int(MapObjects.regiment_size(repo, roster[c]))
+				var size := int(MapRegiments.regiment_size(repo, roster[c]))
 				if size > best:
 					best = size
 					pick = c

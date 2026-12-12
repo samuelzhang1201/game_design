@@ -239,7 +239,7 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 		ArmyTerrain.forget_grids()
 	var men: Dictionary = {}     # parent regiment -> its units' men
 	var units: Dictionary = {}   # parent regiment -> its units
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		var parent := String(r.get("parent_code", ""))
 		if parent == "" or String(r.get("is_naval", "0")) == "1":
 			continue

@@ -415,7 +415,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 ## The left page, laid whole: the chief arm's figure and its drills, the arms
 ## row, the formation. Only open_for lays it whole; refresh moves what changed.
 func _fill_left() -> void:
-	_show_arm(MapObjects.regiment_arm(session.kernel.data, Units.row(session.kernel.data, _code, session.kernel.state)))
+	_show_arm(MapRegiments.regiment_arm(session.kernel.data, Units.row(session.kernel.data, _code, session.kernel.state)))
 	_left_key = _left_state()
 	_fill_arms()
 	_fill_formation()

@@ -195,7 +195,7 @@ static func _camp(repo: DataRepository, state: GameState, code: String, entry: D
 	if e.is_empty():
 		return
 	var point := Vector2i(int(entry["x_m"]), int(entry["y_m"]))
-	var arm := MapObjects.regiment_arm(repo, Units.row(repo, code, state))
+	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
 	var reach := int(repo.bal("siege_entry_reach_m"))
 	var at := Vector2i(int(e["x_m"]), int(e["y_m"]))

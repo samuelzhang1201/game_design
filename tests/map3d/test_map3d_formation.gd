@@ -67,7 +67,7 @@ func test_remnants_are_one_in_front_two_behind() -> void:
 func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var code := ""
-	for reg: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if ArmySystem.headcount(repo, reg) > 0:
 			code = String(reg["regiment_code"])
 			break
@@ -118,7 +118,7 @@ func test_the_layout_is_the_stance_s_once_the_column_stands() -> void:
 	assert_eq(String(repo.battle_stances["steady"]["stand_clip"]), "")
 	var s := SuiteData.campaign(repo, 7)
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break

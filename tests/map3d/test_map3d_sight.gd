@@ -48,7 +48,7 @@ func _two_foes() -> Array:
 
 func test_out_of_dev_mode_the_map_draws_the_seen_foe_and_not_the_unseen() -> void:
 	var foes := _two_foes()
-	var mine := _codes(MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s))
+	var mine := _codes(MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s))
 	var drawn := _codes(ctx.regiments())
 	assert_true(foes[0] in drawn, "the foe within sight is drawn")
 	assert_false(foes[1] in drawn, "the foe out of sight is not")

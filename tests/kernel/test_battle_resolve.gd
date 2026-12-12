@@ -15,7 +15,7 @@ func before_each() -> void:
 
 func _land_codes() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
 			out.append(String(r["regiment_code"]))
 	out.sort()

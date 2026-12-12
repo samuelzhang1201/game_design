@@ -235,7 +235,7 @@ func test_a_new_campaign_carries_the_roster_and_seats() -> void:
 
 func test_lists_put_the_crown_first_then_group_by_regiment() -> void:
 	var s := SuiteData.campaign(repo, 2)
-	var codes: Array = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s) \
+	var codes: Array = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s) \
 		.map(func(r: Dictionary) -> String: return String(r["regiment_code"]))
 	codes.reverse()
 	var out := ArmySystem.ordered(repo, s, codes)

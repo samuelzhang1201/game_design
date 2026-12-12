@@ -54,7 +54,7 @@ func test_the_morale_row_names_the_stores() -> void:
 	var code: String = codes[0]
 	s.regiments[code]["supplies"] = 0
 	var tips := {}
-	for st: Dictionary in MapObjects.army_card(data, code, s)["stats"]:
+	for st: Dictionary in MapRegiments.army_card(data, code, s)["stats"]:
 		tips[String(st["key"])] = Words.text(data, s, st["tooltip"])   # the card's words
 	assert_string_contains(tips["army_morale"], "starving")
 	assert_false(tips["army_supply_line"].contains("starving"), "said once, on the morale row")

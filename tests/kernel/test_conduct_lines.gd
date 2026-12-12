@@ -161,7 +161,7 @@ func test_under_arms_excludes_the_deserted() -> void:
 			for row: Dictionary in s["rows"]:
 				comp[_name(row["label"])] = row["text"]
 	assert_eq(comp["war.folio.label.under_arms"], want)
-	var card := MapObjects.army_card(repo, code, state)
+	var card := MapRegiments.army_card(repo, code, state)
 	var shown := ""
 	for f: Array in card["fields"]:
 		if _name(f[0]) == "under_arms":
@@ -176,13 +176,13 @@ func test_under_arms_never_below_nothing() -> void:
 
 
 func test_the_card_names_the_state_and_the_deserted() -> void:
-	var card := MapObjects.army_card(repo, code, state)
+	var card := MapRegiments.army_card(repo, code, state)
 	var labels: Array = card["fields"].map(func(f: Array) -> String: return _name(f[0]))
 	assert_false(labels.has("conduct.row_foraging"))
 	assert_false(labels.has("conduct.row_deserted"))
 	state.regiments[code]["forage"] = "desperate"
 	_desert(7)
-	card = MapObjects.army_card(repo, code, state)
+	card = MapRegiments.army_card(repo, code, state)
 	assert_has(card["fields"], [_words("row_foraging"), _words("state_desperate")])
 	assert_has(card["fields"], [_words("row_deserted"), "7"])
 

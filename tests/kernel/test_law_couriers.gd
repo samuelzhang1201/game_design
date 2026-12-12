@@ -40,7 +40,7 @@ func _ride_all() -> Array:
 
 func _land_units() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, realm, s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm, s):
 		if String(r.get("is_naval", "0")) != "1":
 			out.append(String(r["regiment_code"]))
 	return out
@@ -138,7 +138,7 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 
 func test_fleets_get_no_courier() -> void:
 	var fleets: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, realm, s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm, s):
 		if String(r.get("is_naval", "0")) == "1":
 			fleets.append(String(r["regiment_code"]))
 	assert_gt(fleets.size(), 0, "the realm has a fleet in its roster, or this test proves nothing")

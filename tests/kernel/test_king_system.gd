@@ -365,7 +365,7 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 		"follow_code": "", "travel_state": "stationary", "last_advanced_day": 0}
 	state = GameState.from_dict(saved)
 	var regiment := ""
-	for row: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for row: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, row) > 0 and String(row.get("is_naval", "0")) != "1":
 			regiment = String(row["regiment_code"])
 			break

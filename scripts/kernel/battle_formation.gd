@@ -39,7 +39,7 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 		var terrain := ArmyTerrain.terrain_of(repo, reg, state)
 		if out["terrain"] == "" or terrain in narrow:
 			out["terrain"] = terrain
-		out["arms"].append(MapObjects.regiment_arm(repo, reg))
+		out["arms"].append(MapRegiments.regiment_arm(repo, reg))
 		out["morale"] = mini(int(out["morale"]), int(entry.get("morale", 0)))
 		out["training"] = mini(int(out["training"]), int(entry.get("training", 0)))
 		if ArmySystem.wounded_count(repo, state, code) > 0:
@@ -66,7 +66,7 @@ static func context(repo: DataRepository, state: GameState, battle: Dictionary, 
 							and facing.dot(offset.normalized()) < frontal:
 						out["flanked"] = true
 						break
-		if MapObjects.regiment_arm(repo, reg) in ["archers", "artillery"]:
+		if MapRegiments.regiment_arm(repo, reg) in ["archers", "artillery"]:
 			out["missiles"] = true
 	return out
 

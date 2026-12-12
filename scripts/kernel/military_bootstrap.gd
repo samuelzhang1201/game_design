@@ -119,7 +119,7 @@ static func _plan(repo: DataRepository, state: GameState) -> Dictionary:
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
 		if composition.has("error"):
 			return {"error": code + ": " + Msg.key_of(composition["error"])}
-		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), assigned)
+		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), assigned)
 		if person.is_empty():
 			return {"error": Msg.diag("military_bootstrap.no_eligible_unassigned_commander", {"detail": code})}
 		assigned[person] = true
@@ -276,7 +276,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Dictionary:
 		var fit := total - lost
 		var person := ""
 		if fit > 0:
-			person = Commanders.pick(repo, candidate, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), assigned)
+			person = Commanders.pick(repo, candidate, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), assigned)
 			if person.is_empty():
 				return {"error": Msg.diag("military_bootstrap.no_eligible_commander_saved_survivors", {"detail": code})}
 			assigned[person] = true
@@ -409,7 +409,7 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 				or cohort.stage != "active" or character == null \
 				or not Msg.is_ok(Commanders.candidate_error(repo, state, person)) \
 				or character.kingdom != unit.get("kingdom_code", "") \
-				or not MapObjects.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
+				or not MapRegiments.regiment_arm(repo, unit) in String(definition.get("unit_kinds", "")).split("|"):
 			return Msg.diag("military_bootstrap.invalid_saved_commander_appointment", {"detail": code})
 		commanders[person] = true
 	return ""

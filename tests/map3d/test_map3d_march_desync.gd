@@ -108,7 +108,7 @@ func test_an_exact_regiment_stands_its_figures_at_their_statures() -> void:
 	var reg := {}
 	var all := ArmySystem.roster(repo, null)
 	for c: String in all:
-		if MapObjects.army_piece(repo, all[c]) == "infantry":
+		if MapRegiments.army_piece(repo, all[c]) == "infantry":
 			reg = all[c]
 			break
 	assert_false(reg.is_empty(), "the suite has an infantry regiment")

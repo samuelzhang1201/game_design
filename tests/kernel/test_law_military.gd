@@ -43,7 +43,7 @@ func before_each() -> void:
 
 func _land_units(state: GameState = s) -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, realm, state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
 		if String(r.get("is_naval", "0")) != "1":
 			out.append(String(r["regiment_code"]))
 	return out
@@ -466,7 +466,7 @@ func test_reconcile_drops_a_gone_units_entry_and_gives_none_to_a_foreign_one() -
 	for k: String in kingdoms:
 		if k == realm or foreign != "":
 			continue
-		for reg: Dictionary in MapObjects.regiments_of(repo, k, s):
+		for reg: Dictionary in MapRegiments.regiments_of(repo, k, s):
 			if String(reg.get("is_naval", "0")) != "1":
 				foreign = String(reg["regiment_code"])
 				s.regiments[foreign] = ArmySystem.starting_state(repo, reg)

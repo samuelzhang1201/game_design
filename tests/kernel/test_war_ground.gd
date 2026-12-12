@@ -19,14 +19,14 @@ func before_each() -> void:
 
 
 func _land_code() -> String:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1":
 			return String(r["regiment_code"])
 	return ""
 
 
 func _naval_code() -> String:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) == "1":
 			return String(r["regiment_code"])
 	return ""
@@ -130,7 +130,7 @@ func _capital_camp() -> Dictionary:
 	var town := String(repo.kingdoms[realm]["capital_burg"])
 	var seat := ArmyGround.seat_of(repo, state, town)
 	var camped: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, realm, state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm, state):
 		var c := String(r["regiment_code"])
 		if c != seat and ArmyGround.camped_by(repo, state, c) == town:
 			camped.append(c)

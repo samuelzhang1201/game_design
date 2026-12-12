@@ -48,7 +48,7 @@ func open() -> void:
 		if ArmyGround.holds(session.kernel.data, session.kernel.state, realm, code):
 			_add(%Town, String(session.kernel.data.burgs[code]["label"]), code)
 	_add(%Target, Words.say(session.kernel.data, session.kernel.state, "ui.recruit.new_unit"), "")
-	for row: Dictionary in MapObjects.regiments_of(session.kernel.data, realm, session.kernel.state):
+	for row: Dictionary in MapRegiments.regiments_of(session.kernel.data, realm, session.kernel.state):
 		_add(%Target, "Reinforce · " + String(row["label"]), String(row["regiment_code"]))
 	for arm: String in session.kernel.data.recruitment:
 		_add(%Arm, String(session.kernel.data.world_table("military", "unit_types")[arm]["label"]), arm)
@@ -92,7 +92,7 @@ func _selection_changed(_index: int) -> void:
 	var code := _chosen(%Target)
 	%Arm.disabled = code != ""
 	if code != "":
-		var arm := MapObjects.regiment_arm(session.kernel.data, session.kernel.state.army_roster[code])
+		var arm := MapRegiments.regiment_arm(session.kernel.data, session.kernel.state.army_roster[code])
 		for i: int in %Arm.item_count:
 			if String(%Arm.get_item_metadata(i)) == arm:
 				%Arm.select(i)

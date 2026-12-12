@@ -13,7 +13,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.campaign(repo, 42)
 	WarSheets.forget()
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(repo, r) > 0 \
 				and int(float(r.get("infantry", 0))) > 0:
 			code = String(r["regiment_code"])
@@ -151,7 +151,7 @@ func test_march_under_orders_names_destination_and_arrival() -> void:
 
 func test_garrison_adds_its_morale_row() -> void:
 	var held := ""   # the unit holding the seat of a town the crown holds
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var c := String(r["regiment_code"])
 		if ArmyGround.seated_in(repo, state, c) != "":
 			held = c
@@ -175,7 +175,7 @@ func test_garrison_adds_its_morale_row() -> void:
 ## Final review 6: a unit camped round its realm town (not on the seat) is
 ## topped up by it, and the folio says so.
 func test_a_standing_regiment_reads_the_town_that_tops_it_up() -> void:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var c := String(r["regiment_code"])
 		var held := SupplyLines.home_town(repo, state, c)
 		if held == "" or ArmyGround.seated_in(repo, state, c) != "":
@@ -197,7 +197,7 @@ func test_the_order_row_tells_the_seat_from_the_camp_and_the_field() -> void:
 	var seated := ""
 	var camped := ""
 	ArmySystem.ensure(repo, state)
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var c := String(r["regiment_code"])
 		if String(r.get("is_naval", "0")) == "1":
 			continue

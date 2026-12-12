@@ -161,7 +161,7 @@ func test_the_works_follow_the_regiment() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var realm := repo.resolve_realm("player_realm")
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(repo, realm):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break
@@ -193,7 +193,7 @@ func test_the_works_follow_the_regiment() -> void:
 # --- the garrison -------------------------------------------------------------
 
 func _player_land(_s: GameState) -> String:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
 			return String(r["regiment_code"])
 	return ""
@@ -423,7 +423,7 @@ func test_the_household_camps_by_the_capital() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var capital := String(repo.kingdoms[realm]["capital_burg"])
 	var crowned: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, realm):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
 		if String(r.get("is_royal", "0")) == "1":
 			crowned.append(r)
 	assert_eq(crowned.size(), 1, "one household a crown")

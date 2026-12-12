@@ -81,7 +81,7 @@ func test_refusals_name_their_keys() -> void:
 
 func test_a_fleet_is_not_a_land_unit() -> void:
 	var fleet := ""
-	for reg: Dictionary in MapObjects.regiments_of(repo, realm, s):
+	for reg: Dictionary in MapRegiments.regiments_of(repo, realm, s):
 		if String(reg.get("is_naval", "0")) == "1" and s.regiments.has(String(reg["regiment_code"])):
 			fleet = String(reg["regiment_code"])
 	if fleet == "":
