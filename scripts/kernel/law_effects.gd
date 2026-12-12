@@ -99,10 +99,12 @@ static func once_lines(repo: DataRepository, state: GameState, law: String, old_
 			continue
 		if place == "":
 			place = LawSystem.place_label(repo, state, LawSystem.PROVINCE_PREFIX + province)
-		var shown := ("%+d" % roundi(delta)) if metric in WHOLE_POOLS else ("%+.1f" % delta)
-		out.append({"metric": metric, "delta": delta, "reason": "%s %s → %s reaches %s: %s %s (%s)" % [
-			String(d["label"]).to_lower(), old_value, new_value, place, metric.replace("_", " "),
-			shown.replace("-", "−"), String(row["reason"])]})
+		var whole := metric in WHOLE_POOLS
+		out.append({"metric": metric, "delta": delta, "reason": Msg.make(
+			"law.reason.once" if whole else "law.reason.once_tenths", {
+				"law": law, "value_word_from": old_value, "value_word_to": new_value, "place": place,
+				"channel": metric, "amount_signed": roundi(delta), "amount_tenths": roundi(delta * 10.0),
+				"why": DataRepository.authored(row, "reason")})})
 	return out
 
 
@@ -306,7 +308,7 @@ static func month_lines(repo: DataRepository, state: GameState) -> Array:
 				continue
 			out.append({"metric": ch, "delta": amt, "reason": Msg.make("law.reason.flat", {
 				"law_phrase": "%s:%s" % [law, v], "channel": ch, "amount_tenths": roundi(amt * 10.0),
-				"why": String(row["reason"])})})
+				"why": DataRepository.authored(row, "reason")})})
 			continue
 		if String(row["share"]) != ARMY:
 			continue

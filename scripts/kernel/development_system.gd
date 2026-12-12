@@ -157,10 +157,10 @@ static func law_drift(repo: DataRepository, state: GameState, axis: String) -> A
 			var steps := int(held) - int(String(d["default"]))
 			delta = roundi(amount * float(steps))
 			reason = Msg.make("law.reason.development_range", {"law": law, "held": held, "steps": steps,
-				"default": String(d["default"]), "per_point_figure_tenths": roundi(amount * 10.0), "why": String(row["reason"])})
+				"default": String(d["default"]), "per_point_figure_tenths": roundi(amount * 10.0), "why": DataRepository.authored(row, "reason")})
 		elif v == held:
 			delta = roundi(amount)
-			reason = Msg.make("law.reason.development", {"law_phrase": "%s:%s" % [law, v], "why": String(row["reason"])})
+			reason = Msg.make("law.reason.development", {"law_phrase": "%s:%s" % [law, v], "why": DataRepository.authored(row, "reason")})
 		if delta != 0:
 			out.append({"delta": delta, "reason": reason})
 	return out

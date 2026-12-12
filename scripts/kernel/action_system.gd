@@ -979,8 +979,6 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var cell := manor_of(req)
 			var focus := String(req.params["focus"])
 			var row_f: Dictionary = data.manor_focus[focus]
-			var label := MapManors.label_of(data, cell)
-			var was := String((data.manor_focus.get(MapManors.focus_of(data, state, cell), {}) as Dictionary).get("label", "nothing")).to_lower()
 			_apply(state, effects, "lord_gold", -float(row_f["switch_cost_gold"]),
 				Msg.make("outcome.manor.focus_paid", {"manor": cell, "focus": focus}))
 			MapManors.set_focus(data, state, cell, focus, Msg.make("manor.reason.focus_turned", {"focus_from": MapManors.focus_of(data, state, cell), "focus": focus}))
@@ -1133,7 +1131,6 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				"reason": Msg.make("outcome.spy.rides", {"place": place, "n": days})})
 		"GOVERNOR_SET":
 			var flow := String(req.params["flow"])
-			var label := String(data.ledger_governance[flow]["label"])
 			var was := Governance.governor_of(data, state, flow)
 			var who := String(req.params["character"])
 			var seat_holder := String(state.council.get(String(data.ledger_governance[flow]["seat"]), ""))
@@ -1149,7 +1146,6 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			effects.append({"metric": "council", "delta": 0.0, "reason": Msg.make("outcome.council.now_governs", {"character": who, "flow_lower": flow})})
 		"LEDGER_AUDIT":
 			var flow := String(req.params["flow"])
-			var label := String(data.ledger_governance[flow]["label"])
 			var gid := Governance.governor_of(data, state, flow)
 			var c: Character = state.characters[gid]
 			# The opinions move FIRST and the letter is written LAST — after the
@@ -1163,7 +1159,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			# was taken from.
 			var found := Governance.skimmers_of(state, flow)
 			for who: String in found:
-				_catch(state, effects, who, flow, label)
+				_catch(state, effects, who, flow)
 			if found.is_empty():
 				effects.append({"metric": "council", "delta": 0.0, "reason": Msg.make("outcome.council.books_in_order", {"flow_lower": flow})})
 		"TRADE_ROUTE_SET":
@@ -1259,7 +1255,6 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 ## `tick` it was filed in (Ledger._audit_figure; controller ruling, M3 Task 4
 ## fix round 1).
 func _file_audit(state: GameState, flow: String) -> void:
-	var label := String(data.ledger_governance[flow]["label"])
 	# the crown's own audit of its own flow: ground truth
 	var letter := MissiveLog.make("audit", "truth", state.absolute_day(),
 		MissiveLog.subject("ledger", flow, -1, Vector2.ZERO), Msg.make("letter.title.audit", {"flow": flow}),
@@ -1270,7 +1265,7 @@ func _file_audit(state: GameState, flow: String) -> void:
 ## One man caught skimming `flow` by its audit: his `caught` entry, his
 ## record line and the opinion it costs him (with its reason); his count
 ## on that flow starts again.
-func _catch(state: GameState, effects: Array, who: String, flow: String, label: String) -> void:
+func _catch(state: GameState, effects: Array, who: String, flow: String) -> void:
 	var amount := Governance.skimmed_on(state, who, flow)
 	if not state.caught.has(who):
 		state.caught[who] = []

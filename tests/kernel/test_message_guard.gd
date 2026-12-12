@@ -270,7 +270,30 @@ func test_map_cards_build_no_sentences() -> void:
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
 	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "king_system.gd",
 	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd", "siege_tactics.gd", "siege_blockade.gd",
-	"siege_record.gd", "battle_report.gd", "battle_rules.gd", "battle_command.gd", "family_losses.gd"]
+	"siege_record.gd", "battle_report.gd", "battle_rules.gd", "battle_command.gd", "family_losses.gd",
+	"law_effects.gd", "development_system.gd"]
+
+
+## A mirrored data cell (data/words/words.csv; I18N.md §4, "Data") never enters
+## the kernel's messages as its English: the kernel hands the row's code, or
+## the cell as DataRepository.authored. So no kernel script but the loader reads
+## the label of a mirrored table's row.
+const MIRRORED_READS := ["manor_buildings", "manor_focus", "ledger_governance", "repo.seats", "data.seats",
+	"repo.traits", "data.traits", "LawSystem.def("]
+
+
+func test_the_kernel_never_reads_a_mirrored_label() -> void:
+	var offences: Array = []
+	for path: String in DirAccess.get_files_at(ENGINE_DIR):
+		if not path.ends_with(".gd") or path == "data_repository.gd":
+			continue
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + path).split("\n"):
+			n += 1
+			var code := _code_of(line)
+			if code.contains("\"label\"") and MIRRORED_READS.any(func(s: String) -> bool: return code.contains(s)):
+				offences.append("%s:%d  %s" % [path, n, code.strip_edges()])
+	assert_eq(offences, [], "hand the code (a building, focus, flow, law, seat or trait param), not the label")
 
 
 func test_the_war_room_builders_write_no_words() -> void:

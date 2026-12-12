@@ -591,7 +591,7 @@ func _stat_fields(stats: Array) -> Array:
 	var out: Array = []
 	for st: Dictionary in stats:
 		var key := String(st["key"])
-		out.append([key, String(st["text"]), st])
+		out.append([key, Words.text(session.kernel.data, session.kernel.state, st["text"]), st])
 	return out
 
 
@@ -818,7 +818,7 @@ func _fill_slots(card: Dictionary) -> void:
 			centre.add_child(icon)
 			box.add_child(centre)
 			var row: Dictionary = session.kernel.data.manor_buildings.get(code, {})
-			var label := String(row.get("label", code))
+			var label := Words.data_line(session.kernel.data, row, "label") if not row.is_empty() else code
 			if bool(entry["work"]):
 				# A work in progress is a GHOST of the building 
 				#a see-through box with a dashed edge and the
@@ -971,8 +971,8 @@ static func building_tooltip(data: DataRepository, code: String) -> String:
 		parts.append(Msg.make("ui.map.yield.unrest", {"value_tenths": roundi(float(row.get("unrest_per_tick", 0)) * 10.0)}))
 	var needs: Array = []
 	for p in MapManors.building_prereqs(data, code):
-		needs.append(String((data.manor_buildings.get(p, {}) as Dictionary).get("label", p)).to_lower())
-	var name := String(row.get("label", code))
+		needs.append(Words.data_line(data, data.manor_buildings.get(p, {"label": p}), "label").to_lower())
+	var name := Words.data_line(data, row, "label") if not row.is_empty() else code
 	var text := Words.say(data, null, "ui.map.yield.line", {"name": name, "items": parts}) if not parts.is_empty() else Words.say(data, null, "ui.map.yield.none", {"name": name})
 	if not needs.is_empty():
 		text += Words.say(data, null, "ui.map.yield.needs", {"items": needs})
@@ -1098,7 +1098,7 @@ func _fill_stats(stats: Array) -> void:
 		icon.tooltip_text = tip
 		var value := Label.new()
 		value.name = "Stat_" + key
-		value.text = String(st["text"])
+		value.text = Words.text(session.kernel.data, session.kernel.state, st["text"])
 		# a warning fact (a broken or cut supply line) in the card's warning ink
 		value.theme_type_variation = &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardValue"
 		value.clip_text = true
@@ -1206,7 +1206,8 @@ func _stat_row(st: Dictionary, per_month := false) -> HBoxContainer:
 	row.add_child(name_l)
 	var value := Label.new()
 	value.name = "Stat_" + key
-	value.text = String(st["text"]).trim_suffix("/mo") if per_month else String(st["text"])
+	var stat_text := Words.text(session.kernel.data, session.kernel.state, st["text"])
+	value.text = stat_text.trim_suffix("/mo") if per_month else stat_text
 	value.theme_type_variation = &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardFigure"
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.clip_text = true

@@ -88,7 +88,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## Key prefixes the code builds from a code (`"army.arm." + arm`): a line
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
-const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.", "council.template.", "council.seat.", "council.trait.",
+const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter)"
@@ -179,6 +179,18 @@ func test_a_seat_and_a_trait_are_named_from_their_mirrored_rows() -> void:
 	assert_eq(Words.data_line(repo, repo.traits["amb_content"], "label"), "Content")
 
 
+func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows() -> void:
+	assert_eq(Words.say(repo, null, "card.building", {"building": "manor_house"}), "Manor house")
+	assert_eq(Words.say(repo, null, "card.order.hurry", {"building_upper": "manor_house", "gold": 5}), "HURRY MANOR HOUSE — 5g")
+	assert_eq(Words.say(repo, null, "card.focus", {"focus": "grain"}), "Grain fields")
+	assert_eq(String(repo.ledger_governance["workshop"][DataRepository.WORDS_KEY]), "data.flow.workshop")
+	assert_eq(Words.law_label(repo, "tax_rate"), "Tax rate")
+	var row: Dictionary = repo.law_effects.filter(func(r: Dictionary) -> bool: return r["law_code"] == "justice_severity")[0]
+	var why: Variant = DataRepository.authored(row, "reason")
+	assert_true(Msg.is_message(why), "a mirrored cell travels as its line's key")
+	assert_eq(Words.text(repo, null, why), "the villages weigh the courts")
+
+
 func test_a_template_line_reads_its_table_line() -> void:
 	var row: Dictionary = repo.templates.filter(func(r: Dictionary) -> bool:
 		return r["key"] == "concern_grain" and r["trait"] == "")[0]
@@ -230,6 +242,8 @@ func test_every_table_matches_the_english_lines() -> void:
 const CODE_PARAMS := {
 	"ui.dashboard.account|season": "the season's code, worded and capitalised by {Season}",
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
+	"ui.news.build_milestone|building": "the work's building code",
+	"ui.news.build_milestone|manor": "the manor's cell",
 }
 
 
@@ -283,8 +297,11 @@ func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 		words[m.get_string(1) + "." + m.get_string(2)] = true
 	var missing: Array = literal.keys().filter(func(k: String) -> bool:
 		return not in_table.has(k) and not COMPUTED.any(func(p: String) -> bool: return k == p or k == p.trim_suffix(".")))
+	var mirrored: Array = DataRepository.parse_csv(DataRepository.table_path("res://data", "words"), ["prefix"]).map(
+		func(m: Dictionary) -> String: return String(m["prefix"]) + ".")
 	var unused: Array = in_table.keys().filter(func(k: String) -> bool:
-		return not literal.has(k) and not words.has(k) and not COMPUTED.any(func(p: String) -> bool: return k.begins_with(p)))
+		return not literal.has(k) and not words.has(k) and not COMPUTED.any(func(p: String) -> bool: return k.begins_with(p)) \
+			and not mirrored.any(func(p: String) -> bool: return k.begins_with(p)))
 	assert_eq(missing, [], "keys the code names that %s lacks" % EN)
 	assert_eq(unused, [], "lines of %s no code names: %s" % [EN, str(unused)])
 	assert_true(ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()).has(EN),

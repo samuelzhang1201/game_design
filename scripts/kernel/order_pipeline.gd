@@ -80,7 +80,7 @@ static func describe_effects(effects: Array, state: GameState) -> Dictionary:
 					continue
 				what = m.replace("_", " ")
 			"law":
-				var p := {"label": String(e.get("label", e.get("law", ""))), "was": String(e.get("was", "")),
+				var p := {"law_label": String(e.get("law", "")), "was": String(e.get("was", "")),
 					"value": String(e.get("value", "")), "reason": e.get("reason", "")}
 				parts.append(Msg.make("court.effect_law", p) if Msg.is_blank(p["reason"]) \
 					else Msg.make("court.effect_law_reason", p))

@@ -677,8 +677,11 @@ msgstr "What is the state of the {name}?"
 msgid "card.ask.what_known"
 msgstr "What do we know of {name}?"
 
+msgid "card.building"
+msgstr "{Building}"
+
 msgid "card.building_idle"
-msgstr "{name} ({why})"
+msgstr "{Building} ({why})"
 
 msgid "card.changed_hands_crown"
 msgstr "to the crown, tick {tick} ({reason})"
@@ -696,10 +699,10 @@ msgid "card.chief_good_none"
 msgstr "none the land allows"
 
 msgid "card.estate"
-msgstr "{industry}, {size}"
+msgstr "{focus}, {size}"
 
 msgid "card.estate_named"
-msgstr "{estate_lower} — {industry}, {size}"
+msgstr "{estate_lower} — {focus}, {size}"
 
 msgid "card.estate_size"
 msgstr "size {tier} of {of}"
@@ -840,6 +843,12 @@ msgstr "Wealth"
 msgid "card.field.weather"
 msgstr "Weather"
 
+msgid "card.focus"
+msgstr "{Focus}"
+
+msgid "card.focus_none"
+msgstr "none"
+
 msgid "card.gold"
 msgstr "{gold} gold"
 
@@ -915,7 +924,7 @@ msgid "card.none"
 msgstr "none"
 
 msgid "card.order.build"
-msgstr "BUILD {what} — {civil} civil, {days}d"
+msgstr "BUILD {building_upper} — {civil} civil, {days}d"
 
 msgid "card.order.buy_purse"
 msgstr "BUY — {gold} gold from your purse"
@@ -927,7 +936,7 @@ msgid "card.order.demolish"
 msgstr "Pull down the {building} — {civil} civil goods back"
 
 msgid "card.order.hurry"
-msgstr "HURRY {what} — {gold}g"
+msgstr "HURRY {building_upper} — {gold}g"
 
 msgid "card.order.seize"
 msgstr "SEIZE BY FORCE"
@@ -936,7 +945,7 @@ msgid "card.order.sell"
 msgstr "SELL — {gold} gold to your purse"
 
 msgid "card.order.work"
-msgstr "WORK {what} — {gold}g"
+msgstr "WORK {focus_upper} — {gold}g"
 
 msgid "card.people_town"
 msgstr "{people} ({town} stands in it)"
@@ -1128,7 +1137,7 @@ msgid "card.tip.wound_return"
 msgstr "{count} wounded return to the ranks each month"
 
 msgid "card.work"
-msgstr "{name} ({days} days to go{artisans})"
+msgstr "{Building} ({days} days to go{artisans})"
 
 msgid "conduct.deserting"
 msgstr "Men slip away from {regiment} in the night."
@@ -2162,10 +2171,10 @@ msgid "court.effect"
 msgstr "{what} {num}"
 
 msgid "court.effect_law"
-msgstr "{label} {was} → {value}"
+msgstr "{law_label} {was} → {value}"
 
 msgid "court.effect_law_reason"
-msgstr "{label} {was} → {value}: {reason}"
+msgstr "{law_label} {was} → {value}: {reason}"
 
 msgid "court.effect_reason"
 msgstr "{what} {num}: {reason}"
@@ -2185,6 +2194,401 @@ msgstr "{items}"
 #. a typed order's ledger (OrderPipeline): the order's notes, then what it did
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
+
+msgid "data.building.abbey.label"
+msgstr "Abbey"
+
+msgid "data.building.apiary.label"
+msgstr "Apiary"
+
+msgid "data.building.armoury.label"
+msgstr "Armoury"
+
+msgid "data.building.brewery.label"
+msgstr "Brewery"
+
+msgid "data.building.castle.label"
+msgstr "Castle"
+
+msgid "data.building.chapel.label"
+msgstr "Chapel"
+
+msgid "data.building.fishing_quay.label"
+msgstr "Fishing quay"
+
+msgid "data.building.granary.label"
+msgstr "Granary"
+
+msgid "data.building.harbour.label"
+msgstr "Harbour"
+
+msgid "data.building.loom.label"
+msgstr "Loom house"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.building.manor_house.label"
+msgstr "Manor house"
+
+msgid "data.building.market.label"
+msgstr "Market"
+
+msgid "data.building.mill.label"
+msgstr "Mill"
+
+msgid "data.building.mine_shaft.label"
+msgstr "Mine shaft"
+
+msgid "data.building.palisade.label"
+msgstr "Palisade"
+
+msgid "data.building.saltworks.label"
+msgstr "Saltworks"
+
+msgid "data.building.sawmill.label"
+msgstr "Sawmill"
+
+msgid "data.building.shipwright.label"
+msgstr "Shipwright"
+
+msgid "data.building.smithy.label"
+msgstr "Smithy"
+
+msgid "data.building.stonecutter.label"
+msgstr "Stonecutter"
+
+msgid "data.building.tannery.label"
+msgstr "Tannery"
+
+msgid "data.building.war_workshop.label"
+msgstr "War workshop"
+
+msgid "data.building.winepress.label"
+msgstr "Winepress"
+
+msgid "data.flow.supply_line.label"
+msgstr "the supply lines"
+
+msgid "data.flow.trade_route.label"
+msgstr "the trade tolls"
+
+msgid "data.flow.works.label"
+msgstr "the building works"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.flow.workshop.label"
+msgstr "the war workshops"
+
+msgid "data.focus.cattle.label"
+msgstr "Cattle pasture"
+
+msgid "data.focus.dates.label"
+msgstr "Date groves"
+
+msgid "data.focus.fish.label"
+msgstr "Fisheries"
+
+msgid "data.focus.furs.label"
+msgstr "Trapping"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.focus.grain.label"
+msgstr "Grain fields"
+
+msgid "data.focus.honey.label"
+msgstr "Bee yards"
+
+msgid "data.focus.iron.label"
+msgstr "Iron workings"
+
+msgid "data.focus.salt.label"
+msgstr "Salt pans"
+
+msgid "data.focus.sheep.label"
+msgstr "Sheep runs"
+
+msgid "data.focus.stone.label"
+msgstr "Quarry"
+
+msgid "data.focus.wine.label"
+msgstr "Vineyards"
+
+msgid "data.focus.wood.label"
+msgstr "Timber"
+
+msgid "data.law.arsenal_decree.label"
+msgstr "Arsenal decree"
+
+msgid "data.law.battle_tactics.label"
+msgstr "Permitted tactics"
+
+msgid "data.law.church_policy.label"
+msgstr "Church policy"
+
+msgid "data.law.desertion_penalty.label"
+msgstr "Desertion penalty"
+
+msgid "data.law.envoys.label"
+msgstr "Inviolable envoys"
+
+msgid "data.law.grain_ration.label"
+msgstr "Grain policy"
+
+msgid "data.law.guild_charter.label"
+msgstr "Guild charter"
+
+msgid "data.law.heavy_levy.label"
+msgstr "Heavy levy"
+
+msgid "data.law.justice_severity.label"
+msgstr "Severity of justice"
+
+msgid "data.law.knightly_orders.label"
+msgstr "Knightly orders"
+
+msgid "data.law.no_feuds.label"
+msgstr "No private feuds"
+
+msgid "data.law.no_havoc.label"
+msgstr "No unauthorised Havoc"
+
+msgid "data.law.obey_command.label"
+msgstr "Obey command"
+
+msgid "data.law.own_surrender.label"
+msgstr "Own surrender"
+
+msgid "data.law.patronage.label"
+msgstr "Patronage"
+
+msgid "data.law.plunder.label"
+msgstr "Plunder"
+
+msgid "data.law.prisoner_treatment.label"
+msgstr "Ordinary prisoner treatment"
+
+msgid "data.law.protect_church.label"
+msgstr "Protect the church"
+
+msgid "data.law.protect_women.label"
+msgstr "Protect women"
+
+msgid "data.law.quarter.label"
+msgstr "Quarter"
+
+msgid "data.law.ransom.label"
+msgstr "Ransom"
+
+msgid "data.law.ransom_captor_share.label"
+msgstr "Captor ransom share"
+
+msgid "data.law.register_prisoners.label"
+msgstr "Register prisoners"
+
+msgid "data.law.safe_withdrawal.label"
+msgstr "Agreed safe withdrawal"
+
+msgid "data.law.tariff_rate.label"
+msgstr "Tariff rate"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.law.tax_rate.label"
+msgstr "Tax rate"
+
+msgid "data.law.tolerance.label"
+msgstr "Tolerance"
+
+msgid "data.law.tournaments.label"
+msgstr "Tournaments"
+
+msgid "data.law.truce_days.label"
+msgstr "Truce days"
+
+msgid "data.law.wear_badges.label"
+msgstr "Wear badges"
+
+msgid "data.law.wounded_evacuation.label"
+msgstr "Wounded evacuation"
+
+msgid "data.law_effect.arsenal_decree.bombards.dev_renaissance.0.reason"
+msgstr "founders cast bombards for the crown"
+
+msgid "data.law_effect.church_policy.endow.church_opinion.0.reason"
+msgstr "the church blessed the endowment"
+
+msgid "data.law_effect.church_policy.endow.treasury.0.reason"
+msgstr "endowed the church"
+
+msgid "data.law_effect.church_policy.tithe.church_opinion.0.reason"
+msgstr "the church resents the tithe"
+
+msgid "data.law_effect.church_policy.tithe.treasury.0.reason"
+msgstr "tithed the church"
+
+msgid "data.law_effect.desertion_penalty.hanging.legitimacy.0.reason"
+msgstr "the crown hangs its own men"
+
+msgid "data.law_effect.desertion_penalty.hanging.morale_mark.0.reason"
+msgstr "the men fear the rope"
+
+msgid "data.law_effect.desertion_penalty.hanging.peasant_contentment.0.reason"
+msgstr "the villages watch the gallows go up"
+
+msgid "data.law_effect.desertion_penalty.lenient.morale_mark.0.reason"
+msgstr "the men know a runaway is forgiven"
+
+msgid "data.law_effect.envoys.on.dev_chivalry.0.reason"
+msgstr "heralds pass unharmed"
+
+msgid "data.law_effect.envoys.on.flag.0.reason"
+msgstr "an envoy is never touched"
+
+msgid "data.law_effect.envoys.on.legitimacy.0.reason"
+msgstr "heralds pass unharmed"
+
+msgid "data.law_effect.grain_ration.ration.peasant_contentment.0.reason"
+msgstr "rationing bites"
+
+msgid "data.law_effect.grain_ration.release.grain.0.reason"
+msgstr "stores opened"
+
+msgid "data.law_effect.grain_ration.release.peasant_contentment.0.reason"
+msgstr "grain released to the people"
+
+msgid "data.law_effect.guild_charter.granted.dev_renaissance.0.reason"
+msgstr "chartered guilds teach their crafts"
+
+msgid "data.law_effect.heavy_levy.on.dev_chivalry.0.reason"
+msgstr "the heavy horse is called to the banner"
+
+msgid "data.law_effect.justice_severity.any.peasant_contentment.0.reason"
+msgstr "the people feel the courts' temper"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.law_effect.justice_severity.any.unrest.0.reason"
+msgstr "the villages weigh the courts"
+
+msgid "data.law_effect.knightly_orders.on.dev_chivalry.0.reason"
+msgstr "sworn orders of knighthood ride under the crown"
+
+msgid "data.law_effect.no_feuds.on.morale_mark.0.reason"
+msgstr "the camps are quiet"
+
+msgid "data.law_effect.no_feuds.on.unrest.0.reason"
+msgstr "no private quarrels spill into the villages"
+
+msgid "data.law_effect.no_havoc.on.morale_mark.0.reason"
+msgstr "the men are held back from the sack"
+
+msgid "data.law_effect.no_havoc.on.peasant_contentment.0.reason"
+msgstr "no camp cries Havoc on the villages"
+
+msgid "data.law_effect.no_havoc.on.unrest.0.reason"
+msgstr "the countryside is spared the sack"
+
+msgid "data.law_effect.obey_command.on.flag.0.reason"
+msgstr "a captain who disobeys answers for it"
+
+msgid "data.law_effect.obey_command.on.morale_mark.0.reason"
+msgstr "the ranks know whose word is law"
+
+msgid "data.law_effect.patronage.court.dev_renaissance.0.reason"
+msgstr "the court is a school of the arts"
+
+msgid "data.law_effect.patronage.scholars.dev_renaissance.0.reason"
+msgstr "the crown keeps scholars"
+
+msgid "data.law_effect.plunder.allow.church_opinion.0.reason"
+msgstr "the churches are not spared"
+
+msgid "data.law_effect.plunder.allow.flag.0.reason"
+msgstr "the camps may take what they find"
+
+msgid "data.law_effect.plunder.allow.legitimacy.0.reason"
+msgstr "the crown's men loot its own roads"
+
+msgid "data.law_effect.plunder.allow.morale_mark.0.reason"
+msgstr "the men keep what they take"
+
+msgid "data.law_effect.plunder.allow.peasant_contentment.0.reason"
+msgstr "the villages are stripped"
+
+msgid "data.law_effect.protect_church.on.church_opinion.0.reason"
+msgstr "the host spares the churches"
+
+msgid "data.law_effect.protect_church.on.flag.0.reason"
+msgstr "a church is sanctuary from the host"
+
+msgid "data.law_effect.protect_women.on.legitimacy.0.reason"
+msgstr "the crown keeps its men in hand"
+
+msgid "data.law_effect.protect_women.on.morale_mark.0.reason"
+msgstr "the men chafe at the rule"
+
+msgid "data.law_effect.protect_women.on.peasant_contentment.0.reason"
+msgstr "the villages fear the host less"
+
+msgid "data.law_effect.quarter.give.church_opinion.0.reason"
+msgstr "mercy to the fallen"
+
+msgid "data.law_effect.quarter.give.dev_chivalry.0.reason"
+msgstr "mercy to the yielding is the knightly way"
+
+msgid "data.law_effect.quarter.give.legitimacy.0.reason"
+msgstr "the crown spares those who yield"
+
+msgid "data.law_effect.quarter.refuse.flag.0.reason"
+msgstr "no enemy is spared who yields"
+
+msgid "data.law_effect.quarter.refuse.legitimacy.0.reason"
+msgstr "the crown gives no quarter"
+
+msgid "data.law_effect.quarter.refuse.morale_mark.0.reason"
+msgstr "the men fight without mercy"
+
+msgid "data.law_effect.ransom.execute.flag.0.reason"
+msgstr "no captive is ransomed"
+
+msgid "data.law_effect.ransom.execute.legitimacy.0.reason"
+msgstr "captives are put to death"
+
+msgid "data.law_effect.ransom.ransom.dev_chivalry.0.reason"
+msgstr "captives ransomed by custom are the knightly way"
+
+msgid "data.law_effect.ransom.ransom.legitimacy.0.reason"
+msgstr "captives are ransomed by custom"
+
+msgid "data.law_effect.register_prisoners.on.flag.0.reason"
+msgstr "every prisoner is entered on the rolls"
+
+msgid "data.law_effect.register_prisoners.on.legitimacy.0.reason"
+msgstr "captives are counted and kept"
+
+msgid "data.law_effect.register_prisoners.on.treasury.0.reason"
+msgstr "clerks keep the rolls: per 1,000 men under the law"
+
+msgid "data.law_effect.tolerance.edict.church_opinion.0.reason"
+msgstr "the church resents the edict of tolerance"
+
+msgid "data.law_effect.tolerance.edict.dev_renaissance.0.reason"
+msgstr "free minds are let to speak"
+
+msgid "data.law_effect.tournaments.on.dev_chivalry.0.reason"
+msgstr "the lists are held"
+
+msgid "data.law_effect.truce_days.on.church_opinion.0.reason"
+msgstr "the host keeps the truce of God"
+
+msgid "data.law_effect.truce_days.on.dev_chivalry.0.reason"
+msgstr "the truce of God is kept"
+
+msgid "data.law_effect.truce_days.on.pace.0.reason"
+msgstr "no march on the holy days"
+
+msgid "data.law_effect.wear_badges.on.morale_mark.0.reason"
+msgstr "the men wear the king's colours"
+
+msgid "data.law_effect.wear_badges.on.treasury.0.reason"
+msgstr "cloth for the badges: per 1,000 men under the law"
 
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.ruler_favours"
@@ -2540,6 +2944,12 @@ msgstr "{law} {held} ({steps} from the usual {default}, {per_point_figure_tenths
 
 msgid "law.reason.flat"
 msgstr "{law_phrase}: {channel} {amount_tenths} ({why})"
+
+msgid "law.reason.once"
+msgstr "{law} {value_word_from} → {value_word_to} reaches {place}: {channel} {amount_signed} ({why})"
+
+msgid "law.reason.once_tenths"
+msgstr "{law} {value_word_from} → {value_word_to} reaches {place}: {channel} {amount_tenths} ({why})"
 
 msgid "law.reason.sent_again"
 msgid_plural "law.reason.sent_again"
@@ -5409,6 +5819,9 @@ msgstr "Open the LEDGER"
 
 msgid "ui.missive.show_on_map"
 msgstr "Show on map"
+
+msgid "ui.news.build_milestone"
+msgstr "The {building} at {manor} is {pct}% done."
 
 msgid "ui.news.built"
 msgstr "The {what} at {where} is complete."

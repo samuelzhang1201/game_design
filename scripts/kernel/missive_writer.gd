@@ -246,7 +246,6 @@ static func _law_said(_repo: DataRepository, law: String, value: String) -> Dict
 static func law_decree(repo: DataRepository, state: GameState, law: String, couriers: int,
 		last_days: int = -1) -> Dictionary:
 	var value := LawSystem.decreed(repo, state, law)
-	var label := String(LawSystem.def(repo, law).get("label", law))
 	var facts: Array = [MissiveLog.words("decree", Msg.make("letter.label.decree"), _law_said(repo, law, value)),
 		MissiveLog.exact("couriers", Msg.make("letter.label.couriers"), couriers)]
 	if last_days >= 0:
@@ -260,7 +259,6 @@ static func law_decree(repo: DataRepository, state: GameState, law: String, cour
 static func law_reach(repo: DataRepository, state: GameState, law: String, reached: int, total: int,
 		days: int) -> Dictionary:
 	var value := LawSystem.decreed(repo, state, law)
-	var label := String(LawSystem.def(repo, law).get("label", law))
 	var facts: Array = [MissiveLog.words("decree", Msg.make("letter.label.decree"), _law_said(repo, law, value)),
 		MissiveLog.exact("reached", Msg.make("letter.label.reached"), reached),
 		MissiveLog.exact("total", Msg.make("letter.label.total"), total),

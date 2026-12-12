@@ -30,4 +30,4 @@ static func lines(data: DataRepository, state: GameState, out: Dictionary) -> Ar
 	return said
 
 static func __building(data: DataRepository, w: Dictionary) -> String:
-	return String((data.manor_buildings.get(String(w["building"]), {}) as Dictionary).get("label", w["building"])).to_lower()
+	return Words.data_line(data, data.manor_buildings.get(String(w["building"]), {"label": w["building"]}), "label").to_lower()
