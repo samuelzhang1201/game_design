@@ -61,7 +61,7 @@ func _empty_crown_town(s: GameState) -> String:
 		if SiegeSystem.holder_of(repo, s, t) == player and ArmyGround.seat_of(repo, s, t) == "" \
 				and String(repo.burgs[t].get("is_capital", "0")) == "0" \
 				and SiegeSystem.defenders_of(repo, s, t).is_empty() \
-				and EnemyAi.defenders_of(repo, s, "town", t, s.regiments.keys()).is_empty():
+				and EnemyTargets.defenders_of(repo, s, "town", t, s.regiments.keys()).is_empty():
 			return t
 	return ""
 
@@ -193,7 +193,7 @@ func test_the_enemy_weighs_an_empty_towns_militia() -> void:
 	repo = SuiteData.no_clearance(repo)
 	var town := _empty_crown_town(s)
 	var main := _arrive(s, EnemyAi.KIND_TOWN, town, Play.town_m(repo, town))
-	var found := (EnemyAi.gather(repo, s, main) as Array).filter(func(c: Dictionary) -> bool:
+	var found := (EnemyTargets.gather(repo, s, main) as Array).filter(func(c: Dictionary) -> bool:
 		return String(c["kind"]) == EnemyAi.KIND_TOWN and String(c["id"]) == town)
 	assert_eq(found.size(), 1, "the town is a candidate")
 	assert_eq(int(found[0]["defence"]), TownMilitia.defend_power(repo, s, town), "its would-be militia")
@@ -226,12 +226,12 @@ func test_a_plain_manor_is_still_raided() -> void:
 	var cell := -1
 	for prov: String in MapOwnership.provinces_of(repo, s, player):
 		for c: int in MapManors.manors_of_province(repo, prov, s):
-			if MapManors.burg_of(repo, c) == "" and EnemyAi.target_held(repo, s, EnemyAi.KIND_MANOR, str(c)) \
-					and EnemyAi.defenders_of(repo, s, EnemyAi.KIND_MANOR, str(c), s.regiments.keys()).is_empty():
+			if MapManors.burg_of(repo, c) == "" and EnemyTargets.target_held(repo, s, EnemyAi.KIND_MANOR, str(c)) \
+					and EnemyTargets.defenders_of(repo, s, EnemyAi.KIND_MANOR, str(c), s.regiments.keys()).is_empty():
 				cell = c
 				break
 		if cell >= 0:
 			break
 	assert_gt(cell, -1, "an open crown manor")
-	var main := _arrive(s, EnemyAi.KIND_MANOR, str(cell), EnemyAi.target_point_m(repo, EnemyAi.KIND_MANOR, str(cell)))
+	var main := _arrive(s, EnemyAi.KIND_MANOR, str(cell), EnemyTargets.target_point_m(repo, EnemyAi.KIND_MANOR, str(cell)))
 	assert_eq(EnemyAi.arrival_mode(repo, s, main), EnemyAi.MODE_RAID)

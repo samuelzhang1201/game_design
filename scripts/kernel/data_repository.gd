@@ -1736,5 +1736,5 @@ static func forget_derived() -> void:
 	WarSheets.forget()
 	WarEconomy.forget()
 	MapObjects.forget()
-	EnemyAi.forget()
+	EnemyTargets.forget()
 	Forage.forget()

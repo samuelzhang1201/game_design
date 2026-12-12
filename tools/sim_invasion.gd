@@ -256,7 +256,7 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 	var picked: Array = []
 	for parent: String in parents.slice(0, 1 if weak else 3):
 		picked.append_array(units[parent])
-	var at := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	for c: String in picked:
 		ArmyRoute.set_march_m(repo, s, c, at)
 		var e: Dictionary = s.regiments[c]
@@ -279,7 +279,7 @@ func _hosts(repo: DataRepository, s: GameState) -> String:
 			var at := Vector2i(int(f["x_m"]), int(f["y_m"]))
 			where = "(%d,%d)km x%d" % [roundi(at.x / 1000.0), roundi(at.y / 1000.0), live.size()]
 			if String(m.get("target_id", "")) != "":
-				var to := EnemyAi.target_point_m(repo, String(m["target_kind"]), String(m["target_id"]))
+				var to := EnemyTargets.target_point_m(repo, String(m["target_kind"]), String(m["target_id"]))
 				where += " %dkm off" % int(Vector2(at).distance_to(Vector2(to)) / 1000.0)
 		var tgt := String(m.get("target_id", ""))
 		parts.append("%s %s%s %s" % [h.trim_prefix("raid_"), m["mode"], "->" + tgt if tgt != "" else "", where])

@@ -185,7 +185,7 @@ fifth.
 | `SIEGES` | `SiegeSystem.settle_day` |
 | `RAIDS` | `RaidSystem.settle_day` |
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
-| `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyAi.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
+| `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyHostMarch.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
 | `DAILY_ECONOMY` | `RealmEconomy.step_day` |
 | `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
@@ -202,7 +202,7 @@ a reason in the `TickReport`.
 ## 7. Subsystems
 
 Grouped by domain; one line each. The big files are `data_repository`, `action_system`,
-`map_objects`, `enemy_ai`, `courier_system`.
+`map_objects`, `courier_system`.
 
 | Domain | Files | Responsibility |
 |---|---|---|
@@ -220,7 +220,7 @@ Grouped by domain; one line each. The big files are `data_repository`, `action_s
 | Battles | `battle_system` (a battle's life), `battle_rounds` (the arithmetic), `battle_contacts` (how battles begin), `battle_retreat` (how a side leaves), `battle_groups` (groups laid out and moved), `battle_deployment` (how the sides stand), `battle_group_migration` (older saves' groups, groups put onto ground), `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
 | Sieges and raids | `siege_system`, `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system` | sieges, raids, lost towns |
-| Enemy | `enemy_ai` | the raider hosts' minds |
+| Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march` | the raider hosts' minds: modes and orders; what a host could take and its pick; a host on the ground (meals, stations, deployments) |
 | Supply | `supply_lines`, `supply_system` | supply lines and helpers |
 | Intelligence | `intel`, `sighting`, `spy_system` | what the crown knows; ghosts; spies |
 | Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `weather` | couriers on roads, letters, weather |

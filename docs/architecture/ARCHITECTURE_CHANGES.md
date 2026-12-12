@@ -3169,6 +3169,32 @@ Three helpers another class now calls are public (`overlapping`, `relayout`,
 - `BattleGroups.<f>` for a moved function is `<Class>.<f>` (the table); run the script
   from #595 with `groups.json`, or rename from the table.
 
+## Split 5 — `enemy_ai.gd` by responsibility
+
+**Date:** 2026-12-12. Issue #595.
+
+`EnemyAi` (1,062 lines) keeps a host's mind: spawning, the day, modes and their
+changes, thinking, warnings, engaging and retreating, arrival, and its march orders
+(614 lines). The rest moved, unchanged, by the script in #595:
+
+| Class | Public functions now there |
+|---|---|
+| `EnemyTargets` | `forget`, `score`, `overlap_of`, `target_value`, `rank`, `taken_by_others`, `seen_by`, `candidates`, `supply_reach_days`, `least_days`, `anchor_of`, `target_point_m`, `target_cell`, `target_held`, `defenders_of`, `gather`, `choose_target` |
+| `EnemyHostMarch` | `eat_day`, `station_at_town`, `aim_with_camp_gate`, `occupation_column`, `stands_halted`, `ensure_deployments`, `start_deployment`, `update_deployment` |
+
+The per-repository town cells (`_town_cells`, `test_static_state.gd`) moved with
+`target_cell`; `DataRepository.forget_derived` calls `EnemyTargets.forget`. Helpers
+another class now calls are public: `EnemyAi.place_m` (was `_at_m`), `within_m`
+(`_within`), `EnemyTargets.least_days`, `choose_target` (`_choose`), and
+`EnemyHostMarch.station_at_town`, `occupation_column`, `aim_with_camp_gate`,
+`start_deployment`, `update_deployment`. `tools/state_golden.gd -- --days 20` prints the
+same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `EnemyAi.<f>` for a moved function is `<Class>.<f>` (the table); run the script from
+  #595 with `enemy.json`.
+
 ## Split 6 — `map_manors.gd` by responsibility
 
 **Date:** 2026-12-12. Issue #595.

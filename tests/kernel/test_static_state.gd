@@ -20,7 +20,7 @@ const DATA := [
 	"kernel/data_repository.gd:_index_cache", "kernel/data_repository.gd:derived_generation",
 	"kernel/elevation.gd:_landmarks", "kernel/elevation.gd:_landmarks_map",
 	"kernel/elevation.gd:_landmarks_computed",
-	"kernel/enemy_ai.gd:_town_cells",
+	"kernel/enemy_targets.gd:_town_cells",
 	"kernel/forage.gd:cache",
 	"kernel/law_effects.gd:_cache",
 	"kernel/manor_economy.gd:_growth",

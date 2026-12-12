@@ -196,7 +196,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 				or ArmyGround.seat_of(repo, s, town) != "" or String(repo.burgs[town].get("is_capital", "0")) == "1" \
 				or not SiegeSystem.defenders_of(repo, s, town).is_empty() or not s.ai_hosts.has(main):
 			continue
-		var at := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+		var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 		var militia: Array = session.fixture(func(st: GameState) -> Variant:
 			for c: String in EnemyAi.regiments_of(st, main):
 				var e: Dictionary = st.foes[c]

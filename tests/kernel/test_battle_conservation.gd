@@ -91,7 +91,7 @@ func test_surrender_captures_all_100_with_king_and_camp() -> void:
 
 func test_shared_meal_phase_charges_current_holder_once() -> void:
 	var f := _fixture()
-	var ai: GDScript = load("res://scripts/kernel/enemy_ai.gd")
+	var ai: GDScript = load("res://scripts/kernel/enemy_host_march.gd")
 	assert_true(ai.has_method("eat_day"))
 	if not ai.has_method("eat_day"):
 		return

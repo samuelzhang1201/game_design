@@ -155,7 +155,7 @@ func _run(engine: TickEngine, s: GameState, last: int, garrison: Array, seen: Di
 					seen["before"] = before
 					seen["occupied_at_fall"] = ((s.occupations.get(String(e["town"]), {}) as Dictionary).get("cells", {}) as Dictionary).keys()
 					seen["mode_at_fall"] = String(s.ai_hosts[main]["mode"])
-					seen["crown_held_at_fall"] = EnemyAi.target_held(repo, s, "town", String(seen["town"]))
+					seen["crown_held_at_fall"] = EnemyTargets.target_held(repo, s, "town", String(seen["town"]))
 					for code: String in EnemyAi.live_regiments(repo, s, main):
 						if BattleContacts.town_contact(repo, s, String(seen["town"]), code) == String(seen["town"]):
 							seen["gate_at_fall"] = true
@@ -296,13 +296,13 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 		assert_true(said.begins_with("taken by ") and said.contains("siege of " + label), "with its reason: " + said)
 	if int(seen["liberated"]) < 0:
 		assert_eq(String(s.ai_hosts[main]["mode"]), "HOLD", "the host holds the town")
-		assert_false(EnemyAi.target_held(repo, s, "town", town), "the town is not the crown's")
+		assert_false(EnemyTargets.target_held(repo, s, "town", town), "the town is not the crown's")
 	else:
 		assert_gt(int(seen["liberated"]), fell, "liberation follows actual capture")
 		assert_gt(int(seen["home"]), fell, "the host retreats after capture")
 		assert_eq(String(seen["liberation"]["why"]), "retreat")
 		assert_eq(String(s.ai_hosts[main]["mode"]), "RETREAT")
-		assert_true(EnemyAi.target_held(repo, s, "town", town), "retreat restores the crown's town")
+		assert_true(EnemyTargets.target_held(repo, s, "town", town), "retreat restores the crown's town")
 		var reason := "liberated: %s left %s" % [Words.text(repo, s, SiegeSystem.host_label(repo, main)), label]
 		var liberation_log: Array = s.manor_log.filter(func(line: Dictionary) -> bool: return Words.text(repo, s, line["reason"]) == reason)
 		assert_eq(liberation_log.size(), cells.size(), "each occupied manor is restored exactly once")
@@ -383,7 +383,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	assert_gt(int(seen["siege_begin"]), 0, "the host sat down before it")
 	assert_gt((seen["target_contacts"] as Array).size(), 0, "the main host fought the defenders, including outer camps")
 	assert_eq(int(seen["fell"]), -1, "the town never falls")
-	assert_true(EnemyAi.target_held(repo, s, "town", town), "still the crown's")
+	assert_true(EnemyTargets.target_held(repo, s, "town", town), "still the crown's")
 	var label := String(repo.burgs[town]["label"])
 	assert_true(s.manor_log.filter(func(l: Dictionary) -> bool:
 		return Words.text(repo, s, l["reason"]).ends_with(": siege of " + label)).is_empty(), "no target manor captured")

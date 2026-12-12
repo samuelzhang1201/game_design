@@ -198,7 +198,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			day_supply = SupplyLines.set_out_events(day_couriers)
 			day_supply.append_array(SupplyLines.day_step(data, state))
 			ArmyStores.eat_day(data, state)
-			EnemyAi.eat_day(data, state)
+			EnemyHostMarch.eat_day(data, state)
 			ArmyStores.hunger_day(data, state)
 			day_conduct = ArmyConduct.day_step(data, state)
 			RecruitmentSystem.step_day(data, state)
@@ -493,7 +493,7 @@ func _after_battles(state: GameState) -> void:
 	day_supply.append_array(SupplyLines.day_step(data, state))
 	# The host eats a day of its month.
 	ArmyStores.eat_day(data, state)
-	EnemyAi.eat_day(data, state)
+	EnemyHostMarch.eat_day(data, state)
 	# A hungry host loses heart every day (spec 2026-10-07-army-supply-lines §3.7).
 	ArmyStores.hunger_day(data, state)
 	# Living off the land and desertion (spec 2026-10-10-foraging-and-desertion
