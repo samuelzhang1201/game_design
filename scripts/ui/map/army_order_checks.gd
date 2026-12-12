@@ -1,0 +1,110 @@
+class_name ArmyOrderChecks
+extends RefCounted
+## What ArmyOrderMenu asks before it offers or gives an order: why a row is
+## refused (the clock must be paused to plan a march; a draft is checked for its
+## place only), a regiment's name and supply rate, a route row's words, whether
+## a march may end where it is aimed (and which waypoints to keep), and the
+## requests a confirmed march sends. Static; each takes the menu's session.
+
+
+static func route_row(session: Session, key: String) -> Dictionary:
+	return {"label": Words.say(session.kernel.data, session.kernel.state, "order.route.%s.label" % key), "hint": Words.say(session.kernel.data, session.kernel.state, "order.route.%s.hint" % key,
+		{"fee": CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY)}), "why": ""}
+
+
+## A fleet's orders take no courier yet (CourierSystem.carries_orders), so
+## its COMMIT and Cancel march read the rows that promise none.
+static func row_key(session: Session, key: String, code: String) -> String:
+	var reg := Units.row(session.kernel.data, code, session.kernel.state)
+	if not reg.is_empty() and not CourierSystem.carries_orders(reg) \
+			and key in ArmyOrderMenu.FLEET_ROWS:
+		return key + "_fleet"
+	return key
+
+
+## Why a route cannot be planned now, "" on a paused clock.
+static func paused_reason(session: Session) -> String:
+	if session.clock.speed <= 0:
+		return ""
+	return Words.say(session.kernel.data, session.kernel.state, "order.route.paused_only.hint")
+
+
+## Why the kernel would refuse this order, "" when it would take it. MARCH is
+## asked about a destination it has not been given yet, so it is asked
+## without one — the questions that do not need a destination (is it mine,
+## has it anyone under arms, can the chest pay) are the ones worth asking
+## before the player aims.
+static func refusal(session: Session, drafting: bool, action_code: String, code: String, params: Dictionary = {}) -> String:
+	if action_code == "ARMY_MARCH" and paused_reason(session) != "":
+		return paused_reason(session)
+	var req := ActionRequest.make(action_code, params.merged({"regiment": code}, true))
+	if action_code == "ARMY_MARCH":
+		var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state,
+			Units.row(session.kernel.data, code, session.kernel.state))
+		req.params["x"] = here.x
+		req.params["y"] = here.y + 1.0   # anywhere but here, so "already there" is not the answer
+	# a draft costs nothing until sealed: in the war room only the place can refuse it
+	var err := session.kernel.engine.actions.validate_place(req, session.kernel.state) if drafting \
+		else session.kernel.engine.actions.validate(req, session.kernel.state)
+	# The one refusal a MARCH cannot answer yet is about the ground it has not
+	# been aimed at; everything else is a real reason to grey the row out.
+	if action_code == "ARMY_MARCH" and Msg.key_of(err) in ["order.refused.march_into_sea", "order.refused.off_map"]:
+		return ""
+	return Words.text(session.kernel.data, session.kernel.state, err)
+
+
+static func name_of(session: Session, code: String) -> String:
+	return String(Units.row(session.kernel.data, code, session.kernel.state).get("label", code))
+
+
+## The rate a new supply point runs at: the line's own, else supply_rate_default.
+static func rate_of(session: Session, code: String) -> int:
+	var line := SupplyLines.line(session.kernel.state, code)
+	return int(line.get("rate", session.kernel.data.bal("supply_rate_default"))) if not line.is_empty() \
+		else int(session.kernel.data.bal("supply_rate_default"))
+
+
+static func place_why(session: Session, code: String, to: Vector2, wps: Array) -> String:
+	var params := {"regiment": code, "x": to.x, "y": to.y}
+	if not wps.is_empty():
+		params["waypoints"] = wps.map(func(w: Vector2) -> Array: return [w.x, w.y])
+	return Words.text(session.kernel.data, session.kernel.state,
+		session.kernel.engine.actions.validate_place(ActionRequest.make("ARMY_MARCH", params), session.kernel.state))
+
+
+## A drawn route checked as the map checks one: {wps, why} — the waypoints a
+## regiment cannot be sent to dropped (said once), "" when the end is good.
+static func fit_route(session: Session, code: String, dest: Vector2, route: Array) -> Dictionary:
+	var why := place_why(session, code, dest, route)
+	if why == "":
+		return {"wps": route, "why": ""}
+	var end_why := place_why(session, code, dest, [])
+	if end_why != "":
+		return {"wps": route, "why": end_why}
+	var kept: Array = route.filter(func(w: Vector2) -> bool: return place_why(session, code, w, []) == "")
+	why = place_why(session, code, dest, kept)
+	if why == "" and kept.size() < route.size():
+		var n := route.size() - kept.size()
+		session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.waypoints_left_out", {"who": name_of(session, code), "n": n}))
+	return {"wps": kept, "why": why}
+
+
+## A unit's Confirm: SUPPLY_POINT_SET when `town` is not its line's already
+## (spec 2026-10-08-war-room-draw-orders ruling 15), SUPPLY_CARRY_SET when
+## `carry` changes its load, then ARMY_MARCH to `to` through `pairs`
+## (waypoints as [x, y]) — ONE courier to the regiment carrying them all
+## (the warrant rides `with_column`; the wagons leave the
+## town when he reaches the column).
+static func march_reqs(session: Session, c: String, to: Vector2, pairs: Array, carry: int, town := "") -> Array:
+	var params := {"regiment": c, "x": to.x, "y": to.y}
+	if not pairs.is_empty():
+		params["waypoints"] = pairs.duplicate(true)
+	var out: Array = []
+	if town != "" and town != String(SupplyLines.line(session.kernel.state, c).get("town", "")):
+		# the warrant rides with the march's courier to the column
+		out.append(ActionRequest.make("SUPPLY_POINT_SET", {"regiment": c, "town": town, "rate": rate_of(session, c),
+			"with_column": true}))
+	if carry >= 0 and carry != ArmyStores.carry_of(session.kernel.data, Units.record_or_start(session.kernel.data, session.kernel.state, c)):
+		out.append(ActionRequest.make("SUPPLY_CARRY_SET", {"regiment": c, "days": carry}))
+	out.append(ActionRequest.make("ARMY_MARCH", params))
+	return out
