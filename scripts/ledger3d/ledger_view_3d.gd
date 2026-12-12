@@ -1049,7 +1049,7 @@ func _update_hud() -> void:
 		if n == 0:
 			continue
 		var out := (sum / float(n) - middle).normalized()
-		var title := "%s  ·  %d" % [row["label"], n]
+		var title := "%s  ·  %d" % [Words.data_line(_repo, row, "label"), n]
 		var place := Vector2((left + right) * 0.5, top - lift - label_px - title_px * 0.5)
 		place += Vector2(out.x, minf(out.y, 0.0)) * title_px
 		var half := _title_width(title, title_px) * 0.5
@@ -1129,7 +1129,7 @@ func _may_be_hub(id: String) -> bool:
 ## card and the tooltip keep the full label (Task 11 fix rounds 2-3, R2 / S1b).
 func drawn_name(id: String) -> String:
 	var label := String(_nodes[id]["label"])
-	var rule := String(Ledger.type_row(_repo, String(_nodes[id]["type"])).get("short_name", ""))
+	var rule := Words.data_line(_repo, Ledger.type_row(_repo, String(_nodes[id]["type"])), "short_name")
 	var pattern := rule.get_slice(" -> ", 0)
 	var template := rule.get_slice(" -> ", 1) if rule.contains(" -> ") else "*"
 	var star := pattern.find("*")

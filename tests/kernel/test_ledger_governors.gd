@@ -203,7 +203,7 @@ func test_the_thread_offers_the_audit_and_every_other_councillor() -> void:
 	assert_has(codes, "LEDGER_AUDIT")
 	var gives: Array = rows.filter(func(a: Dictionary) -> bool: return String(a["code"]) == "GOVERNOR_SET")
 	assert_eq(gives.size(), s.council.size() - 1, "every councillor but the steward")
-	assert_string_contains(String(gives[0]["label"]), "Give it to ")
+	assert_string_contains(Words.text(data, s, Ledger.order_text(data, gives[0], "converts_out|workshop:%d|type:strategic_goods" % cell)), "Give it to ")
 
 func test_a_give_row_reads_and_runs() -> void:
 	var id := "converts_out|workshop:%d|type:strategic_goods" % cell
@@ -211,7 +211,7 @@ func test_a_give_row_reads_and_runs() -> void:
 		func(a: Dictionary) -> bool: return String(a["code"]) == "GOVERNOR_SET")[0]
 	var params := Ledger.params_of(give, id)
 	var who: Character = s.characters[String(params["character"])]
-	assert_eq(Ledger.order_text(data, give, id), "Give it to %s  (2 gold)" % who.display_name)
+	assert_eq(Words.text(data, s, Ledger.order_text(data, give, id)), "Give it to %s  (2 gold)" % who.display_name)
 	assert_eq(String(params["flow"]), "workshop")
 	assert_true(bool(sys.execute(ActionRequest.make("GOVERNOR_SET", params), s)["ok"]))
 	assert_eq(Governance.governor_of(data, s, "workshop"), who.id)

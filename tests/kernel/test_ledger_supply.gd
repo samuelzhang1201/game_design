@@ -104,7 +104,7 @@ func test_a_garrison_stands_in_its_town() -> void:
 	assert_eq(String(g["to"]), "town:" + String(p["capital_burg"]))
 
 func test_a_workshop_takes_its_rate_orders() -> void:
-	var codes := Ledger.actions_for(data, "workshop:%d" % cell).map(func(a: Dictionary) -> String: return String(a["label"]))
+	var codes := Ledger.actions_for(data, "workshop:%d" % cell).map(func(a: Dictionary) -> String: return Words.text(data, s, a["label"]))
 	assert_eq(codes, ["Let it go cold", "Run it at half", "Run it in full"])
 	var cold: Dictionary = Ledger.actions_for(data, "workshop:%d" % cell)[0]
 	assert_eq(Ledger.params_of(cold, "workshop:%d" % cell), {"cell": cell, "rate": 0})
@@ -140,7 +140,7 @@ func test_a_regiment_carries_its_supplies_and_morale() -> void:
 	var sup := _prop(node, "supplies")
 	assert_eq(int(sup["value"]), ArmySystem.bars_of(data, s, code).y)
 	assert_eq(int(sup["max"]), 1000)
-	assert_eq(String(sup["label"]), "Supplies")
+	assert_eq(Words.text(data, s, sup["label"]), "Supplies")
 	var mor := _prop(node, "morale")
 	assert_eq(int(mor["value"]), 42)
 	assert_eq(int(mor["max"]), 100)
