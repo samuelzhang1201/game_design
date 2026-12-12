@@ -366,7 +366,7 @@ static func _contact_doctrine(repo: DataRepository, state: GameState, b: Diction
 			var host := String(Units.record(state, actor).get("host", ""))
 			if host != "" and not BattleRetreat.homeward(state, actor):
 				var opposition: Array = b["def" if side == "att" else "att"]
-				var seen := EnemyAi.seen_by(repo, state, host)
+				var seen := EnemyTargets.seen_by(repo, state, host)
 				var visible := opposition.filter(func(c: String) -> bool: return c in seen)
 				var take_fight := not visible.is_empty() and EnemyAi.engages(repo, state, host, visible)
 				b["actions"][side] = {"kind": "attack" if take_fight else "hold", "reason": Msg.make("battle.reason.doctrine")}

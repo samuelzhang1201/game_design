@@ -363,7 +363,7 @@ func test_a_regiment_on_the_hosts_road_is_fought_on_the_day_loop() -> void:
 	var mind: Dictionary = s.ai_hosts[main]
 	var lead: Dictionary = s.foes[EnemyAi.regiments_of(s, main)[0]]
 	var from := Vector2i(int(lead["x_m"]), int(lead["y_m"]))
-	var to := EnemyAi.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+	var to := EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
 	# halfway along the straight road the host marches, standing (no garrison)
 	var mine: String = _mine()[0]
 	@warning_ignore("integer_division")
@@ -386,7 +386,7 @@ func test_a_garrisoned_target_is_besieged_on_arrival_without_a_battle() -> void:
 	var town := String(mind["target_id"])
 	assert_eq(String(mind["target_kind"]), "town", "the main host goes for a town")
 	var mine: String = _mine()[0]
-	_place_mine(s, mine, EnemyAi.target_point_m(repo, "town", town), ArmySystem.ORDER_GARRISON)
+	_place_mine(s, mine, EnemyTargets.target_point_m(repo, "town", town), ArmySystem.ORDER_GARRISON)
 	assert_eq(ArmyGround.garrison_town(repo, s, mine), town, "the town is garrisoned")
 	var arrived := -1
 	for n in 20:

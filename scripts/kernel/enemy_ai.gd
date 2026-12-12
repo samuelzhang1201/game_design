@@ -32,14 +32,6 @@ const KIND_MANOR := "manor"
 const ROLE_MAIN := "main"
 const ROLE_RESERVE := "reserve"
 
-## "repo instance id|map id" -> {burg code -> its manor cell}, built once per
-## repository and map.
-static var _town_cells: Dictionary = {}
-
-## Drop the per-repo town cells (DataRepository.forget_derived).
-static func forget() -> void:
-	_town_cells.clear()
-
 
 ## Puts `host` (a DataRepository.raid_hosts row) in the field: a foe for each of
 ## its UNITS (host_units), in the same shape as a player unit's state and keyed
@@ -140,7 +132,7 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 ## contact today deploys its arrived columns before the day's contacts are read.
 static func step_day(repo: DataRepository, state: GameState) -> Array:
 	var events: Array = []
-	ensure_deployments(repo, state, events)
+	EnemyHostMarch.ensure_deployments(repo, state, events)
 	var today := state.absolute_day()
 	for code: String in host_codes(state):
 		var mind: Dictionary = state.ai_hosts[code]
@@ -178,11 +170,11 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			elif next != "":
 				set_mode(state, code, next, _arrival_why(next), events)
 				if next == MODE_DEPLOYING:
-					_start_deployment(repo, state, code)
+					EnemyHostMarch.start_deployment(repo, state, code)
 					SiegeRecord.ensure_for(repo, state, code)
 		_march_host(repo, state, code)
 		if String(mind["mode"]) == MODE_DEPLOYING:
-			_update_deployment(repo, state, code, events)
+			EnemyHostMarch.update_deployment(repo, state, code, events)
 	# a reserve besieging or holding beside a main host that turned home today
 	# follows it now, before the day's battles
 	SiegeSystem.follow_main(repo, state, events)
@@ -211,19 +203,19 @@ static func arrival_substep(repo: DataRepository, state: GameState, march_entrie
 				if next == MODE_DEPLOYING:
 					# no record here: a slice's work changes no body or personnel, so the
 					# militia rises as the day's siege settles (SiegeSystem.settle_day)
-					_start_deployment(repo, state, code)
+					EnemyHostMarch.start_deployment(repo, state, code)
 		var mode := String(mind.get("mode", ""))
 		if mode not in [MODE_DEPLOYING, MODE_SIEGE]:
 			continue
 		var town := String(mind["target_id"])
 		var occupation := ""
 		if mode == MODE_SIEGE and SiegeSystem.garrison_fit(repo, state, town) == 0:
-			occupation = _occupation_column(repo, state, code, target_point_m(repo, KIND_TOWN, town))
+			occupation = EnemyHostMarch.occupation_column(repo, state, code, EnemyTargets.target_point_m(repo, KIND_TOWN, town))
 		for c: String in live_regiments(repo, state, code):
-			if _station_at_town(repo, state, c, town, occupation) and march_entries.has(c):
+			if EnemyHostMarch.station_at_town(repo, state, c, town, occupation) and march_entries.has(c):
 				ArmyMarch.retire_saved_march(march_entries[c], state.foes[c])
 		if mode == MODE_DEPLOYING:
-			_update_deployment(repo, state, code, events)
+			EnemyHostMarch.update_deployment(repo, state, code, events)
 	return events
 
 
@@ -275,212 +267,6 @@ static func home_m(repo: DataRepository, host_code: String) -> Vector2i:
 		Vector2(float(row.get("start_x", 0)), float(row.get("start_y", 0))))
 
 
-## --- the score (spec §3.3) ---------------------------------------------------------
-
-## A target's worth to a host, in whole gold:
-## value x greed_permille / 1000 - distance_days x dist_cost
-## - defence x caution_permille / 1000 - overlap.
-static func score(value: int, distance_days: int, defence: int, overlap: int, doctrine: Dictionary) -> int:
-	@warning_ignore("integer_division")  # whole gold, per-mille doctrine
-	return value * int(doctrine.get("greed_permille", 0)) / 1000 \
-		- distance_days * int(doctrine.get("dist_cost", 0)) \
-		- defence * int(doctrine.get("caution_permille", 0)) / 1000 - overlap
-
-
-## The overlap a target already another host's costs: `permille`
-## (ai_target_overlap_permille) of its score before it; never negative, so a
-## losing target is never made better by sharing.
-static func overlap_of(score_base: int, permille: int) -> int:
-	@warning_ignore("integer_division")  # whole gold
-	return maxi(0, score_base) * permille / 1000
-
-
-## A target's value to a doctrine: a manor's value, a town's plus the
-## doctrine's town_bonus.
-static func target_value(base_value: int, kind: String, doctrine: Dictionary) -> int:
-	return base_value + (int(doctrine.get("town_bonus", 0)) if kind == KIND_TOWN else 0)
-
-
-## The best of `cands` (candidates() rows, each with its distance_days) under
-## `doctrine`: the highest score, ties to the earlier id (string order, then
-## kind); a candidate whose "kind|id" is in `taken` pays the overlap. The row
-## comes back with its "score"; {} when there is none or the best is not above 0.
-static func rank(cands: Array, doctrine: Dictionary, taken: Dictionary, overlap_permille: int) -> Dictionary:
-	var best: Dictionary = {}
-	var best_score := 0
-	for c: Dictionary in cands:
-		var sc := _final(c, int(c["distance_days"]), doctrine, taken, overlap_permille)
-		if best.is_empty() or _better(sc, c, best_score, best):
-			best = c
-			best_score = sc
-	if best.is_empty() or best_score <= 0:
-		return {}
-	var out := best.duplicate()
-	out["score"] = best_score
-	return out
-
-
-## The targets the OTHER hosts hold ("kind|id" -> true): each one in a
-## TARGETING mode with a target, but a reserve (it follows, it does not take).
-static func taken_by_others(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
-	var out: Dictionary = {}
-	for h: String in host_codes(state):
-		if h == host_code or role_of(repo, h) == ROLE_RESERVE:
-			continue
-		var m: Dictionary = state.ai_hosts[h]
-		if String(m["mode"]) in TARGETING and String(m["target_id"]) != "":
-			out["%s|%s" % [m["target_kind"], m["target_id"]]] = true
-	return out
-
-
-## --- what a host sees and could take ------------------------------------------------
-
-## The player's land regiments with fit men that this host sees: within
-## ai_sight_km of any of its live regiments, in code order (spec §2: the fog is
-## symmetric).
-static func seen_by(repo: DataRepository, state: GameState, host_code: String) -> Array:
-	var eyes: Array = []
-	for c: String in live_regiments(repo, state, host_code):
-		eyes.append(_at_m(repo, state, c))
-	var sight := int(round(repo.bal("ai_sight_km") * 1000.0))
-	var out: Array = []
-	var codes: Array = state.regiments.keys()
-	codes.sort()
-	for c: Variant in codes:
-		var code := String(c)
-		var reg := Units.row(repo, code, state)
-		if reg.is_empty() or String(reg.get("is_naval", "0")) == "1":
-			continue
-		if ArmySystem.fit_count(repo, state, code) <= 0:
-			continue
-		var at := _at_m(repo, state, code)
-		for e: Vector2i in eyes:
-			if _within(e, at, sight):
-				out.append(code)
-				break
-	return out
-
-
-## The targets a host could choose (spec §3.3): every manor of a province the
-## player's realm holds whose point lies within ai_target_reach_km of the host
-## (its anchor, the slowest live column), as {kind, id, cell, value,
-## distance_days, defence}, in id order. A manor with a town is the TOWN (kind
-## "town", id the burg code, its value plus the doctrine's town_bonus); any
-## other is kind "manor", id its cell id. value = MapManors.value_of_line,
-## whole; distance_days = ArmyRoute.march_days_between for the anchor;
-## defence = the summed ArmyPower.power in the defend stance (the town's works,
-## data/army/army_town_defence.csv, in it) of the player's regiments the host SEES
-## (seen_by) that stand at the target. A target more march days away than the
-## host's supply_reach_days is none, and so is a manor a raid has stripped
-## bare (RaidSystem.stripped). [] for a host with no live column.
-static func candidates(repo: DataRepository, state: GameState, host_code: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var anchor := anchor_of(repo, state, host_code)
-	var horizon := supply_reach_days(repo, state, host_code)
-	for c: Dictionary in gather(repo, state, host_code):
-		c["distance_days"] = _days(repo, state, anchor, c, horizon + 1)
-		if int(c["distance_days"]) <= horizon:
-			out.append(c)
-	return out
-
-
-## The most march days a host can go for a target: its hungriest live column's
-## days in hand (ArmyStores.days_in_hand where it stands) less
-## ai_retreat_supply_days — further, it would turn home hungry on the road
-## (should_retreat) before it arrived — less ai_supply_margin_days (the whole-
-## unit meals can run a unit ahead of the even share). No live column: -1.
-static func supply_reach_days(repo: DataRepository, state: GameState, host_code: String) -> int:
-	var least := _least_days(repo, state, host_code)
-	return -1 if least < 0 else least - int(repo.bal("ai_retreat_supply_days")) \
-		- int(repo.bal("ai_supply_margin_days"))
-
-
-## The hungriest live column's whole days in hand; -1 with none.
-static func _least_days(repo: DataRepository, state: GameState, host_code: String, after_meal := false) -> int:
-	var least := -1
-	for c: String in live_regiments(repo, state, host_code):
-		var use := ArmyStores.supply_use(repo, Units.row(repo, c, state), state)
-		var supplies := int(state.foes[c]["supplies"])
-		if after_meal:
-			supplies = maxi(0, supplies - ArmyStores.day_bite(use, state.day))
-		var days := ArmyStores.days_in_hand(supplies, use)
-		least = days if least < 0 else mini(least, days)
-	return least
-
-
-## The live column a host's distances are measured for: the slowest that can
-## move (least ArmyRoute.day_step_m above 0, ties to the earlier code); "" for
-## none.
-static func anchor_of(repo: DataRepository, state: GameState, host_code: String) -> String:
-	var best := ""
-	var best_step := 0
-	for c: String in live_regiments(repo, state, host_code):
-		var step := ArmyRoute.day_step_m(repo, state, c)
-		if step > 0 and (best == "" or step < best_step):
-			best = c
-			best_step = step
-	return best
-
-
-## A target's point in whole metres: a town's burg, a manor's cell centre.
-static func target_point_m(repo: DataRepository, kind: String, id: String) -> Vector2i:
-	if kind == KIND_TOWN:
-		var b: Dictionary = repo.burgs.get(id, {})
-		return ArmyRoute.pack_to_metres(repo, Vector2(float(b.get("x", 0)), float(b.get("y", 0))))
-	var cell := int(id)
-	if not repo.cells.has(cell):
-		return Vector2i.ZERO
-	return ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
-
-
-## A target's manor cell: a manor's own, a town's the manor that carries its
-## burg (political/manors.csv burg_code); -1 for none.
-static func target_cell(repo: DataRepository, _state: GameState, kind: String, id: String) -> int:
-	if kind != KIND_TOWN:
-		return int(id) if repo.manors.has(int(id)) else -1
-	var key := "%d|%s" % [repo.get_instance_id(), repo.map_id]
-	if not _town_cells.has(key):
-		var map: Dictionary = {}
-		var ids: Array = repo.manors.keys()
-		ids.sort()
-		for cell: int in ids:
-			var b := MapManors.burg_of(repo, cell)
-			if b != "" and not map.has(b):
-				map[b] = cell
-		_town_cells[key] = map
-	return int((_town_cells[key] as Dictionary).get(id, -1))
-
-
-## True while the player's realm holds the target: a town's holder
-## (SiegeSystem.holder_of: its occupier while occupied, else its province's
-## owner), a manor's province as it stands now (MapManors.province_of) — and no
-## one OCCUPIES that manor (SiegeSystem.occupier_of: a town taken by a siege
-## and its manors around it are no target while the occupier holds them).
-static func target_held(repo: DataRepository, state: GameState, kind: String, id: String) -> bool:
-	var player := repo.resolve_realm("player_realm")
-	if kind == KIND_TOWN:
-		return repo.burgs.has(id) and SiegeSystem.holder_of(repo, state, id) == player
-	var cell := int(id)
-	if not repo.manors.has(cell):
-		return false
-	return MapOwnership.owner_of(repo, state, MapManors.province_of(repo, cell, state)) == player \
-		and SiegeSystem.occupier_of(state, cell) == ""
-
-
-## Of `codes` (player regiments), those standing at the target: within
-## battle_contact_km of its point, or — a town — in its reach (ArmyTerrain.town_of).
-static func defenders_of(repo: DataRepository, state: GameState, kind: String, id: String, codes: Array) -> Array:
-	var at := target_point_m(repo, kind, id)
-	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
-	var out: Array = []
-	for c: Variant in codes:
-		var code := String(c)
-		if _within(_at_m(repo, state, code), at, reach) \
-				or (kind == KIND_TOWN and ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == id):
-			out.append(code)
-	return out
-
-
 ## --- choosing (spec §3.2-3.3) -------------------------------------------------------
 
 ## A host's decision; returns its events ({type: "host_mode", host, mode,
@@ -519,7 +305,7 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 		if String(mind["target_id"]) != "" and today - int(mind["think_day"]) < int(repo.bal("ai_think_days")):
 			return events
 		mind["think_day"] = today
-		pick = _choose(repo, state, host_code)
+		pick = EnemyTargets.choose_target(repo, state, host_code)
 	if pick.is_empty():
 		mind["target_kind"] = ""
 		mind["target_id"] = ""
@@ -614,7 +400,7 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	var morale := 0
 	for c: String in live:
 		morale += int((state.foes[c] as Dictionary)["morale"])
-	var least := _least_days(repo, state, host_code, after_meal)
+	var least := EnemyTargets.least_days(repo, state, host_code, after_meal)
 	@warning_ignore("integer_division")  # whole points
 	morale /= live.size()
 	var floor_morale := int(doctrine_of(repo, host_code).get("retreat_morale", 0))
@@ -654,7 +440,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 	for c: String in live:
 		if not BattleSystem.battle_of(state, c).is_empty():
 			return ""
-	var at := target_point_m(repo, kind, id)
+	var at := EnemyTargets.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	if kind == KIND_TOWN:
 		var garrison := garrison_of(repo, state, id)
@@ -662,10 +448,10 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 			var town_m := int(round(float(repo.army_town_reach.get(
 				String((repo.burgs[id] as Dictionary).get("group", "")), 0.0)) * 1000.0))
 			for c: String in live:
-				var here := _at_m(repo, state, c)
-				var touches := _within(here, at, maxi(reach, town_m))
+				var here := place_m(repo, state, c)
+				var touches := within_m(here, at, maxi(reach, town_m))
 				for p: String in garrison:
-					touches = touches or _within(here, _at_m(repo, state, p), reach)
+					touches = touches or within_m(here, place_m(repo, state, p), reach)
 				if touches:
 					if role_of(repo, host_code) != ROLE_RESERVE and _besieged_by_another(repo, state, host_code, id):
 						return ARRIVAL_RETHINK
@@ -673,12 +459,12 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 			return ""
 	var come := false
 	for c: String in live:
-		come = come or _within(_at_m(repo, state, c), at, reach)
+		come = come or within_m(place_m(repo, state, c), at, reach)
 	if not come:
 		return ""
-	if not target_held(repo, state, kind, id):
+	if not EnemyTargets.target_held(repo, state, kind, id):
 		return ARRIVAL_LOST
-	if not defenders_of(repo, state, kind, id, seen_by(repo, state, host_code)).is_empty():
+	if not EnemyTargets.defenders_of(repo, state, kind, id, EnemyTargets.seen_by(repo, state, host_code)).is_empty():
 		return ""
 	if kind == KIND_TOWN:
 		# an empty town is besieged, its militia raised (player siege spec §5)
@@ -777,24 +563,6 @@ static func _arrival_why(mode: String) -> String:
 	return "the target is no longer the enemy's"
 
 
-## Deduct after all battles, from the current custody holders, once per day.
-static func eat_day(repo: DataRepository, state: GameState) -> void:
-	for code: String in host_codes(state):
-		var mind: Dictionary = state.ai_hosts[code]
-		if int(mind.get("meal_due_day", -1)) != state.absolute_day() \
-				or int(mind.get("meal_eaten_day", -1)) == state.absolute_day():
-			continue
-		_eat(repo, state, code)
-		mind["meal_eaten_day"] = state.absolute_day()
-
-## A day's meal for every foe of the host (ArmyStores.eat_one).
-static func _eat(repo: DataRepository, state: GameState, host_code: String) -> void:
-	for c: String in regiments_of(state, host_code):
-		var reg := Units.row(repo, c, state)
-		if not reg.is_empty():
-			ArmyStores.eat_one(repo, state, reg, state.foes[c])
-
-
 ## Sends the host's columns where its mode wants them (_march_host), for
 ## SiegeSystem: a host it sends home marches at once.
 static func march_host(repo: DataRepository, state: GameState, host_code: String) -> void:
@@ -815,12 +583,12 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 	if homeward:
 		to = home_m(repo, host_code)
 	elif mode in [MODE_ADVANCE, MODE_DEPLOYING, MODE_SIEGE, MODE_RAID] and String(mind["target_id"]) != "":
-		to = target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+		to = EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
 	else:
 		return
 	var occupation := ""
 	if mode == MODE_SIEGE and SiegeSystem.garrison_fit(repo, state, String(mind["target_id"])) == 0:
-		occupation = _occupation_column(repo, state, host_code, to)
+		occupation = EnemyHostMarch.occupation_column(repo, state, host_code, to)
 	for c: String in live_regiments(repo, state, host_code):
 		var e: Dictionary = state.foes[c]
 		if not BattleSystem.battle_of(state, c).is_empty():
@@ -828,91 +596,20 @@ static func _march_host(repo: DataRepository, state: GameState, host_code: Strin
 		if not homeward and int(e.get("disengaging", 0)) == 1:
 			continue
 		if c == occupation and BattleContacts.town_contact(repo, state, String(mind["target_id"]), c) == "":
-			_aim_with_camp_gate(repo, state, c, e, to)
+			EnemyHostMarch.aim_with_camp_gate(repo, state, c, e, to)
 			continue
-		if mode in [MODE_DEPLOYING, MODE_SIEGE] and _station_at_town(repo, state, c, String(mind["target_id"]), occupation):
+		if mode in [MODE_DEPLOYING, MODE_SIEGE] and EnemyHostMarch.station_at_town(repo, state, c, String(mind["target_id"]), occupation):
 			continue
 		if int(e["x_m"]) == to.x and int(e["y_m"]) == to.y:
 			continue
-		if stands_halted(repo, state, c, e, to):
+		if EnemyHostMarch.stands_halted(repo, state, c, e, to):
 			continue      # a standoff before the crown (or a slot round the target) holds while its aim does
 		# round ground it cannot climb, as the crown's columns go (MarchPath)
-		_aim_with_camp_gate(repo, state, c, e, to)
-
-## Stop only arrived columns; distant frozen routes keep their daily budget.
-static func _station_at_town(repo: DataRepository, state: GameState, code: String,
-		town: String, occupation: String) -> bool:
-	var entry: Dictionary = state.foes[code]
-	if not BattleSystem.battle_of(state, code).is_empty() or int(entry.get("disengaging", 0)) != 0:
-		return false
-	if code == occupation and BattleContacts.town_contact(repo, state, town, code) == "":
-		return false
-	if not SiegeSystem.at_town(repo, state, code, town):
-		return false
-	entry["order"] = ArmySystem.ORDER_GARRISON
-	entry["dest_x_m"] = int(entry["x_m"])
-	entry["dest_y_m"] = int(entry["y_m"])
-	entry.erase("route_m")
-	entry.erase("waypoints_m")
-	return true
-
-
-static func _aim_with_camp_gate(repo: DataRepository, state: GameState, code: String,
-		entry: Dictionary, to: Vector2i) -> void:
-	CampSystem.ensure_legacy(repo, state, code)
-	CampSystem.request_departure(state, code, state.absolute_day(), true)
-	ArmyRoute.aim_entry(repo, entry, to, ArmyRoute.is_naval(repo, state, code))
-
-
-## One nearest available column takes possession of an abandoned siege target.
-## Other camps hold; equal distances use stable code order.
-static func _occupation_column(repo: DataRepository, state: GameState, host: String, to: Vector2i) -> String:
-	var chosen := ""
-	var best := 0
-	for c: String in live_regiments(repo, state, host):
-		var e: Dictionary = state.foes[c]
-		if int(e.get("disengaging", 0)) != 0 or not BattleSystem.battle_of(state, c).is_empty():
-			continue
-		var dx := int(e["x_m"]) - to.x
-		var dy := int(e["y_m"]) - to.y
-		var distance := dx * dx + dy * dy
-		if chosen == "" or distance < best or (distance == best and c < chosen):
-			chosen = c
-			best = distance
-	return chosen
-
-
-## Whether a column halted before a unit (ArmyMarch.halt_before) is still in
-## its standoff: bound for the same `to` it was, its enemy still obstructing
-## the onward road, or its friendly blocker beside the target camp.
-## Such a column is not re-aimed (a new aim_entry would wipe
-## its halt and facing); a changed target, or a blocker gone, releases it.
-static func stands_halted(repo: DataRepository, state: GameState, code: String, e: Dictionary, to: Vector2i) -> bool:
-	if not e.has("halted_by") or not e.has("halt_aim_m"):
-		return false
-	var aim: Array = e["halt_aim_m"]
-	if int(aim[0]) != to.x or int(aim[1]) != to.y:
-		return false
-	var b := String(e["halted_by"])
-	var be: Dictionary = state.foes.get(b, state.regiments.get(b, {}))
-	if be.is_empty() or ArmySystem.living_count(repo, state, b) <= 0:
-		return false
-	var reach := int(repo.bal("army_spread_reach_m"))
-	var here := Vector2i(int(e["x_m"]), int(e["y_m"]))
-	if not _within(here, Vector2i(int(be["x_m"]), int(be["y_m"])), reach):
-		return false
-	# A displaced enemy releases the march; friendly camps hold their target slot.
-	var theirs := String(Units.row(repo, b, state).get("kingdom_code", ""))
-	if theirs != repo.resolve_realm("raider_realm"):
-		var radius := ArmyGround.unit_radius(repo, Units.row(repo, code, state)) \
-			+ ArmyGround.unit_radius(repo, Units.row(repo, b, state))
-		return not MarchClearance.first_entry(here, [to],
-			[Vector2i(int(be["x_m"]), int(be["y_m"]))], [radius]).is_empty()
-	return _within(here, Vector2i(aim[0], aim[1]), reach)
+		EnemyHostMarch.aim_with_camp_gate(repo, state, c, e, to)
 
 
 ## A regiment's place in whole metres: its stored state's, else the pack's.
-static func _at_m(repo: DataRepository, state: GameState, code: String) -> Vector2i:
+static func place_m(repo: DataRepository, state: GameState, code: String) -> Vector2i:
 	var e: Dictionary = state.foes.get(code, state.regiments.get(code, {}))
 	if e.has("x_m"):
 		return Vector2i(int(e["x_m"]), int(e["y_m"]))
@@ -920,143 +617,7 @@ static func _at_m(repo: DataRepository, state: GameState, code: String) -> Vecto
 
 
 ## True when two points are no more than `metres` apart (whole numbers).
-static func _within(a: Vector2i, b: Vector2i, metres: int) -> bool:
+static func within_m(a: Vector2i, b: Vector2i, metres: int) -> bool:
 	var dx := int(b.x) - int(a.x)
 	var dy := int(b.y) - int(a.y)
 	return dx * dx + dy * dy <= metres * metres
-
-
-## The candidates without their distances (distance_days -1), in id order.
-static func gather(repo: DataRepository, state: GameState, host_code: String) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var anchor := anchor_of(repo, state, host_code)
-	if anchor == "":
-		return out
-	var from := _at_m(repo, state, anchor)
-	var reach := int(round(repo.bal("ai_target_reach_km") * 1000.0))
-	var doctrine := doctrine_of(repo, host_code)
-	var seen := seen_by(repo, state, host_code)
-	var player := repo.resolve_realm("player_realm")
-	for prov: String in MapOwnership.provinces_of(repo, state, player):
-		for cell: int in MapManors.manors_of_province(repo, prov, state):
-			var town := MapManors.burg_of(repo, cell)
-			var kind := KIND_TOWN if town != "" else KIND_MANOR
-			var id := town if town != "" else str(cell)
-			var at := target_point_m(repo, kind, id)
-			if not _within(from, at, reach) or not target_held(repo, state, kind, id) \
-					or RaidSystem.stripped(repo, state, cell):
-				continue
-			var base := int(round(MapManors.value_of_line(repo, state, cell, RealmEconomy.line_of(repo, state, cell))))
-			var defence := 0
-			var seen_here := defenders_of(repo, state, kind, id, seen)
-			for p: String in seen_here:
-				defence += ArmyPower.power(repo, state, p, "defend")
-			if kind == KIND_TOWN and seen_here.is_empty():
-				# no garrison in sight: the militia it would raise (player siege spec §5)
-				defence = TownMilitia.defend_power(repo, state, id)
-			out.append({"kind": kind, "id": id, "cell": cell, "value": target_value(base, kind, doctrine),
-				"distance_days": -1, "defence": defence})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _key(a) < _key(b))
-	return out
-
-
-## Whole days for the anchor to march to a candidate's point, walked at most
-## `max_days` (the supply reach + 1: further is no candidate, however far).
-static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dictionary, max_days: int = -1) -> int:
-	if anchor == "":
-		return 0
-	var to := target_point_m(repo, String(c["kind"]), String(c["id"]))
-	return ArmyRoute.march_days_between(repo, state, anchor,
-		ArmyRoute.position_of(repo, state, Units.row(repo, anchor, state)), ArmyRoute.metres_to_pack(repo, to),
-		-1, [], -1, max_days)
-
-
-## A candidate's score with the overlap when another host holds it.
-static func _final(c: Dictionary, days: int, doctrine: Dictionary, taken: Dictionary, permille: int) -> int:
-	var base := score(int(c["value"]), days, int(c["defence"]), 0, doctrine)
-	if not taken.has("%s|%s" % [c["kind"], c["id"]]):
-		return base
-	return score(int(c["value"]), days, int(c["defence"]), overlap_of(base, permille), doctrine)
-
-
-static func _key(c: Dictionary) -> String:
-	return "%s|%s" % [c["id"], c["kind"]]
-
-
-static func _better(sc: int, c: Dictionary, best_score: int, best: Dictionary) -> bool:
-	return sc > best_score or (sc == best_score and _key(c) < _key(best))
-
-
-## rank over the host's candidates, the march days walked only where they can
-## matter: the candidates in order of their score at no distance (an upper
-## bound, as distance only costs and the overlap only grows with the score),
-## stopping at the first that cannot reach the best found. The same pick as
-## rank(candidates(...)), for a fraction of the walks.
-static func _choose(repo: DataRepository, state: GameState, host_code: String) -> Dictionary:
-	var cands := gather(repo, state, host_code)
-	var doctrine := doctrine_of(repo, host_code)
-	var taken := taken_by_others(repo, state, host_code)
-	var permille := int(repo.bal("ai_target_overlap_permille"))
-	var anchor := anchor_of(repo, state, host_code)
-	var horizon := supply_reach_days(repo, state, host_code)
-	var bound: Dictionary = {}
-	for c: Dictionary in cands:
-		bound[_key(c)] = _final(c, 0, doctrine, taken, permille)
-	cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return _better(int(bound[_key(a)]), a, int(bound[_key(b)]), b))
-	var best: Dictionary = {}
-	var best_score := 0
-	for c: Dictionary in cands:
-		if not best.is_empty() and int(bound[_key(c)]) < best_score:
-			break
-		c["distance_days"] = _days(repo, state, anchor, c, horizon + 1)
-		if int(c["distance_days"]) > horizon:
-			continue                     # beyond its supplies: no candidate
-		var sc := _final(c, int(c["distance_days"]), doctrine, taken, permille)
-		if best.is_empty() or _better(sc, c, best_score, best):
-			best = c
-			best_score = sc
-	if best.is_empty() or best_score <= 0:
-		return {}
-	return best
-
-
-## Normalize legacy siege minds without advancing time or touching a day cursor,
-## then convert an old save's siege figures (SiegeRecord.migrate).
-## Called after a repository-backed load and before the day's battles.
-static func ensure_deployments(repo: DataRepository, state: GameState, events: Array = []) -> void:
-	for h: String in host_codes(state):
-		var mind: Dictionary = state.ai_hosts[h]
-		if String(mind.get("mode", "")) not in [MODE_DEPLOYING, MODE_SIEGE]:
-			continue
-		if not mind.has("deployment"):
-			_start_deployment(repo, state, h)
-			if int(mind.get("assault", 0)) == 1:
-				mind["assault_due"] = 1
-			mind["assault"] = 0
-			if String(mind["mode"]) == MODE_SIEGE:
-				set_mode(state, h, MODE_DEPLOYING, "restoring deployment from actual column positions", events)
-			_update_deployment(repo, state, h, events)
-	# an old save's siege figures move from the minds to GameState.sieges, once
-	SiegeRecord.migrate(repo, state)
-
-
-static func _start_deployment(_repo: DataRepository, state: GameState, host: String) -> void:
-	var mind: Dictionary = state.ai_hosts[host]
-	mind["deployment"] = {"town": String(mind["target_id"]), "started_day": state.absolute_day(),
-		"complete": false}
-
-
-## Establishing a siege is a physical deployment, not a roll call of every
-## original column. Late columns keep marching and contribute only on arrival.
-static func _update_deployment(repo: DataRepository, state: GameState, host: String, events: Array) -> void:
-	var mind: Dictionary = state.ai_hosts[host]
-	var deployment: Dictionary = mind["deployment"]
-	var town := String(deployment["town"])
-	for c: String in live_regiments(repo, state, host):
-		if not SiegeSystem.deployed_at(repo, state, c, town):
-			continue
-		deployment["complete"] = true
-		deployment["completed_day"] = state.absolute_day()
-		set_mode(state, host, MODE_SIEGE, "leading columns deployed at the town", events)
-		return

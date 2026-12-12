@@ -140,7 +140,7 @@ func test_sack_under_plunder_allow() -> void:
 	repo.balance["siege_sack_permille"] = 250.0
 	var f := _ready_to_take()
 	var s: GameState = f.s
-	var own := EnemyAi.target_cell(repo, s, EnemyAi.KIND_TOWN, String(f.town))
+	var own := EnemyTargets.target_cell(repo, s, EnemyAi.KIND_TOWN, String(f.town))
 	var month := RaidSystem.month_of(repo, s, own)
 	assert_gt(month, 0, "the town is worth something")
 	var was := int(s.metrics.get("strategic", 0))
