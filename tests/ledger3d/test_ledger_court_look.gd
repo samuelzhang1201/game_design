@@ -32,7 +32,7 @@ func _ties() -> Array:
 
 func test_a_court_tie_is_a_thin_cord_by_its_feeling() -> void:
 	for seg: Dictionary in _ties():
-		var w := float(seg["width_px"]) / view._window_scale()
+		var w := float(seg["width_px"]) / view.window_scale()
 		# at rest the player's own ties are drawn ledger_focus_width wider
 		# (Task 11 fix round 2, R4)
 		var mine := String(seg["a_id"]) == LedgerView3D.EGO_AT_REST or String(seg["b_id"]) == LedgerView3D.EGO_AT_REST
@@ -54,14 +54,14 @@ func test_selecting_someone_makes_them_the_lit_one() -> void:
 
 
 func test_a_court_tie_wears_its_clusters_colours_not_a_feeling() -> void:
-	var court: Color = view._cluster_col["court"]
+	var court: Color = view.st.cluster_col["court"]
 	var ties := _ties()
 	assert_gt(ties.size(), 0)
 	for seg: Dictionary in ties:
 		for k: String in ["ca", "cb"]:
 			var c: Color = seg[k]
 			var id := String(seg["a_id"] if k == "ca" else seg["b_id"])
-			var want: Color = view._cluster_col.get(view._cluster_of(id), court)
+			var want: Color = view.st.cluster_col.get(view.cluster_of(id), court)
 			# a tie whose accounts have aged leans toward thread_aged like any
 			# other link; at the reign's first day none has
 			assert_almost_eq(Vector3(c.r, c.g, c.b), Vector3(want.r, want.g, want.b), Vector3.ONE * 0.002,

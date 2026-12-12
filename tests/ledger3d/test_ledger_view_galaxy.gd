@@ -171,23 +171,23 @@ func test_the_lineage_reads_whole_in_any_tab() -> void:
 	var other := 0
 	for id: String in lin["stars"]:
 		var want := 1.0 if int(lin["stars"][id]) == LedgerLineage.FULL else repo.bal("ledger_lineage_far_fade")
-		if String((view._nodes[id] as Dictionary).get("status", "live")) == "planned":
+		if String((view.st.nodes[id] as Dictionary).get("status", "live")) == "planned":
 			want = minf(want, repo.bal("ledger_star_planned_fade"))
 		assert_almost_eq(view.star_colour(id).a, want, 0.001, "at its lineage level: " + id)
-		if view._cluster_of(id) != "war":
+		if view.cluster_of(id) != "war":
 			other += 1
 	assert_gt(other, 0, "the chain reaches another cluster")
 	var by_id := {}
-	for l: Dictionary in view._snap["links"]:
+	for l: Dictionary in view.st.snap["links"]:
 		by_id[String(l["id"])] = l
 	for seg: Dictionary in view.segments():
 		var level := int((lin["links"] as Dictionary).get(String(seg["link"]), 0))
 		if level == LedgerLineage.FULL and not bool(seg["dashed"]):
-			assert_almost_eq((seg["ca"] as Color).a, view._ink(by_id[String(seg["link"])]), 0.001,
+			assert_almost_eq((seg["ca"] as Color).a, view.link_style.ink(by_id[String(seg["link"])]), 0.001,
 				"a lineage link undimmed by the tab: " + String(seg["link"]))
 	var outside := ""
 	for id: String in view.stars():
-		if not (lin["stars"] as Dictionary).has(id) and view._cluster_of(id) != "war":
+		if not (lin["stars"] as Dictionary).has(id) and view.cluster_of(id) != "war":
 			outside = id
 			break
 	assert_almost_eq(view.star_colour(outside).a,
@@ -208,7 +208,7 @@ func test_a_vanished_selection_clears() -> void:
 ## A centre may be genuinely occluded; use a visible point on this same drawn sphere.
 func _visible_star_point(id: String) -> Vector2:
 	var centre := view.screen_pos_of(id) as Vector2
-	var radius := view._screen_radius(id)
+	var radius := view.screen_radius(id)
 	var steps := ceili(radius * 2.0)
 	for y: int in range(-steps, steps + 1):
 		for x: int in range(-steps, steps + 1):
@@ -231,22 +231,22 @@ func test_a_star_is_picked() -> void:
 func test_visible_disc_beats_a_foreground_halo_but_real_occlusion_still_wins() -> void:
 	_show()
 	view.camera().global_transform = Transform3D.IDENTITY
-	view._order.assign(["rear", "front"])
-	view._drawn = {"rear": Vector3(0, 0, -10), "front": Vector3(2, 0, -5)}
-	view._size = {"rear": 1.0, "front": 0.5}
+	view.st.order.assign(["rear", "front"])
+	view.st.drawn = {"rear": Vector3(0, 0, -10), "front": Vector3(2, 0, -5)}
+	view.st.size = {"rear": 1.0, "front": 0.5}
 	repo.balance["ledger_star_max_px"] = 1000
-	repo.balance["ledger_star_pick_min_px"] = 3.0 / (view._window_scale() * view._m_per_px_at(view.drawn("front")))
+	repo.balance["ledger_star_pick_min_px"] = 3.0 / (view.window_scale() * view.m_per_px_at(view.drawn("front")))
 	var pointer := view.screen_pos_of("rear") as Vector2
 	var ray := view._ray(pointer)
 	assert_almost_eq(LedgerPick.ray_sphere(ray[0], ray[1], view.drawn("rear"), 1.0), 9.0, 0.00001)
 	assert_eq(LedgerPick.ray_sphere(ray[0], ray[1], view.drawn("front"), 0.5), -1.0)
 	assert_almost_eq(LedgerPick.ray_sphere(ray[0], ray[1], view.drawn("front"), 3.0), 5.0 - sqrt(5.0), 0.00001)
 	assert_eq(view._pick(pointer), {"kind": "sphere", "id": "rear"}, "visible rear disc beats invisible foreground halo")
-	view._drawn.front = Vector3(0, 0, -5)
+	view.st.drawn.front = Vector3(0, 0, -5)
 	assert_almost_eq(LedgerPick.ray_sphere(ray[0], ray[1], view.drawn("front"), 0.5), 4.5, 0.00001)
 	assert_eq(view._pick(pointer), {"kind": "sphere", "id": "front"}, "actual foreground disc wins by depth")
-	view._drawn.front = Vector3(2, 0, -5)
-	view._order.assign(["front"])
+	view.st.drawn.front = Vector3(2, 0, -5)
+	view.st.order.assign(["front"])
 	assert_eq(view._pick(pointer), {"kind": "sphere", "id": "front"}, "halo still works where no visible disc is hit")
 
 
@@ -254,7 +254,7 @@ func test_link_width_uniform_follows_the_viewport() -> void:
 	_show()
 	view.size = Vector2(800, 500)
 	view._fit_viewport()
-	view._update_link_uniforms()
+	view.update_link_uniforms()
 	var h := float(view._viewport.size.y)
 	assert_almost_eq(float(view.link_material().get_shader_parameter("px_per_dist")),
 		2.0 * tan(deg_to_rad(view.camera().fov) * 0.5) / h, 1e-7)
@@ -398,7 +398,7 @@ func test_the_opening_view_holds_every_star_once_settled() -> void:
 	for id: String in view.stars():
 		var at: Variant = view.screen_pos_of(id)
 		assert_not_null(at, id)
-		var r := view._screen_radius(id)
+		var r := view.screen_radius(id)
 		assert_true(box.encloses(Rect2((at as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)), "on screen: " + id)
 
 
@@ -443,7 +443,7 @@ func _titles_missed() -> Array:
 	var titles: Array = view._hud._entries.filter(func(e: Dictionary) -> bool: return bool(e.get("title", false)))
 	var want := {}
 	for id: String in view.stars():
-		want[String(view._nodes[id].get("cluster", ""))] = true
+		want[String(view.st.nodes[id].get("cluster", ""))] = true
 	if titles.size() == want.size():
 		return []
 	return ["one title per cluster (%d of %d): %s" % [titles.size(), want.size(),
@@ -457,7 +457,7 @@ func test_only_stars_in_view_count() -> void:
 	view.orbit().zoom(0.2)
 	view._framed = false
 	view._apply_camera()
-	view._update_hud()
+	view.names.update_hud()
 	var inside := 0
 	for id: String in view.stars():
 		if view._in_view(view.screen_pos_of(id)):
@@ -478,10 +478,10 @@ func test_a_merged_link_is_as_wide_as_its_count() -> void:
 	var ref := repo.bal("ledger_link_count_ref")
 	var one := {"type": "no_such_link", "flow": null, "count": 1}
 	var many := {"type": "no_such_link", "flow": null, "count": int(ref)}
-	assert_almost_eq(view._width_px(one), lerpf(lo, hi, log(2.0) / log(1.0 + ref)), 1e-5)
-	assert_almost_eq(view._width_px(many), hi, 1e-5, "at ledger_link_count_ref, as wide as a link gets")
+	assert_almost_eq(view.link_style.width_px(one), lerpf(lo, hi, log(2.0) / log(1.0 + ref)), 1e-5)
+	assert_almost_eq(view.link_style.width_px(many), hi, 1e-5, "at ledger_link_count_ref, as wide as a link gets")
 	var structure := {"type": "part_of", "flow": 5, "count": 3}
-	assert_almost_eq(view._width_px(structure), lerpf(lo, hi, log(4.0) / log(1.0 + ref)), 1e-5,
+	assert_almost_eq(view.link_style.width_px(structure), lerpf(lo, hi, log(4.0) / log(1.0 + ref)), 1e-5,
 		"a structure tie by its count, whatever its flow")
 
 
@@ -497,7 +497,7 @@ func test_the_selected_star_and_hubs_are_named_larger() -> void:
 			continue
 		var px := float(e.get("px", label))
 		assert_true(px == strong or px == label, String(e["text"]))
-		if String(e["text"]) == String(view._nodes["character:you"]["label"]):
+		if String(e["text"]) == String(view.st.nodes["character:you"]["label"]):
 			assert_eq(px, strong, "the selected star")
 		if px == strong:
 			big += 1
@@ -544,7 +544,7 @@ func test_the_selected_star_is_always_named() -> void:
 	for id: String in ["character:you", _first("character:"), _first("regiment:")]:
 		view.select(id)
 		var names: Array = view._hud._entries.map(func(e: Dictionary) -> String: return String(e["text"]))
-		assert_true(names.has(view.drawn_name(id)), "named: " + id)
+		assert_true(names.has(view.names.drawn_name(id)), "named: " + id)
 
 
 ## Task 11 (2c, spec §7 `ledger_label_hubs`): the hubs — the largest stars in
@@ -555,11 +555,11 @@ func test_the_hubs_are_always_named_at_the_opening_view() -> void:
 	var by_name := {}
 	for e: Dictionary in view._hud._entries:
 		by_name[String(e["text"])] = e
-	var hubs := view._hubs()
+	var hubs := view.names.hubs()
 	assert_eq(hubs.size(), int(repo.bal("ledger_label_hubs")))
 	var unnamed: Array = []
 	for id: String in hubs:
-		if not by_name.has(view.drawn_name(id)):
+		if not by_name.has(view.names.drawn_name(id)):
 			unnamed.append(id)
 	if not unnamed.is_empty():
 		# the camp lattice's pitch (4400 m, spec 2026-10-14-unit-clearance, R-A) spreads
@@ -587,14 +587,14 @@ func test_a_dimmed_hub_never_stands_on_a_star() -> void:
 	for id: String in view.stars():
 		var at: Variant = view.screen_pos_of(id)
 		if view._in_view(at):
-			var r := view._screen_radius(id)
+			var r := view.screen_radius(id)
 			discs.append(Rect2((at as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0))
 	var px := repo.bal("ledger_label_strong_px")
-	for id: String in view._hubs():
+	for id: String in view.names.hubs():
 		if view.star_colour(id).a >= 1.0:
 			continue
 		for e: Dictionary in view._hud._entries:
-			if String(e["text"]) != view.drawn_name(id):
+			if String(e["text"]) != view.names.drawn_name(id):
 				continue
 			var font: Font = view._hud._font
 			var w := font.get_string_size(String(e["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(px)).x
@@ -610,12 +610,12 @@ func test_a_dimmed_star_fades_toward_the_sky() -> void:
 	view.select("character:you")
 	var dim := ""
 	for id: String in view.stars():
-		if not view._near.has(id):
+		if not view.st.near.has(id):
 			dim = id
 			break
 	var c := view.star_colour(dim)
 	assert_almost_eq(c.a, repo.bal("ledger_focus_fade"), 0.001, "its opacity is the fade")
-	assert_eq(Color(c, 1.0), Color(view._cluster_col[view._cluster_of(dim)], 1.0), "its colour is kept")
+	assert_eq(Color(c, 1.0), Color(view.st.cluster_col[view.cluster_of(dim)], 1.0), "its colour is kept")
 	assert_true(view._faint.has(dim), "a dimmed star is drawn by the blended MultiMesh")
 	assert_false(view._whole.has(dim))
 	assert_true(view._whole.has("character:you"), "the selected star is drawn whole")
@@ -623,7 +623,7 @@ func test_a_dimmed_star_fades_toward_the_sky() -> void:
 	assert_eq(view._stars.multimesh.instance_count, view._whole.size())
 	view.select("")
 	assert_true(view._faint.is_empty() or view._faint.all(func(id: String) -> bool:
-		return String(view._nodes[id].get("status", "live")) == "planned"), "at rest only the ghosts are faint")
+		return String(view.st.nodes[id].get("status", "live")) == "planned"), "at rest only the ghosts are faint")
 
 
 ## Task 11 fix round 1 (F2): at rest the player's cluster is read one web at
@@ -633,29 +633,29 @@ func test_a_dimmed_star_fades_toward_the_sky() -> void:
 ## clusters at ledger_cross_rest_fade.
 func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	_show()
-	var c := view._cluster_of(LedgerView3D.EGO_AT_REST)
+	var c := view.cluster_of(LedgerView3D.EGO_AT_REST)
 	var mine := 0
 	var others := 0
-	for l: Dictionary in view._snap["links"]:
+	for l: Dictionary in view.st.snap["links"]:
 		var a := String(l["from"])
 		var b := String(l["to"])
-		if view._cluster_of(a) == c and view._cluster_of(b) == c:
+		if view.cluster_of(a) == c and view.cluster_of(b) == c:
 			var touches := a == LedgerView3D.EGO_AT_REST or b == LedgerView3D.EGO_AT_REST
-			assert_almost_eq(view._link_fade(l), 1.0 if touches else repo.bal("ledger_tie_rest_fade"), 0.001, String(l["id"]))
+			assert_almost_eq(view.link_style.link_fade(l), 1.0 if touches else repo.bal("ledger_tie_rest_fade"), 0.001, String(l["id"]))
 			if touches:
 				mine += 1
 			else:
 				others += 1
-		elif view._cluster_of(a) != view._cluster_of(b):
-			assert_almost_eq(view._link_fade(l), repo.bal("ledger_cross_rest_fade"), 0.001, String(l["id"]))
+		elif view.cluster_of(a) != view.cluster_of(b):
+			assert_almost_eq(view.link_style.link_fade(l), repo.bal("ledger_cross_rest_fade"), 0.001, String(l["id"]))
 	assert_gt(mine, 0)
 	assert_gt(others, 0, "the court's structure links (member, sits) are among the context")
 	var seg: Dictionary = view.segments()[0]
 	var l0: Dictionary = {}
-	for l: Dictionary in view._snap["links"]:
+	for l: Dictionary in view.st.snap["links"]:
 		if String(l["id"]) == String(seg["link"]):
 			l0 = l
-	assert_almost_eq((seg["ca"] as Color).a, view._ink(l0) * pow(view._link_fade(l0), 2.2), 0.001,
+	assert_almost_eq((seg["ca"] as Color).a, view.link_style.ink(l0) * pow(view.link_style.link_fade(l0), 2.2), 0.001,
 		"the fade reaches the vertex colour as perceived opacity")
 	# Fix round 2 (R4): the player's own ties are whole and
 	# ledger_focus_width wider; another tie stands back.
@@ -663,21 +663,21 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 	var other_tie: Dictionary = {}
 	for sg: Dictionary in view.segments():
 		var lk: Dictionary = {}
-		for x: Dictionary in view._snap["links"]:
+		for x: Dictionary in view.st.snap["links"]:
 			if String(x["id"]) == String(sg["link"]):
 				lk = x
-		if not view._look(lk) in ["tie", "kin"]:
+		if not view.look(lk) in ["tie", "kin"]:
 			continue
 		if String(lk["from"]) == LedgerView3D.EGO_AT_REST or String(lk["to"]) == LedgerView3D.EGO_AT_REST:
 			my_tie = {"seg": sg, "l": lk}
 		else:
 			other_tie = {"seg": sg, "l": lk}
 	assert_false(my_tie.is_empty() or other_tie.is_empty())
-	var ws := view._window_scale()
-	assert_almost_eq(float(my_tie["seg"]["width_px"]), view._width_px(my_tie["l"]) * repo.bal("ledger_focus_width") * ws, 0.001)
-	assert_almost_eq(float(other_tie["seg"]["width_px"]), view._width_px(other_tie["l"]) * ws, 0.001)
-	assert_almost_eq((my_tie["seg"]["ca"] as Color).a, view._ink(my_tie["l"]), 0.001, "whole")
-	assert_almost_eq((other_tie["seg"]["ca"] as Color).a, view._ink(other_tie["l"]) * pow(repo.bal("ledger_tie_rest_fade"), 2.2),
+	var ws := view.window_scale()
+	assert_almost_eq(float(my_tie["seg"]["width_px"]), view.link_style.width_px(my_tie["l"]) * repo.bal("ledger_focus_width") * ws, 0.001)
+	assert_almost_eq(float(other_tie["seg"]["width_px"]), view.link_style.width_px(other_tie["l"]) * ws, 0.001)
+	assert_almost_eq((my_tie["seg"]["ca"] as Color).a, view.link_style.ink(my_tie["l"]), 0.001, "whole")
+	assert_almost_eq((other_tie["seg"]["ca"] as Color).a, view.link_style.ink(other_tie["l"]) * pow(repo.bal("ledger_tie_rest_fade"), 2.2),
 		0.001, "the rest stand back")
 
 
@@ -686,11 +686,11 @@ func test_at_rest_the_players_cluster_is_read_one_web_at_a_time() -> void:
 func test_a_planned_star_is_small_faint_and_its_clusters() -> void:
 	_show()
 	var ghost := "type:enemy_host"
-	assert_true(view._nodes.has(ghost))
-	assert_lte(float(view._size[ghost]), repo.bal("ledger_star_planned_max") * repo.bal("ledger_star_draw_scale") + 0.0001)
+	assert_true(view.st.nodes.has(ghost))
+	assert_lte(float(view.st.size[ghost]), repo.bal("ledger_star_planned_max") * repo.bal("ledger_star_draw_scale") + 0.0001)
 	var c := view.star_colour(ghost)
 	assert_almost_eq(c.a, repo.bal("ledger_star_planned_fade"), 0.001)
-	var own: Color = view._cluster_col[view._cluster_of(ghost)]
+	var own: Color = view.st.cluster_col[view.cluster_of(ghost)]
 	assert_almost_eq(c.h, own.h, 0.01, "its own cluster's hue")
 	assert_almost_eq(c.s, own.s * repo.bal("ledger_star_planned_sat"), 0.01, "desaturated")
 
@@ -703,10 +703,10 @@ func test_the_light_brightens_its_own_hue_and_stars_are_drawn_small() -> void:
 	assert_almost_eq(float(view.link_material().get_shader_parameter("light_gain")), repo.bal("ledger_light_gain"), 0.0001)
 	var id := "character:you"
 	var degree := 0
-	for l: Dictionary in view._snap["links"]:
+	for l: Dictionary in view.st.snap["links"]:
 		if String(l["from"]) == id or String(l["to"]) == id:
 			degree += 1
-	assert_almost_eq(float(view._size[id]), LedgerGalaxyLayout.size_of(repo, view._nodes[id], degree)
+	assert_almost_eq(float(view.st.size[id]), LedgerGalaxyLayout.size_of(repo, view.st.nodes[id], degree)
 		* repo.bal("ledger_star_draw_scale"), 0.0001)
 
 
@@ -717,13 +717,13 @@ func test_a_chosen_clusters_hubs_are_its_own_and_dim_names_dim() -> void:
 	view.focus_cluster("war")
 	for i in 60:
 		view._process(1.0 / 60.0)
-	for id: String in view._hubs():
-		assert_eq(view._cluster_of(id), "war", id)
+	for id: String in view.names.hubs():
+		assert_eq(view.cluster_of(id), "war", id)
 	for e: Dictionary in view._hud._entries:
 		if bool(e.get("title", false)):
 			continue
 		for id: String in view.stars():
-			if view.drawn_name(id) == String(e["text"]) and view._cluster_of(id) != "war":
+			if view.names.drawn_name(id) == String(e["text"]) and view.cluster_of(id) != "war":
 				assert_lt((e["ink"] as Color).a, 0.8, "a dimmed star's name is dim: " + id)
 
 
@@ -748,7 +748,7 @@ func test_a_small_star_is_picked_a_few_px_off_its_centre() -> void:
 	_settle_by_frames()
 	var ghost := "type:enemy_host"
 	var at: Vector2 = view.screen_pos_of(ghost)
-	assert_lt(view._screen_radius(ghost), 4.0, "drawn a few px across")
+	assert_lt(view.screen_radius(ghost), 4.0, "drawn a few px across")
 	var hit := view._pick(at + Vector2(5, 3))
 	assert_eq(String(hit.get("id", "")), ghost)
 
@@ -760,9 +760,9 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 	_show()
 	var id := _first("supply_line:")
 	assert_ne(id, "")
-	var label := String(view._nodes[id]["label"])
+	var label := String(view.st.nodes[id]["label"])
 	assert_true(label.begins_with("Supply line from "), label)
-	var short := view.drawn_name(id)
+	var short := view.names.drawn_name(id)
 	assert_false(short.contains("Supply line"), short)
 	assert_false(short.ends_with("Regiment"), short)
 	assert_true(short.begins_with("Supplies from "), "a template sets the kept part: " + short)
@@ -771,12 +771,12 @@ func test_a_supply_line_is_drawn_short_and_is_no_hub() -> void:
 	# type's word, so no regiment's drawn name says "Regiment"
 	for star: String in view.stars():
 		if star.begins_with("regiment:"):
-			assert_false(view.drawn_name(star).ends_with("Regiment"), star)
-	assert_eq(view.drawn_name("character:you"), String(view._nodes["character:you"]["label"]), "no pattern, whole")
+			assert_false(view.names.drawn_name(star).ends_with("Regiment"), star)
+	assert_eq(view.names.drawn_name("character:you"), String(view.st.nodes["character:you"]["label"]), "no pattern, whole")
 	view.focus_cluster("war")
 	for i in 60:
 		view._process(1.0 / 60.0)
-	for h: String in view._hubs():
+	for h: String in view.names.hubs():
 		assert_false(h.begins_with("supply_line:"), h)
 
 
@@ -795,7 +795,7 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 	for id: String in view.stars():
 		var at: Variant = view.screen_pos_of(id)
 		if view._in_view(at):
-			var r := view._screen_radius(id)
+			var r := view.screen_radius(id)
 			discs[id] = Rect2((at as Vector2) - Vector2(r, r), Vector2(r, r) * 2.0)
 	var font: Font = view._hud._font
 	var named := 0
@@ -829,7 +829,7 @@ func test_ordinary_names_avoid_stars_and_the_selected_name_stays_nearby() -> voi
 func test_ghosts_wear_their_hue_stars_are_capped_and_dealt_right() -> void:
 	_show()
 	var ghost := "type:enemy_host"
-	var own: Color = view._cluster_col[view._cluster_of(ghost)]
+	var own: Color = view.st.cluster_col[view.cluster_of(ghost)]
 	assert_gt(view.star_colour(ghost).s, own.s * 0.6, "recognisably its cluster's hue")
 	view.orbit().zoom(0.05)
 	view._framed = false
@@ -837,7 +837,7 @@ func test_ghosts_wear_their_hue_stars_are_capped_and_dealt_right() -> void:
 	view._process(1.0 / 60.0)
 	for id: String in view.stars():
 		if view._in_view(view.screen_pos_of(id)):
-			assert_lte(view._screen_radius(id), repo.bal("ledger_star_max_px") + 0.01, id)
+			assert_lte(view.screen_radius(id), repo.bal("ledger_star_max_px") + 0.01, id)
 	view.select("character:you")
 	var mm: MultiMesh = view._faint_stars.multimesh
 	assert_eq(mm.instance_count, view._faint.size())
@@ -896,7 +896,7 @@ func _war_names_wrong() -> Array:
 			wrong.append("outside the view: " + String(e["text"]))
 		var c: Vector2 = view.screen_pos_of(String(e["id"]))
 		var gap := maxf(0.0, maxf(absf(c.x - r.get_center().x) - r.size.x * 0.5, absf(c.y - r.get_center().y) - r.size.y * 0.5)) \
-			- view._screen_radius(String(e["id"]))
+			- view.screen_radius(String(e["id"]))
 		if gap <= px * 0.6:
 			near += 1
 	if names <= 4:
@@ -930,17 +930,17 @@ func test_the_selected_label_sits_at_its_ring_and_nothing_touches_it() -> void:
 	# the regiment a planned tie ends on (Ledger._planned_end: the one with
 	# the most links — a seat's garrison link counts, so it is read, not assumed)
 	var reg := ""
-	for l: Dictionary in view._snap["links"]:
+	for l: Dictionary in view.st.snap["links"]:
 		if String(l["status"]) == "planned":
 			for end: String in [String(l["from"]), String(l["to"])]:
 				if reg == "" and end.begins_with("regiment:"):
 					reg = end
-	assert_true(view._nodes.has(reg))
+	assert_true(view.st.nodes.has(reg))
 	view.frame_web(reg)
 	for f: String in view._frame_ids:
-		assert_ne(String(view._nodes[f].get("status", "live")), "planned", "a planned end is not framed: " + f)
+		assert_ne(String(view.st.nodes[f].get("status", "live")), "planned", "a planned end is not framed: " + f)
 	var planned_end := false
-	for l: Dictionary in view._snap["links"]:
+	for l: Dictionary in view.st.snap["links"]:
 		if String(l["status"]) == "planned" and (String(l["from"]) == reg or String(l["to"]) == reg):
 			planned_end = true
 	assert_true(planned_end, "the set-up has a planned tie to leave out")
@@ -1039,7 +1039,7 @@ func test_a_short_name_that_leaves_nothing_keeps_the_label() -> void:
 	Ledger.type_row(repo, "regiment")["short_name"] = "* Regiment -> "
 	_show()
 	var reg := _first("regiment:")
-	assert_eq(view.drawn_name(reg), String(view._nodes[reg]["label"]))
+	assert_eq(view.names.drawn_name(reg), String(view.st.nodes[reg]["label"]))
 
 
 ## Final wave I1d: the hubs are found without sorting every star — still
@@ -1050,8 +1050,8 @@ func test_the_hubs_are_the_largest_in_view() -> void:
 	for c: String in ["all", "economy", "court"]:
 		view.focus_cluster(c)
 		view.settle_now()
-		var seen := view._seen()
-		var want := view._order.filter(func(id: String) -> bool: return seen.has(id) and view._may_be_hub(id))
+		var seen := view.names.seen()
+		var want := view.st.order.filter(func(id: String) -> bool: return seen.has(id) and view.names.may_be_hub(id))
 		want.sort_custom(func(a: String, b: String) -> bool:
-			return float(view._size[a]) > float(view._size[b]) if float(view._size[a]) != float(view._size[b]) else a < b)
-		assert_eq(view._hubs(seen), want.slice(0, int(repo.bal("ledger_label_hubs"))) as Array[String], c)
+			return float(view.st.size[a]) > float(view.st.size[b]) if float(view.st.size[a]) != float(view.st.size[b]) else a < b)
+		assert_eq(view.names.hubs(seen), want.slice(0, int(repo.bal("ledger_label_hubs"))) as Array[String], c)
