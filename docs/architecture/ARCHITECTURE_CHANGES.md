@@ -3095,3 +3095,29 @@ the same hashes before and after.
 - `BattleSystem.<f>` for a moved function is `<Class>.<f>` (the table); run the script
   from #595 with `battle.json`, or rename from the table.
 
+## Split 3 — `ledger_resolvers.gd` by responsibility
+
+**Date:** 2026-12-12. Issue #595.
+
+`LedgerResolvers` (1,191 lines) keeps the readers' dispatch (`run`), the memo, the
+plans it caches, properties, instances and names (~455 lines). The link readers and the
+flow readers moved, unchanged, by the script in #595:
+
+| Class | Public functions now there |
+|---|---|
+| `LedgerLinks` | `type_link`, `link`, `rest`, `static_links`, `static_node`, `manor_subj`, `intake_of`, `intake`, `controlled_manors`, `works`, `part_of`, `yields`, `stands_on`, `holds`, `member`, `sits`, `province_now`, `regiment_provinces`, `based_in`, `couriers`, `describes`, `relations` |
+| `LedgerFlows` | `workshops`, `supply`, `stocks`, `dispatches`, `sells_to`, `instances_of_flow`, `governs`, `skims`, `garrisons`, `builds`, `consumes`, `trades`, `routes_to_gold` |
+
+The readers `run` dispatches to were private; they are public now, under their names
+without the underscore (`works`, `yields`, `supply`, …), since `run` calls them in
+another class. The moved readers used the memo's private `_memo` / `_memo_on`; every
+reader outside the memo's own functions now goes through `memo_active`, `memo_has`,
+`memo_value` and `memo_put` (new, beside `memo_bucket`). `tools/state_golden.gd --
+--days 20` prints the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `LedgerResolvers.<f>` for a moved reader is `LedgerLinks.<f>` / `LedgerFlows.<f>`, and
+  a moved `_reader` drops its underscore; run the script from #595 with `ledger.json`.
+- Code outside `ledger_resolvers.gd` reads the memo through its public functions.
+

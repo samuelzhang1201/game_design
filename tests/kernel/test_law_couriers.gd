@@ -300,7 +300,7 @@ func test_law_couriers_round_trip_the_save() -> void:
 func test_a_law_courier_is_no_regiment_edge_in_the_ledger() -> void:
 	LawSystem.decree(repo, s, "tax_rate", "7")
 	for c: Dictionary in s.couriers:
-		var links := LedgerResolvers.couriers(repo, s, "courier:%d" % int(c["id"]), false)
+		var links := LedgerLinks.couriers(repo, s, "courier:%d" % int(c["id"]), false)
 		assert_eq(links.size(), 0, "a courier to a province carries no orders to a regiment")
 
 
