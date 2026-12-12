@@ -254,7 +254,7 @@ func show_parts_from(repo: DataRepository, arm: String, scene: PackedScene) -> b
 		var part := String(k["part"])
 		if not centres.has(part):
 			continue
-		var tag := _label3d(String(k["label"]), int(repo.bal("war_explode_label_px")), px, ink)
+		var tag := _label3d(Words.data_line(repo, k, "label"), int(repo.bal("war_explode_label_px")), px, ink)
 		tag.name = "Label_" + part
 		tag.set_meta("part", part)
 		var note: Label3D = null

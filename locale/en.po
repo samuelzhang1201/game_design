@@ -2658,6 +2658,22 @@ msgstr "Blame the Marshal for the fall"
 msgid "data.chapter_choice.war_01.rally.label"
 msgstr "Rally the council — the towns that stand will be held"
 
+msgid "data.drill.attack.label"
+msgstr "Charge"
+
+msgid "data.drill.defend.label"
+msgstr "Hold fast"
+
+msgid "data.drill.garrison.label"
+msgstr "On guard"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.drill.march.label"
+msgstr "On the march"
+
+msgid "data.drill.standby.label"
+msgstr "At ease"
+
 msgid "data.estate.cattle.1.label"
 msgstr "Cow croft"
 
@@ -3087,6 +3103,25 @@ msgstr "Vineyards"
 
 msgid "data.focus.wood.label"
 msgstr "Timber"
+
+msgid "data.folio_section.arms.label"
+msgstr "Arms and armour"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.folio_section.composition.label"
+msgstr "Composition"
+
+msgid "data.folio_section.ground.label"
+msgstr "Ground"
+
+msgid "data.folio_section.march.label"
+msgstr "March"
+
+msgid "data.folio_section.morale.label"
+msgstr "Morale"
+
+msgid "data.folio_section.supply.label"
+msgstr "Supply"
 
 msgid "data.icon.archers.label"
 msgstr "Archers"
@@ -3730,6 +3765,169 @@ msgstr "Snow"
 
 msgid "data.icon.weather_snow.tooltip"
 msgstr "Snow: slow going on every road"
+
+msgid "data.kit.archers.cuirass.label"
+msgstr "Jack"
+
+msgid "data.kit.archers.cuirass.note"
+msgstr "a quilted jack with a steel plate at the breast"
+
+msgid "data.kit.archers.helmet.label"
+msgstr "Sallet"
+
+msgid "data.kit.archers.helmet.note"
+msgstr "an open sallet, the face left bare to sight along a shaft"
+
+msgid "data.kit.archers.shield.label"
+msgstr "Buckler"
+
+msgid "data.kit.archers.shield.note"
+msgstr "a small painted target slung at the back"
+
+msgid "data.kit.axemen.axe.label"
+msgstr "Hand axe"
+
+msgid "data.kit.axemen.axe.note"
+msgstr "a bearded head on a short ash haft"
+
+msgid "data.kit.axemen.helmet.label"
+msgstr "Kettle helm"
+
+msgid "data.kit.axemen.helmet.note"
+msgstr "round steel cap with a narrow brim"
+
+msgid "data.kit.axemen.mail.label"
+msgstr "Mail hauberk"
+
+msgid "data.kit.axemen.mail.note"
+msgstr "mail to the knee under a green tabard"
+
+msgid "data.kit.axemen.shield.label"
+msgstr "Round shield"
+
+msgid "data.kit.axemen.shield.note"
+msgstr "planked wood with an iron boss"
+
+msgid "data.kit.cavalry.cuirass.label"
+msgstr "Plate harness"
+
+msgid "data.kit.cavalry.cuirass.note"
+msgstr "full plate over mail"
+
+msgid "data.kit.cavalry.helmet.label"
+msgstr "Great helm"
+
+msgid "data.kit.cavalry.helmet.note"
+msgstr "a knight's helm, the visor down"
+
+msgid "data.kit.cavalry.horse.label"
+msgstr "Destrier"
+
+msgid "data.kit.cavalry.horse.note"
+msgstr "the horse under him"
+
+msgid "data.kit.cavalry.lance.label"
+msgstr "Lance"
+
+msgid "data.kit.cavalry.lance.note"
+msgstr "ash with a vamplate; 3.3 m"
+
+msgid "data.kit.cavalry.shield.label"
+msgstr "Heater shield"
+
+msgid "data.kit.cavalry.shield.note"
+msgstr "green with a white pale; carried on his back, taken to the arm on guard"
+
+msgid "data.kit.heavy_infantry.clothes.label"
+msgstr "Sleeves and breeches"
+
+msgid "data.kit.heavy_infantry.clothes.note"
+msgstr "puffed and slashed cloth under the plate"
+
+msgid "data.kit.heavy_infantry.cuirass.label"
+msgstr "Breastplate"
+
+msgid "data.kit.heavy_infantry.cuirass.note"
+msgstr "plate with pauldrons at the shoulders and tassets over the thighs"
+
+msgid "data.kit.heavy_infantry.helmet.label"
+msgstr "Morion"
+
+msgid "data.kit.heavy_infantry.helmet.note"
+msgstr "a crested steel morion with a swept brim"
+
+msgid "data.kit.heavy_infantry.shield.label"
+msgstr "Round shield"
+
+msgid "data.kit.heavy_infantry.shield.note"
+msgstr "a steel-faced round shield"
+
+msgid "data.kit.heavy_infantry.sword.label"
+msgstr "Short sword"
+
+msgid "data.kit.heavy_infantry.sword.note"
+msgstr "a broad short blade for the press"
+
+msgid "data.kit.infantry.arms.label"
+msgstr "Arm harness"
+
+msgid "data.kit.infantry.arms.note"
+msgstr "vambraces, couters and gauntlets"
+
+msgid "data.kit.infantry.cuirass.label"
+msgstr "Breastplate"
+
+msgid "data.kit.infantry.cuirass.note"
+msgstr "riveted plate over a padded coat"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.kit.infantry.helmet.label"
+msgstr "Close helm"
+
+msgid "data.kit.infantry.helmet.note"
+msgstr "steel, with an eye slit and a pointed visor"
+
+msgid "data.kit.infantry.legs.label"
+msgstr "Leg harness"
+
+msgid "data.kit.infantry.legs.note"
+msgstr "cuisses and knee plates over leather"
+
+msgid "data.kit.infantry.shield.label"
+msgstr "Heater shield"
+
+msgid "data.kit.infantry.shield.note"
+msgstr "painted wood, green with a white pale"
+
+msgid "data.kit.infantry.spear.label"
+msgstr "Spear"
+
+msgid "data.kit.infantry.spear.note"
+msgstr "ash shaft, steel head; 2.6 m"
+
+msgid "data.kit.militia.helmet.label"
+msgstr "Kettle hat"
+
+msgid "data.kit.militia.helmet.note"
+msgstr "a broad-brimmed iron hat over a linen coif"
+
+msgid "data.kit.militia.shield.label"
+msgstr "Round shield"
+
+msgid "data.kit.militia.shield.note"
+msgstr "planked wood with an iron boss"
+
+msgid "data.kit.militia.sword.label"
+msgstr "Short sword"
+
+msgid "data.kit.militia.sword.note"
+msgstr "a plain short blade"
+
+msgid "data.kit.militia.tunic.label"
+msgstr "Tunic"
+
+msgid "data.kit.militia.tunic.note"
+msgstr "belted wool to the knee, dyed in the realm's colour; trousers and leg wraps under it"
 
 msgid "data.law.arsenal_decree.label"
 msgstr "Arsenal decree"
