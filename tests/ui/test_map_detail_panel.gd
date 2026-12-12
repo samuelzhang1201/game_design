@@ -121,7 +121,7 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	assert_same(p.shield().texture, HouseArms.texture_of_kingdom(session.kernel.data, mine))
 	# AR-4 follow-up: its facts are named rows under the sections, as a
 	# province's are, with no bare icon grid; each keeps its tooltip.
-	assert_false(p.stats_grid().visible, "no icon grid")
+	assert_false(p.card_stats.grid_node.visible, "no icon grid")
 	for sec in ["ranks", "ground", "supply"]:
 		assert_not_null(p.fields().get_node_or_null("Section_" + sec), sec)
 	var morale: HBoxContainer = p.fields().find_child("Field_army_morale", false, false)
@@ -129,11 +129,11 @@ func test_a_regiment_opens_its_painted_card() -> void:
 	var label: Label = morale.get_meta("field_label")
 	assert_eq(label.text, "Morale")
 	assert_eq(label.theme_type_variation, &"CardStatName")
-	assert_string_ends_with(p.stat_text("army_morale"), " of 100")
-	assert_string_starts_with(p.stat_tooltip("army_morale"), "Morale — ")
+	assert_string_ends_with(p.card_stats.text_of("army_morale"), " of 100")
+	assert_string_starts_with(p.card_stats.tooltip_of("army_morale"), "Morale — ")
 	for key in ["army_height", "army_supply", "army_supply_line"]:
-		assert_false("×" in p.stat_text(key), key + " shows no multiplier")
-		assert_false("≈" in p.stat_text(key), key + " shows no estimate mark")
+		assert_false("×" in p.card_stats.text_of(key), key + " shows no multiplier")
+		assert_false("≈" in p.card_stats.text_of(key), key + " shows no estimate mark")
 
 ## A broken supply line: the card's Line row is written in
 ## CardWarn, the paper's rubric red; a flowing line in the card's own ink.
@@ -230,7 +230,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	# "general" — a house's, in a realm province the crown does not
 	# control — but the price is not one of the fogged figures, so it still
 	# carries the exact asking price beside the BUY button that names it.
-	assert_string_contains(p.stat_tooltip("manor_price"), "Asking price", "the price is an icon with its tooltip")
+	assert_string_contains(p.card_stats.tooltip_of("manor_price"), "Asking price", "the price is an icon with its tooltip")
 	var buttons := p.actions_box().get_children()
 	# BUY, seizing off, and every land card's spy button.
 	assert_eq(buttons.size(), 2, "BUY and Send a spy, seizing off")
@@ -240,7 +240,7 @@ func test_a_manor_card_buys_the_manor_from_its_button() -> void:
 	buy.pressed.emit()
 	await wait_process_frames(1)
 	assert_true(MapManors.is_crowns(session.kernel.data, session.kernel.state, cell), "the order ran")
-	assert_eq(p.stat_text("manor_owner"), "The crown", "the card redrew from the new state")
+	assert_eq(p.card_stats.text_of("manor_owner"), "The crown", "the card redrew from the new state")
 	# The purchase alone does not hand the crown the whole province (its
 	# house still holds the rest), so the card stays "general" — but its
 	# orders stand exactly as a full card's would: SELL is always the
@@ -296,34 +296,34 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
 	await wait_process_frames(1)
 	var slots := ManorBuildings.slots_of(session.kernel.data, cell)
-	assert_eq(p.slots_row().get_child_count(), slots, "one box per slot")
-	assert_not_null(p.slots_row().find_child("Slot_empty_0", true, false), "all empty")
-	assert_null(p.slots_row().find_child("DEMOLISH_mill", true, false))
+	assert_eq(p.card_slots.slots_node.get_child_count(), slots, "one box per slot")
+	assert_not_null(p.card_slots.slots_node.find_child("Slot_empty_0", true, false), "all empty")
+	assert_null(p.card_slots.slots_node.find_child("DEMOLISH_mill", true, false))
 	# The buildings are ONE dropdown: pick the first one the
 	# manor may raise now, and BUILD it.
-	assert_not_null(p.build_menu(), "a build dropdown")
+	assert_not_null(p.card_slots.menu, "a build dropdown")
 	var code := ""
-	for i in p.build_menu().item_count:
-		if not p.build_menu().is_item_disabled(i):
-			code = String(p.build_menu_codes()[i])
+	for i in p.card_slots.menu.item_count:
+		if not p.card_slots.menu.is_item_disabled(i):
+			code = String(p.card_slots.menu_codes()[i])
 			break
 	assert_ne(code, "", "something can be built on the crown's manor")
 	var row: Dictionary = session.kernel.data.manor_buildings[code]
-	assert_true(p.select_build(code))
-	assert_true(p.build_menu().get_item_text(p.build_menu().selected).ends_with("d"), "the days are on the entry")
-	assert_string_contains(p.build_menu().get_item_tooltip(p.build_menu().selected), String(row["label"]),
+	assert_true(p.card_slots.select(code))
+	assert_true(p.card_slots.menu.get_item_text(p.card_slots.menu.selected).ends_with("d"), "the days are on the entry")
+	assert_string_contains(p.card_slots.menu.get_item_tooltip(p.card_slots.menu.selected), String(row["label"]),
 		"the entry says what the building yields")
-	assert_false(p.build_button().disabled)
-	p.build_button().pressed.emit()
+	assert_false(p.card_slots.button.disabled)
+	p.card_slots.button.pressed.emit()
 	await wait_process_frames(1)
 	assert_true(ManorBuildings.is_building(session.kernel.state, cell, code), "the order ran")
-	var ghost: Control = p.slots_row().find_child("Slot_" + code, true, false)
+	var ghost: Control = p.card_slots.slots_node.find_child("Slot_" + code, true, false)
 	assert_not_null(ghost, "the slot took the work")
 	var ghost_style := ghost.get_theme_stylebox("panel") as StyleBoxFlat
 	assert_not_null(ghost_style)
 	assert_lt(ghost_style.bg_color.a, 0.5, "a work is a see-through box")
 	assert_eq(ghost_style.border_width_left, 0, "its edge is the drawn dashes, not a solid border")
-	var days: Label = p.slots_row().find_child("Days", true, false)
+	var days: Label = p.card_slots.slots_node.find_child("Days", true, false)
 	assert_not_null(days, "a work shows its days")
 	assert_eq(days.text, "%dd" % int(float(row["build_days"])))
 	# Gold hurries the masons (spec 2026-09-14 §5): one HURRY button per work.
@@ -337,21 +337,21 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	await wait_process_frames(1)
 	assert_eq(ManorBuildings.work_days_left(session.kernel.data, session.kernel.state, cell, code),
 		int(float(row["build_days"])) - per_click, "the days came off")
-	assert_eq(p.slots_row().get_child_count(), slots)
-	assert_false(p.build_menu_codes().has(code), "no second one offered")
-	var cross: Button = p.slots_row().find_child("DEMOLISH_" + code, true, false)
+	assert_eq(p.card_slots.slots_node.get_child_count(), slots)
+	assert_false(p.card_slots.menu_codes().has(code), "no second one offered")
+	var cross: Button = p.card_slots.slots_node.find_child("DEMOLISH_" + code, true, false)
 	assert_not_null(cross)
 	assert_false(cross.disabled)
 	cross.pressed.emit()
 	await wait_process_frames(1)
 	assert_false(ManorBuildings.is_building(session.kernel.state, cell, code), "stopped")
-	assert_null(p.slots_row().find_child("Slot_" + code, true, false))
-	assert_true(p.build_menu_codes().has(code), "offered again")
+	assert_null(p.card_slots.slots_node.find_child("Slot_" + code, true, false))
+	assert_true(p.card_slots.menu_codes().has(code), "offered again")
 	# A finished building fills its slot with its art, solid, not a ghost.
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.build(session.kernel.data, st, cell, code, "test: stood")))
 	p.show_manor(cell)
 	await wait_process_frames(1)
-	var done: Control = p.slots_row().find_child("Slot_" + code, true, false)
+	var done: Control = p.card_slots.slots_node.find_child("Slot_" + code, true, false)
 	assert_not_null(done)
 	assert_null(done.find_child("Days", true, false), "no days on a standing building")
 	var icon: ResourceIcon = done.find_child("*", true, false) as ResourceIcon
@@ -383,29 +383,29 @@ func test_a_manor_card_shows_its_painting_its_facts_as_icons_and_its_output_rate
 	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell)
 	var path := CardArt.painting(card)
 	assert_string_contains(path, "res://assets/2D/paintings/estates/", "every manor names its painting")
-	assert_eq(p.painting_box().visible, UiPalette.load_art(path) != null, "shown when the art is installed")
-	if p.painting_box().visible:
+	assert_eq(p.card_painting.box.visible, UiPalette.load_art(path) != null, "shown when the art is installed")
+	if p.card_painting.box.visible:
 		# Cut to its scene: a band ui_manor_painting_aspect wide
 		# to 1 high, never over ui_manor_painting_max_share of the card.
-		var h := p.painting_box().custom_minimum_size.y
+		var h := p.card_painting.box.custom_minimum_size.y
 		assert_lte(h, maxf(p.size.y * session.kernel.data.bal("ui_manor_painting_max_share"), 72.0) + 1.0,
 			"at most its share of the card")
-		assert_almost_eq(h, maxf(minf(p.painting_box().size.x / session.kernel.data.bal("ui_manor_painting_aspect"),
+		assert_almost_eq(h, maxf(minf(p.card_painting.box.size.x / session.kernel.data.bal("ui_manor_painting_aspect"),
 			p.size.y * session.kernel.data.bal("ui_manor_painting_max_share")), 72.0), 1.0, "its scene's band")
 	assert_eq(p.fields().get_child_count(), 0, "a manor has no text rows, only icons")
 	# Named rows in sections (ui_manor_card_rows): one column.
-	assert_eq(p.stats_grid().columns, 1, "a manor's facts are named rows")
-	assert_not_null(p.stats_grid().get_node_or_null("Section_holding"), "grouped under their sections")
+	assert_eq(p.card_stats.grid_node.columns, 1, "a manor's facts are named rows")
+	assert_not_null(p.card_stats.grid_node.get_node_or_null("Section_holding"), "grouped under their sections")
 	for key in ["manor_owner", "manor_province", "manor_people", "manor_tax", "manor_focus",
 			"manor_defence", "manor_slots", "manor_value", "manor_price"]:
-		assert_ne(p.stat_text(key), "", key)
-		assert_ne(p.stat_tooltip(key), "", "%s explains itself" % key)
-	assert_string_contains(p.stat_tooltip("manor_tax"), "gold a month")
+		assert_ne(p.card_stats.text_of(key), "", key)
+		assert_ne(p.card_stats.tooltip_of(key), "", "%s explains itself" % key)
+	assert_string_contains(p.card_stats.tooltip_of("manor_tax"), "gold a month")
 	var line := ManorEconomy.line_of(session.kernel.data, session.kernel.state, cell, session.kernel.state.tick)
 	var units: Dictionary = line["units"]
 	assert_false(units.is_empty(), "the crown's manor makes something")
 	for good: String in units:
-		var row := p.rates_box().find_child("Rate_" + good, true, false)
+		var row := p.card_stats.rates_box().find_child("Rate_" + good, true, false)
 		assert_not_null(row, "%s has its rate" % good)
 		if row != null:
 			# Under "Each Month" the figure alone (the heading says it).
@@ -489,13 +489,13 @@ func test_a_foreign_manor_card_offers_its_spy_first_and_wastes_no_room() -> void
 	var buttons := p.actions_box().get_children()
 	assert_gt(buttons.size(), 1, "the spy and at least one other order")
 	assert_true(String(buttons[0].name).begins_with("SPY_SEND"), "the spy is the first order on foreign land")
-	for box: Control in [p.rates_box(), p.features_row(), p.production_box(), p.rows()]:
+	for box: Control in [p.card_stats.rates_box(), p.features_row(), p.production_box(), p.rows()]:
 		assert_false(box.visible, "an empty section takes no room: " + String(box.name))
 	# ...and a full card keeps its own sections and order.
 	var home := MapManors.manors_of_province(session.kernel.data, MapManors.home_province(session.kernel.data, session.kernel.state))
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": int(home[0])}})
 	await wait_process_frames(1)
-	assert_true(p.rates_box().visible, "a manor the crown controls shows its output")
+	assert_true(p.card_stats.rates_box().visible, "a manor the crown controls shows its output")
 	assert_false(String(p.actions_box().get_child(0).name).begins_with("SPY_SEND"))
 
 
@@ -704,16 +704,16 @@ func test_an_idle_building_says_so_in_its_slot() -> void:
 	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.build(session.kernel.data, st, cell, "smithy", "test: a forge")))
 	p.show_manor(cell)
 	await wait_process_frames(1)
-	var working: Control = p.slots_row().find_child("Slot_smithy", true, false)
+	var working: Control = p.card_slots.slots_node.find_child("Slot_smithy", true, false)
 	assert_not_null(working)
-	assert_null(p.slots_row().find_child("Idle", true, false), "a working forge is not idle")
+	assert_null(p.card_slots.slots_node.find_child("Idle", true, false), "a working forge is not idle")
 	session.fixture(func(s: GameState) -> void: s.idle_buildings[str(cell)] = ["smithy"])
 	p.show_manor(cell)
 	await wait_process_frames(1)
-	var slot: Control = p.slots_row().find_child("Slot_smithy", true, false)
+	var slot: Control = p.card_slots.slots_node.find_child("Slot_smithy", true, false)
 	assert_not_null(slot)
 	assert_string_contains(slot.tooltip_text, "idle: no iron")
-	var word: Label = p.slots_row().find_child("Idle", true, false)
+	var word: Label = p.card_slots.slots_node.find_child("Idle", true, false)
 	assert_not_null(word, "an idle word under the slot")
 	var icon: ResourceIcon = null
 	for n: Node in slot.find_children("*", "", true, false):
