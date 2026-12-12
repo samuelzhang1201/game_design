@@ -60,7 +60,7 @@ static func weight(sig: Dictionary, c: Character) -> float:
 	return alignment(sig, c.ideology) * float(c.ideology.get("policy_sensitivity", 50)) / 100.0 \
 		* (1.0 - float(c.attributes.get("pragmatism", 50)) / 100.0)
 
-static func apply(data: DataRepository, state: GameState, sig: Dictionary, label: String) -> Array:
+static func apply(data: DataRepository, state: GameState, sig: Dictionary, label: Variant) -> Array:
 	var out: Array = []
 	if sig.is_empty():
 		return out

@@ -191,6 +191,16 @@ func test_a_building_a_focus_a_flow_and_a_law_are_named_from_their_mirrored_rows
 	assert_eq(Words.text(repo, null, why), "the villages weigh the courts")
 
 
+func test_an_event_choice_and_a_battle_choice_travel_as_their_lines() -> void:
+	var ev: Dictionary = repo.event_choices[0]
+	var said: Variant = DataRepository.authored(ev, "label")
+	assert_true(Msg.is_message(said))
+	assert_eq(Words.text(repo, null, said), String(ev["label"]))
+	var bc: Dictionary = repo.battle_event_choices[0]
+	assert_eq(String(DataRepository.authored(bc, "effects_text")["key"]),
+		"data.battle_choice.%s.%s.effects_text" % [String(bc["event_id"]), String(bc["choice_id"])])
+
+
 func test_a_template_line_reads_its_table_line() -> void:
 	var row: Dictionary = repo.templates.filter(func(r: Dictionary) -> bool:
 		return r["key"] == "concern_grain" and r["trait"] == "")[0]

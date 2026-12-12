@@ -145,7 +145,7 @@ func test_the_tariff_event_moves_the_law() -> void:
 		if String(e.get("kind", "")) == "law":
 			line = e
 	assert_eq(String(line.get("law", "")), "tariff_rate")
-	assert_ne(String(line.get("reason", "")), "", "an event's law change carries its reason")
+	assert_false(Msg.is_blank(line.get("reason", "")), "an event's law change carries its reason")
 	assert_true(s.couriers.filter(func(c: Dictionary) -> bool:
 		return String(CourierSystem.first_order(c).get("action_code", "")) == "LAW_SET").is_empty(),
 		"an event is not a courier")

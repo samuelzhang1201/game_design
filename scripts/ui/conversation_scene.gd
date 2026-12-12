@@ -970,7 +970,7 @@ func _advance() -> void:
 					return
 				_say(String(b["speaker"]), String(res["text"])))
 			for ch in b["event"]["choices"]:
-				_add_reply(String(ch["label"]),
+				_add_reply(Words.text(session.kernel.data, session.kernel.state, ch["label"]),
 					_on_event_choice.bind(String(ch["choice_id"])))
 		"narration":
 			# The nameless opening narration (game background): no speaker, no
