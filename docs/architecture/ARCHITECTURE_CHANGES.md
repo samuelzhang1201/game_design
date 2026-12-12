@@ -3377,3 +3377,19 @@ since the components write lines too. The move was made by a script (attached to
 - A test or screen reaching the panel's stats, slots or painting seams reads the
   component: `card_stats`, `card_slots`, `card_painting`.
 
+## Split 12 — `army_order_menu.gd`: the checks
+
+**Date:** 2026-12-12. Issue #595.
+
+`ArmyOrderMenu` (1,198 lines) is a state machine over the aim, the waypoints, the group
+and the supply pick, and keeps it (1,096 lines). What it asks before offering or giving
+an order reads only the session and its arguments, and moved to the static class
+`ArmyOrderChecks` (110 lines): `refusal` (with the menu's `drafting`), `paused_reason`,
+`route_row`, `row_key`, `name_of`, `rate_of`, `place_why`, `fit_route`, `march_reqs` —
+each taking the session first. The move was made by a script (attached to #595).
+
+### Breaking changes for anyone with work in progress
+
+- `menu._refusal(a, code)` is `ArmyOrderChecks.refusal(session, menu.drafting, a, code)`;
+  the other moved helpers take the session first.
+
