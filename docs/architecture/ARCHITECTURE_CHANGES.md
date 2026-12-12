@@ -3287,6 +3287,34 @@ prints the same hashes before and after.
 - A call to a moved `_validate_*` or helper inside `ActionSystem` is
   `ActionValidators.<name without underscore>(data, …)`.
 
+## Split 9 — `data_repository.gd`: the files and the loading steps
+
+**Date:** 2026-12-12. Issue #595 (the design note for the instance classes recorded there first).
+
+`DataRepository` (1,676 lines) keeps its fields, `load_all`, `_load` as the sequence
+of steps, `load_look`, the map pack (`load_map` and its helpers), the realm names, the
+mirrored-words keys and the lookups (1,087 lines).
+
+| Before | After |
+|---|---|
+| `_load`: 580 lines of table loads | five static steps of `DataLoad` (`court_and_story`, `cards_and_ground`, `laws_and_ledger`, `intel_and_battle`, `army_and_world`), cut by line range so every table loads in the same order; `_load` calls them between the index check and the words keys (19 lines) |
+| `DataRepository.parse_csv`, `table_path`, `check_index`, `table_folders`, `load_balance` and the index cache | `DataCsv` (the index cache moved in `test_static_state.gd`); a failure still sets `DataRepository.last_error` |
+| `_load_if_present`, `_add_law`, `_add_matchup`, `_add_weather_odds`, `_locomotion_row`, `_order_params` | public (`load_if_present`, …), since the loading steps call them |
+
+Both moves were made by scripts (attached to #595): the steps by line range, each bare
+member prefixed with `repo.` (`DataRepository.` for a static one), refusing a local
+named like a member; the file helpers by `split_tool.py`. `test_message_guard`'s
+mirrored-label scan treats `data_load.gd` as part of the loader. `MapPackLoader`
+from the design note is not needed: the file is under 1,100 lines without it.
+`tools/state_golden.gd -- --days 20` prints the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `DataRepository.parse_csv` / `table_path` / `check_index` / `table_folders` /
+  `load_balance` are `DataCsv.<f>`.
+- A new table's load goes into the `DataLoad` step of its neighbours, through
+  `repo.load_if_present`.
+
 ## Per-language text 6 — the events' and the prologue's prose
 
 **Date:** 2026-12-12. Issue #596 (step 4; Tommy's ruling P1; plan recorded there first).

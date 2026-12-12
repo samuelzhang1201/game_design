@@ -20,7 +20,7 @@ const CODE_EXTS := ["gd", "gdshader", "py", "sh"]
 
 func _index() -> Dictionary:
 	var out := {}
-	for r in DataRepository.parse_csv(DATA + "/tables.csv", ["folder", "table"]):
+	for r in DataCsv.parse_csv(DATA + "/tables.csv", ["folder", "table"]):
 		out[String(r["table"])] = String(r["folder"])
 	return out
 
@@ -53,14 +53,14 @@ func test_every_csv_on_disk_is_indexed() -> void:
 		elif index[table] + "/" + table + ".csv" != p:
 			problems.append("%s sits outside its indexed folder %s" % [p, index[table]])
 	for table: String in index:
-		if not FileAccess.file_exists(DataRepository.table_path(DATA, table)):
-			problems.append("tables.csv lists %s but %s is missing" % [table, DataRepository.table_path(DATA, table)])
-	var rows := DataRepository.parse_csv(DATA + "/tables.csv", ["folder", "table"])
+		if not FileAccess.file_exists(DataCsv.table_path(DATA, table)):
+			problems.append("tables.csv lists %s but %s is missing" % [table, DataCsv.table_path(DATA, table)])
+	var rows := DataCsv.parse_csv(DATA + "/tables.csv", ["folder", "table"])
 	assert_eq(rows.size(), index.size(), "no table is listed twice in tables.csv")
 	assert_true(problems.is_empty(), "\n".join(problems))
 
 func test_balance_files_sit_in_indexed_folders() -> void:
-	var folders := DataRepository.table_folders(DATA)
+	var folders := DataCsv.table_folders(DATA)
 	var stray: Array[String] = []
 	for p in _data_csvs():
 		if p.get_file() == "balance.csv" and not folders.has(p.get_base_dir()):
@@ -68,7 +68,7 @@ func test_balance_files_sit_in_indexed_folders() -> void:
 	assert_true(stray.is_empty(), "balance.csv outside an indexed folder: %s" % [stray])
 
 func test_no_balance_key_repeats() -> void:
-	var merged := DataRepository.load_balance(DATA)
+	var merged := DataCsv.load_balance(DATA)
 	assert_eq(DataRepository.last_error, "")
 	assert_gt(merged.size(), 0)
 
@@ -81,13 +81,13 @@ func _engine_source() -> String:
 func test_engine_reads_no_screen_key() -> void:
 	var src := _engine_source()
 	var leaks: Array[String] = []
-	for folder in DataRepository.table_folders(DATA):
+	for folder in DataCsv.table_folders(DATA):
 		if not folder.begins_with("screens/"):
 			continue
 		var path := "%s/%s/balance.csv" % [DATA, folder]
 		if not FileAccess.file_exists(path):
 			continue
-		for r in DataRepository.parse_csv(path, ["key", "value"]):
+		for r in DataCsv.parse_csv(path, ["key", "value"]):
 			var key := String(r["key"])
 			if ENGINE_LOOK_KEYS.has(key):
 				continue

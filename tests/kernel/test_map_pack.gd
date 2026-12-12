@@ -49,7 +49,7 @@ func test_no_authored_csv_names_a_map_kingdom_directly() -> void:
 	for spec in [["res://data/council/roles.csv", "kingdom"],
 			["res://data/council/founding_council.csv", "kingdom"],
 			["res://data/intel/facts.csv", "subject"]]:
-		var rows := DataRepository.parse_csv(String(spec[0]), [String(spec[1])])
+		var rows := DataCsv.parse_csv(String(spec[0]), [String(spec[1])])
 		for r in rows:
 			var v := String(r[String(spec[1])])
 			assert_false(repo.kingdoms.has(v),

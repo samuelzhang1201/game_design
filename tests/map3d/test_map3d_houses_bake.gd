@@ -14,7 +14,7 @@ func before_all() -> void:
 	var path := dir + "/bake/houses.csv"
 	if not FileAccess.file_exists(path):
 		return
-	_rows = DataRepository.parse_csv(path,
+	_rows = DataCsv.parse_csv(path,
 		["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale", "height_scale"])
 	var manifest := dir + "/manifest.json"
 	if FileAccess.file_exists(manifest):

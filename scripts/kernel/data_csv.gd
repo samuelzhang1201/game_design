@@ -1,0 +1,104 @@
+class_name DataCsv
+extends RefCounted
+## The data folder as files: a CSV read into rows, the tables.csv index (a
+## table's folder and path, the check that every listed file exists, the
+## folders) and the balance files merged. Static; a failure sets
+## DataRepository.last_error.
+
+static func parse_csv(path: String, required_cols: Array) -> Array[Dictionary]:
+	DataRepository.last_error = ""
+	var out: Array[Dictionary] = []
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		DataRepository.last_error = "cannot open %s" % path
+		return []
+	var header := f.get_csv_line()
+	var row_num := 1
+	while not f.eof_reached():
+		var line := f.get_csv_line()
+		row_num += 1
+		if line.size() == 1 and line[0].strip_edges() == "":
+			continue
+		if line.size() < required_cols.size():
+			DataRepository.last_error = "%s row %d: expected at least %d columns, got %d" % [
+				path.get_file(), row_num, required_cols.size(), line.size()]
+			return []
+		var row := {}
+		for i in header.size():
+			row[header[i]] = line[i] if i < line.size() else ""
+		out.append(row)
+	return out
+
+## data dir -> {table: folder}, parsed once from <dir>/tables.csv.
+static var _index_cache: Dictionary = {}
+
+static func _index(dir: String) -> Dictionary:
+	if not _index_cache.has(dir):
+		var index := {}
+		for r in parse_csv(dir + "/tables.csv", ["folder", "table"]):
+			index[String(r["table"])] = String(r["folder"])
+		if index.is_empty():
+			return index  # unreadable or empty: not cached, the caller reports it
+		_index_cache[dir] = index
+	return _index_cache[dir]
+
+## A table's file: the folder <dir>/tables.csv names for it (the data is
+## sorted into scene folders, spec 2026-10-11-data-folders-by-scene).
+static func table_path(dir: String, table: String) -> String:
+	var index := _index(dir)
+	if not index.has(table):
+		DataRepository.last_error = "tables.csv has no row for " + table
+		return dir + "/" + table + ".csv"
+	return dir + "/" + String(index[table]) + "/" + table + ".csv"
+
+## Every tables.csv row's file is on disk — a table moved by hand without its
+## row fails the load by name instead of loading empty (an optional table's
+## loader skips a missing file). False with DataRepository.last_error otherwise.
+static func check_index(dir: String) -> bool:
+	var index := _index(dir)
+	if index.is_empty():
+		DataRepository.last_error = "%s/tables.csv names no table (missing or empty)" % dir
+		return false
+	for table: String in index:
+		var path := table_path(dir, table)
+		if not FileAccess.file_exists(path):
+			DataRepository.last_error = "tables.csv lists %s but %s is missing" % [table, path.trim_prefix(dir + "/")]
+			return false
+	DataRepository.last_error = ""
+	return true
+
+## The index's folders, distinct and sorted — the balance files' load order.
+static func table_folders(dir: String) -> Array[String]:
+	var out: Array[String] = []
+	for folder: String in _index(dir).values():
+		if not out.has(folder):
+			out.append(folder)
+	out.sort()
+	return out
+
+## Every indexed folder's balance.csv merged into one key -> value dict. A
+## key in two files is an error naming both; {} on any failure.
+static func load_balance(dir: String) -> Dictionary:
+	var out := {}
+	var where := {}
+	var folders := table_folders(dir)
+	if folders.is_empty():
+		DataRepository.last_error = "%s/tables.csv names no folder (missing or empty)" % dir
+		return {}
+	for folder in folders:
+		var path := dir + "/" + folder + "/balance.csv"
+		if not FileAccess.file_exists(path):
+			continue
+		var rows := parse_csv(path, ["key", "value"])
+		if DataRepository.last_error != "":
+			return {}
+		for r in rows:
+			var key := String(r["key"])
+			if where.has(key):
+				DataRepository.last_error = "balance key %s is in both %s/balance.csv and %s/balance.csv" % [
+					key, where[key], folder]
+				return {}
+			where[key] = folder
+			out[key] = float(r["value"])
+	DataRepository.last_error = ""
+	return out

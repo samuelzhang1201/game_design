@@ -15,12 +15,12 @@ func before_all() -> void:
 	deals_path = String(repo.maps[repo.map_id]["data_dir"]) + "/economy/deals.csv"
 
 func test_deals_csv_exists_and_parses_with_expected_columns() -> void:
-	var rows := DataRepository.parse_csv(deals_path,
+	var rows := DataCsv.parse_csv(deals_path,
 		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
 	assert_gt(rows.size(), 0, "deals.csv has rows: " + DataRepository.last_error)
 
 func test_every_deal_resolves_its_good_and_its_market_or_burg_party() -> void:
-	var rows := DataRepository.parse_csv(deals_path,
+	var rows := DataCsv.parse_csv(deals_path,
 		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
 	assert_gt(rows.size(), 0, "deals.csv loaded")
 	var goods := repo.world_table("economy", "goods")
@@ -45,7 +45,7 @@ func test_every_deal_resolves_its_good_and_its_market_or_burg_party() -> void:
 			"only market/burg party types appear, saw '%s'" % kind)
 
 func test_the_repository_loads_every_deal_in_file_order() -> void:
-	var rows := DataRepository.parse_csv(deals_path,
+	var rows := DataCsv.parse_csv(deals_path,
 		["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price", "tax"])
 	assert_eq(repo.deals.size(), rows.size())
 	for i in [0, rows.size() - 1]:

@@ -76,8 +76,8 @@ const ArmyStarts = preload("res://tools/army_starts.gd")
 ## so a re-import fails rather than silently dropping an arm.
 static func game_arm_defs(data: String) -> Dictionary:
 	DataRepository.last_error = ""
-	var path := DataRepository.table_path(data, "game_arms")
-	var rows := DataRepository.parse_csv(path,
+	var path := DataCsv.table_path(data, "game_arms")
+	var rows := DataCsv.parse_csv(path,
 			["unit_code", "label", "type", "rural_rate", "urban_rate", "crew", "power", "separate"])
 	if DataRepository.last_error != "" or rows.is_empty():
 		return {"error": "cannot read the game's own arms at %s: %s" % [path, DataRepository.last_error]}
@@ -422,7 +422,7 @@ func _write_starts(out_data: String, metres_per_px: int, province_img: Image) ->
 		push_error("import_azgaar: no province index for the opening regiments")
 		return 1
 	var province_of_id := {}
-	for pr: Dictionary in DataRepository.parse_csv(out_data + "/political/provinces.csv", ["province_code", "province_id"]):
+	for pr: Dictionary in DataCsv.parse_csv(out_data + "/political/provinces.csv", ["province_code", "province_id"]):
 		province_of_id[int(pr["province_id"])] = String(pr["province_code"])
 	# A regiment stands in its town's province (world_province_index.png: R | G << 8 the id).
 	var inside := func(p: Vector2, province: String) -> bool:
@@ -438,7 +438,7 @@ func _write_starts(out_data: String, metres_per_px: int, province_img: Image) ->
 	for rule: Dictionary in ruled["rules"]:
 		arms.append(String(rule["arm"]))
 	var power := {}
-	for u: Dictionary in DataRepository.parse_csv(out_data + "/military/unit_types.csv", ["unit_code", "power"]):
+	for u: Dictionary in DataCsv.parse_csv(out_data + "/military/unit_types.csv", ["unit_code", "power"]):
 		power[String(u["unit_code"])] = float(u["power"])
 	var reg_path := out_data + "/military/regiments.csv"
 	var king_path := out_data + "/military/kingdoms.csv"
@@ -448,8 +448,8 @@ func _write_starts(out_data: String, metres_per_px: int, province_img: Image) ->
 		if not reg_header.has(arm) or not king_header.has(arm) or not power.has(arm):
 			push_error("import_azgaar: the pack's military tables have no %s" % arm)
 			return 1
-	var regs := DataRepository.parse_csv(reg_path, ["regiment_code", "kingdom_code"])
-	var kings := DataRepository.parse_csv(king_path, ["kingdom_code", "regiments", "strength"])
+	var regs := DataCsv.parse_csv(reg_path, ["regiment_code", "kingdom_code"])
+	var kings := DataCsv.parse_csv(king_path, ["kingdom_code", "regiments", "strength"])
 	var kept: Array[Dictionary] = []
 	var gone := {}  # kingdom -> {count, strength} of the rows dropped
 	for r: Dictionary in regs:
@@ -480,7 +480,7 @@ func _write_starts(out_data: String, metres_per_px: int, province_img: Image) ->
 		taken.append(Vector2(float(r["x"]), float(r["y"])))
 		codes[String(r["regiment_code"])] = true
 	var burgs: Array = []
-	for b: Dictionary in DataRepository.parse_csv(out_data + "/political/burgs.csv", ["burg_code", "kingdom_code"]):
+	for b: Dictionary in DataCsv.parse_csv(out_data + "/political/burgs.csv", ["burg_code", "kingdom_code"]):
 		burgs.append({"burg_code": String(b["burg_code"]), "label": String(b["label"]),
 			"province_code": String(b["province_code"]), "kingdom_code": String(b["kingdom_code"]),
 			"population": int(b["population"]), "x": float(b["x"]), "y": float(b["y"])})
@@ -632,7 +632,7 @@ func _run() -> int:
 		i += 1
 	var out_data := DATA + "/maps/" + map_id
 	if user_args.has("--starts-only"):
-		var info_rows := DataRepository.parse_csv(out_data + "/map_info.csv", ["key", "value"])
+		var info_rows := DataCsv.parse_csv(out_data + "/map_info.csv", ["key", "value"])
 		var pack_info := {}
 		for r: Dictionary in info_rows:
 			pack_info[String(r["key"])] = String(r["value"])
