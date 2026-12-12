@@ -3377,3 +3377,22 @@ since the components write lines too. The move was made by a script (attached to
 - A test or screen reaching the panel's stats, slots or painting seams reads the
   component: `card_stats`, `card_slots`, `card_painting`.
 
+## Split 11 — `conversation_scene.gd`: the speaker's dossier
+
+**Date:** 2026-12-12. Issue #595.
+
+`ConversationScene` (1,364 lines) keeps the audience, the talk and its record, the
+replies, the location panel and the left column (1,087 lines). The person who holds the
+window became a component, `SpeakerDossier` (312 lines): the portrait, the name plate
+with the house's arms, seat, opinion and its reasons, trait chips, skill badges and bars,
+and the BIO / SKILLS / TIES pages (`show_speaker`, `show`, `refresh`, `select_tab`,
+`tab_page`, `tab_index`, `up`, the static `fill_portrait`). `ConversationScene` and
+`CharacterDossier` (which extends it to reuse the dossier) each make one in `_ready`
+(`dossier`); the component reads its scene's nodes and session through `host`.
+
+### Breaking changes for anyone with work in progress
+
+- `_show_speaker`, `select_tab`, `tab_page`, `dossier_up`, `_fill_portrait` are the
+  dossier's: `scene.dossier.show_speaker(…)`, `scene.dossier.select_tab(i)`,
+  `scene.dossier.up`, `SpeakerDossier.fill_portrait(…)`.
+
