@@ -3333,3 +3333,27 @@ from the design note is not needed: the file is under 1,100 lines without it.
 
 - An event title or scene the kernel hands on is a message: word it with `Words.text`.
 
+## Split 10 — `map_detail_panel.gd`: the card's components
+
+**Date:** 2026-12-12. Issue #595.
+
+`MapDetailPanel` (1,413 lines) keeps the card's frame, its showing and clearing, the
+fields, the boxes, the orders, the army group and the intel rows (877 lines). Three parts
+that own their nodes and state became components the panel makes in `_ready` and holds:
+
+| Component | Holds | Was |
+|---|---|---|
+| `CardStats` (`card_stats`) | the Stats grid and Rates box, the value cell of each fact; `fill_grid`, `fill_rows`, `fill_rates`, `as_rows`, `text_of`, `tooltip_of`, `rates_box`; `ICON_PX` | `_fill_stats`, `_fill_stat_rows`, `_stat_row`, `_fill_rates`, `_as_rows`, `stat_text`, `stat_tooltip`, `stats_grid`, `rates_box`, `STAT_ICON_PX` |
+| `CardSlots` (`card_slots`) | the Slots row, the build menu and button, the panel's order giver; `fill`, `add_menu`, `menu_codes`, `select`, `building_tooltip` | `_fill_slots`, `_add_build_menu`, `build_menu`, `build_button`, `build_menu_codes`, `select_build`, `slots_row`, the slot styles |
+| `CardPainting` (`card_painting`) | the Painting box, its image and source; `show`, `fit`, `draw_fade`, `clear` | `_show_painting`, `_fit_painting`, `_draw_painting_fade`, `painting_box`, `painting_texture` |
+
+The panel's line helper is the public static `MapDetailPanel.card_line` (was `_line`),
+since the components write lines too. The move was made by a script (attached to #595);
+`tests/ui/test_map_detail_panel.gd` reads the components (`p.card_slots.menu`,
+`p.card_stats.text_of(key)`, …).
+
+### Breaking changes for anyone with work in progress
+
+- A test or screen reaching the panel's stats, slots or painting seams reads the
+  component: `card_stats`, `card_slots`, `card_painting`.
+
