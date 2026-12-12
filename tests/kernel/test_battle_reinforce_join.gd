@@ -52,7 +52,7 @@ func _fixture() -> Dictionary:
 
 func _day(f: Dictionary) -> void:
 	f.state.day += 1
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 
 func _at(f: Dictionary, code: String) -> Vector2i:
 	return Units.at_m(f.repo, f.state, code)
@@ -87,7 +87,7 @@ func test_reinforcement_within_contact_reach_joins_at_the_line_end() -> void:
 	assert_true(f.b in f.battle.att, "the same-side unit joined the running battle")
 	assert_eq(_at(f, f.a), held_a, "a formed unit never shifts for the newcomer")
 	assert_eq(f.battle.groups[f.a], rows_a, "nor do its rows")
-	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
+	var t: Dictionary = BattleDeployment.deployment(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.b), t[f.b], "admitted on its own line-end target")
 	assert_almost_eq(_front(f, f.b), _front(f, f.a), 1, "dressed on its side's line (front surfaces level)")
 	assert_gt(t[f.b].y, held_a.y, "at the end nearer the way it came (+y)")
@@ -97,11 +97,11 @@ func test_reinforcement_within_contact_reach_joins_at_the_line_end() -> void:
 	var formed := _formed(f, f.b)
 	assert_eq(formed, f.state.absolute_day(), "formed the first day it stands on its place")
 	assert_true(f.battle.line_slot_m.has(f.b), "its place is saved")
-	assert_false(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.b)), "standing off before it fights")
+	assert_false(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b)), "standing off before it fights")
 	var task := BattleTaskSystem.combat_action(f.repo, f.state, f.battle, f.b)
 	assert_eq(task.kind, "hold")
 	f.state.day += int(f.repo.bal("battle_standoff_days"))
-	assert_true(Msg.is_blank(BattleGroups.standing_off(f.repo, f.state, f.battle, f.b)), "clear once its own stand-off ends")
+	assert_true(Msg.is_blank(BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b)), "clear once its own stand-off ends")
 
 
 ## Stand `b` `beyond` metres past the battle's outermost row along +y (nothing nearer).
@@ -138,7 +138,7 @@ func test_joined_state_survives_json() -> void:
 	assert_true(f.b in battle.att)
 	assert_eq(int(battle.formed_day[f.b]), _formed(f, f.b))
 	assert_eq(Units.at_m(f.repo, back, f.b), _at(f, f.b))
-	assert_eq(BattleGroups.standing_off(f.repo, back, battle, f.b), BattleGroups.standing_off(f.repo, f.state, f.battle, f.b))
+	assert_eq(BattleDeployment.standing_off(f.repo, back, battle, f.b), BattleDeployment.standing_off(f.repo, f.state, f.battle, f.b))
 	assert_eq(battle.groups[f.b].size(), f.battle.groups[f.b].size())
 
 
