@@ -167,7 +167,7 @@ func test_installed_partial_rows_and_adjacent_friendly_unit_remain_disjoint() ->
 			for row: Dictionary in rows: total += int(row.count)
 			assert_eq(total, people)
 			if people == 0:
-				assert_eq(BattleGroups.deployment(f.repo, f.state, f.battle)[code], Units.at_m(f.repo, f.state, code))
+				assert_eq(BattleDeployment.deployment(f.repo, f.state, f.battle)[code], Units.at_m(f.repo, f.state, code))
 
 func test_blocked_recovery_preserves_people_receipt_and_slots_until_admission() -> void:
 	var f := _fixture()
@@ -758,7 +758,7 @@ func test_overlap_cannot_hide_a_later_closed_rank_during_geometry_migration() ->
 					"role": "front" if rows.is_empty() else "reserve", "x_m": point.x, "y_m": point.y})
 			f.battle.groups[code] = rows
 		var before := SaveLoad.state_hash(f.state)
-		var result := BattleGroups.migrate_geometry(f.repo, f.state, f.battle)
+		var result := BattleGroupMigration.migrate_geometry(f.repo, f.state, f.battle)
 		if blocked:
 			assert_eq(result.status, "error")
 			assert_eq(Msg.key_of(result.get("error", "")), "diag.battle_groups.occupied_battle_row_blocked_ground")

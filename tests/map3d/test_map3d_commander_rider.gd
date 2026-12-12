@@ -669,7 +669,7 @@ func test_in_the_fight_he_stays_on_his_lines_left_while_his_men_go_into_the_mixe
 
 func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() -> void:
 	# 2026-12-05: 双方的指挥官各占一角设置一个矩形 — the kernel steps his unit up to the middle
-	# to fight (BattleGroups.meeting); his corner is his block's on its stand-off LINE
+	# to fight (BattleDeployment.meeting); his corner is his block's on its stand-off LINE
 	var f := _field(3000.0)
 	var repo: DataRepository = f["repo"]
 	var state: GameState = f["state"]
@@ -685,7 +685,7 @@ func test_in_the_fight_he_keeps_the_corner_of_his_line_when_his_unit_steps_up() 
 	battle["place_x_m"] = here.x + back_m.x
 	battle["place_y_m"] = here.y + back_m.y
 	battle["line_slot_m"] = {own: [0, 0]}
-	assert_eq(BattleGroups.line_offset_m(repo, state, battle, own), back_m)
+	assert_eq(BattleDeployment.line_offset_m(repo, state, battle, own), back_m)
 	var layer := _layer(ctx)
 	var piece := layer.built_piece(own)
 	var rider := Map3DCommanderRider.of_piece(piece)

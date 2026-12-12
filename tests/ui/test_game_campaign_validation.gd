@@ -119,7 +119,7 @@ func test_failed_personnel_round_pauses_clock_and_preserves_transaction() -> voi
 		session.fixture(func(s: GameState) -> void: s.army_roster[attacker][arm] = "0")
 	session.fixture(func(s: GameState) -> void: s.army_roster[attacker]["infantry"] = str(fit))
 	assert_true(session.fixture(func(st: GameState) -> Variant: return BattleGroups.refresh(session.kernel.data, st, battle)))
-	session.fixture(func(st: GameState) -> void: BattleGroups.deploy_day(session.kernel.data, st, battle))
+	session.fixture(func(st: GameState) -> void: BattleDeployment.deploy_day(session.kernel.data, st, battle))
 	var food := int(Units.record(session.kernel.state, attacker)["supplies"])
 	session.fixture(func(s: GameState) -> void: s.day_resolution = DayResolution.begin(session.kernel.state.absolute_day(), false))
 	session.fixture(func(s: GameState) -> void: s.day_resolution["phase"] = "FIXED_TACTICAL_SUBSTEPS")

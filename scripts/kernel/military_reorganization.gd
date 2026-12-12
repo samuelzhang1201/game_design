@@ -30,10 +30,10 @@ static func reconcile(repo: DataRepository, state: GameState) -> Dictionary:
 		return result
 	for battle: Dictionary in candidate.battles:
 		if bool(battle.get("ended", false)) or bool(battle.get("finished", false)): continue
-		var groups := BattleGroups.migrate_size(repo, candidate, battle)
+		var groups := BattleGroupMigration.migrate_size(repo, candidate, battle)
 		if groups.status == "error": return groups
 		if groups.status == "deferred": result.status = "deferred"
-		var geometry := BattleGroups.migrate_geometry(repo, candidate, battle)
+		var geometry := BattleGroupMigration.migrate_geometry(repo, candidate, battle)
 		if geometry.status == "error": return geometry
 		if geometry.status == "deferred": result.status = "deferred"
 	tx.commit(["army_roster", "military_rosters", "military_cohorts", "military_migration",

@@ -34,7 +34,7 @@ func test_diagonal_deployment_uses_a_positive_step_inside_the_integer_budget() -
 	f.state.foes[f.enemy].facing_deg = 45
 	var from := _at(f, f.a)
 	f.state.day += 1
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	var delta := _at(f, f.a) - from
 	var budget := int(f.repo.bal("battle_deploy_step_m"))
 	assert_gt(delta.length_squared(), 0, "Rounding a diagonal cannot stall every daily step")
@@ -54,14 +54,14 @@ func test_unequal_installed_fronts_reach_contact_without_overlapping() -> void:
 	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
 	for day: int in 4:
 		f.state.day += 1
-		BattleGroups.deploy_day(f.repo, f.state, f.battle)
+		BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_true(BattleGroups.placement(f.repo, f.state, f.battle).ok)
 	assert_gt(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a).x, 0,
 		"Staggered 201/1000 fronts must reach actual contact at installed scale")
 	assert_gt(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.enemy).x, 0)
 	var anchors: Dictionary = f.battle.group_anchor_m.duplicate(true)
 	f.state.day += 1
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(f.battle.group_anchor_m, anchors, "Contact stays admitted instead of oscillating back to the nominal line")
 
 
@@ -70,15 +70,15 @@ func _at(f: Dictionary, code: String) -> Vector2i:
 
 func test_targets_and_two_day_approach() -> void:
 	var f := _fixture()
-	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
+	var t: Dictionary = BattleDeployment.deployment(f.repo, f.state, f.battle)
 	assert_eq(t[f.enemy], Vector2i(-70, 0))
 	assert_eq(t[f.a], Vector2i(70, 0))
 	f.state.day = 5
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(1500, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(-70, 0))
 	f.state.day = 6
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(70, 0))
 
 func test_stationary_seat_front_reserves_its_actual_occupied_radius() -> void:
@@ -97,7 +97,7 @@ func test_stationary_seat_front_reserves_its_actual_occupied_radius() -> void:
 	assert_ne(ArmyGround.seated_in(f.repo, f.state, f.a), "")
 	f.battle.place_x_m = 4000
 	f.state.day = 5
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	# Fixed front4000-927; opposing centre=4000-927-100-927=2046.
 	assert_eq(_at(f, f.a), Vector2i(4000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(2046, 0))
@@ -106,9 +106,9 @@ func test_stationary_seat_front_reserves_its_actual_occupied_radius() -> void:
 func test_admitted_deployment_axis_is_stable_during_a_side_approach() -> void:
 	var f := _fixture()
 	assert_true(BattleGroups.refresh(f.repo, f.state, f.battle))
-	var targets := BattleGroups.deployment(f.repo, f.state, f.battle)
+	var targets := BattleDeployment.deployment(f.repo, f.state, f.battle)
 	assert_true(BattleGroups.translate(f.repo, f.state, f.battle, f.a, Vector2i(0, 1000)))
-	assert_eq(BattleGroups.deployment(f.repo, f.state, f.battle), targets,
+	assert_eq(BattleDeployment.deployment(f.repo, f.state, f.battle), targets,
 		"A flanking anchor cannot rotate every other unit's deployment target")
 
 func test_abreast_clearance_uses_actual_rows_instead_of_nominal_slot_count() -> void:
@@ -126,7 +126,7 @@ func test_abreast_clearance_uses_actual_rows_instead_of_nominal_slot_count() -> 
 	f.battle.deployment_axis_deg = 0  # Hand calculation projects actual rows onto the fixedY cross-axis.
 	f.battle.groups[f.a][0].y_m = -400
 	f.battle.groups[f.a][1].y_m = 400
-	var targets := BattleGroups.deployment(f.repo, f.state, f.battle)
+	var targets := BattleDeployment.deployment(f.repo, f.state, f.battle)
 	# Actual half-widths420 and20 plus100 clear metres require540 between centres.
 	assert_eq(targets[friend].y - targets[f.a].y, 540)
 
@@ -141,7 +141,7 @@ func test_two_units_abreast_across_the_axis() -> void:
 	Personnel.replace(f.repo, f.state, f.a, 240)
 	Personnel.replace(f.repo, f.state, b, 240)
 	BattleGroups.refresh(f.repo, f.state, f.battle)
-	var t: Dictionary = BattleGroups.deployment(f.repo, f.state, f.battle)
+	var t: Dictionary = BattleDeployment.deployment(f.repo, f.state, f.battle)
 	# Each occupied width=80+2*20=120;100m gap gives centres +/-110, forward20+50=70.
 	var ys := [t[f.a].y, t[b].y]
 	ys.sort()
@@ -152,32 +152,32 @@ func test_a_withdrawal_stops_the_whole_deployment() -> void:
 	var f := _fixture()
 	f.state.regiments[f.a]["battle_retreat"] = true
 	f.state.day = 5
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(4000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(0, 0))
 	f.state.regiments[f.a].erase("battle_retreat")
 	f.state.regiments[f.a]["disengaging"] = 1
 	f.state.day = 6
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(4000, 0))
 
 func test_once_per_day_and_save_roundtrip() -> void:
 	var f := _fixture()
 	f.state.day = 5
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(1500, 0))
 	var back: Dictionary = JSON.parse_string(JSON.stringify(f.battle))
 	assert_eq(int(back.deployed_day), int(f.battle.deployed_day))
 	f.battle.erase("deployed_day")   # an old save migrates: deploys again
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(70, 0))
 
 func test_retreat_order_stops_both_sides() -> void:
 	var f := _fixture()
 	f.battle.actions = {"def": {"kind": "retreat"}}
 	f.state.day = 5
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(4000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(0, 0))
 
@@ -188,7 +188,7 @@ func test_a_step_across_water_is_not_taken() -> void:
 	f.repo.balance["army_march_grid_px"] = 1.0
 	MarchPath.use(f.repo, MarchPath.build(f.repo, 5, 1, 1000, PackedByteArray([0, 0, 255, 0, 0])))
 	f.state.day = 5
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	MarchPath.forget()
 	assert_eq(_at(f, f.a), Vector2i(4000, 0))
 	assert_eq(_at(f, f.enemy), Vector2i(-70, 0), "the defender's dry step is taken")
@@ -201,12 +201,12 @@ func test_deployment_translates_existing_rows_once() -> void:
 		{"count": 50, "role": "reserve", "x_m": 3960, "y_m": 200}]}
 	f.battle.place_y_m = 200  # The existing physical rows lie on this horizontal battle line.
 	f.state.day = 5
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(_at(f, f.a), Vector2i(1500, 0))
 	var expected := [Vector2i(1500, 200), Vector2i(1460, 200)]
 	assert_eq((f.battle.groups[f.a] as Array).map(func(row: Dictionary) -> Vector2i:
 		return Vector2i(int(row.x_m), int(row.y_m))), expected)
 	var before: Dictionary = f.battle.duplicate(true)
 	BattleGroups.refresh(f.repo, f.state, f.battle)
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(f.battle, before)

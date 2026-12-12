@@ -69,7 +69,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 ## taken it yet) or "fight" (a round fought with it in). A fought battle whose journal holds no
 ## round (an older save) counts every clear unit as fighting. Spec 2026-12-03 battle stand-off §2.
 static func unit_phase(repo: DataRepository, state: GameState, battle: Dictionary, code: String) -> String:
-	if not Msg.is_blank(BattleGroups.standing_off(repo, state, battle, code)):
+	if not Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)):
 		return "standoff" if battle.get("formed_day", {}).has(code) else "forming"
 	if int(battle.get("rounds", 0)) <= 0:
 		return "standoff"

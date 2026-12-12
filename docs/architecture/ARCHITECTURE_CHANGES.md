@@ -3146,6 +3146,29 @@ and `development_system.gd` join the files that hold no two-word string.
 - A kernel line that needs a mirrored table's words hands the code or
   `DataRepository.authored`; reading its `label` fails `test_message_guard`.
 
+## Split 4 — `battle_groups.gd` by responsibility
+
+**Date:** 2026-12-12. Issue #595.
+
+`BattleGroups` (1,134 lines) keeps a unit's groups: their sizes, layout, refresh,
+placement and motion, and how many are engaged (457 lines). The rest moved, unchanged,
+by the script in #595:
+
+| Class | Public functions now there |
+|---|---|
+| `BattleGroupMigration` | `migrate_size`, `migrate_geometry`, `onto_ground`, `overlapping`, `relayout` |
+| `BattleDeployment` | `deployment_axis`, `deployment`, `standoff_back`, `standoff_on`, `standing_off`, `meeting`, `line_offset_m`, `deploy_day` |
+
+`BattleGroupGeometry` is read-only legacy geometry, so the migration did not join it.
+Three helpers another class now calls are public (`overlapping`, `relayout`,
+`deployment_axis`). `test_message_guard`'s diagnostics list covers the two new files.
+`tools/state_golden.gd -- --days 20` prints the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `BattleGroups.<f>` for a moved function is `<Class>.<f>` (the table); run the script
+  from #595 with `groups.json`, or rename from the table.
+
 ## Per-language text 5 — the events' choices
 
 **Date:** 2026-12-12. Issue #596 (step 3c; plan recorded there first).

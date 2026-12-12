@@ -49,7 +49,7 @@ func _context(f: Dictionary) -> Dictionary:
 
 func _move(f: Dictionary) -> void:
 	f.state.day += 1
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	BattleGroups.refresh(f.repo, f.state, f.battle)
 
 func test_stationary_cavalry_attacks_without_shock() -> void:
@@ -277,7 +277,7 @@ func test_actual_battle_merge_preserves_unit_momentum_and_daily_move_guard() -> 
 	var charge: Dictionary = f.state.regiments[f.a].charge.duplicate(true)
 	assert_eq(BattleMerge.day(f.repo, f.state).size(), 1)
 	assert_eq(f.state.battles.size(), 1)
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(f.state.regiments[f.a].charge, charge)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), Vector2i(2200, 1000))
 
