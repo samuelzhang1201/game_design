@@ -147,14 +147,14 @@ func test_the_house_index_gives_the_scans_manors() -> void:
 
 
 ## Fix round 1, M4: the regiment→province index built per memo answers the
-## same as the scan (LedgerResolvers.province_now) it replaces.
+## same as the scan (LedgerLinks.province_now) it replaces.
 func test_the_regiment_province_index_matches_the_scan() -> void:
 	LedgerResolvers.begin_memo()
-	var idx := LedgerResolvers.regiment_provinces(data, s)
+	var idx := LedgerLinks.regiment_provinces(data, s)
 	LedgerResolvers.end_memo()
 	for reg: Dictionary in MapObjects.regiments_of(data, data.resolve_realm("player_realm"), s):
 		var code := String(reg["regiment_code"])
-		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerResolvers.province_now(data, s, reg), code)
+		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerLinks.province_now(data, s, reg), code)
 
 
 ## Fix round 1, M4: a manor's cached Intel subject, read within a memo,
@@ -163,9 +163,9 @@ func test_the_manor_subject_cache_matches_the_build() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell: int = MapManors.manors_of_province(data, home, s)[0]
 	LedgerResolvers.begin_memo()
-	var cached := LedgerResolvers.manor_subj(data, cell)
+	var cached := LedgerLinks.manor_subj(data, cell)
 	LedgerResolvers.end_memo()
-	assert_eq(cached, LedgerResolvers.manor_subj(data, cell))
+	assert_eq(cached, LedgerLinks.manor_subj(data, cell))
 
 
 ## Fix round 1, M4: Intel.level, cached within a memo, matches the same
@@ -173,7 +173,7 @@ func test_the_manor_subject_cache_matches_the_build() -> void:
 func test_the_intel_level_cache_matches_the_call() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell: int = MapManors.manors_of_province(data, home, s)[0]
-	var subj := LedgerResolvers.manor_subj(data, cell)
+	var subj := LedgerLinks.manor_subj(data, cell)
 	LedgerResolvers.begin_memo()
 	var cached := LedgerResolvers.intel_level(data, s, subj)
 	LedgerResolvers.end_memo()
@@ -322,21 +322,21 @@ func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 	var expected := {}
 	for id: String in ids:
 		for kind: String in ["kin", "rival", "missing"]:
-			expected[id + "|" + kind] = LedgerResolvers.relations(s, id, false, kind)
-	var members := LedgerResolvers.member(s, "house:" + family)
+			expected[id + "|" + kind] = LedgerLinks.relations(s, id, false, kind)
+	var members := LedgerLinks.member(s, "house:" + family)
 	LedgerResolvers.begin_memo()
 	for id: String in ids:
 		for kind: String in ["kin", "rival", "missing"]:
-			assert_eq(LedgerResolvers.relations(s, id, false, kind), expected[id + "|" + kind])
-	assert_eq(LedgerResolvers.member(s, "house:" + family), members)
-	assert_eq(LedgerResolvers.relations(s, "", true, "kin").size(), 2)
+			assert_eq(LedgerLinks.relations(s, id, false, kind), expected[id + "|" + kind])
+	assert_eq(LedgerLinks.member(s, "house:" + family), members)
+	assert_eq(LedgerLinks.relations(s, "", true, "kin").size(), 2)
 	LedgerResolvers.end_memo()
 	s.relationships.clear()
 	(s.characters["you"] as Character).family_name = ""
-	var remaining := LedgerResolvers.member(s, "house:" + family)
+	var remaining := LedgerLinks.member(s, "house:" + family)
 	LedgerResolvers.begin_memo()
-	assert_eq(LedgerResolvers.relations(s, "character:you", false, "kin"), [])
-	assert_eq(LedgerResolvers.member(s, "house:" + family), remaining,
+	assert_eq(LedgerLinks.relations(s, "character:you", false, "kin"), [])
+	assert_eq(LedgerLinks.member(s, "house:" + family), remaining,
 		"the next read sees changed family membership")
 	LedgerResolvers.end_memo()
 
@@ -349,16 +349,16 @@ func test_garrison_memo_matches_scan_and_expires_between_reads() -> void:
 		ids.append("town:" + town)
 	var expected := {}
 	for id: String in ids:
-		expected[id] = LedgerResolvers.garrisons(data, s, id)
+		expected[id] = LedgerFlows.garrisons(data, s, id)
 	LedgerResolvers.begin_memo()
 	for id: String in ids:
-		assert_eq(LedgerResolvers.garrisons(data, s, id), expected[id], id)
+		assert_eq(LedgerFlows.garrisons(data, s, id), expected[id], id)
 	LedgerResolvers.end_memo()
 	s.town_seat.clear()
-	var empty := LedgerResolvers.garrisons(data, s, "")
+	var empty := LedgerFlows.garrisons(data, s, "")
 	LedgerResolvers.begin_memo()
-	assert_eq(LedgerResolvers.garrisons(data, s, ""), empty,
+	assert_eq(LedgerFlows.garrisons(data, s, ""), empty,
 		"the next read sees emptied town seats")
 	for code: String in s.regiments:
-		assert_eq(LedgerResolvers.garrisons(data, s, "regiment:" + code), [])
+		assert_eq(LedgerFlows.garrisons(data, s, "regiment:" + code), [])
 	LedgerResolvers.end_memo()

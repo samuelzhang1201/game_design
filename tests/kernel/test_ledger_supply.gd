@@ -154,7 +154,7 @@ func test_a_pool_carries_its_stock_against_a_year_of_intake() -> void:
 	var months := int(data.bal("ledger_gauge_stock_months"))
 	var civ := _prop(_node(snap, "type:civil_goods"), "stock")
 	assert_eq(int(civ["value"]), 100)
-	var intake := LedgerResolvers.intake_of(data, s)
+	var intake := LedgerLinks.intake_of(data, s)
 	assert_eq(int(civ["max"]), maxi(int(intake["civil"]) * months, 1))
 	var strat := _prop(_node(snap, "type:strategic_goods"), "stock")
 	assert_eq(int(strat["value"]), 11)
