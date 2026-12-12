@@ -783,8 +783,8 @@ func _ready() -> void:
 		screen.call("enter_council")
 		if screen.has_method("start"):
 			screen.call("start", [_minister_beat(_speaker)], null)
-		if _tab >= 0 and screen.has_method("select_tab"):
-			screen.call("select_tab", _tab)
+		if _tab >= 0 and screen.get("dossier") != null:
+			screen.dossier.select_tab(_tab)
 
 
 ## The middle of a planned route's last leg, pack px, on the curve it walks
