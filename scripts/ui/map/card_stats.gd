@@ -7,15 +7,16 @@ extends RefCounted
 ## The side of a fact's icon (the trade rows use it too).
 const ICON_PX := 20.0
 
-var session: Session
+## The panel that holds this component (its session).
+var host: MapDetailPanel
 var grid_node: GridContainer
 var rates_node: VBoxContainer
 ## key -> the value Label of each fact shown.
 var cells: Dictionary = {}
 
 
-func _init(s: Session, grid: GridContainer, rates: VBoxContainer) -> void:
-	session = s
+func _init(panel: MapDetailPanel, grid: GridContainer, rates: VBoxContainer) -> void:
+	host = panel
 	grid_node = grid
 	rates_node = rates
 
@@ -34,7 +35,7 @@ func tooltip_of(key: String) -> String:
 func fill_grid(stats: Array) -> void:
 	for st: Dictionary in stats:
 		var key := String(st["key"])
-		var tip := Words.text(session.kernel.data, session.kernel.state, st["tooltip"])
+		var tip := Words.text(host.session.kernel.data, host.session.kernel.state, st["tooltip"])
 		var icon := ResourceIcon.create(key)
 		icon.name = "StatIcon_" + key
 		icon.custom_minimum_size = Vector2(ICON_PX, ICON_PX)
@@ -44,7 +45,7 @@ func fill_grid(stats: Array) -> void:
 		icon.tooltip_text = tip
 		var value := Label.new()
 		value.name = "Stat_" + key
-		value.text = Words.text(session.kernel.data, session.kernel.state, st["text"])
+		value.text = Words.text(host.session.kernel.data, host.session.kernel.state, st["text"])
 		# a warning fact (a broken or cut supply line) in the card's warning ink
 		value.theme_type_variation = &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardValue"
 		value.clip_text = true
@@ -62,8 +63,8 @@ func fill_grid(stats: Array) -> void:
 ## balance asks for it (ui_manor_card_rows).
 func as_rows(card: Dictionary) -> bool:
 	return String(card.get("kind", "")) == "manor" \
-		and session.kernel.data.bal("ui_manor_card_rows") > 0.0 \
-		and not session.kernel.data.manor_card_sections.is_empty()
+		and host.session.kernel.data.bal("ui_manor_card_rows") > 0.0 \
+		and not host.session.kernel.data.manor_card_sections.is_empty()
 
 
 ## The manor's facts as NAMED rows in the sections of
@@ -75,7 +76,7 @@ func fill_rows(stats: Array, rates: Array) -> void:
 	grid_node.columns = 1
 	# Rows sit tighter than the icon grid did: more of the card above the fold.
 	grid_node.add_theme_constant_override("v_separation", 1)
-	var sections: Array = session.kernel.data.manor_card_sections
+	var sections: Array = host.session.kernel.data.manor_card_sections
 	var placed := {}
 	var by_section: Array = []
 	for sec: Dictionary in sections:
@@ -125,7 +126,7 @@ func fill_rows(stats: Array, rates: Array) -> void:
 ## heading that says it is a month's (`per_month`), the value drops its /mo.
 func __row(st: Dictionary, per_month := false) -> HBoxContainer:
 	var key := String(st["key"])
-	var tip := Words.text(session.kernel.data, session.kernel.state, st["tooltip"])
+	var tip := Words.text(host.session.kernel.data, host.session.kernel.state, st["tooltip"])
 	var row := HBoxContainer.new()
 	row.name = "Row_" + key
 	# A one-column grid sizes its column to the widest child's MINIMUM: the
@@ -138,21 +139,21 @@ func __row(st: Dictionary, per_month := false) -> HBoxContainer:
 	icon.ready.connect(func() -> void: icon.tooltip_text = tip, CONNECT_ONE_SHOT)
 	icon.tooltip_text = tip
 	# The art is optional here (ui_manor_row_icons): the name already says it.
-	icon.visible = session.kernel.data.bal("ui_manor_row_icons") > 0.0
+	icon.visible = host.session.kernel.data.bal("ui_manor_row_icons") > 0.0
 	icon.custom_minimum_size = Vector2(ICON_PX - 2.0, ICON_PX - 2.0)
 	row.add_child(icon)
 	var name_l := Label.new()
-	name_l.text = String((session.kernel.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+	name_l.text = String((host.session.kernel.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
 	if key.begins_with("weather_"):
-		name_l.text = Words.say(session.kernel.data, session.kernel.state, "card.field.weather")
+		name_l.text = Words.say(host.session.kernel.data, host.session.kernel.state, "card.field.weather")
 	name_l.theme_type_variation = &"CardStatName"
-	name_l.custom_minimum_size = Vector2(session.kernel.data.bal("ui_manor_row_label_px"), 0)
+	name_l.custom_minimum_size = Vector2(host.session.kernel.data.bal("ui_manor_row_label_px"), 0)
 	name_l.mouse_filter = Control.MOUSE_FILTER_PASS
 	name_l.tooltip_text = tip
 	row.add_child(name_l)
 	var value := Label.new()
 	value.name = "Stat_" + key
-	var stat_text := Words.text(session.kernel.data, session.kernel.state, st["text"])
+	var stat_text := Words.text(host.session.kernel.data, host.session.kernel.state, st["text"])
 	value.text = stat_text.trim_suffix("/mo") if per_month else stat_text
 	value.theme_type_variation = &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardFigure"
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -177,10 +178,10 @@ func fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_mo
 		return
 	var target := into if into != null else rates_node
 	if headed:
-		target.add_child(MapDetailPanel.card_line(Words.say(session.kernel.data, session.kernel.state, "ui.map.card.output_month"), &"CardLabel"))
+		target.add_child(MapDetailPanel.card_line(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.card.output_month"), &"CardLabel"))
 	for r: Dictionary in rates:
 		var good := String(r["good"])
-		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.map.card.rate_tip", {"name": String(r["label"]),
+		var tip := Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.card.rate_tip", {"name": String(r["label"]),
 			"units": int(r["units"]), "gold": int(r["gold"]), "pool_name": String(r["pool"])})
 		var row := HBoxContainer.new()
 		row.name = "Rate_" + good
@@ -202,7 +203,7 @@ func fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_mo
 			pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			pic.custom_minimum_size = Vector2(ICON_PX, ICON_PX) - (Vector2(2, 2) if per_month else Vector2.ZERO)
 			if coloured == null:
-				pic.modulate = ManorBadges.tag_color(session.kernel.data, String(r.get("tag", "")))
+				pic.modulate = ManorBadges.tag_color(host.session.kernel.data, String(r.get("tag", "")))
 			pic.mouse_filter = Control.MOUSE_FILTER_PASS
 			pic.tooltip_text = tip
 			row.add_child(pic)
@@ -227,7 +228,7 @@ func fill_rates(rates: Array, into: VBoxContainer = null, headed := true, per_mo
 			rate_l.text = UiPalette.format_int(int(r["units"]))
 			rate_l.theme_type_variation = &"CardFigure"
 		else:
-			rate_l.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.rate_short", {"units": int(r["units"])})
+			rate_l.text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.card.rate_short", {"units": int(r["units"])})
 			rate_l.theme_type_variation = &"CardGood"
 		rate_l.mouse_filter = Control.MOUSE_FILTER_PASS
 		rate_l.tooltip_text = tip

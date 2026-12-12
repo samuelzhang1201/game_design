@@ -94,7 +94,7 @@ func _enter_tree() -> void:
 ## paper column's paper_theme.tres in the paper's — so the same card reads
 ## on leather and on paper with no colour set in code.
 func _ready() -> void:
-	card_painting = CardPainting.new(session, self, $Col/Painting, $Col/Painting/PaintingImage)
+	card_painting = CardPainting.new(self, $Col/Painting, $Col/Painting/PaintingImage)
 	var fade: Control = $Col/Painting/PaintingFade
 	# Its paper edges fade into the card (second critique:
 	# a cream rectangle on dark leather was a hard-edged tray).
@@ -128,8 +128,8 @@ func _ready() -> void:
 	_lines = body.get_node("Rows")
 	_hint = body.get_node("Hint")
 	_preview = body.get_node("Preview")
-	card_stats = CardStats.new(session, _stats, _rates)
-	card_slots = CardSlots.new(session, _slots, _give_order)
+	card_stats = CardStats.new(self, _stats, _rates)
+	card_slots = CardSlots.new(self, _slots, _give_order)
 	_ask = $Col/DetailAsk
 	_ask.pressed.connect(func() -> void: ask_requested.emit(_ask_text))
 	_close = $Col/Commands/DetailClose

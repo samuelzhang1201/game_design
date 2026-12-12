@@ -3347,7 +3347,9 @@ that own their nodes and state became components the panel makes in `_ready` and
 | `CardSlots` (`card_slots`) | the Slots row, the build menu and button, the panel's order giver; `fill`, `add_menu`, `menu_codes`, `select`, `building_tooltip` | `_fill_slots`, `_add_build_menu`, `build_menu`, `build_button`, `build_menu_codes`, `select_build`, `slots_row`, the slot styles |
 | `CardPainting` (`card_painting`) | the Painting box, its image and source; `show`, `fit`, `draw_fade`, `clear` | `_show_painting`, `_fit_painting`, `_draw_painting_fade`, `painting_box`, `painting_texture` |
 
-The panel's line helper is the public static `MapDetailPanel.card_line` (was `_line`),
+A component is not in the scene tree, so it keeps no session of its own: it holds its
+panel (`host`) and reads `host.session`, which the panel found as it entered the tree
+(`test_session_lookup.gd`). The panel's line helper is the public static `MapDetailPanel.card_line` (was `_line`),
 since the components write lines too. The move was made by a script (attached to #595);
 `tests/ui/test_map_detail_panel.gd` reads the components (`p.card_slots.menu`,
 `p.card_stats.text_of(key)`, …).

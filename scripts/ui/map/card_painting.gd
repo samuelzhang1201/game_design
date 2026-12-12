@@ -3,18 +3,16 @@ extends RefCounted
 ## A card's painted estate: the band over the card, cut to its scene, its
 ## edges fading into the card. MapDetailPanel makes one over its Painting box.
 
-var session: Session
-## The panel, whose size bounds the band and whose ground the fade blends into.
-var host: Control
+## The panel: its session, its size bounding the band, its ground the fade blends into.
+var host: MapDetailPanel
 var box: Control
 var image: TextureRect
 ## The painting as loaded, before the band is cut from it.
 var source: Texture2D
 
 
-func _init(s: Session, on: Control, painting_box: Control, painting_image: TextureRect) -> void:
-	session = s
-	host = on
+func _init(panel: MapDetailPanel, painting_box: Control, painting_image: TextureRect) -> void:
+	host = panel
 	box = painting_box
 	image = painting_image
 
@@ -38,7 +36,7 @@ func show(path: String) -> void:
 
 ## Four soft edges in the card's own colour, `ui_manor_painting_fade_px` deep.
 func draw_fade(on: Control) -> void:
-	var d := session.kernel.data.bal("ui_manor_painting_fade_px")
+	var d := host.session.kernel.data.bal("ui_manor_painting_fade_px")
 	var r := Rect2(Vector2.ZERO, on.size)
 	if d <= 0.0:
 		# Framed like the audience window's portrait: a gilt hairline.
@@ -70,16 +68,16 @@ func draw_fade(on: Control) -> void:
 func fit() -> void:
 	if box == null:
 		return
-	var aspect := maxf(session.kernel.data.bal("ui_manor_painting_aspect"), 0.5)
+	var aspect := maxf(host.session.kernel.data.bal("ui_manor_painting_aspect"), 0.5)
 	var w := box.size.x if box.size.x > 0.0 else host.size.x
-	var h := minf(w / aspect, host.size.y * session.kernel.data.bal("ui_manor_painting_max_share"))
+	var h := minf(w / aspect, host.size.y * host.session.kernel.data.bal("ui_manor_painting_max_share"))
 	box.custom_minimum_size = Vector2(0.0, maxf(h, 72.0))
 	if source == null:
 		return
 	var tw := float(source.get_width())
 	var th := float(source.get_height())
 	var band := minf(th, tw / aspect)
-	var y0 := clampf(th * session.kernel.data.bal("ui_manor_painting_focus_y") - band * 0.5, 0.0, th - band)
+	var y0 := clampf(th * host.session.kernel.data.bal("ui_manor_painting_focus_y") - band * 0.5, 0.0, th - band)
 	var atlas := image.texture as AtlasTexture
 	if atlas == null or atlas.atlas != source:
 		atlas = AtlasTexture.new()

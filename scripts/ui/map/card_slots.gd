@@ -8,7 +8,8 @@ const SLOT_PX := 34.0
 const SLOT_STYLE := preload("res://assets/2D/ui/panels/styles/card_slot.tres")
 const SLOT_WORK_STYLE := preload("res://assets/2D/ui/panels/styles/card_slot_work.tres")
 
-var session: Session
+## The panel that holds this component (its session).
+var host: MapDetailPanel
 var slots_node: HBoxContainer
 ## The panel's order giver: give.call(request).
 var give: Callable
@@ -16,8 +17,8 @@ var menu: OptionButton
 var button: Button
 
 
-func _init(s: Session, row: HBoxContainer, give_order: Callable) -> void:
-	session = s
+func _init(panel: MapDetailPanel, row: HBoxContainer, give_order: Callable) -> void:
+	host = panel
 	slots_node = row
 	give = give_order
 
@@ -51,33 +52,33 @@ func fill(card: Dictionary) -> void:
 			var centre := CenterContainer.new()
 			centre.add_child(icon)
 			box.add_child(centre)
-			var row: Dictionary = session.kernel.data.manor_buildings.get(code, {})
-			var label := Words.data_line(session.kernel.data, row, "label") if not row.is_empty() else code
+			var row: Dictionary = host.session.kernel.data.manor_buildings.get(code, {})
+			var label := Words.data_line(host.session.kernel.data, row, "label") if not row.is_empty() else code
 			if bool(entry["work"]):
 				# A work in progress is a GHOST of the building 
 				#a see-through box with a dashed edge and the
 				# building's art faint inside it, until the days are up.
 				box.add_theme_stylebox_override("panel", SLOT_WORK_STYLE)
 				box.draw.connect(__draw_dashed_edge.bind(box))
-				icon.modulate.a = session.kernel.data.bal("ui_slot_work_alpha")
+				icon.modulate.a = host.session.kernel.data.bal("ui_slot_work_alpha")
 				var days := Label.new()
 				days.name = "Days"
-				days.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.days_short", {"days": int(entry["days_left"])})
+				days.text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.days_short", {"days": int(entry["days_left"])})
 				days.theme_type_variation = &"CardSmall"
 				days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				column.add_child(box)
 				column.add_child(days)
 				var artisan_pct := int(entry.get("artisan_pct", 0))
-				box.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.building_artisans", {"name": label, "n": int(entry["days_left"]), "pct": artisan_pct}) if artisan_pct > 0 else Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.building", {"name": label, "n": int(entry["days_left"])})
+				box.tooltip_text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building_artisans", {"name": label, "n": int(entry["days_left"]), "pct": artisan_pct}) if artisan_pct > 0 else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.building", {"name": label, "n": int(entry["days_left"])})
 			elif (card.get("idle", {}) as Dictionary).has(code):
 				# An idle building (LEDGER M5: its inputs went unpaid) is its
 				# art dimmed with the word under it, like a work's days, and
 				# why in the tooltip ("idle: no iron").
 				var why := String(card["idle"][code])
-				icon.modulate.a = session.kernel.data.bal("ui_slot_idle_alpha")
+				icon.modulate.a = host.session.kernel.data.bal("ui_slot_idle_alpha")
 				var word := Label.new()
 				word.name = "Idle"
-				word.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.idle")
+				word.text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.idle")
 				word.theme_type_variation = &"CardWarn"
 				word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				word.tooltip_text = why
@@ -96,7 +97,7 @@ func fill(card: Dictionary) -> void:
 				cross.focus_mode = Control.FOCUS_NONE
 				cross.theme_type_variation = &"CardCross"
 				cross.custom_minimum_size = Vector2(SLOT_PX, 0)
-				cross.tooltip_text = String(a["label"]) if not Words.refuses(a.get("error", "")) else Words.text(session.kernel.data, session.kernel.state, a["error"])
+				cross.tooltip_text = String(a["label"]) if not Words.refuses(a.get("error", "")) else Words.text(host.session.kernel.data, host.session.kernel.state, a["error"])
 				cross.disabled = Words.refuses(a.get("error", ""))
 				var request := ActionRequest.make("MANOR_DEMOLISH", (a["params"] as Dictionary).duplicate())
 				cross.pressed.connect(func() -> void: give.call(request))
@@ -109,7 +110,7 @@ func fill(card: Dictionary) -> void:
 			plus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			plus.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			box.add_child(plus)
-			box.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.map.slot.empty")
+			box.tooltip_text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.slot.empty")
 			column.add_child(box)
 		slots_node.add_child(column)
 
@@ -144,23 +145,23 @@ func add_menu(builds: Array, into: Container) -> void:
 		else:
 			menu.add_item(text, i)
 		menu.set_item_metadata(i, a)
-		var err := Words.text(session.kernel.data, session.kernel.state, a.get("error", ""))
+		var err := Words.text(host.session.kernel.data, host.session.kernel.state, a.get("error", ""))
 		menu.set_item_disabled(i, err != "")
-		menu.set_item_tooltip(i, err if err != "" else building_tooltip(session.kernel.data, code))
+		menu.set_item_tooltip(i, err if err != "" else building_tooltip(host.session.kernel.data, code))
 		if err == "" and first_ok < 0:
 			first_ok = i
 	var go := Button.new()
 	go.name = "BuildButton"
-	go.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.build")
+	go.text = Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.build")
 	go.focus_mode = Control.FOCUS_NONE
 	go.theme_type_variation = &"CardCommandSmall"
 	go.text = UiPalette.command_label(go.text)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sync := func(index: int) -> void:
 		var chosen: Dictionary = menu.get_item_metadata(index) if index >= 0 else {}
-		var err := Words.text(session.kernel.data, session.kernel.state, chosen.get("error", "")) if not chosen.is_empty() else Words.say(session.kernel.data, session.kernel.state, "ui.map.nothing_to_build")
+		var err := Words.text(host.session.kernel.data, host.session.kernel.state, chosen.get("error", "")) if not chosen.is_empty() else Words.say(host.session.kernel.data, host.session.kernel.state, "ui.map.nothing_to_build")
 		go.disabled = chosen.is_empty() or err != ""
-		go.tooltip_text = err if err != "" else building_tooltip(session.kernel.data, String((chosen["params"] as Dictionary)["building"]))
+		go.tooltip_text = err if err != "" else building_tooltip(host.session.kernel.data, String((chosen["params"] as Dictionary)["building"]))
 	menu.item_selected.connect(sync)
 	menu.select(first_ok if first_ok >= 0 else 0)
 	sync.call(menu.selected)
