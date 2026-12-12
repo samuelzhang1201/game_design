@@ -235,14 +235,14 @@ func test_a_flowing_supply_line_is_laid_and_follows_its_piece() -> void:
 	if WarSupplyFlow.routes(repo, state, view.sheet_rect()).is_empty():
 		pass_test("this fixture's line does not reach the sheet")
 		return
-	var before := view.supply_mesh()
+	var before := view.supply_marks.flow_mesh()
 	assert_not_null(before, "the line is laid")
 	var piece := (view.get_node("%Pieces") as WarPieces).piece(code)
 	if piece == null:
 		return
 	piece.position += Vector3(0.05, 0, 0)
 	view.redraw_marks()   # as WarPieces asks every frame a piece is pushed
-	assert_ne(view.supply_mesh(), before, "laid again to the piece's new place")
+	assert_ne(view.supply_marks.flow_mesh(), before, "laid again to the piece's new place")
 
 
 ## a FRONT line is drawn on its own dark dashed mesh, never
@@ -257,13 +257,13 @@ func test_a_broken_supply_line_is_laid_dark_dashed() -> void:
 	if WarSupplyFlow.routes(repo, state, view.sheet_rect(), SupplyLines.FRONT).is_empty():
 		pass_test("this fixture's line does not reach the sheet")
 		return
-	assert_null(view.supply_mesh(), "no gold ribbon for a broken line")
-	assert_not_null(view.supply_broken_mesh(), "its dark dashes")
-	assert_not_null(view.supply_broken_look(), "worn from war_supply_broken.tres")
+	assert_null(view.supply_marks.flow_mesh(), "no gold ribbon for a broken line")
+	assert_not_null(view.supply_marks.broken_mesh(), "its dark dashes")
+	assert_not_null(view.supply_marks.broken_look(), "worn from war_supply_broken.tres")
 	state.supply_lines[code]["state"] = SupplyLines.FLOWING
 	view.lay_sheet(int(p["sheet"]))
 	await wait_process_frames(2)
-	assert_null(view.supply_broken_mesh(), "flowing again: no dashes")
+	assert_null(view.supply_marks.broken_mesh(), "flowing again: no dashes")
 
 
 ## (spec 2026-10-08-war-room-draw-orders rulings 10, 19):

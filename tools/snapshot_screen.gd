@@ -1619,7 +1619,7 @@ func _war_room_step() -> void:
 			var panel := view.get_node("%BoardPanel") as Node3D
 			var at := cam.unproject_position(panel.global_position) / view.window_scale()
 			_real_click(view, at)
-			print("war: board click at %s mode=%s" % [at, view.board_mode()])
+			print("war: board click at %s mode=%s" % [at, view.board.mode])
 		if _war_piece != "" and not _war_piece_clicked:
 			_war_piece_clicked = true
 			var at: Variant = view.screen_pos_of_px(view.position_of(_war_piece))
@@ -1680,7 +1680,7 @@ func _war_room_step() -> void:
 			return   # a 120 Hz display's frames: the flight to the easel is over
 		if _war_board_click.x >= 0.0:
 			_real_click(view, Vector2(view.size) * _war_board_click)
-			print("war: board mode=%s missive open=%s selected=%d" % [view.board_mode(),
+			print("war: board mode=%s missive open=%s selected=%d" % [view.board.mode,
 				_root.missive_screen().visible, _root.missive_screen().selected()])
 		if _war_plan_place:
 			var gm := screen.get_node("%GroundMenu") as PopupMenu

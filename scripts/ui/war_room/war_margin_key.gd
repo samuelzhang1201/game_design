@@ -288,7 +288,7 @@ func _draw_mark(key: String, r: Rect2, ink: Color) -> void:
 		"supply":
 			# the gold line as the table draws it (its look, war_supply_flow.tres): a
 			# dark hairline edge, the gold core, one bright streak toward the army
-			var look := _view.supply_look() if _view != null else null
+			var look := _view.supply_marks.flow_look() if _view != null else null
 			var gold: Color = look.get_shader_parameter("colour") if look != null else Color(0.86, 0.64, 0.2)
 			var edge: Color = look.get_shader_parameter("edge") if look != null else ink
 			var glow: Color = look.get_shader_parameter("glow") if look != null else Color.WHITE
@@ -298,7 +298,7 @@ func _draw_mark(key: String, r: Rect2, ink: Color) -> void:
 		"supply_broken":
 			# a broken (FRONT) line as the table draws it (war_supply_broken.tres):
 			# dark dashes stopping short of the column, a tick across where it breaks
-			var look := _view.supply_broken_look() if _view != null else null
+			var look := _view.supply_marks.broken_look() if _view != null else null
 			var dark: Color = look.get_shader_parameter("colour") if look != null else ink
 			var stop := a.lerp(b, 0.78)
 			for d: PackedVector2Array in WarSheetInk.dashed(PackedVector2Array([a, stop]), r.size.y * 0.42, r.size.y * 0.26):
