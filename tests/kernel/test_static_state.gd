@@ -13,6 +13,7 @@ const DATA := [
 	"common/art/house_arms.gd:_seats", "common/art/house_arms.gd:_textures",
 	"common/art/house_arms.gd:_borrowed", "common/art/house_arms.gd:__generation",
 	"common/art/manor_palette.gd:_edges", "common/art/manor_palette.gd:__generation",
+	"common/words/words.gd:__stories",
 	"common/art/map_palette.gd:_color_cache", "common/art/map_palette.gd:__generation",
 	"common/art/terrain_paint.gd:_mesh_cache", "common/art/terrain_paint.gd:__generation",
 	"kernel/army_split.gd:_cache",

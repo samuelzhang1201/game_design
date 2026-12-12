@@ -3315,3 +3315,21 @@ from the design note is not needed: the file is under 1,100 lines without it.
 - A new table's load goes into the `DataLoad` step of its neighbours, through
   `repo.load_if_present`.
 
+## Per-language text 6 — the events' and the prologue's prose
+
+**Date:** 2026-12-12. Issue #596 (step 4; Tommy's ruling P1; plan recorded there first).
+
+| Before | After |
+|---|---|
+| an event's title and scene: the English document's text, put into battle views, reports and letters by the kernel | `story.title` / `story.scene` messages naming the event (`StorySource.title_of`, `scene_of`); `Words.story_title` / `story_scene` read the current locale's document (`locale/<lang>/…`) and fall back to English per entry |
+| `Voicer.scene_text`, the conversation's event banner: `event_scenes` / `event_titles` | `Words.story_scene` / `story_title` |
+| `OpeningNarration`: `game_start.md` | its locale's copy when there is one (`StorySource.path_for`) |
+| — | `locale/zh/RANDOM_EVENTS.md`: EV-01's title and scene in Chinese; `test_story_languages` guards every language's documents |
+
+`Words` caches each language's documents once (`__stories`, listed in
+`test_static_state.gd`). The kernel never reads the locale.
+
+### Breaking changes for anyone with work in progress
+
+- An event title or scene the kernel hands on is a message: word it with `Words.text`.
+

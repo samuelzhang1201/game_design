@@ -618,7 +618,7 @@ func _refresh_banner() -> void:
 			# not a template key: templates.csv deliberately carries no
 			# event_<id> row — a scene and its title must not be able to
 			# drift from the document the game reads them out of.
-			text = String(session.kernel.data.event_titles.get(String(b["event"]["event_id"]), ""))
+			text = Words.story_title(session.kernel.data, String(b["event"]["event_id"]))
 			if text == "":
 				text = TemplateVoicer.line_for(session.kernel.data,
 					String(b["event"]["title_key"]), [], session.kernel.state.tick)

@@ -40,6 +40,8 @@ extends RefCounted
 ##   seat — a council seat's code, its name (council_seats.csv's label, in
 ##     the current language: data_line); trait — a character trait's code, its
 ##     name (character_traits.csv's label);
+##   story_title, story_scene — an event id, its title / its scene from the
+##     story documents in the current language (story_title, story_scene);
 ##   *_lower, *_upper — the name without the suffix, in lower / upper case;
 ##   *_from, *_to — shown as the name without the suffix, for a message that
 ##     names two of a kind (kingdom_from, kingdom_to; focus_from);
@@ -105,6 +107,36 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 	if key == "" or not __has(key + "." + column):
 		return String(row.get(column, ""))
 	return data.fill_realms(String(TranslationServer.translate(key + "." + column)))
+
+
+## An event's title from the story documents in the current language: the
+## language's document (locale/<lang>/…, StorySource) when it holds the entry,
+## else the English; "" for an event with no title.
+static func story_title(data: DataRepository, event_id: String) -> String:
+	var own := String(__story(TranslationServer.get_locale())["titles"].get(event_id, ""))
+	return data.fill_realms(own) if own != "" else String(data.event_titles.get(event_id, ""))
+
+
+## An event's scene from the story documents in the current language, as
+## story_title.
+static func story_scene(data: DataRepository, event_id: String) -> String:
+	var own := String(__story(TranslationServer.get_locale())["scenes"].get(event_id, ""))
+	return data.fill_realms(own) if own != "" else String(data.event_scenes.get(event_id, ""))
+
+
+## A language's story documents read once ("zh_CN" reads "zh_CN", else "zh"):
+## {scenes, titles}, both empty for a language with none. The files are the same
+## for every campaign.
+static var __stories: Dictionary = {}
+
+
+static func __story(locale: String) -> Dictionary:
+	if not __stories.has(locale):
+		var lang := locale if DirAccess.dir_exists_absolute(StorySource.locale_root(locale)) else locale.get_slice("_", 0)
+		var root := StorySource.locale_root(lang)
+		__stories[locale] = {"scenes": StorySource.load_all_scenes(root), "titles": StorySource.load_all_titles(root)} \
+			if lang != "" and DirAccess.dir_exists_absolute(root) else {"scenes": {}, "titles": {}}
+	return __stories[locale]
 
 
 ## A law's name in the current language (laws.csv's label, mirrored), the
@@ -206,7 +238,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "story_title", "story_scene"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -278,6 +310,10 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			return String(TranslationServer.translate("calendar.season." + id.to_lower()))
 		"rate":
 			return WorkshopSystem.rate_word(data, int(value))
+		"story_title":
+			return story_title(data, id)
+		"story_scene":
+			return story_scene(data, id)
 		"seat":
 			return data_line(data, data.seats.get(id, {"label": id}), "label")
 		"trait":
