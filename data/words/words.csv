@@ -2,3 +2,8 @@ table,field,key,columns,prefix
 templates,templates,key|trait|#,text,council.template
 council_seats,seats,seat_code,label,council.seat
 character_traits,traits,trait_code,label|notes,council.trait
+laws,laws,law_code,label,data.law
+law_effects,law_effects,law_code|value|channel|#,reason,data.law_effect
+manor_buildings,manor_buildings,building_code,label,data.building
+manor_focus,manor_focus,focus_code,label,data.focus
+ledger_governance,ledger_governance,flow_type,label,data.flow

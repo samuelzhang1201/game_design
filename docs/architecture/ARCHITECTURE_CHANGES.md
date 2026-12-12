@@ -3121,3 +3121,28 @@ reader outside the memo's own functions now goes through `memo_active`, `memo_ha
   a moved `_reader` drops its underscore; run the script from #595 with `ledger.json`.
 - Code outside `ledger_resolvers.gd` reads the memo through its public functions.
 
+## Per-language text 4 — laws, buildings, focuses and flows
+
+**Date:** 2026-12-12. Issue #596 (step 3b; its plan recorded there first).
+
+| Before | After |
+|---|---|
+| the names of laws, buildings, focuses and governed flows, and a law effect's reason: English in every language, put into kernel messages by `MapObjects`, `LawEffects`, `EventEffects` | mirrored (`data.law.*`, `data.building.*`, `data.focus.*`, `data.flow.*`, `data.law_effect.*`); the kernel hands codes (`building`, `focus`, `law_label` params, `building_upper`, `focus_upper`) and a mirrored cell as `DataRepository.authored(row, column)` |
+| `LawEffects.once_lines`: an English sentence built with `%s` | `law.reason.once` / `law.reason.once_tenths` |
+| `GameShell`'s build milestone news: an English sentence | `ui.news.build_milestone` |
+| the manor card's focus stat: the focus's label as text | a message (`card.focus`); the detail panel words a stat's text |
+| `Words` | `data_line` for `building`, `prereq`, `focus`, `flow`, `law`, `law_label` and a land token's focus; `Words.law_label`; the `*_upper` suffix |
+
+Unused locals holding labels in `ActionSystem` and `MissiveWriter` are gone, and
+`ActionSystem._catch` drops its unused `label`. `test_message_guard` gains a scan: no
+kernel script but the loader reads the label of a mirrored table's row; `law_effects.gd`
+and `development_system.gd` join the files that hold no two-word string.
+
+### Breaking changes for anyone with work in progress
+
+- `card.estate*` take `focus` (a code), `card.work` and `card.building_idle` take
+  `building`, `card.order.work/build/hurry` take `focus_upper` / `building_upper`,
+  `court.effect_law*` take `law_label`; a manor card's `works` rows have no `label`.
+- A kernel line that needs a mirrored table's words hands the code or
+  `DataRepository.authored`; reading its `label` fails `test_message_guard`.
+
