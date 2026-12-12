@@ -49,7 +49,7 @@ func _manor(s: GameState, controlled: bool, least: int, far_km := 0.0) -> int:
 		for cell: int in cells:
 			if MapManors.burg_of(repo, cell) != "" or _month(s, cell) < least:
 				continue
-			if far_km > 0.0 and _near_mine(s, EnemyAi.target_point_m(repo, "manor", str(cell)), far_km):
+			if far_km > 0.0 and _near_mine(s, EnemyTargets.target_point_m(repo, "manor", str(cell)), far_km):
 				continue
 			return cell
 	return -1
@@ -78,7 +78,7 @@ func _place(s: GameState, code: String, at: Vector2i, order: String) -> void:
 
 ## `host` in RAID on manor `cell`, every column of it standing on the manor.
 func _raid(s: GameState, host: String, cell: int) -> void:
-	var at := EnemyAi.target_point_m(repo, "manor", str(cell))
+	var at := EnemyTargets.target_point_m(repo, "manor", str(cell))
 	for c: String in EnemyAi.regiments_of(s, host):
 		_place(s, c, at, ArmySystem.ORDER_GARRISON)
 	var mind: Dictionary = s.ai_hosts[host]
@@ -158,7 +158,7 @@ func test_no_take_off_the_target_or_in_a_battle_or_out_of_raid() -> void:
 	var h := _host("raider")
 	var cell := _manor(s, false, 100)
 	_raid(s, h, cell)
-	var far := EnemyAi.target_point_m(repo, "manor", str(cell)) + Vector2i(40_000, 0)
+	var far := EnemyTargets.target_point_m(repo, "manor", str(cell)) + Vector2i(40_000, 0)
 	for c: String in EnemyAi.regiments_of(s, h):
 		_place(s, c, far, ArmySystem.ORDER_GARRISON)
 	assert_eq(RaidSystem.day_take(repo, s, h), 0, "no column at the manor: nothing taken")
@@ -418,7 +418,7 @@ func test_a_host_that_stripped_its_manor_chooses_again() -> void:
 	s.day += 1
 	EnemyAi.think(repo, s, h)
 	assert_ne(String(s.ai_hosts[h]["target_id"]), str(cell), "never the manor it stripped")
-	for c: Dictionary in EnemyAi.candidates(repo, s, h):
+	for c: Dictionary in EnemyTargets.candidates(repo, s, h):
 		assert_ne(int(c["cell"]), cell, "a stripped manor is no candidate")
 
 
@@ -566,7 +566,7 @@ func _open_town(s: GameState) -> String:
 		var b: Dictionary = repo.burgs[t]
 		if MapOwnership.owner_of(repo, s, String(b.get("province_code", ""))) != player:
 			continue
-		var cell := EnemyAi.target_cell(repo, s, "town", String(t))
+		var cell := EnemyTargets.target_cell(repo, s, "town", String(t))
 		if cell < 0 or not EnemyAi.garrison_of(repo, s, String(t)).is_empty() or _month(s, cell) < 100:
 			continue
 		return String(t)
@@ -584,10 +584,10 @@ func test_a_town_is_raided_through_its_own_manor_from_inside_its_reach() -> void
 	var h := _host("raider")
 	var town := _open_town(s)
 	assert_ne(town, "", "the realm has an open town worth raiding")
-	var cell := EnemyAi.target_cell(repo, s, "town", town)
+	var cell := EnemyTargets.target_cell(repo, s, "town", town)
 	var reach_km := float(repo.army_town_reach.get(String((repo.burgs[town] as Dictionary).get("group", "")), 0.0))
 	assert_gt(reach_km, 0.5, "the town's reach is wider than the contact distance set here")
-	var at := EnemyAi.target_point_m(repo, "town", town) + Vector2i(int(reach_km * 1000.0) - 100, 0)
+	var at := EnemyTargets.target_point_m(repo, "town", town) + Vector2i(int(reach_km * 1000.0) - 100, 0)
 	for c: String in EnemyAi.regiments_of(s, h):
 		_place(s, c, at, ArmySystem.ORDER_GARRISON)
 	var mind: Dictionary = s.ai_hosts[h]
@@ -610,7 +610,7 @@ func test_a_town_is_raided_through_its_own_manor_from_inside_its_reach() -> void
 	# a column further out than the reach takes nothing
 	var s2 := SuiteData.campaign(repo, 11)
 	for c: String in EnemyAi.regiments_of(s2, h):
-		_place(s2, c, EnemyAi.target_point_m(repo, "town", town) + Vector2i(maxi(int(reach_km * 1000.0), int(repo.bal("army_spread_reach_m"))) + 500, 0),
+		_place(s2, c, EnemyTargets.target_point_m(repo, "town", town) + Vector2i(maxi(int(reach_km * 1000.0), int(repo.bal("army_spread_reach_m"))) + 500, 0),
 			ArmySystem.ORDER_GARRISON)
 	s2.ai_hosts[h]["mode"] = "RAID"
 	s2.ai_hosts[h]["target_kind"] = "town"

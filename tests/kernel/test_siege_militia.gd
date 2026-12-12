@@ -114,7 +114,7 @@ func _crown_town() -> Dictionary:
 	mind["mode"] = "SIEGE"
 	mind["target_kind"] = "town"
 	mind["target_id"] = town
-	EnemyAi.ensure_deployments(repo, s)
+	EnemyHostMarch.ensure_deployments(repo, s)
 	# the hand-set mind reads as an old save's (its `assault` key): forget that
 	# conversion, so the siege opens as a fresh one does
 	s.sieges.clear()

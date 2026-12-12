@@ -378,7 +378,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 			first_mine = _first_mine(state, e)
 	var head: Dictionary = at.get(first_battle, {})
 	if head.is_empty() and siege_town != "":
-		var town_m := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, siege_town)
+		var town_m := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, siege_town)
 		head = {"town": siege_town, "place_x_m": town_m.x, "place_y_m": town_m.y}
 	if head.is_empty() and not raid_at.is_empty():
 		head = {"town": "", "place_x_m": int(raid_at["place_x_m"]), "place_y_m": int(raid_at["place_y_m"])}
@@ -549,7 +549,7 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		var mind: Dictionary = state.ai_hosts.get(host, {})
 		var at_m := _host_at_m(repo, state, host)
 		if mode in ["DEPLOYING", "SIEGE", "RAID"] and String(mind.get("target_id", "")) != "":
-			at_m = EnemyAi.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+			at_m = EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
 			seen_close = true
 		var at := ArmyRoute.metres_to_pack(repo, at_m)
 		if facts.is_empty():

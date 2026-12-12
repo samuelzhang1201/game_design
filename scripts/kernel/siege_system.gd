@@ -110,7 +110,7 @@ static func lead_of(repo: DataRepository, state: GameState, town: String) -> Str
 
 ## The kingdom that occupies manor `cell` (took it with a town and holds it,
 ## GameState.occupations), "" for none — such a manor is no target of the
-## crown's (EnemyAi.target_held).
+## crown's (EnemyTargets.target_held).
 static func occupier_of(state: GameState, cell: int) -> String:
 	var key := str(cell)
 	for town: String in state.occupations:
@@ -227,7 +227,7 @@ static func side_label(repo: DataRepository, state: GameState, id: String) -> Va
 static func at_town(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	if Units.record(state, code).is_empty():
 		return false
-	var at := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var reach := maxi(int(round(repo.bal("battle_contact_km") * 1000.0)),
 		int(round(float(repo.army_town_reach.get(String((repo.burgs.get(town, {}) as Dictionary).get("group", "")), 0.0)) * 1000.0)))
 	if ArmyGround.clearance_on(repo):
@@ -358,7 +358,7 @@ static func news(events: Array) -> Array:
 ## after a siege_fallen, its cost (DefeatSystem.on_town_lost: defeat_town_lost).
 static func settle_day(repo: DataRepository, state: GameState, battle_events: Array = []) -> Array:
 	var events: Array = []
-	EnemyAi.ensure_deployments(repo, state, events)
+	EnemyHostMarch.ensure_deployments(repo, state, events)
 	if state.ai_hosts.is_empty():
 		events.append_array(TownMilitia.stand_down(repo, state))
 		events.append_array(TownMilitia.send_back(repo, state))
@@ -433,7 +433,7 @@ static func capture(repo: DataRepository, state: GameState, host_code: String, e
 	var mind: Dictionary = state.ai_hosts[host_code]
 	var town := String(mind.get("target_id", ""))
 	if not active(repo, state, host_code) or String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN \
-			or not EnemyAi.target_held(repo, state, EnemyAi.KIND_TOWN, town):
+			or not EnemyTargets.target_held(repo, state, EnemyAi.KIND_TOWN, town):
 		return {}
 	if garrison_fit(repo, state, town) == 0 and not _at_gate(repo, state, town, besiegers(repo, state, town)):
 		return {}
@@ -467,14 +467,14 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 			events.append(BattleRetreat.call_off(state, int(bt["id"]), repo, winner))
 	var garrison := defenders_of(repo, state, town)
 	# the town's month, read before its manors move (the sack's measure)
-	var month := RaidSystem.month_of(repo, state, EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, town)) \
+	var month := RaidSystem.month_of(repo, state, EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)) \
 		if attacker == player else 0
 	var reason: Variant = _occupy(repo, state, town, attacker, defender, by, lead)
 	var gains := {"opinion": [], "sack": 0}
 	if attacker == player and String((state.occupations.get(town, {}) as Dictionary).get("occupier", "")) == player:
 		# a fresh occupation of a foreign town (a retake ends the occupation instead)
 		gains = occupation_gains(repo, state, town, defender, units, month)
-	var at := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var out := 0
 	for p: String in garrison:
 		# a militia marches nowhere: it stands down once the record is gone
@@ -609,18 +609,18 @@ static func _give_back(repo: DataRepository, state: GameState, town: String, rea
 	state.occupations.erase(town)
 
 
-## The manors a capture of `town` takes: its own manor (EnemyAi.target_cell)
+## The manors a capture of `town` takes: its own manor (EnemyTargets.target_cell)
 ## and its province's manors whose centre lies within siege_capture_radius_km
 ## of the town's point, excluding other towns' own manors, in cell order.
 static func taken_cells(repo: DataRepository, state: GameState, town: String) -> Array:
 	var b: Dictionary = repo.burgs.get(town, {})
-	var at := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	var r := int(round(repo.bal("siege_capture_radius_km") * 1000.0))
-	var own := EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
+	var own := EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
 	var other_towns := {}
 	for other: String in repo.burgs:
 		if other != town:
-			other_towns[EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, other)] = true
+			other_towns[EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, other)] = true
 	var out: Array = []
 	for cell: int in MapManors.manors_of_province(repo, String(b.get("province_code", "")), state):
 		var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
@@ -709,7 +709,7 @@ static func _siege_day(repo: DataRepository, state: GameState, lead: String, id:
 			_crown_lifted(repo, state, id, "lost", events)
 			return
 	elif String(mind.get("target_kind", "")) != EnemyAi.KIND_TOWN \
-			or not EnemyAi.target_held(repo, state, EnemyAi.KIND_TOWN, town):
+			or not EnemyTargets.target_held(repo, state, EnemyAi.KIND_TOWN, town):
 		# the town is no longer the crown's: nothing to besiege, nothing to take
 		for x: String in hosts:
 			_go_home(repo, state, x, WITHDRAW, "the town is no longer the enemy's to take", events)
@@ -827,7 +827,7 @@ static func _hold_day(repo: DataRepository, state: GameState, h: String, events:
 	var why := ""
 	var occ := occupation_of_host(state, h)
 	var house := String(occ.get("house", ""))
-	var cell := EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
+	var cell := EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
 	if house != "" and cell >= 0 and (occ["cells"] as Dictionary).has(str(cell)) \
 			and MapManors.owner_of(repo, state, cell) != house:
 		why = "the town was taken back"
@@ -845,7 +845,7 @@ static func _hold_day(repo: DataRepository, state: GameState, h: String, events:
 ## <the crown's army> left <town>"), told once as siege_ours_liberated.
 static func _crown_hold_day(repo: DataRepository, state: GameState, town: String, events: Array) -> void:
 	var occ: Dictionary = state.occupations[town]
-	var cell := EnemyAi.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
+	var cell := EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, town)
 	var why := ""
 	if cell >= 0 and (occ["cells"] as Dictionary).has(str(cell)) \
 			and MapManors.owner_of(repo, state, cell) != String(occ["house"]):

@@ -69,7 +69,7 @@ func _occupied() -> Dictionary:
 	mind["mode"] = "SIEGE"
 	mind["target_kind"] = "town"
 	mind["target_id"] = town
-	EnemyAi.ensure_deployments(repo, s)
+	EnemyHostMarch.ensure_deployments(repo, s)
 	var before := {}
 	for cell: int in SiegeSystem.taken_cells(repo, s, town):
 		before[cell] = MapManors.owner_of(repo, s, cell)
@@ -210,7 +210,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 		assert_eq(_last_reason(s, cell), back, "the liberation's reason")
 	assert_false(s.occupations.has(town), "no longer occupied")
 	assert_eq(SiegeRecord.of_town(s, town), "", "the siege is over")
-	assert_true(EnemyAi.target_held(repo, s, "town", town), "the crown's again")
+	assert_true(EnemyTargets.target_held(repo, s, "town", town), "the crown's again")
 	assert_eq(String(s.ai_hosts[f.main]["mode"]), "RETREAT", "the occupier goes home")
 	assert_eq(ev.filter(func(e: Dictionary) -> bool:
 		return String(e.get("type", "")) == "host_mode" and String(e["host"]) == f.main \

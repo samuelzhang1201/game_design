@@ -52,7 +52,7 @@ func _host(role: String) -> String:
 
 
 func _town_m(town: String) -> Vector2i:
-	return EnemyAi.target_point_m(repo, "town", town)
+	return EnemyTargets.target_point_m(repo, "town", town)
 
 
 func _place(s: GameState, code: String, at: Vector2i, order: String) -> void:
@@ -378,7 +378,7 @@ func test_recapture_refunds_nothing() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	s.metrics["treasury"] = 10000.0
 	var town := _besiege(s, main)
-	var cell := EnemyAi.target_cell(repo, s, "town", town)
+	var cell := EnemyTargets.target_cell(repo, s, "town", town)
 	var was := MapManors.owner_of(repo, s, cell)
 	SiegeRecord.ensure_for(repo, s, main)["progress"] = 1000
 	SiegeSystem.settle_day(repo, s, [])
