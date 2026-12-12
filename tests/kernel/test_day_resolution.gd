@@ -95,7 +95,7 @@ func test_completed_work_is_never_replayed_across_encounter_save() -> void:
 	repo.balance["artisan_speed_cap_permille"] = 0
 	var cells := MapManors.manors_of_house(repo, s, MapManors.crown(s), repo.resolve_realm("player_realm"))
 	var cell := int(cells[0])
-	assert_true(MapManors.start_work(repo, s, cell, "palisade", "test construction"))
+	assert_true(ManorBuildings.start_work(repo, s, cell, "palisade", "test construction"))
 	var blocked := _resolve(engine, s)
 	assert_eq(int(s.manor_works[str(cell)][0]["done"]), 1000)
 	s = Scenario.roundtrip(s)

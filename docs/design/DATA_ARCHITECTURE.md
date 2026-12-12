@@ -157,7 +157,7 @@ flowchart TD
 要点：
 
 - 改了参与烘焙的表（`map3d_bake.csv`、`map3d_fields.csv`、`map3d_houses.csv`），要重跑 `build_pack.sh`。
-- **地面上的田地图案是构建期按庄园的开局默认产业烘焙的**（`export_manor_land.gd` 写出 `MapManors.default_focus`）。玩家后来改产业，经济会变，地面不会变。
+- **地面上的田地图案是构建期按庄园的开局默认产业烘焙的**（`export_manor_land.gd` 写出 `ManorFocus.default_focus`）。玩家后来改产业，经济会变，地面不会变。
 
 ### 3.2 运行期：一天和一个月
 
@@ -165,7 +165,7 @@ flowchart TD
 
 **每一天**（`TickEngine.advance_day`），按这个顺序：
 
-1. `MapManors.advance_works`：工程推进，完工的进 `manor_buildings`。
+1. `ManorBuildings.advance_works`：工程推进，完工的进 `manor_buildings`。
 2. `ArmyMarch.march_day`：部队行军，到达目的地自动驻防。
 3. `CourierSystem.ride_day`：信使在部队行军之后走，当天送到的命令从次日起执行。
 4. `SupplyLines.day_step`：城镇给驻扎的部队补满携带量；补给线的状态、截断、送达与运费。

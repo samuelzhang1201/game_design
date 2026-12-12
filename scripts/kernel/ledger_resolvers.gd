@@ -344,7 +344,7 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 		"artisans":
 			for code: String in MapManors.controlled_provinces(repo, state):
 				out.append({"id": "artisans:" + code,
-					"strain": MapManors.work_speed_permille(repo, state, code) - 1000})
+					"strain": ManorBuildings.work_speed_permille(repo, state, code) - 1000})
 		"markets":
 			for m: String in MarketSystem.realm_markets(repo, state):
 				out.append({"id": "market:" + m, "strain": MarketSystem.market_value(repo, m, "civil")
@@ -414,9 +414,9 @@ static func _label_of_raw(repo: DataRepository, state: GameState, id: String) ->
 			# still in work is named as a work (M5: the artisans raise it)
 			if b.is_empty() or not repo.manors.has(cell):
 				return ""
-			if MapManors.has_building(state, cell, rest.get_slice(":", 1)):
+			if ManorBuildings.has_building(state, cell, rest.get_slice(":", 1)):
 				return Msg.make("ledger.label.building", {"building": rest.get_slice(":", 1), "manor": cell})
-			if MapManors.is_building(state, cell, rest.get_slice(":", 1)):
+			if ManorBuildings.is_building(state, cell, rest.get_slice(":", 1)):
 				return Msg.make("ledger.label.building_in_work", {"building": rest.get_slice(":", 1), "manor": cell})
 			return ""
 		"artisans":

@@ -71,7 +71,7 @@ static func own_supply(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var fed: Dictionary = line["fed"]
 	var left: Dictionary = (line["units"] as Dictionary).duplicate()
 	var out: Dictionary = {}
-	var standing: Array = MapManors.buildings_of(state, cell)
+	var standing: Array = ManorBuildings.buildings_of(state, cell)
 	standing.sort()
 	for code: String in standing:
 		if not repo.building_inputs.has(code):

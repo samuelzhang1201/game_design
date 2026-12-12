@@ -25,7 +25,7 @@ static func cells(repo: DataRepository, state: GameState) -> Array:
 ## a cell with no war workshop standing — a rate never outlives its
 ## workshop (final review), whatever the state still holds.
 static func rate_of(state: GameState, cell: int) -> int:
-	if not BUILDING in MapManors.buildings_of(state, cell):
+	if not BUILDING in ManorBuildings.buildings_of(state, cell):
 		return 1000
 	return int(state.workshop_rate.get(str(cell), 1000))
 
@@ -38,7 +38,7 @@ static func set_rate(state: GameState, cell: int, rate: int) -> void:
 
 
 ## Forget a cell's rate: its workshop is pulled down, or its manor has left
-## the crown (MapManors.demolish / set_owner).
+## the crown (ManorBuildings.demolish / set_owner).
 static func forget(state: GameState, cell: int) -> void:
 	state.workshop_rate.erase(str(cell))
 

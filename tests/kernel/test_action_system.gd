@@ -182,16 +182,16 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 	assert_eq(sys.validate(build, s), Msg.ok())
 	sys.execute(build, s)
 	# Begun, not standing: the mill takes its build_days.
-	assert_eq(MapManors.buildings_of(s, cell), [])
-	assert_true(MapManors.is_building(s, cell, "mill"))
+	assert_eq(ManorBuildings.buildings_of(s, cell), [])
+	assert_true(ManorBuildings.is_building(s, cell, "mill"))
 	# The lord's own civil goods pay for the work; only the
 	# surveyor's fee leaves the crown's chest.
 	assert_almost_eq(s.metrics["treasury"], before - 1.0, 0.001)
 	assert_almost_eq(s.metrics["lord_civil"], grain_before - float(data.manor_buildings["mill"]["civil_cost"]), 0.001)
 	assert_eq(Msg.key_of(sys.validate(build, s)), "order.refused.building_underway")
 	s.tick += int(ceili(float(data.manor_buildings["mill"]["build_days"]) / float(Calendar.DAYS_PER_TICK))) + 1
-	assert_eq(MapManors.advance_works(data, s), [{"cell": cell, "building": "mill"}])
-	assert_eq(MapManors.buildings_of(s, cell), ["mill"])
+	assert_eq(ManorBuildings.advance_works(data, s), [{"cell": cell, "building": "mill"}])
+	assert_eq(ManorBuildings.buildings_of(s, cell), ["mill"])
 	assert_eq(Msg.key_of(sys.validate(build, s)), "order.refused.building_exists")
 	# Sell it back: the house takes it, the crown gets the sell-back price
 	# less the notary's fee.
@@ -204,7 +204,7 @@ func test_selling_and_building_need_a_crown_manor() -> void:
 	assert_eq(MapManors.owner_of(data, s, cell), house)
 	assert_almost_eq(s.metrics["lord_gold"], purse + price, 0.001, "the sale goes to the lord's purse")
 	assert_almost_eq(s.metrics["treasury"], before - 2.0, 0.001, "the notary's fee to the crown's")
-	assert_eq(MapManors.buildings_of(s, cell), ["mill"], "the mill goes with the land")
+	assert_eq(ManorBuildings.buildings_of(s, cell), ["mill"], "the mill goes with the land")
 
 func test_seizing_is_gated_and_costs_legitimacy_unrest_and_the_houses_regard() -> void:
 	var cell := _foreign_manor()
@@ -260,10 +260,10 @@ func test_building_needs_a_province_the_crown_controls() -> void:
 func test_turning_a_manor_to_a_chief_good() -> void:
 	var cell := _crown_manor()
 	assert_true(MapManors.crown_controls(data, s, MapManors.province_of(data, cell)))
-	var allowed := MapManors.focuses_for(data, cell)
+	var allowed := ManorFocus.focuses_for(data, cell)
 	assert_gt(allowed.size(), 1, "the capital's land allows a choice")
-	var working := MapManors.focus_of(data, s, cell)
-	assert_eq(working, MapManors.default_focus(data, cell), "the default follows the terrain")
+	var working := ManorFocus.focus_of(data, s, cell)
+	assert_eq(working, ManorFocus.default_focus(data, cell), "the default follows the terrain")
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_FOCUS", {"manor": cell, "focus": working}), s)),
 		"order.refused.focus_already")
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_FOCUS", {"manor": cell, "focus": "moon_dust"}), s)),
@@ -277,7 +277,7 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 	assert_eq(sys.validate(req, s), Msg.ok())
 	var out := sys.execute(req, s)
 	assert_true(out["ok"])
-	assert_eq(MapManors.focus_of(data, s, cell), target)
+	assert_eq(ManorFocus.focus_of(data, s, cell), target)
 	assert_almost_eq(s.metrics["lord_gold"],
 		1000.0 - float(data.manor_focus[target]["switch_cost_gold"]), 0.001,
 		"the switch cost from the lord's purse")
@@ -290,7 +290,7 @@ func test_turning_a_manor_to_a_chief_good() -> void:
 	s.metrics["lord_gold"] = 100000.0
 	sys.execute(ActionRequest.make("MANOR_BUY", {"manor": foreign}), s)
 	if not MapManors.crown_controls(data, s, MapManors.province_of(data, foreign)):
-		var f_allowed := MapManors.focuses_for(data, foreign)
+		var f_allowed := ManorFocus.focuses_for(data, foreign)
 		if f_allowed.size() > 1:
 			assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_FOCUS",
 				{"manor": foreign, "focus": String(f_allowed[1])}), s)), "order.refused.manor_province_uncontrolled")
@@ -302,20 +302,20 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 	var cell := _crown_manor()
 	s.metrics["treasury"] = 100000.0
 	s.metrics["lord_civil"] = 100000.0
-	var slots := MapManors.slots_of(data, cell)
+	var slots := ManorBuildings.slots_of(data, cell)
 	# Only what this ground takes with nothing yet standing: a building
 	# whose prerequisite is missing (the abbey before its chapel) is refused,
 	# and ActionSystem.execute asserts on a refused request.
 	var codes: Array = []
 	for code: String in data.manor_buildings.keys():
-		if Msg.is_ok(MapManors.building_blocked(data, s, cell, code)):
+		if Msg.is_ok(ManorBuildings.building_blocked(data, s, cell, code)):
 			codes.append(code)
 	codes.sort()
 	assert_gt(codes.size(), slots, "more kinds of building the ground takes than room")
 	for i in slots:
 		var built := sys.execute(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[i]}), s)
 		assert_true(built["ok"])
-	assert_eq(MapManors.free_slots(data, s, cell), 0)
+	assert_eq(ManorBuildings.free_slots(data, s, cell), 0)
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[slots]}), s)),
 		"order.refused.manor_no_room")
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[slots]}), s)),
@@ -338,14 +338,14 @@ func test_building_needs_a_free_slot_and_can_be_pulled_down() -> void:
 		if String(e.get("metric", "")) == "lord_civil":
 			said = Words.text(data, s, e.get("reason", ""))
 	assert_string_contains(said, "the timber and stone of the")
-	assert_false(MapManors.is_building(s, cell, codes[0]))
-	assert_eq(MapManors.free_slots(data, s, cell), 1)
+	assert_false(ManorBuildings.is_building(s, cell, codes[0]))
+	assert_eq(ManorBuildings.free_slots(data, s, cell), 1)
 	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": codes[slots]}), s), Msg.ok())
 	# A standing building comes down the same way.
-	assert_true(MapManors.build(data, s, cell, codes[0], "test: stood"))
-	assert_eq(MapManors.free_slots(data, s, cell), 0)
+	assert_true(ManorBuildings.build(data, s, cell, codes[0], "test: stood"))
+	assert_eq(ManorBuildings.free_slots(data, s, cell), 0)
 	assert_true(sys.execute(ActionRequest.make("MANOR_DEMOLISH", {"manor": cell, "building": codes[0]}), s)["ok"])
-	assert_false(MapManors.has_building(s, cell, codes[0]))
+	assert_false(ManorBuildings.has_building(s, cell, codes[0]))
 	assert_string_contains(Words.text(data, s, s.manor_log[-1]["reason"]), "pulled down")
 
 ## GOODS_BUY / GOODS_SELL (spec §5): the treasury buys a pool's goods at
@@ -396,9 +396,9 @@ func test_building_spends_civil_goods_and_rushing_spends_gold() -> void:
 	var per_day := int(data.bal("build_rush_gold_per_day"))
 	t = int(s.metrics["treasury"])
 	var purse := int(s.metrics["lord_gold"])
-	var left := MapManors.work_days_left(data, s, cell, "palisade")
+	var left := ManorBuildings.work_days_left(data, s, cell, "palisade")
 	assert_true(sys.execute(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "palisade", "days": 5}), s)["ok"])
-	assert_eq(MapManors.work_days_left(data, s, cell, "palisade"), left - 5)
+	assert_eq(ManorBuildings.work_days_left(data, s, cell, "palisade"), left - 5)
 	assert_eq(int(s.metrics["lord_gold"]), purse - 5 * per_day, "the lord pays the masons")
 	assert_eq(int(s.metrics["treasury"]), t - int(OrderCosts.gold_of(data, "MANOR_RUSH")))
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("MANOR_RUSH", {"manor": cell, "building": "chapel", "days": 1}), s)), "order.refused.rush_no_work")
@@ -441,26 +441,26 @@ func test_buildings_need_their_land_and_their_prerequisites() -> void:
 	# A quay needs the coast: find the crown's inland manor, or skip the check.
 	var inland := -1
 	for c: int in MapManors.manors_of_house(data, s, MapManors.crown(s), data.resolve_realm("player_realm")):
-		if not MapManors.is_coastal(data, c):
+		if not ManorFocus.is_coastal(data, c):
 			inland = c
 			break
 	if inland >= 0:
 		var quay := Msg.make("order.refused.building_needs_land", {"building": "fishing_quay",
 			"land": String(data.manor_buildings["fishing_quay"]["land"])})
-		assert_eq(MapManors.building_blocked(data, s, inland, "fishing_quay"), quay)
+		assert_eq(ManorBuildings.building_blocked(data, s, inland, "fishing_quay"), quay)
 		assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD",
 			{"manor": inland, "building": "fishing_quay"}), s), quay, "the order refuses it too")
 	# A market needs a manor house standing.
 	var first := Msg.make("order.refused.building_needs_first", {"building": "market", "prereq": "manor_house"})
-	assert_eq(MapManors.building_blocked(data, s, cell, "market"), first)
+	assert_eq(ManorBuildings.building_blocked(data, s, cell, "market"), first)
 	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "market"}), s), first)
-	assert_true(MapManors.build(data, s, cell, "manor_house", "test: stood"))
-	assert_eq(MapManors.building_blocked(data, s, cell, "market"), Msg.ok(), "with the hall up, the market may rise")
+	assert_true(ManorBuildings.build(data, s, cell, "manor_house", "test: stood"))
+	assert_eq(ManorBuildings.building_blocked(data, s, cell, "market"), Msg.ok(), "with the hall up, the market may rise")
 	assert_eq(sys.validate(ActionRequest.make("MANOR_BUILD", {"manor": cell, "building": "market"}), s), Msg.ok())
 	# The land's words read right, and every token kind is understood.
-	assert_true(MapManors.land_allows(data, s, cell, "any"))
-	assert_true(MapManors.land_allows(data, s, cell, "focus:" + MapManors.focus_of(data, s, cell)))
-	assert_false(MapManors.land_allows(data, s, cell, "focus:moon_dust"))
+	assert_true(ManorBuildings.land_allows(data, s, cell, "any"))
+	assert_true(ManorBuildings.land_allows(data, s, cell, "focus:" + ManorFocus.focus_of(data, s, cell)))
+	assert_false(ManorBuildings.land_allows(data, s, cell, "focus:moon_dust"))
 	# Every building yields something: goods, or a bonus or a monthly effect.
 	for code: String in data.manor_buildings:
 		var row: Dictionary = data.manor_buildings[code]
@@ -473,5 +473,5 @@ func test_buildings_need_their_land_and_their_prerequisites() -> void:
 		# instead (spec 2026-09-30-ledger-supply-design §2).
 		yields = yields or code == WorkshopSystem.BUILDING
 		assert_true(yields, "%s yields something" % code)
-		for p in MapManors.building_prereqs(data, code):
+		for p in ManorBuildings.building_prereqs(data, code):
 			assert_true(data.manor_buildings.has(p), "%s needs %s, a real building" % [code, p])

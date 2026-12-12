@@ -17,7 +17,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 	_able_honest_governors()
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
 	# the supply lines are the regiments' own now: the first land regiment
 	# runs one (spec 2026-10-07-army-supply-lines)

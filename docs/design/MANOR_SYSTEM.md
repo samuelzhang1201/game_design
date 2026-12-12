@@ -172,7 +172,7 @@ where §5c allows; BUILD and FOCUS need a province the crown controls.
 Every manor works one **chief good** (`data/economy/manor_focus.csv`, twelve rows):
 a focus is allowed by the cell's biome (and, for fisheries, a sea
 neighbour). The default **follows the terrain** (2026-09-14,
-`MapManors.default_focus`): the focus whose `default_on` claims the cell —
+`ManorFocus.default_focus`): the focus whose `default_on` claims the cell —
 `coast`, `peak` (height ≥ `manor_focus_peak_height`, 63), `high` (≥
 `manor_focus_high_height`, 52) or a biome id, a coast claim outranking a
 peak, a peak the high ground, any of those a biome, ties to file order —
@@ -247,7 +247,7 @@ every BUY button names the purse that pays.
 Not every manor raises the same buildings. `data/economy/manor_buildings.csv` holds
 22 buildings in three `tier`s (14 / 5 / 3). Its `land` says where the ground
 takes one — tokens joined by `|` of which ONE must hold: `coast`, `high` /
-`peak`, `town`, `focus:<code>`, a biome id, or `any` (`MapManors.land_allows`
+`peak`, `town`, `focus:<code>`, a biome id, or `any` (`ManorBuildings.land_allows`
 / `describe_land`, the language of `manor_focus.csv` `default_on`). So a
 fishing quay and a shipwright stand only on the coast; a mine shaft and a
 stonecutter on high ground or where iron and stone are worked; a sawmill
@@ -257,7 +257,7 @@ house where sheep run or in a town. `prereq` names buildings that must ALL
 stand first (`building_prereqs`): a market needs a manor house, a smithy a
 mine shaft, a brewery a mill, a shipwright a fishing quay, an abbey a chapel,
 a castle a palisade and a manor house, a harbour a quay and a market, an
-armoury a smithy. `MapManors.building_blocked` gives the reason and
+armoury a smithy. `ManorBuildings.building_blocked` gives the reason and
 `ActionSystem` refuses a MANOR_BUILD with it. Chains fit the three slots.
 Every building yields once it stands (a test holds that): goods a month
 (fish, salt, wood, stone, iron, honey, wine, leather, cloth, tools, beer,
@@ -283,14 +283,14 @@ enters the kernel.
 (from 20 — palisade, apiary — to 90 for a castle; granary 25, mill 30,
 chapel 40, market 45, manor house 60); `MANOR_BUILD` begins a work —
 `GameState.manor_works {cell: [{building, start, days}]}`, `start` the
-absolute day — that takes a slot until `MapManors.advance_works` moves it
+absolute day — that takes a slot until `ManorBuildings.advance_works` moves it
 into `manor_buildings`. A manor has `manor_slots_base` (3) slots (+
 `manor_slots_burg_bonus` (1) with a town). The news bar announces a work at
 `news_build_milestone_1` / `_2` and at its completion.
 
 | Order | Params | Legal when | Effect | Costs |
 |---|---|---|---|---|
-| `MANOR_RUSH` | `manor, building, days` | crown-held, a work with days left, `lord_gold` ≥ days × `build_rush_gold_per_day` (3) | cuts the days (never below done; `MapManors.rush_work`); the card's HURRY button buys `manor_rush_days_per_click` (5) days | the gold + 1 gold fee |
+| `MANOR_RUSH` | `manor, building, days` | crown-held, a work with days left, `lord_gold` ≥ days × `build_rush_gold_per_day` (3) | cuts the days (never below done; `ManorBuildings.rush_work`); the card's HURRY button buys `manor_rush_days_per_click` (5) days | the gold + 1 gold fee |
 | `MANOR_DEMOLISH` | `manor, building` | crown-held, the building standing or begun | pulls it down or stops the work; `manor_demolish_refund` (half) of its `civil_cost` returned to `lord_civil` — a build is bought with goods, so goods come back, never gold | 1 gold fee |
 
 The card draws one box per slot (the building's icon, a see-through box with

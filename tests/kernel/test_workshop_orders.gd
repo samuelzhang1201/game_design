@@ -12,7 +12,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 	sys = ActionSystem.new(data)
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 
 func test_the_rate_is_set_and_costs_the_stewards_goodwill() -> void:
 	var req := ActionRequest.make("WORKSHOP_RATE", {"cell": cell, "rate": 500})

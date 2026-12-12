@@ -3146,3 +3146,26 @@ and `development_system.gd` join the files that hold no two-word string.
 - A kernel line that needs a mirrored table's words hands the code or
   `DataRepository.authored`; reading its `label` fails `test_message_guard`.
 
+## Split 6 — `map_manors.gd` by responsibility
+
+**Date:** 2026-12-12. Issue #595.
+
+`MapManors` (1,064 lines) keeps a manor's identity, its province shades, ownership,
+buying land, land and people, and its price (549 lines). Its buildings and its focus
+moved, unchanged, by the script in #595:
+
+| Class | Public functions now there |
+|---|---|
+| `ManorBuildings` | `buildings_of`, `has_building`, `build`, `land_allows`, `building_prereqs`, `building_land_ok`, `building_blocked`, `slots_of`, `works_of`, `is_building`, `slots_used`, `free_slots`, `start_work`, `work_days_left`, `work_progress`, `rush_work`, `work_speed_permille`, `advance_works`, `demolish`, `building_effects`, `crown_building_effects`, `is_idle`, `building_output_of`, `building_bonus`, `building_cost` |
+| `ManorFocus` | `is_coastal`, `focus_allowed`, `focuses_for`, `default_focus`, `focus_of`, `focus_ramp`, `set_focus`, `rent_of`, `defence_of`, `output_of` |
+
+The repository cache's accessor is public (`MapManors.repo_cache`, was `_repo_cache`),
+since the buildings read it. `test_message_guard`'s moved-refusals table names
+`building_blocked` in `manor_buildings.gd`. `tools/state_golden.gd -- --days 20` prints
+the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `MapManors.<f>` for a moved function is `ManorBuildings.<f>` / `ManorFocus.<f>`; run the
+  script from #595 with `manors.json`.
+

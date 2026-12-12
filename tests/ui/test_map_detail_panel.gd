@@ -295,7 +295,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 		break
 	p.show_entry({"title": "x", "lines": [], "ask": "?", "obj": {"kind": "manor", "cell": cell}})
 	await wait_process_frames(1)
-	var slots := MapManors.slots_of(session.kernel.data, cell)
+	var slots := ManorBuildings.slots_of(session.kernel.data, cell)
 	assert_eq(p.slots_row().get_child_count(), slots, "one box per slot")
 	assert_not_null(p.slots_row().find_child("Slot_empty_0", true, false), "all empty")
 	assert_null(p.slots_row().find_child("DEMOLISH_mill", true, false))
@@ -316,7 +316,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_false(p.build_button().disabled)
 	p.build_button().pressed.emit()
 	await wait_process_frames(1)
-	assert_true(MapManors.is_building(session.kernel.state, cell, code), "the order ran")
+	assert_true(ManorBuildings.is_building(session.kernel.state, cell, code), "the order ran")
 	var ghost: Control = p.slots_row().find_child("Slot_" + code, true, false)
 	assert_not_null(ghost, "the slot took the work")
 	var ghost_style := ghost.get_theme_stylebox("panel") as StyleBoxFlat
@@ -335,7 +335,7 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_false(hurry.disabled)
 	hurry.pressed.emit()
 	await wait_process_frames(1)
-	assert_eq(MapManors.work_days_left(session.kernel.data, session.kernel.state, cell, code),
+	assert_eq(ManorBuildings.work_days_left(session.kernel.data, session.kernel.state, cell, code),
 		int(float(row["build_days"])) - per_click, "the days came off")
 	assert_eq(p.slots_row().get_child_count(), slots)
 	assert_false(p.build_menu_codes().has(code), "no second one offered")
@@ -344,11 +344,11 @@ func test_a_manor_card_shows_its_slots_and_a_build_fills_one() -> void:
 	assert_false(cross.disabled)
 	cross.pressed.emit()
 	await wait_process_frames(1)
-	assert_false(MapManors.is_building(session.kernel.state, cell, code), "stopped")
+	assert_false(ManorBuildings.is_building(session.kernel.state, cell, code), "stopped")
 	assert_null(p.slots_row().find_child("Slot_" + code, true, false))
 	assert_true(p.build_menu_codes().has(code), "offered again")
 	# A finished building fills its slot with its art, solid, not a ghost.
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.build(session.kernel.data, st, cell, code, "test: stood")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.build(session.kernel.data, st, cell, code, "test: stood")))
 	p.show_manor(cell)
 	await wait_process_frames(1)
 	var done: Control = p.slots_row().find_child("Slot_" + code, true, false)
@@ -701,7 +701,7 @@ func test_an_idle_building_says_so_in_its_slot() -> void:
 		if not (ManorEconomy.line_of(session.kernel.data, session.kernel.state, c, session.kernel.state.tick)["units"] as Dictionary).has("iron"):
 			cell = c
 			break
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.build(session.kernel.data, st, cell, "smithy", "test: a forge")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.build(session.kernel.data, st, cell, "smithy", "test: a forge")))
 	p.show_manor(cell)
 	await wait_process_frames(1)
 	var working: Control = p.slots_row().find_child("Slot_smithy", true, false)
