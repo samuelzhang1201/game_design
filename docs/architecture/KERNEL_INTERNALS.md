@@ -205,13 +205,13 @@ a reason in the `TickReport`.
 
 ## 7. Subsystems
 
-Grouped by domain; one line each. The big files are `action_system`, `courier_system`.
+Grouped by domain; one line each. The big file left is `courier_system`.
 
 | Domain | Files | Responsibility |
 |---|---|---|
 | Kernel of the day | `tick_engine`, `day_resolution`, `tick_report`, `calendar` | the day and the month |
 | State and saves | `game_state`, `save_load`, `campaign_factory`, `character_factory`, `rng`, `state_tx` | the state, its copies and transactions |
-| Orders | `action_system`, `action_request`, `order_pipeline`, `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
+| Orders | `action_system` (validate and execute: the dispatch), `action_validators` (the per-kind checks, warrants and replays), `action_request`, `order_pipeline`, `order_costs`, `world_ledger`, `world_rules`, `suggestion_generator`, `concern_scanner`, `court_speech` | validating and executing orders; the world ledger |
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses` | opinions, relationships, who knows what |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `location_system` | random events (`RANDOM_EVENTS.md`), locations |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` (labels, descriptions), `map_cards` (the info cards), `map_regiments` (the regiments as the map shows them) | who holds what; map math |

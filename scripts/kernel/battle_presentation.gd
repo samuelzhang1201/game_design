@@ -164,8 +164,8 @@ static func order_options(repo: DataRepository, state: GameState, battle: Dictio
 		var params := {"regiment": code, "battle_id": int(battle["id"]), "kind": kind,
 			"request_id": "preview:%d:%s" % [int(battle["id"]), kind]}
 		var req := ActionRequest.make("BATTLE_ORDER", params)
-		var quote := BattleOrders.preview(repo, state, actions._battle_warrant(req, state))
-		var fee := actions._fee_for(state, code)
+		var quote := BattleOrders.preview(repo, state, ActionValidators.battle_warrant(repo, req, state))
+		var fee := ActionValidators.fee_for(repo, state, code)
 		var reserve := int(quote["reserved_gold"])
 		var filing := int(OrderCosts.gold_of(repo, "BATTLE_ORDER")) if fee == 0 and reserve == 0 and kind != "surrender" else 0
 		var cooldown := maxi(0, int(battle.get("inspire_cooldown", {}).get(side, 0)) - state.absolute_day()) if kind == "inspire" else 0
@@ -239,7 +239,7 @@ static func task_quote(repo: DataRepository, state: GameState, code: String, tas
 	var actions := ActionSystem.new(repo)
 	return {"action_code": action, "params": params,
 		"reason": actions.validate(ActionRequest.make(action, params), state, local_unit(repo, state, target)),
-		"filing_gold": int(OrderCosts.gold_of(repo, action)), "courier_gold": actions._fee_for(state, code),
+		"filing_gold": int(OrderCosts.gold_of(repo, action)), "courier_gold": ActionValidators.fee_for(repo, state, code),
 		"local": KingSystem.can_command(repo, state, code)}
 
 ## What a side action does, a message ("" for a kind with no words).

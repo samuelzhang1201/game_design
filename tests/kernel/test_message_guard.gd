@@ -32,10 +32,10 @@ func test_the_engine_translates_nothing() -> void:
 	assert_eq(offences, [], "only scripts/ui/ turns a message into words")
 
 
-## The validators are validate, validate_place, every _validate_*, the place
-## refusal, the request replays and the prisoner commands' checks.
+## The validators are validate, validate_place, every validate_* (ActionValidators'),
+## the place refusal, the request replays and the prisoner commands' checks.
 static func _is_validator(name: String) -> bool:
-	return name.begins_with("validate") or name.begins_with("_validate") or name == "_place_refusal" \
+	return name.begins_with("validate") or name.begins_with("_validate") or name in ["_place_refusal", "place_refusal"] \
 		or name.ends_with("_replay") or name == "_prisoner_action"
 
 
@@ -46,16 +46,17 @@ func test_the_validators_return_no_sentence() -> void:
 	var offences: Array = []
 	var seen: Array = []
 	var current := ""
-	var n := 0
-	for line: String in FileAccess.get_file_as_string(ACTIONS).split("\n"):
-		n += 1
-		var m := func_re.search(line)
-		if m != null:
-			current = m.get_string(1)
-			if _is_validator(current):
-				seen.append(current)
-		if _is_validator(current) and re.search(_code_of(line)) != null:
-			offences.append("action_system.gd:%d  %s" % [n, line.strip_edges()])
+	for path: String in [ACTIONS, ENGINE_DIR + "/action_validators.gd"]:
+		var n := 0
+		for line: String in FileAccess.get_file_as_string(path).split("\n"):
+			n += 1
+			var m := func_re.search(line)
+			if m != null:
+				current = m.get_string(1)
+				if _is_validator(current):
+					seen.append(current)
+			if _is_validator(current) and re.search(_code_of(line)) != null:
+				offences.append("%s:%d  %s" % [path.get_file(), n, line.strip_edges()])
 	assert_has(seen, "validate")
 	assert_gt(seen.size(), 10, "the scan finds the validators")
 	assert_eq(offences, [], "a validator returns Msg.make(key, params) or Msg.legacy(text)")
@@ -269,7 +270,7 @@ func test_map_cards_build_no_sentences() -> void:
 ## or more outside a comment, but a courier card's field names (its card's
 ## keys, as a map card's are: step 21a). Their words are Msg.make keys.
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
-	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "king_system.gd",
+	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "action_validators.gd", "king_system.gd",
 	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd", "siege_tactics.gd", "siege_blockade.gd",
 	"siege_record.gd", "battle_report.gd", "battle_rules.gd", "battle_command.gd", "family_losses.gd",
 	"law_effects.gd", "development_system.gd"]
