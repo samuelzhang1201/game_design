@@ -224,7 +224,7 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	var cells := MapManors.manors_of_house(session.kernel.data, session.kernel.state, MapManors.crown(session.kernel.state),
 		session.kernel.data.resolve_realm("player_realm"))
 	var cell := int(cells[0])
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.start_work(session.kernel.data, st, cell, "chapel", "test")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.start_work(session.kernel.data, st, cell, "chapel", "test")))
 	session.fixture(func(st: GameState) -> void:
 		var work: Dictionary = st.manor_works[str(cell)][0]
 		work["days"] = 10
@@ -238,7 +238,7 @@ func test_blocked_day_keeps_notifications_across_json_load() -> void:
 	root._process(8.0)
 	assert_false(root.report_popup().visible, "daily notices wait until completion")
 	assert_gt(session.kernel.state.next_missive_id, 0, "the spy reported before encounter interruption")
-	assert_gt(MapManors.work_progress(session.kernel.state, cell, "chapel"), 0.3)
+	assert_gt(ManorBuildings.work_progress(session.kernel.state, cell, "chapel"), 0.3)
 	assert_true(session.run(&"save_campaign", [session.save_path, session.clock.resume_speed]))
 	root.load_saved_reign()
 	var got: Array[String] = []

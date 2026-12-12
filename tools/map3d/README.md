@@ -72,7 +72,7 @@ shared by every pack and built once. The steps one by one:
    (numpy in Blender; GDScript per pixel on 4K took >10 min).
 3. **Manor land** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/export_manor_land.gd [-- --map ID]`
    writes `bake/manor_land.csv` (each manor's starting chief good, decided
-   by the game's own `MapManors.default_focus`) for the bake's fields.
+   by the game's own `ManorFocus.default_focus`) for the bake's fields.
    Without it every manor is sown as `*` (kitchen gardens only).
 4. **Bake** — `python3 tools/map3d/bake_world.py [--map ID]` (~12 s), tuned by
    `data/screens/map3d/map3d_bake.csv` (coast supersample and edge warp, the beach mix,

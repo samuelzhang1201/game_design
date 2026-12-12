@@ -56,7 +56,7 @@ func _init() -> void:
 	for cell: int in MapManors.manors_of_province(repo, province, state):
 		var line := RealmEconomy.line_of(repo, state, cell)
 		print("  %-8d %-18s %-10s %8d %8d %8d %8d %10d" % [cell,
-			MapManors.label_of(repo, cell), MapManors.focus_of(repo, state, cell),
+			MapManors.label_of(repo, cell), ManorFocus.focus_of(repo, state, cell),
 			int(line["people"]), int(line["tax"]), int(line["civil"]), int(line["units"]),
 			int(MapManors.price_of(repo, state, cell))])
 	if ticks > 0:

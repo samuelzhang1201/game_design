@@ -37,7 +37,7 @@ func _hand_tax(cell: int, rate: int) -> int:
 	var people := MapManors.people_of(data, s, cell)
 	return int(roundf(float(people) / 1000.0 * data.bal("manor_tax_per_1000")
 		* float(rate) / data.bal("tax_rate_base")
-		* (1.0 + MapManors.building_bonus(data, s, cell, "tax_bonus"))))
+		* (1.0 + ManorBuildings.building_bonus(data, s, cell, "tax_bonus"))))
 
 ## A province's month of tax at `rate`: its manors' hand taxes and tariffs.
 func _province_tax(code: String, rate: int) -> int:

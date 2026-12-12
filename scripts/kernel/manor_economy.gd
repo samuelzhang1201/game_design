@@ -35,14 +35,14 @@ static func growth_index(repo: DataRepository, good: String, tick: int) -> int:
 ## output bonus) x growth, rounded. {"", 0} for land that works nothing.
 static func focus_units(repo: DataRepository, state: GameState, cell: int, people: int,
 		tick: int) -> Dictionary:
-	var code := MapManors.focus_of(repo, state, cell)
+	var code := ManorFocus.focus_of(repo, state, cell)
 	var row: Dictionary = repo.manor_focus.get(code, {})
 	if row.is_empty():
 		return {"good": "", "units": 0}
 	var good := String(row.get("good_code", ""))
 	var exact := float(people) / 1000.0 * float(row.get("yield_per_1000", 0)) \
-		* MapManors.land_value_of(repo, cell) * MapManors.focus_ramp(repo, state, cell) \
-		* (1.0 + MapManors.building_bonus(repo, state, cell, "output_bonus")) \
+		* MapManors.land_value_of(repo, cell) * ManorFocus.focus_ramp(repo, state, cell) \
+		* (1.0 + ManorBuildings.building_bonus(repo, state, cell, "output_bonus")) \
 		* float(growth_index(repo, good, tick)) / 1000.0
 	return {"good": good, "units": int(roundf(exact))}
 
@@ -76,19 +76,19 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 	var people := MapManors.people_of(repo, state, cell)
 	var tax := int(roundf(float(people) / 1000.0 * repo.bal("manor_tax_per_1000")
 		* float(rates.x) / repo.bal("tax_rate_base")
-		* (1.0 + MapManors.building_bonus(repo, state, cell, "tax_bonus"))))
+		* (1.0 + ManorBuildings.building_bonus(repo, state, cell, "tax_bonus"))))
 	var units: Dictionary = {}
 	var f := focus_units(repo, state, cell, people, tick)
 	if int(f["units"]) > 0:
 		units[f["good"]] = int(f["units"])
-	var made := MapManors.building_output_of(repo, state, cell)
+	var made := ManorBuildings.building_output_of(repo, state, cell)
 	var made_codes: Array = made.keys()
 	made_codes.sort()
 	for good: String in made_codes:
 		var u := int(roundf(float(made[good]) * float(growth_index(repo, good, tick)) / 1000.0))
 		if u > 0:
 			units[good] = int(units.get(good, 0)) + u
-	var out_bonus := 1.0 + MapManors.building_bonus(repo, state, cell, "output_bonus")
+	var out_bonus := 1.0 + ManorBuildings.building_bonus(repo, state, cell, "output_bonus")
 	var town: Dictionary = (MapEconomy.manors(repo).get(cell, {}) as Dictionary).get("goods", {})
 	var town_codes: Array = town.keys()
 	town_codes.sort()
@@ -110,10 +110,10 @@ static func line_of(repo: DataRepository, state: GameState, cell: int, tick: int
 	# stores sell it at the month's end (IndustrySystem). Buildings in code
 	# order, inputs in file order: one order on every machine.
 	var fed: Dictionary = {}
-	var standing: Array = MapManors.buildings_of(state, cell)
+	var standing: Array = ManorBuildings.buildings_of(state, cell)
 	standing.sort()
 	for code: String in standing:
-		if MapManors.is_idle(state, cell, code) or not repo.building_inputs.has(code):
+		if ManorBuildings.is_idle(state, cell, code) or not repo.building_inputs.has(code):
 			continue
 		var eaten: Dictionary = {}
 		for inp: Dictionary in repo.building_inputs[code]:

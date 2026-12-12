@@ -664,16 +664,16 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 			if not data.manor_buildings.has(building):
 				return Msg.make("order.refused.no_building", {"building_id": building})
 			# The ground and the buildings it needs come first.
-			var blocked := MapManors.building_blocked(data, state, cell, building)
+			var blocked := ManorBuildings.building_blocked(data, state, cell, building)
 			if not Msg.is_ok(blocked):
 				return blocked
-			if MapManors.has_building(state, cell, building):
+			if ManorBuildings.has_building(state, cell, building):
 				return Msg.make("order.refused.building_exists", {"manor": cell, "building": building})
-			if MapManors.is_building(state, cell, building):
+			if ManorBuildings.is_building(state, cell, building):
 				return Msg.make("order.refused.building_underway", {"manor": cell, "building": building})
-			if MapManors.free_slots(data, state, cell) <= 0:
-				return Msg.make("order.refused.manor_no_room", {"manor": cell, "used": MapManors.slots_used(state, cell),
-					"slots": MapManors.slots_of(data, cell)})
+			if ManorBuildings.free_slots(data, state, cell) <= 0:
+				return Msg.make("order.refused.manor_no_room", {"manor": cell, "used": ManorBuildings.slots_used(state, cell),
+					"slots": ManorBuildings.slots_of(data, cell)})
 			var civil := int(float(data.manor_buildings[String(req.params.get("building", ""))].get("civil_cost", 0)))
 			if int(state.metrics.get("lord_civil", 0.0)) < civil:
 				return Msg.make("order.refused.building_no_civil", {"manor": cell, "building": String(req.params.get("building", "")),
@@ -684,7 +684,7 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 			var building_r := String(req.params.get("building", ""))
 			# 0 is a work whose days are up but which the day step has not
 			# turned into a building yet: there is nothing left to hurry.
-			if MapManors.work_days_left(data, state, cell, building_r) <= 0:
+			if ManorBuildings.work_days_left(data, state, cell, building_r) <= 0:
 				return Msg.make("order.refused.rush_no_work", {"manor": cell, "building": building_r})
 			var days := int(req.params.get("days", 0))
 			if days <= 0:
@@ -698,7 +698,7 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 			var building := String(req.params.get("building", ""))
 			if not data.manor_buildings.has(building):
 				return Msg.make("order.refused.no_building", {"building_id": building})
-			if not MapManors.has_building(state, cell, building) and not MapManors.is_building(state, cell, building):
+			if not ManorBuildings.has_building(state, cell, building) and not ManorBuildings.is_building(state, cell, building):
 				return Msg.make("order.refused.no_building_there", {"manor": cell, "building": building})
 		"MANOR_FOCUS":
 			if not crowns:
@@ -708,9 +708,9 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 			var focus := String(req.params.get("focus", ""))
 			if not data.manor_focus.has(focus):
 				return Msg.make("order.refused.no_focus", {"focus_id": focus})
-			if not MapManors.focus_allowed(data, cell, focus):
+			if not ManorFocus.focus_allowed(data, cell, focus):
 				return Msg.make("order.refused.focus_not_allowed", {"manor": cell, "focus": focus})
-			if MapManors.focus_of(data, state, cell) == focus:
+			if ManorFocus.focus_of(data, state, cell) == focus:
 				return Msg.make("order.refused.focus_already", {"manor": cell, "focus": focus})
 			var fee := float(data.manor_focus[focus]["switch_cost_gold"])
 			if float(state.metrics.get("lord_gold", 0.0)) < fee:
@@ -718,7 +718,7 @@ func _validate_manor(req: ActionRequest, state: GameState, needs: float) -> Dict
 		"WORKSHOP_RATE":
 			if not crowns:
 				return Msg.make("order.refused.manor_not_crowns", {"manor": cell})
-			if not WorkshopSystem.BUILDING in MapManors.buildings_of(state, cell):
+			if not WorkshopSystem.BUILDING in ManorBuildings.buildings_of(state, cell):
 				return Msg.make("order.refused.no_workshop", {"manor": cell})
 			var rate := int(req.params.get("rate", -1))
 			if not rate in WorkshopSystem.rates(data):
@@ -947,7 +947,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var label := MapManors.label_of(data, cell)
 			_apply(state, effects, "lord_civil", -float(int(float(row_b.get("civil_cost", 0)))),
 				Msg.make("outcome.manor.build_paid", {"building": building, "manor": cell}))
-			MapManors.start_work(data, state, cell, building, Msg.make("manor.reason.begun"))
+			ManorBuildings.start_work(data, state, cell, building, Msg.make("manor.reason.begun"))
 			effects.append({"metric": "manor", "delta": 0.0,
 				"reason": Msg.make("outcome.manor.build_begun", {"building": building, "manor": cell,
 					"days": int(float(row_b.get("build_days", 0)))})})
@@ -956,7 +956,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var building := String(req.params["building"])
 			var days := int(req.params["days"])
 			var label := MapManors.label_of(data, cell)
-			var cut := MapManors.rush_work(data, state, cell, building, days, Msg.make("manor.reason.hurried"))
+			var cut := ManorBuildings.rush_work(data, state, cell, building, days, Msg.make("manor.reason.hurried"))
 			_apply(state, effects, "lord_gold", -float(cut * int(data.bal("build_rush_gold_per_day"))),
 				Msg.make("outcome.manor.rush_paid", {"building": building, "manor": cell, "days": cut}))
 			effects.append({"metric": "manor", "delta": 0.0,
@@ -966,8 +966,8 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var building := String(req.params["building"])
 			var row_d: Dictionary = data.manor_buildings[building]
 			var label := MapManors.label_of(data, cell)
-			var stood := MapManors.has_building(state, cell, building)
-			var refund := MapManors.demolish(data, state, cell, building,
+			var stood := ManorBuildings.has_building(state, cell, building)
+			var refund := ManorBuildings.demolish(data, state, cell, building,
 				Msg.make("manor.reason.pulled_down") if stood else Msg.make("manor.reason.work_stopped"))
 			# A build is bought with civil goods: what comes back is goods.
 			_apply(state, effects, "lord_civil", maxf(refund, 0.0),
@@ -981,7 +981,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var row_f: Dictionary = data.manor_focus[focus]
 			_apply(state, effects, "lord_gold", -float(row_f["switch_cost_gold"]),
 				Msg.make("outcome.manor.focus_paid", {"manor": cell, "focus": focus}))
-			MapManors.set_focus(data, state, cell, focus, Msg.make("manor.reason.focus_turned", {"focus_from": MapManors.focus_of(data, state, cell), "focus": focus}))
+			ManorFocus.set_focus(data, state, cell, focus, Msg.make("manor.reason.focus_turned", {"focus_from": ManorFocus.focus_of(data, state, cell), "focus": focus}))
 			effects.append({"metric": "manor", "delta": 0.0,
 				"reason": Msg.make("outcome.manor.focus_turns", {"manor": cell, "focus": focus, "ticks": int(float(row_f["transition_ticks"]))})})
 		"WORKSHOP_RATE":

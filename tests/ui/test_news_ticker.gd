@@ -107,7 +107,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 			session.kernel.data.resolve_realm("player_realm")):
 		cell = c
 		break
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.start_work(session.kernel.data, st, cell, "chapel", "test")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.start_work(session.kernel.data, st, cell, "chapel", "test")))
 	session.fixture(func(st: GameState) -> void: (st.manor_works[str(cell)] as Array)[0]["days"] = 10)
 	var got: Array = []
 	var handler := func(text: String) -> void: got.append(text)
@@ -117,7 +117,7 @@ func test_works_are_announced_at_their_milestones() -> void:
 	for i in 30:
 		await wait_process_frames(1)
 		session.fixture(func(s: GameState) -> void: s.pending_event = {})
-		if not MapManors.is_building(session.kernel.state, cell, "chapel"):
+		if not ManorBuildings.is_building(session.kernel.state, cell, "chapel"):
 			break
 	session.clock.set_speed(0)
 	session.kernel.data.balance["time_day_seconds"] = 1.0
@@ -144,7 +144,7 @@ func test_a_newly_idle_building_is_announced() -> void:
 		if not (ManorEconomy.line_of(session.kernel.data, session.kernel.state, c, session.kernel.state.tick)["units"] as Dictionary).has("iron"):
 			cell = c
 			break
-	assert_true(session.fixture(func(st: GameState) -> Variant: return MapManors.build(session.kernel.data, st, cell, "smithy", "test: a forge")))
+	assert_true(session.fixture(func(st: GameState) -> Variant: return ManorBuildings.build(session.kernel.data, st, cell, "smithy", "test: a forge")))
 	# its iron needed past any purse, so it idles whatever the lord's pools
 	# hold (a negative pool no longer lasts the month: the day's supply step
 	# settles the pools into the towns every day)

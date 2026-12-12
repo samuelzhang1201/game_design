@@ -236,7 +236,7 @@ func test_people_are_the_provinces_shared_by_land_and_town() -> void:
 	assert_eq(MapManors.people_of(r, s, 1) + MapManors.people_of(r, s, 2), 4000,
 		"the province entire")
 	assert_eq(MapManors.people_of(r, s, 4), 800)
-	assert_almost_eq(MapManors.rent_of(r, s, 2), float(RealmEconomy.line_of(r, s, 2)["tax"]), 0.0001,
+	assert_almost_eq(ManorFocus.rent_of(r, s, 2), float(RealmEconomy.line_of(r, s, 2)["tax"]), 0.0001,
 		"the card's rent is the cached line's tax")
 	# A ledger move on the province reaches its manors with nothing stored.
 	WorldLedger.apply(r, s, "economy.provinces.p.rural_population", -1000.0, "plague", "test")
@@ -251,22 +251,22 @@ func test_people_are_the_provinces_shared_by_land_and_town() -> void:
 func test_buildings_rent_and_defence() -> void:
 	var r := _repo()
 	var s := _state()
-	var plain := MapManors.rent_of(r, s, 2)
+	var plain := ManorFocus.rent_of(r, s, 2)
 	assert_almost_eq(plain, float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001,
 		"the card reads ManorEconomy's line")
 	assert_almost_eq(plain, 50.0, 0.0001)
-	assert_false(MapManors.build(r, s, 2, "castle", "raised"), "no such building")
-	assert_false(MapManors.build(r, s, 2, "mill", ""), "no reason")
-	assert_true(MapManors.build(r, s, 2, "mill", "raised a mill"))
-	assert_false(MapManors.build(r, s, 2, "mill", "raised a mill"), "one mill per manor")
-	assert_eq(MapManors.buildings_of(s, 2), ["mill"])
-	assert_almost_eq(MapManors.rent_of(r, s, 2), float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001)
-	assert_gt(MapManors.rent_of(r, s, 2), plain, "a mill's tax bonus raises the month's tax")
-	assert_almost_eq(MapManors.building_cost(r, s, 2), 30.0, 0.0001,
+	assert_false(ManorBuildings.build(r, s, 2, "castle", "raised"), "no such building")
+	assert_false(ManorBuildings.build(r, s, 2, "mill", ""), "no reason")
+	assert_true(ManorBuildings.build(r, s, 2, "mill", "raised a mill"))
+	assert_false(ManorBuildings.build(r, s, 2, "mill", "raised a mill"), "one mill per manor")
+	assert_eq(ManorBuildings.buildings_of(s, 2), ["mill"])
+	assert_almost_eq(ManorFocus.rent_of(r, s, 2), float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001)
+	assert_gt(ManorFocus.rent_of(r, s, 2), plain, "a mill's tax bonus raises the month's tax")
+	assert_almost_eq(ManorBuildings.building_cost(r, s, 2), 30.0, 0.0001,
 		"the mill's CIVIL cost, not its gold one")
-	assert_almost_eq(MapManors.defence_of(r, s, 2), 10.0, 0.0001)
-	assert_true(MapManors.build(r, s, 2, "palisade", "dug in"))
-	assert_almost_eq(MapManors.defence_of(r, s, 2), 20.0, 0.0001)
+	assert_almost_eq(ManorFocus.defence_of(r, s, 2), 10.0, 0.0001)
+	assert_true(ManorBuildings.build(r, s, 2, "palisade", "dug in"))
+	assert_almost_eq(ManorFocus.defence_of(r, s, 2), 20.0, 0.0001)
 	assert_eq(s.manor_buildings, {"2": ["mill", "palisade"]})
 	assert_eq(s.manor_log.size(), 2)
 	assert_eq(String(s.manor_log[0]["building"]), "mill")
@@ -289,14 +289,14 @@ func test_the_price_is_the_value_marked_up_by_the_houses_coolness() -> void:
 	assert_almost_eq(MapManors.price_of(r, s, 1), 106.0, 0.001, "70.8 x 1.5 = 106.2")
 	# Buildings raise the value by half what they cost to raise — the CIVIL
 	# cost: a mill (30) adds 15 to the base before the land factor.
-	assert_true(MapManors.build(r, s, 1, "mill", "raised"))
+	assert_true(ManorBuildings.build(r, s, 1, "mill", "raised"))
 	assert_almost_eq(MapManors.base_value_of(r, s, 1), (60.0 + 15.0) * 1.18, 0.001)
 
 func test_manor_state_survives_a_save() -> void:
 	var r := _repo()
 	var s := _state()
 	assert_true(MapManors.set_owner(r, s, 1, "Rex", "bought"))
-	assert_true(MapManors.build(r, s, 1, "mill", "raised"))
+	assert_true(ManorBuildings.build(r, s, 1, "mill", "raised"))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.manor_owner, {"1": "Rex"})
 	assert_eq(back.manor_buildings, {"1": ["mill"]})
@@ -357,36 +357,36 @@ func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 			"transition_ticks": "0"},
 	}
 	var s := _state()
-	assert_true(MapManors.is_coastal(r, 1))
-	assert_false(MapManors.is_coastal(r, 2))
-	assert_eq(MapManors.focuses_for(r, 1), ["grain", "fish"])
-	assert_eq(MapManors.focuses_for(r, 2), ["grain", "ore"])
-	assert_eq(MapManors.focuses_for(r, 3), [], "the sea works nothing")
-	assert_eq(MapManors.default_focus(r, 1), "grain")
-	assert_eq(MapManors.focus_of(r, s, 1), "grain")
+	assert_true(ManorFocus.is_coastal(r, 1))
+	assert_false(ManorFocus.is_coastal(r, 2))
+	assert_eq(ManorFocus.focuses_for(r, 1), ["grain", "fish"])
+	assert_eq(ManorFocus.focuses_for(r, 2), ["grain", "ore"])
+	assert_eq(ManorFocus.focuses_for(r, 3), [], "the sea works nothing")
+	assert_eq(ManorFocus.default_focus(r, 1), "grain")
+	assert_eq(ManorFocus.focus_of(r, s, 1), "grain")
 	var grain := ManorEconomy.focus_units(r, s, 1, MapManors.people_of(r, s, 1), s.tick)
 	assert_eq(String(grain["good"]), "grain")
 	assert_eq(int(grain["units"]), 12)
-	assert_almost_eq(MapManors.rent_of(r, s, 2), float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001,
+	assert_almost_eq(ManorFocus.rent_of(r, s, 2), float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001,
 		"the chief good pays in goods, not in tax")
 	assert_almost_eq(MapManors.base_value_of(r, s, 1), (60.0 + 12.0 * 2.0) * 1.18, 0.001,
 		"the yield counts in the value like town trade does")
-	assert_false(MapManors.set_focus(r, s, 2, "fish", "turned"), "no sea at cell 2")
-	assert_false(MapManors.set_focus(r, s, 1, "grain", "turned"), "already works it")
-	assert_false(MapManors.set_focus(r, s, 1, "fish", ""), "no reason")
-	assert_true(MapManors.set_focus(r, s, 1, "fish", "turned to the sea"))
+	assert_false(ManorFocus.set_focus(r, s, 2, "fish", "turned"), "no sea at cell 2")
+	assert_false(ManorFocus.set_focus(r, s, 1, "grain", "turned"), "already works it")
+	assert_false(ManorFocus.set_focus(r, s, 1, "fish", ""), "no reason")
+	assert_true(ManorFocus.set_focus(r, s, 1, "fish", "turned to the sea"))
 	assert_eq(s.manor_focus, {"1": {"focus": "fish", "since": 3}})
 	assert_eq(String(s.manor_log[0]["focus"]), "fish")
-	assert_almost_eq(MapManors.focus_ramp(r, s, 1), 0.0, 0.001, "nothing on the tick it turns")
+	assert_almost_eq(ManorFocus.focus_ramp(r, s, 1), 0.0, 0.001, "nothing on the tick it turns")
 	assert_eq(int(_focus_units(r, s, 1)["units"]), 0)
 	s.tick = 4
 	assert_eq(int(_focus_units(r, s, 1)["units"]), 5, "half settled: 4.8 rounds to 5")
 	s.tick = 5
 	assert_eq(int(_focus_units(r, s, 1)["units"]), 10, "9.6 rounds to 10")
 	assert_eq(String(_focus_units(r, s, 1)["good"]), "fish")
-	assert_true(MapManors.set_focus(r, s, 2, "ore", "dug"))
-	assert_almost_eq(MapManors.focus_ramp(r, s, 2), 1.0, 0.001, "no transition: at once")
-	assert_almost_eq(MapManors.rent_of(r, s, 2), float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001)
+	assert_true(ManorFocus.set_focus(r, s, 2, "ore", "dug"))
+	assert_almost_eq(ManorFocus.focus_ramp(r, s, 2), 1.0, 0.001, "no transition: at once")
+	assert_almost_eq(ManorFocus.rent_of(r, s, 2), float(ManorEconomy.line_of(r, s, 2, s.tick)["tax"]), 0.0001)
 	# The crown's column: cell 1's fish and cell 2's ore, no town trade in
 	# this fixture.
 	var column := MapEconomy.output_of_provinces(r, ["p"], s)
@@ -398,7 +398,7 @@ func test_a_manor_works_a_chief_good_its_land_allows() -> void:
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(String(back.manor_focus["1"]["focus"]), "fish")
 	assert_eq(int(back.manor_focus["1"]["since"]), 3)
-	assert_eq(MapManors.focus_of(r, back, 1), "fish")
+	assert_eq(ManorFocus.focus_of(r, back, 1), "fish")
 
 ## Building takes time and room: a manor has
 ## manor_slots_base slots (one more with a town), a work takes build_days
@@ -417,59 +417,59 @@ func test_works_take_days_and_slots_and_can_be_pulled_down() -> void:
 		"defence_bonus": "0", "church_bonus": "0.3"}
 	var s := _state()
 	s.day = 1
-	assert_eq(MapManors.slots_of(r, 1), 2)
-	assert_eq(MapManors.slots_of(r, 2), 3, "a town adds a slot")
+	assert_eq(ManorBuildings.slots_of(r, 1), 2)
+	assert_eq(ManorBuildings.slots_of(r, 2), 3, "a town adds a slot")
 	assert_eq(s.absolute_day(), 61)
-	assert_false(MapManors.start_work(r, s, 1, "castle", "no such"), "no such building")
-	assert_false(MapManors.start_work(r, s, 1, "mill", ""), "no reason")
-	assert_true(MapManors.start_work(r, s, 1, "mill", "begun"))
-	assert_false(MapManors.start_work(r, s, 1, "mill", "begun"), "one mill, begun or standing")
-	assert_true(MapManors.is_building(s, 1, "mill"))
-	assert_eq(MapManors.buildings_of(s, 1), [], "not standing yet")
-	assert_eq(MapManors.free_slots(r, s, 1), 1)
-	assert_eq(MapManors.work_days_left(r, s, 1, "mill"), 4)
-	assert_almost_eq(MapManors.work_progress(s, 1, "mill"), 0.0, 0.001)
-	assert_true(MapManors.start_work(r, s, 1, "chapel", "begun"))
-	assert_eq(MapManors.free_slots(r, s, 1), 0)
-	assert_false(MapManors.start_work(r, s, 1, "palisade", "begun"), "no room")
+	assert_false(ManorBuildings.start_work(r, s, 1, "castle", "no such"), "no such building")
+	assert_false(ManorBuildings.start_work(r, s, 1, "mill", ""), "no reason")
+	assert_true(ManorBuildings.start_work(r, s, 1, "mill", "begun"))
+	assert_false(ManorBuildings.start_work(r, s, 1, "mill", "begun"), "one mill, begun or standing")
+	assert_true(ManorBuildings.is_building(s, 1, "mill"))
+	assert_eq(ManorBuildings.buildings_of(s, 1), [], "not standing yet")
+	assert_eq(ManorBuildings.free_slots(r, s, 1), 1)
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 4)
+	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.0, 0.001)
+	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun"))
+	assert_eq(ManorBuildings.free_slots(r, s, 1), 0)
+	assert_false(ManorBuildings.start_work(r, s, 1, "palisade", "begun"), "no room")
 	assert_eq(int(s.manor_log[0]["begun"]), 4)
 	# Two days on: half a mill.
 	s.day = 3
-	assert_eq(MapManors.advance_works(r, s), [], "nothing done yet")
-	assert_almost_eq(MapManors.work_progress(s, 1, "mill"), 0.5, 0.001)
-	assert_eq(MapManors.work_days_left(r, s, 1, "mill"), 2)
+	assert_eq(ManorBuildings.advance_works(r, s), [], "nothing done yet")
+	assert_almost_eq(ManorBuildings.work_progress(s, 1, "mill"), 0.5, 0.001)
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 2)
 	# advance_works is a once-a-day step (spec 2026-09-30-ledger-industry-
 	# trade-design, M5: its "done" permille-days only accrue one day's speed
 	# a call), so day 4 must be stepped through too, not skipped.
 	s.day = 4
-	assert_eq(MapManors.advance_works(r, s), [], "still not, one day short")
+	assert_eq(ManorBuildings.advance_works(r, s), [], "still not, one day short")
 	s.day = 5
-	assert_eq(MapManors.advance_works(r, s), [{"cell": 1, "building": "mill"}])
-	assert_eq(MapManors.buildings_of(s, 1), ["mill"])
-	assert_false(MapManors.is_building(s, 1, "mill"))
-	assert_true(MapManors.is_building(s, 1, "chapel"), "the chapel still rises")
+	assert_eq(ManorBuildings.advance_works(r, s), [{"cell": 1, "building": "mill"}])
+	assert_eq(ManorBuildings.buildings_of(s, 1), ["mill"])
+	assert_false(ManorBuildings.is_building(s, 1, "mill"))
+	assert_true(ManorBuildings.is_building(s, 1, "chapel"), "the chapel still rises")
 	assert_eq(s.manor_log[2]["reason"], Msg.make("manor.reason.finished", {"days": 4}))
 	# A work with no days stands the day it is begun.
-	assert_true(MapManors.start_work(r, s, 2, "palisade", "dug"))
-	assert_eq(MapManors.advance_works(r, s), [{"cell": 2, "building": "palisade"}])
+	assert_true(ManorBuildings.start_work(r, s, 2, "palisade", "dug"))
+	assert_eq(ManorBuildings.advance_works(r, s), [{"cell": 2, "building": "palisade"}])
 	# Pull the mill down: half its 30 civil goods back; stop the chapel: half
 	# its 10, rounded.
-	assert_almost_eq(MapManors.demolish(r, s, 1, "castle", "x"), -1.0, 0.001, "no such building")
-	assert_almost_eq(MapManors.demolish(r, s, 1, "palisade", "x"), -1.0, 0.001, "nothing there")
-	assert_almost_eq(MapManors.demolish(r, s, 1, "mill", "pulled down"), 15.0, 0.001)
-	assert_eq(MapManors.buildings_of(s, 1), [])
-	assert_almost_eq(MapManors.demolish(r, s, 1, "chapel", "stopped"), 5.0, 0.001)
-	assert_eq(MapManors.works_of(s, 1), [])
-	assert_eq(MapManors.free_slots(r, s, 1), 2)
+	assert_almost_eq(ManorBuildings.demolish(r, s, 1, "castle", "x"), -1.0, 0.001, "no such building")
+	assert_almost_eq(ManorBuildings.demolish(r, s, 1, "palisade", "x"), -1.0, 0.001, "nothing there")
+	assert_almost_eq(ManorBuildings.demolish(r, s, 1, "mill", "pulled down"), 15.0, 0.001)
+	assert_eq(ManorBuildings.buildings_of(s, 1), [])
+	assert_almost_eq(ManorBuildings.demolish(r, s, 1, "chapel", "stopped"), 5.0, 0.001)
+	assert_eq(ManorBuildings.works_of(s, 1), [])
+	assert_eq(ManorBuildings.free_slots(r, s, 1), 2)
 	assert_almost_eq(float(s.manor_log[-1]["demolished"]), 5.0, 0.001)
 	# It all survives a save.
-	assert_true(MapManors.start_work(r, s, 1, "chapel", "begun again"))
+	assert_true(ManorBuildings.start_work(r, s, 1, "chapel", "begun again"))
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.day, 5)
 	assert_eq(back.manor_works.keys(), ["1"])
 	assert_eq(String(back.manor_works["1"][0]["building"]), "chapel")
 	assert_eq(int(back.manor_works["1"][0]["start"]), 65)
-	assert_eq(MapManors.work_days_left(r, back, 1, "chapel"), 10)
+	assert_eq(ManorBuildings.work_days_left(r, back, 1, "chapel"), 10)
 
 ## What buildings do each tick: the *_per_tick columns
 ## summed over the crown's finished buildings, works not counting.
@@ -485,22 +485,22 @@ func test_finished_buildings_add_to_the_crowns_metrics_each_tick() -> void:
 	r.balance["manor_slots_burg_bonus"] = 1.0
 	var s := _state()
 	assert_true(MapManors.set_owner(r, s, 1, "Rex", "bought"))
-	assert_true(MapManors.build(r, s, 1, "market", "raised"))
-	assert_true(MapManors.start_work(r, s, 1, "mill", "begun"))
-	var fx := MapManors.building_effects(r, s, [1, 2])
+	assert_true(ManorBuildings.build(r, s, 1, "market", "raised"))
+	assert_true(ManorBuildings.start_work(r, s, 1, "mill", "begun"))
+	var fx := ManorBuildings.building_effects(r, s, [1, 2])
 	assert_almost_eq(float(fx["treasury"]), 3.0, 0.001, "the market's tolls")
 	assert_almost_eq(float(fx["grain"]), 0.0, 0.001, "the mill is not built yet")
-	assert_eq(MapManors.building_output_of(r, s, 1), {"cloth": 1.0})
-	assert_eq(MapManors.building_output_of(r, s, 2), {})
+	assert_eq(ManorBuildings.building_output_of(r, s, 1), {"cloth": 1.0})
+	assert_eq(ManorBuildings.building_output_of(r, s, 2), {})
 	s.day = 10
-	MapManors.advance_works(r, s)
-	assert_almost_eq(float(MapManors.building_effects(r, s, [1])["grain"]), 2.0, 0.001, "and now it is")
+	ManorBuildings.advance_works(r, s)
+	assert_almost_eq(float(ManorBuildings.building_effects(r, s, [1])["grain"]), 2.0, 0.001, "and now it is")
 	# Only the crown's: cell 2 is Valorin's, so its palisade counts for nothing.
-	assert_true(MapManors.build(r, s, 2, "palisade", "dug"))
+	assert_true(ManorBuildings.build(r, s, 2, "palisade", "dug"))
 	r.manor_buildings["palisade"]["unrest_per_tick"] = "-0.1"
 	r.provinces["p"]["kingdom_code"] = "k"
 	r.realm_bindings = {"player_realm": "k"}
-	var crown := MapManors.crown_building_effects(r, s)
+	var crown := ManorBuildings.crown_building_effects(r, s)
 	assert_almost_eq(float(crown["treasury"]), 3.0, 0.001)
 	assert_almost_eq(float(crown["unrest"]), 0.0, 0.001, "another house's wall")
 
@@ -526,15 +526,15 @@ func test_the_default_focus_follows_the_terrain() -> void:
 			"coast": "0", "yield_per_1000": "2", "switch_cost_gold": "60",
 			"transition_ticks": "0", "default_on": "high|3"},
 	}
-	assert_eq(MapManors.default_focus(r, 1), "fish", "a coastal manor fishes")
-	assert_eq(MapManors.default_focus(r, 2), "grain", "inland lowland: the first allowed")
+	assert_eq(ManorFocus.default_focus(r, 1), "fish", "a coastal manor fishes")
+	assert_eq(ManorFocus.default_focus(r, 2), "grain", "inland lowland: the first allowed")
 	MapManors.invalidate()
 	r.cells[2]["height"] = 60.0
-	assert_eq(MapManors.default_focus(r, 2), "ore", "high ground: the claim wins")
+	assert_eq(ManorFocus.default_focus(r, 2), "ore", "high ground: the claim wins")
 	MapManors.invalidate()
 	r.cells[2]["height"] = 30.0
 	r.cells[2]["biome_id"] = 3
-	assert_eq(MapManors.default_focus(r, 2), "grain", "biome 3 is claimed by ore but ore is not allowed there")
+	assert_eq(ManorFocus.default_focus(r, 2), "grain", "biome 3 is claimed by ore but ore is not allowed there")
 
 ## Integer people (spec §4.1): largest remainder, ties to the lower id.
 func test_apportion_hands_the_remainder_to_the_largest_fractions() -> void:
@@ -554,13 +554,13 @@ func test_rushing_cuts_days_off_a_work() -> void:
 	var s := _state()
 	s.tick = 1
 	s.day = 1
-	assert_true(MapManors.start_work(r, s, 1, "mill", "test"))
-	assert_eq(MapManors.work_days_left(r, s, 1, "mill"), 30)
-	assert_eq(MapManors.rush_work(r, s, 1, "mill", 10, "test: gold"), 10)
-	assert_eq(MapManors.work_days_left(r, s, 1, "mill"), 20)
-	assert_eq(MapManors.rush_work(r, s, 1, "mill", 50, "test: gold"), 20, "only what is left")
-	assert_eq(MapManors.work_days_left(r, s, 1, "mill"), 0)
-	assert_eq(MapManors.rush_work(r, s, 1, "chapel", 5, "test"), 0, "no such work")
+	assert_true(ManorBuildings.start_work(r, s, 1, "mill", "test"))
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 30)
+	assert_eq(ManorBuildings.rush_work(r, s, 1, "mill", 10, "test: gold"), 10)
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 20)
+	assert_eq(ManorBuildings.rush_work(r, s, 1, "mill", 50, "test: gold"), 20, "only what is left")
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "mill"), 0)
+	assert_eq(ManorBuildings.rush_work(r, s, 1, "chapel", 5, "test"), 0, "no such work")
 
 ## Final fix wave (I1): once advance_works has stepped a work (its "done"
 ## permille-days set), work_days_left follows the province's own artisan
@@ -593,15 +593,15 @@ func test_work_days_left_follows_the_artisans_pace() -> void:
 	var s := _state()
 	s.tick = 1
 	s.day = 1
-	assert_eq(MapManors.work_speed_permille(r, s, "p"), 1300, "the fixture's own speed")
-	assert_true(MapManors.start_work(r, s, 1, "brewery", "begun"))
-	assert_eq(MapManors.work_days_left(r, s, 1, "brewery"), 35, "no done yet: the plain fallback")
+	assert_eq(ManorBuildings.work_speed_permille(r, s, "p"), 1300, "the fixture's own speed")
+	assert_true(ManorBuildings.start_work(r, s, 1, "brewery", "begun"))
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "brewery"), 35, "no done yet: the plain fallback")
 	for i in 12:
 		s.day += 1
-		MapManors.advance_works(r, s)
+		ManorBuildings.advance_works(r, s)
 	# done = 12 * 1300 = 15,600 permille-days; remaining = 35,000 - 15,600 =
 	# 19,400; ceil(19,400 / 1300) = 15 — not the old formula's 35-12=23.
-	assert_eq(MapManors.work_days_left(r, s, 1, "brewery"), 15)
-	assert_eq(MapManors.rush_work(r, s, 1, "brewery", 100, "test: gold"), 15,
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "brewery"), 15)
+	assert_eq(ManorBuildings.rush_work(r, s, 1, "brewery", 100, "test: gold"), 15,
 		"capped at the true (artisan-paced) days left, not the old elapsed figure")
-	assert_eq(MapManors.work_days_left(r, s, 1, "brewery"), 0)
+	assert_eq(ManorBuildings.work_days_left(r, s, 1, "brewery"), 0)

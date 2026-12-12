@@ -227,7 +227,7 @@ func test_a_market_offers_buying_and_not_selling_there() -> void:
 
 func test_a_forge_eats_on_the_ledger() -> void:
 	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	MapManors.build(data, s, cell, "smithy", "a test forge")
+	ManorBuildings.build(data, s, cell, "smithy", "a test forge")
 	var ego := Ledger.snapshot(data, s, "economy", {"id": "building:%d:smithy" % cell})
 	assert_false(_link(ego, "consumes_strategic").is_empty(), "iron is a strategic good")
 	var gold := 0
@@ -240,11 +240,11 @@ func test_a_forge_eats_on_the_ledger() -> void:
 func test_the_artisans_build_their_provinces_buildings() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
-	MapManors.build(data, s, cell, "smithy", "a test forge")
+	ManorBuildings.build(data, s, cell, "smithy", "a test forge")
 	var ego := Ledger.snapshot(data, s, "economy", {"id": "artisans:" + home})
 	var b := _link(ego, "builds")
 	assert_eq(String(b["to"]), "building:%d:smithy" % cell)
-	assert_eq(int(b["flow"]), MapManors.work_speed_permille(data, s, home) - 1000)
+	assert_eq(int(b["flow"]), ManorBuildings.work_speed_permille(data, s, home) - 1000)
 	assert_eq(Words.text(data, s, LedgerResolvers.label_of(data, s, "artisans:" + home)),
 		"Artisans of " + String(data.provinces[home]["label"]))
 
@@ -267,7 +267,7 @@ func test_an_uncontrolled_provinces_artisans_have_no_card_head() -> void:
 func test_a_work_in_hand_is_a_building_the_artisans_raise() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
-	assert_true(MapManors.start_work(data, s, cell, "chapel", "a test work"))
+	assert_true(ManorBuildings.start_work(data, s, cell, "chapel", "a test work"))
 	var id := "building:%d:chapel" % cell
 	assert_false(Msg.is_blank(LedgerResolvers.label_of(data, s, id)), "a work in hand is named")
 	var ego := Ledger.snapshot(data, s, "economy", {"id": id})

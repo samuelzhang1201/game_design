@@ -28,7 +28,7 @@ func _home_manor(ok: Callable, skip: int = -1) -> int:
 	return -1
 
 func _smithy(at: int = -1) -> void:
-	assert_true(MapManors.build(data, s, cell if at < 0 else at, "smithy", "a test forge"))
+	assert_true(ManorBuildings.build(data, s, cell if at < 0 else at, "smithy", "a test forge"))
 
 
 func test_a_fed_smithy_makes_tools() -> void:
@@ -39,11 +39,11 @@ func test_a_fed_smithy_makes_tools() -> void:
 	assert_eq(line["fed"], {"smithy": {"iron": 0}}, "no iron of its own: it eats none of the manor's")
 
 func test_its_own_iron_feeds_it_first() -> void:
-	var miner := _home_manor(func(c: int) -> bool: return MapManors.focus_allowed(data, c, "iron"))
+	var miner := _home_manor(func(c: int) -> bool: return ManorFocus.focus_allowed(data, c, "iron"))
 	if miner == -1:
 		pending("no home manor may work iron on this pack")
 		return
-	# A focus set long ago has settled in whole (MapManors.focus_ramp).
+	# A focus set long ago has settled in whole (ManorFocus.focus_ramp).
 	s.manor_focus[str(miner)] = {"focus": "iron", "since": -1000}
 	_smithy(miner)
 	# The same manor with its forge working but eating nothing (this test's
@@ -81,18 +81,18 @@ func test_the_rest_is_bought_from_the_lords_stores() -> void:
 	var lines := IndustrySystem.settle_month(data, s)
 	assert_eq(lines, [{"metric": "lord_strategic", "delta": -12,
 		"reason": Msg.make(IndustrySystem.REASON)}], "3 iron × 4 gold")
-	assert_false(MapManors.is_idle(s, cell, "smithy"))
+	assert_false(ManorBuildings.is_idle(s, cell, "smithy"))
 	assert_eq(s.idle_buildings, {})
 
 func test_unfed_it_idles_and_eats_and_makes_nothing() -> void:
 	_smithy()
 	s.metrics["lord_strategic"] = 0.0
 	assert_eq(IndustrySystem.settle_month(data, s), [])
-	assert_true(MapManors.is_idle(s, cell, "smithy"))
+	assert_true(ManorBuildings.is_idle(s, cell, "smithy"))
 	var line := ManorEconomy.line_of(data, s, cell, s.tick)
 	assert_eq(int((line["units"] as Dictionary).get("tools", 0)), 0, "an idle forge makes nothing")
 	assert_false((line["fed"] as Dictionary).has("smithy"), "and eats nothing")
-	assert_eq(MapManors.building_output_of(data, s, cell), {})
+	assert_eq(ManorBuildings.building_output_of(data, s, cell), {})
 
 func test_a_short_pool_feeds_the_first_forge_in_cell_order() -> void:
 	var other := _home_manor(func(c: int) -> bool:
@@ -106,7 +106,7 @@ func test_a_short_pool_feeds_the_first_forge_in_cell_order() -> void:
 		"reason": Msg.make(IndustrySystem.REASON)}], "20 gold pays for one forge's 12, not two")
 	var first := mini(cell, other)
 	var second := maxi(cell, other)
-	assert_false(MapManors.is_idle(s, first, "smithy"))
+	assert_false(ManorBuildings.is_idle(s, first, "smithy"))
 	assert_eq(s.idle_buildings, {str(second): ["smithy"]})
 
 func test_a_paid_month_wakes_an_idle_forge() -> void:
@@ -124,11 +124,11 @@ func test_a_paid_month_wakes_an_idle_forge() -> void:
 ## its own whole need, in the plan's own cell-then-code order.
 func test_two_buildings_on_one_manor_wanting_the_same_good_idle_and_wake_together() -> void:
 	_smithy()
-	assert_true(MapManors.build(data, s, cell, "armoury", "a test armoury"))
+	assert_true(ManorBuildings.build(data, s, cell, "armoury", "a test armoury"))
 	s.metrics["lord_strategic"] = 0.0
 	assert_eq(IndustrySystem.settle_month(data, s), [])
-	assert_true(MapManors.is_idle(s, cell, "smithy"), "no iron of its own, no gold: idle")
-	assert_true(MapManors.is_idle(s, cell, "armoury"), "wants the SAME iron: idle too")
+	assert_true(ManorBuildings.is_idle(s, cell, "smithy"), "no iron of its own, no gold: idle")
+	assert_true(ManorBuildings.is_idle(s, cell, "armoury"), "wants the SAME iron: idle too")
 	assert_eq(s.idle_buildings, {str(cell): ["armoury", "smithy"]})
 	# armoury: 2 iron + 1 tools = 8 + 12 = 20; smithy: 3 iron = 12; 32 pays
 	# both whole bills (neither manor makes iron or tools of its own).
@@ -136,8 +136,8 @@ func test_two_buildings_on_one_manor_wanting_the_same_good_idle_and_wake_togethe
 	var lines := IndustrySystem.settle_month(data, s)
 	assert_eq(lines, [{"metric": "lord_strategic", "delta": -32,
 		"reason": Msg.make(IndustrySystem.REASON)}], "both whole bills paid at once")
-	assert_false(MapManors.is_idle(s, cell, "smithy"))
-	assert_false(MapManors.is_idle(s, cell, "armoury"))
+	assert_false(ManorBuildings.is_idle(s, cell, "smithy"))
+	assert_false(ManorBuildings.is_idle(s, cell, "armoury"))
 	assert_eq(s.idle_buildings, {}, "both woke")
 
 func test_a_civil_input_is_bought_from_the_civil_stores() -> void:
@@ -146,7 +146,7 @@ func test_a_civil_input_is_bought_from_the_civil_stores() -> void:
 	if dry == -1:
 		pending("every home manor makes grain on this pack")
 		return
-	assert_true(MapManors.build(data, s, dry, "brewery", "a test brewery"))
+	assert_true(ManorBuildings.build(data, s, dry, "brewery", "a test brewery"))
 	s.metrics["lord_civil"] = 1000.0
 	s.metrics["lord_strategic"] = 0.0
 	assert_eq(IndustrySystem.settle_month(data, s), [{"metric": "lord_civil", "delta": -4,
@@ -173,10 +173,10 @@ func test_the_tick_buys_after_the_economy_and_idles_the_unpaid() -> void:
 	s.metrics["lord_strategic"] = -1000000.0
 	var tick := TickEngine.new(data)
 	tick.advance(s)
-	assert_true(MapManors.is_idle(s, cell, "smithy"), "no stores: the forge idles next month")
+	assert_true(ManorBuildings.is_idle(s, cell, "smithy"), "no stores: the forge idles next month")
 	s.metrics["lord_strategic"] = 1000000.0
 	var r := tick.advance(s)
-	assert_false(MapManors.is_idle(s, cell, "smithy"), "paid: it works again")
+	assert_false(ManorBuildings.is_idle(s, cell, "smithy"), "paid: it works again")
 	var reasons: Array = r.metric_deltas.map(func(d: Dictionary) -> String: return Words.text(data, null, d["reason"]))
 	var bought := reasons.find("the lord's workshops buy their inputs")
 	assert_ne(bought, -1, "the purchase is a ledger line")
@@ -201,7 +201,7 @@ func test_idle_state_survives_a_save() -> void:
 func test_a_demolished_building_leaves_no_idle_mark() -> void:
 	_smithy()
 	s.idle_buildings[str(cell)] = ["smithy"]
-	assert_gt(MapManors.demolish(data, s, cell, "smithy", "a test clearance"), -1.0)
+	assert_gt(ManorBuildings.demolish(data, s, cell, "smithy", "a test clearance"), -1.0)
 	assert_eq(s.idle_buildings, {})
 
 # ---- controller rulings after review: an idle building gives
@@ -221,17 +221,17 @@ func test_an_idle_smithy_lifts_nothing() -> void:
 	assert_gt(int(working["strategic"]), int(idle["strategic"]), "working, it did lift the line")
 
 func test_an_idle_armoury_does_not_defend() -> void:
-	var base := MapManors.defence_of(data, s, cell)
-	assert_true(MapManors.build(data, s, cell, "armoury", "a test armoury"))
-	assert_eq(MapManors.defence_of(data, s, cell), base + 10.0)
+	var base := ManorFocus.defence_of(data, s, cell)
+	assert_true(ManorBuildings.build(data, s, cell, "armoury", "a test armoury"))
+	assert_eq(ManorFocus.defence_of(data, s, cell), base + 10.0)
 	s.idle_buildings[str(cell)] = ["armoury"]
-	assert_eq(MapManors.defence_of(data, s, cell), base, "idle, its defence bonus lapses")
+	assert_eq(ManorFocus.defence_of(data, s, cell), base, "idle, its defence bonus lapses")
 
 func test_an_idle_brewery_cheers_no_one() -> void:
-	assert_true(MapManors.build(data, s, cell, "brewery", "a test brewery"))
-	assert_almost_eq(float(MapManors.building_effects(data, s, [cell])["peasant_contentment"]), 0.1, 0.0001)
+	assert_true(ManorBuildings.build(data, s, cell, "brewery", "a test brewery"))
+	assert_almost_eq(float(ManorBuildings.building_effects(data, s, [cell])["peasant_contentment"]), 0.1, 0.0001)
 	s.idle_buildings[str(cell)] = ["brewery"]
-	assert_eq(float(MapManors.building_effects(data, s, [cell])["peasant_contentment"]), 0.0,
+	assert_eq(float(ManorBuildings.building_effects(data, s, [cell])["peasant_contentment"]), 0.0,
 		"idle, its monthly effect lapses")
 
 func test_what_an_idle_building_lacks() -> void:
@@ -274,7 +274,7 @@ func test_the_tick_names_a_newly_idle_building_once() -> void:
 	assert_eq(tick.newly_idle, [{"cell": cell, "building": "smithy", "missing": ["iron"]}],
 		"the month it first goes idle")
 	tick.advance(s)
-	assert_true(MapManors.is_idle(s, cell, "smithy"), "still idle")
+	assert_true(ManorBuildings.is_idle(s, cell, "smithy"), "still idle")
 	assert_eq(tick.newly_idle, [], "said once, not every month")
 	_iron_need(need)
 	s.metrics["lord_strategic"] = 1000000.0
@@ -287,7 +287,7 @@ func test_the_tick_names_a_newly_idle_building_once() -> void:
 # ---- fix round 1 (task review, controller rulings 2026-09-30) -----------
 
 func _iron_manor() -> int:
-	var miner := _home_manor(func(c: int) -> bool: return MapManors.focus_allowed(data, c, "iron"))
+	var miner := _home_manor(func(c: int) -> bool: return ManorFocus.focus_allowed(data, c, "iron"))
 	if miner != -1:
 		s.manor_focus[str(miner)] = {"focus": "iron", "since": -1000}
 	return miner
@@ -310,7 +310,7 @@ func test_a_waking_forge_pays_only_what_its_manor_cannot_give() -> void:
 	var want: Array = [] if own == 3 else [{"metric": "lord_strategic", "delta": -(3 - own) * 4,
 		"reason": Msg.make(IndustrySystem.REASON)}]
 	assert_eq(IndustrySystem.settle_month(data, s), want, "its own iron is not bought back")
-	assert_false(MapManors.is_idle(s, miner, "smithy"), "it wakes")
+	assert_false(ManorBuildings.is_idle(s, miner, "smithy"), "it wakes")
 
 func test_an_iron_manor_forge_wakes_on_empty_stores() -> void:
 	var miner := _iron_manor()

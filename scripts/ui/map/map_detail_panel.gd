@@ -970,7 +970,7 @@ static func building_tooltip(data: DataRepository, code: String) -> String:
 	if float(row.get("unrest_per_tick", 0)) != 0.0:
 		parts.append(Msg.make("ui.map.yield.unrest", {"value_tenths": roundi(float(row.get("unrest_per_tick", 0)) * 10.0)}))
 	var needs: Array = []
-	for p in MapManors.building_prereqs(data, code):
+	for p in ManorBuildings.building_prereqs(data, code):
 		needs.append(Words.data_line(data, data.manor_buildings.get(p, {"label": p}), "label").to_lower())
 	var name := Words.data_line(data, row, "label") if not row.is_empty() else code
 	var text := Words.say(data, null, "ui.map.yield.line", {"name": name, "items": parts}) if not parts.is_empty() else Words.say(data, null, "ui.map.yield.none", {"name": name})

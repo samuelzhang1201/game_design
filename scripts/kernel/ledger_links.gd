@@ -157,7 +157,7 @@ static func stands_on(repo: DataRepository, state: GameState, id: String) -> Arr
 	if id.begins_with("building:"):
 		var cell := int(rest(id).get_slice(":", 0))
 		# a work still in hand stands on nothing yet (M5: the artisans raise it)
-		if not MapManors.has_building(state, cell, rest(id).get_slice(":", 1)):
+		if not ManorBuildings.has_building(state, cell, rest(id).get_slice(":", 1)):
 			return []
 		return [link(id, "manor:%d" % cell, -1, "count", manor_subj(repo, cell))]
 	return []

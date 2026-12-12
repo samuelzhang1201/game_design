@@ -27,7 +27,7 @@ func _home_cells(n: int) -> Array:
 	return cells.slice(0, n)
 
 func _build(cell: int) -> void:
-	assert_true(MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop"))
+	assert_true(ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop"))
 
 ## A house of the realm that is not the crown's, for moving a manor away
 ## from the crown's hold.
@@ -147,7 +147,7 @@ func test_a_demolished_workshop_forgets_its_rate() -> void:
 	var cell: int = _home_cells(1)[0]
 	_build(cell)
 	WorkshopSystem.set_rate(s, cell, 0)
-	assert_true(MapManors.demolish(data, s, cell, WorkshopSystem.BUILDING, "a test demolition") >= 0.0)
+	assert_true(ManorBuildings.demolish(data, s, cell, WorkshopSystem.BUILDING, "a test demolition") >= 0.0)
 	assert_false(s.workshop_rate.has(str(cell)), "the demolished workshop's rate is gone")
 	_build(cell)
 	assert_eq(WorkshopSystem.rate_of(s, cell), 1000, "a new workshop starts in full")

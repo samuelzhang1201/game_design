@@ -13,7 +13,7 @@ func before_each() -> void:
 	s = SuiteData.campaign(data, 42)
 	sys = ActionSystem.new(data)
 	cell = int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	MapManors.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
+	ManorBuildings.build(data, s, cell, WorkshopSystem.BUILDING, "a test workshop")
 	s.metrics["lord_civil"] = 100.0
 	s.metrics["strategic"] = 1000000.0
 	for c in s.regiments.keys():

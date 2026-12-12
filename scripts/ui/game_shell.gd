@@ -509,7 +509,7 @@ func works_progress(snapshot: Dictionary = {}) -> Dictionary:
 		observed.manor_works = snapshot["works"]
 	for key: String in observed.manor_works:
 		for w: Dictionary in observed.manor_works[key]:
-			out["%s|%s" % [key, String(w["building"])]] = MapManors.work_progress(observed, int(key), String(w["building"]))
+			out["%s|%s" % [key, String(w["building"])]] = ManorBuildings.work_progress(observed, int(key), String(w["building"]))
 	return out
 
 ## A headline for every work that crossed a milestone (screens/ui/balance.csv

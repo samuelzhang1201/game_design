@@ -327,7 +327,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 		codes.append(String(a["action_code"]))
 		# The demesne has no house to sell back to; every other order stands —
 		# except a building whose prerequisites are not up yet, which says so.
-		if String(a["action_code"]) == "MANOR_BUILD" and not MapManors.building_prereqs(real,
+		if String(a["action_code"]) == "MANOR_BUILD" and not ManorBuildings.building_prereqs(real,
 				String((a["params"] as Dictionary)["building"])).is_empty():
 			assert_eq(Msg.key_of(a["error"]), "order.refused.building_needs_first", Words.text(real, state, a["label"]))
 		elif String(a["action_code"]) == "SPY_SEND":
@@ -340,18 +340,18 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 	assert_does_not_have(codes, "MANOR_BUY")
 	var takes := 0
 	for b: String in real.manor_buildings:
-		if MapManors.building_land_ok(real, state, own, b):
+		if ManorBuildings.building_land_ok(real, state, own, b):
 			takes += 1
 	assert_eq(codes.count("MANOR_BUILD"), takes, "one BUILD per building the manor's ground takes")
 	assert_lt(takes, real.manor_buildings.size(), "and not every building: the land decides")
-	assert_eq(int(card["slots"]), MapManors.slots_of(real, own))
+	assert_eq(int(card["slots"]), ManorBuildings.slots_of(real, own))
 	assert_true((card["slot_actions"] as Array).is_empty(), "nothing to pull down yet")
 	for a: Dictionary in card["actions"]:
 		if String(a["action_code"]) == "MANOR_BUILD":
 			assert_true(String(a["label"]).ends_with("d"), "a building says how long it takes: " + String(a["label"]))
 	# A work begun: the card carries it with its days, and a
 	# cross to stop it.
-	assert_true(MapManors.start_work(real, state, own, "mill", "test"))
+	assert_true(ManorBuildings.start_work(real, state, own, "mill", "test"))
 	var begun_raw := MapObjects.manor_card(real, state, own)
 	var begun: Dictionary = Words.worded(real, state, begun_raw)
 	assert_eq((begun["works"] as Array).size(), 1)
@@ -365,7 +365,7 @@ func test_the_manor_card_offers_the_orders_the_crown_can_give() -> void:
 		begun_fields[String(f[0])] = String(f[1])
 	assert_string_contains(begun_fields["buildings"], "days to go")
 	assert_string_contains(begun_fields["slots"], "1 of")
-	assert_eq(codes.count("MANOR_FOCUS"), MapManors.focuses_for(real, own).size() - 1,
+	assert_eq(codes.count("MANOR_FOCUS"), ManorFocus.focuses_for(real, own).size() - 1,
 		"one WORK per chief good the land allows, less the one it works")
 	# Another house's manor in the realm: buy, no seize while the flag is off.
 	# Fog (spec 2026-09-28-missive-board-and-spies §1): a manor of the realm
@@ -425,7 +425,7 @@ func test_the_manor_card_prices_a_build_in_civil_goods_and_offers_to_hurry_it() 
 		"the BUILD button prices the work in civil goods")
 	assert_does_not_have(card["actions"].map(func(a: Dictionary) -> String: return String(a["action_code"])),
 		"MANOR_RUSH", "nothing to hurry before a work is begun")
-	assert_true(MapManors.start_work(real, state, own, "mill", "test"))
+	assert_true(ManorBuildings.start_work(real, state, own, "mill", "test"))
 	var hurry := {}
 	for a: Dictionary in MapObjects.manor_actions(real, state, own):
 		if String(a["action_code"]) == "MANOR_RUSH":
@@ -437,11 +437,11 @@ func test_the_manor_card_prices_a_build_in_civil_goods_and_offers_to_hurry_it() 
 	assert_eq(Words.text(real, state, hurry["label"]), "HURRY MILL — %dg" % (per_click * int(real.bal("build_rush_gold_per_day"))))
 	assert_eq(hurry["error"], Msg.ok(), "the order can be given: " + str(hurry["error"]))
 	# The order it carries is the one that runs.
-	var before := MapManors.work_days_left(real, state, own, "mill")
+	var before := ManorBuildings.work_days_left(real, state, own, "mill")
 	var outcome := ActionSystem.new(real).execute(
 		ActionRequest.make("MANOR_RUSH", (hurry["params"] as Dictionary).duplicate()), state)
 	assert_true(bool(outcome["ok"]), "the order the button carries runs")
-	assert_eq(MapManors.work_days_left(real, state, own, "mill"), before - per_click, "the days came off")
+	assert_eq(ManorBuildings.work_days_left(real, state, own, "mill"), before - per_click, "the days came off")
 
 func test_the_province_card_counts_its_manors_by_house() -> void:
 	var state := _campaign()

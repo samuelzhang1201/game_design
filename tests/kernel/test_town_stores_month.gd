@@ -78,7 +78,7 @@ func test_a_workshops_make_is_stored_in_its_own_town() -> void:
 		if TownStores.town_of_cell(repo, s, c) != TownStores.depot(repo, s):
 			cell = c
 			break
-	assert_true(MapManors.build(repo, s, cell, WorkshopSystem.BUILDING, "a test workshop"))
+	assert_true(ManorBuildings.build(repo, s, cell, WorkshopSystem.BUILDING, "a test workshop"))
 	s.metrics["lord_civil"] = float(int(repo.bal("workshop_capacity_gold")) * 3)
 	var town := TownStores.town_of_cell(repo, s, cell)
 	var made := 0
