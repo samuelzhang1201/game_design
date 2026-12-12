@@ -187,7 +187,7 @@ func test_an_ai_siege_plans_by_its_doctrine_each_day() -> void:
 	mind["mode"] = "SIEGE"
 	mind["target_kind"] = "town"
 	mind["target_id"] = town
-	EnemyAi.ensure_deployments(repo, s)
+	EnemyHostMarch.ensure_deployments(repo, s)
 	var rec := SiegeRecord.ensure_for(repo, s, host)
 	var id := SiegeRecord.of_town(s, town)
 	repo.ai_doctrines["main"].merge({"siege_blockade_permille": 500, "siege_mine_permille": 250,

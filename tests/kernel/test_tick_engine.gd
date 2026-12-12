@@ -48,7 +48,7 @@ func test_the_months_end_settles_the_three_pools() -> void:
 	var before := {}
 	for m in ["treasury", "strategic", "grain", "lord_gold", "lord_strategic", "lord_civil"]:
 		before[m] = int(s.metrics[m])
-	var built := MapManors.crown_building_effects(data, s)
+	var built := ManorBuildings.crown_building_effects(data, s)
 	# The trade tolls (LEDGER M6) land in the treasury with the month.
 	var tolls := 0
 	for route: Dictionary in MarketSystem.routes(data, s):
@@ -191,12 +191,12 @@ func test_days_step_works_and_the_thirtieth_is_a_tick() -> void:
 	assert_gt(cell, -1)
 	var days := int(float(data.manor_buildings["palisade"]["build_days"]))
 	assert_lt(days, Calendar.DAYS_PER_TICK, "a palisade is done within a month")
-	assert_true(MapManors.start_work(data, s, cell, "palisade", "test"))
+	assert_true(ManorBuildings.start_work(data, s, cell, "palisade", "test"))
 	# LEDGER M5: the province's artisans can speed a work along, so how many
 	# CALLS to advance_day it actually takes is work_speed_permille's, not
 	# build_days' own count — compute it the same way test_artisans.gd does.
 	var province := MapManors.province_of(data, cell, s)
-	var speed := MapManors.work_speed_permille(data, s, province)
+	var speed := ManorBuildings.work_speed_permille(data, s, province)
 	var need := int(ceil(float(days) * 1000.0 / float(speed)))
 	for i in need - 1:
 		assert_eq(engine.advance_day(s), [], "day %d" % (i + 2))
@@ -211,7 +211,7 @@ func test_days_step_works_and_the_thirtieth_is_a_tick() -> void:
 	assert_eq(s.absolute_day(), Calendar.DAYS_PER_TICK + 1)
 	assert_eq(r.finished_works, [])
 	assert_eq(finished_at_day, 1 + need, "it stood on the day its artisans had it done")
-	assert_eq(MapManors.buildings_of(s, cell), ["palisade"])
+	assert_eq(ManorBuildings.buildings_of(s, cell), ["palisade"])
 
 ## A work longer than a month survives the tick: the day
 ## count carries across a GameState.day rollover to 1 and a tick increment,
@@ -239,22 +239,22 @@ func test_a_work_longer_than_a_month_survives_the_tick() -> void:
 	# elapsed, not the plain build_days.
 	var days := int(float(data.manor_buildings["manor_house"]["build_days"]))
 	assert_gt(days, Calendar.DAYS_PER_TICK, "a manor house outlasts a month")
-	assert_true(MapManors.start_work(data, s, cell, "manor_house", "test"))
-	assert_eq(MapManors.work_days_left(data, s, cell, "manor_house"), days,
+	assert_true(ManorBuildings.start_work(data, s, cell, "manor_house", "test"))
+	assert_eq(ManorBuildings.work_days_left(data, s, cell, "manor_house"), days,
 		"no done yet: the plain elapsed-days fallback")
 	var province := MapManors.province_of(data, cell, s)
-	var speed := MapManors.work_speed_permille(data, s, province)
+	var speed := ManorBuildings.work_speed_permille(data, s, province)
 	var need := int(ceil(float(days) * 1000.0 / float(speed)))
 	assert_gt(need, Calendar.DAYS_PER_TICK, "it outlasts a month even at the artisans' pace")
 	for i in Calendar.DAYS_PER_TICK - 1:
 		assert_eq(engine.advance_day(s), [], "day %d" % (i + 2))
 	assert_eq(s.day, Calendar.DAYS_PER_TICK)
-	assert_eq(MapManors.work_days_left(data, s, cell, "manor_house"), need - (Calendar.DAYS_PER_TICK - 1))
+	assert_eq(ManorBuildings.work_days_left(data, s, cell, "manor_house"), need - (Calendar.DAYS_PER_TICK - 1))
 	var r := engine.advance(s)
 	assert_eq(s.tick, 2)
 	assert_eq(s.day, 1)
 	assert_eq(r.finished_works, [], "still under construction after the tick")
-	assert_eq(MapManors.work_days_left(data, s, cell, "manor_house"), need - Calendar.DAYS_PER_TICK,
+	assert_eq(ManorBuildings.work_days_left(data, s, cell, "manor_house"), need - Calendar.DAYS_PER_TICK,
 		"the day count carried across the tick boundary, one day fewer than before advance()")
 	for i in need - Calendar.DAYS_PER_TICK - 1:
 		assert_eq(engine.advance_day(s), [])
@@ -262,7 +262,7 @@ func test_a_work_longer_than_a_month_survives_the_tick() -> void:
 		"finishes on its last day, in the tick after the one it began in")
 	assert_eq(s.tick, 2, "it finished without a further tick passing")
 	assert_eq(s.absolute_day(), 1 + need, "it stands on the day its artisans had it done")
-	assert_eq(MapManors.buildings_of(s, cell), ["manor_house"])
+	assert_eq(ManorBuildings.buildings_of(s, cell), ["manor_house"])
 
 ## A finished building works each tick: a market's tolls
 ## are a treasury line of their own.
@@ -272,7 +272,7 @@ func test_the_crowns_buildings_pay_each_tick() -> void:
 	for c: int in MapManors.manors_of_house(data, s, MapManors.crown(s), data.resolve_realm("player_realm")):
 		cell = c
 		break
-	assert_true(MapManors.build(data, s, cell, "market", "test"))
+	assert_true(ManorBuildings.build(data, s, cell, "market", "test"))
 	var r := engine.advance(s)
 	var tolls := float(data.manor_buildings["market"]["gold_per_tick"])
 	assert_gt(tolls, 0.0)

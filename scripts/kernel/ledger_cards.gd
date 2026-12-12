@@ -98,7 +98,7 @@ static func _head(repo: DataRepository, state: GameState, kind: String, rest: St
 			if not repo.provinces.has(rest) or not MapManors.controlled_provinces(repo, state).has(rest):
 				return ""
 			@warning_ignore("integer_division")  # whole percent from per-mille
-			return Msg.make("ledger.card.works_faster", {"pct": (MapManors.work_speed_permille(repo, state, rest) - 1000) / 10})
+			return Msg.make("ledger.card.works_faster", {"pct": (ManorBuildings.work_speed_permille(repo, state, rest) - 1000) / 10})
 	return ""
 
 

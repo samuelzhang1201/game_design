@@ -107,7 +107,7 @@ func test_a_building_that_no_longer_stands_has_no_name() -> void:
 	var cell := _home_manor()
 	var code := ""
 	for c: String in data.manor_buildings:
-		if MapManors.build(data, s, cell, c, "a test building"):
+		if ManorBuildings.build(data, s, cell, c, "a test building"):
 			code = c
 			break
 	assert_ne(code, "", "some building stands on the home manor")

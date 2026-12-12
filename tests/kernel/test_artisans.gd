@@ -26,7 +26,7 @@ func test_the_speed_grows_with_the_townsfolk_and_is_capped() -> void:
 	# than assuming 1000 (full, unscaled).
 	var eff := int(Governance.factors(data, s, "works")["efficiency"])
 	@warning_ignore("integer_division")
-	assert_eq(MapManors.work_speed_permille(data, s, home), 1000 + bonus * eff / 1000)
+	assert_eq(ManorBuildings.work_speed_permille(data, s, home), 1000 + bonus * eff / 1000)
 
 ## Controller ruling 2026-09-30: appointing a Master of Works, at any skill
 ## or opinion, must never make the artisans SLOWER than having no one govern
@@ -35,7 +35,7 @@ func test_the_speed_grows_with_the_townsfolk_and_is_capped() -> void:
 ## holds structurally, not by luck of the fixture.
 func test_a_master_of_works_never_slows_the_artisans_below_the_empty_seat() -> void:
 	var home := MapManors.home_province(data, s)
-	var empty_speed := MapManors.work_speed_permille(data, s, home)
+	var empty_speed := ManorBuildings.work_speed_permille(data, s, home)
 	var steward_id := String(s.council["steward"])
 	s.governors["works"] = steward_id
 	var mw: Character = s.characters[steward_id]
@@ -43,7 +43,7 @@ func test_a_master_of_works_never_slows_the_artisans_below_the_empty_seat() -> v
 		mw.skills["sk_steward"] = skill
 		for opinion in [-100, -50, 0, 50, 100]:
 			mw.opinion = opinion
-			assert_gte(MapManors.work_speed_permille(data, s, home), empty_speed,
+			assert_gte(ManorBuildings.work_speed_permille(data, s, home), empty_speed,
 				"skill %d, opinion %d must never be slower than a vacant seat" % [skill, opinion])
 
 ## Final fix wave, Minor2: the artisans are the LEDGER's own — a province
@@ -57,27 +57,27 @@ func test_an_uncontrolled_province_builds_at_the_plain_pace() -> void:
 			foreign = p
 			break
 	assert_ne(foreign, "", "the pack has an uncontrolled province")
-	assert_eq(MapManors.work_speed_permille(data, s, foreign), 1000)
+	assert_eq(ManorBuildings.work_speed_permille(data, s, foreign), 1000)
 
 func test_a_work_finishes_sooner_with_artisans() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
-	assert_true(MapManors.start_work(data, s, cell, "chapel", "a test chapel"))
+	assert_true(ManorBuildings.start_work(data, s, cell, "chapel", "a test chapel"))
 	var days := int(data.manor_buildings["chapel"]["build_days"])
-	var speed := MapManors.work_speed_permille(data, s, home)
+	var speed := ManorBuildings.work_speed_permille(data, s, home)
 	var need := int(ceil(float(days) * 1000.0 / float(speed)))
 	for i in need - 1:
 		s.day += 1
-		MapManors.advance_works(data, s)
-	assert_false("chapel" in MapManors.buildings_of(s, cell), "not yet")
+		ManorBuildings.advance_works(data, s)
+	assert_false("chapel" in ManorBuildings.buildings_of(s, cell), "not yet")
 	s.day += 1
-	MapManors.advance_works(data, s)
-	assert_true("chapel" in MapManors.buildings_of(s, cell), "done in %d days, not %d" % [need, days])
+	ManorBuildings.advance_works(data, s)
+	assert_true("chapel" in ManorBuildings.buildings_of(s, cell), "done in %d days, not %d" % [need, days])
 
 func test_an_old_work_keeps_its_days() -> void:
 	var home := MapManors.home_province(data, s)
 	var cell := int(MapManors.manors_of_province(data, home, s)[0])
 	s.manor_works[str(cell)] = [{"building": "chapel", "start": s.absolute_day() - 10, "days": 40}]
-	MapManors.advance_works(data, s)
+	ManorBuildings.advance_works(data, s)
 	var w: Dictionary = s.manor_works[str(cell)][0]
 	assert_gte(int(w["done"]), 10 * 1000, "the days already spent are counted")

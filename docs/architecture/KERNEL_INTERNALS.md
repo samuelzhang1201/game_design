@@ -176,7 +176,7 @@ fifth.
 
 | Phase | What runs |
 |---|---|
-| `WORKS` | `MapManors.advance_works` (manor construction) |
+| `WORKS` | `ManorBuildings.advance_works` (manor construction) |
 | `MARCH_ORDERS_AND_ROUTE_SETUP` | `ArmySystem.ensure`, `BattleTaskSystem.track_day`, `ArmyTasks.step_day`; withdrawals resume; each marching unit's day budget and route entry are fixed for the day |
 | `COURIERS` | `CourierSystem.ride_day`: couriers move; a delivered order takes effect |
 | `AI_AND_SCOUT` | `EnemyAi.step_day`, `EnemyAi.think_day`, warnings as letters |
@@ -185,7 +185,7 @@ fifth.
 | `SIEGES` | `SiegeSystem.settle_day` |
 | `RAIDS` | `RaidSystem.settle_day` |
 | `CAMPS_AND_SIGHTING` | `CampSystem.finish_day`, `Sighting.update` |
-| `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyAi.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
+| `SUPPLY_AND_CONDUCT` | `SupplyLines.day_step`, `ArmyStores.eat_day`, `EnemyHostMarch.eat_day`, `ArmyStores.hunger_day`, `ArmyConduct.day_step`, `RecruitmentSystem.step_day`, `SupplyLines.warn_day` |
 | `DAILY_ECONOMY` | `RealmEconomy.step_day` |
 | `REPORTS` | the day's letters: host news, battle/siege/raid reports, supply and conduct dispatches (`MissiveWriter`, `MissiveLog.add`) |
 | `MONTH_END_IF_NEEDED` | on the 30th: `_settle_month` (below) |
@@ -202,7 +202,7 @@ a reason in the `TickReport`.
 ## 7. Subsystems
 
 Grouped by domain; one line each. The big files are `data_repository`, `action_system`,
-`map_objects`, `map_manors`, `enemy_ai`, `courier_system`.
+`map_objects`, `courier_system`.
 
 | Domain | Files | Responsibility |
 |---|---|---|
@@ -212,7 +212,7 @@ Grouped by domain; one line each. The big files are `data_repository`, `action_s
 | Council and people | `character`, `opinion_drift`, `relationship_graph`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `belief`, `character_tools`, `family_losses` | opinions, relationships, who knows what |
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `location_system` | random events (`RANDOM_EVENTS.md`), locations |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` | who holds what; map math |
-| Manors and economy | `map_manors`, `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
+| Manors and economy | `map_manors` (identity, ownership, land and people, price), `manor_buildings` (buildings, slots, works), `manor_focus` (the chief good, rent, defence, output), `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
 | Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, properties, instances and names), `ledger_links` (the links), `ledger_flows` (supply, industry and trade), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
@@ -220,7 +220,7 @@ Grouped by domain; one line each. The big files are `data_repository`, `action_s
 | Battles | `battle_system` (a battle's life), `battle_rounds` (the arithmetic), `battle_contacts` (how battles begin), `battle_retreat` (how a side leaves), `battle_groups` (groups laid out and moved), `battle_deployment` (how the sides stand), `battle_group_migration` (older saves' groups, groups put onto ground), `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
 | Sieges and raids | `siege_system`, `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system` | sieges, raids, lost towns |
-| Enemy | `enemy_ai` | the raider hosts' minds |
+| Enemy | `enemy_ai`, `enemy_targets`, `enemy_host_march` | the raider hosts' minds: modes and orders; what a host could take and its pick; a host on the ground (meals, stations, deployments) |
 | Supply | `supply_lines`, `supply_system` | supply lines and helpers |
 | Intelligence | `intel`, `sighting`, `spy_system` | what the crown knows; ghosts; spies |
 | Couriers and letters | `courier_system`, `courier_card`, `missive_log`, `missive_writer`, `weather` | couriers on roads, letters, weather |

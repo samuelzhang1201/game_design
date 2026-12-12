@@ -241,7 +241,7 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	var f: String = _theirs()[0]
 	var town := String(Units.row(repo, p).get("camp_town", ""))
 	assert_ne(town, "", "the split camps the unit by a town of its own")
-	var town_m := EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	var town_m := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	_place(s, p, town_m)
 	s.regiments[p]["order"] = ArmySystem.ORDER_GARRISON
 	assert_eq(ArmyGround.garrison_town(repo, s, p), town, "the town's garrison")
@@ -253,7 +253,7 @@ func test_a_sieging_host_fights_only_on_its_assault_day() -> void:
 	s.ai_hosts["raid_main"] = {"mode": "SIEGE", "assault": 0, "target_kind": "town", "target_id": town}
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles.size(), 0, "a host sitting down to a siege does not fight its garrison every day")
-	EnemyAi.ensure_deployments(repo, s)
+	EnemyHostMarch.ensure_deployments(repo, s)
 	assert_true(SiegeSystem.active(repo, s, "raid_main"), "the assault requires a deployed host")
 	SiegeRecord.ensure_for(repo, s, "raid_main")["assault"] = 1
 	BattleSystem.settle_day(repo, s)

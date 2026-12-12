@@ -140,7 +140,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 	var journal: Dictionary = tx["journal"]
 	match phase:
 		"WORKS":
-			journal["works"] = MapManors.advance_works(data, state)
+			journal["works"] = ManorBuildings.advance_works(data, state)
 		"MARCH_ORDERS_AND_ROUTE_SETUP":
 			ArmySystem.ensure(data, state)
 			BattleTaskSystem.track_day(data, state)
@@ -198,7 +198,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			day_supply = SupplyLines.set_out_events(day_couriers)
 			day_supply.append_array(SupplyLines.day_step(data, state))
 			ArmyStores.eat_day(data, state)
-			EnemyAi.eat_day(data, state)
+			EnemyHostMarch.eat_day(data, state)
 			ArmyStores.hunger_day(data, state)
 			day_conduct = ArmyConduct.day_step(data, state)
 			RecruitmentSystem.step_day(data, state)
@@ -416,7 +416,7 @@ func _before_battles(state: GameState, journal: Dictionary) -> Array:
 	day_conduct = []
 	day_siege = []
 	day_raid = []
-	var done := MapManors.advance_works(data, state)
+	var done := ManorBuildings.advance_works(data, state)
 	# A day on the road for every regiment under a march order.
 	# The arrivals go on day_arrivals rather than into the
 	# return value, which is the finished WORKS and is asserted as such by
@@ -493,7 +493,7 @@ func _after_battles(state: GameState) -> void:
 	day_supply.append_array(SupplyLines.day_step(data, state))
 	# The host eats a day of its month.
 	ArmyStores.eat_day(data, state)
-	EnemyAi.eat_day(data, state)
+	EnemyHostMarch.eat_day(data, state)
 	# A hungry host loses heart every day (spec 2026-10-07-army-supply-lines §3.7).
 	ArmyStores.hunger_day(data, state)
 	# Living off the land and desertion (spec 2026-10-10-foraging-and-desertion
@@ -752,7 +752,7 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	if Calendar.season_name(state.tick + 1) == "Autumn":
 		_apply(r, m, "lord_civil", float(int(roundf(float(people) / 1000.0 * data.bal("harvest_civil_per_1000")))),
 			Msg.make("world.month.harvest"))
-	var built := MapManors.crown_building_effects(data, state)
+	var built := ManorBuildings.crown_building_effects(data, state)
 	_apply(r, m, "lord_gold", float(int(built["treasury"])), Msg.make("world.month.rents"))
 	_apply(r, m, "lord_civil", float(int(built["grain"])), Msg.make("world.month.mills"))
 	# The floor is a line like any other (invariant 4): what could not be
@@ -808,7 +808,7 @@ func _drift(state: GameState, r: TickReport) -> void:
 	# What the crown's finished buildings do each tick: a
 	# chapel's sermons, a hall's order, its walls (the gold and the goods
 	# are settled with the month, in _settle_economy).
-	var built := MapManors.crown_building_effects(data, state)
+	var built := ManorBuildings.crown_building_effects(data, state)
 	_apply(r, m, "church_opinion", float(built["church_opinion"]), Msg.make("world.month.chapels"))
 	_apply(r, m, "peasant_contentment", float(built["peasant_contentment"]), Msg.make("world.month.lords_in_residence"))
 	_apply(r, m, "unrest", float(built["unrest"]), Msg.make("world.month.walls"))

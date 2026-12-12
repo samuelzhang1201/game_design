@@ -283,7 +283,7 @@ func __load_campaign(path: String) -> Result:
 	# state that loaded.
 	Intel.ensure_wealth_tiers(data, state)  # the wealth tiers (Ruling 15)
 	ArmySystem.ensure(data, state)  # a save from before the carried load: its load and cap now
-	EnemyAi.ensure_deployments(data, state)  # restore actual siege deployment without replaying the day
+	EnemyHostMarch.ensure_deployments(data, state)  # restore actual siege deployment without replaying the day
 	TownStores.ensure(data, state)  # a save from before the town stores
 	Hazards.ensure(data, state)
 	LawSystem.ensure(data, state)  # a save from before the laws

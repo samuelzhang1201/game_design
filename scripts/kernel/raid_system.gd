@@ -24,7 +24,7 @@ extends RefCounted
 ## first take from a manor marks it `Raided` (Hazards, public, id
 ## raided_<cell>). A host that has stripped its manor bare — or whose target is
 ## no longer the crown's — sets out again (ADVANCE, no target, thinks at once)
-## and never chooses that manor again (EnemyAi.candidates skips it).
+## and never chooses that manor again (EnemyTargets.candidates skips it).
 ##
 ## A host BEATEN by the crown (a column routed, retreating or broken in a
 ## battle, BattleSystem's `left`) hands battle_spoils_permille of its plunder to
@@ -177,7 +177,7 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			continue
 		var r := _take(repo, state, h)
 		if not r.is_empty():
-			var at := EnemyAi.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
+			var at := EnemyTargets.target_point_m(repo, String(mind["target_kind"]), String(mind["target_id"]))
 			if bool(r["begun"]):
 				events.append({"kind": "raid_begin", "host": h, "cell": int(r["cell"]), "day": today,
 					"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, at)),
@@ -201,7 +201,7 @@ static func _cell_of(repo: DataRepository, state: GameState, mind: Dictionary) -
 	var id := String(mind.get("target_id", ""))
 	if id == "":
 		return -1
-	return EnemyAi.target_cell(repo, state, String(mind.get("target_kind", "")), id)
+	return EnemyTargets.target_cell(repo, state, String(mind.get("target_kind", "")), id)
 
 
 ## Why a RAIDing host leaves its target, "" while it stays: the target no
@@ -209,7 +209,7 @@ static func _cell_of(repo: DataRepository, state: GameState, mind: Dictionary) -
 static func _done_why(repo: DataRepository, state: GameState, h: String) -> String:
 	var mind: Dictionary = state.ai_hosts[h]
 	var cell := _cell_of(repo, state, mind)
-	if cell < 0 or not EnemyAi.target_held(repo, state, String(mind["target_kind"]), String(mind["target_id"])):
+	if cell < 0 or not EnemyTargets.target_held(repo, state, String(mind["target_kind"]), String(mind["target_id"])):
 		return "the target is no longer the enemy's"
 	if stripped(repo, state, cell):
 		return "the manor is stripped bare"
@@ -229,7 +229,7 @@ static func _at_target(repo: DataRepository, state: GameState, h: String, mind: 
 			return false
 	var kind := String(mind["target_kind"])
 	var id := String(mind["target_id"])
-	var at := EnemyAi.target_point_m(repo, kind, id)
+	var at := EnemyTargets.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	for c: String in live:
 		if kind == EnemyAi.KIND_TOWN and SiegeSystem.at_town(repo, state, c, id):
@@ -251,7 +251,7 @@ static func _take(repo: DataRepository, state: GameState, h: String) -> Dictiona
 	if String(mind["mode"]) != RAID:
 		return {}
 	var cell := _cell_of(repo, state, mind)
-	if cell < 0 or not EnemyAi.target_held(repo, state, String(mind["target_kind"]), String(mind["target_id"])) \
+	if cell < 0 or not EnemyTargets.target_held(repo, state, String(mind["target_kind"]), String(mind["target_id"])) \
 			or not _at_target(repo, state, h, mind):
 		return {}
 	var permille := int(repo.bal("raid_plunder_permille"))

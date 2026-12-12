@@ -235,7 +235,7 @@ var manor_owner: Dictionary = {}
 var manor_buildings: Dictionary = {}
 ## cell id (String) -> [{building, start, days}]: works in progress on a
 ## manor (building takes time) — start is the absolute
-## day the work began, days its build_days; MapManors.advance_works moves
+## day the work began, days its build_days; ManorBuildings.advance_works moves
 ## a finished one into manor_buildings.
 var manor_works: Dictionary = {}
 ## cell id (String) -> {focus, since}: the chief good a manor was SET to

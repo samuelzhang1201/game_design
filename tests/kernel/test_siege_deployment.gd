@@ -59,7 +59,7 @@ func test_established_deployment_survives_json_and_later_arrivals() -> void:
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(back.ai_hosts, s.ai_hosts)
 	var before := back.ai_hosts.duplicate(true)
-	EnemyAi.ensure_deployments(repo, back)
+	EnemyHostMarch.ensure_deployments(repo, back)
 	assert_eq(back.ai_hosts, before, "an existing deployment is not refrozen on restore")
 	s = back
 	Play.place(repo, s, late, Play.town_m(repo, town) + Vector2i(-3000, 0), ArmySystem.ORDER_STANDBY)
@@ -160,7 +160,7 @@ func test_legacy_restore_keeps_transaction_cursor_and_defers_assault() -> void:
 	s.ai_hosts[host]["assault"] = 1
 	s.day_resolution = {"phase": "battles", "battle_index": 2, "consumed_tokens": ["known"]}
 	var cursor := s.day_resolution.duplicate(true)
-	EnemyAi.ensure_deployments(repo, s)
+	EnemyHostMarch.ensure_deployments(repo, s)
 	assert_eq(s.day_resolution, cursor)
 	assert_eq(int(SiegeSystem.record_of(s, host).get("assault_due", 0)), 1)
 	Play.place(repo, s, late, Play.town_m(repo, town) + Vector2i(-3000, 0), ArmySystem.ORDER_STANDBY)
@@ -216,7 +216,7 @@ func test_routing_an_outer_camp_is_a_field_victory_not_a_breach_of_the_town() ->
 	assert_true(guard in EnemyAi.garrison_of(repo, s, town), "the town's own defender still holds")
 	var siege_events := SiegeSystem.settle_day(repo, s, events)
 	assert_true(siege_events.filter(func(e: Dictionary) -> bool: return e.get("kind", "") == "siege_fallen").is_empty())
-	assert_true(EnemyAi.target_held(repo, s, "town", town))
+	assert_true(EnemyTargets.target_held(repo, s, "town", town))
 	assert_lt(int(SiegeSystem.record_of(s, host).get("progress", 0)), 1000)
 
 func test_a_column_held_in_a_field_battle_cannot_remotely_occupy_the_empty_town() -> void:

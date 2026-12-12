@@ -285,7 +285,7 @@ static func garrisons(repo: DataRepository, state: GameState, id: String) -> Arr
 
 # --- industry and trade (spec 2026-09-30-ledger-industry-trade-design) -------
 # Each reads the ONE function the tick settles (IndustrySystem.plan,
-# MapManors.work_speed_permille, MarketSystem.routes / market_value): the
+# ManorBuildings.work_speed_permille, MarketSystem.routes / market_value): the
 # crown's own books, every account full.
 
 ## The pool a goods type sphere stands for.
@@ -301,8 +301,8 @@ static func _raised_in(repo: DataRepository, state: GameState, province: String)
 	for cell: int in MapManors.manors_of_province(repo, province, state):
 		if not MapManors.is_crowns(repo, state, cell):
 			continue
-		var codes: Array = MapManors.buildings_of(state, cell)
-		for w: Dictionary in MapManors.works_of(state, cell):
+		var codes: Array = ManorBuildings.buildings_of(state, cell)
+		for w: Dictionary in ManorBuildings.works_of(state, cell):
 			if not String(w["building"]) in codes:
 				codes.append(String(w["building"]))
 		codes.sort()
@@ -317,7 +317,7 @@ static func _raised_in(repo: DataRepository, state: GameState, province: String)
 static func builds(repo: DataRepository, state: GameState, id: String) -> Array:
 	if id == "":
 		var home := MapManors.home_province(repo, state)
-		var bonus := 0 if home == "" else MapManors.work_speed_permille(repo, state, home) - 1000
+		var bonus := 0 if home == "" else ManorBuildings.work_speed_permille(repo, state, home) - 1000
 		return [LedgerLinks.type_link("artisans", "building", bonus, "permille")]
 	var provinces: Array = []
 	if id.begins_with("artisans:"):
@@ -329,7 +329,7 @@ static func builds(repo: DataRepository, state: GameState, id: String) -> Array:
 	for p: String in provinces:
 		if not p in mine:
 			continue
-		var bonus := MapManors.work_speed_permille(repo, state, p) - 1000
+		var bonus := ManorBuildings.work_speed_permille(repo, state, p) - 1000
 		for pair: Array in _raised_in(repo, state, p):
 			var bid := "building:%d:%s" % [int(pair[0]), String(pair[1])]
 			if id == bid or id == "artisans:" + p:

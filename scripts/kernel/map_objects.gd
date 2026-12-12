@@ -573,11 +573,11 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	fields.append(["tax", Msg.make("card.gold_month", {"gold": int(line["tax"])})])
 	# The chief good: what the manor works at, what it
 	# ships of that good in a month, and how far a switch has settled in.
-	var focus_code := MapManors.focus_of(repo, state, cell)
+	var focus_code := ManorFocus.focus_of(repo, state, cell)
 	var focus: Dictionary = repo.manor_focus.get(focus_code, {})
 	if not focus.is_empty():
 		var good := String(focus.get("good_code", ""))
-		var ramp := MapManors.focus_ramp(repo, state, cell)
+		var ramp := ManorFocus.focus_ramp(repo, state, cell)
 		var settling: Variant = Msg.make("card.settling", {"pct": roundi(ramp * 100.0)}) if ramp < 1.0 else ""
 		fields.append(["chief_good", Msg.make("card.chief_good", {"focus_label": String(focus.get("label", focus_code)),
 			"units": int((line["units"] as Dictionary).get(good, 0)),
@@ -586,7 +586,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		fields.append(["chief_good", Msg.make("card.chief_good_none")])
 	var tier := MapManors.burg_of(repo, cell) == ""
 	if tier and not repo.manor_estates.is_empty():
-		var est := estate_tier(repo, MapManors.focus_of(repo, state, cell), float(people))
+		var est := estate_tier(repo, ManorFocus.focus_of(repo, state, cell), float(people))
 		if not est.is_empty():
 			# Its name says its size ("3 of 3" said nothing);
 			# the field keeps the industry and the rank for tools and tooltips.
@@ -597,15 +597,15 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 				else Msg.make("card.estate_named", {"estate_lower": est_label, "focus": industry, "size": size})])
 			card["estate_size"] = size
 			card["estate_label"] = est_label
-	fields.append(["defence", str(roundi(MapManors.defence_of(repo, state, cell)))])
-	var built: Array = MapManors.buildings_of(state, cell)
+	fields.append(["defence", str(roundi(ManorFocus.defence_of(repo, state, cell)))])
+	var built: Array = ManorBuildings.buildings_of(state, cell)
 	card["buildings"] = built
 	# An idle building (M5: its inputs went unpaid) says so and why: the slot
 	# row reads `idle`, the field names it.
 	var idle: Dictionary = {}
 	var names: Array = []   # a message each
 	for b: String in built:
-		if MapManors.is_idle(state, cell, b):
+		if ManorBuildings.is_idle(state, cell, b):
 			idle[b] = IndustrySystem.idle_text(repo, state, cell, b)
 			names.append(Msg.make("card.building_idle", {"building": b, "why": idle[b]}))
 		else:
@@ -616,19 +616,19 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	# townsfolk under the master of works) may be speeding it along, and the
 	# row says so.
 	var works: Array = []
-	var artisan_pct := roundi(float(MapManors.work_speed_permille(repo, state, province) - 1000) / 10.0)
+	var artisan_pct := roundi(float(ManorBuildings.work_speed_permille(repo, state, province) - 1000) / 10.0)
 	var province_label := String(prov.get("label", province))
-	for w: Dictionary in MapManors.works_of(state, cell):
+	for w: Dictionary in ManorBuildings.works_of(state, cell):
 		var b := String(w["building"])
-		var left := MapManors.work_days_left(repo, state, cell, b)
+		var left := ManorBuildings.work_days_left(repo, state, cell, b)
 		works.append({"building": b, "days_left": left,
-			"progress": MapManors.work_progress(state, cell, b), "artisan_pct": artisan_pct})
+			"progress": ManorBuildings.work_progress(state, cell, b), "artisan_pct": artisan_pct})
 		names.append(Msg.make("card.work", {"building": b, "days": left,
 			"artisans": Msg.make("card.artisans", {"province": province, "pct": artisan_pct}) if artisan_pct > 0 else ""}))
 	card["works"] = works
-	card["slots"] = MapManors.slots_of(repo, cell)
+	card["slots"] = ManorBuildings.slots_of(repo, cell)
 	fields.append(["buildings", Msg.make("card.list", {"items": names}) if not names.is_empty() else Msg.make("card.none")])
-	fields.append(["slots", Msg.make("card.slots_taken", {"used": MapManors.slots_used(state, cell), "of": MapManors.slots_of(repo, cell)})])
+	fields.append(["slots", Msg.make("card.slots_taken", {"used": ManorBuildings.slots_used(state, cell), "of": ManorBuildings.slots_of(repo, cell)})])
 	fields.append(["value", Msg.make("card.gold", {"gold": roundi(MapManors.base_value_of(repo, state, cell))})])
 	if crowns:
 		fields.append(["sells_for", Msg.make("card.gold", {"gold": roundi(MapManors.sell_price_of(repo, state, cell))})])
@@ -652,8 +652,8 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		Msg.make("card.tip.strategic", {"gold": int(line["strategic"])})))
 	stats.append(_stat("manor_civil", "%d/mo" % int(line["civil"]),
 		Msg.make("card.tip.civil", {"gold": int(line["civil"])})))
-	var focus_now: Dictionary = repo.manor_focus.get(MapManors.focus_of(repo, state, cell), {})
-	stats.append(_stat("manor_focus", Msg.make("card.focus", {"focus": MapManors.focus_of(repo, state, cell)}) if not focus_now.is_empty() else Msg.make("card.focus_none"),
+	var focus_now: Dictionary = repo.manor_focus.get(ManorFocus.focus_of(repo, state, cell), {})
+	stats.append(_stat("manor_focus", Msg.make("card.focus", {"focus": ManorFocus.focus_of(repo, state, cell)}) if not focus_now.is_empty() else Msg.make("card.focus_none"),
 		Msg.make("card.tip.chief_good", {"what": _field_value(fields, "chief_good")})))
 	var estate_value: Variant = _field_value(fields, "estate")
 	if not Msg.is_blank(estate_value):
@@ -661,9 +661,9 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		if est_short == "":
 			est_short = card.get("estate_size", "")
 		stats.append(_stat("manor_estate", est_short, Msg.make("card.tip.estate", {"what": estate_value})))
-	stats.append(_stat("manor_defence", str(roundi(MapManors.defence_of(repo, state, cell))),
+	stats.append(_stat("manor_defence", str(roundi(ManorFocus.defence_of(repo, state, cell))),
 		Msg.make("card.tip.defence")))
-	stats.append(_stat("manor_slots", "%d/%d" % [MapManors.slots_used(state, cell), MapManors.slots_of(repo, cell)],
+	stats.append(_stat("manor_slots", "%d/%d" % [ManorBuildings.slots_used(state, cell), ManorBuildings.slots_of(repo, cell)],
 		Msg.make("card.tip.slots", {"slots": _field_value(fields, "slots"), "buildings": _field_value(fields, "buildings")})))
 	stats.append(_stat("manor_value", _short_num(MapManors.base_value_of(repo, state, cell)),
 		Msg.make("card.tip.value", {"what": _field_value(fields, "value")})))
@@ -752,7 +752,7 @@ static func _short_num(v: float) -> String:
 ## industry and people choose, "" when there are no rows. The card carries it;
 ## CardArt (scripts/ui/) finds the painting (library B-).
 static func estate_key(repo: DataRepository, state: GameState, cell: int) -> String:
-	var row := estate_tier(repo, MapManors.focus_of(repo, state, cell),
+	var row := estate_tier(repo, ManorFocus.focus_of(repo, state, cell),
 		float(MapManors.people_of(repo, state, cell)))
 	if row.is_empty():
 		return ""
@@ -786,8 +786,8 @@ static func slot_actions(repo: DataRepository, state: GameState, cell: int) -> A
 		return []
 	var code := MapManors.code_of(repo, cell)
 	var specs: Array = []
-	var all: Array = MapManors.buildings_of(state, cell)
-	for w: Dictionary in MapManors.works_of(state, cell):
+	var all: Array = ManorBuildings.buildings_of(state, cell)
+	for w: Dictionary in ManorBuildings.works_of(state, cell):
 		all.append(String(w["building"]))
 	var actions := ActionSystem.new(repo)
 	for b: String in all:
@@ -813,8 +813,8 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 			"label": Msg.make("card.order.sell", {"gold": roundi(MapManors.sell_price_of(repo, state, cell))})})
 		# The chief goods the land allows, less the one it works,
 		# ahead of the buildings: the choice the economy turns on.
-		var working := MapManors.focus_of(repo, state, cell)
-		for f: String in MapManors.focuses_for(repo, cell):
+		var working := ManorFocus.focus_of(repo, state, cell)
+		for f: String in ManorFocus.focuses_for(repo, cell):
 			if f == working:
 				continue
 			var row_f: Dictionary = repo.manor_focus[f]
@@ -829,9 +829,9 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 			var tb := int(float((repo.manor_buildings[b2] as Dictionary).get("tier", 1)))
 			return a < b2 if ta == tb else ta < tb)
 		for b: String in codes:
-			if MapManors.has_building(state, cell, b) or MapManors.is_building(state, cell, b):
+			if ManorBuildings.has_building(state, cell, b) or ManorBuildings.is_building(state, cell, b):
 				continue
-			if not MapManors.building_land_ok(repo, state, cell, b):
+			if not ManorBuildings.building_land_ok(repo, state, cell, b):
 				continue
 			var row: Dictionary = repo.manor_buildings[b]
 			# A building is paid for in CIVIL GOODS, not gold (spec §5), so
@@ -842,7 +842,7 @@ static func manor_actions(repo: DataRepository, state: GameState, cell: int) -> 
 		# One HURRY per work in progress: gold off the days still to run.
 		var per_click := int(repo.bal("manor_rush_days_per_click"))
 		var rush_gold := per_click * int(repo.bal("build_rush_gold_per_day"))
-		for w: Dictionary in MapManors.works_of(state, cell):
+		for w: Dictionary in ManorBuildings.works_of(state, cell):
 			var b_w := String(w["building"])
 			var row_w: Dictionary = repo.manor_buildings.get(b_w, {})
 			specs.append({"action_code": "MANOR_RUSH",

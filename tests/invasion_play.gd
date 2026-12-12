@@ -146,7 +146,7 @@ static func park_army(repo: DataRepository, s: GameState, away_from: Vector2i) -
 
 ## A town's point in whole metres.
 static func town_m(repo: DataRepository, town: String) -> Vector2i:
-	return EnemyAi.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+	return EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 
 
 ## Stands a unit (the player's or a foe) at `at` under `order`, as an order
