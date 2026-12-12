@@ -1,5 +1,5 @@
 extends GutTest
-## CSV guard: DataRepository.parse_csv only refuses a row with FEWER columns
+## CSV guard: DataCsv.parse_csv only refuses a row with FEWER columns
 ## than the fields code actually reads (`required_cols`) — a row with MORE
 ## columns than the header (a stray unquoted comma splitting a notes field
 ## in two) parses "successfully" and just has its tail silently dropped,

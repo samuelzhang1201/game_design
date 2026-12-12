@@ -20,7 +20,7 @@ const COLUMNS := ["burg_code", "rank", "x_m", "z_m", "yaw_deg", "type", "scale",
 static func load_csv(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var rows := DataRepository.parse_csv(path, COLUMNS)
+	var rows := DataCsv.parse_csv(path, COLUMNS)
 	if DataRepository.last_error != "":
 		return {}
 	var out: Dictionary = {}

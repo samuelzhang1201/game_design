@@ -151,7 +151,7 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	var table := _table()
 	var offences: Array = []
 	var keys := {}
-	for m: Dictionary in DataRepository.parse_csv(DataRepository.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix"]):
+	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix"]):
 		var held: Variant = repo.get(String(m["field"]))
 		var rows: Array = (held as Dictionary).values() if held is Dictionary else held
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
@@ -307,7 +307,7 @@ func test_the_english_table_holds_exactly_the_keys_the_code_names() -> void:
 		words[m.get_string(1) + "." + m.get_string(2)] = true
 	var missing: Array = literal.keys().filter(func(k: String) -> bool:
 		return not in_table.has(k) and not COMPUTED.any(func(p: String) -> bool: return k == p or k == p.trim_suffix(".")))
-	var mirrored: Array = DataRepository.parse_csv(DataRepository.table_path("res://data", "words"), ["prefix"]).map(
+	var mirrored: Array = DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["prefix"]).map(
 		func(m: Dictionary) -> String: return String(m["prefix"]) + ".")
 	var unused: Array = in_table.keys().filter(func(k: String) -> bool:
 		return not literal.has(k) and not words.has(k) and not COMPUTED.any(func(p: String) -> bool: return k.begins_with(p)) \

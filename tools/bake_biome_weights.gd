@@ -22,7 +22,7 @@ func _init() -> void:
 			map = args[i + 1]
 		elif args[i] == "--scale":
 			scale = maxi(int(args[i + 1]), 1)
-	var blur := float(DataRepository.load_balance("res://data").get("map_biome_blur_px", 40.0))
+	var blur := float(DataCsv.load_balance("res://data").get("map_biome_blur_px", 40.0))
 	var dir := "res://assets/maps/%s" % map
 	var src := ProjectSettings.globalize_path(dir + "/world_biome_index.png")
 	var img := Image.load_from_file(src)

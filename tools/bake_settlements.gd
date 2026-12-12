@@ -48,7 +48,7 @@ func _init() -> void:
 		quit(1)
 		return
 
-	var rows := DataRepository.parse_csv(dir + "/political/burgs.csv",
+	var rows := DataCsv.parse_csv(dir + "/political/burgs.csv",
 		["burg_code", "label", "province_code", "kingdom_code", "population",
 		"is_capital", "is_port", "x", "y"])
 	if rows.is_empty():
@@ -102,11 +102,11 @@ func _init() -> void:
 
 
 func _balance() -> Dictionary:
-	return DataRepository.load_balance("res://data")
+	return DataCsv.load_balance("res://data")
 
 
 func _info(dir: String) -> Dictionary:
 	var out: Dictionary = {}
-	for row: Dictionary in DataRepository.parse_csv(dir + "/map_info.csv", ["key", "value"]):
+	for row: Dictionary in DataCsv.parse_csv(dir + "/map_info.csv", ["key", "value"]):
 		out[String(row["key"])] = String(row["value"])
 	return out

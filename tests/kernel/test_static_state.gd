@@ -17,7 +17,7 @@ const DATA := [
 	"common/art/terrain_paint.gd:_mesh_cache", "common/art/terrain_paint.gd:__generation",
 	"kernel/army_split.gd:_cache",
 	"kernel/army_terrain.gd:_town_grid_cache", "kernel/army_terrain.gd:_road_grid_cache",
-	"kernel/data_repository.gd:_index_cache", "kernel/data_repository.gd:derived_generation",
+	"kernel/data_csv.gd:_index_cache", "kernel/data_repository.gd:derived_generation",
 	"kernel/elevation.gd:_landmarks", "kernel/elevation.gd:_landmarks_map",
 	"kernel/elevation.gd:_landmarks_computed",
 	"kernel/enemy_targets.gd:_town_cells",

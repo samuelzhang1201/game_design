@@ -105,12 +105,12 @@ func _init() -> void:
 
 
 func _balance() -> Dictionary:
-	return DataRepository.load_balance("res://data")
+	return DataCsv.load_balance("res://data")
 
 
 ## The pack's cell heights, indexed by cell id.
 func _heights(map: String) -> PackedInt32Array:
-	var rows := DataRepository.parse_csv("res://data/maps/%s/geography/cells.csv" % map,
+	var rows := DataCsv.parse_csv("res://data/maps/%s/geography/cells.csv" % map,
 		["cell_id", "vertex_ids", "height", "biome_id", "water", "neighbor_ids"])
 	var out := PackedInt32Array()
 	for row: Dictionary in rows:
@@ -129,7 +129,7 @@ func _heights(map: String) -> PackedInt32Array:
 func _courses(map: String, scale: int, river_px: float, coast_px: float) -> Dictionary:
 	var lines: Array = []
 	var radii := PackedFloat32Array()
-	var rivers := DataRepository.parse_csv("res://data/maps/%s/geography/rivers.csv" % map,
+	var rivers := DataCsv.parse_csv("res://data/maps/%s/geography/rivers.csv" % map,
 		["river_code", "label", "type", "length", "discharge", "kingdom_codes", "points"])
 	var most := 1.0
 	for row: Dictionary in rivers:
@@ -141,7 +141,7 @@ func _courses(map: String, scale: int, river_px: float, coast_px: float) -> Dict
 		lines.append(_scaled(pts, scale))
 		var share := sqrt(float(row.get("discharge", 0)) / most)
 		radii.append(maxf(river_px * share, 1.0) / float(scale))
-	var coasts := DataRepository.parse_csv("res://data/maps/%s/geography/coasts.csv" % map,
+	var coasts := DataCsv.parse_csv("res://data/maps/%s/geography/coasts.csv" % map,
 		["kind", "feature_id", "loop", "points"])
 	for row: Dictionary in coasts:
 		if String(row.get("kind", "")) != "land":
