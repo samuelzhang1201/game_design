@@ -11,7 +11,7 @@ const COLUMNS := ["unit_code", "label", "type", "rural_rate", "urban_rate", "cre
 
 func test_game_arms_are_in_the_pack() -> void:
 	var repo := SuiteData.repo()
-	var rows := DataRepository.parse_csv("res://data/army/game_arms.csv", COLUMNS)
+	var rows := DataCsv.parse_csv("res://data/army/game_arms.csv", COLUMNS)
 	assert_gt(rows.size(), 0, "game_arms.csv has rows")
 	var types := repo.world_table("military", "unit_types")
 	for row: Dictionary in rows:
@@ -21,7 +21,7 @@ func test_game_arms_are_in_the_pack() -> void:
 			continue
 		for column: String in COLUMNS:
 			assert_eq(str(types[code].get(column, "")), str(row[column]), "%s %s" % [code, column])
-		var starts := DataRepository.parse_csv(DataRepository.table_path("res://data", "game_arm_starts"), ["arm"])
+		var starts := DataCsv.parse_csv(DataCsv.table_path("res://data", "game_arm_starts"), ["arm"])
 		var opens := starts.any(func(r: Dictionary) -> bool: return String(r["arm"]) == code)
 		for table: String in ["regiments", "kingdoms"]:
 			for key: String in repo.world_table("military", table):

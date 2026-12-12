@@ -45,6 +45,10 @@ The kernel is `scripts/kernel/`: about 140 files. Its one entry is `Kernel`
   `empire_realm` to the pack's kingdoms. Authored text never names a kingdom.
 - Design values live in `data/`, never in code (invariant 13).
 
+`DataRepository` holds the tables and the lookups; `DataCsv` reads the files and the
+index, and `DataLoad`'s five steps fill the repository in `_load`'s order (court and
+story; cards and ground; laws and the LEDGER; intelligence and battle; army and world).
+
 The repository is read-only during play. Its fields ending in `_cache` are memos
 (`commander_order_cache`, `schema_cache`, ...), filled on first use; tests skip them
 when hashing a repository.
@@ -201,8 +205,7 @@ a reason in the `TickReport`.
 
 ## 7. Subsystems
 
-Grouped by domain; one line each. The big files are `data_repository`, `action_system`,
-`courier_system`.
+Grouped by domain; one line each. The big files are `action_system`, `courier_system`.
 
 | Domain | Files | Responsibility |
 |---|---|---|

@@ -16,8 +16,8 @@ const MAX_RINGS := 64
 ## The table's rows, typed: {"rules": [...]} or {"error": ...}.
 static func rules(data: String) -> Dictionary:
 	DataRepository.last_error = ""
-	var path := DataRepository.table_path(data, "game_arm_starts")
-	var rows := DataRepository.parse_csv(path, COLUMNS)
+	var path := DataCsv.table_path(data, "game_arm_starts")
+	var rows := DataCsv.parse_csv(path, COLUMNS)
 	if DataRepository.last_error != "":
 		return {"error": "cannot read %s: %s" % [path, DataRepository.last_error]}
 	var out: Array = []

@@ -495,7 +495,7 @@ func _register_table(domain: String, area: String, table: Dictionary) -> void:
 ## so none of them names a pack.
 static func default_pack_id(maps_csv: String = "res://data/world/maps.csv") -> String:
 	var first := ""
-	for row: Dictionary in parse_csv(maps_csv, ["map_id"]):
+	for row: Dictionary in DataCsv.parse_csv(maps_csv, ["map_id"]):
 		if first == "":
 			first = String(row["map_id"])
 		if String(row.get("is_default", "")) == "1":
@@ -528,117 +528,19 @@ static func map3d_scene_of(pack_id: String) -> String:
 ## map3d_dir straight from data/world/maps.csv, for tools that run before any
 ## repository loads.
 static func map3d_dir_of(pack_id: String, maps_csv: String = "res://data/world/maps.csv") -> String:
-	for row: Dictionary in parse_csv(maps_csv, ["map_id"]):
+	for row: Dictionary in DataCsv.parse_csv(maps_csv, ["map_id"]):
 		if String(row["map_id"]) == pack_id and String(row.get("map3d_dir", "")) != "":
 			return String(row["map3d_dir"])
 	return "res://assets/3D/terrain/%s" % pack_id
-
-static func parse_csv(path: String, required_cols: Array) -> Array[Dictionary]:
-	last_error = ""
-	var out: Array[Dictionary] = []
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		last_error = "cannot open %s" % path
-		return []
-	var header := f.get_csv_line()
-	var row_num := 1
-	while not f.eof_reached():
-		var line := f.get_csv_line()
-		row_num += 1
-		if line.size() == 1 and line[0].strip_edges() == "":
-			continue
-		if line.size() < required_cols.size():
-			last_error = "%s row %d: expected at least %d columns, got %d" % [
-				path.get_file(), row_num, required_cols.size(), line.size()]
-			return []
-		var row := {}
-		for i in header.size():
-			row[header[i]] = line[i] if i < line.size() else ""
-		out.append(row)
-	return out
-
-## data dir -> {table: folder}, parsed once from <dir>/tables.csv.
-static var _index_cache: Dictionary = {}
-
-static func _index(dir: String) -> Dictionary:
-	if not _index_cache.has(dir):
-		var index := {}
-		for r in parse_csv(dir + "/tables.csv", ["folder", "table"]):
-			index[String(r["table"])] = String(r["folder"])
-		if index.is_empty():
-			return index  # unreadable or empty: not cached, the caller reports it
-		_index_cache[dir] = index
-	return _index_cache[dir]
-
-## A table's file: the folder <dir>/tables.csv names for it (the data is
-## sorted into scene folders, spec 2026-10-11-data-folders-by-scene).
-static func table_path(dir: String, table: String) -> String:
-	var index := _index(dir)
-	if not index.has(table):
-		last_error = "tables.csv has no row for " + table
-		return dir + "/" + table + ".csv"
-	return dir + "/" + String(index[table]) + "/" + table + ".csv"
-
-## Every tables.csv row's file is on disk — a table moved by hand without its
-## row fails the load by name instead of loading empty (an optional table's
-## loader skips a missing file). False with last_error otherwise.
-static func check_index(dir: String) -> bool:
-	var index := _index(dir)
-	if index.is_empty():
-		last_error = "%s/tables.csv names no table (missing or empty)" % dir
-		return false
-	for table: String in index:
-		var path := table_path(dir, table)
-		if not FileAccess.file_exists(path):
-			last_error = "tables.csv lists %s but %s is missing" % [table, path.trim_prefix(dir + "/")]
-			return false
-	last_error = ""
-	return true
-
-## The index's folders, distinct and sorted — the balance files' load order.
-static func table_folders(dir: String) -> Array[String]:
-	var out: Array[String] = []
-	for folder: String in _index(dir).values():
-		if not out.has(folder):
-			out.append(folder)
-	out.sort()
-	return out
-
-## Every indexed folder's balance.csv merged into one key -> value dict. A
-## key in two files is an error naming both; {} on any failure.
-static func load_balance(dir: String) -> Dictionary:
-	var out := {}
-	var where := {}
-	var folders := table_folders(dir)
-	if folders.is_empty():
-		last_error = "%s/tables.csv names no folder (missing or empty)" % dir
-		return {}
-	for folder in folders:
-		var path := dir + "/" + folder + "/balance.csv"
-		if not FileAccess.file_exists(path):
-			continue
-		var rows := parse_csv(path, ["key", "value"])
-		if last_error != "":
-			return {}
-		for r in rows:
-			var key := String(r["key"])
-			if where.has(key):
-				last_error = "balance key %s is in both %s/balance.csv and %s/balance.csv" % [
-					key, where[key], folder]
-				return {}
-			where[key] = folder
-			out[key] = float(r["value"])
-	last_error = ""
-	return out
 
 ## Only what the interface's LOOK reads — balance, the palettes, the font
 ## roles' sizes, the resource icons' words — for the editor, where the session is a placeholder and the @tool look classes (the war table's
 ## paper, brass and seal, the icons) still draw their scenes. Null on failure.
 static func load_look(dir: String) -> DataRepository:
 	var repo := DataRepository.new()
-	if not check_index(dir):
+	if not DataCsv.check_index(dir):
 		return null
-	repo.balance = load_balance(dir)
+	repo.balance = DataCsv.load_balance(dir)
 	if repo.balance.is_empty():
 		return null
 	if not repo._load_look_tables(dir):
@@ -646,22 +548,22 @@ static func load_look(dir: String) -> DataRepository:
 	return repo
 
 func _load_look_tables(dir: String) -> bool:
-	if not _load_if_present(table_path(dir, "political_palette"), ["key", "color"],
+	if not load_if_present(DataCsv.table_path(dir, "political_palette"), ["key", "color"],
 			func(r): palette[r["key"]] = r["color"]):
 		return false
-	if not _load_if_present(table_path(dir, "chart_palette"), ["key", "color"],
+	if not load_if_present(DataCsv.table_path(dir, "chart_palette"), ["key", "color"],
 			func(r): chart_palette[r["key"]] = r["color"]):
 		return false
-	if not _load_if_present(table_path(dir, "ui_table_palette"), ["key", "color"],
+	if not load_if_present(DataCsv.table_path(dir, "ui_table_palette"), ["key", "color"],
 			func(r): ui_table_palette[r["key"]] = r["color"]):
 		return false
-	if not _load_if_present(table_path(dir, "ui_fonts"), ["role", "size_scale", "title_case"],
+	if not load_if_present(DataCsv.table_path(dir, "ui_fonts"), ["role", "size_scale", "title_case"],
 			func(r): ui_fonts[r["role"]] = r):
 		return false
-	if not _load_if_present(table_path(dir, "title_entrance"), ["node", "kind", "delay_ms", "duration_ms", "lift_px", "ease", "step_ms"],
+	if not load_if_present(DataCsv.table_path(dir, "title_entrance"), ["node", "kind", "delay_ms", "duration_ms", "lift_px", "ease", "step_ms"],
 			func(r): title_entrance.append(r)):
 		return false
-	if not _load_if_present(table_path(dir, "resource_icons"), ["key", "label", "icon", "tooltip"],
+	if not load_if_present(DataCsv.table_path(dir, "resource_icons"), ["key", "label", "icon", "tooltip"],
 			func(r): resource_icons[r["key"]] = r):
 		return false
 	return true
@@ -673,577 +575,22 @@ static func load_all(dir: String) -> DataRepository:
 	return repo
 
 func _load(dir: String) -> bool:
-	if not check_index(dir):
+	if not DataCsv.check_index(dir):
 		return false
-	balance = load_balance(dir)
+	balance = DataCsv.load_balance(dir)
 	if balance.is_empty():
 		return false
-	var trait_rows := DataRepository.parse_csv(table_path(dir, "character_traits"), ["trait_code"])
-	if trait_rows.is_empty():
-		return false
-	for r in trait_rows:
-		traits[r["trait_code"]] = r
-	var seat_rows := DataRepository.parse_csv(table_path(dir, "council_seats"), ["seat_code"])
-	if seat_rows.is_empty():
-		return false
-	for r in seat_rows:
-		seats[r["seat_code"]] = r
-	var court_rows := DataRepository.parse_csv(table_path(dir, "policy_actions_court_additions"), ["action_code"])
-	if court_rows.is_empty():
-		return false
-	for r in court_rows:
-		actions[r["action_code"]] = r
-	if not _load_if_present(table_path(dir, "policy_actions_domain"), ["action_code"],
-			func(r): actions[r["action_code"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "founding_council"), ["id", "display_name", "seat"],
-			func(r): founding.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "roles"), ["id", "display_name", "seat"],
-			func(r): roles.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "commanders"),
-			["character_id", "realm_slot", "eligible", "unit_kinds", "portrait_key", "reserve_priority"],
-			func(r): commanders[r["character_id"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "recruitment"),
-			["arm", "commoner_gold", "noble_gold", "commander_gold", "equipment_gold_per_element", "build_days", "requires_port"],
-			func(r): recruitment[r["arm"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "noble_quality"),
-			["identity", "power_permille", "discipline_permille", "supply_permille", "wage_per_1000_per_month"],
-			func(r): noble_quality[r["identity"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "relationships"),
-			["from_id", "to_id", "rel_type", "sentiment", "reason"],
-			func(r): relationships.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "world_rules"),
-			["rule_code", "kind", "verdict"],
-			func(r): world_rules[r["rule_code"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "claim_types"), ["claim_type", "label"],
-			func(r): claim_types[r["claim_type"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "facts"),
-			["fact_code", "kind", "subject", "claim_type", "text", "truth"],
-			func(r): facts.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "regions"), ["region_code", "label"],
-			func(r): regions[r["region_code"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "locations"),
-			["location_code", "region_code", "label", "kind", "occupants"],
-			func(r): locations[r["location_code"]] = r):
-		return false
-	if not _load_if_present(table_path(dir, "templates"), ["key", "trait", "text"],
-			func(r): templates.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "action_signatures"),
-			["action_code", "variant", "centralism", "militarism", "orthodoxy",
-			"tax_incidence", "expansionism"],
-			func(r): signatures.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "events"),
-			["event_id", "category", "trigger", "weight", "cooldown_ticks", "once",
-			"voice", "title_key"],
-			func(r): events.append(r)):
-		return false
-	for row in events:
-		events_by_id[row["event_id"]] = row
-	if not _load_if_present(table_path(dir, "chapter_events"),
-			["event_id", "category", "trigger", "weight", "cooldown_ticks", "once",
-			"voice", "title_key"],
-			func(r): chapter_events.append(r)):
-		return false
-	for row in chapter_events:
-		events_by_id[row["event_id"]] = row
-	if not _load_if_present(table_path(dir, "maps"),
-			["map_id", "label", "index_texture", "data_dir"],
-			func(r): maps[r["map_id"]] = r):
-		return false
-	# Event prose is authored, not generated: it comes from the story
-	# documents, and templates.csv no longer carries a copy to drift from them.
-	event_scenes_authored = StorySource.load_all_scenes()
-	event_scenes = event_scenes_authored.duplicate()
-	event_titles = StorySource.load_all_titles()
-	if not _load_if_present(table_path(dir, "event_choices"),
-			["event_id", "choice_id", "label", "centralism", "militarism", "orthodoxy",
-			"tax_incidence", "expansionism", "effects", "requires"],
-			func(r): event_choices.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "chapter_event_choices"),
-			["event_id", "choice_id", "label", "centralism", "militarism", "orthodoxy",
-			"tax_incidence", "expansionism", "effects", "requires"],
-			func(r): chapter_event_choices.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "chapter_branches"),
-			["branch_id", "order", "requires", "event_id", "ticks"],
-			func(r): (chapter_branches.get_or_add(r["branch_id"], []) as Array).append(r)):
-		return false
-	for id: String in chapter_branches:
-		(chapter_branches[id] as Array).sort_custom(
-			func(a: Dictionary, b: Dictionary) -> bool: return int(a["order"]) < int(b["order"]))
-	if not _load_if_present(table_path(dir, "world_schema"),
-			["path", "type", "good_direction", "llm_cap"],
-			func(r): world_schema.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "metric_polarity"), ["metric", "good_direction"],
-			func(r): metric_polarity[r["metric"]] = int(float(r["good_direction"]))):
-		return false
-	if not _load_if_present(table_path(dir, "order_costs"), ["action_code", "cost", "always"],
-			func(r): order_costs[r["action_code"]] = r):
+	if not DataLoad.court_and_story(self, dir):
 		return false
 	if not _load_look_tables(dir):
 		return false
-	if not _load_if_present(table_path(dir, "manor_card_sections"), ["section", "label", "keys", "rates"],
-			func(r): manor_card_sections.append({"section": String(r["section"]),
-				"label": String(r["label"]), "keys": String(r["keys"]).split("|", false),
-				"rates": int(float(r["rates"])) == 1,
-				"per_month": int(float(r.get("per_month", "0"))) == 1,
-				"drop_if_rates": String(r.get("drop_if_rates", "")).split("|", false)})):
+	if not DataLoad.cards_and_ground(self, dir):
 		return false
-	if not _load_if_present(table_path(dir, "fact_card_sections"), ["section", "label", "fields", "list", "cards"],
-			func(r): fact_card_sections.append({"section": String(r["section"]),
-				"label": String(r["label"]), "fields": String(r["fields"]).split("|", false),
-				"list": int(float(r["list"])) == 1, "cards": String(r["cards"]).split("|", false)})):
+	if not DataLoad.laws_and_ledger(self, dir):
 		return false
-	if not _load_if_present(table_path("res://data", "goods_palette"), ["tag", "color"],
-			func(r): goods_palette[String(r["tag"])] = String(r["color"])):
+	if not DataLoad.intel_and_battle(self, dir):
 		return false
-	if not _load_if_present(table_path("res://data", "goods_economy"),
-			["good_code", "pool", "price_gold", "growth_permille"],
-			func(r): goods_economy[String(r["good_code"])] = r):
-		return false
-	if not _load_if_present(table_path("res://data", "goods_economy_defaults"),
-			["tag", "pool", "price_gold", "growth_permille"],
-			func(r): goods_economy_defaults[String(r["tag"])] = r):
-		return false
-	if not _load_if_present(table_path("res://data", "manor_buildings"),
-			["building_code", "label", "cost_gold", "civil_cost", "build_days", "tax_bonus", "output_bonus",
-			"defence_bonus", "church_bonus", "gold_per_tick", "grain_per_tick",
-			"contentment_per_tick", "unrest_per_tick", "produce_good", "produce_units"],
-			func(r): manor_buildings[String(r["building_code"])] = r):
-		return false
-	if not _load_if_present(table_path("res://data", "manor_focus"),
-			["focus_code", "label", "good_code", "biomes", "coast", "yield_per_1000",
-			"switch_cost_gold", "transition_ticks"],
-			func(r): manor_focus[String(r["focus_code"])] = r):
-		return false
-	if not _load_if_present(table_path("res://data", "manor_estates"),
-			["focus_code", "tier", "min_people"],
-			func(r): manor_estates.append(r)):
-		return false
-	if not _load_if_present(table_path("res://data", "map3d_settlements"),
-			["group", "dot_px", "ring_px", "line_px", "color", "max_view_m"],
-			func(r): map3d_settlements[String(r["group"])] = r):
-		return false
-	if not _load_if_present(table_path("res://data", "map3d_aprons"),
-			["kind", "margin_m", "lift_px", "grid_n"],
-			func(r): map3d_aprons[String(r["kind"])] = r):
-		return false
-	if not _load_if_present(table_path("res://data", "map3d_houses"),
-			["type", "role", "weight", "footprint_m", "height_m", "roof", "min_group"],
-			func(r): map3d_houses[String(r["type"])] = r):
-		return false
-	if not _load_if_present(table_path("res://data", "map3d_tree_crowns"), ["cell", "kind"],
-			func(r): map3d_tree_crowns.append(r)):
-		return false
-	if not _load_if_present(table_path("res://data", "map3d_tree_species"),
-			["kind", "enabled", "form", "cells", "crowns", "spread_m", "size", "tint_lo", "tint_hi"],
-			func(r): map3d_tree_species.append(r)):
-		return false
-	if not _load_if_present(table_path("res://data", "map3d_bake"), ["key", "value"],
-			func(r): map3d_bake[String(r["key"])] = float(r["value"])):
-		return false
-	if not _load_if_present(table_path("res://data", "graphics_quality"), ["tier", "render_scale"],
-			func(r): graphics_quality[String(r["tier"])] = r):
-		return false
-	if not _load_if_present(table_path(dir, "army_art"), ["piece", "stand_deg"],
-			func(r): army_art[String(r["piece"])] = r):
-		return false
-	if not _load_if_present(table_path(dir, "army_terrain_biomes"), ["biome_id", "terrain"],
-			func(r): army_terrain_biomes[int(r["biome_id"])] = String(r["terrain"])):
-		return false
-	if not _load_if_present(table_path(dir, "army_terrain"), ["terrain", "arm", "defend_permille", "attack_permille"],
-			func(r): army_terrain["%s|%s" % [r["terrain"], r["arm"]]] = {
-				"defend": int(r["defend_permille"]), "attack": int(r["attack_permille"])}):
-		return false
-	if not _load_if_present(table_path(dir, "army_town_reach"), ["group", "reach_km"],
-			func(r): army_town_reach[String(r["group"])] = float(r["reach_km"])):
-		return false
-	if not _load_if_present(table_path(dir, "war_marks"), ["type", "glyph", "layer", "note"],
-			func(r): war_marks[String(r["type"])] = {"glyph": String(r["glyph"]), "layer": String(r["layer"]),
-				"note": String(r["note"])}):
-		return false
-	if not _load_if_present(table_path(dir, "war_plan_kinds"), ["kind", "label", "tool_key", "gesture", "head", "teeth",
-			"pen", "name_default", "cut"],
-			func(r): war_plan_kinds[String(r["kind"])] = {"label": String(r["label"]), "tool_key": String(r["tool_key"]),
-				"gesture": String(r["gesture"]), "head": String(r["head"]) == "1", "teeth": String(r["teeth"]) == "1",
-				"pen": String(r["pen"]) == "1", "name_default": String(r["name_default"]), "cut": int(r["cut"])}):
-		return false
-	if not _load_if_present(table_path(dir, "war_mark_hazards"), ["type", "reach_km", "supply_loss_permille"],
-			func(r): war_mark_hazards[String(r["type"])] = {"reach_km": float(r["reach_km"]),
-				"permille": int(r["supply_loss_permille"])}):
-		return false
-	if not _load_if_present(table_path(dir, "war_works"), ["good_code", "family", "glyph"],
-			func(r): war_works[String(r["good_code"])] = {"family": String(r["family"]), "glyph": String(r["glyph"])}):
-		return false
-	if not _load_if_present(table_path(dir, "hazard_kinds"), ["kind", "label", "months", "public", "wounds_permille",
-			"morale", "supply_loss_permille", "pace_permille", "ink"],
-			func(r): hazard_kinds[String(r["kind"])] = {"label": String(r["label"]), "months": int(r["months"]),
-				"public": String(r["public"]) == "1", "wounds_permille": int(r["wounds_permille"]),
-				"morale": int(r["morale"]), "supply_loss_permille": int(r["supply_loss_permille"]),
-				"pace_permille": int(r["pace_permille"]), "ink": String(r["ink"])}):
-		return false
-	if not _load_if_present(table_path(dir, "army_town_defence"), ["works", "arm", "defend_permille", "attack_permille"],
-			func(r): army_town_defence["%s|%s" % [r["works"], r["arm"]]] = {
-				"defend": int(r["defend_permille"]), "attack": int(r["attack_permille"])}):
-		return false
-	if not _load_if_present(table_path(dir, "army_ground_speed"), ["key", "permille"],
-			func(r): army_ground_speed[String(r["key"])] = int(r["permille"])):
-		return false
-	if not _load_if_present(table_path(dir, "army_matchups"), ["arm", "vs_arm", "attack_permille", "defense_permille"],
-			_add_matchup):
-		return false
-	if not _load_if_present(table_path(dir, "army_training_grades"), ["above", "label"],
-			func(r): army_training_grades.append({"above": int(r["above"]), "label": String(r["label"])})):
-		return false
-	if not _load_if_present(table_path(dir, "army_speed"), ["arm", "km_per_day"],
-			func(r): army_speed[String(r["arm"])] = int(r["km_per_day"])):
-		return false
-	if not _load_if_present(table_path(dir, "courier_kinds"), ["kind", "speed_permille", "fee_gold", "offered"],
-			func(r): courier_kinds[String(r["kind"])] = {"speed_permille": int(r["speed_permille"]),
-				"fee_gold": int(r["fee_gold"]), "offered": int(r["offered"]) == 1}):
-		return false
-	if not _load_if_present(table_path(dir, "laws"), ["law_code", "tab", "group", "label", "kind", "values", "default",
-			"scope", "gold_cost", "cooldown_ticks", "cost_ops"], _add_law):
-		return false
-	if not _load_if_present(table_path(dir, "law_effects"), ["law_code", "value", "channel", "target", "amount",
-			"timing", "share", "reason"], func(r): law_effects.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "development_axes"), ["axis", "tier", "min_score", "hysteresis",
-			"label"], func(r): development_axes.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "development_tier_effects"), ["axis", "tier", "channel", "target",
-			"amount", "timing", "reason"], func(r): development_tier_effects.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "honour_bound_options"), ["law_code", "value", "notes"],
-			func(r): honour_bound_options[String(r["law_code"])] = honour_bound_options.get(String(r["law_code"]), []) + [String(r["value"])]):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_lenses"), ["lens", "label", "instance_type"],
-			func(r): ledger_lenses.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_clusters"), ["cluster", "label", "colour", "x", "y", "z", "lens"],
-			func(r): ledger_clusters.append({"cluster": String(r["cluster"]), "label": String(r["label"]),
-				"colour": String(r["colour"]), "lens": String(r["lens"]),
-				"at": Vector3(float(r["x"]), float(r["y"]), float(r["z"]))})):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_static_nodes"), ["node_id", "type_id", "label", "note"],
-			func(r): ledger_static_nodes.append({"node_id": String(r["node_id"]), "type_id": String(r["type_id"]),
-				"label": String(r["label"]), "note": String(r["note"])})):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_static_links"), ["link_id", "from", "to", "flow", "note"],
-			func(r): ledger_static_links.append({"link_id": String(r["link_id"]), "from": String(r["from"]),
-				"to": String(r["to"]), "flow": -1 if String(r["flow"]).strip_edges() == "" else int(r["flow"]),
-				"note": String(r["note"])})):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_object_types"),
-			["type_id", "layer", "lenses", "label", "icon", "x", "z", "instances", "status", "milestone",
-				"cluster", "fold_to", "star"],
-			func(r): ledger_types.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_link_types"),
-			["link_id", "from_type", "to_type", "verb", "lenses", "status", "resolver",
-				"governor_seat", "governor_kind", "milestone", "planned_note", "look"],
-			func(r): ledger_links.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_actions"),
-			["target", "action_code", "label", "params", "needs_map"],
-			func(r): ledger_actions.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_loops"), ["loop_id", "links", "kind", "running", "label"],
-			func(r): ledger_loops.append(r)):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_palette"), ["key", "color"],
-			func(r): ledger_palette[String(r["key"])] = Color(String(r["color"]))):
-		return false
-	if not _load_if_present(table_path(dir, "ledger_governance"),
-			["flow_type", "seat", "skill", "base_permille", "skill_mid", "skill_step_permille", "min_permille",
-				"max_permille", "label", "books", "ledger_type"],
-			func(r): ledger_governance[String(r["flow_type"])] = {"flow_type": String(r["flow_type"]), "seat": String(r["seat"]),
-				"skill": String(r["skill"]), "base_permille": int(r["base_permille"]),
-				"skill_mid": int(r["skill_mid"]), "skill_step_permille": int(r["skill_step_permille"]),
-				"min_permille": int(r["min_permille"]), "max_permille": int(r["max_permille"]),
-				"label": String(r["label"]), "books": String(r["books"]) != "0",
-				"ledger_type": String(r["flow_type"]) if String(r["ledger_type"]) == "" \
-					else String(r["ledger_type"])}):
-		return false
-	if not _load_if_present(table_path(dir, "courier_art"), ["kind", "size"],
-			func(r): courier_art[String(r["kind"])] = r):
-		return false
-	if not _load_if_present(table_path(dir, "road_speed"), ["key", "permille"],
-			func(r): road_speed[String(r["key"])] = int(r["permille"])):
-		return false
-	if not _load_if_present(table_path(dir, "weather"), ["kind", "speed_permille", "icon", "label"],
-			func(r): weather_kinds[String(r["kind"])] = {"speed_permille": int(r["speed_permille"]),
-				"icon": String(r["icon"]), "label": String(r["label"]),
-				"road_words": String(r.get("road_words", "")),
-				"overcast": float(r.get("overcast", 0)), "wet": float(r.get("wet", 0)),
-				"mud": float(r.get("mud", 0)), "snow": float(r.get("snow", 0)),
-				"rainfall": float(r.get("rainfall", 0)), "snowfall": float(r.get("snowfall", 0)),
-				"gust": float(r.get("gust", 0))}):
-		return false
-	if not _load_if_present(table_path(dir, "weather_odds"), ["season", "tier"], _add_weather_odds):
-		return false
-	if not _load_if_present(table_path(dir, "intel_facts"), ["key", "label", "round_to", "tiers"],
-			func(r): intel_facts[String(r["key"])] = {"label": String(r["label"]),
-				"round_to": maxi(1, int(r["round_to"])),
-				"tiers": String(r["tiers"]).split("|", false)}):
-		return false
-	if not _load_if_present(table_path(dir, "spy_difficulty"), ["key", "permille"],
-			func(r): spy_difficulty[String(r["key"])] = int(r["permille"])):
-		return false
-	if not _load_if_present(table_path(dir, "army_orders"), ["action_code", "label", "hint"],
-			func(r): army_orders.append({"action_code": String(r["action_code"]),
-				"label": String(r["label"]), "hint": String(r["hint"]),
-				"params": _order_params(String(r.get("params", "")))})):
-		return false
-	if not _load_if_present(table_path(dir, "event_presenters"), ["key", "seat"],
-			func(r): event_presenters[String(r["key"])] = String(r["seat"])):
-		return false
-	if not _load_if_present(table_path(dir, "army_carry_loads"), ["days", "pace_permille", "label"],
-			func(r): army_carry_loads.append({"days": int(r["days"]),
-				"pace_permille": int(r["pace_permille"]), "label": String(r["label"])})):
-		return false
-	if not _load_if_present(table_path(dir, "army_group_names"), ["name"],
-			func(r): army_group_names.append(String(r["name"]))):
-		return false
-	army_carry_loads.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["days"]) < int(b["days"]))
-	if not _load_if_present(table_path(dir, "army_hostile_stances"), ["stance"],
-			func(r): army_hostile_stances.append(String(r["stance"]))):
-		return false
-	if not _load_if_present(table_path(dir, "battle_outcomes"),
-			["tier", "eff_min", "eff_max", "attacker_loss_permille", "defender_loss_permille",
-			"wounded_share_permille", "attacker_morale", "defender_morale", "rout"],
-			func(r): battle_outcomes.append({"tier": String(r["tier"]),
-				"eff_min": int(r["eff_min"]), "eff_max": int(r["eff_max"]),
-				"attacker_loss_permille": int(r["attacker_loss_permille"]),
-				"defender_loss_permille": int(r["defender_loss_permille"]),
-				"wounded_share_permille": int(r["wounded_share_permille"]),
-				"attacker_morale": int(r["attacker_morale"]),
-				"defender_morale": int(r["defender_morale"]), "rout": String(r["rout"]),
-				"siege": String(r.get("siege", ""))})):
-		return false
-	battle_outcomes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["eff_min"]) < int(b["eff_min"]))
-	if not _load_if_present(table_path(dir, "formations"),
-			["formation", "label", "frontage_m", "narrow_terrains", "narrow_width_m", "required_arms",
-			"min_morale", "min_training", "centre_required", "attack_permille", "defence_permille",
-			"flank_permille", "missile_permille", "change_progress", "disorder_days", "disorder_permille"],
-			func(r):
-				var row: Dictionary = r.duplicate()
-				for key: String in row:
-					if not key in ["formation", "label", "narrow_terrains", "required_arms"]:
-						row[key] = int(row[key])
-				battle_formations[String(r["formation"])] = row):
-		return false
-	if not _load_if_present(table_path(dir, "orders"),
-			["kind", "label", "reserve_gold_per_1000", "morale_gain", "king_morale_bonus", "cooldown_days",
-			"attack_permille", "defence_permille", "extra_supply_permille", "morale_decay_permille", "inspire_duration_days", "inspire_morale_decay_permille"],
-			func(r):
-				var row: Dictionary = r.duplicate()
-				for key: String in row:
-					if not key in ["kind", "label"]:
-						row[key] = int(row[key])
-				battle_orders[String(r["kind"])] = row):
-		return false
-	if not _load_if_present(table_path(dir, "behaviors"), ["task", "label", "legal_action"],
-			func(r): battle_behaviors[String(r["task"])] = r.duplicate()):
-		return false
-	if not _load_if_present(table_path(dir, "battle_events"),
-			["event_id", "trigger", "art_key", "phase", "weight", "chance_permille", "cooldown_days", "threshold"],
-			func(r):
-				var row: Dictionary = r.duplicate()
-				for key: String in ["weight", "chance_permille", "cooldown_days", "threshold"]:
-					row[key] = int(row[key])
-				battle_events[String(row["event_id"])] = row):
-		return false
-	if not _load_if_present(table_path(dir, "battle_event_choices"),
-			["event_id", "choice_id", "label", "action", "gold", "morale", "power_permille", "duration_days",
-			"effect", "amount", "score", "boldness", "martial", "compassion", "effects_text", "reason", "material", "material_units", "progress_loss", "risk_permille", "risk_text"],
-			func(r):
-				var row: Dictionary = r.duplicate()
-				for key: String in ["gold", "morale", "power_permille", "duration_days", "amount", "score", "boldness", "martial", "compassion", "material_units", "progress_loss", "risk_permille"]:
-					row[key] = int(row[key])
-				battle_event_choices.append(row)):
-		return false
-	if not _load_if_present(table_path(dir, "prisoner_terms"),
-			["kind", "label", "family_opinion", "reason", "base_gold", "wealth_gold_per_point", "unnamed_wealth"],
-			func(r):
-				var row: Dictionary = r.duplicate()
-				for field: String in ["family_opinion", "base_gold", "wealth_gold_per_point", "unnamed_wealth"]:
-					row[field] = int(row[field])
-				prisoner_terms[String(row["kind"])] = row):
-		return false
-	if not _load_if_present(table_path(dir, "parley_clauses"),
-			["clause", "label", "law", "scope", "policy_map"],
-			func(r): parley_clauses[String(r["clause"])] = r.duplicate()):
-		return false
-	if not _load_if_present(table_path(dir, "battle_stances"),
-			["stance", "label", "defence_permille", "morale_decay_permille",
-			"retreat_odds_permille", "retreats_on_contact"],
-			func(r): battle_stances[String(r["stance"])] = {"label": String(r["label"]),
-				"defence_permille": int(r["defence_permille"]),
-				"morale_decay_permille": int(r["morale_decay_permille"]),
-				"retreat_odds_permille": int(r["retreat_odds_permille"]),
-				"retreats_on_contact": int(r["retreats_on_contact"]) == 1,
-				# the 3D piece's layout and standing clip (front-line §2; optional)
-				"formation": String(r.get("formation", "")) if String(r.get("formation", "")) != "" else "block",
-				"stand_clip": String(r.get("stand_clip", ""))}):
-		return false
-	if not _load_if_present(table_path(dir, "ai_doctrines"),
-			["role", "greed_permille", "caution_permille", "dist_cost", "engage_odds_permille",
-			"retreat_morale", "town_bonus"] + SIEGE_DOCTRINE,
-			func(r):
-				var row := {"greed_permille": int(r["greed_permille"]),
-					"caution_permille": int(r["caution_permille"]), "dist_cost": int(r["dist_cost"]),
-					"engage_odds_permille": int(r["engage_odds_permille"]),
-					"retreat_morale": int(r["retreat_morale"]), "town_bonus": int(r["town_bonus"])}
-				for k: String in SIEGE_DOCTRINE:
-					row[k] = int(r[k])
-				ai_doctrines[String(r["role"])] = row):
-		return false
-	town_militia.clear()
-	if not _load_if_present(table_path(dir, "town_militia"), ["works", "arm", "men_permille", "men_cap"],
-			func(r): town_militia.append({"works": String(r["works"]), "arm": String(r["arm"]),
-				"men_permille": int(r["men_permille"]), "men_cap": int(r["men_cap"])})):
-		return false
-	siege_tactics.clear()
-	if not _load_if_present(table_path(dir, "siege_tactics"), ["works", "stores_days", "bombard_damage"],
-			func(r): siege_tactics[String(r["works"])] = {"stores_days": int(r["stores_days"]),
-				"bombard_damage": int(r["bombard_damage"])}):
-		return false
-	siege_entries.clear()
-	if not _load_if_present(table_path(dir, "siege_entries"), ["group", "entry_share"],
-			func(r): siege_entries[String(r["group"])] = int(r["entry_share"])):
-		return false
-	if not _load_if_present(table_path(dir, "army_formations"), ["figures", "min_fit_permille", "slots"],
-			func(r):
-				var slots: Array = []
-				for part: String in String(r["slots"]).split("|"):
-					var xy := part.split(":")
-					slots.append(Vector2(float(xy[0]), float(xy[1])))
-				# line_slots (front-line §2): the same figures one rank abreast; blank = slots
-				var line_slots: Array = []
-				for part: String in String(r.get("line_slots", "")).split("|", false):
-					var xy := part.split(":")
-					line_slots.append(Vector2(float(xy[0]), float(xy[1])))
-				army_formations.append({"figures": int(r["figures"]),
-					"min_fit_permille": int(r["min_fit_permille"]), "slots": slots,
-					"line_slots": line_slots if line_slots.size() == slots.size() else slots})):
-		return false
-	army_formations.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["min_fit_permille"]) < int(b["min_fit_permille"]))
-	if not _load_if_present(table_path(dir, "army_split"), ["arm", "start_ring", "code_word", "label_word", "pooled"],
-			func(r): army_split.append({"arm": String(r["arm"]), "start_ring": int(r["start_ring"]),
-				"code_word": String(r["code_word"]), "label_word": String(r["label_word"]),
-				"pooled": String(r["pooled"]) == "1"})):
-		return false
-	if not _load_if_present(table_path(dir, "army_scouting"), ["arm", "scout_km", "arc_deg"],
-			func(r): army_scouting[String(r["arm"])] = {"scout_km": int(r["scout_km"]), "arc_deg": int(r["arc_deg"])}):
-		return false
-	if not _load_if_present(table_path(dir, "task_kinds"),
-			["kind", "label", "needs_target", "default_encounter", "allowed_encounters"],
-			func(r): task_kinds[String(r["kind"])] = {"label": String(r["label"]),
-				"needs_target": String(r["needs_target"]) == "1",
-				"default_encounter": String(r["default_encounter"]),
-				"allowed_encounters": String(r["allowed_encounters"]).split("|"),
-				# law:value:limit tokens joined by |: a received law at that value limits the kind,
-				# worded locale order.limit.<limit>
-				"law_limits": Array(String(r.get("law_limits", "")).split("|", false)).map(
-					func(t: String) -> Array: return Array(t.split(":")))}):
-		return false
-	if not _load_if_present(table_path(dir, "unit_footprints"),
-			["arm", "radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"],
-			func(r):
-				var row: Dictionary = r.duplicate()
-				for key: String in ["radius_m", "pitch_m", "width_m", "depth_m", "files", "ranks"]:
-					row[key] = int(r[key])
-				unit_footprints[String(r.arm)] = row):
-		return false
-	# unit_locomotion.csv: each arm's locomotion policy (LOCO-POLICY), read by
-	# Map3DLocomotionPolicy.policy (the 3D map) as footprint.locomotion.
-	var bad: Array[String] = []
-	var seen: Dictionary = {}
-	if not _load_if_present(table_path(dir, "unit_locomotion"), LOCOMOTION_COLUMNS,
-			func(r):
-				var arm := String(r.arm)
-				var row := _locomotion_row(r)
-				if not unit_footprints.has(arm) or seen.has(arm) or row.is_empty():
-					bad.append(arm)
-				else:
-					seen[arm] = true
-					unit_footprints[arm].locomotion = row):
-		return false
-	if not bad.is_empty():
-		DataRepository.last_error = "unit_locomotion.csv rows unknown, repeated or malformed: %s" % ", ".join(bad)
-		return false
-	if not _load_if_present(table_path(dir, "army_clearance"), ["arm", "clear_m"],
-			func(r): army_clearance[String(r["arm"])] = int(r["clear_m"])):
-		return false
-	if not _load_if_present(table_path(dir, "army_camp_blocked"), ["terrain"],
-			func(r): army_camp_blocked[String(r["terrain"])] = true):
-		return false
-	if not _load_if_present(table_path(dir, "war_palette"), ["key", "color"],
-			func(r): war_palette[String(r["key"])] = Color(String(r["color"]))):
-		return false
-	if not _load_if_present(table_path(dir, "war_drills"), ["key", "clip", "label", "arms"],
-			func(r): war_drills.append({"key": String(r["key"]), "clip": String(r["clip"]),
-				"label": String(r["label"]), "arms": PackedStringArray(String(r["arms"]).split("|", false))})):
-		return false
-	# war_equipment.csv: one row per piece of kit the folio's exploded view names;
-	# part = the object's name in assets/3D/units/<arm>/<arm>_parts.glb; note is
-	# SHOWN to the player, so it is a plain description, never empty, never a design note.
-	if not _load_if_present(table_path(dir, "war_equipment"), ["arm", "part", "label", "note"],
-			func(r): war_equipment.append({"arm": String(r["arm"]), "part": String(r["part"]),
-				"label": String(r["label"]), "note": String(r["note"])})):
-		return false
-	if not _load_if_present(table_path(dir, "war_folio_sections"), ["key", "label"],
-			func(r): war_folio_sections.append({"key": String(r["key"]), "label": String(r["label"])})):
-		return false
-	if not _load_if_present(table_path(dir, "army_height_supply"), ["tier", "min_height", "supply_permille"],
-			func(r): army_height_supply.append({"tier": String(r["tier"]),
-				"min_height": int(r["min_height"]), "supply_permille": int(r["supply_permille"])})):
-		return false
-	army_height_supply.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["min_height"]) > int(b["min_height"]))
-	if not _load_if_present(table_path(dir, "army_morale_bands"), ["min_score", "band"],
-			func(r): army_morale_bands.append({"min_score": int(r["min_score"]), "band": String(r["band"])})):
-		return false
-	army_morale_bands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["min_score"]) > int(b["min_score"]))
-	if not _load_if_present(table_path(dir, "workshop_rates"), ["rate_permille", "word", "ledger_label"],
-			func(r): workshop_rates.append({"rate_permille": int(r["rate_permille"]), "word": String(r["word"]),
-				"ledger_label": String(r["ledger_label"])})):
-		return false
-	workshop_rates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		return int(a["rate_permille"]) < int(b["rate_permille"]))
-	if not _load_if_present(table_path(dir, "building_inputs"), ["building_code", "good_code", "units"],
-			func(r):
-				var code := String(r["building_code"])
-				if not building_inputs.has(code):
-					building_inputs[code] = []
-				(building_inputs[code] as Array).append({"good": String(r["good_code"]), "units": int(r["units"])})):
-		return false
-	if not _load_if_present(table_path(dir, "landmark_names"), ["kind", "pattern"],
-			func(r):
-				var k := String(r["kind"])
-				if not landmark_names.has(k):
-					landmark_names[k] = []
-				(landmark_names[k] as Array).append(String(r["pattern"]))):
-		return false
-	if not _load_if_present(table_path(dir, "terrain_palette"), ["key", "color"],
-			func(r): terrain_palette[r["key"]] = r["color"]):
+	if not DataLoad.army_and_world(self, dir):
 		return false
 	if not key_words(dir):
 		return false
@@ -1295,52 +642,52 @@ func load_map(id: String) -> bool:
 	deals.clear()
 	raid_hosts.clear()
 	MarketSystem.forget()
-	if not _load_if_present(dir + "/political/kingdoms.csv",
+	if not load_if_present(dir + "/political/kingdoms.csv",
 			["kingdom_code", "state_id", "label", "capital_burg"],
 			func(r): kingdoms[r["kingdom_code"]] = r):
 		return false
-	if not _load_if_present(dir + "/political/provinces.csv",
+	if not load_if_present(dir + "/political/provinces.csv",
 			["province_code", "label", "kingdom_code"],
 			func(r): _add_province(r)):
 		return false
-	if not _load_if_present(dir + "/political/burgs.csv",
+	if not load_if_present(dir + "/political/burgs.csv",
 			["burg_code", "label", "province_code", "kingdom_code"],
 			func(r): burgs[r["burg_code"]] = r):
 		return false
-	if not _load_if_present(dir + "/political/borders.csv", ["kingdom_code", "loop", "points"],
+	if not load_if_present(dir + "/political/borders.csv", ["kingdom_code", "loop", "points"],
 			func(r): _add_border_loop(r)):
 		return false
-	if not _load_if_present(dir + "/political/province_borders.csv",
+	if not load_if_present(dir + "/political/province_borders.csv",
 			["province_code", "loop", "points"],
 			func(r): _add_province_border_loop(r)):
 		return false
-	if not _load_if_present(dir + "/geography/routes.csv",
+	if not load_if_present(dir + "/geography/routes.csv",
 			["route_code", "label", "group", "from_burg", "to_burg", "length", "points"],
 			func(r): routes[r["route_code"]] = _with_polyline(r)):
 		return false
-	if not _load_if_present(dir + "/geography/rivers.csv",
+	if not load_if_present(dir + "/geography/rivers.csv",
 			["river_code", "label", "type", "length", "discharge", "kingdom_codes", "points"],
 			func(r): rivers[r["river_code"]] = _with_polyline(r)):
 		return false
-	if not _load_if_present(dir + "/geography/markers.csv",
+	if not load_if_present(dir + "/geography/markers.csv",
 			["marker_code", "label", "type", "x", "y", "legend"],
 			func(r): markers[r["marker_code"]] = r):
 		return false
-	if not _load_if_present(dir + "/geography/biomes.csv", ["biome_id", "label"],
+	if not load_if_present(dir + "/geography/biomes.csv", ["biome_id", "label"],
 			func(r): biomes[int(r["biome_id"])] = r):
 		return false
-	if not _load_if_present(dir + "/geography/vertices.csv", ["vertex_id", "x", "y"],
+	if not load_if_present(dir + "/geography/vertices.csv", ["vertex_id", "x", "y"],
 			func(r): vertices[int(r["vertex_id"])] = Vector2(float(r["x"]), float(r["y"]))):
 		return false
-	if not _load_if_present(dir + "/geography/cells.csv",
+	if not load_if_present(dir + "/geography/cells.csv",
 			["cell_id", "vertex_ids", "height", "biome_id", "water", "neighbor_ids"],
 			func(r): cells[int(r["cell_id"])] = _typed_cell(r)):
 		return false
-	if not _load_if_present(dir + "/geography/coasts.csv",
+	if not load_if_present(dir + "/geography/coasts.csv",
 			["kind", "feature_id", "loop", "points"],
 			func(r): coasts.append(_with_polyline(r))):
 		return false
-	if not _load_if_present(dir + "/map_info.csv", ["key", "value"],
+	if not load_if_present(dir + "/map_info.csv", ["key", "value"],
 			func(r): map_info[r["key"]] = r["value"]):
 		return false
 	# The named tables above and the domain store are one set of rows.
@@ -1355,7 +702,7 @@ func load_map(id: String) -> bool:
 		var table: Dictionary = {}
 		var key_cols: Array = spec[3]
 		var sep := String(spec[4])
-		if not _load_if_present("%s/%s/%s.csv" % [dir, spec[0], spec[1]], spec[2],
+		if not load_if_present("%s/%s/%s.csv" % [dir, spec[0], spec[1]], spec[2],
 				func(r: Dictionary) -> void:
 					var parts: Array[String] = []
 					for k in key_cols:
@@ -1363,14 +710,14 @@ func load_map(id: String) -> bool:
 					table[sep.join(parts)] = r):
 			return false
 		_register_table(String(spec[0]), String(spec[1]), table)
-	if not _load_if_present(dir + "/economy/deals.csv",
+	if not load_if_present(dir + "/economy/deals.csv",
 			["seller_type", "seller", "buyer_type", "buyer", "good_code", "units", "price"],
 			func(r: Dictionary) -> void:
 				deals.append({"seller_type": String(r["seller_type"]), "seller": String(r["seller"]),
 					"buyer_type": String(r["buyer_type"]), "buyer": String(r["buyer"]),
 					"good": String(r["good_code"]), "units": float(r["units"]), "price": float(r["price"])})):
 		return false
-	if not _load_if_present(dir + "/military/raid_hosts.csv",
+	if not load_if_present(dir + "/military/raid_hosts.csv",
 			["host_code", "regiments", "appear_day", "role", "start_x", "start_y"],
 			func(r: Dictionary) -> void:
 				raid_hosts.append({"host_code": String(r["host_code"]),
@@ -1378,31 +725,31 @@ func load_map(id: String) -> bool:
 					"appear_day": int(r["appear_day"]), "role": String(r["role"]),
 					"start_x": int(float(r["start_x"])), "start_y": int(float(r["start_y"]))})):
 		return false
-	if not _load_if_present(dir + "/realm_bindings.csv", ["slot", "kingdom_code"],
+	if not load_if_present(dir + "/realm_bindings.csv", ["slot", "kingdom_code"],
 			func(r): realm_bindings[r["slot"]] = r["kingdom_code"]):
 		return false
-	if not _load_if_present(dir + "/house_bindings.csv", ["family_name", "province_codes"],
+	if not load_if_present(dir + "/house_bindings.csv", ["family_name", "province_codes"],
 			func(r: Dictionary) -> void:
 				for pc in String(r["province_codes"]).split("|", false):
 					house_bindings[pc] = String(r["family_name"])):
 		return false
-	if not _load_if_present(dir + "/arms_bindings.csv", ["key", "arms"],
+	if not load_if_present(dir + "/arms_bindings.csv", ["key", "arms"],
 			func(r: Dictionary) -> void:
 				arms_bindings[String(r["key"])] = String(r["arms"])):
 		return false
-	if not _load_if_present(dir + "/political/manors.csv",
+	if not load_if_present(dir + "/political/manors.csv",
 			["cell_id", "manor_code", "label", "province_code", "burg_code", "culture_code"],
 			func(r: Dictionary) -> void:
 				r["cell_id"] = int(r["cell_id"])
 				manors[int(r["cell_id"])] = r):
 		return false
-	if not _load_if_present(dir + "/manor_name_overrides.csv", ["cell_id", "label"],
+	if not load_if_present(dir + "/manor_name_overrides.csv", ["cell_id", "label"],
 			func(r: Dictionary) -> void:
 				var cell := int(r["cell_id"])
 				if manors.has(cell):
 					manors[cell]["label"] = String(r["label"])):
 		return false
-	if not _load_if_present(dir + "/landmark_name_overrides.csv", ["cell_id", "name"],
+	if not load_if_present(dir + "/landmark_name_overrides.csv", ["cell_id", "name"],
 			func(r): landmark_name_overrides[int(r["cell_id"])] = String(r["name"])):
 		return false
 	for cell: int in manors:
@@ -1574,7 +921,7 @@ func _fill_row_realms(r: Dictionary) -> void:
 ## locale/en.po. False with last_error when the manifest names a table or a
 ## column the repository does not hold.
 func key_words(dir: String) -> bool:
-	for m: Dictionary in parse_csv(table_path(dir, "words"), ["table", "field", "key", "columns", "prefix"]):
+	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix"]):
 		var table := String(m["table"])
 		var rows: Variant = get(String(m["field"]))
 		if rows is Dictionary:
@@ -1628,13 +975,13 @@ static func words_part(value: String) -> String:
 
 ## Sink for data/army/army_matchups.csv: appends one {vs, attack, defense} row
 ## under its arm in army_matchups, in file order.
-func _add_matchup(r: Dictionary) -> void:
+func add_matchup(r: Dictionary) -> void:
 	if not army_matchups.has(String(r["arm"])):
 		army_matchups[String(r["arm"])] = []
 	(army_matchups[String(r["arm"])] as Array).append({"vs": String(r["vs_arm"]),
 		"attack": int(r["attack_permille"]), "defense": int(r["defense_permille"])})
 
-func _add_weather_odds(r: Dictionary) -> void:
+func add_weather_odds(r: Dictionary) -> void:
 	var w: Dictionary = {}
 	for kind: String in weather_kinds:
 		w[kind] = int(r.get(kind, "0"))
@@ -1642,7 +989,7 @@ func _add_weather_odds(r: Dictionary) -> void:
 
 ## One laws.csv row: `values` is parsed by `kind` (a range's "min|max" becomes
 ## two ints; a toggle's and a choice's are the allowed names in order).
-func _add_law(r: Dictionary) -> void:
+func add_law(r: Dictionary) -> void:
 	var code := String(r["law_code"])
 	var kind := String(r["kind"])
 	var parts := String(r["values"]).split("|")
@@ -1662,10 +1009,10 @@ func _add_law(r: Dictionary) -> void:
 ## this cannot silently swallow a parse failure — it fails loud through
 ## parse_csv's required_cols/last_error contract, same as the always-required
 ## files above.
-func _load_if_present(path: String, required_cols: Array, sink: Callable) -> bool:
+func load_if_present(path: String, required_cols: Array, sink: Callable) -> bool:
 	if not FileAccess.file_exists(path):
 		return true
-	var rows := DataRepository.parse_csv(path, required_cols)
+	var rows := DataCsv.parse_csv(path, required_cols)
 	if DataRepository.last_error != "":
 		return false
 	for r in rows:
@@ -1678,7 +1025,7 @@ const LOCOMOTION_COLUMNS: Array[String] = ["arm", "turn_q", "contact_um", "radiu
 ## One unit_locomotion.csv row as the policy Dictionary the kernel and the consumer read:
 ## integers stay int, phase lists are `;`-separated floats, the provider becomes a res:// path.
 ## {} when a number or flag does not parse (a typo must not read as phase 0.0).
-static func _locomotion_row(r: Dictionary) -> Dictionary:
+static func locomotion_row(r: Dictionary) -> Dictionary:
 	var numbers: Array[String] = [String(r.stride_m)]
 	for col: String in ["march_stop_phases", "march_start_phases", "hold_phases"]:
 		numbers.append_array(String(r[col]).split(";", false))
@@ -1698,7 +1045,7 @@ static func _locomotion_row(r: Dictionary) -> Dictionary:
 		"stride_m": String(r.stride_m).to_float(), "provider": "res://" + String(r.provider)}
 
 ## An order row's `key=value|key=value` params as a Dictionary of strings.
-static func _order_params(text: String) -> Dictionary:
+static func order_params(text: String) -> Dictionary:
 	var out: Dictionary = {}
 	for pair: String in text.split("|", false):
 		var kv := pair.split("=", true, 1)
