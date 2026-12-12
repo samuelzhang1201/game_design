@@ -81,7 +81,7 @@ func test_after_the_room_the_courts_own_card_still_lands_in_the_column() -> void
 	await wait_process_frames(1)
 	screen.close()
 	var detail: MapDetailPanel = r.current_screen.detail_panel()
-	detail.show_card(MapObjects.army_card(session.kernel.data, code, session.kernel.state))
+	detail.show_card(MapRegiments.army_card(session.kernel.data, code, session.kernel.state))
 	await wait_process_frames(1)
 	assert_true(detail.is_visible_in_tree(), "the column shows the card again")
 	assert_true(r.current_screen.left_column().is_ancestor_of(detail))
@@ -328,7 +328,7 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	var engine := Vector2.ZERO
 	# a land regiment whose sheet holds another of ours, so there is a second
 	# piece to compare (the series' scale decides which: derived, not named)
-	var mine := MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)
+	var mine := MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)
 	for reg: Dictionary in mine:
 		if String(reg.get("is_naval", "0")) == "1":
 			continue
@@ -363,7 +363,7 @@ func test_the_pieces_stand_where_the_map_draws_them() -> void:
 	assert_almost_eq(screen.view().position_of(code).distance_to(drawn), 0.0, 0.001, "and the rake measures from it")
 	var other := ""
 	var reach := session.kernel.data.bal("war_spread_max_m") * screen.view().sheet_rect().size.x / session.kernel.data.bal("war_table_w_m")
-	for reg: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for reg: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		var c := String(reg["regiment_code"])
 		if c != code and at.has(c):
 			other = c
@@ -397,7 +397,7 @@ func test_the_arrows_slip_goes_when_the_aim_ends() -> void:
 	var view := screen.view()
 	var slip := screen.get_node("%HoverSlip") as WarHoverSlip
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break

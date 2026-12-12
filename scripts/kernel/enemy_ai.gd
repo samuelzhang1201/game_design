@@ -53,7 +53,7 @@ static func spawn(repo: DataRepository, state: GameState, host: Dictionary) -> v
 		var at := start
 		if ArmyGround.clearance_on(repo):
 			if not first:
-				var arm := MapObjects.regiment_arm(repo, reg)
+				var arm := MapRegiments.regiment_arm(repo, reg)
 				at = ArmyGround.free_slot(repo, start, arm, taken, "")
 				if at == ArmyGround.NONE:
 					at = ArmyGround.free_slot(repo, start, arm, taken, "", true)

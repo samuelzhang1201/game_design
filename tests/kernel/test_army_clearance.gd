@@ -33,8 +33,8 @@ func _pace(km: int) -> void:
 ## pair of them clears at 2 x 1140).
 func _mine() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if String(r.get("is_naval", "0")) != "1" and MapObjects.regiment_arm(repo, r) == "infantry" \
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if String(r.get("is_naval", "0")) != "1" and MapRegiments.regiment_arm(repo, r) == "infantry" \
 				and ArmySystem.headcount(repo, r) >= 400:
 			out.append(String(r["regiment_code"]))
 	out.sort()
@@ -671,7 +671,7 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 		return
 	var cavalry: Array = []
 	for code: String in EnemyAi.host_units(repo, null, definition):
-		if MapObjects.regiment_arm(repo, Units.row(repo, code)) == "cavalry":
+		if MapRegiments.regiment_arm(repo, Units.row(repo, code)) == "cavalry":
 			cavalry.append(code)
 	cavalry.sort()
 	assert_false(cavalry.is_empty())
@@ -757,7 +757,7 @@ func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 ## inner camp slot. Historical halt metadata alone grants no displacement.
 func test_spreading_accepts_actual_boundary_contact_but_not_a_remote_old_halt() -> void:
 	var codes: Array = _foe_codes().filter(func(c: String) -> bool:
-		return MapObjects.regiment_arm(repo, Units.row(repo, c)) == "infantry").slice(0, 3)
+		return MapRegiments.regiment_arm(repo, Units.row(repo, c)) == "infantry").slice(0, 3)
 	assert_eq(codes.size(), 3)
 	var s := _alone(codes)
 	var o := _o()

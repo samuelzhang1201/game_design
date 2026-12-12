@@ -38,7 +38,7 @@ func _view() -> Map3DView:
 
 func _crown() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and ArmySystem.headcount(session.kernel.data, r) > 0:
 			out.append(String(r["regiment_code"]))
 	return out

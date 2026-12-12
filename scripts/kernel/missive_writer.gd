@@ -507,7 +507,7 @@ static func _realm_word(repo: DataRepository, code: String) -> String:
 ## A unit's arm as a word: army_split.csv's label_word, lower case ("foot", "horse");
 ## the pooled train's "guns".
 static func _arm_word(repo: DataRepository, code: String) -> String:
-	var arm := MapObjects.regiment_arm(repo, Units.row(repo, code))
+	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code))
 	for row: Dictionary in repo.army_split:
 		if String(row["arm"]) == arm:
 			return "guns" if bool(row["pooled"]) else String(row["label_word"]).to_lower()

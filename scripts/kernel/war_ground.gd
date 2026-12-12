@@ -27,7 +27,7 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 			var seat := ArmyGround.seat_of(repo, state, town)
 			if seat != "" and ArmyGround.seated_in(repo, state, seat) == town:
 				garrison.append(String(Units.row(repo, seat, state).get("label", seat)))
-			for r: Dictionary in MapObjects.regiments_of(repo, town_holder, state):
+			for r: Dictionary in MapRegiments.regiments_of(repo, town_holder, state):
 				var c := String(r["regiment_code"])
 				if c != seat and ArmyGround.camped_by(repo, state, c) == town:
 					camped += 1

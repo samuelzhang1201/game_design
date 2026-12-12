@@ -1201,7 +1201,7 @@ func _process(_delta: float) -> void:
 	if _root != null and _frames == 6 and _regiment != "" and _root.current_screen.has_method("detail_panel"):
 		var code := _regiment
 		if code == "first":
-			for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+			for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 				if String(r.get("is_naval", "0")) != "1":
 					code = String(r["regiment_code"])
 					break
@@ -1267,11 +1267,11 @@ func _lay_supply_flow() -> void:
 	var repo := session.kernel.data
 	var realm := repo.resolve_realm("player_realm")
 	var cap := String((repo.kingdoms[realm] as Dictionary)["capital_burg"])
-	for r: Dictionary in MapObjects.regiments_of(repo, realm):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
 		var code := String(r["regiment_code"])
 		if String(r.get("is_naval", "0")) == "1" or not session.kernel.state.regiments.has(code):
 			continue
-		if _supply_flow_piece != "" and MapObjects.army_piece(repo, r) != _supply_flow_piece:
+		if _supply_flow_piece != "" and MapRegiments.army_piece(repo, r) != _supply_flow_piece:
 			continue
 		var at := ArmyRoute.position_of(repo, session.kernel.state, r)
 		session.fixture(func(st: GameState) -> void: ArmyRoute.set_march(repo, st, code, at + _supply_flow))
@@ -1290,7 +1290,7 @@ func _lay_supply_front() -> void:
 	var rear := CourierSystem.origin(repo, session.kernel.state)
 	var towns: Array = TownStores.realm_towns(repo, session.kernel.state)
 	towns.sort()
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), session.kernel.state):
 		var code := String(r["regiment_code"])
 		if String(r.get("is_naval", "0")) == "1" or not session.kernel.state.regiments.has(code) \
 				or (_supply_front_reg != "" and code != _supply_front_reg):
@@ -1800,7 +1800,7 @@ var _war_spread_codes: Array = []
 func _seed_war_spread() -> void:
 	session.fixture(func(st: GameState) -> void: ArmySystem.ensure(session.kernel.data, st))
 	var codes: Array = []
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) != "1" and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			codes.append(String(r["regiment_code"]))
 	var lead := _war_focus if _war_focus != "" else String(codes[0])
@@ -2024,7 +2024,7 @@ func _war_sync(when: String) -> void:
 	var room := _root.war_room_screen().view().piece_pack_positions()
 	print("war sync (%s): day=%d share=%.3f clock=%d held=%s" % [when, session.kernel.state.absolute_day(),
 		session.clock.day_progress, session.clock.speed, session.clock.held])
-	for reg: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for reg: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		var code := String(reg["regiment_code"])
 		var eng := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
 		var d: Variant = drawn.get(code)

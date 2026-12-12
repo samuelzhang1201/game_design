@@ -45,11 +45,11 @@ func _view() -> Map3DView:
 
 
 func _first_regiment() -> Dictionary:
-	return MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]
+	return MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]
 
 
 func _fleet() -> Dictionary:
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if String(r.get("is_naval", "0")) == "1":
 			return r
 	return {}
@@ -104,7 +104,7 @@ func test_a_fleet_keeps_its_counter() -> void:
 	assert_false(v.unit_has_piece(String(f["regiment_code"])), "a fleet has no 3D piece")
 	var mine: Dictionary = _marker(v, String(f["regiment_code"]))
 	assert_false(mine.is_empty(), "the fleet under the camera has its counter")
-	assert_eq(String(mine["text"]), str(int(MapObjects.regiment_size(session.kernel.data, f))))
+	assert_eq(String(mine["text"]), str(int(MapRegiments.regiment_size(session.kernel.data, f))))
 
 
 func test_a_counters_size_is_held_between_its_bounds() -> void:
@@ -386,7 +386,7 @@ func _capital() -> String:
 
 func _capital_units() -> Array:
 	var out: Array = []
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, String(r["regiment_code"])) == _capital():
 			out.append(String(r["regiment_code"]))
 	return out
@@ -418,7 +418,7 @@ func test_every_unit_round_a_town_has_its_own_symbol() -> void:
 
 func test_only_the_household_wears_the_crown() -> void:
 	var points: Array = []
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		points.append({"reg": r, "pos": Vector2(40.0 * points.size(), 0.0)})
 	var crowned: Array = []
 	for m: Dictionary in ArmyCounters.layout(session.kernel.data, points, 20.0, []):

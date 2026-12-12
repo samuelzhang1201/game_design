@@ -88,7 +88,7 @@ func test_a_militia_wears_its_own_figure_and_no_other_unit_of_its_arm_does() -> 
 	var repo: DataRepository = SuiteData.repo()
 	var rows := _rows()
 	assert_eq(Map3DFormation.figure_of(repo, rows.militia), "militia")
-	assert_eq(MapObjects.army_piece(repo, rows.militia), "infantry", "card, footprint and bodies stay the arm's")
+	assert_eq(MapRegiments.army_piece(repo, rows.militia), "infantry", "card, footprint and bodies stay the arm's")
 	assert_eq(Map3DFormation.figure_of(repo, rows.plain), "infantry")
 	var unknown: Dictionary = rows.plain.duplicate()
 	unknown["figure"] = "no_such_figure"

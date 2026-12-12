@@ -193,7 +193,7 @@ static func collect_paths(living: int, cap: int, path: String, out: Array[String
 static func _split(repo: DataRepository, state: GameState, code: String, targets: Array[int],
 		paths: Array[String], parts: Array, mapping: Dictionary, cohort_mapping: Dictionary) -> Variant:
 	var parent: Dictionary = state.army_roster[code]
-	var arm := MapObjects.regiment_arm(repo, parent)
+	var arm := MapRegiments.regiment_arm(repo, parent)
 	var units: Array = []
 	var children: Array = [code]
 	for i: int in range(1, targets.size()):
@@ -406,7 +406,7 @@ static func _appoint(repo: DataRepository, state: GameState, children: Array, ma
 						and cohort.stage == "active" and cohort.fit > 0:
 					donor = id
 		if donor == "": continue
-		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapObjects.regiment_arm(repo, unit), taken)
+		var person := Commanders.pick(repo, state, String(unit.get("kingdom_code", "")), MapRegiments.regiment_arm(repo, unit), taken)
 		if person == "": continue
 		var named_id := "living:v2:commander:" + child
 		if state.military_cohorts.has(named_id): return Msg.diag("military_reorganization.living_cohort_id_already_exists", {"detail": named_id})

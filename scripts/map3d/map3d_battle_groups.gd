@@ -70,7 +70,7 @@ const FILE_OUT := 0.4  ## the last lane sets off this share of the walk after th
 static func build(repo: DataRepository, reg: Dictionary, sampled: Dictionary, starts: Array = []) -> Dictionary:
 	var piece := {"node": Node3D.new(), "layout": "physical_groups", "groups": [], "anims": [],
 		"figures": 0, "height_m": 0.0, "extent": Vector2.ZERO, "half_w_m": 0.0,
-		"model": Map3DFormation.figure_of(repo, reg), "footprint": MapObjects.army_piece(repo, reg)}
+		"model": Map3DFormation.figure_of(repo, reg), "footprint": MapRegiments.army_piece(repo, reg)}
 	(piece["node"] as Node3D).top_level = true
 	sync(repo, reg, piece, sampled)
 	if not starts.is_empty():

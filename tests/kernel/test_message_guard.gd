@@ -245,7 +245,7 @@ static func _args_of(code: String, from: int) -> Array:
 ## "%"-format or "{…}" string holding words. A card field's name
 ## (fact_card_sections.csv's key), a data label and a data row's fallback stand
 ## as they are.
-const CARD_BUILDERS := ["map_objects.gd", "ledger_cards.gd"]
+const CARD_BUILDERS := ["map_objects.gd", "map_cards.gd", "map_regiments.gd", "ledger_cards.gd"]
 
 
 func test_map_cards_build_no_sentences() -> void:
@@ -435,7 +435,7 @@ func test_a_message_field_is_never_read_as_text() -> void:
 func test_card_field_names_are_codes() -> void:
 	var named := RegEx.create_from_string("(fields\\.append\\(\\[|\"fields\": \\[\\[|\\], \\[)\"[A-Z]")
 	var offences: Array = []
-	for f: String in ["map_objects.gd", "courier_card.gd", "sighting.gd"]:
+	for f: String in ["map_objects.gd", "map_cards.gd", "map_regiments.gd", "courier_card.gd", "sighting.gd"]:
 		var n := 0
 		for line: String in FileAccess.get_file_as_string(ENGINE_DIR + "/" + f).split("\n"):
 			n += 1

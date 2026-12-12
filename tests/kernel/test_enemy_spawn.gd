@@ -182,7 +182,7 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	# no town of the raider realm keeps a raised unit on its seat or in its
 	# camp: a seat one held went to the camp it left (ArmyGround.refill)
 	var raider := repo.resolve_realm("raider_realm")
-	for r: Dictionary in MapObjects.regiments_of(repo, raider, s):
+	for r: Dictionary in MapRegiments.regiments_of(repo, raider, s):
 		var c := String(r["regiment_code"])
 		if ArmySystem.is_foe(s, c):
 			assert_eq(ArmyGround.seated_in(repo, s, c), "", c + " holds no seat")
@@ -208,7 +208,7 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	if old_home != start:
 		for hs: Array in hostiles:
 			assert_ne(ArmyRoute.pack_to_metres(repo, hs[0]), old_home, "no ghost left at the pack's own quarters")
-	assert_eq(hostiles.size(), MapObjects.regiments_of(repo, raider, s).size(), "each unit once")
+	assert_eq(hostiles.size(), MapRegiments.regiments_of(repo, raider, s).size(), "each unit once")
 
 
 func test_supply_lines_and_ledger_do_not_see_foes() -> void:
@@ -342,7 +342,7 @@ func test_a_foe_in_a_battle_does_not_march() -> void:
 	var rc := _march_foe(s, 50)
 	var f: Dictionary = s.foes[rc]
 	var x := int(f["x_m"])
-	var mine := String((MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
+	var mine := String((MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0] as Dictionary)["regiment_code"])
 	s.battles.append({"id": 1, "att": [rc], "def": [mine], "start_day": 1, "rounds": 1,
 		"place_x_m": x, "place_y_m": int(f["y_m"]), "town": ""})
 	ArmyMarch.march_day(repo, s)
@@ -373,7 +373,7 @@ func test_a_standing_foe_does_not_move() -> void:
 func test_foes_march_in_code_order_and_the_player_still_arrives_in_the_news() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var mine: Dictionary = {}
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			mine = r
 			break

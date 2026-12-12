@@ -256,7 +256,7 @@ func test_sync_shows_a_fall_for_men_lost_with_no_group_removed() -> void:
 		"groups": [{"slot": 0, "count": 100, "piece": duellist}, {"slot": 1, "count": 60, "piece": rear}]}
 	var sampled := {"key": ["groups", [], 0, "", 2, 100], "facing_deg": 0,
 		"rows": [{"slot": 0, "count": 100, "role": "front", "x_m": 0, "y_m": 0}, {"slot": 1, "count": 48, "role": "reserve", "x_m": 0, "y_m": 0}]}
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0].duplicate()
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].duplicate()
 	reg["regiment_code"] = "A"
 	Map3DBattleGroups.sync(repo, reg, piece, sampled, driver)
 	assert_eq((duellist["anims"][0] as AnimationPlayer).current_animation, "DEATH", "12 lost: the duellist falls")

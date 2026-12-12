@@ -147,7 +147,7 @@ func test_a_land_piece_is_its_arms_wooden_piece_with_its_tag() -> void:
 			continue
 		var code := String(p["code"])
 		var node := pieces.piece(code)
-		var key := MapObjects.army_piece(repo, Units.row(repo, code))
+		var key := MapRegiments.army_piece(repo, Units.row(repo, code))
 		var piece := node.get_node("Piece") as Node3D
 		assert_eq(piece.scene_file_path, GameArt.path(GameArt.WAR_PIECES, key), "%s stands as its %s piece" % [code, key])
 		assert_null(node.get_node_or_null("Figures"), "no tin figures")
@@ -168,7 +168,7 @@ func test_the_war_pieces_table_draws_artillery_as_the_trebuchet_and_has_no_fleet
 ## 2026-10-07-army-split-and-ground §5.1).
 func test_the_household_stands_as_the_royal_piece() -> void:
 	var royal := ""
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_royal", "0")) == "1":
 			royal = String(r["regiment_code"])
 	assert_ne(royal, "", "the crown has a household")

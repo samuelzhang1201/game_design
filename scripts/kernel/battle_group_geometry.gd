@@ -8,7 +8,7 @@ const INT_MIN: int = -9223372036854775807 - 1
 
 ## Resolve the drawn piece, never an assumed chief-arm radius or a fallback disc.
 static func footprint(repo: DataRepository, regiment: Dictionary) -> Dictionary:
-	var piece := MapObjects.army_piece(repo, regiment)
+	var piece := MapRegiments.army_piece(repo, regiment)
 	var row: Dictionary = repo.unit_footprints.get(piece, {})
 	if not _natural(row.get("radius_m")) or not _natural(row.get("pitch_m")):
 		return _error(Msg.diag("battle_group_geometry.missing_invalid_piece_footprint", {"detail": piece}))

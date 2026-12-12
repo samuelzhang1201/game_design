@@ -133,7 +133,7 @@ func test_the_column_and_the_facts() -> void:
 
 func test_troops_near_the_point_split_own_and_foreign() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var at := ArmyRoute.position_of(repo, s, reg)
 	var m := SpySystem.report(repo, s, at, 1000, 0)
 	var own := _fact(m, "troops_own")
@@ -165,7 +165,7 @@ func test_troops_near_count_men_under_arms() -> void:
 	var t2: Dictionary = SpySystem.troops_near(repo, s, at)
 	assert_eq(int(t2["troops_foreign"]), int(t0["troops_foreign"]) - heads, "a column slain to the last man counts 0")
 	# our own: a regiment of the crown's, 200 of it dead
-	var reg: Dictionary = MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
+	var reg: Dictionary = MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0]
 	var mine := String(reg["regiment_code"])
 	var here := ArmyRoute.position_of(repo, s, reg)
 	var o0: Dictionary = SpySystem.troops_near(repo, s, here)

@@ -65,7 +65,7 @@ func after_each() -> void:
 
 
 func _marcher() -> String:
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if ArmyRoute.base_pace_km(session.kernel.data, r) > 0 and String(r.get("is_naval", "0")) != "1":
 			return String(r["regiment_code"])
 	return ""
@@ -116,7 +116,7 @@ func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 
 ## A land unit of the realm camped by a town but not seated in it, "" for none.
 func _camper() -> String:
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		var c := String(r["regiment_code"])
 		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, c) != "" and ArmyGround.seated_in(session.kernel.data, session.kernel.state, c) == "":
 			return c
@@ -398,7 +398,7 @@ func test_the_route_menu_is_paused_only() -> void:
 
 
 func _fleet() -> String:
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if not CourierSystem.carries_orders(r):
 			return String(r["regiment_code"])
 	return ""
@@ -525,7 +525,7 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	var seated := ArmyGround.seat_of(session.kernel.data, session.kernel.state, town)
 	assert_ne(seated, "", "the town's seat is held")
 	var labels: Array = []
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, String(r["regiment_code"])) == town:
 			labels.append(String(r["label"]))
 	assert_gt(labels.size(), 1, "more than one unit stands round the town")

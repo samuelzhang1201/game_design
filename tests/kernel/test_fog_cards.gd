@@ -35,7 +35,7 @@ func _foreign_regiment() -> String:
 	codes.sort()
 	for code: String in codes:
 		var r: Dictionary = army[code]
-		if String(r["kingdom_code"]) != realm and int(MapObjects.regiment_size(repo, r)) >= 100:
+		if String(r["kingdom_code"]) != realm and int(MapRegiments.regiment_size(repo, r)) >= 100:
 			return code
 	return ""
 
@@ -63,7 +63,7 @@ func test_a_foreign_manor_card_shows_no_true_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var cell := _foreign_manor(s)
 	var line := RealmEconomy.line_of(repo, s, cell)
-	var card: Dictionary = Words.worded(repo, s, MapObjects.manor_card(repo, s, cell))
+	var card: Dictionary = Words.worded(repo, s, MapCards.manor_card(repo, s, cell))
 	assert_eq(String(card["known"]), "basic")
 	var t := _texts(card)
 	assert_false(_leaks(t, int(line["people"])), "people")
@@ -78,7 +78,7 @@ func test_a_foreign_burg_card_is_fogged() -> void:
 		var b: Dictionary = repo.burgs[code]
 		if MapOwnership.owner_of(repo, s, String(b["province_code"])) == realm:
 			continue
-		var card: Dictionary = Words.worded(repo, s, MapObjects.burg_card(repo, s, code))
+		var card: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, code))
 		assert_ne(String(card["known"]), "full")
 		assert_false(_leaks(_texts(card), int(float(b.get("population", 0)))), "population of " + code)
 		assert_eq(float(card.get("wealth", 0.0)), 0.0)
@@ -90,8 +90,8 @@ func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _foreign_regiment()
 	var r: Dictionary = Units.row(repo, code, s)
-	var total := int(MapObjects.regiment_size(repo, r))
-	var card: Dictionary = Words.worded(repo, s, MapObjects.army_card(repo, code, s))
+	var total := int(MapRegiments.regiment_size(repo, r))
+	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	assert_false(_leaks(_texts(card), total), "headcount")
 
 
@@ -99,11 +99,11 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
 	var r: Dictionary = Units.row(repo, code, s)
-	var total := int(MapObjects.regiment_size(repo, r))
+	var total := int(MapRegiments.regiment_size(repo, r))
 	assert_true(s.foes.has(code), "a spawned foe")
 	assert_false(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").has("error"))
 	assert_false(People.move(repo, s, code, "fit", "wounded", 321, "fog_wounded").has("error"))
-	var card: Dictionary = Words.worded(repo, s, MapObjects.army_card(repo, code, s))
+	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var army := ""
 	for st: Dictionary in card["stats"]:
 		if String(st["key"]) == "army":
@@ -117,12 +117,12 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	assert_false(text.contains("321"), "no exact wounded")
 	assert_false(text.contains("123"), "no exact dead")
 	Intel.dev_all = true
-	var seen: Dictionary = Words.worded(repo, s, MapObjects.army_card(repo, code, s))
+	var seen: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var exact := ""
 	for st: Dictionary in seen["stats"]:
 		if String(st["key"]) == "army":
 			exact = Words.text(repo, s, st["text"])
-	assert_eq(exact, "%s (321 wounded)" % MapObjects.grouped(total - 123), "dev mode still sees it all")
+	assert_eq(exact, "%s (321 wounded)" % MapRegiments.grouped(total - 123), "dev mode still sees it all")
 
 
 func test_a_report_shows_up_on_the_card_with_its_tag() -> void:
@@ -130,7 +130,7 @@ func test_a_report_shows_up_on_the_card_with_its_tag() -> void:
 	var cell := _foreign_manor(s)
 	var at := MapTerrain.cell_center(repo, repo.cells[cell])
 	MissiveLog.add(repo, s, SpySystem.report(repo, s, at, 900, 0))
-	var card: Dictionary = Words.worded(repo, s, MapObjects.manor_card(repo, s, cell))
+	var card: Dictionary = Words.worded(repo, s, MapCards.manor_card(repo, s, cell))
 	var people: Dictionary = (card["intel"] as Array).filter(
 		func(r: Dictionary) -> bool: return String(r["label"]) == "People")[0]
 	assert_string_contains(Words.text(repo, s, people["text"]), "≈")
@@ -142,8 +142,8 @@ func test_our_own_land_is_still_exact() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var home := MapManors.home_province(repo, s)
 	var cell := int(MapManors.manors_of_province(repo, home)[0])
-	assert_eq(String(MapObjects.manor_card(repo, s, cell)["known"]), "full")
-	assert_eq(String(MapObjects.province_card(repo, s, home)["known"]), "full")
+	assert_eq(String(MapCards.manor_card(repo, s, cell)["known"]), "full")
+	assert_eq(String(MapCards.province_card(repo, s, home)["known"]), "full")
 
 
 func test_a_foreign_kingdoms_population_is_a_word() -> void:
@@ -171,7 +171,7 @@ func test_our_own_kingdoms_population_is_grouped() -> void:
 func test_dev_mode_lifts_the_fog() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	Intel.dev_all = true
-	assert_eq(String(MapObjects.manor_card(repo, s, _foreign_manor(s))["known"]), "full")
+	assert_eq(String(MapCards.manor_card(repo, s, _foreign_manor(s))["known"]), "full")
 	Intel.dev_all = false
 
 
@@ -195,7 +195,7 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 		var req := ActionRequest.make("SPY_SEND", {"x": at.x, "y": at.y})
 		if not Msg.is_ok(actions.validate(req, s)):
 			continue
-		var before: Dictionary = Words.worded(repo, s, MapObjects.burg_card(repo, s, code))
+		var before: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, code))
 		var row0: Dictionary = (before["intel"] as Array).filter(
 			func(r: Dictionary) -> bool: return String(r["label"]) == "People")[0]
 		assert_eq(String(row0["tag"]), "", "no report yet: common knowledge only")
@@ -215,7 +215,7 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 			if String(f["key"]) == "town_people":
 				town_people = f
 		assert_false(town_people.is_empty(), "a report from a town's cell carries the town's people")
-		var card: Dictionary = Words.worded(repo, s, MapObjects.burg_card(repo, s, code))
+		var card: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, code))
 		var row: Dictionary = (card["intel"] as Array).filter(
 			func(r: Dictionary) -> bool: return String(r["label"]) == "People")[0]
 		assert_eq(Words.text(repo, s, row["text"]), Words.text(repo, s, Intel.text_of(town_people)), "the card reads the town's own estimate")
@@ -235,7 +235,7 @@ func test_a_fogged_town_card_shows_its_population_once() -> void:
 	for code: String in codes:
 		if MapOwnership.owner_of(repo, s, String(repo.burgs[code]["province_code"])) == realm:
 			continue
-		var card: Dictionary = Words.worded(repo, s, MapObjects.burg_card(repo, s, code))
+		var card: Dictionary = Words.worded(repo, s, MapCards.burg_card(repo, s, code))
 		var n := 0
 		for f: Array in card["fields"]:
 			if String(f[0]) in ["population", "people"]:
@@ -289,7 +289,7 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 	var chief := ManorEconomy.focus_units(repo, s, cell, int(line["people"]), s.tick)
 	var label := "%s a month" % String((repo.world_table("economy", "goods").get(
 		String(chief["good"]), {}) as Dictionary).get("label", ""))
-	var card: Dictionary = Words.worded(repo, s, MapObjects.manor_card(repo, s, cell))
+	var card: Dictionary = Words.worded(repo, s, MapCards.manor_card(repo, s, cell))
 	assert_eq(String(card["known"]), "general")
 	var rows := (card["intel"] as Array).filter(func(r: Dictionary) -> bool: return String(r["label"]) == label)
 	assert_eq(rows.size(), 1, "the row is named for the chief good: %s" % label)
@@ -305,7 +305,7 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 	assert_eq(String(said["label"]), label, "the report names the same good")
 	assert_true(int(said["lo"]) <= int(chief["units"]) and int(chief["units"]) <= int(said["hi"]),
 		"the estimate brackets the chief good's units")
-	rows = (MapObjects.manor_card(repo, s, cell)["intel"] as Array).filter(
+	rows = (MapCards.manor_card(repo, s, cell)["intel"] as Array).filter(
 		func(r: Dictionary) -> bool: return String(r["label"]) == label)
 	assert_eq(rows.size(), 1)
 	if not rows.is_empty():

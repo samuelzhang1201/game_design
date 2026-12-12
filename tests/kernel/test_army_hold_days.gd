@@ -9,7 +9,7 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	repo.balance["camp_after_days"] = 5.0
 	state = SuiteData.campaign(repo, 7)
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if String(r.get("is_naval", "0")) != "1":
 			code = String(r["regiment_code"])
 			break

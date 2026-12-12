@@ -64,7 +64,7 @@ func test_battle_odds_swap_symmetrically_with_the_ground() -> void:
 	# factor 1000 both ways, power alone), and the formula matches a
 	# hand-checked value.
 	var s := SuiteData.campaign(repo, 7)
-	var mine := MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), s)
+	var mine := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s)
 	var land: Array = mine.filter(func(r: Dictionary) -> bool: return String(r.get("is_naval", "0")) != "1")
 	assert_gte(land.size(), 2)
 	var a := ""

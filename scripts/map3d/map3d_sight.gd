@@ -16,7 +16,7 @@ var _seen: Array = []
 func regiments(repo: DataRepository, st: GameState, dev: bool) -> Array:
 	if dev:
 		return ArmySystem.roster(repo, st).values()
-	var out := MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"), st)
+	var out := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st)
 	for c: String in seen(repo, st):
 		out.append(Units.row(repo, c, st))
 	return out

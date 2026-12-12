@@ -19,7 +19,7 @@ func before_all() -> void:
 
 
 func _mine() -> Array:
-	return MapObjects.regiments_of(repo, repo.resolve_realm("player_realm"))
+	return MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))
 
 
 ## A regiment with real arms, so base_pace_km is not zero.
@@ -356,7 +356,7 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	var left := 37.0 * float(ArmyRoute.metres_per_pack_px(repo))
 	assert_eq(ArmyRoute.days_out(repo, s, code), ArmyRoute.march_days(repo, s, code, left),
 		"the card's days out is the ruler's figure")
-	var card: Dictionary = Words.worded(repo, s, MapObjects.army_card(repo, code, s))
+	var card: Dictionary = Words.worded(repo, s, MapRegiments.army_card(repo, code, s))
 	var weather: Dictionary = {}
 	var march: Dictionary = {}
 	for st: Dictionary in card["stats"]:

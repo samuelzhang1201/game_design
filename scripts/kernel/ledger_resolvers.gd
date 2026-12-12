@@ -313,7 +313,7 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 			for code: String in MapOwnership.provinces_of(repo, state, realm):
 				out.append({"id": "province:" + code, "strain": 2 - int(state.wealth_tiers.get(code, 1))})
 		"regiments":
-			for reg: Dictionary in MapObjects.regiments_of(repo, realm, state):
+			for reg: Dictionary in MapRegiments.regiments_of(repo, realm, state):
 				var code := String(reg["regiment_code"])
 				out.append({"id": "regiment:" + code, "strain": 1000 - ArmySystem.bars_of(repo, state, code).x})
 		"characters":

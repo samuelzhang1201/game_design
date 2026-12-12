@@ -150,7 +150,7 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 	else:
 		if unit.is_empty() or String(unit.get("kingdom_code", "")) != realm or not state.regiments.has(code) or bool(state.regiments.get(code, {}).get("captured", false)):
 			return {"error": Msg.make("order.refused.recruit_no_unit")}
-		arm = MapObjects.regiment_arm(repo, unit)
+		arm = MapRegiments.regiment_arm(repo, unit)
 		if String(req["arm"]) != "" and req["arm"] != arm:
 			return {"error": Msg.make("order.refused.recruit_wrong_arm")}
 		living = MilitaryRoster.living(state, code)
@@ -182,7 +182,7 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 			pooled = bool(split.get("pooled", false))
 	if req["mode"] == "new" and pooled:
 		for other: Dictionary in state.army_roster.values():
-			if String(other["kingdom_code"]) == realm and MapObjects.regiment_arm(repo, other) == arm:
+			if String(other["kingdom_code"]) == realm and MapRegiments.regiment_arm(repo, other) == arm:
 				return {"error": Msg.make("order.refused.recruit_reinforce_train")}
 	var capacity := MilitaryRoster.personnel_capacity(repo, unit)
 	@warning_ignore("integer_division")

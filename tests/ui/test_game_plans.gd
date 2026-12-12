@@ -9,7 +9,7 @@ var side := ""
 
 func before_each() -> void:
 	session.run(&"start_campaign", [44])
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) != "1":
 			at = ArmyRoute.position_of(session.kernel.data, session.kernel.state, r)
 			break

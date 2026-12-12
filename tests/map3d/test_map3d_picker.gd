@@ -126,7 +126,7 @@ func test_a_waiting_courier_yields_the_click_to_the_town_under_him() -> void:
 	var v := _view()
 	v.set_military(false)  # this comparison is courier versus town; symbol picking has its own test
 	var code := ""
-	for r: Dictionary in MapObjects.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Dictionary in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if CourierSystem.carries_orders(r):
 			code = String(r["regiment_code"])
 			break

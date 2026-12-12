@@ -3218,3 +3218,26 @@ the same hashes before and after.
 - `MapManors.<f>` for a moved function is `ManorBuildings.<f>` / `ManorFocus.<f>`; run the
   script from #595 with `manors.json`.
 
+## Split 7 — `map_objects.gd` by responsibility
+
+**Date:** 2026-12-12. Issue #595.
+
+`MapObjects` (1,132 lines) keeps the map's labels and descriptions, the estates, the
+kingdoms' and landmarks' lines and a burg's visibility (229 lines). Its info cards and
+its regiments moved, unchanged, by the script in #595:
+
+| Class | Public functions now there |
+|---|---|
+| `MapCards` | `good_tag`, `production_of`, `burg_card`, `province_card`, `manor_card`, `stat_row`, `estate_key`, `production_rates`, `slot_actions`, `manor_actions`, `holdings_text` |
+| `MapRegiments` | `regiments_of`, `regiment_size`, `regiment_equipment_count`, `regiment_personnel`, `regiment_arm`, `army_piece`, `grouped`, `army_card` |
+
+Helpers another class now calls are public: `MapObjects.label_in` (was `_label`),
+`spy_send_action`, `MapCards.stat_row` (was `_stat`). `test_message_guard`'s card guards
+cover the two new files. `tools/state_golden.gd -- --days 20` prints the same hashes
+before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `MapObjects.<f>` for a moved function is `MapCards.<f>` / `MapRegiments.<f>`; run the
+  script from #595 with `objects.json`.
+

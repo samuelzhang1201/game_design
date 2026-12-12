@@ -115,7 +115,7 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var reg: Dictionary = {}
 	# a unit holding its town's seat stands on the town's point, in the pack's province
-	for r: Dictionary in MapObjects.regiments_of(repo, realm):
+	for r: Dictionary in MapRegiments.regiments_of(repo, realm):
 		if String(r.get("is_naval", "0")) != "1" and ArmyGround.seated_in(repo, s, String(r["regiment_code"])) != "":
 			reg = r
 			break
@@ -133,11 +133,11 @@ func test_a_regiment_is_in_the_province_it_marched_into() -> void:
 	entry["y_m"] = m.y
 	assert_eq(ArmyTerrain.province_of(repo, s, reg), there)
 	var label := String(repo.provinces[there]["label"])
-	assert_has(MapObjects.army_card(repo, code, s)["fields"], ["quartered_in", label],
+	assert_has(MapRegiments.army_card(repo, code, s)["fields"], ["quartered_in", label],
 		"the card names the province it is in now")
 
 func test_a_fleet_keeps_its_home_province() -> void:
-	for r: Dictionary in MapObjects.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if String(r.get("is_naval", "0")) == "1":
 			assert_eq(ArmyTerrain.province_of(repo, null, r), String(r["province_code"]))
 			return
