@@ -2091,7 +2091,7 @@ func _missive_step() -> void:
 				print("play done: day=%d missives=%s" % [session.kernel.state.absolute_day(),
 					session.kernel.state.missives.map(func(m: Dictionary) -> String:
 						return "%s/%s" % [String(m["column"]), String(m["title"])])])
-			elif session.clock.speed == 0 and _root.pending_reports().is_empty() \
+			elif session.clock.speed == 0 and _root.reports.pending.is_empty() \
 					and _shot_on != "flight":
 				session.clock.set_speed(_speed)
 	if _missives == "":

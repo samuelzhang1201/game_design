@@ -130,7 +130,7 @@ func __claim_entry() -> bool:
 ## Whatever the old reign left in the panels goes: the spy reports waiting or
 ## open, the month's report, the missive badge.
 func __reign_replaced(report: TickReport) -> void:
-	_reset_reports()
+	reports.reset()
 	_pending_report = report
 	refresh_missive_badge()
 
@@ -215,7 +215,7 @@ func load_saved_reign() -> void:
 
 ## Restart (R12): back to the title with a clean campaign and LLM seam.
 func restart_reign() -> void:
-	_reset_reports()
+	reports.reset()
 	_pending_report = null
 	_pause_menu.visible = false
 	session.send(&"restart")
@@ -237,7 +237,7 @@ func _land_on_table() -> void:
 func _process(delta: float) -> void:
 	_refresh_king_map()
 	if time_may_run():
-		session.clock.step(delta, no_report_waiting, on_day_ended)
+		session.clock.step(delta, reports.none_waiting, on_day_ended)
 
 ## The play clock (session.clock): days run only through it.
 func play_clock() -> PlayClock:
