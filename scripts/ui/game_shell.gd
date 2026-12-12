@@ -48,7 +48,8 @@ var _report_popup: MissiveReportPopup
 ## Spy report ids waiting to open, oldest first (a new letter's id is always
 ## the newest, so appending keeps them in arrival order); the dialog opens
 ## them one at a time, on the seal of the one before.
-var _pending_reports: Array = []
+## The spy reports waiting to open (ShellReports).
+var reports := ShellReports.new(self)
 var _bottom_bar: BottomBar
 var _news_ticker: NewsTicker
 ## The frame counter, top-right over every screen, shown
@@ -238,7 +239,7 @@ func _make_laws() -> void:
 
 func _make_report_popup() -> void:
 	_report_popup = __new_overlay("res://scenes/panels/missive_report_popup.tscn", "MissiveReportPopup", true)
-	_report_popup.sealed.connect(_on_report_sealed)
+	_report_popup.sealed.connect(reports.on_sealed)
 	place_overlay(_report_popup, __report_popup_on_switch)
 
 ## Only a switch to MENU forces the report shut (a reset already emptied
@@ -434,13 +435,8 @@ func time_may_run() -> bool:
 		return false
 	if _pause_menu != null and _pause_menu.visible:
 		return false
-	return no_report_waiting()
+	return reports.none_waiting()
 
-## Asked again before each day of a frame: a spy's arrival (on_new_missives)
-## can leave a report waiting mid-loop, and no further day runs once it does
-## (spec 2026-09-28 §2 — the two-spies-in-one-frame case).
-func no_report_waiting() -> bool:
-	return _pending_reports.is_empty() and not _report_popup.visible
 
 ## One completed day, for the player: its news (dated the day that ended, not
 ## the one begun), its new letters, and on the month's end the report and the
@@ -458,7 +454,7 @@ func on_day_ended(out: Dictionary) -> void:
 	var new_ids: Array = []
 	for id in range(int(out.get("missives_from", missives_before)) + 1, session.kernel.state.next_missive_id + 1):
 		new_ids.append(id)
-	on_new_missives(new_ids)
+	reports.on_new_missives(new_ids)
 	if bool(out["ticked"]):
 		_pending_report = session.kernel.current_report
 		announce_month(_pending_report)
@@ -787,79 +783,6 @@ func laws_screen() -> LawsScreen:
 func report_popup() -> MissiveReportPopup:
 	return _report_popup
 
-## Spy reports waiting to open, oldest first.
-func pending_reports() -> Array:
-	return _pending_reports
-
-## The MISSIVE tab's own rect, for both the receipt and the seal flight.
-func _missive_tab_rect() -> Rect2:
-	return _bottom_bar.button("MISSIVE").get_global_rect()
-
-## New letters from a day's step (spec 2026-09-28 §2): a spy's report stops the
-## clock and opens the dialog (one at a time, in id order); a receipt or a
-## monthly report flies a small envelope from the news bar and interrupts
-## nothing. Nothing here ever restarts the clock.
-func on_new_missives(ids: Array) -> void:
-	for id: int in ids:
-		var m := MissiveLog.find(session.kernel.state, id)
-		if m.is_empty():
-			continue
-		if String(m["kind"]) == "spy":
-			session.clock.set_speed(0)
-			session.clock.forget_banked()  # a stop banks no time (final review M6)
-			_pending_reports.append(id)
-		else:
-			if String(m["kind"]) == "monthly":
-				# The writer titles it "Steward's report — <month>, Year N" (letter.title.monthly).
-				var title := Words.text(session.kernel.data, session.kernel.state, m["title"])
-				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.shell.report_in", {"month": title.get_slice(" — ", 1)}))
-			var from: Rect2 = _news_ticker.get_global_rect() if _news_ticker != null \
-				else Rect2(get_viewport_rect().size * 0.5, Vector2.ZERO)
-			EnvelopeFlight.fly(self, from, _missive_tab_rect(), false, session.kernel.data) \
-				.landed.connect(refresh_missive_badge)
-	if not _report_popup.visible:
-		_next_report()
-
-## Opens the oldest waiting report, if any; a sealed report calls back here.
-## A restart or a fresh load (fix round 1) can leave a stale id queued whose
-## letter no longer exists, or exists under a coincidentally-reused id in a
-## brand new state — skip any id that does not resolve, and do nothing at all
-## once the state itself is gone (a reset always clears _pending_reports too,
-## but this guard holds even if a caller somehow doesn't).
-func _next_report() -> void:
-	if session.kernel.state == null:
-		return
-	while not _pending_reports.is_empty():
-		var m := MissiveLog.find(session.kernel.state, int(_pending_reports.pop_front()))
-		if not m.is_empty():
-			# Centred on the map panel, not the window (spec §2, fix round 1
-			# finding 4) — the active screen's own %MapPanel rect.
-			if current_screen != null and current_screen.has_method("map_panel"):
-				_report_popup.center_on(current_screen.map_panel().get_global_rect())
-			# Play may have been pressed while the last one flew to the tab
-			# (final review M6): a report always opens on a stopped clock.
-			session.clock.set_speed(0)
-			session.clock.forget_banked()
-			_report_popup.open(m)
-			session.send(&"mark_missives_seen", [int(m["id"])])   # seen in its dialog
-			return
-
-## Seal (spec 2026-09-28 §2): the dialog shrinks into an envelope and flies to
-## the tab, then the next waiting report (if any) opens.
-func _on_report_sealed(from: Rect2) -> void:
-	var f := EnvelopeFlight.fly(self, from, _missive_tab_rect(), true, session.kernel.data)
-	f.landed.connect(func() -> void:
-		refresh_missive_badge()
-		_next_report())
-
-## A restart, a load or a fresh campaign discards any spy report waiting or
-## open (fix round 1, spec 2026-09-28 §2): its id may no longer exist in the
-## new state, or a fresh state's own id could coincidentally collide with a
-## stale pending one. Called from every handler that replaces session.kernel.state.
-func _reset_reports() -> void:
-	_pending_reports = []
-	if _report_popup != null:
-		_report_popup.visible = false
 
 ## Show on map (spec 2026-09-28 §2): the view looks at the letter's place and
 ## the left column opens its card, through the view's own signals.

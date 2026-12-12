@@ -263,7 +263,7 @@ func test_an_open_board_takes_in_a_letter_as_it_lands() -> void:
 	assert_true(ms.visible)
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "credible", 3,
 		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", [])))
-	r.on_new_missives([id])
+	r.reports.on_new_missives([id])
 	await wait_until(func() -> bool: return ms.find_child("Note%d" % id, true, false) != null, 2.0)
 	session.kernel.data.balance["missive_fly_s"] = keep_fly
 	assert_not_null(ms.find_child("Note%d" % id, true, false), "the landed letter is on the open board")

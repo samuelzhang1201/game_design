@@ -3412,6 +3412,24 @@ each taking the session first. The move was made by a script (attached to #595).
 - `menu._refusal(a, code)` is `ArmyOrderChecks.refusal(session, menu.drafting, a, code)`;
   the other moved helpers take the session first.
 
+## Split 13 — `game_shell.gd`: the spy-report queue
+
+**Date:** 2026-12-12. Issue #595.
+
+`GameShell` (1,173 lines) keeps the overlays and their doors, the battles, the day's
+news, the map views and the screen switch (1,095 lines). The spy reports waiting to
+open became a component, `ShellReports` (97 lines): the queue (`pending`),
+`on_new_missives`, `none_waiting`, `on_sealed`, `reset`. The shell makes it (`reports`)
+and keeps the report dialog it opens, which the component reaches with the shell's
+`report_popup()`, `bottom_bar()` and `news_ticker()` through `host`. The move was made
+by a script (attached to #595).
+
+### Breaking changes for anyone with work in progress
+
+- `shell.on_new_missives(ids)`, `pending_reports()`, `no_report_waiting`, `_reset_reports()`
+  are `shell.reports.on_new_missives(ids)`, `reports.pending`, `reports.none_waiting`,
+  `reports.reset()`.
+
 ## Per-language text 8 — the cards' labels
 
 **Date:** 2026-12-12. Issue #596 (step 3e; plan recorded there first).

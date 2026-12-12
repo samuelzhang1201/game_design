@@ -58,7 +58,7 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 	var r: GameRoot = await _root()
 	session.clock.set_speed(1)
 	var id := _spy_letter()
-	r.on_new_missives([id])
+	r.reports.on_new_missives([id])
 	assert_eq(session.clock.speed, 0, "the clock stopped")
 	assert_true(r.report_popup().visible)
 	assert_true(bool(MissiveLog.find(session.kernel.state, id).get("seen", false)),
@@ -86,7 +86,7 @@ func test_a_spy_report_stops_the_clock_and_opens_the_dialog() -> void:
 func test_the_report_dialog_centres_on_the_map_panel_not_the_window() -> void:
 	var r: GameRoot = await _root()
 	var id := _spy_letter()
-	r.on_new_missives([id])
+	r.reports.on_new_missives([id])
 	await wait_process_frames(1)
 	assert_true(r.report_popup().visible)
 	var map_rect: Rect2 = r.current_screen.map_panel().get_global_rect()
@@ -101,12 +101,12 @@ func test_two_spy_reports_in_one_frame_open_in_turn() -> void:
 	var r: GameRoot = await _root()
 	var a := _spy_letter()
 	var b := _spy_letter()
-	r.on_new_missives([a, b])
-	assert_eq(r.pending_reports(), [b])
+	r.reports.on_new_missives([a, b])
+	assert_eq(r.reports.pending, [b])
 	r.report_popup().seal_button().pressed.emit()
 	await wait_until(func() -> bool: return r.report_popup().visible, 2.0)
 	assert_true(r.report_popup().visible, "the second opens after the first is sealed")
-	assert_eq(r.pending_reports(), [])
+	assert_eq(r.reports.pending, [])
 
 
 func test_a_receipt_flies_without_stopping_the_clock() -> void:
@@ -114,7 +114,7 @@ func test_a_receipt_flies_without_stopping_the_clock() -> void:
 	session.clock.set_speed(1)
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveLog.make("receipt", "credible", 3,
 		MissiveLog.subject("regiment", "x", -1, Vector2(500, 300)), "Receipt — X", [])))
-	r.on_new_missives([id])
+	r.reports.on_new_missives([id])
 	assert_eq(session.clock.speed, 1)
 	assert_false(r.report_popup().visible)
 	session.clock.set_speed(0)
@@ -127,33 +127,33 @@ func _menu_btn(r: GameRoot, node_name: String) -> Button:
 ## Fix round 1: a spy report open (and a second waiting) when the player
 ## restarts from the pause menu must not crash, and must leave nothing
 ## behind to reopen or misfire once session.kernel.state is gone. Fix round 2: the
-## restart hotkey (R) skipped _reset_reports() before — it now routes
+## restart hotkey (R) skipped reports.reset() before — it now routes
 ## through restart_reign() like the pause menu's own button.
 func test_a_restart_mid_report_clears_the_queue_without_crashing() -> void:
 	var r: GameRoot = await _root()
 	var a := _spy_letter()
 	var b := _spy_letter()
-	r.on_new_missives([a, b])
+	r.reports.on_new_missives([a, b])
 	assert_true(r.report_popup().visible)
-	assert_eq(r.pending_reports(), [b])
+	assert_eq(r.reports.pending, [b])
 	session.menu_requested.emit()
 	_menu_btn(r, "Restart").pressed.emit()
 	await wait_process_frames(2)
 	assert_null(session.kernel.state, "the realm is gone")
 	assert_false(r.report_popup().visible, "the stale dialog is hidden by the reset")
-	assert_eq(r.pending_reports(), [], "the queue is cleared")
+	assert_eq(r.reports.pending, [], "the queue is cleared")
 	# Sealing the now-stale, already-hidden dialog must be harmless.
 	r.report_popup().seal_button().pressed.emit()
 	await wait_until(func() -> bool: return _flown(r), 2.0)
 	assert_false(r.report_popup().visible)
-	assert_eq(r.pending_reports(), [])
+	assert_eq(r.reports.pending, [])
 	# The hotkey, on a fresh reign.
 	session.run(&"start_campaign", [42])
 	r._switch_to(GameShell.State.COURT)
 	r.current_screen.enter_court(null)
-	r.on_new_missives([_spy_letter(), _spy_letter()])
+	r.reports.on_new_missives([_spy_letter(), _spy_letter()])
 	assert_true(r.report_popup().visible)
-	assert_eq(r.pending_reports().size(), 1)
+	assert_eq(r.reports.pending.size(), 1)
 	var key := InputEventKey.new()
 	key.keycode = KEY_R
 	key.pressed = true
@@ -161,7 +161,7 @@ func test_a_restart_mid_report_clears_the_queue_without_crashing() -> void:
 	await wait_process_frames(2)
 	assert_null(session.kernel.state, "the restart hotkey still restarts")
 	assert_false(r.report_popup().visible, "and clears the report dialog too")
-	assert_eq(r.pending_reports(), [])
+	assert_eq(r.reports.pending, [])
 
 
 ## Fix round 1: same shape of bug via Load Game — the loaded (earlier-saved)
@@ -172,19 +172,19 @@ func test_a_load_mid_report_discards_a_stale_id_without_crashing() -> void:
 	session.run(&"save_campaign", [session.save_path, session.clock.resume_speed])
 	var a := _spy_letter()
 	var b := _spy_letter()
-	r.on_new_missives([a, b])
+	r.reports.on_new_missives([a, b])
 	assert_true(r.report_popup().visible)
-	assert_eq(r.pending_reports(), [b])
+	assert_eq(r.reports.pending, [b])
 	session.menu_requested.emit()
 	_menu_btn(r, "LoadGame").pressed.emit()
 	await wait_process_frames(2)
 	assert_true(MissiveLog.find(session.kernel.state, b).is_empty(), "the loaded realm never had this letter")
 	assert_false(r.report_popup().visible)
-	assert_eq(r.pending_reports(), [])
+	assert_eq(r.reports.pending, [])
 	r.report_popup().seal_button().pressed.emit()
 	await wait_until(func() -> bool: return _flown(r), 2.0)
 	assert_false(r.report_popup().visible)
-	assert_eq(r.pending_reports(), [])
+	assert_eq(r.reports.pending, [])
 
 
 ## Fix round 2: on_new_missives can open a report and, in the very same
@@ -196,7 +196,7 @@ func test_a_load_mid_report_discards_a_stale_id_without_crashing() -> void:
 func test_the_popup_survives_a_switch_to_conversation_but_not_to_menu() -> void:
 	var r: GameRoot = await _root()
 	var id := _spy_letter()
-	r.on_new_missives([id])
+	r.reports.on_new_missives([id])
 	assert_true(r.report_popup().visible)
 	r._switch_to(GameShell.State.CONVERSATION)
 	assert_true(r.report_popup().visible, "an open report survives a switch to CONVERSATION")
@@ -217,7 +217,7 @@ func test_no_days_bank_behind_a_waiting_report() -> void:
 	var b := _spy_letter()
 	session.clock.set_speed(1)
 	r.play_clock().set_banked(session.kernel.data.bal("time_day_seconds") * 3.0)
-	r.on_new_missives([a, b])
+	r.reports.on_new_missives([a, b])
 	assert_eq(session.clock.speed, 0)
 	assert_eq(r.play_clock().banked(), 0.0, "the stop zeroes the day's accumulator")
 	var day0 := session.kernel.state.absolute_day()
@@ -242,7 +242,7 @@ func test_the_news_bar_says_the_stewards_report_is_in() -> void:
 	var r: GameRoot = await _root()
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, MissiveWriter.monthly(session.kernel.data, st, 3)))
 	watch_signals(session)
-	r.on_new_missives([id])
+	r.reports.on_new_missives([id])
 	var title := Words.text(session.kernel.data, session.kernel.state, MissiveLog.find(session.kernel.state, id)["title"])
 	assert_signal_emitted_with_parameters(session, "news_published",
 		["The steward's report for %s is in." % title.get_slice(" — ", 1)])
