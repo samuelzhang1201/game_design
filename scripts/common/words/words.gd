@@ -40,7 +40,7 @@ extends RefCounted
 ##   seat — a council seat's code, its name (council_seats.csv's label, in
 ##     the current language: data_line); trait — a character trait's code, its
 ##     name (character_traits.csv's label);
-##   *_lower — the name without the suffix, in lower case;
+##   *_lower, *_upper — the name without the suffix, in lower / upper case;
 ##   *_from, *_to — shown as the name without the suffix, for a message that
 ##     names two of a kind (kingdom_from, kingdom_to; focus_from);
 ##   anything else — shown as it is (numbers, codes, raw ids such as code,
@@ -107,6 +107,13 @@ static func data_line(data: DataRepository, row: Dictionary, column: String) -> 
 	return data.fill_realms(String(TranslationServer.translate(key + "." + column)))
 
 
+## A law's name in the current language (laws.csv's label, mirrored), the
+## code for a law the data does not hold.
+static func law_label(data: DataRepository, law: String) -> String:
+	var d := LawSystem.def(data, law)
+	return data_line(data, d, "label") if not d.is_empty() else law
+
+
 ## A law value's word (law.value_<v>: "On", "Protect"), else the value
 ## capitalised.
 static func value_word(value: String) -> String:
@@ -121,7 +128,7 @@ static func law_phrase(data: DataRepository, law: String, value: String) -> Stri
 	if __has(own):
 		return String(TranslationServer.translate(own))
 	var d := LawSystem.def(data, law)
-	var p := {"law": String(d.get("label", law)).to_lower(), "value": value}
+	var p := {"law": law_label(data, law).to_lower(), "value": value}
 	if String(d.get("kind", "")) == "toggle":
 		return String(TranslationServer.translate("law.phrase_toggle_on" if value == "on" else "law.phrase_toggle")).format(p)
 	return String(TranslationServer.translate("law.phrase_choice")).format(p)
@@ -145,7 +152,7 @@ static func land(data: DataRepository, tokens: String) -> String:
 				parts.append(String(TranslationServer.translate("manor.land.town")))
 			_:
 				if tok.begins_with("focus:"):
-					parts.append(String((data.manor_focus.get(tok.substr(6), {}) as Dictionary).get("label", tok.substr(6))).to_lower())
+					parts.append(data_line(data, data.manor_focus.get(tok.substr(6), {"label": tok.substr(6)}), "label").to_lower())
 				else:
 					parts.append(String((data.biomes.get(int(tok), {}) as Dictionary).get("label", tok)).to_lower())
 	if parts.is_empty():
@@ -211,6 +218,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 			(value as Array).map(func(v: Variant) -> String: return __shown(data, state, "", v)))
 	if name.ends_with("_lower"):
 		return __shown(data, state, name.trim_suffix("_lower"), value).to_lower()
+	if name.ends_with("_upper"):
+		return __shown(data, state, name.trim_suffix("_upper"), value).to_upper()
 	if name.ends_with("_from") or name.ends_with("_to"):
 		return __shown(data, state, name.trim_suffix("_from").trim_suffix("_to"), value)
 	var id := str(value)
@@ -228,13 +237,13 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"manor":
 			return MapManors.label_of(data, int(value))
 		"building", "prereq":
-			return String((data.manor_buildings.get(id, {}) as Dictionary).get("label", id)).to_lower()
+			return data_line(data, data.manor_buildings.get(id, {"label": id}), "label").to_lower()
 		"land":
 			return land(data, id)
 		"focus":
-			return String((data.manor_focus.get(id, {}) as Dictionary).get("label", id)).to_lower()
+			return data_line(data, data.manor_focus.get(id, {"label": id}), "label").to_lower()
 		"flow":
-			return String((data.ledger_governance.get(id, {}) as Dictionary).get("label", id))
+			return data_line(data, data.ledger_governance.get(id, {"label": id}), "label")
 		"kingdom":
 			return MarketSystem.label_of(data, id)
 		"market":
@@ -245,11 +254,11 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"province":
 			return String((data.provinces.get(id, {}) as Dictionary).get("label", id))
 		"law":
-			return String(LawSystem.def(data, id).get("label", id)).to_lower()
+			return law_label(data, id).to_lower()
 		"arm":
 			return String(TranslationServer.translate("army.arm." + id))
 		"law_label":
-			return String(LawSystem.def(data, id).get("label", id))
+			return law_label(data, id)
 		"value_word":
 			return value_word(id)
 		"channel":

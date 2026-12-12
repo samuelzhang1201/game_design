@@ -526,9 +526,8 @@ func announce_milestones(before: Dictionary, now: Dictionary) -> void:
 			if was < mark and is_now >= mark and is_now < 1.0:
 				var cell := int(key.get_slice("|", 0))
 				var code := key.get_slice("|", 1)
-				session.publish_news("The %s at %s is %d%% done." % [
-					String((session.kernel.data.manor_buildings.get(code, {}) as Dictionary).get("label", code)).to_lower(),
-					MapManors.label_of(session.kernel.data, cell), roundi(mark * 100.0)])
+				session.publish_news(Words.say(session.kernel.data, session.kernel.state, "ui.news.build_milestone",
+					{"building": code, "manor": cell, "pct": roundi(mark * 100.0)}))
 
 ## The month's close as news: what the crown's treasury and the lord's purse
 ## took, and an event if one waits. (Other important news is a placeholder

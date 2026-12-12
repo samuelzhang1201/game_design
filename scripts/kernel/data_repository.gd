@@ -971,7 +971,7 @@ func _load(dir: String) -> bool:
 	if not _load_if_present(table_path(dir, "ledger_governance"),
 			["flow_type", "seat", "skill", "base_permille", "skill_mid", "skill_step_permille", "min_permille",
 				"max_permille", "label", "books", "ledger_type"],
-			func(r): ledger_governance[String(r["flow_type"])] = {"seat": String(r["seat"]),
+			func(r): ledger_governance[String(r["flow_type"])] = {"flow_type": String(r["flow_type"]), "seat": String(r["seat"]),
 				"skill": String(r["skill"]), "base_permille": int(r["base_permille"]),
 				"skill_mid": int(r["skill_mid"]), "skill_step_permille": int(r["skill_step_permille"]),
 				"min_permille": int(r["min_permille"]), "max_permille": int(r["max_permille"]),
@@ -1601,6 +1601,18 @@ func key_words(dir: String) -> bool:
 
 ## The row field holding a mirrored row's key (key_words).
 const WORDS_KEY := "_words"
+
+
+## A mirrored cell as the kernel hands it on: a message whose key is the
+## cell's line (Words.text words it, realm names filled), so a saved message
+## keeps the key and reads in the current language; the cell as it stands for
+## a row with no key (a fixture's) or an empty cell.
+static func authored(row: Dictionary, column: String) -> Variant:
+	var key := String(row.get(WORDS_KEY, ""))
+	var cell := String(row.get(column, ""))
+	if key == "" or cell == "":
+		return cell
+	return Msg.make(key + "." + column)
 
 
 ## A key column's value as a part of a line's key: lower case, every other
