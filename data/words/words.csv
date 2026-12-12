@@ -10,3 +10,8 @@ ledger_governance,ledger_governance,flow_type,label,data.flow
 event_choices,event_choices,event_id|choice_id,label,data.event_choice
 chapter_event_choices,chapter_event_choices,event_id|choice_id,label,data.chapter_choice
 battle_event_choices,battle_event_choices,event_id|choice_id,label|effects_text|reason,data.battle_choice
+ledger_actions,ledger_actions,target|action_code|#,label|hint,data.ledger_action
+ledger_object_types,ledger_types,type_id,label|short_name|label_one,data.ledger_type
+ledger_lenses,ledger_lenses,lens,label,data.ledger_lens
+ledger_clusters,ledger_clusters,cluster,label,data.ledger_cluster
+ledger_loops,ledger_loops,loop_id,label,data.ledger_loop

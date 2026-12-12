@@ -191,14 +191,14 @@ func test_closing_a_route_says_it_only_stops_the_tolls() -> void:
 	var close := {}
 	var open := {}
 	for a: Dictionary in rows:
-		if String(a["label"]) == "Close the route":
+		if Words.text(data, s, a["label"]) == "Close the route":
 			close = a
-		elif String(a["label"]) == "Open the route":
+		elif Words.text(data, s, a["label"]) == "Open the route":
 			open = a
 	assert_false(close.is_empty())
 	assert_false(open.is_empty())
-	assert_string_contains(String(close["hint"]), "no diplomacy yet")
-	assert_eq(String(open["hint"]), "")
+	assert_string_contains(Words.text(data, s, close["hint"]), "no diplomacy yet")
+	assert_eq(Words.text(data, s, open["hint"]), "")
 
 func test_a_route_and_a_market_are_named_by_the_live_labels() -> void:
 	var k := String(_first_route()["kingdom"])

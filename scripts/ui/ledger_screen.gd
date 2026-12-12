@@ -240,14 +240,16 @@ func _rebuild(keep_camera: bool, select_id: String = "") -> void:
 static func worded(data: DataRepository, state: GameState, snap: Dictionary) -> Dictionary:
 	for n: Dictionary in snap.get("nodes", []):
 		n["label"] = Words.text(data, state, n.get("label", ""))
+		for prop: Dictionary in n.get("props", []):
+			prop["label"] = Words.text(data, state, prop.get("label", ""))
 	return snap
 
 
 func _crumb() -> void:
-	var parts: Array[String] = ["Realm"]
+	var parts: Array[String] = [Words.say(session.kernel.data, session.kernel.state, "ui.ledger.realm")]
 	for c: Dictionary in session.kernel.data.ledger_clusters:
 		if String(c["cluster"]) == _view.cluster():
-			parts.append(String(c["label"]))
+			parts.append(Words.data_line(session.kernel.data, c, "label"))
 	for code: String in _open_order:
 		parts.append(Words.text(session.kernel.data, session.kernel.state,
 			LedgerResolvers.label_of(session.kernel.data, session.kernel.state, "province:" + code)))
@@ -376,7 +378,7 @@ func _build_lenses() -> void:
 		var b := Button.new()
 		var lens_id := String(row["lens"])
 		b.name = "Lens_" + lens_id
-		b.text = String(row["label"])
+		b.text = Words.data_line(session.kernel.data, row, "label")
 		b.toggle_mode = true
 		b.button_pressed = lens_id == _lens
 		b.focus_mode = Control.FOCUS_NONE
@@ -431,4 +433,4 @@ func _on_order(node_id: String, row: Dictionary) -> void:
 		return
 	var res: Dictionary = await session.ask(&"try_execute", [ActionRequest.make(String(row["code"]), Ledger.params_of(row, node_id))])
 	if not bool(res["ok"]):
-		_show_card({"title": Ledger.order_text(session.kernel.data, row, node_id), "lines": [Words.text(session.kernel.data, session.kernel.state, res["error"])]})
+		_show_card({"title": Words.text(session.kernel.data, session.kernel.state, Ledger.order_text(session.kernel.data, row, node_id)), "lines": [Words.text(session.kernel.data, session.kernel.state, res["error"])]})
