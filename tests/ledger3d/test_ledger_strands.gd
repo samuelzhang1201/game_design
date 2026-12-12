@@ -59,7 +59,7 @@ func test_two_accounts_are_two_strands_a_gap_apart() -> void:
 	var w1 := float(st[1]["width_px"])
 	assert_gt(w0, w1, "the claim is wider than what arrived")
 	assert_almost_eq(absf(float(st[1]["shift_px"]) - float(st[0]["shift_px"])),
-		(w0 + w1) * 0.5 + repo.bal("ledger_strand_gap_px") * view._window_scale(), 0.001, "edge to edge, a gap apart")
+		(w0 + w1) * 0.5 + repo.bal("ledger_strand_gap_px") * view.window_scale(), 0.001, "edge to edge, a gap apart")
 
 
 func test_a_strand_is_picked_by_its_own_id() -> void:
@@ -73,7 +73,7 @@ func test_a_strand_is_picked_by_its_own_id() -> void:
 	var tried := 0
 	for t: float in [0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75]:
 		var p: Vector3 = (ends[0] as Vector3).lerp(ends[1], t)
-		var at := view.camera().unproject_position(p) / view._window_scale()
+		var at := view.camera().unproject_position(p) / view.window_scale()
 		var hit := view._pick(at)
 		if String(hit.get("kind", "")) == "sphere":
 			continue
@@ -95,7 +95,7 @@ func test_a_fractional_window_scale_draws_in_window_px() -> void:
 	var g := Ledger.galaxy(repo, state, {})
 	view.show_snapshot(LedgerScreen.worded(repo, state, g), false)
 	view.settle_now()
-	var ws := view._window_scale()
+	var ws := view.window_scale()
 	assert_almost_eq(ws, 1.5, 1e-4, "the window scale follows the content scale")
 	assert_eq(view._viewport.size, Vector2i(int(view.size.x * 1.5), int(view.size.y * 1.5)), "window px")
 	var st := _strands(g)
@@ -109,7 +109,7 @@ func test_a_fractional_window_scale_draws_in_window_px() -> void:
 	var one := l.duplicate()
 	one["flow"] = (l["accounts"] as Array)[0]["value"]
 	one["accounts"] = [(l["accounts"] as Array)[0]]
-	assert_almost_eq(w0, view._width_px(one) * 1.5, 1e-4, "the width in window px")
+	assert_almost_eq(w0, view.link_style.width_px(one) * 1.5, 1e-4, "the width in window px")
 	assert_almost_eq(absf(float(st[1]["shift_px"]) - float(st[0]["shift_px"])),
 		(w0 + w1) * 0.5 + repo.bal("ledger_strand_gap_px") * 1.5, 0.001, "the gap in window px")
 	root.content_scale_factor = was_factor

@@ -141,7 +141,7 @@ func test_the_links_wobble_with_their_stars() -> void:
 		assert_almost_eq(float(view.link_material().get_shader_parameter(LedgerStarMotion.WOBBLE[key])),
 			repo.bal(key), 1e-5, "the links bind " + key)
 	assert_almost_eq(float(view.link_material().get_shader_parameter("star_cap_px")),
-		repo.bal("ledger_star_max_px") * view._window_scale(), 1e-4, "the stars' screen cap")
+		repo.bal("ledger_star_max_px") * view.window_scale(), 1e-4, "the stars' screen cap")
 	view.select("character:you")
 	var segs := view.segments()
 	assert_gt(segs.size(), 0)
@@ -151,7 +151,7 @@ func test_the_links_wobble_with_their_stars() -> void:
 			var st: Color = seg[end + "_star"]
 			var sd := LedgerStarMotion.seed_of(id)
 			assert_eq(Vector2(st.r, st.g), Vector2(sd.r, sd.g), "%s: its seed" % id)
-			assert_almost_eq(st.b, float(view._size[id]), 1e-5, "%s: its drawn radius" % id)
+			assert_almost_eq(st.b, float(view.st.size[id]), 1e-5, "%s: its drawn radius" % id)
 			assert_eq(st.a, 1.0 if id == "character:you" else 0.0, "%s: selected or not" % id)
 
 

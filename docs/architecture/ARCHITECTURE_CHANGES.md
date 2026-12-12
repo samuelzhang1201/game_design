@@ -3453,3 +3453,29 @@ flies the camera. The move was made by a script (attached to #595).
   `st.table_w`; the board's and the supply roads' functions are `view.board.*` and
   `view.supply_marks.*`.
 
+## Split 15 — `ledger_view_3d.gd`: a shared state and two components
+
+**Date:** 2026-12-12. Issue #595 (Tommy's ruling on the views: a shared state object and components).
+
+`LedgerView3D` (1,408 lines) is one node whose parts read the same fields. What they
+share about the galaxy now moved into `LedgerViewState` (`st`: the repo and palette, the
+snapshot and its nodes, the stars' order, sizes and drawn places, the links drawn, the
+selection, hover and lineage, the cluster in view), and two parts became components the
+view makes in `_ready`:
+
+| Component | Holds | Was |
+|---|---|---|
+| `LedgerLinkStyle` (`link_style`) | the Links mesh and the styled strands; `rebuild`, `relay`, `build_strands`, `split`, `width_px`, `count_width_px`, `link_colours`, `ink`, `lit_web`, `link_fade`, the static `link_id_of` | `_rebuild_links`, `_relay_links`, `_segments`, `_split`, `_width_px`, … , `link_id_of` |
+| `LedgerNames` (`names`) | the Hud; `update_hud`, `drawn_name`, `hubs`, `seen`, `may_be_hub`, `dash_paths`, `title_width` | `_update_hud`, `drawn_name`, `_hubs`, `_seen`, … |
+
+The view keeps 944 lines. Six view functions the components call are public:
+`cluster_of`, `look`, `update_link_uniforms`, `window_scale`, `m_per_px_at`,
+`screen_radius`. The move was made by a script (attached to #595); the ledger3d suites
+read the state and the components (`view.st.nodes`, `view.names.drawn_name(id)`).
+
+### Breaking changes for anyone with work in progress
+
+- The view's `_nodes`, `_snap`, `_drawn`, `_selected`, … are `st.nodes`, `st.snap`,
+  `st.drawn`, `st.selected`, …; `LedgerView3D.link_id_of` is `LedgerLinkStyle.link_id_of`;
+  `view.drawn_name(id)` is `view.names.drawn_name(id)`.
+

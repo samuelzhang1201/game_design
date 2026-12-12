@@ -402,7 +402,7 @@ func _on_sphere(id: String) -> void:
 func _on_thread(id: String) -> void:
 	if not _has_detail():
 		return
-	var link_id := LedgerView3D.link_id_of(id)
+	var link_id := LedgerLinkStyle.link_id_of(id)
 	for l: Dictionary in _snap["links"]:
 		if String(l["id"]) == link_id:
 			_show_card(LedgerCards.thread_entry(session.kernel.data, session.kernel.state, l))
@@ -412,7 +412,7 @@ func _on_thread(id: String) -> void:
 ## A strand's orders are its link's; a governed thread offers one "Give it
 ## to …" row per councillor, read from the council as it sits now.
 func _on_orders(id: String, at: Vector2) -> void:
-	var node_id := LedgerView3D.link_id_of(id)
+	var node_id := LedgerLinkStyle.link_id_of(id)
 	var rows := Ledger.actions_for(session.kernel.data, node_id, session.kernel.state)
 	if rows.is_empty():
 		return
