@@ -277,7 +277,7 @@ func test_the_name_plate_wears_the_speakers_house_arms() -> void:
 			seatless = id
 			break
 	assert_ne(seatless, "", "some character's family holds no province")
-	c._show_speaker({"portrait_id": seatless, "speaker": "x"})
+	c.dossier.show_speaker({"portrait_id": seatless, "speaker": "x"})
 	assert_false(arms.visible, "no seat, no arms")
 
 func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
@@ -301,7 +301,7 @@ func test_top_bar_and_dossier_reflect_speaker_and_order() -> void:
 		"the dossier shows the seat title, in its own case under the name (2026-09-28)")
 	assert_gt(c.find_child("TraitChips", true, false).get_child_count(), 0,
 		"the dossier shows the minister's trait chips")
-	c.select_tab(1)
+	c.dossier.select_tab(1)
 	await wait_process_frames(1)
 	var rows: VBoxContainer = c.find_child("SkillRows", true, false)
 	assert_true(rows.visible, "a minister's dossier shows the skill bars on its SKILLS page")
@@ -414,14 +414,14 @@ func test_left_column_is_the_dashboard_unless_a_person_speaks() -> void:
 	assert_false(c.dashboard().visible, "nothing chosen: the column is hidden")
 	session.realm_card_requested.emit()
 	assert_true(c.dashboard().visible, "the Crown shows the realm")
-	assert_false(c.dossier_up())
+	assert_false(c.dossier.up)
 	c.continue_button().pressed.emit()
 	await wait_process_frames(2)
-	assert_true(c.dossier_up(), "a minister speaking brings the dossier")
+	assert_true(c.dossier.up, "a minister speaking brings the dossier")
 	# ruling 2026-09-10: the dossier is a person, so it stands in the
 	# RIGHT column over their words; the left column keeps the realm.
 	assert_true(c.dashboard().visible, "and the left column still holds the realm")
-	assert_false(c.tab_page(0).visible, "its pages rest closed over the talk")
+	assert_false(c.dossier.tab_page(0).visible, "its pages rest closed over the talk")
 	var head: Control = c.find_child("DossierHead", true, false)
 	assert_true(head.visible, "the head is up")
 	assert_gt(head.get_global_rect().position.x,
@@ -450,12 +450,12 @@ func test_the_dossier_stands_in_the_audience_window() -> void:
 	assert_false(pages.visible, "the pages rest closed")
 	assert_true(c.speech_scroll().visible, "so the speech has the room")
 	# A page takes the speech's space, and hands it back.
-	c.select_tab(1)
+	c.dossier.select_tab(1)
 	await wait_process_frames(2)
 	assert_true(pages.visible, "SKILLS opens")
 	assert_false(c.speech_scroll().visible, "the speech stands aside for it")
 	assert_true(head.visible, "the head stays: you still see who you are dealing with")
-	c.select_tab(1)
+	c.dossier.select_tab(1)
 	await wait_process_frames(2)
 	assert_false(pages.visible, "the same tab closes it")
 	assert_true(c.speech_scroll().visible, "and the speech is back")

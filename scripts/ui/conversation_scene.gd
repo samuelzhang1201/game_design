@@ -53,7 +53,6 @@ const HISTORY_CAP := 60
 var _said := 0
 var _beat_start := 0
 var _report: TickReport
-var _plate_arms: HeraldicShield
 var _name_label: Label
 var _text_label: RichTextLabel
 var _speech_label: RichTextLabel
@@ -68,7 +67,6 @@ var _country_panel: CountryPanel
 var _detail: MapDetailPanel
 ## The left column's default content.
 var _dashboard: RealmDashboard
-var _dossier_up := false
 ## The realm's host, in the left column while the MILITARY layer is on.
 var _military: MilitaryPanel
 ## Whether the MILITARY tab is lit (GameRoot owns the state; this follows).
@@ -81,13 +79,9 @@ var _continue_btn: Button
 var _panel: PanelContainer
 var _scroll: ScrollContainer
 var _resolved_event := false
-var _tab_pages: Array = []
-var _tab_buttons: Array = []
+## The person in the window: plate, skills and the BIO / SKILLS / TIES pages.
+var dossier: SpeakerDossier
 
-## Dossier tabs (user ruling 2026-08-30): tabbed info about whoever you're
-## talking with. In the audience window they sit beside the speaker's name
-## and a page takes the speech's place while it is open.
-const TAB_NAMES := ["BIO", "SKILLS", "TIES"]
 ## Seconds between reply buttons appearing (user ruling 2026-08-30: orders
 ## and suggestions surface in sequence, not all at once).
 const REPLY_REVEAL_STEP := 0.3
@@ -97,10 +91,6 @@ const AUDIENCE_MAX := Vector2(780.0, 520.0)
 const AUDIENCE_MARGIN := 16.0
 ## True while the opening narration is on stage (its window is shorter).
 var _narrating := false
-## Tall figure art is cut to its upper part — head to waist, CK3's framing —
-## rather than showing the whole figure small; these are shares of its height.
-const PORTRAIT_TOP := 0.03
-const PORTRAIT_HEIGHT := 0.56
 
 func _enter_tree() -> void:
 	session = Session.of(self)
@@ -164,10 +154,9 @@ func _ready() -> void:
 		# realm's card (the compass is the map's own, at its top-left)
 		WarTable.ink_column(%MinisterPanel)
 		WarTable.fit_report(%MinisterPanel, _dashboard)
-	_plate_arms = %PlateArms
-	_show_dossier(false)
-	_build_skill_rows()
-	_build_dossier_tabs()
+	dossier = SpeakerDossier.new(self)
+	dossier.show(false)
+	dossier.build()
 	_panel = %DialoguePanel
 	_name_label = %NameLabel
 	_scroll = %DialogueScroll
@@ -468,40 +457,6 @@ static func speaker_color(speaker: String) -> Color:
 		return UiPalette.TEXT_MUTED
 	return SPEAKER_PALETTE[speaker.hash() % SPEAKER_PALETTE.size()]
 
-## Dossier tab strip: BIO | SKILLS | TIES, clicked to swap pages.
-func _build_dossier_tabs() -> void:
-	_tab_pages = [%BioTab, %SkillsTab, %TiesTab]
-	for i in TAB_NAMES.size():
-		var btn := Button.new()
-		btn.name = "Tab" + TAB_NAMES[i]
-		btn.text = TAB_NAMES[i]
-		btn.focus_mode = Control.FOCUS_NONE
-		# Words with an underline, like the bottom bar's tabs 
-		# (a boxed tab inside the window was a frame in a frame).
-		btn.toggle_mode = true
-		UiPalette.flat_tab(btn, 12, 8.0)
-		btn.pressed.connect(_select_tab.bind(i))
-		%TabsRow.add_child(btn)
-		_tab_buttons.append(btn)
-	_refresh_dossier()
-
-## Which page is open, or -1 when they are all closed — the resting state,
-## so the speech has the room until the player asks for a page.
-var _tab_index := -1
-
-## Pressing a tab opens its page in the speech's place; pressing the open one
-## closes it again and hands the room back to the words.
-func _select_tab(index: int) -> void:
-	_tab_index = -1 if index == _tab_index else index
-	for i in _tab_pages.size():
-		(_tab_buttons[i] as Button).set_pressed_no_signal(i == _tab_index)
-	_refresh_dossier()
-
-func select_tab(index: int) -> void:
-	_select_tab(index)
-
-func tab_page(index: int) -> Control:
-	return _tab_pages[index]
 
 func current_beat() -> Dictionary:
 	return {} if _index < 0 or _index >= _beats.size() else _beats[_index]
@@ -653,7 +608,7 @@ func _show_narration_busts(b: Dictionary) -> void:
 			continue
 		box.visible = on
 		if on:
-			_fill_portrait(box, String(b[pair[3]]))
+			SpeakerDossier.fill_portrait(box, String(b[pair[3]]))
 			box.modulate = Color.WHITE if String(b["side"]) == pair[2] else narration_dim
 
 func _show_event_art(b: Dictionary) -> void:
@@ -709,12 +664,12 @@ func _toggle_target(id: String) -> void:
 	if not _selected_ids.is_empty():
 		var focus := String(_selected_ids[_selected_ids.size() - 1])
 		var c: Character = session.kernel.state.characters[focus]
-		_show_speaker({"portrait_id": focus, "speaker": c.display_name})
+		dossier.show_speaker({"portrait_id": focus, "speaker": c.display_name})
 		_name_label.text = c.display_name
 	else:
 		var b := current_beat()
 		if not b.is_empty():
-			_show_speaker(b)
+			dossier.show_speaker(b)
 			_name_label.text = speaker_name(session.kernel.data, session.kernel.state, String(b.get("speaker", "")))
 	_refresh_target_hint()
 	_render_history()
@@ -837,77 +792,7 @@ func map_panel() -> PanelContainer:
 ## One row per council skill, mock-style: muted name, a bar in that skill's
 ## own color (UiPalette.skill_color), the value. Built once; values set
 ## per speaker in _show_speaker.
-var _skill_bars: Dictionary = {}
-var _skill_values: Dictionary = {}
 
-func _build_skill_rows() -> void:
-	for sk in CharacterFactory.SKILLS:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		var name_l := Label.new()
-		name_l.text = String(UiPalette.SKILL_NAMES[sk]).to_upper()
-		name_l.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
-		name_l.add_theme_font_size_override("font_size", 16)
-		name_l.custom_minimum_size = Vector2(110, 0)
-		row.add_child(name_l)
-		var bar := ProgressBar.new()
-		bar.max_value = UiPalette.SKILL_MAX
-		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(0, 10)
-		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.add_theme_stylebox_override("background", UiPalette.bar_bg())
-		bar.add_theme_stylebox_override("fill",
-			UiPalette.bar_fill(UiPalette.skill_color(sk)))
-		row.add_child(bar)
-		_skill_bars[sk] = bar
-		var value_l := Label.new()
-		value_l.add_theme_font_size_override("font_size", 18)
-		value_l.add_theme_color_override("font_color", UiPalette.skill_color(sk))
-		row.add_child(value_l)
-		_skill_values[sk] = value_l
-		%SkillRows.add_child(row)
-		# CK3's row of five under the portrait: short name and value in the
-		# skill's colour, the full name on hover.
-		# Two lines a badge (second critique: "ADM 18" in
-		# one small run was hard to read on the dark): the short name small
-		# over the value large in the book face's tabular figures, the chip
-		# edged in the skill's colour.
-		var badge := PanelContainer.new()
-		badge.name = "Skill_" + String(sk)
-		badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# No box of its own: the colour is the abbreviation's, and a hairline
-		# parts one badge from the next.
-		var chip := StyleBoxFlat.new()
-		chip.bg_color = Color(0, 0, 0, 0)
-		chip.content_margin_left = 4.0
-		chip.content_margin_right = 4.0
-		if CharacterFactory.SKILLS.find(sk) > 0:
-			chip.border_color = Color(UiPalette.EDGE, 0.9)
-			chip.border_width_left = 1
-		badge.add_theme_stylebox_override("panel", chip)
-		badge.tooltip_text = String(UiPalette.SKILL_NAMES[sk])
-		badge.mouse_filter = Control.MOUSE_FILTER_STOP
-		var pair := VBoxContainer.new()
-		pair.add_theme_constant_override("separation", -3)
-		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		badge.add_child(pair)
-		var abbr := Label.new()
-		abbr.name = "Abbr"
-		abbr.text = String(UiPalette.SKILL_SHORT[sk])
-		abbr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		abbr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		UiPalette.style_header(abbr, 11, UiPalette.skill_color(sk).lightened(0.15))
-		pair.add_child(abbr)
-		var num := Label.new()
-		num.name = "Value"
-		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		num.add_theme_font_override("font", UiPalette.figures_font())
-		num.add_theme_font_size_override("font_size", 19)
-		num.add_theme_color_override("font_color", UiPalette.TEXT_SOFT)
-		pair.add_child(num)
-		%SkillBadges.add_child(badge)
 
 func _advance() -> void:
 	_index += 1
@@ -927,7 +812,7 @@ func _advance() -> void:
 	# A new beat opens a new exchange in the window; the record keeps the old.
 	_beat_start = _said
 	_render_history()
-	_show_speaker(b)
+	dossier.show_speaker(b)
 	_name_label.text = speaker_name(session.kernel.data, session.kernel.state, String(b["speaker"]))
 	_continue_btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.wave_on")
 	UiPalette.command_button(_continue_btn)
@@ -1067,141 +952,6 @@ func _reveal_replies_staggered() -> void:
 
 var _next_reply_letter := 0
 
-## Put `portrait_id`'s art in `box`. Same queue_free() reasoning as _advance:
-## the replacement is added immediately, the outgoing node is pending-delete
-## for one frame. Rename it first so the incoming node can take the "FullArt"
-## name instead of being auto-renamed around the still-pending sibling.
-##
-## `whole` shows the entire figure (the BIO page); otherwise tall figure art
-## is cut head to waist at the box's aspect (the audience window's portrait),
-## and wide or square art (the council medallion) is cover-cropped centred.
-func _fill_portrait(box: Control, portrait_id: String, whole: bool = false) -> void:
-	for child in box.get_children():
-		child.name = "OutgoingPortrait"
-		child.queue_free()
-	var box_size: Vector2 = box.custom_minimum_size
-	if box_size.y <= 0.0 or box_size.x <= 0.0:
-		box_size = box.size
-	if box_size.y <= 0.0 or box_size.x <= 0.0:
-		return
-	var full := CharacterPortrait.full_texture_for(portrait_id)
-	if full != null:
-		var pic := TextureRect.new()
-		pic.name = "FullArt"
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pic.set_anchors_preset(Control.PRESET_FULL_RECT)
-		if whole:
-			pic.texture = full
-			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		else:
-			var atlas := AtlasTexture.new()
-			atlas.atlas = full
-			atlas.region = _portrait_region(Vector2(full.get_width(), full.get_height()),
-				box_size.x / box_size.y)
-			pic.texture = atlas
-			pic.stretch_mode = TextureRect.STRETCH_SCALE
-		box.add_child(pic)
-	else:
-		var p := CharacterPortrait.instantiate_for(portrait_id, false)
-		var scale_factor := box_size.y / CharacterPortrait.PORTRAIT_SIZE.y
-		var side := CharacterPortrait.PORTRAIT_SIZE.x * scale_factor
-		p.scale = Vector2(scale_factor, scale_factor)
-		p.position = Vector2((box_size.x - side) / 2.0, 0)
-		box.add_child(p)
-
-## The part of an image of size `img` shown in a box of aspect `box_aspect`
-## (width / height): the upper PORTRAIT_HEIGHT of a figure taller than the box
-## is wide, else the centred cover crop.
-static func _portrait_region(img: Vector2, box_aspect: float) -> Rect2:
-	if img.x / img.y < box_aspect and img.y * PORTRAIT_HEIGHT * box_aspect <= img.x:
-		var h := img.y * PORTRAIT_HEIGHT
-		var w := h * box_aspect
-		return Rect2((img.x - w) / 2.0, img.y * PORTRAIT_TOP, w, h)
-	if img.x / img.y > box_aspect:
-		var rw := img.y * box_aspect
-		return Rect2((img.x - rw) / 2.0, 0, rw, img.y)
-	return Rect2(0, 0, img.x, img.x / box_aspect)
-
-## Fills the window's person for this beat's speaker: portrait before the
-## room, name plate, seat, opinion (its reasons on hover), trait chips and
-## skill badges, and the SKILLS / TIES pages. Non-character beats (round
-## table, herald) show the portrait and the speaker's name only.
-func _show_speaker(b: Dictionary) -> void:
-	var portrait_id := String(b["portrait_id"])
-	for chip in %TraitChips.get_children():
-		chip.queue_free()
-	_fill_portrait(%PortraitBox, portrait_id)
-	_fill_portrait(%BioArt, portrait_id, true)
-	var c: Character = null
-	if session.kernel.state != null and session.kernel.state.characters.has(portrait_id):
-		c = session.kernel.state.characters[portrait_id]
-	_show_dossier(c != null)
-	%MinisterName.text = c.display_name if c != null else speaker_name(session.kernel.data, session.kernel.state, String(b.get("speaker", "")))
-	var arms := HouseArms.texture_of_house(session.kernel.data, session.kernel.state, c.family_name) if c != null else null
-	_plate_arms.set_texture(arms)
-	_plate_arms.visible = arms != null
-	%MinisterTitle.visible = c != null
-	%OpinionRow.visible = c != null
-	%SkillRows.visible = c != null
-	%ToolsTitle.visible = c != null
-	%ToolsList.visible = c != null
-	for child in %ToolsList.get_children():
-		child.queue_free()
-	# TIES tab: who this person loves and hates, live from the graph.
-	%TiesText.text = "\n".join(Words.each(session.kernel.data, session.kernel.state,
-		RelationshipGraph.ties_for(session.kernel.state, portrait_id))) \
-		if c != null and session.kernel.state != null else ""
-	if c == null:
-		return
-	%MinisterTitle.text = Words.data_line(session.kernel.data, session.kernel.data.seats[c.seat], "label") \
-		if session.kernel.data.seats.has(c.seat) else String(c.seat).capitalize()
-	%OpinionBar.value = c.opinion
-	var tone: Color = UiPalette.good_color() if c.opinion >= 0 else UiPalette.bad_color()
-	%OpinionBar.add_theme_stylebox_override("fill", UiPalette.bar_fill(tone))
-	%OpinionValue.text = "%+d" % c.opinion
-	%OpinionValue.add_theme_color_override("font_color", tone)
-	# Readable causality (invariant 4), where CK3 puts it: hover the number
-	# and read why.
-	var why := CharacterPortrait.opinion_summary(c, session.kernel.data, session.kernel.state)
-	%OpinionValue.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.opinion", {"opinion_signed": c.opinion}) + (why if why != "" else "\n" + Words.say(session.kernel.data, session.kernel.state, "ui.talk.opinion_still"))
-	for sk in CharacterFactory.SKILLS:
-		var value := int(c.skills.get(sk, 0))
-		_skill_bars[sk].value = value
-		_skill_values[sk].text = str(value)
-		var badge := %SkillBadges.get_node("Skill_" + String(sk)) as Control
-		(badge.find_child("Value", true, false) as Label).text = str(value)
-	for t in c.traits:
-		var row: Dictionary = session.kernel.data.traits.get(t, {})
-		var chip := Label.new()
-		chip.text = Words.data_line(session.kernel.data, row, "label") if row.has("label") else String(t)
-		chip.tooltip_text = Words.data_line(session.kernel.data, row, "notes")
-		chip.mouse_filter = Control.MOUSE_FILTER_STOP
-		chip.add_theme_font_size_override("font_size", 14)
-		chip.add_theme_color_override("font_color", UiPalette.GOLD)
-		var style := UiPalette.chip_style(UiPalette.CHIP_BG, UiPalette.BORDER_GOLD)
-		style.content_margin_left = 8.0
-		style.content_margin_right = 8.0
-		style.content_margin_top = 2.0
-		style.content_margin_bottom = 2.0
-		chip.add_theme_stylebox_override("normal", style)
-		%TraitChips.add_child(chip)
-	# SKILLS tab tools (user request 2026-08-31): the calls this courtier can
-	# be asked to make, by their human-readable labels — seat-bound kingdom
-	# operations in gold, person-to-person tools in teal (CharacterTools).
-	for entry in CharacterTools.kingdom_tools(session.kernel.data, c):
-		%ToolsList.add_child(_tool_row(String(entry["label"]), UiPalette.TOOL_KINGDOM))
-	for entry in CharacterTools.personal_tools(session.kernel.data, c):
-		%ToolsList.add_child(_tool_row(String(entry["label"]), UiPalette.TOOL_PERSONAL))
-
-func _tool_row(label_text: String, color: Color) -> Label:
-	var l := Label.new()
-	l.text = label_text
-	l.add_theme_font_size_override("font_size", 14)
-	l.add_theme_color_override("font_color", color)
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	return l
 
 func _on_quick_reply(sug: Dictionary) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [sug["request"]])
@@ -1334,32 +1084,4 @@ func dashboard() -> RealmDashboard:
 func military_panel() -> MilitaryPanel:
 	return _military
 
-func dossier_up() -> bool:
-	return _dossier_up
 
-## The name plate, opinion, traits, skills and the tabs stand in the audience
-## window while a person holds the stage. Everything else (the round table,
-## the herald, narration) has no dossier: the portrait and the name only.
-func _show_dossier(up: bool) -> void:
-	_dossier_up = up
-	_refresh_dossier()
-
-## The head is up whenever a person is; the BIO / SKILLS / TIES pages are
-## closed until a tab is pressed, and an open page takes the speech's room
-## and gives it straight back — nobody reads a skill table and a speech at
-## once.
-func _refresh_dossier() -> void:
-	%DossierHead.visible = _dossier_up
-	%TabsRow.visible = _dossier_up
-	var page_open := _dossier_up and _tab_index >= 0
-	%DossierPages.visible = page_open
-	%SpeechScroll.visible = not page_open
-	# A person's name is on the plate under their portrait; the heading over
-	# the words names only who has no plate (the council, an event). The
-	# narration has no speaker at all.
-	%NameLabel.visible = not _dossier_up \
-		and String(current_beat().get("kind", "")) != "narration"
-	for i in _tab_pages.size():
-		_tab_pages[i].visible = _dossier_up and i == _tab_index
-
-## Test seam and GameRoot's handle on this screen's map.

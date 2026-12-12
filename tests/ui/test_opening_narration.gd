@@ -128,7 +128,7 @@ func test_a_zero_sized_box_does_not_divide_by_zero() -> void:
 	var box := Control.new()
 	box.custom_minimum_size = Vector2.ZERO
 	scene.add_child(box)
-	scene._fill_portrait(box, OpeningNarration.LEFT_ID)
+	SpeakerDossier.fill_portrait(box, OpeningNarration.LEFT_ID)
 	assert_eq(box.get_child_count(), 0, "nothing drawn into a box with no size")
 
 func test_the_scene_busts_are_authored() -> void:
