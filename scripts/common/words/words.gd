@@ -139,6 +139,13 @@ static func __story(locale: String) -> Dictionary:
 	return __stories[locale]
 
 
+## A resource's, a stat's or an arm's name from data/screens/ui/resource_icons.csv in
+## the current language (mirrored); `fallback` (else the key) for a key the table lacks.
+static func icon_label(data: DataRepository, key: String, fallback: String = "") -> String:
+	var row: Dictionary = data.resource_icons.get(key, {})
+	return data_line(data, row, "label") if not row.is_empty() else (fallback if fallback != "" else key)
+
+
 ## A law's name in the current language (laws.csv's label, mirrored), the
 ## code for a law the data does not hold.
 static func law_label(data: DataRepository, law: String) -> String:

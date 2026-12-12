@@ -358,10 +358,10 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		if not est.is_empty():
 			# Its name says its size ("3 of 3" said nothing);
 			# the field keeps the industry and the rank for tools and tooltips.
-			var est_label := String(est.get("label", ""))
+			var est_label: Variant = DataRepository.authored(est, "label")
 			var size := Msg.make("card.estate_size", {"tier": int(float(est["tier"])), "of": MapObjects.estate_rows(repo, String(est["focus_code"])).size()})
 			var industry := String(est["focus_code"])
-			fields.append(["estate", Msg.make("card.estate", {"focus": industry, "size": size}) if est_label == "" \
+			fields.append(["estate", Msg.make("card.estate", {"focus": industry, "size": size}) if Msg.is_blank(est_label) \
 				else Msg.make("card.estate_named", {"estate_lower": est_label, "focus": industry, "size": size})])
 			card["estate_size"] = size
 			card["estate_label"] = est_label
@@ -425,8 +425,8 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		Msg.make("card.tip.chief_good", {"what": _field_value(fields, "chief_good")})))
 	var estate_value: Variant = _field_value(fields, "estate")
 	if not Msg.is_blank(estate_value):
-		var est_short: Variant = String(card.get("estate_label", ""))
-		if est_short == "":
+		var est_short: Variant = card.get("estate_label", "")
+		if Msg.is_blank(est_short):
 			est_short = card.get("estate_size", "")
 		stats.append(stat_row("manor_estate", est_short, Msg.make("card.tip.estate", {"what": estate_value})))
 	stats.append(stat_row("manor_defence", str(roundi(ManorFocus.defence_of(repo, state, cell))),

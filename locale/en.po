@@ -2464,6 +2464,40 @@ msgstr "War workshop"
 msgid "data.building.winepress.label"
 msgstr "Winepress"
 
+msgid "data.card_section.ground.label"
+msgstr "The Ground"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.card_section.holding.label"
+msgstr "The Holding"
+
+msgid "data.card_section.intel.label"
+msgstr "What We Know"
+
+msgid "data.card_section.land.label"
+msgstr "The Land"
+
+msgid "data.card_section.military.label"
+msgstr "Under Arms"
+
+msgid "data.card_section.people.label"
+msgstr "The People"
+
+msgid "data.card_section.ranks.label"
+msgstr "The Ranks"
+
+msgid "data.card_section.stores.label"
+msgstr "War Stores"
+
+msgid "data.card_section.supply.label"
+msgstr "Supply"
+
+msgid "data.card_section.town.label"
+msgstr "The Town"
+
+msgid "data.card_section.trade.label"
+msgstr "Trade"
+
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.chapter_choice.c0_01.hear.label"
 msgstr "Let every office speak before I do"
@@ -2623,6 +2657,115 @@ msgstr "Blame the Marshal for the fall"
 
 msgid "data.chapter_choice.war_01.rally.label"
 msgstr "Rally the council — the towns that stand will be held"
+
+msgid "data.estate.cattle.1.label"
+msgstr "Cow croft"
+
+msgid "data.estate.cattle.2.label"
+msgstr "Cattle farm"
+
+msgid "data.estate.cattle.3.label"
+msgstr "Great herd"
+
+msgid "data.estate.dates.1.label"
+msgstr "Date garden"
+
+msgid "data.estate.dates.2.label"
+msgstr "Date grove"
+
+msgid "data.estate.dates.3.label"
+msgstr "Great grove"
+
+msgid "data.estate.fish.1.label"
+msgstr "Fish weir"
+
+msgid "data.estate.fish.2.label"
+msgstr "Fishery"
+
+msgid "data.estate.fish.3.label"
+msgstr "Great fishery"
+
+msgid "data.estate.furs.1.label"
+msgstr "Trapline"
+
+msgid "data.estate.furs.2.label"
+msgstr "Fur camp"
+
+msgid "data.estate.furs.3.label"
+msgstr "Great fur camp"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.estate.grain.1.label"
+msgstr "Croft"
+
+msgid "data.estate.grain.2.label"
+msgstr "Farm"
+
+msgid "data.estate.grain.3.label"
+msgstr "Great farm"
+
+msgid "data.estate.honey.1.label"
+msgstr "Bee garden"
+
+msgid "data.estate.honey.2.label"
+msgstr "Apiary"
+
+msgid "data.estate.honey.3.label"
+msgstr "Great apiary"
+
+msgid "data.estate.iron.1.label"
+msgstr "Bloomery"
+
+msgid "data.estate.iron.2.label"
+msgstr "Ironworks"
+
+msgid "data.estate.iron.3.label"
+msgstr "Great ironworks"
+
+msgid "data.estate.salt.1.label"
+msgstr "Salt pan"
+
+msgid "data.estate.salt.2.label"
+msgstr "Saltworks"
+
+msgid "data.estate.salt.3.label"
+msgstr "Great saltworks"
+
+msgid "data.estate.sheep.1.label"
+msgstr "Sheepfold"
+
+msgid "data.estate.sheep.2.label"
+msgstr "Sheep farm"
+
+msgid "data.estate.sheep.3.label"
+msgstr "Great sheep run"
+
+msgid "data.estate.stone.1.label"
+msgstr "Stone pit"
+
+msgid "data.estate.stone.2.label"
+msgstr "Quarry"
+
+msgid "data.estate.stone.3.label"
+msgstr "Great quarry"
+
+msgid "data.estate.wine.1.label"
+msgstr "Vine plot"
+
+msgid "data.estate.wine.2.label"
+msgstr "Vineyard"
+
+msgid "data.estate.wine.3.label"
+msgstr "Great vineyard"
+
+msgid "data.estate.wood.1.label"
+msgstr "Woodlot"
+
+msgid "data.estate.wood.2.label"
+msgstr "Timber yard"
+
+msgid "data.estate.wood.3.label"
+msgstr "Great woods"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.event_choice.ev_01.accept.label"
@@ -2944,6 +3087,649 @@ msgstr "Vineyards"
 
 msgid "data.focus.wood.label"
 msgstr "Timber"
+
+msgid "data.icon.archers.label"
+msgstr "Archers"
+
+msgid "data.icon.archers.tooltip"
+msgstr "Bowmen who thin a charge before it lands."
+
+msgid "data.icon.army.label"
+msgstr "Host"
+
+msgid "data.icon.army.tooltip"
+msgstr "The realm's soldiers under arms, by regiment."
+
+msgid "data.icon.army_height.label"
+msgstr "Height"
+
+msgid "data.icon.army_height.tooltip"
+msgstr "The height the regiment stands at and how much faster it uses supplies there; in a fight the higher side gains (2026-09-19)."
+
+msgid "data.icon.army_march.label"
+msgstr "March"
+
+msgid "data.icon.army_march.tooltip"
+msgstr "How far the regiment marches in a day: its slowest arm's pace, slowed by short supplies, low morale and little training (2026-09-19)."
+
+msgid "data.icon.army_morale.label"
+msgstr "Morale"
+
+msgid "data.icon.army_morale.tooltip"
+msgstr "The regiment's spirit, 0 to 100."
+
+msgid "data.icon.army_quality.label"
+msgstr "Army"
+
+msgid "data.icon.army_quality.tooltip"
+msgstr "How well drilled the levies are. Drills lapse without fresh levies."
+
+msgid "data.icon.army_strength.label"
+msgstr "Strength"
+
+msgid "data.icon.army_strength.tooltip"
+msgstr "How the regiment measures against the realm's others of its kind."
+
+msgid "data.icon.army_supply.label"
+msgstr "Supplies"
+
+msgid "data.icon.army_supply.tooltip"
+msgstr "The supplies the regiment holds and what it uses each month."
+
+msgid "data.icon.army_supply_line.label"
+msgstr "Supply line"
+
+msgid "data.icon.army_supply_line.tooltip"
+msgstr "The road the regiment's supplies travel from the capital and the share they lose on the way; a garrison in the crown's own province draws on its town (spec 2026-09-30-ledger-supply-design)."
+
+msgid "data.icon.army_terrain.label"
+msgstr "Terrain"
+
+msgid "data.icon.army_terrain.tooltip"
+msgstr "The ground the regiment is quartered on, and whether walls shelter it."
+
+msgid "data.icon.army_training.label"
+msgstr "Training"
+
+msgid "data.icon.army_training.tooltip"
+msgstr "How well drilled the regiment is."
+
+msgid "data.icon.army_weather.label"
+msgstr "Weather"
+
+msgid "data.icon.army_weather.tooltip"
+msgstr "The weather where the regiment stands today: it slows the march (data/weather.csv), and the base pace beside it is the clear-weather pace (spec 2026-09-27-courier-core)."
+
+msgid "data.icon.army_wounded.label"
+msgstr "Wound recovery"
+
+msgid "data.icon.army_wounded.tooltip"
+msgstr "The wounded who return to the ranks each month."
+
+msgid "data.icon.artillery.label"
+msgstr "Artillery"
+
+msgid "data.icon.artillery.tooltip"
+msgstr "Siege engines and guns; slow, but walls fear them."
+
+msgid "data.icon.axemen.label"
+msgstr "Axemen"
+
+msgid "data.icon.axemen.tooltip"
+msgstr "Axemen: shock foot that break shield walls and gates."
+
+msgid "data.icon.bld_abbey.label"
+msgstr "Abbey"
+
+msgid "data.icon.bld_abbey.tooltip"
+msgstr "monks and a scriptorium where the chapel stood: the church warms, and books are copied"
+
+msgid "data.icon.bld_apiary.label"
+msgstr "Apiary"
+
+msgid "data.icon.bld_apiary.tooltip"
+msgstr "a bee yard among flowers and orchards"
+
+msgid "data.icon.bld_armoury.label"
+msgstr "Armoury"
+
+msgid "data.icon.bld_armoury.tooltip"
+msgstr "a store of arms beside the smithy: weapons for the levy, and a harder yard"
+
+msgid "data.icon.bld_brewery.label"
+msgstr "Brewery"
+
+msgid "data.icon.bld_brewery.tooltip"
+msgstr "malt from the mill into ale: the villages are merrier"
+
+msgid "data.icon.bld_castle.label"
+msgstr "Castle"
+
+msgid "data.icon.bld_castle.tooltip"
+msgstr "a stone keep behind the palisade, the lord's hall within: very hard to take, and the land is quiet"
+
+msgid "data.icon.bld_chapel.label"
+msgstr "Chapel"
+
+msgid "data.icon.bld_chapel.tooltip"
+msgstr "A chapel with its own priest: the pulpit speaks well of the crown."
+
+msgid "data.icon.bld_fishing_quay.label"
+msgstr "Fishing quay"
+
+msgid "data.icon.bld_fishing_quay.tooltip"
+msgstr "a jetty and boats: only on the coast"
+
+msgid "data.icon.bld_granary.label"
+msgstr "Granary"
+
+msgid "data.icon.bld_granary.tooltip"
+msgstr "A stone granary: the harvest keeps."
+
+msgid "data.icon.bld_harbour.label"
+msgstr "Harbour"
+
+msgid "data.icon.bld_harbour.tooltip"
+msgstr "a stone quay where the market meets the boats: harbour dues and a larger catch"
+
+msgid "data.icon.bld_loom.label"
+msgstr "Loom house"
+
+msgid "data.icon.bld_loom.tooltip"
+msgstr "weavers at their looms: where the sheep are, or in a town"
+
+msgid "data.icon.bld_manor_house.label"
+msgstr "Manor house"
+
+msgid "data.icon.bld_manor_house.tooltip"
+msgstr "A stone hall for the steward: rents in full, a yard that can be held, a lord in residence."
+
+msgid "data.icon.bld_market.label"
+msgstr "Market"
+
+msgid "data.icon.bld_market.tooltip"
+msgstr "A weekly market by charter: tolls, stall rents, and cloth changing hands."
+
+msgid "data.icon.bld_mill.label"
+msgstr "Mill"
+
+msgid "data.icon.bld_mill.tooltip"
+msgstr "A mill: the manor grinds its own grain and sends flour to the royal granaries."
+
+msgid "data.icon.bld_mine_shaft.label"
+msgstr "Mine shaft"
+
+msgid "data.icon.bld_mine_shaft.tooltip"
+msgstr "a timbered adit and headframe: in the hills or where iron is already worked"
+
+msgid "data.icon.bld_palisade.label"
+msgstr "Palisade"
+
+msgid "data.icon.bld_palisade.tooltip"
+msgstr "A ditch and timber wall: a raid has to work for it, and the villages sleep easier."
+
+msgid "data.icon.bld_saltworks.label"
+msgstr "Saltworks"
+
+msgid "data.icon.bld_saltworks.tooltip"
+msgstr "pans and a boiling house: on the coast or the dry salt flats"
+
+msgid "data.icon.bld_sawmill.label"
+msgstr "Sawmill"
+
+msgid "data.icon.bld_sawmill.tooltip"
+msgstr "a saw-pit and timber sheds: only where there is forest to cut"
+
+msgid "data.icon.bld_shipwright.label"
+msgstr "Shipwright"
+
+msgid "data.icon.bld_shipwright.tooltip"
+msgstr "a slipway beside the quay: boats and small ships"
+
+msgid "data.icon.bld_smithy.label"
+msgstr "Smithy"
+
+msgid "data.icon.bld_smithy.tooltip"
+msgstr "a forge by the mine: iron into tools"
+
+msgid "data.icon.bld_stonecutter.label"
+msgstr "Stonecutter"
+
+msgid "data.icon.bld_stonecutter.tooltip"
+msgstr "a masons' lodge and a crane: on high ground or at a quarry"
+
+msgid "data.icon.bld_tannery.label"
+msgstr "Tannery"
+
+msgid "data.icon.bld_tannery.tooltip"
+msgstr "hides into leather: only where herds or trappers bring the hides"
+
+msgid "data.icon.bld_war_workshop.label"
+msgstr "War workshop"
+
+msgid "data.icon.bld_war_workshop.tooltip"
+msgstr "Turns the lord's civil goods into strategic goods each month, as its rate allows."
+
+msgid "data.icon.bld_winepress.label"
+msgstr "Winepress"
+
+msgid "data.icon.bld_winepress.tooltip"
+msgstr "a press house and cellar: only where vines grow"
+
+msgid "data.icon.cavalry.label"
+msgstr "Cavalry"
+
+msgid "data.icon.cavalry.tooltip"
+msgstr "Mounted troops: costly, and decisive on open ground."
+
+msgid "data.icon.church_opinion.label"
+msgstr "Church"
+
+msgid "data.icon.church_opinion.tooltip"
+msgstr "How the pulpits regard the crown."
+
+msgid "data.icon.citadel.label"
+msgstr "Citadel"
+
+msgid "data.icon.citadel.tooltip"
+msgstr "A citadel commands the town; a garrison can hold it."
+
+msgid "data.icon.clock_fast.label"
+msgstr "Faster"
+
+msgid "data.icon.clock_fast.tooltip"
+msgstr "Days pass faster."
+
+msgid "data.icon.clock_faster.label"
+msgstr "Fastest"
+
+msgid "data.icon.clock_faster.tooltip"
+msgstr "Days pass fastest."
+
+msgid "data.icon.clock_pause.label"
+msgstr "Pause"
+
+msgid "data.icon.clock_pause.tooltip"
+msgstr "Stop the days."
+
+msgid "data.icon.clock_play.label"
+msgstr "Play"
+
+msgid "data.icon.clock_play.tooltip"
+msgstr "Let the days run."
+
+msgid "data.icon.country.label"
+msgstr "Country"
+
+msgid "data.icon.country.tooltip"
+msgstr "The realm's country folk: everyone on the land, in villages and on farms."
+
+msgid "data.icon.crown.label"
+msgstr "The crown"
+
+msgid "data.icon.crown.tooltip"
+msgstr "The crown's own — the realm's treasury and stores."
+
+msgid "data.icon.fleet.label"
+msgstr "Fleet"
+
+msgid "data.icon.fleet.tooltip"
+msgstr "Warships crewed from the coast towns."
+
+msgid "data.icon.grain.label"
+msgstr "Civil goods"
+
+msgid "data.icon.grain.tooltip"
+msgstr "Civil goods, in gold: food, timber, cloth and wares. The harvest and your provinces fill them each month; the court eats from them and building spends them."
+
+msgid "data.icon.heavy_infantry.label"
+msgstr "Heavy infantry"
+
+msgid "data.icon.heavy_infantry.tooltip"
+msgstr "Heavy infantry: plate-armoured foot. Slow and dear, hard to break, hardest behind walls."
+
+msgid "data.icon.infantry.label"
+msgstr "Infantry"
+
+msgid "data.icon.infantry.tooltip"
+msgstr "Foot soldiers: the bulk of any host."
+
+msgid "data.icon.legitimacy.label"
+msgstr "Legitimacy"
+
+msgid "data.icon.legitimacy.tooltip"
+msgstr "How firmly the court believes the crown is yours by right."
+
+msgid "data.icon.lord_civil.label"
+msgstr "Your civil goods"
+
+msgid "data.icon.lord_civil.tooltip"
+msgstr "Civil goods your own provinces make — timber, cloth and food for building on your own manors."
+
+msgid "data.icon.lord_gold.label"
+msgstr "Your gold"
+
+msgid "data.icon.lord_gold.tooltip"
+msgstr "Gold in your OWN house's purse, apart from the crown's treasury. Your own provinces' manors fill it each month; it buys and builds manors inside the realm."
+
+msgid "data.icon.lord_strategic.label"
+msgstr "Your strategic goods"
+
+msgid "data.icon.lord_strategic.tooltip"
+msgstr "Strategic goods your own provinces make, yours to spend as their lord."
+
+msgid "data.icon.manor_area.label"
+msgstr "Area"
+
+msgid "data.icon.manor_area.tooltip"
+msgstr "How much land the manor covers."
+
+msgid "data.icon.manor_civil.label"
+msgstr "Civil goods"
+
+msgid "data.icon.manor_civil.tooltip"
+msgstr "What the manor's civil goods are worth a month."
+
+msgid "data.icon.manor_defence.label"
+msgstr "Defence"
+
+msgid "data.icon.manor_defence.tooltip"
+msgstr "How hard the manor is to take."
+
+msgid "data.icon.manor_estate.label"
+msgstr "Estate"
+
+msgid "data.icon.manor_estate.tooltip"
+msgstr "The size of the estate for its industry."
+
+msgid "data.icon.manor_focus.label"
+msgstr "Chief good"
+
+msgid "data.icon.manor_focus.tooltip"
+msgstr "The good the manor works at."
+
+msgid "data.icon.manor_land.label"
+msgstr "Land"
+
+msgid "data.icon.manor_land.tooltip"
+msgstr "How kindly the ground is to farming."
+
+msgid "data.icon.manor_owner.label"
+msgstr "Held by"
+
+msgid "data.icon.manor_owner.tooltip"
+msgstr "The house that holds the manor."
+
+msgid "data.icon.manor_people.label"
+msgstr "People"
+
+msgid "data.icon.manor_people.tooltip"
+msgstr "Everyone living on the manor, its town included."
+
+msgid "data.icon.manor_price.label"
+msgstr "Price"
+
+msgid "data.icon.manor_price.tooltip"
+msgstr "What the manor would cost to buy, or bring to sell."
+
+msgid "data.icon.manor_province.label"
+msgstr "Province"
+
+msgid "data.icon.manor_province.tooltip"
+msgstr "The province the manor lies in."
+
+msgid "data.icon.manor_seat.label"
+msgstr "Seat"
+
+msgid "data.icon.manor_seat.tooltip"
+msgstr "The town that stands in the manor."
+
+msgid "data.icon.manor_slots.label"
+msgstr "Building slots"
+
+msgid "data.icon.manor_slots.tooltip"
+msgstr "Room for buildings: taken of the whole."
+
+msgid "data.icon.manor_strategic.label"
+msgstr "Strategic goods"
+
+msgid "data.icon.manor_strategic.tooltip"
+msgstr "What the manor's strategic goods are worth a month."
+
+msgid "data.icon.manor_tax.label"
+msgstr "Tax"
+
+msgid "data.icon.manor_tax.tooltip"
+msgstr "The gold the manor pays a month, its town's tariff included."
+
+msgid "data.icon.manor_terrain.label"
+msgstr "Terrain"
+
+msgid "data.icon.manor_terrain.tooltip"
+msgstr "The land the manor stands on."
+
+msgid "data.icon.manor_value.label"
+msgstr "Value"
+
+msgid "data.icon.manor_value.tooltip"
+msgstr "What the manor is worth before anyone's feelings."
+
+msgid "data.icon.menu.label"
+msgstr "Menu"
+
+msgid "data.icon.menu.tooltip"
+msgstr "Save, load, restart or quit."
+
+msgid "data.icon.militia.label"
+msgstr "Militia"
+
+msgid "data.icon.militia.tooltip"
+msgstr "Militia: townsmen under arms. Cheap and quick to raise, poor in the open, steady on their own walls."
+
+msgid "data.icon.peasant_contentment.label"
+msgstr "Contentment"
+
+msgid "data.icon.peasant_contentment.tooltip"
+msgstr "The mood of the common folk."
+
+msgid "data.icon.plaza.label"
+msgstr "Market"
+
+msgid "data.icon.plaza.tooltip"
+msgstr "A market square: goods change hands and the town grows."
+
+msgid "data.icon.population.label"
+msgstr "People"
+
+msgid "data.icon.population.tooltip"
+msgstr "Everyone in the realm's towns and countryside. Levies are drawn from them."
+
+msgid "data.icon.port.label"
+msgstr "Port"
+
+msgid "data.icon.port.tooltip"
+msgstr "A harbour: ships and sea trade come and go."
+
+msgid "data.icon.shanty.label"
+msgstr "Shanty town"
+
+msgid "data.icon.shanty.tooltip"
+msgstr "A shanty town outside the walls: the poor crowd in."
+
+msgid "data.icon.strategic.label"
+msgstr "Strategic goods"
+
+msgid "data.icon.strategic.tooltip"
+msgstr "Strategic goods, in gold: iron, horses, arms and ships. Your provinces fill them each month; the levy and the campaign spend them — the army goes as far as they stretch."
+
+msgid "data.icon.tag_aquatic.label"
+msgstr "Fishing"
+
+msgid "data.icon.tag_aquatic.tooltip"
+msgstr "What the waters give."
+
+msgid "data.icon.tag_clothing.label"
+msgstr "Cloth"
+
+msgid "data.icon.tag_clothing.tooltip"
+msgstr "Cloth and clothing."
+
+msgid "data.icon.tag_construction.label"
+msgstr "Building"
+
+msgid "data.icon.tag_construction.tooltip"
+msgstr "Building materials."
+
+msgid "data.icon.tag_currency.label"
+msgstr "Coin"
+
+msgid "data.icon.tag_currency.tooltip"
+msgstr "Coin."
+
+msgid "data.icon.tag_educational.label"
+msgstr "Learning"
+
+msgid "data.icon.tag_educational.tooltip"
+msgstr "Books and the tools of learning."
+
+msgid "data.icon.tag_food.label"
+msgstr "Food"
+
+msgid "data.icon.tag_food.tooltip"
+msgstr "Food goods."
+
+msgid "data.icon.tag_fuel.label"
+msgstr "Fuel"
+
+msgid "data.icon.tag_fuel.tooltip"
+msgstr "Fuel."
+
+msgid "data.icon.tag_luxury.label"
+msgstr "Luxury"
+
+msgid "data.icon.tag_luxury.tooltip"
+msgstr "Luxuries the wealthy pay for."
+
+msgid "data.icon.tag_military.label"
+msgstr "Arms"
+
+msgid "data.icon.tag_military.tooltip"
+msgstr "Goods of war."
+
+msgid "data.icon.tag_mineral.label"
+msgstr "Mineral"
+
+msgid "data.icon.tag_mineral.tooltip"
+msgstr "Quarried and mined minerals."
+
+msgid "data.icon.tag_naval.label"
+msgstr "Naval"
+
+msgid "data.icon.tag_naval.tooltip"
+msgstr "Goods for ships."
+
+msgid "data.icon.tag_ore.label"
+msgstr "Ore"
+
+msgid "data.icon.tag_ore.tooltip"
+msgstr "Ores and metals."
+
+msgid "data.icon.tag_preservative.label"
+msgstr "Preserving"
+
+msgid "data.icon.tag_preservative.tooltip"
+msgstr "Salt and what keeps food from spoiling."
+
+msgid "data.icon.tag_ritual.label"
+msgstr "Ritual"
+
+msgid "data.icon.tag_ritual.tooltip"
+msgstr "Goods for the church and its rites."
+
+msgid "data.icon.tag_storage.label"
+msgstr "Storage"
+
+msgid "data.icon.tag_storage.tooltip"
+msgstr "Barrels and what goods are kept in."
+
+msgid "data.icon.tag_supply.label"
+msgstr "Supply"
+
+msgid "data.icon.tag_supply.tooltip"
+msgstr "Beasts and supplies."
+
+msgid "data.icon.temple.label"
+msgstr "Temple"
+
+msgid "data.icon.temple.tooltip"
+msgstr "A temple: the church has a house here."
+
+msgid "data.icon.town_treasury.label"
+msgstr "Treasury"
+
+msgid "data.icon.town_treasury.tooltip"
+msgstr "Coin in the town's own chest."
+
+msgid "data.icon.towns.label"
+msgstr "Towns"
+
+msgid "data.icon.towns.tooltip"
+msgstr "The realm's townsfolk: everyone living inside a burg's walls or streets."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.icon.treasury.label"
+msgstr "Crown gold"
+
+msgid "data.icon.treasury.tooltip"
+msgstr "Gold in the CROWN's treasury — the realm's, not your house's. The crown's share of the realm's taxes fills it; salaries, the court and your orders empty it; it alone buys land across the border."
+
+msgid "data.icon.unrest.label"
+msgstr "Unrest"
+
+msgid "data.icon.unrest.tooltip"
+msgstr "How close the villages are to rioting. Tax pressure and famine raise it."
+
+msgid "data.icon.walls.label"
+msgstr "Walls"
+
+msgid "data.icon.walls.tooltip"
+msgstr "A walled town: harder to take, and its market is taxed at the gate."
+
+msgid "data.icon.wealth.label"
+msgstr "Wealth"
+
+msgid "data.icon.wealth.tooltip"
+msgstr "What the town produces in a season."
+
+msgid "data.icon.weather_blizzard.label"
+msgstr "Blizzard"
+
+msgid "data.icon.weather_blizzard.tooltip"
+msgstr "Blizzard: little moves"
+
+msgid "data.icon.weather_clear.label"
+msgstr "Clear"
+
+msgid "data.icon.weather_clear.tooltip"
+msgstr "Clear weather: roads at their pace"
+
+msgid "data.icon.weather_mud.label"
+msgstr "Mud"
+
+msgid "data.icon.weather_mud.tooltip"
+msgstr "Mud: the roads of spring and autumn, slow going"
+
+msgid "data.icon.weather_rain.label"
+msgstr "Rain"
+
+msgid "data.icon.weather_rain.tooltip"
+msgstr "Rain: marches and couriers slowed (data/weather.csv)"
+
+msgid "data.icon.weather_snow.label"
+msgstr "Snow"
+
+msgid "data.icon.weather_snow.tooltip"
+msgstr "Snow: slow going on every road"
 
 msgid "data.law.arsenal_decree.label"
 msgstr "Arsenal decree"
@@ -3476,6 +4262,19 @@ msgstr "War workshops"
 
 msgid "data.ledger_type.workshop.label_one"
 msgstr "War workshop"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.manor_section.holding.label"
+msgstr "The Holding"
+
+msgid "data.manor_section.land.label"
+msgstr "The Land"
+
+msgid "data.manor_section.month.label"
+msgstr "Each Month"
+
+msgid "data.manor_section.works.label"
+msgstr "Works and Worth"
 
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.ruler_favours"
@@ -8158,6 +8957,9 @@ msgstr "Study the board"
 
 msgid "war.folio.arm_heads"
 msgstr "{arm_label} {heads}"
+
+msgid "war.folio.arm_lower"
+msgstr "{arm_label_lower}"
 
 msgid "war.folio.formation"
 msgid_plural "war.folio.formation"

@@ -69,7 +69,7 @@ func _ready() -> void:
 		# Each figure names itself under it (second
 		# critique); on the report in the paper's lower case
 		cap.visible = named_figures
-		var word := String((session.kernel.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+		var word := Words.icon_label(session.kernel.data, key, key)
 		cap.text = word.to_lower() if table else word
 	for head in ["TemperHead", "PeopleHead", "HostHead", "ProvincesHead"]:
 		var h: Label = _body.get_node(head)
@@ -119,7 +119,7 @@ func refresh() -> void:
 	# Temper: four 0-100 gauges in one hue; unrest reads red as it climbs.
 	var temper: Array = []
 	for key in TEMPER:
-		var label := String((data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+		var label := Words.icon_label(data, key, key)
 		var value := float(m.get(key, 0.0))
 		var color := UiPalette.ink("soft") if _temper.tally else UiPalette.ink("fill")
 		if key == "unrest" and value >= data.bal("concern_unrest_high"):
@@ -143,7 +143,7 @@ func refresh() -> void:
 		var crew := float(data.world_row("military", "unit_types", u)["crew"])
 		var strength := float(host[u]) * maxf(power, 0.0) / crew
 		top = maxf(top, strength)
-		host_rows.append({"label": String((data.resource_icons.get(u, {}) as Dictionary).get("label", u)),
+		host_rows.append({"label": Words.icon_label(data, u, u),
 			"dimension": u,
 			"value": strength, "color": UiPalette.chart_color("sequential"),
 			"text": compact(float(host[u]))})

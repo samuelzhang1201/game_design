@@ -225,7 +225,7 @@ func _fill_monthly(deltas: Dictionary, settled: bool, per_month: String) -> void
 		if not settled:
 			dl.text = UiPalette.format_delta(monthly) + per_month
 			dl.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
-		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.top.metric_tip", {"name": String((session.kernel.data.resource_icons.get(m, {}) as Dictionary).get("label", m)),
+		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.top.metric_tip", {"name": Words.icon_label(session.kernel.data, m, m),
 			"last": ("%+d" % delta) if settled else Words.say(session.kernel.data, session.kernel.state, "ui.top.not_settled"), "monthly": monthly})
 		_value_labels[m].tooltip_text = tip
 		dl.tooltip_text = tip
