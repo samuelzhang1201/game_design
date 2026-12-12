@@ -169,7 +169,7 @@ func _decree(law: String, value: String) -> void:
 
 func _show_places(law: String) -> void:
 	_detail_law = law
-	%DetailTitle.text = "%s — %s" % [_word("not_told"), String(LawSystem.def(session.kernel.data, law)["label"])]
+	%DetailTitle.text = "%s — %s" % [_word("not_told"), Words.law_label(session.kernel.data, law)]
 	_fill_detail()
 	%Detail.visible = true
 

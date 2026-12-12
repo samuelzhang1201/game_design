@@ -187,7 +187,7 @@ func test_justice_effect_is_the_old_total_times_the_provinces_people_share() -> 
 	var label := LawSystem.place_label(repo, s, LawSystem.PROVINCE_PREFIX + code)
 	var unrest_lines := _lines().filter(func(l: Dictionary) -> bool: return String(l["metric"]) == "unrest")
 	assert_eq(unrest_lines.size(), 1)
-	var reason := String(unrest_lines[0]["reason"])
+	var reason := Words.text(repo, s, unrest_lines[0]["reason"])
 	assert_string_contains(reason, "severity of justice 3 → 4 reaches " + label)
 	assert_string_contains(reason, "unrest −")
 	assert_almost_eq(float(unrest_lines[0]["delta"]), want_unrest, EPS)
