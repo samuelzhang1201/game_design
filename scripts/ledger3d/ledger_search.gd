@@ -39,8 +39,9 @@ static func kind_of(repo: DataRepository, id: String) -> String:
 		if String(row.get("status", "live")) == "planned":
 			return "planned"
 		return "pool" if String(row.get("star", "")) == "pool" else "type"
-	var one := String(row.get("label_one", ""))
-	return (one if one != "" else String(row.get("label", Ledger.type_of(id)))).to_lower()
+	if row.is_empty():
+		return Ledger.type_of(id)
+	return Words.data_line(repo, row, "label_one" if String(row.get("label_one", "")) != "" else "label").to_lower()
 
 
 ## The entries of `idx` whose label holds `text` (case-insensitive), at most

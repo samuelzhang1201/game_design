@@ -284,8 +284,8 @@ static func props_of(repo: DataRepository, state: GameState, id: String) -> Arra
 	var st := Units.record_or_start(repo, state, code)
 	if st.is_empty():
 		st = ArmySystem.starting_state(repo, reg)  # a foreign regiment, read as it would start
-	return [{"key": "supplies", "label": "Supplies", "value": ArmySystem.bars_of(repo, state, code).y, "max": 1000},
-		{"key": "morale", "label": "Morale", "value": clampi(int(st["morale"]), 0, 100), "max": 100}]
+	return [{"key": "supplies", "label": Msg.make("ledger.gauge.supplies"), "value": ArmySystem.bars_of(repo, state, code).y, "max": 1000},
+		{"key": "morale", "label": Msg.make("ledger.gauge.morale"), "value": clampi(int(st["morale"]), 0, 100), "max": 100}]
 
 
 static func _stock(repo: DataRepository, state: GameState, pool: String, metrics: Array) -> Dictionary:
@@ -293,7 +293,7 @@ static func _stock(repo: DataRepository, state: GameState, pool: String, metrics
 	for m: String in metrics:
 		n += maxi(int(state.metrics.get(m, 0.0)), 0)
 	var cap := maxi(int(LedgerLinks.intake(repo, state)[pool]) * int(repo.bal("ledger_gauge_stock_months")), 1)
-	return {"key": "stock", "label": "Stock", "value": n, "max": cap}
+	return {"key": "stock", "label": Msg.make("ledger.gauge.stock"), "value": n, "max": cap}
 
 
 # --- instances and names ---------------------------------------------------
@@ -389,14 +389,14 @@ static func label_of(repo: DataRepository, state: GameState, id: String) -> Vari
 static func _label_of_raw(repo: DataRepository, state: GameState, id: String) -> Variant:
 	var written := LedgerLinks.static_node(repo, id)
 	if not written.is_empty():
-		return String(written["label"])
+		return DataRepository.authored(written, "label")
 	var kind := id.get_slice(":", 0)
 	var rest := LedgerLinks.rest(id)
 	match kind:
 		"type":
 			for r: Dictionary in repo.ledger_types:
 				if String(r["type_id"]) == rest:
-					return String(r["label"])
+					return DataRepository.authored(r, "label")
 			return ""
 		"manor":
 			return MapManors.label_of(repo, int(rest)) if repo.manors.has(int(rest)) else ""

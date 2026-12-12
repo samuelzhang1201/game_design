@@ -116,15 +116,15 @@ static func _folds_line(repo: DataRepository, node_id: String, snap: Dictionary)
 	for r: Dictionary in repo.ledger_types:
 		var n := int(folded.get(String(r["type_id"]), 0))
 		if n > 0:
-			parts.append(Msg.make("ledger.card.folded_count", {"count": n, "what": _type_words(r, n)}))
+			parts.append(Msg.make("ledger.card.folded_count", {"count": n, "what_lower": _type_words(r, n)}))
 	return "" if parts.is_empty() else Msg.make("ledger.card.folds", {"items": parts})
 
 
-## A type named for `n` of it: its label, or its `label_one` for one, in
-## lower case ("manors", "1 town").
-static func _type_words(row: Dictionary, n: int) -> String:
+## A type named for `n` of it: its label, or its `label_one` for one (the
+## mirrored cell; the line words it in lower case: "manors", "1 town").
+static func _type_words(row: Dictionary, n: int) -> Variant:
 	var one := String(row.get("label_one", ""))
-	return (one if n == 1 and one != "" else String(row["label"])).to_lower()
+	return DataRepository.authored(row, "label_one" if n == 1 and one != "" else "label")
 
 
 ## "37 manors: " for a link the galaxy merged from 37 (its folded end's
@@ -137,7 +137,7 @@ static func _count_prefix(repo: DataRepository, l: Dictionary) -> Variant:
 	for end: String in ["from_type", "to_type"]:
 		var t := Ledger.type_row(repo, String(row.get(end, "")))
 		if String(t.get("fold_to", "")) != "":
-			return Msg.make("ledger.card.count_folded", {"count": n, "what": _type_words(t, n)})
+			return Msg.make("ledger.card.count_folded", {"count": n, "what_lower": _type_words(t, n)})
 	return Msg.make("ledger.card.count", {"count": n})
 
 

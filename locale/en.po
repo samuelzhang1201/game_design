@@ -3220,6 +3220,263 @@ msgstr "the men wear the king's colours"
 msgid "data.law_effect.wear_badges.on.treasury.0.reason"
 msgstr "cloth for the badges: per 1,000 men under the law"
 
+msgid "data.ledger_action.builds.governor_set.0.label"
+msgstr "Give it to"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.ledger_action.civil_goods.goods_buy.0.label"
+msgstr "Buy {gold} gold of civil goods"
+
+msgid "data.ledger_action.civil_goods.goods_sell.0.label"
+msgstr "Sell {gold} gold of civil goods"
+
+msgid "data.ledger_action.converts_out.governor_set.0.label"
+msgstr "Give it to"
+
+msgid "data.ledger_action.converts_out.ledger_audit.0.label"
+msgstr "Audit the war workshops"
+
+msgid "data.ledger_action.governs.governor_set.0.label"
+msgstr "Give it to"
+
+msgid "data.ledger_action.governs.ledger_audit.0.label"
+msgstr "Audit the war workshops"
+
+msgid "data.ledger_action.governs_supply.governor_set.0.label"
+msgstr "Give it to"
+
+msgid "data.ledger_action.governs_supply.ledger_audit.0.label"
+msgstr "Audit the supply lines"
+
+msgid "data.ledger_action.governs_trade.governor_set.0.label"
+msgstr "Give it to"
+
+msgid "data.ledger_action.governs_trade.ledger_audit.0.label"
+msgstr "Audit the trade tolls"
+
+msgid "data.ledger_action.governs_works.governor_set.0.label"
+msgstr "Give it to"
+
+msgid "data.ledger_action.manor.manor_build.0.label"
+msgstr "Show on the map to build…"
+
+msgid "data.ledger_action.manor.manor_focus.0.label"
+msgstr "Show on the map to change its work…"
+
+msgid "data.ledger_action.market.goods_buy.0.label"
+msgstr "Buy {gold} gold of civil goods here"
+
+msgid "data.ledger_action.market.goods_buy.1.label"
+msgstr "Buy {gold} gold of strategic goods here"
+
+msgid "data.ledger_action.province.spy_send.0.label"
+msgstr "Show on the map to send a spy…"
+
+msgid "data.ledger_action.regiment.army_march.0.label"
+msgstr "Show on the map to march…"
+
+msgid "data.ledger_action.routes.governor_set.0.label"
+msgstr "Give it to"
+
+msgid "data.ledger_action.routes.ledger_audit.0.label"
+msgstr "Audit the trade tolls"
+
+msgid "data.ledger_action.strategic_goods.goods_buy.0.label"
+msgstr "Buy {gold} gold of strategic goods"
+
+msgid "data.ledger_action.strategic_goods.goods_sell.0.label"
+msgstr "Sell {gold} gold of strategic goods"
+
+msgid "data.ledger_action.supplies_out.governor_set.0.label"
+msgstr "Give it to"
+
+msgid "data.ledger_action.supplies_out.ledger_audit.0.label"
+msgstr "Audit the supply lines"
+
+msgid "data.ledger_action.town.spy_send.0.label"
+msgstr "Show on the map to send a spy…"
+
+msgid "data.ledger_action.trade_gold.goods_buy.0.label"
+msgstr "Buy {gold} gold of civil goods"
+
+msgid "data.ledger_action.trade_route.trade_route_set.0.hint"
+msgstr "Stops the tolls only — the kingdom's own relationship is untouched; there is no diplomacy yet."
+
+msgid "data.ledger_action.trade_route.trade_route_set.0.label"
+msgstr "Close the route"
+
+msgid "data.ledger_action.trade_route.trade_route_set.1.label"
+msgstr "Open the route"
+
+msgid "data.ledger_action.workshop.workshop_rate.0.label"
+msgstr "Let it go cold"
+
+msgid "data.ledger_action.workshop.workshop_rate.1.label"
+msgstr "Run it at half"
+
+msgid "data.ledger_action.workshop.workshop_rate.2.label"
+msgstr "Run it in full"
+
+msgid "data.ledger_cluster.court.label"
+msgstr "Court"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.ledger_cluster.economy.label"
+msgstr "Economy"
+
+msgid "data.ledger_cluster.intelligence.label"
+msgstr "Intelligence"
+
+msgid "data.ledger_cluster.war.label"
+msgstr "War"
+
+msgid "data.ledger_lens.all.label"
+msgstr "All"
+
+msgid "data.ledger_lens.court.label"
+msgstr "Court"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.ledger_lens.economy.label"
+msgstr "Economy"
+
+msgid "data.ledger_lens.intelligence.label"
+msgstr "Intelligence"
+
+msgid "data.ledger_lens.war.label"
+msgstr "War"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.ledger_loop.famine.label"
+msgstr "hunger: empty stores feed unrest and the fields fall behind"
+
+msgid "data.ledger_loop.hungry_host.label"
+msgstr "hunger in the ranks: thin supply lines sink morale and pace"
+
+msgid "data.ledger_loop.war_chest.label"
+msgstr "victory: fed regiments win spoils that refill the stores"
+
+msgid "data.ledger_type.artisans.label"
+msgstr "Artisans"
+
+msgid "data.ledger_type.artisans.label_one"
+msgstr "Artisans"
+
+msgid "data.ledger_type.building.label"
+msgstr "Buildings"
+
+msgid "data.ledger_type.building.label_one"
+msgstr "Building"
+
+msgid "data.ledger_type.character.label"
+msgstr "People"
+
+msgid "data.ledger_type.character.label_one"
+msgstr "Person"
+
+msgid "data.ledger_type.civil_goods.label"
+msgstr "Civil goods"
+
+msgid "data.ledger_type.courier.label"
+msgstr "Couriers"
+
+msgid "data.ledger_type.courier.label_one"
+msgstr "Courier"
+
+msgid "data.ledger_type.enemy_host.label"
+msgstr "Enemy hosts"
+
+msgid "data.ledger_type.faction.label"
+msgstr "Factions"
+
+msgid "data.ledger_type.gold.label"
+msgstr "Gold"
+
+msgid "data.ledger_type.house.label"
+msgstr "Houses"
+
+msgid "data.ledger_type.house.label_one"
+msgstr "House"
+
+msgid "data.ledger_type.manor.label"
+msgstr "Manors"
+
+msgid "data.ledger_type.manor.label_one"
+msgstr "Manor"
+
+msgid "data.ledger_type.market.label"
+msgstr "Markets"
+
+msgid "data.ledger_type.market.label_one"
+msgstr "Market"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.ledger_type.peasants.label"
+msgstr "Peasants"
+
+msgid "data.ledger_type.peasants.label_one"
+msgstr "Peasants"
+
+msgid "data.ledger_type.province.label"
+msgstr "Provinces"
+
+msgid "data.ledger_type.province.label_one"
+msgstr "Province"
+
+msgid "data.ledger_type.regiment.label"
+msgstr "Regiments"
+
+msgid "data.ledger_type.regiment.label_one"
+msgstr "Regiment"
+
+msgid "data.ledger_type.regiment.short_name"
+msgstr "* Regiment"
+
+msgid "data.ledger_type.report.label"
+msgstr "Reports"
+
+msgid "data.ledger_type.report.label_one"
+msgstr "Report"
+
+msgid "data.ledger_type.seat.label"
+msgstr "Council seats"
+
+msgid "data.ledger_type.seat.label_one"
+msgstr "Council seat"
+
+msgid "data.ledger_type.source.label"
+msgstr "Sources"
+
+msgid "data.ledger_type.strategic_goods.label"
+msgstr "Strategic goods"
+
+msgid "data.ledger_type.supply_line.label"
+msgstr "Supply lines"
+
+msgid "data.ledger_type.supply_line.label_one"
+msgstr "Supply line"
+
+msgid "data.ledger_type.supply_line.short_name"
+msgstr "Supply line from * -> Supplies from *"
+
+msgid "data.ledger_type.town.label"
+msgstr "Towns"
+
+msgid "data.ledger_type.town.label_one"
+msgstr "Town"
+
+msgid "data.ledger_type.trade_route.label"
+msgstr "Trade routes"
+
+msgid "data.ledger_type.trade_route.label_one"
+msgstr "Trade route"
+
+msgid "data.ledger_type.workshop.label"
+msgstr "War workshops"
+
+msgid "data.ledger_type.workshop.label_one"
+msgstr "War workshop"
+
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.ruler_favours"
 msgstr "{character} favours {dev_axis}"
@@ -3651,7 +3908,7 @@ msgid "ledger.card.count"
 msgstr "{count} × "
 
 msgid "ledger.card.count_folded"
-msgstr "{count} {what}: "
+msgstr "{count} {what_lower}: "
 
 msgid "ledger.card.days_ago"
 msgid_plural "ledger.card.days_ago"
@@ -3662,7 +3919,7 @@ msgid "ledger.card.factors_line"
 msgstr "{Factors}"
 
 msgid "ledger.card.folded_count"
-msgstr "{count} {what}"
+msgstr "{count} {what_lower}"
 
 msgid "ledger.card.folds"
 msgstr "Folds {items}"
@@ -3728,6 +3985,15 @@ msgstr "Works go {pct}% faster"
 msgid "ledger.card.yesterday"
 msgstr ", yesterday"
 
+msgid "ledger.gauge.morale"
+msgstr "Morale"
+
+msgid "ledger.gauge.stock"
+msgstr "Stock"
+
+msgid "ledger.gauge.supplies"
+msgstr "Supplies"
+
 #. why a governed flow runs as it does (Governance.factors; I18N step 24b)
 msgid "ledger.governance.no_governor"
 msgstr "no one governs it"
@@ -3777,6 +4043,15 @@ msgstr "Trade with {kingdom}"
 
 msgid "ledger.label.workshop"
 msgstr "War workshop at {manor}"
+
+msgid "ledger.order.cost"
+msgstr "{order}  ({gold} gold)"
+
+msgid "ledger.order.fee"
+msgstr "{order}  (+{gold} fee)"
+
+msgid "ledger.order.for_character"
+msgstr "{order} {character}"
 
 msgid "ledger.source.audit"
 msgstr "the audit of {date}"
@@ -6045,6 +6320,9 @@ msgstr[1] "On the road — {n} waypoints ahead."
 
 msgid "ui.king.title"
 msgstr "The king"
+
+msgid "ui.ledger.realm"
+msgstr "Realm"
 
 #. the manor master panel's own lines (ManorMasterPanel; I18N step 22d4)
 msgid "ui.manors.all_realms"
