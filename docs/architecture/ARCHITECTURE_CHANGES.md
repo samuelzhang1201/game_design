@@ -3333,6 +3333,24 @@ from the design note is not needed: the file is under 1,100 lines without it.
 
 - An event title or scene the kernel hands on is a message: word it with `Words.text`.
 
+## Per-language text 7 — the LEDGER's labels
+
+**Date:** 2026-12-12. Issue #596 (step 3d; plan recorded there first).
+
+| Before | After |
+|---|---|
+| the LEDGER's orders, types, lenses, clusters and loops: English in every language | mirrored (`data.ledger_action.*`, `data.ledger_type.*`, `data.ledger_lens.*`, `data.ledger_cluster.*`, `data.ledger_loop.*`) |
+| `Ledger.order_text`: the label formatted in English, "(+N fee)" / "(N gold)" appended, a councillor's name joined in | a message: the label's line with its params, `ledger.order.for_character`, `ledger.order.fee` / `ledger.order.cost`; a per-councillor row carries `character` |
+| `LedgerResolvers`' gauges "Supplies", "Morale", "Stock" | `ledger.gauge.*` |
+| a type's or a written node's label, a folded type's words | `DataRepository.authored`; `ledger.card.*` take `what_lower` |
+| `Words`' `_lower` / `_upper` skipped a message | case a message too |
+| the ledger screen's crumb began "Realm" | `ui.ledger.realm` |
+
+### Breaking changes for anyone with work in progress
+
+- `Ledger.order_text` returns a message, and an order row's `label` and `hint` may be
+  messages: word them with `Words.text`.
+
 ## Split 11 — `conversation_scene.gd`: the speaker's dossier
 
 **Date:** 2026-12-12. Issue #595.

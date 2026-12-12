@@ -242,16 +242,17 @@ const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
+	# the case suffixes first, so a message under one is cased too
+	if name.ends_with("_lower"):
+		return __shown(data, state, name.trim_suffix("_lower"), value).to_lower()
+	if name.ends_with("_upper"):
+		return __shown(data, state, name.trim_suffix("_upper"), value).to_upper()
 	if Msg.is_message(value):
 		return text(data, state, value)
 	if value is Array:
 		var sep := "words.comma" if name == "items" else ("words.semi" if name == "clauses" else "words.sep")
 		return ("\n" if name == "lines" else String(TranslationServer.translate(sep))).join(
 			(value as Array).map(func(v: Variant) -> String: return __shown(data, state, "", v)))
-	if name.ends_with("_lower"):
-		return __shown(data, state, name.trim_suffix("_lower"), value).to_lower()
-	if name.ends_with("_upper"):
-		return __shown(data, state, name.trim_suffix("_upper"), value).to_upper()
 	if name.ends_with("_from") or name.ends_with("_to"):
 		return __shown(data, state, name.trim_suffix("_from").trim_suffix("_to"), value)
 	var id := str(value)

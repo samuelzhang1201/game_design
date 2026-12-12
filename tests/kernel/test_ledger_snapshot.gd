@@ -165,11 +165,11 @@ func test_an_order_names_what_it_spends_and_its_fee() -> void:
 	var buy: Dictionary = Ledger.actions_for(data, "type:civil_goods")[0]
 	var gold := int(Ledger.params_of(buy, "type:civil_goods")["gold"])
 	var fee := int(OrderCosts.gold_of(data, String(buy["code"])))
-	var text := Ledger.order_text(data, buy, "type:civil_goods")
+	var text := Words.text(data, s, Ledger.order_text(data, buy, "type:civil_goods"))
 	assert_string_contains(text, "%d gold of civil goods" % gold)
 	assert_string_contains(text, "+%d fee" % fee)
 	for a: Dictionary in Ledger.actions_for(data, "regiment:r7"):
-		assert_false(Ledger.order_text(data, a, "regiment:r7").contains("{"), "no placeholder left")
+		assert_false(Words.text(data, s, Ledger.order_text(data, a, "regiment:r7")).contains("{"), "no placeholder left")
 
 ## Final fix I1: a spy's `tax` estimate reaches the LEDGER's `taxed` thread —
 ## the first report to reach a LEDGER thread. Shaped as SpySystem.report

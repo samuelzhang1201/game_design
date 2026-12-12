@@ -748,9 +748,9 @@ static func actions_for(repo: DataRepository, node_id: String, state: GameState 
 			continue  # an instance order on a type sphere, or a pool order on an instance
 		if state != null and String(a["action_code"]) == "SPY_SEND" and _spy_needless(repo, state, node_id):
 			continue  # the crown's controlled lands are known exactly
-		var row := {"code": String(a["action_code"]), "label": String(a["label"]),
+		var row := {"code": String(a["action_code"]), "label": DataRepository.authored(a, "label"),
 			"params": String(a["params"]), "needs_map": String(a["needs_map"]) == "1",
-			"hint": String(a.get("hint", ""))}
+			"hint": DataRepository.authored(a, "hint")}
 		if String(row["params"]).contains("=@council"):
 			if state != null:
 				out.append_array(_per_councillor(repo, state, row))
@@ -786,7 +786,7 @@ static func _per_councillor(repo: DataRepository, state: GameState, row: Diction
 			continue
 		seen[cid] = true
 		var r := row.duplicate()
-		r["label"] = "%s %s" % [row["label"], (state.characters[cid] as Character).display_name]
+		r["character"] = cid
 		r["params"] = String(row["params"]).replace("=@council", "=" + cid)
 		out.append(r)
 	return out
@@ -807,15 +807,19 @@ static func params_of(row: Dictionary, node_id: String) -> Dictionary:
 	return out
 
 
-## An order's line in the menu: its label with the params filled in
-## ("Buy {gold} gold of civil goods" -> "Buy 50 gold of civil goods"), then
-## what order_costs.csv charges. An order that spends a sum of its own names
-## that sum in its label, so the charge is written as the fee beside it;
-## any other order writes its charge as its cost.
-static func order_text(repo: DataRepository, row: Dictionary, node_id: String) -> String:
+## An order's line in the menu, as a message: its label with the params filled
+## in ("Buy {gold} gold of civil goods" -> "Buy 50 gold of civil goods"), the
+## councillor it names when it is one of a per-councillor set, then what
+## order_costs.csv charges. An order that spends a sum of its own names that
+## sum in its label, so the charge is written as the fee beside it; any other
+## order writes its charge as its cost.
+static func order_text(repo: DataRepository, row: Dictionary, node_id: String) -> Variant:
 	var params := params_of(row, node_id)
-	var text := String(row["label"]).format(params)
+	var label: Variant = row["label"]
+	var text: Variant = Msg.make(String(label["key"]), params) if Msg.is_message(label) else String(label).format(params)
+	if row.has("character"):
+		text = Msg.make("ledger.order.for_character", {"order": text, "character": String(row["character"])})
 	var fee := absi(int(OrderCosts.gold_of(repo, String(row["code"]))))
 	if fee == 0:
 		return text
-	return text + ("  (+%d fee)" % fee if params.has("gold") else "  (%d gold)" % fee)
+	return Msg.make("ledger.order.fee" if params.has("gold") else "ledger.order.cost", {"order": text, "gold": fee})
