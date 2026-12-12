@@ -106,7 +106,7 @@ func fill_rows(stats: Array, rates: Array) -> void:
 			continue
 		var head := Label.new()
 		head.name = "Section_" + String(sec["section"])
-		head.text = String(sec["label"])
+		head.text = Words.data_line(host.session.kernel.data, sec, "label")
 		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.theme_type_variation = &"CardSection"
 		grid_node.add_child(head)
@@ -143,7 +143,7 @@ func __row(st: Dictionary, per_month := false) -> HBoxContainer:
 	icon.custom_minimum_size = Vector2(ICON_PX - 2.0, ICON_PX - 2.0)
 	row.add_child(icon)
 	var name_l := Label.new()
-	name_l.text = String((host.session.kernel.data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+	name_l.text = Words.icon_label(host.session.kernel.data, key, key)
 	if key.begins_with("weather_"):
 		name_l.text = Words.say(host.session.kernel.data, host.session.kernel.state, "card.field.weather")
 	name_l.theme_type_variation = &"CardStatName"

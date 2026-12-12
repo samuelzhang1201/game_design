@@ -198,7 +198,7 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": CourierCard.date_of(int(best["day"]))})
 
 func _label(unit: String) -> String:
-	return String((session.kernel.data.resource_icons.get(unit, {}) as Dictionary).get("label", unit.capitalize()))
+	return Words.icon_label(session.kernel.data, unit, unit.capitalize())
 
 func _glyph(unit: String) -> String:
 	return String((session.kernel.data.resource_icons.get(unit, {}) as Dictionary).get("icon", ""))

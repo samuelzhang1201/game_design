@@ -3479,3 +3479,19 @@ read the state and the components (`view.st.nodes`, `view.names.drawn_name(id)`)
   `st.drawn`, `st.selected`, …; `LedgerView3D.link_id_of` is `LedgerLinkStyle.link_id_of`;
   `view.drawn_name(id)` is `view.names.drawn_name(id)`.
 
+## Per-language text 8 — the cards' labels
+
+**Date:** 2026-12-12. Issue #596 (step 3e; plan recorded there first).
+
+| Before | After |
+|---|---|
+| `resource_icons.csv`'s `label` and `tooltip`, `manor_estates.csv`'s and the card sections' `label`: English in every language | mirrored (`data.icon.*`, `data.estate.*`, `data.card_section.*`, `data.manor_section.*`) |
+| the screens read an icon's label as `String(row["label"])` | `Words.icon_label(data, key, fallback)`; the icon's tooltip and the cards' section heads read `Words.data_line` |
+| `WarFolio._arm_label` and a regiment's unit name: the English label | `WarFolio.arm_label` and the regiment's card hand `DataRepository.authored`; the matchups' items are `war.folio.arm_lower` |
+| a manor card's `estate_label`: English text | the estate's mirrored cell (a message, blank when the row has none) |
+| `test_message_guard`'s mirrored reads | also `resource_icons`, `manor_estates`, the card sections |
+
+### Breaking changes for anyone with work in progress
+
+- A manor card's `estate_label` and a regiment card's unit name may be messages: word
+  them with `Words.text`. Read an icon's label with `Words.icon_label`.

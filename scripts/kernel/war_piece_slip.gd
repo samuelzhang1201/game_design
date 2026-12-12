@@ -84,7 +84,7 @@ static func supplies_text(r: Dictionary) -> Dictionary:
 ## "Cavalry · 1,600 men (1,550 fit)"; a fleet counts its ships. A message.
 static func _strength(repo: DataRepository, r: Dictionary) -> Dictionary:
 	var arm := String(r["arm"])
-	var p := {"arm_label": String((repo.resource_icons.get(arm, {}) as Dictionary).get("label", arm.capitalize())),
+	var p := {"arm_label": WarFolio.arm_label(repo, arm),
 		"heads": Intel.num(int(r["heads"])),
 		"fit": Msg.make("war.slip.fit", {"fit": Intel.num(int(r["fit"]))}) if int(r["fit"]) < int(r["heads"]) else ""}
 	return Msg.make("war.slip.ships", p) if bool(r["naval"]) else Msg.make("war.slip.men", p)

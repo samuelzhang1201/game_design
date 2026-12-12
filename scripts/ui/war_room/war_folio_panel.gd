@@ -458,8 +458,7 @@ func _fill_arms() -> void:
 		b.toggle_mode = true
 		b.set_pressed_no_signal(arm == _arm)
 		b.set_meta("arm", arm)
-		b.text = "%s %s" % [String((session.kernel.data.resource_icons.get(arm, {}) as Dictionary)
-			.get("label", arm.capitalize())), UiPalette.format_int(int(a["heads"]))]
+		b.text = "%s %s" % [Words.icon_label(session.kernel.data, arm, arm.capitalize()), UiPalette.format_int(int(a["heads"]))]
 		b.theme_type_variation = &"FolioTab"
 		b.icon = _ink_icon(arm)
 		b.pressed.connect(func() -> void:

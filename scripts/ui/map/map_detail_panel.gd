@@ -386,7 +386,7 @@ func _fill_boxes(card: Dictionary) -> void:
 		cell.add_theme_constant_override("separation", 6)
 		cell.add_child(ResourceIcon.create(String(spec[0])))
 		var text := card_line("%s %s" % [
-			String((session.kernel.data.resource_icons.get(String(spec[0]), {}) as Dictionary).get("label", spec[1])),
+			Words.icon_label(session.kernel.data, String(spec[0]), spec[1]),
 			UiPalette.format_int(roundi(float(card.get(String(spec[1]), 0.0))))])
 		text.autowrap_mode = TextServer.AUTOWRAP_OFF
 		cell.add_child(text)
@@ -402,7 +402,7 @@ func _trade_fields(card: Dictionary) -> Array:
 		# named, not bare glyphs (critic 2026-11-27: never make the player hover)
 		var names: Array[String] = []
 		for key in features:
-			names.append(String((session.kernel.data.resource_icons.get(String(key), {}) as Dictionary).get("label", key)))
+			names.append(Words.icon_label(session.kernel.data, String(key), key))
 		out.append(["features", ", ".join(names)])
 	var production: Array = card.get("production", [])
 	if not production.is_empty():
@@ -558,7 +558,7 @@ static func _field_name(data: DataRepository, state: GameState, f: Array) -> Str
 		if st.has("label"):
 			return Words.text(data, state, st["label"])
 		var key := String(st["key"])
-		return String((data.resource_icons.get(key, {}) as Dictionary).get("label", key))
+		return Words.icon_label(data, key, key)
 	if f[0] is String:
 		return Words.text(data, state, Msg.make("card.field." + String(f[0])))
 	return Words.text(data, state, f[0])
@@ -690,7 +690,7 @@ func _army_button(node_name: String, text: String, on_press: Callable, into: Con
 func _section_head(sec: Dictionary) -> Label:
 	var head := Label.new()
 	head.name = "Section_" + String(sec["section"])
-	head.text = String(sec["label"])
+	head.text = Words.data_line(session.kernel.data, sec, "label")
 	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.theme_type_variation = &"CardSection"
 	_fields.add_child(head)

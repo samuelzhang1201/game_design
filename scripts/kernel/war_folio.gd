@@ -65,7 +65,7 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 		under = Msg.make("war.folio.under_fit", {"under": under, "fit": WarRoom.group(ArmySystem.fit_count(repo, state, code))})
 	var arms: Array = []
 	for a: Dictionary in arms_of(repo, code):
-		arms.append(Msg.make("war.folio.arm_heads", {"arm_label": _arm_label(repo, String(a["arm"])), "heads": WarRoom.group(int(a["heads"]))}))
+		arms.append(Msg.make("war.folio.arm_heads", {"arm_label": arm_label(repo, String(a["arm"])), "heads": WarRoom.group(int(a["heads"]))}))
 	var use := ArmyStores.supply_use(repo, reg, state)
 	var supplies := int(st["supplies"])
 	var score := ArmyStores.supply_score(repo, supplies, use)
@@ -153,8 +153,11 @@ static func arms_of(repo: DataRepository, code: String) -> Array:
 	return out
 
 
-static func _arm_label(repo: DataRepository, arm: String) -> String:
-	return String((repo.resource_icons.get(arm, {}) as Dictionary).get("label", arm.capitalize()))
+## An arm's name: its resource_icons.csv label as the mirrored cell (a message),
+## the code capitalised for an arm the table lacks.
+static func arm_label(repo: DataRepository, arm: String) -> Variant:
+	var row: Dictionary = repo.resource_icons.get(arm, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else arm.capitalize()
 
 
 static func figures(repo: DataRepository, state: GameState, code: String) -> int:
@@ -179,7 +182,7 @@ static func _composition(repo: DataRepository, state: GameState, code: String, _
 	# the dead and the deserted are no longer under arms
 	var rows: Array = [_row(Msg.make("war.folio.label.under_arms"), WarRoom.group(ArmySystem.living_count(repo, state, code)))]
 	for a: Dictionary in arms_of(repo, code):
-		rows.append(_row(_arm_label(repo, String(a["arm"])), WarRoom.group(int(a["heads"]))))
+		rows.append(_row(arm_label(repo, String(a["arm"])), WarRoom.group(int(a["heads"]))))
 	var wounded := ArmySystem.wounded_count(repo, state, code)
 	rows.append(_row(Msg.make("war.folio.label.fit"), WarRoom.group(ArmySystem.fit_count(repo, state, code))))
 	rows.append(_row(Msg.make("war.folio.label.wounded"), WarRoom.group(wounded)))
@@ -206,7 +209,7 @@ static func _arms(repo: DataRepository, _state: GameState, code: String, _reg: D
 		var holds: Array = []
 		var wary: Array = []
 		for m: Dictionary in repo.army_matchups.get(arm, []):
-			var vs := _arm_label(repo, String(m["vs"])).to_lower()
+			var vs := Msg.make("war.folio.arm_lower", {"arm_label_lower": arm_label(repo, String(m["vs"]))})
 			if int(m["attack"]) > 1000:
 				good.append(vs)
 			if int(m["defense"]) > 1000:
@@ -221,7 +224,7 @@ static func _arms(repo: DataRepository, _state: GameState, code: String, _reg: D
 		if not wary.is_empty():
 			parts.append(Msg.make("war.folio.wary_of", {"items": wary}))
 		if not parts.is_empty():
-			rows.append(_row(Msg.make("war.folio.label.matchups", {"arm_label": _arm_label(repo, arm)}), Msg.make("words.clauses", {"clauses": parts})))
+			rows.append(_row(Msg.make("war.folio.label.matchups", {"arm_label": arm_label(repo, arm)}), Msg.make("words.clauses", {"clauses": parts})))
 	return rows
 
 
@@ -302,7 +305,7 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: D
 			var defends := int(t["defend"]) / 10
 			@warning_ignore("integer_division")
 			var attacks := int(t["attack"]) / 10
-			rows.append(_row(_arm_label(repo, String(a["arm"])), Msg.make("war.folio.terrain_fight", {
+			rows.append(_row(arm_label(repo, String(a["arm"])), Msg.make("war.folio.terrain_fight", {
 				"defend": defends, "attack": attacks})))
 	rows.append(_row(Msg.make("war.folio.label.weather"), Weather.describe_kind(repo, Weather.at(repo, state, at, state.absolute_day()))))
 	return rows

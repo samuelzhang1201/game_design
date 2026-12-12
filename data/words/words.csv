@@ -15,3 +15,7 @@ ledger_object_types,ledger_types,type_id,label|short_name|label_one,data.ledger_
 ledger_lenses,ledger_lenses,lens,label,data.ledger_lens
 ledger_clusters,ledger_clusters,cluster,label,data.ledger_cluster
 ledger_loops,ledger_loops,loop_id,label,data.ledger_loop
+resource_icons,resource_icons,key,label|tooltip,data.icon
+manor_estates,manor_estates,focus_code|tier,label,data.estate
+fact_card_sections,fact_card_sections,section,label,data.card_section
+manor_card_sections,manor_card_sections,section,label,data.manor_section

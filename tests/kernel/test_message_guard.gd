@@ -281,7 +281,7 @@ const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", 
 ## the cell as DataRepository.authored. So no kernel script but the loader reads
 ## the label of a mirrored table's row.
 const MIRRORED_READS := ["manor_buildings", "manor_focus", "ledger_governance", "repo.seats", "data.seats",
-	"repo.traits", "data.traits", "LawSystem.def("]
+	"repo.traits", "data.traits", "LawSystem.def(", "resource_icons", "manor_estates", "card_sections"]
 
 
 func test_the_kernel_never_reads_a_mirrored_label() -> void:
