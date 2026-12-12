@@ -71,7 +71,7 @@ static func parse_prompts(player_text: String, report: TickReport, state: GameSt
 	if not state.pending_event.is_empty():
 		var choice_ids := []
 		for ch in state.pending_event["choices"]:
-			choice_ids.append("%s (%s)" % [ch["choice_id"], ch["label"]])
+			choice_ids.append("%s (%s)" % [ch["choice_id"], _choice_label(data, String(state.pending_event["event_id"]), String(ch["choice_id"]))])
 		event_ctx = ("\nAn event awaits a decision. To resolve it use action_code"
 			+ " EVENT_CHOICE with params {\"choice_id\": one of: %s}.") % ", ".join(choice_ids)
 	var promise_rule := "\npromise_code in promises MUST be one of the legal action codes above."
@@ -120,7 +120,7 @@ static func order_prompts(player_text: String, speaker_id: String, report: TickR
 	if not state.pending_event.is_empty():
 		var choice_ids := []
 		for ch in state.pending_event["choices"]:
-			choice_ids.append("%s (%s)" % [ch["choice_id"], ch["label"]])
+			choice_ids.append("%s (%s)" % [ch["choice_id"], _choice_label(data, String(state.pending_event["event_id"]), String(ch["choice_id"]))])
 		event_ctx = ("\nAn event awaits a decision. To resolve it use action_code"
 			+ " EVENT_CHOICE with params {\"choice_id\": one of: %s}.") % ", ".join(choice_ids)
 	var system := """You roleplay one voice at a medieval royal court, speaking to the ruler. You are %s
@@ -153,3 +153,13 @@ Current tick: %d.""" % [persona, realm_facts(state), catalog,
 # are fixed authored prose from RANDOM_EVENTS.md, delivered by
 # Voicer.voice_event without a model. Do not add one back: if an event needs
 # different words, write them in the story document.
+
+
+## A pending event's choice as the prompt names it: the choice row's English
+## label (prompt lines are English; the screens word the pending label).
+static func _choice_label(data: DataRepository, event_id: String, choice_id: String) -> String:
+	for c: Dictionary in data.event_choices_all():
+		if String(c["event_id"]) == event_id and String(c["choice_id"]) == choice_id:
+			return String(c["label"])
+	return choice_id
+

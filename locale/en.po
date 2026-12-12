@@ -2195,6 +2195,205 @@ msgstr "{items}"
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
 
+msgid "data.battle_choice.ev_31.commit.effects_text"
+msgstr "Commit actual reserve personnel to the line; gain 3 morale."
+
+msgid "data.battle_choice.ev_31.commit.label"
+msgstr "Commit the available reserve"
+
+msgid "data.battle_choice.ev_31.commit.reason"
+msgstr "The waiting reserve reinforces the wavering flank."
+
+msgid "data.battle_choice.ev_31.contract.effects_text"
+msgstr "Hold with 10% less action power today; preserve gold."
+
+msgid "data.battle_choice.ev_31.contract.label"
+msgstr "Contract the line"
+
+msgid "data.battle_choice.ev_31.contract.reason"
+msgstr "The line contracts and gives ground to keep its order."
+
+msgid "data.battle_choice.ev_31.rally.effects_text"
+msgstr "Pay 7 gold; gain 8 morale."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.battle_choice.ev_31.rally.label"
+msgstr "Promise a rallying bounty"
+
+msgid "data.battle_choice.ev_31.rally.reason"
+msgstr "A promised bounty steadies the wavering line."
+
+msgid "data.battle_choice.ev_31.report.effects_text"
+msgstr "Close the decision without spending or moving personnel."
+
+msgid "data.battle_choice.ev_31.report.label"
+msgstr "Report that the decision has lapsed"
+
+msgid "data.battle_choice.ev_31.report.reason"
+msgstr "The affected regiment is no longer available; the unexecuted decision is closed and reported."
+
+msgid "data.battle_choice.ev_32.charge.effects_text"
+msgstr "Attack with 15% more action power and 15% greater incoming exposure today."
+
+msgid "data.battle_choice.ev_32.charge.label"
+msgstr "Approve the noble charge"
+
+msgid "data.battle_choice.ev_32.charge.reason"
+msgstr "The nobles charge under the lawful attack order and expose their own line."
+
+msgid "data.battle_choice.ev_32.organize.effects_text"
+msgstr "Preserve the current lawful order; the vain commander resents the refusal."
+
+msgid "data.battle_choice.ev_32.organize.label"
+msgstr "Keep the nobles organizing the line"
+
+msgid "data.battle_choice.ev_32.organize.reason"
+msgstr "The nobles remain to organize the line instead of charging."
+
+msgid "data.battle_choice.ev_32.report.effects_text"
+msgstr "Close the decision without spending or moving personnel."
+
+msgid "data.battle_choice.ev_32.report.label"
+msgstr "Report that the decision has lapsed"
+
+msgid "data.battle_choice.ev_32.report.reason"
+msgstr "The affected regiment is no longer available; the unexecuted decision is closed and reported."
+
+msgid "data.battle_choice.ev_33.commit.effects_text"
+msgstr "Release the actual waiting reinforcement to fight; gain 2 morale."
+
+msgid "data.battle_choice.ev_33.commit.label"
+msgstr "Commit the reinforcements"
+
+msgid "data.battle_choice.ev_33.commit.reason"
+msgstr "The arriving regiment joins the fighting line."
+
+msgid "data.battle_choice.ev_33.report.effects_text"
+msgstr "Close the decision without spending or moving personnel."
+
+msgid "data.battle_choice.ev_33.report.label"
+msgstr "Report that the decision has lapsed"
+
+msgid "data.battle_choice.ev_33.report.reason"
+msgstr "The affected regiment is no longer available; the unexecuted decision is closed and reported."
+
+msgid "data.battle_choice.ev_33.reserve.effects_text"
+msgstr "The arriving regiment remains out of attacking strength until committed."
+
+msgid "data.battle_choice.ev_33.reserve.label"
+msgstr "Keep the reinforcements in reserve"
+
+msgid "data.battle_choice.ev_33.reserve.reason"
+msgstr "The arriving regiment waits as a real reserve."
+
+msgid "data.battle_choice.ev_34.escort.effects_text"
+msgstr "Devote 15% of action power to clearing the wounded road today; hold movement today."
+
+msgid "data.battle_choice.ev_34.escort.label"
+msgstr "Detail an escort for the wounded"
+
+msgid "data.battle_choice.ev_34.escort.reason"
+msgstr "Fit personnel clear and guard the wounded road before the withdrawal."
+
+msgid "data.battle_choice.ev_34.report.effects_text"
+msgstr "Close the decision without spending or moving personnel."
+
+msgid "data.battle_choice.ev_34.report.label"
+msgstr "Report that the decision has lapsed"
+
+msgid "data.battle_choice.ev_34.report.reason"
+msgstr "The affected regiment is no longer available; the unexecuted decision is closed and reported."
+
+msgid "data.battle_choice.ev_34.wait.effects_text"
+msgstr "Delay withdrawal one day; lose 2 morale; protect every wounded soldier."
+
+msgid "data.battle_choice.ev_34.wait.label"
+msgstr "Halt the withdrawal to clear the road"
+
+msgid "data.battle_choice.ev_34.wait.reason"
+msgstr "The column waits for the wounded to clear its departure road."
+
+msgid "data.battle_choice.ev_35.collect.effects_text"
+msgstr "Take at most 100 actual enemy food units; devote 15% of action power to collection today."
+
+msgid "data.battle_choice.ev_35.collect.label"
+msgstr "Detail men to collect the food"
+
+msgid "data.battle_choice.ev_35.collect.reason"
+msgstr "A guarded party takes food from the captured enemy train."
+
+msgid "data.battle_choice.ev_35.destroy.effects_text"
+msgstr "Destroy at most 100 actual enemy food units; take none."
+
+msgid "data.battle_choice.ev_35.destroy.label"
+msgstr "Destroy the captured food and keep moving"
+
+msgid "data.battle_choice.ev_35.destroy.reason"
+msgstr "The captured enemy food is destroyed and the line keeps its strength."
+
+msgid "data.battle_choice.ev_35.leave.effects_text"
+msgstr "Leave every food unit untouched; report under the current agreement."
+
+msgid "data.battle_choice.ev_35.leave.label"
+msgstr "Leave the food and report its position"
+
+msgid "data.battle_choice.ev_35.leave.reason"
+msgstr "The commander leaves the food untouched and reports its position under the agreement."
+
+msgid "data.battle_choice.ev_35.report.effects_text"
+msgstr "Close the decision without spending or moving personnel."
+
+msgid "data.battle_choice.ev_35.report.label"
+msgstr "Report that the decision has lapsed"
+
+msgid "data.battle_choice.ev_35.report.reason"
+msgstr "The affected regiment is no longer available; the unexecuted decision is closed and reported."
+
+msgid "data.battle_choice.ev_36.continue.effects_text"
+msgstr "Continue with an explicit 25% collapse risk to the assigned crew."
+
+msgid "data.battle_choice.ev_36.continue.label"
+msgstr "Continue under the declared collapse risk"
+
+msgid "data.battle_choice.ev_36.continue.reason"
+msgstr "The commander knowingly accepts the declared tunnel-collapse risk."
+
+msgid "data.battle_choice.ev_36.report.effects_text"
+msgstr "Close the decision without spending or moving personnel."
+
+msgid "data.battle_choice.ev_36.report.label"
+msgstr "Report that the decision has lapsed"
+
+msgid "data.battle_choice.ev_36.report.reason"
+msgstr "The affected regiment is no longer available; the unexecuted decision is closed and reported."
+
+msgid "data.battle_choice.ev_36.reroute.effects_text"
+msgstr "Change route and lose 20 engineering progress."
+
+msgid "data.battle_choice.ev_36.reroute.label"
+msgstr "Change the tunnel route"
+
+msgid "data.battle_choice.ev_36.reroute.reason"
+msgstr "The crew changes route and sacrifices unsafe progress."
+
+msgid "data.battle_choice.ev_36.shore.effects_text"
+msgstr "Pay 7 gold and 20 timber; stop work for shoring."
+
+msgid "data.battle_choice.ev_36.shore.label"
+msgstr "Stop and shore the tunnel"
+
+msgid "data.battle_choice.ev_36.shore.reason"
+msgstr "The dangerous tunnel work stops for shoring."
+
+msgid "data.battle_choice.ev_36.stop.effects_text"
+msgstr "Stop tunnel work; preserve the crew and treasury."
+
+msgid "data.battle_choice.ev_36.stop.label"
+msgstr "Stop the dangerous work"
+
+msgid "data.battle_choice.ev_36.stop.reason"
+msgstr "The crew abandons the unsafe tunnel."
+
 msgid "data.building.abbey.label"
 msgstr "Abbey"
 
@@ -2264,6 +2463,437 @@ msgstr "War workshop"
 
 msgid "data.building.winepress.label"
 msgstr "Winepress"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.chapter_choice.c0_01.hear.label"
+msgstr "Let every office speak before I do"
+
+msgid "data.chapter_choice.c0_01.oath.label"
+msgstr "Swear them to the crown, then let them talk"
+
+msgid "data.chapter_choice.c0_01.purse.label"
+msgstr "Show me the books before the speeches"
+
+msgid "data.chapter_choice.c0_02.investigate.label"
+msgstr "Quill — find out who feeds them"
+
+msgid "data.chapter_choice.c0_02.summon.label"
+msgstr "Bring their voice to me under safe conduct"
+
+msgid "data.chapter_choice.c0_02.summon_searched.label"
+msgstr "Bring him — and let Captain Hale strip the hall first"
+
+msgid "data.chapter_choice.c0_02.suppress.label"
+msgstr "Send the Marshal's riders to Wickleby"
+
+msgid "data.chapter_choice.c0_03a.go_around.label"
+msgstr "I will send my own clerk"
+
+msgid "data.chapter_choice.c0_03a.take_offer.label"
+msgstr "Keep it in your strongbox — I may want it"
+
+msgid "data.chapter_choice.c0_03l.rebuke.label"
+msgstr "Three years, and you saw nothing"
+
+msgid "data.chapter_choice.c0_03l.thank.label"
+msgstr "Thank him for bringing it"
+
+msgid "data.chapter_choice.c0_03s.burn_it.label"
+msgstr "Burn it with the rest"
+
+msgid "data.chapter_choice.c0_03s.read_it.label"
+msgstr "Read it"
+
+msgid "data.chapter_choice.c0_04a.seal_the_town.label"
+msgstr "Close Wickleby until the payer is found"
+
+msgid "data.chapter_choice.c0_04a.spare_the_hall.label"
+msgstr "No reprisals — find who paid him"
+
+msgid "data.chapter_choice.c0_04s.hear_him.label"
+msgstr "Hear him out"
+
+msgid "data.chapter_choice.c0_04s.hold_him.label"
+msgstr "Safe conduct ends at my door — hold him"
+
+msgid "data.chapter_choice.c0_05.confront.label"
+msgstr "Put it before the whole council"
+
+msgid "data.chapter_choice.c0_05.lock_it.label"
+msgstr "The strongbox — not a word"
+
+msgid "data.chapter_choice.c0_05.ysolde.label"
+msgstr "Send for my cousin first"
+
+msgid "data.chapter_choice.c0_06.accept.label"
+msgstr "Keep the wardenship — show me a better ledger next autumn"
+
+msgid "data.chapter_choice.c0_06.revoke.label"
+msgstr "The granaries answer to the crown from today"
+
+msgid "data.chapter_choice.c0_06.split.label"
+msgstr "Half the keys — the Steward holds the other half"
+
+msgid "data.chapter_choice.c0_07.lend.label"
+msgstr "Open the stores — a valley that cannot stand cannot reap"
+
+msgid "data.chapter_choice.c0_07.refuse.label"
+msgstr "The stores are the crown's"
+
+msgid "data.chapter_choice.c0_07.sell.label"
+msgstr "They may buy it at the market price"
+
+msgid "data.chapter_choice.c0_08.deny.label"
+msgstr "Refuse — they are a society, not a guild"
+
+msgid "data.chapter_choice.c0_08.grant.label"
+msgstr "Grant the charter"
+
+msgid "data.chapter_choice.c0_08.grant_tithe.label"
+msgstr "A charter, and a tenth of it to the crown"
+
+msgid "data.chapter_choice.c0_08s.keep.label"
+msgstr "Grant nothing; he stays where he is"
+
+msgid "data.chapter_choice.c0_08s.release.label"
+msgstr "Release him, and grant the charter"
+
+msgid "data.chapter_choice.c0_08s.try_him.label"
+msgstr "Try him for sedition"
+
+msgid "data.chapter_choice.c0_09.accept.label"
+msgstr "Accept the match and the coffer"
+
+msgid "data.chapter_choice.c0_09.refuse.label"
+msgstr "Refuse — she is not a coin"
+
+msgid "data.chapter_choice.c0_09.turn_it.label"
+msgstr "Take the treaty, and name the sickle at the foot of the tallies"
+
+msgid "data.chapter_choice.c0_10.copies.label"
+msgstr "Send a fair copy of the ledger to every lord in the valley"
+
+msgid "data.chapter_choice.c0_10.march.label"
+msgstr "The Marshal rides"
+
+msgid "data.chapter_choice.c0_10.treat.label"
+msgstr "Treat with him"
+
+msgid "data.chapter_choice.c0_11h.read.label"
+msgstr "Read it out — every column"
+
+msgid "data.chapter_choice.c0_11h.steward.label"
+msgstr "Let the Steward read it to the council without me"
+
+msgid "data.chapter_choice.c0_11h.walk.label"
+msgstr "Walk the fields first; the figures will keep"
+
+msgid "data.chapter_choice.c0_11t.read.label"
+msgstr "Read it out — every column"
+
+msgid "data.chapter_choice.c0_11t.steward.label"
+msgstr "Let the Steward read it to the council without me"
+
+msgid "data.chapter_choice.c0_11t.walk.label"
+msgstr "Walk the fields first; the figures will keep"
+
+msgid "data.chapter_choice.c0_12.nothing.label"
+msgstr "There is nothing left to settle"
+
+msgid "data.chapter_choice.c0_12.settle.label"
+msgstr "Settle it between us"
+
+msgid "data.chapter_choice.c0_12.show.label"
+msgstr "Put it on the table in the morning"
+
+msgid "data.chapter_choice.c0_13.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_14.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_15.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_16.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.war_01.blame.label"
+msgstr "Blame the Marshal for the fall"
+
+msgid "data.chapter_choice.war_01.rally.label"
+msgstr "Rally the council — the towns that stand will be held"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.event_choice.ev_01.accept.label"
+msgstr "Accept them with thanks"
+
+msgid "data.event_choice.ev_01.feast.label"
+msgstr "Feast the court on them tonight"
+
+msgid "data.event_choice.ev_01.refuse.label"
+msgstr "Decline curtly"
+
+msgid "data.event_choice.ev_02.compliment.label"
+msgstr "Compliment it publicly"
+
+msgid "data.event_choice.ev_02.ignore.label"
+msgstr "Say nothing"
+
+msgid "data.event_choice.ev_02.investigate.label"
+msgstr "Have the Steward investigated"
+
+msgid "data.event_choice.ev_03.allow.label"
+msgstr "Allow it"
+
+msgid "data.event_choice.ev_03.forbid.label"
+msgstr "Forbid it"
+
+msgid "data.event_choice.ev_03.wrestle.label"
+msgstr "Decree it be settled by wrestling before the whole court"
+
+msgid "data.event_choice.ev_04.church.label"
+msgstr "Give it to the church as a curiosity"
+
+msgid "data.event_choice.ev_04.keep.label"
+msgstr "Keep it"
+
+msgid "data.event_choice.ev_04.strangle.label"
+msgstr "Strangle it"
+
+msgid "data.event_choice.ev_05.channels.label"
+msgstr "Send it through channels"
+
+msgid "data.event_choice.ev_05.hang.label"
+msgstr "Hang the reeve by sundown, unexamined"
+
+msgid "data.event_choice.ev_05.hear.label"
+msgstr "Hear her now"
+
+msgid "data.event_choice.ev_06.borrow.label"
+msgstr "Borrow from church stores"
+
+msgid "data.event_choice.ev_06.buy.label"
+msgstr "Buy grain abroad"
+
+msgid "data.event_choice.ev_06.ration.label"
+msgstr "Ration through winter"
+
+msgid "data.event_choice.ev_07.hire.label"
+msgstr "Hire the bandits as toll-keepers"
+
+msgid "data.event_choice.ev_07.patrols.label"
+msgstr "Fund road patrols"
+
+msgid "data.event_choice.ev_07.tariff.label"
+msgstr "Raise the tariff to pay for patrols"
+
+msgid "data.event_choice.ev_08.burn.label"
+msgstr "Burn it publicly"
+
+msgid "data.event_choice.ev_08.eat.label"
+msgstr "Eat it at a feast to show contempt for superstition"
+
+msgid "data.event_choice.ev_08.scholars.label"
+msgstr "Send it to the scholars"
+
+msgid "data.event_choice.ev_09.builder_pays.label"
+msgstr "Make the builder eat the cost"
+
+msgid "data.event_choice.ev_09.inquiry.label"
+msgstr "Order a full inquiry"
+
+msgid "data.event_choice.ev_09.rebuild.label"
+msgstr "Rebuild quietly, ask nothing"
+
+msgid "data.event_choice.ev_10.arrest.label"
+msgstr "Arrest him"
+
+msgid "data.event_choice.ev_10.debate.label"
+msgstr "Debate him yourself, in public"
+
+msgid "data.event_choice.ev_10.ignore.label"
+msgstr "Ignore him"
+
+msgid "data.event_choice.ev_11.half.label"
+msgstr "Keep half as a salvage fee"
+
+msgid "data.event_choice.ev_11.keep_all.label"
+msgstr "Keep it all"
+
+msgid "data.event_choice.ev_11.return.label"
+msgstr "Return it"
+
+msgid "data.event_choice.ev_12.claim.label"
+msgstr "Crown claims the mine"
+
+msgid "data.event_choice.ev_12.split.label"
+msgstr "Split the proceeds"
+
+msgid "data.event_choice.ev_12.waive.label"
+msgstr "Waive the crown's share entirely"
+
+msgid "data.event_choice.ev_13.endorse.label"
+msgstr "Endorse it publicly"
+
+msgid "data.event_choice.ev_13.laugh.label"
+msgstr "Laugh it off at dinner"
+
+msgid "data.event_choice.ev_13.suppress.label"
+msgstr "Suppress it"
+
+msgid "data.event_choice.ev_14.arrange.label"
+msgstr "Arrange it"
+
+msgid "data.event_choice.ev_14.counter.label"
+msgstr "Counter-offer a lesser cousin"
+
+msgid "data.event_choice.ev_14.decline.label"
+msgstr "Decline gracefully"
+
+msgid "data.event_choice.ev_15.hire.label"
+msgstr "Hire him for the ceremonies you hate"
+
+msgid "data.event_choice.ev_15.ignore.label"
+msgstr "Ignore it"
+
+msgid "data.event_choice.ev_15.punish.label"
+msgstr "Punish him"
+
+msgid "data.event_choice.ev_16.prayers.label"
+msgstr "Call for prayers"
+
+msgid "data.event_choice.ev_16.scholars.label"
+msgstr "Commission the scholars to chart it"
+
+msgid "data.event_choice.ev_16.silent.label"
+msgstr "Say nothing and let it pass"
+
+msgid "data.event_choice.ev_17.huntsmen.label"
+msgstr "Let the huntsmen handle it"
+
+msgid "data.event_choice.ev_17.paperwork.label"
+msgstr "You were never in danger, because you skipped the hunt for paperwork"
+
+msgid "data.event_choice.ev_17.stand.label"
+msgstr "Stand and take it"
+
+msgid "data.event_choice.ev_18.default.label"
+msgstr "Default"
+
+msgid "data.event_choice.ev_18.pay.label"
+msgstr "Pay in full"
+
+msgid "data.event_choice.ev_18.renegotiate.label"
+msgstr "Renegotiate the terms"
+
+msgid "data.event_choice.ev_19.exile.label"
+msgstr "Exile the child abroad"
+
+msgid "data.event_choice.ev_19.monastery.label"
+msgstr "Leave him to the monastery watched"
+
+msgid "data.event_choice.ev_19.ward.label"
+msgstr "Take the child as a ward"
+
+msgid "data.event_choice.ev_20.cancel.label"
+msgstr "Cancel the custom"
+
+msgid "data.event_choice.ev_20.hold.label"
+msgstr "Hold it"
+
+msgid "data.event_choice.ev_20.hold_throne.label"
+msgstr "Hold it, but you stay on the throne"
+
+msgid "data.event_choice.ev_21.fire.label"
+msgstr "Fire it before the court"
+
+msgid "data.event_choice.ev_21.found.label"
+msgstr "Fund a second foundry"
+
+msgid "data.event_choice.ev_21.shelve.label"
+msgstr "Call it a costly toy"
+
+msgid "data.event_choice.ev_22.dismiss.label"
+msgstr "Send them on their way"
+
+msgid "data.event_choice.ev_22.patron.label"
+msgstr "Take them under your patronage"
+
+msgid "data.event_choice.ev_22.school.label"
+msgstr "Let them teach at the cathedral school"
+
+msgid "data.event_choice.ev_23.grant.label"
+msgstr "Grant the charter"
+
+msgid "data.event_choice.ev_23.refuse.label"
+msgstr "Refuse; the seal is the crown's"
+
+msgid "data.event_choice.ev_23.terms.label"
+msgstr "Grant it at a price"
+
+msgid "data.event_choice.ev_24.grain.label"
+msgstr "Open the granaries"
+
+msgid "data.event_choice.ev_24.wait.label"
+msgstr "Say it will pass"
+
+msgid "data.event_choice.ev_24.watch.label"
+msgstr "Send the watch in"
+
+msgid "data.event_choice.ev_25.forbid.label"
+msgstr "Forbid it as idle waste"
+
+msgid "data.event_choice.ev_25.host.label"
+msgstr "Host it and give the prize"
+
+msgid "data.event_choice.ev_25.small.label"
+msgstr "Allow it, at their own cost"
+
+msgid "data.event_choice.ev_26.haggle.label"
+msgstr "Haggle, as one gentleman to another"
+
+msgid "data.event_choice.ev_26.leave.label"
+msgstr "Let him stay where he is"
+
+msgid "data.event_choice.ev_26.pay.label"
+msgstr "Pay the ransom in full"
+
+msgid "data.event_choice.ev_27.charge.label"
+msgstr "Bind them to the muster-roll"
+
+msgid "data.event_choice.ev_27.gifts.label"
+msgstr "Give each a gift of harness"
+
+msgid "data.event_choice.ev_27.words.label"
+msgstr "Take the oaths and give your thanks"
+
+msgid "data.event_choice.ev_28.accept.label"
+msgstr "Accept a lighter host"
+
+msgid "data.event_choice.ev_28.horse.label"
+msgstr "Subsidise the heavy horse"
+
+msgid "data.event_choice.ev_28.pay.label"
+msgstr "Pay the archers their arrears"
+
+msgid "data.event_choice.ev_29.accept.label"
+msgstr "Accept the gift and the friendship"
+
+msgid "data.event_choice.ev_29.decline.label"
+msgstr "Thank them and send it back"
+
+msgid "data.event_choice.ev_29.inspect.label"
+msgstr "Accept it, and take it apart"
+
+msgid "data.event_choice.ev_30.challenge.label"
+msgstr "Meet the challenge at the border"
+
+msgid "data.event_choice.ev_30.ransom.label"
+msgstr "Offer a ransom for the captive"
+
+msgid "data.event_choice.ev_30.refuse.label"
+msgstr "Send the herald away unanswered"
 
 msgid "data.flow.supply_line.label"
 msgstr "the supply lines"
@@ -5307,6 +5937,9 @@ msgstr "{Town} tops it up"
 
 msgid "ui.battle.agreements"
 msgstr "Battlefield agreements\n{agreements}"
+
+msgid "ui.battle.choice_gold"
+msgstr "{choice} — {gold} gold"
 
 msgid "ui.battle.command_at"
 msgstr "Command at {place}"
