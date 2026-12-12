@@ -97,7 +97,7 @@ func test_a_march_drawn_for_two_pencils_two_drafts_with_their_supply_town() -> v
 	var codes: Array = []   # two land units on the laid sheet that may march
 	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
-		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and ArmyOrderChecks.refusal(session, screen.orders().drafting, "ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
 	assert_eq(codes.size(), 2)
@@ -146,7 +146,7 @@ func test_a_regiment_unticked_on_the_confirm_stays() -> void:
 	var codes: Array = []   # two land units on the laid sheet that may march
 	for q: Dictionary in WarRoom.on_sheet(session.kernel.data, session.kernel.state, view.sheet_index(), view.drawn()):
 		var reg := Units.row(session.kernel.data, String(q["code"]), session.kernel.state)
-		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and screen.orders()._refusal("ARMY_MARCH", String(q["code"])) == "":
+		if not bool(q["naval"]) and ArmyRoute.base_pace_km(session.kernel.data, reg) > 0 and ArmyOrderChecks.refusal(session, screen.orders().drafting, "ARMY_MARCH", String(q["code"])) == "":
 			codes.append(String(q["code"]))
 	codes = codes.slice(0, 2)
 	var start := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, codes[0], session.kernel.state))
