@@ -201,7 +201,7 @@ a reason in the `TickReport`.
 
 ## 7. Subsystems
 
-Grouped by domain; one line each. The big files are `data_repository`, `action_system`, `ledger_resolvers`,
+Grouped by domain; one line each. The big files are `data_repository`, `action_system`,
 `battle_groups`, `map_objects`, `map_manors`, `enemy_ai`, `courier_system`.
 
 | Domain | Files | Responsibility |
@@ -213,7 +213,7 @@ Grouped by domain; one line each. The big files are `data_repository`, `action_s
 | Events and story | `event_system`, `event_effects`, `trigger_dsl`, `story_source`, `location_system` | random events (`RANDOM_EVENTS.md`), locations |
 | Territory and map | `map_ownership`, `map_geometry`, `map_terrain`, `map_index`, `map_coords`, `elevation`, `road_graph`, `name_forge`, `azgaar_json`, `map_objects` | who holds what; map math |
 | Manors and economy | `map_manors`, `manor_names`, `manor_economy`, `manor_bars`, `realm_economy`, `map_economy`, `industry_system`, `workshop_system`, `market_system`, `town_stores` | production, taxes, trade, stores |
-| Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers`, `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
+| Governance and LEDGER | `governance`, `audit_writer`, `ledger`, `ledger_resolvers` (the readers' dispatch, memo, properties, instances and names), `ledger_links` (the links), `ledger_flows` (supply, industry and trade), `ledger_cards` | who runs a flow, skims, audits; the ledger's ontology |
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |

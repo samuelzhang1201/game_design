@@ -341,7 +341,7 @@ func test_an_empty_seat_draws_a_vacant_tie() -> void:
 
 ## I3: an unknown flow has no instances and no books, and says so.
 func test_an_unknown_flow_has_no_instances_and_no_books() -> void:
-	assert_eq(LedgerResolvers.instances_of_flow(data, s, "moat"), [])
+	assert_eq(LedgerFlows.instances_of_flow(data, s, "moat"), [])
 	assert_eq(AuditWriter.facts(data, s, "moat"), [])
 
 ## M7: a fresh snapshot never reads a plan memoised before it began.
