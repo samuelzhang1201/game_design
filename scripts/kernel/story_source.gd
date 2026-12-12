@@ -38,20 +38,50 @@ const DOCUMENTS: Array[Dictionary] = [
 ## event_id -> scene text, over every document. Empty when the files are
 ## absent: a missing document is not a crash, and the coverage tests turn it
 ## into a loud failure.
-static func load_all_scenes() -> Dictionary:
+static func load_all_scenes(root: String = "res://") -> Dictionary:
 	var out: Dictionary = {}
 	for doc: Dictionary in DOCUMENTS:
-		out.merge(load_scenes(String(doc["path"]), String(doc["heading"]),
+		out.merge(load_scenes(in_root(String(doc["path"]), root), String(doc["heading"]),
 			String(doc["id"])))
 	return out
 
 ## event_id -> the title from its heading, over every document.
-static func load_all_titles() -> Dictionary:
+static func load_all_titles(root: String = "res://") -> Dictionary:
 	var out: Dictionary = {}
 	for doc: Dictionary in DOCUMENTS:
-		out.merge(load_titles(String(doc["path"]), String(doc["heading"]),
+		out.merge(load_titles(in_root(String(doc["path"]), root), String(doc["heading"]),
 			String(doc["id"])))
 	return out
+
+
+## A story document's path under `root`: the English one under "res://", a
+## language's under "res://locale/<lang>/" (I18N.md §4, "Prose").
+static func in_root(path: String, root: String) -> String:
+	return path if root == "res://" else root + path.trim_prefix("res://")
+
+
+## The root of a language's prose.
+static func locale_root(lang: String) -> String:
+	return "res://locale/%s/" % lang
+
+
+## A story document in `lang` when that language has one, else the English.
+static func path_for(path: String, lang: String) -> String:
+	var own := in_root(path, locale_root(lang))
+	return own if lang != "" and FileAccess.file_exists(own) else path
+
+
+## An event's title as the kernel hands it on: a message naming the event,
+## which Words words in the current language; `fallback` when the story
+## documents give the event no title.
+static func title_of(repo: DataRepository, event_id: String, fallback: Variant) -> Variant:
+	return Msg.make("story.title", {"story_title": event_id}) if repo.event_titles.has(event_id) else fallback
+
+
+## An event's scene as the kernel hands it on: a message naming the event, or
+## "" when the story documents hold none.
+static func scene_of(repo: DataRepository, event_id: String) -> Variant:
+	return Msg.make("story.scene", {"story_scene": event_id}) if repo.event_scenes.has(event_id) else ""
 
 static func load_scenes(path: String = DEFAULT_PATH,
 		heading: String = HEADING_PREFIX, id_prefix: String = ID_PREFIX) -> Dictionary:

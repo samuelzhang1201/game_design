@@ -5925,6 +5925,12 @@ msgstr "Spy report, {ago}"
 msgid "sighting.with_men"
 msgstr "{line} — about {men} men"
 
+msgid "story.scene"
+msgstr "{story_scene}"
+
+msgid "story.title"
+msgstr "{story_title}"
+
 msgid "supply.refill.fed_from"
 msgstr "{Town}'s stores are empty: it is fed from {from}"
 

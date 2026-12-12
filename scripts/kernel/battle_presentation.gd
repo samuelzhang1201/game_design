@@ -60,7 +60,7 @@ static func snapshot(repo: DataRepository, state: GameState, realm: String) -> D
 		var receipt: Dictionary = record.get("receipt", {})
 		out["reports"].append({"token": token, "battle_id": int(record.get("battle_id", -1)),
 			"day": int(record.get("day", 0)), "received_day": int(record["received_day"]),
-			"lines": [Msg.make("battle.report_line", {"title": repo.event_titles.get(String(record.get("event_id", "")), Msg.make("battle.title.report")),
+			"lines": [Msg.make("battle.report_line", {"title": StorySource.title_of(repo, String(record.get("event_id", "")), Msg.make("battle.title.report")),
 				"choice": record["selected"], "reason": receipt.get("reason", "")})]})
 	return out
 
@@ -139,8 +139,8 @@ static func decision(repo: DataRepository, state: GameState, pending: Dictionary
 		var record: Dictionary = state.battle_events.get(out["token"], {})
 		var id := String(record.get("event_id", ""))
 		out["event_id"] = id
-		out["title"] = repo.event_titles.get(id, Msg.make("battle.title.decision"))   # a data title, or a message
-		out["scene"] = String(repo.event_scenes.get(id, ""))
+		out["title"] = StorySource.title_of(repo, id, Msg.make("battle.title.decision"))   # a data title, or a message
+		out["scene"] = StorySource.scene_of(repo, id)
 		out["art_key"] = String(repo.battle_events.get(id, {}).get("art_key", ""))
 		out["options"] = BattleEvents.choices_for(repo, state, record)
 	return out

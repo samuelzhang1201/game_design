@@ -210,7 +210,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 	out["events"] = []
 	for row: Dictionary in record.get("events", []):
 		if row.has("event_id") and row.get("side", "") == side:
-			out.events.append({"event_id": row.event_id, "title": repo.event_titles.get(String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "receipt": row.get("receipt", {}).duplicate(true)})
+			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
 			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")})
 	out["prisoners"] = []

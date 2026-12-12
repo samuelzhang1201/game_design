@@ -39,7 +39,7 @@ func voice_event(ev: Dictionary, state: GameState, data: DataRepository, cb: Cal
 static func scene_text(ev: Dictionary, state: GameState, data: DataRepository) -> String:
 	var id := String(ev.get("event_id", ""))
 	if data.event_scenes.has(id):
-		return String(data.event_scenes[id])
+		return Words.story_scene(data, id)
 	# Legacy saves and hand-built test fixtures may carry a title_key whose
 	# line still lives in templates.csv; fall back to it before giving up.
 	var key := String(ev.get("title_key", ""))

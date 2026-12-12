@@ -348,7 +348,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				for effect: Dictionary in receipt_row.get("effects", []):
 					if effect.has("metric"):
 						text = Msg.make("letter.battle_event.metric", {"text": text, "metric": String(effect.metric).capitalize(), "delta_signed": int(effect.get("delta", 0))})
-				facts.append(MissiveLog.words(String(e.token), repo.event_titles.get(String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
+				facts.append(MissiveLog.words(String(e.token), StorySource.title_of(repo, String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
 				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), letter_words("battle_start",
 					{"att": _battle_names(repo, e["att"]), "def": _battle_names(repo, e["def"]),

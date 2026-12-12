@@ -16,6 +16,7 @@ const RIGHT_ID := "you"
 ## the file is absent.
 static func segments(data: DataRepository, path: String = PATH) -> Array:
 	var out: Array = []
+	path = StorySource.path_for(path, TranslationServer.get_locale())
 	if not FileAccess.file_exists(path):
 		return out
 	var side := ""
