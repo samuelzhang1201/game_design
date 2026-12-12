@@ -3241,3 +3241,32 @@ before and after.
 - `MapObjects.<f>` for a moved function is `MapCards.<f>` / `MapRegiments.<f>`; run the
   script from #595 with `objects.json`.
 
+## Split 8 — `action_system.gd`: the validators
+
+**Date:** 2026-12-12. Issue #595 (the design note for the instance classes recorded there first).
+
+`ActionSystem` is an instance callers hold (`engine.actions`), with hundreds of
+`actions.validate(…)` sites, so its entry points stay and keep dispatching:
+`validate`, `validate_place`, `execute`, `gold_cost`, the courier helpers and the
+prisoner commands (902 of 1,409 lines). The per-kind checks behind them moved to the
+static class `ActionValidators`, each taking the repository first (524 lines):
+`validate_king_move`, `validate_king_follow`, `validate_king_safe_departure`,
+`validate_army`, `place_refusal`, `validate_army_task`, `validate_task`,
+`validate_battle_order`, `validate_formation`, `validate_stance`, `validate_supply`,
+`validate_law`, `validate_manor`, the warrants (`task_warrant`, `battle_warrant`) and
+replays (`task_replay`, `army_task_replay`, `battle_replay`), `manor_of`,
+`goods_trade_gold`, `at_market`, `fee_for` — the underscore dropped, since
+`ActionSystem` calls them.
+
+`BattlePresentation` reached the instance's private `_battle_warrant` and `_fee_for`;
+it calls `ActionValidators.battle_warrant` / `fee_for` now. The move was made by a
+script (attached to #595) that turns each method static with `data` first and adds
+`data` to every call. `test_message_guard`'s validator scan reads both files.
+`execute` (one 450-line `match`) stays whole. `tools/state_golden.gd -- --days 20`
+prints the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- A call to a moved `_validate_*` or helper inside `ActionSystem` is
+  `ActionValidators.<name without underscore>(data, …)`.
+
