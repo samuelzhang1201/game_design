@@ -23,7 +23,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Dictio
 		result["kind"] = "retreat"
 		result["reason"] = Msg.make("battle.reason.withdrawal_first")
 		return result
-	var standing: Variant = BattleGroups.standing_off(repo, state, battle, unit)
+	var standing: Variant = BattleDeployment.standing_off(repo, state, battle, unit)
 	if not Msg.is_blank(standing):
 		return {"kind": "hold", "task_id": "", "standoff": true, "reason": standing}
 	var record := current(state, unit)

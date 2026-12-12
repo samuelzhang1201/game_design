@@ -44,7 +44,7 @@ func _fixture() -> Dictionary:
 func test_received_flank_walks_to_side_and_turning_removes_actual_benefit() -> void:
 	var f := _fixture()
 	f.repo.balance["battle_deploy_step_m"] = 50
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(Units.at_m(f.repo, f.state, f.a).y, BASE.y, "pending task retains ordinary deployment")
 	Play.place(f.repo, f.state, f.a, BASE, ArmySystem.ORDER_STANDBY)
 	assert_true(BattleGroups.follow_anchor(f.repo, f.state, f.battle, f.a))
@@ -55,7 +55,7 @@ func test_received_flank_walks_to_side_and_turning_removes_actual_benefit() -> v
 		f.state.tick = 1 + (day - 1) / 30
 		f.state.day = 1 + (day - 1) % 30
 		var from := Units.at_m(f.repo, f.state, f.a)
-		BattleGroups.deploy_day(f.repo, f.state, f.battle)
+		BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 		var to := Units.at_m(f.repo, f.state, f.a)
 		assert_lte(from.distance_squared_to(to), 2500, "at most 50 real metres per day")
 		assert_ne(to, BASE + Vector2i(1000, 0), "never the target centre")
@@ -66,13 +66,13 @@ func test_received_flank_walks_to_side_and_turning_removes_actual_benefit() -> v
 	assert_false(BattleFormation.context(f.repo, f.state, f.battle, "def", f.enemy).flanked, "same contact now lies directly ahead")
 	var at := Units.at_m(f.repo, f.state, f.a)
 	f.state.day += 1
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), at, "contact commits the approach; no automatic circling")
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "again", "unit": f.a, "battle_id": 9477,
 		"task": "flank", "target_unit": f.enemy}).status, "pending")
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "again").status, "received")
 	f.state.day += 1
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), at, "synonymous receipt preserves committed contact")
 	assert_false(BattleFormation.context(f.repo, f.state, f.battle, "def", f.enemy).flanked)
 	f.state.battles.clear()
@@ -172,10 +172,10 @@ func test_actual_day_delivery_json_and_retry_preserve_integer_approach() -> void
 	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE + Vector2i(0, -50))
 	var before: Dictionary = f.state.to_dict()
 	var battle := BattleSystem.battle_by_id(f.state, 9477)
-	BattleGroups.deploy_day(f.repo, f.state, battle)
+	BattleDeployment.deploy_day(f.repo, f.state, battle)
 	# DayResolution publishes a candidate; always use its current battle object.
 	var after: Dictionary = f.state.to_dict()
-	BattleGroups.deploy_day(f.repo, f.state, battle)
+	BattleDeployment.deploy_day(f.repo, f.state, battle)
 	assert_eq(f.state.to_dict(), after)
 	assert_ne(before, after)
 
@@ -186,7 +186,7 @@ func test_deep_wedge_approach_ends_at_actual_side_group_contact() -> void:
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "flank").status, "received")
 	for day: int in range(11, 21):
 		f.state.day = day
-		BattleGroups.deploy_day(f.repo, f.state, f.battle)
+		BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_gt(BattleGroups.engaged_counts(f.repo, f.state, f.battle, f.a, f.enemy).x, 0)
 	assert_true(BattleFormation.context(f.repo, f.state, f.battle, "def", f.enemy).flanked)
 
@@ -251,9 +251,9 @@ func test_visible_moving_column_facing_comes_from_observed_displacement() -> voi
 func test_old_battle_task_cannot_turn_groups_in_a_new_battle() -> void:
 	var f := _fixture()
 	assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "flank").status, "received")
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	f.state.day += 1
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(BattleTaskSystem.current(f.state, f.a).flank.phase, "contact")
 	f.battle.id = 9478
 	f.state.regiments[f.a].facing_deg = 180
@@ -293,7 +293,7 @@ func test_flank_interrupts_unfinished_charge_but_preserves_regroup_obligation() 
 		assert_eq(BattleTaskSystem.deliver_task(f.repo, f.state, "flank").status, "received")
 		var entry: Dictionary = f.state.regiments[f.a]
 		entry["charge"] = {"phase": phase, "runup_m": 600}
-		BattleGroups.deploy_day(f.repo, f.state, f.battle)
+		BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 		if phase == "approach":
 			assert_false(entry.has("charge"), "interrupted run-up is not banked through a flank task")
 		else:

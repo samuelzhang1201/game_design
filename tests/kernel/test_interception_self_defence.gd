@@ -89,7 +89,7 @@ func test_new_battle_does_not_replace_flank_with_side_attack_or_deployment() -> 
 	assert_eq(action.kind, "hold", "an interception battlefield cannot inherit its side attack")
 	assert_eq(action.task_id, "flank")
 	assert_false(action.has("pursuit_target"))
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE)
 	assert_eq(BattleTaskSystem.current(f.state, f.a).request.target_unit, f.target)
 
@@ -98,7 +98,7 @@ func test_search_exhaustion_cancellation_and_withdrawal_never_resume_old_flank()
 	f.state.unit_tasks[f.a].orders.flank.status = "search_failed"
 	f.state.unit_tasks[f.a].orders.flank.reason = "The finite search found nothing"
 	assert_eq(BattleRounds.unit_action(f.repo, f.state, f.battle, f.a).kind, "hold")
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_eq(Units.at_m(f.repo, f.state, f.a), BASE)
 	f.state.battles.clear()
 	f.state.day += 1
@@ -202,7 +202,7 @@ func test_real_field_encounter_pauses_task_and_keeps_known_target_geometry() -> 
 
 func test_delivered_replacement_owns_the_unit_after_interception_clears() -> void:
 	var f := _fixture()
-	BattleGroups.deploy_day(f.repo, f.state, f.battle)
+	BattleDeployment.deploy_day(f.repo, f.state, f.battle)
 	assert_true(BattleTaskSystem.current(f.state, f.a).get("obstruction", {}).get("active", false))
 	assert_eq(BattleTaskSystem.issue_task(f.repo, f.state, {"id": "defend", "unit": f.a,
 		"battle_id": 9478, "task": "defend"}).status, "pending")

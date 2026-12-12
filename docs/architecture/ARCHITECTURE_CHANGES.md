@@ -3121,3 +3121,26 @@ reader outside the memo's own functions now goes through `memo_active`, `memo_ha
   a moved `_reader` drops its underscore; run the script from #595 with `ledger.json`.
 - Code outside `ledger_resolvers.gd` reads the memo through its public functions.
 
+## Split 4 — `battle_groups.gd` by responsibility
+
+**Date:** 2026-12-12. Issue #595.
+
+`BattleGroups` (1,134 lines) keeps a unit's groups: their sizes, layout, refresh,
+placement and motion, and how many are engaged (457 lines). The rest moved, unchanged,
+by the script in #595:
+
+| Class | Public functions now there |
+|---|---|
+| `BattleGroupMigration` | `migrate_size`, `migrate_geometry`, `onto_ground`, `overlapping`, `relayout` |
+| `BattleDeployment` | `deployment_axis`, `deployment`, `standoff_back`, `standoff_on`, `standing_off`, `meeting`, `line_offset_m`, `deploy_day` |
+
+`BattleGroupGeometry` is read-only legacy geometry, so the migration did not join it.
+Three helpers another class now calls are public (`overlapping`, `relayout`,
+`deployment_axis`). `test_message_guard`'s diagnostics list covers the two new files.
+`tools/state_golden.gd -- --days 20` prints the same hashes before and after.
+
+### Breaking changes for anyone with work in progress
+
+- `BattleGroups.<f>` for a moved function is `<Class>.<f>` (the table); run the script
+  from #595 with `groups.json`, or rename from the table.
+

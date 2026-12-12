@@ -202,7 +202,7 @@ a reason in the `TickReport`.
 ## 7. Subsystems
 
 Grouped by domain; one line each. The big files are `data_repository`, `action_system`,
-`battle_groups`, `map_objects`, `map_manors`, `enemy_ai`, `courier_system`.
+`map_objects`, `map_manors`, `enemy_ai`, `courier_system`.
 
 | Domain | Files | Responsibility |
 |---|---|---|
@@ -217,7 +217,7 @@ Grouped by domain; one line each. The big files are `data_repository`, `action_s
 | Laws and development | `law_system`, `law_effects`, `development_system` | decrees, their effects, development axes |
 | Armies | `army_system` (the roster, the month), `army_stores` (supplies, morale), `army_terrain` (where a unit stands), `army_power`, `army_route` (place, order, route, pace), `army_march` (the march day), `units`, `army_split`, `army_ground`, `army_groups`, `army_conduct`, `forage`, `desertion`, `hazards`, `camp_system`, `march_route`, `march_path`, `march_plan`, `march_clearance`, `unit_gait`, `king_system` | units, marching, camps, conduct, the king |
 | Personnel | `military_cohort`, `unit_roster`, `military_roster`, `military_commanders`, `military_population`, `military_quality`, `military_index`, `military_bootstrap`, `military_reorganization`, `military_migration`, `recruitment_system`, `town_militia` | the personnel ledger: cohorts, rosters, commanders, enlistment, the living cap |
-| Battles | `battle_system` (a battle's life), `battle_rounds` (the arithmetic), `battle_contacts` (how battles begin), `battle_retreat` (how a side leaves), `battle_groups`, `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
+| Battles | `battle_system` (a battle's life), `battle_rounds` (the arithmetic), `battle_contacts` (how battles begin), `battle_retreat` (how a side leaves), `battle_groups` (groups laid out and moved), `battle_deployment` (how the sides stand), `battle_group_migration` (older saves' groups, groups put onto ground), `battle_group_geometry`, `battle_formation`, `battle_strength`, `battle_matchup`, `battle_charge`, `battle_ranged`, `battle_rules`, `battle_merge`, `battle_command`, `battle_orders`, `battle_events`, `battle_report`, `battle_presentation`, `battle_task_system`, `army_tasks`, `task_coverage` | contact, rounds, losses, orders and tasks, reports |
 | Prisoners | `prisoner_system`, `prisoner_disposition`, `prisoner_communications`, `prisoner_burden` | custody, proposals, ransom and release |
 | Sieges and raids | `siege_system`, `siege_record`, `siege_blockade`, `siege_tactics`, `raid_system`, `defeat_system` | sieges, raids, lost towns |
 | Enemy | `enemy_ai` | the raider hosts' minds |

@@ -131,7 +131,7 @@ static func exits(repo: DataRepository, state: GameState, b: Dictionary, rout: S
 		var other := "def" if side == "att" else "att"
 		for code: String in codes:
 			# A unit still standing off was not in the round: its odds and rout are not its own.
-			var out_of_round := not Msg.is_blank(BattleGroups.standing_off(repo, state, b, code))
+			var out_of_round := not Msg.is_blank(BattleDeployment.standing_off(repo, state, b, code))
 			var why := exit_why(repo, state, code, side, "none" if out_of_round else rout,
 				1000 if out_of_round else (odds if side == "att" else 1000 - odds))
 			if TownMilitia.town_of(state, code) != "" \
