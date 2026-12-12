@@ -94,7 +94,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 	if side == "" or rows.is_empty() or not Units.can_fight(repo, state, code) \
 			or bool(Units.record(state, code).get("captured", false)):
 		return out
-	if not Msg.is_blank(BattleGroups.standing_off(repo, state, battle, code)):
+	if not Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)):
 		return out   # out of the round: it neither shoots nor shoots back
 	var action := BattleRounds.unit_action(repo, state, battle, code)
 	var in_melee := touching(repo, battle, code, state)
@@ -143,7 +143,7 @@ static func counts(repo: DataRepository, state: GameState, battle: Dictionary, c
 			if not self_defence and not returning and (not inside or (designated != "" and designated != foe)):
 				continue
 			if not Units.can_fight(repo, state, foe) or bool(Units.record(state, foe).get("captured", false)) \
-					or not Msg.is_blank(BattleGroups.standing_off(repo, state, opponents, foe)):
+					or not Msg.is_blank(BattleDeployment.standing_off(repo, state, opponents, foe)):
 				continue
 			var legal := BattleRules.legal_actions(repo, state, int(battle["id"]), side, code, foe)
 			if not opposing_battle.is_empty():

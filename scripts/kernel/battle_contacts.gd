@@ -473,7 +473,7 @@ static func prepare_day(repo: DataRepository, state: GameState) -> Array:
 	for battle: Dictionary in state.battles:
 		BattleRules.freeze(repo, state, battle)
 		BattleFormation.ensure(battle)
-		BattleGroups.deploy_day(repo, state, battle)
+		BattleDeployment.deploy_day(repo, state, battle)
 		BattleGroups.refresh(repo, state, battle)
 	events.append_array(BattleMerge.day(repo, state))
 	BattleRetreat.withdraw_homeward(repo, state, events)

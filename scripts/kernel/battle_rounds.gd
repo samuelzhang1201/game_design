@@ -59,7 +59,7 @@ static func unit_action(repo: DataRepository, state: GameState, battle: Dictiona
 ## they neither deal nor take a round (spec 2026-12-03-battle-standoff-and-lanes-design.md).
 static func participants(repo: DataRepository, state: GameState, battle: Dictionary, side: String) -> Array:
 	return (battle[side] as Array).filter(func(code: String) -> bool:
-		return Msg.is_blank(BattleGroups.standing_off(repo, state, battle, code)))
+		return Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)))
 
 
 static func attack_supply(repo: DataRepository, bite: int) -> int:

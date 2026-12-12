@@ -200,7 +200,7 @@ func test_legacy_deployment_frontage_keeps_the_saved_group_size() -> void:
 		f.state.regiments[code].x_m = 1000
 		f.state.regiments[code].y_m = 0
 	var before := SaveLoad.state_hash(f.state)
-	var targets := BattleGroups.deployment(f.repo, f.state, battle)
+	var targets := BattleDeployment.deployment(f.repo, f.state, battle)
 	var ys := [targets[f.code].y, targets[other].y]
 	ys.sort()
 	# Saved y20..60 plus1m radii gives42m occupied widths;100m gap gives envelope centres+/-71.
