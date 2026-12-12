@@ -55,7 +55,7 @@ func _ready() -> void:
 	(%Deploy as WarDeployScroll).withdrawn.connect(func() -> void:
 		_deploy_leaving = false   # Not yet: the player stays in the room
 		_deploy_then = Callable())
-	%BackToTable.pressed.connect(func() -> void: _view.leave_board())
+	%BackToTable.pressed.connect(func() -> void: _view.board.leave())
 	_view.board_entered.connect(_show_board_chrome.bind(true))
 	_view.board_left.connect(_show_board_chrome.bind(false))
 	_view.piece_selected.connect(_on_piece)
@@ -186,7 +186,7 @@ func _show_board_chrome(on: bool) -> void:
 ## Whether the camera faces the easel's board (or is flying to it): the
 ## letters on it count as seen (GameRoot.missive_board_shown).
 func facing_board() -> bool:
-	return visible and _view != null and _view.board_mode() in ["to_board", "board"]
+	return visible and _view != null and _view.board.mode in ["to_board", "board"]
 
 
 func board_screen() -> MissiveScreen:
@@ -215,7 +215,7 @@ func _build_board() -> void:
 	_board_screen.set_board_only(true)
 	_board_screen.visible = true
 	_board_screen.note_chosen.connect(_on_note)
-	_view.set_board_texture(_board_vp.get_texture())
+	_view.board.set_texture(_board_vp.get_texture())
 	_view.board_clicked.connect(_push_board_click)
 	_view.board_hovered.connect(_push_board_hover)
 
@@ -256,17 +256,17 @@ func refresh_board() -> void:
 ## pause menu, which takes it in its own _unhandled_input).
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if visible and key != null and _view.board_mode() == "table" and _plans.key(key):
+	if visible and key != null and _view.board.mode == "table" and _plans.key(key):
 		get_viewport().set_input_as_handled()
 		return
 	if not visible or key == null or not key.pressed or key.keycode != KEY_ESCAPE:
 		return
-	if _view.board_mode() == "table" and _folio.visible:
+	if _view.board.mode == "table" and _folio.visible:
 		_folio.close()
 		get_viewport().set_input_as_handled()
 		return
-	if _view.board_mode() == "board" or _view.board_mode() == "to_board":
-		_view.leave_board()
+	if _view.board.mode == "board" or _view.board.mode == "to_board":
+		_view.board.leave()
 		get_viewport().set_input_as_handled()
 
 
@@ -462,7 +462,7 @@ func _process(_delta: float) -> void:
 		(%Deploy as WarDeployScroll).refresh()
 		refresh_board()
 	if _board_vp != null:
-		var want := SubViewport.UPDATE_ALWAYS if visible and _view.board_visible() else SubViewport.UPDATE_DISABLED
+		var want := SubViewport.UPDATE_ALWAYS if visible and _view.board.visible() else SubViewport.UPDATE_DISABLED
 		if _board_vp.render_target_update_mode != want:
 			_board_vp.render_target_update_mode = want
 
@@ -525,7 +525,7 @@ func _make_way() -> void:
 			room = left + 236.0 <= (%KeySlip as Control).position.x - 8.0
 	slip.offset_left = left
 	slip.offset_right = left + 236.0
-	slip.visible = room and _view.board_mode() == "table"
+	slip.visible = room and _view.board.mode == "table"
 
 
 ## A blue arrow drawn for the selected regiments (spec 2026-10-08-war-room-

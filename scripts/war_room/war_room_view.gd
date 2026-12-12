@@ -106,19 +106,17 @@ var supply_preview := PackedVector2Array():
 @onready var _pieces: WarPieces = %Pieces
 @onready var _plan_pieces: WarPlanPieces = %PlanPieces
 @onready var _pennants: WarPennants = %Pennants
-@onready var _board: MeshInstance3D = %BoardPanel
 @onready var _marker: Node3D = %Marker
-@onready var _supply: MeshInstance3D = %SupplyFlow
-@onready var _supply_broken: MeshInstance3D = %SupplyBroken   # FRONT lines, dark dashed
+## What the view and its components share (WarRoomViewState); the easel's
+## board and the supply roads are components.
+var st := WarRoomViewState.new()
+var board: WarRoomBoard
+var supply_marks: WarSupplyMarks
 
-var _repo: DataRepository
 var _state_fn: Callable
 var _paused_fn: Callable
 var _drawn_fn: Callable   # -> {code: pack px} where the 3D map draws each regiment (bind)
 var _rig := WarCamera.new()
-var _sheet := -1
-var _rect := Rect2()
-var _table_w := 1.4
 var _depth := 1.0
 var _heights := PackedFloat32Array()
 var _nx := 2
@@ -139,32 +137,24 @@ var _pointer := WarRoomPointer.new()
 var _ants_t := 0.0
 var _gestures := WarRoomGestures.new()
 var _hold_size := false
-var _board_mode := "table"      # table, to_board, board, to_table
-var _fly_t := 0.0
-var _fly_from := Transform3D()
-var _table_pose := Transform3D()
-var _board_dist := 1.0
-var _board_offset := Vector2.ZERO
-var _board_dragged := false
-var _board_press := Vector2.ZERO
 var _tray: WarTray   # the markers' cells (R11), made at the first lay
 var _tray_nodes := WarTrayNodes.new()
 var _union: Dictionary = {}   # the laid sheet: WarSheets.union of the held cells
-var _supply_routes: Array = []   # the flowing supply roads on this sheet (WarSupplyFlow.routes), read on a state change
-var _broken_routes: Array = []   # the broken (FRONT) ones, drawn dark dashed
 var _space_drag := false   # the left press came with Space held: the drag pans, the plans never see it
 
 
 ## No slip while the camera or the sheet moves, in board mode, or while a
 ## popup or a text box has the input (spec §4.2).
 func hover_allowed() -> bool:
-	if _sheet < 0 or _board_mode != "table" or rolling() or tossing() or aiming or _plan_input.busy():
+	if st.sheet < 0 or board.mode != "table" or rolling() or tossing() or aiming or _plan_input.busy():
 		return false   # aiming: the order's confirm menu stands beside the tip; a stick in hand draws
 	var focus_owner := get_viewport().gui_get_focus_owner()
 	return not (focus_owner is LineEdit or focus_owner is TextEdit)
 
 
 func _ready() -> void:
+	board = WarRoomBoard.new(self, %BoardPanel)
+	supply_marks = WarSupplyMarks.new(self, %SupplyFlow, %SupplyBroken)
 	# two views never share a material or an environment
 	_table.material_override = _table.material_override.duplicate()
 	var env: WorldEnvironment = %Env
@@ -179,7 +169,7 @@ func _ready() -> void:
 ## (the room's pieces stand exactly where the map shows them); a
 ## regiment it does not name stands at WarRoom.believed_position.
 func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_fn := Callable()) -> void:
-	_repo = repo
+	st.repo = repo
 	_state_fn = state_fn
 	_paused_fn = paused_fn
 	_drawn_fn = drawn_fn
@@ -190,7 +180,7 @@ func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_f
 	_pennants.setup(repo, self)
 	_pointer.setup(self, repo, {"hud": %Hud, "plan_hud": %PlanHud, "pieces": _pieces, "pennants": _pennants, "camera": _camera,
 		"arrows": _arrows, "chart": _chart})
-	_table_w = repo.bal("war_table_w_m")
+	st.table_w = repo.bal("war_table_w_m")
 	_rig.distance = repo.bal("war_cam_distance_m")
 	_rig.pitch_near_deg = repo.bal("war_cam_pitch_near_deg")
 	_rig.pitch_mid_deg = repo.bal("war_cam_pitch_mid_deg")
@@ -215,11 +205,11 @@ func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_f
 ## The graphics tier (spec §1): the view renders at window px x its render
 ## scale, with its MSAA and anisotropy (graphics_quality.csv, as the 3D map).
 func set_tier(tier: String) -> void:
-	var row := Map3DQuality.row(_repo, tier)
+	var row := Map3DQuality.row(st.repo, tier)
 	_render_scale = Map3DQuality.num(row, "render_scale")
 	if is_node_ready():
 		Map3DEnvironment.apply_viewport_quality(_viewport, row)
-		WarRoomLights.apply_tier(_repo, candles(), row)
+		WarRoomLights.apply_tier(st.repo, candles(), row)
 		WarRoomLights.apply_sun_tier(get_node_or_null(^"%Sun") as DirectionalLight3D, (%Env as WorldEnvironment).environment, row)
 		_fit_viewport()
 
@@ -239,7 +229,7 @@ func camera_rig() -> WarCamera:
 
 
 func sheet_index() -> int:
-	return _sheet
+	return st.sheet
 
 
 func state() -> GameState:
@@ -258,7 +248,7 @@ func drawn() -> Dictionary:
 ## Where a regiment's piece stands, pack px: the map's drawn spot, else the
 ## kernel's believed one.
 func position_of(code: String) -> Vector2:
-	return WarRoom.believed_position(_repo, state(), Units.row(_repo, code, state()), drawn())
+	return WarRoom.believed_position(st.repo, state(), Units.row(st.repo, code, state()), drawn())
 
 
 ## The lettering face is handed in by the screen (UiPalette's body_italic
@@ -274,7 +264,7 @@ func set_caps_font(f: Font) -> void:
 
 ## The plans changed (the screen hears plans_changed): only the plan layer is redrawn.
 func refresh_plans() -> void:
-	if _sheet >= 0:
+	if st.sheet >= 0:
 		_paint_intel(_table.get_active_material(0) as ShaderMaterial)
 		_plan_pieces.update(state())
 		_plan_input.redraw_live()
@@ -292,7 +282,7 @@ func hide_plan_stroke(id: String) -> void:
 		return
 	_plan_hidden = id
 	_plan_key_shown = -1   # the layer on the table no longer matches
-	if _sheet >= 0:
+	if st.sheet >= 0:
 		_paint_intel(_table.get_active_material(0) as ShaderMaterial)
 
 
@@ -319,7 +309,7 @@ func lettering() -> Font:
 
 
 func sheet_rect() -> Rect2:
-	return _rect
+	return st.rect
 
 
 func window_scale() -> float:
@@ -339,7 +329,7 @@ func _fit_viewport() -> void:
 		return
 	var s := window_scale()
 	_viewport.size = Vector2i(maxi(1, int(size.x * s)), maxi(1, int(size.y * s)))
-	if _repo != null:
+	if st.repo != null:
 		_pointer.redraw()   # the HUD's lines are screen px: a new size moves every one of them
 
 
@@ -361,7 +351,7 @@ func set_active(on: bool) -> void:
 		_inks.trim(1)  # and only the laid sheet's ink kept
 	if on:
 		_fit_viewport()
-		if _sheet >= 0 and _repo != null:
+		if st.sheet >= 0 and st.repo != null:
 			_update_detail()   # reopened at a near lean: the patch is drawn again
 
 
@@ -369,55 +359,55 @@ func set_active(on: bool) -> void:
 ## (WarSheets.union, R11): the relief, its ink, the camera framed on it.
 ## `index` is the lead (sheet_index); a marker stands on it (WarTray.hold).
 func lay_sheet(index: int) -> void:
-	var all := WarSheets.series(_repo)
+	var all := WarSheets.series(st.repo)
 	if index < 0 or index >= all.size():
 		return
 	_ensure_tray()
 	if not tossing():
 		_tray.hold(index)
-	_sheet = index
-	_union = WarSheets.union(_repo, _tray.held() if _tray.slot_of(index) >= 0 else [index])
-	_rect = _union["rect"]
-	_table_w = WarRoomTable.width_for(_repo, _union)
-	_depth = WarRoomTable.depth_m(_rect, _table_w)
+	st.sheet = index
+	_union = WarSheets.union(st.repo, _tray.held() if _tray.slot_of(index) >= 0 else [index])
+	st.rect = _union["rect"]
+	st.table_w = WarRoomTable.width_for(st.repo, _union)
+	_depth = WarRoomTable.depth_m(st.rect, st.table_w)
 	# the grid budget stands on the sheet's longer side, as the ink's does
-	_nx = maxi(2, roundi(_repo.bal("war_relief_grid") * minf(1.0, _rect.size.x / _rect.size.y)))
-	_nz = WarRoomTable.rows_for(_rect, _nx)
+	_nx = maxi(2, roundi(st.repo.bal("war_relief_grid") * minf(1.0, st.rect.size.x / st.rect.size.y)))
+	_nz = WarRoomTable.rows_for(st.rect, _nx)
 	# the build's own heights (WarBake: what Terrain3D was built from), else the
 	# pack's relief bitmap, else flat (spec 2026-10-02-war-room-v2 §2.4)
-	var bake := WarBake.of(_repo)
-	var raw := bake.heights(_rect, _nx, _nz) if bake != null \
-		else (WarRoomTable.raw_heights(_repo, _relief, _rect, _nx, _nz) if _relief != null else WarRoomTable.flat(_nx, _nz))
+	var bake := WarBake.of(st.repo)
+	var raw := bake.heights(st.rect, _nx, _nz) if bake != null \
+		else (WarRoomTable.raw_heights(st.repo, _relief, st.rect, _nx, _nz) if _relief != null else WarRoomTable.flat(_nx, _nz))
 	# the relief stands on the tapered field (the collar lies flat); the contours
 	# and the shore keep the true one
-	_heights = WarRoomTable.clamp_sea(WarRoomTable.taper_collar(raw, _nx, _nz, _rect, _union.get("cell", _rect)))
-	_y_scale = WarRoomTable.table_y(_repo, _rect, _table_w, 1.0)
-	var shore := WarRoomTable.shore_share(_repo, raw, _nx, _nz, _table_w, _depth)
-	_table.mesh = WarRoomTable.build_mesh(WarRoomTable.clamp_sea(raw), _nx, _nz, _table_w, _depth, _y_scale, raw, shore, _heights)
+	_heights = WarRoomTable.clamp_sea(WarRoomTable.taper_collar(raw, _nx, _nz, st.rect, _union.get("cell", st.rect)))
+	_y_scale = WarRoomTable.table_y(st.repo, st.rect, st.table_w, 1.0)
+	var shore := WarRoomTable.shore_share(st.repo, raw, _nx, _nz, st.table_w, _depth)
+	_table.mesh = WarRoomTable.build_mesh(WarRoomTable.clamp_sea(raw), _nx, _nz, st.table_w, _depth, _y_scale, raw, shore, _heights)
 	var mat := _table.get_active_material(0) as ShaderMaterial
 	mat.set_shader_parameter("intel_tex", null)   # no sheet wears another's intelligence (final review I2)
 	mat.set_shader_parameter("plan_tex", null)    # nor another's plans
 	mat.set_shader_parameter("fine_tex", null)
 	mat.set_shader_parameter("detail_on", 0.0)
 	_detail_state = {}
-	WarRoomMaterial.bind(mat, _repo, _union, _table_w, _depth)
-	_rig.bounds = Rect2(-_table_w * 0.5, -_depth * 0.5, _table_w, _depth)
+	WarRoomMaterial.bind(mat, st.repo, _union, st.table_w, _depth)
+	_rig.bounds = Rect2(-st.table_w * 0.5, -_depth * 0.5, st.table_w, _depth)
 	_rig.target = Vector3.ZERO
 	_rig.yaw_deg = 0.0
-	_rig.distance = _repo.bal("war_cam_distance_m")
-	_apply_camera()
+	_rig.distance = st.repo.bal("war_cam_distance_m")
+	apply_camera()
 	if not _chart_built:
 		_chart_built = true
-		WarRoomWall.build_chart(_chart, _repo, lettering())
+		WarRoomWall.build_chart(_chart, st.repo, lettering())
 		var wall_map := get_node_or_null(^"%WallMap") as MeshInstance3D
 		if wall_map != null:
-			WarRoomWall.build_wall_map(wall_map, _repo)
-	WarRoomWall.lay_arrows(_arrows, _repo, _tray, index, _table_w, _depth, lettering())
+			WarRoomWall.build_wall_map(wall_map, st.repo)
+	WarRoomWall.lay_arrows(_arrows, st.repo, _tray, index, st.table_w, _depth, lettering())
 	_tray_nodes.sync(_tray)
 	_pieces.rebuild(state())
 	_plan_pieces.rebuild(state())
 	_pennants.rebuild(state(), true)
-	_read_supply()
+	supply_marks.read()
 	_pointer.redraw()
 	_plan_input.keep_on_sheet()
 	if _selected != "" and not _selected in _plan_input.sel:
@@ -433,18 +423,18 @@ func lay_sheet(index: int) -> void:
 ## progress is not interrupted. A sheet no marker holds takes one first
 ## (WarTray.hold); the same lead over the same cells lays nothing.
 func swap_to(index: int) -> void:
-	if index < 0 or index >= WarSheets.series(_repo).size() or _swap.active() or tossing():
+	if index < 0 or index >= WarSheets.series(st.repo).size() or _swap.active() or tossing():
 		return   # a toss in flight decides the next sheet (final review I1)
 	_ensure_tray()
 	_tray.hold(index)
 	_tray_nodes.sync(_tray)
-	if index == _sheet and sheet_key() == String(WarSheets.union(_repo, _tray.held()).get("key", "")):
+	if index == st.sheet and sheet_key() == String(WarSheets.union(st.repo, _tray.held()).get("key", "")):
 		return
 	sheet_rolling.emit()
-	if _sheet < 0 or not is_processing():
+	if st.sheet < 0 or not is_processing():
 		lay_sheet(index)
 		return
-	_swap.start(index, _repo)
+	_swap.start(index, st.repo)
 
 
 func _process(delta: float) -> void:
@@ -454,23 +444,23 @@ func _process(delta: float) -> void:
 	if not hover_allowed():
 		if _dwell.clear():
 			hover_cleared.emit()
-	elif _dwell.step(delta, _repo.bal("war_hover_delay_s")):
+	elif _dwell.step(delta, st.repo.bal("war_hover_delay_s")):
 		var at := _dwell.at
 		var pk := pack_at(at)
 		var piece := piece_under(at)
-		var plan := "" if piece != "" else _plan_pieces.pick(_camera, window_scale(), at, _repo.bal("war_pick_px"))
+		var plan := "" if piece != "" else _plan_pieces.pick(_camera, window_scale(), at, st.repo.bal("war_pick_px"))
 		if piece != "":
 			piece_hovered.emit(piece, at)   # its combat figures
 		elif plan != "":
 			plan_hovered.emit(plan, at)   # a supposed piece: its men on this ground (the same slip)
-		elif pk.x >= 0.0 and WarRoomPicks.nearest(_pennants.screen_hits(_camera, window_scale()), at, _repo.bal("war_pick_px")) == "":
+		elif pk.x >= 0.0 and WarRoomPicks.nearest(_pennants.screen_hits(_camera, window_scale()), at, st.repo.bal("war_pick_px")) == "":
 			ground_hovered.emit(pk, at)
-	if _board_mode == "table" and not rolling():
+	if board.mode == "table" and not rolling():
 		_ants_t += delta
 		(%Hud as WarHud).set_phase(_ants_t)   # the intel hints' marching ants
-	var flying := _step_board(delta)
-	if not flying and (_rig.step(delta, _repo.bal("war_cam_north_s")) or key_pan(delta)):
-		_apply_camera()
+	var flying := board.step(delta)
+	if not flying and (_rig.step(delta, st.repo.bal("war_cam_north_s")) or key_pan(delta)):
+		apply_camera()
 	if not _swap.active():
 		return
 	if _swap.step(delta):
@@ -479,8 +469,8 @@ func _process(delta: float) -> void:
 	_pieces.visible = not _swap.active()   # the pieces, pennants and supply lines are put away while a sheet rolls
 	_pennants.visible = _pieces.visible
 	_plan_pieces.visible = _pieces.visible
-	_supply.visible = _pieces.visible
-	_supply_broken.visible = _pieces.visible
+	supply_marks.flow.visible = _pieces.visible
+	supply_marks.broken.visible = _pieces.visible
 
 
 func tossing() -> bool:
@@ -494,13 +484,13 @@ func tossing() -> bool:
 ## cells' box would pass war_tray_max cells) and the cells are laid once it
 ## lands. Ignored mid-toss or mid-roll.
 func toss_to(index: int) -> void:
-	if tossing() or rolling() or index < 0 or index >= WarSheets.series(_repo).size():
+	if tossing() or rolling() or index < 0 or index >= WarSheets.series(st.repo).size():
 		return
 	_ensure_tray()
 	if _tray.slot_of(index) >= 0:
 		if _tray.put_back(index):
 			_tray_nodes.sync(_tray)
-			sheet_requested.emit(_tray.newest() if index == _sheet else _sheet)
+			sheet_requested.emit(_tray.newest() if index == st.sheet else st.sheet)
 		return
 	var slot := _tray.take(index)
 	if slot >= 0:
@@ -511,10 +501,10 @@ func toss_to(index: int) -> void:
 ## moves one cell that way (WarTray.shift, the count unchanged) and the cells
 ## are laid. Ignored mid-toss or mid-roll.
 func shift_toward(sheet: int) -> void:
-	if tossing() or rolling() or _sheet < 0:
+	if tossing() or rolling() or st.sheet < 0:
 		return
 	_ensure_tray()
-	if _tray.shift(_tray.cell_of(sheet) - _tray.cell_of(_sheet)):
+	if _tray.shift(_tray.cell_of(sheet) - _tray.cell_of(st.sheet)):
 		_tray_nodes.sync(_tray)
 		sheet_requested.emit(sheet)
 
@@ -529,10 +519,10 @@ func _ensure_tray() -> void:
 			nodes.append(m)
 	if nodes.is_empty():
 		nodes.append(_marker)
-	_tray = WarTray.of(_repo, nodes.size())
+	_tray = WarTray.of(st.repo, nodes.size())
 	for i in range(_tray.max_slots, nodes.size()):
 		nodes[i].visible = false   # more markers than war_tray_max: the extra stay put away
-	_tray_nodes.setup(_repo, _chart, nodes.slice(0, _tray.max_slots))
+	_tray_nodes.setup(st.repo, _chart, nodes.slice(0, _tray.max_slots))
 
 
 ## The sheets the markers stand on, oldest first.
@@ -557,135 +547,13 @@ func sheet_key() -> String:
 
 ## The laid sheet's width on the oak (WarRoomTable.width_for).
 func table_width() -> float:
-	return _table_w
-
-
-func board_mode() -> String:
-	return _board_mode
-
-
-## The easel's panel shows `tex` (the board-only MissiveScreen's viewport).
-func set_board_texture(tex: Texture2D) -> void:
-	var mat := (_board.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-	mat.albedo_texture = tex
-	_board.material_override = mat
-
-
-func _board_size() -> Vector2:
-	return (_board.mesh as QuadMesh).size
-
-
-## True when any of the panel (its centre or a corner) is in view, or the
-## camera is the board's (the screen renders the board's viewport only then:
-## a board half in view must not show black).
-func board_visible() -> bool:
-	if _board_mode != "table":
-		return true
-	var half := _board_size() * 0.5
-	var view := Rect2(Vector2.ZERO, size)
-	for c: Vector2 in [Vector2.ZERO, Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(-half.x, half.y), half]:
-		var p := _board.global_transform * Vector3(c.x, c.y, 0.0)
-		if not _camera.is_position_behind(p) and view.has_point(_camera.unproject_position(p) / window_scale()):
-			return true
-	return false
-
-
-func _board_pose() -> Transform3D:
-	return WarBoard.pose(_board.global_transform, _board_dist, _board_offset)
-
-
-## Fly the camera to the easel's board (spec §1.3); the table's pose is kept
-## for the flight back.
-func enter_board() -> void:
-	if _board_mode != "table":
-		return
-	# the HUD's marks are screen px of the TABLE's view: none of them (the
-	# selection's rings, the pennants' dashes, the pencils) hangs over the
-	# board while the camera is away
-	(%Hud as CanvasItem).visible = false
-	(%PlanHud as CanvasItem).visible = false   # the drafts' pencils and the live strokes too
-	_table_pose = _camera.transform
-	_fly_from = _table_pose
-	_board_dist = _repo.bal("war_board_distance_m")
-	_board_offset = Vector2.ZERO
-	_fly_t = 0.0
-	_board_mode = "to_board"
-	board_entered.emit()
-
-
-func leave_board() -> void:
-	if _board_mode != "board" and _board_mode != "to_board":
-		return
-	_fly_from = _camera.transform
-	_fly_t = 0.0
-	_board_mode = "to_table"
-
-
-## One frame of a flight; true while the camera belongs to the board.
-func _step_board(delta: float) -> bool:
-	if _board_mode == "to_board" or _board_mode == "to_table":
-		_fly_t += delta / maxf(_repo.bal("war_board_fly_s"), 0.01)
-		var to := _board_pose() if _board_mode == "to_board" else _table_pose
-		_camera.transform = WarBoard.fly(_fly_from, to, _fly_t)
-		if _fly_t >= 1.0:
-			if _board_mode == "to_table":
-				_board_mode = "table"
-				(%Hud as CanvasItem).visible = true
-				(%PlanHud as CanvasItem).visible = true
-				_apply_camera()   # the marks redrawn where the table's view puts them
-				board_left.emit()
-				return false
-			_board_mode = "board"
-		return true
-	return _board_mode == "board"
-
-
-func _board_uv(screen_px: Vector2) -> Vector2:
-	var s := screen_px * window_scale()
-	return WarBoard.uv_of(_board.global_transform, _board_size(), _camera.project_ray_origin(s), _camera.project_ray_normal(s))
-
-
-## Input while the board holds the camera: a left click (not a drag) on the
-## panel is the board's, the wheel leans, a left drag pans in its plane.
-func _board_input(event: InputEvent) -> void:
-	accept_event()
-	if _board_mode != "board":
-		return
-	var mb := event as InputEventMouseButton
-	var mm := event as InputEventMouseMotion
-	if mb != null and mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		var step := _repo.bal("war_cam_zoom_step")
-		_board_dist = clampf(_board_dist * (1.0 / step if mb.button_index == MOUSE_BUTTON_WHEEL_UP else step),
-			_repo.bal("war_board_min_m"), _repo.bal("war_board_max_m"))
-		_camera.transform = _board_pose()
-	elif mm != null and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT):
-		if mm.position.distance_to(_board_press) > _repo.bal("war_click_slop_px"):
-			_board_dragged = true   # past the slop a press is a pan, not a click
-		if _board_dragged:
-			_board_offset = WarBoard.clamp_offset(_board_offset + Vector2(-mm.relative.x, mm.relative.y)
-				* _board_dist * _repo.bal("war_pan_drag_speed"), _board_size())
-			_camera.transform = _board_pose()
-	elif mm != null:
-		var uv := _board_uv(mm.position)
-		if uv.x >= 0.0:
-			board_hovered.emit(uv)
-	elif mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
-		var uv := _board_uv(mb.position)
-		if mb.pressed:
-			_board_dragged = false
-			_board_press = mb.position
-			if uv.x >= 0.0:
-				board_clicked.emit(uv, mb)
-		else:
-			# the release always reaches the board, so its button is never left
-			# held; a pan's lands off the board, where no note fires (review I1)
-			board_clicked.emit(Vector2(-1, -1) if _board_dragged else uv, mb)
+	return st.table_w
 
 
 ## WASD / arrows pan the room (spec 2026-10-02-war-room-v2 §1.1), never while
 ## a text box (the council's talk box) has the focus; true when it moved.
 func key_pan(delta: float) -> bool:
-	if _sheet < 0 or not is_visible_in_tree():
+	if st.sheet < 0 or not is_visible_in_tree():
 		return false
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus is LineEdit or focus is TextEdit:
@@ -693,7 +561,7 @@ func key_pan(delta: float) -> bool:
 	var dir := WarRoomGestures.key_dir()
 	if dir == Vector2.ZERO:
 		return false
-	_rig.pan_view(dir * _rig.distance * _repo.bal("war_key_pan_screens_per_s") * delta)
+	_rig.pan_view(dir * _rig.distance * st.repo.bal("war_key_pan_screens_per_s") * delta)
 	return true
 
 
@@ -701,14 +569,14 @@ func key_pan(delta: float) -> bool:
 func _finish_swap() -> void:
 	if _swap.active():
 		_swap.cancel()
-		if _swap.to != _sheet or sheet_key() != String(WarSheets.union(_repo, _tray.held()).get("key", "")):
+		if _swap.to != st.sheet or sheet_key() != String(WarSheets.union(st.repo, _tray.held()).get("key", "")):
 			lay_sheet(_swap.to)   # cut before its midpoint
 	_table.scale = Vector3.ONE
 	_pieces.visible = true
 	_plan_pieces.visible = true
 	_pennants.visible = true
-	_supply.visible = true
-	_supply_broken.visible = true
+	supply_marks.flow.visible = true
+	supply_marks.broken.visible = true
 
 
 ## The laid sheet's intelligence layer onto the table's material (redrawn only
@@ -721,7 +589,7 @@ var _ink_busy := 0   # sheet ink draws in flight: the intel layer waits (one ink
 
 
 func _paint_intel(mat: ShaderMaterial) -> void:
-	if mat == null or _sheet < 0:
+	if mat == null or st.sheet < 0:
 		return
 	if _intel_busy or _ink_busy > 0:
 		_intel_again = true   # run again once the draw in flight is done
@@ -729,7 +597,7 @@ func _paint_intel(mat: ShaderMaterial) -> void:
 	_intel_busy = true
 	var laid := _union
 	var sheet := sheet_key()
-	var tex := await _inks.intel_for(_repo, state(), laid, _ink_viewport, _ink, lettering(),
+	var tex := await _inks.intel_for(st.repo, state(), laid, _ink_viewport, _ink, lettering(),
 		func() -> bool: return is_inside_tree() and sheet == sheet_key())
 	if tex != null and sheet == sheet_key():
 		mat.set_shader_parameter("intel_tex", tex)
@@ -737,7 +605,7 @@ func _paint_intel(mat: ShaderMaterial) -> void:
 	# 2026-10-07-war-room-annotations-and-planning-pieces §2.5)
 	var key := WarPlanInk.cache_key(state(), sheet)
 	var plan_off := _plan_hidden
-	var plan := await _inks.plan_for(_repo, state(), laid, _ink_viewport, _ink, lettering(), _caps,
+	var plan := await _inks.plan_for(st.repo, state(), laid, _ink_viewport, _ink, lettering(), _caps,
 		func() -> bool: return is_inside_tree() and sheet == sheet_key(), plan_off)
 	_intel_busy = false
 	if plan != null and sheet == sheet_key():
@@ -755,11 +623,11 @@ func _paint_ink(mat: ShaderMaterial) -> void:
 	var laid := _union
 	var sheet := sheet_key()
 	_ink_busy += 1
-	var tex := await _inks.texture_for(_repo, state(), laid, _ink_viewport, _ink, lettering(),
+	var tex := await _inks.texture_for(st.repo, state(), laid, _ink_viewport, _ink, lettering(),
 		func() -> bool: return is_inside_tree() and sheet == sheet_key())
 	if tex != null:
 		mat.set_shader_parameter("ink_tex", tex)
-	var fine := await _inks.fine_for(_repo, state(), laid, _ink_viewport, _ink, lettering(),
+	var fine := await _inks.fine_for(st.repo, state(), laid, _ink_viewport, _ink, lettering(),
 		func() -> bool: return is_inside_tree() and sheet == sheet_key())
 	_ink_busy -= 1
 	if fine != null and sheet == sheet_key():
@@ -769,18 +637,18 @@ func _paint_ink(mat: ShaderMaterial) -> void:
 		_paint_intel(_table.get_active_material(0) as ShaderMaterial)
 
 
-func _apply_camera() -> void:
+func apply_camera() -> void:
 	_camera.transform = _rig.transform()
 	_plan_input.redraw_live()   # the live stroke and the handles follow the table
 	if _dwell.clear():   # the ground under the pointer moved: the slip goes, the rest restarts
 		hover_cleared.emit()
-	if _repo != null:
+	if st.repo != null:
 		_pieces.set_camera_distance(_rig.distance)
 		_plan_pieces.set_camera_distance(_rig.distance)
 		var mat := _table.get_active_material(0) as ShaderMaterial
 		if mat != null:
-			mat.set_shader_parameter("contour_m", WarNear.contour_m(_repo, _rig.distance))
-			mat.set_shader_parameter("fine_alpha", WarNear.fine_alpha(_repo, _rig.distance))
+			mat.set_shader_parameter("contour_m", WarNear.contour_m(st.repo, _rig.distance))
+			mat.set_shader_parameter("fine_alpha", WarNear.fine_alpha(st.repo, _rig.distance))
 			_update_detail()
 		_pointer.redraw()
 	camera_moved.emit()
@@ -792,8 +660,8 @@ func _apply_camera() -> void:
 ## level, rect or ownership key turns.
 func _update_detail() -> void:
 	var mat := _table.get_active_material(0) as ShaderMaterial
-	var lvl := WarDetailInk.level(_repo, _rig.distance)
-	if lvl == 0 or _sheet < 0:
+	var lvl := WarDetailInk.level(st.repo, _rig.distance)
+	if lvl == 0 or st.sheet < 0:
 		mat.set_shader_parameter("detail_on", 0.0)
 		if not _detail_state.is_empty():   # leaning out: the patch's render target given back, unbound
 			mat.set_shader_parameter("detail_tex", null)
@@ -801,38 +669,37 @@ func _update_detail() -> void:
 		_detail_state = {}
 		return
 	# pack px the view spans (units_per_px is in the pack's own measure)
-	var view_px := Vector2(size) * units_per_px() / maxf(float(_repo.map_info.get("distance_scale", "1")), 0.0001)
-	var centre := WarRoomTable.from_table(_rect, _table_w, Vector2(_rig.target.x, _rig.target.z))
-	var now := {"level": lvl, "rect": WarDetailInk.patch_rect(_repo, _rect, centre, view_px),
+	var view_px := Vector2(size) * units_per_px() / maxf(float(st.repo.map_info.get("distance_scale", "1")), 0.0001)
+	var centre := WarRoomTable.from_table(st.rect, st.table_w, Vector2(_rig.target.x, _rig.target.z))
+	var now := {"level": lvl, "rect": WarDetailInk.patch_rect(st.repo, st.rect, centre, view_px),
 		"key": WarSheetInk.cache_key(state(), sheet_key())}
 	if not WarDetailInk.needs_redraw(_detail_state, now):
 		return
 	_detail_state = now
 	var r: Rect2 = now["rect"]
 	var vp: SubViewport = %DetailViewport
-	var w := int(_repo.bal("war_detail_texture_px"))
+	var w := int(st.repo.bal("war_detail_texture_px"))
 	vp.size = Vector2i(w, maxi(1, ceili(w * r.size.y / r.size.x)))
-	var ink_k := _rect.size.x / r.size.x * float(w) / float(WarRoomInk.tex_size(_repo, _rect).x)
+	var ink_k := st.rect.size.x / r.size.x * float(w) / float(WarRoomInk.tex_size(st.repo, st.rect).x)
 	var widths := {}
 	for k: String in WarRoomInk.INK_PX:
-		widths[k] = _repo.bal("war_ink_%s_px" % k) * ink_k
+		widths[k] = st.repo.bal("war_ink_%s_px" % k) * ink_k
 	for k: String in WarRoomInk.INK_RATIOS:
-		widths[k] = _repo.bal("war_ink_%s" % k)
-	widths["mark"] = _repo.bal("war_mark_px") * ink_k
-	widths["mark_reach_alpha"] = _repo.bal("war_mark_reach_alpha")
-	widths["mark_reach"] = _repo.bal("war_mark_reach_px") * ink_k
+		widths[k] = st.repo.bal("war_ink_%s" % k)
+	widths["mark"] = st.repo.bal("war_mark_px") * ink_k
+	widths["mark_reach_alpha"] = st.repo.bal("war_mark_reach_alpha")
+	widths["mark_reach"] = st.repo.bal("war_mark_reach_px") * ink_k
 	var row := _union
-	(%DetailInk as WarInkPainter).paint(WarSheetInk.strokes(_repo, state(), row, w, WarBake.of(_repo), r),
-		_repo.war_palette, widths, lettering())
+	(%DetailInk as WarInkPainter).paint(WarSheetInk.strokes(st.repo, state(), row, w, WarBake.of(st.repo), r),
+		st.repo.war_palette, widths, lettering())
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_settle_detail(vp)
 	mat.set_shader_parameter("detail_tex", vp.get_texture())
-	mat.set_shader_parameter("detail_uv", Vector4((r.position.x - _rect.position.x) / _rect.size.x,
-		(r.position.y - _rect.position.y) / _rect.size.y, (r.end.x - _rect.position.x) / _rect.size.x,
-		(r.end.y - _rect.position.y) / _rect.size.y))
-	mat.set_shader_parameter("detail_feather", _repo.bal("war_detail_feather"))
+	mat.set_shader_parameter("detail_uv", Vector4((r.position.x - st.rect.position.x) / st.rect.size.x,
+		(r.position.y - st.rect.position.y) / st.rect.size.y, (r.end.x - st.rect.position.x) / st.rect.size.x,
+		(r.end.y - st.rect.position.y) / st.rect.size.y))
+	mat.set_shader_parameter("detail_feather", st.repo.bal("war_detail_feather"))
 	mat.set_shader_parameter("detail_on", 1.0)
-
 
 
 ## After the frame that draws the patch, the viewport is set aside explicitly:
@@ -846,10 +713,10 @@ func _settle_detail(vp: SubViewport) -> void:
 ## The pack's own measure (map_info distance_scale per pack px) one screen px
 ## of this view spans at the camera's target: the margin's scale bar (spec §2).
 func units_per_px() -> float:
-	if _sheet < 0 or _repo == null:
+	if st.sheet < 0 or st.repo == null:
 		return 0.0
-	return units_per_px_at(_rig.distance, _camera.fov, size.y, _rect.size.x, _table_w,
-		float(_repo.map_info.get("distance_scale", "1")))
+	return units_per_px_at(_rig.distance, _camera.fov, size.y, st.rect.size.x, st.table_w,
+		float(st.repo.map_info.get("distance_scale", "1")))
 
 
 ## The same, pure: a perspective camera `distance_m` from its target with a
@@ -873,15 +740,15 @@ func lean_to(metres: float, focus_px := Vector2(-1, -1)) -> void:
 		_rig.pan(Vector2.ZERO)   # clamped to the sheet
 	_rig.distance = clampf(metres, _rig.min_distance, _rig.max_distance)
 	_rig.pan(Vector2.ZERO)   # held on the table and inside the room
-	_apply_camera()
+	apply_camera()
 
 
 func y_at(xz: Vector2) -> float:
-	return WarRoomTable.height_at(_heights, _nx, _nz, _table_w, _depth, xz) * _y_scale
+	return WarRoomTable.height_at(_heights, _nx, _nz, st.table_w, _depth, xz) * _y_scale
 
 
 func table_point(pack_px: Vector2) -> Vector3:
-	var xz := WarRoomTable.to_table(_rect, _table_w, pack_px)
+	var xz := WarRoomTable.to_table(st.rect, st.table_w, pack_px)
 	return Vector3(xz.x, y_at(xz), xz.y)
 
 
@@ -903,12 +770,12 @@ func piece_node(code: String) -> Node3D:
 ## mid-push included): code -> Vector2.
 func piece_pack_positions() -> Dictionary:
 	var out: Dictionary = {}
-	if _sheet < 0:
+	if st.sheet < 0:
 		return out
 	for c: Node in _pieces.get_children():
 		if c is Node3D and not c.is_queued_for_deletion():
 			var p := (c as Node3D).position
-			out[String(c.get_meta("code", ""))] = WarRoomTable.from_table(_rect, _table_w, Vector2(p.x, p.z))
+			out[String(c.get_meta("code", ""))] = WarRoomTable.from_table(st.rect, st.table_w, Vector2(p.x, p.z))
 	return out
 
 
@@ -918,15 +785,15 @@ func pack_at(screen_px: Vector2) -> Vector2:
 	var hit := WarRoomTable.ray_hit(_camera.project_ray_origin(s), _camera.project_ray_normal(s), y_at)
 	if hit == Vector3.INF or not _rig.bounds.has_point(Vector2(hit.x, hit.z)):
 		return Vector2(-1, -1)
-	return WarRoomTable.from_table(_rect, _table_w, Vector2(hit.x, hit.z))
+	return WarRoomTable.from_table(st.rect, st.table_w, Vector2(hit.x, hit.z))
 
 
 func refresh() -> void:
-	if _sheet >= 0:
+	if st.sheet >= 0:
 		_paint_intel(_table.get_active_material(0) as ShaderMaterial)
 	_pieces.update(state())
 	_pennants.rebuild(state())
-	_read_supply()
+	supply_marks.read()
 	_pointer.redraw()
 
 
@@ -935,75 +802,7 @@ func refresh() -> void:
 ## pushed, so they follow it.
 func redraw_marks() -> void:
 	_pointer.redraw()
-	_lay_supply()
-
-
-## The flowing supply roads on the laid sheet, found again (the state moved).
-func _read_supply() -> void:
-	_supply_routes = WarSupplyFlow.routes(_repo, state(), _rect) if _sheet >= 0 else []
-	_broken_routes = WarSupplyFlow.routes(_repo, state(), _rect, SupplyLines.FRONT) if _sheet >= 0 else []
-	_lay_supply()
-
-
-## The supply lines' gold ribbons, each ending where its piece stands NOW
-## (mid-push included; one piece a unit), and the broken ones' dashes.
-func _lay_supply() -> void:
-	var at := piece_pack_positions()
-	var ends := {}
-	for r: Dictionary in _supply_routes + _broken_routes:
-		var code := String(r["code"])
-		ends[code] = at[code] if at.has(code) else position_of(code)
-	_lay_broken(ends)
-	if _supply_routes.is_empty():
-		_supply.mesh = null
-		return
-	var lines: Array = []
-	for l: Dictionary in WarSupplyFlow.lines(_supply_routes, ends, _rect):
-		var pts := PackedVector3Array()
-		for p: Vector2 in l["poly"]:
-			pts.append(table_point(p))
-		lines.append(pts)
-	_supply.mesh = WarSupplyFlow.ribbon(lines)
-
-
-## A broken (FRONT) line: dark dashes from its town along
-## the road, stopping war_supply_broken_gap_mm of table short of its piece, a
-## solid tick war_supply_broken_tick_mm each way across where it breaks.
-func _lay_broken(ends: Dictionary) -> void:
-	if _broken_routes.is_empty():
-		_supply_broken.mesh = null
-		return
-	var px_per_m := _rect.size.x / maxf(_table_w, 0.0001)   # pack px a table metre
-	var lines: Array = []
-	var starts: Array = []
-	for l: Dictionary in WarSupplyFlow.broken_lines(_broken_routes, ends, _rect,
-			_repo.bal("war_supply_broken_gap_mm") / 1000.0 * px_per_m, _repo.bal("war_supply_broken_tick_mm") / 1000.0 * px_per_m):
-		var pts := PackedVector3Array()
-		for p: Vector2 in (l["tick"] if l.has("tick") else l["poly"]):
-			pts.append(table_point(p))
-		lines.append(pts)
-		starts.append(-1.0 if l.has("tick") else 0.0)   # the tick runs negative: drawn whole
-	_supply_broken.mesh = WarSupplyFlow.ribbon(lines, starts)
-
-
-## The broken supply lines' mesh now (tests read it).
-func supply_broken_mesh() -> ArrayMesh:
-	return _supply_broken.mesh as ArrayMesh
-
-
-## The broken lines' look (war_supply_broken.tres): the key slip draws its row from it.
-func supply_broken_look() -> ShaderMaterial:
-	return _supply_broken.material_override as ShaderMaterial
-
-
-## The supply lines' look (war_supply_flow.tres): the key slip draws its line from it.
-func supply_look() -> ShaderMaterial:
-	return _supply.material_override as ShaderMaterial
-
-
-## The supply lines' mesh now (tests read it).
-func supply_mesh() -> ArrayMesh:
-	return _supply.mesh as ArrayMesh
+	supply_marks.lay()
 
 
 func selected_army() -> String:
@@ -1031,7 +830,7 @@ func _on_plan_selection() -> void:
 
 
 func _redraw_all() -> void:
-	if _repo != null and is_inside_tree():
+	if st.repo != null and is_inside_tree():
 		_pointer.redraw()
 		_plan_input.redraw_live()
 
@@ -1079,7 +878,7 @@ func click_through(at: Vector2, shift: bool) -> void:
 func piece_under(screen_px: Vector2) -> String:
 	if rolling():
 		return ""
-	return _pieces.pick(_camera, window_scale(), screen_px, _repo.bal("war_pick_px"))
+	return _pieces.pick(_camera, window_scale(), screen_px, st.repo.bal("war_pick_px"))
 
 
 func _ground_under(screen_px: Vector2) -> Vector3:
@@ -1093,12 +892,12 @@ func _ground_under(screen_px: Vector2) -> Vector3:
 func _plan_right_click(at: Vector2) -> void:
 	if aiming or piece_under(at) != "":
 		return
-	var radius := _repo.bal("war_pick_px")
+	var radius := st.repo.bal("war_pick_px")
 	var pid := _plan_pieces.pick(_camera, window_scale(), at, radius)
 	if pid != "":
 		plan_menu_requested.emit(pid, at)
 		return
-	var hit := WarPlanTool.hit(_repo, _plan_input.strokes_on_screen(), at, _plan_input.chosen_id, radius)
+	var hit := WarPlanTool.hit(st.repo, _plan_input.strokes_on_screen(), at, _plan_input.chosen_id, radius)
 	if not hit.is_empty():
 		plan_menu_requested.emit(String(hit["id"]), at)
 		return
@@ -1114,10 +913,10 @@ func _notification(what: int) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if _sheet < 0:
+	if st.sheet < 0:
 		return
-	if _board_mode != "table":
-		_board_input(event)
+	if board.mode != "table":
+		board.input(event)
 		return
 	var down := event as InputEventMouseButton
 	if down != null and down.pressed and down.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
@@ -1138,18 +937,18 @@ func _gui_input(event: InputEvent) -> void:
 	var press := event as InputEventMouseButton
 	if press != null and press.button_index == MOUSE_BUTTON_LEFT and not press.pressed \
 			and not _pointer.empty_press_moved(press.position) and piece_under(press.position) == "" \
-			and _board_uv(press.position).x >= 0.0:
+			and board.uv(press.position).x >= 0.0:
 		_pointer.forget_press()
-		enter_board()
+		board.enter()
 		accept_event()
 		return
 	if event is InputEventMouseMotion:
-		tooltip_text = Words.say(_repo, null, "ui.war.view.study_board") if _board_uv((event as InputEventMouseMotion).position).x >= 0.0 else ""
+		tooltip_text = Words.say(st.repo, null, "ui.war.view.study_board") if board.uv((event as InputEventMouseMotion).position).x >= 0.0 else ""
 		var hm := event as InputEventMouseMotion
 		if hm.button_mask != 0:
 			if _dwell.clear():
 				hover_cleared.emit()
-		elif _dwell.moved(hm.position, _repo.bal("war_hover_still_px")):
+		elif _dwell.moved(hm.position, st.repo.bal("war_hover_still_px")):
 			hover_cleared.emit()
 	var mb := event as InputEventMouseButton
 	var mm := event as InputEventMouseMotion
@@ -1157,10 +956,10 @@ func _gui_input(event: InputEvent) -> void:
 		_pointer.on_left(mb)
 	elif mm != null and not (mm.button_mask & (MOUSE_BUTTON_MASK_MIDDLE | MOUSE_BUTTON_MASK_RIGHT)):
 		_pointer.on_motion(mm)
-	var did := _gestures.handle(event, _rig, _repo, _ground_under, _pointer.empty_press())
+	var did := _gestures.handle(event, _rig, st.repo, _ground_under, _pointer.empty_press())
 	if did == WarRoomGestures.RIGHT_CLICK:
 		_plan_right_click(mb.position)
 		accept_event()
 	elif did == WarRoomGestures.MOVED:
-		_apply_camera()
+		apply_camera()
 		accept_event()

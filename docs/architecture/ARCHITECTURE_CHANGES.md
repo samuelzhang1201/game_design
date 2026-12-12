@@ -3430,3 +3430,26 @@ by a script (attached to #595).
   are `shell.reports.on_new_missives(ids)`, `reports.pending`, `reports.none_waiting`,
   `reports.reset()`.
 
+## Split 14 — `war_room_view.gd`: a shared state and two components
+
+**Date:** 2026-12-12. Issue #595 (Tommy's ruling on the views: a shared state object and components).
+
+`WarRoomView` (1,166 lines) is one node whose parts read the same fields. What the parts
+share about the table now moved into `WarRoomViewState` (`st`: `repo`, `sheet`, `rect`,
+`table_w`), which the view and its components read; two parts with state of their own
+became components the view makes in `_ready`:
+
+| Component | Holds | Was |
+|---|---|---|
+| `WarRoomBoard` (`board`) | the BoardPanel mesh, its mode, the camera's fly to it and back, its drag; `enter`, `leave`, `step`, `input`, `uv`, `visible`, `set_texture`, `mode` | `enter_board`, `leave_board`, `_step_board`, `_board_input`, `_board_uv`, `board_visible`, `set_board_texture`, `board_mode()`, the `_board_*` and fly fields |
+| `WarSupplyMarks` (`supply_marks`) | the SupplyFlow and SupplyBroken meshes and their routes; `read`, `lay`, `flow_mesh`, `flow_look`, `broken_mesh`, `broken_look` | `_read_supply`, `_lay_supply`, `_lay_broken`, `supply_*()` |
+
+The view keeps 965 lines. `_apply_camera` is public (`apply_camera`), since the board
+flies the camera. The move was made by a script (attached to #595).
+
+### Breaking changes for anyone with work in progress
+
+- The view's `_repo`, `_sheet`, `_rect`, `_table_w` are `st.repo`, `st.sheet`, `st.rect`,
+  `st.table_w`; the board's and the supply roads' functions are `view.board.*` and
+  `view.supply_marks.*`.
+
