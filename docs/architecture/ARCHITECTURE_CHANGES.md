@@ -3241,6 +3241,23 @@ before and after.
 - `MapObjects.<f>` for a moved function is `MapCards.<f>` / `MapRegiments.<f>`; run the
   script from #595 with `objects.json`.
 
+## Per-language text 5 — the events' choices
+
+**Date:** 2026-12-12. Issue #596 (step 3c; plan recorded there first).
+
+| Before | After |
+|---|---|
+| an event's and a battle event's choices: the CSV's English, copied into `pending_event` and a battle decision, and a battle choice's reason saved on effects, modifiers and the receipt | mirrored (`data.event_choice.*`, `data.chapter_choice.*`, `data.battle_choice.*`); the kernel hands `DataRepository.authored(row, column)`, so a saved choice or reason keeps its line's key |
+| `OpinionDrift.apply(…, label: String)` | `label: Variant` (a message or text) |
+| `BattleEvents.factors` read a modifier's reason with `String()` | hands it on as given |
+| the battle panel built `"%s — %d gold"` itself | `ui.battle.choice_gold` |
+| the model's prompt named a choice by the pending label | by the choice row's English cell (`PromptBuilder._choice_label`) |
+
+### Breaking changes for anyone with work in progress
+
+- A pending event's choice `label`, and a battle choice's `label`, `effects_text` and
+  saved `reason`, may be messages: word them with `Words.text`, never `String()`.
+
 ## Split 8 — `action_system.gd`: the validators
 
 **Date:** 2026-12-12. Issue #595 (the design note for the instance classes recorded there first).

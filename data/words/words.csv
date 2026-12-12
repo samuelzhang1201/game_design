@@ -7,3 +7,6 @@ law_effects,law_effects,law_code|value|channel|#,reason,data.law_effect
 manor_buildings,manor_buildings,building_code,label,data.building
 manor_focus,manor_focus,focus_code,label,data.focus
 ledger_governance,ledger_governance,flow_type,label,data.flow
+event_choices,event_choices,event_id|choice_id,label,data.event_choice
+chapter_event_choices,chapter_event_choices,event_id|choice_id,label,data.chapter_choice
+battle_event_choices,battle_event_choices,event_id|choice_id,label|effects_text|reason,data.battle_choice

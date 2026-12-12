@@ -126,8 +126,8 @@ static func choices_for(repo: DataRepository, state: GameState, event: Dictionar
 			reason = Msg.make("battle.choice.no_reserve")
 		elif row.effect in ["collect", "destroy"] and not _can_take_food(repo, state, battle, event):
 			reason = Msg.make("battle.choice.food_gone")
-		out.append({"id": String(row.choice_id), "label": String(row.label), "gold": int(row.gold),
-			"reason": reason, "effects_text": String(row.effects_text), "legal": Msg.is_ok(reason)})
+		out.append({"id": String(row.choice_id), "label": DataRepository.authored(row, "label"), "gold": int(row.gold),
+			"reason": reason, "effects_text": DataRepository.authored(row, "effects_text"), "legal": Msg.is_ok(reason)})
 	return out
 
 
@@ -151,7 +151,7 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 			row = candidate
 	var battle := BattleSystem.battle_by_id(state, int(event.battle_id))
 	var effects: Array = []
-	var reason := String(row.reason)
+	var reason: Variant = DataRepository.authored(row, "reason")
 	if int(row.gold) > 0:
 		state.metrics.treasury -= int(row.gold)
 		effects.append({"metric": "treasury", "delta": -int(row.gold), "reason": reason})
@@ -202,7 +202,7 @@ static func factors(state: GameState, battle: Dictionary, unit: String) -> Array
 	var out: Array[Dictionary] = []
 	for modifier: Dictionary in battle.get("event_modifiers", []):
 		if modifier.unit == unit and int(modifier.until_day) >= state.absolute_day():
-			out.append({"source": String(modifier.token), "category": "action", "permille": int(modifier.permille), "reason": String(modifier.reason)})
+			out.append({"source": String(modifier.token), "category": "action", "permille": int(modifier.permille), "reason": modifier.reason})
 	return out
 
 
@@ -272,7 +272,7 @@ static func _can_take_food(repo: DataRepository, state: GameState, battle: Dicti
 
 static func _apply_special(repo: DataRepository, state: GameState, battle: Dictionary, event: Dictionary, row: Dictionary, effects: Array) -> void:
 	var unit := String(event.unit)
-	var reason := String(row.reason)
+	var reason: Variant = DataRepository.authored(row, "reason")
 	match String(row.effect):
 		"report":
 			effects.append({"unit": unit, "cancelled": true, "reason": reason})

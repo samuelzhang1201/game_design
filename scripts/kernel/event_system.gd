@@ -72,7 +72,7 @@ func _fire(event_id: String, state: GameState) -> Dictionary:
 			continue
 		if not _requires_met(String(c.get("requires", "")), state):
 			continue
-		choices.append({"choice_id": String(c["choice_id"]), "label": String(c["label"])})
+		choices.append({"choice_id": String(c["choice_id"]), "label": DataRepository.authored(c, "label")})
 	# If no eligible choices, return empty without mutating state
 	if choices.is_empty():
 		printerr("EventSystem: event %s fired with no eligible choices — skipped" % event_id)
@@ -106,7 +106,7 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 			# FIX 2(a): pass the choice's own label as the effects' narration
 			# reason (ConversationScene._on_event_choice narrates metric effects
 			# via TemplateVoicer — see event_effects.gd).
-			var effects := EventEffects.apply(String(c["effects"]), state, data, String(c["label"]))
+			var effects := EventEffects.apply(String(c["effects"]), state, data, DataRepository.authored(c, "label"))
 			var sig := {}
 			for ax in OpinionDrift.AXES:
 				sig[ax] = float(c[ax])
@@ -116,7 +116,7 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 					all_zero = false
 			var drift: Array = []
 			if not all_zero:
-				drift = OpinionDrift.apply(data, state, sig, String(c["label"]))
+				drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
 			state.pending_event = {}
 			return {"event_id": event_id, "choice_id": choice_id,
 				"label": String(c["label"]), "effects": effects, "drift": drift}
