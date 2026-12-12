@@ -248,7 +248,7 @@ func test_turning_to_the_board_gives_an_armed_march_up() -> void:
 			break
 	assert_ne(code, "", "a land regiment's march is armed")
 	assert_true(view.aiming)
-	view.enter_board()
+	view.board.enter()
 	await wait_process_frames(1)
 	assert_eq(screen.orders().aiming(), "", "the armed march is withdrawn")
 	assert_false(view.aiming)
@@ -260,7 +260,7 @@ func test_escape_in_board_view_returns_to_the_table_not_the_pause_menu() -> void
 	r.bottom_bar().button("WAR ROOM").pressed.emit()
 	await wait_process_frames(2)
 	var view := r.war_room_screen().view()
-	view.enter_board()
+	view.board.enter()
 	await wait_seconds(session.kernel.data.bal("war_board_fly_s") + 0.2)
 	var e := InputEventKey.new()
 	e.keycode = KEY_ESCAPE
@@ -268,7 +268,7 @@ func test_escape_in_board_view_returns_to_the_table_not_the_pause_menu() -> void
 	e.pressed = true
 	r.get_viewport().push_input(e)
 	await wait_process_frames(2)
-	assert_eq(view.board_mode(), "to_table")
+	assert_eq(view.board.mode, "to_table")
 	assert_false(r._pause_menu.visible, "Escape went to the board, not the pause menu")
 
 

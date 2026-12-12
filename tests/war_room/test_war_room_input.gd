@@ -391,15 +391,15 @@ func test_entering_the_board_flies_the_camera_square_in_front_of_it_and_back() -
 	await wait_process_frames(2)
 	var cam := view.get_node("%Camera") as Camera3D
 	var before := cam.transform
-	view.enter_board()
-	assert_eq(view.board_mode(), "to_board")
+	view.board.enter()
+	assert_eq(view.board.mode, "to_board")
 	await wait_seconds(repo.bal("war_board_fly_s") + 0.2)
-	assert_eq(view.board_mode(), "board")
+	assert_eq(view.board.mode, "board")
 	var panel := (view.get_node("%BoardPanel") as Node3D).global_transform
 	assert_almost_eq((-cam.global_transform.basis.z).dot(-panel.basis.z.normalized()), 1.0, 0.001, "square to the panel")
-	view.leave_board()
+	view.board.leave()
 	await wait_seconds(repo.bal("war_board_fly_s") + 0.2)
-	assert_eq(view.board_mode(), "table")
+	assert_eq(view.board.mode, "table")
 	assert_almost_eq(cam.transform.origin.distance_to(before.origin), 0.0, 0.001, "back where it left")
 
 
@@ -419,11 +419,11 @@ func test_the_huds_marks_are_put_away_while_the_board_holds_the_camera() -> void
 	hud.set_supply([{"at": Vector2(5, 5), "lit": true}], repo.war_palette["supply_route"])
 	assert_true(hud.drawing(), "the HUD's marks are drawn over the table")
 	assert_true(hud.is_visible_in_tree())
-	view.enter_board()
+	view.board.enter()
 	assert_false(hud.is_visible_in_tree(), "flying to the board, the marks go")
 	await wait_seconds(repo.bal("war_board_fly_s") + 0.2)
 	assert_false(hud.is_visible_in_tree(), "and stay away while the board is studied")
-	view.leave_board()
+	view.board.leave()
 	await wait_process_frames(2)
 	assert_false(hud.is_visible_in_tree(), "not back until the camera is")
 	await wait_seconds(repo.bal("war_board_fly_s") + 0.2)
@@ -433,7 +433,7 @@ func test_the_huds_marks_are_put_away_while_the_board_holds_the_camera() -> void
 func test_in_board_view_a_left_click_on_the_panel_is_the_boards_not_the_rooms() -> void:
 	view.lay_sheet(0)
 	await wait_process_frames(2)
-	view.enter_board()
+	view.board.enter()
 	await wait_seconds(repo.bal("war_board_fly_s") + 0.2)
 	watch_signals(view)
 	var at := view.size * 0.5   # the panel's centre is under the view's centre
@@ -451,7 +451,7 @@ func test_in_board_view_a_left_click_on_the_panel_is_the_boards_not_the_rooms() 
 func test_a_board_click_with_a_little_jitter_is_still_a_click() -> void:
 	view.lay_sheet(0)
 	await wait_process_frames(2)
-	view.enter_board()
+	view.board.enter()
 	await wait_seconds(repo.bal("war_board_fly_s") + 0.2)
 	watch_signals(view)
 	_board_click(view.size * 0.5, Vector2(1, 0))
@@ -463,7 +463,7 @@ func test_a_board_click_with_a_little_jitter_is_still_a_click() -> void:
 func test_a_board_drag_still_releases_the_button_but_off_the_board() -> void:
 	view.lay_sheet(0)
 	await wait_process_frames(2)
-	view.enter_board()
+	view.board.enter()
 	await wait_seconds(repo.bal("war_board_fly_s") + 0.2)
 	watch_signals(view)
 	_board_click(view.size * 0.5, Vector2(60, 0))
