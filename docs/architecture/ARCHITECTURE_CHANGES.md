@@ -3495,3 +3495,20 @@ read the state and the components (`view.st.nodes`, `view.names.drawn_name(id)`)
 
 - A manor card's `estate_label` and a regiment card's unit name may be messages: word
   them with `Words.text`. Read an icon's label with `Words.icon_label`.
+
+## Per-language text 9 — the war room's tables
+
+**Date:** 2026-12-13. Issue #596 (step 3f).
+
+| Before | After |
+|---|---|
+| `war_marks.csv`'s `note`, `war_folio_sections.csv`'s, `war_drills.csv`'s and `war_equipment.csv`'s `label` (and the kit's `note`): English in every language | mirrored (`data.war_mark.*`, `data.war_section.*`, `data.war_drill.*`, `data.war_kit.<arm>.<part>.*`) |
+| `WarMarks.inked`'s `note`, a folio section's `label`, `WarFolio.drills_for`'s `label`, the kit's rows on the arms page: English text | `DataRepository.authored` (a message); the ground slip nests the mark's note |
+| a `war_marks` row held no `type` | it carries `type`, the key its line is named by |
+| the folio panel's section heads and drill tabs, the exploded figure's labels: `String(…)` | `Words.text` (the panel), `Words.data_line` (the figure, which reads the kit rows itself) |
+| `test_message_guard`'s mirrored reads | also `war_marks`, `war_folio_sections`, `war_drills`, `war_equipment` |
+
+### Breaking changes for anyone with work in progress
+
+- A folio section's `label`, a drill's `label` and an inked mark's `note` may be
+  messages: word them with `Words.text`.

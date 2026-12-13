@@ -4276,6 +4276,256 @@ msgstr "Each Month"
 msgid "data.manor_section.works.label"
 msgstr "Works and Worth"
 
+msgid "data.war_drill.attack.label"
+msgstr "Charge"
+
+msgid "data.war_drill.defend.label"
+msgstr "Hold fast"
+
+msgid "data.war_drill.garrison.label"
+msgstr "On guard"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.war_drill.march.label"
+msgstr "On the march"
+
+msgid "data.war_drill.standby.label"
+msgstr "At ease"
+
+msgid "data.war_kit.archers.cuirass.label"
+msgstr "Jack"
+
+msgid "data.war_kit.archers.cuirass.note"
+msgstr "a quilted jack with a steel plate at the breast"
+
+msgid "data.war_kit.archers.helmet.label"
+msgstr "Sallet"
+
+msgid "data.war_kit.archers.helmet.note"
+msgstr "an open sallet, the face left bare to sight along a shaft"
+
+msgid "data.war_kit.archers.shield.label"
+msgstr "Buckler"
+
+msgid "data.war_kit.archers.shield.note"
+msgstr "a small painted target slung at the back"
+
+msgid "data.war_kit.axemen.axe.label"
+msgstr "Hand axe"
+
+msgid "data.war_kit.axemen.axe.note"
+msgstr "a bearded head on a short ash haft"
+
+msgid "data.war_kit.axemen.helmet.label"
+msgstr "Kettle helm"
+
+msgid "data.war_kit.axemen.helmet.note"
+msgstr "round steel cap with a narrow brim"
+
+msgid "data.war_kit.axemen.mail.label"
+msgstr "Mail hauberk"
+
+msgid "data.war_kit.axemen.mail.note"
+msgstr "mail to the knee under a green tabard"
+
+msgid "data.war_kit.axemen.shield.label"
+msgstr "Round shield"
+
+msgid "data.war_kit.axemen.shield.note"
+msgstr "planked wood with an iron boss"
+
+msgid "data.war_kit.cavalry.cuirass.label"
+msgstr "Plate harness"
+
+msgid "data.war_kit.cavalry.cuirass.note"
+msgstr "full plate over mail"
+
+msgid "data.war_kit.cavalry.helmet.label"
+msgstr "Great helm"
+
+msgid "data.war_kit.cavalry.helmet.note"
+msgstr "a knight's helm, the visor down"
+
+msgid "data.war_kit.cavalry.horse.label"
+msgstr "Destrier"
+
+msgid "data.war_kit.cavalry.horse.note"
+msgstr "the horse under him"
+
+msgid "data.war_kit.cavalry.lance.label"
+msgstr "Lance"
+
+msgid "data.war_kit.cavalry.lance.note"
+msgstr "ash with a vamplate; 3.3 m"
+
+msgid "data.war_kit.cavalry.shield.label"
+msgstr "Heater shield"
+
+msgid "data.war_kit.cavalry.shield.note"
+msgstr "green with a white pale; carried on his back, taken to the arm on guard"
+
+msgid "data.war_kit.heavy_infantry.clothes.label"
+msgstr "Sleeves and breeches"
+
+msgid "data.war_kit.heavy_infantry.clothes.note"
+msgstr "puffed and slashed cloth under the plate"
+
+msgid "data.war_kit.heavy_infantry.cuirass.label"
+msgstr "Breastplate"
+
+msgid "data.war_kit.heavy_infantry.cuirass.note"
+msgstr "plate with pauldrons at the shoulders and tassets over the thighs"
+
+msgid "data.war_kit.heavy_infantry.helmet.label"
+msgstr "Morion"
+
+msgid "data.war_kit.heavy_infantry.helmet.note"
+msgstr "a crested steel morion with a swept brim"
+
+msgid "data.war_kit.heavy_infantry.shield.label"
+msgstr "Round shield"
+
+msgid "data.war_kit.heavy_infantry.shield.note"
+msgstr "a steel-faced round shield"
+
+msgid "data.war_kit.heavy_infantry.sword.label"
+msgstr "Short sword"
+
+msgid "data.war_kit.heavy_infantry.sword.note"
+msgstr "a broad short blade for the press"
+
+msgid "data.war_kit.infantry.arms.label"
+msgstr "Arm harness"
+
+msgid "data.war_kit.infantry.arms.note"
+msgstr "vambraces, couters and gauntlets"
+
+msgid "data.war_kit.infantry.cuirass.label"
+msgstr "Breastplate"
+
+msgid "data.war_kit.infantry.cuirass.note"
+msgstr "riveted plate over a padded coat"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.war_kit.infantry.helmet.label"
+msgstr "Close helm"
+
+msgid "data.war_kit.infantry.helmet.note"
+msgstr "steel, with an eye slit and a pointed visor"
+
+msgid "data.war_kit.infantry.legs.label"
+msgstr "Leg harness"
+
+msgid "data.war_kit.infantry.legs.note"
+msgstr "cuisses and knee plates over leather"
+
+msgid "data.war_kit.infantry.shield.label"
+msgstr "Heater shield"
+
+msgid "data.war_kit.infantry.shield.note"
+msgstr "painted wood, green with a white pale"
+
+msgid "data.war_kit.infantry.spear.label"
+msgstr "Spear"
+
+msgid "data.war_kit.infantry.spear.note"
+msgstr "ash shaft, steel head; 2.6 m"
+
+msgid "data.war_kit.militia.helmet.label"
+msgstr "Kettle hat"
+
+msgid "data.war_kit.militia.helmet.note"
+msgstr "a broad-brimmed iron hat over a linen coif"
+
+msgid "data.war_kit.militia.shield.label"
+msgstr "Round shield"
+
+msgid "data.war_kit.militia.shield.note"
+msgstr "planked wood with an iron boss"
+
+msgid "data.war_kit.militia.sword.label"
+msgstr "Short sword"
+
+msgid "data.war_kit.militia.sword.note"
+msgstr "a plain short blade"
+
+msgid "data.war_kit.militia.tunic.label"
+msgstr "Tunic"
+
+msgid "data.war_kit.militia.tunic.note"
+msgstr "belted wool to the knee, dyed in the realm's colour; trousers and leg wraps under it"
+
+msgid "data.war_mark.battlefields.note"
+msgstr "an old battlefield"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.war_mark.brigands.note"
+msgstr "a gang of brigands on the roads"
+
+msgid "data.war_mark.caves.note"
+msgstr "a cave"
+
+msgid "data.war_mark.encounters.note"
+msgstr "people on the road"
+
+msgid "data.war_mark.fairs.note"
+msgstr "a fair"
+
+msgid "data.war_mark.hot_springs.note"
+msgstr "a bathhouse over a hot spring"
+
+msgid "data.war_mark.inns.note"
+msgstr "a roadside inn"
+
+msgid "data.war_mark.lighthouses.note"
+msgstr "a lighthouse"
+
+msgid "data.war_mark.mines.note"
+msgstr "a mine head"
+
+msgid "data.war_mark.necropolises.note"
+msgstr "a burial ground"
+
+msgid "data.war_mark.pirates.note"
+msgstr "pirate ships in these waters"
+
+msgid "data.war_mark.ruins.note"
+msgstr "old ruins"
+
+msgid "data.war_mark.sacred_forests.note"
+msgstr "a sacred grove"
+
+msgid "data.war_mark.sacred_pineries.note"
+msgstr "a sacred grove"
+
+msgid "data.war_mark.statues.note"
+msgstr "a wayside monument"
+
+msgid "data.war_mark.water_sources.note"
+msgstr "a spring"
+
+msgid "data.war_mark.waterfalls.note"
+msgstr "a waterfall"
+
+msgid "data.war_section.arms.label"
+msgstr "Arms and armour"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.war_section.composition.label"
+msgstr "Composition"
+
+msgid "data.war_section.ground.label"
+msgstr "Ground"
+
+msgid "data.war_section.march.label"
+msgstr "March"
+
+msgid "data.war_section.morale.label"
+msgstr "Morale"
+
+msgid "data.war_section.supply.label"
+msgstr "Supply"
+
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.ruler_favours"
 msgstr "{character} favours {dev_axis}"

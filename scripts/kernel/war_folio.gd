@@ -41,7 +41,7 @@ static func sections(repo: DataRepository, state: GameState, code: String) -> Ar
 			_:
 				push_error("war_folio_sections.csv: no builder for " + key)
 				continue
-		out.append({"key": key, "label": String(s["label"]), "rows": rows})
+		out.append({"key": key, "label": DataRepository.authored(s, "label"), "rows": rows})
 	return out
 
 
@@ -108,10 +108,12 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	return {"title": title, "rows": rows}
 
 
-static func _label_of(repo: DataRepository, key: String) -> String:
+## A section's heading: its mirrored cell (a message), the key capitalised
+## for a key the table lacks.
+static func _label_of(repo: DataRepository, key: String) -> Variant:
 	for s: Dictionary in repo.war_folio_sections:
 		if String(s["key"]) == key:
-			return String(s["label"])
+			return DataRepository.authored(s, "label")
 	return key.capitalize()
 
 
@@ -204,7 +206,7 @@ static func _arms(repo: DataRepository, _state: GameState, code: String, _reg: D
 			if seen.has(String(k["label"])):
 				continue
 			seen[String(k["label"])] = true
-			rows.append(_row(String(k["label"]), String(k["note"])))
+			rows.append(_row(DataRepository.authored(k, "label"), DataRepository.authored(k, "note")))
 		var good: Array = []
 		var holds: Array = []
 		var wary: Array = []
@@ -375,7 +377,7 @@ static func drills_for(repo: DataRepository, arm: String, clips: PackedStringArr
 			continue
 		for name: String in clips:
 			if name.to_upper().ends_with(String(d["clip"])):
-				out.append({"key": String(d["key"]), "label": String(d["label"]), "clip_name": name})
+				out.append({"key": String(d["key"]), "label": DataRepository.authored(d, "label"), "clip_name": name})
 				break
 	return out
 
