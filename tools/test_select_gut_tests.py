@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -244,21 +245,39 @@ class SelectionTests(unittest.TestCase):
                 'HARNESS_RESULT': 'success', 'RUN_GUT': run_gut, 'SELECTED_RESULT': selected})
             self.assertEqual(result.returncode, expected)
 
-    def test_scheduled_run_selects_every_functional_category_without_a_base(self):
+    def scheduled_selection(self, cron):
+        """Run the workflow's scope step as the scheduled run of `cron` would; return its matrix categories."""
         workflow = Path('.github/workflows/tests.yml').read_text()
-        self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: '[^']+'$")
-        selection = textwrap.dedent(workflow.split('id: scope', 1)[1].split('        run: |\n', 1)[1]
-                                    .split('      - name:', 1)[0])
+        scope = workflow.split('id: scope', 1)[1]
+        campaign = re.search(r"(?m)^          CAMPAIGN_CRON: '([^']+)'$", scope).group(1)
+        selection = textwrap.dedent(scope.split('        run: |\n', 1)[1].split('      - name:', 1)[0])
         with tempfile.TemporaryDirectory() as temp:
             output = Path(temp) / 'output'
             result = subprocess.run(['bash', '-e', '-c', selection], capture_output=True, text=True, env={
                 **os.environ, 'EVENT_NAME': 'schedule', 'BASE_SHA': '', 'PR_BODY': '', 'MANUAL_INCLUDE': '',
-                'GITHUB_OUTPUT': str(output)})
+                'SCHEDULE': cron, 'CAMPAIGN_CRON': campaign, 'GITHUB_OUTPUT': str(output)})
             self.assertEqual(result.returncode, 0, result.stderr)
             lines = output.read_text()
         self.assertIn('run-gut=true', lines)
         matrix = json.loads(lines.split('matrix=', 1)[1].splitlines()[0])
-        self.assertEqual({entry['category'] for entry in matrix['include']}, set(selector.functional_categories()))
+        return {entry['category'] for entry in matrix['include']}
+
+    def scheduled_crons(self):
+        workflow = Path('.github/workflows/tests.yml').read_text()
+        block = re.search(r"(?m)^  schedule:\n((?:    - cron: '[^']+'\n)+)", workflow)
+        self.assertIsNotNone(block)
+        return re.findall(r"cron: '([^']+)'", block.group(1))
+
+    def test_scheduled_runs_split_functional_and_campaign_categories(self):
+        functional, campaign = self.scheduled_crons()
+        workflow = Path('.github/workflows/tests.yml').read_text()
+        self.assertIn(f"CAMPAIGN_CRON: '{campaign}'", workflow)
+        # Each cron is its own concurrency group, so a delayed run never cancels the other.
+        self.assertIn('group: tests-${{ github.ref }}-${{ github.event.schedule }}', workflow)
+        self.assertEqual(self.scheduled_selection(functional), set(selector.functional_categories()))
+        opt_in = {name for name, config in selector.CATEGORIES.items() if config.get('opt_in')}
+        self.assertEqual(opt_in, {'simulation', 'gameplay'})
+        self.assertEqual(self.scheduled_selection(campaign), opt_in)
 
     def test_batch_requires_one_category_and_valid_manifest_index(self):
         for args in [['--batch', '1'], ['--category', 'kernel-military', '--batch', '0'],

@@ -4,8 +4,13 @@ on:
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, edited]
+  # Two daily runs on main, told apart by github.event.schedule: the first runs
+  # every functional category, the second (CAMPAIGN_CRON below) only the opt-in
+  # campaign categories, so a red campaign scenario reports itself without
+  # turning the functional daily run red.
   schedule:
     - cron: '17 18 * * *'
+    - cron: '47 19 * * *'
   workflow_dispatch:
     inputs:
       include:
@@ -18,7 +23,9 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  # The two scheduled runs share a ref; GitHub can delay either by hours, so each
+  # cron has its own group and one never cancels the other.
+  group: tests-${{ github.ref }}-${{ github.event.schedule }}
   cancel-in-progress: true
 
 jobs:
@@ -58,11 +65,16 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_BODY: ${{ github.event.pull_request.body }}
           MANUAL_INCLUDE: ${{ inputs.include }}
+          SCHEDULE: ${{ github.event.schedule }}
+          CAMPAIGN_CRON: '47 19 * * *'
         run: |
           if [ "$EVENT_NAME" = pull_request ]; then
             git fetch --no-tags --depth=1 origin "$BASE_SHA"
             python3 tools/select_gut_tests.py --base "$BASE_SHA" \
               --request-text "$PR_BODY" --github-output "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = schedule ] && [ "$SCHEDULE" = "$CAMPAIGN_CRON" ]; then
+            python3 tools/select_gut_tests.py --category simulation --category gameplay \
+              --github-output "$GITHUB_OUTPUT"
           else
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
