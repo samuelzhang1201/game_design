@@ -1,34 +1,18 @@
-# Hand-modelled settlement houses (Blender)
+# The settlement houses' Blender kit
 
-2026-09-24: the fourteen house types in `data/screens/map3d/map3d_houses.csv` are
-modelled by hand in Blender through the Blender MCP. They were first modelled
-looking at Hunyuan3D meshes as reference (no geometry or texture copied);
-those meshes and the whole Hunyuan3D pipeline were DELETED later that day
-over the licence (2026-09-24). The references now are the generated
-pictures `tools/map3d/gen_house_refs.py` renders into
-`assets/3D/model_wip/comfy-out/buildings/<type>/references/`.
+The shipped houses are Tripo 3D generations, processed by `tools/map3d/tripo_houses/`. That
+route execs `kit.py` here for `export()` (fit to the row's `footprint_m`, write
+`assets/3D/buildings/<type>/<type>.glb`, record `width_m` / `depth_m` / `height_m` in the CSV
+and `tris` in `houses.json`), the footings, the grime and `TEX`, the folder of tinted textures
+`textures.py` makes. The hand-modelled houses the kit was first written for are no longer built.
 
-Why: the Hunyuan3D community licence does not cover the EU, the UK or South
-Korea, and its meshes were heavy (2,000 to 9,000 triangles after decimation,
-from 40,000). The hand-built set is about 600 to 10,700 triangles a type since the weathering pass (below).
-
-## Rebuild
+## Rebuild the textures
 
 ```bash
 python3 tools/map3d/blender_houses/textures.py      # Poly Haven CC0 textures, fetched and tinted to the palette
 ```
 
-Then in Blender, with the MCP server running:
-
-```python
-exec(open("/Users/samuelzhang/game_design/tools/map3d/blender_houses/kit.py").read())
-exec(open("/Users/samuelzhang/game_design/tools/map3d/blender_houses/buildings.py").read())
-for t in BUILDERS: print(build_and_export(t))
-```
-
-`export()` fits each model to its row's `footprint_m`, writes
-`assets/3D/buildings/<type>/<type>.glb` and records `width_m` / `depth_m` / `height_m`
-in the CSV and `tris` in `houses.json`. After it:
+After a house is exported:
 
 1. Reimport: `Godot --headless --path . --import`.
 2. Rebuild the world with `tools/map3d/build_pack.sh`. The house table is part of the
@@ -95,9 +79,7 @@ in the CSV and `tris` in `houses.json`. After it:
   rectangle, and every other void (a door's dark, a flue, the workshop's
   bay) samples `VOID_UV`. The texture is kept dark on average, because at
   map size a window is its mip's mean.
-- **The church wears one great wooden cross** on its west gable, in place of
-  the bell-cote and its two small crosses (2026-09-24: too small to
-  read). The wood is Poly Haven `rough_wood`, darkened to aged oak (`cross_wood`).
+
 - **Anti-aliasing is the viewport's job, not the mesh's.** At the closest
   zoom a house is ~40 px wide. Its stair-stepped edges came from `high`
   running without MSAA, not from the model, so `graphics_quality.csv`
