@@ -3,7 +3,9 @@
 Every unit piece on the 3D map is one glTF per arm, holding the figure, its skeleton and its
 clips. `assets/3D/units/army_models.tres` names the .glb an arm wears (couriers:
 `courier_models.tres`) and `data/screens/map3d/army_art.csv` its stride and phase map. Each
-arm is built by its own folder here; read that folder's README to rebuild it.
+arm is built by its own folder here; read that folder's README to rebuild it. A new Tripo model reaches `tripo_inbox` through
+`tools/art_pipeline/` (the Tripo canvas line); the `tripo/` subfolders some arms still read are the
+older layout.
 
 | Arm | Game file | Built by |
 | --- | --- | --- |
