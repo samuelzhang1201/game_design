@@ -79,6 +79,22 @@ class TripoJobsTests(unittest.TestCase):
         self.assertFalse((self.tmp / "b").exists())
         self.assertEqual([r["status"] for r in rows], ["picked", "picked"])
 
+    def test_prepare_refuses_names_intake_cannot_match(self):
+        a = self.image("comfy-out/buildings/cottage_a/ref.png")
+        for obj in ("cottage a", "cottage__a"):
+            rows = [row("buildings", "cottage_a", a), row("buildings", obj, a)]
+            with self.assertRaises(ValueError):
+                tj.prepare("building", rows, "2026-12-14", repo=self.tmp, batches=self.tmp / "b")
+            self.assertFalse((self.tmp / "b").exists())
+            self.assertEqual([r["status"] for r in rows], ["picked", "picked"])
+
+    def test_prepare_refuses_a_name_already_batched(self):
+        a = self.image("comfy-out/buildings/cottage_a/ref.png")
+        rows = [row("buildings", "cottage_a", a, recipe="figure", status="batched"), row("buildings", "cottage_a", a)]
+        with self.assertRaises(ValueError):
+            tj.prepare("building", rows, "2026-12-14", repo=self.tmp, batches=self.tmp / "b")
+        self.assertEqual(rows[1]["status"], "picked")
+
     def test_prepare_refuses_an_empty_recipe(self):
         with self.assertRaises(ValueError):
             tj.prepare("building", [row("units", "courier", recipe="figure")], "2026-12-14",

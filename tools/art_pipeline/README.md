@@ -19,7 +19,7 @@ The two review gates are step 2 (the picture) and step 4 (the model). No credit 
 
 `tripo_jobs.csv`, one row per model: `category` (as in `assets/3D/<category>/`, e.g. `buildings`, `units/no-rigging`), `object`, `images` (repo-relative paths, `;` between them; several are a multiview in the order front, left, back, right), `recipe`, `status` (`picked` → `batched` → `received`), `glb` (where intake filed it). `tripo_jobs.py` reads and writes it; its tests: `test_tripo_jobs.py`.
 
-A model's **name** is `<category>__<object>`, a `/` in the category written as `+` (`buildings__cottage_a`, `units+no-rigging__courier`). `prepare` names each batch file by it (`<name>.png`, or `<name>__front.png` … for a multiview) and refuses, copying nothing, when an image is missing or two rows share a name. The name is the only key intake goes by.
+A model's **name** is `<category>__<object>`, a `/` in the category written as `+` (`buildings__cottage_a`, `units+no-rigging__courier`). `prepare` names each batch file by it (`<name>.png`, or `<name>__front.png` … for a multiview) and refuses, copying nothing, when an image is missing, when a name is taken by another picked or batched row, or when the category or object holds a character a name cannot carry (a space, `__`). The name is the only key intake goes by.
 
 ## In Studio (step 4)
 
@@ -48,7 +48,7 @@ P = "<repo>/tools/art_pipeline/tripo_intake.py"
 T = {"__file__": P}; exec(open(P).read(), T); print(T["intake"]())
 ```
 
-It returns `{"filed": [(name, glb, "bridge" | "download")], "unmatched": [names]}`. A scene root holding a mesh, or a `~/Downloads/<name>.glb`, whose name matches a `batched` row is filed at the next free `<object>_tripo[_vN].glb` (never overwriting) and its row marked `received`. A download wins over a Bridge object of the same name and is moved into the inbox; a Bridge object is exported as GLB from the origin and then shelved in the `Tripo_Received` collection, on a 3 m grid along +X, so received models never stack. A name that matches no batched row (Studio's own name, a typo, a model already received) is reported and left alone; a second send of one model arrives as `<name>.001` and files as the next version.
+It returns `{"filed": [(name, glb, "bridge" | "download")], "unmatched": [names], "hidden": [names]}`. A scene root holding a mesh, or a `~/Downloads/<name>.glb`, whose name matches a `batched` row is filed at the next free `<object>_tripo[_vN].glb` (never overwriting) and its row marked `received`. A download wins over a Bridge object of the same name and is moved into the inbox; a Bridge object is exported as GLB from the origin and then shelved in the `Tripo_Received` collection, on a 3 m grid along +X, so received models never stack; a shelved model is never a candidate again. The table is saved after each filed model. A name that matches no batched row (Studio's own name, a typo, a model already received) is reported and left alone; a matched Bridge object with a hidden or unselectable part is reported under `hidden` (unhide it and run again). Two sends of one model before an intake arrive as `<name>` and `<name>.001` and file as two versions; to file a model again after it was received, set its row back to `batched`.
 
 ## What a Tripo model is on arrival
 

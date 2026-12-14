@@ -63,9 +63,13 @@ def prepare(recipe: str, rows: list, today: str, repo: Path = REPO, batches: Pat
     if not todo:
         raise ValueError(f"no picked row for recipe {recipe}")
     names = [model_name(r) for r in todo]
-    dupes = sorted({n for n in names if names.count(n) > 1})
+    taken = [model_name(r) for r in rows if r["status"] == "batched"] + names
+    dupes = sorted({n for n in names if taken.count(n) > 1})
     if dupes:
         raise ValueError(f"two rows share a model name: {', '.join(dupes)}")
+    bad = [n for r, n in zip(todo, names) if parse_name(n) != (r["category"], r["object"])]
+    if bad:
+        raise ValueError(f"not a model name intake can match: {', '.join(bad)}")
     copies = []
     for r, name in zip(todo, names):
         images = [p for p in r["images"].split(";") if p]

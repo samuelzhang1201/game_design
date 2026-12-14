@@ -11,7 +11,9 @@ A candidate is a scene root that is or holds a mesh (a model the DCC Bridge sent
 filed at `tripo_jobs.next_glb_path`: a download is moved there (it is Tripo's own GLB, one conversion
 fewer than the Bridge's FBX, so it wins over a Bridge object of the same name); a Bridge object is
 exported as GLB from the origin, then moved into the `Tripo_Received` collection, on a 3 m grid along +X
-so received models never stack. Its row becomes received. Any other candidate is reported and left alone.
+so received models never stack; a shelved model is not a candidate again. Its row becomes received and
+the table is saved at once. Any other candidate is reported and left alone, and so is a matched Bridge
+object with a hidden or unselectable part (unhide it and run again).
 """
 import os
 import shutil
@@ -32,9 +34,12 @@ ROW_Y = -4.0
 
 
 def _bridge_roots() -> dict:
+    """Mesh roots not yet shelved: a model already in `Tripo_Received` is never a new arrival."""
+    shelf = bpy.data.collections.get(RECEIVED)
     roots = {}
     for obj in bpy.context.scene.objects:
-        if obj.parent is None and any(o.type == "MESH" for o in [obj, *obj.children_recursive]):
+        if obj.parent is None and not (shelf and obj.name in shelf.objects) \
+                and any(o.type == "MESH" for o in [obj, *obj.children_recursive]):
             roots[obj.name] = obj
     return roots
 
@@ -43,6 +48,11 @@ def _download_names(downloads: Path) -> list:
     if not downloads.is_dir():
         return []
     return sorted(p.stem for p in downloads.glob("*.glb") if tripo_jobs.parse_name(p.stem))
+
+
+def _selectable(root) -> bool:
+    """A hidden or excluded part cannot be selected, and `use_selection` would export without it."""
+    return all(o.visible_get() and not o.hide_select for o in [root, *root.children_recursive])
 
 
 def _export(root, path: Path) -> None:
@@ -82,10 +92,13 @@ def intake(table: Path = tripo_jobs.TABLE, downloads: Path = tripo_jobs.DOWNLOAD
     roots = _bridge_roots()
     names = list(dict.fromkeys([*roots, *_download_names(downloads)]))
     matched, unmatched = tripo_jobs.match(names, rows)
-    filed = []
+    filed, hidden = [], []
     for name, row in matched.items():
         path = tripo_jobs.next_glb_path(row["category"], row["object"], inbox)
         download = tripo_jobs.download_for(name, downloads)
+        if download is None and not _selectable(roots[name]):
+            hidden.append(name)
+            continue
         if download is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(download), str(path))
@@ -96,7 +109,6 @@ def intake(table: Path = tripo_jobs.TABLE, downloads: Path = tripo_jobs.DOWNLOAD
         if name in roots:
             _shelve(roots[name])
         tripo_jobs.receive(row, path)
+        tripo_jobs.save(rows, table)  # each filed model at once: a later failure cannot unrecord it
         filed.append((name, path.relative_to(tripo_jobs.REPO).as_posix(), source))
-    if filed:
-        tripo_jobs.save(rows, table)
-    return {"filed": filed, "unmatched": unmatched}
+    return {"filed": filed, "unmatched": unmatched, "hidden": hidden}
