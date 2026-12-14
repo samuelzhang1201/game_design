@@ -1,6 +1,6 @@
 extends GutTest
 
-const TOOL := "res://tools/units3d/measure_unit_bodies.gd"
+const TOOL := "res://tools/units3d/helpers/measure_unit_bodies.gd"
 const SuiteData := preload("res://tests/suite_data.gd")
 
 func _measure(scene: PackedScene, size: float = 1.0) -> Dictionary:

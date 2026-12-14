@@ -13,7 +13,7 @@ import math
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 TABLE = os.path.join(ROOT, "data", "screens", "map3d", "unit_models.csv")
 OUT = os.path.join(ROOT, "assets", "3D", "units")
 SRC = os.path.join(ROOT, "assets", "3D", "model_wip", "sources", "units")

@@ -10,7 +10,7 @@ first key equals the new last one and the motion through the seam keeps the
 tail's speed, so nothing pops; past the window the clip is untouched.
 
 Run it after every re-export of the clip (Blender writes the raw take):
-    python3 tools/units3d/loop_seam.py assets/3D/units/infantry/infantry.glb GARRISON --blend-s 1.0
+    python3 tools/units3d/helpers/loop_seam.py assets/3D/units/infantry/infantry.glb GARRISON --blend-s 1.0
 `--report` prints every clip's seam (degrees / metres) and changes nothing.
 The replaced keys are dropped and the buffer repacked (`compact`), so the .glb only shrinks.
 """

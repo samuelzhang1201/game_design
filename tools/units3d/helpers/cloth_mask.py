@@ -16,7 +16,7 @@ dyed cloth and the largest on the figure: on the whole mask's mean (0.034,
 the rider's darker cloth pulling it down) the trapper drew a fifth lighter
 than the realm's coats and tunics. Run from the repo root:
 
-    python3 tools/units3d/cloth_mask.py [--preview DIR]
+    python3 tools/units3d/helpers/cloth_mask.py [--preview DIR]
 """
 import argparse
 from pathlib import Path

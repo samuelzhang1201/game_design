@@ -7,7 +7,7 @@ extends SceneTree
 ## worst bone drift over the contract support intervals (SUPPORTS); the frames
 ## cover one hind-left stance beside a red post at its touchdown point.
 ## Needs a real window (never --headless):
-##   Godot --path . --resolution 1600x1000 -s tools/units3d/march_gait_review.gd -- \
+##   Godot --path . --resolution 1600x1000 -s tools/units3d/helpers/march_gait_review.gd -- \
 ##     --out DIR [--arm cavalry] [--variant map|stride|raw] [--stride 5.9] [--frames 12] [--forward -1]
 ## --variant map: the row's phase_map; stride: a constant stride (--stride, shipped
 ## 5.9); raw: cavalry_march_phase.json's atlas as proposed (airborne travel ~0).

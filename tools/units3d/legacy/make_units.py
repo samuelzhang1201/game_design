@@ -1,6 +1,6 @@
 """Build the game's 3D military units from their Hunyuan3D sources.
 
-  blender -b --factory-startup --python tools/units3d/make_units.py [-- CODE ...]
+  blender -b --factory-startup --python tools/units3d/legacy/make_units.py [-- CODE ...]
 
 Reads data/screens/map3d/unit_models.csv and writes assets/3D/units/<code>/<code>.glb — one glTF
 per unit holding TWO things:
@@ -25,7 +25,7 @@ explicit cage. Two of that script's steps are deliberately NOT here:
 Every joint position is a FRACTION of the figure's measured height, not a
 number in metres, so re-generating a source at another scale changes nothing
 here. The fractions are anthropometric standards for the man and measured off
-this pack's horse for the mount; tools/units3d/measure_units.py prints the
+this pack's horse for the mount; tools/units3d/legacy/measure_units.py prints the
 slice profile they were read from.
 """
 
@@ -226,7 +226,7 @@ def bake_surface(low, high, tag, cage_offset):
 # the same table fits a source regenerated at any scale. The man's fractions
 # are ordinary anthropometric standards (hip joint at 0.53 of stature, knee
 # at 0.285, shoulder at 0.815, elbow at 0.63, wrist at 0.485); the horse's
-# were read off this pack's own source with tools/units3d/measure_units.py —
+# were read off this pack's own source with tools/units3d/legacy/measure_units.py —
 # its slice profile is what put the withers at 0.537 and the hocks at 0.167.
 #
 # The figure faces +Y with +Z up, so its RIGHT hand is at +X.

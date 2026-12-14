@@ -97,7 +97,7 @@ func test_the_infantry_garrison_and_standby_loop_without_a_seam() -> void:
 				var a: Quaternion = clip.track_get_key_value(t, 0)
 				var b: Quaternion = clip.track_get_key_value(t, n - 1)
 				worst = maxf(worst, rad_to_deg(a.angle_to(b)))
-		assert_lt(worst, 0.5, "%s: first and last frames meet (tools/units3d/loop_seam.py)" % action)
+		assert_lt(worst, 0.5, "%s: first and last frames meet (tools/units3d/helpers/loop_seam.py)" % action)
 	root.free()
 
 

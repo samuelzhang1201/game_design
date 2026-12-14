@@ -4,9 +4,9 @@ on BOTH Z-Image Turbo and Qwen-Image-2512 fast (never klein,
 2026-09-28), 2 seeds each, to compare and pick one courier (C*)
 and one spy (S*). The pick goes in the CSV's `picked` column as <tier>_s<n>.
 
-  python3 tools/units3d/gen_courier_designs.py            # the desktop tiers, all rows, 2 seeds
-  python3 tools/units3d/gen_courier_designs.py --tiers zimage --only C1,S2 --seeds 1
-  python3 tools/units3d/gen_courier_designs.py --dry-run  # list the jobs, queue nothing
+  python3 tools/units3d/refs/gen_courier_designs.py            # the desktop tiers, all rows, 2 seeds
+  python3 tools/units3d/refs/gen_courier_designs.py --tiers zimage --only C1,S2 --seeds 1
+  python3 tools/units3d/refs/gen_courier_designs.py --dry-run  # list the jobs, queue nothing
 
 Output: assets/3D/model_wip/comfy-out/units/courier/references/designs/<tier>_<id>_s<n>.png and contact_sheet.png.
 Existing files are kept unless --force. Each tier runs on its machine (gen_cavalry_v2.host_of).
@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gen_cavalry_v2 as v2  # the Z-Image graph, call / run
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 ROWS = ROOT / "assets" / "imagegen" / "courier_design_prompts.csv"
 OUT = ROOT / "assets" / "3D" / "model_wip" / "comfy-out" / "units" / "courier" / "references" / "designs"
 SEED = 20260928

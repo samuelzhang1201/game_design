@@ -1,4 +1,4 @@
-"""The courier from the Tripo 3D models (2026-09-29): courier_build.py's
+"""The courier from the Tripo 3D models (2026-09-29): courier/build.py's
 default source.
 
 The piece was generated in Tripo 3D from our pick (zimage_C4_s2); two
@@ -22,7 +22,7 @@ texel weight). This module
      rider bones) transferred to each part by nearest surface, or rigid / graded per
      tripo_parts.csv; the raised foreleg is kept in the rest pose and straightened by
      rig.NEUTRAL in every key.
-rig.py then keys GALLOP and IDLE; courier_build.py exports.
+rig.py then keys GALLOP and IDLE; courier/build.py exports.
 """
 import bpy, bmesh, csv, math, os, sys
 import numpy as np

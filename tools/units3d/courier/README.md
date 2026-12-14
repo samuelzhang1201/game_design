@@ -15,7 +15,7 @@ rebuild, run `courier_rig` and its `install.py` (the build alone would ship the 
 
 ```
 /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup \
-    --python tools/units3d/courier_build.py -- courier
+    --python tools/units3d/courier/build.py -- courier
 ```
 
 ~90 s headless (Metal GPU for the bakes). It builds the model, rigs it, authors the actions,
@@ -38,13 +38,13 @@ as `assets/3D/units/courier/courier_courier_atlas*.jpg`, which are git-ignored l
 | --- | --- | --- |
 | **The Tripo 3D courier**: `textured.glb` (one fused mesh, 93k tris, colour + normal + metal-roughness at 4096 px) and `parts.glb` (the same shape as 43 untextured parts) | `assets/3D/model_wip/tripo_inbox/units/no-rigging/courier/tripo/` (git-ignored) | the own generation in Tripo 3D from our pick; commercial rights per the Tripo plan. The raw Tripo files stay git-ignored. |
 | The design pick | `assets/3D/model_wip/comfy-out/units/courier/references/designs/zimage_C4_s2.png` | our own render |
-| The horse bone names and the rig / weight helpers | `tools/units3d/cavalry_scan.py` (`rig_spec`'s names), `model_cavalry.py`, `make_units.py` | this repository |
+| The horse bone names and the rig / weight helpers | `tools/units3d/legacy/cavalry_scan.py` (`rig_spec`'s names), `model_cavalry.py`, `make_units.py` | this repository |
 
 ## The scripts
 
 | file | what it does |
 | --- | --- |
-| `../courier_build.py` | the one command: build → rig → actions → export |
+| `build.py` | the one command: build → rig → actions → export |
 | `tripo.py` | the model: align, cull, reduce, unwrap, bake, the skeleton, the weights |
 | `tripo_parts.csv` | all 43 parts: `part`, `role`, `group`, `weights`, `tris`, `texel` |
 | `rig.py` | the bone sets, GALLOP and IDLE, the IK bake, the stride |

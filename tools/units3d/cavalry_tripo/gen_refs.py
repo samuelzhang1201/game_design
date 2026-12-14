@@ -18,7 +18,7 @@ import sys
 import urllib.parse
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "refs"))
 import gen_cavalry_v2 as G  # noqa: E402  (the ComfyUI calls and templates)
 
 MAIN = Path("/Users/samuelzhang/game_design")  # the git-ignored sources live in the main checkout

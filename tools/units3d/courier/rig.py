@@ -1,4 +1,4 @@
-"""The courier's rig, its two actions and the stride (courier_build.py's second half).
+"""The courier's rig, its two actions and the stride (courier/build.py's second half).
 
 The skeleton uses the cavalry's bone names, so the game's helpers need nothing new:
   * the HORSE bones carry `cavalry_scan.rig_spec`'s names (root, horse_body, neck_1,
@@ -19,7 +19,7 @@ import numpy as np
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UNITS = os.path.dirname(HERE)            # tools/units3d: the cavalry's rig and weight helpers
+UNITS = os.path.join(os.path.dirname(HERE), "legacy")  # the cavalry's rig and weight helpers
 for p in (HERE, UNITS):
     if p not in sys.path:
         sys.path.insert(0, p)

@@ -1,7 +1,7 @@
 """The courier rider (spec 2026-09-28-courier-art §2; the design C4, zimage_C4_s2)
 from the Tripo 3D models, headless, in ONE command:
 
-  blender -b --factory-startup --python tools/units3d/courier_build.py -- courier
+  blender -b --factory-startup --python tools/units3d/courier/build.py -- courier
 
 What it builds, from what:
   1. the model (tools/units3d/courier/tripo.py, tripo_parts.csv): the Tripo 3D
@@ -28,8 +28,8 @@ for shots.
 import bpy, json, os, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-COURIER = os.path.join(HERE, "courier")
-REPO = os.path.dirname(os.path.dirname(HERE))
+COURIER = HERE
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 if COURIER not in sys.path:
     sys.path.insert(0, COURIER)
 
@@ -40,14 +40,14 @@ IDLE_FRAMES = 72           # the standing loop
 FPS = 24                   # the clips' frame rate
 OUT = os.path.join(REPO, "assets", "3D", "units")
 WORK = os.path.join(REPO, "assets", "3D", "model_wip", "tripo_inbox", "units", "rigged-with-motion", "courier", "tripo")  # the saved build
-SOURCE_NOTE = "Tripo 3D, from zimage_C4_s2, tools/units3d/courier_build.py"
+SOURCE_NOTE = "Tripo 3D, from zimage_C4_s2, tools/units3d/courier/build.py"
 
 
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["courier"]
     code = argv[0] if argv else "courier"
     if code != "courier":
-        raise SystemExit("courier_build.py builds the courier only (got %r)" % code)
+        raise SystemExit("courier/build.py builds the courier only (got %r)" % code)
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     import rig, texture, tripo
