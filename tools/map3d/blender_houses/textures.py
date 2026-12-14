@@ -80,7 +80,7 @@ def boosted(hexcol, k):
 
 
 def _get(url):
-    # curl, like tools/map3d/fetch_polyhaven.py: python.org's Python ships no
+    # curl: python.org's Python ships no
     # root certificates on macOS, so urllib fails the TLS handshake
     return subprocess.run(["curl", "-sfL", url], check=True, capture_output=True).stdout
 

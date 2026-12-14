@@ -2,7 +2,7 @@
 INSIDE the Blender (2026-10-04: 我已经在 tripo_inbox 中放入 tripo 3d
 生成的3d模型，请操作blender修改并应用到游戏中去). Generated on the PAID plan
 (Tripo terms §5.2.2) from the reference picks of 2026-10-02; the hand-built
-kit modules (tools/map3d/blender_houses/fortifications.py) were ruled too
+kit modules (once made in tools/map3d/blender_houses/) were ruled too
 plain (2026-10-01: 城墙和码头都太丑太简陋了).
 
     H = {"CC_ROOT": "<repo or worktree>"}
