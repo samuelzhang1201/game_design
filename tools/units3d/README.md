@@ -87,6 +87,6 @@ their code; a helper moved out of one of them lets the rest of it go.
 | --- | --- | --- |
 | `cavalry_rig/` (+ `cavalry_tripo/`, which it imports) | `cavalry_arp/` (2026-11-21) | `cavalry_arp/game_export.py`, `courier_rig/` |
 | `royal_rig/` | `royal_install/` | `royal_install/install.py`, `courier_rig/` |
-| `model_cavalry.py`, `cavalry_scan.py`, `gen_cavalry_v2.py` | `cavalry_arp/` | `make_units.py`, `courier/`, `gen_arm_refs.py`, `gen_courier_*.py` |
+| `model_cavalry.py`, `cavalry_scan.py`, `gen_cavalry_v2.py` | `cavalry_arp/` | `make_units.py`, `courier/`, `gen_arm_refs.py`, `gen_courier_designs.py` |
 | `infantry_tripo/`, `infantry_blueprint/` | `infantry_arp/` (2026-11-16) | `data/screens/map3d/unit_models.csv`'s infantry row (`infantry_tripo/tripo.py` imports the blueprint) |
 | `build.sh`, `shoot_units.py`, `measure_units.py` | (the Hunyuan-era build; its sources were deleted 2026-09-29 over the licence) | `make_units.py` |
