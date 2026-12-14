@@ -1,4 +1,5 @@
-"""The kit the hand-modelled settlement houses are built from, run INSIDE Blender.
+"""The kit the settlement houses are built on, run INSIDE Blender: tools/map3d/tripo_houses/
+execs it for export(), the footings, the grime and TEX.
 
 2026-09-24: every house type is modelled anew in Blender (through the
 Blender MCP), against the generated reference pictures in
@@ -6,8 +7,6 @@ assets/3D/model_wip/comfy-out/buildings/<type>/references/ (no AI 3D: Hunyuan3D 
 licence). Load it in Blender with
 
     exec(open("<repo>/tools/map3d/blender_houses/kit.py").read())
-    exec(open("<repo>/tools/map3d/blender_houses/buildings.py").read())
-    build_and_export("cottage_a")
 
 Conventions:
   * Blender Z is up; the building's FRONT (its door, the side that faces the
