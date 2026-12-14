@@ -12,7 +12,7 @@ the ground a planted foot covers in one loop — for data/screens/map3d/army_art
 import bpy, json, math, os, sys
 from mathutils import Matrix, Vector
 
-sys.path.insert(0, "/Users/samuelzhang/game_design/tools/units3d")
+sys.path.insert(0, "/Users/samuelzhang/game_design/tools/units3d/legacy")
 import model_cavalry as mc
 import make_units as mu
 

@@ -4,8 +4,8 @@ look of the pieces already built -- plain matte steel, dark green cloth, a plain
 in one three-quarter view, on Z-Image and Qwen-Image-2512 side by side, to pick
 the one to feed Tripo.
 
-  python3 tools/units3d/gen_arm_refs.py                      # every arm, 2 seeds, the desktop tiers
-  python3 tools/units3d/gen_arm_refs.py --only royal --tiers zimage --seeds 1
+  python3 tools/units3d/refs/gen_arm_refs.py                      # every arm, 2 seeds, the desktop tiers
+  python3 tools/units3d/refs/gen_arm_refs.py --only royal --tiers zimage --seeds 1
 
 Output: assets/3D/model_wip/comfy-out/units/<arm>/references/tripo_kit/<tier>_<arm>_s<n>.png and one
 contact_sheet.png per run in assets/3D/model_wip/comfy-out/units/_shared/references/arm_refs/ (git-ignored). Existing files

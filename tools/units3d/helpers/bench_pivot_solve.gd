@@ -1,6 +1,6 @@
 extends SceneTree
 ## Wall-clock cost of a pivot provider's `solve` (CPU only; renders nothing, so --headless is fine).
-##   Godot --headless --path . -s res://tools/units3d/bench_pivot_solve.gd -- [--arm cavalry]
+##   Godot --headless --path . -s res://tools/units3d/helpers/bench_pivot_solve.gd -- [--arm cavalry]
 ##       [--turn UDEG] [--calls N]
 ## Prints the first call (binding the figure and, where the provider caches per turn, that turn's
 ## precomputation) and the median / p95 / max of N warm calls at evenly spread phases of the same turn.

@@ -3,9 +3,9 @@ shield, four designs (assets/imagegen/cavalry_v2_prompts.csv) rendered on three
 local model tiers so they can be compared and one picked (klein, a Flux
 model, was dropped 2026-10-01: no Flux).
 
-  python3 tools/units3d/gen_cavalry_v2.py                 # the desktop tiers, all designs
-  python3 tools/units3d/gen_cavalry_v2.py --tiers zimage,qwenfast --only A,C
-  python3 tools/units3d/gen_cavalry_v2.py --seeds 2       # 2 seeds per cell
+  python3 tools/units3d/refs/gen_cavalry_v2.py                 # the desktop tiers, all designs
+  python3 tools/units3d/refs/gen_cavalry_v2.py --tiers zimage,qwenfast --only A,C
+  python3 tools/units3d/refs/gen_cavalry_v2.py --seeds 2       # 2 seeds per cell
 
 Tiers (all Apache-2.0, see claude/t2i-model-evaluation-2026-09.md):
   zimage   Z-Image Turbo, 8 steps                          desktop, ~10 s / image
@@ -22,7 +22,7 @@ tiers and the Mac's at COMFY_HOST (default http://127.0.0.1:8188) for the Mac ti
 import csv, json, os, sys, time, urllib.parse, urllib.request, uuid
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 IMAGEGEN = ROOT / "assets" / "imagegen"
 OUT = IMAGEGEN.parent / "3D" / "model_wip" / "comfy-out" / "units" / "cavalry" / "references" / "cavalry_v2"
 HOST = os.environ.get("COMFY_HOST", "http://127.0.0.1:8188")  # the Mac

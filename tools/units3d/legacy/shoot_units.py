@@ -1,7 +1,7 @@
 """Photograph the BUILT units — the .glb on disk, not the scene that made it,
 so a shot is also proof the export round-trips its skeleton and its actions.
 
-  blender -b --factory-startup --python tools/units3d/shoot_units.py -- OUTDIR [CODE ...]
+  blender -b --factory-startup --python tools/units3d/legacy/shoot_units.py -- OUTDIR [CODE ...]
 
 Writes one contact sheet per unit (rest, two garrison beats, three attack
 beats, from two angles) and an mp4 of each action.

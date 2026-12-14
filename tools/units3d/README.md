@@ -16,7 +16,7 @@ older layout.
 | artillery | `assets/3D/units/artillery/` | `artillery_arp/` |
 | commander (a figure, not an arm) | `assets/3D/units/commander/commander.glb` | `commander_arp/` |
 | royal regiment (the king) | `assets/3D/units/royal/` | `royal_install/` |
-| courier | `assets/3D/units/courier/courier.glb` | model: `courier_build.py` with `courier/`; rig and clips: `courier_rig/` |
+| courier | `assets/3D/units/courier/courier.glb` | model: `courier/` (`build.py` is the one command); rig and clips: `courier_rig/` |
 | king and field camp | the camp scenes | `king_camp/` |
 
 Shared by several arms:
@@ -26,12 +26,14 @@ Shared by several arms:
   is no longer in the game.
 - `archer_arp/`: `pivot_import.gd` (the post-import script every unit `.glb.import` names) and
   `march_transplant.py`.
-- `march_gait_review.gd` with `data/cavalry_march_phase.json`: a gait review strip for one
+- `helpers/`: `crisp_atlas.py`, `loop_seam.py`, `shoot_glb.py`, `cloth_mask.py`,
+  `measure_unit_bodies.gd`, `bench_pivot_solve.gd`: atlas, loop, photograph, cloth and measurement
+  helpers; `march_gait_review.gd` with `data/cavalry_march_phase.json`: a gait review strip for one
   arm's MARCH against the cavalry contract's measured atlas.
-- `make_units.py`, `unit_common.py`: armature, action and placement helpers (the courier rig and the
-  art kit's checks use them).
-- `crisp_atlas.py`, `loop_seam.py`, `shoot_glb.py`, `measure_unit_bodies.gd`,
-  `bench_pivot_solve.gd`: atlas, loop, photograph and measurement helpers.
+- `refs/`: the ComfyUI reference sheets (`gen_cavalry_v2.py` holds the graphs and calls;
+  `gen_arm_refs.py` and `gen_courier_designs.py` use it).
+- `legacy/`: the older pipelines' modules that current pipelines still import (below). A script that
+  imports one puts `legacy/` on `sys.path`; the module names are unchanged.
 
 Work files (`.blend`, Tripo downloads, the scripts that sit beside a `.blend`) live in the
 git-ignored work folders `assets/3D/model_wip/` and `assets/3D/units/*/model_wip/` on the
@@ -87,6 +89,6 @@ their code; a helper moved out of one of them lets the rest of it go.
 | --- | --- | --- |
 | `cavalry_rig/` (+ `cavalry_tripo/`, which it imports) | `cavalry_arp/` (2026-11-21) | `cavalry_arp/game_export.py`, `courier_rig/` |
 | `royal_rig/` | `royal_install/` | `royal_install/install.py`, `courier_rig/` |
-| `model_cavalry.py`, `cavalry_scan.py`, `gen_cavalry_v2.py` | `cavalry_arp/` | `make_units.py`, `courier/`, `gen_arm_refs.py`, `gen_courier_designs.py` |
+| `legacy/model_cavalry.py`, `legacy/cavalry_scan.py` | `cavalry_arp/` | `courier/`, `cavalry_tripo/`, `infantry_tripo/`, `infantry_blueprint/` |
 | `infantry_tripo/`, `infantry_blueprint/` | `infantry_arp/` (2026-11-16) | `data/screens/map3d/unit_models.csv`'s infantry row (`infantry_tripo/tripo.py` imports the blueprint) |
-| `build.sh`, `shoot_units.py`, `measure_units.py` | (the Hunyuan-era build; its sources were deleted 2026-09-29 over the licence) | `make_units.py` |
+| `legacy/build.sh`, `legacy/shoot_units.py`, `legacy/measure_units.py`, `legacy/make_units.py`, `legacy/unit_common.py` | (the Hunyuan-era build; its sources were deleted 2026-09-29 over the licence) | `make_units.py` and `unit_common.py`: `legacy/model_cavalry.py`, `cavalry_tripo/`, `infantry_blueprint/` |

@@ -15,7 +15,7 @@ from the export's OWN embedded maps (so a rerun is idempotent):
 
 Godot draws the EXTRACTED `.jpg`s beside the `.glb` (it never overwrites them on
 reimport), so this writes those; rerun it after every re-export:
-    python3 tools/units3d/crisp_atlas.py assets/3D/units/infantry/infantry.glb
+    python3 tools/units3d/helpers/crisp_atlas.py assets/3D/units/infantry/infantry.glb
 """
 import argparse
 import io

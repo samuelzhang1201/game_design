@@ -1,7 +1,7 @@
 """Measure and photograph the AI sources, so the skeleton is built from the
 mesh instead of from an assumption about which way it faces.
 
-  blender -b --factory-startup --python tools/units3d/measure_units.py -- OUTDIR
+  blender -b --factory-startup --python tools/units3d/legacy/measure_units.py -- OUTDIR
 """
 
 import bpy, os, sys, math

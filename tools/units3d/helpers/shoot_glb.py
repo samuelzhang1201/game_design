@@ -2,7 +2,7 @@
 checking a trial build that is not (yet) assets/3D/units/<code>/<code>.glb, which is
 what shoot_units.py reads.
 
-  blender -b --python tools/units3d/shoot_glb.py -- GLB OUT_PREFIX MODE
+  blender -b --python tools/units3d/helpers/shoot_glb.py -- GLB OUT_PREFIX MODE
 
 MODE: rest (six angles), close (the rider and the head), side (a man on foot from
 four sides), feet (low, at the hooves),

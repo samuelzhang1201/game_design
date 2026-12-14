@@ -3,9 +3,9 @@
 ruled "太丑太简陋"; and "最终要适合在游戏里使用，太高的多边形面也没意义").
 
   # inside the running Blender (Blender MCP), scene `cavalry_c`:
-  exec(open(".../tools/units3d/cavalry_scan.py").read(), {"__name__": "live"})
+  exec(open(".../tools/units3d/legacy/cavalry_scan.py").read(), {"__name__": "live"})
   # or headless:
-  blender -b --factory-startup --python tools/units3d/cavalry_scan.py
+  blender -b --factory-startup --python tools/units3d/legacy/cavalry_scan.py
 
 Sources, both CC0-1.0 (credit not required), downloaded from Sketchfab into
 assets/3D/model_wip/sources/units/cavalry/cc0/ (git-ignored, .gdignore'd):
@@ -39,7 +39,7 @@ import sys
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
-HERE = "/Users/samuelzhang/game_design/tools/units3d"
+HERE = "/Users/samuelzhang/game_design/tools/units3d/legacy"
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import importlib
@@ -911,7 +911,7 @@ def build(write=True):
             manifest[NAME] = {
                 "label": "Knight", "kind": "mounted",
                 "height_m": round(max(v.co.z for v in ob.data.vertices), 3),
-                "source": "CC0 scans (Cleveland Museum of Art 1964.88 knight, Hunt Museum horse) + design C tack, tools/units3d/cavalry_scan.py",
+                "source": "CC0 scans (Cleveland Museum of Art 1964.88 knight, Hunt Museum horse) + design C tack, tools/units3d/legacy/cavalry_scan.py",
                 "tris": tris, "bones": len(arm.data.bones), "weights": how,
                 "actions": {a.name[len(NAME) + 1:]: [int(a.frame_range[0]), int(a.frame_range[1])] for a in acts},
                 "fps": mc.FPS,

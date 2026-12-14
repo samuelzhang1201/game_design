@@ -2,9 +2,9 @@
 Hunyuan3D knight is replaced; design "Z-Image C", references in
 assets/imagegen/out/cavalry_c_sheet/, made by tools/units3d/gen_cavalry_sheet.py — both deleted 2026-09-30).
 
-  blender -b --factory-startup --python tools/units3d/model_cavalry.py
+  blender -b --factory-startup --python tools/units3d/legacy/model_cavalry.py
   # or inside a running Blender (the Blender MCP):
-  exec(open(".../tools/units3d/model_cavalry.py").read(), {"__name__": "live"})
+  exec(open(".../tools/units3d/legacy/model_cavalry.py").read(), {"__name__": "live"})
 
 A fifteenth-century knight in a fluted plate harness and armet on a dark
 charcoal warhorse under a green saddle cloth with a brass-studded border,
@@ -40,7 +40,7 @@ import os
 import sys
 from mathutils import Vector, Matrix
 
-HERE = "/Users/samuelzhang/game_design/tools/units3d"
+HERE = "/Users/samuelzhang/game_design/tools/units3d/legacy"
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import importlib
@@ -1069,7 +1069,7 @@ def build(write=True):
         top = max(v.co.z for v in ob.data.vertices)
         manifest[NAME] = {
             "label": "Knight", "kind": "mounted", "height_m": round(top, 3),
-            "source": "hand-modelled (tools/units3d/model_cavalry.py)",
+            "source": "hand-modelled (tools/units3d/legacy/model_cavalry.py)",
             "tris": tris, "bones": len(arm.data.bones), "weights": how,
             "actions": {a.name[len(NAME) + 1:]: [int(a.frame_range[0]), int(a.frame_range[1])] for a in acts},
             "fps": FPS,

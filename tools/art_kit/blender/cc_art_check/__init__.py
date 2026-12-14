@@ -622,7 +622,7 @@ def export_unit(props, report):
     its NLA tracks and its active action are never touched: the copy's rig
     carries one muted NLA track per clip and nothing else, which the
     exporter's NLA_TRACKS mode writes as one glTF animation each
-    (tools/units3d/make_units.py stash)."""
+    (tools/units3d/legacy/make_units.py stash)."""
     code = props.unit
     spec = SPECS["units"][code]
     objs = _exported(bpy.context.scene)
