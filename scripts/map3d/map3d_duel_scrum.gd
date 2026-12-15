@@ -5,12 +5,10 @@ extends RefCounted
 ## pairing, each unit fighting in its own lane (Map3DScrum.lanes; spec
 ## 2026-12-03-battle-standoff-and-lanes §3), a point in it per figure (hashed, then
 ## kept while its zone is), each pair met at its blows' reach (Map3DDuel.pair_spacing)
-## along its `pair_axis` and the rest pushed apart to `space_h` one bounded pass a frame
+## along its `pair_axis` and the rest pushed apart to `space_h` in bounded passes, `pass_rate` a second of the running clock
 ## (partners never, a pair moved whole), easing to none over `settle_passes`: fighters hold
 ## their ground and a newcomer finds room around them. A figure's `duel_offset` is its point less its stand: the battle
 ## walk takes it there paced, the saved point never moves. View-only.
-
-const TURN_MIN := deg_to_rad(15.0)  ## a settled figure turns to its foe past this; less is its small pushes
 
 var _pts: Dictionary = {}  ## battle id -> {figure key: its point in its zone, world XZ}
 var _lanes: Dictionary = {}  ## battle id -> Map3DScrum.lanes (world XZ)
@@ -18,6 +16,7 @@ var _zone_of: Dictionary = {}  ## battle id -> {figure key: "a|b", the pairing i
 var _axes: Dictionary = {}  ## battle id -> {pair key: where b lay from a when they paired (Map3DDuel.pair_axis)}
 
 var _passes: Dictionary = {}  ## battle id -> {figure key: [its partner ("" none), separation passes its point has had since]}
+var _owed := 0.0  ## the part of a separation pass the clock has run but no frame has made yet
 
 
 func targets(id: int) -> Dictionary: return _pts.get(id, {})
@@ -59,13 +58,25 @@ func _forget(id: int) -> void:
 	_passes.erase(id)
 
 
+## How many separation passes `delta` s of the running clock (0 while it is paused) bring the mixed
+## fights of `battles`, so a crowd settles alike at every frame rate. Past `settle_passes` of them a
+## point no longer moves.
+func passes_due(battles: Array, delta: float, tune: Dictionary) -> int:
+	if not battles.any(func(b: Dictionary) -> bool: return b.get("scrum", false)):
+		return 0
+	_owed = minf(_owed + delta * float(tune["pass_rate"]), float(tune["settle_passes"]))
+	var due := int(_owed)
+	_owed -= due
+	return due
+
+
 ## A scrum battle's pairs into `wanted` (key -> [fa, fb]) and `taken`: a pair of
 ## `pairs` whose two figures still fight in one zone keeps on, the rest pair nearest
-## within their zone; then every point is pulled to its pair and kept apart, inside
+## within their zone; then every point is pulled to its pair and kept apart by `due` passes, inside
 ## its own zone. A side with no figure drawn: no scrum. Marks each figure dealt to a
 ## zone `scrum` (its battle id) and `zone` (its pairing).
 func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dictionary, taken: Dictionary,
-		tune: Dictionary, h: float) -> void:
+		tune: Dictionary, h: float, due: int) -> void:
 	var id := int(battle["id"])
 	if (battle["a"] as Array).is_empty() or (battle["b"] as Array).is_empty():
 		_forget(id)
@@ -151,36 +162,45 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 		pts[row[2]] = mid + row[3]
 		partner[row[1]] = row[2]
 		partner[row[2]] = row[1]
-	var pushed := Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h, partner)
 	var was_passes: Dictionary = _passes.get(id, {})
 	var passes: Dictionary = {}
-	for key: String in pts:  # each pass counts for less, so a point comes to rest: a zone with no room for everyone's
-		# space has no still answer, and its figures shuffled about in it for as long as they fought
+	for key: String in pts:
 		var mate := String(partner.get(key, ""))
 		var had: Array = was_passes.get(key, ["", 0])
-		var n := int(had[1]) if had[0] == mate and was_zone.get(key, "") == zone_of[key] else 0
-		passes[key] = [mate, n + 1]
-		pts[key] = (pts[key] as Vector2).lerp(pushed[key], maxf(0.0, 1.0 - n / maxf(1.0, float(tune.get("settle_passes", 60.0)))))
+		passes[key] = [mate, int(had[1]) if had[0] == mate and was_zone.get(key, "") == zone_of[key] else 0]
 	_passes[id] = passes
-	for key: String in pts:
-		if not partner.has(key):
-			pts[key] = Map3DScrum.inside(pts[key], zones[zone_of[key]])
-	for row: Array in mine:  # a pair is pushed and held inside whole: pressed in on each other, or its line turned
-		# by a clamp, its figures slid out to every blow's reach on planted feet and faced the old line
-		var push_a: Vector2 = pts[row[1]] - (row[4] - row[3])
-		var push_b: Vector2 = pts[row[2]] - (row[4] + row[3])
-		var at: Vector2 = row[4] + (push_a if push_a.length_squared() >= push_b.length_squared() else push_b)
-		pts[row[1]] = at - row[3]
-		pts[row[2]] = at + row[3]
-		var zone: Dictionary = zones[zone_of[row[1]]]
-		var da: Vector2 = Map3DScrum.inside(pts[row[1]], zone) - pts[row[1]]
-		var db: Vector2 = Map3DScrum.inside(pts[row[2]], zone) - pts[row[2]]
-		var t := da if da.length_squared() >= db.length_squared() else db
-		pts[row[1]] += t
-		pts[row[2]] += t
+	hold(pts, mine, partner, zones, zone_of)
+	for i in due:
+		var pushed := Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h, partner)
+		for key: String in pts:  # each pass counts for less, so a point comes to rest: a zone with no room for
+			# everyone's space has no still answer, and its figures would shuffle about in it for as long as they fight
+			pts[key] = (pts[key] as Vector2).lerp(pushed[key], maxf(0.0, 1.0 - int(passes[key][1]) / maxf(1.0, float(tune["settle_passes"]))))
+			passes[key][1] += 1
+		hold(pts, mine, partner, zones, zone_of)
 	_pts[id] = pts
 	_zone_of[id] = zone_of
 	_axes[id] = axes
+
+
+## Every point of `pts` held inside its zone, a pair (a row of `mine`: its key, a, b, half its line, its
+## middle) moved whole: pressed in on each other, or its line turned by a clamp, its figures would slide out
+## to every blow's reach on planted feet and face the old line.
+static func hold(pts: Dictionary, mine: Array, partner: Dictionary, zones: Dictionary, zone_of: Dictionary) -> void:
+	for key: String in pts:
+		if not partner.has(key):
+			pts[key] = Map3DScrum.inside(pts[key], zones[zone_of[key]])
+	for row: Array in mine:
+		var push_a: Vector2 = pts[row[1]] - (row[4] - row[3])
+		var push_b: Vector2 = pts[row[2]] - (row[4] + row[3])
+		var at: Vector2 = row[4] + (push_a if push_a.length_squared() >= push_b.length_squared() else push_b)
+		var zone: Dictionary = zones[zone_of[row[1]]]
+		# the middle held in the zone less half the pair's line each way: both figures are then inside
+		var half: Vector2 = row[3]
+		row[4] = Map3DScrum.inside(at, zone.merged({
+			"half_len": maxf(0.0, float(zone["half_len"]) - absf(half.dot(zone["along"]))),
+			"half_depth": maxf(0.0, float(zone["half_depth"]) - absf(half.dot(zone["across"])))}, true))
+		pts[row[1]] = row[4] - row[3]
+		pts[row[2]] = row[4] + row[3]
 
 
 ## Both figures of a scrum pair aimed at each other; whether either changed.
@@ -227,7 +247,7 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	if was != Vector2.INF and child.get("walking", false) and was.distance_to(offset) <= step_max:
 		return false  # walking, a short push waits for its arrival: a restarted walk re-begins its turn (a glide)
 	if was != Vector2.INF and was.distance_to(offset) <= float(tune["settle_h"]) * float(f["h"]):
-		if absf(angle_difference(float(child.get("duel_yaw", yaw)), yaw)) <= TURN_MIN:
+		if absf(angle_difference(float(child.get("duel_yaw", yaw)), yaw)) <= deg_to_rad(float(tune["turn_deg"])):
 			return false
 		child["duel_yaw"] = yaw  # in its place, but its foe is another: it turns where it stands
 		return true

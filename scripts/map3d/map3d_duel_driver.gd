@@ -77,9 +77,8 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 		out[key.trim_suffix("_s")] = repo.bal("map3d_duel_" + key)
 	out["fall_hold"] = repo.bal("map3d_fall_hold_s"); out["fall_fade"] = repo.bal("map3d_fall_fade_s")
 	out.merge(Map3DImpact.tune_of(repo))
-	out["near_m"] = repo.bal("map3d_impact_near_m")
-	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "settle_passes", "side_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
+	out["near_m"] = repo.bal("map3d_impact_near_m"); out["at_h"] = repo.bal("map3d_impact_at_h")
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "settle_passes", "pass_rate", "turn_deg", "side_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -159,6 +158,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 	var wanted: Dictionary = {}
 	var waiting: Dictionary = {}  ## key -> {f, foes}: this frame's front figures left unpaired
 	_impacts.clear()
+	var due := scrum.passes_due(battles, delta if running else 0.0, tune)
 	for battle: Dictionary in battles:
 		if int(battle["rounds"]) <= 0 or not (battle["a"] + battle["b"]).any(func(f: Dictionary) -> bool: return Map3DDuel.strikes(f["art"])):
 			continue  # no one there strikes (archers against archers): they keep their blocks
@@ -170,7 +170,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 		var reach := float(tune["reach_h"]) * h
 		var taken: Dictionary = {}
 		if battle.get("scrum", false):
-			scrum.pair(battle, figs, _pairs, wanted, taken, tune, h)
+			scrum.pair(battle, figs, _pairs, wanted, taken, tune, h, due)
 		for key: String in ({} if battle.get("scrum", false) else _pairs):  # a pair whose two figures still stand within reach keeps its exchange
 			var ka := String(_pairs[key]["figs"][0]["key"])
 			var kb := String(_pairs[key]["figs"][1]["key"])

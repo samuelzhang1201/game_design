@@ -421,6 +421,8 @@ func test_a_settled_figure_turns_to_a_new_foe() -> void:
 	assert_false(scrum.aim(f, [{"key": "B:0", "xz": Vector2(0, -2)}], tune), "the same foe: nothing changes")
 	assert_true(scrum.aim(f, [{"key": "B:1", "xz": Vector2(2, 0)}], tune), "another foe: it turns")
 	assert_almost_eq(absf(angle_difference(yaw, float(f["child"]["duel_yaw"]))), PI / 2.0, 1e-4)
+	tune["turn_deg"] = 100.0
+	assert_false(scrum.aim(f, [{"key": "B:0", "xz": Vector2(0, -2)}], tune), "under the table's `turn_deg` it stands as it is")
 
 
 ## Its MARCH treads fore and aft only: a side step wider than `side_h` is walked, turned into its way.
@@ -452,3 +454,56 @@ func test_a_crowded_zone_comes_to_rest() -> void:
 		driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
 	for key: String in rest:
 		assert_almost_eq((driver.scrum_targets(1)[key] as Vector2).distance_to(rest[key]), 0.0, 1e-3 * unit, key)
+
+
+## A crowded fight of ten pairs, stepped `frames` frames of `dt` s: its driver and its pieces.
+func _crowd(frames: int, dt: float) -> Array:
+	tune["close_h"] = 0.5
+	tune["space_h"] = 4.0  # more men than the zone has room for: every pass moves them
+	var pieces := _fight({"A": _piece(10, 0, 0, -1)}, {"B": _piece(10, 0, 8, 1)})
+	var driver := Map3DDuelDriver.new()
+	for i in frames:
+		driver.run(Map3DDuelDriver.gather(ctx, pieces), dt, true, tune)
+	return [driver, pieces]
+
+
+## The crowd finds its room on the clock: Space stops it with everything else.
+func test_a_paused_crowd_holds_still() -> void:
+	var crowd := _crowd(5, 1.0 / 60.0)
+	var driver: Map3DDuelDriver = crowd[0]
+	var held := driver.scrum_targets(1).duplicate()
+	for i in 30:
+		driver.run(Map3DDuelDriver.gather(ctx, crowd[1]), 1.0 / 60.0, false, tune)
+	for key: String in held:
+		assert_almost_eq((driver.scrum_targets(1)[key] as Vector2).distance_to(held[key]), 0.0, 1e-4 * unit, key)
+	for i in 5:
+		driver.run(Map3DDuelDriver.gather(ctx, crowd[1]), 1.0 / 60.0, true, tune)
+	assert_true(held.keys().any(func(key: String) -> bool:
+		return (driver.scrum_targets(1)[key] as Vector2).distance_to(held[key]) > 0.01 * unit), "and goes on with the clock")
+
+
+## The same time gives a crowd the same passes, and so the same rest, whatever the frame rate.
+func test_a_crowd_settles_by_time_not_by_frames() -> void:
+	for fps: int in [20, 30, 60, 120]:
+		var crowd := _crowd(fps / 2, 1.0 / fps)
+		var driver: Map3DDuelDriver = crowd[0]
+		for row: Array in driver.scrum._passes[1].values():
+			assert_almost_eq(float(row[1]), float(tune["pass_rate"]) / 2.0, 1.0, "half a second's passes at %d fps" % fps)
+		for i in fps / 2 + 1:
+			driver.run(Map3DDuelDriver.gather(ctx, crowd[1]), 1.0 / fps, true, tune)
+		var rest := driver.scrum_targets(1).duplicate()
+		for i in fps / 2:
+			driver.run(Map3DDuelDriver.gather(ctx, crowd[1]), 1.0 / fps, true, tune)
+		for key: String in rest:
+			assert_almost_eq((driver.scrum_targets(1)[key] as Vector2).distance_to(rest[key]), 0.0, 1e-3 * unit,
+				"%s at rest after `settle_passes` at %d fps" % [key, fps])
+
+
+## A pair out of its zone over two edges at once is brought in whole at once, not an edge a frame.
+func test_a_pair_in_a_corner_is_held_inside_at_once() -> void:
+	var zone := {"centre": Vector2.ZERO, "along": Vector2.RIGHT, "across": Vector2.DOWN, "half_len": 5.0, "half_depth": 2.0}
+	var pts := {"a": Vector2(5.5, 1.5), "b": Vector2(4.5, 2.5)}
+	Map3DDuelScrum.hold(pts, [["a|b", "a", "b", Vector2(-0.5, 0.5), Vector2(5.0, 2.0)]], {"a": "b", "b": "a"},
+		{"z": zone}, {"a": "z", "b": "z"})
+	assert_almost_eq(pts["a"], Vector2(5.0, 1.0), Vector2.ONE * 1e-5)
+	assert_almost_eq(pts["b"], Vector2(4.0, 2.0), Vector2.ONE * 1e-5)
