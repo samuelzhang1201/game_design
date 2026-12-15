@@ -1,6 +1,6 @@
 # The prologue in three acts
 
-The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the 21 beats of Act I and the war beat `war_01`. Everything else here is design**, issue #650.
+The story structure of the MVP's one chapter: what each act tells, the 36-month calendar, the beats, how Act I hands over to the rest, and what the story asks of the systems. Act I as built is `CHAPTER_0.md`; the systems are PRD §6 and `GAME_RULES.md`. **Built: the 21 beats of Act I, the two waves of the invasion (§3.5) and the war beats W-01 and W-02. Everything else here is design**, issue #650.
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 
@@ -75,15 +75,15 @@ The bond's thresholds are set last, from those runs.
 
 In the first summer some sixteen hundred riders cross the border for plunder. The player learns sight, couriers, marching and one small battle, with a manor at stake and not a town.
 
-- **When**: the hosts' rows in the pack's `raid_hosts.csv`. The raiders cross on day 105 *(tune)*, in month 4, between The Ledger and The Duke's Offer. The border rumour comes a week before, as now.
-- **Who**: the raider host's cavalry units only, not their whole regiments. As the two full regiments they are about 4,300 men.
-- **What they may attack**: manors, never a town. This is a rule of the host's doctrine, not a hope about its strength: in trial runs the cavalry alone chose a town with no garrison, beat its militia and held it by day 122. The doctrine gains a column for the kinds of target a host may take.
-- **When they leave**: when they have taken their plunder, when beaten, or after 30 days *(tune)*. The foray is over before C0-07.
+- **When**: the hosts' rows in the pack's `raid_hosts.csv`. The raiders cross on day 105 *(tune)*, in month 4, between The Ledger and The Duke's Offer. The border rumour comes a week before.
+- **Who**: the raider host's cavalry units only, not their whole regiments. The two full regiments are about 4,300 men.
+- **What they may attack**: manors, never a town. This is a rule of the host's doctrine, not a hope about its strength: left free, the cavalry alone chooses a town with no garrison, beats its militia and holds it by day 122. The doctrine's `target_kinds` column names the kinds of target a host may take.
+- **When they leave**: when beaten, when short of food, when nothing in reach is worth taking, or 30 days after crossing *(tune; the doctrine's `leave_after_days`)*. The foray is over before C0-07.
 - **What it leaves**: the plundered manors' Raided hazard, and, if any rider is taken prisoner or the field is held after a battle, **new foreign silver with no mint's mark** in a saddlebag (`foray_silver_seen`) — the first plant for twist 1.
 
 | Id | Title | When | What happens |
 |---|---|---|---|
-| W-02 | Riders in the West | the first council after the foray ends | Three variants, read from the state: turned back in a fight, gone home loaded, gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
+| W-02 | Riders in the West | the first council after the foray ends (no column of it left on the crown's land) | Three variants, read from the state by the branch `war_br_foray`: turned back (it left the crown a battle's field, or gave itself up), gone home loaded (at least 50 gold of plunder, *tune*), gone home with little. The Marshal and the Steward disagree about what the border is owed. Choices: pay the plundered manors' losses, spend it on patrols, or let the lords of the march bear it |
 
 W-01 (*A Town Lost*) stays as the beat for any fallen town, in either wave.
 
@@ -241,10 +241,10 @@ The laws were built after the prologue was written and no beat uses them; as the
 ## 7. What the story needs from the systems
 
 ### 7.1 Event system — small, first
-- **A war beat beside the story beat**: `EventSystem.roll` yields a due `war_*` beat to the chain's; it must then open that beat in the same month (§2).
+- **A war beat beside the story beat** *(built)*: `EventSystem.roll` yields a due `war_*` beat to the chain's, and answering that beat opens it in the same council (§2).
 - **A leave-court op** in `EventEffects`: moves a character off the court with a reason (invariant 4), optionally vacating a seat. Used by C0-12P and C0-13 (the Chancellor), C0-09/C0-20 (Ysolde), C0-30 (Malvern), C0-33 (Nora, if she goes over).
 - **A decree op** in `EventEffects`: an event choice issues a law through the same courier path as the LAWS screen (`LAW_SET`), so it takes effect place by place as couriers arrive. The existing `law:` op stays for laws an event changes at once. Used by C0-07, C0-23 (conceding) and the readiness choices of C0-21.
-- **New `TriggerDsl` clauses**: the war's outcome since a host crossed (towns lost, towns still held, battles fought, manors plundered, §3.5 and §4.1), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (`requires` on the law-reading choices of §6c).
+- **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; to come: towns lost, towns still held, §4.1), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (`requires` on the law-reading choices of §6c).
 - **Anchors need nothing new**: `chapter_events.csv` already schedules a beat by `start_tick`.
 - **EV-10** is taken out of the random pool (its trigger becomes `never`) and fired by the arc-2 chain.
 
@@ -259,12 +259,12 @@ The laws were built after the prologue was written and no beat uses them; as the
 - Dwell times re-set in months so the story's windows hold: petition no earlier than m15, obstruction no earlier than m18, **conspiracy no earlier than m25**, revolt no earlier than m28. The numbers belong to the faction design.
 
 ### 7.4 The invasion
-- **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
-- **Target kinds** a host may take, as a doctrine column read by `EnemyTargets` (§3.5), and a leave-by day for the foray.
+- *(Built)* **Dates and units** of the two waves in the pack's `raid_hosts.csv`.
+- *(Built)* **Target kinds** a host may take, as a doctrine column read by `EnemyTargets` (§3.5), and a leave-by limit for the foray.
 - **A condition on a host's row**: the reserve does not cross when `c0_smuggling_cut` is set (§4.1).
-- **A rumour for each wave**: `EnemyAi.rumoured_host` names only the first host to cross in the whole campaign, so the second wave would come unannounced.
+- *(Built)* **A rumour for each wave**: `EnemyAi.rumoured_host` names the host that opens each wave.
 - A revolt (PRD FS-3) can take a character's units with her: Nora's, under `nora_defected` (twist 3).
-- Moving the dates moves the tests that fight the opening invasion; they set their own host rows rather than lean on the pack's.
+- *(Built)* The tests that fight the opening invasion set their own host rows (`tests/invasion_play.gd`, `open_on_invasion`) rather than lean on the pack's.
 
 ### 7.5 Content and art
 - 21 new beats for Acts II–III, the foray's beat W-02, and five Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
@@ -274,7 +274,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 
 PRD §6's order stands; this is the content its steps deliver.
 
-1. **Act I holds together**: the two waves with the foray's beat (§3.5), the war beat's timing (§2), the variants (§3.6), the knife's flags (§3.7), then the hungry year and the bond's thresholds (§3.4), last because the foray moves the numbers.
+1. **Act I holds together**: the two waves with the foray's beat (§3.5) and the war beat's timing (§2), both built; the variants (§3.6), the knife's flags (§3.7), then the hungry year and the bond's thresholds (§3.4), last because the foray moves the numbers.
 2. **The beats that need no new system**: the leave-court and decree ops; C0-07 as the laws tutorial and the law-reading choices (§6c); C0-20, C0-21, C0-22, C0-25, C0-26, C0-30, C0-31, C0-39 (C0-20's faction founding waits for 4); `fact_elene_death`.
 3. **The second wave**: C0-28 and C0-29 with the clauses they read.
 4. **With factions**: C0-23, C0-24, C0-27, C0-32 … C0-37.

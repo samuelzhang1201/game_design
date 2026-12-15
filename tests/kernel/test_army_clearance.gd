@@ -16,7 +16,7 @@ var repo: DataRepository
 
 
 func before_each() -> void:
-	repo = SuiteData.flat_ground(SuiteData.repo())
+	repo = SuiteData.flat_ground(Play.open_on_invasion(SuiteData.repo()))
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	for g in repo.army_town_reach:
@@ -534,7 +534,7 @@ func test_no_day_ends_nearer_than_the_pairs_clearance_over_many_approaches() -> 
 ## --- the opening world and the spawn ----------------------------------------------
 
 func test_the_opening_campaign_has_every_land_unit_clear_of_the_rest() -> void:
-	var r2 := SuiteData.repo()
+	var r2 := Play.open_on_invasion(SuiteData.repo())
 	var s := SuiteData.campaign(r2, 7)
 	var b := MarchClearance.clearance_blockers(r2, s)
 	var codes: Array = b["codes"]
@@ -577,7 +577,7 @@ func test_spawn_stacks_when_the_rule_is_off() -> void:
 ## --- the invasion played ----------------------------------------------------------
 
 func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
-	var repo2 := SuiteData.repo()
+	var repo2 := Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
 	var engine := TickEngine.new(repo2)
 	var s := Play.opened(repo2, engine)
@@ -615,7 +615,7 @@ func _within_at_start(r: DataRepository, s: GameState) -> Array:
 
 func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() -> void:
 	for seed_value in [11, 42, 7]:
-		var repo2 := SuiteData.repo()
+		var repo2 := Play.open_on_invasion(SuiteData.repo())
 		repo2.balance["ai_think_days"] = 999.0
 		Weather.forget()
 		var engine := TickEngine.new(repo2)

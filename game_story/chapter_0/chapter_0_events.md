@@ -44,7 +44,7 @@ C0-06 puts four numbers on the table. They are checked once, in C0-12's branch, 
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |
 
-Doing nothing for nine months leaves roughly 16,200 gold and 51,800 in stores (`tools/chapter0_numbers.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory.
+Doing nothing for nine months leaves roughly 14,000 gold and 51,800 in stores (`tools/chapter0_numbers.gd`), so the bond is not a grind — it is a budget. Every choice below is priced against that trajectory.
 
 ## Who is who
 
