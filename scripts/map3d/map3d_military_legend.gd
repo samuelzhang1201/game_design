@@ -8,13 +8,25 @@ extends Control
 @export var text_offset := Vector2.ZERO
 @export var panel: StyleBox
 @export var text_ink := Color()
+## The small tab the legend is folded to; a click on it unfolds the legend.
+@export var tab: Button
+
+
+func _ready() -> void:
+	if tab != null and not Engine.is_editor_hint():
+		tab.toggled.connect(func(_open: bool) -> void: _fold())
 
 
 func apply_mode(on: bool, military: bool) -> void:
-	var scroll := get_parent() as ScrollContainer
-	if scroll != null: scroll.visible = on and military and symbols != null
 	visible = on and military and symbols != null
+	if tab != null: tab.visible = visible
+	_fold()
 	queue_redraw()
+
+
+func _fold() -> void:
+	var scroll := get_parent() as ScrollContainer
+	if scroll != null: scroll.visible = visible and (tab == null or tab.button_pressed)
 
 
 func _draw() -> void:

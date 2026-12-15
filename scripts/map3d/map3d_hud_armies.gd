@@ -5,7 +5,8 @@ extends Map3DHudPiece
 ## (请移除大地图上军事单位的所有标记和数字的mark); a selected
 ## one glows on the ground under it (Map3DUnitGlow, in 3D). A unit with
 ## no piece (a fleet) keeps its flat counter (ArmyCounters). Strategic mode
-## instead draws one shared-resource symbol per admitted unit. Each march's road
+## instead draws one shared-resource symbol per stack of admitted units
+## (Map3DUnitStacks), which a click opens into one card a unit. Each march's road
 ## ahead and its end ring are drawn here too. Its sizes are edited on the node.
 
 ## A fleet counter's height, design px, held between these (
@@ -29,6 +30,11 @@ var _observations: Dictionary = {}
 var _symbol_nodes: Dictionary = {}
 var _ink_look: Array = []
 var _box_ink: Node2D
+## Who was stacked with whom in the last cut (code -> its stack's lead), and the
+## opened stack: one of its units, and the camera distance it was opened at.
+var _stacked: Dictionary = {}
+var _open := ""
+var _open_m := 0.0
 
 
 ## A fleet counter's height in design px: map_army_badge_native_px of the map
@@ -50,10 +56,12 @@ func markers() -> Array:
 		return []
 	if view.unit_symbol_mode:
 		_symbol_observations()
-		var layout_key := [ctx.repo.bal("map_army_stack_gap_px"), ctx.repo.bal("map3d_declutter_step_px"), ctx.repo.bal("map3d_declutter_max_px")]
-		if symbols != null: layout_key.append_array([symbols.marker_size, symbols.line_px, symbols.glyphs.hash()])
+		if _open != "" and not is_equal_approx(ctx.distance, _open_m): _open = ""  # a change of zoom closes it
+		var layout_key := ["map_army_stack_gap_px", "map3d_declutter_step_px", "map3d_unit_stack_nudge_px",
+			"map3d_unit_stack_leave", "map3d_unit_symbol_sat", "map3d_unit_symbol_lum"].map(ctx.repo.bal)
+		if symbols != null: layout_key.append_array([symbols.marker_size, symbols.card_step, symbols.glyphs.hash()])
 		var symbol_key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), true,
-			_observations_key, view.lit_armies().duplicate(), layout_key]
+			_observations_key, _open, layout_key]
 		if symbol_key != _key:
 			_cache = _symbol_markers(_observations)
 			_key = symbol_key
@@ -91,22 +99,59 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 	if symbols == null: return []
 	var points: Array = []
 	if observations.is_empty(): observations = _symbol_observations()
-	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(symbols.marker_size.length())
 	for reg: Dictionary in observations["regiments"]:
-		var ground := ctx.pack_ground(ArmyRoute.position_of(ctx.repo, ctx.state(), reg))
-		if ctx.camera.is_position_behind(ground): continue
-		var point := ctx.camera.unproject_position(ground) / ctx.viewport_px_scale()
-		if frame.has_point(point): points.append({"reg": reg, "pos": point})
+		var at: Variant = ctx.project(ctx.pack_ground(ArmyRoute.position_of(ctx.repo, ctx.state(), reg)))
+		if at != null: points.append(symbols.point_of(ctx.repo, reg, at))
 	for ghost: Dictionary in observations["ghosts"]:
-		var point: Variant = on_ground(ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"]))))
-		if point != null and frame.has_point(point):
-			points.append({"code": Sighting.GHOST_CODE + String(ghost["key"]), "pos": point, "ghost": true})
-	var obstacles := ctx.settlement_rects()
-	var labels := sibling("Labels") as Map3DHudLabels
-	if labels != null: obstacles.append_array(labels.rects())
-	var scroll := view.get_node_or_null("Hud/LegendScroll") as Control
-	if scroll != null and scroll.visible: obstacles.append(Rect2(scroll.position, scroll.size))
-	return symbols.layout(ctx.repo, points, obstacles, view.lit_armies())
+		var at: Variant = on_ground(ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"]))))
+		if at != null: points.append(symbols.ghost_of(Sighting.GHOST_CODE + String(ghost["key"]), at))
+	# grouped before the view's edge cuts any: a stack does not lose its cards one by one as it pans out
+	var cell := symbols.cell(ctx.repo)
+	var stacks := Map3DUnitStacks.group(points, _stacked, cell, cell * ctx.repo.bal("map3d_unit_stack_leave"))
+	_stacked.clear()
+	for stack: Dictionary in stacks:
+		for m: Dictionary in stack["members"]: _stacked[m["code"]] = stack["lead"]["code"]
+	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(cell.length())
+	stacks = stacks.filter(func(stack: Dictionary) -> bool: return frame.has_point(stack["lead"]["pos"]))
+	var out := symbols.layout(ctx.repo, stacks, _on_land)
+	return out if _open == "" else _opened(out, stacks)
+
+
+## Whether a design px of the view lies on land.
+func _on_land(pos: Vector2) -> bool:
+	var ground: Variant = ctx.ground_at(pos)
+	return ground != null and (ground as Vector3).y > float(ctx.meta.get("sea_y", 0.0))
+
+
+## `list` with the opened stack's symbol replaced by its units' own cards, over
+## everything else. It closes when the stack is gone or down to one unit.
+func _opened(list: Array, stacks: Array) -> Array:
+	for i: int in list.size():
+		var stack: Dictionary = list[i]
+		if not (stack["codes"] as Array).has(_open): continue
+		if stack["codes"].size() < 2: break
+		var members: Array = stacks.filter(func(s: Dictionary) -> bool: return (s["lead"]["code"] as String) == _stacked[_open])[0]["members"]
+		var places := Map3DUnitStacks.fan(members.size(), symbols.marker_size + Vector2.ONE * ctx.repo.bal("map_army_stack_gap_px"))
+		list.remove_at(i)
+		for k: int in members.size(): list.append(symbols.marker([members[k]], stack["anchor"], places[k]))
+		return list
+	_open = ""
+	return list
+
+
+## A click on `picked`: true when it was a closed stack, which opens instead of
+## being chosen. A click on anything but a card of the open stack closes that one.
+func opens_stack(picked: Dictionary) -> bool:
+	var code := String(picked.get("code", ""))
+	var closed := String(picked.get("kind", "")) == "stack"
+	var was := _open
+	if closed:
+		_open = code
+		_open_m = ctx.distance
+	elif _open != "" and (String(picked.get("kind", "")) != "army" or _stacked.get(code, "") != _stacked.get(_open, "")):
+		_open = ""
+	if _open != was: view.refresh_hud()
+	return closed
 
 
 func _cut() -> Array:
@@ -150,7 +195,8 @@ func hit_rects(near_rects: Dictionary) -> Dictionary:
 	if not bound() or not view.military(): return {}
 	if not view.unit_symbol_mode: return near_rects
 	var rects: Dictionary = {}
-	for marker: Dictionary in markers(): rects[String(marker["code"])] = marker["rect"]
+	for marker: Dictionary in markers():
+		for code: String in marker["codes"]: rects[code] = marker["rect"]
 	return rects
 
 
@@ -162,6 +208,9 @@ func _draw() -> void:
 	_drawn = list.size()
 	if view.military(): _draw_routes(_observations["regiments"] if view.unit_symbol_mode else ctx.regiments())
 	if view.unit_symbol_mode and symbols != null:
+		for marker: Dictionary in list:  # a card or a stack off its true place: a thin line back to it, under the symbols
+			var centre := (marker["symbol_rect"] as Rect2).get_center()
+			if not centre.is_equal_approx(marker["anchor"]): draw_line(marker["anchor"], centre, marker["ink"], symbols.line_px, true)
 		_sync_symbol_nodes(list)
 		if view.box_rect.has_area() and _box_ink == null:
 			_box_ink = Node2D.new()
@@ -178,6 +227,8 @@ func _draw() -> void:
 
 
 func clear_symbols() -> void:
+	_open = ""
+	_stacked.clear()
 	_sync_symbol_nodes([])
 	if _box_ink != null: _box_ink.hide()
 
@@ -186,12 +237,13 @@ func clear_symbols() -> void:
 func _sync_symbol_nodes(list: Array) -> void:
 	if list.is_empty() and _symbol_nodes.is_empty(): return
 	var look := [symbols, symbols.glyphs.hash(), symbols.frames.hash(), symbols.marker_size,
-		symbols.line_px, symbols.dash_px, symbols.ink, symbols.paper, symbols.selected_ink,
+		symbols.line_px, symbols.frame_px, symbols.card_step, symbols.dash_px, symbols.ink, symbols.paper, symbols.selected_ink,
 		symbols.font, symbols.font_px] if symbols != null else []
 	var changed := look != _ink_look
 	_ink_look = look
 	var keep: Dictionary = {}
 	var order := 0
+	var lit := view.lit_armies()
 	for marker: Dictionary in list:
 		var code := String(marker["code"])
 		keep[code] = true
@@ -200,13 +252,15 @@ func _sync_symbol_nodes(list: Array) -> void:
 			add_child(ink_node)
 			ink_node.draw.connect(func() -> void:
 				var look_key: Array = ink_node.get_meta("look")
-				symbols.draw_symbol(ink_node, Rect2(-symbols.marker_size * 0.5, symbols.marker_size), look_key[0], look_key[1], look_key[2], look_key[3]))
+				symbols.draw_symbol(ink_node, Rect2(-symbols.marker_size * 0.5, symbols.marker_size), look_key[0], look_key[1],
+					look_key[2], look_key[3], look_key[4], look_key[5]))
 			_symbol_nodes[code] = ink_node
 		var ink: Node2D = _symbol_nodes[code]
 		ink.position = (marker["symbol_rect"] as Rect2).get_center()
 		if ink.get_index() != order: move_child(ink, order)
 		order += 1
-		var key := [marker["arm"], marker["frame"], marker["royal"], view.lit_armies().has(code)]
+		var key := [marker["arm"], marker["frame"], marker["royal"],
+			(marker["codes"] as Array).any(lit.has), marker["ink"], marker["cards"]]
 		if changed or ink.get_meta("look", []) != key:
 			ink.set_meta("look", key)
 			ink.queue_redraw()

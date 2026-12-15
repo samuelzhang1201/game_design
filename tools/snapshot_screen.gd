@@ -2157,6 +2157,7 @@ func _stage_battle_encounter() -> void:
 		if own != "" and _root.current_screen != null and _root.current_screen.has_method("map3d_view") else null
 	if staged != null:
 		staged._drop(own)
+		staged._live.erase(own)  # a hidden layer (symbols) re-cuts its drawn set only when shown again
 	if _battle_case == "militia_fight" and _speed >= 0:
 		_start_clock()  # an encounter stopped the clock: play the assault on
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:

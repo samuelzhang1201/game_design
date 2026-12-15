@@ -107,8 +107,16 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **A mark on the map is ink, not a badge.**
 - **The object is its own label.** Nothing floats over a piece on the map —
   no counters, numbers or bars; what it is and how it fares live in its card.
-  Lettering shows only at the zoom where it helps. Strategic military symbols
-  belong to distant overview scales; ordinary map play keeps the physical miniatures.
+  Lettering shows only at the zoom where it helps.
+- **Figures near, symbols far, never neither.** From a scale bar of 20 km out
+  (where the map opens) land units are ink symbols; below 16 km they are the
+  physical miniatures. A figure keeps one size in the world: it is not grown to
+  be seen from far away.
+- **A far symbol stands where its unit stands.** Units of one side that would
+  overlap become one stack of cards on that ground; they are never pushed apart
+  across the map. The frame wears the realm's hue, the tunics' family, at one
+  lightness for every realm; its shape (rectangle, diamond, dashes) says the
+  same, so the side never rests on colour alone.
 - **Pieces behave like objects in the world, not billboards.** They keep the
   heading they last moved on; the camera never turns them.
 - **A selection strengthens what is already there** instead of laying a new

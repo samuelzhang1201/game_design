@@ -16,6 +16,11 @@ glyphs = {
 "lines": [],
 "text": ""
 },
+"axemen": {
+"fills": [PackedVector2Array(0, -0.38, 0.2, -0.42, 0.42, -0.72, 0.54, -0.28, 0.42, 0.16, 0.2, -0.14, 0, -0.18, -0.2, -0.14, -0.42, 0.16, -0.54, -0.28, -0.42, -0.72, -0.2, -0.42)],
+"lines": [PackedVector2Array(0, -0.7, 0, 0.7)],
+"text": ""
+},
 "cavalry": {
 "fills": [],
 "lines": [PackedVector2Array(-0.5, 0.52, 0.5, -0.52)],
@@ -26,9 +31,19 @@ glyphs = {
 "lines": [PackedVector2Array(0, -0.54, 0, 0.58), PackedVector2Array(-0.28, -0.25, 0.28, -0.25), PackedVector2Array(-0.55, 0.15, -0.4, 0.46, 0, 0.62, 0.4, 0.46, 0.55, 0.15), PackedVector2Array(-0.55, 0.15, -0.5, 0.42), PackedVector2Array(-0.55, 0.15, -0.26, 0.2), PackedVector2Array(0.55, 0.15, 0.5, 0.42), PackedVector2Array(0.55, 0.15, 0.26, 0.2)],
 "text": ""
 },
+"heavy_infantry": {
+"fills": [PackedVector2Array(-0.38, -0.58, 0.38, -0.58, 0.38, 0.04, 0.22, 0.38, 0, 0.64, -0.22, 0.38, -0.38, 0.04)],
+"lines": [],
+"text": ""
+},
 "infantry": {
 "fills": [],
 "lines": [PackedVector2Array(-0.48, -0.48, 0.48, 0.48), PackedVector2Array(-0.48, 0.48, 0.48, -0.48)],
+"text": ""
+},
+"militia": {
+"fills": [],
+"lines": [PackedVector2Array(0, -0.62, 0, 0.66), PackedVector2Array(-0.32, -0.62, -0.32, -0.08, 0.32, -0.08, 0.32, -0.62)],
 "text": ""
 },
 "royal": {
@@ -51,18 +66,23 @@ frames = {
 labels = {
 "archers": "Archers",
 "artillery": "Artillery",
+"axemen": "Axemen",
 "cavalry": "Cavalry",
 "fleet": "Fleet",
 "ghost": "Last known (stale)",
+"heavy_infantry": "Heavy infantry",
 "hostile": "Observed hostile",
 "infantry": "Infantry",
+"militia": "Militia",
 "own": "Own unit",
 "royal": "Royal household",
 "unknown": "Unknown arm"
 }
-legend_keys = PackedStringArray("infantry", "archers", "cavalry", "artillery", "fleet", "royal", "unknown", "own", "hostile", "ghost")
+legend_keys = PackedStringArray("infantry", "heavy_infantry", "axemen", "militia", "archers", "cavalry", "artillery", "fleet", "royal", "unknown", "own", "hostile", "ghost")
 marker_size = Vector2(30, 24)
 line_px = 1.6
+frame_px = 2.6
+card_step = Vector2(4, -4)
 dash_px = 4.0
 ink = Color(0.28627452, 0.23137255, 0.16862746, 1)
 paper = Color(0.90588236, 0.84313726, 0.7058824, 1)
