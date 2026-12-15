@@ -257,7 +257,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			_stepping.erase(f)  # freed with its piece
 		elif not _pace(f, delta, running):
 			_stepping.erase(f)
-			_hand_back(f, tune)
+			hand_back(f, tune)
 	_fade(delta, running, tune)
 	scrum.keep(battles.map(func(b: Dictionary) -> int: return int(b["id"])))
 	return placed.keys()
@@ -307,7 +307,7 @@ static func _claim(f: Dictionary) -> void:
 ## false for a figure freed with its piece (e.g. a refresh under the pause menu), or a body falling.
 static func _release(f: Dictionary) -> bool:
 	var child: Dictionary = f["child"]
-	child.erase("knock_offset")  # no figure stays knocked (nor held: `_pace` / `_hand_back` set its speed)
+	child.erase("knock_offset")  # no figure stays knocked (nor held: `_pace` / `hand_back` set its speed)
 	child.erase("duel_offset")
 	child.erase("duel_yaw")
 	if child.has("scrum_far"):
@@ -321,7 +321,7 @@ static func _release(f: Dictionary) -> bool:
 
 
 ## Arrived: back to the piece's own action (its chain, if it chains).
-static func _hand_back(f: Dictionary, tune: Dictionary) -> void:
+static func hand_back(f: Dictionary, tune: Dictionary) -> void:
 	var anim: AnimationPlayer = f["anim"]
 	anim.remove_meta("duel")
 	anim.speed_scale = 1.0

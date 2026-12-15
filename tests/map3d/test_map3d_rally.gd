@@ -1,0 +1,133 @@
+extends GutTest
+## A unit's men walk out of their battle into its block (Map3DRally): nobody jumps, nobody slides.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+
+
+func test_a_man_moves_only_the_way_he_faces_and_ends_in_his_place() -> void:
+	var man := {"xz": Vector2.ZERO, "yaw": 0.0}  # facing -y (world -Z), his place behind him
+	var to := Vector2(6, 30)
+	var frames := 0
+	while frames < 400:
+		var was: Vector2 = man["xz"]
+		if Map3DRally.walk(man, to, 1.0, 1.0, 0.2):
+			break
+		frames += 1
+		var step: Vector2 = (man["xz"] as Vector2) - was
+		assert_lte(step.length(), 1.0001, "never faster than his pace")
+		if not man.get("there", false):
+			assert_almost_eq(absf(step.cross(Vector2(-sin(man["yaw"]), -cos(man["yaw"])))), 0.0, 1e-4, "never sideways")
+	assert_lt(frames, 80, "he arrives")
+	assert_eq(man["xz"], to)
+	assert_almost_eq(angle_difference(float(man["yaw"]), 1.0), 0.0, 0.001)
+
+
+## {repo, state, foe, layer}: a foe's regiment and one of the crown's, drawn in their battle.
+func _battle() -> Dictionary:
+	var repo := SuiteData.open_country(SuiteData.repo())
+	var state := preload("res://tests/fixtures/battle_scenario.gd").contact(repo, 10)
+	var foe := String(state.foes.keys()[0])
+	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
+	ctx.state_fn = func() -> GameState: return state
+	ctx.view_size = Vector2(2560, 1600)
+	ctx.camera = Camera3D.new()
+	add_child_autofree(ctx.camera)
+	var here := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, foe, state)))
+	ctx.camera.position = Vector3(here.x, 500, here.y + 500)
+	ctx.camera.look_at(Vector3(here.x, 0, here.y))
+	var layer := Map3DLayerUnits.new()
+	add_child_autofree(layer)
+	layer.bind(ctx)
+	layer.shown = true
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
+	layer.refresh()
+	assert_eq(layer.built_piece(foe).get("layout", ""), "physical_groups")
+	layer._same_state = true  # in a running game, not the frame a save was loaded
+	return {"repo": repo, "state": state, "foe": foe, "layer": layer}
+
+
+## The whole way through the layer: the battle over, every figure starts where a man stood, and the
+## unit is drawn where it fought, though the kernel has already marched it off.
+func test_a_battle_over_walks_the_unit_out() -> void:
+	var b := _battle()
+	var state: GameState = b["state"]
+	var foe: String = b["foe"]
+	var layer: Map3DLayerUnits = b["layer"]
+	var battle: Dictionary = layer.built_piece(foe)
+	var stood: Array = Map3DRally.starts_of(battle)
+	var fought: Vector2 = layer.shown_positions()[foe]
+	state.battles.clear()
+	state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + 2000
+	var kept := SaveLoad.state_hash(state)
+	layer.refresh()
+	var piece: Dictionary = layer.built_piece(foe)
+	assert_ne(piece.get("layout", ""), "physical_groups")
+	assert_eq(layer.shown_positions()[foe], fought, "the unit sets off from where it fought")
+	for fig: Node3D in piece["figs"]:
+		var at := Vector2(fig.global_position.x, fig.global_position.z)
+		assert_true(stood.any(func(s: Dictionary) -> bool: return at.distance_to(s["xz"]) < 0.1), "from where a man stood")
+	var frames := 0
+	while piece.has("rally") and frames < 3000:
+		layer.step(0.033)
+		frames += 1
+	assert_false(piece.has("rally"), "every man is in his place (%d frames)" % frames)
+	for i in (piece["figs"] as Array).size():
+		assert_almost_eq((piece["figs"][i] as Node3D).rotation.y, 0.0, 0.001)
+		assert_false((piece["anims"][i] as AnimationPlayer).has_meta("duel"), "and plays with his piece again")
+	assert_eq(SaveLoad.state_hash(state), kept, "view only")
+
+
+## A unit out of sight as its battle ends walks off and fades; it never blinks out.
+func test_a_unit_gone_out_of_sight_walks_off_the_field() -> void:
+	var b := _battle()
+	var layer: Map3DLayerUnits = b["layer"]
+	var foe: String = b["foe"]
+	var piece: Dictionary = layer.built_piece(foe)
+	var men: Array = (piece["groups"] as Array).map(func(g: Dictionary) -> Node3D: return g["piece"]["node"])
+	var from: Vector3 = men[0].global_position
+	var front := WarFront.facing_vector(int(piece["facing_deg"]))
+	layer._part(foe)
+	assert_true(layer.built_piece(foe).is_empty(), "the unit itself is drawn no more")
+	for i in 60:
+		Map3DRally.step_leaving(b["repo"], layer._leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
+	await get_tree().process_frame
+	assert_true(men.all(func(m: Variant) -> bool: return is_instance_valid(m)), "its men are still on the field")
+	var gone: Vector3 = men[0].global_position - from
+	assert_lt(Vector2(gone.x, gone.z).normalized().dot(front), -0.7, "away from the foe")
+	for i in 200:
+		Map3DRally.step_leaving(b["repo"], layer._leaving, {}, 0.033, func(_xz: Vector2) -> float: return 0.0)
+	await get_tree().process_frame
+	assert_false(men.any(func(m: Variant) -> bool: return is_instance_valid(m)), "and then gone")
+
+
+func test_a_unit_with_no_man_left_falls() -> void:
+	var b := _battle()
+	var layer: Map3DLayerUnits = b["layer"]
+	var men: Array = (layer.built_piece(b["foe"])["groups"] as Array).map(func(g: Dictionary) -> Array: return [g["piece"]["node"], g["piece"]["anims"][0]])
+	(b["state"] as GameState).foes.erase(b["foe"])
+	layer._part(b["foe"])
+	await get_tree().process_frame
+	for man: Array in men:
+		assert_true(is_instance_valid(man[0]), "the body outlives its piece")
+		assert_string_contains(String((man[1] as AnimationPlayer).current_animation), "DEATH")
+
+
+func test_the_commander_leaves_with_his_men() -> void:
+	var b := _battle()
+	var layer: Map3DLayerUnits = b["layer"]
+	var led := 0
+	for code: String in layer._pieces.keys():
+		var rider := Map3DCommanderRider.of_piece(layer._pieces[code])
+		if rider == null or layer._pieces[code].get("layout", "") != "physical_groups":
+			continue
+		rider.stand()
+		var men: int = (layer._pieces[code]["groups"] as Array).size()
+		layer._leaving.clear()
+		layer._part(code)
+		assert_eq(layer._leaving.size(), men + 1)
+		var man: Dictionary = layer._leaving[-1]
+		assert_ne(man["clip"], "", "he rides")
+		assert_gt(float(man["speed"]), 0.0)
+		assert_eq((man["node"] as Node3D).get_parent(), layer as Node)
+		led += 1
+	assert_gt(led, 0, "the fixture's battle has a led unit")

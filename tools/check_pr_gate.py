@@ -8,9 +8,11 @@ From FIRST_POLICY_PR on, every PR to main:
 - is one complete feature, so its body carries the `## Design`, `## Changes` and `## Breaking changes` sections;
 - declares `prd_step`, `player_outcome` and `wired` as standalone body lines (a declaration for the reader,
   not a quota: no count of unwired PRs gates anything, 2026-12-07);
-- says why in a `scope_reason:` line when it changes more than `MAX_SUBSYSTEMS` folders under `scripts/`.
+- says why in a `scope_reason:` line when it changes more than `MAX_SUBSYSTEMS` folders under `scripts/`;
+- from FIRST_REVIEWED_PR on, has its architecture review as a comment in that issue, read through `gh`.
 Earlier `codex/` and `claude/` PRs finish under the rules they were opened with (FIRST_CHECKED_PR,
-FIRST_SCOPE_CHECKED_PR). The environment supplies PR_BODY, PR_BRANCH, PR_NUMBER, BASE_SHA."""
+FIRST_SCOPE_CHECKED_PR). The environment supplies PR_BODY, PR_BRANCH, PR_NUMBER, BASE_SHA, GH_REPO, GH_TOKEN."""
+import json
 import os
 import re
 import subprocess
@@ -32,6 +34,11 @@ FIRST_SCOPE_CHECKED_PR = 306
 FIRST_POLICY_PR = 507
 TOOL_PREFIXES = ('claude/', 'codex/')
 REQUIRED_SECTIONS = ('Design', 'Changes', 'Breaking changes')
+ISSUE_LINE = re.compile(r'^(?:- )?issue:[ \t]*#(\d+)[ \t\r]*$', re.M | re.I)
+# The first PR that needs an architecture review in its issue; earlier PRs finish without one.
+FIRST_REVIEWED_PR = 655
+REVIEW_SECTIONS = ('Architecture', 'Root cause', 'Design principles', 'Why this way', 'Impact')
+QUICK_FIX = re.compile(r'^(?:- )?quick_fix:[ \t]*(?:no|yes, root fix in #\d+)[ \t\r]*$', re.M)
 
 
 def is_harness_file(name):
@@ -81,7 +88,7 @@ def feature_problems(body, number):
     problems = [f'PR body needs a "## {title}" section (write "None" under Breaking changes when nothing breaks)'
                 for title in REQUIRED_SECTIONS
                 if not re.search(r'^##[ \t]+' + re.escape(title) + r'[ \t]*$', body, re.M | re.I)]
-    if len(re.findall(r'^(?:- )?issue:[ \t]*#\d+[ \t\r]*$', body, re.M | re.I)) != 1:
+    if len(ISSUE_LINE.findall(body)) != 1:
         problems.append('PR body needs exactly one "issue: #N" line naming the issue that holds the plan')
     return problems
 
@@ -97,6 +104,29 @@ def scope_problems(body, branch, number, files):
             'Most features need one or two; say why this one needs more in a "scope_reason: <why>" body line.']
 
 
+def review_problems(comments, branch):
+    """The issue carries one architecture review per PR, found by the PR's branch; the newest one counts."""
+    title = re.compile(r'^##[ \t]+Architecture review:[ \t]*`?' + re.escape(branch) + r'`?[ \t\r]*$', re.M | re.I)
+    reviews = [comment for comment in comments if title.search(comment)]
+    if not reviews:
+        return [f'the issue has no "## Architecture review: `{branch}`" comment: post it, then rerun this job']
+    review = reviews[-1]
+    # re.split with one group gives [before, heading, text, heading, text ...].
+    parts = re.split(r'^###[ \t]+(.*?)[ \t\r]*$', review, flags=re.M)
+    answers = {heading.lower(): QUICK_FIX.sub('', text).strip() for heading, text in zip(parts[1::2], parts[2::2])}
+    problems = [f'the architecture review needs an answer under "### {name}"'
+                for name in REVIEW_SECTIONS if not answers.get(name.lower())]
+    if len(QUICK_FIX.findall(review)) != 1:
+        problems.append('the architecture review needs exactly one "quick_fix: no" or "quick_fix: yes, root fix in #N" line')
+    return problems
+
+
+def issue_comments(issue):
+    listed = subprocess.run(['gh', 'api', '--paginate', f'repos/{os.environ["GH_REPO"]}/issues/{issue}/comments',
+                             '--jq', '.[].body | @json'], capture_output=True, text=True, check=True).stdout
+    return [json.loads(line) for line in listed.splitlines()]
+
+
 def check_pr():
     """`--check-pr`: the CI gate, reading the PR from the environment and its diff from Git."""
     diff = subprocess.run(['git', 'diff', '--name-only', '--no-renames', '-z', os.environ['BASE_SHA'], '--'],
@@ -105,6 +135,9 @@ def check_pr():
     files = [name for name in diff.split('\0') if name]
     problems = (branch_problems(branch, number) + feature_problems(body, number)
                 + pr_body_problems(body, branch, number, files) + scope_problems(body, branch, number, files))
+    issues = ISSUE_LINE.findall(body)
+    if number >= FIRST_REVIEWED_PR and len(issues) == 1:
+        problems += review_problems(issue_comments(issues[0]), branch)
     for problem in problems:
         print(problem)
     if problems:
