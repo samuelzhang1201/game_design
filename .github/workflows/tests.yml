@@ -16,6 +16,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  issues: read  # check_pr_gate.py reads the architecture review in the PR's issue
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -69,7 +70,7 @@ jobs:
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
           fi
-      - name: Check a codex/ or claude/ PR declares its product fields
+      - name: Check the PR's record and its architecture review
         if: ${{ github.event_name == 'pull_request' }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
