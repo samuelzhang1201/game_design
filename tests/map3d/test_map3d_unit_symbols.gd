@@ -144,32 +144,191 @@ func test_wounded_only_unit_remains_one_symbol_and_never_reads_strength() -> voi
 		assert_false(marker.has("reg"), "do not pass live personnel into draw/pick metadata")
 
 
-func test_shared_glyphs_and_declutter_keep_original_identity_without_strength_priority() -> void:
-	var symbols: Resource = load("res://assets/2D/ui/military/unit_symbols.tres")
+func _symbols() -> Map3DUnitSymbols:
+	return load("res://assets/2D/ui/military/unit_symbols.tres")
+
+
+## A symbol's grouping point: `realm` "" is the player's.
+func _point(code: String, pos: Vector2, realm := "", more: Dictionary = {}) -> Dictionary:
 	var repo := SuiteData.repo()
-	var mine := repo.resolve_realm("player_realm")
-	var points := [
-		{"reg": {"regiment_code": "a", "kingdom_code": mine, "is_naval": "1"}, "pos": Vector2(100, 100)},
-		{"reg": {"regiment_code": "b", "kingdom_code": mine, "is_royal": "1", "organization_arm": "cavalry"}, "pos": Vector2(100, 100)},
-		{"code": "ghost:last", "ghost": true, "pos": Vector2(100, 100)}]
-	var markers: Array = symbols.call("layout", repo, points, [], [])
-	assert_eq(markers.size(), 3)
-	var boxes: Dictionary = {}
-	for marker: Dictionary in markers: boxes[marker["code"]] = marker["rect"]
-	for marker: Dictionary in markers:
-		assert_eq(Map3DPicker.nearest_piece(boxes, (marker["rect"] as Rect2).get_center(), 0), marker["code"])
-	assert_ne((boxes["a"] as Rect2).get_center(), (boxes["b"] as Rect2).get_center())
-	var royal: Dictionary = markers.filter(func(m: Dictionary) -> bool: return m["code"] == "b")[0]
-	assert_true(royal.has("symbol_rect"), "the crown's drawn bounds belong to the unit hit rectangle")
-	if royal.has("symbol_rect"):
-		assert_lt((royal["rect"] as Rect2).position.y, (royal["symbol_rect"] as Rect2).position.y)
-	assert_eq((markers.filter(func(m: Dictionary) -> bool: return m["code"] == "a")[0] as Dictionary)["arm"], "fleet")
-	assert_eq((markers.filter(func(m: Dictionary) -> bool: return m["code"] == "ghost:last")[0] as Dictionary)["frame"], "ghost")
-	assert_eq(symbols.get("labels")["unknown"], "Unknown arm")
-	assert_eq(symbols.call("arm_of", repo, {"organization_arm": "unknown_future_arm"}), "unknown")
-	for key: String in ["infantry", "archers", "cavalry", "artillery", "fleet", "royal", "unknown"]:
-		assert_true(symbols.get("glyphs").has(key))
-		assert_true(symbols.get("labels").has(key))
+	realm = realm if realm != "" else repo.resolve_realm("player_realm")
+	return _symbols().point_of(repo, {"regiment_code": code, "organization_arm": "infantry", "kingdom_code": realm}.merged(more, true),
+		pos, _symbols().hue_of(repo, realm))
+
+
+func _codes(stacks: Array) -> Array:
+	return stacks.map(func(s: Dictionary) -> Array: return s["members"].map(func(m: Dictionary) -> String: return m["code"]))
+
+
+const REACH := Vector2(50, 40)
+
+
+func test_a_stack_holds_one_side_and_stands_on_its_leads_ground() -> void:
+	var at := Vector2(100, 100)
+	var near := at + Vector2(20, 0)
+	var foe := SuiteData.repo().resolve_realm("raider_realm")
+	var points := [_point("c", near), _point("b", at), _point("foe", at, foe), _point("other", at, "elsewhere"),
+		_symbols().ghost_of("ghost:x", at), _point("far", at + Vector2(51, 0)),
+		_point("a_fleet", near, "", {"is_naval": "1"})]
+	var stacks := Map3DUnitStacks.group(points, {}, REACH, REACH * 1.35)
+	assert_eq(_codes(stacks), [["b", "c", "a_fleet"], ["far"], ["foe"], ["ghost:x"], ["other"]],
+		"own, each hostile realm and the last-known units stay apart, and a fleet never leads land units")
+	assert_eq(stacks[0]["lead"]["pos"], at, "on a unit's own ground, not between two")
+	points.append(_point("z", near, "", {"is_royal": "1"}))
+	assert_eq(Map3DUnitStacks.group(points, {}, REACH, REACH)[0]["lead"]["code"], "z", "the household leads")
+
+
+func test_a_small_pan_or_zoom_neither_makes_nor_breaks_a_stack() -> void:
+	var before: Dictionary = {}
+	for gap: Array in [[52.0, 2], [49.0, 1], [52.0, 1], [49.0, 1], [66.0, 1], [68.0, 2], [66.0, 2], [51.0, 2]]:
+		var stacks := Map3DUnitStacks.group([_point("a", Vector2.ZERO), _point("b", Vector2(gap[0], 0))], before, REACH, REACH * 1.35)
+		assert_eq(stacks.size(), gap[1], "%s px apart" % gap[0])
+		for s: Dictionary in stacks:
+			for m: Dictionary in s["members"]: before[m["code"]] = s["lead"]["code"]
+
+
+func test_the_top_card_and_the_count_of_cards() -> void:
+	var symbols := _symbols()
+	var horse := {"organization_arm": "cavalry"}
+	var members := [_point("a", Vector2.ZERO), _point("b", Vector2.ZERO, "", horse), _point("c", Vector2.ZERO, "", horse)]
+	assert_eq(Map3DUnitStacks.top(members)["code"], "b", "the arm most of them belong to")
+	members.push_front(_point("r", Vector2.ZERO, "", {"is_royal": "1"}))
+	assert_eq(Map3DUnitStacks.top(members)["code"], "r")
+	for n: int in [1, 2, 3, 4, 9]:
+		var many: Array = range(n).map(func(i: int) -> Dictionary: return _point("u%d" % i, Vector2.ZERO))
+		var marker := symbols.marker(many, Vector2.ZERO)
+		assert_eq(marker["cards"], mini(n, 4))
+		assert_eq((marker["codes"] as Array).size(), n)
+		for secret: String in ["reg", "size", "text", "men"]: assert_false(marker.has(secret), "a stack counts units, never men")
+
+
+func test_fanned_cards_stand_clear_of_each_other_and_of_their_place() -> void:
+	var cell := _symbols().marker_size + Vector2(8, 8)
+	for n: int in [2, 6, 7, 18, 19, 40]:
+		var places := Map3DUnitStacks.fan(n, cell)
+		assert_eq(places.size(), n)
+		var boxes: Array = Array(places).map(func(p: Vector2) -> Rect2: return Rect2(p - cell * 0.5, cell).grow(-0.01))
+		for i: int in n:
+			assert_false((boxes[i] as Rect2).has_point(Vector2.ZERO))
+			for k: int in i: assert_false((boxes[i] as Rect2).intersects(boxes[k]), "%d cards: %d on %d" % [n, i, k])
+
+
+func test_only_another_side_moves_a_stack_and_only_a_little() -> void:
+	var repo := SuiteData.repo()
+	var symbols := _symbols()
+	var at := Vector2(300, 300)
+	var stacks := Map3DUnitStacks.group([_point("a", at), _point("foe", at, "elsewhere"), _symbols().ghost_of("ghost:x", at)],
+		{}, symbols.cell(repo), symbols.cell(repo))
+	var markers := symbols.layout(repo, stacks)
+	assert_eq(markers.map(func(m: Dictionary) -> String: return m["frame"]), ["own", "hostile", "ghost"])
+	assert_eq((markers[0]["symbol_rect"] as Rect2).get_center(), at, "the crown's own never moves")
+	for i: int in 3:
+		assert_eq(markers[i]["anchor"], at)
+		var moved := (markers[i]["symbol_rect"] as Rect2).get_center() - at
+		assert_lte(maxf(absf(moved.x), absf(moved.y)), repo.bal("map3d_unit_stack_nudge_px"))
+		for k: int in i: assert_false((markers[i]["rect"] as Rect2).intersects(markers[k]["rect"]))
+	var dry := func(pos: Vector2) -> bool: return pos.x < at.x
+	for m: Dictionary in symbols.layout(repo, stacks, dry).slice(1):
+		assert_lt((m["symbol_rect"] as Rect2).get_center().x, at.x, "a stack steps aside onto land, not onto water")
+
+
+func test_a_frame_wears_its_realms_hue_at_one_lightness() -> void:
+	var repo := SuiteData.repo()
+	var own := _point("a", Vector2.ZERO)
+	var foe := _point("b", Vector2.ZERO, repo.resolve_realm("raider_realm"))
+	for p: Dictionary in [own, foe]:
+		assert_almost_eq(Map3DUnitDress.luminance(p["ink"]), repo.bal("map3d_unit_symbol_lum"), 0.005)
+	assert_gt(absf((own["ink"] as Color).h - (foe["ink"] as Color).h), 0.05)
+	assert_almost_eq((own["ink"] as Color).h, Map3DUnitDress.tint_of(repo, repo.resolve_realm("player_realm")).h, 0.01, "the tunics' family")
+
+
+func test_every_arm_has_its_own_glyph_and_label() -> void:
+	var symbols := _symbols()
+	var repo := SuiteData.repo()
+	for key: String in repo.world_table("military", "unit_types").keys() + ["royal", "unknown"]:
+		assert_true(symbols.glyphs.has(key), key)
+		assert_true(symbols.labels.has(key), key)
+		assert_has(Array(symbols.legend_keys), key)
+	assert_eq(symbols.arm_of(repo, {"organization_arm": "unknown_future_arm"}), "unknown")
+
+
+## The player's two land units put on one spot, seen from symbol range: the view and the spot's design px.
+func _stacked_view() -> Map3DView:
+	var view := _view()
+	var st := view._ctx.state()
+	var codes := _own_codes(view)
+	var home := ArmyRoute.pack_to_metres(view._repo, ArmyRoute.position_of(view._repo, st, Units.row(view._repo, codes[0], st)))
+	for code: String in codes: Play.place(view._repo, st, code, home, ArmySystem.ORDER_STANDBY)
+	view.look_at_pack(ArmyRoute.metres_to_pack(view._repo, home), 2000)
+	return view
+
+
+func _own_codes(view: Map3DView) -> Array:
+	return MapRegiments.regiments_of(view._repo, view._repo.resolve_realm("player_realm"), view._ctx.state()) \
+		.map(func(r: Dictionary) -> String: return r["regiment_code"])
+
+
+func test_a_click_opens_a_stack_and_a_card_selects_its_unit() -> void:
+	var view := _stacked_view()
+	var codes := _own_codes(view)
+	assert_eq(view.army_markers().size(), 1)
+	var at := (view.army_markers()[0]["rect"] as Rect2).get_center()
+	assert_eq(view.pick_at(at)["kind"], "stack")
+	assert_eq(view.unit_rects().size(), 2, "each unit of a stack is under its symbol")
+	view.select_at(at)
+	assert_eq(view.selected_armies(), [], "opening a stack chooses nothing")
+	var cards := view.army_markers()
+	assert_eq(cards.size(), 2)
+	view.select_at((cards[0]["rect"] as Rect2).get_center())
+	assert_has(view.selected_armies(), cards[0]["code"])
+	assert_eq(view.army_markers().size(), 2, "still open after a card is chosen")
+	view.select_armies([cards[0]["code"]])
+	view.toggle_at((cards[1]["rect"] as Rect2).get_center())
+	assert_eq(view.selected_armies().size(), 2, "Shift adds")
+	view.select_at(Vector2(60, 400))
+	assert_eq(view.army_markers().size(), 1, "a click elsewhere closes it")
+	view.toggle_at(at)
+	assert_eq(view.army_markers().size(), 2)
+	view.look_at_pack(view._ctx.to_pack(view.target()), 2100)
+	assert_eq(view.army_markers().size(), 1, "a change of zoom closes it")
+	assert_true(view.right_click((view.army_markers()[0]["rect"] as Rect2).get_center()))
+	assert_eq(view.army_markers().size(), 2, "a right click opens it too")
+	Play.place(view._repo, view._ctx.state(), codes[1], ArmyRoute.pack_to_metres(view._repo, view._ctx.to_pack(view.target())) + Vector2i(900000, 0), ArmySystem.ORDER_STANDBY)
+	for m: Dictionary in view.army_markers(): assert_eq(m["codes"].size(), 1, "a unit that marched out leaves no fan behind")
+
+
+func test_a_drag_box_over_a_stack_takes_every_unit_in_it() -> void:
+	var view := _stacked_view()
+	view.select_box(view.army_markers()[0]["rect"])
+	assert_eq(view.selected_armies().size(), 2)
+	var hud := view.get_node("Hud/Armies") as Map3DHudArmies
+	hud._sync_symbol_nodes(view.army_markers())
+	assert_true((hud._symbol_nodes.values()[0] as Node2D).get_meta("look")[3], "a stack holding a selected unit shows it")
+
+
+func test_an_aimed_order_goes_to_the_ground_under_a_stack() -> void:
+	var view := _stacked_view()
+	watch_signals(view)
+	view.aiming = true
+	view.select_at((view.army_markers()[0]["rect"] as Rect2).get_center())
+	assert_signal_emitted(view, "ground_clicked")
+	assert_eq(view.army_markers().size(), 1, "the stack stays shut")
+
+
+func test_the_legend_is_folded_until_its_tab_is_pressed() -> void:
+	var view := _view()
+	var tab := view.get_node("Hud/LegendTab") as Button
+	var scroll := view.get_node("Hud/LegendScroll") as Control
+	assert_false(tab.visible)
+	view.look_at_pack(view._ctx.to_pack(view.target()), 2000)
+	assert_true(tab.visible)
+	assert_ne(tab.text, "")
+	assert_false(scroll.visible)
+	tab.button_pressed = true
+	assert_true(scroll.visible)
+	view.look_at_pack(view._ctx.to_pack(view.target()), 1500)
+	assert_false(scroll.visible)
+	assert_false(tab.visible)
 
 
 func test_legend_stays_in_the_map_below_council_controls_at_both_windows() -> void:
@@ -409,8 +568,8 @@ func test_default_symbol_entry_follows_the_scale_bar_at_each_window_size() -> vo
 	view._repo.balance["map3d_unit_symbol_leave_scale"] = defaults.bal("map3d_unit_symbol_leave_scale")
 	for height: float in [720.0, 1600.0]:
 		view._ctx.view_size.y = height
-		for span: float in [50.0, 99.0, 100.0, 120.0, 99.0]:
+		for span: float in [15.0, 19.9, 20.0, 25.0, 19.9]:
 			view.unit_symbol_mode = false
 			view._ctx.distance = Map3DGeometry.distance_for_bar(view._repo, view._ctx.meta, span, height)
 			view._sync_unit_mode()
-			assert_eq(view.unit_symbol_mode, span >= 100.0, "entry follows the visible 100 km rung")
+			assert_eq(view.unit_symbol_mode, span >= 20.0, "entry follows the visible 20 km rung")

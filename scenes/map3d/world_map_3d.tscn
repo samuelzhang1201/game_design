@@ -195,6 +195,28 @@ script = ExtResource("16_nceau")
 [node name="Needle" type="Node2D" parent="Hud" unique_id=1778557338]
 script = ExtResource("17_geqxk")
 
+[node name="LegendTab" type="Button" parent="Hud"]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -94.0
+offset_top = 84.0
+offset_right = -14.0
+offset_bottom = 108.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_colors/font_color = Color(0.28627452, 0.23137255, 0.16862746, 1)
+theme_override_colors/font_pressed_color = Color(0.28627452, 0.23137255, 0.16862746, 1)
+theme_override_colors/font_hover_color = Color(0.63529414, 0.3882353, 0.10980392, 1)
+theme_override_colors/font_hover_pressed_color = Color(0.63529414, 0.3882353, 0.10980392, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_mtfpr")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_mtfpr")
+theme_override_styles/hover = SubResource("StyleBoxFlat_mtfpr")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_mtfpr")
+toggle_mode = true
+
 [node name="LegendScroll" type="ScrollContainer" parent="Hud" unique_id=1293145898]
 visible = false
 layout_mode = 0
@@ -202,18 +224,19 @@ anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -220.0
-offset_top = 84.0
+offset_top = 112.0
 offset_right = -14.0
 offset_bottom = -32.0
 horizontal_scroll_mode = 0
 
-[node name="MilitaryLegend" type="Control" parent="Hud/LegendScroll" unique_id=378466767]
+[node name="MilitaryLegend" type="Control" parent="Hud/LegendScroll" unique_id=378466767 node_paths=PackedStringArray("tab")]
 visible = false
 custom_minimum_size = Vector2(206, 230)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("17_rbqyb")
 symbols = ExtResource("10_wti7n")
+tab = NodePath("../../LegendTab")
 row_size = Vector2(206, 23)
 icon_size = Vector2(25, 17)
 text_offset = Vector2(44, 16)

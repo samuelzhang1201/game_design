@@ -404,7 +404,8 @@ func _marker(v: Map3DView, code: String) -> Dictionary:
 	return {}
 
 
-func test_every_unit_round_a_town_has_its_own_symbol() -> void:
+## From far out the units round a town are one stack, or a few, with none left out.
+func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 	var v := _view()
 	v.set_military(true)
 	var codes := _capital_units()
@@ -413,7 +414,7 @@ func test_every_unit_round_a_town_has_its_own_symbol() -> void:
 		session.kernel.data.bal("map3d_unit_symbol_enter_scale") * 1.2, v._ctx.view_size.y))
 	for c: String in codes:
 		assert_true(v.unit_rects().has(c), "%s has one unit rectangle" % c)
-		assert_false(_marker(v, c).is_empty(), "%s has its own symbol" % c)
+		assert_eq(v.army_markers().filter(func(m: Dictionary) -> bool: return m["codes"].has(c)).size(), 1, "%s is in one symbol" % c)
 
 
 func test_only_the_household_wears_the_crown() -> void:

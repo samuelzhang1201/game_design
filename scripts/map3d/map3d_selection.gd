@@ -33,8 +33,10 @@ func bind(p_ctx: Map3DContext, p_lines: Map3DLayerLines, p_markers: Map3DLayerSe
 ## A left click. On one of the player's regiments it selects him AND opens
 ## his orders (左键点击兵人，会出现行动清单 — GARRISON, or
 ## MARCH, which is then aimed with a ruler and confirmed by the next left
-## click); anywhere else it selects what it hit. `pos` is design px.
+## click); on a stack of far symbols it opens the stack and the selection stays;
+## anywhere else it selects what it hit. `pos` is design px.
 func click(picked: Dictionary, pos: Vector2) -> void:
+	if view.opens_stack(picked): return
 	if String(picked.get("kind", "")) == "route":
 		view.route_clicked.emit(String(picked["code"]), pos)
 		return
@@ -130,6 +132,7 @@ func select(picked: Dictionary) -> void:
 ## Shift-click (spec 2026-10-07-army-split-and-ground §5.6): one of the
 ## player's units in or out of the selection; anything else is ignored.
 func toggle_pick(picked: Dictionary) -> void:
+	if view.opens_stack(picked): return
 	if String(picked.get("kind", "")) != "army" or not _mine(String(picked["code"])):
 		return
 	var code := String(picked["code"])

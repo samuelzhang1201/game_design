@@ -55,7 +55,7 @@ map_army_font_frac,0.5,military layer: the headcount's font size as a share of t
 map_army_count_pad_px,3.0,military layer: side padding inside the headcount box in screen px
 map_army_outline_px,1.0,military layer: width of the dark outline round a counter in screen px
 map_army_glyph_frac,0.8,military layer: the glyph's size as a fraction of its square
-map_army_stack_gap_px,8.0,"military layer: the least gap, design px, between two flat counters (a unit with no 3D piece — a fleet) once spread, rim to rim (ArmyCounters.layout grows each box by its drawn rim and half of this for Map3DDeclutter; 2026-10-08 after the visual reviews: never edge to edge, 6 read as ~2 px at a 1280 window)"
+map_army_stack_gap_px,8.0,"military layer: the least gap, design px, between two flat counters (a unit with no 3D piece — a fleet) once spread, rim to rim (ArmyCounters.layout grows each box by its drawn rim and half of this for Map3DDeclutter; 2026-10-08 after the visual reviews: never edge to edge, 6 read as ~2 px at a 1280 window); the far symbols keep the same gap between stacks and between an opened stack's cards"
 map_army_count_sat,0.35,military layer: the least saturation the headcount box's realm colour is pushed to
 map_army_count_sat_max,0.5,"military layer: the most saturation the headcount box's realm colour may keep (1 = no cap)"
 map_army_count_val,0.5,military layer: the brightness the headcount box's realm colour is set to
