@@ -79,7 +79,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
 	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "settle_passes", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "settle_passes", "side_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -298,10 +298,9 @@ func _wait_for_bodies(figs: Array, tune: Dictionary) -> void:
 
 
 static func _claim(f: Dictionary) -> void:
-	var anim: AnimationPlayer = f["anim"]
-	anim.set_meta("duel", true)
-	Map3DClipChain.stop(anim)
-	_start(anim, "GARRISON", 0.0)
+	(f["anim"] as AnimationPlayer).set_meta("duel", true)
+	Map3DClipChain.stop(f["anim"])
+	_start(f["anim"], "GARRISON", 0.0)
 
 
 ## Back to its saved spot and facing, walking backwards (`_stepping`, `_pace`);

@@ -61,8 +61,9 @@ static func contact(p: Dictionary, tt: Dictionary, over: float, tune: Dictionary
 	if tune.has("eye") and at.distance_to(tune["eye"]) > float(tune.get("near_m", INF)):
 		return  # far out: the hit-stop alone
 	var away := aimed(d) - aimed(s)
+	var share := Map3DDuel.knock_of(d.get("art", {})) * (float(tune.get("block_knock", 1.0)) if kind == "BLOCK" else 1.0)
 	p["impact"] = {"child": d["child"], "code": d["code"], "since": over,
-		"away": away.normalized() * float(tune.get("knock_h", 0.0)) * float(d["h"]) * (float(tune.get("block_knock", 1.0)) if kind == "BLOCK" else 1.0)}
+		"away": away.normalized() * float(tune.get("knock_h", 0.0)) * float(d["h"]) * share}
 	if bursts != null:
 		bursts.burst(kind, at, h)
 

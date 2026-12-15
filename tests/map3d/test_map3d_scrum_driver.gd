@@ -423,6 +423,19 @@ func test_a_settled_figure_turns_to_a_new_foe() -> void:
 	assert_almost_eq(absf(angle_difference(yaw, float(f["child"]["duel_yaw"]))), PI / 2.0, 1e-4)
 
 
+## Its MARCH treads fore and aft only: a side step wider than `side_h` is walked, turned into its way.
+func test_a_wide_side_step_is_walked_not_slid() -> void:
+	var scrum := Map3DDuelScrum.new()
+	var tune := {"step_max_h": 1.0, "settle_h": 0.05, "side_h": 0.15}
+	for case: Array in [[Vector2(0.5, 0.0), true, "half a height across"], [Vector2(0.1, 0.0), false, "a nudge across"],
+			[Vector2(0.0, -0.5), false, "half a height toward its foe"]]:
+		var f := {"key": "A:0", "scrum": 1, "xz": Vector2.ZERO, "h": 1.0, "art": ART, "child": {"duel_offset": Vector2.ZERO}}
+		scrum._pts = {1: {"A:0": case[0]}}
+		assert_true(scrum.aim(f, [{"key": "B:0", "xz": case[0] + Vector2(0, -2)}], tune))
+		assert_eq(f["child"].get("step_up", false), case[1], case[2])
+		assert_eq(f["child"].get("step_facing", false), not case[1], case[2])
+
+
 ## A zone with no room for everyone's space comes to rest: its figures shuffled about in it,
 ## gliding from one near point to the next, for as long as they fought.
 func test_a_crowded_zone_comes_to_rest() -> void:

@@ -64,18 +64,22 @@ import, then the pivot steps below.
   RIDE_WALK / RIDE_TROT, ATTACK / ATTACK_STAB / ATTACK_REAR, STAND_REST / STAND_RISE.
 - **The melee's replies and two more strikes** (2026-12-05: the mounted melee was one motion over and over, and a
   struck rider only slid; `melee_clips.py` beside this file authors them on the source, `-- HIT …` per clip, `-- MERGE`
-  to bring parallel builds into `rider_clips.blend`): HIT (the frontal blow: the horse thrown up off its forehand —
-  a third of the Rear's rise, the fore hooves 0.29 m off the ground — the rider rocked back, the lance tip kicked up),
-  HIT_2 (struck from the left: the horse driven sideways to its right, right fore then right hind stepped out under it,
-  the rider's trunk over to the right and the lance knocked down and out), HIT_3 (struck from the right: the horse
-  shies its forehand a step to the left and steps back), BLOCK (the crossing guard: the fist brought in before the
+  to bring parallel builds into `rider_clips.blend`): HIT (the frontal blow: the horse knocked up off its forehand —
+  half the Rear's rise, the fore hooves 0.55 m off the ground — and 0.3 m back, its hind hooves stepping under it one
+  after the other; the rider flung back over the cantle, the lance tip thrown up, then jolted forward as it lands),
+  HIT_2 (struck from the left: the horse knocked 0.4 m over to its right, its right legs flung out to catch it and the
+  left pair dragged after; the rider hanging over to the right, the lance knocked down and out), HIT_3 (struck from
+  the right: the horse shies its forehand 0.4 m round to the left, head up; the rider folded over the blow to the
+  left, the tip knocked up). Each is 42 frames, the blow on frame 3, its big shape reached by frame 8 and held to
+  about 15, and all ground given is stepped and stepped back: `army_art.csv` `knock` is 0 for the cavalry, so the map adds no
+  slide of its own. Then BLOCK (the crossing guard: the fist brought in before the
   right breast, the shaft laid across the front with its tip up and over the horse's neck to the left, the rider
   crouched in behind it), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust from the
   guard's fist on the Head_But's lunge, the horse's tail taken a third of the way) and ATTACK_CHOP (ATTACK_ARC's keys
   the other way: the tip raised high as the horse comes up three tenths of the Rear's rise, struck down as it comes
   down, the forehand dipping as it lands). A horse off its forehand lifts the left fore higher and sets it down
-  later, never both alike. The three HITs part at a glance: tip up and horse up, tip down and horse sideways, horse
-  turned away. Each is rider AND horse, from and back
+  later, never both alike. The three HITs part at a glance: horse up and rider flung back, horse and rider
+  over to the right with the tip down, horse shied to the left with the rider folded forward. Each is rider AND horse, from and back
   to GARRISON's guard, played once. The rider has no shield: both BLOCKs are the lance's. The horse's legs are FK, so
   a horse action made by laying offsets over the Idle re-plants every hoof (`plant`: thigh and hinge turned until the
   fetlock is back, 0.2 mm). Rules the clips keep: the fist at or under the shoulder and the upper arm hanging (a

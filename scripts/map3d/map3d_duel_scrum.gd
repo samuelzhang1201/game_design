@@ -193,8 +193,9 @@ func aim_pair(figs: Array, tune: Dictionary) -> bool:
 ## A scrum figure walks to its point and faces `foe` (its partner's point, or a
 ## waiting figure's nearest foe), turned by its arm's `Map3DDuel.bearing`; set only past `settle_h` of a move, and while
 ## it walks only past `step_max_h`, so small pushes never restart its walk.
-## A long way (past `step_max_h`) turns into it
-## (`step_up`); a short one steps facing its foe. Whether it changed.
+## A long way (past `step_max_h`), or one that goes past `side_h` across its body, turns into it
+## (`step_up`): its MARCH only treads fore and aft, so facing its foe it would slide sideways.
+## Any other short one steps facing its foe. Whether it changed.
 func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	var pts: Dictionary = _pts.get(int(f["scrum"]), {})
 	if not pts.has(f["key"]):
@@ -233,7 +234,9 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	child["duel_offset"] = offset
 	child["duel_yaw"] = yaw
 	child["scrum_far"] = true  # its way back to its slot is a walk too (Map3DDuelDriver._release)
-	var far := (Vector2.ZERO if was == Vector2.INF else was).distance_to(offset) > step_max
+	var way := offset - (Vector2.ZERO if was == Vector2.INF else was)
+	var across := absf(way.dot(Vector2(cos(yaw), -sin(yaw))))  # what Map3DDuelDriver.step_rate treads is the rest
+	var far := way.length() > step_max or across > float(tune.get("side_h", INF)) * float(f["h"])
 	if far or child.get("step_up", false):
 		child["step_up"] = true
 		child.erase("step_facing")
