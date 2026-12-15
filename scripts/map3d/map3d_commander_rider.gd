@@ -229,6 +229,15 @@ func stand(delta := 0.0) -> void:
 	_anim.active = visible and bool(_piece.get("running", true))
 
 
+## His figure handed to `layer` as his piece is freed, to ride off the field with his men
+## (Map3DRally.leave): {node, anim, clip: his march, speed: its pace, world metres a second}.
+func let_go(layer: Node3D) -> Dictionary:
+	set_process(false)
+	var pace := _gait_m(_gallops)
+	_figure.reparent(layer)
+	return {"node": _figure, "anim": _anim, "clip": _gait, "speed": pace * _figure.global_basis.get_scale().x}
+
+
 ## Whether he is on a ride (or still turning to his facing at its end).
 func riding() -> bool:
 	return _moving
