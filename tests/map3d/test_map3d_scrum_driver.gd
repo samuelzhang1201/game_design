@@ -371,3 +371,71 @@ func test_a_wide_battle_fights_where_its_units_stand() -> void:
 	assert_false(driver.paired_slots("A2").is_empty(), "the unit 40 heights off turns to B1 and fights")
 	for key: String in driver.scrum_targets(1):
 		assert_true(_inside(driver.scrum_targets(1)[key], _zone(driver, key), 1e-3), key + " inside its zone")
+
+
+## A crowd moves a pair whole: the separation pass pushed its two figures in on each other
+## (riders 43 m apart by their blows stood at 15), and every turn's close-in then slid both
+## out to the blow's reach and back on planted feet.
+func test_a_crowd_never_presses_a_pair_together() -> void:
+	tune["close_h"] = 0.5  # a pair closer than `space_h`, as the riders' is
+	tune["space_h"] = 4.0  # more men than the zone has room for
+	var a := _piece(10, 0, 0, -1)
+	var b := _piece(10, 0, 8, 1)
+	var pieces := _fight({"A": a}, {"B": b})
+	var driver := Map3DDuelDriver.new()
+	for i in 40:
+		driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
+	var targets := driver.scrum_targets(1)
+	var pairs := 0
+	for key: String in driver._pairs:
+		var ends := key.split("|")
+		assert_almost_eq((targets[ends[0]] as Vector2).distance_to(targets[ends[1]]), 0.5 * 2.0 * unit, 1e-2 * unit, key)
+		pairs += 1
+	assert_eq(pairs, 10)
+
+
+## A turn measures its close-in from where its figures stand NOW: a stand that moves under a
+## running turn (the line closes up, a day turns) left the turn reading the old one, and both
+## figures slid a whole figure height (`step_max_h`) in the guard.
+func test_a_running_turn_follows_its_figures_stands() -> void:
+	var a := _piece(1, 0, 0, -1)
+	var b := _piece(1, 0, 8, 1)
+	var pieces := _fight({"A": a}, {"B": b})
+	var driver := Map3DDuelDriver.new()
+	driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
+	a["groups"][0]["x_m"] = 6
+	driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
+	var turn: Dictionary = driver._pairs["A:0|B:0"]["turn"]
+	var f: Dictionary = turn["sf"] if turn["sf"]["code"] == "A" else turn["df"]
+	assert_almost_eq((f["xz"] as Vector2).distance_to(Map3DBattleGroups.stand_xz(ctx, a, a["groups"][0])), 0.0, 1e-4,
+		"the turn's figure stands where the unit's does")
+
+
+## A figure given another foe turns to him though its point has not moved.
+func test_a_settled_figure_turns_to_a_new_foe() -> void:
+	var scrum := Map3DDuelScrum.new()
+	scrum._pts[1] = {"A:0": Vector2.ZERO, "B:0": Vector2(0, -2), "B:1": Vector2(2, 0)}
+	var f := {"key": "A:0", "scrum": 1, "xz": Vector2.ZERO, "h": 2.0, "art": ART, "child": {}}
+	scrum.aim(f, [{"key": "B:0", "xz": Vector2(0, -2)}], tune)
+	var yaw := float(f["child"]["duel_yaw"])
+	assert_false(scrum.aim(f, [{"key": "B:0", "xz": Vector2(0, -2)}], tune), "the same foe: nothing changes")
+	assert_true(scrum.aim(f, [{"key": "B:1", "xz": Vector2(2, 0)}], tune), "another foe: it turns")
+	assert_almost_eq(absf(angle_difference(yaw, float(f["child"]["duel_yaw"]))), PI / 2.0, 1e-4)
+
+
+## A zone with no room for everyone's space comes to rest: its figures shuffled about in it,
+## gliding from one near point to the next, for as long as they fought.
+func test_a_crowded_zone_comes_to_rest() -> void:
+	tune["close_h"] = 0.5
+	tune["space_h"] = 4.0
+	var a := _piece(7, 0, 0, -1)
+	var b := _piece(6, 0, 8, 1)
+	var pieces := _fight({"A": a}, {"B": b})
+	var driver := Map3DDuelDriver.new()
+	for i in int(tune["settle_passes"]) + 1:
+		driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
+	var rest := driver.scrum_targets(1).duplicate()
+	for i in 30:
+		driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
+	for key: String in rest:
+		assert_almost_eq((driver.scrum_targets(1)[key] as Vector2).distance_to(rest[key]), 0.0, 1e-3 * unit, key)

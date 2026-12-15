@@ -79,7 +79,7 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 	out.merge(Map3DImpact.tune_of(repo))
 	out["near_m"] = repo.bal("map3d_impact_near_m")
 	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "settle_passes", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -235,6 +235,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			_stepping = _stepping.filter(func(w: Dictionary) -> bool: return not is_same(w["anim"], f["anim"]))
 		var was: Array = _pairs[key]["figs"]
 		_pairs[key]["figs"] = figs
+		Map3DDuelMelee.follow(_pairs[key])
 		if figs.any(func(f: Dictionary) -> bool: return not (f["anim"] as AnimationPlayer).has_meta("duel")) \
 				or not is_same(was[0]["anim"], figs[0]["anim"]) or not is_same(was[1]["anim"], figs[1]["anim"]):
 			for f: Dictionary in figs:  # a figure built again, or another in its row (a fall): claimed, the turn restarted on it

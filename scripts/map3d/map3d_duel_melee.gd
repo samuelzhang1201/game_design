@@ -60,7 +60,7 @@ static func contact(p: Dictionary, tt: Dictionary, over: float, tune: Dictionary
 	p.erase("impact")
 	if tune.has("eye") and at.distance_to(tune["eye"]) > float(tune.get("near_m", INF)):
 		return  # far out: the hit-stop alone
-	var away := (d["xz"] as Vector2) - (s["xz"] as Vector2)
+	var away := aimed(d) - aimed(s)
 	p["impact"] = {"child": d["child"], "code": d["code"], "since": over,
 		"away": away.normalized() * float(tune.get("knock_h", 0.0)) * float(d["h"]) * (float(tune.get("block_knock", 1.0)) if kind == "BLOCK" else 1.0)}
 	if bursts != null:
@@ -114,6 +114,17 @@ static func lay(p: Dictionary, tune: Dictionary) -> Array:
 		else:
 			child["knock_offset"] = off
 	return out
+
+
+## The running turn of pair `p` reads this frame's figures, not the ones it began with: their
+## stands move under it (the line closes up), and a close-in measured from the old ones slid
+## both a whole `step_max_h`.
+static func follow(p: Dictionary) -> void:
+	var tt: Dictionary = p["turn"]
+	for f: Dictionary in p["figs"]:
+		for role: String in ["sf", "df"]:
+			if is_same(tt[role]["anim"], f["anim"]):
+				tt[role] = f
 
 
 ## How far turn `tt`'s struck figure moves (its striker as far back) so the
