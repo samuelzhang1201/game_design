@@ -66,6 +66,7 @@ var _moves := 0
 var _roster_was: Array = []  ## the state the drawn set was last cut for (_roster_key)
 var _live: Array = []  ## the codes drawn, in roster order
 var _same_state := false  ## the drawn set was last cut from the state it was cut from before
+var _leaving: Array = []  ## men of units drawn no more, walking off a battlefield (Map3DRally.leave)
 var _duels := Map3DDuelDriver.new()  ## the front ranks' duels (spec 2026-11-16 infantry duels)
 
 func apply_snapshot(snapshot: Dictionary) -> void:
@@ -166,7 +167,7 @@ func _roster() -> void:
 			live[key] = true
 			_shown_xz[key] = ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(g["x_m"]), int(g["y_m"]))))
 	for code: String in _pieces.keys():  # no longer drawn: FREED, not hidden (hidden ones piled up, perf P0 2026-10-11)
-		if not live.has(code): _drop(code)
+		if not live.has(code): _part(code)
 	_live = live.keys()
 
 
@@ -202,6 +203,7 @@ func _place(code: String, piece: Dictionary) -> void:
 	if piece.get("seat_key", []) != [xz, yaw, k]:  # a pan moves none of it: seated once per stand
 		piece["seat_key"] = [xz, yaw, k]
 		Map3DUnitRig.seat(repo, ctx.height_at, piece, xz, yaw, k)
+		Map3DRally.lay(repo, piece, ctx.height_at)
 	var ground: Vector3 = piece["ground"]
 	var box := Map3DUnits.screen_box(ctx.camera, ground, float(piece["height_m"]) * k,
 		float(piece["half_w_m"]) * k, ctx.viewport_px_scale())
@@ -248,8 +250,9 @@ func step(delta: float) -> bool:
 		if facing != Vector2.ZERO:
 			_want_yaw[code] = Map3DUnits.facing_yaw(facing, _pieces[code].get("stand_deg", 0.0))
 		if node.visible and (float(_yaw.get(code, 0.0)) != float(_want_yaw.get(code, 0.0)) or Map3DUnitTurn.turning(_pieces[code])):
-			_yaw[code] = Map3DUnitTurn.turn(repo, _pieces[code], float(_yaw.get(code, 0.0)), float(_want_yaw.get(code, 0.0)), delta, deg_to_rad(turn_deg_per_s), walks)
+			_yaw[code] = Map3DUnitTurn.turn(repo, _pieces[code], float(_yaw.get(code, 0.0)), float(_want_yaw.get(code, 0.0)), delta, deg_to_rad(turn_deg_per_s), walks or _pieces[code].has("rally"))
 			_place(code, _pieces[code])  # re-seated: a long piece turned across a slope meets other ground
+		Map3DRally.step(repo, _pieces[code], code, delta, ctx.height_at)  # its men walking out of a battle
 	# Stage progress changes even when every soldier and the camera stand still.
 	for code: String in _pieces:
 		var piece: Dictionary = _pieces[code]
@@ -259,6 +262,7 @@ func step(delta: float) -> bool:
 	_camps.prune(_pieces); _sound.sync(repo, ctx.camera, _pieces, delta)  # the march's sound
 	_settle.step(self, delta)  # held halts drop into their guard on the footfall
 	_sync_scouts()
+	Map3DRally.step_leaving(repo, _leaving, _pieces, delta if _same_state else INF, ctx.height_at)  # a loaded state keeps none
 	_sync_battle_signals(); _duels.step(ctx, _pieces, delta, _place)  # the duels, after the actions are synced
 	if moved:
 		_moves += 1
@@ -338,8 +342,15 @@ func _piece_of(code: String) -> Dictionary:
 		_shown_xz[code] = _target_xz(reg)
 		_sync_action(code)
 		return _pieces[code]
+	var left: Array = []  # out of its battle: where its men stood, and the unit still where it was drawn
 	if _pieces.get(code, {}).get("layout", "") == "physical_groups":
+		if ArmySystem.fit_count(ctx.repo, ctx.state(), code) == 0:
+			_part(code)
+			return {}
+		var fought: Vector2 = _shown_xz.get(code, _target_xz(reg))
+		left = Map3DRally.starts_of(_pieces[code]) if _same_state else []
 		_drop(code)
+		if not left.is_empty(): _shown_xz[code] = fought
 	var layout := Map3DFormation.layout_of(ctx.repo, ctx.state(), code)
 	var tier := Map3DFormation.fit_tier(ctx.repo, ArmySystem.fit_count(ctx.repo, ctx.state(), code), layout)
 	if int(tier.figures) == 0:
@@ -354,12 +365,22 @@ func _piece_of(code: String) -> Dictionary:
 		_pieces.erase(code)
 	if _build(code, reg, tier, layout).is_empty():
 		return {}
+	Map3DRally.begin(_pieces[code], left)
 	_sync_action(code)
 	return _pieces[code]
 
 
+## Frees the piece of a unit drawn no more: out of a battle its men leave the field first (Map3DRally.leave).
+func _part(code: String) -> void:
+	if _same_state and _pieces[code].get("layout", "") == "physical_groups" and (_pieces[code]["node"] as Node3D).visible:
+		var held := Units.record(ctx.state(), code)
+		Map3DRally.leave(self, _leaving, _pieces[code], code, held.is_empty() or not bool(held.get("captured", false))
+			and ArmySystem.fit_count(ctx.repo, ctx.state(), code) == 0, ctx.repo, _duels)
+	_drop(code)
+
 func _drop(code: String) -> void:  ## frees `code`'s piece, forgets all kept about it; rebuilt if it returns
 	_settle.cancel(code, _pieces[code])
+	if _same_state: Map3DRally.keep_fallen(_pieces[code]["node"], self)
 	(_pieces[code]["node"] as Node3D).queue_free()
 	_scouts.drop(code)
 	for kept: Dictionary in [_pieces, _rects, _shown_xz, _track, _want_yaw, _yaw, _days]: kept.erase(code)

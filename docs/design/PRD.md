@@ -81,7 +81,7 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
 | Council politics | Steps 3–5 | 13 | 5% | No debates, courtier recruitment or faction system; only the relationship graph |
-| Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (21 beats) is built; Acts II–III, the arc tracker, stages 4–6 and the chapter close are not (spec `2026-10-05-prologue-three-acts-design.md`, approved, not built) |
+| Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (21 beats) is built; Acts II–III, the arc tracker, stages 4–6 and the chapter close are not (designed in `docs/design/PROLOGUE_ACTS.md`, not built) |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; two known play defects open (below) |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
 | 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is approved art |
@@ -152,7 +152,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **CH-4** Chapter title card on campaign start ("Chapter One — <name>") after the opening narration.
 - **CH-5** Pacing guardrails: arcs cannot all resolve before year 2 (dwell minimums), and the chapter forces escalation beats if an arc has idled for a year (tunable in data).
 
-*Status: not yet built (no `data/chapter_arcs.csv`, no CHRONICLE). The opening narration from `game_story/chapter_0/game_start.md` is built; the title card is not. The story's calendar and handover are designed in spec 2026-10-05-prologue-three-acts-design (removed in b2e83ec; see git history) (approved, not built).*
+*Status: not yet built (no `data/chapter_arcs.csv`, no CHRONICLE). The opening narration from `game_story/chapter_0/game_start.md` is built; the title card is not. The story's calendar and handover are designed in `docs/design/PROLOGUE_ACTS.md` (not built).*
 
 ### Step 7 — Faction stages 4–6, Tomas only (new; was post-MVP)
 
@@ -169,7 +169,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **RD-2** Readiness actions (`LEVY_RAISE`, `FORTIFY_BORDER`, `MUSTER_DRILL` — the latter two added to the action set) are useful *before* the raid and visibly referenced by the outcome narration ("the levies Hale drilled all winter held the ford").
 - **RD-3** Every outcome is survivable; "disaster" scars metrics and the Chronicle but never ends the campaign (the fairness rule EV-3 extended to raids).
 
-*Status: RD-1's thin formula was not built and the need is met by a full simulation: enemy hosts, raids and sieges (`EnemyAi`, `RaidSystem`, `SiegeSystem`), day-resolved battles, commanders, the king in the field, camps, terms, prisoners and reports, and area tasks (battle plan phases P1–P5 and P6.1; player siege works P6.2, their staging P6.3 and final integration P7 have no PR). RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`). Open against RD-2: `LEVY_RAISE` executes; `FORTIFY_BORDER` and `MUSTER_DRILL` do not exist. It has not been ruled whether they are still wanted.*
+*Status: RD-1's thin formula was not built and the need is met by a full simulation: enemy hosts, raids and sieges (`EnemyAi`, `RaidSystem`, `SiegeSystem`), day-resolved battles, commanders, the king in the field, camps, terms, prisoners and reports, and area tasks (battle plan phases P1–P5 and P6.1; player siege works P6.2, their staging P6.3 and final integration P7 have no PR). RD-3 holds: a lost town costs the crown and never ends the campaign (`DefeatSystem`). Open against RD-2: `LEVY_RAISE` executes; `FORTIFY_BORDER` and `MUSTER_DRILL` do not exist. The story asks for neither (`docs/design/PROLOGUE_ACTS.md` §4.1): readiness is what the player does on the map.*
 
 ### Step 9 — Chapter-1 event chains (new)
 
@@ -192,7 +192,7 @@ Full design in `RANDOM_EVENTS.md`.
 
 Chapter 1 is the authored opening situation of `game_story/chapter_0/game_start.md`, played to resolution. It opens at coronation and closes when all three arcs resolve (or the crown falls).
 
-**Ruling 2026-10-04 — the arcs go into the prologue.** The MVP's one chapter is the prologue, *The Bond of the Louthton* (`docs/design/CHAPTER_0.md`, 21 beats over the first year, built). The three arcs below are written INTO it, not into a chapter after it; the Louthton story stays its spine. Open design work, owed a spec: how the prologue's calendar stretches to carry the arcs, and whether its four endings become states the arcs read mid-chapter or move to the chapter's close. Wherever this section says "Chapter 1", read the expanded prologue.
+**Ruling 2026-10-04 — the arcs go into the prologue.** The MVP's one chapter is the prologue, *The Bond of the Louthton* (`docs/design/CHAPTER_0.md`, 21 beats over the first year, built). The three arcs below are written INTO it, not into a chapter after it; the Louthton story stays its spine. How the calendar stretches to carry the arcs, and how the four endings close the first act and set where the second starts, is `docs/design/PROLOGUE_ACTS.md`. Wherever this section says "Chapter 1", read the expanded prologue.
 
 ### 7.1 The three arcs
 
