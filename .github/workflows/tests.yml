@@ -64,6 +64,8 @@ jobs:
             python3 tools/select_gut_tests.py --base "$BASE_SHA" \
               --request-text "$PR_BODY" --github-output "$GITHUB_OUTPUT"
           else
+            # The daily run is the only one that plays whole campaigns unasked.
+            if [ "$EVENT_NAME" = schedule ]; then MANUAL_INCLUDE=simulation,gameplay; fi
             python3 tools/select_gut_tests.py --functional \
               --request-text "GUT_INCLUDE: $MANUAL_INCLUDE" --github-output "$GITHUB_OUTPUT"
           fi
