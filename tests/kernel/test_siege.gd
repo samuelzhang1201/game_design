@@ -17,7 +17,7 @@ var repo: DataRepository
 
 
 func before_each() -> void:
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
 
 
@@ -1237,7 +1237,7 @@ func _host_census(state: GameState, garrison: Array) -> Dictionary:
 
 func _legacy_crew_control() -> Dictionary:
 	var actual := repo
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	_only_tier("defender_routed")
 	for row: Dictionary in repo.world_table("military", "unit_types").values():
 		if row["type"] != "naval":

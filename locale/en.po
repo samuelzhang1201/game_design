@@ -1707,6 +1707,33 @@ msgstr "The Marshal hears it in front of the whole council and says nothing at a
 msgid "council.template.event_war_01_rally.any.0.text"
 msgstr "You keep the council at the table until the lamps are lit, and every office leaves with a task. By morning the riders are out to the towns that still stand, and the Marshal has stopped looking at the door."
 
+msgid "council.template.event_war_02e_lords.any.0.text"
+msgstr "The lords of the march mend their own doors. They have been told that it was nothing, and they write back to say that they are glad to hear it."
+
+msgid "council.template.event_war_02e_patrols.any.0.text"
+msgstr "The Marshal has his riders on the border road before the month is out. They report hoofprints, and cold fires, and nobody."
+
+msgid "council.template.event_war_02e_pay.any.0.text"
+msgstr "It is a small sum and it is paid quickly, and a chapel in the west has better candlesticks than it had before."
+
+msgid "council.template.event_war_02l_lords.any.0.text"
+msgstr "The list goes back west with a courteous letter. Lord Harrow does not answer it, and the council notices that he does not."
+
+msgid "council.template.event_war_02l_patrols.any.0.text"
+msgstr "The riders go out along the border road, past manors with nothing left in them to guard. The Marshal says that they are for the next time."
+
+msgid "council.template.event_war_02l_pay.any.0.text"
+msgstr "The list is paid from the top to the bottom, horse by horse. It does not bring back the summer, but in the west they say that the crown can at least count."
+
+msgid "council.template.event_war_02t_lords.any.0.text"
+msgstr "The lords of the march are thanked for their barley and told that it is theirs to sow again. The saddlebag stays on the table after everyone has gone."
+
+msgid "council.template.event_war_02t_patrols.any.0.text"
+msgstr "By the end of the month there are riders on the border road, two days out and two days back. The saddlebag goes into the Marshal's own chest, and he has not finished thinking about it."
+
+msgid "council.template.event_war_02t_pay.any.0.text"
+msgstr "The gold goes west in the same week as the order, and the Steward writes the receipts in her own hand. The Marshal sweeps the coins back into the saddlebag and keeps it."
+
 msgid "council.template.outcome_build_economic.any.0.text"
 msgstr "Surveyors and masons are engaged; work begins."
 
@@ -2657,6 +2684,33 @@ msgstr "Blame the Marshal for the fall"
 
 msgid "data.chapter_choice.war_01.rally.label"
 msgstr "Rally the council — the towns that stand will be held"
+
+msgid "data.chapter_choice.war_02e.lords.label"
+msgstr "The lords of the march keep the march"
+
+msgid "data.chapter_choice.war_02e.patrols.label"
+msgstr "Spend it on patrols along the border road"
+
+msgid "data.chapter_choice.war_02e.pay.label"
+msgstr "Pay the manors what they lost"
+
+msgid "data.chapter_choice.war_02l.lords.label"
+msgstr "The lords of the march keep the march"
+
+msgid "data.chapter_choice.war_02l.patrols.label"
+msgstr "Spend it on patrols along the border road"
+
+msgid "data.chapter_choice.war_02l.pay.label"
+msgstr "Pay the manors what they lost"
+
+msgid "data.chapter_choice.war_02t.lords.label"
+msgstr "The lords of the march keep the march"
+
+msgid "data.chapter_choice.war_02t.patrols.label"
+msgstr "Spend it on patrols along the border road"
+
+msgid "data.chapter_choice.war_02t.pay.label"
+msgstr "Pay the manors what they lost"
 
 msgid "data.estate.cattle.1.label"
 msgstr "Cow croft"

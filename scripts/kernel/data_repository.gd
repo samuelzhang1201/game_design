@@ -159,7 +159,8 @@ var battle_behaviors: Dictionary = {}
 var battle_events: Dictionary = {}
 var battle_event_choices: Array[Dictionary] = []
 ## data/battle/ai_doctrines.csv (§3.3): host role -> {greed_permille, caution_permille,
-## dist_cost, engage_odds_permille, retreat_morale, town_bonus} and the siege's
+## dist_cost, engage_odds_permille, retreat_morale, town_bonus, target_kinds (the
+## kinds of target it may take), leave_after_days (0: never)} and the siege's
 ## per-tactic shares SIEGE_DOCTRINE (player siege spec §4, SiegeTactics.plan).
 var ai_doctrines: Dictionary = {}
 const SIEGE_DOCTRINE := ["siege_blockade_permille", "siege_mine_permille", "siege_bombard_permille",

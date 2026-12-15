@@ -206,7 +206,9 @@ static func decree_opinions(repo: DataRepository, state: GameState, law: String,
 		var s := decree_sign(repo, law, value, axis)
 		if s == 0:
 			continue
-		for seat in state.council:
+		var seats: Array = state.council.keys()
+		seats.sort()   # the same order before and after a load: `out` is saved
+		for seat: String in seats:
 			var id := String(state.council[seat])
 			if not state.characters.has(id):
 				continue
