@@ -17,7 +17,7 @@ The two review gates are step 2 (the picture) and step 4 (the model). No credit 
 
 ## The job table
 
-`tripo_jobs.csv`, one row per model: `category` (as in `assets/3D/<category>/`, e.g. `buildings`, `units/no-rigging`), `object`, `images` (repo-relative paths, `;` between them; several are a multiview in the order front, left, back, right), `recipe`, `status` (`picked` → `batched` → `received`), `glb` (where intake filed it). `tripo_jobs.py` reads and writes it; its tests: `test_tripo_jobs.py`.
+`tripo_jobs.csv`, one row per model: `category` (as in `assets/3D/<category>/`, e.g. `buildings`, `units/no-rigging`), `object`, `images` (repo-relative paths, `;` between them; several are a multiview in the order front, left, back, right), `recipe`, `status` (`picked` → `batched` → `received`), `glb` (where intake filed it). `tripo_jobs.py` reads and writes it; its tests, run by hand and not in CI: `python3 tools/art_pipeline/test_tripo_jobs.py`.
 
 A model's **name** is `<category>__<object>`, a `/` in the category written as `+` (`buildings__cottage_a`, `units+no-rigging__courier`). `prepare` names each batch file by it (`<name>.png`, or `<name>__front.png` … for a multiview) and refuses, copying nothing, when an image is missing, when a name is taken by another picked or batched row, or when the category or object holds a character a name cannot carry (a space, `__`). The name is the only key intake goes by.
 

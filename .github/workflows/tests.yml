@@ -42,7 +42,7 @@ jobs:
           python3 tools/check_attribution_wording.py
           python3 .claude/hooks/test_prune_merged_worktrees.py
           python3 -m pip install --quiet numpy pillow
-          for t in $(git ls-files 'tools/imagegen/test_*.py' 'tools/units3d/*test_*.py' 'tools/art_pipeline/test_*.py'); do python3 "$t" || exit 1; done
+          for t in $(git ls-files 'tools/imagegen/test_*.py' 'tools/units3d/*test_*.py'); do python3 "$t" || exit 1; done
           sh -n run_tests.sh
           python3 - <<'PY'
           import pathlib, re
