@@ -32,5 +32,6 @@ void fragment() {
 	if (backlight_enabled) {
 		BACKLIGHT = backlight.rgb;
 	}
+	EMISSION = figure_rim_light(VERTEX, NORMAL, VIEW_MATRIX);
 	DEPTH = figure_front_depth(VERTEX, PROJECTION_MATRIX, FRAGCOORD.z, 0.0);
 }
