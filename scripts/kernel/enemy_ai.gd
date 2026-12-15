@@ -30,6 +30,7 @@ const ARRIVAL_LOST := "LOST"
 const KIND_TOWN := "town"
 const KIND_MANOR := "manor"
 const ROLE_MAIN := "main"
+const ROLE_RAIDER := "raider"
 const ROLE_RESERVE := "reserve"
 
 
@@ -118,7 +119,9 @@ static func host_units(repo: DataRepository, state: GameState, host: Dictionary)
 ## pack's row) sets out on that day's end: ASSEMBLE becomes ADVANCE. A host in
 ## the field then
 ##  1. reserves its day-end meal (assembling and town-holding hosts are fed locally);
-##  2. in a TARGETING mode, turns to RETREAT when should_retreat gives a reason;
+##  2. in a TARGETING mode, turns to RETREAT when should_retreat gives a reason,
+##     else to WITHDRAW once its doctrine's leave_after_days have passed since
+##     its appear_day;
 ##  3. in ADVANCE, once its FIRST column reaches the target (arrival_mode),
 ##     starts DEPLOYING, RAIDs, or WITHDRAWs — or, at a town another host
 ##     already besieges, drops the target to choose again;
@@ -150,6 +153,10 @@ static func step_day(repo: DataRepository, state: GameState) -> Array:
 			var why := should_retreat(repo, state, code, true)
 			if why != "":
 				set_mode(state, code, MODE_RETREAT, why, events)
+				_march_host(repo, state, code)
+				continue
+			if _overstayed(repo, code, today):
+				set_mode(state, code, MODE_WITHDRAW, "its days over the border are done", events)
 				_march_host(repo, state, code)
 				continue
 		if mode == MODE_ADVANCE and String(mind["target_id"]) != "":
@@ -336,11 +343,9 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 ## --- the warnings (spec §2 timeline) -----------------------------------------------
 
 ## The letters the crown hears of the hosts TODAY, for TickEngine to file: the
-## border rumour (MissiveWriter.raid_rumour) on the absolute day
-## raid_rumour_lead_days before the earliest appear_day of the hosts this
-## campaign has (state.ai_hosts; a save without hosts hears nothing), about the
-## host that crosses first (ties to the earlier code). Today only, so it comes
-## once. The spy's count of a column near his point is SpySystem's (foe facts).
+## border rumour (MissiveWriter.raid_rumour) of each wave, about the host that
+## opens it (rumoured_host). Today only, so it comes once a wave. The spy's count
+## of a column near his point is SpySystem's (foe facts).
 static func warnings(repo: DataRepository, state: GameState) -> Array:
 	var first := rumoured_host(repo, state)
 	if first == "":
@@ -348,23 +353,26 @@ static func warnings(repo: DataRepository, state: GameState) -> Array:
 	return [MissiveWriter.raid_rumour(repo, state, home_m(repo, first))]
 
 
-## The host the border rumour is about TODAY — the first to cross (earliest
-## appear_day, ties to the earlier code) on the absolute day
-## raid_rumour_lead_days before its crossing — else "". The rumour's letter
-## (warnings) and its ghost (Sighting.update) both ask this.
+## The host the border rumour is about TODAY, "" for none: the one that opens a
+## wave in raid_rumour_lead_days. Hosts of this campaign (state.ai_hosts; a save
+## without hosts hears nothing) that cross within raid_rumour_lead_days of one
+## another are one wave, opened by the first to cross (ties to the earlier
+## code). The rumour's letter (warnings) and its ghost (Sighting.update) both
+## ask this.
 static func rumoured_host(repo: DataRepository, state: GameState) -> String:
-	var first := ""
-	var first_day := 0
+	var lead := int(repo.bal("raid_rumour_lead_days"))
+	var crossing := state.absolute_day() + lead
+	var opens := ""
 	for h: String in host_codes(state):
 		var row := _row_of(repo, h)
 		if row.is_empty():
 			continue
-		if first == "" or int(row["appear_day"]) < first_day:
-			first = h
-			first_day = int(row["appear_day"])
-	if first == "" or state.absolute_day() != first_day - int(repo.bal("raid_rumour_lead_days")):
-		return ""
-	return first
+		var day := int(row["appear_day"])
+		if day < crossing and day >= crossing - lead:
+			return ""                    # its wave has been told of already
+		if day == crossing and opens == "":
+			opens = h
+	return opens
 
 
 ## --- engage and retreat (spec §3.4) ---------------------------------------------------
@@ -410,6 +418,33 @@ static func should_retreat(repo: DataRepository, state: GameState, host_code: St
 	if least < floor_days and String((state.ai_hosts.get(host_code, {}) as Dictionary).get("mode", "")) != MODE_HOLD:
 		return "supplies for %d days, below %d" % [least, floor_days]
 	return ""
+
+
+## Whether the crown has beaten a host of `role`: it left the crown a battle's
+## field (WarBeats' `field_lost_day`), or a column of it gave itself up.
+static func beaten(repo: DataRepository, state: GameState, role: String) -> bool:
+	for h: String in host_codes(state):
+		if role_of(repo, h) == role and ((state.ai_hosts[h] as Dictionary).has("field_lost_day")
+				or regiments_of(state, h).any(func(c: String) -> bool:
+					return bool((state.foes[c] as Dictionary).get("captured", false)))):
+			return true
+	return false
+
+
+## The plunder the hosts of `role` carry, whole gold.
+static func plunder_of(repo: DataRepository, state: GameState, role: String) -> int:
+	var gold := 0
+	for h: String in host_codes(state):
+		if role_of(repo, h) == role:
+			gold += int((state.ai_hosts[h] as Dictionary).get("plunder", 0))
+	return gold
+
+
+## Whether a host has been over the border its doctrine's leave_after_days
+## (0: it never leaves on that account).
+static func _overstayed(repo: DataRepository, host_code: String, today: int) -> bool:
+	var days := int(doctrine_of(repo, host_code).get("leave_after_days", 0))
+	return days > 0 and today >= int(_row_of(repo, host_code).get("appear_day", today)) + days
 
 
 ## --- arrival (Ruling 5) --------------------------------------------------------------

@@ -78,6 +78,32 @@ func test_event_beat_gates_continue_until_choice() -> void:
 	await wait_process_frames(2)
 	assert_true(_finished)
 
+## A war beat the answer opened is the same council's next matter: Continue
+## shows it, and the council ends only when it too is answered.
+func test_a_war_beat_follows_the_answer_in_the_same_council() -> void:
+	session.run(&"start_campaign", [42])
+	var report: TickReport = session.run(&"next_tick")
+	session.fixture(func(st: GameState) -> void:
+		st.event_state["scheduled"] = [{"event_id": "war_01", "due_tick": st.tick}]
+		st.pending_event = {}
+		session.kernel.engine.events._fire("ev_01", st))
+	var c := _scene_with([{"kind": "event", "portrait_id": "round_table",
+		"speaker": "council", "event": session.kernel.state.pending_event.duplicate(true)}], report)
+	await wait_process_frames(3)
+	c.reply_buttons()[0].pressed.emit()
+	await wait_process_frames(3)
+	c.continue_button().pressed.emit()
+	await wait_process_frames(3)
+	assert_false(_finished, "the council has another matter")
+	assert_eq(String(c.current_beat()["event"]["event_id"]), "war_01")
+	assert_false(c.continue_button().visible, "and waits for its answer")
+	c.reply_buttons()[0].pressed.emit()
+	await wait_process_frames(3)
+	assert_true(session.kernel.state.pending_event.is_empty())
+	c.continue_button().pressed.emit()
+	await wait_process_frames(2)
+	assert_true(_finished)
+
 ## User request 2026-08-31 (change 1): a beat's default reply options belong
 ## to the minister who raised them — selecting people who do NOT include that
 ## minister hides the options; adding them back restores them.

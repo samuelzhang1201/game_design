@@ -6,6 +6,7 @@ extends GutTest
 ## the unit's left flank to its left rear and commands there (step 3).
 
 const SuiteData := preload("res://tests/suite_data.gd")
+const Play := preload("res://tests/invasion_play.gd")
 const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
 const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
 const FOOT: Array[String] = ["infantry", "heavy_infantry", "axemen", "archers", "militia", "artillery"]
@@ -242,7 +243,7 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 	assert_false(layer.has_piece(foe), "the foe itself is out of sight")
 	assert_null(Map3DCommanderRider.of_piece(layer.built_piece(ghost)), "a ghost reads nothing live")
 	# seen (the fixture's contact): the foe's own commander under the foe's own banner
-	repo = SuiteData.open_country(SuiteData.repo())
+	repo = SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
 	state = Scenario.contact(repo, 10)
 	foe = String(state.foes.keys()[0])
 	ctx = _ctx(repo, state)
@@ -257,7 +258,7 @@ func test_a_seen_foe_shows_its_commander_and_a_ghost_never_does() -> void:
 
 
 func test_in_a_stand_off_he_stands_clear_outside_his_blocks_left_rear_corner() -> void:
-	var repo := SuiteData.open_country(SuiteData.repo())
+	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var own := ""
@@ -486,7 +487,7 @@ func test_a_frame_of_his_ride_turns_into_his_way_and_rides_as_far_as_he_faces_it
 ## leaves both commanders their stand-off place; 0 none), the camera on it:
 ## {repo, state, ctx, layer, own, foe}.
 func _field(gap_m: float) -> Dictionary:
-	var repo := SuiteData.open_country(SuiteData.repo())
+	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
 	var state := Scenario.contact(repo, 10)
 	var foe := String(state.foes.keys()[0])
 	var own := ""
@@ -813,7 +814,7 @@ func _live(piece: Dictionary) -> Dictionary:
 ## he galloped a long way), late (frames he was still riding after his men stood), took (frames
 ## his men walked), rode (the metres he covered)}.
 func _walk_in(gap_m: float, right_m := 0.0, bal := {}) -> Dictionary:
-	var repo := SuiteData.open_country(SuiteData.repo())
+	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
 	for key: String in bal:
 		repo.balance[key] = bal[key]
 	var state := Scenario.contact(repo, 10)
@@ -961,7 +962,7 @@ func test_he_comes_in_with_his_block_to_the_close_stand_offs_place() -> void:
 		assert_almost_eq(at.dot(block["face"]), _corner(block, rider), slack, code + " ended behind his rear rank")
 		assert_eq(_clip(rider), "STANDBY")
 	# the same contact under a loaded save: nobody walks in, and he stands at his place at once
-	var repo2 := SuiteData.open_country(SuiteData.repo())
+	var repo2 := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
 	var state := Scenario.contact(repo2, 10)
 	var ctx := _ctx(repo2, state)
 	var own := String(f["own"])

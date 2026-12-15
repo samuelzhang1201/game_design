@@ -189,6 +189,8 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			day_ai.append_array(day_siege.filter(func(e: Dictionary) -> bool: return e.has("type")))
 			day_ai.append_array(day_raid.filter(func(e: Dictionary) -> bool: return e.has("type")))
 			_save_host_events(journal, day_ai)
+			# a raiding host that has left the crown's land leaves its beat
+			WarBeats.settle_day(data, state, day_battles)
 		"CAMPS_AND_SIGHTING":
 			if int(tx.get("protocol_version", 4)) == 3:
 				KingSystem.step_day(data, state)

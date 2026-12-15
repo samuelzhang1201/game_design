@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 	if _units == null or material == null or ctx.camera == null or not woods_shown():
 		return
 	var eye := Vector2(ctx.camera.global_position.x, ctx.camera.global_position.z)
-	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta)
+	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta, ctx.camera.get_frustum())
 	if rows == _cleared:
 		return
 	_cleared = rows

@@ -14,7 +14,7 @@ var _doctrines: Dictionary
 
 
 func before_all() -> void:
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	_balance = repo.balance.duplicate(true)
 	_doctrines = repo.ai_doctrines.duplicate(true)
 
@@ -813,7 +813,7 @@ func test_think_never_takes_a_target_another_host_holds() -> void:
 
 ## Minor (a): the town -> cell table follows the repository's map.
 func test_town_cells_follow_the_map() -> void:
-	var r := SuiteData.repo()
+	var r := Play.open_on_invasion(SuiteData.repo())
 	var s := SuiteData.campaign(repo, 11)
 	var town := _empty_town(s)
 	var cell := EnemyTargets.target_cell(r, s, "town", town)

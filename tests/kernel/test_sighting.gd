@@ -19,7 +19,7 @@ var other := ""     # another, left far away
 
 
 func before_each() -> void:
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	s = SuiteData.campaign(repo, 11)
 	s.tick = 1
 	s.day = 5
