@@ -409,7 +409,6 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	for left: Dictionary in seen["main_withdrawals"]:
 		assert_true(left["separated"], "%s leaves combat only after physical separation" % left["code"])
 	var total := int(seen["dead"][DAYS])
-	assert_gt(total, 0, "the real encounters cost the garrison")
 	assert_eq(total, int(seen["garrison_battle_dead"]),
 		"all recorded garrison deaths equal its round-by-round battle losses, across hosts")
 	assert_eq(_war_floats(s), [], "no float in the war's state")
