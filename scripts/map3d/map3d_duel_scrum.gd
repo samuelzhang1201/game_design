@@ -6,13 +6,18 @@ extends RefCounted
 ## 2026-12-03-battle-standoff-and-lanes §3), a point in it per figure (hashed, then
 ## kept while its zone is), each pair met at its blows' reach (Map3DDuel.pair_spacing)
 ## along its `pair_axis` and the rest pushed apart to `space_h` one bounded pass a frame
-## (partners never). A figure's `duel_offset` is its point less its stand: the battle
+## (partners never, a pair moved whole), easing to none over `settle_passes`: fighters hold
+## their ground and a newcomer finds room around them. A figure's `duel_offset` is its point less its stand: the battle
 ## walk takes it there paced, the saved point never moves. View-only.
+
+const TURN_MIN := deg_to_rad(15.0)  ## a settled figure turns to its foe past this; less is its small pushes
 
 var _pts: Dictionary = {}  ## battle id -> {figure key: its point in its zone, world XZ}
 var _lanes: Dictionary = {}  ## battle id -> Map3DScrum.lanes (world XZ)
 var _zone_of: Dictionary = {}  ## battle id -> {figure key: "a|b", the pairing its point was drawn in}
 var _axes: Dictionary = {}  ## battle id -> {pair key: where b lay from a when they paired (Map3DDuel.pair_axis)}
+
+var _passes: Dictionary = {}  ## battle id -> {figure key: [its partner ("" none), separation passes its point has had since]}
 
 
 func targets(id: int) -> Dictionary: return _pts.get(id, {})
@@ -51,6 +56,7 @@ func _forget(id: int) -> void:
 	_lanes.erase(id)
 	_zone_of.erase(id)
 	_axes.erase(id)
+	_passes.erase(id)
 
 
 ## A scrum battle's pairs into `wanted` (key -> [fa, fb]) and `taken`: a pair of
@@ -140,15 +146,32 @@ func pair(battle: Dictionary, figs: Dictionary, pairs: Dictionary, wanted: Dicti
 		var mid: Vector2 = (pts[row[1]] + pts[row[2]]) / 2.0  # a pair meets halfway, at its blows' reach
 		axes[row[0]] = was_axes.get(row[0], pts[row[2]] - pts[row[1]])  # kept: turning the laid line again would spin it
 		var dir := Map3DDuel.pair_axis(axes[row[0]], figs[row[1]], figs[row[2]])
-		pts[row[1]] = mid - dir * close / 2.0
-		pts[row[2]] = mid + dir * close / 2.0
+		row.append_array([dir * close / 2.0, mid])  # half the pair's line, a's side to b's, and its middle
+		pts[row[1]] = mid - row[3]
+		pts[row[2]] = mid + row[3]
 		partner[row[1]] = row[2]
 		partner[row[2]] = row[1]
-	pts = Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h, partner)
+	var pushed := Map3DScrum.separate(pts, float(tune["space_h"]) * h, float(tune["push_h"]) * h, partner)
+	var was_passes: Dictionary = _passes.get(id, {})
+	var passes: Dictionary = {}
+	for key: String in pts:  # each pass counts for less, so a point comes to rest: a zone with no room for everyone's
+		# space has no still answer, and its figures shuffled about in it for as long as they fought
+		var mate := String(partner.get(key, ""))
+		var had: Array = was_passes.get(key, ["", 0])
+		var n := int(had[1]) if had[0] == mate and was_zone.get(key, "") == zone_of[key] else 0
+		passes[key] = [mate, n + 1]
+		pts[key] = (pts[key] as Vector2).lerp(pushed[key], maxf(0.0, 1.0 - n / maxf(1.0, float(tune.get("settle_passes", 60.0)))))
+	_passes[id] = passes
 	for key: String in pts:
 		if not partner.has(key):
 			pts[key] = Map3DScrum.inside(pts[key], zones[zone_of[key]])
-	for row: Array in mine:  # a pair is held inside whole: clamping each point turned its line, and its figures faced the old one
+	for row: Array in mine:  # a pair is pushed and held inside whole: pressed in on each other, or its line turned
+		# by a clamp, its figures slid out to every blow's reach on planted feet and faced the old line
+		var push_a: Vector2 = pts[row[1]] - (row[4] - row[3])
+		var push_b: Vector2 = pts[row[2]] - (row[4] + row[3])
+		var at: Vector2 = row[4] + (push_a if push_a.length_squared() >= push_b.length_squared() else push_b)
+		pts[row[1]] = at - row[3]
+		pts[row[2]] = at + row[3]
 		var zone: Dictionary = zones[zone_of[row[1]]]
 		var da: Vector2 = Map3DScrum.inside(pts[row[1]], zone) - pts[row[1]]
 		var db: Vector2 = Map3DScrum.inside(pts[row[2]], zone) - pts[row[2]]
@@ -170,8 +193,9 @@ func aim_pair(figs: Array, tune: Dictionary) -> bool:
 ## A scrum figure walks to its point and faces `foe` (its partner's point, or a
 ## waiting figure's nearest foe), turned by its arm's `Map3DDuel.bearing`; set only past `settle_h` of a move, and while
 ## it walks only past `step_max_h`, so small pushes never restart its walk.
-## A long way (past `step_max_h`) turns into it
-## (`step_up`); a short one steps facing its foe. Whether it changed.
+## A long way (past `step_max_h`), or one that goes past `side_h` across its body, turns into it
+## (`step_up`): its MARCH only treads fore and aft, so facing its foe it would slide sideways.
+## Any other short one steps facing its foe. Whether it changed.
 func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 	var pts: Dictionary = _pts.get(int(f["scrum"]), {})
 	if not pts.has(f["key"]):
@@ -198,14 +222,21 @@ func aim(f: Dictionary, foes: Array, tune: Dictionary) -> bool:
 		child["pace"] = float(tune.get("charge_pace", 1.0))  # into the fight at the charge (2026-12-05: 快速行进到战场)
 	else:
 		child.erase("pace")
-	if was != Vector2.INF and (was.distance_to(offset) <= float(tune["settle_h"]) * float(f["h"])
-			or child.get("walking", false) and was.distance_to(offset) <= step_max):
-		return false  # walking, a short push waits for its arrival: a restarted walk re-begins its turn (a glide)
-	child["duel_offset"] = offset
-	child["duel_yaw"] = Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.get("art", {})), float(child.get("stand_deg", 0.0))) if near != Vector2.INF \
+	var yaw := Map3DUnits.facing_yaw(Map3DDuel.strike_heading(near - me, f.get("art", {})), float(child.get("stand_deg", 0.0))) if near != Vector2.INF \
 		else float(child.get("duel_yaw", 0.0))
+	if was != Vector2.INF and child.get("walking", false) and was.distance_to(offset) <= step_max:
+		return false  # walking, a short push waits for its arrival: a restarted walk re-begins its turn (a glide)
+	if was != Vector2.INF and was.distance_to(offset) <= float(tune["settle_h"]) * float(f["h"]):
+		if absf(angle_difference(float(child.get("duel_yaw", yaw)), yaw)) <= TURN_MIN:
+			return false
+		child["duel_yaw"] = yaw  # in its place, but its foe is another: it turns where it stands
+		return true
+	child["duel_offset"] = offset
+	child["duel_yaw"] = yaw
 	child["scrum_far"] = true  # its way back to its slot is a walk too (Map3DDuelDriver._release)
-	var far := (Vector2.ZERO if was == Vector2.INF else was).distance_to(offset) > step_max
+	var way := offset - (Vector2.ZERO if was == Vector2.INF else was)
+	var across := absf(way.dot(Vector2(cos(yaw), -sin(yaw))))  # what Map3DDuelDriver.step_rate treads is the rest
+	var far := way.length() > step_max or across > float(tune.get("side_h", INF)) * float(f["h"])
 	if far or child.get("step_up", false):
 		child["step_up"] = true
 		child.erase("step_facing")

@@ -227,6 +227,8 @@ static func walk_figure(repo: DataRepository, piece: Dictionary, child: Dictiona
 		if child.get("step_facing", false) or child.get("step_up", false):
 			walk["s"] = paced_s((at["xz"] as Vector2).distance_to(xz), k, float(child.get("clip_s", 0.0)),
 				float(child.get("stride_m", 0.0)), float(walk["s"]))
+			if child.get("step_up", false):  # it turns in place at both ends: a short way still gives those turns their time
+				walk["s"] = maxf(float(walk["s"]), repo.bal("map3d_battle_walk_s"))
 		else:  # its block's walk-in: `place` gives every walk begun with it the longest one's length
 			walk["need"] = walk_in_s([(at["xz"] as Vector2).distance_to(xz)], [float(at.get("delay", 0.0))], k,
 				float(child.get("clip_s", 0.0)), float(child.get("stride_m", 0.0)), 0.0) \

@@ -24,6 +24,7 @@ for _name, _old, _new in (("S6", 'bpy.ops.wm.save_as_mainfile(filepath=D + "heav
     assert _old in globals()[_name], _old; globals()[_name] = globals()[_name].replace(_old, _new)
 if _ARGV[:1] != ["MERGE"]: exec(S10)
 def _b(k, a, p, b): return _ss(k, a, p) * (1 - _ss(k, p, b))            # a pulse: up from frame a to its top at p, down to b
+def _b2(k, a, p, q, b): return _ss(k, a, p) * (1 - _ss(k, q, b))       # the same, held at its top from p to q
 
 # ---- horse actions
 def hmix(name, n, A, fa, B=None, fb=None, w=None, wt=None):
@@ -72,7 +73,7 @@ def hover(a, fn, hold=()):
     top to the left, yaw + = the forehand to the left), each about the control's own place.  Every hoof stays where the action had it
     (`plant`), or goes where its own offset says: a step; a hoof in `hold` stays where the action's FIRST frame had it (an action mixed
     from two clips drifts its standing hooves)."""
-    HP = hr.pose.bones; hr.animation_data.action = a; hr.animation_data.action_slot = a.slots[0]; f0, f1 = map(int, a.frame_range); R3 = lambda d, ax: Matrix.Rotation(math.radians(d), 3, ax); worst = 0.0
+    HP = hr.pose.bones; hr.animation_data.action = a; hr.animation_data.action_slot = a.slots[0]; f0, f1 = map(int, a.frame_range); R3 = lambda d, ax: Matrix.Rotation(math.radians(d), 3, ax); worst = (0.0, 0, "")
     def lay(bn, f, R, d=Vector()):
         pb = HP[bn]; piv = pb.matrix.translation.copy()
         pb.matrix = Matrix.Translation(piv + d) @ R.to_4x4() @ Matrix.Translation(-piv) @ pb.matrix
@@ -85,8 +86,8 @@ def hover(a, fn, hold=()):
         for nm, bn in (("neck", "c_neck_master.x"), ("head", "c_head.x")):
             if nm in o: lay(bn, f, R3(o[nm][1], 'Z') @ R3(-o[nm][0], 'X'))
         for nm, sfx in LEGS.items():
-            d = o.get(nm, (0, 0, 0)); worst = max(worst, plant(sfx, f, toe[nm].translation + Vector(d[:3]), toe[nm].to_3x3(), d[3] if len(d) > 3 else 0.0))
-    print("   hover", a.name, "worst hoof residual mm", round(worst * 1000, 1)); return a
+            d = o.get(nm, (0, 0, 0)); worst = max(worst, (plant(sfx, f, toe[nm].translation + Vector(d[:3]), toe[nm].to_3x3(), d[3] if len(d) > 3 else 0.0), f, nm))
+    print("   hover", a.name, "worst hoof residual mm", round(worst[0] * 1000, 1), "at f", worst[1], worst[2]); return a
 def hreport(name):
     """the action's numbers: how far the saddle, the head and each hoof go from its first frame, the lowest the horse's mesh comes"""
     HP = hr.pose.bones; a = bpy.data.actions[name]; hr.animation_data.action = a; hr.animation_data.action_slot = a.slots[0]; f0, f1 = map(int, a.frame_range); rows = {}; low = 9.0
@@ -98,26 +99,34 @@ def hreport(name):
     print("HORSE", name, f0, f1, "| lowest mesh point mm", round(low * 1000), "| end - start mm: saddle", mm(rows[f1][0] - s0), "head", mm(rows[f1][1] - h0), "| hooves", hoof)
     for f in range(f0, f1 + 1, 2): print("   f", f, "saddle", mm(rows[f][0] - s0), "head", mm(rows[f][1] - h0), "hooves z", [round((p.z - q.z) * 1000) for p, q in zip(rows[f][2], t0)], "x", [round((p.x - q.x) * 1000) for p, q in zip(rows[f][2], t0)])
 def _idle(k): return 1 + k
+def _back(k): return 0.30 * _ss(k, 4, 12) * (1 - _ss(k, 28, 38))
+def _step(k, out, home):                                              # a hoof's two steps, out and home: (how far out 0..1, how high 0..1)
+    (a, b), (c, d) = out, home; return _ss(k, a, b) - _ss(k, c, d), _b(k, a, (a + b) / 2, b) + 0.8 * _b(k, c, (c + d) / 2, d)
+def _stepf(k, out, home, dy): w, up = _step(k, out, home); return (0, dy * w, 0.10 * up, 14 * up)
+def _stepx(k, out, home, dx): w, up = _step(k, out, home); return (dx * w, 0, 0.11 * up, 16 * up)
 HORSE = {
-    # the frontal blow: the horse checks - thrown up off its forehand (a third of the Rear's rise: the fore hooves leave the ground, the left
-    # higher and down a little later), set back on its hocks, its head thrown up - comes down, and its forehand dips as it lands
-    "Idle_hit": lambda: hover(hmix("Idle_hit", 30, "Idle", _idle, "Rear", lambda k: 16 + 10 * _ss(k, 3, 9), lambda k: 0.34 * _b(k, 3, 9, 23)), lambda k: {
-        "root": (0, 0.03 * _b(k, 3, 8, 20) - 0.015 * _b(k, 18, 23, 29), -0.02 * _b(k, 20, 23, 28), -1.2 * _b(k, 20, 23, 28), 0, 0),
-        "neck": (2.0 * _b(k, 3, 7, 18) - 1.5 * _b(k, 19, 23, 29), 0), "head": (9 * _b(k, 3, 6, 16) - 3 * _b(k, 20, 23, 28), 0),
-        "fl": (0, -0.04 * _b(k, 4, 10, 20), 0.07 * _b(k, 4, 10, 19) + 0.035 * _b(k, 16, 20, 24), 12 * _b(k, 4, 10, 22))}, hold=("hl", "hr")),
-    # struck from the LEFT: the horse is driven sideways - its body over to the right, the right fore and then the right hind stepped out
-    # under it, its head down and toward the blow - and steps back
-    "Idle_hit_l": lambda: hover(hmix("Idle_hit_l", 32, "Idle", _idle), lambda k: {
-        "root": (-0.16 * _ss(k, 3, 11) * (1 - _ss(k, 18, 29)) + 0.02 * _b(k, 24, 28, 31), 0.015 * _b(k, 3, 9, 22), -0.03 * _b(k, 3, 8, 18), -1.5 * _b(k, 3, 8, 18), -5.5 * _b(k, 3, 8, 19) + 1.5 * _b(k, 18, 23, 31), -2.0 * _b(k, 3, 9, 22)),
-        "neck": (-3.0 * _b(k, 3, 8, 20), 3.0 * _b(k, 4, 10, 24)), "head": (-6 * _b(k, 3, 7, 18), 8 * _b(k, 4, 10, 24)),
-        "fr": (-0.18 * (_ss(k, 4, 9) - _ss(k, 22, 27)), 0, 0.09 * _b(k, 4, 6.5, 9) + 0.07 * _b(k, 22, 24.5, 27), 14 * _b(k, 4, 6.5, 9) + 12 * _b(k, 22, 24.5, 27)),
-        "hr": (-0.14 * (_ss(k, 7, 12) - _ss(k, 18, 23)), 0, 0.07 * _b(k, 7, 9.5, 12) + 0.06 * _b(k, 18, 20.5, 23), 10 * _b(k, 7, 9.5, 12) + 9 * _b(k, 18, 20.5, 23))}),
-    # struck from the RIGHT: the horse shies - its forehand a step to the left (left fore, then right), head up and away, and steps back
-    "Idle_hit_r": lambda: hover(hmix("Idle_hit_r", 36, "Idle", _idle), lambda k: {
-        "root": (0.02 * _b(k, 3, 10, 24), 0.015 * _b(k, 3, 9, 24), -0.02 * _b(k, 3, 8, 18), 2.0 * _b(k, 3, 8, 18), 3.5 * _b(k, 3, 8, 20), 10.0 * _ss(k, 4, 12) * (1 - _ss(k, 20, 31))),
-        "neck": (3.5 * _b(k, 3, 7, 20), 3.0 * _b(k, 3, 9, 26)), "head": (10 * _b(k, 3, 6, 18), 7 * _b(k, 3, 9, 26)),
-        "fl": (0.20 * (_ss(k, 4, 9) - _ss(k, 24, 29)), 0, 0.09 * _b(k, 4, 6.5, 9) + 0.08 * _b(k, 24, 26.5, 29), 16 * _b(k, 4, 6.5, 9) + 14 * _b(k, 24, 26.5, 29)),
-        "fr": (0.20 * (_ss(k, 8, 13) - _ss(k, 20, 25)), 0, 0.09 * _b(k, 8, 10.5, 13) + 0.08 * _b(k, 20, 22.5, 25), 16 * _b(k, 8, 10.5, 13) + 14 * _b(k, 20, 22.5, 25))}),
+    # The three hits are drawn at about a seventh of a screen's height among a dozen riders: each is one big shape, reached three frames after
+    # the blow and held there, and the ground the horse gives is STEPPED (its hooves lifted and set down), never a slide of the figure.
+    # the frontal blow: the horse is knocked back on its hocks - up off its forehand (half the Rear's rise), its head flung up - and driven
+    # 0.3 m back, hind hooves stepping under it one after the other; it lands on its forehand, its head plunging, and steps up again
+    "Idle_hit": lambda: hover(hmix("Idle_hit", 42, "Idle", _idle, "Rear", lambda k: 16 + 10 * _ss(k, 3, 9), lambda k: 0.52 * _b(k, 3, 8, 24)), lambda k: {
+        "root": (0, _back(k) + 0.02 * _b(k, 3, 7, 14), -0.045 * _b(k, 20, 25, 32), -3.0 * _b(k, 20, 25, 33), 0, 0),
+        "neck": (7 * _b(k, 3, 6, 16) - 5 * _b(k, 18, 25, 35), 0), "head": (20 * _b(k, 3, 6, 16) - 12 * _b(k, 19, 25, 34), 0),
+        "hl": _stepf(k, (4, 8), (29, 33), 0.30), "hr": _stepf(k, (7, 11), (33, 37), 0.30),
+        "fl": (0, 0.30 * (_ss(k, 4, 10) - _ss(k, 28, 32)) - 0.05 * _b(k, 4, 10, 20), 0.08 * _b(k, 4, 10, 19) + 0.04 * _b(k, 17, 21, 25) + 0.09 * _b(k, 28, 30, 32), 14 * _b(k, 4, 10, 22) + 14 * _b(k, 28, 30, 32)),
+        "fr": (0, 0.30 * (_ss(k, 4, 10) - _ss(k, 31, 35)), 0.09 * _b(k, 31, 33, 35), 14 * _b(k, 31, 33, 35))}, hold=("hl", "hr")),
+    # struck from the LEFT: the horse is knocked off its feet sideways - its body heeled over to the right, the right fore and hind flung out
+    # under it to catch it, the left pair dragged after - its head down and swung to the blow; it gathers itself and steps back
+    "Idle_hit_l": lambda: hover(hmix("Idle_hit_l", 42, "Idle", _idle), lambda k: {
+        "root": (-0.34 * _ss(k, 3, 10) * (1 - _ss(k, 24, 38)), 0.04 * _b(k, 3, 8, 24), -0.07 * _b(k, 3, 8, 22), -2.5 * _b(k, 3, 8, 20), -11 * _b(k, 3, 8, 24) + 2.5 * _b(k, 24, 30, 40), -6.0 * _b(k, 3, 9, 26)),
+        "neck": (-7 * _b(k, 3, 8, 24), 7 * _b(k, 4, 10, 28)), "head": (-12 * _b(k, 3, 7, 22), 16 * _b(k, 4, 10, 28)),
+        "fr": _stepx(k, (3, 8), (28, 33), -0.40), "hr": _stepx(k, (5, 10), (30, 35), -0.36), "fl": _stepx(k, (11, 15), (24, 28), -0.24), "hl": _stepx(k, (13, 17), (26, 30), -0.22)}),
+    # struck from the RIGHT: the horse shies - its forehand swung round to the left away from the blow, head up, the quarters following a short
+    # step - and comes round again
+    "Idle_hit_r": lambda: hover(hmix("Idle_hit_r", 42, "Idle", _idle), lambda k: {
+        "root": (0.16 * _ss(k, 3, 10) * (1 - _ss(k, 24, 38)), 0.10 * _ss(k, 3, 10) * (1 - _ss(k, 24, 38)), -0.04 * _b(k, 3, 8, 20), 5.0 * _b(k, 3, 7, 18) - 2 * _b(k, 18, 24, 32), 8 * _b(k, 3, 8, 24), 14.0 * _ss(k, 3, 11) * (1 - _ss(k, 23, 37))),
+        "neck": (8 * _b(k, 3, 7, 20), 8 * _b(k, 3, 9, 28)), "head": (20 * _b(k, 3, 6, 18), 14 * _b(k, 3, 9, 28)),
+        "fl": _stepx(k, (3, 8), (29, 34), 0.40), "fr": _stepx(k, (5, 10), (24, 29), 0.40), "hl": _stepx(k, (5, 9), (27, 31), 0.14), "hr": _stepx(k, (8, 12), (31, 35), 0.14)}),
     # the crossing guard: the horse braces under the blow - set back and down, its head ducked away to the left, clear of the shaft over its neck
     "Idle_block": lambda: hover(hmix("Idle_block", 24, "Idle", _idle), lambda k: {
         "root": (0.02 * _b(k, 10, 14, 22), 0.05 * _b(k, 10, 14, 22), -0.02 * _b(k, 10, 14, 21), 1.5 * _b(k, 10, 14, 21), 1.0 * _b(k, 10, 14, 21), 0),
@@ -149,23 +158,26 @@ def _clips():
     HIT_OFFS = {"head": -1.5, "spear_y": -1.0, "spear_z": -1.0}             # the head a frame and a half behind the trunk, the lance dragging
     GUARD_OFFS = {"chest": 1.0, "head": 2.0, "spear_y": -1.0, "spear_z": -1.0}
     EL = (500.0, 0.14)                                                      # GARRISON's "elbow_low": the guard these clips start and end in is solved as GARRISON's
-    # HIT (30 frames, CONTACT 3): braced, then rocked back in the saddle as the horse comes up under him - the trunk thrown back, the chin
-    # dipping after it, the lance tip kicked up, both fists carried back with the shoulders - forward past the guard, and settled
-    HFL = K(READY, chest=(2, 0), head=(-2, 0))
-    HJ1 = K(READY, spear=(-0.38, -0.02, 1.78), spear_y=tip(40, 5), chest=(-17, 3), head=(13, 0), root_d=(0, 0.035, 0), rein=(0.19, -0.09, 1.81))
-    HJ2 = K(READY, spear=(-0.38, 0.04, 1.80), spear_y=tip(50, 8), chest=(-24, 5), head=(8, 0), root_d=(0, 0.05, 0), rein=(0.18, -0.05, 1.83))
-    HRB = K(READY, spear=(-0.37, -0.17, 1.69), spear_y=tip(13, 0), chest=(8, 0), head=(-4, 0), root_d=(0, -0.015, 0))
-    # HIT_2 (32, CONTACT 3): struck from the left - a glance at it, the trunk knocked over to the right (lean) and turned, the lance knocked down
-    # and out with it (the frontal blow throws the tip UP: the three hits part at a glance), back past upright
+    # HIT (42 frames, CONTACT 3): braced, then thrown back over the cantle - the seat driven back, the trunk flung 40 deg, the chin on the chest as
+    # it goes and the head whipped back after it, the lance tip flung up; he is jolted forward over the horse's neck as it lands, hangs
+    # there a moment, and hauls himself up into the guard
+    HFL = K(READY, chest=(3, 0), head=(-3, 0))
+    HJ1 = K(READY, spear=(-0.38, 0.10, 1.78), spear_y=tip(50, 7), chest=(-27, 5), head=(24, 0), root_d=(0, 0.05, 0), pelvis_pitch=-10.0, rein=(0.19, 0.00, 1.80))
+    HJ2 = K(READY, spear=(-0.39, 0.10, 1.82), spear_y=tip(62, 12), chest=(-38, 9), head=(-4, 0), root_d=(0, 0.075, 0), pelvis_pitch=-15.0, rein=(0.18, 0.00, 1.86))
+    HRB = K(READY, spear=(-0.38, -0.22, 1.66), spear_y=tip(4, 4), chest=(26, 0), head=(16, 0), root_d=(0, -0.03, 0), pelvis_pitch=4.0)
+    HHG = K(HRB, spear=(-0.38, -0.21, 1.67), spear_y=tip(8, 3), chest=(21, 0), head=(10, 0), pelvis_pitch=2.0)
+    # HIT_2 (42, CONTACT 3): struck from the left - the trunk knocked right over to the right (lean), all but out of the saddle, the lance knocked
+    # down and out with it (the frontal blow throws the tip UP: the three hits part at a glance), then dragged back past upright
     H2F = K(READY, chest=(1, 5), head=(0, 8))
-    H2A = K(READY, spear=(-0.43, -0.12, 1.71), spear_y=tip(14, 16), chest=(-3, -12), head=(4, 12), root_d=(-0.04, 0.01, 0))
-    H2B = K(READY, spear=(-0.45, -0.11, 1.70), spear_y=tip(6, 24), chest=(-4, -18), head=(3, 12), root_d=(-0.055, 0.02, 0), rein=(0.16, -0.15, 1.80))
-    H2R = K(READY, spear=(-0.37, -0.15, 1.70), spear_y=tip(22, -2), chest=(4, 7), head=(-2, -4), root_d=(0.012, 0, 0))
-    # HIT_3 (36, CONTACT 3): struck from the right, on the lance side - the tip knocked up, the trunk over to the left while the horse shies under him
+    H2A = K(READY, spear=(-0.44, -0.12, 1.70), spear_y=tip(8, 20), chest=(4, -16), head=(6, 18), root_d=(-0.05, 0.01, 0), rein=(0.16, -0.15, 1.80))
+    H2B = K(READY, spear=(-0.46, -0.11, 1.69), spear_y=tip(-2, 28), chest=(8, -24), head=(12, 10), root_d=(-0.075, 0.02, 0), rein=(0.16, -0.15, 1.80))
+    H2R = K(READY, spear=(-0.37, -0.15, 1.70), spear_y=tip(24, -3), chest=(6, 9), head=(-2, -5), root_d=(0.015, 0, 0))
+    # HIT_3 (42, CONTACT 3): struck from the right, on the lance side - the tip knocked up, the trunk folded over to the left and forward round
+    # the blow while the horse shies under him
     H3F = K(READY, chest=(1, -5), head=(0, -8))
-    H3A = K(READY, spear=(-0.36, -0.12, 1.76), spear_y=tip(32, -4), chest=(-6, 9), head=(6, -11), root_d=(0.03, 0.01, 0))
-    H3B = K(READY, spear=(-0.36, -0.10, 1.78), spear_y=tip(40, -6), chest=(-9, 12), head=(5, -10), root_d=(0.045, 0.02, 0))
-    H3R = K(READY, spear=(-0.39, -0.15, 1.70), spear_y=tip(16, 4), chest=(4, -5), head=(-2, 4), root_d=(-0.012, 0, 0))
+    H3A = K(READY, spear=(-0.36, -0.13, 1.78), spear_y=tip(40, -5), chest=(8, 14), head=(16, -10), root_d=(0.04, 0.01, 0))
+    H3B = K(READY, spear=(-0.35, -0.12, 1.80), spear_y=tip(50, -8), chest=(17, 20), head=(16, -8), root_d=(0.06, 0.01, 0))
+    H3R = K(READY, spear=(-0.39, -0.15, 1.70), spear_y=tip(14, 5), chest=(-5, -7), head=(-4, 5), root_d=(-0.015, 0, 0))
     # BLOCK (24, CONTACT 11.5): the crossing guard - the fist brought in before the right breast and the shaft laid across the front, tip up
     # and over the horse's neck to the LEFT (the butt goes out to the right, clear of the thigh), the rider crouched in behind it, head
     # ducked; the blow drives it back onto him.  (the shaft raised steep on the right read as a salute, the arm reaching out straight)
@@ -200,13 +212,13 @@ def _clips():
     CRC = K(MIDA, spear_y=tip(6, 8), chest=(-1, -2), head=(1, -3), clav=6, root_d=(0, 0.015, 0))
     ONCE = {"once": True, "spline": True, "elbow_low": EL}
     return {
-        "HIT": ("Idle_hit", [(0, READY), (3 / 30, HFL), (6 / 30, HJ1), (10 / 30, HJ2), (18 / 30, HRB), (24 / 30, CREB), (27 / 30, READY), (1, READY)], dict(ONCE, offs=HIT_OFFS)),
-        "HIT_2": ("Idle_hit_l", [(0, READY), (3 / 32, H2F), (6 / 32, H2A), (10 / 32, H2B), (19 / 32, H2R), (26 / 32, CREB), (29 / 32, READY), (1, READY)],
+        "HIT": ("Idle_hit", [(0, READY), (3 / 42, HFL), (6 / 42, HJ1), (10 / 42, HJ2), (14 / 42, HJ2), (24 / 42, HRB), (29 / 42, HHG), (36 / 42, CREB), (40 / 42, READY), (1, READY)], dict(ONCE, offs=HIT_OFFS, parts=dict(PARTS, spear=(1.0, 0.8)))),
+        "HIT_2": ("Idle_hit_l", [(0, READY), (3 / 42, H2F), (6 / 42, H2A), (10 / 42, H2B), (16 / 42, H2B), (28 / 42, H2R), (36 / 42, CREB), (40 / 42, READY), (1, READY)],
                   dict(ONCE, offs=HIT_OFFS, parts=dict(PARTS, spear=(1.0, 0.8)),      # (as HIT_3: the horse steps out from under the lance)
-                       hook=lean_hook(lambda k: (-7 * _b(k, 3, 9, 21), -22 * _b(k, 3, 9, 21) + 5 * _b(k, 17, 22, 30), 11 * _b(k, 3, 8, 20))))),
-        "HIT_3": ("Idle_hit_r", [(0, READY), (3 / 36, H3F), (6 / 36, H3A), (11 / 36, H3B), (21 / 36, H3R), (29 / 36, CREB), (33 / 36, READY), (1, READY)],
-                  dict(ONCE, offs=HIT_OFFS, parts=dict(PARTS, spear=(1.0, 0.8)),      # (the horse steps 0.2 m from under the lance: at its usual lag and share the fist is left 9 cm out of reach)
-                       hook=lean_hook(lambda k: (5 * _b(k, 3, 9, 22), 15 * _b(k, 3, 9, 22) - 4 * _b(k, 19, 24, 33), -8 * _b(k, 3, 8, 21))))),
+                       hook=lean_hook(lambda k: (-13 * _b2(k, 3, 8, 15, 27), -32 * _b2(k, 3, 8, 15, 27) + 7 * _b(k, 25, 31, 40), 18 * _b(k, 3, 8, 24))))),
+        "HIT_3": ("Idle_hit_r", [(0, READY), (3 / 42, H3F), (6 / 42, H3A), (10 / 42, H3B), (16 / 42, H3B), (28 / 42, H3R), (36 / 42, CREB), (40 / 42, READY), (1, READY)],
+                  dict(ONCE, offs=HIT_OFFS, parts=dict(PARTS, spear=(0.0, 1.0)),      # (the horse shies from under the lance: with any lag the fist is left out of reach)
+                       hook=lean_hook(lambda k: (10 * _b2(k, 3, 8, 15, 27), 24 * _b2(k, 3, 8, 15, 27) - 5 * _b(k, 25, 31, 40), -12 * _b(k, 3, 8, 24))))),
         "BLOCK": ("Idle_block", [(0, READY), (5 / 24, BRS), (11 / 24, PAR), (14 / 24, PAR2), (19 / 24, BRB), (23 / 24, READY), (1, READY)], dict(ONCE, offs=GUARD_OFFS, anat=2.0, palm=40.0)),
         "BLOCK_2": ("Idle_block2", [(0, READY), (4 / 22, B2G), (9 / 22, BEAT), (12 / 22, BEAT2), (17 / 22, B2R), (21 / 22, READY), (1, READY)], dict(ONCE, offs=GUARD_OFFS, anat=2.0, palm=40.0)),
         "ATTACK_THRUST": ("But_thrust", [(0, READY), (8 / 40, TD1), (14 / 40, TD2), (19 / 40, TDR), (22 / 40, TDH), (30 / 40, TRC), (36 / 40, CREB), (39 / 40, READY), (1, READY)],

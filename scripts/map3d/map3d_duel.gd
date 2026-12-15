@@ -37,6 +37,14 @@ static func scale_of(f: Dictionary) -> float:
 	return float(f["h"]) / model_h if model_h > 0.0 else 0.0
 
 
+## `art`'s `knock`: the share of the knock-back its struck figure is slid by, 1 when blank.
+## 0 for an arm whose HIT clips carry the recoil in their own steps (a horse's four
+## planted hooves show any slide).
+static func knock_of(art: Dictionary) -> float:
+	var cell := String(art.get("knock", ""))
+	return float(cell) if cell.is_valid_float() else 1.0
+
+
 ## How far apart, drawn metres, `s` and `d` stand when `s` strikes `d` with
 ## `clip`: its blow's reach plus `skin_m` model metres of the struck figure
 ## (its tip stops at the chest, never runs through to the centre), at least their
