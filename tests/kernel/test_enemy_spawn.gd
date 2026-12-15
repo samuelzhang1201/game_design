@@ -1,4 +1,5 @@
 extends GutTest
+const Play := preload("res://tests/invasion_play.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## The raid hosts take the field (spec 2026-10-07-enemy-ai-and-battle-design
 ## §2): every row of the pack's raid_hosts.csv raises the UNITS split from its
@@ -11,7 +12,7 @@ var repo: DataRepository
 
 
 func before_all() -> void:
-	repo = SuiteData.flat_ground(SuiteData.repo())
+	repo = SuiteData.flat_ground(Play.open_on_invasion(SuiteData.repo()))
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
 	Weather.forget()

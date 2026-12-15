@@ -5,7 +5,7 @@ const Play := preload("res://tests/invasion_play.gd")
 const BASE := Vector2i(10000, 10000)
 
 func _fixture() -> Dictionary:
-	var repo := SuiteData.flat_ground(SuiteData.repo())
+	var repo := SuiteData.flat_ground(Play.open_on_invasion(SuiteData.repo()))
 	repo.balance["battle_line_gap_m"] = 0
 	repo.balance["battle_deploy_step_m"] = 50
 	for tier: Dictionary in repo.battle_outcomes:

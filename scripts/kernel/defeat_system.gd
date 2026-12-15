@@ -27,8 +27,8 @@ extends RefCounted
 ## nothing is refunded. Whole numbers but the drift weight, no random number.
 
 const EVENT_ID := "war_01"
-## Every beat the kernel fires off the war; EventSystem.roll lets a due chain
-## beat take the month before one of these.
+## Every beat the kernel fires off the war (WarBeats' too); EventSystem opens a
+## due one after the council's chain beat is answered.
 const BEAT_PREFIX := "war_"
 ## The war beats this system schedules (a test holds chapter_events' war_*
 ## rows to this list: no dead war beat).

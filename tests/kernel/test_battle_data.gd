@@ -45,13 +45,17 @@ func test_doctrines_cover_every_host_role() -> void:
 	for role: String in ["main", "raider", "reserve"]:
 		var row: Dictionary = repo.ai_doctrines.get(role, {})
 		for k: String in ["greed_permille", "caution_permille", "dist_cost", "engage_odds_permille",
-				"retreat_morale", "town_bonus"]:
+				"retreat_morale", "town_bonus", "target_kinds", "leave_after_days"]:
 			assert_true(row.has(k), "%s has %s" % [role, k])
+		for kind: String in row["target_kinds"]:
+			assert_has([EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR], kind, role + "'s target kind")
 		var share := 0
 		for k: String in DataRepository.SIEGE_DOCTRINE:
 			assert_true(int(row.get(k, -1)) >= 0, "%s has %s" % [role, k])
 			share += int(row.get(k, 0))
 		assert_eq(share, 1000, "%s's siege shares sum to 1000" % role)
+	assert_eq(repo.ai_doctrines["raider"]["target_kinds"], [EnemyAi.KIND_MANOR], "the foray takes manors, never a town")
+	assert_gt(int(repo.ai_doctrines["raider"]["leave_after_days"]), 0, "and does not stay")
 
 func test_balance_keys_present() -> void:
 	for k: String in ["battle_contact_km", "battle_break_morale", "battle_max_units",
@@ -71,14 +75,16 @@ func test_raid_hosts_name_real_regiments() -> void:
 		days.append(int(h["appear_day"]))
 		assert_false((h["regiments"] as Array).is_empty(), String(h["host_code"]) + " has regiments")
 		for code: String in h["regiments"]:
-			# a pack regiment code: the host raises the units split from it
+			# a pack regiment code raises the units split from it, a unit code that unit
 			var units := EnemyAi.host_units(repo, null, {"regiments": [code]})
 			assert_false(units.is_empty(), "regiment " + code + " raises units")
 			for u: String in units:
 				var reg := Units.row(repo, u)
-				assert_eq(String(reg.get("parent_code", "")), code, u + " is split from " + code)
+				assert_true(code in [u, String(reg.get("parent_code", ""))], u + " is, or is split from, " + code)
+				if String(h["role"]) == "raider":
+					assert_eq(MapRegiments.regiment_arm(repo, reg), "cavalry", u + ": the foray is horse only")
 				assert_eq(String(reg.get("kingdom_code", "")), raiders, u + " is the raider realm's")
-	assert_eq(days, [15, 15, 18])
+	assert_eq(days, [595, 105, 598], "the foray in the first summer, the main hosts in month 20")
 
 func test_state_of_reads_foes() -> void:
 	var s := SuiteData.campaign(repo, 11)

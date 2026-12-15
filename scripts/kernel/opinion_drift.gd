@@ -64,7 +64,11 @@ static func apply(data: DataRepository, state: GameState, sig: Dictionary, label
 	var out: Array = []
 	if sig.is_empty():
 		return out
-	for seat in state.council:
+	# seat code order, the same before and after a load (a save's keys come back
+	# sorted): the drifts are saved in this order with their outcome
+	var seats: Array = state.council.keys()
+	seats.sort()
+	for seat: String in seats:
 		var char_id: String = state.council[seat]
 		var c: Character = state.characters[char_id]
 		var delta := roundi(weight(sig, c) * data.bal("opinion_drift_scale"))
