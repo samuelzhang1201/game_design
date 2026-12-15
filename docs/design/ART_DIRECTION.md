@@ -73,6 +73,10 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Legibility may overrule real scale** (roads, rivers, houses, pieces), but
   never so far that one thing reads as a different kind of thing, or dwarfs
   its neighbours.
+- **A piece stands on clear ground.** The wood and hedge give way under a
+  formation, with a ragged edge, and a soft shade lies at each figure's feet: a
+  man drawn in front of leaves floats. The shade is dark near the body and gone a
+  step away; with an edge, or run together into a field, it is a base again.
 - **Pieces are miniatures, not monuments.** They grow and shrink with the
   table, findable but never the biggest thing on the map.
 - **Kinds of the same family part at a glance**, even with the clock paused.

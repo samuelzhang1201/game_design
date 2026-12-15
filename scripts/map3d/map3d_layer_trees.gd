@@ -24,6 +24,10 @@ var _nodes := 0
 ## hides: the layer's own `visible` stays the theme's (Map3DView.set_manor_theme).
 var _woods: Node3D
 var _shown := true
+var _units: Map3DLayerUnits  ## whose drawn pieces clear the woods (_process)
+var _ground := Map3DUnitGround.new()
+var _cleared: Array = []  ## the boxes last handed to the material
+var _far_m := 0.0  ## the farthest a crown is drawn from the camera
 ## Editor preview (the world opened in the editor's 3D
 ## view): the woods from the pack's bake alone, unowned, never saved.
 @export var preview := false: set = set_preview
@@ -51,6 +55,26 @@ func woods_shown() -> bool:
 	return _woods != null and _woods.visible
 
 
+## Per frame, after the pieces have stepped (the view steps them, and a parent's
+## _process runs first): the crowns under the drawn regiments go.
+func _process(delta: float) -> void:
+	if _units == null or material == null or ctx.camera == null or not woods_shown():
+		return
+	var eye := Vector2(ctx.camera.global_position.x, ctx.camera.global_position.z)
+	var rows := _ground.boxes(_units, ctx.repo, eye, _far_m, delta)
+	if rows == _cleared:
+		return
+	_cleared = rows
+	var box := PackedVector4Array()
+	var turn := PackedVector4Array()
+	for r: Dictionary in rows:
+		box.append(Vector4(r["at"].x, r["at"].y, r["half"].x, r["half"].y))
+		turn.append(Vector4(cos(r["angle"]), sin(r["angle"]), r["pad"], 0.0))
+	material.set_shader_parameter("clear_count", rows.size())
+	material.set_shader_parameter("clear_box", box)
+	material.set_shader_parameter("clear_turn", turn)
+
+
 func _on_camera_moved() -> void:
 	gate(ctx.distance)
 
@@ -67,6 +91,8 @@ func gate(distance: float) -> void:
 
 func build(p_ctx: Map3DContext) -> void:
 	ctx = p_ctx
+	_units = get_node_or_null("../Units") as Map3DLayerUnits
+	_cleared = []
 	for c in get_children():
 		if c.owner == null:
 			c.queue_free()
@@ -104,6 +130,7 @@ func build(p_ctx: Map3DContext) -> void:
 	material = _kept["material"]
 	var near := repo.bal("map3d_tree_card_far_m") if cards else repo.bal("map3d_tree_near_m")
 	var far := repo.bal("map3d_tree_card_thin_far_m") if cards else repo.bal("map3d_tree_far_m")
+	_far_m = far
 	var margin := repo.bal("map3d_tree_card_fade_m") if cards else repo.bal("map3d_tree_margin_m")
 	var fade := margin
 	var far_of: Dictionary = _kept["far_of"]

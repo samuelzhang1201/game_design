@@ -18,6 +18,7 @@ static func sync(repo: DataRepository, piece: Dictionary, reg: Dictionary, realm
 	Map3DCommanderRider.sync(repo, piece, reg, realm_flags)
 	if piece.get("node") is Node:
 		Map3DFigureFront.apply(piece["node"])  # drawn over houses and woods
+		Map3DUnitGround.shade(repo, piece)  # and seated on the ground by the shade at his feet
 
 
 ## The realm's map colour as cloth: its hue at saturation `sat`, and the value whose linear
