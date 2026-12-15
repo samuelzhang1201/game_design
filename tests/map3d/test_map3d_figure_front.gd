@@ -2,6 +2,7 @@ extends GutTest
 ## Map3DFigureFront: a map figure is drawn over houses and woods (2026-12-01) by wearing a
 ## depth-pulled copy of its scene's own material; the scene's material (the WAR ROOM's) is untouched.
 
+const SuiteData := preload("res://tests/suite_data.gd")
 const SCENE := "res://scenes/models/units/infantry.tscn"
 
 
@@ -55,3 +56,29 @@ func test_pull_is_a_project_global_and_the_tint_pulls_alike() -> void:
 	assert_gt(float(ProjectSettings.get_setting("shader_globals/figure_pull")["value"]), 0.0)
 	var tint := (load("res://scenes/map3d/materials/unit_realm_tint.gdshader") as Shader).code
 	assert_string_contains(tint, "figure_front_depth(")
+
+
+## The shipped mapping (figure_front.gdshaderinc, pulled_distance) as an Expression of d, near, pull.
+func _pulled(d: float, near: float, pull: float) -> float:
+	var code := FileAccess.get_file_as_string("res://scenes/map3d/materials/figure_front.gdshaderinc")
+	var found := RegEx.create_from_string("float pulled_distance\\([^)]*\\) \\{\\s*return ([^;]+);").search(code)
+	if found == null:
+		return NAN
+	var e := Expression.new()
+	assert_eq(e.parse(found.get_string(1).replace("mix(", "lerp("), ["d", "near", "pull"]), OK)
+	return float(e.execute([d, near, pull]))
+
+
+func test_a_near_figure_keeps_its_own_order_in_front_of_the_near_plane() -> void:
+	var near := SuiteData.repo().bal("map3d_near_m")
+	var pull := float(ProjectSettings.get_setting("shader_globals/figure_pull")["value"])
+	var last := near - 0.001
+	var d := near
+	while d < 400.0:
+		var at := _pulled(d, near, pull)
+		if not at > last:
+			fail_test("at %.1f m the pulled distance is %f, not past %f" % [d, at, last])
+			return
+		last = at
+		d += 0.5
+	assert_almost_eq(_pulled(300.0, near, pull), 300.0 - pull, 0.001, "farther out, the whole pull")

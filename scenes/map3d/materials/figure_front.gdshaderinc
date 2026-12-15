@@ -8,13 +8,21 @@
 // figure would shade itself.
 global uniform float figure_pull;
 
+// Where a fragment `d` metres from the eye is drawn. Near the camera the pull is squeezed: the
+// distance left past the near plane never falls under a quarter of the real one. Both terms grow
+// with `d`, so a figure's own surfaces always sort; the whole pull would carry every fragment
+// within `near` + `pull` past the near plane to ONE depth, and his back would show through his chest.
+float pulled_distance(float d, float near, float pull) {
+	return max(d - pull, mix(near, d, 0.25));
+}
+
 float figure_front_depth(vec3 view, mat4 proj, float raster_z, float extra) {
 	if (proj[3][3] == 1.0) {
 		return raster_z;
 	}
-	float pull = figure_pull + extra;
 	float d = length(view);
-	vec3 pulled = view * max(d - pull, 0.05) / d;
+	float near = proj[3][2] / (1.0 + proj[2][2]) * d / -view.z;  // the near plane (reversed Z), along this ray
+	vec3 pulled = view * (pulled_distance(d, near, figure_pull) - extra) / d;
 	vec4 c = proj * vec4(pulled, 1.0);
 	return c.z / c.w;
 }
