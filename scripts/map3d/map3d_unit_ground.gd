@@ -3,12 +3,13 @@ extends RefCounted
 ## What a drawn piece does to the land it stands on, so that its figures stand ON it and
 ## apart from it: the crowns and hedges inside its footprint are gone (the boxes
 ## Map3DLayerTrees hands to tree_card.gdshader), and the ground at each figure's feet is
-## shaded (SHADE, a soft patch projected onto the terrain alone). The sun's own shadows are kept faint by
+## shaded (SHADE, a soft patch lying on his seat). The sun's own shadows are kept faint by
 ## rule (Map3DSun) and half the day fainter still, so they cannot seat a figure by themselves.
 ## View only: nothing here is saved or read by the kernel.
 
-## The shade under one figure; its darkness and its fall-off are edited in the scene. It
-## reaches the terrain's own render layer only, so no figure, crown or house is darkened.
+## The shade under one figure, 1 x 1 m before it is scaled; its darkness and its fall-off are
+## edited in the scene. A flat sprite and not a Decal: a decal is priced at every pixel its box
+## covers, whatever is drawn there, and a battle's figures up close fill the screen.
 const SHADE := preload("res://scenes/map3d/unit_contact_shade.tscn")
 const SHADE_NAME := "ContactShade"
 ## The boxes tree_card.gdshader holds (its CLEAR_MAX); the farthest from the camera drop out.
@@ -29,9 +30,9 @@ static func shade(repo: DataRepository, piece: Dictionary) -> void:
 		var body: Node3D = fig.get_child(0) if fig is Map3DCommanderRider else fig
 		var half := Map3DUnits.stand_extent(body)
 		half += Vector2.ONE * minf(half.x, half.y) * rim
-		var patch := SHADE.instantiate() as Decal
+		var patch := SHADE.instantiate() as Sprite3D
 		patch.name = SHADE_NAME
-		patch.size = Vector3(half.x * 2.0, Map3DUnits.model_size(body).y, half.y * 2.0)
+		patch.scale = Vector3(half.x * 2.0, 1.0, half.y * 2.0)
 		fig.add_child(patch)  # no owner: never saved into the authored scene
 
 
@@ -50,10 +51,12 @@ static func figures(piece: Dictionary) -> Array:
 
 
 ## The ground the pieces of `units` keep clear now, nearest `eye` (world XZ) first, none past
-## `far_m`: [{at: centre, half: half extents, angle, pad}], world metres. A box takes new
+## `far_m`: [{at: centre, half: half extents, angle, pad, y: the ground's height}], world metres. A box takes new
 ## ground at once and gives it back at map3d_unit_clear_back_mps, so a man stepping in and
-## out of a duel never makes the wood behind him twitch.
-func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: float, delta: float) -> Array:
+## out of a duel never makes the wood behind him twitch. A box wholly outside `frame` (the
+## camera's frustum planes) is left out: every crown's vertex pays for every box.
+func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: float, delta: float,
+		frame: Array[Plane] = []) -> Array:
 	var out: Array = []
 	var seen: Dictionary = {}
 	if units.shown:
@@ -65,6 +68,7 @@ func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: fl
 			var high := Map3DUnitGround.height_of(piece)
 			var pad := high * repo.bal("map3d_unit_clear_pad")
 			var angle := _angle(piece)
+			var node_y := (piece["node"] as Node3D).global_position.y
 			var rider := Map3DCommanderRider.of_piece(piece)
 			var men := figures(piece).filter(func(f: Node3D) -> bool: return f != rider and f.is_inside_tree())
 			if not men.is_empty():
@@ -75,15 +79,23 @@ func boxes(units: Map3DLayerUnits, repo: DataRepository, eye: Vector2, far_m: fl
 				if piece.get("layout", "") == "physical_groups" and not was.is_empty() and is_equal_approx(was[1], angle):
 					now = eased(was[0], now, back)
 				seen[code] = [now, angle]
-				out.append({"at": now.get_center().rotated(angle), "half": now.size * 0.5, "angle": angle, "pad": pad})
+				out.append({"at": now.get_center().rotated(angle), "half": now.size * 0.5, "angle": angle, "pad": pad, "y": node_y})
 			# he stands clear of his men on his own corner: the ground between keeps its trees
 			if rider != null and rider.is_visible_in_tree():
 				out.append({"at": Vector2(rider.global_position.x, rider.global_position.z), "half": Vector2.ZERO,
-					"angle": 0.0, "pad": pad})
+					"angle": 0.0, "pad": pad, "y": node_y})
 	_kept = seen
+	out = out.filter(func(b: Dictionary) -> bool: return not _outside(b, frame))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return eye.distance_squared_to(a["at"]) < eye.distance_squared_to(b["at"]))
 	return out.slice(0, MAX_BOXES)
+
+
+## Whether a box, its ragged edge and the crowns on that edge all lie past one of `frame`'s planes.
+static func _outside(box: Dictionary, frame: Array[Plane]) -> bool:
+	var at := Vector3(box["at"].x, box["y"], box["at"].y)
+	var reach: float = (box["half"] as Vector2).length() + box["pad"] * 3.0
+	return frame.any(func(p: Plane) -> bool: return p.distance_to(at) > reach)
 
 
 ## The box round `points` (world XZ) in the frame turned by `angle`.

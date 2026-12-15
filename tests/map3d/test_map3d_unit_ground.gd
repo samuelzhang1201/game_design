@@ -24,16 +24,16 @@ func _piece(at: Vector2, k := 10.0) -> Dictionary:
 	return piece
 
 
-func test_every_figure_gets_one_shade_that_falls_on_the_terrain_alone() -> void:
+func test_every_figure_gets_one_shade_that_shows_round_him() -> void:
 	var piece := _piece(Vector2.ZERO)
 	Map3DUnitGround.shade(SuiteData.repo(), piece)
 	Map3DUnitGround.shade(SuiteData.repo(), piece)
 	for fig: Node3D in piece["figs"]:
-		var patches := fig.find_children("*", "Decal", true, false)
+		var patches := fig.find_children("*", "Sprite3D", true, false)
 		assert_eq(patches.size(), 1, "one shade a figure, however often the piece is dressed")
-		var patch := patches[0] as Decal
-		assert_eq(patch.cull_mask, 1 << 31, "the terrain's own render layer: no figure or crown is darkened")
-		assert_gt(patch.size.x, Map3DUnits.stand_extent(fig).x * 2.0, "it shows round the body")
+		var patch := patches[0] as Sprite3D
+		assert_almost_eq(patch.pixel_size * patch.texture.get_width(), 1.0, 0.0001, "a metre wide before it is scaled")
+		assert_gt(patch.scale.x, Map3DUnits.stand_extent(fig).x * 2.0, "it shows round the body")
 
 
 func test_a_box_grows_at_once_and_shrinks_slowly() -> void:
@@ -60,6 +60,12 @@ func test_the_boxes_follow_the_drawn_pieces() -> void:
 	assert_almost_eq((got[0]["at"] as Vector2).x, 100.0, 0.01)
 	assert_gt(float(got[0]["pad"]), 0.0)
 	assert_eq(ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1).size(), 2)
+	var camera := Camera3D.new()
+	add_child_autofree(camera)
+	camera.far = 50000.0
+	camera.look_at_from_position(Vector3(5000, 10, 0), Vector3(9000, 0, 0))
+	var seen := ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1, camera.get_frustum())
+	assert_eq(seen.map(func(b: Dictionary) -> float: return roundf(b["at"].x)), [9000.0], "none behind the camera")
 	units.shown = false
 	assert_eq(ground.boxes(units, SuiteData.repo(), Vector2.ZERO, 50000.0, 0.1), [], "hidden pieces clear nothing")
 
