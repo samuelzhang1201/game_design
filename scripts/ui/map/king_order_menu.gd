@@ -110,10 +110,11 @@ func _chosen(id: int) -> void:
 func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 	if _mode == "" or session.clock.speed > 0: return
 	var cur_mode := _mode
+	var picked: Dictionary = _map.pick_at(screen_px) if cur_mode == "orders" else {}
+	if cur_mode == "orders" and _map.opens_stack(picked): return  # the next click names one of its cards
 	_mode = ""
 	_map.aiming = false
 	if cur_mode == "orders":
-		var picked: Dictionary = _map.pick_at(screen_px)
 		var code := String(picked.get("code", ""))
 		if String(picked.get("kind", "")) == "army" and session.kernel.state.regiments.has(code) and _army != null:
 			_army._open_for(code, screen_px)

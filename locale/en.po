@@ -7369,6 +7369,9 @@ msgstr "Safe departure · {gold} gold"
 msgid "ui.map.king.travel"
 msgstr "Travel… · {gold} gold"
 
+msgid "ui.map.legend"
+msgstr "Legend"
+
 msgid "ui.map.no_reign"
 msgstr "No reign is under way."
 

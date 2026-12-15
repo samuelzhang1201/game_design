@@ -116,6 +116,8 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView) -> void:
 			(c as Map3DHudPiece).bind(ctx, view)
 	if _needle != null:
 		_needle.hud = self
+	var tab := get_node_or_null("LegendTab") as Button
+	if tab != null: tab.text = Words.say(ctx.repo, ctx.state(), "ui.map.legend")
 	if not ctx.camera_moved.is_connected(refresh):
 		ctx.camera_moved.connect(refresh)
 	refresh()
