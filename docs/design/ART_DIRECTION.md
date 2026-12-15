@@ -60,6 +60,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   cold blue-white steel reads as chalk. One piece carries one material edge to edge.
 - **Colour a little richer than true, never lighter.** Warmth and variety stay
   inside one palette; a shade that turns pink, chalky or garish is outside it.
+  The one exception is a map figure's tunic, lighter and richer than its cloth so
+  the sides are found from afar; it stops where it would still pass for dyed wool.
 
 ## Readability at the scale it is played
 - **Judge at the zoom the game is played at.** A detail, a motion or a mark
@@ -77,6 +79,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   formation, with a ragged edge, and a soft shade lies at each figure's feet: a
   man drawn in front of leaves floats. The shade is dark near the body and gone a
   step away; with an edge, or run together into a field, it is a base again.
+- **A far figure wears a faint rim of sky light.** It parts him from ground as
+  dark as himself, grows with distance and is gone up close. It is pale and cool,
+  never the selection's amber, and never strong enough to whiten a horse.
 - **Pieces are miniatures, not monuments.** They grow and shrink with the
   table, findable but never the biggest thing on the map.
 - **Kinds of the same family part at a glance**, even with the clock paused.

@@ -58,6 +58,14 @@ func test_pull_is_a_project_global_and_the_tint_pulls_alike() -> void:
 	assert_string_contains(tint, "figure_front_depth(")
 
 
+## The tunic's overlay covers the figure's own surface, so a rim on one alone has holes.
+func test_the_rim_is_a_project_global_worn_by_the_figure_and_his_tunic_alike() -> void:
+	assert_gt(float(ProjectSettings.get_setting("shader_globals/figure_rim")["value"]), 0.0)
+	for of: String in ["figure_front", "unit_realm_tint"]:
+		var code := (load("res://scenes/map3d/materials/%s.gdshader" % of) as Shader).code
+		assert_string_contains(code, "EMISSION = figure_rim_light(")
+
+
 ## The shipped mapping (figure_front.gdshaderinc, pulled_distance) as an Expression of d, near, pull.
 func _pulled(d: float, near: float, pull: float) -> float:
 	var code := FileAccess.get_file_as_string("res://scenes/map3d/materials/figure_front.gdshaderinc")

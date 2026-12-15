@@ -84,3 +84,7 @@ figure_pull={
 "type": "float",
 "value": 40.0
 }
+figure_rim={
+"type": "float",
+"value": 0.06
+}
