@@ -28,14 +28,19 @@ func arm_of(repo: DataRepository, reg: Dictionary) -> String:
 	return arm if glyphs.has(arm) else "unknown"
 
 
-## What a stack's symbol is grouped, drawn and picked by; never a unit's men.
-func point_of(repo: DataRepository, reg: Dictionary, pos: Vector2) -> Dictionary:
+## A realm's hue on its units' frames: the tunics' family, at one lightness for every realm.
+func hue_of(repo: DataRepository, realm: String) -> Color:
+	return Map3DUnitDress.tint(MapPalette.color_of(repo, realm), repo.bal("map3d_unit_symbol_sat"), repo.bal("map3d_unit_symbol_lum"))
+
+
+## What a unit's symbol is grouped, drawn and picked by, its frame in `hue`; never its men.
+func point_of(repo: DataRepository, reg: Dictionary, pos: Vector2, hue: Color) -> Dictionary:
 	var realm := String(reg.get("kingdom_code", ""))
 	var frame := "own" if realm == repo.resolve_realm("player_realm") else "hostile"
 	return {"code": String(reg.get("regiment_code", "")), "pos": pos, "arm": arm_of(repo, reg), "frame": frame,
 		"side": frame + ":" + realm, "royal": String(reg.get("is_royal", "0")) == "1",
 		"naval": String(reg.get("is_naval", "0")) == "1",
-		"ink": Map3DUnitDress.tint(MapPalette.color_of(repo, realm), repo.bal("map3d_unit_symbol_sat"), repo.bal("map3d_unit_symbol_lum"))}
+		"ink": hue}
 
 
 ## A last-known unit: no arm, and no realm's hue, for neither is known to stand there now.
@@ -51,8 +56,9 @@ func cell(repo: DataRepository) -> Vector2:
 ## One marker a stack, each on its lead's own ground. Only stacks of different
 ## sides can meet there (Map3DUnitStacks keeps one side's apart): own, then
 ## hostile, then last known, each later one takes the nearest clear place within
-## map3d_unit_stack_nudge_px, on land where `on_land` finds any.
-func layout(repo: DataRepository, stacks: Array, on_land := Callable()) -> Array:
+## map3d_unit_stack_nudge_px, on land where `on_land` finds any. All of them step
+## off `taken`, the boxes of what the player asked to read there (MANORS' badges).
+func layout(repo: DataRepository, stacks: Array, on_land := Callable(), taken: Array = []) -> Array:
 	var rank := {"own": 0, "hostile": 1, "ghost": 2}
 	var order := stacks.duplicate()
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -63,7 +69,7 @@ func layout(repo: DataRepository, stacks: Array, on_land := Callable()) -> Array
 	var boxes := order.map(func(s: Dictionary) -> Rect2: return Rect2((s["lead"]["pos"] as Vector2) - size * 0.5, size))
 	var afloat := order.map(func(s: Dictionary) -> bool: return s["lead"]["naval"])
 	var never := order.map(func(_s: Dictionary) -> bool: return false)
-	var offsets := Map3DDeclutter.place(boxes, never, [], repo.bal("map3d_declutter_step_px"),
+	var offsets := Map3DDeclutter.place(boxes, never, taken, repo.bal("map3d_declutter_step_px"),
 		repo.bal("map3d_unit_stack_nudge_px"), on_land, afloat)
 	var out: Array = []
 	for i: int in order.size():

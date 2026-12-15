@@ -151,8 +151,9 @@ func _symbols() -> Map3DUnitSymbols:
 ## A symbol's grouping point: `realm` "" is the player's.
 func _point(code: String, pos: Vector2, realm := "", more: Dictionary = {}) -> Dictionary:
 	var repo := SuiteData.repo()
-	return _symbols().point_of(repo, {"regiment_code": code, "organization_arm": "infantry",
-		"kingdom_code": realm if realm != "" else repo.resolve_realm("player_realm")}.merged(more, true), pos)
+	realm = realm if realm != "" else repo.resolve_realm("player_realm")
+	return _symbols().point_of(repo, {"regiment_code": code, "organization_arm": "infantry", "kingdom_code": realm}.merged(more, true),
+		pos, _symbols().hue_of(repo, realm))
 
 
 func _codes(stacks: Array) -> Array:

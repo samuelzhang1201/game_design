@@ -61,7 +61,7 @@ func markers() -> Array:
 			"map3d_unit_stack_leave", "map3d_unit_symbol_sat", "map3d_unit_symbol_lum"].map(ctx.repo.bal)
 		if symbols != null: layout_key.append_array([symbols.marker_size, symbols.card_step, symbols.glyphs.hash()])
 		var symbol_key := [ctx.camera.global_transform, ctx.view_size, ctx.viewport_px_scale(), true,
-			_observations_key, _open, layout_key]
+			_observations_key, _open, view.manor_theme(), layout_key]
 		if symbol_key != _key:
 			_cache = _symbol_markers(_observations)
 			_key = symbol_key
@@ -99,9 +99,13 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 	if symbols == null: return []
 	var points: Array = []
 	if observations.is_empty(): observations = _symbol_observations()
+	var hues: Dictionary = {}  # realm -> its frames' hue, solved once a cut
 	for reg: Dictionary in observations["regiments"]:
 		var at: Variant = ctx.project(ctx.pack_ground(ArmyRoute.position_of(ctx.repo, ctx.state(), reg)))
-		if at != null: points.append(symbols.point_of(ctx.repo, reg, at))
+		if at == null: continue
+		var realm := String(reg.get("kingdom_code", ""))
+		if not hues.has(realm): hues[realm] = symbols.hue_of(ctx.repo, realm)
+		points.append(symbols.point_of(ctx.repo, reg, at, hues[realm]))
 	for ghost: Dictionary in observations["ghosts"]:
 		var at: Variant = on_ground(ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"]))))
 		if at != null: points.append(symbols.ghost_of(Sighting.GHOST_CODE + String(ghost["key"]), at))
@@ -113,7 +117,7 @@ func _symbol_markers(observations: Dictionary = {}) -> Array:
 		for m: Dictionary in stack["members"]: _stacked[m["code"]] = stack["lead"]["code"]
 	var frame := Rect2(Vector2.ZERO, ctx.view_size).grow(cell.length())
 	stacks = stacks.filter(func(stack: Dictionary) -> bool: return frame.has_point(stack["lead"]["pos"]))
-	var out := symbols.layout(ctx.repo, stacks, _on_land)
+	var out := symbols.layout(ctx.repo, stacks, _on_land, view.manor_badges().map(func(b: Dictionary) -> Rect2: return b["rect"]))
 	return out if _open == "" else _opened(out, stacks)
 
 
