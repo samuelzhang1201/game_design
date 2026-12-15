@@ -15,7 +15,7 @@ func roll(state: GameState) -> Dictionary:
 	# The first due entry in queue order fires, except that a beat the kernel
 	# fires off the war (DefeatSystem.BEAT_PREFIX) yields to any other due
 	# entry, so the prologue's month-exact chain never slips: the war beat
-	# waits for a roll with no chain beat due.
+	# opens once that beat is answered (__open_war_beat).
 	var remaining: Array = []
 	for sc in state.event_state["scheduled"]:
 		var event_id := String(sc["event_id"])
@@ -59,9 +59,20 @@ func roll(state: GameState) -> Dictionary:
 		return {}
 	return _fire(String(eligible[state.rng.pick_weighted(weights)]["event_id"]), state)
 
-## A war beat (DefeatSystem's) yields its month to any other due beat.
+## A war beat yields the council's first place to any other due beat.
 static func _yields(event_id: String) -> bool:
 	return event_id.begins_with(DefeatSystem.BEAT_PREFIX)
+
+## Opens the first due war beat in the council that has just answered its
+## matter, so news of the war never waits for a month the chain leaves empty.
+func __open_war_beat(state: GameState) -> void:
+	var scheduled: Array = state.event_state["scheduled"]
+	for i in scheduled.size():
+		var event_id := String(scheduled[i]["event_id"])
+		if _yields(event_id) and int(scheduled[i]["due_tick"]) <= state.tick and data.events_by_id.has(event_id):
+			scheduled.remove_at(i)
+			_fire(event_id, state)
+			return
 
 func _fire(event_id: String, state: GameState) -> Dictionary:
 	var row: Dictionary = data.events_by_id[event_id]
@@ -91,6 +102,8 @@ func _requires_met(requires: String, state: GameState) -> bool:
 		return true
 	return TriggerDsl.evaluate(requires, state, data)
 
+## Answers the pending event and opens a due war beat behind it: `pending_event`
+## may hold that beat when this returns.
 func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 	if state.pending_event.is_empty():
 		return {}
@@ -118,6 +131,7 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 			if not all_zero:
 				drift = OpinionDrift.apply(data, state, sig, DataRepository.authored(c, "label"))
 			state.pending_event = {}
+			__open_war_beat(state)
 			return {"event_id": event_id, "choice_id": choice_id,
 				"label": String(c["label"]), "effects": effects, "drift": drift}
 	return {}

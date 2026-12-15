@@ -157,6 +157,15 @@ event_c0_15_on,,"The tax grain comes in on the day it is due, every year, for as
 event_c0_16_on,,The council stops bringing you things. Malvern sends word that you should sleep in the keep this winter.
 event_war_01_rally,,"You keep the council at the table until the lamps are lit, and every office leaves with a task. By morning the riders are out to the towns that still stand, and the Marshal has stopped looking at the door."
 event_war_01_blame,,"The Marshal hears it in front of the whole council and says nothing at all. The others are grateful it was not them; none of them will forget that it could have been."
+event_war_02t_pay,,"The gold goes west in the same week as the order, and the Steward writes the receipts in her own hand. The Marshal sweeps the coins back into the saddlebag and keeps it."
+event_war_02t_patrols,,"By the end of the month there are riders on the border road, two days out and two days back. The saddlebag goes into the Marshal's own chest, and he has not finished thinking about it."
+event_war_02t_lords,,The lords of the march are thanked for their barley and told that it is theirs to sow again. The saddlebag stays on the table after everyone has gone.
+event_war_02l_pay,,"The list is paid from the top to the bottom, horse by horse. It does not bring back the summer, but in the west they say that the crown can at least count."
+event_war_02l_patrols,,"The riders go out along the border road, past manors with nothing left in them to guard. The Marshal says that they are for the next time."
+event_war_02l_lords,,"The list goes back west with a courteous letter. Lord Harrow does not answer it, and the council notices that he does not."
+event_war_02e_pay,,"It is a small sum and it is paid quickly, and a chapel in the west has better candlesticks than it had before."
+event_war_02e_patrols,,"The Marshal has his riders on the border road before the month is out. They report hoofprints, and cold fires, and nobody."
+event_war_02e_lords,,"The lords of the march mend their own doors. They have been told that it was nothing, and they write back to say that they are glad to hear it."
 event_c0_02_summon_searched,,"A safe conduct is written out and sealed, and Captain Hale goes to empty the side chamber himself, which he does not treat as a formality."
 audience_open,,"You sent for me, Majesty. I am listening."
 audience_open,,"Majesty. What would you have of me?"
