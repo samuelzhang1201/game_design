@@ -115,7 +115,7 @@ C0-14L wins over C0-14P where both hold. `c0_cassian_held` is not cleared when h
 
 ## 4. Act II · The Rising Wind (months 13–24)
 
-New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20` … in `data/chapter_events.csv`).
+New beats continue the prologue's ids: Act II is C0-2x, Act III C0-3x (`c0_20` … in `data/story/chapter_events.csv`).
 
 | Id | Title | When | What happens | Who |
 |---|---|---|---|---|

@@ -1,6 +1,7 @@
 extends GutTest
 const People := preload("res://tests/fixtures/military_people.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
+const Play := preload("res://tests/invasion_play.gd")
 ## Spies (spec 2026-09-28 §1). Rolls are forced through SpySystem.report's
 ## q and bias; observe's own draw is checked for determinism only
 ## (test_observe_draws_the_same_report_from_the_same_state).
@@ -16,7 +17,7 @@ func before_all() -> void:
 
 
 func before_each() -> void:
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 1, "rain": 0, "mud": 0, "snow": 0, "blizzard": 0}
