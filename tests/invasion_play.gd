@@ -16,6 +16,33 @@ static func opened(repo: DataRepository, engine: TickEngine, seed_value: int = 1
 	return s
 
 
+## The raid hosts of a campaign that opens on the invasion, as [host_code,
+## regiments, appear_day]: whole regiments of every arm,
+## over the border in the first month. A test that fights the hosts sets these
+## (open_on_invasion), so the pack's calendar and the size of its foray are free
+## to change; a test of the pack's own waves reads the pack's rows.
+const OPENING_HOSTS := [
+	["raid_main", ["corwyn_8th_blandbury_regiment", "corwyn_3rd_horstony_regiment", "corwyn_5th_cocking_regiment"], 15],
+	["raid_raiders", ["corwyn_10th_lympsdon_regiment", "corwyn_4th_oshamia_regiment"], 15],
+	["raid_reserve", ["corwyn_1st_witham_regiment", "corwyn_7th_chister_regiment"], 18],
+]
+
+
+## Sets `repo`'s raid hosts to OPENING_HOSTS, before a campaign is made of it,
+## and lets every host take towns and manors and stay as long as it likes.
+## Returns `repo`.
+static func open_on_invasion(repo: DataRepository) -> DataRepository:
+	for row: Dictionary in repo.raid_hosts:
+		for h: Array in OPENING_HOSTS:
+			if String(row["host_code"]) == h[0]:
+				row["regiments"] = (h[1] as Array).duplicate()
+				row["appear_day"] = h[2]
+	for role: String in repo.ai_doctrines:
+		repo.ai_doctrines[role]["target_kinds"] = [EnemyAi.KIND_TOWN, EnemyAi.KIND_MANOR]
+		repo.ai_doctrines[role]["leave_after_days"] = 0
+	return repo
+
+
 ## One day, exactly as the kernel's advance_day plays it: the thirtieth is the tick.
 static func day(engine: TickEngine, s: GameState, acknowledge_encounters := false) -> Dictionary:
 	var out := engine.resolve_day(s)

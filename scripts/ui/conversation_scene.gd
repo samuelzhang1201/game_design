@@ -1000,6 +1000,11 @@ func _resolve_event(event_id: String, choice_id: String) -> void:
 	%MoveButton.disabled = false
 	_say("herald", TemplateVoicer.line_for(session.kernel.data,
 		"event_%s_%s" % [event_id, choice_id], [], session.kernel.state.tick))
+	# A war beat the answer opened is the same council's next matter.
+	var next: Dictionary = session.kernel.state.pending_event
+	if not next.is_empty():
+		_beats.insert(_index + 1, {"kind": "event", "portrait_id": "round_table",
+			"speaker": "council", "event": next.duplicate(true)})
 
 func _on_free_text(text: String) -> void:
 	if text.strip_edges() == "":

@@ -30,7 +30,7 @@ var repo: DataRepository
 
 
 func before_each() -> void:
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
 
 
@@ -368,7 +368,7 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 	var weak_state := _opened_trial(TickEngine.new(repo), "weak")
 	var weak_seen := _run(TickEngine.new(repo), weak_state, DAYS, weak_garrison)
 	var weak_fall := int(weak_seen["fell"])
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
 	var town := _prepare("strong")
 	var garrison := _garrison("strong")

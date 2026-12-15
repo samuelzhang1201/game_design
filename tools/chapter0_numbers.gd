@@ -67,15 +67,10 @@ func _init() -> void:
 		var engine := TickEngine.new(repo)
 		for t in ticks:
 			for d in Calendar.DAYS_PER_TICK - 1:
-				var daily := engine.resolve_day(state)
-				if daily["status"] != "complete":
-					print("Day stopped: ", daily)
-					quit(0 if daily["status"] == "blocked" else 1)
+				if _play_day(repo, engine, state)["status"] != "complete":
 					return
-			var monthly := engine.resolve_day(state, true)
+			var monthly := _play_day(repo, engine, state, true)
 			if monthly["status"] != "complete":
-				print("Month stopped: ", monthly)
-				quit(0 if monthly["status"] == "blocked" else 1)
 				return
 			var rep: TickReport = monthly["report"]
 			if not rep.event.is_empty():
@@ -86,3 +81,22 @@ func _init() -> void:
 				int(state.metrics["lord_gold"]), int(state.metrics["lord_civil"]),
 				float(state.metrics["unrest"]), float(state.metrics["peasant_contentment"])])
 	quit(0)
+
+
+## One whole day with nobody giving orders: every encounter goes on, and a
+## battle's decision is the commander's own (BattleEvents.commander_choice).
+## A day that does not complete is printed and ends the run with exit code 1.
+func _play_day(repo: DataRepository, engine: TickEngine, state: GameState, month_end := false) -> Dictionary:
+	var out := engine.resolve_day(state, month_end)
+	while out["status"] == "blocked":
+		var decision: Dictionary = out["decision"]
+		var token := String(decision["token"])
+		var choice := "continue" if decision["kind"] == "encounter" \
+			else BattleEvents.commander_choice(repo, state, state.battle_events.get(token, {}))
+		out = engine.resolve_decision(state, token, choice)
+		if out["status"] == "accepted":
+			out = engine.resolve_day(state, month_end)
+	if out["status"] != "complete":
+		print("Day stopped: ", out)
+		quit(1)
+	return out

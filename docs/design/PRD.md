@@ -177,7 +177,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: not yet built. Act I's 21 beats and the one war beat (`war_01`) are the only chain events (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
+*Status: not yet built. Act I's 21 beats and the two war beats (a town lost, and the foray's, in three variants) are the only chain events (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
 
 ### Step 10 — Art integration pass (new)
 

@@ -11,7 +11,7 @@ var repo: DataRepository
 
 
 func before_each() -> void:
-	repo = SuiteData.open_country(SuiteData.repo())
+	repo = SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
 	# A single front figure isolates the report's hand-made casualty/morale tiers;
 	# production hundred-person rows and reserves are covered by battle_groups tests.
 	repo.balance["battle_group_size"] = 10000.0
