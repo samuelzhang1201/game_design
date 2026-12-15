@@ -244,7 +244,7 @@ class SelectionTests(unittest.TestCase):
                 'HARNESS_RESULT': 'success', 'RUN_GUT': run_gut, 'SELECTED_RESULT': selected})
             self.assertEqual(result.returncode, expected)
 
-    def test_scheduled_run_selects_every_functional_category_without_a_base(self):
+    def test_scheduled_run_selects_every_category_without_a_base(self):
         workflow = Path('.github/workflows/tests.yml').read_text()
         self.assertRegex(workflow, r"(?m)^  schedule:\n    - cron: '[^']+'$")
         selection = textwrap.dedent(workflow.split('id: scope', 1)[1].split('        run: |\n', 1)[1]
@@ -258,7 +258,8 @@ class SelectionTests(unittest.TestCase):
             lines = output.read_text()
         self.assertIn('run-gut=true', lines)
         matrix = json.loads(lines.split('matrix=', 1)[1].splitlines()[0])
-        self.assertEqual({entry['category'] for entry in matrix['include']}, set(selector.functional_categories()))
+        self.assertEqual({entry['category'] for entry in matrix['include']},
+                         set(json.loads(Path('tests/categories.json').read_text())['categories']))
 
     def test_batch_requires_one_category_and_valid_manifest_index(self):
         for args in [['--batch', '1'], ['--category', 'kernel-military', '--batch', '0'],
