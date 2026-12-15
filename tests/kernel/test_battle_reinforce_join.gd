@@ -156,3 +156,82 @@ func test_marching_reinforcement_reaches_and_joins() -> void:
 		BattleContacts.detect_contacts(f.repo, f.state)
 	assert_eq(f.state.battles.size(), 1, "no second battle")
 	assert_true(f.b in f.battle.att, "the column that marched in joined")
+
+
+## --- a siege holds its units at their posts --------------------------------------
+
+## A town of the crown's (`ours`) or the raiders', moved to stand at `at`.
+func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
+	var crown: String = f.repo.resolve_realm("player_realm")
+	var raiders: String = f.repo.resolve_realm("raider_realm")
+	var towns: Array = f.repo.burgs.keys()
+	towns.sort()
+	for town: String in towns:
+		if SiegeSystem.holder_of(f.repo, f.state, town) != (crown if ours else raiders): continue
+		var px := ArmyRoute.metres_to_pack(f.repo, at)
+		f.repo.burgs[town]["x"] = px.x
+		f.repo.burgs[town]["y"] = px.y
+		ArmyTerrain.forget_grids()
+		return town
+	fail_test("the pack has such a town")
+	return ""
+
+## A raised host's column besieging `town`, stationed at `at`; the host's others are far away.
+func _besieger(f: Dictionary, town: String, at: Vector2i) -> String:
+	for host: String in EnemyAi.host_codes(f.state):
+		for code: String in EnemyAi.live_regiments(f.repo, f.state, host):
+			if code == f.enemy: continue
+			var e: Dictionary = f.state.foes[code]
+			e["x_m"] = at.x
+			e["y_m"] = at.y
+			e["order"] = ArmySystem.ORDER_GARRISON
+			f.state.ai_hosts[host].merge({"mode": "SIEGE", "target_kind": "town", "target_id": town,
+				"deployment": {"complete": true}}, true)
+			SiegeRecord.ensure_for(f.repo, f.state, host, false)
+			assert_true(SiegeSystem.besieged(f.repo, f.state, town), "the town is besieged")
+			return code
+	fail_test("the pack has a host with a second column")
+	return ""
+
+func test_a_besieging_host_column_is_not_drawn_off_its_siege() -> void:
+	var f := _fixture()
+	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
+	var post := _at(f, f.b)
+	f.state.regiments[f.b]["x_m"] = 300000
+	var besieger := _besieger(f, _town_at(f, true, post), post)
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_true(BattleSystem.battle_of(f.state, besieger).is_empty(), "it keeps the siege")
+	for host: String in f.state.ai_hosts: f.state.ai_hosts[host]["mode"] = "ADVANCE"
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_true(besieger in f.battle.def, "with no siege to keep, the same column joins")
+
+func test_a_crown_besieger_is_not_drawn_off_its_siege() -> void:
+	var f := _fixture()
+	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
+	f.state.regiments[f.b]["order"] = ArmySystem.ORDER_GARRISON
+	var id := SiegeRecord.open_siege(f.repo, f.state, _town_at(f, false, _at(f, f.b)),
+		f.repo.resolve_realm("player_realm"), false)
+	f.state.sieges[id]["units"] = [f.b]
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_false(f.b in f.battle.att, "it keeps the siege")
+	f.state.sieges.clear()
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_true(f.b in f.battle.att, "with no siege to keep, the same unit joins")
+
+func test_a_besieged_garrison_leaves_only_by_order() -> void:
+	var f := _fixture()
+	_past_rows(f, int(round(f.repo.bal("battle_contact_km") * 1000.0)))
+	var camp := _at(f, f.b)
+	var town := _town_at(f, true, camp)
+	f.state.town_seat.clear()
+	f.state.regiments[f.b]["camp_town"] = town
+	var besieger := _besieger(f, town, camp + Vector2i(0, 4500))
+	assert_eq(ArmyGround.garrison_town(f.repo, f.state, f.b), town, "camped by the town, not on its seat")
+	BattleContacts.detect_contacts(f.repo, f.state)
+	assert_true(BattleSystem.battle_of(f.state, f.b).is_empty(), "the camp stays with its town")
+	# the king's order to march out is a sortie: it meets the besiegers on the field
+	f.state.regiments[f.b]["order"] = ArmySystem.ORDER_MARCH
+	BattleContacts.detect_contacts(f.repo, f.state)
+	var fight := BattleSystem.battle_of(f.state, f.b)
+	assert_false(fight.is_empty(), "marching out, it fights")
+	assert_true(besieger in (fight.get("att", []) as Array) + (fight.get("def", []) as Array), "against the besieger")

@@ -273,8 +273,9 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 ## A free unit within `reach` of a row of a live field battle that already holds its
 ## allegiance joins that side. Its own clearance halts a column before the deployed
 ## rows, beyond anchor reach of every foe, so the foe-pair scan alone never admits it.
-## A withdrawing unit, a homeward host and a seated garrison stay out. A join refused is kept
-## in `refused` ("unit>battle id") and not drawn up again while nothing it read has changed.
+## A withdrawing unit, a homeward host, a seated garrison and a unit a siege holds at its post
+## (`_siege_posts`) stay out. A join refused is kept in `refused` ("unit>battle id") and not
+## drawn up again while nothing it read has changed.
 static func _reinforce(repo: DataRepository, state: GameState, codes: Array, reach: int, events: Array,
 		refused: Dictionary = {}) -> void:
 	var boxes := {}   # battle index -> its fighting rows' bounds grown by reach (inclusive): the cheap first test
@@ -292,6 +293,7 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 	var sorted := codes.duplicate()
 	sorted.sort()
 	var fields: Variant = null   # _fields_sig, read again after a join
+	var posts: Variant = null    # _siege_posts, read once a unit is near enough to ask
 	for code: String in sorted:
 		var at := Units.at_m(repo, state, code)
 		var near_ids: Array = boxes.keys().filter(func(i: int) -> bool: return (boxes[i] as Rect2i).has_point(at))
@@ -299,6 +301,10 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 		var e := Units.record(state, code)
 		if not BattleSystem.battle_of(state, code).is_empty() or bool(e.get("battle_retreat", false)) \
 				or e.has("disengaging") or BattleRetreat.homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
+			continue
+		if posts == null:
+			posts = _siege_posts(repo, state)
+		if (posts as Dictionary).has(code):
 			continue
 		for i: int in near_ids:
 			var b: Dictionary = state.battles[i]
@@ -318,6 +324,20 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 				else:
 					refused[key] = sig
 				break
+
+
+## The units a siege under way holds at their posts, as a set, whichever side besieges: the
+## besiegers stationed at the town and its defenders, seat and camp. A battle fought nearby
+## draws none of them off; a defender leaves by an order to march, and then is no defender.
+static func _siege_posts(repo: DataRepository, state: GameState) -> Dictionary:
+	var out := {}
+	for id: String in state.sieges:
+		var besiegers := SiegeSystem.stationed(repo, state, id)
+		if besiegers.is_empty():
+			continue
+		for code: String in besiegers + SiegeSystem.defenders_of(repo, state, String(state.sieges[id]["town"])):
+			out[code] = true
+	return out
 
 
 ## A unit in a battle whose rows are a front a reinforcement can join: not one leaving the field

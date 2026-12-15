@@ -46,7 +46,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 ## Battles
 
-- A battle starts when a crown land unit and a foreign land unit with fit men come into contact. Withdrawing or routed units stay contactable until they are actually apart. Battles that touch merge into one field; nearby friendly units can join as reinforcements, beside a unit still holding the line — never beside one leaving the field, whose rows are not a front.
+- A battle starts when a crown land unit and a foreign land unit with fit men come into contact. Withdrawing or routed units stay contactable until they are actually apart. Battles that touch merge into one field; nearby friendly units can join as reinforcements, beside a unit still holding the line — never beside one leaving the field, whose rows are not a front. A siege holds its units at their posts: neither the besiegers stationed at the town nor its garrison, on the seat or in the camp, is drawn into a battle nearby.
 - **Field battles open with a stand-off**: the two sides form lines across open ground and face each other before fighting; the fight happens in the ground between the lines.
 - Each unit stands as one fixed block of figures. A daily round compares each side's strength: equipment, identity (nobles fight better), training, morale, discipline, supply, terrain and height (higher ground helps, capped), arm-against-arm matchups, and the chosen action. Losses are whole people, apportioned fairly.
 - **Orders in battle** (each paid, delivered locally or by courier): attack, hold, flank, charge, pursue (optionally bounded by distance or provinces), retreat, or a unit task against a named target.
@@ -64,7 +64,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 ## The enemy
 
 - The raider realm's hosts assemble, advance on a day, and choose targets: a defended town (deploy and besiege), an empty town (its militia rises to defend it), or an undefended manor (raid). After a capture a host holds the town. The enemy's thinking is deterministic (no dice), driven by doctrines.
-- **Sieges**: a town's garrison is the units on its seat and in its camp. A siege blockades the town, cuts its supply lines, starves it, and ends in assaults; a fallen town's manors pass to the occupier. It can be liberated.
+- **Sieges**: a town's garrison is the units on its seat and in its camp. A besieged garrison never leaves by itself; the king may order it to march out, and it then meets the besiegers in the field. A siege blockades the town, cuts its supply lines, starves it, and ends in assaults; a fallen town's manors pass to the occupier. It can be liberated.
 - **Raids** take from the target manor day by day, strip it, and leave a Raided hazard; a beaten raiding host pays spoils.
 - **A lost town** costs the crown treasury, contentment and the council's confidence, and triggers the war's story beat — once per loss. Losing never ends the campaign.
 
