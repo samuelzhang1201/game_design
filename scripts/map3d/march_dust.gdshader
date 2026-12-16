@@ -5,9 +5,10 @@
 // white (snow's powder). Its age is the run since it rose over its tail, so nothing is
 // written again as it swells, climbs, drifts down the wind and thins to nothing. Its billows are
 // one tiling noise, lit from the sun's side; where it meets the ground or a house it fades softly
-// over `soft_share` of its size (the depth buffer) instead of cutting a line.
+// over `soft_share` of its size (the depth buffer) instead of cutting a line. What it costs is the screen it covers: so the quad
+// ends where the puff does (REACH), and no haze is worked out for it (it is seen from near only).
 shader_type spatial;
-render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabled, world_vertex_coords;
+render_mode unshaded, fog_disabled, cull_disabled, blend_mix, depth_draw_never, shadows_disabled, world_vertex_coords;
 
 // tiling noise, light where a billow stands out
 uniform sampler2D billows : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -24,7 +25,7 @@ uniform vec4 snow_shade : source_color = vec4(0.7, 0.75, 0.82, 1.0);
 // how hard the sun's side parts from the other
 uniform float relief = 2.6;
 uniform float feet_opacity : hint_range(0.0, 1.0) = 0.62;
-uniform float cloud_opacity : hint_range(0.0, 1.0) = 0.7;
+uniform float cloud_opacity : hint_range(0.0, 1.0) = 0.8;
 // the share of its life it takes to rise in (a puff never pops in)
 uniform float rise_in : hint_range(0.0, 1.0) = 0.06;
 // its size at birth and at the end of its life, shares of its scale
@@ -51,6 +52,9 @@ varying flat vec2 v_sun;  // the way to the sun across the puff's face
 varying flat float v_alpha;
 varying flat float v_size;
 
+// where a puff has thinned to nothing, a share of its half size
+const float REACH = 0.85;
+
 void vertex() {
 	float size = length(MODEL_MATRIX[0].xyz);
 	float tail = length(MODEL_MATRIX[1].xyz);
@@ -67,19 +71,19 @@ void vertex() {
 	v_sun = vec2(dot(sun_to, right), -dot(sun_to, up));
 	vec3 at = MODEL_MATRIX[3].xyz + vec3(0.0, size * (lift + climb * grow), 0.0);
 	at.xz += drift_m * age * mix(drift_feet, drift_cloud, cloud);
-	vec2 corner = UV * 2.0 - 1.0;
+	vec2 corner = (UV * 2.0 - 1.0) * REACH;
 	// settled, or not yet risen: no pixel of it is drawn
 	float there = (age > 0.0 && age < 1.0) ? 0.5 * v_size : 0.0;
 	VERTEX = at + (right * corner.x - up * corner.y) * there;
 }
 
 void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
+	vec2 p = (UV * 2.0 - 1.0) * REACH;
 	float r = length(p);
 	vec2 q = p * billow_scale + v_seed;
 	float n = texture(billows, q).r;
 	float lit = clamp((n - texture(billows, q + v_sun * 0.05).r) * relief + 0.5 - p.y * 0.2, 0.0, 1.0);
-	float body = smoothstep(0.0, 0.6, (n - 0.5) * ragged + 0.75 - r * 0.9) * (1.0 - smoothstep(0.7, 1.0, r));
+	float body = smoothstep(0.0, 0.6, (n - 0.5) * ragged + 0.75 - r * 0.9) * (1.0 - smoothstep(0.6, REACH, r));
 	// soft where it meets the scene
 	float depth = texture(depth_tex, SCREEN_UV).r;
 	vec4 behind = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);

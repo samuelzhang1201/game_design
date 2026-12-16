@@ -45,7 +45,7 @@ const STRIDE := 16
 @export var cloud_back := 0.2
 ## A puff of it to every this much of the column's width (at least one), `cloud_most` at most.
 @export var cloud_across := 0.8
-@export var cloud_most := 3
+@export var cloud_most := 2
 
 @export_group("")
 ## A puff's size varies by this share either way.
