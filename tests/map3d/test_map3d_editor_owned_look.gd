@@ -134,7 +134,7 @@ func test_the_rings_draw_what_their_tres_say() -> void:
 func test_the_march_dust_draws_what_its_tres_says() -> void:
 	var v := _view()
 	var dust := v.world().get_node("Dust") as Map3DLayerDust
-	_assert_material_holds(dust.material(), "march_dust", 16)
+	_assert_material_holds(dust.material(), "march_dust", 18)
 
 
 ## Each kind of falling weather wears its node's materials; the node holds

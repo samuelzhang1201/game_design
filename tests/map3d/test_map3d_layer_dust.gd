@@ -98,7 +98,7 @@ func _puffs(code: String, kind: String) -> Array:
 	for row: Dictionary in _dust.rows_of(code):
 		var b: PackedFloat32Array = row[kind]
 		for i in range(0, b.size(), Map3DLayerDust.STRIDE):
-			out.append({"at": Vector3(b[i + 3], b[i + 7], b[i + 11]), "share": b[i + 15], "blue": b[i + 14]})
+			out.append({"at": Vector3(b[i + 3], b[i + 7], b[i + 11]), "share": b[i + 14]})
 	return out
 
 
@@ -238,16 +238,17 @@ func test_the_ground_and_the_weather_say_how_much_rises() -> void:
 	var g := _dust.ground
 	var here := Vector2(1000, 1000)
 	var dry := g.at(here)
-	assert_almost_eq(dry.a, Map3DDustGround.PLAIN, 0.001, "open grass, half")
+	assert_almost_eq(dry.x, Map3DDustGround.PLAIN, 0.001, "open grass, half")
 	_weather.now = Color(1, 0, 0, 0.7)
-	assert_lt(g.at(here).a, 0.05, "next to none in the rain")
+	assert_lt(g.at(here).x, 0.05, "next to none in the rain")
 	_weather.now = Color(0.6, 1, 0, 0.3)
-	assert_lt(g.at(here).a, 0.05, "nor in the mud")
+	assert_lt(g.at(here).x, 0.05, "nor in the mud")
 	_weather.now = Color(0, 0, 1, 0.6)
-	assert_almost_eq(g.at(here).a, g.snow, 0.001, "snow flies as powder")
-	assert_gt(g.at(here).b, dry.b + 0.2, "and is white")
+	assert_almost_eq(g.at(here).x, g.snow, 0.001, "snow flies as powder")
+	assert_eq(g.at(here).y, 1.0, "and is white")
+	assert_eq(dry.y, 0.0, "earth is not")
 	_ctx.height_fn = func(_xz: Vector2) -> float: return 5.0
-	assert_eq(g.at(here).a, 0.0, "nothing on the sea")
+	assert_eq(g.at(here).x, 0.0, "nothing on the sea")
 
 
 func test_a_road_gives_whole_dust_and_a_river_none() -> void:
@@ -256,19 +257,17 @@ func test_a_road_gives_whole_dust_and_a_river_none() -> void:
 		"s": {"group": "searoutes", "polyline": PackedVector2Array([px + Vector2(0, 20), px + Vector2(40, 20)])}}
 	_ctx.repo.rivers = {"w": {"polyline": PackedVector2Array([px + Vector2(0, 40), px + Vector2(40, 40)])}}
 	_dust.ground.bind(_ctx, _weather)
-	assert_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 0.5))).a, 1.0, "a trail")
-	assert_almost_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 20.5))).a, Map3DDustGround.PLAIN, 0.001, "a ship's way is no road")
-	assert_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 40.5))).a, 0.0, "a ford")
+	assert_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 0.5))).x, 1.0, "a trail")
+	assert_almost_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 20.5))).x, Map3DDustGround.PLAIN, 0.001, "a ship's way is no road")
+	assert_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 40.5))).x, 0.0, "a ford")
 
 
-## A texture the built ground wears and this table does not name would silently give grass's dust.
+## The shares go by Terrain3D's ids: the table is the build's list, in its order.
 func test_every_ground_texture_has_its_share() -> void:
 	var g := Map3DDustGround.new()
-	var text := FileAccess.get_file_as_string("res://assets/3D/terrain/beria/terrain_assets.tres")
-	var names := RegEx.create_from_string("(?m)^name = \"([^\"]+)\"").search_all(text)
-	assert_gt(names.size(), 10)
-	for m: RegExMatch in names:
-		assert_true(g.by_texture.has(m.get_string(1)), m.get_string(1))
+	var built: Array = preload("res://tools/map3d/build_terrain.gd").TEXTURES
+	assert_eq(g.by_texture.keys(), built.map(func(t: Array) -> String: return t[0]))
+	assert_true(g.by_texture.has(Map3DDustGround.SNOW_TEXTURE))
 	assert_gt(g.by_texture["dirt_floor"], g.by_texture["g2_crop_a"])
 	assert_gt(g.by_texture["g2_crop_a"], g.by_texture["g2_meadow_a"])
 

@@ -17,8 +17,8 @@ extends Node3D
 ## of it. Presentation only: nothing is saved or read by the kernel. Never the session.
 
 const MATERIAL := preload("res://scenes/map3d/materials/march_dust.tres")
-## One puff in the MultiMesh's buffer: a 3x4 transform, a colour, the custom data.
-const STRIDE := 20
+## One puff in the MultiMesh's buffer: a 3x4 transform and the custom data.
+const STRIDE := 16
 
 ## Raise dust at all.
 @export var dust_on := true
@@ -104,10 +104,10 @@ func writes() -> int: return _writes
 
 ## Per FRAME, after the pieces have stepped.
 func step() -> void:
-	if ctx == null or _units == null or _mat == null or not visible:
+	if ctx == null or _units == null or _mat == null:
 		return
 	var st := ctx.state()
-	if not dust_on or st == null or not _units.shown:
+	if not dust_on or not visible or st == null or not _units.shown:
 		clear()
 		return
 	var now := float(st.absolute_day()) + ctx.day_share()
@@ -155,10 +155,9 @@ func _walk(code: String, xz: Vector2, h: float) -> void:
 ## One row of puffs, risen when the column's run was `run` and its middle at `xz`.
 func _raise(code: String, col: Dictionary, piece: Dictionary, run: float, xz: Vector2, ahead: Vector2, h: float) -> void:
 	var dust := ground.at(xz)
-	dust.a *= arm_share.get(piece.get("footprint", ""), foot_share)
-	if dust.a <= 0.0:
+	dust.x *= arm_share.get(piece.get("footprint", ""), foot_share)
+	if dust.x <= 0.0:
 		return
-	dust = Color(dust.srgb_to_linear(), dust.a)
 	var n := int(col["n"])
 	col["n"] = n + 1
 	var feet := PackedFloat32Array()
@@ -179,23 +178,23 @@ func _raise(code: String, col: Dictionary, piece: Dictionary, run: float, xz: Ve
 		if fposmod(sd * 7.0, 1.0) >= share:
 			continue
 		var foot := xz + off + (across * (sd - 0.5) + ahead * (fposmod(sd * 13.0, 1.0) - 0.5)) * 2.0 * feet_spread * h
-		_puff(feet, Vector3(foot.x, at.y, foot.y), feet_size * h, feet_tail * h, run, sd, dust, 0.0)
+		_puff(feet, Vector3(foot.x, at.y, foot.y), feet_size * h, feet_tail * h, run, sd, dust, false)
 	var cloud := PackedFloat32Array()
 	var many := clampi(ceili((wide.y - wide.x) / maxf(cloud_across * h, 1.0)), 1, cloud_most)
 	for i in many:
 		var sd := seed_of(code, n * 64 + 60 + i)
 		var side := lerpf(wide.x, wide.y, (float(i) + sd) / float(many)) if many > 1 or wide.y > wide.x else (sd - 0.5) * h
 		var p := xz + ahead * (back - cloud_back * h) + across * side
-		_puff(cloud, Vector3(p.x, ctx.height_at(p), p.y), cloud_size * h, tail_share * h, run, sd, dust, 1.0)
+		_puff(cloud, Vector3(p.x, ctx.height_at(p), p.y), cloud_size * h, tail_share * h, run, sd, dust, true)
 	(col["rows"] as Array).append({"run": run, "at": Vector3(xz.x, ctx.height_at(xz), xz.y), "cloud": cloud, "feet": feet, "h": h})
 	col["dirty"] = true
 
 
-## One puff onto a buffer: its size and its tail (metres) are the transform's, its ground's
-## colour and how much rises the instance's, (run it rose at, seed, 1 the cloud's, 0) its data.
-func _puff(to: PackedFloat32Array, at: Vector3, size: float, tail: float, run: float, sd: float, dust: Color, cloud: float) -> void:
+## One puff onto a buffer: the transform holds its size, its tail (metres) and 2 for the cloud's
+## (1 a foot's) on its three axes; the data the run it rose at, its seed, how much rises, how white.
+func _puff(to: PackedFloat32Array, at: Vector3, size: float, tail: float, run: float, sd: float, dust: Vector2, cloud: bool) -> void:
 	to.append_array([size * (1.0 + (sd - 0.5) * 2.0 * size_jitter), 0.0, 0.0, at.x, 0.0, tail, 0.0, at.y,
-		0.0, 0.0, 1.0, at.z, dust.r, dust.g, dust.b, dust.a, run, sd, cloud, 0.0])
+		0.0, 0.0, 2.0 if cloud else 1.0, at.z, run, sd, dust.x, dust.y])
 
 
 ## Whether a row's feet puffs still hang.
@@ -236,7 +235,6 @@ func _write(col: Dictionary, h: float) -> MultiMeshInstance3D:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.multimesh = MultiMesh.new()
 		node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-		node.multimesh.use_colors = true
 		node.multimesh.use_custom_data = true
 		node.multimesh.mesh = _quad
 		add_child(node)  # no owner: never saved into the authored scene
