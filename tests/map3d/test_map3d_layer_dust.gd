@@ -292,7 +292,7 @@ func test_by_day_the_puffs_wear_their_own_colours_and_dusk_warms_them() -> void:
 	_piece("a", 1, "cavalry")
 	sun.light_color = sun.day_color
 	sun.light_energy = sun.day_energy
-	_dust.step()
+	_start("a")
 	assert_almost_eq(_dust.material().get_shader_parameter("sun_color") as Vector3, Vector3.ONE, Vector3.ONE * 0.001)
 	sun.light_color = sun.dusk_color
 	_dust.step()
