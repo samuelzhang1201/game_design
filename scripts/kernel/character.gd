@@ -1,6 +1,9 @@
 class_name Character
 extends RefCounted
 
+## In `flags` of a person who has gone from the court (EventEffects `leave_court`).
+const LEFT_COURT := "left_court"
+
 var id: String = ""
 var display_name: String = ""
 var seat: String = ""

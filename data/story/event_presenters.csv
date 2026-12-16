@@ -10,6 +10,10 @@ ev_02,spymaster,"The Steward's new cloak is a matter about the Steward: someone 
 ev_03,marshal,"A duel is the Marshal's to report."
 ev_07,marshal,"Bandits on the salt road are a matter for the sword."
 war_01,marshal,"A town lost to a siege is the Marshal's to report (DefeatSystem schedules it)."
+c0_06p,steward,The book has been read: the Steward answers for the figures and the Chancellor has no voice in it.
+c0_12p,steward,The harvest is counted and the Chancellor loses his chair here: the Steward brings the matter.
+c0_13,steward,The Chancellor is taken in this scene and cannot bring it.
+c0_13k,steward,The Chancellor is taken in this scene and cannot bring it.
 war_02t,marshal,The riders in the west are the Marshal's to report (WarBeats schedules it).
 war_02l,marshal,The riders in the west are the Marshal's to report (WarBeats schedules it).
 war_02e,marshal,The riders in the west are the Marshal's to report (WarBeats schedules it).

@@ -307,7 +307,7 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 	assert_true(s.pending_event.is_empty(), "nothing more is due")
 	s.tick += 1
 	var ending := String(sys.roll(s).get("event_id", ""))
-	assert_true(ending in ["c0_13", "c0_14", "c0_15", "c0_16"], "the chain's ending on its own tick, not " + ending)
+	assert_true(ending in ["c0_13", "c0_14", "c0_14l", "c0_15", "c0_16"], "the chain's ending on its own tick, not " + ending)
 
 
 ## --- once per loss, nothing back ----------------------------------------------------
