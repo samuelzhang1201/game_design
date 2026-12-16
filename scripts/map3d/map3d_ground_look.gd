@@ -86,6 +86,23 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 ## (Map3DGroundBalk.RIM; 0 off, 1 full).
 @export var field_rim := 0.0
 
+@export_group("Detail")
+## The grain up close (Map3DGroundDetail): the tile, one kind a channel (R
+## meadow, G stubble, B dry earth, A stones; null: none), how far it lightens
+## and darkens the ground (0 off), and how much of each kind a terrain texture
+## wears, by its id in terrain_assets.tres.
+@export var detail_map: Texture2D
+@export var detail := 0.0
+@export var detail_kinds := PackedVector4Array()
+## The tile's side (metres), how many times larger it is laid the second time,
+## and that laying's share of the grain.
+@export var detail_m := 48.0
+@export var detail_wide := 3.4
+@export var detail_wide_share := 0.5
+## Full to this camera distance, gone by that one (metres).
+@export var detail_near_m := 300.0
+@export var detail_far_m := 1500.0
+
 @export_group("Woods")
 ## How far the ground under the woods (bake/woods.png) goes toward the canopy
 ## colour where clumps are drawn — the dark floor between the crowns — and far
