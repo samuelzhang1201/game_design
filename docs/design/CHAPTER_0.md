@@ -23,13 +23,13 @@ Beyond the King's Words — Chapter 0 Design Doc
 
 | 东西 | 在哪 |
 |---|---|
-| 21 段正文（场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
-| 21 行事件表 | `data/story/chapter_events.csv` |
-| 51 行选项表 | `data/story/chapter_event_choices.csv` |
-| 16 行分支表 | `data/story/chapter_branches.csv` |
-| 51 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
-| 21 张插图的 prompt | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
-| 测试 | `tests/kernel/test_chapter_zero.gd`（21 个用例） |
+| 27 段正文（21 拍 + 6 个变体；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
+| 27 行事件表 | `data/story/chapter_events.csv` |
+| 61 行选项表 | `data/story/chapter_event_choices.csv` |
+| 29 行分支表 | `data/story/chapter_branches.csv` |
+| 61 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
+| 21 张插图的 prompt（变体共用原拍的图） | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
+| 测试 | `tests/kernel/test_chapter_zero.gd` |
 
 **没有新的 ChapterRunner，也没有第二套事件格式。** 本作已经有一整套事件系统——`EventSystem` 取事件、`TriggerDsl` 判条件、`EventEffects` 执行效果、`StorySource` 读散文、会见窗显示、存档带着走。序章是**这套系统里的一条链**，不是它旁边的第二套东西。为此对内核只加了三样小东西：
 
@@ -154,9 +154,11 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 | 顺序 | 条件 | 结局 | 留下 |
 |---|---|---|---|
 | 1 | 四数达成 **且** 走过镇压路线 | **C0-15 铁腕之冠** | `brotherhood_underground`，动乱 +5，民心 −8 |
-| 2 | 四数达成 **且** 出示过账簿 | **C0-13 明君之始** | `aymer_resentful`，正统 +5，动乱 −5，公爵好感 −20 |
-| 3 | 四数达成 | **C0-14 妥协之王** | `tomas_retired`，正统 −2 |
+| 2 | 四数达成 **且** 出示过账簿 | **C0-13 明君之始**（钥匙已归王室：C0-13K） | `aymer_resentful`，正统 +5，动乱 −5，公爵好感 −20 |
+| 3 | 四数达成 | **C0-14 妥协之王**（没有特许状：C0-14L，卡西安在押：C0-14LH） | `tomas_retired`，正统 −2 |
 | 4 | 其余 | **C0-16 空库之冬** | `coup_pending`，正统 −5，公爵好感 +10 |
+
+账簿已经公开过的线走 C0-12P：只有"在议会上问罪"进这张表，"放他带着领地辞职"和"什么都不说"进 `c0_br_spared`，四数达成时落到 C0-14P（或 C0-14L / C0-14LH）。变体的条件与理由见 `docs/design/PROLOGUE_ACTS.md` §3.6。
 
 镇压排在账簿之前是故意的：烧掉磨坊之后再拿出真相，赎不回来。
 

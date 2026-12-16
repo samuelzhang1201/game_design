@@ -210,6 +210,16 @@ func test_the_first_event_waits_with_its_presenter() -> void:
 	stage = r.current_screen as ConversationScene
 	assert_eq(String(stage.current_beat().get("kind", "")), "event", "the event stands in the window")
 
+## A matter with nobody to bring it could never be opened: with the Chancellor
+## gone from the court, the Steward brings what was the Chancellor's.
+func test_the_steward_brings_matters_when_the_chancellor_is_gone() -> void:
+	var repo: DataRepository = session.kernel.data
+	var s := CampaignFactory.new_campaign(repo, 5)
+	EventEffects.apply("leave_court:chancellor:gone", s, repo)
+	for id: String in ["c0_12p", "c0_13", "c0_13k", "c0_14p", "c0_14l", "c0_15", "c0_16", "ev_01"]:
+		s.pending_event = {"event_id": id, "choices": []}
+		assert_eq(ConversationBeats.event_presenter(s, repo), "char_steward", id)
+
 ## (统一改成由大臣头像提示): an event no longer takes the
 ## screen — the table stays and the event's presenter (event_presenters.csv by
 ## id, then category) is marked; and an unheard matter never stops time (the

@@ -127,6 +127,9 @@ event_c0_05_ysolde,,"She comes at once, sees the open book, and does not pretend
 event_c0_06_accept,,"The keys stay where they are, and so does the leak. Four figures are written down and the court writes them down with him."
 event_c0_06_revoke,,"Twelve hundred gold buys locks, clerks and a very cold thank-you. The valley's granaries answer to the crown by the end of the week."
 event_c0_06_split,,"Two sets of keys are cut, and the Steward is at the valley gate with hers before the Warden reaches his own."
+event_c0_06p_accept,,"The keys stay where they are. Nobody at the table objects, and nobody looks up, and the four figures are written down in a very quiet room."
+event_c0_06p_revoke,,"Twelve hundred gold buys locks and clerks. The council that heard the figures watches your brother lay the keys on the book, one ring after another."
+event_c0_06p_split,,"Two sets of keys are cut. The Steward signs for hers in front of everyone, and reads what she is signing aloud."
 event_c0_07_lend,,"Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. They will not forget who sent it, one way or the other."
 event_c0_07_sell,,They buy what they can. The crown is nine hundred gold richer and the valley has learned what kind of crown it is.
 event_c0_07_refuse,,"The stores stay shut. The letter is not answered, and the Chaplain preaches on it, at length, on Sunday."
@@ -151,8 +154,15 @@ event_c0_11t_steward,,"The Steward reads a thin year to the council in a flat vo
 event_c0_12_show,,"You tell him it goes on the table in the morning, and he nods as though you had agreed about the weather, and leaves the candle burning."
 event_c0_12_settle,,"Fifteen hundred gold and a resignation, and the ledger changes hands in the dark like any other stolen thing."
 event_c0_12_nothing,,"There is no book to put on any table. He says goodnight as though he has won, and he may be right."
+event_c0_12p_break_him,,"You tell him that he will answer for it at the long table. He nods, and asks only that his son be allowed to stand at the back."
+event_c0_12p_resign,,"He will write the letter himself, he says, and it will be a good letter. He keeps his lands. By noon the whole court knows the terms and finds them sensible."
+event_c0_12p_nothing,,"You say nothing at all. He waits for longer than is comfortable, and then he understands that this is the answer, and takes his own candle with him."
 event_c0_13_on,,"They toll the mill bells in the valley for an hour, and nobody can say who started it."
+event_c0_13k_on,,The chair stays against the wall all winter. Nobody is told to leave it there and nobody moves it.
 event_c0_14_on,,"The winter passes without a hard word said anywhere, which is what you bought."
+event_c0_14p_on,,The winter passes without a hard word said anywhere. Everybody knows which word it would have been.
+event_c0_14l_on,,"The list goes home to the valley under a widow's arm, and the winter passes without a hard word said anywhere that you can hear."
+event_c0_14lh_on,,"The list goes home to the valley. The man who wrote it does not, and the winter passes without a hard word said anywhere that you can hear."
 event_c0_15_on,,"The tax grain comes in on the day it is due, every year, for as long as the spears are there."
 event_c0_16_on,,The council stops bringing you things. Malvern sends word that you should sleep in the keep this winter.
 event_war_01_rally,,"You keep the council at the table until the lamps are lit, and every office leaves with a task. By morning the riders are out to the towns that still stand, and the Marshal has stopped looking at the door."
