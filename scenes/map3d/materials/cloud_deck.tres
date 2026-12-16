@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://c5ibnfkpalkw5" path="res://assets/3D/terrain/textures_preview/cloud_shape.png" id="2_ih54x"]
 
 [resource]
-render_priority = 9
+render_priority = 10
 shader = ExtResource("1_5xh7i")
 shader_parameter/shape = ExtResource("2_ih54x")
 shader_parameter/opacity = 0.35

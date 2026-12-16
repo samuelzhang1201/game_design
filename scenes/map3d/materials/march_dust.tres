@@ -1,19 +1,27 @@
 [gd_resource type="ShaderMaterial" format=3 uid="uid://b1cusbxv0nlpo"]
 
 [ext_resource type="Shader" uid="uid://dm7ymifa4avog" path="res://scripts/map3d/march_dust.gdshader" id="1_5buj0"]
+[ext_resource type="Texture2D" path="res://scenes/map3d/materials/dust_billows.tres" id="2_billow"]
 
 [resource]
-render_priority = 0
+render_priority = 9
 shader = ExtResource("1_5buj0")
-shader_parameter/colour = Color(0.76, 0.68, 0.53, 1)
-shader_parameter/shade = 0.3
-shader_parameter/opacity = 0.45
-shader_parameter/life_days = 1.0
-shader_parameter/rise_in = 0.08
+shader_parameter/billows = ExtResource("2_billow")
+shader_parameter/billow_scale = 0.19
+shader_parameter/billow_roll = 0.2
+shader_parameter/ragged = 0.85
+shader_parameter/earth_lit = Color(0.69, 0.6, 0.465, 1)
+shader_parameter/earth_shade = Color(0.43, 0.355, 0.255, 1)
+shader_parameter/snow_lit = Color(0.89, 0.91, 0.94, 1)
+shader_parameter/snow_shade = Color(0.7, 0.75, 0.82, 1)
+shader_parameter/relief = 2.6
+shader_parameter/feet_opacity = 0.62
+shader_parameter/cloud_opacity = 0.8
+shader_parameter/rise_in = 0.06
 shader_parameter/start_scale = 0.55
 shader_parameter/end_scale = 1.6
-shader_parameter/climb = 0.35
+shader_parameter/climb = 0.45
 shader_parameter/lift = 0.4
+shader_parameter/drift_cloud = 0.9
+shader_parameter/drift_feet = 0.15
 shader_parameter/soft_share = 0.15
-shader_parameter/billow = 0.55
-shader_parameter/now_days = 0.0
