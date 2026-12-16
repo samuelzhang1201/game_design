@@ -35,11 +35,11 @@ Rules:
 The 21 beats keep their order and their place in the calendar. What changes: how the act closes (§3.1–§3.3), the hungry year's numbers (§3.4), the foray (§3.5), and the scenes that contradict an earlier choice (§3.6).
 
 ### 3.1 The endings close the act
-C0-13…C0-16 keep their text and flags. After "The reign goes on" the game shows an **Act I close card** ("Act I · The Bond of the Louthton"), and C0-20 is scheduled for month 13.
+C0-13…C0-16 keep their flags. After "The reign goes on" the game shows an **Act I close card** ("Act I · The Bond of the Louthton"), and C0-20 is scheduled for month 13.
 
 ### 3.2 Who leaves the court leaves it in the kernel
 The event-effect op `leave_court` moves a character off the court, with a reason, and vacates the seat they hold (§7.1). Used by:
-- **C0-12P, C0-13 and C0-13K** *(built)*: the Chancellor leaves the court and his seat is vacant (after C0-12P, C0-13 finds him gone already). Act II asks the player to fill it — PRD Step 4's recruitment, which unlocks after Year 1.
+- **C0-12 ① and C0-12P** *(built)*: wherever the book is known, the Chancellor leaves the court and his seat is vacant: before the morning it goes on the table, or when the harvest is counted. Every later scene finds him gone. Act II asks the player to fill it — PRD Step 4's recruitment, which unlocks after Year 1.
 - **C0-09 accept (the betrothal)**: Ysolde leaves for the north at C0-20 (month 13).
 - **C0-14 The Compromising King**: Tomas gives up the wardenship and retires to his estates — off the office, not off the board. He stays a character and a faction leader.
 
@@ -48,10 +48,10 @@ In Act I Tomas moves only through authored beats (the withheld grain included); 
 
 | Act close | Faction starts at | Starting members | Also |
 |---|---|---|---|
-| **C0-16 The Empty Winter** (`coup_pending`) | **petition** (stage 2) | the three riders: Ashvale (Corina), Harrow (Edgar), Weighhouse — the Queen as a provisional member, hidden from the player until C0-27 | highest power; Edgar and Corina's feud makes the faction's cohesion low, the player's lever for `FACTION_SPLIT` |
-| **C0-13 A Just Beginning** (`aymer_resentful`) | grumbling (stage 1), deepest grievance | Tomas alone; recruits later | the chancellor seat vacant; Aymer's grudge waits for Act III |
+| **C0-16 The Empty Winter** (`coup_pending`) | **petition** (stage 2) | the three riders: Ashvale (Corina), Harrow (Edgar), Weighhouse — the Queen as a provisional member, hidden from the player until C0-27 | highest power; Edgar and Corina's feud makes the faction's cohesion low, the player's lever for `FACTION_SPLIT`; the Chancellor's seat is vacant wherever the book was known |
+| **C0-13 A Just Beginning** (`aymer_resentful`) | grumbling (stage 1), deepest grievance | Tomas alone; recruits later | the Chancellor's seat vacant; Aymer's grudge waits for Act III |
 | **C0-14 The Compromising King** (`tomas_retired`) | grumbling, low power, slow | Tomas alone | where the truth was buried, the Chancellor is still Tomas's partner and a likely insider; after C0-14P his seat is vacant |
-| **C0-15 The Iron Crown** (`brotherhood_underground`) | grumbling | Tomas alone | its weight falls on the hungry crowd: the Brotherhood is underground |
+| **C0-15 The Iron Crown** (`brotherhood_underground`) | grumbling | Tomas alone | its weight falls on the hungry crowd: the Brotherhood is underground; the Chancellor's seat is vacant wherever the book was known |
 
 Who holds the Louthton's keys (`c0_warden_tomas` / `c0_warden_crown` / `c0_warden_split`) adds to or takes from the faction's power: grain is leverage.
 
@@ -98,10 +98,16 @@ W-01 (*A Town Lost*) stays as the beat for any fallen town, in either wave.
 | **C0-13** A Just Beginning | He takes off the chain of his office | the crown took the keys (`c0_warden_crown`) | **C0-13K**: he has no office to give back; he gives up his chair at the table |
 | **C0-14** The Compromising King | The guild's book is sealed; Cassian walks in and asks whether the men are still in the room | no charter was granted (neither `c0_charter` nor `c0_charter_tithe`) | **C0-14L**: there is no guild and no book. The widow who keeps the list comes alone and asks for the list back. Where Cassian is held the scene is **C0-14LH**: she asks for him too |
 | **C0-14** The Compromising King | "Done quietly"; the truth was buried | the book was known and Tomas was let go (C0-12P ② or ③) | **C0-14P**: everyone in the hall knows, and everyone has agreed to have forgotten |
+| **C0-15** The Iron Crown | Nothing of the book | the king put the book, or his brother, before the council (C0-12 ① or C0-12P ①) | **C0-15P**: the book is heard, and Tomas asks which of the two of them burned the mills. No judgment follows |
+| **C0-16** The Empty Winter | Nothing of the book | as above | **C0-16P**: the council looks longer at the four figures than at the book, and puts the judgment off until the thaw. Tomas stays at liberty, so the three riders still go out |
 
-The branches: `c0_br_offer` (C0-06 or C0-06P), `c0_br_reckoning` (C0-12 or C0-12P), `c0_br_ending`, and `c0_br_spared` for C0-12P ② and ③. The last has no road to *A Just Beginning*: copies sent round the valley in the autumn set `c0_ledger_shown`, and they do not break a man the king then lets go. In C0-12P, C0-13 and C0-13K the Chancellor leaves the court (`leave_court`, §7.1); his seat stays vacant until it can be filled (§3.2), and the Steward brings what he brought. C0-13 names him as Aldwin Reeve, which is true whether or not he has lost the office before.
+The branches: `c0_br_offer` (C0-06 or C0-06P), `c0_br_reckoning` (C0-12 or C0-12P), `c0_br_ending`, and `c0_br_spared` for C0-12P ② and ③. The last has no road to *A Just Beginning*: copies sent round the valley in the autumn set `c0_ledger_shown`, and they do not break a man the king then lets go. In C0-12 ① and C0-12P the Chancellor leaves the court (`leave_court`, §7.1); his seat stays vacant until it can be filled (§3.2), and the Steward brings what he brought. C0-13 and C0-13K find his chair empty.
 
-C0-14L wins over C0-14P where both hold. `c0_cassian_held` is not cleared when he is released: a beat that needs him at liberty reads `c0_charter` as well.
+Where one wording is true on every road, the scene has that wording and no variant: Tomas is "your brother" wherever the keys may have left his hand (C0-08, C0-14, C0-16). Who brings a beat follows its scene (`data/story/event_presenters.csv`): the Chancellor does not bring the book that convicts him (C0-05), nor the private talk about it (C0-12).
+
+The random pool keeps to what the chapter left. An event whose prose needs the Chancellor asks for `seat_filled=chancellor` (EV-05, EV-20), and Cassian does not preach in the market towns from the cells (EV-10).
+
+C0-14L wins over C0-14P where both hold. `c0_cassian_held` is true while he is in the cells: C0-08S ① clears it (`clear_flag`, §7.1).
 
 ### 3.7 Who paid for the knife
 
@@ -187,7 +193,7 @@ Every one of the 21 characters, and Aymer, has a part:
 | Princess Nora | — | **first appears** C0-22 (§6a); the second wave | the funeral; **twist 3** (C0-33); the revolt, on either side |
 | Lady Ysolde | the ledger's margin; the betrothal | leaves (if betrothed) | the funeral; the valley's answer |
 | Aymer | the corridor; the act close | — | **C0-33**, Tomas's messenger to Nora |
-| Chancellor | the smuggler; the knife's paymaster | gone (C0-12P, C0-13) or Tomas's insider | — |
+| Chancellor | the smuggler; the knife's paymaster | gone (C0-12 ①, C0-12P) or Tomas's insider | — |
 | Marshal | the riders; the foray; the withheld grain | muster; the second wave | the revolt |
 | Steward | the ledger; the gap; the harvest | the second gap; the counting-house | — |
 | Spymaster | the investigation; the hunt | the answer on the knife; the muster report | the conspiracy |
@@ -244,7 +250,8 @@ The laws were built after the prologue was written and no beat uses them; as the
 
 ### 7.1 Event system — small, first
 - **A war beat beside the story beat** *(built)*: `EventSystem.roll` yields a due `war_*` beat to the chain's, and answering that beat opens it in the same council (§2).
-- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12P and C0-13 (the Chancellor), C0-09/C0-20 (Ysolde), C0-30 (Malvern), C0-33 (Nora, if she goes over).
+- **A leave-court op** *(built)*: `leave_court:<who>:<reason>` in `EventEffects` marks a character gone from the court, vacates the seat they hold, and no place of the court finds them. Used by C0-12 and C0-12P (the Chancellor), C0-09/C0-20 (Ysolde), C0-30 (Malvern), C0-33 (Nora, if she goes over).
+- **A clear-flag op** *(built)*: `clear_flag:<name>` ends a standing fact a flag holds, so one flag answers "is it so now".
 - **A decree op** in `EventEffects`: an event choice issues a law through the same courier path as the LAWS screen (`LAW_SET`), so it takes effect place by place as couriers arrive. The existing `law:` op stays for laws an event changes at once. Used by C0-07, C0-23 (conceding) and the readiness choices of C0-21.
 - **New `TriggerDsl` clauses**: the war's outcome since a host crossed (built for the foray: `host_beaten=<role>` and `host_plunder=<role>:<gold>`; to come: towns lost, towns still held, §4.1), a faction's stage (Tomas's faction ≥ a stage), an arc's state, whether a character is at court, a character's opinion of another against a value (twist 3), and a law's decreed value (`requires` on the law-reading choices of §6c).
 - **Anchors need nothing new**: `chapter_events.csv` already schedules a beat by `start_tick`.
@@ -269,7 +276,7 @@ The laws were built after the prologue was written and no beat uses them; as the
 - *(Built)* The tests that fight the opening invasion set their own host rows (`tests/invasion_play.gd`, `open_on_invasion`) rather than lean on the pack's.
 
 ### 7.5 Content and art
-- 21 new beats for Acts II–III, the foray's beat W-02, and six Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
+- 21 new beats for Acts II–III, the foray's beat W-02, and eight Act I variants (§3.6): prose in `game_story/chapter_0/chapter_0_events.md` and `war_events.md`; choices, branches and outcome lines in `chapter_events.csv`, `chapter_event_choices.csv`, `chapter_branches.csv`, `templates.csv`.
 - Art: 23 event illustrations (21 beats, W-01 and W-02; the existing `V-` pipeline), 4 cards, and **Aymer** (a `roles.csv` row, a `K-` library entry, chip and full figure).
 
 ## 8. Order of work

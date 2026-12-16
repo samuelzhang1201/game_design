@@ -216,9 +216,19 @@ func test_the_steward_brings_matters_when_the_chancellor_is_gone() -> void:
 	var repo: DataRepository = session.kernel.data
 	var s := CampaignFactory.new_campaign(repo, 5)
 	EventEffects.apply("leave_court:chancellor:gone", s, repo)
-	for id: String in ["c0_12p", "c0_13", "c0_13k", "c0_14p", "c0_14l", "c0_15", "c0_16", "ev_01"]:
+	for id: String in ["c0_12p", "c0_13", "c0_13k", "c0_14p", "c0_14l", "c0_15", "c0_15p", "c0_16", "c0_16p", "ev_01"]:
 		s.pending_event = {"event_id": id, "choices": []}
 		assert_eq(ConversationBeats.event_presenter(s, repo), "char_steward", id)
+
+## The man the ledger convicts does not bring the ledger, nor the private talk
+## about it.
+func test_the_chancellor_does_not_bring_the_book_that_convicts_him() -> void:
+	var repo: DataRepository = session.kernel.data
+	var s := CampaignFactory.new_campaign(repo, 5)
+	for want: Array in [["c0_01", "char_chancellor"], ["c0_03l", "char_spymaster"], ["c0_05", "char_steward"],
+			["c0_06p", "char_steward"], ["c0_12", "char_spymaster"], ["c0_12p", "char_steward"]]:
+		s.pending_event = {"event_id": want[0], "choices": []}
+		assert_eq(ConversationBeats.event_presenter(s, repo), want[1], want[0])
 
 ## (统一改成由大臣头像提示): an event no longer takes the
 ## screen — the table stays and the event's presenter (event_presenters.csv by
