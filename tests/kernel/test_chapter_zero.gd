@@ -10,7 +10,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 ## the opener, and no beat can leave the player with nothing to click.
 
 ## The four endings with their variants (docs/design/PROLOGUE_ACTS.md §3.6).
-const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_16"]
+const ENDINGS := ["c0_13", "c0_13k", "c0_14", "c0_14p", "c0_14l", "c0_14lh", "c0_15", "c0_15p", "c0_16", "c0_16p"]
 
 var data: DataRepository
 
@@ -117,7 +117,7 @@ func test_effect_ops_are_known_and_of_the_right_arity() -> void:
 	# A colon inside a reason silently truncates downstream (EventEffects
 	# indexes positionally), so wrong arity must fail loud here.
 	var arity := {"metric": 3, "gold": 3, "opinion": 4, "schedule": 3, "flag": 2,
-		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3}
+		"promise": 4, "world": 4, "rel": 5, "attribute": 5, "branch": 2, "leave_court": 3, "clear_flag": 2}
 	for c in data.chapter_event_choices:
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
@@ -442,7 +442,7 @@ func test_the_ending_follows_the_four_figures() -> void:
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
 			["c0_cassian_held"], "c0_14lh"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
-			["c0_cassian_held", "c0_charter"], "c0_14"],
+			["c0_charter"], "c0_14"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
 			["c0_charter_tithe"], "c0_14"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
@@ -450,9 +450,9 @@ func test_the_ending_follows_the_four_figures() -> void:
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
 			["c0_ledger_shown"], "c0_13"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 0.0, "peasant_contentment": 60.0},
-			["c0_path_suppress", "c0_ledger_shown"], "c0_15"],
+			["c0_path_suppress", "c0_ledger_shown"], "c0_15p"],
 		[{"treasury": 20000.0, "grain": 60000.0, "unrest": 40.0, "peasant_contentment": 60.0},
-			["c0_ledger_shown"], "c0_16"],
+			["c0_ledger_shown"], "c0_16p"],
 	]
 	for case: Array in cases:
 		var s := SuiteData.campaign(data, 9)
@@ -507,11 +507,16 @@ func _walk(event_id: String, flags: Dictionary, bond_kept: bool, s: GameState,
 			continue
 		offered += 1
 		var next_flags := flags.duplicate()
+		next_flags["did:%s/%s" % [event_id, c["choice_id"]]] = true
 		var next := ""
 		for raw in String(c["effects"]).split(";", false):
 			var op := raw.strip_edges()
 			if op.begins_with("flag:"):
 				next_flags[op.split(":")[1]] = true
+			elif op.begins_with("clear_flag:"):
+				next_flags.erase(op.split(":")[1])
+			elif op.begins_with("leave_court:"):
+				next_flags["gone:" + op.split(":")[1]] = true
 			elif op.begins_with("schedule:"):
 				next = String(op.split(":")[1])
 			elif op.begins_with("branch:"):
@@ -531,6 +536,19 @@ func _false_for(event_id: String, flags: Dictionary) -> String:
 	var public: bool = flags.has("c0_ledger_public")
 	var known: bool = public or flags.has("c0_ledger_shown")
 	var charter: bool = flags.has("c0_charter") or flags.has("c0_charter_tithe")
+	# The king put the book, or his brother, before the council.
+	var judged: bool = flags.has("did:c0_12/show") or flags.has("did:c0_12p/break_him")
+	var gone: bool = flags.has("gone:char_chancellor")
+	# Tomas is the Warden until the crown takes the keys or he resigns.
+	if __names(event_id, "Warden") and (flags.has("c0_warden_crown")
+			or flags.has("did:c0_12/settle") or flags.has("did:c0_12p/resign")):
+		return "Tomas is still the Warden"
+	if __names(event_id, "Chancellor") and gone:
+		return "the Chancellor is still at court"
+	if __names(event_id, "Aldwin Reeve's chair is empty") and not gone:
+		return "the Chancellor has gone"
+	if judged and not gone:
+		return "the Chancellor keeps his seat after the book was shown"
 	match event_id:
 		"c0_06":
 			return "nobody has heard the figures" if public else ""
@@ -560,7 +578,15 @@ func _false_for(event_id: String, flags: Dictionary) -> String:
 			if charter:
 				return "no charter was granted"
 			return "" if flags.has("c0_cassian_held") else "Cassian is in the cells"
+		"c0_15", "c0_16":
+			return "nothing of the book on the council table" if judged else ""
+		"c0_15p", "c0_16p":
+			return "" if judged else "the book was on the council table"
 	return ""
+
+## Whether a beat's scene says `words`.
+func __names(event_id: String, words: String) -> bool:
+	return String(data.event_scenes_authored.get(event_id, "")).contains(words)
 
 ## The king's answer to a known thief decides the ending, however the book came
 ## to be known: copies sent round the valley do not break a man the king let go.
@@ -579,6 +605,39 @@ func test_a_known_thief_is_broken_only_if_the_king_breaks_him() -> void:
 			assert_eq(String(s.event_state["scheduled"][0]["event_id"]),
 				"c0_13" if answer == "break_him" else "c0_14p", "%s, %s" % [known, answer])
 			assert_false(s.council.has("chancellor"), answer + ": the Chancellor has lost his seat")
+
+## Letting the preacher out makes "he is in the cells" false, for every reader.
+func test_a_released_preacher_is_no_longer_held() -> void:
+	for answer: String in ["release", "keep", "try_him"]:
+		var s := SuiteData.campaign(data, 9)
+		s.tick = 7
+		s.event_state["flags"].append("c0_cassian_held")
+		s.event_state["scheduled"] = [{"event_id": "c0_08s", "due_tick": 7}]
+		var sys := EventSystem.new(data)
+		assert_eq(String(sys.roll(s)["event_id"]), "c0_08s")
+		sys.apply_choice(answer, s)
+		assert_eq("c0_cassian_held" in s.event_state["flags"], answer != "release", answer)
+
+## The random pool keeps to what the chapter left: no sermon in the market
+## towns from a man in the cells, and no word from an empty chair.
+func test_the_pool_respects_what_the_chapter_left() -> void:
+	var s := SuiteData.campaign(data, 9)
+	s.metrics["unrest"] = 60.0
+	var trigger := func(id: String) -> bool:
+		return TriggerDsl.evaluate(String((data.events_by_id[id] as Dictionary)["trigger"]), s, data)
+	assert_true(trigger.call("ev_10"), "he preaches while he is at liberty")
+	s.event_state["flags"].append("c0_cassian_held")
+	assert_false(trigger.call("ev_10"), "not from the cells")
+	assert_true(trigger.call("ev_05"), "the Chancellor is in his seat")
+	EventEffects.apply("leave_court:char_chancellor:gone", s, data)
+	for row in data.events:
+		var id := String(row["event_id"])
+		var says := __names(id, "Chancellor")
+		for line: Dictionary in data.templates:
+			if String(line["key"]).begins_with("event_%s_" % id):
+				says = says or String(line["text"]).contains("Chancellor")
+		if says:
+			assert_string_contains(String(row["trigger"]), "seat_filled=chancellor", id + " speaks of the Chancellor")
 
 ## The branch/requires clauses this chapter actually uses, over a flag set:
 ## always, flag=, !flag=, trait_of= and the four metric comparisons of the

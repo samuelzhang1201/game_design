@@ -39,7 +39,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 | `once` | `1` = fires at most once per campaign |
 | `voice` | Every row is `template`: the Scene prose is shown as written. The `mini` / `flagship` tags in the headings below are the original draft's voicing plan, superseded 2026-08-31 (every event story is fixed, authored text) |
 | `title_key` | The event's title string |
-| choice `effects` | `;`-joined ops, applied by `EventEffects`: `metric:<m>:<d>[:reason]`, `gold:<d>[:reason]`, `opinion:<seat or id>:<d>:<reason>`, `attribute:<who>:<attr>:<d>:<reason>`, `rel:<from>:<to>:<d>:<reason>`, `world:<path>:<d>:<reason>` (schema-listed deltas, clamped and logged), `flag:<name>`, `schedule:<event_id>:<ticks>` (a chain), `branch:<branch_id>` (a fork: the first rule of `data/story/chapter_branches.csv` whose `requires` holds, at that rule's own delay), `leave_court:<seat or id>:<reason>` (the person goes from the court; the seat they hold falls vacant) |
+| choice `effects` | `;`-joined ops, applied by `EventEffects`: `metric:<m>:<d>[:reason]`, `gold:<d>[:reason]`, `opinion:<seat or id>:<d>:<reason>`, `attribute:<who>:<attr>:<d>:<reason>`, `rel:<from>:<to>:<d>:<reason>`, `world:<path>:<d>:<reason>` (schema-listed deltas, clamped and logged), `flag:<name>`, `clear_flag:<name>` (the fact has stopped being true), `schedule:<event_id>:<ticks>` (a chain), `branch:<branch_id>` (a fork: the first rule of `data/story/chapter_branches.csv` whose `requires` holds, at that rule's own delay), `leave_court:<seat or id>:<reason>` (the person goes from the court; the seat they hold falls vacant) |
 | choice signature | The five ideology columns per choice — minister reactions come free through the opinion-drift math, no special code |
 | choice `requires` | Optional trigger expression gating the option (e.g. EV-17's "Stand and take it" needs `trait_at_court=bold`) |
 
@@ -72,7 +72,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 **Choices:** ① Keep it — court opinion +3; chain: in ~12 ticks the bird recites something compromising at the worst moment (small scandal, random minister −5). ② Give it to the church as a curiosity — Chaplain +4, Spymaster +2 *(approves: caution)*. ③ Strangle it — Spymaster +4, court opinion −3, `compassionate` ministers −3.
 
 ### EV-05 · A Petition of One — `realm · mini`
-**Trigger:** unrest > 30 or the severity of justice recently raised, weight 3. **Scene:** An old widow slips past the heralds and kneels before the throne: the local reeve has been taxing her village twice and pocketing the difference. The Chancellor stiffens — petitions have a *process*.
+**Trigger:** unrest > 30 or the severity of justice recently raised, and a Chancellor in his seat (the scene is his), weight 3. **Scene:** An old widow slips past the heralds and kneels before the throne: the local reeve has been taxing her village twice and pocketing the difference. The Chancellor stiffens — petitions have a *process*.
 **Choices:** ① Hear her now — peasant contentment +3, legitimacy +1, Chancellor −3 *(resents: process bypassed)*; reeve punished (small gold recovered). ② Send it through channels — Chancellor +2; chain: 50/50 the case dies in paperwork → village grievance (+unrest in that province). ③ Hang the reeve by sundown, unexamined — `tax_incidence −40, centralism +30` signature; bold, popular, and `integrity`-heavy ministers −4 *(disapproves: no trial)*.
 
 ### EV-06 · Rats in the Granary — `realm · template`
@@ -92,7 +92,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 **Choices:** ① Full inquiry — someone at court skimmed the works budget (deterministic pick: `venal` trait holder if present); exposure + recovery, their faction affinity +. ② Rebuild quietly, ask nothing — gold cost, court relieved, the skimmer emboldened (chain: next build 20% over cost). ③ Make the builder eat the cost — cheap, unjust; builders' guild remembers (future build costs +10%), `integrity` ministers −3.
 
 ### EV-10 · The Wandering Prophet — `church · mini · chain-starter`
-**Trigger:** unrest > 40 or peasant contentment < 40, weight 3. The preacher is `char_prophet_cassian`, the man the opening narration and the prologue already name, so the choices move his opinion. **Scene:** Cassian the Barefoot — the preacher the Louthton calls by name — is drawing crowds in the market towns. His sermon is simple: God made the harvest, so who exactly does the crown think it's taxing? The Chaplain demands his arrest. The crowds grow either way.
+**Trigger:** unrest > 40 or peasant contentment < 40, and Cassian not in the crown's cells (`c0_cassian_held`), weight 3. The preacher is `char_prophet_cassian`, the man the opening narration and the prologue already name, so the choices move his opinion. **Scene:** Cassian the Barefoot — the preacher the Louthton calls by name — is drawing crowds in the market towns. His sermon is simple: God made the harvest, so who exactly does the crown think it's taxing? The Chaplain demands his arrest. The crowds grow either way.
 **Choices:** ① Arrest him — unrest spike now, crowds disperse over ~8 ticks; risk of martyr chain if contentment stays low. ② Ignore him — he becomes a standing grievance-feeder (faction formation pressure +) until conditions improve. ③ Debate him yourself, in public — set-piece; outcome deterministic on your legitimacy + Chaplain's `sk_diplomacy`: win = legitimacy +3 and the crowd's respect, lose = he quotes you for a decade. `flagship` voice — this is a moment that matters.
 
 ### EV-11 · The Unclaimed Cargo — `windfall · mini`
@@ -132,7 +132,7 @@ All event selection is **engine math on the seeded RNG stream — the LLM never 
 **Choices:** ① Take him as a ward — `compassion` +, court murmurs; long chain: he grows up at your court over decades — loyal heir-adjacent asset or a claimant your enemies court, steered by how you treat him (post-MVP chain hooks into factions/succession). ② Leave him to the monastery, watched — safe, cold; Spymaster approves, `compassionate` ministers −2. ③ Exile the child abroad — the problem leaves; the story of it stays (legitimacy −2, `integrity` ministers −4). *The one event in the pool that plants a decades-long fuse — visibly, per the telegraphing rule.*
 
 ### EV-20 · The Feast of Fools — `court · mini · once-per-4-years`
-**Trigger:** winter tick, court opinion < 70, weight 2. **Scene:** The old custom: one day a year, a jester rules from the throne and the king pours the wine. The Chancellor calls it a waste of a working day. The Chancellor is outvoted by everyone, including, historically, most kings.
+**Trigger:** winter tick, court opinion < 70, and a Chancellor in his seat (the scene is his), weight 2. **Scene:** The old custom: one day a year, a jester rules from the throne and the king pours the wine. The Chancellor calls it a waste of a working day. The Chancellor is outvoted by everyone, including, historically, most kings.
 **Choices:** ① Hold it — gold cost, court opinion +5, peasant contentment +2; the jester issues one real mock-decree (engine picks a small reversible policy tweak — keep it for a year and the court adores you, reverse it at no cost). ② Hold it, but you stay on the throne — misses the point; half the benefit, `humble` ministers −2 *(disapproves: pride)*. ③ Cancel the custom — Chancellor +3, everyone else −2, and the jester's farewell couplet about you is, regrettably, memorable.
 
 ---
@@ -146,7 +146,7 @@ Threshold events for the development axes (development-axes spec 2026-10-12 §7,
 **Choices:** ① Fire it before the court. ② Fund a second foundry. ③ Call it a costly toy.
 
 ### EV-22 · Scholars at Court — `realm · template · once`
-**Trigger:** Renaissance tier 2 reached. weight 50. **Scene:** Three scholars have come to your hall unasked, with books under their arms and a quarrel between them over the shape of the world. They want a room, a stipend, and leave to teach the sons of the burghers. The Chancellor finds them tiresome and useful in about equal measure.
+**Trigger:** Renaissance tier 2 reached. weight 50. **Scene:** Three scholars have come to your hall unasked, with books under their arms and a quarrel between them over the shape of the world. They want a room, a stipend, and leave to teach the sons of the burghers. Half of your council finds them tiresome and the other half finds them useful, and by supper the halves have changed places.
 **Choices:** ① Take them under your patronage. ② Let them teach at the cathedral school. ③ Send them on their way.
 
 ### EV-23 · The Guilds Ask for a Charter — `realm · template · once`

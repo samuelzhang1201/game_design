@@ -60,6 +60,11 @@ func test_leave_court_vacates_the_seat_and_the_chamber() -> void:
 	assert_eq(s.council.size(), 4, "a person with no seat empties none")
 	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
 
+func test_clear_flag_ends_a_standing_fact() -> void:
+	EventEffects.apply("flag:held; flag:other; clear_flag:held; clear_flag:never_set", s, data)
+	assert_does_not_have(s.event_state["flags"], "held")
+	assert_has(s.event_state["flags"], "other")
+
 func test_unknown_op_is_loud_but_safe() -> void:
 	var res := EventEffects.apply("frobnicate:9", s, data)
 	assert_eq(res.size(), 0)
