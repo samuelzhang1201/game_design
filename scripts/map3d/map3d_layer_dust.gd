@@ -268,7 +268,11 @@ func _light(h: float) -> void:
 	_mat.set_shader_parameter("drift_m", (_wind.direction() if _wind != null else Vector2.RIGHT) * h)
 	if _sun != null and _sun.is_inside_tree():
 		_mat.set_shader_parameter("sun_to", _sun.global_basis.z)
-		_mat.set_shader_parameter("sun_color", _sun.light_color.srgb_to_linear() * (_sun.light_energy / maxf(_sun.day_energy, 0.01)))
+		# beside the day's light: the puffs' own colours are as seen by day, so only dusk tints them
+		var now := _sun.light_color.srgb_to_linear()
+		var day := _sun.day_color.srgb_to_linear()
+		_mat.set_shader_parameter("sun_color", Vector3(now.r / maxf(day.r, 0.01), now.g / maxf(day.g, 0.01), now.b / maxf(day.b, 0.01))
+			* (_sun.light_energy / maxf(_sun.day_energy, 0.01)))
 
 
 ## A 0..1 seed from a column and its puff's count (the same dust every run).

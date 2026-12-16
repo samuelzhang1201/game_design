@@ -9,12 +9,12 @@ extends Resource
 @export_range(0.0, 1.0) var road := 1.0
 ## How much each ground texture gives, IN THE ORDER of its Terrain3D id (tools/map3d/
 ## build_terrain.gd TEXTURES; Terrain3D frees its own list of names once it draws): bare earth
-## whole, stubble and corn less, grass and the woods' floor half.
+## whole, stubble and corn less, grass and the woods' floor about half.
 @export var by_texture: Dictionary[String, float] = {
-	"p3_rock_face": 0.6, "g2_meadow_a": 0.5, "dry_decay_leaves": 0.5, "dirt_floor": 1.0,
-	"aerial_upland": 0.65, "excavated_soil_wall": 1.0, "sand_03": 0.9, "aerial_canopy": 0.5,
-	"p2_snow": 0.7, "g2_crop_a": 0.75, "g2_meadow_b": 0.5, "g2_meadow_c": 0.5,
-	"g2_upturf_a": 0.5, "g2_upturf_b": 0.5, "g2_crop_b": 0.75, "p2_scree": 0.7, "p2_ridge": 0.65}
+	"p3_rock_face": 0.6, "g2_meadow_a": 0.55, "dry_decay_leaves": 0.55, "dirt_floor": 1.0,
+	"aerial_upland": 0.65, "excavated_soil_wall": 1.0, "sand_03": 0.9, "aerial_canopy": 0.55,
+	"p2_snow": 0.7, "g2_crop_a": 0.85, "g2_meadow_b": 0.55, "g2_meadow_c": 0.55,
+	"g2_upturf_a": 0.55, "g2_upturf_b": 0.55, "g2_crop_b": 0.85, "p2_scree": 0.7, "p2_ridge": 0.65}
 ## The share of it left on ground wet through or deep in mud.
 @export_range(0.0, 1.0) var wet_share := 0.04
 ## How much lying snow gives, whatever is under it.
@@ -23,7 +23,7 @@ extends Resource
 ## The texture that is snow the year round.
 const SNOW_TEXTURE := "p2_snow"
 ## A ground with no terrain to read (a map not built): grass.
-const PLAIN := 0.5
+const PLAIN := 0.55
 
 var _ctx: Map3DContext
 var _weather: Map3DLayerWeather

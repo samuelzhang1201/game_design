@@ -12,19 +12,19 @@ render_mode unshaded, cull_disabled, blend_mix, depth_draw_never, shadows_disabl
 // tiling noise, light where a billow stands out
 uniform sampler2D billows : hint_default_white, filter_linear_mipmap, repeat_enable;
 // how much of the noise one puff wears, and how far it rolls over its life
-uniform float billow_scale = 0.32;
+uniform float billow_scale = 0.19;
 uniform float billow_roll = 0.2;
 // how ragged the puff's edge is (0 a round disc)
-uniform float ragged : hint_range(0.0, 2.0) = 1.1;
+uniform float ragged : hint_range(0.0, 2.0) = 0.85;
 // its side toward the sun and its side away: earth's, and snow's
-uniform vec4 earth_lit : source_color = vec4(0.71, 0.63, 0.5, 1.0);
-uniform vec4 earth_shade : source_color = vec4(0.48, 0.4, 0.29, 1.0);
+uniform vec4 earth_lit : source_color = vec4(0.69, 0.6, 0.465, 1.0);
+uniform vec4 earth_shade : source_color = vec4(0.43, 0.355, 0.255, 1.0);
 uniform vec4 snow_lit : source_color = vec4(0.89, 0.91, 0.94, 1.0);
 uniform vec4 snow_shade : source_color = vec4(0.7, 0.75, 0.82, 1.0);
 // how hard the sun's side parts from the other
 uniform float relief = 2.6;
-uniform float feet_opacity : hint_range(0.0, 1.0) = 0.5;
-uniform float cloud_opacity : hint_range(0.0, 1.0) = 0.5;
+uniform float feet_opacity : hint_range(0.0, 1.0) = 0.62;
+uniform float cloud_opacity : hint_range(0.0, 1.0) = 0.7;
 // the share of its life it takes to rise in (a puff never pops in)
 uniform float rise_in : hint_range(0.0, 1.0) = 0.06;
 // its size at birth and at the end of its life, shares of its scale
