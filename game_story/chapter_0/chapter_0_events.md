@@ -1,6 +1,6 @@
 # Chapter 0 — The Bond of the Louthton
 
-Status: Built — the 21 entries below are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design doc: `docs/design/CHAPTER_0.md`.
+Status: Built — the 21 beats below and their eight variants (C0-06P, C0-12P, C0-13K, C0-14P, C0-14L, C0-14LH, C0-15P, C0-16P) are live (`data/story/chapter_events.csv`, `data/story/chapter_event_choices.csv`, `data/story/chapter_branches.csv`, `EventSystem`). Design doc: `docs/design/CHAPTER_0.md`.
 
 **This file is loaded at runtime.** `StorySource` reads each `### C0-NN` heading — the title after the `·` and the prose after the `**Scene:**` label on the Trigger line — and the game shows both verbatim. Keep the headings and the labels intact. The `**Choices:**` line is design description only; the implemented choices are the CSV's.
 
@@ -22,20 +22,20 @@ A tick is a month of 30 days (`Calendar`). The reign opens in **Spring, Year 1**
 | 2 | Spring 31 | C0-02 The Brotherhood of the Sheaf |
 | 3 | Spring 61 | C0-03S/L/A or C0-04S/A — the path taken |
 | 4 | Summer 1 | C0-05 The Ledger |
-| 5 | Summer 31 | C0-06 The Duke's Offer — the bond is set |
+| 5 | Summer 31 | C0-06 The Duke's Offer (or C0-06P) — the bond is set |
 | 6 | Summer 61 | C0-07 The Hungry Gap |
 | 7 | Autumn 1 | C0-08 The Weavers' Charter *or* C0-08S The Prisoner |
 | 8 | Autumn 31 | C0-09 The Northern Betrothal |
 | 9 | Autumn 61 | C0-11H/C0-11T Harvest Day — **or** C0-10 The Withheld Grain, if the Warden kept the keys |
-| 10 | Winter 1 | C0-12 The Last Reckoning (Harvest Day, if the carts were held) |
-| 11 | Winter 31 | the ending (C0-12, if the carts were held) |
+| 10 | Winter 1 | C0-12 The Last Reckoning or C0-12P (Harvest Day, if the carts were held) |
+| 11 | Winter 31 | the ending (C0-12 or C0-12P, if the carts were held) |
 | 12 | Winter 61 | the ending, on the long road |
 
 Obstruction costs a month: hold the king's tax carts and every beat after it lands a month later, and the year is read out in the first week of winter instead of on the threshing floor. The two shortcuts through C0-03 that never open the ledger (burning it, leaving it in Quill's box) wait two months instead of one, so the chapter keeps its calendar whichever way it is played.
 
 ## The bond
 
-C0-06 puts four numbers on the table. They are checked once, in C0-12's branch, against the state the player actually has:
+C0-06 puts four numbers on the table. They are checked once, in the last reckoning's branch, against the state the player actually has:
 
 | | condition | why it is the lesson |
 |---|---|---|
@@ -114,13 +114,18 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 
 **Choices:** ① Keep the wardenship — and show me a better ledger next autumn. ② The granaries answer to the crown from today — twelve hundred gold to install the crown's own officers. ③ Half the keys — the Steward holds the other half.
 
+### C0-06P · The Duke's Offer — `chapter · template`
+**Trigger:** chained from C0-05, the book read to the council. **Scene:** The book is still on the table when your half-brother asks for the floor, and he gets it, because he always does. This room has heard both columns read aloud, and nobody looks at him while he speaks. He makes the offer all the same, in the same warm voice, with the same open palm: he has held the valley's granary keys since the northern war and he proposes to go on holding them. Let him, or take them back and prove by next autumn's harvest that the crown counts better than he does: a full treasury, full stores, a quiet valley and a fed one. The Chancellor does not speak. The Steward speaks for him, and says that he keeps his chair until the harvest is counted, because nobody else can read his entries, and not a day longer. The council writes the four figures down. Malvern, who can barely hold the pen, writes them down twice.
+
+**Choices:** the three of C0-06. Leaving him the keys now costs legitimacy: the council has heard what he did with them.
+
 ### C0-07 · The Hungry Gap — `chapter · template`
 **Trigger:** chained from C0-06, the last weeks before the harvest. **Scene:** The corn is standing and green and six weeks off, and this is the stretch of the year the valley calls the gap: last autumn's grain eaten, this autumn's not yet cut, and two hungry winters behind them with nothing put by. A letter comes up from the Louthton in a schoolroom hand. It does not ask for alms. It asks for six thousand out of the crown's stores to be carried down and handed out in the mill yards, and promises it back out of the harvest with a tenth on top. The Steward says the part that matters in one sentence: a valley that cannot stand up cannot cut its own corn, and a field left standing in October is worth nothing to anybody.
 
 **Choices:** ① Open the stores — a valley that cannot stand cannot reap. ② They may buy it at the market price. ③ The stores are the crown's.
 
 ### C0-08 · The Weavers' Charter — `chapter · template`
-**Trigger:** chained from C0-07, Cassian at liberty. **Scene:** They come up the road in their own clothes and wait to be announced, which is new. The petition is a yard of parchment carrying two hundred and eleven marks — signatures, thumbprints, and a great many careful crosses — and it asks for something duller and more dangerous than bread: a charter. Let the millers and weavers of the Louthton hold their pooled grain as a chartered guild, under the crown's seal, with a warehouse and a book anyone may read. Granting it fixes the valley's trade in a season. It also says, in front of the whole court and in writing, that the Warden could not keep his own valley fed.
+**Trigger:** chained from C0-07, Cassian at liberty. **Scene:** They come up the road in their own clothes and wait to be announced, which is new. The petition is a yard of parchment carrying two hundred and eleven marks — signatures, thumbprints, and a great many careful crosses — and it asks for something duller and more dangerous than bread: a charter. Let the millers and weavers of the Louthton hold their pooled grain as a chartered guild, under the crown's seal, with a warehouse and a book anyone may read. Granting it fixes the valley's trade in a season. It also says, in front of the whole court and in writing, that your brother could not keep the valley fed.
 
 **Choices:** ① Grant the charter. ② A charter, and a tenth of it to the crown. ③ Refuse — they are a society, not a guild.
 
@@ -152,15 +157,40 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 ### C0-12 · The Last Reckoning — `chapter · template`
 **Trigger:** chained from C0-11, the first month of winter. **Scene:** He comes to you privately, which he has not done since you were boys. There is one candle on the table between you, and his hand with the ring on it lies beside it, not quite still. He does not deny the arithmetic, whether or not you have ever read it. He says — and this is the part you will remember — that he took the valley's grain because somebody had to feed the valley through your father's war, that he sold it because coin keeps and grain does not, and that if that book is ever put on the council table you will be right — and his son, who is seventeen and standing in the corridor outside, will inherit the grudge along with nothing else.
 
-**Choices:** ① Put it on the table in the morning. ② Settle it between us — fifteen hundred gold and his resignation. ③ There is nothing left to settle.
+**Choices:** ① Put it on the table in the morning (the Chancellor is gone before it gets there). ② Settle it between us — fifteen hundred gold and his resignation. ③ There is nothing left to settle.
+
+### C0-12P · The Last Reckoning — `chapter · template`
+**Trigger:** chained from C0-11, the book already known: read to the council (C0-05) or sent round the valley (C0-10). **Scene:** The harvest is counted, and so are the Chancellor's days. His boxes stand packed at the foot of the back stair, and when this evening's business is done he goes with them. Your brother comes to you privately, which he has not done since you were boys. There is one candle on the table between you and the book beside it, shut, because neither of you needs to open it. He says that he took the valley's grain because somebody had to feed the valley through your father's war, and that he sold it because coin keeps and grain does not. He does not ask for your silence; there is nobody left to keep it from. He asks what you mean to do with him. His son, who is seventeen, is standing in the corridor outside, where he can hear the answer.
+
+**Choices:** ① You will answer for it before the council. ② Resign, and keep your lands. ③ Say nothing. No silver is offered, for there is nothing left to hush. Whatever the king answers, the Chancellor has lost his seat.
 
 ### C0-13 · A Just Beginning — `chapter · template`
-**Trigger:** ending, the bond kept and the ledger shown. **Scene:** The book goes down the long table hand to hand and nobody speaks. The Warden sits very straight while it passes him, and when it reaches the end of the table he takes off the chain of his office and sets it on the oak himself, which spares everyone the guards. The Chancellor is taken from the hall before noon. In the valley they toll the mill bells for an hour and nobody can say who started it. By the door, half in the shadow of a pillar, your brother's son watches you with a still, cold, careful face, and says nothing at all, and remembers everything.
+**Trigger:** ending, the bond kept and the ledger shown. **Scene:** The book goes down the long table hand to hand and nobody speaks. The Warden sits very straight while it passes him, and when it reaches the end of the table he takes off the chain of his office and sets it on the oak himself, which spares everyone the guards. Aldwin Reeve's chair is empty already. In the valley they toll the mill bells for an hour and nobody can say who started it. By the door, half in the shadow of a pillar, your brother's son watches you with a still, cold, careful face, and says nothing at all, and remembers everything.
+
+**Choices:** ① The reign goes on.
+
+### C0-13K · A Just Beginning — `chapter · template`
+**Trigger:** ending, the bond kept and the ledger shown, the crown already holding the keys. **Scene:** The book goes down the long table hand to hand and nobody speaks. Your brother sits very straight while it passes him. He has no chain of office to take off; the granaries have answered to the crown since the summer. What he has left is a chair at this table, and when the book reaches the end of it he stands up, lifts the chair, and sets it against the wall himself, which spares everyone the guards. Aldwin Reeve's chair is empty already. In the valley they toll the mill bells for an hour and nobody can say who started it. By the door, half in the shadow of a pillar, your brother's son watches you with a still, cold, careful face, and says nothing at all, and remembers everything.
 
 **Choices:** ① The reign goes on.
 
 ### C0-14 · The Compromising King — `chapter · template`
-**Trigger:** ending, the bond kept, the truth buried. **Scene:** It is done quietly and it is done well. The Warden retires to his estates in good health and better standing, the valley is fed, the accounts balance, and the winter passes without a single hard word. In the last week of it a woman from the Louthton comes up with the guild's book to be sealed, and Cassian walks in behind her, and he looks at you for a long moment across an almost empty hall before he asks the only question he has ever asked you: whether the men who did it are still in the room. You seal the book. He thanks you for the book.
+**Trigger:** ending, the bond kept, the truth buried. **Scene:** It is done quietly and it is done well. Your brother retires to his estates in good health and better standing, the valley is fed, the accounts balance, and the winter passes without a single hard word. In the last week of it a woman from the Louthton comes up with the guild's book to be sealed, and Cassian walks in behind her, and he looks at you for a long moment across an almost empty hall before he asks the only question he has ever asked you: whether the men who did it are still in the room. You seal the book. He thanks you for the book.
+
+**Choices:** ① The reign goes on.
+
+### C0-14P · The Compromising King — `chapter · template`
+**Trigger:** ending, the bond kept, the book known and Tomas let go. **Scene:** Everyone in the hall knows, and by midwinter everyone in the hall has agreed to have forgotten. Your brother goes home to his estates with his lands and his health, and the men who heard the figures ride out with him as far as the bridge and ask after his horses. Nobody says the word grain to him, or to you. In the last week of the winter a woman from the Louthton comes up with the guild's book to be sealed, and Cassian walks in behind her. He looks down the long table from face to face, taking his time, and he does not ask his question, because he can see that they have all been asked already. You seal the book. He thanks you for the book.
+
+**Choices:** ① The reign goes on.
+
+### C0-14L · The Compromising King — `chapter · template`
+**Trigger:** ending, the bond kept, no charter granted. Wins over C0-14P. **Scene:** Your brother goes home to his estates before the roads close, in good health, and the accounts balance, and the winter passes without a single hard word. In the last week of it a woman from the Louthton comes up alone. She is the widow who keeps the Brotherhood's list: every household they fed, and what each is owed. It came up to the crown with the petition in the autumn, and the petition was answered, and the list was never sent back. She does not ask about the charter. She asks for the list. You have it found and brought to her, and she counts the pages standing up, in an almost empty hall, before she thanks you for it.
+
+**Choices:** ① The reign goes on.
+
+### C0-14LH · The Compromising King — `chapter · template`
+**Trigger:** ending, the bond kept, no charter granted, Cassian held. **Scene:** Your brother goes home to his estates before the roads close, in good health, and the accounts balance, and the winter passes without a single hard word. In the last week of it a woman from the Louthton comes up alone. She is the widow who keeps the Brotherhood's accounts, and she has come for the list that Cassian wrote in your cells: every household they fed, and what each is owed. You have it found and brought to her, and she counts the pages standing up, in an almost empty hall. Then she asks for Cassian. She does not raise her voice, and she does not say in what condition she expects to find him. You tell her that the crown has not finished with him. She thanks you for the list.
 
 **Choices:** ① The reign goes on.
 
@@ -169,8 +199,18 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 
 **Choices:** ① The reign goes on.
 
+### C0-15P · The Iron Crown — `chapter · template`
+**Trigger:** ending, the bond kept from behind a line of spears, the book on the council table. **Scene:** The figures are beautiful, and so the book is heard. It goes down the long table hand to hand, and your brother sits through it with his hands folded, and when it is done he asks, quite courteously, which of the two of you burned the mills. Nobody finds an answer, and nobody asks for the book again. The mills are rebuilt in stone at the crown's expense, the tax grain comes in on the day it is due, and the valley is as quiet as a church. Your column rides through Wickleby in the spring and not one door opens; a child watches it from behind a half-shut shutter and is pulled back by the shoulder. On the wall of the rebuilt counting-house somebody has scratched out the bound sheaf, and beside it, low down where a man would have to kneel to cut it, somebody else has scratched a new one.
+
+**Choices:** ① The reign goes on.
+
 ### C0-16 · The Empty Winter — `chapter · template`
-**Trigger:** ending, the bond broken. **Scene:** The bond was four figures and you are short. It is not a catastrophe and nobody says a word about it, which is worse: the council simply stops bringing you things. In the last week of the year three riders go out from the Warden's town house in the snow under lantern light, each with a different lord's colours on the saddle cloth, and an upper window stays lit long after the horses are gone. Malvern, who can no longer come down to the hall, sends word that you should sleep in the keep this winter and not the lodge.
+**Trigger:** ending, the bond broken. **Scene:** The bond was four figures and you are short. It is not a catastrophe and nobody says a word about it, which is worse: the council simply stops bringing you things. In the last week of the year three riders go out from your brother's town house in the snow under lantern light, each with a different lord's colours on the saddle cloth, and an upper window stays lit long after the horses are gone. Malvern, who can no longer come down to the hall, sends word that you should sleep in the keep this winter and not the lodge.
+
+**Choices:** ① The reign goes on.
+
+### C0-16P · The Empty Winter — `chapter · template`
+**Trigger:** ending, the bond broken, the book on the council table. **Scene:** The book goes down the long table, and then the four figures go down after it, and the council looks longer at the figures. A king who could keep his own count, somebody says at the far end, might be let to judge another man's. Your brother is not made to answer. The judgment is put off until the thaw, which is how a council says no, and after that they simply stop bringing you things. In the last week of the year three riders go out from his town house in the snow under lantern light, each with a different lord's colours on the saddle cloth, and an upper window stays lit long after the horses are gone. Malvern, who can no longer come down to the hall, sends word that you should sleep in the keep this winter and not the lodge.
 
 **Choices:** ① The reign goes on.
 
@@ -194,10 +234,25 @@ Places are the pack's own: **Bineterston Department**, the small grain-and-river
 | | `always` | C0-11T |
 | `c0_br_harvest` | `flag=c0_seed_lent` | C0-11H |
 | | `always` | C0-11T |
-| `c0_br_ending` | bond kept **and** `flag=c0_path_suppress` | C0-15 The Iron Crown |
+| `c0_br_offer` | `flag=c0_ledger_public` | C0-06P |
+| | `always` | C0-06 |
+| `c0_br_reckoning` | `flag=c0_ledger_public` | C0-12P |
+| | `flag=c0_ledger_shown` | C0-12P |
+| | `always` | C0-12 |
+| `c0_br_ending` (C0-12, C0-12P ①) | bond kept **and** `flag=c0_path_suppress` **and** `flag=c0_ledger_shown` | C0-15P The Iron Crown |
+| | bond kept **and** `flag=c0_path_suppress` | C0-15 The Iron Crown |
+| | bond kept **and** `flag=c0_ledger_shown` **and** `flag=c0_warden_crown` | C0-13K A Just Beginning |
 | | bond kept **and** `flag=c0_ledger_shown` | C0-13 A Just Beginning |
+| | bond kept, no charter **and** `flag=c0_cassian_held` | C0-14LH The Compromising King |
+| | bond kept, no charter | C0-14L The Compromising King |
 | | bond kept | C0-14 The Compromising King |
+| | `flag=c0_ledger_shown` | C0-16P The Empty Winter |
 | | `always` | C0-16 The Empty Winter |
+| `c0_br_spared` (C0-12P ② ③) | bond kept **and** `flag=c0_path_suppress` | C0-15 |
+| | bond kept, no charter **and** `flag=c0_cassian_held` | C0-14LH |
+| | bond kept, no charter | C0-14L |
+| | bond kept | C0-14P The Compromising King |
+| | `always` | C0-16 |
 
 Repression is checked before the ledger on purpose: burning the mills cannot be redeemed by producing the truth afterwards.
 
@@ -205,11 +260,11 @@ Repression is checked before the ledger on purpose: burning the mills cannot be 
 
 ## Paths
 
-Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **140,670 distinct paths**, every one of the 21 beats reached, every one of the four endings reached, no beat that leads nowhere and no beat that can have every choice gated off.
+Walked exhaustively by `tests/kernel/test_chapter_zero.gd`, twice over — once with the year's four figures kept and once with them lost: **140,670 distinct paths**, every one of the 21 beats and the eight variants reached, every ending reached, no path on which a scene states what that path denies (`docs/design/PROLOGUE_ACTS.md` §3.6), no beat that leads nowhere and no beat that can have every choice gated off.
 
 ## What the chapter leaves behind
 
-Every flag the chapter sets, and who may read it. The four the chain reads itself are marked; the rest are the record of what the player did, for chapter 1, for the random pool (`trigger: flag=...`) and for the endings' own prose.
+Every flag the chapter sets, and who may read it. The ones the chain reads itself are marked; the rest are the record of what the player did, for chapter 1, for the random pool (`trigger: flag=...`) and for the endings' own prose.
 
 | flag | set by | meaning |
 |---|---|---|
@@ -219,20 +274,20 @@ Every flag the chapter sets, and who may read it. The four the chain reads itsel
 | `c0_hall_searched` | C0-02 ④ | **read by `c0_br_guard`** — the captain emptied the room first |
 | `c0_ledger_held` | C0-03S ②, C0-03L, C0-03A ②, C0-04S, C0-04A | **read by three choices' `requires`** — the king has the book |
 | `c0_ledger_burned` / `c0_ledger_quill` | C0-03S ①, C0-03A ① | the two roads that never open it |
-| `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | what was done with the truth in summer |
-| `c0_cassian_held` | C0-04S ② | **read by `c0_br_charter`** — the preacher is in the cells |
+| `c0_ledger_public` / `c0_ledger_secret` / `c0_ysolde_told` | C0-05 | **the first is read by `c0_br_offer` and `c0_br_reckoning`** — what was done with the truth in summer |
+| `c0_cassian_held` | C0-04S ②, cleared by C0-08S ① | **read by `c0_br_charter`, `c0_br_ending`, `c0_br_spared` and EV-10** — the preacher is in the cells |
 | `c0_attempt` | C0-04A | someone paid for a knife |
-| `c0_warden_tomas` | C0-06 ① | **read by `c0_br_tax`** — the granary keys stayed in his hand |
-| `c0_warden_crown` / `c0_warden_split` | C0-06 ②③ | who holds them instead |
+| `c0_warden_tomas` | C0-06 ①, C0-06P ① | **read by `c0_br_tax`** — the granary keys stayed in his hand |
+| `c0_warden_crown` / `c0_warden_split` | C0-06 ②③, C0-06P ②③ | **the first is read by `c0_br_ending`** — who holds them instead |
 | `c0_seed_lent` | C0-07 ① | **read by `c0_br_harvest` and `c0_br_tax`** — the valley was fed through the gap |
-| `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | the Louthton weavers hold a crown charter |
+| `c0_charter` / `c0_charter_tithe` | C0-08, C0-08S | **read by `c0_br_ending` and `c0_br_spared`** — the Louthton weavers hold a crown charter |
 | `c0_martyr` | C0-08S ③ | a preacher was tried for preaching |
 | `c0_betrothal` / `c0_betrothal_refused` | C0-09 ①② | what was done with the king's cousin |
 | `c0_smuggling_cut` | C0-09 ③ | the northern grain road is closed |
-| `c0_ledger_shown` | C0-10 ③, C0-12 ① | **read by `c0_br_ending`** — the book was read out |
+| `c0_ledger_shown` | C0-10 ③, C0-12 ①, C0-12P ① | **read by `c0_br_reckoning` and `c0_br_ending`** — the book was read out |
 | `c0_ledger_sold` | C0-12 ② | it was sold back for silence |
 | `c0_end_just` / `c0_end_compromise` / `c0_end_iron` / `c0_end_winter` | the endings | which one was reached |
-| `aymer_resentful` | C0-13 | the Warden's son saw his father broken in open council |
-| `tomas_retired` | C0-14 | he went quietly, with his lands and his health |
+| `aymer_resentful` | C0-13, C0-13K | the Warden's son saw his father broken in open council |
+| `tomas_retired` | C0-14, C0-14P, C0-14L, C0-14LH | he went quietly, with his lands and his health |
 | `brotherhood_underground` | C0-15 | the Sheaf went under the floorboards |
 | `coup_pending` | C0-16 | three riders, three colours, one lit window |

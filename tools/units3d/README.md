@@ -17,6 +17,7 @@ older layout.
 | commander (a figure, not an arm) | `assets/3D/units/commander/commander.glb` | `commander_arp/` |
 | royal regiment (the king) | `assets/3D/units/royal/` | `royal_install/` |
 | courier | `assets/3D/units/courier/courier.glb` | model: `courier/` (`build.py` is the one command); rig and clips: `courier_rig/` |
+| spy (rides as a courier) | `assets/3D/units/spy/spy.glb` | `spy_arp/` |
 | king and field camp | the camp scenes | `king_camp/` |
 
 Shared by several arms:
