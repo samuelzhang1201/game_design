@@ -7,12 +7,12 @@ extends RefCounted
 ## under every line; the roads (a bridge over the water, under every border);
 ## the MANORS cell edges; the realm band, the seams, the kingdom border's pale
 ## halo, its ink, the hovered kingdom's outline, the clicked province's gold;
-## then the CLOUDS — over the lines, under the settlement rings — then the
+## then the march's DUST, then the CLOUDS — over the lines, under the settlement rings — then the
 ## rings by tier from RING_BASE up, and the gold selection ring over all.
 const SEA := -1
 const RIVERS := 0
 ## The aprons at the houses' feet (Map3DLayerAprons): its own row below the sea,
-## so it never ties with the rivers or the march dust (equal-priority transparents
+## so it never ties with the rivers (equal-priority transparents
 ## sort by distance and would flip as the camera moves); under the roads too.
 const APRONS := -2
 const ROADS := 1
@@ -38,8 +38,12 @@ const KINGDOM_HALO := 5
 const KINGDOMS := 6
 const HOVER := 7
 const SELECTION := 8
-const CLOUDS := 9
+## The dust a march raises (Map3DLayerDust), in the air over the ground and its lines — and over
+## every see-through pass a figure wears (the tunic's unit_realm_tint*.tres, the shade at its
+## feet): under one of them it would veil the body and leave the tunic bright.
+const DUST := 9
+const CLOUDS := 10
 ## The lowest ring tier; the tiers (village lowest, capital highest — see
 ## Map3DLayerSettlements.build) and then the selection ring count up from here,
 ## one step each (data/screens/map3d/map3d_settlements.csv's groups).
-const RING_BASE := 10
+const RING_BASE := 11

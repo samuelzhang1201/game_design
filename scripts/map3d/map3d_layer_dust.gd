@@ -1,181 +1,278 @@
 class_name Map3DLayerDust
 extends Node3D
-## MARCH DUST (去掉行军后的地面印记，改成扬起的一串灰尘 —
-## 短距离，持续一天左右; node World/Dust): a marching column raises a short
-## string of dust behind it — soft puffs (march_dust.gdshader, its look
-## scenes/map3d/materials/march_dust.tres) that swell, climb and thin out over
-## the material's `life_days` of GAME time, so a paused clock holds them and a
-## 4x clock clears them four times as fast. Puffs rise only while a piece is
-## drawn WALKING (Map3DLayerUnits.shown_positions moved this frame) and the
-## clock runs; the string is at most `tail_share` piece-heights long — farther
-## behind the head a puff fades out (fade_behind). A piece is one world size at
-## every zoom (Map3DUnits.height_m), so every size here is a share of it; far
-## out the dust trails a regiment's flat counter the same. Presentation
-## only: nothing is saved or read by the kernel. Never the session. All
-## puffs are ONE MultiMesh of camera-facing quads, `max_puffs` at most.
+## MARCH DUST (node World/Dust): a marching column raises dust — small puffs at every figure's
+## feet that join into a cloud from behind its rear rank, widening, drifting down the one wind
+## and thinning out. Puffs rise by the metres WALKED (Map3DLayerUnits.shown_positions), on the
+## ground that gives them (Map3DDustGround), only while the clock runs.
+##
+## A column has one number, its `run`: the metres it has walked, or, while it stands, the time at
+## the rate that ends a whole tail in `settle_days`. A puff's age is the run since it rose over
+## its tail, so the cloud is one shape behind slow guns and fast horse and at every clock speed,
+## a paused clock holds it and a halted column's settles. A puff is written ONCE, when it rises;
+## march_dust.gdshader ages it from the run. Each column is a MultiMesh of its own with its true
+## bounds (the engine sorts columns and skips those off screen), its puffs in the order they rose,
+## read the other way when the camera stands before it, so the far ones are drawn first.
+##
+## A piece is one world size at every zoom (Map3DUnits.height_m), so every size here is a share
+## of it. Presentation only: nothing is saved or read by the kernel. Never the session.
 
 const MATERIAL := preload("res://scenes/map3d/materials/march_dust.tres")
+## One puff in the MultiMesh's buffer: a 3x4 transform, a colour, the custom data.
+const STRIDE := 20
 
 ## Raise dust at all.
 @export var dust_on := true
-## A puff every this share of a piece's height walked.
-@export var step_share := 0.35
-## The string's length behind the column, piece heights; it fades over its last half.
+## A row of puffs every this share of a piece's height walked.
+@export var step_share := 0.16
+## The days a halted column's dust takes to settle.
+@export var settle_days := 0.5
+## How much each arm raises (army_art.csv pieces); `foot_share` the rest.
+@export var arm_share: Dictionary[String, float] = {"cavalry": 1.0, "royal": 1.0, "artillery": 1.0}
+@export var foot_share := 0.8
+## What the ground and the weather let rise.
+@export var ground: Map3DDustGround
+
+@export_group("Feet")
+## How long a puff at the feet lasts (piece heights walked), its size, and how far it strays.
+@export var feet_tail := 1.6
+@export var feet_size := 0.22
+@export var feet_spread := 0.1
+
+@export_group("Cloud")
+## The same for the cloud behind the rear rank, and how far behind it rises.
 @export var tail_share := 4.0
-## A puff's size, a share of a piece's height (each varies ±`size_jitter`).
-@export var size_share := 0.8
+@export var cloud_size := 0.7
+@export var cloud_back := 0.2
+## A puff of it to every this much of the column's width (at least one), `cloud_most` at most.
+@export var cloud_across := 0.8
+@export var cloud_most := 3
+
+@export_group("")
+## A puff's size varies by this share either way.
 @export var size_jitter := 0.3
-## How far either side of the column's line a puff rises, a share of a piece's height.
-@export var spread_share := 0.5
-## How far behind the column's middle a puff rises (its rear ranks), a share of a piece's height.
-@export var back_share := 1.0
-## The most puffs drawn at once (the MultiMesh's capacity).
-@export var max_puffs := 600
 
 var ctx: Map3DContext
 var _units: Map3DLayerUnits
+var _wind: Map3DLayerWind
+var _sun: Map3DSun
 var _mat: ShaderMaterial
-var _mmi: MultiMeshInstance3D
-## code -> {puffs: Array of [xz, born, seed, along], walked: metres, last: xz, emitted: metres walked at the last puff}
+var _quad: QuadMesh
+## code -> {node, run, last: xz, walked_on: the run the last row rose at, rows: [{run, at, cloud, feet}]}
 var _cols: Dictionary = {}
 var _last_now := -1.0
+var _writes := 0
 
 
-func bind(p_ctx: Map3DContext) -> void:
+func bind(p_ctx: Map3DContext, weather: Map3DLayerWeather = null) -> void:
 	ctx = p_ctx
 	_units = get_node_or_null("../Units") as Map3DLayerUnits
+	_wind = get_node_or_null("../Wind") as Map3DLayerWind
+	_sun = get_node_or_null("../Sun") as Map3DSun
+	if ground == null:
+		ground = Map3DDustGround.new()
+	ground.bind(ctx, weather)
 	_mat = MATERIAL.duplicate() as ShaderMaterial
-	if _mmi == null:
-		_mmi = MultiMeshInstance3D.new()
-		_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_mmi.extra_cull_margin = 16384.0
-		add_child(_mmi)  # no owner: never saved into the authored scene
-	var quad := QuadMesh.new()
-	quad.material = _mat
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = quad
-	mm.instance_count = max_puffs
-	mm.visible_instance_count = 0
-	_mmi.multimesh = mm
+	_quad = QuadMesh.new()
+	_quad.material = _mat
 	clear()
 
 
-## Clear air (a new game, a load).
+## Clear air (a new game, a load, the figures put away).
 func clear() -> void:
-	_cols.clear()
-	if _mmi != null:
-		_mmi.multimesh.visible_instance_count = 0
-
-
-## How many puffs are in the air — a test seam.
-func puff_count() -> int:
-	var n := 0
 	for code: String in _cols:
-		n += (_cols[code]["puffs"] as Array).size()
+		if _cols[code]["node"] != null:
+			(_cols[code]["node"] as Node).queue_free()
+	_cols.clear()
+
+
+## The look the puffs wear, with what the code sets on it.
+func material() -> ShaderMaterial: return _mat
+
+
+## Test seams: the puffs in the air ("" every column's), a column's run, and the buffers written so far.
+func puff_count(code := "") -> int:
+	var n := 0
+	for c: String in _cols:
+		if code == "" or c == code:
+			for row: Dictionary in _cols[c]["rows"]:
+				n += (row["cloud"].size() + (row["feet"].size() if _feet_hang(_cols[c], row) else 0)) / STRIDE
 	return n
-
-
-## A puff `behind` metres behind its column's head: whole within half the
-## `tail` length, gone at its end.
-static func fade_behind(behind: float, tail: float) -> float:
-	return 1.0 - smoothstep(tail * 0.5, tail, behind)
-
-
-## Whether a puff born on `born` still hangs in the air at `now` (game days),
-## `behind` metres behind its column's head.
-static func alive(born: float, now: float, life_days: float, behind: float, tail: float) -> bool:
-	return now - born < life_days and fade_behind(behind, tail) > 0.0
-
-
-## A 0..1 seed from a column and its puff's count (the same dust every run).
-static func seed_of(code: String, n: int) -> float:
-	return float(hash([code, n]) & 0xffff) / 65535.0
+func run_of(code: String) -> float: return float(_cols.get(code, {}).get("run", 0.0))
+func rows_of(code: String) -> Array: return _cols.get(code, {}).get("rows", [])
+func writes() -> int: return _writes
 
 
 ## Per FRAME, after the pieces have stepped.
 func step() -> void:
-	if ctx == null or _units == null or _mat == null:
+	if ctx == null or _units == null or _mat == null or not visible:
 		return
 	var st := ctx.state()
-	visible = dust_on and _units.shown
-	if not dust_on or st == null:
+	if not dust_on or st == null or not _units.shown:
+		clear()
 		return
 	var now := float(st.absolute_day()) + ctx.day_share()
-	if now < _last_now - 1.0:
-		clear()  # time ran back: a load
-	now = maxf(now, _last_now)
-	_last_now = now
+	if absf(now - _last_now) > 1.5:
+		clear()  # another day than the one this dust rose on: a load
+		_last_now = now
+	var days := maxf(now - _last_now, 0.0)
+	_last_now = maxf(now, _last_now)
 	var ref_m := Map3DGeometry.distance_for_bar(ctx.repo, ctx.meta, ctx.repo.bal("map3d_zoom_start_scale"), ctx.view_size.y)
 	var h := Map3DUnits.height_m(ctx.repo, ctx.repo.bal("map3d_fov_deg"), ctx.view_size.y, ref_m)
-	var running := ctx.clock_speed() > 0
-	var shown := _units.shown_positions()
-	for code: String in shown:
-		_walk(code, shown[code], h, running, now)
-	_forget(now, h)
-	_fill(h, now)
+	if ctx.clock_speed() > 0:
+		var shown := _units.shown_positions()
+		for code: String in shown:
+			_walk(code, shown[code], h)
+		for code: String in _cols.keys():
+			_settle(code, days, h)
+	_light(h)
 
 
-## A column's walk this frame: a puff every step_share × `h` of it.
-func _walk(code: String, xz: Vector2, h: float, running: bool, now: float) -> void:
-	if not _cols.has(code):
-		_cols[code] = {"puffs": [], "walked": 0.0, "last": xz, "emitted": -INF}
-	var col: Dictionary = _cols[code]
-	var d := (col["last"] as Vector2).distance_to(xz)
+## A column's walk this frame: a row of puffs every step_share × `h` of it.
+func _walk(code: String, xz: Vector2, h: float) -> void:
+	var col: Dictionary = _cols.get(code, {})
+	if col.is_empty():
+		_cols[code] = {"node": null, "run": 0.0, "last": xz, "rose": 0.0, "rows": [], "walks": false, "n": 0}
+		return
 	var from: Vector2 = col["last"]
+	var d := from.distance_to(xz)
 	col["last"] = xz
-	if not running or d < 0.01:
+	var piece := _units.built_piece(code)
+	# a jump (a frame's walk is metres) bridges nothing; a battle has its own bursts
+	col["walks"] = d >= 0.01 and d <= h * 2.0 and piece.get("layout", "") != "physical_groups"
+	if not col["walks"]:
 		return
-	if d > h * 2.0:
-		col["emitted"] = -INF  # it jumped (a frame's walk is metres): no dust bridging the gap
-		return
-	var walked := float(col["walked"])
+	var run := float(col["run"])
 	var step_m := maxf(h * step_share, 1.0)
-	var puffs: Array = col["puffs"]
-	var at := maxf(float(col["emitted"]) + step_m, walked)
-	while at <= walked + d:
-		var p := from.lerp(xz, (at - walked) / d)
-		var sd := seed_of(code, puffs.size() + int(at / step_m))
-		var ahead := (xz - from).normalized()
-		var side := ahead.orthogonal() * (sd - 0.5) * 2.0 * spread_share * h
-		puffs.append([p + side - ahead * back_share * h, now, sd, at])
-		col["emitted"] = at
-		at += step_m
-	col["walked"] = walked + d
+	var rose := maxf(float(col["rose"]), run - step_m)  # none owed for the time it stood
+	var ahead := (xz - from) / d
+	while rose + step_m <= run + d:
+		rose += step_m
+		_raise(code, col, piece, rose, xz - ahead * (run + d - rose), ahead, h)
+	col["rose"] = rose
+	col["run"] = run + d
 
 
-## Drop the puffs that have thinned away.
-func _forget(now: float, h: float) -> void:
-	var life := float(_mat.get_shader_parameter("life_days"))
-	for code: String in _cols.keys():
-		var col: Dictionary = _cols[code]
-		var keep: Array = []
-		for pf: Array in col["puffs"]:
-			if alive(float(pf[1]), now, life, float(col["walked"]) - float(pf[3]), tail_share * h):
-				keep.append(pf)
-		col["puffs"] = keep
-		if keep.is_empty() and not _units.shown_positions().has(code):
-			_cols.erase(code)  # a column no longer drawn, its dust settled
+## One row of puffs, risen when the column's run was `run` and its middle at `xz`.
+func _raise(code: String, col: Dictionary, piece: Dictionary, run: float, xz: Vector2, ahead: Vector2, h: float) -> void:
+	var dust := ground.at(xz)
+	dust.a *= arm_share.get(piece.get("footprint", ""), foot_share)
+	if dust.a <= 0.0:
+		return
+	dust = Color(dust.srgb_to_linear(), dust.a)
+	var n := int(col["n"])
+	col["n"] = n + 1
+	var feet := PackedFloat32Array()
+	var across := ahead.orthogonal()
+	var back := 0.0  # the rear rank and the two flanks, from the middle
+	var wide := Vector2.ZERO
+	var share := Map3DQuality.num(ctx.q(), "march_dust_feet")
+	var figs := Map3DUnitGround.figures(piece) if not piece.is_empty() else []
+	for i in figs.size():
+		var fig: Node3D = figs[i]
+		if not fig.is_inside_tree():
+			continue
+		var at := fig.global_position
+		var off := Vector2(at.x, at.z) - (col["last"] as Vector2)
+		back = minf(back, off.dot(ahead))
+		wide = Vector2(minf(wide.x, off.dot(across)), maxf(wide.y, off.dot(across)))
+		var sd := seed_of(code, n * 64 + i)
+		if fposmod(sd * 7.0, 1.0) >= share:
+			continue
+		var foot := xz + off + (across * (sd - 0.5) + ahead * (fposmod(sd * 13.0, 1.0) - 0.5)) * 2.0 * feet_spread * h
+		_puff(feet, Vector3(foot.x, at.y, foot.y), feet_size * h, feet_tail * h, run, sd, dust, 0.0)
+	var cloud := PackedFloat32Array()
+	var many := clampi(ceili((wide.y - wide.x) / maxf(cloud_across * h, 1.0)), 1, cloud_most)
+	for i in many:
+		var sd := seed_of(code, n * 64 + 60 + i)
+		var side := lerpf(wide.x, wide.y, (float(i) + sd) / float(many)) if many > 1 or wide.y > wide.x else (sd - 0.5) * h
+		var p := xz + ahead * (back - cloud_back * h) + across * side
+		_puff(cloud, Vector3(p.x, ctx.height_at(p), p.y), cloud_size * h, tail_share * h, run, sd, dust, 1.0)
+	(col["rows"] as Array).append({"run": run, "at": Vector3(xz.x, ctx.height_at(xz), xz.y), "cloud": cloud, "feet": feet, "h": h})
+	col["dirty"] = true
 
 
-## Every puff into the MultiMesh, newest first so the cap drops the oldest.
-func _fill(h: float, now: float) -> void:
-	var mm := _mmi.multimesh
-	var n := 0
-	for code: String in _cols:
-		var col: Dictionary = _cols[code]
-		var puffs: Array = col["puffs"]
-		for i in range(puffs.size() - 1, -1, -1):
-			if n >= max_puffs:
-				break
-			var pf: Array = puffs[i]
-			var xz: Vector2 = pf[0]
-			var size := h * size_share * (1.0 + (float(pf[2]) - 0.5) * 2.0 * size_jitter)
-			mm.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3.ONE * size),
-				Vector3(xz.x, ctx.height_at(xz), xz.y)))
-			mm.set_instance_custom_data(n, Color(float(pf[1]), float(pf[2]),
-				fade_behind(float(col["walked"]) - float(pf[3]), tail_share * h), 0.0))
-			n += 1
-	mm.visible_instance_count = n
-	_mat.set_shader_parameter("now_days", now)
+## One puff onto a buffer: its size and its tail (metres) are the transform's, its ground's
+## colour and how much rises the instance's, (run it rose at, seed, 1 the cloud's, 0) its data.
+func _puff(to: PackedFloat32Array, at: Vector3, size: float, tail: float, run: float, sd: float, dust: Color, cloud: float) -> void:
+	to.append_array([size * (1.0 + (sd - 0.5) * 2.0 * size_jitter), 0.0, 0.0, at.x, 0.0, tail, 0.0, at.y,
+		0.0, 0.0, 1.0, at.z, dust.r, dust.g, dust.b, dust.a, run, sd, cloud, 0.0])
+
+
+## Whether a row's feet puffs still hang.
+func _feet_hang(col: Dictionary, row: Dictionary) -> bool:
+	return float(col["run"]) - float(row["run"]) < feet_tail * float(row["h"])
+
+
+## A column's dust as it stands: the settled rows dropped, its buffer written anew if one rose.
+func _settle(code: String, days: float, h: float) -> void:
+	var col: Dictionary = _cols[code]
+	if not _units.shown_positions().has(code):
+		col["walks"] = false  # drawn no more: its dust settles where it hangs
+	if not col["walks"]:
+		col["run"] = float(col["run"]) + days * tail_share * h / maxf(settle_days, 0.01)
+	var rows: Array = col["rows"]
+	while not rows.is_empty() and float(col["run"]) - float(rows[0]["run"]) >= tail_share * float(rows[0]["h"]):
+		rows.pop_front()
+	var node := col["node"] as MultiMeshInstance3D
+	if rows.is_empty():
+		if node != null:
+			node.queue_free()
+			col["node"] = null
+		if not _units.shown_positions().has(code):
+			_cols.erase(code)
+		return
+	if col.get("dirty", false):
+		node = _write(col, h)
+		col["dirty"] = false
+	node.set_instance_shader_parameter("run", float(col["run"]))
+
+
+## The column's puffs into its MultiMesh, the far end of its trail first.
+func _write(col: Dictionary, h: float) -> MultiMeshInstance3D:
+	var rows: Array = col["rows"]
+	var node := col["node"] as MultiMeshInstance3D
+	if node == null:
+		node = MultiMeshInstance3D.new()
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.multimesh = MultiMesh.new()
+		node.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		node.multimesh.use_colors = true
+		node.multimesh.use_custom_data = true
+		node.multimesh.mesh = _quad
+		add_child(node)  # no owner: never saved into the authored scene
+		col["node"] = node
+	var eye := ctx.camera.global_position if ctx.camera != null and ctx.camera.is_inside_tree() else Vector3.ZERO
+	var first: Vector3 = rows[0]["at"]
+	var last: Vector3 = rows[-1]["at"]
+	var oldest_first := eye.distance_squared_to(first) >= eye.distance_squared_to(last)
+	var buffer := PackedFloat32Array()
+	var box := AABB(last, Vector3.ZERO)
+	for i in rows.size():
+		var row: Dictionary = rows[i if oldest_first else rows.size() - 1 - i]
+		box = box.expand(row["at"])
+		buffer.append_array(row["cloud"])
+		if _feet_hang(col, row):
+			buffer.append_array(row["feet"])
+	@warning_ignore("integer_division")  # whole puffs
+	var n := buffer.size() / STRIDE
+	if node.multimesh.instance_count != n:
+		node.multimesh.instance_count = n
+	node.multimesh.buffer = buffer
+	node.custom_aabb = box.grow(h * 4.0)  # the formation's reach, the drift and the swelling
+	_writes += 1
+	return node
+
+
+## The wind the dust drifts on and the sun that lights it.
+func _light(h: float) -> void:
+	if _cols.is_empty():
+		return
+	_mat.set_shader_parameter("drift_m", (_wind.direction() if _wind != null else Vector2.RIGHT) * h)
+	if _sun != null and _sun.is_inside_tree():
+		_mat.set_shader_parameter("sun_to", _sun.global_basis.z)
+		_mat.set_shader_parameter("sun_color", _sun.light_color.srgb_to_linear() * (_sun.light_energy / maxf(_sun.day_energy, 0.01)))
+
+
+## A 0..1 seed from a column and its puff's count (the same dust every run).
+static func seed_of(code: String, n: int) -> float:
+	return float(hash([code, n]) & 0xffff) / 65536.0

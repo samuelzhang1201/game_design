@@ -1,95 +1,284 @@
 extends GutTest
 const SuiteData := preload("res://tests/suite_data.gd")
-## The dust a marching column raises (扬起的一串灰尘，短距离，
-## 持续一天左右): puffs only while a piece walks and the clock runs, a short
-## string behind it, gone a day after.
+## The dust a marching column raises (Map3DLayerDust, Map3DDustGround): puffs by the metres walked,
+## at the figures' feet and behind the rear rank, one shape at every pace, held by a paused clock,
+## settled after a halt, and as much as the ground, the weather and the arm give.
 
 const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
 	"pack_px": [2560, 929], "sea_y": 5.0}
 
 
-## A units layer whose drawn spots the test sets.
+## A units layer whose drawn spots and pieces the test sets.
 @warning_ignore("missing_tool")
 class FakeUnits extends Map3DLayerUnits:
 	var pos: Dictionary = {}
+	var pieces: Dictionary = {}
 
-	func shown_positions() -> Dictionary:
-		return pos
+	func shown_positions() -> Dictionary: return pos
+	func built_piece(code: String) -> Dictionary: return pieces.get(code, {})
+
+
+## A weather whose look the test sets: (wet, mud, snow, overcast).
+class FakeWeather extends Map3DLayerWeather:
+	var now := Color(0, 0, 0, 0)
+
+	func look_at(_xz: Vector2) -> Color: return now
 
 
 var _s: GameState
 var _clock := 1
 var _share := 0.0
+var _ctx: Map3DContext
+var _dust: Map3DLayerDust
+var _units: FakeUnits
+var _weather: FakeWeather
+var _h := 0.0
 
 
-func _layer() -> Array:
+func before_each() -> void:
 	var repo := SuiteData.repo()
 	_s = SuiteData.campaign(repo, 42)
-	var ctx := Map3DContext.new(repo, WORLD)
-	ctx.view_size = Vector2(800, 450)
-	ctx.state_fn = func() -> GameState: return _s
-	ctx.clock_fn = func() -> int: return _clock
-	ctx.day_fn = func() -> float: return _share
+	_clock = 1
+	_share = 0.0
+	_ctx = Map3DContext.new(repo, WORLD)
+	_ctx.view_size = Vector2(800, 450)
+	_ctx.state_fn = func() -> GameState: return _s
+	_ctx.clock_fn = func() -> int: return _clock
+	_ctx.day_fn = func() -> float: return _share
+	_ctx.height_fn = func(_xz: Vector2) -> float: return 50.0
+	repo.routes = {}  # open country: no road, no water
+	repo.rivers = {}
 	var host := Node3D.new()
 	add_child_autofree(host)
-	var units := FakeUnits.new()
-	units.name = "Units"
-	host.add_child(units)
-	var dust := Map3DLayerDust.new()
-	host.add_child(dust)
-	dust.bind(ctx)
+	_units = FakeUnits.new()
+	_units.name = "Units"
+	_units.shown = true
+	host.add_child(_units)
+	_dust = Map3DLayerDust.new()
+	host.add_child(_dust)
+	_weather = FakeWeather.new()
+	_dust.bind(_ctx, _weather)
 	var ref_m := Map3DGeometry.distance_for_bar(repo, WORLD, repo.bal("map3d_zoom_start_scale"), 450.0)
-	var h := Map3DUnits.height_m(repo, repo.bal("map3d_fov_deg"), 450.0, ref_m)
-	return [dust, units, h]
+	_h = Map3DUnits.height_m(repo, repo.bal("map3d_fov_deg"), 450.0, ref_m)
 
 
-func test_a_puff_fades_over_the_strings_last_half() -> void:
-	assert_eq(Map3DLayerDust.fade_behind(0.0, 100.0), 1.0)
-	assert_eq(Map3DLayerDust.fade_behind(50.0, 100.0), 1.0, "whole over the first half")
-	assert_almost_eq(Map3DLayerDust.fade_behind(75.0, 100.0), 0.5, 0.0001)
-	assert_eq(Map3DLayerDust.fade_behind(100.0, 100.0), 0.0, "gone at its end")
-	assert_true(Map3DLayerDust.alive(10.0, 10.9, 1.0, 20.0, 100.0))
-	assert_false(Map3DLayerDust.alive(10.0, 11.0, 1.0, 20.0, 100.0), "a day on, settled")
-	assert_false(Map3DLayerDust.alive(10.0, 10.1, 1.0, 100.0, 100.0), "too far behind")
+## A piece of `n` figures abreast across its way (it walks east), standing about `at`.
+func _piece(code: String, n: int, footprint: String, at := Vector2.ZERO) -> void:
+	var node := Node3D.new()
+	_units.add_child(node)
+	var figs := []
+	for i in n:
+		var fig := Node3D.new()
+		node.add_child(fig)
+		fig.position = Vector3(0, 0, (float(i) - float(n - 1) * 0.5) * _h * 0.5)
+		figs.append(fig)
+	node.position = Vector3(at.x, 50.0, at.y)
+	_units.pieces[code] = {"node": node, "figs": figs, "footprint": footprint, "layout": "block"}
+
+
+## `code` walks `heights` east in strides of `stride` piece heights, the day going on by `days`.
+func _march(code: String, heights: float, stride := 0.1, days := 0.0) -> void:
+	var n := int(round(heights / stride))
+	for i in n:
+		var to: Vector2 = _units.pos.get(code, Vector2.ZERO) + Vector2(_h * stride, 0)
+		_units.pos[code] = to
+		if _units.pieces.has(code):
+			(_units.pieces[code]["node"] as Node3D).position = Vector3(to.x, 50.0, to.y)
+		_share += days / float(n)
+		_dust.step()
+
+
+func _start(code: String) -> void:
+	_units.pos[code] = Vector2.ZERO
+	_dust.step()
+
+
+func _puffs(code: String, kind: String) -> Array:
+	var out := []
+	for row: Dictionary in _dust.rows_of(code):
+		var b: PackedFloat32Array = row[kind]
+		for i in range(0, b.size(), Map3DLayerDust.STRIDE):
+			out.append({"at": Vector3(b[i + 3], b[i + 7], b[i + 11]), "share": b[i + 15], "blue": b[i + 14]})
+	return out
 
 
 func test_dust_rises_only_while_a_piece_walks_and_the_clock_runs() -> void:
-	var got := _layer()
-	var dust: Map3DLayerDust = got[0]
-	var units: FakeUnits = got[1]
-	var h: float = got[2]
-	units.pos = {"r": Vector2(0, 0)}
-	dust.step()
-	units.pos = {"r": Vector2(h * 2.0 * 0.9, 0)}
+	_start("r")
 	_clock = 0
-	dust.step()
-	assert_eq(dust.puff_count(), 0, "a paused clock raises nothing")
+	_march("r", 1.0)
+	assert_eq(_dust.puff_count(), 0, "a paused clock raises nothing")
 	_clock = 1
-	for i in 20:
-		units.pos = {"r": Vector2(h * 1.5 + h * 0.5 * float(i), 0)}
-		dust.step()
-	assert_gt(dust.puff_count(), 3, "a walking column raises a string of dust")
-	var n := dust.puff_count()
-	assert_lte(float(n), dust.tail_share / dust.step_share + 2.0, "a short string, never longer than its tail")
+	_march("r", 3.0)
+	var n := _dust.puff_count()
+	assert_gt(n, 10, "a walking column raises dust")
+	_dust.step()
+	assert_eq(_dust.puff_count(), n, "a column that stands raises no more")
+
+
+func test_the_cloud_keeps_one_length_at_every_pace() -> void:
+	_piece("fast", 1, "cavalry")
+	_piece("slow", 1, "cavalry")
+	_start("fast")
+	_start("slow")
+	_march("fast", 10.0, 0.4, 0.2)
+	var fast := _dust.puff_count("fast")
+	_dust.clear()
+	_start("slow")
+	_march("slow", 10.0, 0.02, 0.9)  # a fifth of the pace: more than settle_days to walk its tail
+	assert_almost_eq(float(_dust.puff_count("slow")), float(fast), 2.0, "slow guns and fast horse trail one shape")
+	var rows := _dust.rows_of("slow")
+	assert_almost_eq(float(rows[-1]["run"]) - float(rows[0]["run"]), _dust.tail_share * _h, _h * 0.35, "a tail long")
+
+
+func test_a_pause_holds_the_dust_and_a_halt_settles_it() -> void:
+	_start("r")
+	_march("r", 6.0)
+	var n := _dust.puff_count()
+	var run := _dust.run_of("r")
+	_clock = 0
 	for i in 5:
-		dust.step()  # it halts
-	assert_eq(dust.puff_count(), n, "a halted column raises no more")
-	_share = 0.5
-	dust.step()
-	assert_eq(dust.puff_count(), n, "half a day on, the dust still hangs")
-	_s.day += 1
-	_share = 0.6
-	dust.step()
-	assert_eq(dust.puff_count(), 0, "a day on, it has settled")
+		_dust.step()
+	assert_eq(_dust.run_of("r"), run, "a paused clock holds every puff where it is")
+	_clock = 1
+	_dust.step()
+	assert_almost_eq(_dust.run_of("r"), run, 0.01, "and the clock's start jumps nothing")
+	_share += _dust.settle_days * 0.5
+	_dust.step()
+	assert_between(_dust.puff_count(), 1, n - 1, "a halted column's dust thins")
+	_share += _dust.settle_days * 0.55
+	_dust.step()
+	assert_eq(_dust.puff_count(), 0, "and has settled in half a day")
+	_march("r", 0.5)
+	assert_lt(_dust.rows_of("r").size(), 5, "it raises none for the time it stood")
 
 
 func test_a_jump_raises_no_dust_across_the_gap() -> void:
-	var got := _layer()
-	var dust: Map3DLayerDust = got[0]
-	var units: FakeUnits = got[1]
-	var h: float = got[2]
-	units.pos = {"r": Vector2(0, 0)}
-	dust.step()
-	units.pos = {"r": Vector2(h * 40.0, 0)}
-	dust.step()
-	assert_eq(dust.puff_count(), 0, "a snapped piece leaves no trail of dust behind it")
+	_start("r")
+	_units.pos["r"] = Vector2(_h * 40.0, 0)
+	_dust.step()
+	assert_eq(_dust.puff_count(), 0, "a snapped piece leaves no trail of dust behind it")
+
+
+func test_the_dust_of_a_unit_drawn_no_more_settles_and_a_load_clears_the_air() -> void:
+	_start("r")
+	_march("r", 5.0)
+	_units.pos.erase("r")
+	_share += 0.1
+	_dust.step()
+	assert_gt(_dust.puff_count(), 0, "its dust hangs on where it rose")
+	_share += _dust.settle_days
+	_dust.step()
+	assert_eq(_dust.puff_count(), 0)
+	assert_eq(_dust.run_of("r"), 0.0, "and the column is forgotten")
+	_start("r")
+	_march("r", 5.0)
+	_s.day += 9
+	_dust.step()
+	assert_eq(_dust.puff_count(), 0, "another day: another game's dust is gone")
+	_march("r", 5.0)
+	_units.shown = false
+	_dust.step()
+	assert_eq(_dust.puff_count(), 0, "symbols raise none")
+
+
+func test_puffs_rise_at_the_figures_feet_and_the_cloud_behind_them() -> void:
+	_piece("r", 3, "cavalry")
+	_start("r")
+	_march("r", 3.0)
+	var row: Dictionary = _dust.rows_of("r")[-1]
+	assert_eq((row["feet"] as PackedFloat32Array).size() / Map3DLayerDust.STRIDE, 3, "one at each figure's feet")
+	var here: Vector3 = row["at"]
+	for p: Dictionary in _puffs("r", "feet").slice(-3):
+		assert_lt(absf(float(p["at"].x) - here.x), _h * _dust.feet_spread * 1.01)
+		assert_eq(float(p["at"].y), 50.0, "on the ground he stands on")
+	for p: Dictionary in _puffs("r", "cloud").slice(-1):
+		assert_almost_eq(float(p["at"].x), here.x - _dust.cloud_back * _h, _h * 0.01, "the cloud behind the rear rank")
+
+
+func test_low_draws_the_cloud_without_the_feet() -> void:
+	_ctx.quality = Map3DQuality.row(_ctx.repo, "low")
+	_piece("r", 3, "cavalry")
+	_start("r")
+	_march("r", 3.0)
+	assert_eq(_puffs("r", "feet").size(), 0)
+	assert_gt(_puffs("r", "cloud").size(), 3)
+
+
+func test_a_puff_is_written_once() -> void:
+	_piece("r", 3, "cavalry")
+	_start("r")
+	_march("r", 2.0)
+	var rows := _dust.rows_of("r").size()
+	var writes := _dust.writes()
+	assert_lte(writes, rows, "the buffer is written only when a row rises")
+	for i in 20:
+		_share += 0.001
+		_dust.step()
+	assert_eq(_dust.writes(), writes, "the dust that hangs costs no write")
+
+
+func test_a_battle_raises_no_march_dust() -> void:
+	_piece("r", 3, "infantry")
+	_units.pieces["r"]["layout"] = "physical_groups"
+	_start("r")
+	_march("r", 3.0)
+	assert_eq(_dust.puff_count(), 0)
+
+
+func test_horse_raise_more_than_foot() -> void:
+	_piece("horse", 1, "cavalry")
+	_piece("foot", 1, "infantry")
+	for code: String in ["horse", "foot"]:
+		_start(code)
+		_march(code, 1.0)
+	assert_gt(float(_puffs("horse", "cloud")[0]["share"]), float(_puffs("foot", "cloud")[0]["share"]))
+
+
+func test_the_ground_and_the_weather_say_how_much_rises() -> void:
+	var g := _dust.ground
+	var here := Vector2(1000, 1000)
+	var dry := g.at(here)
+	assert_almost_eq(dry.a, Map3DDustGround.PLAIN, 0.001, "open grass, half")
+	_weather.now = Color(1, 0, 0, 0.7)
+	assert_lt(g.at(here).a, 0.05, "next to none in the rain")
+	_weather.now = Color(0.6, 1, 0, 0.3)
+	assert_lt(g.at(here).a, 0.05, "nor in the mud")
+	_weather.now = Color(0, 0, 1, 0.6)
+	assert_almost_eq(g.at(here).a, g.snow, 0.001, "snow flies as powder")
+	assert_gt(g.at(here).b, dry.b + 0.2, "and is white")
+	_ctx.height_fn = func(_xz: Vector2) -> float: return 5.0
+	assert_eq(g.at(here).a, 0.0, "nothing on the sea")
+
+
+func test_a_road_gives_whole_dust_and_a_river_none() -> void:
+	var px := _ctx.to_pack(Vector2(1000, 1000))
+	_ctx.repo.routes = {"a": {"group": "trails", "polyline": PackedVector2Array([px, px + Vector2(40, 0)])},
+		"s": {"group": "searoutes", "polyline": PackedVector2Array([px + Vector2(0, 20), px + Vector2(40, 20)])}}
+	_ctx.repo.rivers = {"w": {"polyline": PackedVector2Array([px + Vector2(0, 40), px + Vector2(40, 40)])}}
+	_dust.ground.bind(_ctx, _weather)
+	assert_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 0.5))).a, 1.0, "a trail")
+	assert_almost_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 20.5))).a, Map3DDustGround.PLAIN, 0.001, "a ship's way is no road")
+	assert_eq(_dust.ground.at(_ctx.to_world(px + Vector2(20.5, 40.5))).a, 0.0, "a ford")
+
+
+## A texture the built ground wears and this table does not name would silently give grass's dust.
+func test_every_ground_texture_has_its_share() -> void:
+	var g := Map3DDustGround.new()
+	var text := FileAccess.get_file_as_string("res://assets/3D/terrain/beria/terrain_assets.tres")
+	var names := RegEx.create_from_string("(?m)^name = \"([^\"]+)\"").search_all(text)
+	assert_gt(names.size(), 10)
+	for m: RegExMatch in names:
+		assert_true(g.by_texture.has(m.get_string(1)), m.get_string(1))
+	assert_gt(g.by_texture["dirt_floor"], g.by_texture["g2_crop_a"])
+	assert_gt(g.by_texture["g2_crop_a"], g.by_texture["g2_meadow_a"])
+
+
+## A see-through pass of a figure drawn after the dust stands bright in it while his body fades.
+func test_the_dust_is_drawn_over_every_pass_a_figure_wears() -> void:
+	assert_eq(_dust.material().render_priority, Map3DPriority.DUST)
+	var seen := 0
+	for f: String in DirAccess.get_files_at("res://scenes/map3d/materials"):
+		if f.begins_with("unit_") and f.ends_with(".tres"):
+			seen += 1
+			assert_lt((load("res://scenes/map3d/materials/" + f) as Material).render_priority, Map3DPriority.DUST, f)
+	assert_gt(seen, 7)
