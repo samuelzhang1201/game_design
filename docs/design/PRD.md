@@ -86,7 +86,7 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
 | 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is approved art |
 | Screens and HUD | Goals | 5 | 80% | Every screen exists; no CHRONICLE, no chapter cards |
-| Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery and spy models missing |
+| Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery model missing |
 | Balance, performance, export | §9, §12 | 4 | 20% | Balance questions unanswered; the game has never been exported (no `export_presets.cfg`) |
 
 **Cluster formations** (plan `2026-10-25-cluster-formations.md`) all stay behind candidate APIs; ordinary campaign play keeps the existing route. Merged: CF01, CF02, CF03, CF04a, CF04b, CF08. CF04c: render in draft #201 (the locomotion certificate gate was removed 2026-12-05; each arm's policy is its `unit_locomotion.csv` row). CF05: 10 of 13 B-steps merged (B-WITHDRAW is #272, with its follow-up #277); B-MERGE, B-END and B-ROUND are unstarted. CF06: contracts only. CF07 and CF09–CF25, which include the eight formations the player would actually see, are unstarted.

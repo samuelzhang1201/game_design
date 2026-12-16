@@ -10,23 +10,11 @@ extends Node3D
 
 const GALLOP := "GALLOP"
 const IDLE := "IDLE"
-## A stand-in model (the cavalry) has no courier clips: rides its march, stands its garrison.
-const FALLBACK := {"GALLOP": "MARCH", "IDLE": "GARRISON"}
 
 
 ## GALLOP while he rides and the clock runs; IDLE when paused or not yet set out.
 static func action_for(moving: bool, clock_running: bool) -> String:
 	return GALLOP if moving and clock_running else IDLE
-
-
-## The clip for `action`, else its FALLBACK's, else "".
-static func clip_or_fallback(anim: AnimationPlayer, action: String) -> String:
-	if anim == null:
-		return ""
-	var clip := Map3DUnits.clip_named(anim, action)
-	if clip == "" and FALLBACK.has(action):
-		clip = Map3DUnits.clip_named(anim, String(FALLBACK[action]))
-	return clip
 
 
 ## His square counter past the counter scale, and its click box, design px
@@ -252,7 +240,7 @@ func _sync(piece: Dictionary, action: String, pace: float) -> void:
 	var anim: AnimationPlayer = piece.get("anim")
 	if anim == null:
 		return
-	var clip := clip_or_fallback(anim, action)
+	var clip := Map3DUnits.clip_named(anim, action)
 	if clip == "":
 		return
 	if String(piece["action"]) != action:
@@ -277,8 +265,8 @@ func _piece_of(c: Dictionary) -> Dictionary:
 	Map3DFigureFront.apply(node)  # drawn over houses and woods
 	var span := Map3DUnits.model_size(node)
 	var anims := Map3DUnits.find_anim(node)
-	var gallop := clip_or_fallback(anims, GALLOP)
-	var clip_s := anims.get_animation(gallop).length if anims != null and gallop != "" else 1.0
+	var gallop := Map3DUnits.clip_named(anims, GALLOP) if anims != null else ""
+	var clip_s := anims.get_animation(gallop).length if gallop != "" else 1.0
 	# span.x is already a HALF-width (model_size measures from the node's own
 	# origin); a courier has no formation, so it is used as-is, like half_w_m.
 	var piece := {"node": node, "height_m": maxf(span.y, 0.01), "half_w_m": span.x,
