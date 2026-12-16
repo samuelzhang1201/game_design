@@ -17,6 +17,10 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   and every shore follows the land, never a grid.
 - **Each material is seen from where the player looks.** Art made at another
   angle or scale reads false from above.
+- **The ground has a grain up close.** From a few hundred metres a field shows
+  what it is made of: grass, stubble, dry earth, stones. The grain is light and
+  dark, never another hue, so a field keeps its colour; and it stays calmer
+  than the figures who stand on it.
 - **Nature clusters.** Woods, ranges, fields and towns gather and follow a
   logic; an even scatter reads as random and unreasonable.
 - **Places are systems, not decorations.** A town grows round its centre with

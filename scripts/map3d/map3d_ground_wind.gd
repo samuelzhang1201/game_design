@@ -10,8 +10,8 @@ extends RefCounted
 ## wind_time only while the clock runs. Runs after the woods' stage and
 ## before the weather's, whose uniforms it reads.
 ##
-## The SHEEN (草地随风飘扬的质感 — blades cannot be drawn: at
-## the closest zoom a screen pixel is a metre of ground): a crest is grass
+## The SHEEN (草地随风飘扬的质感): the turf as a whole answering the wind, over
+## the ground's own grain (Map3DGroundDetail): a crest is grass
 ## laid over by the gust, showing its paler, greyer side — strongest where the
 ## wind blows AWAY from the eye, so the stalks lie over toward the far side
 ## and turn their backs to it — and a trough stands a little deeper and
