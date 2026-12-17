@@ -186,6 +186,19 @@ func test_the_type_level_dues_are_what_the_houses_paid() -> void:
 	assert_eq(String(got[0]["to"]), "type:gold")
 	assert_eq(int(got[0]["flow"]), paid)
 
+## The type level counts each coin once: the king's own manors' tax and the
+## houses' dues are the month's tax income between them, even when the king holds
+## manors in another house's province.
+func test_the_type_level_tax_adds_up_to_the_months_income() -> void:
+	var mine := MapManors.crown(s)
+	var cell := int(MapManors.manors_of_house(data, s, "Harrow", data.resolve_realm("player_realm"))[0])
+	assert_true(MapManors.set_owner(data, s, cell, mine, Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"})))
+	var manors := int(LedgerResolvers.run(_row("taxed"), data, s, {})[0]["flow"])
+	assert_eq(manors, int(RealmEconomy.realm(data, s)["by_house"][mine]), "the king's own manors")
+	var flows := manors + int(LedgerResolvers.run(_row("pays_dues"), data, s, {})[0]["flow"])
+	TickEngine.new(data)._settle_economy(s, TickReport.new())
+	assert_eq(flows, int(s.metrics["tax_income"]))
+
 func test_a_house_pays_one_link_of_its_own_dues() -> void:
 	var p := RealmEconomy.purses(data, s)
 	var row := _row("pays_dues")
