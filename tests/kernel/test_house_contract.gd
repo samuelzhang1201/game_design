@@ -286,3 +286,73 @@ func test_a_family_with_two_councillors_has_the_first_seat_speak_both_ways() -> 
 	s.council[seats[0]] = "zz_a"
 	assert_eq(MapManors.house_voice(data, s, "Harrow"), "zz_a", "the first seat of the table")
 	assert_eq(MapManors.house_voice(data, _loaded(), "Harrow"), "zz_a")
+
+
+func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
+	var other := ""
+	for family: String in HouseContract.houses(data, s):
+		var home := ""
+		for code: String in data.provinces.keys():
+			if MapObjects.house_name_of(data, code) == family and MapObjects.province_is_players(data, s, code):
+				home = code
+		var held := HouseContract.provinces_of(data, s, family)
+		if home == "" or not home in held or held.size() < 2:
+			continue
+		other = "Ashvale" if family != "Ashvale" else "Harrow"
+		for id: int in MapManors.manors_of_province(data, home, s):
+			MapManors.set_owner(data, s, id, other, Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"}))
+		held = HouseContract.provinces_of(data, s, family)
+		if held.is_empty() or home in held:
+			continue
+		var by_name := data.provinces.keys().filter(func(c: String) -> bool: return MapObjects.house_name_of(data, c) == family)
+		if String(by_name[0]) == String(held[0]):
+			continue   # the name alone would find the same province
+		s.houses[family]["log"].append({"tick": 1, "kind": "dues", "delta": 3, "reason": Msg.make("house.reason.withheld", {"gold": 3, "regard": -5})})
+		var letter := MissiveWriter.dues_withheld(data, s, [family])
+		assert_eq(letter["subject"]["code"], held[0])
+		assert_ne(letter["subject"]["code"], home)
+		return
+	fail_test("no house with a lost home province and another province")
+
+func test_only_the_house_with_a_foe_in_its_province_counts() -> void:
+	_foe_in(_harrow_province())
+	HouseContract.step_day(data, s)
+	for family: String in s.houses:
+		assert_eq(int(s.houses[family]["enemy_days"]), 1 if family == "Harrow" else 0, family)
+
+func test_a_foe_without_men_does_not_count() -> void:
+	_foe_in(_harrow_province())
+	for code: String in s.foes:
+		for id: String in UnitRoster.cohort_ids_of(s, code):
+			var cohort: MilitaryCohort = s.military_cohorts[id]
+			cohort.fit = 0
+			cohort.wounded = 0
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+
+func test_a_foe_outside_the_realm_does_not_count() -> void:
+	_foe_in(_harrow_province())
+	var outside := ""
+	for code: String in data.provinces.keys():
+		if not MapObjects.province_is_players(data, s, code):
+			outside = code
+			break
+	var prov: Dictionary = data.provinces[outside]
+	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	for code: String in s.foes:
+		s.foes[code]["x_m"] = m.x
+		s.foes[code]["y_m"] = m.y
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+
+func test_the_newest_letter_states_the_purse_even_when_it_stands_first() -> void:
+	var old := MissiveLog.make("dues", "truth", 10, {}, Msg.make("letter.title.dues"),
+		[MissiveLog.exact("purse@Harrow", "x", 111)])
+	var fresh := MissiveLog.make("dues", "truth", 40, {}, Msg.make("letter.title.dues"),
+		[MissiveLog.exact("purse@Harrow", "x", 222)])
+	old["id"] = 3
+	fresh["id"] = 9
+	s.missives = [fresh, old]
+	assert_eq(int(HouseContract.purse_known(data, s, "Harrow")["fact"]["exact"]), 222)
+	s.missives = [old, fresh]
+	assert_eq(int(HouseContract.purse_known(data, s, "Harrow")["fact"]["exact"]), 222)

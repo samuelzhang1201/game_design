@@ -108,14 +108,17 @@ static func dues_withheld(repo: DataRepository, state: GameState, families: Arra
 		Msg.make("letter.title.dues"), facts)
 
 
-## The first province the house controls, else the first that carries its name.
+## The first (sorted) province of the realm the house controls, else the first
+## (sorted) that carries its name.
 static func __house_province(repo: DataRepository, state: GameState, family: String) -> String:
-	for code: String in MapManors.controlled_provinces(repo, state):
-		if MapManors.controller_of(repo, state, code) == family:
-			return code
-	for code: String in repo.provinces:
+	var held := HouseContract.provinces_of(repo, state, family)
+	if not held.is_empty():
+		return String(held[0])
+	var codes: Array = repo.provinces.keys()
+	codes.sort()
+	for code: String in codes:
 		if MapObjects.house_name_of(repo, code) == family:
-			return code
+			return String(code)
 	return ""
 
 

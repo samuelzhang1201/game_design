@@ -16,6 +16,14 @@ static func houses(repo: DataRepository, state: GameState) -> Array:
 	out.sort()
 	return out
 
+## The provinces of the player's realm whose manors `family` holds the most
+## of (MapManors.controller_of), sorted.
+static func provinces_of(repo: DataRepository, state: GameState, family: String) -> Array:
+	var out: Array = __provinces(repo, state).filter(
+		func(code: String) -> bool: return MapManors.controller_of(repo, state, code) == family)
+	out.sort()
+	return out
+
 ## Seeds each house that has no record with the gold its towns hold; leaves
 ## the others alone.
 static func ensure(repo: DataRepository, state: GameState) -> void:
@@ -206,7 +214,7 @@ static func __provinces(repo: DataRepository, state: GameState) -> Array:
 	return out
 
 ## The provinces of the player's realm that hold a foe column with men under
-## arms.
+## arms; an enemy garrison holding a town of the realm counts.
 static func __foe_provinces(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for code: String in state.foes:
