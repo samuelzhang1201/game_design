@@ -170,3 +170,34 @@ func test_the_memoised_burg_province_is_the_scan() -> void:
 	for burg: String in data.burgs:
 		assert_eq(memo[burg], MarketSystem.province_of_burg(data, s, burg), burg)
 	assert_eq(memo[moved], String(s.manor_province.values()[0]), "the annexed town's new province")
+
+## A house's dues: the type level is what the houses of the realm paid the crown
+## this month; a house is one link to gold of its own `paid`.
+func test_the_type_level_dues_are_what_the_houses_paid() -> void:
+	var p := RealmEconomy.purses(data, s)
+	var paid := 0
+	for family: String in p["houses"]:
+		paid += int(p["houses"][family]["paid"])
+	assert_gt(paid, 0, "the houses pay something")
+	assert_eq(paid, int(p["realm_share"]["tax"]))
+	var got := LedgerResolvers.run(_row("pays_dues"), data, s, {})
+	assert_eq(got.size(), 1)
+	assert_eq(String(got[0]["from"]), "type:house")
+	assert_eq(String(got[0]["to"]), "type:gold")
+	assert_eq(int(got[0]["flow"]), paid)
+
+func test_a_house_pays_one_link_of_its_own_dues() -> void:
+	var p := RealmEconomy.purses(data, s)
+	var row := _row("pays_dues")
+	assert_false(row.is_empty(), "the link type is written")
+	for family: String in p["houses"]:
+		var got := LedgerResolvers.run(row, data, s, {"id": "house:" + family})
+		var paid := int(p["houses"][family]["paid"])
+		if paid == 0:
+			assert_eq(got, [], "a house that paid nothing has no link")
+			continue
+		assert_eq(got.size(), 1, family)
+		assert_eq(String(got[0]["from"]), "house:" + family)
+		assert_eq(String(got[0]["to"]), "type:gold")
+		assert_eq(int(got[0]["flow"]), paid)
+	assert_eq(LedgerResolvers.run(row, data, s, {"id": "house:Nobody"}), [], "a foreign house has none")
