@@ -1347,6 +1347,15 @@ msgstr "Twelve hundred gold buys locks, clerks and a very cold thank-you. The va
 msgid "council.template.event_c0_06_split.any.0.text"
 msgstr "Two sets of keys are cut, and the Steward is at the valley gate with hers before the Warden reaches his own."
 
+msgid "council.template.event_c0_06p_accept.any.0.text"
+msgstr "The keys stay where they are. Nobody at the table objects, and nobody looks up, and the four figures are written down in a very quiet room."
+
+msgid "council.template.event_c0_06p_revoke.any.0.text"
+msgstr "Twelve hundred gold buys locks and clerks. The council that heard the figures watches your brother lay the keys on the book, one ring after another."
+
+msgid "council.template.event_c0_06p_split.any.0.text"
+msgstr "Two sets of keys are cut. The Steward signs for hers in front of everyone, and reads what she is signing aloud."
+
 msgid "council.template.event_c0_07_lend.any.0.text"
 msgstr "Six thousand out of the stores, carted down the Louthton in the worst week of the year and handed out in the mill yards. They will not forget who sent it, one way or the other."
 
@@ -1417,19 +1426,46 @@ msgid "council.template.event_c0_12_settle.any.0.text"
 msgstr "Fifteen hundred gold and a resignation, and the ledger changes hands in the dark like any other stolen thing."
 
 msgid "council.template.event_c0_12_show.any.0.text"
-msgstr "You tell him it goes on the table in the morning, and he nods as though you had agreed about the weather, and leaves the candle burning."
+msgstr "You tell him it goes on the table in the morning, and he nods as though you had agreed about the weather, and leaves the candle burning. Aldwin Reeve does not wait for the morning. By first light his rooms are empty."
+
+msgid "council.template.event_c0_12p_break_him.any.0.text"
+msgstr "You tell him that he will answer for it at the long table. He nods, and asks only that his son be allowed to stand at the back."
+
+msgid "council.template.event_c0_12p_nothing.any.0.text"
+msgstr "You say nothing at all. He waits for longer than is comfortable, and then he understands that this is the answer, and takes his own candle with him."
+
+msgid "council.template.event_c0_12p_resign.any.0.text"
+msgstr "He will write the letter himself, he says, and it will be a good letter. He keeps his lands. By noon the whole court knows the terms and finds them sensible."
 
 msgid "council.template.event_c0_13_on.any.0.text"
 msgstr "They toll the mill bells in the valley for an hour, and nobody can say who started it."
 
+msgid "council.template.event_c0_13k_on.any.0.text"
+msgstr "The chair stays against the wall all winter. Nobody is told to leave it there and nobody moves it."
+
 msgid "council.template.event_c0_14_on.any.0.text"
 msgstr "The winter passes without a hard word said anywhere, which is what you bought."
+
+msgid "council.template.event_c0_14l_on.any.0.text"
+msgstr "The list goes home to the valley under a widow's arm, and the winter passes without a hard word said anywhere that you can hear."
+
+msgid "council.template.event_c0_14lh_on.any.0.text"
+msgstr "The list goes home to the valley. The man who wrote it does not, and the winter passes without a hard word said anywhere that you can hear."
+
+msgid "council.template.event_c0_14p_on.any.0.text"
+msgstr "The winter passes without a hard word said anywhere. Everybody knows which word it would have been."
 
 msgid "council.template.event_c0_15_on.any.0.text"
 msgstr "The tax grain comes in on the day it is due, every year, for as long as the spears are there."
 
+msgid "council.template.event_c0_15p_on.any.0.text"
+msgstr "The grain comes in on the day it is due. The book is on a shelf in the chancery, where anyone may ask for it, and nobody does."
+
 msgid "council.template.event_c0_16_on.any.0.text"
 msgstr "The council stops bringing you things. Malvern sends word that you should sleep in the keep this winter."
+
+msgid "council.template.event_c0_16p_on.any.0.text"
+msgstr "The judgment waits for the thaw, and the council stops bringing you things. Malvern sends word that you should sleep in the keep this winter."
 
 msgid "council.template.event_ev_01_accept.any.0.text"
 msgstr "You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
@@ -1624,7 +1660,7 @@ msgid "council.template.event_ev_22_dismiss.any.0.text"
 msgstr "You thank them and send them on. They go to a court that will have them."
 
 msgid "council.template.event_ev_22_patron.any.0.text"
-msgstr "You give them rooms and a stipend. Within the month they are arguing in your hall, and the Chancellor is quoting them."
+msgstr "You give them rooms and a stipend. Within the month they are arguing in your hall, and the Chaplain is quoting them, in order to disagree."
 
 msgid "council.template.event_ev_22_school.any.0.text"
 msgstr "You send them to teach under the cathedral's eye. They teach less than they hoped, and the Chaplain is content."
@@ -1666,7 +1702,7 @@ msgid "council.template.event_ev_26_pay.any.0.text"
 msgstr "You pay in full. Your knight is home within the month and tells the tale at every table."
 
 msgid "council.template.event_ev_27_charge.any.0.text"
-msgstr "You bind them to the muster-roll with the oath. The Chancellor writes it all down."
+msgstr "You bind them to the muster-roll with the oath. The clerks write it all down."
 
 msgid "council.template.event_ev_27_gifts.any.0.text"
 msgstr "You give each knight a gift of harness. The oaths are sworn in loud voices and the Steward counts the cost in silence."
@@ -1684,7 +1720,7 @@ msgid "council.template.event_ev_28_pay.any.0.text"
 msgstr "You pay the archers their arrears. They go back to their butts, and the knights sneer a little less."
 
 msgid "council.template.event_ev_29_accept.any.0.text"
-msgstr "You accept the gift and the friendship with it. The press is unwrapped in the Chancellor's office the same afternoon."
+msgstr "You accept the gift and the friendship with it. The press is unwrapped in the chancery the same afternoon."
 
 msgid "council.template.event_ev_29_decline.any.0.text"
 msgstr "You thank them and send it back. The envoy bows, and the carts roll out the way they came."
@@ -2595,6 +2631,15 @@ msgstr "The granaries answer to the crown from today"
 msgid "data.chapter_choice.c0_06.split.label"
 msgstr "Half the keys — the Steward holds the other half"
 
+msgid "data.chapter_choice.c0_06p.accept.label"
+msgstr "Keep the wardenship — show me a better ledger next autumn"
+
+msgid "data.chapter_choice.c0_06p.revoke.label"
+msgstr "The granaries answer to the crown from today"
+
+msgid "data.chapter_choice.c0_06p.split.label"
+msgstr "Half the keys — the Steward holds the other half"
+
 msgid "data.chapter_choice.c0_07.lend.label"
 msgstr "Open the stores — a valley that cannot stand cannot reap"
 
@@ -2667,16 +2712,43 @@ msgstr "Settle it between us"
 msgid "data.chapter_choice.c0_12.show.label"
 msgstr "Put it on the table in the morning"
 
+msgid "data.chapter_choice.c0_12p.break_him.label"
+msgstr "You will answer for it before the council"
+
+msgid "data.chapter_choice.c0_12p.nothing.label"
+msgstr "Say nothing"
+
+msgid "data.chapter_choice.c0_12p.resign.label"
+msgstr "Resign, and keep your lands"
+
 msgid "data.chapter_choice.c0_13.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_13k.on.label"
 msgstr "The reign goes on"
 
 msgid "data.chapter_choice.c0_14.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_14l.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_14lh.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_14p.on.label"
+msgstr "The reign goes on"
+
 msgid "data.chapter_choice.c0_15.on.label"
 msgstr "The reign goes on"
 
+msgid "data.chapter_choice.c0_15p.on.label"
+msgstr "The reign goes on"
+
 msgid "data.chapter_choice.c0_16.on.label"
+msgstr "The reign goes on"
+
+msgid "data.chapter_choice.c0_16p.on.label"
 msgstr "The reign goes on"
 
 msgid "data.chapter_choice.war_01.blame.label"

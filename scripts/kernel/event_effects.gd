@@ -119,6 +119,25 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if not p[1] in state.event_state["flags"]:
 					state.event_state["flags"].append(p[1])
 				results.append({"kind": "flag", "flag": p[1]})
+			"clear_flag":
+				# clear_flag:<name> — a standing fact has stopped being true
+				# (a prisoner let out of the cells).
+				(state.event_state["flags"] as Array).erase(p[1])
+				results.append({"kind": "clear_flag", "flag": p[1]})
+			"leave_court":
+				# leave_court:<who>:<reason> — a person goes from the court: the
+				# council seat they hold falls vacant and no place of the court
+				# finds them (LocationSystem.occupants). They stay a character.
+				# A person already gone stays gone: no second result.
+				var gone := _resolve(p[1], state)
+				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
+					var c: Character = state.characters[gone]
+					var left: String = c.seat
+					c.flags.append(Character.LEFT_COURT)
+					if String(state.council.get(left, "")) == gone:
+						state.council.erase(left)
+					c.seat = ""
+					results.append({"kind": "leave_court", "character_id": gone, "seat": left, "reason": p[2]})
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":

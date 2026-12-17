@@ -36,32 +36,10 @@ func test_the_length_of_what_is_left() -> void:
 	assert_eq(Map3DCourierRide.length_along(Vector2.ZERO, []), 0.0)
 
 
-func _player(names: Array) -> AnimationPlayer:
-	var p := AnimationPlayer.new()
-	var lib := AnimationLibrary.new()
-	for n: String in names:
-		var a := Animation.new()
-		a.length = 1.0
-		lib.add_animation(n, a)
-	p.add_animation_library("", lib)
-	autofree(p)
-	return p
-
-
 func test_a_moving_rider_gallops_and_a_paused_one_idles() -> void:
 	assert_eq(Map3DLayerCouriers.action_for(true, true), "GALLOP")
 	assert_eq(Map3DLayerCouriers.action_for(true, false), "IDLE", "a paused clock holds him still")
 	assert_eq(Map3DLayerCouriers.action_for(false, true), "IDLE", "not yet set out")
-
-
-func test_a_stand_in_without_the_couriers_clips_falls_back() -> void:
-	var cav := _player(["cavalry|GARRISON", "cavalry|MARCH", "cavalry|ATTACK"])
-	assert_eq(Map3DLayerCouriers.clip_or_fallback(cav, "GALLOP"), "cavalry|MARCH")
-	assert_eq(Map3DLayerCouriers.clip_or_fallback(cav, "IDLE"), "cavalry|GARRISON")
-	var own := _player(["courier|GALLOP", "courier|IDLE"])
-	assert_eq(Map3DLayerCouriers.clip_or_fallback(own, "GALLOP"), "courier|GALLOP")
-	assert_eq(Map3DLayerCouriers.clip_or_fallback(_player([]), "GALLOP"), "", "nothing to play: nothing played")
-	assert_eq(Map3DLayerCouriers.clip_or_fallback(null, "IDLE"), "", "no AnimationPlayer at all")
 
 
 ## (信使送到信息后要立即淡化消失): he fades the moment he

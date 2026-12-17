@@ -95,6 +95,11 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   clones.** A foot that glides reads as floating, at every clock speed; men
   in one file step out of time with each other — the variety comes from the
   men themselves (height, stride, phase), never from feet that slip.
+- **A march raises dust where the ground would give it.** It bursts at the feet
+  and joins into a cloud behind the rear rank, billowed and the colour of the
+  earth, never smoke or steam: plain on a road, half as much on grass, white on
+  snow, next to none in rain. It adds weight and never costs a man: no piece is
+  hidden by its own dust, and one behind another's dims as a whole.
 - **A melee is a crowd of separate bodies.** Every arm closes and fights, but no
   figure passes through another: a fight short of room takes the depth of the
   ground between the two lines, looser rather than packed, and never more front.

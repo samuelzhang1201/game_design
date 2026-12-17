@@ -29,7 +29,7 @@ The core architectural bet is unchanged: **the deterministic kernel decides ever
 **Non-goals (Chapter 1 MVP):**
 
 - Chapter 2+ content (the close screen sets hooks; nothing past the close is playable).
-- Succession, heirs, aging, minister death by age; assassination (stage-4+ mechanic, still post-MVP — Tomas's conspiracy resolves through revolt/deposition, not the knife).
+- Succession, heirs, aging, minister death by age (Lord Malvern's death in `docs/design/PROLOGUE_ACTS.md` is an authored beat, not this system); assassination (stage-4+ mechanic, still post-MVP — Tomas's conspiracy resolves through revolt/deposition, not the knife).
 - Faction stages 4–6 for any faction other than Tomas's.
 - Seat unlocks beyond the founding five; AI opponent kingdoms; military simulation beyond the raid-defense resolution (§7.4). *(Note 2026-09-18: the regiments already carry morale, wounded, supplies and training, settled monthly — `ArmySystem`, 2026-09-17, spec 2026-09-17-regiment-state-design (removed in b2e83ec; see git history) — and the manor economy of `docs/design/MANOR_SYSTEM.md` was built ahead of the chapter steps; neither is a battle simulation.)* *(Note 2026-11-08: the "no military simulation" limit is overtaken: the approved battle system, specs `2026-10-07-enemy-ai-and-battle-design.md`, `2026-10-16-battle-system-design.md`, `2026-10-17-unit-behavior-and-battlefield-design.md`, is in the game; see Step 8.)*
 - Steam release, key-proxy backend, monetization, multiplayer.
@@ -81,12 +81,12 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
 | Council politics | Steps 3–5 | 13 | 5% | No debates, courtier recruitment or faction system; only the relationship graph |
-| Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (21 beats) is built; Acts II–III, the arc tracker, stages 4–6 and the chapter close are not (designed in `docs/design/PROLOGUE_ACTS.md`, not built) |
+| Chapter story | Steps 6, 7, 9 | 22 | 20% | Act I (21 beats and eight variants) is built; Acts II–III, the arc tracker, stages 4–6 and the chapter close are not (designed in `docs/design/PROLOGUE_ACTS.md`, not built) |
 | Military | Step 8 and its replacement | 20 | 65% | Battle phases P1–P5 and P6.1 merged; P6.2–P6.3 and P7 have no PR; physical cluster formations 6 of 29 tasks merged, none wired into production; two known play defects open (below) |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute; the list of extra nodes open |
 | 3D map look | AR-4, look route | 8 | 80% | Route phases landed; the last critic rounds barely moved scores, and the next step is approved art |
 | Screens and HUD | Goals | 5 | 80% | Every screen exists; no CHRONICLE, no chapter cards |
-| Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery and spy models missing |
+| Art integration | Step 10 | 8 | 55% | Cast and Act I illustrations done; ambient event art, chapter cards, artillery model missing |
 | Balance, performance, export | §9, §12 | 4 | 20% | Balance questions unanswered; the game has never been exported (no `export_presets.cfg`) |
 
 **Cluster formations** (plan `2026-10-25-cluster-formations.md`) all stay behind candidate APIs; ordinary campaign play keeps the existing route. Merged: CF01, CF02, CF03, CF04a, CF04b, CF08. CF04c: render in draft #201 (the locomotion certificate gate was removed 2026-12-05; each arm's policy is its `unit_locomotion.csv` row). CF05: 10 of 13 B-steps merged (B-WITHDRAW is #272, with its follow-up #277); B-MERGE, B-END and B-ROUND are unstarted. CF06: contracts only. CF07 and CF09–CF25, which include the eight formations the player would actually see, are unstarted.
@@ -177,7 +177,7 @@ Full design in `RANDOM_EVENTS.md`.
 - **EC-2** Chain events reference arc stage in their triggers (via the trigger DSL) so story beats land in order and react to how the player has treated the arc so far.
 - **EC-3** All chain prose is authored, never model-written — unchanged hard rule.
 
-*Status: not yet built. Act I's 21 beats and the two war beats (a town lost, and the foray's, in three variants) are the only chain events (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
+*Status: not yet built. Act I's 21 beats with their eight variants and the two war beats (a town lost, and the foray's, in three variants) are the only chain events (`data/story/chapter_events.csv`); nothing yet carries the three arcs through Acts II–III.*
 
 ### Step 10 — Art integration pass (new)
 
@@ -200,7 +200,7 @@ Chapter 1 is the authored opening situation of `game_story/chapter_0/game_start.
 |---|---|---|---|
 | **The Half-Brother** — Duke Tomas covets the throne | Coronation narration; Tomas's opinion and ambition | Faction stages 1–6 (FS-1): grievance → petition → obstruction → conspiracy → revolt | Reconciled (opinion + kept promises), marginalized (faction dissolved/split, Tomas isolated), crushed (conspiracy exposed and punished), **or you are deposed — game over** |
 | **The Hungry Crowd** — food crisis, Cassian's demonstrations | Low grain + unrest narration; Cassian's rallies | Grain/contentment metrics, protest events, Cassian chain (prophet events), justice/grain actions | Fed (grain + contentment restored ≥ thresholds for N ticks), suppressed (unrest crushed — lasting contentment/church scars carried into the close), or co-opted (Cassian chain's reconciliation ending) |
-| **Spears in the West** — {raider_realm} prepares to raid | Quill's muster report (`fact_raider_muster`) | Warning events, readiness actions (RD-2), diplomatic feelers via Petra/envoys | Raid resolved at any RD-1 tier; or deterred entirely (readiness above threshold before the raid beat — the hardest, most expensive resolution) |
+| **Spears in the West** — {raider_realm} prepares to raid | Quill's muster report (`fact_raider_muster`) | Warning events, readiness actions (RD-2), diplomatic feelers via Petra/envoys | Any of the four outcomes read from the war as it was fought (`docs/design/PROLOGUE_ACTS.md` §4.1): the border lost, the border burned, the spears turned, or they never came on |
 
 ### 7.2 Chapter-close scene
 
@@ -208,7 +208,7 @@ Outcome-keyed authored prose (CH-2): one paragraph per arc reflecting its resolu
 
 ### 7.3 What chapter 1 deliberately does not resolve
 
-{neighbor_realm}/{empire_realm} (Isabeau's designs), the Emperor's fate, succession, Malvern's decline, the Chancellor's graft file — these are seeded, referenced, and left loaded for later chapters.
+{neighbor_realm}/{empire_realm} (Isabeau's designs), the Emperor's fate and succession are seeded, referenced, and left loaded for later chapters. So is the Chancellor's graft file on the paths where he keeps his seat. Malvern's death and the Chancellor's fall over the Louthton grain belong to this chapter (`docs/design/PROLOGUE_ACTS.md` §3.2, C0-30).
 
 ## 8. LLM integration
 
@@ -258,7 +258,7 @@ Validated with ~5 fresh playtesters on the Chapter 1 MVP:
 - **Event cooldowns** are to be **redesigned**: the draft's `cooldown_ticks` were written for half-month ticks and now read as years of months (`RANDOM_EVENTS.md`).
 - **DAY_RUN** (the end-turn calendar screen, unreachable since End Turn went) is **removed** from the game.
 - **Nations:** the design counts **8** kingdoms; the size of the action set is not decided yet.
-- **Queen Isabeau's direction** ("north" in the story, "eastern border" in `relationships.csv`) waits for the map update.
+- **Queen Isabeau's direction** is north, in the story, in `relationships.csv` and on the map (`realm_bindings.csv`).
 - **Model configuration** stays as it is (defaults in `OpenAIClient.load_config`, overlaid by `.env` and `user://config.json`).
 
 Still open:

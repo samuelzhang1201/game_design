@@ -246,7 +246,7 @@ func _load_world() -> bool:
 	_king.bind(_ctx)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
-	_dust.bind(_ctx)  # the dust the columns raise
+	_dust.bind(_ctx, _weather)  # the dust the columns raise
 	_couriers.bind(_ctx)
 	_sync_unit_mode()
 	_ctx.settle_ground()
@@ -590,7 +590,7 @@ func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_home(), a
 func layer_names() -> PackedStringArray:
 	var out := PackedStringArray()
 	if _loaded:
-		out.append_array(["Markers", "Houses", "Trees", "Lines", "Clouds", "Precip"])
+		out.append_array(["Markers", "Houses", "Trees", "Lines", "Clouds", "Precip", "Dust"])
 		out.append_array(["Rivers"] if _rivers.mesh != null else [])
 		out.append_array(["Sea"] if _sea.has_water() else [])
 	out.append_array(["Shadows", "Hud"] if _loaded else [])
