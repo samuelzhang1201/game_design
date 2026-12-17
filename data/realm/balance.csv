@@ -25,7 +25,7 @@ tax_rate_per_poll_tax,36,tax_rate (1-10) = round(export pollTax x this); also th
 tariff_rate_per_sales_tax,60,tariff_rate (0-10) = round(export salesTax x this); also the alias scale for the player's sales_tax row
 tax_rate_base,5,"ECONOMY: the poll-tax level (metrics.tax_rate, 1..10) at which a manor's tax factor is 1; 10 doubles it, 1 fifths it"
 tariff_per_sales_tax,2,ECONOMY: a settlement's tariff = its town goods' gold x tariff_rate (0..10) x this / 100 — at 5 that is a tenth
-crown_share_permille,200,"ECONOMY (spec §5): the crown's share, per mille, of the tax, strategic and civil goods of the realm's provinces it does NOT control; its own provinces pay in full"
+crown_share_permille,200,"ECONOMY (docs/design/ECONOMY_SYSTEM.md §4.3): per mille, the dues each house of the realm owes the crown of the tax of the manors it holds, and the crown's share of the strategic and civil goods of the realm's provinces it does NOT control; the crown's own house's tax and its provinces' goods go to the lord in full"
 start_strategic_months,2,ECONOMY: the strategic stock at the start = the crown's monthly strategic goods x this
 start_civil_months,3,ECONOMY: the civil stock at the start = the crown's monthly civil goods x this
 dev_start_renaissance,100,DEVELOPMENT AXES: the realm's Renaissance score at the start (0-1000)
@@ -36,3 +36,17 @@ dev_ai_step,15,DEVELOPMENT AXES: points a foreign ruler's score moves toward its
 dev_decree_opinion_per_100,6,DEVELOPMENT AXES: opinion a minister gains or loses per 100 points of a decree's axis shift
 dev_cavalry_upkeep_per_head,2,DEVELOPMENT AXES: gold a month per cavalry head before the Chivalry upkeep permille
 dev_log_keep,600,DEVELOPMENT AXES: the newest development_log entries kept (older ones are dropped)
+dues_withhold_permille_per_point,6,HOUSE DUES: per mille of its dues a house withholds for each point its regard of the crown is below zero
+dues_withhold_max_permille,600,HOUSE DUES: the most a house withholds of its dues in a month; per mille
+house_household_permille,500,HOUSE PURSE: per mille of what is left of a house's month that its household spends
+house_hoard_permille,120,HOUSE PURSE: per mille of the purse above house_hoard_months months of income that the household spends each month
+house_hoard_months,6,HOUSE PURSE: months of its income a house's purse may hold before the hoard rate applies
+house_memory_fade,1,HOUSE MEMORY: points a house's memory moves toward 0 each month
+house_memory_press,-10,HOUSE MEMORY: the memory a house keeps of being pressed for dues
+house_memory_forgive,8,HOUSE MEMORY: the memory a house keeps of dues forgiven
+house_memory_undefended,-5,HOUSE MEMORY: the memory a house keeps of a month an enemy stood in its province with no king's regiment
+house_undefended_days,30,HOUSE MEMORY: days an enemy stays in a house's province with no king's regiment before the house remembers it
+house_log_keep,24,HOUSE RECORD: the newest log entries kept per house
+house_card_max_log,6,house page: how many of the newest entries of its log to list
+house_purse_poor_months,2,HOUSE PAGE: a purse under this many months of income reads poor
+house_purse_rich_months,8,HOUSE PAGE: a purse over this many months of income reads rich

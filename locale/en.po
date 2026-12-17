@@ -806,6 +806,9 @@ msgstr "Culture"
 msgid "card.field.defence"
 msgstr "Defence"
 
+msgid "card.field.dues_month"
+msgstr "Dues a month"
+
 msgid "card.field.estate"
 msgstr "Estate"
 
@@ -840,8 +843,17 @@ msgstr "Last known near"
 msgid "card.field.manors"
 msgstr "Manors"
 
+msgid "card.field.memory"
+msgstr "Memory"
+
+msgid "card.field.opinion"
+msgstr "Opinion"
+
 msgid "card.field.ordered"
 msgstr "Ordered"
+
+msgid "card.field.owes_you"
+msgstr "Owes you"
 
 msgid "card.field.people"
 msgstr "People"
@@ -855,8 +867,14 @@ msgstr "Production"
 msgid "card.field.province"
 msgstr "Province"
 
+msgid "card.field.purse"
+msgstr "Purse"
+
 msgid "card.field.quartered_in"
 msgstr "Quartered in"
+
+msgid "card.field.regard"
+msgstr "Regard"
 
 msgid "card.field.regiments"
 msgstr "Regiments"
@@ -902,6 +920,9 @@ msgstr "Under arms"
 
 msgid "card.field.value"
 msgstr "Value"
+
+msgid "card.field.voice"
+msgstr "Voice"
 
 msgid "card.field.wealth"
 msgstr "Wealth"
@@ -1002,6 +1023,12 @@ msgstr "lasting"
 msgid "card.list"
 msgstr "{items}"
 
+msgid "card.log.dues"
+msgstr "owes {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.regard"
+msgstr "regard {change_signed} · {Season} {month}, Year {year}"
+
 msgid "card.months_left"
 msgid_plural "card.months_left"
 msgstr[0] "{n} month left"
@@ -1009,6 +1036,9 @@ msgstr[1] "{n} months left"
 
 msgid "card.no_one"
 msgstr "no one"
+
+msgid "card.no_voice"
+msgstr "no voice at court"
 
 msgid "card.none"
 msgstr "none"
@@ -1024,6 +1054,12 @@ msgstr "BUY — {gold} gold from the crown's treasury"
 
 msgid "card.order.demolish"
 msgstr "Pull down the {building} — {civil} civil goods back"
+
+msgid "card.order.dues_forgive"
+msgstr "FORGIVE THE DUES"
+
+msgid "card.order.dues_press"
+msgstr "PRESS FOR THE DUES"
 
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
@@ -1043,8 +1079,23 @@ msgstr "{people} ({town} stands in it)"
 msgid "card.population_towns"
 msgstr "{people} — {in_towns} in towns"
 
+msgid "card.purse.poor"
+msgstr "poor"
+
+msgid "card.purse.report"
+msgstr "{figure}\n{change_signed} gold a month\nas of {date} · {column}"
+
+msgid "card.purse.rich"
+msgstr "rich"
+
+msgid "card.purse.sound"
+msgstr "sound"
+
 msgid "card.settling"
 msgstr " (settling in, {pct}%)"
+
+msgid "card.signed"
+msgstr "{figure_signed}"
 
 msgid "card.slots_taken"
 msgstr "{used} of {of} taken"
@@ -2412,6 +2463,12 @@ msgstr "Rule on a council dispute"
 msgid "data.action.court_marriage.label"
 msgstr "Arrange a marriage at court"
 
+msgid "data.action.dues_forgive.label"
+msgstr "Forgive a house its unpaid dues"
+
+msgid "data.action.dues_press.label"
+msgstr "Press a house for its unpaid dues"
+
 msgid "data.action.faction_negotiate.label"
 msgstr "Negotiate with a faction"
 
@@ -2818,6 +2875,9 @@ msgstr "War workshop"
 
 msgid "data.building.winepress.label"
 msgstr "Winepress"
+
+msgid "data.card_section.contract.label"
+msgstr "The Contract"
 
 msgid "data.card_section.ground.label"
 msgstr "The Ground"
@@ -4838,7 +4898,7 @@ msgid "data.icon.lord_gold.label"
 msgstr "Your gold"
 
 msgid "data.icon.lord_gold.tooltip"
-msgstr "Gold in your OWN house's purse, apart from the crown's treasury. Your own provinces' manors fill it each month; it buys and builds manors inside the realm."
+msgstr "Gold in your OWN house's purse, apart from the crown's treasury. The manors your house holds fill it each month; it buys and builds manors inside the realm."
 
 msgid "data.icon.lord_strategic.label"
 msgstr "Your strategic goods"
@@ -5109,7 +5169,7 @@ msgid "data.icon.treasury.label"
 msgstr "Crown gold"
 
 msgid "data.icon.treasury.tooltip"
-msgstr "Gold in the CROWN's treasury — the realm's, not your house's. The crown's share of the realm's taxes fills it; salaries, the court and your orders empty it; it alone buys land across the border."
+msgstr "Gold in the CROWN's treasury — the realm's, not your house's. The dues of the realm's houses fill it; salaries, the court and your orders empty it; it alone buys land across the border."
 
 msgid "data.icon.unrest.label"
 msgstr "Unrest"
@@ -5177,6 +5237,9 @@ msgstr "Goods a month"
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.intel_fact.people.label"
 msgstr "People"
+
+msgid "data.intel_fact.purse.label"
+msgstr "Purse"
 
 msgid "data.intel_fact.stance.label"
 msgstr "Stance"
@@ -6059,6 +6122,12 @@ msgstr "a ruling spends the crown's authority"
 msgid "data.order_cost.court_marriage.cost.0"
 msgstr "the dowry"
 
+msgid "data.order_cost.dues_forgive.cost.0"
+msgstr "the letter under the great seal"
+
+msgid "data.order_cost.dues_press.cost.0"
+msgstr "the letter under the great seal"
+
 msgid "data.order_cost.faction_negotiate.cost.0"
 msgstr "bargaining with subjects spends authority"
 
@@ -6812,6 +6881,18 @@ msgstr "The {regiment} loses {lost} to {what}."
 
 msgid "hazard.trouble_on_the_road"
 msgstr "trouble on the road"
+
+msgid "house.reason.forgiven"
+msgstr "forgiven {gold} gold of unpaid dues"
+
+msgid "house.reason.pressed"
+msgstr "pressed for {gold} gold of unpaid dues"
+
+msgid "house.reason.undefended"
+msgstr "an enemy stood in its province and no king's regiment with it"
+
+msgid "house.reason.withheld"
+msgstr "withheld dues of {gold} gold (regard {regard_signed})"
 
 msgid "ideology.axis.centralism"
 msgstr "centralism"
@@ -7590,6 +7671,15 @@ msgstr "{good} a month"
 msgid "letter.label.ground"
 msgstr "Ground"
 
+msgid "letter.label.house_purse"
+msgstr "House {house} — purse"
+
+msgid "letter.label.house_regard"
+msgstr "House {house} — regard of the crown"
+
+msgid "letter.label.house_withheld"
+msgstr "House {house} — dues withheld"
+
 msgid "letter.label.joined"
 msgstr "Joined"
 
@@ -7806,6 +7896,9 @@ msgstr "Decree reached {reached} of {total} — {law_label}"
 
 msgid "letter.title.decree_sent"
 msgstr "Decree sent — {law_label}"
+
+msgid "letter.title.dues"
+msgstr "Steward's letter — dues withheld"
 
 msgid "letter.title.king_report"
 msgstr "Battle report"
@@ -8291,6 +8384,12 @@ msgstr "The {pool} stock holds only {have} gold of goods"
 msgid "order.refused.governor_not_councillor"
 msgstr "Only a councillor can govern {flow}"
 
+msgid "order.refused.house_cannot_pay"
+msgstr "House {house} cannot pay {price} gold for the manor"
+
+msgid "order.refused.house_purse_empty"
+msgstr "House {house} has nothing in its purse to give"
+
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} must be a whole metre coordinate"
 
@@ -8427,6 +8526,9 @@ msgstr "No such regiment: {code}"
 msgid "order.refused.no_stance"
 msgstr "No such stance: {stance}"
 
+msgid "order.refused.no_such_house"
+msgstr "No such house in the realm: {house}"
+
 msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
 
@@ -8447,6 +8549,9 @@ msgstr "That is no town of the realm"
 
 msgid "order.refused.not_yours"
 msgstr "{regiment} is not yours to command"
+
+msgid "order.refused.nothing_owed"
+msgstr "House {house} owes no dues"
 
 msgid "order.refused.off_map"
 msgstr "That is off the map"
@@ -9248,6 +9353,12 @@ msgid_plural "outcome.decree.couriers"
 msgstr[0] "{n} courier rides with the decree on {law}"
 msgstr[1] "{n} couriers ride with the decree on {law}"
 
+msgid "outcome.dues.forgiven"
+msgstr "The crown strikes {gold} gold from House {house}'s dues"
+
+msgid "outcome.dues.pressed"
+msgstr "House {house} pays {gold} gold of its dues"
+
 msgid "outcome.event_changed_law"
 msgstr "an event changed the law"
 
@@ -9784,8 +9895,14 @@ msgstr "Slowest"
 msgid "ui.map.build"
 msgstr "BUILD"
 
+msgid "ui.map.card.house_page"
+msgstr "{what}\nClick to open the house's page."
+
 msgid "ui.map.card.little_known"
 msgstr "Little more is known of foreign land."
+
+msgid "ui.map.card.of_late"
+msgstr "Of Late"
 
 msgid "ui.map.card.output_month"
 msgstr "Output a month"
@@ -11961,7 +12078,7 @@ msgid "world.month.crown_strategic"
 msgstr "the crown's share of the realm's strategic goods"
 
 msgid "world.month.crown_tax"
-msgstr "the crown's share of the realm's taxes"
+msgstr "the dues of the realm's houses"
 
 msgid "world.month.drills_lapse"
 msgstr "drills lapse"
@@ -11983,7 +12100,7 @@ msgstr "your own provinces' strategic goods"
 
 #. a month's reason for a metric's change (TickEngine: the economy, the court, the drift; I18N step 24a)
 msgid "world.month.lord_tax"
-msgstr "taxes of your own provinces"
+msgstr "taxes of the manors your house holds"
 
 msgid "world.month.lords_in_residence"
 msgstr "lords in residence"

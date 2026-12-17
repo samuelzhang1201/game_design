@@ -12,3 +12,4 @@ worth,Worth a month,10,,"gold a month: the manor's tax and the worth of its good
 foe_columns,Enemy columns nearby,1,,"spec 2026-10-07-enemy-ai-and-battle §2: the enemy hosts' columns (GameState.foes) within spy_radius_km; a spy reports it only when there is one"
 foe_troops,Enemy men nearby,100,,"the men under arms (headcount less the dead) of those columns"
 foe_losses,Enemy losses,10,,"spec 2026-10-07-enemy-ai-and-battle §2/§4.5: the enemy's dead and wounded in a battle round as our men count them (MissiveWriter battle letter), an estimate at battle_foe_estimate_quality rounded out to this"
+purse,Purse,10,,"economy stage 1: a spy in a house's manor estimates its purse, rounded as the tax is"

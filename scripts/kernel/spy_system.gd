@@ -128,6 +128,10 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		facts.append(MissiveLog.span("output", made["label"], int(units[0]), int(units[1])))
 		var prov := MapManors.province_of(repo, cell, state)
 		var holder := MapManors.owner_of(repo, state, cell)
+		# The purse of the house of the realm whose manor it is, an estimate.
+		if holder in HouseContract.houses(repo, state):
+			var pl := estimate(repo, HouseContract.purse_of(state, holder), q, bias, _round_to(repo, "purse"))
+			facts.append(MissiveLog.span("purse@" + holder, Msg.make("letter.label.house_purse", {"house": holder}), int(pl[0]), int(pl[1])))
 		facts.append(MissiveLog.words("holder", _label(repo, "holder"),
 			Msg.make("letter.house", {"house": holder}) if sees_words and holder != "" else Intel.unclear()))
 		facts.append(MissiveLog.words("stance", _label(repo, "stance"),

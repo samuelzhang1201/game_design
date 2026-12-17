@@ -165,6 +165,15 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			if bool(route["open"]) == (open == 1):
 				return Msg.make("order.refused.trade_already_open", {"kingdom": k}) if open == 1 \
 					else Msg.make("order.refused.trade_already_closed", {"kingdom": k})
+		"DUES_PRESS", "DUES_FORGIVE":
+			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
+			if family == "":
+				return Msg.make("order.refused.no_such_house", {"house": str(req.params.get("house", ""))})
+			var h: Dictionary = state.houses.get(family, {})
+			if int(h.get("unpaid", 0)) <= 0:
+				return Msg.make("order.refused.nothing_owed", {"house": family})
+			if req.action_code == "DUES_PRESS" and int(h.get("purse", 0)) <= 0:
+				return Msg.make("order.refused.house_purse_empty", {"house": family})
 		"GOODS_BUY", "GOODS_SELL":
 			var pool := String(req.params.get("pool", ""))
 			if not pool in ["strategic", "civil"]:
@@ -428,6 +437,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 						else Msg.make("outcome.manor.joins_house", {"manor": cell, "province": into, "house": holder, "family": seller})})
 			else:
 				_apply(state, effects, "lord_gold", -price, Msg.make("outcome.manor.bought", {"manor": cell, "family": seller}))
+				HouseContract.pay_in(data, state, seller, int(price))
 				MapManors.set_owner(data, state, cell, MapManors.crown(state),
 					Msg.make("manor.reason.bought", {"family": seller, "gold": int(price)}))
 				effects.append({"metric": "manor", "delta": 1.0,
@@ -446,6 +456,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var buyer := MapManors.default_owner(data, state, cell)
 			var price := MapManors.sell_price_of(data, state, cell)
 			_apply(state, effects, "lord_gold", price, Msg.make("outcome.manor.sold", {"manor": cell, "family": buyer}))
+			HouseContract.pay_out(data, state, buyer, int(price))
 			MapManors.set_owner(data, state, cell, buyer, Msg.make("manor.reason.sold", {"family": buyer, "gold": int(price)}))
 			effects.append({"metric": "manor", "delta": -1.0,
 				"reason": Msg.make("outcome.manor.passed", {"manor": cell, "family": buyer})})
@@ -687,6 +698,17 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 				if state.characters.has(GUILDMASTER):
 					(state.characters[GUILDMASTER] as Character).change_opinion(
 						int(data.bal("trade_close_opinion")), Msg.make("opinion.reason.trade_closed", {"kingdom": k}), state.tick)
+		"DUES_PRESS":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var taken := HouseContract.press(data, state, family)
+			_apply(state, effects, "treasury", float(taken), Msg.make("outcome.dues.pressed", {"house": family, "gold": taken}))
+			effects.append({"metric": "regard", "delta": data.bal("house_memory_press"),
+				"reason": Msg.make("house.reason.pressed", {"gold": taken})})
+		"DUES_FORGIVE":
+			var family := HouseContract.find(data, state, str(req.params["house"]))
+			var struck := HouseContract.forgive(data, state, family)
+			effects.append({"metric": "regard", "delta": data.bal("house_memory_forgive"),
+				"reason": Msg.make("outcome.dues.forgiven", {"house": family, "gold": struck})})
 		"GOODS_BUY":
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])

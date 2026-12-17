@@ -62,8 +62,8 @@ func _init() -> void:
 	if ticks > 0:
 		print("")
 		print("THE UNTOUCHED YEAR — %d months with no order given" % ticks)
-		print("  %-16s %10s %10s %10s %10s %8s %8s" % [
-			"date", "treasury", "civil", "lord_gold", "lord_civil", "unrest", "content"])
+		print("  %-16s %10s %10s %10s %10s %10s %8s %8s" % [
+			"date", "treasury", "civil", "lord_gold", "lord_civil", "houses", "unrest", "content"])
 		var engine := TickEngine.new(repo)
 		for t in ticks:
 			for d in Calendar.DAYS_PER_TICK - 1:
@@ -75,11 +75,14 @@ func _init() -> void:
 			var rep: TickReport = monthly["report"]
 			if not rep.event.is_empty():
 				state.pending_event = {}  # nobody is at the table to answer it
-			print("  %-16s %10d %10d %10d %10d %8.1f %8.1f" % [
+			var purses_held := 0
+			for family: String in state.houses:
+				purses_held += HouseContract.purse_of(state, family)
+			print("  %-16s %10d %10d %10d %10d %10d %8.1f %8.1f" % [
 				Calendar.date_string(state.tick, 1),
 				int(state.metrics["treasury"]), int(state.metrics["grain"]),
 				int(state.metrics["lord_gold"]), int(state.metrics["lord_civil"]),
-				float(state.metrics["unrest"]), float(state.metrics["peasant_contentment"])])
+				purses_held, float(state.metrics["unrest"]), float(state.metrics["peasant_contentment"])])
 	quit(0)
 
 

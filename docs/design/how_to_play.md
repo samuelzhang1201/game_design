@@ -15,7 +15,7 @@
 
 ## The screen
 
-- **Top bar:** the date, the clock, MENU, and your two purses — the **crown's** (treasury, strategic goods, civil goods; marked with a crown) and **your house's** own (marked with your arms). The crown takes a share of the realm's other provinces and pays the court; your purse takes your own provinces in full and pays for your manors.
+- **Top bar:** the date, the clock, MENU, and your two purses — the **crown's** (treasury, strategic goods, civil goods; marked with a crown) and **your house's** own (marked with your arms). The crown takes the other houses' dues and pays the court; your purse takes your own manors' tax in full and pays for your land.
 - **Left column — facts:** the realm dashboard by default; the country under the cursor; the host while MILITARY is on; the card of whatever you click on the map.
 - **Middle — the map.** Wheel to zoom, drag to pan, hover to name, click to open a card (a town, a province; a manor in the ECONOMY and MANORS views).
 - **Right edge — the council.** ENTER THE COUNCIL opens where you stand, who is present, MOVE, and the record of everything said. On the court it also holds the order box and your ministers' lettered suggestions.
@@ -32,6 +32,7 @@
 
 - Every land cell is a **manor** held by a house. Open **MANORS** (colours manors by house, lists them in the Manor Master table) or **ECONOMY** (shows what the land produces) and click a manor for its card.
 - From the card: **BUY** / **SELL** land, **BUILD** from the dropdown (buildings take days and slots; the × on a slot pulls one down), **WORK** to change its chief good, **HURRY** a building, or **SEIZE BY FORCE**. These orders run at once, without the model. You may build only in provinces you control; you buy in your own province or a neighbouring one, and across the border only land touching the realm, paid from the treasury.
+- Click a **house's name** on a card for its page: what it thinks of you and why, how rich it is as far as you know, and what it owes. A house that thinks ill of you withholds part of its dues. **PRESS** takes what it owes and is resented; **FORGIVE** strikes the debt out and is remembered kindly.
 
 ## The tabs
 

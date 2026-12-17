@@ -11,6 +11,8 @@ extends GutTest
 
 func _repo() -> DataRepository:
 	var r := DataRepository.new()
+	r.seats = {"steward": {}}
+	r.roles = [{"id": "steward"}, {"id": "cousin"}]
 	r.balance = {"manor_tax_per_1000": 20.0, "tax_rate_base": 5.0,
 		"tariff_per_sales_tax": 2.0, "manor_price_per_1000": 40.0,
 		"manor_price_per_unit": 2.0, "manor_price_building_ratio": 0.5,
@@ -132,6 +134,21 @@ func test_an_unmoved_manor_belongs_to_its_provinces_house() -> void:
 	assert_eq(MapManors.crown(s), "Rex")
 	assert_false(MapManors.is_crowns(r, s, 1))
 	assert_eq(MapManors.holdings_of_province(r, s, "p"), {"Valorin": 2})
+
+func test_a_houses_voice_is_its_councillor_then_any_member_then_nobody() -> void:
+	var r := _repo()
+	var s := _state()
+	assert_eq(MapManors.house_voice(r, s, "Valorin"), "steward", "the councillor first")
+	s.council.clear()
+	assert_eq(MapManors.house_voice(r, s, "Valorin"), "steward", "then the first member of the roles table")
+	assert_eq(MapManors.house_opinion(r, s, "Valorin"), 40)
+	s.characters.erase("steward")
+	assert_eq(MapManors.house_opinion(r, s, "Valorin"), -80, "then the next member of the table")
+	r.roles = []
+	assert_eq(MapManors.house_voice(r, s, "Valorin"), "cousin", "then the first by id")
+	s.characters.erase("cousin")
+	assert_eq(MapManors.house_voice(r, s, "Valorin"), "")
+	assert_eq(MapManors.house_opinion(r, s, "Valorin"), 0, "no voice: neutral")
 
 func test_set_owner_needs_a_manor_a_known_house_a_change_and_a_reason() -> void:
 	var r := _repo()

@@ -19,6 +19,9 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, snap:
 			return {"obj": {"kind": "army", "code": rest}}
 		"courier":
 			return {"obj": {"kind": "courier", "id": int(rest)}}
+		"house":
+			if rest in HouseContract.houses(repo, state):
+				return {"obj": {"kind": "house", "family": rest}}
 	var lines: Array = []   # a String, or a message (a link line)
 	var written := LedgerLinks.static_node(repo, node_id)
 	if not written.is_empty() and String(written["note"]) != "":
