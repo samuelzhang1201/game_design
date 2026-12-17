@@ -66,7 +66,10 @@ func test_a_manors_house_is_a_way_to_its_page() -> void:
 	await wait_process_frames(1)
 	var link := p.find_child("HouseLink_manor_owner", true, false) as Button
 	assert_not_null(link, "the holder is a button")
-	assert_true(link.flat)
+	assert_string_contains(link.tooltip_text, "House " + HOUSE)
+	assert_string_contains(link.tooltip_text, "open the house's page")
+	assert_eq(link.mouse_default_cursor_shape, Control.CURSOR_POINTING_HAND)
+	assert_eq(link.focus_mode, Control.FOCUS_NONE, "the cards' convention")
 	assert_eq(link.text, HOUSE)
 	assert_eq(link.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)
 	assert_eq(p.card_stats.text_of("manor_owner"), HOUSE, "still one of the card's facts")
@@ -202,12 +205,12 @@ func test_the_newest_six_entries_stand_newest_first() -> void:
 			s.tick = i + 1
 			HouseContract.remember(session.kernel.data, s, HOUSE, -i, Msg.make("house.reason.undefended"))
 		s.houses[HOUSE]["log"].append({"tick": 8, "kind": "dues", "delta": 30,
-			"reason": Msg.make("house.reason.withheld", {"gold": 30, "regard": -12})}))
+			"reason": Msg.make("house.reason.withheld", {"gold": 30, "regard_signed": -12})}))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
 	var told := _log(p)
 	assert_eq(told.size(), 6)
-	assert_eq(told[0], ["withheld dues of 30 gold (regard -12)", "owes +30 · Autumn II, Year 1"])
+	assert_eq(told[0], ["withheld dues of 30 gold (regard −12)", "owes +30 · Autumn II, Year 1"])
 	assert_eq(told[1][1], "regard −6 · Autumn I, Year 1")
 	assert_eq(told[5][1], "regard −2 · Spring III, Year 1")
 
@@ -234,6 +237,79 @@ func test_a_refused_order_says_why_on_the_page() -> void:
 	assert_true(p.hint_label().visible)
 	assert_eq(p.hint_label().text, "House Harrow owes no dues")
 	assert_eq(p.shown_house(), HOUSE)
+
+
+## What a press would find is known: an empty coffer refuses it in words, with
+## no figure (ECONOMY_SYSTEM.md §9).
+func test_an_empty_coffer_refuses_a_press_without_a_figure() -> void:
+	var p := await _panel()
+	_owe(90)
+	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["purse"] = 0)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_eq(_value(p, "purse"), "poor")
+	var press := _order(p, "DUES_PRESS")
+	assert_true(press.disabled)
+	assert_eq(press.tooltip_text, Words.say(session.kernel.data, null, "order.refused.house_purse_empty", {"house": HOUSE}))
+	assert_null(RegEx.create_from_string("[0-9]").search(press.tooltip_text), "no figure")
+	assert_false(_order(p, "DUES_FORGIVE").disabled, "what is owed can still be forgiven")
+	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
+	assert_false(UiPalette.format_int(change) in _all_words(p))
+
+
+## A refusal redraws the page from the live state, and its reason is in sight
+## below a log longer than the column.
+func test_a_refusal_is_read_under_a_long_log() -> void:
+	var p := await _panel()
+	p.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	p.size = Vector2(ScreenLayout.LEFT_WIDTH, 400)
+	_owe(90)
+	session.fixture(func(s: GameState) -> void:
+		for i in 6:
+			HouseContract.remember(session.kernel.data, s, HOUSE, -1, Msg.make("house.reason.undefended")))
+	p.show_house(HOUSE)
+	await wait_process_frames(2)
+	_owe(0)
+	_order(p, "DUES_PRESS").pressed.emit()
+	await wait_process_frames(4)
+	assert_eq(_value(p, "owes_you"), "0 gold", "drawn again")
+	assert_true(_order(p, "DUES_PRESS").disabled)
+	assert_eq(p.hint_label().text, "House Harrow owes no dues")
+	var scroll := p.find_child("CardScroll", true, false) as Control
+	assert_true(scroll.get_global_rect().grow(1.0).encloses(p.hint_label().get_global_rect()), "the reason is in sight")
+
+
+func test_an_order_to_a_house_that_is_gone_closes_the_page() -> void:
+	var p := await _panel()
+	_owe(90)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	session.fixture(func(s: GameState) -> void: s.houses.erase(HOUSE))
+	_order(p, "DUES_PRESS").pressed.emit()
+	await wait_process_frames(2)
+	assert_false(p.has_content(), "no page for a house without a record")
+	assert_eq(p.shown_house(), "")
+
+
+## A link is told from a plain value by a line under it, not by colour alone,
+## in the leather's theme and in the paper's.
+func test_a_link_is_underlined_in_both_inks() -> void:
+	var p := await _panel()
+	for paper: bool in [false, true]:
+		p.theme = load("res://assets/2D/ui/theme/paper_theme.tres") if paper else null
+		p.show_manor(_harrow_manor())
+		await wait_process_frames(1)
+		var link := p.find_child("HouseLink_manor_owner", true, false) as Button
+		assert_false(link.flat, "a flat button draws no normal style")
+		var normal := link.get_theme_stylebox("normal") as StyleBoxFlat
+		var hover := link.get_theme_stylebox("hover") as StyleBoxFlat
+		assert_not_null(normal)
+		assert_not_null(hover)
+		if normal == null or hover == null:
+			continue
+		assert_gt(normal.border_width_bottom, 0)
+		assert_gt(hover.border_width_bottom, normal.border_width_bottom, "stronger under the pointer")
+		assert_eq(normal.get_minimum_size(), hover.get_minimum_size(), "and nothing shifts")
 
 
 func test_a_foreign_house_is_no_link() -> void:

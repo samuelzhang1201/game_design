@@ -93,7 +93,7 @@ static func settle_month(repo: DataRepository, state: GameState, months: Diction
 			h["unpaid"] = int(h["unpaid"]) + withheld
 			(h["log"] as Array).append({"tick": state.tick, "kind": "dues", "delta": withheld,
 				"reason": Msg.make("house.reason.withheld",
-					{"gold": withheld, "regard": regard(repo, state, family)})})
+					{"gold": withheld, "regard_signed": regard(repo, state, family)})})
 			var keep := maxi(int(repo.bal("house_log_keep")), 1)
 			if (h["log"] as Array).size() > keep:
 				h["log"] = (h["log"] as Array).slice((h["log"] as Array).size() - keep)

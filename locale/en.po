@@ -4526,7 +4526,7 @@ msgid "house.reason.undefended"
 msgstr "an enemy stood in its province and no king's regiment with it"
 
 msgid "house.reason.withheld"
-msgstr "withheld dues of {gold} gold (regard {regard})"
+msgstr "withheld dues of {gold} gold (regard {regard_signed})"
 
 msgid "ideology.axis.centralism"
 msgstr "centralism"
@@ -7495,6 +7495,9 @@ msgstr "Slowest"
 
 msgid "ui.map.build"
 msgstr "BUILD"
+
+msgid "ui.map.card.house_page"
+msgstr "{what}\nClick to open the house's page."
 
 msgid "ui.map.card.little_known"
 msgstr "Little more is known of foreign land."

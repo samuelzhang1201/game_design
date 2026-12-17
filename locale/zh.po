@@ -102,13 +102,13 @@ msgid "card.field.province"
 msgstr "省份"
 
 msgid "card.field.purse"
-msgstr "金库"
+msgstr "家财"
 
 msgid "card.field.quartered_in"
 msgstr "驻扎于"
 
 msgid "card.field.regard"
-msgstr "好感"
+msgstr "对王室态度"
 
 msgid "card.field.regiments"
 msgstr "军团"
@@ -162,10 +162,10 @@ msgid "card.field.weather"
 msgstr "天气"
 
 msgid "card.log.dues"
-msgstr "欠税 {change_signed} · 第 {year} 年 {Season} {month}"
+msgstr "欠税 {change_signed} · {Season} {month}, Year {year}"
 
 msgid "card.log.regard"
-msgstr "好感 {change_signed} · 第 {year} 年 {Season} {month}"
+msgstr "态度 {change_signed} · {Season} {month}, Year {year}"
 
 msgid "card.no_voice"
 msgstr "宫廷中无人代言"
@@ -219,7 +219,7 @@ msgid "council.seat.steward.label"
 msgstr "总管"
 
 msgid "data.card_section.contract.label"
-msgstr "封约"
+msgstr "封臣之约"
 
 msgid "house.reason.forgiven"
 msgstr "被免除 {gold} 金币的欠税"
@@ -231,13 +231,13 @@ msgid "house.reason.undefended"
 msgstr "敌军进入其领地而国王的军团不在"
 
 msgid "house.reason.withheld"
-msgstr "扣留了 {gold} 金币的税（对王室的好感 {regard}）"
+msgstr "扣留了 {gold} 金币的税（对王室态度 {regard_signed}）"
 
 msgid "letter.label.house_purse"
-msgstr "{house}家 — 金库"
+msgstr "{house}家 — 家财"
 
 msgid "letter.label.house_regard"
-msgstr "{house}家 — 对王室的好感"
+msgstr "{house}家 — 对王室态度"
 
 msgid "letter.label.house_withheld"
 msgstr "{house}家 — 扣留的税"
@@ -288,7 +288,7 @@ msgid "opinion.tie.type.rival"
 msgstr "对手"
 
 msgid "order.refused.house_purse_empty"
-msgstr "{house} 家的钱袋里已无金币可交"
+msgstr "{house} 家的家财已空，拿不出金币"
 
 msgid "order.refused.no_such_house"
 msgstr "王国中没有这个家族：{house}"
@@ -301,6 +301,9 @@ msgstr "王室免去了 {house} 家 {gold} 金币的欠税"
 
 msgid "outcome.dues.pressed"
 msgstr "{house} 家交纳了 {gold} 金币的税"
+
+msgid "ui.map.card.house_page"
+msgstr "{what}\n点击查看该家族的页面。"
 
 msgid "ui.map.card.of_late"
 msgstr "近事"

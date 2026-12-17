@@ -293,7 +293,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	var wx := Weather.of(repo, state, province, state.absolute_day()) if state != null else Weather.CLEAR
 	stats.append(stat_row("weather_" + wx, Weather.label_of(repo, wx), Msg.make("card.tip.weather", {"what": Weather.describe_kind(repo, wx)})))
 	stats.append(stat_row("manor_owner", Msg.make("card.the_crown_cap") if crowns else (house if house != "" else Msg.make("card.no_one")),
-		Msg.make("card.tip.held_by", {"who": Msg.make("card.the_crown") if crowns else (Msg.make("card.house", {"house": house}) if house != "" else Msg.make("card.no_one"))})))
+		Msg.make("card.tip.held_by", {"who": _holder(state, house)})))
 	stats.append(stat_row("manor_province", String(prov.get("label", province)), Msg.make("card.tip.province", {"what": subtitle})))
 	if burg != "":
 		stats.append(stat_row("manor_seat", MapObjects.label_in(repo.burgs, burg),

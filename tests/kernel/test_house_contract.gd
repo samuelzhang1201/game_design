@@ -307,7 +307,7 @@ func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 		var by_name := data.provinces.keys().filter(func(c: String) -> bool: return MapObjects.house_name_of(data, c) == family)
 		if String(by_name[0]) == String(held[0]):
 			continue   # the name alone would find the same province
-		s.houses[family]["log"].append({"tick": 1, "kind": "dues", "delta": 3, "reason": Msg.make("house.reason.withheld", {"gold": 3, "regard": -5})})
+		s.houses[family]["log"].append({"tick": 1, "kind": "dues", "delta": 3, "reason": Msg.make("house.reason.withheld", {"gold": 3, "regard_signed": -5})})
 		var letter := MissiveWriter.dues_withheld(data, s, [family])
 		assert_eq(letter["subject"]["code"], held[0])
 		assert_ne(letter["subject"]["code"], home)

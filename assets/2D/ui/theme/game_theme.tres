@@ -611,6 +611,24 @@ color = Color(0.8784314, 0.73333335, 0.41568628, 0.35)
 grow_begin = 0.0
 grow_end = 0.0
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_link1"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 2.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 1
+border_color = Color(0.8784314, 0.73333335, 0.41568628, 0.55)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_link2"]
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 2.0
+bg_color = Color(0, 0, 0, 0)
+border_width_bottom = 2
+border_color = Color(0.93333334, 0.8901961, 0.79607844, 1)
+
 [resource]
 default_font = ExtResource("4_66g1x")
 default_font_size = 20
@@ -678,10 +696,10 @@ CardLink/colors/font_hover_pressed_color = Color(0.93333334, 0.8901961, 0.796078
 CardLink/colors/font_pressed_color = Color(0.93333334, 0.8901961, 0.79607844, 1)
 CardLink/font_sizes/font_size = 13
 CardLink/styles/focus = SubResource("StyleBoxEmpty_8x4xl")
-CardLink/styles/hover = SubResource("StyleBoxEmpty_8x4xl")
-CardLink/styles/hover_pressed = SubResource("StyleBoxEmpty_8x4xl")
-CardLink/styles/normal = SubResource("StyleBoxEmpty_8x4xl")
-CardLink/styles/pressed = SubResource("StyleBoxEmpty_8x4xl")
+CardLink/styles/hover = SubResource("StyleBoxFlat_link2")
+CardLink/styles/hover_pressed = SubResource("StyleBoxFlat_link2")
+CardLink/styles/normal = SubResource("StyleBoxFlat_link1")
+CardLink/styles/pressed = SubResource("StyleBoxFlat_link2")
 CardMenu/base_type = &"OptionButton"
 CardMenu/constants/icon_max_width = 20
 CardMenu/font_sizes/font_size = 12

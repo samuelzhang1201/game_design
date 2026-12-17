@@ -285,18 +285,19 @@ func show_house(family: String) -> void:
 	_shown_house = String(card.get("code", ""))
 
 
-## A value that names a house of the realm and opens its page: a flat button in
-## the value's place, ellipsising within the fixed column. `code` is the field's
-## or the stat's.
+## A value that names a house of the realm and opens its page: a button in the
+## value's place, with no face but a line under it (CardLink), ellipsising within
+## the fixed column; its tooltip says the fact and what a click does. `code` is
+## the field's or the stat's.
 func house_link(code: String, text: String, family: String, tip := "") -> Button:
 	var b := Button.new()
 	b.name = "HouseLink_" + code
 	b.text = text
-	b.flat = true
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.tooltip_text = tip if tip != "" else text
+	b.tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.map.card.house_page",
+		{"what": tip if tip != "" else text})
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.theme_type_variation = &"CardLink"
@@ -824,8 +825,14 @@ func _set_preview(center: Vector2) -> void:
 func _give_order(request: ActionRequest) -> void:
 	var result: Dictionary = await session.ask(&"try_execute", [request])
 	if not bool(result.get("ok", false)):
+		if _shown_house != "":
+			show_house(_shown_house)   # what refused it has moved since the page was drawn
+			if not _open:
+				return
 		_hint.text = Words.text(session.kernel.data, session.kernel.state, result.get("error", ""))
 		_hint.visible = _hint.text != ""
+		await get_tree().process_frame   # laid out, then brought into the scroll
+		_scroll.ensure_control_visible(_hint)
 		return
 	if request.action_code == "SPY_SEND":
 		# A spy is sent from any land card — manor, province or burg — and

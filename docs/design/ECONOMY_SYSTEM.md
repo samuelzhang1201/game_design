@@ -230,7 +230,7 @@ Men     2,554 in 6 regiments, 2 serving
         [Summon] [Send home] [Borrow]
 ```
 
-The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The Steward's letter on a house that starts to withhold states its purse exactly; a spy in its land brings an estimate. The page shows the newest report with its date, and a word when there is none. The LEDGER draws house-to-crown money in its economy lens.
+The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The Steward's letter on a house that starts to withhold states its purse exactly; a spy in its land brings an estimate. The page shows the newest report with its date, and a word when there is none. What a press finds, an empty coffer or the gold it took, is known to the king even while the purse is only a word. The LEDGER draws house-to-crown money in its economy lens.
 
 New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only. Stage 1 has no adviser suggest press or forgive.
 

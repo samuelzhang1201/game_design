@@ -98,6 +98,8 @@ var _manor := ""
 ## owes that much first, the Steward has written of it, and its log holds several entries.
 var _house := ""
 var _house_dues := 0
+## --lang zh draws the shot in that language, whatever the player's settings say.
+var _lang := ""
 ## --town CODE selects that settlement as a click on the map does and opens
 ## its card in the left column; --hover-icon N then rests the pointer, by
 ## real mouse-motion events, on the Nth control of that card that carries a
@@ -435,6 +437,8 @@ func _ready() -> void:
 			_tab = int(args[i + 1])
 		elif args[i] == "--manor":
 			_manor = args[i + 1]
+		elif args[i] == "--lang":
+			_lang = args[i + 1]
 		elif args[i] == "--house":
 			_house = args[i + 1]
 		elif args[i] == "--house-dues":
@@ -1073,6 +1077,8 @@ func _process(_delta: float) -> void:
 		session.clock.set_day_progress(_day_share)
 	# GameRoot boots into the menu; step it into the court so the shot shows
 	# the gameplay chrome (top bar, bottom tabs, ticker) around a real screen.
+	if _lang != "" and _frames == 4:   # after the game's settings have set theirs
+		TranslationServer.set_locale(_lang)
 	if _root != null and _frames == 4 and not _title:
 		_root._switch_to(GameShell.State.COURT)
 		_root.current_screen.enter_court(null)
