@@ -20,7 +20,7 @@ func test_marshal_kingdom_tools_are_his_seats_implemented_actions() -> void:
 	for t in tools:
 		assert_has(advises, String(t["code"]), "every kingdom tool comes from advises_on")
 		assert_true(data.actions.has(t["code"]), "only implemented actions are listed")
-		labels.append(String(t["label"]))
+		labels.append(Words.text(data, state, t["label"]))
 	assert_has(labels, "Train the standing army", "labels are the CSV's human-readable text")
 
 func test_unimplemented_advises_on_codes_are_not_listed() -> void:
@@ -35,7 +35,7 @@ func test_unseated_courtier_has_personal_tools_only() -> void:
 		"no seat, no kingdom operations")
 	var labels: Array = []
 	for t in CharacterTools.personal_tools(data, princess):
-		labels.append(String(t["label"]))
+		labels.append(Words.text(data, state, t["label"]))
 	assert_has(labels, "Confide in a courtier")
 	assert_false("Rule on a council dispute" in labels,
 		"only actions flagged personal=yes qualify")

@@ -35,3 +35,8 @@ prisoner_terms,prisoner_terms,kind,reason,data.prisoner_term
 weather,weather_kinds,kind,label|road_words,data.weather
 hazard_kinds,hazard_kinds,kind,label,data.hazard_kind
 intel_facts,intel_facts,key,label,data.intel_fact
+policy_actions_court_additions,actions,action_code,label,data.action
+policy_actions_domain,actions,action_code,label,data.action
+development_tier_effects,development_tier_effects,axis|tier|channel|target,reason,data.tier_effect
+locations,locations,location_code,label|notes,data.location
+regions,regions,region_code,label,data.region
