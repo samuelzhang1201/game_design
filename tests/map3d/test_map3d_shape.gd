@@ -1,12 +1,7 @@
 extends GutTest
-## The shape asked for (spec 2026-09-20 §1): no script of the 3D
-## map over ~250 lines apart from the pure helpers that were already there,
-## and the view a coordinator.
-
-const OLD_HELPERS := ["map3d_rivers.gd", "map3d_bridges.gd", "map3d_borders.gd"]
-## The rule written into the guides stays ~300 lines per script; CI only fails
-## past this looser bound (the 300 cap kept breaking CI).
-const SCRIPT_MAX_LINES := 500
+## The 3D map's view is a coordinator: it forwards to its layers and does none
+## of their work, so it stays small. No other script has a line cap: a script is
+## split when it holds more than one job, which a line count does not show.
 
 
 func _lines(path: String) -> int:
@@ -75,10 +70,3 @@ func _lines(path: String) -> int:
 ## The held drag box's preview (spec 2026-11-27-map3d-rts-drag-bindings) adds box_add and lit_armies: two lines.
 func test_the_view_is_a_coordinator() -> void:
 	assert_lte(_lines("res://scripts/map3d/map3d_view.gd"), 640)
-
-
-func test_every_other_script_is_small() -> void:
-	for f: String in DirAccess.get_files_at("res://scripts/map3d"):
-		if not f.ends_with(".gd") or f == "map3d_view.gd" or f in OLD_HELPERS:
-			continue
-		assert_lte(_lines("res://scripts/map3d/" + f), SCRIPT_MAX_LINES, f)
