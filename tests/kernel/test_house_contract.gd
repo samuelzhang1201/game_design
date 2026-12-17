@@ -377,6 +377,36 @@ func test_a_family_with_two_councillors_has_the_first_seat_speak_both_ways() -> 
 	assert_eq(MapManors.house_voice(data, _loaded(), "Harrow"), "zz_a")
 
 
+func test_a_councillor_appointed_later_speaks_for_his_house_at_once() -> void:
+	var silent := ""
+	for family: String in HouseContract.houses(data, s):
+		if MapManors.house_voice(data, s, family) == "":
+			silent = family
+			break
+	assert_ne(silent, "", "a house with nobody at court")
+	assert_eq(int(RealmEconomy.purses(data, s)["houses"][silent]["withheld"]), 0)
+	var c := Character.new()
+	c.id = "zz_new"
+	c.family_name = silent
+	c.opinion = -100
+	s.characters["zz_new"] = c
+	s.council[data.seats.keys()[0]] = "zz_new"
+	assert_eq(HouseContract.regard(data, s, silent), -100)
+	var m: Dictionary = RealmEconomy.purses(data, s)["houses"][silent]
+	assert_gt(int(m["withheld"]), 0)
+	assert_eq(int(m["withheld"]), HouseContract.month(data, int(m["tax"]), HouseContract.purse_of(s, silent), -100)["withheld"])
+	s.characters["zz_new"].opinion = 0
+	assert_eq(int(RealmEconomy.purses(data, s)["houses"][silent]["withheld"]), 0, "and his opinion now")
+
+func test_the_houses_regards_are_each_houses_own() -> void:
+	HouseContract.remember(data, s, "Harrow", -15, Msg.make("house.reason.undefended"))
+	var families := HouseContract.houses(data, s)
+	var all := HouseContract.regards(data, s, families)
+	assert_eq(all.keys(), families)
+	for family: String in families:
+		assert_eq(all[family], clampi(MapManors.house_opinion(data, s, family) + int(s.houses[family]["memory"]), -100, 100), family)
+
+
 func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 	var other := ""
 	for family: String in HouseContract.houses(data, s):

@@ -305,10 +305,10 @@ static func purses(repo: DataRepository, state: GameState) -> Dictionary:
 	var lord: Dictionary = {"tax": int(by_house.get(MapManors.crown(state), 0))}
 	var crown_share: Dictionary = {"tax": 0}
 	var houses: Dictionary = {}
-	for family: String in HouseContract.houses(repo, state):
-		var purse := int((state.houses.get(family, {}) as Dictionary).get("purse", 0))
-		var m := HouseContract.month(repo, int(by_house.get(family, 0)), purse,
-			HouseContract.regard(repo, state, family))
+	var regards := HouseContract.regards(repo, state, HouseContract.houses(repo, state))
+	for family: String in regards:
+		var m := HouseContract.month(repo, int(by_house.get(family, 0)),
+			HouseContract.purse_of(state, family), regards[family])
 		houses[family] = m
 		crown_share["tax"] += int(m["paid"])
 	for k: String in ["strategic", "civil"]:

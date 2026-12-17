@@ -41,8 +41,18 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 ## How the house feels about the crown, -100..100: its voice's opinion plus
 ## what it remembers.
 static func regard(repo: DataRepository, state: GameState, family: String) -> int:
-	var memory := int((state.houses.get(family, {}) as Dictionary).get("memory", 0))
-	return clampi(MapManors.house_opinion(repo, state, family) + memory, -100, 100)
+	return regards(repo, state, [family])[family]
+
+## The regard of each of `families`, in their order, from one reading of who
+## speaks for them: family -> -100..100.
+static func regards(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
+	var voices := MapManors.house_voices(repo, state, families)
+	var out := {}
+	for family: String in families:
+		var opinion: int = state.characters[voices[family]].opinion if voices.has(family) else 0
+		var memory := int((state.houses.get(family, {}) as Dictionary).get("memory", 0))
+		out[family] = clampi(opinion + memory, -100, 100)
+	return out
 
 ## Moves a house's memory by delta, within ±100, and logs it with its reason.
 static func remember(repo: DataRepository, state: GameState, family: String, delta: int,

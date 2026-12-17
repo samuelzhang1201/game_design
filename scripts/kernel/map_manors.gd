@@ -534,27 +534,37 @@ static func house_opinion(repo: DataRepository, state: GameState, family: String
 	var voice := house_voice(repo, state, family)
 	return 0 if voice == "" else state.characters[voice].opinion
 
-## The character whose opinion speaks for a house, the same before and after
-## a load: its councillor (the seats in the order of the seats table), else its
-## first member in the order of the roles table, else its member with the
-## first id, "" without one. Nothing here depends on the order of
-## `state.council` or `state.characters`.
+## The character whose opinion speaks for a house (house_voices), "" without one.
 static func house_voice(repo: DataRepository, state: GameState, family: String) -> String:
+	return String(house_voices(repo, state, [family]).get(family, ""))
+
+## Who speaks for each of `families`, family -> character id, the same before
+## and after a load: its councillor (the seats in the order of the seats table),
+## else its first member in the order of the roles table, else its member with
+## the first id; a family without one has no entry. Nothing here depends on the
+## order of `state.council` or `state.characters`. The court is read once for
+## all of them and nothing is kept, so an appointment is heard at once.
+static func house_voices(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
+	var out := {}
 	for seat: String in repo.seats:
-		var id := String(state.council.get(seat, ""))
-		var c: Character = state.characters.get(id, null)
-		if c != null and c.family_name == family:
-			return id
+		__let_speak(state, String(state.council.get(seat, "")), families, out)
 	for role: Dictionary in repo.roles:
-		var id := String(role["id"])
-		var c: Character = state.characters.get(id, null)
-		if c != null and c.family_name == family:
-			return id
-	var first := ""
+		if out.size() == families.size():
+			return out
+		__let_speak(state, String(role["id"]), families, out)
+	var first := {}
 	for id: String in state.characters:
-		if state.characters[id].family_name == family and (first == "" or id < first):
-			first = id
-	return first
+		var family: String = state.characters[id].family_name
+		if family in families and not out.has(family) and (not first.has(family) or id < String(first[family])):
+			first[family] = id
+	out.merge(first)
+	return out
+
+## Enters `id` as the voice of his family when it is asked for and has none.
+static func __let_speak(state: GameState, id: String, families: Array, out: Dictionary) -> void:
+	var c: Character = state.characters.get(id, null)
+	if c != null and c.family_name in families and not out.has(c.family_name):
+		out[c.family_name] = id
 
 ## What a manor is worth before anyone's feelings: people, output, buildings,
 ## and the land — MANOR_SYSTEM.md §5. Every figure comes off the one integer
