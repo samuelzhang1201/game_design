@@ -23,13 +23,13 @@ Beyond the King's Words — Chapter 0 Design Doc
 
 | 东西 | 在哪 |
 |---|---|
-| 21 段正文（场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
-| 21 行事件表 | `data/story/chapter_events.csv` |
-| 51 行选项表 | `data/story/chapter_event_choices.csv` |
-| 16 行分支表 | `data/story/chapter_branches.csv` |
-| 51 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
-| 21 张插图的 prompt | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
-| 测试 | `tests/kernel/test_chapter_zero.gd`（21 个用例） |
+| 27 段正文（21 拍 + 6 个变体；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
+| 27 行事件表 | `data/story/chapter_events.csv` |
+| 61 行选项表 | `data/story/chapter_event_choices.csv` |
+| 29 行分支表 | `data/story/chapter_branches.csv` |
+| 61 行结果台词 | `data/council/templates.csv`（`event_c0_*`） |
+| 21 张插图的 prompt（变体共用原拍的图） | `docs/references/art_prompt_library.md` §8.6（`V-35`~`V-55`）→ `assets/imagegen/event_art.csv` |
+| 测试 | `tests/kernel/test_chapter_zero.gd` |
 
 **没有新的 ChapterRunner，也没有第二套事件格式。** 本作已经有一整套事件系统——`EventSystem` 取事件、`TriggerDsl` 判条件、`EventEffects` 执行效果、`StorySource` 读散文、会见窗显示、存档带着走。序章是**这套系统里的一条链**，不是它旁边的第二套东西。为此对内核只加了三样小东西：
 
@@ -127,10 +127,10 @@ Beyond the King's Words — Chapter 0 Design Doc
 ```
 treasury 2,177   grain(民用池) 13,272   strategic 726
 lord_gold 861    unrest 0           legitimacy 50   contentment 50
-月结算：王室 +1,565 金 / +4,270 民用货物，领主purse +364 金
+月结算：王室约 +1,320 金 / +4,250 民用货物，领主purse +364 金
 ```
 
-**什么都不做**，九个月后是 16,262 金、51,834 民用货物、动乱 0。原稿的数字会被闭着眼睛达成。
+**什么都不做**，九个月后是 14,028 金、51,834 民用货物、动乱 0。原稿的数字会被闭着眼睛达成。
 
 所以四个数字重定为一份**预算**而不是一场苦工，在 C0-12 的分支里一次判定：
 
@@ -153,10 +153,12 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 
 | 顺序 | 条件 | 结局 | 留下 |
 |---|---|---|---|
-| 1 | 四数达成 **且** 走过镇压路线 | **C0-15 铁腕之冠** | `brotherhood_underground`，动乱 +5，民心 −8 |
-| 2 | 四数达成 **且** 出示过账簿 | **C0-13 明君之始** | `aymer_resentful`，正统 +5，动乱 −5，公爵好感 −20 |
-| 3 | 四数达成 | **C0-14 妥协之王** | `tomas_retired`，正统 −2 |
-| 4 | 其余 | **C0-16 空库之冬** | `coup_pending`，正统 −5，公爵好感 +10 |
+| 1 | 四数达成 **且** 走过镇压路线 | **C0-15 铁腕之冠**（账簿上过议会：C0-15P） | `brotherhood_underground`，动乱 +5，民心 −8 |
+| 2 | 四数达成 **且** 出示过账簿 | **C0-13 明君之始**（钥匙已归王室：C0-13K） | `aymer_resentful`，正统 +5，动乱 −5，公爵好感 −20 |
+| 3 | 四数达成 | **C0-14 妥协之王**（没有特许状：C0-14L，卡西安在押：C0-14LH） | `tomas_retired`，正统 −2 |
+| 4 | 其余 | **C0-16 空库之冬**（账簿上过议会：C0-16P） | `coup_pending`，正统 −5，公爵好感 +10 |
+
+账簿已经公开过的线走 C0-12P：只有"在议会上问罪"进这张表，"放他带着领地辞职"和"什么都不说"进 `c0_br_spared`，四数达成时落到 C0-14P（或 C0-14L / C0-14LH）。变体的条件与理由见 `docs/design/PROLOGUE_ACTS.md` §3.6。
 
 镇压排在账簿之前是故意的：烧掉磨坊之后再拿出真相，赎不回来。
 
@@ -192,7 +194,7 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 | 王室纹章"蓝底银塔"、东马克"红底白鹿" | 红底金浑天仪 / 红底银镰刀 | 纹章是从地图包的 Azgaar `coa` 生成的（`arms_prompts.csv`），不是编的 |
 | 四个季度、冬至开局 | 春天开局、九个月、秋收结算、初冬清算 | `Calendar` 的 tick 1 是春天；而且"春耕登基、秋收问责"本来就更好 |
 | "春耕的种子粮" | "青黄不接的赈粮" | 链条的节奏把这一拍推到了夏末。夏末不播种——但夏末正是历史上最饿的时候，而且"站不起来的人割不动自己的麦子"是同一个机制的更好说法 |
-| 目标：国库 5,000、粮仓 12,000 石、贸易 600/季 | 四个真实指标，按实测轨迹定档 | 原稿数字照 3,200 开局写；真实开局 2,177 金但月入 1,565，九个月后自然到 16,000 |
+| 目标：国库 5,000、粮仓 12,000 石、贸易 600/季 | 四个真实指标，按实测轨迹定档 | 原稿数字照 3,200 开局写；真实开局 2,177 金但月入约 1,320，九个月后自然到约 14,000 |
 | 动乱度 35 起步 | 0 起步 | `WorldLedger.seed_metrics` 就是 0。动乱在本章里只能由玩家自己制造 |
 | "行省粮仓储备""城镇贸易收入"作为变量 | 王室民用池、国库、动乱、民心 | 内核没有"行省粮仓"这种状态——省是求和出来的，`metrics.grain` 是全realm的民用池 |
 | 2,568 条路径、四结局全可达（靠外部脚本遍历） | `test_chapter_zero.gd` 遍历可达性、分支兜底、选项不可能全被关掉、整章可通关 | 校验跟着代码走，随 `./run_tests.sh` 一起跑 |

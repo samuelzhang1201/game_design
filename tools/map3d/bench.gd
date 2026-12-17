@@ -57,6 +57,14 @@ extends Node
 ##   --battle-rounds N   with --battle-arm: play on until the battle has fought N rounds
 ##                       before the first row. Without it the near row prices the two
 ##                       lines standing off; a mixed fight costs more (try 3).
+##   --march N           set N of the player's land regiments marching side by side
+##                       through the frame, from its west side, at each zoom
+##                       (the dust, the walking pieces).
+##   --switch LAYER      price ONE layer inside each row instead of every layer in
+##                       rows of their own: it goes on and off in turn, SWITCHES times
+##                       each, and the row prints both medians and the middle of the
+##                       pairs' differences. The machine drifts by more between rows
+##                       than a small layer costs.
 ##   --decree LAW        before each zoom's rows, decree LAW to a value other than
 ##                       the one decreed (LawSystem.decree, no cost charged), so a
 ##                       decree's couriers are on the road while it is priced (a
@@ -88,6 +96,11 @@ const PAN_PERIOD := 15
 ## Kept below Calendar.DAYS_PER_TICK (30), with room to spare — see the
 ## GameRoot.hold_clock_before_month_end note at the top of this file.
 const DAY_CEILING := 25
+## --switch: how many on / off pairs, and the frames timed in each half
+## (after as many as a marching column takes to raise its whole cloud of dust again at 4x).
+const SWITCHES := 16
+const SWITCH_FRAMES := 24
+const SWITCH_WARM := 45
 
 var _root: GameRoot
 var _view: Map3DView
@@ -110,6 +123,9 @@ var _decree := ""
 ## --battle-arm's staged own unit ("" for none).
 var _battle := ""
 const BattleStage := preload("res://tools/battle_stage.gd")
+## --march's columns and --switch's layer ("" for none).
+var _march := 0
+var _switch := ""
 
 
 ## The tool's own session, provided on this node for every view under it.
@@ -136,6 +152,12 @@ func _ready() -> void:
 	var tier := args[qi + 1] if qi >= 0 and qi + 1 < args.size() else "high"
 	_tier = tier
 	Map3DQuality.forced = tier  # before GameRoot exists, so the view's first load wears it
+	var mi := args.find("--march")
+	if mi >= 0 and mi + 1 < args.size():
+		_march = int(args[mi + 1])
+	var si := args.find("--switch")
+	if si >= 0 and si + 1 < args.size():
+		_switch = args[si + 1]
 	var di := args.find("--decree")
 	if di >= 0 and di + 1 < args.size():
 		_decree = args[di + 1]
@@ -231,7 +253,11 @@ func _ready() -> void:
 		else:
 			v.look_at_home(session.kernel.data.bal(String(stop[1])))
 		_send_decree()
+		_set_marching()
 		worst = maxf(worst, await _measure("%s  all on" % stop[0]))
+		if _switch != "":
+			await _measure_switch(String(stop[0]))
+			continue
 		if _battle != "":
 			print("  battles: %s" % str(session.kernel.state.battles.map(func(b: Dictionary) -> int: return int(b.get("rounds", 0)))))
 			continue  # the fight is the row: no layer is priced away from it
@@ -300,6 +326,56 @@ func _measure(plain_label: String) -> float:
 	_rows.append([str(get_window().size.x) + "x" + str(get_window().size.y), _tier, label,
 		median, _mean(frame_ms), _percentile(frame_ms, 0.95), calls, prims])
 	return median
+
+
+## --switch: the layer's price, by turning it on and off in turn within one stretch of frames.
+func _measure_switch(stop: String) -> void:
+	var halves: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array()]
+	for half in SWITCHES * 2:
+		# on, off, off, on: a steady drift falls on both alike
+		var on := half % 4 in [0, 3]
+		_view.set_layer_visible(_switch, on)
+		_set_marching()  # back to the start: every half sees the same columns pass
+		var ms := PackedFloat64Array()
+		var t_prev := 0
+		for i in SWITCH_WARM + SWITCH_FRAMES:
+			await get_tree().process_frame
+			_root.hold_clock_before_month_end(DAY_CEILING)
+			_stir(i + half * (SWITCH_WARM + SWITCH_FRAMES))
+			var t_now := Time.get_ticks_usec()
+			if i >= SWITCH_WARM:
+				ms.append(float(t_now - t_prev) / 1000.0)
+			t_prev = t_now
+		halves[0 if on else 1].append(_median(ms))
+	_view.set_layer_visible(_switch, true)
+	var costs := PackedFloat64Array()
+	for i in halves[0].size():
+		costs.append(halves[0][i] - halves[1][i])
+	print("%-24s on %6.2f ms  off %6.2f ms  %s costs %+5.2f ms (the pairs' middle half %+5.2f .. %+5.2f)" % [
+		stop + "  switch", _median(halves[0]), _median(halves[1]), _switch, _median(costs),
+		_percentile(costs, 0.25), _percentile(costs, 0.75)])
+
+
+## --march: the columns stood west of the camera's target and sent east through it.
+func _set_marching() -> void:
+	if _march <= 0:
+		return
+	var repo := session.kernel.data
+	var at := _view.context().to_pack(_view.context().target)
+	session.fixture(func(st: GameState) -> void:
+		var n := 0
+		for r: Dictionary in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+			var code := String(r["regiment_code"])
+			if n >= _march or String(r.get("is_naval", "0")) == "1" or not st.regiments.has(code):
+				continue
+			@warning_ignore("integer_division")  # ranks of four
+			var off := Vector2(-4.0 - float(n / 4) * 5.0, (float(n % 4) - 1.5) * 3.0)
+			var m := ArmyRoute.pack_to_metres(repo, at + off)
+			st.regiments[code]["x_m"] = m.x
+			st.regiments[code]["y_m"] = m.y
+			ArmyRoute.set_march(repo, st, code, at + off + Vector2(400.0, 0.0))
+			(st.regiments[code] as Dictionary).erase("departure")  # struck camp already
+			n += 1)
 
 
 ## --decree: the law decreed to its first allowed value other than the one

@@ -30,10 +30,11 @@ static func reachable(data: DataRepository, state: GameState) -> Array:
 	return out
 
 ## Character ids present at a location — only those alive in the roster, so
-## content can list ids that a given campaign no longer has.
+## content can list ids that a given campaign no longer has, and only those who
+## have not left the court.
 static func occupants(data: DataRepository, state: GameState, code: String) -> Array:
 	var out: Array = []
 	for id in String(location(data, code).get("occupants", "")).split("|", false):
-		if state.characters.has(id):
+		if state.characters.has(id) and not Character.LEFT_COURT in (state.characters[id] as Character).flags:
 			out.append(id)
 	return out

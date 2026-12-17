@@ -497,5 +497,33 @@
   "stride_m": 0.9915,
   "tris": 24738,
   "weights": "the gunner ARP skin limited to 4; every part of the gun rigid on one bone; the linstock rigid on its own bone"
+ },
+ "spy": {
+  "actions": {
+   "GALLOP": [
+    0,
+    13
+   ],
+   "WALK": [
+    0,
+    32
+   ],
+   "IDLE": [
+    0,
+    160
+   ]
+  },
+  "bones": 116,
+  "fps": 30,
+  "height_m": 2.518,
+  "kind": "mounted",
+  "label": "Spy",
+  "source": "Tripo 3D multiview (the canvas line, tools/art_pipeline/) from a ComfyUI T-pose sheet, decimated and baked, rigged with Auto-Rig Pro on the ARP light horse; clips authored in assets/3D/model_wip/blender_output/units/spy/spy_rig_05_ride.blend (git-ignored), installed by tools/units3d/spy_arp/game_export.py",
+  "stride_m": 2.402,
+  "tris": 27984,
+  "weights": {
+   "horse": "ARP horse bind, legs straightened for the run",
+   "rider": "ARP bind, skirt over the saddle"
+  }
  }
 }

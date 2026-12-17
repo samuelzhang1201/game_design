@@ -15,6 +15,9 @@ the atlas and the clip keying) changed where the commander differs:
   material `banner_cloth`, exported with NO texture (its UVs span one flag picture: the game sets a realm's flag on it,
   Map3DCommanderFigure.set_flag), six bones `flag_1..6` under `cc_weapon.r`, their keys the rider clip's banner action;
 - clips MARCH / MARCH_WALK / STANDBY / COMMAND; names `commander_rig`, `commander`, `commander_atlas`.
+
+A rider who carries no banner is exported by the same code with its constants set from his own folder (BANNER None: no cloth
+surface, no staff; RUN the clip whose hooves are locked; HORSE_RIG his horse's armature): tools/units3d/spy_arp/game_export.py.
 """
 import importlib.util
 import json
@@ -32,6 +35,7 @@ from mathutils import Matrix, Vector
 GAME = {"MARCH": "MARCH", "MARCH_WALK": "MARCH_WALK", "STANDBY": "STANDBY", "COMMAND": "COMMAND"}
 LOOPS = {"MARCH", "MARCH_WALK", "STANDBY", "COMMAND"}
 REST = ("STANDBY", 1)
+RUN = "MARCH"                  # the galloping clip: DENSE keys and the hoof lock
 SEAM_FRAMES = 6
 # MARCH contacts (the source run: the left hind never comes nearer the ground than 44 mm, the right hind
 # 11 mm, the fronts skate; the horse pipeline left the run's fronts unpinned). The 13-frame run is
@@ -47,6 +51,7 @@ SEAM_FRAMES = 6
 DENSE = 8
 LOCK = {"stance_m": 0.025, "ease": 16, "max_offset_m": 0.05, "min_keys": 8, "clear_m": 0.025, "ramp_m": 0.004}
 KNIGHT, HORSE, SPEAR = "Commander_body", "Horse_armored", "Banner_mesh"
+HORSE_RIG = "horse_rig"
 BANNER, FLAG = "Banner", ["flag_%d" % i for i in range(1, 7)]
 NAME = "commander"
 SIDES = {".l": ".L", ".r": ".R"}
@@ -63,6 +68,7 @@ for s, S in SIDES.items():
         "toes_01" + s: "HindHoof" + S})
 HORSE_RENAME = {**HORSE_CHAIN, "head.x": "head_h"}
 KNIGHT_RENAME = {"head.x": "head"}
+REIN_HAND = {".l": "hand.l", ".r": "hand.l"}   # the rider's hand each rein end rides
 SADDLE_ON = "spine_02.x"       # the horse bone the saddle (and the stirrups) ride
 ATLAS = (4096, 2048)           # w, h
 # (u0, v0, du, dv) of each part in the atlas, v up as in Blender's UVs and image rows; each region is
@@ -76,7 +82,8 @@ def use(name):
     """The rider clip and its horse clip on the two rigs (the source's c10_use.use)."""
     act = bpy.data.actions[name]
     ha = bpy.data.actions[act["horse"]]
-    for o, a in ((bpy.data.objects["rig"], act), (bpy.data.objects["horse_rig"], ha), (bpy.data.objects[BANNER], bpy.data.actions[act["flag"]])):
+    worn = [("rig", act), (HORSE_RIG, ha)] + ([(BANNER, bpy.data.actions[act["flag"]])] if BANNER else [])
+    for o, a in ((bpy.data.objects[n], a) for n, a in worn):
         o.animation_data.action = a
         o.animation_data.action_slot = a.slots[0]
     return tuple(map(int, ha.frame_range))
@@ -86,7 +93,7 @@ def use(name):
 
 def _bones():
     """[(rig, source bone, game name, game parent)] in parent-before-child order, + the Saddle."""
-    K, H = bpy.data.objects["rig"], bpy.data.objects["horse_rig"]
+    K, H = bpy.data.objects["rig"], bpy.data.objects[HORSE_RIG]
     kk = [b.name for b in K.data.bones if b.use_deform] + ["cc_weapon.r"]
     hk = [b.name for b in H.data.bones if b.use_deform]
     kname = {n: KNIGHT_RENAME.get(n, n) for n in kk}
@@ -116,7 +123,7 @@ def _bones():
             "h_thigh_stretch_dupli_001" + s: "FrontUpperArm" + S, "FrontForearm" + S: "FrontUpperArm" + S,
             "h_leg_twist_dupli_001" + s: "FrontForearm" + S, "FrontCannon" + S: "FrontForearm" + S,
             "FrontHoof" + S: "FrontCannon" + S,
-            "h_stirrup" + s: "Saddle", "h_rein_hand" + s: "hand.l",
+            "h_stirrup" + s: "Saddle", "h_rein_hand" + s: REIN_HAND[s],
             "thigh_twist" + s: "root.x", "thigh_stretch" + s: "thigh_twist" + s,
             "leg_stretch" + s: "thigh_stretch" + s, "leg_twist" + s: "leg_stretch" + s,
             "foot" + s: "leg_twist" + s, "toes_01" + s: "foot" + s,
@@ -133,9 +140,11 @@ def _bones():
     src = {hname[n]: (H, n) for n in hk}
     src.update({kname[n]: (K, n) for n in kk})
     src["Saddle"] = (H, SADDLE_ON)
-    B = bpy.data.objects[BANNER]
-    for i, n in enumerate(FLAG):                       # the cloth's chain, under the socket the staff rides
-        src[n] = (B, n); par[n] = FLAG[i - 1] if i else "cc_weapon.r"
+    for s in SIDES:                                    # the light horse's stirrups have no bones: they are skinned to its back
+        if "stirrup" + s not in hk:
+            del par["h_stirrup" + s]
+    for i, n in enumerate(FLAG if BANNER else ()):     # the cloth's chain, under the socket the staff rides
+        src[n] = (bpy.data.objects[BANNER], n); par[n] = FLAG[i - 1] if i else "cc_weapon.r"
     names = list(src)
     assert set(par) == set(names), set(par) ^ set(names)
     order, seen = [], set()
@@ -216,7 +225,7 @@ def _body(report):
     """The low body as it is in the file (scripts/d1..d5: per-part COLLAPSE, audit, re-unwrap and bake)."""
     ob = _copy(KNIGHT, "knight_low")
     ob.data.calc_loop_triangles()
-    report["knight"] = {"tris": len(ob.data.loop_triangles), "decimated_by": "scripts/d1_decimate.py .. d5_finalize.py"}
+    report["knight"] = {"tris": len(ob.data.loop_triangles), "decimated_by": "the work folder, before this export"}
     return ob
 
 
@@ -285,38 +294,39 @@ def _posed(ob, rename, prefix):
     return ob
 
 
-def _mesh(rig, knight, banner, cloth_index):
-    """Body, horse and banner posed at REST, merged into ONE mesh: surface 0 on the atlas, surface 1 the cloth."""
+def _mesh(rig, knight, banner=None, cloth_index=None):
+    """Body, horse and banner (if any) posed at REST, merged into ONE mesh: surface 0 on the atlas, surface 1 the cloth."""
     horse = _copy(HORSE, "horse_low")
     _posed(knight, KNIGHT_RENAME, "")
     _posed(horse, HORSE_RENAME, "h_")
-    _posed(banner, {"pole": "cc_weapon.r"}, "")
     for ob, part in ((knight, "knight"), (horse, "horse")):
         _region_uv(ob, part)
-    banner.data.uv_layers.active.name = "UVMap"
     mat = bpy.data.materials.new(NAME + "_atlas")
-    cloth = banner.data.materials[cloth_index]
     for ob in (knight, horse):
         ob.data.materials.clear()
         ob.data.materials.append(mat)
         for p in ob.data.polygons:
             p.material_index = 0
-    is_cloth = [p.material_index == cloth_index for p in banner.data.polygons]
-    banner.data.materials.clear()
-    banner.data.materials.append(mat)
-    banner.data.materials.append(cloth)
-    for p, c in zip(banner.data.polygons, is_cloth):
-        p.material_index = 1 if c else 0
+    if banner:
+        _posed(banner, {"pole": "cc_weapon.r"}, "")
+        banner.data.uv_layers.active.name = "UVMap"
+        cloth = banner.data.materials[cloth_index]
+        is_cloth = [p.material_index == cloth_index for p in banner.data.polygons]
+        banner.data.materials.clear()
+        banner.data.materials.append(mat)
+        banner.data.materials.append(cloth)
+        for p, c in zip(banner.data.polygons, is_cloth):
+            p.material_index = 1 if c else 0
     for o in bpy.context.selected_objects:
         o.select_set(False)
-    for o in (knight, horse, banner):
+    for o in (knight, horse) + ((banner,) if banner else ()):
         o.select_set(True)
     bpy.context.view_layer.objects.active = knight
     bpy.ops.object.join()
     body = knight
     body.name = NAME
     body.data.name = NAME
-    assert [m.name for m in body.data.materials] == [NAME + "_atlas", "banner_cloth"], [m.name for m in body.data.materials]
+    assert [m.name for m in body.data.materials] == [NAME + "_atlas"] + ["banner_cloth"] * bool(banner), [m.name for m in body.data.materials]
     unknown = [g.name for g in body.vertex_groups if g.name not in rig.data.bones]
     assert not unknown, unknown
     body.modifiers.clear()
@@ -360,7 +370,9 @@ def _maps(name):
 
 def _atlases(mat, out_dir):
     W, H = ATLAS
-    parts = {"knight": _maps(KNIGHT), "horse": _maps(HORSE), "spear": {"albedo": None, "mr": None, "n": None}}
+    parts = {"knight": _maps(KNIGHT), "horse": _maps(HORSE)}
+    if BANNER:
+        parts["spear"] = {"albedo": None, "mr": None, "n": None}
     files = {}
     for kind in ("albedo", "mr", "n"):
         atlas = np.zeros((H, W, 4), np.float32)
@@ -676,17 +688,17 @@ def _key(rig, par, poses, game, step=1.0):
 
 
 def _transplant(shipped, dense):
-    """Every MARCH channel of `shipped` takes `dense`'s keys (same rig, same channel set, same length)."""
+    """Every RUN channel of `shipped` takes `dense`'s keys (same rig, same channel set, same length)."""
     spec = importlib.util.spec_from_file_location("archer_march_transplant",
                                                   Path(__file__).resolve().parents[1] / "archer_arp/march_transplant.py")
     gm = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(gm)
     gl, binary = gm.read(shipped.read_bytes())
     egl, ebin = gm.read(dense.read_bytes())
-    mine, theirs = gm.channels(gl, binary), gm.channels(egl, ebin)
+    mine, theirs = gm.channels(gl, binary, RUN), gm.channels(egl, ebin, RUN)
     assert set(mine) == set(theirs), sorted(set(mine) ^ set(theirs))
     times = {theirs[k][1].tobytes() for k in theirs}
-    assert len(times) == 1, "dense MARCH channels do not share one key list"
+    assert len(times) == 1, "the dense run's channels do not share one key list"
     etimes = next(iter(theirs.values()))[1]
     end = float(next(iter(mine.values()))[1][-1, 0])
     assert abs(float(etimes[0, 0])) < 1e-6 and abs(float(etimes[-1, 0]) - end) < 1e-5, (etimes[-1, 0], end)
@@ -717,21 +729,21 @@ def _transplant(shipped, dense):
 
 
 def install(root):
-    out = Path(root) / "assets/3D/units/commander"
+    out = Path(root) / "assets/3D/units" / NAME
     out.mkdir(parents=True, exist_ok=True)
     report = {}
     order, par, src = _bones()
-    K, H = bpy.data.objects["rig"], bpy.data.objects["horse_rig"]
+    K, H = bpy.data.objects["rig"], bpy.data.objects[HORSE_RIG]
     report["bbone_segments"] = {n: r.data.bones[b].bbone_segments for n, (r, b) in src.items()
                                 if r.data.bones[b].bbone_segments > 1}
     # decimate in the bind pose (the armature off), before anything is posed
-    use(REST[0]); _frame(REST[1])
+    use(GAME[REST[0]]); _frame(REST[1])
     knight = _body(report)
-    banner, cloth_index = _banner(report)
-    use(REST[0]); _frame(REST[1]); bpy.context.view_layer.update()
+    banner = _banner(report) if BANNER else ()
+    use(GAME[REST[0]]); _frame(REST[1]); bpy.context.view_layer.update()
     rest = _pose(order, src)
     rig = _skeleton(order, par, rest, src)
-    body, mat = _mesh(rig, knight, banner, cloth_index)
+    body, mat = _mesh(rig, knight, *banner)
     report["files"] = _atlases(mat, out)
     # each hoof's patch for the stride: its vertices weighted > 0.8 on it, within 5 mm of its lowest
     me = body.data
@@ -747,7 +759,7 @@ def install(root):
     report["clips"] = {}
     for game in GAME:
         poses, info = _poses(order, src, game)
-        if game == "MARCH":
+        if game == RUN:
             dense = _dense(order, par, poses)
             report["march_before"] = {f: round(min(_low(p[f], patch[f]) for p in dense), 4) for f in patch}
             poses, report["march"] = _lock(order, par, dense, patch)
@@ -768,11 +780,11 @@ def install(root):
               export_def_bones=False, export_optimize_animation_size=False, export_image_format="JPEG",
               export_jpeg_quality=92)
     bpy.ops.export_scene.gltf(filepath=str(out / (NAME + ".glb")), **kw)
-    # MARCH's DENSE keys: the same rig with MARCH alone, keyed a frame a key at DENSE x the fps, its
+    # the run's DENSE keys: the same rig with the run alone, keyed a frame a key at DENSE x the fps, its
     # channels moved into the shipped GLB (the exporter samples at the scene's fps)
     for t in list(rig.animation_data.nla_tracks):
         rig.animation_data.nla_tracks.remove(t)
-    _key(rig, par, dense_march, "MARCH")
+    _key(rig, par, dense_march, RUN)
     scn = bpy.context.scene
     fps = scn.render.fps
     scn.render.fps = fps * DENSE
