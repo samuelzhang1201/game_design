@@ -29,5 +29,6 @@ void fragment() {
 	METALLIC = 0.0;
 	NORMAL_MAP = texture(normal_atlas, UV).rgb;
 	ALPHA = texture(tunic_mask, UV).r;
+	EMISSION = figure_rim_light(VERTEX, NORMAL, VIEW_MATRIX);
 	DEPTH = figure_front_depth(VERTEX, PROJECTION_MATRIX, FRAGCOORD.z, 0.01);
 }

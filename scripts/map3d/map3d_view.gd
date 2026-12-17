@@ -246,7 +246,7 @@ func _load_world() -> bool:
 	_king.bind(_ctx)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
-	_dust.bind(_ctx)  # the dust the columns raise
+	_dust.bind(_ctx, _weather)  # the dust the columns raise
 	_couriers.bind(_ctx)
 	_sync_unit_mode()
 	_ctx.settle_ground()
@@ -498,6 +498,8 @@ var box_rect := Rect2():  # the box being drawn, design px
 	set(v): box_rect = v; if _loaded: _selection.box_lit = _selection.box_codes(v, box_add) if v.has_area() else []; refresh_hud()
 func lit_armies() -> Array: return _selection.lit() if _loaded else []  # what glows: a held box's preview, else the selection
 func toggle_at(pos: Vector2) -> void: if _loaded: _selection.toggle_pick(pick_at(pos))
+## A click's pick shown to the far symbols first: true when it opened a stack of them (Map3DHudArmies).
+func opens_stack(picked: Dictionary) -> bool: return _loaded and (_hud.piece("Armies") as Map3DHudArmies).opens_stack(picked)
 func select_box(r: Rect2, add := false) -> void: if _loaded: _selection.select_box(r, add)
 func select_armies(codes: Array) -> void: if _loaded: _selection.select_armies(codes)  # an army's card
 
@@ -534,6 +536,7 @@ func _redraw_supply() -> void: _supply.redraw_pick()
 ## hit (SpyOrderMenu's "Send a spy here" opens); false only over the sky.
 func right_click(pos: Vector2) -> bool:
 	var picked := pick_at(pos)
+	if opens_stack(picked): return true
 	if String(picked.get("kind", "")) == "king":
 		_selection.select(picked)
 		king_menu_requested.emit(pos)
@@ -587,7 +590,7 @@ func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_home(), a
 func layer_names() -> PackedStringArray:
 	var out := PackedStringArray()
 	if _loaded:
-		out.append_array(["Markers", "Houses", "Trees", "Lines", "Clouds", "Precip"])
+		out.append_array(["Markers", "Houses", "Trees", "Lines", "Clouds", "Precip", "Dust"])
 		out.append_array(["Rivers"] if _rivers.mesh != null else [])
 		out.append_array(["Sea"] if _sea.has_water() else [])
 	out.append_array(["Shadows", "Hud"] if _loaded else [])
@@ -608,7 +611,6 @@ func line_mesh(line_name: String) -> ArrayMesh: return _lines.line_mesh(line_nam
 func marker_counts() -> Dictionary: return _markers.counts() if _loaded else {}
 func house_counts() -> Dictionary: return _houses.counts() if _loaded else {}
 
-
 ## Copied presentation data from the UI bridge, safe before a world loads.
 func apply_snapshot(snapshot: Dictionary) -> void:
 	_snapshot = snapshot
@@ -623,7 +625,6 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)
 
-
 func king_rect() -> Rect2: return _king.screen_rect() if _king != null else Rect2()
 
 func select_king(on: bool) -> void:
@@ -633,7 +634,6 @@ func select_king(on: bool) -> void:
 func observe_king() -> void:
 	if _king != null:
 		_king.observe()
-
 
 func king_entry() -> Dictionary:
 	return Map3DKing.entry(_snapshot, _repo, _ctx.state() if _ctx != null else null)

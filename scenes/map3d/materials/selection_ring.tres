@@ -3,7 +3,7 @@
 [ext_resource type="Shader" uid="uid://tbq8x5jqo45k" path="res://scripts/map3d/settlement_ring.gdshader" id="1_58680"]
 
 [resource]
-render_priority = 10
+render_priority = 11
 shader = ExtResource("1_58680")
 shader_parameter/colour = Color(0.9098039, 0.7647059, 0.3529412, 1)
 shader_parameter/keyline = Color(0.08, 0.08, 0.08, 0.95)

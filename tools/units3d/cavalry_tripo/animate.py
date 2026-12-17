@@ -21,7 +21,7 @@ import bpy, math, sys
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 
-UNITS = "/Users/samuelzhang/game_design/tools/units3d/"
+UNITS = "/Users/samuelzhang/game_design/tools/units3d/legacy/"
 if UNITS not in sys.path:
     sys.path.insert(0, UNITS)
 import make_units as mu

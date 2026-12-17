@@ -49,7 +49,7 @@ import generate as gen  # noqa: E402
 
 LIBRARY_SEED = 954159497
 HOUSE_SEED = 20260923      # tools/map3d/gen_house_refs.py SEED
-UNIT_SEED = 20260928       # tools/units3d/gen_courier_designs.py SEED
+UNIT_SEED = 20260928       # tools/units3d/refs/gen_courier_designs.py SEED
 
 # The house references, word for word around the subject
 # (tools/map3d/gen_house_refs.py PROMPT / NEGATIVE, the workflow).
@@ -60,7 +60,7 @@ HOUSE_SUFFIX = ("isolated on a plain pure white background, centered, three-quar
 HOUSE_NEGATIVE = ("landscape, terrain, grass, trees, sky, multiple buildings, village, map, top-down, "
                   "text, watermark, signature, cropped, out of frame, blurry, clutter, flags, banners, "
                   "cartoon, toy")
-# The mounted references (tools/units3d/gen_courier_designs.py WRAP), and
+# The mounted references (tools/units3d/refs/gen_courier_designs.py WRAP), and
 # the same wording turned to a man on foot.
 RIDER_SUFFIX = (". Three-quarter side view from eye level, the entire horse and rider fully inside the "
                 "frame with a generous margin, all four hooves visible. Museum-quality historical "

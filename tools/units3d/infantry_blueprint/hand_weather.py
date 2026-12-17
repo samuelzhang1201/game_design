@@ -10,7 +10,7 @@ import bpy, bmesh, math, os, sys
 import numpy as np
 from mathutils import Vector
 
-sys.path.insert(0, "/Users/samuelzhang/game_design/tools/units3d")
+sys.path.insert(0, "/Users/samuelzhang/game_design/tools/units3d/legacy")
 import model_cavalry as mc
 import cavalry_scan as cs
 

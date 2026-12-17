@@ -1,4 +1,4 @@
-"""SPIKE: pack the Poly Haven sets (assets/3D/model_wip/sources/terrain/polyhaven, .gdignored 4K sources)
+"""Pack the Poly Haven sets (assets/3D/model_wip/sources/terrain/polyhaven, .gdignored 4K sources)
 into Terrain3D's two maps per texture, at SIZE px:
   <key>_alb_ht.png   albedo RGB + displacement in A (height blending)
   <key>_nrm_rgh.png  OpenGL normal RGB + roughness in A

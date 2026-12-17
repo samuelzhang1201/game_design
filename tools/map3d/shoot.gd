@@ -1,5 +1,5 @@
 extends SceneTree
-## SPIKE: render the built Terrain3D world through one framing to a PNG.
+## Render the built Terrain3D world through one framing to a PNG.
 ##   Godot --path . -s tools/map3d/shoot.gd -- --camera Camera3D --out /tmp/x.png [--map ID]
 ## The build is data only, so this brings its own sun and sky
 ## (Map3DEnvironment, the view's numbers), the view's sea layer and its own

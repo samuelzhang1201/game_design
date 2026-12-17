@@ -10,3 +10,18 @@ ev_02,spymaster,"The Steward's new cloak is a matter about the Steward: someone 
 ev_03,marshal,"A duel is the Marshal's to report."
 ev_07,marshal,"Bandits on the salt road are a matter for the sword."
 war_01,marshal,"A town lost to a siege is the Marshal's to report (DefeatSystem schedules it)."
+c0_02,spymaster,Quill brings the letter himself.
+c0_03s,marshal,His serjeant found the book in the ash.
+c0_03l,spymaster,Quill brings the book himself.
+c0_03a,spymaster,The offer is his own.
+c0_05,steward,The book convicts the Chancellor: the Steward reads the figures.
+c0_06p,steward,The book has been read: the Steward answers for the figures and the Chancellor has no voice in it.
+c0_07,steward,She speaks for the stores in the scene.
+c0_08s,chaplain,He is the one who has been to the cells.
+c0_11h,steward,The harvest figures are hers.
+c0_11t,steward,The harvest figures are hers.
+c0_12,spymaster,"The king's brother comes in private, about the book that names the Chancellor."
+c0_12p,steward,The harvest is counted and the Chancellor loses his chair here: the Steward brings the matter.
+war_02t,marshal,The riders in the west are the Marshal's to report (WarBeats schedules it).
+war_02l,marshal,The riders in the west are the Marshal's to report (WarBeats schedules it).
+war_02e,marshal,The riders in the west are the Marshal's to report (WarBeats schedules it).

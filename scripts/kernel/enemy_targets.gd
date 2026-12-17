@@ -105,7 +105,8 @@ static func seen_by(repo: DataRepository, state: GameState, host_code: String) -
 ## (its anchor, the slowest live column), as {kind, id, cell, value,
 ## distance_days, defence}, in id order. A manor with a town is the TOWN (kind
 ## "town", id the burg code, its value plus the doctrine's town_bonus); any
-## other is kind "manor", id its cell id. value = MapManors.value_of_line,
+## other is kind "manor", id its cell id. Only the kinds the doctrine's
+## target_kinds lists are candidates. value = MapManors.value_of_line,
 ## whole; distance_days = ArmyRoute.march_days_between for the anchor;
 ## defence = the summed ArmyPower.power in the defend stance (the town's works,
 ## data/army/army_town_defence.csv, in it) of the player's regiments the host SEES
@@ -229,12 +230,15 @@ static func gather(repo: DataRepository, state: GameState, host_code: String) ->
 	var from := EnemyAi.place_m(repo, state, anchor)
 	var reach := int(round(repo.bal("ai_target_reach_km") * 1000.0))
 	var doctrine := EnemyAi.doctrine_of(repo, host_code)
+	var kinds: Array = doctrine.get("target_kinds", [])
 	var seen := seen_by(repo, state, host_code)
 	var player := repo.resolve_realm("player_realm")
 	for prov: String in MapOwnership.provinces_of(repo, state, player):
 		for cell: int in MapManors.manors_of_province(repo, prov, state):
 			var town := MapManors.burg_of(repo, cell)
 			var kind := EnemyAi.KIND_TOWN if town != "" else EnemyAi.KIND_MANOR
+			if not kind in kinds:
+				continue
 			var id := town if town != "" else str(cell)
 			var at := target_point_m(repo, kind, id)
 			if not EnemyAi.within_m(from, at, reach) or not target_held(repo, state, kind, id) \

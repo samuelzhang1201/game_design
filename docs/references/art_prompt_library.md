@@ -4975,9 +4975,9 @@ above, cold slate blue with the comet in pale ochre [C-SCENE]
 ---
 
 
-### 8.6 第零章 · 卢顿之约（`V-35`~`V-56`，2026-09-21）
+### 8.6 第零章 · 卢顿之约（`V-35`~`V-57`，2026-09-21）
 
-> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，一一对应；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
+> 序章（`game_story/chapter_0/chapter_0_events.md`）21 个节拍 `V-35`~`V-55` 一图一条，八个变体（`c0_06p`、`c0_12p`、`c0_13k`、`c0_14p`、`c0_14l`、`c0_14lh`、`c0_15p`、`c0_16p`）共用原拍的图；`V-56` 是战事节拍 `war_01`（`game_story/chapter_0/war_events.md`，由 `DefeatSystem` 在丢城时排期，不在序章链上）；`V-57` 是袭扰离境后的战事节拍，`war_02t`、`war_02l`、`war_02e` 三个变体共用一图（`WarBeats` 排期）。`assets/imagegen/event_art.csv` 把编号接回 `event_id`。
 >
 > **画布是 `[C-EVENT]` 而不是 `[C-SCENE]`**：事件图在会见窗（`%AudienceWindow`，760×500 设计像素）顶端横幅里显示，所以构图是宽带，主体居中，上下留空。装进 `assets/2D/events/illustrations/<event_id>.png`，1280×533。
 >
@@ -5228,6 +5228,17 @@ oxblood arming coat over mail, leaning on his fists over the map, the other coun
 seated in shadow and turned towards the rider, a tall arched window behind them showing
 a far column of smoke rising on the horizon, no banners, no bodies, no blood, cold blue
 evening light as the first candles are lit [C-EVENT]
+```
+
+#### `V-57` 西境的骑兵 · Riders in the West
+```
+[S] a wide rolling barley country in early summer seen from a low hill, a loose band of
+some thirty light horsemen in plain steel caps and travel-stained padded jacks crossing
+the standing green corn at a trot towards a small timber-framed manor and its chapel
+among trees in the middle distance, trampled tracks in the barley behind them, two farm
+people seen from behind in the near foreground running for the cover of a hedge, empty
+saddlebags and no baggage, no banners, no bodies, no blood, high pale morning light with
+long cloud shadows on the fields, uneasy and still [C-EVENT]
 ```
 
 ## 9. UI 框架件 `U-`

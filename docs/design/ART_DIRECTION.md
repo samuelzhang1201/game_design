@@ -60,6 +60,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   cold blue-white steel reads as chalk. One piece carries one material edge to edge.
 - **Colour a little richer than true, never lighter.** Warmth and variety stay
   inside one palette; a shade that turns pink, chalky or garish is outside it.
+  The one exception is a map figure's tunic, lighter and richer than its cloth so
+  the sides are found from afar; it stops where it would still pass for dyed wool.
 
 ## Readability at the scale it is played
 - **Judge at the zoom the game is played at.** A detail, a motion or a mark
@@ -73,6 +75,13 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Legibility may overrule real scale** (roads, rivers, houses, pieces), but
   never so far that one thing reads as a different kind of thing, or dwarfs
   its neighbours.
+- **A piece stands on clear ground.** The wood and hedge give way under a
+  formation, with a ragged edge, and a soft shade lies at each figure's feet: a
+  man drawn in front of leaves floats. The shade is dark near the body and gone a
+  step away; with an edge, or run together into a field, it is a base again.
+- **A far figure wears a faint rim of sky light.** It parts him from ground as
+  dark as himself, grows with distance and is gone up close. It is pale and cool,
+  never the selection's amber, and never strong enough to whiten a horse.
 - **Pieces are miniatures, not monuments.** They grow and shrink with the
   table, findable but never the biggest thing on the map.
 - **Kinds of the same family part at a glance**, even with the clock paused.
@@ -82,6 +91,11 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   clones.** A foot that glides reads as floating, at every clock speed; men
   in one file step out of time with each other — the variety comes from the
   men themselves (height, stride, phase), never from feet that slip.
+- **A march raises dust where the ground would give it.** It bursts at the feet
+  and joins into a cloud behind the rear rank, billowed and the colour of the
+  earth, never smoke or steam: plain on a road, half as much on grass, white on
+  snow, next to none in rain. It adds weight and never costs a man: no piece is
+  hidden by its own dust, and one behind another's dims as a whole.
 - **A melee is a crowd of separate bodies.** Every arm closes and fights, but no
   figure passes through another: a fight short of room takes the depth of the
   ground between the two lines, looser rather than packed, and never more front.
@@ -107,8 +121,16 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **A mark on the map is ink, not a badge.**
 - **The object is its own label.** Nothing floats over a piece on the map —
   no counters, numbers or bars; what it is and how it fares live in its card.
-  Lettering shows only at the zoom where it helps. Strategic military symbols
-  belong to distant overview scales; ordinary map play keeps the physical miniatures.
+  Lettering shows only at the zoom where it helps.
+- **Figures near, symbols far, never neither.** From a scale bar of 20 km out
+  (where the map opens) land units are ink symbols; below 16 km they are the
+  physical miniatures. A figure keeps one size in the world: it is not grown to
+  be seen from far away.
+- **A far symbol stands where its unit stands.** Units of one side that would
+  overlap become one stack of cards on that ground; they are never pushed apart
+  across the map. The frame wears the realm's hue, the tunics' family, at one
+  lightness for every realm; its shape (rectangle, diamond, dashes) says the
+  same, so the side never rests on colour alone.
 - **Pieces behave like objects in the world, not billboards.** They keep the
   heading they last moved on; the camera never turns them.
 - **A selection strengthens what is already there** instead of laying a new

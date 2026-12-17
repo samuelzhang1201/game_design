@@ -47,15 +47,15 @@ func bind(p_ctx: Map3DContext, p_view: Map3DView, p_tooltip: Label,
 ## Screen space matches what the player is actually aiming at, a ring of
 ## constant screen size, and needs no distance conversion at all.
 func pick_at(pos: Vector2) -> Dictionary:
-	if view.king_rect().has_point(pos) and view.king_rect().has_area():
-		return {"kind": "king"}
 	var armies: Array = []
 	if view.unit_symbol_mode:
 		armies = view.army_markers()
-		# A displaced ink mark is clicked where it is drawn, even over sky or a town centre.
+		# A far symbol is clicked where it is drawn, over the king's far figure, a town's centre or the sky.
 		for i: int in range(armies.size() - 1, -1, -1):
 			var marker: Dictionary = armies[i]  # later ink is painted on top
 			if (marker["rect"] as Rect2).has_point(pos): return army_pick(marker)
+	if view.king_rect().has_point(pos) and view.king_rect().has_area():
+		return {"kind": "king"}
 	# Pieces round a town overlap on screen (the near one's box over the far
 	# one's figures): the piece whose FIGURES the click's ray
 	# meets first is the one drawn there, and takes the click over the town
@@ -88,9 +88,12 @@ func pick_at(pos: Vector2) -> Dictionary:
 	# far out a piece is a few px, so then one within map_army_pick_px of it.
 	# A badge is drawn OVER the pieces, so a click on one is never a piece's.
 	var rects: Dictionary = {}
+	var symbols: Dictionary = {}  # a far symbol's code -> it: what it picks may be a whole stack
 	if view.unit_symbol_mode:
 		if not on_badge:
-			for marker: Dictionary in armies: rects[String(marker["code"])] = marker["rect"]
+			for marker: Dictionary in armies:
+				symbols[String(marker["code"])] = marker
+				rects[String(marker["code"])] = marker["rect"]
 	else:
 		armies = view.army_markers()
 		if not on_badge: rects = view.unit_rects()
@@ -107,7 +110,7 @@ func pick_at(pos: Vector2) -> Dictionary:
 			return army_pick(armies[i])
 	piece = nearest_piece(rects, pos, reach)
 	if piece != "" and (rects[piece] as Rect2).get_center().distance_to(pos) < town_d:
-		return {"kind": "army", "code": piece}
+		return army_pick(symbols.get(piece, {"code": piece}))
 	for i in range(armies.size() - 1, -1, -1):
 		var d := (armies[i]["pos"] as Vector2).distance_to(pos)
 		if d <= reach and d < town_d:
@@ -235,9 +238,11 @@ static func ray_depth(piece: Dictionary, from: Vector3, dir: Vector3) -> float:
 	return best
 
 
-## What a counter names: its own unit, one a counter.
+## What a counter or symbol names: its own unit, or the stack of `codes` it stands for.
 static func army_pick(m: Dictionary) -> Dictionary:
-	return {"kind": "army", "code": String(m["code"])}
+	var codes: Array = m.get("codes", [])
+	return {"kind": "army", "code": String(m["code"])} if codes.size() < 2 \
+		else {"kind": "stack", "code": String(m["code"]), "codes": codes}
 
 
 ## The shown settlement within its pick reach of a screen point, the nearest,
@@ -301,7 +306,7 @@ static func kingdom_of_pick(repo: DataRepository, state: GameState, picked: Dict
 			province = MapManors.province_of(repo, int(picked["cell"]), state)
 		"king":
 			return repo.resolve_realm("player_realm")
-		"army":
+		"army", "stack":
 			var k := String(Units.row(repo, String(picked["code"]), state).get("kingdom_code", ""))
 			return k if repo.kingdoms.has(k) else ""
 	if province == "":

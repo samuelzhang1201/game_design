@@ -18,8 +18,7 @@ Compatibility (see the traps below).
 | `assets/3D/model_wip/sources/terrain/polyhaven/` | Poly Haven 4K `.blend` texture sets and `models/` (CC0) | no — local download, `.gdignore` |
 | `assets/3D/model_wip/sources/terrain/ambientcg/` | ambientCG Rock023 cliff (CC0), `asset_licenses.txt` | no — local download |
 | `assets/3D/terrain/textures/` | packed Terrain3D texture pairs (`*_alb_ht`, `*_nrm_rgh`, 2048 px) | **yes** (2026-10-02: a pull runs the game) — `pack_textures.py` |
-| `assets/3D/terrain/trees/` | tree impostor cards + `trees.json` | no — `render_impostors.py` |
-| `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `make_houses.py`; committed like the terrain build itself, so a fresh clone sees settlements |
+| `assets/3D/buildings/` | the settlement house meshes (`<type>/<type>.glb`, each type's references in `assets/3D/model_wip/comfy-out/buildings/<type>/references/`) + `houses.json` | **yes** — `tripo_houses/`; committed like the terrain build itself, so a fresh clone sees settlements |
 | `assets/3D/terrain/<map>/bake/` | `height.r32`, `control.r32`, `color.rgba8` (the build's raw inputs), `height_war.r16` (the WAR ROOM's half-float heights), `world.json`, `manor_land.csv`, `fields.png`, `woods.png`, `trees.bin`, `houses.csv`, previews | **yes** but the three raw inputs (git-ignored: `build_world.gd` reads them once) — `export_manor_land.gd`, `bake_world.py` |
 | `scenes/map3d/worlds/<map>.tscn` (2026-10-04: every scene is under `scenes/`, `assets/` holds none) + `assets/3D/terrain/<map>/terrain_assets.tres`, `terrain/`, `rivers.json` | the Terrain3D scene (root metadata `map3d_world`: scale, origin, canvas, sea level, format version), its assets, region data and river courses — DATA only: sun, sky and sea are `scenes/map3d/world_map_3d.tscn`'s | **yes** — `bake_world.py`, `build_world.gd` |
 | `assets/3D/terrain/<map>/manifest.json` | what built it (below) | **yes** — `build_world.gd` |
@@ -66,8 +65,7 @@ shared by every pack and built once. The steps one by one:
    road and bridge sets are not terrain layers: `Map3DView` loads their
    packed pairs itself and draws flat colours without them. A new layer's
    `.import` must copy the others' `[params]` (VRAM `compress/mode=2`): the
-   texture array wants one format. Tree models (only if planting trees):
-   `python3 tools/map3d/fetch_polyhaven.py fir_tree_01 ...`
+   texture array wants one format.
 2. **Textures** — `Blender -b --factory-startup --python tools/map3d/pack_textures.py`
    (numpy in Blender; GDScript per pixel on 4K took >10 min).
 3. **Manor land** — `GDAI_MCP_SERVER_PORT=3999 Godot --headless --path . -s tools/map3d/export_manor_land.gd [-- --map ID]`
@@ -110,45 +108,26 @@ shared by every pack and built once. The steps one by one:
    `GDAI_MCP_SERVER_PORT=3999 Godot --path . res://scenes/tools/map3d/bench.tscn -- --size WxH` —
    median/mean/p95 frame time per zoom against an 8 ms budget (60 fps; exits
    3 over it).
-7. Trees (optional; skipped by decision) — `render_impostors.py` in Blender, then
-   `plant_trees.gd`.
 
 ## House meshes
 
 Settlements stand as clusters of real house meshes (spec 2026-09-20), not the
 former black dots. The models are a separate, replaceable layer from where
-the bake places them (above): a headless Blender script, in the shape of
-`render_impostors.py` —
+the bake places them (above): one `.glb` per type in `data/screens/map3d/map3d_houses.csv`, plus
+`houses.json` (each type's measured size and triangle count), in `assets/3D/buildings/`.
+**These files are committed** — see "Where things live" above — so a fresh clone shows
+settlements with no Blender install. They are not part of `build_pack.sh`.
 
-```
-blender -b --factory-startup --python tools/map3d/make_houses.py
-```
+### The shipped meshes are Tripo 3D generations
 
-— reads `data/screens/map3d/map3d_houses.csv` (the type table: mesh, role, weight,
-footprint, height, roof key, min settlement group) and each type's roof/wall
-colours from `data/screens/ui/terrain_palette.csv` (converted sRGB → linear before
-Blender's Principled BSDF, which treats Base Color as linear — the values
-render lifted to a near-white otherwise), and writes one low-poly `.glb` per
-type plus `houses.json` (each type's footprint and height in metres — echoed
-from the CSV, not independently measured off the generated mesh; see Open
-items below for why that matters — and its triangle count) into
-`assets/3D/buildings/`. **These files are
-committed** — see "Where things live" above — so a fresh clone shows
-settlements with no Blender install. It is NOT part of `build_pack.sh`
-(Blender is a separate dependency from the pipeline's headless Godot chain)
-and needs re-running only when `data/screens/map3d/map3d_houses.csv` or the roof/wall
-colours in `data/screens/ui/terrain_palette.csv` change (~1 minute for all 14 types).
-
-### The shipped meshes are HAND-MODELLED in Blender (2026-09-24)
-
-All 14 types are built by `tools/map3d/blender_houses/` (`kit.py` +
-`buildings.py`, run through the Blender MCP; Poly Haven CC0 textures by
-`textures.py`) — see its README. Every `<type>.glb.import` sets
-`meshes/force_disable_compression=true` (multi-surface meshes; see that
-README). `scale_houses.py` scales a built mesh's vertices to the table's
-`footprint_m` and writes the measured `width_m` / `depth_m` / `height_m` /
-`tris` back into `data/screens/map3d/map3d_houses.csv` and `houses.json`;
-`census_house_meshes.py` reports holes and flipped faces (read-only).
+Every type is built by `tools/map3d/tripo_houses/` (see its README), which runs inside the
+Blender on the shared kit in `tools/map3d/blender_houses/` (`kit.py`: export, footings, grime;
+`textures.py`: the tinted Poly Haven CC0 textures the footings and slate wear). Every
+`<type>.glb.import` sets `meshes/force_disable_compression=true` (multi-surface meshes; see
+`blender_houses/README.md`). `scale_houses.py` scales a built mesh's vertices to the table's
+`footprint_m` and writes the measured `width_m` / `depth_m` / `height_m` / `tris` back into
+`data/screens/map3d/map3d_houses.csv` and `houses.json`; `census_house_meshes.py` reports holes
+and flipped faces (read-only).
 
 **No AI 3D for the houses** (2026-09-24): Hunyuan3D was removed over its licence
 (it excludes the EU, the UK and South Korea), with its whole pipeline. ComfyUI's job ends at the IMAGE: `gen_house_refs.py` renders the
@@ -434,7 +413,7 @@ by the same margin.
   (editor-closed) numbers are both kept above for comparison; nothing was
   retuned to close the gap either way.
 - **The generated house meshes are narrower than the CSV claims they are.**
-  `make_houses.py`'s `join_and_normalise()` scales a mesh uniformly by
+  The first house generator's `join_and_normalise()` scaled a mesh uniformly by
   `min(footprint_m / span, height_m / tall)`, so a tall, narrow type is
   bounded by its height ratio and comes out narrower than its footprint —
   measured `townhouse_c` at 8.50 m against a claimed 11.00 m footprint, and

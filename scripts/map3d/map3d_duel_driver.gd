@@ -77,9 +77,8 @@ static func tune_of(repo: DataRepository) -> Dictionary:
 		out[key.trim_suffix("_s")] = repo.bal("map3d_duel_" + key)
 	out["fall_hold"] = repo.bal("map3d_fall_hold_s"); out["fall_fade"] = repo.bal("map3d_fall_fade_s")
 	out.merge(Map3DImpact.tune_of(repo))
-	out["near_m"] = repo.bal("map3d_impact_near_m")
-	out["at_h"] = repo.bal("map3d_impact_at_h")
-	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
+	out["near_m"] = repo.bal("map3d_impact_near_m"); out["at_h"] = repo.bal("map3d_impact_at_h")
+	for key: String in ["depth_h", "space_h", "push_h", "settle_h", "settle_passes", "pass_rate", "turn_deg", "side_h", "cross", "spread_h", "pair_h", "press_h", "skin_m", "lane_margin_h", "line_clear_h", "charge_pace"]: out[key] = repo.bal("map3d_melee_" + key)
 	return out
 
 
@@ -159,6 +158,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 	var wanted: Dictionary = {}
 	var waiting: Dictionary = {}  ## key -> {f, foes}: this frame's front figures left unpaired
 	_impacts.clear()
+	var due := scrum.passes_due(battles, delta if running else 0.0, tune)
 	for battle: Dictionary in battles:
 		if int(battle["rounds"]) <= 0 or not (battle["a"] + battle["b"]).any(func(f: Dictionary) -> bool: return Map3DDuel.strikes(f["art"])):
 			continue  # no one there strikes (archers against archers): they keep their blocks
@@ -170,7 +170,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 		var reach := float(tune["reach_h"]) * h
 		var taken: Dictionary = {}
 		if battle.get("scrum", false):
-			scrum.pair(battle, figs, _pairs, wanted, taken, tune, h)
+			scrum.pair(battle, figs, _pairs, wanted, taken, tune, h, due)
 		for key: String in ({} if battle.get("scrum", false) else _pairs):  # a pair whose two figures still stand within reach keeps its exchange
 			var ka := String(_pairs[key]["figs"][0]["key"])
 			var kb := String(_pairs[key]["figs"][1]["key"])
@@ -235,6 +235,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			_stepping = _stepping.filter(func(w: Dictionary) -> bool: return not is_same(w["anim"], f["anim"]))
 		var was: Array = _pairs[key]["figs"]
 		_pairs[key]["figs"] = figs
+		Map3DDuelMelee.follow(_pairs[key])
 		if figs.any(func(f: Dictionary) -> bool: return not (f["anim"] as AnimationPlayer).has_meta("duel")) \
 				or not is_same(was[0]["anim"], figs[0]["anim"]) or not is_same(was[1]["anim"], figs[1]["anim"]):
 			for f: Dictionary in figs:  # a figure built again, or another in its row (a fall): claimed, the turn restarted on it
@@ -256,7 +257,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 			_stepping.erase(f)  # freed with its piece
 		elif not _pace(f, delta, running):
 			_stepping.erase(f)
-			_hand_back(f, tune)
+			hand_back(f, tune)
 	_fade(delta, running, tune)
 	scrum.keep(battles.map(func(b: Dictionary) -> int: return int(b["id"])))
 	return placed.keys()
@@ -297,17 +298,16 @@ func _wait_for_bodies(figs: Array, tune: Dictionary) -> void:
 
 
 static func _claim(f: Dictionary) -> void:
-	var anim: AnimationPlayer = f["anim"]
-	anim.set_meta("duel", true)
-	Map3DClipChain.stop(anim)
-	_start(anim, "GARRISON", 0.0)
+	(f["anim"] as AnimationPlayer).set_meta("duel", true)
+	Map3DClipChain.stop(f["anim"])
+	_start(f["anim"], "GARRISON", 0.0)
 
 
 ## Back to its saved spot and facing, walking backwards (`_stepping`, `_pace`);
 ## false for a figure freed with its piece (e.g. a refresh under the pause menu), or a body falling.
 static func _release(f: Dictionary) -> bool:
 	var child: Dictionary = f["child"]
-	child.erase("knock_offset")  # no figure stays knocked (nor held: `_pace` / `_hand_back` set its speed)
+	child.erase("knock_offset")  # no figure stays knocked (nor held: `_pace` / `hand_back` set its speed)
 	child.erase("duel_offset")
 	child.erase("duel_yaw")
 	if child.has("scrum_far"):
@@ -321,7 +321,7 @@ static func _release(f: Dictionary) -> bool:
 
 
 ## Arrived: back to the piece's own action (its chain, if it chains).
-static func _hand_back(f: Dictionary, tune: Dictionary) -> void:
+static func hand_back(f: Dictionary, tune: Dictionary) -> void:
 	var anim: AnimationPlayer = f["anim"]
 	anim.remove_meta("duel")
 	anim.speed_scale = 1.0

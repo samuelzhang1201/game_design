@@ -8,8 +8,6 @@ func test_every_courier_model_gallops_and_idles() -> void:
 	var repo := SuiteData.repo()
 	for kind: String in repo.courier_art:
 		var path := GameArt.path(GameArt.COURIER_MODELS, kind)
-		if path.get_file().get_basename() == "cavalry":
-			continue  # a row still on the stand-in (the spy until Task 8)
 		assert_true(ResourceLoader.exists(path), path)
 		var node := (load(path) as PackedScene).instantiate()
 		autofree(node)
@@ -26,6 +24,6 @@ func test_every_courier_model_gallops_and_idles() -> void:
 
 func test_the_courier_models_are_within_budget() -> void:
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/3D/units/units3d.json"))
-	for code in ["courier", "spy"]:
-		if info.has(code):
-			assert_between(int(info[code]["tris"]), 15000, 20000, code)
+	assert_between(int(info["courier"]["tris"]), 15000, 20000, "courier")
+	# an 18k rider on the cavalry's light horse (9.6k): one spy rides at a time, never a regiment of them
+	assert_between(int(info["spy"]["tris"]), 15000, 28000, "spy")

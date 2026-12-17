@@ -1,7 +1,7 @@
 # The courier re-rigged and re-animated (the cavalry's method)
 
 2026-10-07: 请根据最新骑兵动作建模流程，重新设计信使的动作 — on the **existing game mesh** (the herald on
-the white horse, `courier_build.py`'s output), asked and answered: a **four-beat gallop** and **GALLOP + IDLE**
+the white horse, `courier/build.py`'s output), asked and answered: a **four-beat gallop** and **GALLOP + IDLE**
 only (the game plays no other). Run in the open Blender through the MCP; the royal rig's helpers are
 exec'd first (`cavalry_rig/weights` for the welded solve) and this folder points them at the courier:
 
@@ -14,7 +14,7 @@ for f in ("royal_rig/common", "royal_rig/labels", "royal_rig/weights", "royal_ri
 G["load"](); G["relax_hems"](); G["build"](); G["courier_weights"](); G["all_clips"](); G["export"]()
 ```
 
-then `python3 tools/units3d/courier_rig/install.py` and Godot's import. `courier_build.py` stays the MODEL's
+then `python3 tools/units3d/courier_rig/install.py` and Godot's import. `courier/build.py` stays the MODEL's
 build (Tripo fit, cull, reduce, bake); re-running it re-exports the old rig over `courier.glb` — run this folder
 after it.
 
@@ -22,7 +22,7 @@ after it.
 
 | file | what it is |
 | --- | --- |
-| `tripo/courier_rigged_tripo.blend` | `courier_build.py`'s file: the game mesh `courier` (every vertex carries `part_id`), the source of `load` |
+| `tripo/courier_rigged_tripo.blend` | `courier/build.py`'s file: the game mesh `courier` (every vertex carries `part_id`), the source of `load` |
 | `tripo/textured.glb`, `parts.glb` | the Tripo generation (kept for a model rebuild) |
 | `rig/courier_rig_work.blend` | the scene `Courier_Rig`: the mesh, `courier_rig` (57 bones), the actions `courier_GALLOP`, `courier_IDLE` |
 | `rig/courier_rigged.glb` | `export.py`'s export: 19,346 tris, one skin, 57 joints, the two clips at 30 fps |

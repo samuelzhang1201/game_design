@@ -5,7 +5,7 @@ timber `pier`, the capital's cliff harbour `pier_cliff`, the small cliff landing
 `pier_stair` (2026-10-05) and the four moored ships
 (`fishing_boat`, `cog`, `longship`, `carrack`) are Tripo 3D generations (我已经在
 tripo_inbox 中放入tripo 3d生成的3d模型，请操作blender修改并应用到游戏中去), replacing the
-hand-built kit modules of `tools/map3d/blender_houses/fortifications.py` (ruled too plain,
+hand-built kit modules that `blender_houses/` once made (ruled too plain,
 2026-10-01). Generated on a **paid** plan only (Tripo terms §5.2.2).
 
 ## Sources

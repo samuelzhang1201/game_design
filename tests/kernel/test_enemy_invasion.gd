@@ -13,7 +13,7 @@ var repo: DataRepository
 
 
 func before_each() -> void:
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 
 
 ## --- helpers ----------------------------------------------------------------

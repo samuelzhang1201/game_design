@@ -963,6 +963,9 @@ func map3d_view() -> bool:
 ## state is the kernel's to write); the root forgets its own accumulated clock
 ## seconds with it.
 func hold_clock_before_month_end(day_ceiling: int) -> void:
+	# posted only when due: the benches ask every frame, and a debug build's step costs the write seal
+	if session.kernel.state == null or session.kernel.state.day <= day_ceiling:
+		return
 	session.send(&"hold_day_before_month_end", [day_ceiling], func(rolled: bool) -> void:
 		if rolled:
 			session.clock.forget_banked())

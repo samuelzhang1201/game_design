@@ -34,7 +34,7 @@ TEX_FILE = SRC + "medieval knight 3d model.glb"
 PARTS_FILE = SRC + "knight_parts.glb"
 BLUEPRINT = ROOT + "tools/units3d/infantry_blueprint/"
 HERE = ROOT + "tools/units3d/infantry_tripo/"
-UNITS = ROOT + "tools/units3d/"
+UNITS = ROOT + "tools/units3d/legacy/"
 if UNITS not in sys.path:
     sys.path.insert(0, UNITS)
 

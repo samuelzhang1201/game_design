@@ -66,6 +66,13 @@ static func _clause(c: String, state: GameState, data: DataRepository) -> bool:
 		return last >= state.tick - int(parts2[1])
 	if c.begins_with("flag="):
 		return c.substr(5) in state.event_state["flags"]
+	if c.begins_with("host_beaten="):
+		# host_beaten=<host role>: the crown beat a raid host of that role
+		return EnemyAi.beaten(data, state, c.substr(12))
+	if c.begins_with("host_plunder="):
+		# host_plunder=<host role>:<gold>: its hosts carry at least that much
+		var want := c.substr(13).split(":")
+		return want.size() == 2 and EnemyAi.plunder_of(data, state, want[0]) >= int(want[1])
 	if "<" in c:
 		var kv := c.split("<")
 		return float(state.metrics.get(kv[0], 0.0)) < float(kv[1])

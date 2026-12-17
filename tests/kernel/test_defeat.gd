@@ -14,7 +14,7 @@ var repo: DataRepository
 
 
 func before_each() -> void:
-	repo = SuiteData.repo()
+	repo = Play.open_on_invasion(SuiteData.repo())
 	Weather.forget()
 
 
@@ -274,23 +274,26 @@ func test_loss_event_is_scheduled_and_text_names_no_realm() -> void:
 
 
 ## No dead war beat: every war_* row of the chapter table is one DefeatSystem
-## schedules, and every beat it schedules is a war_* row there.
+## schedules or a variant the foray's branch picks (WarBeats), and every beat
+## they schedule is a war_* row there.
 func test_every_war_beat_is_one_the_engine_schedules() -> void:
 	var war: Array = []
+	var scheduled: Array = DefeatSystem.BEATS + repo.chapter_branches[WarBeats.FORAY_BRANCH].map(
+		func(rule: Dictionary) -> String: return String(rule["event_id"]))
 	for row: Dictionary in repo.chapter_events:
 		var id := String(row["event_id"])
 		if id.begins_with(DefeatSystem.BEAT_PREFIX):
 			war.append(id)
-			assert_has(DefeatSystem.BEATS, id, id + " is a war beat nothing schedules")
+			assert_has(scheduled, id, id + " is a war beat nothing schedules")
 	assert_gt(war.size(), 0, "the war's beats are in the chapter table")
-	for id: String in DefeatSystem.BEATS:
+	for id: String in scheduled:
 		assert_has(war, id, id + " is scheduled but is no war_* chapter row")
 	assert_has(DefeatSystem.BEATS, DefeatSystem.EVENT_ID)
 
 
 ## The prologue is month-exact: a town that falls while a chain beat waits for
-## its answer must not take that beat's month. The chain beat the answer
-## schedules wins its roll; war_01 waits for the next roll with no chain beat due.
+## its answer must not take that beat's month. war_01 opens behind the answer, in
+## the same council, and the beat the answer schedules keeps its own month.
 func test_a_lost_town_never_delays_the_chain() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var sys := EventSystem.new(repo)
@@ -299,12 +302,12 @@ func test_a_lost_town_never_delays_the_chain() -> void:
 	assert_eq(String(sys.roll(s).get("event_id", "")), "c0_12", "the last reckoning waits for its answer")
 	DefeatSystem.on_town_lost(repo, s, String(_town_and_garrison(s)[0]), _host("main"))
 	assert_false(sys.apply_choice("nothing", s).is_empty(), "answered: the ending is scheduled for next month")
+	assert_eq(String(s.pending_event.get("event_id", "")), DefeatSystem.EVENT_ID, "the lost town's beat, the same council")
+	assert_false(sys.apply_choice("rally", s).is_empty())
+	assert_true(s.pending_event.is_empty(), "nothing more is due")
 	s.tick += 1
 	var ending := String(sys.roll(s).get("event_id", ""))
-	assert_true(ending in ["c0_13", "c0_14", "c0_15", "c0_16"], "the chain's ending on its own tick, not " + ending)
-	sys.apply_choice("on", s)
-	s.tick += 1
-	assert_eq(String(sys.roll(s).get("event_id", "")), DefeatSystem.EVENT_ID, "the lost town's beat, the next roll")
+	assert_true(ending in ["c0_13", "c0_14", "c0_14l", "c0_15", "c0_15p", "c0_16", "c0_16p"], "the chain's ending on its own tick, not " + ending)
 
 
 ## --- once per loss, nothing back ----------------------------------------------------

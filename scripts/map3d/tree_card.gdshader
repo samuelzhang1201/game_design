@@ -28,6 +28,16 @@ uniform float wind_time = 0.0;
 uniform vec2 wind_dir = vec2(1.0, 0.0);
 uniform float sway_m = 0.6;
 uniform float sway_hz = 0.25;
+// The ground the drawn regiments keep clear (Map3DUnitGround.boxes, handed over by
+// Map3DLayerTrees): a crown on it is gone, shadow and all, so a man stands on the
+// ground and not in front of leaves. Each crown by its own luck up to `clear_ragged`
+// further out, so the clearing has a wood's edge and never a ruled one.
+const int CLEAR_MAX = 64;
+uniform int clear_count = 0;
+uniform vec4 clear_box[CLEAR_MAX];   // centre x, z; half extents
+uniform vec4 clear_turn[CLEAR_MAX];  // cos, sin of its angle; the clear margin round it, m
+uniform float clear_ragged = 0.6;    // the ragged edge, a share of that margin
+uniform float clear_soft_m = 8.0;    // over this many metres a crown shrinks into the ground
 
 varying vec2 corner;
 varying vec2 cell_uv0;
@@ -37,6 +47,20 @@ vec3 to_linear(vec3 c) {
 	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
 }
 
+// How much of a crown standing at `p` (world XZ) is left: 1 whole, 0 gone.
+float standing(vec2 p) {
+	float luck = fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453);
+	float left = 1.0;
+	for (int i = 0; i < clear_count; i++) {
+		vec2 d = p - clear_box[i].xy;
+		vec2 t = clear_turn[i].xy;
+		vec2 q = abs(vec2(d.x * t.x + d.y * t.y, d.y * t.x - d.x * t.y)) - clear_box[i].zw;
+		float edge = clear_turn[i].z * (1.0 + clear_ragged * luck);
+		left = min(left, smoothstep(0.0, clear_soft_m, length(max(q, vec2(0.0))) - edge));
+	}
+	return left;
+}
+
 void vertex() {
 	corner = CUSTOM0.xy;
 	float half_m = CUSTOM0.z * length(MODEL_MATRIX[0].xyz);
@@ -44,10 +68,13 @@ void vertex() {
 	cell_uv0 = vec2(float(cell % atlas_cols), float(cell / atlas_cols)) / vec2(float(atlas_cols), float(atlas_rows));
 	tint = COLOR.rgb;
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float left = standing(wp.xz);
+	half_m *= left;
+	wp.y = mix(MODEL_MATRIX[3].y, wp.y, left);
 	// the top of the card sways down the wind and back, on its own phase
 	float ph = dot(floor(wp.xz / 7.0), vec2(1.71, 2.37)) + dot(wp.xz, wind_dir) * 0.015;
 	float t = wind_time * sway_hz * 6.2831853 + ph;
-	vec3 sway = vec3(wind_dir.x, 0.0, wind_dir.y) * (0.55 + 0.45 * sin(t)) * sway_m * max(corner.y, 0.0);
+	vec3 sway = vec3(wind_dir.x, 0.0, wind_dir.y) * (0.55 + 0.45 * sin(t)) * sway_m * left * max(corner.y, 0.0);
 	vec4 centre = VIEW_MATRIX * vec4(wp + sway, 1.0);
 	vec3 to_cam = normalize(-centre.xyz);
 	VERTEX = centre.xyz + to_cam * lift * half_m * 2.0 + vec3(corner * half_m, 0.0);

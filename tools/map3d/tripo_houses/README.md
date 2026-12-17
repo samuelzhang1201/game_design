@@ -2,7 +2,8 @@
 
 Since 2026-09-30 every house type in `data/screens/map3d/map3d_houses.csv` is a Tripo 3D generation
 (重构房屋3d模型), and the church and palace keep every version that was exported
-as a variant (`church_b`, `palace_b`, `palace_c`). Generated on a **paid** plan
+as a variant (`church_b`, `palace_b`, `palace_c`). A new house comes in through the Tripo canvas line,
+`tools/art_pipeline/` (recipe `building`), filed without the `tripo/` subfolder the table below names. Generated on a **paid** plan
 only — paid-plan outputs are ours (Tripo terms §5.2.2), free-tier ones are Tripo's.
 
 ## Sources

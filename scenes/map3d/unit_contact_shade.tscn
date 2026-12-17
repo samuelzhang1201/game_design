@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://scenes/map3d/materials/unit_contact_shade.gdshader" id="1_shade"]
+
+[sub_resource type="Gradient" id="Fall"]
+interpolation_mode = 2
+offsets = PackedFloat32Array(0, 0.25, 0.5, 0.75, 1)
+colors = PackedColorArray(0.05, 0.04, 0.03, 0.71, 0.05, 0.04, 0.03, 0.62, 0.05, 0.04, 0.03, 0.35, 0.05, 0.04, 0.03, 0.1, 0.05, 0.04, 0.03, 0)
+
+[sub_resource type="GradientTexture2D" id="Patch"]
+gradient = SubResource("Fall")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="ShaderMaterial" id="Shade"]
+shader = ExtResource("1_shade")
+shader_parameter/patch = SubResource("Patch")
+shader_parameter/over_m = 6.0
+
+[node name="ContactShade" type="Sprite3D"]
+material_override = SubResource("Shade")
+cast_shadow = 0
+pixel_size = 0.0078125
+axis = 1
+texture = SubResource("Patch")

@@ -7,7 +7,7 @@ helpers are exec'd first, then this file points them at the courier:
               "royal_rig/actions", "courier_rig/common", ...):
         G["__file__"] = ".../tools/units3d/%s.py" % f; exec(open(G["__file__"]).read(), G)
 
-Source: the game mesh `courier` of courier_rigged_tripo.blend (tools/units3d/courier_build.py's output:
+Source: the game mesh `courier` of courier_rigged_tripo.blend (tools/units3d/courier/build.py's output:
 43 Tripo parts, one 2048 atlas, 19,346 tris), every vertex carrying `part_id` (the row of
 tools/units3d/courier/tripo_parts.csv) -- the labels come with it. The mesh was modelled mid-walk:
 the near foreleg raised, the near hind hoof lifted.

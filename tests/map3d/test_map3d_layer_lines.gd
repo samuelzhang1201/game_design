@@ -80,7 +80,7 @@ func test_the_priorities_keep_their_order() -> void:
 	var order := [Map3DPriority.APRONS, Map3DPriority.SEA, Map3DPriority.RIVERS, Map3DPriority.ROADS,
 		Map3DPriority.MANOR_EDGES, Map3DPriority.KINGDOM_BAND, Map3DPriority.SEAMS,
 		Map3DPriority.KINGDOM_HALO, Map3DPriority.KINGDOMS, Map3DPriority.HOVER,
-		Map3DPriority.SELECTION, Map3DPriority.CLOUDS, Map3DPriority.RING_BASE]
+		Map3DPriority.SELECTION, Map3DPriority.DUST, Map3DPriority.CLOUDS, Map3DPriority.RING_BASE]
 	for i in range(1, order.size()):
 		assert_lt(order[i - 1], order[i])
 	assert_eq(Map3DView.PRIORITY_KINGDOMS, Map3DPriority.KINGDOMS)

@@ -10,6 +10,7 @@ const ART := {"duel": "STRIKE:ATTACK|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH", "contact"
 const TUNE := {"steal": 0.0, "double": 0.0, "hit": 1.0, "rest_min": 0.25, "rest_max": 0.25,
 	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
 	"hitstop": 0.125, "knock_h": 0.15, "knock_out": 0.125, "knock_back": 0.25, "block_knock": 0.4, "near_m": 1000.0, "at_h": 0.6}
+const SuiteData := preload("res://tests/suite_data.gd")
 const DT := 0.0625
 const KEY := "A:0|B:0"
 
@@ -85,6 +86,20 @@ func test_the_struck_figure_is_knocked_back() -> void:
 	placed = driver.run(_battle(a, b), DT, true, TUNE)
 	assert_false(b[0]["child"].has("knock_offset"), "back on its stand at knock_out + knock_back")
 	assert_true("B" in placed, "placed once more onto its stand")
+
+
+func test_an_arm_with_no_knock_stands_where_it_was_struck() -> void:
+	# the cavalry: its HIT clips step the horse back, and a slide on top of them shows on planted hooves
+	var b := [_fig("B", Vector2(0, -10))]
+	b[0]["art"] = ART.merged({"knock": "0"})
+	var a := [_fig("A", Vector2(0, 10))]
+	var driver := Map3DDuelDriver.new()
+	assert_eq(_to_contact(driver, a, b).size(), 1, "the blow is still told")
+	for i in 6:
+		driver.run(_battle(a, b), DT, true, TUNE)
+		assert_false(b[0]["child"].has("knock_offset"), "and never slides it")
+	assert_eq(Map3DDuel.knock_of({}), 1.0, "a blank cell is the whole knock-back")
+	assert_eq(Map3DDuel.knock_of(SuiteData.repo().army_art["cavalry"]), 0.0)
 
 
 func test_a_block_knocks_less() -> void:

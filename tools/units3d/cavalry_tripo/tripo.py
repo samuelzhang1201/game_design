@@ -200,7 +200,7 @@ def frame():
 # and is carried to the near arm by GARRISON (animate). The frame after frame(): nose +Y,
 # the rider's right (the off side) +X.
 
-UNITS = ROOT + "tools/units3d/"
+UNITS = ROOT + "tools/units3d/legacy/"
 if UNITS not in sys.path:
     sys.path.insert(0, UNITS)
 
@@ -689,7 +689,7 @@ def updir(out):
 # The steel is then toned like the infantry's, but ONLY inside the rider's islands: the
 # dappled grey coat is as grey and as bright as the plate.
 
-COURIER = UNITS + "courier/"
+COURIER = ROOT + "tools/units3d/courier/"
 ATLAS = 2048
 FAR_CAGE, FAR_RAY = 0.12, 0.40
 NEAR_CAGE, NEAR_RAY = 0.03, 0.08

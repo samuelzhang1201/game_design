@@ -46,6 +46,25 @@ func test_no_reason_label_omits_reason_key() -> void:
 	for r in res:
 		assert_false(r.has("reason"))
 
+## Going from the court empties the seat and the council chamber, keeps the
+## person, happens once, and survives a save.
+func test_leave_court_vacates_the_seat_and_the_chamber() -> void:
+	var res := EventEffects.apply("leave_court:chancellor:the book was his", s, data)
+	assert_eq(res, [{"kind": "leave_court", "character_id": "char_chancellor", "seat": "chancellor", "reason": "the book was his"}])
+	assert_false(s.council.has("chancellor"))
+	assert_eq((s.characters["char_chancellor"] as Character).seat, "")
+	assert_does_not_have(LocationSystem.occupants(data, s, "council_chamber"), "char_chancellor")
+	assert_has(LocationSystem.occupants(data, s, "council_chamber"), "char_steward")
+	assert_eq(EventEffects.apply("leave_court:char_chancellor:again", s, data), [], "he goes once")
+	EventEffects.apply("leave_court:char_lady_ysolde:sent north", s, data)
+	assert_eq(s.council.size(), 4, "a person with no seat empties none")
+	assert_eq(SaveLoad.state_hash(GameState.from_dict(s.to_dict())), SaveLoad.state_hash(s))
+
+func test_clear_flag_ends_a_standing_fact() -> void:
+	EventEffects.apply("flag:held; flag:other; clear_flag:held; clear_flag:never_set", s, data)
+	assert_does_not_have(s.event_state["flags"], "held")
+	assert_has(s.event_state["flags"], "other")
+
 func test_unknown_op_is_loud_but_safe() -> void:
 	var res := EventEffects.apply("frobnicate:9", s, data)
 	assert_eq(res.size(), 0)

@@ -31,8 +31,8 @@ const CODE_OWNED := {
 	# to the window; the selection ring's gold is its own (the needle's too)
 	"settlement_ring": ["colour", "dot_px", "inner_px", "ring_px", "line_px", "lift_px", "px_per_dist",
 		"max_view_m", "min_view_m"],
-	# the clock
-	"march_dust": ["now_days"],
+	# the wind and the sun
+	"march_dust": ["drift_m", "sun_to", "sun_color"],
 	# the box, the sizes and the speeds follow the camera; the field, the pack
 	"precip_fall": ["kind", "box_center", "box_half", "box_height", "fall_m_s", "wind_m_s", "wind_dir",
 		"sway_m_s", "strength", "fall_now", "fall_next", "blend", "pack_origin", "m_per_px", "step_px"],
@@ -130,12 +130,11 @@ func test_the_rings_draw_what_their_tres_say() -> void:
 			float(look.get_shader_parameter("lift_px")) * s, 0.0001, String(mmi.name) + ".lift_px, scaled")
 
 
-## The march dust wears its .tres but for the clock.
+## The march dust wears its .tres but for the wind and the sun.
 func test_the_march_dust_draws_what_its_tres_says() -> void:
 	var v := _view()
 	var dust := v.world().get_node("Dust") as Map3DLayerDust
-	var mmi := dust.get_child(0) as MultiMeshInstance3D
-	_assert_material_holds(mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial, "march_dust", 11)
+	_assert_material_holds(dust.material(), "march_dust", 18)
 
 
 ## Each kind of falling weather wears its node's materials; the node holds

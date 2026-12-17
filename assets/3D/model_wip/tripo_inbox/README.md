@@ -14,6 +14,8 @@ tripo_inbox/<category>/<object>/
 
 ## Generating the model
 
+A batch goes through the Tripo canvas and is filed here by `tools/art_pipeline/` (its README); the steps below are the single-model route by hand.
+
 1. Upload the folder's `REF_*.png` to Tripo — on the PAID plan only (only paid generations are commercially ours, Tripo terms §5.2.2) — and set the model private.
 2. Export a textured GLB and drop it into the same folder, named `<object>_tripo.glb` (`_v2`, `_v3` … for more tries). Any name works; the folder says what it is.
 

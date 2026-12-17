@@ -46,7 +46,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 ## Battles
 
-- A battle starts when a crown land unit and a foreign land unit with fit men come into contact. Withdrawing or routed units stay contactable until they are actually apart. Battles that touch merge into one field; nearby friendly units can join as reinforcements, beside a unit still holding the line — never beside one leaving the field, whose rows are not a front.
+- A battle starts when a crown land unit and a foreign land unit with fit men come into contact. Withdrawing or routed units stay contactable until they are actually apart. Battles that touch merge into one field; nearby friendly units can join as reinforcements, beside a unit still holding the line — never beside one leaving the field, whose rows are not a front. A siege holds its units at their posts: neither the besiegers stationed at the town nor its garrison, on the seat or in the camp, is drawn into a battle nearby.
 - **Field battles open with a stand-off**: the two sides form lines across open ground and face each other before fighting; the fight happens in the ground between the lines.
 - Each unit stands as one fixed block of figures. A daily round compares each side's strength: equipment, identity (nobles fight better), training, morale, discipline, supply, terrain and height (higher ground helps, capped), arm-against-arm matchups, and the chosen action. Losses are whole people, apportioned fairly.
 - **Orders in battle** (each paid, delivered locally or by courier): attack, hold, flank, charge, pursue (optionally bounded by distance or provinces), retreat, or a unit task against a named target.
@@ -63,8 +63,10 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 
 ## The enemy
 
-- The raider realm's hosts assemble, advance on a day, and choose targets: a defended town (deploy and besiege), an empty town (its militia rises to defend it), or an undefended manor (raid). After a capture a host holds the town. The enemy's thinking is deterministic (no dice), driven by doctrines.
-- **Sieges**: a town's garrison is the units on its seat and in its camp. A siege blockades the town, cuts its supply lines, starves it, and ends in assaults; a fallen town's manors pass to the occupier. It can be liberated.
+- The raider realm's hosts assemble, advance on a day, and choose targets among the kinds their doctrine allows (`target_kinds` in `data/battle/ai_doctrines.csv`): a defended town (deploy and besiege), an empty town (its militia rises to defend it), or an undefended manor (raid). After a capture a host holds the town. The enemy's thinking is deterministic (no dice), driven by doctrines.
+- **The invasion comes in two waves** (the pack's `raid_hosts.csv`). The **foray** crosses on day 105, in the first summer: horse only, against undefended manors and never a town, and it turns for home 30 days after it crossed at the latest (the doctrine's `leave_after_days`), sooner when it is beaten, short of food or finds nothing worth taking. The **main host** and its reserve cross in month 20, with every arm, and may take towns. Each wave is told by its own border rumour a week ahead, with a ghost where the host gathers.
+- **The war's beats**: a town lost, and the foray's end once it has left the crown's land (turned back, gone home loaded, or gone home with little). A due war beat opens in the same council, after the month's own matter is answered.
+- **Sieges**: a town's garrison is the units on its seat and in its camp. A besieged garrison never leaves by itself; the king may order it to march out, and it then meets the besiegers in the field. A siege blockades the town, cuts its supply lines, starves it, and ends in assaults; a fallen town's manors pass to the occupier. It can be liberated.
 - **Raids** take from the target manor day by day, strip it, and leave a Raided hazard; a beaten raiding host pays spoils.
 - **A lost town** costs the crown treasury, contentment and the council's confidence, and triggers the war's story beat — once per loss. Losing never ends the campaign.
 
@@ -97,6 +99,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 ## The screens
 
 - **The court** is a war table by daylight: the realm's map in 3D, the LEFT column for facts (the realm, the hovered country, whatever is clicked), the RIGHT for people (the council and the record of what was said), the talk in an **audience window** over the map. Events stand in the same window.
+- **Armies on the map** are figures up close and symbols from a 20 km scale bar out; between 16 and 20 km the map keeps whichever it was showing. Units of one side whose symbols would overlap draw as one **stack** on their true place (under MANORS it stands clear of the output badges, a thin line showing its place): two, three, or four cards for two, three, or four and more units, the king's household on top, else the arm most of them belong to. A stack counts units, never men. Own, hostile and last-known units never share one. A click (left, Shift or right) fans a stack out; a click on a card selects that unit and Shift adds it; a click elsewhere or a change of zoom closes it. A drag box takes every own land unit of the stacks it touches. A last-known unit shows `?` in a dashed frame of no realm's colour. The legend is folded behind its tab.
 - **The WAR ROOM** is a separate 3D operations room (ink, vellum, brass, wax): sheets of the front, pieces per regiment, a folio of orders and drafts, a blue front line that posts regiments, and the staff's plans.
 - **The LEDGER** draws the realm as a galaxy of things, links and actions (economy, war, court, intelligence). It shows belief, not truth, and holds the clock while open.
 - **The missive board** collects every letter, counted until seen.
