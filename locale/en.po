@@ -4462,6 +4462,12 @@ msgstr "The {regiment} loses {lost} to {what}."
 msgid "hazard.trouble_on_the_road"
 msgstr "trouble on the road"
 
+msgid "house.reason.pressed"
+msgstr "pressed for {gold} gold of unpaid dues"
+
+msgid "house.reason.undefended"
+msgstr "an enemy stood in its province and no king's regiment with it"
+
 msgid "ideology.axis.centralism"
 msgstr "centralism"
 

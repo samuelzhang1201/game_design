@@ -52,6 +52,9 @@ Decided with it: every house **of the player's realm** has a purse; a house's me
 - A manor's tax goes to the house that **holds the manor**. The player's own house is one of the houses; its purse is the existing `lord_gold`. At the opening every province is held whole by one house, so the first month's split equals today's.
 - **The king's own house** holds manors like any other, but owes no dues and pays no household and no soldiers: the court's table and the king's men are the crown's to pay, as today. The lines below are the other houses'.
 - A house's purse opens with what its towns hold, by the same rule that seeds `lord_gold`.
+- The hoard rate is 80‰, not 50‰. At 50‰ four of the sixteen houses pass twelve months of income within 36 months and three more stand at twelve; at 80‰ the highest is 10.9 (projected on the beria map, seed 44, constant tax, no orders).
+- Land is paid for out of a purse. The gold the king pays a house of the realm for a manor enters its purse; a house buying a manor back pays from its purse and cannot buy what it cannot pay.
+- A raid on a house's manor costs the crown its fifth, as before, and the house the rest.
 - Goods: the crown's fifth in kind stays as it is. A house's own goods feed its household and its town stock (`TownStores`, unchanged). They are not turned into gold, except what the crown buys of them for its army: that gold goes to the house, where today it goes nowhere.
 
 Each month, in this order:
@@ -60,7 +63,7 @@ Each month, in this order:
 + tax of the manors it holds
 − dues paid to the crown            (§4.3)
 − its soldiers' pay                 (§5.5)
-− its household: 500‰ of what is left of the month, and 50‰ of the
+− its household: 500‰ of what is left of the month, and 80‰ of the
   purse above six months' income    (tune; the second part stops hoards
                                      growing without end)
 = change of the purse; never below zero
@@ -102,7 +105,7 @@ A regiment belongs to the house that **controls the province it was raised from*
 
 - The royal household and the royal train are always the king's, wherever they were raised.
 - A regiment the crown recruits and pays for (`ARMY_RECRUIT`) is the king's. The crown may recruit in its own provinces, and in another house's only at regard 0 or better.
-- Because soldiers follow land, a house does not sell the manor that would cost it control of its province, unless its regard is 50 or more or its unpaid dues pass a year's dues. Without this, a three-manor province with 1,655 men could be bought for two manors.
+- Because soldiers follow land, a house does not sell the manor that would cost it control of its province, unless its regard is 50 or more or its unpaid dues pass a year's dues. Without this, a three-manor province with 1,655 men could be bought for two manors. The rule starts with stage 2, where soldiers follow land; until then a house sells as it does today.
 - An enemy who takes a town takes its manors, and their tax leaves the realm with them; the regiments keep the house they had.
 
 ### 5.2 At home
@@ -227,9 +230,9 @@ Men     2,554 in 6 regiments, 2 serving
         [Summon] [Send home] [Borrow]
 ```
 
-The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The LEDGER draws house-to-crown money in its economy lens.
+The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The Steward's letter on a house that starts to withhold states its purse exactly; a spy in its land brings an estimate. The page shows the newest report with its date, and a word when there is none. The LEDGER draws house-to-crown money in its economy lens.
 
-New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only.
+New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only. Stage 1 has no adviser suggest press or forgive.
 
 ## 10. Fit with the architecture
 
@@ -261,5 +264,5 @@ Measured with scripted runs of the 36 months, beside the unit tests:
 - A king who does nothing sees no refusal or bankruptcy in Year 1.
 - A king who summons every house in month 4 and never sends them home reaches step 2 of §8 within nine months, and step 4 soon after.
 - A king with every house at regard 20 or more can put at least 80% of the realm's men in the field; with every house at −30, only his own.
-- No house's purse passes twelve months of its income except by a plot or a loan repaid, and no house is broke at home in peace.
+- No house's purse passes twelve months of its income except by a manor sold, a plot or a loan repaid, and no house is broke at home in peace.
 - Two runs of one save give the same state.

@@ -189,7 +189,11 @@ static func crown(state: GameState) -> String:
 ## and when that is the royal house under the name it had before character
 ## creation renamed it (player_setup.house_was), it is the crown's.
 static func default_owner(repo: DataRepository, state: GameState, cell_id: int) -> String:
-	var province := province_of(repo, cell_id, state)
+	return province_house(repo, state, province_of(repo, cell_id, state))
+
+## The house of a province when nobody has moved its manors: the province's
+## own house, the crown's when it is the royal house under its old name.
+static func province_house(repo: DataRepository, state: GameState, province: String) -> String:
 	if province == "":
 		return ""
 	var house := MapObjects.house_name_of(repo, province)
@@ -528,16 +532,21 @@ static func people_of(repo: DataRepository, state: GameState, cell_id: int) -> i
 ## opinion, else any character of the family's, else 0 (a house with no
 ## voice at court is neither warm nor cold).
 static func house_opinion(_repo: DataRepository, state: GameState, family: String) -> int:
-	var any_member := -1000
+	var voice := house_voice(state, family)
+	return 0 if voice == "" else state.characters[voice].opinion
+
+## The character whose opinion speaks for a house: its council member, else
+## the first character of the family's, "" without one.
+static func house_voice(state: GameState, family: String) -> String:
 	for seat in state.council:
-		var c: Character = state.characters.get(String(state.council[seat]), null)
+		var id := String(state.council[seat])
+		var c: Character = state.characters.get(id, null)
 		if c != null and c.family_name == family:
-			return c.opinion
+			return id
 	for id in state.characters:
-		var c: Character = state.characters[id]
-		if c.family_name == family:
-			any_member = c.opinion if any_member == -1000 else any_member
-	return 0 if any_member == -1000 else any_member
+		if state.characters[id].family_name == family:
+			return String(id)
+	return ""
 
 ## What a manor is worth before anyone's feelings: people, output, buildings,
 ## and the land — MANOR_SYSTEM.md §5. Every figure comes off the one integer

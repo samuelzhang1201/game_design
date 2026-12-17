@@ -167,6 +167,12 @@ msgstr "密探总管"
 msgid "council.seat.steward.label"
 msgstr "总管"
 
+msgid "house.reason.pressed"
+msgstr "被催缴 {gold} 金币的欠税"
+
+msgid "house.reason.undefended"
+msgstr "敌军进入其领地而国王的军团不在"
+
 msgid "opinion.tie.feels"
 msgstr "{character}（{tie}，{sentiment_signed}）：{reason}"
 

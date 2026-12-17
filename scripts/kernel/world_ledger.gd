@@ -308,10 +308,13 @@ static func seed_metrics(data: DataRepository, state: GameState) -> void:
 
 ## The pack's treasuries of every town in a province the crown controls.
 static func crown_town_treasury(data: DataRepository, state: GameState) -> float:
+	return town_treasury(data, state, MapManors.controlled_provinces(data, state))
+
+## The pack's treasuries of every town in the given provinces.
+static func town_treasury(data: DataRepository, _state: GameState, provinces: Array) -> float:
 	var total := 0.0
-	var mine := MapManors.controlled_provinces(data, state)
 	for code: String in data.burgs:
-		if String(data.burgs[code].get("province_code", "")) in mine:
+		if String(data.burgs[code].get("province_code", "")) in provinces:
 			total += float(data.world_row("economy", "burgs", code).get("treasury", 0.0))
 	return total
 

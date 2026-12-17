@@ -36,3 +36,16 @@ dev_ai_step,15,DEVELOPMENT AXES: points a foreign ruler's score moves toward its
 dev_decree_opinion_per_100,6,DEVELOPMENT AXES: opinion a minister gains or loses per 100 points of a decree's axis shift
 dev_cavalry_upkeep_per_head,2,DEVELOPMENT AXES: gold a month per cavalry head before the Chivalry upkeep permille
 dev_log_keep,600,DEVELOPMENT AXES: the newest development_log entries kept (older ones are dropped)
+dues_withhold_permille_per_point,6,HOUSE DUES: per mille of its dues a house withholds for each point its regard of the crown is below zero
+dues_withhold_max_permille,600,HOUSE DUES: the most a house withholds of its dues in a month; per mille
+house_household_permille,500,HOUSE PURSE: per mille of what is left of a house's month that its household spends
+house_hoard_permille,80,HOUSE PURSE: per mille of the purse above house_hoard_months months of income that the household spends each month
+house_hoard_months,6,HOUSE PURSE: months of its income a house's purse may hold before the hoard rate applies
+house_memory_fade,1,HOUSE MEMORY: points a house's memory moves toward 0 each month
+house_memory_press,-10,HOUSE MEMORY: the memory a house keeps of being pressed for dues
+house_memory_forgive,8,HOUSE MEMORY: the memory a house keeps of dues forgiven
+house_memory_undefended,-5,HOUSE MEMORY: the memory a house keeps of a month an enemy stood in its province with no king's regiment
+house_undefended_days,30,HOUSE MEMORY: days an enemy stays in a house's province with no king's regiment before the house remembers it
+house_log_keep,24,HOUSE RECORD: the newest log entries kept per house
+house_purse_poor_months,2,HOUSE PAGE: a purse under this many months of income reads poor
+house_purse_rich_months,8,HOUSE PAGE: a purse over this many months of income reads rich
