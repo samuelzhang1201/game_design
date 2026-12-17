@@ -5,7 +5,7 @@ How the game plays as built: the rules a player meets, at design level. Council 
 ## Time
 
 - The clock runs in days; a month is 30 days and settles at its end (economy, morale, recovery, development, hazards). Twelve months a year.
-- The clock runs continuously at a chosen speed; Space pauses. There is no End Turn, and giving an order never starts the clock.
+- The clock runs continuously at a chosen speed; Space pauses. A pause holds the day where it stands (the marching columns, the couriers, the light) and play goes on from there; a change of speed moves nothing either. There is no End Turn, and giving an order never starts the clock.
 - A day ends in a fixed order: works, marches, couriers, the enemy's thinking, scouting, the day's movement in tactical steps, battles, sieges, raids, camps and sight, supply and meals, hunger and conduct, the economy, reports — then, on the 30th, the month's settlement.
 - An encounter can halt the day: the player acknowledges the contact before that battle's round is fought, then play resumes exactly where it stopped.
 
@@ -52,7 +52,7 @@ Each province has weather in spells, by season and terrain. It slows couriers an
 - **Orders in battle** (each paid, delivered locally or by courier): attack, hold, flank, charge, pursue (optionally bounded by distance or provinces), retreat, or a unit task against a named target.
 - **Cavalry charge** earns its shock only after a real run-up to contact; a new charge needs a real disengagement and a day to regroup.
 - **Ranged fire**: bows arc over their own lines; cannon fire flat and are blocked by friends. Shooters fire only at targets in reach, in their forward cone and in their own sight; a shooter not attacking returns fire on attackers. In close contact, shooters defend.
-- **Archers against archers** fight at range: an attacking ranged unit steps forward only until it is in bow range and never closes to melee on its own. On the map, an arrow that hits sticks in the man it struck and stays with him, even as he falls; men lost to arrows fall struck, and the rear rank steps up into their places.
+- **Archers against archers** fight at range: an attacking ranged unit steps forward only until it is in bow range and never closes to melee on its own. On the map, an arrow that hits sticks in the man it struck and stays with him, even as he falls; he (a gunner and the king too) answers with his hit reaction; men lost to arrows fall struck, and the rear rank steps up into their places.
 - **Battlefield events**: authored decisions can arise during a battle (reserves, abandoned food, wounded withdrawal), offered to the king if present or decided by the unit's commander if not.
 - **Reports**: a battle the king watches is reported at once; a distant one is reported only when its courier reaches the king.
 

@@ -108,3 +108,32 @@ The militiaman is another skeleton (`RIG` `mil_rig`) whose skirt holds the passi
 (`HELD`, `NUDGE`; `tools/units3d/militia_arp/README.md`); `pivot.bake` takes his `rig`.
 
 `test_pivot_mapping.py` re-audits the committed solve and re-bakes the installed GLB byte for byte, per arm.
+
+## Hit reactions (the foot arms)
+
+The map moves no struck figure: the HIT clip is the whole reaction, so each of an arm's three must read at the
+battle's zoom and give ground only by stepping. One of the three is the Mixamo capture that snaps the trunk back
+(HIT_3; the archers' HIT_2); the other two are authored by `hit_clips.py` on the arm's Auto-Rig Pro source:
+**fold** (doubled over, two short steps back and forward again: HIT_2; the archers' HIT) and **wrench** (thrown
+over to his right, the right foot out to catch him: HIT; the archers' HIT_3). The capture each replaces stays in the
+source as `<clip>_mocap`. Clips run 37 frames with the blow on the second, so their `contact` share is 2/37.
+
+`game_export.py` writes them with the rest. It leaves out the PIVOT pair, so export to a scratch ROOT and bake the
+committed pair back on with `pivot.bake` (`tools/units3d/infantry_arp/README.md`); `test_pivot_mapping.py` then needs the
+export's new binary size in `ARMS`.
+`tests/map3d/test_map3d_duel_data.gd` checks every arm that can be struck. The king's is `../royal_install/hit_clip.py`.
+
+## Blocks (the shield arms)
+
+A blocking man stands where his guard stands: `plant(clip)` of `hit_clips.py` keeps the captured trunk, arms and
+shield of BLOCK, BLOCK_2, BLOCK_3 and BLOCK_4 and sets both feet on the first pose of IDLE (the guard), soles on the
+ground, for the whole clip. Run it for every clip of `BLOCKS` on each of the four sources; the capture stays as
+`<clip>_mocap`. Two things would slide the feet, and the test in `tests/map3d/test_map3d_duel_data.gd` checks both:
+
+- taking a clip's travel out of the whole body at export (`IN_PLACE`): the captured feet stand while the body
+  moves 0.20 to 0.27 m over them, so the feet slide back instead. `plant` takes the travel out of the pelvis alone;
+- a clip that starts on other footprints than the guard's: the feet slide through the blend in and out.
+
+Frames and timing are the capture's, so the `contact` shares in `army_art.csv` hold. The knee keeps the side it bends
+to in the capture (the captured leg is swung whole onto the new ankle first); bending it in the capture's own plane
+turned the rear knee 57 degrees away from its foot.

@@ -121,3 +121,11 @@ leaving the saddle tore it (`r1_death_rolloff_rejected.py`); his sword's grip is
 together, so it is not let go either. The whole fall stays inside the royal's body envelope (cf01 tilt rule, sword
 excluded: MARCH 1.826 m, DEATH 1.761). `death_transplant.py` appends the clip alone (no original byte or table entry
 changes; every matched node's rest must equal the shipped one).
+
+## HIT
+
+Struck by an arrow (he never joins the mixed fight): thrown back in the saddle with the sword arm flung out, then bent
+forward and up again; the horse throws its head up and lifts its left fore. 37 frames, from and to GARRISON's first
+pose. Nothing under his waist moves but that leg: the mesh is one fused skin, and the other three hooves stay planted.
+`hit_clip.py` (exec in Blender, `hit(GLB, WORK.blend, TOOLS_DIR)`) authors it on an import of the installed
+`royal.glb` and appends that clip alone, as `death_transplant.py` does; it refuses a model that has one.

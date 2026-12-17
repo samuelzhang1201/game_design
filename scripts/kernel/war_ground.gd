@@ -275,7 +275,7 @@ static func _place_lines(repo: DataRepository, r: Dictionary, out: Array) -> voi
 		var hz: Dictionary = repo.war_mark_hazards.get(String(p["type"]), {})
 		# a hazard's own words are its toll, on a line of its own (its legend
 		# below says what it is); figures and units never broken apart
-		var q := {"place": String(p["label"]), "km": roundi(float(p["distance_km"])), "note": String(p["note"])}
+		var q := {"place": String(p["label"]), "km": roundi(float(p["distance_km"])), "note": p["note"]}
 		_add(out, Msg.make("war.ground.mark", q) if not hz.is_empty() and String(p["legend"]) != "" \
 			else Msg.make("war.ground.mark_note", q))
 		if not hz.is_empty():

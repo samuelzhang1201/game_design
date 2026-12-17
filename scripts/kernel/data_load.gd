@@ -205,7 +205,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.army_town_reach[String(r["group"])] = float(r["reach_km"])):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "war_marks"), ["type", "glyph", "layer", "note"],
-			func(r): repo.war_marks[String(r["type"])] = {"glyph": String(r["glyph"]), "layer": String(r["layer"]),
+			func(r): repo.war_marks[String(r["type"])] = {"type": String(r["type"]), "glyph": String(r["glyph"]), "layer": String(r["layer"]),
 				"note": String(r["note"])}):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "war_plan_kinds"), ["kind", "label", "tool_key", "gesture", "head", "teeth",

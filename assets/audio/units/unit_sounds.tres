@@ -1,18 +1,18 @@
 [gd_resource type="Resource" script_class="ArtTable" format=3 uid="uid://bw0lr47fvcpus"]
 
 [ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art/art_table.gd" id="1_table"]
-[ext_resource type="AudioStream" uid="uid://cgeh65ketxtmo" path="res://assets/audio/units/march_armour.wav" id="2_armour"]
+[ext_resource type="Resource" path="res://assets/audio/units/foot_sounds.tres" id="2_foot"]
 [ext_resource type="AudioStream" uid="uid://c0a3qdbu7l236" path="res://assets/audio/units/march_gallop.wav" id="3_gallop"]
 
 [resource]
 script = ExtResource("1_table")
 art = Dictionary[String, Resource]({
-"archers": ExtResource("2_armour"),
-"artillery": ExtResource("2_armour"),
-"axemen": ExtResource("2_armour"),
+"archers": ExtResource("2_foot"),
+"artillery": ExtResource("2_foot"),
+"axemen": ExtResource("2_foot"),
 "cavalry": ExtResource("3_gallop"),
-"heavy_infantry": ExtResource("2_armour"),
-"infantry": ExtResource("2_armour"),
-"militia": ExtResource("2_armour"),
+"heavy_infantry": ExtResource("2_foot"),
+"infantry": ExtResource("2_foot"),
+"militia": ExtResource("2_foot"),
 "royal": ExtResource("3_gallop")
 })

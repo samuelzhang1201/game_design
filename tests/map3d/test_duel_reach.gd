@@ -11,8 +11,8 @@ const Tip := preload("res://tests/map3d/weapon_tip.gd")
 const ARMS := ["infantry", "axemen", "heavy_infantry", "militia", "archers", "cavalry"]
 const TUNE := {"steal": 0.15, "double": 0.15, "hit": 0.75, "rest_min": 0.3, "rest_max": 0.9,
 	"reach_h": 30.0, "close_h": 1.0, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
-	"fall_hold": 2.0, "fall_fade": 1.5, "hitstop": 0.12, "knock_h": 0.35, "knock_out": 0.08, "knock_back": 0.45,
-	"block_knock": 0.4, "near_m": 1000.0, "at_h": 0.6,
+	"fall_hold": 2.0, "fall_fade": 1.5, "hitstop": 0.12, "close_back": 0.45,
+	 "near_m": 1000.0, "at_h": 0.6,
 	"depth_h": 3.0, "space_h": 1.0, "press_h": 0.04, "skin_m": 0.12, "push_h": 0.2, "settle_h": 0.1, "settle_passes": 60.0, "pass_rate": 60.0, "turn_deg": 15.0, "cross": 0.5, "spread_h": 2.0, "pair_h": 6.0}
 const DT := 0.05
 
@@ -216,7 +216,7 @@ func test_drawn_blows_land_in_the_running_fight() -> void:
 					var d: Dictionary = hit["struck"]
 					var clip := String((s["anim"] as AnimationPlayer).current_animation)
 					var drawn := func(f: Dictionary) -> Vector2:
-						return (f["xz"] as Vector2) + f["child"].get("duel_offset", Vector2.ZERO) + f["child"].get("knock_offset", Vector2.ZERO)
+						return (f["xz"] as Vector2) + f["child"].get("duel_offset", Vector2.ZERO) + f["child"].get("close_offset", Vector2.ZERO)
 					var miss := _outside(d, drawn.call(d), float(d["child"]["duel_yaw"]),
 						_tip(s, clip, drawn.call(s), float(s["child"]["duel_yaw"])))
 					assert_almost_eq(miss, 0.0, 0.001, "%s %s on %s (scrum %s)" % [pairing[0 if s["code"] == "A" else 1], clip, d["code"], scrum])

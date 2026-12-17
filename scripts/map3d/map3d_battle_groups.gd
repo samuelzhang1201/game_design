@@ -356,7 +356,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		easing = easing or bool(child["walking"])
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
 		pace_walk(piece, child, k)
-		xz += child.get("knock_offset", Vector2.ZERO)  # a blow's knock-back (Map3DDuelDriver), drawn at once, never walked
+		xz += child.get("close_offset", Vector2.ZERO)  # its turn's close-in (Map3DDuelMelee.lay), drawn at once, never walked
 		# seated as a marching piece is (Map3DUnitRig.seat): tilted with its own ground, never
 		# raised to the highest point under its footprint (2026-12-01: 飘在地图上)
 		var sit := Map3DUnits.seat_at(repo, ctx.height_at, xz, child["extent"], yaw, k)

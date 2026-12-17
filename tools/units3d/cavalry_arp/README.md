@@ -71,8 +71,7 @@ import, then the pivot steps below.
   left pair dragged after; the rider hanging over to the right, the lance knocked down and out), HIT_3 (struck from
   the right: the horse shies its forehand 0.4 m round to the left, head up; the rider folded over the blow to the
   left, the tip knocked up). Each is 42 frames, the blow on frame 3, its big shape reached by frame 8 and held to
-  about 15, and all ground given is stepped and stepped back: `army_art.csv` `knock` is 0 for the cavalry, so the map adds no
-  slide of its own. Then BLOCK (the crossing guard: the fist brought in before the
+  about 15, and all ground given is stepped and stepped back: the map moves no struck figure. Then BLOCK (the crossing guard: the fist brought in before the
   right breast, the shaft laid across the front with its tip up and over the horse's neck to the left, the rider
   crouched in behind it), BLOCK_2 (the shaft beaten out low to the right), ATTACK_THRUST (a low thrust from the
   guard's fist on the Head_But's lunge, the horse's tail taken a third of the way) and ATTACK_CHOP (ATTACK_ARC's keys
