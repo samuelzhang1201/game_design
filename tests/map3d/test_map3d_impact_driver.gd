@@ -1,7 +1,7 @@
 extends GutTest
 ## Every blow lands (Map3DDuelDriver + Map3DImpact + Map3DImpactBursts; spec
 ## 2026-11-21-infantry-melee-scrum-design.md): at a turn's contact instant the
-## pair freezes, the struck figure is knocked back, one impact is told, and a
+## pair freezes, the struck figure stays where it stands, one impact is told, and a
 ## pooled burst shows. Times are binary-exact (1/16 s frames) so the contact
 ## lands on a frame: strike ATTACK 1.0 s meets at 0.5 s, the reply 0.5 s at its
 ## middle (0.25 s in) -> reply_at 0.25, contact_at 0.5, end 1.0.
@@ -9,7 +9,7 @@ extends GutTest
 const ART := {"duel": "STRIKE:ATTACK|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH", "contact": "ATTACK:0.5;BLOCK:0.5;HIT:0.5"}
 const TUNE := {"steal": 0.0, "double": 0.0, "hit": 1.0, "rest_min": 0.25, "rest_max": 0.25,
 	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
-	"hitstop": 0.125, "knock_h": 0.15, "knock_out": 0.125, "knock_back": 0.25, "block_knock": 0.4, "near_m": 1000.0, "at_h": 0.6}
+	"hitstop": 0.125, "close_back": 0.25,  "near_m": 1000.0, "at_h": 0.6}
 const SuiteData := preload("res://tests/suite_data.gd")
 const DT := 0.0625
 const KEY := "A:0|B:0"
@@ -67,52 +67,23 @@ func test_contact_freezes_the_pair() -> void:
 	assert_almost_eq(driver.pair_time(KEY), 0.5 + DT, 0.0001, "and the turn runs on")
 
 
-func test_the_struck_figure_is_knocked_back() -> void:
-	var a := [_fig("A", Vector2(0, 10))]
-	var b := [_fig("B", Vector2(0, -10))]
-	var driver := Map3DDuelDriver.new()
-	_to_contact(driver, a, b)
-	assert_false((a[0]["child"] as Dictionary).has("knock_offset"), "the striker stands")
-	driver.run(_battle(a, b), DT, true, TUNE)
-	# halfway out: ease-out 0.75 x 0.15 x 2.0 = 0.225, away from the striker (b stands at -z)
-	assert_almost_eq((b[0]["child"]["knock_offset"] as Vector2).y, -0.225, 0.0001)
-	var placed := driver.run(_battle(a, b), DT, true, TUNE)
-	assert_almost_eq((b[0]["child"]["knock_offset"] as Vector2).y, -0.3, 0.0001, "peak knock_h x h at knock_out")
-	assert_almost_eq((b[0]["child"]["knock_offset"] as Vector2).x, 0.0, 0.0001)
-	assert_true("B" in placed, "its piece is placed again while it is knocked")
-	for i in 3:
-		driver.run(_battle(a, b), DT, true, TUNE)
-	assert_true(b[0]["child"].has("knock_offset"), "still coming back")
-	placed = driver.run(_battle(a, b), DT, true, TUNE)
-	assert_false(b[0]["child"].has("knock_offset"), "back on its stand at knock_out + knock_back")
-	assert_true("B" in placed, "placed once more onto its stand")
-
-
-func test_an_arm_with_no_knock_stands_where_it_was_struck() -> void:
-	# the cavalry: its HIT clips step the horse back, and a slide on top of them shows on planted hooves
-	var b := [_fig("B", Vector2(0, -10))]
-	b[0]["art"] = ART.merged({"knock": "0"})
-	var a := [_fig("A", Vector2(0, 10))]
-	var driver := Map3DDuelDriver.new()
-	assert_eq(_to_contact(driver, a, b).size(), 1, "the blow is still told")
-	for i in 6:
-		driver.run(_battle(a, b), DT, true, TUNE)
-		assert_false(b[0]["child"].has("knock_offset"), "and never slides it")
-	assert_eq(Map3DDuel.knock_of({}), 1.0, "a blank cell is the whole knock-back")
-	assert_eq(Map3DDuel.knock_of(SuiteData.repo().army_art["cavalry"]), 0.0)
-
-
-func test_a_block_knocks_less() -> void:
-	var a := [_fig("A", Vector2(0, 10))]
-	var b := [_fig("B", Vector2(0, -10))]
-	var tune := TUNE.duplicate()
-	tune["hit"] = 0.0
-	var driver := Map3DDuelDriver.new()
-	var impacts := _to_contact(driver, a, b, tune)
-	assert_eq(String(impacts[0]["kind"]), "BLOCK")
-	driver.run(_battle(a, b), DT, true, tune)
-	driver.run(_battle(a, b), DT, true, tune)
-	assert_almost_eq((b[0]["child"]["knock_offset"] as Vector2).y, -0.3 * 0.4, 0.0001, "a shield's jolt: block_knock of a hit's")
+## A struck figure answers with its clip and nothing else: hit or blocked, whatever its arm,
+## neither figure is drawn off its stand (a blow with no `reach` has no close-in to draw).
+func test_a_struck_figure_is_never_moved() -> void:
+	for hit: float in [1.0, 0.0]:
+		var a := [_fig("A", Vector2(0, 10))]
+		var b := [_fig("B", Vector2(0, -10))]
+		var tune := TUNE.duplicate()
+		tune["hit"] = hit
+		var driver := Map3DDuelDriver.new()
+		var impacts := _to_contact(driver, a, b, tune)
+		assert_eq(String(impacts[0]["kind"]), "HIT" if hit > 0.0 else "BLOCK")
+		assert_eq((b[0]["anim"] as AnimationPlayer).current_animation, String(impacts[0]["kind"]), "it answers with its clip")
+		var stand := Map3DDuelMelee.aimed(b[0])
+		for i in 10:
+			driver.run(_battle(a, b), DT, true, tune)
+			assert_false(b[0]["child"].has("close_offset"), "and is not slid (frame %d)" % i)
+			assert_eq(Map3DDuelMelee.aimed(b[0]), stand, "nor stepped (frame %d)" % i)
 
 
 func test_contact_emits_one_impact() -> void:
@@ -165,7 +136,6 @@ func test_a_far_pair_keeps_only_the_hitstop() -> void:
 	assert_eq(_speeds(a, b), [0.0, 0.0], "the hit-stop is kept far out")
 	driver.run(_battle(a, b), DT, true, tune)
 	driver.run(_battle(a, b), DT, true, tune)
-	assert_false(b[0]["child"].has("knock_offset"), "no knock-back past near_m")
 
 
 func test_bursts_are_capped() -> void:
@@ -201,11 +171,11 @@ func test_a_battle_ending_mid_impact_restores_the_figures() -> void:
 	_to_contact(driver, a, b)
 	driver.run(_battle(a, b), DT, true, TUNE)
 	assert_eq(_speeds(a, b), [0.0, 0.0], "held")
-	assert_true(b[0]["child"].has("knock_offset"), "knocked")
+	b[0]["child"]["close_offset"] = Vector2(0.3, 0.0)  # closed in on its turn
 	var placed := driver.run([], DT, true, TUNE)
 	assert_eq(_speeds(a, b), [1.0, 1.0], "no figure stays frozen")
-	assert_false(b[0]["child"].has("knock_offset"), "nor displaced")
-	assert_false(a[0]["child"].has("knock_offset"))
+	assert_false(b[0]["child"].has("close_offset"), "nor displaced")
+	assert_false(a[0]["child"].has("close_offset"))
 	assert_true("B" in placed)
 
 

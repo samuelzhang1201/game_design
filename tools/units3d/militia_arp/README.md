@@ -54,7 +54,9 @@ for the tunic:
 - Sole grounding by the foot vertices (`ground.py`) and gear clearance (`solve_clear.py`; the sword and shield
   may brush the free lower skirt).
 
-Then the front-rank duel's BLOCK, BLOCK_2, BLOCK_3, BLOCK_4, HIT, HIT_2, HIT_3 (spec
+HIT and HIT_2 are authored on this rig (`tools/units3d/soldier_arp/README.md`, "Hit reactions"), then the
+skirt is baked and `repair`ed under them (`p6_skirt`). The rest of the front-rank duel's clips, BLOCK, BLOCK_2, BLOCK_3,
+BLOCK_4, HIT_3 (spec
 2026-11-26-militia-figure-wiring-design (in git history) step 1), in the source
 `militia_parts_12_duel.blend` (a copy of `_11_hem`; that folder's `PLAN_parts_rebuild.md`, script
 `scripts/p11_duel.py`): the infantry's actions transferred by `s12_transfer.py`, narrowed by `narrow_duel`

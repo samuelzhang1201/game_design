@@ -1,16 +1,16 @@
 class_name Map3DDuelMelee
 extends RefCounted
 ## The melee's additions to the duel (spec 2026-11-21-infantry-melee-scrum-design.md),
-## run by Map3DDuelDriver: every blow lands (the contact told, the struck figure
-## knocked back, a burst at the meeting point; Map3DImpact's curves) and no one
+## run by Map3DDuelDriver: every blow lands (the contact told, a burst at the
+## meeting point; the struck figure answers with its own clip, never moved) and no one
 ## fights air (a front figure left unpaired waits facing a foe). View-only.
 
 
-## A figure whose partner is gone steps back to its stand, facing its foe, its knock cleared.
+## A figure whose partner is gone steps back to its stand, facing its foe, its close-in cleared.
 static func unstep(f: Dictionary) -> void:
 	var child: Dictionary = f["child"]
 	child.erase("duel_offset")
-	child.erase("knock_offset")
+	child.erase("close_offset")
 	child["step_facing"] = true
 	child["walking"] = true  # its walk back starts when its piece is placed (paced as it waits)
 
@@ -44,42 +44,19 @@ static func swing(tt: Dictionary, t: float, tune: Dictionary, swings: Array) -> 
 		swings.append({"kind": "SWING", "striker": tt["sf"]})
 
 
-## The blow of turn `tt` meets, `over` seconds ago: told as an impact; near the
-## camera the struck figure is knocked back and a burst shows at the meeting point.
-static func contact(p: Dictionary, tt: Dictionary, over: float, tune: Dictionary, impacts: Array,
-		bursts: Map3DImpactBursts) -> void:
+## The blow of turn `tt` meets: told as an impact; near the camera a burst shows at
+## the meeting point.
+static func contact(tt: Dictionary, tune: Dictionary, impacts: Array, bursts: Map3DImpactBursts) -> void:
 	var s: Dictionary = tt["sf"]
 	var d: Dictionary = tt["df"]
 	var h := maxf(float(s["h"]), float(d["h"]))
 	var at := (drawn(s) + drawn(d)) / 2.0 + Vector3.UP * h * float(tune.get("at_h", 0.5))  # where blade meets shield
 	var kind := String(tt["kind"])
 	impacts.append({"kind": kind, "at": at, "striker": s, "struck": d})
-	var old: Dictionary = p.get("impact", {})
-	if not old.is_empty():
-		(old["child"] as Dictionary).erase("knock_offset")
-	p.erase("impact")
 	if tune.has("eye") and at.distance_to(tune["eye"]) > float(tune.get("near_m", INF)):
 		return  # far out: the hit-stop alone
-	var away := aimed(d) - aimed(s)
-	var share := Map3DDuel.knock_of(d.get("art", {})) * (float(tune.get("block_knock", 1.0)) if kind == "BLOCK" else 1.0)
-	p["impact"] = {"child": d["child"], "code": d["code"], "since": over,
-		"away": away.normalized() * float(tune.get("knock_h", 0.0)) * float(d["h"]) * share}
 	if bursts != null:
 		bursts.burst(kind, at, h)
-
-
-## The knock-back's clock (real seconds since contact) and its offset (`off`)
-## for the struck figure's child, drawn by `lay`; done, the impact is dropped.
-static func knock(p: Dictionary, delta: float, tune: Dictionary) -> void:
-	var imp: Dictionary = p.get("impact", {})
-	if imp.is_empty():
-		return
-	imp["since"] = float(imp["since"]) + delta
-	var k := Map3DImpact.knock(float(imp["since"]), float(tune["knock_out"]), float(tune["knock_back"]))
-	if k <= 0.0 and float(imp["since"]) > 0.0:
-		p.erase("impact")  # `lay` takes its offset off, placing its piece once more
-	else:
-		imp["off"] = (imp["away"] as Vector2) * k
 
 
 ## How far into its close-in turn `tt` is at its clock `t`, 0..1: eased in from
@@ -93,27 +70,22 @@ static func closing(tt: Dictionary, t: float, back_s: float) -> float:
 	return 1.0 - smoothstep(0.0, back, t - at) if back > 0.0 else 0.0
 
 
-## Each figure of pair `p` drawn off its walk by its knock-back and the turn's
-## close-in (`meet`, eased by `closing`); `knock_offset` on its child, dropped
-## at zero; the codes of the pieces it moved (to be placed again).
+## Each figure of pair `p` drawn off its walk by the turn's close-in (`meet`, eased by
+## `closing`): `close_offset` on its child, dropped at zero; the codes of the pieces it
+## moved (to be placed again).
 static func lay(p: Dictionary, tune: Dictionary) -> Array:
 	var tt: Dictionary = p.get("turn", {})
-	var shift := meet(tt, tune) * closing(tt, float(p.get("t", 0.0)), float(tune.get("knock_back", 0.0))) \
+	var shift := meet(tt, tune) * closing(tt, float(p.get("t", 0.0)), float(tune.get("close_back", 0.0))) \
 		if tt.has("spacing") else Vector2.ZERO
-	var imp: Dictionary = p.get("impact", {})
 	var out: Array = []
 	for f: Dictionary in p["figs"]:
 		var child: Dictionary = f["child"]
-		var off := Vector2.ZERO
-		if not imp.is_empty() and is_same(imp["child"], child):
-			off += imp.get("off", Vector2.ZERO)
-		off += shift * (-1.0 if is_same(f["anim"], tt["s"]) else 1.0)
-		if off != Vector2.ZERO or child.has("knock_offset"):
+		if shift != Vector2.ZERO or child.has("close_offset"):
 			out.append(String(f["code"]))
-		if off == Vector2.ZERO:
-			child.erase("knock_offset")
+		if shift == Vector2.ZERO:
+			child.erase("close_offset")
 		else:
-			child["knock_offset"] = off
+			child["close_offset"] = -shift if is_same(f["anim"], tt["s"]) else shift
 	return out
 
 

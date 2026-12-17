@@ -87,6 +87,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **Kinds of the same family part at a glance**, even with the clock paused.
 - **Motion must be seen, and be the right motion.** Wind is a travelling
   crest, not a drifting veil; a shimmer too small to see is stillness.
+- **A struck figure answers with its own action, never with a slide.** Whoever
+  can be struck has hit actions of his own; what ground a blow takes from him
+  he steps, and steps back.
 - **A walking figure's feet hold the ground, and a group never moves as
   clones.** A foot that glides reads as floating, at every clock speed; men
   in one file step out of time with each other — the variety comes from the

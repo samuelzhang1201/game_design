@@ -26,17 +26,17 @@ ROOT = Path(__file__).resolve().parents[3]
 SOURCES = ('baseline-native.json', 'native-march.json', 'canonical-samples.json')
 # per arm: the nineteen-clip export (game_export.py)'s sizes
 ARMS = {
-    'infantry': {'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 6525568}},
+    'infantry': {'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 6592800}},
     'heavy_infantry': {
-        'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 5776552}},
+        'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 5843784}},
     'axemen': {
-        'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 6511372}},
+        'old': {'animations': 19, 'accessors': 4015, 'bufferViews': 4018, 'binary': 6578604}},
     # the militiaman: its own skeleton (mil_rig, 100 bones) and a nineteen-clip export (the ten, the duel's seven and the two falls)
     'militia': {
-        'old': {'animations': 19, 'accessors': 5725, 'bufferViews': 5728, 'binary': 7248800}},
+        'old': {'animations': 19, 'accessors': 5725, 'bufferViews': 5728, 'binary': 7344832}},
     # the longbowman: the infantry's rig contract, his own thirteen clips (tools/units3d/archer_parts/)
     'archers': {
-        'old': {'animations': 13, 'accessors': 2822, 'bufferViews': 2825, 'binary': 6304644}},
+        'old': {'animations': 13, 'accessors': 2822, 'bufferViews': 2825, 'binary': 6373348}},
 }
 
 
