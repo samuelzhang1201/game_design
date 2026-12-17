@@ -581,8 +581,8 @@ func _refresh_banner() -> void:
 			text = ""
 		_:
 			if session.kernel.state != null:
-				text = String(LocationSystem.location(session.kernel.data,
-					session.kernel.state.current_location).get("label", ""))
+				text = Words.data_line(session.kernel.data, LocationSystem.location(session.kernel.data,
+					session.kernel.state.current_location), "label")
 	%AudienceTitle.text = text
 	%AudienceBanner.visible = text != ""
 
@@ -723,9 +723,8 @@ func _refresh_target_hint() -> void:
 func _open_move_popup() -> void:
 	%EventPopup.visible = true
 	%PopupTitle.visible = true
-	%PopupTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.move_title") + String(session.kernel.data.regions.get(
-		LocationSystem.region_of(session.kernel.data, session.kernel.state.current_location),
-		{}).get("label", ""))
+	%PopupTitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.move_title") + Words.data_line(session.kernel.data, session.kernel.data.regions.get(
+		LocationSystem.region_of(session.kernel.data, session.kernel.state.current_location), {}), "label")
 	%PopupText.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.move_free")
 	for child in %PopupChoices.get_children():
 		child.queue_free()
@@ -734,7 +733,7 @@ func _open_move_popup() -> void:
 		var here: bool = String(code) == session.kernel.state.current_location
 		var btn := Button.new()
 		btn.name = "Move_" + String(code)
-		btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.place", {"name": String(row["label"]),
+		btn.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.place", {"name": Words.data_line(session.kernel.data, row, "label"),
 			"count": LocationSystem.occupants(session.kernel.data, session.kernel.state, code).size()}) + (Words.say(session.kernel.data, session.kernel.state, "ui.talk.you_are_here") if here else "")
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
@@ -744,7 +743,7 @@ func _open_move_popup() -> void:
 			# change itself, so every route into move_to is covered.
 			session.send(&"move_to", [String(code)])
 			%EventPopup.visible = false
-			_say("", Words.say(session.kernel.data, session.kernel.state, "ui.talk.make_your_way", {"name": String(row["label"])})))
+			_say("", Words.say(session.kernel.data, session.kernel.state, "ui.talk.make_your_way", {"name": Words.data_line(session.kernel.data, row, "label")})))
 		%PopupChoices.add_child(btn)
 	var cancel := Button.new()
 	cancel.name = "MoveCancel"

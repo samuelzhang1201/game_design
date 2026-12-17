@@ -82,6 +82,10 @@ func apply_battle_snapshot(snapshot: Dictionary) -> void:
 	_sync_battle_signals()
 
 
+## The ground its marching feet sound on.
+func hear(ground: Map3DDustGround) -> void: _sound.ground = ground
+
+
 func bind(p_ctx: Map3DContext) -> void:
 	ctx = p_ctx
 	if not ctx.camera_moved.is_connected(_on_camera_moved):

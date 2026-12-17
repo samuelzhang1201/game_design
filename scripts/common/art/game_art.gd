@@ -25,7 +25,8 @@ const COURIER_PAINTINGS := "res://assets/2D/paintings/couriers/courier_paintings
 ## The model each kind of courier rides.
 const COURIER_MODELS := "res://assets/3D/units/courier_models.tres"
 ## The loop each arm's piece marches to on the 3D map (Map3DUnitSound), by
-## army_art.csv `piece`; an arm with none marches silent.
+## army_art.csv `piece`; an arm with none marches silent. A foot arm's entry is
+## itself a table, of loops by the ground trodden (foot_sounds.tres).
 const UNIT_SOUNDS := "res://assets/audio/units/unit_sounds.tres"
 ## The sound each arm's piece settles into its GARRISON with, on its last
 ## step off the march (Map3DUnitSettle); an arm with none settles silent.

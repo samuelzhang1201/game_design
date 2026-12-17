@@ -155,7 +155,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# the metres alone; the supply multiplier is the tooltip's (AR-4: no ×1.0 on the card)
 		stats.append(MapCards.stat_row("army_height", "%s m" % grouped(metres),
 			Msg.make("card.tip.height", {
-				"metres": metres, "tier": String(tier["tier"]), "times": "%.1f" % mult,
+				"metres": metres, "tier_lower": ArmyTerrain.word(String(tier["tier"])), "times": "%.1f" % mult,
 				"pct": int(repo.bal("army_height_bonus_permille_per_100m")) / 10,
 				"cap": int(repo.bal("army_height_bonus_cap_permille")) / 10})))
 		var use := ArmyStores.supply_use(repo, r, state)
@@ -219,7 +219,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			supplies_tip["living"] = living
 		stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.in_hand", {"n": in_hand}),
 			Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
-		var drill := ArmySystem.training_grade(repo, int(st["training"]))
+		var drill: Variant = ArmySystem.training_grade(repo, int(st["training"]))
 		stats.append(MapCards.stat_row("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
 		var might := ArmySystem.strength_grade(repo, state, code)
 		stats.append(MapCards.stat_row("army_strength", might, Msg.make("card.tip.strength", {"what": might})))

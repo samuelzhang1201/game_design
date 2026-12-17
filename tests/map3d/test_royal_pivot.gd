@@ -33,6 +33,11 @@ func after_all() -> void:
 	_model.free()
 
 
+func test_the_binding_is_built_once_and_kept_on_the_figure() -> void:
+	assert_true(_sk.has_meta(Provider.BOUND), "kept on the skeleton, so it is freed with it")
+	assert_true(is_same(Provider.bind(_player, _sk), _sk.get_meta(Provider.BOUND)), "a second bind reads it")
+
+
 func _native(clip: String, phase: float) -> Dictionary:
 	return Shell.locals(_player, _sk, clip, phase * _player.get_animation(clip).length, _rest.bones)
 

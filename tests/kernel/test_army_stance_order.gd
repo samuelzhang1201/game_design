@@ -112,7 +112,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	assert_eq(String(s.regiments[code]["stance"]), "steady", "the day he lands still runs on the old stance")
 	assert_eq(String(s.regiments[code]["stance_next"]), "hold")
 	var receipt: Dictionary = s.missives.back()
-	assert_string_contains(str(receipt["facts"]), String(repo.battle_stances["hold"]["label"]),
+	assert_string_contains(str(Words.worded(repo, s, receipt["facts"])), String(repo.battle_stances["hold"]["label"]),
 		"the receipt names the stance")
 	BattleSystem.settle_day(repo, s)
 	assert_eq(String(s.regiments[code]["stance"]), "hold", "from the next day on")

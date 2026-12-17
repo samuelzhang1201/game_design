@@ -257,7 +257,7 @@ func test_the_report_names_the_chief_good() -> void:
 	assert_ne(String(chief["good"]), "", "the manor works a good")
 	var good_label := String((repo.world_table("economy", "goods").get(String(chief["good"]), {}) as Dictionary).get("label", ""))
 	var out := _fact(SpySystem.report(repo, s, _at(f), 1000, 0), "output")
-	assert_eq(String(out["label"]), "%s a month" % good_label)
+	assert_eq(Words.text(repo, s, out["label"]), "%s a month" % good_label)
 	assert_true(int(out["lo"]) <= int(chief["units"]) and int(chief["units"]) <= int(out["hi"]),
 		"the chief good's own units inside the span")
 

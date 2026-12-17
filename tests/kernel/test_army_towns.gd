@@ -125,7 +125,7 @@ func test_only_the_side_that_holds_the_town_gets_its_works() -> void:
 	assert_eq(ArmyTerrain.town_of(repo, foe), town, "the foe stands in it")
 	assert_eq(ArmyTerrain.held_town_of(repo, foe), "", "but does not hold it")
 	assert_eq(ArmyTerrain.works_of(repo, foe, s), "", "so even on its seat it fights in the field")
-	assert_eq(ArmyTerrain.terrain_label(repo, foe, s), ArmyTerrain.terrain_of(repo, foe, s).capitalize())
+	assert_eq(ArmyTerrain.terrain_label(repo, foe, s), ArmyTerrain.word(ArmyTerrain.terrain_of(repo, foe, s)))
 	var own := _seat_at(s, town, mine)
 	assert_eq(ArmyTerrain.works_of(repo, own, s), "walls")
 	assert_eq(Words.text(repo, s, ArmyTerrain.terrain_label(repo, own, s)), "%s — behind the walls of %s" % [

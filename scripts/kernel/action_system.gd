@@ -289,8 +289,9 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Dic
 		result.status = PrisonerCommunications.projection(candidate, id).status
 	var effects: Array = [{"kind": "world", "path": "metrics.treasury", "delta": -fee, "reason": reason}]
 	effects.append_array(result.get("effects", []))
+	var row: Dictionary = data.actions[req.action_code]
 	var outcome := GameState.whole({"action_code": req.action_code, "ok": true, "effects": effects,
-		"notes": data.actions[req.action_code].label, "target": req.target, "params": req.params.duplicate(true),
+		"notes": DataRepository.authored(row, "label"), "target": req.target, "params": req.params.duplicate(true),
 		"drift": [], "prisoner_result": result}) as Dictionary
 	if not candidate.prisoner_proposals[id].has("action_outcomes"):
 		candidate.prisoner_proposals[id]["action_outcomes"] = {}
@@ -349,9 +350,10 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 	# cost without changing the effects shape (OrderCosts).
 	var before := OrderCosts.snapshot_opinions(state)
 	var effects: Array = []
+	var named: Variant = DataRepository.authored(row, "label")   # the order's name, a message
 	var cost := gold_cost(row)
 	if cost > 0.0:
-		_apply(state, effects, "treasury", -cost, Msg.make("outcome.paid_for", {"action_label": String(row["label"])}))
+		_apply(state, effects, "treasury", -cost, Msg.make("outcome.paid_for", {"action_label": named}))
 	# what the opinion drift reads: the request's params, a law's with its
 	# direction (LAW_SET's signature variants, data/realm/action_signatures.csv)
 	var sig_params := req.params
@@ -588,7 +590,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var code := String(req.params["regiment"])
 			var stance := String(req.params["stance"])
 			var order := {"action_code": "ARMY_STANCE", "stance": stance}
-			var what := Msg.make("outcome.carry.stance", {"stance_label": String(data.battle_stances[stance]["label"])})
+			var what := Msg.make("outcome.carry.stance", {"stance_label": BattleSystem.stance_label(data, stance)})
 			if req.params.has("facing"):   # a front's post (spec 2026-10-11-war-room-front-line-design §1)
 				order["facing"] = int(req.params["facing"])
 				var facing := WarFront.compass_words(int(req.params["facing"]))
@@ -701,8 +703,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 	if cd > 0:
 		state.cooldowns[req.action_code] = state.tick + cd
 	var drift := OpinionDrift.apply(data, state,
-		OpinionDrift.signature_for(data, req.action_code, sig_params),
-		String(row["label"]))
+		OpinionDrift.signature_for(data, req.action_code, sig_params), named)
 	if req.action_code == "LAW_SET" and not sig_params.has("resend"):
 		drift.append_array(DevelopmentSystem.decree_opinions(data, state,
 			String(sig_params["law"]), String(sig_params["value"])))
@@ -717,7 +718,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		var who: String = String(pr["character_id"])
 		if state.characters.has(who):
 			state.characters[who].change_opinion(int(data.bal("promise_kept_opinion")),
-				Msg.make("opinion.reason.promise_kept", {"label": String(row["label"])}), state.tick)
+				Msg.make("opinion.reason.promise_kept", {"label": named}), state.tick)
 			# Kept promises apply the opinion delta above but, unlike every
 			# other opinion-affecting branch here, had no corresponding entry
 			# in `effects` — so the effects-driven narration path (both
@@ -728,7 +729,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			# state.metrics); it exists solely so the existing effects-driven
 			# narration path picks it up for free.
 			effects.append({"metric": "promise", "delta": data.bal("promise_kept_opinion"),
-				"reason": Msg.make("outcome.promise_kept", {"action_label": String(row["label"])})})
+				"reason": Msg.make("outcome.promise_kept", {"action_label": named})})
 	# Every order carries a cost (spec 2026-09-09 §3): always-rows ride along
 	# every time, the fallback row only when nothing above cost anything.
 	if OrderCosts.always(data, req.action_code):
@@ -739,7 +740,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 		_file_audit(state, String(req.params["flow"]))
 	state.event_state["last_action_tick"][req.action_code] = state.tick
 	var outcome := {"action_code": req.action_code, "ok": true, "effects": effects,
-		"notes": String(row["label"]), "target": req.target, "params": req.params.duplicate(),
+		"notes": named, "target": req.target, "params": req.params.duplicate(),
 		"drift": drift}
 	if req.action_code in ["BATTLE_ORDER", "BATTLE_TASK", "BATTLE_TASK_CANCEL"] or req.action_code in ARMY_TASK_CODES:
 		outcome = GameState.whole(outcome)
@@ -862,7 +863,8 @@ func _decree(state: GameState, effects: Array, req: ActionRequest) -> Dictionary
 	if int(d["gold_cost"]) > 0 and not again:
 		_apply(state, effects, "treasury", -float(int(d["gold_cost"])), Msg.make("outcome.decree.cost", {"law": law}))
 	if String(d["cost_ops"]) != "" and not again:
-		effects.append_array(EventEffects.apply(String(d["cost_ops"]), state, data, Msg.make("outcome.decree.cost", {"law": law})))
+		effects.append_array(EventEffects.apply(String(d["cost_ops"]), state, data,
+			Msg.make("outcome.decree.cost", {"law": law}), DataRepository.ops_line(d, "cost_ops")))
 	var sent := LawSystem.decree(data, state, law, value)
 	var n := sent.size()
 	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),

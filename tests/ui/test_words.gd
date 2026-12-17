@@ -89,6 +89,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
+	"army.terrain.", "battle.outcome.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story)"
@@ -151,12 +152,27 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	var table := _table()
 	var offences: Array = []
 	var keys := {}
-	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix"]):
+	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
 		var held: Variant = repo.get(String(m["field"]))
 		var rows: Array = (held as Dictionary).values() if held is Dictionary else held
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
 		for row: Dictionary in rows:
-			for col: String in String(m["columns"]).split("|"):
+			var op_col := String(m["ops"])
+			if op_col != "":
+				var n := -1
+				for raw: String in String((row.get("_authored", {}) as Dictionary).get(op_col, row[op_col])).split(";", false):
+					if raw.strip_edges() == "":
+						continue
+					n += 1
+					var p := raw.strip_edges().split(":")
+					var at := int(EventEffects.REASON_AT.get(p[0], p.size()))
+					if p.size() <= at or p[at] == "":
+						continue
+					var line := "%s.%d" % [DataRepository.ops_line(row, op_col), n]
+					keys[line] = true
+					if String(table.get(line, "")) != p[at]:
+						offences.append("%s: %s" % [line, p[at].left(40)])
+			for col: String in String(m["columns"]).split("|", false):
 				var authored := String((row.get("_authored", {}) as Dictionary).get(col, row[col]))
 				if authored == "":
 					continue
@@ -199,6 +215,17 @@ func test_an_event_choice_and_a_battle_choice_travel_as_their_lines() -> void:
 	var bc: Dictionary = repo.battle_event_choices[0]
 	assert_eq(String(DataRepository.authored(bc, "effects_text")["key"]),
 		"data.battle_choice.%s.%s.effects_text" % [String(bc["event_id"]), String(bc["choice_id"])])
+
+
+func test_an_ops_own_reason_travels_as_its_line() -> void:
+	var row: Dictionary = repo.event_choices.filter(func(r: Dictionary) -> bool:
+		return r["event_id"] == "ev_01" and r["choice_id"] == "accept")[0]
+	var fresh: GameState = SuiteData.campaign(repo, 42)
+	var out := EventEffects.apply(String(row["effects"]), fresh, repo, DataRepository.authored(row, "label"),
+		DataRepository.ops_line(row, "effects"))
+	assert_eq(out[0]["reason"], DataRepository.authored(row, "label"), "an op with no reason takes the choice's label")
+	assert_eq(out[1]["reason"], Msg.make("data.event_choice.ev_01.accept.effects.1"))
+	assert_eq(Words.text(repo, fresh, out[1]["reason"]), "touched by plain gratitude")
 
 
 func test_a_template_line_reads_its_table_line() -> void:
@@ -333,6 +360,20 @@ func test_every_code_word_is_in_the_table() -> void:
 	for row: Dictionary in repo.relationships:
 		want.append("opinion.tie.type." + String(row["rel_type"]))
 	want.append("opinion.tie.type." + RelationshipGraph.MET)
+	for terrain: String in repo.army_terrain_biomes.values():
+		want.append("army.terrain." + terrain)
+	for row: Dictionary in repo.army_height_supply:
+		want.append("army.terrain." + String(row["tier"]))
+	for row: Dictionary in repo.battle_outcomes:
+		want.append("battle.outcome." + String(row["tier"]))
+	for status: String in ["pending", "delivered", "invalid", "refused", "unreported"]:
+		want.append("battle.warrant_status." + status)
+	for status: String in ["proposed", "accepted", "rejected", "fulfilling", "fulfilled", "failed", "unconfirmed"]:
+		want.append("prisoner.status." + status)
+	for travel: String in ["stationary", "travelling", "rendezvous", "following", "safe_departure"]:
+		want.append("card.king.travel." + travel)
+	for tier: String in repo.graphics_quality:
+		want.append("ui.settings.quality." + tier)
 	for tab: String in ["economy", "politics", "military"]:
 		want.append("law.page_" + tab)
 	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:
