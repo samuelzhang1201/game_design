@@ -118,6 +118,7 @@ battle's zoom and give ground only by stepping. One of the three is the Mixamo c
 over to his right, the right foot out to catch him: HIT; the archers' HIT_3). The capture each replaces stays in the
 source as `<clip>_mocap`. Clips run 37 frames with the blow on the second, so their `contact` share is 2/37.
 
-`game_export.py` then writes them with the rest. To put only them into an installed model, whose PIVOT pair a whole
-export would drop, export to a scratch ROOT and run `hit_transplant.py SHIPPED.glb EXPORT.glb HIT HIT_2`.
+`game_export.py` writes them with the rest. It leaves out the PIVOT pair, so export to a scratch ROOT and bake the
+committed pair back on with `pivot.bake` (`tools/units3d/infantry_arp/README.md`); `test_pivot_mapping.py` then needs the
+export's new binary size in `ARMS`.
 `tests/map3d/test_map3d_duel_data.gd` checks every arm that can be struck. The king's is `../royal_install/hit_clip.py`.
