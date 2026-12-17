@@ -379,7 +379,7 @@ func _section_box(s: Dictionary) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 0)
 	var h := Label.new()
 	h.name = "Header"
-	h.text = String(s["label"]).to_upper()
+	h.text = Words.text(session.kernel.data, session.kernel.state, s["label"]).to_upper()
 	h.theme_type_variation = &"FolioHeader"
 	box.add_child(h)
 	var rows := GridContainer.new()
@@ -489,7 +489,7 @@ func _show_arm(arm: String) -> void:
 		var clip := String(d["clip_name"])
 		var b := Button.new()
 		b.toggle_mode = true
-		b.text = String(d["label"])
+		b.text = Words.text(session.kernel.data, session.kernel.state, d["label"])
 		b.set_meta("clip", clip)
 		b.theme_type_variation = &"FolioTab"
 		b.pressed.connect(func() -> void:

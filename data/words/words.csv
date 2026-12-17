@@ -19,3 +19,7 @@ resource_icons,resource_icons,key,label|tooltip,data.icon
 manor_estates,manor_estates,focus_code|tier,label,data.estate
 fact_card_sections,fact_card_sections,section,label,data.card_section
 manor_card_sections,manor_card_sections,section,label,data.manor_section
+war_marks,war_marks,type,note,data.war_mark
+war_equipment,war_equipment,arm|part,label|note,data.kit
+war_folio_sections,war_folio_sections,key,label,data.folio_section
+war_drills,war_drills,key,label,data.drill

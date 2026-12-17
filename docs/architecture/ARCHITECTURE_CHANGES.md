@@ -3495,3 +3495,19 @@ read the state and the components (`view.st.nodes`, `view.names.drawn_name(id)`)
 
 - A manor card's `estate_label` and a regiment card's unit name may be messages: word
   them with `Words.text`. Read an icon's label with `Words.icon_label`.
+
+## Per-language text 9 — the war room's labels
+
+**Date:** 2026-12-12. Issue #596 (step 3f; plan recorded there first).
+
+| Before | After |
+|---|---|
+| `war_marks.csv`'s `note`, `war_equipment.csv`'s `label` and `note`, `war_folio_sections.csv`'s and `war_drills.csv`'s `label`: English in every language | mirrored (`data.war_mark.*`, `data.kit.*`, `data.folio_section.*`, `data.drill.*`) |
+| `WarMarks.inked`'s `note`, `WarFolio.sections`, `drills_for` and the arms rows handed the English label | `DataRepository.authored`; the folio panel's section heads and drill tabs word it with `Words.text`, the exploded figure's tags and notes with `Words.data_line` |
+| `test_message_guard`'s mirrored reads | also the four war room tables |
+
+`war_plan_kinds.csv`'s `label` reaches no screen, and its `name_default` patterns name a stroke the player may rename (the name is saved as text), so neither is mirrored.
+
+### Breaking changes for anyone with work in progress
+
+- A folio section's and a drill's `label` and an inked mark's `note` are messages: word them with `Words.text`.
