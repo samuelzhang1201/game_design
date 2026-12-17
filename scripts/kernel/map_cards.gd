@@ -682,7 +682,8 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 	var known := HouseContract.purse_known(repo, state, family)
 	var purse := Msg.make(String(PURSE_BANDS[known["band"]])) if known.has("band") \
 		else Msg.make("card.purse.report", {"figure": Intel.text_of(known["fact"]),
-			"change_signed": int(month["change"]), "date": CourierCard.date_of(int(known["day"]))})
+			"change_signed": int(month["change"]), "date": CourierCard.date_of(int(known["day"])),
+			"column": String(known["column"])})
 	var fields: Array = [
 		["voice", state.characters[voice].display_name if voice != "" else Msg.make("card.no_voice")],
 		["regard", __signed(HouseContract.regard(repo, state, family))],

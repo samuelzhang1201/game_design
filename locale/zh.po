@@ -180,7 +180,7 @@ msgid "card.purse.poor"
 msgstr "拮据"
 
 msgid "card.purse.report"
-msgstr "{figure}\n每月 {change_signed} 金币\n截至 {date}"
+msgstr "{figure}\n每月 {change_signed} 金币\n截至 {date} · {column}"
 
 msgid "card.purse.rich"
 msgstr "富裕"
@@ -397,6 +397,18 @@ msgstr "六十年 · 一顶王冠 · 议事桌旁{count}个席位"
 
 msgid "ui.menu.title"
 msgstr "王言之外"
+
+msgid "ui.missive.column.consult"
+msgstr "可供参考"
+
+msgid "ui.missive.column.credible"
+msgstr "高度可信"
+
+msgid "ui.missive.column.rumour"
+msgstr "传闻"
+
+msgid "ui.missive.column.truth"
+msgstr "确凿"
 
 msgid "ui.scene.hud.bottom_bar.bar.row.families.text"
 msgstr "家族"

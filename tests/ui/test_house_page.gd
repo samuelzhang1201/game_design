@@ -54,9 +54,9 @@ func _order(p: MapDetailPanel, code: String) -> Button:
 func _owe(gold: int) -> void:
 	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["unpaid"] = gold)
 
-func _report(facts: Array) -> void:
+func _report(facts: Array, column := "truth") -> void:
 	session.fixture(func(s: GameState) -> void:
-		MissiveLog.add(session.kernel.data, s, MissiveLog.make("dues", "truth", 5,
+		MissiveLog.add(session.kernel.data, s, MissiveLog.make("dues", column, 5,
 			MissiveLog.subject("province", "maldock", -1, Vector2.ZERO), Msg.make("letter.title.dues"), facts)))
 
 
@@ -175,6 +175,17 @@ func test_a_reported_purse_shows_its_day_and_its_month() -> void:
 		assert_string_contains(purse, month)
 		assert_string_contains(purse, "Spring 5, Year 1")
 		assert_false("1,507" in _all_words(p), "the report's figure, not the live one")
+
+
+## A newer rumour replaces the Steward's figure, and the page says it is one.
+func test_a_reported_purse_says_how_far_it_is_to_be_believed() -> void:
+	var p := await _panel()
+	for column: String in ["truth", "rumour", "credible"]:
+		_report([MissiveLog.span("purse@" + HOUSE, "x", 1200, 1800)], column)
+		p.show_house(HOUSE)
+		await wait_process_frames(1)
+		assert_string_ends_with(_value(p, "purse"), "as of Spring 5, Year 1 · " + Words.word("ui.missive.column", column))
+	assert_eq(Words.word("ui.missive.column", "rumour"), "Rumour")
 
 
 func test_press_from_the_page_redraws_it() -> void:

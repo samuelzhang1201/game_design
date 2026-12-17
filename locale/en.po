@@ -1083,7 +1083,7 @@ msgid "card.purse.poor"
 msgstr "poor"
 
 msgid "card.purse.report"
-msgstr "{figure}\n{change_signed} gold a month\nas of {date}"
+msgstr "{figure}\n{change_signed} gold a month\nas of {date} · {column}"
 
 msgid "card.purse.rich"
 msgstr "rich"
