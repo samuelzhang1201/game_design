@@ -64,7 +64,7 @@ func test_the_weather_reads_short_on_his_card() -> void:
 	var card: Dictionary = Words.worded(repo, s, CourierCard.card(repo, s, int(c["id"])))
 	assert_eq(_field(card, "weather"), "Rain ×0.85")
 	assert_eq(_field(card, "carrying"), "Orders to march")
-	assert_eq(CourierCard.weather_short(repo, "clear"), "Clear")
+	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "clear")), "Clear")
 	assert_eq(Words.text(repo, null, CourierCard.weather_short(repo, "blizzard")), "Blizzard ×0.40")
 
 

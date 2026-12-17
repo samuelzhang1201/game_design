@@ -223,7 +223,7 @@ static func cards_and_ground(repo: DataRepository, dir: String) -> bool:
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "hazard_kinds"), ["kind", "label", "months", "public", "wounds_permille",
 			"morale", "supply_loss_permille", "pace_permille", "ink"],
-			func(r): repo.hazard_kinds[String(r["kind"])] = {"label": String(r["label"]), "months": int(r["months"]),
+			func(r): repo.hazard_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "label": String(r["label"]), "months": int(r["months"]),
 				"public": String(r["public"]) == "1", "wounds_permille": int(r["wounds_permille"]),
 				"morale": int(r["morale"]), "supply_loss_permille": int(r["supply_loss_permille"]),
 				"pace_permille": int(r["pace_permille"]), "ink": String(r["ink"])}):
@@ -326,7 +326,7 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 			func(r): repo.road_speed[String(r["key"])] = int(r["permille"])):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "weather"), ["kind", "speed_permille", "icon", "label"],
-			func(r): repo.weather_kinds[String(r["kind"])] = {"speed_permille": int(r["speed_permille"]),
+			func(r): repo.weather_kinds[String(r["kind"])] = {"kind": String(r["kind"]), "speed_permille": int(r["speed_permille"]),
 				"icon": String(r["icon"]), "label": String(r["label"]),
 				"road_words": String(r.get("road_words", "")),
 				"overcast": float(r.get("overcast", 0)), "wet": float(r.get("wet", 0)),
@@ -337,7 +337,7 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "weather_odds"), ["season", "tier"], repo.add_weather_odds):
 		return false
 	if not repo.load_if_present(DataCsv.table_path(dir, "intel_facts"), ["key", "label", "round_to", "tiers"],
-			func(r): repo.intel_facts[String(r["key"])] = {"label": String(r["label"]),
+			func(r): repo.intel_facts[String(r["key"])] = {"key": String(r["key"]), "label": String(r["label"]),
 				"round_to": maxi(1, int(r["round_to"])),
 				"tiers": String(r["tiers"]).split("|", false)}):
 		return false

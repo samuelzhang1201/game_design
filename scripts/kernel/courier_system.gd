@@ -948,10 +948,10 @@ static func headline(repo: DataRepository, e: Dictionary) -> Variant:
 				return Msg.make("news.courier.spy_fuse", {"place": e["place"]})
 			return Msg.make("news.courier.fuse", {"regiment": regiment})
 		"slow":
-			var wx := Weather.label_of(repo, String(e.get("weather", ""))).to_lower()
+			var wx: Variant = Weather.label_of(repo, String(e.get("weather", "")))
 			if not Msg.is_blank(e.get("place", "")):
-				return Msg.make("news.courier.spy_slow", {"place": e["place"], "weather": wx})
-			return Msg.make("news.courier.slow", {"regiment": regiment, "weather": wx})
+				return Msg.make("news.courier.spy_slow", {"place": e["place"], "weather_lower": wx})
+			return Msg.make("news.courier.slow", {"regiment": regiment, "weather_lower": wx})
 	return ""
 
 
@@ -1042,6 +1042,6 @@ static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
 		"fuse":
 			return Msg.make("news.decree.fuse", {"law_label": law, "place": place})
 		"slow":
-			var wx := Weather.label_of(repo, String(e.get("weather", ""))).to_lower()
-			return Msg.make("news.decree.slow", {"law_label": law, "place": place, "weather": wx})
+			var wx: Variant = Weather.label_of(repo, String(e.get("weather", "")))
+			return Msg.make("news.decree.slow", {"law_label": law, "place": place, "weather_lower": wx})
 	return ""

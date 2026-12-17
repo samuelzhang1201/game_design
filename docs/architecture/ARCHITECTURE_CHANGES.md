@@ -3531,3 +3531,22 @@ Not mirrored: `army_group_names.csv` (the name is saved as text and tells the ar
 - `ArmySystem.training_grade`, and the `label`, `task` and `formation` of a march's load,
   a battle order or a unit task, are messages: word them with `Words.text`, and type the
   variable (`var grade: Variant = …`). Name a stance with `BattleSystem.stance_label`.
+
+## Per-language text 11 — the weather, the hazards and the spies' facts
+
+**Date:** 2026-12-17. Issue #596 (step 3h).
+
+| Before | After |
+|---|---|
+| `weather.csv`'s `label` and `road_words`, `hazard_kinds.csv`'s and `intel_facts.csv`'s `label`: English in every language | mirrored (`data.weather.*`, `data.hazard_kind.*`, `data.intel_fact.*`) |
+| `Weather.label_of`, `describe_kind` and `describe` returned English text | messages; the roads' words are joined by `card.weather_roads` |
+| the courier news took the weather's lower-cased label as `weather` | `weather_lower`, the label's message |
+| a fogged card's rows were labelled "People", "Tax", … in code, the chief good's row "<Good> a month" | `card.field.*`, `letter.label.good_a_month` |
+| `test_message_guard`'s mirrored reads | also the three tables |
+
+Not mirrored: `claim_types.csv`'s `label`, which nothing reads, and the map pack's own names (`zones.csv`).
+
+### Breaking changes for anyone with work in progress
+
+- `Weather.label_of`, `describe_kind` and `describe`, and the labels of a spy's facts and
+  of a fogged card's rows, are messages: word them with `Words.text`.
