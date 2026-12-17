@@ -320,7 +320,7 @@ static func sync(repo: DataRepository, reg: Dictionary, piece: Dictionary, sampl
 
 
 ## Stands every figure of `piece` where it is drawn now. A figure that has not moved keeps its
-## seat: only a step, a turn, a knock or a resize samples the ground again. Its boxes on
+## seat: only a step, a turn, a close-in or a resize samples the ground again. Its boxes on
 ## screen are `boxes`' own, cut when they are asked for.
 static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: float, selected: bool) -> void:
 	var root: Node3D = piece["node"]
@@ -354,7 +354,7 @@ static func place(ctx: Map3DContext, piece: Dictionary, anchor: Vector2, _gap: f
 		easing = easing or bool(child["walking"])
 		Map3DUnitTurn.step_figure(repo, piece, child)  # its turn in place is stepped
 		pace_walk(piece, child, k)
-		xz += child.get("knock_offset", Vector2.ZERO)  # a blow's knock-back (Map3DDuelDriver), drawn at once, never walked
+		xz += child.get("close_offset", Vector2.ZERO)  # its turn's close-in (Map3DDuelMelee.lay), drawn at once, never walked
 		var stand := [xz, yaw, k]
 		if child.get("stand_key", []) != stand or not group.has("bounds_world"):
 			child["stand_key"] = stand

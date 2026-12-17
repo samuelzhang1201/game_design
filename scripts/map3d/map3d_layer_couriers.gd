@@ -23,10 +23,6 @@ static func action_for(moving: bool, clock_running: bool) -> String:
 ## The real seconds he takes to fade out once he delivers (
 ## 信使送到信息后要立即淡化消失) — as the day ends, when the kernel lets him go.
 @export var fade_s := 0.6
-## His GALLOP's playback rate, held within these: a slow road still reads as
-## a gallop, and past the ceiling the rider slides.
-@export var anim_min := 0.8
-@export var anim_max := 3.0
 ## How far outside the palace's walls he waits and rides out (Map3DCourierPalace.door), metres.
 @export var palace_gap_m := 20.0
 
@@ -104,9 +100,8 @@ func step(delta: float) -> bool:
 		if _pieces.has(id):
 			var piece: Dictionary = _pieces[id]
 			var k := (piece["node"] as Node3D).transform.basis.get_scale().x
-			var pace := Map3DUnitRig.gait_rate(prev.distance_to(xz) / maxf(delta, 0.001), k,
-				float(piece["clip_s"]), float(piece["stride_m"]),
-				anim_min, anim_max)
+			var pace := Map3DUnitRig.march_rate(ctx.repo, prev.distance_to(xz) / maxf(delta, 0.001), k,
+				float(piece["clip_s"]), float(piece["stride_m"]))
 			_sync(piece, action_for(moving or not _waiting(c, xz), ctx.clock_speed() > 0.0), pace)
 		if not _shown_xz.has(id) or _shown_xz[id] != xz:
 			_shown_xz[id] = xz

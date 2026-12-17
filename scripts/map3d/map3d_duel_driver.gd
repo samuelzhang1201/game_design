@@ -7,8 +7,8 @@ extends RefCounted
 ## stops with the game's and runs in real seconds at any speed. Each figure of a
 ## pair steps toward the other (`duel_offset`, `duel_yaw` on its group child, which
 ## Map3DBattleGroups walks it to) — the saved point never moves. Every step (in, back out once released, a tail man's up) walks its MARCH paced to the ground it covers (`step_rate`), backwards when it backs away.
-## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop, the struck one is
-## knocked back (`knock_offset`, Map3DImpact), a pooled burst shows (Map3DImpactBursts)
+## Every blow lands (spec 2026-11-21-infantry-melee-scrum-design.md): at the turn's contact instant both figures hold a hit-stop (Map3DImpact), a
+## pooled burst shows (Map3DImpactBursts), the struck one plays its HIT or BLOCK where it stands
 ## and the contact is told (`take_impacts`); the archers' arrows fly in `volleys`.
 
 var _pairs: Dictionary = {}  ## "code:slot|code:slot" -> {figs, t, n, turn}
@@ -196,7 +196,7 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 		if not wanted.has(key):
 			for f: Dictionary in _pairs[key]["figs"]:
 				if waiting.has(f["key"]) and is_instance_valid(f["anim"]) and (f["anim"] as AnimationPlayer).has_meta("duel"):
-					if f.has("scrum"): (f["child"] as Dictionary).erase("knock_offset")  # in the scrum it waits where it stands
+					if f.has("scrum"): (f["child"] as Dictionary).erase("close_offset")  # in the scrum it waits where it stands
 					else: Map3DDuelMelee.unstep(f)  # its partner gone: it steps back and waits
 					placed[f["code"]] = true
 				elif _release(f):
@@ -240,10 +240,9 @@ func run(battles: Array, delta: float, running: bool, tune: Dictionary) -> Array
 				or not is_same(was[0]["anim"], figs[0]["anim"]) or not is_same(was[1]["anim"], figs[1]["anim"]):
 			for f: Dictionary in figs:  # a figure built again, or another in its row (a fall): claimed, the turn restarted on it
 				_claim(f)
-				(f["child"] as Dictionary).erase("knock_offset")
+				(f["child"] as Dictionary).erase("close_offset")
 			_pairs[key]["t"] = 0.0
 			_pairs[key].erase("hold")
-			_pairs[key].erase("impact")
 			_begin(_pairs[key], key, tune)
 		_wait_for_bodies(figs, tune)
 		if scrum.aim_pair(figs, tune) if figs[0].has("scrum") else _aim(figs, tune):
@@ -307,7 +306,7 @@ static func _claim(f: Dictionary) -> void:
 ## false for a figure freed with its piece (e.g. a refresh under the pause menu), or a body falling.
 static func _release(f: Dictionary) -> bool:
 	var child: Dictionary = f["child"]
-	child.erase("knock_offset")  # no figure stays knocked (nor held: `_pace` / `hand_back` set its speed)
+	child.erase("close_offset")  # no figure stays closed in (nor held: `_pace` / `hand_back` set its speed)
 	child.erase("duel_offset")
 	child.erase("duel_yaw")
 	if child.has("scrum_far"):
@@ -427,8 +426,8 @@ static func _begin(p: Dictionary, key: String, tune: Dictionary) -> void:
 		"struck": false, "replied": reply == "", "contacted": false, "guarded": false}  # no reply clip: it holds its guard
 
 
-## One frame of a pair's turn; the codes of the pieces whose figures the knock-back
-## or the turn's close-in moved (to be placed again).
+## One frame of a pair's turn; the codes of the pieces whose figures the
+## turn's close-in moved (to be placed again).
 func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dictionary) -> Array:
 	var anims: Array = (p["figs"] as Array).map(func(f: Dictionary) -> AnimationPlayer: return f["anim"])
 	var hold := float(p.get("hold", 0.0))
@@ -439,8 +438,7 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 		elif is_instance_valid(f["anim"]):
 			(f["anim"] as AnimationPlayer).speed_scale = 1.0 if running else 0.0
 	if not running:
-		return []  # paused: the turn, the hold and the knock stand
-	Map3DDuelMelee.knock(p, delta, tune)
+		return []  # paused: the turn and the hold stand
 	if stepping:
 		return Map3DDuelMelee.lay(p, tune)  # still stepping in: the turn waits
 	var use := minf(hold, delta)  # a hit-stop's remainder first: the turn clock stands through it
@@ -453,7 +451,7 @@ func _advance(p: Dictionary, key: String, delta: float, running: bool, tune: Dic
 		if not tt["contacted"] and t >= float(tt["contact_at"]):
 			tt["contacted"] = true  # the blow meets: the hit-stop holds from here, the overshoot spent on it
 			var over := t - float(tt["contact_at"])
-			Map3DDuelMelee.contact(p, tt, over, tune, _impacts, bursts)
+			Map3DDuelMelee.contact(tt, tune, _impacts, bursts)
 			hold = float(tune.get("hitstop", 0.0))
 			use = minf(hold, over)
 			hold -= use
