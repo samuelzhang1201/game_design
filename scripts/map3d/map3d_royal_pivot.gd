@@ -2,7 +2,8 @@ class_name Map3DRoyalPivot
 extends RefCounted
 ## The royal piece's pivot for ANY committed turn, leaving and rejoining MARCH (LOCO-ROY-PROVIDER;
 ## rulings R-A / R-C 2026-11-10; coordinator ruling 2026-11-11: stop, start and hold only at
-## the admitted MARCH phase, PLAN.march_phase). Candidate only, no ordinary caller; its interface is
+## the admitted MARCH phase, PLAN.march_phase). data/army/unit_locomotion.csv names it as the
+## royal arm's provider (Map3DLocomotionPolicy, Map3DUnitTurn); its interface is
 ## the shared Map3DPivotProvider `solve`, so the body's yaw is the caller's (yaw0 - turn x phase)
 ## and the root is never moved. The installed PIVOT clips run STANDBY(0) -> STANDBY(0), 1.52 m from
 ## any MARCH pose (bake-only playback cannot join MARCH); this solves the whole operation instead:
@@ -33,7 +34,7 @@ const TURN_AXIS: Vector3 = Vector3(0.0, -1.0, 0.0)
 const _ZERO: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 
 static var _plan: Dictionary = {}
-static var _bound_by_id: Dictionary = {}  # skeleton instance id -> {rest, patches, stand, riders, turns}
+const BOUND: StringName = &"royal_pivot_bound"  # the skeleton's meta that keeps its binding (bind)
 const CONTACT_CACHE: int = 64  # turns whose contact plans a figure keeps (cleared whole when full)
 
 
@@ -309,10 +310,9 @@ static func plan() -> Dictionary:
 
 
 ## {ok, reason, rest, patches, stand}: the kernel rest, hoof patches and seated stand of this
-## figure, built once per skeleton. The cache is never evicted and each figure scans its mesh.
+## figure, built once per skeleton and kept on it (meta BOUND), so it is freed with the figure.
 static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
-	var id: int = skeleton.get_instance_id()
-	if not _bound_by_id.has(id):
+	if not skeleton.has_meta(BOUND):
 		var meshes: Array[Node] = skeleton.find_children("*", "MeshInstance3D", true, false)
 		if meshes.size() != 1:
 			return {"ok": false, "reason": "royal figure must have one skinned mesh"}
@@ -323,6 +323,6 @@ static func bind(player: AnimationPlayer, skeleton: Skeleton3D) -> Dictionary:
 		var stand: Dictionary = seat(rest, Provider.locals(player, skeleton, "STANDBY", 0.0, rest.bones), hooves)
 		if stand.is_empty():
 			return {"ok": false, "reason": "royal stand could not be seated"}
-		_bound_by_id[id] = {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
-			"riders": {}, "turns": {}}
-	return _bound_by_id[id]
+		skeleton.set_meta(BOUND, {"ok": true, "reason": "", "rest": rest, "patches": hooves, "stand": stand,
+			"riders": {}, "turns": {}})
+	return skeleton.get_meta(BOUND)
