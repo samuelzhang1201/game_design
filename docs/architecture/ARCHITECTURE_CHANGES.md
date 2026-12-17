@@ -3611,7 +3611,7 @@ path's "kingdoms".
 
 ## House purses — `GameState.houses` and `HouseContract`
 
-**Date:** 2026-12-18. Economy stage 1 (`docs/design/ECONOMY_SYSTEM.md` §4).
+**Date:** 2026-12-18. Issue #691, stage 1 (`docs/design/ECONOMY_SYSTEM.md` §4).
 
 | Before | After |
 |---|---|
