@@ -35,12 +35,18 @@ static func stance_of(state: GameState, code: String) -> String:
 static func stance_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	if state == null or not state.regiments.has(code):
 		return ""
-	var now := String(stance_row(repo, stance_of(state, code)).get("label", stance_of(state, code)))
+	var now: Variant = DataRepository.authored(stance_row(repo, stance_of(state, code)), "label")
 	var e: Dictionary = state.regiments[code]
 	if not e.has("stance_next") or String(e["stance_next"]) == stance_of(state, code):
 		return now
 	var next := String(e["stance_next"])
-	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": String(stance_row(repo, next).get("label", next))})
+	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": DataRepository.authored(stance_row(repo, next), "label")})
+
+
+## A stance's name as its mirrored cell (a message); the code of one the table lacks.
+static func stance_label(repo: DataRepository, stance: String) -> Variant:
+	var row: Dictionary = repo.battle_stances.get(stance, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else stance
 
 
 ## A stance's row of data/battle/battle_stances.csv; the default stance's for an

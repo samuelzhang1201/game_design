@@ -271,7 +271,7 @@ func _fill(rows: Array) -> void:
 		row.visible = true
 		row.set_meta("days", int(r["days"]))
 		var pick_btn := row.get_node("Pick") as Button
-		pick_btn.text = String(r["label"])
+		pick_btn.text = Words.text(session.kernel.data, session.kernel.state, r["label"])
 		pick_btn.button_group = _group
 		pick_btn.button_pressed = int(r["days"]) == _carry
 		var days := int(r["days"])

@@ -588,7 +588,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var code := String(req.params["regiment"])
 			var stance := String(req.params["stance"])
 			var order := {"action_code": "ARMY_STANCE", "stance": stance}
-			var what := Msg.make("outcome.carry.stance", {"stance_label": String(data.battle_stances[stance]["label"])})
+			var what := Msg.make("outcome.carry.stance", {"stance_label": BattleSystem.stance_label(data, stance)})
 			if req.params.has("facing"):   # a front's post (spec 2026-10-11-war-room-front-line-design §1)
 				order["facing"] = int(req.params["facing"])
 				var facing := WarFront.compass_words(int(req.params["facing"]))

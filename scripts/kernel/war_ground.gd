@@ -387,8 +387,8 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 	out.append({"text": side_label(repo, String(p["side"])), "kind": "sub"})
 	var types: Dictionary = repo.world_table("military", "unit_types")
 	var arm_label := String((types.get(String(p["arm"]), {}) as Dictionary).get("label", p["arm"])).to_lower()
-	var grade := ArmySystem.training_grade(repo, int(repo.bal("war_plan_training"))).to_lower()
-	_add(out, Msg.make("war.plan.heads", {"heads": Intel.num(int(p["heads"])), "arm_label": arm_label, "grade": grade}))
+	var grade: Variant = ArmySystem.training_grade(repo, int(repo.bal("war_plan_training")))
+	_add(out, Msg.make("war.plan.heads", {"heads": Intel.num(int(p["heads"])), "arm_label": arm_label, "grade_lower": grade}))
 	var ground := {"terrain": String(r["terrain"]).capitalize(), "metres": Intel.num(int(r["metres"]))}
 	match String(r["road"]):
 		"road":

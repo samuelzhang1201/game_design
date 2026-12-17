@@ -133,7 +133,7 @@ static func settle(repo: DataRepository, state: GameState, id: String) -> Dictio
 			var reason := String(row.reason) + " " + String(request.reason)
 			if realm == repo.resolve_realm("player_realm"):
 				var old := character.opinion
-				var said := Msg.make("opinion.reason.prisoner_terms", {"label": String(row.reason), "said": String(request.reason)})
+				var said := Msg.make("opinion.reason.prisoner_terms", {"label": DataRepository.authored(row, "reason"), "said": String(request.reason)})
 				character.change_opinion(int(row.family_opinion), said, candidate.tick)
 				family_changes.append({"character_id": person, "delta": character.opinion - old, "reason": said})
 			else:

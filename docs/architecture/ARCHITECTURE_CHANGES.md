@@ -3511,3 +3511,23 @@ read the state and the components (`view.st.nodes`, `view.names.drawn_name(id)`)
 ### Breaking changes for anyone with work in progress
 
 - A folio section's and a drill's `label` are messages: word them with `Words.text`.
+
+## Per-language text 10 — the army's and the battle's labels
+
+**Date:** 2026-12-17. Issue #596 (step 3g).
+
+| Before | After |
+|---|---|
+| the labels of the training grades, carried loads, army orders (and their `hint`), battle stances, formations, battle orders, unit tasks and parley clauses, and `prisoner_terms.csv`'s `reason`: English in every language | mirrored (`data.training_grade.*`, `data.carry_load.*`, `data.army_order.*`, `data.stance.*`, `data.formation.*`, `data.battle_order.*`, `data.battle_task.*`, `data.parley_clause.*`, `data.prisoner_term.*`) |
+| four lookups of a stance's English label | `BattleSystem.stance_label(repo, stance)`, a message |
+| `ArmySystem.training_grade` returned the English label | its mirrored cell (a message); a supposed piece's line takes `grade_lower` |
+| the folio joined a unit task with " against " and " in " | `ui.war.folio.task_against`, `ui.war.folio.task_formed` |
+| `test_message_guard`'s mirrored reads | also the seven tables the kernel reads |
+
+Not mirrored: `army_group_names.csv` (the name is saved as text and tells the armies apart), and the labels of `task_kinds.csv`, `prisoner_terms.csv`, `game_arms.csv` and `unit_models.csv`, which no screen shows.
+
+### Breaking changes for anyone with work in progress
+
+- `ArmySystem.training_grade`, and the `label`, `task` and `formation` of a march's load,
+  a battle order or a unit task, are messages: word them with `Words.text`, and type the
+  variable (`var grade: Variant = …`). Name a stance with `BattleSystem.stance_label`.
