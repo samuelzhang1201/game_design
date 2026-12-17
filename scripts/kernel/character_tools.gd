@@ -9,7 +9,8 @@ extends RefCounted
 ## - personal tools: person-to-person interactions available with any
 ##   courtier — court actions flagged personal=yes in
 ##   policy_actions_court_additions.csv.
-## Labels are the CSVs' human-readable `label` column, never raw codes.
+## Labels are the CSVs' human-readable `label` column, as its mirrored cell (a
+## message), never raw codes.
 
 static func kingdom_tools(data: DataRepository, c: Character) -> Array:
 	var out: Array = []
@@ -17,8 +18,8 @@ static func kingdom_tools(data: DataRepository, c: Character) -> Array:
 		return out
 	for code in String(data.seats[c.seat]["advises_on"]).split("|", false):
 		if data.actions.has(code):
-			out.append({"code": String(code),
-				"label": String(data.actions[code]["label"])})
+			var row: Dictionary = data.actions[code]
+			out.append({"code": String(code), "label": DataRepository.authored(row, "label")})
 	return out
 
 ## Same for every courtier; a code already listed among the character's
@@ -33,5 +34,5 @@ static func personal_tools(data: DataRepository, c: Character) -> Array:
 	for code in data.actions:
 		var row: Dictionary = data.actions[code]
 		if String(row.get("personal", "")) == "yes" and not taken.has(code):
-			out.append({"code": String(code), "label": String(row["label"])})
+			out.append({"code": String(code), "label": DataRepository.authored(row, "label")})
 	return out

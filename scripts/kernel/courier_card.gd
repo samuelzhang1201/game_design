@@ -47,7 +47,7 @@ static func carrying_words(repo: DataRepository, state: GameState, c: Dictionary
 		var said := Msg.make("courier.order.march") if order == "ARMY_MARCH" else Msg.make("courier.order.stand")
 		if order == "ARMY_STANCE":
 			var stance := String(o.get("stance", ""))
-			said = Msg.make("courier.order.stance", {"stance_label": String((repo.battle_stances.get(stance, {}) as Dictionary).get("label", stance))})
+			said = Msg.make("courier.order.stance", {"stance_label": BattleSystem.stance_label(repo, stance)})
 		elif order == "ARMY_SEAT":
 			said = Msg.make("courier.order.seat")
 		elif order == "SUPPLY_CARRY_SET":

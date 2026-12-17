@@ -130,7 +130,7 @@ static func lines(repo: DataRepository, r: Dictionary, raking := false) -> Array
 		return out
 	if String(r["holder"]) != "":
 		out.append({"text": String((repo.kingdoms.get(r["holder"], {}) as Dictionary).get("label", r["holder"])), "kind": "sub"})
-	_add(out, Msg.make("war.ground.terrain", {"terrain": String(r["terrain"]).capitalize(), "metres": Intel.num(int(r["metres"]))}))
+	_add(out, Msg.make("war.ground.terrain", {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Intel.num(int(r["metres"]))}))
 	match String(r["road"]):
 		"road":
 			_add(out, Msg.make("war.ground.road"))
@@ -275,7 +275,7 @@ static func _place_lines(repo: DataRepository, r: Dictionary, out: Array) -> voi
 		var hz: Dictionary = repo.war_mark_hazards.get(String(p["type"]), {})
 		# a hazard's own words are its toll, on a line of its own (its legend
 		# below says what it is); figures and units never broken apart
-		var q := {"place": String(p["label"]), "km": roundi(float(p["distance_km"])), "note": String(p["note"])}
+		var q := {"place": String(p["label"]), "km": roundi(float(p["distance_km"])), "note": p["note"]}
 		_add(out, Msg.make("war.ground.mark", q) if not hz.is_empty() and String(p["legend"]) != "" \
 			else Msg.make("war.ground.mark_note", q))
 		if not hz.is_empty():
@@ -387,9 +387,9 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 	out.append({"text": side_label(repo, String(p["side"])), "kind": "sub"})
 	var types: Dictionary = repo.world_table("military", "unit_types")
 	var arm_label := String((types.get(String(p["arm"]), {}) as Dictionary).get("label", p["arm"])).to_lower()
-	var grade := ArmySystem.training_grade(repo, int(repo.bal("war_plan_training"))).to_lower()
-	_add(out, Msg.make("war.plan.heads", {"heads": Intel.num(int(p["heads"])), "arm_label": arm_label, "grade": grade}))
-	var ground := {"terrain": String(r["terrain"]).capitalize(), "metres": Intel.num(int(r["metres"]))}
+	var grade: Variant = ArmySystem.training_grade(repo, int(repo.bal("war_plan_training")))
+	_add(out, Msg.make("war.plan.heads", {"heads": Intel.num(int(p["heads"])), "arm_label": arm_label, "grade_lower": grade}))
+	var ground := {"terrain": ArmyTerrain.word(String(r["terrain"])), "metres": Intel.num(int(r["metres"]))}
 	match String(r["road"]):
 		"road":
 			_add(out, Msg.make("war.plan.ground_road", ground))
@@ -399,7 +399,7 @@ static func plan_lines(repo: DataRepository, r: Dictionary) -> Array:
 			_add(out, Msg.make("war.ground.terrain", ground))
 	if String(p["works"]) != "":
 		_add(out, Msg.make("war.plan.theirs", {"place": works_words(String(p["works"]), String(r["town"]))}))
-	_add(out, Msg.make("war.plan.defends", {"men": Intel.num(int(p["defend"])), "times": "%.2f" % (float(p["defend_f"]) / 1000.0), "terrain": String(r["terrain"])}))
+	_add(out, Msg.make("war.plan.defends", {"men": Intel.num(int(p["defend"])), "times": "%.2f" % (float(p["defend_f"]) / 1000.0), "terrain_lower": ArmyTerrain.word(String(r["terrain"]))}))
 	_add(out, Msg.make("war.plan.attacks", {"men": Intel.num(int(p["attack"])), "times": "%.2f" % (float(p["attack_f"]) / 1000.0)}))
 	_add(out, Msg.make("war.ground.weather", {"weather": Weather.describe_kind(repo, String(r["weather"]))}))
 	var g: Dictionary = r["regiment"]

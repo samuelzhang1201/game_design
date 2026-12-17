@@ -19,3 +19,14 @@ func run() -> void:
 	# the overlays are made in _ready, not a frame apiece (a test reads them at once)
 	GameShell.stepwise_overlays = false
 	GameSettings.path = RunDir.dir("suite").path_join("test_settings.cfg")
+	gut.end_script.connect(free_finished)
+
+
+## Frees the test file that has just finished. GUT keeps every file's instance
+## until the run ends, and with it the repository and the campaign in its
+## fields (~35 MB a file, gigabytes over a whole run); nothing reads a
+## finished instance (tests/test_suite_memory.gd).
+func free_finished() -> void:
+	var finished: Variant = gut.get_current_script_object()   # untyped: it may be freed already
+	if is_instance_valid(finished):
+		finished.free()

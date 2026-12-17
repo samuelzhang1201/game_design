@@ -52,10 +52,10 @@ GAME = {"WALK": "MARCH", "IDLE": "GARRISON", "STANDBY": "STANDBY", "DEFEND": "DE
         "SLASH_2": "SLASH_2", "SLASH_3": "SLASH_3",
         **{c: c for c in ("BLOCK", "BLOCK_2", "BLOCK_3", "BLOCK_4", "HIT", "HIT_2", "HIT_3", "DEATH", "DEATH_2")}}
 LOOPS = {"WALK", "IDLE", "STANDBY", "DEFEND"}
-# Mixamo lunges: 1.82 m forward / 2.17 m forward-left; the blocks' steps (0.20 m in, 0.22 m back,
-# 0.27 m in): a duellist blends back to its guard in 0.15 s, so a step left in would snap back.
+# Mixamo lunges: 1.82 m forward / 2.17 m forward-left. The blocks are not here: taking their travel out of the whole
+# body slid their feet, so the source stands them on the guard's footprints (soldier_arp/hit_clips.py, plant).
 # DEATH / DEATH_2 keep their fall (1.13 / 0.92 m back): the body lies where it fell, then fades.
-IN_PLACE = {"ATTACK_VAR1", "ATTACK_2", "BLOCK", "BLOCK_2", "BLOCK_3"}
+IN_PLACE = {"ATTACK_VAR1", "ATTACK_2"}
 # Foot locking (re-author MARCH's ground contacts, as the archers' and cavalry's
 # were): in the retargeted in-place walk a planted sole does not travel back at one speed (the
 # right toe slid 48 mm through its push-off, past the contact bound). Each frame the

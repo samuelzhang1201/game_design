@@ -63,7 +63,7 @@ func test_the_slip_writes_men_and_factors() -> void:
 	var texts: Array = WarGround.plan_lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
 	assert_eq(texts[0], Words.text(repo, state, Msg.make("war.plan.supposed", {"arm": "archers"})))
 	assert_eq(texts[1], "Unknown")
-	assert_true(texts.has("2,000 archers · assumed %s" % ArmySystem.training_grade(repo, int(repo.bal("war_plan_training"))).to_lower()))
+	assert_true(texts.has("2,000 archers · assumed %s" % Words.text(repo, null, ArmySystem.training_grade(repo, int(repo.bal("war_plan_training")))).to_lower()))
 	assert_true(texts.has("Defends as 2,300 (×1.15 hills)"), str(texts))
 	assert_true(texts.has("Attacks as 2,100 (×1.05)"), str(texts))
 

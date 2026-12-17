@@ -302,11 +302,11 @@ func test_the_cards_output_is_the_chief_good_the_spy_reports() -> void:
 	MissiveLog.add(repo, s, m)
 	var said: Dictionary = (m["facts"] as Array).filter(
 		func(f: Dictionary) -> bool: return String(f["key"]) == "output")[0]
-	assert_eq(String(said["label"]), label, "the report names the same good")
+	assert_eq(Words.text(repo, s, said["label"]), label, "the report names the same good")
 	assert_true(int(said["lo"]) <= int(chief["units"]) and int(chief["units"]) <= int(said["hi"]),
 		"the estimate brackets the chief good's units")
 	rows = (MapCards.manor_card(repo, s, cell)["intel"] as Array).filter(
-		func(r: Dictionary) -> bool: return String(r["label"]) == label)
+		func(r: Dictionary) -> bool: return Words.text(repo, s, r["label"]) == label)
 	assert_eq(rows.size(), 1)
 	if not rows.is_empty():
 		assert_eq(Words.text(repo, s, rows[0]["text"]), Words.text(repo, s, Intel.text_of(said)), "the card shows the report's estimate")

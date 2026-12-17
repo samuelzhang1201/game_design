@@ -27,7 +27,7 @@ static func inked(repo: DataRepository, layer: String) -> Array:
 			continue
 		out.append({"code": code, "label": String(m.get("label", code)), "type": String(m["type"]),
 			"at": Vector2(float(m["x"]), float(m["y"])), "glyph": String(row["glyph"]),
-			"note": String(row["note"]), "legend": String(m.get("legend", ""))})
+			"note": DataRepository.authored(row, "note"), "legend": String(m.get("legend", ""))})
 	return out
 
 

@@ -35,12 +35,18 @@ static func stance_of(state: GameState, code: String) -> String:
 static func stance_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	if state == null or not state.regiments.has(code):
 		return ""
-	var now := String(stance_row(repo, stance_of(state, code)).get("label", stance_of(state, code)))
+	var now: Variant = DataRepository.authored(stance_row(repo, stance_of(state, code)), "label")
 	var e: Dictionary = state.regiments[code]
 	if not e.has("stance_next") or String(e["stance_next"]) == stance_of(state, code):
 		return now
 	var next := String(e["stance_next"])
-	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": String(stance_row(repo, next).get("label", next))})
+	return Msg.make("battle.stance_next", {"stance_now": now, "stance_next": DataRepository.authored(stance_row(repo, next), "label")})
+
+
+## A stance's name as its mirrored cell (a message); the code of one the table lacks.
+static func stance_label(repo: DataRepository, stance: String) -> Variant:
+	var row: Dictionary = repo.battle_stances.get(stance, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else stance
 
 
 ## A stance's row of data/battle/battle_stances.csv; the default stance's for an
@@ -264,9 +270,9 @@ static func fight(repo: DataRepository, state: GameState, b: Dictionary, events:
 					tier["unit_morale_permille"][code] = BattleRanged.incoming_permille(repo, state, b, side, code)
 			@warning_ignore("integer_division")
 			tier[key] = base_loss * int(context["loss_permille"]) / 1000
-		var reason := Msg.make("army.personnel.battle_round", {"outcome": String(tier.get("tier", "")).replace("_", " "),
-			"place": place_label(repo, state, b), "day": n, "attacker": String(contexts["att"]["kind"]),
-			"defender": String(contexts["def"]["kind"])})
+		var reason := Msg.make("army.personnel.battle_round", {"outcome": outcome_word(repo, String(tier.get("tier", ""))),
+			"place": place_label(repo, state, b), "day": n, "attacker_lower": __order_word(repo, String(contexts["att"]["kind"])),
+			"defender_lower": __order_word(repo, String(contexts["def"]["kind"]))})
 		pending = {"day": today, "round": n, "att": att.duplicate(), "def": def.duplicate(), "tier": tier,
 			"att_power": a_pow, "def_power": d_pow, "odds": odds, "roll": draw, "eff": eff,
 			"contexts": contexts, "reason": reason, "costs": costs, "unit_actions": unit_actions}
@@ -491,3 +497,14 @@ static func close(repo: DataRepository, state: GameState, b: Dictionary, why: St
 	BattleReport.note(b, events)
 	BattleReport.snapshot(repo, state, int(b["id"]))
 
+
+## A round's outcome in words (battle_outcomes.csv's tier), the code for one the table does not hold.
+static func outcome_word(repo: DataRepository, tier: String) -> Variant:
+	return Msg.make("battle.outcome." + tier) if repo.battle_outcomes.any(
+		func(r: Dictionary) -> bool: return r["tier"] == tier) else tier
+
+
+## A warrant's order by its authored label, the code for one the table does not hold.
+static func __order_word(repo: DataRepository, kind: String) -> Variant:
+	var row: Dictionary = repo.battle_orders.get(kind, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else kind

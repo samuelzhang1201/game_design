@@ -47,19 +47,19 @@ func _selected(index: int) -> void:
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.reinforcement", {"who": _unit(String(unit.get("unit", ""))), "day": _number(unit.get("day")), "why": unit.get("reason", "")}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.formation"))
 	for formation: Dictionary in _report.get("formations", {}).values():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.formation", {"formation": _words(String(formation.get("current", "unreported")))}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.formation", {"formation": _label(session.kernel.data.battle_formations, String(formation.get("current", "unreported")))}))
 	for order: Dictionary in _report.get("orders", []):
 		var request: Dictionary = order.get("request", {})
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.order", {"order": order.get("label", _words(String(request.get("kind", "Order")))), "status": _words(String(order.get("status", "unreported"))), "why": order.get("reason", "")}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.order", {"order": order.get("label", _label(session.kernel.data.battle_orders, String(request.get("kind", "Order")))), "status": Words.word("battle.warrant_status", String(order.get("status", "unreported"))), "why": order.get("reason", "")}))
 	for event: Dictionary in _report.get("events", []):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.event", {"event": event.get("title", Words.say(session.kernel.data, session.kernel.state, "ui.report.battlefield_event")), "choice": _words(String(event.get("selected", event.get("kind", "recorded")))), "why": event.get("reason", event.get("why", event.get("receipt", {}).get("reason", "")))}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.event", {"event": event.get("title", Words.say(session.kernel.data, session.kernel.state, "ui.report.battlefield_event")), "choice": event.get("choice", Words.say(session.kernel.data, session.kernel.state, "battle.report.ended")), "why": event.get("reason", event.get("why", event.get("receipt", {}).get("reason", "")))}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.prisoners"))
 	for batch: Dictionary in _report.get("prisoners", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.captured", {"count": _number(batch.get("initial_count", batch.get("count"))), "holder": batch.get("holder_label", _unit(String(batch.get("holder_code", "")))), "wounded": _number(batch.get("wounded_subset", batch.get("wounded_count")))}))
 		for person: Dictionary in batch.get("named", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.named_captive", {"name": String(person.get("name", ""))}))
 	for equipment: Dictionary in _report.get("equipment", []):
 		for kind: String in equipment.get("equipment", {}):
-			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.equipment", {"count": _number(equipment.equipment[kind]), "kind": _words(kind), "why": equipment.get("reason", "")}))
+			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.equipment", {"count": _number(equipment.equipment[kind]), "kind": Words.icon_label(session.kernel.data, kind, _words(kind)), "why": equipment.get("reason", "")}))
 	for supply: Dictionary in _report.get("supplies", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.supplies", {"who": _unit(String(supply.get("unit_code", ""))), "before": _number(supply.get("before")), "after": _number(supply.get("after"))}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.outcome"))
@@ -70,7 +70,7 @@ func _selected(index: int) -> void:
 	for change: Dictionary in _report.get("family_changes", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.family_change", {"name": change.get("name", Words.say(session.kernel.data, session.kernel.state, "ui.report.family_standing")), "delta": _number(change.get("delta")), "why": change.get("reason", "")}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.settlements"))
 	for settlement: Dictionary in _report.get("settlements", []):
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.settlement", {"kind": _words(String(settlement.get("kind", settlement.get("status", "Settlement")))), "why": settlement.get("reason", "")}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.settlement", {"kind": _label(session.kernel.data.prisoner_terms, String(settlement.get("kind", ""))), "why": settlement.get("reason", "")}))
 		if settlement.has("released"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.released", {"count": _number(settlement.released)}))
 		if settlement.has("strategic"): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.spoils", {"count": _number(settlement.strategic)}))
 		for payment: Dictionary in settlement.get("payments", []): lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.payment", {"who": _unit(String(payment.get("holder_code", ""))), "captor": _number(payment.get("captor_gold")), "crown": _number(payment.get("crown_gold")), "why": payment.get("reason", "")}))
@@ -89,6 +89,10 @@ func _number(value: Variant) -> String:
 ## report holds.
 func _said(reason: Variant) -> String:
 	return Words.text(session.kernel.data, session.kernel.state, reason) if session != null else str(reason)
+
+## A code's mirrored label from its table, the code as words for one it does not hold.
+func _label(rows: Dictionary, code: String) -> String:
+	return Words.data_line(session.kernel.data, rows[code], "label") if rows.has(code) else _words(code)
 
 func _words(value: String) -> String:
 	return value.replace("_", " ").capitalize()

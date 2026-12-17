@@ -1,9 +1,18 @@
 class_name Map3DDustGround
 extends Resource
-## What dust the ground gives a march (Map3DLayerDust): how much rises and how white, by what
-## the column treads — a road, the ground's own texture, water — and by the weather lying
-## on it. Edited on the world's Dust node. Presentation only: read from the map's drawn ground,
-## never from the rules.
+## What the ground gives a march, by what the column treads — a road, the ground's own texture,
+## water — and by the weather lying on it: the dust that rises (Map3DLayerDust), how much and how
+## white, and the name its footsteps sound by (Map3DUnitSound). Edited on the world's Dust node.
+## Presentation only: read from the map's drawn ground, never from the rules.
+
+## The grounds a foot sounds on (the keys of GameArt.UNIT_SOUNDS' foot table).
+const ROAD := "ROAD"
+const GRASS := "GRASS"
+const EARTH := "EARTH"
+const ROCK := "ROCK"
+const MUD := "MUD"
+const SNOW := "SNOW"
+const TREADS := [ROAD, GRASS, EARTH, ROCK, MUD, SNOW]
 
 ## How much a road or a trail gives, 0..1; it wins over the ground it crosses.
 @export_range(0.0, 1.0) var road := 1.0
@@ -15,6 +24,13 @@ extends Resource
 	"aerial_upland": 0.65, "excavated_soil_wall": 1.0, "sand_03": 0.9, "aerial_canopy": 0.55,
 	"p2_snow": 0.7, "g2_crop_a": 0.85, "g2_meadow_b": 0.55, "g2_meadow_c": 0.55,
 	"g2_upturf_a": 0.55, "g2_upturf_b": 0.55, "g2_crop_b": 0.85, "p2_scree": 0.7, "p2_ridge": 0.65}
+## What each ground texture sounds like underfoot (TREADS); one not listed is grass.
+@export var tread_by_texture: Dictionary[String, String] = {
+	"p3_rock_face": ROCK, "p2_scree": ROCK, "p2_ridge": ROCK, "aerial_upland": ROCK,
+	"dirt_floor": EARTH, "excavated_soil_wall": EARTH, "sand_03": EARTH, "g2_crop_a": EARTH, "g2_crop_b": EARTH,
+	SNOW_TEXTURE: SNOW}
+## Lying snow, and wet or mud, past this much (0..1) is what the foot hears.
+@export_range(0.0, 1.0) var tread_weather := 0.5
 ## The share of it left on ground wet through or deep in mud.
 @export_range(0.0, 1.0) var wet_share := 0.04
 ## How much lying snow gives, whatever is under it.
@@ -59,14 +75,33 @@ func at(xz: Vector2) -> Vector2:
 	return Vector2(share, white)
 
 
+## What a foot treads on at a world XZ, one of TREADS: a bridge is stone and a ford is wet, lying
+## snow covers everything, and rain turns all but rock to mud.
+func tread_at(xz: Vector2) -> String:
+	if _on(_water, xz):
+		return ROCK if _on(_roads, xz) else MUD
+	var look := _weather.look_at(xz) if _weather != null else Color(0, 0, 0, 0)
+	if look.b >= tread_weather:
+		return SNOW
+	var id := _ids_at(xz)
+	var keys := by_texture.keys()
+	var top := int(id.y if id.z > 0.5 else id.x)
+	var tread := ROAD if _on(_roads, xz) else String(tread_by_texture.get(keys[top], GRASS)) if top >= 0 and top < keys.size() else GRASS
+	return MUD if maxf(look.r, look.g) >= tread_weather and tread not in [ROCK, SNOW] else tread
+
+
 ## The ground texture's (share, how much of it is snow) at a world XZ.
 func _texture_at(xz: Vector2) -> Vector2:
-	if _ctx.terrain == null or _ctx.terrain.get("data") == null:
-		return Vector2(PLAIN, 0.0)
-	var id: Vector3 = _ctx.terrain.data.get_texture_id(Vector3(xz.x, 0.0, xz.y))  # (base, overlay, the overlay's share)
-	if is_nan(id.x):
-		return Vector2(PLAIN, 0.0)
+	var id := _ids_at(xz)
 	return _row(int(id.x)).lerp(_row(int(id.y)), id.z)
+
+
+## The ground's textures at a world XZ: (base, overlay, the overlay's share), -1 where there is none to read.
+func _ids_at(xz: Vector2) -> Vector3:
+	if _ctx.terrain == null or _ctx.terrain.get("data") == null:
+		return Vector3(-1, -1, 0)
+	var id: Vector3 = _ctx.terrain.data.get_texture_id(Vector3(xz.x, 0.0, xz.y))
+	return Vector3(-1, -1, 0) if is_nan(id.x) else id
 
 
 func _row(id: int) -> Vector2:

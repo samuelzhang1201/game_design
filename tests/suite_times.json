@@ -419,6 +419,7 @@
   "tests/map3d/test_unit_body_measurement.gd": 0.9,
   "tests/map3d/test_unit_turn.gd": 1.1,
   "tests/test_layers.gd": 0.2,
+  "tests/test_suite_memory.gd": 0.0,
   "tests/ui/test_army_group_card.gd": 10.3,
   "tests/ui/test_army_multi_select.gd": 19.7,
   "tests/ui/test_army_order_menu.gd": 11.7,

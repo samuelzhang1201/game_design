@@ -33,8 +33,8 @@ func test_training_grades_run_from_elite_to_militia() -> void:
 	for i in range(1, grades.size()):
 		assert_lt(int(grades[i]["above"]), int(grades[i - 1]["above"]), String(grades[i]["label"]))
 	assert_lt(int(grades[-1]["above"]), 0, "the lowest grade takes a fresh regiment")
-	assert_eq(ArmySystem.training_grade(repo, 0), String(grades[-1]["label"]))
-	assert_eq(ArmySystem.training_grade(repo, 100), String(grades[0]["label"]))
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 0)), String(grades[-1]["label"]))
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 100)), String(grades[0]["label"]))
 
 func test_balance_and_icons_are_present() -> void:
 	for key in ["army_start_morale", "army_start_training", "army_start_supply_days",

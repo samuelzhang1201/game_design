@@ -49,7 +49,7 @@ _poses = inf._poses
 
 def _nudged_poses(src, keep, clip):
     poses = _poses(src, keep, clip)
-    n = len(poses) - 1                       # the last pose is the first again
+    n = len(poses) - 1                       # SKIRT_NUDGE names loops: the last pose is the first again
     for frame, chains, deg in SKIRT_NUDGE.get(clip, ()):
         for df, w in ((0, 1.0), (-1, 0.5), (1, 0.5), (-2, 0.25), (2, 0.25)):
             pose = poses[(frame + df) % n]
@@ -62,8 +62,9 @@ def _nudged_poses(src, keep, clip):
                         @ Matrix.Translation(-h)
                     for name in moved:
                         pose[name] = turn @ pose[name]
-    for name in poses[0]:
-        poses[-1][name] = poses[0][name].copy()
+    if clip in inf.LOOPS:                    # a one-shot ends on its own last pose: a fallen man stays down
+        for name in poses[0]:
+            poses[-1][name] = poses[0][name].copy()
     return poses
 
 

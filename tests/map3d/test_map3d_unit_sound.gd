@@ -12,6 +12,7 @@ func _repo() -> DataRepository:
 	repo.balance["map3d_unit_sound_floor_db"] = -24.0
 	repo.balance["map3d_unit_sound_voices"] = 2.0
 	repo.balance["map3d_unit_sound_fade_db_s"] = 1000.0
+	repo.balance["map3d_unit_tread_s"] = 1.0
 	return repo
 
 
@@ -37,10 +38,68 @@ func test_every_arm_with_a_model_marches_to_a_looping_sound() -> void:
 	for piece: String in repo.army_art:
 		if GameArt.path(GameArt.ARMY_MODELS, piece) == "":
 			continue  # a fleet: no piece, no march
-		var stream := Map3DUnitSound.sound_of({"model": piece}) as AudioStreamWAV
-		assert_not_null(stream, piece)
-		if stream != null:
-			assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, piece)
+		for tread: String in Map3DDustGround.TREADS:
+			var stream := Map3DUnitSound.sound_of({"model": piece}, tread) as AudioStreamWAV
+			assert_not_null(stream, piece + " " + tread)
+			if stream != null:
+				assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD, piece)
+
+
+func test_each_ground_has_its_own_footsteps_and_a_horse_gallops_on_all() -> void:
+	var foot: Dictionary = {}
+	var horse: Dictionary = {}
+	for tread: String in Map3DDustGround.TREADS:
+		foot[Map3DUnitSound.sound_of({"model": "infantry"}, tread)] = true
+		horse[Map3DUnitSound.sound_of({"model": "cavalry"}, tread)] = true
+	assert_eq(foot.size(), Map3DDustGround.TREADS.size())
+	assert_eq(horse.size(), 1)
+
+
+## A ground that says what the test tells it.
+class SaidGround extends Map3DDustGround:
+	var says := GRASS
+	func tread_at(_xz: Vector2) -> String: return says
+
+
+func test_a_column_sounds_the_ground_it_mostly_treads_and_crosses_over() -> void:
+	var repo := _repo()
+	repo.balance["map3d_unit_sound_fade_db_s"] = 40.0
+	var root := Node3D.new()
+	add_child_autofree(root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	var node := Node3D.new()
+	root.add_child(node)
+	node.position = Vector3(0, 0, -500)
+	var pieces := {"r": {"node": node, "model": "infantry", "action": Map3DLayerUnits.MARCH}}
+	var said := SaidGround.new()
+	var sound := Map3DUnitSound.new()
+	sound.ground = said
+	for i in 30:
+		sound.sync(repo, cam, pieces, 0.1)
+	var grass: AudioStreamPlayer3D = node.get_node("MarchSound")
+	assert_eq(grass.stream, Map3DUnitSound.sound_of(pieces["r"], "GRASS"))
+	assert_almost_eq(grass.volume_db, -4.0, 0.001)
+	for i in 20:  # a patch of rock every other step: no flicker
+		said.says = "ROCK" if i % 2 == 0 else "GRASS"
+		sound.sync(repo, cam, pieces, 0.1)
+	assert_eq(node.get_node("MarchSound"), grass)
+	said.says = "ROAD"
+	var frames := 0
+	while node.get_node("MarchSound") == grass and frames < 30:
+		sound.sync(repo, cam, pieces, 0.1)
+		frames += 1
+	assert_between(frames, 3, 12, "the road takes over within about a second")
+	var road: AudioStreamPlayer3D = node.get_node("MarchSound")
+	assert_eq(road.stream, Map3DUnitSound.sound_of(pieces["r"], "ROAD"))
+	assert_true(grass.playing, "the grass still rings under it")
+	assert_almost_eq(road.volume_db, -20.0, 0.001, "from 20 dB under the old, a tenth of a second up")
+	for i in 20:
+		sound.sync(repo, cam, pieces, 0.1)
+	await wait_process_frames(1)
+	assert_false(is_instance_valid(grass), "faded out and freed")
+	assert_almost_eq(road.volume_db, -4.0, 0.001)
+	sound.silence()
 
 
 func test_marching_pieces_sound_and_fall_silent_when_they_halt() -> void:

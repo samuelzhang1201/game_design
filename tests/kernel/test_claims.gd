@@ -112,7 +112,7 @@ func test_caught_lie_costs_relationship_sentiment_with_a_reason() -> void:
 	var edge := RelationshipGraph.edge(state, "char_lord_malvern", "you")
 	assert_almost_eq(float(edge["sentiment"]), edge_before - 12.0, 0.001)
 	var last: Dictionary = edge["log"][edge["log"].size() - 1]
-	assert_string_contains(String(last["reason"]), "lied")
+	assert_string_contains(Words.text(data, state, last["reason"]), "lied")
 
 func test_caught_lie_mints_a_betrayal_fact_the_wronged_character_knows() -> void:
 	_tell_lie_to_malvern()

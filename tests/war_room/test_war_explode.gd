@@ -113,6 +113,22 @@ func test_each_kit_row_that_names_a_part_gets_its_label() -> void:
 	assert_eq(texts.size(), 4, "helmet, cuirass, shield and spear of the stand-in")
 
 
+func test_a_parts_name_and_note_read_in_the_current_language() -> void:
+	var was := TranslationServer.get_locale()
+	var other := Translation.new()
+	other.locale = "xx"
+	other.add_message("data.kit.infantry.helmet.label", "HELM-XX")
+	other.add_message("data.kit.infantry.helmet.note", "NOTE-XX")
+	TranslationServer.add_translation(other)
+	TranslationServer.set_locale("xx")
+	fig.show_parts_from(session.kernel.data, "infantry", _parts_scene())
+	TranslationServer.set_locale(was)
+	TranslationServer.remove_translation(other)
+	var texts: Array = (fig.part_labels() + fig.note_labels()).map(func(l: Label3D) -> String: return l.text)
+	assert_has(texts, "HELM-XX", "the part's name")
+	assert_has(texts, "NOTE-XX", "the note under it")
+
+
 func test_the_labels_appear_as_the_parts_fly_out() -> void:
 	fig.show_parts_from(session.kernel.data, "infantry", _parts_scene())
 	for l: Label3D in fig.part_labels():

@@ -122,3 +122,18 @@ source as `<clip>_mocap`. Clips run 37 frames with the blow on the second, so th
 committed pair back on with `pivot.bake` (`tools/units3d/infantry_arp/README.md`); `test_pivot_mapping.py` then needs the
 export's new binary size in `ARMS`.
 `tests/map3d/test_map3d_duel_data.gd` checks every arm that can be struck. The king's is `../royal_install/hit_clip.py`.
+
+## Blocks (the shield arms)
+
+A blocking man stands where his guard stands: `plant(clip)` of `hit_clips.py` keeps the captured trunk, arms and
+shield of BLOCK, BLOCK_2, BLOCK_3 and BLOCK_4 and sets both feet on the first pose of IDLE (the guard), soles on the
+ground, for the whole clip. Run it for every clip of `BLOCKS` on each of the four sources; the capture stays as
+`<clip>_mocap`. Two things would slide the feet, and the test in `tests/map3d/test_map3d_duel_data.gd` checks both:
+
+- taking a clip's travel out of the whole body at export (`IN_PLACE`): the captured feet stand while the body
+  moves 0.20 to 0.27 m over them, so the feet slide back instead. `plant` takes the travel out of the pelvis alone;
+- a clip that starts on other footprints than the guard's: the feet slide through the blend in and out.
+
+Frames and timing are the capture's, so the `contact` shares in `army_art.csv` hold. The knee keeps the side it bends
+to in the capture (the captured leg is swung whole onto the new ankle first); bending it in the capture's own plane
+turned the rear knee 57 degrees away from its foot.

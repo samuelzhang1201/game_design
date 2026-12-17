@@ -269,6 +269,7 @@ Grouped by domain; one line each. The big file left is `courier_system`.
 | `test_kernel_access.gd` | code outside the kernel writes its state or steps it; the kernel starts a thread; a war class is not `RefCounted` |
 | `test_no_private_reach.gd` | a class uses another class's `__member` |
 | `test_static_state.gd` | a `static var` under `scripts/` that is not listed with its reason (§4.1), or a listed one that is gone |
+| `tests/test_suite_memory.gd` | a finished test file is still held (`tests/pre_run.gd` frees each one as it ends, with the repository and campaign in its fields) |
 | `test_session_lookup.gd` | code names the old `Game` autoload; a script under `scripts/` other than `GameRoot` and `Session` makes or provides a session; code reads a kernel member through the session (`session.state`); a getter calls `Session.of`, or a view's `session` is not set in `_enter_tree` |
 | `test_state_tx.gd` | a script copies state through `from_dict(to_dict())`, or writes a journaled table directly |
 | `test_military_cohort.gd` | a cohort is written outside its owners, or a stored cohort is edited in place |

@@ -45,8 +45,8 @@ static func get_trust(data: DataRepository, state: GameState, speaker: String,
 ## Moves trust and logs why. A reason is mandatory, same rule as
 ## Character.change_opinion and RelationshipGraph.adjust.
 static func adjust(data: DataRepository, state: GameState, speaker: String,
-		listener: String, delta: float, reason: String, tick: int) -> void:
-	assert(reason != "", "source trust change requires a reason")
+		listener: String, delta: float, reason: Variant, tick: int) -> void:
+	assert(not Msg.is_blank(reason), "source trust change requires a reason")
 	var k := key(speaker, listener)
 	if not state.source_trust.has(k):
 		# Seed from the same derivation get_trust would have returned for this

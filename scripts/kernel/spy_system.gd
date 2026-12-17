@@ -78,8 +78,10 @@ static func _round_to(repo: DataRepository, key: String) -> int:
 	return int((repo.intel_facts.get(key, {}) as Dictionary).get("round_to", 1))
 
 
-static func _label(repo: DataRepository, key: String) -> String:
-	return String((repo.intel_facts.get(key, {}) as Dictionary).get("label", key))
+## A fact's name: its mirrored cell (a message), the key for one the table lacks.
+static func _label(repo: DataRepository, key: String) -> Variant:
+	var row: Dictionary = repo.intel_facts.get(key, {})
+	return DataRepository.authored(row, "label") if not row.is_empty() else key
 
 
 ## What a manor's "output" fact measures — the one measure the spy's report
@@ -93,7 +95,7 @@ static func chief_output(repo: DataRepository, state: GameState, cell: int, peop
 		as Dictionary).get("label", ""))
 	if good_label == "":
 		return {"label": _label(repo, "output"), "units": all_units}
-	return {"label": "%s a month" % good_label, "units": int(chief["units"])}
+	return {"label": Msg.make("letter.label.good_a_month", {"good": good_label}), "units": int(chief["units"])}
 
 
 ## The report a spy at `at` files for quality q and bias (per mille). Pure.
@@ -123,7 +125,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 		# The chief good by name and ITS units a month (final review M2).
 		var made := chief_output(repo, state, cell, int(line["people"]), int(line.get("units", 0)))
 		var units := estimate(repo, int(made["units"]), q, bias, _round_to(repo, "output"))
-		facts.append(MissiveLog.span("output", String(made["label"]), int(units[0]), int(units[1])))
+		facts.append(MissiveLog.span("output", made["label"], int(units[0]), int(units[1])))
 		var prov := MapManors.province_of(repo, cell, state)
 		var holder := MapManors.owner_of(repo, state, cell)
 		# The purse of the house of the realm whose manor it is, an estimate.
