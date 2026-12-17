@@ -863,7 +863,8 @@ func _decree(state: GameState, effects: Array, req: ActionRequest) -> Dictionary
 	if int(d["gold_cost"]) > 0 and not again:
 		_apply(state, effects, "treasury", -float(int(d["gold_cost"])), Msg.make("outcome.decree.cost", {"law": law}))
 	if String(d["cost_ops"]) != "" and not again:
-		effects.append_array(EventEffects.apply(String(d["cost_ops"]), state, data, Msg.make("outcome.decree.cost", {"law": law})))
+		effects.append_array(EventEffects.apply(String(d["cost_ops"]), state, data,
+			Msg.make("outcome.decree.cost", {"law": law}), DataRepository.ops_line(d, "cost_ops")))
 	var sent := LawSystem.decree(data, state, law, value)
 	var n := sent.size()
 	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(data, CourierSystem.ORDINARY)),

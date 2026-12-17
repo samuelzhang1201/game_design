@@ -9,14 +9,20 @@ extends RefCounted
 ## CourtScreen's outcome logging). Left "" for callers (e.g. direct unit tests)
 ## that don't need narration; those results simply omit the "reason" key, as
 ## before this fix.
+## `line`: the key the ops' own reasons stand under in the translation table
+## (DataRepository.ops_line), so an op's reason is the message `<line>.<n>`, n the
+## op's place in `ops`; "" for ops no table mirrors, whose reasons are handed as written.
 static func apply(ops: String, state: GameState, data: DataRepository,
-		reason_label: Variant = "") -> Array:
+		reason_label: Variant = "", line: String = "") -> Array:
 	var results: Array = []
+	var n := -1
 	for raw in ops.split(";", false):
 		var op := raw.strip_edges()
 		if op == "":
 			continue
+		n += 1
 		var p := op.split(":")
+		var why: Variant = __reason(p, line, n)
 		match p[0]:
 			"metric":
 				# metric:<name>:<delta>[:<reason>] — an op's own reason wins
@@ -28,8 +34,8 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					continue
 				state.metrics[p[1]] =float(state.metrics.get(p[1], 0.0)) + float(p[2])
 				var r := {"kind": "metric", "metric": p[1], "delta": float(p[2])}
-				if p.size() > 3 and p[3] != "":
-					r["reason"] = p[3]
+				if not Msg.is_blank(why):
+					r["reason"] = why
 				elif not Msg.is_blank(reason_label):
 					r["reason"] = reason_label
 				results.append(r)
@@ -37,8 +43,8 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# gold:<amount>[:<reason>]
 				state.metrics["treasury"] = float(state.metrics["treasury"]) + float(p[1])
 				var r2 := {"kind": "metric", "metric": "treasury", "delta": float(p[1])}
-				if p.size() > 2 and p[2] != "":
-					r2["reason"] = p[2]
+				if not Msg.is_blank(why):
+					r2["reason"] = why
 				elif not Msg.is_blank(reason_label):
 					r2["reason"] = reason_label
 				results.append(r2)
@@ -52,7 +58,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					push_error("EventEffects: %s" % [l["error"]])
 				else:
 					var lr := {"kind": "law", "law": p[1], "value": String(l["value"]),
-						"was": String(l["was"]), "reason": p[3] if p.size() > 3 and p[3] != "" \
+						"was": String(l["was"]), "reason": why if not Msg.is_blank(why) \
 							else (reason_label if not Msg.is_blank(reason_label) else Msg.make("outcome.event_changed_law"))}
 					if String(LawSystem.def(data, p[1])["kind"]) == "range":
 						lr["delta"] = float(int(String(l["value"])) - int(String(l["was"])))
@@ -61,7 +67,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# world:<path>:<delta>:<reason> — any ledger field (spec
 				# §2); the ledger clamps, logs, and refuses the unlisted.
 				var w := WorldLedger.apply(data, state, p[1], float(p[2]),
-					p[3] if p.size() > 3 else reason_label, "event")
+					why if not Msg.is_blank(why) else reason_label, "event")
 				if w.has("error"):
 					push_error("EventEffects: %s" % [w["error"]])
 				else:
@@ -71,24 +77,24 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# attribute:<who>:<name>:<delta>:<reason> — a role-level metric.
 				var who := _resolve(p[1], state)
 				if who != "":
-					state.characters[who].change_attribute(p[2], int(p[3]), p[4], state.tick)
+					state.characters[who].change_attribute(p[2], int(p[3]), why, state.tick)
 					results.append({"kind": "attribute", "character_id": who, "attribute": p[2],
-						"delta": int(p[3]), "reason": p[4]})
+						"delta": int(p[3]), "reason": why})
 			"opinion":
 				var id := _resolve(p[1], state)
 				if id != "":
-					state.characters[id].change_opinion(int(p[2]), p[3], state.tick)
+					state.characters[id].change_opinion(int(p[2]), why, state.tick)
 					results.append({"kind": "opinion", "character_id": id,
-						"delta": int(p[2]), "reason": p[3]})
+						"delta": int(p[2]), "reason": why})
 			"rel":
 				# rel:<from>:<to>:<delta>:<reason> — a relationship shock
 				# between two roles (seat codes resolve like opinion's do).
 				var rf := _resolve(p[1], state)
 				var rt := _resolve(p[2], state)
 				if rf != "" and rt != "":
-					RelationshipGraph.adjust(state, rf, rt, float(p[3]), p[4], state.tick)
+					RelationshipGraph.adjust(state, rf, rt, float(p[3]), why, state.tick)
 					results.append({"kind": "relationship", "from": rf, "to": rt,
-						"delta": float(p[3]), "reason": p[4]})
+						"delta": float(p[3]), "reason": why})
 			"schedule":
 				state.event_state["scheduled"].append(
 					{"event_id": p[1], "due_tick": state.tick + int(p[2])})
@@ -137,7 +143,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					if String(state.council.get(left, "")) == gone:
 						state.council.erase(left)
 					c.seat = ""
-					results.append({"kind": "leave_court", "character_id": gone, "seat": left, "reason": p[2]})
+					results.append({"kind": "leave_court", "character_id": gone, "seat": left, "reason": why})
 			"promise":
 				var id2 := _resolve(p[1], state)
 				if id2 != "":
@@ -148,6 +154,21 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 			_:
 				push_error("EventEffects: unknown op: " + op)
 	return results
+
+## The part of an op that is its reason, by the op's name (tools/data_words.py
+## mirrors the same part).
+const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
+	"rel": 4, "leave_court": 2}
+
+
+## Op `n`'s own reason: its line of the table, the text as written when no table
+## mirrors the ops, "" when the op names none.
+static func __reason(p: PackedStringArray, line: String, n: int) -> Variant:
+	var at := int(REASON_AT.get(p[0], p.size()))
+	if p.size() <= at or p[at] == "":
+		return ""
+	return p[at] if line == "" else Msg.make("%s.%d" % [line, n])
+
 
 static func _resolve(key: String, state: GameState) -> String:
 	if state.characters.has(key):

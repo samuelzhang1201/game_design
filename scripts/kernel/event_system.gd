@@ -119,7 +119,8 @@ func apply_choice(choice_id: String, state: GameState) -> Dictionary:
 			# FIX 2(a): pass the choice's own label as the effects' narration
 			# reason (ConversationScene._on_event_choice narrates metric effects
 			# via TemplateVoicer — see event_effects.gd).
-			var effects := EventEffects.apply(String(c["effects"]), state, data, DataRepository.authored(c, "label"))
+			var effects := EventEffects.apply(String(c["effects"]), state, data,
+				DataRepository.authored(c, "label"), DataRepository.ops_line(c, "effects"))
 			var sig := {}
 			for ax in OpinionDrift.AXES:
 				sig[ax] = float(c[ax])

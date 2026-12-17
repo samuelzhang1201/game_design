@@ -922,7 +922,7 @@ func _fill_row_realms(r: Dictionary) -> void:
 ## locale/en.po. False with last_error when the manifest names a table or a
 ## column the repository does not hold.
 func key_words(dir: String) -> bool:
-	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix"]):
+	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
 		var table := String(m["table"])
 		var rows: Variant = get(String(m["field"]))
 		if rows is Dictionary:
@@ -961,6 +961,13 @@ static func authored(row: Dictionary, column: String) -> Variant:
 	if key == "" or cell == "":
 		return cell
 	return Msg.make(key + "." + column)
+
+
+## The key the reasons of a mirrored cell of effect ops stand under (words.csv's
+## `ops` column; EventEffects.apply adds the op's place): "" for a row with no key.
+static func ops_line(row: Dictionary, column: String) -> String:
+	var key := String(row.get(WORDS_KEY, ""))
+	return "" if key == "" else key + "." + column
 
 
 ## A key column's value as a part of a line's key: lower case, every other

@@ -3,7 +3,9 @@
 data/words/words.csv lists them: `table` (a data table, found through data/tables.csv),
 `field` (the DataRepository member holding its rows; not read here),
 `key` (the key columns joined by "|"; `#` counts the rows before with the same
-values), `columns` (the mirrored columns, "|"-joined) and `prefix`. A cell's line
+values), `columns` (the mirrored columns, "|"-joined), `prefix` and `ops` (a column of
+effect ops, EventEffects: each op's reason is the line `<prefix>.<key parts>.<ops>.<n>`,
+n the op's place in the cell). A cell's line
 is `<prefix>.<key parts>.<column>`, each part lower case with other characters
 than a-z, 0-9 and _ as _, "any" when empty — DataRepository.key_words derives
 the same keys, and test_words checks the two agree. The CSV stays the English
@@ -21,9 +23,23 @@ import po_table
 
 DATA = os.path.join(po_table.ROOT, "data")
 
+# The part of an op that is its reason: EventEffects.REASON_AT (test_words checks the two agree).
+REASON_AT = {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3, "rel": 4, "leave_court": 2}
+
 
 def part(value: str) -> str:
     return re.sub(r"[^a-z0-9_]", "_", value.lower()) if value else "any"
+
+
+def reasons(ops: str) -> dict:
+    """{place in the cell: reason} for the ops that carry one."""
+    out = {}
+    for n, op in enumerate(o.strip() for o in ops.split(";") if o.strip()):
+        p = op.split(":")
+        at = REASON_AT.get(p[0], len(p))
+        if len(p) > at and p[at]:
+            out[n] = p[at]
+    return out
 
 
 def _rows(path: str) -> list:
@@ -47,9 +63,12 @@ def mirrored() -> dict:
                     seen[so_far] = seen.get(so_far, 0) + 1
                 else:
                     parts.append(part(r[col]))
-            for col in m["columns"].split("|"):
+            for col in filter(None, m["columns"].split("|")):
                 if r[col]:
                     lines[".".join(parts) + "." + col] = r[col]
+            if m["ops"]:
+                for n, why in reasons(r[m["ops"]]).items():
+                    lines[".".join(parts + [m["ops"], str(n)])] = why
     return out
 
 

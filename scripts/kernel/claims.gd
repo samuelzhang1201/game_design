@@ -92,11 +92,11 @@ static func _resolve(data: DataRepository, state: GameState, claim: Dictionary,
 		claim["status"] = "kept"
 		trust_delta = data.bal("truth_told_trust_gain")
 		SourceTrust.adjust(data, state, claimant, listener, trust_delta,
-			"told the truth about " + String(claim["subject"]), tick)
+			Msg.make("opinion.reason.told_truth", {"subject": String(claim["subject"])}), tick)
 	else:
 		claim["status"] = "caught"
 		trust_delta = -data.bal("lie_caught_trust_penalty")
-		var reason := "lied about " + String(claim["subject"])
+		var reason := Msg.make("opinion.reason.lied", {"subject": String(claim["subject"])})
 		SourceTrust.adjust(data, state, claimant, listener, trust_delta, reason, tick)
 		RelationshipGraph.adjust(state, listener, claimant,
 			-data.bal("lie_relationship_penalty"), reason, tick)
