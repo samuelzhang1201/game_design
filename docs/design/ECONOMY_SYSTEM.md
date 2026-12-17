@@ -186,7 +186,7 @@ Each foreign realm has a **standing** toward the crown, −100 to 100, seeded fr
 |---|---|
 | Trade tolls | scaled by stance; none from an Enemy |
 | Loans | whether it lends, and for what gift |
-| War | while tribute is paid, that realm sends no host the story has not already set marching. A row of the pack's `raid_hosts.csv` may carry a condition on stance |
+| War | tribute weakens the prologue's second wave and never stops it: paid to the raider realm for at least the three months before the crossing *(tune)*, it keeps the **reserve** host at home; the main host always comes (`PROLOGUE_ACTS.md` §4.1). Where the closed river road already keeps the reserve away, tribute buys nothing more against this wave, and the order says so before he pays. The foray comes regardless |
 | Plots | a Rival or Enemy realm with money to spare pays the house with the lowest regard each month: the purse grows, memory falls. A spymaster of enough skill finds it, and names payer and paid; otherwise only the growing purse shows. No realm opens so low, so plots follow from bad diplomacy or war |
 
 Standing starts and ends no war. A war is a host on the march, as today; the stance follows it. What an Enemy stance already does on the map (hostile units, cut supply) it goes on doing.
@@ -245,13 +245,13 @@ Left to the builder: class and file names, table layout, the sorting of regiment
 
 ## 11. Stages
 
-Each is playable and mergeable by itself.
+Each is playable and mergeable by itself. Place in the build order: stages 1 and 2 before PRD Step 5 (factions), because a faction lives on its houses' money and men; stage 3 after it. The PR that starts stage 1 adds this to PRD §6.
 
 1. **Purses and dues**: §4 and the house page. Outcome: the player sees who is rich, who withholds and why.
 2. **Service and pay**: §5 and steps 1 to 4 of §8. Outcome: war has to be asked for and paid for.
 3. **Credit and diplomacy**: §6, §7, step 5 of §8. Outcome: money can be found, at a price.
 
-**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) were set for an economy without these costs. They are set again from measured runs at the end of stages 1 and 2, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. The player must have learned the summons before the foray of day 105: the border rumour a week earlier carries a summon button for the threatened march's house, and a run must show that the king's own regiments alone can beat the foray.
+**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) were set for an economy without these costs. They are set again from measured runs at the end of stages 1 and 2, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. If that section's hungry year is not built yet, stage 1 sets the gold line only, and the rest waits for it. The player must have learned the summons before the foray of day 105: the border rumour a week earlier carries a summon button for the threatened march's house, and a run must show that the king's own regiments alone can beat the foray.
 
 ## 12. How we know it works
 
