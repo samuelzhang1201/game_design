@@ -218,8 +218,23 @@ msgstr "密探总管"
 msgid "council.seat.steward.label"
 msgstr "总管"
 
+msgid "data.action.dues_forgive.label"
+msgstr "免除某家的欠税"
+
+msgid "data.action.dues_press.label"
+msgstr "向某家催缴欠税"
+
 msgid "data.card_section.contract.label"
 msgstr "封臣之约"
+
+msgid "data.intel_fact.purse.label"
+msgstr "家财"
+
+msgid "data.order_cost.dues_forgive.cost.0"
+msgstr "盖上玉玺的信函"
+
+msgid "data.order_cost.dues_press.cost.0"
+msgstr "盖上玉玺的信函"
 
 msgid "house.reason.forgiven"
 msgstr "被免除 {gold} 金币的欠税"

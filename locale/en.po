@@ -2463,6 +2463,12 @@ msgstr "Rule on a council dispute"
 msgid "data.action.court_marriage.label"
 msgstr "Arrange a marriage at court"
 
+msgid "data.action.dues_forgive.label"
+msgstr "Forgive a house its unpaid dues"
+
+msgid "data.action.dues_press.label"
+msgstr "Press a house for its unpaid dues"
+
 msgid "data.action.faction_negotiate.label"
 msgstr "Negotiate with a faction"
 
@@ -5232,6 +5238,9 @@ msgstr "Goods a month"
 msgid "data.intel_fact.people.label"
 msgstr "People"
 
+msgid "data.intel_fact.purse.label"
+msgstr "Purse"
+
 msgid "data.intel_fact.stance.label"
 msgstr "Stance"
 
@@ -6112,6 +6121,12 @@ msgstr "a ruling spends the crown's authority"
 
 msgid "data.order_cost.court_marriage.cost.0"
 msgstr "the dowry"
+
+msgid "data.order_cost.dues_forgive.cost.0"
+msgstr "the letter under the great seal"
+
+msgid "data.order_cost.dues_press.cost.0"
+msgstr "the letter under the great seal"
 
 msgid "data.order_cost.faction_negotiate.cost.0"
 msgstr "bargaining with subjects spends authority"
