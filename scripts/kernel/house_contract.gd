@@ -147,6 +147,53 @@ static func forgive(repo: DataRepository, state: GameState, family: String) -> i
 		Msg.make("house.reason.forgiven", {"gold": gold}))
 	return gold
 
+## The day's count of enemy days, once per house: a day counts when a province
+## the house controls holds a foe and none of the crown's regiments. Any other
+## day sets the count back to 0. After house_undefended_days counted days the
+## house's memory falls by house_memory_undefended and the count starts again.
+static func step_day(repo: DataRepository, state: GameState) -> void:
+	var foes := __foe_provinces(repo, state)
+	var stood: Dictionary = {}
+	if not foes.is_empty():
+		var held: Dictionary = {}
+		for entry: Dictionary in LedgerLinks.regiment_provinces(repo, state).values():
+			held[String(entry["province"])] = true
+		for province: String in foes:
+			if not held.has(province):
+				stood[MapManors.controller_of(repo, state, province)] = true
+	for family: String in state.houses:
+		var h: Dictionary = state.houses[family]
+		if not stood.has(family):
+			h["enemy_days"] = 0
+			continue
+		h["enemy_days"] = int(h["enemy_days"]) + 1
+		if int(h["enemy_days"]) >= int(repo.bal("house_undefended_days")):
+			h["enemy_days"] = 0
+			remember(repo, state, family, int(repo.bal("house_memory_undefended")),
+				Msg.make("house.reason.undefended"))
+
+## What the player knows of a house's purse: the newest Steward's letter
+## (highest id) that states it, {fact, day, column}; with none, a word by the
+## purse against the month's tax, {band: "poor"|"sound"|"rich"}.
+static func purse_known(repo: DataRepository, state: GameState, family: String) -> Dictionary:
+	var best: Dictionary = {}
+	for m: Dictionary in state.missives:
+		if best.is_empty() or int(m["id"]) > int(best["id"]):
+			for f: Dictionary in m["facts"]:
+				if String(f["key"]) == "purse@" + family:
+					best = {"id": int(m["id"]), "fact": f, "day": int(m["day"]), "column": String(m["column"])}
+	if not best.is_empty():
+		best.erase("id")
+		return best
+	var purse := purse_of(state, family)
+	var tax := int((RealmEconomy.realm(repo, state)["by_house"] as Dictionary).get(family, 0))
+	var band := "sound"
+	if purse < int(repo.bal("house_purse_poor_months")) * tax or (tax == 0 and purse == 0):
+		band = "poor"
+	elif purse > int(repo.bal("house_purse_rich_months")) * tax and tax > 0:
+		band = "rich"
+	return {"band": band}
+
 ## What a house of the realm holds; 0 for a family without a record.
 static func purse_of(state: GameState, family: String) -> int:
 	return int((state.houses.get(family, {}) as Dictionary).get("purse", 0))
@@ -156,4 +203,16 @@ static func __provinces(repo: DataRepository, state: GameState) -> Array:
 	for code: String in repo.provinces:
 		if MapObjects.province_is_players(repo, state, code):
 			out.append(code)
+	return out
+
+## The provinces of the player's realm that hold a foe column with men under
+## arms.
+static func __foe_provinces(repo: DataRepository, state: GameState) -> Array:
+	var out: Array = []
+	for code: String in state.foes:
+		if ArmySystem.living_count(repo, state, code) <= 0:
+			continue
+		var province := LedgerLinks.province_now(repo, state, {"regiment_code": code})
+		if province != "" and not province in out and MapObjects.province_is_players(repo, state, province):
+			out.append(province)
 	return out

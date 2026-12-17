@@ -5248,6 +5248,15 @@ msgstr "The enemy"
 msgid "letter.label.ground"
 msgstr "Ground"
 
+msgid "letter.label.house_purse"
+msgstr "House {house} — purse"
+
+msgid "letter.label.house_regard"
+msgstr "House {house} — regard of the crown"
+
+msgid "letter.label.house_withheld"
+msgstr "House {house} — dues withheld"
+
 msgid "letter.label.joined"
 msgstr "Joined"
 
@@ -5464,6 +5473,9 @@ msgstr "Decree reached {reached} of {total} — {law_label}"
 
 msgid "letter.title.decree_sent"
 msgstr "Decree sent — {law_label}"
+
+msgid "letter.title.dues"
+msgstr "Steward's letter — dues withheld"
 
 msgid "letter.title.king_report"
 msgstr "Battle report"

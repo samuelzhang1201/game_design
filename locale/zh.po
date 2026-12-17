@@ -179,6 +179,18 @@ msgstr "敌军进入其领地而国王的军团不在"
 msgid "house.reason.withheld"
 msgstr "扣留了 {gold} 金币的税（对王室的好感 {regard}）"
 
+msgid "letter.label.house_purse"
+msgstr "{house}家 — 金库"
+
+msgid "letter.label.house_regard"
+msgstr "{house}家 — 对王室的好感"
+
+msgid "letter.label.house_withheld"
+msgstr "{house}家 — 扣留的税"
+
+msgid "letter.title.dues"
+msgstr "总管的信 — 税被扣留"
+
 msgid "order.refused.house_cannot_pay"
 msgstr "{house} 家付不起 {price} 金币的庄园价款"
 

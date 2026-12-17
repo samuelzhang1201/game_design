@@ -507,6 +507,7 @@ func _after_battles(state: GameState) -> void:
 	day_supply.append_array(SupplyLines.warn_day(data, state))
 	# The month's economy is computed a bucket a day (spec §11.2).
 	RealmEconomy.step_day(data, state)
+	HouseContract.step_day(data, state)
 	# The day's supply news goes out as ONE letter, when there is any (spec
 	# 2026-10-07-army-supply-lines §5.5): day_supply holds all of the day now.
 	if not day_supply.is_empty():
@@ -667,6 +668,10 @@ func _settle_month(state: GameState) -> TickReport:
 	# every later settled month has already been incremented past it.
 	if state.tick > 0:
 		MissiveLog.add(data, state, MissiveWriter.monthly(data, state, state.tick))
+	# The houses that began to withhold are told in ONE letter, the opening
+	# tick's too: a house may open the reign ill-disposed.
+	if not began_withholding.is_empty():
+		MissiveLog.add(data, state, MissiveWriter.dues_withheld(data, state, began_withholding))
 	# The regiments' month (morale, spec 2026-09-30-ledger-
 	# supply-design §4): wounded return, morale drifts toward what the stores
 	# just refilled allow, training grows (the supplies are eaten daily).

@@ -165,3 +165,97 @@ func test_forgive_is_refused_only_for_no_house_or_no_debt() -> void:
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("DUES_FORGIVE", {"house": "Nobody"}), s)), "order.refused.no_such_house")
 	s.houses["Harrow"]["unpaid"] = 0
 	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("DUES_FORGIVE", {"house": "Harrow"}), s)), "order.refused.nothing_owed")
+
+
+## A province Harrow controls where no crown regiment stands.
+func _harrow_province() -> String:
+	var held: Dictionary = {}
+	for entry: Dictionary in LedgerLinks.regiment_provinces(data, s).values():
+		held[String(entry["province"])] = true
+	for code: String in data.provinces.keys():
+		if not held.has(code) and MapObjects.province_is_players(data, s, code) and MapManors.controller_of(data, s, code) == "Harrow":
+			return code
+	return ""
+
+## Puts one foe column in the middle of `province`.
+func _foe_in(province: String) -> String:
+	var prov: Dictionary = data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var host: Dictionary = data.raid_hosts[0]
+	host["appear_day"] = s.absolute_day() - 10
+	EnemyAi.spawn(data, s, host)
+	var code := String(s.foes.keys()[0])
+	for c: String in s.foes:
+		s.foes[c]["x_m"] = m.x
+		s.foes[c]["y_m"] = m.y
+	return code
+
+func _crown_regiment_in(province: String) -> void:
+	var prov: Dictionary = data.provinces[province]
+	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
+	var code := String(s.regiments.keys()[0])
+	s.regiments[code]["x_m"] = m.x
+	s.regiments[code]["y_m"] = m.y
+
+func test_thirty_days_undefended_cost_five() -> void:
+	var province := _harrow_province()
+	assert_ne(province, "")
+	_foe_in(province)
+	for i in 29:
+		HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["memory"]), 0)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 29)
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["memory"]), -5)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+	assert_eq(Msg.key_of((s.houses["Harrow"]["log"] as Array).back()["reason"]), "house.reason.undefended")
+
+func test_a_kings_regiment_there_starts_the_count_again() -> void:
+	var province := _harrow_province()
+	_foe_in(province)
+	for i in 20:
+		HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 20)
+	_crown_regiment_in(province)
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+
+func test_a_quiet_realm_has_no_count() -> void:
+	s.houses["Harrow"]["enemy_days"] = 7
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+
+func _dues_letters() -> Array:
+	return s.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "dues")
+
+func test_the_first_withholding_sends_one_letter() -> void:
+	for family: String in s.houses:
+		HouseContract.remember(data, s, family, 100, Msg.make("house.reason.forgiven", {"gold": 0}))
+	for family: String in ["Harrow", "Haldock"]:
+		s.houses[family]["memory"] = -60
+	var tick := TickEngine.new(data)
+	tick._settle_month(s)
+	assert_eq(tick.began_withholding.size(), 2)
+	assert_true("Harrow" in tick.began_withholding and "Haldock" in tick.began_withholding)
+	var letters := _dues_letters()
+	assert_eq(letters.size(), 1)
+	assert_eq(String(letters[0]["column"]), "truth")
+	var keys: Array = (letters[0]["facts"] as Array).map(func(f: Dictionary) -> String: return String(f["key"]))
+	for family: String in ["Harrow", "Haldock"]:
+		for fact: String in ["withheld@", "regard@", "purse@"]:
+			assert_true((fact + family) in keys, fact + family)
+	assert_eq(keys.size(), 6, "only the two houses of the test")
+	tick._settle_month(s)
+	assert_eq(_dues_letters().size(), 1, "already withholding: no second letter")
+
+func test_a_purse_is_a_word_until_reported() -> void:
+	assert_eq(HouseContract.purse_known(data, s, "Harrow"), {"band": "poor"})
+	HouseContract.remember(data, s, "Harrow", -60, Msg.make("house.reason.undefended"))
+	TickEngine.new(data)._settle_month(s)
+	var letter: Dictionary = _dues_letters()[0]
+	var known := HouseContract.purse_known(data, s, "Harrow")
+	var fact: Dictionary = known["fact"]
+	assert_eq(fact["key"], "purse@Harrow")
+	assert_eq(int(fact["exact"]), int(s.houses["Harrow"]["purse"]))
+	assert_eq(int(known["day"]), int(letter["day"]))
+	assert_eq(known["column"], "truth")

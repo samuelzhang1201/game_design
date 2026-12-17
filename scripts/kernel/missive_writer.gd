@@ -85,6 +85,40 @@ static func monthly(repo: DataRepository, state: GameState, tick: int) -> Dictio
 		Msg.make("letter.title.monthly", {"season": Calendar.season_name(tick), "month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)}), facts)
 
 
+## The houses that began to withhold their dues this month, one letter: for
+## each, what it withheld, its regard of the crown and its purse, all exact.
+static func dues_withheld(repo: DataRepository, state: GameState, families: Array) -> Dictionary:
+	var facts: Array = []
+	var subject := ""
+	for family: String in families:
+		var withheld := 0
+		for e: Dictionary in state.houses[family]["log"]:
+			if String(e["kind"]) == "dues":
+				withheld = int(e["delta"])
+		var house := {"house": family}
+		facts.append(MissiveLog.exact("withheld@" + family, Msg.make("letter.label.house_withheld", house), withheld))
+		facts.append(MissiveLog.exact("regard@" + family, Msg.make("letter.label.house_regard", house), HouseContract.regard(repo, state, family)))
+		facts.append(MissiveLog.exact("purse@" + family, Msg.make("letter.label.house_purse", house), HouseContract.purse_of(state, family)))
+		if subject == "":
+			subject = __house_province(repo, state, family)
+	var prov: Dictionary = repo.provinces.get(subject, {})
+	var centre := Vector2(float(prov.get("center_x", 0)), float(prov.get("center_y", 0)))
+	return MissiveLog.make("dues", "truth", state.absolute_day(),
+		MissiveLog.subject("province", subject, -1, centre),
+		Msg.make("letter.title.dues"), facts)
+
+
+## The first province the house controls, else the first that carries its name.
+static func __house_province(repo: DataRepository, state: GameState, family: String) -> String:
+	for code: String in MapManors.controlled_provinces(repo, state):
+		if MapManors.controller_of(repo, state, code) == family:
+			return code
+	for code: String in repo.provinces:
+		if MapObjects.house_name_of(repo, code) == family:
+			return code
+	return ""
+
+
 static func _last_total(state: GameState) -> int:
 	var best := -1
 	var best_id := -1
