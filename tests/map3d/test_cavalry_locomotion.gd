@@ -35,6 +35,11 @@ func after_all() -> void:
 	_model.free()
 
 
+func test_the_binding_is_built_once_and_kept_on_the_figure() -> void:
+	assert_true(_sk.has_meta(Loco.BOUND), "kept on the skeleton, so it is freed with it")
+	assert_true(is_same(Loco.bind(_player, _sk), _sk.get_meta(Loco.BOUND)), "a second bind reads it")
+
+
 func _pose(turn: int, phase: float) -> Dictionary:
 	var out: Dictionary = Loco.solve(_player, _sk, "PIVOT_RIGHT" if turn > 0 else "PIVOT_LEFT", turn, phase)
 	assert_true(out.ok, "%s %s %s" % [turn, phase, out.reason])
