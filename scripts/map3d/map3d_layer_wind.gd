@@ -100,6 +100,7 @@ const GROUND := ["speed_mps", "wave_m", "field_amp", "grass_amp", "tilt", "near_
 var ctx: Map3DContext
 var _trees: Map3DLayerTrees
 var _time := 0.0
+var _live := 0.0
 var _shown := true
 ## The values last handed to the ground material (_look()).
 var _pushed := PackedFloat32Array()
@@ -108,6 +109,12 @@ var _pushed := PackedFloat32Array()
 func bind(p_ctx: Map3DContext) -> void:
 	ctx = p_ctx
 	_trees = get_node_or_null("../Trees") as Map3DLayerTrees
+
+
+## Seconds of wind while the map is shown, the game's clock paused or not: what stands close to
+## the eye goes on moving when the player stops time to look (Map3DLayerSward).
+func live_time() -> float:
+	return _live
 
 
 ## Seconds of wind so far (a test seam, and what the shaders are handed).
@@ -132,6 +139,7 @@ func direction() -> Vector2:
 func _process(delta: float) -> void:
 	if ctx == null or not wind_on:
 		return
+	_live += delta
 	if ctx.clock_speed() > 0:
 		_time += delta
 	var dir := direction()

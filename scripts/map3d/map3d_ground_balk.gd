@@ -52,7 +52,7 @@ const RIM := """	vec2 rxz = v_vertex.xz + (uv - UV) * _vertex_spacing;
 	// in (Map3DGroundStrips; -1: read the field map instead)
 	float strip_ang = -1.0;
 	float strip_sown = 0.0;
-	vec4 rim_weights = weights;  // the corners' shares as the rim draws them (Map3DGroundDetail)
+	vec4 rim_weights = weights;  // the corners' shares as the rim draws them (Map3DGroundGrain)
 	if (bilerp && field_rim > 0.0) {   // field_rim 0: no edge map (Map3DGroundBalk.apply)
 		float rk[4];   // each corner's metres to its own ground's edge
 		float rg[4];   // each corner's ground: its field's id, 0 outside every field

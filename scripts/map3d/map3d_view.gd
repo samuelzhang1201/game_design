@@ -268,6 +268,7 @@ func _load_lines() -> void:
 	_themes.bind(_ctx, _lines)
 	_themes.prepare(_scene_path)
 	_weather.bind(_ctx, _themes.tint_material(), $Viewport/World/Precip as Map3DLayerPrecip, _houses)
+	($Viewport/World/Sward as Map3DLayerSward).build(_ctx, _themes, _weather)  # grass and corn up close; steps itself
 	_picker.bind(_ctx, self, _tooltip, _borders)
 	_selection.bind(_ctx, _lines, _markers, self)
 	_supply.bind(_ctx, _lines, self, _units)
@@ -346,8 +347,7 @@ func set_manor_theme(theme_name: String) -> void:
 	_themes.set_theme(theme_name)
 	if theme_name != "manors":
 		_selection.forget_manor()
-	# A theme reads the ground's colour; the woods would hide it 
-	# (MANORS 和 HEIGHTS 都不要显示树木).
+	# A theme reads the ground's colour; the woods would hide it.
 	if _trees != null:
 		_trees.visible = theme_name == ""
 	_refresh_theme()
@@ -590,7 +590,7 @@ func look_at_home(at_distance: float) -> void: if _loaded: _rig.place(_home(), a
 func layer_names() -> PackedStringArray:
 	var out := PackedStringArray()
 	if _loaded:
-		out.append_array(["Markers", "Houses", "Trees", "Lines", "Clouds", "Precip", "Dust"])
+		out.append_array(["Markers", "Houses", "Trees", "Sward", "Lines", "Clouds", "Precip", "Dust"])
 		out.append_array(["Rivers"] if _rivers.mesh != null else [])
 		out.append_array(["Sea"] if _sea.has_water() else [])
 	out.append_array(["Shadows", "Hud"] if _loaded else [])

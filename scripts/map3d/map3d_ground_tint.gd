@@ -128,7 +128,7 @@ const TINTED_ALBEDO := """vec3 base_albedo = mat.albedo_height.rgb * color_map.r
 		base_albedo = mix(base_albedo, canopy, w_k);
 		canopy_k = clamp(wd.r, 0.0, 1.0);
 	}
-	// @WIND (Map3DGroundBalk, Detail, Wind and Relief .STAGE)
+	// @WIND (Map3DGroundBalk, Grain, Wind and Relief .STAGE)
 	// The weather under the themes: the ground's own look, which a theme's
 	// tint then mixes over, like the relief and the sun.
 	if (weather_on > 0.0) {
@@ -259,11 +259,11 @@ static func patch(code: String) -> String:
 	if at < 0:
 		return ""
 	lines.insert(at + 1, UNIFORMS + Map3DGroundWind.UNIFORMS + Map3DGroundRelief.UNIFORMS + Map3DGroundBalk.UNIFORMS
-		+ Map3DGroundStrips.UNIFORMS + Map3DGroundDetail.UNIFORMS)
-	return "\n".join(lines).replace(ALBEDO_LINE, Map3DGroundBalk.RIM + TINTED_ALBEDO.replace(
+		+ Map3DGroundStrips.UNIFORMS + Map3DGroundGrain.UNIFORMS)
+	return Map3DGroundGrain.patch("\n".join(lines)).replace(ALBEDO_LINE, Map3DGroundBalk.RIM + TINTED_ALBEDO.replace(
 		"\t\t// @STRIPS\n", Map3DGroundStrips.STAGE).replace(
-		"\t// @WIND (Map3DGroundBalk, Detail, Wind and Relief .STAGE)\n",
-		Map3DGroundBalk.STAGE + Map3DGroundDetail.STAGE + Map3DGroundWind.STAGE + Map3DGroundRelief.STAGE))
+		"\t// @WIND (Map3DGroundBalk, Grain, Wind and Relief .STAGE)\n",
+		Map3DGroundBalk.STAGE + Map3DGroundGrain.STAGE + Map3DGroundWind.STAGE + Map3DGroundRelief.STAGE))
 
 
 ## Whether `code` already carries the tint (a view loaded the world before).

@@ -1,0 +1,18 @@
+id,texture,calm,blade_h,cover,corn,dry,ridges,clods,stones,loose,notes
+0,p3_rock_face,60,0.4,0,0,0.4,0,0,1,0.7,steep rock: stones half bedded
+1,g2_meadow_a,12,1,1,0,0,0,0,0,0,meadow: blades everywhere
+2,dry_decay_leaves,60,0.4,0.4,0,0.4,0,0.7,0,0,fallen leaves
+3,dirt_floor,250,0.45,0,0,0.4,1,0.8,0,0,"bare and ploughed earth: ridges where a field's strips run, clods everywhere"
+4,aerial_upland,250,0.6,0.85,0,0.35,0,0.6,0.35,0,"high moor: grass over clods, some stones"
+5,excavated_soil_wall,250,0,0,0,0,0,0.8,0,0,cut earth: clods
+6,sand_03,20,0.8,0,0,0.4,0,0.4,0,0,sand: a few tufts
+7,aerial_canopy,60,0.6,0.6,0,0.2,0,0.6,0,0,"the woods' floor: thin grass, hidden under the crowns"
+8,p2_snow,20,0,0,0,0,0,0,0,0,lying snow: calm
+9,g2_crop_a,12,1.25,1,1,0,0,0,0,0,"corn, gold or green by the field's own colour"
+10,g2_meadow_b,12,1,1,0,0,0,0,0,0,"meadow, variant"
+11,g2_meadow_c,12,1,1,0,0,0,0,0,0,"meadow, variant"
+12,g2_upturf_a,12,0.75,0.8,0,0.15,0,0,0,0,"turf on high ground, a little dry"
+13,g2_upturf_b,12,0.75,0.8,0,0.15,0,0,0,0,"turf, variant"
+14,g2_crop_b,12,1.25,1,1,0,0,0,0,0,"corn, variant"
+15,p2_scree,250,0.5,0,0,0.3,0,0,1,1,scree: loose stones lying over each other
+16,p2_ridge,250,0.6,0.6,0,0.3,0,0.4,0.8,0.2,stony ridges: stones and grass

@@ -11,7 +11,7 @@ extends RefCounted
 ## before the weather's, whose uniforms it reads.
 ##
 ## The SHEEN (草地随风飘扬的质感): the turf as a whole answering the wind, over
-## the ground's own grain (Map3DGroundDetail): a crest is grass
+## the ground's own colour, and giving way near the camera to the blades that stand on it (Map3DLayerSward): a crest is grass
 ## laid over by the gust, showing its paler, greyer side — strongest where the
 ## wind blows AWAY from the eye, so the stalks lie over toward the far side
 ## and turn their backs to it — and a trough stands a little deeper and
@@ -86,6 +86,7 @@ vec2 wd_waves(float along, float across, float wm, float fw) {
 const STAGE := """	if (wind_on > 0.0) {
 		float wd_d = length(v_vertex - CAMERA_POSITION_WORLD);
 		float wd_k = 1.0 - smoothstep(wind_mid_m, wind_far_m, wd_d);
+		if (grain > 0.0) { wd_k *= smoothstep(600.0, 1400.0, wd_d); }  // nearer, the blades themselves move
 		if (wd_k > 0.0) {
 			// two scales: the crop's own waves near, and far out broad gusts
 			// sweeping the country (wind_far_scale times as big and as fast:

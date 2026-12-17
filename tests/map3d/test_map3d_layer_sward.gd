@@ -1,0 +1,78 @@
+extends GutTest
+const SuiteData := preload("res://tests/suite_data.gd")
+## The blades up close (Map3DLayerSward), their levels, the ground kept bare (Map3DSwardBare).
+
+const WORLD := {"m_per_px": 50.0, "pack_origin": [-64000.0, -23220.0],
+	"pack_px": [2560, 929], "sea_y": 5.0}
+
+
+## Wherever the eye stands on its tile, no ground within the reach is without one.
+func test_the_tiles_cover_the_reach() -> void:
+	var side := 56.0
+	var to := 330.0
+	for eye: Vector2 in [Vector2(0.1, 0.1), Vector2(55.9, 0.1), Vector2(-28.0, 55.9), Vector2(-64011.0, 23007.0)]:
+		var want := Map3DLayerSward.wanted(eye, side, to)
+		for i in 64:
+			var p := eye + Vector2.from_angle(TAU * i / 64.0) * to
+			assert_has(want, Vector2i((p / side).floor()))
+		assert_eq(want[0], Vector2i((eye / side).floor()), "nearest first")
+
+
+## A zoom passes from one level to the next: the farther one stands whole before the nearer goes.
+func test_the_levels_overlap() -> void:
+	var rows: Array = SuiteData.repo().map3d_sward
+	assert_gt(rows.size(), 1)
+	assert_eq(float(rows[0]["from_m"]), 0.0)
+	for i in range(1, rows.size()):
+		assert_lt(float(rows[i]["from_m"]), float(rows[i - 1]["to_m"]))
+		assert_gt(float(rows[i]["gap_m"]), float(rows[i - 1]["gap_m"]))
+		assert_lte(float(rows[i]["min_grain"]), float(rows[i - 1]["min_grain"]), "a lighter tier drops the nearest first")
+
+
+func test_a_tuft_is_the_triangles_its_level_says() -> void:
+	for pair: Array in [[5, 2, 15], [5, 1, 5], [4, 1, 4]]:
+		var arrays := Map3DLayerSward.tuft(pair[0], pair[1], 0.2).surface_get_arrays(0)
+		@warning_ignore("integer_division")  # three corners a triangle
+		assert_eq((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, int(pair[2]))
+
+
+func test_a_road_is_bare_and_the_field_beside_it_is_not() -> void:
+	var from := Map3DSwardBare.corner_for(Vector2(1000.0, -3000.0))
+	var spots := {Vector2i(1, -6): PackedVector3Array([Vector3(1000.0, -3000.0, 19.0)])}
+	var img := Map3DSwardBare.drawn(spots, from)
+	var px := func(p: Vector2) -> float:
+		var q := Vector2i(((p - from) / Map3DSwardBare.M_PER_PX).floor())
+		return img.get_pixelv(q).r
+	assert_eq(px.call(Vector2(1000.0, -3000.0)), 1.0)
+	assert_eq(px.call(Vector2(1014.0, -2990.0)), 1.0)
+	assert_eq(px.call(Vector2(1040.0, -3000.0)), 0.0)
+
+
+## The square moves by whole texels, so a road's edge never crawls under a pan.
+func test_the_bare_square_keeps_its_grid() -> void:
+	for eye: Vector2 in [Vector2(3.3, 7.9), Vector2(-64001.7, 22999.1)]:
+		var c := Map3DSwardBare.corner_for(eye) / Map3DSwardBare.M_PER_PX
+		assert_eq(c, c.round())
+
+
+## A world without a Terrain3D (a map not built) grows nothing and says nothing.
+func test_no_terrain_no_grass() -> void:
+	var ctx := Map3DContext.new(SuiteData.repo(), WORLD)
+	ctx.camera = Camera3D.new()
+	add_child_autofree(ctx.camera)
+	var themes := Map3DLayerThemes.new()
+	var sward := Map3DLayerSward.new()
+	add_child_autofree(sward)
+	sward.build(ctx, themes, null)
+	sward._process(0.1)
+	assert_eq(sward.tile_count(), 0)
+
+
+## The grass goes on moving while the player has stopped time to look.
+func test_the_wind_blows_on_a_paused_clock() -> void:
+	var wind := Map3DLayerWind.new()
+	add_child_autofree(wind)
+	wind.bind(Map3DContext.new(SuiteData.repo(), WORLD))
+	wind._process(0.5)
+	assert_eq(wind.time(), 0.0, "the far waves wait for the clock")
+	assert_almost_eq(wind.live_time(), 0.5, 0.0001)
