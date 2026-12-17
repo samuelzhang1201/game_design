@@ -124,6 +124,15 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 
 *Status: CS-4.1 not yet built (`RECRUIT_COURTIER` is a data row only). CS-4.2 partly: `RelationshipGraph` seeds edges from `data/council/relationships.csv`, drifts them monthly and shows them on the LEDGER's Court lens (2026-09-30); formation of new edges is not built.*
 
+### House purses and dues, then service and pay (before Step 5)
+
+Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men, so stages 1 and 2 of its §11 come before Step 5.
+
+- **HE-1** Stage 1, purses and dues: each house of the realm has a purse, owes the crown dues, withholds them when its regard is low, and is read and answered on its page.
+- **HE-2** Stage 2, service and pay: a house's men come when the king summons them, and have to be paid.
+
+*Status: HE-1 built (`HouseContract`, the house page). HE-2 not yet built.*
+
 ### Step 5 — Factions through stage 3
 
 - **CS-5.1** Faction formation; power and cohesion formulas per design doc.
@@ -132,6 +141,12 @@ Build strictly in this order; each step is independently playtestable. Steps 1�
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
 *Status: not yet built (`data/council/faction_escalation.csv` exists; no faction system).*
+
+### Credit and diplomacy (after Step 5)
+
+- **HE-3** Stage 3 of `ECONOMY_SYSTEM.md` §11: loans, aids, and each foreign realm's standing toward the crown.
+
+*Status: not yet built.*
 
 ### Random events pool (P0 — ambient layer under the chapter chains)
 

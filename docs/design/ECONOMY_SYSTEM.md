@@ -1,6 +1,6 @@
 # Economy System: the feudal contract
 
-**Status: design, not built.** What the game does today is `MANOR_SYSTEM.md` (manors, the two purses) and `GAME_RULES.md`. When a stage of §11 lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
+**Status: stage 1 of §11 is built** (§4, and the house page of §9 without the men, the summons and the loans); stages 2 and 3 are design. What the game does today is `MANOR_SYSTEM.md` (manors, the purses) and `GAME_RULES.md`. When a stage lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
 
 ## 1. Intent
 
@@ -24,9 +24,9 @@ Measured on the beria pack, seed 44, at the opening:
 | Fact | Figure |
 |---|---|
 | Tax of the realm a month | 8,347 gold |
-| ...reaching the crown (a fifth of the provinces it does not control) | 1,597 |
+| ...reaching the crown as the houses' dues | 1,587 |
 | ...reaching the player's own purse | 364 |
-| ...belonging to nobody | 6,386 |
+| ...staying with the sixteen other houses | 6,396 |
 | Trade tolls / ministers' salaries | +240 / −32 |
 | Army wages | −337 for 28,130 men |
 | Houses holding land in the realm, the player's included | 17 |
@@ -49,13 +49,13 @@ Decided with it: every house **of the player's realm** has a purse; a house's me
 
 ### 4.1 The purse
 
-- A manor's tax goes to the house that **holds the manor**. The player's own house is one of the houses; its purse is the existing `lord_gold`. At the opening every province is held whole by one house, so the first month's split equals today's.
+- A manor's tax goes to the house that **holds the manor**. The player's own house is one of the houses; its purse is the existing `lord_gold`. At the opening every province is held whole by one house.
 - **The king's own house** holds manors like any other, but owes no dues and pays no household and no soldiers: the court's table and the king's men are the crown's to pay, as today. The lines below are the other houses'.
 - A house's purse opens with what its towns hold, by the same rule that seeds `lord_gold`.
-- The hoard rate is 80‰, not 50‰. At 50‰ four of the sixteen houses pass twelve months of income within 36 months and three more stand at twelve; at 80‰ the highest is 10.9 (projected on the beria map, seed 44, constant tax, no orders).
+- The hoard rate is 120‰ *(tune)*. Over 36 months with no order given (beria, seed 44) the fullest purse then holds 11.7 months of its tax. At 80‰ the same house passes twelve in month 14, because what the crown buys of it for the army comes on top of its tax.
 - Land is paid for out of a purse. The gold the king pays a house of the realm for a manor enters its purse; a house buying a manor back pays from its purse and cannot buy what it cannot pay.
-- A raid on a house's manor costs the crown its fifth, as before, and the house the rest.
-- Goods: the crown's fifth in kind stays as it is. A house's own goods feed its household and its town stock (`TownStores`, unchanged). They are not turned into gold, except what the crown buys of them for its army: that gold goes to the house, where today it goes nowhere.
+- A raid on a house's manor costs the crown its fifth and the house the rest, as far as its purse goes.
+- Goods: the crown's fifth in kind stays as it is. A house's own goods feed its household and its town stock (`TownStores`, unchanged). They are not turned into gold, except what the crown buys of them for its army: that gold goes to the house that controls the town's province.
 
 Each month, in this order:
 
@@ -63,7 +63,7 @@ Each month, in this order:
 + tax of the manors it holds
 − dues paid to the crown            (§4.3)
 − its soldiers' pay                 (§5.5)
-− its household: 500‰ of what is left of the month, and 80‰ of the
+− its household: 500‰ of what is left of the month, and 120‰ of the
   purse above six months' income    (tune; the second part stops hoards
                                      growing without end)
 = change of the purse; never below zero
@@ -248,21 +248,23 @@ Left to the builder: class and file names, table layout, the sorting of regiment
 
 ## 11. Stages
 
-Each is playable and mergeable by itself. Place in the build order: stages 1 and 2 before PRD Step 5 (factions), because a faction lives on its houses' money and men; stage 3 after it. The PR that starts stage 1 adds this to PRD §6.
+Each is playable and mergeable by itself. Place in the build order: stages 1 and 2 before PRD Step 5 (factions), because a faction lives on its houses' money and men; stage 3 after it. PRD §6 holds that order.
 
-1. **Purses and dues**: §4 and the house page. Outcome: the player sees who is rich, who withholds and why.
+1. **Purses and dues** (built): §4 and the house page. Outcome: the player sees who is rich, who withholds and why.
 2. **Service and pay**: §5 and steps 1 to 4 of §8. Outcome: war has to be asked for and paid for.
 3. **Credit and diplomacy**: §6, §7, step 5 of §8. Outcome: money can be found, at a price.
 
-**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) were set for an economy without these costs. They are set again from measured runs at the end of stages 1 and 2, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. If that section's hungry year is not built yet, stage 1 sets the gold line only, and the rest waits for it. The player must have learned the summons before the foray of day 105: the border rumour a week earlier carries a summon button for the threatened march's house, and a run must show that the king's own regiments alone can beat the foray.
+**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) were set for an economy without these costs. They are set again from measured runs at the end of stages 1 and 2, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. Stage 1 checks the gold line only, and the rest waits for that section's hungry year. With no order given the treasury at month 12 (beria, seed 44) is 17,896 gold with the houses' dues and 18,015 with a flat fifth of their provinces' tax, so the gold line stands: it moves only for a difference of more than 500. The player must have learned the summons before the foray of day 105: the border rumour a week earlier carries a summon button for the threatened march's house, and a run must show that the king's own regiments alone can beat the foray.
 
 ## 12. How we know it works
 
 Measured with scripted runs of the 36 months, beside the unit tests:
 
 - Every month, tax collected equals the change of all purses plus what was paid out, to the coin.
-- A king who does nothing sees no refusal or bankruptcy in Year 1.
+- A king who does nothing sees no refusal or bankruptcy in Year 1: no house withholds more than a tenth of a month's dues. (One house opens at regard −5 and withholds 3 gold of its 113 from the first month.)
 - A king who summons every house in month 4 and never sends them home reaches step 2 of §8 within nine months, and step 4 soon after.
 - A king with every house at regard 20 or more can put at least 80% of the realm's men in the field; with every house at −30, only his own.
 - No house's purse passes twelve months of its income except by a manor sold, a plot or a loan repaid, and no house is broke at home in peace.
 - Two runs of one save give the same state.
+
+Stage 1's share of this list is `tests/simulation/test_house_contract_run.gd`.
