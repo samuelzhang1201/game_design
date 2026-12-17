@@ -3,6 +3,7 @@ extends GutTest
 ## realm, its seed and its regard of the crown.
 
 const SuiteData := preload("res://tests/suite_data.gd")
+const RunDir := preload("res://tests/run_dir.gd")
 
 var data: DataRepository
 var s: GameState
@@ -33,6 +34,20 @@ func test_an_old_save_is_seeded_on_load() -> void:
 	assert_eq(old.houses, {})
 	HouseContract.ensure(data, old)
 	assert_eq(old.houses, s.houses)
+
+func test_a_save_without_houses_is_seeded_by_the_load_command() -> void:
+	var path := RunDir.dir("house_contract").path_join("old.json")
+	var d := s.to_dict()
+	d.erase("houses")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d, "", true, true))
+	f.close()
+	var kernel := Kernel.new(data)
+	kernel.post(&"load_campaign", [path])
+	kernel.step()
+	assert_eq(kernel.state.houses, s.houses)
+	assert_eq(kernel.state.houses.size(), 16)
+	DirAccess.remove_absolute(path)
 
 func test_a_save_keeps_the_houses() -> void:
 	HouseContract.remember(data, s, "Harrow", -5, Msg.make("house.reason.undefended"))
@@ -190,12 +205,14 @@ func _foe_in(province: String) -> String:
 		s.foes[c]["y_m"] = m.y
 	return code
 
-func _crown_regiment_in(province: String) -> void:
+## Puts one regiment of the king in the middle of `province`; its code.
+func _crown_regiment_in(province: String) -> String:
 	var prov: Dictionary = data.provinces[province]
 	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
 	var code := String(s.regiments.keys()[0])
 	s.regiments[code]["x_m"] = m.x
 	s.regiments[code]["y_m"] = m.y
+	return code
 
 func test_thirty_days_undefended_cost_five() -> void:
 	var province := _harrow_province()
@@ -224,6 +241,73 @@ func test_a_kings_regiment_there_starts_the_count_again() -> void:
 	_crown_regiment_in(province)
 	HouseContract.step_day(data, s)
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+
+func test_a_regiment_without_living_men_defends_nothing() -> void:
+	var province := _harrow_province()
+	_foe_in(province)
+	var code := _crown_regiment_in(province)
+	for id: String in UnitRoster.cohort_ids_of(s, code):
+		var cohort: MilitaryCohort = s.military_cohorts[id]
+		cohort.fit = 0
+		cohort.wounded = 0
+	HouseContract.step_day(data, s)
+	assert_eq(String(LedgerLinks.regiment_provinces(data, s)[code]["province"]), province, "the roster keeps it there")
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
+
+func test_a_captured_regiment_defends_nothing() -> void:
+	var province := _harrow_province()
+	_foe_in(province)
+	s.regiments[_crown_regiment_in(province)]["captured"] = true
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
+
+func test_a_towns_own_militia_is_not_the_kings_regiment() -> void:
+	var province := _harrow_province()
+	_foe_in(province)
+	s.regiments[_crown_regiment_in(province)]["militia_town"] = String(data.provinces[province]["capital_burg"])
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
+
+## Every manor of `province` passes to the raider's house, as a capture passes them.
+func _raider_takes(province: String) -> String:
+	var raider := data.resolve_realm("raider_realm")
+	var house := ""
+	for code: String in data.provinces:
+		if house == "" and MapOwnership.owner_of(data, s, code) == raider:
+			house = MapObjects.house_name_of(data, code)
+	for id: int in MapManors.manors_of_province(data, province, s):
+		MapManors.set_owner(data, s, id, house, Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"}))
+	return house
+
+func test_a_province_the_enemy_takes_still_counts_for_its_own_house() -> void:
+	var province := _harrow_province()
+	_foe_in(province)
+	for i in 29:
+		HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 29)
+	var taker := _raider_takes(province)
+	assert_eq(MapManors.controller_of(data, s, province), taker)
+	assert_false(taker in HouseContract.houses(data, s))
+	HouseContract.step_day(data, s)
+	assert_eq(int(s.houses["Harrow"]["memory"]), -5)
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+	assert_eq(Msg.key_of((s.houses["Harrow"]["log"] as Array).back()["reason"]), "house.reason.undefended")
+	assert_false(s.houses.has(taker), "the taker owes the crown nothing")
+
+func test_the_crowns_own_province_taken_counts_for_no_house() -> void:
+	var province := ""
+	for code: String in data.provinces:
+		if province == "" and MapObjects.province_is_players(data, s, code) \
+				and MapManors.province_house(data, s, code) == MapManors.crown(s):
+			province = code
+	assert_ne(province, "")
+	_foe_in(province)
+	for code: String in s.regiments:
+		s.regiments[code]["captured"] = true
+	_raider_takes(province)
+	var before := s.houses.duplicate(true)
+	HouseContract.step_day(data, s)
+	assert_eq(s.houses, before)
 
 func test_a_quiet_realm_has_no_count() -> void:
 	s.houses["Harrow"]["enemy_days"] = 7
@@ -335,20 +419,31 @@ func test_a_foe_without_men_does_not_count() -> void:
 	HouseContract.step_day(data, s)
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
 
+## The province outside the realm is Harrow's by its manors, so only the realm
+## keeps the foe in it from counting.
 func test_a_foe_outside_the_realm_does_not_count() -> void:
 	_foe_in(_harrow_province())
+	var held: Dictionary = {}
+	for entry: Dictionary in LedgerLinks.regiment_provinces(data, s).values():
+		held[String(entry["province"])] = true
 	var outside := ""
 	for code: String in data.provinces.keys():
-		if not MapObjects.province_is_players(data, s, code):
+		if not held.has(code) and not MapObjects.province_is_players(data, s, code) \
+				and not MapManors.manors_of_province(data, code, s).is_empty():
 			outside = code
 			break
+	for id: int in MapManors.manors_of_province(data, outside, s):
+		MapManors.set_owner(data, s, id, "Harrow", Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"}))
+	assert_eq(MapManors.controller_of(data, s, outside), "Harrow")
 	var prov: Dictionary = data.provinces[outside]
 	var m := ArmyRoute.pack_to_metres(data, Vector2(float(prov["center_x"]), float(prov["center_y"])))
 	for code: String in s.foes:
 		s.foes[code]["x_m"] = m.x
 		s.foes[code]["y_m"] = m.y
+		assert_eq(LedgerLinks.province_now(data, s, {"regiment_code": code}), outside)
 	HouseContract.step_day(data, s)
-	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
+	for family: String in s.houses:
+		assert_eq(int(s.houses[family]["enemy_days"]), 0, family)
 
 func test_the_newest_letter_states_the_purse_even_when_it_stands_first() -> void:
 	var old := MissiveLog.make("dues", "truth", 10, {}, Msg.make("letter.title.dues"),

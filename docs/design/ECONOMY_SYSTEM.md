@@ -89,6 +89,8 @@ Rounding: each payment is a whole number, rounded once, and the remainder stays 
 | Asks an aid outside custom (§6.2) | −15, every house |
 | Leaves an enemy in its province for a month with no king's regiment there | −5 |
 
+Only a regiment of the king's with living men, and not captured, defends a province; a town's own militia does not. A province of the realm whose manors the enemy has taken still counts, for the house it belongs to by name.
+
 ### 4.3 Dues
 
 A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At regard 0 or better it pays in full. Below 0 it withholds 6‰ of the dues for each point, at most 600‰ *(tune)*. What it withholds is recorded as **unpaid dues**, with its reason, and the king may:
@@ -230,7 +232,7 @@ Men     2,554 in 6 regiments, 2 serving
         [Summon] [Send home] [Borrow]
 ```
 
-The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The Steward's letter on a house that starts to withhold states its purse exactly; a spy in its land brings an estimate. The page shows the newest report with its date, and a word when there is none. What a press finds, an empty coffer or the gold it took, is known to the king even while the purse is only a word. The LEDGER draws house-to-crown money in its economy lens.
+The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The Steward's letter on a house that starts to withhold states its purse exactly; a spy in its land brings an estimate. The page shows the newest report with its date and how far it is to be believed, and a word when there is none. What a press finds, an empty coffer or the gold it took, is known to the king even while the purse is only a word. The LEDGER draws house-to-crown money in its economy lens.
 
 New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only. Stage 1 has no adviser suggest press or forgive.
 

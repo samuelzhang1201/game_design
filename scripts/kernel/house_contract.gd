@@ -156,19 +156,18 @@ static func forgive(repo: DataRepository, state: GameState, family: String) -> i
 	return gold
 
 ## The day's count of enemy days, once per house: a day counts when a province
-## the house controls holds a foe and none of the crown's regiments. Any other
-## day sets the count back to 0. After house_undefended_days counted days the
-## house's memory falls by house_memory_undefended and the count starts again.
+## of the house's (__house_left) holds a foe and no regiment of the king's
+## (__guarded_provinces). Any other day sets the count back to 0. After
+## house_undefended_days counted days the house's memory falls by
+## house_memory_undefended and the count starts again.
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	var foes := __foe_provinces(repo, state)
 	var stood: Dictionary = {}
 	if not foes.is_empty():
-		var held: Dictionary = {}
-		for entry: Dictionary in LedgerLinks.regiment_provinces(repo, state).values():
-			held[String(entry["province"])] = true
+		var held := __guarded_provinces(repo, state)
 		for province: String in foes:
 			if not held.has(province):
-				stood[MapManors.controller_of(repo, state, province)] = true
+				stood[__house_left(repo, state, province)] = true
 	for family: String in state.houses:
 		var h: Dictionary = state.houses[family]
 		if not stood.has(family):
@@ -212,6 +211,28 @@ static func __provinces(repo: DataRepository, state: GameState) -> Array:
 		if MapObjects.province_is_players(repo, state, code):
 			out.append(code)
 	return out
+
+## The provinces where a regiment of the king's stands, as keys: one with living
+## men and not captured. A town's own militia is not the king's.
+static func __guarded_provinces(repo: DataRepository, state: GameState) -> Dictionary:
+	var out: Dictionary = {}
+	var at := LedgerLinks.regiment_provinces(repo, state)
+	for code: String in at:
+		if ArmySystem.living_count(repo, state, code) > 0 and TownMilitia.town_of(state, code) == "" \
+				and not bool((state.regiments.get(code, {}) as Dictionary).get("captured", false)):
+			out[String(at[code]["province"])] = true
+	return out
+
+## The house an undefended province of the realm is charged to: the one that
+## controls it, and when an enemy does, the one it belongs to by name
+## (MapManors.province_house), which keeps its record though it may hold no
+## manor any more. The crown's own house has no record, so a province of its
+## own, held or taken, is charged to nobody.
+static func __house_left(repo: DataRepository, state: GameState, province: String) -> String:
+	var holder := MapManors.controller_of(repo, state, province)
+	if holder == MapManors.crown(state) or holder in houses(repo, state):
+		return holder
+	return MapManors.province_house(repo, state, province)
 
 ## The provinces of the player's realm that hold a foe column with men under
 ## arms; an enemy garrison holding a town of the realm counts.
