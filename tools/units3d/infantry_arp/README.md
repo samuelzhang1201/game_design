@@ -42,9 +42,9 @@ leaks into every clip); a static base needs a key on every frame.
   below),
   ATTACK, SLASH, ATTACK_VAR1, ATTACK_2, SLASH_2, SLASH_3; ATTACK_VAR1's and ATTACK_2's lunges
   taken out (in place); then the front-rank duel's clips,
-  appended after the first ten: BLOCK, BLOCK_2, BLOCK_3, BLOCK_4 (the first three's 0.20 / 0.22 /
-  0.27 m steps taken out: a duellist blends back to guard in 0.15 s), HIT and HIT_2 (authored, not captured:
-  `tools/units3d/soldier_arp/README.md`, "Hit reactions"), HIT_3, DEATH,
+  appended after the first ten: BLOCK, BLOCK_2, BLOCK_3, BLOCK_4 (stood on the guard's
+  footprints in the source), HIT and HIT_2 (authored, not captured; both in
+  `tools/units3d/soldier_arp/README.md`, "Hit reactions" and "Blocks"), HIT_3, DEATH,
   DEATH_2 (their fall kept: 1.13 / 0.92 m back). Their `contact` shares in `army_art.csv` are
   measured off these source clips. The other batch-2 clips (TURN_*, RUN*, ADVANCE*,
   GARRISON_2, DEFEND_2/3) are not shipped until their runtime hooks exist; helper actions

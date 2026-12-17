@@ -91,3 +91,51 @@ func test_every_arm_that_can_be_struck_shows_it() -> void:
 			var tall := bones.get_bone_global_rest(head).origin.y
 			assert_gt(far / tall, 0.1, "%s %s throws the head (%.3f of its height)" % [arm, clip, far / tall])
 			assert_lt(from.distance_to(at.call(length)) / tall, 0.06, "%s %s comes back" % [arm, clip])
+
+
+## A block is taken on planted feet: the map never moves the man, so in every BLOCK clip of the shield
+## arms neither foot travels over the ground by a hundredth of his height, summed from the first frame
+## to the last, and both stand where the guard has them, or the blend out of and into it would slide them.
+func test_a_blocking_man_stands_on_the_guards_footprints() -> void:
+	var repo: DataRepository = SuiteData.repo()
+	for arm: String in ["infantry", "heavy_infantry", "axemen", "militia"]:
+		var root := (load("res://scenes/models/units/%s.tscn" % arm) as PackedScene).instantiate() as Node3D
+		add_child_autofree(root)
+		var anim := Map3DUnits.find_anim(root)
+		var bones := root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var tall := bones.get_bone_global_rest(bones.find_bone("head")).origin.y
+		var feet: Array = ["foot.l", "foot.r", "toes_01.l", "toes_01.r"].map(func(bone: String) -> int: return bones.find_bone(bone))
+		assert_false(feet.has(-1), "%s has its foot bones" % arm)
+		var at := func(clip: String, t: float) -> Array:
+			anim.play(clip)
+			anim.seek(t, true)
+			return feet.map(func(bone: int) -> Vector3: return bones.get_bone_global_pose(bone).origin * Vector3(1, 0, 1))
+		var guard: Array = at.call("GARRISON", 0.0)
+		for clip: String in Map3DClipChain.of_column(repo.army_art[arm], "duel").get("BLOCK", []):
+			var length := anim.get_animation(clip).length
+			var last: Array = at.call(clip, 0.0)
+			var slid: Array = [0.0, 0.0, 0.0, 0.0]
+			for k in feet.size():
+				assert_lt((last[k] as Vector3).distance_to(guard[k]) / tall, 0.01, "%s %s starts on the guard's footprints" % [arm, clip])
+			for i in range(1, 61):
+				var now: Array = at.call(clip, length * i / 60.0)
+				for k in feet.size():
+					slid[k] += (now[k] as Vector3).distance_to(last[k]) / tall
+				last = now
+			assert_lt(float(slid.max()), 0.01, "%s %s slides a foot %.3f of his height" % [arm, clip, slid.max()])
+
+
+## A foot soldier's fall ends on the ground, on its very last frame too: the body lies there until it fades.
+func test_a_fallen_foot_soldier_is_down_on_his_last_frame() -> void:
+	var repo: DataRepository = SuiteData.repo()
+	for arm: String in ["infantry", "heavy_infantry", "axemen", "militia", "archers"]:
+		var root := (load("res://scenes/models/units/%s.tscn" % arm) as PackedScene).instantiate() as Node3D
+		add_child_autofree(root)
+		var anim := Map3DUnits.find_anim(root)
+		var bones := root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var head := bones.find_bone("head")
+		for clip: String in Map3DClipChain.of_column(repo.army_art[arm], "duel").get("DEATH", []):
+			anim.play(clip)
+			anim.seek(anim.get_animation(clip).length, true)
+			var up := bones.get_bone_global_pose(head).origin.y / bones.get_bone_global_rest(head).origin.y
+			assert_lt(up, 0.35, "%s %s ends with the head down (%.2f of its height)" % [arm, clip, up])

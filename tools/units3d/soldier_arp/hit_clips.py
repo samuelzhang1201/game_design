@@ -1,4 +1,5 @@
-"""The foot soldiers' authored hit reactions, laid over their own captured motion on the Auto-Rig Pro source.
+"""The foot soldiers' authored hit reactions and planted blocks, laid over their own captured motion on the Auto-Rig
+Pro source.
 
 exec() this in Blender with a foot source open (README beside this file), then:
     author("fold", "HIT_2", "HIT_2")     # struck in the body: doubled over, two short steps back and forward again
@@ -6,6 +7,8 @@ exec() this in Blender with a foot source open (README beside this file), then:
 The archer's guard is not an action of his own: the first pose of his captured HIT_2, on AIM's footprints (his GARRISON):
     author("fold", "HIT", "HIT", "HIT_2", "AIM")
     author("wrench", "HIT_3", "HIT_2", "HIT_2", "AIM", ((1, 17), (38, 22)))
+The shield arms' blocks keep the captured trunk, arms and shield and only stand on the guard's footprints:
+    for clip in BLOCKS: plant(clip)
 author(shape, clip, base) writes action `clip`; the captured clip it replaces is kept once as `<clip>_mocap`, and a base of
 the same name is read from that copy, so a second run builds from the capture again.
 
@@ -19,6 +22,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 CONTACT, LAST = 3, 38
 SIDES = (".l", ".r")
+BLOCKS = ("BLOCK", "BLOCK_2", "BLOCK_3", "BLOCK_4")
 SLACK = 0.004      # metres a leg stays short of straight
 # The body: each channel (frame, value) keys. Degrees about world axes of a figure facing -Y (pitch + forward, lean + to
 # his right, turn + to his right); move in metres at the infantry's hip height (right, back, down). Trunk parts lag.
@@ -109,21 +113,133 @@ def foot_at(steps, side, f):
     return at, lift, part
 
 
-def author(shape, clip, base, guard="IDLE", stand=None, times=None):
-    """`guard`: the action whose first pose the clip leaves and comes back to; `stand`: the one whose footprints it stands
-    on, when not the guard's; `times`: which frames of the base are played ((frame, base frame) keys)."""
-    S = SHAPES[shape]
-    times = times or S["base"]
-    rig, sc, vl = bpy.data.objects["rig"], bpy.context.scene, bpy.context.view_layer
-    W = rig.matrix_world.copy()
-    Wi = W.inverted()
-    pb = rig.pose.bones
+def captured(clip):
+    """The captured motion `clip` replaces: kept as `<clip>_mocap` on the first run, the last authored `clip` dropped
+    on a later one."""
     if clip + "_mocap" not in bpy.data.actions:
         bpy.data.actions[clip].name = clip + "_mocap"
         bpy.data.actions[clip + "_mocap"].use_fake_user = True
     elif clip in bpy.data.actions:
         bpy.data.actions.remove(bpy.data.actions[clip])
-    src = bpy.data.actions[base + "_mocap" if base == clip else base]
+    return bpy.data.actions[clip + "_mocap"]
+
+
+def legs(rig):
+    """Per side the hip, knee and ankle and the foot's orientation, world, in the pose shown."""
+    W, pb = rig.matrix_world, rig.pose.bones
+    return {s: (W @ pb["c_thigh_fk" + s].head, W @ pb["c_leg_fk" + s].head, W @ pb["c_foot_fk" + s].head,
+                (W @ pb["c_foot_fk" + s].matrix).to_3x3()) for s in SIDES}
+
+
+def turn(rig, name, R, f):
+    """Turn control `name` by the world rotation R about its own head, keyed."""
+    p, W = rig.pose.bones[name], rig.matrix_world
+    M = W @ p.matrix
+    N = (R.to_matrix() @ M.to_3x3()).to_4x4()
+    N.translation = M.translation
+    was = p.rotation_euler.copy() if p.rotation_mode != "QUATERNION" else None
+    p.matrix = W.inverted() @ N
+    bpy.context.view_layer.update()
+    if was is None:
+        p.keyframe_insert("rotation_quaternion", frame=f, group=name)
+    else:
+        p.rotation_euler = p.matrix_basis.to_euler(p.rotation_mode, was)
+        p.keyframe_insert("rotation_euler", frame=f, group=name)
+    bpy.context.view_layer.update()
+
+
+def shift(rig, d):
+    """Move the pelvis control by the world vector d (not keyed)."""
+    root = rig.pose.bones["c_root_master.x"]
+    M = rig.matrix_world @ root.matrix
+    M.translation += d
+    root.matrix = rig.matrix_world.inverted() @ M
+    bpy.context.view_layer.update()
+
+
+def reach(rig, pose, feet):
+    """Lower the pelvis until both legs reach their ankles `feet`; returns how far it went. `pose`: legs() as captured."""
+    W, pb, went = rig.matrix_world, rig.pose.bones, 0.0
+    for _ in range(8):
+        short = 0.0
+        for s in SIDES:
+            H0, K0, A0, _r = pose[s]
+            H = W @ pb["c_thigh_fk" + s].head
+            most = (K0 - H0).length + (A0 - K0).length - SLACK
+            flat = (feet[s] - H).xy.length
+            short = max(short, H.z - feet[s].z - math.sqrt(max(most * most - flat * flat, 0.0)))
+        if short < 1e-4:
+            break
+        shift(rig, Vector((0, 0, -short)))
+        went += short
+    return went
+
+
+def set_leg(rig, s, pose, A, foot, f):
+    """Key side `s`'s leg with its ankle at A and its foot turned as `foot`, the knee bent as in `pose` (legs());
+    returns how far the ankle misses."""
+    W, pb = rig.matrix_world, rig.pose.bones
+    H0, K0, A0, _r = pose[s]
+    H = W @ pb["c_thigh_fk" + s].head
+    K = knee(H, K0, H0, A0, A)
+    turn(rig, "c_thigh_fk" + s, ((W @ pb["c_leg_fk" + s].head) - H).rotation_difference(K - H), f)
+    kn = W @ pb["c_leg_fk" + s].head
+    turn(rig, "c_leg_fk" + s, ((W @ pb["c_foot_fk" + s].head) - kn).rotation_difference(A - kn), f)
+    now = (W @ pb["c_foot_fk" + s].matrix).to_3x3()
+    turn(rig, "c_foot_fk" + s, (foot @ now.inverted()).to_quaternion(), f)
+    return ((W @ pb["c_foot_fk" + s].head) - A).length
+
+
+def plant(clip, guard="IDLE"):
+    """Stand `clip` on the footprints of `guard`'s first pose from its first frame to its last, so neither the clip nor
+    the blend into and out of the guard moves a foot over the ground. Frames, trunk, arms and shield stay as captured,
+    so its `contact` share stays; the ground the capture gave (the pelvis's way from first to last frame) is taken out
+    evenly. A body with a baked skirt has it baked again after (the militia's README)."""
+    rig, sc = bpy.data.objects["rig"], bpy.context.scene
+    src = captured(clip)
+    act = src.copy()
+    act.name, act.use_fake_user = clip, True
+    f0, f1 = map(int, act.frame_range)
+    show(rig, bpy.data.actions[guard])
+    sc.frame_set(1)
+    home = legs(rig)
+    ankle = {s: home[s][2] - Vector((0, 0, sole(rig, home[s][2]))) for s in SIDES}     # a sole off the ground is set down
+    flat = {s: rig.pose.bones["c_toes_fk" + s].matrix_basis.copy() for s in SIDES}
+    show(rig, act)
+    pose, hip = {}, {}
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        pose[f], hip[f] = legs(rig), rig.matrix_world @ rig.pose.bones["root.x"].head
+    way = hip[f1] - hip[f0]
+    way.z = 0.0
+    lowered = worst = 0.0
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        shift(rig, -way * ((f - f0) / (f1 - f0)))
+        lowered = max(lowered, reach(rig, pose[f], ankle))
+        rig.pose.bones["c_root_master.x"].keyframe_insert("location", frame=f, group="c_root_master.x")
+        for s in SIDES:
+            H0, K0, A0, foot = pose[f][s]                      # the captured leg swung whole onto the guard's ankle: its
+            A = ankle[s]                                       # knee keeps its own side, however far the ankle moved
+            R = (A0 - H0).rotation_difference(A - rig.matrix_world @ rig.pose.bones["c_thigh_fk" + s].head)
+            worst = max(worst, set_leg(rig, s, {s: (H0, H0 + R @ (K0 - H0), H0 + R @ (A0 - H0), foot)}, A, home[s][3], f))
+            toes = rig.pose.bones["c_toes_fk" + s]
+            toes.matrix_basis = flat[s]
+            turned = "rotation_quaternion" if toes.rotation_mode == "QUATERNION" else "rotation_euler"
+            for path in ("location", "scale", turned):
+                toes.keyframe_insert(path, frame=f, group=toes.name)
+    return {"clip": clip, "frames": f1 - f0 + 1, "way_m": [round(v, 3) for v in way.xy],
+            "pelvis_lowered_mm": round(lowered * 1000, 1), "ankle_err_mm": round(worst * 1000, 2)}
+
+
+def author(shape, clip, base, guard="IDLE", stand=None, times=None):
+    """`guard`: the action whose first pose the clip leaves and comes back to; `stand`: the one whose footprints it stands
+    on, when not the guard's; `times`: which frames of the base are played ((frame, base frame) keys)."""
+    S = SHAPES[shape]
+    times = times or S["base"]
+    rig, sc = bpy.data.objects["rig"], bpy.context.scene
+    kept = captured(clip)
+    src = kept if base == clip else bpy.data.actions[base]
     guard = bpy.data.actions[guard]
     act = src.copy()
     act.name, act.use_fake_user = clip, True
@@ -145,47 +261,27 @@ def author(shape, clip, base, guard="IDLE", stand=None, times=None):
         fc.update()
     show(rig, act)
 
-    def legs():
-        return {s: (W @ pb["c_thigh_fk" + s].head, W @ pb["c_leg_fk" + s].head, W @ pb["c_foot_fk" + s].head,
-                    (W @ pb["c_foot_fk" + s].matrix).to_3x3()) for s in SIDES}
-
     pose = []
     for f in range(1, LAST + 1):
         sc.frame_set(f)
-        pose.append(legs())
+        pose.append(legs(rig))
     home = pose[0]
     sc.frame_set(1)
     if stand:
         show(rig, bpy.data.actions[stand])
         sc.frame_set(1)
-        home = legs()
+        home = legs(rig)
     gap = {s: sole(rig, home[s][2]) for s in SIDES}
     k = home[".l"][0].z / 0.83                                   # the infantry's hip height is 1
 
     show(rig, act)
-
-    def turn(name, R, f):
-        """Turn control `name` by the world rotation R about its own head, keyed."""
-        p = pb[name]
-        M = W @ p.matrix
-        N = (R.to_matrix() @ M.to_3x3()).to_4x4()
-        N.translation = M.translation
-        was = p.rotation_euler.copy() if p.rotation_mode != "QUATERNION" else None
-        p.matrix = Wi @ N
-        vl.update()
-        if was is None:
-            p.keyframe_insert("rotation_quaternion", frame=f, group=name)
-        else:
-            p.rotation_euler = p.matrix_basis.to_euler(p.rotation_mode, was)
-            p.keyframe_insert("rotation_euler", frame=f, group=name)
-        vl.update()
 
     def body(share, f):
         return (Quaternion((0, 0, 1), -math.radians(ease(S["turn"], f)) * share)
                 @ Quaternion((0, 1, 0), -math.radians(ease(S["lean"], f)) * share)
                 @ Quaternion((1, 0, 0), math.radians(ease(S["pitch"], f)) * share))
 
-    root = pb["c_root_master.x"]
+    root = rig.pose.bones["c_root_master.x"]
     worst = 0.0
     for f in range(1, LAST + 1):
         sc.frame_set(f)
@@ -193,44 +289,20 @@ def author(shape, clip, base, guard="IDLE", stand=None, times=None):
         for s in SIDES:
             (right, back, down), lift, part = foot_at(S["steps"], s, f)
             feet[s] = (home[s][2] + Vector((-right * k, back * k, lift * k - gap[s] * down)), part)
-        M = W @ root.matrix
-        M.translation += Vector((-ease(S["right"], f), ease(S["back"], f), -ease(S["down"], f))) * k
-        root.matrix = Wi @ M
-        vl.update()
-        turn("c_root_master.x", body(PELVIS, f), f)
-        for _ in range(8):                                     # lower the pelvis until both legs reach
-            short = 0.0
-            for s in SIDES:
-                H0, K0, A0, _r = pose[f - 1][s]
-                H = W @ pb["c_thigh_fk" + s].head
-                most = (K0 - H0).length + (A0 - K0).length - SLACK
-                flat = (feet[s][0] - H).xy.length
-                short = max(short, H.z - feet[s][0].z - math.sqrt(max(most * most - flat * flat, 0.0)))
-            if short < 1e-4:
-                break
-            M = W @ root.matrix
-            M.translation.z -= short
-            root.matrix = Wi @ M
-            vl.update()
+        shift(rig, Vector((-ease(S["right"], f), ease(S["back"], f), -ease(S["down"], f))) * k)
+        turn(rig, "c_root_master.x", body(PELVIS, f), f)
+        reach(rig, pose[f - 1], {s: feet[s][0] for s in SIDES})
         root.keyframe_insert("location", frame=f, group=root.name)
         for name, share, lag in TRUNK:
-            turn(name, body(share, max(f - lag, 1)), f)
+            turn(rig, name, body(share, max(f - lag, 1)), f)
         pitch = math.radians(ease(S["pitch"], max(f - 1.5, 1)))
         blow = min(abs(ease(S["turn" if shape == "wrench" else "pitch"], max(f - 2, 1))) / 35.0, 1.0)
         for s, sign in ((".l", 1), (".r", -1)):
             share, out, behind = S["arm" + s]
-            turn("c_arm_fk" + s, Quaternion((1, 0, 0), pitch * share + math.radians(behind) * blow)
+            turn(rig, "c_arm_fk" + s, Quaternion((1, 0, 0), pitch * share + math.radians(behind) * blow)
                  @ Quaternion((0, 1, 0), -sign * math.radians(out) * blow), f)
         for s in SIDES:
-            H0, K0, A0, _r = pose[f - 1][s]
             A, part = feet[s]
-            H = W @ pb["c_thigh_fk" + s].head
-            K = knee(H, K0, H0, A0, A)
-            turn("c_thigh_fk" + s, ((W @ pb["c_leg_fk" + s].head) - H).rotation_difference(K - H), f)
-            kn = W @ pb["c_leg_fk" + s].head
-            turn("c_leg_fk" + s, ((W @ pb["c_foot_fk" + s].head) - kn).rotation_difference(A - kn), f)
             tip = Quaternion((1, 0, 0), math.radians(16) * math.sin(math.pi * part))      # a stepping foot hangs its toe
-            now = (W @ pb["c_foot_fk" + s].matrix).to_3x3()
-            turn("c_foot_fk" + s, (tip.to_matrix() @ home[s][3] @ now.inverted()).to_quaternion(), f)
-            worst = max(worst, ((W @ pb["c_foot_fk" + s].head) - A).length)
+            worst = max(worst, set_leg(rig, s, pose[f - 1], A, tip.to_matrix() @ home[s][3], f))
     return {"clip": clip, "base": src.name, "scale": round(k, 3), "ankle_err_mm": round(worst * 1000, 2)}
