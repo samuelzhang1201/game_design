@@ -209,6 +209,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 			journal["conduct"] = day_conduct.duplicate(true)
 		"DAILY_ECONOMY":
 			RealmEconomy.step_day(data, state)
+			HouseContract.step_day(data, state)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if not host_news.is_empty():

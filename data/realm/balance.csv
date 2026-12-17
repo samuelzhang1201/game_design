@@ -39,7 +39,7 @@ dev_log_keep,600,DEVELOPMENT AXES: the newest development_log entries kept (olde
 dues_withhold_permille_per_point,6,HOUSE DUES: per mille of its dues a house withholds for each point its regard of the crown is below zero
 dues_withhold_max_permille,600,HOUSE DUES: the most a house withholds of its dues in a month; per mille
 house_household_permille,500,HOUSE PURSE: per mille of what is left of a house's month that its household spends
-house_hoard_permille,80,HOUSE PURSE: per mille of the purse above house_hoard_months months of income that the household spends each month
+house_hoard_permille,120,HOUSE PURSE: per mille of the purse above house_hoard_months months of income that the household spends each month
 house_hoard_months,6,HOUSE PURSE: months of its income a house's purse may hold before the hoard rate applies
 house_memory_fade,1,HOUSE MEMORY: points a house's memory moves toward 0 each month
 house_memory_press,-10,HOUSE MEMORY: the memory a house keeps of being pressed for dues

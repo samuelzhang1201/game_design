@@ -60,8 +60,8 @@ func test_the_months_arithmetic() -> void:
 	assert_eq(HouseContract.month(data, 1504, 1507, -25),
 		{"tax": 1504, "dues": 300, "withheld": 45, "paid": 255, "household": 624, "change": 625})
 	assert_eq(HouseContract.month(data, 1504, 1507, -100)["withheld"], 180, "never past 600 permille")
-	assert_eq(HouseContract.month(data, 1504, 12000, 10)["household"], 840, "a hoard is spent down")
-	assert_eq(HouseContract.month(data, 0, 10, 0)["change"], 0)
+	assert_eq(HouseContract.month(data, 1504, 12000, 10)["household"], 959, "a hoard is spent down")
+	assert_eq(HouseContract.month(data, 0, 10, 0)["change"], -1, "with no tax the whole purse is a hoard")
 
 func test_the_month_is_conserved_to_the_coin() -> void:
 	HouseContract.remember(data, s, "Harrow", -60, Msg.make("house.reason.undefended"))
@@ -209,6 +209,11 @@ func test_thirty_days_undefended_cost_five() -> void:
 	assert_eq(int(s.houses["Harrow"]["memory"]), -5)
 	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 0)
 	assert_eq(Msg.key_of((s.houses["Harrow"]["log"] as Array).back()["reason"]), "house.reason.undefended")
+
+func test_the_day_itself_counts_the_enemy() -> void:
+	_foe_in(_harrow_province())
+	assert_eq(String(TickEngine.new(data).resolve_day(s)["status"]), "complete")
+	assert_eq(int(s.houses["Harrow"]["enemy_days"]), 1)
 
 func test_a_kings_regiment_there_starts_the_count_again() -> void:
 	var province := _harrow_province()
