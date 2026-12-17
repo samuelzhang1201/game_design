@@ -3,8 +3,9 @@ extends RefCounted
 ## The MARCH's sound: a piece
 ## walking its MARCH clip plays its arm's loop (GameArt.UNIT_SOUNDS, keyed by
 ## army_art.csv `piece`) from an AudioStreamPlayer3D on its node, so it pans
-## with where it stands on screen. The loudness is the CAMERA's distance, not
-## the kernel's attenuation (a miniature's world spans 400 m to 150 km of zoom):
+## with where it stands on screen. An arm on foot has a loop per GROUND
+## (Map3DDustGround.TREADS) and plays the one its column treads on.
+## The loudness is the CAMERA's distance, not the kernel's attenuation (a miniature's world spans 400 m to 150 km of zoom):
 ## full at `map3d_unit_sound_near_m`, down to `_floor_db` at `_far_m`, silent
 ## past it, and only the `_voices` nearest marching pieces sound at once.
 ## View-only: nothing here reaches the kernel, no RNG (each loop's start is hashed).
@@ -13,6 +14,9 @@ const SILENT_DB := -80.0
 
 ## code -> AudioStreamPlayer3D, a child of that piece's node (freed with it).
 var _players: Dictionary = {}
+var _leaving: Array = []  ## loops of a ground left behind, easing out under the new one
+var _trodden: Dictionary = {}  ## code -> {tread: how much of it lately, "now": the one it sounds}
+var ground: Map3DDustGround  ## names what a column treads on; null (no map): grass
 var _hits: Array = []  ## the duel blows' live one-shots (play_impacts)
 var _points: Array = []  ## the arrow rain's live one-shots (play_points)
 var _swings: Array = []  ## the strikes' live whooshes (play_swings)
@@ -51,7 +55,9 @@ func sync(repo: DataRepository, camera: Camera3D, pieces: Dictionary, delta: flo
 	var loud := voiced(dists, int(repo.bal("map3d_unit_sound_voices")), repo.bal("map3d_unit_sound_far_m"))
 	var step_db := repo.bal("map3d_unit_sound_fade_db_s") * delta
 	for code: String in loud:
-		var player := _player_for(code, pieces[code])
+		var node: Node3D = pieces[code]["node"]
+		var here := ground.tread_at(Vector2(node.global_position.x, node.global_position.z)) if ground != null else Map3DDustGround.GRASS
+		var player := _player_for(code, pieces[code], _tread_of(repo, code, here, delta))
 		player.volume_db = move_toward(player.volume_db, gain_db(repo, float(dists[code])), step_db)
 	for code: String in _players.keys():
 		if loud.has(code):
@@ -64,14 +70,38 @@ func sync(repo: DataRepository, camera: Camera3D, pieces: Dictionary, delta: flo
 		if player.volume_db <= repo.bal("map3d_unit_sound_floor_db") - 20.0 or not pieces.has(code):
 			player.queue_free()
 			_players.erase(code)
+			_trodden.erase(code)
+	_leaving = _leaving.filter(func(p: Variant) -> bool: return is_instance_valid(p))
+	for player: AudioStreamPlayer3D in _leaving:
+		player.volume_db = move_toward(player.volume_db, SILENT_DB, step_db)
+		if player.volume_db <= repo.bal("map3d_unit_sound_floor_db") - 20.0:
+			player.queue_free()
+
+
+## The ground `code` sounds: the one it trod most over about the last
+## map3d_unit_tread_s seconds. A column crosses dozens of patches a second, so the
+## patch under it this frame would flicker; another must lead by a half to take over.
+func _tread_of(repo: DataRepository, code: String, here: String, delta: float) -> String:
+	if not _trodden.has(code):
+		_trodden[code] = {"now": here}
+	var held: Dictionary = _trodden[code]
+	var keep := exp(-delta / maxf(repo.bal("map3d_unit_tread_s"), 0.001))
+	for tread: String in Map3DDustGround.TREADS:
+		held[tread] = float(held.get(tread, 0.0)) * keep + (1.0 - keep if tread == here else 0.0)
+	for tread: String in Map3DDustGround.TREADS:
+		if float(held[tread]) > float(held[held["now"]]) * 1.5:
+			held["now"] = tread
+	return held["now"]
 
 
 ## Every loop stopped at once (the view hidden, the pieces put away).
 func silence() -> void:
-	for player: Variant in _players.values():
+	for player: Variant in _players.values() + _leaving:
 		if is_instance_valid(player):
 			(player as AudioStreamPlayer3D).queue_free()
 	_players.clear()
+	_leaving.clear()
+	_trodden.clear()
 
 
 ## How many loops are sounding (tests).
@@ -80,10 +110,13 @@ func playing_count() -> int:
 		return is_instance_valid(p) and (p as AudioStreamPlayer3D).playing).size()
 
 
-## The loop `piece`'s arm marches to, or null (an arm with none is silent).
-static func sound_of(piece: Dictionary) -> AudioStream:
+## The loop `piece`'s arm marches to on `tread` (Map3DDustGround.TREADS), or null
+## (an arm with none is silent). The table's entry is a loop, the same on every
+## ground, or a table of loops by ground.
+static func sound_of(piece: Dictionary, tread := Map3DDustGround.GRASS) -> AudioStream:
 	var table := GameArt.table(GameArt.UNIT_SOUNDS)
-	return table.of(String(piece.get("model", ""))) as AudioStream if table != null else null
+	var art: Resource = table.of(String(piece.get("model", ""))) if table != null else null
+	return (art.of(tread) if art is ArtTable else art) as AudioStream
 
 
 ## The sound `piece`'s arm settles into its guard with (Map3DUnitSettle), or null.
@@ -184,19 +217,27 @@ static func _play(repo: DataRepository, camera: Camera3D, node: Node3D, stream: 
 	return player
 
 
-func _player_for(code: String, piece: Dictionary) -> AudioStreamPlayer3D:
+func _player_for(code: String, piece: Dictionary, tread: String) -> AudioStreamPlayer3D:
+	var stream := sound_of(piece, tread)
+	var start_db := SILENT_DB
 	# a piece's node rebuilt under the same code frees the old player with it: check
 	# the dictionary's value before a typed variable takes it (a freed one errors)
 	if is_instance_valid(_players.get(code)):
 		var held: AudioStreamPlayer3D = _players[code]
-		if not held.playing:  # stopped while the view was put away (its subtree disabled)
-			held.play(_start_of(code, held.stream))
-		return held
+		if held.stream == stream:
+			if not held.playing:  # stopped while the view was put away (its subtree disabled)
+				held.play(_start_of(code, held.stream))
+			return held
+		# other ground: the old loop eases out while the new one rises from 20 dB
+		# under it, so the two cross instead of leaving a hole
+		_leaving.append(held)
+		held.name = "MarchSoundLeft"
+		start_db = maxf(held.volume_db - 20.0, SILENT_DB)
 	var player := AudioStreamPlayer3D.new()
 	player.name = "MarchSound"
-	player.stream = sound_of(piece)
+	player.stream = stream
 	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED  # the loudness is gain_db's
-	player.volume_db = SILENT_DB
+	player.volume_db = start_db
 	(piece["node"] as Node3D).add_child(player)  # no owner: never saved
 	player.get_viewport().audio_listener_enable_3d = true  # the map's SubViewport: its camera hears
 	player.play(_start_of(code, player.stream))
