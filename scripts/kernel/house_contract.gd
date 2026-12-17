@@ -93,6 +93,31 @@ static func settle_month(repo: DataRepository, state: GameState, months: Diction
 		h["memory"] = int(h["memory"]) - clampi(int(h["memory"]), -fade, fade)
 	return began
 
+## Pays `gold` whole gold to a family: the crown's house into lord_gold, a house
+## of the realm into its purse (seeded first), any other nothing.
+static func pay_in(repo: DataRepository, state: GameState, family: String, gold: int) -> void:
+	if gold <= 0:
+		return
+	if family == MapManors.crown(state):
+		state.metrics["lord_gold"] = float(state.metrics.get("lord_gold", 0.0)) + float(gold)
+	elif family in houses(repo, state):
+		ensure(repo, state)
+		state.houses[family]["purse"] = int(state.houses[family]["purse"]) + gold
+
+## Takes up to `gold` from a house of the realm's purse, never below 0; returns
+## what it took. Any other family has no purse and gives 0.
+static func pay_out(repo: DataRepository, state: GameState, family: String, gold: int) -> int:
+	if gold <= 0 or not family in houses(repo, state):
+		return 0
+	ensure(repo, state)
+	var took := mini(gold, int(state.houses[family]["purse"]))
+	state.houses[family]["purse"] = int(state.houses[family]["purse"]) - took
+	return took
+
+## What a house of the realm holds; 0 for a family without a record.
+static func purse_of(state: GameState, family: String) -> int:
+	return int((state.houses.get(family, {}) as Dictionary).get("purse", 0))
+
 static func __provinces(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for code: String in repo.provinces:

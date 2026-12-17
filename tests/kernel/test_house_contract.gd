@@ -104,3 +104,24 @@ func test_land_an_enemy_holds_pays_nobody() -> void:
 	var p := RealmEconomy.purses(data, s)
 	assert_eq(int(p["houses"]["Harrow"]["tax"]), int(before["Harrow"]) - tax)
 	assert_false((p["houses"] as Dictionary).has(enemy))
+
+
+func test_pay_in_and_pay_out_move_a_realm_purse_in_whole_gold() -> void:
+	var before := int(s.houses["Harrow"]["purse"])
+	HouseContract.pay_in(data, s, "Harrow", 40)
+	assert_eq(int(s.houses["Harrow"]["purse"]), before + 40)
+	assert_eq(HouseContract.pay_out(data, s, "Harrow", 15), 15)
+	assert_eq(HouseContract.pay_out(data, s, "Harrow", before + 1000), before + 25, "takes at most what it holds")
+	assert_eq(int(s.houses["Harrow"]["purse"]), 0)
+
+func test_pay_in_seeds_a_house_with_no_record_and_the_crown_gets_lord_gold() -> void:
+	s.houses.erase("Harrow")
+	HouseContract.pay_in(data, s, "Harrow", 5)
+	assert_eq(int(s.houses["Harrow"]["purse"]), 1507 + 5)
+	var lord := float(s.metrics["lord_gold"])
+	HouseContract.pay_in(data, s, MapManors.crown(s), 7)
+	assert_eq(float(s.metrics["lord_gold"]), lord + 7.0)
+	var houses_before := s.houses.duplicate(true)
+	HouseContract.pay_in(data, s, "Nowhere", 9)
+	assert_eq(HouseContract.pay_out(data, s, "Nowhere", 9), 0)
+	assert_eq(s.houses, houses_before, "a house outside the realm has no purse")

@@ -176,6 +176,9 @@ msgstr "敌军进入其领地而国王的军团不在"
 msgid "house.reason.withheld"
 msgstr "扣留了 {gold} 金币的税（对王室的好感 {regard}）"
 
+msgid "order.refused.house_cannot_pay"
+msgstr "{house} 家付不起 {price} 金币的庄园价款"
+
 msgid "opinion.tie.feels"
 msgstr "{character}（{tie}，{sentiment_signed}）：{reason}"
 

@@ -5940,6 +5940,9 @@ msgstr "The {pool} stock holds only {have} gold of goods"
 msgid "order.refused.governor_not_councillor"
 msgstr "Only a councillor can govern {flow}"
 
+msgid "order.refused.house_cannot_pay"
+msgstr "House {house} cannot pay {price} gold for the manor"
+
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} must be a whole metre coordinate"
 

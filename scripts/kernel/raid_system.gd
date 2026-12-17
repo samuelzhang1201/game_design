@@ -296,12 +296,14 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 
 
 ## The crown's ledger line for the take (Ruling 4): the lord's purse the whole
-## take when the crown controls the manor's province, else the treasury its
-## crown_share_permille of it, on the host's running sum there. {gold, purse}.
+## take when the crown holds the manor, else the treasury its
+## crown_share_permille of it, on the host's running sum there; the rest comes
+## out of the purse of the house that holds the manor. {gold, purse}.
 static func _debit(repo: DataRepository, state: GameState, h: String, cell: int, before: int, take: int) -> Dictionary:
 	var path := "metrics.lord_gold"
 	var gold := take
-	if not MapManors.crown_controls(repo, state, MapManors.province_of(repo, cell, state)):
+	var crowns := MapManors.is_crowns(repo, state, cell)
+	if not crowns:
 		path = "metrics.treasury"
 		var share := int(repo.bal("crown_share_permille"))
 		@warning_ignore("integer_division")  # whole gold on the running sum
@@ -309,6 +311,8 @@ static func _debit(repo: DataRepository, state: GameState, h: String, cell: int,
 	if gold > 0:
 		WorldLedger.apply(repo, state, path, -float(gold),
 			Msg.make("world.reason.raided", {"host": SiegeSystem.host_label(repo, h), "manor": cell}), "raid")
+	if not crowns:
+		HouseContract.pay_out(repo, state, MapManors.owner_of(repo, state, cell), take - gold)
 	return {"gold": gold, "purse": path.trim_prefix("metrics.")}
 
 

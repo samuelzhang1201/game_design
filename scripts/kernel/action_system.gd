@@ -426,6 +426,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 						else Msg.make("outcome.manor.joins_house", {"manor": cell, "province": into, "house": holder, "family": seller})})
 			else:
 				_apply(state, effects, "lord_gold", -price, Msg.make("outcome.manor.bought", {"manor": cell, "family": seller}))
+				HouseContract.pay_in(data, state, seller, int(price))
 				MapManors.set_owner(data, state, cell, MapManors.crown(state),
 					Msg.make("manor.reason.bought", {"family": seller, "gold": int(price)}))
 				effects.append({"metric": "manor", "delta": 1.0,
@@ -444,6 +445,7 @@ func execute(req: ActionRequest, state: GameState) -> Dictionary:
 			var buyer := MapManors.default_owner(data, state, cell)
 			var price := MapManors.sell_price_of(data, state, cell)
 			_apply(state, effects, "lord_gold", price, Msg.make("outcome.manor.sold", {"manor": cell, "family": buyer}))
+			HouseContract.pay_out(data, state, buyer, int(price))
 			MapManors.set_owner(data, state, cell, buyer, Msg.make("manor.reason.sold", {"family": buyer, "gold": int(price)}))
 			effects.append({"metric": "manor", "delta": -1.0,
 				"reason": Msg.make("outcome.manor.passed", {"manor": cell, "family": buyer})})
