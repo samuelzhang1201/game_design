@@ -164,8 +164,7 @@ func _roster() -> void:
 	for reg: Dictionary in ctx.regiments():
 		var code := String(reg["regiment_code"])
 		var piece := _piece_of(code)
-		if piece.is_empty():
-			continue
+		if piece.is_empty(): continue
 		Map3DUnitDress.sync(ctx.repo, piece, reg, realm_flags, national_standard)  # standard, tunics
 		live[code] = true
 		if not _shown_xz.has(code):
@@ -246,8 +245,7 @@ func step(delta: float) -> bool:
 	var moved := false
 	for code: String in _pieces:
 		var node: Node3D = _pieces[code]["node"]
-		if not _shown_xz.has(code) or code.begins_with(Sighting.GHOST_CODE):
-			continue  # a ghost stands where it was last known
+		if not _shown_xz.has(code) or code.begins_with(Sighting.GHOST_CODE): continue  # a ghost stands where it was last known
 		if _pieces[code].get("layout", "") == "physical_groups":
 			if BattleGroupsView.tick(_pieces[code], delta):  # its figures walk to their battle points
 				_place(code, _pieces[code])
@@ -459,8 +457,7 @@ func _sync_scouts() -> void:
 					or not (_pieces[code]["node"] as Node3D).visible:
 				continue
 			var shape := Sighting.scout_shape(ctx.repo, st, code)
-			if shape.is_empty():
-				continue
+			if shape.is_empty(): continue
 			wanted[code] = {"at": _shown_xz[code], "yaw": float(_yaw.get(code, 0.0)),
 				"r_m": shape["r_m"], "arc_deg": shape["arc_deg"]}
 	_scouts.sync(self, ctx.height_at, ctx.repo, ctx.meta, wanted,
@@ -477,8 +474,7 @@ func _sync_battle_signals() -> void:
 	var resized := false
 	for code: String in _pieces:
 		var piece: Dictionary = _pieces[code]
-		if piece.get("layout", "") != "physical_groups":
-			continue
+		if piece.get("layout", "") != "physical_groups": continue
 		var dimensions := [piece["height_m"], piece["extent"]]
 		if piece.get("signal_dimensions", dimensions) != dimensions:
 			unchanged.erase(code)
