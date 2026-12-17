@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ArtTable" format=3]
+
+[ext_resource type="Script" uid="uid://rxtlmpvmfekl" path="res://scripts/common/art/art_table.gd" id="1_table"]
+[ext_resource type="AudioStream" path="res://assets/audio/units/march_road.wav" id="2_road"]
+[ext_resource type="AudioStream" path="res://assets/audio/units/march_grass.wav" id="3_grass"]
+[ext_resource type="AudioStream" path="res://assets/audio/units/march_earth.wav" id="4_earth"]
+[ext_resource type="AudioStream" path="res://assets/audio/units/march_rock.wav" id="5_rock"]
+[ext_resource type="AudioStream" path="res://assets/audio/units/march_mud.wav" id="6_mud"]
+[ext_resource type="AudioStream" path="res://assets/audio/units/march_snow.wav" id="7_snow"]
+
+[resource]
+script = ExtResource("1_table")
+art = Dictionary[String, Resource]({
+"EARTH": ExtResource("4_earth"),
+"GRASS": ExtResource("3_grass"),
+"MUD": ExtResource("6_mud"),
+"ROAD": ExtResource("2_road"),
+"ROCK": ExtResource("5_rock"),
+"SNOW": ExtResource("7_snow")
+})
