@@ -51,3 +51,5 @@ BATTLE_TASK,gold:-1:the marshal prepares a unit task warrant,1,Each new task pay
 BATTLE_TASK_CANCEL,gold:-1:the marshal prepares a unit task cancellation,1,Each new cancellation pays filing once plus a new courier when needed
 ARMY_TASK,gold:-1:the marshal prepares an area task warrant,1,"Each new area task pays filing once plus one courier fee per unit beyond the king command radius that no waiting courier already serves"
 ARMY_TASK_CANCEL,gold:-1:the marshal prepares an area task recall,1,"A recall is a new revision: filing once plus a courier fee per unit it must ride to"
+DUES_PRESS,gold:-2:the letter under the great seal,1,
+DUES_FORGIVE,gold:-2:the letter under the great seal,1,

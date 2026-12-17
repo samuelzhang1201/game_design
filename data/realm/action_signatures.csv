@@ -58,3 +58,5 @@ BATTLE_TASK,,0,5,0,0,0,the unit receives its primary task
 BATTLE_TASK_CANCEL,,0,5,0,0,0,the crown recalls a unit task
 ARMY_TASK,,0,5,0,0,0,the host is sent to search or strike an area
 ARMY_TASK_CANCEL,,0,5,0,0,0,the crown recalls an area task
+DUES_PRESS,,10,0,0,0,0,the crown's due is taken
+DUES_FORGIVE,,-10,0,0,0,0,the crown lets its due go

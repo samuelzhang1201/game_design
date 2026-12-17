@@ -167,6 +167,9 @@ msgstr "密探总管"
 msgid "council.seat.steward.label"
 msgstr "总管"
 
+msgid "house.reason.forgiven"
+msgstr "被免除 {gold} 金币的欠税"
+
 msgid "house.reason.pressed"
 msgstr "被催缴 {gold} 金币的欠税"
 
@@ -217,6 +220,21 @@ msgstr "傀儡"
 
 msgid "opinion.tie.type.rival"
 msgstr "对手"
+
+msgid "order.refused.house_purse_empty"
+msgstr "{house} 家的钱袋里已无金币可交"
+
+msgid "order.refused.no_such_house"
+msgstr "王国中没有这个家族：{house}"
+
+msgid "order.refused.nothing_owed"
+msgstr "{house} 家并不欠税"
+
+msgid "outcome.dues.forgiven"
+msgstr "王室免去了 {house} 家 {gold} 金币的欠税"
+
+msgid "outcome.dues.pressed"
+msgstr "{house} 家交纳了 {gold} 金币的税"
 
 msgid "ui.menu.caption_place"
 msgstr "{place}，{house}家族的治所"

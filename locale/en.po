@@ -4462,6 +4462,9 @@ msgstr "The {regiment} loses {lost} to {what}."
 msgid "hazard.trouble_on_the_road"
 msgstr "trouble on the road"
 
+msgid "house.reason.forgiven"
+msgstr "forgiven {gold} gold of unpaid dues"
+
 msgid "house.reason.pressed"
 msgstr "pressed for {gold} gold of unpaid dues"
 
@@ -5943,6 +5946,9 @@ msgstr "Only a councillor can govern {flow}"
 msgid "order.refused.house_cannot_pay"
 msgstr "House {house} cannot pay {price} gold for the manor"
 
+msgid "order.refused.house_purse_empty"
+msgstr "House {house} has nothing in its purse to give"
+
 msgid "order.refused.king_coord_not_whole"
 msgstr "{field} must be a whole metre coordinate"
 
@@ -6079,6 +6085,9 @@ msgstr "No such regiment: {code}"
 msgid "order.refused.no_stance"
 msgstr "No such stance: {stance}"
 
+msgid "order.refused.no_such_house"
+msgstr "No such house in the realm: {house}"
+
 msgid "order.refused.no_supply_point"
 msgstr "{regiment} has no supply point"
 
@@ -6099,6 +6108,9 @@ msgstr "That is no town of the realm"
 
 msgid "order.refused.not_yours"
 msgstr "{regiment} is not yours to command"
+
+msgid "order.refused.nothing_owed"
+msgstr "House {house} owes no dues"
 
 msgid "order.refused.off_map"
 msgstr "That is off the map"
@@ -6899,6 +6911,12 @@ msgid "outcome.decree.couriers"
 msgid_plural "outcome.decree.couriers"
 msgstr[0] "{n} courier rides with the decree on {law}"
 msgstr[1] "{n} couriers ride with the decree on {law}"
+
+msgid "outcome.dues.forgiven"
+msgstr "The crown strikes {gold} gold from House {house}'s dues"
+
+msgid "outcome.dues.pressed"
+msgstr "House {house} pays {gold} gold of its dues"
 
 msgid "outcome.event_changed_law"
 msgstr "an event changed the law"

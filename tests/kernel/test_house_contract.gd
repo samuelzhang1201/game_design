@@ -125,3 +125,43 @@ func test_pay_in_seeds_a_house_with_no_record_and_the_crown_gets_lord_gold() -> 
 	HouseContract.pay_in(data, s, "Nowhere", 9)
 	assert_eq(HouseContract.pay_out(data, s, "Nowhere", 9), 0)
 	assert_eq(s.houses, houses_before, "a house outside the realm has no purse")
+
+func test_find_ignores_case_and_a_leading_house() -> void:
+	assert_eq(HouseContract.find(data, s, "house harrow"), "Harrow")
+	assert_eq(HouseContract.find(data, s, " HARROW "), "Harrow")
+	assert_eq(HouseContract.find(data, s, "Nobody"), "")
+	assert_eq(HouseContract.find(data, s, MapManors.crown(s)), "")
+
+func test_press_takes_what_the_purse_holds() -> void:
+	var sys := ActionSystem.new(data)
+	s.houses["Harrow"]["unpaid"] = 90
+	s.houses["Harrow"]["purse"] = 60
+	var gold: float = s.metrics["treasury"]
+	var req := ActionRequest.make("DUES_PRESS", {"house": "house harrow"})
+	assert_eq(sys.validate(req, s), Msg.ok())
+	sys.execute(req, s)
+	assert_eq([int(s.houses["Harrow"]["purse"]), int(s.houses["Harrow"]["unpaid"]), int(s.houses["Harrow"]["memory"])], [0, 30, -10])
+	assert_eq(s.metrics["treasury"], gold + 60.0 - 2.0)
+
+func test_forgive_strikes_the_debt_out() -> void:
+	var sys := ActionSystem.new(data)
+	s.houses["Harrow"]["unpaid"] = 90
+	sys.execute(ActionRequest.make("DUES_FORGIVE", {"house": "Harrow"}), s)
+	assert_eq([int(s.houses["Harrow"]["unpaid"]), int(s.houses["Harrow"]["memory"])], [0, 8])
+
+func test_what_cannot_be_pressed() -> void:
+	var sys := ActionSystem.new(data)
+	for c: Array in [["Nobody", 90, 50, "order.refused.no_such_house"], [MapManors.crown(s), 90, 50, "order.refused.no_such_house"],
+			["Harrow", 0, 50, "order.refused.nothing_owed"], ["Harrow", 90, 0, "order.refused.house_purse_empty"]]:
+		s.houses["Harrow"]["unpaid"] = c[1]
+		s.houses["Harrow"]["purse"] = c[2]
+		assert_eq(Msg.key_of(sys.validate(ActionRequest.make("DUES_PRESS", {"house": c[0]}), s)), c[3])
+
+func test_forgive_is_refused_only_for_no_house_or_no_debt() -> void:
+	var sys := ActionSystem.new(data)
+	s.houses["Harrow"]["unpaid"] = 90
+	s.houses["Harrow"]["purse"] = 0
+	assert_eq(sys.validate(ActionRequest.make("DUES_FORGIVE", {"house": "Harrow"}), s), Msg.ok())
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("DUES_FORGIVE", {"house": "Nobody"}), s)), "order.refused.no_such_house")
+	s.houses["Harrow"]["unpaid"] = 0
+	assert_eq(Msg.key_of(sys.validate(ActionRequest.make("DUES_FORGIVE", {"house": "Harrow"}), s)), "order.refused.nothing_owed")

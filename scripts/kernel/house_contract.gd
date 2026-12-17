@@ -114,6 +114,39 @@ static func pay_out(repo: DataRepository, state: GameState, family: String, gold
 	state.houses[family]["purse"] = int(state.houses[family]["purse"]) - took
 	return took
 
+## The house of the realm that `text` names, ignoring case, spaces and a
+## leading "House "; "" when none (the crown's own house is none).
+static func find(repo: DataRepository, state: GameState, text: String) -> String:
+	var want := text.strip_edges().to_lower().trim_prefix("house ").strip_edges()
+	for family: String in houses(repo, state):
+		if family.to_lower() == want:
+			return family
+	return ""
+
+## The king presses a house: it hands over what its purse holds of its unpaid
+## dues; the rest stays owed. Its memory falls by house_memory_press. Returns
+## the gold taken.
+static func press(repo: DataRepository, state: GameState, family: String) -> int:
+	ensure(repo, state)
+	var h: Dictionary = state.houses[family]
+	var gold := mini(int(h["unpaid"]), int(h["purse"]))
+	h["purse"] = int(h["purse"]) - gold
+	h["unpaid"] = int(h["unpaid"]) - gold
+	remember(repo, state, family, int(repo.bal("house_memory_press")),
+		Msg.make("house.reason.pressed", {"gold": gold}))
+	return gold
+
+## The king forgives a house its unpaid dues. Its memory rises by
+## house_memory_forgive. Returns the gold struck out.
+static func forgive(repo: DataRepository, state: GameState, family: String) -> int:
+	ensure(repo, state)
+	var h: Dictionary = state.houses[family]
+	var gold := int(h["unpaid"])
+	h["unpaid"] = 0
+	remember(repo, state, family, int(repo.bal("house_memory_forgive")),
+		Msg.make("house.reason.forgiven", {"gold": gold}))
+	return gold
+
 ## What a house of the realm holds; 0 for a family without a record.
 static func purse_of(state: GameState, family: String) -> int:
 	return int((state.houses.get(family, {}) as Dictionary).get("purse", 0))
