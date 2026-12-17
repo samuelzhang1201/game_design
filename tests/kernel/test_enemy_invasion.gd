@@ -172,7 +172,7 @@ func test_scout_report_names_a_credible_estimate() -> void:
 		assert_true(int(facts["foe_troops"]["lo"]) <= men and men <= int(facts["foe_troops"]["hi"]),
 			"men %d within the estimate" % men)
 		assert_lt(int(facts["foe_troops"]["lo"]), int(facts["foe_troops"]["hi"]), "an estimate, never the exact roll")
-		assert_eq(String(facts["foe_troops"]["label"]),
+		assert_eq(Words.text(repo, s, facts["foe_troops"]["label"]),
 			String((repo.intel_facts["foe_troops"] as Dictionary)["label"]), "labelled by intel_facts.csv")
 	# a spy far from every foe reports none
 	var home := MapManors.home_province(repo, s)

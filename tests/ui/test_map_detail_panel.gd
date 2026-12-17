@@ -674,7 +674,7 @@ func test_the_longest_chief_good_row_fits_the_left_column() -> void:
 	var card := MapCards.manor_card(session.kernel.data, session.kernel.state, cell)
 	var found := false
 	for row: Dictionary in card["intel"]:
-		if String(row["label"]).ends_with(" a month") or String(row["label"]) == "Output":
+		if Words.text(session.kernel.data, session.kernel.state, row["label"]).ends_with(" a month"):
 			row["label"] = "%s a month" % longest
 			row["text"] = "≈ 10,000–20,000"
 			row["tag"] = "spy · Spring 30, Year 1"

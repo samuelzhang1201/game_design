@@ -810,6 +810,9 @@ msgstr "Sighted"
 msgid "card.field.slots"
 msgstr "Slots"
 
+msgid "card.field.stance"
+msgstr "Stance"
+
 msgid "card.field.stores_last"
 msgstr "Stores last"
 
@@ -1135,6 +1138,9 @@ msgstr "Weather here — {what}"
 
 msgid "card.tip.wound_return"
 msgstr "{count} wounded return to the ranks each month"
+
+msgid "card.weather_roads"
+msgstr "{weather} — {roads}"
 
 msgid "card.work"
 msgstr "{Building} ({days} days to go{artisans})"
@@ -3323,6 +3329,37 @@ msgstr "Extended line"
 msgid "data.formation.wedge.label"
 msgstr "Wedge"
 
+msgid "data.hazard_kind.avalanche.label"
+msgstr "avalanche"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.hazard_kind.disease.label"
+msgstr "plague"
+
+msgid "data.hazard_kind.eruption.label"
+msgstr "eruption"
+
+msgid "data.hazard_kind.fault.label"
+msgstr "fault line"
+
+msgid "data.hazard_kind.flood.label"
+msgstr "flood"
+
+msgid "data.hazard_kind.invasion.label"
+msgstr "raiders"
+
+msgid "data.hazard_kind.proselytism.label"
+msgstr "preaching"
+
+msgid "data.hazard_kind.raided.label"
+msgstr "raided land"
+
+msgid "data.hazard_kind.rebels.label"
+msgstr "rebels"
+
+msgid "data.hazard_kind.tsunami.label"
+msgstr "old tsunami"
+
 msgid "data.icon.archers.label"
 msgstr "Archers"
 
@@ -3965,6 +4002,46 @@ msgstr "Snow"
 
 msgid "data.icon.weather_snow.tooltip"
 msgstr "Snow: slow going on every road"
+
+msgid "data.intel_fact.foe_columns.label"
+msgstr "Enemy columns nearby"
+
+msgid "data.intel_fact.foe_losses.label"
+msgstr "Enemy losses"
+
+msgid "data.intel_fact.foe_troops.label"
+msgstr "Enemy men nearby"
+
+msgid "data.intel_fact.holder.label"
+msgstr "Held by"
+
+msgid "data.intel_fact.output.label"
+msgstr "Goods a month"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.intel_fact.people.label"
+msgstr "People"
+
+msgid "data.intel_fact.stance.label"
+msgstr "Stance"
+
+msgid "data.intel_fact.tax.label"
+msgstr "Tax a month"
+
+msgid "data.intel_fact.town_people.label"
+msgstr "Town people"
+
+msgid "data.intel_fact.troops_foreign.label"
+msgstr "Foreign troops nearby"
+
+msgid "data.intel_fact.troops_own.label"
+msgstr "Our troops nearby"
+
+msgid "data.intel_fact.wealth.label"
+msgstr "Wealth"
+
+msgid "data.intel_fact.worth.label"
+msgstr "Worth a month"
 
 msgid "data.kit.archers.cuirass.label"
 msgstr "Jack"
@@ -4780,6 +4857,34 @@ msgstr "a spring"
 
 msgid "data.war_mark.waterfalls.note"
 msgstr "a waterfall"
+
+msgid "data.weather.blizzard.label"
+msgstr "Blizzard"
+
+msgid "data.weather.blizzard.road_words"
+msgstr "the roads all but shut"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.weather.clear.label"
+msgstr "Clear"
+
+msgid "data.weather.mud.label"
+msgstr "Mud"
+
+msgid "data.weather.mud.road_words"
+msgstr "the roads are heavy going"
+
+msgid "data.weather.rain.label"
+msgstr "Rain"
+
+msgid "data.weather.rain.road_words"
+msgstr "the roads run slow"
+
+msgid "data.weather.snow.label"
+msgstr "Snow"
+
+msgid "data.weather.snow.road_words"
+msgstr "the roads are slow and cold"
 
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.ruler_favours"
@@ -5612,6 +5717,9 @@ msgstr "Decree"
 msgid "letter.label.enemy"
 msgstr "The enemy"
 
+msgid "letter.label.good_a_month"
+msgstr "{good} a month"
+
 msgid "letter.label.ground"
 msgstr "Ground"
 
@@ -5954,7 +6062,7 @@ msgid "news.courier.seat_lapsed"
 msgstr "Orders for {regiment} to take the seat lapsed: it no longer camps by the town."
 
 msgid "news.courier.slow"
-msgstr "The courier to {regiment} is held up by {weather}."
+msgstr "The courier to {regiment} is held up by {weather_lower}."
 
 msgid "news.courier.spy_fuse"
 msgstr "The spy sent to {place} never got there."
@@ -5970,7 +6078,7 @@ msgid "news.courier.spy_rides"
 msgstr "A spy rides for {place}."
 
 msgid "news.courier.spy_slow"
-msgstr "The spy riding for {place} is held up by {weather}."
+msgstr "The spy riding for {place} is held up by {weather_lower}."
 
 msgid "news.courier.stale"
 msgstr "Older orders to {regiment} came after newer ones and were set aside."
@@ -6027,7 +6135,7 @@ msgid "news.decree.set_aside_or_lost"
 msgstr "{count} couriers of the decree on {law_label} were set aside or lost."
 
 msgid "news.decree.slow"
-msgstr "The courier with the decree on {law_label} for {place} is held up by {weather}."
+msgstr "The courier with the decree on {law_label} for {place} is held up by {weather_lower}."
 
 msgid "news.decree.stale"
 msgstr "An older decree on {law_label} reached {place} after a newer one and was set aside."

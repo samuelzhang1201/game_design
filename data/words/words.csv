@@ -32,3 +32,6 @@ orders,battle_orders,kind,label,data.battle_order
 behaviors,battle_behaviors,task,label,data.battle_task
 parley_clauses,parley_clauses,clause,label,data.parley_clause
 prisoner_terms,prisoner_terms,kind,reason,data.prisoner_term
+weather,weather_kinds,kind,label|road_words,data.weather
+hazard_kinds,hazard_kinds,kind,label,data.hazard_kind
+intel_facts,intel_facts,key,label,data.intel_fact

@@ -90,9 +90,9 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 			if String(fields[i][0]) == "population":
 				fields.remove_at(i)
 		var facts: Array = [
-			["town_people", "People", true_pop],
-			["wealth", "Wealth", Intel.wealth_tier(repo, state, String(b["province_code"]))],
-			["stance", "Stance", Intel.stance_of(repo, owner)]]
+			["town_people", Msg.make("card.field.people"), true_pop],
+			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, String(b["province_code"]))],
+			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, owner)]]
 		card["intel"] = _intel_rows(repo, state, subj, facts)
 	if state != null and TownStores.is_realm_town(repo, state, code):
 		var held := TownStores.stock_of(state, code)
@@ -161,9 +161,9 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		var true_people := (int(urban) + int(rural)) if (urban != null and rural != null) \
 			else int(float(prov.get("population", 0)))
 		var facts: Array = [
-			["people", "People", true_people],
-			["wealth", "Wealth", Intel.wealth_tier(repo, state, code)],
-			["stance", "Stance", Intel.stance_of(repo, owner)]]
+			["people", Msg.make("card.field.people"), true_people],
+			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, code)],
+			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, owner)]]
 		card["intel"] = _intel_rows(repo, state, subj, facts)
 		return card
 	var towns: Array = []
@@ -210,9 +210,9 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 			if Hazards.known(repo, state, id) and Hazards.touches_province(repo, state, id, code):
 				var h: Dictionary = state.hazards[id]
 				var left := Hazards.months_left(state, id)
-				# the hazard's own label nests as it stands (a message once step 21e moves it)
+				var kind: Dictionary = Hazards.kind_of(repo, String(h["kind"]))
 				fields.append(["hazard", Msg.make("card.hazard", {"hazard": h["label"],
-					"hazard_kind": String(Hazards.kind_of(repo, String(h["kind"])).get("label", h["kind"])),
+					"hazard_kind": DataRepository.authored(kind, "label") if not kind.is_empty() else String(h["kind"]),
 					"left": Msg.make("card.lasting") if left < 0 else Msg.make("card.months_left", {"n": left})})])
 	if state != null:
 		for i in range(state.territory_log.size() - 1, -1, -1):
@@ -311,11 +311,11 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 		# the chief good's units, named, as a spy's report measures them (N1)
 		var made := SpySystem.chief_output(repo, state, cell, int(line["people"]), output_total)
 		var facts: Array = [
-			["people", "People", int(line["people"])],
-			["tax", "Tax", int(line["tax"])],
-			["output", String(made["label"]), int(made["units"])],
-			["wealth", "Wealth", Intel.wealth_tier(repo, state, province)],
-			["stance", "Stance", Intel.stance_of(repo, owner)]]
+			["people", Msg.make("card.field.people"), int(line["people"])],
+			["tax", Msg.make("card.field.tax"), int(line["tax"])],
+			["output", made["label"], int(made["units"])],
+			["wealth", Msg.make("card.field.wealth"), Intel.wealth_tier(repo, state, province)],
+			["stance", Msg.make("card.field.stance"), Intel.stance_of(repo, owner)]]
 		card["intel"] = _intel_rows(repo, state, subj, facts)
 		(card["actions"] as Array).append(MapObjects.spy_send_action(repo, state, center))
 		return card
@@ -491,7 +491,7 @@ static func _intel_rows(repo: DataRepository, state: GameState, subj: Dictionary
 		var tag: Variant = ""
 		if not String(got["column"]) in ["", "truth"]:
 			tag = Msg.make("intel.tag", {"source": got["source"], "date": CourierCard.date_of(int(got["day"]))})
-		rows.append({"label": String(f[1]), "text": got["text"], "tag": tag,
+		rows.append({"label": f[1], "text": got["text"], "tag": tag,
 			"column": String(got["column"])})
 	return rows
 
