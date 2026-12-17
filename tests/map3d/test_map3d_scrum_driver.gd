@@ -335,8 +335,8 @@ func test_a_walking_figure_keeps_its_way_through_small_pushes() -> void:
 	assert_true(scrum.aim(f, [foe], tune), "a long change re-aims at once")
 
 
-func test_a_knocked_figure_left_waiting_stands_back_up() -> void:
-	# final review: under the scrum a figure whose partner went mid-knock waited displaced for good
+func test_a_figure_left_waiting_in_its_close_in_stands_back() -> void:
+	# final review: under the scrum a figure whose partner went mid-turn waited displaced for good
 	var a := _piece(10, 0, 0, -1)
 	var b := _piece(10, 0, 8, 1)
 	var pieces := _fight({"A": a}, {"B": b})
@@ -345,11 +345,11 @@ func test_a_knocked_figure_left_waiting_stands_back_up() -> void:
 	var key: String = driver._pairs.keys()[0]
 	var x: Dictionary = driver._pairs[key]["figs"][0]
 	var foe_slot := int(driver._pairs[key]["figs"][1]["slot"])
-	(x["child"] as Dictionary)["knock_offset"] = Vector2(0.3, 0.0)  # struck an instant ago
+	(x["child"] as Dictionary)["close_offset"] = Vector2(0.3, 0.0)  # closed in on its turn
 	b["groups"] = (b["groups"] as Array).filter(func(g: Dictionary) -> bool: return int(g["slot"]) != foe_slot)
 	driver.run(Map3DDuelDriver.gather(ctx, pieces), DT, true, tune)
 	assert_true(driver.is_duelling(x["anim"]), "its foe gone, it waits in the scrum")
-	assert_false((x["child"] as Dictionary).has("knock_offset"), "and stands back up: no knock left on it")
+	assert_false((x["child"] as Dictionary).has("close_offset"), "and stands back: no close-in left on it")
 
 
 func test_a_wide_battle_fights_where_its_units_stand() -> void:

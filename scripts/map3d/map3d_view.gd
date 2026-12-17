@@ -246,7 +246,7 @@ func _load_world() -> bool:
 	_king.bind(_ctx)
 	apply_snapshot(_snapshot)
 	apply_battle_snapshot(_battle_snapshot)
-	_dust.bind(_ctx, _weather)  # the dust the columns raise
+	_dust.bind(_ctx, _weather); _units.hear(_dust.ground)  # the dust the columns raise, the ground their feet sound on
 	_couriers.bind(_ctx)
 	_sync_unit_mode()
 	_ctx.settle_ground()

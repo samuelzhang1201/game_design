@@ -2,7 +2,7 @@ class_name PlayClock
 extends RefCounted
 ## The play clock: the player's pacing, kept outside the
 ## kernel because the simulation never sees a second (invariant 2). It holds
-## the speed, the holds, the day's progress and the banked real seconds, and
+## the speed, the holds and the days banked toward the next one, and
 ## runs whole days by posting `advance_day` to the kernel (Session.run) — the
 ## one place the UI advances time. Each session owns one (`Session.clock`); GameRoot
 ## steps it each frame while time may run; what a finished day means for the
@@ -29,11 +29,11 @@ var __speed := 0
 var resume_speed: int:
 	get: return __resume_speed
 var __resume_speed := 1
-## The share of the current day already gone, 0..1 — the 3D map's sun reads
-## it (the light turns with the day). Presentation only.
+## The share of the current day already gone, 0..1: the bank itself. The 3D
+## map draws the marches, the couriers and the light from it, so a stop and a
+## change of speed leave it where it stands. Presentation only.
 var day_progress: float:
-	get: return __day_progress
-var __day_progress := 0.0
+	get: return clampf(__banked, 0.0, 1.0)
 ## Who holds the clock still ("ledger", "war_room", "recruitment",
 ## "battle_decision", "simulation_error"): while anyone does, nothing starts it.
 var __holders: Dictionary = {}
@@ -44,7 +44,9 @@ var __held_said := false
 ## Whether a battle decision is pending (the kernel's `decision` event).
 var __deciding := false
 
-## The real seconds banked toward the next day.
+## The days banked toward the next one: the share of the day already gone, and
+## more than 1 only while a long frame catches up. In days, not seconds, so a
+## change of speed changes only how fast it grows.
 var __banked := 0.0
 ## The couriers already said to set out (by id), in the reign `__said_state`.
 var __said_set_out := 0
@@ -56,11 +58,11 @@ const MAX_DAYS_PER_FRAME := 8
 func banked() -> float:
 	return __banked
 
-## Sets the banked seconds outright (tests driving a catch-up).
-func set_banked(seconds: float) -> void:
-	__banked = seconds
+## Sets the banked days outright (tests driving a catch-up).
+func set_banked(days: float) -> void:
+	__banked = days
 
-## A stop banks no time (final review M6): whatever was banked is forgotten.
+## The day starts again at its dawn, and nothing banked runs behind it.
 func forget_banked() -> void:
 	__banked = 0.0
 
@@ -72,20 +74,18 @@ func step(delta: float, may_run: Callable, on_day: Callable) -> void:
 	__say_couriers_setting_out()
 	var per_day := maxf(__session.kernel.data.bal("time_day_seconds") / float(__speed), 0.001)
 	if __session.kernel.state.day_resolution.is_empty():
-		__banked += delta
+		__banked += delta / per_day
 	var steps := 0
-	while (__banked >= per_day or not __session.kernel.state.day_resolution.is_empty()) and steps < MAX_DAYS_PER_FRAME \
+	while (__banked >= 1.0 or not __session.kernel.state.day_resolution.is_empty()) and steps < MAX_DAYS_PER_FRAME \
 			and __speed > 0 and may_run.call():
 		if __session.kernel.state.day_resolution.is_empty():
-			__banked -= per_day
+			__banked -= 1.0
 		steps += 1
 		var out: Dictionary = __session.run(&"advance_day")
 		if out["status"] != "complete":
-			__banked = 0.0
-			set_day_progress(0.0)
+			forget_banked()
 			break
 		on_day.call(out)
-	set_day_progress(clampf(__banked / per_day, 0.0, 1.0) if __session.kernel.state.day_resolution.is_empty() else 0.0)
 
 ## A courier sets out as the clock starts the day he rides (
 ## 收到命令-》游戏开始信使出发), so the news says so now — not at the day's
@@ -119,10 +119,10 @@ func set_speed(value: int) -> bool:
 	if __speed == value:
 		return true
 	__speed = value
-	if value == 0:
-		# A stop banks no time (final review M6).
+	if value == 0 and __banked >= 1.0:
+		# The day under way keeps its share; whole days a long frame banked
+		# would all run in a burst once play goes on.
 		forget_banked()
-		__day_progress = 0.0
 	speed_changed.emit(value)
 	return true
 
@@ -132,7 +132,7 @@ func set_resume_speed(value: int) -> void:
 		__resume_speed = value
 
 func set_day_progress(share: float) -> void:
-	__day_progress = clampf(share, 0.0, 1.0)
+	__banked = clampf(share, 0.0, 1.0)
 
 ## Holds the clock still (stopping it) on behalf of `who`. Letting go starts
 ## nothing; the player does.
@@ -163,11 +163,10 @@ func is_holding(who: String) -> bool:
 	return __holders.has(who)
 
 ## The kernel's `decision` event (through the session): a pending decision holds the
-## clock, none lets go; either way the bank and the day's share restart.
+## clock, none lets go; either way the day restarts at its dawn.
 func set_deciding(deciding: bool) -> void:
 	__deciding = deciding
 	forget_banked()
-	__day_progress = 0.0
 	if deciding:
 		hold("battle_decision")
 	else:
@@ -179,14 +178,13 @@ func set_deciding(deciding: bool) -> void:
 func decision_answered(reply: Dictionary) -> void:
 	if String(reply.get("status", "")) != "accepted":
 		return
-	__day_progress = 0.0
+	forget_banked()
 	set_speed(0)
 	if bool(reply.get("encounter", false)):
 		set_speed(__resume_speed)
 
 ## A new reign, a load or a restart: stopped, unheld, nothing banked.
 func reset() -> void:
-	__day_progress = 0.0
 	forget_banked()
 	set_speed(0)
 	release("", true)

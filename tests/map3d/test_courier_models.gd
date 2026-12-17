@@ -16,10 +16,19 @@ func test_every_courier_model_gallops_and_idles() -> void:
 		assert_ne(Map3DUnits.clip_named(anim, "GALLOP"), "", path)
 		assert_ne(Map3DUnits.clip_named(anim, "IDLE"), "", path)
 		assert_gt(float((repo.courier_art[kind] as Dictionary).get("stride_m", "0")), 0.0, kind)
-	# the gallop is timed by the stride, held within its rate range
+
+
+## The gallop covers the ground he crosses however fast the clock runs: every gait has the one ceiling,
+## balance's map3d_unit_anim_max, and the courier layer keeps none of its own.
+func test_a_couriers_hooves_keep_the_ground() -> void:
+	var repo := SuiteData.repo()
+	for kind: String in repo.courier_art:
+		var stride := float((repo.courier_art[kind] as Dictionary)["stride_m"])
+		var speed := stride * 12.0  # model metres a second: 12 loops of a one-second clip
+		assert_almost_eq(Map3DUnitRig.march_rate(repo, speed, 1.0, 1.0, stride), 12.0, 1e-3, kind)
 	var couriers := Map3DLayerCouriers.new()
 	autofree(couriers)
-	assert_gt(couriers.anim_max, couriers.anim_min)
+	assert_false("anim_max" in couriers, "a ceiling of his own lets him slide")
 
 
 func test_the_courier_models_are_within_budget() -> void:

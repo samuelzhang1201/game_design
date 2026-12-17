@@ -194,14 +194,17 @@ func test_ordinary_reinforcement_does_not_repeat_encounter_pause() -> void:
 	assert_eq(session.kernel.state.day, 11)
 	assert_true(session.kernel.query(&"pending_decision").is_empty())
 
-func test_manual_pause_discards_partial_day_time() -> void:
+func test_manual_pause_keeps_the_partial_day() -> void:
 	var root := _battle_root()
 	session.clock.set_speed(1)
-	root._process(7.9)
+	root._process(6.0)
 	ClockControls.toggle(session.clock)
-	assert_eq(root.play_clock().banked(), 0.0)
+	assert_eq(session.clock.day_progress, 0.75, "the pause holds the day where it stands")
+	root._process(40.0)
+	assert_eq(session.clock.day_progress, 0.75, "and no time passes under it")
 	ClockControls.toggle(session.clock)
-	root._process(0.1)
+	root._process(1.0)
+	assert_eq(session.clock.day_progress, 0.875, "the day runs on from there")
 	assert_true(session.kernel.state.day_resolution.is_empty())
 	assert_eq(session.clock.speed, 1)
 
