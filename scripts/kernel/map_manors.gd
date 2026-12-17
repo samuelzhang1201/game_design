@@ -528,25 +528,33 @@ static func people_of(repo: DataRepository, state: GameState, cell_id: int) -> i
 
 # ---- price ------------------------------------------------------------------------
 
-## How a house feels about the crown, -100..100: its council member's
-## opinion, else any character of the family's, else 0 (a house with no
-## voice at court is neither warm nor cold).
-static func house_opinion(_repo: DataRepository, state: GameState, family: String) -> int:
-	var voice := house_voice(state, family)
+## How a house feels about the crown, -100..100: its voice's opinion
+## (house_voice), 0 for a house with no voice at court (neither warm nor cold).
+static func house_opinion(repo: DataRepository, state: GameState, family: String) -> int:
+	var voice := house_voice(repo, state, family)
 	return 0 if voice == "" else state.characters[voice].opinion
 
-## The character whose opinion speaks for a house: its council member, else
-## the first character of the family's, "" without one.
-static func house_voice(state: GameState, family: String) -> String:
-	for seat in state.council:
-		var id := String(state.council[seat])
+## The character whose opinion speaks for a house, the same before and after
+## a load: its councillor (the seats in the order of the seats table), else its
+## first member in the order of the roles table, else its member with the
+## first id, "" without one. Nothing here depends on the order of
+## `state.council` or `state.characters`.
+static func house_voice(repo: DataRepository, state: GameState, family: String) -> String:
+	for seat: String in repo.seats:
+		var id := String(state.council.get(seat, ""))
 		var c: Character = state.characters.get(id, null)
 		if c != null and c.family_name == family:
 			return id
-	for id in state.characters:
-		if state.characters[id].family_name == family:
-			return String(id)
-	return ""
+	for role: Dictionary in repo.roles:
+		var id := String(role["id"])
+		var c: Character = state.characters.get(id, null)
+		if c != null and c.family_name == family:
+			return id
+	var first := ""
+	for id: String in state.characters:
+		if state.characters[id].family_name == family and (first == "" or id < first):
+			first = id
+	return first
 
 ## What a manor is worth before anyone's feelings: people, output, buildings,
 ## and the land — MANOR_SYSTEM.md §5. Every figure comes off the one integer

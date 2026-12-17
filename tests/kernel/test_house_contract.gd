@@ -259,3 +259,30 @@ func test_a_purse_is_a_word_until_reported() -> void:
 	assert_eq(int(fact["exact"]), int(s.houses["Harrow"]["purse"]))
 	assert_eq(int(known["day"]), int(letter["day"]))
 	assert_eq(known["column"], "truth")
+
+
+func _loaded() -> GameState:
+	return GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
+
+func test_the_same_member_speaks_for_a_house_before_and_after_a_load() -> void:
+	var back := _loaded()
+	for family: String in s.houses:
+		assert_eq(MapManors.house_voice(data, back, family), MapManors.house_voice(data, s, family), family)
+		assert_eq(MapManors.house_opinion(data, back, family), MapManors.house_opinion(data, s, family), family)
+	assert_eq(MapManors.house_voice(data, s, "O-kala"), "char_princess")
+	assert_eq(MapManors.house_opinion(data, s, "O-kala"), -5)
+
+func test_a_family_with_two_councillors_has_the_first_seat_speak_both_ways() -> void:
+	var seats: Array = data.seats.keys()
+	var a := Character.new()
+	a.id = "zz_a"
+	a.family_name = "Harrow"
+	var b := Character.new()
+	b.id = "aa_b"
+	b.family_name = "Harrow"
+	s.characters["zz_a"] = a
+	s.characters["aa_b"] = b
+	s.council[seats[1]] = "aa_b"
+	s.council[seats[0]] = "zz_a"
+	assert_eq(MapManors.house_voice(data, s, "Harrow"), "zz_a", "the first seat of the table")
+	assert_eq(MapManors.house_voice(data, _loaded(), "Harrow"), "zz_a")

@@ -144,8 +144,9 @@ sell   = round(value × manor_sell_ratio)
 ```
 
 `opinion` (−100..100) is the selling house's council member's opinion of the
-player when the family has a seat, else any character of the family's, else
-0 for a house with no voice at court (`MapManors.house_opinion`). So a house
+player when the family has a seat (the first seat of the seats table), else
+the family's first member in the roles table, else its member with the first
+id, else 0 for a house with no voice at court (`MapManors.house_opinion`). So a house
 at +100 asks the value itself and one at −100 up to `manor_markup_max` more —
 the same opinion system the council runs on, with no new ledger.
 
