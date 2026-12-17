@@ -32,12 +32,11 @@ the ARP add-on's handlers made every operator rebuild the rig's depsgraph.
 | SHOOT | ATTACK | yes | attack (draw, aim, release, reach back); a unit the engine has firing in battle (Map3DVolleys), each loosing a drawn arrow at its release (`contact` ATTACK 0.8088, frame 55 of 68) |
 | DRAW | DRAW | no | — |
 | RUN | SPRINT | yes | — |
-| HIT, HIT_2, HIT_3 | same | no | — |
+| HIT, HIT_2, HIT_3 | same | no | struck, by a blow or an arrow; HIT and HIT_3 are authored (`tools/units3d/soldier_arp/README.md`, "Hit reactions") |
 | DODGE, DODGE_L, DODGE_R | same | no | — |
 | DEATH | DEATH | no | — |
 
-The archers have no `duel` row (`army_art.csv`), so the hit, dodge and death clips ship for a battle hook still
-to come. PIVOT_RIGHT / PIVOT_LEFT are appended after the export (below).
+`army_art.csv` `duel` names the HIT clips and DEATH; the dodges ship unplayed. PIVOT_RIGHT / PIVOT_LEFT are appended after the export (below).
 
 ## Install
 

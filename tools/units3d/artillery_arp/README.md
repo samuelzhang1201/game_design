@@ -66,7 +66,7 @@ double shell (no hole with back faces culled, six views); the part count's drop 
 | ATTACK | 124 | no | match to the vent, steps back, the shot, back to the ready |
 | ATTACK_2 | 136 | no | the wary one: a hand over his ear |
 | ATTACK_3 | 158 | no | the old hand: blows the match bright, peers after the shot |
-| HIT | 44 | no | struck, a step to catch himself |
+| HIT | 44 | no | struck by an arrow: a step to catch himself |
 | DEATH | 69 | no | falls where he stands; the linstock drops |
 | PIVOT_RIGHT / PIVOT_LEFT | 120 | no | the turn in place: he heaves the breech round and steps; the wheels roll, left against right |
 
@@ -149,8 +149,9 @@ pieces abreast at four phases of each clip, the infantry beside the STANDBY row,
   and firing, but on the MARCH the muzzle behind is at the gunner's heels (0.06 m at stature 1 with every figure on its
   slot; a taller figure, or the lag spring's trail of up to 0.18 m, overlaps it).
 - `chains` ATTACK:ATTACK;ATTACK_2;ATTACK_3 (`Map3DClipChain`): each gunner plays the shot clips by turns with a
-  GARRISON pause between. `duel` DEATH:DEATH only: a lost crew plays DEATH and its gun fades with it, and with no
-  STRIKE or HIT the guns are never gathered into the mixed fight (HIT ships unplayed). No `contact`: a `contact`
+  GARRISON pause between. `duel` HIT:HIT|DEATH:DEATH: an arrow that lands plays HIT (`Map3DVolleys`), a lost
+  crew plays DEATH and its gun fades with it. No `contact`: without HIT's share the guns are never gathered into the
+  mixed fight (`Map3DDuel.duels`), and a `contact`
   ATTACK share is the archers' release and would loose arrows (`Map3DVolleys`).
 - Walking, it wheels with its road as every piece does. Standing, it has no PIVOT clip to step round with
   (`Map3DUnitTurn.pivot`), so the block turns at the Units node's `turn_deg_per_s`.

@@ -108,3 +108,16 @@ The militiaman is another skeleton (`RIG` `mil_rig`) whose skirt holds the passi
 (`HELD`, `NUDGE`; `tools/units3d/militia_arp/README.md`); `pivot.bake` takes his `rig`.
 
 `test_pivot_mapping.py` re-audits the committed solve and re-bakes the installed GLB byte for byte, per arm.
+
+## Hit reactions (the foot arms)
+
+The map moves no struck figure: the HIT clip is the whole reaction, so each of an arm's three must read at the
+battle's zoom and give ground only by stepping. One of the three is the Mixamo capture that snaps the trunk back
+(HIT_3; the archers' HIT_2); the other two are authored by `hit_clips.py` on the arm's Auto-Rig Pro source:
+**fold** (doubled over, two short steps back and forward again: HIT_2; the archers' HIT) and **wrench** (thrown
+over to his right, the right foot out to catch him: HIT; the archers' HIT_3). The capture each replaces stays in the
+source as `<clip>_mocap`. Clips run 37 frames with the blow on the second, so their `contact` share is 2/37.
+
+`game_export.py` then writes them with the rest. To put only them into an installed model, whose PIVOT pair a whole
+export would drop, export to a scratch ROOT and run `hit_transplant.py SHIPPED.glb EXPORT.glb HIT HIT_2`.
+`tests/map3d/test_map3d_duel_data.gd` checks every arm that can be struck. The king's is `../royal_install/hit_clip.py`.

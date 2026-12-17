@@ -3,7 +3,7 @@ extends GutTest
 ## 2026-12-05: 骑兵近身战斗…动作单一没有变化…被击中时就是模型僵硬的移动一下): its
 ## `duel` row names five strikes, two parries and three hit reactions, all in the
 ## installed model, so it pairs and strikes, a blow it takes is answered with a
-## BLOCK or a HIT clip (never the bare knock-back), and two riders strike by turns.
+## BLOCK or a HIT clip (never a frozen stand), and two riders strike by turns.
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
@@ -11,7 +11,7 @@ const FOOT := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
 const TUNE := {"steal": 0.0, "double": 0.0, "hit": 0.5, "rest_min": 0.2, "rest_max": 0.2,
 	"reach_h": 30.0, "close_h": 0.6, "step_max_h": 1.0, "chain_lo": 0.1, "chain_hi": 0.2, "open_max": 0.0,
 	"fall_hold": 2.0, "fall_fade": 1.5,
-	"hitstop": 0.0, "knock_h": 0.15, "knock_out": 0.12, "knock_back": 0.35, "block_knock": 0.4, "near_m": 1000.0}
+	"hitstop": 0.0, "close_back": 0.35, "near_m": 1000.0}
 const DT := 0.05
 const RIDER_STRIKES := ["ATTACK", "ATTACK_CLEAVE", "ATTACK_ARC", "ATTACK_THRUST", "ATTACK_CHOP"]
 const RIDER_BLOCKS := ["BLOCK", "BLOCK_2"]
@@ -99,7 +99,7 @@ func test_rider_and_foot_strike_by_turns() -> void:
 	assert_true(foot.has("HIT") or foot.has("BLOCK"), "and takes the rider's blows")
 	assert_true((out["impacts"] as Array).any(func(i: Dictionary) -> bool: return is_same(i["struck"], a[0])),
 		"a blow on the rider lands")
-	assert_true(_replied(rider), "and he answers it with a parry or a hit reaction, not the bare knock-back")
+	assert_true(_replied(rider), "and he answers it with a parry or a hit reaction")
 
 
 func test_two_riders_strike_by_turns() -> void:
