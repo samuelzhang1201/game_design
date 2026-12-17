@@ -135,7 +135,7 @@ func label(kind: String) -> String:
 			return Words.say(null, null, "ui.settings.music_on") if __music_on else Words.say(null, null, "ui.settings.music_off")
 		"quality":
 			var s := quality()
-			return Words.say(null, null, "ui.settings.graphics", {"tier": s.capitalize() if s != Map3DQuality.AUTO else Words.say(null, null, "ui.settings.auto")})
+			return Words.say(null, null, "ui.settings.graphics", {"tier": Words.word("ui.settings.quality", s) if s != Map3DQuality.AUTO else Words.say(null, null, "ui.settings.auto")})
 		"language":
 			return Words.say(null, null, "ui.settings.language", {"name": Words.say(null, null, "ui.settings.language_name")})
 		"frame_cap":

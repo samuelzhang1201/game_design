@@ -135,10 +135,10 @@ func step(delta: float) -> void:
 
 static func entry(snapshot: Dictionary, repo: DataRepository, state: GameState) -> Dictionary:
 	var king: Dictionary = snapshot.get("king", {})
-	var lines: Array = [String(king.get("travel_state", "stationary")).capitalize()]
+	var lines: Array = [Words.word("card.king.travel", String(king.get("travel_state", "stationary")))]
 	var follow := String(king.get("follow_code", ""))
 	if follow != "":
-		lines.append("With " + Words.text(repo, state, MapObjects.label_of(repo, {"kind": "army", "code": follow}, state)))
+		lines.append(Words.say(repo, state, "card.king.with", {"who": MapObjects.label_of(repo, {"kind": "army", "code": follow}, state)}))
 	var route: Array = king.get("route", [])
 	if not route.is_empty():
 		lines.append(Words.say(repo, state, "ui.king.on_road", {"n": route.size()}))

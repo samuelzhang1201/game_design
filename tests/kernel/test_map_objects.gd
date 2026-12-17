@@ -271,7 +271,7 @@ func test_a_regiment_card_shows_its_state() -> void:
 	assert_string_contains(supply_tip, "it carries %d days" % ArmyStores.carry_of(session.kernel.data, s.regiments[code]))
 	assert_eq(text["army_training"], Words.text(session.kernel.data, s, ArmySystem.training_grade(session.kernel.data, int(s.regiments[code]["training"]))))
 	assert_true(text["army_strength"] in ["Strong", "Average", "Weak"])
-	assert_eq(text["army_terrain"], ArmyTerrain.terrain_label(session.kernel.data, r))
+	assert_eq(text["army_terrain"], Words.text(session.kernel.data, s, ArmyTerrain.terrain_label(session.kernel.data, r)))
 	# No number leaks for the hidden values.
 	assert_false(text["army_training"].is_valid_int())
 

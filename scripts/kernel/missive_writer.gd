@@ -24,7 +24,7 @@ static func receipt(repo: DataRepository, state: GameState, c: Dictionary, said:
 		facts.append(MissiveLog.exact("morale", Msg.make("letter.label.morale"), int(st["morale"])))
 		facts.append(MissiveLog.exact("supplies", Msg.make("letter.label.supplies"), int(st["supplies"])))
 		facts.append(MissiveLog.exact("wounded", Msg.make("letter.label.wounded"), ArmySystem.wounded_count(repo, state, code)))
-		facts.append(MissiveLog.words("ground", Msg.make("letter.label.ground"), ArmyTerrain.terrain_of(repo, reg, state).capitalize()))
+		facts.append(MissiveLog.words("ground", Msg.make("letter.label.ground"), ArmyTerrain.word(ArmyTerrain.terrain_of(repo, reg, state))))
 		facts.append(MissiveLog.words("weather", Msg.make("letter.label.weather"),
 			Weather.label_of(repo, Weather.at(repo, state, at, state.absolute_day()))))
 	# the crown's own orders received: ground truth
@@ -347,7 +347,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 				var text: Variant = receipt_row.get("reason", "")
 				for effect: Dictionary in receipt_row.get("effects", []):
 					if effect.has("metric"):
-						text = Msg.make("letter.battle_event.metric", {"text": text, "metric": String(effect.metric).capitalize(), "delta_signed": int(effect.get("delta", 0))})
+						text = Msg.make("letter.battle_event.metric", {"text": text, "metric": __metric_word(repo, String(effect.metric)), "delta_signed": int(effect.get("delta", 0))})
 				facts.append(MissiveLog.words(String(e.token), StorySource.title_of(repo, String(e.event_id), Msg.make("letter.label.battlefield_decision")), text))
 			"start":
 				facts.append(MissiveLog.words("start@%d" % id, Msg.make("letter.label.contact"), letter_words("battle_start",
@@ -603,7 +603,7 @@ static func _round_facts(repo: DataRepository, state: GameState, e: Dictionary, 
 	var span := SpySystem.estimate(repo, foe_men, int(repo.bal("battle_foe_estimate_quality")), 0,
 		int((repo.intel_facts.get("foe_losses", {}) as Dictionary).get("round_to", 1)))
 	facts.append(MissiveLog.words("round@%d.%d" % [id, n], Msg.make("letter.label.battle_day", {"day": n}), letter_words("battle_round", {
-		"round": n, "place": place, "tier": String(e["tier"]).replace("_", " "),
+		"round": n, "place": place, "tier": BattleSystem.outcome_word(repo, String(e["tier"])),
 		"ours": _battle_names(repo, ours), "theirs": _battle_names(repo, theirs),
 		"own_dead": own[0], "own_wounded": own[1], "foe_lo": int(span[0]), "foe_hi": int(span[1])})))
 	var codes: Array = results.keys()
@@ -664,3 +664,10 @@ static func _battle_names(repo: DataRepository, codes: Array) -> String:
 	if labels.size() <= 1:
 		return "" if labels.is_empty() else String(labels[0])
 	return ", ".join(labels.slice(0, labels.size() - 1)) + " and " + String(labels[labels.size() - 1])
+
+
+## What a battle choice moved: a regiment's morale or supplies, or a metric of the realm.
+static func __metric_word(repo: DataRepository, metric: String) -> Variant:
+	if metric in ["morale", "supplies"]:
+		return Msg.make("letter.label." + metric)
+	return WorldLedger.label_of(repo, "metrics." + metric)

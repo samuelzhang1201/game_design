@@ -155,7 +155,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		# the metres alone; the supply multiplier is the tooltip's (AR-4: no ×1.0 on the card)
 		stats.append(MapCards.stat_row("army_height", "%s m" % grouped(metres),
 			Msg.make("card.tip.height", {
-				"metres": metres, "tier": String(tier["tier"]), "times": "%.1f" % mult,
+				"metres": metres, "tier_lower": ArmyTerrain.word(String(tier["tier"])), "times": "%.1f" % mult,
 				"pct": int(repo.bal("army_height_bonus_permille_per_100m")) / 10,
 				"cap": int(repo.bal("army_height_bonus_cap_permille")) / 10})))
 		var use := ArmyStores.supply_use(repo, r, state)

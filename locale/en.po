@@ -140,7 +140,7 @@ msgid "army.personnel.awaiting_noble"
 msgstr "Awaiting a qualified existing noble identity after reorganization"
 
 msgid "army.personnel.battle_round"
-msgstr "{outcome} at {place}, battle day {day}; attacker {attacker}, defender {defender}"
+msgstr "{outcome} at {place}, battle day {day}; attacker {attacker_lower}, defender {defender_lower}"
 
 msgid "army.personnel.desertion"
 msgstr "Desertion into civilian life: {regiment}"
@@ -262,6 +262,36 @@ msgstr "search travel is waiting"
 
 msgid "army.task.task_reached"
 msgstr "the {kind} task reached the unit (revision {revision})"
+
+msgid "army.terrain.desert"
+msgstr "Desert"
+
+msgid "army.terrain.forest"
+msgstr "Forest"
+
+msgid "army.terrain.hills"
+msgstr "Hills"
+
+msgid "army.terrain.jungle"
+msgstr "Jungle"
+
+msgid "army.terrain.marsh"
+msgstr "Marsh"
+
+msgid "army.terrain.mountains"
+msgstr "Mountains"
+
+msgid "army.terrain.peak"
+msgstr "Peak"
+
+msgid "army.terrain.plains"
+msgstr "Plains"
+
+msgid "army.terrain.sea"
+msgstr "Sea"
+
+msgid "army.terrain.tundra"
+msgstr "Tundra"
 
 msgid "army.warrant.battle_ended"
 msgstr "Battle ended: {end}"
@@ -397,6 +427,21 @@ msgstr "If accepted, surrender all surviving troops and their equipment. Rejecti
 #. a battle's words (BattlePresentation; I18N step 21c)
 msgid "battle.field_officers"
 msgstr "The field officers"
+
+msgid "battle.outcome.attacker_checked"
+msgstr "attacker checked"
+
+msgid "battle.outcome.attacker_routed"
+msgstr "attacker routed"
+
+msgid "battle.outcome.defender_checked"
+msgstr "defender checked"
+
+msgid "battle.outcome.defender_routed"
+msgstr "defender routed"
+
+msgid "battle.outcome.stalemate"
+msgstr "stalemate"
 
 msgid "battle.prisoner.holding"
 msgstr "The holding regiment"
@@ -567,6 +612,9 @@ msgstr "the {works} of {place} at {integrity}/1000"
 msgid "battle.refused.commander_unavailable"
 msgstr "The nominated battlefield commander is unavailable or absent"
 
+msgid "battle.report.ended"
+msgstr "The battle ended"
+
 msgid "battle.report.event"
 msgstr "Battlefield event"
 
@@ -600,6 +648,21 @@ msgstr "Battlefield decision"
 
 msgid "battle.title.report"
 msgstr "Battlefield report"
+
+msgid "battle.warrant_status.delivered"
+msgstr "Delivered"
+
+msgid "battle.warrant_status.invalid"
+msgstr "Invalid"
+
+msgid "battle.warrant_status.pending"
+msgstr "Pending"
+
+msgid "battle.warrant_status.refused"
+msgstr "Refused"
+
+msgid "battle.warrant_status.unreported"
+msgstr "Unreported"
 
 msgid "calendar.season.autumn"
 msgstr "autumn"
@@ -861,6 +924,9 @@ msgstr "{gold} gold a month"
 msgid "card.hazard"
 msgstr "{hazard} ({hazard_kind}, {left})"
 
+msgid "card.height_line"
+msgstr "{terrain} {metres} m"
+
 msgid "card.holding"
 msgstr "{who} {count}"
 
@@ -872,6 +938,24 @@ msgstr "{count}, all {who}'s"
 
 msgid "card.house"
 msgstr "House {house}"
+
+msgid "card.king.travel.following"
+msgstr "Following"
+
+msgid "card.king.travel.rendezvous"
+msgstr "Rendezvous"
+
+msgid "card.king.travel.safe_departure"
+msgstr "Safe departure"
+
+msgid "card.king.travel.stationary"
+msgstr "Stationary"
+
+msgid "card.king.travel.travelling"
+msgstr "Travelling"
+
+msgid "card.king.with"
+msgstr "With {who}"
 
 msgid "card.kingdom.capital"
 msgstr "Capital: {town}"
@@ -907,7 +991,10 @@ msgid "card.landmark.below"
 msgstr "{metres} m below the land around — −{pct}% fighting up out of it"
 
 msgid "card.landmark.garrison"
-msgstr "Garrison: supplies ×{times} ({tier})"
+msgstr "Garrison: supplies ×{times} ({tier_lower})"
+
+msgid "card.landmark.ground"
+msgstr "{metres} m · {terrain} · {biome}"
 
 msgid "card.lasting"
 msgstr "lasting"
@@ -1062,7 +1149,7 @@ msgid "card.tip.headcount"
 msgstr "Headcount — {value}"
 
 msgid "card.tip.height"
-msgstr "Height — {metres} m, {tier}: supplies are used ×{times} here. In a fight each 100 m above the foe is +{pct}% (at most +{cap}%), and below it as much less"
+msgstr "Height — {metres} m, {tier_lower}: supplies are used ×{times} here. In a fight each 100 m above the foe is +{pct}% (at most +{cap}%), and below it as much less"
 
 msgid "card.tip.held_by"
 msgstr "Held by — {who}"
@@ -2249,7 +2336,10 @@ msgid "court.effect_reason"
 msgstr "{what} {num}: {reason}"
 
 msgid "court.effect_what.attribute"
-msgstr "{character} {attribute}"
+msgstr "{character} {attribute_lower}"
+
+msgid "court.effect_what.field"
+msgstr "{field_lower}"
 
 msgid "court.effect_what.opinion"
 msgstr "{character} opinion"
@@ -6084,12 +6174,21 @@ msgstr "Permitted tactics"
 msgid "data.parley_clause.wounded_evacuation.label"
 msgstr "Wounded evacuation"
 
+msgid "data.prisoner_term.exchange.label"
+msgstr "Exchange"
+
 msgid "data.prisoner_term.exchange.reason"
 msgstr "The family welcomes the fulfilled exchange and return to civilian life."
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.prisoner_term.ransom.label"
+msgstr "Ransom"
+
 msgid "data.prisoner_term.ransom.reason"
 msgstr "The family welcomes the fulfilled ransom and return to civilian life."
+
+msgid "data.prisoner_term.release.label"
+msgstr "Release"
 
 msgid "data.prisoner_term.release.reason"
 msgstr "The family thanks the captor for release and forgone ransom."
@@ -6505,6 +6604,151 @@ msgstr "Snow"
 
 msgid "data.weather.snow.road_words"
 msgstr "the roads are slow and cold"
+
+msgid "data.world_field.attribute___health.label"
+msgstr "Health"
+
+msgid "data.world_field.attribute___influence.label"
+msgstr "Influence"
+
+msgid "data.world_field.attribute___prestige.label"
+msgstr "Prestige"
+
+msgid "data.world_field.attribute___wealth.label"
+msgstr "Wealth"
+
+msgid "data.world_field.economy_burgs___product.label"
+msgstr "Town product"
+
+msgid "data.world_field.economy_burgs___treasury.label"
+msgstr "Town treasury"
+
+msgid "data.world_field.economy_kingdoms___poll_tax.label"
+msgstr "Poll tax"
+
+msgid "data.world_field.economy_kingdoms___rural_population.label"
+msgstr "Rural population"
+
+msgid "data.world_field.economy_kingdoms___sales_tax.label"
+msgstr "Sales tax"
+
+msgid "data.world_field.economy_kingdoms___treasury.label"
+msgstr "Treasury"
+
+msgid "data.world_field.economy_kingdoms___urban_population.label"
+msgstr "Urban population"
+
+msgid "data.world_field.economy_kingdoms_player_realm_civil.label"
+msgstr "Civil goods"
+
+msgid "data.world_field.economy_kingdoms_player_realm_poll_tax.label"
+msgstr "Poll tax"
+
+msgid "data.world_field.economy_kingdoms_player_realm_sales_tax.label"
+msgstr "Sales tax"
+
+msgid "data.world_field.economy_kingdoms_player_realm_strategic.label"
+msgstr "Strategic goods"
+
+msgid "data.world_field.economy_kingdoms_player_realm_treasury.label"
+msgstr "Treasury"
+
+msgid "data.world_field.economy_provinces___rural_population.label"
+msgstr "Rural population"
+
+msgid "data.world_field.economy_provinces___urban_population.label"
+msgstr "Urban population"
+
+msgid "data.world_field.metrics_admin_capacity.label"
+msgstr "Admin capacity"
+
+msgid "data.world_field.metrics_army_quality.label"
+msgstr "Army quality"
+
+msgid "data.world_field.metrics_church_opinion.label"
+msgstr "Church opinion"
+
+msgid "data.world_field.metrics_civil.label"
+msgstr "Civil goods"
+
+msgid "data.world_field.metrics_grain.label"
+msgstr "Civil goods"
+
+msgid "data.world_field.metrics_grain_ration.label"
+msgstr "Grain rationing"
+
+msgid "data.world_field.metrics_legitimacy.label"
+msgstr "Legitimacy"
+
+msgid "data.world_field.metrics_lord_gold.label"
+msgstr "Your gold"
+
+msgid "data.world_field.metrics_peasant_contentment.label"
+msgstr "Peasant contentment"
+
+msgid "data.world_field.metrics_road_income_bonus.label"
+msgstr "Road income"
+
+msgid "data.world_field.metrics_strategic.label"
+msgstr "Strategic goods"
+
+msgid "data.world_field.metrics_tariff_rate.label"
+msgstr "Tariff rate"
+
+msgid "data.world_field.metrics_tax_income.label"
+msgstr "Tax income"
+
+msgid "data.world_field.metrics_tax_rate.label"
+msgstr "Tax rate"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.world_field.metrics_treasury.label"
+msgstr "Treasury"
+
+msgid "data.world_field.metrics_unrest.label"
+msgstr "Unrest"
+
+msgid "data.world_field.military_kingdoms___alert.label"
+msgstr "Alert"
+
+msgid "data.world_field.military_kingdoms___archers.label"
+msgstr "Archers"
+
+msgid "data.world_field.military_kingdoms___artillery.label"
+msgstr "Artillery"
+
+msgid "data.world_field.military_kingdoms___axemen.label"
+msgstr "Axemen"
+
+msgid "data.world_field.military_kingdoms___cavalry.label"
+msgstr "Cavalry"
+
+msgid "data.world_field.military_kingdoms___fleet.label"
+msgstr "Fleet"
+
+msgid "data.world_field.military_kingdoms___heavy_infantry.label"
+msgstr "Heavy infantry"
+
+msgid "data.world_field.military_kingdoms___infantry.label"
+msgstr "Infantry"
+
+msgid "data.world_field.military_kingdoms___militia.label"
+msgstr "Militia"
+
+msgid "data.world_field.opinion__.label"
+msgstr "Opinion of the ruler"
+
+msgid "data.world_field.political_diplomacy___stance.label"
+msgstr "Stance"
+
+msgid "data.world_field.political_provinces___kingdom_code.label"
+msgstr "Owner"
+
+msgid "data.world_field.society_religions___rural_population.label"
+msgstr "Rural faithful"
+
+msgid "data.world_field.society_religions___urban_population.label"
+msgstr "Urban faithful"
 
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.cavalry_upkeep"
@@ -9154,6 +9398,27 @@ msgstr "The frozen prisoner holder is no longer available."
 msgid "prisoner.ransom_too_high"
 msgstr "The ransom exceeds the frozen asking price or current funds."
 
+msgid "prisoner.status.accepted"
+msgstr "Accepted"
+
+msgid "prisoner.status.failed"
+msgstr "Failed"
+
+msgid "prisoner.status.fulfilled"
+msgstr "Fulfilled"
+
+msgid "prisoner.status.fulfilling"
+msgstr "Fulfilling"
+
+msgid "prisoner.status.proposed"
+msgstr "Proposed"
+
+msgid "prisoner.status.rejected"
+msgstr "Rejected"
+
+msgid "prisoner.status.unconfirmed"
+msgstr "Unconfirmed"
+
 msgid "prisoner.terms_accepted"
 msgstr "The lawful prisoner terms are accepted."
 
@@ -9309,7 +9574,7 @@ msgid "ui.battle.unit_unknown"
 msgstr "{who} — {commander}\nPersonnel, morale and supplies unknown; awaiting a report."
 
 msgid "ui.battle.warrant"
-msgstr "{kind}: {status}; {gold} gold reserved. {why}"
+msgstr "{kind}: {status_lower}; {gold} gold reserved. {why}"
 
 msgid "ui.court.cannot"
 msgstr "The council cannot: {why}"
@@ -9347,6 +9612,9 @@ msgstr "{name} (piety {piety})"
 
 msgid "ui.info.church_opinion"
 msgstr "Church opinion"
+
+msgid "ui.info.crown"
+msgstr "Crown"
 
 msgid "ui.info.preacher_line"
 msgstr "{name} ({opinion})"
@@ -9842,6 +10110,9 @@ msgstr "Promise not to fight: indefinitely."
 
 msgid "ui.prisoner.promise_until"
 msgstr "Promise not to fight through {date}."
+
+msgid "ui.prisoner.proposal_item"
+msgstr "{kind} — {gold} gold ({status})"
 
 msgid "ui.prisoner.recorded"
 msgstr "Request recorded."
@@ -10829,6 +11100,18 @@ msgstr "Music: Off"
 msgid "ui.settings.music_on"
 msgstr "Music: On"
 
+msgid "ui.settings.quality.high"
+msgstr "High"
+
+msgid "ui.settings.quality.low"
+msgstr "Low"
+
+msgid "ui.settings.quality.medium"
+msgstr "Medium"
+
+msgid "ui.settings.quality.ultra"
+msgstr "Ultra"
+
 msgid "ui.settings.unlimited"
 msgstr "Unlimited"
 
@@ -11230,7 +11513,7 @@ msgid "war.folio.hazard_toll"
 msgstr "{pct}% to the {hazard}"
 
 msgid "war.folio.height"
-msgstr "{metres} m, {tier}"
+msgstr "{metres} m, {tier_lower}"
 
 msgid "war.folio.holds_against"
 msgstr "holds against {items}"
@@ -11521,7 +11804,7 @@ msgid "war.plan.attacks"
 msgstr "Attacks as {men} (×{times})"
 
 msgid "war.plan.defends"
-msgstr "Defends as {men} (×{times} {terrain})"
+msgstr "Defends as {men} (×{times} {terrain_lower})"
 
 msgid "war.plan.from_above"
 msgstr "It attacks from {metres} m above (×{times})"

@@ -58,7 +58,9 @@ func show_view(view: Dictionary) -> void:
 	var previous := _proposal_id()
 	%Proposal.clear()
 	for proposal: Dictionary in view.get("proposals", []):
-		%Proposal.add_item("%s — %s gold (%s)" % [String(proposal.get("kind", "")).capitalize(), UiPalette.format_int(int(proposal.get("request", {}).get("money", 0))), String(proposal.get("status", "proposed")).capitalize()])
+		%Proposal.add_item(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.proposal_item", {
+			"kind": _kind_label(String(proposal.get("kind", ""))), "gold": UiPalette.format_int(int(proposal.get("request", {}).get("money", 0))),
+			"status": Words.word("prisoner.status", String(proposal.get("status", "proposed")))}))
 		%Proposal.set_item_metadata(%Proposal.item_count - 1, proposal)
 		if String(proposal.get("id", "")) == previous: %Proposal.select(%Proposal.item_count - 1)
 	_proposal_selected(%Proposal.selected)
@@ -161,7 +163,7 @@ func _proposal_selected(_index: int) -> void:
 		%ProposalDetails.text = Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.no_proposals")
 		return
 	var request: Dictionary = proposal.get("request", {})
-	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.agreed_price", {"status": status.capitalize(), "gold": UiPalette.format_int(int(request.get("money", 0)))}), Words.text(session.kernel.data, session.kernel.state, request.get("reason", ""))]
+	var lines: PackedStringArray = [Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.agreed_price", {"status": Words.word("prisoner.status", status), "gold": UiPalette.format_int(int(request.get("money", 0)))}), Words.text(session.kernel.data, session.kernel.state, request.get("reason", ""))]
 	if status == "fulfilling": lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.riding"))
 	if status in ["rejected", "failed", "unconfirmed"]: lines.append(Words.text(session.kernel.data, session.kernel.state, proposal.get("reason", Words.say(session.kernel.data, session.kernel.state, "ui.prisoner.not_fulfilled"))))
 	for party: String in required:
@@ -191,3 +193,8 @@ func show_result(result: Dictionary) -> void:
 
 static func _people(count: int) -> String:
 	return Words.say(null, null, "ui.prisoner.people", {"n": count, "count": UiPalette.format_int(count)})
+
+## A proposal's kind by its authored label (prisoner_terms.csv).
+func _kind_label(kind: String) -> String:
+	var terms: Dictionary = session.kernel.data.prisoner_terms
+	return Words.data_line(session.kernel.data, terms[kind], "label") if terms.has(kind) else kind

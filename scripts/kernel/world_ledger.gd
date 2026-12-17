@@ -40,6 +40,12 @@ static func schema_for(data: DataRepository, path: String) -> Dictionary:
 	data.schema_cache[path] = row
 	return row
 
+## A field's authored name (world_schema.csv), the field's code for a path no row governs.
+static func label_of(data: DataRepository, path: String) -> Variant:
+	var label: Variant = DataRepository.authored(schema_for(data, path), "label")
+	return label if not Msg.is_blank(label) else path.get_slice(SEP, path.get_slice_count(SEP) - 1).replace("_", " ")
+
+
 static func _match_schema(data: DataRepository, path: String) -> Dictionary:
 	var parts := resolve(data, path).split(SEP)
 	var best: Dictionary = {}
