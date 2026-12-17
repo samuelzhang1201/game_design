@@ -178,7 +178,7 @@ func test_an_event_law_change_prints_its_ledger_line() -> void:
 	var was := int(LawSystem.decreed(repo, s, "tariff_rate"))
 	engine.events._fire("ev_07", s)
 	var res := engine.events.apply_choice("tariff", s)
-	var line := Words.text(repo, s, OrderPipeline.describe_effects(res["effects"], s))
+	var line := Words.text(repo, s, OrderPipeline.describe_effects(res["effects"], repo))
 	assert_string_contains(line, "Tariff rate %d → %d" % [was, was + 1])
 	assert_string_contains(line, String(res["label"]))
 

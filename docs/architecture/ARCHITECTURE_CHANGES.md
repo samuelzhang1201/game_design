@@ -3587,3 +3587,24 @@ Not mirrored, because nothing shows them: the `label` of `claim_types.csv`, `dev
   results for a mirrored row, are messages: word them with `Words.text`.
 - `RelationshipGraph.describe_for` is gone: word `ties_for`.
 - `words.csv` has a sixth column, `ops`.
+
+## Per-language text 14 — the codes a screen showed as words
+
+**Date:** 2026-12-17. Issue #596 (step 3k).
+
+| Before | After |
+|---|---|
+| a terrain and a height tier: the code capitalised in the kernel and on the map | `army.terrain.*` (`ArmyTerrain.word`) |
+| a battle round's outcome: the code with its underscores removed | `battle.outcome.*` (`BattleSystem.outcome_word`); the sides' orders by their mirrored labels |
+| the realm's fields in an order's ledger line and a battle choice's effects: parts of the path | `world_schema.csv`'s `label`, mirrored (`data.world_field.*`, `WorldLedger.label_of`) |
+| a warrant's and a proposal's status, the king's travel, the graphics quality, a letter's column on the war room's ink: the code capitalised | `battle.warrant_status.*`, `prisoner.status.*`, `card.king.travel.*`, `ui.settings.quality.*`, `ui.missive.column.*` |
+| a proposal's and a settlement's kind, a battle choice in the report: the code capitalised | `prisoner_terms.csv`'s and `battle_event_choices.csv`'s mirrored labels |
+
+The English follows the authored labels, so a few lines read otherwise than the code did:
+`metrics.grain` is "civil goods", a realm's population line no longer opens with the
+path's "kingdoms".
+
+### Breaking changes for anyone with work in progress
+
+- `OrderPipeline.describe_effects(effects, data)` takes the repository, not the state.
+- `ArmyTerrain.terrain_label` always returns a message.

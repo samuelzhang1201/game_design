@@ -98,7 +98,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 				spread = float(int(f["hi"]) - int(f["lo"])) / maxf(float(f["hi"]), 1.0)
 				text = "%s ≈ %s–%s" % [Words.text(repo, state, f["label"]), WarRoom.group(int(f["lo"])), WarRoom.group(int(f["hi"]))]
 				break
-		text += " · " + String(m["column"]).capitalize() + " · " + CourierCard.date_of(int(m["day"]))
+		text += " · " + Words.word("ui.missive.column", String(m["column"])) + " · " + CourierCard.date_of(int(m["day"]))
 		(out["spies"] as Array).append({"at": (at - r.position) * k,
 			"radius": repo.bal("war_intel_spy_ring_px") * (1.0 + spread * repo.bal("war_intel_spy_spread_k")), "text": text})
 	return out

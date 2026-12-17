@@ -89,6 +89,7 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## under one is named by its code, which the data's completeness test below
 ## checks, not by a literal.
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
+	"army.terrain.", "battle.outcome.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
 const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story)"
@@ -359,6 +360,20 @@ func test_every_code_word_is_in_the_table() -> void:
 	for row: Dictionary in repo.relationships:
 		want.append("opinion.tie.type." + String(row["rel_type"]))
 	want.append("opinion.tie.type." + RelationshipGraph.MET)
+	for terrain: String in repo.army_terrain_biomes.values():
+		want.append("army.terrain." + terrain)
+	for row: Dictionary in repo.army_height_supply:
+		want.append("army.terrain." + String(row["tier"]))
+	for row: Dictionary in repo.battle_outcomes:
+		want.append("battle.outcome." + String(row["tier"]))
+	for status: String in ["pending", "delivered", "invalid", "refused", "unreported"]:
+		want.append("battle.warrant_status." + status)
+	for status: String in ["proposed", "accepted", "rejected", "fulfilling", "fulfilled", "failed", "unconfirmed"]:
+		want.append("prisoner.status." + status)
+	for travel: String in ["stationary", "travelling", "rendezvous", "following", "safe_departure"]:
+		want.append("card.king.travel." + travel)
+	for tier: String in repo.graphics_quality:
+		want.append("ui.settings.quality." + tier)
 	for tab: String in ["economy", "politics", "military"]:
 		want.append("law.page_" + tab)
 	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:

@@ -296,7 +296,7 @@ static func _ground(repo: DataRepository, state: GameState, code: String, reg: D
 	var terrain := ArmyTerrain.terrain_of(repo, reg, state)
 	rows.append(_row(Msg.make("war.folio.label.ground"), ArmyTerrain.terrain_label(repo, reg, state)))
 	var tier := ArmyTerrain.height_tier(repo, reg, state)
-	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier": String(tier["tier"])})))
+	rows.append(_row(Msg.make("war.folio.label.height"), Msg.make("war.folio.height", {"metres": ArmyTerrain.elevation_of(repo, reg, state), "tier_lower": ArmyTerrain.word(String(tier["tier"]))})))
 	rows.append(_row(Msg.make("war.folio.label.supplies_used"), "×%.1f" % (float(int(tier["supply_permille"])) / 1000.0)))
 	for a: Dictionary in arms_of(repo, code):
 		var t: Dictionary = repo.army_terrain.get("%s|%s" % [terrain, String(a["arm"])], {})

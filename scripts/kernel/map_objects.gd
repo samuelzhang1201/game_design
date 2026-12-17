@@ -152,9 +152,10 @@ static func landmark_lines(repo: DataRepository, state: GameState, cell: int) ->
 	@warning_ignore("integer_division")  # whole percent from per-mille
 	var pct := (ArmyTerrain.height_factor(repo, absi(edge)) - 1000) / 10
 	var out: Array = []   # a String or a message each; the panel words them
-	out.append("%d m · %s · %s" % [Elevation.metres_of_cell(repo, cell), String(tier["tier"]).capitalize(), biome])
+	out.append(Msg.make("card.landmark.ground", {"metres": Elevation.metres_of_cell(repo, cell),
+		"terrain": ArmyTerrain.word(String(tier["tier"])), "biome": biome}))
 	out.append(landmark_where_line(where, holder))
-	out.append(Msg.make("card.landmark.garrison", {"times": "%.1f" % mult, "tier": String(tier["tier"])}))
+	out.append(Msg.make("card.landmark.garrison", {"times": "%.1f" % mult, "tier_lower": ArmyTerrain.word(String(tier["tier"]))}))
 	if edge >= 0:
 		out.append(Msg.make("card.landmark.above", {"metres": edge, "pct": pct}))
 	else:

@@ -210,7 +210,7 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 	out["events"] = []
 	for row: Dictionary in record.get("events", []):
 		if row.has("event_id") and row.get("side", "") == side:
-			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "receipt": row.get("receipt", {}).duplicate(true)})
+			out.events.append({"event_id": row.event_id, "title": StorySource.title_of(repo, String(row.event_id), Msg.make("battle.report.event")), "day": row.get("day", 0), "selected": row.get("selected", ""), "choice": _choice_label(repo, row), "receipt": row.get("receipt", {}).duplicate(true)})
 		elif row.get("kind", "") == "end":
 			out.events.append({"kind": "end", "why": row.get("why", ""), "winner": row.get("winner", "")})
 	out["prisoners"] = []
@@ -226,3 +226,11 @@ static func for_realm(repo: DataRepository, record: Dictionary, realm: String) -
 		if row.get("unit_code", "") in own_codes: out.supplies.append(row.duplicate(true))
 	out["family_changes"] = record.get("family_changes", []).duplicate(true)
 	return out
+
+
+## The label of the choice a battle event was answered with, "" for one not answered.
+static func _choice_label(repo: DataRepository, event: Dictionary) -> Variant:
+	for row: Dictionary in repo.battle_event_choices:
+		if row["event_id"] == event["event_id"] and row["choice_id"] == event.get("selected", ""):
+			return DataRepository.authored(row, "label")
+	return ""
