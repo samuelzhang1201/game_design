@@ -2264,6 +2264,157 @@ msgstr "{items}"
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
 
+msgid "data.action.army_garrison.label"
+msgstr "Halt a regiment where it stands"
+
+msgid "data.action.army_march.label"
+msgstr "Send a regiment to march"
+
+msgid "data.action.army_recruit.label"
+msgstr "Recruit and equip a unit"
+
+msgid "data.action.army_seat.label"
+msgstr "Put a unit into its town's seat"
+
+msgid "data.action.army_stance.label"
+msgstr "Set a regiment's battle stance"
+
+msgid "data.action.army_task.label"
+msgstr "Send units on an area task"
+
+msgid "data.action.army_task_cancel.label"
+msgstr "Recall an area task"
+
+msgid "data.action.battle_formation.label"
+msgstr "Change a battlefield formation"
+
+msgid "data.action.battle_order.label"
+msgstr "Issue a battlefield warrant"
+
+msgid "data.action.battle_task.label"
+msgstr "Assign a unit task"
+
+msgid "data.action.battle_task_cancel.label"
+msgstr "Cancel a unit task"
+
+msgid "data.action.build_economic.label"
+msgstr "Commission a public work"
+
+msgid "data.action.character_confide.label"
+msgstr "Confide in a courtier"
+
+msgid "data.action.character_investigate.label"
+msgstr "Investigate a courtier"
+
+msgid "data.action.character_punish.label"
+msgstr "Punish a courtier"
+
+msgid "data.action.character_reward.label"
+msgstr "Reward a courtier"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.action.council_consult.label"
+msgstr "Ask the council for advice"
+
+msgid "data.action.council_debate_rule.label"
+msgstr "Rule on a council dispute"
+
+msgid "data.action.court_marriage.label"
+msgstr "Arrange a marriage at court"
+
+msgid "data.action.faction_negotiate.label"
+msgstr "Negotiate with a faction"
+
+msgid "data.action.faction_split.label"
+msgstr "Buy off part of a faction"
+
+msgid "data.action.goods_buy.label"
+msgstr "Buy goods"
+
+msgid "data.action.goods_sell.label"
+msgstr "Sell goods"
+
+msgid "data.action.governor_set.label"
+msgstr "Give a flow to a councillor"
+
+msgid "data.action.guard_adjust.label"
+msgstr "Adjust your personal guard"
+
+msgid "data.action.king_follow.label"
+msgstr "Join a regiment"
+
+msgid "data.action.king_move.label"
+msgstr "Move the king"
+
+msgid "data.action.king_safe_departure.label"
+msgstr "Withdraw the king safely"
+
+msgid "data.action.law_set.label"
+msgstr "Decree a law"
+
+msgid "data.action.ledger_audit.label"
+msgstr "Audit a flow"
+
+msgid "data.action.levy_raise.label"
+msgstr "Train the standing army"
+
+msgid "data.action.manor_build.label"
+msgstr "Build on a manor"
+
+msgid "data.action.manor_buy.label"
+msgstr "Buy a manor"
+
+msgid "data.action.manor_demolish.label"
+msgstr "Pull down a building"
+
+msgid "data.action.manor_focus.label"
+msgstr "Set a manor's chief good"
+
+msgid "data.action.manor_rush.label"
+msgstr "Hurry a work on a manor"
+
+msgid "data.action.manor_seize.label"
+msgstr "Seize a manor by force"
+
+msgid "data.action.manor_sell.label"
+msgstr "Sell a manor"
+
+msgid "data.action.prisoner_propose.label"
+msgstr "Propose a prisoner disposition"
+
+msgid "data.action.prisoner_respond.label"
+msgstr "Respond to a prisoner proposal"
+
+msgid "data.action.prisoner_settle.label"
+msgstr "Fulfill a prisoner agreement"
+
+msgid "data.action.recruit_courtier.label"
+msgstr "Recruit someone to court"
+
+msgid "data.action.seat_unlock.label"
+msgstr "Establish a new council seat"
+
+msgid "data.action.spy_mission.label"
+msgstr "Send out the whisperers"
+
+msgid "data.action.spy_send.label"
+msgstr "Send a spy"
+
+msgid "data.action.supply_carry_set.label"
+msgstr "Set how many days a regiment carries"
+
+msgid "data.action.supply_point_clear.label"
+msgstr "Withdraw a regiment's supply point"
+
+msgid "data.action.supply_point_set.label"
+msgstr "Give a regiment a supply point"
+
+msgid "data.action.trade_route_set.label"
+msgstr "Open or close a trade route"
+
+msgid "data.action.workshop_rate.label"
+msgstr "Set a war workshop's rate"
+
 msgid "data.army_order.army_march.hint"
 msgstr "Then click where on the map to send it"
 
@@ -4738,6 +4889,67 @@ msgstr "War workshops"
 msgid "data.ledger_type.workshop.label_one"
 msgstr "War workshop"
 
+msgid "data.location.ashvale_parlor.label"
+msgstr "Ashvale Parlor"
+
+msgid "data.location.ashvale_parlor.notes"
+msgstr "Where the nobility trades favors over wine."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.location.council_chamber.label"
+msgstr "Council Chamber"
+
+msgid "data.location.council_chamber.notes"
+msgstr "Where the council convenes; the default scene of a reign."
+
+msgid "data.location.envoy_wing.label"
+msgstr "Envoys' Wing"
+
+msgid "data.location.envoy_wing.notes"
+msgstr "Foreign ambassadors kept close enough to watch."
+
+msgid "data.location.guildhall.label"
+msgstr "The Guildhall"
+
+msgid "data.location.guildhall.notes"
+msgstr "Ledgers, looms, and guild politics."
+
+msgid "data.location.high_street.label"
+msgstr "The High Street"
+
+msgid "data.location.high_street.notes"
+msgstr "The crowd's voice — sermons and ballads."
+
+msgid "data.location.malvern_study.label"
+msgstr "Malvern's Study"
+
+msgid "data.location.malvern_study.notes"
+msgstr "The old kingmaker receives few visitors now."
+
+msgid "data.location.mustering_field.label"
+msgstr "The Mustering Field"
+
+msgid "data.location.mustering_field.notes"
+msgstr "Where Princess Nora drills with the levies."
+
+msgid "data.location.royal_apartments.label"
+msgstr "Falconspire Keep"
+
+msgid "data.location.royal_apartments.notes"
+msgstr "The royal family's home above the court."
+
+msgid "data.location.tomas_manor.label"
+msgstr "Duke Tomas's Manor"
+
+msgid "data.location.tomas_manor.notes"
+msgstr "Your half-brother's court within your capital."
+
+msgid "data.location.war_room.label"
+msgstr "War Room"
+
+msgid "data.location.war_room.notes"
+msgstr "Maps, musters, and the men who read them."
+
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.manor_section.holding.label"
 msgstr "The Holding"
@@ -4783,6 +4995,10 @@ msgstr "The family welcomes the fulfilled ransom and return to civilian life."
 msgid "data.prisoner_term.release.reason"
 msgstr "The family thanks the captor for release and forgone ransom."
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.region.crown_district.label"
+msgstr "The Crown District"
+
 msgid "data.stance.evade.label"
 msgstr "Evade"
 
@@ -4792,6 +5008,148 @@ msgstr "Hold"
 
 msgid "data.stance.steady.label"
 msgstr "Steady"
+
+msgid "data.tier_effect.chivalry.1.adopt_permille.any.reason"
+msgstr "Chivalry tier 1: new things are adopted more dearly"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.archers.reason"
+msgstr "Chivalry tier 1: contempt for the archers"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.artillery.reason"
+msgstr "Chivalry tier 1: contempt for the artillery"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.cavalry.reason"
+msgstr "Chivalry tier 1: knightly drill and honour in the cavalry"
+
+msgid "data.tier_effect.chivalry.1.arm_power_permille.infantry.reason"
+msgstr "Chivalry tier 1: knightly drill and honour in the infantry"
+
+msgid "data.tier_effect.chivalry.1.cavalry_upkeep_permille.any.reason"
+msgstr "Chivalry tier 1: knights and warhorses cost more"
+
+msgid "data.tier_effect.chivalry.1.church_opinion.any.reason"
+msgstr "Chivalry tier 1: the church blesses the knights"
+
+msgid "data.tier_effect.chivalry.1.peasant_contentment.any.reason"
+msgstr "Chivalry tier 1: the old order comforts the people"
+
+msgid "data.tier_effect.chivalry.1.treasury.any.reason"
+msgstr "Chivalry tier 1: dues are collected in good faith"
+
+msgid "data.tier_effect.chivalry.2.adopt_permille.any.reason"
+msgstr "Chivalry tier 2: new things are adopted more dearly"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.archers.reason"
+msgstr "Chivalry tier 2: contempt for the archers"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.artillery.reason"
+msgstr "Chivalry tier 2: contempt for the artillery"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.cavalry.reason"
+msgstr "Chivalry tier 2: knightly drill and honour in the cavalry"
+
+msgid "data.tier_effect.chivalry.2.arm_power_permille.infantry.reason"
+msgstr "Chivalry tier 2: knightly drill and honour in the infantry"
+
+msgid "data.tier_effect.chivalry.2.cavalry_upkeep_permille.any.reason"
+msgstr "Chivalry tier 2: knights and warhorses cost more"
+
+msgid "data.tier_effect.chivalry.2.church_opinion.any.reason"
+msgstr "Chivalry tier 2: the church blesses the knights"
+
+msgid "data.tier_effect.chivalry.2.flag.honour_bound.reason"
+msgstr "Chivalry tier 2: the knights are honour bound"
+
+msgid "data.tier_effect.chivalry.2.peasant_contentment.any.reason"
+msgstr "Chivalry tier 2: the old order comforts the people"
+
+msgid "data.tier_effect.chivalry.2.treasury.any.reason"
+msgstr "Chivalry tier 2: dues are collected in good faith"
+
+msgid "data.tier_effect.chivalry.3.adopt_permille.any.reason"
+msgstr "Chivalry tier 3: new things are adopted more dearly"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.archers.reason"
+msgstr "Chivalry tier 3: contempt for the archers"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.artillery.reason"
+msgstr "Chivalry tier 3: contempt for the artillery"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.cavalry.reason"
+msgstr "Chivalry tier 3: knightly drill and honour in the cavalry"
+
+msgid "data.tier_effect.chivalry.3.arm_power_permille.infantry.reason"
+msgstr "Chivalry tier 3: knightly drill and honour in the infantry"
+
+msgid "data.tier_effect.chivalry.3.cavalry_upkeep_permille.any.reason"
+msgstr "Chivalry tier 3: knights and warhorses cost more"
+
+msgid "data.tier_effect.chivalry.3.church_opinion.any.reason"
+msgstr "Chivalry tier 3: the church blesses the knights"
+
+msgid "data.tier_effect.chivalry.3.peasant_contentment.any.reason"
+msgstr "Chivalry tier 3: the old order comforts the people"
+
+msgid "data.tier_effect.chivalry.3.treasury.any.reason"
+msgstr "Chivalry tier 3: dues are collected in good faith"
+
+msgid "data.tier_effect.renaissance.1.adopt_permille.any.reason"
+msgstr "Renaissance tier 1: new things are adopted more cheaply"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.tier_effect.renaissance.1.arm_power_permille.artillery.reason"
+msgstr "Renaissance tier 1: cannon founders and gunnery manuals"
+
+msgid "data.tier_effect.renaissance.1.church_opinion.any.reason"
+msgstr "Renaissance tier 1: new learning chafes the church"
+
+msgid "data.tier_effect.renaissance.1.peasant_contentment.any.reason"
+msgstr "Renaissance tier 1: the old customs are loosened"
+
+msgid "data.tier_effect.renaissance.1.treasury.any.reason"
+msgstr "Renaissance tier 1: a freer market fills the coffers"
+
+msgid "data.tier_effect.renaissance.1.unlock.bombard.reason"
+msgstr "Renaissance tier 1: the bombard is cast"
+
+msgid "data.tier_effect.renaissance.2.adopt_permille.any.reason"
+msgstr "Renaissance tier 2: new things are adopted more cheaply"
+
+msgid "data.tier_effect.renaissance.2.arm_power_permille.artillery.reason"
+msgstr "Renaissance tier 2: cannon founders and gunnery manuals"
+
+msgid "data.tier_effect.renaissance.2.church_opinion.any.reason"
+msgstr "Renaissance tier 2: new learning chafes the church"
+
+msgid "data.tier_effect.renaissance.2.peasant_contentment.any.reason"
+msgstr "Renaissance tier 2: the old customs are loosened"
+
+msgid "data.tier_effect.renaissance.2.treasury.any.reason"
+msgstr "Renaissance tier 2: a freer market fills the coffers"
+
+msgid "data.tier_effect.renaissance.2.unlock.arquebus.reason"
+msgstr "Renaissance tier 2: the arquebus is issued"
+
+msgid "data.tier_effect.renaissance.2.unrest.any.reason"
+msgstr "Renaissance tier 2: novelty unsettles the villages"
+
+msgid "data.tier_effect.renaissance.3.adopt_permille.any.reason"
+msgstr "Renaissance tier 3: new things are adopted more cheaply"
+
+msgid "data.tier_effect.renaissance.3.arm_power_permille.artillery.reason"
+msgstr "Renaissance tier 3: cannon founders and gunnery manuals"
+
+msgid "data.tier_effect.renaissance.3.church_opinion.any.reason"
+msgstr "Renaissance tier 3: new learning chafes the church"
+
+msgid "data.tier_effect.renaissance.3.peasant_contentment.any.reason"
+msgstr "Renaissance tier 3: the old customs are loosened"
+
+msgid "data.tier_effect.renaissance.3.treasury.any.reason"
+msgstr "Renaissance tier 3: a freer market fills the coffers"
+
+msgid "data.tier_effect.renaissance.3.unrest.any.reason"
+msgstr "Renaissance tier 3: novelty unsettles the villages"
 
 msgid "data.training_grade.30.label"
 msgstr "Recruits"
@@ -4887,6 +5245,9 @@ msgid "data.weather.snow.road_words"
 msgstr "the roads are slow and cold"
 
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
+msgid "development.reason.cavalry_upkeep"
+msgstr "{why} ({heads} horse)"
+
 msgid "development.reason.ruler_favours"
 msgstr "{character} favours {dev_axis}"
 

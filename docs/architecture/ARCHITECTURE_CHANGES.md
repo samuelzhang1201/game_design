@@ -3550,3 +3550,21 @@ Not mirrored: `claim_types.csv`'s `label`, which nothing reads, and the map pack
 
 - `Weather.label_of`, `describe_kind` and `describe`, and the labels of a spy's facts and
   of a fogged card's rows, are messages: word them with `Words.text`.
+
+## Per-language text 12 — the actions, the development tiers and the court's places
+
+**Date:** 2026-12-17. Issue #596 (step 3i).
+
+| Before | After |
+|---|---|
+| the `label` of `policy_actions_court_additions.csv` and `policy_actions_domain.csv`, `development_tier_effects.csv`'s `reason`, `locations.csv`'s `label` and `notes`, `regions.csv`'s `label`: English in every language | mirrored (`data.action.*`, `data.tier_effect.*`, `data.location.*`, `data.region.*`) |
+| an outcome's `notes`, the opinion reasons and the courtiers' tools took the action's English label | its mirrored cell (a message) |
+| the cavalry's upkeep line joined its reason and the horse count in code | `development.reason.cavalry_upkeep` |
+| `test_message_guard`'s mirrored reads | also the actions |
+
+Not mirrored, because nothing shows them: the `label` of `claim_types.csv`, `development_axes.csv`, `faction_escalation.csv` and `world_schema.csv`.
+
+### Breaking changes for anyone with work in progress
+
+- An outcome's `notes`, the `label` of `CharacterTools`' rows and a development month
+  line's `reason` are messages: word them with `Words.text`.
