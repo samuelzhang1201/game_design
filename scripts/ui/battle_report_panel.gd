@@ -47,10 +47,10 @@ func _selected(index: int) -> void:
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.reinforcement", {"who": _unit(String(unit.get("unit", ""))), "day": _number(unit.get("day")), "why": unit.get("reason", "")}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.formation"))
 	for formation: Dictionary in _report.get("formations", {}).values():
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.formation", {"formation": _words(String(formation.get("current", "unreported")))}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.formation", {"formation": _label(session.kernel.data.battle_formations, String(formation.get("current", "unreported")))}))
 	for order: Dictionary in _report.get("orders", []):
 		var request: Dictionary = order.get("request", {})
-		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.order", {"order": order.get("label", _words(String(request.get("kind", "Order")))), "status": _words(String(order.get("status", "unreported"))), "why": order.get("reason", "")}))
+		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.order", {"order": order.get("label", _label(session.kernel.data.battle_orders, String(request.get("kind", "Order")))), "status": _words(String(order.get("status", "unreported"))), "why": order.get("reason", "")}))
 	for event: Dictionary in _report.get("events", []):
 		lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.event", {"event": event.get("title", Words.say(session.kernel.data, session.kernel.state, "ui.report.battlefield_event")), "choice": _words(String(event.get("selected", event.get("kind", "recorded")))), "why": event.get("reason", event.get("why", event.get("receipt", {}).get("reason", "")))}))
 	lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.report.section.prisoners"))
@@ -89,6 +89,10 @@ func _number(value: Variant) -> String:
 ## report holds.
 func _said(reason: Variant) -> String:
 	return Words.text(session.kernel.data, session.kernel.state, reason) if session != null else str(reason)
+
+## A code's mirrored label from its table, the code as words for one it does not hold.
+func _label(rows: Dictionary, code: String) -> String:
+	return Words.data_line(session.kernel.data, rows[code], "label") if rows.has(code) else _words(code)
 
 func _words(value: String) -> String:
 	return value.replace("_", " ").capitalize()

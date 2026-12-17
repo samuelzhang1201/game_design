@@ -30,9 +30,10 @@ static func persona_context(id: String, state: GameState, data: DataRepository) 
 	lines += "\nSkills: " + ", ".join(skills) + "."
 	lines += "\nTraits: " + ", ".join(trait_labels) + "."
 	lines += "\nOpinion of the ruler: %d." % c.opinion
-	var rels := RelationshipGraph.describe_for(state, id)
-	if rels != "":
-		lines += "\nRelationships:\n" + rels
+	# The dossier's own lines, in the player's language as what was said is.
+	var rels := Words.each(data, state, RelationshipGraph.ties_for(state, id))
+	if not rels.is_empty():
+		lines += "\nRelationships:\n" + "\n".join(rels)
 	# What the ruler has actually said to them, so they can refer back to it
 	# rather than meeting the player fresh every time (AgentMemory).
 	var memory := AgentMemory.describe_for(state, id)

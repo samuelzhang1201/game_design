@@ -3568,3 +3568,22 @@ Not mirrored, because nothing shows them: the `label` of `claim_types.csv`, `dev
 
 - An outcome's `notes`, the `label` of `CharacterTools`' rows and a development month
   line's `reason` are messages: word them with `Words.text`.
+
+## Per-language text 13 — the reasons in effect ops and the ties
+
+**Date:** 2026-12-17. Issue #596 (step 3j).
+
+| Before | After |
+|---|---|
+| the reason an op carries in `event_choices.csv`, `chapter_event_choices.csv` (`effects`), `laws.csv` (`cost_ops`) and `order_costs.csv` (`cost`): English in the opinion log, the world log and the outcomes | a message, `<row key>.<column>.<n>`; `words.csv` has a column `ops` naming the column, and `EventEffects.apply` takes the key as `line` |
+| `relationships.csv`'s `reason` and every reason a tie logs: a String | mirrored (`data.tie.*`), and `RelationshipGraph.adjust` takes a message |
+| a resolved claim's reason: "lied about …", "told the truth about …" in code | `opinion.reason.lied`, `opinion.reason.told_truth` |
+| `RelationshipGraph.describe_for` built the prompt's ties beside `ties_for`'s | removed: the prompt words `ties_for` |
+| the battle panel and the battle report showed an order's and a formation's code | their mirrored labels |
+
+### Breaking changes for anyone with work in progress
+
+- A tie's and a trust entry's logged `reason`, and the `reason` in `EventEffects.apply`'s
+  results for a mirrored row, are messages: word them with `Words.text`.
+- `RelationshipGraph.describe_for` is gone: word `ties_for`.
+- `words.csv` has a sixth column, `ops`.

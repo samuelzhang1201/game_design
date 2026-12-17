@@ -18,7 +18,7 @@ func test_campaign_starts_with_csv_graph() -> void:
 	assert_eq(String(e["type"]), String(row["rel_type"]))
 	assert_eq(float(e["sentiment"]), float(row["sentiment"]))
 	assert_eq(float(e["baseline"]), float(row["sentiment"]))
-	assert_eq(String(e["log"][0]["reason"]), String(row["reason"]), "the CSV's reason opens the log")
+	assert_eq(Words.text(data, state, e["log"][0]["reason"]), String(row["reason"]), "the CSV's reason opens the log")
 
 func test_adjust_shocks_clamp_and_log_reason() -> void:
 	RelationshipGraph.adjust(state, "you", "char_queen", -25.0, "a forgotten anniversary", 7)
@@ -68,16 +68,14 @@ func test_tick_engine_reports_relationship_deltas() -> void:
 	assert_gt(r.relationship_deltas.size(), 0)
 	assert_true(r.to_dict().has("relationship_deltas"))
 
-func test_describe_for_orders_by_strength_and_caps() -> void:
-	var text := RelationshipGraph.describe_for(state, "you", 2)
-	var lines := text.split("\n")
-	assert_eq(lines.size(), 2)
+func test_ties_order_by_strength_and_cap() -> void:
 	# King Aldric's strongest ties are both with Lord Malvern (+75 incoming
 	# liege, +70 outgoing ally) — the story's most-trusted adviser.
-	for line in lines:
+	var lines := Words.each(data, state, RelationshipGraph.ties_for(state, "you", 2))
+	assert_eq(lines.size(), 2)
+	for line: String in lines:
 		assert_string_contains(line, "Malvern")
-	var full := RelationshipGraph.describe_for(state, "you")
-	assert_string_contains(full, "Victoria")
+	assert_string_contains("\n".join(Words.each(data, state, RelationshipGraph.ties_for(state, "you"))), "Victoria")
 
 func test_ties_for_are_the_same_ties_as_messages() -> void:
 	var ties := RelationshipGraph.ties_for(state, "you", 2)
@@ -90,9 +88,8 @@ func test_ties_for_are_the_same_ties_as_messages() -> void:
 	assert_eq(Words.text(data, state, ties[0]) + "|" + Words.text(data, state, ties[1]),
 		"Lord Malvern regards them (liege, +75): he set the crown on this king's head and means to keep it there"
 		+ "|Lord Malvern (ally, +70): the one voice he trusts entire")
-	assert_eq(RelationshipGraph.ties_for(state, "you").size(),
-		RelationshipGraph.describe_for(state, "you").split("\n").size(),
-		"the dossier shows the ties the prompt reads")
+	for line: String in Words.each(data, state, RelationshipGraph.ties_for(state, "you")):
+		assert_string_contains(PromptBuilder.persona_context("you", state, data), line, "the prompt reads the dossier's ties")
 
 
 func test_event_rel_op_applies_shock() -> void:
