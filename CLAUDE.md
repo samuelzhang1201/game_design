@@ -10,6 +10,7 @@ Text-first, LLM-narrated grand strategy game: rule a kingdom for ~60 years throu
 - `docs/design/MANOR_SYSTEM.md` — manors, houses, purses, focus, buildings.
 - `docs/design/CHAPTER_0.md` + `game_story/chapter_0/` — the prologue's first act as built, which is the tutorial.
 - `docs/design/PROLOGUE_ACTS.md` — the prologue in three acts: the calendar, the beats of Acts II and III, the two waves of the invasion, and what the story needs from the systems.
+- `docs/design/BATTLE_PARLEY.md` — the rites before a field battle (envoys, champions, the king's rite); design, not built.
 - `docs/design/ART_DIRECTION.md` — the project's aesthetic principles; add each new art ruling there.
 - `docs/design/DATA_ARCHITECTURE.md` — the data layers and the schema of `data/` and `GameState`.
 - `docs/design/I18N.md` — player text and languages: messages `{key, params}`, the translation files, what the save keeps.
