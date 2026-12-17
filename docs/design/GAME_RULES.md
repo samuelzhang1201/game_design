@@ -5,7 +5,7 @@ How the game plays as built: the rules a player meets, at design level. Council 
 ## Time
 
 - The clock runs in days; a month is 30 days and settles at its end (economy, morale, recovery, development, hazards). Twelve months a year.
-- The clock runs continuously at a chosen speed; Space pauses. There is no End Turn, and giving an order never starts the clock.
+- The clock runs continuously at a chosen speed; Space pauses. A pause holds the day where it stands (the marching columns, the couriers, the light) and play goes on from there; a change of speed moves nothing either. There is no End Turn, and giving an order never starts the clock.
 - A day ends in a fixed order: works, marches, couriers, the enemy's thinking, scouting, the day's movement in tactical steps, battles, sieges, raids, camps and sight, supply and meals, hunger and conduct, the economy, reports — then, on the 30th, the month's settlement.
 - An encounter can halt the day: the player acknowledges the contact before that battle's round is fought, then play resumes exactly where it stopped.
 

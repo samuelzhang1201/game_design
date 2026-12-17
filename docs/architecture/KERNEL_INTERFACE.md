@@ -173,9 +173,10 @@ clock is the player's pacing and lives outside it, in `PlayClock` (`session.cloc
 
 | Member | Meaning |
 |---|---|
-| `speed`, `set_speed(speed) -> bool` | 0 paused, 1, `time_speed_fast`, `time_speed_faster`; refused while held. A stop forgets the banked seconds |
+| `speed`, `set_speed(speed) -> bool` | 0 paused, 1, `time_speed_fast`, `time_speed_faster`; refused while held. A change of speed or a stop keeps the share of the day already gone; a stop forgets whole days banked (a long frame's), so none runs in a burst after it |
 | `resume_speed`, `set_resume_speed(speed)` | the speed Space resumes at; saved with the campaign |
-| `day_progress`, `set_day_progress(share)` | share of the current day gone, 0..1; presentation only |
+| `day_progress`, `set_day_progress(share)` | share of the current day gone, 0..1; presentation only. A stopped clock holds it, so all the map draws from it stands still |
+| `banked()`, `forget_banked()` | the days banked toward the next one: `day_progress` is this number. Forgetting it puts the day back to its dawn: a report, a battle decision, a day that stops short and a new reign do |
 | `hold(who)`, `release(who, force := false)`, `is_holding(who)`, `held` | named holds ("ledger", "war_room", "recruitment", "battle_decision", "simulation_error"); a held clock does not start |
 | `speed_changed(speed)`, `held_changed(held)` | its own signals |
 
