@@ -4898,7 +4898,7 @@ msgid "data.icon.lord_gold.label"
 msgstr "Your gold"
 
 msgid "data.icon.lord_gold.tooltip"
-msgstr "Gold in your OWN house's purse, apart from the crown's treasury. Your own provinces' manors fill it each month; it buys and builds manors inside the realm."
+msgstr "Gold in your OWN house's purse, apart from the crown's treasury. The manors your house holds fill it each month; it buys and builds manors inside the realm."
 
 msgid "data.icon.lord_strategic.label"
 msgstr "Your strategic goods"
@@ -5169,7 +5169,7 @@ msgid "data.icon.treasury.label"
 msgstr "Crown gold"
 
 msgid "data.icon.treasury.tooltip"
-msgstr "Gold in the CROWN's treasury — the realm's, not your house's. The crown's share of the realm's taxes fills it; salaries, the court and your orders empty it; it alone buys land across the border."
+msgstr "Gold in the CROWN's treasury — the realm's, not your house's. The dues of the realm's houses fill it; salaries, the court and your orders empty it; it alone buys land across the border."
 
 msgid "data.icon.unrest.label"
 msgstr "Unrest"
@@ -12078,7 +12078,7 @@ msgid "world.month.crown_strategic"
 msgstr "the crown's share of the realm's strategic goods"
 
 msgid "world.month.crown_tax"
-msgstr "the crown's share of the realm's taxes"
+msgstr "the dues of the realm's houses"
 
 msgid "world.month.drills_lapse"
 msgstr "drills lapse"
@@ -12100,7 +12100,7 @@ msgstr "your own provinces' strategic goods"
 
 #. a month's reason for a metric's change (TickEngine: the economy, the court, the drift; I18N step 24a)
 msgid "world.month.lord_tax"
-msgstr "taxes of your own provinces"
+msgstr "taxes of the manors your house holds"
 
 msgid "world.month.lords_in_residence"
 msgstr "lords in residence"

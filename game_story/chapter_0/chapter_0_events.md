@@ -39,7 +39,7 @@ C0-06 puts four numbers on the table. They are checked once, in the last reckoni
 
 | | condition | why it is the lesson |
 |---|---|---|
-| The purse | `treasury>12000` | the crown's share of the realm, less the court |
+| The purse | `treasury>12000` | the dues of the realm's houses, less the court |
 | The stores | `grain>45000` | the civil pool: food, timber, cloth |
 | The peace | `unrest<25` | repression is the fastest way to lose this |
 | The people | `peasant_contentment>45` | relief costs goods and buys quiet |

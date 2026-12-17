@@ -294,7 +294,7 @@ static func seed_metrics(data: DataRepository, state: GameState) -> void:
 	# like the pack's kingdom treasury was; the rates are still the realm's.
 	# Two purses: the LORD's holds what the towns of the
 	# player's own provinces hold; the CROWN's treasury its share of the rest
-	# of the realm's towns, as the month's settlement shares their taxes.
+	# of the realm's towns (crown_share_permille, the rate of the houses' dues).
 	var scale := data.bal("pack_treasury_scale")
 	state.metrics["lord_gold"] = roundf(crown_town_treasury(data, state) * scale * data.bal("start_lord_gold_scale"))
 	state.metrics["treasury"] = roundf(realm_share_town_treasury(data, state) * scale)

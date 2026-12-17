@@ -19,12 +19,13 @@ extends RefCounted
 ## by their free room (never past army_supply_max_days); the rest — and what
 ## they cannot carry — is the host's `plunder`. The crown's books lose it as a
 ## ledger line WITH a reason (Ruling 4, WorldLedger.apply, source "raid"): the
-## lord's purse the whole take when the crown controls the manor's province,
-## else the treasury its crown_share_permille of it (on the running sum). The
-## first take from a manor marks it `Raided` (Hazards, public, id
-## raided_<cell>). A host that has stripped its manor bare — or whose target is
-## no longer the crown's — sets out again (ADVANCE, no target, thinks at once)
-## and never chooses that manor again (EnemyTargets.candidates skips it).
+## lord's purse the whole take when the crown's house holds the manor, else the
+## treasury its crown_share_permille of it (on the running sum) and the house
+## that holds the manor the rest, as far as its purse goes. The first take from
+## a manor marks it `Raided` (Hazards, public, id raided_<cell>). A host that
+## has stripped its manor bare — or whose target is no longer the crown's — sets
+## out again (ADVANCE, no target, thinks at once) and never chooses that manor
+## again (EnemyTargets.candidates skips it).
 ##
 ## A host BEATEN by the crown (a column routed, retreating or broken in a
 ## battle, BattleSystem's `left`) hands battle_spoils_permille of its plunder to
@@ -296,7 +297,7 @@ static func _feed(repo: DataRepository, state: GameState, h: String, take: int) 
 
 
 ## The crown's ledger line for the take (Ruling 4): the lord's purse the whole
-## take when the crown holds the manor, else the treasury its
+## take when the crown's house holds the manor, else the treasury its
 ## crown_share_permille of it, on the host's running sum there; the rest comes
 ## out of the purse of the house that holds the manor. {gold, purse}.
 static func _debit(repo: DataRepository, state: GameState, h: String, cell: int, before: int, take: int) -> Dictionary:

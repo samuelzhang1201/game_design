@@ -744,12 +744,13 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	began_withholding = HouseContract.settle_month(data, state, p["houses"])
 	var lord: Dictionary = p["lord"]
 	var crown_share: Dictionary = p["realm_share"]
-	# Two purses. The LORD's: the provinces the player's
-	# house controls pay into it in full — gold, strategic and civil goods.
+	# Two purses. The LORD's: the tax of the manors the player's house holds and
+	# the goods of the provinces it controls, in full.
 	_apply(r, m, "lord_gold", float(int(lord["tax"])), Msg.make("world.month.lord_tax"))
 	_apply(r, m, "lord_strategic", float(int(lord["strategic"])), Msg.make("world.month.lord_strategic"))
 	_apply(r, m, "lord_civil", float(int(lord["civil"])), Msg.make("world.month.lord_civil"))
-	# The CROWN's treasury and stores: its share of every other province.
+	# The CROWN's treasury and stores: the houses' dues, and its share of every
+	# other province's goods.
 	_apply(r, m, "treasury", float(int(crown_share["tax"])), Msg.make("world.month.crown_tax"))
 	_apply(r, m, "strategic", float(int(crown_share["strategic"])),
 		Msg.make("world.month.crown_strategic"))

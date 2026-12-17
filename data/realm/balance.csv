@@ -25,7 +25,7 @@ tax_rate_per_poll_tax,36,tax_rate (1-10) = round(export pollTax x this); also th
 tariff_rate_per_sales_tax,60,tariff_rate (0-10) = round(export salesTax x this); also the alias scale for the player's sales_tax row
 tax_rate_base,5,"ECONOMY: the poll-tax level (metrics.tax_rate, 1..10) at which a manor's tax factor is 1; 10 doubles it, 1 fifths it"
 tariff_per_sales_tax,2,ECONOMY: a settlement's tariff = its town goods' gold x tariff_rate (0..10) x this / 100 — at 5 that is a tenth
-crown_share_permille,200,"ECONOMY (spec §5): the crown's share, per mille, of the tax, strategic and civil goods of the realm's provinces it does NOT control; its own provinces pay in full"
+crown_share_permille,200,"ECONOMY (docs/design/ECONOMY_SYSTEM.md §4.3): per mille, the dues each house of the realm owes the crown of the tax of the manors it holds, and the crown's share of the strategic and civil goods of the realm's provinces it does NOT control; the crown's own house's tax and its provinces' goods go to the lord in full"
 start_strategic_months,2,ECONOMY: the strategic stock at the start = the crown's monthly strategic goods x this
 start_civil_months,3,ECONOMY: the civil stock at the start = the crown's monthly civil goods x this
 dev_start_renaissance,100,DEVELOPMENT AXES: the realm's Renaissance score at the start (0-1000)
