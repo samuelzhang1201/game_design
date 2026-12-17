@@ -1,0 +1,265 @@
+# Economy System: the feudal contract
+
+**Status: design, not built.** What the game does today is `MANOR_SYSTEM.md` (manors, the two purses) and `GAME_RULES.md`. When a stage of §11 lands, its PR updates those documents. Numbers marked *(tune)* are starting values for `data/`, not rules.
+
+## 1. Intent
+
+Money is power. A king short of money must bargain with the houses that have it, and a king who bargains badly loses soldiers, land and friends. The economy has to read as medieval: rule by personal obligation, not by a ministry of finance.
+
+**Goals**
+
+1. The realm's money and each house's money are separate accounts.
+2. One coin is felt in four places: the army, the treaty table, the council and the map.
+3. Running out of money hurts in visible steps, each warned of in advance.
+4. The player handles exceptions, not bookkeeping.
+
+**Non-goals**: houses that build, trade land or fight each other by themselves; death duties (characters do not die of age yet); the inner accounts of foreign realms; prices that move day by day; the faction system itself (PRD Steps 5 and 7).
+
+**It has failed if** the player must approve routine payments every month; if a house refuses and the player cannot see why; if ignoring the houses is the best way to play; or if bankruptcy ends the campaign by itself.
+
+## 2. What is there today
+
+Measured on the beria pack, seed 44, at the opening:
+
+| Fact | Figure |
+|---|---|
+| Tax of the realm a month | 8,347 gold |
+| ...reaching the crown (a fifth of the provinces it does not control) | 1,597 |
+| ...reaching the player's own purse | 364 |
+| ...belonging to nobody | 6,386 |
+| Trade tolls / ministers' salaries | +240 / −32 |
+| Army wages | −337 for 28,130 men |
+| Houses holding land in the realm, the player's included | 17 |
+| Men raised from the other houses' land | 23,027 (82%), from nine houses |
+| Regiments raised from a single province | 54 of 55 |
+
+Three more facts shape the design. No rule makes an empty treasury hurt the army. A foreign realm's stance is a fixed row of the map pack. Four of the nine other houses with soldiers have no voice at court at all, so opinion alone cannot carry a house's memory.
+
+## 3. Approaches considered
+
+| | Approach | Trade-off |
+|---|---|---|
+| 1 | **Money only**: houses pay, save and lend; the army stays the king's | Quickest. War and money touch only through wages |
+| 2 | **The feudal contract**: each house owes money *and* men | Changes wages and command, needs rebalancing. **Chosen**: the most medieval, and one coin moves army, diplomacy and council together |
+| 3 | **Self-willed houses**: 2, plus houses that buy, build, arm and feud | The most alive, the most work, the hardest to read. Can be added on top of 2 later |
+
+Decided with it: every house **of the player's realm** has a purse; a house's men obey the king **only after he summons them**.
+
+## 4. A house
+
+### 4.1 The purse
+
+- A manor's tax goes to the house that **holds the manor**. The player's own house is one of the houses; its purse is the existing `lord_gold`. At the opening every province is held whole by one house, so the first month's split equals today's.
+- **The king's own house** holds manors like any other, but owes no dues and pays no household and no soldiers: the court's table and the king's men are the crown's to pay, as today. The lines below are the other houses'.
+- A house's purse opens with what its towns hold, by the same rule that seeds `lord_gold`.
+- Goods: the crown's fifth in kind stays as it is. A house's own goods feed its household and its town stock (`TownStores`, unchanged). They are not turned into gold, except what the crown buys of them for its army: that gold goes to the house, where today it goes nowhere.
+
+Each month, in this order:
+
+```
++ tax of the manors it holds
+− dues paid to the crown            (§4.3)
+− its soldiers' pay                 (§5.5)
+− its household: 500‰ of what is left of the month, and 50‰ of the
+  purse above six months' income    (tune; the second part stops hoards
+                                     growing without end)
+= change of the purse; never below zero
+```
+
+Rounding: each payment is a whole number, rounded once, and the remainder stays with the payer, so no gold appears or vanishes. Manor income is still rounded only at the manor (invariant 11).
+
+### 4.2 Regard
+
+`regard = clamp(opinion + memory, −100, 100)`
+
+- **Opinion** is the house's voice at court, as the manor price reads it today (`MapManors.house_opinion`), 0 without one.
+- **Memory** is new and belongs to the house: what the crown did to it under the contract. Every change has a reason and a date, and the total, one number, fades 1 point a month toward 0 *(tune)*. The log keeps the changes for the page; its entries do not fade one by one.
+
+| What the king does | Memory *(tune)* |
+|---|---|
+| Presses for unpaid dues | −10 |
+| Forgives unpaid dues | +8 |
+| Keeps its men past the free days | −3 a month |
+| Leaves its men unpaid | −8 a month |
+| Sends its men home before the free days end | +5 |
+| Repays its loan on time / defaults on it | +10 / −25 |
+| Asks an aid outside custom (§6.2) | −15, every house |
+| Leaves an enemy in its province for a month with no king's regiment there | −5 |
+
+### 4.3 Dues
+
+A house owes the crown 200‰ of its tax, today's `crown_share_permille`. At regard 0 or better it pays in full. Below 0 it withholds 6‰ of the dues for each point, at most 600‰ *(tune)*. What it withholds is recorded as **unpaid dues**, with its reason, and the king may:
+
+- **press**: the house pays what it can of them at once; memory falls;
+- **forgive**: they are struck out; memory rises;
+- **do nothing**: they stand. This is the default and asks nothing of the player.
+
+## 5. Men
+
+### 5.1 Whose regiment it is
+
+A regiment belongs to the house that **controls the province it was raised from** (`MapManors.controller_of`). So soldiers follow land: a king who comes to control a province has its regiments. The owner is stored on the regiment and moves at the month's end, and only to another house of the realm.
+
+- The royal household and the royal train are always the king's, wherever they were raised.
+- A regiment the crown recruits and pays for (`ARMY_RECRUIT`) is the king's. The crown may recruit in its own provinces, and in another house's only at regard 0 or better.
+- Because soldiers follow land, a house does not sell the manor that would cost it control of its province, unless its regard is 50 or more or its unpaid dues pass a year's dues. Without this, a three-manor province with 1,655 men could be bought for two manors.
+- An enemy who takes a town takes its manors, and their tax leaves the realm with them; the regiments keep the house they had.
+
+### 5.2 At home
+
+A house's regiments that are not summoned stand in its own provinces and hold its towns' seats. The king sees them and can give them **no order**; the refusal says whose they are and offers the summons.
+
+They eat their house's stock in its towns, at no cost to the crown. Summoned, they are fed like the king's own.
+
+They defend their land without being asked: a garrison holds its town, a regiment fights whoever attacks it, and when an enemy the realm can see is in its house's provinces and the odds are good enough it marches on him, inside those provinces only. "Good enough" reads the same strength comparison the enemy's thinking uses.
+
+### 5.3 The summons
+
+The king names the regiments he wants; by default all of the house's except those on a town's seat. The summons rides by courier. When it arrives the house answers at once, by a formula with no dice:
+
+```
+score = regard
+      + 20 if an enemy is on the realm's land, + 20 more if on the house's
+      − 20 if the crown owes its men pay
+```
+
+| Score *(tune)* | Answer |
+|---|---|
+| 20 and over | all of them, now |
+| 0 to 19 | all of them, 15 days late |
+| −25 to −1 | half of them (whole regiments, rounded up), and money for the rest |
+| −60 to −26 | money for all of them |
+| under −60 | refusal |
+
+A house also sends only as many regiments as its purse can keep for the free days, and at least one if its answer is men. The letter of reply states the answer, every part of the score, and what would have moved it to the next line.
+
+The king may answer a short reply once: accept it, or offer something, and the house answers again by the same score. Gold or a manor raises memory by 1 for each hundredth of the house's yearly tax it is worth, at most 20 for gold and 30 for a manor; striking out unpaid dues gives the 8 of §4.2 *(tune)*. The new answer is shown before he pays. After that the answer stands: the same house is not summoned again for 90 days unless an enemy enters the realm.
+
+**Shield money**: for each man not sent the house pays 1.5 times his field pay for the free days *(tune)*, as far as its purse goes.
+
+### 5.4 Service
+
+- From the day a regiment comes it takes the king's orders like his own, from where it stands.
+- **Forty days a year are free**: its house pays it. The count is each regiment's own and runs from the day it comes to the day it is sent home; a late arrival and the march home do not count. After that the crown pays. Each spring gives forty new days only to a regiment that is at home; one still serving gets them when it has been home.
+- The king may send regiments home at any time. They march home by themselves and then are the house's again.
+- A regiment in a battle or a besieged town never leaves until that is over.
+
+### 5.5 Pay
+
+One rate for every man, whoever pays him:
+
+| | A month per 1,000 common soldiers *(tune)* |
+|---|---|
+| At home, in his own house's provinces, not summoned | 25 gold |
+| In the field, or summoned | 125 gold |
+
+Nobles keep today's ratio, five times a common soldier. The king's own men cost the home rate in the crown's own provinces and the field rate elsewhere. Days are counted, so half a month is half the pay. The target: keeping the **whole host** in the field past the free days costs about 3,500 gold a month against 1,850 of income, and empties a chest of 6,000 in three to four months. How long a war lasts then matters as much as whether it is won.
+
+## 6. Credit and custom
+
+### 6.1 Loans
+
+- **Lenders**: a house, from what it holds above six months' income; the guilds, from a stock of their own in data; a foreign realm, from its treasury.
+- **Terms**: twelve months, repaid at once at the end or earlier. The lender's "gift" is 100‰ at regard 100 rising to 300‰ at regard −25 *(tune)*; below −25 he does not lend. The guilds' regard is the guildmaster's opinion, a realm's is its standing (§7).
+- **Security**: one crown-held manor, or the tariff of one town in a crown-controlled province, worth at least the sum.
+- **Default**: the manor becomes the lender's, or the tariff is paid to him until the debt is cleared. A foreign lender takes tariffs only, so a loan never moves a border. Legitimacy falls.
+- **The church**: while the crown owes more than three months' income, church opinion falls each month.
+
+### 6.2 Aids
+
+By custom the king may ask every house for a special payment, a tenth of a year's tax each, on three occasions: to ransom the king, to knight his heir, to marry his eldest daughter. Each is once a reign and costs no memory. The knighting is available from the start of Act II; the other two open only when the game has a captured king and a royal marriage. An aid asked for any other reason brings the same money and costs memory with every house.
+
+## 7. Abroad
+
+Each foreign realm has a **standing** toward the crown, −100 to 100, seeded from its stance in the pack. The stance the screens show is the band the standing lies in, with a margin so it does not flicker: Enemy under −60, Rival to −40, Suspicion to −10, Neutral to 30, Friendly above *(tune)*; a stance seeds the middle of its band. Ally, Vassal and Suzerain are treaties, not bands, and do not move.
+
+| What moves it *(tune)* | |
+|---|---|
+| An open trade route | +1 a month, up to 25 |
+| A closed one | −10 |
+| A gift of gold | + by size against its monthly income, less for each repeat in a year |
+| Tribute, paid monthly for a set term | +3 a month; legitimacy −1 a month; militarist ministers disapprove |
+| A loan repaid / defaulted on | +10 / −30 |
+| Its host crosses the crown's border | to −100 at once, whatever it was; nothing raises it until the host is gone and six months have passed |
+
+| What it does | |
+|---|---|
+| Trade tolls | scaled by stance; none from an Enemy |
+| Loans | whether it lends, and for what gift |
+| War | while tribute is paid, that realm sends no host the story has not already set marching. A row of the pack's `raid_hosts.csv` may carry a condition on stance |
+| Plots | a Rival or Enemy realm with money to spare pays the house with the lowest regard each month: the purse grows, memory falls. A spymaster of enough skill finds it, and names payer and paid; otherwise only the growing purse shows. No realm opens so low, so plots follow from bad diplomacy or war |
+
+Standing starts and ends no war. A war is a host on the march, as today; the stance follows it. What an Enemy stance already does on the map (hostile units, cut supply) it goes on doing.
+
+A foreign treasury is one number. Each month it moves a tenth of the way toward six months of that realm's crown income, so loans and plots are paid from something that refills.
+
+## 8. When the money runs out
+
+At the month's end the crown pays in this order: loans due, ministers, its own men, the houses' men past their free days, tribute. A payment never takes the treasury below zero; what cannot be paid is **owed**, and written down.
+
+| Step | What happens | The warning |
+|---|---|---|
+| 1 | The treasury will be empty within three months at this rate | the Steward says so in council, with the month |
+| 2 | Pay is one month behind: morale falls in the unpaid regiments | letter from the marshal |
+| 3 | Two months: they start to desert, by the existing desertion rule with unpaid wages as a fourth cause | the same letter names the day the houses go home |
+| 4 | Three months: the houses' regiments leave | the house's letter |
+| 5 | A loan falls due unpaid: the security is taken | the lender's letters, two months and one month before |
+| 6 | The houses' purses and regiments are there for a faction to use | the faction system's own warnings |
+
+None of these ends the campaign. Being deposed stays the faction's business (PRD Step 7), which will read a house's purse, men and regard from here.
+
+## 9. What the player sees and does
+
+Dues, pay, household and free days settle by themselves. The council or a letter raises only: dues first withheld, an answer to a summons, free days about to end, pay missed, a loan near its term, a plot found.
+
+Clicking a house anywhere opens its page in the LEFT column, with each order as a button:
+
+```
+HOUSE HARROW                  Lord Edgar
+Regard  −12   marshal's opinion +10
+              men kept 2 months late  −6
+              dues pressed, month 5  −16
+Purse   2,140 gold      +570 a month
+Owes you       90 gold  [Press] [Forgive]
+You owe it    600 gold  due in month 14
+Men     2,554 in 6 regiments, 2 serving
+        free days left this year  12
+        [Summon] [Send home] [Borrow]
+```
+
+The numbers of a house obey the fog rules: exact for the player's own house, the dues and the men; its purse is a word (poor, sound, rich) unless the Steward or a spy has reported it. The LEDGER draws house-to-crown money in its economy lens.
+
+New orders: summon, send home, press, forgive, counter-offer, borrow, repay, ask an aid, send a gift, set tribute. Each is an action code with a cost in `order_costs.csv` and a signature in `action_signatures.csv`, usable by click or by typing. Advisers may suggest them, by the usual rule: legal and affordable only.
+
+## 10. Fit with the architecture
+
+- All of it is kernel code, deterministic, with no dice and no model calls. House purses, regard, loans and standing are engine-only: the model may not move them.
+- It settles where the month settles today, and the summons uses today's couriers. No new phase of the day.
+- State is sparse: per house `purse`, `unpaid`, `memory` with its log, and free days used; per summoned regiment its service; the list of loans; per realm its standing; what the crown owes. Everything in §4.1's tax split and §5.1 is derived. Old saves load: purses are seeded as at a new campaign, regiments already in the field count as summoned that day.
+- A regiment's owner is asked in one place, and every order to a regiment passes through it.
+- `RealmEconomy.purses` stays the one split of the month, now by holding house. `TownStores` deposits must keep equal to it.
+- All numbers and bands are rows in `data/`.
+- Letters and reasons are message codes in both word tables.
+
+Left to the builder: class and file names, table layout, the sorting of regiments in a half answer (it must be fixed and documented), the exact page layout.
+
+## 11. Stages
+
+Each is playable and mergeable by itself.
+
+1. **Purses and dues**: §4 and the house page. Outcome: the player sees who is rich, who withholds and why.
+2. **Service and pay**: §5 and steps 1 to 4 of §8. Outcome: war has to be asked for and paid for.
+3. **Credit and diplomacy**: §6, §7, step 5 of §8. Outcome: money can be found, at a price.
+
+**The prologue moves with them.** The bond's lines (`treasury>12000` and the rest, `CHAPTER_0.md` §6) were set for an economy without these costs. They are set again from measured runs at the end of stages 1 and 2, under the conditions `PROLOGUE_ACTS.md` §3.4 already lists. The player must have learned the summons before the foray of day 105: the border rumour a week earlier carries a summon button for the threatened march's house, and a run must show that the king's own regiments alone can beat the foray.
+
+## 12. How we know it works
+
+Measured with scripted runs of the 36 months, beside the unit tests:
+
+- Every month, tax collected equals the change of all purses plus what was paid out, to the coin.
+- A king who does nothing sees no refusal or bankruptcy in Year 1.
+- A king who summons every house in month 4 and never sends them home reaches step 2 of §8 within nine months, and step 4 soon after.
+- A king with every house at regard 20 or more can put at least 80% of the realm's men in the field; with every house at −30, only his own.
+- No house's purse passes twelve months of its income except by a plot or a loan repaid, and no house is broke at home in peace.
+- Two runs of one save give the same state.
