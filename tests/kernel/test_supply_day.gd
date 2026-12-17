@@ -630,10 +630,17 @@ func test_the_army_pays_the_house_it_buys_from() -> void:
 	_stock(town, 0, 0, 100000)
 	var treasury := int(s.metrics["treasury"])
 	var purses := _purses()
+	var seller := MapManors.controller_of(repo, s, String(repo.burgs[town]["province_code"]))
+	var held := _purse(seller)
 	SupplyLines.day_step(repo, s)
 	var fall := treasury - int(s.metrics["treasury"])
 	assert_gt(fall, 0, "the army bought something")
 	assert_eq(_purses() - purses, fall, "every whole gold the treasury paid reached a house")
+	assert_eq(_purse(seller) - held, fall, "and the house is the one that controls the town's province")
+
+## What one house holds, the crown's own in the lord's purse.
+func _purse(family: String) -> int:
+	return int(s.metrics["lord_gold"]) if family == MapManors.crown(s) else HouseContract.purse_of(s, family)
 
 ## The gold every house holds, the crown's own included.
 func _purses() -> int:

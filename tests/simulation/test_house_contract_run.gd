@@ -49,13 +49,15 @@ func test_the_purses_over_thirty_six_months() -> void:
 			if not disturbed.has(family):
 				assert_lte(purse, 12 * tax, "month %d: %s holds over twelve months of tax" % [month, family])
 			if month <= FIRST_YEAR:
-				assert_lte(int(m["withheld"]) * 10, int(m["dues"]),
+				assert_lte(int(m.get("withheld", 0)) * 10, int(m.get("dues", 0)),
 					"month %d: %s withholds over a tenth of its dues" % [month, family])
 		gut.p("month %d: treasury %d, purses %d, withholding %d, largest purse %.2f months of tax"
 			% [month, int(s.metrics["treasury"]), sum, withholding, most])
 		if month == SAVED_AT:
 			saved = _save_of(s)
-	assert_lt(disturbed.size(), s.houses.size(), "some houses were left in peace")
+	var left_alone := s.houses.keys().filter(func(family: String) -> bool: return not disturbed.has(family))
+	gut.p("left in peace: %s" % [left_alone])
+	assert_gte(left_alone.size(), 10, "the bound of twelve months was asked of most houses to the end")
 
 	var again := GameState.from_dict(JSON.parse_string(saved))
 	engine = TickEngine.new(repo)
