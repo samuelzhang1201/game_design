@@ -65,7 +65,7 @@ func show_view(view: Dictionary, for_battle := -1) -> void:
 	else:
 		%Order.clear()
 		for row: Dictionary in chosen.get("orders", []):
-			%Order.add_item(String(row["label"]))
+			%Order.add_item(Words.text(session.kernel.data, session.kernel.state, row["label"]))
 			%Order.set_item_metadata(%Order.item_count - 1, row)
 		if %Order.item_count > 0:
 			%Order.select(0)

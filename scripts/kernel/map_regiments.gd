@@ -219,7 +219,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			supplies_tip["living"] = living
 		stats.append(MapCards.stat_row("army_supply", Msg.make("card.army.in_hand", {"n": in_hand}),
 			Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
-		var drill := ArmySystem.training_grade(repo, int(st["training"]))
+		var drill: Variant = ArmySystem.training_grade(repo, int(st["training"]))
 		stats.append(MapCards.stat_row("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
 		var might := ArmySystem.strength_grade(repo, state, code)
 		stats.append(MapCards.stat_row("army_strength", might, Msg.make("card.tip.strength", {"what": might})))

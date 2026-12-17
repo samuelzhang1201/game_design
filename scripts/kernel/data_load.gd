@@ -433,7 +433,7 @@ static func intel_and_battle(repo: DataRepository, dir: String) -> bool:
 	if not repo.load_if_present(DataCsv.table_path(dir, "battle_stances"),
 			["stance", "label", "defence_permille", "morale_decay_permille",
 			"retreat_odds_permille", "retreats_on_contact"],
-			func(r): repo.battle_stances[String(r["stance"])] = {"label": String(r["label"]),
+			func(r): repo.battle_stances[String(r["stance"])] = {"stance": String(r["stance"]), "label": String(r["label"]),
 				"defence_permille": int(r["defence_permille"]),
 				"morale_decay_permille": int(r["morale_decay_permille"]),
 				"retreat_odds_permille": int(r["retreat_odds_permille"]),

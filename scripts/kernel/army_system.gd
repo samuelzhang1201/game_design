@@ -238,12 +238,15 @@ static func recover_month(repo: DataRepository, state: GameState) -> void:
 static func realm_of(repo: DataRepository, code: String, state: GameState = null) -> String:
 	return String(Units.row(repo, code, state).get("kingdom_code", ""))
 
-## The training grade a hidden training value shows as.
-static func training_grade(repo: DataRepository, training: int) -> String:
+## The training grade a hidden training value shows as: its mirrored cell (a message).
+static func training_grade(repo: DataRepository, training: int) -> Variant:
 	for g: Dictionary in repo.army_training_grades:
 		if training > int(g["above"]):
-			return String(g["label"])
-	return "" if repo.army_training_grades.is_empty() else String(repo.army_training_grades.back()["label"])
+			return DataRepository.authored(g, "label")
+	if repo.army_training_grades.is_empty():
+		return ""
+	var lowest: Dictionary = repo.army_training_grades.back()
+	return DataRepository.authored(lowest, "label")
 
 ## Strong, Average or Weak: the regiment's defending power over the mean of
 ## the player's regiments of the same kind (land or fleet). A kind of one is

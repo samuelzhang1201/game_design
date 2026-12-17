@@ -23,3 +23,12 @@ war_marks,war_marks,type,note,data.war_mark
 war_equipment,war_equipment,arm|part,label|note,data.kit
 war_folio_sections,war_folio_sections,key,label,data.folio_section
 war_drills,war_drills,key,label,data.drill
+army_training_grades,army_training_grades,above,label,data.training_grade
+army_carry_loads,army_carry_loads,days,label,data.carry_load
+army_orders,army_orders,action_code,label|hint,data.army_order
+battle_stances,battle_stances,stance,label,data.stance
+formations,battle_formations,formation,label,data.formation
+orders,battle_orders,kind,label,data.battle_order
+behaviors,battle_behaviors,task,label,data.battle_task
+parley_clauses,parley_clauses,clause,label,data.parley_clause
+prisoner_terms,prisoner_terms,kind,reason,data.prisoner_term

@@ -319,7 +319,7 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Di
 	var readiness := bars.x / 10
 	@warning_ignore("integer_division")
 	var supplies_pct := clampi(score, 0, 1000) / 10
-	var grade := ArmySystem.training_grade(repo, int(st["training"]))
+	var grade: Variant = ArmySystem.training_grade(repo, int(st["training"]))
 	# the four parts of readiness (ArmySystem.readiness_permille): the arm is
 	# always whole; training stays hidden, its grade word only (spec §4)
 	var rows: Array = [_row(Msg.make("war.folio.label.pace"), Msg.make("war.folio.km_day", {"km": "%.1f" % ArmyRoute.speed_km_per_day(repo, state, code)})),

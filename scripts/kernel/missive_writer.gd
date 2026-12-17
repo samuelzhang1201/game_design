@@ -41,7 +41,7 @@ static func order_said(repo: DataRepository, order: Dictionary) -> Dictionary:
 			return Msg.make("letter.order.seat")
 		"ARMY_STANCE":
 			var stance := String(order.get("stance", ""))
-			var label := String((repo.battle_stances.get(stance, {}) as Dictionary).get("label", stance))
+			var label: Variant = BattleSystem.stance_label(repo, stance)
 			if order.has("facing"):
 				return Msg.make("letter.order.stance_facing_arrival" if bool(order.get("on_arrival", false)) else "letter.order.stance_facing",
 					{"stance_label": label, "compass": WarFront.compass_words(int(order["facing"]))})

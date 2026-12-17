@@ -150,10 +150,10 @@ func _open_for(code: String, at: Vector2) -> void:
 		# the war room drafts only marches
 		if drafting and String(row["action_code"]) != "ARMY_MARCH":
 			continue
-		add_item(String(row["label"]), i)
+		add_item(Words.data_line(session.kernel.data, row, "label"), i)
 		var why := _refusal_any(String(row["action_code"]), row.get("params", {}))
 		set_item_disabled(i, why != "")
-		set_item_tooltip(i, why if why != "" else String(row["hint"]))
+		set_item_tooltip(i, why if why != "" else Words.data_line(session.kernel.data, row, "hint"))
 	_add_supply_rows(code)
 	if not BattleSystem.battle_of(session.kernel.state, code).is_empty() and not drafting:
 		add_item(Words.say(session.kernel.data, session.kernel.state, "ui.map.army.battlefield_orders"), BATTLE)

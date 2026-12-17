@@ -38,13 +38,13 @@ func test_the_float_is_deterministic_bounded_and_monthly() -> void:
 	assert_true(changed, "the value moves month to month")
 
 func test_training_grades_at_their_edges() -> void:
-	assert_eq(ArmySystem.training_grade(repo, 10), "Militia")
-	assert_eq(ArmySystem.training_grade(repo, 30), "Militia")
-	assert_eq(ArmySystem.training_grade(repo, 31), "Recruits")
-	assert_eq(ArmySystem.training_grade(repo, 50), "Recruits")
-	assert_eq(ArmySystem.training_grade(repo, 51), "Well drilled")
-	assert_eq(ArmySystem.training_grade(repo, 80), "Well drilled")
-	assert_eq(ArmySystem.training_grade(repo, 81), "Elite")
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 10)), "Militia")
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 30)), "Militia")
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 31)), "Recruits")
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 50)), "Recruits")
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 51)), "Well drilled")
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 80)), "Well drilled")
+	assert_eq(Words.text(repo, null, ArmySystem.training_grade(repo, 81)), "Elite")
 
 func test_power_follows_training_morale_and_wounds() -> void:
 	var s := SuiteData.campaign(repo, 7)

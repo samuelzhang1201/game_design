@@ -2258,6 +2258,13 @@ msgstr "{items}"
 msgid "court.ledger_line"
 msgstr "{notes} — {line}"
 
+msgid "data.army_order.army_march.hint"
+msgstr "Then click where on the map to send it"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.army_order.army_march.label"
+msgstr "March…"
+
 msgid "data.battle_choice.ev_31.commit.effects_text"
 msgstr "Commit actual reserve personnel to the line; gain 3 morale."
 
@@ -2457,6 +2464,44 @@ msgstr "Stop the dangerous work"
 msgid "data.battle_choice.ev_36.stop.reason"
 msgstr "The crew abandons the unsafe tunnel."
 
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.battle_order.attack.label"
+msgstr "All-out attack"
+
+msgid "data.battle_order.hold.label"
+msgstr "Hold position"
+
+msgid "data.battle_order.inspire.label"
+msgstr "Reward and inspire"
+
+msgid "data.battle_order.retreat.label"
+msgstr "Organized retreat"
+
+msgid "data.battle_order.surrender.label"
+msgstr "Request surrender"
+
+msgid "data.battle_task.advance.label"
+msgstr "Steady advance"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.battle_task.charge.label"
+msgstr "Frontal charge"
+
+msgid "data.battle_task.defend.label"
+msgstr "Steady defence"
+
+msgid "data.battle_task.flank.label"
+msgstr "Flank attack"
+
+msgid "data.battle_task.guard_flank.label"
+msgstr "Flank defence"
+
+msgid "data.battle_task.pursue.label"
+msgstr "Pursuit"
+
+msgid "data.battle_task.retreat.label"
+msgstr "Withdraw"
+
 msgid "data.building.abbey.label"
 msgstr "Abbey"
 
@@ -2560,6 +2605,22 @@ msgstr "The Town"
 
 msgid "data.card_section.trade.label"
 msgstr "Trade"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.carry_load.10.label"
+msgstr "10 days"
+
+msgid "data.carry_load.15.label"
+msgstr "15 days"
+
+msgid "data.carry_load.20.label"
+msgstr "20 days"
+
+msgid "data.carry_load.25.label"
+msgstr "25 days"
+
+msgid "data.carry_load.30.label"
+msgstr "30 days"
 
 #. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
 msgid "data.chapter_choice.c0_01.hear.label"
@@ -3248,6 +3309,19 @@ msgstr "Morale"
 
 msgid "data.folio_section.supply.label"
 msgstr "Supply"
+
+msgid "data.formation.diamond.label"
+msgstr "Diamond guard"
+
+msgid "data.formation.double_rank.label"
+msgstr "Compact double rank"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.formation.line.label"
+msgstr "Extended line"
+
+msgid "data.formation.wedge.label"
+msgstr "Wedge"
 
 msgid "data.icon.archers.label"
 msgstr "Archers"
@@ -4599,6 +4673,61 @@ msgstr "Each Month"
 
 msgid "data.manor_section.works.label"
 msgstr "Works and Worth"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.parley_clause.herald_safety.label"
+msgstr "Herald safety"
+
+msgid "data.parley_clause.noble_ransom.label"
+msgstr "Noble ransom"
+
+msgid "data.parley_clause.ordinary_prisoners.label"
+msgstr "Ordinary prisoners"
+
+msgid "data.parley_clause.safe_withdrawal.label"
+msgstr "Agreed safe withdrawal"
+
+msgid "data.parley_clause.surrender.label"
+msgstr "Surrender acceptance"
+
+msgid "data.parley_clause.tactics.label"
+msgstr "Permitted tactics"
+
+msgid "data.parley_clause.wounded_evacuation.label"
+msgstr "Wounded evacuation"
+
+msgid "data.prisoner_term.exchange.reason"
+msgstr "The family welcomes the fulfilled exchange and return to civilian life."
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.prisoner_term.ransom.reason"
+msgstr "The family welcomes the fulfilled ransom and return to civilian life."
+
+msgid "data.prisoner_term.release.reason"
+msgstr "The family thanks the captor for release and forgone ransom."
+
+msgid "data.stance.evade.label"
+msgstr "Evade"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.stance.hold.label"
+msgstr "Hold"
+
+msgid "data.stance.steady.label"
+msgstr "Steady"
+
+msgid "data.training_grade.30.label"
+msgstr "Recruits"
+
+msgid "data.training_grade.50.label"
+msgstr "Well drilled"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.training_grade.80.label"
+msgstr "Elite"
+
+msgid "data.training_grade._1.label"
+msgstr "Militia"
 
 msgid "data.war_mark.battlefields.note"
 msgstr "an old battlefield"
@@ -9114,8 +9243,14 @@ msgstr ". Rides with the courier already waiting."
 msgid "ui.war.folio.take_apart"
 msgstr "Take apart"
 
+msgid "ui.war.folio.task_against"
+msgstr "{task} against {target}"
+
 msgid "ui.war.folio.task_failed"
 msgstr "Failed: {task} — {why}"
+
+msgid "ui.war.folio.task_formed"
+msgstr "{task} in {formation}"
 
 msgid "ui.war.folio.task_pending"
 msgstr "Pending: {task} — courier riding."
@@ -9664,7 +9799,7 @@ msgid "war.plan.ground_trail"
 msgstr "{terrain} · {metres} m · on a trail"
 
 msgid "war.plan.heads"
-msgstr "{heads} {arm_label} · assumed {grade}"
+msgstr "{heads} {arm_label} · assumed {grade_lower}"
 
 msgid "war.plan.level"
 msgstr "It attacks level with them"

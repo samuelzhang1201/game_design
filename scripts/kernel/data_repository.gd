@@ -942,7 +942,7 @@ func key_words(dir: String) -> bool:
 					last_error = "words.csv: %s has no column %s" % [table, col]
 					return false
 				else:
-					parts.append(words_part(String(r[col])))
+					parts.append(words_part(str(r[col])))
 			r[WORDS_KEY] = ".".join(parts)
 	return true
 
