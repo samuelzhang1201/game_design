@@ -743,6 +743,9 @@ msgstr "Culture"
 msgid "card.field.defence"
 msgstr "Defence"
 
+msgid "card.field.dues_month"
+msgstr "Dues a month"
+
 msgid "card.field.estate"
 msgstr "Estate"
 
@@ -777,8 +780,17 @@ msgstr "Last known near"
 msgid "card.field.manors"
 msgstr "Manors"
 
+msgid "card.field.memory"
+msgstr "Memory"
+
+msgid "card.field.opinion"
+msgstr "Opinion"
+
 msgid "card.field.ordered"
 msgstr "Ordered"
+
+msgid "card.field.owes_you"
+msgstr "Owes you"
 
 msgid "card.field.people"
 msgstr "People"
@@ -792,8 +804,14 @@ msgstr "Production"
 msgid "card.field.province"
 msgstr "Province"
 
+msgid "card.field.purse"
+msgstr "Purse"
+
 msgid "card.field.quartered_in"
 msgstr "Quartered in"
+
+msgid "card.field.regard"
+msgstr "Regard"
 
 msgid "card.field.regiments"
 msgstr "Regiments"
@@ -836,6 +854,9 @@ msgstr "Under arms"
 
 msgid "card.field.value"
 msgstr "Value"
+
+msgid "card.field.voice"
+msgstr "Voice"
 
 msgid "card.field.wealth"
 msgstr "Wealth"
@@ -912,6 +933,12 @@ msgstr "lasting"
 msgid "card.list"
 msgstr "{items}"
 
+msgid "card.log.dues"
+msgstr "owes {change_signed} · {Season} {month}, Year {year}"
+
+msgid "card.log.regard"
+msgstr "regard {change_signed} · {Season} {month}, Year {year}"
+
 msgid "card.months_left"
 msgid_plural "card.months_left"
 msgstr[0] "{n} month left"
@@ -919,6 +946,9 @@ msgstr[1] "{n} months left"
 
 msgid "card.no_one"
 msgstr "no one"
+
+msgid "card.no_voice"
+msgstr "no voice at court"
 
 msgid "card.none"
 msgstr "none"
@@ -934,6 +964,12 @@ msgstr "BUY — {gold} gold from the crown's treasury"
 
 msgid "card.order.demolish"
 msgstr "Pull down the {building} — {civil} civil goods back"
+
+msgid "card.order.dues_forgive"
+msgstr "FORGIVE THE DUES"
+
+msgid "card.order.dues_press"
+msgstr "PRESS FOR THE DUES"
 
 msgid "card.order.hurry"
 msgstr "HURRY {building_upper} — {gold}g"
@@ -953,8 +989,23 @@ msgstr "{people} ({town} stands in it)"
 msgid "card.population_towns"
 msgstr "{people} — {in_towns} in towns"
 
+msgid "card.purse.poor"
+msgstr "poor"
+
+msgid "card.purse.report"
+msgstr "{figure}\n{change_signed} gold a month\nas of {date}"
+
+msgid "card.purse.rich"
+msgstr "rich"
+
+msgid "card.purse.sound"
+msgstr "sound"
+
 msgid "card.settling"
 msgstr " (settling in, {pct}%)"
+
+msgid "card.signed"
+msgstr "{figure_signed}"
 
 msgid "card.slots_taken"
 msgstr "{used} of {of} taken"
@@ -2526,6 +2577,9 @@ msgstr "War workshop"
 
 msgid "data.building.winepress.label"
 msgstr "Winepress"
+
+msgid "data.card_section.contract.label"
+msgstr "The Contract"
 
 msgid "data.card_section.ground.label"
 msgstr "The Ground"
@@ -7444,6 +7498,9 @@ msgstr "BUILD"
 
 msgid "ui.map.card.little_known"
 msgstr "Little more is known of foreign land."
+
+msgid "ui.map.card.of_late"
+msgstr "Of Late"
 
 msgid "ui.map.card.output_month"
 msgstr "Output a month"

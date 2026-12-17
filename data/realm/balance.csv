@@ -47,5 +47,6 @@ house_memory_forgive,8,HOUSE MEMORY: the memory a house keeps of dues forgiven
 house_memory_undefended,-5,HOUSE MEMORY: the memory a house keeps of a month an enemy stood in its province with no king's regiment
 house_undefended_days,30,HOUSE MEMORY: days an enemy stays in a house's province with no king's regiment before the house remembers it
 house_log_keep,24,HOUSE RECORD: the newest log entries kept per house
+house_card_max_log,6,house page: how many of the newest entries of its log to list
 house_purse_poor_months,2,HOUSE PAGE: a purse under this many months of income reads poor
 house_purse_rich_months,8,HOUSE PAGE: a purse over this many months of income reads rich

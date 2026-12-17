@@ -41,6 +41,9 @@ msgstr "文化"
 msgid "card.field.defence"
 msgstr "防御"
 
+msgid "card.field.dues_month"
+msgstr "每月税额"
+
 msgid "card.field.estate"
 msgstr "产业"
 
@@ -74,8 +77,17 @@ msgstr "最后已知位置"
 msgid "card.field.manors"
 msgstr "庄园"
 
+msgid "card.field.memory"
+msgstr "旧账"
+
+msgid "card.field.opinion"
+msgstr "个人好感"
+
 msgid "card.field.ordered"
 msgstr "下令"
+
+msgid "card.field.owes_you"
+msgstr "欠王室"
 
 msgid "card.field.people"
 msgstr "人口"
@@ -89,8 +101,14 @@ msgstr "出产"
 msgid "card.field.province"
 msgstr "省份"
 
+msgid "card.field.purse"
+msgstr "金库"
+
 msgid "card.field.quartered_in"
 msgstr "驻扎于"
+
+msgid "card.field.regard"
+msgstr "好感"
 
 msgid "card.field.regiments"
 msgstr "军团"
@@ -134,11 +152,44 @@ msgstr "在役"
 msgid "card.field.value"
 msgstr "价值"
 
+msgid "card.field.voice"
+msgstr "代言人"
+
 msgid "card.field.wealth"
 msgstr "财富"
 
 msgid "card.field.weather"
 msgstr "天气"
+
+msgid "card.log.dues"
+msgstr "欠税 {change_signed} · 第 {year} 年 {Season} {month}"
+
+msgid "card.log.regard"
+msgstr "好感 {change_signed} · 第 {year} 年 {Season} {month}"
+
+msgid "card.no_voice"
+msgstr "宫廷中无人代言"
+
+msgid "card.order.dues_forgive"
+msgstr "免除欠税"
+
+msgid "card.order.dues_press"
+msgstr "催缴欠税"
+
+msgid "card.purse.poor"
+msgstr "拮据"
+
+msgid "card.purse.report"
+msgstr "{figure}\n每月 {change_signed} 金币\n截至 {date}"
+
+msgid "card.purse.rich"
+msgstr "富裕"
+
+msgid "card.purse.sound"
+msgstr "殷实"
+
+msgid "card.signed"
+msgstr "{figure_signed}"
 
 msgid "council.seat.admiral.label"
 msgstr "海军上将"
@@ -166,6 +217,9 @@ msgstr "密探总管"
 
 msgid "council.seat.steward.label"
 msgstr "总管"
+
+msgid "data.card_section.contract.label"
+msgstr "封约"
 
 msgid "house.reason.forgiven"
 msgstr "被免除 {gold} 金币的欠税"
@@ -247,6 +301,9 @@ msgstr "王室免去了 {house} 家 {gold} 金币的欠税"
 
 msgid "outcome.dues.pressed"
 msgstr "{house} 家交纳了 {gold} 金币的税"
+
+msgid "ui.map.card.of_late"
+msgstr "近事"
 
 msgid "ui.menu.caption_place"
 msgstr "{place}，{house}家族的治所"

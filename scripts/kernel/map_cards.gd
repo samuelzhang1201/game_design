@@ -122,6 +122,16 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> D
 		if draw > 0:
 			var days := TownStores.days_of_stock(state, code, draw)
 			fields.append(["stores_last", Msg.make("card.store.last", {"days": days})])
+	# the house that holds the manor the town stands on, as that manor's card says
+	var cell := int(MapEconomy.burg_cells(repo).get(code, -1))
+	var holder := MapManors.owner_of(repo, state, cell) if MapManors.is_manor(repo, cell) \
+		else MapManors.province_house(repo, state, String(b["province_code"]))
+	fields.append(["held_by", _holder(state, holder)])
+	var houses := {"held_by": holder}
+	if known == "full":
+		houses["controlled_by"] = MapManors.controller_of(repo, state, String(b["province_code"]))
+		fields.append(["controlled_by", _holder(state, houses["controlled_by"])])
+	card["links"] = __links(repo, state, houses)
 	if not card.has("actions"):
 		card["actions"] = []
 	(card["actions"] as Array).append(MapObjects.spy_send_action(repo, state, center))
@@ -157,6 +167,7 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	}
 	var urban: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.urban_population" % code)
 	var rural: Variant = WorldLedger.value_of(repo, state, "economy.provinces.%s.rural_population" % code)
+	card["links"] = __links(repo, state, {"held_by": MapManors.province_house(repo, state, code)})
 	if card["known"] != "full":
 		var true_people := (int(urban) + int(rural)) if (urban != null and rural != null) \
 			else int(float(prov.get("population", 0)))
@@ -183,8 +194,8 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	# own land is known in this detail; abroad it is not.
 	fields.append(["manors", holdings_text(repo, state, code)])
 	var controller := MapManors.controller_of(repo, state, code)
-	fields.append(["controlled_by", Msg.make("card.the_crown") if controller == MapManors.crown(state)
-		else (Msg.make("card.house", {"house": controller}) if controller != "" else Msg.make("card.no_one"))])
+	fields.append(["controlled_by", _holder(state, controller)])
+	(card["links"] as Dictionary).merge(__links(repo, state, {"controlled_by": controller}))
 	if urban != null and rural != null:
 		fields.append(["population", Msg.make("card.population_towns", {"people": MapRegiments.grouped(int(urban) + int(rural)), "in_towns": MapRegiments.grouped(int(urban))})])
 	else:
@@ -276,6 +287,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Dic
 	# of it in its tooltip. `fields` stays for tools and tests.
 	var stats: Array = []
 	card["stats"] = stats
+	card["links"] = __links(repo, state, {"manor_owner": house})
 	card["rates"] = []
 	card["estate"] = estate_key(repo, state, cell)
 	var wx := Weather.of(repo, state, province, state.absolute_day()) if state != null else Weather.CLEAR
@@ -648,6 +660,76 @@ static func holdings_text(repo: DataRepository, state: GameState, province_code:
 	return Msg.make("card.holdings", {"count": total, "items": parts})
 
 
-## A manor's holder as words: the crown, or a house.
+## A holder as words: the crown, a house, or no one.
 static func _holder(state: GameState, h: String) -> Dictionary:
+	if h == "":
+		return Msg.make("card.no_one")
 	return Msg.make("card.the_crown") if h == MapManors.crown(state) else Msg.make("card.house", {"house": h})
+
+
+## A house's page (docs/design/ECONOMY_SYSTEM.md §9): who speaks for it, its
+## regard of the crown and what makes it up, its purse as far as it is known
+## (HouseContract.purse_known), its dues a month and what it owes, both exact;
+## then the newest entries of its log, each a row named by its reason. {} for a
+## family with no record. With no report of the purse, no figure of it or of its
+## change is on the card.
+static func house_card(repo: DataRepository, state: GameState, family: String) -> Dictionary:
+	if not __has_record(repo, state, family):
+		return {}
+	var h: Dictionary = state.houses[family]
+	var voice := MapManors.house_voice(repo, state, family)
+	var month: Dictionary = RealmEconomy.purses(repo, state)["houses"][family]
+	var known := HouseContract.purse_known(repo, state, family)
+	var purse := Msg.make(String(PURSE_BANDS[known["band"]])) if known.has("band") \
+		else Msg.make("card.purse.report", {"figure": Intel.text_of(known["fact"]),
+			"change_signed": int(month["change"]), "date": CourierCard.date_of(int(known["day"]))})
+	var fields: Array = [
+		["voice", state.characters[voice].display_name if voice != "" else Msg.make("card.no_voice")],
+		["regard", __signed(HouseContract.regard(repo, state, family))],
+		["opinion", __signed(MapManors.house_opinion(repo, state, family))],
+		["memory", __signed(int(h["memory"]))],
+		["purse", purse],
+		["dues_month", Msg.make("card.gold", {"gold": MapRegiments.grouped(int(month["dues"]))})],
+		["owes_you", Msg.make("card.gold", {"gold": MapRegiments.grouped(int(h["unpaid"]))})],
+	]
+	var log: Array = h["log"]
+	for i in mini(log.size(), int(repo.bal("house_card_max_log"))):
+		var e: Dictionary = log[log.size() - 1 - i]
+		var tick := int(e["tick"])
+		fields.append([e["reason"], Msg.make("card.log.dues" if String(e["kind"]) == "dues" else "card.log.regard", {
+			"change_signed": int(e["delta"]), "season": Calendar.season_name(tick),
+			"month": Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1], "year": Calendar.year_of(tick)})])
+	var actions: Array = [
+		{"action_code": "DUES_PRESS", "params": {"house": family}, "label": Msg.make("card.order.dues_press")},
+		{"action_code": "DUES_FORGIVE", "params": {"house": family}, "label": Msg.make("card.order.dues_forgive")}]
+	var system := ActionSystem.new(repo)
+	for a: Dictionary in actions:
+		a["error"] = system.validate(ActionRequest.make(String(a["action_code"]), a["params"]), state)
+	var title := Msg.make("card.house", {"house": family})
+	return {"kind": "house", "code": family, "title": title, "subtitle": "",
+		"kingdom_code": repo.resolve_realm("player_realm"), "initial": family.substr(0, 1),
+		"fields": fields, "actions": actions, "known": "full",
+		"ask": Msg.make("card.ask.what_known", {"name": title})}
+
+
+## The words for a purse nobody has reported (HouseContract.purse_known's bands).
+const PURSE_BANDS := {"poor": "card.purse.poor", "sound": "card.purse.sound", "rich": "card.purse.rich"}
+
+
+## Whether a family has a page: a house of the realm with a record.
+static func __has_record(repo: DataRepository, state: GameState, family: String) -> bool:
+	return state != null and state.houses.has(family) and family in HouseContract.houses(repo, state)
+
+
+## A card's `links`: of {field or stat code: family}, those whose family has a page.
+static func __links(repo: DataRepository, state: GameState, families: Dictionary) -> Dictionary:
+	var out := {}
+	for code: String in families:
+		if __has_record(repo, state, families[code]):
+			out[code] = families[code]
+	return out
+
+
+## "+10", "−6", or a plain "0".
+static func __signed(n: int) -> Variant:
+	return Msg.make("card.signed", {"figure_signed": n}) if n != 0 else "0"

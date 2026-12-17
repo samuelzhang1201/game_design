@@ -10,3 +10,4 @@ ranks,The Ranks,army_total|army|infantry|heavy_infantry|axemen|militia|archers|c
 ground,The Ground,manor_province|army_terrain|army_height|army_weather|army_march,0,army,where the regiment stands and how fast it goes from there
 supply,Supply,army_supply_line|army_supply,0,army,
 intel,What We Know,,0,province|burg|manor,"the letters' rows (Intel): this heading stands over them when a card has any"
+contract,The Contract,voice|regard|opinion|memory|purse|dues_month|owes_you,0,house,"a house's page: how it stands with the crown; its log stands below the orders, each entry named by its reason"

@@ -1,0 +1,302 @@
+extends SessionTest
+## A house's page in the LEFT column (ECONOMY_SYSTEM.md §9): reached from the
+## house's name on a manor's, a province's or a town's card, it says how the
+## house stands with the crown, what it owes, and takes the two orders on it.
+
+const HOUSE := "Harrow"
+
+func _panel() -> MapDetailPanel:
+	session.run(&"start_campaign", [44])
+	Intel.dev_all = false
+	var p := MapDetailPanel.create()
+	add_child_autofree(p)
+	p.ask_enabled = true
+	await wait_process_frames(1)
+	return p
+
+func _state() -> GameState:
+	return session.kernel.state
+
+func _realm() -> String:
+	return session.kernel.data.resolve_realm("player_realm")
+
+func _harrow_manor() -> int:
+	return int(MapManors.manors_of_house(session.kernel.data, _state(), HOUSE, _realm())[0])
+
+## Everything the card says, its tooltips too.
+func _all_words(p: MapDetailPanel) -> String:
+	var out := PackedStringArray()
+	for c: Control in p.find_children("*", "Control", true, false):
+		if c is Label or c is Button:
+			out.append(String(c.get("text")))
+		out.append(c.tooltip_text)
+	return "\n".join(out)
+
+## A row's value as it reads; "" when the page has no such row.
+func _value(p: MapDetailPanel, code: String) -> String:
+	var row := p.fields().get_node_or_null("Field_" + code)
+	return String((row.get_child(1) as Label).text) if row != null else ""
+
+## The log under the orders, top first: [reason, what it moved and when].
+func _log(p: MapDetailPanel) -> Array:
+	var out: Array = []
+	for row in p.rows().get_children():
+		if row.name.begins_with("Told_"):
+			out.append([(row.get_child(0) as Label).text, (row.get_child(1) as Label).text])
+	return out
+
+func _order(p: MapDetailPanel, code: String) -> Button:
+	for b in p.actions_box().get_children():
+		if b.name.begins_with(code):
+			return b as Button
+	return null
+
+func _owe(gold: int) -> void:
+	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["unpaid"] = gold)
+
+func _report(facts: Array) -> void:
+	session.fixture(func(s: GameState) -> void:
+		MissiveLog.add(session.kernel.data, s, MissiveLog.make("dues", "truth", 5,
+			MissiveLog.subject("province", "maldock", -1, Vector2.ZERO), Msg.make("letter.title.dues"), facts)))
+
+
+func test_a_manors_house_is_a_way_to_its_page() -> void:
+	var p := await _panel()
+	p.show_manor(_harrow_manor())
+	await wait_process_frames(1)
+	var link := p.find_child("HouseLink_manor_owner", true, false) as Button
+	assert_not_null(link, "the holder is a button")
+	assert_true(link.flat)
+	assert_eq(link.text, HOUSE)
+	assert_eq(link.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)
+	assert_eq(p.card_stats.text_of("manor_owner"), HOUSE, "still one of the card's facts")
+	link.pressed.emit()
+	await wait_process_frames(1)
+	assert_true(p.has_content(), "the same panel")
+	assert_eq(p.title_label().text, "House " + HOUSE)
+	assert_eq(p.shown_house(), HOUSE)
+	assert_same(p.shield().texture, HouseArms.texture_of_house(session.kernel.data, _state(), HOUSE))
+	assert_false(p.preview().visible, "a house is not a place")
+
+
+## The icon grid (ui_manor_card_rows 0) leads there too.
+func test_the_icon_grids_house_is_a_way_too() -> void:
+	var p := await _panel()
+	var was: float = session.kernel.data.balance["ui_manor_card_rows"]
+	session.kernel.data.balance["ui_manor_card_rows"] = 0.0
+	p.show_manor(_harrow_manor())
+	session.kernel.data.balance["ui_manor_card_rows"] = was
+	await wait_process_frames(1)
+	var link := p.card_stats.grid_node.get_node_or_null("HouseLink_manor_owner") as Button
+	assert_not_null(link, "in the value's cell")
+	assert_eq(p.card_stats.grid_node.get_child(link.get_index() - 1).name, &"StatIcon_manor_owner", "beside its icon")
+	link.pressed.emit()
+	assert_eq(p.shown_house(), HOUSE)
+
+
+func test_a_province_and_a_town_lead_to_their_house() -> void:
+	var p := await _panel()
+	var province := String(HouseContract.provinces_of(session.kernel.data, _state(), HOUSE)[0])
+	var town := String(session.kernel.data.provinces[province]["capital_burg"])
+	for entry: Dictionary in [{"kind": "province", "code": province}, {"kind": "burg", "code": town}]:
+		if entry["kind"] == "province":
+			p.show_province(province)
+		else:
+			p.show_entry({"obj": entry})
+		await wait_process_frames(1)
+		var link := p.fields().find_child("HouseLink_held_by", true, false) as Button
+		assert_not_null(link, "%s names its house" % entry["kind"])
+		assert_eq(link.text, "House " + HOUSE)
+		link.pressed.emit()
+		await wait_process_frames(1)
+		assert_eq(p.shown_house(), HOUSE)
+
+
+func test_the_page_says_how_the_house_stands() -> void:
+	var p := await _panel()
+	session.fixture(func(s: GameState) -> void: s.houses[HOUSE]["memory"] = -15)
+	p.show_entry({"obj": {"kind": "house", "family": HOUSE}})
+	await wait_process_frames(1)
+	var data := session.kernel.data
+	var rows: Array = p.fields().get_children().filter(func(c: Node) -> bool: return c.name.begins_with("Field_")).map(
+		func(c: Node) -> String: return String(c.name).trim_prefix("Field_"))
+	assert_eq(rows, ["voice", "regard", "opinion", "memory", "purse", "dues_month", "owes_you"])
+	assert_not_null(p.fields().get_node_or_null("Section_contract"))
+	assert_false(p.rows().visible, "nothing of late, so no heading")
+	assert_eq(_value(p, "voice"), _state().characters[MapManors.house_voice(data, _state(), HOUSE)].display_name)
+	assert_eq(_value(p, "memory"), "−15")
+	assert_eq(_value(p, "opinion"), Words.say(data, null, "card.signed", {"figure_signed": MapManors.house_opinion(data, _state(), HOUSE)}))
+	assert_eq(_value(p, "regard"), Words.say(data, null, "card.signed", {"figure_signed": HouseContract.regard(data, _state(), HOUSE)}))
+	var month: Dictionary = RealmEconomy.purses(data, _state())["houses"][HOUSE]
+	assert_eq(_value(p, "dues_month"), "%d gold" % int(month["dues"]))
+	assert_eq(_value(p, "owes_you"), "0 gold")
+
+
+func test_a_house_without_a_member_has_no_voice() -> void:
+	var p := await _panel()
+	var silent := ""
+	for family: String in HouseContract.houses(session.kernel.data, _state()):
+		if MapManors.house_voice(session.kernel.data, _state(), family) == "":
+			silent = family
+			break
+	assert_ne(silent, "", "a house with nobody at court")
+	p.show_house(silent)
+	await wait_process_frames(1)
+	assert_eq(_value(p, "voice"), "no voice at court")
+
+
+func test_the_page_hides_the_purse_until_reported() -> void:
+	var p := await _panel()
+	assert_eq(HouseContract.purse_of(_state(), HOUSE), 1507)
+	_owe(90)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_eq(_value(p, "purse"), "poor")
+	var said := _all_words(p)
+	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
+	for figure: String in ["1,507", "1507", "%d" % change, UiPalette.format_int(change)]:
+		assert_false(figure in said, "%s is not for the king to know" % figure)
+
+
+func test_a_reported_purse_shows_its_day_and_its_month() -> void:
+	var p := await _panel()
+	var change := int(RealmEconomy.purses(session.kernel.data, _state())["houses"][HOUSE]["change"])
+	var month := Words.say(session.kernel.data, null, "card.signed", {"figure_signed": change}) + " gold a month"
+	for case: Array in [[MissiveLog.exact("purse@" + HOUSE, "x", 2140), "2,140"],
+			[MissiveLog.span("purse@" + HOUSE, "x", 1200, 1800), "≈ 1,200–1,800"]]:
+		_report([case[0]])
+		p.show_house(HOUSE)
+		await wait_process_frames(1)
+		var purse := _value(p, "purse")
+		assert_string_starts_with(purse, String(case[1]))
+		assert_string_contains(purse, month)
+		assert_string_contains(purse, "Spring 5, Year 1")
+		assert_false("1,507" in _all_words(p), "the report's figure, not the live one")
+
+
+func test_press_from_the_page_redraws_it() -> void:
+	var p := await _panel()
+	p.show_manor(_harrow_manor())
+	await wait_process_frames(1)
+	(p.find_child("HouseLink_manor_owner", true, false) as Button).pressed.emit()
+	_owe(90)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_eq(_value(p, "owes_you"), "90 gold")
+	assert_eq(_log(p), [])
+	var press := _order(p, "DUES_PRESS")
+	assert_false(press.disabled)
+	press.pressed.emit()
+	await wait_process_frames(2)
+	assert_eq(p.title_label().text, "House " + HOUSE, "the house, not the manor it was opened from")
+	assert_eq(_value(p, "owes_you"), "0 gold")
+	assert_eq(_value(p, "memory"), "−10")
+	assert_eq(_log(p)[0], ["pressed for 90 gold of unpaid dues", "regard −10 · Spring I, Year 1"])
+	assert_true(_order(p, "DUES_PRESS").disabled)
+
+
+func test_the_newest_six_entries_stand_newest_first() -> void:
+	var p := await _panel()
+	session.fixture(func(s: GameState) -> void:
+		for i in 7:
+			s.tick = i + 1
+			HouseContract.remember(session.kernel.data, s, HOUSE, -i, Msg.make("house.reason.undefended"))
+		s.houses[HOUSE]["log"].append({"tick": 8, "kind": "dues", "delta": 30,
+			"reason": Msg.make("house.reason.withheld", {"gold": 30, "regard": -12})}))
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	var told := _log(p)
+	assert_eq(told.size(), 6)
+	assert_eq(told[0], ["withheld dues of 30 gold (regard -12)", "owes +30 · Autumn II, Year 1"])
+	assert_eq(told[1][1], "regard −6 · Autumn I, Year 1")
+	assert_eq(told[5][1], "regard −2 · Spring III, Year 1")
+
+
+func test_nothing_owed_greys_both_orders() -> void:
+	var p := await _panel()
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	for code: String in ["DUES_PRESS", "DUES_FORGIVE"]:
+		var b := _order(p, code)
+		assert_not_null(b, code)
+		assert_true(b.disabled, code)
+		assert_ne(b.tooltip_text, "", code + " says why")
+
+
+func test_a_refused_order_says_why_on_the_page() -> void:
+	var p := await _panel()
+	_owe(90)
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	_owe(0)
+	_order(p, "DUES_FORGIVE").pressed.emit()
+	await wait_process_frames(2)
+	assert_true(p.hint_label().visible)
+	assert_eq(p.hint_label().text, "House Harrow owes no dues")
+	assert_eq(p.shown_house(), HOUSE)
+
+
+func test_a_foreign_house_is_no_link() -> void:
+	var p := await _panel()
+	var raiders := session.kernel.data.resolve_realm("raider_realm")
+	p.show_province(String(MapOwnership.provinces_of(session.kernel.data, _state(), raiders)[0]))
+	await wait_process_frames(1)
+	assert_true(p.has_content())
+	assert_eq(p.fields().find_children("*", "Button", true, false), [])
+
+
+func test_the_crowns_house_is_no_link_and_has_no_page() -> void:
+	var p := await _panel()
+	var home := MapManors.home_province(session.kernel.data, _state())
+	p.show_province(home)
+	await wait_process_frames(1)
+	assert_eq(p.fields().find_children("HouseLink_*", "Button", true, false), [])
+	p.show_manor(int(MapManors.manors_of_house(session.kernel.data, _state(), MapManors.crown(_state()), _realm())[0]))
+	await wait_process_frames(1)
+	assert_null(p.find_child("HouseLink_manor_owner", true, false))
+	for family: String in [MapManors.crown(_state()), "Nobody", ""]:
+		assert_eq(MapCards.house_card(session.kernel.data, _state(), family), {}, family)
+		p.show_house(family)
+		assert_false(p.has_content(), "no page for '%s'" % family)
+		assert_eq(p.shown_house(), "")
+
+
+## Whatever else the column shows, an order given from it never brings the house back.
+func test_any_other_card_forgets_the_house() -> void:
+	var p := await _panel()
+	var data := session.kernel.data
+	var spy: Dictionary = MapObjects.spy_send_action(data, _state(), MapTerrain.cell_center(data, data.cells[_harrow_manor()]))
+	var sent: Dictionary = session.run(&"try_execute", [ActionRequest.make("SPY_SEND", spy["params"])])
+	assert_true(bool(sent["ok"]), "a courier rides")
+	var regiment := String(MapRegiments.regiments_of(data, _realm(), _state())[0]["regiment_code"])
+	var home := MapManors.home_province(data, _state())
+	var others := {
+		"army": func() -> void: p.show_entry({"obj": {"kind": "army", "code": regiment}}),
+		"courier": func() -> void: p.show_entry({"obj": {"kind": "courier", "id": int(_state().couriers[0]["id"])}}),
+		"town": func() -> void: p.show_entry({"obj": {"kind": "burg", "code": String(data.provinces[home]["capital_burg"])}}),
+		"province": func() -> void: p.show_province(home),
+		"manor": func() -> void: p.show_manor(_harrow_manor()),
+		"lines": func() -> void: p.show_entry({"title": "x", "lines": ["y"]}),
+		"list": func() -> void: p.show_list("x", []),
+	}
+	for what: String in others:
+		p.show_house(HOUSE)
+		assert_eq(p.shown_house(), HOUSE)
+		assert_eq([p.shown_manor(), p.shown_province()], [-1, ""], "and the house forgets them")
+		(others[what] as Callable).call()
+		assert_true(p.has_content(), what)
+		assert_eq(p.shown_house(), "", what)
+	p.show_house(HOUSE)
+	p.close_button().pressed.emit()
+	assert_eq(p.shown_house(), "", "closed")
+
+
+func test_the_page_fits_the_left_column() -> void:
+	var p := await _panel()
+	_owe(12345)
+	_report([MissiveLog.span("purse@" + HOUSE, "x", 112000, 118000)])
+	session.fixture(func(s: GameState) -> void:
+		HouseContract.remember(session.kernel.data, s, HOUSE, -5, Msg.make("house.reason.undefended")))
+	p.show_house(HOUSE)
+	await wait_process_frames(1)
+	assert_lte(p.get_combined_minimum_size().x, ScreenLayout.LEFT_WIDTH)
