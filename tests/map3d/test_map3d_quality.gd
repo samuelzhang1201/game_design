@@ -173,12 +173,32 @@ func test_a_throttled_hud_redraws_at_most_at_its_rate() -> void:
 	var v := _q_view()
 	var hud := v.get_node("Hud") as Map3DHud
 	hud.hz = 30.0
+	hud.refresh()
+	hud._process(1.0)
 	var n := hud.redraws
 	hud.refresh()
 	hud.refresh()
-	assert_eq(hud.redraws, n + 1, "two moves in one frame, one redraw")
+	hud._process(0.01)
+	assert_eq(hud.redraws, n, "inside the interval the redraw waits")
 	hud._process(0.05)
-	assert_eq(hud.redraws, n + 2, "the pending redraw lands after 1/30 s")
+	assert_eq(hud.redraws, n + 1, "two moves, one redraw, once 1/30 s is past")
+
+
+## A drag moves the camera before the frame, a marching or fighting piece asks again inside it:
+## the HUD is drawn once for both.
+func test_the_hud_is_drawn_once_a_frame_however_often_it_is_asked() -> void:
+	var v := _q_view()
+	var hud := v.get_node("Hud") as Map3DHud
+	hud.hz = 0.0
+	hud._process(0.0)
+	var n := hud.redraws
+	v.context().camera_moved.emit()
+	hud.refresh()
+	assert_eq(hud.redraws, n, "asked, not yet drawn")
+	hud._process(0.0)
+	assert_eq(hud.redraws, n + 1)
+	hud._process(0.0)
+	assert_eq(hud.redraws, n + 1, "and not again while nothing asks")
 
 
 func test_the_pause_menu_remembers_the_tier() -> void:

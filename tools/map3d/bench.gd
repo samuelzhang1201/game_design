@@ -54,6 +54,9 @@ extends Node
 ##                       1x and frame it at each zoom; only the "all on" rows are
 ##                       measured (the battle must still be fought), each printing
 ##                       the battles' rounds so a row priced after the fight shows.
+##   --battle-rounds N   with --battle-arm: play on until the battle has fought N rounds
+##                       before the first row. Without it the near row prices the two
+##                       lines standing off; a mixed fight costs more (try 3).
 ##   --decree LAW        before each zoom's rows, decree LAW to a value other than
 ##                       the one decreed (LawSystem.decree, no cost charged), so a
 ##                       decree's couriers are on the road while it is priced (a
@@ -187,6 +190,11 @@ func _ready() -> void:
 		if not session.kernel.query(&"pending_decision").is_empty():
 			session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
 		session.clock.set_speed(1)  # the encounter stopped the clock: the battle plays on, as the recordings see it
+		var ni := args.find("--battle-rounds")
+		var until := int(args[ni + 1]) if ni >= 0 and ni + 1 < args.size() else 0
+		while not session.kernel.state.battles.is_empty() \
+				and session.kernel.state.battles.all(func(b: Dictionary) -> bool: return int(b.get("rounds", 0)) < until):
+			await get_tree().process_frame
 	# --weather KIND[,KIND] lays that weather over the map (spec 2026-09-29-
 	# weather-visuals) so the rain and snow are priced where they fall
 	var wi := args.find("--weather")
