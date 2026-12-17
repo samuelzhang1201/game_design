@@ -4600,6 +4600,58 @@ msgstr "Each Month"
 msgid "data.manor_section.works.label"
 msgstr "Works and Worth"
 
+msgid "data.war_mark.battlefields.note"
+msgstr "an old battlefield"
+
+#. an authored data cell, by table, row and column (data/words/words.csv; tools/data_words.py)
+msgid "data.war_mark.brigands.note"
+msgstr "a gang of brigands on the roads"
+
+msgid "data.war_mark.caves.note"
+msgstr "a cave"
+
+msgid "data.war_mark.encounters.note"
+msgstr "people on the road"
+
+msgid "data.war_mark.fairs.note"
+msgstr "a fair"
+
+msgid "data.war_mark.hot_springs.note"
+msgstr "a bathhouse over a hot spring"
+
+msgid "data.war_mark.inns.note"
+msgstr "a roadside inn"
+
+msgid "data.war_mark.lighthouses.note"
+msgstr "a lighthouse"
+
+msgid "data.war_mark.mines.note"
+msgstr "a mine head"
+
+msgid "data.war_mark.necropolises.note"
+msgstr "a burial ground"
+
+msgid "data.war_mark.pirates.note"
+msgstr "pirate ships in these waters"
+
+msgid "data.war_mark.ruins.note"
+msgstr "old ruins"
+
+msgid "data.war_mark.sacred_forests.note"
+msgstr "a sacred grove"
+
+msgid "data.war_mark.sacred_pineries.note"
+msgstr "a sacred grove"
+
+msgid "data.war_mark.statues.note"
+msgstr "a wayside monument"
+
+msgid "data.war_mark.water_sources.note"
+msgstr "a spring"
+
+msgid "data.war_mark.waterfalls.note"
+msgstr "a waterfall"
+
 #. why a development axis moved (development_log, DevelopmentSystem; I18N step 19a)
 msgid "development.reason.ruler_favours"
 msgstr "{character} favours {dev_axis}"

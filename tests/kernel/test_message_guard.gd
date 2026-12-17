@@ -282,7 +282,7 @@ const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", 
 ## the label of a mirrored table's row.
 const MIRRORED_READS := ["manor_buildings", "manor_focus", "ledger_governance", "repo.seats", "data.seats",
 	"repo.traits", "data.traits", "LawSystem.def(", "resource_icons", "manor_estates", "card_sections",
-	"war_equipment", "war_folio_sections", "war_drills"]
+	"war_marks", "war_equipment", "war_folio_sections", "war_drills"]
 
 
 func test_the_kernel_never_reads_a_mirrored_label() -> void:
