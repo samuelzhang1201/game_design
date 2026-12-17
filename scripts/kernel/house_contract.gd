@@ -33,7 +33,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 ## How the house feels about the crown, -100..100: its voice's opinion plus
 ## what it remembers.
 static func regard(repo: DataRepository, state: GameState, family: String) -> int:
-	var memory := int(state.houses.get(family, {}).get("memory", 0))
+	var memory := int((state.houses.get(family, {}) as Dictionary).get("memory", 0))
 	return clampi(MapManors.house_opinion(repo, state, family) + memory, -100, 100)
 
 ## Moves a house's memory by delta, within ±100, and logs it with its reason.
@@ -46,6 +46,52 @@ static func remember(repo: DataRepository, state: GameState, family: String, del
 	var keep := maxi(int(repo.bal("house_log_keep")), 1)
 	if log.size() > keep:
 		h["log"] = log.slice(log.size() - keep)
+
+## One house's month from its tax, its purse and its regard of the crown:
+## {tax, dues, withheld, paid, household, change}, whole gold, each figure
+## floored once; the remainder stays with the house. The house owes
+## crown_share_permille of its tax, withholds dues_withhold_permille_per_point
+## of that for each point of regard below zero (at most dues_withhold_max_permille),
+## and its household spends house_household_permille of the rest plus
+## house_hoard_permille of the purse above house_hoard_months months of tax.
+@warning_ignore("integer_division")  # whole gold, floored once
+static func month(repo: DataRepository, tax: int, purse: int, regard: int) -> Dictionary:
+	var dues := tax * int(repo.bal("crown_share_permille")) / 1000
+	var permille := mini(maxi(-regard, 0) * int(repo.bal("dues_withhold_permille_per_point")),
+		int(repo.bal("dues_withhold_max_permille")))
+	var withheld := dues * permille / 1000
+	var paid := dues - withheld
+	var rest := tax - paid
+	var hoard := maxi(purse - int(repo.bal("house_hoard_months")) * tax, 0)
+	var household := (rest * int(repo.bal("house_household_permille"))
+		+ hoard * int(repo.bal("house_hoard_permille"))) / 1000
+	return {"tax": tax, "dues": dues, "withheld": withheld, "paid": paid,
+		"household": household, "change": rest - household}
+
+## Applies a month of RealmEconomy.purses()["houses"]: each purse moves by its
+## change, the withheld gold is added to what is owed, a withholding is logged
+## as "dues", and each house's memory fades toward 0 by house_memory_fade.
+## Returns the families that began to withhold (they owed nothing before).
+static func settle_month(repo: DataRepository, state: GameState, months: Dictionary) -> Array:
+	var began: Array = []
+	var fade := int(repo.bal("house_memory_fade"))
+	for family: String in months:
+		var h: Dictionary = state.houses[family]
+		var m: Dictionary = months[family]
+		var withheld := int(m["withheld"])
+		if withheld > 0:
+			if int(h["unpaid"]) == 0:
+				began.append(family)
+			h["unpaid"] = int(h["unpaid"]) + withheld
+			(h["log"] as Array).append({"tick": state.tick, "kind": "dues", "delta": withheld,
+				"reason": Msg.make("house.reason.withheld",
+					{"gold": withheld, "regard": regard(repo, state, family)})})
+			var keep := maxi(int(repo.bal("house_log_keep")), 1)
+			if (h["log"] as Array).size() > keep:
+				h["log"] = (h["log"] as Array).slice((h["log"] as Array).size() - keep)
+		h["purse"] = int(h["purse"]) + int(m["change"])
+		h["memory"] = int(h["memory"]) - clampi(int(h["memory"]), -fade, fade)
+	return began
 
 static func __provinces(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []

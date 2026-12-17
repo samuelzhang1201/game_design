@@ -133,6 +133,19 @@ func test_an_unmoved_manor_belongs_to_its_provinces_house() -> void:
 	assert_false(MapManors.is_crowns(r, s, 1))
 	assert_eq(MapManors.holdings_of_province(r, s, "p"), {"Valorin": 2})
 
+func test_a_houses_voice_is_its_councillor_then_any_member_then_nobody() -> void:
+	var r := _repo()
+	var s := _state()
+	assert_eq(MapManors.house_voice(s, "Valorin"), "steward", "the councillor first")
+	s.council.clear()
+	assert_eq(MapManors.house_voice(s, "Valorin"), "steward", "then the first character of the family")
+	assert_eq(MapManors.house_opinion(r, s, "Valorin"), 40)
+	s.characters.erase("steward")
+	assert_eq(MapManors.house_opinion(r, s, "Valorin"), -80, "then any member left")
+	s.characters.erase("cousin")
+	assert_eq(MapManors.house_voice(s, "Valorin"), "")
+	assert_eq(MapManors.house_opinion(r, s, "Valorin"), 0, "no voice: neutral")
+
 func test_set_owner_needs_a_manor_a_known_house_a_change_and_a_reason() -> void:
 	var r := _repo()
 	var s := _state()

@@ -594,6 +594,11 @@ var day_ai: Array = []
 ## by the session for the news bar, ONCE per spell idle; never in the TickReport.
 var newly_idle: Array = []
 
+## The families that began to withhold dues in the month last settled
+## (HouseContract.settle_month), read by _settle_month after the tick has moved;
+## never saved.
+var began_withholding: Array = []
+
 ## The month's hazard news (Hazards: the toll, then the endings), for the news bar.
 var month_hazard_news: Array = []
 
@@ -718,14 +723,19 @@ func _settle_month(state: GameState) -> TickReport:
 	r.event = events.roll(state).duplicate(true)
 	return r
 
-## The month's settlement (spec §5): the crown's provinces in full, the
-## crown's share of the rest, less the ministers' salaries and the court's
-## ration; the harvest in autumn. Whole gold, from RealmEconomy's sums.
+## The month's settlement: the tax of the crown's own manors to the lord's
+## purse, the dues of every house of the realm to the crown's treasury
+## (HouseContract.settle_month moves the houses' purses), the crown's share of
+## the other goods, less the ministers' salaries and the court's ration; the
+## harvest in autumn. Whole gold, from RealmEconomy's sums. Fills
+## `began_withholding` with the families that began to withhold this month.
 func _settle_economy(state: GameState, r: TickReport) -> void:
 	# Every key is there: CampaignFactory.default_metrics is the one place a
 	# metric's presence is settled, for a fresh campaign and an old save alike.
 	var m := state.metrics
+	HouseContract.ensure(data, state)
 	var p := RealmEconomy.purses(data, state)
+	began_withholding = HouseContract.settle_month(data, state, p["houses"])
 	var lord: Dictionary = p["lord"]
 	var crown_share: Dictionary = p["realm_share"]
 	# Two purses. The LORD's: the provinces the player's

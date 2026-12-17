@@ -254,8 +254,10 @@ static func is_warm(repo: DataRepository, state: GameState) -> bool:
 		and realm_signature(state) == c.realm_sig
 
 
-## {realm, crown, per_province}: the player's realm's provinces (live
-## ownership), the crown's controlled ones summed apart.
+## {realm, crown, per_province, by_house}: the player's realm's provinces (live
+## ownership), the crown's controlled ones summed apart, and every manor's tax
+## summed by the house that holds it now (MapManors.owner_of; an enemy that
+## holds a manor appears here too).
 static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 	var c := layout(repo, state)
 	var sig := realm_signature(state)
@@ -265,6 +267,7 @@ static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 	var total := {"tax": 0, "strategic": 0, "civil": 0}
 	var crown := {"tax": 0, "strategic": 0, "civil": 0}
 	var per: Dictionary = {}
+	var by_house: Dictionary = {}
 	var codes: Array = Array(MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")))
 	codes.sort()
 	for code: String in codes:
@@ -276,25 +279,43 @@ static func realm(repo: DataRepository, state: GameState) -> Dictionary:
 			total[k] += int(p[k])
 			if code in mine:
 				crown[k] += int(p[k])
-	c.realm = {"realm": total, "crown": crown, "per_province": per}
+		var r: Array = c.province_range[code]
+		for i in range(int(r[0]), int(r[1])):
+			var family := MapManors.owner_of(repo, state, c.cells[i])
+			by_house[family] = int(by_house.get(family, 0)) + c.tax[i]
+	c.realm = {"realm": total, "crown": crown, "per_province": per, "by_house": by_house}
 	c.realm_sig = sig
 	return c.realm
 
-## The month split by PURSE: the LORD's — the provinces
-## the player's house controls, in full — and the CROWN treasury's, its
-## crown_share_permille of every other province of the realm. Whole gold;
-## the settlement and the top bar both read it here, so they never disagree.
-## {lord: {tax, strategic, civil}, realm_share: {tax, strategic, civil}}.
+## The month split by PURSE. Tax goes to the house that holds each manor:
+## the crown's house's manors pay the LORD's purse in full, and every other
+## house of the realm (HouseContract.houses) owes the crown its dues
+## (HouseContract.month), which make up the crown treasury's tax; what an
+## enemy holds pays nobody. Strategic and civil goods keep the old split: the
+## provinces the crown controls in full to the lord, crown_share_permille of
+## the rest to the crown. Whole gold; the settlement and the top bar both read
+## it here, so they never disagree. A house with no record reads as a purse of
+## 0 and its regard from opinion alone; a read never seeds.
+## {lord: {tax, strategic, civil}, realm_share: {tax, strategic, civil},
+## houses: {family: HouseContract.month}}.
 static func purses(repo: DataRepository, state: GameState) -> Dictionary:
 	var e := realm(repo, state)
 	var share := repo.bal("crown_share_permille") / 1000.0
-	var lord: Dictionary = {}
-	var crown_share: Dictionary = {}
-	for k: String in ["tax", "strategic", "civil"]:
+	var by_house: Dictionary = e["by_house"]
+	var lord: Dictionary = {"tax": int(by_house.get(MapManors.crown(state), 0))}
+	var crown_share: Dictionary = {"tax": 0}
+	var houses: Dictionary = {}
+	for family: String in HouseContract.houses(repo, state):
+		var purse := int((state.houses.get(family, {}) as Dictionary).get("purse", 0))
+		var m := HouseContract.month(repo, int(by_house.get(family, 0)), purse,
+			HouseContract.regard(repo, state, family))
+		houses[family] = m
+		crown_share["tax"] += int(m["paid"])
+	for k: String in ["strategic", "civil"]:
 		var own := int(e["crown"][k])
 		lord[k] = own
 		crown_share[k] = int(roundf(share * float(int(e["realm"][k]) - own)))
-	return {"lord": lord, "realm_share": crown_share}
+	return {"lord": lord, "realm_share": crown_share, "houses": houses}
 
 ## The day's bucket: recompute the stale provinces whose index falls on
 ## today. Returns how many were recomputed.

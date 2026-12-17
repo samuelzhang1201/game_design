@@ -4468,6 +4468,9 @@ msgstr "pressed for {gold} gold of unpaid dues"
 msgid "house.reason.undefended"
 msgstr "an enemy stood in its province and no king's regiment with it"
 
+msgid "house.reason.withheld"
+msgstr "withheld dues of {gold} gold (regard {regard})"
+
 msgid "ideology.axis.centralism"
 msgstr "centralism"
 
