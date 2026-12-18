@@ -71,6 +71,9 @@ func _button(mb: InputEventMouseButton) -> bool:
 		rig.zoom_at(mb.position, rig.ctx.distance * pow(repo.bal("map3d_zoom_factor"), steps))
 		return true
 	if mb.button_index == MOUSE_BUTTON_LEFT:
+		if mb.pressed and view.skip_duel_show(mb):
+			_press_on_hud = true  # a click that ends the champions' duel is the show's, its release too
+			return true
 		if mb.pressed and view.compass_rect().has_point(mb.position):
 			rig.start_north()
 			_press_on_hud = true

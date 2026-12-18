@@ -1,0 +1,357 @@
+class_name Map3DDuelShow
+extends Node3D
+## The champions' duel before a field battle (docs/design/BATTLE_PARLEY.md §5.2, §6), acted out on
+## the ground between the two lines. A rider of each side rides out from the front of his line; the
+## two halt flank to flank in the middle (the salute) and ride on to the ends of the lists. Each pass
+## the kernel recorded is a wheel about, a gallop in, a strike and its reply met at the blade's
+## contact (Map3DDuel.timing) where the two halt flank to flank (Map3DDuel.pair_axis), and a gallop
+## out; the last blow is the winner's and lands, and the loser's fate follows: killed (he falls and
+## fades), unhorsed (knocked about, then he stands), captured (both ride to the winner's line) or
+## wounded (both ride to the loser's). The survivors ride back to their fronts and are freed.
+##
+## It plays the battle snapshot's copied `duel_shows` rows (BattlePresentation.map_snapshot) over the
+## Units layer's live pieces and reads no battle state: the kernel decided all of it before the show
+## begins, so skipping it changes nothing. Real seconds, a stopped clock too; a left click ends it
+## (take_click, through Map3DInput). Its timeline is laid out once, as the duel begins, and posed from
+## its seconds alone: nothing varies at random, a pass's striker is hashed from the duel's key.
+
+const NAME := "DuelShow"
+const ARM := "cavalry"  ## the champions' model (army_art.csv): the cavalry's knight, his horse the commander's
+const STRIKE := "ATTACK_THRUST"
+
+var __ctx: Map3DContext
+var __duels: Map3DDuelDriver  ## the layer's front-rank duels: their bursts and blow sounds (null: none)
+var __blend_s := 0.0  ## seconds a clip blends into the next (the layer's)
+var __pieces: Dictionary = {}  ## the layer's live pieces, code -> piece
+var __pending: Array = []  ## the last snapshot's rows not yet shown
+var __shown: Dictionary = {}  ## key -> true: every duel shown
+var __t := 0.0  ## real seconds into the duel
+var __end := 0.0  ## when it ends
+## The two champions, the crown's first: {node, anim, art, fig (a Map3DDuel figure), k, length,
+## pace (his gallop, world metres a second), keys: [[t, xz]], acts: [[t, clip, held]], clip, still, fade, look}.
+var __riders: Array = []
+var __blows: Array = []  ## [[t, striker, struck, kind]]: the blows still to land, in time order
+
+
+func _init() -> void:
+	name = NAME
+
+
+func bind(ctx: Map3DContext, duels: Map3DDuelDriver, blend_s := 0.0) -> void:
+	__ctx = ctx
+	__duels = duels
+	__blend_s = blend_s
+
+
+## The battle snapshot's `duel_shows` rows: a duel not yet shown plays once both its champions'
+## battle blocks are drawn (`pieces`: the layer's own, read as they stand when it begins).
+func apply(shows: Array, pieces: Dictionary) -> void:
+	__pieces = pieces
+	__pending = shows.filter(func(row: Dictionary) -> bool: return not __shown.has(String(row.get("key", ""))))
+	__start()
+
+
+func playing() -> bool:
+	return not __riders.is_empty()
+
+
+## The two champions while a duel plays, the crown's first (tests).
+func riders() -> Array:
+	return __riders.map(func(r: Dictionary) -> Node3D: return r["node"])
+
+
+## Ends the duel now: both riders freed.
+func finish() -> void:
+	for r: Dictionary in __riders:
+		(r["node"] as Node3D).queue_free()
+	__riders.clear()
+	__blows.clear()
+
+
+## A left click while a duel plays ends it; whether the click was the show's.
+func take_click(event: InputEvent) -> bool:
+	var mb := event as InputEventMouseButton
+	if not playing() or mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	finish()
+	return true
+
+
+func _process(delta: float) -> void:
+	if not playing():
+		__start()
+		return
+	__t += delta
+	if __t >= __end:
+		finish()
+		return
+	__pose()
+
+
+## Begins the first waiting duel whose two blocks stand drawn.
+func __start() -> void:
+	if playing() or __ctx == null:
+		return
+	for row: Dictionary in __pending:
+		var crown: Dictionary = __pieces.get(String(row.get("crown_code", "")), {})
+		var enemy: Dictionary = __pieces.get(String(row.get("enemy_code", "")), {})
+		if __lined(crown) and __lined(enemy):
+			__shown[String(row["key"])] = true
+			__pending.erase(row)
+			__begin(row, crown, enemy)
+			return
+
+
+static func __lined(piece: Dictionary) -> bool:
+	return piece.get("layout", "") == "physical_groups" and not (piece["groups"] as Array).is_empty()
+
+
+## Lays out the whole duel of `row` between the blocks `crown` and `enemy`, and poses its first frame.
+func __begin(row: Dictionary, crown: Dictionary, enemy: Dictionary) -> void:
+	var repo := __ctx.repo
+	var fronts: Array[Vector2] = [__front(crown), __front(enemy)]
+	var u := (fronts[1] - fronts[0]).normalized()  # from the crown's line to the foe's
+	if u == Vector2.ZERO:
+		u = WarFront.facing_vector(int(crown["facing_deg"]))
+	var mid := (fronts[0] + fronts[1]) / 2.0
+	__riders = [__rider(crown), __rider(enemy)]
+	var spacing := Map3DDuel.pair_spacing(__riders[0]["fig"], __riders[1]["fig"], repo.bal("map3d_duel_close_h"),
+		repo.bal("map3d_melee_press_h"), repo.bal("map3d_melee_skin_m"))
+	var clear: float = __riders[0]["length"]  # a horse's length off each front
+	var width: float = __riders[0]["width"]
+	var ride := repo.bal("map3d_duel_ride_s")
+	var turn := repo.bal("map3d_duel_turn_s")
+	var run := maxf(repo.bal("map3d_duel_pass_s") - turn - float(__exchange(__riders[0], "BLOCK")["end"]), 0.0) / 2.0
+	# the lists' half length: what a natural gallop covers in a pass's run, at most the ground between the lines
+	var half := clampf(float(__riders[0]["pace"]) * run, 0.0, maxf(fronts[0].distance_to(fronts[1]) / 2.0 - clear - spacing / 2.0, 0.0))
+	var passes := maxi(int(row.get("passes", 1)), 1)
+	var won := 0 if String(row.get("winner", "")) == String(row.get("crown_side", "")) else 1  # the winner is a side
+	var t := 0.0
+	__t = 0.0
+	__blows.clear()
+	# pass 0 is the salute; the crown rides toward the foe's line on the even ones
+	for p in passes + 1:
+		var d := u if p % 2 == 0 else -u
+		var axis := Map3DDuel.pair_axis(d, __riders[0]["fig"], __riders[1]["fig"]) * spacing / 2.0
+		var right := Vector2(-d.y, d.x)  # the crown's champion's right on this pass
+		var lat := axis.dot(right)
+		axis = d * axis.dot(d) + right * (1.0 if lat >= 0.0 else -1.0) * maxf(absf(lat), width)  # they ride past flank to flank, never through
+		var meet: Array[Vector2] = [mid - axis, mid + axis]  # where they halt for the blow, each facing his way
+		var start := 0.0 if p == 0 else t + turn
+		var leg := ride / 4.0 if p == 0 else run
+		var halt := ride / 2.0
+		for i in 2:
+			var way := d if i == 0 else -d
+			__key(__riders[i], start, meet[i] - way * half, p > 0)  # wheeled about onto this pass's lane
+			__key(__riders[i], start + leg, meet[i])
+		if p > 0:
+			var striker := won if p == passes else (0 if Map3DMarchLag.unit("%s|%d" % [row.get("key", ""), p]) < 0.5 else 1)
+			halt = __strike(start + leg, striker, "HIT" if p == passes else "BLOCK")
+		if p == passes:
+			t = start + leg + halt
+			break
+		for i in 2:
+			var way := d if i == 0 else -d
+			__key(__riders[i], start + leg + halt, meet[i])
+			__key(__riders[i], start + leg + halt + leg, meet[i] + way * half)
+		t = start + leg + halt + leg
+	__fate(String(row.get("fate", "")), won, t, fronts, u, clear)
+	__end = minf(__end, repo.bal("map3d_duel_show_s"))
+	__pose()
+
+
+## The champion of `piece`'s side: the cavalry's knight in the block's colours, unseen until posed.
+func __rider(piece: Dictionary) -> Dictionary:
+	var repo := __ctx.repo
+	var node := Map3DAssetCache.scene(GameArt.path(GameArt.ARMY_MODELS, ARM)).instantiate() as Node3D
+	add_child(node)  # no owner: never saved into the authored scene
+	var art: Dictionary = repo.army_art.get(ARM, {})
+	var model_h := Map3DUnits.model_size(node).y
+	var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), __ctx.view_size.y,
+		Map3DGeometry.distance_for_bar(repo, __ctx.meta, repo.bal("map3d_zoom_start_scale"), __ctx.view_size.y),
+		model_h, float(art.get("size", 1.0)))
+	if piece.has("tint"):
+		Map3DUnitDress.paint({"model": ARM, "figs": [node]}, piece["tint"], GameArt.table(GameArt.UNIT_REALM_TINT))
+	Map3DFigureFront.apply(node)  # drawn over houses and woods
+	Map3DUnitGround.shade(repo, {"figs": [node]})
+	var anim := Map3DUnits.find_anim(node)
+	var extent := Map3DUnits.stand_extent(node)
+	return {"node": node, "anim": anim, "art": art, "k": k, "length": 2.0 * extent.y * k, "width": extent.x * k,
+		"pace": float(art.get("stride_m", 0.0)) / maxf(__clip_s(anim, "MARCH"), 0.0001) * k,
+		"fig": {"art": art, "h": model_h * k, "child": {"node": node, "height_m": model_h, "extent": extent}},
+		"keys": [], "acts": [], "clip": [], "still": INF, "fade": INF, "look": {"node": node}}
+
+
+## A battle block's first-rank front, at its middle, world XZ: where its figures stand.
+func __front(piece: Dictionary) -> Vector2:
+	var points := PackedVector2Array()
+	var reaches := PackedFloat32Array()
+	for group: Dictionary in piece["groups"]:
+		points.append(Map3DBattleGroups.stand_xz(__ctx, piece, group))
+		reaches.append((group["piece"]["extent"] as Vector2).y * (group["piece"]["node"] as Node3D).global_basis.get_scale().x)
+	return Map3DCommanderRider.front_of(points, reaches, WarFront.facing_vector(int(piece["facing_deg"])))
+
+
+## The strike of rider `striker` and the other's `reply`, the two halted from `at`: when each
+## clip starts and the blow lands; how long the two stand at it.
+func __strike(at: float, striker: int, reply: String) -> float:
+	var x := __exchange(__riders[striker], reply)
+	__act(__riders[striker], at + float(x["strike_at"]), STRIKE)
+	__act(__riders[1 - striker], at + float(x["reply_at"]), reply)
+	__blows.append([at + float(x["contact_at"]), striker, 1 - striker, reply])
+	return float(x["end"])
+
+
+## Map3DDuel.timing of `r`'s STRIKE met by `reply` (both riders are one arm).
+func __exchange(r: Dictionary, reply: String) -> Dictionary:
+	var contact := Map3DDuel.contact_of(r["art"])
+	return Map3DDuel.timing(__clip_s(r["anim"], STRIKE), float(contact.get(STRIKE, 0.0)),
+		__clip_s(r["anim"], reply), float(contact.get(reply, 0.0)))
+
+
+## The loser's fate from `t`, after the last blow, then the survivors' ride back to their fronts,
+## each on his own lane (as he stood for the blow), so the two ride past flank to flank.
+func __fate(fate: String, won: int, t: float, fronts: Array[Vector2], u: Vector2, clear: float) -> void:
+	var repo := __ctx.repo
+	var lost := 1 - won
+	var turn := repo.bal("map3d_duel_turn_s")
+	var after := t + repo.bal("map3d_duel_fate_s")
+	var across := Vector2(-u.y, u.x)
+	var lane := func(i: int) -> Vector2: return across * (__last(__riders[i]) - (fronts[0] + fronts[1]) / 2.0).dot(across)
+	var home: Array[Vector2] = [fronts[0] + u * clear + lane.call(0), fronts[1] - u * clear + lane.call(1)]
+	var inward: Array[Vector2] = [u, -u]  # from each line toward the middle
+	var back: Array = [won, lost]  # who rides home after it
+	match fate:
+		"killed":
+			__act(__riders[lost], t, "DEATH", true)
+			__riders[lost]["still"] = t
+			__riders[lost]["fade"] = t + __clip_s(__riders[lost]["anim"], "DEATH")
+			back = [won]
+		"unhorsed":
+			__act(__riders[lost], t, "HIT_3")
+		"captured", "wounded":  # the prisoner led to the winner's line; the wounded man seen back to his own
+			var line := won if fate == "captured" else lost
+			var to: Array[Vector2] = [home[line] - lane.call(line), home[line] - lane.call(line) + inward[line] * clear]
+			for i in 2:
+				var who := lost if i == 0 else won
+				__key(__riders[who], t + turn, __last(__riders[who]))
+				__key(__riders[who], after, to[i] + lane.call(who))
+			back = [] if fate == "captured" else [won]
+	var end := after + repo.bal("map3d_duel_return_s")
+	for i: int in back:
+		__key(__riders[i], after + (turn if fate == "wounded" else 0.0), __last(__riders[i]))
+		__key(__riders[i], end, home[i])
+	__end = end
+
+
+## `r` stands at `xz` at `t`, ridden to from his last key; a `wheel` is ridden turning about, not faced.
+func __key(r: Dictionary, t: float, xz: Vector2, wheel := false) -> void:
+	(r["keys"] as Array).append([t, xz, wheel])
+
+
+func __act(r: Dictionary, t: float, clip: String, held := false) -> void:
+	(r["acts"] as Array).append([t, clip, held])
+
+
+static func __last(r: Dictionary) -> Vector2:
+	return (r["keys"] as Array)[-1][1]
+
+
+static func __clip_s(anim: AnimationPlayer, clip: String) -> float:
+	var named := Map3DUnits.clip_named(anim, clip) if anim != null else ""
+	return anim.get_animation(named).length if named != "" else 0.0
+
+
+## Every rider stood, turned, planted and played at the show's second; the blows due land.
+func __pose() -> void:
+	var repo := __ctx.repo
+	for r: Dictionary in __riders:
+		var at := __at(r, __t)
+		var xz: Vector2 = at[0]
+		var node: Node3D = r["node"]
+		node.transform = Transform3D(Basis(Vector3.UP, __yaw(r, minf(__t, float(r["still"])))).scaled(Vector3.ONE * float(r["k"])),
+			Vector3(xz.x, 0.0, xz.y))
+		Map3DUnitRig.plant(repo, __ctx.height_at, {"node": self, "height_m": float(r["fig"]["h"]), "figs": [node]})
+		__play(r, (at[1] as Vector2).length())
+		if __t >= float(r["fade"]):
+			Map3DCourierRide.apply(r["look"], Map3DFall.alpha(__t - float(r["fade"]), repo.bal("map3d_fall_hold_s"), repo.bal("map3d_fall_fade_s")))
+	while not __blows.is_empty() and float(__blows[0][0]) <= __t:
+		var blow: Array = __blows.pop_front()
+		__land(__riders[blow[1]]["fig"], __riders[blow[2]]["fig"], String(blow[3]))
+
+
+## Where `r` is at `t` and his velocity there (world metres a second): along his keys, halted
+## before the first and after the last.
+static func __at(r: Dictionary, t: float) -> Array:
+	var keys: Array = r["keys"]
+	for i in range(1, keys.size()):
+		if t < float(keys[i][0]):
+			var dt := float(keys[i][0]) - float(keys[i - 1][0])
+			var from: Vector2 = keys[i - 1][1]
+			var to: Vector2 = keys[i][1]
+			if dt <= 0.0:
+				return [to, Vector2.ZERO]
+			return [from.lerp(to, clampf((t - float(keys[i - 1][0])) / dt, 0.0, 1.0)), (to - from) / dt]
+	return [__last(r), Vector2.ZERO]
+
+
+## The way `r` faces at `t`: riding, his way; halted (or wheeling about), the way he last rode,
+## turned through the last `map3d_duel_turn_s` of the halt to the way he rides next.
+func __yaw(r: Dictionary, t: float) -> float:
+	var keys: Array = r["keys"]
+	var before := Vector2.ZERO  # the way he last rode, and when he halted
+	var halted := 0.0
+	var next := Vector2.ZERO  # the way he rides next, and when he sets off
+	var sets_off := INF
+	for i in range(1, keys.size()):
+		var way: Vector2 = (keys[i][1] as Vector2) - (keys[i - 1][1] as Vector2)
+		if way.length() <= 0.001 or bool(keys[i][2]):
+			continue
+		if float(keys[i][0]) <= t:
+			before = way
+			halted = float(keys[i][0])
+		elif float(keys[i - 1][0]) <= t:
+			return Map3DUnits.facing_yaw(way)
+		else:
+			next = way
+			sets_off = float(keys[i - 1][0])
+			break
+	var from := Map3DUnits.facing_yaw(before if before != Vector2.ZERO else next)
+	if next == Vector2.ZERO:
+		return from
+	var turn := minf(__ctx.repo.bal("map3d_duel_turn_s"), sets_off - halted)
+	return lerp_angle(from, Map3DUnits.facing_yaw(next), clampf(1.0 - (sets_off - t) / maxf(turn, 0.0001), 0.0, 1.0))
+
+
+## `r`'s clip now: his last act while it lasts (a held one for good), else the gallop paced to his
+## `speed` on the ground, else STANDBY.
+func __play(r: Dictionary, speed: float) -> void:
+	var anim: AnimationPlayer = r["anim"]
+	if anim == null:
+		return
+	var want: Array = ["STANDBY", -1.0]
+	var rate := 1.0
+	for act: Array in r["acts"]:
+		if float(act[0]) <= __t and (bool(act[2]) or __t < float(act[0]) + __clip_s(anim, act[1])):
+			want = [act[1], act[0]]
+	if want[0] == "STANDBY" and speed > 0.001:
+		want = ["MARCH", -1.0]
+		rate = clampf(speed / maxf(float(r["pace"]), 0.0001), __ctx.repo.bal("map3d_unit_anim_min"), __ctx.repo.bal("map3d_unit_anim_max"))
+	var named := Map3DUnits.clip_named(anim, want[0])
+	if r["clip"] != want and named != "":
+		r["clip"] = want
+		anim.play(named, __blend_s)
+		if float(want[1]) >= 0.0:
+			anim.seek(__t - float(want[1]), true)
+	anim.speed_scale = rate
+
+
+## A blow of `s` on `d` lands (`kind` HIT or BLOCK): the layer's impact burst and its clash or thud.
+func __land(s: Dictionary, d: Dictionary, kind: String) -> void:
+	var tune := Map3DDuelDriver.tune_of(__ctx.repo)
+	if __ctx.camera != null:
+		tune["eye"] = __ctx.camera.global_position
+	var impacts: Array = []
+	Map3DDuelMelee.contact({"sf": s, "df": d, "kind": kind}, tune, impacts, __duels.bursts if __duels != null else null)
+	if __duels != null:
+		__duels.sound.play_impacts(__ctx.repo, __ctx.camera, impacts)

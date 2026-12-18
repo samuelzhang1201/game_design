@@ -52,6 +52,11 @@ var _battle_frame := false
 ## --battle-king: the king rides beside the staged unit, so the parley stops for him and
 ## its window opens over the field (BATTLE_PARLEY.md §6) instead of the commander answering.
 var _battle_king := false
+## --duel-fate FATE (with --battle-king): the loser's fate drawn from FATE alone (every other row of
+## duel_fates.csv weighs nothing this run, as --bal overrides a balance value), and the parley window's
+## first champion is sent by a real click, so the duel is fought and its show plays on the field.
+var _duel_fate := ""
+var _duel_sent := false
 var _battle_save := ""
 var _battle_reinforce := -1  ## --battle-reinforce F: at frame F a late unit for each side (BattleStage.reinforce)
 var _battle_own := ""
@@ -412,6 +417,8 @@ func _ready() -> void:
 			_battle_foe = args[i + 1]
 		elif args[i] == "--battle-king":
 			_battle_king = true
+		elif args[i] == "--duel-fate":
+			_duel_fate = args[i + 1]
 		elif args[i] == "--battle-skip":
 			_battle_skip = int(args[i + 1])
 		elif args[i] == "--battle-reinforce":
@@ -710,6 +717,9 @@ func _ready() -> void:
 		print("news [%s]: %s" % [Calendar.date_of_day(NewsDate.day(session.kernel.state)) if session.kernel.state != null else "", t]))
 	for key: String in _bal:
 		session.kernel.data.balance[key] = _bal[key]
+	if _duel_fate != "":
+		for row: Dictionary in session.kernel.data.duel_fates:
+			row["weight"] = 1 if String(row["fate"]) == _duel_fate else 0
 	for key: String in _pal:
 		session.kernel.data.terrain_palette[key] = _pal[key]
 	for st: Array in _sets:
@@ -1036,6 +1046,8 @@ func _process(_delta: float) -> void:
 		session.run(&"resolve_battle_decision", [String(session.kernel.query(&"pending_decision")["token"]), "continue"])
 		if _battle_arm != "" and _speed >= 0:
 			_start_clock()  # the encounter stopped the clock: play the battle on
+	if _duel_fate != "" and not _duel_sent and _root != null and String(session.kernel.query(&"pending_decision").get("kind", "")) == BattleParley.KIND:
+		_send_champion()
 	if _root != null and _pause_menu and _frames == 20:
 		_root.toggle_pause_menu()
 	if _root != null and _frames == _title_click_frame and _root.current_screen is MainMenu \
@@ -2173,6 +2185,17 @@ func _stage_battle_encounter() -> void:
 	if own != "" and (_battle_arm != "" or militia) and _zoom3d > 0.0 and _at3d.x < 0.0:
 		_at3d = ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, own, session.kernel.state))
 		_battle_frame = true
+
+
+## --duel-fate: a real click on the parley window's first champion, once its options stand.
+func _send_champion() -> void:
+	var panel := _root.find_child("BattleParleyPanel", true, false) as Control
+	var options := panel.find_child("Options", true, false) if panel != null and panel.visible else null
+	for b: Node in options.find_children("champion_*", "Button", true, false) if options != null else []:
+		_duel_sent = true
+		_real_click(b as Control, (b as Control).size * 0.5)
+		print("duel: sent %s at frame %d (fate %s)" % [b.name, _frames, _duel_fate])
+		return
 
 
 ## Frame first, then orbit the same ground target without touching campaign state.

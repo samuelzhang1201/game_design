@@ -610,6 +610,7 @@ func set_layer_visible(layer: String, on: bool) -> void:
 func line_mesh(line_name: String) -> ArrayMesh: return _lines.line_mesh(line_name) if _loaded else null
 func marker_counts() -> Dictionary: return _markers.counts() if _loaded else {}
 func house_counts() -> Dictionary: return _houses.counts() if _loaded else {}
+func skip_duel_show(event: InputEvent) -> bool: return _units != null and _units.skip_duel_show(event)  ## a click ends the champions' duel
 
 ## Copied presentation data from the UI bridge, safe before a world loads.
 func apply_snapshot(snapshot: Dictionary) -> void:
@@ -618,10 +619,9 @@ func apply_snapshot(snapshot: Dictionary) -> void:
 		_king.apply_snapshot(snapshot)
 		_units.apply_snapshot(snapshot)
 
-## The informed projection's map fields (`map_units`, `battle_signals`) for the battle pieces.
+## The informed projection's map fields (`map_units`, `battle_signals`, `duel_shows`), copied, for the battle pieces.
 func apply_battle_snapshot(snapshot: Dictionary) -> void:
-	_battle_snapshot = {"map_units": snapshot.get("map_units", {}).duplicate(true),
-		"battle_signals": snapshot.get("battle_signals", []).duplicate(true)}
+	_battle_snapshot = snapshot.duplicate(true)
 	if _units != null:
 		_units.apply_battle_snapshot(_battle_snapshot)
 

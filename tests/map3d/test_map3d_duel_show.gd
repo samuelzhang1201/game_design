@@ -1,0 +1,289 @@
+extends GutTest
+## Map3DDuelShow: the champions' duel before a field battle (docs/design/BATTLE_PARLEY.md §5.2, §6),
+## played from the battle snapshot's copied `duel_shows` rows over the Units layer's live pieces:
+## two riders ride out between the lines, make their passes and show the loser's fate, on real
+## seconds, a click ending it. It reads no battle state.
+
+const SuiteData := preload("res://tests/suite_data.gd")
+const Play := preload("res://tests/invasion_play.gd")
+const Scenario := preload("res://tests/fixtures/battle_scenario.gd")
+const FLAGS := "res://assets/2D/flags/realms/national_flags.tres"
+const STEP := 0.1
+
+
+func _ctx(repo: DataRepository, state: GameState) -> Map3DContext:
+	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
+	ctx.state_fn = func() -> GameState: return state
+	ctx.view_size = Vector2(2560, 1600)
+	ctx.camera = Camera3D.new()
+	add_child_autofree(ctx.camera)
+	ctx.camera.position = Vector3(0, 500, 500)
+	ctx.camera.look_at(Vector3.ZERO)
+	return ctx
+
+
+func _layer(ctx: Map3DContext) -> Map3DLayerUnits:
+	var layer := Map3DLayerUnits.new()
+	layer.realm_flags = load(FLAGS)
+	add_child_autofree(layer)
+	layer.bind(ctx)
+	layer.shown = true
+	layer.refresh()
+	return layer
+
+
+## The fixture's field battle, its two lines drawn a stand-off apart (the foe moved 3 km back),
+## the camera on it: {repo, state, ctx, layer, own, foe}.
+func _field() -> Dictionary:
+	var repo := SuiteData.open_country(Play.open_on_invasion(SuiteData.repo()))
+	var state := Scenario.contact(repo, 10)
+	var foe := String(state.foes.keys()[0])
+	var own := ""
+	for code: String in state.regiments:
+		if Vector2(int(state.regiments[code]["x_m"]), int(state.regiments[code]["y_m"])).distance_to(
+				Vector2(int(state.foes[foe]["x_m"]), int(state.foes[foe]["y_m"]))) < 2000:
+			own = code
+	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
+	var away := Vector2(int(state.foes[foe]["x_m"]) - int(state.regiments[own]["x_m"]),
+		int(state.foes[foe]["y_m"]) - int(state.regiments[own]["y_m"])).normalized() * 3000.0
+	for row: Dictionary in state.battles[0]["groups"][foe]:
+		row["x_m"] = int(row["x_m"]) + int(away.x)
+		row["y_m"] = int(row["y_m"]) + int(away.y)
+	state.foes[foe]["x_m"] = int(state.foes[foe]["x_m"]) + int(away.x)
+	state.foes[foe]["y_m"] = int(state.foes[foe]["y_m"]) + int(away.y)
+	var ctx := _ctx(repo, state)
+	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
+	ctx.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
+	ctx.camera.look_at(Vector3(at.x, 0.0, at.y))
+	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
+
+
+## A `duel_shows` row (BattlePresentation.map_snapshot) of the fixture's battle, where the crown is "def":
+## `winner` is a side.
+func _row(f: Dictionary, fate: String, passes := 3, winner := "def", key := "duel:1") -> Dictionary:
+	return {"key": key, "crown_code": f["own"], "enemy_code": f["foe"], "crown_side": "def",
+		"winner": winner, "fate": fate, "passes": passes}
+
+
+func _show(layer: Map3DLayerUnits) -> Map3DDuelShow:
+	return layer.get_node(Map3DDuelShow.NAME) as Map3DDuelShow
+
+
+## A block's first-rank front (its middle) and its half width, where its figures stand.
+func _block(ctx: Map3DContext, piece: Dictionary) -> Dictionary:
+	var face := WarFront.facing_vector(int(piece["facing_deg"]))
+	var across := Vector2(-face.y, face.x)
+	var points := PackedVector2Array()
+	var reaches := PackedFloat32Array()
+	var lo := INF
+	var hi := -INF
+	for group: Dictionary in piece["groups"]:
+		var p := Map3DBattleGroups.stand_xz(ctx, piece, group)
+		var reach: Vector2 = (group["piece"]["extent"] as Vector2) * (group["piece"]["node"] as Node3D).global_basis.get_scale().x
+		points.append(p)
+		reaches.append(reach.y)
+		lo = minf(lo, p.dot(across) - reach.x)
+		hi = maxf(hi, p.dot(across) + reach.x)
+	return {"front": Map3DCommanderRider.front_of(points, reaches, face), "half": (hi - lo) / 2.0}
+
+
+## A champion's half extents at his drawn scale `k`, world metres (his model measured unplaced).
+func _half(k: float) -> Vector2:
+	var knight := (load(GameArt.path(GameArt.ARMY_MODELS, Map3DDuelShow.ARM)) as PackedScene).instantiate() as Node3D
+	autofree(knight)
+	return Map3DUnits.stand_extent(knight) * k
+
+
+func _xz(node: Node3D) -> Vector2:
+	return Vector2(node.global_position.x, node.global_position.z)
+
+
+## Steps `show` STEP real seconds a frame until it ends, calling `look` with the riders each frame;
+## the frames it played.
+func _play_out(show: Map3DDuelShow, look: Callable) -> int:
+	var frames := 0
+	while show.playing() and frames < 1000:
+		look.call(show.riders())
+		show._process(STEP)
+		frames += 1
+	return frames
+
+
+func test_the_phases_fit_the_show() -> void:
+	var repo := SuiteData.repo()
+	assert_lte(repo.bal("map3d_duel_ride_s") + 3.0 * repo.bal("map3d_duel_pass_s") + repo.bal("map3d_duel_fate_s")
+		+ repo.bal("map3d_duel_return_s"), repo.bal("map3d_duel_show_s"), "three passes and the fate fit in the show")
+
+
+func test_a_new_duel_plays_once() -> void:
+	var f := _field()
+	var layer: Map3DLayerUnits = f["layer"]
+	var show := _show(layer)
+	assert_not_null(show, "the layer makes the show")
+	assert_false(show.playing())
+	layer.apply_battle_snapshot({"duel_shows": [_row(f, "unhorsed")]})
+	assert_true(show.playing(), "a duel the snapshot carries plays")
+	assert_eq(show.riders().size(), 2, "two champions")
+	show.finish()
+	assert_false(show.playing())
+	layer.apply_battle_snapshot({"duel_shows": [_row(f, "unhorsed")]})
+	assert_false(show.playing(), "the same duel is shown once")
+	layer.apply_battle_snapshot({"duel_shows": [_row(f, "unhorsed"), _row(f, "killed", 1, "", "duel:99")]})
+	assert_true(show.playing(), "a new duel plays")
+	show.finish()
+	layer.apply_battle_snapshot({})
+	assert_false(show.playing(), "no row, no show")
+
+
+func test_riders_meet_between_the_lines_and_never_leave_that_ground() -> void:
+	var f := _field()
+	var ctx: Map3DContext = f["ctx"]
+	var layer: Map3DLayerUnits = f["layer"]
+	var own := _block(ctx, layer.built_piece(f["own"]))
+	var foe := _block(ctx, layer.built_piece(f["foe"]))
+	var from: Vector2 = own["front"]
+	var to: Vector2 = foe["front"]
+	var u := (to - from).normalized()
+	var span := from.distance_to(to)
+	var half := minf(float(own["half"]), float(foe["half"]))
+	assert_gt(span, 0.0)
+	var show := _show(layer)
+	for fate: String in ["unhorsed", "wounded"]:
+		show.apply([_row(f, fate, 3, "", "duel:" + fate)], {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
+		assert_true(show.playing(), fate)
+		var flank := 2.0 * _half((show.riders()[0] as Node3D).global_basis.get_scale().x).x
+		var nearest := [INF]
+		var frames := _play_out(show, func(riders: Array) -> void:
+			for rider: Node3D in riders:
+				var p := _xz(rider) - from
+				assert_between(p.dot(u), -0.01, span + 0.01, fate + ": between the two fronts")
+				assert_lte(absf(p.dot(u.orthogonal())), half + 0.01, fate + ": within the lines' width")
+			nearest[0] = minf(nearest[0], _xz(riders[0]).distance_to(_xz(riders[1]))))
+		assert_lt(nearest[0], span / 3.0, fate + ": the riders meet in the middle")
+		assert_gte(nearest[0], flank - 0.01, fate + ": flank to flank at the closest, never through each other")
+		assert_lte(frames * STEP, f["repo"].bal("map3d_duel_show_s") + STEP, fate + ": within the show's seconds")
+		assert_gt(frames * STEP, f["repo"].bal("map3d_duel_ride_s") + 2.0 * f["repo"].bal("map3d_duel_pass_s"), fate + ": all three passes")
+
+
+func test_the_fate_is_shown() -> void:
+	var f := _field()
+	var ctx: Map3DContext = f["ctx"]
+	var layer: Map3DLayerUnits = f["layer"]
+	var pieces := {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])}
+	var fronts := {f["own"]: _block(ctx, pieces[f["own"]])["front"], f["foe"]: _block(ctx, pieces[f["foe"]])["front"]}
+	var show := _show(layer)
+	for fate: String in ["killed", "unhorsed", "wounded", "captured"]:
+		var foe_wins := fate in ["killed", "captured"]  # the crown's champion loses two of the four
+		var winner := String(f["foe"]) if foe_wins else String(f["own"])
+		var loser := String(f["own"]) if foe_wins else String(f["foe"])
+		show.apply([_row(f, fate, 2, "att" if foe_wins else "def", "duel:fate:" + fate)], pieces)
+		assert_true(show.playing(), fate)
+		var lost: Node3D = show.riders()[0 if foe_wins else 1]
+		var won: Node3D = show.riders()[1 if foe_wins else 0]
+		var anim := Map3DUnits.find_anim(lost)
+		var reach := 3.0 * 2.0 * _half(won.global_basis.get_scale().x).y  # three horse lengths
+		var seen: Array = []
+		var last := {}
+		var home := String(winner if fate == "captured" else loser)
+		var near := [INF]
+		_play_out(show, func(riders: Array) -> void:
+			var clip := String(anim.assigned_animation).get_file()
+			if seen.is_empty() or seen[-1] != clip:
+				seen.append(clip)
+			near[0] = minf(near[0], maxf(_xz(lost).distance_to(fronts[home]), _xz(won).distance_to(fronts[home])))
+			last["alpha"] = 1.0 - (Map3DUnits.meshes(lost)[0] as MeshInstance3D).transparency
+			last["clip"] = clip)
+		assert_has(seen, "HIT", fate + ": the last blow lands")
+		match fate:
+			"killed":
+				assert_eq(last["clip"], "DEATH", "the dead man lies")
+				assert_lt(float(last["alpha"]), 1.0, "and fades")
+			"unhorsed":
+				var hit := seen.find("HIT_3")
+				assert_gt(hit, -1, "knocked about")
+				assert_gt(seen.find("STANDBY", hit), hit, "then stands")
+				assert_false("DEATH" in seen)
+			_:
+				assert_false("DEATH" in seen, fate)
+				assert_lt(float(near[0]), reach,
+					fate + ": both ride to the " + ("winner's" if fate == "captured" else "loser's") + " line")
+		assert_false(is_instance_valid(won) and not won.is_queued_for_deletion(), fate + ": freed at the end")
+
+
+func test_the_kernels_winner_wins_on_the_field() -> void:
+	var f := _field()
+	var repo: DataRepository = f["repo"]
+	var state: GameState = f["state"]
+	var battle: Dictionary = state.battles[0]
+	repo.balance["battle_standoff_days"] = 1
+	repo.balance["parley_min_fit_men"] = 300  # the fixture's foe is 306 men
+	var formed := {}
+	for side: String in BattleSystem.SIDES:
+		for code: String in battle[side]:
+			formed[code] = state.absolute_day()
+	battle["formed_day"] = formed
+	var at := Units.at_m(repo, state, String(f["own"]))
+	state.king_state["x_m"] = at.x
+	state.king_state["y_m"] = at.y
+	repo.balance["duel_odds_min_permille"] = 1000  # the crown's champion wins
+	repo.balance["duel_odds_max_permille"] = 1000
+	repo.duel_fates = [{"fate": "killed", "weight": 1}]
+	var offer := BattleParley.offer(repo, state, int(battle["id"]))
+	assert_eq(offer.status, "blocked", "the king is asked")
+	var crown := BattleParley.champions(repo, state, battle, BattleParley.crown_side(state, battle))
+	var duel: Dictionary = BattleParley.choose(repo, state, String(offer.decision.token), "champion:" + crown[0]).duel
+	assert_eq(duel.fate, "killed")
+	var layer: Map3DLayerUnits = f["layer"]
+	layer.apply_battle_snapshot(BattlePresentation.map_snapshot(repo, state, repo.resolve_realm("player_realm")))
+	var show := _show(layer)
+	assert_true(show.playing(), "the kernel's duel plays on the field")
+	var crown_anim := Map3DUnits.find_anim(show.riders()[0])
+	var foe_anim := Map3DUnits.find_anim(show.riders()[1])
+	var seen := {"crown": [], "foe": []}
+	_play_out(show, func(_riders: Array) -> void:
+		seen["crown"].append(String(crown_anim.assigned_animation).get_file())
+		seen["foe"].append(String(foe_anim.assigned_animation).get_file()))
+	assert_has(seen["foe"], "DEATH", "the foe's champion falls: the crown's won")
+	assert_does_not_have(seen["crown"], "DEATH")
+
+
+func test_runs_on_a_stopped_clock_and_ends_on_a_click() -> void:
+	var f := _field()
+	var ctx: Map3DContext = f["ctx"]
+	ctx.clock_fn = func() -> int: return 0
+	var layer: Map3DLayerUnits = f["layer"]
+	var show := _show(layer)
+	layer.apply_battle_snapshot({"duel_shows": [_row(f, "killed")]})
+	var riders := show.riders()
+	var was := _xz(riders[0])
+	show._process(0.5)
+	assert_ne(_xz(riders[0]), was, "real seconds ride him on with the clock stopped")
+	var motion := InputEventMouseMotion.new()
+	assert_false(layer.skip_duel_show(motion), "a mouse move is no click")
+	assert_true(show.playing())
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	assert_true(layer.skip_duel_show(click), "the click is the show's")
+	assert_false(show.playing(), "a click ends it")
+	for rider: Node3D in riders:
+		assert_true(not is_instance_valid(rider) or rider.is_queued_for_deletion(), "both riders freed")
+	assert_false(layer.skip_duel_show(click), "with no show a click is the map's")
+
+
+func test_no_battle_state_is_read() -> void:
+	var f := _field()
+	var layer: Map3DLayerUnits = f["layer"]
+	var ctx: Map3DContext = f["ctx"]
+	var blind := Map3DContext.new(f["repo"], ctx.meta)
+	blind.state_fn = func() -> GameState:
+		fail_test("the duel show read the battle state")
+		return null
+	blind.view_size = ctx.view_size
+	blind.camera = ctx.camera
+	var show := Map3DDuelShow.new()
+	add_child_autofree(show)
+	show.bind(blind, null)
+	show.apply([_row(f, "killed")], {f["own"]: layer.built_piece(f["own"]), f["foe"]: layer.built_piece(f["foe"])})
+	assert_true(show.playing())
+	assert_gt(_play_out(show, func(_riders: Array) -> void: pass), 10)
