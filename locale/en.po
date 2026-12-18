@@ -9036,6 +9036,12 @@ msgstr "{manor} lies in a province the crown does not control"
 msgid "order.refused.manor_purse_short"
 msgstr "Your own purse cannot afford {manor} (House {house} asks {price} gold)"
 
+msgid "order.refused.house_keeps_province"
+msgstr "House {house} will not sell {manor}: it would lose {province}, and its soldiers stand there."
+
+msgid "order.refused.recruit_house_regard"
+msgstr "House {house} does not think well enough of you to let you raise men in {province}."
+
 msgid "order.refused.manor_treasury_short"
 msgstr "The crown's treasury cannot afford {manor} (House {house} asks {price} gold)"
 

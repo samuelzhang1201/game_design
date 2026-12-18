@@ -138,6 +138,10 @@ static func quote(repo: DataRepository, state: GameState, request: Dictionary) -
 	if MapOwnership.owner_of(repo, state, province) != realm or not repo.burgs.has(town) \
 			or String(repo.burgs[town]["province_code"]) != province or not ArmyGround.holds(repo, state, realm, town):
 		return {"error": Msg.make("order.refused.recruit_town_not_held")}
+	# ECONOMY_SYSTEM.md §5.1: in a house's province the crown recruits only at its regard
+	var holder := MapManors.controller_of(repo, state, province)
+	if holder in HouseContract.houses(repo, state) and HouseContract.regard(repo, state, holder) < int(repo.bal("recruit_house_min_regard")):
+		return {"error": Msg.make("order.refused.recruit_house_regard", {"house": holder, "province": province})}
 	var code := "recruited:" + String(req["request_id"]) if req["mode"] == "new" else String(req["unit_code"])
 	var unit: Dictionary = state.army_roster.get(code, {})
 	var arm := String(req["arm"])

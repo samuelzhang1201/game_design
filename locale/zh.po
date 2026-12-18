@@ -8706,6 +8706,12 @@ msgstr "{manor}所在的省份不受王室控制"
 msgid "order.refused.manor_purse_short"
 msgstr "你的私库买不起{manor}（{house}家族要价 {price} 金）"
 
+msgid "order.refused.house_keeps_province"
+msgstr "{house}家族不肯出让{manor}：那会使它失去{province}，而它的兵就驻在那里。"
+
+msgid "order.refused.recruit_house_regard"
+msgstr "{house}家族对你的好感不够，不许你在{province}征兵。"
+
 msgid "order.refused.manor_treasury_short"
 msgstr "王室国库买不起{manor}（{house}家族要价 {price} 金）"
 
