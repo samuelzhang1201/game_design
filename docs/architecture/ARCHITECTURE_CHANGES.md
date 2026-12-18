@@ -3623,6 +3623,9 @@ path's "kingdoms".
 | the BUY button sliced its label on `" from "`; the steward's report news sliced its title on `" — "` | the card action's `short` message; the title's own params |
 | words the screens and views glued on (`MENU`, `LOG`, `/mo`, `Sheet`, `Observe`, `Cancel`, `Stay`, the skills, the dossier tabs, the manor table's columns, the families' headers, `You` / `Ledger`, the map's bar key, a day count, a town's fine print) | lines of the table, re-worded on a language change (`reword()`) |
 | `UiPalette.SKILL_NAMES`, `SKILL_SHORT` | `ui.skill.*`, `ui.skill_short.*` |
+| a wealth tier and a law choice without a line shown as the data's code, capitalised | `intel.wealth.*` (`Intel.wealth_word` returns a message), a `law.value_*` line for every choice and toggle value |
+| nodes that word themselves when built (law rows, resource icons, the settings rows, Quit, the title's sound button) kept the language they were built in; `load_look`'s rows had no line keys | `GameRoot.reword_all` calls `GameSettings.reword` and each node's `reword()`; `GameSettings.quit_button` makes the Quit row; `load_look` keys its rows |
+| `test_words` required every table to hold every line | a table may hold some lines; the rest read in English |
 | the Chinese table held 134 lines; one event's prose | every line of the English table, every event, the prologue and the opening narration |
 
 `test_marked_language` shows the screens in a language whose lines are marked, and fails
@@ -3636,3 +3639,5 @@ on a word outside the marks.
 - `ArmySystem.strength_grade`, `WarFront.compass_words`, `WorkshopSystem.rate_word` and
   `MapObjects.house_of` return messages.
 - `DataRepository.key_words(pack)` takes whether to key the map pack's tables, not a folder.
+- `Intel.wealth_word` returns a message; `GameRoot.quit_button` makes its row through
+  `GameSettings.quit_button`.
