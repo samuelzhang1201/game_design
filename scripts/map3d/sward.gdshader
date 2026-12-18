@@ -1,12 +1,12 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled;
 // What stands on the ground up close (Map3DLayerSward): grass in tufts, corn in rows. Every
-// instance of a tile is the same tuft at the node's corner; here it finds its own cell of a grid
+// tile is the same mesh, the same tuft in every cell; here a tuft finds its own place on a grid
 // fixed in the world, and from Terrain3D's maps how high the ground is there, what grows on it
 // (map3d_ground_kinds.csv) and in what colour. So it never moves when the view does, it costs no
 // work to lay, and it is as green or as gold as the ground under it.
 // VERTEX.xz is how far the blade leans by that height, VERTEX.y its height 0..1, NORMAL.xz the
-// way across it, UV (half its width, its height), UV2 its foot in the tuft.
+// way across it, UV (half its width, its height), UV2 twice its tuft's cell in the tile plus its foot in the tuft.
 
 // Terrain3D's own maps (Map3DLayerSward hands over their RIDs)
 uniform highp sampler2DArray _height_maps : repeat_disable, filter_nearest;
@@ -30,10 +30,10 @@ uniform vec2 bare_at;
 uniform float bare_m = 1.0;
 
 // the level (map3d_sward.csv)
-uniform int rows = 40;
 uniform float gap = 1.4;
 uniform float from_m = 0.0;
 uniform float to_m = 300.0;
+uniform float min_h = 0.0;  // ground whose blades are shorter is left bare
 uniform float to_band = 0.2;  // the share of to_m it shrinks over
 
 group_uniforms look;
@@ -116,7 +116,9 @@ float height_of(ivec3 t) { return t.z < 0 ? -100.0 : texelFetch(_height_maps, t,
 
 void vertex() {
 	vec2 corner = MODEL_MATRIX[3].xz;
-	vec2 cell = round(corner / gap) + vec2(float(INSTANCE_ID % rows), float(INSTANCE_ID / rows));
+	vec2 in_tile = round(UV2 * 0.5);
+	vec2 tuft_foot = UV2 - in_tile * 2.0;
+	vec2 cell = round(corner / gap) + in_tile;
 	vec2 hc = mod(cell, 977.0);
 	float r1 = wx_hash(hc + 0.13);
 	float r2 = wx_hash(hc + 31.7);
@@ -142,7 +144,7 @@ void vertex() {
 				float(ctl[i] >> 14u & 0xFFu) / 255.0);
 		}
 		// thinner where less of the ground is covered, and there in patches
-		blade = r4 > kind.y * 1.65 ? 0.0 : tall * kind.x * smoothstep(0.15, 0.4, kind.x)
+		blade = r4 > kind.y * 1.65 ? 0.0 : tall * kind.x * smoothstep(max(min_h, 0.15), max(min_h * 1.1, 0.4), kind.x)
 			* step(r4, kind.y * mix(0.35 + 1.3 * smoothstep(0.35, 0.65, wx_noise(p / 11.0 + 5.0)), 1.0, kind.y));
 	}
 	float is_corn = smoothstep(0.35, 0.65, kind.z);
@@ -212,7 +214,7 @@ void vertex() {
 
 		float ang = r3 * 6.2831853;
 		mat2 turn = mat2(vec2(cos(ang), sin(ang)), vec2(-sin(ang), cos(ang)));
-		vec2 foot = corn > 0.5 ? along_row * UV2.x * gap + across_row * UV2.y * row_m * 0.3 : turn * UV2 * gap;
+		vec2 foot = corn > 0.5 ? along_row * tuft_foot.x * gap + across_row * tuft_foot.y * row_m * 0.3 : turn * tuft_foot * gap;
 		// a blade tapers to its tip; a stalk of corn stays thin and carries an ear
 		float prof = mix(1.0 - u * u, u < 0.5 ? 0.45 : (u < 0.9 ? 1.25 : 0.0), corn);
 		vec2 lean = turn * (VERTEX.xz * mix(1.0, 0.5, corn) + NORMAL.xz * UV.x * prof) + wind_dir * bend * blade * u * u;

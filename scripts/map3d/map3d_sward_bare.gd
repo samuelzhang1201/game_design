@@ -41,6 +41,8 @@ func _init(ctx: Map3DContext) -> void:
 		var yard := repo.bal("map3d_sward_yard_paved_m" if paved else "map3d_sward_yard_m")
 		for h: Dictionary in houses[code]:
 			var row: Dictionary = repo.map3d_houses.get(h["type"], {})
+			if String(row.get("role", "")) == "wall":
+				continue  # it grows up to the stone
 			__file(h["at"], float(row.get("footprint_m", 0.0)) * float(h["scale"]) * 0.5 + yard)
 
 

@@ -100,8 +100,8 @@ const PATH := "res://scenes/map3d/ground_look.tres"
 @export var grain_near_m := 500.0
 @export var grain_far_m := 1300.0
 ## The pictures are calmed to this distance, and their own again from that one.
-@export var grain_calm_near_m := 1400.0
-@export var grain_calm_far_m := 4000.0
+@export var grain_calm_near_m := 800.0
+@export var grain_calm_far_m := 1800.0
 
 @export_group("Woods")
 ## How far the ground under the woods (bake/woods.png) goes toward the canopy

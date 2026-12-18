@@ -29,11 +29,13 @@ func test_the_levels_overlap() -> void:
 		assert_lte(float(rows[i]["min_grain"]), float(rows[i - 1]["min_grain"]), "a lighter tier drops the nearest first")
 
 
-func test_a_tuft_is_the_triangles_its_level_says() -> void:
+func test_a_tile_is_the_triangles_its_level_says() -> void:
 	for pair: Array in [[5, 2, 15], [5, 1, 5], [4, 1, 4]]:
-		var arrays := Map3DLayerSward.tuft(pair[0], pair[1], 0.2).surface_get_arrays(0)
+		var arrays := Map3DLayerSward.carpet(pair[0], pair[1], 0.2).surface_get_arrays(0)
 		@warning_ignore("integer_division")  # three corners a triangle
-		assert_eq((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, int(pair[2]))
+		assert_eq((arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3, int(pair[2]) * Map3DLayerSward.ROWS ** 2)
+		var feet: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		assert_eq((feet[-1] * 0.5).round(), Vector2.ONE * (Map3DLayerSward.ROWS - 1), "the last tuft's cell can be told from its foot")
 
 
 func test_a_road_is_bare_and_the_field_beside_it_is_not() -> void:
@@ -76,3 +78,28 @@ func test_the_wind_blows_on_a_paused_clock() -> void:
 	wind._process(0.5)
 	assert_eq(wind.time(), 0.0, "the far waves wait for the clock")
 	assert_almost_eq(wind.live_time(), 0.5, 0.0001)
+
+
+## The look is the material's (sward.tres): the layer hands over only the world, the level, the
+## wind and the weather, never a number of the look's groups.
+func test_the_look_is_the_materials() -> void:
+	var code := FileAccess.get_file_as_string("res://scripts/map3d/sward.gdshader")
+	var looks := []
+	for block: String in [code.get_slice("group_uniforms look;", 1).get_slice("group_uniforms;", 0)]:
+		for m: RegExMatch in RegEx.create_from_string("uniform \\w+ (\\w+)").search_all(block):
+			looks.append(m.get_string(1))
+	assert_gt(looks.size(), 10)
+	var layer := FileAccess.get_file_as_string("res://scripts/map3d/map3d_layer_sward.gd")
+	for key: String in looks:
+		if key in ["strip_m", "strip_shade"]:
+			continue  # the ground's own (ground_look.tres), so the strips agree
+		assert_false(layer.contains('"%s"' % key), key + " is set in code")
+
+
+## Low draws today's ground; every other tier draws at least one level, the nearest reaching the eye.
+func test_every_tier_draws_its_levels() -> void:
+	var rows: Array = SuiteData.repo().map3d_sward
+	for tier: String in Map3DQuality.TIERS:
+		var grain := Map3DQuality.num(Map3DQuality.row(SuiteData.repo(), tier), "ground_grain", 1.0)
+		var drawn := rows.filter(func(r: Dictionary) -> bool: return grain > 0.0 and grain >= float(r["min_grain"]))
+		assert_eq(drawn.is_empty(), tier == "low", tier)

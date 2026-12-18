@@ -5,7 +5,7 @@ extends Node3D
 ##
 ## The blades are drawn in levels by distance from the EYE (data/screens/map3d/map3d_sward.csv):
 ## dense near, wider and fewer beyond, then nothing. A level is a grid of square tiles fixed in
-## the world, and every tile is the SAME MultiMesh, one tuft over and over: sward.gdshader finds
+## the world, and every tile is the SAME mesh, one tuft over and over: sward.gdshader finds
 ## each tuft's own cell, height and colour, so a tuft is always the same tuft, a pan only places
 ## the tiles it uncovers, and a zoom passes from level to level by blades growing and shrinking.
 ##
@@ -26,10 +26,9 @@ var _weather: Map3DLayerWeather
 var _wind: Map3DLayerWind
 var _bare: Map3DSwardBare
 var _kinds := PackedVector4Array()
-var _grows := PackedByteArray()  # by terrain texture: whether anything stands on it
 var _grain := -1.0
-## The levels drawn, nearest first: {node, mat, mesh, side, from, to, tiles: Vector2i -> its
-## MultiMeshInstance3D, null where nothing grows; at: the eye's tile, whole: every tile laid}
+## The levels drawn, nearest first: {node, mat, mesh, min_h, side, from, to, tiles: Vector2i -> its
+## MeshInstance3D, null where nothing grows; at: the eye's tile, whole: every tile laid}
 var _levels: Array[Dictionary] = []
 var _eye := Vector3.INF
 var _turns := -1
@@ -42,11 +41,9 @@ func build(p_ctx: Map3DContext, themes: Map3DLayerThemes, weather: Map3DLayerWea
 	_wind = get_node_or_null("../Wind") as Map3DLayerWind
 	_grain = -1.0
 	_kinds.resize(Map3DGroundGrain.SLOTS)
-	_grows.resize(Map3DGroundGrain.SLOTS)
 	for id: int in ctx.repo.map3d_ground_kinds:
 		var r: Dictionary = ctx.repo.map3d_ground_kinds[id]
 		_kinds[id] = Vector4(float(r["blade_h"]), float(r["cover"]), float(r["corn"]), float(r["dry"]))
-		_grows[id] = int(_kinds[id].x * _kinds[id].y > 0.02)
 	if themes.tint_material() != null:
 		_bare = Map3DSwardBare.new(ctx)
 
@@ -109,19 +106,15 @@ func __make_levels() -> void:
 		var mat := MATERIAL.duplicate() as ShaderMaterial
 		var gap := float(r["gap_m"])
 		mat.set_shader_parameter("gap", gap)
-		mat.set_shader_parameter("rows", ROWS)
 		mat.set_shader_parameter("from_m", 0.0 if _levels.is_empty() else float(r["from_m"]))
 		mat.set_shader_parameter("to_m", float(r["to_m"]))
+		var min_h := 0.0 if _levels.is_empty() else float(r["min_blade_h"])
+		mat.set_shader_parameter("min_h", min_h)
 		__dress(mat)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = tuft(int(r["blades"]), int(r["segments"]), float(r["half_m"]))
-		mm.instance_count = ROWS * ROWS
-		for i in mm.instance_count:
-			mm.set_instance_transform(i, Transform3D.IDENTITY)
+		var mesh := carpet(int(r["blades"]), int(r["segments"]), float(r["half_m"]))
 		var node := Node3D.new()
 		add_child(node)
-		_levels.append({"node": node, "mat": mat, "mesh": mm, "side": gap * ROWS,
+		_levels.append({"node": node, "mat": mat, "mesh": mesh, "min_h": min_h, "side": gap * ROWS,
 			"from": 0.0 if _levels.is_empty() else float(r["from_m"]) * 0.8, "to": float(r["to_m"]), "tiles": {}})
 	if not _levels.is_empty() and _bare.texture != null:
 		_bare.at = Vector2.INF  # handed to the new materials on the next frame
@@ -195,7 +188,7 @@ static func wanted(eye: Vector2, side: float, to: float) -> Array[Vector2i]:
 
 
 ## One tile, its box on the ground under it; null where nothing grows.
-func __tile(level: Dictionary, key: Vector2i) -> MultiMeshInstance3D:
+func __tile(level: Dictionary, key: Vector2i) -> MeshInstance3D:
 	var side: float = level["side"]
 	var from := Vector2(key) * side
 	var data: Object = ctx.terrain.get("data")
@@ -212,12 +205,14 @@ func __tile(level: Dictionary, key: Vector2i) -> MultiMeshInstance3D:
 			high = maxf(high, h)
 			if not grows:
 				var id: Vector3 = data.call("get_texture_id", p)  # (base, overlay, the overlay's share)
-				grows = not is_nan(id.x) and ((_grows[int(id.x)] == 1 and id.z < 0.98)
-					or (_grows[int(id.y)] == 1 and id.z > 0.02))
+				if is_nan(id.x):
+					continue
+				var kind := _kinds[int(id.x)].lerp(_kinds[int(id.y)], id.z)
+				grows = kind.x > maxf(float(level["min_h"]), 0.15) and kind.y > 0.02
 	if not grows or high < float(ctx.meta.get("sea_y", 0.0)):
 		return null
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = level["mesh"]
+	var node := MeshInstance3D.new()
+	node.mesh = level["mesh"]
 	node.material_override = level["mat"]
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = Vector3(from.x, low, from.y)
@@ -233,29 +228,49 @@ func __tile(level: Dictionary, key: Vector2i) -> MultiMeshInstance3D:
 	return node
 
 
-## The tuft every instance is: `blades` of `segments` bends, `half` metres half a blade's width, in
-## the shader's terms (its VERTEX, NORMAL, UV, UV2 notes).
-static func tuft(blades: int, segments: int, half: float) -> ArrayMesh:
+## The mesh every tile is: ROWS x ROWS of one tuft, `blades` of `segments` bends, `half` metres
+## half a blade's width, in the shader's terms (its VERTEX, NORMAL, UV, UV2 notes). One mesh, not
+## an instance a tuft: a card draws a few big meshes far faster than very many tiny ones.
+static func carpet(blades: int, segments: int, half: float) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5  # one shape for ever
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var base := 0
+	var at := PackedVector3Array()
+	var across := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var foot := PackedVector2Array()
+	var corners := PackedInt32Array()
 	for b in blades:
-		var foot := Vector2(rng.randf_range(-0.75, 0.75), rng.randf_range(-0.75, 0.75))
+		var base := at.size()
+		var root := Vector2(rng.randf_range(-0.75, 0.75), rng.randf_range(-0.75, 0.75))
 		var turn := rng.randf() * TAU
 		var lean := Vector2.from_angle(turn + 1.4) * rng.randf_range(0.2, 1.1)
 		var high := rng.randf_range(0.6, 1.0)
 		for s in segments + 1:
 			var u := float(s) / segments
 			for edge: float in ([0.0] if s == segments else [-1.0, 1.0]):
-				st.set_uv(Vector2(half * edge, u))
-				st.set_uv2(foot)
-				st.set_normal(Vector3(cos(turn), 0.0, sin(turn)))
-				st.add_vertex(Vector3(lean.x * u * u, u * high, lean.y * u * u))
+				at.append(Vector3(lean.x * u * u, u * high, lean.y * u * u))
+				across.append(Vector3(cos(turn), 0.0, sin(turn)))
+				uv.append(Vector2(half * edge, u))
+				foot.append(root)
 		for s in segments:
 			var i := base + s * 2
-			for k: int in ([i, i + 1, i + 2] if s == segments - 1 else [i, i + 1, i + 2, i + 1, i + 3, i + 2]):
-				st.add_index(k)
-		base += segments * 2 + 1
-	return st.commit()
+			corners.append_array([i, i + 1, i + 2] if s == segments - 1 else [i, i + 1, i + 2, i + 1, i + 3, i + 2])
+	var tuft := at.size()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var all := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedInt32Array()]
+	for cell in ROWS * ROWS:
+		all[0].append_array(at)
+		all[1].append_array(across)
+		all[2].append_array(uv)
+		@warning_ignore("integer_division")  # its row
+		var place := Vector2(cell % ROWS, cell / ROWS) * 2.0
+		for f: Vector2 in foot:
+			all[3].append(place + f)
+		for c: int in corners:
+			all[4].append(cell * tuft + c)
+	for pair: Array in [[Mesh.ARRAY_VERTEX, 0], [Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_TEX_UV, 2], [Mesh.ARRAY_TEX_UV2, 3], [Mesh.ARRAY_INDEX, 4]]:
+		arrays[pair[0]] = all[pair[1]]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
