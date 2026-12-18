@@ -93,6 +93,7 @@ func test_a_battle_nobody_attacks_for_a_full_day_lets_the_withdrawal_go() -> voi
 	entry.dest_y_m = -20000
 	f.battle.actions = {"att": {"kind": "retreat"}, "def": {"kind": "hold"}}
 	var rng: Dictionary = f.state.rng.to_dict()
+	var foes_of: Array = (f.battle.def as Array).duplicate()
 	assert_eq(BattleSystem.step_battle(f.repo, f.state, int(f.battle.id)).status, "complete")
 	assert_eq(f.state.battles.size(), 1, "a first quiet day keeps the battle: the rows are still in contact")
 	f.state.day += 1
@@ -103,7 +104,7 @@ func test_a_battle_nobody_attacks_for_a_full_day_lets_the_withdrawal_go() -> voi
 	assert_eq(String(entry.order), ArmySystem.ORDER_MARCH, "the column keeps its march home")
 	assert_eq([entry.dest_x_m, entry.dest_y_m], [1000, -20000])
 	assert_false(bool(entry.get("battle_retreat", false)), "it has left the battle")
-	assert_eq(int(entry.get("let_go", 0)), int(f.battle.id), "kept out of new contacts while it marches")
+	assert_eq(entry.get("let_go", []), foes_of, "kept out of contact with those it left")
 	assert_eq(f.state.rng.to_dict(), rng, "no round was fought")
 	var ends: Array = (out.events as Array).filter(func(e: Dictionary) -> bool: return e.kind == "end")
 	assert_eq(ends.size(), 1)

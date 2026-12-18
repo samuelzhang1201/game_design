@@ -278,8 +278,9 @@ var houses: Dictionary = {}
 ## {morale, wounded, dead, supplies, training, carry_days, the march fields
 ## x_m / y_m / dest_x_m / dest_y_m / order, the battle stance (a
 ## battle_stances.csv key) with a delivered stance_next / stance_order_id, and
-## disengaging while it falls back from a battle, let_go (the battle's id)
-## while it marches on from a battle that ended quiet, disengaged_until (the
+## disengaging while it falls back from a battle, let_go (the
+## other side's units) while it marches on, still near them, from a battle
+## that ended quiet, disengaged_until (the
 ## last absolute day of a pause with no contact) after a drawn battle, and the
 ## house fields of HouseLevies: house, free_days, service {from_day}, going_home,
 ## crown_raised, and ArmyPay's pay_days {crown_home, crown_field, house_home,
