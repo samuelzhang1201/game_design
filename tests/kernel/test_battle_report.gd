@@ -524,3 +524,27 @@ static func _battle_lines() -> Dictionary:
 		if String(k).begins_with("letter.battle."):
 			out[String(k).trim_prefix("letter.battle.")] = String(table.get_message(k))
 	return out
+
+
+## The words of a quiet battle's end ("withdrawn"): who drew off.
+func _withdrawn_key(left: Array) -> String:
+	var s := SuiteData.campaign(repo, 7)
+	var mine := String(_mine()[0])
+	var foe := String(_theirs()[0])
+	s.foes[foe] = ArmySystem.starting_state(repo, Units.row(repo, foe, s))
+	var departures: Array = []
+	for code: String in left:
+		var c := mine if code == "mine" else foe
+		departures.append({"code": c, "side": "att" if code == "mine" else "def", "why": "withdrawn"})
+	var letter := MissiveWriter.battle_report(repo, s, [{"kind": "end", "battle_id": 77, "why": "withdrawn",
+		"winner": "", "att": [mine], "def": [foe], "rounds": 3, "town": "", "place_x_m": 1000, "place_y_m": 1000,
+		"left": departures}])
+	for f: Dictionary in letter["facts"]:
+		if String(f["key"]) == "end@77":
+			return Msg.key_of(f["text"])
+	return ""
+
+func test_a_quiet_end_says_which_side_drew_off() -> void:
+	assert_eq(_withdrawn_key(["foe"]), "letter.battle.battle_end_withdrawn", "the enemy drew off")
+	assert_eq(_withdrawn_key(["mine"]), "letter.battle.battle_end_withdrawn_ours", "the king's men drew off")
+	assert_eq(_withdrawn_key(["mine", "foe"]), "letter.battle.battle_end_draw", "both drew off")

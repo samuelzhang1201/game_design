@@ -690,7 +690,7 @@ static func _end_key(state: GameState, e: Dictionary, round_ev: Dictionary) -> S
 	if String(e["why"]) == "rounds":
 		return "battle_end_draw"
 	if String(e["why"]) == "withdrawn":
-		return "battle_end_withdrawn"   # the foe drew off for home: held, not won
+		return _withdrawn_key(state, e)
 	if winner == "":
 		return "battle_end_none"
 	# who held the field: the winning side's regiments, as they fought (the
@@ -699,6 +699,22 @@ static func _end_key(state: GameState, e: Dictionary, round_ev: Dictionary) -> S
 	if codes.is_empty():
 		return "battle_end_none"
 	return "battle_end_lost" if ArmySystem.is_foe(state, String(codes[0])) else "battle_end_won"
+
+
+## A battle ended "withdrawn" (BattleSystem's quiet end) by who drew off,
+## from the units that left it: the enemy alone, held not won; the king's men
+## alone, the enemy left holding the field; both, broken off.
+static func _withdrawn_key(state: GameState, e: Dictionary) -> String:
+	var ours := false
+	var theirs := false
+	for departure: Dictionary in e.get("left", []):
+		if ArmySystem.is_foe(state, String(departure["code"])):
+			theirs = true
+		else:
+			ours = true
+	if ours and theirs:
+		return "battle_end_draw"
+	return "battle_end_withdrawn_ours" if ours else "battle_end_withdrawn"
 
 
 static func _first_mine(state: GameState, e: Dictionary) -> String:

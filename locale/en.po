@@ -7623,6 +7623,9 @@ msgstr "The battle at {place} is over on its day {rounds}: no one is left standi
 msgid "letter.battle.battle_end_withdrawn"
 msgstr "The battle at {place} is broken off on its day {rounds}: {raider_realm}'s host draws off for home, and {player_realm}'s men are left holding the field."
 
+msgid "letter.battle.battle_end_withdrawn_ours"
+msgstr "The battle at {place} is broken off on its day {rounds}: {player_realm}'s men draw off, and {raider_realm}'s host is left holding the field."
+
 msgid "letter.battle.battle_end_won"
 msgstr "The battle at {place} is over on its day {rounds}: {player_realm}'s banners hold the field."
 

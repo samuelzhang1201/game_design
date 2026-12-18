@@ -7416,6 +7416,9 @@ msgstr "{place}之战在第 {rounds} 天结束：再没有人站着去争夺战�
 msgid "letter.battle.battle_end_withdrawn"
 msgstr "{place}之战在第 {rounds} 天中止：{raider_realm}的大军撤兵回国，战场留在了{player_realm}的人手中。"
 
+msgid "letter.battle.battle_end_withdrawn_ours"
+msgstr "{place}之战在第 {rounds} 天中止：{player_realm}的人马撤离，战场留在了{raider_realm}的大军手中。"
+
 msgid "letter.battle.battle_end_won"
 msgstr "{place}之战在第 {rounds} 天结束：{player_realm}的旗帜占据了战场。"
 
