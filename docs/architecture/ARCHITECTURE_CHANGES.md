@@ -3608,3 +3608,31 @@ path's "kingdoms".
 
 - `OrderPipeline.describe_effects(effects, data)` takes the repository, not the state.
 - `ArmyTerrain.terrain_label` always returns a message.
+
+## Per-language text 15 — no English left on the screens
+
+**Date:** 2026-12-18. Issue #596.
+
+| Before | After |
+|---|---|
+| `Calendar.date_string` / `date_of_day`, `CourierCard.date_of`, `Ledger._date_words`, `Calendar.month_label`: English dates built in the kernel | `Calendar.date(tick, day)` and `Calendar.date_of_day(day)` return a `calendar.date` message; `CourierCard.date_of`, `Ledger._date_words` and `month_label` are gone |
+| a good's and a biome's label read from the map pack's rows as English | mirrored: `words.csv` rows `economy/goods`, `geography/biomes` (a map pack's table, keyed by `load_map`); `MapEconomy.good_label` hands the message; a `good` param words a good's code; `WarEconomy.good_label` is gone |
+| a workshop rate's word, a compass point, a regiment's strength, a town's group and type, `MapObjects.house_of` | `data.workshop_rate.*` (mirrored), `army.compass.*` / `army.facing`, `army.strength.*`, `map.town_group.*` / `map.town_type.*`, `card.house`: all messages |
+| lists joined with `", "` and `" and "` in the kernel and the screens | `words.items`, `words.and`, `words.comma` |
+| a manor's `"%d/mo"` stat, trimmed by the card | `MapCards.month_row`: the `card.per_month` message and its `bare` figure |
+| the BUY button sliced its label on `" from "`; the steward's report news sliced its title on `" — "` | the card action's `short` message; the title's own params |
+| words the screens and views glued on (`MENU`, `LOG`, `/mo`, `Sheet`, `Observe`, `Cancel`, `Stay`, the skills, the dossier tabs, the manor table's columns, the families' headers, `You` / `Ledger`, the map's bar key, a day count, a town's fine print) | lines of the table, re-worded on a language change (`reword()`) |
+| `UiPalette.SKILL_NAMES`, `SKILL_SHORT` | `ui.skill.*`, `ui.skill_short.*` |
+| the Chinese table held 134 lines; one event's prose | every line of the English table, every event, the prologue and the opening narration |
+
+`test_marked_language` shows the screens in a language whose lines are marked, and fails
+on a word outside the marks.
+
+### Breaking changes for anyone with work in progress
+
+- `Calendar.date_string`, `Calendar.month_label`, `CourierCard.date_of` and
+  `WarEconomy.good_label` are gone: `Calendar.date`, `Calendar.date_of_day`,
+  `MapEconomy.good_label`, worded with `Words.text`.
+- `ArmySystem.strength_grade`, `WarFront.compass_words`, `WorkshopSystem.rate_word` and
+  `MapObjects.house_of` return messages.
+- `DataRepository.key_words(pack)` takes whether to key the map pack's tables, not a folder.
