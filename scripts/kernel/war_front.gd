@@ -115,12 +115,12 @@ static func assign(repo: DataRepository, stroke: Dictionary, codes: Array, posit
 
 
 ## A facing in words for the scroll and the receipts: the compass point and
-## the bearing, e.g. 90 -> "S (180°)".
-static func compass_words(deg: int) -> String:
+## the bearing, a message: 90 -> "S (180°)".
+static func compass_words(deg: int) -> Dictionary:
 	var bearing := posmod(deg + 90, 360)
-	var points := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+	var points := ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
 	var idx := int(round(float(bearing) / 45.0)) % 8
-	return "%s (%d°)" % [points[idx], bearing]
+	return Msg.make("army.facing", {"point": Msg.make("army.compass." + String(points[idx])), "bearing": bearing})
 
 
 ## A blue front drawn for `codes` (spec 2026-10-11-war-room-front-line-design

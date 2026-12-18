@@ -113,10 +113,14 @@ func _dress_leather() -> void:
 	for key in ["font_color", "font_hover_color"]:
 		menu.remove_theme_color_override(key)
 	menu.icon = null
-	menu.text = "MENU"
+	menu.text = __menu_word()
 	UiPalette.compact_button(menu, BUTTON_H, 14, 10.0)
 	UiPalette.command_button(menu)
 	_art_button(menu, "menu", true)
+
+## The menu button's word on the leather chrome: the scene's, in capitals.
+func __menu_word() -> String:
+	return Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.top_bar.bar.row.menubutton.text").to_upper()
 
 ## A button that shows its key's painted art in place of its text, when the
 ## art is installed; the text stays as the fallback and the tooltip.
@@ -142,18 +146,20 @@ func bar_height() -> float:
 ## The bar's own lines in the current language: the play button's tooltip and
 ## every figure's (GameRoot calls it when the language changes).
 func reword() -> void:
+	if not UiPalette.war_table():
+		(%MenuButton as Button).text = __menu_word()
 	(_clock_buttons[1] as Button).tooltip_text = Words.say(session.kernel.data, session.kernel.state, "ui.top.play", {"seconds": "%.1f" % session.kernel.data.bal("time_day_seconds")})
 	refresh()
 
 func refresh() -> void:
 	if session.kernel.state == null:
 		return
-	%DateLabel.text = Calendar.date_string(session.kernel.state.tick, session.kernel.state.day)
+	%DateLabel.text = Words.text(session.kernel.data, session.kernel.state, Calendar.date(session.kernel.state.tick, session.kernel.state.day))
 	if %DateDial.visible:
 		# the day on the brass, the season and year on the wood
 		%DateDial.set_day(session.kernel.state.day, %DateLabel.text)
-		%DateLabel.text = "%s · Year %d" % [Calendar.season_name(session.kernel.state.tick),
-			Calendar.year_of(session.kernel.state.tick)]
+		%DateLabel.text = Words.say(session.kernel.data, session.kernel.state, "calendar.season_year",
+			{"season": Calendar.season_name(session.kernel.state.tick), "year": Calendar.year_of(session.kernel.state.tick)})
 	# The crown's arms fly beside the date and mark the
 	# lord's purse; without art the purse keeps the realm's colour and the
 	# house's initial.
@@ -165,7 +171,7 @@ func refresh() -> void:
 		family.substr(0, 1).to_upper())
 	%LordCrest.set_texture(arms)
 	# "House Valorin", not a bare surname that could be anyone's.
-	%HouseName.text = "House " + family
+	%HouseName.text = Words.say(session.kernel.data, session.kernel.state, "card.house", {"house": family})
 	var deltas := {}
 	var settled := session.kernel.current_report != null
 	if settled:
@@ -173,7 +179,6 @@ func refresh() -> void:
 			var metric := String(d["metric"])
 			deltas[metric] = float(deltas.get(metric, 0.0)) + float(d["delta"])
 	# The change is a month's ("+1597" said nothing of when).
-	var per_month := "/mo"
 	for m: String in _value_labels:
 		_value_labels[m].text = UiPalette.format_int(int(session.kernel.state.metrics.get(m, 0.0)))
 		var delta := int(deltas.get(m, 0.0))
@@ -181,7 +186,7 @@ func refresh() -> void:
 		# ONE change a pool: the month just settled when
 		# there is one; before that, what this month should bring, in grey.
 		if settled:
-			dl.text = UiPalette.format_delta(delta) + per_month if delta != 0 else ""
+			dl.text = __a_month(delta) if delta != 0 else ""
 			dl.add_theme_color_override("font_color",
 				UiPalette.good_color() if delta > 0 else UiPalette.bad_color())
 	# On the war table the waiting event is its presenter's bubble by the seal;
@@ -198,7 +203,7 @@ func refresh() -> void:
 			_monthly_waiting = true
 			get_tree().process_frame.connect(_fill_monthly_later, CONNECT_ONE_SHOT)
 		return
-	_fill_monthly(deltas, settled, per_month)
+	_fill_monthly(deltas, settled)
 
 
 var _monthly_waiting := false
@@ -213,8 +218,13 @@ func _fill_monthly_later() -> void:
 		_read_now = false
 
 
+## A month's change in words: "+1,597/mo".
+func __a_month(amount: int) -> String:
+	return Words.say(session.kernel.data, session.kernel.state, "card.per_month", {"count": UiPalette.format_delta(amount)})
+
+
 ## The month's figures beside each pool, and the tooltips naming both months.
-func _fill_monthly(deltas: Dictionary, settled: bool, per_month: String) -> void:
+func _fill_monthly(deltas: Dictionary, settled: bool) -> void:
 	var purses := RealmEconomy.purses(session.kernel.data, session.kernel.state)
 	for m: String in _value_labels:
 		var src: Array = MONTHLY[m]
@@ -223,7 +233,7 @@ func _fill_monthly(deltas: Dictionary, settled: bool, per_month: String) -> void
 		var delta := int(deltas.get(m, 0.0))
 		var dl: Label = _delta_labels[m]
 		if not settled:
-			dl.text = UiPalette.format_delta(monthly) + per_month
+			dl.text = __a_month(monthly)
 			dl.add_theme_color_override("font_color", UiPalette.TEXT_MUTED)
 		var tip := Words.say(session.kernel.data, session.kernel.state, "ui.top.metric_tip", {"name": Words.icon_label(session.kernel.data, m, m),
 			"last": ("%+d" % delta) if settled else Words.say(session.kernel.data, session.kernel.state, "ui.top.not_settled"), "monthly": monthly})

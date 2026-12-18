@@ -74,10 +74,10 @@ func test_legacy_english_is_shown_as_it_is() -> void:
 ## current, names included, with no change to the kernel or the state.
 func test_the_same_message_reads_in_another_language() -> void:
 	zh = Translation.new()
-	zh.locale = "zh"
+	zh.locale = "xx"
 	zh.add_message("order.refused.not_yours", "{regiment}不归你指挥")
 	TranslationServer.add_translation(zh)
-	TranslationServer.set_locale("zh")
+	TranslationServer.set_locale("xx")
 	var code := _mine()
 	var m := Msg.make("order.refused.not_yours", {"regiment": code})
 	assert_eq(Words.text(repo, state, m), String(Units.row(repo, code, state)["label"]) + "不归你指挥")
@@ -90,9 +90,11 @@ func test_the_same_message_reads_in_another_language() -> void:
 ## checks, not by a literal.
 const COMPUTED := ["army.order.", "army.arm.", "army.morale.", "goods.pool.", "order.limit.", "opinion.stance.", "ideology.axis.", "calendar.season.", "letter.label.supply_", "letter.label.conduct_", "letter.supply.", "letter.battle.", "card.store.", "card.field.", "order.tradeoff.", "order.route.", "order.supply.", "ui.war.legend.", "ui.war.pennant.", "ui.war.plan.colour.", "ui.missive.column.", "ui.menu.number.", "ui.speaker.", "ui.scene.", "opinion.tie.type.",
 	"army.terrain.", "battle.outcome.", "battle.warrant_status.", "prisoner.status.", "card.king.travel.", "ui.settings.quality.",
+	"army.strength.", "army.compass.", "map.town_group.", "map.town_type.", "map.town_works.", "ui.skill.", "ui.skill_short.",
+	"ui.dossier.tab.", "ui.manors.column.", "intel.wealth.",
 	"law.value_", "law.channel_", "law.phrase_", "law.group_", "law.page_", "law.refusal_"]
 ## The domains a key literal starts with.
-const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|house)"
+const DOMAINS := "(?:ui|order|outcome|prisoner|siege|army|battle|news|sighting|supply|intel|diplomacy|hazard|campaign|conduct|law|courier|court|words|war|goods|legacy|manor|opinion|attribute|ideology|card|world|model|development|record|calendar|ledger|letter|story|map|house)"
 
 
 func _table() -> Dictionary:
@@ -153,8 +155,7 @@ func test_every_mirrored_data_cell_is_a_line_of_the_table() -> void:
 	var offences: Array = []
 	var keys := {}
 	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path("res://data", "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
-		var held: Variant = repo.get(String(m["field"]))
-		var rows: Array = (held as Dictionary).values() if held is Dictionary else held
+		var rows: Array = repo.mirrored_rows(m)
 		assert_false(rows.is_empty(), "%s has rows" % m["table"])
 		for row: Dictionary in rows:
 			var op_col := String(m["ops"])
@@ -239,11 +240,13 @@ func test_a_template_line_reads_its_table_line() -> void:
 
 
 ## A language's table holds no line the English one lacks, and each of its
-## lines fills the same placeholders as the English line (I18N.md §4): a line
+## lines fills the same placeholders as the English line (I18N.md §4; a counted
+## line's forms together, as a language may have fewer forms than English): a line
 ## a table lacks reads in English (the fallback), a line it holds never names
 ## a param the code does not hand it.
 func test_every_table_matches_the_english_lines() -> void:
 	var english := _table()
+	var english_tr: Translation = load(EN)
 	var slot := RegEx.create_from_string("\\{(\\w+)\\}")
 	for file: String in ProjectSettings.get_setting("internationalization/locale/translations", PackedStringArray()):
 		if file == EN:
@@ -261,14 +264,23 @@ func test_every_table_matches_the_english_lines() -> void:
 			if not english.has(key):
 				extra.append(key)
 				continue
-			var want: Array = slot.search_all(String(english[key])).map(func(m: RegExMatch) -> String: return m.get_string(1))
-			var have: Array = slot.search_all(String(tr.get_message(k))).map(func(m: RegExMatch) -> String: return m.get_string(1))
-			want.sort()
-			have.sort()
+			var want := _slots(slot, [String(english[key]), String(english_tr.get_plural_message(k, k, 2))])
+			var have := _slots(slot, [String(tr.get_message(k)), String(tr.get_plural_message(k, k, 2))])
 			if want != have:
 				slots_differ.append(key)
 		assert_eq(extra, [], file + " holds no line the English table lacks")
 		assert_eq(slots_differ, [], file + " fills the English lines' placeholders")
+
+
+## The placeholder names the lines of `forms` fill, each once, sorted.
+static func _slots(slot: RegEx, forms: Array) -> Array:
+	var seen := {}
+	for form: String in forms:
+		for m: RegExMatch in slot.search_all(form):
+			seen[m.get_string(1)] = true
+	var out := seen.keys()
+	out.sort()
+	return out
 
 
 ## A screen's own line hands display values, so it names no param Words reads
@@ -281,6 +293,8 @@ const CODE_PARAMS := {
 	"ui.war.deploy.supplied_from|town": "the supply town's code",
 	"ui.news.build_milestone|building": "the work's building code",
 	"ui.news.build_milestone|manor": "the manor's cell",
+	"ui.map.yield.produce|good": "the good's code",
+	"ui.shell.report_in|season": "the season's code, from the report's title",
 }
 
 
@@ -378,6 +392,25 @@ func test_every_code_word_is_in_the_table() -> void:
 		want.append("law.page_" + tab)
 	for key: String in ["unchanged", "cooldown", "gold", "no_recipient", "honour_bound"]:
 		want.append("law.refusal_" + key)
+	for burg: Dictionary in repo.burgs.values():
+		for word: Array in [["map.town_group.", burg.get("group", "")], ["map.town_type.", burg.get("type", "")]]:
+			if String(word[1]) != "" and not want.has(String(word[0]) + String(word[1]).to_lower()):
+				want.append(String(word[0]) + String(word[1]).to_lower())
+	for sk: String in CharacterFactory.SKILLS:
+		want.append_array(["ui.skill." + sk, "ui.skill_short." + sk])
+	for tab: String in SpeakerDossier.TAB_NAMES:
+		want.append("ui.dossier.tab." + tab.to_lower())
+	for column: String in ManorMasterPanel.COLUMNS:
+		want.append("ui.manors.column." + column)
+	for speaker: String in ConversationScene.SPEAKER_CODES:
+		want.append("ui.speaker." + speaker.to_lower())
+	for law: Dictionary in repo.laws.values():
+		if String(law.get("kind", "")) in ["choice", "toggle"]:
+			for v: String in law.get("values", []):
+				if not want.has("law.value_" + v):
+					want.append("law.value_" + v)
+	for tier: String in (repo.intel_facts["wealth"] as Dictionary)["tiers"]:
+		want.append("intel.wealth." + tier)
 	var table := _table()
 	assert_eq(want.filter(func(k: String) -> bool: return not table.has(k)), [], "codes with no words")
 
@@ -548,16 +581,18 @@ func test_a_scene_reads_its_texts_in_the_current_language() -> void:
 	bar.free()
 
 
-## The Chinese table is loaded and a choice of it reads its lines (I18N step
-## 24f): a line it holds reads in Chinese, a line it lacks falls back to
-## English, a count still fills its slot.
+## A choice of Chinese reads its lines, a good, a biome and a date included; a
+## count still fills its slot; a language with no table reads in English.
 func test_the_chinese_table_reads_its_lines_and_falls_back() -> void:
 	assert_has(GameSettings.languages(), "zh", "locale/zh.po is listed and loads")
 	var was := TranslationServer.get_locale()
 	TranslationServer.set_locale("zh")
 	assert_eq(Words.say(null, null, "ui.settings.language_name"), "中文")
 	assert_eq(Words.say(null, null, "ui.settings.language", {"name": Words.say(null, null, "ui.settings.language_name")}), "语言：中文")
-	assert_eq(Words.say(null, null, "ui.report.none"), "No detailed battle report has been delivered or witnessed locally.",
-		"a line the table lacks reads in English")
 	assert_eq(Words.text(null, null, Msg.make("words.days", {"n": 3})), "3 天")
+	assert_eq(Words.say(repo, null, "letter.label.good_a_month", {"good": "grain"}), "每月谷物")
+	assert_eq(Words.text(repo, null, MapEconomy.good_label(repo, "iron")), "铁")
+	assert_eq(Words.text(null, null, Calendar.date_of_day(95)), "第 1 年夏季第 5 日")
+	TranslationServer.set_locale("xx")
+	assert_eq(Words.text(null, null, Calendar.date_of_day(95)), "Summer 5, Year 1", "no table: English")
 	TranslationServer.set_locale(was)

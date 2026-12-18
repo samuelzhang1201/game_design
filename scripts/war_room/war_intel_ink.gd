@@ -80,7 +80,8 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		(out["hazards"] as Array).append({"ink": ink, "lines": hatch_lines(polys, ink, gap),
 			"dots": hatch_dots(polys, ink, gap * repo.bal("war_hazard_dot_ratio")), "edges": outline(polys),
 			"at": name_at(centres, centre, tex_rect, repo.bal("war_intel_hazard_label_px")),
-			"text": Words.text(repo, state, h["label"]) + ("" if left < 0 else " · %d mo" % left)})
+			"text": Words.text(repo, state, h["label"]) if left < 0 \
+				else Words.say(repo, state, "ui.war.hazard_left", {"name": h["label"], "count": left})})
 	var seen: Dictionary = {}
 	var spies: Array = state.missives.filter(func(m: Dictionary) -> bool: return String(m["kind"]) == "spy")
 	spies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["id"]) > int(b["id"]))
@@ -98,7 +99,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 				spread = float(int(f["hi"]) - int(f["lo"])) / maxf(float(f["hi"]), 1.0)
 				text = "%s ≈ %s–%s" % [Words.text(repo, state, f["label"]), WarRoom.group(int(f["lo"])), WarRoom.group(int(f["hi"]))]
 				break
-		text += " · " + Words.word("ui.missive.column", String(m["column"])) + " · " + CourierCard.date_of(int(m["day"]))
+		text += " · " + Words.word("ui.missive.column", String(m["column"])) + " · " + Words.text(repo, state, Calendar.date_of_day(int(m["day"])))
 		(out["spies"] as Array).append({"at": (at - r.position) * k,
 			"radius": repo.bal("war_intel_spy_ring_px") * (1.0 + spread * repo.bal("war_intel_spy_spread_k")), "text": text})
 	return out

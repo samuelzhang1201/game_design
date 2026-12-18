@@ -342,6 +342,7 @@ func __on_setting_changed(kind: String) -> void:
 ## bar, the bottom bar's badges, the title). A screen built later is worded
 ## when it is built.
 func reword_all() -> void:
+	game_settings.reword()
 	var nodes: Array[Node] = [self]
 	nodes.append_array(find_children("*", "", true, false))
 	for n: Node in nodes:
@@ -368,9 +369,7 @@ func bgm_player() -> AudioStreamPlayer:
 
 ## Both menus' last row, the same words in both.
 func quit_button() -> Button:
-	var b := GameSettings.menu_button(Words.say(session.kernel.data, session.kernel.state, "ui.menu.quit"), func() -> void: leave_war_room(get_tree().quit), "Quit")
-	b.name = "Quit"
-	return b
+	return game_settings.quit_button(func() -> void: leave_war_room(get_tree().quit))
 
 func toggle_pause_menu() -> void:
 	if state == State.MENU or _pause_menu == null:

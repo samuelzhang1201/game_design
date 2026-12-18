@@ -25,6 +25,8 @@ extends RefCounted
 ##   pool — a goods pool code, shown through the table ("goods.pool.<code>");
 ##   arm — an arm code, its word ("army.arm.<code>"); band — a supply band,
 ##     its word ("army.morale.<band>");
+##   good — a good's code, its name in lower case (the map pack's goods.csv,
+##     mirrored);
 ##   rate — a workshop rate, shown as its word; rates — "r1,r2,…", the words
 ##     joined;
 ##   law_label — a law's label as it stands; value_word — a law value's word
@@ -193,7 +195,7 @@ static func land(data: DataRepository, tokens: String) -> String:
 				if tok.begins_with("focus:"):
 					parts.append(data_line(data, data.manor_focus.get(tok.substr(6), {"label": tok.substr(6)}), "label").to_lower())
 				else:
-					parts.append(String((data.biomes.get(int(tok), {}) as Dictionary).get("label", tok)).to_lower())
+					parts.append(data_line(data, data.biomes.get(int(tok), {"label": tok}), "label").to_lower())
 	if parts.is_empty():
 		return String(TranslationServer.translate("manor.land.nothing"))
 	return String(TranslationServer.translate("words.or")).join(parts)
@@ -245,7 +247,7 @@ static func args(data: DataRepository, state: GameState, params: Dictionary) -> 
 ## takes another name (test_words checks the UI's own lines).
 const RESERVED: Array[String] = ["regiment", "character", "manor", "building", "prereq", "land", "focus", "flow",
 	"kingdom", "market", "town", "province", "law", "arm", "law_label", "value_word", "channel", "law_phrase",
-	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene"]
+	"band", "stance", "axis", "pool", "season", "rate", "rates", "seat", "trait", "column", "story_title", "story_scene", "good"]
 
 
 static func __shown(data: DataRepository, state: GameState, name: String, value: Variant) -> String:
@@ -319,7 +321,10 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"column":
 			return word("ui.missive.column", id)
 		"rate":
-			return WorkshopSystem.rate_word(data, int(value))
+			return text(data, state, WorkshopSystem.rate_word(data, int(value)))
+		"good":
+			var good := data.world_row("economy", "goods", id)
+			return data_line(data, good, "label").to_lower() if not good.is_empty() else id
 		"story_title":
 			return story_title(data, id)
 		"story_scene":
@@ -331,8 +336,8 @@ static func __shown(data: DataRepository, state: GameState, name: String, value:
 		"rates":
 			var words: Array = []
 			for r: String in id.split(",", false):
-				words.append(WorkshopSystem.rate_word(data, int(r)))
-			return ", ".join(words)
+				words.append(text(data, state, WorkshopSystem.rate_word(data, int(r))))
+			return String(TranslationServer.translate("words.comma")).join(words)
 	return id
 
 

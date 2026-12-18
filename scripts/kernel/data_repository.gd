@@ -546,6 +546,8 @@ static func load_look(dir: String) -> DataRepository:
 		return null
 	if not repo._load_look_tables(dir):
 		return null
+	if not repo.__read_word_rows(dir) or not repo.key_words(false):
+		return null
 	return repo
 
 func _load_look_tables(dir: String) -> bool:
@@ -593,7 +595,7 @@ func _load(dir: String) -> bool:
 		return false
 	if not DataLoad.army_and_world(self, dir):
 		return false
-	if not key_words(dir):
+	if not __read_word_rows(dir) or not key_words(false):
 		return false
 	# A campaign always has a world under it; which one is data, not code.
 	if not maps.is_empty() and not load_map(default_map_id()):
@@ -766,6 +768,8 @@ func load_map(id: String) -> bool:
 	relief_path = String(m.get("relief_texture", ""))  # BIOMES LAYER
 	settlement_path = String(m.get("settlement_texture", ""))  # SETTLEMENT EARTH HALO
 	cell_texture_path = String(m.get("cell_texture", ""))
+	if not key_words(true):
+		return false
 	_resolve_realm_slots()
 	return true
 
@@ -920,13 +924,14 @@ func _fill_row_realms(r: Dictionary) -> void:
 ## before it with the same values — then a cell is that key + "." + column
 ## (Words.data_line). tools/data_words.py writes the same keys into
 ## locale/en.po. False with last_error when the manifest names a table or a
-## column the repository does not hold.
-func key_words(dir: String) -> bool:
-	for m: Dictionary in DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix", "ops"]):
+## column the repository does not hold. `pack` keys the map pack's tables (a
+## `table` written "<domain>/<area>", load_map), else the tables under data/.
+func key_words(pack: bool) -> bool:
+	for m: Dictionary in word_rows:
 		var table := String(m["table"])
-		var rows: Variant = get(String(m["field"]))
-		if rows is Dictionary:
-			rows = (rows as Dictionary).values()
+		if table.contains("/") != pack:
+			continue
+		var rows: Variant = mirrored_rows(m)
 		if not (rows is Array):
 			last_error = "words.csv: %s is not a member holding rows" % m["field"]
 			return false
@@ -945,6 +950,24 @@ func key_words(dir: String) -> bool:
 					parts.append(words_part(str(r[col])))
 			r[WORDS_KEY] = ".".join(parts)
 	return true
+
+
+## The manifest's rows, data/words/words.csv.
+var word_rows: Array = []
+
+
+func __read_word_rows(dir: String) -> bool:
+	word_rows = DataCsv.parse_csv(DataCsv.table_path(dir, "words"), ["table", "field", "key", "columns", "prefix", "ops"])
+	return true
+
+
+## The rows a manifest row mirrors: a map pack's table ("economy/goods"), else
+## the member its `field` names; null when there is no such member.
+func mirrored_rows(m: Dictionary) -> Variant:
+	var table := String(m["table"])
+	var held: Variant = world_table(table.get_slice("/", 0), table.get_slice("/", 1)) if table.contains("/") \
+		else get(String(m["field"]))
+	return (held as Dictionary).values() if held is Dictionary else held
 
 
 ## The row field holding a mirrored row's key (key_words).

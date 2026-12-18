@@ -155,7 +155,7 @@ func refresh() -> void:
 	# gave way to this column (user request 2026-09-10).
 	var osric: Character = state.characters.get("char_king_osric")
 	if osric != null:
-		lines.append("%s: hostile (%d)" % [data.realm_label("raider_realm"), osric.opinion])
+		lines.append(Words.say(data, state, "ui.military.hostile", {"realm": data.realm_label("raider_realm"), "opinion": osric.opinion}))
 	_officers.text = "\n".join(lines)
 
 func _regiments_of(kingdom_code: String) -> Array:
@@ -195,7 +195,7 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(float(subj.get("x", 0)), float(subj.get("y", 0)))))
 	var f: Dictionary = best["fact"]
 	var count := Words.say(repo, state, "ui.military.no_count") if int(f.get("hi", -1)) == 0 else Words.text(repo, state, Intel.text_of(f))
-	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": CourierCard.date_of(int(best["day"]))})
+	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": Calendar.date_of_day(int(best["day"]))})
 
 func _label(unit: String) -> String:
 	return Words.icon_label(session.kernel.data, unit, unit.capitalize())
@@ -221,7 +221,7 @@ func neighbours_chart() -> VBoxContainer:
 ## Ships and guns remain equipment, separately named from their crews.
 func _equipment_note(repo: DataRepository, row: Dictionary, arm: String) -> String:
 	if arm == "fleet":
-		return " · %s ships" % UiPalette.format_int(int(row.get(arm, 0)))
+		return Words.say(repo, null, "ui.military.ships", {"count": UiPalette.format_int(int(row.get(arm, 0)))})
 	if int(repo.world_table("military", "unit_types").get(arm, {}).get("crew", 1)) > 1:
-		return " · %s equipment" % UiPalette.format_int(int(row.get(arm, 0)))
+		return Words.say(repo, null, "ui.military.equipment", {"count": UiPalette.format_int(int(row.get(arm, 0)))})
 	return ""

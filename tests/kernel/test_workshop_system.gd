@@ -163,7 +163,7 @@ func test_the_rates_are_a_table() -> void:
 	assert_has(rates, 1000, "full, the default, is a rate")
 	for r: Dictionary in data.workshop_rates:
 		assert_between(int(r["rate_permille"]), 0, 1000)
-		assert_eq(WorkshopSystem.rate_word(data, int(r["rate_permille"])), String(r["word"]))
+		assert_eq(Words.text(data, null, WorkshopSystem.rate_word(data, int(r["rate_permille"]))), String(r["word"]))
 	# the LEDGER's rate orders are the table's own rows
 	var labels := {}
 	for r: Dictionary in data.workshop_rates:

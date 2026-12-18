@@ -91,11 +91,11 @@ func test_house_of_uses_the_binding_then_the_capital_town() -> void:
 	session.run(&"start_campaign", [42])
 	assert_false(session.kernel.data.house_bindings.is_empty(), "the pack binds houses to land")
 	var bound: String = session.kernel.data.house_bindings.keys()[0]
-	assert_eq(MapObjects.house_of(session.kernel.data, bound),
+	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, bound)),
 		"House " + String(session.kernel.data.house_bindings[bound]))
 	var unbound := _foreign_province()
 	var cap: Dictionary = session.kernel.data.burgs[String(session.kernel.data.provinces[unbound]["capital_burg"])]
-	assert_eq(MapObjects.house_of(session.kernel.data, unbound), "House " + String(cap["label"]),
+	assert_eq(Words.text(session.kernel.data, null, MapObjects.house_of(session.kernel.data, unbound)), "House " + String(cap["label"]),
 		"an unbound province is held by the house of its seat")
 
 # --- info cards after Azgaar's burg editor (user request 2026-09-09) --------

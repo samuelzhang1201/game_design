@@ -74,15 +74,15 @@ func test_published_news_joins_the_crawl_and_moves_leftward() -> void:
 	assert_lt(ticker.crawl_label().position.x, x0, "time runs: the line crawls leftward")
 	# Every headline is kept, dated, and the LOG opens the history.
 	assert_eq(String(ticker.history()[0]["text"]), "Wolves were heard close to the north villages.")
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.kernel.state.tick, session.kernel.state.day))
+	assert_eq(String(ticker.history()[0]["date"]), Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)))
 	# What a day's END brings is dated the day that ended, not the day begun;
 	# GameRoot dates it so as it tells it.
 	session.news_day = session.kernel.state.absolute_day() + 2   # any day other than today's
 	session.publish_news("The column reached the ford.")
 	session.news_day = -1
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_of_day(session.kernel.state.absolute_day() + 2))
+	assert_eq(String(ticker.history()[0]["date"]), Words.text(null, null, Calendar.date_of_day(session.kernel.state.absolute_day() + 2)))
 	session.publish_news("A rider was seen on the road.")
-	assert_eq(String(ticker.history()[0]["date"]), Calendar.date_string(session.kernel.state.tick, session.kernel.state.day),
+	assert_eq(String(ticker.history()[0]["date"]), Words.text(null, null, Calendar.date(session.kernel.state.tick, session.kernel.state.day)),
 		"anything else is dated the day now running")
 	ticker.show_history(true)
 	await wait_process_frames(2)

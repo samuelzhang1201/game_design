@@ -165,8 +165,8 @@ func __row(st: Dictionary, per_month := false) -> HBoxContainer:
 		return row
 	var value := Label.new()
 	value.name = "Stat_" + key
-	var stat_text := Words.text(host.session.kernel.data, host.session.kernel.state, st["text"])
-	value.text = stat_text.trim_suffix("/mo") if per_month else stat_text
+	value.text = String(st["bare"]) if per_month and st.has("bare") \
+		else Words.text(host.session.kernel.data, host.session.kernel.state, st["text"])
 	value.theme_type_variation = &"CardWarn" if String(st.get("tone", "")) == "warn" else &"CardFigure"
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.clip_text = true

@@ -195,11 +195,11 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 					tip = Msg.make("card.supply.cut_tip", {"town": from, "kingdom": String(ln["cut_by"])})
 			stats.append(MapCards.stat_row("army_supply_line", text, tip, tone))
 		if naval:
-			stats.append(MapCards.stat_row("army_morale", "%d of 100" % int(st["morale"]), Msg.make("card.tip.morale", {"morale": int(st["morale"])})))
+			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": int(st["morale"])}), Msg.make("card.tip.morale", {"morale": int(st["morale"])})))
 		else:
 			# the stores' band (data/army/army_morale_bands.csv) is what morale is heading by
 			var band := ArmyStores.morale_band(repo, ArmyStores.supply_score(repo, int(st["supplies"]), use))
-			stats.append(MapCards.stat_row("army_morale", "%d of 100" % int(st["morale"]),
+			stats.append(MapCards.stat_row("army_morale", Msg.make("card.of_hundred", {"count": int(st["morale"])}),
 				Msg.make("army.card.morale_tip", {"morale": int(st["morale"]), "band": band})))
 		var back := ArmySystem.wound_recovery(repo, ArmySystem.wounded_count(repo, state, code))
 		if ArmySystem.wounded_count(repo, state, code) > 0:   # nothing to say while all are fit
@@ -221,7 +221,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			Msg.make("army.card.supplies_tip_living" if supplies_tip.has("living") else "army.card.supplies_tip", supplies_tip)))
 		var drill: Variant = ArmySystem.training_grade(repo, int(st["training"]))
 		stats.append(MapCards.stat_row("army_training", drill, Msg.make("card.tip.training", {"what": drill})))
-		var might := ArmySystem.strength_grade(repo, state, code)
+		var might: Dictionary = ArmySystem.strength_grade(repo, state, code)
 		stats.append(MapCards.stat_row("army_strength", might, Msg.make("card.tip.strength", {"what": might})))
 		var km := ArmyRoute.speed_km_per_day(repo, state, code)
 		var marching := ArmyRoute.order_of(repo, state, code) == ArmySystem.ORDER_MARCH

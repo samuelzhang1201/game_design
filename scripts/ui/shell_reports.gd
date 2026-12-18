@@ -42,9 +42,8 @@ func on_new_missives(ids: Array) -> void:
 			pending.append(id)
 		else:
 			if String(m["kind"]) == "monthly":
-				# The writer titles it "Steward's report — <month>, Year N" (letter.title.monthly).
-				var title := Words.text(host.session.kernel.data, host.session.kernel.state, m["title"])
-				host.session.publish_news(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.shell.report_in", {"month": title.get_slice(" — ", 1)}))
+				# its title carries the month's parts (letter.title.monthly)
+				host.session.publish_news(Words.say(host.session.kernel.data, host.session.kernel.state, "ui.shell.report_in", (m["title"] as Dictionary)["params"]))
 			var from: Rect2 = host.news_ticker().get_global_rect() if host.news_ticker() != null \
 				else Rect2(host.get_viewport_rect().size * 0.5, Vector2.ZERO)
 			EnvelopeFlight.fly(host, from, __tab_rect(), false, host.session.kernel.data) \

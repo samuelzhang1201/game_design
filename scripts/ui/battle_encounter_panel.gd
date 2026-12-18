@@ -28,7 +28,7 @@ func open(repo: DataRepository, state: GameState, decision: Dictionary) -> void:
 			var brief: Dictionary = Words.worded(repo, state, WarFolio.brief(repo, state, code))
 			var rows: Array = brief.get("rows", [])
 			var strength := Words.text(repo, state, rows[0]["text"]) if not rows.is_empty() else Words.say(repo, state, "ui.battle.strength_unknown")
-			var line := "%s — %s" % [String(brief.get("title", "Troops")), strength]
+			var line := "%s — %s" % [String(brief.get("title", Words.say(repo, state, "ui.battle.troops"))), strength]
 			if state.regiments.has(code):
 				own.append(line)
 			else:

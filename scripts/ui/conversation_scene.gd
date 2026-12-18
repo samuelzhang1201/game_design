@@ -444,10 +444,18 @@ func _render_history() -> void:
 const SPEAKER_PALETTE := [Color("7fcf6e"), Color("ec6f5e"), Color("a383ee"),
 	Color("5aa2ec"), Color("e6a04a"), Color("4cc3b0"), Color("e07bb5")]
 
-## A speaker's name: a character's as it stands, a code's (herald, council) in
-## words (ui.speaker.<code>).
+## The dossier's own words in the current language (GameRoot calls it when the
+## language changes).
+func reword() -> void:
+	dossier.reword()
+
+## The speakers that are codes, not a character's name.
+const SPEAKER_CODES := ["herald", "council", "You", "Ledger"]
+
+## A speaker's name: a character's as it stands, a code's in words
+## (ui.speaker.<code in lower case>).
 static func speaker_name(data: DataRepository, state: GameState, speaker: String) -> String:
-	return Words.say(data, state, "ui.speaker." + speaker) if speaker in ["herald", "council"] else speaker
+	return Words.say(data, state, "ui.speaker." + speaker.to_lower()) if speaker in SPEAKER_CODES else speaker
 
 
 static func speaker_color(speaker: String) -> Color:
@@ -747,7 +755,7 @@ func _open_move_popup() -> void:
 		%PopupChoices.add_child(btn)
 	var cancel := Button.new()
 	cancel.name = "MoveCancel"
-	cancel.text = "Stay"
+	cancel.text = Words.say(session.kernel.data, session.kernel.state, "ui.talk.stay")
 	UiPalette.command_button(cancel)
 	cancel.focus_mode = Control.FOCUS_NONE
 	cancel.pressed.connect(func() -> void: %EventPopup.visible = false)
@@ -910,7 +918,7 @@ func _option_tooltip(sug: Dictionary) -> String:
 				str(request.params.get("value", "")))
 			gold = float(int(pv["gold"]) + int(pv["fee"]))
 		if gold > 0.0:
-			lines.append("Costs %d gold" % int(gold))
+			lines.append(Words.say(session.kernel.data, session.kernel.state, "ui.talk.costs", {"gold": int(gold)}))
 	return "\n".join(lines)
 
 ## Mock-style lettered responses ("A. Distribute reserves"), left-aligned,

@@ -39,7 +39,7 @@ func show_tab(tab: String) -> void:
 func _render() -> void:
 	if session.kernel.state == null:
 		return
-	_title.text = _current_tab
+	_title.text = Words.say(session.kernel.data, session.kernel.state, "ui.scene.hud.bottom_bar.bar.row." + _current_tab.to_lower() + ".text")
 	_grid.visible = true
 	for child in _grid.get_children():
 		child.queue_free()
@@ -67,7 +67,8 @@ func _add_row_cells(row: Array) -> void:
 ## Column headings for tabs that are wider than name/value; [] for the rest.
 func _headers_for(tab: String) -> Array:
 	if tab == "FAMILIES":
-		return ["House", "Members", "Seats", "Standing"]
+		return ["ui.info.house", "ui.info.members", "ui.info.seats", "ui.info.standing"].map(
+			func(key: String) -> String: return Words.say(session.kernel.data, session.kernel.state, key))
 	return []
 
 func _seat_holder(seat: String) -> Character:

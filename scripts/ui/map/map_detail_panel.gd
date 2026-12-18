@@ -452,7 +452,7 @@ func _trade_fields(card: Dictionary) -> Array:
 		var names: Array[String] = []
 		for key in features:
 			names.append(Words.icon_label(session.kernel.data, String(key), key))
-		out.append(["features", ", ".join(names)])
+		out.append(["features", Words.say(session.kernel.data, session.kernel.state, "words.items", {"items": names})])
 	var production: Array = card.get("production", [])
 	if not production.is_empty():
 		var goods := VBoxContainer.new()
@@ -499,7 +499,7 @@ func _fill_orders(card: Dictionary, known: String) -> void:
 			# (fix round 1 finding 1): a short button, the whole line as
 			# its tooltip when it is not disabled — the BUILD button's
 			# own pattern (_add_build_menu below).
-			button.text = String(a["label"]).get_slice(" from ", 0)
+			button.text = String(a["short"])
 			if not button.disabled:
 				button.tooltip_text = String(a["label"])
 		button.text = UiPalette.command_label(button.text)

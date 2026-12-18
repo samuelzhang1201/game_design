@@ -251,10 +251,10 @@ static func training_grade(repo: DataRepository, training: int) -> Variant:
 ## Strong, Average or Weak: the regiment's defending power over the mean of
 ## the player's regiments of the same kind (land or fleet). A kind of one is
 ## Average.
-static func strength_grade(repo: DataRepository, state: GameState, code: String) -> String:
+static func strength_grade(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var reg := Units.row(repo, code, state)
 	if reg.is_empty():
-		return ""
+		return Msg.ok()
 	var naval := String(reg.get("is_naval", "0")) == "1"
 	var sum := 0
 	var n := 0
@@ -264,14 +264,14 @@ static func strength_grade(repo: DataRepository, state: GameState, code: String)
 		sum += ArmyPower.power(repo, state, String(r["regiment_code"]), "defend")
 		n += 1
 	if n <= 1 or sum <= 0:
-		return "Average"
+		return Msg.make("army.strength.average")
 	@warning_ignore("integer_division")  # whole per-mille ratio against the mean
 	var ratio := ArmyPower.power(repo, state, code, "defend") * 1000 * n / sum
 	if ratio >= int(repo.bal("army_strong_ratio_permille")):
-		return "Strong"
+		return Msg.make("army.strength.strong")
 	if ratio <= int(repo.bal("army_weak_ratio_permille")):
-		return "Weak"
-	return "Average"
+		return Msg.make("army.strength.weak")
+	return Msg.make("army.strength.average")
 
 
 ## Readiness per mille: the weighted mean (balance army_speed_w_*) of the arm

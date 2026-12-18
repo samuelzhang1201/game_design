@@ -88,10 +88,10 @@ func test_strength_grades_against_the_mean_of_its_kind() -> void:
 	var code: String = codes[0]
 	s.regiments[code]["training"] = 100
 	s.regiments[code]["morale"] = 100
-	assert_eq(ArmySystem.strength_grade(repo, s, code), "Strong")
+	assert_eq(ArmySystem.strength_grade(repo, s, code), Msg.make("army.strength.strong"))
 	var weak: String = codes[1]
 	assert_false(Personnel.move(repo, s, weak, "fit", "wounded", ArmySystem.fit_count(repo, s, weak)).has("error"))
-	assert_eq(ArmySystem.strength_grade(repo, s, weak), "Weak")
+	assert_eq(ArmySystem.strength_grade(repo, s, weak), Msg.make("army.strength.weak"))
 
 func test_a_lone_kind_is_average() -> void:
 	# The pack's player realm has more than one fleet, so this test strips
@@ -112,7 +112,7 @@ func test_a_lone_kind_is_average() -> void:
 	# Differ the lone fleet's power from its starting value so the assertion
 	# is not trivially satisfied by the untouched default state.
 	s.regiments[lone_code]["training"] = 100
-	assert_eq(ArmySystem.strength_grade(repo, s, lone_code), "Average")
+	assert_eq(ArmySystem.strength_grade(repo, s, lone_code), Msg.make("army.strength.average"))
 
 func test_battle_odds_placeholder() -> void:
 	var s := SuiteData.campaign(repo, 7)

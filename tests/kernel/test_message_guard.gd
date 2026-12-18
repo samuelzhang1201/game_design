@@ -284,7 +284,8 @@ const MIRRORED_READS := ["manor_buildings", "manor_focus", "ledger_governance", 
 	"repo.traits", "data.traits", "LawSystem.def(", "resource_icons", "manor_estates", "card_sections",
 	"war_marks", "war_equipment", "war_folio_sections", "war_drills", "army_training_grades", "army_carry_loads", "battle_stances",
 	"battle_formations", "repo.battle_orders", "battle_behaviors", "parley_clauses",
-	"weather_kinds", "hazard_kinds", "intel_facts", "data.actions"]
+	"weather_kinds", "hazard_kinds", "intel_facts", "data.actions",
+	"\"goods\"", "biomes", "workshop_rates"]
 
 
 func test_the_kernel_never_reads_a_mirrored_label() -> void:
