@@ -105,11 +105,6 @@ static func food_price_permille(repo: DataRepository, market_id: String) -> int:
 	return 1000 if list <= 0.0 else roundi(paid / list * 1000.0)
 
 
-## A good's name as goods.csv gives it; its code when the table has none.
-static func good_label(repo: DataRepository, good: String) -> String:
-	return String((repo.world_table("economy", "goods").get(good, {}) as Dictionary).get("label", good))
-
-
 ## The pack's trade laid on the road network (ruling 5): {Vector2i(a, b) (RoadGraph
 ## node ids, a < b): gold a month}. Every deal has a market on one side; its
 ## month (units x price, the gold MarketSystem counts) is summed per market–

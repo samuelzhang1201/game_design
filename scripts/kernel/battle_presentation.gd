@@ -114,7 +114,7 @@ static func detailed_reports(state: GameState, realm: String) -> Array:
 		for id: int in by_battle:
 			var settlement := result.duplicate(true)
 			settlement["battle_id"] = id
-			settlement["kind"] = proposal.get("request", {}).get("kind", "Settlement")
+			settlement["kind"] = proposal.get("request", {}).get("kind", "")
 			settlement["civilians"] = by_battle[id]
 			settlement["released"] = 0
 			for civilian: Dictionary in by_battle[id]: settlement.released += int(civilian.count)

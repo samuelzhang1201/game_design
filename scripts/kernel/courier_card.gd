@@ -67,13 +67,6 @@ static func decree_words(order: Dictionary) -> Dictionary:
 		"value_word": String(order.get("value", ""))})
 
 
-## Calendar's date of an absolute day.
-static func date_of(abs_day: int) -> String:
-	var d := maxi(abs_day, 1) - 1
-	@warning_ignore("integer_division")  # whole months
-	return Calendar.date_string(d / Calendar.DAYS_PER_TICK + 1, d % Calendar.DAYS_PER_TICK + 1)
-
-
 ## "Rain ×0.85", or just "Clear": the province and manor cards say what the
 ## factor is for; a courier's card is about his ride. The weather's label, or
 ## a message with its factor.
@@ -119,7 +112,7 @@ static func card(repo: DataRepository, state: GameState, id: int) -> Dictionary:
 			# short: the fixed left column wraps a long value line by line, and
 			# the title already names the regiment (fix round 1)
 			["carrying", Msg.make("courier.card.spy_errand") if is_spy else carrying],
-			["ordered", date_of(int(c["issued"]))],
+			["ordered", Calendar.date_of_day(int(c["issued"]))],
 			["arrives", Msg.make("courier.card.arrives", {"n": days})],
 			["ground", Msg.make(String(GROUND[ground])) if GROUND.has(ground) else ground],
 			["weather", weather_short(repo, wx)],

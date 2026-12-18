@@ -31,11 +31,11 @@ func test_every_language_mirrors_the_english_documents() -> void:
 	for lang: String in langs:
 		var root := StorySource.locale_root(lang)
 		for kind: String in ["scenes", "titles"]:
-			var own: Dictionary = StorySource.load_all_scenes(root) if kind == "scenes" else StorySource.load_all_titles(root)
-			for id: String in own:
+			var held: Dictionary = StorySource.load_all_scenes(root) if kind == "scenes" else StorySource.load_all_titles(root)
+			for id: String in held:
 				if not (english[kind] as Dictionary).has(id):
 					offences.append("%s %s %s: no such English entry" % [lang, kind, id])
-				elif _slots(String(own[id])) != _slots(String(english[kind][id])):
+				elif _slots(String(held[id])) != _slots(String(english[kind][id])):
 					offences.append("%s %s %s: placeholders differ" % [lang, kind, id])
 	assert_eq(offences, [], "a language's story entry mirrors an English one")
 
@@ -44,8 +44,9 @@ func test_an_event_reads_in_the_chosen_language_and_falls_back() -> void:
 	TranslationServer.set_locale("zh")
 	assert_string_contains(Words.story_scene(repo, "ev_01"), "农夫")
 	assert_string_contains(Words.story_title(repo, "ev_01"), "鹅")
-	assert_eq(Words.story_scene(repo, "ev_02"), String(repo.event_scenes["ev_02"]), "an entry the language lacks reads in English")
 	assert_eq(Words.text(repo, null, StorySource.title_of(repo, "ev_01", "")), Words.story_title(repo, "ev_01"))
+	TranslationServer.set_locale("xx")
+	assert_eq(Words.story_scene(repo, "ev_02"), String(repo.event_scenes["ev_02"]), "a language with no prose reads in English")
 	TranslationServer.set_locale("en")
 	assert_eq(Words.story_scene(repo, "ev_01"), String(repo.event_scenes["ev_01"]))
 	assert_eq(StorySource.title_of(repo, "no_such_event", "fallback"), "fallback")

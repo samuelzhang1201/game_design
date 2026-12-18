@@ -488,7 +488,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 				doing = letter_words("scout_doing_march",
 					{"compass": WarFront.compass_words(WarFront.facing_deg(heading))})
 		facts.append(MissiveLog.words("%s@%s" % [kind, foe], label, letter_words(kind + "_line", {
-			"unit": _unit_label(repo, unit), "arm": _arm_word(repo, unit),
+			"unit": _unit_label(repo, unit),
 			"foe": _unit_label(repo, foe), "foe_arm": _arm_word(repo, foe), "realm": _realm_word(repo, foe),
 			"place": Intel.place_label(repo, state, at), "doing": doing,
 			"men": Intel.num(Sighting.about(repo, Sighting.men_of(repo, state, foe), q, 0))})))
@@ -504,14 +504,9 @@ static func _realm_word(repo: DataRepository, code: String) -> String:
 	return String((repo.kingdoms.get(k, {}) as Dictionary).get("label", k))
 
 
-## A unit's arm as a word: army_split.csv's label_word, lower case ("foot", "horse");
-## the pooled train's "guns".
-static func _arm_word(repo: DataRepository, code: String) -> String:
-	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code))
-	for row: Dictionary in repo.army_split:
-		if String(row["arm"]) == arm:
-			return "guns" if bool(row["pooled"]) else String(row["label_word"]).to_lower()
-	return arm
+## A unit's arm as a word ("foot", "horse", "guns"), a message.
+static func _arm_word(repo: DataRepository, code: String) -> Dictionary:
+	return Msg.make("army.arm." + MapRegiments.regiment_arm(repo, Units.row(repo, code)))
 
 
 ## --- Word of the enemy (spec 2026-10-07-enemy-ai-and-battle §2) ---------------
@@ -657,13 +652,13 @@ static func _unit_label(repo: DataRepository, code: String) -> String:
 
 
 ## "A", "A and B", "A, B and C", in code order.
-static func _battle_names(repo: DataRepository, codes: Array) -> String:
+static func _battle_names(repo: DataRepository, codes: Array) -> Variant:
 	var sorted: Array = codes.duplicate()
 	sorted.sort()
 	var labels: Array = sorted.map(func(c: Variant) -> String: return _unit_label(repo, String(c)))
 	if labels.size() <= 1:
 		return "" if labels.is_empty() else String(labels[0])
-	return ", ".join(labels.slice(0, labels.size() - 1)) + " and " + String(labels[labels.size() - 1])
+	return Msg.make("words.and", {"items": labels.slice(0, labels.size() - 1), "last": String(labels[labels.size() - 1])})
 
 
 ## What a battle choice moved: a regiment's morale or supplies, or a metric of the realm.

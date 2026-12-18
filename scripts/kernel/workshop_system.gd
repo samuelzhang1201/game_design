@@ -51,11 +51,11 @@ static func rates(repo: DataRepository) -> Array:
 	return out
 
 
-## "cold" / "at half" / "in full" — the table's word for a rate.
-static func rate_word(repo: DataRepository, rate: int) -> String:
+## "cold" / "at half" / "in full" — the table's word for a rate, a message.
+static func rate_word(repo: DataRepository, rate: int) -> Variant:
 	for row: Dictionary in repo.workshop_rates:
 		if int(row["rate_permille"]) == rate:
-			return String(row["word"])
+			return DataRepository.authored(row, "word")
 	return "%d‰" % rate   # every rate the game sets has its row's word
 
 

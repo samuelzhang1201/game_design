@@ -1,6 +1,7 @@
 """Writes the authored data columns the translation table mirrors into locale/en.po.
 
-data/words/words.csv lists them: `table` (a data table, found through data/tables.csv),
+data/words/words.csv lists them: `table` (a data table, found through data/tables.csv, or a map
+pack's table as "<domain>/<area>", read from every pack under data/maps),
 `field` (the DataRepository member holding its rows; not read here),
 `key` (the key columns joined by "|"; `#` counts the rows before with the same
 values), `columns` (the mirrored columns, "|"-joined), `prefix` and `ops` (a column of
@@ -47,6 +48,15 @@ def _rows(path: str) -> list:
         return list(csv.DictReader(f))
 
 
+def _table_rows(table: str, folders: dict) -> list:
+    """The table's rows; every map pack's for a pack's table ("economy/goods")."""
+    if "/" not in table:
+        return _rows(os.path.join(DATA, folders[table], table + ".csv"))
+    maps = os.path.join(DATA, "maps")
+    paths = [os.path.join(maps, pack, *table.split("/")) + ".csv" for pack in sorted(os.listdir(maps))]
+    return [r for p in paths if os.path.exists(p) for r in _rows(p)]
+
+
 def mirrored() -> dict:
     """{prefix: {key: English}} for every row of data/words/words.csv."""
     folders = {r["table"]: r["folder"] for r in _rows(os.path.join(DATA, "tables.csv"))}
@@ -54,7 +64,7 @@ def mirrored() -> dict:
     for m in _rows(os.path.join(DATA, folders["words"], "words.csv")):
         table, prefix = m["table"], m["prefix"]
         lines, seen = out.setdefault(prefix + ".", {}), {}
-        for r in _rows(os.path.join(DATA, folders[table], table + ".csv")):
+        for r in _table_rows(table, folders):
             parts = [prefix]
             for col in m["key"].split("|"):
                 if col == "#":
@@ -64,8 +74,9 @@ def mirrored() -> dict:
                 else:
                     parts.append(part(r[col]))
             for col in filter(None, m["columns"].split("|")):
-                if r[col]:
-                    lines[".".join(parts) + "." + col] = r[col]
+                line = ".".join(parts) + "." + col
+                if r[col] and lines.setdefault(line, r[col]) != r[col]:
+                    sys.exit("%s: two map packs word it differently" % line)
             if m["ops"]:
                 for n, why in reasons(r[m["ops"]]).items():
                     lines[".".join(parts + [m["ops"], str(n)])] = why

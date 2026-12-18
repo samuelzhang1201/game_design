@@ -84,7 +84,8 @@ func test_every_settled_month_files_one_steward_report_exact_to_the_economy() ->
 	var m: Dictionary = reports[0]
 	assert_eq(String(m["column"]), "truth")
 	assert_eq(int(_fact(m, "tax_total")["exact"]), expect, "exact against RealmEconomy for the settled month")
-	assert_string_contains(Words.text(repo, s, m["title"]), Calendar.month_label(tick))
+	assert_string_contains(Words.text(repo, s, m["title"]), "%s %s" % [Calendar.season_name(tick),
+		Calendar.MONTH_ORDINALS[Calendar.month_ordinal_in_season(tick) - 1]])
 
 
 ## Fix round 1 finding 3: three months of the same season used to share one

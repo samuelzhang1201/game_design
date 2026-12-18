@@ -24,7 +24,7 @@ func _init() -> void:
 		quit(1)
 		return
 	var state := CampaignFactory.new_campaign(repo, 44)
-	print("pack %s, seed 44, %s" % [map, Calendar.date_string(state.tick, state.day)])
+	print("pack %s, seed 44, %s" % [map, Words.text(null, null, Calendar.date(state.tick, state.day))])
 	print("")
 	print("CROWN metrics at start")
 	for k: String in ["treasury", "grain", "strategic", "unrest", "legitimacy",
@@ -76,7 +76,7 @@ func _init() -> void:
 			if not rep.event.is_empty():
 				state.pending_event = {}  # nobody is at the table to answer it
 			print("  %-16s %10d %10d %10d %10d %8.1f %8.1f" % [
-				Calendar.date_string(state.tick, 1),
+				Words.text(null, null, Calendar.date(state.tick, 1)),
 				int(state.metrics["treasury"]), int(state.metrics["grain"]),
 				int(state.metrics["lord_gold"]), int(state.metrics["lord_civil"]),
 				float(state.metrics["unrest"]), float(state.metrics["peasant_contentment"])])

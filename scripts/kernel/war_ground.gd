@@ -205,8 +205,8 @@ static func _economy_lines(repo: DataRepository, r: Dictionary, out: Array) -> v
 	if not mk.is_empty():
 		var parts: Array = []
 		for g: Dictionary in (mk["goods"] as Array).slice(0, 3):
-			parts.append(WarEconomy.good_label(repo, String(g["good"])).to_lower())   # the pack's units mean nothing to a reader: the gold below says how much
-		var p := {"items": parts, "gold": Intel.num(int(mk["gold"])), "live": Intel.num(int(r.get("making_live", -1)))}
+			parts.append(MapEconomy.good_label(repo, String(g["good"])))   # the pack's units mean nothing to a reader: the gold below says how much
+		var p := {"items_lower": parts, "gold": Intel.num(int(mk["gold"])), "live": Intel.num(int(r.get("making_live", -1)))}
 		_add(out, Msg.make("war.ground.works_live", p) if int(r.get("making_live", -1)) >= 0 \
 			else Msg.make("war.ground.works", p))
 	var m: Dictionary = r.get("market", {})

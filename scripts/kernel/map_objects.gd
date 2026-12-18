@@ -143,7 +143,8 @@ static func landmark_where_line(where: String, holder: String) -> String:
 static func landmark_lines(repo: DataRepository, state: GameState, cell: int) -> Array:
 	var c: Dictionary = repo.cells[cell]
 	var tier := Elevation.tier_of(repo, float(c["height"]))
-	var biome := String((repo.biomes.get(int(c["biome_id"]), {}) as Dictionary).get("label", ""))
+	var ground: Dictionary = repo.biomes.get(int(c["biome_id"]), {})
+	var biome: Variant = DataRepository.authored(ground, "label")
 	var province := MapManors.province_of(repo, cell, state)
 	var where := label_in(repo.provinces, province) if province != "" else ""
 	var holder := MapManors.owner_of(repo, state, cell)
@@ -219,8 +220,8 @@ static func _describe_kingdom(repo: DataRepository, row: Dictionary,
 	return {"title": label, "lines": kingdom_lines(repo, row, state),
 		"ask": Msg.make("card.ask.what_known", {"name": label})}
 
-static func house_of(repo: DataRepository, province_code: String) -> String:
-	return "House " + house_name_of(repo, province_code)
+static func house_of(repo: DataRepository, province_code: String) -> Dictionary:
+	return Msg.make("card.house", {"house": house_name_of(repo, province_code)})
 
 ## The same house as a bare family name — what Character.family_name and
 ## GameState.manor_owner carry (MapManors).

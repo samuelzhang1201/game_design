@@ -20,6 +20,7 @@ static func year_of(tick: int) -> int:
 	@warning_ignore("integer_division")  # whole years
 	return (absolute_day(tick, 1) - 1) / DAYS_PER_YEAR + 1
 
+## The season's code (Words' `season` param words it).
 static func season_name(tick: int) -> String:
 	@warning_ignore("integer_division")  # whole seasons
 	return SEASONS[((absolute_day(tick, 1) - 1) % DAYS_PER_YEAR) / DAYS_PER_SEASON]
@@ -33,15 +34,16 @@ static func season_of_day(abs_day: int) -> String:
 static func day_of_season(tick: int, day_in_tick: int = DAYS_PER_TICK) -> int:
 	return ((absolute_day(tick, day_in_tick) - 1) % DAYS_PER_SEASON) + 1
 
-## date_string's words for an absolute day.
-static func date_of_day(abs_day: int) -> String:
+## The date of an absolute day, a message ("Spring 5, Year 1").
+static func date_of_day(abs_day: int) -> Dictionary:
 	var d := maxi(abs_day, 1) - 1
 	@warning_ignore("integer_division")  # whole months
-	return date_string(d / DAYS_PER_TICK + 1, d % DAYS_PER_TICK + 1)
+	return date(d / DAYS_PER_TICK + 1, d % DAYS_PER_TICK + 1)
 
-static func date_string(tick: int, day_in_tick: int = DAYS_PER_TICK) -> String:
-	return "%s %d, Year %d" % [
-		season_name(tick), day_of_season(tick, day_in_tick), year_of(tick)]
+## The date of a tick's day, a message: the season's code, its day and the year.
+static func date(tick: int, day_in_tick: int = DAYS_PER_TICK) -> Dictionary:
+	return Msg.make("calendar.date", {"season": season_name(tick),
+		"day": day_of_season(tick, day_in_tick), "year": year_of(tick)})
 
 const MONTH_ORDINALS := ["I", "II", "III"]
 
@@ -50,9 +52,3 @@ const MONTH_ORDINALS := ["I", "II", "III"]
 ## season).
 static func month_ordinal_in_season(tick: int) -> int:
 	return ((maxi(tick, 1) - 1) % 3) + 1
-
-## "Spring II" — the season plus its month's ordinal in Roman numerals, since
-## Calendar names no month of its own. Unique across the whole year (unlike
-## season_name alone), used by the steward's report title.
-static func month_label(tick: int) -> String:
-	return "%s %s" % [season_name(tick), MONTH_ORDINALS[month_ordinal_in_season(tick) - 1]]
