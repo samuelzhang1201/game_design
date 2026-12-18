@@ -540,3 +540,170 @@ func test_a_revision_after_a_new_summons_leaves_the_released_unit_out() -> void:
 	var u: Dictionary = s.army_tasks["AT90"]["units"][code]
 	assert_eq(String(u["status"]), "cancelled", "not pending again")
 	assert_eq(ArmyTasks.live_units(s.army_tasks["AT90"]), [other])
+
+## --- A house's men at home defend its land (§5.2) ---
+
+## Harrow's regiments that hold no seat, in regiments_of's order.
+func _harrow_free() -> Array:
+	HouseLevies.ensure(data, s)
+	return HouseLevies.regiments_of(data, s, "Harrow").filter(func(c: String) -> bool:
+		return ArmyGround.seated_in(data, s, c) == "")
+
+## Spawns the first raid host and stands its units at `at`; keeps only the one
+## with the fewest men when `weakest`. The foe codes kept, in code order.
+func _foes_at(at: Vector2i, weakest: bool) -> Array:
+	var host: Dictionary = data.raid_hosts[0]
+	host["appear_day"] = s.absolute_day() - 10
+	EnemyAi.spawn(data, s, host)
+	var codes: Array = s.foes.keys()
+	codes.sort()
+	if weakest:
+		var least := String(codes[0])
+		for c: String in codes:
+			if ArmySystem.living_count(data, s, c) < ArmySystem.living_count(data, s, least):
+				least = c
+		for c: String in codes:
+			if c != least:
+				s.foes.erase(c)
+		codes = [least]
+	for c: String in codes:
+		s.foes[c]["x_m"] = at.x
+		s.foes[c]["y_m"] = at.y
+	return codes
+
+## The odds of `ours` attacking `foes`, as the house weighs them.
+func _odds(ours: Array, foes: Array) -> int:
+	var stance := func(c: String) -> String: return BattleSystem.stance_of(s, c)
+	return BattleRounds.odds_permille(BattleRounds.side_power(data, s, ours, stance, true, foes),
+		BattleRounds.side_power(data, s, foes, stance, false, ours))
+
+func _near_penkley() -> Vector2i:
+	var free := _harrow_free()
+	var at := Play.town_m(data, HouseLevies.home_town(data, s, String(free[0]))) + Vector2i(3000, 0)
+	return at
+
+func _dest(code: String) -> Vector2i:
+	var e: Dictionary = s.regiments[code]
+	return Vector2i(int(e.get("dest_x_m", 0)), int(e.get("dest_y_m", 0)))
+
+func _home_m(code: String) -> Vector2i:
+	return ArmyRoute.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
+
+func test_with_no_foe_the_houses_men_stay_where_they_are() -> void:
+	HouseLevies.ensure(data, s)
+	var before: Dictionary = {}
+	for c: String in s.regiments:
+		before[c] = String(s.regiments[c].get("order", ""))
+	HouseLevies.defend_day(data, s)
+	for c: String in s.regiments:
+		assert_eq(String(s.regiments[c].get("order", "")), before[c], c)
+
+func test_a_seen_weaker_foe_in_harrows_land_draws_its_free_regiments() -> void:
+	var free := _harrow_free()
+	var foes := _foes_at(_near_penkley(), true)
+	assert_true(foes[0] in Sighting.seen_foes(data, s), "seen")
+	assert_true(_odds(free, foes) >= int(data.bal("house_engage_odds_permille")), "weaker")
+	HouseLevies.defend_day(data, s)
+	var at := Vector2i(int(s.foes[foes[0]]["x_m"]), int(s.foes[foes[0]]["y_m"]))
+	for c: String in free:
+		assert_eq(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
+		assert_eq(_dest(c), at, c)
+
+func test_a_seated_regiment_holds_its_town() -> void:
+	HouseLevies.ensure(data, s)
+	var seated: Array = HouseLevies.regiments_of(data, s, "Harrow").filter(func(c: String) -> bool:
+		return ArmyGround.seated_in(data, s, c) != "")
+	assert_false(seated.is_empty())
+	_foes_at(_near_penkley(), true)
+	HouseLevies.defend_day(data, s)
+	for c: String in seated:
+		assert_ne(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
+		assert_ne(ArmyGround.seated_in(data, s, c), "", c)
+
+func test_a_stronger_foe_does_not_draw_them() -> void:
+	var free := _harrow_free()
+	var foes := _foes_at(_near_penkley(), false)
+	assert_true(_odds(free, foes) < int(data.bal("house_engage_odds_permille")), "stronger")
+	HouseLevies.defend_day(data, s)
+	for c: String in free:
+		assert_ne(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
+
+func test_a_foe_in_the_crowns_province_does_not_draw_them() -> void:
+	var free := _harrow_free()
+	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	var foes := _foes_at(Play.town_m(data, capital) + Vector2i(3000, 0), true)
+	var province := LedgerLinks.province_now(data, s, {"regiment_code": foes[0]})
+	assert_true(province in MapManors.controlled_provinces(data, s), province)
+	assert_true(foes[0] in Sighting.seen_foes(data, s), "seen")
+	HouseLevies.defend_day(data, s)
+	for c: String in free:
+		assert_ne(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
+
+func test_an_unseen_foe_in_harrows_land_does_not_draw_them() -> void:
+	var free := _harrow_free()
+	var viewers := Sighting.viewers_m(data, s)
+	var far := Vector2i.ZERO
+	var far_d := -1
+	for province: String in HouseContract.provinces_of(data, s, "Harrow"):
+		for cell: int in MapManors.manors_of_province(data, province, s):
+			var m := EnemyTargets.target_point_m(data, EnemyAi.KIND_MANOR, str(cell))
+			var d := 1 << 62
+			for v: Vector2i in viewers:
+				d = mini(d, (m - v).length_squared())
+			if d > far_d:
+				far = m
+				far_d = d
+	var foes := _foes_at(far, true)
+	assert_true(LedgerLinks.province_now(data, s, {"regiment_code": foes[0]}) in HouseContract.provinces_of(data, s, "Harrow"))
+	assert_false(foes[0] in Sighting.seen_foes(data, s), "unseen")
+	HouseLevies.defend_day(data, s)
+	for c: String in free:
+		assert_ne(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
+
+func test_after_the_foe_leaves_they_march_home() -> void:
+	var free := _harrow_free()
+	var foes := _foes_at(_near_penkley(), true)
+	HouseLevies.defend_day(data, s)
+	var at := Vector2i(int(s.foes[foes[0]]["x_m"]), int(s.foes[foes[0]]["y_m"]))
+	for c: String in free:
+		Play.place(data, s, c, at, ArmySystem.ORDER_STANDBY)   # they reached him
+	s.foes.erase(foes[0])
+	HouseLevies.defend_day(data, s)
+	for c: String in free:
+		assert_eq(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)
+		assert_eq(_dest(c), _home_m(c), c)
+
+func test_a_summoned_regiment_is_the_kings_to_move() -> void:
+	var free := _harrow_free()
+	var code := String(free[0])
+	s.regiments[code]["service"] = {"from_day": s.absolute_day()}
+	_foes_at(_near_penkley(), true)
+	HouseLevies.defend_day(data, s)
+	assert_ne(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH)
+
+## A house regiment whose march home was cut short is the house's where it
+## stands (HouseLevies.step_day); outside its house's provinces it does not
+## defend them from there: it marches home first.
+func test_a_house_regiment_outside_its_land_marches_home_not_on_the_foe() -> void:
+	var free := _harrow_free()
+	var code := String(free[0])
+	var capital := String(data.kingdoms[data.resolve_realm("player_realm")]["capital_burg"])
+	Play.place(data, s, code, Play.town_m(data, capital), ArmySystem.ORDER_STANDBY)
+	assert_false(LedgerLinks.province_now(data, s, {"regiment_code": code}) in HouseContract.provinces_of(data, s, "Harrow"))
+	var foes := _foes_at(_near_penkley(), true)
+	HouseLevies.defend_day(data, s)
+	assert_eq(String(s.regiments[code]["order"]), ArmySystem.ORDER_MARCH)
+	assert_eq(_dest(code), _home_m(code))
+	var at := Vector2i(int(s.foes[foes[0]]["x_m"]), int(s.foes[foes[0]]["y_m"]))
+	for c: String in free.slice(1):
+		assert_eq(_dest(c), at, c)
+
+func test_a_foe_turning_for_home_is_let_go() -> void:
+	var free := _harrow_free()
+	var foes := _foes_at(_near_penkley(), true)
+	var host := String(s.foes[foes[0]]["host"])
+	s.ai_hosts[host]["mode"] = EnemyAi.MODE_RETREAT
+	assert_true(BattleRetreat.homeward(s, foes[0]))
+	HouseLevies.defend_day(data, s)
+	for c: String in free:
+		assert_ne(String(s.regiments[c]["order"]), ArmySystem.ORDER_MARCH, c)

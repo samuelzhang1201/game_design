@@ -253,3 +253,72 @@ static func __pinned(repo: DataRepository, state: GameState, code: String) -> bo
 		or bool((state.regiments.get(code, {}) as Dictionary).get("crown_raised", false)) \
 		or String(r.get("is_royal", "0")) == "1" or String(r.get("is_naval", "0")) == "1" \
 		or String(r.get("parent_code", "")) == ""
+
+## A house's men defend its land by themselves (ECONOMY_SYSTEM.md §5.2), in
+## AI_AND_SCOUT after the enemy thinks. A house's free regiments are those
+## not serving, holding no seat, not engaged and not falling back from a
+## battle. When the realm sees foes in the house's provinces
+## (Sighting.seen_foes) that are not turning for home (BattleRetreat.homeward:
+## a house lets an enemy leaving its land go), its free regiments standing inside those provinces
+## weigh them all as EnemyAi.engages does, and when their odds reach
+## house_engage_odds_permille they all march on the nearest. Every other free
+## regiment not standing camped by its home town or in its reach marches back
+## to it. One outside its house's provinces, its march home cut short, is the
+## house's where it stands (step_day), but it defends that land only from
+## inside it: it marches home first.
+static func defend_day(repo: DataRepository, state: GameState) -> void:
+	var seen := Sighting.seen_foes(repo, state).filter(func(c: String) -> bool:
+		return not BattleRetreat.homeward(state, c))
+	var stance := func(c: String) -> String: return BattleSystem.stance_of(state, c)
+	var in_lands := func(c: String, lands: Array) -> bool:
+		return LedgerLinks.province_now(repo, state, {"regiment_code": c}) in lands
+	for family: String in HouseContract.houses(repo, state):
+		var free: Array = regiments_of(repo, state, family).filter(func(c: String) -> bool:
+			var entry: Dictionary = state.regiments[c]
+			return not entry.has("service") and not bool(entry.get("battle_retreat", false)) \
+				and ArmyGround.seated_in(repo, state, c) == "" and not engaged(repo, state, c))
+		if free.is_empty():
+			continue
+		var lands := HouseContract.provinces_of(repo, state, family)
+		var foes: Array = seen.filter(func(c: String) -> bool: return in_lands.call(c, lands))
+		var inside: Array = []
+		if not foes.is_empty():
+			inside = free.filter(func(c: String) -> bool: return in_lands.call(c, lands))
+		if not inside.is_empty() and BattleRounds.odds_permille(
+				BattleRounds.side_power(repo, state, inside, stance, true, foes),
+				BattleRounds.side_power(repo, state, foes, stance, false, inside)) \
+				< int(repo.bal("house_engage_odds_permille")):
+			inside = []
+		var target := __nearest_foe(repo, state, inside, foes)
+		for code: String in free:
+			if code in inside:
+				__march(repo, state, code, target)
+				continue
+			var town := home_town(repo, state, code)
+			var standing := String((state.regiments[code] as Dictionary).get("order", "")) != ArmySystem.ORDER_MARCH
+			var home := ArmyGround.camped_by(repo, state, code) == town \
+				or ArmyTerrain.town_of(repo, Units.row(repo, code, state), state) == town
+			if repo.burgs.has(town) and not (standing and home):
+				__march(repo, state, code, ArmyRoute.pack_to_metres(repo, SupplyLines.burg_px(repo, town)))
+
+## Where the foe of `foes` nearest any of `codes` stands, whole metres; ties
+## to the first in code order.
+static func __nearest_foe(repo: DataRepository, state: GameState, codes: Array, foes: Array) -> Vector2i:
+	var best := Vector2i.ZERO
+	var best_d := -1
+	for f: String in foes:
+		var at := Units.at_m(repo, state, f)
+		for c: String in codes:
+			var d := (at - Units.at_m(repo, state, c)).length_squared()
+			if best_d < 0 or d < best_d:
+				best = at
+				best_d = d
+	return best
+
+## Sets `code` marching to `dest` unless it already marches there.
+static func __march(repo: DataRepository, state: GameState, code: String, dest: Vector2i) -> void:
+	var entry: Dictionary = state.regiments[code]
+	if String(entry.get("order", "")) == ArmySystem.ORDER_MARCH \
+			and Vector2i(int(entry.get("dest_x_m", 0)), int(entry.get("dest_y_m", 0))) == dest:
+		return
+	ArmyRoute.set_march_m(repo, state, code, dest)

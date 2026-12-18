@@ -516,6 +516,11 @@ static func fed_from_words(repo: DataRepository, from: String) -> Variant:
 ## its town falls short returns a `town_dry` event {depot, realm: the other
 ## towns were drawn}, said once until its town fills it again (`supply_dry`);
 ## `supply_fed` keeps where it was fed from last (the depot, "" the realm's).
+## A house's regiment not serving eats its house's stock in a town of its
+## house's provinces first, free (ECONOMY_SYSTEM.md §5.2), then draws as every
+## regiment does; in another house's town or the crown's (its march home cut
+## short: HouseLevies.step_day) that stock is not its house's, and it draws as
+## every regiment does there too.
 static func _refill_in_town(repo: DataRepository, state: GameState, code: String, reg: Dictionary) -> Dictionary:
 	var entry: Dictionary = state.regiments[code]
 	var held := home_town(repo, state, code)
@@ -529,6 +534,15 @@ static func _refill_in_town(repo: DataRepository, state: GameState, code: String
 	var room := _room(repo, int(entry["supplies"]), use, state.day, target)
 	if room <= 0:
 		return {}
+	var family := HouseLevies.house_of(repo, state, code)
+	if not entry.has("service") and family != MapManors.crown(state) \
+			and MapManors.controller_of(repo, state, String(repo.burgs[held]["province_code"])) == family:
+		var own := TownStores.take(state, held, "house", room)
+		entry["supplies"] = int(entry["supplies"]) + own
+		room -= own
+		if room <= 0:
+			_wet(entry)
+			return {}
 	var acc := {"buy_milli": int(entry.get("buy_milli", 0))}
 	var d := _draw(repo, state, held, room, acc)
 	entry["buy_milli"] = int(acc["buy_milli"])

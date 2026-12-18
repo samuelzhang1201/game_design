@@ -120,6 +120,8 @@ They eat their house's own stock in its towns first, at no cost to the crown. Wh
 
 They defend their land without being asked: a garrison holds its town, a regiment fights whoever attacks it, and when an enemy the realm can see is in its house's provinces and the odds are good enough it marches on him, inside those provinces only. "Good enough" reads the same strength comparison the enemy's thinking uses (`BattleRounds.side_power` and `odds_permille`, as `EnemyAi.engages` does) against `house_engage_odds_permille`, 600‰.
 
+A house's regiment standing outside its house's provinces, its march home cut short, is the house's where it stands: it marches home by itself, defends the house's land only from inside it, and eats its house's stock free only in a town of the house's provinces.
+
 ### 5.3 The summons
 
 The king names the regiments he wants; by default all of the house's except those on a town's seat. The summons rides by courier. The house answers the day it arrives and its letter is filed that day: the reply needs no ride back. When it arrives the house answers at once, by a formula with no dice:

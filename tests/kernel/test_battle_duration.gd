@@ -106,7 +106,7 @@ func test_morale_collapse_ends_without_a_round_cap() -> void:
 	assert_eq(BattleOrders.kind(b, "att"), "retreat")
 
 func test_continue_acknowledges_contact_without_issuing_attack() -> void:
-	var state := Scenario.contact(repo, 10)
+	var state := SuiteData.summoned(repo, Scenario.contact(repo, 10))
 	for entry: Dictionary in state.foes.values():
 		entry.erase("battle_plan")
 	var engine := TickEngine.new(repo)

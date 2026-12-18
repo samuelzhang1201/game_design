@@ -116,7 +116,9 @@ static func campaign(data: DataRepository, seed_value: int) -> GameState:
 
 ## `state` with every house regiment of the player's realm summoned and come
 ## today (ECONOMY_SYSTEM.md §5.4), as an answered summons leaves them: for a
-## test of an order's own rules that gives the order to a house's regiment.
+## test of an order's own rules that gives the order to a house's regiment,
+## or of the day loop moving one by hand, which a house's men at home would
+## leave for home (HouseLevies.defend_day).
 ## A plain campaign state only; a kernel's state takes it inside `fixture`.
 ## Returns `state`.
 static func summoned(data: DataRepository, state: GameState) -> GameState:

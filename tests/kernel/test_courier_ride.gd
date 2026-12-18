@@ -329,7 +329,7 @@ func test_the_shown_days_are_day_ends_through_the_tick_engine() -> void:
 
 
 func test_a_redirect_delivered_on_a_march_day_keeps_the_old_walk_for_today() -> void:
-	var s := SuiteData.campaign(repo, 7)
+	var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 	var engine := TickEngine.new(repo)
 	engine.advance(s)
 	repo.balance["army_clearance_on"] = 0.0
@@ -362,7 +362,7 @@ func test_a_redirect_delivered_on_a_march_day_keeps_the_old_walk_for_today() -> 
 
 func test_a_redirect_rebuilds_tomorrows_waypoint_route_from_todays_final_position() -> void:
 	for old_distance: int in [750, 2300]:
-		var s := SuiteData.campaign(repo, 7)
+		var s := SuiteData.summoned(repo, SuiteData.campaign(repo, 7))
 		s.tick = 1
 		s.day = 10
 		s.foes.clear()

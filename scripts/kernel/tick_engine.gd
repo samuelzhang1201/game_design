@@ -172,6 +172,7 @@ func _resolve_phase(state: GameState, tx: Dictionary, phase: String) -> Dictiona
 		"AI_AND_SCOUT":
 			day_ai = EnemyAi.step_day(data, state)
 			day_ai.append_array(EnemyAi.think_day(data, state))
+			HouseLevies.defend_day(data, state)
 			for m: Dictionary in EnemyAi.warnings(data, state):
 				MissiveLog.add(data, state, m)
 			_save_host_events(journal, day_ai)
