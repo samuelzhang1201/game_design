@@ -204,3 +204,18 @@ func test_a_house_that_lost_its_land_refuses_with_its_score() -> void:
 			assert_eq(int(f["exact"]), HouseContract.regard(data, s, "Harrow"), "the score at its arrival")
 		if String(f["key"]) == "answer@Harrow":
 			assert_eq(Msg.key_of(f["text"]), "letter.summons.refuse")
+
+func test_a_summons_again_leaves_a_serving_regiment_as_it_is() -> void:
+	_regard(5)
+	var code := String(HouseLevies.regiments_of(data, s, "Harrow").filter(
+		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "")[0])
+	var since := s.absolute_day() - 3
+	s.regiments[code]["service"] = {"from_day": since}
+	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
+	s.houses["Harrow"]["memory"] = int(s.houses["Harrow"]["memory"]) - 20  # the enemy adds 20: all_late again
+	var r := HouseSummons.answer(data, s, "Harrow", [])
+	assert_eq(r["answer"], "all_late")
+	assert_false(code in r["sent"])
+	ActionSystem.new(data).execute(ActionRequest.make("HOUSE_SUMMON", {"house": "Harrow"}), s)
+	_ride()
+	assert_eq(s.regiments[code]["service"], {"from_day": since})

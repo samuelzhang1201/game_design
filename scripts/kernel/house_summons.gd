@@ -128,11 +128,13 @@ static func refusal(repo: DataRepository, state: GameState, family: String) -> D
 		return Msg.make("order.refused.summons_too_soon", {"house": family, "day": Calendar.date_of_day(again)})
 	return Msg.ok()
 
-## The regiments asked for, in ArmySystem.ordered order: those of `wanted` that
-## are still the house's, or with none named, every one of the house's but
-## those on a town's seat.
+## The regiments asked for, in ArmySystem.ordered order, of the house's that
+## have no service (serving or summoned and not yet come are left as they
+## are): those of `wanted`, or with none named, every one but those on a
+## town's seat.
 static func __asked(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Array:
-	var own := HouseLevies.regiments_of(repo, state, family)
+	var own := HouseLevies.regiments_of(repo, state, family).filter(
+		func(c: String) -> bool: return not (state.regiments[c] as Dictionary).has("service"))
 	if wanted.is_empty():
 		return own.filter(func(c: String) -> bool: return ArmyGround.seated_in(repo, state, c) == "")
 	return own.filter(func(c: String) -> bool: return c in wanted)
