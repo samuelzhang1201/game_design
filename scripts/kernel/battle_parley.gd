@@ -201,6 +201,12 @@ static func choose(repo: DataRepository, state: GameState, token: String, choice
 	return {"status": "stale"}
 
 
+## Whether `duel` is news for the battle's report and the day: a challenge was made and
+## it did not lapse (a parley passed in silence, or a call with no one left, is none).
+static func is_news(duel: Dictionary) -> bool:
+	return String(duel.get("called_by", "")) != "" and not bool(duel.get("lapsed", false))
+
+
 static func __other(side: String) -> String:
 	return "def" if side == "att" else "att"
 
@@ -253,7 +259,7 @@ static func __settle(repo: DataRepository, state: GameState, battle: Dictionary,
 		if theirs != "" and duel.refused_by == "":
 			__fight(repo, state, battle, token, duel, by_king)
 	battle["rites"] = {"day": state.absolute_day(), "token": token, "duel": duel}
-	if duel.called_by != "" and not duel.lapsed:
+	if is_news(duel):
 		var line := duel.duplicate(true)
 		line["kind"] = "duel"
 		line["battle_id"] = int(battle["id"])

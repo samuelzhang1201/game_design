@@ -52,7 +52,10 @@ static func day(engine: TickEngine, s: GameState, acknowledge_encounters := fals
 		var choice := unattended_choice(engine.data, s, decision)
 		if choice == "":
 			break
-		engine.resolve_decision(s, String(decision["token"]), choice)
+		var answer := engine.resolve_decision(s, String(decision["token"]), choice)
+		if answer["status"] != "accepted":
+			push_error("Play.day: %s answered %s: %s" % [decision["kind"], choice, answer])
+			break
 		out = engine.resolve_day(s)
 	return out
 

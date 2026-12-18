@@ -119,7 +119,7 @@ func _offer_battle_event(state: GameState, tx: Dictionary, id: int) -> Dictionar
 
 ## The battle's parley once its lines stand (BattleParley.offer): the king's choice blocks
 ## the day; a challenge the commander settled, or the king's answered one, goes into the
-## day's battles once (a parley passed in silence, or lapsed, is no news, as in its report).
+## day's battles once when it is news (BattleParley.is_news, as in its report).
 func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Dictionary:
 	var offer := BattleParley.offer(data, state, id)
 	if offer.status == "blocked":
@@ -129,8 +129,7 @@ func _offer_parley(state: GameState, tx: Dictionary, id: int) -> Dictionary:
 		var battle := BattleSystem.battle_by_id(state, id)
 		var token := String(battle["rites"]["token"])
 		var journal: Dictionary = tx["journal"]
-		var news := String(offer.duel.called_by) != "" and not bool(offer.duel.lapsed)
-		if news and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
+		if BattleParley.is_news(offer.duel) and not journal["battles"].any(func(prior: Dictionary) -> bool: return prior.get("token", "") == token):
 			var line: Dictionary = offer.duel
 			line.merge({"kind": "duel", "battle_id": id, "token": token,
 				"att": battle.get("att", []).duplicate(), "def": battle.get("def", []).duplicate(),

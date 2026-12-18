@@ -84,7 +84,7 @@ func test_an_absent_kings_commander_answers_and_the_day_tells_it() -> void:
 	if not battle.has("rites"):
 		return
 	var duel: Dictionary = battle["rites"]["duel"]
-	var news := String(duel["called_by"]) != "" and not bool(duel["lapsed"])
+	var news := BattleParley.is_news(duel)
 	assert_eq(told.size(), 1 if news else 0, "the day's battles tell a challenge once")
 	if news and told.size() == 1:
 		assert_eq(String(told[0]["token"]), String(battle["rites"]["token"]))
@@ -143,7 +143,7 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 	assert_eq(survivor["rites"], rites, "the merged battle keeps the duel")
 	var lines: Array = (survivor.get("report_events", []) as Array).filter(func(e: Dictionary) -> bool:
 		return String(e.get("kind", "")) == "duel")
-	assert_eq(lines.size(), 1 if not bool(rites["duel"]["lapsed"]) and String(rites["duel"]["called_by"]) != "" else 0,
+	assert_eq(lines.size(), 1 if BattleParley.is_news(rites["duel"]) else 0,
 		"the report keeps the duel's line")
 	var formed_all := {}
 	for code: String in survivor["att"] + survivor["def"]:
